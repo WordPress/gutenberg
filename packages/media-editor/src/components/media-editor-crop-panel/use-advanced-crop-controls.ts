@@ -1,44 +1,50 @@
 import { useCallback, useMemo } from '@wordpress/element';
 import {
-	applyCropEdit,
-	cropPixelRectToNormalizedRect,
 	fineRotation,
-	useCropGeometry,
-	type CropEditField,
-	type CropPixelRect,
-	type CropPixelRectBounds,
+	getImageEdit,
+	getOutputSize,
+	type ImageEdit,
+	type ImageEditorState,
+	type NormalizedRect,
+	type Size,
 } from '@wordpress/image-editor';
 import { useMediaEditor } from '../../state';
-import { useSetCropPreviewRect } from '../../hooks/use-crop-preview';
+import { useSetCropPreview } from '../../hooks/use-crop-preview';
 import { makeRange, type CropInputRange } from './crop-input-utils';
 
-export interface AdvancedCropRanges {
-	left: CropInputRange;
-	top: CropInputRange;
-	width: CropInputRange;
-	height: CropInputRange;
+/** The four crop fields a person can type into. */
+export type CropField = 'left' | 'top' | 'width' | 'height';
+
+/**
+ * The crop in pixels of the rotated image, measured from its top left: the
+ * same rectangle `ImageEdit.crop` gives as fractions.
+ */
+export interface CropPixels {
+	left: number;
+	top: number;
+	width: number;
+	height: number;
 }
+
+export type AdvancedCropRanges = Record< CropField, CropInputRange >;
 
 export interface AdvancedFineRotationConfig {
 	offset: number;
 	range: CropInputRange;
 	step: number;
 	onEdit: ( value: number ) => void;
-	onEditEnd: () => void;
 }
 
 export type AdvancedCropControlsState =
 	| { isReady: false }
 	| {
 			isReady: true;
-			rect: CropPixelRect;
-			imageBounds: CropPixelRectBounds;
+			rect: CropPixels;
 			canMoveCropRect: boolean;
 			ranges: AdvancedCropRanges;
 			fineRotation: AdvancedFineRotationConfig;
-			onPreview: ( field: CropEditField, value: number | null ) => void;
-			onEdit: ( field: CropEditField, value: number ) => void;
-			onEditEnd: () => void;
+			onPreview: ( field: CropField, value: number | null ) => void;
+			onEdit: ( field: CropField, value: number ) => void;
 			/**
 			 * Pass to live numeric controls' `onSessionStart` so the focused
 			 * edit session opens one undo boundary.
@@ -52,10 +58,14 @@ export type AdvancedCropControlsState =
 	  };
 
 export interface UseAdvancedCropControlsArgs {
-	aspectRatio?: number;
 	freeformCrop: boolean;
 	onPlacementControlInteraction?: () => void;
 }
+
+const WHOLE_IMAGE: NormalizedRect = { x: 0, y: 0, width: 1, height: 1 };
+
+/** The smallest crop, in pixels, that `applyImageEdit` takes. */
+const MIN_CROP_PIXELS = 1;
 
 // 1px — absorbs sub-pixel drift from rotation/zoom that would otherwise
 // leave `rect.left` at, say, 0.0003 when the user clearly placed the crop
@@ -63,111 +73,221 @@ export interface UseAdvancedCropControlsArgs {
 // anchored so the width/height ranges report a clean "from edge to edge".
 const EDGE_SNAP_EPSILON = 1;
 
+interface CropGeometry {
+	edit: ImageEdit;
+	/** The size of the rotated image, which the crop is a part of. */
+	imageSize: Size;
+	rect: CropPixels;
+}
+
+function getCropGeometry( state: ImageEditorState ): CropGeometry | null {
+	const edit = getImageEdit( state );
+	const cropSize = getOutputSize( state );
+	if ( ! edit || ! cropSize ) {
+		return null;
+	}
+	const crop = edit.crop ?? WHOLE_IMAGE;
+	// `getOutputSize` is the crop in pixels and `crop` is that same crop
+	// as a fraction of the rotated image, so one over the other is the
+	// rotated image's size.
+	const imageSize = {
+		width: cropSize.width / crop.width,
+		height: cropSize.height / crop.height,
+	};
+	return {
+		edit,
+		imageSize,
+		rect: {
+			left: crop.x * imageSize.width,
+			top: crop.y * imageSize.height,
+			width: cropSize.width,
+			height: cropSize.height,
+		},
+	};
+}
+
+function getRanges(
+	rect: CropPixels,
+	imageSize: Size,
+	aspectRatio: number | undefined,
+	freeformCrop: boolean
+): AdvancedCropRanges {
+	const left = makeRange( 0, imageSize.width - rect.width );
+	const top = makeRange( 0, imageSize.height - rect.height );
+
+	if ( ! freeformCrop ) {
+		return {
+			left,
+			top,
+			width: makeRange( rect.width, rect.width, false ),
+			height: makeRange( rect.height, rect.height, false ),
+		};
+	}
+
+	// The size grows from where the crop starts, so what is left of the
+	// image from there is as far as it can go.
+	const widthFromLeft =
+		imageSize.width - ( rect.left < EDGE_SNAP_EPSILON ? 0 : rect.left );
+	const heightFromTop =
+		imageSize.height - ( rect.top < EDGE_SNAP_EPSILON ? 0 : rect.top );
+
+	if ( ! aspectRatio || aspectRatio <= 0 ) {
+		return {
+			left,
+			top,
+			width: makeRange( MIN_CROP_PIXELS, widthFromLeft ),
+			height: makeRange( MIN_CROP_PIXELS, heightFromTop ),
+		};
+	}
+
+	// Under a locked ratio each side moves the other, so each is also
+	// held by the room the other has.
+	return {
+		left,
+		top,
+		width: makeRange(
+			Math.max( MIN_CROP_PIXELS, MIN_CROP_PIXELS * aspectRatio ),
+			Math.min( widthFromLeft, heightFromTop * aspectRatio )
+		),
+		height: makeRange(
+			Math.max( MIN_CROP_PIXELS, MIN_CROP_PIXELS / aspectRatio ),
+			Math.min( heightFromTop, widthFromLeft / aspectRatio )
+		),
+	};
+}
+
+function editCrop(
+	{ rect, imageSize }: CropGeometry,
+	ranges: AdvancedCropRanges,
+	field: CropField,
+	value: number,
+	aspectRatio: number | undefined
+): CropPixels {
+	const { minValue, maxValue } = ranges[ field ];
+	const next = {
+		...rect,
+		[ field ]: Math.min( maxValue, Math.max( minValue, value ) ),
+	};
+	if ( aspectRatio && aspectRatio > 0 ) {
+		if ( field === 'width' ) {
+			next.height = next.width / aspectRatio;
+		} else if ( field === 'height' ) {
+			next.width = next.height * aspectRatio;
+		}
+	}
+	// A crop within a pixel of an edge is allowed the full run from that
+	// edge, so pull it back the fraction it was off by.
+	next.left = Math.max(
+		0,
+		Math.min( next.left, imageSize.width - next.width )
+	);
+	next.top = Math.max(
+		0,
+		Math.min( next.top, imageSize.height - next.height )
+	);
+	return next;
+}
+
+function toEditCrop( rect: CropPixels, imageSize: Size ): NormalizedRect {
+	return {
+		x: rect.left / imageSize.width,
+		y: rect.top / imageSize.height,
+		width: rect.width / imageSize.width,
+		height: rect.height / imageSize.height,
+	};
+}
+
 /**
  * Hook that wires the advanced crop panel to the image editor.
  *
- * The crop fields are draft-first: a valid draft paints a preview rectangle
- * on the canvas, and blur or Enter commits it once and settles the crop.
- * Fine rotation stays live, because seeing the image turn is the point.
+ * The fields read and write the crop the way the rest of the editor
+ * describes an edit: `getImageEdit` gives the crop as a part of the rotated
+ * image, and the session's `applyImageEdit` puts one back. So the numbers
+ * shown are the numbers a save would use.
+ *
+ * The crop fields are draft-first: a valid draft paints a preview on the
+ * canvas, and blur or Enter applies it once. Fine rotation stays live,
+ * because seeing the image turn is the point.
  *
  * Returns `{ isReady: false }` until an image has loaded; the panel renders
  * nothing in that case.
  *
  * @param args                               Hook arguments.
- * @param args.aspectRatio
  * @param args.freeformCrop
  * @param args.onPlacementControlInteraction
  * @return Either an unready sentinel or the panel's full data + handlers.
  */
 export function useAdvancedCropControls( {
-	aspectRatio,
 	freeformCrop,
 	onPlacementControlInteraction,
 }: UseAdvancedCropControlsArgs ): AdvancedCropControlsState {
-	const { imageEditor, beginGesture, endGesture } = useMediaEditor();
-	const { state, setCropRect, setRotation, settleCrop } = imageEditor;
-	const geometry = useCropGeometry( imageEditor );
-	const setPreviewCropRect = useSetCropPreviewRect();
+	const { imageEditor, applyImageEdit, beginGesture, endGesture } =
+		useMediaEditor();
+	const { state, setRotation } = imageEditor;
+	const { aspectRatio } = state;
+	const setCropPreview = useSetCropPreview();
 
-	const imageSize = useMemo(
+	const geometry = useMemo( () => getCropGeometry( state ), [ state ] );
+	const ranges = useMemo(
 		() =>
-			state.image
-				? {
-						width: state.image.naturalWidth,
-						height: state.image.naturalHeight,
-					}
-				: { width: 0, height: 0 },
-		[ state.image ]
-	);
-
-	const getEditedRect = useCallback(
-		( field: CropEditField, value: number ): CropPixelRect | null => {
-			if ( ! geometry.isReady ) {
-				return null;
-			}
-			return applyCropEdit( geometry.rect, field, value, {
+			geometry &&
+			getRanges(
+				geometry.rect,
+				geometry.imageSize,
 				aspectRatio,
-				bounds: geometry.imageBounds,
-			} );
-		},
-		[ geometry, aspectRatio ]
+				freeformCrop
+			),
+		[ geometry, aspectRatio, freeformCrop ]
 	);
 
 	const onPreview = useCallback(
-		( field: CropEditField, value: number | null ) => {
-			if ( value === null ) {
-				setPreviewCropRect( null );
+		( field: CropField, value: number | null ) => {
+			if ( ! geometry || ! ranges || value === null ) {
+				setCropPreview( null );
 				return;
 			}
-			const next = getEditedRect( field, value );
-			setPreviewCropRect(
-				next
-					? cropPixelRectToNormalizedRect( next, state, imageSize )
-					: null
+			setCropPreview(
+				toEditCrop(
+					editCrop( geometry, ranges, field, value, aspectRatio ),
+					geometry.imageSize
+				)
 			);
 			onPlacementControlInteraction?.();
 		},
 		[
-			getEditedRect,
-			state,
-			imageSize,
-			setPreviewCropRect,
+			geometry,
+			ranges,
+			aspectRatio,
+			setCropPreview,
 			onPlacementControlInteraction,
 		]
 	);
 
 	const onEdit = useCallback(
-		( field: CropEditField, value: number ) => {
-			const next = getEditedRect( field, value );
-			setPreviewCropRect( null );
-			if ( ! next ) {
+		( field: CropField, value: number ) => {
+			setCropPreview( null );
+			if ( ! geometry || ! ranges ) {
 				return;
 			}
-			// Setting the crop and settling it are two changes to the
-			// state but one to the person. `onEditEnd` closes this, so
-			// one Undo takes back both.
-			beginGesture();
-			setCropRect(
-				cropPixelRectToNormalizedRect( next, state, imageSize )
-			);
+			applyImageEdit( {
+				flip: geometry.edit.flip,
+				rotation: geometry.edit.rotation,
+				crop: toEditCrop(
+					editCrop( geometry, ranges, field, value, aspectRatio ),
+					geometry.imageSize
+				),
+			} );
 			onPlacementControlInteraction?.();
 		},
 		[
-			getEditedRect,
-			beginGesture,
-			setCropRect,
-			state,
-			imageSize,
-			setPreviewCropRect,
+			geometry,
+			ranges,
+			aspectRatio,
+			applyImageEdit,
+			setCropPreview,
 			onPlacementControlInteraction,
 		]
 	);
-
-	const onEditEnd = useCallback( () => {
-		settleCrop();
-		endGesture();
-		onPlacementControlInteraction?.();
-	}, [ settleCrop, endGesture, onPlacementControlInteraction ] );
 
 	const onFineRotationEdit = useCallback(
 		( value: number ) => {
@@ -197,94 +317,24 @@ export function useAdvancedCropControls( {
 		]
 	);
 
-	const onSessionStart = useCallback( () => {
-		beginGesture();
-	}, [ beginGesture ] );
-
-	const onSessionEnd = useCallback( () => {
-		endGesture();
-	}, [ endGesture ] );
-
-	if ( ! geometry.isReady ) {
+	if ( ! geometry || ! ranges ) {
 		return { isReady: false };
 	}
 
-	const { rect, imageBounds } = geometry;
-	const ranges = buildRanges( rect, imageBounds, aspectRatio, freeformCrop );
-	const fineRotationOffset = fineRotation.offsetFromState(
-		state.rotation,
-		state.flip
-	);
-
 	return {
 		isReady: true,
-		rect,
-		imageBounds,
+		rect: geometry.rect,
 		canMoveCropRect: freeformCrop,
 		ranges,
 		onPreview,
-		onSessionStart,
-		onSessionEnd,
+		onEdit,
+		onSessionStart: beginGesture,
+		onSessionEnd: endGesture,
 		fineRotation: {
-			offset: fineRotationOffset,
+			offset: fineRotation.offsetFromState( state.rotation, state.flip ),
 			range: makeRange( fineRotation.min, fineRotation.max ),
 			step: fineRotation.step,
 			onEdit: onFineRotationEdit,
-			onEditEnd: () => {},
 		},
-		onEdit,
-		onEditEnd,
-	};
-}
-
-function buildRanges(
-	rect: CropPixelRect,
-	bounds: CropPixelRectBounds,
-	aspectRatio: number | undefined,
-	freeformCrop: boolean
-): AdvancedCropRanges {
-	const anchoredLeft =
-		Math.abs( rect.left - bounds.minLeft ) < EDGE_SNAP_EPSILON
-			? bounds.minLeft
-			: rect.left;
-	const anchoredTop =
-		Math.abs( rect.top - bounds.minTop ) < EDGE_SNAP_EPSILON
-			? bounds.minTop
-			: rect.top;
-	const maxWidthAtCurrentLeft = bounds.maxRight - anchoredLeft;
-	const maxHeightAtCurrentTop = bounds.maxBottom - anchoredTop;
-	const left = makeRange( bounds.minLeft, bounds.maxRight - rect.width );
-	const top = makeRange( bounds.minTop, bounds.maxBottom - rect.height );
-
-	if ( ! freeformCrop ) {
-		return {
-			left,
-			top,
-			width: makeRange( rect.width, rect.width, false ),
-			height: makeRange( rect.height, rect.height, false ),
-		};
-	}
-
-	let minWidth = bounds.minWidth;
-	let maxWidth = maxWidthAtCurrentLeft;
-	let minHeight = bounds.minHeight;
-	let maxHeight = maxHeightAtCurrentTop;
-
-	if ( aspectRatio && aspectRatio > 0 ) {
-		// Aspect-ratio coupling: lower bounds use the image's hard minimum
-		// (independent of current position), upper bounds use the
-		// position-anchored max so the coupled dimension can't push the
-		// crop past the bottom/right edge of the image.
-		minWidth = Math.max( minWidth, bounds.minHeight * aspectRatio );
-		maxWidth = Math.min( maxWidth, maxHeightAtCurrentTop * aspectRatio );
-		minHeight = Math.max( minHeight, bounds.minWidth / aspectRatio );
-		maxHeight = Math.min( maxHeight, maxWidthAtCurrentLeft / aspectRatio );
-	}
-
-	return {
-		left,
-		top,
-		width: makeRange( minWidth, maxWidth ),
-		height: makeRange( minHeight, maxHeight ),
 	};
 }

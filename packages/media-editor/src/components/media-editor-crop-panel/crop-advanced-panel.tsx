@@ -9,7 +9,6 @@ import CropInput from './crop-input';
 import { useAdvancedCropControls } from './use-advanced-crop-controls';
 
 interface CropAdvancedPanelProps {
-	aspectRatio?: number;
 	freeformCrop: boolean;
 	onPlacementControlInteraction?: () => void;
 	disabled?: boolean;
@@ -18,13 +17,11 @@ interface CropAdvancedPanelProps {
 const DEGREE_SUFFIX = <InputControlSuffixWrapper>°</InputControlSuffixWrapper>;
 
 export default function CropAdvancedPanel( {
-	aspectRatio,
 	freeformCrop,
 	onPlacementControlInteraction,
 	disabled = false,
 }: CropAdvancedPanelProps ) {
 	const controls = useAdvancedCropControls( {
-		aspectRatio,
 		freeformCrop,
 		onPlacementControlInteraction,
 	} );
@@ -39,7 +36,6 @@ export default function CropAdvancedPanel( {
 		fineRotation,
 		onPreview,
 		onEdit,
-		onEditEnd,
 		onSessionStart,
 		onSessionEnd,
 		canMoveCropRect,
@@ -72,7 +68,6 @@ export default function CropAdvancedPanel( {
 					suffix={ DEGREE_SUFFIX }
 					disabled={ disabled }
 					onCommit={ fineRotation.onEdit }
-					onCommitEnd={ fineRotation.onEditEnd }
 					onSessionStart={ onSessionStart }
 					onSessionEnd={ onSessionEnd }
 				/>
@@ -95,7 +90,6 @@ export default function CropAdvancedPanel( {
 						commitOnChange={ false }
 						onPreview={ ( value ) => onPreview( 'left', value ) }
 						onCommit={ ( value ) => onEdit( 'left', value ) }
-						onCommitEnd={ onEditEnd }
 					/>
 					<CropInput
 						label={ __( 'Y' ) }
@@ -110,7 +104,6 @@ export default function CropAdvancedPanel( {
 						commitOnChange={ false }
 						onPreview={ ( value ) => onPreview( 'top', value ) }
 						onCommit={ ( value ) => onEdit( 'top', value ) }
-						onCommitEnd={ onEditEnd }
 					/>
 				</Stack>
 				<Stack
@@ -127,7 +120,6 @@ export default function CropAdvancedPanel( {
 						commitOnChange={ false }
 						onPreview={ ( value ) => onPreview( 'width', value ) }
 						onCommit={ ( value ) => onEdit( 'width', value ) }
-						onCommitEnd={ onEditEnd }
 					/>
 					<CropInput
 						label={ __( 'Height' ) }
@@ -137,7 +129,6 @@ export default function CropAdvancedPanel( {
 						commitOnChange={ false }
 						onPreview={ ( value ) => onPreview( 'height', value ) }
 						onCommit={ ( value ) => onEdit( 'height', value ) }
-						onCommitEnd={ onEditEnd }
 					/>
 				</Stack>
 			</Stack>

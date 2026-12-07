@@ -10,8 +10,8 @@ import type { ReactNode } from 'react';
 import { useMediaEditor } from '../state';
 
 interface CropPreviewContextValue {
-	previewCropRect: NormalizedRect | null;
-	setPreviewCropRect: ( rect: NormalizedRect | null ) => void;
+	previewCrop: NormalizedRect | null;
+	setPreviewCrop: ( crop: NormalizedRect | null ) => void;
 }
 
 const CropPreviewContext = createContext< CropPreviewContextValue | null >(
@@ -19,7 +19,8 @@ const CropPreviewContext = createContext< CropPreviewContextValue | null >(
 );
 
 /**
- * Holds the crop a sidebar control would set, before the person commits it.
+ * Holds the crop a sidebar control would set, before the person commits it,
+ * described the way `ImageEdit.crop` is: fractions of the rotated image.
  *
  * The control that is being edited sets it; the canvas shows it. It is not
  * part of the session, so it is not undoable and does not count as a change.
@@ -34,16 +35,17 @@ const CropPreviewContext = createContext< CropPreviewContextValue | null >(
  */
 export function CropPreviewProvider( { children }: { children: ReactNode } ) {
 	const { state } = useMediaEditor().imageEditor;
-	const [ previewCropRect, setPreviewCropRect ] =
-		useState< NormalizedRect | null >( null );
+	const [ previewCrop, setPreviewCrop ] = useState< NormalizedRect | null >(
+		null
+	);
 
 	useEffect( () => {
-		setPreviewCropRect( null );
+		setPreviewCrop( null );
 	}, [ state ] );
 
 	const value = useMemo(
-		() => ( { previewCropRect, setPreviewCropRect } ),
-		[ previewCropRect ]
+		() => ( { previewCrop, setPreviewCrop } ),
+		[ previewCrop ]
 	);
 
 	return (
@@ -59,8 +61,8 @@ export function CropPreviewProvider( { children }: { children: ReactNode } ) {
  *
  * @return The uncommitted crop, or `null`.
  */
-export function useCropPreviewRect(): NormalizedRect | null {
-	return useContext( CropPreviewContext )?.previewCropRect ?? null;
+export function useCropPreview(): NormalizedRect | null {
+	return useContext( CropPreviewContext )?.previewCrop ?? null;
 }
 
 /**
@@ -70,10 +72,8 @@ export function useCropPreviewRect(): NormalizedRect | null {
  *
  * @return Setter for the uncommitted crop.
  */
-export function useSetCropPreviewRect(): (
-	rect: NormalizedRect | null
-) => void {
-	return useContext( CropPreviewContext )?.setPreviewCropRect ?? noop;
+export function useSetCropPreview(): ( crop: NormalizedRect | null ) => void {
+	return useContext( CropPreviewContext )?.setPreviewCrop ?? noop;
 }
 
 function noop() {}

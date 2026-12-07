@@ -2,7 +2,6 @@ import { SelectControl, Stack, VisuallyHidden } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import { Icon, getAspectRatioIcon } from '@wordpress/icons';
 import type { AspectRatioPreset } from '../../state/aspect-ratio-presets';
-import { useMediaEditor } from '../../state';
 import { CROP_CONTROL_ATTR } from '../../hooks/use-crop-gesture-handlers';
 import MediaEditorImageControls from '../media-editor-image-controls';
 import CropAdvancedPanel from './crop-advanced-panel';
@@ -46,9 +45,6 @@ export default function MediaEditorCropPanel( {
 		label: preset.label,
 		value: preset.value.toString(),
 	} ) );
-	// The ratio the preset resolved to, which the numeric width and height
-	// fields have to keep.
-	const { aspectRatio } = useMediaEditor().imageEditor.state;
 
 	return (
 		// Tag the whole panel as a crop-control region so the modal's
@@ -113,7 +109,6 @@ export default function MediaEditorCropPanel( {
 				) ) }
 			</SelectControl>
 			<CropAdvancedPanel
-				aspectRatio={ aspectRatio }
 				freeformCrop
 				onPlacementControlInteraction={ onPlacementControlInteraction }
 				disabled={ disabled }

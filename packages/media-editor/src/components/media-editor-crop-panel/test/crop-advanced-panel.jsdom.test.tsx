@@ -1,353 +1,232 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useEffect } from '@wordpress/element';
+import { getImageEdit, getOutputSize } from '@wordpress/image-editor';
 import CropAdvancedPanel from '../crop-advanced-panel';
+import { MediaEditorStateProvider, useMediaEditor } from '../../../state';
+import {
+	CropPreviewProvider,
+	useCropPreview,
+} from '../../../hooks/use-crop-preview';
 
-const mockSetCropRect = vi.fn();
-const mockSetRotation = vi.fn();
-const mockSettleCrop = vi.fn();
-const mockBeginGesture = vi.fn();
-const mockEndGesture = vi.fn();
-const mockSetPreviewCropRect = vi.fn();
-const mockNormalizedRect = { x: 0, y: 0, width: 1, height: 1 };
-const mockDefaultEditorState = {
-	image: {
-		src: 'test.jpg',
-		naturalWidth: 1000,
-		naturalHeight: 500,
-	},
-	rotation: 0,
-	flip: {
-		horizontal: false,
-		vertical: false,
-	},
-	pan: { x: 0, y: 0 },
-	zoom: 1,
-	cropRect: { x: 0.1, y: 0.1, width: 0.4, height: 0.4 },
-};
-const mockDefaultCropGeometry = {
-	isReady: true as const,
-	rect: {
-		left: 100,
-		top: 50,
-		width: 400,
-		height: 200,
-		right: 500,
-		bottom: 250,
-	},
-	imageBounds: {
-		minLeft: 0,
-		minTop: 0,
-		maxRight: 1000,
-		maxBottom: 500,
-		minWidth: 50,
-		minHeight: 25,
-		maxWidth: 1000,
-		maxHeight: 500,
-	},
-	sourceRegion: {
-		x: 500,
-		y: 250,
-		width: 400,
-		height: 200,
-		rotation: 0,
-		flip: { horizontal: false, vertical: false },
-		zoom: 1,
-	},
-};
-type MockCropGeometry = typeof mockDefaultCropGeometry;
-type MockEditorState = typeof mockDefaultEditorState;
-type MockCropGeometryOverrides = Partial<
-	Omit< MockCropGeometry, 'rect' | 'imageBounds' >
-> & {
-	rect?: Partial< MockCropGeometry[ 'rect' ] >;
-	imageBounds?: Partial< MockCropGeometry[ 'imageBounds' ] >;
-};
-type MockEditorStateOverrides = Partial<
-	Omit< MockEditorState, 'image' | 'flip' >
-> & {
-	image?: Partial< MockEditorState[ 'image' ] >;
-	flip?: Partial< MockEditorState[ 'flip' ] >;
-};
-let mockCropGeometry = mockDefaultCropGeometry;
-let mockEditorState = mockDefaultEditorState;
-const mockApplyCropEdit = vi.fn( ( rect, field, value ) => {
-	const next = { ...rect, [ field ]: value };
-	return {
-		...next,
-		right: next.left + next.width,
-		bottom: next.top + next.height,
-	};
+globalThis.wpVitest.mockMatchMedia();
+
+const IMAGE = { src: 'test.jpg', naturalWidth: 1000, naturalHeight: 500 };
+
+// The panel runs on the real session and the real image editor. This loads
+// an image the way the canvas does, offers the session actions a test needs
+// as buttons, and prints what the editor holds.
+function Session() {
+	const session = useMediaEditor();
+	const preview = useCropPreview();
+	const { setSourceImage } = session;
+	const { state } = session.imageEditor;
+	useEffect( () => setSourceImage( IMAGE ), [ setSourceImage ] );
+	return (
+		<>
+			<button onClick={ session.undo }>Undo</button>
+			<button
+				onClick={ () =>
+					// 100, 50, 400 x 200 in pixels.
+					session.applyImageEdit( {
+						crop: { x: 0.1, y: 0.1, width: 0.4, height: 0.4 },
+					} )
+				}
+			>
+				Crop
+			</button>
+			<button onClick={ () => session.setAspectRatioValue( '1' ) }>
+				Square
+			</button>
+			<output data-testid="editor">
+				{ JSON.stringify( {
+					size: getOutputSize( state ),
+					crop: getImageEdit( state )?.crop ?? null,
+					rotation: state.rotation,
+					hasUndo: session.hasUndo,
+					preview,
+				} ) }
+			</output>
+		</>
+	);
+}
+
+function setup( { disabled = false, onKeyDown = () => {} } = {} ) {
+	render(
+		<MediaEditorStateProvider>
+			<CropPreviewProvider>
+				<Session />
+				{ /* Stands in for the editor frame, which listens for Escape. */ }
+				{ /* eslint-disable-next-line jsx-a11y/no-static-element-interactions */ }
+				<div onKeyDown={ onKeyDown }>
+					<CropAdvancedPanel freeformCrop disabled={ disabled } />
+				</div>
+			</CropPreviewProvider>
+		</MediaEditorStateProvider>
+	);
+	fireEvent.click( screen.getByRole( 'button', { name: 'Advanced' } ) );
+}
+
+const editor = () =>
+	JSON.parse( screen.getByTestId( 'editor' ).textContent ?? '' );
+const click = ( name: string ) =>
+	fireEvent.click( screen.getByRole( 'button', { name } ) );
+
+// Type into a field the way a person does: a key goes down, the value
+// changes, the key comes up.
+function type( input: HTMLElement, value: string ) {
+	fireEvent.keyDown( input, { key: value.slice( -1 ) } );
+	fireEvent.change( input, { target: { value } } );
+	fireEvent.keyUp( input, { key: value.slice( -1 ) } );
+}
+
+afterEach( () => {
+	vi.useRealTimers();
 } );
-const mockCropPixelRectToNormalizedRect = vi.fn( () => mockNormalizedRect );
-const mockGetCropPixelRect = vi.fn( ( _state, imageSize ) => ( {
-	left: 0,
-	top: 0,
-	width: imageSize.width,
-	height: imageSize.height,
-	right: imageSize.width,
-	bottom: imageSize.height,
-} ) );
-
-function setMockCropGeometry( overrides: MockCropGeometryOverrides = {} ) {
-	mockCropGeometry = {
-		...mockDefaultCropGeometry,
-		...overrides,
-		rect: {
-			...mockDefaultCropGeometry.rect,
-			...overrides.rect,
-		},
-		imageBounds: {
-			...mockDefaultCropGeometry.imageBounds,
-			...overrides.imageBounds,
-		},
-	};
-}
-
-function setMockEditorState( overrides: MockEditorStateOverrides = {} ) {
-	mockEditorState = {
-		...mockDefaultEditorState,
-		...overrides,
-		image: {
-			...mockDefaultEditorState.image,
-			...overrides.image,
-		},
-		flip: {
-			...mockDefaultEditorState.flip,
-			...overrides.flip,
-		},
-	};
-}
-
-vi.mock(
-	import( '../../../state' ),
-	() =>
-		( {
-			useMediaEditor: () => ( {
-				imageEditor: {
-					state: mockEditorState,
-					setCropRect: mockSetCropRect,
-					setRotation: mockSetRotation,
-					settleCrop: mockSettleCrop,
-				},
-				beginGesture: mockBeginGesture,
-				endGesture: mockEndGesture,
-			} ),
-		} ) as unknown as typeof import( '../../../state' )
-);
-
-vi.mock( import( '@wordpress/image-editor' ), async ( importOriginal ) => ( {
-	...( await importOriginal() ),
-	applyCropEdit: ( ...args: Parameters< typeof mockApplyCropEdit > ) =>
-		mockApplyCropEdit( ...args ),
-	cropPixelRectToNormalizedRect: (
-		...args: Parameters< typeof mockCropPixelRectToNormalizedRect >
-	) => mockCropPixelRectToNormalizedRect( ...args ),
-	getCropPixelRect: ( ...args: Parameters< typeof mockGetCropPixelRect > ) =>
-		mockGetCropPixelRect( ...args ),
-	useCropGeometry: () => mockCropGeometry,
-} ) );
-
-vi.mock(
-	import( '../../../hooks/use-crop-preview' ),
-	() =>
-		( {
-			useSetCropPreviewRect: () => mockSetPreviewCropRect,
-		} ) as unknown as typeof import( '../../../hooks/use-crop-preview' )
-);
 
 describe( 'CropAdvancedPanel', () => {
-	beforeEach( () => {
-		vi.clearAllMocks();
-		vi.useRealTimers();
-		setMockCropGeometry();
-		setMockEditorState();
-	} );
+	it( 'shows the crop in pixels', () => {
+		setup();
+		click( 'Crop' );
 
-	it( 'settles after applying a numeric crop edit', () => {
-		render( <CropAdvancedPanel freeformCrop /> );
-
-		fireEvent.click( screen.getByRole( 'button', { name: 'Advanced' } ) );
-		const widthInput = screen.getByLabelText( 'Width' );
-		fireEvent.focus( widthInput );
-		fireEvent.change( widthInput, { target: { value: '600' } } );
-		fireEvent.blur( widthInput );
-
-		expect( mockApplyCropEdit ).toHaveBeenCalledWith(
-			expect.objectContaining( {
-				left: 100,
-				top: 50,
-				width: 400,
-				height: 200,
-			} ),
-			'width',
-			600,
-			expect.objectContaining( {
-				bounds: expect.objectContaining( {
-					maxRight: 1000,
-					maxBottom: 500,
-				} ),
-			} )
+		expect(
+			screen.getByLabelText( 'Crop horizontal position' )
+		).toHaveValue( 100 );
+		expect( screen.getByLabelText( 'Crop vertical position' ) ).toHaveValue(
+			50
 		);
-		expect( mockSetCropRect ).toHaveBeenCalledWith( mockNormalizedRect );
-		expect( mockSettleCrop ).toHaveBeenCalledTimes( 1 );
+		expect( screen.getByLabelText( 'Width' ) ).toHaveValue( 400 );
+		expect( screen.getByLabelText( 'Height' ) ).toHaveValue( 200 );
 	} );
 
-	it( 'does not apply out-of-range numeric crop drafts before completion', () => {
-		render( <CropAdvancedPanel freeformCrop /> );
+	it( 'previews a typed width and leaves the crop alone until the field is left', () => {
+		setup();
+		const width = screen.getByLabelText( 'Width' );
+		fireEvent.focus( width );
+		type( width, '600' );
 
-		fireEvent.click( screen.getByRole( 'button', { name: 'Advanced' } ) );
-		const widthInput = screen.getByLabelText( 'Width' );
-		fireEvent.focus( widthInput );
-		fireEvent.change( widthInput, { target: { value: '1' } } );
-
-		expect( mockSetCropRect ).not.toHaveBeenCalled();
-		expect( mockSettleCrop ).not.toHaveBeenCalled();
-	} );
-
-	it( 'clamps completed crop edits to the nearest input bound', () => {
-		render( <CropAdvancedPanel freeformCrop /> );
-
-		fireEvent.click( screen.getByRole( 'button', { name: 'Advanced' } ) );
-		const widthInput = screen.getByLabelText( 'Width' );
-		fireEvent.focus( widthInput );
-		fireEvent.change( widthInput, { target: { value: '9999' } } );
-		fireEvent.blur( widthInput );
-
-		expect( mockApplyCropEdit ).toHaveBeenCalledWith(
-			expect.any( Object ),
-			'width',
-			900,
-			expect.objectContaining( {
-				bounds: expect.objectContaining( { maxWidth: 1000 } ),
-			} )
-		);
-		expect( mockSetCropRect ).toHaveBeenCalledWith( mockNormalizedRect );
-		expect( mockSettleCrop ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it( 'does not settle while the user is still typing', () => {
-		render( <CropAdvancedPanel freeformCrop /> );
-
-		fireEvent.click( screen.getByRole( 'button', { name: 'Advanced' } ) );
-		const widthInput = screen.getByLabelText( 'Width' );
-		fireEvent.focus( widthInput );
-		fireEvent.change( widthInput, { target: { value: '600' } } );
-		fireEvent.change( widthInput, { target: { value: '650' } } );
-
-		// Draft edits update only the preview overlay until completion.
-		expect( mockSetPreviewCropRect ).toHaveBeenCalled();
-		expect( mockSetCropRect ).not.toHaveBeenCalled();
-		expect( mockSettleCrop ).not.toHaveBeenCalled();
-
-		fireEvent.blur( widthInput );
-
-		expect( mockSettleCrop ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it( 'leaves out-of-range crop drafts editable until blur', () => {
-		render( <CropAdvancedPanel freeformCrop /> );
-
-		fireEvent.click( screen.getByRole( 'button', { name: 'Advanced' } ) );
-		const widthInput = screen.getByLabelText( 'Width' );
-		fireEvent.focus( widthInput );
-		fireEvent.change( widthInput, { target: { value: '9999' } } );
-
-		// Draft stays exactly as typed; nothing fires until the user signals
-		// completion explicitly.
-		expect( widthInput ).toHaveValue( 9999 );
-		expect( mockSetCropRect ).not.toHaveBeenCalled();
-		expect( mockSettleCrop ).not.toHaveBeenCalled();
-
-		fireEvent.blur( widthInput );
-
-		expect( mockApplyCropEdit ).toHaveBeenCalledWith(
-			expect.any( Object ),
-			'width',
-			900,
-			expect.objectContaining( {
-				bounds: expect.objectContaining( { maxWidth: 1000 } ),
-			} )
-		);
-		expect( mockSettleCrop ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it( 'previews image-bound manual position edits without moving the crop', () => {
-		setMockCropGeometry( {
-			rect: {
-				top: -85,
-				bottom: 115,
-			},
-			imageBounds: {
-				minTop: -100,
-				maxBottom: 500,
-				maxHeight: 600,
-			},
+		expect( editor().preview ).toEqual( {
+			x: 0,
+			y: 0,
+			width: 0.6,
+			height: 1,
 		} );
-		render( <CropAdvancedPanel freeformCrop /> );
+		expect( editor().size ).toEqual( { width: 1000, height: 500 } );
+		expect( editor().hasUndo ).toBe( false );
 
-		fireEvent.click( screen.getByRole( 'button', { name: 'Advanced' } ) );
-		const topInput = screen.getByLabelText( 'Crop vertical position' );
-		fireEvent.focus( topInput );
-		fireEvent.change( topInput, { target: { value: '-84' } } );
+		fireEvent.blur( width );
 
-		expect( topInput ).toHaveValue( -84 );
-		expect( mockSetPreviewCropRect ).toHaveBeenCalled();
-		expect( mockSetCropRect ).not.toHaveBeenCalled();
-
-		fireEvent.blur( topInput );
-
-		expect( mockApplyCropEdit ).toHaveBeenCalledWith(
-			expect.any( Object ),
-			'top',
-			-84,
-			expect.objectContaining( {
-				bounds: expect.objectContaining( { minTop: -100 } ),
-			} )
-		);
-		expect( mockSetCropRect ).toHaveBeenCalledWith( mockNormalizedRect );
-		expect( mockSettleCrop ).toHaveBeenCalledTimes( 1 );
+		expect( editor().preview ).toBeNull();
+		expect( editor().size ).toEqual( { width: 600, height: 500 } );
 	} );
 
-	it( 'wires the fine rotation field to the controls hook', () => {
-		render( <CropAdvancedPanel freeformCrop /> );
-
-		fireEvent.click( screen.getByRole( 'button', { name: 'Advanced' } ) );
-		const rotationInput = screen.getByLabelText( 'Fine rotation angle' );
-		fireEvent.focus( rotationInput );
-		fireEvent.change( rotationInput, { target: { value: '30' } } );
-		fireEvent.blur( rotationInput );
-
-		expect( mockSetRotation ).toHaveBeenCalledWith( 30 );
-	} );
-
-	it( 'keeps one gesture open for as long as fine rotation has focus', () => {
+	// Leaving the field by clicking somewhere else, well after the last key
+	// press, is the case that used to leave two entries behind.
+	it( 'takes back a typed crop with one Undo', () => {
 		vi.useFakeTimers();
-		render( <CropAdvancedPanel freeformCrop /> );
+		setup();
+		const width = screen.getByLabelText( 'Width' );
+		fireEvent.focus( width );
+		type( width, '600' );
+		act( () => vi.advanceTimersByTime( 1000 ) );
+		fireEvent.blur( width );
+		expect( editor().size ).toEqual( { width: 600, height: 500 } );
 
-		fireEvent.click( screen.getByRole( 'button', { name: 'Advanced' } ) );
-		const rotationInput = screen.getByLabelText( 'Fine rotation angle' );
-		fireEvent.focus( rotationInput );
-		fireEvent.keyDown( rotationInput, { key: '5' } );
-		fireEvent.change( rotationInput, { target: { value: '5' } } );
-		fireEvent.keyUp( rotationInput, { key: '5' } );
+		click( 'Undo' );
+
+		expect( editor().size ).toEqual( { width: 1000, height: 500 } );
+		expect( editor().hasUndo ).toBe( false );
+	} );
+
+	it( 'keeps a draft the image has no room for as typed, then holds it to what fits', () => {
+		setup();
+		click( 'Crop' );
+		const width = screen.getByLabelText( 'Width' );
+		fireEvent.focus( width );
+		type( width, '9999' );
+
+		expect( width ).toHaveValue( 9999 );
+		expect( editor().size ).toEqual( { width: 400, height: 200 } );
+
+		fireEvent.blur( width );
+
+		expect( editor().size ).toEqual( { width: 900, height: 200 } );
+		expect( width ).toHaveValue( 900 );
+	} );
+
+	it( 'moves the crop from a typed position', () => {
+		setup();
+		click( 'Crop' );
+		const top = screen.getByLabelText( 'Crop vertical position' );
+		fireEvent.focus( top );
+		type( top, '60' );
+
+		expect( editor().preview.y ).toBeCloseTo( 0.12 );
+		expect( editor().crop.y ).toBeCloseTo( 0.1 );
+
+		fireEvent.blur( top );
+
+		expect( editor().crop.y ).toBeCloseTo( 0.12 );
+		expect( editor().size ).toEqual( { width: 400, height: 200 } );
+	} );
+
+	it( 'moves the width with a typed height under a locked ratio', () => {
+		setup();
+		click( 'Square' );
+		const height = screen.getByLabelText( 'Height' );
+		fireEvent.focus( height );
+		type( height, '300' );
+		fireEvent.blur( height );
+
+		expect( editor().size ).toEqual( { width: 300, height: 300 } );
+	} );
+
+	it( 'turns the image as fine rotation is typed', () => {
+		setup();
+		const rotation = screen.getByLabelText( 'Fine rotation angle' );
+		fireEvent.focus( rotation );
+		type( rotation, '30' );
+
+		expect( editor().rotation ).toBe( 30 );
+	} );
+
+	it( 'takes back everything typed into fine rotation in one visit with one Undo', () => {
+		vi.useFakeTimers();
+		setup();
+		const rotation = screen.getByLabelText( 'Fine rotation angle' );
+		fireEvent.focus( rotation );
+		type( rotation, '5' );
 		// A pause to think, then a click inside the field: neither ends
-		// the edit, so neither may close the gesture.
-		vi.advanceTimersByTime( 1000 );
-		fireEvent.pointerDown( rotationInput );
-		fireEvent.pointerUp( rotationInput );
+		// the visit.
+		act( () => vi.advanceTimersByTime( 1000 ) );
+		fireEvent.pointerDown( rotation );
+		fireEvent.pointerUp( rotation );
+		type( rotation, '10' );
+		fireEvent.blur( rotation );
+		expect( editor().rotation ).toBe( 10 );
 
-		expect( mockBeginGesture ).toHaveBeenCalledTimes( 1 );
-		expect( mockEndGesture ).not.toHaveBeenCalled();
+		click( 'Undo' );
 
-		fireEvent.blur( rotationInput );
+		expect( editor().rotation ).toBe( 0 );
+	} );
 
-		expect( mockEndGesture ).toHaveBeenCalledTimes( 1 );
+	it( 'cancels a draft on Escape without the key press reaching the editor', () => {
+		const onKeyDown = vi.fn();
+		setup( { onKeyDown } );
+		const width = screen.getByLabelText( 'Width' );
+		fireEvent.focus( width );
+		type( width, '600' );
+		onKeyDown.mockClear();
+
+		fireEvent.keyDown( width, { key: 'Escape' } );
+
+		expect( onKeyDown ).not.toHaveBeenCalled();
+		expect( editor().preview ).toBeNull();
+		expect( editor().size ).toEqual( { width: 1000, height: 500 } );
 	} );
 
 	it( 'disables every field while the edit is saving', () => {
-		render( <CropAdvancedPanel freeformCrop disabled /> );
-
-		fireEvent.click( screen.getByRole( 'button', { name: 'Advanced' } ) );
+		setup( { disabled: true } );
 
 		expect( screen.getByLabelText( 'Fine rotation angle' ) ).toBeDisabled();
 		expect(

@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import {
 	CropPreviewProvider,
-	useCropPreviewRect,
-	useSetCropPreviewRect,
+	useCropPreview,
+	useSetCropPreview,
 } from '../use-crop-preview';
 
 let mockEditorState = { cropRect: { x: 0, y: 0, width: 1, height: 1 } };
@@ -21,18 +21,18 @@ vi.mock(
 const DRAFT = { x: 0.2, y: 0.2, width: 0.3, height: 0.3 };
 
 function Subject() {
-	const previewCropRect = useCropPreviewRect();
-	const setPreviewCropRect = useSetCropPreviewRect();
+	const previewCrop = useCropPreview();
+	const setPreviewCrop = useSetCropPreview();
 	return (
 		<>
-			<button type="button" onClick={ () => setPreviewCropRect( DRAFT ) }>
+			<button type="button" onClick={ () => setPreviewCrop( DRAFT ) }>
 				Set
 			</button>
-			<button type="button" onClick={ () => setPreviewCropRect( null ) }>
+			<button type="button" onClick={ () => setPreviewCrop( null ) }>
 				Clear
 			</button>
 			<div data-testid="preview">
-				{ previewCropRect ? JSON.stringify( previewCropRect ) : 'none' }
+				{ previewCrop ? JSON.stringify( previewCrop ) : 'none' }
 			</div>
 		</>
 	);
