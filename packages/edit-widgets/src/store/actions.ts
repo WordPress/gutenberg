@@ -318,7 +318,7 @@ export const saveWidgetArea =
  *
  * @return Action.
  */
-export function setWidgetIdForClientId( clientId: number, widgetId: number ) {
+export function setWidgetIdForClientId( clientId: string, widgetId: string ) {
 	return {
 		type: 'SET_WIDGET_ID_FOR_CLIENT_ID',
 		clientId,

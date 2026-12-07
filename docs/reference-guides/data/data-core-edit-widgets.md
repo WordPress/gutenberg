@@ -324,8 +324,8 @@ Sets the clientId stored for a particular widgetId.
 
 _Parameters_
 
-- _clientId_ `number`: Client id.
-- _widgetId_ `number`: Widget id.
+- _clientId_ `string`: Client id.
+- _widgetId_ `string`: Widget id.
 
 _Returns_
 

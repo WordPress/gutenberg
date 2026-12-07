@@ -36,8 +36,8 @@ export interface EditWidgetsState {
 export type EditWidgetsAction =
 	| {
 			type: 'SET_WIDGET_ID_FOR_CLIENT_ID';
-			clientId: number;
-			widgetId: number;
+			clientId: string;
+			widgetId: string;
 	  }
 	| {
 			type: 'SET_WIDGET_AREAS_OPEN_STATE';
