@@ -28,6 +28,9 @@ function block_core_tab_list_render_callback( array $attributes, string $content
 	$tag_processor = new WP_HTML_Tag_Processor( $content );
 	if ( $tag_processor->next_tag( array( 'class_name' => 'wp-block-tab-list' ) ) ) {
 		$tag_processor->set_attribute( 'aria-label', $aria_label );
+		if ( ! empty( $tabs_list ) ) {
+			$tag_processor->set_attribute( 'data-wp-init', 'callbacks.observeTabListOrientation' );
+		}
 	}
 
 	if ( empty( $tabs_list ) ) {

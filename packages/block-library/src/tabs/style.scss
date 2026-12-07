@@ -1,3 +1,44 @@
 .wp-block-tabs {
 	box-sizing: border-box;
+
+	&.is-tab-placement-beside {
+		container: tabs / inline-size;
+		display: grid;
+		grid-template-columns: fit-content(40%) minmax(0, 1fr);
+		align-items: start;
+		column-gap: var(--wp--style--block-gap, 1em);
+
+		> .wp-block-tab-list,
+		> .wp-block-tab-panels {
+			grid-column: 1 / -1;
+			min-inline-size: 0;
+		}
+
+		> .wp-block-tab-list > button {
+			max-inline-size: 100%;
+			overflow-wrap: anywhere;
+		}
+
+		@container tabs (min-width: 30rem) {
+			> .wp-block-tab-list,
+			> .wp-block-tab-panels {
+				grid-column: auto;
+			}
+
+			> .wp-block-tab-list {
+				display: flex;
+				flex-flow: column nowrap;
+				align-items: stretch;
+
+				> button {
+					inline-size: auto;
+					text-align: start;
+				}
+			}
+
+			> .wp-block-tab-panels {
+				margin-block-start: 0;
+			}
+		}
+	}
 }

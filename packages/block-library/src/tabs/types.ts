@@ -1,6 +1,7 @@
 export type TabsAttributes = {
 	activeTabIndex: number;
 	editorActiveTabIndex?: number;
+	tabPlacement: 'above' | 'beside';
 };
 
 export interface TabToolbarControlsProps {
@@ -38,5 +39,6 @@ export interface TabsStore {
 	};
 	callbacks: {
 		activateTabByHash: () => void;
+		observeTabListOrientation: () => ( () => void ) | undefined;
 	};
 }
