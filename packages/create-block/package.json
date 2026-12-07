@@ -45,8 +45,7 @@
 		"fast-glob": "^3.2.7",
 		"mustache": "^4.0.0",
 		"npm-package-arg": "^8.1.5",
-		"rimraf": "^5.0.10",
-		"write-pkg": "^4.0.0"
+		"rimraf": "^5.0.10"
 	},
 	"publishConfig": {
 		"access": "public"

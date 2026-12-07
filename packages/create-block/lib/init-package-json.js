@@ -1,7 +1,74 @@
+const {
+	mkdtemp,
+	readFile,
+	realpath,
+	rename,
+	rm,
+	stat,
+	writeFile,
+	chmod,
+} = require( 'node:fs/promises' );
+const { dirname, join } = require( 'node:path' );
 const { command } = require( 'execa' );
 const npmPackageArg = require( 'npm-package-arg' );
-const writePkg = require( 'write-pkg' );
 const { info, error } = require( './log' );
+
+const dependencyFields = [
+	'dependencies',
+	'devDependencies',
+	'optionalDependencies',
+	'peerDependencies',
+];
+
+async function writePackageJSON( rootDirectory, manifest ) {
+	for ( const field of dependencyFields ) {
+		if ( ! Object.hasOwn( manifest, field ) ) {
+			continue;
+		}
+
+		const names = Object.keys( manifest[ field ] ).sort();
+		if ( names.length ) {
+			manifest[ field ] = Object.fromEntries(
+				names.map( ( name ) => [ name, manifest[ field ][ name ] ] )
+			);
+		} else {
+			delete manifest[ field ];
+		}
+	}
+
+	let destination = join( rootDirectory, 'package.json' );
+	let indent = '\t';
+	let mode;
+
+	try {
+		destination = await realpath( destination );
+		const existing = await readFile( destination, 'utf8' );
+		indent = existing.match( /^([\t ]+)"[^\n]*":/m )?.[ 1 ] ?? '';
+		( { mode } = await stat( destination ) );
+	} catch ( readError ) {
+		if ( readError.code !== 'ENOENT' ) {
+			throw readError;
+		}
+	}
+
+	const temporaryDirectory = await mkdtemp(
+		join( dirname( destination ), '.package-json-' )
+	);
+	const temporaryFile = join( temporaryDirectory, 'package.json' );
+	try {
+		await writeFile(
+			temporaryFile,
+			JSON.stringify( manifest, null, indent ) + '\n',
+			{ flush: true }
+		);
+		if ( mode !== undefined ) {
+			await chmod( temporaryFile, mode );
+		}
+		await rename( temporaryFile, destination );
+	} finally {
+		await rm( temporaryDirectory, { recursive: true, force: true } );
+	}
+}
 
 module.exports = async ( {
 	author,
@@ -75,7 +142,7 @@ module.exports = async ( {
 		}
 	}
 
-	await writePkg(
+	await writePackageJSON(
 		rootDirectory,
 		Object.fromEntries(
 			Object.entries( {
