@@ -3,13 +3,13 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { globSync } from 'glob';
 import {
 	discoverTestFiles,
 	findOverlappingVitestProjectTests,
 	getVitestTestsByProject,
 	VITEST_PROJECT_NAMES,
 } from './discover-test-files.mjs';
+import { walkFiles } from './find-files.mts';
 import { resolvePackageBin } from './resolve-package-bin.mjs';
 import { collectJestInfrastructureEntries } from './test-infrastructure-policy.mjs';
 import { sourceHasTestEnvironmentOverride } from './test-environment-overrides.mjs';
@@ -153,29 +153,27 @@ const retainedJestInfrastructure = [
 	'dependency:packages/scripts/package.json:peerDependencies.jest',
 	'dependency:tools/eslint/package.json:dependencies.eslint-plugin-jest-dom',
 ];
-const infrastructureFiles = globSync(
-	[
-		'**/package.json',
-		'**/*jest*.config.*',
-		'.github/{actions,workflows}/**/*.{yml,yaml}',
-	],
-	{
-		cwd: ROOT_DIR,
-		dot: true,
-		nodir: true,
-		// The infrastructure collector expects forward slashes.
-		posix: true,
-		ignore: [
-			'**/node_modules/**',
-			'**/build/**',
-			'**/build-module/**',
-			'**/build-style/**',
-			'**/build-types/**',
-			'**/build-wp/**',
-			'vendor/**',
-			'**/.git/**',
-		],
-	}
+const ignoredInfrastructureDirectories = new Set( [
+	'.git',
+	'node_modules',
+	'build',
+	'build-module',
+	'build-style',
+	'build-types',
+	'build-wp',
+] );
+const infrastructureFiles = Array.from(
+	walkFiles(
+		ROOT_DIR,
+		( name, relativePath ) =>
+			relativePath === 'vendor' ||
+			ignoredInfrastructureDirectories.has( name )
+	)
+).filter(
+	( file ) =>
+		path.posix.basename( file ) === 'package.json' ||
+		/[^/]*jest[^/]*\.config\.[^/]+$/.test( file ) ||
+		/^\.github\/(?:actions|workflows)\/.+\.ya?ml$/.test( file )
 );
 const jestInfrastructure = collectJestInfrastructureEntries(
 	infrastructureFiles,

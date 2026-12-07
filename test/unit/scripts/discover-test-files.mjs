@@ -1,33 +1,18 @@
-import path from 'node:path';
-import { globSync } from 'glob';
+import { walkFiles } from './find-files.mts';
 
-/*
- * Extension glob shared by every pattern below. Node runs `.mts` and `.cts`
- * through type stripping, so they are discovered wherever `.ts` is.
- */
-const TEST_EXT = '@([cm]js|[cm]ts|js|jsx|ts|tsx)';
-
-export const TEST_PATTERNS = [
-	`**/__tests__/**/*.${ TEST_EXT }`,
-	`**/test/*.${ TEST_EXT }`,
-	`**/?(*.)test.${ TEST_EXT }`,
-];
-
-export const TEST_IGNORES = [
-	'**/.git/**',
-	'**/node_modules/**',
-	'packages/e2e-tests/**',
-	'packages/e2e-test-utils-playwright/src/test.ts',
-	// Runs under `node --test`, not Vitest.
-	'test/ai-development/**',
-	'**/build/**',
-	'**/build-module/**',
-	'**/build-types/**',
-	'**/*.d.ts',
-	'**/*.d.mts',
-	'**/*.d.cts',
-	'vendor/**',
-];
+const IGNORED_DIRECTORIES = new Set( [
+	'.git',
+	'node_modules',
+	'build',
+	'build-module',
+	'build-types',
+] );
+const IGNORED_PATHS = new Set( [
+	'packages/e2e-tests',
+	// Uses Node's test runner.
+	'test/ai-development',
+	'vendor',
+] );
 
 export const VITEST_PROJECT_NAMES = [ 'node', 'jsdom', 'browser' ];
 
@@ -39,24 +24,27 @@ const BROWSER_TEST_PATH_PATTERN = new RegExp(
 	`\\.browser\\.test\\.${ TEST_EXT_PATTERN }$`
 );
 
-function normalizeTestPath( testPath ) {
-	return testPath.split( path.sep ).join( '/' );
-}
+const TEST_EXTENSIONS = new RegExp( `\\.${ TEST_EXT_PATTERN }$` );
+const DECLARATION_EXTENSIONS = /\.d\.[cm]?ts$/;
+const TEST_PATH_PATTERN = /(?:^|\/)(?:[^/]*\.)?test\.[^.]+$/;
+const TEST_DIRECTORY_PATTERN = /(?:^|\/)(?:__tests__\/|test\/[^/]+$)/;
 
 export function discoverTestFiles( rootDir ) {
-	return [
-		...new Set(
-			TEST_PATTERNS.flatMap( ( pattern ) =>
-				globSync( pattern, {
-					absolute: false,
-					cwd: rootDir,
-					dot: true,
-					ignore: TEST_IGNORES,
-					nodir: true,
-				} )
-			).map( normalizeTestPath )
-		),
-	].sort();
+	const files = walkFiles(
+		rootDir,
+		( name, relativePath ) =>
+			IGNORED_DIRECTORIES.has( name ) || IGNORED_PATHS.has( relativePath )
+	);
+	return Array.from( files )
+		.filter(
+			( file ) =>
+				file !== 'packages/e2e-test-utils-playwright/src/test.ts' &&
+				TEST_EXTENSIONS.test( file ) &&
+				! DECLARATION_EXTENSIONS.test( file ) &&
+				( TEST_PATH_PATTERN.test( file ) ||
+					TEST_DIRECTORY_PATTERN.test( file ) )
+		)
+		.sort();
 }
 
 export function getTestEnvironmentName( testPath ) {

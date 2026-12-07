@@ -13,6 +13,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
+import { discoverTestFiles } from '../discover-test-files.mjs';
+import { globFiles } from '../find-files.mts';
 import { resolvePackageBin } from '../resolve-package-bin.mjs';
 import { resolveTypeRoots } from '../resolve-type-roots.mjs';
 import {
@@ -52,6 +54,57 @@ afterEach( () => {
 	for ( const directory of temporaryDirectories.splice( 0 ) ) {
 		rmSync( directory, { force: true, recursive: true } );
 	}
+} );
+
+describe( 'test file discovery', () => {
+	it( 'includes hidden test files and tests within hidden directories', () => {
+		const directory = createTemporaryDirectory();
+		for ( const file of [
+			'.hidden/test/example.mts',
+			'example/.nested.test.tsx',
+			'example/__tests__/.nested.ts',
+			'example/test/.nested.cts',
+		] ) {
+			writeJson( path.join( directory, file ), {} );
+		}
+
+		expect( discoverTestFiles( directory ) ).toEqual( [
+			'.hidden/test/example.mts',
+			'example/.nested.test.tsx',
+			'example/__tests__/.nested.ts',
+			'example/test/.nested.cts',
+		] );
+	} );
+
+	it( 'skips generated files and directories whose names match tests', () => {
+		const directory = createTemporaryDirectory();
+		for ( const file of [
+			'example/build/test.js',
+			'example/test/types.d.mts',
+			'node_modules/example/test.ts',
+			'packages/e2e-tests/example.test.ts',
+			'valid.test.js',
+		] ) {
+			writeJson( path.join( directory, file ), {} );
+		}
+		mkdirSync( path.join( directory, 'directory.test.ts' ) );
+
+		expect( discoverTestFiles( directory ) ).toEqual( [ 'valid.test.js' ] );
+	} );
+
+	it( 'excludes matching directories and files under ignored paths', () => {
+		const directory = createTemporaryDirectory();
+		writeJson( path.join( directory, 'included/package.json' ), {} );
+		writeJson(
+			path.join( directory, 'included/node_modules/package.json' ),
+			{}
+		);
+		mkdirSync( path.join( directory, 'package.json' ) );
+
+		expect(
+			globFiles( '**/package.json', directory, [ '**/node_modules/**' ] )
+		).toEqual( [ path.join( 'included', 'package.json' ) ] );
+	} );
 } );
 
 describe( 'test infrastructure policy', () => {
