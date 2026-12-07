@@ -110,11 +110,14 @@ const developmentFiles = [
 	'packages/theme/terrazzo.config.ts',
 ];
 
+// ESLint `files` patterns need `/` separators.
+const toPosixPath = ( fileName ) => fileName.replaceAll( sep, '/' );
+
 // All files from packages that have types provided with TypeScript.
 const typedFiles = globSync( 'packages/*/package.json', {
 	cwd: rootDir,
 } )
-	.map( ( fileName ) => fileName.split( sep ).join( '/' ) )
+	.map( toPosixPath )
 	.sort()
 	.filter( ( fileName ) => require( join( rootDir, fileName ) ).types )
 	.map( ( fileName ) => fileName.replace( 'package.json', '**/*.{js,jsx}' ) );
@@ -135,7 +138,7 @@ const typeScriptOnlyFiles = globSync(
 		.map( ( pattern ) => `${ pattern }/tsconfig.json` ),
 	{ cwd: rootDir }
 )
-	.map( ( fileName ) => fileName.split( sep ).join( '/' ) )
+	.map( toPosixPath )
 	.sort()
 	.map( ( fileName ) => {
 		const dir = dirname( fileName );
@@ -150,7 +153,7 @@ const typeScriptOnlyFiles = globSync(
 const bundledPackageFiles = globSync( 'packages/*/package.json', {
 	cwd: rootDir,
 } )
-	.map( ( fileName ) => fileName.split( sep ).join( '/' ) )
+	.map( toPosixPath )
 	.sort()
 	.filter( ( fileName ) => {
 		const pkg = require( join( rootDir, fileName ) );
