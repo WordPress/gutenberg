@@ -7,8 +7,11 @@ import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { safeHTML } from '@wordpress/dom';
 import { store as editWidgetsStore } from '../../store';
+import type { WidgetAreasProps } from './types';
 
-export default function WidgetAreas( { selectedWidgetAreaId } ) {
+export default function WidgetAreas( {
+	selectedWidgetAreaId,
+}: WidgetAreasProps ) {
 	const widgetAreas = useSelect(
 		( select ) => select( editWidgetsStore ).getWidgetAreas(),
 		[]

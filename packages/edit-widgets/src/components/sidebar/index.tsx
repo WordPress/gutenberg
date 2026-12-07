@@ -19,10 +19,11 @@ const WIDGET_AREAS_IDENTIFIER = 'edit-widgets/block-areas';
 import WidgetAreas from './widget-areas';
 import { store as editWidgetsStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+import type { SidebarContentProps, SidebarHeaderProps } from './types';
 
 const { Tabs: WCTabs } = unlock( componentsPrivateApis );
 
-function SidebarHeader( { selectedWidgetAreaBlock } ) {
+function SidebarHeader( { selectedWidgetAreaBlock }: SidebarHeaderProps ) {
 	return (
 		<WCTabs.TabList className="edit-widgets-sidebar__panel-tablist">
 			<WCTabs.Tab tabId={ WIDGET_AREAS_IDENTIFIER }>
@@ -42,7 +43,7 @@ function SidebarContent( {
 	currentArea,
 	isGeneralSidebarOpen,
 	selectedWidgetAreaBlock,
-} ) {
+}: SidebarContentProps ) {
 	const { enableComplementaryArea } = useDispatch( interfaceStore );
 
 	useEffect( () => {
@@ -166,7 +167,8 @@ export default function Sidebar() {
 				selectedBlock && selectedBlock.name !== 'core/widget-area'
 			),
 			isGeneralSidebarOpen: !! activeArea,
-			selectedWidgetAreaBlock: widgetAreaBlock,
+			selectedWidgetAreaBlock:
+				widgetAreaBlock as SidebarHeaderProps[ 'selectedWidgetAreaBlock' ],
 		};
 	}, [] );
 
@@ -177,7 +179,7 @@ export default function Sidebar() {
 	// sidebar is closed). These cases should both be covered by the `!!` check
 	// below, so we shouldn't need any additional falsy handling.
 	const onTabSelect = useCallback(
-		( newSelectedTabId ) => {
+		( newSelectedTabId: string | null | undefined ) => {
 			if ( !! newSelectedTabId ) {
 				enableComplementaryArea(
 					editWidgetsStore.name,
