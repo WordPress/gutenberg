@@ -58,12 +58,12 @@ export const getWidgets = createRegistrySelector( ( select ) =>
 /**
  * Returns API widget data for a particular widget ID.
  *
- * @param {number} id Widget ID.
+ * @param {string} id Widget ID.
  *
  * @return {Object} API widget data for a particular widget ID.
  */
 export const getWidget = createRegistrySelector(
-	( select ) => ( state: EditWidgetsState, id: number ) => {
+	( select ) => ( state: EditWidgetsState, id: string ) => {
 		const widgets = select( editWidgetsStoreName ).getWidgets();
 		return widgets[ id ];
 	}

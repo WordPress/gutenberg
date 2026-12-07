@@ -1,5 +1,5 @@
 import { combineReducers } from '@wordpress/data';
-import type { EditWidgetsAction } from './types';
+import type { EditWidgetsAction, InsertionPoint } from './types';
 
 /**
  * Controls the open state of the widget areas.
@@ -37,7 +37,10 @@ export function widgetAreasOpenState( state = {}, action: EditWidgetsAction ) {
  * @param state  Current state.
  * @param action Dispatched action.
  */
-export function blockInserterPanel( state = false, action: EditWidgetsAction ) {
+export function blockInserterPanel(
+	state: boolean | InsertionPoint = false,
+	action: EditWidgetsAction
+) {
 	switch ( action.type ) {
 		case 'SET_IS_LIST_VIEW_OPENED':
 			return action.isOpen ? false : state;

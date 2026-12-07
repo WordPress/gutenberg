@@ -70,7 +70,7 @@ Returns API widget data for a particular widget ID.
 
 _Parameters_
 
-- _id_ `number`: Widget ID.
+- _id_ `string`: Widget ID.
 
 _Returns_
 
