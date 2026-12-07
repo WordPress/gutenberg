@@ -4,10 +4,15 @@ import { getBlockType } from '@wordpress/blocks';
 import { useDispatch } from '@wordpress/data';
 import DownloadableBlockListItem from '../downloadable-block-list-item';
 import { store as blockDirectoryStore } from '../../store';
+import type { DownloadableBlocksListProps } from './types';
 
 const noop = () => {};
 
-function DownloadableBlocksList( { items, onHover = noop, onSelect } ) {
+function DownloadableBlocksList( {
+	items,
+	onHover = noop,
+	onSelect,
+}: DownloadableBlocksListProps ) {
 	const { installBlockType } = useDispatch( blockDirectoryStore );
 
 	if ( ! items.length ) {
@@ -39,7 +44,6 @@ function DownloadableBlocksList( { items, onHover = noop, onSelect } ) {
 							}
 							onHover( null );
 						} }
-						onHover={ onHover }
 						item={ item }
 					/>
 				);

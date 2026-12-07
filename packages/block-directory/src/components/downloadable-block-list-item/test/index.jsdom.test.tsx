@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Composite } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import DownloadableBlockListItem from '../';
 import { plugin } from '../../test/fixtures';
+import type { DownloadableBlockListItemProps } from '../types';
 
 vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
@@ -12,7 +14,9 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	useSelect: vi.fn(),
 } ) );
 
-function renderItem( props ) {
+const mockedUseSelect = useSelect as Mock;
+
+function renderItem( props: DownloadableBlockListItemProps ) {
 	return render(
 		<Composite>
 			<DownloadableBlockListItem { ...props } />
@@ -22,7 +26,7 @@ function renderItem( props ) {
 
 describe( 'DownloadableBlockListItem', () => {
 	it( 'should render a block item', async () => {
-		useSelect.mockImplementation( () => ( {
+		mockedUseSelect.mockImplementation( () => ( {
 			isInstalling: false,
 			isInstallable: true,
 		} ) );
@@ -38,7 +42,7 @@ describe( 'DownloadableBlockListItem', () => {
 	} );
 
 	it( 'should show installing status when installing the block', async () => {
-		useSelect.mockImplementation( () => ( {
+		mockedUseSelect.mockImplementation( () => ( {
 			isInstalling: true,
 			isInstallable: true,
 		} ) );
@@ -49,7 +53,7 @@ describe( 'DownloadableBlockListItem', () => {
 	} );
 
 	it( "should be disabled when a plugin can't be installed", async () => {
-		useSelect.mockImplementation( () => ( {
+		mockedUseSelect.mockImplementation( () => ( {
 			isInstalling: false,
 			isInstallable: false,
 		} ) );
@@ -64,7 +68,7 @@ describe( 'DownloadableBlockListItem', () => {
 	it( 'should try to install the block plugin', async () => {
 		const user = userEvent.setup();
 
-		useSelect.mockImplementation( () => ( {
+		mockedUseSelect.mockImplementation( () => ( {
 			isInstalling: false,
 			isInstallable: true,
 		} ) );
