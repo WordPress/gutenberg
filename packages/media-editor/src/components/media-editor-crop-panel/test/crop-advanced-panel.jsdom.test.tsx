@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useEffect } from '@wordpress/element';
 import { getImageEdit, getOutputSize } from '@wordpress/image-editor';
 import CropAdvancedPanel from '../crop-advanced-panel';
+import MediaEditorFineRotation from '../../media-editor-fine-rotation';
 import { MediaEditorStateProvider, useMediaEditor } from '../../../state';
 import {
 	CropPreviewProvider,
@@ -35,6 +36,16 @@ function Session() {
 			>
 				Crop
 			</button>
+			<button
+				onClick={ () =>
+					// The same size, somewhere else.
+					session.applyImageEdit( {
+						crop: { x: 0.3, y: 0.1, width: 0.4, height: 0.4 },
+					} )
+				}
+			>
+				Move
+			</button>
 			<button onClick={ () => session.setAspectRatioValue( '1' ) }>
 				Square
 			</button>
@@ -61,6 +72,7 @@ function setup( { disabled = false, onKeyDown = () => {} } = {} ) {
 				<div onKeyDown={ onKeyDown }>
 					<CropAdvancedPanel freeformCrop disabled={ disabled } />
 				</div>
+				<MediaEditorFineRotation />
 			</CropPreviewProvider>
 		</MediaEditorStateProvider>
 	);
@@ -90,11 +102,11 @@ describe( 'CropAdvancedPanel', () => {
 		click( 'Crop' );
 
 		expect(
-			screen.getByLabelText( 'Crop horizontal position' )
+			screen.getByLabelText( 'X (horizontal crop position)' )
 		).toHaveValue( 100 );
-		expect( screen.getByLabelText( 'Crop vertical position' ) ).toHaveValue(
-			50
-		);
+		expect(
+			screen.getByLabelText( 'Y (vertical crop position)' )
+		).toHaveValue( 50 );
 		expect( screen.getByLabelText( 'Width' ) ).toHaveValue( 400 );
 		expect( screen.getByLabelText( 'Height' ) ).toHaveValue( 200 );
 	} );
@@ -157,7 +169,7 @@ describe( 'CropAdvancedPanel', () => {
 	it( 'moves the crop from a typed position', () => {
 		setup();
 		click( 'Crop' );
-		const top = screen.getByLabelText( 'Crop vertical position' );
+		const top = screen.getByLabelText( 'Y (vertical crop position)' );
 		fireEvent.focus( top );
 		type( top, '60' );
 
@@ -225,15 +237,125 @@ describe( 'CropAdvancedPanel', () => {
 		expect( editor().size ).toEqual( { width: 1000, height: 500 } );
 	} );
 
+	it( 'leaves nothing behind when Escape cancels a draft the image has no room for', async () => {
+		setup();
+		click( 'Crop' );
+		const width = screen.getByLabelText( 'Width' );
+		await act( async () => width.focus() );
+		await act( async () => type( width, '9999' ) );
+
+		await act(
+			async () => void fireEvent.keyDown( width, { key: 'Escape' } )
+		);
+
+		expect( editor().preview ).toBeNull();
+		expect( editor().size ).toEqual( { width: 400, height: 200 } );
+		expect( width ).toHaveValue( 400 );
+	} );
+
+	it( 'does not turn the image when Escape cancels a fine rotation past its range', async () => {
+		setup();
+		const rotation = screen.getByLabelText( 'Fine rotation angle' );
+		await act( async () => rotation.focus() );
+		await act( async () => type( rotation, '60' ) );
+
+		await act(
+			async () => void fireEvent.keyDown( rotation, { key: 'Escape' } )
+		);
+
+		expect( editor().rotation ).toBe( 0 );
+		expect( rotation ).toHaveValue( 0 );
+	} );
+
+	// An undo, say, pressed while a width is half typed.
+	it( 'drops a draft when the crop changes under it, even if this field came out the same', () => {
+		setup();
+		click( 'Crop' );
+		const width = screen.getByLabelText( 'Width' );
+		fireEvent.focus( width );
+		type( width, '300' );
+
+		click( 'Move' );
+
+		expect( width ).toHaveValue( 400 );
+		expect( editor().preview ).toBeNull();
+
+		fireEvent.blur( width );
+
+		expect( editor().size ).toEqual( { width: 400, height: 200 } );
+	} );
+
+	it( 'applies a fine rotation typed again after an Undo took it back', () => {
+		setup();
+		const rotation = screen.getByLabelText( 'Fine rotation angle' );
+		fireEvent.focus( rotation );
+		fireEvent.change( rotation, { target: { value: '10' } } );
+		click( 'Undo' );
+		expect( editor().rotation ).toBe( 0 );
+
+		// The same value again, arriving in one go as a paste does.
+		fireEvent.change( rotation, { target: { value: '' } } );
+		fireEvent.change( rotation, { target: { value: '10' } } );
+
+		expect( editor().rotation ).toBe( 10 );
+	} );
+
+	it( 'does not put back a fine rotation that an Undo took back when the field is left', () => {
+		setup();
+		const rotation = screen.getByLabelText( 'Fine rotation angle' );
+		fireEvent.focus( rotation );
+		fireEvent.change( rotation, { target: { value: '10' } } );
+		click( 'Undo' );
+
+		fireEvent.blur( rotation );
+
+		expect( editor().rotation ).toBe( 0 );
+	} );
+
+	// Pressing on the ruler starts its drag before the field loses focus.
+	it( 'keeps a ruler drag to one Undo when it starts from the fine rotation field', () => {
+		setup();
+		const field = screen.getByLabelText( 'Fine rotation angle' );
+		const ruler = screen.getByTestId( 'rotation-ruler' );
+		const slider = screen.getByRole( 'slider' );
+		// jsdom has no pointer capture, which the ruler takes on a press.
+		ruler.setPointerCapture = vi.fn();
+		ruler.releasePointerCapture = vi.fn();
+		ruler.hasPointerCapture = vi.fn( () => true );
+		fireEvent.focus( field );
+		fireEvent.pointerDown( ruler );
+		fireEvent.blur( field );
+		for ( const value of [ '5', '6', '7' ] ) {
+			fireEvent.change( slider, { target: { value } } );
+		}
+		fireEvent.pointerUp( ruler );
+		expect( editor().rotation ).toBe( 7 );
+
+		click( 'Undo' );
+
+		expect( editor().rotation ).toBe( 0 );
+	} );
+
+	it( 'names the position fields by the label on screen', () => {
+		setup();
+
+		expect(
+			screen.getByRole( 'spinbutton', { name: /^X\b/ } )
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole( 'spinbutton', { name: /^Y\b/ } )
+		).toBeInTheDocument();
+	} );
+
 	it( 'disables every field while the edit is saving', () => {
 		setup( { disabled: true } );
 
 		expect( screen.getByLabelText( 'Fine rotation angle' ) ).toBeDisabled();
 		expect(
-			screen.getByLabelText( 'Crop horizontal position' )
+			screen.getByLabelText( 'X (horizontal crop position)' )
 		).toBeDisabled();
 		expect(
-			screen.getByLabelText( 'Crop vertical position' )
+			screen.getByLabelText( 'Y (vertical crop position)' )
 		).toBeDisabled();
 		expect( screen.getByLabelText( 'Width' ) ).toBeDisabled();
 		expect( screen.getByLabelText( 'Height' ) ).toBeDisabled();

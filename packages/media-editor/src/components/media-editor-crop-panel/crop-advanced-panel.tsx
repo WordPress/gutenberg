@@ -40,6 +40,8 @@ export default function CropAdvancedPanel( {
 		onSessionEnd,
 		canMoveCropRect,
 	} = controls;
+	// `rect` is worked out again whenever the editor's state changes, so
+	// it tells a field that what it was editing has changed under it.
 
 	return (
 		<PanelBody
@@ -79,7 +81,10 @@ export default function CropAdvancedPanel( {
 				>
 					<CropInput
 						label={ __( 'X' ) }
-						aria-label={ __( 'Crop horizontal position' ) }
+						// The accessible name starts with the label on
+						// screen, so someone using speech input can ask
+						// for the field by what they see.
+						aria-label={ __( 'X (horizontal crop position)' ) }
 						value={ rect.left }
 						range={ ranges.left }
 						disabled={
@@ -90,10 +95,11 @@ export default function CropAdvancedPanel( {
 						commitOnChange={ false }
 						onPreview={ ( value ) => onPreview( 'left', value ) }
 						onCommit={ ( value ) => onEdit( 'left', value ) }
+						resyncKey={ rect }
 					/>
 					<CropInput
 						label={ __( 'Y' ) }
-						aria-label={ __( 'Crop vertical position' ) }
+						aria-label={ __( 'Y (vertical crop position)' ) }
 						value={ rect.top }
 						range={ ranges.top }
 						disabled={
@@ -104,6 +110,7 @@ export default function CropAdvancedPanel( {
 						commitOnChange={ false }
 						onPreview={ ( value ) => onPreview( 'top', value ) }
 						onCommit={ ( value ) => onEdit( 'top', value ) }
+						resyncKey={ rect }
 					/>
 				</Stack>
 				<Stack
@@ -120,6 +127,7 @@ export default function CropAdvancedPanel( {
 						commitOnChange={ false }
 						onPreview={ ( value ) => onPreview( 'width', value ) }
 						onCommit={ ( value ) => onEdit( 'width', value ) }
+						resyncKey={ rect }
 					/>
 					<CropInput
 						label={ __( 'Height' ) }
@@ -129,6 +137,7 @@ export default function CropAdvancedPanel( {
 						commitOnChange={ false }
 						onPreview={ ( value ) => onPreview( 'height', value ) }
 						onCommit={ ( value ) => onEdit( 'height', value ) }
+						resyncKey={ rect }
 					/>
 				</Stack>
 			</Stack>
