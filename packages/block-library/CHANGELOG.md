@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Paragraph: Add drop cap layout, color, and radius controls.
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
 -   Cover: Offer "Embed video from URL" in the Media control of the block settings sidebar, as in the block toolbar ([#87598](https://github.com/WordPress/gutenberg/pull/87598)).
 

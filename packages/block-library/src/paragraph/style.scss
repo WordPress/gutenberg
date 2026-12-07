@@ -27,9 +27,69 @@
 	font-style: normal;
 }
 
+// Explicit presets take precedence over theme rules such as .has-drop-cap:not(:focus).
+p.has-drop-cap.has-drop-cap-hanging::first-letter {
+	font-size: 8.4em;
+}
+
+p.has-drop-cap:is(.has-drop-cap-small, .has-drop-cap-large, .has-drop-cap-hanging)::first-letter {
+	float: inline-start;
+	line-height: 0.68;
+}
+
+p.has-drop-cap.has-drop-cap-small::first-letter {
+	font-size: 4.2em;
+}
+
+p.has-drop-cap.has-drop-cap-large::first-letter {
+	font-size: 12.6em;
+}
+
+p.has-drop-cap.has-drop-cap-raised::first-letter {
+	float: none;
+	font-size: 4.2em;
+	line-height: 1;
+	vertical-align: baseline;
+}
+
+p.has-drop-cap.has-drop-cap-hanging {
+	// Reserve the initial's 0.8em overhang inside the paragraph: 8.4 × 0.8 = 6.72.
+	// Border-box keeps that reserve within a max-width column instead of widening the paragraph.
+	box-sizing: border-box;
+	padding-inline-start: 6.72em;
+}
+
+// Contain the floated initial, so a tall letter or its background can't spill into the next block.
+p.has-drop-cap:is(.has-drop-cap-small, .has-drop-cap-large, .has-drop-cap-hanging, [style*="--wp--drop-cap--background-color"]) {
+	display: flow-root;
+}
+
+p.has-drop-cap.has-drop-cap-hanging::first-letter {
+	margin-inline-start: -0.8em;
+}
+
+p.has-drop-cap[style*="--wp--drop-cap--color"]::first-letter {
+	color: var(--wp--drop-cap--color);
+}
+
+p.has-drop-cap[style*="--wp--drop-cap--background-color"]::first-letter {
+	background-color: var(--wp--drop-cap--background-color);
+	line-height: 1;
+	padding: 0.1em;
+}
+
+p.has-drop-cap[style*="--wp--drop-cap--border-radius"]::first-letter {
+	border-radius: var(--wp--drop-cap--border-radius);
+}
+
 // Prevent the dropcap from breaking out of the box when a background is applied.
 p.has-drop-cap.has-background {
 	overflow: hidden;
+}
+
+// The paragraph already contains the hanging float, so don't clip the initial.
+p.has-drop-cap.has-background.has-drop-cap-hanging {
+	overflow: visible;
 }
 
 // Specificity is reduced to 0-1-0 so global styles can override this.

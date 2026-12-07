@@ -18,6 +18,9 @@
 			"type": "boolean",
 			"default": false
 		},
+		"dropCapOptions": {
+			"type": "object"
+		},
 		"placeholder": {
 			"type": "string"
 		},

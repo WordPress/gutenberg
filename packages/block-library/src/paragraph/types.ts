@@ -1,6 +1,20 @@
 import type { RichTextData } from '@wordpress/rich-text';
 
+export interface DropCapOptions {
+	preset?: 'small' | 'large' | 'raised' | 'hanging';
+	color?: string;
+	backgroundColor?: string;
+	borderRadius?: number;
+}
+
 export interface ParagraphStyle {
+	spacing?: Record<
+		string,
+		| string
+		| number
+		| undefined
+		| Record< string, string | number | undefined >
+	>;
 	typography?: {
 		textAlign?: string;
 		fontSize?: string | number;
@@ -15,6 +29,7 @@ export interface ParagraphStyle {
 export type ParagraphAttributes = {
 	content?: string | RichTextData;
 	dropCap?: boolean;
+	dropCapOptions?: DropCapOptions;
 	placeholder?: string;
 	direction?: 'ltr' | 'rtl';
 	style?: ParagraphStyle;

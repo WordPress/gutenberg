@@ -20,6 +20,12 @@ import { getBlockSupport } from '@wordpress/blocks';
 import { formatLTR } from '@wordpress/icons';
 import { useOnEnter } from './use-enter';
 import useDeprecatedAlign from './deprecated-attributes';
+import DropCapOptionsControl from './drop-cap-options';
+import {
+	getDropCapOptions,
+	getDropCapStyles,
+	RESET_DROP_CAP,
+} from './drop-cap';
 import type {
 	DropCapControlProps,
 	ParagraphAttributes,
@@ -91,20 +97,36 @@ function DropCapControl( {
 	return (
 		<InspectorControls group="typography">
 			<ToolsPanelItem
-				hasValue={ () => !! dropCap }
+				hasValue={ () =>
+					!! dropCap ||
+					Object.values(
+						getDropCapOptions( attributes.dropCapOptions )
+					).some( ( value ) => value !== undefined )
+				}
 				label={ __( 'Drop cap' ) }
 				isShownByDefault={ isDropCapControlEnabledByDefault }
-				onDeselect={ () => setAttributes( { dropCap: false } ) }
-				resetAllFilter={ () => ( { dropCap: false } ) }
+				onDeselect={ () => setAttributes( RESET_DROP_CAP ) }
+				resetAllFilter={ () => RESET_DROP_CAP }
 				panelId={ clientId }
 			>
-				<ToggleControl
-					label={ __( 'Drop cap' ) }
-					checked={ !! dropCap }
-					onChange={ () => setAttributes( { dropCap: ! dropCap } ) }
-					help={ helpText }
-					disabled={ hasDropCapDisabled( textAlign ) }
-				/>
+				<div className="block-library-paragraph__drop-cap-control">
+					{ isDropCapFeatureEnabled === true &&
+						! hasDropCapDisabled( textAlign ) && (
+							<DropCapOptionsControl
+								attributes={ attributes }
+								setAttributes={ setAttributes }
+							/>
+						) }
+					<ToggleControl
+						label={ __( 'Drop cap' ) }
+						checked={ !! dropCap }
+						onChange={ () =>
+							setAttributes( { dropCap: ! dropCap } )
+						}
+						help={ helpText }
+						disabled={ hasDropCapDisabled( textAlign ) }
+					/>
+				</div>
 			</ToolsPanelItem>
 		</InspectorControls>
 	);
@@ -122,13 +144,20 @@ function ParagraphBlock( {
 }: BlockEditProps< ParagraphAttributes > ) {
 	const { content, direction, dropCap, placeholder, style } = attributes;
 	const textAlign = style?.typography?.textAlign;
+	const hasDropCap = ! hasDropCapDisabled( textAlign ) && dropCap;
+	const { preset } = getDropCapOptions( attributes.dropCapOptions );
 	useDeprecatedAlign( attributes.align, style, setAttributes );
 	const blockProps = useBlockProps( {
 		ref: useOnEnter( { clientId, content: content as string } ),
 		className: clsx( {
-			'has-drop-cap': hasDropCapDisabled( textAlign ) ? false : dropCap,
+			'has-drop-cap': hasDropCap,
+			[ `has-drop-cap-${ preset }` ]: hasDropCap && preset,
 		} ),
-		style: { direction },
+		dir: direction,
+		style: {
+			direction,
+			...( hasDropCap && getDropCapStyles( attributes ) ),
+		},
 		'aria-label': RichText.isEmpty( content )
 			? __(
 					'Empty block; start writing or type forward slash to choose a block'
