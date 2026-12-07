@@ -13,7 +13,6 @@ import DynamicShortcut from './dynamic-shortcut';
 import type {
 	KeyboardShortcutHelpModalProps,
 	ShortcutCategorySectionProps,
-	ShortcutItem,
 	ShortcutListProps,
 	ShortcutSectionProps,
 } from './types';
@@ -81,9 +80,7 @@ const ShortcutCategorySection = ( {
 	return (
 		<ShortcutSection
 			title={ title }
-			shortcuts={ ( categoryShortcuts as ShortcutItem[] ).concat(
-				additionalShortcuts
-			) }
+			shortcuts={ [ ...categoryShortcuts, ...additionalShortcuts ] }
 		/>
 	);
 };
