@@ -48,7 +48,6 @@ export const settings: BlockModule< ButtonsAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< ButtonsAttributes >[ 'metadata' ],
+		metadata: metadata as BlockModule< ButtonsAttributes >[ 'metadata' ],
 		settings,
 	} );

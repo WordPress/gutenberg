@@ -28,7 +28,6 @@ export const settings: BlockModule< IconAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< IconAttributes >[ 'metadata' ],
+		metadata: metadata as BlockModule< IconAttributes >[ 'metadata' ],
 		settings,
 	} );
