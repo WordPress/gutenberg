@@ -4,10 +4,12 @@
 
 ### Enhancements
 
+-   Add the top-level `types` field to `package.json`, pointing to the TypeScript type declarations (`build-types`) ([#88107](https://github.com/WordPress/gutenberg/pull/88107)).
 -   The preview frame and the content areas use the `--wpds-shadow-outer-*` design tokens, so their shadows are easier to see on darker admin color schemes ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
 
 ### Bug Fixes
 
+-   Layout: Reset `transform` with an empty string instead of `undefined` before measuring the moving animation destination ([#88127](https://github.com/WordPress/gutenberg/pull/88127)).
 -   Snackbars use the content colors, so their focus ring stays readable over light content ([#87818](https://github.com/WordPress/gutenberg/pull/87818), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 -   Templates: Clear the selection after deleting the selected template in the list layout, so the preview no longer shows "You attempted to edit an item that doesn't exist" ([#87286](https://github.com/WordPress/gutenberg/pull/87286)).
 

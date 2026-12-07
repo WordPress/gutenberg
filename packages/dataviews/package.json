@@ -83,8 +83,7 @@
 		"is-plain-object": "^5.1.0",
 		"memize": "^2.1.1",
 		"react-colorful": "^5.6.1",
-		"remove-accents": "^0.5.0",
-		"uuid": "^14.0.3"
+		"remove-accents": "^0.5.0"
 	},
 	"devDependencies": {
 		"@storybook/addon-docs": "^10.6.8",

@@ -25,11 +25,15 @@
 	},
 	"main": "parser.js",
 	"exports": {
-		".": "./parser.js",
+		".": {
+			"types": "./parser.d.ts",
+			"default": "./parser.js"
+		},
 		"./shared-tests": "./shared-tests.js",
 		"./package.json": "./package.json"
 	},
 	"wpScript": true,
+	"types": "parser.d.ts",
 	"sideEffects": false,
 	"dependencies": {
 		"pegjs": "^0.10.0",

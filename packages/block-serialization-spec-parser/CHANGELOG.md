@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   The package now bundles TypeScript types, so `@types/wordpress__block-serialization-spec-parser` is no longer needed ([#88094](https://github.com/WordPress/gutenberg/pull/88094)).
+
 ## 6.3.0 (2026-12-02)
 
 ## 6.2.0 (2026-11-18)
