@@ -20,7 +20,6 @@ export const settings: BlockModule< CommentReplyLinkAttributes >[ 'settings' ] =
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< CommentReplyLinkAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );
