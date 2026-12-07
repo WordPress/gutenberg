@@ -153,17 +153,27 @@ test.describe( 'Template resolution', () => {
 			await page.reload();
 			await openPostSummary( { editor, page } );
 			// The reading settings assign the template of the posts page, so
-			// the field shows it without offering to edit it.
+			// the field can't switch it, but still offers to edit it.
+			const templateTrigger = summary.getByRole( 'button', {
+				name: 'Edit Template',
+				exact: true,
+			} );
+			await expect( templateTrigger ).toHaveAccessibleDescription(
+				'Index'
+			);
+			await templateTrigger.click();
+			const dropdown = page.locator(
+				'.dataforms-layouts-panel__field-dropdown'
+			);
 			await expect(
-				summary
-					.locator( '.dataforms-layouts-panel__field-trigger' )
-					.filter( {
-						has: page.getByText( 'Template', { exact: true } ),
-					} )
-			).toContainText( 'Index' );
+				dropdown.getByRole( 'combobox', { name: 'Template' } )
+			).toBeDisabled();
 			await expect(
-				summary.getByRole( 'button', { name: 'Edit Template' } )
-			).toBeHidden();
+				dropdown.getByRole( 'button', {
+					name: 'Edit template',
+					exact: true,
+				} )
+			).toBeVisible();
 		} );
 
 		test( 'Site editor proper template resolution', async ( {
@@ -184,17 +194,27 @@ test.describe( 'Template resolution', () => {
 			} );
 			const summary = await openPostSummary( { editor, page } );
 			// The reading settings assign the template of the posts page, so
-			// the field shows it without offering to edit it.
+			// the field can't switch it, but still offers to edit it.
+			const templateTrigger = summary.getByRole( 'button', {
+				name: 'Edit Template',
+				exact: true,
+			} );
+			await expect( templateTrigger ).toHaveAccessibleDescription(
+				'Index'
+			);
+			await templateTrigger.click();
+			const dropdown = page.locator(
+				'.dataforms-layouts-panel__field-dropdown'
+			);
 			await expect(
-				summary
-					.locator( '.dataforms-layouts-panel__field-trigger' )
-					.filter( {
-						has: page.getByText( 'Template', { exact: true } ),
-					} )
-			).toContainText( 'Index' );
+				dropdown.getByRole( 'combobox', { name: 'Template' } )
+			).toBeDisabled();
 			await expect(
-				summary.getByRole( 'button', { name: 'Edit Template' } )
-			).toBeHidden();
+				dropdown.getByRole( 'button', {
+					name: 'Edit template',
+					exact: true,
+				} )
+			).toBeVisible();
 		} );
 	} );
 } );
