@@ -223,13 +223,8 @@ export function useGlobalStyles() {
  * Hook to clear the global styles customizations, with a snackbar that puts
  * them back.
  *
- * What is being cleared is read from the store at the moment of the reset
- * rather than from the last render, so the snackbar also restores
- * customizations that are already saved in the database and have no unsaved
- * edits.
- *
- * @return {Object} Object containing whether there is anything to reset and the
- *                  reset function { canReset, resetGlobalStyles }
+ * @return Object containing whether there is anything to reset and the reset
+ *         function { canReset, resetGlobalStyles }
  */
 export function useGlobalStylesReset() {
 	const { user: userConfig, setUser: setUserConfig } = useGlobalStyles();
@@ -243,9 +238,6 @@ export function useGlobalStylesReset() {
 		let customizations: Pick< GlobalStylesConfig, 'styles' | 'settings' >;
 
 		setUserConfig( ( currentConfig ) => {
-			// The callback receives the config as it stands in the store, which
-			// includes anything saved in the database that has no unsaved
-			// edits. Hold on to it so the notice can put it back.
 			customizations = {
 				styles: currentConfig.styles,
 				settings: currentConfig.settings,
