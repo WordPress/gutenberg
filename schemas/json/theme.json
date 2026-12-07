@@ -2980,7 +2980,7 @@
 					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
 				},
 				"core/group": {
-					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
+					"$ref": "#/definitions/stylesGroupPropertiesComplete"
 				},
 				"core/heading": {
 					"$ref": "#/definitions/stylesPropertiesAndElementsComplete"
@@ -3313,6 +3313,46 @@
 				}
 			]
 		},
+		"stylesGroupPropertiesComplete": {
+			"allOf": [
+				{
+					"$ref": "#/definitions/stylesProperties"
+				},
+				{
+					"$ref": "#/definitions/stylesBlocksResponsiveSelectorsWithPseudoProperties"
+				},
+				{
+					"type": "object",
+					"properties": {
+						":hover": {
+							"$ref": "#/definitions/stylesPropertiesComplete"
+						},
+						"elements": {
+							"$ref": "#/definitions/stylesElementsPropertiesComplete"
+						},
+						"variations": {
+							"$ref": "#/definitions/stylesBlockVariationsWithPseudoProperties"
+						}
+					}
+				},
+				{
+					"type": "object",
+					"propertyNames": {
+						"anyOf": [
+							{
+								"$ref": "#/definitions/stylesPropertyNames"
+							},
+							{
+								"$ref": "#/definitions/stylesBlocksResponsiveSelectorsPropertyNames"
+							},
+							{
+								"enum": [ "elements", "variations", ":hover" ]
+							}
+						]
+					}
+				}
+			]
+		},
 		"stylesVariationsProperties": {
 			"type": "object",
 			"patternProperties": {
@@ -3552,7 +3592,17 @@
 					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
 				},
 				"core/group": {
-					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"
+					"allOf": [
+						{
+							"$ref": "#/definitions/stylesGroupPropertiesComplete"
+						},
+						{
+							"type": "object",
+							"propertyNames": {
+								"not": { "const": "variations" }
+							}
+						}
+					]
 				},
 				"core/heading": {
 					"$ref": "#/definitions/stylesVariationBlockPropertiesComplete"

@@ -77,6 +77,30 @@ describe( 'theme.json schema', () => {
 		expect( ajv.validate( themeSchema, theme ) ).toBe( false );
 	} );
 
+	test( 'accepts a Group hover gradient in block styles and nested variations', () => {
+		const groupStyles = {
+			color: { background: '#f3f4f6' },
+			':hover': {
+				background: { gradient: 'linear-gradient(#fff, #def)' },
+			},
+		};
+		const theme = {
+			version: 3,
+			styles: {
+				blocks: {
+					'core/group': groupStyles,
+					'core/columns': {
+						variations: {
+							cards: { blocks: { 'core/group': groupStyles } },
+						},
+					},
+				},
+			},
+		};
+
+		expect( ajv.validate( themeSchema, theme ) ).toBe( true );
+	} );
+
 	test( 'accepts separate row and column block gaps in block styles', () => {
 		const theme = {
 			version: 3,
