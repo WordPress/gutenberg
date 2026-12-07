@@ -12,6 +12,7 @@ import PostPanelSection from '../post-panel-section';
 import { store as editorStore } from '../../store';
 import PostTrash from '../post-trash';
 import { usePostTemplatePanelMode } from '../post-template/hooks';
+import { withEditTemplateButton } from '../post-template/with-edit-template-button';
 import { useFields } from '../../dataviews/fields-loader';
 import revisionsField from '../../dataviews/fields/revisions';
 import readingSettingsField from '../../dataviews/fields/reading-settings';
@@ -339,6 +340,17 @@ export default function DataFormPostSummary( {
 								...field,
 								readOnly: true,
 								render: () => __( 'Default template' ),
+							};
+						}
+						// In block themes, offer to open the current template
+						// in the template editor next to the template picker.
+						if (
+							templatePanelMode === 'block-theme' &&
+							typeof field.Edit === 'function'
+						) {
+							return {
+								...field,
+								Edit: withEditTemplateButton( field.Edit ),
 							};
 						}
 						return field;

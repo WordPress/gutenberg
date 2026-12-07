@@ -8,8 +8,6 @@ import {
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useEntityRecord, store as coreStore } from '@wordpress/core-data';
-import { store as noticesStore } from '@wordpress/notices';
-import { store as preferencesStore } from '@wordpress/preferences';
 import PostPanelRow from '../post-panel-row';
 import { store as editorStore } from '../../store';
 import SwapTemplateButton, { SwapTemplateModal } from './swap-template-button';
@@ -17,41 +15,30 @@ import ResetDefaultTemplate from './reset-default-template';
 import { unlock } from '../../lock-unlock';
 import CreateNewTemplate from './create-new-template';
 import CreateNewTemplateModal from './create-new-template-modal';
+import { useEditTemplate } from './use-edit-template';
 
 export default function BlockThemeControl() {
-	const {
-		isTemplateHidden,
-		onNavigateToEntityRecord,
-		getEditorSettings,
-		hasGoBack,
-		hasRenderingMode,
-		id,
-	} = useSelect( ( select ) => {
-		const {
-			getRenderingMode,
-			getEditorSettings: _getEditorSettings,
-			getCurrentTemplateId,
-		} = unlock( select( editorStore ) );
-		const editorSettings = _getEditorSettings();
-		return {
-			isTemplateHidden: getRenderingMode() === 'post-only',
-			onNavigateToEntityRecord: editorSettings.onNavigateToEntityRecord,
-			getEditorSettings: _getEditorSettings,
-			hasGoBack: editorSettings.hasOwnProperty(
-				'onNavigateToPreviousEntityRecord'
-			),
-			hasRenderingMode: !! editorSettings.renderingMode,
-			id: getCurrentTemplateId(),
-		};
-	}, [] );
-
-	const { get: getPreference } = useSelect( preferencesStore );
+	const { isTemplateHidden, hasRenderingMode, id } = useSelect(
+		( select ) => {
+			const {
+				getRenderingMode,
+				getEditorSettings,
+				getCurrentTemplateId,
+			} = unlock( select( editorStore ) );
+			return {
+				isTemplateHidden: getRenderingMode() === 'post-only',
+				hasRenderingMode: !! getEditorSettings().renderingMode,
+				id: getCurrentTemplateId(),
+			};
+		},
+		[]
+	);
+	const { canEditTemplate, editTemplate } = useEditTemplate();
 
 	const { editedRecord: template, hasResolved } = useEntityRecord< {
 		id: string | number;
 		title: string;
 	} >( 'postType', 'wp_template', id! );
-	const { createSuccessNotice } = useDispatch( noticesStore );
 	const { setRenderingMode, setDefaultRenderingMode } = unlock(
 		useDispatch( editorStore )
 	);
@@ -75,31 +62,6 @@ export default function BlockThemeControl() {
 		return null;
 	}
 
-	// The site editor does not have a `onNavigateToPreviousEntityRecord` setting as it uses its own routing
-	// and assigns its own backlink to focusMode pages.
-	const notificationAction = hasGoBack
-		? [
-				{
-					label: __( 'Back' ),
-					onClick: () =>
-						(
-							getEditorSettings()
-								.onNavigateToPreviousEntityRecord as () => void
-						 )(),
-				},
-			]
-		: undefined;
-
-	const mayShowTemplateEditNotice = () => {
-		if ( ! getPreference( 'core/edit-site', 'welcomeGuideTemplate' ) ) {
-			createSuccessNotice(
-				__(
-					'Editing template. Changes made here affect all posts and pages that use the template.'
-				),
-				{ type: 'snackbar', actions: notificationAction }
-			);
-		}
-	};
 	return (
 		<>
 			<PostPanelRow label={ __( 'Template' ) } ref={ setPopoverAnchor }>
@@ -128,16 +90,8 @@ export default function BlockThemeControl() {
 						}
 					>
 						<Menu.Group>
-							{ canCreateTemplate && (
-								<Menu.Item
-									onClick={ () => {
-										onNavigateToEntityRecord( {
-											postId: template.id,
-											postType: 'wp_template',
-										} );
-										mayShowTemplateEditNotice();
-									} }
-								>
+							{ canEditTemplate && (
+								<Menu.Item onClick={ editTemplate }>
 									<Menu.ItemLabel>
 										{ __( 'Edit template' ) }
 									</Menu.ItemLabel>

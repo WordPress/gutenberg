@@ -1,4 +1,4 @@
-import { useSelect, useDispatch } from '@wordpress/data';
+import { useSelect } from '@wordpress/data';
 import {
 	useEntityRecord,
 	useEntityBlockEditor,
@@ -15,13 +15,12 @@ import { useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { decodeEntities } from '@wordpress/html-entities';
 import { ENTER, SPACE } from '@wordpress/keycodes';
-import { store as noticesStore } from '@wordpress/notices';
-import { store as preferencesStore } from '@wordpress/preferences';
 import { Tooltip } from '@wordpress/ui';
 import { store as editorStore } from '../../store';
 import CreateNewTemplateModal from '../post-template/create-new-template-modal';
 import { SwapTemplateModal } from '../post-template/swap-template-button';
 import { useAvailableTemplates } from '../post-template/hooks';
+import { useEditTemplate } from '../post-template/use-edit-template';
 
 export default function TemplateActionsPanelContent() {
 	const templateId = useSelect(
@@ -36,35 +35,15 @@ export default function TemplateActionsPanelContent() {
 		availableTemplates && availableTemplates.length
 	);
 
-	const {
-		onNavigateToEntityRecord,
-		canCreateTemplate,
-		hasGoBack,
-		getEditorSettings,
-	} = useSelect( ( select ) => {
-		const { getEditorSettings: _getEditorSettings } = select( editorStore );
-		const editorSettings = _getEditorSettings() as {
-			onNavigateToEntityRecord?: ( args: {
-				postId: string | number;
-				postType: string;
-			} ) => void;
-			onNavigateToPreviousEntityRecord?: () => void;
-		};
-		return {
-			onNavigateToEntityRecord: editorSettings.onNavigateToEntityRecord,
-			canCreateTemplate: !! select( coreStore ).canUser( 'create', {
+	const canCreateTemplate = useSelect(
+		( select ) =>
+			!! select( coreStore ).canUser( 'create', {
 				kind: 'postType',
 				name: 'wp_template',
 			} ),
-			hasGoBack: editorSettings.hasOwnProperty(
-				'onNavigateToPreviousEntityRecord'
-			),
-			getEditorSettings: _getEditorSettings,
-		};
-	}, [] );
-
-	const { get: getPreference } = useSelect( preferencesStore );
-	const { createSuccessNotice } = useDispatch( noticesStore );
+		[]
+	);
+	const { canEditTemplate, editTemplate } = useEditTemplate();
 
 	const { editedRecord: template, hasResolved } = useEntityRecord< {
 		id: string | number;
@@ -78,32 +57,6 @@ export default function TemplateActionsPanelContent() {
 	if ( ! hasResolved ) {
 		return null;
 	}
-
-	// The site editor does not have a `onNavigateToPreviousEntityRecord` setting as it uses its own routing
-	// and assigns its own backlink to focusMode pages.
-	const notificationAction = hasGoBack
-		? [
-				{
-					label: __( 'Back' ),
-					onClick: () =>
-						(
-							getEditorSettings()
-								.onNavigateToPreviousEntityRecord as () => void
-						 )(),
-				},
-			]
-		: undefined;
-
-	const mayShowTemplateEditNotice = () => {
-		if ( ! getPreference( 'core/edit-site', 'welcomeGuideTemplate' ) ) {
-			createSuccessNotice(
-				__(
-					'Editing template. Changes made here affect all posts and pages that use the template.'
-				),
-				{ type: 'snackbar', actions: notificationAction }
-			);
-		}
-	};
 
 	const templateName = decodeEntities( template.title ?? '' );
 
@@ -170,18 +123,12 @@ export default function TemplateActionsPanelContent() {
 					{ renderPreview() }
 					{ canCreateTemplate && (
 						<HStack>
-							{ onNavigateToEntityRecord && (
+							{ canEditTemplate && (
 								<Button
 									className="editor-template-actions-panel__action"
 									__next40pxDefaultSize
 									variant="secondary"
-									onClick={ () => {
-										onNavigateToEntityRecord( {
-											postId: template.id!,
-											postType: 'wp_template',
-										} );
-										mayShowTemplateEditNotice();
-									} }
+									onClick={ editTemplate }
 								>
 									{ __( 'Edit' ) }
 								</Button>
