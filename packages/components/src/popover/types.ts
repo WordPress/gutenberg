@@ -202,8 +202,7 @@ export type PopoverProps = {
 		fallbackReferenceElement: Element | null
 	) => DomRectWithOwnerDocument;
 	/**
-	 * _Note: this prop is deprecated and has no effect. The popover always
-	 * uses the default style._
+	 * _Note: this prop is deprecated and has no effect._
 	 *
 	 * @deprecated
 	 */
