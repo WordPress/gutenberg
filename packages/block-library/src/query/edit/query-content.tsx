@@ -15,7 +15,11 @@ import { store as noticesStore } from '@wordpress/notices';
 import EnhancedPaginationControl from './inspector-controls/enhanced-pagination-control';
 import { unlock } from '../../lock-unlock';
 import QueryInspectorControls from './inspector-controls';
-import { getQueryContextFromTemplate, useUnsupportedBlocks } from '../utils';
+import {
+	canMatchCurrentPostType,
+	getQueryContextFromTemplate,
+	useUnsupportedBlocks,
+} from '../utils';
 import QueryToolbar from './query-toolbar';
 import type { QueryContentProps, QueryParameters, SetQuery } from '../types';
 
@@ -77,12 +81,16 @@ export default function QueryContent( {
 		};
 	}, [] );
 
+	const canMatchPostType = canMatchCurrentPostType( templateSlug );
 	// Whether the "exclude current" filter applies: we're in a singular template
 	// and the post type matches the query.
 	const shouldExcludeCurrentPost =
-		isSingular &&
 		! inherit &&
-		( query.postType === postType || query.postType === templateType );
+		( query.matchCurrentPostType
+			? canMatchPostType
+			: isSingular &&
+				( query.postType === postType ||
+					query.postType === templateType ) );
 
 	// There are some effects running where some initialization logic is
 	// happening and setting some values to some attributes (ex. queryId).
@@ -191,6 +199,7 @@ export default function QueryContent( {
 					setAttributes={ setAttributes }
 					clientId={ clientId }
 					isSingular={ isSingular }
+					canMatchPostType={ canMatchPostType }
 					shouldExcludeCurrentPost={ shouldExcludeCurrentPost }
 				/>
 			</InspectorControls>

@@ -72,6 +72,83 @@ END;
 	}
 
 	/**
+	 * Tests that a non-inherited query can use the post type of the current post.
+	 */
+	public function test_rendering_post_template_with_current_post_type() {
+		register_post_type( 'book', array( 'public' => true ) );
+
+		$current_id = self::factory()->post->create(
+			array(
+				'post_type'  => 'book',
+				'post_title' => 'Current Book',
+			)
+		);
+		self::factory()->post->create(
+			array(
+				'post_type'  => 'book',
+				'post_title' => 'Next Book',
+			)
+		);
+
+		$output = $this->render_query_matching_current_post_type( get_post( $current_id ) );
+
+		unregister_post_type( 'book' );
+
+		$this->assertStringContainsString( 'Next Book', $output );
+		$this->assertStringNotContainsString( 'Current Book', $output, 'Exclude current should still apply' );
+		$this->assertStringNotContainsString( 'Metal Dog', $output );
+	}
+
+	/**
+	 * Tests that the saved post type is used when the current post type cannot be queried.
+	 *
+	 * @dataProvider data_current_post_type_fallback
+	 *
+	 * @param string|null $post_type Post type of the current post, or null for no current post.
+	 */
+	public function test_rendering_post_template_with_current_post_type_fallback( $post_type ) {
+		register_post_type( 'hidden_book', array( 'public' => false ) );
+
+		$current_post = null;
+		if ( $post_type ) {
+			$current_post = self::factory()->post->create_and_get( array( 'post_type' => $post_type ) );
+		}
+
+		$output = $this->render_query_matching_current_post_type( $current_post );
+
+		unregister_post_type( 'hidden_book' );
+
+		$this->assertStringContainsString( 'Metal Dog', $output );
+		$this->assertStringContainsString( 'Ceiling Cat', $output );
+	}
+
+	public function data_current_post_type_fallback() {
+		return array(
+			'no current post'   => array( null ),
+			'not viewable type' => array( 'hidden_book' ),
+			'attachment'        => array( 'attachment' ),
+		);
+	}
+
+	/**
+	 * Renders a query that matches the current post type, with `post` as the saved type.
+	 *
+	 * @param WP_Post|null $current_post The post to set as the current one.
+	 * @return string Rendered markup.
+	 */
+	private function render_query_matching_current_post_type( $current_post ) {
+		$content  = '<!-- wp:query {"query":{"inherit":false,"postType":"post","matchCurrentPostType":true,"excludeCurrent":true}} -->';
+		$content .= '<!-- wp:post-template -->';
+		$content .= '<!-- wp:post-title /-->';
+		$content .= '<!-- /wp:post-template -->';
+		$content .= '<!-- /wp:query -->';
+
+		$GLOBALS['post'] = $current_post;
+
+		return do_blocks( $content );
+	}
+
+	/**
 	 * Tests that the `core/post-template` block triggers the main query loop when rendering within a corresponding
 	 * `core/query` block.
 	 */
