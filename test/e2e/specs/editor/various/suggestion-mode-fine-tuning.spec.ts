@@ -88,6 +88,8 @@ function firstParagraph( editor: any ) {
 
 test.describe( 'Suggestion mode fine tuning (#87283)', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
+		// The color and font size presets below are this theme's.
+		await requestUtils.activateTheme( 'twentytwentyone' );
 		await requestUtils.setGutenbergExperiments( [
 			'gutenberg-suggestion-mode',
 		] );
@@ -125,31 +127,30 @@ test.describe( 'Suggestion mode fine tuning (#87283)', () => {
 			.first()
 			.click();
 		await page
-			.getByRole( 'option', { name: 'Luminous vivid orange' } )
+			.getByRole( 'option', { name: 'Orange', exact: true } )
 			.click();
 		await saved;
 		await page.keyboard.press( 'Escape' );
 
 		saved = suggestionSavedPromise( page );
+		// The theme defines more than five sizes, so the picker is a select.
 		await settings
-			.getByRole( 'radio', { name: 'Large', exact: true } )
+			.getByRole( 'group', { name: 'Font size' } )
+			.getByRole( 'combobox', { name: 'Font size' } )
 			.click();
+		await page.getByRole( 'option', { name: /^Large/ } ).click();
 		await saved;
 
 		// Both proposals preview on the block, and neither is committed.
 		await expect( paragraph ).toHaveClass( /has-large-font-size/ );
-		await expect( paragraph ).toHaveClass(
-			/has-luminous-vivid-orange-color/
-		);
+		await expect( paragraph ).toHaveClass( /has-orange-color/ );
 		const serialized = await editor.getEditedPostContent();
 		expect( serialized ).not.toContain( 'has-large-font-size"' );
 
 		const sidebar = await openNotesSidebar( page );
 		const summary = sidebar.locator( SUMMARY );
 		await expect( summary ).toHaveCount( 1 );
-		await expect( summary ).toContainText(
-			'text color default → luminous-vivid-orange'
-		);
+		await expect( summary ).toContainText( 'text color default → orange' );
 		await expect( summary ).toContainText( 'font size default → large' );
 
 		// The reverse order, on top: a second color keeps the font size.
@@ -160,10 +161,12 @@ test.describe( 'Suggestion mode fine tuning (#87283)', () => {
 			.getByRole( 'button', { name: 'Color', exact: true } )
 			.first()
 			.click();
-		await page.getByRole( 'option', { name: 'Vivid purple' } ).click();
+		await page
+			.getByRole( 'option', { name: 'Purple', exact: true } )
+			.click();
 		await saved;
 		await expect( paragraph ).toHaveClass( /has-large-font-size/ );
-		await expect( paragraph ).toHaveClass( /has-vivid-purple-color/ );
+		await expect( paragraph ).toHaveClass( /has-purple-color/ );
 	} );
 
 	test( 'a text alignment suggestion is named in its summary (F-53)', async ( {
