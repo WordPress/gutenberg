@@ -39,6 +39,6 @@ export const init = () =>
 	initBlock( {
 		name,
 		metadata:
-			metadata as unknown as BlockModule< PostTemplateAttributes >[ 'metadata' ],
+			metadata as BlockModule< PostTemplateAttributes >[ 'metadata' ],
 		settings,
 	} );

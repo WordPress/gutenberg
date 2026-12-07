@@ -89,10 +89,7 @@ function MaybeCategoryPanel() {
 	];
 
 	return (
-		<PanelBody
-			initialOpen={ false }
-			title={ panelBodyTitle as unknown as string }
-		>
+		<PanelBody initialOpen={ false } title={ panelBodyTitle }>
 			<p>
 				{ __(
 					'Categories provide a helpful way to group related posts together and to quickly tell readers what a post is about.'

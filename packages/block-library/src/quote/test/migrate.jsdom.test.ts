@@ -13,10 +13,10 @@ describe( 'Migrate quote block', () => {
 	beforeAll( () => {
 		registerBlockType(
 			{
-				...( paragraph.metadata as unknown as BlockConfiguration ),
+				...( paragraph.metadata as BlockConfiguration ),
 				name: paragraph.name,
 			},
-			paragraph.settings as unknown as Partial< BlockConfiguration >
+			paragraph.settings as Partial< BlockConfiguration >
 		);
 	} );
 

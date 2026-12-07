@@ -19,7 +19,6 @@ export const settings: BlockModule< SiteLogoAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< SiteLogoAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );

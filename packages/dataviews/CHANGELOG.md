@@ -13,6 +13,7 @@
 
 ### Internal
 
+-   Remove the unused `uuid` dependency ([#87981](https://github.com/WordPress/gutenberg/pull/87981)).
 -   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
 
 ## 22.2.0 (2026-12-02)

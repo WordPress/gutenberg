@@ -1619,14 +1619,12 @@ describe( 'DataViews component', () => {
 			) =>
 				render(
 					<DataViewWrapper
-						view={
-							{
-								type: 'grid',
-								mediaField: 'image',
-								layout,
-								...view,
-							} as unknown as View
-						}
+						view={ {
+							type: 'grid',
+							mediaField: 'image',
+							layout,
+							...view,
+						} }
 						{ ...props }
 					/>
 				);

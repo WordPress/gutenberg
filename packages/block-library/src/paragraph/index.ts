@@ -68,7 +68,6 @@ export const settings: BlockModule< ParagraphAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< ParagraphAttributes >[ 'metadata' ],
+		metadata: metadata as BlockModule< ParagraphAttributes >[ 'metadata' ],
 		settings,
 	} );
