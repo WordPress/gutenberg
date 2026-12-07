@@ -12,11 +12,12 @@ import Sidebar from '../sidebar';
 import Interface from './interface';
 import UnsavedChangesWarning from './unsaved-changes-warning';
 import WelcomeGuide from '../welcome-guide';
+import type { LayoutProps } from './types';
 
-function Layout( { blockEditorSettings } ) {
+function Layout( { blockEditorSettings }: LayoutProps ) {
 	const { createErrorNotice } = useDispatch( noticesStore );
 
-	function onPluginAreaError( name ) {
+	function onPluginAreaError( name: string ) {
 		createErrorNotice(
 			sprintf(
 				/* translators: %s: plugin name */

@@ -13,6 +13,7 @@ import Header from '../header';
 import WidgetAreasBlockEditorContent from '../widget-areas-block-editor-content';
 import { store as editWidgetsStore } from '../../store';
 import SecondarySidebar from '../secondary-sidebar';
+import type { LayoutProps } from './types';
 
 const interfaceLabels = {
 	/* translators: accessibility text for the widgets screen top bar landmark region. */
@@ -25,7 +26,7 @@ const interfaceLabels = {
 	footer: __( 'Widgets footer' ),
 };
 
-function Interface( { blockEditorSettings } ) {
+function Interface( { blockEditorSettings }: LayoutProps ) {
 	const isMobileViewport = useViewportMatch( 'medium', '<' );
 	const isHugeViewport = useViewportMatch( 'huge', '>=' );
 	const { setIsInserterOpened, setIsListViewOpened, closeGeneralSidebar } =
