@@ -6,8 +6,7 @@
 			"gutenberg-env",
 			"gutenberg-vitest-test-env",
 			"style-imports",
-			"react-css-custom-properties",
-			"gutenberg-env"
+			"react-css-custom-properties"
 		]
 	},
 	"files": [ "global.d.ts" ],

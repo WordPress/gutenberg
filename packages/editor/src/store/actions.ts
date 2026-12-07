@@ -378,17 +378,18 @@ export const savePost =
 		const previousRecord = select.getCurrentPost();
 		// An empty block added while suggesting is no suggestion yet, and
 		// saved it would be a plain block nobody can accept or reject.
+		const editedRecord = registry
+			.select( coreStore )
+			.getEditedEntityRecord(
+				'postType',
+				previousRecord.type as string,
+				previousRecord.id as string | number
+			) as { blocks?: any[] } | false | undefined;
 		const content =
 			( select.getEditorIntent() === EDITOR_INTENT_SUGGEST &&
 				serializeWithoutDeferredInsertions(
 					registry,
-					registry
-						.select( coreStore )
-						.getEditedEntityRecord(
-							'postType',
-							previousRecord.type,
-							previousRecord.id
-						)?.blocks
+					editedRecord ? editedRecord.blocks : undefined
 				) ) ||
 			select.getEditedPostContent();
 		dispatch.editPost( { content }, { undoIgnore: true } );
