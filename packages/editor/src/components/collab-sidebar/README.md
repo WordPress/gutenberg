@@ -11,11 +11,11 @@ Notes are stored as WordPress comments (`type: 'note'`) attached to the post. A 
 
 The components are in the hierarchy below. Besides them:
 
-- `hooks.js`: `useNoteThreads`, `useNoteActions`, `useNoteDraft`, `useNoteSelection`, `usePickNote`, `useNoteFocus`, `useFloatingBoard`.
+- `hooks.ts`: `useNoteThreads`, `useNoteActions`, `useNoteDraft`, `useNoteSelection`, `usePickNote`, `useNoteFocus`, `useFloatingBoard`.
 - `utils/`: pure helpers, one module per concern. See the table below.
-- `board-store.js`: DOM measurement for the floating layout, see "Floating board".
-- `note-highlight-styles.js`: the canvas tint for notes and their markers.
-- `format.js`: the `core/note` format that serializes an inline note's marker.
+- `board-store.ts`: DOM measurement for the floating layout, see "Floating board".
+- `note-highlight-styles.ts`: the canvas tint for notes and their markers.
+- `format.ts`: the `core/note` format that serializes an inline note's marker.
 - `notes-filters.tsx`, `notes-display-mode-menu.tsx`: the sidebar's filters and the Options menu's Notes submenu.
 - `rich-text-control/`, `note-mention-completer.tsx`: the note form's rich text field and its `@` mentions.
 - `reactions/`: emoji reactions on a note.
@@ -34,12 +34,12 @@ The components are in the hierarchy below. Besides them:
 ## Component hierarchy
 
 ```text
-NotesSidebarContainer (index.jsx)         - gates on post type support, owns the unsent drafts Map
- └── NotesSidebar (index.jsx)             - owns sidebarRef + useNoteThreads + useNoteSelection + sidebar registration
+NotesSidebarContainer (index.tsx)         - gates on post type support, owns the unsent drafts Map
+ └── NotesSidebar (index.tsx)             - owns sidebarRef + useNoteThreads + useNoteSelection + sidebar registration
       ├── AddNoteMenuItem                - slot fill in the block options menu
       ├── AddNoteToolbarButton           - slot fill in the block toolbar (once the post has notes)
       ├── PluginSidebar (all-notes)      - full sidebar
-      │    └── Notes (notes.jsx)          - owns outer Stack + aria-label + useNoteFocus + keyboard nav + focusThreadOrAdjacent
+      │    └── Notes (notes.tsx)          - owns outer Stack + aria-label + useNoteFocus + keyboard nav + focusThreadOrAdjacent
       │         ├── AddNote              - new note form for the selected blocks, rendered when selectedNote === 'new', calls useNoteActions
       │         └── NoteThread[]         - per thread, calls useNoteActions
       │              └── <FloatingContainer>
@@ -89,7 +89,7 @@ A note shared by several blocks has one place: beside its first block, whichever
 
 Three layers cooperate:
 
-### 1. `board-store.js` - DOM measurement
+### 1. `board-store.ts` - DOM measurement
 
 A plain JS store created via `createBoardStore()` (one per mounted `Notes`). It is the only place that reads layout for the thread positions; the scroll mirror in `useMirroredScroll` reads the canvas's scroll range separately. It holds:
 
@@ -121,12 +121,12 @@ Registering never measures directly. `requestMeasure()` re-observes the root; a 
 
 `getNoteAnchorRect(noteId, blockEl)` resolves the anchor at read time, because rich-text re-renders replace the marker element: an inline note, the pending `new` note included, anchors to its marker, a suggestion to the first of its markers, and anything else to its block.
 
-### 2. `useFloatingBoard` - the React bridge (in `hooks.js`)
+### 2. `useFloatingBoard` - the React bridge (in `hooks.ts`)
 
 Lives inside `Notes`. Holds one store instance (`useState(createBoardStore)`) and:
 
 1. Subscribes via `useSyncExternalStore` only while floating; otherwise it passes a no-op subscribe, so the store drops its observer.
-2. Requests a measurement whenever `threads` changes. `threads` is rebuilt on any block insert, removal or move, which can shift anchors without resizing the root.
+2. Requests a measurement whenever `threads` or `orderedBlockIds` changes. A block insert, removal or move can shift anchors without resizing the root, and `threads` doesn't always change with it.
 3. Derives `notePositions` during render with `useMemo( () => getThreadLayout(...) )` from `threads`, `selectedNoteId` and the snapshot. There is no state, timer or rAF: React re-renders synchronously on a store change, so a resize reaches the screen in the same paint.
 4. `useCanvasRoom`: in a layout effect keyed on `isFloating + canvas + contentHeight`, writes the `contentHeight` from the same `getThreadLayout` call as `--wp-editor-canvas-min-height` on the canvas root. The canvas margin's CSS (`getCanvasMarginCSS` in `visual-editor/canvas-margin.js`) applies it as the root's `min-height` inside its tiers, so a short post can always scroll to the lowest thread and the room goes away with the margin. The value changes at most twice per selection change (new positions, then the expanded thread's measured height), both before the next paint.
 5. `useMirroredScroll`: in a layout effect keyed on `isFloating + sidebarRef + canvas`, mirrors the panel and the canvas. The floating panel is a real scroller (`overflow-y: auto`, hidden scrollbar) whose `::before` spacer gives it the canvas's scroll range, written as `--canvas-scroll-range` from a `ResizeObserver` on the canvas root, its body and the panel. A `scroll` listener on each side scrolls the other to its position, and the canvas owns the position: when it can't follow the panel, the panel snaps back. The code comments cover the details (instant scrolls, the echo guard, why the observer never sets positions).
