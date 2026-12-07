@@ -44,8 +44,8 @@ function gutenberg_admin_bar_edit_front_page_template( WP_Admin_Bar $wp_admin_ba
 	}
 
 	// The template ID is `theme//slug`.
-	$template_slug = substr( $_wp_current_template_id, strpos( $_wp_current_template_id, '//' ) + 2 );
-	if ( 'front-page' !== $template_slug ) {
+	$id_parts = explode( '//', $_wp_current_template_id, 2 );
+	if ( 2 !== count( $id_parts ) || 'front-page' !== $id_parts[1] ) {
 		return;
 	}
 

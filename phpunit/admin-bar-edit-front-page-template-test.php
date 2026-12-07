@@ -29,14 +29,15 @@ class Tests_Admin_Bar_Edit_Front_Page_Template extends WP_UnitTestCase {
 	private static $editor_id;
 
 	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
+		self::$admin_id  = $factory->user->create( array( 'role' => 'administrator' ) );
+		self::$editor_id = $factory->user->create( array( 'role' => 'editor' ) );
+
 		self::$front_page_id = $factory->post->create(
 			array(
 				'post_type'  => 'page',
 				'post_title' => 'Home',
 			)
 		);
-		self::$admin_id      = $factory->user->create( array( 'role' => 'administrator' ) );
-		self::$editor_id     = $factory->user->create( array( 'role' => 'editor' ) );
 	}
 
 	public function set_up() {
@@ -100,6 +101,12 @@ class Tests_Admin_Bar_Edit_Front_Page_Template extends WP_UnitTestCase {
 
 	public function test_keeps_edit_page_link_for_other_templates() {
 		$node = $this->get_edit_node( 'block-theme//page', '<!-- wp:paragraph --><p>Hello</p><!-- /wp:paragraph -->' );
+
+		$this->assertSame( 'Edit Page', $node->title );
+	}
+
+	public function test_keeps_edit_page_link_for_template_ids_without_a_theme() {
+		$node = $this->get_edit_node( 'front-page', '<!-- wp:paragraph --><p>Hello</p><!-- /wp:paragraph -->' );
 
 		$this->assertSame( 'Edit Page', $node->title );
 	}
