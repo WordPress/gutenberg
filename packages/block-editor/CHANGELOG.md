@@ -4,7 +4,7 @@
 
 ### New Features
 
--   Allow authors to edit and preview the Hover style state on Group blocks.
+-   Allow authors to edit and preview the Hover style state on Group blocks ([#88152](https://github.com/WordPress/gutenberg/pull/88152)).
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 -   `JustifyContentControl`: Support `space-around` and `space-evenly` through `allowedControls` ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 
