@@ -16,6 +16,13 @@ export const downloadableBlock = {
 		'https://plugins.svn.wordpress.org/boxer-block/trunk/build/view.js',
 	],
 	humanizedUpdated: '3 months ago',
+	links: {
+		'wp:install-plugin': [
+			{
+				href: 'https://example.com/wp-json/wp/v2/plugins?slug=boxer-block',
+			},
+		],
+	},
 };
 
 export const blockTypeInstalled = {
@@ -50,7 +57,10 @@ export const blockList = [
 ];
 
 export const blockListIds = blockList.map( ( block ) => block.clientId );
-export const blockListNameMap = blockList.reduce( ( acc, block ) => {
-	acc[ block.clientId ] = block.name;
-	return acc;
-}, {} );
+export const blockListNameMap = blockList.reduce(
+	( acc, block ) => {
+		acc[ block.clientId ] = block.name;
+		return acc;
+	},
+	{} as Record< number, string >
+);
