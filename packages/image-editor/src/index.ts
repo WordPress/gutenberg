@@ -12,10 +12,6 @@ export type {
 	ImageEditorController,
 	ImageEditorOptions,
 } from './react/hooks';
-
-// Fine rotation: the angle either side of a quarter turn, and how it maps
-// to the rotation in the state.
-export { fineRotation } from './core/fine-rotation';
 export type {
 	Flip,
 	ImageEditorState,

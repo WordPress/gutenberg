@@ -1,8 +1,11 @@
 import { __ } from '@wordpress/i18n';
-import { fineRotation } from '@wordpress/image-editor';
 import { useMediaEditor } from '../../state';
 import { useCropGestureHandlers } from '../../hooks/use-crop-gesture-handlers';
 import RotationRuler from '../rotation-ruler';
+import {
+	getFineRotationOffset,
+	getRotationForOffset,
+} from '../../utils/fine-rotation';
 
 export interface MediaEditorFineRotationProps {
 	/** Signal that a placement-oriented control is being adjusted. */
@@ -28,7 +31,8 @@ export default function MediaEditorFineRotation( {
 	onPlacementControlInteraction,
 	disabled = false,
 }: MediaEditorFineRotationProps ) {
-	const { state, setRotation } = useMediaEditor().imageEditor;
+	const { state, setRotation, maxRotationOffset } =
+		useMediaEditor().imageEditor;
 	// `commitOnKeyUp: false` lets rapid arrow-key adjustments coalesce
 	// into one undo entry via the gesture idle window. Pointer-up still
 	// closes pointer drags immediately.
@@ -36,15 +40,21 @@ export default function MediaEditorFineRotation( {
 		commitOnKeyUp: false,
 	} );
 
-	const fineOffset = fineRotation.offsetFromState(
+	const fineOffset = getFineRotationOffset(
 		state.rotation,
-		state.flip
+		state.flip,
+		maxRotationOffset
 	);
 
 	const handleRotationSlider = ( value: number ) => {
 		onPlacementControlInteraction?.();
 		setRotation(
-			fineRotation.absoluteFromOffset( state.rotation, state.flip, value )
+			getRotationForOffset(
+				state.rotation,
+				state.flip,
+				value,
+				maxRotationOffset
+			)
 		);
 	};
 
@@ -56,8 +66,8 @@ export default function MediaEditorFineRotation( {
 		>
 			<RotationRuler
 				label={ __( 'Fine rotation' ) }
-				min={ fineRotation.min }
-				max={ fineRotation.max }
+				min={ -maxRotationOffset }
+				max={ maxRotationOffset }
 				value={ fineOffset }
 				onChange={ handleRotationSlider }
 				disabled={ disabled }

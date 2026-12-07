@@ -233,10 +233,6 @@ Returns `{ state }` on success or `{ rejected }` with one of these reasons:
 -   `'locked-ratio'`, strict mode only: the crop would fit without the aspect-ratio lock, but does not match the locked ratio.
 -   `'outside-image'`, strict mode only: the crop reaches outside the image.
 
-### `fineRotation`
-
-Fine rotation is the angle either side of a quarter turn, up to `maxRotationOffset` each way. `fineRotation.offsetFromState( rotation, flip )` reads it from the state as the person sees it, so clockwise is positive whichever way the image is flipped. `fineRotation.absoluteFromOffset( rotation, flip, offset )` gives the angle to pass to `setRotation`, held just inside the range so the quarter turn it belongs to does not change. `fineRotation.min`, `max` and `step` are for building a control, and `fineRotation.clamp( value )` holds a typed value to them.
-
 ### `exportImage( state, options? )`
 
 Exports the edited image as a `Promise< Blob >` in the browser. Use it to upload the result as a new file. The export includes the crop and transforms, with output dimensions rounded to whole pixels.
