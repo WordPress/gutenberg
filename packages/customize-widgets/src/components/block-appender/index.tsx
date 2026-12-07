@@ -4,9 +4,12 @@ import {
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
+import type { ComponentProps, RefObject } from 'react';
 
-export default function BlockAppender( props ) {
-	const ref = useRef();
+export default function BlockAppender(
+	props: ComponentProps< typeof ButtonBlockAppender >
+) {
+	const ref = useRef< HTMLButtonElement >( undefined );
 	const isBlocksListEmpty = useSelect(
 		( select ) => select( blockEditorStore ).getBlockCount() === 0
 	);
@@ -26,5 +29,10 @@ export default function BlockAppender( props ) {
 		}
 	}, [ isBlocksListEmpty ] );
 
-	return <ButtonBlockAppender { ...props } ref={ ref } />;
+	return (
+		<ButtonBlockAppender
+			{ ...props }
+			ref={ ref as RefObject< HTMLButtonElement > }
+		/>
+	);
 }

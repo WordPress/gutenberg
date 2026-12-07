@@ -3,8 +3,13 @@ import { __ } from '@wordpress/i18n';
 import { MenuItem } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import type { BlockInspectorButtonProps } from './types';
 
-function BlockInspectorButton( { inspector, closeMenu, ...props } ) {
+function BlockInspectorButton( {
+	inspector,
+	closeMenu,
+	...props
+}: BlockInspectorButtonProps ) {
 	const selectedBlockClientId = useSelect(
 		( select ) => select( blockEditorStore ).getSelectedBlockClientId(),
 		[]
