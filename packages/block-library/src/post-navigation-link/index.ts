@@ -29,6 +29,6 @@ export const init = () =>
 	initBlock( {
 		name,
 		metadata:
-			metadata as unknown as BlockModule< PostNavigationLinkAttributes >[ 'metadata' ],
+			metadata as BlockModule< PostNavigationLinkAttributes >[ 'metadata' ],
 		settings,
 	} );
