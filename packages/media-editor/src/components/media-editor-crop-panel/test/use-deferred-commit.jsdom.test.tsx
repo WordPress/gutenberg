@@ -12,6 +12,7 @@ function fakeKeyboardEvent(
 	return {
 		key,
 		preventDefault: vi.fn(),
+		stopPropagation: vi.fn(),
 		currentTarget: target,
 		target,
 	} as unknown as React.KeyboardEvent< HTMLInputElement >;
@@ -145,12 +146,16 @@ describe( 'useDeferredCommit', () => {
 			} )
 		);
 
+		const escape = fakeKeyboardEvent( 'Escape' );
 		act( () => result.current.onFocus() );
 		act( () => result.current.onChange( '250' ) );
-		act( () => result.current.onKeyDown( fakeKeyboardEvent( 'Escape' ) ) );
+		act( () => result.current.onKeyDown( escape ) );
 
 		expect( onPreview ).toHaveBeenLastCalledWith( null );
 		expect( onCommit ).not.toHaveBeenCalled();
+		// The editor closes on Escape, and asks to discard when there are
+		// changes. Cancelling a draft must not also reach it.
+		expect( escape.stopPropagation ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'clears deferred previews once when Enter triggers blur', () => {
