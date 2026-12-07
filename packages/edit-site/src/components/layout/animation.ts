@@ -90,8 +90,7 @@ function useMovingAnimation( {
 			},
 		} );
 
-		// @ts-expect-error Bug: `undefined` is not a valid value, so this does not reset the transform.
-		ref.current.style.transform = undefined;
+		ref.current.style.transform = '';
 		const destination = ref.current.getBoundingClientRect();
 
 		const x = Math.round( prevRect.left - destination.left );
