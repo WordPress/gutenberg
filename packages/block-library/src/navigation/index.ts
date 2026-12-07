@@ -73,7 +73,7 @@ export const settings: BlockModule< NavigationMenuBlockAttributes >[ 'settings' 
 			return decodeEntities( navigation.title );
 		},
 		deprecated:
-			deprecated as unknown as BlockDeprecation< NavigationMenuBlockAttributes >[],
+			deprecated as BlockDeprecation< NavigationMenuBlockAttributes >[],
 	};
 
 export const init = () =>

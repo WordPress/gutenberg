@@ -88,8 +88,7 @@ export const settings: BlockModule< HeadingAttributes >[ 'settings' ] = {
 export const init = () => {
 	const block = initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< HeadingAttributes >[ 'metadata' ],
+		metadata: metadata as BlockModule< HeadingAttributes >[ 'metadata' ],
 		settings,
 	} );
 
