@@ -21,18 +21,6 @@ export interface UseDeferredCommitArgs {
 	 */
 	onPreview?: ( value: number | null ) => void;
 	/**
-	 * Called on focus, before any draft handling. Use to suspend
-	 * side-effects that should treat the whole focus → blur cycle as one
-	 * session — e.g. pausing the editor's auto-history debounce.
-	 */
-	onSessionStart?: () => void;
-	/**
-	 * Called on blur, Enter, or Escape, even if the user did not change
-	 * anything. Pair with `onSessionStart` to bound an
-	 * edit session.
-	 */
-	onSessionEnd?: () => void;
-	/**
 	 * Changes whenever what is being edited changes by any means, such as
 	 * an undo. A draft that is only being previewed is dropped when it
 	 * does, even if this field's own value came out the same, because the
@@ -76,8 +64,6 @@ export interface UseDeferredCommitReturn {
  * @param args.onCommit
  * @param args.commitOnChange
  * @param args.onPreview
- * @param args.onSessionStart
- * @param args.onSessionEnd
  * @param args.resyncKey
  * @return Spreadable handlers + display value for a number input.
  */
@@ -88,8 +74,6 @@ export function useDeferredCommit( {
 	onCommit,
 	commitOnChange = true,
 	onPreview,
-	onSessionStart,
-	onSessionEnd,
 	resyncKey,
 }: UseDeferredCommitArgs ): UseDeferredCommitReturn {
 	const [ focused, setFocused ] = useState( false );
@@ -100,10 +84,9 @@ export function useDeferredCommit( {
 	const lastCommittedDraftValueRef = useRef< number | null >( null );
 	const hasUserEditedDraftRef = useRef( false );
 	const onPreviewRef = useRef( onPreview );
-	const onSessionEndRef = useRef( onSessionEnd );
-	// Tracks whether `onSessionEnd` has already fired for the current focus
-	// session, so Enter/Escape and the subsequent blur do not double-fire.
-	const sessionEndedRef = useRef( true );
+	// Whether the field is in the middle of an edit: focused, and not yet
+	// left by blur, Enter or Escape.
+	const isEditingRef = useRef( false );
 	// Set when Escape cancels a draft the field's range does not allow.
 	// The number control then tidies that draft up as it loses focus and
 	// reports the result as a change, which would bring the cancelled
@@ -114,17 +97,15 @@ export function useDeferredCommit( {
 
 	useEffect( () => {
 		onPreviewRef.current = onPreview;
-		onSessionEndRef.current = onSessionEnd;
-	}, [ onPreview, onSessionEnd ] );
+	}, [ onPreview ] );
 
+	// Removed mid-edit, the field takes its preview with it.
 	useEffect( () => {
 		return () => {
-			if ( sessionEndedRef.current ) {
-				return;
+			if ( isEditingRef.current ) {
+				isEditingRef.current = false;
+				onPreviewRef.current?.( null );
 			}
-			sessionEndedRef.current = true;
-			onPreviewRef.current?.( null );
-			onSessionEndRef.current?.();
 		};
 	}, [] );
 
@@ -170,14 +151,6 @@ export function useDeferredCommit( {
 			hasUserEditedDraftRef.current = false;
 		}
 	}, [ bounds.value, commitOnChange, focused ] );
-
-	const endSession = () => {
-		if ( sessionEndedRef.current ) {
-			return;
-		}
-		sessionEndedRef.current = true;
-		onSessionEndRef.current?.();
-	};
 
 	const commitValue = (
 		nextValue: string,
@@ -234,12 +207,11 @@ export function useDeferredCommit( {
 		initialValueRef.current = bounds.value;
 		lastCommittedDraftValueRef.current = null;
 		hasUserEditedDraftRef.current = false;
-		sessionEndedRef.current = false;
+		isEditingRef.current = true;
 		wasCancelledRef.current = false;
 		setFocused( true );
 		draftRef.current = String( bounds.value );
 		setDraft( String( bounds.value ) );
-		onSessionStart?.();
 	};
 
 	const onChange = ( nextValue: string | undefined ) => {
@@ -269,7 +241,7 @@ export function useDeferredCommit( {
 			}
 		}
 		skipBlurCommitRef.current = false;
-		endSession();
+		isEditingRef.current = false;
 	};
 
 	const onKeyDown = ( event: React.KeyboardEvent< HTMLInputElement > ) => {
@@ -281,7 +253,7 @@ export function useDeferredCommit( {
 			if ( ! commitOnChange ) {
 				onPreview?.( null );
 			}
-			endSession();
+			isEditingRef.current = false;
 			event.currentTarget.blur();
 		} else if ( event.key === 'Escape' ) {
 			event.preventDefault();
@@ -298,7 +270,7 @@ export function useDeferredCommit( {
 			if ( ! commitOnChange ) {
 				onPreview?.( null );
 			}
-			endSession();
+			isEditingRef.current = false;
 			event.currentTarget.blur();
 		}
 	};

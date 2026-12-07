@@ -19,8 +19,6 @@ export interface CropInputProps {
 	onCommit: ( value: number ) => void;
 	commitOnChange?: boolean;
 	onPreview?: ( value: number | null ) => void;
-	onSessionStart?: () => void;
-	onSessionEnd?: () => void;
 	/** See `resyncKey` on `useDeferredCommit`. */
 	resyncKey?: unknown;
 }
@@ -49,8 +47,6 @@ export default function CropInput( props: CropInputProps ) {
 		onCommit,
 		commitOnChange,
 		onPreview,
-		onSessionStart,
-		onSessionEnd,
 		resyncKey,
 	} = props;
 	const handlers = useDeferredCommit( {
@@ -60,8 +56,6 @@ export default function CropInput( props: CropInputProps ) {
 		onCommit,
 		commitOnChange,
 		onPreview,
-		onSessionStart,
-		onSessionEnd,
 		resyncKey,
 	} );
 

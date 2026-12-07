@@ -30,16 +30,8 @@ export default function CropAdvancedPanel( {
 		return null;
 	}
 
-	const {
-		rect,
-		ranges,
-		fineRotation,
-		onPreview,
-		onEdit,
-		onSessionStart,
-		onSessionEnd,
-		canMoveCropRect,
-	} = controls;
+	const { rect, ranges, fineRotation, onPreview, onEdit, canMoveCropRect } =
+		controls;
 	// `rect` is worked out again whenever the editor's state changes, so
 	// it tells a field that what it was editing has changed under it.
 
@@ -51,9 +43,9 @@ export default function CropAdvancedPanel( {
 		>
 			{ /*
 			 * Marked as a crop control so the editor's undo shortcut works
-			 * from these fields. It does not take the gesture handlers the
-			 * other crop controls use: each field here groups its own
-			 * changes, and those handlers close whichever gesture is open.
+			 * from these fields. They are typed controls, not dragged ones,
+			 * so they take none of the gesture handling the sliders use:
+			 * every change a field applies is its own undo entry.
 			 */ }
 			<Stack
 				direction="column"
@@ -70,8 +62,6 @@ export default function CropAdvancedPanel( {
 					suffix={ DEGREE_SUFFIX }
 					disabled={ disabled }
 					onCommit={ fineRotation.onEdit }
-					onSessionStart={ onSessionStart }
-					onSessionEnd={ onSessionEnd }
 				/>
 				<Stack
 					className="media-editor-crop-advanced-panel__row"
