@@ -121,10 +121,7 @@ const v4: BlockDeprecation< QuoteAttributes, DeprecatedQuoteAttributes > = {
 				text: true,
 			},
 		},
-	} as unknown as BlockDeprecation<
-		QuoteAttributes,
-		DeprecatedQuoteAttributes
-	>[ 'supports' ],
+	},
 	isEligible: ( { align } ) => TEXT_ALIGN_OPTIONS.includes( align ),
 	save( { attributes } ) {
 		const { align, citation } = attributes;
@@ -179,10 +176,7 @@ const v3: BlockDeprecation< QuoteAttributes, DeprecatedQuoteAttributes > = {
 				fontAppearance: true,
 			},
 		},
-	} as unknown as BlockDeprecation<
-		QuoteAttributes,
-		DeprecatedQuoteAttributes
-	>[ 'supports' ],
+	},
 	save( { attributes } ) {
 		const { align, value, citation } = attributes;
 

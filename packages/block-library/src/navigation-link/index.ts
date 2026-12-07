@@ -57,7 +57,7 @@ export const settings: BlockModule< NavigationLinkAttributes >[ 'settings' ] = {
 	},
 
 	deprecated:
-		deprecated as unknown as BlockConfiguration< NavigationLinkAttributes >[ 'deprecated' ],
+		deprecated as BlockConfiguration< NavigationLinkAttributes >[ 'deprecated' ],
 	transforms,
 	variations,
 };
@@ -71,8 +71,7 @@ export const init = () => {
 
 	return initBlock( {
 		name,
-		metadata:
-			metadata as BlockModule< NavigationLinkAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );
 };
