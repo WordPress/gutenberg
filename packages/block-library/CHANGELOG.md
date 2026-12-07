@@ -9,7 +9,7 @@
 
 ### Bug Fixes
 
--   Query Loop: Reset a menu order sort to "Newest to oldest" when switching to a post type that doesn't support menu order ([#87814](https://github.com/WordPress/gutenberg/issues/87814)).
+-   Query Loop: Reset a menu order sort to "Newest to oldest" when switching to a post type that doesn't support menu order ([#88143](https://github.com/WordPress/gutenberg/pull/88143)).
 -   Comment Template: Key comment list items by `commentId` instead of array index ([#88126](https://github.com/WordPress/gutenberg/pull/88126)).
 -   Latest Posts: Apply the block's excerpt length setting on the front end and in the editor preview even when a theme or plugin filters `excerpt_length` ([#87521](https://github.com/WordPress/gutenberg/pull/87521)).
 -   Comment Date: Show the comment date in the selected date format in the editor, instead of the raw date string ([#88034](https://github.com/WordPress/gutenberg/pull/88034)).
