@@ -675,6 +675,36 @@ describe( 'actions', () => {
 					.resumeItemByPostId
 			).toBeUndefined();
 		} );
+
+		it( 'skips a sub-size that exceeds maxUploadFileSize', async () => {
+			const mediaSideload = vi.fn();
+
+			unlock( registry.dispatch( uploadStore ) ).updateSettings( {
+				mediaSideload,
+				maxUploadFileSize: 1,
+			} );
+
+			// jpegFile is 3 bytes, so it exceeds the 1 byte limit.
+			unlock( registry.dispatch( uploadStore ) ).addSideloadItem( {
+				file: jpegFile,
+				parentId: 'fake-parent-id',
+				additionalData: { post: 100, image_size: 'thumbnail' },
+				operations: [ OperationType.Upload ],
+			} );
+
+			await unlock( registry.dispatch( uploadStore ) ).resumeQueue();
+
+			// Nothing was sent to the server.
+			expect( mediaSideload ).not.toHaveBeenCalled();
+
+			// The pre-check cancelled the item before it could upload.
+			const sideloadItem = unlock( registry.select( uploadStore ) )
+				.getAllItems()
+				.find(
+					( item: QueueItem ) => item.parentId === 'fake-parent-id'
+				);
+			expect( sideloadItem ).toBeUndefined();
+		} );
 	} );
 
 	describe( 'cancelItem', () => {
@@ -1069,6 +1099,41 @@ describe( 'actions', () => {
 					)
 				).toEqual(
 					expect.objectContaining( { subSizeError: storageError } )
+				);
+			} );
+
+			it( 'keeps the parent attachment when the upload limit rejects every sub-size', async () => {
+				const mediaDelete = vi.fn().mockResolvedValue( undefined );
+				const parentOnError = vi.fn();
+				unlock( registry.dispatch( uploadStore ) ).updateSettings( {
+					mediaDelete,
+				} );
+
+				const { parent, child } = setUpParentAndChild( {
+					parentOnError,
+				} );
+
+				const sizeError = new UploadError( {
+					code: ErrorCode.SIZE_ABOVE_LIMIT,
+					message:
+						'example.jpg: This file exceeds the maximum upload size for this site.',
+					file: jpegFile,
+				} );
+
+				await registry
+					.dispatch( uploadStore )
+					.cancelItem( child!.id, sizeError );
+
+				// The original fit and is stored, so it stays even though
+				// its sub-sizes were too large to upload.
+				expect( mediaDelete ).not.toHaveBeenCalled();
+				expect( parentOnError ).not.toHaveBeenCalled();
+				expect(
+					unlock( registry.select( uploadStore ) ).getItem(
+						parent.id
+					)
+				).toEqual(
+					expect.objectContaining( { subSizeError: sizeError } )
 				);
 			} );
 

@@ -26,6 +26,7 @@ import { getImageDimensions } from '../get-image-dimensions';
 import { CLIENT_SIDE_SUPPORTED_MIME_TYPES, HEIC_MIME_TYPES } from './constants';
 import { StubFile } from '../stub-file';
 import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
+import { validateFileSize } from '../validate-file-size';
 import { getIncompleteUploadMessage } from '../error-messages';
 import { debug, measure } from './utils/debug-logger';
 import {
@@ -1140,6 +1141,23 @@ export function sideloadItem( id: QueueItemId ) {
 		if ( ! mediaSideload ) {
 			// If sideloading is not supported, skip this operation.
 			dispatch.finishOperation( id, {} );
+			return;
+		}
+
+		// Check the generated size against the upload limit before sending it.
+		//
+		// On multisite, maxUploadFileSize is also capped by the site's remaining
+		// storage quota, so a file skipped here may be out of space rather than
+		// oversized. Both cases surface as SIZE_ABOVE_LIMIT because they cannot
+		// be told apart here, so the notice may name the upload limit when
+		// storage is the real cause.
+		try {
+			validateFileSize(
+				item.file,
+				select.getSettings().maxUploadFileSize
+			);
+		} catch ( error: unknown ) {
+			dispatch.cancelItem( id, error as Error );
 			return;
 		}
 
