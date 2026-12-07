@@ -87,6 +87,7 @@
 			"link": true
 		},
 		"typography": {
+			"__experimentalSkipSerialization": [ "textDecoration" ],
 			"fontSize": true,
 			"lineHeight": true,
 			"textAlign": true,
@@ -99,6 +100,11 @@
 			"__experimentalDefaultControls": {
 				"fontSize": true
 			}
+		}
+	},
+	"selectors": {
+		"typography": {
+			"textDecoration": ".wp-block-rss .wp-block-rss__item-title a"
 		}
 	},
 	"editorStyle": "wp-block-rss-editor",
