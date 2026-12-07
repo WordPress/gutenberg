@@ -679,10 +679,7 @@ export default function GalleryControls( {
 					label={ __( 'Image caption position' ) }
 					value={ activeCaptionPosition }
 					onChange={ ( value ) => {
-						if (
-							isValidGalleryCaptionPosition( value ) &&
-							value !== activeCaptionPosition
-						) {
+						if ( isValidGalleryCaptionPosition( value ) ) {
 							setGallerySettings( {
 								captionPosition: value,
 							} );
