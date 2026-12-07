@@ -1,0 +1,24 @@
+import { postList as icon } from '@wordpress/icons';
+import initBlock from '../utils/init-block';
+import deprecated from './deprecated';
+import edit from './edit';
+import metadata from './block.json';
+import type { BlockModule } from '../utils/types';
+import type { LatestPostsAttributes } from './types';
+
+const { name } = metadata;
+export { metadata, name };
+
+export const settings: BlockModule< LatestPostsAttributes >[ 'settings' ] = {
+	icon,
+	example: {},
+	edit,
+	deprecated,
+};
+
+export const init = () =>
+	initBlock( {
+		name,
+		metadata,
+		settings,
+	} );

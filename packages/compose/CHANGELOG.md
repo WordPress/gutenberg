@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 9.3.0 (2026-12-02)
+
 ### Deprecations
 
 -   `__experimentalUseFixedWindowList` has been deprecated ([#87454](https://github.com/WordPress/gutenberg/pull/87454)).
@@ -9,6 +11,7 @@
 ### Bug Fixes
 
 -   `useDialog`: Don't close the dialog when Escape is pressed to cancel an IME composition ([#87329](https://github.com/WordPress/gutenberg/pull/87329)).
+-   `useDropZone` calls `onDragEnd` when a tracked drag ends with a drop outside the zone, including in an iframe's parent document ([#86998](https://github.com/WordPress/gutenberg/pull/86998)).
 
 ## 9.2.0 (2026-11-18)
 
