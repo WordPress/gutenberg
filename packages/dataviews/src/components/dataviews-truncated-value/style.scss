@@ -32,8 +32,9 @@
 	}
 }
 
-// A plain button rather than a `Button` component: it reads as a link in the
-// neutral color of the cell, so it keeps its contrast on selected rows.
+// A plain button rather than a `Button` component: it stands out from the
+// value by its weight, in the neutral color of the cell, so it keeps its
+// contrast on selected rows.
 .dataviews-truncated-value__toggle {
 	padding: 0;
 	margin: 0;
@@ -41,8 +42,8 @@
 	border-radius: var(--wpds-border-radius-sm);
 	background: none;
 	font: inherit;
+	font-weight: var(--wpds-typography-font-weight-emphasis);
 	color: var(--wpds-color-foreground-interactive-neutral);
-	text-decoration: underline;
 	text-align: start;
 	cursor: var(--wpds-cursor-control);
 
