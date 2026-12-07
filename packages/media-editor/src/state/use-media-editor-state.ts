@@ -146,19 +146,10 @@ export interface MediaEditorSession {
 	 * Open a gesture boundary. During a gesture all changes coalesce
 	 * into one undo entry — the snapshot taken at `beginGesture`. Pair
 	 * with `endGesture` on pointer-up / key-up.
-	 *
-	 * A control that holds a gesture open for longer than one press, such
-	 * as a field for as long as it has focus, passes an `owner`. Another
-	 * control starting a gesture then ends the owner's first, so each
-	 * gets its own undo entry, and the owner's later `endGesture` cannot
-	 * close a gesture that is no longer its own.
 	 */
-	beginGesture: ( owner?: symbol ) => void;
-	/**
-	 * Close a gesture boundary and commit the pre-gesture snapshot. Does
-	 * nothing when the open gesture belongs to a different `owner`.
-	 */
-	endGesture: ( owner?: symbol ) => void;
+	beginGesture: () => void;
+	/** Close a gesture boundary and commit the pre-gesture snapshot. */
+	endGesture: () => void;
 }
 
 /**
@@ -213,7 +204,6 @@ export function useMediaEditorState(): MediaEditorSession {
 	// pre-gesture snapshot; later changes don't push.
 	const isGestureOpenRef = useRef( false );
 	const gestureSnapshotRef = useRef< MediaEditorState | null >( null );
-	const gestureOwnerRef = useRef< symbol | undefined >( undefined );
 
 	const pushSnapshot = useCallback( ( snapshot: MediaEditorState ) => {
 		const last = historyRef.current[ historyRef.current.length - 1 ];
@@ -248,10 +238,18 @@ export function useMediaEditorState(): MediaEditorSession {
 		[ pushSnapshot ]
 	);
 
-	// Close whichever gesture is open, as before undo/redo. Pushes the
-	// pre-gesture snapshot only if it differs from the current state.
-	// Safe to call when no gesture is open.
-	const flushGesture = useCallback( () => {
+	const beginGesture = useCallback( () => {
+		if ( isGestureOpenRef.current ) {
+			return;
+		}
+		isGestureOpenRef.current = true;
+		gestureSnapshotRef.current = null;
+	}, [] );
+
+	// Close a gesture (or flush a pending one before undo/redo). Pushes
+	// the pre-gesture snapshot only if it differs from the current
+	// state. Safe to call when no gesture is open.
+	const endGesture = useCallback( () => {
 		const snapshot = gestureSnapshotRef.current;
 		if (
 			snapshot &&
@@ -261,38 +259,7 @@ export function useMediaEditorState(): MediaEditorSession {
 		}
 		gestureSnapshotRef.current = null;
 		isGestureOpenRef.current = false;
-		gestureOwnerRef.current = undefined;
 	}, [ pushSnapshot ] );
-
-	const beginGesture = useCallback(
-		( owner?: symbol ) => {
-			if ( isGestureOpenRef.current ) {
-				if ( gestureOwnerRef.current === owner ) {
-					return;
-				}
-				// A different control is starting: what the last one
-				// gathered is its own undo entry.
-				flushGesture();
-			}
-			isGestureOpenRef.current = true;
-			gestureSnapshotRef.current = null;
-			gestureOwnerRef.current = owner;
-		},
-		[ flushGesture ]
-	);
-
-	const endGesture = useCallback(
-		( owner?: symbol ) => {
-			if (
-				isGestureOpenRef.current &&
-				gestureOwnerRef.current !== owner
-			) {
-				return;
-			}
-			flushGesture();
-		},
-		[ flushGesture ]
-	);
 
 	// Run several changes as one undo entry, unless a gesture is already
 	// open, which groups them anyway.
@@ -325,7 +292,6 @@ export function useMediaEditorState(): MediaEditorSession {
 			setInitialBaseline( next );
 			isGestureOpenRef.current = false;
 			gestureSnapshotRef.current = null;
-			gestureOwnerRef.current = undefined;
 			historyRef.current = [];
 			redoStackRef.current = [];
 			setHasUndo( false );
@@ -411,7 +377,7 @@ export function useMediaEditorState(): MediaEditorSession {
 	);
 
 	const undo = useCallback( () => {
-		flushGesture();
+		endGesture();
 		const prev = historyRef.current[ historyRef.current.length - 1 ];
 		if ( ! prev ) {
 			return;
@@ -422,10 +388,10 @@ export function useMediaEditorState(): MediaEditorSession {
 		setHasRedo( true );
 		stateRef.current = prev;
 		dispatch( { type: 'RESTORE_SNAPSHOT', payload: prev } );
-	}, [ flushGesture ] );
+	}, [ endGesture ] );
 
 	const redo = useCallback( () => {
-		flushGesture();
+		endGesture();
 		const next = redoStackRef.current[ 0 ];
 		if ( ! next ) {
 			return;
@@ -436,7 +402,7 @@ export function useMediaEditorState(): MediaEditorSession {
 		setHasRedo( redoStackRef.current.length > 0 );
 		stateRef.current = next;
 		dispatch( { type: 'RESTORE_SNAPSHOT', payload: next } );
-	}, [ flushGesture ] );
+	}, [ endGesture ] );
 
 	const imageEditor = useMemo< ImageEditorController >(
 		() => ( { ...imageEditorController, setImage: setSourceImage } ),
