@@ -378,7 +378,7 @@ describe( 'vips utilities', () => {
 				width,
 				height,
 				getContext: () => ( { getImageData } ),
-			} as OffscreenCanvas;
+			} as unknown as OffscreenCanvas;
 			return { canvas, getImageData };
 		}
 
