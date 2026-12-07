@@ -204,9 +204,9 @@ const CommentsList = ( {
 }: CommentsListProps ) => (
 	<ol { ...blockProps }>
 		{ comments &&
-			comments.map( ( { commentId, ...comment }, index ) => (
+			comments.map( ( { commentId, ...comment } ) => (
 				<BlockContextProvider
-					key={ commentId || index }
+					key={ commentId }
 					value={ {
 						// If the commentId is negative it means that this comment is a
 						// "placeholder" and that the block is most likely being used in the
