@@ -326,7 +326,7 @@ export const usePostTypeMenuItems = ( onClickMenuItem: OnClickMenuItem ) => {
 							queryArgs: ( { search } ) => {
 								return {
 									_fields: 'id,title,slug,link',
-									orderBy: search ? 'relevance' : 'modified',
+									orderby: search ? 'relevance' : 'modified',
 									exclude:
 										postTypesInfo[ slug ]
 											.existingEntitiesIds,
@@ -494,7 +494,7 @@ export const useTaxonomiesMenuItems = ( onClickMenuItem: OnClickMenuItem ) => {
 							queryArgs: ( { search } ) => {
 								return {
 									_fields: 'id,name,slug,link',
-									orderBy: search ? 'name' : 'count',
+									orderby: search ? 'name' : 'count',
 									exclude:
 										taxonomiesInfo[ slug ]
 											.existingEntitiesIds,
@@ -588,7 +588,7 @@ export function useAuthorMenuItem(
 					queryArgs: ( { search } ) => {
 						return {
 							_fields: 'id,name,slug,link',
-							orderBy: search ? 'name' : 'registered_date',
+							orderby: search ? 'name' : 'registered_date',
 							exclude: authorInfo.user.existingEntitiesIds,
 							who: 'authors',
 						};
