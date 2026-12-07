@@ -6,6 +6,11 @@ import {
 	getStyleStateKey,
 	setStateDimensions,
 } from '../../utils/style-state';
+import { isExplicitAspectRatio } from '../shared';
+
+// Style attributes are not validated against a schema.
+const toAspectRatio = ( value: unknown ) =>
+	typeof value === 'string' ? value : undefined;
 
 /**
  * Returns the minimum height and aspect ratio the canvas renders for the
@@ -27,7 +32,9 @@ export function getActiveMinHeightStyle(
 	const isDefaultState =
 		getStyleStateKey( selectedState ) === 'default:default';
 
-	if ( ! isDefaultState && stateDimensions.aspectRatio ) {
+	const stateAspectRatio = toAspectRatio( stateDimensions.aspectRatio );
+
+	if ( ! isDefaultState && isExplicitAspectRatio( stateAspectRatio ) ) {
 		return { minHeight: undefined, hasAspectRatio: true };
 	}
 
@@ -39,9 +46,24 @@ export function getActiveMinHeightStyle(
 	}
 
 	const defaults = getStateDimensions( style, undefined );
+	const hasDefaultAspectRatio = isExplicitAspectRatio(
+		toAspectRatio( defaults.aspectRatio )
+	);
+
+	// An `auto` state aspect ratio overrides the default aspect ratio without
+	// applying a ratio of its own.
+	if ( ! isDefaultState && stateAspectRatio ) {
+		return {
+			minHeight: hasDefaultAspectRatio
+				? undefined
+				: ( defaults.minHeight as string | undefined ),
+			hasAspectRatio: false,
+		};
+	}
+
 	return {
 		minHeight: defaults.minHeight as string | undefined,
-		hasAspectRatio: !! defaults.aspectRatio,
+		hasAspectRatio: hasDefaultAspectRatio,
 	};
 }
 

@@ -73,4 +73,43 @@ describe( 'getActiveMinHeightStyle', () => {
 			hasAspectRatio: false,
 		} );
 	} );
+
+	it( 'does not treat an `auto` aspect ratio as an aspect ratio', () => {
+		expect(
+			getActiveMinHeightStyle(
+				{ dimensions: { aspectRatio: 'auto' } },
+				DEFAULT_STATE
+			)
+		).toEqual( {
+			minHeight: undefined,
+			hasAspectRatio: false,
+		} );
+		expect(
+			getActiveMinHeightStyle(
+				{
+					dimensions: { minHeight: '300px' },
+					'@mobile': { dimensions: { aspectRatio: 'auto' } },
+				},
+				MOBILE_STATE
+			)
+		).toEqual( {
+			minHeight: '300px',
+			hasAspectRatio: false,
+		} );
+	} );
+
+	it( 'lets a viewport `auto` aspect ratio override the default aspect ratio', () => {
+		expect(
+			getActiveMinHeightStyle(
+				{
+					dimensions: { aspectRatio: '16/9' },
+					'@mobile': { dimensions: { aspectRatio: 'auto' } },
+				},
+				MOBILE_STATE
+			)
+		).toEqual( {
+			minHeight: undefined,
+			hasAspectRatio: false,
+		} );
+	} );
 } );
