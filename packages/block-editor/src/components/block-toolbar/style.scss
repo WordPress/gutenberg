@@ -188,16 +188,21 @@
 .show-icon-labels {
 	// Text labels make the toolbar long, so let it wrap instead of
 	// overflowing the available width (e.g. behind an open sidebar).
-	.block-editor-block-contextual-toolbar:not(.editor-header__toolbar *) {
-		background-color: transparent;
-		border: none;
-		// Follow the wrapped groups' shape. Approximates `--wpds-shadow-outer-md`.
+	// Only the floating toolbar gets the shadow. The docked toolbar keeps its
+	// bottom line. Follow the wrapped groups' shape. Approximates
+	// `--wpds-shadow-outer-md`.
+	.block-editor-block-list__block-popover .block-editor-block-contextual-toolbar {
 		box-shadow: none;
 		filter:
 			drop-shadow(0 2px 3px rgba($black, 0.05))
 			drop-shadow(0 4px 5px rgba($black, 0.04))
 			drop-shadow(0 12px 12px rgba($black, 0.03))
 			drop-shadow(0 16px 16px rgba($black, 0.02));
+	}
+
+	.block-editor-block-contextual-toolbar:not(.editor-header__toolbar *) {
+		background-color: transparent;
+		border: none;
 
 		.block-editor-block-toolbar {
 			flex-wrap: wrap;
