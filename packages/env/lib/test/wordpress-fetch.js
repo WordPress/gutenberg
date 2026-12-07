@@ -38,16 +38,28 @@ afterEach( () => {
 } );
 
 describe( 'latest WordPress version', () => {
-	it( 'retries a closed socket and a temporary HTTP failure, then caches the latest version', async () => {
+	it( 'retries a cut-off body and a closed socket, then caches the latest version', async () => {
 		vi.useFakeTimers();
 		const fetch = vi
 			.fn()
+			.mockResolvedValueOnce(
+				new Response(
+					new ReadableStream( {
+						start( controller ) {
+							controller.error(
+								new TypeError( 'terminated', {
+									cause: { code: 'UND_ERR_SOCKET' },
+								} )
+							);
+						},
+					} )
+				)
+			)
 			.mockRejectedValueOnce(
 				new TypeError( 'fetch failed', {
 					cause: { code: 'UND_ERR_SOCKET' },
 				} )
 			)
-			.mockResolvedValueOnce( new Response( '', { status: 503 } ) )
 			.mockResolvedValueOnce(
 				Response.json( { '6.8.3': 'outdated', 6.9: 'latest' } )
 			);

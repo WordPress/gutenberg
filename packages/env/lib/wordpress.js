@@ -135,18 +135,22 @@ async function getLatestWordPressVersion( options ) {
 			response = await fetchURL(
 				'https://api.wordpress.org/core/stable-check/1.0/'
 			);
+			if ( response.ok ) {
+				versions = await response.json();
+				break;
+			}
 		} catch ( error ) {
-			if ( isLastAttempt || ! RETRY_ERROR_CODES.includes( error.code ) ) {
+			response = undefined;
+			if (
+				isLastAttempt ||
+				! RETRY_ERROR_CODES.includes( error.code ?? error.cause?.code )
+			) {
 				throw error;
 			}
 		}
 
 		let delay = 1000 * 2 ** attempt + Math.random() * 100;
 		if ( response ) {
-			if ( response.ok ) {
-				versions = await response.json();
-				break;
-			}
 			await response.body?.cancel();
 			if (
 				isLastAttempt ||
