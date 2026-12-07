@@ -763,11 +763,11 @@ export function getEditorIntent( state: EditorState ) {
  * Whether Undo would withdraw a pending suggestion that the core-data history
  * does not know about. Only true while suggesting.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether a suggestion is available to undo.
+ * @return Whether a suggestion is available to undo.
  */
-export function hasSuggestionUndo( state ) {
+export function hasSuggestionUndo( state: EditorState ): boolean {
 	return (
 		getEditorIntent( state ) === EDITOR_INTENT_SUGGEST &&
 		!! state.hasSuggestionUndo
@@ -802,8 +802,8 @@ export function hasSuggestionUndo( state ) {
  * Returns the user-facing reason rather than a boolean so the disabled menu
  * item, the refused shortcut, and the announcement cannot drift apart.
  *
- * @param state                             Global application state.
- * @param options                           Options.
+ * @param state                           Global application state.
+ * @param options                         Options.
  * @param options.checkPendingSuggestions Also probe the document for pending
  *                                        markers.
  *
@@ -871,7 +871,7 @@ export const getPostFieldValueWithoutProposals = createRegistrySelector(
 				return record.meta?.[ key ];
 			}
 			return record[ attribute ];
-	}
+		}
 );
 
 /**
@@ -906,7 +906,7 @@ export const isProposablePostField = createRegistrySelector(
 					postType as string,
 					getCurrentPostId( state ) as string | number
 				) as { meta?: Record< string, unknown > } | undefined
-			)?.meta;
+			 )?.meta;
 			return (
 				!! key &&
 				!! meta &&

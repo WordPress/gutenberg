@@ -151,6 +151,7 @@ export interface EditorState {
 	editorIntent: EditorIntent;
 	editorIntentPost: EditorIntentPost | null;
 	postFieldProposals: Record< string, PostFieldProposal >;
+	hasSuggestionUndo: boolean;
 	dataviews: ReturnType< typeof dataviewsReducer >;
 }
 

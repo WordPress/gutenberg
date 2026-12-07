@@ -1188,10 +1188,10 @@ export const restoreRevision =
  * Record whether Undo would withdraw a pending suggestion the core-data history
  * does not hold. Dispatched by the suggestion undo guard.
  *
- * @param {boolean} hasSuggestionUndo Whether a suggestion can be undone.
- * @return {Object} Action object.
+ * @param hasSuggestionUndo Whether a suggestion can be undone.
+ * @return Action object.
  */
-export function setHasSuggestionUndo( hasSuggestionUndo ) {
+export function setHasSuggestionUndo( hasSuggestionUndo: boolean ) {
 	return {
 		type: 'SET_HAS_SUGGESTION_UNDO',
 		hasSuggestionUndo,
@@ -1205,7 +1205,10 @@ export function setHasSuggestionUndo( hasSuggestionUndo ) {
  * @param proposal `{ attribute, key?, baseline, proposed }`.
  * @return Action object.
  */
-export function setPostFieldProposal( id: string, proposal: PostFieldProposal ) {
+export function setPostFieldProposal(
+	id: string,
+	proposal: PostFieldProposal
+) {
 	return { type: 'SET_POST_FIELD_PROPOSAL', id, proposal };
 }
 

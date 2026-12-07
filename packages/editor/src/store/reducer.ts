@@ -689,14 +689,17 @@ export function editorIntentPost(
  * alone would leave the Undo button inert. Kept current by the suggestion
  * undo guard.
  *
- * @param {boolean} state  Current state.
- * @param {Object}  action Dispatched action.
- * @return {boolean} Updated state.
+ * @param state  Current state.
+ * @param action Dispatched action.
+ * @return Updated state.
  */
-export function hasSuggestionUndo( state = false, action ) {
+export function hasSuggestionUndo(
+	state: boolean = false,
+	action: EditorAction
+): boolean {
 	switch ( action.type ) {
 		case 'SET_HAS_SUGGESTION_UNDO':
-			return action.hasSuggestionUndo;
+			return !! action.hasSuggestionUndo;
 	}
 	return state;
 }

@@ -14,6 +14,7 @@ import type { BlockAttributes, NoteId } from './utils/types';
 interface HighlightThread {
 	id?: NoteId | null;
 	author?: number;
+	meta?: Record< string, unknown >;
 }
 
 interface BlockHighlightThread extends HighlightThread {
