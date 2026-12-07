@@ -7,7 +7,6 @@ import { useMemo } from '@wordpress/element';
 import { useViewConfig } from '@wordpress/views';
 import type { FunctionComponent, ReactNode } from 'react';
 import PostCardPanel from '../post-card-panel';
-import HomepageContentNotice from '../homepage-content-notice';
 import PluginPostStatusInfo from '../plugin-post-status-info';
 import PostPanelSection from '../post-panel-section';
 import { store as editorStore } from '../../store';
@@ -413,7 +412,6 @@ export default function DataFormPostSummary( {
 					postId={ postId! }
 					onActionPerformed={ onActionPerformed }
 				/>
-				<HomepageContentNotice />
 				{ fieldsError && (
 					<Notice.Root intent="error" role="alert">
 						<Notice.Description>
