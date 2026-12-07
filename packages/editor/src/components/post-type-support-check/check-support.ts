@@ -8,7 +8,7 @@
  * @return Whether the key is supported.
  */
 export function checkSupport(
-	supports: Record< string, any > = {},
+	supports: Record< string, unknown > = {},
 	key: string
 ): boolean {
 	// Check for top-level support keys.
@@ -19,10 +19,12 @@ export function checkSupport(
 	const [ topKey, subKey ] = key.split( '.' );
 	// Try to unwrap sub-properties from the superfluous array.
 	const [ subProperties ] = Array.isArray( supports[ topKey ] )
-		? supports[ topKey ]
+		? ( supports[ topKey ] as unknown[] )
 		: [];
 
 	return Array.isArray( subProperties )
 		? subProperties.includes( subKey )
-		: !! subProperties?.[ subKey ];
+		: !! ( subProperties as Record< string, unknown > | undefined )?.[
+				subKey
+			];
 }
