@@ -5,12 +5,13 @@ import type { BlockModule } from '../utils/types';
 import { TEMPLATE } from './constants';
 import deprecated from './deprecated';
 import edit from './edit';
-import metadata from './block.json';
+import blockJson from './block.json';
 import save from './save';
 import transforms from './transforms';
 import type { MediaTextAttributes } from './types';
 
-const { name } = metadata;
+const metadata = blockJson as BlockModule< MediaTextAttributes >[ 'metadata' ];
+const { name } = blockJson;
 
 export { metadata, name };
 
@@ -50,6 +51,6 @@ export const settings: BlockModule< MediaTextAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata: metadata as BlockModule< MediaTextAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );

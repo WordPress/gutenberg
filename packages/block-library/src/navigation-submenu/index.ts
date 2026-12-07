@@ -3,7 +3,7 @@ import { _x } from '@wordpress/i18n';
 import type { BlockConfiguration } from '@wordpress/blocks';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
-import metadata from './block.json';
+import blockJson from './block.json';
 import edit from './edit';
 import save from './save';
 import transforms from './transforms';
@@ -12,7 +12,9 @@ import type {
 	NavigationSubmenuIconContext,
 } from './types';
 
-const { name } = metadata;
+const metadata: BlockModule< NavigationSubmenuAttributes >[ 'metadata' ] =
+	blockJson;
+const { name } = blockJson;
 
 export { metadata, name };
 
