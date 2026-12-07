@@ -343,8 +343,7 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 			( registry
 				.select( editorStore )
 				.getEditedPostAttribute( taxonomy!.rest_base ) as
-				| number[]
-				| undefined ) ?? EMPTY_ARRAY,
+				number[] | undefined ) ?? EMPTY_ARRAY,
 			[ ...proposed, { name } ]
 		);
 		speak( termAddedLabel, 'assertive' );
