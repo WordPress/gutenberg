@@ -5,6 +5,7 @@
 ### Bug Fixes
 
 -   Colors: Show the palette summary colors in forced colors mode instead of an empty space ([#88115](https://github.com/WordPress/gutenberg/pull/88115)).
+-   Blocks & Elements: Keep the search field and filter button inside the screen when the page has no `border-box` reset ([#88138](https://github.com/WordPress/gutenberg/pull/88138)).
 
 ## 2.3.0 (2026-12-02)
 

@@ -59,7 +59,11 @@ import {
 	DEFAULT_OVERLAY_COLOR,
 } from './color-utils';
 import { DEFAULT_MEDIA_SIZE_SLUG } from '../constants';
-import { getBackgroundEmbedHtml } from '../embed-video-utils';
+import {
+	getAllowedVideoProviders,
+	getBackgroundEmbedHtml,
+} from '../embed-video-utils';
+import EmbedVideoUrlInput from './embed-video-url-input';
 import { unlock } from '../../lock-unlock';
 import type { CoverAttributes, CoverEditProps, CoverMedia } from '../types';
 
@@ -165,6 +169,7 @@ function CoverEdit( {
 		isUserOverlayColor,
 		sizeSlug,
 		poster,
+		allowedVideoProviders,
 	} = attributes;
 
 	const [ featuredImage ] = useEntityProp(
@@ -536,6 +541,15 @@ function CoverEdit( {
 	// setAttributes for CSS backgrounds, which never fire load events).
 	const [ isSwappingMedia, setIsSwappingMedia ] = useState( false );
 
+	// Shared by the toolbar and the inspector, which both offer the embed.
+	const [ isEmbedUrlInputOpen, setIsEmbedUrlInputOpen ] = useState( false );
+	const filteredVideoProviders = getAllowedVideoProviders(
+		allowedVideoProviders
+	);
+	const openEmbedUrlInput = filteredVideoProviders.length
+		? () => setIsEmbedUrlInputOpen( true )
+		: undefined;
+
 	const isUploadingMedia = isTemporaryMedia( id, url );
 
 	const isImageBackground = IMAGE_BACKGROUND_TYPE === backgroundType;
@@ -781,7 +795,7 @@ function CoverEdit( {
 			attributes={ attributes }
 			setAttributes={ setAttributes }
 			onSelectMedia={ onSelectMedia }
-			onSelectEmbedUrl={ onSelectEmbedUrl }
+			onOpenEmbedUrlInput={ openEmbedUrlInput }
 			currentSettings={ currentSettings }
 			toggleUseFeaturedImage={ toggleUseFeaturedImage }
 			onClearMedia={ onClearMedia }
@@ -806,8 +820,18 @@ function CoverEdit( {
 			toggleUseFeaturedImage={ toggleUseFeaturedImage }
 			updateDimRatio={ onUpdateDimRatio }
 			onClearMedia={ onClearMedia }
+			onOpenEmbedUrlInput={ openEmbedUrlInput }
 			featuredImage={ media }
 			isSelected={ isSelected }
+		/>
+	);
+
+	const embedVideoUrlInput = isEmbedUrlInputOpen && (
+		<EmbedVideoUrlInput
+			onSubmit={ onSelectEmbedUrl }
+			onClose={ () => setIsEmbedUrlInputOpen( false ) }
+			initialUrl={ isEmbedVideoBackground ? url : '' }
+			allowedVideoProviders={ filteredVideoProviders }
 		/>
 	);
 
@@ -871,6 +895,7 @@ function CoverEdit( {
 			<>
 				{ blockControls }
 				{ inspectorControls }
+				{ embedVideoUrlInput }
 				{ hasNonContentControls && isSelected && isMinHeightEnabled && (
 					<ResizableCoverPopover { ...resizableCoverProps } />
 				) }
@@ -920,6 +945,7 @@ function CoverEdit( {
 		<>
 			{ blockControls }
 			{ inspectorControls }
+			{ embedVideoUrlInput }
 			<TagName
 				{ ...blockProps }
 				className={ clsx( classes, blockProps.className ) }
