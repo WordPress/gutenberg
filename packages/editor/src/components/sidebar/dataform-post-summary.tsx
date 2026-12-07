@@ -33,8 +33,9 @@ const EMPTY_FORM: Form = { layout: { type: 'panel' }, fields: [] };
  */
 function isProposableWhileSuggesting( id: string ): boolean {
 	return (
-		( SUGGEST_PROPOSABLE_POST_FIELDS as readonly string[] ).includes( id ) ||
-		[ 'post-content-info' ].includes( id )
+		( SUGGEST_PROPOSABLE_POST_FIELDS as readonly string[] ).includes(
+			id
+		) || [ 'post-content-info' ].includes( id )
 	);
 }
 const VIEW_CONFIG_FIELDS = [ 'form' ];
@@ -472,7 +473,9 @@ export default function DataFormPostSummary( {
 				( key ) =>
 					key in baseEdits &&
 					baseEdits[ key ] !==
-						( record as Record< string, unknown > | undefined )?.[ key ]
+						( record as Record< string, unknown > | undefined )?.[
+							key
+						]
 			)
 		) {
 			return;
