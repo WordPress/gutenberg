@@ -8,7 +8,7 @@ describe( 'debounce', () => {
 		return new Promise( ( done ) => {
 			let callCount = 0;
 
-			const debounced = debounce( function ( value: string ) {
+			const debounced = debounce( function ( value ) {
 				++callCount;
 				return value;
 			}, 32 );
@@ -195,7 +195,7 @@ describe( 'debounce', () => {
 			let callCount = 0;
 
 			const debounced = debounce(
-				function ( value: number ) {
+				function ( value ) {
 					++callCount;
 					return value;
 				},

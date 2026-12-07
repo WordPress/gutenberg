@@ -92,7 +92,7 @@ export const AsyncValidation: StoryObj< typeof ValidatedInputControl > = {
 
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		const debouncedValidate = useCallback(
-			debounce( ( v?: string ) => {
+			debounce( ( v ) => {
 				if ( v === '' ) {
 					return;
 				}
