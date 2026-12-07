@@ -2,13 +2,16 @@ import fastDeepEqual from 'fast-deep-equal/es6/index.js';
 import { useState, useEffect, useCallback } from '@wordpress/element';
 import { isShallowEqual } from '@wordpress/is-shallow-equal';
 import { getWidgetIdFromBlock, addWidgetIdToBlock } from '@wordpress/widgets';
+import type { Block } from '@wordpress/blocks';
 import { blockToWidget, widgetToBlock } from '../../utils';
+import type { SidebarWidget } from '../../types';
+import type SidebarAdapter from './sidebar-adapter';
 
-function widgetsToBlocks( widgets ) {
+function widgetsToBlocks( widgets: SidebarWidget[] ) {
 	return widgets.map( ( widget ) => widgetToBlock( widget ) );
 }
 
-export default function useSidebarBlockEditor( sidebar ) {
+export default function useSidebarBlockEditor( sidebar: SidebarAdapter ) {
 	const [ blocks, setBlocks ] = useState( () =>
 		widgetsToBlocks( sidebar.getWidgets() )
 	);
@@ -31,7 +34,7 @@ export default function useSidebarBlockEditor( sidebar ) {
 
 					// Bail out updates.
 					if ( prevWidget && prevWidget === nextWidget ) {
-						return prevBlocksMap.get( nextWidget.id );
+						return prevBlocksMap.get( nextWidget.id )!;
 					}
 
 					return widgetToBlock( nextWidget );
@@ -48,7 +51,7 @@ export default function useSidebarBlockEditor( sidebar ) {
 	}, [ sidebar ] );
 
 	const onChangeBlocks = useCallback(
-		( nextBlocks ) => {
+		( nextBlocks: Block[] ) => {
 			setBlocks( ( prevBlocks ) => {
 				if ( isShallowEqual( prevBlocks, nextBlocks ) ) {
 					return prevBlocks;
@@ -118,5 +121,5 @@ export default function useSidebarBlockEditor( sidebar ) {
 		[ sidebar ]
 	);
 
-	return [ blocks, onChangeBlocks, onChangeBlocks ];
+	return [ blocks, onChangeBlocks, onChangeBlocks ] as const;
 }

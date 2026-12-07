@@ -19,6 +19,7 @@ import WelcomeGuide from '../welcome-guide';
 import KeyboardShortcuts from '../keyboard-shortcuts';
 import BlockAppender from '../block-appender';
 import { unlock } from '../../lock-unlock';
+import type { MediaUploadArgs, SidebarBlockEditorProps } from './types';
 
 const { ExperimentalBlockCanvas: BlockCanvas } = unlock(
 	blockEditorPrivateApis
@@ -29,7 +30,7 @@ export default function SidebarBlockEditor( {
 	sidebar,
 	inserter,
 	inspector,
-} ) {
+}: SidebarBlockEditorProps ) {
 	const [ isInserterOpened, setIsInserterOpened ] = useInserter( inserter );
 	const isMediumViewport = useViewportMatch( 'small' );
 	const {
@@ -62,10 +63,13 @@ export default function SidebarBlockEditor( {
 	const settings = useMemo( () => {
 		let mediaUploadBlockEditor;
 		if ( hasUploadPermissions ) {
-			mediaUploadBlockEditor = ( { onError, ...argumentsObject } ) => {
+			mediaUploadBlockEditor = ( {
+				onError,
+				...argumentsObject
+			}: MediaUploadArgs ) => {
 				uploadMedia( {
 					wpAllowedMimeTypes: blockEditorSettings.allowedMimeTypes,
-					onError: ( { message } ) => onError( message ),
+					onError: ( { message } ) => onError!( message ),
 					...argumentsObject,
 				} );
 			};
