@@ -3,6 +3,7 @@ import {
 	BlockControls,
 	InspectorControls,
 	useBlockProps,
+	getTypographyClassesAndStyles,
 } from '@wordpress/block-editor';
 import {
 	Button as WCButton,
@@ -91,6 +92,17 @@ export default function RSSEdit( {
 	const blockProps = useBlockProps( { ref: isEditing ? null : disabledRef } );
 
 	const label = __( 'RSS URL' );
+
+	// Text decoration skips serialization so it can target the title links, as on the frontend.
+	const { textDecoration } =
+		getTypographyClassesAndStyles( attributes ).style;
+	const getTitleLinkStyle = textDecoration
+		? ( { name: tagName, parent } ) =>
+				tagName === 'a' &&
+				parent?.attribs?.class === 'wp-block-rss__item-title'
+					? { textDecoration }
+					: undefined
+		: undefined;
 
 	if ( isEditing ) {
 		return (
@@ -327,7 +339,11 @@ export default function RSSEdit( {
 				</div>
 			) }
 			{ status === 'success' && (
-				<HtmlRenderer wrapperProps={ blockProps } html={ content } />
+				<HtmlRenderer
+					wrapperProps={ blockProps }
+					html={ content }
+					getStyle={ getTitleLinkStyle }
+				/>
 			) }
 		</>
 	);

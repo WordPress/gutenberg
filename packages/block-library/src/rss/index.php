@@ -51,6 +51,20 @@ function render_block_core_rss( $attributes ) {
 		$link_attributes .= ' rel="' . esc_attr( $rel ) . '"';
 	}
 
+	/*
+	 * Text decoration skips serialization on the wrapper because it cannot
+	 * remove or replace the decoration of the title links, so apply it to them.
+	 */
+	$text_decoration = $attributes['style']['typography']['textDecoration'] ?? null;
+	if ( is_string( $text_decoration ) && '' !== $text_decoration ) {
+		$link_styles = wp_style_engine_get_styles(
+			array( 'typography' => array( 'textDecoration' => $text_decoration ) )
+		);
+		if ( ! empty( $link_styles['css'] ) ) {
+			$link_attributes .= ' style="' . esc_attr( $link_styles['css'] ) . '"';
+		}
+	}
+
 	foreach ( $rss_items as $item ) {
 		$title = esc_html( trim( strip_tags( html_entity_decode( $item->get_title() ) ) ) );
 
