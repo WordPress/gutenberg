@@ -28,18 +28,30 @@
 	}
 }
 
+// Holds the header and the tab list. The class name predates the header and
+// is kept for the stylesheets that target it.
 .block-editor-tabbed-sidebar__tablist-and-close-button {
 	border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral);
 	display: flex;
-	justify-content: space-between;
-	padding-right: $grid-unit-10;
+	flex-direction: column;
 }
 
+.block-editor-tabbed-sidebar__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: $grid-unit-05;
+	box-sizing: border-box;
+	min-height: $grid-unit-60;
+	padding-left: $grid-unit-20;
+	padding-right: $grid-unit-10; // Reduced padding to account for the close button.
+}
 
-.block-editor-tabbed-sidebar__close-button {
-	/* stylelint-disable-next-line property-disallowed-list -- This should be removed when https://github.com/WordPress/gutenberg/issues/59013 is fixed. */
-	order: 1;
-	align-self: center;
+.block-editor-tabbed-sidebar__title {
+	margin: 0;
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	color: var(--wpds-color-foreground-content-neutral);
 }
 
 .block-editor-tabbed-sidebar__tablist {

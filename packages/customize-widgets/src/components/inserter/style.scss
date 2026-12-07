@@ -20,11 +20,17 @@
 	color: var(--wpds-color-foreground-content-neutral);
 }
 
-// The panel header has its own close button, so with no tabs to show the
-// inserter's tab list and close button row is hidden.
-.customize-widgets-layout__inserter-panel-content .block-editor-inserter__menu.has-single-tab {
-	.block-editor-tabbed-sidebar__tablist-and-close-button {
+// The panel header has its own heading and close button, so the inserter's
+// are hidden, and with no tabs to show so is the whole tab list row.
+.customize-widgets-layout__inserter-panel-content {
+	.block-editor-tabbed-sidebar__header {
 		display: none;
+	}
+
+	.block-editor-inserter__menu.has-single-tab {
+		.block-editor-tabbed-sidebar__tablist-and-close-button {
+			display: none;
+		}
 	}
 }
 

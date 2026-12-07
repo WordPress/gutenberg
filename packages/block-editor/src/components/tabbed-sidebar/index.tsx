@@ -11,7 +11,7 @@ import type { TabbedSidebarProps } from './types';
 const { Tabs: WCTabs } = unlock( componentsPrivateApis );
 
 /**
- * A component that creates a tabbed sidebar with a close button.
+ * A component that creates a tabbed sidebar with a heading and a close button.
  *
  * @see https://github.com/WordPress/gutenberg/blob/HEAD/packages/block-editor/src/components/tabbed-sidebar/README.md
  *
@@ -20,6 +20,7 @@ const { Tabs: WCTabs } = unlock( componentsPrivateApis );
  * function MyTabbedSidebar() {
  *   return (
  *     <TabbedSidebar
+ *       title="My Sidebar"
  *       tabs={ [
  *         {
  *           name: 'tab1',
@@ -45,6 +46,7 @@ const { Tabs: WCTabs } = unlock( componentsPrivateApis );
  * @param props.tabs             Array of tab objects. Each tab should have: name (string), title (string),
  *                               panel (React.Node), and optionally panelRef (React.Ref).
  * @param props.closeButtonLabel Accessibility label for the close button.
+ * @param props.title            The sidebar's title, shown as a heading next to the close button.
  * @param ref                    Forward ref to the tabs list element.
  * @return The tabbed sidebar component.
  */
@@ -56,6 +58,7 @@ function TabbedSidebar(
 		selectedTab,
 		tabs,
 		closeButtonLabel,
+		title,
 	}: TabbedSidebarProps,
 	ref: ForwardedRef< HTMLDivElement >
 ) {
@@ -67,14 +70,25 @@ function TabbedSidebar(
 				onSelect={ onSelect }
 				selectedTabId={ selectedTab }
 			>
+				{ /*
+				 * The close button sits next to the heading, above the tabs, so
+				 * nothing comes between the tabs and their panels, and the
+				 * visual order matches the DOM order.
+				 * See https://github.com/WordPress/gutenberg/issues/59013.
+				 */ }
 				<div className="block-editor-tabbed-sidebar__tablist-and-close-button">
-					<Button
-						className="block-editor-tabbed-sidebar__close-button"
-						icon={ closeSmall }
-						label={ closeButtonLabel }
-						onClick={ () => onClose() }
-						size="compact"
-					/>
+					<div className="block-editor-tabbed-sidebar__header">
+						<h2 className="block-editor-tabbed-sidebar__title">
+							{ title }
+						</h2>
+						<Button
+							className="block-editor-tabbed-sidebar__close-button"
+							icon={ closeSmall }
+							label={ closeButtonLabel }
+							onClick={ () => onClose() }
+							size="compact"
+						/>
+					</div>
 
 					<WCTabs.TabList
 						className="block-editor-tabbed-sidebar__tablist"
