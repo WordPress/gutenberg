@@ -20,6 +20,14 @@
  * stylesheet does not reach, so text inside it keeps the theme package's
  * values.
  *
+ * OPEN QUESTION, and the reason this is a preview rather than a token change:
+ * `xs` is not only the smallest text role. 90-exceptions.css sizes
+ * `.wp-core-ui .button.button-small` from it, so taking `xs` from 11px to 10px
+ * takes that button's label down with it. 10px is small for a control label,
+ * and a step that reads as deliberate on a heading does not automatically read
+ * that way on a button — so whether the scale wants a 10px step at all is
+ * exactly what this file is here to answer.
+ *
  * Setting `--wpds-*` properties is reserved for the theme package.
  *
  * DELETE WHEN: the scale changes in `@wordpress/theme` itself, or the proposal
