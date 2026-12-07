@@ -8,7 +8,11 @@ import {
 	splitTask,
 } from '@wordpress/interactivity';
 import { prefersReducedMotion } from '../utils/reduced-motion';
-import { IMAGE_PRELOAD_DELAY } from './constants';
+import {
+	IMAGE_PRELOAD_DELAY,
+	LIGHTBOX_SHORT_VIEWPORT_HEIGHT,
+	LIGHTBOX_SHORT_VIEWPORT_PADDING,
+} from './constants';
 import type {
 	LightboxConfig,
 	LightboxGalleryContext,
@@ -916,6 +920,19 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				if ( 960 < window.innerWidth ) {
 					horizontalPadding = state.hasNavigation ? 320 : 80;
 					verticalPadding = 80;
+				}
+
+				// The breakpoints above measure width only, so a phone rotated to
+				// landscape keeps the reservation meant for a tall portrait screen
+				// while having less than half the height to spend it from, and the
+				// image ends up smaller than it was before the rotation. The close
+				// and navigation buttons paint above the image, so a short viewport
+				// reserves breathing room instead of clearance for them.
+				if ( window.innerHeight <= LIGHTBOX_SHORT_VIEWPORT_HEIGHT ) {
+					verticalPadding = Math.min(
+						verticalPadding,
+						LIGHTBOX_SHORT_VIEWPORT_PADDING
+					);
 				}
 
 				// Leave room for the caption and keep the inset consistent

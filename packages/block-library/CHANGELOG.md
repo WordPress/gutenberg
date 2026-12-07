@@ -9,6 +9,7 @@
 
 ### Bug Fixes
 
+-   Image: Reserve less vertical space for the lightbox close and navigation buttons on viewports 500px tall or shorter. The reservation was picked by viewport width alone, so a phone rotated to landscape kept the amount meant for a tall portrait screen and rendered the enlarged image smaller than it had been before the rotation ([#82825](https://github.com/WordPress/gutenberg/pull/82825)).
 -   Latest Posts: Apply the block's excerpt length setting on the front end and in the editor preview even when a theme or plugin filters `excerpt_length` ([#87521](https://github.com/WordPress/gutenberg/pull/87521)).
 -   Comment Date: Show the comment date in the selected date format in the editor, instead of the raw date string ([#88034](https://github.com/WordPress/gutenberg/pull/88034)).
 -   Unsupported: Return the original block's title as the accessibility label when that block type is registered, instead of throwing an error ([#87976](https://github.com/WordPress/gutenberg/pull/87976)).
