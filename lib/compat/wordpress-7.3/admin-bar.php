@@ -13,7 +13,7 @@
  * for the homepage when one exists. If that template has no Post Content
  * block, the page chosen in Reading settings never appears on the homepage,
  * so editing it can't change what visitors see. The link then opens the
- * template in the Site Editor instead, and says so.
+ * template in the Site Editor instead. Its "Edit Page" label is kept.
  *
  * Only users who can edit templates get the new link; everyone else keeps
  * the default one.
@@ -54,11 +54,11 @@ function gutenberg_admin_bar_edit_front_page_template( WP_Admin_Bar $wp_admin_ba
 		return;
 	}
 
+	// add_node() merges with the existing node, so core's label is kept.
 	$wp_admin_bar->add_node(
 		array(
-			'id'    => 'edit',
-			'title' => __( 'Edit template', 'gutenberg' ),
-			'href'  => add_query_arg(
+			'id'   => 'edit',
+			'href' => add_query_arg(
 				array(
 					'p'      => '/wp_template/' . $_wp_current_template_id,
 					'canvas' => 'edit',

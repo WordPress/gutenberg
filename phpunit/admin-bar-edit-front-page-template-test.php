@@ -88,7 +88,7 @@ class Tests_Admin_Bar_Edit_Front_Page_Template extends WP_UnitTestCase {
 	public function test_links_to_front_page_template_without_post_content() {
 		$node = $this->get_edit_node( 'block-theme//front-page', '<!-- wp:paragraph --><p>Hello</p><!-- /wp:paragraph -->' );
 
-		$this->assertSame( 'Edit template', $node->title );
+		$this->assertSame( 'Edit Page', $node->title );
 		$this->assertStringContainsString( 'site-editor.php', $node->href );
 		$this->assertStringContainsString( 'p=/wp_template/block-theme//front-page', $node->href );
 		$this->assertStringContainsString( 'canvas=edit', $node->href );
@@ -105,12 +105,14 @@ class Tests_Admin_Bar_Edit_Front_Page_Template extends WP_UnitTestCase {
 		$node = $this->get_edit_node( 'block-theme//page', '<!-- wp:paragraph --><p>Hello</p><!-- /wp:paragraph -->' );
 
 		$this->assertSame( 'Edit Page', $node->title );
+		$this->assertSame( get_edit_post_link( self::$front_page_id ), $node->href );
 	}
 
 	public function test_keeps_edit_page_link_for_template_ids_without_a_theme() {
 		$node = $this->get_edit_node( 'front-page', '<!-- wp:paragraph --><p>Hello</p><!-- /wp:paragraph -->' );
 
 		$this->assertSame( 'Edit Page', $node->title );
+		$this->assertSame( get_edit_post_link( self::$front_page_id ), $node->href );
 	}
 
 	public function test_keeps_edit_page_link_for_users_who_cannot_edit_templates() {
@@ -119,5 +121,6 @@ class Tests_Admin_Bar_Edit_Front_Page_Template extends WP_UnitTestCase {
 		$node = $this->get_edit_node( 'block-theme//front-page', '<!-- wp:paragraph --><p>Hello</p><!-- /wp:paragraph -->' );
 
 		$this->assertSame( 'Edit Page', $node->title );
+		$this->assertSame( get_edit_post_link( self::$front_page_id ), $node->href );
 	}
 }
