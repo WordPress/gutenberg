@@ -1515,19 +1515,6 @@
 			"count": 1
 		}
 	},
-	"packages/customize-widgets/src/components/focus-control/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/components/focus-control/use-blocks-focus-control.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/customize-widgets/src/components/header/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -1545,40 +1532,6 @@
 		}
 	},
 	"packages/customize-widgets/src/components/inserter/use-inserter.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/components/keyboard-shortcut-help-modal/config.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/components/keyboard-shortcut-help-modal/dynamic-shortcut.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/components/keyboard-shortcut-help-modal/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/components/keyboard-shortcut-help-modal/shortcut.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/components/keyboard-shortcuts/index.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
