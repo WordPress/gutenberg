@@ -661,7 +661,7 @@ describe( 'Post actions', () => {
 
 					if (
 						method === 'PUT' &&
-						path.startsWith( `/wp/v2/posts/${ postId }` )
+						path!.startsWith( `/wp/v2/posts/${ postId }` )
 					) {
 						throw {
 							code: 'invalid_json',

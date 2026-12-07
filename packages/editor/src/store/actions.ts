@@ -113,7 +113,7 @@ function getFailureDetails( message: string ): string {
  *
  * @return {string} The explanation.
  */
-function getInvalidResponseDetails( status, redirected ) {
+function getInvalidResponseDetails( status = 0, redirected = false ): string {
 	if ( status >= 200 && status < 300 ) {
 		return redirected
 			? __(
@@ -500,10 +500,10 @@ export const savePost =
 								status!
 							)
 						: '',
-					error.code === 'invalid_json'
+					( error as SavePostError ).code === 'invalid_json'
 						? getInvalidResponseDetails(
 								status,
-								error.data?.redirected
+								( error as SavePostError ).data?.redirected
 							)
 						: '',
 					message,
