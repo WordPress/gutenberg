@@ -1294,7 +1294,7 @@ export interface SpacingProps {
 	 * Whether to skip the serialization to HTML markup: `true` for every
 	 * feature, or a list of features.
 	 */
-	__experimentalSkipSerialization?: true | string[];
+	__experimentalSkipSerialization?: SupportSkipSerialization;
 }
 
 /**
