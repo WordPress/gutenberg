@@ -1,13 +1,16 @@
 import { createBlock, parse, serialize } from '@wordpress/blocks';
 import { addWidgetIdToBlock } from '@wordpress/widgets';
+import type { Block } from '@wordpress/blocks';
+import type { Widget } from '@wordpress/core-data';
+import type { WidgetEntity } from './types';
 
 /**
  * Converts a widget entity record into a block.
  *
- * @param {Object} widget The widget entity record.
- * @return {Object} a block (converted from the entity record).
+ * @param widget The widget entity record.
+ * @return a block (converted from the entity record).
  */
-export function transformWidgetToBlock( widget ) {
+export function transformWidgetToBlock( widget: WidgetEntity ): Block {
 	if ( widget.id_base === 'block' ) {
 		const parsedBlocks = parse( widget.instance.raw.content, {
 			__unstableSkipAutop: true,
@@ -42,12 +45,15 @@ export function transformWidgetToBlock( widget ) {
 /**
  * Converts a block to a widget entity record.
  *
- * @param {Object}  block         The block.
- * @param {?Object} relatedWidget A related widget entity record from the API (optional).
- * @return {Object} the widget object (converted from block).
+ * @param block         The block.
+ * @param relatedWidget A related widget entity record from the API (optional).
+ * @return the widget object (converted from block).
  */
-export function transformBlockToWidget( block, relatedWidget = {} ) {
-	let widget;
+export function transformBlockToWidget(
+	block: Block,
+	relatedWidget: Partial< Widget > = {}
+) {
+	let widget: Record< string, unknown >;
 
 	const isValidLegacyWidgetBlock =
 		block.name === 'core/legacy-widget' &&

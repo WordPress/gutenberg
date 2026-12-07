@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as _selectors from '../selectors';
+import type { EditWidgetsState } from '../types';
 
 const selectors = { ..._selectors };
 const { isWidgetSavingLocked } = selectors;
@@ -13,7 +14,9 @@ describe( 'selectors', () => {
 				saving: {},
 			};
 
-			expect( isWidgetSavingLocked( state ) ).toBe( true );
+			expect(
+				isWidgetSavingLocked( state as unknown as EditWidgetsState )
+			).toBe( true );
 		} );
 
 		it( 'should return false if the post has no widgetSavingLocks', () => {
@@ -23,7 +26,9 @@ describe( 'selectors', () => {
 				saving: {},
 			};
 
-			expect( isWidgetSavingLocked( state ) ).toBe( false );
+			expect(
+				isWidgetSavingLocked( state as unknown as EditWidgetsState )
+			).toBe( false );
 		} );
 	} );
 } );

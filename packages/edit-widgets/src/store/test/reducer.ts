@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import deepFreeze from 'deep-freeze';
 import { widgetSavingLock } from '../reducer';
+import type { EditWidgetsAction } from '../types';
 
 describe( 'state', () => {
 	describe( 'widgetSavingLock', () => {
 		it( 'returns empty object by default', () => {
-			const state = widgetSavingLock( undefined, {} );
+			const state = widgetSavingLock(
+				undefined,
+				{} as EditWidgetsAction
+			);
 
 			expect( state ).toEqual( {} );
 		} );

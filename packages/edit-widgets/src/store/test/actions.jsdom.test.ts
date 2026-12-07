@@ -1,15 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Sidebar } from '@wordpress/core-data';
 import { saveWidgetArea, saveWidgetAreas } from '../actions';
+import type { EditWidgetsThunkArgs } from '../types';
 
 // Only the store descriptors are imported from these packages; stub them so
 // their browser-only side effects do not run.
 vi.mock( import( '@wordpress/interface' ), () => ( {
-	store: 'core/interface',
+	store: 'core/interface' as never,
 } ) );
 vi.mock( import( '@wordpress/block-editor' ), () => ( {
-	store: 'core/block-editor',
+	store: 'core/block-editor' as never,
 } ) );
-vi.mock( import( '@wordpress/notices' ), () => ( { store: 'core/notices' } ) );
+vi.mock( import( '@wordpress/notices' ), () => ( {
+	store: 'core/notices' as never,
+} ) );
 
 vi.mock( import( '../transformers' ), () => ( {
 	transformBlockToWidget: ( block, relatedWidget = {} ) => ( {
@@ -20,14 +24,16 @@ vi.mock( import( '../transformers' ), () => ( {
 } ) );
 
 function setup(
-	blocks,
-	widgets,
+	blocks: unknown[],
+	widgets: Record< string, unknown >,
 	{ area = 'sidebar-1', areaHoldingId = 'sidebar-1' } = {}
 ) {
 	let nextWidgetNumber = 10;
-	const saveEntityRecord = vi.fn( () => ( {
-		id: `block-${ nextWidgetNumber++ }`,
-	} ) );
+	const saveEntityRecord = vi.fn< ( ...args: unknown[] ) => { id: string } >(
+		() => ( {
+			id: `block-${ nextWidgetNumber++ }`,
+		} )
+	);
 	const saveEditedEntityRecord = vi.fn( ( kind, name, id ) => ( { id } ) );
 	const coreDispatch = {
 		editEntityRecord: vi.fn(),
@@ -35,7 +41,7 @@ function setup(
 		saveEditedEntityRecord: vi.fn(),
 		__experimentalBatch: vi.fn( async ( tasks ) =>
 			Promise.all(
-				tasks.map( ( task ) =>
+				tasks.map( ( task: Function ) =>
 					task( { saveEntityRecord, saveEditedEntityRecord } )
 				)
 			)
@@ -59,7 +65,7 @@ function setup(
 			saveWidgetArea( area )( {
 				select,
 				registry,
-			} ),
+			} as unknown as EditWidgetsThunkArgs ),
 		coreDispatch,
 		saveEntityRecord,
 		saveEditedEntityRecord,
@@ -68,7 +74,7 @@ function setup(
 
 describe( 'saveWidgetAreas', () => {
 	it( 'waits for a widget area’s sidebar save before saving the next area', async () => {
-		const firstSidebarSave = Promise.withResolvers();
+		const firstSidebarSave = Promise.withResolvers< void >();
 		const saveSidebar = vi.fn( ( kind, name, id ) =>
 			id === 'sidebar-1' ? firstSidebarSave.promise : Promise.resolve()
 		);
@@ -86,7 +92,7 @@ describe( 'saveWidgetAreas', () => {
 		};
 		const select = { getWidgets: () => ( {} ) };
 		const dispatch = Object.assign(
-			( thunk ) => thunk( { registry, select, dispatch } ),
+			( thunk: Function ) => thunk( { registry, select, dispatch } ),
 			{
 				saveWidgetArea: vi.fn( ( id ) =>
 					dispatch( saveWidgetArea( id ) )
@@ -94,7 +100,10 @@ describe( 'saveWidgetAreas', () => {
 			}
 		);
 		const save = dispatch(
-			saveWidgetAreas( [ { id: 'sidebar-1' }, { id: 'sidebar-2' } ] )
+			saveWidgetAreas( [
+				{ id: 'sidebar-1' },
+				{ id: 'sidebar-2' },
+			] as Sidebar[] )
 		);
 		try {
 			await vi.waitFor( () => expect( saveSidebar ).toHaveBeenCalled() );

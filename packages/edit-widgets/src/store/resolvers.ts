@@ -1,5 +1,7 @@
 import { createBlock } from '@wordpress/blocks';
 import { store as coreStore } from '@wordpress/core-data';
+import type { Block } from '@wordpress/blocks';
+import type { Sidebar } from '@wordpress/core-data';
 import { persistStubPost, setWidgetAreasOpenState } from './actions';
 import {
 	KIND,
@@ -10,6 +12,7 @@ import {
 	buildWidgetAreasPostId,
 } from './utils';
 import { transformWidgetToBlock } from './transformers';
+import type { EditWidgetsThunkArgs, WidgetEntity } from './types';
 
 /**
  * Creates a "stub" widgets post reflecting all available widget areas. The
@@ -18,18 +21,22 @@ import { transformWidgetToBlock } from './transformers';
  *
  * Fetches all widgets from all widgets aras, converts them into blocks, and hydrates a new post with them.
  *
- * @return {Function} An action creator.
+ * @return An action creator.
  */
 export const getWidgetAreas =
 	() =>
-	async ( { dispatch, registry } ) => {
+	async ( { dispatch, registry }: EditWidgetsThunkArgs ) => {
 		const query = buildWidgetAreasQuery();
 		const widgetAreas = await registry
 			.resolveSelect( coreStore )
-			.getEntityRecords( KIND, WIDGET_AREA_ENTITY_TYPE, query );
+			.getEntityRecords< Sidebar >(
+				KIND,
+				WIDGET_AREA_ENTITY_TYPE,
+				query
+			);
 
 		const widgetAreaBlocks = [];
-		const sortedWidgetAreas = widgetAreas.sort( ( a, b ) => {
+		const sortedWidgetAreas = widgetAreas!.sort( ( a, b ) => {
 			if ( a.id === 'wp_inactive_widgets' ) {
 				return 1;
 			}
@@ -58,7 +65,7 @@ export const getWidgetAreas =
 			}
 		}
 
-		const widgetAreasOpenState = {};
+		const widgetAreasOpenState: Record< string, boolean > = {};
 		widgetAreaBlocks.forEach( ( widgetAreaBlock, index ) => {
 			// Defaults to open the first widget area.
 			widgetAreasOpenState[ widgetAreaBlock.clientId ] = index === 0;
@@ -73,19 +80,19 @@ export const getWidgetAreas =
 /**
  * Fetches all widgets from all widgets ares, and groups them by widget area Id.
  *
- * @return {Function} An action creator.
+ * @return An action creator.
  */
 export const getWidgets =
 	() =>
-	async ( { dispatch, registry } ) => {
+	async ( { dispatch, registry }: EditWidgetsThunkArgs ) => {
 		const query = buildWidgetsQuery();
 		const widgets = await registry
 			.resolveSelect( coreStore )
-			.getEntityRecords( 'root', 'widget', query );
+			.getEntityRecords< WidgetEntity >( 'root', 'widget', query );
 
-		const groupedBySidebar = {};
+		const groupedBySidebar: Record< string, Block[] > = {};
 
-		for ( const widget of widgets ) {
+		for ( const widget of widgets! ) {
 			const block = transformWidgetToBlock( widget );
 			groupedBySidebar[ widget.sidebar ] =
 				groupedBySidebar[ widget.sidebar ] || [];
