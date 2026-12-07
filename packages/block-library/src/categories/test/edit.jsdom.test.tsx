@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { ComponentType } from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEntityRecords } from '@wordpress/core-data';
 import { SlotFillProvider } from '@wordpress/components';
@@ -67,8 +67,17 @@ let CategoriesEdit: ComponentType< {
 
 let taxonomies: ( typeof publicTaxonomy )[] | null;
 let terms: unknown[] | null;
+let isResolvingTaxonomies: boolean | undefined;
 
-function Edit( { taxonomy = 'category' }: { taxonomy?: string } ) {
+function Edit( {
+	taxonomy = 'category',
+	showHierarchy = false,
+	showOnlyTopLevel = false,
+}: {
+	taxonomy?: string;
+	showHierarchy?: boolean;
+	showOnlyTopLevel?: boolean;
+} ) {
 	return (
 		<SlotFillProvider>
 			<BlockEditContextProvider
@@ -79,7 +88,12 @@ function Edit( { taxonomy = 'category' }: { taxonomy?: string } ) {
 				} }
 			>
 				<CategoriesEdit
-					attributes={ { ...defaultAttributes, taxonomy } }
+					attributes={ {
+						...defaultAttributes,
+						taxonomy,
+						showHierarchy,
+						showOnlyTopLevel,
+					} }
 					className=""
 					setAttributes={ vi.fn() }
 					clientId="categories-test"
@@ -101,9 +115,13 @@ describe( 'Categories taxonomy setting', () => {
 	beforeEach( () => {
 		taxonomies = [];
 		terms = null;
+		isResolvingTaxonomies = undefined;
 		vi.mocked( useEntityRecords ).mockImplementation( ( kind ) => {
 			const records = kind === 'root' ? taxonomies : terms;
-			const isResolving = records === null;
+			const isResolving =
+				kind === 'root' && isResolvingTaxonomies !== undefined
+					? isResolvingTaxonomies
+					: records === null;
 			return {
 				records,
 				isResolving,
@@ -172,5 +190,49 @@ describe( 'Categories taxonomy setting', () => {
 		expect(
 			screen.getByRole( 'combobox', { name: 'Taxonomy' } )
 		).toHaveTextContent( 'secret (unavailable)' );
+	} );
+
+	test( 'keeps hierarchy and top-level filtering during a taxonomy refetch with cached records', () => {
+		taxonomies = null;
+		terms = [
+			{
+				id: 1,
+				name: 'Parent',
+				parent: 0,
+				link: '#parent',
+				count: 1,
+			},
+			{
+				id: 2,
+				name: 'Child',
+				parent: 1,
+				link: '#child',
+				count: 1,
+			},
+		];
+
+		// Initial uncached load: `taxonomy?.hierarchical` is undefined, so `parent: 0` is omitted and the list is flat.
+		const { rerender } = render( <Edit showHierarchy showOnlyTopLevel /> );
+		expect( useEntityRecords ).toHaveBeenLastCalledWith(
+			'taxonomy',
+			'category',
+			expect.not.objectContaining( { parent: 0 } )
+		);
+		expect( screen.getAllByRole( 'list' ) ).toHaveLength( 1 );
+
+		// Cached taxonomy refetch (`isResolving` is true again): both hierarchy settings remain active.
+		taxonomies = [ publicTaxonomy ];
+		isResolvingTaxonomies = true;
+		rerender( <Edit showHierarchy showOnlyTopLevel /> );
+		expect( useEntityRecords ).toHaveBeenLastCalledWith(
+			'taxonomy',
+			'category',
+			expect.objectContaining( { parent: 0 } )
+		);
+		const lists = screen.getAllByRole( 'list' );
+		expect( lists ).toHaveLength( 2 );
+		expect(
+			within( lists[ 1 ] ).getByRole( 'link', { name: 'Child' } )
+		).toBeInTheDocument();
 	} );
 } );
