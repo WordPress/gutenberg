@@ -1039,6 +1039,45 @@ test.describe( 'Links', () => {
 		).toBeVisible();
 	} );
 
+	// Fix for https://github.com/WordPress/gutenberg/issues/72505
+	test( 'can click fragment links to edit them without scrolling the canvas (@firefox @webkit)', async ( {
+		editor,
+		LinkUtils,
+	} ) => {
+		for ( let i = 0; i < 30; i++ ) {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: `Paragraph ${ i + 1 }` },
+			} );
+		}
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: {
+				content: `<a href="#section">Section link</a> and <a href="#">Empty link</a>`,
+			},
+		} );
+		const sectionLink = editor.canvas.getByRole( 'link', {
+			name: 'Section link',
+			exact: true,
+		} );
+		const emptyLink = editor.canvas.getByRole( 'link', {
+			name: 'Empty link',
+			exact: true,
+		} );
+		const linkPopover = LinkUtils.getLinkPopover();
+
+		await sectionLink.click();
+		await expect( linkPopover.getByText( '#section' ) ).toBeVisible();
+		await expect( sectionLink ).toBeInViewport();
+
+		// An empty fragment would scroll the canvas to the top.
+		await emptyLink.click();
+		await expect(
+			linkPopover.getByText( '#', { exact: true } )
+		).toBeVisible();
+		await expect( emptyLink ).toBeInViewport();
+	} );
+
 	test.describe( 'Editing link text', () => {
 		test( 'should allow editing text underneath popover when activated via mouse', async ( {
 			page,
