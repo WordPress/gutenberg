@@ -1,49 +1,4 @@
 {
-	"packages/block-directory/src/components/auto-block-uninstaller/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-directory/src/components/block-ratings/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-directory/src/components/block-ratings/stars.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-directory/src/components/compact-list/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-directory/src/components/downloadable-block-icon/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-directory/src/components/downloadable-block-icon/test/index.jsdom.test.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/block-directory/src/components/downloadable-block-list-item/index.jsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
@@ -56,14 +11,6 @@
 		}
 	},
 	"packages/block-directory/src/components/downloadable-block-list-item/test/index.jsdom.test.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-directory/src/components/downloadable-block-notice/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		},
