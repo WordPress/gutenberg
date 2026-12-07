@@ -184,8 +184,8 @@ test.describe( 'undo in a container duplicated from one entity', () => {
 // controllers. An undo that reverts an edit in one of them while the caret sits
 // in the other brings the caret back to the reverted block, the way it does for
 // blocks at the root of the document. An undo of a Template Part's own entity
-// never changes the selection recorded on the root record, so the Template Part
-// restores the selection it recorded when it sent the edit out.
+// never changes the selection recorded on the root record, so the canvas uses
+// the selection the Template Part noted when it sent the edit out.
 test.describe( 'undo across containers of different entities', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activateTheme( 'emptytheme' );

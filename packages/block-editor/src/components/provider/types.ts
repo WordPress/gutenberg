@@ -3,6 +3,7 @@ import type { ObservableMap } from '@wordpress/compose';
 import type { Block } from '@wordpress/blocks';
 import type { DataRegistry } from '@wordpress/data';
 import type { BlockEventHandlers } from '../writing-flow/types';
+import type { SelectionReconciler } from './selection-reconciler';
 import type {
 	BlockSelection,
 	InitialPosition,
@@ -50,28 +51,11 @@ export interface SelectionContextValue {
 	getSelection: () => BlockSelectionState | undefined;
 	onChangeSelection: ( selection: BlockSelectionState ) => void;
 	/**
-	 * Where the selection was when an inner block controller's blocks had a
-	 * given value, keyed by that value.
+	 * The canvas's selection reconciler, which restores a recorded
+	 * selection once all inner block controllers have synced.
 	 */
-	editHistory: EditHistory;
+	reconciler: SelectionReconciler;
 }
-
-/**
- * Where the selection was when an inner block controller's blocks had a
- * given value: the controller that held it, and the selection in that
- * controller's external IDs.
- */
-export interface RecordedEditSelection {
-	clientId: string;
-	selection: BlockSelectionState;
-}
-
-/**
- * The selections recorded around the edits that inner block controllers sent
- * out, keyed by the blocks value each edit replaced or sent. An undo or a redo
- * gives a controller one of those values back by reference.
- */
-export type EditHistory = WeakMap< readonly Block[], RecordedEditSelection >;
 
 /**
  * The bidirectional mapping between external and internal client IDs.

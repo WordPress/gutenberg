@@ -8,13 +8,14 @@ import type { DataRegistry } from '@wordpress/data';
 import type {
 	BlockEditorProviderProps,
 	BlockSelectionState,
-	EditHistory,
 	RegistryProvidedProps,
 	UseBlockSyncProps,
 } from '../types';
 import useBlockSync from '../use-block-sync';
 import withRegistryProvider from '../with-registry-provider';
 import { SelectionContext } from '../selection-context';
+import { createSelectionReconciler } from '../selection-reconciler';
+import type { SelectionReconciler } from '../selection-reconciler';
 import * as blockEditorActions from '../../../store/actions';
 import { store as blockEditorStore } from '../../../store';
 vi.mock( import( '../../../store/actions' ), async ( importOriginal ) => {
@@ -873,6 +874,7 @@ describe( 'useBlockSync hook', () => {
 		type CanvasProps = {
 			setRegistry: ( registry: DataRegistry ) => void;
 			selectionRef: { current?: BlockSelectionState };
+			reconcilerRef: { current?: SelectionReconciler };
 			controllers: ControllerProps[];
 		};
 		function Controller( props: ControllerProps ) {
@@ -881,14 +883,28 @@ describe( 'useBlockSync hook', () => {
 		}
 		const Canvas = withRegistryProvider(
 			( props: RegistryProvidedProps ) => {
-				const { registry, setRegistry, selectionRef, controllers } =
-					props as RegistryProvidedProps & CanvasProps;
+				const {
+					registry,
+					setRegistry,
+					selectionRef,
+					reconcilerRef,
+					controllers,
+				} = props as RegistryProvidedProps & CanvasProps;
 				setRegistry( registry );
-				const [ context ] = useState( () => ( {
-					getSelection: () => selectionRef.current,
-					onChangeSelection: () => {},
-					editHistory: new WeakMap() as EditHistory,
-				} ) );
+				const [ context ] = useState( () => {
+					// Reconciles when the test says so, after each update,
+					// instead of after the current task.
+					reconcilerRef.current = createSelectionReconciler(
+						registry,
+						() => selectionRef.current,
+						() => {}
+					);
+					return {
+						getSelection: () => selectionRef.current,
+						onChangeSelection: () => {},
+						reconciler: reconcilerRef.current,
+					};
+				} );
 				return (
 					<SelectionContext.Provider value={ context }>
 						{ controllers.map( ( controller ) => (
@@ -905,6 +921,7 @@ describe( 'useBlockSync hook', () => {
 		function renderCanvas( hostClientIds: string[] ) {
 			let registry!: DataRegistry;
 			const selectionRef: CanvasProps[ 'selectionRef' ] = {};
+			const reconcilerRef: CanvasProps[ 'reconcilerRef' ] = {};
 			const setRegistry = ( reg: DataRegistry ) => {
 				if ( ! registry ) {
 					registry = reg;
@@ -919,21 +936,35 @@ describe( 'useBlockSync hook', () => {
 				<Canvas
 					setRegistry={ setRegistry }
 					selectionRef={ selectionRef }
+					reconcilerRef={ reconcilerRef }
 					controllers={ [] }
 				/>
 			);
-			const update = ( controllers: ControllerProps[] ) =>
+			const update = ( controllers: ControllerProps[] ) => {
 				view.rerender(
 					<Canvas
 						setRegistry={ setRegistry }
 						selectionRef={ selectionRef }
+						reconcilerRef={ reconcilerRef }
 						controllers={ controllers }
 					/>
 				);
+				reconcilerRef.current!.flush();
+			};
+			const controllerMap = reconcilerRef.current!.getControllers();
 			const select = () => registry.select( blockEditorStore );
 			const selectBlock = ( clientId: string ) =>
 				registry.dispatch( blockEditorStore ).selectBlock( clientId );
-			return { registry, selectionRef, update, select, selectBlock };
+			return {
+				registry,
+				selectionRef,
+				reconciler: reconcilerRef.current!,
+				controllerMap,
+				view,
+				update,
+				select,
+				selectBlock,
+			};
 		}
 
 		it( 'does not take the selection from another controller of the same entity', () => {
@@ -1006,9 +1037,10 @@ describe( 'useBlockSync hook', () => {
 			];
 			update( controllers() );
 			selectBlock( 'copy-a' );
+			// Selecting the Navigation block records it as the selection.
 			selectionRef.current = {
-				selectionStart: { clientId: 'p' },
-				selectionEnd: { clientId: 'p' },
+				selectionStart: { clientId: 'copy-a' },
+				selectionEnd: { clientId: 'copy-a' },
 			};
 
 			// Add a block to copy A, and hand the new entity to both copies.
@@ -1427,6 +1459,33 @@ describe( 'useBlockSync hook', () => {
 					);
 				}
 			);
+
+			it( 'resets nothing when the caret already is where the record puts it', () => {
+				const { registry, sync, cloneOf, undo, select } = renderCopies(
+					[ 'copy-a', 'copy-b' ],
+					[ paragraph( 'p', 1 ) ]
+				);
+				sync( [ 'copy-a', 'copy-b' ] );
+				registry
+					.dispatch( blockEditorStore )
+					.selectionChange( cloneOf( 'copy-b', 0 ), 'foo', 3, 3 );
+
+				undo(
+					[ paragraph( 'p', 2 ) ],
+					{
+						selectionStart: caret( 'p', 3 ),
+						selectionEnd: caret( 'p', 3 ),
+					},
+					[ 'copy-a', 'copy-b' ]
+				);
+
+				expect(
+					blockEditorActions.resetSelection
+				).not.toHaveBeenCalled();
+				expect( select().getSelectionStart() ).toEqual(
+					caret( cloneOf( 'copy-b', 0 ), 3 )
+				);
+			} );
 		} );
 
 		// P11: a structural change in copy A, then its undo, whichever copy
@@ -1777,6 +1836,52 @@ describe( 'useBlockSync hook', () => {
 				return { ...view, values, sync, cloneOf };
 			}
 
+			// Two Navigation blocks on two menus, or the Post Content of
+			// two posts: type in A, click into B, undo. Only A can show
+			// the block the undo selects, so the caret has to go back to A.
+			it.each( cases )(
+				'different entities, $kind undo, canvas $canvasOrder, synced $syncOrder: the caret goes back to A',
+				( { canvasOrder, syncOrder, kind } ) => {
+					const typed =
+						kind === 'in place'
+							? [ paragraph( 'm1', 2 ) ]
+							: [ paragraph( 'm1', 2 ), paragraph( 'added', 0 ) ];
+					const {
+						registry,
+						values,
+						sync,
+						cloneOf,
+						select,
+						selectionRef,
+					} = setUp( canvasOrder, {
+						'copy-a': typed,
+						'copy-b': [ paragraph( 'm2', 1 ) ],
+					} );
+					sync( syncOrder );
+					registry
+						.dispatch( blockEditorStore )
+						.selectionChange( cloneOf( 'copy-b', 0 ), 'foo', 0, 0 );
+
+					values[ 'copy-a' ] = [ paragraph( 'm1', 1 ) ];
+					selectionRef.current = {
+						selectionStart: caret( 'm1', 1 ),
+						selectionEnd: caret( 'm1', 1 ),
+					};
+					vi.mocked( blockEditorActions.resetSelection ).mockClear();
+					sync( syncOrder );
+
+					expect(
+						select().getBlocks( 'copy-a' )[ 0 ].attributes.foo
+					).toBe( 1 );
+					expect(
+						blockEditorActions.resetSelection
+					).toHaveBeenCalledTimes( 1 );
+					expect( select().getSelectionStart() ).toEqual(
+						caret( cloneOf( 'copy-a', 0 ), 1 )
+					);
+				}
+			);
+
 			// P8: two copies of one entity. Type in A, click into B, undo.
 			// The text reverts in both and the caret stays in B, on the
 			// reverted block.
@@ -1851,6 +1956,63 @@ describe( 'useBlockSync hook', () => {
 					);
 				}
 			);
+		} );
+
+		// P12.
+		describe( 'the registry of controllers', () => {
+			it( 'holds the mapping of each mounted copy and drops an unmounted one', () => {
+				const { sync, controllerMap, cloneOf } = renderCopies(
+					[ 'copy-a', 'copy-b' ],
+					[ paragraph( 'p', 1 ) ]
+				);
+				sync( [ 'copy-a', 'copy-b' ] );
+				expect( [ ...controllerMap.keys() ].sort() ).toEqual( [
+					'copy-a',
+					'copy-b',
+				] );
+				expect(
+					controllerMap.get( 'copy-b' )?.externalToInternal.get( 'p' )
+				).toBe( cloneOf( 'copy-b', 0 ) );
+
+				sync( [ 'copy-a' ] );
+				expect( [ ...controllerMap.keys() ] ).toEqual( [ 'copy-a' ] );
+			} );
+
+			it( 'maps the new blocks of a copy switched to another entity', () => {
+				const { update, controllerMap, select } = renderCopies(
+					[ 'copy-a' ],
+					[]
+				);
+				update( [
+					{ clientId: 'copy-a', value: [ paragraph( 'p', 1 ) ] },
+				] );
+				const mapping = controllerMap.get( 'copy-a' );
+				update( [
+					{ clientId: 'copy-a', value: [ paragraph( 'other', 1 ) ] },
+				] );
+
+				expect( controllerMap.get( 'copy-a' ) ).toBe( mapping );
+				expect( mapping?.externalToInternal.has( 'p' ) ).toBe( false );
+				expect( mapping?.externalToInternal.get( 'other' ) ).toBe(
+					select().getBlocks( 'copy-a' )[ 0 ].clientId
+				);
+			} );
+
+			it( 'is empty after 50 mounts and unmounts', () => {
+				const { update, controllerMap } = renderCopies(
+					[ 'copy-a', 'copy-b' ],
+					[]
+				);
+				for ( let i = 0; i < 50; i++ ) {
+					update( [
+						{ clientId: 'copy-a', value: [ paragraph( 'p', i ) ] },
+						{ clientId: 'copy-b', value: [ paragraph( 'p', i ) ] },
+					] );
+					expect( controllerMap.size ).toBe( 2 );
+					update( [] );
+				}
+				expect( controllerMap.size ).toBe( 0 );
+			} );
 		} );
 	} );
 } );
