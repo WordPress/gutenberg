@@ -1,11 +1,13 @@
+import type { DownloadableBlock } from '../types';
+
 /**
  * Get the plugin's direct API link out of a block-directory response.
  *
- * @param {Object} block The block object
+ * @param block The block object
  *
- * @return {string} The plugin URL, if exists.
+ * @return The plugin URL, if exists.
  */
-export default function getPluginUrl( block ) {
+export default function getPluginUrl( block: DownloadableBlock ) {
 	if ( ! block ) {
 		return false;
 	}

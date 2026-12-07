@@ -1,29 +1,40 @@
 import { createSelector, createRegistrySelector } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import type {
+	BlockDirectoryState,
+	DownloadableBlock,
+	ErrorNotice,
+} from './types';
 
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: DownloadableBlock[] = [];
 
 /**
  * Returns true if application is requesting for downloadable blocks.
  *
- * @param {Object} state       Global application state.
- * @param {string} filterValue Search string.
+ * @param state       Global application state.
+ * @param filterValue Search string.
  *
- * @return {boolean} Whether a request is in progress for the blocks list.
+ * @return Whether a request is in progress for the blocks list.
  */
-export function isRequestingDownloadableBlocks( state, filterValue ) {
+export function isRequestingDownloadableBlocks(
+	state: BlockDirectoryState,
+	filterValue: string
+) {
 	return state.downloadableBlocks[ filterValue ]?.isRequesting ?? false;
 }
 
 /**
  * Returns the available uninstalled blocks.
  *
- * @param {Object} state       Global application state.
- * @param {string} filterValue Search string.
+ * @param state       Global application state.
+ * @param filterValue Search string.
  *
- * @return {Array} Downloadable blocks.
+ * @return Downloadable blocks.
  */
-export function getDownloadableBlocks( state, filterValue ) {
+export function getDownloadableBlocks(
+	state: BlockDirectoryState,
+	filterValue: string
+) {
 	return state.downloadableBlocks[ filterValue ]?.results ?? EMPTY_ARRAY;
 }
 
@@ -31,11 +42,11 @@ export function getDownloadableBlocks( state, filterValue ) {
  * Returns the block types that have been installed on the server in this
  * session.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {Array} Block type items
+ * @return Block type items
  */
-export function getInstalledBlockTypes( state ) {
+export function getInstalledBlockTypes( state: BlockDirectoryState ) {
 	return state.blockManagement.installedBlockTypes;
 }
 
@@ -43,13 +54,13 @@ export function getInstalledBlockTypes( state ) {
  * Returns block types that have been installed on the server and used in the
  * current post.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {Array} Block type items.
+ * @return Block type items.
  */
 export const getNewBlockTypes = createRegistrySelector( ( select ) =>
 	createSelector(
-		( state ) => {
+		( state: BlockDirectoryState ) => {
 			const installedBlockTypes = getInstalledBlockTypes( state );
 			if ( ! installedBlockTypes.length ) {
 				return EMPTY_ARRAY;
@@ -63,7 +74,7 @@ export const getNewBlockTypes = createRegistrySelector( ( select ) =>
 			const foundBlockNames = getClientIdsWithDescendants().flatMap(
 				( clientId ) => {
 					const blockName = getBlockName( clientId );
-					return installedBlockNames.includes( blockName )
+					return installedBlockNames.includes( blockName! )
 						? blockName
 						: [];
 				}
@@ -85,13 +96,13 @@ export const getNewBlockTypes = createRegistrySelector( ( select ) =>
  * Returns the block types that have been installed on the server but are not
  * used in the current post.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {Array} Block type items.
+ * @return Block type items.
  */
 export const getUnusedBlockTypes = createRegistrySelector( ( select ) =>
 	createSelector(
-		( state ) => {
+		( state: BlockDirectoryState ) => {
 			const installedBlockTypes = getInstalledBlockTypes( state );
 			if ( ! installedBlockTypes.length ) {
 				return EMPTY_ARRAY;
@@ -105,7 +116,7 @@ export const getUnusedBlockTypes = createRegistrySelector( ( select ) =>
 			const foundBlockNames = getClientIdsWithDescendants().flatMap(
 				( clientId ) => {
 					const blockName = getBlockName( clientId );
-					return installedBlockNames.includes( blockName )
+					return installedBlockNames.includes( blockName! )
 						? blockName
 						: [];
 				}
@@ -126,34 +137,37 @@ export const getUnusedBlockTypes = createRegistrySelector( ( select ) =>
 /**
  * Returns true if a block plugin install is in progress.
  *
- * @param {Object} state   Global application state.
- * @param {string} blockId Id of the block.
+ * @param state   Global application state.
+ * @param blockId Id of the block.
  *
- * @return {boolean} Whether this block is currently being installed.
+ * @return Whether this block is currently being installed.
  */
-export function isInstalling( state, blockId ) {
+export function isInstalling( state: BlockDirectoryState, blockId: string ) {
 	return state.blockManagement.isInstalling[ blockId ] || false;
 }
 
 /**
  * Returns all block error notices.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {Object} Object with error notices.
+ * @return Object with error notices.
  */
-export function getErrorNotices( state ) {
+export function getErrorNotices( state: BlockDirectoryState ) {
 	return state.errorNotices;
 }
 
 /**
  * Returns the error notice for a given block.
  *
- * @param {Object} state   Global application state.
- * @param {string} blockId The ID of the block plugin. eg: my-block
+ * @param state   Global application state.
+ * @param blockId The ID of the block plugin. eg: my-block
  *
- * @return {string|boolean} The error text, or false if no error.
+ * @return The error notice, or undefined if there is none.
  */
-export function getErrorNoticeForBlock( state, blockId ) {
+export function getErrorNoticeForBlock(
+	state: BlockDirectoryState,
+	blockId: string
+): ErrorNotice | undefined {
 	return state.errorNotices[ blockId ];
 }

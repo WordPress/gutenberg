@@ -16,6 +16,7 @@ import {
 	isInstalling,
 	isRequestingDownloadableBlocks,
 } from '../selectors';
+import type { BlockDirectoryState } from '../types';
 
 describe( 'selectors', () => {
 	describe( 'getInstalledBlockTypes', () => {
@@ -25,7 +26,7 @@ describe( 'selectors', () => {
 				blockManagement: {
 					installedBlockTypes: blockTypes,
 				},
-			};
+			} as unknown as BlockDirectoryState;
 			const installedBlockTypes = getInstalledBlockTypes( state );
 			expect( installedBlockTypes ).toEqual( blockTypes );
 		} );
@@ -37,7 +38,7 @@ describe( 'selectors', () => {
 
 			const state = {
 				downloadableBlocks: {},
-			};
+			} as BlockDirectoryState;
 			const isRequesting = isRequestingDownloadableBlocks(
 				state,
 				filterValue
@@ -55,7 +56,7 @@ describe( 'selectors', () => {
 						isRequesting: false,
 					},
 				},
-			};
+			} as unknown as BlockDirectoryState;
 			const isRequesting = isRequestingDownloadableBlocks(
 				state,
 				filterValue
@@ -76,7 +77,7 @@ describe( 'selectors', () => {
 						isRequesting: false,
 					},
 				},
-			};
+			} as unknown as BlockDirectoryState;
 			const isRequesting = isRequestingDownloadableBlocks(
 				state,
 				filterValue
@@ -90,7 +91,8 @@ describe( 'selectors', () => {
 		it( 'should retrieve the block types that are installed and in the post content', () => {
 			getNewBlockTypes.registry = {
 				select: vi.fn( () => ( {
-					getBlockName: ( clientId ) => blockListNameMap[ clientId ],
+					getBlockName: ( clientId: number ) =>
+						blockListNameMap[ clientId ],
 					getClientIdsWithDescendants: () => blockListIds,
 				} ) ),
 			};
@@ -101,7 +103,7 @@ describe( 'selectors', () => {
 						blockTypeUnused,
 					],
 				},
-			};
+			} as BlockDirectoryState;
 			const blockTypes = getNewBlockTypes( state );
 			expect( blockTypes ).toHaveLength( 1 );
 			expect( blockTypes[ 0 ] ).toEqual( blockTypeInstalled );
@@ -110,7 +112,8 @@ describe( 'selectors', () => {
 		it( 'should return an empty array if no blocks are used', () => {
 			getNewBlockTypes.registry = {
 				select: vi.fn( () => ( {
-					getBlockName: ( clientId ) => blockListNameMap[ clientId ],
+					getBlockName: ( clientId: number ) =>
+						blockListNameMap[ clientId ],
 					getClientIdsWithDescendants: () => [],
 				} ) ),
 			};
@@ -121,7 +124,7 @@ describe( 'selectors', () => {
 						blockTypeUnused,
 					],
 				},
-			};
+			} as BlockDirectoryState;
 			const blockTypes = getNewBlockTypes( state );
 			expect( blockTypes ).toHaveLength( 0 );
 		} );
@@ -131,7 +134,8 @@ describe( 'selectors', () => {
 		it( 'should retrieve the block types that are installed but not used', () => {
 			getUnusedBlockTypes.registry = {
 				select: vi.fn( () => ( {
-					getBlockName: ( clientId ) => blockListNameMap[ clientId ],
+					getBlockName: ( clientId: number ) =>
+						blockListNameMap[ clientId ],
 					getClientIdsWithDescendants: () => blockListIds,
 				} ) ),
 			};
@@ -142,7 +146,7 @@ describe( 'selectors', () => {
 						blockTypeUnused,
 					],
 				},
-			};
+			} as BlockDirectoryState;
 			const blockTypes = getUnusedBlockTypes( state );
 			expect( blockTypes ).toHaveLength( 1 );
 			expect( blockTypes[ 0 ] ).toEqual( blockTypeUnused );
@@ -151,7 +155,8 @@ describe( 'selectors', () => {
 		it( 'should return all block types if no blocks are used', () => {
 			getUnusedBlockTypes.registry = {
 				select: vi.fn( () => ( {
-					getBlockName: ( clientId ) => blockListNameMap[ clientId ],
+					getBlockName: ( clientId: number ) =>
+						blockListNameMap[ clientId ],
 					getClientIdsWithDescendants: () => [],
 				} ) ),
 			};
@@ -162,7 +167,7 @@ describe( 'selectors', () => {
 						blockTypeUnused,
 					],
 				},
-			};
+			} as BlockDirectoryState;
 			const blockTypes = getUnusedBlockTypes( state );
 			expect( blockTypes ).toHaveLength( 2 );
 		} );
@@ -173,7 +178,7 @@ describe( 'selectors', () => {
 			errorNotices: {
 				'block/has-error': 'Error notice',
 			},
-		};
+		} as unknown as BlockDirectoryState;
 
 		it( 'should retrieve all error notices', () => {
 			const errorNotices = getErrorNotices( state );
@@ -191,7 +196,7 @@ describe( 'selectors', () => {
 					isFatal: false,
 				},
 			},
-		};
+		} as unknown as BlockDirectoryState;
 
 		it( 'should retrieve the error notice for a block that has one', () => {
 			const errorNotice = getErrorNoticeForBlock(
@@ -219,7 +224,7 @@ describe( 'selectors', () => {
 					results: [ downloadableBlock ],
 				},
 			},
-		};
+		} as unknown as BlockDirectoryState;
 
 		it( 'should get the list of available blocks for a query', () => {
 			const blocks = getDownloadableBlocks( state, 'boxer' );
@@ -243,7 +248,7 @@ describe( 'selectors', () => {
 					[ BLOCK_2_ID ]: false,
 				},
 			},
-		};
+		} as unknown as BlockDirectoryState;
 
 		it( 'should reflect that the block is installing', () => {
 			expect( isInstalling( state, BLOCK_1_ID ) ).toBeTruthy();

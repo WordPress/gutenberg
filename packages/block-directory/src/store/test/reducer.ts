@@ -2,6 +2,7 @@ import deepFreeze from 'deep-freeze';
 import { describe, expect, it } from 'vitest';
 import { blockManagement, downloadableBlocks, errorNotices } from '../reducer';
 import { blockTypeInstalled, downloadableBlock } from './fixtures';
+import type { BlockDirectoryAction, BlockDirectoryState } from '../types';
 
 describe( 'state', () => {
 	describe( 'downloadableBlocks()', () => {
@@ -50,17 +51,20 @@ describe( 'state', () => {
 	describe( 'blockManagement()', () => {
 		it( 'should start with an empty installedBlockTypes List', () => {
 			const state = blockManagement( undefined, {
+				// @ts-expect-error Deliberately unknown action type.
 				type: 'NOOP_TYPE',
 			} );
 			expect( state.installedBlockTypes ).toEqual( [] );
 		} );
 
 		it( 'should add item to the installedBlockTypesList', () => {
-			const initialState = deepFreeze( { installedBlockTypes: [] } );
+			const initialState = deepFreeze( {
+				installedBlockTypes: [],
+			} ) as unknown as BlockDirectoryState[ 'blockManagement' ];
 			const state = blockManagement( initialState, {
 				type: 'ADD_INSTALLED_BLOCK_TYPE',
 				item: blockTypeInstalled,
-			} );
+			} as BlockDirectoryAction );
 
 			expect( state.installedBlockTypes ).toHaveLength( 1 );
 		} );
@@ -68,11 +72,11 @@ describe( 'state', () => {
 		it( 'should remove item from the installedBlockTypesList', () => {
 			const initialState = deepFreeze( {
 				installedBlockTypes: [ blockTypeInstalled ],
-			} );
+			} ) as BlockDirectoryState[ 'blockManagement' ];
 			const state = blockManagement( initialState, {
 				type: 'REMOVE_INSTALLED_BLOCK_TYPE',
 				item: blockTypeInstalled,
-			} );
+			} as BlockDirectoryAction );
 
 			expect( state.installedBlockTypes ).toHaveLength( 0 );
 		} );

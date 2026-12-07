@@ -1,4 +1,5 @@
 import apiFetch from '@wordpress/api-fetch';
+import type { AssetElement } from './types';
 
 /**
  * Load an asset for a block.
@@ -6,23 +7,25 @@ import apiFetch from '@wordpress/api-fetch';
  * This function returns a Promise that will resolve once the asset is loaded,
  * or in the case of Stylesheets and Inline JavaScript, will resolve immediately.
  *
- * @param {HTMLElement} el A HTML Element asset to inject.
+ * @param el A HTML Element asset to inject.
  *
- * @return {Promise} Promise which will resolve when the asset is loaded.
+ * @return Promise which will resolve when the asset is loaded.
  */
-export const loadAsset = ( el ) => {
-	return new Promise( ( resolve, reject ) => {
+export const loadAsset = ( el: AssetElement ) => {
+	return new Promise< boolean | void >( ( resolve, reject ) => {
 		/*
 		 * Reconstruct the passed element, this is required as inserting the Node directly
 		 * won't always fire the required onload events, even if the asset wasn't already loaded.
 		 */
-		const newNode = document.createElement( el.nodeName );
+		const newNode = document.createElement( el.nodeName ) as AssetElement;
 
-		[ 'id', 'rel', 'src', 'href', 'type' ].forEach( ( attr ) => {
-			if ( el[ attr ] ) {
-				newNode[ attr ] = el[ attr ];
+		( [ 'id', 'rel', 'src', 'href', 'type' ] as const ).forEach(
+			( attr ) => {
+				if ( el[ attr ] ) {
+					newNode[ attr ] = el[ attr ];
+				}
 			}
-		} );
+		);
 
 		// Append inline <script> contents.
 		if ( el.innerHTML ) {
@@ -65,7 +68,7 @@ export async function loadAssets() {
 	const doc = new window.DOMParser().parseFromString( data, 'text/html' );
 
 	const newAssets = Array.from(
-		doc.querySelectorAll( 'link[rel="stylesheet"],script' )
+		doc.querySelectorAll< AssetElement >( 'link[rel="stylesheet"],script' )
 	).filter( ( asset ) => asset.id && ! document.getElementById( asset.id ) );
 
 	/*

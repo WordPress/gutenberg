@@ -1,20 +1,27 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { createRegistry } from '@wordpress/data';
 import { store as blocksStore } from '@wordpress/blocks';
+import type { BlockType } from '@wordpress/blocks';
 import { store as noticesStore } from '@wordpress/notices';
 import apiFetch from '@wordpress/api-fetch';
 import { loadAssets } from '../load-assets';
 import { store as blockDirectoryStore } from '..';
+import type { DownloadableBlock } from '../types';
 
 vi.mock( import( '@wordpress/api-fetch' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
-	default: vi.fn(),
+	default: vi.fn() as never,
 } ) );
 
 vi.mock( import( '../load-assets' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
 	loadAssets: vi.fn(),
 } ) );
+
+// The tests stub REST responses and errors in place of typed requests.
+const mockedApiFetch = apiFetch as unknown as Mock;
+const mockedLoadAssets = loadAssets as Mock;
 
 function createRegistryWithStores() {
 	// Create a registry and register stores.
@@ -30,15 +37,18 @@ function createRegistryWithStores() {
 // Mock the `loadAssets` function. The real function would load the installed
 // block's script assets, which in turn register the block. That registration
 // call is the only thing we need to mock.
-function loadAssetsMock( registry ) {
+function loadAssetsMock( registry: ReturnType< typeof createRegistry > ) {
 	return async function () {
 		registry
 			.dispatch( blocksStore )
-			.addBlockTypes( [ { name: 'block/block' } ] );
+			.addBlockTypes( [ { name: 'block/block' } as BlockType ] );
 	};
 }
 
-function blockWithLinks( block, links ) {
+function blockWithLinks(
+	block: DownloadableBlock,
+	links: DownloadableBlock[ 'links' ]
+) {
 	return { ...block, links: { ...block.links, ...links } };
 }
 
@@ -80,7 +90,7 @@ describe( 'actions', () => {
 			const registry = createRegistryWithStores();
 
 			// Mock the api-fetch and load-assets modules.
-			apiFetch.mockImplementation( async ( { path } ) => {
+			mockedApiFetch.mockImplementation( async ( { path } ) => {
 				switch ( path ) {
 					case 'wp/v2/plugins':
 						return pluginResponse;
@@ -91,7 +101,7 @@ describe( 'actions', () => {
 				}
 			} );
 
-			loadAssets.mockImplementation( loadAssetsMock( registry ) );
+			mockedLoadAssets.mockImplementation( loadAssetsMock( registry ) );
 
 			// Install the block.
 			await registry
@@ -123,7 +133,7 @@ describe( 'actions', () => {
 			const registry = createRegistryWithStores();
 
 			// Mock the api-fetch and load-assets modules.
-			apiFetch.mockImplementation( async ( { path, url } ) => {
+			mockedApiFetch.mockImplementation( async ( { path, url } ) => {
 				if ( path === blockTypePath ) {
 					return blockTypeResponse;
 				}
@@ -133,7 +143,7 @@ describe( 'actions', () => {
 				throw new Error( `unexpected API endpoint: ${ url }` );
 			} );
 
-			loadAssets.mockImplementation( loadAssetsMock( registry ) );
+			mockedLoadAssets.mockImplementation( loadAssetsMock( registry ) );
 
 			// Install the block.
 			await registry.dispatch( blockDirectoryStore ).installBlockType(
@@ -159,7 +169,7 @@ describe( 'actions', () => {
 			const registry = createRegistryWithStores();
 
 			// Mock the api-fetch and load-assets modules.
-			apiFetch.mockImplementation( async ( { path } ) => {
+			mockedApiFetch.mockImplementation( async ( { path } ) => {
 				switch ( path ) {
 					case 'wp/v2/plugins':
 						throw {
@@ -172,7 +182,7 @@ describe( 'actions', () => {
 				}
 			} );
 
-			loadAssets.mockImplementation( loadAssetsMock( registry ) );
+			mockedLoadAssets.mockImplementation( loadAssetsMock( registry ) );
 
 			// Install the block.
 			await registry
@@ -201,7 +211,7 @@ describe( 'actions', () => {
 		it( 'should uninstall a block successfully', async () => {
 			const registry = createRegistryWithStores();
 
-			apiFetch.mockImplementation( async ( { url, method } ) => {
+			mockedApiFetch.mockImplementation( async ( { url, method } ) => {
 				switch ( url ) {
 					case pluginEndpoint:
 						switch ( method ) {
@@ -242,7 +252,7 @@ describe( 'actions', () => {
 		it( "should set a global notice if the plugin can't be deleted", async () => {
 			const registry = createRegistryWithStores();
 
-			apiFetch.mockImplementation( async ( { url, method } ) => {
+			mockedApiFetch.mockImplementation( async ( { url, method } ) => {
 				switch ( url ) {
 					case pluginEndpoint:
 						switch ( method ) {
