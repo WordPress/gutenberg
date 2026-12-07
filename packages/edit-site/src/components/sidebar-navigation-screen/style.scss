@@ -106,8 +106,8 @@
 	border-top: 1px solid var(--wpds-color-stroke-surface-neutral);
 
 	.edit-site-sidebar-navigation-screen-details-footer {
-		margin-left: -var(--wpds-dimension-gap-lg);
-		margin-right: -var(--wpds-dimension-gap-lg);
+		margin-left: calc(-1 * var(--wpds-dimension-gap-lg));
+		margin-right: calc(-1 * var(--wpds-dimension-gap-lg));
 	}
 }
 
