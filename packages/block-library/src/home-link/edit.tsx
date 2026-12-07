@@ -102,7 +102,7 @@ export default function HomeEdit( {
 					label={ __( 'Settings' ) }
 					resetAll={ () => {
 						setAttributes( {
-							label: '',
+							label: undefined,
 							opensInNewTab: false,
 							description: '',
 						} );
@@ -110,14 +110,16 @@ export default function HomeEdit( {
 					dropdownMenuProps={ dropdownMenuProps }
 				>
 					<ToolsPanelItem
-						hasValue={ () => !! label }
+						hasValue={ () => label !== undefined }
 						label={ __( 'Text' ) }
-						onDeselect={ () => setAttributes( { label: '' } ) }
+						onDeselect={ () =>
+							setAttributes( { label: undefined } )
+						}
 						isShownByDefault
 					>
 						<TextControl
 							label={ __( 'Text' ) }
-							value={ label ? stripHTML( label ) : '' }
+							value={ stripHTML( label ?? __( 'Home' ) ) }
 							onChange={ ( labelValue ) => {
 								setAttributes( { label: labelValue } );
 							} }
