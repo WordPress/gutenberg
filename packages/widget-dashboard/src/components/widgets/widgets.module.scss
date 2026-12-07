@@ -1,5 +1,3 @@
-@use "@wordpress/base-styles/variables";
-
 .grid {
 	width: 100%;
 	/* Placeholder and drag-preview radii: match `.tile` and `@wordpress/ui` Card (`--wpds-border-radius-lg`). */
@@ -21,7 +19,7 @@
  * (`.drag-preview-frame` on `@wordpress/grid`) uses a stronger shadow.
  */
 .tile-edit-mode {
-	box-shadow: variables.$elevation-x-small;
+	box-shadow: var(--wpds-shadow-outer-xs);
 }
 
 .tile-edit-mode:focus-visible {
