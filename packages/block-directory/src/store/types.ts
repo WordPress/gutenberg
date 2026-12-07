@@ -3,7 +3,7 @@ import type { store } from '.';
 
 /**
  * A block from the block directory, as the search endpoint returns it, with
- * its keys in camel case. Only the fields the store reads are listed.
+ * its keys in camel case. Only the fields this package reads are listed.
  */
 export interface DownloadableBlock {
 	/**
@@ -18,6 +18,26 @@ export interface DownloadableBlock {
 	 * The block title.
 	 */
 	title: string;
+	/**
+	 * A short description of the block.
+	 */
+	description: string;
+	/**
+	 * The name of the block author.
+	 */
+	author: string;
+	/**
+	 * The block icon: a Dashicon name or an image URL.
+	 */
+	icon: string;
+	/**
+	 * The star rating of the block, out of 5.
+	 */
+	rating: number;
+	/**
+	 * The number of ratings.
+	 */
+	ratingCount: number;
 	/**
 	 * The REST API links of the block plugin.
 	 */

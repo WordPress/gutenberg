@@ -67,7 +67,7 @@ describe( 'actions', () => {
 				},
 			],
 		},
-	};
+	} as unknown as DownloadableBlock;
 
 	const pluginResponse = {
 		plugin: 'block/block.php',
