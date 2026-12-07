@@ -116,22 +116,32 @@ describe( 'Categories taxonomy setting', () => {
 		taxonomies = [];
 		terms = null;
 		isResolvingTaxonomies = undefined;
-		vi.mocked( useEntityRecords ).mockImplementation( ( kind ) => {
-			const records = kind === 'root' ? taxonomies : terms;
-			const isResolving =
-				kind === 'root' && isResolvingTaxonomies !== undefined
-					? isResolvingTaxonomies
-					: records === null;
-			return {
-				records,
-				isResolving,
-				hasStarted: true,
-				hasResolved: ! isResolving,
-				status: isResolving ? Status.Resolving : Status.Success,
-				totalItems: records?.length ?? null,
-				totalPages: records ? 1 : null,
-			};
-		} );
+		vi.mocked( useEntityRecords ).mockImplementation(
+			( kind, _name, query ) => {
+				const baseRecords = kind === 'root' ? taxonomies : terms;
+				const records =
+					kind === 'taxonomy' &&
+					baseRecords &&
+					query?.parent !== undefined
+						? ( baseRecords as { parent?: number }[] ).filter(
+								( term ) => term.parent === query.parent
+							)
+						: baseRecords;
+				const isResolving =
+					kind === 'root' && isResolvingTaxonomies !== undefined
+						? isResolvingTaxonomies
+						: records === null;
+				return {
+					records,
+					isResolving,
+					hasStarted: true,
+					hasResolved: ! isResolving,
+					status: isResolving ? Status.Resolving : Status.Success,
+					totalItems: records?.length ?? null,
+					totalPages: records ? 1 : null,
+				};
+			}
+		);
 	} );
 
 	test.each( [
@@ -192,7 +202,7 @@ describe( 'Categories taxonomy setting', () => {
 		).toHaveTextContent( 'secret (unavailable)' );
 	} );
 
-	test( 'keeps hierarchy and top-level filtering during a taxonomy refetch with cached records', () => {
+	test( 'keeps nested hierarchy during a taxonomy refetch with cached records', () => {
 		taxonomies = null;
 		terms = [
 			{
@@ -211,28 +221,65 @@ describe( 'Categories taxonomy setting', () => {
 			},
 		];
 
-		// Initial uncached load: `taxonomy?.hierarchical` is undefined, so `parent: 0` is omitted and the list is flat.
-		const { rerender } = render( <Edit showHierarchy showOnlyTopLevel /> );
-		expect( useEntityRecords ).toHaveBeenLastCalledWith(
-			'taxonomy',
-			'category',
-			expect.not.objectContaining( { parent: 0 } )
-		);
+		// Initial uncached load: `taxonomy?.hierarchical` is undefined, so the list is flat.
+		const { rerender } = render( <Edit showHierarchy /> );
 		expect( screen.getAllByRole( 'list' ) ).toHaveLength( 1 );
 
-		// Cached taxonomy refetch (`isResolving` is true again): both hierarchy settings remain active.
+		// Cached taxonomy refetch (`isResolving` is true again): hierarchy stays nested.
 		taxonomies = [ publicTaxonomy ];
 		isResolvingTaxonomies = true;
-		rerender( <Edit showHierarchy showOnlyTopLevel /> );
-		expect( useEntityRecords ).toHaveBeenLastCalledWith(
-			'taxonomy',
-			'category',
-			expect.objectContaining( { parent: 0 } )
-		);
+		rerender( <Edit showHierarchy /> );
 		const lists = screen.getAllByRole( 'list' );
 		expect( lists ).toHaveLength( 2 );
 		expect(
 			within( lists[ 1 ] ).getByRole( 'link', { name: 'Child' } )
 		).toBeInTheDocument();
+	} );
+
+	test( 'keeps top-level filtering during a taxonomy refetch with cached records', () => {
+		taxonomies = null;
+		terms = [
+			{
+				id: 1,
+				name: 'Parent',
+				parent: 0,
+				link: '#parent',
+				count: 1,
+			},
+			{
+				id: 2,
+				name: 'Child',
+				parent: 1,
+				link: '#child',
+				count: 1,
+			},
+		];
+
+		// Initial uncached load: `taxonomy?.hierarchical` is undefined, so `parent: 0` is omitted.
+		const { rerender } = render( <Edit showOnlyTopLevel /> );
+		expect( useEntityRecords ).toHaveBeenLastCalledWith(
+			'taxonomy',
+			'category',
+			expect.not.objectContaining( { parent: 0 } )
+		);
+		expect(
+			screen.getByRole( 'link', { name: 'Child' } )
+		).toBeInTheDocument();
+
+		// Cached taxonomy refetch (`isResolving` is true again): `parent: 0` filter remains active.
+		taxonomies = [ publicTaxonomy ];
+		isResolvingTaxonomies = true;
+		rerender( <Edit showOnlyTopLevel /> );
+		expect( useEntityRecords ).toHaveBeenLastCalledWith(
+			'taxonomy',
+			'category',
+			expect.objectContaining( { parent: 0 } )
+		);
+		expect(
+			screen.getByRole( 'link', { name: 'Parent' } )
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'link', { name: 'Child' } )
+		).not.toBeInTheDocument();
 	} );
 } );
