@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   `BlockConfiguration`: Make `attributes` optional, type `transforms.to` with the block's attributes, and allow the object form of the `ariaLabel` and `shadow` supports ([#88154](https://github.com/WordPress/gutenberg/pull/88154)).
+-   Block types: Make `attributes` optional in `BlockConfiguration`, type `transforms.to` with the block's attributes, and allow the object form of the `ariaLabel` and `shadow` supports ([#88154](https://github.com/WordPress/gutenberg/pull/88154)).
 
 ## 17.3.0 (2026-12-02)
 
