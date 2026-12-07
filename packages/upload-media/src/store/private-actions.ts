@@ -1732,14 +1732,22 @@ export function generateThumbnails( id: QueueItemId ) {
 			}
 		}
 
+		const hasMissingSizes =
+			! item.parentId &&
+			Boolean(
+				attachment.missing_image_sizes &&
+				attachment.missing_image_sizes.length > 0
+			);
+		const willSideloadScaled = needsScaling && hasMissingSizes;
+
 		// Rotate the source once and reuse it for the sideloaded "original"
 		// (original_image metadata) and, for the client-rotation case, as the
-		// thumbnail/scaled source. Images that were scaled
+		// thumbnail/scaled source. Images that will be scaled
 		// (bigImageSizeThreshold) are already rotated by vips, so the original
 		// is skipped for them, matching WordPress core.
 		let rotatedSource: File | undefined;
 		{
-			const needsRotation = exifOrientation !== 1 && ! needsScaling;
+			const needsRotation = exifOrientation !== 1 && ! willSideloadScaled;
 
 			if ( ( needsRotation || needsClientRotation ) && attachment.id ) {
 				try {
@@ -1779,11 +1787,7 @@ export function generateThumbnails( id: QueueItemId ) {
 		}
 
 		// Client-side thumbnail generation for images.
-		if (
-			! item.parentId &&
-			attachment.missing_image_sizes &&
-			attachment.missing_image_sizes.length > 0
-		) {
+		if ( hasMissingSizes ) {
 			const allImageSizes = settings.allImageSizes || {};
 			const sizesToGenerate: string[] =
 				attachment.missing_image_sizes as string[];
