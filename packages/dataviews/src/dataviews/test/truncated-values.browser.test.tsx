@@ -24,11 +24,13 @@ type Item = {
 	summary: string;
 	note: string;
 	file: string;
+	tags: string[];
 };
 
 const LONG_TEXT = 'A long value that does not fit in its column. '.repeat( 8 );
 // A value with no break points, like a hash or a long file name.
 const UNBROKEN_TEXT = 'a_long_file_name_with_no_spaces_'.repeat( 12 );
+const LONG_LIST = Array.from( { length: 120 }, ( _, i ) => `tag-${ i }` );
 
 const data: Item[] = [
 	{
@@ -37,6 +39,7 @@ const data: Item[] = [
 		summary: LONG_TEXT,
 		note: LONG_TEXT,
 		file: UNBROKEN_TEXT,
+		tags: LONG_LIST,
 	},
 	{
 		id: '2',
@@ -44,6 +47,7 @@ const data: Item[] = [
 		summary: 'Short',
 		note: 'Short',
 		file: 'short.txt',
+		tags: [ 'one' ],
 	},
 ];
 
@@ -51,6 +55,7 @@ const fields: Field< Item >[] = [
 	{ id: 'title', label: 'Title', type: 'text' },
 	{ id: 'summary', label: 'Summary', type: 'text' },
 	{ id: 'file', label: 'File', type: 'text' },
+	{ id: 'tags', label: 'Tags', type: 'array' },
 	{
 		id: 'note',
 		label: 'Note',
@@ -143,6 +148,14 @@ describe( 'DataViews table truncated values', () => {
 
 	it( 'wraps and clamps a long value with no break points', async () => {
 		await renderTable( { fields: [ 'file', 'title' ] } );
+
+		await expect.poll( () => getToggle( getCell( 0, 0 ) ) ).not.toBeNull();
+		expectClampedInColumn( 0 );
+		expect( getToggle( getCell( 1, 0 ) ) ).toBeNull();
+	} );
+
+	it( 'clamps a long list in an array field', async () => {
+		await renderTable( { fields: [ 'tags', 'title' ] } );
 
 		await expect.poll( () => getToggle( getCell( 0, 0 ) ) ).not.toBeNull();
 		expectClampedInColumn( 0 );
