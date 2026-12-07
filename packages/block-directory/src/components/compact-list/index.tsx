@@ -1,7 +1,8 @@
 import { __, sprintf } from '@wordpress/i18n';
 import DownloadableBlockIcon from '../downloadable-block-icon';
+import type { CompactListProps } from './types';
 
-export default function CompactList( { items } ) {
+export default function CompactList( { items }: CompactListProps ) {
 	if ( ! items.length ) {
 		return null;
 	}
@@ -10,7 +11,7 @@ export default function CompactList( { items } ) {
 		<ul className="block-directory-compact-list">
 			{ items.map( ( { icon, id, title, author } ) => (
 				<li key={ id } className="block-directory-compact-list__item">
-					<DownloadableBlockIcon icon={ icon } title={ title } />
+					<DownloadableBlockIcon icon={ icon } />
 
 					<div className="block-directory-compact-list__item-details">
 						<div className="block-directory-compact-list__item-title">

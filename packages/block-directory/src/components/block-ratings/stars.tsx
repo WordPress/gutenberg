@@ -1,7 +1,8 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { Icon, starEmpty, starFilled, starHalf } from '@wordpress/icons';
+import type { BlockRatingsProps } from './types';
 
-function Stars( { rating } ) {
+function Stars( { rating }: BlockRatingsProps ) {
 	const stars = Math.round( rating / 0.5 ) * 0.5;
 
 	const fullStarCount = Math.floor( rating );
@@ -13,7 +14,7 @@ function Stars( { rating } ) {
 			aria-label={ sprintf(
 				/* translators: %s: number of stars. */
 				__( '%s out of 5 stars' ),
-				stars
+				String( stars )
 			) }
 		>
 			{ Array.from( { length: fullStarCount } ).map( ( _, i ) => (
