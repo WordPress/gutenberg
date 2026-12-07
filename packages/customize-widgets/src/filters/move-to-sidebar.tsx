@@ -67,8 +67,9 @@ const withMoveToSidebarToolbarItem = createHigherOrderComponent(
 					blockToWidget( block! ),
 				] );
 				// The last non-null id is the added widget's id.
-				widgetId = addedWidgetIds.reverse().find( ( id ) => !! id ) as
-					string | undefined;
+				widgetId = addedWidgetIds
+					.reverse()
+					.find( ( id ): id is string => !! id );
 			}
 
 			// Move focus to the moved widget and expand the sidebar.
