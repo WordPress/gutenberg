@@ -92,8 +92,8 @@ const getMethod = ( options: {
  * unhandled rejection behind. Anything else is a request the test did not
  * expect.
  */
-const unknownPath = ( method, path ) => {
-	if ( method === 'GET' && path.startsWith( '/wp/v2/types?' ) ) {
+const unknownPath = ( method: string, path: string | undefined ) => {
+	if ( method === 'GET' && path?.startsWith( '/wp/v2/types?' ) ) {
 		return {};
 	}
 	throw {
@@ -263,7 +263,7 @@ describe( 'Post actions', () => {
 			unlock( registry.dispatch( editorStore ) ).setEditorIntent(
 				EDITOR_INTENT_SUGGEST
 			);
-			speak.mockClear();
+			vi.mocked( speak ).mockClear();
 
 			registry.dispatch( editorStore ).editPost( { status: 'pending' } );
 
@@ -353,7 +353,7 @@ describe( 'Post actions', () => {
 			unlock( registry.dispatch( editorStore ) ).setEditorIntent(
 				EDITOR_INTENT_SUGGEST
 			);
-			speak.mockClear();
+			vi.mocked( speak ).mockClear();
 
 			/*
 			 * `PostVisibility` sends the current status alongside every
@@ -383,7 +383,7 @@ describe( 'Post actions', () => {
 			unlock( registry.dispatch( editorStore ) ).setEditorIntent(
 				EDITOR_INTENT_SUGGEST
 			);
-			speak.mockClear();
+			vi.mocked( speak ).mockClear();
 
 			registry
 				.dispatch( editorStore )
@@ -406,7 +406,7 @@ describe( 'Post actions', () => {
 			unlock( registry.dispatch( editorStore ) ).setEditorIntent(
 				EDITOR_INTENT_SUGGEST
 			);
-			speak.mockClear();
+			vi.mocked( speak ).mockClear();
 
 			registry
 				.dispatch( coreStore )
@@ -453,7 +453,7 @@ describe( 'Post actions', () => {
 				unknownPath( getMethod( options ), options.path ?? '' )
 			);
 			apiFetch.setFetchHandler( fetchHandler );
-			speak.mockClear();
+			vi.mocked( speak ).mockClear();
 
 			await registry.dispatch( editorStore ).trashPost();
 			await registry
@@ -479,7 +479,7 @@ describe( 'Post actions', () => {
 			unlock( registry.dispatch( editorStore ) ).setEditorIntent(
 				EDITOR_INTENT_SUGGEST
 			);
-			speak.mockClear();
+			vi.mocked( speak ).mockClear();
 
 			registry
 				.dispatch( coreStore )
@@ -2067,7 +2067,7 @@ describe( 'Editor actions', () => {
 			unlock( registry.dispatch( editorStore ) ).setEditorIntent(
 				'suggest'
 			);
-			speak.mockClear();
+			vi.mocked( speak ).mockClear();
 
 			registry.dispatch( editorStore ).switchEditorMode( 'text' );
 
@@ -2080,10 +2080,10 @@ describe( 'Editor actions', () => {
 				.select( noticesStore )
 				.getNotices()
 				.find( ( { id } ) => id === 'editor-code-editor-unavailable' );
-			expect( notice.content ).toBe(
+			expect( notice?.content ).toBe(
 				'Raw HTML edits cannot be captured as suggestions. Switch to Editing to use the code editor.'
 			);
-			expect( notice.spokenMessage ).toBe( notice.content );
+			expect( notice?.spokenMessage ).toBe( notice?.content );
 			expect( speak ).not.toHaveBeenCalled();
 		} );
 
@@ -2271,11 +2271,11 @@ describe( 'Editor actions', () => {
 	} );
 
 	describe( 'setEditorIntent', () => {
-		let registry;
+		let registry: ReturnType< typeof createRegistryWithStores >;
 
 		beforeEach( () => {
 			registry = createRegistryWithStores();
-			speak.mockClear();
+			vi.mocked( speak ).mockClear();
 		} );
 
 		it( 'refuses the suggest intent when the experiment is off', () => {
@@ -2456,7 +2456,7 @@ describe( 'Editor actions', () => {
 		} );
 
 		it( 'leaves the announcement alone when the mode is unaffected', () => {
-			speak.mockClear();
+			vi.mocked( speak ).mockClear();
 
 			unlock( registry.dispatch( editorStore ) ).setEditorIntent(
 				'suggest'

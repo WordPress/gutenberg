@@ -1,12 +1,15 @@
 import { combineReducers } from '@wordpress/data';
 import { EDITOR_SETTINGS_DEFAULTS } from './defaults';
 import dataviewsReducer from '../dataviews/store/reducer';
+import type { EditorIntent } from './constants';
 import type {
 	BlockInserterPanelState,
 	BrowserBackup,
 	DeletingState,
 	EditorAction,
+	EditorIntentPost,
 	EditorSettings,
+	PostFieldProposal,
 	PostLockState,
 	RenderingMode,
 	SavingState,
@@ -637,14 +640,17 @@ export function selectedNote(
  * reloads is undesirable — it surprises the user and is the wrong default
  * for most sessions.
  *
- * @param {'edit'|'suggest'} state  Current state.
- * @param {Object}           action Dispatched action.
- * @return {'edit'|'suggest'} Updated state.
+ * @param state  Current state.
+ * @param action Dispatched action.
+ * @return Updated state.
  */
-export function editorIntent( state = 'edit', action ) {
+export function editorIntent(
+	state: EditorIntent = 'edit',
+	action: EditorAction
+): EditorIntent {
 	switch ( action.type ) {
 		case 'SET_EDITOR_INTENT':
-			return action.intent;
+			return action.intent as EditorIntent;
 	}
 	return state;
 }
@@ -655,17 +661,21 @@ export function editorIntent( state = 'edit', action ) {
  * opened from it, another post) the editor is editing, and suggesting again
  * once it returns. See `getEffectiveEditorIntent`.
  *
- * @param {?{postType: ?string, postId: ?(string|number)}} state  Current state.
- * @param {Object}                                         action Dispatched action.
- * @return {?{postType: ?string, postId: ?(string|number)}} Updated state.
+ * @param state  Current state.
+ * @param action Dispatched action.
+ * @return Updated state.
  */
-export function editorIntentPost( state = null, action ) {
+export function editorIntentPost(
+	state: EditorIntentPost | null = null,
+	action: EditorAction
+): EditorIntentPost | null {
 	switch ( action.type ) {
 		case 'SET_EDITOR_INTENT':
 			return action.intent === 'suggest'
 				? {
-						postType: action.postType ?? null,
-						postId: action.postId ?? null,
+						postType: ( action.postType as string | null ) ?? null,
+						postId:
+							( action.postId as number | string | null ) ?? null,
 					}
 				: null;
 	}
@@ -679,19 +689,26 @@ export function editorIntentPost( state = null, action ) {
  * are in-memory only: the record a reviewer acts on is the note each one is
  * saved as. Cleared when another post is edited.
  *
- * @param {Object} state  Current state.
- * @param {Object} action Dispatched action.
- * @return {Object} Updated state.
+ * @param state  Current state.
+ * @param action Dispatched action.
+ * @return Updated state.
  */
-export function postFieldProposals( state = {}, action ) {
+export function postFieldProposals(
+	state: Record< string, PostFieldProposal > = {},
+	action: EditorAction
+): Record< string, PostFieldProposal > {
 	switch ( action.type ) {
 		case 'SET_POST_FIELD_PROPOSAL':
-			return { ...state, [ action.id ]: action.proposal };
+			return {
+				...state,
+				[ action.id as string ]: action.proposal as PostFieldProposal,
+			};
 		case 'CLEAR_POST_FIELD_PROPOSAL': {
-			if ( ! ( action.id in state ) ) {
+			const id = action.id as string;
+			if ( ! ( id in state ) ) {
 				return state;
 			}
-			const { [ action.id ]: _removed, ...rest } = state;
+			const { [ id ]: _removed, ...rest } = state;
 			return rest;
 		}
 		case 'SET_EDITED_POST':

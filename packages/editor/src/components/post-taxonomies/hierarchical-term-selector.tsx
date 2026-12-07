@@ -37,7 +37,7 @@ const { RECEIVE_INTERMEDIATE_RESULTS } = unlock( coreDataPrivateApis );
 type HierarchicalTerm = Pick< Term< 'view' >, 'id' | 'name' | 'parent' >;
 type HierarchicalTermNode = TermTreeNode< HierarchicalTerm >;
 // A term proposed while suggesting, not yet created. See issue #73411.
-type ProposedNewTerm = { name: string };
+type ProposedNewTerm = { name: string; parent?: number };
 
 /**
  * Module Constants

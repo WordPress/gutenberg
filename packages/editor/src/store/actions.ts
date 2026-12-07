@@ -342,8 +342,8 @@ export const editPost =
 					.dispatch( coreStore )
 					.editEntityRecord(
 						'postType',
-						type,
-						id,
+						type as string,
+						id as string | number,
 						nextEdits,
 						options
 					)

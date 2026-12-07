@@ -497,7 +497,7 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 					( item ) => ! isPendingTerm( item ) && ! isNewTerm( item )
 				)
 				.map( itemToTermId ),
-			newTerms.filter( ( term ) =>
+			newTerms.filter( ( term: ProposedNewTerm ) =>
 				newValues.some(
 					( item ) => item.value === newTermToItem( term ).value
 				)

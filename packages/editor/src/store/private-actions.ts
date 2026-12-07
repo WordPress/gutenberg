@@ -27,11 +27,13 @@ import { isSuggestIntentAvailable } from '../components/suggestion-mode/gate';
 import { unlock } from '../lock-unlock';
 import type {
 	EditorThunkArgs,
+	PostFieldProposal,
 	PostRecord,
 	RestorableFields,
 	TemplateItem,
 	TemplateToRevert,
 } from './types';
+import type { EditorIntent } from './constants';
 export * from '../dataviews/store/private-actions';
 
 /**
@@ -1185,21 +1187,21 @@ export const restoreRevision =
 /**
  * Hold a post field proposal made while suggesting.
  *
- * @param {string} id       Proposal id: the post field, or `meta.<key>`.
- * @param {Object} proposal `{ attribute, key?, baseline, proposed }`.
- * @return {Object} Action object.
+ * @param id       Proposal id: the post field, or `meta.<key>`.
+ * @param proposal `{ attribute, key?, baseline, proposed }`.
+ * @return Action object.
  */
-export function setPostFieldProposal( id, proposal ) {
+export function setPostFieldProposal( id: string, proposal: PostFieldProposal ) {
 	return { type: 'SET_POST_FIELD_PROPOSAL', id, proposal };
 }
 
 /**
  * Drop a post field proposal, once it is resolved.
  *
- * @param {string} id Proposal id.
- * @return {Object} Action object.
+ * @param id Proposal id.
+ * @return Action object.
  */
-export function clearPostFieldProposal( id ) {
+export function clearPostFieldProposal( id: string ) {
 	return { type: 'CLEAR_POST_FIELD_PROPOSAL', id };
 }
 
@@ -1208,16 +1210,21 @@ export function clearPostFieldProposal( id ) {
  * post even while suggesting: the Suggestion mode guard is what refuses
  * every other post-level edit, and accepting is the decision it waits for.
  *
- * @param {Object} edits Post edits.
+ * @param edits Post edits.
  */
 export const applyPostFieldSuggestion =
-	( edits ) =>
-	( { select, registry } ) => {
+	( edits: Record< string, unknown > ) =>
+	( { select, registry }: EditorThunkArgs ) => {
 		const { id, type } = select.getCurrentPost();
 		withoutSuggestPostEditGuard( () =>
 			registry
 				.dispatch( coreStore )
-				.editEntityRecord( 'postType', type, id, edits )
+				.editEntityRecord(
+					'postType',
+					type as string,
+					id as string | number,
+					edits
+				)
 		);
 	};
 
@@ -1265,11 +1272,11 @@ export function selectNote(
  * `suggest` is also refused, silently, without the Suggestion mode experiment
  * or on a post type that does not support notes: neither offers the intent.
  *
- * @param {'edit'|'suggest'} intent The editor intent to set.
+ * @param intent The editor intent to set.
  */
 export const setEditorIntent =
-	( intent ) =>
-	( { select, dispatch, registry } ) => {
+	( intent: EditorIntent ) =>
+	( { select, dispatch, registry }: EditorThunkArgs ) => {
 		if ( ! EDITOR_INTENTS.includes( intent ) ) {
 			return;
 		}
@@ -1340,7 +1347,10 @@ export const setEditorIntent =
 		 * the write goes straight to `core` because `editPost` would refuse it.
 		 */
 		if ( intent === EDITOR_INTENT_SUGGEST ) {
-			const { id, type } = select.getCurrentPost();
+			const { id, type } = select.getCurrentPost() as {
+				id: string | number;
+				type: string;
+			};
 			const staged = registry
 				.select( coreStore )
 				.getEntityRecordEdits( 'postType', type, id );
@@ -1372,7 +1382,7 @@ export const setEditorIntent =
 
 		const nextMode = select.getEditorMode();
 
-		let label;
+		let label: string | undefined;
 		if ( intent === EDITOR_INTENT_EDIT ) {
 			label = __( "You're editing" );
 		} else if ( intent === EDITOR_INTENT_SUGGEST ) {

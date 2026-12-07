@@ -28,7 +28,7 @@ import { getEffectiveEditorIntent } from './utils/editor-intent';
 import { isSuggestionModeEnabled } from '../components/suggestion-mode/gate';
 import { unlock } from '../lock-unlock';
 import { getDeviceTypeByCanvasWidth } from '../utils/device-type';
-import type { EditorState, PostRecord } from './types';
+import type { EditorState, PostFieldProposal, PostRecord } from './types';
 
 const { getTemplateInfo, getTemplatePartIcon } = unlock( coreDataPrivateApis );
 
@@ -414,7 +414,10 @@ export function getEditedPostAttribute(
 	}
 
 	if ( proposals && attributeName === 'meta' ) {
-		return withProposedMeta( value, proposals );
+		return withProposedMeta(
+			value as Record< string, unknown > | undefined,
+			proposals
+		);
 	}
 	return value;
 }
@@ -426,8 +429,8 @@ export function getEditedPostAttribute(
  * new terms through `getProposedNewTerms`. Memoized per proposed value so the
  * selector stays referentially stable.
  */
-const proposedTermIds = new WeakMap();
-function withoutProposedNewTerms( value ) {
+const proposedTermIds = new WeakMap< unknown[], unknown[] >();
+function withoutProposedNewTerms( value: unknown ): unknown {
 	if (
 		! Array.isArray( value ) ||
 		value.every( ( item ) => typeof item !== 'object' )
@@ -447,8 +450,15 @@ function withoutProposedNewTerms( value ) {
  * The meta object with proposed meta values laid over it, memoized on its
  * two inputs so a selector returning it stays referentially stable.
  */
-let lastProposedMeta = { meta: undefined, proposals: undefined, value: null };
-function withProposedMeta( meta, proposals ) {
+let lastProposedMeta: {
+	meta?: Record< string, unknown >;
+	proposals?: Record< string, PostFieldProposal >;
+	value: Record< string, unknown > | undefined | null;
+} = { meta: undefined, proposals: undefined, value: null };
+function withProposedMeta(
+	meta: Record< string, unknown > | undefined,
+	proposals: Record< string, PostFieldProposal >
+) {
 	if (
 		lastProposedMeta.meta === meta &&
 		lastProposedMeta.proposals === proposals
@@ -463,7 +473,7 @@ function withProposedMeta( meta, proposals ) {
 				...meta,
 				...Object.fromEntries(
 					metaProposals.map( ( proposal ) => [
-						proposal.key,
+						proposal.key as string,
 						proposal.proposed,
 					] )
 				),
@@ -1552,8 +1562,8 @@ export const getEditorMode = createRegistrySelector( ( select ) => {
 		( state ) => [
 			select( coreStore ).getEditedEntityRecord(
 				'postType',
-				getCurrentPostType( state ),
-				getCurrentPostId( state )
+				getCurrentPostType( state ) as string,
+				getCurrentPostId( state ) as string | number
 			),
 		]
 	);
@@ -1572,7 +1582,7 @@ export const getEditorMode = createRegistrySelector( ( select ) => {
 		 * code editor.
 		 *
 		 * The intent is read through the helper rather than the private
-		 * `getEditorIntent` selector because private-selectors.js imports
+		 * `getEditorIntent` selector because private-selectors.ts imports
 		 * from this module, so importing it back would close a cycle.
 		 */
 		if ( getEffectiveEditorIntent( state ) === EDITOR_INTENT_SUGGEST ) {

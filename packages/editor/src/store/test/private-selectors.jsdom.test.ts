@@ -268,9 +268,11 @@ describe( 'getDefaultRenderingMode', () => {
 describe( 'getCodeEditorUnavailableReason', () => {
 	it( 'returns null in the edit intent', () => {
 		expect(
-			getCodeEditorUnavailableReason( { editorIntent: 'edit' } )
+			getCodeEditorUnavailableReason( {
+				editorIntent: 'edit',
+			} as unknown as EditorState )
 		).toBeNull();
-		expect( getCodeEditorUnavailableReason( {} ) ).toBeNull();
+		expect( getCodeEditorUnavailableReason( {} as unknown as EditorState ) ).toBeNull();
 	} );
 
 	it( 'returns a reason in the suggest intent', () => {
@@ -280,7 +282,7 @@ describe( 'getCodeEditorUnavailableReason', () => {
 				editorIntentPost: { postType: 'post', postId: 1 },
 				postType: 'post',
 				postId: 1,
-			} )
+			} as unknown as EditorState )
 		).toBe(
 			'Raw HTML edits cannot be captured as suggestions. Switch to Editing to use the code editor.'
 		);

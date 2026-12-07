@@ -751,11 +751,11 @@ export const isCollaborationEnabledForCurrentPost = createRegistrySelector(
  * from that post, this is `edit`, and `suggest` again once the editor
  * returns to the post.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {string} The current editor intent. One of `edit`, `suggest`.
+ * @return The current editor intent. One of `edit`, `suggest`.
  */
-export function getEditorIntent( state ) {
+export function getEditorIntent( state: EditorState ) {
 	return getEffectiveEditorIntent( state );
 }
 
@@ -787,18 +787,20 @@ export function getEditorIntent( state ) {
  * Returns the user-facing reason rather than a boolean so the disabled menu
  * item, the refused shortcut, and the announcement cannot drift apart.
  *
- * @param {Object}  state                             Global application state.
- * @param {Object}  [options]                         Options.
- * @param {boolean} [options.checkPendingSuggestions] Also probe the document
- *                                                    for pending markers.
+ * @param state                             Global application state.
+ * @param options                           Options.
+ * @param options.checkPendingSuggestions Also probe the document for pending
+ *                                        markers.
  *
- * @return {string|null} Reason the code editor is unavailable, or `null` when
- *                       it is available.
+ * @return Reason the code editor is unavailable, or `null` when it is
+ *         available.
  */
 export function getCodeEditorUnavailableReason(
-	state,
-	{ checkPendingSuggestions = false } = {}
-) {
+	state: EditorState,
+	{
+		checkPendingSuggestions = false,
+	}: { checkPendingSuggestions?: boolean } = {}
+): string | null {
 	if ( getEditorIntent( state ) === EDITOR_INTENT_SUGGEST ) {
 		return __(
 			'Raw HTML edits cannot be captured as suggestions. Switch to Editing to use the code editor.'
@@ -822,10 +824,10 @@ export function getCodeEditorUnavailableReason(
 /**
  * The post field proposals made while suggesting, keyed by proposal id.
  *
- * @param {Object} state Global application state.
- * @return {Object} Proposals: `{ attribute, key?, baseline, proposed }`.
+ * @param state Global application state.
+ * @return Proposals: `{ attribute, key?, baseline, proposed }`.
  */
-export function getPostFieldProposals( state ) {
+export function getPostFieldProposals( state: EditorState ) {
 	return state.postFieldProposals;
 }
 
@@ -834,22 +836,26 @@ export function getPostFieldProposals( state ) {
  * edits), ignoring any proposal: what a proposal's baseline is, and what a
  * reviewer's decision is checked against.
  *
- * @param {Object} state     Global application state.
- * @param {string} attribute Post field.
- * @param {string} [key]     Meta key, for `meta`.
- * @return {*} The value.
+ * @param state     Global application state.
+ * @param attribute Post field.
+ * @param [key]     Meta key, for `meta`.
+ * @return The value.
  */
 export const getPostFieldValueWithoutProposals = createRegistrySelector(
-	( select ) => ( state, attribute, key ) => {
-		const record = select( coreStore ).getEditedEntityRecord(
-			'postType',
-			getCurrentPostType( state ),
-			getCurrentPostId( state )
-		);
-		if ( attribute === 'meta' && key ) {
-			return record?.meta?.[ key ];
-		}
-		return record?.[ attribute ];
+	( select ) =>
+		( state: EditorState, attribute: string, key?: string ): unknown => {
+			const record = select( coreStore ).getEditedEntityRecord(
+				'postType',
+				getCurrentPostType( state ) as string,
+				getCurrentPostId( state ) as string | number
+			) as Record< string, any > | false | undefined;
+			if ( ! record ) {
+				return undefined;
+			}
+			if ( attribute === 'meta' && key ) {
+				return record.meta?.[ key ];
+			}
+			return record[ attribute ];
 	}
 );
 
@@ -857,14 +863,18 @@ export const getPostFieldValueWithoutProposals = createRegistrySelector(
  * Whether Suggestion mode can hold a change to a post field (or one meta
  * key) as a proposal, rather than refusing it.
  *
- * @param {Object} state     Global application state.
- * @param {string} attribute Post field.
- * @param {string} [key]     Meta key, for `meta`.
- * @return {boolean} Whether the change can be proposed.
+ * @param state     Global application state.
+ * @param attribute Post field.
+ * @param [key]     Meta key, for `meta`.
+ * @return Whether the change can be proposed.
  */
 export const isProposablePostField = createRegistrySelector(
-	( select ) => ( state, attribute, key ) => {
-		if ( SUGGEST_PROPOSABLE_POST_FIELDS.includes( attribute ) ) {
+	( select ) => ( state: EditorState, attribute: string, key?: string ) => {
+		if (
+			( SUGGEST_PROPOSABLE_POST_FIELDS as readonly string[] ).includes(
+				attribute
+			)
+		) {
 			return true;
 		}
 		const postType = getCurrentPostType( state );
@@ -875,10 +885,12 @@ export const isProposablePostField = createRegistrySelector(
 		 * save checks it again for the reviewer.
 		 */
 		if ( attribute === 'meta' ) {
-			const meta = select( coreStore ).getEntityRecord(
-				'postType',
-				postType,
-				getCurrentPostId( state )
+			const meta = (
+				select( coreStore ).getEntityRecord(
+					'postType',
+					postType as string,
+					getCurrentPostId( state ) as string | number
+				) as { meta?: Record< string, unknown > } | undefined
 			)?.meta;
 			return (
 				!! key &&
@@ -895,12 +907,12 @@ export const isProposablePostField = createRegistrySelector(
 			?.some(
 				( taxonomy ) =>
 					taxonomy.rest_base === attribute &&
-					taxonomy.types?.includes( postType )
+					taxonomy.types?.includes( postType as string )
 			);
 	}
 );
 
-const EMPTY_NEW_TERMS = [];
+const EMPTY_NEW_TERMS: Array< { name: string; parent?: number } > = [];
 
 /**
  * The terms a pending terms proposal adds that do not exist yet, for one of
@@ -908,12 +920,12 @@ const EMPTY_NEW_TERMS = [];
  * rides on the proposal as `{ name, parent? }` until a reviewer accepts it.
  * Empty unless suggesting.
  *
- * @param {Object} state    Global application state.
- * @param {string} restBase The taxonomy's `rest_base`.
- * @return {Array<{name: string, parent?: number}>} The new terms.
+ * @param state    Global application state.
+ * @param restBase The taxonomy's `rest_base`.
+ * @return The new terms.
  */
 export const getProposedNewTerms = createSelector(
-	( state, restBase ) => {
+	( state: EditorState, restBase: string ) => {
 		const proposed = state.postFieldProposals[ restBase ]?.proposed;
 		if (
 			getEffectiveEditorIntent( state ) !== EDITOR_INTENT_SUGGEST ||
@@ -922,11 +934,12 @@ export const getProposedNewTerms = createSelector(
 			return EMPTY_NEW_TERMS;
 		}
 		const newTerms = proposed.filter(
-			( item ) => item && typeof item === 'object'
+			( item ): item is { name: string; parent?: number } =>
+				!! item && typeof item === 'object'
 		);
 		return newTerms.length ? newTerms : EMPTY_NEW_TERMS;
 	},
-	( state, restBase ) => [
+	( state: EditorState, restBase: string ) => [
 		getEffectiveEditorIntent( state ),
 		state.postFieldProposals[ restBase ],
 	]

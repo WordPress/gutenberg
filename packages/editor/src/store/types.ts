@@ -1,5 +1,6 @@
 import type { DataRegistry } from '@wordpress/data';
 import type { EDITOR_SETTINGS_DEFAULTS } from './defaults';
+import type { EditorIntent } from './constants';
 import type dataviewsReducer from '../dataviews/store/reducer';
 import type * as selectors from './selectors';
 import type * as privateSelectors from './private-selectors';
@@ -97,6 +98,28 @@ export interface PostRecord {
 	[ key: string ]: unknown;
 }
 
+/** A post field change held as a proposal while suggesting. */
+export interface PostFieldProposal {
+	/** The post field, e.g. `excerpt` or `meta`. */
+	attribute: string;
+	/** The meta key, for a `meta` proposal. */
+	key?: string;
+	/** The field's value when the proposal was first made. */
+	baseline: unknown;
+	/** The proposed value. */
+	proposed: unknown;
+	/** The note the proposal is saved as, once saved. */
+	commentId?: number;
+	/** The proposed value that note holds. */
+	noteValue?: unknown;
+}
+
+/** The post the suggest intent was chosen on. */
+export interface EditorIntentPost {
+	postType: string | null;
+	postId: number | string | null;
+}
+
 export interface EditorState {
 	postId: number | string | null;
 	postType: string | null;
@@ -125,6 +148,9 @@ export interface EditorState {
 	revisionPage: number;
 	showRevisionDiff: boolean;
 	selectedNote: SelectedNoteState;
+	editorIntent: EditorIntent;
+	editorIntentPost: EditorIntentPost | null;
+	postFieldProposals: Record< string, PostFieldProposal >;
 	dataviews: ReturnType< typeof dataviewsReducer >;
 }
 
