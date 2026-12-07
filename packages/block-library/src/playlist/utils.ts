@@ -51,6 +51,48 @@ export function getTrackImageAttributes(
 	};
 }
 
+interface TitledTrack {
+	attributes: { title?: string };
+}
+
+function compareTrackTitles( a: TitledTrack, b: TitledTrack, order: string ) {
+	const titleA = a.attributes.title || '';
+	const titleB = b.attributes.title || '';
+
+	return order === 'asc'
+		? titleA.localeCompare( titleB )
+		: titleB.localeCompare( titleA );
+}
+
+/**
+ * Sort tracks by title.
+ *
+ * @param tracks - Track blocks to sort.
+ * @param order  - `asc` for A to Z, anything else for Z to A.
+ * @return A sorted copy of the tracks.
+ */
+export function sortTracksByTitle< T extends TitledTrack >(
+	tracks: T[],
+	order: string
+): T[] {
+	return tracks.toSorted( ( a, b ) => compareTrackTitles( a, b, order ) );
+}
+
+/**
+ * Check whether tracks are sorted by title.
+ *
+ * @param tracks - Track blocks to check.
+ * @param order  - `asc` for A to Z, anything else for Z to A.
+ * @return Whether the tracks are in that order.
+ */
+export function isSortedByTitle( tracks: TitledTrack[], order: string ) {
+	return tracks.every(
+		( track, index ) =>
+			index === 0 ||
+			compareTrackTitles( tracks[ index - 1 ], track, order ) <= 0
+	);
+}
+
 /**
  * Transform media library data into track block attributes.
  *
