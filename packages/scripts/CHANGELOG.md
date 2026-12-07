@@ -8,7 +8,7 @@
 
 ### Internal
 
--   Remove the `url-loader` dependency from the default webpack configuration.
+-   Remove the `url-loader` dependency from the default webpack configuration ([#88214](https://github.com/WordPress/gutenberg/pull/88214)).
 
 ## 37.3.0 (2026-12-02)
 
