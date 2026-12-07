@@ -240,7 +240,7 @@ export function useGlobalStylesReset() {
 		Object.keys( userConfig?.settings ?? {} ).length > 0;
 
 	const resetGlobalStyles = useCallback( () => {
-		let customizations;
+		let customizations: Pick< GlobalStylesConfig, 'styles' | 'settings' >;
 
 		setUserConfig( ( currentConfig ) => {
 			// The callback receives the config as it stands in the store, which
