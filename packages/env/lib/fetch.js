@@ -44,13 +44,11 @@ async function fetchURL( url ) {
  * Credentials in the URL are sent as a Basic `authorization` header until a
  * redirect leaves the URL's origin.
  *
- * `fetch` can replace this once it rejects when the server resets the
- * connection partway through a download, and the minimum supported Node.js
- * version bundles undici 6.29.2, 7.30.4, 8.4.1 or later in its major version
- * (`process.versions.undici`). Earlier undici versions can crash the process
- * when the server closes the connection during a download:
- * https://github.com/nodejs/undici/issues/5360. Undici 8.12.4 (Node.js
- * 26.14.0) can leave a download pending after a reset.
+ * `fetch` can replace this once the minimum supported Node.js version bundles
+ * undici 6.29.2, 7.30.4, 8.4.1 or later in its major version
+ * (`process.versions.undici`). Earlier versions can crash the process when the
+ * server closes the connection during a download:
+ * https://github.com/nodejs/undici/issues/5360
  *
  * @param {string} input URL to request.
  * @return {Promise<import('http').IncomingMessage>} The final response.
