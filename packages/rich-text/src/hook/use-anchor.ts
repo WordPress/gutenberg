@@ -198,8 +198,11 @@ export function useAnchor( {
 	editableContentElement: HTMLElement | null;
 	settings?: UseAnchorSettings;
 } ): Element | VirtualAnchorElement | undefined | null {
-	const { tagName, className } = settings ?? DEFAULT_SETTINGS;
-	const isActive = !! settings?.isActive;
+	const {
+		tagName,
+		className,
+		isActive = false,
+	} = settings ?? DEFAULT_SETTINGS;
 
 	const [ anchor, setAnchor ] = useState( () =>
 		getAnchor( editableContentElement, tagName, className ?? '' )
