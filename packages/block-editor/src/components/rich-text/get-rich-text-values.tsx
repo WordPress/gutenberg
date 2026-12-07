@@ -4,14 +4,12 @@ import {
 	__unstableGetBlockProps as getBlockProps,
 } from '@wordpress/blocks';
 import { RichTextData } from '@wordpress/rich-text';
-import type { ComponentType, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { Block } from '@wordpress/blocks';
 import InnerBlocks from '../inner-blocks';
 import { Content } from './content';
 
 type Values = unknown[];
-// The untyped `InnerBlocks` has a `Content` static.
-type InnerBlocksWithContent = { Content: ComponentType };
 type SkippableFilters = typeof getBlockProps & { skipFilters?: boolean };
 
 /*
@@ -50,7 +48,7 @@ function addValuesForElement(
 			return addValuesForElements( props.children, values, innerBlocks );
 		case RawHTML:
 			return;
-		case ( InnerBlocks as unknown as InnerBlocksWithContent ).Content:
+		case InnerBlocks.Content:
 			return addValuesForBlocks( values, innerBlocks );
 		case Content:
 			values.push( props.value );
@@ -97,9 +95,7 @@ function addValuesForElements(
 function addValuesForBlocks( values: Values, blocks: Block[] ) {
 	for ( let i = 0; i < blocks.length; i++ ) {
 		const { name, attributes, innerBlocks } = blocks[ i ];
-		const InnerBlocksContent = (
-			InnerBlocks as unknown as InnerBlocksWithContent
-		 ).Content;
+		const InnerBlocksContent = InnerBlocks.Content;
 		const saveElement = getSaveElement(
 			name,
 			attributes,

@@ -457,7 +457,7 @@ add_filter( 'rest_prepare_page', 'gutenberg_add_page_homepage_action_links', 10,
  * this leaves those responses unchanged. Unlike the Core fix, this doesn't
  * change the `meta` schema.
  *
- * @see https://core.trac.wordpress.org/ticket/66329
+ * @link https://core.trac.wordpress.org/ticket/66329
  *
  * @param WP_REST_Response $response The response object.
  * @param WP_Post          $post     The revision or autosave.
