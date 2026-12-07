@@ -182,10 +182,6 @@ The result is `{ state }`, which you store like any other change, or `{ rejected
 -   `'locked-ratio'`, strict mode only: the crop is not the shape of the locked ratio. Without the lock, the edit would apply.
 -   `'outside-image'`, strict mode only: the crop reaches outside the image.
 
-### `fineRotation`
-
-Fine rotation is the angle either side of a quarter turn, up to `maxRotationOffset` each way. `fineRotation.offsetFromState( rotation, flip )` reads it from the state as the person sees it, so clockwise is positive whichever way the image is flipped. `fineRotation.absoluteFromOffset( rotation, flip, offset )` gives the angle to pass to `setRotation`, held just inside the range so the quarter turn it belongs to does not change. `fineRotation.min`, `max` and `step` are for building a control, and `fineRotation.clamp( value )` holds a typed value to them.
-
 ### `exportImage( state, options? )`
 
 Use it when the edited image is uploaded as a new file, rather than applied to the original by a server. It loads the image in `state.image`, draws the region the crop frames with the flip, rotation and zoom applied, and resolves with a `Blob` whose dimensions are the ones `getOutputSize( state )` reports. `options.type` is the MIME type, `image/png` by default, and `options.quality` is the quality for lossy types, from 0 to 1.

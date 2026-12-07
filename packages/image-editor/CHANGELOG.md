@@ -5,7 +5,6 @@
 ### New Features
 
 -   `ImageEditorCanvas` takes `previewCrop`, a crop to show instead of the one in the state while a control elsewhere is being edited. It is described the way `ImageEdit.crop` is ([#78187](https://github.com/WordPress/gutenberg/pull/78187)).
--   Add `fineRotation`, the angle either side of a quarter turn and how it maps to the rotation in the state ([#78187](https://github.com/WordPress/gutenberg/pull/78187)).
 
 ## 0.2.0 (2026-12-02)
 

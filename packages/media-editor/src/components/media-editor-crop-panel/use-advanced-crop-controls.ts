@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from '@wordpress/element';
 import {
 	applyImageEdit,
-	fineRotation,
 	getImageEdit,
 	getOutputSize,
 	type ImageEdit,
@@ -11,6 +10,12 @@ import {
 } from '@wordpress/image-editor';
 import { useMediaEditor } from '../../state';
 import { useSetCropPreview } from '../../hooks/use-crop-preview';
+import {
+	FINE_ROTATION_STEP,
+	clampFineRotationOffset,
+	getFineRotationOffset,
+	getRotationForOffset,
+} from '../../utils/fine-rotation';
 import { makeRange, type CropInputRange } from './crop-input-utils';
 
 /** The four crop fields a person can type into. */
@@ -228,7 +233,7 @@ export function useAdvancedCropControls( {
 		beginGesture,
 		endGesture,
 	} = useMediaEditor();
-	const { state, setRotation } = imageEditor;
+	const { state, setRotation, maxRotationOffset } = imageEditor;
 	const { aspectRatio } = state;
 	const setCropPreview = useSetCropPreview();
 
@@ -304,22 +309,25 @@ export function useAdvancedCropControls( {
 		]
 	);
 
+	const fineRotationOffset = getFineRotationOffset(
+		state.rotation,
+		state.flip,
+		maxRotationOffset
+	);
+
 	const onFineRotationEdit = useCallback(
 		( value: number ) => {
-			const clampedOffset = fineRotation.clamp( value );
-			if (
-				! fineRotation.hasChanged(
-					clampedOffset,
-					fineRotation.offsetFromState( state.rotation, state.flip )
-				)
-			) {
+			const offset = clampFineRotationOffset( value, maxRotationOffset );
+			// The same offset the image already has: nothing to turn.
+			if ( Math.abs( offset - fineRotationOffset ) < 1e-6 ) {
 				return;
 			}
 			setRotation(
-				fineRotation.absoluteFromOffset(
+				getRotationForOffset(
 					state.rotation,
 					state.flip,
-					clampedOffset
+					offset,
+					maxRotationOffset
 				)
 			);
 			onPlacementControlInteraction?.();
@@ -327,6 +335,8 @@ export function useAdvancedCropControls( {
 		[
 			state.rotation,
 			state.flip,
+			maxRotationOffset,
+			fineRotationOffset,
 			setRotation,
 			onPlacementControlInteraction,
 		]
@@ -346,9 +356,9 @@ export function useAdvancedCropControls( {
 		onSessionStart: beginGesture,
 		onSessionEnd: endGesture,
 		fineRotation: {
-			offset: fineRotation.offsetFromState( state.rotation, state.flip ),
-			range: makeRange( fineRotation.min, fineRotation.max ),
-			step: fineRotation.step,
+			offset: fineRotationOffset,
+			range: makeRange( -maxRotationOffset, maxRotationOffset ),
+			step: FINE_ROTATION_STEP,
 			onEdit: onFineRotationEdit,
 		},
 	};
