@@ -65,7 +65,7 @@ export function ManageDrawer( { open, onOpenChange }: ManageDrawerProps ) {
 		<Drawer.Root
 			open={ open }
 			onOpenChange={ onOpenChange }
-			swipeDirection="left"
+			swipeDirection="down"
 		>
 			<Drawer.Popup
 				ref={ setPopupElement }

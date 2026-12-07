@@ -114,7 +114,7 @@
 	min-height: 48px;
 }
 
-// Wide enough for the table, while the dimmed editor still shows beside it.
+// Most of the screen for the list, while the dimmed editor still shows above it.
 .routes-post-list__manage-drawer {
-	max-inline-size: var(--wpds-dimension-surface-width-2xl);
+	max-block-size: 85dvh;
 }
