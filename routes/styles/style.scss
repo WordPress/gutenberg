@@ -3,7 +3,6 @@
 @use "@wordpress/base-styles/mixins" as *;
 
 .routes-styles__page {
-	// Match the box-sizing reset the v1 site editor applies.
 	@include reset;
 
 	.global-styles-ui-screen-root {
