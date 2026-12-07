@@ -10,6 +10,7 @@
 
 -   DataForm: Translate the "(Required)" and "(Optional)" suffixes of date and date time field labels together with the label, so translators can change their order ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
 -   List layout: Include the description field in each item's accessible description, before the other fields, so screen readers announce it too ([#87234](https://github.com/WordPress/gutenberg/pull/87234)).
+-   Let Ctrl/Cmd+Click on a link inside a selectable item open the link instead of toggling the item selection ([#87757](https://github.com/WordPress/gutenberg/pull/87757)).
 
 ### Internal
 
@@ -30,7 +31,6 @@
 ### Bug Fixes
 
 -   Align the field label to the first line of its value in the `grid` and `pickerGrid` layouts, instead of centring it against a value that wraps onto several lines ([#87444](https://github.com/WordPress/gutenberg/pull/87444)).
--   Let Ctrl/Cmd+Click on a link inside a selectable item open the link instead of toggling the item selection ([#87757](https://github.com/WordPress/gutenberg/pull/87757)).
 -   DataForm: Fix a `card` layout that can't be collapsed crashing when its header shows a summary, and make that summary readable by screen readers ([#87395](https://github.com/WordPress/gutenberg/pull/87395)).
 -   Move focus between the bulk selection checkboxes only when an interaction with the selection asks for it, so that DataViews no longer competes for focus that an app router recovers after a navigation ([#86932](https://github.com/WordPress/gutenberg/pull/86932)).
 -   Keep hiding empty badge fields in the `grid` and `pickerGrid` layouts with the updated `Badge` from `@wordpress/ui` ([#87074](https://github.com/WordPress/gutenberg/pull/87074)).
