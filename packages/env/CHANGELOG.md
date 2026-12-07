@@ -9,7 +9,7 @@
 ### Internal
 
 -   Remove the `copy-dir` dependency ([#87979](https://github.com/WordPress/gutenberg/pull/87979)).
--   Replace `got` with native `fetch` for the WordPress version lookup and `node:https` for ZIP downloads. Behind a proxy, set `NODE_USE_ENV_PROXY=1` with `HTTP_PROXY` or `HTTPS_PROXY` (Node.js 22.21.0 or later), since native `fetch` ignores `http(s).globalAgent`; on earlier versions, set `core` so no version lookup is made ([#87987](https://github.com/WordPress/gutenberg/pull/87987)).
+-   Replace the `got` dependency with native `fetch` and `node:https` ([#87987](https://github.com/WordPress/gutenberg/pull/87987)).
 
 ## 12.3.0 (2026-12-02)
 
