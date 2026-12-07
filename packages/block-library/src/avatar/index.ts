@@ -17,7 +17,6 @@ export const settings: BlockModule< AvatarAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< AvatarAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );
