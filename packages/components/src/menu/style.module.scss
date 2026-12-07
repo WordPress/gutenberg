@@ -28,9 +28,13 @@
 	overflow: auto;
 
 	background-color: $components-color-background;
-	border-radius: $radius-medium;
-	box-shadow: 0 0 0 $border-width $components-color-gray-300, var(--wpds-shadow-outer-md);
+	border-radius: var(--wpds-border-radius-md);
+	box-shadow: 0 0 0 var(--wpds-border-width-xs) var(--wpds-color-stroke-surface-neutral), var(--wpds-shadow-outer-md);
 
+	// Toolbar variant: a hard-coded high-contrast stroke that matches the block
+	// toolbar. Update it with the block toolbar design, see
+	// https://github.com/WordPress/gutenberg/issues/67426 and
+	// https://github.com/WordPress/gutenberg/pull/84567.
 	&:where(.is-toolbar) {
 		box-shadow: 0 0 0 $border-width $components-color-foreground;
 	}
@@ -110,7 +114,7 @@
 	line-height: 20px;
 
 	color: var(--wpds-color-foreground-interactive-neutral);
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 
 	padding-block: $grid-unit-05;
 	padding-inline: $grid-unit-15;
@@ -247,8 +251,8 @@
 	grid-column: 1 / -1;
 
 	border: none;
-	height: $border-width;
-	background-color: $components-color-gray-200;
+	height: var(--wpds-border-width-xs);
+	background-color: var(--wpds-color-stroke-surface-neutral-weak);
 	/* Align with menu items' content */
 	margin-block: $grid-unit-10;
 	margin-inline: $grid-unit-15;
@@ -256,6 +260,7 @@
 	/* Only visible in Windows High Contrast mode */
 	outline: 2px solid transparent;
 
+	// Toolbar variant: hard-coded. See the note on the toolbar variant above.
 	&:where(.is-toolbar) {
 		background-color: $components-color-foreground;
 	}

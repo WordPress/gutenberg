@@ -4,6 +4,12 @@
 
 ### Enhancements
 
+-   Migrate the Options menu to `Menu` from `@wordpress/ui` ([#87622](https://github.com/WordPress/gutenberg/pull/87622)).
+
+## 6.3.0 (2026-12-02)
+
+### Enhancements
+
 -   Use theme colors for the widget inserter panel ([#87426](https://github.com/WordPress/gutenberg/pull/87426)).
 
 ### Bug Fixes

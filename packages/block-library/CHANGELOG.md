@@ -4,6 +4,32 @@
 
 ### Enhancements
 
+-   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
+-   Cover: Offer "Embed video from URL" in the Media control of the block settings sidebar, as in the block toolbar ([#87598](https://github.com/WordPress/gutenberg/pull/87598)).
+
+### Bug Fixes
+
+-   Comment Template: Key comment list items by `commentId` instead of array index ([#88126](https://github.com/WordPress/gutenberg/pull/88126)).
+-   Latest Posts: Apply the block's excerpt length setting on the front end and in the editor preview even when a theme or plugin filters `excerpt_length` ([#87521](https://github.com/WordPress/gutenberg/pull/87521)).
+-   Comment Date: Show the comment date in the selected date format in the editor, instead of the raw date string ([#88034](https://github.com/WordPress/gutenberg/pull/88034)).
+-   Unsupported: Return the original block's title as the accessibility label when that block type is registered, instead of throwing an error ([#87976](https://github.com/WordPress/gutenberg/pull/87976)).
+-   Comment Author Avatar: Use numbers for the minimum and maximum of the image size control, so its reset fill is drawn correctly ([#87974](https://github.com/WordPress/gutenberg/pull/87974)).
+-   Buttons: Don't offer the transform from Paragraph for paragraphs containing footnotes, preventing text corruption and footnote loss ([#87727](https://github.com/WordPress/gutenberg/pull/87727)).
+-   Post Navigation Link: Keep the custom label on the front end when an arrow is shown ([#86122](https://github.com/WordPress/gutenberg/pull/86122)).
+-   List, Pullquote: Keep the HTML anchor of the first block when transforming Paragraph or Heading blocks into a List, or Paragraph blocks into a Pullquote ([#87842](https://github.com/WordPress/gutenberg/pull/87842)).
+-   Tabs: Apply the block's italic font style to the tab labels, not only to the panel content ([#87804](https://github.com/WordPress/gutenberg/pull/87804)).
+-   Tabs: Give each copy of an anchored Tabs block rendered more than once on a page, such as a synced pattern used twice, its own tab and panel IDs, so the second copy shows its panels ([#86376](https://github.com/WordPress/gutenberg/pull/86376)).
+-   Image: In right-to-left languages with classic themes, keep the editor margin of left- and right-aligned images on the side facing the text, matching the front end ([#87965](https://github.com/WordPress/gutenberg/pull/87965)).
+-   Cover: Apply the duotone filter to a background image wrapped in a `picture` element, as image optimization plugins do ([#86067](https://github.com/WordPress/gutenberg/pull/86067)).
+-   Button: Leave focus where the user clicked when the link editor closes because focus moved elsewhere, instead of moving it back to the button text ([#87851](https://github.com/WordPress/gutenberg/pull/87851)).
+-   Term Template: Fall back to the values the editor requests when the markup leaves out `termQuery` keys such as `order`, `orderBy` or `hideEmpty`, instead of logging "Undefined array key" warnings and ordering the terms newest first ([#83161](https://github.com/WordPress/gutenberg/pull/83161)).
+-   Gallery: When the theme no longer offers the saved Aspect ratio, such as after a theme switch, show it as a disabled "(unavailable)" option instead of "Original", and keep the control shown when no other ratios are left ([#87992](https://github.com/WordPress/gutenberg/pull/87992)).
+-   Image: Keep a one-line caption in the lightbox from showing a scrollbar, by leaving room for it below the image ([#88046](https://github.com/WordPress/gutenberg/pull/88046)).
+
+## 12.3.0 (2026-12-02)
+
+### Enhancements
+
 -   Add TypeScript type declarations (`build-types`) to package exports ([#87802](https://github.com/WordPress/gutenberg/pull/87802)).
 -   Social Icon: Update the Dribbble icon to the current logo ([#87518](https://github.com/WordPress/gutenberg/pull/87518)).
 -   Post Title: Add text shadow support ([#87377](https://github.com/WordPress/gutenberg/pull/87377)).
@@ -11,6 +37,7 @@
 
 ### Bug Fixes
 
+-   Details: Open or close the block in the editor when "Open by default" changes, including on undo ([#87648](https://github.com/WordPress/gutenberg/pull/87648)).
 -   Query Loop: When the saved sort order isn't one of the Order by options, such as `rand`, show it as a disabled "(unavailable)" option instead of "Newest to oldest" ([#87738](https://github.com/WordPress/gutenberg/pull/87738)).
 -   Navigation: Show a selected overlay template part that no longer exists as a disabled "(unavailable)" option, like the other block settings, instead of an enabled "(missing)" option ([#87797](https://github.com/WordPress/gutenberg/pull/87797)).
 -   File: Don't save a download button with no text, which rendered as a link without an accessible name. Existing blocks are updated when edited ([#87664](https://github.com/WordPress/gutenberg/pull/87664)).

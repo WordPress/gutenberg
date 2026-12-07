@@ -5,7 +5,11 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../../store';
 import { unlock } from '../../../lock-unlock';
-import { blockDragOffsets } from '../../block-draggable/drag-offset';
+import {
+	blockDragOffsets,
+	getBlockDragGeometry,
+} from '../../block-draggable/drag-offset';
+import { getLayoutFrame } from '../../../utils/dom';
 
 // The distance of the dragged blocks from the pointer.
 const PILE_OFFSET = 8;
@@ -181,7 +185,8 @@ export function useEventHandlers( {
 				event: DragEvent,
 				clientIds: string[],
 				rect: DOMRect,
-				inverted: number
+				invertedScale: number,
+				inverseParentFrame: DOMMatrix | undefined
 			) {
 				const { ownerDocument } = node;
 				const index = clientIds.indexOf( clientId );
@@ -201,14 +206,20 @@ export function useEventHandlers( {
 					y: number,
 					scale: number,
 					turn = 0
-				) =>
-					`translate(${
-						( x - from.left - ( from.width * ( 1 - scale ) ) / 2 ) *
-						inverted
-					}px, ${
-						( y - from.top - ( from.height * ( 1 - scale ) ) / 2 ) *
-						inverted
+				) => {
+					const offsetX =
+						x - from.left - ( from.width * ( 1 - scale ) ) / 2;
+					const offsetY =
+						y - from.top - ( from.height * ( 1 - scale ) ) / 2;
+					const offset = inverseParentFrame?.transformPoint( {
+						x: offsetX,
+						y: offsetY,
+						w: 0,
+					} );
+					return `translate(${ offset?.x ?? offsetX * invertedScale }px, ${
+						offset?.y ?? offsetY * invertedScale
 					}px) scale(${ scale }) rotate(${ turn }deg)`;
+				};
 				const left = event.clientX + PILE_OFFSET;
 				const top = event.clientY + PILE_OFFSET;
 				const scale = cardScale( rect );
@@ -270,16 +281,22 @@ export function useEventHandlers( {
 				countBadge.className = 'block-editor-block-list__drag-count';
 				countBadge.textContent = String( clientIds.length );
 				ownerDocument.body.appendChild( countBadge );
+				const badgeFrame = inverseParentFrame
+					? getLayoutFrame( ownerDocument.body )?.inverse()
+					: undefined;
 
 				function positionCountBadge(
 					clientX: number,
 					clientY: number
 				) {
+					const x = clientX + PILE_OFFSET + width;
+					const y = clientY + PILE_OFFSET;
+					const point = badgeFrame?.transformPoint( { x, y } );
 					countBadge.style.left = `${
-						( clientX + PILE_OFFSET + width ) * inverted - 12
+						( point?.x ?? x * invertedScale ) - 12
 					}px`;
 					countBadge.style.top = `${
-						( clientY + PILE_OFFSET ) * inverted - 12
+						( point?.y ?? y * invertedScale ) - 12
 					}px`;
 				}
 				positionCountBadge( event.clientX, event.clientY );
@@ -386,6 +403,15 @@ export function useEventHandlers( {
 				dataTransfer.setDragImage( dragElement, 0, 0 );
 
 				const rect = node.getBoundingClientRect();
+				// Ensure relative positioning for rotated grid calculations.
+				const useGridGeometry = !! node.closest( '.is-layout-grid' );
+				const inverseParentFrame = useGridGeometry
+					? getLayoutFrame( node.parentElement )?.inverse()
+					: undefined;
+				const dragGeometry =
+					useGridGeometry && isDirectBlockDrag
+						? getBlockDragGeometry( node, rect, event )
+						: undefined;
 
 				// Remove the id and leave it on a shallow clone so that drop
 				// target calculations are correct.
@@ -399,7 +425,7 @@ export function useEventHandlers( {
 
 				let _scale = 1;
 
-				{
+				if ( ! useGridGeometry ) {
 					let parentElement: HTMLElement | null = node;
 					while ( ( parentElement = parentElement.parentElement ) ) {
 						const { scale } =
@@ -411,7 +437,7 @@ export function useEventHandlers( {
 					}
 				}
 
-				const inverted = 1 / _scale;
+				const invertedScale = 1 / _scale;
 
 				const originalNodeProperties: Record< string, string > = {};
 				for ( const property of [
@@ -447,26 +473,32 @@ export function useEventHandlers( {
 				node.style.top = `${ 0 }px`;
 				node.style.left = `${ 0 }px`;
 
-				const originX = event.clientX - rect.left;
-				const originY = event.clientY - rect.top;
-
-				// Scale everything to 200px.
-				const dragScale = rect.height > 200 ? 200 / rect.height : 1;
-				if ( isDirectBlockDrag ) {
-					blockDragOffsets.set( node, {
-						left: originX * dragScale,
-						right: ( rect.width - originX ) * dragScale,
-						top: originY * dragScale,
-					} );
-				}
-
 				node.style.zIndex = '1000';
-				node.style.transformOrigin = `${ originX * inverted }px ${
-					originY * inverted
-				}px`;
 				node.style.transition = 'transform 0.2s ease-out';
-				node.style.transform = `scale(${ dragScale })`;
-				node.style.opacity = '0.9';
+				if ( isDirectBlockDrag ) {
+					node.style.opacity = '0.9';
+					if ( dragGeometry ) {
+						blockDragOffsets.set( node, dragGeometry.offsets );
+						node.style.transform = dragGeometry.transform;
+					} else {
+						const originX = originClientX - rect.left;
+						const originY = originClientY - rect.top;
+						const dragScale =
+							rect.height > 200 ? 200 / rect.height : 1;
+						const y = originY * dragScale;
+						blockDragOffsets.set( node, {
+							topLeft: { x: originX * dragScale, y },
+							topRight: {
+								x: ( originX - rect.width ) * dragScale,
+								y,
+							},
+						} );
+						node.style.transformOrigin = `${ originX * invertedScale }px ${
+							originY * invertedScale
+						}px`;
+						node.style.transform = `scale(${ dragScale })`;
+					}
+				}
 
 				// If the block has no background color, use the parent's
 				// background color.
@@ -490,7 +522,13 @@ export function useEventHandlers( {
 				}
 
 				const pile = isMultiSelectionDrag
-					? startPile( event, clientIds, rect, inverted )
+					? startPile(
+							event,
+							clientIds,
+							rect,
+							invertedScale,
+							inverseParentFrame
+						)
 					: undefined;
 
 				let hasStarted = false;
@@ -537,10 +575,16 @@ export function useEventHandlers( {
 					const scrollLeft = defaultView.scrollX;
 					const scrollTopDelta = scrollTop - originScrollTop;
 					const scrollLeftDelta = scrollLeft - originScrollLeft;
-					const topDelta = pointerYDelta + scrollTopDelta;
-					const leftDelta = pointerXDelta + scrollLeftDelta;
-					node.style.top = `${ topDelta * inverted }px`;
-					node.style.left = `${ leftDelta * inverted }px`;
+					const x = pointerXDelta + scrollLeftDelta;
+					const y = pointerYDelta + scrollTopDelta;
+					if ( inverseParentFrame ) {
+						const { a, b, c, d } = inverseParentFrame;
+						node.style.top = `${ b * x + d * y }px`;
+						node.style.left = `${ a * x + c * y }px`;
+					} else {
+						node.style.top = `${ y * invertedScale }px`;
+						node.style.left = `${ x * invertedScale }px`;
+					}
 					pile?.move( lastClientX, lastClientY );
 				}
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 9.3.0 (2026-12-02)
+
 ### Deprecations
 
 -   `__experimentalUseFixedWindowList` has been deprecated ([#87454](https://github.com/WordPress/gutenberg/pull/87454)).

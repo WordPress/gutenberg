@@ -1,6 +1,12 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'RichText (@firefox, @webkit)', () => {
+	// The presets picked below are the active theme's, and not every spec that
+	// switches theme switches back.
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
 	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
 	} );
@@ -596,6 +602,8 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		await page.keyboard.type( 'ab' );
 		await page.keyboard.press( 'ArrowLeft' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		expect( await editor.getBlocks() ).toMatchObject( [
 			{
@@ -604,7 +612,7 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 			},
 			{
 				name: 'core/paragraph',
-				attributes: { content: '2b' },
+				attributes: { content: '2‸b' },
 			},
 		] );
 	} );
@@ -623,11 +631,13 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		await page.keyboard.type( '13' );
 		await page.keyboard.press( 'ArrowLeft' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		expect( await editor.getBlocks() ).toMatchObject( [
 			{
 				name: 'core/paragraph',
-				attributes: { content: '123' },
+				attributes: { content: '12‸3' },
 			},
 		] );
 	} );
@@ -650,11 +660,13 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		await page.keyboard.type( 'ab' );
 		await page.keyboard.press( 'ArrowLeft' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		expect( await editor.getBlocks() ).toMatchObject( [
 			{
 				name: 'core/paragraph',
-				attributes: { content: 'a1<strong>2</strong>3b' },
+				attributes: { content: 'a1<strong>2</strong>3‸b' },
 			},
 		] );
 	} );
@@ -700,11 +712,13 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		await page.keyboard.press( 'ArrowLeft' );
 		await page.keyboard.press( 'ArrowLeft' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		expect( await editor.getBlocks() ).toMatchObject( [
 			{
 				name: 'core/paragraph',
-				attributes: { content: '<strong>132</strong>3' },
+				attributes: { content: '<strong>13‸2</strong>3' },
 			},
 		] );
 	} );
@@ -736,6 +750,7 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 
 	test( 'should not nest pasted text color in the active text color', async ( {
 		editor,
+		page,
 		pageUtils,
 	} ) => {
 		const mark = ( color, text ) =>
@@ -760,11 +775,13 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		await pageUtils.pressKeys( 'ArrowUp' );
 		await pageUtils.pressKeys( 'primary+a' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{
 				name: 'core/paragraph',
-				attributes: { content: mark( 'vivid-red', 'b' ) },
+				attributes: { content: mark( 'vivid-red', 'b' ) + '‸' },
 			},
 			{
 				name: 'core/paragraph',
@@ -775,6 +792,7 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 
 	test( 'should not nest pasted italic in active italic, keeping the order', async ( {
 		editor,
+		page,
 		pageUtils,
 	} ) => {
 		await editor.insertBlock( {
@@ -786,11 +804,13 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		await pageUtils.pressKeys( 'shift+ArrowLeft' );
 		pageUtils.setClipboardData( { html: '<em>x</em>' } );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{
 				name: 'core/paragraph',
-				attributes: { content: '<em><strong>ax</strong></em>' },
+				attributes: { content: '<em><strong>ax</strong></em>‸' },
 			},
 		] );
 	} );
@@ -822,7 +842,7 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 			name: 'core/paragraph',
 			attributes: {
 				content:
-					'<mark style="background-color:rgba(0, 0, 0, 0)" class="has-inline-color has-cyan-bluish-gray-color">1</mark>',
+					'<mark style="background-color:rgba(0, 0, 0, 0)" class="has-inline-color has-dark-gray-color">1</mark>',
 			},
 		};
 
@@ -877,6 +897,8 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 
 		// Paste paragraph contents.
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		// The soft line break becomes an item break: line breaks entering
 		// a list follow the paragraph-to-list conversion, like other
@@ -895,7 +917,7 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 					},
 					{
 						name: 'core/list-item',
-						attributes: { content: '2' },
+						attributes: { content: '2‸' },
 					},
 				],
 			},

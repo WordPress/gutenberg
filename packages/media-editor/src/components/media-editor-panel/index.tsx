@@ -36,8 +36,6 @@ export interface MediaEditorPanelProps extends MediaEditorPanelRegistration {
 interface MediaEditorPanelsContextValue {
 	register: ( panel: MediaEditorPanelRegistration, instance: object ) => void;
 	unregister: ( name: string, instance: object ) => void;
-	/** Panel name to the mounted panel that has it. */
-	owners: Record< string, object >;
 }
 
 const MediaEditorPanelsContext =
@@ -62,10 +60,7 @@ export function getPanelSlotName( name: string ) {
  */
 export function useMediaEditorPanels() {
 	const [ panels, setPanels ] = useState<
-		Record<
-			string,
-			{ registration: MediaEditorPanelRegistration; owner: object }
-		>
+		Record< string, MediaEditorPanelRegistration >
 	>( {} );
 	// The first panel to announce a name keeps it. A ref, so panels
 	// announcing in the same commit see each other.
@@ -74,26 +69,18 @@ export function useMediaEditorPanels() {
 		( panel: MediaEditorPanelRegistration, instance: object ) => {
 			const owner = ownersRef.current.get( panel.name );
 			if ( owner && owner !== instance ) {
-				warning(
-					`A media editor panel named "${ panel.name }" is already registered, so this one is not shown. Give each panel a unique name.`
+				throw new Error(
+					`A media editor panel named "${ panel.name }" is already registered. Give each panel a unique name.`
 				);
-				return;
 			}
 			ownersRef.current.set( panel.name, instance );
 			setPanels( ( current ) => {
 				// Skip unchanged details: an inline `mediaTypes` array would
 				// otherwise re-render the editor and the panel in a loop.
-				const entry = current[ panel.name ];
-				if (
-					entry?.owner === instance &&
-					fastDeepEqual( entry.registration, panel )
-				) {
+				if ( fastDeepEqual( current[ panel.name ], panel ) ) {
 					return current;
 				}
-				return {
-					...current,
-					[ panel.name ]: { registration: panel, owner: instance },
-				};
+				return { ...current, [ panel.name ]: panel };
 			} );
 		},
 		[]
@@ -112,25 +99,11 @@ export function useMediaEditorPanels() {
 			return next;
 		} );
 	}, [] );
-	const owners = useMemo(
-		() =>
-			Object.fromEntries(
-				Object.entries( panels ).map( ( [ name, { owner } ] ) => [
-					name,
-					owner,
-				] )
-			),
-		[ panels ]
-	);
 	const contextValue = useMemo(
-		() => ( { register, unregister, owners } ),
-		[ register, unregister, owners ]
+		() => ( { register, unregister } ),
+		[ register, unregister ]
 	);
-	const registrations = useMemo(
-		() =>
-			Object.values( panels ).map( ( { registration } ) => registration ),
-		[ panels ]
-	);
+	const registrations = useMemo( () => Object.values( panels ), [ panels ] );
 	return { panels: registrations, contextValue };
 }
 
@@ -147,10 +120,9 @@ export default function MediaEditorPanel( {
 			'MediaEditorPanel is rendered outside the media editor.'
 		);
 	}
-	const { register, unregister, owners } = context;
+	const { register, unregister } = context;
 	// Identifies this mounted panel.
 	const [ instance ] = useState( () => ( {} ) );
-	const owner = owners[ name ];
 	// Layout effects, so the tab exists before the sidebar paints. Two of
 	// them: details may change on any render, but the tab only goes when
 	// the panel unmounts or changes its name.
@@ -168,17 +140,10 @@ export default function MediaEditorPanel( {
 			}
 		} );
 		register( { name, title, mediaTypes }, instance );
-		// When two panels share a name, the second waits for the first to
-		// unmount. `owner` changes at that point, which re-runs this effect
-		// and gives the second panel the tab.
-	}, [ name, title, mediaTypes, register, owner, instance ] );
+	}, [ name, title, mediaTypes, register, instance ] );
 	useLayoutEffect( () => {
 		return () => unregister( name, instance );
 	}, [ name, unregister, instance ] );
-
-	if ( owner !== instance ) {
-		return null;
-	}
 
 	return (
 		<Fill name={ getPanelSlotName( name ) }>
