@@ -4,8 +4,13 @@ import { createBlock, getBlockType, parse } from '@wordpress/blocks';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as blockDirectoryStore } from '../../store';
+import type { InstallButtonProps } from './types';
 
-export default function InstallButton( { attributes, block, clientId } ) {
+export default function InstallButton( {
+	attributes,
+	block,
+	clientId,
+}: InstallButtonProps ) {
 	const isInstallingBlock = useSelect(
 		( select ) => select( blockDirectoryStore ).isInstalling( block.id ),
 		[ block.id ]
@@ -21,7 +26,7 @@ export default function InstallButton( { attributes, block, clientId } ) {
 					if ( success ) {
 						const blockType = getBlockType( block.name );
 						const [ originalBlock ] = parse(
-							attributes.originalContent
+							attributes.originalContent!
 						);
 						if ( originalBlock && blockType ) {
 							replaceBlock(

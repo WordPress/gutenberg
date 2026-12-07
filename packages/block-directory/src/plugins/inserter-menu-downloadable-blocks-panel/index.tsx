@@ -5,7 +5,10 @@ import DownloadableBlocksPanel from '../../components/downloadable-blocks-panel'
 
 function InserterMenuDownloadableBlocksPanel() {
 	const [ debouncedFilterValue, setFilterValue ] = useState( '' );
-	const debouncedSetFilterValue = debounce( setFilterValue, 400 );
+	const debouncedSetFilterValue = debounce(
+		setFilterValue as ( ...args: unknown[] ) => void,
+		400
+	);
 
 	return (
 		<__unstableInserterMenuExtension>

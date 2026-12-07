@@ -11,8 +11,9 @@ import {
 } from '@wordpress/block-editor';
 import InstallButton from './install-button';
 import { store as blockDirectoryStore } from '../../store';
+import type { MissingHOC, ModifiedWarningProps } from './types';
 
-const getInstallMissing = ( OriginalComponent ) => ( props ) => {
+const getInstallMissing: MissingHOC = ( OriginalComponent ) => ( props ) => {
 	const { originalName } = props.attributes;
 	const { block, hasPermission } = useSelect(
 		( select ) => {
@@ -39,14 +40,17 @@ const getInstallMissing = ( OriginalComponent ) => ( props ) => {
 	return <ModifiedWarning { ...props } originalBlock={ block } />;
 };
 
-const ModifiedWarning = ( { originalBlock, ...props } ) => {
+const ModifiedWarning = ( {
+	originalBlock,
+	...props
+}: ModifiedWarningProps ) => {
 	const { originalName, originalUndelimitedContent, clientId } =
 		props.attributes;
 	const { replaceBlock } = useDispatch( blockEditorStore );
 	const convertToHTML = () => {
 		replaceBlock(
 			props.clientId,
-			createBlock( 'core/html', {}, [], [ originalUndelimitedContent ] )
+			createBlock( 'core/html', {}, [], [ originalUndelimitedContent! ] )
 		);
 	};
 
@@ -58,18 +62,21 @@ const ModifiedWarning = ( { originalBlock, ...props } ) => {
 
 			return canInsertBlockType(
 				'core/html',
-				getBlockRootClientId( clientId )
+				getBlockRootClientId(
+					// @ts-expect-error Bug: `clientId` is read from the attributes, where it is always `undefined`. It is a prop.
+					clientId
+				)
 			);
 		},
 		[ clientId ]
 	);
 
-	let messageHTML = sprintf(
+	let messageHTML: string = sprintf(
 		/* translators: %s: block name */
 		__(
 			'Your site doesn’t include support for the %s block. You can try installing the block or remove it entirely.'
 		),
-		originalBlock.title || originalName
+		originalBlock.title || originalName!
 	);
 	const actions = [
 		<InstallButton
@@ -86,7 +93,7 @@ const ModifiedWarning = ( { originalBlock, ...props } ) => {
 			__(
 				'Your site doesn’t include support for the %s block. You can try installing the block, convert it to a Custom HTML block, or remove it entirely.'
 			),
-			originalBlock.title || originalName
+			originalBlock.title || originalName!
 		);
 		actions.push(
 			<Button
@@ -103,7 +110,7 @@ const ModifiedWarning = ( { originalBlock, ...props } ) => {
 	return (
 		<div { ...useBlockProps() }>
 			<Warning actions={ actions }>{ messageHTML }</Warning>
-			<RawHTML>{ originalUndelimitedContent }</RawHTML>
+			<RawHTML>{ originalUndelimitedContent! }</RawHTML>
 		</div>
 	);
 };
