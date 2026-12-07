@@ -1,8 +1,9 @@
 import { useSelect } from '@wordpress/data';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import Shortcut from './shortcut';
+import type { DynamicShortcutProps } from './types';
 
-function DynamicShortcut( { name } ) {
+function DynamicShortcut( { name }: DynamicShortcutProps ) {
 	const { keyCombination, description, aliases } = useSelect(
 		( select ) => {
 			const {
