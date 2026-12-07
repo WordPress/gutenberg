@@ -106,6 +106,7 @@ The canvas the person edits the image on. It fills its parent, so render it insi
 -   `showDimming`: dim the image outside the crop area. Defaults to `true`.
 -   `showDimensions`: show the crop size in pixels while resizing. Defaults to `true`.
 -   `freeformCrop`: show resize handles so the crop area can be resized and moved. Defaults to `true`. When `false`, the crop area is fixed and centred, and the image pans and zooms under it.
+-   `previewCrop`: a crop to show instead of the one in the state, while a control elsewhere is being edited and its value has not been committed. It is described the way `ImageEdit.crop` is: fractions of the rotated image. The dimming, the grid and an outline follow it and the crop area's handles are held still. Commit it with `applyImageEdit`.
 -   `focusOnMount`: focus the crop area when it mounts. Defaults to `false`.
 -   `disabled`: ignore all crop interaction, for example while saving, so the edit cannot change after saving starts. A gesture already in progress is cancelled. Defaults to `false`.
 -   `onImageLoaded( size )`: called with the image's natural size when the image loads.
@@ -180,6 +181,10 @@ The result is `{ state }`, which you store like any other change, or `{ rejected
 -   `'invalid'`: a number is not finite, a flip value is not `true` or `false`, or the crop is under one pixel wide or high.
 -   `'locked-ratio'`, strict mode only: the crop is not the shape of the locked ratio. Without the lock, the edit would apply.
 -   `'outside-image'`, strict mode only: the crop reaches outside the image.
+
+### `fineRotation`
+
+Fine rotation is the angle either side of a quarter turn, up to `maxRotationOffset` each way. `fineRotation.offsetFromState( rotation, flip )` reads it from the state as the person sees it, so clockwise is positive whichever way the image is flipped. `fineRotation.absoluteFromOffset( rotation, flip, offset )` gives the angle to pass to `setRotation`, held just inside the range so the quarter turn it belongs to does not change. `fineRotation.min`, `max` and `step` are for building a control, and `fineRotation.clamp( value )` holds a typed value to them.
 
 ### `exportImage( state, options? )`
 

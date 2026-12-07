@@ -251,54 +251,38 @@ if ( 'rejected' in result ) {
 const file = await exportImage( result.state, { type: 'image/jpeg' } );
 ```
 
-## Set the Crop in Pixels
-
-`useCropGeometry( controller )` gives the crop in source pixels, how far each edge can reach, and the region of the source image the crop keeps. Use it for numeric crop fields, or for working out a crop in code. It reads only the controller, so it works anywhere the controller does: a sidebar panel does not have to sit inside the canvas.
-
-`applyCropEdit()` changes one of `left`, `top`, `width` or `height` and gives back a rectangle that stays inside the image and honours a locked ratio. `cropPixelRectToNormalizedRect()` turns that rectangle into what `setCropRect` takes.
-
-```ts
-import {
-	applyCropEdit,
-	cropPixelRectToNormalizedRect,
-	useCropGeometry,
-} from '@wordpress/image-editor';
-
-const geometry = useCropGeometry( controller );
-const { image } = controller.state;
-
-if ( geometry.isReady && image ) {
-	const next = applyCropEdit( geometry.rect, 'width', 640, {
-		aspectRatio: controller.state.aspectRatio,
-		bounds: geometry.imageBounds,
-	} );
-
-	controller.setCropRect(
-		cropPixelRectToNormalizedRect( next, controller.state, {
-			width: image.naturalWidth,
-			height: image.naturalHeight,
-		} )
-	);
-	// Grow the new crop to fill the canvas, the way a drag does.
-	controller.settleCrop();
-}
-```
-
-`clampCropPixelRectToBounds()` and `validateCropPixelRectAgainstBounds()` are there for a rectangle that did not come from `applyCropEdit`: one clamps it, the other says what is wrong with it.
-
 ## Show a Crop Before Committing It
 
-A control that edits the crop numerically can show where the crop would land before the person commits the value. Pass the rectangle to the canvas as `previewCropRect` and it draws the dimming, the grid and an outline there, holding the real crop area still:
+A control that sets the crop from typed numbers can show where the crop would land before the person commits the value. Describe the crop the way `ImageEdit.crop` does, as fractions of the rotated image, and pass it to the canvas as `previewCrop`. The canvas draws the dimming, the grid and an outline there and holds the real crop area still. Commit it with `applyImageEdit`, keeping the flip and rotation the state already has:
 
 ```tsx
+import {
+	ImageEditorCanvas,
+	applyImageEdit,
+	getImageEdit,
+} from '@wordpress/image-editor';
+
+// The left half of the image, typed but not committed yet.
+const draft = { x: 0, y: 0, width: 0.5, height: 1 };
+
 <ImageEditorCanvas
 	src={ src }
 	controller={ controller }
-	previewCropRect={ draft }
-/>
+	previewCrop={ draft }
+/>;
+
+function commit() {
+	const result = applyImageEdit( state, {
+		...getImageEdit( state ),
+		crop: draft,
+	} );
+	if ( 'state' in result ) {
+		setState( result.state );
+	}
+}
 ```
 
-Pass `null` to go back to showing the crop in the state. Nothing is committed until you call `setCropRect` yourself.
+`getOutputSize( state )` gives the current crop in pixels. Pass `null` as `previewCrop` to go back to showing the crop in the state.
 
 ## Accessibility Notes
 

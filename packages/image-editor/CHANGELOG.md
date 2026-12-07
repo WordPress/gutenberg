@@ -4,10 +4,8 @@
 
 ### New Features
 
--   Add `useCropGeometry( controller )`, which gives the crop in source pixels along with how far each edge can reach, plus `applyCropEdit`, `cropPixelRectToNormalizedRect`, `getCropPixelRect`, `clampCropPixelRectToBounds` and `validateCropPixelRectAgainstBounds` for building numeric crop controls or setting a crop from code ([#78187](https://github.com/WordPress/gutenberg/pull/78187)).
+-   `ImageEditorCanvas` takes `previewCrop`, a crop to show instead of the one in the state while a control elsewhere is being edited. It is described the way `ImageEdit.crop` is ([#78187](https://github.com/WordPress/gutenberg/pull/78187)).
 -   Add `fineRotation`, the angle either side of a quarter turn and how it maps to the rotation in the state ([#78187](https://github.com/WordPress/gutenberg/pull/78187)).
--   `ImageEditorCanvas` takes `previewCropRect`, a crop area to show instead of the one in the state while a control elsewhere is being edited ([#78187](https://github.com/WordPress/gutenberg/pull/78187)).
--   `ImageEditorController` exposes `settleCrop`, so a control that sets the crop numerically can settle it the way a drag does ([#78187](https://github.com/WordPress/gutenberg/pull/78187)).
 
 ## 0.2.0 (2026-12-02)
 
