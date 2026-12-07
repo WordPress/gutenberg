@@ -861,8 +861,12 @@ class Tests_Strip_Inline_Suggestion_Markers extends WP_UnitTestCase {
 		$add     = '<mark class="wp-suggestion-add" data-suggestion-id="2" data-suggestion-type="add">new</mark>';
 		$html    = '<p>' . $this->format_marker( $note_id, "<strong>a &amp; {$add}b</strong>" ) . '</p>';
 
-		// The content filters rewrite the reference on the way out.
-		$this->assertSame( '<p><cite>a &amp; b</cite></p>', $this->strip_in_post( $post_id, $html ) );
+		// KSES rewrote the stored reference as `&amp;` before WordPress
+		// r65901, and keeps it as written since.
+		$this->assertContains(
+			$this->strip_in_post( $post_id, $html ),
+			array( '<p><cite>a &amp; b</cite></p>', '<p><cite>a &#38; b</cite></p>' )
+		);
 	}
 
 	public function test_format_fragments_are_counted_per_render() {
