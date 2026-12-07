@@ -37,10 +37,12 @@ export default function BlockVisibility() {
 		if ( _allowedBlockTypes === true ) {
 			return blockTypes;
 		}
-		return blockTypes.filter( ( { name } ) => {
-			// @ts-expect-error Bug: `allowedBlockTypes` can be `false`, which throws here.
-			return _allowedBlockTypes?.includes( name );
-		} );
+		if ( ! Array.isArray( _allowedBlockTypes ) ) {
+			return [];
+		}
+		return blockTypes.filter( ( { name } ) =>
+			_allowedBlockTypes.includes( name )
+		);
 	}, [ _allowedBlockTypes, blockTypes ] );
 
 	const filteredBlockTypes = allowedBlockTypes.filter(
