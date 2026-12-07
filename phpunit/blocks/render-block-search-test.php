@@ -51,4 +51,22 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 		$this->assertTrue( $processor->next_tag( 'button' ) );
 		$this->assertSame( 'border-width: 2px;box-shadow:var(--wp--preset--shadow--natural)', $processor->get_attribute( 'style' ) );
 	}
+
+	public function test_icon_button_hides_its_decorative_svg() {
+		$output = gutenberg_render_block_core_search(
+			array(
+				'label'          => 'Search',
+				'buttonText'     => 'Search',
+				'buttonPosition' => 'button-outside',
+				'buttonUseIcon'  => true,
+				'placeholder'    => '',
+			)
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $output );
+		$this->assertTrue( $processor->next_tag( 'button' ), 'The search button is missing.' );
+		$this->assertTrue( $processor->next_tag( 'svg' ), 'The search icon is missing.' );
+		$this->assertSame( 'true', $processor->get_attribute( 'aria-hidden' ) );
+		$this->assertSame( 'false', $processor->get_attribute( 'focusable' ) );
+	}
 }

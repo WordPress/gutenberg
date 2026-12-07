@@ -557,4 +557,52 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 			$GLOBALS['wp_styles'] = $original_styles;
 		}
 	}
+
+	/**
+	 * @dataProvider data_overlay_menu_icons
+	 *
+	 * @param array $attributes Navigation block attributes.
+	 */
+	public function test_overlay_open_button_hides_its_decorative_svg( $attributes ) {
+		$output = do_blocks(
+			'<!-- wp:navigation ' . wp_json_encode( $attributes ) . ' --><!-- wp:navigation-link {"label":"Home","url":"/"} /--><!-- /wp:navigation -->'
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $output );
+		$this->assertTrue(
+			$processor->next_tag(
+				array(
+					'tag_name'   => 'button',
+					'class_name' => 'wp-block-navigation__responsive-container-open',
+				)
+			),
+			'The overlay menu open button is missing.'
+		);
+		$this->assertTrue( $processor->next_tag( 'svg' ), 'The overlay menu icon is missing.' );
+		$this->assertSame( 'true', $processor->get_attribute( 'aria-hidden' ) );
+		$this->assertSame( 'false', $processor->get_attribute( 'focusable' ) );
+	}
+
+	/**
+	 * Data provider for test_overlay_open_button_hides_its_decorative_svg().
+	 *
+	 * @return array
+	 */
+	public function data_overlay_menu_icons() {
+		return array(
+			'default icon' => array(
+				array(
+					'overlayMenu' => 'always',
+					'hasIcon'     => true,
+				),
+			),
+			'menu icon'    => array(
+				array(
+					'overlayMenu' => 'always',
+					'hasIcon'     => true,
+					'icon'        => 'menu',
+				),
+			),
+		);
+	}
 }

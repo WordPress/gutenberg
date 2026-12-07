@@ -168,4 +168,30 @@ class Tests_Blocks_Render_Image extends WP_UnitTestCase {
 
 		remove_all_filters( 'render_block_core/image' );
 	}
+
+	/**
+	 * @covers ::block_core_image_render_lightbox
+	 */
+	public function test_lightbox_trigger_hides_its_decorative_svg() {
+		$content = '<figure class="wp-block-image"><img src="http://' . WP_TESTS_DOMAIN . '/wp-content/uploads/2021/04/canola.jpg" alt="Canola"/></figure>';
+
+		$parsed_blocks = parse_blocks( '<!-- wp:image {"lightbox":{"enabled":true}} -->' . $content . '<!-- /wp:image -->' );
+		$block         = new WP_Block( $parsed_blocks[0] );
+
+		$processor = new WP_HTML_Tag_Processor( $block->render() );
+		$this->assertTrue(
+			$processor->next_tag(
+				array(
+					'tag_name'   => 'button',
+					'class_name' => 'lightbox-trigger',
+				)
+			),
+			'The lightbox trigger button was not injected.'
+		);
+		$this->assertTrue( $processor->next_tag( 'svg' ), 'The lightbox trigger icon is missing.' );
+		$this->assertSame( 'true', $processor->get_attribute( 'aria-hidden' ) );
+		$this->assertSame( 'false', $processor->get_attribute( 'focusable' ) );
+
+		remove_all_filters( 'render_block_core/image' );
+	}
 }
