@@ -166,6 +166,17 @@ apiFetch.use( apiFetch.createNonceMiddleware( nonce ) );
 
 The function returned by `createNonceMiddleware` includes a `nonce` property corresponding to the actively used nonce. You may also assign to this property if you have a fresh nonce value to use.
 
+To automatically refresh an expired nonce and retry failed `rest_cookie_invalid_nonce` requests, assign both `apiFetch.nonceMiddleware` and `apiFetch.nonceEndpoint` (pointing to WordPress's `admin-ajax.php?action=rest-nonce` endpoint). The nonce refresh uses the active fetch handler (including default `credentials: 'include'` options with `defaultFetchHandler`):
+
+```js
+import apiFetch from '@wordpress/api-fetch';
+
+apiFetch.nonceMiddleware = apiFetch.createNonceMiddleware( 'nonce value' );
+apiFetch.use( apiFetch.nonceMiddleware );
+apiFetch.nonceEndpoint =
+	'https://example.com/wp-admin/admin-ajax.php?action=rest-nonce';
+```
+
 **Root URL middleware**
 
 ```js
