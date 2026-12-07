@@ -27,7 +27,7 @@ export function validateFileSize( file: File, maxUploadFileSize?: number ) {
 			message: sprintf(
 				// translators: %s: file name.
 				__(
-					'%s: This file exceeds the maximum upload size for this site. haha'
+					'%s: This file exceeds the maximum upload size for this site.'
 				),
 				file.name
 			),
