@@ -19,8 +19,9 @@ import CustomizeWidgets from './components/customize-widgets';
 import getSidebarSection from './controls/sidebar-section';
 import getSidebarControl from './controls/sidebar-control';
 import './filters';
+import type { CustomizeWidgetsSettings, CustomizeWindow } from './types';
 
-const { wp } = window;
+const { wp } = window as unknown as CustomizeWindow;
 
 const DISABLED_BLOCKS = [
 	'core/more',
@@ -32,10 +33,13 @@ const DISABLED_BLOCKS = [
 /**
  * Initializes the widgets block editor in the customizer.
  *
- * @param {string} editorName          The editor name.
- * @param {Object} blockEditorSettings Block editor settings.
+ * @param editorName          The editor name.
+ * @param blockEditorSettings Block editor settings.
  */
-export function initialize( editorName, blockEditorSettings ) {
+export function initialize(
+	editorName: string,
+	blockEditorSettings: CustomizeWidgetsSettings
+) {
 	dispatch( preferencesStore ).setDefaults( 'core/customize-widgets', {
 		fixedToolbar: false,
 		welcomeGuide: true,
@@ -55,7 +59,7 @@ export function initialize( editorName, blockEditorSettings ) {
 	registerCoreBlocks( coreBlocks );
 	registerLegacyWidgetBlock();
 	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
-		__experimentalRegisterExperimentalCoreBlocks();
+		__experimentalRegisterExperimentalCoreBlocks!();
 	}
 	registerLegacyWidgetVariations( blockEditorSettings );
 	registerWidgetGroupBlock();
@@ -66,7 +70,7 @@ export function initialize( editorName, blockEditorSettings ) {
 	// see: https://github.com/WordPress/gutenberg/issues/33097
 	setFreeformContentHandlerName( 'core/html' );
 
-	const SidebarControl = getSidebarControl( blockEditorSettings );
+	const SidebarControl = getSidebarControl();
 
 	wp.customize.sectionConstructor.sidebar = getSidebarSection();
 	wp.customize.controlConstructor.sidebar_block_editor = SidebarControl;
@@ -75,7 +79,7 @@ export function initialize( editorName, blockEditorSettings ) {
 	document.body.appendChild( container );
 
 	wp.customize.bind( 'ready', () => {
-		const sidebarControls = [];
+		const sidebarControls: InstanceType< typeof SidebarControl >[] = [];
 		wp.customize.control.each( ( control ) => {
 			if ( control instanceof SidebarControl ) {
 				sidebarControls.push( control );

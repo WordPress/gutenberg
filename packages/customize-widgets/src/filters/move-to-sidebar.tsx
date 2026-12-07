@@ -37,18 +37,18 @@ const withMoveToSidebarToolbarItem = createHigherOrderComponent(
 			[ clientId ]
 		);
 		const { removeBlock } = useDispatch( blockEditorStore );
-		const [ , focusWidget ] = useFocusControl();
+		const [ , focusWidget ] = useFocusControl()!;
 
-		function moveToSidebar( sidebarControlId ) {
+		function moveToSidebar( sidebarControlId: string ) {
 			const newSidebarControl = sidebarControls.find(
 				( sidebarControl ) => sidebarControl.id === sidebarControlId
-			);
+			)!;
 
 			if ( widgetId ) {
 				/**
 				 * If there's a widgetId, move it to the other sidebar.
 				 */
-				const oldSetting = activeSidebarControl.setting;
+				const oldSetting = activeSidebarControl!.setting;
 				const newSetting = newSidebarControl.setting;
 
 				oldSetting( oldSetting().filter( ( id ) => id !== widgetId ) );
@@ -64,14 +64,15 @@ const withMoveToSidebarToolbarItem = createHigherOrderComponent(
 				removeBlock( clientId );
 				const addedWidgetIds = sidebarAdapter.setWidgets( [
 					...sidebarAdapter.getWidgets(),
-					blockToWidget( block ),
+					blockToWidget( block! ),
 				] );
 				// The last non-null id is the added widget's id.
-				widgetId = addedWidgetIds.reverse().find( ( id ) => !! id );
+				widgetId = addedWidgetIds.reverse().find( ( id ) => !! id ) as
+					string | undefined;
 			}
 
 			// Move focus to the moved widget and expand the sidebar.
-			focusWidget( widgetId );
+			focusWidget( widgetId! );
 		}
 
 		return (
