@@ -549,8 +549,6 @@ function CoverEdit( {
 	const [ isMinHeightEnabled ] = useSettings( 'dimensions.minHeight' ) as [
 		boolean,
 	];
-	// The resizer reads and writes the minimum height of the style state the
-	// canvas previews, as the inspector does.
 	const {
 		minHeight,
 		hasAspectRatio,
