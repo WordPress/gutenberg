@@ -32,8 +32,7 @@
 		"fast-glob": "^3.2.7",
 		"semver": "^7.5.4",
 		"signal-exit": "^3.0.7",
-		"simple-git": "^4.0.2",
-		"sprintf-js": "^1.1.1"
+		"simple-git": "^4.0.2"
 	},
 	"devDependencies": {
 		"@types/node": "^24.19.2",
