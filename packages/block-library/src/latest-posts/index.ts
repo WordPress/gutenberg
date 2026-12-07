@@ -19,7 +19,6 @@ export const settings: BlockModule< LatestPostsAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as BlockModule< LatestPostsAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );

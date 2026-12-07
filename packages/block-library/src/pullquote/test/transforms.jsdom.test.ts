@@ -10,10 +10,7 @@ import paragraphMetadata from '../../paragraph/block.json';
 
 describe( 'Pullquote transforms', () => {
 	it( 'keeps the first anchor when Paragraphs become a Pullquote', () => {
-		registerBlockType(
-			metadata as BlockConfiguration,
-			settings as Partial< BlockConfiguration >
-		);
+		registerBlockType( metadata as BlockConfiguration, settings );
 		registerBlockType( paragraphMetadata as BlockConfiguration, {
 			edit: () => null,
 		} );

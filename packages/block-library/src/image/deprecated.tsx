@@ -325,7 +325,7 @@ const v4: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 	},
 	supports: {
 		anchor: true,
-	} as BlockSupports,
+	},
 	save( { attributes } ) {
 		const {
 			url,
@@ -497,7 +497,7 @@ const v5: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 				margin: '0 0 1em 0',
 			},
 		},
-	} as BlockSupports,
+	},
 	save( { attributes } ) {
 		const {
 			url,
@@ -670,7 +670,7 @@ const v6: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 				width: true,
 			},
 		},
-	} as BlockSupports,
+	},
 	migrate( attributes ) {
 		const { height, width } = attributes;
 		return {
@@ -873,7 +873,7 @@ const v7: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 				width: true,
 			},
 		},
-	} as BlockSupports,
+	},
 	migrate( attributes ) {
 		const { width, height } = attributes;
 		return {
@@ -1074,7 +1074,7 @@ const v8: BlockDeprecation< ImageAttributes, ImageV8Attributes > = {
 				width: true,
 			},
 		},
-	} as BlockSupports,
+	},
 	migrate( { width, height, ...attributes } ) {
 		// We need to perform a check here because in cases
 		// where attributes are added dynamically to blocks,

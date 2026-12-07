@@ -677,7 +677,7 @@ describe( 'crdt', () => {
 				categories: [ 1, 2, 3 ],
 				genre: [ 10, 20 ], // should be ignored
 				tags: [ 4, 5 ],
-			} as PostChanges;
+			};
 
 			applyPostChangesToCRDTDoc( doc, changes, defaultSyncedProperties );
 

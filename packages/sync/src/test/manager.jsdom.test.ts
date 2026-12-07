@@ -1127,7 +1127,7 @@ describe( 'SyncManager', () => {
 						ydoc: providedDoc,
 						flushLocalUpdates: flush,
 					} ) => {
-						ydoc = providedDoc as Y.Doc;
+						ydoc = providedDoc;
 						flushLocalUpdates = flush!;
 						return {
 							...mockProviderResult,

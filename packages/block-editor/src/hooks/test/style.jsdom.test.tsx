@@ -891,7 +891,7 @@ describe( 'getResponsiveStateCSSRules', () => {
 					backgroundClip: 'border-box',
 				},
 			},
-		} as Parameters< typeof getGlobalBlockBaseStyle >[ 0 ];
+		};
 
 		const rules = getResponsiveStateCSSRules(
 			{ '@mobile': { background: { backgroundClip: 'border-box' } } },
@@ -936,7 +936,7 @@ describe( 'getResponsiveStateCSSRules', () => {
 					},
 				},
 			},
-		} as Parameters< typeof getGlobalBlockBaseStyle >[ 0 ];
+		};
 
 		const rules = getResponsiveStateCSSRules(
 			{
@@ -998,7 +998,7 @@ describe( 'getGlobalBlockBaseStyle', () => {
 							':hover': { color: { text: 'green' } },
 						},
 					},
-				} as Parameters< typeof getGlobalBlockBaseStyle >[ 0 ],
+				},
 				'wp-block-paragraph is-style-empty is-style-flashy',
 				[ ':hover', '@mobile' ]
 			)
@@ -1019,7 +1019,7 @@ describe( 'getGlobalBlockBaseStyle', () => {
 				color: { text: 'blue' },
 				':hover': { color: { text: 'purple' } },
 			},
-		} as Parameters< typeof getGlobalBlockBaseStyle >[ 0 ];
+		};
 		const stateKeys = [ ':hover', '@mobile' ];
 
 		expect(

@@ -19,7 +19,7 @@ import type {
 } from '@wordpress/blocks';
 import migrateFontFamily from '../utils/migrate-font-family';
 import migrateTextAlign from '../utils/migrate-text-align';
-import type { ButtonAttributes, ButtonDeprecatedAttributes } from './types';
+import type { ButtonDeprecatedAttributes } from './types';
 
 const migrateWidth = ( attributes: ButtonDeprecatedAttributes ) => {
 	const { width, ...otherAttributes } = attributes;
@@ -1806,4 +1806,4 @@ const deprecated: BlockDeprecation<
 	},
 ];
 
-export default deprecated as BlockDeprecation< ButtonAttributes >[];
+export default deprecated;

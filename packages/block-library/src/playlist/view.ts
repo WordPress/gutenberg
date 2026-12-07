@@ -208,7 +208,7 @@ function initPlayer(
 	// Store state for cleanup, including instance for loadTrack reuse.
 	const nextState: PlaylistPlayerEntry = {
 		url: track.url!,
-		instance: player.instance as PlaylistPlayerEntry[ 'instance' ],
+		instance: player.instance,
 		container: player.container,
 		destroy,
 	};

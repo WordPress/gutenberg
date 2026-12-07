@@ -149,8 +149,8 @@ vi.doMock( import( 'mediabunny' ), async ( importOriginal ) => {
 				this.closed = true;
 			}
 		} as unknown as typeof original.VideoSample,
-		QUALITY_HIGH: 'quality-high' as typeof original.QUALITY_HIGH,
-		canEncodeVideo: mockCanEncodeVideo as typeof original.canEncodeVideo,
+		QUALITY_HIGH: 'quality-high',
+		canEncodeVideo: mockCanEncodeVideo,
 	};
 } );
 

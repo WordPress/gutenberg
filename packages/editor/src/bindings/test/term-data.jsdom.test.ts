@@ -317,7 +317,7 @@ describe( 'term-data bindings', () => {
 	describe( 'getFieldsList', () => {
 		describe( 'when a Navigation block is selected', () => {
 			it( 'should return the list of available term data fields if id and type attributes are present', () => {
-				const select = ( ( store: unknown ): unknown | void => {
+				const select = ( store: unknown ): unknown | void => {
 					if ( store === blockEditorStore ) {
 						return {
 							getSelectedBlockClientId: () => '123abc456',
@@ -334,14 +334,14 @@ describe( 'term-data bindings', () => {
 						};
 					}
 					return undefined;
-				} ) as BindingSelect;
+				};
 				const fields = termDataBindings.getFieldsList( { select } );
 
 				expect( fields ).toEqual( termDataFields );
 			} );
 
 			it( 'should return an empty array if id or type attributes are missing', () => {
-				const select = ( ( store: unknown ): unknown | void => {
+				const select = ( store: unknown ): unknown | void => {
 					if ( store === blockEditorStore ) {
 						return {
 							getSelectedBlockClientId: () => '123abc456',
@@ -355,7 +355,7 @@ describe( 'term-data bindings', () => {
 						};
 					}
 					return undefined;
-				} ) as BindingSelect;
+				};
 				const fields = termDataBindings.getFieldsList( { select } );
 
 				expect( fields ).toEqual( [] );
@@ -363,7 +363,7 @@ describe( 'term-data bindings', () => {
 		} );
 
 		describe( 'when a non-Navigation block is selected', () => {
-			const select = ( ( store: unknown ): unknown | void => {
+			const select = ( store: unknown ): unknown | void => {
 				if ( store === blockEditorStore ) {
 					return {
 						getSelectedBlockClientId: () => '123abc456',
@@ -377,7 +377,7 @@ describe( 'term-data bindings', () => {
 					};
 				}
 				return undefined;
-			} ) as BindingSelect;
+			};
 
 			it( 'should return the list of available term data fields when taxonomy and termId are provided by context', () => {
 				const fields = termDataBindings.getFieldsList( {

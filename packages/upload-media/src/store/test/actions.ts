@@ -1975,7 +1975,7 @@ describe( 'actions', () => {
 					height,
 					close: mockBitmapClose,
 				} )
-			) as typeof global.createImageBitmap;
+			);
 		}
 
 		/**

@@ -442,7 +442,7 @@ describe( 'global styles renderer', () => {
 					styles: {
 						elements: { textInput: textInputStyles },
 					},
-				} as GlobalStylesConfig ),
+				} ),
 				{},
 				false,
 				false,
@@ -836,7 +836,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as GlobalStylesConfig;
+			};
 
 			const blockSelectors = {
 				'core/button': {
@@ -943,7 +943,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as GlobalStylesConfig;
+			};
 
 			const result = transformToStyles(
 				Object.freeze( tree ),
@@ -981,7 +981,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as GlobalStylesConfig;
+			};
 
 			const blockSelectors = {
 				'core/button': {
@@ -1021,7 +1021,7 @@ describe( 'global styles renderer', () => {
 						styles: {
 							blocks: { 'core/paragraph': paragraphStyles },
 						},
-					} as GlobalStylesConfig ),
+					} ),
 					blockSelectors,
 					false,
 					false,
@@ -1342,7 +1342,7 @@ describe( 'global styles renderer', () => {
 								},
 							},
 						},
-					} as GlobalStylesConfig ),
+					} ),
 					blockSelectors,
 					false,
 					false,
@@ -1457,7 +1457,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as GlobalStylesConfig;
+			};
 
 			const result = transformToStyles(
 				Object.freeze( tree ),
@@ -1498,7 +1498,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as GlobalStylesConfig;
+			};
 
 			const blockSelectors = {
 				'core/button': {
@@ -1580,7 +1580,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as GlobalStylesConfig;
+			};
 
 			const blockSelectors = {
 				'core/button': {
@@ -1631,7 +1631,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as GlobalStylesConfig;
+			};
 
 			const blockSelectors = {
 				'core/button': {
@@ -2364,7 +2364,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as GlobalStylesConfig;
+			};
 
 			const result = transformToStyles(
 				Object.freeze( tree ),

@@ -15,7 +15,7 @@ describe( 'List transforms', () => {
 			metadata as BlockConfiguration,
 			settings as Partial< BlockConfiguration >
 		);
-		registerBlockType( listItemMetadata as BlockConfiguration, {
+		registerBlockType( listItemMetadata, {
 			edit: () => null,
 		} );
 		registerBlockType( paragraphMetadata as BlockConfiguration, {
