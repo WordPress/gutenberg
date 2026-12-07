@@ -14,7 +14,7 @@ export function ImageCaptionPositionControl( {
 	help,
 	disabled,
 }: {
-	value?: ImageCaptionPosition;
+	value: ImageCaptionPosition;
 	onChange: ( value: ImageCaptionPosition ) => void;
 	help?: string;
 	disabled?: boolean;
@@ -22,7 +22,7 @@ export function ImageCaptionPositionControl( {
 	return (
 		<ToggleGroupControl
 			label={ __( 'Image caption position' ) }
-			value={ value ?? '' }
+			value={ value }
 			disabled={ disabled }
 			onChange={ ( nextValue ) => {
 				if ( isValidImageCaptionPosition( nextValue ) ) {

@@ -18,7 +18,10 @@ import type { Block } from '@wordpress/blocks';
 import { defaultColumnsNumber, getAspectRatioAttributes } from './shared';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import { addUnavailableItem } from '../utils/add-unavailable-item';
-import { isValidImageCaptionPosition } from '../utils/image-caption-position';
+import {
+	getGalleryCaptionPosition,
+	isValidImageCaptionPosition,
+} from '../utils/image-caption-position';
 import { ImageCaptionPositionControl } from '../utils/image-caption-position-control';
 import {
 	getUpdatedLinkTargetSettings,
@@ -196,8 +199,7 @@ export default function GalleryControls( {
 	const baseColumns = isValidGalleryColumns( columns ) ? columns : undefined;
 	const baseImageCrop = typeof imageCrop === 'boolean' ? imageCrop : true;
 	// Use the implicit Overlay position for display and viewport comparisons.
-	const baseCaptionPosition =
-		captionPosition === 'outside' ? 'outside' : 'overlay';
+	const baseCaptionPosition = getGalleryCaptionPosition( captionPosition );
 	const viewportCaptionPosition = isValidImageCaptionPosition(
 		viewportStyle.captionPosition
 	)

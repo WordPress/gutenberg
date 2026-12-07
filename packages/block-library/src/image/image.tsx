@@ -57,10 +57,12 @@ import { createUpgradedEmbedBlock } from '../embed/util';
 import { isExternalImage } from './edit';
 import { Caption } from '../utils/caption';
 import {
+	getGalleryCaptionPosition,
 	isValidImageCaptionPosition,
 	type ImageCaptionPosition,
 } from '../utils/image-caption-position';
 import { ImageCaptionPositionControl } from '../utils/image-caption-position-control';
+import { getViewportGalleryStyle } from '../gallery/responsive-styles';
 import { getImageCaptionViewportStyle } from './caption-position';
 import { MediaControl } from '../utils/media-control';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
@@ -395,7 +397,7 @@ export default function Image( {
 
 	const {
 		canInsertCover,
-		isInGallery,
+		galleryAttributes,
 		imageEditing,
 		imageSizes,
 		maxWidth,
@@ -403,6 +405,7 @@ export default function Image( {
 	} = useSelect(
 		( select ) => {
 			const {
+				getBlockAttributes,
 				getBlockName,
 				getBlockRootClientId,
 				canInsertBlockType,
@@ -424,7 +427,11 @@ export default function Image( {
 				imageSizes: settings.imageSizes,
 				maxWidth: settings.maxWidth,
 				editMediaEntity: settings?.[ mediaEditKey ],
-				isInGallery: getBlockName( rootClientId ) === 'core/gallery',
+				galleryAttributes:
+					rootClientId &&
+					getBlockName( rootClientId ) === 'core/gallery'
+						? getBlockAttributes( rootClientId )
+						: null,
 				canInsertCover: canInsertBlockType(
 					'core/cover',
 					rootClientId!
@@ -756,14 +763,21 @@ export default function Image( {
 	const hasCaptionPosition = isValidImageCaptionPosition(
 		captionPositionOverride
 	);
-	const defaultCaptionPosition = isInGallery ? undefined : 'outside';
+	const defaultCaptionPosition = galleryAttributes ? undefined : 'outside';
 	const inheritedCaptionPosition =
 		viewport && isValidImageCaptionPosition( captionPosition )
 			? captionPosition
 			: defaultCaptionPosition;
+	const galleryViewportStyle = viewport
+		? getViewportGalleryStyle( galleryAttributes?.style, viewport )
+		: undefined;
+	const galleryCaptionPosition = getGalleryCaptionPosition(
+		galleryAttributes?.captionPosition,
+		galleryViewportStyle?.captionPosition
+	);
 	const requestedCaptionPosition = hasCaptionPosition
 		? captionPositionOverride
-		: inheritedCaptionPosition;
+		: ( inheritedCaptionPosition ?? galleryCaptionPosition );
 	const activeCaptionPosition = isCaptionForcedOutside
 		? 'outside'
 		: requestedCaptionPosition;
@@ -772,7 +786,10 @@ export default function Image( {
 		captionPositionHelp = __(
 			'Captions appear outside images with a custom border or the Rounded style.'
 		);
-	} else if ( activeCaptionPosition === undefined ) {
+	} else if (
+		! hasCaptionPosition &&
+		inheritedCaptionPosition === undefined
+	) {
 		captionPositionHelp = __( 'Uses the Gallery setting.' );
 	}
 	const showResolution = ! viewport && !! imageSizeOptions.length;

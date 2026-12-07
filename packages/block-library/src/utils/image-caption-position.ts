@@ -5,3 +5,13 @@ export function isValidImageCaptionPosition(
 ): value is ImageCaptionPosition {
 	return value === 'overlay' || value === 'outside';
 }
+
+export function getGalleryCaptionPosition(
+	basePosition: unknown,
+	viewportPosition?: unknown
+): ImageCaptionPosition {
+	if ( isValidImageCaptionPosition( viewportPosition ) ) {
+		return viewportPosition;
+	}
+	return basePosition === 'outside' ? 'outside' : 'overlay';
+}

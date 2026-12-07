@@ -48,7 +48,7 @@ export function isValidGalleryAspectRatio( value: unknown ): value is string {
  * @return Gallery viewport styles, or an empty object when unavailable.
  */
 export function getViewportGalleryStyle(
-	style: GalleryStyle | undefined,
+	style: unknown,
 	viewport: string
 ): GalleryViewportStyle {
 	if ( ! isObject( style ) || ! isObject( style[ viewport ] ) ) {

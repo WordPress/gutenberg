@@ -199,6 +199,9 @@ describe( 'Image caption position', () => {
 			} );
 			const options = await openCaptionPosition( mountainImage );
 
+			expect(
+				options.getByRole( 'radio', { name: 'Overlay' } )
+			).toBeChecked();
 			expect( getComputedStyle( mountainCaption ).position ).toBe(
 				'absolute'
 			);
@@ -221,6 +224,10 @@ describe( 'Image caption position', () => {
 			await page.viewport( 480, 900 );
 			const mobileOptions =
 				await openMobileCaptionPosition( mountainImage );
+			const outside = mobileOptions.getByRole( 'radio', {
+				name: 'Outside image',
+			} );
+			expect( outside ).toBeChecked();
 			await userEvent.click(
 				mobileOptions.getByRole( 'radio', { name: 'Overlay' } )
 			);
@@ -241,9 +248,7 @@ describe( 'Image caption position', () => {
 			expect( getComputedStyle( mountainCaption ).position ).toBe(
 				'static'
 			);
-			expect(
-				mobileOptions.queryByRole( 'radio', { checked: true } )
-			).not.toBeInTheDocument();
+			expect( outside ).toBeChecked();
 		}
 	);
 } );
