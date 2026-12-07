@@ -191,7 +191,7 @@ export const uninstallBlockType =
 	( block: DownloadableBlock ) =>
 	async ( { registry, dispatch }: BlockDirectoryThunkArgs ) => {
 		try {
-			const url = getPluginUrl( block ) as string;
+			const url = getPluginUrl( block );
 			await apiFetch( {
 				method: 'PUT',
 				url,
