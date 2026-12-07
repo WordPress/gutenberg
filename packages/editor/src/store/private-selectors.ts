@@ -787,8 +787,8 @@ export function getEditorIntent( state: EditorState ) {
  * Returns the user-facing reason rather than a boolean so the disabled menu
  * item, the refused shortcut, and the announcement cannot drift apart.
  *
- * @param state                             Global application state.
- * @param options                           Options.
+ * @param state                           Global application state.
+ * @param options                         Options.
  * @param options.checkPendingSuggestions Also probe the document for pending
  *                                        markers.
  *
@@ -856,7 +856,7 @@ export const getPostFieldValueWithoutProposals = createRegistrySelector(
 				return record.meta?.[ key ];
 			}
 			return record[ attribute ];
-	}
+		}
 );
 
 /**
@@ -891,7 +891,7 @@ export const isProposablePostField = createRegistrySelector(
 					postType as string,
 					getCurrentPostId( state ) as string | number
 				) as { meta?: Record< string, unknown > } | undefined
-			)?.meta;
+			 )?.meta;
 			return (
 				!! key &&
 				!! meta &&

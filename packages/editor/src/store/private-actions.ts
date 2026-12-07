@@ -1191,7 +1191,10 @@ export const restoreRevision =
  * @param proposal `{ attribute, key?, baseline, proposed }`.
  * @return Action object.
  */
-export function setPostFieldProposal( id: string, proposal: PostFieldProposal ) {
+export function setPostFieldProposal(
+	id: string,
+	proposal: PostFieldProposal
+) {
 	return { type: 'SET_POST_FIELD_PROPOSAL', id, proposal };
 }
 
