@@ -6,7 +6,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const require = createRequire( import.meta.url );
 const AdmZip = require( 'adm-zip' );
-const { fetchURL } = require( '../fetch' );
+const { requestURL } = require( '../fetch' );
 const { downloadZipSource } = require( '../download-sources' );
 let server;
 let otherServer;
@@ -37,6 +37,16 @@ beforeAll( async () => {
 			response.writeHead( 302, {
 				location: `http://127.0.0.1:${ otherServer.address().port }/plugin.zip`,
 			} );
+			response.end();
+		} else if ( request.url === '/userinfo.zip' ) {
+			response.writeHead( 302, {
+				location: `http://user:secret@127.0.0.1:${
+					server.address().port
+				}/plugin.zip`,
+			} );
+			response.end();
+		} else if ( request.url === '/loop.zip' ) {
+			response.writeHead( 302, { location: '/loop.zip' } );
 			response.end();
 		} else if ( request.url === '/plugin.zip' ) {
 			auth = request.headers.authorization;
@@ -109,12 +119,38 @@ describe( 'ZIP downloads', () => {
 		}
 	} );
 	it( 'rejects redirects to non-HTTP protocols', async () => {
-		await expect( fetchURL( base + '/data.zip' ) ).rejects.toThrow(
-			`Network request failed: ${ new URL( base ).host }`
+		await expect( requestURL( base + '/data.zip' ) ).rejects.toThrow(
+			'Unsupported URL protocol.'
 		);
 	} );
+	it( 'rejects redirects to URLs with credentials', async () => {
+		const request = requestURL( base + '/userinfo.zip' );
+		await expect( request ).rejects.toThrow(
+			'Redirect URL includes credentials.'
+		);
+		await expect( request ).rejects.not.toThrow( 'secret' );
+	} );
+	it( 'stops after 10 redirects', async () => {
+		await expect( requestURL( base + '/loop.zip' ) ).rejects.toThrow(
+			'Too many redirects.'
+		);
+	} );
+	it( 'names the host and keeps the code on network errors', async () => {
+		const closed = createServer();
+		await new Promise( ( resolve ) =>
+			closed.listen( 0, '127.0.0.1', resolve )
+		);
+		const host = `127.0.0.1:${ closed.address().port }`;
+		await new Promise( ( resolve ) => closed.close( resolve ) );
+		await expect(
+			requestURL( `http://user:secret@${ host }/plugin.zip` )
+		).rejects.toMatchObject( {
+			message: `Network request failed: ${ host }`,
+			code: 'ECONNREFUSED',
+		} );
+	} );
 	it( 'rejects malformed credentials without exposing them', async () => {
-		const request = fetchURL(
+		const request = requestURL(
 			base.replace( 'http://', 'http://user:secret%zz@' ) + '/plugin.zip'
 		);
 		await expect( request ).rejects.toThrow(
@@ -123,10 +159,10 @@ describe( 'ZIP downloads', () => {
 		await expect( request ).rejects.not.toThrow( 'secret' );
 	} );
 	it( 'drops credentials on a cross-origin redirect', async () => {
-		const response = await fetchURL(
+		const response = await requestURL(
 			base.replace( 'http://', 'http://user:pass@' ) + '/cross.zip'
 		);
-		await response.body.cancel();
+		response.resume();
 		expect( auth ).toBeUndefined();
 	} );
 } );
