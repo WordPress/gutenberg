@@ -60,7 +60,10 @@
 		},
 		"shadow": true,
 		"transform": {
-			"rotate": true
+			"rotate": true,
+			"translate": true,
+			"scale": true,
+			"fitContent": true
 		},
 		"spacing": {
 			"margin": true,

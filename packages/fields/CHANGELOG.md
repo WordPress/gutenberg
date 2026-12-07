@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `MediaEdit`: Use the `--wpds-border-radius-*` tokens for its corner radii, so it follows the `cornerRadius` setting of `ThemeProvider` ([#87492](https://github.com/WordPress/gutenberg/pull/87492)).
+
+## 0.53.0 (2026-12-02)
+
+### Internal
+
+-   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
+
 ## 0.52.0 (2026-11-18)
 
 ### Internal
