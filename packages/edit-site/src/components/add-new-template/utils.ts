@@ -40,16 +40,29 @@ function prefixSlug( prefix: string, slug: string ) {
 	return `${ prefix }-${ safeDecodeURI( slug ) }`;
 }
 
-function hasPositiveSearchTerm( search?: string ) {
+/**
+ * Mirrors `WP_Query::parse_search()` so relevance ordering is only requested
+ * when WordPress retains at least one non-excluded search term.
+ *
+ * @param search Search input string.
+ * @return Whether the search yields at least one positive term.
+ */
+export function hasPositiveSearchTerm( search?: string ) {
 	const trimmed = search?.trim();
 	if ( ! trimmed || trimmed === '0' ) {
 		return false;
 	}
-	const terms = trimmed.match( /".*?(?:"|$)|[^\s",+]+/g ) ?? [];
-	return terms.some( ( term ) => {
-		const normalized = term.replace( /^["']+|["']+$/g, '' );
-		return normalized.length > 0 && ! normalized.startsWith( '-' );
-	} );
+	const rawTerms = trimmed.match( /".*?(?:"|$)|[^\s",+]+/g ) ?? [];
+	const checked = rawTerms
+		.map( ( term ) =>
+			/^".+"$/.test( term )
+				? term.replace( /^["']+|["']+$/g, '' )
+				: term.replace( /^["' ]+|["' ]+$/g, '' )
+		)
+		.filter( ( term ) => term.length > 0 && ! /^[a-z-]$/i.test( term ) );
+	const searchTerms =
+		checked.length === 0 || checked.length > 9 ? [ trimmed ] : checked;
+	return searchTerms.some( ( term ) => ! term.startsWith( '-' ) );
 }
 
 /**
