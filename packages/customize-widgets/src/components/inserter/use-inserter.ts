@@ -23,14 +23,16 @@ export default function useInserter( inserter: InserterOuterSection ) {
 		isInserterOpened,
 		useCallback(
 			( updater: Parameters< SetIsInserterOpened >[ 0 ] ) => {
-				let isOpen = updater;
-				if ( typeof updater === 'function' ) {
-					isOpen = updater(
-						selectStore( customizeWidgetsStore ).isInserterOpened()
-					);
-				}
+				const isOpen =
+					typeof updater === 'function'
+						? updater(
+								selectStore(
+									customizeWidgetsStore
+								).isInserterOpened()
+							)
+						: updater;
 
-				setIsInserterOpened( isOpen as boolean );
+				setIsInserterOpened( isOpen );
 			},
 			[ setIsInserterOpened ]
 		),
