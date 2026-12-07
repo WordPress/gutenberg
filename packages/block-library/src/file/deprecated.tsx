@@ -4,7 +4,7 @@ import {
 	RichText,
 	useBlockProps,
 } from '@wordpress/block-editor';
-import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type { BlockDeprecation } from '@wordpress/blocks';
 import { __, sprintf } from '@wordpress/i18n';
 import type { FileAttributes } from './types';
 
@@ -122,7 +122,7 @@ const v5: BlockDeprecation< FileAttributes, FileAttributes > = {
 			},
 		},
 		interactivity: true,
-	} as BlockSupports,
+	},
 	save( { attributes } ) {
 		const {
 			href,
@@ -308,7 +308,7 @@ const v4: BlockDeprecation< FileAttributes, FileAttributes > = {
 			},
 		},
 		interactivity: true,
-	} as BlockSupports,
+	},
 	save( { attributes } ) {
 		const {
 			href,

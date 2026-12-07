@@ -30,7 +30,7 @@ vi.mock( import( '../../../lock-unlock' ), ( () => ( {
 	unlock: ( object: unknown ) => object,
 } ) ) as any );
 
-const { entityContainsSnapshot } = coreDataPrivateApis as unknown as {
+const { entityContainsSnapshot } = coreDataPrivateApis as {
 	entityContainsSnapshot: ( ...args: any[] ) => boolean;
 };
 

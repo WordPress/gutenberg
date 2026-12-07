@@ -4,6 +4,8 @@
 
 ### Bug Fixes
 
+-   `pasteHandler`: Return text instead of a Math block for a LaTeX formula in `INLINE` mode ([#87874](https://github.com/WordPress/gutenberg/pull/87874)).
+-   Fix incomplete `BlockConfiguration` and `BlockSupports` types ([#88154](https://github.com/WordPress/gutenberg/pull/88154)).
 -   `switchToBlockType`: Always pass the original blocks to the `blocks.switchToBlockType.transformedBlock` filter as an array, also when the function gets a single block object. Before, a block changed this way (for example a heading changed to a paragraph with Backspace) lost its color, font size, CSS class and metadata ([#88112](https://github.com/WordPress/gutenberg/pull/88112)).
 
 ## 17.3.0 (2026-12-02)
