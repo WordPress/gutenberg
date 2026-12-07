@@ -110,7 +110,10 @@ async function requestURL( input ) {
 			throw new Error( 'Too many redirects.' );
 		}
 		try {
-			url = new URL( response.headers.location, url );
+			url = new URL(
+				Buffer.from( response.headers.location, 'latin1' ).toString(),
+				url
+			);
 		} catch {
 			throw new Error( 'Invalid redirect URL.' );
 		}
