@@ -14,7 +14,6 @@ import { store as noticesStore } from '@wordpress/notices';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { createBlock, getBlockType } from '@wordpress/blocks';
-// @ts-expect-error No exported types.
 import { __experimentalGetCoreBlocks } from '@wordpress/block-library';
 import { RichTextData } from '@wordpress/rich-text';
 import SuggestionAdditionKeyboard from '../suggestion-addition-keyboard';
@@ -57,7 +56,7 @@ beforeAll( () => {
 		if ( ! getBlockType( name ) ) {
 			__experimentalGetCoreBlocks()
 				.find( ( block: any ) => block.name === name )
-				.init();
+				?.init();
 		}
 	}
 	registerSuggestionFormat();
