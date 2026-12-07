@@ -9,6 +9,7 @@
 
 ### Bug Fixes
 
+-   Gallery: Show a saved Aspect ratio written another way, such as `1/1`, as the option with the same ratio, such as "Square - 1:1", instead of as "(unavailable)" ([#88183](https://github.com/WordPress/gutenberg/pull/88183)).
 -   Comment Template: Key comment list items by `commentId` instead of array index ([#88126](https://github.com/WordPress/gutenberg/pull/88126)).
 -   Latest Posts: Apply the block's excerpt length setting on the front end and in the editor preview even when a theme or plugin filters `excerpt_length` ([#87521](https://github.com/WordPress/gutenberg/pull/87521)).
 -   Comment Date: Show the comment date in the selected date format in the editor, instead of the raw date string ([#88034](https://github.com/WordPress/gutenberg/pull/88034)).
@@ -26,7 +27,6 @@
 -   Gallery: When the theme no longer offers the saved Aspect ratio, such as after a theme switch, show it as a disabled "(unavailable)" option instead of "Original", and keep the control shown when no other ratios are left ([#87992](https://github.com/WordPress/gutenberg/pull/87992)).
 -   Image: Keep a one-line caption in the lightbox from showing a scrollbar, by leaving room for it below the image ([#88046](https://github.com/WordPress/gutenberg/pull/88046)).
 -   Cover: Make the resize handle read and update the minimum height of the selected viewport when responsive editing is on ([#87951](https://github.com/WordPress/gutenberg/pull/87951)).
--   Gallery: Show a saved Aspect ratio written another way, such as `1/1`, as the option with the same ratio, such as "Square - 1:1", instead of as "(unavailable)" ([#87260](https://github.com/WordPress/gutenberg/issues/87260)).
 
 ## 12.3.0 (2026-12-02)
 
