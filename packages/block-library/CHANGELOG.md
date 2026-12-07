@@ -9,6 +9,7 @@
 
 ### Bug Fixes
 
+-   Playlist: Show the Order setting as "Custom" when the tracks are not sorted by title, and sort them when either order is chosen, including the one shown before ([#88161](https://github.com/WordPress/gutenberg/pull/88161)).
 -   Comment Template: Key comment list items by `commentId` instead of array index ([#88126](https://github.com/WordPress/gutenberg/pull/88126)).
 -   Latest Posts: Apply the block's excerpt length setting on the front end and in the editor preview even when a theme or plugin filters `excerpt_length` ([#87521](https://github.com/WordPress/gutenberg/pull/87521)).
 -   Comment Date: Show the comment date in the selected date format in the editor, instead of the raw date string ([#88034](https://github.com/WordPress/gutenberg/pull/88034)).
