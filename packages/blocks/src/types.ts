@@ -687,7 +687,7 @@ export interface BlockType<
 		/**
 		 * Transforms from this block type to another block type.
 		 */
-		to?: BlockTransform[];
+		to?: BlockTransform< Attributes >[];
 		/**
 		 * Returns the blocks that replace this block when it is ungrouped.
 		 */
@@ -1212,7 +1212,7 @@ export interface BlockSupports {
 	 *
 	 * (default) false
 	 */
-	ariaLabel?: boolean;
+	ariaLabel?: boolean | { __experimentalSkipSerialization?: boolean };
 
 	/**
 	 * This value signals that a block supports background
@@ -1474,7 +1474,7 @@ export interface BlockSupports {
 	 *
 	 * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#shadow
 	 */
-	shadow?: boolean;
+	shadow?: boolean | { __experimentalSkipSerialization?: boolean };
 
 	/**
 	 * This value signals that a block supports some of the CSS style
@@ -1593,10 +1593,7 @@ export interface BlockEditProps<
 export type BlockConfiguration<
 	Attributes extends Record< string, unknown > = Record< string, unknown >,
 > = Partial< Omit< BlockType< Attributes >, 'icon' | 'name' > > &
-	Pick<
-		BlockType< Attributes >,
-		'attributes' | 'category' | 'title' | 'name'
-	> & {
+	Pick< BlockType< Attributes >, 'category' | 'title' | 'name' > & {
 		icon?: BlockTypeIcon;
 	};
 
