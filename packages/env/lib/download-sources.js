@@ -144,9 +144,12 @@ async function downloadZipSource( source, { onProgress, spinner, debug } ) {
 	try {
 		await pipeline( ...streams, fs.createWriteStream( zipName ) );
 	} catch ( error ) {
-		throw new Error( `Download failed: ${ new URL( source.url ).host }`, {
-			cause: error,
-		} );
+		throw new Error(
+			`Download failed: ${ new URL( source.url ).host }: ${
+				error.message
+			}`,
+			{ cause: error }
+		);
 	}
 	onProgress( 1 );
 
