@@ -19,11 +19,7 @@ export default function WelcomeGuide() {
 	const { set: setPreference } = useDispatch( preferencesStore );
 
 	const widgetAreas = useSelect(
-		( select ) =>
-			select( editWidgetsStore ).getWidgetAreas(
-				// @ts-expect-error `getWidgetAreas` takes no arguments, but they are part of the key its resolver runs under.
-				{ per_page: -1 }
-			),
+		( select ) => select( editWidgetsStore ).getWidgetAreas(),
 		[]
 	);
 
