@@ -475,7 +475,7 @@ _Parameters_
 
 - _obj_ `{ editableContentElement: HTMLElement | null; settings?: UseAnchorSettings; }`: Named parameters.
 - _obj.editableContentElement_ `HTMLElement | null`: The element containing the editable content.
-- _obj.settings_ `UseAnchorSettings`: The format type's settings, or only its `tagName` and `className`, with an optional `isActive` flag.
+- _obj.settings_ `UseAnchorSettings`: The tag name and class name of the format element to anchor to, and whether the format is active.
 
 _Returns_
 

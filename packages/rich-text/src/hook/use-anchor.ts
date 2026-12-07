@@ -1,7 +1,6 @@
 import { usePrevious } from '@wordpress/compose';
 import { useState, useLayoutEffect } from '@wordpress/element';
 import { getRectangleFromRange } from '@wordpress/dom';
-import type { FormatType } from '../types';
 import { ownsSelection } from '../owns-selection';
 
 /**
@@ -161,17 +160,22 @@ function getAnchor(
 }
 
 /**
- * The properties of a format type's settings that `useAnchor` reads. A full
- * `FormatType` can be passed, but only these properties are needed.
+ * The settings `useAnchor` reads to find the format element to anchor to.
  */
-type UseAnchorSettings = Pick< FormatType, 'tagName' > &
-	Partial< Pick< FormatType, 'className' > > & {
-		/**
-		 * Whether the format is active. A change in this value updates the
-		 * anchor, e.g. when a link is created or a color is removed.
-		 */
-		isActive?: boolean;
-	};
+type UseAnchorSettings = {
+	/**
+	 * The tag name of the format element.
+	 */
+	tagName: string;
+	/**
+	 * The class name of the format element.
+	 */
+	className?: string | null;
+	/**
+	 * Whether the format is active. A change in this value updates the anchor.
+	 */
+	isActive?: boolean;
+};
 
 const DEFAULT_SETTINGS: UseAnchorSettings = {
 	tagName: '',
@@ -186,9 +190,9 @@ const DEFAULT_SETTINGS: UseAnchorSettings = {
  *
  * @param obj                        Named parameters.
  * @param obj.editableContentElement The element containing the editable content.
- * @param obj.settings               The format type's settings, or only its
- *                                   `tagName` and `className`, with an optional
- *                                   `isActive` flag.
+ * @param obj.settings               The tag name and class name of the
+ *                                   format element to anchor to, and whether
+ *                                   the format is active.
  * @return                           The active element or selection range.
  */
 export function useAnchor( {
