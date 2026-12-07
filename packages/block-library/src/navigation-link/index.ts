@@ -71,8 +71,7 @@ export const init = () => {
 
 	return initBlock( {
 		name,
-		metadata:
-			metadata as BlockModule< NavigationLinkAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );
 };

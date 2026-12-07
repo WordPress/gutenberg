@@ -19,7 +19,7 @@ export const init = () => {
 	registerFormatType( formatName, format );
 	initBlock( {
 		name,
-		metadata: metadata as unknown as BlockModule[ 'metadata' ],
+		metadata,
 		settings,
 	} );
 };

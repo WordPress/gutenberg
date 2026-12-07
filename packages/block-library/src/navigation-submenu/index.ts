@@ -18,12 +18,12 @@ export { metadata, name };
 
 export const settings: BlockModule< NavigationSubmenuAttributes >[ 'settings' ] =
 	{
-		icon: ( ( { context }: NavigationSubmenuIconContext ) => {
+		icon: ( { context }: NavigationSubmenuIconContext ) => {
 			if ( context === 'list-view' ) {
 				return page;
 			}
 			return addSubmenu;
-		} ) as BlockConfiguration< NavigationSubmenuAttributes >[ 'icon' ],
+		},
 		__experimentalLabel( attributes, { context } ) {
 			const { label } = attributes;
 
@@ -57,7 +57,6 @@ export const settings: BlockModule< NavigationSubmenuAttributes >[ 'settings' ] 
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< NavigationSubmenuAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );

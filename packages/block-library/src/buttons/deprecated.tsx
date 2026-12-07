@@ -87,7 +87,7 @@ const deprecated: BlockDeprecation< ButtonsAttributes >[] = [
 		supports: {
 			align: [ 'center', 'left', 'right' ],
 			anchor: true,
-		} as BlockSupports,
+		},
 		save() {
 			return (
 				<div>

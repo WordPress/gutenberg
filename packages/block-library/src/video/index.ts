@@ -31,7 +31,6 @@ export const settings: BlockModule< VideoAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< VideoAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );

@@ -1040,15 +1040,15 @@ const deprecated: BlockDeprecation<
 	ButtonDeprecatedAttributes,
 	ButtonDeprecatedAttributes
 >[] = [
-	v14 as unknown as BlockDeprecation<
+	v14 as BlockDeprecation<
 		ButtonDeprecatedAttributes,
 		ButtonDeprecatedAttributes
 	>,
-	v13 as unknown as BlockDeprecation<
+	v13 as BlockDeprecation<
 		ButtonDeprecatedAttributes,
 		ButtonDeprecatedAttributes
 	>,
-	v12 as unknown as BlockDeprecation<
+	v12 as BlockDeprecation<
 		ButtonDeprecatedAttributes,
 		ButtonDeprecatedAttributes
 	>,
