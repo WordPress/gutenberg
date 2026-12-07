@@ -31,9 +31,9 @@
 
 	&::after {
 		content: "";
-		width: $border-width;
-		height: $grid-unit-30;
-		background-color: $gray-300;
+		width: var(--wpds-border-width-xs);
+		height: var(--wpds-dimension-size-sm);
+		background-color: var(--wpds-color-stroke-surface-neutral-weak);
 		margin-right: $grid-unit - $border-width;
 	}
 
