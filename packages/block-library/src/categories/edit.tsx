@@ -23,6 +23,7 @@ import { SelectControl, VisuallyHidden } from '@wordpress/ui';
 import { store as noticeStore } from '@wordpress/notices';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import { addUnavailableItem } from '../utils/add-unavailable-item';
 import type { CategoriesAttributes } from './types';
 
 export default function CategoriesEdit( {
@@ -49,12 +50,15 @@ export default function CategoriesEdit( {
 	} = useEntityRecords< Taxonomy >( 'root', 'taxonomy', { per_page: -1 } );
 
 	const taxonomies = allTaxonomies?.filter( ( t ) => t.visibility.public );
-	const taxonomyItems = ( taxonomies ?? [] ).map( ( t ) => ( {
-		label: t.name,
-		value: t.slug,
-	} ) );
+	const taxonomyItems = addUnavailableItem(
+		taxonomies?.map( ( t ) => ( {
+			label: t.name,
+			value: t.slug,
+		} ) ),
+		taxonomySlug
+	);
 
-	const taxonomy = taxonomies?.find( ( t ) => t.slug === taxonomySlug );
+	const taxonomy = allTaxonomies?.find( ( t ) => t.slug === taxonomySlug );
 
 	const isHierarchicalTaxonomy =
 		! isResolvingTaxonomies && taxonomy?.hierarchical;
@@ -232,7 +236,7 @@ export default function CategoriesEdit( {
 					} }
 					dropdownMenuProps={ dropdownMenuProps }
 				>
-					{ taxonomyItems.length > 0 && (
+					{ !! taxonomies?.length && (
 						<ToolsPanelItem
 							hasValue={ () => {
 								return taxonomySlug !== 'category';
@@ -249,7 +253,7 @@ export default function CategoriesEdit( {
 								value={
 									taxonomyItems.find(
 										( item ) => item.value === taxonomySlug
-									) ?? taxonomyItems[ 0 ]
+									) ?? null
 								}
 								onValueChange={ ( item ) =>
 									item &&
@@ -361,7 +365,7 @@ export default function CategoriesEdit( {
 				</Placeholder>
 			) }
 			{ ! isResolving && categories?.length === 0 && (
-				<p>{ taxonomy!.labels.no_terms }</p>
+				<p>{ taxonomy?.labels?.no_terms ?? __( 'No terms found.' ) }</p>
 			) }
 			{ ! isResolving &&
 				categories?.length! > 0 &&

@@ -190,7 +190,7 @@ export function AutocompleterUI( {
 			<Popover
 				offset={ 8 }
 				focusOnMount={ false }
-				placement="top-start"
+				placement="bottom-start"
 				className="components-autocomplete__popover"
 				anchor={ popoverAnchor }
 				ref={ popoverRefs }

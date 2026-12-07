@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Migrate the Options menu to `Menu` from `@wordpress/ui` ([#87622](https://github.com/WordPress/gutenberg/pull/87622)).
+-   Add TypeScript type declarations (`build-types`) to package exports ([#88125](https://github.com/WordPress/gutenberg/pull/88125)).
+
+## 7.3.0 (2026-12-02)
+
 ### Bug Fixes
 
 -   Save widget areas in sequence so overlapping requests cannot move widgets to Inactive Widgets ([#87445](https://github.com/WordPress/gutenberg/pull/87445)).

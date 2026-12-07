@@ -2,16 +2,6 @@
 	"comment": "The direct-import counterpart of the lock-unlock entries lives in tools/eslint/suppressions.json (no-restricted-imports). The two lists are enforced independently — a stale entry fails CI in each — but a package dropping private APIs needs an edit in both.",
 	"exceptions": [
 		{
-			"comment": "ThemeProvider falls back to the WP 7.2 theme/ui private APIs when the public API is unavailable. Remove when the fallback is deleted (scheduled for WP 7.3; see the TODO in the file).",
-			"package": "dataviews",
-			"via": "packages/ui/src/utils/theme-provider.ts"
-		},
-		{
-			"comment": "ThemeProvider falls back to the WP 7.2 theme/ui private APIs when the public API is unavailable. Remove when the fallback is deleted (scheduled for WP 7.3; see the TODO in the file).",
-			"package": "fields",
-			"via": "packages/ui/src/utils/theme-provider.ts"
-		},
-		{
 			"comment": "Depends on @wordpress/core-data, whose internals unlock private APIs across api-fetch, blocks, block-editor, and global-styles-engine. Remove when the core-data dependency is dropped or those internals stop using private APIs.",
 			"package": "fields",
 			"via": "packages/core-data/src/index.ts"
@@ -40,11 +30,6 @@
 			"comment": "Depends on @wordpress/blocks, whose store unlocks private APIs internally. Remove when blocks' store no longer does.",
 			"package": "global-styles-engine",
 			"via": "packages/blocks/src/index.ts"
-		},
-		{
-			"comment": "ThemeProvider falls back to the WP 7.2 theme/ui private APIs when the public API is unavailable. Remove when the fallback is deleted (scheduled for WP 7.3; see the TODO in the file).",
-			"package": "global-styles-ui",
-			"via": "packages/ui/src/utils/theme-provider.ts"
 		},
 		{
 			"comment": "Depends on @wordpress/blocks, whose store unlocks private APIs internally (and pulls rich-text, reviving the components/compose private registries). Remove when those internals stop using private APIs.",
@@ -82,11 +67,6 @@
 			"via": "packages/global-styles-ui/src/lock-unlock.ts"
 		},
 		{
-			"comment": "ThemeProvider falls back to the WP 7.2 theme/ui private APIs when the public API is unavailable. Remove when the fallback is deleted (scheduled for WP 7.3; see the TODO in the file).",
-			"package": "media-editor",
-			"via": "packages/ui/src/utils/theme-provider.ts"
-		},
-		{
 			"comment": "Depends on @wordpress/core-data, whose internals unlock private APIs across api-fetch, blocks, block-editor, and global-styles-engine. Remove when the core-data dependency is dropped or those internals stop using private APIs.",
 			"package": "media-editor",
 			"via": "packages/core-data/src/index.ts"
@@ -102,11 +82,6 @@
 			"via": "packages/media-editor/src/lock-unlock.ts"
 		},
 		{
-			"comment": "ThemeProvider falls back to the WP 7.2 theme/ui private APIs when the public API is unavailable. Remove when the fallback is deleted (scheduled for WP 7.3; see the TODO in the file).",
-			"package": "media-fields",
-			"via": "packages/ui/src/utils/theme-provider.ts"
-		},
-		{
 			"comment": "Depends on @wordpress/core-data, whose internals unlock private APIs across api-fetch, blocks, block-editor, and global-styles-engine. Remove when the core-data dependency is dropped or those internals stop using private APIs.",
 			"package": "media-fields",
 			"via": "packages/core-data/src/index.ts"
@@ -117,11 +92,6 @@
 			"via": "packages/api-fetch/src/index.ts"
 		},
 		{
-			"comment": "ThemeProvider falls back to the WP 7.2 theme/ui private APIs when the public API is unavailable. Remove when the fallback is deleted (scheduled for WP 7.3; see the TODO in the file).",
-			"package": "ui",
-			"via": "packages/ui/src/utils/theme-provider.ts"
-		},
-		{
 			"comment": "Depends on @wordpress/core-data, whose internals unlock private APIs across api-fetch, blocks, block-editor, and global-styles-engine. Remove when the core-data dependency is dropped or those internals stop using private APIs.",
 			"package": "views",
 			"via": "packages/core-data/src/index.ts"
@@ -130,11 +100,6 @@
 			"comment": "The package's own private cross-package API usage, tracked file-by-file by the private-apis lint suppressions. Remove when the package stops using private APIs.",
 			"package": "views",
 			"via": "packages/views/src/lock-unlock.ts"
-		},
-		{
-			"comment": "ThemeProvider falls back to the WP 7.2 theme/ui private APIs when the public API is unavailable. Remove when the fallback is deleted (scheduled for WP 7.3; see the TODO in the file).",
-			"package": "widget-dashboard",
-			"via": "packages/ui/src/utils/theme-provider.ts"
 		},
 		{
 			"comment": "Depends on @wordpress/commands, whose store and private surface use private APIs. Remove when commands no longer does or the dependency is dropped.",

@@ -17,7 +17,6 @@ export default function RevisionsView() {
 				lastRevisionId: getCurrentPostLastRevisionId(),
 				revisionsCount: getCurrentPostRevisionsCount(),
 				disableVisualRevisions:
-					// @ts-expect-error Editor settings are typed as a bare `Object`.
 					!! getEditorSettings().disableVisualRevisions,
 			};
 		}, [] );

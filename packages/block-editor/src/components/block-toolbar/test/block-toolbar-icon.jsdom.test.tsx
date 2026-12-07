@@ -25,7 +25,7 @@ vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => {
 								: 'Group',
 						icon: `${ name }-icon`,
 					}
-				: undefined ) as unknown as typeof getBlockType,
+				: undefined ) as typeof getBlockType,
 	};
 } );
 vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
@@ -47,7 +47,7 @@ vi.mock( import( '../../block-icon' ), () => ( {
 	// Renders the icon as text, which the test icons are.
 	default: ( ( { icon }: { icon: ReactNode } ) => (
 		<span data-testid="block-icon">{ icon }</span>
-	) ) as unknown as typeof BlockIcon,
+	) ) as typeof BlockIcon,
 } ) );
 vi.mock( import( '../../block-switcher' ), () => ( {
 	// Takes the props the switcher uses as a plain component.
@@ -66,7 +66,7 @@ vi.mock( import( '../pattern-overrides-dropdown' ), () => ( {
 } ) );
 
 // The mocked hook returns what each test sets up.
-const mockedUseSelect = useSelect as unknown as Mock<
+const mockedUseSelect = useSelect as Mock<
 	( mapSelect: ( select: unknown ) => unknown ) => unknown
 >;
 
