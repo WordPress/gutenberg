@@ -1,4 +1,6 @@
 const {
+	chmod,
+	chown,
 	mkdtemp,
 	readFile,
 	realpath,
@@ -6,7 +8,6 @@ const {
 	rm,
 	stat,
 	writeFile,
-	chmod,
 } = require( 'node:fs/promises' );
 const { dirname, join } = require( 'node:path' );
 const { command } = require( 'execa' );
@@ -36,20 +37,17 @@ async function writePackageJSON( rootDirectory, manifest ) {
 		}
 	}
 
-	let destination = join( rootDirectory, 'package.json' );
-	let indent = '\t';
-	let mode;
-
-	try {
-		destination = await realpath( destination );
-		const existing = await readFile( destination, 'utf8' );
-		indent = existing.match( /^([\t ]+)"[^\n]*":/m )?.[ 1 ] ?? '';
-		( { mode } = await stat( destination ) );
-	} catch ( readError ) {
-		if ( readError.code !== 'ENOENT' ) {
-			throw readError;
-		}
-	}
+	const manifestPath = join( rootDirectory, 'package.json' );
+	const destination = await realpath( manifestPath ).catch(
+		() => manifestPath
+	);
+	const [ existing, metadata ] = await Promise.all( [
+		readFile( destination, 'utf8' ).catch( () => null ),
+		stat( destination ).catch( () => null ),
+	] );
+	const indent = existing
+		? ( existing.match( /^([\t ]+)"[^\n]*":/m )?.[ 1 ] ?? '' )
+		: '\t';
 
 	const temporaryDirectory = await mkdtemp(
 		join( dirname( destination ), '.package-json-' )
@@ -61,8 +59,11 @@ async function writePackageJSON( rootDirectory, manifest ) {
 			JSON.stringify( manifest, null, indent ) + '\n',
 			{ flush: true }
 		);
-		if ( mode !== undefined ) {
-			await chmod( temporaryFile, mode );
+		if ( metadata ) {
+			if ( process.getuid ) {
+				await chown( temporaryFile, metadata.uid, metadata.gid );
+			}
+			await chmod( temporaryFile, metadata.mode );
 		}
 		await rename( temporaryFile, destination );
 	} finally {
