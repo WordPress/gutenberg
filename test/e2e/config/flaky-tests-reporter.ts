@@ -6,9 +6,9 @@
  *   but displayed as **passed** in the original test suite.
  * - If it fail all 3 times, then it's a **failed** test.
  */
-import fs from 'fs';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
 import type { Reporter, TestCase, TestResult } from '@playwright/test/reporter';
-import filenamify from 'filenamify';
 
 type FormattedTestResult = Omit< TestResult, 'steps' >;
 
@@ -47,14 +47,15 @@ class FlakyTestsReporter implements Reporter {
 	onTestEnd( test: TestCase, testCaseResult: TestResult ) {
 		const testPath = test.location.file;
 		const testTitle = test.title;
+		const testId = test.id;
 
 		switch ( test.outcome() ) {
 			case 'unexpected': {
-				if ( ! this.failingTestCaseResults.has( testTitle ) ) {
-					this.failingTestCaseResults.set( testTitle, [] );
+				if ( ! this.failingTestCaseResults.has( testId ) ) {
+					this.failingTestCaseResults.set( testId, [] );
 				}
 				this.failingTestCaseResults
-					.get( testTitle )!
+					.get( testId )!
 					.push( formatTestResult( testCaseResult ) );
 				break;
 			}
@@ -63,14 +64,18 @@ class FlakyTestsReporter implements Reporter {
 					? `${ testTitle } (${ reportLabel })`
 					: testTitle;
 
+				const reportId = createHash( 'sha256' )
+					.update( JSON.stringify( [ testId, reportLabel ?? '' ] ) )
+					.digest( 'hex' );
+
 				fs.writeFileSync(
-					`flaky-tests/${ filenamify( reportedTitle ) }.json`,
+					`flaky-tests/${ reportId }.json`,
 					JSON.stringify( {
 						version: 1,
 						runner: '@playwright/test',
 						title: reportedTitle,
 						path: testPath,
-						results: this.failingTestCaseResults.get( testTitle ),
+						results: this.failingTestCaseResults.get( testId ),
 					} ),
 					'utf-8'
 				);
