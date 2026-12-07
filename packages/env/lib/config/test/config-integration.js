@@ -67,8 +67,6 @@ describe( 'Config Integration', () => {
 			'fetch',
 			vi.fn().mockResolvedValue( {
 				ok: true,
-				status: 200,
-				headers: new Headers(),
 				json: async () => ( {
 					'1.0': 'insecure',
 					'99.1.1': 'outdated',
