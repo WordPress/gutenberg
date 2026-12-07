@@ -369,6 +369,8 @@ function block_core_table_of_contents_build_list_items( $nested_headings, $list_
 /**
  * Renders the table of contents block from current post headings.
  *
+ * @global string[] $wp_current_filter Stores the list of current filters with the current one last.
+ *
  * @param array         $attributes Attributes of the block being rendered.
  * @param string        $content    Content of the block being rendered.
  * @param WP_Block|null $block      Block instance.
