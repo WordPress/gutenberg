@@ -4,7 +4,7 @@ import {
 	RichText,
 	useBlockProps,
 } from '@wordpress/block-editor';
-import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type { BlockDeprecation } from '@wordpress/blocks';
 import migrateTextAlignAttributeToBlockSupport from '../utils/migrate-text-align';
 import type {
 	DeprecatedHeadingAttributes,
@@ -263,7 +263,7 @@ const v5: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 		__experimentalSelector: 'h1,h2,h3,h4,h5,h6',
 		__unstablePasteTextInline: true,
 		__experimentalSlashInserter: true,
-	} as BlockSupports,
+	},
 	attributes: {
 		textAlign: {
 			type: 'string',
@@ -347,7 +347,7 @@ const v6: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 		interactivity: {
 			clientNavigation: true,
 		},
-	} as BlockSupports,
+	},
 	attributes: {
 		textAlign: {
 			type: 'string',
