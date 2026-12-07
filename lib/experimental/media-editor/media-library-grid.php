@@ -230,14 +230,17 @@ function gutenberg_media_editor_print_grid_script() {
 		return loading;
 	}
 
-	// Start loading on the first sign of interest in an item, so the first
-	// open usually finds the media editor ready.
+	// Start loading on the first sign of interest in an item the user can
+	// edit, so the first open usually finds the media editor ready. Items
+	// without `editLink` open the core modal, which needs nothing.
 	function prefetch( event ) {
-		if ( event.target.closest && event.target.closest( ITEM_SELECTOR ) ) {
-			document.removeEventListener( 'pointerover', prefetch );
-			document.removeEventListener( 'focusin', prefetch );
-			loadMediaEditor().catch( function () {} );
+		var item = event.target.closest && event.target.closest( ITEM_SELECTOR );
+		if ( ! item || ! media.attachment( item.getAttribute( 'data-id' ) ).get( 'editLink' ) ) {
+			return;
 		}
+		document.removeEventListener( 'pointerover', prefetch );
+		document.removeEventListener( 'focusin', prefetch );
+		loadMediaEditor().catch( function () {} );
 	}
 	document.addEventListener( 'pointerover', prefetch );
 	document.addEventListener( 'focusin', prefetch );
