@@ -503,4 +503,38 @@ describe( 'local edits that would remove a router region', () => {
 		).toBe( true );
 		expect( document.querySelector( '[data-testid="new"]' ) ).not.toBeNull();
 	} );
+
+	it( 'rejects markup for a router region the router already manages', async () => {
+		const regionId = 'test-r-already-managed';
+		document.body.innerHTML = `<div data-wp-interactive="${ NS }"><main data-testid="host"><div data-testid="region" data-wp-router-region="${ regionId }"><p>ssr</p></div><div data-testid="sink"></div></main></div>`;
+		await hydrateRegions();
+		await flush();
+
+		navigateRegion( regionId, [ h( 'p', null, 'navigated' ) ] );
+		await flush();
+		const sink = document.querySelector(
+			'[data-testid="sink"]'
+		) as HTMLElement;
+		const markup = `<div data-testid="inserted" data-wp-router-region="${ regionId }"><p>inserted</p></div>`;
+
+		expect( renderHTML( sink, markup ) ).toBe( false );
+		expect( sink ).toBeEmptyDOMElement();
+	} );
+
+	it( 'inserts markup for a router region the router has not seen', async () => {
+		const regionId = 'test-r-new-region';
+		document.body.innerHTML = `<div data-wp-interactive="${ NS }"><main data-testid="host"><div data-testid="sink"></div></main></div>`;
+		await hydrateRegions();
+		await flush();
+
+		const sink = document.querySelector(
+			'[data-testid="sink"]'
+		) as HTMLElement;
+		const markup = `<div data-testid="inserted" data-wp-router-region="${ regionId }"><p>inserted</p></div>`;
+
+		expect( renderHTML( sink, markup, { mode: 'inner' } ) ).toBe( true );
+		expect( sink.querySelector( '[data-testid="inserted"]' ) ).toHaveTextContent(
+			'inserted'
+		);
+	} );
 } );
