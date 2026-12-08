@@ -436,3 +436,38 @@ describe( 'updateRegion', () => {
 		expect( document.querySelector( '[data-testid="region"]' ) ).toBeNull();
 	} );
 } );
+
+describe( 'local edits that would remove a router region', () => {
+	it( 'rejects inner on the parent of a hidden region and renders it again on the next navigation', async () => {
+		const regionId = 'test-r-hidden-removal';
+		document.body.innerHTML = `<div data-wp-interactive="${ NS }"><main data-testid="host"><div data-testid="region" data-wp-router-region="${ regionId }"><p>ssr</p></div></main></div>`;
+		await hydrateRegions();
+		await flush();
+
+		// A navigation that no longer includes the region nulls its signal,
+		// so the directive renders nothing and its element leaves the DOM.
+		routerRegions.get( regionId )!.value = null;
+		await flush();
+		const host = document.querySelector(
+			'[data-testid="host"]'
+		) as HTMLElement;
+		expect( host.querySelector( '[data-testid="region"]' ) ).toBeNull();
+
+		// The region's directive is still mounted in the island tree, so a
+		// local edit that would unmount it must be rejected even though the
+		// live DOM no longer contains its element.
+		expect(
+			renderHTML( host, '<p data-testid="local">local</p>', {
+				mode: 'inner',
+			} )
+		).toBe( false );
+		expect( host ).not.toHaveTextContent( 'local' );
+
+		// The region is still registered, so navigating back renders it.
+		navigateRegion( regionId, [ h( 'p', null, 'back' ) ] );
+		await flush();
+		expect(
+			document.querySelector( '[data-testid="region"]' )
+		).toHaveTextContent( 'back' );
+	} );
+} );
