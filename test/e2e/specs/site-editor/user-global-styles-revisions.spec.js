@@ -175,102 +175,6 @@ test.describe( 'Style Revisions', () => {
 		).toBeVisible();
 	} );
 
-	test( 'should preview revisions from the Styles panel without leaving it', async ( {
-		admin,
-		editor,
-		page,
-		userGlobalStylesRevisions,
-	} ) => {
-		await userGlobalStylesRevisions.saveRevision( stylesPostId, {
-			color: { background: 'blue' },
-		} );
-		await userGlobalStylesRevisions.saveRevision( stylesPostId, {
-			color: { background: 'red' },
-		} );
-
-		await admin.visitSiteEditor();
-		if ( isSiteEditorV2 ) {
-			await page.getByRole( 'link', { name: 'Styles' } ).click();
-		} else {
-			await page
-				.getByRole( 'region', { name: 'Navigation' } )
-				.getByRole( 'button', { name: 'Styles' } )
-				.click();
-
-			// wait for the editor canvas to be ready (to contain a block)
-			await editor.canvas.locator( '.wp-block' ).first().waitFor();
-		}
-		await page
-			.getByRole( 'region', { name: 'Styles' } )
-			.getByRole( 'button', { name: 'Revisions', exact: true } )
-			.click();
-		await expect(
-			page.getByLabel( 'Global styles revisions list' )
-		).toBeVisible();
-
-		// Revisions are listed newest first, so the second one is the blue
-		// background saved before the current red one.
-		await page
-			.getByRole( 'option', { name: /^Changes saved by / } )
-			.nth( 1 )
-			.click();
-		await expect(
-			page.frameLocator( '[name="revisions"]' ).locator( 'body' )
-		).toHaveCSS( 'background-color', 'rgb(0, 0, 255)' );
-
-		// The revisions stay in the Styles panel rather than opening the
-		// editor.
-		await expect( page ).not.toHaveURL( /canvas=edit/ );
-	} );
-
-	test( 'should show the selected revision in the style book from the Styles panel', async ( {
-		admin,
-		page,
-		userGlobalStylesRevisions,
-	} ) => {
-		await userGlobalStylesRevisions.saveRevision( stylesPostId, {
-			color: { background: 'blue' },
-		} );
-		await userGlobalStylesRevisions.saveRevision( stylesPostId, {
-			color: { background: 'red' },
-		} );
-
-		await admin.visitSiteEditor();
-		if ( isSiteEditorV2 ) {
-			await page.getByRole( 'link', { name: 'Styles' } ).click();
-		} else {
-			await page
-				.getByRole( 'region', { name: 'Navigation' } )
-				.getByRole( 'button', { name: 'Styles' } )
-				.click();
-		}
-		const stylesPanel = page.getByRole( 'region', { name: 'Styles' } );
-		await stylesPanel
-			.getByRole( 'button', { name: 'Style Book', exact: true } )
-			.click();
-		const styleBookBody = page
-			.frameLocator( '[name="style-book-canvas"]' )
-			.locator( 'body' );
-		await expect( styleBookBody ).toHaveCSS(
-			'background-color',
-			'rgb(255, 0, 0)'
-		);
-
-		await stylesPanel
-			.getByRole( 'button', { name: 'Revisions', exact: true } )
-			.click();
-		// Revisions are listed newest first, so the second one is the blue
-		// background saved before the current red one.
-		await page
-			.getByRole( 'option', { name: /^Changes saved by / } )
-			.nth( 1 )
-			.click();
-		await expect( styleBookBody ).toHaveCSS(
-			'background-color',
-			'rgb(0, 0, 255)'
-		);
-	} );
-
 	test( 'should access from the site editor sidebar with a static front page', async ( {
 		admin,
 		editor,
@@ -576,6 +480,105 @@ test.describe( 'Style Revisions', () => {
 		await expect(
 			page.getByLabel( 'Global styles revisions list' )
 		).toBeHidden();
+	} );
+
+	// Kept below the tests that expect the theme defaults entry on the first
+	// page of revisions: the revisions these two tests save can push it to
+	// the next page.
+	test( 'should preview revisions from the Styles panel without leaving it', async ( {
+		admin,
+		editor,
+		page,
+		userGlobalStylesRevisions,
+	} ) => {
+		await userGlobalStylesRevisions.saveRevision( stylesPostId, {
+			color: { background: 'blue' },
+		} );
+		await userGlobalStylesRevisions.saveRevision( stylesPostId, {
+			color: { background: 'red' },
+		} );
+
+		await admin.visitSiteEditor();
+		if ( isSiteEditorV2 ) {
+			await page.getByRole( 'link', { name: 'Styles' } ).click();
+		} else {
+			await page
+				.getByRole( 'region', { name: 'Navigation' } )
+				.getByRole( 'button', { name: 'Styles' } )
+				.click();
+
+			// wait for the editor canvas to be ready (to contain a block)
+			await editor.canvas.locator( '.wp-block' ).first().waitFor();
+		}
+		await page
+			.getByRole( 'region', { name: 'Styles' } )
+			.getByRole( 'button', { name: 'Revisions', exact: true } )
+			.click();
+		await expect(
+			page.getByLabel( 'Global styles revisions list' )
+		).toBeVisible();
+
+		// Revisions are listed newest first, so the second one is the blue
+		// background saved before the current red one.
+		await page
+			.getByRole( 'option', { name: /^Changes saved by / } )
+			.nth( 1 )
+			.click();
+		await expect(
+			page.frameLocator( '[name="revisions"]' ).locator( 'body' )
+		).toHaveCSS( 'background-color', 'rgb(0, 0, 255)' );
+
+		// The revisions stay in the Styles panel rather than opening the
+		// editor.
+		await expect( page ).not.toHaveURL( /canvas=edit/ );
+	} );
+
+	test( 'should show the selected revision in the style book from the Styles panel', async ( {
+		admin,
+		page,
+		userGlobalStylesRevisions,
+	} ) => {
+		await userGlobalStylesRevisions.saveRevision( stylesPostId, {
+			color: { background: 'blue' },
+		} );
+		await userGlobalStylesRevisions.saveRevision( stylesPostId, {
+			color: { background: 'red' },
+		} );
+
+		await admin.visitSiteEditor();
+		if ( isSiteEditorV2 ) {
+			await page.getByRole( 'link', { name: 'Styles' } ).click();
+		} else {
+			await page
+				.getByRole( 'region', { name: 'Navigation' } )
+				.getByRole( 'button', { name: 'Styles' } )
+				.click();
+		}
+		const stylesPanel = page.getByRole( 'region', { name: 'Styles' } );
+		await stylesPanel
+			.getByRole( 'button', { name: 'Style Book', exact: true } )
+			.click();
+		const styleBookBody = page
+			.frameLocator( '[name="style-book-canvas"]' )
+			.locator( 'body' );
+		await expect( styleBookBody ).toHaveCSS(
+			'background-color',
+			'rgb(255, 0, 0)'
+		);
+
+		await stylesPanel
+			.getByRole( 'button', { name: 'Revisions', exact: true } )
+			.click();
+		// Revisions are listed newest first, so the second one is the blue
+		// background saved before the current red one.
+		await page
+			.getByRole( 'option', { name: /^Changes saved by / } )
+			.nth( 1 )
+			.click();
+		await expect( styleBookBody ).toHaveCSS(
+			'background-color',
+			'rgb(0, 0, 255)'
+		);
 	} );
 
 	test( 'should close revisions panel and leave style book open if activated', async ( {
