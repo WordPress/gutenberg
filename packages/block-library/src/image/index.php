@@ -6,37 +6,6 @@
  */
 
 /**
- * Returns the CSS declarations for a valid Image caption position.
- *
- * @since 7.2.0
- *
- * @param mixed $position     The caption position.
- * @param mixed $width        The Image width.
- * @param mixed $height       The Image height.
- * @param bool  $size_caption Whether the overlay can use the Image dimensions.
- * @return array The CSS declarations.
- */
-function block_core_image_get_caption_position_styles( $position, $width, $height, $size_caption ) {
-	if ( 'overlay' !== $position && 'outside' !== $position ) {
-		return array();
-	}
-
-	$declarations = array( '--wp--image-caption-position' => $position );
-	if ( 'overlay' === $position ) {
-		$declarations['position'] = 'relative';
-	}
-	if ( 'overlay' !== $position || ! $size_caption ) {
-		return $declarations;
-	}
-	if ( is_string( $width ) && preg_match( '/^(?:\d*\.)?\d+px$/D', $width ) ) {
-		$declarations['--wp--image-caption-width'] = $width;
-	} elseif ( is_string( $height ) && preg_match( '/^(?:\d*\.)?\d+px$/D', $height ) ) {
-		$declarations['--wp--image-caption-display'] = 'grid';
-	}
-	return $declarations;
-}
-
-/**
  * Applies the Image's caption position at render time.
  *
  * @since 7.2.0
@@ -61,8 +30,28 @@ function block_core_image_render_caption_position( $attributes, $content, $can_s
 	$can_size_caption = $can_size_caption && ! $processor->has_class( 'has-custom-border' ) && ! $processor->has_class( 'is-style-rounded' );
 	$width            = $attributes['width'] ?? null;
 	$height           = $attributes['height'] ?? null;
-	$base_styles      = block_core_image_get_caption_position_styles( $base_position, $width, $height, $can_size_caption );
 
+	$get_caption_position_styles = static function ( $position, $width, $height ) use ( $can_size_caption ) {
+		if ( 'overlay' !== $position && 'outside' !== $position ) {
+			return array();
+		}
+
+		$declarations = array( '--wp--image-caption-position' => $position );
+		if ( 'overlay' === $position ) {
+			$declarations['position'] = 'relative';
+		}
+		if ( 'overlay' !== $position || ! $can_size_caption ) {
+			return $declarations;
+		}
+		if ( is_string( $width ) && preg_match( '/^(?:\d*\.)?\d+px$/D', $width ) ) {
+			$declarations['--wp--image-caption-width'] = $width;
+		} elseif ( is_string( $height ) && preg_match( '/^(?:\d*\.)?\d+px$/D', $height ) ) {
+			$declarations['--wp--image-caption-display'] = 'grid';
+		}
+		return $declarations;
+	};
+
+	$base_styles     = $get_caption_position_styles( $base_position, $width, $height );
 	$viewport_styles = array();
 	if ( $has_viewport_styles ) {
 		$viewport_settings = wp_get_global_settings( array( 'viewport' ) );
@@ -85,11 +74,10 @@ function block_core_image_render_caption_position( $attributes, $content, $can_s
 
 			$position     = $viewport_style['captionPosition'] ?? null;
 			$dimensions   = is_array( $viewport_style['dimensions'] ?? null ) ? $viewport_style['dimensions'] : array();
-			$declarations = block_core_image_get_caption_position_styles(
+			$declarations = $get_caption_position_styles(
 				in_array( $position, array( 'overlay', 'outside' ), true ) ? $position : $base_position,
 				$dimensions['width'] ?? $width,
-				$dimensions['height'] ?? $height,
-				$can_size_caption
+				$dimensions['height'] ?? $height
 			);
 			$overrides = array_diff_assoc( $declarations + $defaults, $base_styles + $defaults );
 			if ( $overrides ) {

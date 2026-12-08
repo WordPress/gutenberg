@@ -35,6 +35,7 @@ import {
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 	privateApis as blockEditorPrivateApis,
 	BlockSettingsMenuControls,
+	getStyleForState,
 	setStyleForState,
 } from '@wordpress/block-editor';
 import {
@@ -63,7 +64,6 @@ import {
 } from '../utils/image-caption-position';
 import { ImageCaptionPositionControl } from '../utils/image-caption-position-control';
 import { getViewportGalleryStyle } from '../gallery/responsive-styles';
-import { getImageCaptionViewportStyle } from './caption-position';
 import { MediaControl } from '../utils/media-control';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import {
@@ -753,7 +753,7 @@ export default function Image( {
 			? undefined
 			: selectedStyleState?.viewport;
 	const captionViewportStyle = viewport
-		? getImageCaptionViewportStyle( attributes.style, viewport )
+		? getStyleForState( attributes.style, { viewport } )
 		: undefined;
 	const captionPositionOverride = viewport
 		? captionViewportStyle?.captionPosition
@@ -795,12 +795,18 @@ export default function Image( {
 	function setCaptionPosition( value?: ImageCaptionPosition ) {
 		const position = value === inheritedCaptionPosition ? undefined : value;
 		if ( viewport ) {
+			const viewportStyle =
+				captionViewportStyle &&
+				typeof captionViewportStyle === 'object' &&
+				! Array.isArray( captionViewportStyle )
+					? captionViewportStyle
+					: {};
 			setAttributes( {
 				style: setStyleForState(
 					attributes.style,
 					{ viewport },
 					{
-						...captionViewportStyle,
+						...viewportStyle,
 						captionPosition: position,
 					}
 				) as ImageAttributes[ 'style' ],

@@ -1,4 +1,4 @@
-import type { BlockStyle } from '@wordpress/block-editor';
+import { getStyleForState } from '@wordpress/block-editor';
 import { isValidImageCaptionPosition } from '../utils/image-caption-position';
 import { getStateDimensions } from '../utils/style-state';
 import type { ImageAttributes } from './types';
@@ -9,18 +9,6 @@ function getPixelSize( dimension: unknown ) {
 	return typeof value === 'string' && /^(?:\d*\.)?\d+px$/.test( value )
 		? value
 		: undefined;
-}
-
-export function getImageCaptionViewportStyle(
-	style: BlockStyle | undefined,
-	viewport: string
-): BlockStyle {
-	const viewportStyle = style?.[ viewport ];
-	return viewportStyle &&
-		typeof viewportStyle === 'object' &&
-		! Array.isArray( viewportStyle )
-		? ( viewportStyle as BlockStyle )
-		: {};
 }
 
 export function getImageCaptionPositionStyles(
@@ -80,11 +68,13 @@ export function getImageCaptionViewportCSS(
 	};
 
 	for ( const [ viewport, mediaQuery ] of Object.entries( mediaQueries ) ) {
-		const state = getImageCaptionViewportStyle( style, viewport );
+		const viewportPosition = getStyleForState( style, {
+			viewport,
+		} )?.captionPosition;
 		const dimensions = getStateDimensions( style, { viewport } );
 		const declarations = getImageCaptionPositionStyles(
-			isValidImageCaptionPosition( state.captionPosition )
-				? state.captionPosition
+			isValidImageCaptionPosition( viewportPosition )
+				? viewportPosition
 				: captionPosition,
 			dimensions.width ?? width,
 			dimensions.height ?? height,
