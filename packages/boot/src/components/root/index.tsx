@@ -79,8 +79,6 @@ export default function Root() {
 							{ /*
 							 * Snackbars float over the content, so they take its colors
 							 * and shadow strength instead of the admin color scheme's.
-							 * On narrow desktop screens, they can also cover part of the
-							 * sidebar, where their focus ring has low contrast.
 							 */ }
 							<ThemeProvider color={ CONTENT_COLOR }>
 								<SnackbarNotices

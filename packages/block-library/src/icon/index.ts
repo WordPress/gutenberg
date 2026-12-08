@@ -2,12 +2,13 @@ import type { BlockVariation } from '@wordpress/blocks';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import edit from './edit';
-import metadata from './block.json';
+import blockJson from './block.json';
 import icon from './icon';
 import variations from './variations';
 import type { IconAttributes } from './types';
 
-const { name } = metadata;
+const metadata = blockJson as BlockModule< IconAttributes >[ 'metadata' ];
+const { name } = blockJson;
 export { metadata, name };
 export const settings: BlockModule< IconAttributes >[ 'settings' ] = {
 	icon,
@@ -28,7 +29,6 @@ export const settings: BlockModule< IconAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< IconAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );
