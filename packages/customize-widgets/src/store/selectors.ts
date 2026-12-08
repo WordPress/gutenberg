@@ -1,3 +1,5 @@
+import type { CustomizeWidgetsState, InsertionPoint } from './types';
+
 const EMPTY_INSERTION_POINT = {
 	rootClientId: undefined,
 	insertionIndex: undefined,
@@ -6,7 +8,7 @@ const EMPTY_INSERTION_POINT = {
 /**
  * Returns true if the inserter is opened.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
  * @example
  * ```js
@@ -26,20 +28,22 @@ const EMPTY_INSERTION_POINT = {
  * };
  * ```
  *
- * @return {boolean} Whether the inserter is opened.
+ * @return Whether the inserter is opened.
  */
-export function isInserterOpened( state ) {
+export function isInserterOpened( state: CustomizeWidgetsState ): boolean {
 	return !! state.blockInserterPanel;
 }
 
 /**
  * Get the insertion point for the inserter.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {Object} The root client ID and index to insert at.
+ * @return The root client ID and index to insert at.
  */
-export function __experimentalGetInsertionPoint( state ) {
+export function __experimentalGetInsertionPoint(
+	state: CustomizeWidgetsState
+): InsertionPoint {
 	if ( typeof state.blockInserterPanel === 'boolean' ) {
 		return EMPTY_INSERTION_POINT;
 	}
