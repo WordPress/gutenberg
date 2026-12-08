@@ -42,7 +42,7 @@ export const settings: BlockModule< DetailsAttributes >[ 'settings' ] = {
 			},
 		],
 	},
-	__experimentalLabel( attributes, { context } ) {
+	label( attributes, { context } ) {
 		const { summary } = attributes;
 
 		const customName = (

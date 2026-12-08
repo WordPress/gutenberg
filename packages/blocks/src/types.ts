@@ -730,6 +730,15 @@ export interface BlockType<
 	/**
 	 * Custom block label callback function.
 	 */
+	label?: (
+		attributes: Attributes,
+		options: { context: string }
+	) => string | void;
+	/**
+	 * Custom block label callback function.
+	 *
+	 * @deprecated Use `label` instead.
+	 */
 	__experimentalLabel?: (
 		attributes: Attributes,
 		options: { context: string }

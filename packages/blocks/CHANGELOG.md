@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Deprecations
+
+-   Stabilise the `__experimentalLabel` block type property as `label`. `__experimentalLabel` keeps working but is deprecated ([#75417](https://github.com/WordPress/gutenberg/pull/75417)).
+-   Stabilise `__experimentalGetBlockLabel` and `__experimentalGetAccessibleBlockLabel` as `getBlockLabel` and `getAccessibleBlockLabel`. The experimental exports keep working but are deprecated ([#75417](https://github.com/WordPress/gutenberg/pull/75417)).
+
 ### Bug Fixes
 
 -   `pasteHandler`: Return text instead of a Math block for a LaTeX formula in `INLINE` mode ([#87874](https://github.com/WordPress/gutenberg/pull/87874)).
