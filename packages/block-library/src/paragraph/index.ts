@@ -46,9 +46,7 @@ export const settings: BlockModule< ParagraphAttributes >[ 'settings' ] = {
 			}
 
 			const { content } = attributes;
-			return ! content || content.length === 0
-				? __( 'Empty' )
-				: ( content as string );
+			return ! content || content.length === 0 ? __( 'Empty' ) : content;
 		}
 
 		return undefined;

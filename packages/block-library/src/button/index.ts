@@ -32,12 +32,12 @@ export const settings: BlockModule< ButtonAttributes >[ 'settings' ] = {
 		const { text } = attributes;
 
 		const customName = attributes?.metadata?.name;
-		const hasContent = ( text as string | undefined )?.trim().length! > 0;
+		const hasContent = !! text?.toString().trim();
 
 		// In the list view, use the block's text as the label.
 		// If the text is empty, fall back to the default label.
 		if ( context === 'list-view' && ( customName || hasContent ) ) {
-			return customName || ( text as string );
+			return customName || text;
 		}
 
 		if ( context === 'breadcrumb' && customName ) {
