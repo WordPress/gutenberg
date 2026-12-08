@@ -334,13 +334,8 @@ const spliceIntoTree = (
 			chainElement
 		);
 		if ( ! rebuilt ) {
-			const wrapper = path[ i ].type;
-			const name =
-				typeof wrapper === 'function'
-					? wrapper.name || 'anonymous'
-					: String( wrapper );
 			warn(
-				`renderHTML(): unsupported wrapper ${ name } on the container’s renderer. Use a container inside supported directive wrappers.`
+				'renderHTML(): the container’s renderer uses an unsupported component wrapper. Use a container inside supported directive wrappers.'
 			);
 			return false;
 		}
