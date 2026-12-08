@@ -126,10 +126,10 @@ Notes are linked by comment id, which an import renumbers. A WXR export therefor
 | Concern | File |
 |---|---|
 | Meta registration, payload sanitizing, size caps, render filters | `lib/compat/wordpress-7.3/block-suggestions.php` |
-| Extraction and its inverse | `lib/compat/wordpress-7.2/class-gutenberg-suggestion-content.php` |
-| The save pass hooks, status changes, revision snapshots, re-inflation | `lib/compat/wordpress-7.2/class-gutenberg-suggestion-reconciler.php` |
-| Every anchor shape, read from serialized content | `gutenberg_get_suggestion_anchor_index()` in `lib/compat/wordpress-7.2/suggestion-reconciliation.php` |
-| Status rules over REST | `lib/compat/wordpress-7.2/suggestion-status.php` |
+| Extraction and its inverse | `lib/compat/wordpress-7.3/class-gutenberg-suggestion-content.php` |
+| The save pass hooks, status changes, revision snapshots, re-inflation | `lib/compat/wordpress-7.3/class-gutenberg-suggestion-reconciler.php` |
+| Every anchor shape, read from serialized content | `gutenberg_get_suggestion_anchor_index()` in `lib/compat/wordpress-7.3/suggestion-reconciliation.php` |
+| Status rules over REST | `lib/compat/wordpress-7.3/suggestion-status.php` |
 | The block marker | `packages/editor/src/components/suggestion-mode/marker.ts` |
 | The payload and its operations | `packages/editor/src/components/suggestion-mode/operations/` |
 | The inline mark formats | `packages/editor/src/components/inline-suggestions/format.ts` |
@@ -140,14 +140,14 @@ Each module of the editor code is listed in the [`suggestion-mode` README](https
 
 ### PHP files
 
-The REST and PHP surface lives in `lib/compat/wordpress-7.1/` and `lib/compat/wordpress-7.2/` (marked 7.2 below). Notes themselves (the `note` comment type, `_wp_note_status` and `editor.notes` post-type support) are core since WordPress 6.9.
+The REST and PHP surface lives in `lib/compat/wordpress-7.3/`. Notes themselves (the `note` comment type, `_wp_note_status` and `editor.notes` post-type support) are core since WordPress 6.9.
 
 | File | Role |
 |------|------|
-| `suggestion-status.php` (7.2) | Provisional and final status lists, `_wp_suggestion_decided_by` stamping, and the REST refusal of final statuses. |
-| `class-gutenberg-suggestion-reconciler.php`, `suggestion-reconciliation.php` (7.2) | The save pass, the edit-context re-inflation, `gutenberg_can_read_suggestions()`, the `core/suggestion-placeholder` block, and `gutenberg_get_suggestion_anchor_index()`, the one place that reads suggestion anchors from serialized content. |
-| `class-gutenberg-suggestion-content.php` (7.2) | `Gutenberg_Suggestion_Content`: extraction of proposals into anchors plus items, and its exact inverse, re-inflation. |
-| `class-gutenberg-suggestion-block-scanner.php`, `class-gutenberg-suggestion-marker-processor.php` (7.2) | Block delimiters with byte offsets (driving `WP_Block_Processor` from WordPress 7.2 and `WP_Block_Parser::next_token()` before it, whichever that version's `parse_blocks()` uses), and the Tag Processor that exposes token spans to the marker walk. |
+| `suggestion-status.php` | Provisional and final status lists, `_wp_suggestion_decided_by` stamping, and the REST refusal of final statuses. |
+| `class-gutenberg-suggestion-reconciler.php`, `suggestion-reconciliation.php` | The save pass, the edit-context re-inflation, `gutenberg_can_read_suggestions()`, the `core/suggestion-placeholder` block, and `gutenberg_get_suggestion_anchor_index()`, the one place that reads suggestion anchors from serialized content. |
+| `class-gutenberg-suggestion-content.php` | `Gutenberg_Suggestion_Content`: extraction of proposals into anchors plus items, and its exact inverse, re-inflation. |
+| `class-gutenberg-suggestion-block-scanner.php`, `class-gutenberg-suggestion-marker-processor.php` | Block delimiters with byte offsets (driving `WP_Block_Processor` from WordPress 7.2 and `WP_Block_Parser::next_token()` before it, whichever that version's `parse_blocks()` uses), and the Tag Processor that exposes token spans to the marker walk. |
 | `block-suggestions.php` | `gutenberg_register_suggestion_meta` registers `_wp_suggestion` (sanitized, 64 KB cap, KSES on proposed values, plain text for a structural op's `excerpt`) and `_wp_suggestion_status`, each with an `edit_post`-on-parent `auth_callback`, plus the read-only provenance meta and the private storage of the save pass (`_wp_suggestion_content`, `_wp_suggestion_snapshot`, both kept out of WXR exports). Also the render side: `gutenberg_strip_inline_suggestion_markers`, the kind-aware `render_block` strip for inline markers (`del` keeps text, `add` drops text, `format` reverts per character to the recorded original), which reads markers through `gutenberg_get_suggestion_marker_kind()`, and `gutenberg_strip_pending_structural_suggestions`, its structural counterpart (`pending-insert` blocks dropped, `pending-remove`/`pending-move` blocks kept). `gutenberg_restore_pending_move_order` runs earlier, on `the_content` ahead of `do_blocks()`, and restores the pre-move sibling order of any list holding a single pending move, so an un-accepted move does not change published output. |
 | `block-suggestions.php` (validation) | `gutenberg_validate_suggestion_post_operations` (on `rest_preprocess_comment`) refuses, with a 400, a note whose `post-attribute-set` op targets anything but the title, excerpt, featured image, slug, one of the post type's REST taxonomies, or a meta key registered with `show_in_rest` that the suggester could edit (`gutenberg_can_suggest_post_meta`, `edit_post_meta`). |
 | `block-suggestions.php` (attribute validation) | `gutenberg_validate_suggestion_attribute_operations` (on `rest_preprocess_comment`) refuses, with a 400, a note whose `attribute-set` op proposes a value the accept-time check would refuse, as far as the server can judge it, and `gutenberg_guard_suggestion_attribute_operations_meta` refuses the same payload written outside REST. See the write-time checks under [Accept / Reject](#accept--reject). |
@@ -701,7 +701,7 @@ stateDiagram-v2
   O --> P: Reopen
 ```
 
-**The save pass** (`Gutenberg_Suggestion_Reconciler`, `lib/compat/wordpress-7.2/`) runs on every write to a post whose type supports notes. On `wp_insert_post_data` (priority 999, after kses) it records the content the post had before the write; on `wp_insert_post` (priority 1, after the row is written and before a REST response is prepared) it compares the anchors of the previous and the saved content, read by `gutenberg_get_suggestion_anchor_index()`:
+**The save pass** (`Gutenberg_Suggestion_Reconciler`, `lib/compat/wordpress-7.3/`) runs on every write to a post whose type supports notes. On `wp_insert_post_data` (priority 999, after kses) it records the content the post had before the write; on `wp_insert_post` (priority 1, after the row is written and before a REST response is prepared) it compares the anchors of the previous and the saved content, read by `gutenberg_get_suggestion_anchor_index()`:
 
 - a provisional decision whose anchor is gone becomes final, whoever saves, so a decision made by one collaborator is finalized by another's save. Post fields have no anchor and follow their own rule, below.
 - another author's pending suggestion whose anchor the write removed becomes `outdated`, even when its note was already resolved. A write without a user (cron, WP-CLI) counts as another author. The saver's own pending notes are left to the note collector.
