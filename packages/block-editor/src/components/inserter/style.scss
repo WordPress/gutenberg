@@ -348,7 +348,6 @@ $block-inserter-tabs-height: 44px;
 	@include break-medium() {
 		max-height: none;
 		padding-inline-end: var(--wpds-dimension-padding-lg);
-		border-inline-end: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
 	}
 }
 
@@ -396,8 +395,10 @@ $block-inserter-tabs-height: 44px;
 	}
 }
 
-// The search, the filter and the size of the previews stay in place while the
-// patterns scroll. The row takes the gutters DataViews gives its own header.
+// The search and the size of the previews stay in place while the patterns
+// scroll: the search starts the row and the sizes end it. The row takes the
+// gutters DataViews gives its own header, and the filter has DataViews' own
+// row under it.
 .block-editor-block-patterns-explorer__header {
 	flex-shrink: 0;
 	padding: 0 var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-lg);
@@ -406,12 +407,6 @@ $block-inserter-tabs-height: 44px;
 // The width DataViews gives its search field.
 .block-editor-block-patterns-explorer__search {
 	flex: 0 1 210px;
-}
-
-// The size of the previews ends the row.
-.block-editor-block-patterns-explorer__preview-size {
-	flex: 0 1 200px;
-	margin-inline-start: auto;
 }
 
 .block-editor-inserter__patterns-explore-button {
@@ -607,6 +602,17 @@ $media-grid-loading-min-height: 500px;
 	.block-editor-inserter__patterns-explore-button.components-button {
 		margin-top: 0;
 	}
+}
+
+// In the Patterns tab, the header of a group stays at the top of the list
+// while the patterns of its category are scrolled, so the category in view is
+// always named. The header of the next group takes its place as it arrives.
+.block-editor-inserter__patterns-panel .dataviews-view-grid__group-header.is-collapsible {
+	position: sticky;
+	top: 0;
+	// Above the previews, which scroll under it.
+	z-index: 1;
+	background-color: $white;
 }
 
 // The "Detach" action's confirmation, rendered inside the DataViews action

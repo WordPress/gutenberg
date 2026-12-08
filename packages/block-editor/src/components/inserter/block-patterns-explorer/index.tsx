@@ -23,10 +23,17 @@ import {
 import type { BlockPattern } from '../../../store/types';
 import type { InsertPattern, PatternsExplorerProps } from '../types';
 
+// How many patterns a page has. A number that fills the rows of two, three,
+// four or six columns.
+const PATTERNS_PER_PAGE = 24;
+
 // The view the explorer opens with: a grid whose previews take the size
-// DataViews gives them by default, which leaves three columns on a laptop.
+// DataViews gives them by default, which leaves three columns on a laptop,
+// on its first page.
 const INITIAL_VIEW: View = {
 	type: 'grid',
+	page: 1,
+	perPage: PATTERNS_PER_PAGE,
 	search: '',
 	filters: [],
 	fields: [],
@@ -53,7 +60,7 @@ const hasSyncedPattern = ( patterns: BlockPattern[] ) =>
  * The patterns explorer: every pattern that can be inserted, to browse with
  * room. On the left, a select for the source and the categories, which are
  * always in view. On the right, the patterns of the selection as one DataViews
- * view, with its search, its filter and the size of its previews.
+ * view, with its search, its filter, the size of its previews and its pages.
  *
  * Everything listed is what is registered: the patterns and the categories
  * that themes and plugins add reach the explorer with no further work.
@@ -72,8 +79,8 @@ function PatternsExplorer( {
 	const [ selectedCategory, setSelectedCategory ] = useState<
 		string | undefined
 	>( initialCategory?.name );
-	// What the content area keeps: the search, the filter and the size of
-	// the previews.
+	// What the content area keeps: the search, the filter, the size of the
+	// previews and the page.
 	const [ selectedView, setSelectedView ] = useState< View >( INITIAL_VIEW );
 	const search = selectedView.search ?? '';
 
@@ -187,6 +194,8 @@ function PatternsExplorer( {
 	);
 	const selectedTab = category ?? allPatternsCategory.name;
 
+	// Whatever changes what is listed goes back to the first page. DataViews
+	// does so for its own filters.
 	const onChangeSource = ( nextSource: string | undefined ) => {
 		setSelectedSource( nextSource );
 		const patternsInNextSource = allPatterns.filter(
@@ -203,24 +212,27 @@ function PatternsExplorer( {
 		) {
 			setSelectedCategory( undefined );
 		}
-		if ( ! hasSyncedPattern( patternsInNextSource ) ) {
-			setSelectedView( ( current ) => ( {
-				...current,
-				filters: NO_FILTERS,
-			} ) );
-		}
+		setSelectedView( ( current ) => ( {
+			...current,
+			filters: hasSyncedPattern( patternsInNextSource )
+				? current.filters
+				: NO_FILTERS,
+			page: 1,
+		} ) );
 	};
-	const onChangeCategory = ( nextTab: string ) =>
+	const onChangeCategory = ( nextTab: string ) => {
 		setSelectedCategory(
 			nextTab === allPatternsCategory.name ? undefined : nextTab
 		);
+		setSelectedView( ( current ) => ( { ...current, page: 1 } ) );
+	};
 	// The search field reports what is typed once it settles, and once when
 	// it shows, which changes nothing.
 	const onChangeSearch = useCallback( ( nextSearch: string ) => {
 		setSelectedView( ( current ) =>
 			( current.search ?? '' ) === nextSearch
 				? current
-				: { ...current, search: nextSearch }
+				: { ...current, search: nextSearch, page: 1 }
 		);
 	}, [] );
 
@@ -269,9 +281,6 @@ function PatternsExplorer( {
 							onChangeView={ setSelectedView }
 							onChangeSearch={ onChangeSearch }
 							hasTypes={ hasTypes }
-							resetKey={ [ source, search, syncStatus ].join(
-								'|'
-							) }
 							onClickPattern={ ( pattern ) => {
 								// The blocks keep the category they were
 								// picked from.

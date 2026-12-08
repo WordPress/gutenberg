@@ -187,8 +187,8 @@ export interface PatternListProps {
 	 */
 	patterns: BlockPattern[];
 	/**
-	 * The view of the list: its search, its filter and the size of its
-	 * previews.
+	 * The view of the list: its search, its filter, the size of its previews
+	 * and its page.
 	 */
 	view: View;
 	onChangeView: ( view: View ) => void;
@@ -197,11 +197,6 @@ export interface PatternListProps {
 	 * Whether the filter for synced patterns is offered.
 	 */
 	hasTypes: boolean;
-	/**
-	 * Names what is listed. When it changes, the list starts again from its
-	 * first patterns.
-	 */
-	resetKey: string;
 	onClickPattern: ( pattern: BlockPattern ) => void;
 }
 

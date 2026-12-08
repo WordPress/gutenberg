@@ -10,8 +10,8 @@
 
 ### Enhancements
 
--   Inserter: Browse the Patterns and Media tabs the same way, as one DataViews view with a search, filters that are always shown and a single column of results. The Patterns tab shows patterns right away, in one panel and in one collapsible group per category, in place of a list of categories that opened a second panel ([#87410](https://github.com/WordPress/gutenberg/pull/87410)).
--   Inserter: The patterns explorer ("Explore all patterns") has a select for the source and the categories as vertical tabs on its left, each category with the number of its patterns. Above the patterns are the search, a filter for synced patterns where the source has some, and the size of the previews ([#87410](https://github.com/WordPress/gutenberg/pull/87410)).
+-   Inserter: Browse the Patterns and Media tabs the same way, as one DataViews view with a search, filters that are always shown and a single column of results. The Patterns tab shows patterns right away, in one panel and in one collapsible group per category, in place of a list of categories that opened a second panel. The header of a group stays at the top of the list while its patterns are scrolled ([#87410](https://github.com/WordPress/gutenberg/pull/87410)).
+-   Inserter: The patterns explorer ("Explore all patterns") has a select for the source and the categories as vertical tabs on its left, each category with the number of its patterns. Above the patterns are the search and the size of the previews as a toggle group, then a filter for synced patterns where the source has some. The patterns are in pages of 24 ([#87410](https://github.com/WordPress/gutenberg/pull/87410)).
 -   List View: Mount a row's Options menu on first hover or focus. A custom `blockSettingsMenu` must render its toggle on its first render ([#87265](https://github.com/WordPress/gutenberg/pull/87265)).
 -   List View: Keep only the first and last rows of the whole list mounted outside the render window, not those of every expanded branch ([#87266](https://github.com/WordPress/gutenberg/pull/87266)).
 
