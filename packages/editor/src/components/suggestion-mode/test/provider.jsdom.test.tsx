@@ -488,6 +488,21 @@ describe( 'parseSuggestionPayload', () => {
 		expect( result.schemaVersion ).toBe( 2 );
 	} );
 
+	it( 'refuses a payload whose version is not a whole number', () => {
+		// A version this editor cannot read is not an older one.
+		for ( const schemaVersion of [ '3', '2', 2.5, 0, null, [ 3 ] ] ) {
+			expect(
+				parseSuggestionPayload(
+					JSON.stringify( {
+						schemaVersion,
+						blockName: 'core/paragraph',
+						operations: [],
+					} )
+				)
+			).toBeNull();
+		}
+	} );
+
 	it( 'refuses a payload from a newer editor', () => {
 		const raw = JSON.stringify( {
 			schemaVersion: 99,

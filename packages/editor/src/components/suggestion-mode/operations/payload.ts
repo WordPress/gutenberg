@@ -173,8 +173,14 @@ export function parseSuggestionPayload(
 	// Pre-versioned payloads (schemaVersion missing) are treated as v1 — the
 	// only writer that emitted them was the v1 implementation.
 	const version =
-		typeof parsed.schemaVersion === 'number' ? parsed.schemaVersion : 1;
-	if ( version > SCHEMA_VERSION ) {
+		parsed.schemaVersion === undefined ? 1 : parsed.schemaVersion;
+	// A version that is not a whole number cannot be compared: `"3"` must
+	// not pass as an older payload.
+	if (
+		! Number.isInteger( version ) ||
+		version < 1 ||
+		version > SCHEMA_VERSION
+	) {
 		return null;
 	}
 	if ( version < SCHEMA_VERSION ) {
