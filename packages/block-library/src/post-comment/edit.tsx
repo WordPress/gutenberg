@@ -25,11 +25,13 @@ export default function Edit( {
 					) }
 				>
 					<TextControl
-						// @ts-expect-error Bug: `commentId` is always falsy here; the field should read `commentIdInput`.
-						value={ commentId }
-						onChange={ ( val ) =>
-							setCommentIdInput( parseInt( val ) )
-						}
+						value={ commentIdInput ?? '' }
+						onChange={ ( val ) => {
+							const parsed = parseInt( val );
+							setCommentIdInput(
+								Number.isNaN( parsed ) ? undefined : parsed
+							);
+						} }
 					/>
 
 					<Button
