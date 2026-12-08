@@ -3,6 +3,7 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
+import { createHash } from 'crypto';
 import { readFile, writeFile, mkdir, copyFile } from 'fs/promises';
 import { build } from 'rolldown';
 import compat from 'core-js-compat';
@@ -56,6 +57,22 @@ function getModules() {
 		version,
 	} );
 	return compat( { modules: [ ...list, ...inclusions ], version } ).list;
+}
+
+/**
+ * Builds the version of the `wp-polyfill` script, such as `3.39.0-7136bfd`.
+ * The hash makes the version change when the modules change, which the
+ * `core-js` version alone does not.
+ *
+ * @param {string[]} modules Module names.
+ * @return {string} Script version.
+ */
+function getVersion( modules ) {
+	const hash = createHash( 'sha256' )
+		.update( modules.join( '\n' ) )
+		.digest( 'hex' )
+		.slice( 0, 7 );
+	return `${ version }-${ hash }`;
 }
 
 /**
@@ -157,7 +174,9 @@ async function buildPolyfill() {
 		// The asset file of the `wp-polyfill` script handle.
 		writeFile(
 			path.join( VENDORS_DIR, 'polyfill.min.asset.php' ),
-			`<?php return array('dependencies' => array(), 'version' => '${ version }');`
+			`<?php return array('dependencies' => array(), 'version' => '${ getVersion(
+				modules
+			) }');`
 		),
 	] );
 
