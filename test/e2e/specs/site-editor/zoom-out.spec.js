@@ -288,4 +288,33 @@ test.describe( 'Zoom Out', () => {
 
 		await expect( page.locator( '.is-zoomed-out' ) ).toBeHidden();
 	} );
+
+	test( 'Sections can be reordered with the block toolbar', async ( {
+		page,
+		editor,
+	} ) => {
+		await editor.setContent( EDITOR_ZOOM_OUT_CONTENT );
+		await page.getByRole( 'button', { name: 'Zoom Out' } ).click();
+
+		// In zoom out mode, the content inside a section is inert,
+		// so we select the section block itself.
+		const secondSection = editor.canvas
+			.getByRole( 'document', { name: 'Block: Stack' } )
+			.filter( { hasText: 'Second Section Start' } );
+		await secondSection.click();
+
+		await page
+			.getByRole( 'toolbar', { name: 'Block tools' } )
+			.getByRole( 'button', { name: 'Move up' } )
+			.click();
+
+		await expect( editor.canvas.getByText( /Section Start$/ ) ).toHaveText(
+			[
+				'Second Section Start',
+				'First Section Start',
+				'Third Section Start',
+				'Fourth Section Start',
+			]
+		);
+	} );
 } );
