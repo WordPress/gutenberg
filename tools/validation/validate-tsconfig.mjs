@@ -459,7 +459,7 @@ const workspaceProjects = globSync(
 ).sort();
 
 for ( const projectPath of workspaceProjects ) {
-	const workspaceDir = dirname( projectPath );
+	const workspaceDir = dirname( projectPath ).split( sep ).join( '/' );
 	const packageJsonPath = resolve( repoRoot, workspaceDir, 'package.json' );
 	if ( ! existsSync( packageJsonPath ) ) {
 		continue;
