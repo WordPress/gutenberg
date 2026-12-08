@@ -1349,15 +1349,15 @@ function gutenberg_can_suggest_post_meta( $post, $key ) {
  *   the proposed position because block order is fixed before render. See
  *   Known Limitations in the suggestions architecture doc.
  *
- * @param string $block_content Rendered block HTML.
- * @param array  $block         Parsed block, including attributes.
+ * @param string              $block_content Rendered block HTML.
+ * @param array<string, mixed> $block         Parsed block, including attributes.
  * @return string Block HTML, or an empty string for a pending insertion.
  */
 function gutenberg_strip_pending_structural_suggestions( $block_content, $block ) {
-	if ( ! isset( $block['attrs']['metadata']['suggestion']['type'] ) ) {
-		return $block_content;
-	}
-	if ( 'pending-insert' === $block['attrs']['metadata']['suggestion']['type'] ) {
+	$attrs      = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
+	$metadata   = isset( $attrs['metadata'] ) && is_array( $attrs['metadata'] ) ? $attrs['metadata'] : array();
+	$suggestion = isset( $metadata['suggestion'] ) && is_array( $metadata['suggestion'] ) ? $metadata['suggestion'] : array();
+	if ( isset( $suggestion['type'] ) && 'pending-insert' === $suggestion['type'] ) {
 		return '';
 	}
 	return $block_content;
