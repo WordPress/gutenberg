@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-import { readFile, writeFile, access, mkdir } from 'fs/promises';
+import { readFile, writeFile, access, mkdir, glob } from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import glob from 'fast-glob';
 
 const __dirname = path.dirname( fileURLToPath( import.meta.url ) );
 const ROOT_DIR = path.resolve( __dirname, '../../..' );
@@ -18,13 +17,14 @@ async function generateWorkerPlaceholders() {
 
 	const startTime = Date.now();
 
-	const packageJsonPaths = await glob(
-		path.join( PACKAGES_DIR, '*', 'package.json' ).replace( /\\/g, '/' )
+	const packageJsonPaths = await Array.fromAsync(
+		glob( '*/package.json', { cwd: PACKAGES_DIR } )
 	);
 
 	let placeholdersCreated = 0;
 
-	for ( const packageJsonPath of packageJsonPaths ) {
+	for ( const relativePath of packageJsonPaths ) {
+		const packageJsonPath = path.join( PACKAGES_DIR, relativePath );
 		try {
 			const packageJsonContent = await readFile(
 				packageJsonPath,
