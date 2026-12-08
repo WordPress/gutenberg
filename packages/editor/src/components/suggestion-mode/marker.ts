@@ -44,7 +44,10 @@ export interface SuggestionMarker {
 		| 'pending-remove'
 		| 'pending-insert'
 		| 'pending-move';
-	/** Proposed attribute values. JSON-safe; RichTextData stored as its string. */
+	/**
+	 * Proposed attribute values. JSON-safe: RichTextData is stored as its
+	 * string, and null proposes to unset the attribute.
+	 */
 	after?: Record< string, unknown >;
 	commentId?: number;
 	authorId?: number | null;
@@ -147,6 +150,9 @@ export function mergeProposedAttributes(
 			isPlainObject( merged[ key ] )
 		) {
 			merged[ key ] = { ...merged[ key ], ...value };
+		} else if ( value === null ) {
+			// A proposal to unset the attribute.
+			delete merged[ key ];
 		} else {
 			merged[ key ] = value;
 		}
@@ -414,7 +420,9 @@ export function withProposedAttributes( {
 				...value,
 			};
 		}
-		value = toJsonSafeAttributeValue( value );
+		// The marker is JSON, which drops an undefined value: an attribute
+		// the edit unsets is proposed as null.
+		value = toJsonSafeAttributeValue( value ) ?? null;
 		// A block with no `metadata` and one with an empty object are the
 		// same block; a marker clear that lands as `metadata: {}` must not
 		// read as a proposal to add nothing.
@@ -422,7 +430,7 @@ export function withProposedAttributes( {
 			key === 'metadata'
 				? sanitizeProposedMetadata( seen[ key ] ?? {} )
 				: seen[ key ];
-		if ( isAttributeEqual( live, value ) ) {
+		if ( isAttributeEqual( live ?? null, value ) ) {
 			delete after[ key ];
 		} else {
 			after[ key ] = value;

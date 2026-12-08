@@ -282,6 +282,56 @@ describe( 'findAttributeOperationProblem', () => {
 		).toBeNull();
 	} );
 
+	it( 'accepts a style value the server stored with its ampersand encoded', () => {
+		// What KSES leaves of `Smith & Sons, serif` and of `?w=1&h=2` for
+		// a suggester without `unfiltered_html`.
+		expect(
+			findAttributeOperationProblem(
+				GROUP,
+				set( 'style', {
+					typography: { fontFamily: 'Smith &amp; Sons, serif' },
+					background: {
+						backgroundImage: {
+							url: 'https://example.org/a.png?w=1&amp;h=2',
+						},
+					},
+				} )
+			)
+		).toBeNull();
+	} );
+
+	it.each( [
+		'red&semi;position:fixed',
+		'red&#59;position:fixed',
+		'red&#x3b;position:fixed',
+		'1px&rbrace; body&lbrace;display:none',
+		'red&amp;;position:fixed',
+		'red</textarea>;position:fixed',
+	] )( 'refuses the encoded style value %s', ( background ) => {
+		expect(
+			findAttributeOperationProblem(
+				GROUP,
+				set( 'style', { color: { background } } )
+			)
+		).toBe( 'unsafe-value' );
+	} );
+
+	it( 'reads the protocol of a style URL off the value accept applies', () => {
+		// Applied decoded, this is a `javascript:` URL.
+		expect(
+			findAttributeOperationProblem(
+				GROUP,
+				set( 'style', {
+					background: {
+						backgroundImage: {
+							url: 'javascript&colon;alert(1)',
+						},
+					},
+				} )
+			)
+		).toBe( 'unsafe-value' );
+	} );
+
 	it( 'refuses custom CSS the block does not already have', () => {
 		const style = { css: 'color: red;', color: { text: '#000' } };
 		expect(
