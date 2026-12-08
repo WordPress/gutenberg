@@ -27,6 +27,10 @@
 
 -   Grid layout: Use `Text` from `@wordpress/ui` for the minimum column width help text ([#85280](https://github.com/WordPress/gutenberg/pull/85280)).
 
+### Internal
+
+-   List View support: Use `Text` from `@wordpress/ui` for the "No items yet." message ([#85281](https://github.com/WordPress/gutenberg/pull/85281)).
+
 ## 20.2.0 (2026-12-02)
 
 ### New Features
