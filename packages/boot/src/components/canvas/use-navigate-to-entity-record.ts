@@ -28,6 +28,39 @@ type Navigate = ( options: {
 	) => Record< string, unknown >;
 } ) => void;
 
+export interface TrailItem {
+	postType: string;
+	postId: string;
+}
+
+/**
+ * Reads the trail of entities navigated through from the URL, keeping only
+ * well-formed items: the search string is the user's to edit.
+ *
+ * @param value The `trail` search value.
+ * @return The trail, outermost entity first.
+ */
+function parseTrail( value: unknown ): TrailItem[] {
+	if ( ! Array.isArray( value ) ) {
+		return [];
+	}
+	return value.flatMap( ( item ) => {
+		const { postType, postId } = ( item ?? {} ) as Record<
+			string,
+			unknown
+		>;
+		if (
+			typeof postType !== 'string' ||
+			! postType ||
+			( typeof postId !== 'string' && typeof postId !== 'number' ) ||
+			postId === ''
+		) {
+			return [];
+		}
+		return [ { postType, postId: String( postId ) } ];
+	} );
+}
+
 interface NavigateParams {
 	postType: string;
 	postId: string;
@@ -45,14 +78,23 @@ interface NavigateParams {
  *
  * @param postType Post type rendered in the canvas, if the route names one.
  * @param postId   Post ID rendered in the canvas, if the route names one.
- * @return The two callbacks, for spreading into the editor settings.
+ *                 Each entity navigated into adds the one being left to a trail kept in the
+ *                 URL, so reloading or sharing the link keeps the way back, however deep.
+ *                 The editor reads it as `entityTrail` and jumps along it with
+ *                 `onNavigateToEntityTrail`.
+ *
+ * @return The callbacks and trail, for spreading into the editor settings.
  */
 export default function useNavigateToEntityRecord(
 	postType?: string,
 	postId?: string
 ) {
 	const navigate = useNavigate() as Navigate;
-	const search = useSearch( { strict: false } ) as { focusMode?: unknown };
+	const search = useSearch( { strict: false } ) as {
+		focusMode?: unknown;
+		trail?: unknown;
+	};
+	const trail = useMemo( () => parseTrail( search.trail ), [ search.trail ] );
 	const registry = useRegistry();
 	const getEntityLink = useSelect(
 		( select ) => select( bootStore ).getEntityLink,
@@ -123,12 +165,23 @@ export default function useNavigateToEntityRecord(
 			 * with the entity it belongs to.
 			 */
 			const to = getEntityLink( params.postType, params.postId );
+			const nextTrail =
+				currentPostType && currentPostId
+					? [
+							...trail,
+							{
+								postType: currentPostType,
+								postId: String( currentPostId ),
+							},
+						]
+					: trail;
 
 			if ( to ) {
 				navigate( {
 					to,
 					search: () => ( {
 						focusMode: true,
+						trail: nextTrail,
 						...( hasRequestedViewport
 							? { viewport: requestedViewport }
 							: {} ),
@@ -136,7 +189,30 @@ export default function useNavigateToEntityRecord(
 				} );
 			}
 		},
-		[ navigate, registry, getEntityLink, postType, postId ]
+		[ navigate, registry, getEntityLink, postType, postId, trail ]
+	);
+
+	/*
+	 * Opens the entity at a point in the trail, keeping the trail that led to
+	 * it. The first is the entity the trail started from, opened as it would
+	 * be directly.
+	 */
+	const onNavigateToEntityTrail = useCallback(
+		( index: number ) => {
+			const item = trail[ index ];
+			const to = item && getEntityLink( item.postType, item.postId );
+			if ( ! to ) {
+				return;
+			}
+			navigate( {
+				to,
+				search: () =>
+					index > 0
+						? { focusMode: true, trail: trail.slice( 0, index ) }
+						: {},
+			} );
+		},
+		[ trail, getEntityLink, navigate ]
 	);
 
 	/*
@@ -147,13 +223,30 @@ export default function useNavigateToEntityRecord(
 	 * where the marker survives but the history to return to does not.
 	 */
 	const isFocusMode = !! search.focusMode;
-	const onNavigateToPreviousEntityRecord = useMemo(
-		() =>
-			isFocusMode && canGoBack ? () => router.history.back() : undefined,
-		[ isFocusMode, canGoBack, router ]
-	);
+	const onNavigateToPreviousEntityRecord = useMemo( () => {
+		/*
+		 * With a trail the way back is known even without history, as after a
+		 * reload. History is still preferred when there is some, since it
+		 * restores the block that was selected there.
+		 */
+		if ( trail.length ) {
+			return canGoBack
+				? () => router.history.back()
+				: () => onNavigateToEntityTrail( trail.length - 1 );
+		}
+		return isFocusMode && canGoBack
+			? () => router.history.back()
+			: undefined;
+	}, [ trail, isFocusMode, canGoBack, router, onNavigateToEntityTrail ] );
 
-	return { onNavigateToEntityRecord, onNavigateToPreviousEntityRecord };
+	return {
+		onNavigateToEntityRecord,
+		onNavigateToPreviousEntityRecord,
+		onNavigateToEntityTrail: trail.length
+			? onNavigateToEntityTrail
+			: undefined,
+		entityTrail: trail,
+	};
 }
 
 interface ActionItem {

@@ -226,7 +226,16 @@ function VisualEditor( {
 	const [ globalLayoutSettings ] = useSettings( 'layout' );
 
 	const [ containerSize, setContainerSize ] = useState();
+	// The canvas background where the editor sets it, for the iframe to match
+	// when it paints its own, such as when zoomed out.
+	const [ canvasBackground, setCanvasBackground ] = useState( '' );
 	const containerRef = useResizeObserver( ( entries ) => {
+		setCanvasBackground(
+			window
+				.getComputedStyle( entries[ 0 ].target )
+				.getPropertyValue( '--wp-editor-canvas-background' )
+				.trim()
+		);
 		const { width, height } = entries[ 0 ].contentRect;
 		setContainerSize( ( size ) =>
 			size?.width === width && size?.height === height
@@ -446,6 +455,11 @@ function VisualEditor( {
 				}}
 				${ paddingStyle ? paddingStyle : '' }
 				${
+					canvasBackground
+						? `html.block-editor-iframe__html{--wp-editor-canvas-background:${ canvasBackground };}`
+						: ''
+				}
+				${
 					enableResizing
 						? `.block-editor-iframe__html{background:var(--wp-editor-canvas-background);min-height:100vh;${ centerContentCSS }}.block-editor-iframe__body{width:100%;${ iframeBodyMinHeightCSS }}`
 						: ''
@@ -467,6 +481,7 @@ function VisualEditor( {
 		isNavigationPreview,
 		paddingStyle,
 		canvasMarginCSS,
+		canvasBackground,
 	] );
 
 	const typewriterRef = useTypewriter();

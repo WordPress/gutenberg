@@ -38,8 +38,12 @@ interface CanvasProps {
 export default function Canvas( { canvas }: CanvasProps ) {
 	const [ Editor, setEditor ] = useState< any >( null );
 	const navigate = useNavigate();
-	const { onNavigateToEntityRecord, onNavigateToPreviousEntityRecord } =
-		useNavigateToEntityRecord( canvas.postType, canvas.postId );
+	const {
+		onNavigateToEntityRecord,
+		onNavigateToPreviousEntityRecord,
+		onNavigateToEntityTrail,
+		entityTrail,
+	} = useNavigateToEntityRecord( canvas.postType, canvas.postId );
 	const onActionPerformed = useActionPerformed( canvas.postType );
 
 	/*
@@ -114,11 +118,15 @@ export default function Canvas( { canvas }: CanvasProps ) {
 				: [],
 			onNavigateToEntityRecord,
 			onNavigateToPreviousEntityRecord,
+			onNavigateToEntityTrail,
+			entityTrail,
 		} ),
 		[
 			canvas.isPreview,
 			onNavigateToEntityRecord,
 			onNavigateToPreviousEntityRecord,
+			onNavigateToEntityTrail,
+			entityTrail,
 		]
 	);
 

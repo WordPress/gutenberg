@@ -12,7 +12,23 @@ import {
 import { unlock } from '../../lock-unlock';
 import { usePostActions } from './actions';
 
-export default function PostActions( { postType, postId, onActionPerformed } ) {
+/**
+ * A menu of the actions available for a post.
+ *
+ * @param {Object}                         props                     Component props.
+ * @param {string}                         props.postType            The post's type.
+ * @param {number|string}                  props.postId              The post's ID.
+ * @param {( ...args: unknown[] ) => void} [props.onActionPerformed] Called after an action.
+ * @param {React.ReactElement}             [props.trigger]           Opens the menu; a "more" button by default.
+ * @param {'start'|'center'|'end'}         [props.align]             How the menu lines up with its trigger.
+ */
+export default function PostActions( {
+	postType,
+	postId,
+	onActionPerformed,
+	trigger,
+	align = 'end',
+} ) {
 	const [ activeModalAction, setActiveModalAction ] = useState( null );
 
 	const { item, permissions } = useSelect(
@@ -52,17 +68,21 @@ export default function PostActions( { postType, postId, onActionPerformed } ) {
 				<Menu.Trigger
 					disabled={ ! actions.length }
 					render={
-						<Button
-							size="small"
-							icon={ moreVertical }
-							label={ __( 'Actions' ) }
-							accessibleWhenDisabled
-							className="editor-all-actions-button"
-						/>
+						trigger ?? (
+							<Button
+								size="small"
+								icon={ moreVertical }
+								label={ __( 'Actions' ) }
+								accessibleWhenDisabled
+								className="editor-all-actions-button"
+							/>
+						)
 					}
 				/>
 				<Menu.Popup
-					positioner={ <Menu.Positioner side="bottom" align="end" /> }
+					positioner={
+						<Menu.Positioner side="bottom" align={ align } />
+					}
 				>
 					<ActionsDropdownMenuGroup
 						actions={ actions }

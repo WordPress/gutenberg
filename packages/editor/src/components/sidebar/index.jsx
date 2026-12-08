@@ -1,13 +1,16 @@
 import {
+	BlockIcon,
 	BlockInspector,
 	store as blockEditorStore,
+	useBlockDisplayInformation,
 } from '@wordpress/block-editor';
+import { createSlotFill } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { isRTL, __, _x } from '@wordpress/i18n';
 import { drawerLeft, drawerRight } from '@wordpress/icons';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { store as interfaceStore } from '@wordpress/interface';
-import { Tabs } from '@wordpress/ui';
+import { Tabs, Text } from '@wordpress/ui';
 import PatternOverridesPanel from '../pattern-overrides-panel';
 import PluginDocumentSettingPanel from '../plugin-document-setting-panel';
 import PluginSidebar from '../plugin-sidebar';
@@ -27,8 +30,52 @@ import { store as editorStore } from '../../store';
 
 const SIDEBAR_ACTIVE_BY_DEFAULT = true;
 
-function Sidebar( { extraPanels, onActionPerformed } ) {
-	useAutoSwitchEditorSidebars();
+/*
+ * Where the document's settings show when they aren't in the sidebar, such as
+ * a view of the site editor's left column.
+ */
+const { Fill: DocumentSettingsFill, Slot: DocumentSettingsSlot } =
+	createSlotFill( Symbol( 'EditorDocumentSettings' ) );
+export { DocumentSettingsSlot };
+
+/**
+ * The block sidebar's heading: the selected block's icon and name, or "Block"
+ * with no single block selected.
+ */
+function BlockSidebarHeading() {
+	const clientId = useSelect( ( select ) => {
+		const ids = select( blockEditorStore ).getSelectedBlockClientIds();
+		return ids.length === 1 ? ids[ 0 ] : null;
+	}, [] );
+	const blockInformation = useBlockDisplayInformation( clientId );
+	return (
+		<Text
+			variant="heading-md"
+			render={ <h2 className="editor-sidebar__block-heading" /> }
+		>
+			{ blockInformation && (
+				<BlockIcon icon={ blockInformation.icon } showColors />
+			) }
+			{ blockInformation
+				? blockInformation.name || blockInformation.title
+				: __( 'Block' ) }
+		</Text>
+	);
+}
+
+/**
+ * The editor's settings sidebar: the document's settings and the selected
+ * block's. With `isDocumentInRail`, the document's settings go to
+ * `DocumentSettingsSlot` instead, and the sidebar is the block's alone.
+ *
+ * @param {Object}                         props                   Component props.
+ * @param {Array}                          props.extraPanels       More panels for the document.
+ * @param {( ...args: unknown[] ) => void} props.onActionPerformed Called after a document action.
+ * @param {boolean}                        props.isDocumentInRail  Whether the document's settings
+ *                                                                 show elsewhere.
+ */
+function Sidebar( { extraPanels, onActionPerformed, isDocumentInRail } ) {
+	useAutoSwitchEditorSidebars( ! isDocumentInRail );
 
 	const { tabName, keyboardShortcut, isRevisionsMode } = useSelect(
 		( select ) => {
@@ -75,12 +122,37 @@ function Sidebar( { extraPanels, onActionPerformed } ) {
 				<DataFormPostSummary onActionPerformed={ onActionPerformed } />
 				<PluginDocumentSettingPanel.Slot />
 				<TemplateContentPanel />
-				<TemplateActionsPanel />
+				{
+					// In a rail, the document's Design view has these.
+					! isDocumentInRail && <TemplateActionsPanel />
+				}
 				<TemplatePartContentPanel />
-				<PostTransformPanel />
+				{ ! isDocumentInRail && <PostTransformPanel /> }
 				<PostTaxonomiesPanel />
 				<PatternOverridesPanel />
 				{ extraPanels }
+			</>
+		);
+	}
+
+	if ( isDocumentInRail ) {
+		return (
+			<>
+				<DocumentSettingsFill>{ tabContent }</DocumentSettingsFill>
+				<PluginSidebar
+					identifier={ sidebars.block }
+					header={ <BlockSidebarHeading /> }
+					closeLabel={ __( 'Close Settings' ) }
+					className="editor-sidebar__panel"
+					headerClassName="editor-sidebar__panel-tabs"
+					title={ _x( 'Settings', 'panel button label' ) }
+					toggleShortcut={ keyboardShortcut }
+					icon={ isRTL() ? drawerLeft : drawerRight }
+					isActiveByDefault={ SIDEBAR_ACTIVE_BY_DEFAULT }
+				>
+					<BlockInspector />
+					{ isRevisionsMode && <RevisionBlockDiffPanel /> }
+				</PluginSidebar>
 			</>
 		);
 	}

@@ -2,12 +2,13 @@ import type { ComponentType } from 'react';
 import { useSelect } from '@wordpress/data';
 import { useEffect, useState } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
+import { plus } from '@wordpress/icons';
 import {
 	// The rail's views are built with `@wordpress/ui` throughout.
 	// eslint-disable-next-line @wordpress/use-recommended-components
-	Button,
+	IconButton,
 } from '@wordpress/ui';
-import styles from './list.module.scss';
+import { HeaderAction } from './header-action';
 import { loadRouteStage } from './route-module';
 
 /**
@@ -28,8 +29,8 @@ export function useCanCreate( postType: string ) {
 }
 
 /**
- * A view's main button, for adding an item, above its Manage button. It
- * shows only to people who can create items of the post type.
+ * A view's button for adding an item, a "+" in its panel's header. It shows
+ * only to people who can create items of the post type.
  *
  * @param props           Component props.
  * @param props.postType  The post type the button adds to.
@@ -55,16 +56,19 @@ export function AddButton( {
 		return null;
 	}
 	return (
-		<Button
-			size="compact"
-			className={ styles.manage }
-			aria-haspopup={ isDialog ? 'dialog' : undefined }
-			onPointerEnter={ onPrepare }
-			onFocus={ onPrepare }
-			onClick={ onClick }
-		>
-			{ label }
-		</Button>
+		<HeaderAction>
+			<IconButton
+				icon={ plus }
+				label={ label }
+				size="compact"
+				variant="minimal"
+				tone="neutral"
+				aria-haspopup={ isDialog ? 'dialog' : undefined }
+				onPointerEnter={ onPrepare }
+				onFocus={ onPrepare }
+				onClick={ onClick }
+			/>
+		</HeaderAction>
 	);
 }
 
