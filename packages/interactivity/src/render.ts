@@ -371,6 +371,43 @@ const conflictsWithHtml = ( element: Element ): boolean =>
 		);
 
 /**
+ * Checks whether an element sits inside content owned by an active
+ * `data-wp-html` directive. The router ignores `data-wp-router-region`
+ * markers there, so the removal guards must too.
+ *
+ * @param element  The element to check.
+ * @param boundary The container the search must not leave.
+ * @return Whether the element is inside inert `data-wp-html` content.
+ */
+const isInsideInertHtml = ( element: Element, boundary: Element ): boolean => {
+	for (
+		let current = element.parentElement;
+		current && boundary.contains( current );
+		current = current.parentElement
+	) {
+		if (
+			current.hasAttribute( 'data-wp-html' ) &&
+			! conflictsWithHtml( current )
+		) {
+			return true;
+		}
+	}
+	return false;
+};
+
+/**
+ * Reports whether a container has a descendant router region the router
+ * owns. Markers inside inert `data-wp-html` content do not count.
+ *
+ * @param container The container to search.
+ * @return Whether the container has an owned descendant region.
+ */
+const hasOwnedRouterRegion = ( container: Element ): boolean =>
+	Array.from( container.querySelectorAll( '[data-wp-router-region]' ) ).some(
+		( region ) => ! isInsideInertHtml( region, container )
+	);
+
+/**
  * Checks a parsed tree for inline event handler attributes. A nested
  * `<template>` stores its content in a separate document fragment, so
  * `querySelectorAll()` does not descend into it.
@@ -493,16 +530,15 @@ export function renderHTML(
 		warn( 'renderHTML(): template elements are not supported containers.' );
 		return false;
 	}
+	const regionOnContainer =
+		mode === 'replace' &&
+		containerElement.hasAttribute( 'data-wp-router-region' );
 	if (
-		( mode === 'inner' || mode === 'replace' ) &&
-		( ( mode === 'replace' &&
-			containerElement.hasAttribute( 'data-wp-router-region' ) ) ||
-			containerElement.querySelector( '[data-wp-router-region]' ) )
+		regionOnContainer ||
+		( ( mode === 'inner' || mode === 'replace' ) &&
+			hasOwnedRouterRegion( containerElement ) )
 	) {
-		if (
-			mode === 'replace' &&
-			containerElement.hasAttribute( 'data-wp-router-region' )
-		) {
+		if ( regionOnContainer ) {
 			warn(
 				'renderHTML(): this operation would remove a router region. Update the region’s contents with inner, or use router navigation to remove it.'
 			);
