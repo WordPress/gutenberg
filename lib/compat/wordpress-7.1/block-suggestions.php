@@ -905,8 +905,16 @@ function gutenberg_find_suggestion_attribute_operation_problem( string $payload,
 		return 'invalid-value';
 	}
 	$payload = $payload instanceof stdClass ? get_object_vars( $payload ) : array();
-	if ( ! isset( $payload['operations'] ) || ! is_array( $payload['operations'] ) ) {
+	if ( ! isset( $payload['operations'] ) ) {
 		return null;
+	}
+	/*
+	 * Read as arrays, which is how the payload is filtered for storage and
+	 * read back, a JSON object is a list too: its operations would be stored
+	 * without having been judged here.
+	 */
+	if ( ! is_array( $payload['operations'] ) ) {
+		return 'invalid-value';
 	}
 
 	$block_type = isset( $payload['blockName'] ) && is_string( $payload['blockName'] )
