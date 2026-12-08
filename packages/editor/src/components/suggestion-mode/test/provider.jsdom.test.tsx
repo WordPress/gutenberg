@@ -860,6 +860,52 @@ describe( 'rejectSuggestion (block-move)', () => {
 		);
 		expect( blockEditor.getBlockIndex( moved.clientId ) ).toBe( 0 );
 	} );
+
+	it( 'leaves a cross-parent move in place when a reload lost the parent it came from', async () => {
+		const moved = createBlock( PARAGRAPH, {
+			content: 'Moved',
+			metadata: { suggestion: { type: 'pending-move' } },
+		} );
+		// The block was suggested-moved into the group from another one in
+		// an earlier session, and that one cannot be told from its id now.
+		const group = createBlock( GROUP, {}, [
+			createBlock( PARAGRAPH, { content: 'First' } ),
+			createBlock( PARAGRAPH, { content: 'Second' } ),
+			moved,
+		] );
+		const other = createBlock( GROUP, {}, [
+			createBlock( PARAGRAPH, { content: 'Other' } ),
+		] );
+
+		const { registry, getProvider } = setup( [ other, group ] );
+
+		await act( async () => {
+			await getProvider().rejectSuggestion( {
+				commentId: 4,
+				clientId: moved.clientId,
+				payload: movePayload( {
+					type: 'block-move',
+					clientId: moved.clientId,
+					blockName: PARAGRAPH,
+					fromParentClientId: 'previous-session-other',
+					fromIndex: 0,
+					toParentClientId: 'previous-session-group',
+				} ),
+			} );
+		} );
+
+		const blockEditor = registry.select( blockEditorStore );
+		// `fromIndex` counts in the lost parent: used here it would put the
+		// block first in a list it was never first in.
+		expect( blockEditor.getBlockRootClientId( moved.clientId ) ).toBe(
+			group.clientId
+		);
+		expect( blockEditor.getBlockIndex( moved.clientId ) ).toBe( 2 );
+		expect(
+			blockEditor.getBlockAttributes( moved.clientId )?.metadata
+				?.suggestion
+		).toBeUndefined();
+	} );
 } );
 
 describe( 'attribute proposals on the block marker', () => {
