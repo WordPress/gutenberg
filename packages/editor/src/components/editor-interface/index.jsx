@@ -52,6 +52,10 @@ const { blockToolbarShowPlaceholderKey } = unlock( blockEditorPrivateApis );
 // The columns' widths, as the surface-width-sm, -md and -lg tokens.
 const COLUMN_WIDTH = { min: 320, default: 400, max: 560 };
 
+// The settings have no rail, so they can be narrower and needn't be as wide:
+// the left column's limits, less its 64px rail.
+const RIGHT_COLUMN_WIDTH = { min: 256, default: 400, max: 496 };
+
 const interfaceLabels = {
 	/* translators: accessibility text for the editor top bar landmark region. */
 	header: __( 'Editor top bar' ),
@@ -111,6 +115,7 @@ export default function EditorInterface( {
 		stylesPath,
 		showStylebook,
 		isRevisionsMode,
+		currentRevisionId,
 		showDiff,
 	} = useSelect( ( select ) => {
 		const { get } = select( preferencesStore );
@@ -152,10 +157,15 @@ export default function EditorInterface( {
 			stylesPath: getStylesPath(),
 			showStylebook: getShowStylebook(),
 			isRevisionsMode: _isRevisionsMode(),
+			currentRevisionId: unlock(
+				select( editorStore )
+			).getCurrentRevisionId(),
 			showDiff: isShowingRevisionDiff(),
 		};
 	}, [] );
-	const { setShowRevisionDiff } = unlock( useDispatch( editorStore ) );
+	const { setShowRevisionDiff, setCurrentRevisionId } = unlock(
+		useDispatch( editorStore )
+	);
 	const { setIsInserterOpened, setIsListViewOpened } =
 		useDispatch( editorStore );
 	const registry = useRegistry();
@@ -246,6 +256,47 @@ export default function EditorInterface( {
 				: ( views[ 0 ]?.id ?? null )
 		);
 	};
+	/*
+	 * With three columns, a revision is previewed in the canvas and picked
+	 * from the Document tab's Revisions view. Entering revisions mode from
+	 * elsewhere opens that view; opening another view leaves it, and so
+	 * does picking "Current version". Closing the column keeps the preview,
+	 * which is how a small screen reveals it.
+	 */
+	const previousRevisionsModeRef = useRef( isRevisionsMode );
+	useEffect( () => {
+		const wasRevisionsMode = previousRevisionsModeRef.current;
+		previousRevisionsModeRef.current = isRevisionsMode;
+		if ( hasRail && isWide && isRevisionsMode && ! wasRevisionsMode ) {
+			railRef.current.onChangeView( null );
+			setListViewTab( 'revisions' );
+			setIsListViewOpened( true );
+		}
+	}, [ hasRail, isWide, isRevisionsMode, setIsListViewOpened ] );
+
+	const previousLeftViewRef = useRef( { leftTab, layersViewId } );
+	useEffect( () => {
+		const previous = previousLeftViewRef.current;
+		previousLeftViewRef.current = { leftTab, layersViewId };
+		if ( ! hasRail || ! isRevisionsMode || ! leftTab ) {
+			return;
+		}
+		const hasChanged =
+			previous.leftTab !== leftTab ||
+			previous.layersViewId !== layersViewId;
+		const isOnRevisions =
+			leftTab === 'layers' && layersViewId === 'revisions';
+		if ( hasChanged && ! isOnRevisions ) {
+			setCurrentRevisionId( null );
+		}
+	}, [
+		hasRail,
+		isRevisionsMode,
+		leftTab,
+		layersViewId,
+		setCurrentRevisionId,
+	] );
+
 	const closeLeft = () => {
 		setIsInserterOpened( false );
 		setIsListViewOpened( false );
@@ -284,7 +335,14 @@ export default function EditorInterface( {
 				.get( 'core', 'siteEditorColumnWidths' ) ?? {}
 	);
 	const leftWidth = columnWidths.left ?? COLUMN_WIDTH.default;
-	const rightWidth = columnWidths.right ?? COLUMN_WIDTH.default;
+	// A width saved under earlier limits is kept within the current ones.
+	const rightWidth = Math.min(
+		Math.max(
+			columnWidths.right ?? RIGHT_COLUMN_WIDTH.default,
+			RIGHT_COLUMN_WIDTH.min
+		),
+		RIGHT_COLUMN_WIDTH.max
+	);
 	const skeletonRef = useRef( null );
 	const setColumnWidthVariable = ( side, width ) =>
 		skeletonRef.current?.style.setProperty(
@@ -344,6 +402,30 @@ export default function EditorInterface( {
 		closeLeft();
 		disableComplementaryArea( 'core' );
 	};
+
+	// On a small screen the left column covers the canvas, so picking a
+	// revision closes it to show the preview.
+	const previousRevisionIdRef = useRef( currentRevisionId );
+	useEffect( () => {
+		const previous = previousRevisionIdRef.current;
+		previousRevisionIdRef.current = currentRevisionId;
+		if (
+			hasRail &&
+			! isWide &&
+			currentRevisionId &&
+			currentRevisionId !== previous
+		) {
+			setIsInserterOpened( false );
+			setIsListViewOpened( false );
+			railRef.current?.onChangeView( null );
+		}
+	}, [
+		hasRail,
+		isWide,
+		currentRevisionId,
+		setIsInserterOpened,
+		setIsListViewOpened,
+	] );
 
 	// Opening the inserter or List View, from anywhere, such as a block's
 	// inserter or a shortcut, closes the site's views.
@@ -455,8 +537,9 @@ export default function EditorInterface( {
 		[ entitiesSavedStatesCallback ]
 	);
 
-	// When in revisions mode, render the revisions interface.
-	if ( isRevisionsMode ) {
+	// When in revisions mode, render the revisions interface. The three
+	// columns preview revisions in their own canvas instead.
+	if ( isRevisionsMode && ! hasRail ) {
 		return (
 			<InterfaceSkeleton
 				className={ clsx( 'editor-editor-interface', className ) }
@@ -613,9 +696,9 @@ export default function EditorInterface( {
 								edge="start"
 								label={ __( 'Resize Settings' ) }
 								width={ rightWidth }
-								min={ COLUMN_WIDTH.min }
-								max={ COLUMN_WIDTH.max }
-								defaultWidth={ COLUMN_WIDTH.default }
+								min={ RIGHT_COLUMN_WIDTH.min }
+								max={ RIGHT_COLUMN_WIDTH.max }
+								defaultWidth={ RIGHT_COLUMN_WIDTH.default }
 								onChange={ ( width ) =>
 									setColumnWidthVariable( 'right', width )
 								}
@@ -640,9 +723,16 @@ export default function EditorInterface( {
 								setEntitiesSavedStatesCallback
 							}
 							onActionPerformed={ onActionPerformed }
+							hideTitle={ shouldShowStylesCanvas }
 						/>
 						<Notices />
-						{ canvas }
+						{ isRevisionsMode && mode === 'text' && (
+							<RevisionsCodeDiff />
+						) }
+						{ isRevisionsMode && mode !== 'text' && (
+							<RevisionsCanvas />
+						) }
+						{ ! isRevisionsMode && canvas }
 						<CanvasFooter
 							showBreadcrumbs={
 								showBlockBreadcrumbs &&

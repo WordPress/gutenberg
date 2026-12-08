@@ -121,8 +121,9 @@
 	bottom: 0;
 	margin-top: auto;
 	padding: var(--wpds-dimension-padding-lg);
-	border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
-	background: var(--wpds-color-background-surface-neutral-strong);
+	border-top: var(--wpds-border-width-xs) solid var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
+	// Matches the column it sits in, which the editor may change.
+	background: var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong));
 	// Add above Manage. Always a column, as an open menu puts its hidden
 	// focus guards beside its button.
 	display: flex;
@@ -140,7 +141,8 @@
 	top: 0;
 	z-index: 1;
 	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-md) 0;
-	background: var(--wpds-color-background-surface-neutral-strong);
+	// Matches the column it sits in, which the editor may change.
+	background: var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong));
 }
 
 .status:not(:empty) {

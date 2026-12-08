@@ -126,7 +126,7 @@
 	display: flex;
 	flex-direction: column;
 	height: 100%;
-	background: var(--wpds-color-background-surface-neutral-strong);
+	background: var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong));
 	color: var(--wpds-color-foreground-content-neutral);
 
 	// The rail and its panel together are as wide as the inserter and List
@@ -186,8 +186,15 @@
 	// The columns sit on a backdrop, the side ones as cards with a gutter
 	// around them, instead of being divided by strokes.
 	--editor-three-columns-gutter: #{$grid-unit-10};
-	--wp-editor-canvas-background: var(--wpds-color-background-surface-neutral-weak);
-	background: var(--wpds-color-background-surface-neutral-weak);
+	// The page's margin inside the middle column, shared by the bars above
+	// and below it so their edges line up. Small screens need the room.
+	--editor-three-columns-canvas-inset: var(--wpds-dimension-padding-sm);
+
+	@include break-medium() {
+		--editor-three-columns-canvas-inset: var(--wpds-dimension-padding-2xl);
+	}
+	--wp-editor-canvas-background: var(--wpds-color-background-surface-neutral);
+	background: var(--wpds-color-background-surface-neutral);
 
 	.interface-interface-skeleton__body {
 		padding: var(--editor-three-columns-gutter);
@@ -219,7 +226,7 @@
 	}
 
 	.interface-interface-skeleton__content {
-		background: var(--wpds-color-background-surface-neutral-weak);
+		background: var(--wpds-color-background-surface-neutral);
 	}
 
 	.editor-visual-editor {
@@ -243,7 +250,7 @@
 		height: $header-height;
 		padding-inline: var(--wpds-dimension-padding-lg);
 		box-sizing: border-box;
-		border-bottom-color: var(--wpds-color-stroke-surface-neutral-weak);
+		border-bottom-color: var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
 
 		> .components-button {
 			display: none;
@@ -292,6 +299,17 @@
 		padding-top: var(--wpds-dimension-padding-xs);
 	}
 
+	// A card with no description, parent link or controls has nothing left
+	// to show, so the next section starts below the top bar's stroke.
+	.interface-interface-skeleton__sidebar
+	.block-editor-block-inspector > .block-editor-block-card:not(.is-parent):not(.is-child):not(:has(button)):not(:has(.block-editor-block-card__description)) {
+		display: none;
+
+		+ .block-editor-block-inspector-edit-contents {
+			margin-top: var(--wpds-dimension-padding-lg);
+		}
+	}
+
 	// A post with no summary fields leaves an empty fields wrapper under its
 	// card, which would add a gap above the next panel.
 	.editor-post-summary .dataforms-layouts__wrapper:empty {
@@ -302,16 +320,68 @@
 	// layout's lighter dividers.
 	.components-panel__body,
 	.components-tools-panel {
-		border-top-color: var(--wpds-color-stroke-surface-neutral-weak);
-		border-bottom-color: var(--wpds-color-stroke-surface-neutral-weak);
+		border-top-color: var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
+		border-bottom-color: var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
 	}
 
 	.block-editor-tools-panel-color-gradient-settings__item {
-		border-color: var(--wpds-color-stroke-surface-neutral-weak);
+		border-color: var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
 	}
 
 	.editor-sidebar__panel-tablist {
 		margin-bottom: 0;
+	}
+
+	// Docked, the side columns are the window's frame: flush with its edges,
+	// on the backdrop's colour, and divided from the canvas and within
+	// themselves by strokes, so the page is the only raised surface. They
+	// only become cards when they open over the canvas, below. Their sticky
+	// headers and footers paint the same colour, so content scrolls under
+	// them.
+	--editor-column-background: var(--wpds-color-background-surface-neutral-strong);
+
+	@include break-wide() {
+		--editor-column-background: var(--wpds-color-background-surface-neutral);
+		--editor-column-stroke: var(--wpds-color-stroke-surface-neutral-weak);
+
+		.interface-interface-skeleton__body {
+			padding: 0;
+		}
+
+		.interface-interface-skeleton__secondary-sidebar,
+		.interface-interface-skeleton__sidebar,
+		.interface-complementary-area,
+		.editor-left-column {
+			border-radius: 0;
+			box-shadow: none;
+		}
+
+		.interface-interface-skeleton__secondary-sidebar {
+			border-inline-end: $border-width solid var(--editor-column-stroke);
+		}
+
+		.interface-interface-skeleton__sidebar {
+			border-inline-start: $border-width solid var(--editor-column-stroke);
+		}
+
+		.editor-left-column__body {
+			.editor-rail-panel,
+			.editor-rail-panel__content,
+			.editor-inserter-sidebar {
+				border-end-end-radius: 0;
+			}
+		}
+	}
+
+	.interface-interface-skeleton__secondary-sidebar,
+	.interface-interface-skeleton__sidebar,
+	.interface-complementary-area,
+	.interface-complementary-area .components-panel,
+	.interface-complementary-area .components-panel__header,
+	.block-editor-block-inspector__no-blocks,
+	.editor-left-column .block-editor-tabbed-sidebar,
+	.editor-left-column .block-editor-inserter__search {
+		background: var(--editor-column-background);
 	}
 
 	// Below 1280px both sidebars open over the canvas.
@@ -440,6 +510,19 @@
 		margin-inline: auto;
 		border-radius: var(--wpds-border-radius-xs);
 	}
+
+	// Docked, with no gutter, it straddles its column's stroke.
+	@include break-wide() {
+		width: $grid-unit-10;
+
+		&.is-edge-end {
+			inset-inline-end: calc(-1 * #{$grid-unit-05} - #{$border-width});
+		}
+
+		&.is-edge-start {
+			inset-inline-start: calc(-1 * #{$grid-unit-05} - #{$border-width});
+		}
+	}
 }
 
 .editor-left-column {
@@ -448,7 +531,7 @@
 	width: var(--wpds-dimension-surface-width-md);
 	max-width: 100vw;
 	height: 100%;
-	background: var(--wpds-color-background-surface-neutral-strong);
+	background: var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong));
 	color: var(--wpds-color-foreground-content-neutral);
 }
 
@@ -461,7 +544,7 @@
 	padding-inline: var(--wpds-dimension-padding-lg);
 	border-bottom:
 		$border-width solid
-		var(--wpds-color-stroke-surface-neutral-weak);
+		var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
 }
 
 .editor-left-column__body {
@@ -482,7 +565,7 @@
 		background: transparent;
 		border-inline-end:
 			$border-width solid
-			var(--wpds-color-stroke-surface-neutral-weak);
+			var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
 	}
 
 	// The panel, and what scrolls in it, follow the card's corner.
@@ -575,7 +658,7 @@
 	gap: var(--wpds-dimension-gap-md);
 	height: $header-height;
 	box-sizing: border-box;
-	padding-inline: var(--wpds-dimension-padding-2xl);
+	padding-inline: var(--editor-three-columns-canvas-inset, var(--wpds-dimension-padding-2xl));
 }
 
 .editor-canvas-toolbar__start,
@@ -598,6 +681,8 @@
 
 .editor-canvas-toolbar__heading {
 	display: flex;
+	align-items: center;
+	gap: var(--wpds-dimension-gap-xs);
 	min-width: 0;
 	margin: 0;
 	font-size: inherit;
@@ -619,6 +704,32 @@
 	color: var(--wpds-color-foreground-content-neutral-weak);
 }
 
+// The date of a revision being previewed, after the document's title.
+.editor-canvas-toolbar__revision {
+	flex: none;
+	white-space: nowrap;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+
+	// On narrow screens the title needs the room more than the date.
+	@media not (min-width: #{$break-medium}) {
+		display: none;
+	}
+}
+
+.editor-canvas-toolbar__restore {
+	flex: none;
+	white-space: nowrap;
+}
+
+// The Revisions view's timeline fills its panel, with its pagination
+// pinned to the bottom.
+.editor-revisions-panel {
+	display: flex;
+	flex-direction: column;
+	min-height: 100%;
+	padding-block-end: var(--wpds-dimension-padding-sm);
+}
+
 .editor-canvas-toolbar__trail-separator {
 	flex: none;
 	color: var(--wpds-color-foreground-content-neutral-weak);
@@ -628,6 +739,17 @@
 	max-width: 100%;
 	min-width: 0;
 	gap: var(--wpds-dimension-gap-xs);
+}
+
+// A title with no actions to open, laid out as the button would be so it
+// sits in the same place.
+.editor-canvas-toolbar__title-static {
+	display: flex;
+	align-items: center;
+	gap: var(--wpds-dimension-gap-xs);
+	min-width: 0;
+	padding-inline: var(--wpds-dimension-padding-md);
+	color: var(--wpds-color-foreground-content-neutral);
 }
 
 .editor-canvas-toolbar__title-text {
@@ -646,7 +768,7 @@
 	gap: var(--wpds-dimension-gap-sm);
 	height: $grid-unit-60;
 	box-sizing: border-box;
-	padding-inline: var(--wpds-dimension-padding-2xl);
+	padding-inline: var(--editor-three-columns-canvas-inset, var(--wpds-dimension-padding-2xl));
 }
 
 .editor-canvas-footer__breadcrumbs {
@@ -697,13 +819,13 @@
 	.editor-visual-editor:has(> .editor-resizable-editor.has-canvas-margin) {
 		// A small gap above and below, so the page's edge and shadow show.
 		padding-block: var(--wpds-dimension-padding-sm);
-		padding-inline: var(--wpds-dimension-padding-2xl);
+		padding-inline: var(--editor-three-columns-canvas-inset, var(--wpds-dimension-padding-2xl));
 	}
 
 	.editor-resizable-editor.has-canvas-margin {
 		overflow: hidden;
 		border-radius: var(--wpds-border-radius-lg);
-		box-shadow: var(--wpds-shadow-outer-xs);
+		box-shadow: var(--wpds-shadow-outer-sm);
 	}
 }
 
@@ -756,8 +878,8 @@
 	padding: var(--wpds-dimension-padding-lg);
 	border-top:
 		$border-width solid
-		var(--wpds-color-stroke-surface-neutral-weak);
-	background: var(--wpds-color-background-surface-neutral-strong);
+		var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
+	background: var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong));
 
 	> * {
 		width: 100%;
@@ -795,7 +917,7 @@
 .interface-interface-skeleton__content > .block-editor-block-contextual-toolbar {
 	flex: none;
 	width: auto;
-	margin-inline: var(--wpds-dimension-padding-2xl);
+	margin-inline: var(--editor-three-columns-canvas-inset);
 	border-radius: var(--wpds-border-radius-lg);
 	background: var(--wpds-color-background-surface-neutral-strong);
 	box-shadow: var(--wpds-shadow-outer-xs);

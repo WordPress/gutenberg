@@ -17,6 +17,7 @@ import { useMemo, useState } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __, _x, isRTL } from '@wordpress/i18n';
 import {
+	backup,
 	chevronDown,
 	chevronDownSmall,
 	chevronLeft,
@@ -61,6 +62,11 @@ import PostPublishButtonOrToggle from '../post-publish-button/post-publish-butto
 import { DocumentSettingsSlot } from '../sidebar';
 import DesignPanel, { useDesignKind } from './design-panel';
 import Rail, { RailViewPanel } from './rail';
+import { getDisplayDate } from '../post-revisions-timeline';
+import RevisionsPanel, {
+	RevisionsPanelActions,
+	useHasRevisions,
+} from './revisions-panel';
 import type { RailView } from './rail';
 
 const { getTemplateInfo } = unlock( coreDataPrivateApis );
@@ -154,6 +160,17 @@ const DESIGN_VIEW: RailView = {
 	component: DesignPanel,
 };
 
+/**
+ * The document's saved versions, for what has any.
+ */
+export const REVISIONS_VIEW: RailView = {
+	id: 'revisions',
+	label: __( 'Revisions' ),
+	icon: backup,
+	component: RevisionsPanel,
+	actions: RevisionsPanelActions,
+};
+
 interface LeftColumnProps {
 	tab: LeftColumnTab;
 	onChangeTab: ( tab: LeftColumnTab ) => void;
@@ -188,12 +205,17 @@ export function LeftColumn( {
 }: LeftColumnProps ) {
 	const siteView =
 		siteViews.find( ( view ) => view.id === siteViewId ) ?? siteViews[ 0 ];
-	// Design comes last, so the views before it keep their places whether
-	// or not the document has one.
+	// Revisions and Design come last, so the views before them keep their
+	// places whether or not the document has them.
 	const hasDesign = !! useDesignKind();
+	const hasRevisions = useHasRevisions();
 	const layersViews = useMemo(
-		() => ( hasDesign ? [ ...LAYERS_VIEWS, DESIGN_VIEW ] : LAYERS_VIEWS ),
-		[ hasDesign ]
+		() => [
+			...LAYERS_VIEWS,
+			...( hasRevisions ? [ REVISIONS_VIEW ] : [] ),
+			...( hasDesign ? [ DESIGN_VIEW ] : [] ),
+		],
+		[ hasDesign, hasRevisions ]
 	);
 	const layersView =
 		layersViews.find( ( view ) => view.id === layersViewId ) ??
@@ -398,27 +420,40 @@ function DocumentTitle( {
 }: {
 	onActionPerformed?: ( ...args: unknown[] ) => void;
 } ) {
-	const { title, icon, postType, postId, trail, onNavigateToTrail, onBack } =
-		useSelect( ( select ) => {
-			const { getCurrentPostType, getCurrentPostId, getEditorSettings } =
-				select( editorStore );
-			const type = getCurrentPostType() as string;
-			const id = getCurrentPostId() as number | string;
-			const settings = getEditorSettings() as {
-				entityTrail?: TrailItem[];
-				onNavigateToEntityTrail?: ( index: number ) => void;
-				onNavigateToPreviousEntityRecord?: () => void;
-			};
-			return {
-				title: getEntityTitle( select, type, id ),
-				icon: ICON_BY_POST_TYPE[ type ] ?? page,
-				postType: type,
-				postId: id,
-				trail: settings.entityTrail,
-				onNavigateToTrail: settings.onNavigateToEntityTrail,
-				onBack: settings.onNavigateToPreviousEntityRecord,
-			};
-		}, [] );
+	const {
+		title,
+		icon,
+		postType,
+		postId,
+		trail,
+		onNavigateToTrail,
+		onBack,
+		revisionDate,
+	} = useSelect( ( select ) => {
+		const { getCurrentPostType, getCurrentPostId, getEditorSettings } =
+			select( editorStore );
+		const type = getCurrentPostType() as string;
+		const id = getCurrentPostId() as number | string;
+		const settings = getEditorSettings() as {
+			entityTrail?: TrailItem[];
+			onNavigateToEntityTrail?: ( index: number ) => void;
+			onNavigateToPreviousEntityRecord?: () => void;
+		};
+		return {
+			title: getEntityTitle( select, type, id ),
+			icon: ICON_BY_POST_TYPE[ type ] ?? page,
+			postType: type,
+			postId: id,
+			trail: settings.entityTrail,
+			onNavigateToTrail: settings.onNavigateToEntityTrail,
+			onBack: settings.onNavigateToPreviousEntityRecord,
+			// The version previewed, if it isn't the one being edited.
+			revisionDate: (
+				unlock( select( editorStore ) ).getCurrentRevision() as
+					{ date?: string } | null | undefined
+			 )?.date,
+		};
+	}, [] );
 
 	return (
 		<div className="editor-canvas-toolbar__title">
@@ -444,6 +479,19 @@ function DocumentTitle( {
 					postId={ postId }
 					onActionPerformed={ onActionPerformed }
 					align="center"
+					// With no actions there is nothing to open, so the
+					// title is plain text rather than a disabled button.
+					fallback={
+						<span className="editor-canvas-toolbar__title-static">
+							<Icon icon={ icon } size={ 24 } />
+							<Text
+								variant="body-md"
+								className="editor-canvas-toolbar__title-text"
+							>
+								{ title }
+							</Text>
+						</span>
+					}
 					trigger={
 						<Button
 							variant="minimal"
@@ -462,8 +510,41 @@ function DocumentTitle( {
 						</Button>
 					}
 				/>
+				{ !! revisionDate && (
+					<Text
+						variant="body-md"
+						className="editor-canvas-toolbar__revision"
+					>
+						{ getDisplayDate( revisionDate ) }
+					</Text>
+				) }
 			</h1>
 		</div>
+	);
+}
+
+/**
+ * Takes the place of Save while a revision is previewed: restoring it is
+ * the one change to make there.
+ */
+function RestoreRevisionButton() {
+	const canRestore = useSelect( ( select ) => {
+		const editor = unlock( select( editorStore ) );
+		return (
+			editor.isViewingBrowserBackup() || !! editor.getCurrentRevision()
+		);
+	}, [] );
+	const { loadRevisionAsEdits } = unlock( useDispatch( editorStore ) );
+	return (
+		<Button
+			className="editor-canvas-toolbar__restore"
+			variant="solid"
+			size="compact"
+			disabled={ ! canRestore }
+			onClick={ () => loadRevisionAsEdits() }
+		>
+			{ __( 'Restore' ) }
+		</Button>
 	);
 }
 
@@ -476,6 +557,7 @@ interface CanvasToolbarProps {
 	forceIsDirty?: boolean;
 	setEntitiesSavedStatesCallback: ( callback: unknown ) => void;
 	onActionPerformed?: ( ...args: unknown[] ) => void;
+	hideTitle?: boolean;
 }
 
 /**
@@ -492,6 +574,9 @@ interface CanvasToolbarProps {
  *                                             changed.
  * @param props.setEntitiesSavedStatesCallback Opens the save panel.
  * @param props.onActionPerformed              Called after a document action.
+ * @param props.hideTitle                      Whether to leave out the
+ *                                             document's title, such as while
+ *                                             the canvas shows the Style Book.
  */
 export function CanvasToolbar( {
 	isLeftOpen,
@@ -502,7 +587,12 @@ export function CanvasToolbar( {
 	forceIsDirty,
 	setEntitiesSavedStatesCallback,
 	onActionPerformed,
+	hideTitle = false,
 }: CanvasToolbarProps ) {
+	const isRevisionsMode = useSelect(
+		( select ) => unlock( select( editorStore ) ).isRevisionsMode(),
+		[]
+	);
 	return (
 		<div className="editor-canvas-toolbar">
 			<div className="editor-canvas-toolbar__start">
@@ -515,19 +605,30 @@ export function CanvasToolbar( {
 					aria-pressed={ isLeftOpen }
 					onClick={ onToggleLeft }
 				/>
-				<EditorHistoryUndo size="compact" />
-				<EditorHistoryRedo size="compact" />
-			</div>
-			<DocumentTitle onActionPerformed={ onActionPerformed } />
-			<div className="editor-canvas-toolbar__end">
-				{ customSaveButton || (
-					<PostPublishButtonOrToggle
-						forceIsDirty={ forceIsDirty }
-						setEntitiesSavedStatesCallback={
-							setEntitiesSavedStatesCallback
-						}
-					/>
+				{ ! isRevisionsMode && (
+					<>
+						<EditorHistoryUndo size="compact" />
+						<EditorHistoryRedo size="compact" />
+					</>
 				) }
+			</div>
+			{ hideTitle ? (
+				// Keeps the middle of the bar's grid, so the end stays put.
+				<div />
+			) : (
+				<DocumentTitle onActionPerformed={ onActionPerformed } />
+			) }
+			<div className="editor-canvas-toolbar__end">
+				{ isRevisionsMode && <RestoreRevisionButton /> }
+				{ ! isRevisionsMode &&
+					( customSaveButton || (
+						<PostPublishButtonOrToggle
+							forceIsDirty={ forceIsDirty }
+							setEntitiesSavedStatesCallback={
+								setEntitiesSavedStatesCallback
+							}
+						/>
+					) ) }
 				<IconButton
 					icon={ isRTL() ? drawerLeft : drawerRight }
 					label={ __( 'Settings' ) }

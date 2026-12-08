@@ -21,6 +21,7 @@ import { usePostActions } from './actions';
  * @param {( ...args: unknown[] ) => void} [props.onActionPerformed] Called after an action.
  * @param {React.ReactElement}             [props.trigger]           Opens the menu; a "more" button by default.
  * @param {'start'|'center'|'end'}         [props.align]             How the menu lines up with its trigger.
+ * @param {React.ReactNode}                [props.fallback]          Shown instead of the menu when no actions apply; otherwise the trigger is disabled.
  */
 export default function PostActions( {
 	postType,
@@ -28,6 +29,7 @@ export default function PostActions( {
 	onActionPerformed,
 	trigger,
 	align = 'end',
+	fallback,
 } ) {
 	const [ activeModalAction, setActiveModalAction ] = useState( null );
 
@@ -61,6 +63,10 @@ export default function PostActions( {
 			);
 		} );
 	}, [ allActions, itemWithPermissions ] );
+
+	if ( ! actions.length && fallback ) {
+		return fallback;
+	}
 
 	return (
 		<>
