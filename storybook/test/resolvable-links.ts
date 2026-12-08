@@ -48,14 +48,18 @@ function getDocumentedFiles(): string[] {
 }
 
 /**
- * Returns the text of a file that Storybook shows: all of a Markdown file, or
- * the JSDoc comments of a script.
+ * Returns the text of a file that Storybook shows: all of a Markdown or story
+ * file, or the JSDoc comments of other scripts.
  *
  * @param file The file path, relative to the repository root.
  */
 function getDocumentedText( file: string ): string {
 	const source = readFileSync( path.join( ROOT_DIR, file ), 'utf8' );
-	if ( /\.mdx?$/.test( file ) ) {
+
+	// Storybook shows the strings of a story file, such as descriptions and
+	// status notes. In other scripts, code such as a regular expression can
+	// look like a link.
+	if ( /\.(mdx?|story\.\w+)$/.test( file ) ) {
 		return source;
 	}
 
