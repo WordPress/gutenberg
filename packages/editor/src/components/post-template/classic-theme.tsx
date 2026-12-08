@@ -4,6 +4,7 @@ import { Dropdown, Button, Notice as WCNotice } from '@wordpress/components';
 import { SelectControl } from '@wordpress/ui';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import type { Updatable, WpTemplate } from '@wordpress/core-data';
 import { __experimentalInspectorPopoverHeader as InspectorPopoverHeader } from '@wordpress/block-editor';
 import { useState, useMemo } from '@wordpress/element';
 import { addTemplate } from '@wordpress/icons';
@@ -48,7 +49,7 @@ function PostTemplateToggle( {
 					'postType',
 					'wp_template',
 					templateId
-				) as { title?: string; slug?: string } | false )
+				) as Updatable< WpTemplate > | false )
 			: undefined;
 		return (
 			( template
