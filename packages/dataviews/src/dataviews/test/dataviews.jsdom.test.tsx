@@ -1763,8 +1763,8 @@ describe( 'DataViews component', () => {
 			).toBeInTheDocument();
 			expect( screen.queryByRole( 'slider' ) ).not.toBeInTheDocument();
 
-			// The sizes a container of 500px has room for, once it is
-			// measured, without the smallest one, and the default one.
+			// The named sizes a container of 500px has room for, once it
+			// is measured, which leaves out "Large", and the default one.
 			expect(
 				await screen.findByRole( 'radio', { name: 'Medium' } )
 			).toBeChecked();

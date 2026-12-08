@@ -562,7 +562,7 @@ The following components are available directly under `DataViews`:
 -   `DataViews.Layout`
 -   `DataViews.LayoutSwitcher`
 -   `DataViews.Pagination`
--   `DataViews.PreviewSizePicker`: the control for the size of the previews in a grid, which is otherwise in the appearance settings that `DataViews.ViewConfig` opens. It is a slider, as in those settings, or with `variant="toggle-group"` a toggle group that names the sizes ("Small", "Medium", "Large"…) and leaves out the smallest one. Pass `hideLabelFromVision` to leave its label, "Preview size", to screen readers. It renders nothing in the other layouts.
+-   `DataViews.PreviewSizePicker`: the control for the size of the previews in a grid, which is otherwise in the appearance settings that `DataViews.ViewConfig` opens. It is a slider, as in those settings, or with `variant="toggle-group"` a toggle group of three of those sizes, named "Small", "Medium" and "Large". Pass `hideLabelFromVision` to leave its label, "Preview size", to screen readers. It renders nothing in the other layouts.
 -   `DataViews.BulkActionToolbar` (deprecated)
 -   `DataViews.ViewConfig`
 

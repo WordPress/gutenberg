@@ -36,25 +36,31 @@ const imageSizes = [
 	},
 ];
 
-// The names of the sizes the toggle group offers, from the second smallest:
-// the smallest size is left to the slider. A size is named after its place
-// among the sizes the container has room for. The three smallest always are,
-// so "Small" and "Medium" keep their names and the default size is always
-// "Medium". From "Large" on, a name is the next size that changes the number
-// of columns.
-const getSizeNames = () => [
-	_x( 'Small', 'Preview size option for DataView layout' ),
-	_x( 'Medium', 'Preview size option for DataView layout' ),
-	_x( 'Large', 'Preview size option for DataView layout' ),
-	_x( 'Extra large', 'Preview size option for DataView layout' ),
-	_x( 'Extra extra large', 'Preview size option for DataView layout' ),
+// The sizes the toggle group offers, which are three of the sizes of the
+// slider, each with a name that means the same size in every container:
+// the default size is "Medium", the one below it "Small", and the largest
+// one "Large". The smallest size and the sizes in between are left to the
+// slider.
+const getNamedSizes = () => [
+	{
+		value: 170,
+		label: _x( 'Small', 'Preview size option for DataView layout' ),
+	},
+	{
+		value: 230,
+		label: _x( 'Medium', 'Preview size option for DataView layout' ),
+	},
+	{
+		value: 430,
+		label: _x( 'Large', 'Preview size option for DataView layout' ),
+	},
 ];
 
 export type PreviewSizePickerProps = {
 	/**
 	 * How the sizes are offered: as a slider, which is how the appearance
-	 * settings show them, or as a toggle group with a name for each size,
-	 * which leaves out the smallest one.
+	 * settings show them, or as a toggle group of three sizes with a name
+	 * each: "Small", "Medium" and "Large".
 	 *
 	 * @default 'slider'
 	 */
@@ -113,26 +119,35 @@ export default function PreviewSizePicker( {
 	};
 
 	if ( variant === 'toggle-group' ) {
-		const sizeNames = getSizeNames();
 		return (
 			<ToggleGroupControl
 				label={ __( 'Preview size' ) }
 				hideLabelFromVision={ hideLabelFromVision }
-				// Each option is as wide as its name, so the long names
-				// stay on one line.
+				// Each option is as wide as its name.
 				isAdaptiveWidth
-				value={ previewSizeToUse }
-				onChange={ ( value ) => onChangeSize( Number( value ) ) }
+				// Where the size in use is not one of the three, set from
+				// the slider, no option is selected.
+				value={ breakValues[ previewSizeToUse ]?.value }
+				onChange={ ( value ) =>
+					onChangeSize(
+						breakValues.findIndex(
+							( size ) => size.value === Number( value )
+						)
+					)
+				}
 			>
-				{ /* Without the smallest size. Where that is the size in
-				use, set from the slider, no option is selected. */ }
-				{ breakValues.slice( 1 ).map( ( size, index ) => (
-					<ToggleGroupControlOption
-						key={ size.value }
-						value={ index + 1 }
-						label={ sizeNames[ index ] }
-					/>
-				) ) }
+				{ /* A size is offered where the container has room for it. */ }
+				{ getNamedSizes()
+					.filter( ( { value } ) =>
+						breakValues.some( ( size ) => size.value === value )
+					)
+					.map( ( { value, label } ) => (
+						<ToggleGroupControlOption
+							key={ value }
+							value={ value }
+							label={ label }
+						/>
+					) ) }
 			</ToggleGroupControl>
 		);
 	}
