@@ -1,4 +1,4 @@
-import { __, _x, isRTL, sprintf } from '@wordpress/i18n';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { dateI18n, getDate, getSettings } from '@wordpress/date';
 
 /*
@@ -19,9 +19,9 @@ export function getFullPublishDateLabel( dateAttribute: string | null ) {
 	const date = getDate( dateAttribute );
 
 	const timezoneAbbreviation = getTimezoneAbbreviation();
+	const { formats } = getSettings();
 	const formattedDate = dateI18n(
-		// translators: Use a non-breaking space between 'g:i' and 'a' if appropriate.
-		_x( 'F j, Y g:i\xa0a', 'post schedule full date format' ),
+		`${ formats.date } ${ formats.time }`,
 		date
 	);
 	return isRTL()
@@ -37,8 +37,7 @@ export function getFullPublishDateLabel( dateAttribute: string | null ) {
  *    from the site's, as "today" or "tomorrow" would be ambiguous;
  * 3. "Today at 9:24 am";
  * 4. "Tomorrow at 9:24 am";
- * 5. "November 12 9:24 am", within the current year;
- * 6. "November 12, 2027 9:24 am", otherwise.
+ * 5. the date formatted with the site's date and time formats, otherwise.
  *
  * @param dateAttribute      The post date.
  * @param options            Options.
@@ -59,13 +58,13 @@ export function getPublishDateLabel(
 	}
 
 	const date = getDate( dateAttribute );
+	const { formats } = getSettings();
 
 	if ( isSameDay( date, now ) ) {
 		return sprintf(
 			// translators: %s: Time of day the post is scheduled for.
 			__( 'Today at %s' ),
-			// translators: If using a space between 'g:i' and 'a', use a non-breaking space.
-			dateI18n( _x( 'g:i\xa0a', 'post schedule time format' ), date )
+			dateI18n( formats.time, date )
 		);
 	}
 
@@ -76,24 +75,11 @@ export function getPublishDateLabel(
 		return sprintf(
 			// translators: %s: Time of day the post is scheduled for.
 			__( 'Tomorrow at %s' ),
-			// translators: If using a space between 'g:i' and 'a', use a non-breaking space.
-			dateI18n( _x( 'g:i\xa0a', 'post schedule time format' ), date )
+			dateI18n( formats.time, date )
 		);
 	}
 
-	if ( date.getFullYear() === now.getFullYear() ) {
-		return dateI18n(
-			// translators: If using a space between 'g:i' and 'a', use a non-breaking space.
-			_x( 'F j g:i\xa0a', 'post schedule date format without year' ),
-			date
-		);
-	}
-
-	return dateI18n(
-		// translators: Use a non-breaking space between 'g:i' and 'a' if appropriate.
-		_x( 'F j, Y g:i\xa0a', 'post schedule full date format' ),
-		date
-	);
+	return dateI18n( `${ formats.date } ${ formats.time }`, date );
 }
 
 function getTimezoneAbbreviation() {

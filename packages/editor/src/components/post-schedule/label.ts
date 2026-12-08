@@ -1,4 +1,4 @@
-import { __, _x, sprintf, isRTL } from '@wordpress/i18n';
+import { __, sprintf, isRTL } from '@wordpress/i18n';
 import { getSettings, getDate, dateI18n } from '@wordpress/date';
 import { useSelect } from '@wordpress/data';
 import { store as editorStore } from '../../store';
@@ -46,9 +46,9 @@ export function getFullPostScheduleLabel(
 	const date = getDate( dateAttribute );
 
 	const timezoneAbbreviation = getTimezoneAbbreviation();
+	const { formats } = getSettings();
 	const formattedDate = dateI18n(
-		// translators: Use a non-breaking space between 'g:i' and 'a' if appropriate.
-		_x( 'F j, Y g:i\xa0a', 'post schedule full date format' ),
+		`${ formats.date } ${ formats.time }`,
 		date
 	);
 	return isRTL()
@@ -74,13 +74,13 @@ export function getPostScheduleLabel(
 	}
 
 	const date = getDate( dateAttribute );
+	const { formats } = getSettings();
 
 	if ( isSameDay( date, now ) ) {
 		return sprintf(
 			// translators: %s: Time of day the post is scheduled for.
 			__( 'Today at %s' ),
-			// translators: If using a space between 'g:i' and 'a', use a non-breaking space.
-			dateI18n( _x( 'g:i\xa0a', 'post schedule time format' ), date )
+			dateI18n( formats.time, date )
 		);
 	}
 
@@ -91,24 +91,11 @@ export function getPostScheduleLabel(
 		return sprintf(
 			// translators: %s: Time of day the post is scheduled for.
 			__( 'Tomorrow at %s' ),
-			// translators: If using a space between 'g:i' and 'a', use a non-breaking space.
-			dateI18n( _x( 'g:i\xa0a', 'post schedule time format' ), date )
+			dateI18n( formats.time, date )
 		);
 	}
 
-	if ( date.getFullYear() === now.getFullYear() ) {
-		return dateI18n(
-			// translators: If using a space between 'g:i' and 'a', use a non-breaking space.
-			_x( 'F j g:i\xa0a', 'post schedule date format without year' ),
-			date
-		);
-	}
-
-	return dateI18n(
-		// translators: Use a non-breaking space between 'g:i' and 'a' if appropriate.
-		_x( 'F j, Y g:i\xa0a', 'post schedule full date format' ),
-		date
-	);
+	return dateI18n( `${ formats.date } ${ formats.time }`, date );
 }
 
 function getTimezoneAbbreviation() {
