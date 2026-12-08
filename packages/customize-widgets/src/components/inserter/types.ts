@@ -1,9 +1,12 @@
+import type { InsertionPoint } from '../../store/types';
+
 /**
- * Opens or closes the inserter. It takes the new state, or a function that
- * receives the current state and returns the new one.
+ * Opens or closes the inserter. It takes the new state, an insertion point to
+ * open the inserter at, or a function that receives the current state and
+ * returns the new one.
  */
 export type SetIsInserterOpened = (
-	updater: boolean | ( ( isOpen: boolean ) => boolean )
+	updater: boolean | InsertionPoint | ( ( isOpen: boolean ) => boolean )
 ) => void;
 
 export interface InserterProps {
