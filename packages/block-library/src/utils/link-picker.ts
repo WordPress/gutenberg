@@ -95,6 +95,11 @@ function capitalize( str: string ) {
  * Handles protocol (http/https) and trailing slash variations.
  * Does not match subdomains unless they are the site URL.
  *
+ * URLs with a query string are never treated as the homepage. Plain
+ * permalinks such as `/?page_id=123` or `/?p=123`, which drafts always use,
+ * share the site root's path, and there is no reliable way to tell them apart
+ * from a homepage link that carries a query string.
+ *
  * @param url     The URL to check
  * @param homeUrl The WordPress site URL
  * @return True if url is the homepage
@@ -119,10 +124,93 @@ export function isHomepage( url?: string | null, homeUrl?: string ) {
 		const urlPath = urlParsed.pathname.replace( /\/$/, '' );
 		const homePath = homeParsed.pathname.replace( /\/$/, '' );
 
-		return urlPath === homePath;
+		// A query string means a specific entity, e.g. `/?page_id=123`.
+		return urlPath === homePath && ! urlParsed.search;
 	} catch {
 		return false;
 	}
+}
+
+/**
+ * Get the post type and ID from a plain permalink on this site, such as the
+ * `/?page_id=123` or `/?p=123` link WordPress gives a draft.
+ *
+ * @param url     The URL to check
+ * @param homeUrl The WordPress site URL
+ * @return The post type and ID, or null if the URL isn't a plain permalink
+ */
+export function getPostFromPlainPermalink(
+	url?: string | null,
+	homeUrl?: string
+): { postType: string; id: number } | null {
+	if ( ! url || ! homeUrl ) {
+		return null;
+	}
+	try {
+		const urlParsed = new URL( url, homeUrl );
+		const homeParsed = new URL( homeUrl );
+
+		if ( urlParsed.hostname !== homeParsed.hostname ) {
+			return null;
+		}
+
+		const urlPath = urlParsed.pathname.replace( /\/$/, '' );
+		const homePath = homeParsed.pathname.replace( /\/$/, '' );
+		if ( urlPath !== homePath ) {
+			return null;
+		}
+
+		const params = urlParsed.searchParams;
+		const pageId = Number( params.get( 'page_id' ) );
+		if ( Number.isInteger( pageId ) && pageId > 0 ) {
+			return { postType: 'page', id: pageId };
+		}
+
+		const postId = Number( params.get( 'p' ) );
+		if ( Number.isInteger( postId ) && postId > 0 ) {
+			return {
+				postType: params.get( 'post_type' ) || 'post',
+				id: postId,
+			};
+		}
+	} catch {
+		// Fall through to null.
+	}
+	return null;
+}
+
+/**
+ * Hook to find the post a plain permalink points to, for blocks that store
+ * only a URL. Lets the link preview show the post's type and status, e.g.
+ * "Page" and "Draft" for a draft page.
+ *
+ * @param url Link URL
+ * @return The post's type and entity record, or empty values if not found
+ */
+export function usePlainPermalinkEntity( url?: string | null ): {
+	type?: string;
+	entityRecord?: LinkPreviewEntityRecord;
+} {
+	return useSelect(
+		( select ) => {
+			const { getEntityRecord } = select( coreDataStore );
+			const homeUrl = getEntityRecord< { home?: string } >(
+				'root',
+				'__unstableBase'
+			)?.home;
+			const post = getPostFromPlainPermalink( url, homeUrl );
+			if ( ! post ) {
+				return {};
+			}
+			const entityRecord = getEntityRecord< LinkPreviewEntityRecord >(
+				'postType',
+				post.postType,
+				post.id
+			);
+			return entityRecord ? { type: post.postType, entityRecord } : {};
+		},
+		[ url ]
+	);
 }
 
 /**
