@@ -69,7 +69,7 @@ export const SCHEMA_VERSION = 2;
 /**
  * Maximum byte length of a serialized suggestion payload. Mirrors
  * `GUTENBERG_SUGGESTION_PAYLOAD_MAX_BYTES` in
- * `lib/compat/wordpress-7.1/block-suggestions.php`. The client checks before
+ * `lib/compat/wordpress-7.3/block-suggestions.php`. The client checks before
  * submitting so a doomed request never leaves the browser; the REST
  * controller is the authoritative gate.
  */
@@ -173,8 +173,14 @@ export function parseSuggestionPayload(
 	// Pre-versioned payloads (schemaVersion missing) are treated as v1 — the
 	// only writer that emitted them was the v1 implementation.
 	const version =
-		typeof parsed.schemaVersion === 'number' ? parsed.schemaVersion : 1;
-	if ( version > SCHEMA_VERSION ) {
+		parsed.schemaVersion === undefined ? 1 : parsed.schemaVersion;
+	// A version that is not a whole number cannot be compared: `"3"` must
+	// not pass as an older payload.
+	if (
+		! Number.isInteger( version ) ||
+		version < 1 ||
+		version > SCHEMA_VERSION
+	) {
 		return null;
 	}
 	if ( version < SCHEMA_VERSION ) {
