@@ -3,7 +3,7 @@ import type { ComponentManifest } from 'storybook/internal/types';
 /**
  * A prop as it appears in the manifest.
  */
-export interface WPPropInfo {
+export interface PropInfo {
 	/**
 	 * The prop's description.
 	 */
@@ -16,15 +16,15 @@ export interface WPPropInfo {
  * Storybook writes but does not type, and typing `subcomponents` recursively
  * (Storybook types them as a narrower shape without props).
  */
-export type WPManifestNode = Omit< ComponentManifest, 'subcomponents' > & {
-	reactComponentMeta?: { props?: Record< string, WPPropInfo > };
-	subcomponents?: Record< string, WPManifestNode >;
+export type ManifestNode = Omit< ComponentManifest, 'subcomponents' > & {
+	reactComponentMeta?: { props?: Record< string, PropInfo > };
+	subcomponents?: Record< string, ManifestNode >;
 };
 
 /**
  * A component built up from one or more manifest entries that share a name.
  */
-export interface WPCombinedComponent {
+export interface CombinedComponent {
 	/**
 	 * The component name.
 	 */
@@ -36,13 +36,13 @@ export interface WPCombinedComponent {
 	/**
 	 * Subcomponents by name.
 	 */
-	subcomponents: Map< string, WPCombinedComponent >;
+	subcomponents: Map< string, CombinedComponent >;
 }
 
 /**
  * A component as written to the snapshot file.
  */
-export interface WPSnapshotEntry {
+export interface SnapshotEntry {
 	/**
 	 * The component name.
 	 */
@@ -54,7 +54,7 @@ export interface WPSnapshotEntry {
 	/**
 	 * Sorted subcomponents.
 	 */
-	subcomponents?: WPSnapshotEntry[];
+	subcomponents?: SnapshotEntry[];
 }
 
 /**

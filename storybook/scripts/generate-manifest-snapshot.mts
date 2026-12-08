@@ -18,11 +18,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert';
 import { dump } from 'js-yaml';
-import type {
-	WPCombinedComponent,
-	WPManifestNode,
-	WPSnapshotEntry,
-} from './types';
+import type { CombinedComponent, ManifestNode, SnapshotEntry } from './types';
 
 const MANIFEST_PATH = process.argv[ 2 ];
 assert( MANIFEST_PATH, 'Usage: generate-manifest-snapshot.mts <manifestPath>' );
@@ -46,7 +42,7 @@ const ALLOWLIST_PATH = path.join(
  * @param node A component or subcomponent from the manifest.
  * @return Pairs of prop name and its info.
  */
-function visibleProps( node: WPManifestNode ) {
+function visibleProps( node: ManifestNode ) {
 	const props = node.reactComponentMeta?.props ?? {};
 	return Object.entries( props ).filter( ( [ , info ] ) => {
 		const description = ( info.description || '' ).toLowerCase();
@@ -74,8 +70,8 @@ function visibleProps( node: WPManifestNode ) {
  * @param qualifiedName The node's parent-qualified name.
  */
 function mergeNode(
-	node: WPManifestNode,
-	target: Map< string, WPCombinedComponent >,
+	node: ManifestNode,
+	target: Map< string, CombinedComponent >,
 	missing: Set< string >,
 	qualifiedName = node.name
 ) {
@@ -120,8 +116,8 @@ function mergeNode(
  * @param combined A combined component from `mergeNode`.
  * @return The component as it appears in the snapshot.
  */
-function toEntry( combined: WPCombinedComponent ) {
-	const entry: WPSnapshotEntry = {
+function toEntry( combined: CombinedComponent ) {
+	const entry: SnapshotEntry = {
 		name: combined.name,
 		props: [ ...combined.props ].sort( ( a, b ) => a.localeCompare( b ) ),
 	};
@@ -136,15 +132,14 @@ function toEntry( combined: WPCombinedComponent ) {
 }
 
 const raw = await readFile( MANIFEST_PATH, 'utf8' );
-const components: Record< string, WPManifestNode > =
-	JSON.parse( raw ).components;
+const components: Record< string, ManifestNode > = JSON.parse( raw ).components;
 
 assert(
 	components && Object.keys( components ).length > 0,
 	`No components found in ${ MANIFEST_PATH }. Manifest shape may have changed.`
 );
 
-const componentsByName = new Map< string, WPCombinedComponent >();
+const componentsByName = new Map< string, CombinedComponent >();
 const missingDescriptions = new Set< string >();
 
 for ( const component of Object.values( components ) ) {
