@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   The server no longer advertises the `tools.listChanged` capability, because its list of tools never changes.
+-   The server no longer advertises the `tools.listChanged` capability, because its list of tools never changes ([#88317](https://github.com/WordPress/gutenberg/pull/88317)).
 
 ## 0.18.0 (2026-12-02)
 
