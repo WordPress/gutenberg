@@ -1,4 +1,5 @@
 import { __ } from '@wordpress/i18n';
+import { decodeEntities } from '@wordpress/html-entities';
 import { Dropdown, Button, Notice as WCNotice } from '@wordpress/components';
 import { SelectControl } from '@wordpress/ui';
 import { useSelect, useDispatch } from '@wordpress/data';
@@ -37,17 +38,22 @@ function PostTemplateToggle( {
 		if ( ! supportsTemplateMode && availableTemplates![ templateSlug ] ) {
 			return availableTemplates![ templateSlug ];
 		}
-		const template =
+		const templateId =
 			select( coreStore ).canUser( 'create', {
 				kind: 'postType',
 				name: 'wp_template',
 			} ) && select( editorStore ).getCurrentTemplateId();
+		const template = templateId
+			? ( select( coreStore ).getEditedEntityRecord(
+					'postType',
+					'wp_template',
+					templateId
+				) as { title?: string; slug?: string } | false )
+			: undefined;
 		return (
-			// @ts-expect-error Bug: `getCurrentTemplateId()` returns an ID, not a template record.
-			template?.title ||
-			// @ts-expect-error Bug: `getCurrentTemplateId()` returns an ID, not a template record.
-			template?.slug ||
-			availableTemplates?.[ templateSlug ]
+			( template
+				? decodeEntities( template.title ?? '' ) || template.slug
+				: undefined ) || availableTemplates?.[ templateSlug ]
 		);
 	}, [] );
 
