@@ -1,4 +1,4 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import clsx from 'clsx';
@@ -6,7 +6,6 @@ import { Button } from '@wordpress/components';
 import { Text } from '@wordpress/ui';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
-import { store as noticesStore } from '@wordpress/notices';
 import { Icon, symbol, symbolFilled } from '@wordpress/icons';
 import { unlock } from '../../lock-unlock';
 import useEditedSectionDetails from '../document-bar/useEditedSectionDetails';
@@ -42,23 +41,11 @@ function getScopeMessage( section: EditedSection ) {
 }
 
 /**
- * Turns whatever a failed save left behind into a message for the user. It is
- * not always an `Error`: a REST failure arrives as a plain object.
- *
- * @param error    The error core-data recorded.
- * @param fallback Copy to use when the error has no message.
- * @return The message.
- */
-function getErrorMessage( error: unknown, fallback: string ) {
-	const message = ( error as { message?: unknown } | null )?.message;
-	return typeof message === 'string' && message ? message : fallback;
-}
-
-/**
  * The bar above an element that is being edited in place, away from the page
  * around it. It names the element, says how far its changes reach, and closes
- * the edit: Save writes this element alone, Cancel puts it back as it was when
- * editing began, and Done leaves when nothing has changed.
+ * the edit: Done returns to the page with the changes kept, to be saved with
+ * the page's own through the editor's Save, and Cancel puts the element back
+ * as it was when editing began.
  *
  * @param props           Component props.
  * @param props.isLeaving Whether the element has just been left, and the bar
@@ -97,10 +84,8 @@ export default function SectionIsolationBar( {
 	const { stopEditingContentOnlySection } = unlock(
 		useDispatch( blockEditorStore )
 	);
-	const { saveEditedEntityRecord, clearEntityRecordEdits, editEntityRecord } =
+	const { clearEntityRecordEdits, editEntityRecord } =
 		useDispatch( coreStore );
-	const { createSuccessNotice, createErrorNotice } =
-		useDispatch( noticesStore );
 
 	/*
 	 * The element's unsaved edits as they stood when editing began, which is
@@ -159,39 +144,6 @@ export default function SectionIsolationBar( {
 		stopEditingContentOnlySection();
 	}
 
-	async function save() {
-		if ( ! postType || ! postId ) {
-			return;
-		}
-		await saveEditedEntityRecord( 'postType', postType, postId );
-		const error = registry
-			.select( coreStore )
-			.getLastEntitySaveError( 'postType', postType, postId );
-		if ( error ) {
-			createErrorNotice(
-				getErrorMessage(
-					error,
-					sprintf(
-						/* translators: %s: Name of the element being edited, such as Header. */
-						__( '%s could not be saved.' ),
-						title
-					)
-				),
-				{ type: 'snackbar' }
-			);
-			return;
-		}
-		createSuccessNotice(
-			sprintf(
-				/* translators: %s: Name of the element being edited, such as Header. */
-				__( '%s saved.' ),
-				title
-			),
-			{ type: 'snackbar' }
-		);
-		stopEditingContentOnlySection();
-	}
-
 	if ( ! shown ) {
 		return null;
 	}
@@ -231,37 +183,24 @@ export default function SectionIsolationBar( {
 				) }
 			</div>
 			<div className="editor-section-isolation-bar__actions">
-				{ shown.isDirty ? (
-					<>
-						<Button
-							size="compact"
-							variant="tertiary"
-							onClick={ cancel }
-							disabled={ isSaving }
-							accessibleWhenDisabled
-						>
-							{ __( 'Cancel' ) }
-						</Button>
-						<Button
-							size="compact"
-							variant="primary"
-							onClick={ save }
-							isBusy={ isSaving }
-							disabled={ isSaving }
-							accessibleWhenDisabled
-						>
-							{ __( 'Save' ) }
-						</Button>
-					</>
-				) : (
+				{ shown.isDirty && (
 					<Button
 						size="compact"
-						variant="secondary"
-						onClick={ () => stopEditingContentOnlySection() }
+						variant="tertiary"
+						onClick={ cancel }
+						disabled={ isSaving }
+						accessibleWhenDisabled
 					>
-						{ __( 'Done' ) }
+						{ __( 'Cancel' ) }
 					</Button>
 				) }
+				<Button
+					size="compact"
+					variant={ shown.isDirty ? 'primary' : 'secondary' }
+					onClick={ () => stopEditingContentOnlySection() }
+				>
+					{ __( 'Done' ) }
+				</Button>
 			</div>
 		</div>
 	);

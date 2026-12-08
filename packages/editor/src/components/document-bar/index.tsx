@@ -9,10 +9,9 @@ import {
 } from '@wordpress/components';
 import { BlockIcon, store as blockEditorStore } from '@wordpress/block-editor';
 import {
-	Icon,
 	chevronDown,
-	chevronLeftSmall,
-	chevronRightSmall,
+	chevronLeft,
+	chevronRight,
 	layout,
 	symbol,
 	symbolFilled,
@@ -37,8 +36,8 @@ const { getTemplateInfo } = unlock( coreDataPrivateApis );
 
 /**
  * This component renders a navigation bar at the top of the editor. It displays the title of the current document,
- * a trail back to the document that shows it (if applicable), a command center button, and a menu of the document's
- * actions. It also handles different states of the document, such as "not found" or "unsynced".
+ * a back button (if applicable), a command center button, and a menu of the document's actions. It also handles
+ * different states of the document, such as "not found" or "unsynced".
  *
  * @example
  * ```jsx
@@ -143,10 +142,11 @@ export default function DocumentBar( props: {
 
 	/*
 	 * A global element being edited in place, or one navigated to from the
-	 * document that shows it, sits one step down a trail from that document.
-	 * The trail replaces the Back button: the step above is the way back.
+	 * document that shows it, offers the way back to that document. Editing
+	 * in place is closer to a mode than a level below the page, so this is a
+	 * plain Back rather than a trail that would suggest a hierarchy.
 	 */
-	const hasParent =
+	const hasBackButton =
 		!! unlockedPatternInfo || !! onNavigateToPreviousEntityRecord;
 	const isGlobal =
 		[ 'template-part', 'synced-pattern' ].includes(
@@ -197,7 +197,7 @@ export default function DocumentBar( props: {
 		};
 	}
 
-	const handleParentClick = ( event: MouseEvent ) => {
+	const handleBackClick = ( event: MouseEvent ) => {
 		event.stopPropagation();
 		if ( unlockedPatternInfo ) {
 			stopEditingContentOnlySection();
@@ -211,7 +211,7 @@ export default function DocumentBar( props: {
 		mountedRef.current = true;
 	}, [] );
 
-	// Steps slide in from the side they come from, unless the bar is new.
+	// The back button and the title slide in, unless the bar is new.
 	const getEntrance = ( from: string ) =>
 		mountedRef.current
 			? { opacity: 0, transform: `translateX(${ from })` }
@@ -221,37 +221,36 @@ export default function DocumentBar( props: {
 	return (
 		<div
 			className={ clsx( 'editor-document-bar', {
-				'has-parent': hasParent,
+				'has-back-button': hasBackButton,
 				'is-global': isGlobal,
 			} ) }
 		>
-			{ hasParent && (
+			{ hasBackButton && (
 				<motion.div
-					className="editor-document-bar__trail"
+					className="editor-document-bar__back-wrapper"
 					initial={ getEntrance( '-15%' ) }
 					animate={ { opacity: 1, transform: 'translateX(0%)' } }
 					transition={ transition }
 				>
 					<WCButton
-						className="editor-document-bar__parent"
-						icon={ layout }
-						label={
+						className="editor-document-bar__back"
+						icon={ isRTL() ? chevronRight : chevronLeft }
+						// Names where it leads, which the visible label leaves
+						// to be read from the page around it.
+						aria-label={
 							unlockedPatternInfo && entityTitle
 								? sprintf(
 										/* translators: %s: Title of the page or template that shows the element being edited. */
 										__( 'Back to %s' ),
 										stripHTML( entityTitle )
 									)
-								: __( 'Back' )
+								: undefined
 						}
-						showTooltip
-						onClick={ handleParentClick }
-						size="small"
-					/>
-					<Icon
-						className="editor-document-bar__separator"
-						icon={ isRTL() ? chevronLeftSmall : chevronRightSmall }
-					/>
+						onClick={ handleBackClick }
+						size="compact"
+					>
+						{ __( 'Back' ) }
+					</WCButton>
 				</motion.div>
 			) }
 			{ isNotFound ? (
@@ -260,13 +259,15 @@ export default function DocumentBar( props: {
 				<WCButton
 					className="editor-document-bar__command"
 					onClick={ () => openCommandCenter() }
-					size="small"
+					size="compact"
 				>
 					<motion.div
 						className="editor-document-bar__title"
-						// Force an entrance when the trail gains or loses a step.
-						key={ String( hasParent ) }
-						initial={ getEntrance( hasParent ? '15%' : '-15%' ) }
+						// Force an entrance when the back button comes or goes.
+						key={ String( hasBackButton ) }
+						initial={ getEntrance(
+							hasBackButton ? '15%' : '-15%'
+						) }
 						animate={ {
 							opacity: 1,
 							transform: 'translateX(0%)',
@@ -297,6 +298,7 @@ export default function DocumentBar( props: {
 					icon={ chevronDown }
 					align="center"
 					className="editor-document-bar__actions"
+					size="compact"
 				/>
 			) }
 		</div>

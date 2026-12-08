@@ -48,8 +48,9 @@
 
 /**
  * Draws a block outline on the block's `::after`, inside its edges so it never
- * spills into a neighbour. Widths are divided by the zoom-out scale so a line
- * stays the same thickness on screen when the canvas is scaled down.
+ * spills into a neighbour: as in trunk, an outline pulled in by its own width.
+ * Widths are divided by the zoom-out scale so a line stays the same thickness
+ * on screen when the canvas is scaled down.
  *
  * @param {String} $width The line width.
  * @param {String} $color The line colour.

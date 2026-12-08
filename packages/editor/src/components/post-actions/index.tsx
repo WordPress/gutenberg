@@ -29,6 +29,7 @@ type ModalActionItem = Extract< ActionItem, { RenderModal: unknown } >;
  * @param props.label             The trigger's accessible label.
  * @param props.align             How the menu aligns to its trigger.
  * @param props.className         Extra class for the trigger.
+ * @param props.size              The trigger's size.
  */
 export default function PostActions< Item = any >( {
 	postType,
@@ -38,6 +39,7 @@ export default function PostActions< Item = any >( {
 	label = __( 'Actions' ),
 	align = 'end',
 	className,
+	size = 'small',
 }: {
 	postType?: string;
 	postId?: string | number;
@@ -46,6 +48,7 @@ export default function PostActions< Item = any >( {
 	label?: string;
 	align?: 'start' | 'center' | 'end';
 	className?: string;
+	size?: 'small' | 'compact';
 } ) {
 	const [ activeModalAction, setActiveModalAction ] =
 		useState< ModalActionItem | null >( null );
@@ -91,7 +94,7 @@ export default function PostActions< Item = any >( {
 					disabled={ ! actions.length }
 					render={
 						<WCButton
-							size="small"
+							size={ size }
 							icon={ icon }
 							label={ label }
 							accessibleWhenDisabled
