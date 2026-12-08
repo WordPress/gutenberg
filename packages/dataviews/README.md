@@ -1963,7 +1963,7 @@ Configuration of the filters. Set to `false` to opt the field out of filtering e
 -   If `false`, the field will not be available for filtering.
 -   If an object, it can have the following properties:
     -   `operators`: the list of operators supported by the field. See "operators" below.
-    -   `isPrimary`: boolean, optional. Indicates if the filter is primary. A primary filter is always visible and is not listed in the "Add filter" component, except for the list layout where it behaves like a secondary filter.
+    -   `isPrimary`: boolean, optional. Indicates if the filter is primary. A primary filter is always visible and is not listed in the "Add filter" component, except for the list layout where it behaves like a secondary filter. The primary filters are shown in the order of their fields, and the other filters after them, sorted by name.
 
 By default, fields have filtering enabled by using the field's `Edit` function:
 

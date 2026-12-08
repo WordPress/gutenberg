@@ -45,6 +45,8 @@ export interface FilterByConfig {
 	 *
 	 * A primary filter is always visible and is not listed in the "Add filter" component,
 	 * except for the list layout where it behaves like a secondary filter.
+	 *
+	 * The primary filters are shown in the order of their fields.
 	 */
 	isPrimary?: boolean;
 }

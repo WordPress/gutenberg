@@ -1680,6 +1680,44 @@ describe( 'DataViews component', () => {
 			).toBeInTheDocument();
 		} );
 
+		it( 'lists the primary filters in the order of their fields', () => {
+			const withFilter = < T extends object >( field: T ) => ( {
+				...field,
+				filterBy: {
+					operators: [ 'is' as const ],
+					isPrimary: true,
+				},
+			} );
+			render(
+				<DataViewWrapper
+					fields={ [
+						withFilter( {
+							id: 'status',
+							label: 'Status',
+							type: 'text' as const,
+							elements: [
+								{ value: 'draft', label: 'Draft' },
+								{ value: 'publish', label: 'Published' },
+							],
+						} ),
+						...fields.map( ( field ) =>
+							field.id === 'author' ? withFilter( field ) : field
+						),
+					] }
+				>
+					<DataViews.Filters showReset={ false } />
+				</DataViewWrapper>
+			);
+
+			// "Status" is declared first, so it is first: the chips, which
+			// are the buttons that can be pressed, are not sorted by name.
+			expect(
+				screen
+					.getAllByRole( 'button', { pressed: false } )
+					.map( ( chip ) => chip.textContent )
+			).toEqual( [ 'Status', 'Author' ] );
+		} );
+
 		it( 'leaves the Reset button out when `showReset` is false', () => {
 			render(
 				<DataViewWrapper fields={ fieldsWithPrimaryFilter }>
