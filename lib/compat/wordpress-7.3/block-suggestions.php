@@ -346,7 +346,7 @@ function gutenberg_sanitize_suggestion_format_delta( $delta ): ?array {
  *                               `outdated` when someone else's save removed
  *                               the anchor before anyone decided. The final
  *                               values are written only by the server (see
- *                               `lib/compat/wordpress-7.2/suggestion-status.php`).
+ *                               `lib/compat/wordpress-7.3/suggestion-status.php`).
  *   - `_wp_suggestion_decided_by` / `_wp_suggestion_resolved_by` — read-only
  *                               provenance: who made the provisional decision,
  *                               and whose save finalized or outdated it.

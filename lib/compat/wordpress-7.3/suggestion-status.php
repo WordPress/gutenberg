@@ -132,7 +132,7 @@ function gutenberg_refuse_client_final_suggestion_status( $prepared_comment, $re
 	/**
 	 * Filters whether a REST client may write a final suggestion status.
 	 *
-	 * @since 7.2.0
+	 * @since 7.3.0
 	 *
 	 * @param bool            $allowed Whether to allow the write. Default false.
 	 * @param WP_REST_Request $request Request.

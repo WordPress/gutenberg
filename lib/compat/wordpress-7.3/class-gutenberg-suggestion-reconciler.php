@@ -1005,7 +1005,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 			/**
 			 * Fires when a post save makes a suggestion's outcome final.
 			 *
-			 * @since 7.2.0
+			 * @since 7.3.0
 			 *
 			 * @param int    $note_id Note ID.
 			 * @param string $status  Final status: `applied`, `rejected` or `outdated`.

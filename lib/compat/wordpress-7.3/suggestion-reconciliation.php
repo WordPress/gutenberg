@@ -134,7 +134,7 @@ function gutenberg_can_read_suggestions( $post_id ) {
 	/**
 	 * Filters whether the current user can read a post's suggestions.
 	 *
-	 * @since 7.2.0
+	 * @since 7.3.0
 	 *
 	 * @param bool $can_read Whether the user can read them. Default: whether
 	 *                       they can edit the post.
