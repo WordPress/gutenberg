@@ -34,11 +34,6 @@ beforeAll( async () => {
 		if ( request.url === '/redirect.zip' ) {
 			response.writeHead( 302, { location: '/plugin.zip' } );
 			response.end();
-		} else if ( request.url === '/credentials.zip' ) {
-			response.writeHead( 302, {
-				location: `http://user:pass@127.0.0.1:${ server.address().port }/plugin.zip`,
-			} );
-			response.end();
 		} else if ( [ '/cross.zip', '/missing.zip' ].includes( request.url ) ) {
 			const destination =
 				request.url === '/cross.zip' ? '/plugin.zip' : '/missing.zip';
@@ -114,12 +109,6 @@ describe( 'ZIP downloads', () => {
 		expect(
 			requests.server.map( ( headers ) => headers.authorization )
 		).toEqual( [ authorization, authorization ] );
-	} );
-	it( 'rejects credentials supplied by a redirect', async () => {
-		await expect( download( base + '/credentials.zip' ) ).rejects.toThrow(
-			'Redirect URL includes credentials.'
-		);
-		expect( requests.server ).toHaveLength( 1 );
 	} );
 	it( 'drops credentials on a cross-origin redirect', async () => {
 		expect(

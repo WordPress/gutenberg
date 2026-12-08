@@ -2,7 +2,6 @@
 const dns = require( 'dns' ).promises;
 const fs = require( 'fs' ).promises;
 const path = require( 'path' );
-const { fetchURL } = require( './fetch' );
 const { getCache, setCache } = require( './cache' );
 
 /**
@@ -59,41 +58,6 @@ async function canAccessWPORG() {
 	return CAN_ACCESS_WPORG;
 }
 
-const MAX_ATTEMPTS = 3;
-const MAX_RETRY_AFTER = 60 * 1000;
-const RETRY_STATUS_CODES = [ 408, 429, 500, 502, 503, 504, 521, 522, 524 ];
-const RETRY_ERROR_CODES = [
-	'ETIMEDOUT',
-	'ECONNRESET',
-	'EADDRINUSE',
-	'ECONNREFUSED',
-	'EPIPE',
-	'ENOTFOUND',
-	'ENETUNREACH',
-	'EAI_AGAIN',
-	'UND_ERR_SOCKET',
-	'UND_ERR_CONNECT_TIMEOUT',
-];
-
-/**
- * Returns the delay a response's Retry-After header requests.
- *
- * @param {Response} response The response.
- * @return {number} The delay in milliseconds, or 0 when the header is missing or invalid.
- */
-function getRetryAfter( response ) {
-	const value = response.headers.get( 'retry-after' )?.trim();
-	if ( ! value ) {
-		return 0;
-	}
-	// The header is either a number of seconds or an HTTP date.
-	if ( /^\d+$/.test( value ) ) {
-		return Number( value ) * 1000;
-	}
-	const date = Date.parse( value );
-	return Number.isNaN( date ) ? 0 : Math.max( date - Date.now(), 0 );
-}
-
 /**
  * Returns the latest stable version of WordPress by requesting the stable-check
  * endpoint on WordPress.org.
@@ -128,57 +92,25 @@ async function getLatestWordPressVersion( options ) {
 	}
 
 	let versions;
-	for ( let attempt = 0; attempt < MAX_ATTEMPTS; attempt++ ) {
-		const isLastAttempt = attempt === MAX_ATTEMPTS - 1;
-		let response;
+	for ( let attempt = 0; ; attempt++ ) {
 		try {
-			response = await fetchURL(
+			const response = await fetch(
 				'https://api.wordpress.org/core/stable-check/1.0/'
 			);
-			if ( response.ok ) {
-				versions = await response.json();
-				break;
-			}
-		} catch ( error ) {
-			response = undefined;
-			if ( error instanceof SyntaxError ) {
-				throw new Error(
-					'WordPress version request failed: invalid response',
-					{ cause: error }
-				);
-			}
-			if (
-				isLastAttempt ||
-				! RETRY_ERROR_CODES.includes( error.code ?? error.cause?.code )
-			) {
-				throw error;
-			}
-		}
-
-		let delay = 1000 * 2 ** attempt + Math.random() * 100;
-		if ( response ) {
-			await response.body?.cancel();
-			if (
-				isLastAttempt ||
-				! RETRY_STATUS_CODES.includes( response.status )
-			) {
+			if ( ! response.ok ) {
+				await response.body?.cancel();
 				throw new Error(
 					`WordPress version request failed: HTTP ${ response.status }`
 				);
 			}
-			const retryAfter = getRetryAfter( response );
-			if ( retryAfter > MAX_RETRY_AFTER ) {
-				throw new Error(
-					`WordPress version request failed: HTTP ${
-						response.status
-					}, retry requested after ${ Math.ceil(
-						retryAfter / 1000
-					) } seconds`
-				);
+			versions = await response.json();
+			break;
+		} catch ( error ) {
+			if ( attempt > 0 ) {
+				throw error;
 			}
-			delay = Math.max( delay, retryAfter );
+			await new Promise( ( resolve ) => setTimeout( resolve, 1000 ) );
 		}
-		await new Promise( ( resolve ) => setTimeout( resolve, delay ) );
 	}
 
 	for ( const [ version, status ] of Object.entries( versions ) ) {

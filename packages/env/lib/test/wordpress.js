@@ -37,7 +37,7 @@ afterEach( () => {
 } );
 
 describe( 'latest WordPress version', () => {
-	it( 'retries a cut-off body and a closed socket, then caches the latest version', async () => {
+	it( 'retries a cut-off body and caches the latest version', async () => {
 		vi.useFakeTimers();
 		const fetch = vi
 			.fn()
@@ -45,19 +45,10 @@ describe( 'latest WordPress version', () => {
 				new Response(
 					new ReadableStream( {
 						start( controller ) {
-							controller.error(
-								new TypeError( 'terminated', {
-									cause: { code: 'UND_ERR_SOCKET' },
-								} )
-							);
+							controller.error( new TypeError( 'terminated' ) );
 						},
 					} )
 				)
-			)
-			.mockRejectedValueOnce(
-				new TypeError( 'fetch failed', {
-					cause: { code: 'UND_ERR_SOCKET' },
-				} )
 			)
 			.mockResolvedValueOnce(
 				Response.json( { '6.8.3': 'outdated', 6.9: 'latest' } )
@@ -77,7 +68,7 @@ describe( 'latest WordPress version', () => {
 			{ workDirectoryPath: '/cache' }
 		);
 	} );
-	it( 'waits for a Retry-After delay longer than the backoff', async () => {
+	it( 'retries once after one second and reports the final HTTP status', async () => {
 		vi.useFakeTimers();
 		const fetch = vi
 			.fn()
@@ -87,14 +78,22 @@ describe( 'latest WordPress version', () => {
 					headers: { 'retry-after': '30' },
 				} )
 			)
-			.mockResolvedValueOnce( Response.json( { 6.9: 'latest' } ) );
+			.mockImplementation(
+				async () => new Response( '', { status: 503 } )
+			);
 		vi.stubGlobal( 'fetch', fetch );
 		const result = getLatestWordPressVersion( {
 			cacheDirectoryPath: '/cache',
 		} );
-		await vi.advanceTimersByTimeAsync( 29000 );
-		expect( fetch ).toHaveBeenCalledTimes( 1 );
-		await vi.advanceTimersByTimeAsync( 1000 );
-		expect( await result ).toBe( '6.9' );
+		await Promise.all( [
+			expect( result ).rejects.toThrow(
+				'WordPress version request failed: HTTP 503'
+			),
+			vi.advanceTimersByTimeAsync( 999 ).then( () => {
+				expect( fetch ).toHaveBeenCalledTimes( 1 );
+				return vi.advanceTimersByTimeAsync( 1 );
+			} ),
+		] );
+		expect( fetch ).toHaveBeenCalledTimes( 2 );
 	} );
 } );

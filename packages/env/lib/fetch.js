@@ -23,21 +23,6 @@ function networkError( host, error, code ) {
 }
 
 /**
- * Fetches a URL, naming the host and keeping the system error code when the
- * request fails.
- *
- * @param {string} url URL to fetch, without credentials.
- * @return {Promise<Response>} The response.
- */
-async function fetchURL( url ) {
-	try {
-		return await fetch( url );
-	} catch ( error ) {
-		throw networkError( new URL( url ).host, error, error.cause?.code );
-	}
-}
-
-/**
  * Requests a URL with `node:http` or `node:https` and follows redirects.
  *
  * Node sends Basic auth for credentials in the URL. Relative redirect targets
@@ -88,21 +73,15 @@ async function requestURL( input ) {
 		if ( redirects === MAX_REDIRECTS ) {
 			throw new Error( 'Too many redirects.' );
 		}
-		const location = Buffer.from(
-			response.headers.location,
-			'latin1'
-		).toString();
-		let locationFromOrigin;
 		try {
-			locationFromOrigin = new URL( location, url.origin );
-			url = new URL( location, url );
+			url = new URL(
+				Buffer.from( response.headers.location, 'latin1' ).toString(),
+				url
+			);
 		} catch {
 			throw new Error( 'Invalid redirect URL.' );
-		}
-		if ( locationFromOrigin.username || locationFromOrigin.password ) {
-			throw new Error( 'Redirect URL includes credentials.' );
 		}
 	}
 }
 
-module.exports = { fetchURL, requestURL };
+module.exports = { requestURL };
