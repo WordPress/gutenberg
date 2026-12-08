@@ -23,6 +23,7 @@
 -   Block drag chip: Keep the symbol that shows the blocks can't be dropped visible in forced-colors mode ([#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 -   `Warning`: Move the z-index of the secondary actions dropdown from the content styles to the main stylesheet, since the dropdown renders outside the editor canvas ([#86011](https://github.com/WordPress/gutenberg/pull/86011)).
 -   Paste: Blocks the destination can't take, like a disallowed block or blocks pasted into a heading of an unsynced pattern, are converted to an allowed block or pasted as text instead of being dropped ([#87874](https://github.com/WordPress/gutenberg/pull/87874)).
+-   Block drop zone: Dropping a block inside a Post Template now lands in the post being edited, not in a preview of another post, when that post is not the first in the loop ([#81772](https://github.com/WordPress/gutenberg/pull/81772)).
 
 ### Internal
 
