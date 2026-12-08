@@ -734,7 +734,7 @@ export interface BlockType<
 	label?: (
 		attributes: Attributes,
 		options: { context: string }
-	) => string | void;
+	) => string | RichTextData | void;
 	/**
 	 * Custom block label callback function.
 	 *
