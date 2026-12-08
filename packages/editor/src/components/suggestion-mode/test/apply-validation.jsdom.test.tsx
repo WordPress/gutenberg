@@ -107,8 +107,22 @@ function setup( attributes: Record< string, any > ) {
 				payload,
 			} );
 		} );
+	// Two clicks on Accept before the first has settled.
+	const acceptTwice = ( payload: any ) =>
+		act( async () => {
+			const args = {
+				commentId: NOTE,
+				clientId: block.clientId,
+				payload,
+			};
+			await Promise.all( [
+				provider.applySuggestion( args ),
+				provider.applySuggestion( args ),
+			] );
+		} );
 	return {
 		accept,
+		acceptTwice,
 		saves,
 		attributes: (): any =>
 			registry
@@ -195,6 +209,18 @@ describe( 'accepting an attribute suggestion', () => {
 		expect( errors() ).toHaveLength( 1 );
 		expect( errors()[ 0 ] ).toMatch( /Reject it to close the note\.$/ );
 		expect( successes() ).toHaveLength( 0 );
+	} );
+
+	it( 'decides once when accept is asked for twice', async () => {
+		const { acceptTwice, attributes, saves, errors, successes } = setup( {
+			metadata: proposing( { tagName: 'main' } ),
+		} );
+		await acceptTwice( payloadOf( [ set( 'tagName', 'main' ) ] ) );
+		expect( attributes().tagName ).toBe( 'main' );
+		expect( errors() ).toEqual( [] );
+		expect( successes() ).toHaveLength( 1 );
+		// One provisional decision, and no reopening of the note.
+		expect( saves ).toHaveLength( 1 );
 	} );
 
 	it( 'refuses a suggestion made for another block type', async () => {
