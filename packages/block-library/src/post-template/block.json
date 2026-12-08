@@ -7,6 +7,12 @@
 	"ancestor": [ "core/query" ],
 	"description": "Contains the block elements used to render a post, like the title, date, featured image, content or excerpt, and more.",
 	"textdomain": "default",
+	"attributes": {
+		"featureFirstPost": {
+			"type": "boolean",
+			"default": false
+		}
+	},
 	"usesContext": [
 		"queryId",
 		"query",

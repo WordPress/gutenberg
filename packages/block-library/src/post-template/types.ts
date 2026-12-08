@@ -1,4 +1,5 @@
 export interface PostTemplateAttributes {
+	featureFirstPost?: boolean;
 	layout?: {
 		type?: string;
 		columnCount?: number;

@@ -10,6 +10,12 @@
 	// This block has customizable padding, border-box makes that more predictable.
 	box-sizing: border-box;
 
+	// When the first post is featured, it spans the full width of the grid,
+	// so a blog page can lead with one large post above a grid of smaller ones.
+	&.wp-block-post-template-is-layout-grid.has-featured-first-post > .wp-block-post.is-first-post {
+		grid-column: 1 / -1;
+	}
+
 	// These rules no longer apply but should be kept for backwards compatibility.
 	&.is-flex-container {
 		flex-direction: row;

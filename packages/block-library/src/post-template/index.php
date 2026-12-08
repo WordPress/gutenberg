@@ -76,6 +76,13 @@ function render_block_core_post_template( $attributes, $content, $block ) {
 		return '';
 	}
 
+	// The featured treatment only applies to the first post on the first
+	// page of results. For inherited queries the page comes from the main
+	// query, for custom queries from the `query-page` URL parameter.
+	$paged              = (int) ( $query->get( 'paged' ) ?? 0 );
+	$feature_first_post = ! empty( $attributes['featureFirstPost'] ) && 1 === $page && $paged < 2;
+	$is_first_post      = $feature_first_post;
+
 	if ( block_core_post_template_uses_featured_image( $block->inner_blocks ) ) {
 		update_post_thumbnail_cache( $query );
 	}
@@ -96,6 +103,9 @@ function render_block_core_post_template( $attributes, $content, $block ) {
 	}
 	if ( isset( $attributes['layout']['type'] ) && 'grid' === $attributes['layout']['type'] && ! empty( $attributes['layout']['columnCount'] ) && ! empty( $attributes['layout']['minimumColumnWidth'] ) ) {
 		$classnames .= ' has-native-responsive-grid';
+	}
+	if ( $feature_first_post ) {
+		$classnames .= ' has-featured-first-post';
 	}
 
 	$wrapper_attributes = get_block_wrapper_attributes( array( 'class' => trim( $classnames ) ) );
@@ -128,6 +138,10 @@ function render_block_core_post_template( $attributes, $content, $block ) {
 
 		// Wrap the render inner blocks in a `li` element with the appropriate post classes.
 		$post_classes = implode( ' ', get_post_class( 'wp-block-post' ) );
+		if ( $is_first_post ) {
+			$post_classes .= ' is-first-post';
+			$is_first_post = false;
+		}
 
 		$inner_block_directives = $enhanced_pagination ? ' data-wp-key="post-template-item-' . $post_id . '"' : '';
 
