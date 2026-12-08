@@ -102,8 +102,8 @@ const getGlobalStylesOpenRevisionsCommands = () =>
 	function useGlobalStylesOpenRevisionsCommands() {
 		const { openGeneralSidebar } = unlock( useDispatch( editSiteStore ) );
 		const { setStylesPath } = unlock( useDispatch( editorStore ) );
-		const { params } = useLocation();
-		const { canvas = 'view' } = params;
+		const { query } = useLocation();
+		const isEditMode = query.canvas === 'edit';
 		const history = useHistory();
 		const hasRevisions = useSelect( ( select ) => {
 			const { getEntityRecord, __experimentalGetCurrentGlobalStylesId } =
@@ -128,11 +128,17 @@ const getGlobalStylesOpenRevisionsCommands = () =>
 					icon: backup,
 					callback: ( { close } ) => {
 						close();
-						if ( canvas !== 'edit' ) {
-							history.navigate( '/styles?canvas=edit', {
-								transition: 'canvas-mode-edit-transition',
-							} );
+						if ( ! isEditMode ) {
+							// Outside the editor, revisions open in the Styles
+							// panel.
+							history.navigate( '/styles?section=/revisions' );
+							return;
 						}
+						// The editor only has its Styles sidebar for some
+						// documents. On the Styles route it always does.
+						history.navigate( '/styles?canvas=edit', {
+							transition: 'canvas-mode-edit-transition',
+						} );
 						// Select revisions before opening the sidebar, which
 						// resets its navigation as it opens.
 						setStylesPath( '/revisions' );
@@ -145,7 +151,7 @@ const getGlobalStylesOpenRevisionsCommands = () =>
 			openGeneralSidebar,
 			setStylesPath,
 			hasRevisions,
-			canvas,
+			isEditMode,
 		] );
 
 		return {
