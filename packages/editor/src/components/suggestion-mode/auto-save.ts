@@ -398,6 +398,14 @@ export default function SuggestionAutoSave() {
 				return;
 			}
 			const tracked = track( clientId );
+			// A marker change re-enqueues a sync; until then, try again a
+			// few times.
+			const retryLater = ( failed: Tracked ) => {
+				failed.failures++;
+				if ( failed.failures < AUTOSAVE_MAX_ATTEMPTS ) {
+					scheduleRef.current( clientId, AUTOSAVE_RETRY_MS );
+				}
+			};
 			const fingerprint = fingerprintOperations( operations );
 			if ( fingerprint === tracked.syncedOpsKey ) {
 				return;
@@ -413,10 +421,12 @@ export default function SuggestionAutoSave() {
 				 * content (see `isActionableNote`). One that is not a
 				 * pending note of ours on this post is treated as no link:
 				 * nothing is updated or trashed on its account, and the
-				 * fresh note written below replaces it on the marker. One
-				 * that core-data has not resolved yet is neither trusted
-				 * nor replaced: this sync waits, and the next marker change
-				 * (or the notes arriving) retries.
+				 * fresh note written below replaces it on the marker, and
+				 * so is one the server says is not there. One that is not
+				 * loaded yet is neither trusted nor replaced: this sync
+				 * waits for it. A lookup that fails for another reason says
+				 * nothing about the note, so it is tried again like a
+				 * failed save.
 				 */
 				const hinted = marker
 					? ( marker.commentId ??
@@ -429,9 +439,19 @@ export default function SuggestionAutoSave() {
 						) )
 					: proposalNoteId;
 				if ( hinted ) {
-					const record = store.getSuggestion( hinted );
-					if ( record === undefined ) {
-						return;
+					let record: SuggestionNote | null | undefined;
+					try {
+						record =
+							store.getSuggestion( hinted ) ??
+							( await store.resolveSuggestion( hinted ) );
+					} catch ( error: any ) {
+						// The raw response of a refused request, or the
+						// error of one that never got an answer.
+						const status = error?.status ?? error?.data?.status;
+						if ( ! ( status >= 400 && status < 500 ) ) {
+							retryLater( tracked );
+							return;
+						}
 					}
 					if ( isActionableNote( record, postId, userId ) ) {
 						commentId = hinted;
@@ -510,6 +530,25 @@ export default function SuggestionAutoSave() {
 						blockName,
 						operations,
 					} );
+					if (
+						saved?.id &&
+						proposalId === null &&
+						! readBlock( clientId ).marker
+					) {
+						/*
+						 * The suggestion was withdrawn (undo, the block
+						 * removed) while the request was in flight. No marker
+						 * names the new note, so the note collector would
+						 * never see it: withdraw it here. The provider
+						 * surfaces a failure, and there is nothing to retry.
+						 */
+						await onDelete( {
+							commentId: saved.id,
+							clientId,
+						} ).catch( () => {} );
+						trackedRef.current.delete( clientId );
+						return;
+					}
 					if ( saved?.id ) {
 						writeCommentId( clientId, saved.id );
 					}
@@ -517,12 +556,8 @@ export default function SuggestionAutoSave() {
 				tracked.syncedOpsKey = fingerprint;
 				tracked.failures = 0;
 			} catch {
-				// The provider surfaced the notice. A marker change
-				// re-enqueues a sync; until then, try again a few times.
-				tracked.failures++;
-				if ( tracked.failures < AUTOSAVE_MAX_ATTEMPTS ) {
-					scheduleRef.current( clientId, AUTOSAVE_RETRY_MS );
-				}
+				// The provider surfaced the notice.
+				retryLater( tracked );
 			}
 		},
 		[
@@ -637,9 +672,20 @@ export default function SuggestionAutoSave() {
 		for ( const clientId of scheduledRef.current.keys() ) {
 			if ( ! seen.has( clientId ) ) {
 				scheduledRef.current.delete( clientId );
-				// The marker left (undo, a decision, the block removed):
-				// a proposal that returns later is a new suggestion, so
-				// its fingerprint and note id must not be remembered.
+			}
+		}
+		/*
+		 * The marker left (undo, a decision, the block removed): a proposal
+		 * that returns later is a new suggestion, so its fingerprint and
+		 * note id must not be remembered. Read off what is tracked, not what
+		 * was scheduled: a marker that left while Editing was never seen
+		 * leaving.
+		 */
+		for ( const clientId of trackedRef.current.keys() ) {
+			if (
+				proposalIdFromClientId( clientId ) === null &&
+				! seen.has( clientId )
+			) {
 				trackedRef.current.delete( clientId );
 			}
 		}

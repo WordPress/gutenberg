@@ -6,7 +6,7 @@
  * becomes a suggestion when it carries a `_wp_suggestion` payload;
  * `_wp_suggestion_status` tracks its apply/reject lifecycle. The base note
  * infrastructure graduated to WordPress 6.9 core, so only the
- * suggestion-specific additions live here in the 7.1 compat layer.
+ * suggestion-specific additions live here in the 7.3 compat layer.
  *
  * This file also hides un-accepted structural suggestions at render time: a
  * pending block insertion saves into `post_content` so it survives a reload,
@@ -68,6 +68,29 @@ function gutenberg_sanitize_suggestion_excerpt( $excerpt ): ?string {
 }
 
 /**
+ * Filters a value a suggestion carries the way `filter_block_kses_value()`
+ * filters a block attribute for a user without `unfiltered_html`: every
+ * string leaf, and every key, at any depth.
+ *
+ * @param mixed $value A string, or a structure of them.
+ * @return mixed The filtered value. Anything but a string or an array is
+ *               returned as it is.
+ */
+function gutenberg_kses_suggestion_value( $value ) {
+	if ( is_string( $value ) ) {
+		return wp_kses( $value, 'post' );
+	}
+	if ( ! is_array( $value ) ) {
+		return $value;
+	}
+	$filtered = array();
+	foreach ( $value as $key => $entry ) {
+		$filtered[ is_string( $key ) ? wp_kses( $key, 'post' ) : $key ] = gutenberg_kses_suggestion_value( $entry );
+	}
+	return $filtered;
+}
+
+/**
  * Applies `wp_kses_post()` to the HTML-bearing string fields of a serialized
  * block snapshot carried inside a suggestion operation (`op.block` on
  * `block-remove` / `block-insert-after` ops written before those carried an
@@ -78,17 +101,17 @@ function gutenberg_sanitize_suggestion_excerpt( $excerpt ): ?string {
  * string-leaf walk core applies to parsed blocks, so no nested value
  * escapes the filter.
  *
- * @param array $block Serialized block snapshot (decoded from JSON).
- * @return array Snapshot with HTML-bearing fields filtered.
+ * @param array<mixed> $block Serialized block snapshot (decoded from JSON).
+ * @return array<mixed> Snapshot with HTML-bearing fields filtered.
  */
-function gutenberg_kses_suggestion_block_snapshot( $block ) {
+function gutenberg_kses_suggestion_block_snapshot( array $block ): array {
 	foreach ( array( 'innerHTML', 'originalContent' ) as $key ) {
 		if ( isset( $block[ $key ] ) && is_string( $block[ $key ] ) ) {
 			$block[ $key ] = wp_kses_post( $block[ $key ] );
 		}
 	}
 	if ( isset( $block['attributes'] ) && is_array( $block['attributes'] ) ) {
-		$block['attributes'] = filter_block_kses_value( $block['attributes'], 'post' );
+		$block['attributes'] = gutenberg_kses_suggestion_value( $block['attributes'] );
 	}
 	if ( isset( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
 		foreach ( $block['innerBlocks'] as $index => $inner_block ) {
@@ -154,7 +177,7 @@ function gutenberg_sanitize_suggestion_payload( $value ) {
 			// `images`), so every string leaf is filtered, not only strings.
 			foreach ( array( 'after', 'afterHTML', 'beforeHTML' ) as $key ) {
 				if ( isset( $operation[ $key ] ) ) {
-					$operation[ $key ] = filter_block_kses_value( $operation[ $key ], 'post' );
+					$operation[ $key ] = gutenberg_kses_suggestion_value( $operation[ $key ] );
 				}
 			}
 			if ( isset( $operation['block'] ) && is_array( $operation['block'] ) ) {
@@ -182,7 +205,7 @@ function gutenberg_sanitize_suggestion_payload( $value ) {
  * Registers the comment meta used by suggested edits.
  *
  * Notes ship in WordPress 6.9 core, which registers the base note meta
- * (`_wp_note_status`). Suggestions are a Gutenberg 7.1 feature layered on top,
+ * (`_wp_note_status`). Suggestions are a WordPress 7.3 feature layered on top,
  * so the suggestion-specific meta is registered here:
  *
  *   - `_wp_suggestion`        — proposed edit, JSON payload. Presence of this
@@ -220,7 +243,7 @@ function gutenberg_sanitize_suggestion_payload( $value ) {
  * payloads are rejected rather than truncated, since truncating JSON corrupts
  * the payload.
  */
-function gutenberg_register_suggestion_meta() {
+function gutenberg_register_suggestion_meta(): void {
 	$max_suggestion_payload_bytes = GUTENBERG_SUGGESTION_PAYLOAD_MAX_BYTES;
 
 	register_meta(
@@ -256,13 +279,7 @@ function gutenberg_register_suggestion_meta() {
 				// on what is stored.
 				return strlen( $value ) > $max_suggestion_payload_bytes ? '' : $value;
 			},
-			'auth_callback'     => function ( $allowed, $meta_key, $object_id ) {
-				$comment = get_comment( $object_id );
-				if ( $comment && 'note' === $comment->comment_type ) {
-					return current_user_can( 'edit_post', $comment->comment_post_ID );
-				}
-				return current_user_can( 'edit_comment', $object_id );
-			},
+			'auth_callback'     => 'gutenberg_can_write_suggestion_meta',
 		)
 	);
 
@@ -279,13 +296,7 @@ function gutenberg_register_suggestion_meta() {
 					'enum' => array( 'pending', 'applied-unsaved', 'rejected-unsaved', 'applied', 'rejected', 'outdated' ),
 				),
 			),
-			'auth_callback' => function ( $allowed, $meta_key, $object_id ) {
-				$comment = get_comment( $object_id );
-				if ( $comment && 'note' === $comment->comment_type ) {
-					return current_user_can( 'edit_post', $comment->comment_post_ID );
-				}
-				return current_user_can( 'edit_comment', $object_id );
-			},
+			'auth_callback' => 'gutenberg_can_write_suggestion_meta',
 		)
 	);
 
@@ -341,6 +352,24 @@ function gutenberg_register_suggestion_meta() {
 	);
 }
 add_action( 'init', 'gutenberg_register_suggestion_meta' );
+
+/**
+ * Whether the current user may write a comment's suggestion meta: anyone who
+ * can edit the post a note is on, and for any other comment, anyone who can
+ * edit the comment.
+ *
+ * @param bool   $allowed   Whether the write is allowed. Unused.
+ * @param string $meta_key  Meta key. Unused.
+ * @param int    $object_id Comment ID.
+ * @return bool Whether the user may.
+ */
+function gutenberg_can_write_suggestion_meta( bool $allowed, string $meta_key, int $object_id ): bool {
+	$comment = get_comment( $object_id );
+	if ( $comment && 'note' === $comment->comment_type ) {
+		return current_user_can( 'edit_post', (int) $comment->comment_post_ID );
+	}
+	return current_user_can( 'edit_comment', $object_id );
+}
 
 /**
  * Validates the JSON the save pass stores for a note or a revision.
@@ -502,7 +531,8 @@ function gutenberg_sanitize_suggestion_post_operations( array $payload, ?WP_Post
 		array( 'status' => 400 )
 	);
 
-	foreach ( $payload['operations'] as $index => $operation ) {
+	$operations = $payload['operations'];
+	foreach ( $operations as $index => $operation ) {
 		if ( ! is_array( $operation ) || ! isset( $operation['type'] ) || 'post-attribute-set' !== $operation['type'] ) {
 			continue;
 		}
@@ -519,10 +549,9 @@ function gutenberg_sanitize_suggestion_post_operations( array $payload, ?WP_Post
 				if ( is_wp_error( $value ) ) {
 					return $error;
 				}
-				if ( $value !== $operation[ $key ] ) {
-					$payload['operations'][ $index ][ $key ] = $value;
-				}
+				$operation[ $key ] = $value;
 			}
+			$operations[ $index ] = $operation;
 			continue;
 		}
 		if ( 'meta' === $attribute ) {
@@ -548,10 +577,12 @@ function gutenberg_sanitize_suggestion_post_operations( array $payload, ?WP_Post
 			return $error;
 		}
 		if ( $terms !== $after ) {
-			$payload['operations'][ $index ]['after'] = $terms;
+			$operation['after']   = $terms;
+			$operations[ $index ] = $operation;
 		}
 	}
 
+	$payload['operations'] = $operations;
 	return $payload;
 }
 
@@ -910,8 +941,16 @@ function gutenberg_find_suggestion_attribute_operation_problem( string $payload,
 		return 'invalid-value';
 	}
 	$payload = $payload instanceof stdClass ? get_object_vars( $payload ) : array();
-	if ( ! isset( $payload['operations'] ) || ! is_array( $payload['operations'] ) ) {
+	if ( ! isset( $payload['operations'] ) ) {
 		return null;
+	}
+	/*
+	 * Read as arrays, which is how the payload is filtered for storage and
+	 * read back, a JSON object is a list too: its operations would be stored
+	 * without having been judged here.
+	 */
+	if ( ! is_array( $payload['operations'] ) ) {
+		return 'invalid-value';
 	}
 
 	$block_type = isset( $payload['blockName'] ) && is_string( $payload['blockName'] )
@@ -1230,7 +1269,7 @@ function gutenberg_sanitize_suggested_post_field( $attribute, $value, $post, $is
  *
  * @param mixed       $terms    The proposed terms.
  * @param WP_Taxonomy $taxonomy The taxonomy they belong to.
- * @return array|null The sanitized terms, or null if an entry is invalid.
+ * @return list<int|array{name: string, parent?: int}>|null The sanitized terms, or null if an entry is invalid.
  */
 function gutenberg_sanitize_suggested_terms( $terms, $taxonomy ) {
 	if ( ! wp_is_numeric_array( $terms ) ) {
@@ -1310,15 +1349,15 @@ function gutenberg_can_suggest_post_meta( $post, $key ) {
  *   the proposed position because block order is fixed before render. See
  *   Known Limitations in the suggestions architecture doc.
  *
- * @param string $block_content Rendered block HTML.
- * @param array  $block         Parsed block, including attributes.
+ * @param string              $block_content Rendered block HTML.
+ * @param array<string, mixed> $block         Parsed block, including attributes.
  * @return string Block HTML, or an empty string for a pending insertion.
  */
 function gutenberg_strip_pending_structural_suggestions( $block_content, $block ) {
-	if ( ! isset( $block['attrs']['metadata']['suggestion']['type'] ) ) {
-		return $block_content;
-	}
-	if ( 'pending-insert' === $block['attrs']['metadata']['suggestion']['type'] ) {
+	$attrs      = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
+	$metadata   = isset( $attrs['metadata'] ) && is_array( $attrs['metadata'] ) ? $attrs['metadata'] : array();
+	$suggestion = isset( $metadata['suggestion'] ) && is_array( $metadata['suggestion'] ) ? $metadata['suggestion'] : array();
+	if ( isset( $suggestion['type'] ) && 'pending-insert' === $suggestion['type'] ) {
 		return '';
 	}
 	return $block_content;

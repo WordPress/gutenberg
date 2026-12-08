@@ -385,13 +385,16 @@ export const savePost =
 				previousRecord.type as string,
 				previousRecord.id as string | number
 			) as { blocks?: any[] } | false | undefined;
-		const content =
-			( select.getEditorIntent() === EDITOR_INTENT_SUGGEST &&
-				serializeWithoutDeferredInsertions(
-					registry,
-					editedRecord ? editedRecord.blocks : undefined
-				) ) ||
-			select.getEditedPostContent();
+		// Null when there is none to leave out. An empty string is content
+		// too: what is left once the block is out can be nothing.
+		const stripped =
+			select.getEditorIntent() === EDITOR_INTENT_SUGGEST
+				? serializeWithoutDeferredInsertions(
+						registry,
+						editedRecord ? editedRecord.blocks : undefined
+					)
+				: null;
+		const content = stripped ?? select.getEditedPostContent();
 		dispatch.editPost( { content }, { undoIgnore: true } );
 
 		// Snapshotted alongside the content above, so that attaching media once
