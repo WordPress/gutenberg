@@ -6,7 +6,7 @@
 
 -   Add `groupBy.isCollapsible` to the view: in the `grid` layout, each group can be collapsed and expanded from its header ([#87410](https://github.com/WordPress/gutenberg/pull/87410)).
 -   Add a `showReset` prop to `DataViews.Filters`, to leave the "Reset" button out of the row of filters ([#87410](https://github.com/WordPress/gutenberg/pull/87410)).
--   Add `DataViews.PreviewSizePicker`, to place the control for the size of the previews of a grid in a free composition, without the appearance settings. It is a slider, or a toggle group that names each size with `variant="toggle-group"` ([#87410](https://github.com/WordPress/gutenberg/pull/87410)).
+-   Add `DataViews.PreviewSizePicker`, to place the control for the size of the previews of a grid in a free composition, without the appearance settings. It is a slider, or with `variant="toggle-group"` a toggle group that names the sizes and leaves out the smallest one ([#87410](https://github.com/WordPress/gutenberg/pull/87410)).
 
 ### Enhancements
 

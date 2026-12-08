@@ -36,12 +36,13 @@ const imageSizes = [
 	},
 ];
 
-// The names of the sizes, from the smallest. A size is named after its place
+// The names of the sizes the toggle group offers, from the second smallest:
+// the smallest size is left to the slider. A size is named after its place
 // among the sizes the container has room for. The three smallest always are,
-// so they keep their names and the default size is always "Medium". From
-// "Large" on, a name is the next size that changes the number of columns.
+// so "Small" and "Medium" keep their names and the default size is always
+// "Medium". From "Large" on, a name is the next size that changes the number
+// of columns.
 const getSizeNames = () => [
-	_x( 'Extra small', 'Preview size option for DataView layout' ),
 	_x( 'Small', 'Preview size option for DataView layout' ),
 	_x( 'Medium', 'Preview size option for DataView layout' ),
 	_x( 'Large', 'Preview size option for DataView layout' ),
@@ -52,7 +53,8 @@ const getSizeNames = () => [
 export type PreviewSizePickerProps = {
 	/**
 	 * How the sizes are offered: as a slider, which is how the appearance
-	 * settings show them, or as a toggle group with a name for each size.
+	 * settings show them, or as a toggle group with a name for each size,
+	 * which leaves out the smallest one.
 	 *
 	 * @default 'slider'
 	 */
@@ -122,10 +124,12 @@ export default function PreviewSizePicker( {
 				value={ previewSizeToUse }
 				onChange={ ( value ) => onChangeSize( Number( value ) ) }
 			>
-				{ breakValues.map( ( size, index ) => (
+				{ /* Without the smallest size. Where that is the size in
+				use, set from the slider, no option is selected. */ }
+				{ breakValues.slice( 1 ).map( ( size, index ) => (
 					<ToggleGroupControlOption
 						key={ size.value }
-						value={ index }
+						value={ index + 1 }
 						label={ sizeNames[ index ] }
 					/>
 				) ) }

@@ -1764,7 +1764,7 @@ describe( 'DataViews component', () => {
 			expect( screen.queryByRole( 'slider' ) ).not.toBeInTheDocument();
 
 			// The sizes a container of 500px has room for, once it is
-			// measured, and the default one.
+			// measured, without the smallest one, and the default one.
 			expect(
 				await screen.findByRole( 'radio', { name: 'Medium' } )
 			).toBeChecked();
@@ -1772,7 +1772,7 @@ describe( 'DataViews component', () => {
 				screen
 					.getAllByRole( 'radio' )
 					.map( ( option ) => option.textContent )
-			).toEqual( [ 'Extra small', 'Small', 'Medium' ] );
+			).toEqual( [ 'Small', 'Medium' ] );
 
 			await user.click( screen.getByRole( 'radio', { name: 'Small' } ) );
 			expect(
