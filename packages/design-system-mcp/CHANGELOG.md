@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   The server no longer advertises the `tools.listChanged` capability, because its list of tools never changes.
+
 ## 0.18.0 (2026-12-02)
 
 ### Enhancements
