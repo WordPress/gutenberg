@@ -562,6 +562,7 @@ The following components are available directly under `DataViews`:
 -   `DataViews.Layout`
 -   `DataViews.LayoutSwitcher`
 -   `DataViews.Pagination`
+-   `DataViews.PreviewSizePicker`: the control for the size of the previews in a grid, which is otherwise in the appearance settings that `DataViews.ViewConfig` opens. It renders nothing in the other layouts.
 -   `DataViews.BulkActionToolbar` (deprecated)
 -   `DataViews.ViewConfig`
 

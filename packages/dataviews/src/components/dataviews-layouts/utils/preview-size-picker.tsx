@@ -2,6 +2,7 @@ import { RangeControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useContext } from '@wordpress/element';
 import DataViewsContext from '../../dataviews-context';
+import { LAYOUT_GRID, LAYOUT_PICKER_GRID } from '../../../constants';
 import type { ViewGrid } from '../../../types';
 
 const imageSizes = [
@@ -31,9 +32,19 @@ const imageSizes = [
 	},
 ];
 
+/**
+ * The control for the size of the previews in a grid. It is part of the
+ * appearance settings of a grid, and can also be placed on its own in a free
+ * composition, as `DataViews.PreviewSizePicker`.
+ */
 export default function PreviewSizePicker() {
 	const context = useContext( DataViewsContext );
 	const view = context.view as ViewGrid;
+
+	// Only the grids have previews to size.
+	if ( view.type !== LAYOUT_GRID && view.type !== LAYOUT_PICKER_GRID ) {
+		return null;
+	}
 
 	const breakValues = imageSizes.filter( ( size ) => {
 		return context.containerWidth >= size.breakpoint;

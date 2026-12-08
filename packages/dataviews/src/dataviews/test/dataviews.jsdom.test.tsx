@@ -1695,6 +1695,36 @@ describe( 'DataViews component', () => {
 		} );
 	} );
 
+	describe( 'DataViews.PreviewSizePicker', () => {
+		it( 'shows the preview size control of a grid on its own', () => {
+			render(
+				<DataViewWrapper view={ { type: 'grid' } }>
+					<DataViews.PreviewSizePicker />
+				</DataViewWrapper>
+			);
+
+			expect(
+				screen.getByRole( 'slider', { name: 'Preview size' } )
+			).toBeInTheDocument();
+			// The appearance settings it is part of are not there.
+			expect(
+				screen.queryByRole( 'button', { name: 'View options' } )
+			).not.toBeInTheDocument();
+		} );
+
+		it( 'renders nothing in a layout without previews to size', () => {
+			render(
+				<DataViewWrapper view={ { type: 'table' } }>
+					<DataViews.PreviewSizePicker />
+				</DataViewWrapper>
+			);
+
+			expect(
+				screen.queryByRole( 'slider', { name: 'Preview size' } )
+			).not.toBeInTheDocument();
+		} );
+	} );
+
 	describe( 'in list view', () => {
 		it( 'should display the passed in data', async () => {
 			render(
