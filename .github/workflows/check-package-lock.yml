@@ -1,0 +1,72 @@
+# Fails when package-lock.json does not satisfy the dependency ranges of every
+# package.json. `npm ci` installs the lockfile as written and does not catch this.
+name: Check package-lock.json consistency
+
+on:
+    pull_request:
+        branches:
+            - trunk
+        paths:
+            - 'package-lock.json'
+            - '**/package.json'
+            - '.npmrc'
+            - '.github/setup-npm/**'
+            - '.github/workflows/check-package-lock.yml'
+    push:
+        branches:
+            - trunk
+        paths:
+            - 'package-lock.json'
+            - '**/package.json'
+            - '.npmrc'
+            - '.github/setup-npm/**'
+            - '.github/workflows/check-package-lock.yml'
+
+# Cancels all previous workflow runs for pull requests that have not completed.
+concurrency:
+    # The concurrency group contains the workflow name and the branch name for pull requests
+    # or the commit hash for any other events.
+    group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+    cancel-in-progress: true
+
+# Disable permissions for all available scopes by default.
+# Any needed permissions should be configured at the job level.
+permissions: {}
+
+jobs:
+    check:
+        name: Check package-lock.json consistency
+        runs-on: 'ubuntu-slim'
+        permissions:
+            contents: read
+        if: ${{ github.repository == 'WordPress/gutenberg' || github.event_name == 'pull_request' }}
+        timeout-minutes: 10
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  show-progress: ${{ runner.debug == '1' && 'true' || 'false' }}
+                  persist-credentials: false
+
+            - name: Use desired version of Node.js
+              uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version-file: '.nvmrc'
+                  package-manager-cache: false
+
+            - name: Set up npm
+              uses: ./.github/setup-npm
+              with:
+                  cache: false
+
+            - name: Check package-lock.json against every package.json
+              # Reads only the lockfile and the manifests; nothing is installed.
+              run: |
+                  if npm ls --all --package-lock-only > "$RUNNER_TEMP/npm-ls.txt"; then
+                      echo 'package-lock.json satisfies every dependency range.'
+                      exit 0
+                  fi
+                  echo 'Unsatisfied entries:'
+                  grep -E ' invalid: | extraneous$|UNMET DEPENDENCY ' "$RUNNER_TEMP/npm-ls.txt" || true
+                  echo '::error file=package-lock.json::package-lock.json does not satisfy the dependency ranges above. For each invalid or missing package, run `npm update <package> --package-lock-only --ignore-scripts` (naming the package that requires it if that one is outdated), then rerun `npm ls --all --package-lock-only` until it exits 0. Avoid `npm dedupe`, which rewrites most of the lockfile.'
+                  exit 1
