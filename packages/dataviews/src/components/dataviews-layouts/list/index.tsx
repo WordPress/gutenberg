@@ -447,6 +447,66 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 	>( undefined );
 
 	const compositeRef = useRef< HTMLDivElement >( null );
+	const hasData = !! data?.length;
+
+	// Whether focus was inside the list, or in a menu or dialog opened from
+	// it, before the current render. When the focused row is removed, focus
+	// falls back to the body, so by the time the removal effect runs there is
+	// no way to tell "focus was on the removed row" apart from "focus was
+	// never in the list". Keep track of it as the focus moves instead.
+	const focusWasInListRef = useRef( false );
+	useEffect( () => {
+		const doc = compositeRef.current?.ownerDocument;
+		if ( ! hasData || ! doc ) {
+			return;
+		}
+
+		const isInList = ( node: EventTarget | null ) =>
+			node instanceof Node && !! compositeRef.current?.contains( node );
+		// Menus and dialogs opened from a row are rendered in a portal, so
+		// they are outside the list even though focus reached them from it.
+		const isInMenuOrDialog = ( node: EventTarget | null ) =>
+			node instanceof Element &&
+			!! node.closest(
+				'[role="menu"], [role="dialog"], [role="alertdialog"]'
+			);
+
+		const handleFocusIn = ( event: FocusEvent ) => {
+			if ( isInList( event.target ) ) {
+				focusWasInListRef.current = true;
+			} else if ( ! isInMenuOrDialog( event.target ) ) {
+				focusWasInListRef.current = false;
+			}
+		};
+		const handleFocusOut = ( event: FocusEvent ) => {
+			if ( ! isInList( event.target ) ) {
+				return;
+			}
+			// When focus leaves a row for the body because the row is being
+			// removed, the node is already detached: that is the case whose
+			// focus needs restoring, so keep the flag.
+			if (
+				! event.relatedTarget &&
+				! ( event.target as Node ).isConnected
+			) {
+				return;
+			}
+			if (
+				isInList( event.relatedTarget ) ||
+				isInMenuOrDialog( event.relatedTarget )
+			) {
+				return;
+			}
+			focusWasInListRef.current = false;
+		};
+
+		doc.addEventListener( 'focusin', handleFocusIn );
+		doc.addEventListener( 'focusout', handleFocusOut );
+		return () => {
+			doc.removeEventListener( 'focusin', handleFocusIn );
+			doc.removeEventListener( 'focusout', handleFocusOut );
+		};
+	}, [ hasData ] );
 
 	// Update the active composite item when the selected item changes.
 	useEffect( () => {
@@ -520,9 +580,10 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 			// focus that sat on it has fallen back to the body. In that case the
 			// usual "only move focus when it's already within the list" rule skips
 			// the focus move, so we ask `selectCompositeItem` to restore focus
-			// explicitly. When focus is still somewhere real — e.g. the search
-			// input filtered the active item out, or a confirmation modal owns
-			// focus — we leave it alone.
+			// explicitly. Only do it when focus was in the list, or in a menu or
+			// dialog opened from it, before the item went away: if the item was
+			// removed externally while the user was focused elsewhere, or the
+			// search input filtered it out, focus must stay where it is.
 			const activeElement =
 				compositeRef.current?.ownerDocument.activeElement;
 			const focusWasOrphaned =
@@ -531,7 +592,9 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 			selectCompositeItem(
 				previousActiveItemIndex,
 				generateItemWrapperCompositeId,
-				{ moveFocus: focusWasOrphaned }
+				{
+					moveFocus: focusWasOrphaned && focusWasInListRef.current,
+				}
 			);
 		}
 	}, [ isActiveIdInList, selectCompositeItem, previousActiveItemIndex ] );
@@ -564,7 +627,6 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 		[ selectCompositeItem, activeItemIndex ]
 	);
 
-	const hasData = !! data?.length;
 	const groupField = view.groupBy?.field
 		? fields.find( ( field ) => field.id === view.groupBy?.field )
 		: null;

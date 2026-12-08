@@ -1939,6 +1939,39 @@ describe( 'DataViews component', () => {
 			);
 			expect( activeItem ).toHaveFocus();
 		} );
+
+		it( 'should not move focus into the list when the active row is removed while focus is elsewhere', async () => {
+			const { container } = render( <DataViewsWithRemovableItems /> );
+
+			// Make a row active, then move focus out of the list, as when the
+			// item is removed by an external update (e.g. another tab or
+			// another user) while focus sits on the body.
+			const deleteButton = (
+				await screen.findAllByRole( 'button', { name: 'Delete' } )
+			)[ 0 ];
+			act( () => deleteButton.focus() );
+			expect( deleteButton ).toHaveFocus();
+			act( () => deleteButton.blur() );
+			expect( document.body ).toHaveFocus();
+
+			// Invoke the action without focusing its button, so focus is still
+			// on the body when the active row is removed.
+			act( () => deleteButton.click() );
+
+			await waitFor( () => {
+				expect(
+					screen.getAllByRole( 'button', { name: 'Delete' } )
+				).toHaveLength( 2 );
+			} );
+
+			// Removing the active row must not pull focus back into the list.
+			expect( document.body ).toHaveFocus();
+			// eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
+			const activeItem = container.querySelector(
+				'[data-active-item="true"]'
+			);
+			expect( activeItem ).not.toHaveFocus();
+		} );
 	} );
 
 	describe( 'actions on mobile viewport', () => {
