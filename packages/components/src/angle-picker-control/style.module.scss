@@ -2,6 +2,7 @@
 @use "../utils/theme-variables" as *;
 
 .circle-root {
+	background: var(--wpds-color-background-interactive-neutral);
 	border-radius: $radius-round;
 	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-interactive-neutral);
 	box-sizing: border-box;
@@ -45,6 +46,6 @@
 	height: 6px;
 
 	@media ( forced-colors: active ) {
-		background: Highlight;
+		background: CanvasText;
 	}
 }
