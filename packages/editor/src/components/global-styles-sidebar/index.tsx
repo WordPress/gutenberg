@@ -99,11 +99,14 @@ export default function GlobalStylesSidebar() {
 		resetStylesNavigation,
 	] );
 
+	// In preview mode, whatever renders the preview owns the styles path: the
+	// site editor's Styles panel sets it to show a revision.
+	const { isPreviewMode } = editorSettings;
 	useEffect( () => {
-		if ( shouldResetNavigation ) {
+		if ( shouldResetNavigation && ! isPreviewMode ) {
 			resetStylesNavigation();
 		}
-	}, [ shouldResetNavigation, resetStylesNavigation ] );
+	}, [ shouldResetNavigation, isPreviewMode, resetStylesNavigation ] );
 
 	const { setIsListViewOpened } = useDispatch( editorStore );
 
