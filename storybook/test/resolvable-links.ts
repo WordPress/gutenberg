@@ -67,16 +67,25 @@ function getDocumentedText( file: string ): string {
 }
 
 /**
- * Returns the ID that Storybook gives a heading, which a `#` link targets.
+ * Returns the IDs that Storybook gives the headings of a Markdown text, which
+ * a `#` link targets. A heading in a code block shows as text, so it has no ID.
  *
- * @param heading The heading text.
+ * @param markdown The Markdown text.
  */
-function getHeadingId( heading: string ): string {
-	return heading
-		.toLowerCase()
-		.replace( /[^\w\s-]/g, '' )
-		.trim()
-		.replace( / /g, '-' );
+function getHeadingIds( markdown: string ): Set< string > {
+	const headings = markdown
+		.replace( /^[ \t]*(`{3,}|~{3,})[\s\S]*?^[ \t]*\1/gm, '' )
+		.matchAll( /^#+ (.+)$/gm );
+
+	return new Set(
+		Array.from( headings, ( [ , heading ] ) =>
+			heading
+				.toLowerCase()
+				.replace( /[^\w\s-]/g, '' )
+				.trim()
+				.replace( / /g, '-' )
+		)
+	);
 }
 
 describe( 'Storybook documentation', () => {
@@ -89,12 +98,7 @@ describe( 'Storybook documentation', () => {
 	// text to agents that work outside the repository.
 	it.each( documents )( '%s has links that resolve', ( file, text ) => {
 		const headingIds = /\.mdx?$/.test( file )
-			? new Set(
-					Array.from(
-						text.matchAll( /^#+ (.+)$/gm ),
-						( [ , heading ] ) => getHeadingId( heading )
-					)
-				)
+			? getHeadingIds( text )
 			: null;
 
 		const brokenLinks = Array.from(
