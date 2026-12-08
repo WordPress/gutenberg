@@ -102,3 +102,43 @@ it.each( [
 		expect( events ).toBe( 2 * ( count + 1 ) );
 	}
 );
+
+it( 'does not hydrate a region added later to an existing attachTo renderer', async () => {
+	const namespace = 'test/render-html-late-attach';
+	let inits = 0;
+	store( namespace, {
+		callbacks: {
+			initB() {
+				inits += 1;
+			},
+		},
+	} );
+	document.body.innerHTML = '<main id="host"></main>';
+	await hydrateRegions();
+
+	const attachedA = `<section id="attached-a" data-wp-interactive="${ namespace }" data-wp-router-region='{ "id": "${ namespace }-a", "attachTo": "#host" }'>A</section>`;
+	const attachedB = `<section id="attached-b" data-wp-interactive="${ namespace }" data-wp-router-region='{ "id": "${ namespace }-b", "attachTo": "#host" }' data-wp-context='{ "count": 7 }'><span data-wp-init="callbacks.initB"></span><ul id="b-list"><li data-wp-text="context.count">7</li></ul></section>`;
+
+	await actions.navigate( '/late-attach-first', {
+		...quiet,
+		html: pageHtml( attachedA ),
+	} );
+	await nextFrames();
+	expect( document.querySelector( '#attached-a' ) ).not.toBeNull();
+	expect( inits ).toBe( 0 );
+
+	await actions.navigate( '/late-attach-second', {
+		...quiet,
+		html: pageHtml( attachedA + attachedB ),
+	} );
+	await nextFrames();
+	const list = document.querySelector( '#b-list' )!;
+	expect( list ).toHaveTextContent( '7' );
+	expect( inits ).toBe( 1 );
+
+	expect( renderHTML( list, '<li>x</li>' ) ).toBe( true );
+	await nextFrames();
+	expect( list.children ).toHaveLength( 2 );
+	expect( list.firstElementChild ).toHaveTextContent( '7' );
+	expect( inits ).toBe( 1 );
+} );
