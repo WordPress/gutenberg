@@ -163,6 +163,8 @@ const infrastructureFiles = globSync(
 		cwd: ROOT_DIR,
 		dot: true,
 		nodir: true,
+		// The infrastructure collector expects forward slashes.
+		posix: true,
 		ignore: [
 			'**/node_modules/**',
 			'**/build/**',

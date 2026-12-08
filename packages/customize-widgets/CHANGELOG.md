@@ -6,6 +6,10 @@
 
 -   Migrate the Options menu to `Menu` from `@wordpress/ui` ([#87622](https://github.com/WordPress/gutenberg/pull/87622)).
 
+### Bug Fixes
+
+-   Allow clicking block toolbar buttons that overlap the right edge of the Customizer sidebar ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
+
 ## 6.3.0 (2026-12-02)
 
 ### Enhancements

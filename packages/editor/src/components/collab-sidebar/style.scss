@@ -142,6 +142,12 @@
 	line-height: 16px;
 	text-align: left;
 	color: var(--wpds-color-foreground-content-neutral-weak);
+	border-radius: var(--wpds-border-radius-xs);
+
+	&:focus-visible {
+		outline: var(--wp-admin-border-width-focus) solid var(--wp-admin-theme-color);
+		outline-offset: var(--wp-admin-border-width-focus);
+	}
 }
 
 .editor-collab-sidebar-panel__show-more-button {
