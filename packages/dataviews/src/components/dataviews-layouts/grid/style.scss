@@ -291,6 +291,13 @@
 	// items below.
 	> button {
 		margin-inline-start: calc(-1 * var(--wpds-dimension-padding-md));
+
+		// A button that expands something takes the accent colour while it
+		// is expanded, which is how every group starts. A header stays the
+		// colour of a heading, and only changes on hover like other buttons.
+		&[aria-expanded="true"]:not(:hover) {
+			color: inherit;
+		}
 	}
 }
 
