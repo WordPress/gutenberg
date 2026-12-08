@@ -12,7 +12,7 @@ import NavigationMenuSelector from './navigation-menu-selector';
 import { unlock } from '../../lock-unlock';
 import DeletedNavigationWarning from './deleted-navigation-warning';
 import useNavigationMenu from '../use-navigation-menu';
-import LeafMoreMenu from './leaf-more-menu';
+import LeafMoreMenu, { AddSubmenuButton } from './leaf-more-menu';
 import { NavigationLinkUI } from './navigation-link-ui';
 import getPermissionNotice from './get-permission-notice';
 import NavigationListViewHeader from './navigation-list-view-header';
@@ -113,6 +113,7 @@ const MainContent = ( {
 				hasInnerBlockAppender={ hasNavigationInnerBlockAppender }
 				appenderLabel={ __( 'Add menu item' ) }
 				blockSettingsMenu={ LeafMoreMenu }
+				blockActions={ AddSubmenuButton }
 				additionalBlockContent={ NavigationLinkUI }
 				onSelect={ openListViewContentPanel }
 			/>

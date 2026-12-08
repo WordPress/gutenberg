@@ -122,6 +122,20 @@ export type AdditionalBlockContentProps = {
 };
 
 /**
+ * Props of the extra actions shown in a row, before its settings menu.
+ */
+export type ListViewBlockActionsProps = {
+	clientId: string;
+	updateExpansion: UpdateListViewExpansion;
+	setInsertedBlockClientId: Dispatch< SetStateAction< string | null > >;
+	toggleProps: {
+		ref?: ForwardedRef< HTMLButtonElement >;
+		tabIndex?: number;
+		onFocus?: FocusEventHandler;
+	};
+};
+
+/**
  * Props of the settings menu of each row.
  */
 export type ListViewBlockSettingsMenuProps = Omit<
@@ -142,6 +156,7 @@ export type ListViewBlockSettingsMenuProps = Omit<
 export type ListViewContextValue = {
 	AdditionalBlockContent?: ComponentType< AdditionalBlockContentProps > | null;
 	BlockSettingsMenu?: ComponentType< ListViewBlockSettingsMenuProps >;
+	BlockActions?: ComponentType< ListViewBlockActionsProps >;
 	listViewInstanceId?: number | string;
 	rootClientId?: string | null;
 	setInsertedBlockClientId: Dispatch< SetStateAction< string | null > >;
@@ -195,6 +210,8 @@ export type PrivateListViewProps = ListViewProps & {
 	appenderLabel?: string;
 	/** Optional more menu substitution. Defaults to the standard `BlockSettingsDropdown` component. */
 	blockSettingsMenu?: ComponentType< ListViewBlockSettingsMenuProps >;
+	/** Optional component for extra actions shown in each row, before its settings menu. */
+	blockActions?: ComponentType< ListViewBlockActionsProps >;
 	/** The client id of the root block from which we determine the blocks to show in the list. */
 	rootClientId?: string | null;
 	/** Optional callback to be invoked when a block is selected. Receives the block object that was selected. */
