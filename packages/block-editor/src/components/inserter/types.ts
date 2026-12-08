@@ -136,24 +136,54 @@ export interface BlockPatternsTabProps {
 }
 
 export interface PatternsExplorerProps {
+	/**
+	 * The category the explorer opens on, where the inserter was opened for
+	 * one. Without it, the explorer opens on all the categories.
+	 */
 	initialCategory?: PatternCategory | null;
+	/**
+	 * The categories with patterns, "All" and the site's own included.
+	 */
+	patternCategories: PatternCategory[];
 	rootClientId?: string | null;
 	onModalClose: () => void;
-	patternCategories?: PatternCategory[];
+}
+
+/**
+ * A choice in a group of the patterns explorer's left column. The one without
+ * a value stands for all of them.
+ */
+export interface PatternExplorerGroupItem {
+	value: string | undefined;
+	label: string;
+	/**
+	 * How many patterns the choice leaves.
+	 */
+	count: number;
 }
 
 export interface PatternExplorerSidebarProps {
-	patternCategories: PatternCategory[];
-	searchValue: string;
-	setSearchValue: ( value: string ) => void;
+	sources: PatternExplorerGroupItem[];
+	source: string | undefined;
+	onChangeSource: ( source: string | undefined ) => void;
+	categories: PatternExplorerGroupItem[];
+	category: string | undefined;
+	onChangeCategory: ( category: string | undefined ) => void;
 }
 
 export interface PatternListProps {
-	searchValue: string;
-	selectedCategory: string;
-	patternCategories: PatternCategory[];
-	rootClientId?: string | null;
-	onModalClose: () => void;
+	/**
+	 * The patterns of the selection, already searched.
+	 */
+	patterns: BlockPattern[];
+	search: string;
+	onChangeSearch: ( search: string ) => void;
+	/**
+	 * Names what is listed. When it changes, the list starts again from its
+	 * first patterns.
+	 */
+	resetKey: string;
+	onClickPattern: ( pattern: BlockPattern ) => void;
 }
 
 export interface InserterPanelProps {

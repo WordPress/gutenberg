@@ -1,167 +1,157 @@
 import {
-	useCallback,
-	useMemo,
-	useEffect,
-	useRef,
-	useState,
-} from '@wordpress/element';
-import { __, _n, sprintf } from '@wordpress/i18n';
-import { useDebounce } from '@wordpress/compose';
-import { Text } from '@wordpress/ui';
-import { speak } from '@wordpress/a11y';
-import BlockPatternsList from '../../block-patterns-list';
-import useInsertionPoint from '../hooks/use-insertion-point';
-import usePatternsState from '../hooks/use-patterns-state';
-import { searchItems } from '../../../utils/search-ranking';
-import BlockPatternsPaging from '../../block-patterns-paging';
-import usePatternsPaging from '../hooks/use-patterns-paging';
-import {
-	INSERTER_PATTERN_TYPES,
-	allPatternsCategory,
-	sitePatternsCategory,
-	starterPatternsCategory,
-} from '../block-patterns-tab/utils';
+	__experimentalToggleGroupControl as ToggleGroupControl,
+	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
+} from '@wordpress/components';
+import { useMemo, useRef, useState } from '@wordpress/element';
+import { __, _x } from '@wordpress/i18n';
+import { DataViews } from '@wordpress/dataviews';
+import type { View } from '@wordpress/dataviews';
+import { Stack } from '@wordpress/ui';
+import MediaSearch from '../media-tab/media-search';
+import InserterNoResults from '../no-results';
+import { getPatternCardFields } from '../block-patterns-tab/pattern-card';
+import useEndlessList from '../block-patterns-tab/use-endless-list';
 import type { BlockPattern } from '../../../store/types';
-import type { InsertPattern, PatternListProps } from '../types';
+import type { PatternListProps } from '../types';
 
+// How many patterns the list starts with, and how many more it takes each
+// time its end comes close. A number that fills the rows of two, three or
+// four columns.
+const PATTERNS_PER_BATCH = 24;
+
+type Density = 'comfortable' | 'balanced' | 'compact';
+
+// The view has nothing of its own to change: the search and the density are
+// controls of the explorer, and the source and the category are picked on its
+// left.
+const onChangeView = () => {};
+
+// The previews stay in the modal, which covers the canvas they would be
+// dragged onto.
+const PATTERN_CARD_FIELDS = getPatternCardFields( {
+	getCategory: () => undefined,
+	isDraggable: false,
+} );
+
+/**
+ * The content area of the patterns explorer: a row with the search and the
+ * density of the grid, and under it the patterns of the selection, as one
+ * DataViews view. The cards are the ones of the inserter's Patterns tab.
+ */
 function PatternList( {
-	searchValue,
-	selectedCategory,
-	patternCategories,
-	rootClientId,
-	onModalClose,
+	patterns,
+	search,
+	onChangeSearch,
+	resetKey,
+	onClickPattern,
 }: PatternListProps ) {
-	const container = useRef< HTMLDivElement >( null );
-	const debouncedSpeak = useDebounce( speak, 500 );
-	const [ destinationRootClientId, onInsertBlocks ] = useInsertionPoint( {
-		rootClientId,
-		shouldFocusBlock: true,
-	} );
-	const onInsertPattern: InsertPattern = useCallback(
-		( blocks, patternName, shouldForceFocusBlock, _rootClientId ) => {
-			onInsertBlocks(
-				blocks,
-				{ patternName },
-				shouldForceFocusBlock,
-				_rootClientId
-			);
-		},
-		[ onInsertBlocks ]
-	);
-	const [ patterns, , onClickPattern ] = usePatternsState(
-		onInsertPattern,
-		destinationRootClientId,
-		selectedCategory
-	);
+	const panelRef = useRef< HTMLDivElement >( null );
+	const [ density, setDensity ] = useState< Density >( 'balanced' );
 
-	const registeredPatternCategories = useMemo(
-		() =>
-			patternCategories.map(
-				( patternCategory ) => patternCategory.name
-			),
-		[ patternCategories ]
-	);
-
-	const filteredBlockPatterns = useMemo( () => {
-		const filteredPatterns = patterns.filter( ( pattern: BlockPattern ) => {
-			if ( selectedCategory === allPatternsCategory.name ) {
-				return true;
-			}
-			if (
-				selectedCategory === sitePatternsCategory.name &&
-				pattern.type === INSERTER_PATTERN_TYPES.user
-			) {
-				return true;
-			}
-			if (
-				selectedCategory === starterPatternsCategory.name &&
-				pattern.blockTypes?.includes( 'core/post-content' )
-			) {
-				return true;
-			}
-			if ( selectedCategory === 'uncategorized' ) {
-				const hasKnownCategory =
-					pattern.categories?.some( ( category ) =>
-						// A category can also be a numeric user category.
-						(
-							registeredPatternCategories as Array<
-								string | number
-							>
-						 ).includes( category )
-					) ?? false;
-
-				return ! pattern.categories?.length || ! hasKnownCategory;
-			}
-
-			return pattern.categories?.includes( selectedCategory );
-		} );
-
-		if ( ! searchValue ) {
-			return filteredPatterns;
-		}
-
-		return searchItems( filteredPatterns, searchValue );
-	}, [
-		searchValue,
+	// The list is endless: it starts with the first patterns and takes more
+	// as its end is scrolled close. It starts again whenever the selection
+	// or the search changes.
+	const visiblePatterns = useEndlessList(
 		patterns,
-		selectedCategory,
-		registeredPatternCategories,
-	] );
-
-	// Announce search results on change.
-	useEffect( () => {
-		if ( ! searchValue ) {
-			return;
-		}
-		const count = filteredBlockPatterns.length;
-		const resultsFoundMessage = sprintf(
-			/* translators: %d: number of results. */
-			_n( '%d result found.', '%d results found.', count ),
-			count
-		);
-		debouncedSpeak( resultsFoundMessage );
-	}, [ searchValue, debouncedSpeak, filteredBlockPatterns.length ] );
-
-	const pagingProps = usePatternsPaging(
-		filteredBlockPatterns,
-		selectedCategory,
-		container
+		panelRef,
+		PATTERNS_PER_BATCH,
+		resetKey
 	);
 
-	// Reset page when search value changes.
-	const [ previousSearchValue, setPreviousSearchValue ] =
-		useState( searchValue );
-	if ( searchValue !== previousSearchValue ) {
-		setPreviousSearchValue( searchValue );
-		pagingProps.changePage( 1 );
-	}
+	const paginationInfo = useMemo(
+		() => ( { totalItems: patterns.length, totalPages: 1 } ),
+		[ patterns.length ]
+	);
 
-	const hasItems = !! filteredBlockPatterns?.length;
+	// The previews take the size DataViews gives a grid by default, which
+	// leaves three columns on a laptop.
+	const layout = useMemo( () => ( { density } ), [ density ] );
+	const defaultLayouts = useMemo(
+		() => ( { grid: { layout } } ),
+		[ layout ]
+	);
+
+	const view: View = useMemo(
+		() => ( {
+			type: 'grid',
+			page: 1,
+			perPage: Math.max( 1, visiblePatterns.length ),
+			search,
+			filters: [],
+			fields: [],
+			titleField: 'title',
+			mediaField: 'preview',
+			descriptionField: 'description',
+			showTitle: true,
+			showMedia: true,
+			showDescription: true,
+			layout,
+		} ),
+		[ visiblePatterns.length, search, layout ]
+	);
+
 	return (
 		<div
-			className="block-editor-block-patterns-explorer__list"
-			ref={ container }
+			ref={ panelRef }
+			className="block-editor-block-patterns-explorer__content"
 		>
-			{ hasItems ? (
-				<>
-					<BlockPatternsList
-						blockPatterns={ pagingProps.categoryPatterns }
-						onClickPattern={ ( pattern, blocks ) => {
-							onClickPattern( pattern, blocks );
-							onModalClose();
-						} }
-						isDraggable={ false }
-					/>
-					<BlockPatternsPaging { ...pagingProps } />
-				</>
-			) : (
-				<Text
-					render={ <p /> }
-					className="block-editor-block-patterns-explorer__no-results"
+			<DataViews< BlockPattern >
+				data={ visiblePatterns }
+				fields={ PATTERN_CARD_FIELDS }
+				view={ view }
+				onChangeView={ onChangeView }
+				paginationInfo={ paginationInfo }
+				defaultLayouts={ defaultLayouts }
+				getItemId={ ( pattern ) => pattern.name }
+				onClickItem={ onClickPattern }
+				empty={ <InserterNoResults /> }
+			>
+				<Stack
+					direction="row"
+					align="center"
+					justify="space-between"
+					gap="md"
+					className="block-editor-block-patterns-explorer__header"
 				>
-					{ __( 'No results found.' ) }
-				</Text>
-			) }
+					<div className="block-editor-block-patterns-explorer__search">
+						<MediaSearch
+							label={ __( 'Search patterns' ) }
+							defaultValue={ search }
+							onChange={ onChangeSearch }
+						/>
+					</div>
+					{ /* The control DataViews has in its appearance settings, with the same three options. */ }
+					<ToggleGroupControl
+						hideLabelFromVision
+						label={ __( 'Density' ) }
+						value={ density }
+						onChange={ ( value ) => setDensity( value as Density ) }
+					>
+						<ToggleGroupControlOption
+							value="comfortable"
+							label={ _x(
+								'Comfortable',
+								'Density option for DataView layout'
+							) }
+						/>
+						<ToggleGroupControlOption
+							value="balanced"
+							label={ _x(
+								'Balanced',
+								'Density option for DataView layout'
+							) }
+						/>
+						<ToggleGroupControlOption
+							value="compact"
+							label={ _x(
+								'Compact',
+								'Density option for DataView layout'
+							) }
+						/>
+					</ToggleGroupControl>
+				</Stack>
+				<DataViews.Layout />
+			</DataViews>
 		</div>
 	);
 }

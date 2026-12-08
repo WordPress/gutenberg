@@ -321,57 +321,97 @@ $block-inserter-tabs-height: 44px;
 	justify-content: center;
 }
 
-.block-editor-block-patterns-explorer__sidebar {
-	padding-bottom: $grid-unit-30;
-
-	@include break-medium() {
-		position: absolute;
-		top: $header-height + $grid-unit-10;
-		left: 0;
-		bottom: 0;
-		width: $sidebar-width;
-		padding: $grid-unit-30;
-		overflow-x: visible;
-		overflow-y: auto;
-	}
-}
-
-.block-editor-block-patterns-explorer__panel {
-	@include break-medium() {
-		margin-inline-start: $sidebar-width;
-	}
-}
-
-.block-editor-block-patterns-explorer__no-results {
-	padding: $grid-unit-40;
-	text-align: center;
-}
-
-.block-editor-block-patterns-explorer__list {
-	padding: $grid-unit-30 0 $grid-unit-40;
-
-	.block-editor-patterns__sync-status-filter .components-input-control__container {
-		width: 380px;
-	}
-}
-
-.block-editor-block-patterns-explorer .block-editor-block-patterns-list {
+// The patterns explorer: the sources and the categories on the left, and the
+// patterns of the selection on the right. Each side scrolls on its own, so the
+// groups stay in view while the patterns are scrolled.
+.block-editor-block-patterns-explorer {
 	display: grid;
-	gap: $grid-unit-40;
-	grid-template-columns: repeat(1, 1fr);
-	margin-bottom: $grid-unit-20;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto minmax(0, 1fr);
+	// The height of the modal, so that it is the two sides that scroll.
+	height: 100%;
+	min-width: 0;
 
-	@include break-xlarge() {
-		grid-template-columns: repeat(2, 1fr);
+	@include break-medium() {
+		grid-template-columns: $sidebar-width minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1fr);
+	}
+}
+
+.block-editor-block-patterns-explorer__sidebar {
+	// Where the modal is too narrow for two columns the groups sit above the
+	// patterns, and keep to a part of its height.
+	max-height: 40vh;
+	overflow-y: auto;
+	padding-block-end: var(--wpds-dimension-padding-lg);
+
+	@include break-medium() {
+		max-height: none;
+		padding-inline-end: var(--wpds-dimension-padding-lg);
+		border-inline-end: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
+	}
+}
+
+// The label of a group lines up with the names of its items.
+.block-editor-block-patterns-explorer__group-label {
+	margin: 0;
+	padding-inline: var(--wpds-dimension-padding-md);
+	color: var(--wpds-color-foreground-content-neutral-weak);
+}
+
+// Under the sidebar, to come after the styles an item brings as a button.
+.block-editor-block-patterns-explorer__sidebar .block-editor-block-patterns-explorer__item {
+	border-radius: var(--wpds-border-radius-sm);
+
+	&:hover {
+		background-color: var(--wpds-color-background-interactive-neutral-weak-active);
 	}
 
-	@include break-huge() {
-		grid-template-columns: repeat(3, 1fr);
+	// The choice the patterns on the right are listed for.
+	&[aria-current="true"] {
+		background-color: var(--wpds-color-background-interactive-brand-weak-active);
+		color: var(--wpds-color-foreground-interactive-brand-active);
+	}
+}
+
+.block-editor-block-patterns-explorer__count {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+
+	[aria-current="true"] & {
+		color: inherit;
+	}
+}
+
+.block-editor-block-patterns-explorer__content {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	// The patterns scroll up to the edge of the modal, so the scrollbar sits
+	// there. DataViews brings its own gutters.
+	margin-inline-end: calc(-1 * var(--wpds-dimension-padding-2xl));
+
+	// Strip the surface colour DataViews brings for full-page use.
+	.dataviews-wrapper {
+		background-color: transparent;
 	}
 
-	.block-editor-block-patterns-list__list-item {
-		min-height: 240px;
+	// Previews keep their own height, as in the inserter's Patterns tab.
+	.dataviews-view-grid .dataviews-view-grid__media {
+		aspect-ratio: auto;
 	}
+}
+
+// The search and the density stay in place while the patterns scroll. The row
+// takes the gutters DataViews gives its own header.
+.block-editor-block-patterns-explorer__header {
+	flex-shrink: 0;
+	padding: 0 var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-lg);
+}
+
+// The width DataViews gives its search field.
+.block-editor-block-patterns-explorer__search {
+	flex: 0 1 210px;
 }
 
 .block-editor-inserter__patterns-explore-button {
@@ -542,8 +582,10 @@ $media-grid-loading-min-height: 500px;
 }
 
 // The Patterns tab shares the panel styles of the Media tab above, so the two
-// tabs browse alike. What follows is only what differs for patterns.
-.block-editor-inserter__patterns-panel {
+// tabs browse alike. What follows is only what differs for patterns, which the
+// patterns explorer shows in the same cards.
+.block-editor-inserter__patterns-panel,
+.block-editor-block-patterns-explorer__content {
 	.block-editor-inserter__patterns-grid__preview {
 		width: 100%;
 	}
@@ -606,16 +648,4 @@ $media-grid-loading-min-height: 500px;
 
 .block-editor-inserter__menu.is-zoom-out {
 	display: flex;
-}
-
-.show-icon-labels {
-	@media (max-width: #{ ($break-large - 1) }) {
-		.block-editor-block-patterns-explorer .block-editor-patterns__grid-pagination {
-			flex-direction: column;
-			.block-editor-patterns__grid-pagination-previous,
-			.block-editor-patterns__grid-pagination-next {
-				flex-direction: column;
-			}
-		}
-	}
 }

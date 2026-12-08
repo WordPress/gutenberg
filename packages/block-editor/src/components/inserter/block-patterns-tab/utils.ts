@@ -196,6 +196,34 @@ const PATTERN_SOURCES = [
 ];
 
 /**
+ * Where patterns come from, with the name each source is offered under, from
+ * the closest to the person editing to the farthest. The first one is not a
+ * place of its own: it is the part of the site's patterns that the current
+ * user made. The patterns that themes and plugins register are one source,
+ * whatever registered them.
+ *
+ * @return The sources.
+ */
+export const getPatternSourceOptions = () => [
+	{
+		value: MY_PATTERNS_SOURCE,
+		label: __( 'My patterns' ),
+	},
+	{
+		value: INSERTER_PATTERN_TYPES.user,
+		label: __( 'Site patterns' ),
+	},
+	{
+		value: INSERTER_PATTERN_TYPES.theme,
+		label: __( 'Theme & Plugins' ),
+	},
+	{
+		value: INSERTER_PATTERN_TYPES.directory,
+		label: __( 'Pattern Directory' ),
+	},
+];
+
+/**
  * Whether a pattern belongs to a source, and to the type selected within it.
  *
  * @param pattern    The pattern to check.
@@ -216,6 +244,29 @@ export function isPatternInSource(
 				INSERTER_AUTHOR_TYPES.currentUser
 			)
 		: ! isPatternFiltered( pattern, source, syncFilter );
+}
+
+/**
+ * Returns the categories that some of the given patterns are in. The two
+ * that aren't categories of their own are left out: "All", and the one that
+ * stands for the site's own patterns, which are a source.
+ *
+ * @param patterns   The patterns to look for in the categories.
+ * @param categories The categories with patterns, of any source.
+ * @return The categories with some of the patterns.
+ */
+export function getCategoriesWithPatterns(
+	patterns: BlockPattern[],
+	categories: PatternCategory[]
+): PatternCategory[] {
+	return categories.filter(
+		( { name } ) =>
+			name !== allPatternsCategory.name &&
+			name !== sitePatternsCategory.name &&
+			patterns.some( ( pattern ) =>
+				isPatternInCategory( pattern, name, categories )
+			)
+	);
 }
 
 /**
@@ -260,14 +311,7 @@ export function getCategoriesBySource(
 		}
 		categoriesBySource.set(
 			source,
-			categories.filter(
-				( { name } ) =>
-					name !== allPatternsCategory.name &&
-					name !== sitePatternsCategory.name &&
-					sourcePatterns.some( ( pattern ) =>
-						isPatternInCategory( pattern, name, categories )
-					)
-			)
+			getCategoriesWithPatterns( sourcePatterns, categories )
 		);
 	} );
 	return categoriesBySource;

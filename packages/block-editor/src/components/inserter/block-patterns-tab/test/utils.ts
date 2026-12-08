@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
 	allPatternsCategory,
 	getCategoriesBySource,
+	getCategoriesWithPatterns,
 	getMainCategory,
+	getPatternSourceOptions,
 	isPatternInSource,
 	sortByMainCategory,
 	sitePatternsCategory,
@@ -173,6 +175,50 @@ describe( 'getCategoriesBySource', () => {
 		expect(
 			names( categoriesBySource.get( INSERTER_PATTERN_TYPES.user ) )
 		).toEqual( [ 'banner' ] );
+	} );
+} );
+
+describe( 'getCategoriesWithPatterns', () => {
+	it( 'lists the categories that some of the patterns are in', () => {
+		expect(
+			names(
+				getCategoriesWithPatterns(
+					[ themeHero, directoryGallery ],
+					categories
+				)
+			)
+		).toEqual( [ 'banner', 'gallery' ] );
+	} );
+
+	it( 'leaves out "All" and the site\'s own patterns, which are not categories of their own', () => {
+		expect(
+			names( getCategoriesWithPatterns( [ sitePattern ], categories ) )
+		).toEqual( [ 'banner' ] );
+	} );
+
+	it( 'lists a pattern without a known category under "Uncategorized"', () => {
+		const uncategorized = { name: 'uncategorized', label: 'Uncategorized' };
+		expect(
+			names(
+				getCategoriesWithPatterns(
+					[ themeHero, pattern( { name: 'theme/loose' } ) ],
+					[ ...categories, uncategorized ]
+				)
+			)
+		).toEqual( [ 'banner', 'uncategorized' ] );
+	} );
+} );
+
+describe( 'getPatternSourceOptions', () => {
+	it( 'offers the sources from the closest to the farthest', () => {
+		expect(
+			getPatternSourceOptions().map( ( { value } ) => value )
+		).toEqual( [
+			MY_PATTERNS_SOURCE,
+			INSERTER_PATTERN_TYPES.user,
+			INSERTER_PATTERN_TYPES.theme,
+			INSERTER_PATTERN_TYPES.directory,
+		] );
 	} );
 } );
 
