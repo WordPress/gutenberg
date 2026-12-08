@@ -98,12 +98,13 @@ export function operationsFromMarker(
 	const operations: SuggestionOperation[] = [];
 	for ( const [ attribute, proposed ] of Object.entries( after || {} ) ) {
 		const before = liveAttributes?.[ attribute ];
-		if ( ! isAttributeEqual( before, proposed ) ) {
+		// A null proposal unsets the attribute.
+		if ( ! isAttributeEqual( before ?? null, proposed ?? null ) ) {
 			operations.push( {
 				type: 'attribute-set',
 				attribute,
 				before: before ?? null,
-				after: proposed,
+				after: proposed ?? null,
 			} );
 		}
 	}
@@ -240,7 +241,8 @@ export function applyOperations(
 			continue;
 		}
 		if ( op.attribute !== 'metadata' ) {
-			result[ op.attribute ] = op.after;
+			// A null proposal unsets the attribute.
+			result[ op.attribute ] = op.after ?? undefined;
 			continue;
 		}
 		if (

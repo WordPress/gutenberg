@@ -23,6 +23,8 @@ import {
 	serialize,
 } from '@wordpress/blocks';
 import { useSuggestionsProvider } from '../provider';
+import { withProposedAttributes } from '../marker';
+import { operationsFromMarker } from '../operations';
 
 vi.hoisted( () => {
 	globalThis.wpVitest.mockMatchMedia();
@@ -370,6 +372,36 @@ describe( 'accepting an attribute suggestion', () => {
 			expect( errors() ).toEqual( [] );
 			expect( attributes().anchor ).toBe( 'intro' );
 		} );
+	} );
+
+	it( 'clears a value once the proposal to clear it was saved and reloaded', async () => {
+		const live = { anchor: 'intro' };
+		// The marker and the note's operations, as JSON stores them.
+		const { metadata } = JSON.parse(
+			JSON.stringify(
+				withProposedAttributes( {
+					metadata: { noteId: [ NOTE ] },
+					liveAttributes: live,
+					changes: { anchor: undefined },
+					authorId: 3,
+				} )
+			)
+		);
+		const operations = JSON.parse(
+			JSON.stringify(
+				operationsFromMarker( live, metadata.suggestion?.after )
+			)
+		);
+		const { accept, attributes, serialized, errors } = setup( {
+			...live,
+			metadata,
+		} );
+		await accept( payloadOf( operations ) );
+		expect( errors() ).toEqual( [] );
+		expect( attributes().anchor ).toBeUndefined();
+		expect( attributes().metadata?.suggestion ).toBeUndefined();
+		expect( serialized() ).not.toContain( 'anchor' );
+		expect( serialized() ).not.toContain( 'intro' );
 	} );
 
 	it( 'refuses an unsafe value that rides on a suggested insertion', async () => {
