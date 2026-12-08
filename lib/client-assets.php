@@ -370,6 +370,8 @@ function gutenberg_enqueue_stored_styles( $options = array() ) {
  * This function is called from a script during the plugin build process, so it
  * should not call any WordPress PHP functions.
  *
+ * The scripts are registered in the footer group, where Core also registers them.
+ *
  * @since 13.0
  *
  * @param WP_Scripts $scripts WP_Scripts instance.
@@ -387,7 +389,8 @@ function gutenberg_register_vendor_scripts( $scripts ) {
 		'wp-polyfill',
 		gutenberg_url( 'build/scripts/vendors/polyfill' . $extension ),
 		$polyfill_asset['dependencies'] ?? array(),
-		$polyfill_asset['version'] ?? '0'
+		$polyfill_asset['version'] ?? '0',
+		true
 	);
 
 	// When the React 19 experiment is enabled, register React 19 vendor
@@ -407,7 +410,8 @@ function gutenberg_register_vendor_scripts( $scripts ) {
 			$handle,
 			gutenberg_url( 'build/scripts/vendors/' . $source . $extension ),
 			$dependencies,
-			$version
+			$version,
+			true
 		);
 	}
 
