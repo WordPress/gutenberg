@@ -22,7 +22,7 @@ export const _default = ( _args, { globals } ) => {
 };
 
 _default.parameters = {
-	sourceLink: 'storybook/stories/playground/fullpage/index.jsx',
+	sourceLink: 'storybook/stories/playground/fullpage/index.tsx',
 };
 
 export const Box = ( _args, { globals } ) => {
@@ -30,7 +30,7 @@ export const Box = ( _args, { globals } ) => {
 };
 
 Box.parameters = {
-	sourceLink: 'storybook/stories/playground/box/index.jsx',
+	sourceLink: 'storybook/stories/playground/box/index.tsx',
 };
 
 export const UndoRedo = ( _args, { globals } ) => {
@@ -38,7 +38,7 @@ export const UndoRedo = ( _args, { globals } ) => {
 };
 
 UndoRedo.parameters = {
-	sourceLink: 'storybook/stories/playground/with-undo-redo/index.jsx',
+	sourceLink: 'storybook/stories/playground/with-undo-redo/index.tsx',
 };
 
 export const ZoomOut = ( props, { globals } ) => {
@@ -46,7 +46,7 @@ export const ZoomOut = ( props, { globals } ) => {
 };
 
 ZoomOut.parameters = {
-	sourceLink: 'storybook/stories/playground/zoom-out/index.jsx',
+	sourceLink: 'storybook/stories/playground/zoom-out/index.tsx',
 };
 ZoomOut.argTypes = {
 	zoomLevel: { control: { type: 'range', min: 10, max: 100, step: 5 } },
