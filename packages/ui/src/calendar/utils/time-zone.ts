@@ -3,29 +3,41 @@ import { TZDate } from '@daypicker/react';
 const OFFSET_PATTERN = /^([+-])(\d{2})(?::?(\d{2}))?$/;
 
 /**
- * Returns the offset, in minutes east of UTC, of a `±HH:MM` time zone that
- * this environment's `Intl` doesn't accept. Browsers only accept UTC offsets
- * as time zones from Chrome 120, Firefox 121 and Safari 17.4.
+ * How to handle a UTC offset time zone that `Intl` doesn't accept:
  *
- * Returns `undefined` when there is nothing to work around: no time zone, a
- * time zone `Intl` accepts, or a value that isn't an offset. An unknown time
- * zone name is left to fail as before, so a typo isn't silently ignored.
- *
- * @param timeZone The time zone (IANA or UTC offset).
- * @return The offset in minutes, or `undefined`.
+ * - `timeZone`: an equivalent time zone that `Intl` accepts, for a whole-hour
+ *   offset, such as `Etc/GMT-5` for `+05:00`.
+ * - `offset`: the offset in minutes east of UTC, for an offset no such time
+ *   zone exists for, such as `+05:30`.
  */
-export function getUnsupportedOffset(
-	timeZone: string | undefined
-): number | undefined {
-	if ( ! timeZone ) {
-		return;
-	}
+export type TimeZoneFallback = { timeZone: string } | { offset: number };
 
+function isTimeZoneSupported( timeZone: string ) {
 	try {
 		new Intl.DateTimeFormat( 'en-US', { timeZone } );
-		return;
+		return true;
 	} catch {
-		// Only an offset can be worked around below.
+		return false;
+	}
+}
+
+/**
+ * Returns how to handle a `±HH:MM` time zone that this environment's `Intl`
+ * doesn't accept. Browsers only accept UTC offsets as time zones from
+ * Chrome 120, Firefox 121 and Safari 17.4.
+ *
+ * Returns `undefined` when there is nothing to work around: no time zone, a
+ * time zone `Intl` accepts, or a value that isn't a valid offset. An unknown
+ * time zone name is left to throw as before, so a typo isn't silently ignored.
+ *
+ * @param timeZone The time zone (IANA or UTC offset).
+ * @return The fallback, or `undefined`.
+ */
+export function getTimeZoneFallback(
+	timeZone: string | undefined
+): TimeZoneFallback | undefined {
+	if ( ! timeZone || isTimeZoneSupported( timeZone ) ) {
+		return;
 	}
 
 	const match = OFFSET_PATTERN.exec( timeZone );
@@ -34,12 +46,25 @@ export function getUnsupportedOffset(
 	}
 
 	const [ , sign, hours, minutes = '00' ] = match;
-	if ( Number( minutes ) >= 60 ) {
+	if ( Number( hours ) > 23 || Number( minutes ) > 59 ) {
 		return;
 	}
 
+	if ( Number( minutes ) === 0 ) {
+		if ( Number( hours ) === 0 ) {
+			return { timeZone: 'UTC' };
+		}
+		// `Etc/GMT` time zones count west of UTC, so their sign is inverted.
+		const etcTimeZone = `Etc/GMT${ sign === '+' ? '-' : '+' }${ Number(
+			hours
+		) }`;
+		if ( isTimeZoneSupported( etcTimeZone ) ) {
+			return { timeZone: etcTimeZone };
+		}
+	}
+
 	const offset = Number( hours ) * 60 + Number( minutes );
-	return sign === '-' ? -offset : offset;
+	return { offset: sign === '-' ? -offset : offset };
 }
 
 /**
@@ -60,7 +85,12 @@ export function shiftToOffset( date: Date, offset: number ) {
  * react-day-picker keys each weekday header with `String( weekday )`, and
  * `TZDate`'s own `toString()` asks `Intl.DateTimeFormat` for the time zone's
  * name, which throws for an offset that `Intl` doesn't accept. Dates derived
- * from this one, such as by `startOfWeek` or `addDays`, keep the class.
+ * from this one, such as by `startOfWeek` or `addDays`, keep the class, so
+ * values the calendar reports can be instances of it too; they are still
+ * `TZDate`s.
+ *
+ * This can be removed once `tzName` in `@date-fns/tz` falls back for an offset
+ * the way its `tzOffset` already does.
  */
 export class OffsetTZDate extends TZDate {
 	toString() {

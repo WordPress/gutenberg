@@ -2,7 +2,7 @@ import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { useMemo } from '@wordpress/element';
 import { enUS } from 'date-fns/locale';
 import type { Modifiers, BaseProps } from '../types';
-import { getUnsupportedOffset, OffsetTZDate, shiftToOffset } from './time-zone';
+import { getTimeZoneFallback, OffsetTZDate, shiftToOffset } from './time-zone';
 
 type IntlLocaleWithInfo = Intl.Locale & {
 	getWeekInfo?: () => { firstDay?: number };
@@ -101,15 +101,20 @@ export const useLocalizationProps = ( {
 				: undefined;
 
 		// Browsers before Chrome 120, Firefox 121 and Safari 17.4 don't accept
-		// a UTC offset such as `+05:30` as a time zone. For such an offset,
-		// format each date in UTC after shifting it by the offset, which shows
-		// the same wall-clock date as the offset itself would.
-		const unsupportedOffset = getUnsupportedOffset( timeZone );
+		// a UTC offset such as `+05:30` as a time zone. A whole-hour offset is
+		// replaced with its equivalent `Etc/GMT` time zone. For any other
+		// offset, each date is formatted in UTC after shifting it by the
+		// offset, which shows the same wall-clock date as the offset would.
+		const fallback = getTimeZoneFallback( timeZone );
+		const calendarTimeZone =
+			fallback && 'timeZone' in fallback ? fallback.timeZone : timeZone;
+		const offset =
+			fallback && 'offset' in fallback ? fallback.offset : undefined;
 		const createFormatter = ( options: Intl.DateTimeFormatOptions ) => {
-			if ( unsupportedOffset === undefined ) {
+			if ( offset === undefined ) {
 				return new Intl.DateTimeFormat( localeCode, {
 					...options,
-					timeZone,
+					timeZone: calendarTimeZone,
 				} );
 			}
 			const formatter = new Intl.DateTimeFormat( localeCode, {
@@ -118,13 +123,9 @@ export const useLocalizationProps = ( {
 			} );
 			return {
 				format: ( date: Date ) =>
-					formatter.format(
-						shiftToOffset( date, unsupportedOffset )
-					),
+					formatter.format( shiftToOffset( date, offset ) ),
 				formatToParts: ( date: Date ) =>
-					formatter.formatToParts(
-						shiftToOffset( date, unsupportedOffset )
-					),
+					formatter.formatToParts( shiftToOffset( date, offset ) ),
 			};
 		};
 
@@ -255,11 +256,12 @@ export const useLocalizationProps = ( {
 				formatWeekdayName: weekdayNarrowFormatter.format,
 				formatCaption: monthNameFormatter.format,
 			},
-			timeZone,
-			// react-day-picker still builds its days in the offset, which
-			// `TZDate` parses without `Intl`. Only "today", which the weekday
-			// headers are derived from, needs a string form that avoids `Intl`.
-			...( unsupportedOffset === undefined
+			timeZone: calendarTimeZone,
+			// For an offset without an equivalent time zone, react-day-picker
+			// still builds its days in the offset, which `TZDate` parses without
+			// `Intl`. Only "today", which the weekday headers are derived from,
+			// needs a string form that avoids `Intl`.
+			...( offset === undefined
 				? {}
 				: {
 						dateLib: {
