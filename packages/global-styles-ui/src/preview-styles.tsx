@@ -72,7 +72,6 @@ function PreviewStyles( {
 
 	return (
 		<PreviewWrapper
-			className="global-styles-ui-preview__styles"
 			label={ label }
 			isFocused={ isFocused }
 			withHoverView={ withHoverView }

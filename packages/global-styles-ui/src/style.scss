@@ -16,10 +16,10 @@
 	}
 }
 
-// Opt out the background too, so the text and swatches on it keep their contrast.
-.global-styles-ui-preview__styles {
+.global-styles-ui-preview__highlighted-color {
 	@media (forced-colors: active) {
 		forced-color-adjust: none;
+		box-shadow: inset 0 0 0 variables.$border-width CanvasText;
 	}
 }
 
@@ -368,13 +368,6 @@
 
 .global-styles-ui-screen-root__active-style-tile-preview {
 	clip-path: border-box;
-
-	// Forced colors mode removes the box-shadow that draws the card border.
-	.global-styles-ui-preview__styles {
-		@media (forced-colors: active) {
-			box-shadow: inset 0 0 0 variables.$border-width CanvasText;
-		}
-	}
 }
 
 .global-styles-ui-color-palette-panel,
