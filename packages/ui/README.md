@@ -11,7 +11,7 @@ While similar in scope to `@wordpress/components`, there are a few key differenc
 - `@wordpress/components` grew organically as a collection of unrelated UI elements for WordPress screens. In contrast, this package is an implementation of a design system that guarantees user- and developer-facing cohesion between components.
 - Unlike `@wordpress/components`, this package is not bundled as a WordPress script available on the `window.wp` global and is instead distributed as an npm package that follows [semantic versioning](https://semver.org/) for release changes.
 
-`@wordpress/theme`, `@wordpress/ui`, and `@wordpress/icons` form the foundational layer of the Design System. Higher-level compositional packages, including `@wordpress/dataviews` and `@wordpress/admin-ui`, build common solutions from those foundations. See the [Design System introduction](https://wordpress.github.io/gutenberg/?path=/docs/design-system-introduction--docs).
+`@wordpress/theme`, `@wordpress/ui`, and `@wordpress/icons` form the foundational layer of the Design System. Higher-level compositional packages, including `@wordpress/dataviews` and `@wordpress/admin-ui`, build common solutions from those foundations. See the [Design System introduction](https://github.com/WordPress/gutenberg/blob/trunk/storybook/stories/design-system/introduction.mdx).
 
 Some components in `@wordpress/components` are still the recommended choice. The [`use-recommended-components` rule](https://github.com/WordPress/gutenberg/blob/trunk/packages/eslint-plugin/docs/rules/use-recommended-components.md) tells you which component to use.
 
