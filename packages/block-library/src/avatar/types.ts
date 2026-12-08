@@ -1,5 +1,4 @@
 export interface AvatarAttributes {
-	// Resetting the user control stores `null`.
 	userId?: number | null;
 	size: number;
 	isLink: boolean;
