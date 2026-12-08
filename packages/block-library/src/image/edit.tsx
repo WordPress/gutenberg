@@ -41,7 +41,12 @@ import {
 	ALLOWED_MEDIA_TYPES,
 	DEFAULT_MEDIA_SIZE_SLUG,
 } from './constants';
-import type { ImageAttributes, ImageEditProps, ImageMedia } from './types';
+import type {
+	ImageAttributes,
+	ImageComponentProps,
+	ImageEditProps,
+	ImageMedia,
+} from './types';
 
 export const pickRelevantMediaFiles = (
 	image: ImageMedia,
@@ -109,12 +114,13 @@ export function ImageEdit( {
 		scale,
 		align,
 		metadata,
-		captionPosition,
 	} = attributes;
 
 	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
 		attributes.blob
 	);
+	const [ resizeSize, setResizeSize ] =
+		useState< ImageComponentProps[ 'resizeSize' ] >( null );
 
 	const containerRef = useRef< HTMLElement >( null );
 	// Only observe the max width from the parent container when the parent layout is not flex nor grid.
@@ -369,18 +375,20 @@ export function ImageEdit( {
 				.split( /\s+/ )
 				.includes( 'is-style-rounded' ) );
 	// Gallery items and wide or full alignments get their width from the layout.
-	const fitCaptionWidth =
+	const canSizeCaption =
 		! isCaptionForcedOutside &&
 		context.imageCrop === undefined &&
 		align !== 'wide' &&
 		align !== 'full';
+	const captionAttributes = resizeSize
+		? { ...attributes, ...resizeSize }
+		: attributes;
 	useStyleOverride( {
 		css: getImageCaptionViewportCSS(
 			`figure[data-block="${ clientId }"]`,
-			attributes.style,
+			captionAttributes,
 			getViewportMediaQueries( viewportSettings ),
-			captionPosition,
-			fitCaptionWidth
+			canSizeCaption
 		),
 	} );
 
@@ -395,8 +403,10 @@ export function ImageEdit( {
 		ref: containerRef,
 		className: classes,
 		style: getImageCaptionPositionStyles(
-			captionPosition,
-			fitCaptionWidth
+			captionAttributes.captionPosition,
+			captionAttributes.width,
+			captionAttributes.height,
+			canSizeCaption
 		),
 	} );
 
@@ -501,6 +511,8 @@ export function ImageEdit( {
 					blockEditingMode={ blockEditingMode }
 					parentLayoutType={ layoutType }
 					maxContentWidth={ maxContentWidth }
+					resizeSize={ resizeSize }
+					setResizeSize={ setResizeSize }
 				/>
 				<MediaPlaceholder
 					icon={ <BlockIcon icon={ icon } /> }

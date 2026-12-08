@@ -140,11 +140,6 @@ export type ImageEditProps = BlockEditProps< ImageAttributes > & {
 	};
 };
 
-export interface ImageResizeDelta {
-	width: number;
-	height: number;
-}
-
 export interface ImagePixelSize {
 	width?: number;
 	height?: number;
@@ -248,6 +243,8 @@ export interface ImageComponentProps {
 	blockEditingMode?: string | null;
 	parentLayoutType?: string;
 	maxContentWidth?: number | null;
+	resizeSize: Required< ImagePixelSize > | null;
+	setResizeSize: ( size: Required< ImagePixelSize > | null ) => void;
 }
 
 export interface ImageSizeOption {

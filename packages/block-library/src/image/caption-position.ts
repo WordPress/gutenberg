@@ -1,5 +1,15 @@
 import type { BlockStyle } from '@wordpress/block-editor';
 import { isValidImageCaptionPosition } from '../utils/image-caption-position';
+import { getStateDimensions } from '../utils/style-state';
+import type { ImageAttributes } from './types';
+
+function getPixelSize( dimension: unknown ) {
+	const value =
+		typeof dimension === 'number' ? `${ dimension }px` : dimension;
+	return typeof value === 'string' && /^(?:\d*\.)?\d+px$/.test( value )
+		? value
+		: undefined;
+}
 
 export function getImageCaptionViewportStyle(
 	style: BlockStyle | undefined,
@@ -15,51 +25,81 @@ export function getImageCaptionViewportStyle(
 
 export function getImageCaptionPositionStyles(
 	position: unknown,
-	fitWidth: boolean
+	width: unknown,
+	height: unknown,
+	sizeCaption: boolean
 ) {
 	if ( ! isValidImageCaptionPosition( position ) ) {
 		return undefined;
 	}
 
 	// Keep these declarations in sync with block_core_image_render_caption_position().
+	const captionWidth =
+		sizeCaption && position === 'overlay'
+			? getPixelSize( width )
+			: undefined;
 	return {
 		'--wp--image-caption-position': position,
 		...( position === 'overlay' && {
 			position: 'relative' as const,
-			...( fitWidth && { width: 'fit-content' } ),
+			...( captionWidth && {
+				'--wp--image-caption-width': captionWidth,
+			} ),
+			...( sizeCaption &&
+				! captionWidth &&
+				getPixelSize( height ) && {
+					'--wp--image-caption-display': 'grid',
+				} ),
 		} ),
 	};
 }
 
 export function getImageCaptionViewportCSS(
 	selector: string,
-	style: BlockStyle | undefined,
+	attributes: Pick<
+		ImageAttributes,
+		'width' | 'height' | 'style' | 'captionPosition'
+	>,
 	mediaQueries: Record< string, string >,
-	basePosition: unknown,
-	fitWidth: boolean
+	canSizeCaption: boolean
 ) {
+	const { width, height, style, captionPosition } = attributes;
 	let css = '';
-	const hasInlineWidth = fitWidth && basePosition === 'overlay';
+	const defaults = {
+		'--wp--image-caption-width': 'initial',
+		'--wp--image-caption-display': 'initial',
+	};
+	const base: Record< string, string > = {
+		...defaults,
+		...getImageCaptionPositionStyles(
+			captionPosition,
+			width,
+			height,
+			canSizeCaption
+		),
+	};
 
 	for ( const [ viewport, mediaQuery ] of Object.entries( mediaQueries ) ) {
-		const { captionPosition } = getImageCaptionViewportStyle(
-			style,
-			viewport
-		);
+		const state = getImageCaptionViewportStyle( style, viewport );
+		const dimensions = getStateDimensions( style, { viewport } );
 		const declarations = getImageCaptionPositionStyles(
-			captionPosition,
-			fitWidth
+			isValidImageCaptionPosition( state.captionPosition )
+				? state.captionPosition
+				: captionPosition,
+			dimensions.width ?? width,
+			dimensions.height ?? height,
+			canSizeCaption
 		);
-		if ( ! declarations ) {
-			continue;
+		const overrides = Object.entries( { ...defaults, ...declarations } )
+			.filter( ( [ property, value ] ) => value !== base[ property ] )
+			.map(
+				( [ property, value ] ) =>
+					`${ property }:${ value }${ property === 'position' ? '' : ' !important' };`
+			)
+			.join( '' );
+		if ( overrides ) {
+			css += `${ mediaQuery }{${ selector }{${ overrides }}}`;
 		}
-		const caption = declarations[ '--wp--image-caption-position' ];
-		const positionCSS = declarations.position
-			? `position:${ declarations.position };`
-			: '';
-		const width = declarations.width ?? ( hasInlineWidth ? 'auto' : '' );
-		const widthCSS = width ? `width:${ width } !important;` : '';
-		css += `${ mediaQuery }{${ selector }{--wp--image-caption-position:${ caption } !important;${ positionCSS }${ widthCSS }}}`;
 	}
 
 	return css;

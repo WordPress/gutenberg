@@ -90,7 +90,6 @@ import type {
 	ImageLoadedNaturalSize,
 	ImageMedia,
 	ImagePixelSize,
-	ImageResizeDelta,
 	ImageSizeOption,
 	MediaSideloadFromUrl,
 	ImageWrapperProps,
@@ -306,6 +305,8 @@ export default function Image( {
 	blockEditingMode,
 	parentLayoutType,
 	maxContentWidth,
+	resizeSize,
+	setResizeSize,
 }: ImageComponentProps ) {
 	const {
 		url = '',
@@ -331,13 +332,10 @@ export default function Image( {
 	} = attributes;
 	const [ imageElement, setImageElement ] =
 		useState< HTMLImageElement | null >();
-	const [ resizeDelta, setResizeDelta ] = useState< ImageResizeDelta | null >(
-		null
-	);
 	const [ pixelSize, setPixelSize ] = useState< ImagePixelSize >( {} );
 	const [ offsetTop, setOffsetTop ] = useState( 0 );
 	const setResizeObserved = useResizeObserver( ( [ entry ] ) => {
-		if ( ! resizeDelta ) {
+		if ( ! resizeSize ) {
 			const [ box ] = entry.borderBoxSize;
 			setPixelSize( { width: box.inlineSize, height: box.blockSize } );
 		}
@@ -1403,15 +1401,8 @@ export default function Image( {
 						height={ naturalHeight }
 						style={ {
 							aspectRatio,
-							...( resizeDelta
-								? {
-										width:
-											pixelSize.width! +
-											resizeDelta.width,
-										height:
-											pixelSize.height! +
-											resizeDelta.height,
-									}
+							...( resizeSize
+								? resizeSize
 								: ( () => {
 										const style: CSSProperties = {};
 										if ( width === 'auto' ) {
@@ -1542,11 +1533,14 @@ export default function Image( {
 					toggleSelection( false );
 				} }
 				onResize={ ( event, direction, elt, delta ) => {
-					setResizeDelta( delta );
+					setResizeSize( {
+						width: pixelSize.width! + delta.width,
+						height: pixelSize.height! + delta.height,
+					} );
 				} }
 				onResizeStop={ ( event, direction, elt, delta ) => {
 					toggleSelection( true );
-					setResizeDelta( null );
+					setResizeSize( null );
 					setPixelSize( ( current ) => ( {
 						width: current.width! + delta.width,
 						height: current.height! + delta.height,

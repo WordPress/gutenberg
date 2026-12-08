@@ -91,32 +91,57 @@ describe( 'Image caption position', () => {
 		page.viewport( initialViewport.width, initialViewport.height )
 	);
 
-	test( 'places the caption outside a standalone image by default and overlays it on selection', async () => {
-		await initializeEditor(
-			createImage( 'Mountain', 'A caption' ),
-			false,
-			{}
-		);
-		const image = screen.getByRole< HTMLImageElement >( 'img', {
-			name: 'Mountain',
-		} );
-		await image.decode();
-		const options = await openCaptionPosition( image );
-		const caption = screen.getByText( 'A caption' );
+	test.each( [
+		[ 'width', { width: '120px' } ],
+		[ 'height', { width: 'auto', height: '80px' } ],
+	] )(
+		'overlays the caption on an image resized by %s without moving it',
+		async ( _, size ) => {
+			await initializeEditor(
+				createBlock( 'core/image', {
+					url: imageUrl,
+					alt: 'Mountain',
+					caption: 'A caption',
+					...size,
+				} ),
+				false,
+				{}
+			);
+			const image = screen.getByRole< HTMLImageElement >( 'img', {
+				name: 'Mountain',
+			} );
+			await image.decode();
+			const options = await openCaptionPosition( image );
+			const caption = screen.getByText( 'A caption' );
 
-		expect(
-			options.getByRole( 'radio', { name: 'Outside image' } )
-		).toBeChecked();
-		expect( getComputedStyle( caption ).position ).toBe( 'static' );
+			expect(
+				options.getByRole( 'radio', { name: 'Outside image' } )
+			).toBeChecked();
+			expect( getComputedStyle( caption ).position ).toBe( 'static' );
+			const { width, left } = image.getBoundingClientRect();
+			const figure = screen.getByRole( 'document', {
+				name: 'Block: Image',
+			} );
+			const figureWidth = figure.getBoundingClientRect().width;
 
-		await userEvent.click(
-			options.getByRole( 'radio', { name: 'Overlay' } )
-		);
-		expect( getComputedStyle( caption ).position ).toBe( 'absolute' );
-		expect( caption.getBoundingClientRect().bottom ).toBeCloseTo(
-			image.getBoundingClientRect().bottom
-		);
-	} );
+			await userEvent.click(
+				options.getByRole( 'radio', { name: 'Overlay' } )
+			);
+			expect( getComputedStyle( caption ).position ).toBe( 'absolute' );
+			expect( image.getBoundingClientRect().width ).toBeCloseTo( width );
+			expect( image.getBoundingClientRect().left ).toBeCloseTo( left );
+			expect( figure.getBoundingClientRect().width ).toBeCloseTo(
+				figureWidth
+			);
+			expect( caption.getBoundingClientRect().width ).toBeCloseTo(
+				width
+			);
+			expect( caption.getBoundingClientRect().left ).toBeCloseTo( left );
+			expect( caption.getBoundingClientRect().bottom ).toBeCloseTo(
+				image.getBoundingClientRect().bottom
+			);
+		}
+	);
 
 	test( 'changes the caption position only at the selected viewport and resets it to the base position', async () => {
 		await page.viewport( 480, 900 );
