@@ -9,22 +9,26 @@ import {
 import { SlotFillProvider, Popover as WCPopover } from '@wordpress/components';
 import { ThemeProvider } from '@wordpress/theme';
 import { useEnableWpCompatOverlaySlot } from '@wordpress/ui';
+import type { RefObject } from 'react';
 import ErrorBoundary from '../error-boundary';
 import SidebarBlockEditor from '../sidebar-block-editor';
 import FocusControl from '../focus-control';
 import SidebarControls from '../sidebar-controls';
 import useClearSelectedBlock from './use-clear-selected-block';
+import type { SidebarControl } from '../../types';
+import type { CustomizeWidgetsProps } from './types';
 
 export default function CustomizeWidgets( {
 	api,
 	sidebarControls,
 	blockEditorSettings,
-} ) {
-	const [ activeSidebarControl, setActiveSidebarControl ] = useState( null );
+}: CustomizeWidgetsProps ) {
+	const [ activeSidebarControl, setActiveSidebarControl ] =
+		useState< SidebarControl | null >( null );
 	const parentContainer = document.getElementById(
 		'customize-theme-controls'
 	);
-	const popoverRef = useRef();
+	const popoverRef = useRef< HTMLDivElement >( undefined );
 	const adminPrimary = useMemo( () => getAdminThemeColors().primary, [] );
 
 	// `useClearSelectedBlock` relies on the slot marker to spot overlays.
@@ -65,7 +69,10 @@ export default function CustomizeWidgets( {
 	const popover =
 		parentContainer &&
 		createPortal(
-			<div className="customize-widgets-popover" ref={ popoverRef }>
+			<div
+				className="customize-widgets-popover"
+				ref={ popoverRef as RefObject< HTMLDivElement > }
+			>
 				<WCPopover.Slot />
 			</div>,
 			parentContainer
