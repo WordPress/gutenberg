@@ -1,5 +1,5 @@
 import { useMemo } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, _x } from '@wordpress/i18n';
 import { cloneBlock } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import type { Field } from '@wordpress/dataviews';
@@ -7,7 +7,7 @@ import { symbol } from '@wordpress/icons';
 import { Icon, Stack, VisuallyHidden } from '@wordpress/ui';
 import BlockPreview from '../../block-preview';
 import InserterDraggableBlocks from '../../inserter-draggable-blocks';
-import { INSERTER_PATTERN_TYPES } from './utils';
+import { INSERTER_PATTERN_TYPES, INSERTER_SYNC_TYPES } from './utils';
 import type { BlockPattern } from '../../../store/types';
 
 /**
@@ -172,4 +172,39 @@ export function getPatternCardFields( {
 			filterBy: false,
 		},
 	];
+}
+
+/**
+ * The field that filters the patterns by whether they are synced. It is a
+ * primary filter: its chip is always shown, so no filter toggle is needed.
+ * The filtering itself is done by whoever lists the patterns.
+ *
+ * @param isAvailable Whether the filter is offered. Only the patterns made on
+ *                    the site can be synced, so it has no use elsewhere.
+ * @return The field.
+ */
+export function getPatternTypeField(
+	isAvailable: boolean
+): Field< BlockPattern > {
+	return {
+		id: 'syncStatus',
+		label: _x( 'Type', 'patterns' ),
+		type: 'text',
+		getValue: ( { item } ) => item.syncStatus ?? '',
+		elements: [
+			{
+				value: INSERTER_SYNC_TYPES.full,
+				label: _x( 'Synced', 'patterns' ),
+			},
+			{
+				value: INSERTER_SYNC_TYPES.unsynced,
+				label: _x( 'Not synced', 'patterns' ),
+			},
+		],
+		filterBy: isAvailable
+			? { operators: [ 'is' ], isPrimary: true }
+			: false,
+		enableSorting: false,
+		enableGlobalSearch: false,
+	};
 }

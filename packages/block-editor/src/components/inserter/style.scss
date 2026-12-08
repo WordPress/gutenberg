@@ -321,9 +321,9 @@ $block-inserter-tabs-height: 44px;
 	justify-content: center;
 }
 
-// The patterns explorer: the sources and the categories on the left, and the
+// The patterns explorer: the source and the categories on the left, and the
 // patterns of the selection on the right. Each side scrolls on its own, so the
-// groups stay in view while the patterns are scrolled.
+// categories stay in view while the patterns are scrolled.
 .block-editor-block-patterns-explorer {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
@@ -339,8 +339,8 @@ $block-inserter-tabs-height: 44px;
 }
 
 .block-editor-block-patterns-explorer__sidebar {
-	// Where the modal is too narrow for two columns the groups sit above the
-	// patterns, and keep to a part of its height.
+	// Where the modal is too narrow for two columns the source and the
+	// categories sit above the patterns, and keep to a part of its height.
 	max-height: 40vh;
 	overflow-y: auto;
 	padding-block-end: var(--wpds-dimension-padding-lg);
@@ -352,38 +352,32 @@ $block-inserter-tabs-height: 44px;
 	}
 }
 
-// The label of a group lines up with the names of its items.
-.block-editor-block-patterns-explorer__group-label {
-	margin: 0;
-	padding-inline: var(--wpds-dimension-padding-md);
-	color: var(--wpds-color-foreground-content-neutral-weak);
-}
-
-// Under the sidebar, to come after the styles an item brings as a button.
-.block-editor-block-patterns-explorer__sidebar .block-editor-block-patterns-explorer__item {
-	border-radius: var(--wpds-border-radius-sm);
-
-	&:hover {
-		background-color: var(--wpds-color-background-interactive-neutral-weak-active);
-	}
-
-	// The choice the patterns on the right are listed for.
-	&[aria-current="true"] {
-		background-color: var(--wpds-color-background-interactive-brand-weak-active);
-		color: var(--wpds-color-foreground-interactive-brand-active);
-	}
+// A category takes the width of the column: its name starts the row, and the
+// number of its patterns ends it.
+.block-editor-block-patterns-explorer__category {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	text-align: start;
 }
 
 .block-editor-block-patterns-explorer__count {
+	margin-inline-start: var(--wpds-dimension-padding-md);
 	color: var(--wpds-color-foreground-content-neutral-weak);
+}
 
-	[aria-current="true"] & {
-		color: inherit;
-	}
+// The panel of the selected category, which is the right side.
+.block-editor-block-patterns-explorer__panel {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
 }
 
 .block-editor-block-patterns-explorer__content {
 	display: flex;
+	flex: 1;
 	flex-direction: column;
 	min-width: 0;
 	min-height: 0;
@@ -402,8 +396,8 @@ $block-inserter-tabs-height: 44px;
 	}
 }
 
-// The search and the density stay in place while the patterns scroll. The row
-// takes the gutters DataViews gives its own header.
+// The search, the filter and the size of the previews stay in place while the
+// patterns scroll. The row takes the gutters DataViews gives its own header.
 .block-editor-block-patterns-explorer__header {
 	flex-shrink: 0;
 	padding: 0 var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-lg);
@@ -412,6 +406,12 @@ $block-inserter-tabs-height: 44px;
 // The width DataViews gives its search field.
 .block-editor-block-patterns-explorer__search {
 	flex: 0 1 210px;
+}
+
+// The size of the previews ends the row.
+.block-editor-block-patterns-explorer__preview-size {
+	flex: 0 1 200px;
+	margin-inline-start: auto;
 }
 
 .block-editor-inserter__patterns-explore-button {

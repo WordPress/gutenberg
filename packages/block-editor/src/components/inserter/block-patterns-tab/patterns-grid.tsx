@@ -6,7 +6,7 @@ import {
 	useRef,
 	useState,
 } from '@wordpress/element';
-import { __, _n, _x, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { speak } from '@wordpress/a11y';
 import { useDebounce } from '@wordpress/compose';
 import { DataViews } from '@wordpress/dataviews';
@@ -15,7 +15,11 @@ import { searchItems } from '../../../utils/search-ranking';
 import usePatternsState from '../hooks/use-patterns-state';
 import MediaSearch from '../media-tab/media-search';
 import InserterNoResults from '../no-results';
-import { getBlocksForCategory, getPatternCardFields } from './pattern-card';
+import {
+	getBlocksForCategory,
+	getPatternCardFields,
+	getPatternTypeField,
+} from './pattern-card';
 import useEndlessList from './use-endless-list';
 import {
 	getCategoriesBySource,
@@ -24,7 +28,6 @@ import {
 	isPatternInSource,
 	sortByMainCategory,
 	INSERTER_PATTERN_TYPES,
-	INSERTER_SYNC_TYPES,
 	MY_PATTERNS_SOURCE,
 } from './utils';
 import type { BlockPattern } from '../../../store/types';
@@ -59,15 +62,6 @@ const GROUP_BY = {
 	showLabel: false,
 	isCollapsible: true,
 } as const;
-
-// Synced or not, for the sources whose patterns can be synced.
-const getTypeOptions = () => [
-	{ value: INSERTER_SYNC_TYPES.full, label: _x( 'Synced', 'patterns' ) },
-	{
-		value: INSERTER_SYNC_TYPES.unsynced,
-		label: _x( 'Not synced', 'patterns' ),
-	},
-];
 
 // The sources whose patterns are made on the site, the only ones that can be
 // synced.
@@ -235,18 +229,7 @@ export default function PatternsGrid( {
 				enableSorting: false,
 				enableGlobalSearch: false,
 			},
-			{
-				id: 'syncStatus',
-				label: _x( 'Type', 'patterns' ),
-				type: 'text',
-				getValue: ( { item } ) => item.syncStatus ?? '',
-				elements: getTypeOptions(),
-				filterBy: hasTypes
-					? { operators: [ 'is' ], isPrimary: true }
-					: false,
-				enableSorting: false,
-				enableGlobalSearch: false,
-			},
+			getPatternTypeField( hasTypes ),
 		],
 		[ categories, sources, hasSources, hasTypes ]
 	);

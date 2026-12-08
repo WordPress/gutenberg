@@ -13,6 +13,7 @@ import type {
 	BlockTypeIconRender,
 } from '@wordpress/blocks';
 import type { Popover as WCPopover } from '@wordpress/components';
+import type { View } from '@wordpress/dataviews';
 import type {
 	BlockPattern,
 	InserterItem,
@@ -150,34 +151,52 @@ export interface PatternsExplorerProps {
 }
 
 /**
- * A choice in a group of the patterns explorer's left column. The one without
- * a value stands for all of them.
+ * A category of the patterns explorer, which is one of its tabs.
  */
-export interface PatternExplorerGroupItem {
-	value: string | undefined;
+export interface PatternExplorerCategory {
+	/**
+	 * The name of the category, or the name of "All" for all of them.
+	 */
+	value: string;
 	label: string;
 	/**
-	 * How many patterns the choice leaves.
+	 * How many patterns the category leaves.
 	 */
 	count: number;
 }
 
 export interface PatternExplorerSidebarProps {
-	sources: PatternExplorerGroupItem[];
+	/**
+	 * The sources with patterns.
+	 */
+	sources: { value: string; label: string }[];
+	/**
+	 * The selected source, or none for all of them.
+	 */
 	source: string | undefined;
 	onChangeSource: ( source: string | undefined ) => void;
-	categories: PatternExplorerGroupItem[];
-	category: string | undefined;
-	onChangeCategory: ( category: string | undefined ) => void;
+	/**
+	 * The categories of the source, with the one for all of them first.
+	 */
+	categories: PatternExplorerCategory[];
 }
 
 export interface PatternListProps {
 	/**
-	 * The patterns of the selection, already searched.
+	 * The patterns of the selection, already searched and filtered.
 	 */
 	patterns: BlockPattern[];
-	search: string;
+	/**
+	 * The view of the list: its search, its filter and the size of its
+	 * previews.
+	 */
+	view: View;
+	onChangeView: ( view: View ) => void;
 	onChangeSearch: ( search: string ) => void;
+	/**
+	 * Whether the filter for synced patterns is offered.
+	 */
+	hasTypes: boolean;
 	/**
 	 * Names what is listed. When it changes, the list starts again from its
 	 * first patterns.
