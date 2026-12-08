@@ -107,6 +107,9 @@ export function isSuggestionDecisionInFlight(
 /**
  * Wrap a decision callback (apply/reject) so its comment id is registered as
  * in flight for the duration of the call and remembered as resolved after.
+ * A note is decided once at a time: a call for one already in flight does
+ * nothing, since it would find the first one's change made and reopen the
+ * note.
  *
  * @param registry Data registry.
  * @param decide   Decision callback taking `{ commentId, ... }`.
@@ -119,6 +122,9 @@ export function withDecisionInFlight<
 		getSuggestionDecisionState( registry );
 	return async ( args: Args ) => {
 		const key = String( args?.commentId );
+		if ( decisionsInFlight.has( key ) ) {
+			return undefined;
+		}
 		decisionsInFlight.add( key );
 		try {
 			return await decide( args );

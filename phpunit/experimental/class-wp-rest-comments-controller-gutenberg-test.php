@@ -18,7 +18,7 @@
  *     stays on core's defaults.
  *   - **Meta registration setup**: every test re-registers the note meta
  *     (`wp_create_initial_comment_meta()`, core) and the suggestion meta
- *     (`gutenberg_register_suggestion_meta()`, Gutenberg 7.1) because
+ *     (`gutenberg_register_suggestion_meta()`, the 7.3 compat layer) because
  *     `WP_UnitTestCase_Base` wipes `$wp_meta_keys` between tests; without
  *     this REST sees `_wp_suggestion` as unregistered and silently
  *     no-ops on writes, masking real failures.
@@ -118,7 +118,7 @@ class WP_Test_REST_Comments_Controller_Gutenberg extends WP_Test_REST_TestCase {
 	 *
 	 * `_wp_note_status` graduated to WordPress 6.9 core
 	 * (`wp_create_initial_comment_meta()`); the suggestion meta is the
-	 * Gutenberg 7.1 addition (`gutenberg_register_suggestion_meta()`).
+	 * 7.3 compat addition (`gutenberg_register_suggestion_meta()`).
 	 */
 	public function set_up() {
 		parent::set_up();
@@ -1624,6 +1624,63 @@ class WP_Test_REST_Comments_Controller_Gutenberg extends WP_Test_REST_TestCase {
 
 		$response = rest_get_server()->dispatch( $request );
 		$this->assertErrorResponse( 'rest_suggestion_invalid_json', $response, 400 );
+	}
+
+	/**
+	 * Test that a payload that is not a string is refused before the note is
+	 * inserted. The meta schema refuses it too, but only once the note
+	 * exists, which leaves an empty note with no payload behind.
+	 *
+	 * @dataProvider data_non_string_suggestion_payloads
+	 *
+	 * @param mixed $payload The `_wp_suggestion` value sent.
+	 */
+	public function test_create_rejects_non_string_suggestion_payload( $payload ): void {
+		wp_set_current_user( self::$editor_id );
+		$post_id = self::factory()->post->create( array( 'post_author' => self::$editor_id ) );
+		$this->assertIsInt( $post_id );
+		$count_notes = static function () use ( $post_id ): int {
+			$count = get_comments(
+				array(
+					'post_id' => $post_id,
+					'type'    => 'note',
+					'status'  => 'all',
+					'count'   => true,
+				)
+			);
+			return is_int( $count ) ? $count : -1;
+		};
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/comments' );
+		$request->add_header( 'Content-Type', 'application/json' );
+		$request->set_body(
+			(string) wp_json_encode(
+				array(
+					'post'    => $post_id,
+					'content' => '',
+					'type'    => 'note',
+					'meta'    => array(
+						'_wp_suggestion' => $payload,
+					),
+				)
+			)
+		);
+
+		$response = rest_get_server()->dispatch( $request );
+		$this->assertErrorResponse( 'rest_suggestion_invalid_type', $response, 400 );
+		$this->assertSame( 0, $count_notes() );
+	}
+
+	/**
+	 * @return array<string, array{0: mixed}>
+	 */
+	public function data_non_string_suggestion_payloads(): array {
+		return array(
+			'an object' => array( array( 'operations' => array() ) ),
+			'a list'    => array( array( 'x' ) ),
+			'a number'  => array( 3 ),
+			'true'      => array( true ),
+		);
 	}
 
 	/**

@@ -635,6 +635,34 @@ class Tests_Suggestion_Attribute_Operations extends WP_Test_REST_TestCase {
 		);
 	}
 
+	/**
+	 * A JSON object reads as a list once the payload is decoded to arrays,
+	 * which is how it is filtered for storage and read back.
+	 *
+	 * @dataProvider data_users
+	 *
+	 * @param string $role Role of the user writing the note.
+	 */
+	public function test_refuses_operations_that_are_not_a_list( string $role ): void {
+		wp_set_current_user( 'editor' === $role ? self::$editor_id : self::$contributor_id );
+		$note_id   = $this->create_note();
+		$operation = '{"type":"attribute-set","attribute":"tagName","before":null,"after":"script"}';
+
+		foreach ( array(
+			'{"schemaVersion":2,"blockName":"' . self::GROUP . '","operations":{"0":' . $operation . '}}',
+			'{"schemaVersion":2,"blockName":"' . self::GROUP . '","operations":{"first":' . $operation . '}}',
+			'{"schemaVersion":2,"blockName":"' . self::GROUP . '","operations":"none"}',
+		) as $payload ) {
+			$this->assertSame( 'invalid-value', gutenberg_find_suggestion_attribute_operation_problem( $payload, get_post( self::$post_id ) ) );
+			$this->assertErrorResponse( 'rest_invalid_suggestion', $this->send( $payload, null, self::$post_id ), 400 );
+			$this->assertFalse( update_comment_meta( $note_id, '_wp_suggestion', wp_slash( $payload ) ) );
+		}
+		$this->assertSame( array(), get_comment_meta( $note_id, '_wp_suggestion' ) );
+
+		// A payload with no operations at all proposes nothing.
+		$this->assertNull( gutenberg_find_suggestion_attribute_operation_problem( '{"schemaVersion":2}', get_post( self::$post_id ) ) );
+	}
+
 	public function test_rest_update_refuses_an_invalid_operation(): void {
 		$note_id = $this->create_note();
 		$valid   = $this->payload( self::BUTTON, array( 'url' => 'https://example.org' ) );

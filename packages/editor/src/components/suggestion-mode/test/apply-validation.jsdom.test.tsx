@@ -23,6 +23,8 @@ import {
 	serialize,
 } from '@wordpress/blocks';
 import { useSuggestionsProvider } from '../provider';
+import { withProposedAttributes } from '../marker';
+import { operationsFromMarker } from '../operations';
 
 vi.hoisted( () => {
 	globalThis.wpVitest.mockMatchMedia();
@@ -105,8 +107,22 @@ function setup( attributes: Record< string, any > ) {
 				payload,
 			} );
 		} );
+	// Two clicks on Accept before the first has settled.
+	const acceptTwice = ( payload: any ) =>
+		act( async () => {
+			const args = {
+				commentId: NOTE,
+				clientId: block.clientId,
+				payload,
+			};
+			await Promise.all( [
+				provider.applySuggestion( args ),
+				provider.applySuggestion( args ),
+			] );
+		} );
 	return {
 		accept,
+		acceptTwice,
 		saves,
 		attributes: (): any =>
 			registry
@@ -136,7 +152,7 @@ describe( 'accepting an attribute suggestion', () => {
 				tagName: { type: 'string', default: 'div' },
 				url: { type: 'string' },
 			},
-			supports: { anchor: true },
+			supports: { anchor: true, color: { background: true } },
 			save: ( { attributes: { tagName: Tag } }: any ) => (
 				<Tag { ...useInnerBlocksProps.save( useBlockProps.save() ) } />
 			),
@@ -193,6 +209,18 @@ describe( 'accepting an attribute suggestion', () => {
 		expect( errors() ).toHaveLength( 1 );
 		expect( errors()[ 0 ] ).toMatch( /Reject it to close the note\.$/ );
 		expect( successes() ).toHaveLength( 0 );
+	} );
+
+	it( 'decides once when accept is asked for twice', async () => {
+		const { acceptTwice, attributes, saves, errors, successes } = setup( {
+			metadata: proposing( { tagName: 'main' } ),
+		} );
+		await acceptTwice( payloadOf( [ set( 'tagName', 'main' ) ] ) );
+		expect( attributes().tagName ).toBe( 'main' );
+		expect( errors() ).toEqual( [] );
+		expect( successes() ).toHaveLength( 1 );
+		// One provisional decision, and no reopening of the note.
+		expect( saves ).toHaveLength( 1 );
 	} );
 
 	it( 'refuses a suggestion made for another block type', async () => {
@@ -372,6 +400,55 @@ describe( 'accepting an attribute suggestion', () => {
 		} );
 	} );
 
+	it( 'clears a value once the proposal to clear it was saved and reloaded', async () => {
+		const live = { anchor: 'intro' };
+		// The marker and the note's operations, as JSON stores them.
+		const { metadata } = JSON.parse(
+			JSON.stringify(
+				withProposedAttributes( {
+					metadata: { noteId: [ NOTE ] },
+					liveAttributes: live,
+					changes: { anchor: undefined },
+					authorId: 3,
+				} )
+			)
+		);
+		const operations = JSON.parse(
+			JSON.stringify(
+				operationsFromMarker( live, metadata.suggestion?.after )
+			)
+		);
+		const { accept, attributes, serialized, errors } = setup( {
+			...live,
+			metadata,
+		} );
+		await accept( payloadOf( operations ) );
+		expect( errors() ).toEqual( [] );
+		expect( attributes().anchor ).toBeUndefined();
+		expect( attributes().metadata?.suggestion ).toBeUndefined();
+		expect( serialized() ).not.toContain( 'anchor' );
+		expect( serialized() ).not.toContain( 'intro' );
+	} );
+
+	it( 'applies a style value stored with its ampersand encoded as it was typed', async () => {
+		// What KSES stores of `red&position:fixed` for a suggester without
+		// `unfiltered_html`. Applied as stored, the entity's `;` would end
+		// the declaration and start another.
+		const style = { color: { background: 'red&amp;position:fixed' } };
+		const { accept, attributes, serialized, errors } = setup( {
+			metadata: proposing( { style } ),
+		} );
+		await accept( payloadOf( [ set( 'style', style ) ] ) );
+		expect( errors() ).toEqual( [] );
+		expect( attributes().style ).toEqual( {
+			color: { background: 'red&position:fixed' },
+		} );
+		// One declaration once the browser has decoded the attribute.
+		expect( serialized() ).toContain(
+			'style="background-color:red&amp;position:fixed"'
+		);
+	} );
+
 	it( 'refuses an unsafe value that rides on a suggested insertion', async () => {
 		const metadata = {
 			noteId: [ NOTE ],
@@ -390,6 +467,21 @@ describe( 'accepting an attribute suggestion', () => {
 			] )
 		);
 		expect( attributes() ).toEqual( { tagName: 'div', metadata } );
+		expect( saves ).toEqual( [] );
+		expect( errors() ).toHaveLength( 1 );
+	} );
+
+	it( 'refuses attribute values that ride on an inline suggestion', async () => {
+		// An inline suggestion is a marker in the text and applies no value,
+		// so nothing vouches for an attribute operation beside it.
+		const { accept, attributes, saves, errors } = setup( {} );
+		await accept(
+			payloadOf( [
+				{ type: 'inline-suggestion', attribute: 'content' },
+				set( 'tagName', 'script' ),
+			] )
+		);
+		expect( attributes() ).toEqual( { tagName: 'div' } );
 		expect( saves ).toEqual( [] );
 		expect( errors() ).toHaveLength( 1 );
 	} );
