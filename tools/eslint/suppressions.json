@@ -2544,35 +2544,6 @@
 			"count": 1
 		}
 	},
-	"storybook/decorators/with-global-css.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/decorators/with-max-width-wrapper.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/decorators/with-rtl.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/package-styles/config.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"storybook/preview.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
