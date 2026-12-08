@@ -394,6 +394,21 @@ describe( 'accepting an attribute suggestion', () => {
 		expect( errors() ).toHaveLength( 1 );
 	} );
 
+	it( 'refuses attribute values that ride on an inline suggestion', async () => {
+		// An inline suggestion is a marker in the text and applies no value,
+		// so nothing vouches for an attribute operation beside it.
+		const { accept, attributes, saves, errors } = setup( {} );
+		await accept(
+			payloadOf( [
+				{ type: 'inline-suggestion', attribute: 'content' },
+				set( 'tagName', 'script' ),
+			] )
+		);
+		expect( attributes() ).toEqual( { tagName: 'div' } );
+		expect( saves ).toEqual( [] );
+		expect( errors() ).toHaveLength( 1 );
+	} );
+
 	it( 'refuses an unsafe value nested on another suggestion', async () => {
 		const metadata = {
 			noteId: [ 5, NOTE ],
