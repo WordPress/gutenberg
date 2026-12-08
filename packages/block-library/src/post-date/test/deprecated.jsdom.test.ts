@@ -5,6 +5,7 @@ import {
 	getBlockType,
 	parse,
 	registerBlockType,
+	serialize,
 	unregisterBlockType,
 } from '@wordpress/blocks';
 import deprecated from '../deprecated';
@@ -68,6 +69,26 @@ describe( 'Post Date deprecations', () => {
 			( parsedBlock.attributes as PostDateAttributes ).metadata?.bindings
 				?.datetime
 		).toBeUndefined();
+	} );
+
+	it( 'preserves anchor and empty datetime when displayType is an empty string on parse and serialize', () => {
+		const blocks = parse(
+			'<!-- wp:post-date {"displayType":"","anchor":"important","datetime":""} /-->'
+		);
+
+		expect( blocks[ 0 ].attributes ).toEqual(
+			expect.objectContaining( {
+				anchor: 'important',
+				datetime: '',
+			} )
+		);
+		expect(
+			( blocks[ 0 ].attributes as PostDateAttributes ).metadata?.bindings
+				?.datetime
+		).toBeUndefined();
+		expect( serialize( blocks ) ).toBe(
+			'<!-- wp:post-date {"datetime":"","anchor":"important"} /-->'
+		);
 	} );
 
 	it( 'migrates legacy modified displayType to a post-data binding and modifier class', () => {

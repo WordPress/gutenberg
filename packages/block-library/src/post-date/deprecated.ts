@@ -280,7 +280,7 @@ const v2: BlockDeprecation< PostDateAttributes > = {
 	},
 	isEligible( attributes: PostDateAttributes ) {
 		const isLegacyDisplayType =
-			! attributes.displayType ||
+			attributes.displayType === undefined ||
 			attributes.displayType === 'date' ||
 			attributes.displayType === 'modified';
 
