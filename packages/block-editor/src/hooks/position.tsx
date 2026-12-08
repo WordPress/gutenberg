@@ -2,11 +2,15 @@ import clsx from 'clsx';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { getBlockSupport, hasBlockSupport } from '@wordpress/blocks';
 import type { BlockType } from '@wordpress/blocks';
+import {
+	BoxControl,
+	__experimentalUseCustomUnits as useCustomUnits,
+} from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
 import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-styles-engine';
-import { SelectControl } from '@wordpress/ui';
+import { SelectControl, Stack } from '@wordpress/ui';
 import { useSettings } from '../components/use-settings';
 import InspectorControls from '../components/inspector-controls';
 import useBlockDisplayInformation from '../components/use-block-display-information';
@@ -315,6 +319,13 @@ export function useIsPositionDisabled( {
 	return ! hasPositionSupport( blockName as string ) || isDisabled;
 }
 
+// Picks the offset sides of a position style, leaving out the position type.
+function getPositionSides( position: PositionStyle | undefined ) {
+	return Object.fromEntries(
+		POSITION_SIDES.map( ( side ) => [ side, position?.[ side ] ] )
+	);
+}
+
 /*
  * Position controls rendered in an inspector control panel.
  *
@@ -330,6 +341,16 @@ export function PositionPanelPure( {
 }: PositionPanelProps ) {
 	const allowFixed = hasFixedPositionSupport( blockName );
 	const allowSticky = hasStickyPositionSupport( blockName );
+	const [ spacingUnits ] = useSettings( 'spacing.units' );
+	const units = useCustomUnits( {
+		availableUnits: ( spacingUnits as string[] | undefined ) || [
+			'%',
+			'px',
+			'em',
+			'rem',
+			'vw',
+		],
+	} );
 
 	const { firstParentClientId, selectedState } = useSelect(
 		( select ) => {
@@ -436,26 +457,73 @@ export function PositionPanelPure( {
 		? options.find( ( option ) => option.value === value ) || DEFAULT_OPTION
 		: DEFAULT_OPTION;
 
+	const onChangeOffset = ( next: PositionStyle ) => {
+		if ( ! isViewportState ) {
+			setAttributes( {
+				style: cleanEmptyObject( {
+					...style,
+					position: { ...style?.position, ...next },
+				} ),
+			} );
+			return;
+		}
+
+		// Store only the sides that differ from the default viewport, so the
+		// others keep inheriting from it.
+		const overrides = Object.fromEntries(
+			POSITION_SIDES.map( ( side ) => [
+				side,
+				next[ side ] === style?.position?.[ side ]
+					? undefined
+					: next[ side ],
+			] )
+		);
+
+		setAttributes( {
+			style: setStyleForState( style, selectedState, {
+				...stateStyle,
+				position: { ...stateStyle?.position, ...overrides },
+			} ),
+		} );
+	};
+
 	// Only display position controls if there is at least one option to choose from.
 	return options.length > 1 ? (
 		<InspectorControls group="position">
-			<SelectControl
-				label={ __( 'Position' ) }
-				hideLabelFromVision
-				// A `null` description renders nothing.
-				description={ stickyHelpText as string | undefined }
-				popupWidth="anchor"
-				items={ options }
-				value={ selectedOption }
-				onValueChange={ ( selectedItem ) => {
-					// The select has no empty choice.
-					onChangeType(
-						selectedItem!.value === DEFAULT_OPTION.value
-							? ''
-							: selectedItem!.value
-					);
-				} }
-			/>
+			<Stack direction="column" gap="lg">
+				<SelectControl
+					label={ __( 'Position' ) }
+					hideLabelFromVision
+					// A `null` description renders nothing.
+					description={ stickyHelpText as string | undefined }
+					popupWidth="anchor"
+					items={ options }
+					value={ selectedOption }
+					onValueChange={ ( selectedItem ) => {
+						// The select has no empty choice.
+						onChangeType(
+							selectedItem!.value === DEFAULT_OPTION.value
+								? ''
+								: selectedItem!.value
+						);
+					} }
+				/>
+				{ value === STICKY_OPTION.value && (
+					<BoxControl
+						label={ __( 'Sticky offset' ) }
+						values={ getPositionSides( {
+							...style?.position,
+							...stateStyle?.position,
+						} ) }
+						// Without a `top` value the block would stop sticking.
+						resetValues={ getPositionSides(
+							isViewportState ? style?.position : { top: '0px' }
+						) }
+						onChange={ onChangeOffset }
+						units={ units }
+					/>
+				) }
+			</Stack>
 		</InspectorControls>
 	) : null;
 }
