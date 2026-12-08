@@ -8,10 +8,11 @@ import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { unlock } from '../../lock-unlock';
+import type { KeyboardShortcutsProps } from './types';
 
 const { usesNativeUndo } = unlock( blockEditorPrivateApis );
 
-function KeyboardShortcuts( { undo, redo, save } ) {
+function KeyboardShortcuts( { undo, redo, save }: KeyboardShortcutsProps ) {
 	useShortcut( 'core/customize-widgets/undo', ( event ) => {
 		if ( usesNativeUndo( event ) ) {
 			return;
