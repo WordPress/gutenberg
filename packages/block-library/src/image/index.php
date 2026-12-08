@@ -79,7 +79,7 @@ function block_core_image_render_caption_position( $attributes, $content, $can_s
 				$dimensions['width'] ?? $width,
 				$dimensions['height'] ?? $height
 			);
-			$overrides = array_diff_assoc( $declarations + $defaults, $base_styles + $defaults );
+			$overrides    = array_diff_assoc( $declarations + $defaults, $base_styles + $defaults );
 			if ( $overrides ) {
 				$viewport_styles[ $media_query ] = $overrides;
 			}
