@@ -272,3 +272,68 @@ export function getCategoriesBySource(
 	} );
 	return categoriesBySource;
 }
+
+/**
+ * The category a pattern is listed under where patterns are grouped by
+ * category.
+ *
+ * A group holds each pattern once, so a pattern registered in several
+ * categories goes under the first of them that is a known category, and a
+ * pattern without one goes under "Uncategorized".
+ *
+ * @param pattern    The pattern.
+ * @param categories The categories with patterns.
+ * @return The category.
+ */
+export function getMainCategory(
+	pattern: BlockPattern,
+	categories: PatternCategory[]
+): PatternCategory {
+	for ( const name of pattern.categories ?? [] ) {
+		const category = categories.find(
+			( candidate ) => candidate.name === name
+		);
+		if ( category ) {
+			return category;
+		}
+	}
+	return (
+		categories.find( ( { name } ) => name === 'uncategorized' ) ?? {
+			name: 'uncategorized',
+			label: __( 'Uncategorized' ),
+		}
+	);
+}
+
+/**
+ * Orders patterns by the label of their main category, so that their groups
+ * are alphabetical, with "Uncategorized" last. Patterns keep their order
+ * within a category.
+ *
+ * @param patterns   The patterns to order.
+ * @param categories The categories with patterns.
+ * @return The patterns, category by category.
+ */
+export function sortByMainCategory(
+	patterns: BlockPattern[],
+	categories: PatternCategory[]
+): BlockPattern[] {
+	const rank = ( { name, label }: PatternCategory ) =>
+		name === 'uncategorized' ? [ 1, '' ] : [ 0, label ];
+	return patterns
+		.map( ( pattern, index ) => ( {
+			pattern,
+			index,
+			key: rank( getMainCategory( pattern, categories ) ) as [
+				number,
+				string,
+			],
+		} ) )
+		.sort(
+			( a, b ) =>
+				a.key[ 0 ] - b.key[ 0 ] ||
+				a.key[ 1 ].localeCompare( b.key[ 1 ] ) ||
+				a.index - b.index
+		)
+		.map( ( { pattern } ) => pattern );
+}

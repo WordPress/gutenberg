@@ -425,16 +425,22 @@ $media-grid-loading-min-height: 500px;
 
 		// A row of filters below supplies its own separation, so the field
 		// sits closer to it than it would to the grid.
-		&:has(+ .block-editor-inserter__filter-row) {
+		&:has(+ .dataviews-filters__summary) {
 			padding-bottom: $grid-unit-15;
 		}
 	}
 
 	// The filters take the sidebar's gutter, like the search field above and
 	// the grid below, and keep their height while the grid scrolls.
-	.block-editor-inserter__filter-row {
+	.dataviews-filters__summary {
 		flex-shrink: 0;
 		padding: 0 $grid-unit-20 $grid-unit-15;
+	}
+
+	// The header of a group takes the same gutter, where DataViews uses a
+	// wider one on full pages.
+	.dataviews-view-grid__group-header {
+		padding-inline: $grid-unit-20;
 	}
 
 	.dataviews-view-grid {
@@ -555,7 +561,7 @@ $media-grid-loading-min-height: 500px;
 		background-color: $gray-100;
 	}
 
-	// The footer already spaces the button from the pager.
+	// The footer already spaces the button from the list.
 	.block-editor-inserter__patterns-explore-button.components-button {
 		margin-top: 0;
 	}

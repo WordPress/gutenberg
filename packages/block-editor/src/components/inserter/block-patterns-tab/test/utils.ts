@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
 	allPatternsCategory,
 	getCategoriesBySource,
+	getMainCategory,
 	isPatternInSource,
+	sortByMainCategory,
 	sitePatternsCategory,
 	INSERTER_PATTERN_TYPES,
 	INSERTER_SYNC_TYPES,
@@ -234,5 +236,84 @@ describe( 'isPatternInSource', () => {
 				INSERTER_SYNC_TYPES.unsynced
 			)
 		).toBe( true );
+	} );
+} );
+
+describe( 'getMainCategory', () => {
+	const banner = { name: 'banner', label: 'Banners' };
+	const gallery = { name: 'gallery', label: 'Gallery' };
+	const uncategorized = { name: 'uncategorized', label: 'Uncategorized' };
+
+	it( 'is the first category of the pattern that is a known one', () => {
+		expect(
+			getMainCategory(
+				pattern( {
+					name: 'theme/a',
+					categories: [ 'unknown', 'gallery', 'banner' ],
+				} ),
+				[ banner, gallery ]
+			)
+		).toBe( gallery );
+	} );
+
+	it( 'is "Uncategorized" for a pattern without a known category', () => {
+		expect(
+			getMainCategory( pattern( { name: 'theme/b' } ), [
+				banner,
+				uncategorized,
+			] )
+		).toBe( uncategorized );
+		expect(
+			getMainCategory(
+				pattern( { name: 'theme/c', categories: [ 'unknown' ] } ),
+				[ banner ]
+			)
+		).toEqual( uncategorized );
+	} );
+} );
+
+describe( 'sortByMainCategory', () => {
+	const knownCategories = [
+		{ name: 'gallery', label: 'Gallery' },
+		{ name: 'banner', label: 'Banners' },
+		{ name: 'uncategorized', label: 'Uncategorized' },
+	];
+	const patternNames = ( patterns: BlockPattern[] ) =>
+		patterns.map( ( { name } ) => name );
+
+	it( 'orders the patterns by the label of their category, with "Uncategorized" last', () => {
+		expect(
+			patternNames(
+				sortByMainCategory(
+					[
+						pattern( { name: 'none' } ),
+						pattern( {
+							name: 'gallery',
+							categories: [ 'gallery' ],
+						} ),
+						pattern( { name: 'banner', categories: [ 'banner' ] } ),
+					],
+					knownCategories
+				)
+			)
+		).toEqual( [ 'banner', 'gallery', 'none' ] );
+	} );
+
+	it( 'keeps the order of the patterns within a category', () => {
+		expect(
+			patternNames(
+				sortByMainCategory(
+					[
+						pattern( {
+							name: 'second',
+							categories: [ 'gallery' ],
+						} ),
+						pattern( { name: 'first', categories: [ 'banner' ] } ),
+						pattern( { name: 'third', categories: [ 'gallery' ] } ),
+					],
+					knownCategories
+				)
+			)
+		).toEqual( [ 'first', 'second', 'third' ] );
 	} );
 } );

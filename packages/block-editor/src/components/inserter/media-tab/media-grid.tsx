@@ -6,7 +6,6 @@ import type { Action, Field, View } from '@wordpress/dataviews';
 import { Spinner as WCSpinner } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import InserterDraggableBlocks from '../../inserter-draggable-blocks';
-import { FilterRow, FilterSelect } from '../filter-row';
 import MediaSearch from './media-search';
 import { getBlockAndPreviewFromMedia, getItemId } from './utils';
 import type { MediaItem, MediaSource, MediaType } from './types';
@@ -156,11 +155,12 @@ function getItemRange( {
 }
 
 /**
- * The media panel body: the search, a row of filters (the media type and the
- * source), a DataViews grid and a pager below. The grid and the pager are
- * composed from the DataViews sub-components, so the view config, layout
- * switcher and bulk toolbar are left out. The Patterns tab is laid out the
- * same way, so the two tabs browse alike.
+ * The media panel body, as one DataViews view: the search, the filters (the
+ * media type and the source) as chips that are always shown, the items in a
+ * single column and a pager below. It is composed from the DataViews
+ * sub-components, so the view config, layout switcher and bulk toolbar are
+ * left out. The Patterns tab is the same view with groups, so the two tabs
+ * browse alike.
  */
 export default function MediaGrid( {
 	mediaList,
@@ -187,7 +187,6 @@ export default function MediaGrid( {
 }: MediaGridProps ) {
 	const hasMediaTypes = !! mediaTypes && mediaTypes.length > 1;
 	const hasSources = !! sources && sources.length > 1 && !! source;
-	const hasFilters = hasMediaTypes || hasSources;
 	const sourceOptions = useMemo(
 		() =>
 			( sources ?? [] ).map( ( { name, label } ) => ( {
@@ -221,8 +220,45 @@ export default function MediaGrid( {
 				enableGlobalSearch: false,
 				filterBy: false,
 			},
+			// The media type and the source decide what the panel fetches,
+			// rather than narrowing down what is already on screen. They are
+			// primary filters, so their chips are always shown and no filter
+			// toggle is needed. With a single option there is nothing to
+			// choose, and no chip.
+			{
+				id: 'mediaType',
+				label: __( 'Media type' ),
+				type: 'text',
+				getValue: () => mediaType,
+				elements: mediaTypes,
+				filterBy: hasMediaTypes
+					? { operators: [ 'is' ], isPrimary: true }
+					: false,
+				enableSorting: false,
+				enableGlobalSearch: false,
+			},
+			{
+				id: 'source',
+				label: __( 'Source' ),
+				type: 'text',
+				getValue: () => source,
+				elements: sourceOptions,
+				filterBy: hasSources
+					? { operators: [ 'is' ], isPrimary: true }
+					: false,
+				enableSorting: false,
+				enableGlobalSearch: false,
+			},
 		],
-		[ mediaType, insertingId ]
+		[
+			mediaType,
+			insertingId,
+			mediaTypes,
+			hasMediaTypes,
+			source,
+			sourceOptions,
+			hasSources,
+		]
 	);
 
 	const view: View = useMemo(
@@ -237,21 +273,73 @@ export default function MediaGrid( {
 			showTitle: false,
 			showMedia: true,
 			layout: GRID_LAYOUT,
+			filters: [
+				...( hasMediaTypes
+					? [
+							{
+								field: 'mediaType',
+								operator: 'is' as const,
+								value: mediaType,
+							},
+						]
+					: [] ),
+				...( hasSources
+					? [
+							{
+								field: 'source',
+								operator: 'is' as const,
+								value: source,
+							},
+						]
+					: [] ),
+			],
 		} ),
-		[ page, perPage, search ]
+		[ page, perPage, search, hasMediaTypes, mediaType, hasSources, source ]
 	);
 
-	// The panel owns the page, so changes are forwarded to it rather than
-	// stored here. The search and the filters are controls above the grid,
-	// not the view, so paging is the only thing `DataViews` changes.
+	// The tab and the panel own the media type, the source and the page, so
+	// changes are forwarded to them rather than stored here. Search comes in
+	// through `MediaSearch`, not the view.
+	//
+	// Both filters always have a value: each source is fetched on its own, so
+	// there is no list of every source or of every type. Resetting a filter
+	// from its chip puts its first option back.
 	const onChangeView = useCallback(
 		( nextView: View ) => {
+			const getFilterValue = ( field: string ) =>
+				nextView.filters?.find( ( filter ) => filter.field === field )
+					?.value;
+			if ( hasMediaTypes ) {
+				const nextMediaType =
+					getFilterValue( 'mediaType' ) ?? mediaTypes[ 0 ].value;
+				if ( nextMediaType !== mediaType ) {
+					onChangeMediaType?.( nextMediaType );
+				}
+			}
+			if ( hasSources ) {
+				const nextSource =
+					getFilterValue( 'source' ) ?? sourceOptions[ 0 ].value;
+				if ( nextSource !== source ) {
+					onChangeSource?.( nextSource );
+				}
+			}
 			const nextPage = nextView.page ?? 1;
 			if ( nextPage !== page ) {
 				onChangePage( nextPage );
 			}
 		},
-		[ page, onChangePage ]
+		[
+			hasMediaTypes,
+			mediaTypes,
+			mediaType,
+			onChangeMediaType,
+			hasSources,
+			sourceOptions,
+			source,
+			onChangeSource,
+			page,
+			onChangePage,
+		]
 	);
 
 	const paginationInfo = useMemo(
@@ -290,26 +378,7 @@ export default function MediaGrid( {
 					onChange={ onChangeSearch }
 				/>
 			</div>
-			{ hasFilters && (
-				<FilterRow>
-					{ hasMediaTypes && onChangeMediaType && (
-						<FilterSelect
-							label={ __( 'Media type' ) }
-							options={ mediaTypes }
-							value={ mediaType }
-							onChange={ onChangeMediaType }
-						/>
-					) }
-					{ hasSources && onChangeSource && (
-						<FilterSelect
-							label={ __( 'Source' ) }
-							options={ sourceOptions }
-							value={ source }
-							onChange={ onChangeSource }
-						/>
-					) }
-				</FilterRow>
-			) }
+			<DataViews.Filters showReset={ false } />
 			<DataViews.Layout className="block-editor-inserter__media-grid" />
 			{ hasFooter && (
 				<Stack

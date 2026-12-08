@@ -12,20 +12,21 @@ import { unlock } from '../../../lock-unlock';
 import type { BlockPatternsTabProps } from '../types';
 
 /**
- * The inserter's Patterns tab: one sidebar with a search, a row of filters
- * (source, category and, for the site's own patterns, type) and the patterns
- * they leave, starting on every category. It browses like the Media tab.
+ * The inserter's Patterns tab: one sidebar with a search, the filters (source
+ * and, for the site's own patterns, type) and the patterns they leave, in one
+ * group per category. It browses like the Media tab. Browsing category by
+ * category is the job of the patterns explorer, behind the button that closes
+ * the tab.
  */
 function BlockPatternsTab( {
-	onSelectCategory,
 	selectedCategory,
 	onInsert,
 	rootClientId,
 }: BlockPatternsTabProps ) {
 	const [ showPatternsExplorer, setShowPatternsExplorer ] = useState( false );
 
-	// The categories are options of a select here, not buttons, so their
-	// number isn't announced.
+	// The categories are the headers of the list here, not buttons to pick
+	// from, so their number isn't announced.
 	const categories = usePatternCategories( rootClientId, 'all', false );
 
 	const isResolvingPatterns = useSelect(
@@ -48,8 +49,6 @@ function BlockPatternsTab( {
 		<>
 			<PatternsGrid
 				categories={ categories }
-				initialCategory={ selectedCategory }
-				onSelectCategory={ onSelectCategory }
 				onInsert={ onInsert }
 				rootClientId={ rootClientId }
 				footer={

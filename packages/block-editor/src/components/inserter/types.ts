@@ -130,7 +130,6 @@ export interface PatternsPaging {
 export type PatternsScrollContainerRef = RefObject< HTMLElement | null >;
 
 export interface BlockPatternsTabProps {
-	onSelectCategory: ( category: PatternCategory | undefined ) => void;
 	selectedCategory?: PatternCategory | null;
 	onInsert: InsertPattern;
 	rootClientId?: string | null;

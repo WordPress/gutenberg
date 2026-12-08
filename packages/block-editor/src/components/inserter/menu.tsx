@@ -195,14 +195,6 @@ function InserterMenu(
 		[ onToggleInsertionPoint, setHoveredItem ]
 	);
 
-	// Kept for the patterns explorer, which opens on the selected category.
-	const onClickPatternCategory = useCallback(
-		( patternCategory: PatternCategory | undefined ) => {
-			setSelectedPatternCategory( patternCategory );
-		},
-		[ setSelectedPatternCategory ]
-	);
-
 	const [ isScrolled, setIsScrolled ] = useState( false );
 	const blocksPanelRef = useRef< HTMLDivElement >( null );
 	const patternsPanelRef = useRef< HTMLDivElement >( null );
@@ -322,16 +314,11 @@ function InserterMenu(
 			<BlockPatternsTab
 				rootClientId={ destinationRootClientId }
 				onInsert={ onInsertPattern }
-				onSelectCategory={ onClickPatternCategory }
+				// The category the patterns explorer opens on.
 				selectedCategory={ selectedPatternCategory }
 			/>
 		);
-	}, [
-		destinationRootClientId,
-		onInsertPattern,
-		onClickPatternCategory,
-		selectedPatternCategory,
-	] );
+	}, [ destinationRootClientId, onInsertPattern, selectedPatternCategory ] );
 
 	const mediaTab = useMemo( () => {
 		return (
