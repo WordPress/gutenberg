@@ -12,6 +12,7 @@
  */
 import { getBlockType } from '@wordpress/blocks';
 import { decodeEntities } from '@wordpress/html-entities';
+import { withStyleEntitiesDecoded } from './attributes';
 import type { SuggestionOperation } from './payload';
 import { hasDisallowedProtocol } from './url-scheme';
 
@@ -97,8 +98,10 @@ const ENTITY = /&(?:[a-z][a-z0-9]*|#[0-9]+|#x[0-9a-f]+);/gi;
  *
  * The server stores a suggestion from a user without `unfiltered_html` with
  * its ampersands encoded (`Smith &amp; Sons`), and judges that value with
- * its entities decoded. The `;` that ends an entity ends no declaration, so
- * the value is read both ways: decoded, and with its entities left out.
+ * its entities decoded. Accept applies it decoded too (`applyOperations`),
+ * so that is the value judged here, and no entity's `;` reaches the CSS.
+ * The value is also read with its entities left out, so markup the decoding
+ * would drop is still refused.
  *
  * @param value   Proposed string.
  * @param pattern Breakout pattern.
@@ -302,6 +305,14 @@ export function findAttributeOperationProblem(
 			( schema.source === 'attribute' &&
 				URL_HTML_ATTRIBUTES.has( schema.attribute ) );
 		if ( hasUnsafeUrl( proposed, isUrl ) ) {
+			return 'unsafe-value';
+		}
+		// A style is applied with its entities decoded, so its URLs are
+		// read that way too: `javascript&colon;` names a protocol then.
+		if (
+			name === 'style' &&
+			hasUnsafeUrl( withStyleEntitiesDecoded( proposed ), false )
+		) {
 			return 'unsafe-value';
 		}
 		if (

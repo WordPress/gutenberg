@@ -152,7 +152,7 @@ describe( 'accepting an attribute suggestion', () => {
 				tagName: { type: 'string', default: 'div' },
 				url: { type: 'string' },
 			},
-			supports: { anchor: true },
+			supports: { anchor: true, color: { background: true } },
 			save: ( { attributes: { tagName: Tag } }: any ) => (
 				<Tag { ...useInnerBlocksProps.save( useBlockProps.save() ) } />
 			),
@@ -428,6 +428,25 @@ describe( 'accepting an attribute suggestion', () => {
 		expect( attributes().metadata?.suggestion ).toBeUndefined();
 		expect( serialized() ).not.toContain( 'anchor' );
 		expect( serialized() ).not.toContain( 'intro' );
+	} );
+
+	it( 'applies a style value stored with its ampersand encoded as it was typed', async () => {
+		// What KSES stores of `red&position:fixed` for a suggester without
+		// `unfiltered_html`. Applied as stored, the entity's `;` would end
+		// the declaration and start another.
+		const style = { color: { background: 'red&amp;position:fixed' } };
+		const { accept, attributes, serialized, errors } = setup( {
+			metadata: proposing( { style } ),
+		} );
+		await accept( payloadOf( [ set( 'style', style ) ] ) );
+		expect( errors() ).toEqual( [] );
+		expect( attributes().style ).toEqual( {
+			color: { background: 'red&position:fixed' },
+		} );
+		// One declaration once the browser has decoded the attribute.
+		expect( serialized() ).toContain(
+			'style="background-color:red&amp;position:fixed"'
+		);
 	} );
 
 	it( 'refuses an unsafe value that rides on a suggested insertion', async () => {

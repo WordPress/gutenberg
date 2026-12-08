@@ -316,6 +316,22 @@ describe( 'findAttributeOperationProblem', () => {
 		).toBe( 'unsafe-value' );
 	} );
 
+	it( 'reads the protocol of a style URL off the value accept applies', () => {
+		// Applied decoded, this is a `javascript:` URL.
+		expect(
+			findAttributeOperationProblem(
+				GROUP,
+				set( 'style', {
+					background: {
+						backgroundImage: {
+							url: 'javascript&colon;alert(1)',
+						},
+					},
+				} )
+			)
+		).toBe( 'unsafe-value' );
+	} );
+
 	it( 'refuses custom CSS the block does not already have', () => {
 		const style = { css: 'color: red;', color: { text: '#000' } };
 		expect(
