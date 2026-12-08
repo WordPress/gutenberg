@@ -637,9 +637,20 @@ export default function SuggestionAutoSave() {
 		for ( const clientId of scheduledRef.current.keys() ) {
 			if ( ! seen.has( clientId ) ) {
 				scheduledRef.current.delete( clientId );
-				// The marker left (undo, a decision, the block removed):
-				// a proposal that returns later is a new suggestion, so
-				// its fingerprint and note id must not be remembered.
+			}
+		}
+		/*
+		 * The marker left (undo, a decision, the block removed): a proposal
+		 * that returns later is a new suggestion, so its fingerprint and
+		 * note id must not be remembered. Read off what is tracked, not what
+		 * was scheduled: a marker that left while Editing was never seen
+		 * leaving.
+		 */
+		for ( const clientId of trackedRef.current.keys() ) {
+			if (
+				proposalIdFromClientId( clientId ) === null &&
+				! seen.has( clientId )
+			) {
 				trackedRef.current.delete( clientId );
 			}
 		}

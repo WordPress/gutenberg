@@ -743,6 +743,39 @@ describe( 'SuggestionAutoSave', () => {
 		expect( createSuggestion ).toHaveBeenCalledTimes( 2 );
 	} );
 
+	it( 'opens a fresh note when the same proposal returns after its marker left while editing', async () => {
+		createSuggestion
+			.mockResolvedValueOnce( { id: 42 } )
+			.mockResolvedValueOnce( { id: 43 } );
+		const block = heading();
+		const { registry } = renderWith( 'suggest', [ block ] );
+		const setIntent = ( intent: string ) =>
+			act( () => {
+				unlock( registry.dispatch( editorStore ) ).setEditorIntent(
+					intent
+				);
+			} );
+
+		propose( registry, block.clientId, { level: 3 } );
+		await pastDebounce();
+		expect( createSuggestion ).toHaveBeenCalledTimes( 1 );
+
+		// The marker leaves while Editing: a reviewer rejected it there.
+		setIntent( 'edit' );
+		act( () => {
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( block.clientId, { metadata: {} } );
+		} );
+		seedComment( registry, { id: 42, status: 'approved' } );
+		setIntent( 'suggest' );
+
+		// The same proposal again is a new suggestion, not a no-op.
+		propose( registry, block.clientId, { level: 3 } );
+		await pastDebounce();
+		expect( createSuggestion ).toHaveBeenCalledTimes( 2 );
+	} );
+
 	it( 'leaves a proposal another author wrote to that author', async () => {
 		const block = heading( 'Hi', {
 			metadata: {
