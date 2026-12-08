@@ -17,7 +17,7 @@
  *
  * The render-time strip (keep del-text, drop add-text, remove all wrappers) is
  * handled server-side by `gutenberg_strip_inline_suggestion_markers`
- * (`lib/compat/wordpress-7.1/block-suggestions.php`).
+ * (`lib/compat/wordpress-7.3/block-suggestions.php`).
  */
 
 export {

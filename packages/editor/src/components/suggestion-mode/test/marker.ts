@@ -260,6 +260,29 @@ describe( 'withProposedAttributes', () => {
 		} );
 		expect( next ).toEqual( { metadata: {} } );
 	} );
+	it( 'stores a cleared value as null, which JSON keeps', () => {
+		const { metadata } = withProposedAttributes( {
+			metadata: {},
+			liveAttributes: { align: 'center' },
+			changes: { align: undefined },
+			authorId: 1,
+		} );
+		expect( JSON.parse( JSON.stringify( metadata ) ).suggestion ).toEqual( {
+			type: PENDING_ATTRIBUTES,
+			authorId: 1,
+			after: { align: null },
+		} );
+	} );
+	it( 'proposes nothing when a value that is not set is cleared', () => {
+		expect(
+			withProposedAttributes( {
+				metadata: {},
+				liveAttributes: {},
+				changes: { align: undefined },
+				authorId: 1,
+			} ).metadata.suggestion
+		).toBeUndefined();
+	} );
 	it( 'stores string-like values as strings', () => {
 		const next = withProposedAttributes( {
 			metadata: undefined,
@@ -365,6 +388,17 @@ describe( 'mergeProposedAttributes', () => {
 			mergeProposedAttributes( live, { metadata: { name: 'N' } } )
 				.metadata
 		).toEqual( { noteId: [ 1 ], name: 'N' } );
+	} );
+} );
+
+describe( 'a proposal to clear a value', () => {
+	it( 'shows the block without the value', () => {
+		const merged = mergeProposedAttributes(
+			{ align: 'center', level: 2 },
+			{ align: null }
+		);
+		expect( merged ).toEqual( { level: 2 } );
+		expect( merged.align ).toBeUndefined();
 	} );
 } );
 

@@ -2,6 +2,7 @@
  * Pure functions over block attributes: diffing a proposal into operations,
  * applying operations, detecting conflicts and clearing the pending marker.
  */
+import { decodeEntities } from '@wordpress/html-entities';
 import type { SuggestionOperation } from './payload';
 import {
 	findPostAttributeOps,
@@ -98,12 +99,13 @@ export function operationsFromMarker(
 	const operations: SuggestionOperation[] = [];
 	for ( const [ attribute, proposed ] of Object.entries( after || {} ) ) {
 		const before = liveAttributes?.[ attribute ];
-		if ( ! isAttributeEqual( before, proposed ) ) {
+		// A null proposal unsets the attribute.
+		if ( ! isAttributeEqual( before ?? null, proposed ?? null ) ) {
 			operations.push( {
 				type: 'attribute-set',
 				attribute,
 				before: before ?? null,
-				after: proposed,
+				after: proposed ?? null,
 			} );
 		}
 	}
@@ -219,6 +221,37 @@ export function clearSuggestionMarkerAttributes(
 const SYSTEM_METADATA_KEYS = [ 'noteId', 'suggestion' ];
 
 /**
+ * A proposed `style` as its suggester typed it.
+ *
+ * The server stores a suggestion from a user without `unfiltered_html` with
+ * its ampersands encoded (`Smith &amp; Sons`). A style string is CSS, where
+ * an entity is not decoded and its `;` ends the declaration, so the value is
+ * applied decoded, which is also the value accept validates. Custom CSS is
+ * left alone: a proposal can only carry along what the block already has.
+ *
+ * @param value Proposed style, or a part of it.
+ * @param key   The key the value sits under.
+ * @return The value with the entities in its strings decoded.
+ */
+export function withStyleEntitiesDecoded( value: unknown, key = '' ): unknown {
+	if ( typeof value === 'string' ) {
+		return key === 'css' ? value : decodeEntities( value );
+	}
+	if ( Array.isArray( value ) ) {
+		return value.map( ( entry ) => withStyleEntitiesDecoded( entry, key ) );
+	}
+	if ( value !== null && typeof value === 'object' ) {
+		return Object.fromEntries(
+			Object.entries( value ).map( ( [ childKey, entry ] ) => [
+				childKey,
+				withStyleEntitiesDecoded( entry, childKey ),
+			] )
+		);
+	}
+	return value;
+}
+
+/**
  * Apply a suggestion payload's operations to a block's current attributes
  * to produce the new attributes. Pure function — no side effects.
  *
@@ -240,7 +273,11 @@ export function applyOperations(
 			continue;
 		}
 		if ( op.attribute !== 'metadata' ) {
-			result[ op.attribute ] = op.after;
+			// A null proposal unsets the attribute.
+			result[ op.attribute ] =
+				op.attribute === 'style'
+					? withStyleEntitiesDecoded( op.after ?? undefined )
+					: ( op.after ?? undefined );
 			continue;
 		}
 		if (
