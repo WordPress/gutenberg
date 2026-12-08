@@ -26,9 +26,9 @@ import {
 	getMainCategory,
 	getPatternSourceOptions,
 	isPatternInSource,
+	isSiteSource,
 	sortByMainCategory,
 	INSERTER_PATTERN_TYPES,
-	MY_PATTERNS_SOURCE,
 } from './utils';
 import type { BlockPattern } from '../../../store/types';
 import type { InsertPattern, PatternCategory } from '../types';
@@ -63,11 +63,6 @@ const GROUP_BY = {
 	isCollapsible: true,
 } as const;
 
-// The sources whose patterns are made on the site, the only ones that can be
-// synced.
-const isSiteSource = ( source: string | undefined ) =>
-	source === INSERTER_PATTERN_TYPES.user || source === MY_PATTERNS_SOURCE;
-
 type Filters = NonNullable< View[ 'filters' ] >;
 
 const getFilterValue = ( filters: Filters | undefined, field: string ) =>
@@ -95,7 +90,7 @@ export default function PatternsGrid( {
 	// patterns of every source show.
 	const [ selectedSource, setSelectedSource ] = useState<
 		string | undefined
-	>( INSERTER_PATTERN_TYPES.user );
+	>( INSERTER_PATTERN_TYPES.theme );
 	const [ selectedType, setSelectedType ] = useState< string >();
 
 	const [ allPatterns, , onClickPattern ] = usePatternsState(
@@ -113,8 +108,8 @@ export default function PatternsGrid( {
 	}, [ allPatterns, categories ] );
 	const hasSources = sources.length > 1;
 
-	// The default source is "Site patterns". On a site without patterns of
-	// its own it is the first one with patterns, "Theme & Plugins".
+	// The default source is "Theme & Plugins". Where themes and plugins
+	// bring no patterns it is the first source with patterns.
 	const source: string | undefined =
 		selectedSource === undefined
 			? undefined

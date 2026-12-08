@@ -224,6 +224,17 @@ export const getPatternSourceOptions = () => [
 ];
 
 /**
+ * Whether a source holds the patterns made on the site, the only ones that
+ * can be synced: "Site patterns", and the part of them the current user made.
+ * The filter for synced patterns is offered for these sources alone.
+ *
+ * @param source The source.
+ * @return Whether the patterns of the source are made on the site.
+ */
+export const isSiteSource = ( source: string | undefined ) =>
+	source === INSERTER_PATTERN_TYPES.user || source === MY_PATTERNS_SOURCE;
+
+/**
  * Whether a pattern belongs to a source, and to the type selected within it.
  *
  * @param pattern    The pattern to check.
