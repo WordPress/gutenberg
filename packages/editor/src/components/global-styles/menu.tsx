@@ -1,3 +1,6 @@
+import { useEffect } from '@wordpress/element';
+import { isKeyboardEvent, isAppleOS } from '@wordpress/keycodes';
+import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { Button } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
@@ -9,7 +12,10 @@ import {
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Menu,
 } from '@wordpress/ui';
+import { unlock } from '../../lock-unlock';
 import { useGlobalStylesReset } from './hooks';
+
+const { usesNativeUndo } = unlock( blockEditorPrivateApis );
 
 /**
  * Action menu with Reset, Welcome Guide, and Additional CSS.
@@ -27,6 +33,29 @@ export function GlobalStylesActionMenu( {
 	onChangePath: ( path: string ) => void;
 } ) {
 	const { canReset, resetGlobalStyles } = useGlobalStylesReset();
+	const { undo, redo } = useDispatch( coreStore );
+
+	// The Styles screen can be used without an editable canvas, where the
+	// editor's undo/redo shortcuts are not mounted.
+	useEffect( () => {
+		function onKeyDown( event: KeyboardEvent ) {
+			if ( event.defaultPrevented || usesNativeUndo( event ) ) {
+				return;
+			}
+			if ( isKeyboardEvent.primary( event, 'z' ) ) {
+				event.preventDefault();
+				undo();
+			} else if (
+				isKeyboardEvent.primaryShift( event, 'z' ) ||
+				( ! isAppleOS() && isKeyboardEvent.primary( event, 'y' ) )
+			) {
+				event.preventDefault();
+				redo();
+			}
+		}
+		document.addEventListener( 'keydown', onKeyDown );
+		return () => document.removeEventListener( 'keydown', onKeyDown );
+	}, [ undo, redo ] );
 	const { toggle } = useDispatch( preferencesStore );
 	const { canEditCSS } = useSelect( ( select ) => {
 		const { getEntityRecord, __experimentalGetCurrentGlobalStylesId } =

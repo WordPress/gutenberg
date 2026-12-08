@@ -1,3 +1,4 @@
+import { speak } from '@wordpress/a11y';
 import { useMemo, useCallback } from '@wordpress/element';
 import {
 	mergeGlobalStyles,
@@ -251,6 +252,8 @@ export function useGlobalStylesReset() {
 		createSuccessNotice( __( 'Custom styles reset.' ), {
 			type: 'snackbar',
 			id: 'global-styles-reset',
+			// Announce after the menu or command palette has returned focus.
+			speak: false,
 			actions: [
 				{
 					label: __( 'Undo' ),
@@ -262,6 +265,11 @@ export function useGlobalStylesReset() {
 				},
 			],
 		} );
+		// Announce each reset, including when the existing snackbar is replaced.
+		// Let the initiating overlay finish closing before updating the live region.
+		setTimeout( () => {
+			speak( __( 'Custom styles reset. Use Undo to restore them.' ) );
+		}, 100 );
 	}, [ setUserConfig, createSuccessNotice ] );
 
 	return { canReset, resetGlobalStyles };

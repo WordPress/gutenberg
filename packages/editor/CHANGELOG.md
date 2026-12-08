@@ -8,6 +8,8 @@
 
 ### Bug Fixes
 
+-   Global Styles: Support keyboard undo and redo in the Styles screen, and announce resets with an Undo action.
+
 -   Notes: Pass `'info'` instead of `'snackbar'` as the notice status in `createNotice` snackbar calls ([#88149](https://github.com/WordPress/gutenberg/pull/88149)).
 -   Block Visibility: Don't crash the Blocks preferences panel when the `allowedBlockTypes` setting is `false` ([#88141](https://github.com/WordPress/gutenberg/pull/88141)).
 -   Mirror the slide animations of the header back button and the document bar in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).

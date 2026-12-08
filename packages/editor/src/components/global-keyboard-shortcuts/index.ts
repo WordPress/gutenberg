@@ -60,7 +60,7 @@ export default function EditorKeyboardShortcuts() {
 	} );
 
 	useShortcut( 'core/editor/undo', ( event ) => {
-		if ( usesNativeUndo( event ) ) {
+		if ( event.defaultPrevented || usesNativeUndo( event ) ) {
 			return;
 		}
 		undo();
@@ -68,7 +68,7 @@ export default function EditorKeyboardShortcuts() {
 	} );
 
 	useShortcut( 'core/editor/redo', ( event ) => {
-		if ( usesNativeUndo( event ) ) {
+		if ( event.defaultPrevented || usesNativeUndo( event ) ) {
 			return;
 		}
 		redo();
