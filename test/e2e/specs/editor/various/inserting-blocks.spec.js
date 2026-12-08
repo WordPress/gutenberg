@@ -1071,9 +1071,16 @@ test.describe( 'insert media from inserter', () => {
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllMedia();
-		uploadedMedia = await requestUtils.uploadMedia(
+		const { id } = await requestUtils.uploadMedia(
 			'./assets/10x10_e2e_test_image_z9T8jK.png'
 		);
+		// The `&` is rendered as `&#038;`, so the item is only found by its
+		// title when the grid decodes it.
+		uploadedMedia = await requestUtils.rest( {
+			method: 'POST',
+			path: `/wp/v2/media/${ id }`,
+			data: { title: 'Sand & sea' },
+		} );
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
