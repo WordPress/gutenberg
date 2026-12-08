@@ -113,4 +113,25 @@ describe( 'mediaUpload', () => {
 			expect.objectContaining( { total: 1, completed: 0 } )
 		);
 	} );
+
+	it( 'calls onSuccess with uploaded attachments instead of forwarding it to uploadMedia', () => {
+		const onSuccess = vi.fn();
+
+		mediaUpload( {
+			filesList: [ file( 'a.png' ) ],
+			isTransportOnly: true,
+			onSuccess,
+		} );
+
+		const uploadArgs = vi.mocked( uploadMedia ).mock.calls[ 0 ][ 0 ];
+		expect( uploadArgs ).not.toHaveProperty( 'onSuccess' );
+
+		uploadArgs.onFileChange?.( [ { url: 'blob:a' } ] );
+		expect( onSuccess ).not.toHaveBeenCalled();
+
+		const uploaded = { id: 10, url: 'https://example.com/a.png' };
+		uploadArgs.onFileChange?.( [ uploaded ] );
+		expect( onSuccess ).toHaveBeenCalledTimes( 1 );
+		expect( onSuccess ).toHaveBeenCalledWith( [ uploaded ] );
+	} );
 } );

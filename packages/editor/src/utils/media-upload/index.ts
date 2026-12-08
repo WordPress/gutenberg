@@ -104,6 +104,7 @@ export default function mediaUpload( {
 		trackStart( trackingFiles );
 	}
 	let lastCompletedCount = 0;
+	let hasCalledOnSuccess = false;
 
 	uploadMedia( {
 		allowedTypes,
@@ -139,9 +140,16 @@ export default function mediaUpload( {
 					lastCompletedCount = completedCount;
 				}
 			}
+
+			if (
+				! hasCalledOnSuccess &&
+				entityFiles.length > 0 &&
+				entityFiles.length === files.length
+			) {
+				hasCalledOnSuccess = true;
+				onSuccess?.( entityFiles );
+			}
 		},
-		// @ts-expect-error Bug: `uploadMedia` has no `onSuccess` option, so it is never called.
-		onSuccess,
 		additionalData: {
 			...postData,
 			...additionalData,
