@@ -173,6 +173,31 @@ describe( 'layout child', () => {
 				},
 			] );
 		} );
+
+		it.each( [
+			[ '12rem', '25.5rem' ],
+			[ '200px', '424px' ],
+			[ '200.0px', '424px' ],
+			[ '.5em', '2.5em' ],
+			[ '12vw', '25.5rem' ],
+			[ '12', '25.5rem' ],
+			[ 'calc(10px + 1rem)', '25.5rem' ],
+		] )(
+			'uses the unit of a minimum column width of %s in the container query',
+			( minimumColumnWidth, maxWidth ) => {
+				expect(
+					getChildLayoutStyleRules( {
+						selector: '.wp-container-content-test',
+						layout: { columnSpan: 2 },
+						parentLayout: { minimumColumnWidth },
+					} )
+				).toContainEqual(
+					expect.objectContaining( {
+						rulesGroup: `@container (max-width: ${ maxWidth })`,
+					} )
+				);
+			}
+		);
 	} );
 
 	describe( 'getUpdatedChildLayoutStyle()', () => {

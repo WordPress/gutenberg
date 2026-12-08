@@ -446,8 +446,6 @@ function gutenberg_get_child_layout_style_rules( $selector, $child_layout, $pare
 		$column_span_number  = floatval( $column_span );
 		$column_start_number = floatval( $column_start );
 		$parent_column_width = $minimum_column_width ? $minimum_column_width : '12rem';
-		$parent_column_value = floatval( $parent_column_width );
-		$parent_column_unit  = explode( (string) $parent_column_value, $parent_column_width );
 
 		$num_cols_to_break_at = 2;
 		if ( $column_span_number && $column_start_number ) {
@@ -459,19 +457,21 @@ function gutenberg_get_child_layout_style_rules( $selector, $child_layout, $pare
 		}
 
 		/*
-		 * If there is no unit, the width has somehow been mangled so we reset both unit and value
+		 * Take the number and the unit that follows it, e.g. `px` in `200.0px` or `em` in `.5em`.
+		 * If there is no number, the width has somehow been mangled so we reset both unit and value
 		 * to defaults.
 		 * Additionally, the unit should be one of px, rem or em, so that also needs to be checked.
 		 */
-		if ( count( $parent_column_unit ) <= 1 ) {
-			$parent_column_unit  = 'rem';
-			$parent_column_value = 12;
+		if ( preg_match( '/^\s*([\d.]+)([a-z]*)\s*$/i', $parent_column_width, $parent_column_matches ) ) {
+			$parent_column_value = floatval( $parent_column_matches[1] );
+			$parent_column_unit  = $parent_column_matches[2];
 		} else {
-			$parent_column_unit = $parent_column_unit[1];
+			$parent_column_value = 12;
+			$parent_column_unit  = 'rem';
+		}
 
-			if ( ! in_array( $parent_column_unit, array( 'px', 'rem', 'em' ), true ) ) {
-				$parent_column_unit = 'rem';
-			}
+		if ( ! in_array( $parent_column_unit, array( 'px', 'rem', 'em' ), true ) ) {
+			$parent_column_unit = 'rem';
 		}
 
 		/*

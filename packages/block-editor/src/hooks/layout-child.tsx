@@ -193,18 +193,17 @@ export function getChildLayoutStyleRules( {
 				parentColumnValue = 12;
 			}
 
-			let parentColumnUnit = minimumColumnWidth?.replace(
-				// `replace` converts the number to its string.
-				parentColumnValue as unknown as string,
-				''
-			);
 			/**
-			 * Check that parent column unit is either 'px', 'rem' or 'em'.
+			 * Take the unit that follows the number, e.g. `px` in `200.0px`
+			 * or `em` in `.5em`. Check that it is either 'px', 'rem' or 'em'.
 			 * If not, default to 'rem'.
 			 */
-			// A missing unit matches none, so it defaults below.
+			let parentColumnUnit = minimumColumnWidth?.match(
+				/^\s*[\d.]+([a-z]+)\s*$/i
+			)?.[ 1 ];
 			if (
-				! [ 'px', 'rem', 'em' ].includes( parentColumnUnit as string )
+				! parentColumnUnit ||
+				! [ 'px', 'rem', 'em' ].includes( parentColumnUnit )
 			) {
 				parentColumnUnit = 'rem';
 			}
