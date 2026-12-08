@@ -510,6 +510,25 @@ export default function SuggestionAutoSave() {
 						blockName,
 						operations,
 					} );
+					if (
+						saved?.id &&
+						proposalId === null &&
+						! readBlock( clientId ).marker
+					) {
+						/*
+						 * The suggestion was withdrawn (undo, the block
+						 * removed) while the request was in flight. No marker
+						 * names the new note, so the note collector would
+						 * never see it: withdraw it here. The provider
+						 * surfaces a failure, and there is nothing to retry.
+						 */
+						await onDelete( {
+							commentId: saved.id,
+							clientId,
+						} ).catch( () => {} );
+						trackedRef.current.delete( clientId );
+						return;
+					}
 					if ( saved?.id ) {
 						writeCommentId( clientId, saved.id );
 					}

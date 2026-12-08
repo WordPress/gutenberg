@@ -776,6 +776,46 @@ describe( 'SuggestionAutoSave', () => {
 		expect( createSuggestion ).toHaveBeenCalledTimes( 2 );
 	} );
 
+	it( 'trashes the note it opened when the suggestion was undone during the save', async () => {
+		let resolveCreate!: ( value?: unknown ) => void;
+		createSuggestion.mockImplementation(
+			() =>
+				new Promise( ( resolve ) => {
+					resolveCreate = resolve;
+				} )
+		);
+		deleteSuggestion.mockResolvedValue( undefined );
+		const block = heading();
+		const { registry } = renderWith( 'suggest', [ block ] );
+
+		propose( registry, block.clientId, { level: 3 } );
+		await act( async () => {
+			vi.advanceTimersByTime( 1500 );
+		} );
+		await flushPromises();
+		expect( createSuggestion ).toHaveBeenCalledTimes( 1 );
+
+		// Undo pops the marker while the request is in flight.
+		act( () => {
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( block.clientId, { metadata: {} } );
+		} );
+		await act( async () => {
+			resolveCreate( { id: 42 } );
+		} );
+		await flushPromises();
+		await flushPromises();
+
+		// No marker points at the note, so nothing else would withdraw it.
+		expect( deleteSuggestion ).toHaveBeenCalledTimes( 1 );
+		expect( deleteSuggestion ).toHaveBeenCalledWith( {
+			commentId: 42,
+			clientId: block.clientId,
+		} );
+		expect( markerOf( registry, block.clientId ) ).toBeUndefined();
+	} );
+
 	it( 'leaves a proposal another author wrote to that author', async () => {
 		const block = heading( 'Hi', {
 			metadata: {
