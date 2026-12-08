@@ -116,6 +116,41 @@ describe( 'replace at an island root with one island', () => {
 		expect( count( 'root' ) ).toBe( '0' );
 		expect( inits ).toBe( 2 );
 	} );
+
+	it( 'replaces two hydrated sibling island roots one after the other', async () => {
+		document.body.innerHTML = `<main id="host">${ island(
+			'a',
+			'data-wp-key="a"'
+		) }${ island( 'b', 'data-wp-key="b"' ) }</main>`;
+		await hydrateRegions();
+		await flush();
+
+		expect(
+			renderHTML( '#b', island( 'b2', 'data-wp-key="b2"' ), {
+				mode: 'replace',
+			} )
+		).toBe( true );
+		await flush();
+
+		expect(
+			renderHTML( '#a', island( 'a2', 'data-wp-key="a2"' ), {
+				mode: 'replace',
+			} )
+		).toBe( true );
+		await flush();
+
+		expect( host().querySelector( '#a' ) ).toBeNull();
+		expect( host().querySelector( '#b' ) ).toBeNull();
+		expect( host().querySelector( '#a2' ) ).not.toBeNull();
+		expect( host().querySelector( '#b2' ) ).not.toBeNull();
+		expect(
+			Array.from( host().children ).map( ( element ) => element.id )
+		).toEqual( [ 'a2', 'b2' ] );
+
+		click( 'a2' );
+		await flush();
+		expect( count( 'a2' ) ).toBe( '1' );
+	} );
 } );
 
 describe( 'rejected island root operations', () => {
