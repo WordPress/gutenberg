@@ -47,13 +47,14 @@ export function ListViewContentPopover( {
 	const fills = useSlotFills( LIST_VIEW_CONTENT_PANEL_SLOT );
 	const hasFills = Boolean( fills && fills.length );
 
+	const { getSelectedBlockClientId } = useSelect( blockEditorStore );
+
 	// Get both the selected client ID and the popover open state.
 	const { selectedClientId, isOpen } = useSelect( ( select ) => {
-		const { getSelectedBlockClientId } = select( blockEditorStore );
 		const privateSelectors = unlock( select( blockEditorStore ) );
 
 		return {
-			selectedClientId: getSelectedBlockClientId(),
+			selectedClientId: privateSelectors.getSelectedBlockClientId(),
 			isOpen: privateSelectors.isListViewContentPanelOpen(),
 		};
 	}, [] );
@@ -98,9 +99,15 @@ export function ListViewContentPopover( {
 	return (
 		<WCPopover
 			{ ...( popoverProps ?? {} ) }
+			key={ selectedClientId }
 			className="block-editor-inspector-list-view-content-popover"
 			anchor={ anchorElement }
 			onClose={ closeListViewContentPanel }
+			onFocusOutside={ () => {
+				if ( getSelectedBlockClientId() === selectedClientId ) {
+					closeListViewContentPanel();
+				}
+			} }
 		>
 			<div style={ { width: '280px' } }>
 				<Slot />
