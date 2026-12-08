@@ -13,19 +13,26 @@
  * blocks wherever they sit, including inside patterns, synced patterns and
  * template parts, which a search of the template's own markup would miss.
  *
- * @param string   $block_content The rendered block content.
- * @param array    $parsed_block  The parsed block.
- * @param WP_Block $block         The block instance.
+ * @param string               $block_content The rendered block content.
+ * @param array<string, mixed> $parsed_block  The parsed block.
+ * @param WP_Block             $block         The block instance.
  * @return string The rendered block content, unchanged.
  */
 function gutenberg_admin_bar_record_post_content( $block_content, $parsed_block, $block ) {
 	global $gutenberg_rendered_post_content_ids;
 
-	if ( $block instanceof WP_Block && isset( $block->context['postId'] ) ) {
+	// Block context is untrusted, so only a positive numeric ID is recorded.
+	$post_id = $block->context['postId'] ?? null;
+	if ( ! is_numeric( $post_id ) ) {
+		return $block_content;
+	}
+
+	$post_id = absint( $post_id );
+	if ( $post_id > 0 ) {
 		if ( ! is_array( $gutenberg_rendered_post_content_ids ) ) {
 			$gutenberg_rendered_post_content_ids = array();
 		}
-		$gutenberg_rendered_post_content_ids[ (int) $block->context['postId'] ] = true;
+		$gutenberg_rendered_post_content_ids[ $post_id ] = true;
 	}
 
 	return $block_content;
@@ -78,7 +85,7 @@ function gutenberg_admin_bar_edit_front_page_template( WP_Admin_Bar $wp_admin_ba
 	}
 
 	// When the template showed the page's content, editing the page is right.
-	$page_id = (int) get_queried_object_id();
+	$page_id = get_queried_object_id();
 	if ( is_array( $gutenberg_rendered_post_content_ids ) && isset( $gutenberg_rendered_post_content_ids[ $page_id ] ) ) {
 		return;
 	}
