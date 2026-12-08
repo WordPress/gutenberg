@@ -316,11 +316,15 @@ test.describe( 'List View', () => {
 				apiVersion: 3,
 				title: 'Email input',
 				edit: function Edit() {
-					return window.wp.element.createElement( 'input', {
-						...window.wp.blockEditor.useBlockProps(),
-						type: 'email',
-						'aria-label': 'Email address',
-					} );
+					const { createElement } = window.wp.element;
+					return createElement(
+						'div',
+						window.wp.blockEditor.useBlockProps(),
+						createElement( 'input', {
+							type: 'email',
+							'aria-label': 'Email address',
+						} )
+					);
 				},
 				save: () => null,
 			} );
