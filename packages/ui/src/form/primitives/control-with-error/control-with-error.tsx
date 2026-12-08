@@ -1,7 +1,8 @@
 import { mergeProps, useRender } from '@base-ui/react';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import {
 	cloneElement,
+	createInterpolateElement,
 	forwardRef,
 	useEffect,
 	useId,
@@ -21,26 +22,28 @@ function appendRequiredIndicator(
 	required: boolean | undefined,
 	markWhenOptional: boolean | undefined
 ) {
-	let suffix;
+	let format;
 	if ( required && ! markWhenOptional ) {
-		suffix = `(${ __( 'Required' ) })`;
+		/* translators: %s: Field label. */
+		format = __( '%s (Required)' );
 	} else if ( ! required && markWhenOptional ) {
-		suffix = `(${ __( 'Optional' ) })`;
+		/* translators: %s: Field label. */
+		format = __( '%s (Optional)' );
 	}
 
-	if ( ! suffix ) {
+	if ( ! format ) {
 		return label;
 	}
 
 	if ( typeof label === 'string' ) {
-		return `${ label } ${ suffix }`;
+		return sprintf( format, label );
 	}
 
-	return (
-		<>
-			{ label } { suffix }
-		</>
-	);
+	// Translators can still move a label that is an element, which
+	// `createInterpolateElement()` puts in place of the `<Label />` tag.
+	return createInterpolateElement( sprintf( format, '<Label />' ), {
+		Label: <>{ label }</>,
+	} );
 }
 
 const VALIDITY_VISIBLE_ATTRIBUTE = 'data-validity-visible';
@@ -72,9 +75,12 @@ function isSameValidity( a?: Validity, b?: Validity ) {
  * validity state is read from the element returned by `getValidityTarget`.
  * The validation message describes the element returned by
  * `getInteractiveTarget`, or the validity target by default.
- * Validation messages become visible once the control has been touched
- * (blurred at least once), when the enclosing form is submitted, or when an
- * `invalid` event is dispatched on the validity target.
+ *
+ * Validation messages become visible once the control has been touched, when
+ * the enclosing form is submitted, or when an `invalid` event is dispatched on
+ * the validity target. A blur counts as a touch unless it leaves a required
+ * control empty, so tabbing or clicking through a form doesn't report missing
+ * values before the user has entered anything.
  */
 export const ControlWithError = forwardRef<
 	HTMLDivElement,
@@ -190,7 +196,7 @@ export const ControlWithError = forwardRef<
 		}
 	} );
 
-	// Show messages if field has been touched (i.e. has blurred at least once),
+	// Show messages if field has been touched (see `onBlur`),
 	// or validation has been triggered by the consumer/user.
 	useEffect( (): ReturnType< React.EffectCallback > => {
 		if ( ! isTouched || showMessage ) {
@@ -221,9 +227,16 @@ export const ControlWithError = forwardRef<
 			return;
 		}
 
-		if ( ! isTouched ) {
+		const validityTarget = getValidityTarget();
+		const targetValidity = validityTarget?.validity;
+		// A number or date input with unparseable text also reports
+		// `valueMissing`, but the user has entered something.
+		const isLeftEmpty =
+			targetValidity?.valueMissing && ! targetValidity.badInput;
+
+		if ( ! isTouched && ! isLeftEmpty ) {
 			setIsTouched( true );
-			getValidityTarget()?.setAttribute( VALIDITY_VISIBLE_ATTRIBUTE, '' );
+			validityTarget?.setAttribute( VALIDITY_VISIBLE_ATTRIBUTE, '' );
 		}
 
 		// A control that commits an adjusted value on blur (e.g. a number
@@ -231,7 +244,6 @@ export const ControlWithError = forwardRef<
 		// while its controlled value catches up with the parent, so a message
 		// sampled in the render triggered by this event may be stale. Re-read
 		// it once React has flushed the blur's work.
-		const validityTarget = getValidityTarget();
 		const isValidating = customValidity?.type === 'validating';
 		window.queueMicrotask( () => {
 			if ( ! isValidating ) {

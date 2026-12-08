@@ -31,6 +31,12 @@ import type {
 	PrivateBlockContextValue,
 } from '../types';
 
+function isNegativeMargin( value?: string | number ) {
+	return typeof value === 'number'
+		? value < 0
+		: value?.startsWith( '-' ) === true;
+}
+
 /**
  * Returns a ref that inserts a ghost block when the user enters it: the
  * same block object the ghost has rendered from all along, so nothing
@@ -46,7 +52,8 @@ function useGhostMaterialize(
 	rootClientId: string | null | undefined,
 	ghostBlock: Block | undefined
 ) {
-	const { insertBlocks } = useDispatch( blockEditorStore );
+	const { insertBlocks, __unstableMarkNextChangeAsNotPersistent } =
+		useDispatch( blockEditorStore );
 
 	return useRefEffect< HTMLElement >(
 		( element ) => {
@@ -60,8 +67,11 @@ function useGhostMaterialize(
 			function materialize() {
 				// One gesture fires both events; insert once.
 				remove();
+				__unstableMarkNextChangeAsNotPersistent( {
+					history: 'ignore',
+				} );
 				// Update the selection: the ghost is empty, so the caret
-				// can only be at its start, and the undo level records it.
+				// can only be at its start.
 				insertBlocks(
 					// The listeners are only added for a ghost block.
 					[ ghostBlock! ],
@@ -75,7 +85,12 @@ function useGhostMaterialize(
 			element.addEventListener( 'focusin', materialize, true );
 			return remove;
 		},
-		[ ghostBlock, rootClientId, insertBlocks ]
+		[
+			ghostBlock,
+			rootClientId,
+			insertBlocks,
+			__unstableMarkNextChangeAsNotPersistent,
+		]
 	);
 }
 
@@ -217,19 +232,12 @@ export function useBlockProps<
 		);
 	}
 
-	let hasNegativeMargin = false;
-	if (
-		// @ts-expect-error Bug: a numeric margin has no `charAt`, so this throws.
-		wrapperProps?.style?.marginTop?.charAt( 0 ) === '-' ||
-		// @ts-expect-error Bug: a numeric margin has no `charAt`, so this throws.
-		wrapperProps?.style?.marginBottom?.charAt( 0 ) === '-' ||
-		// @ts-expect-error Bug: a numeric margin has no `charAt`, so this throws.
-		wrapperProps?.style?.marginLeft?.charAt( 0 ) === '-' ||
-		// @ts-expect-error Bug: a numeric margin has no `charAt`, so this throws.
-		wrapperProps?.style?.marginRight?.charAt( 0 ) === '-'
-	) {
-		hasNegativeMargin = true;
-	}
+	const style = wrapperProps?.style;
+	const hasNegativeMargin =
+		isNegativeMargin( style?.marginTop ) ||
+		isNegativeMargin( style?.marginBottom ) ||
+		isNegativeMargin( style?.marginLeft ) ||
+		isNegativeMargin( style?.marginRight );
 
 	return {
 		tabIndex: blockEditingMode === 'disabled' ? -1 : 0,

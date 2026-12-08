@@ -330,6 +330,7 @@ test.describe( 'Navigation block', () => {
 
 		test.afterAll( async ( { requestUtils } ) => {
 			await requestUtils.deleteAllMenus();
+			await requestUtils.deleteAllPages();
 		} );
 
 		test( 'Focus management when using the navigation link appender', async ( {
@@ -482,7 +483,7 @@ test.describe( 'Navigation block', () => {
 			await navigation.addPage( 'Cat' );
 
 			/**
-			 * Test: Can add submenu item(custome-link) using the keyboard
+			 * Test: Can add submenu item(custom-link) using the keyboard
 			 */
 			navigation.useToolbarButton( 'Add submenu' );
 
@@ -836,7 +837,7 @@ test.describe( 'Navigation block', () => {
 					},
 				} );
 
-				// Open the insepctor sidebar, as this is the easiest way to visually see block selection
+				// Open the inspector sidebar, as this is the easiest way to visually see block selection
 				await editor.openDocumentSettingsSidebar();
 
 				// CRITICAL: Wait for synced link entities to load BEFORE interacting with them
@@ -1443,6 +1444,11 @@ test.describe( 'Navigation block', () => {
 			// from /?rest_route=/ to /wp-json/. We need to refresh the cached URL
 			// to prevent 404 errors.
 			await requestUtils.setupRest();
+
+			// Start from no pages: the Page List test expects Test Page 1
+			// first, and a page another describe or spec left on this
+			// worker's site (e.g. "Cat") would sort before it.
+			await requestUtils.deleteAllPages();
 
 			// Create test pages
 			testPage1 = await requestUtils.createPage( {

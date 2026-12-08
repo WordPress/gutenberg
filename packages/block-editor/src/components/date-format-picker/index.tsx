@@ -1,4 +1,4 @@
-import { _x, __ } from '@wordpress/i18n';
+import { _x, __, sprintf } from '@wordpress/i18n';
 import { dateI18n, humanTimeDiff } from '@wordpress/date';
 import { useState, createInterpolateElement } from '@wordpress/element';
 import {
@@ -49,10 +49,11 @@ export default function DateFormatPicker( {
 			</Fieldset.Legend>
 			<SwitchControl
 				label={ __( 'Default format' ) }
-				description={ `${ __( 'Example:' ) }  ${ dateI18n(
-					defaultFormat,
-					exampleDate
-				) }` }
+				description={ sprintf(
+					/* translators: %s: An example date in the default format. */
+					__( 'Example: %s' ),
+					dateI18n( defaultFormat, exampleDate )
+				) }
 				checked={ ! format }
 				onCheckedChange={ ( checked ) =>
 					onChange( checked ? null : defaultFormat )

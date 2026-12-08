@@ -2,8 +2,7 @@ import { useCallback, useMemo } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { parse, __unstableSerializeAndClean } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
-import { STORE_NAME } from '../name';
-import type { store as coreStore } from '../';
+import { store as coreStore } from '../';
 import useEntityId from './use-entity-id';
 import { updateFootnotesFromMeta } from '../footnotes';
 import { getCachedBlocks, setCachedBlocks } from '../parsed-blocks-cache';
@@ -46,10 +45,7 @@ export default function useEntityBlockEditor(
 			if ( ! id ) {
 				return {};
 			}
-			// The store is selected by name, which carries no store types.
-			const { getEditedEntityRecord } = select(
-				STORE_NAME as unknown as typeof coreStore
-			);
+			const { getEditedEntityRecord } = select( coreStore );
 			// A missing record is `false`, whose fields read as `undefined`.
 			const editedRecord = getEditedEntityRecord(
 				kind,
@@ -65,8 +61,7 @@ export default function useEntityBlockEditor(
 		[ kind, name, id ]
 	);
 	const { __unstableCreateUndoLevel, editEntityRecord } =
-		// The store is selected by name, which carries no store types.
-		useDispatch( STORE_NAME as unknown as typeof coreStore );
+		useDispatch( coreStore );
 
 	const blocks = useMemo( () => {
 		if ( ! id ) {
