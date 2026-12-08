@@ -30,7 +30,6 @@
 		"commander": "^9.2.0",
 		"execa": "^4.0.2",
 		"fast-glob": "^3.2.7",
-		"node-fetch": "^2.7.0",
 		"rimraf": "^5.0.10",
 		"semver": "^7.5.4",
 		"simple-git": "^4.0.2",

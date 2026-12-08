@@ -1,8 +1,4 @@
-import {
-	pasteHandler,
-	hasBlockSupport,
-	switchToBlockType,
-} from '@wordpress/blocks';
+import { pasteHandler, hasBlockSupport } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import {
 	documentHasSelection,
@@ -15,6 +11,7 @@ import { store as blockEditorStore } from '../../store';
 import { useNotifyCopy } from '../../utils/use-notify-copy';
 import {
 	getBlocksFromFiles,
+	getInsertableBlocks,
 	preparePasteBlocks,
 	setClipboardBlocks,
 	setContentEditableWrapper,
@@ -201,13 +198,11 @@ export default function useClipboardHandler() {
 			event: WritingFlowClipboardEvent,
 			selectedBlockClientIds: string[]
 		): PasteResult {
+			const [ clientId ] = selectedBlockClientIds;
 			const isMultiSelection = hasMultiSelection();
 			const isEntireBlockSelected =
 				! isMultiSelection &&
-				isBlockEntirelySelected(
-					ownerDocument,
-					selectedBlockClientIds[ 0 ]
-				);
+				isBlockEntirelySelected( ownerDocument, clientId );
 			const isFullySelected = __unstableIsFullySelected();
 			const mode = isFullySelected ? 'BLOCKS' : 'AUTO';
 
@@ -238,86 +233,66 @@ export default function useClipboardHandler() {
 				return { type: 'native' };
 			}
 
+			const rootClientId = getBlockRootClientId( clientId );
+			const rootBlockName = getBlockName( rootClientId );
+			const newBlocks = getInsertableBlocks(
+				blocks,
+				rootBlockName,
+				( { name } ) => canInsertBlockType( name, rootClientId )
+			);
+
 			if ( isFullySelected ) {
+				// Whole blocks are selected, so there's no text field to paste into.
+				if ( ! newBlocks ) {
+					return { type: 'none' };
+				}
 				const preparedBlocks = preparePasteBlocks(
-					blocks,
+					newBlocks,
 					registry,
 					selectedBlockClientIds
 				);
-				if ( ! preparedBlocks ) {
-					return { type: 'none' };
-				}
-				return { type: 'replace', blocks: preparedBlocks };
+				return preparedBlocks
+					? { type: 'replace', blocks: preparedBlocks }
+					: { type: 'none' };
 			}
 
-			// If a block doesn't support splitting, let rich text paste
-			// inline.
+			// If a block can't be split, let rich text paste inline.
 			if (
 				! isMultiSelection &&
-				! hasBlockSupport(
+				( ! canInsertBlockType(
 					// The selected block has a name.
-					getBlockName( selectedBlockClientIds[ 0 ] )!,
-					'splitting',
-					false
-				) &&
-				! event.__deprecatedOnSplit
+					getBlockName( clientId )!,
+					rootClientId
+				) ||
+					( ! hasBlockSupport(
+						getBlockName( clientId )!,
+						'splitting',
+						false
+					) &&
+						! event.__deprecatedOnSplit ) )
 			) {
+				return { type: 'native' };
+			}
+
+			if ( ! newBlocks ) {
 				return { type: 'native' };
 			}
 
 			// Pasting over an entirely selected block replaces it, the
 			// equivalent of pasting into an empty block.
-			if ( isEntireBlockSelected ) {
-				const preparedBlocks = preparePasteBlocks(
-					blocks,
-					registry,
-					selectedBlockClientIds
-				);
-				if ( ! preparedBlocks ) {
-					return { type: 'none' };
-				}
-				return { type: 'replace', blocks: preparedBlocks };
-			}
-
-			const preparedBlocks = preparePasteBlocks( blocks, registry );
+			const preparedBlocks = preparePasteBlocks(
+				newBlocks,
+				registry,
+				isEntireBlockSelected ? selectedBlockClientIds : []
+			);
 			if ( ! preparedBlocks ) {
 				return { type: 'none' };
 			}
 
-			const [ firstSelectedClientId ] = selectedBlockClientIds;
-			const rootClientId = getBlockRootClientId( firstSelectedClientId );
-
-			const newBlocks: Block[] = [];
-
-			for ( const block of preparedBlocks ) {
-				if ( canInsertBlockType( block.name, rootClientId ) ) {
-					newBlocks.push( block );
-				} else {
-					// If a block cannot be inserted in a root block, try
-					// converting it to that root block type and insert the
-					// inner blocks.
-					// Example: paragraphs cannot be inserted into a list,
-					// so convert the paragraphs to a list for list items.
-					const rootBlockName = getBlockName( rootClientId );
-					const switchedBlocks =
-						block.name !== rootBlockName
-							? // A block that cannot be inserted has a root block.
-								switchToBlockType( block, rootBlockName! )
-							: [ block ];
-
-					if ( ! switchedBlocks ) {
-						return { type: 'native' };
-					}
-
-					for ( const switchedBlock of switchedBlocks ) {
-						for ( const innerBlock of switchedBlock.innerBlocks ) {
-							newBlocks.push( innerBlock );
-						}
-					}
-				}
-			}
-
-			return { type: 'split', blocks: newBlocks };
+			return {
+				type: isEntireBlockSelected ? 'replace' : 'split',
+				blocks: preparedBlocks,
+			};
 		}
 
 		function handlePaste(
