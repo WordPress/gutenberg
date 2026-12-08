@@ -14,7 +14,7 @@ Component pages declare their recommendation status with `parameters.componentSt
 
 ## Manifests
 
-The Storybook build publishes machine-readable manifests at `manifests/components.json` and `manifests/docs.json`, which the [design system MCP server](/packages/design-system-mcp/README.md) serves to AI agents. `preview.jsx` excludes every story and document from the manifests by default, so a story file or MDX document must opt in with the `manifest` tag. In an MDX document, add it to the `<Meta />` block, as in `<Meta title="Design System/Patterns/Example" tags={ [ 'manifest' ] } />`.
+The Storybook build publishes machine-readable manifests at `manifests/components.json` and `manifests/docs.json`, which the [design system MCP server](/packages/design-system-mcp/README.md) serves to AI agents. `preview.tsx` excludes every story and document from the manifests by default, so a story file or MDX document must opt in with the `manifest` tag. In an MDX document, add it to the `<Meta />` block, as in `<Meta title="Design System/Patterns/Example" tags={ [ 'manifest' ] } />`.
 
 Standalone MDX documents are written to `docs.json`. Documents attached to a story file with `<Meta of={ … } />` are written to that file's entry in `components.json` instead. The MCP server serves every document under "Design System/Patterns" with its `get_patterns` and `get_pattern_details` tools, so a new pattern document must be standalone and tagged. The pattern list in the MCP server names each pattern with the last segment of its `<Meta />` title, and describes it with the document's lead paragraph, directly after the `#` heading. Write that paragraph so that it says what the pattern is for.
 

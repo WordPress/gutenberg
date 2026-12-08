@@ -13,6 +13,7 @@ import { WithDesignSystemTheme } from './decorators/with-design-system-theme';
 import { ComponentStatusIndicator } from './components/component-status-indicator';
 import { handlePreloadError } from './load-error-recovery';
 import theme from './theme';
+import type { PreviewParameters } from './types';
 
 if ( typeof window !== 'undefined' ) {
 	window.addEventListener( 'vite:preloadError', handlePreloadError, {
@@ -174,6 +175,7 @@ export const parameters = {
 			const PRIORITIZED_MDX_DOCS = [ 'Introduction', 'Overview' ];
 
 			// Get order index for a name in an order array (skipping nested arrays)
+			// @ts-expect-error Storybook evaluates `storySort` from its source, so it takes no type annotations.
 			const getOrderIndex = ( orderArray, name ) => {
 				let index = 0;
 				for ( const item of orderArray ) {
@@ -188,6 +190,7 @@ export const parameters = {
 			};
 
 			// Get the nested order array that follows a name
+			// @ts-expect-error Storybook evaluates `storySort` from its source, so it takes no type annotations.
 			const getNestedOrder = ( orderArray, name ) => {
 				for ( let i = 0; i < orderArray.length; i++ ) {
 					if (
@@ -203,6 +206,7 @@ export const parameters = {
 			// Check if an entry is an MDX doc page ending at a specific path depth
 			// Named attached MDX pages share their component's title. Giving them
 			// standalone MDX priority can move them ahead of that component's Docs.
+			// @ts-expect-error Storybook evaluates `storySort` from its source, so it takes no type annotations.
 			const isMdxAtDepth = ( entry, path, depth ) =>
 				entry.type === 'docs' &&
 				( entry.name === 'Docs' ||
@@ -281,6 +285,7 @@ export const parameters = {
 			// 1: prioritized MDX pages (Introduction, Overview, etc.)
 			// 2: other MDX docs
 			// 3: stories (which appear before subfolders due to shorter paths)
+			// @ts-expect-error Storybook evaluates `storySort` from its source, so it takes no type annotations.
 			const getPriority = ( entry ) => {
 				if ( entry.type === 'docs' && entry.name === 'Docs' ) {
 					return 0;
@@ -306,6 +311,6 @@ export const parameters = {
 			return 0;
 		},
 	},
-};
+} satisfies PreviewParameters;
 
 export const tags = [ 'autodocs', '!manifest' ];
