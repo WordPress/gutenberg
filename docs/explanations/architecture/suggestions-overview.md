@@ -295,7 +295,7 @@ The same save pass settles decisions. Accept and Reject only write a provisional
 
 The render filters stay as defense in depth, for anything the save pass leaves in full form (an oversized proposal, a move it cannot restore, unbalanced markup): `render_block` drops a pending insert and `add` text, unwraps `del`, and reverts `format`, and `the_content` restores a pending move's order.
 
-The meta registration and render filters live in `lib/compat/wordpress-7.1/block-suggestions.php`; the save pass, extraction and status rules live in `lib/compat/wordpress-7.2/`. Permissions are core's: any user who can `edit_post` on the parent can decide a suggestion. The REST controller subclass only adds payload validation (413 for oversize, 400 for invalid JSON) and allows empty note content. The full reference is [Storage at a glance](/docs/explanations/architecture/suggestions.md#storage-at-a-glance) and [Save-time extraction](/docs/explanations/architecture/suggestions.md#save-time-extraction).
+The meta registration and render filters live in `lib/compat/wordpress-7.3/block-suggestions.php`; the save pass, extraction and status rules live in `lib/compat/wordpress-7.2/`. Permissions are core's: any user who can `edit_post` on the parent can decide a suggestion. The REST controller subclass only adds payload validation (413 for oversize, 400 for invalid JSON) and allows empty note content. The full reference is [Storage at a glance](/docs/explanations/architecture/suggestions.md#storage-at-a-glance) and [Save-time extraction](/docs/explanations/architecture/suggestions.md#save-time-extraction).
 
 ## Collaboration and undo
 
