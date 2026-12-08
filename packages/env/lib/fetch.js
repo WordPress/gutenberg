@@ -38,11 +38,10 @@ async function fetchURL( url ) {
 }
 
 /**
- * Requests a URL with `node:http` or `node:https` and follows redirects,
- * keeping credentials out of request URLs and errors.
+ * Requests a URL with `node:http` or `node:https` and follows redirects.
  *
- * Credentials in the URL are sent as a Basic `authorization` header until a
- * redirect leaves the URL's origin.
+ * Node sends Basic auth for credentials in the URL. Relative redirect targets
+ * inherit those credentials through URL resolution.
  *
  * `fetch` can replace this once the minimum supported Node.js version bundles
  * undici 6.29.2, 7.30.4, 8.4.1 or later in its major version
@@ -60,38 +59,15 @@ async function requestURL( input ) {
 	} catch {
 		throw new Error( 'Invalid download URL.' );
 	}
-	let authorization;
-	if ( url.username || url.password ) {
-		let credentials;
-		try {
-			credentials = `${ decodeURIComponent(
-				url.username
-			) }:${ decodeURIComponent( url.password ) }`;
-		} catch {
-			throw new Error( 'Invalid credentials in download URL.' );
-		}
-		authorization = `Basic ${ Buffer.from( credentials ).toString(
-			'base64'
-		) }`;
-		url.username = '';
-		url.password = '';
-	}
-	const { origin } = url;
+	const headers = {
+		'user-agent': 'wp-env',
+		'accept-encoding': 'gzip, deflate, br',
+	};
 
 	for ( let redirects = 0; ; redirects++ ) {
 		const protocol = PROTOCOLS[ url.protocol ];
 		if ( ! protocol ) {
 			throw new Error( 'Unsupported URL protocol.' );
-		}
-		if ( url.origin !== origin ) {
-			authorization = undefined;
-		}
-		const headers = {
-			'user-agent': 'wp-env',
-			'accept-encoding': 'gzip, deflate, br',
-		};
-		if ( authorization ) {
-			headers.authorization = authorization;
 		}
 		const { host } = url;
 		const response = await new Promise( ( resolve, reject ) => {
@@ -112,15 +88,18 @@ async function requestURL( input ) {
 		if ( redirects === MAX_REDIRECTS ) {
 			throw new Error( 'Too many redirects.' );
 		}
+		const location = Buffer.from(
+			response.headers.location,
+			'latin1'
+		).toString();
+		let locationFromOrigin;
 		try {
-			url = new URL(
-				Buffer.from( response.headers.location, 'latin1' ).toString(),
-				url
-			);
+			locationFromOrigin = new URL( location, url.origin );
+			url = new URL( location, url );
 		} catch {
 			throw new Error( 'Invalid redirect URL.' );
 		}
-		if ( url.username || url.password ) {
+		if ( locationFromOrigin.username || locationFromOrigin.password ) {
 			throw new Error( 'Redirect URL includes credentials.' );
 		}
 	}
