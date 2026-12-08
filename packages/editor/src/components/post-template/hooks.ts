@@ -199,7 +199,7 @@ export function usePostTemplatePanelMode() {
 		if ( ! isBlockTheme && isVisible ) {
 			return 'classic';
 		}
-		if ( isBlockTheme && !! getCurrentTemplateId() ) {
+		if ( isBlockTheme && postType?.viewable && !! getCurrentTemplateId() ) {
 			return 'block-theme';
 		}
 		return null;
