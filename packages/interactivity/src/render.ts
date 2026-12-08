@@ -426,7 +426,7 @@ const hasInlineHandler = ( root: ParentNode ): boolean => {
  * import { renderHTML } from '@wordpress/interactivity';
  *
  * const res = await fetch( '/wp-json/my-plugin/v1/cards' );
- * renderHTML( '#feed', await res.text() );
+ * renderHTML( '#feed', await res.json() );
  * ```
  *
  * The container can be an element or a CSS selector (no match → throw) and
