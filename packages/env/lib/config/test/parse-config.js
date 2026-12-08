@@ -48,6 +48,8 @@ const DEFAULT_CONFIG = {
 	phpmyadmin: false,
 	phpmyadminPort: null,
 	multisite: false,
+	siteTitle: null,
+	adminEmail: 'wordpress@example.com',
 	phpVersion: null,
 	mariadbVersion: null,
 	coreSource: {
@@ -582,6 +584,87 @@ describe( 'parseConfig', () => {
 			tests: DEFAULT_CONFIG.env.tests,
 		};
 		expect( parsed.env ).toEqual( expected );
+	} );
+
+	it( 'should parse siteTitle and adminEmail at the root and per environment', async () => {
+		readRawConfigFile.mockImplementation( async ( configFile ) => {
+			if ( configFile === '/test/gutenberg/.wp-env.json' ) {
+				return {
+					siteTitle: 'Development',
+					adminEmail: 'admin@wpenv.com',
+					env: {
+						tests: {
+							siteTitle: 'Testing',
+							adminEmail: 'test@wpenv.com',
+						},
+					},
+				};
+			}
+
+			if ( configFile === '/test/gutenberg/.wp-env.override.json' ) {
+				return {};
+			}
+
+			throw new Error( 'Invalid File: ' + configFile );
+		} );
+
+		const parsed = await parseConfig( '/test/gutenberg', '/cache' );
+
+		expect( parsed.siteTitle ).toBe( 'Development' );
+		expect( parsed.adminEmail ).toBe( 'admin@wpenv.com' );
+		expect( parsed.env.tests.siteTitle ).toBe( 'Testing' );
+		expect( parsed.env.tests.adminEmail ).toBe( 'test@wpenv.com' );
+	} );
+
+	it( 'should default siteTitle to null and adminEmail to the install default', async () => {
+		const parsed = await parseConfig( '/test/gutenberg', '/cache' );
+
+		expect( parsed.siteTitle ).toBeNull();
+		expect( parsed.adminEmail ).toBe( 'wordpress@example.com' );
+	} );
+
+	it( 'throws for a non-string siteTitle', async () => {
+		readRawConfigFile.mockImplementation( async ( configFile ) => {
+			if ( configFile === '/test/gutenberg/.wp-env.json' ) {
+				return { siteTitle: 12345 };
+			}
+
+			if ( configFile === '/test/gutenberg/.wp-env.override.json' ) {
+				return {};
+			}
+
+			throw new Error( 'Invalid File: ' + configFile );
+		} );
+
+		await expect(
+			parseConfig( '/test/gutenberg', '/cache' )
+		).rejects.toEqual(
+			new ValidationError(
+				'Invalid /test/gutenberg/.wp-env.json: "siteTitle" must be a string.'
+			)
+		);
+	} );
+
+	it( 'throws for a non-string adminEmail in an environment', async () => {
+		readRawConfigFile.mockImplementation( async ( configFile ) => {
+			if ( configFile === '/test/gutenberg/.wp-env.json' ) {
+				return { env: { tests: { adminEmail: false } } };
+			}
+
+			if ( configFile === '/test/gutenberg/.wp-env.override.json' ) {
+				return {};
+			}
+
+			throw new Error( 'Invalid File: ' + configFile );
+		} );
+
+		await expect(
+			parseConfig( '/test/gutenberg', '/cache' )
+		).rejects.toEqual(
+			new ValidationError(
+				'Invalid /test/gutenberg/.wp-env.json: "tests.adminEmail" must be a string.'
+			)
+		);
 	} );
 
 	it( 'should accept testsEnvironment as a boolean', async () => {

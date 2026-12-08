@@ -521,7 +521,8 @@ function install( config, siteDir ) {
 		[
 			path.join( __dirname, 'install.php' ),
 			siteDir,
-			config.name,
+			config.env.development.siteTitle ?? config.name,
+			config.env.development.adminEmail,
 			...config.env.development.pluginSources.map(
 				( source ) => source.basename
 			),

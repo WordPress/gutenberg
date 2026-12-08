@@ -8,6 +8,7 @@ exports[`Config Integration > should load local and override configuration files
   "dockerComposeConfigPath": "/cache/wp-env-gutenberg-5fea4c56/docker-compose.yml",
   "env": {
     "development": {
+      "adminEmail": "wordpress@example.com",
       "config": {
         "FS_METHOD": "direct",
         "SCRIPT_DEBUG": true,
@@ -38,9 +39,11 @@ exports[`Config Integration > should load local and override configuration files
       "phpmyadminPort": null,
       "pluginSources": [],
       "port": 999,
+      "siteTitle": null,
       "themeSources": [],
     },
     "tests": {
+      "adminEmail": "wordpress@example.com",
       "config": {
         "FS_METHOD": "direct",
         "SCRIPT_DEBUG": false,
@@ -71,6 +74,7 @@ exports[`Config Integration > should load local and override configuration files
       "phpmyadminPort": null,
       "pluginSources": [],
       "port": 456,
+      "siteTitle": null,
       "themeSources": [],
     },
   },
@@ -95,6 +99,7 @@ exports[`Config Integration > should load local configuration file 1`] = `
   "dockerComposeConfigPath": "/cache/wp-env-gutenberg-5fea4c56/docker-compose.yml",
   "env": {
     "development": {
+      "adminEmail": "wordpress@example.com",
       "config": {
         "FS_METHOD": "direct",
         "SCRIPT_DEBUG": true,
@@ -125,9 +130,11 @@ exports[`Config Integration > should load local configuration file 1`] = `
       "phpmyadminPort": null,
       "pluginSources": [],
       "port": 123,
+      "siteTitle": null,
       "themeSources": [],
     },
     "tests": {
+      "adminEmail": "wordpress@example.com",
       "config": {
         "FS_METHOD": "direct",
         "SCRIPT_DEBUG": false,
@@ -158,6 +165,7 @@ exports[`Config Integration > should load local configuration file 1`] = `
       "phpmyadminPort": null,
       "pluginSources": [],
       "port": 8889,
+      "siteTitle": null,
       "themeSources": [],
     },
   },
@@ -182,6 +190,7 @@ exports[`Config Integration > should use default configuration 1`] = `
   "dockerComposeConfigPath": "/cache/wp-env-gutenberg-5fea4c56/docker-compose.yml",
   "env": {
     "development": {
+      "adminEmail": "wordpress@example.com",
       "config": {
         "FS_METHOD": "direct",
         "SCRIPT_DEBUG": true,
@@ -212,9 +221,11 @@ exports[`Config Integration > should use default configuration 1`] = `
       "phpmyadminPort": null,
       "pluginSources": [],
       "port": 8888,
+      "siteTitle": null,
       "themeSources": [],
     },
     "tests": {
+      "adminEmail": "wordpress@example.com",
       "config": {
         "FS_METHOD": "direct",
         "SCRIPT_DEBUG": false,
@@ -245,6 +256,7 @@ exports[`Config Integration > should use default configuration 1`] = `
       "phpmyadminPort": null,
       "pluginSources": [],
       "port": 8889,
+      "siteTitle": null,
       "themeSources": [],
     },
   },
@@ -269,6 +281,7 @@ exports[`Config Integration > should use environment variables over local and ov
   "dockerComposeConfigPath": "/cache/wp-env-gutenberg-5fea4c56/docker-compose.yml",
   "env": {
     "development": {
+      "adminEmail": "wordpress@example.com",
       "config": {
         "FS_METHOD": "direct",
         "SCRIPT_DEBUG": true,
@@ -299,10 +312,12 @@ exports[`Config Integration > should use environment variables over local and ov
       "phpmyadminPort": null,
       "pluginSources": [],
       "port": 12345,
+      "siteTitle": null,
       "testsPort": 61234,
       "themeSources": [],
     },
     "tests": {
+      "adminEmail": "wordpress@example.com",
       "config": {
         "FS_METHOD": "direct",
         "SCRIPT_DEBUG": false,
@@ -333,6 +348,7 @@ exports[`Config Integration > should use environment variables over local and ov
       "phpmyadminPort": null,
       "pluginSources": [],
       "port": 61234,
+      "siteTitle": null,
       "testsPort": 61234,
       "themeSources": [],
     },
