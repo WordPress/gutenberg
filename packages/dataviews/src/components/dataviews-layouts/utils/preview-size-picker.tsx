@@ -1,5 +1,9 @@
-import { RangeControl } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
+import {
+	RangeControl,
+	__experimentalToggleGroupControl as ToggleGroupControl,
+	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
+} from '@wordpress/components';
+import { __, _x } from '@wordpress/i18n';
 import { useContext } from '@wordpress/element';
 import DataViewsContext from '../../dataviews-context';
 import { LAYOUT_GRID, LAYOUT_PICKER_GRID } from '../../../constants';
@@ -32,12 +36,49 @@ const imageSizes = [
 	},
 ];
 
+// The names of the sizes, from the smallest. A size is named after its place
+// among the sizes the container has room for. The three smallest always are,
+// so they keep their names and the default size is always "Medium". From
+// "Large" on, a name is the next size that changes the number of columns.
+const getSizeNames = () => [
+	_x( 'Extra small', 'Preview size option for DataView layout' ),
+	_x( 'Small', 'Preview size option for DataView layout' ),
+	_x( 'Medium', 'Preview size option for DataView layout' ),
+	_x( 'Large', 'Preview size option for DataView layout' ),
+	_x( 'Extra large', 'Preview size option for DataView layout' ),
+	_x( 'Extra extra large', 'Preview size option for DataView layout' ),
+];
+
+export type PreviewSizePickerProps = {
+	/**
+	 * How the sizes are offered: as a slider, which is how the appearance
+	 * settings show them, or as a toggle group with a name for each size.
+	 *
+	 * @default 'slider'
+	 */
+	variant?: 'slider' | 'toggle-group';
+	/**
+	 * Whether the label of the control is left to screen readers.
+	 *
+	 * @default false
+	 */
+	hideLabelFromVision?: boolean;
+};
+
 /**
  * The control for the size of the previews in a grid. It is part of the
  * appearance settings of a grid, and can also be placed on its own in a free
  * composition, as `DataViews.PreviewSizePicker`.
+ *
+ * @param props
+ * @param props.variant             How the sizes are offered.
+ * @param props.hideLabelFromVision Whether the label is left to screen
+ *                                  readers.
  */
-export default function PreviewSizePicker() {
+export default function PreviewSizePicker( {
+	variant = 'slider',
+	hideLabelFromVision = false,
+}: PreviewSizePickerProps ) {
 	const context = useContext( DataViewsContext );
 	const view = context.view as ViewGrid;
 
@@ -59,6 +100,39 @@ export default function PreviewSizePicker() {
 			.filter( ( size ) => size.value <= layoutPreviewSize )
 			.sort( ( a, b ) => b.value - a.value )[ 0 ]?.index ?? 0;
 
+	const onChangeSize = ( index: number ) => {
+		context.onChangeView( {
+			...view,
+			layout: {
+				...view.layout,
+				previewSize: breakValues[ index ].value,
+			},
+		} );
+	};
+
+	if ( variant === 'toggle-group' ) {
+		const sizeNames = getSizeNames();
+		return (
+			<ToggleGroupControl
+				label={ __( 'Preview size' ) }
+				hideLabelFromVision={ hideLabelFromVision }
+				// Each option is as wide as its name, so the long names
+				// stay on one line.
+				isAdaptiveWidth
+				value={ previewSizeToUse }
+				onChange={ ( value ) => onChangeSize( Number( value ) ) }
+			>
+				{ breakValues.map( ( size, index ) => (
+					<ToggleGroupControlOption
+						key={ size.value }
+						value={ index }
+						label={ sizeNames[ index ] }
+					/>
+				) ) }
+			</ToggleGroupControl>
+		);
+	}
+
 	const marks = breakValues.map( ( size, index ) => {
 		return {
 			value: index,
@@ -69,19 +143,12 @@ export default function PreviewSizePicker() {
 		<RangeControl
 			showTooltip={ false }
 			label={ __( 'Preview size' ) }
+			hideLabelFromVision={ hideLabelFromVision }
 			value={ previewSizeToUse }
 			min={ 0 }
 			max={ breakValues.length - 1 }
 			withInputField={ false }
-			onChange={ ( value = 0 ) => {
-				context.onChangeView( {
-					...view,
-					layout: {
-						...view.layout,
-						previewSize: breakValues[ value ].value,
-					},
-				} );
-			} }
+			onChange={ ( value = 0 ) => onChangeSize( value ) }
 			step={ 1 }
 			marks={ marks }
 		/>

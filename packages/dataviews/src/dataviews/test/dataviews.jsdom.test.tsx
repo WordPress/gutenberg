@@ -1712,6 +1712,36 @@ describe( 'DataViews component', () => {
 			).not.toBeInTheDocument();
 		} );
 
+		it( 'names the sizes in a toggle group with `variant="toggle-group"`', async () => {
+			const user = userEvent.setup();
+			render(
+				<DataViewWrapper view={ { type: 'grid' } }>
+					<DataViews.PreviewSizePicker variant="toggle-group" />
+				</DataViewWrapper>
+			);
+
+			expect(
+				screen.getByRole( 'radiogroup', { name: 'Preview size' } )
+			).toBeInTheDocument();
+			expect( screen.queryByRole( 'slider' ) ).not.toBeInTheDocument();
+
+			// The sizes a container of 500px has room for, once it is
+			// measured, and the default one.
+			expect(
+				await screen.findByRole( 'radio', { name: 'Medium' } )
+			).toBeChecked();
+			expect(
+				screen
+					.getAllByRole( 'radio' )
+					.map( ( option ) => option.textContent )
+			).toEqual( [ 'Extra small', 'Small', 'Medium' ] );
+
+			await user.click( screen.getByRole( 'radio', { name: 'Small' } ) );
+			expect(
+				screen.getByRole( 'radio', { name: 'Small' } )
+			).toBeChecked();
+		} );
+
 		it( 'renders nothing in a layout without previews to size', () => {
 			render(
 				<DataViewWrapper view={ { type: 'table' } }>
