@@ -1,6 +1,7 @@
 import type { ComponentType, ReactElement } from 'react';
 import type { WPKeycodeModifier } from '@wordpress/keycodes';
 import type { ShortcodeAttrs, ShortcodeMatch } from '@wordpress/shortcode';
+import type { RichTextData } from '@wordpress/rich-text';
 
 /**
  * An icon type definition. One of a Dashicon slug, an element,
@@ -742,7 +743,7 @@ export interface BlockType<
 	__experimentalLabel?: (
 		attributes: Attributes,
 		options: { context: string }
-	) => string | void;
+	) => string | RichTextData | void;
 }
 
 /**

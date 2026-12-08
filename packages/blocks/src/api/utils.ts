@@ -215,12 +215,12 @@ export function getBlockLabel(
 		return title;
 	}
 
-	if ( ( label as unknown as RichTextData ).toPlainText ) {
-		return ( label as unknown as RichTextData ).toPlainText();
+	if ( label instanceof RichTextData ) {
+		return label.toPlainText();
 	}
 
 	// Strip any HTML (i.e. RichText formatting) before returning.
-	return stripHTML( label as string );
+	return stripHTML( label );
 }
 
 /**
