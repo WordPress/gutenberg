@@ -466,6 +466,52 @@ test.describe( 'Playlist block', () => {
 		expect( playlist.innerBlocks[ 0 ].attributes.imageAlt ).toBeUndefined();
 	} );
 
+	test( 'keeps the track title and artist on one line when users press Enter', async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/playlist',
+			innerBlocks: [
+				{
+					name: 'core/playlist-track',
+					attributes: {
+						id: uploadedAudio.id,
+						src: uploadedAudio.source_url,
+						title: 'Song',
+						artist: 'Band',
+					},
+				},
+			],
+		} );
+
+		for ( const label of [ 'Track title', 'Track artist' ] ) {
+			await editor.canvas.getByLabel( label, { exact: true } ).click();
+			await page.keyboard.press( 'End' );
+			await page.keyboard.type( ' one' );
+			await page.keyboard.press( 'Enter' );
+			await page.keyboard.press( 'Shift+Enter' );
+			await page.keyboard.type( ' two' );
+		}
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/playlist',
+				innerBlocks: [
+					{
+						name: 'core/playlist-track',
+						attributes: {
+							title: 'Song one two',
+							artist: 'Band one two',
+						},
+					},
+				],
+			},
+		] );
+	} );
+
 	test( 'keeps the playlist when the only added track fails to upload', async ( {
 		admin,
 		editor,

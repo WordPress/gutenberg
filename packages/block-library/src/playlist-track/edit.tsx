@@ -306,6 +306,7 @@ const PlaylistTrackEdit = ( {
 								setAttributes( { title: value } );
 							} }
 							__experimentalVersion={ 2 }
+							disableLineBreaks
 						/>
 						{ showArtists && (
 							<PlainText
@@ -318,6 +319,7 @@ const PlaylistTrackEdit = ( {
 									setAttributes( { artist: value } )
 								}
 								__experimentalVersion={ 2 }
+								disableLineBreaks
 							/>
 						) }
 					</span>
