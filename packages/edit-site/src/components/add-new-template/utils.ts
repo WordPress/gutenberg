@@ -41,44 +41,15 @@ function prefixSlug( prefix: string, slug: string ) {
 }
 
 /**
- * Mirrors WordPress REST `sanitize_text_field()` + `WP_Query::parse_search()` so
- * relevance ordering is only requested when WordPress retains at least one
- * non-excluded search term.
+ * Whether to ask the REST API to order results by relevance. Empty and '0'
+ * searches are ignored by WP_Query, so they fall back to the default order.
  *
  * @param search Search input string.
- * @return Whether the search yields at least one positive term.
+ * @return Whether relevance ordering applies.
  */
-export function hasPositiveSearchTerm( search?: string ) {
-	let sanitized = search ?? '';
-	if ( sanitized.includes( '<' ) ) {
-		sanitized = sanitized
-			.replace( /<[^>]*?(?:(?=<)|>|$)/g, ( match ) =>
-				match.includes( '>' ) ? match : match.replace( /</g, '&lt;' )
-			)
-			.replace( /<(script|style)[^>]*?>[\s\S]*?<\/\1>/gi, '' )
-			.replace( /<[^>]*>/g, '' );
-	}
-	sanitized = sanitized
-		.replace( /[\r\n\t ]+/g, ' ' )
-		.replace( /^ +| +$/g, '' );
-	while ( /%[a-f0-9]{2}/i.test( sanitized ) ) {
-		sanitized = sanitized.replace( /%[a-f0-9]{2}/gi, '' );
-	}
-	sanitized = sanitized.replace( / +/g, ' ' ).replace( /^ +| +$/g, '' );
-	if ( ! sanitized || sanitized === '0' ) {
-		return false;
-	}
-	const rawTerms = sanitized.match( /".*?(?:"|$)|[^\t ",+]+/g ) ?? [];
-	const checked = rawTerms
-		.map( ( term ) =>
-			/^".+"$/.test( term )
-				? term.replace( /^["']+|["']+$/g, '' )
-				: term.replace( /^["' ]+|["' ]+$/g, '' )
-		)
-		.filter( ( term ) => term.length > 0 && ! /^[a-z-]$/i.test( term ) );
-	const searchTerms =
-		checked.length === 0 || checked.length > 9 ? [ sanitized ] : checked;
-	return searchTerms.some( ( term ) => ! term.startsWith( '-' ) );
+function shouldOrderByRelevance( search = '' ) {
+	const trimmed = search.trim();
+	return trimmed !== '' && trimmed !== '0';
 }
 
 /**
@@ -368,7 +339,7 @@ export const usePostTypeMenuItems = ( onClickMenuItem: OnClickMenuItem ) => {
 								return {
 									_fields: 'id,title,slug,link',
 									order: 'desc',
-									orderby: hasPositiveSearchTerm( search )
+									orderby: shouldOrderByRelevance( search )
 										? 'relevance'
 										: 'modified',
 									exclude:
