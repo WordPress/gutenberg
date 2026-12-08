@@ -19,11 +19,7 @@ function formatTestResult( testResult: TestResult ): FormattedTestResult {
 	return result;
 }
 
-// An optional label identifying the run profile (e.g. a specific provider).
-// When set, it's appended to the reported title and baked into the report
-// filename so that reports from separate jobs running the same test titles
-// don't collide when their artifacts are merged. Left unset by the default
-// suite, which keeps its existing behavior unchanged.
+// The run profile label distinguishes jobs that use the same Playwright project.
 const reportLabel = process.env.FLAKY_TESTS_REPORT_LABEL;
 
 class FlakyTestsReporter implements Reporter {
@@ -60,8 +56,11 @@ class FlakyTestsReporter implements Reporter {
 				break;
 			}
 			case 'flaky': {
-				const reportedTitle = reportLabel
-					? `${ testTitle } (${ reportLabel })`
+				const labels = [ test.parent.project()?.name, reportLabel ]
+					.filter( Boolean )
+					.join( ', ' );
+				const reportedTitle = labels
+					? `${ testTitle } (${ labels })`
 					: testTitle;
 
 				const reportId = createHash( 'sha256' )
