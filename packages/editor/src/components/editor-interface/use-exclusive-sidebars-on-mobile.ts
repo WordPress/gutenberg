@@ -5,10 +5,9 @@ import { store as interfaceStore } from '@wordpress/interface';
 import { store as editorStore } from '../../store';
 
 /**
- * On small viewports, the secondary sidebar (inserter or list view) and the
- * complementary area (settings or plugin sidebar) occupy the same space and
- * the latter covers the former. Keep them mutually exclusive there: whichever
- * opens last closes the other one.
+ * On small viewports, the secondary sidebar and the complementary area occupy
+ * the same space and the latter covers the former. Keep them mutually
+ * exclusive there: whichever opens last closes the other one.
  */
 export default function useExclusiveSidebarsOnMobile() {
 	const isMobileViewport = useViewportMatch( 'medium', '<' );
