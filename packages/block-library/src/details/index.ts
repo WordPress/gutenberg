@@ -2,13 +2,14 @@ import { details as icon } from '@wordpress/icons';
 import { __, sprintf } from '@wordpress/i18n';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
-import metadata from './block.json';
+import blockJson from './block.json';
 import edit from './edit';
 import save from './save';
 import transforms from './transforms';
 import type { DetailsAttributes } from './types';
 
-const { name } = metadata;
+const metadata = blockJson as BlockModule< DetailsAttributes >[ 'metadata' ];
+const { name } = blockJson;
 export { metadata, name };
 
 const TEMPLATE: NonNullable<
@@ -79,7 +80,6 @@ export const settings: BlockModule< DetailsAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< DetailsAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );

@@ -62,7 +62,7 @@ describe( 'dom', () => {
 					defaultView: null,
 				},
 				// A partial element: only the window lookup is read.
-			} as unknown as Element;
+			} as Element;
 			expect( getElementBounds( element ) ).toEqual(
 				new window.DOMRectReadOnly()
 			);

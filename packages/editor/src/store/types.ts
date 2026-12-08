@@ -256,6 +256,7 @@ export interface SavePostError {
 	data?: {
 		error?: { message?: string };
 		status?: number;
+		redirected?: boolean;
 	};
 }
 
