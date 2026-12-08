@@ -33,7 +33,6 @@
 	},
 	"devDependencies": {
 		"glob": "^14.0.6",
-		"rimraf": "^5.0.10",
 		"terser-webpack-plugin": "^5.3.10",
 		"vitest": "^5.1.1",
 		"webpack": "^5.111.0"
