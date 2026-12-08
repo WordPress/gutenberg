@@ -375,16 +375,17 @@ function gutenberg_enqueue_stored_styles( $options = array() ) {
  * @param WP_Scripts $scripts WP_Scripts instance.
  */
 function gutenberg_register_vendor_scripts( $scripts ) {
-	$extension = SCRIPT_DEBUG ? '.js' : '.min.js';
+	$extension   = SCRIPT_DEBUG ? '.js' : '.min.js';
+	$vendors_dir = gutenberg_dir_path() . 'build/scripts/vendors/';
 
 	// The polyfill the plugin scripts are built expecting to be there.
-	$polyfill_asset_file = gutenberg_dir_path() . 'build/scripts/polyfill/index.min.asset.php';
+	$polyfill_asset_file = $vendors_dir . 'polyfill.min.asset.php';
 	$polyfill_asset      = file_exists( $polyfill_asset_file ) ? require $polyfill_asset_file : array();
 
 	gutenberg_override_script(
 		$scripts,
 		'wp-polyfill',
-		gutenberg_url( 'build/scripts/polyfill/index' . $extension ),
+		gutenberg_url( 'build/scripts/vendors/polyfill' . $extension ),
 		$polyfill_asset['dependencies'] ?? array(),
 		$polyfill_asset['version'] ?? '0'
 	);
@@ -392,7 +393,6 @@ function gutenberg_register_vendor_scripts( $scripts ) {
 	// When the React 19 experiment is enabled, register React 19 vendor
 	// scripts under the `react`, `react-dom`, and `react-jsx-runtime` handles.
 	$use_react_19   = gutenberg_is_experiment_enabled( 'gutenberg-react-19' );
-	$vendors_dir    = gutenberg_dir_path() . 'build/scripts/vendors/';
 	$vendor_handles = array( 'react', 'react-dom', 'react-jsx-runtime' );
 
 	foreach ( $vendor_handles as $handle ) {

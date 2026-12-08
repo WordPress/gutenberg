@@ -9,7 +9,12 @@ import compat from 'core-js-compat';
 
 const __dirname = path.dirname( fileURLToPath( import.meta.url ) );
 const ROOT_DIR = path.resolve( __dirname, '../../..' );
-const BUILD_DIR = path.join( ROOT_DIR, 'build', 'scripts', 'polyfill' );
+/*
+ * The script goes next to the other vendor scripts, and not in a directory of
+ * its own, because Core treats every directory in `build/scripts` as a package
+ * to copy to `wp-includes/js/dist` and register.
+ */
+const VENDORS_DIR = path.join( ROOT_DIR, 'build', 'scripts', 'vendors' );
 // The entry is assembled in memory, so there is no entry file to point at.
 const ENTRY = '\0polyfill-entry';
 
@@ -130,24 +135,24 @@ async function buildPolyfill() {
 	const startTime = Date.now();
 	const modules = getModules();
 	const banner = await getBanner( modules );
-	await mkdir( BUILD_DIR, { recursive: true } );
+	await mkdir( VENDORS_DIR, { recursive: true } );
 
 	await Promise.all( [
 		bundle( {
 			modules,
 			banner,
-			file: path.join( BUILD_DIR, 'index.js' ),
+			file: path.join( VENDORS_DIR, 'polyfill.js' ),
 			minify: false,
 		} ),
 		bundle( {
 			modules,
 			banner,
-			file: path.join( BUILD_DIR, 'index.min.js' ),
+			file: path.join( VENDORS_DIR, 'polyfill.min.js' ),
 			minify: true,
 		} ),
 		// The asset file of the `wp-polyfill` script handle.
 		writeFile(
-			path.join( BUILD_DIR, 'index.min.asset.php' ),
+			path.join( VENDORS_DIR, 'polyfill.min.asset.php' ),
 			`<?php return array('dependencies' => array(), 'version' => '${ version }');`
 		),
 	] );
@@ -155,11 +160,11 @@ async function buildPolyfill() {
 	await mkdir( PRESET_BUILD_DIR, { recursive: true } );
 	await Promise.all( [
 		copyFile(
-			path.join( BUILD_DIR, 'index.js' ),
+			path.join( VENDORS_DIR, 'polyfill.js' ),
 			path.join( PRESET_BUILD_DIR, 'polyfill.js' )
 		),
 		copyFile(
-			path.join( BUILD_DIR, 'index.min.js' ),
+			path.join( VENDORS_DIR, 'polyfill.min.js' ),
 			path.join( PRESET_BUILD_DIR, 'polyfill.min.js' )
 		),
 	] );
