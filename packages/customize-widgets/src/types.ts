@@ -77,3 +77,16 @@ export interface SidebarControl {
 		expand: ( options: { completeCallback: () => void } ) => void;
 	};
 }
+
+/**
+ * The Customizer section that holds the inserter of a sidebar, as far as the
+ * components use it.
+ */
+export interface InserterOuterSection {
+	/**
+	 * The jQuery collection with the content element of the section.
+	 */
+	contentContainer: ArrayLike< HTMLElement >;
+	open: () => void;
+	close: () => void;
+}
