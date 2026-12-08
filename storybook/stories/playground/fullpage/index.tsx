@@ -4,12 +4,14 @@ import {
 	BlockEditorProvider,
 	BlockInspector,
 } from '@wordpress/block-editor';
+import type { Block } from '@wordpress/blocks';
 import '@wordpress/format-library';
 import styles from './style.lazy.scss?inline';
 import { contentStyles } from '../editor-styles';
+import type { EditorProps } from '../types';
 
-export default function EditorFullPage( { direction = 'ltr' } ) {
-	const [ blocks, updateBlocks ] = useState( [] );
+export default function EditorFullPage( { direction = 'ltr' }: EditorProps ) {
+	const [ blocks, updateBlocks ] = useState< Block[] >( [] );
 
 	// Ensures that the CSS intended for the playground (especially the style resets)
 	// are only loaded for the playground and don't leak into other stories.
@@ -18,7 +20,7 @@ export default function EditorFullPage( { direction = 'ltr' } ) {
 		style.textContent = styles;
 		document.head.appendChild( style );
 
-		return () => document.head.removeChild( style );
+		return ( () => document.head.removeChild( style ) ) as () => void;
 	}, [] );
 
 	return (

@@ -4,11 +4,13 @@ import {
 	BlockCanvas,
 	BlockToolbar,
 } from '@wordpress/block-editor';
+import type { Block } from '@wordpress/blocks';
 import { contentStyles } from '../editor-styles';
+import type { EditorProps } from '../types';
 import styles from './style.module.css';
 
-export default function EditorBox( { direction = 'ltr' } ) {
-	const [ blocks, updateBlocks ] = useState( [] );
+export default function EditorBox( { direction = 'ltr' }: EditorProps ) {
+	const [ blocks, updateBlocks ] = useState< Block[] >( [] );
 
 	return (
 		// eslint-disable-next-line jsx-a11y/no-static-element-interactions
