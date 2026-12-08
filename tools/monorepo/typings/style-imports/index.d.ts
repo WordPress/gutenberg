@@ -16,3 +16,9 @@ declare module '*?inline' {
 	const css: string;
 	export default css;
 }
+
+// Vite loads a file imported with `?raw` as a string.
+declare module '*?raw' {
+	const content: string;
+	export default content;
+}

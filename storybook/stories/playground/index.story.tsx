@@ -1,3 +1,4 @@
+import type { StoryFn } from '@storybook/react-vite';
 import { registerCoreBlocks } from '@wordpress/block-library';
 import { getBlockType } from '@wordpress/blocks';
 import EditorFullPage from './fullpage';
@@ -17,36 +18,36 @@ export default {
 	},
 };
 
-export const _default = ( _args, { globals } ) => {
+export const _default: StoryFn = ( _args, { globals } ) => {
 	return <EditorFullPage direction={ globals.direction } />;
 };
 
 _default.parameters = {
-	sourceLink: 'storybook/stories/playground/fullpage/index.jsx',
+	sourceLink: 'storybook/stories/playground/fullpage/index.tsx',
 };
 
-export const Box = ( _args, { globals } ) => {
+export const Box: StoryFn = ( _args, { globals } ) => {
 	return <EditorBox direction={ globals.direction } />;
 };
 
 Box.parameters = {
-	sourceLink: 'storybook/stories/playground/box/index.jsx',
+	sourceLink: 'storybook/stories/playground/box/index.tsx',
 };
 
-export const UndoRedo = ( _args, { globals } ) => {
+export const UndoRedo: StoryFn = ( _args, { globals } ) => {
 	return <EditorWithUndoRedo direction={ globals.direction } />;
 };
 
 UndoRedo.parameters = {
-	sourceLink: 'storybook/stories/playground/with-undo-redo/index.jsx',
+	sourceLink: 'storybook/stories/playground/with-undo-redo/index.tsx',
 };
 
-export const ZoomOut = ( props, { globals } ) => {
+export const ZoomOut: StoryFn = ( props, { globals } ) => {
 	return <EditorZoomOut { ...props } direction={ globals.direction } />;
 };
 
 ZoomOut.parameters = {
-	sourceLink: 'storybook/stories/playground/zoom-out/index.jsx',
+	sourceLink: 'storybook/stories/playground/zoom-out/index.tsx',
 };
 ZoomOut.argTypes = {
 	zoomLevel: { control: { type: 'range', min: 10, max: 100, step: 5 } },

@@ -8,8 +8,10 @@ import {
 } from '@wordpress/block-editor';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
 import { parse } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import { pattern } from './pattern';
 import { contentStyles } from '../editor-styles';
+import type { EditorZoomOutProps } from '../types';
 
 // Temporary hack to access private APIs before stabilizing zoom level.
 const { unlock } = __dangerousOptInToUnstableAPIsOnlyForCoreModules(
@@ -17,7 +19,9 @@ const { unlock } = __dangerousOptInToUnstableAPIsOnlyForCoreModules(
 	'@wordpress/edit-site'
 );
 
-function EnableZoomOut( { zoomLevel } ) {
+function EnableZoomOut( {
+	zoomLevel,
+}: Pick< EditorZoomOutProps, 'zoomLevel' > ) {
 	const { setZoomLevel } = unlock( useDispatch( blockEditorStore ) );
 
 	useEffect( () => {
@@ -27,8 +31,11 @@ function EnableZoomOut( { zoomLevel } ) {
 	return null;
 }
 
-export default function EditorZoomOut( { zoomLevel, direction = 'ltr' } ) {
-	const [ blocks, updateBlocks ] = useState( [] );
+export default function EditorZoomOut( {
+	zoomLevel,
+	direction = 'ltr',
+}: EditorZoomOutProps ) {
+	const [ blocks, updateBlocks ] = useState< Block[] >( [] );
 
 	useEffect( () => {
 		updateBlocks( parse( pattern ) );

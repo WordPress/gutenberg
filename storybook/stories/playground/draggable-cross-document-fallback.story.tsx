@@ -13,8 +13,8 @@ export default {
 };
 
 export const InsideIframeWithCompatSlot = () => {
-	const iframeRef = useRef( null );
-	const [ iframeDoc, setIframeDoc ] = useState( null );
+	const iframeRef = useRef< HTMLIFrameElement >( null );
+	const [ iframeDoc, setIframeDoc ] = useState< Document | null >( null );
 
 	const updateIframeDoc = () => {
 		setIframeDoc( iframeRef.current?.contentDocument ?? null );

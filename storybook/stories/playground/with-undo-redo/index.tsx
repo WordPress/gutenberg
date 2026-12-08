@@ -7,11 +7,14 @@ import {
 import { Button } from '@wordpress/components';
 import { undo as undoIcon, redo as redoIcon } from '@wordpress/icons';
 import { contentStyles } from '../editor-styles';
+import type { EditorHistoryValue, EditorProps } from '../types';
 import styles from './style.module.css';
 
-export default function EditorWithUndoRedo( { direction = 'ltr' } ) {
+export default function EditorWithUndoRedo( {
+	direction = 'ltr',
+}: EditorProps ) {
 	const { value, setValue, hasUndo, hasRedo, undo, redo } =
-		useStateWithHistory( { blocks: [] } );
+		useStateWithHistory< EditorHistoryValue >( { blocks: [] } );
 
 	return (
 		// eslint-disable-next-line jsx-a11y/no-static-element-interactions
