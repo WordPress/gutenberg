@@ -1,6 +1,8 @@
 'use strict';
 const { styleText } = require( 'node:util' );
 
+const PROGRESS_INTERVAL = 500;
+
 function createProgress( stream = process.stderr ) {
 	const interactive =
 		stream.isTTY &&
@@ -14,16 +16,30 @@ function createProgress( stream = process.stderr ) {
 	let text = '';
 	let lastText = '';
 	let lastTime = -Infinity;
+	let pendingUpdate;
 
 	function writeProgress() {
 		// Lifecycle updates include accumulated command output below the status.
 		const status = text.split( '\n', 1 )[ 0 ];
-		const now = Date.now();
-		if ( status && status !== lastText && now - lastTime >= 500 ) {
-			stream.write( `- ${ status }\n` );
-			lastText = status;
-			lastTime = now;
+		if ( ! status || status === lastText ) {
+			return;
 		}
+
+		const now = Date.now();
+		const delay = PROGRESS_INTERVAL - ( now - lastTime );
+		if ( delay > 0 ) {
+			pendingUpdate ??= setTimeout( () => {
+				pendingUpdate = undefined;
+				writeProgress();
+			}, delay ).unref();
+			return;
+		}
+
+		clearTimeout( pendingUpdate );
+		pendingUpdate = undefined;
+		stream.write( `- ${ status }\n` );
+		lastText = status;
+		lastTime = now;
 	}
 
 	const progress = {
@@ -47,6 +63,8 @@ function createProgress( stream = process.stderr ) {
 		},
 		stop() {
 			active = false;
+			clearTimeout( pendingUpdate );
+			pendingUpdate = undefined;
 		},
 		succeed( message ) {
 			persist( 'green', unicode ? '✔' : '√', message );

@@ -1,4 +1,5 @@
 import { PassThrough } from 'node:stream';
+import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import createProgress from '../progress';
 
@@ -10,22 +11,24 @@ beforeEach( () => {
 } );
 
 afterEach( () => {
+	vi.useRealTimers();
 	vi.unstubAllEnvs();
 	vi.restoreAllMocks();
 } );
 
 it( 'limits terminal progress updates and skips accumulated lifecycle output', () => {
 	const stream = { isTTY: true, write: vi.fn() };
-	const now = vi.spyOn( Date, 'now' ).mockReturnValue( 0 );
+	vi.useFakeTimers();
 	const progress = createProgress( stream );
 
 	progress.start();
 	progress.text = 'Downloading 0%';
 	progress.text = 'Downloading 12%';
-	now.mockReturnValue( 500 );
-	progress.text = 'Executing lifecycle script';
-	now.mockReturnValue( 1000 );
+	vi.advanceTimersByTime( 100 );
 	progress.text = 'Executing lifecycle script\nverbose script output';
+	vi.advanceTimersByTime( 399 );
+	expect( stream.write ).toHaveBeenCalledTimes( 1 );
+	vi.advanceTimersByTime( 1 );
 	progress.stop();
 	progress.text = 'Prompt in progress';
 
@@ -33,6 +36,23 @@ it( 'limits terminal progress updates and skips accumulated lifecycle output', (
 		[ '- Downloading 0%\n' ],
 		[ '- Executing lifecycle script\n' ],
 	] );
+} );
+
+it( 'cancels pending progress when it writes a final status', () => {
+	vi.useFakeTimers();
+	const stream = Object.assign( new PassThrough(), { isTTY: true } );
+	const write = vi.spyOn( stream, 'write' );
+	const progress = createProgress( stream );
+
+	progress.start();
+	progress.text = 'Reading configuration.';
+	progress.text = 'Starting WordPress.';
+	progress.succeed( 'WordPress is ready.' );
+	vi.advanceTimersByTime( 500 );
+
+	expect(
+		write.mock.calls.map( ( [ line ] ) => stripVTControlCharacters( line ) )
+	).toEqual( [ '- Reading configuration.\n', '✔ WordPress is ready.\n' ] );
 } );
 
 it( 'writes explicitly started progress and final status to a pipe', () => {
