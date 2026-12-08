@@ -1,37 +1,43 @@
 @use "@wordpress/base-styles/colors";
 
+// Only name Boot surfaces while Boot runs its own same-document transition
+// (the router sets the `navigate` type). Otherwise wp-admin's cross-document
+// transition captures the old surfaces with no counterpart on the new page,
+// which is not yet mounted, and they flicker on top of the root crossfade.
 @media not (prefers-reduced-motion: reduce) {
-	.canvas :global(.interface-interface-skeleton__header) {
-		view-transition-name: boot--canvas-header;
-	}
+	:root:active-view-transition-type(navigate) {
+		.canvas :global(.interface-interface-skeleton__header) {
+			view-transition-name: boot--canvas-header;
+		}
 
-	.canvas :global(.interface-interface-skeleton__sidebar) {
-		view-transition-name: boot--canvas-sidebar;
-	}
+		.canvas :global(.interface-interface-skeleton__sidebar) {
+			view-transition-name: boot--canvas-sidebar;
+		}
 
-	.stage {
-		view-transition-name: boot--stage;
-	}
-
-	.inspector {
-		view-transition-name: boot--inspector;
-	}
-
-	.canvas {
-		view-transition-name: boot--canvas;
-	}
-
-	@supports (-webkit-hyphens:none) and (not (-moz-appearance:none)) {
 		.stage {
-			view-transition-name: boot-safari--stage;
+			view-transition-name: boot--stage;
 		}
 
 		.inspector {
-			view-transition-name: boot-safari--inspector;
+			view-transition-name: boot--inspector;
 		}
 
 		.canvas {
-			view-transition-name: boot-safari--canvas;
+			view-transition-name: boot--canvas;
+		}
+
+		@supports (-webkit-hyphens:none) and (not (-moz-appearance:none)) {
+			.stage {
+				view-transition-name: boot-safari--stage;
+			}
+
+			.inspector {
+				view-transition-name: boot-safari--inspector;
+			}
+
+			.canvas {
+				view-transition-name: boot-safari--canvas;
+			}
 		}
 	}
 }
@@ -50,7 +56,7 @@
 	}
 
 	@media not (prefers-reduced-motion: reduce) {
-		:global(.components-popover):first-of-type {
+		&:active-view-transition-type(navigate) :global(.components-popover):first-of-type {
 			view-transition-name: boot--components-popover;
 		}
 	}
