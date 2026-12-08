@@ -176,6 +176,7 @@ function ListViewBlock( {
 
 	const {
 		BlockSettingsMenu,
+		BlockActions,
 		listViewInstanceId,
 		updateExpansion,
 		setInsertedBlockClientId,
@@ -731,6 +732,30 @@ function ListViewBlock( {
 				</>
 			) }
 
+			{ canShowBlockActions && BlockActions && (
+				<TreeGridCell
+					// Shown while the row is hovered in CSS, not by `isHovered`,
+					// which stays set when a popover the row opened closes
+					// under the pointer.
+					className={ clsx(
+						'block-editor-list-view-block__menu-cell',
+						'block-editor-list-view-block__actions-cell',
+						{ 'is-visible': isFirstSelectedBlock }
+					) }
+					aria-selected={ !! isSelected }
+				>
+					{ ( { ref, tabIndex, onFocus } ) => (
+						<BlockActions
+							clientId={ clientId }
+							updateExpansion={ updateExpansion }
+							setInsertedBlockClientId={
+								setInsertedBlockClientId
+							}
+							toggleProps={ { ref, tabIndex, onFocus } }
+						/>
+					) }
+				</TreeGridCell>
+			) }
 			{ canShowBlockActions && BlockSettingsMenu && (
 				<TreeGridCell
 					className={ listViewBlockSettingsClassName }
