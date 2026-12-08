@@ -61,6 +61,9 @@ test.describe( 'Site editor with light background theme and theme variations', (
 				} )
 				.click();
 
+			// Styles opens with the Style Book, so turn it off to see the site.
+			await page.getByRole( 'button', { name: 'Style Book' } ).click();
+
 			// Click "Browse styles"
 			await page.getByRole( 'button', { name: 'Browse styles' } ).click();
 
