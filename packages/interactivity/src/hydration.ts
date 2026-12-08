@@ -126,9 +126,19 @@ export const replaceRegion = ( node: Element, vdom: ComponentChild ): void => {
 	}
 };
 
-export const disposeRegions = ( container: Element ): void => {
-	// One renderer can drive aliases outside `container`. A whole-renderer
-	// teardown is only safe when every alias is inside the container.
+/**
+ * Disposes the rendered islands inside `container`.
+ *
+ * One renderer can drive aliases outside `container`. A whole-renderer
+ * teardown is only safe when every alias is inside the container, so disposal
+ * is refused atomically when a renderer is only partly inside: forgetting the
+ * inside aliases without unmounting them would leave the renderer pointing at
+ * detached DOM once the caller removes those elements.
+ *
+ * @param container The element whose islands should be disposed.
+ * @return Whether disposal happened (or nothing needed disposing).
+ */
+export const disposeRegions = ( container: Element ): boolean => {
 	const inside = new Set< Element >(
 		container.querySelectorAll( islandSelector )
 	);
@@ -143,17 +153,17 @@ export const disposeRegions = ( container: Element ): void => {
 		}
 	}
 	for ( const root of roots ) {
-		const nodes = [ ...root.elements ];
-		const fullyContained = nodes.every( ( node ) => inside.has( node ) );
-		if ( fullyContained ) {
-			render( null, root.fragment );
-		}
-		for ( const node of nodes ) {
-			if ( fullyContained || inside.has( node ) ) {
-				forgetRegion( node );
-			}
+		if ( [ ...root.elements ].some( ( node ) => ! inside.has( node ) ) ) {
+			return false;
 		}
 	}
+	for ( const root of roots ) {
+		render( null, root.fragment );
+		for ( const node of [ ...root.elements ] ) {
+			forgetRegion( node );
+		}
+	}
+	return true;
 };
 
 // Drops every registration of an island whose renderer no longer drives it.

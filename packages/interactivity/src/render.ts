@@ -708,7 +708,12 @@ export function renderHTML(
 			replace: 'replaceWith',
 		};
 		if ( mode === 'inner' || mode === 'replace' ) {
-			disposeRegions( containerElement );
+			if ( ! disposeRegions( containerElement ) ) {
+				warn(
+					'renderHTML(): this operation would remove only part of a shared renderer. Target the shared parent element instead.'
+				);
+				return false;
+			}
 		}
 		containerElement[ placementMethod[ mode ] ]( ...nodes );
 		for ( const htmlIsland of htmlIslands ) {
