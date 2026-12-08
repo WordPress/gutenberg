@@ -16,7 +16,11 @@ import {
 	islandSelector,
 	replaceRegion,
 } from './hydration';
-import { getRegionId, updateRegion } from './directives/router-region';
+import {
+	getRegionId,
+	routerRegions,
+	updateRegion,
+} from './directives/router-region';
 import { warn } from './utils';
 import {
 	getRenderedChildren,
@@ -431,6 +435,49 @@ const hasInlineHandler = ( root: ParentNode ): boolean => {
 };
 
 /**
+ * Reports whether parsed markup contains a router region that the router
+ * already manages. A new element with a known region ID would render the
+ * stored region content instead of the inserted markup, so it is rejected
+ * before anything is inserted or hydrated. Markers inside inert
+ * `data-wp-html` content do not count, matching router discovery.
+ *
+ * @param node     The parsed node to inspect.
+ * @param inInert  Whether an ancestor owns inert `data-wp-html` content.
+ * @return Whether the subtree contains a managed router region.
+ */
+const hasManagedRouterRegion = (
+	node: Node,
+	inInert = false
+): boolean => {
+	if ( ! ( node instanceof Element ) ) {
+		return false;
+	}
+	const inert =
+		inInert ||
+		( node.hasAttribute( 'data-wp-html' ) && ! conflictsWithHtml( node ) );
+	if ( ! inInert ) {
+		const rawRegionId = node.getAttribute( 'data-wp-router-region' );
+		if ( rawRegionId !== null ) {
+			const { namespace, value } = parseDirectiveValue( rawRegionId );
+			const regionId = getRegionId( {
+				value,
+				namespace: namespace ?? '',
+				suffix: null,
+				uniqueId: null,
+			} );
+			if ( regionId !== undefined && routerRegions.has( regionId ) ) {
+				return true;
+			}
+		}
+	}
+	const children =
+		node instanceof HTMLTemplateElement ? node.content.childNodes : node.childNodes;
+	return Array.from( children ).some( ( child ) =>
+		hasManagedRouterRegion( child, inert )
+	);
+};
+
+/**
  * Renders an HTML string into the live DOM, processing all Interactivity API
  * directives on it. The markup is commonly server-rendered — e.g. a fragment
  * fetched from a REST endpoint.
@@ -603,6 +650,18 @@ export function renderHTML(
 	if ( hasInlineHandler( template.content ) ) {
 		warn(
 			'renderHTML(): inline event handler attributes such as onclick are not supported. Use data-wp-on instead.'
+		);
+		return false;
+	}
+	if ( nodes.some( ( node ) => hasManagedRouterRegion( node ) ) ) {
+		warn(
+			'renderHTML(): markup contains a router region the router already manages. Use router navigation to update that region.'
+		);
+		return false;
+	}
+	if ( nodes.some( ( node ) => hasManagedRouterRegion( node ) ) ) {
+		warn(
+			'renderHTML(): markup contains a router region the router already manages. Use router navigation to update that region.'
 		);
 		return false;
 	}
