@@ -8,7 +8,7 @@
 .dataviews-footer {
 	position: sticky;
 	bottom: 0;
-	left: 0;
+	inset-inline-start: 0;
 	background-color: inherit;
 	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-2xl);
 	border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);

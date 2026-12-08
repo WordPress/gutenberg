@@ -207,6 +207,12 @@ export type NormalizedCardSummaryField = Array< {
 } >;
 
 /**
+ * When a card's description is visible: only while the card is open
+ * (in its content), or always (in its header).
+ */
+export type CardDescriptionVisibility = 'when-open' | 'always';
+
+/**
  * The card layout: renders the fields grouped within a card container,
  * optionally with a header that can collapse/expand the card's content.
  */
@@ -263,6 +269,25 @@ export type CardLayout =
 			 * Whether the card's content can be collapsed. Defaults to `true`.
 			 */
 			isCollapsible?: boolean | undefined;
+
+			/**
+			 * When the card's description is visible. Defaults to `'when-open'`.
+			 *
+			 * - `'when-open'`: in the card's content, so only while the card is
+			 *   open. Fits text about how to fill in the card's fields.
+			 * - `'always'`: in the card's header, below the title, whether the
+			 *   card is open or collapsed. Fits short, plain text about what the
+			 *   card is for. In a collapsible card, the header is the button that
+			 *   toggles it, so keep the description to a line, without links.
+			 */
+			descriptionVisibility?: CardDescriptionVisibility;
+
+			/**
+			 * The heading level of the card's title. When set, the title is
+			 * rendered as a heading of that level, so the card contributes to
+			 * the document outline. Without it, the title isn't a heading.
+			 */
+			headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
 	  };
 
 /**
@@ -325,6 +350,16 @@ export type NormalizedCardLayout =
 			 * Whether the card's content can be collapsed.
 			 */
 			isCollapsible: boolean;
+
+			/**
+			 * When the card's description is visible.
+			 */
+			descriptionVisibility: CardDescriptionVisibility;
+
+			/**
+			 * The heading level of the card's title, if any.
+			 */
+			headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
 	  };
 
 /**

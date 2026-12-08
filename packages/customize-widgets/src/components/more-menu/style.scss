@@ -1,5 +1,8 @@
-@use "@wordpress/base-styles/z-index" as *;
-
-.components-popover.more-menu-dropdown__content {
-	z-index: z-index(".components-popover.more-menu__content");
+.customize-widgets-more-menu__popup {
+	// The menu is long, but scrolling it is a last resort: take all the room
+	// the popup has instead of the shorter default of the menu.
+	max-height: var(--available-height);
+	// Fill the maximum width of the menu instead of sizing to the longest
+	// label.
+	width: var(--wpds-dimension-surface-width-sm);
 }

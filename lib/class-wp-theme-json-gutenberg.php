@@ -255,6 +255,8 @@ class WP_Theme_JSON_Gutenberg {
 	 * @since 7.0.0 Added `dimensions.width`, `dimensions.height`, and
 	 *              `typography.textIndent` properties.
 	 * @since 7.3.0 Added `text-wrap` property.
+	 * @since 7.3.0 Added the `transform.rotate`, `transform.translate` and
+	 *              `transform.scale` properties.
 	 *
 	 * @var array
 	 */
@@ -313,6 +315,11 @@ class WP_Theme_JSON_Gutenberg {
 		'padding-right'                     => array( 'spacing', 'padding', 'right' ),
 		'padding-bottom'                    => array( 'spacing', 'padding', 'bottom' ),
 		'padding-left'                      => array( 'spacing', 'padding', 'left' ),
+		'rotate'                            => array( 'transform', 'rotate' ),
+		'--wp--style--translate-x'          => array( 'transform', 'translate', 'x' ),
+		'--wp--style--translate-y'          => array( 'transform', 'translate', 'y' ),
+		'translate'                         => array( 'transform', 'translate' ),
+		'scale'                             => array( 'transform', 'scale' ),
 		'--wp--style--root--padding'        => array( 'spacing', 'padding' ),
 		'--wp--style--root--padding-top'    => array( 'spacing', 'padding', 'top' ),
 		'--wp--style--root--padding-right'  => array( 'spacing', 'padding', 'right' ),
@@ -409,6 +416,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * @since 7.1.0 Added `viewport` property.
 	 * @since 7.2.0 Added `typography.textShadow`, `typography.textShadowPresets`,
 	 *              and `typography.defaultTextShadowPresets`.
+	 * @since 7.3.0 Added `transform.rotate`, `transform.translate` and `transform.scale`.
 	 * @var array
 	 */
 	const VALID_SETTINGS = array(
@@ -486,6 +494,11 @@ class WP_Theme_JSON_Gutenberg {
 			'presets'        => null,
 			'defaultPresets' => null,
 		),
+		'transform'                     => array(
+			'rotate'    => null,
+			'translate' => null,
+			'scale'     => null,
+		),
 		'typography'                    => array(
 			'fluid'                    => null,
 			'customFontSize'           => null,
@@ -554,6 +567,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * @since 7.0.0 Added `dimensions.width`, `dimensions.height`, and
 	 *              `typography.textIndent` properties.
 	 * @since 7.3.0 Added `typography.textWrap`.
+	 * @since 7.3.0 Added `transform.rotate`, `transform.translate` and `transform.scale`, for blocks and block style variations only.
 	 * @var array
 	 */
 	const VALID_STYLES = array(
@@ -602,6 +616,14 @@ class WP_Theme_JSON_Gutenberg {
 			'margin'   => null,
 			'padding'  => null,
 			'blockGap' => null,
+		),
+		'transform'  => array(
+			'rotate'    => null,
+			'translate' => array(
+				'x' => null,
+				'y' => null,
+			),
+			'scale'     => null,
 		),
 		'typography' => array(
 			'fontFamily'     => null,
@@ -951,6 +973,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * Processes pseudo-selectors for any node (block or variation).
 	 *
 	 * @since 7.0.0
+	 * @since 7.3.0 Added the `$default_node` parameter.
 	 *
 	 * @param array      $node            The node data (block or variation).
 	 * @param string     $base_selector   The base selector.
@@ -958,9 +981,10 @@ class WP_Theme_JSON_Gutenberg {
 	 * @param string     $block_name      The block name.
 	 * @param array|null $block_metadata  Metadata about the block to get styles for.
 	 * @param array|null $style_variation Style variation metadata.
+	 * @param array|null $default_node    For a breakpoint node, the node outside the breakpoint.
 	 * @return array Array of pseudo-selector declarations.
 	 */
-	private function process_pseudo_selectors( $node, $base_selector, $settings, $block_name, $block_metadata = null, $style_variation = null ) {
+	private function process_pseudo_selectors( $node, $base_selector, $settings, $block_name, $block_metadata = null, $style_variation = null, $default_node = null ) {
 		$pseudo_declarations = array();
 		$add_declarations    = static function ( $selector, $declarations ) use ( &$pseudo_declarations ) {
 			if ( empty( $declarations ) ) {
@@ -1004,12 +1028,17 @@ class WP_Theme_JSON_Gutenberg {
 					$feature_declarations = self::update_button_width_declarations( $feature_declarations, $settings );
 				}
 
+				// Mirror of `get_state_base_styles()`: the default pseudo-state comes nearest.
+				$pseudo_base = is_array( $default_node[ $pseudo_selector ] ?? null )
+					? array_merge( array( $default_node[ $pseudo_selector ] ), $base_styles )
+					: $base_styles;
+
 				// `$pseudo_node` has lost its feature styles, so check the untouched state.
 				$declarations = static::compute_style_properties( $pseudo_node, $settings, null, null );
 				$declarations = self::get_state_declarations_with_text_clip_escapes(
 					$declarations,
 					$node[ $pseudo_selector ],
-					$base_styles,
+					$pseudo_base,
 					$block_metadata['selectors'] ?? array(),
 					$feature_declarations
 				);
@@ -1055,6 +1084,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * @since 6.0.0
 	 * @since 6.2.0 Added `dimensions.minHeight` and `position.sticky`.
 	 * @since 7.0.0 Added `dimensions.width` and `dimensions.height`.
+	 * @since 7.3.0 Added `transform.rotate`, `transform.translate` and `transform.scale`.
 	 * @var array
 	 */
 	const APPEARANCE_TOOLS_OPT_INS = array(
@@ -1084,6 +1114,9 @@ class WP_Theme_JSON_Gutenberg {
 		array( 'spacing', 'blockGap' ),
 		array( 'spacing', 'margin' ),
 		array( 'spacing', 'padding' ),
+		array( 'transform', 'rotate' ),
+		array( 'transform', 'translate' ),
+		array( 'transform', 'scale' ),
 		array( 'typography', 'lineHeight' ),
 		array( 'typography', 'textColumns' ),
 	);
@@ -1339,18 +1372,22 @@ class WP_Theme_JSON_Gutenberg {
 		 * - block level elements: `$schema['styles']['blocks']['core/button']['elements']['link'][':hover']`.
 		 * - block responsive elements: `$schema['styles']['blocks']['core/button']['@tablet']['elements']['link'][':hover']`.
 		 */
+		// Transforms are only for blocks and block style variations, not the root or elements.
+		$element_styles = $styles_non_top_level;
+		unset( $element_styles['transform'] );
+
 		foreach ( $valid_element_names as $element ) {
-			$schema_styles_elements[ $element ] = $styles_non_top_level;
+			$schema_styles_elements[ $element ] = $element_styles;
 
 			if ( isset( static::VALID_ELEMENT_PSEUDO_SELECTORS[ $element ] ) ) {
 				foreach ( static::VALID_ELEMENT_PSEUDO_SELECTORS[ $element ] as $pseudo_selector ) {
-					$schema_styles_elements[ $element ][ $pseudo_selector ] = $styles_non_top_level;
+					$schema_styles_elements[ $element ][ $pseudo_selector ] = $element_styles;
 				}
 			}
 
 			// Add responsive breakpoint states for elements.
 			foreach ( array_keys( $responsive_media_queries ) as $breakpoint_state ) {
-				$schema_styles_elements[ $element ][ $breakpoint_state ] = $styles_non_top_level;
+				$schema_styles_elements[ $element ][ $breakpoint_state ] = $element_styles;
 			}
 		}
 
@@ -1479,6 +1516,7 @@ class WP_Theme_JSON_Gutenberg {
 		$schema['settings']                               = static::VALID_SETTINGS;
 		$schema['settings']['blocks']                     = $schema_settings_blocks;
 		$schema['settings']['typography']['fontFamilies'] = static::schema_in_root_and_per_origin( static::FONT_FAMILY_SCHEMA );
+		unset( $schema['styles']['transform'] );
 
 		/*
 		 * Add block style variation states to the top-level styles schema.
@@ -1496,7 +1534,8 @@ class WP_Theme_JSON_Gutenberg {
 		 * theme.json files are unaffected.
 		 */
 		if ( ! empty( $input['blockTypes'] ) && is_array( $input['blockTypes'] ) ) {
-			$variation_pseudo_selectors = array();
+			$schema['styles']['transform'] = static::VALID_STYLES['transform'];
+			$variation_pseudo_selectors    = array();
 			foreach ( $input['blockTypes'] as $variation_block_type ) {
 				if ( is_string( $variation_block_type ) && isset( static::VALID_BLOCK_PSEUDO_SELECTORS[ $variation_block_type ] ) ) {
 					$variation_pseudo_selectors = array_merge(
@@ -2766,6 +2805,97 @@ class WP_Theme_JSON_Gutenberg {
 	}
 
 	/**
+	 * Returns a ruleset that fits a rotated block to its content, like the
+	 * `.has-rotation` rule in the block library common styles. Only children
+	 * of a flow layout fit, since other layouts and classic themes set margins
+	 * that would move the narrower box. A block with its own rotation is
+	 * skipped: `.has-rotation` fits it, and `0deg` keeps its full width.
+	 * The fitted box moves to where its text alignment puts the text.
+	 * Mirror of `getRotationFitContentRuleset()` in the global styles engine.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param string      $selector     Block or block style variation selector.
+	 * @param array       $declarations The node's declarations.
+	 * @param array       $nodes        The node and the nodes it layers over, nearest first.
+	 * @param string|null $block_name   Block name, whose `transform.fitContent` support opts in.
+	 * @return string The ruleset, or an empty string.
+	 */
+	protected static function get_rotation_fit_content_ruleset( $selector, $declarations, $nodes, $block_name ) {
+		$values = array_column( $declarations, 'value', 'name' );
+		$rotate = $values['rotate'] ?? null;
+		if ( null === $rotate && ! isset( $values['text-align'] ) ) {
+			return '';
+		}
+
+		$block_type = $block_name ? WP_Block_Type_Registry::get_instance()->get_registered( $block_name ) : null;
+		if ( ! $block_type || ! block_has_support( $block_type, array( 'transform', 'fitContent' ), false ) ) {
+			return '';
+		}
+
+		foreach ( $nodes as $node ) {
+			if ( isset( $node['dimensions']['width'] ) ) {
+				return '';
+			}
+		}
+
+		$exclusions = ':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):where(.is-layout-flow > *, .wp-site-blocks > *, .wp-block-media-text__content > *)';
+		// Mirror of the `.has-rotation` margins in the block library common styles.
+		$text_align_margins = array(
+			'center' => array( 'margin-left', 'margin-right' ),
+			'right'  => array( 'margin-left' ),
+			'left'   => array( 'margin-right' ),
+		);
+		$to_margins         = static function ( $properties ) {
+			return array_map(
+				static function ( $property ) {
+					return array(
+						'name'  => $property,
+						'value' => 'auto !important',
+					);
+				},
+				$properties
+			);
+		};
+
+		$ruleset = '';
+		if ( null !== $rotate && ! _gutenberg_is_zero_rotation( $rotate ) ) {
+			$fit_selector = ':root :where(' . static::append_to_selector( $selector, $exclusions . ':not([style*="rotate:"])' ) . ')';
+			$ruleset     .= static::to_ruleset(
+				$fit_selector,
+				array(
+					array(
+						'name'  => 'width',
+						'value' => 'fit-content',
+					),
+				)
+			);
+			foreach ( $text_align_margins as $text_align => $properties ) {
+				$ruleset .= static::to_ruleset( $fit_selector . ':where(.has-text-align-' . $text_align . ')', $to_margins( $properties ) );
+			}
+		}
+
+		// A text alignment from Global Styles has no class to key the margins on.
+		$text_align     = null;
+		$nearest_rotate = $rotate;
+		foreach ( $nodes as $node ) {
+			$text_align     ??= $node['typography']['textAlign'] ?? null;
+			$nearest_rotate ??= $node['transform']['rotate'] ?? null;
+		}
+		if ( is_string( $text_align ) && isset( $text_align_margins[ $text_align ] ) ) {
+			$rotated  = null !== $nearest_rotate && ! _gutenberg_is_zero_rotation( $nearest_rotate )
+				? ':where(.has-rotation, :not([style*="rotate:"]))'
+				: '.has-rotation';
+			$ruleset .= static::to_ruleset(
+				':root :where(' . static::append_to_selector( $selector, $exclusions . ':not(.has-text-align-left):not(.has-text-align-center):not(.has-text-align-right)' . $rotated ) . ')',
+				$to_margins( $text_align_margins[ $text_align ] )
+			);
+		}
+
+		return $ruleset;
+	}
+
+	/**
 	 * Given a selector and a declaration list,
 	 * creates the corresponding ruleset.
 	 *
@@ -3269,6 +3399,13 @@ class WP_Theme_JSON_Gutenberg {
 					$background_size = $styles['background']['backgroundSize'] ?? null;
 					$value           = 'contain' === $background_size ? '50% 50%' : null;
 				}
+			}
+
+			// The style engine validates transform values.
+			if ( 'transform' === $value_path[0] ) {
+				// Each translate axis and the `translate` declaration come from the whole value.
+				$transform_value = 'translate' === $value_path[1] ? ( $styles['transform']['translate'] ?? null ) : $value;
+				$value           = gutenberg_style_engine_get_styles( array( 'transform' => array( $value_path[1] => $transform_value ) ) )['declarations'][ $css_property ] ?? null;
 			}
 
 			// Skip if empty and not "0" or value represents array of longhand values.
@@ -4053,8 +4190,11 @@ class WP_Theme_JSON_Gutenberg {
 	 * Returns the style objects a state node layers over, nearest first.
 	 *
 	 * Drops the path's state keys (e.g. `@mobile`) from the innermost outward.
+	 * A breakpoint pseudo-state (e.g. `@mobile` `:hover`) also layers over the
+	 * default pseudo-state.
 	 *
 	 * @since 7.2.0
+	 * @since 7.3.0 Includes the default pseudo-state for a breakpoint pseudo-state.
 	 *
 	 * @param string[]             $path     Path to the node within the theme.json tree.
 	 * @param array<string, mixed> $tree     The theme.json tree to read from.
@@ -4065,6 +4205,21 @@ class WP_Theme_JSON_Gutenberg {
 		$state_keys  = self::get_style_state_keys( $settings );
 		$base_path   = $path;
 		$base_styles = array();
+
+		// A breakpoint pseudo-state is output after the default pseudo-state, so that comes nearest.
+		$count = count( $path );
+		if (
+			$count >= 2 &&
+			in_array( $path[ $count - 1 ], array_merge( ...array_values( static::VALID_BLOCK_PSEUDO_SELECTORS ) ), true ) &&
+			array_key_exists( $path[ $count - 2 ], static::get_viewport_media_queries( $settings['viewport'] ?? null ) )
+		) {
+			$default_pseudo_path = $path;
+			unset( $default_pseudo_path[ $count - 2 ] );
+			$layer = _wp_array_get( $tree, array_values( $default_pseudo_path ) );
+			if ( is_array( $layer ) ) {
+				$base_styles[] = $layer;
+			}
+		}
 
 		foreach ( array_reverse( array_keys( $path ) ) as $index ) {
 			if ( ! in_array( $path[ $index ], $state_keys, true ) ) {
@@ -4215,6 +4370,7 @@ class WP_Theme_JSON_Gutenberg {
 		$style_variation_responsive_css        = array();
 		$style_variation_responsive_pseudo_css = array();
 		$style_variation_layout_metadata       = array();
+		$style_variation_fit_content_rules     = array();
 		if ( ! $media_query && ! empty( $block_metadata['variations'] ) ) {
 			/*
 			 * Feature selector extraction strips the nodes it reads, so the text clip
@@ -4253,6 +4409,13 @@ class WP_Theme_JSON_Gutenberg {
 					$style_variation_declarations[ $combined_selectors ] = $new_declarations;
 				}
 				$style_variation_declarations[ $style_variation['selector'] ] = $variation_base_declarations;
+
+				$style_variation_fit_content_rules[ $style_variation['selector'] ] = static::get_rotation_fit_content_ruleset(
+					$style_variation['selector'],
+					$variation_base_declarations,
+					array( $style_variation_source, $variation_block_node ),
+					$block_metadata['path'][2] ?? null
+				);
 
 				// Process pseudo-selectors for this variation (e.g., :hover, :focus).
 				$block_name                    = $block_metadata['name'] ?? ( in_array( 'blocks', $block_metadata['path'], true ) && count( $block_metadata['path'] ) >= 3 ? self::get_block_name_from_metadata_path( $block_metadata ) : null );
@@ -4327,10 +4490,16 @@ class WP_Theme_JSON_Gutenberg {
 
 					if ( ! empty( $breakpoint_declarations ) ) {
 						$base_ruleset              = static::to_ruleset( ':root :where(' . $style_variation['selector'] . ')', $breakpoint_declarations );
+						$base_ruleset             .= static::get_rotation_fit_content_ruleset(
+							$style_variation['selector'],
+							$breakpoint_declarations,
+							array( $style_variation_source[ $breakpoint ], $style_variation_source, $variation_block_node ),
+							$block_metadata['path'][2] ?? null
+						);
 						$variation_responsive_css .= $breakpoint_media . '{' . $base_ruleset . '}';
 					}
 
-					$breakpoint_pseudo_declarations = $this->process_pseudo_selectors( $style_variation_source[ $breakpoint ], $style_variation['selector'], $settings, $block_name, $block_metadata, $style_variation );
+					$breakpoint_pseudo_declarations = $this->process_pseudo_selectors( $style_variation_source[ $breakpoint ], $style_variation['selector'], $settings, $block_name, $block_metadata, $style_variation, $style_variation_source );
 					foreach ( $breakpoint_pseudo_declarations as $pseudo_selector => $pseudo_declarations ) {
 						if ( empty( $pseudo_declarations ) ) {
 							continue;
@@ -4566,6 +4735,21 @@ class WP_Theme_JSON_Gutenberg {
 		}
 		$block_rules .= static::to_ruleset( $general_selector, $declarations );
 
+		// Block pseudo nodes, like `:hover`, end their path with the pseudo selector.
+		$node_path_end = end( $block_metadata['path'] );
+		if (
+			'blocks' === ( $block_metadata['path'][1] ?? null ) &&
+			! $is_processing_element &&
+			! str_starts_with( $node_path_end, ':' )
+		) {
+			$block_rules .= static::get_rotation_fit_content_ruleset(
+				$selector,
+				$declarations,
+				array_merge( array( _wp_array_get( $this->theme_json, $block_metadata['path'], array() ) ), $base_styles ),
+				$block_metadata['path'][2]
+			);
+		}
+
 		// 3. Generate and append the rules that use the duotone selector.
 		if ( isset( $block_metadata['duotone'] ) && ! empty( $declarations_duotone ) ) {
 			$block_rules .= static::to_ruleset( $block_metadata['duotone'], $declarations_duotone );
@@ -4587,6 +4771,9 @@ class WP_Theme_JSON_Gutenberg {
 		// 6. Generate and append the style variation rulesets.
 		foreach ( $style_variation_declarations as $style_variation_selector => $individual_style_variation_declarations ) {
 			$block_rules .= static::to_ruleset( ":root :where($style_variation_selector)", $individual_style_variation_declarations );
+			if ( isset( $style_variation_fit_content_rules[ $style_variation_selector ] ) ) {
+				$block_rules .= $style_variation_fit_content_rules[ $style_variation_selector ];
+			}
 			if ( isset( $style_variation_layout_metadata[ $style_variation_selector ] ) ) {
 				$variation_data = $style_variation_layout_metadata[ $style_variation_selector ];
 				$block_rules   .= $this->get_layout_styles( $variation_data['metadata'], array( 'node' => $variation_data['node'] ) );
