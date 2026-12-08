@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Ship the `wp-package-theme` agent skill with the package, including the design tokens reference, for agents styling with the design tokens ([#88309](https://github.com/WordPress/gutenberg/pull/88309)).
+
 ### Internal
 
 -   Remove `checkAccessibleCombinations` and its contrast table, which nothing called. Ramp generation already checks the contrast targets ([#88777](https://github.com/WordPress/gutenberg/pull/88777)).
@@ -11,7 +15,6 @@
 ### New Features
 
 -   Add `DEFAULT_THEME_SETTINGS`, the values that `ThemeProvider` uses for the settings that are neither set nor inherited. Pass a value from it to reset that setting in a nested provider ([#87915](https://github.com/WordPress/gutenberg/pull/87915)).
--   Ship the `wp-package-theme` agent skill with the package, including the design tokens reference, for agents styling with the design tokens.
 
 ## 5.1.0 (2026-12-02)
 
