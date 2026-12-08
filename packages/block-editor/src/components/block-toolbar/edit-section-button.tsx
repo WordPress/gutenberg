@@ -2,7 +2,6 @@ import { ToolbarButton, ToolbarGroup } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
 import { isReusableBlock } from '@wordpress/blocks';
-import type { Block } from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../store';
 import useContentOnlySectionEdit from '../../hooks/use-content-only-section-edit';
 import type { ClientIdProps } from './types';
@@ -52,23 +51,24 @@ export default function EditSectionButton( { clientId }: ClientIdProps ) {
 		stopEditingContentOnlySection,
 	} = useContentOnlySectionEdit( clientId );
 
-	const { blockType, isTemplatePartBlock, area } = useSelect(
+	// Plain values only: an object built here would be new on every call, and
+	// `useSelect` would see the result change each time.
+	const { blockName, area } = useSelect(
 		( select ) => {
 			if ( ! clientId ) {
-				return { blockType: null, isTemplatePartBlock: false };
+				return { blockName: null, area: undefined };
 			}
 			const { getBlockName, getBlockAttributes } =
 				select( blockEditorStore );
-			const blockName = getBlockName( clientId );
 			return {
-				blockType: blockName ? { name: blockName } : null,
-				isTemplatePartBlock: blockName === 'core/template-part',
+				blockName: getBlockName( clientId ),
 				area: getBlockAttributes( clientId )?.area as
 					string | undefined,
 			};
 		},
 		[ clientId ]
 	);
+	const isTemplatePartBlock = blockName === 'core/template-part';
 
 	// Synced patterns still open in their own editor, so they keep their own
 	// "Edit original" button.
@@ -78,7 +78,7 @@ export default function EditSectionButton( { clientId }: ClientIdProps ) {
 		! clientId ||
 		( ! isSectionBlock && ! isEditingContentOnlySection ) ||
 		// Only the block name is read.
-		isReusableBlock( blockType as Block | null )
+		isReusableBlock( blockName ? { name: blockName } : null )
 	) {
 		return null;
 	}
