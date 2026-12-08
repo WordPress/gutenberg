@@ -159,7 +159,7 @@ describe( 'getCodeDiffRows', () => {
 		// Each side's segments reconstruct the full line.
 		for ( const row of rows ) {
 			expect(
-				row.segments.map( ( segment ) => segment.value ).join( '' )
+				row.segments?.map( ( segment ) => segment.value ).join( '' )
 			).toBe( row.value );
 		}
 	} );
@@ -218,7 +218,7 @@ describe( 'getCodeDiffRows', () => {
 	it( 'shares one time budget across word-level diffs', () => {
 		// These unrelated lines force word diffing to time out. All word diffs
 		// share one budget.
-		const makeContent = ( seed ) =>
+		const makeContent = ( seed: string ) =>
 			Array.from( { length: 50 }, ( _, line ) =>
 				[ ...Array( 1000 ).keys() ]
 					.map( ( token ) => `w${ seed }${ line }_${ token }` )
@@ -244,7 +244,7 @@ describe( 'getCodeDiffRows', () => {
 		);
 
 		const blankRow = rows.find( ( row ) => row.value === '' );
-		expect( blankRow.status ).toBe( 'removed' );
+		expect( blankRow?.status ).toBe( 'removed' );
 		expect( blankRow ).not.toHaveProperty( 'segments' );
 		// The non-blank lines around it still pair up.
 		expect( rows[ 1 ] ).toHaveProperty( 'segments' );
