@@ -29,11 +29,9 @@ export const WithRTL: Decorator = ( Story, context ) => {
 
 		setRerenderKey( ( prevValue ) => prevValue + 1 );
 
-		return ( () =>
-			removeFilter(
-				'i18n.gettext_with_context',
-				'storybook'
-			) ) as () => void;
+		return () => {
+			removeFilter( 'i18n.gettext_with_context', 'storybook' );
+		};
 	}, [ context.globals.direction ] );
 
 	const stylesToUse: string[] = [];
