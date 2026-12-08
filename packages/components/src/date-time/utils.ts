@@ -19,7 +19,11 @@ export function inputToDate( input: Date | string | number ): Date {
 		// non-deterministic.
 		//
 		// See: https://tc39.es/ecma262/#sec-date-time-string-format
-		const hasTimezone = /Z|[+-]\d{2}(:?\d{2})?$/.test( input );
+		//
+		// An offset only counts after a time, so that the day of a date-only
+		// string like `2025-03-15` is not mistaken for an offset.
+		const hasTimezone =
+			/Z|\d{2}:\d{2}(:\d{2}(\.\d+)?)?[+-]\d{2}(:?\d{2})?$/.test( input );
 		if ( hasTimezone ) {
 			return new UTCDateMini( new Date( input ) );
 		}
