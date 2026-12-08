@@ -119,10 +119,12 @@ async function downloadZipSource( source, { onProgress, spinner, debug } ) {
 
 	log( 'Downloading zip file.' );
 	const zipName = `${ source.path }.zip`;
-	const response = await requestURL( source.url );
+	const { response, host } = await requestURL( source.url );
 	if ( response.statusCode < 200 || response.statusCode >= 300 ) {
 		response.resume();
-		throw new Error( `Download failed: HTTP ${ response.statusCode }` );
+		throw new Error(
+			`Download failed: ${ host }: HTTP ${ response.statusCode }`
+		);
 	}
 	const total = Number( response.headers[ 'content-length' ] );
 	let downloaded = 0;
@@ -144,12 +146,9 @@ async function downloadZipSource( source, { onProgress, spinner, debug } ) {
 	try {
 		await pipeline( ...streams, fs.createWriteStream( zipName ) );
 	} catch ( error ) {
-		throw new Error(
-			`Download failed: ${ new URL( source.url ).host }: ${
-				error.message
-			}`,
-			{ cause: error }
-		);
+		throw new Error( `Download failed: ${ host }: ${ error.message }`, {
+			cause: error,
+		} );
 	}
 	onProgress( 1 );
 

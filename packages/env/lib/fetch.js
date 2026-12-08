@@ -51,7 +51,7 @@ async function fetchURL( url ) {
  * https://github.com/nodejs/undici/issues/5360
  *
  * @param {string} input URL to request.
- * @return {Promise<import('http').IncomingMessage>} The final response.
+ * @return {Promise<{ response: import('http').IncomingMessage, host: string }>} The final response and its host.
  */
 async function requestURL( input ) {
 	let url;
@@ -106,7 +106,7 @@ async function requestURL( input ) {
 			! REDIRECT_STATUS_CODES.includes( response.statusCode ) ||
 			! response.headers.location
 		) {
-			return response;
+			return { response, host };
 		}
 		response.resume();
 		if ( redirects === MAX_REDIRECTS ) {

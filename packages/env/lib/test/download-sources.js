@@ -19,6 +19,11 @@ beforeAll( async () => {
 	const data = zip.toBuffer();
 	otherServer = createServer( ( request, response ) => {
 		requests.otherServer.push( request.headers );
+		if ( request.url === '/missing.zip' ) {
+			response.writeHead( 404 );
+			response.end();
+			return;
+		}
 		response.end( data );
 	} );
 	await new Promise( ( resolve ) =>
@@ -29,9 +34,11 @@ beforeAll( async () => {
 		if ( request.url === '/redirect.zip' ) {
 			response.writeHead( 302, { location: '/plugin.zip' } );
 			response.end();
-		} else if ( request.url === '/cross.zip' ) {
+		} else if ( [ '/cross.zip', '/missing.zip' ].includes( request.url ) ) {
+			const destination =
+				request.url === '/cross.zip' ? '/plugin.zip' : '/missing.zip';
 			response.writeHead( 302, {
-				location: `http://127.0.0.1:${ otherServer.address().port }/plugin.zip`,
+				location: `http://127.0.0.1:${ otherServer.address().port }${ destination }`,
 			} );
 			response.end();
 		} else if ( request.url === '/plugin.zip' ) {
@@ -111,9 +118,9 @@ describe( 'ZIP downloads', () => {
 		).toBe( 'content' );
 		expect( requests.otherServer[ 0 ].authorization ).toBeUndefined();
 	} );
-	it( 'reports the HTTP status of a failed download', async () => {
+	it( 'reports the responding host and HTTP status after a redirect', async () => {
 		await expect( download( base + '/missing.zip' ) ).rejects.toThrow(
-			'Download failed: HTTP 404'
+			`Download failed: 127.0.0.1:${ otherServer.address().port }: HTTP 404`
 		);
 	} );
 } );
