@@ -2,7 +2,9 @@
 	{
 		"name": "core/query-pagination",
 		"isValid": true,
-		"attributes": {},
+		"attributes": {
+			"paginationArrow": "none"
+		},
 		"innerBlocks": []
 	}
 ]
