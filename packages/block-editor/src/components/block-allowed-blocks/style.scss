@@ -33,9 +33,10 @@
 }
 
 // In a very short window, the sticky actions and category title would cover
-// most of the list, and a focused block would have no room between them. Let
-// the actions scroll with the list instead, at its end. Below this height, the
-// list has room for fewer than two blocks between them.
+// most of the list, and a focused block would have little room between them.
+// Let the actions scroll with the list instead, at its end. Below this height,
+// about two blocks fit between them at desktop widths. The scroll container
+// belongs to Modal, so the window height is the closest available measure.
 @media (max-height: 399px) {
 	.block-editor-block-allowed-blocks-modal .block-editor-block-manager__content {
 		--wp-block-editor-block-manager-obscured-bottom: 0px;
