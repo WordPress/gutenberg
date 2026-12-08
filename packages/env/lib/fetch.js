@@ -86,7 +86,10 @@ async function requestURL( input ) {
 		if ( url.origin !== origin ) {
 			authorization = undefined;
 		}
-		const headers = { 'user-agent': 'wp-env' };
+		const headers = {
+			'user-agent': 'wp-env',
+			'accept-encoding': 'gzip, deflate, br',
+		};
 		if ( authorization ) {
 			headers.authorization = authorization;
 		}

@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 const require = createRequire( import.meta.url );
 const AdmZip = require( 'adm-zip' );
@@ -35,6 +36,9 @@ beforeAll( async () => {
 			response.end();
 		} else if ( request.url === '/plugin.zip' ) {
 			response.end( data );
+		} else if ( request.url === '/compressed.zip' ) {
+			response.writeHead( 200, { 'content-encoding': 'gzip' } );
+			response.end( gzipSync( data ) );
 		} else {
 			response.writeHead( 404, { 'content-type': 'text/html' } );
 			response.end( '<html><body>Not Found</body></html>' );
@@ -79,6 +83,12 @@ async function download( url ) {
 }
 
 describe( 'ZIP downloads', () => {
+	it( 'advertises supported encodings and extracts a gzip-encoded ZIP', async () => {
+		expect( await download( base + '/compressed.zip' ) ).toBe( 'content' );
+		expect( requests.server[ 0 ][ 'accept-encoding' ] ).toBe(
+			'gzip, deflate, br'
+		);
+	} );
 	it( 'keeps credentials on a same-origin redirect', async () => {
 		expect(
 			await download(
