@@ -246,7 +246,7 @@ _Returns_
 
 ### DocumentBar
 
-This component renders a navigation bar at the top of the editor. It displays the title of the current document, a trail back to the document that shows it (if applicable), a command center button, and a menu of the document's actions. It also handles different states of the document, such as "not found" or "unsynced".
+This component renders a navigation bar at the top of the editor. It displays the title of the current document, a back button (if applicable), a command center button, and a menu of the document's actions. It also handles different states of the document, such as "not found" or "unsynced".
 
 _Usage_
 

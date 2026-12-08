@@ -129,30 +129,30 @@ function Header( {
 							postId={ postId as number | null }
 						/>
 					) }
+					{ ! customSaveButton && ! isPublishSidebarOpened && (
+						/*
+						 * This button isn't completely hidden by the publish sidebar.
+						 * We can't hide the whole toolbar when the publish sidebar is open because
+						 * we want to prevent mounting/unmounting the PostPublishButtonOrToggle DOM node.
+						 * We track that DOM node to return focus to the PostPublishButtonOrToggle
+						 * when the publish sidebar has been closed.
+						 */
+						<PostSavedState forceIsDirty={ forceIsDirty } />
+					) }
+
 					{ /*
-					 * An isolated global element has its own Save, beside it on
-					 * the canvas, which saves only that element. These save the
-					 * whole document, so they fade out until it is done with.
-					 * They stay mounted and keep their space, so nothing else
-					 * in the header moves; and Save sits before the sidebar
-					 * toggles, so those keep their place regardless.
+					 * Viewing, previewing and zooming out act on the page as a
+					 * whole, so they fade out while a global element is edited
+					 * in place. They stay mounted and keep their space, so
+					 * nothing else in the header moves. Save stays: it is the
+					 * one place where changes are saved, the element's together
+					 * with the page's.
 					 */ }
 					<div
 						className={ clsx( 'editor-header__document-actions', {
 							'is-stepped-aside': isIsolatingSection,
 						} ) }
 					>
-						{ ! customSaveButton && ! isPublishSidebarOpened && (
-							/*
-							 * This button isn't completely hidden by the publish sidebar.
-							 * We can't hide the whole toolbar when the publish sidebar is open because
-							 * we want to prevent mounting/unmounting the PostPublishButtonOrToggle DOM node.
-							 * We track that DOM node to return focus to the PostPublishButtonOrToggle
-							 * when the publish sidebar has been closed.
-							 */
-							<PostSavedState forceIsDirty={ forceIsDirty } />
-						) }
-
 						<PostViewLink />
 
 						<PreviewDropdown
@@ -168,17 +168,22 @@ function Header( {
 						{ isWideViewport && canBeZoomedOut && (
 							<ZoomOutToggle disabled={ isStylesCanvasActive } />
 						) }
-
-						{ ! customSaveButton && (
-							<PostPublishButtonOrToggle
-								forceIsDirty={ forceIsDirty }
-								setEntitiesSavedStatesCallback={
-									setEntitiesSavedStatesCallback
-								}
-							/>
-						) }
-						{ customSaveButton }
 					</div>
+
+					{ /*
+					 * Save sits before the sidebar toggles rather than after
+					 * them, so the toggles and the options menu keep their
+					 * place whatever else in the header comes or goes.
+					 */ }
+					{ ! customSaveButton && (
+						<PostPublishButtonOrToggle
+							forceIsDirty={ forceIsDirty }
+							setEntitiesSavedStatesCallback={
+								setEntitiesSavedStatesCallback
+							}
+						/>
+					) }
+					{ customSaveButton }
 
 					{ ( isWideViewport || ! showIconLabels ) && (
 						<PinnedItems.Slot scope="core" />
