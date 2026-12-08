@@ -13,6 +13,12 @@
 
 .block-editor-block-allowed-blocks-modal {
 	z-index: z-index(".block-editor-block-allowed-blocks-modal");
+
+	// Scroll focused elements into view above the sticky actions, not under
+	// them: their vertical padding, the buttons, and the top border.
+	.components-modal__content {
+		scroll-padding-bottom: 2 * $grid-unit-20 + $button-size-next-default-40px + $border-width;
+	}
 }
 
 .block-editor-block-allowed-blocks-modal__actions {

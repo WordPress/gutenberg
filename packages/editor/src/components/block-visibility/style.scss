@@ -19,6 +19,20 @@
 	~ .block-editor-block-manager__content .block-editor-block-manager__category-title {
 		top: $grid-unit-40 - 1;
 	}
+
+	// When the search field or a block checkbox gets focus, scroll it into view
+	// below this count instead of under it. The count covers the top 36px of the
+	// scroll area, and the category titles stick 35px from its top. A block
+	// checkbox also needs the 61px that the block manager keeps above it for the
+	// category title.
+	~ .block-editor-block-manager__content .block-editor-block-manager__search input {
+		scroll-margin-top: 36px;
+	}
+
+	~ .block-editor-block-manager__content .block-editor-block-manager__checklist-item .components-checkbox-control__input {
+		scroll-margin-top: 35px + 61px;
+	}
+
 	.is-link {
 		margin-left: 12px;
 	}
