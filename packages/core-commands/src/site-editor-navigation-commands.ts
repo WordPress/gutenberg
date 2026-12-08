@@ -3,7 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { useMemo, useEffect, useState } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
-import { post, page, layout, symbolFilled } from '@wordpress/icons';
+import { post, page, layout, symbolFilled, backup } from '@wordpress/icons';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { addQueryArgs, getPath } from '@wordpress/url';
 import { useDebounce } from '@wordpress/compose';
@@ -503,6 +503,65 @@ const getGlobalStylesOpenCssCommands = () =>
 		};
 	};
 
+const getGlobalStylesOpenRevisionsCommands = () =>
+	function useGlobalStylesOpenRevisionsCommands() {
+		const history = useHistory();
+		const isSiteEditor = isInSiteEditor();
+		const { hasRevisions, isBlockBasedTheme } = useSelect( ( select ) => {
+			const {
+				getEntityRecord,
+				__experimentalGetCurrentGlobalStylesId,
+				getCurrentTheme,
+			} = select( coreStore );
+
+			const globalStylesId = __experimentalGetCurrentGlobalStylesId();
+			const globalStyles = globalStylesId
+				? getEntityRecord( 'root', 'globalStyles', globalStylesId )
+				: undefined;
+
+			return {
+				hasRevisions:
+					!! globalStyles?._links?.[ 'version-history' ]?.[ 0 ]
+						?.count,
+				isBlockBasedTheme: getCurrentTheme()?.is_block_theme,
+			};
+		}, [] );
+
+		const commands = useMemo< CommandConfig[] >( () => {
+			if ( ! hasRevisions || ! isBlockBasedTheme ) {
+				return [];
+			}
+
+			return [
+				{
+					name: 'core/edit-site/open-styles-revisions',
+					label: __( 'Open style revisions' ),
+					icon: backup,
+					callback: ( { close } ) => {
+						close();
+
+						if ( isSiteEditor ) {
+							history.navigate( '/styles?section=/revisions' );
+						} else {
+							document.location = addQueryArgs(
+								getSiteEditorPage(),
+								{
+									p: '/styles',
+									section: '/revisions',
+								}
+							);
+						}
+					},
+				},
+			];
+		}, [ history, hasRevisions, isSiteEditor, isBlockBasedTheme ] );
+
+		return {
+			isLoading: false,
+			commands,
+		};
+	};
+
 export function useSiteEditorNavigationCommands( isNetworkAdmin?: boolean ) {
 	useCommandLoader( {
 		name: 'core/edit-site/navigate-pages',
@@ -533,6 +592,11 @@ export function useSiteEditorNavigationCommands( isNetworkAdmin?: boolean ) {
 	useCommandLoader( {
 		name: 'core/edit-site/global-styles-css',
 		hook: getGlobalStylesOpenCssCommands(),
+		disabled: isNetworkAdmin,
+	} );
+	useCommandLoader( {
+		name: 'core/edit-site/open-styles-revisions',
+		hook: getGlobalStylesOpenRevisionsCommands(),
 		disabled: isNetworkAdmin,
 	} );
 }

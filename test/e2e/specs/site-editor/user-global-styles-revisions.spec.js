@@ -175,36 +175,32 @@ test.describe( 'Style Revisions', () => {
 		).toBeVisible();
 	} );
 
-	// The command palette this uses outside the editor belongs to the v1 site
-	// editor shell.
-	test( 'should open in the Styles panel from the command palette outside the editor', async ( {
-		admin,
-		page,
-		pageUtils,
-	} ) => {
-		test.skip(
-			isSiteEditorV2,
-			'The v1 site editor shell is not present in v2.'
-		);
+	for ( const [ startingScreen, visitStartingScreen ] of [
+		[ 'the site editor', ( admin ) => admin.visitSiteEditor() ],
+		[ 'the Dashboard', ( admin ) => admin.visitAdminPage( 'index.php' ) ],
+	] ) {
+		test( `should open in the Styles panel from the command palette in ${ startingScreen }`, async ( {
+			admin,
+			page,
+			pageUtils,
+		} ) => {
+			await visitStartingScreen( admin );
+			await pageUtils.pressKeys( 'primary+k' );
+			await page.keyboard.type( 'style revisions' );
+			await page
+				.getByRole( 'option', { name: 'Open style revisions' } )
+				.click();
 
-		// This flow starts from the browse-mode sidebar, not the edit mode
-		// the shared `beforeEach` opens.
-		await admin.visitSiteEditor();
-		await pageUtils.pressKeys( 'primary+k' );
-		await page.keyboard.type( 'style revisions' );
-		await page
-			.getByRole( 'option', { name: 'Open style revisions' } )
-			.click();
-
-		// The editor shows the same list in its own sidebar, so check where
-		// it is.
-		await expect(
-			page
-				.getByRole( 'region', { name: 'Styles' } )
-				.getByLabel( 'Global styles revisions list' )
-		).toBeVisible();
-		await expect( page ).not.toHaveURL( /canvas=edit/ );
-	} );
+			// The editor shows the same list in its own sidebar, so check
+			// where it is.
+			await expect(
+				page
+					.getByRole( 'region', { name: 'Styles' } )
+					.getByLabel( 'Global styles revisions list' )
+			).toBeVisible();
+			await expect( page ).not.toHaveURL( /canvas=edit/ );
+		} );
+	}
 
 	test( 'should access from the site editor sidebar with a static front page', async ( {
 		admin,
