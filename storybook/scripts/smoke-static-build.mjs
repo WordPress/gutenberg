@@ -6,6 +6,9 @@ const storybookDir = path.resolve( import.meta.dirname, '..' );
 const storybookUrl = 'http://127.0.0.1:50240';
 const maxConcurrentStories = 4;
 const storyTimeout = 15_000;
+// Stories may show Gravatar images, as WordPress does for avatars. Requests to
+// these hosts do not fail the story.
+const ignoredExternalHosts = [ 'gravatar.com', 'secure.gravatar.com' ];
 /** @type {import('playwright').Browser | undefined} */
 let browser;
 let server;
@@ -28,13 +31,10 @@ try {
 	 * @type {{ entries: Record<string, { id: string, type: string, tags?: string[] }> }}
 	 */
 	const { entries } = await indexResponse.json();
-	const storyIds = Object.values( entries )
-		.filter(
-			( entry ) =>
-				entry.type === 'story' && entry.tags?.includes( 'test' )
-		)
-		.map( ( entry ) => entry.id );
-	if ( ! storyIds.length ) {
+	const stories = Object.values( entries ).filter(
+		( entry ) => entry.type === 'story' && entry.tags?.includes( 'test' )
+	);
+	if ( ! stories.length ) {
 		throw new Error(
 			'Static Storybook does not contain testable stories.'
 		);
@@ -46,21 +46,21 @@ try {
 	const failures = [];
 	let nextStoryIndex = 0;
 	let renderedStories = 0;
-	const workerCount = Math.min( maxConcurrentStories, storyIds.length );
+	const workerCount = Math.min( maxConcurrentStories, stories.length );
 
 	await Promise.all(
 		Array.from( { length: workerCount }, async () => {
 			const context = await launchedBrowser.newContext();
 
 			try {
-				while ( nextStoryIndex < storyIds.length ) {
-					const storyId = storyIds[ nextStoryIndex++ ];
+				while ( nextStoryIndex < stories.length ) {
+					const story = stories[ nextStoryIndex++ ];
 
 					try {
-						await renderStory( context, storyId );
+						await renderStory( context, story.id );
 					} catch ( error ) {
 						failures.push(
-							`${ storyId }: ${
+							`${ story.id }: ${
 								error instanceof Error
 									? error.message
 									: String( error )
@@ -71,7 +71,7 @@ try {
 					renderedStories++;
 					if ( renderedStories % 50 === 0 ) {
 						console.log(
-							`Rendered ${ renderedStories }/${ storyIds.length } static stories.`
+							`Rendered ${ renderedStories }/${ stories.length } static stories.`
 						);
 					}
 				}
@@ -90,7 +90,7 @@ try {
 	}
 
 	console.log(
-		`Rendered all ${ storyIds.length } testable stories from the static Storybook build.`
+		`Rendered all ${ stories.length } testable stories from the static Storybook build.`
 	);
 } finally {
 	await browser?.close();
@@ -98,6 +98,9 @@ try {
 }
 
 /**
+ * Renders a story. A story fails when it requests another host, unless the
+ * host is in `ignoredExternalHosts`.
+ *
  * @param {import('playwright').BrowserContext} context
  * @param {string}                              storyId
  */
@@ -109,8 +112,22 @@ async function renderStory( context, storyId ) {
 	const pageErrors = [];
 
 	page.on( 'pageerror', ( error ) => pageErrors.push( error.message ) );
+	page.on( 'request', ( request ) => {
+		const url = new URL( request.url() );
+		if (
+			[ 'http:', 'https:' ].includes( url.protocol ) &&
+			url.origin !== storybookUrl &&
+			! ignoredExternalHosts.includes( url.hostname )
+		) {
+			failedResponses.push( `External request: ${ url.href }` );
+		}
+	} );
 	page.on( 'response', ( response ) => {
-		if ( response.status() >= 400 ) {
+		// A third-party outage or rate limit must not fail the smoke test.
+		if (
+			response.status() >= 400 &&
+			new URL( response.url() ).origin === storybookUrl
+		) {
 			failedResponses.push(
 				`${ response.status() } ${ response.url() }`
 			);

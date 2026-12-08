@@ -49,10 +49,10 @@ function block_core_navigation_get_submenu_visibility( $attributes ) {
  * @return array<string, string> Navigation layout custom property declarations.
  *
  * @phpstan-return array{
- *     '--navigation-layout-justification-setting': 'flex-start'|'center'|'flex-end'|'space-between',
+ *     '--navigation-layout-justification-setting': 'flex-start'|'center'|'flex-end'|'space-between'|'space-around'|'space-evenly',
  *     '--navigation-layout-direction': 'column'|'row',
  *     '--navigation-layout-wrap': 'nowrap'|'wrap',
- *     '--navigation-layout-justify': 'initial'|'flex-start'|'center'|'flex-end'|'space-between',
+ *     '--navigation-layout-justify': 'initial'|'flex-start'|'center'|'flex-end'|'space-between'|'space-around'|'space-evenly',
  *     '--navigation-layout-align': 'flex-start'|'center'|'flex-end',
  * }
  */
@@ -62,6 +62,8 @@ function block_core_navigation_get_layout_custom_property_declarations( $layout 
 		'center'        => 'center',
 		'right'         => 'flex-end',
 		'space-between' => 'space-between',
+		'space-around'  => 'space-around',
+		'space-evenly'  => 'space-evenly',
 	);
 	$justify_content      = $layout['justifyContent'] ?? 'left';
 	if ( ! is_string( $justify_content ) || ! isset( $justification_values[ $justify_content ] ) ) {
@@ -637,6 +639,8 @@ class WP_Navigation_Block_Renderer {
 			'right'         => 'items-justified-right',
 			'center'        => 'items-justified-center',
 			'space-between' => 'items-justified-space-between',
+			'space-around'  => 'items-justified-space-around',
+			'space-evenly'  => 'items-justified-space-evenly',
 		);
 
 		$layout_class        = '';
@@ -834,7 +838,9 @@ class WP_Navigation_Block_Renderer {
 			';
 			$responsive_container_directives         = '
 				data-wp-class--has-modal-open="state.isMenuOpen"
-				data-wp-class--is-menu-open="state.isMenuOpen"
+				data-wp-class--is-menu-open="state.isMenuVisible"
+				data-wp-class--is-menu-closing="state.isMenuClosing"
+				data-wp-on--animationend="actions.handleOverlayAnimationEnd"
 				data-wp-watch="callbacks.initMenu"
 				data-wp-on--keydown="actions.handleMenuKeydown"
 				data-wp-on--focusout="actions.handleMenuFocusout"
@@ -974,6 +980,7 @@ class WP_Navigation_Block_Renderer {
 					'hover' => false,
 					'focus' => false,
 				),
+				'isClosing'       => false,
 				'type'            => 'overlay',
 				'roleAttribute'   => '',
 				'ariaLabel'       => __( 'Menu' ),
