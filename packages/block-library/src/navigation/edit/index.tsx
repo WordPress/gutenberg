@@ -1170,7 +1170,7 @@ function Navigation( {
 					<TagName
 						{ ...blockProps }
 						aria-describedby={
-							! isPlaceholder && ! isLoading
+							! isPlaceholder && ! isLoading && ref
 								? accessibleDescriptionId
 								: undefined
 						}
