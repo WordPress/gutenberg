@@ -12,6 +12,7 @@
 
 ### Bug Fixes
 
+-   Navigation: Skip the Navigation Menu accessible description when the block has no `ref`, so the editor no longer requests the whole `wp_navigation` collection ([#88231](https://github.com/WordPress/gutenberg/pull/88231)).
 -   Categories: Remove the unused `isResolvingTaxonomies` read from the taxonomy `useEntityRecords` call ([#88144](https://github.com/WordPress/gutenberg/pull/88144)).
 -   Comment Template: Key comment list items by `commentId` instead of array index ([#88126](https://github.com/WordPress/gutenberg/pull/88126)).
 -   Latest Posts: Apply the block's excerpt length setting on the front end and in the editor preview even when a theme or plugin filters `excerpt_length` ([#87521](https://github.com/WordPress/gutenberg/pull/87521)).
