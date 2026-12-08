@@ -65,6 +65,17 @@ export interface SmokeStoryIndex {
 }
 
 /**
+ * The Storybook channel that the preview exposes on its global.
+ */
+export interface StorybookPreviewGlobal {
+	__STORYBOOK_ADDONS_CHANNEL__?: {
+		last: (
+			eventName: string
+		) => [ { storyId?: string; status?: string } ] | undefined;
+	};
+}
+
+/**
  * The parts of the Storybook index that the sidebar check reads.
  */
 export interface SidebarStoryIndex {

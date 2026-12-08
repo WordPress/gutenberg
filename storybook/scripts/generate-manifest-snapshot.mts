@@ -144,7 +144,7 @@ assert(
 	`No components found in ${ MANIFEST_PATH }. Manifest shape may have changed.`
 );
 
-const componentsByName = new Map();
+const componentsByName = new Map< string, WPCombinedComponent >();
 const missingDescriptions = new Set< string >();
 
 for ( const component of Object.values( components ) ) {

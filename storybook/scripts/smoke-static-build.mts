@@ -2,7 +2,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import type { BrowserContext } from 'playwright';
 import { preview } from 'vite';
-import type { SmokeStoryIndex } from './types';
+import type { SmokeStoryIndex, StorybookPreviewGlobal } from './types';
 
 const storybookDir = path.resolve( import.meta.dirname, '..' );
 const storybookUrl = 'http://127.0.0.1:50240';
@@ -144,9 +144,8 @@ async function renderStory( context: BrowserContext, storyId: string ) {
 
 		const storyResult = await page.waitForFunction(
 			( expectedStoryId ) => {
-				const channel =
-					// @ts-expect-error Storybook exposes its channel on the preview global.
-					globalThis.__STORYBOOK_ADDONS_CHANNEL__;
+				const channel = ( globalThis as StorybookPreviewGlobal )
+					.__STORYBOOK_ADDONS_CHANNEL__;
 				const result = channel?.last( 'storyFinished' )?.[ 0 ];
 
 				if ( result?.storyId !== expectedStoryId ) {
