@@ -653,12 +653,6 @@ export function renderHTML(
 		);
 		return false;
 	}
-	if ( nodes.some( ( node ) => hasManagedRouterRegion( node ) ) ) {
-		warn(
-			'renderHTML(): markup contains a router region the router already manages. Use router navigation to update that region.'
-		);
-		return false;
-	}
 	if ( ! island ) {
 		// No island around the container. If the HTML itself carries
 		// interactive islands, adopt them: place the parsed nodes per `mode`
