@@ -240,7 +240,6 @@ export default function EditorInterface( {
 							setEntitiesSavedStatesCallback as () => void
 						}
 						customSaveButton={ customSaveButton }
-						// @ts-expect-error Bug: Header does not declare forceDisableBlockTools in its props.
 						forceDisableBlockTools={ forceDisableBlockTools }
 					/>
 				)
