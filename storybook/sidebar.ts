@@ -2,10 +2,16 @@
  * Provides sidebar configuration options.
  * See https://storybook.js.org/docs/configure/features-and-behavior
  */
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { createElement, useMemo } from 'react';
 import { useStorybookApi } from 'storybook/manager-api';
 import { styled } from 'storybook/theming';
+import type {
+	API_HashEntry as HashEntry,
+	API_LeafEntry as LeafEntry,
+} from 'storybook/internal/types';
 import badges from './badges';
+import type { SidebarItem, SidebarLabelProps } from './types';
 
 const Wrapper = styled.span( {
 	flexGrow: 1,
@@ -25,7 +31,7 @@ const Icon = styled.span( {
 
 // Storybook treats slashes as hierarchy separators, so story titles use
 // internal keys and the sidebar restores the exact npm package names.
-const PACKAGE_LABELS = {
+const PACKAGE_LABELS: Record< string, string > = {
 	'@wordpress-ui': '@wordpress/ui',
 	'@wordpress-components': '@wordpress/components',
 };
@@ -34,11 +40,11 @@ const PACKAGE_LABELS = {
  * Fetches tags from the Storybook API, and returns Icon
  * elements for any that have matching badge data
  */
-function useIcons( item ) {
+function useIcons( item: SidebarItem ) {
 	const api = useStorybookApi();
 
 	return useMemo( () => {
-		let data = {};
+		let data: Partial< LeafEntry > = {};
 
 		if ( item.type === 'component' && item.children?.length ) {
 			data = api.getData( item.children[ 0 ] ) ?? {};
@@ -66,7 +72,7 @@ function useIcons( item ) {
 /**
  * Renders the item name and any associated badge icons.
  */
-function Label( { item } ) {
+function Label( { item }: SidebarLabelProps ) {
 	const iconSet = useIcons( item );
 	const title = createElement(
 		Title,
@@ -80,7 +86,7 @@ function Label( { item } ) {
 
 export default {
 	// Renders an icon for each tag that has a badge definition
-	renderLabel: ( item ) => createElement( Label, { item } ),
+	renderLabel: ( item: HashEntry ) => createElement( Label, { item } ),
 
 	// Renders sections as collapsed by default
 	showRoots: false,

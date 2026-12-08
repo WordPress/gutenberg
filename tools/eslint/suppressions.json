@@ -2544,11 +2544,6 @@
 			"count": 1
 		}
 	},
-	"storybook/badges.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"storybook/decorators/with-global-css.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2570,11 +2565,6 @@
 			"count": 1
 		},
 		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/manager.js": {
-		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
@@ -2607,11 +2597,6 @@
 		}
 	},
 	"storybook/scripts/validate-sidebar.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"storybook/sidebar.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -2694,11 +2679,6 @@
 		}
 	},
 	"storybook/stories/playground/zoom-out/pattern.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"storybook/theme.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
