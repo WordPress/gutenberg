@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { chromium } from 'playwright';
+import type { BrowserContext } from 'playwright';
 import { preview } from 'vite';
+import type { SmokeStoryIndex } from './types';
 
 const storybookDir = path.resolve( import.meta.dirname, '..' );
 const storybookUrl = 'http://127.0.0.1:50240';
@@ -9,7 +11,6 @@ const storyTimeout = 15_000;
 // Stories may show Gravatar images, as WordPress does for avatars. Requests to
 // these hosts do not fail the story.
 const ignoredExternalHosts = [ 'gravatar.com', 'secure.gravatar.com' ];
-/** @type {import('playwright').Browser | undefined} */
 let browser;
 let server;
 
@@ -27,10 +28,7 @@ try {
 		);
 	}
 
-	/**
-	 * @type {{ entries: Record<string, { id: string, type: string, tags?: string[] }> }}
-	 */
-	const { entries } = await indexResponse.json();
+	const { entries }: SmokeStoryIndex = await indexResponse.json();
 	const stories = Object.values( entries ).filter(
 		( entry ) => entry.type === 'story' && entry.tags?.includes( 'test' )
 	);
@@ -42,8 +40,7 @@ try {
 
 	const launchedBrowser = await chromium.launch( { headless: true } );
 	browser = launchedBrowser;
-	/** @type {string[]} */
-	const failures = [];
+	const failures: string[] = [];
 	let nextStoryIndex = 0;
 	let renderedStories = 0;
 	const workerCount = Math.min( maxConcurrentStories, stories.length );
@@ -101,15 +98,13 @@ try {
  * Renders a story. A story fails when it requests another host, unless the
  * host is in `ignoredExternalHosts`.
  *
- * @param {import('playwright').BrowserContext} context
- * @param {string}                              storyId
+ * @param context
+ * @param storyId
  */
-async function renderStory( context, storyId ) {
+async function renderStory( context: BrowserContext, storyId: string ) {
 	const page = await context.newPage();
-	/** @type {string[]} */
-	const failedResponses = [];
-	/** @type {string[]} */
-	const pageErrors = [];
+	const failedResponses: string[] = [];
+	const pageErrors: string[] = [];
 
 	page.on( 'pageerror', ( error ) => pageErrors.push( error.message ) );
 	page.on( 'request', ( request ) => {
@@ -148,10 +143,9 @@ async function renderStory( context, storyId ) {
 		}
 
 		const storyResult = await page.waitForFunction(
-			/** @param {string} expectedStoryId */
 			( expectedStoryId ) => {
 				const channel =
-					/** @type {{ last: (eventName: string) => [{ storyId?: string, status?: string }] | undefined } | undefined} */ // @ts-expect-error Storybook exposes its channel on the preview global.
+					// @ts-expect-error Storybook exposes its channel on the preview global.
 					globalThis.__STORYBOOK_ADDONS_CHANNEL__;
 				const result = channel?.last( 'storyFinished' )?.[ 0 ];
 
