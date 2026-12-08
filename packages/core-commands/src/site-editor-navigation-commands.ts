@@ -5,7 +5,7 @@ import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { post, page, layout, symbolFilled, backup } from '@wordpress/icons';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
-import { addQueryArgs, getPath } from '@wordpress/url';
+import { addQueryArgs, getPath, getQueryArg } from '@wordpress/url';
 import { useDebounce } from '@wordpress/compose';
 import { decodeEntities } from '@wordpress/html-entities';
 import type { CommandConfig, CommandLoaderHook } from '@wordpress/commands';
@@ -507,6 +507,11 @@ const getGlobalStylesOpenRevisionsCommands = () =>
 	function useGlobalStylesOpenRevisionsCommands() {
 		const history = useHistory();
 		const isSiteEditor = isInSiteEditor();
+		// In the classic site editor's edit mode, edit-site offers this command
+		// instead, to open revisions in the editor's own Styles sidebar.
+		const isClassicSiteEditorEditMode =
+			!! getPath( window.location.href )?.includes( 'site-editor.php' ) &&
+			getQueryArg( window.location.href, 'canvas' ) === 'edit';
 		const { hasRevisions, isBlockBasedTheme } = useSelect( ( select ) => {
 			const {
 				getEntityRecord,
@@ -528,7 +533,11 @@ const getGlobalStylesOpenRevisionsCommands = () =>
 		}, [] );
 
 		const commands = useMemo< CommandConfig[] >( () => {
-			if ( ! hasRevisions || ! isBlockBasedTheme ) {
+			if (
+				! hasRevisions ||
+				! isBlockBasedTheme ||
+				isClassicSiteEditorEditMode
+			) {
 				return [];
 			}
 
@@ -554,7 +563,13 @@ const getGlobalStylesOpenRevisionsCommands = () =>
 					},
 				},
 			];
-		}, [ history, hasRevisions, isSiteEditor, isBlockBasedTheme ] );
+		}, [
+			history,
+			hasRevisions,
+			isSiteEditor,
+			isBlockBasedTheme,
+			isClassicSiteEditorEditMode,
+		] );
 
 		return {
 			isLoading: false,

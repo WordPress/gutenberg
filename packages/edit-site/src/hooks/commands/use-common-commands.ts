@@ -1,13 +1,16 @@
 import { useMemo } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __, isRTL } from '@wordpress/i18n';
-import { rotateLeft, rotateRight, help } from '@wordpress/icons';
+import { rotateLeft, rotateRight, help, backup } from '@wordpress/icons';
 import { useCommandLoader } from '@wordpress/commands';
 import type { CommandConfig } from '@wordpress/commands';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as coreStore } from '@wordpress/core-data';
-import { privateApis as editorPrivateApis } from '@wordpress/editor';
+import {
+	store as editorStore,
+	privateApis as editorPrivateApis,
+} from '@wordpress/editor';
 import { unlock } from '../../lock-unlock';
 import { store as editSiteStore } from '../../store';
 
@@ -95,6 +98,64 @@ const getGlobalStylesResetCommands = () =>
 		};
 	};
 
+// Outside edit mode, `@wordpress/core-commands` offers this command and opens
+// revisions in the Styles panel.
+const getGlobalStylesOpenRevisionsInEditorCommands = () =>
+	function useGlobalStylesOpenRevisionsInEditorCommands() {
+		const { openGeneralSidebar } = unlock( useDispatch( editSiteStore ) );
+		const { setStylesPath } = unlock( useDispatch( editorStore ) );
+		const { query } = useLocation();
+		const isEditMode = query.canvas === 'edit';
+		const history = useHistory();
+		const hasRevisions = useSelect( ( select ) => {
+			const { getEntityRecord, __experimentalGetCurrentGlobalStylesId } =
+				select( coreStore );
+			const globalStylesId = __experimentalGetCurrentGlobalStylesId();
+			const globalStyles = globalStylesId
+				? getEntityRecord( 'root', 'globalStyles', globalStylesId )
+				: undefined;
+
+			return !! globalStyles?._links?.[ 'version-history' ]?.[ 0 ]?.count;
+		}, [] );
+
+		const commands = useMemo< CommandConfig[] >( () => {
+			if ( ! hasRevisions || ! isEditMode ) {
+				return [];
+			}
+
+			return [
+				{
+					name: 'core/edit-site/open-styles-revisions',
+					label: __( 'Open style revisions' ),
+					icon: backup,
+					callback: ( { close } ) => {
+						close();
+						// The editor only has its Styles sidebar for some
+						// documents. On the Styles route it always does.
+						history.navigate( '/styles?canvas=edit', {
+							transition: 'canvas-mode-edit-transition',
+						} );
+						// Select revisions before opening the sidebar, which
+						// resets its navigation as it opens.
+						setStylesPath( '/revisions' );
+						openGeneralSidebar( 'edit-site/global-styles' );
+					},
+				},
+			];
+		}, [
+			history,
+			openGeneralSidebar,
+			setStylesPath,
+			hasRevisions,
+			isEditMode,
+		] );
+
+		return {
+			isLoading: false,
+			commands,
+		};
+	};
+
 export function useCommonCommands() {
 	useCommandLoader( {
 		name: 'core/edit-site/toggle-styles-welcome-guide',
@@ -104,5 +165,10 @@ export function useCommonCommands() {
 	useCommandLoader( {
 		name: 'core/edit-site/reset-global-styles',
 		hook: getGlobalStylesResetCommands(),
+	} );
+
+	useCommandLoader( {
+		name: 'core/edit-site/open-styles-revisions-in-editor',
+		hook: getGlobalStylesOpenRevisionsInEditorCommands(),
 	} );
 }

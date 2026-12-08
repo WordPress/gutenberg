@@ -202,6 +202,31 @@ test.describe( 'Style Revisions', () => {
 		} );
 	}
 
+	test( 'should open in the editor sidebar from the command palette in the editor', async ( {
+		page,
+		pageUtils,
+	} ) => {
+		test.skip(
+			isSiteEditorV2,
+			'Only the v1 site editor opens revisions in its editor sidebar.'
+		);
+
+		await pageUtils.pressKeys( 'primary+k' );
+		await page.keyboard.type( 'style revisions' );
+		const option = page.getByRole( 'option', {
+			name: 'Open style revisions',
+		} );
+		await expect( option ).toHaveCount( 1 );
+		await option.click();
+
+		await expect(
+			page
+				.getByRole( 'region', { name: 'Editor settings' } )
+				.getByLabel( 'Global styles revisions list' )
+		).toBeVisible();
+		await expect( page ).toHaveURL( /canvas=edit/ );
+	} );
+
 	test( 'should access from the site editor sidebar with a static front page', async ( {
 		admin,
 		editor,
