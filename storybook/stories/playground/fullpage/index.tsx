@@ -20,7 +20,9 @@ export default function EditorFullPage( { direction = 'ltr' }: EditorProps ) {
 		style.textContent = styles;
 		document.head.appendChild( style );
 
-		return ( () => document.head.removeChild( style ) ) as () => void;
+		return () => {
+			document.head.removeChild( style );
+		};
 	}, [] );
 
 	return (
