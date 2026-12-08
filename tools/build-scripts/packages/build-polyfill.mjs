@@ -122,6 +122,8 @@ async function bundle( { modules, banner, file, minify } ) {
 			file,
 			format: 'iife',
 			minify,
+			// Only bundlers read the annotations, and this is a final asset.
+			comments: { annotation: false },
 			// The `;` keeps the IIFE from calling the end of a script that
 			// WordPress concatenates before this one.
 			postBanner: `${ banner }\n;`,
