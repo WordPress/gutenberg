@@ -143,14 +143,14 @@
 		// Parent selector dot divider
 		&::after {
 			align-items: center;
-			background-color: var(--wpds-color-stroke-surface-neutral-strong);
+			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-strong);
 			border-radius: 100%;
 			content: "";
 			display: inline-flex;
-			height: 2px;
+			height: 0;
 			position: absolute;
 			top: $grid-unit-20 - $border-width;
-			width: 2px;
+			width: 0;
 		}
 	}
 }
