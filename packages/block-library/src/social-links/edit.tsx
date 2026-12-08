@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { useEffect } from '@wordpress/element';
+import { store as blocksStore } from '@wordpress/blocks';
 import {
 	useInnerBlocksProps,
 	useBlockProps,
@@ -12,15 +13,18 @@ import {
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import {
+	PanelBody,
 	ToggleControl,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { SelectControl } from '@wordpress/ui';
+import { InputControl, SelectControl, Stack } from '@wordpress/ui';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import { getSocialService } from '../social-link/social-list';
+import type { SocialLinkAttributes } from '../social-link/types';
 import {
 	getActiveIconSize,
 	getUpdatedIconSizeAttributes,
@@ -60,6 +64,7 @@ export function SocialLinksEdit(
 
 	const {
 		hasSocialIcons,
+		innerBlocks,
 		hasSelectedChild,
 		selectedStyleState,
 		hasSelectedStyleState,
@@ -67,12 +72,14 @@ export function SocialLinksEdit(
 		( select ) => {
 			const {
 				getBlockCount,
+				getBlocks,
 				hasSelectedInnerBlock,
 				getSelectedBlockStyleState,
 				hasSelectedBlockStyleState,
 			} = select( blockEditorStore );
 			return {
 				hasSocialIcons: getBlockCount( clientId ) > 0,
+				innerBlocks: getBlocks( clientId ),
 				hasSelectedChild: hasSelectedInnerBlock( clientId ),
 				selectedStyleState: getSelectedBlockStyleState( clientId ),
 				hasSelectedStyleState: hasSelectedBlockStyleState( clientId ),
@@ -80,6 +87,11 @@ export function SocialLinksEdit(
 		},
 		[ clientId ]
 	);
+
+	const socialLinks = innerBlocks.filter(
+		( block ) => block.name === 'core/social-link'
+	);
+	const { getActiveBlockVariation } = useSelect( blocksStore );
 
 	const isViewportStyleState = ( selectedStyleState?.viewport &&
 		selectedStyleState.viewport !== 'default' ) as boolean | undefined;
@@ -103,7 +115,7 @@ export function SocialLinksEdit(
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
-	const { __unstableMarkNextChangeAsNotPersistent } =
+	const { __unstableMarkNextChangeAsNotPersistent, updateBlockAttributes } =
 		useDispatch( blockEditorStore );
 
 	// Remove icon background color when logos only style is selected or
@@ -317,6 +329,51 @@ export function SocialLinksEdit(
 						</>
 					) }
 				</ToolsPanel>
+				{ ! isViewportStyleState && socialLinks.length > 0 && (
+					<PanelBody title={ __( 'Social links' ) }>
+						<Stack direction="column" gap="lg">
+							{ socialLinks.map( ( block ) => {
+								const { label, url } =
+									block.attributes as SocialLinkAttributes;
+								const service = getSocialService(
+									getActiveBlockVariation(
+										block.name,
+										block.attributes
+									)
+								);
+								return (
+									<InputControl
+										key={ block.clientId }
+										label={ sprintf(
+											/* translators: %s: Name of a social icon. */
+											__( '%s link' ),
+											label?.trim() || service.label
+										) }
+										value={ url ?? '' }
+										inputMode="url"
+										description={
+											! url?.trim()
+												? __(
+														'Add a link to show this icon on your site.'
+													)
+												: undefined
+										}
+										onValueChange={ ( value ) =>
+											updateBlockAttributes(
+												block.clientId,
+												{
+													url: value.trim()
+														? value
+														: '',
+												}
+											)
+										}
+									/>
+								);
+							} ) }
+						</Stack>
+					</PanelBody>
+				) }
 			</InspectorControls>
 			{ showColorControls && (
 				<InspectorControls group="color">
