@@ -1546,6 +1546,45 @@ class WP_Block_Supports_Layout_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests that the container query of a responsive grid child uses the unit of the
+	 * parent minimumColumnWidth, however its number is written.
+	 *
+	 * @dataProvider data_gutenberg_get_child_layout_style_rules_container_query_unit
+	 *
+	 * @covers ::gutenberg_get_child_layout_style_rules
+	 *
+	 * @param string $minimum_column_width Parent minimumColumnWidth.
+	 * @param string $expected_rules_group Expected container query.
+	 */
+	public function test_gutenberg_get_child_layout_style_rules_container_query_unit( $minimum_column_width, $expected_rules_group ) {
+		$actual_output = gutenberg_get_child_layout_style_rules(
+			'.wp-container-content-test',
+			array( 'columnSpan' => 2 ),
+			array( 'minimumColumnWidth' => $minimum_column_width ),
+			null
+		);
+
+		$this->assertContains( $expected_rules_group, array_column( $actual_output, 'rules_group' ) );
+	}
+
+	/**
+	 * Data provider for test_gutenberg_get_child_layout_style_rules_container_query_unit().
+	 *
+	 * @return array
+	 */
+	public function data_gutenberg_get_child_layout_style_rules_container_query_unit() {
+		return array(
+			'rem'                     => array( '12rem', '@container (max-width: 25.5rem )' ),
+			'px'                      => array( '200px', '@container (max-width: 424px )' ),
+			'px with trailing zero'   => array( '200.0px', '@container (max-width: 424px )' ),
+			'em without leading zero' => array( '.5em', '@container (max-width: 2.5em )' ),
+			'unsupported unit'        => array( '12vw', '@container (max-width: 25.5rem )' ),
+			'no unit'                 => array( '12', '@container (max-width: 25.5rem )' ),
+			'no number'               => array( 'calc(10px + 1rem)', '@container (max-width: 25.5rem )' ),
+		);
+	}
+
+	/**
 	 * Tests that layout classname generation does not fatal when the layout type,
 	 * orientation, or justifyContent attributes are not strings.
 	 *
