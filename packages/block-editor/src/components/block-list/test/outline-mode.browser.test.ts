@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it } from 'vitest';
-// @ts-expect-error Vite loads the stylesheet in browser tests, which TypeScript cannot resolve.
 import '../content.scss';
 
 afterEach( () => {
