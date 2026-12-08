@@ -362,7 +362,7 @@ After the prebuild step, the package will be built into its final form via the r
 
 This package ships the `wp-package-theme` [agent skill](https://agentskills.io/) in its `skills` directory. It guides AI coding agents in projects that use the package: choosing design tokens with a reference of every token, replacing legacy color variables, and using `ThemeProvider`.
 
-Agents read skills only from their own skills directory, so your package manager or a helper tool has to link it there. See [Using with AI: Skills](https://wordpress.github.io/gutenberg/?path=/docs/design-system-using-with-ai-skills--docs) for how to set this up.
+Agents read skills only from their own skills directory, so your package manager or a helper tool has to link it there.
 
 ## Contributing to this package
 
