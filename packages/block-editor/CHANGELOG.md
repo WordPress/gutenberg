@@ -27,6 +27,10 @@
 
 -   Grid layout: Use `Text` from `@wordpress/ui` for the minimum column width help text ([#85280](https://github.com/WordPress/gutenberg/pull/85280)).
 
+### Internal
+
+-   MediaReplaceFlow: Use `Text` from `@wordpress/ui` for the "Current media URL:" label ([#85284](https://github.com/WordPress/gutenberg/pull/85284)).
+
 ## 20.2.0 (2026-12-02)
 
 ### New Features
