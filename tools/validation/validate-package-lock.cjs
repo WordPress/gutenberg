@@ -14,8 +14,7 @@ const result = spawnSync(
 		'ls',
 		'--all',
 		'--package-lock-only',
-		// Unicode tree characters cannot appear in a package name.
-		'--unicode',
+		'--json',
 	],
 	{
 		cwd: path.resolve( __dirname, '../..' ),
@@ -33,29 +32,67 @@ if ( result.error ) {
 }
 
 if ( result.status !== 0 ) {
-	const problems = new Set();
-	for ( const line of result.stdout.split( /\r?\n/ ) ) {
-		// Invalid entries and missing dependencies fail; missing optional ones do not.
-		if (
-			line.includes( ' invalid: ' ) ||
-			line.includes( 'UNMET DEPENDENCY ' )
-		) {
-			problems.add(
-				line.replace( /^[│├└─┬ ]+/, '' ).replace( ' deduped ', ' ' )
-			);
-		}
+	let tree;
+	try {
+		tree = JSON.parse( result.stdout );
+	} catch ( error ) {
+		console.error(
+			`Could not parse the output of \`npm ls --all --package-lock-only --json\`: ${ error.message }`
+		);
+		process.exit( result.status ?? 1 );
 	}
 
-	if ( problems.size === 0 ) {
+	// Maps `package@version` to the set of `"range" from location` items it fails.
+	const invalid = new Map();
+	const missing = new Set();
+	const visit = ( dependencies ) => {
+		for ( const [ name, node ] of Object.entries( dependencies ?? {} ) ) {
+			// npm joins items with ", " and writes each range as a JSON string.
+			if ( typeof node.invalid === 'string' ) {
+				const id = `${ name }@${ node.version }`;
+				const items = invalid.get( id ) ?? new Set();
+				const matches = node.invalid.match(
+					/"(?:[^"\\]|\\.)*" from .+?(?=, "|$)/g
+				);
+				// An `invalid` string that does not split into items prints whole.
+				if ( matches?.join( ', ' ) === node.invalid ) {
+					matches.forEach( ( item ) => items.add( item ) );
+				} else {
+					items.add( node.invalid );
+				}
+				invalid.set( id, items );
+			}
+			// npm does not mark a missing optional dependency `missing`.
+			if ( node.missing ) {
+				for ( const problem of node.problems ?? [] ) {
+					if ( problem.startsWith( 'missing: ' ) ) {
+						missing.add( problem );
+					}
+				}
+			}
+			visit( node.dependencies );
+		}
+	};
+	visit( tree.dependencies );
+
+	const problems = [
+		...[ ...invalid ].map(
+			( [ id, items ] ) =>
+				`${ id } invalid: ${ [ ...items ].join( ', ' ) }`
+		),
+		...missing,
+	];
+
+	if ( problems.length === 0 ) {
 		console.error( '`npm ls --all --package-lock-only` failed.' );
 		process.exit( result.status ?? 1 );
 	}
 
 	console.error( `
 package-lock.json does not satisfy these dependencies. An invalid entry
-names the range it fails and the package that requires it:
+lists each range it fails and the package that requires that range:
 
-${ [ ...problems ].join( '\n' ) }
+${ problems.join( '\n' ) }
 
 To fix, run \`npm update <package> --package-lock-only --ignore-scripts\` for
 each missing or invalid package, or for the package that requires it, until
