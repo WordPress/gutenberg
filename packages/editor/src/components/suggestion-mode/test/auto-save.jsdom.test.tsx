@@ -594,6 +594,127 @@ describe( 'SuggestionAutoSave', () => {
 		expect( createSuggestion ).not.toHaveBeenCalled();
 	} );
 
+	describe( 'a hinted note that has to be fetched', () => {
+		const hinted = () =>
+			heading( 'Hi', {
+				metadata: {
+					suggestion: {
+						type: 'pending-attributes',
+						authorId: ME,
+						after: { level: 3 },
+						commentId: 99,
+					},
+				},
+			} );
+		const answerNote = ( answer: () => Promise< unknown > ) =>
+			apiFetch.setFetchHandler( ( options ) =>
+				options.path?.startsWith( '/wp/v2/comments/99' )
+					? answer()
+					: new Promise( () => {} )
+			);
+		// A resolver starts on a timer, and the lookup settles over a few
+		// turns of the promise queue.
+		async function settle() {
+			for ( let i = 0; i < 10; i++ ) {
+				await act( async () => {
+					vi.advanceTimersByTime( 1 );
+				} );
+				await flushPromises();
+			}
+		}
+
+		afterEach( () => {
+			apiFetch.setFetchHandler( () => new Promise( () => {} ) );
+		} );
+
+		it( 'saves to the note once it has loaded', async () => {
+			updateSuggestion.mockResolvedValue( { id: 99 } );
+			let load!: ( note: unknown ) => void;
+			answerNote(
+				() =>
+					new Promise( ( resolve ) => {
+						load = resolve;
+					} )
+			);
+			const block = hinted();
+			const { registry } = renderWith( 'suggest', [ block ] );
+
+			propose( registry, block.clientId, { level: 4 } );
+			await pastDebounce();
+			await settle();
+			expect( updateSuggestion ).not.toHaveBeenCalled();
+
+			// The note arrives with no further edit to the block.
+			await act( async () => {
+				// Core-data reads a single record off the raw response.
+				load( {
+					headers: new Headers(),
+					json: async () => ( {
+						id: 99,
+						post: POST_ID,
+						author: ME,
+						type: 'note',
+						status: 'hold',
+						meta: { _wp_suggestion_status: 'pending' },
+					} ),
+				} );
+			} );
+			await settle();
+
+			expect( updateSuggestion ).toHaveBeenCalledTimes( 1 );
+			expect( updateSuggestion ).toHaveBeenCalledWith(
+				expect.objectContaining( { commentId: 99 } )
+			);
+			expect( createSuggestion ).not.toHaveBeenCalled();
+		} );
+
+		it( 'opens a fresh note when the hinted one is gone', async () => {
+			createSuggestion.mockResolvedValue( { id: 43 } );
+			// The raw response, which is what such a request rejects with.
+			answerNote( () => Promise.reject( { status: 404 } ) );
+			const block = hinted();
+			const { registry } = renderWith( 'suggest', [ block ] );
+
+			propose( registry, block.clientId, { level: 4 } );
+			await pastDebounce();
+			await settle();
+
+			expect( createSuggestion ).toHaveBeenCalledTimes( 1 );
+			expect( updateSuggestion ).not.toHaveBeenCalled();
+			expect( markerOf( registry, block.clientId ).commentId ).toBe( 43 );
+		} );
+
+		it( 'tries again when the lookup fails for a passing reason', async () => {
+			createSuggestion.mockResolvedValue( { id: 43 } );
+			let lookups = 0;
+			answerNote( () => {
+				lookups++;
+				return Promise.reject( {
+					code: 'fetch_error',
+					message: 'Offline.',
+				} );
+			} );
+			const block = hinted();
+			const { registry } = renderWith( 'suggest', [ block ] );
+
+			propose( registry, block.clientId, { level: 4 } );
+			await pastDebounce();
+			await settle();
+			expect( lookups ).toBe( 1 );
+
+			await act( async () => {
+				vi.advanceTimersByTime( 5000 );
+			} );
+			await settle();
+
+			// The note may well be there: it is asked for again, and no
+			// second one is opened.
+			expect( lookups ).toBe( 2 );
+			expect( createSuggestion ).not.toHaveBeenCalled();
+			expect( updateSuggestion ).not.toHaveBeenCalled();
+		} );
+	} );
+
 	it( 'never saves a marker with no recorded author as the current user’s', async () => {
 		// Anyone who can edit the post can plant a marker in its content.
 		const block = heading( 'Hi', {
