@@ -1302,40 +1302,6 @@
 			"count": 1
 		}
 	},
-	"packages/customize-widgets/src/filters/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/filters/move-to-sidebar.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/filters/replace-media-upload.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/filters/wide-widget-display.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/data/src/components/use-select/index.ts": {
 		"react-hooks/refs": {
 			"count": 2

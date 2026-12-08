@@ -56,6 +56,8 @@ export type SidebarWidgetUpdate = Partial< SidebarWidget > & {
  * A setting of the Customizer.
  */
 export interface CustomizeSetting< Value > {
+	(): Value;
+	( value: Value ): void;
 	id: string;
 	get: () => Value;
 	set: ( value: Value ) => void;
@@ -198,6 +200,10 @@ export interface CustomizeAPI {
 		each: ( callback: ( section: CustomizeSection ) => void ) => void;
 	};
 	sectionConstructor: Record< string, typeof CustomizeSection >;
+	control: {
+		each: ( callback: ( control: CustomizeControl ) => void ) => void;
+	};
+	controlConstructor: Record< string, typeof CustomizeControl >;
 	Widgets: {
 		availableWidgets: {
 			findWhere: ( attributes: {
@@ -205,6 +211,7 @@ export interface CustomizeAPI {
 			} ) => WidgetModel | undefined;
 		};
 		data: {
+			availableWidgets: Array< { id_base: string; is_wide?: boolean } >;
 			selectiveRefreshableWidgets: Record< string, boolean >;
 		};
 	};
@@ -224,6 +231,7 @@ export interface CustomizeWindow {
  */
 export interface SidebarControl {
 	id: string;
+	params: CustomizeControl[ 'params' ];
 	/**
 	 * The jQuery collection with the element of the control.
 	 */
