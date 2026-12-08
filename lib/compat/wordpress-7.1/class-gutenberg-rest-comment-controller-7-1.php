@@ -38,6 +38,7 @@ if ( class_exists( 'Gutenberg_REST_Comment_Controller_7_2' ) && ! class_exists( 
 		 * Validates an incoming request's `_wp_suggestion` meta before any
 		 * storage happens:
 		 *
+		 *  - The payload must be a string.
 		 *  - The payload must be within the allowed byte budget. Truncating
 		 *    arbitrary JSON corrupts the payload, so we reject with a 413.
 		 *  - The payload must decode to a JSON object. Storing garbage would
@@ -53,8 +54,14 @@ if ( class_exists( 'Gutenberg_REST_Comment_Controller_7_2' ) && ! class_exists( 
 				return true;
 			}
 			$value = $meta['_wp_suggestion'];
+			// The meta schema refuses this too, but only once the note is
+			// inserted, and a non-empty value lets a note have no content.
 			if ( ! is_string( $value ) ) {
-				return true;
+				return new WP_Error(
+					'rest_suggestion_invalid_type',
+					__( 'Suggestion payload must be a string.', 'gutenberg' ),
+					array( 'status' => 400 )
+				);
 			}
 			// Measured raw and as stored: filtering can grow the payload.
 			if (
