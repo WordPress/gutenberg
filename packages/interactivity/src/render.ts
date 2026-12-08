@@ -436,14 +436,11 @@ const hasInlineHandler = ( root: ParentNode ): boolean => {
  * before anything is inserted or hydrated. Markers inside inert
  * `data-wp-html` content do not count, matching router discovery.
  *
- * @param node     The parsed node to inspect.
- * @param inInert  Whether an ancestor owns inert `data-wp-html` content.
+ * @param node    The parsed node to inspect.
+ * @param inInert Whether an ancestor owns inert `data-wp-html` content.
  * @return Whether the subtree contains a managed router region.
  */
-const hasManagedRouterRegion = (
-	node: Node,
-	inInert = false
-): boolean => {
+const hasManagedRouterRegion = ( node: Node, inInert = false ): boolean => {
 	if ( ! ( node instanceof Element ) ) {
 		return false;
 	}
@@ -466,7 +463,9 @@ const hasManagedRouterRegion = (
 		}
 	}
 	const children =
-		node instanceof HTMLTemplateElement ? node.content.childNodes : node.childNodes;
+		node instanceof HTMLTemplateElement
+			? node.content.childNodes
+			: node.childNodes;
 	return Array.from( children ).some( ( child ) =>
 		hasManagedRouterRegion( child, inert )
 	);

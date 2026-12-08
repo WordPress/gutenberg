@@ -501,7 +501,9 @@ describe( 'local edits that would remove a router region', () => {
 				mode: 'inner',
 			} )
 		).toBe( true );
-		expect( document.querySelector( '[data-testid="new"]' ) ).not.toBeNull();
+		expect(
+			document.querySelector( '[data-testid="new"]' )
+		).not.toBeNull();
 	} );
 
 	it( 'rejects markup for a router region the router already manages', async () => {
@@ -533,8 +535,8 @@ describe( 'local edits that would remove a router region', () => {
 		const markup = `<div data-testid="inserted" data-wp-router-region="${ regionId }"><p>inserted</p></div>`;
 
 		expect( renderHTML( sink, markup, { mode: 'inner' } ) ).toBe( true );
-		expect( sink.querySelector( '[data-testid="inserted"]' ) ).toHaveTextContent(
-			'inserted'
-		);
+		expect(
+			sink.querySelector( '[data-testid="inserted"]' )
+		).toHaveTextContent( 'inserted' );
 	} );
 } );
