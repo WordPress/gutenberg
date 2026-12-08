@@ -32,7 +32,7 @@ export default function Edit( {
 	const blockProps = useBlockProps();
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
-	let [ date ] = useEntityProp< string >(
+	const [ date ] = useEntityProp< string >(
 		'root',
 		'comment',
 		'date',
@@ -84,20 +84,15 @@ export default function Edit( {
 		</InspectorControls>
 	);
 
-	if ( ! commentId || ! date ) {
-		date = _x( 'Comment Date', 'block title' );
-	}
-
 	let commentDate =
-		// @ts-expect-error Bug: the comment date is a string, so it is never a `Date`.
-		date instanceof Date ? (
+		commentId && date ? (
 			<time dateTime={ dateI18n( 'c', date ) }>
 				{ format === 'human-diff'
 					? humanTimeDiff( date )
 					: dateI18n( format || siteFormat, date ) }
 			</time>
 		) : (
-			<time>{ date }</time>
+			<time>{ _x( 'Comment Date', 'block title' ) }</time>
 		);
 
 	if ( isLink ) {

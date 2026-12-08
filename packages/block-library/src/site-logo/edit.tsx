@@ -241,7 +241,7 @@ const SiteLogo = ( {
 	// Support the previous location for the Site Icon settings. To be removed
 	// when the required WP core version for Gutenberg is >= 6.5.0.
 	const shouldUseNewUrl = ! (
-		window as unknown as {
+		window as {
 			__experimentalUseCustomizerSiteLogoUrl?: boolean;
 		}
 	 )?.__experimentalUseCustomizerSiteLogoUrl;
@@ -578,7 +578,6 @@ export default function LogoEdit( {
 			<MediaReplaceFlow
 				{ ...mediaReplaceFlowProps }
 				allowedTypes={ ALLOWED_MEDIA_TYPES }
-				variant="toolbar"
 			/>
 		</BlockControls>
 	);
