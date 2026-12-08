@@ -77,6 +77,13 @@ export const replaceRegion = ( node: Element, vdom: ComponentChild ): void => {
 	const fragment = getRegionRootFragment( node );
 	const parent = node.parentElement!;
 	const previous = node.previousSibling;
+	// Preact removes the old node before inserting the replacement. Move the
+	// fragment's insertion point to the old node's current position first:
+	// the sibling captured at fragment creation can already be detached by a
+	// replacement of a neighboring island.
+	(
+		fragment as { setInsertionPoint?: ( next: Node | null ) => void }
+	 ).setInsertionPoint?.( node.nextSibling );
 	render( vdom, fragment );
 	forgetRegion( node );
 	const replacement = previous ? previous.nextSibling : parent.firstChild;

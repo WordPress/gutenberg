@@ -378,9 +378,34 @@ export const createRootFragment = (
 	replaceNode: Node | Node[]
 ) => {
 	replaceNode = ( [] as Node[] ).concat( replaceNode );
-	const sibling = replaceNode[ replaceNode.length - 1 ].nextSibling;
-	function insert( child: any, root: any ) {
-		parent.insertBefore( child, root || sibling );
+	// The node after the fragment's current content. It can move: Preact
+	// removes the node being replaced before it inserts the replacement, so
+	// the sibling captured at creation may already be detached by the time
+	// the replacement is inserted. Keep the boundary live, and let
+	// `setInsertionPoint` move it just before a replacement render.
+	let boundary: Node | null =
+		replaceNode[ replaceNode.length - 1 ].nextSibling;
+	let lastNode: Node | null = replaceNode[ replaceNode.length - 1 ];
+	function insert( child: any, root?: any ) {
+		if ( ! root ) {
+			// The boundary can also be removed outside the fragment (for
+			// example, raw DOM insertion replacing the plain sibling after a
+			// hydrated island). Fall back to the live node after the last
+			// fragment node, or to the parent's end.
+			if ( boundary && boundary.parentNode !== parent ) {
+				boundary =
+					lastNode && lastNode.parentNode === parent
+						? lastNode.nextSibling
+						: null;
+			}
+			parent.insertBefore( child, boundary );
+			lastNode = child;
+			return;
+		}
+		parent.insertBefore( child, root );
+		if ( root === boundary ) {
+			lastNode = child;
+		}
 	}
 	return ( ( parent as any ).__k = {
 		nodeType: 1,
@@ -389,6 +414,18 @@ export const createRootFragment = (
 		childNodes: replaceNode,
 		insertBefore: insert,
 		appendChild: insert,
+		/**
+		 * Points insertions that have no reference node at the position of a
+		 * node that is about to be unmounted and replaced. The replacement is
+		 * then inserted where the old node was instead of before a stale
+		 * sibling (or at the end of the parent).
+		 *
+		 * @param next The node that currently follows the node being replaced.
+		 */
+		setInsertionPoint( next: Node | null ) {
+			boundary = next;
+			lastNode = null;
+		},
 		removeChild( c: Node ) {
 			parent.removeChild( c );
 		},
