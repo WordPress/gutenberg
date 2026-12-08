@@ -18,7 +18,7 @@
  *     stays on core's defaults.
  *   - **Meta registration setup**: every test re-registers the note meta
  *     (`wp_create_initial_comment_meta()`, core) and the suggestion meta
- *     (`gutenberg_register_suggestion_meta()`, Gutenberg 7.1) because
+ *     (`gutenberg_register_suggestion_meta()`, the 7.3 compat layer) because
  *     `WP_UnitTestCase_Base` wipes `$wp_meta_keys` between tests; without
  *     this REST sees `_wp_suggestion` as unregistered and silently
  *     no-ops on writes, masking real failures.
@@ -118,7 +118,7 @@ class WP_Test_REST_Comments_Controller_Gutenberg extends WP_Test_REST_TestCase {
 	 *
 	 * `_wp_note_status` graduated to WordPress 6.9 core
 	 * (`wp_create_initial_comment_meta()`); the suggestion meta is the
-	 * Gutenberg 7.1 addition (`gutenberg_register_suggestion_meta()`).
+	 * 7.3 compat addition (`gutenberg_register_suggestion_meta()`).
 	 */
 	public function set_up() {
 		parent::set_up();
