@@ -372,7 +372,12 @@ export function useEventHandlers( {
 				// Drag events from the browser carry a data transfer.
 				const dataTransfer = event.dataTransfer!;
 				dataTransfer.effectAllowed = 'move'; // remove "+" cursor
-				dataTransfer.clearData();
+				// Drops what the browser put in the data transfer for the
+				// drag source. `clearData()` only removes the strings: when
+				// the drag starts on an image, Chrome on Windows also adds
+				// the image as a file, and the drop would upload a copy of
+				// it instead of moving the block.
+				dataTransfer.items.clear();
 				dataTransfer.setData( 'wp-blocks', data );
 				const { ownerDocument } = node;
 				// A rendered block's document has a window with a selection.

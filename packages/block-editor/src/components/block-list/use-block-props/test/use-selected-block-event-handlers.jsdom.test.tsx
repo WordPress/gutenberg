@@ -21,29 +21,62 @@ function Block() {
 }
 
 /**
+ * A data transfer for the drag events jsdom lacks. Like the browser's, it
+ * holds strings and files, and `clearData()` only removes the strings.
+ *
+ * @param files The files the browser added for the drag source.
+ */
+function createDataTransfer( files: File[] = [] ) {
+	const strings = new Map< string, string >();
+	let fileList = [ ...files ];
+	return {
+		effectAllowed: '',
+		get types() {
+			return [
+				...strings.keys(),
+				...( fileList.length ? [ 'Files' ] : [] ),
+			];
+		},
+		get files() {
+			return fileList;
+		},
+		items: {
+			clear() {
+				strings.clear();
+				fileList = [];
+			},
+		},
+		getData: ( format: string ) => strings.get( format ) ?? '',
+		setData: ( format: string, data: string ) => {
+			strings.set( format, data );
+		},
+		clearData: () => strings.clear(),
+		setDragImage: vi.fn(),
+	};
+}
+
+/**
  * The drag events jsdom lacks, carrying the data transfer the hook writes
  * the dragged block to.
  *
- * @param type    Event type.
- * @param clientX Pointer x.
- * @param clientY Pointer y.
+ * @param type         Event type.
+ * @param clientX      Pointer x.
+ * @param clientY      Pointer y.
+ * @param dataTransfer The data transfer.
  */
-function dragEvent( type: string, clientX = 0, clientY = 0 ) {
+function dragEvent(
+	type: string,
+	clientX = 0,
+	clientY = 0,
+	dataTransfer = createDataTransfer()
+) {
 	const event = new MouseEvent( type, {
 		bubbles: true,
 		cancelable: true,
 		clientX,
 		clientY,
 	} );
-	Object.defineProperty( event, 'dataTransfer', {
-		value: {
-			types: [],
-			effectAllowed: '',
-			clearData: vi.fn(),
-			setData: vi.fn(),
-			setDragImage: vi.fn(),
-		},
-	} );
+	Object.defineProperty( event, 'dataTransfer', { value: dataTransfer } );
 	return event;
 }
 
@@ -119,5 +152,36 @@ describe( 'useEventHandlers', () => {
 		expect( document.body ).not.toHaveClass(
 			'is-dragging-components-draggable'
 		);
+	} );
+
+	it( 'drops the files the browser adds for a dragged image', () => {
+		render( <Block /> );
+		const node = screen.getByTestId( 'block' );
+		node.focus();
+		// Chrome on Windows adds the image as a file to the data transfer
+		// of a drag that starts on an image, next to its URL and HTML.
+		const dataTransfer = createDataTransfer( [
+			new File( [ 'image' ], 'image.jpg', { type: 'image/jpeg' } ),
+		] );
+		dataTransfer.setData(
+			'text/uri-list',
+			'https://example.com/image.jpg'
+		);
+		dataTransfer.setData( 'text/html', '<img src="image.jpg">' );
+
+		node.dispatchEvent( dragEvent( 'dragstart', 0, 0, dataTransfer ) );
+
+		// Only the block remains, so the drop moves it instead of uploading
+		// a copy of the image.
+		expect( dataTransfer.types ).toEqual( [ 'wp-blocks' ] );
+		expect( dataTransfer.files ).toHaveLength( 0 );
+		expect( JSON.parse( dataTransfer.getData( 'wp-blocks' ) ) ).toEqual(
+			expect.objectContaining( {
+				type: 'block',
+				srcClientIds: [ CLIENT_ID ],
+			} )
+		);
+
+		node.dispatchEvent( dragEvent( 'dragend' ) );
 	} );
 } );
