@@ -351,14 +351,18 @@ const getSiteEditorBasicNavigationCommands = () =>
 					label: __( 'Go to: Styles' ),
 					category: 'view',
 					callback: ( { close } ) => {
+						// Styles opens with the Style Book, which the user
+						// can turn off for the visit.
 						if ( isSiteEditor ) {
-							history.navigate( '/styles' );
+							history.navigate( '/styles?preview=stylebook' );
 						} else {
 							document.location = addQueryArgs(
 								getSiteEditorPage(),
-								{
-									p: '/styles',
-								}
+								// The extensible site editor reads its query
+								// args from the `p` path alone.
+								window.__experimentalExtensibleSiteEditor
+									? { p: '/styles?preview=stylebook' }
+									: { p: '/styles', preview: 'stylebook' }
 							);
 						}
 						close();
