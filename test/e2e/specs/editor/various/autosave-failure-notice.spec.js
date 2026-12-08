@@ -145,7 +145,7 @@ test.describe( 'Autosave failure notice', () => {
 			'server error page',
 			'server-error-page',
 			withDetails(
-				'Error code 500. Your site ran into an error while saving. Try again.'
+				'Error code 500. Your site ran into an error. Try again.'
 			),
 		],
 		[
@@ -168,7 +168,7 @@ test.describe( 'Autosave failure notice', () => {
 			'redirected to the login page',
 			'redirect-to-login',
 			withDetails(
-				'Your site sent the request to another page, usually the login page. Log in again in a new tab, then try again.'
+				'You may have been logged out. Log in again in a new tab, then try again.'
 			),
 		],
 		[

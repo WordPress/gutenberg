@@ -626,12 +626,12 @@ describe( 'Post actions', () => {
 			[
 				500,
 				false,
-				'Error code 500. Your site ran into an error while saving. Try again.',
+				'Error code 500. Your site ran into an error. Try again.',
 			],
 			[
 				200,
 				true,
-				'Your site sent the request to another page, usually the login page. Log in again in a new tab, then try again.',
+				'You may have been logged out. Log in again in a new tab, then try again.',
 			],
 			[
 				403,

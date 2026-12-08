@@ -117,7 +117,7 @@ function getInvalidResponseDetails( status = 0, redirected = false ): string {
 	if ( status >= 200 && status < 300 ) {
 		return redirected
 			? __(
-					'Your site sent the request to another page, usually the login page. Log in again in a new tab, then try again.'
+					'You may have been logged out. Log in again in a new tab, then try again.'
 				)
 			: __(
 					'Your site’s response was cut off or had unexpected text in it.'
@@ -130,7 +130,7 @@ function getInvalidResponseDetails( status = 0, redirected = false ): string {
 		);
 	}
 	if ( status === 500 ) {
-		return __( 'Your site ran into an error while saving. Try again.' );
+		return __( 'Your site ran into an error. Try again.' );
 	}
 	if ( status >= 502 && status <= 504 ) {
 		return __(
