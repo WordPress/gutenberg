@@ -3060,7 +3060,7 @@ class WP_Theme_JSON_Gutenberg {
 	 * given selector. Handles both a feature's own selector and the selectors
 	 * of any of its subfeatures.
 	 *
-	 * @since 7.2.0
+	 * @since 7.3.0
 	 *
 	 * @param string $scope             Selector to scope to.
 	 * @param array  $feature_selectors Map of feature selectors to scope.
