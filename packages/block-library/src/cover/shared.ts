@@ -77,6 +77,18 @@ export function attributesFromMedia(
 }
 
 /**
+ * Checks whether an aspect ratio value constrains the Cover's height.
+ * `auto` is the CSS default and applies no ratio, so the minimum height
+ * still determines the height.
+ *
+ * @param aspectRatio The aspect ratio value.
+ * @return Whether the value is an explicit aspect ratio.
+ */
+export function isExplicitAspectRatio( aspectRatio?: string ) {
+	return !! aspectRatio && aspectRatio.trim().toLowerCase() !== 'auto';
+}
+
+/**
  * Checks of the contentPosition is the center (default) position.
  *
  * @param contentPosition The current content position.

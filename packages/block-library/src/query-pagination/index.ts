@@ -2,13 +2,15 @@ import { queryPagination as icon } from '@wordpress/icons';
 import type { TemplateItem } from '@wordpress/blocks';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
-import metadata from './block.json';
+import blockJson from './block.json';
 import edit from './edit';
 import save from './save';
 import deprecated from './deprecated';
 import type { QueryPaginationAttributes } from './types';
 
-const { name } = metadata;
+const metadata: BlockModule< QueryPaginationAttributes >[ 'metadata' ] =
+	blockJson;
+const { name } = blockJson;
 export { metadata, name };
 
 const TEMPLATE: TemplateItem[] = [

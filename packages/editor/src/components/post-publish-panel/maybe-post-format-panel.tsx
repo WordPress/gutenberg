@@ -64,10 +64,7 @@ export default function PostFormatPanel() {
 	}
 
 	return (
-		<PanelBody
-			initialOpen={ false }
-			title={ panelBodyTitle as unknown as string }
-		>
+		<PanelBody initialOpen={ false } title={ panelBodyTitle }>
 			<p>
 				{ __(
 					'Your theme uses post formats to highlight different kinds of content, like images or videos. Apply a post format to see this special styling.'

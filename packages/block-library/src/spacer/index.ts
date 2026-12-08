@@ -3,12 +3,13 @@ import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import deprecated from './deprecated';
 import edit from './edit';
-import metadata from './block.json';
+import blockJson from './block.json';
 import transforms from './transforms';
 import save from './save';
 import type { SpacerAttributes } from './types';
 
-const { name } = metadata;
+const metadata = blockJson as BlockModule< SpacerAttributes >[ 'metadata' ];
+const { name } = blockJson;
 
 export { metadata, name };
 
@@ -18,12 +19,11 @@ export const settings = {
 	edit,
 	save,
 	deprecated,
-} as unknown as BlockModule< SpacerAttributes >[ 'settings' ];
+} as BlockModule< SpacerAttributes >[ 'settings' ];
 
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< SpacerAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );

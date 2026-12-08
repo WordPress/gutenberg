@@ -1,4 +1,4 @@
-import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type { BlockDeprecation } from '@wordpress/blocks';
 import migrateTextAlign from '../utils/migrate-text-align';
 import type { PostExcerptAttributes } from './types';
 
@@ -65,7 +65,7 @@ const v1: BlockDeprecation< PostExcerptAttributes > = {
 				style: true,
 			},
 		},
-	} as BlockSupports,
+	},
 	save() {
 		return null;
 	},
