@@ -1,6 +1,11 @@
 @use "@wordpress/base-styles/colors" as *;
 @use "@wordpress/base-styles/mixins" as *;
 @use "@wordpress/base-styles/variables" as *;
+@use "../sidebar-navigation-item/variables" as *;
+
+// The room below the title must fit at least this many items. With less room,
+// the whole screen scrolls instead of the list.
+$list-min-items: 4;
 
 .edit-site-sidebar-navigation-screen {
 	display: flex;
@@ -40,11 +45,11 @@
 	// Leave room for the focus ring of an item scrolled into view.
 	scroll-padding-block: calc(2 * var(--wpds-border-width-focus));
 
-	// With room for fewer than about three rows, for example in a very short
-	// window, the content stops scrolling on its own and the whole screen
-	// scrolls instead, so that only one area scrolls. Nothing is sticky, so
-	// nothing can hide the focused item.
-	@container (max-height: #{$grid-unit-50 * 4}) {
+	// With room for fewer items than `$list-min-items`, for example in a very
+	// short window, the content stops scrolling on its own and the whole
+	// screen scrolls instead, so that only one area scrolls. Nothing is
+	// sticky, so nothing can hide the focused item.
+	@container (max-height: #{$sidebar-navigation-item-min-height * $list-min-items}) {
 		flex: none;
 		overflow-y: visible;
 	}
