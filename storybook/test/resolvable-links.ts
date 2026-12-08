@@ -81,7 +81,10 @@ function getHeadingIds( markdown: string ): Set< string > {
 		Array.from( headings, ( [ , heading ] ) =>
 			heading
 				.toLowerCase()
-				.replace( /[^\w\s-]/g, '' )
+				// Storybook slugs MDX headings with `github-slugger` after it renders
+				// them, and headings of the `<Markdown>` block with `markdown-to-jsx`.
+				// Both remove emphasis markers, such as the underscores of `_why_`.
+				.replace( /[^\p{L}\p{N} -]/gu, '' )
 				.trim()
 				.replace( / /g, '-' )
 		)
