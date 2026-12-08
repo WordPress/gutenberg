@@ -151,10 +151,8 @@ async function renderStory( context, storyId ) {
 			/** @param {string} expectedStoryId */
 			( expectedStoryId ) => {
 				const channel =
-					/** @type {{ last: (eventName: string) => [{ storyId?: string, status?: string }] | undefined } | undefined} */ (
-						// @ts-expect-error Storybook exposes its channel on the preview global.
-						globalThis.__STORYBOOK_ADDONS_CHANNEL__
-					);
+					/** @type {{ last: (eventName: string) => [{ storyId?: string, status?: string }] | undefined } | undefined} */ // @ts-expect-error Storybook exposes its channel on the preview global.
+					globalThis.__STORYBOOK_ADDONS_CHANNEL__;
 				const result = channel?.last( 'storyFinished' )?.[ 0 ];
 
 				if ( result?.storyId !== expectedStoryId ) {

@@ -12,7 +12,7 @@
  * The snapshot is regenerated in CI, which fails if the committed file is out
  * of date.
  *
- * Usage: node generate-manifest-snapshot.mjs <manifestPath>
+ * Usage: node generate-manifest-snapshot.mts <manifestPath>
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -22,7 +22,7 @@ import { dump } from 'js-yaml';
 /** @typedef {import('storybook/internal/types').ComponentManifest} StorybookComponentManifest */
 
 const MANIFEST_PATH = process.argv[ 2 ];
-assert( MANIFEST_PATH, 'Usage: generate-manifest-snapshot.mjs <manifestPath>' );
+assert( MANIFEST_PATH, 'Usage: generate-manifest-snapshot.mts <manifestPath>' );
 
 const SNAPSHOT_PATH = path.join(
 	import.meta.dirname,
@@ -194,7 +194,7 @@ let allowlist = [];
 try {
 	allowlist = JSON.parse( await readFile( ALLOWLIST_PATH, 'utf8' ) );
 } catch ( error ) {
-	if ( /** @type {NodeJS.ErrnoException} */ ( error ).code !== 'ENOENT' ) {
+	if ( /** @type {NodeJS.ErrnoException} */ error.code !== 'ENOENT' ) {
 		throw error;
 	}
 }

@@ -2544,26 +2544,6 @@
 			"count": 1
 		}
 	},
-	"storybook/scripts/add-agent-docs-note.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"storybook/scripts/generate-manifest-snapshot.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"storybook/scripts/smoke-static-build.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"storybook/scripts/validate-sidebar.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"test/e2e/bin/browse.mjs": {
 		"gutenberg/use-typescript": {
 			"count": 1
