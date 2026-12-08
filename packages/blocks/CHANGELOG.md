@@ -6,6 +6,7 @@
 
 -   `pasteHandler`: Return text instead of a Math block for a LaTeX formula in `INLINE` mode ([#87874](https://github.com/WordPress/gutenberg/pull/87874)).
 -   Fix incomplete `BlockConfiguration` and `BlockSupports` types ([#88154](https://github.com/WordPress/gutenberg/pull/88154)).
+-   Allow the `__experimentalLabel` callback type to return `RichTextData` ([#88278](https://github.com/WordPress/gutenberg/pull/88278)).
 
 ## 17.3.0 (2026-12-02)
 
