@@ -202,14 +202,12 @@ function InlineLinkUI( {
 
 			// Move the selection to the end of the inserted link outside of the format boundary
 			// so the user can continue typing after the link.
-			if ( selectionStart.clientId ) {
-				selectionChange(
-					selectionStart.clientId,
-					selectionStart.attributeKey,
-					endOffset,
-					endOffset
-				);
-			}
+			selectionChange(
+				selectionStart.clientId!,
+				selectionStart.attributeKey,
+				endOffset,
+				endOffset
+			);
 
 			return;
 		} else if ( newText === richTextText ) {
