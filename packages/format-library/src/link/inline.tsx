@@ -182,27 +182,32 @@ function InlineLinkUI( {
 		if ( isCollapsed( value ) && value.start !== undefined && ! isActive ) {
 			// Scenario: we don't have any actively selected text or formats.
 			const inserted = insert( value, newText );
+			const endOffset = value.start + newText.length;
 
 			newValue = applyFormat(
 				inserted,
 				linkFormat,
 				value.start,
-				value.start + newText.length
+				endOffset
 			);
 
-			onChange( newValue );
+			// Keep the caret outside both the new link and any link right after it.
+			onChange( {
+				...newValue,
+				activeFormats: [],
+			} );
 
 			// Close the Link UI.
 			stopAddingLink();
 
 			// Move the selection to the end of the inserted link outside of the format boundary
 			// so the user can continue typing after the link.
-			selectionChange( {
-				clientId: selectionStart.clientId,
-				identifier: selectionStart.attributeKey,
-				// @ts-expect-error Bug: the action reads `attributeKey` and `startOffset`, not `identifier` and `start`.
-				start: value.start + newText.length + 1,
-			} );
+			selectionChange(
+				selectionStart.clientId!,
+				selectionStart.attributeKey,
+				endOffset,
+				endOffset
+			);
 
 			return;
 		} else if ( newText === richTextText ) {
