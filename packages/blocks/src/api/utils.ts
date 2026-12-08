@@ -197,7 +197,17 @@ export function getBlockLabel(
 	attributes: Record< string, unknown >,
 	context: string = 'visual'
 ): string {
-	const { __experimentalLabel: getLabel, title } = blockType;
+	const { title } = blockType;
+	let getLabel = blockType.label;
+	if ( ! getLabel && blockType.__experimentalLabel ) {
+		deprecated( '__experimentalLabel block type property', {
+			since: '7.3',
+			version: '7.5',
+			alternative: 'label',
+			hint: 'Update your block registration to use the stable `label` property.',
+		} );
+		getLabel = blockType.__experimentalLabel;
+	}
 
 	const label = getLabel && getLabel( attributes, { context } );
 
@@ -216,7 +226,7 @@ export function getBlockLabel(
 /**
  * Get a label for the block for use by screenreaders, this is more descriptive
  * than the visual label and includes the block title and the value of the
- * `getLabel` function if it's specified.
+ * `label` function if it's specified.
  *
  * @param blockType  The block type.
  * @param attributes The values of the block's attributes.
@@ -294,6 +304,46 @@ export function getAccessibleBlockLabel(
 		__( '%s Block' ),
 		title
 	);
+}
+
+/**
+ * Get the label for the block.
+ *
+ * @deprecated Use `getBlockLabel` instead.
+ *
+ * @param      args Arguments passed to `getBlockLabel`.
+ *
+ * @return The block label.
+ */
+export function __experimentalGetBlockLabel(
+	...args: Parameters< typeof getBlockLabel >
+): string {
+	deprecated( '__experimentalGetBlockLabel', {
+		since: '7.3',
+		version: '7.5',
+		alternative: 'getBlockLabel',
+	} );
+	return getBlockLabel( ...args );
+}
+
+/**
+ * Get a label for the block for use by screenreaders.
+ *
+ * @deprecated Use `getAccessibleBlockLabel` instead.
+ *
+ * @param      args Arguments passed to `getAccessibleBlockLabel`.
+ *
+ * @return The block label.
+ */
+export function __experimentalGetAccessibleBlockLabel(
+	...args: Parameters< typeof getAccessibleBlockLabel >
+): string {
+	deprecated( '__experimentalGetAccessibleBlockLabel', {
+		since: '7.3',
+		version: '7.5',
+		alternative: 'getAccessibleBlockLabel',
+	} );
+	return getAccessibleBlockLabel( ...args );
 }
 
 export function getDefault( attributeSchema: BlockAttribute ): unknown {

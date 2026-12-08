@@ -28,7 +28,7 @@ export const settings: BlockModule< ButtonAttributes >[ 'settings' ] = {
 		...a,
 		text: ( a.text || '' ) + ( text as string ),
 	} ),
-	__experimentalLabel( attributes, { context } ) {
+	label( attributes, { context } ) {
 		const { text } = attributes;
 
 		const customName = attributes?.metadata?.name;

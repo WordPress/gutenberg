@@ -38,7 +38,7 @@ export const settings: BlockModule< HeadingAttributes >[ 'settings' ] = {
 			},
 		},
 	},
-	__experimentalLabel( attributes, { context } ) {
+	label( attributes, { context } ) {
 		const { content, level } = attributes;
 
 		const customName = attributes?.metadata?.name;
