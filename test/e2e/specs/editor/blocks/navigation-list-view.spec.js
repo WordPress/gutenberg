@@ -769,6 +769,51 @@ test.describe( 'Navigation block - List view editing', () => {
 		);
 	} );
 
+	test( 'does not show the top-level appender as part of the selected Navigation block', async ( {
+		page,
+		editor,
+		requestUtils,
+	} ) => {
+		const { id: menuId } =
+			await requestUtils.createNavigationMenu( navMenuBlocksFixture );
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: { ref: menuId },
+		} );
+		await editor.openDocumentSettingsSidebar();
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+			description: 'Structure for navigation menu: Test Menu',
+		} );
+		const rowOf = ( locator ) =>
+			locator.locator( 'xpath=ancestor::*[@role="row"][1]' );
+
+		// The List View shows the items of the selected Navigation block. Its
+		// items and its appender don't show as part of a selection.
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Navigation',
+			} )
+		).toHaveClass( /is-selected/ );
+		await expect(
+			rowOf(
+				listView
+					.getByRole( 'button', {
+						name: 'Add menu item',
+						exact: true,
+					} )
+					.last()
+			)
+		).toHaveCSS( 'background-color', 'rgba(0, 0, 0, 0)' );
+		await expect(
+			rowOf(
+				listView.getByRole( 'link', {
+					name: 'Top Level Item 1',
+				} )
+			)
+		).toHaveCSS( 'background-color', 'rgba(0, 0, 0, 0)' );
+	} );
+
 	test( 'can create a new menu again after creating one fails', async ( {
 		page,
 		editor,
