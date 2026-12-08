@@ -228,6 +228,36 @@ describe( 'island roots that share a renderer', () => {
 		expect( document.querySelector( '#second' ) ).not.toBeNull();
 	} );
 
+	it( 'rejects a no-island inner replacement that would detach only one shared root', async () => {
+		const before = inits;
+		const first = document.querySelector( '#first' )!;
+		const slot = document.createElement( 'div' );
+		first.before( slot );
+		slot.appendChild( first );
+		click( 'first' );
+		await flush();
+		expect( count( 'first' ) ).toBe( '1' );
+
+		expect(
+			renderHTML(
+				slot,
+				island( 'replacement', 'data-wp-key="replacement"' ),
+				{ mode: 'inner' }
+			)
+		).toBe( false );
+		await flush();
+
+		expect( slot.contains( first ) ).toBe( true );
+		expect( document.querySelector( '#replacement' ) ).toBeNull();
+		expect( inits ).toBe( before );
+
+		click( 'first' );
+		click( 'second' );
+		await flush();
+		expect( count( 'first' ) ).toBe( '2' );
+		expect( count( 'second' ) ).toBe( '2' );
+	} );
+
 	it.each( [
 		[ 'first', 'a matching' ],
 		[ 'first', 'a different' ],
