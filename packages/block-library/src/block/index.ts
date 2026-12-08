@@ -4,12 +4,13 @@ import { select } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
-import metadata from './block.json';
+import blockJson from './block.json';
 import edit from './edit';
 import deprecated from './deprecated';
 import type { BlockAttributes } from './types';
 
-const { name } = metadata;
+const metadata: BlockModule< BlockAttributes >[ 'metadata' ] = blockJson;
+const { name } = blockJson;
 
 export { metadata, name };
 

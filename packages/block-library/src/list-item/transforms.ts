@@ -19,6 +19,6 @@ const transforms = {
 	],
 };
 
-export default transforms as unknown as NonNullable<
+export default transforms as NonNullable<
 	BlockModule< ListItemAttributes >[ 'settings' ]
 >[ 'transforms' ];

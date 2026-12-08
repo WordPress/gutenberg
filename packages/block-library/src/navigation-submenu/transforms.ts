@@ -72,4 +72,4 @@ const transforms = {
 	],
 };
 
-export default transforms as unknown as BlockConfiguration< NavigationSubmenuAttributes >[ 'transforms' ];
+export default transforms as BlockConfiguration< NavigationSubmenuAttributes >[ 'transforms' ];
