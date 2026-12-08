@@ -200,6 +200,7 @@ const test = base.extend<
 					profileDir,
 					{
 						args: [ '--remote-debugging-port=0' ],
+						viewport: null,
 					}
 				);
 				try {
