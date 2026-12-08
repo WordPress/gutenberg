@@ -1,39 +1,39 @@
 #!/usr/bin/env node
 'use strict';
 
-// This script validates `package-lock.json` to avoid the introduction of an
-// erroneous `"resolved": false` value. It appears to be related to an upstream
-// unresolved issue with NPM. If the upstream issue is resolved, this script
-// should no longer be necessary.
-//
-// See: https://github.com/npm/cli/issues/1138
+// Fails when `package-lock.json` does not satisfy the dependency ranges of
+// every `package.json` in the repository.
 const path = require( 'path' );
-const { readFileSync } = require( 'fs' );
-const { red, yellow } = require( 'chalk' );
-const packageLockPath = path.resolve( __dirname, '../../package-lock.json' );
-const packageLock = JSON.parse( readFileSync( packageLockPath, 'utf8' ) );
+const { spawnSync } = require( 'child_process' );
 
-const dependencies = /** @type {Array<[string, any]>} */ (
-	Object.entries( packageLock.packages )
+const npmExecPath = process.env.npm_execpath;
+const result = spawnSync(
+	npmExecPath ? process.execPath : 'npm',
+	[
+		...( npmExecPath ? [ npmExecPath ] : [] ),
+		'ls',
+		'--all',
+		'--package-lock-only',
+	],
+	{
+		cwd: path.resolve( __dirname, '../..' ),
+		// npm prints the tree on stdout and the missing and invalid entries on stderr.
+		stdio: [ 'ignore', 'ignore', 'inherit' ],
+		shell: ! npmExecPath && process.platform === 'win32',
+	}
 );
 
-for ( const [ name, dependency ] of dependencies ) {
-	if ( dependency.resolved === false ) {
-		console.log(
-			`Invalid resolved dependency in package-lock.json.
+if ( result.error ) {
+	throw result.error;
+}
 
-${ red( JSON.stringify( { [ name ]: dependency }, null, '\t' ) ) }
+if ( result.status !== 0 ) {
+	console.error( `
+package-lock.json does not satisfy the dependency ranges reported above.
 
-To fix, try removing the node_modules directory and reverting package-lock.json, then run ${ yellow(
-				'npm install'
-			) }.
-`
-		);
-
-		process.exit( 1 );
-	}
-
-	if ( dependency.dependencies ) {
-		dependencies.push( ...Object.entries( dependency.dependencies ) );
-	}
+To fix, run \`npm update <package> --package-lock-only --ignore-scripts\` for
+each missing or invalid package, or for the package that requires it, until
+\`npm ls --all --package-lock-only\` succeeds.
+` );
+	process.exit( result.status ?? 1 );
 }
