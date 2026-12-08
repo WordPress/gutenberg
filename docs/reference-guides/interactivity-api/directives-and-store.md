@@ -809,7 +809,7 @@ The `renderHTML()` function renders an HTML string into the live DOM, processing
 import { renderHTML } from '@wordpress/interactivity';
 
 const res = await fetch( '/wp-json/my-plugin/v1/posts' );
-renderHTML( '#feed', await res.text() );
+renderHTML( '#feed', await res.json() );
 ```
 
 The container can be an element or a CSS selector. It must be inside an island (`[data-wp-interactive]`), be an island itself, or receive markup that contains islands. Router regions are supported.
@@ -833,7 +833,7 @@ const target = document.querySelector( selector );
 const request = ++state.request;
 const response = yield fetch( url );
 if ( request === state.request && target.isConnected ) {
-	renderHTML( target, yield response.text() );
+	renderHTML( target, yield response.json() );
 }
 ```
 
