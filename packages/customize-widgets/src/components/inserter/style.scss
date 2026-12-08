@@ -20,8 +20,8 @@
 	color: var(--wpds-color-foreground-content-neutral);
 }
 
-// The panel header has its own heading and close button, so the inserter's
-// are hidden, and with no tabs to show so is the whole tab list row.
+// The panel header has its own close button, so the inserter's is hidden, and
+// with no tabs to show so is the whole tab list row.
 .customize-widgets-layout__inserter-panel-content {
 	.block-editor-tabbed-sidebar__header {
 		display: none;

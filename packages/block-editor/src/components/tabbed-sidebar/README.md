@@ -6,7 +6,7 @@ The `TabbedSidebar` component is used to create secondary panels in the editor w
 
 This acts as a wrapper for the `Tabs` component, adding conventions that can be shared between all secondary panels, including:
 
--   A heading and a close button, above the tabs, so nothing comes between the tabs and their panels
+-   A close button, in its own row above the tabs, so nothing comes between the tabs and their panels
 -   Tabs that fill the panel
 -   Custom scrollbars
 
@@ -17,7 +17,6 @@ import { TabbedSidebar } from '@wordpress/block-editor';
 
 const MyTabbedSidebar = () => (
 	<TabbedSidebar
-		title={ __( 'My Sidebar' ) }
 		tabs={ [
 			{
 				name: 'slug-1',
@@ -86,9 +85,3 @@ Array of tab objects. Each tab should have:
 -   **Type:** `String`
 
 Accessibility label for the close button.
-
-### `title`
-
--   **Type:** `String`
-
-The sidebar's title, shown as a heading next to the close button.

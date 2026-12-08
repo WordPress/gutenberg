@@ -419,7 +419,6 @@ function InserterMenu(
 					// @ts-expect-error Bug: the close button throws without `onClose`.
 					onClose={ onClose }
 					selectedTab={ selectedTab }
-					title={ __( 'Block Inserter' ) }
 					closeButtonLabel={ __( 'Close Block Inserter' ) }
 					tabs={ [
 						{
