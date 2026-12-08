@@ -227,7 +227,7 @@ export default function MediaGrid( {
 			// choose, and no chip.
 			{
 				id: 'mediaType',
-				label: __( 'Media type' ),
+				label: __( 'Type' ),
 				type: 'text',
 				getValue: () => mediaType,
 				elements: mediaTypes,
@@ -303,7 +303,8 @@ export default function MediaGrid( {
 	//
 	// Both filters always have a value: each source is fetched on its own, so
 	// there is no list of every source or of every type. Resetting a filter
-	// from its chip puts its first option back.
+	// from its chip puts its first option back: images, and the media
+	// library.
 	const onChangeView = useCallback(
 		( nextView: View ) => {
 			const getFilterValue = ( field: string ) =>

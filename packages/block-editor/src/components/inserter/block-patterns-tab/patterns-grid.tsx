@@ -11,7 +11,6 @@ import { speak } from '@wordpress/a11y';
 import { useDebounce } from '@wordpress/compose';
 import { cloneBlock } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
-import { getScrollContainer } from '@wordpress/dom';
 import { DataViews } from '@wordpress/dataviews';
 import type { Field, View } from '@wordpress/dataviews';
 import { symbol } from '@wordpress/icons';
@@ -46,6 +45,13 @@ type PatternsGridProps = {
 	 */
 	footer?: ReactNode;
 };
+
+// How many patterns the list starts with, and how many more it takes each
+// time its end comes close: there are no pages, the list goes on as it is
+// scrolled.
+const PATTERNS_PER_BATCH = 20;
+// How close to its end, in pixels, the list has to be scrolled to grow.
+const SCROLL_THRESHOLD = 600;
 
 // Wider than half the sidebar, so the grid has a single column of previews.
 const GRID_LAYOUT = { previewSize: 230 } as const;
@@ -255,8 +261,9 @@ export default function PatternsGrid( {
 	const syncStatus = hasTypes ? selectedType : undefined;
 
 	// The view only shows what it is given: the filtering keeps the rules and
-	// the search ranking the inserter already had for patterns. Every match
-	// is listed, category by category: pages would split the groups.
+	// the search ranking the inserter already had for patterns. The matches
+	// are listed category by category, with no pages, which would split the
+	// groups.
 	const patterns = useMemo( () => {
 		const inSource = allPatterns.filter( ( pattern: BlockPattern ) =>
 			isPatternInSource( pattern, source ?? 'all', syncStatus ?? 'all' )
@@ -267,6 +274,16 @@ export default function PatternsGrid( {
 		);
 	}, [ allPatterns, source, syncStatus, categories, search ] );
 
+	// The list is endless: it starts with the first patterns and takes more
+	// as its end is scrolled close, so the previews of a long list aren't all
+	// drawn at once.
+	const [ visibleCount, setVisibleCount ] = useState( PATTERNS_PER_BATCH );
+	const visiblePatterns = useMemo(
+		() => patterns.slice( 0, visibleCount ),
+		[ patterns, visibleCount ]
+	);
+	const hasMorePatterns = visibleCount < patterns.length;
+
 	const paginationInfo = useMemo(
 		() => ( { totalItems: patterns.length, totalPages: 1 } ),
 		[ patterns.length ]
@@ -276,7 +293,7 @@ export default function PatternsGrid( {
 		() => ( {
 			type: 'grid',
 			page: 1,
-			perPage: Math.max( 1, patterns.length ),
+			perPage: Math.max( 1, visiblePatterns.length ),
 			search,
 			filters: [
 				...( hasSources && source
@@ -308,7 +325,7 @@ export default function PatternsGrid( {
 			layout: GRID_LAYOUT,
 			groupBy: GROUP_BY,
 		} ),
-		[ patterns.length, search, hasSources, source, syncStatus ]
+		[ visiblePatterns.length, search, hasSources, source, syncStatus ]
 	);
 
 	const fields: Field< BlockPattern >[] = useMemo(
@@ -395,18 +412,58 @@ export default function PatternsGrid( {
 		[ categories, sources, hasSources, hasTypes ]
 	);
 
-	// Start from the top whenever the results change (another filter or
-	// search), rather than wherever the previous ones were scrolled to. It
-	// runs once the new results are in place, so nothing they do while
-	// rendering moves the list again. The patterns scroll inside the panel, in
-	// whichever element around the grid does the scrolling. `scrollTo` is
-	// guarded because jsdom leaves it undefined.
+	// The patterns scroll inside the panel, in the layout area of DataViews.
+	const getScroller = useCallback(
+		() =>
+			panelRef.current?.querySelector< HTMLElement >(
+				'.dataviews-layout__container'
+			),
+		[]
+	);
+
+	// Start again from the first patterns, and from the top, whenever the
+	// results change (another filter or search), rather than wherever the
+	// previous ones were scrolled to. `scrollTo` is guarded because jsdom
+	// leaves it undefined.
 	useEffect( () => {
-		const grid = panelRef.current?.querySelector< HTMLElement >(
-			'.block-editor-inserter__media-grid'
-		);
-		getScrollContainer( grid ?? panelRef.current )?.scrollTo?.( 0, 0 );
-	}, [ source, syncStatus, search ] );
+		setVisibleCount( PATTERNS_PER_BATCH );
+		getScroller()?.scrollTo?.( 0, 0 );
+	}, [ source, syncStatus, search, getScroller ] );
+
+	// Take more patterns when the end of the list is close. It is checked on
+	// every scroll, and once more whenever the list changes, since collapsing
+	// a group or a short first batch can leave room without any scrolling.
+	useEffect( () => {
+		const scroller = getScroller();
+		if ( ! scroller || ! hasMorePatterns ) {
+			return;
+		}
+		const growIfNearEnd = () => {
+			if (
+				scroller.scrollTop + scroller.clientHeight >=
+				scroller.scrollHeight - SCROLL_THRESHOLD
+			) {
+				setVisibleCount( ( count ) => count + PATTERNS_PER_BATCH );
+			}
+		};
+		growIfNearEnd();
+		scroller.addEventListener( 'scroll', growIfNearEnd, {
+			passive: true,
+		} );
+		// Collapsing or expanding a group changes the height of the list
+		// without scrolling it.
+		const observer =
+			typeof ResizeObserver === 'undefined'
+				? undefined
+				: new ResizeObserver( growIfNearEnd );
+		if ( scroller.firstElementChild ) {
+			observer?.observe( scroller.firstElementChild );
+		}
+		return () => {
+			scroller.removeEventListener( 'scroll', growIfNearEnd );
+			observer?.disconnect();
+		};
+	}, [ getScroller, hasMorePatterns, visibleCount ] );
 
 	// Tell screen readers how many patterns a search finds, as the search
 	// the inserter's tabs used to share did.
@@ -446,7 +503,7 @@ export default function PatternsGrid( {
 			className="block-editor-inserter__media-panel block-editor-inserter__patterns-panel"
 		>
 			<DataViews
-				data={ patterns }
+				data={ visiblePatterns }
 				fields={ fields }
 				view={ view }
 				onChangeView={ onChangeView }
