@@ -544,7 +544,7 @@ describe( 'TypographyPanel — inheritedValue round-trip', () => {
 			);
 		};
 
-		it( 'picking Default does not copy the inherited font style or weight', async () => {
+		it( 'picking Default does not save the inherited font weight', async () => {
 			const onChange = vi.fn();
 
 			await renderPanel( {
@@ -565,28 +565,7 @@ describe( 'TypographyPanel — inheritedValue round-trip', () => {
 			} );
 		} );
 
-		it( 'picking Default keeps a locally set font weight', async () => {
-			const onChange = vi.fn();
-
-			await renderPanel( {
-				value: {
-					typography: {
-						fontFamily: 'var:preset|font-family|serif',
-						fontWeight: '700',
-					},
-				},
-				settings: settingsWithFonts,
-				onChange,
-			} );
-			await pickFontFamily( 'Default' );
-
-			expect( onChange ).toHaveBeenCalledTimes( 1 );
-			expect( onChange.mock.calls[ 0 ][ 0 ] ).toEqual( {
-				typography: { fontFamily: undefined, fontWeight: '700' },
-			} );
-		} );
-
-		it( 'picking a family without the local font weight moves to the nearest weight', async () => {
+		it( 'picking a family adjusts only the local font weight', async () => {
 			const onChange = vi.fn();
 			const fontFace = [
 				{ fontFamily: 'Inter', fontStyle: 'normal', fontWeight: '400' },

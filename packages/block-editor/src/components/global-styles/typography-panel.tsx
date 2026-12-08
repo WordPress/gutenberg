@@ -429,19 +429,9 @@ export default function TypographyPanel( {
 			hasValue( nextFontFamily ) ? nextFontFamily : undefined
 		);
 
-		// Only adjust a style or weight set locally, so inherited values are
-		// never copied in. Clearing the family leaves both as they are.
+		// Inherited style and weight are left alone so they are not copied in.
 		const localFontStyle = decodeValue( value?.typography?.fontStyle );
 		const localFontWeight = decodeValue( value?.typography?.fontWeight );
-		const hasLocalFontStyle = hasValue( localFontStyle );
-		const hasLocalFontWeight = hasValue( localFontWeight );
-		if (
-			! hasValue( nextFontFamily ) ||
-			( ! hasLocalFontStyle && ! hasLocalFontWeight )
-		) {
-			onChange( updatedValue );
-			return;
-		}
 
 		// Check if current font style/weight are available in the new font family.
 		const newFontFamilyFaces =
@@ -449,15 +439,12 @@ export default function TypographyPanel( {
 				?.fontFace ?? [];
 		const { fontStyles, fontWeights } =
 			getFontStylesAndWeights( newFontFamilyFaces );
-		const hasFontStyle =
-			! hasLocalFontStyle ||
-			fontStyles?.some( ( { value: fs } ) => fs === localFontStyle );
-		const hasFontWeight =
-			! hasLocalFontWeight ||
-			fontWeights?.some(
-				( { value: fw } ) =>
-					fw?.toString() === localFontWeight?.toString()
-			);
+		const hasFontStyle = fontStyles?.some(
+			( { value: fs } ) => fs === localFontStyle
+		);
+		const hasFontWeight = fontWeights?.some(
+			( { value: fw } ) => fw?.toString() === localFontWeight?.toString()
+		);
 
 		// Find the nearest available font style/weight if not available.
 		if ( ! hasFontStyle || ! hasFontWeight ) {
@@ -467,18 +454,22 @@ export default function TypographyPanel( {
 					localFontStyle,
 					localFontWeight
 				);
-			const nextTypography = { ...updatedValue?.typography };
-			if ( hasLocalFontStyle ) {
-				nextTypography.fontStyle = hasValue( nearestFontStyle )
-					? nearestFontStyle
-					: undefined;
+			if ( hasValue( localFontStyle ) ) {
+				updatedValue = setImmutably(
+					updatedValue,
+					[ 'typography', 'fontStyle' ],
+					hasValue( nearestFontStyle ) ? nearestFontStyle : undefined
+				);
 			}
-			if ( hasLocalFontWeight ) {
-				nextTypography.fontWeight = hasValue( nearestFontWeight )
-					? nearestFontWeight
-					: undefined;
+			if ( hasValue( localFontWeight ) ) {
+				updatedValue = setImmutably(
+					updatedValue,
+					[ 'typography', 'fontWeight' ],
+					hasValue( nearestFontWeight )
+						? nearestFontWeight
+						: undefined
+				);
 			}
-			updatedValue = { ...updatedValue, typography: nextTypography };
 		}
 
 		onChange( updatedValue );
