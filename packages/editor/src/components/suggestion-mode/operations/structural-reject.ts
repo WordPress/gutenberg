@@ -74,8 +74,9 @@ function planMoveReject(
 	 * the post is parsed again. A move within one parent needs no recorded id
 	 * at all: the block's live parent is the parent it came from. A move
 	 * across parents restores to the recorded parent only while that block
-	 * still exists; after a reload it cannot be resolved, so the block is
-	 * restored within its current parent (a documented limitation).
+	 * still exists. After a reload it cannot be resolved, and `fromIndex`
+	 * counts in that parent, so the block stays where it is and only the
+	 * marker is cleared (a documented limitation).
 	 */
 	const recordedFrom = structuralOp.fromParentClientId ?? '';
 	const recordedTo = structuralOp.toParentClientId ?? '';
@@ -132,6 +133,25 @@ function planMoveReject(
 			] );
 			steps.push( { step: 'bypass', clientId: rebuiltParent.clientId } );
 		}
+	}
+	const lostParent =
+		recordedFrom !== recordedTo &&
+		recordedFrom !== '' &&
+		! reader.getBlockAttributes( recordedFrom );
+	if ( lostParent && restoreParent === liveParent && ! rebuiltParent ) {
+		return {
+			steps: clearAttrs
+				? [
+						{ step: 'bypass', clientId },
+						{
+							step: 'updateBlockAttributes',
+							clientId,
+							attributes: clearAttrs,
+						},
+					]
+				: [],
+			batched: [],
+		};
 	}
 	const emptiedParent =
 		liveParent !== '' &&

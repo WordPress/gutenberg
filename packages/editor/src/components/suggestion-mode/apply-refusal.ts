@@ -40,17 +40,25 @@ export function getAttributeApplyRefusal( {
 	commentId: number | string;
 	payload: SuggestionPayload;
 } ): string | null {
-	// An inline suggestion is a marker in the text, and accepting a removal
-	// takes the block out: neither applies a value.
-	if (
-		findInlineOp( payload.operations ) ||
-		findStructuralOp( payload.operations )?.type === 'block-remove'
-	) {
-		return null;
-	}
 	const attributeOps = payload.operations.filter(
 		( op ) => op?.type === 'attribute-set'
 	);
+	/*
+	 * An inline suggestion is a marker in the text and proposes no attribute
+	 * value. The editor never writes the two into one note, and the summary
+	 * a reviewer reads describes only the inline change.
+	 */
+	if ( findInlineOp( payload.operations ) ) {
+		return attributeOps.length === 0
+			? null
+			: __(
+					'This suggestion proposes a change this block does not support. Reject it to close the note.'
+				);
+	}
+	// Accepting a removal takes the block out: no value is applied.
+	if ( findStructuralOp( payload.operations )?.type === 'block-remove' ) {
+		return null;
+	}
 	const marker = markerForNote( attributes, commentId );
 	const proposal = proposedAttributes( marker );
 	if ( attributeOps.length === 0 && ! proposal ) {

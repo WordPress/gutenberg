@@ -4,7 +4,7 @@
  *
  * Block notes (and the base note REST controller) graduated to WordPress 6.9
  * core. Suggestions - a note that carries a `_wp_suggestion` payload describing
- * a proposed edit - are a Gutenberg 7.1 feature layered on top, so only the
+ * a proposed edit - are a WordPress 7.3 feature layered on top, so only the
  * suggestion-specific behavior lives here as a thin subclass of the comments
  * controller. It extends the 7.2 controller rather than core's, so registering
  * it keeps note reactions working.
@@ -25,19 +25,20 @@
  *     unless the request sets a status.
  *
  * @package gutenberg
- * @since   7.1.0
+ * @since   7.3.0
  */
 
-if ( class_exists( 'Gutenberg_REST_Comment_Controller_7_2' ) && ! class_exists( 'Gutenberg_REST_Comment_Controller_7_1' ) ) {
+if ( class_exists( 'Gutenberg_REST_Comment_Controller_7_2' ) && ! class_exists( 'Gutenberg_REST_Comment_Controller_7_3' ) ) {
 	/**
 	 * Core class to manage suggestion edits on note comments via the REST API.
 	 */
-	class Gutenberg_REST_Comment_Controller_7_1 extends Gutenberg_REST_Comment_Controller_7_2 {
+	class Gutenberg_REST_Comment_Controller_7_3 extends Gutenberg_REST_Comment_Controller_7_2 {
 
 		/**
 		 * Validates an incoming request's `_wp_suggestion` meta before any
 		 * storage happens:
 		 *
+		 *  - The payload must be a string.
 		 *  - The payload must be within the allowed byte budget. Truncating
 		 *    arbitrary JSON corrupts the payload, so we reject with a 413.
 		 *  - The payload must decode to a JSON object. Storing garbage would
@@ -53,8 +54,14 @@ if ( class_exists( 'Gutenberg_REST_Comment_Controller_7_2' ) && ! class_exists( 
 				return true;
 			}
 			$value = $meta['_wp_suggestion'];
+			// The meta schema refuses this too, but only once the note is
+			// inserted, and a non-empty value lets a note have no content.
 			if ( ! is_string( $value ) ) {
-				return true;
+				return new WP_Error(
+					'rest_suggestion_invalid_type',
+					__( 'Suggestion payload must be a string.', 'gutenberg' ),
+					array( 'status' => 400 )
+				);
 			}
 			// Measured raw and as stored: filtering can grow the payload.
 			if (
@@ -133,7 +140,7 @@ if ( class_exists( 'Gutenberg_REST_Comment_Controller_7_2' ) && ! class_exists( 
 		 *    how core copies `_wp_note_status` for the same check.
 		 *
 		 * @param WP_REST_Request $request Request object.
-		 * @return array|WP_Error Prepared comment, or WP_Error.
+		 * @return array<mixed>|WP_Error Prepared comment, or WP_Error.
 		 */
 		protected function prepare_item_for_database( $request ) {
 			$payload_check = self::validate_suggestion_payload( $request );
@@ -146,11 +153,11 @@ if ( class_exists( 'Gutenberg_REST_Comment_Controller_7_2' ) && ! class_exists( 
 				return $prepared_comment;
 			}
 
-			if ( isset( $request['meta']['_wp_suggestion'] ) ) {
-				if ( ! isset( $prepared_comment['meta'] ) || ! is_array( $prepared_comment['meta'] ) ) {
-					$prepared_comment['meta'] = array();
-				}
-				$prepared_comment['meta']['_wp_suggestion'] = $request['meta']['_wp_suggestion'];
+			$request_meta = $request['meta'];
+			if ( is_array( $request_meta ) && isset( $request_meta['_wp_suggestion'] ) ) {
+				$prepared_meta                   = isset( $prepared_comment['meta'] ) && is_array( $prepared_comment['meta'] ) ? $prepared_comment['meta'] : array();
+				$prepared_meta['_wp_suggestion'] = $request_meta['_wp_suggestion'];
+				$prepared_comment['meta']        = $prepared_meta;
 			}
 
 			return $prepared_comment;
@@ -164,14 +171,15 @@ if ( class_exists( 'Gutenberg_REST_Comment_Controller_7_2' ) && ! class_exists( 
 		 * `comment_content`; core would otherwise reject it. Everything else
 		 * defers to core's check.
 		 *
-		 * @param array $prepared_comment Prepared comment data.
-		 * @return bool
+		 * @param array<mixed> $prepared_comment Prepared comment data.
+		 * @return bool Whether the content is allowed.
 		 */
 		protected function check_is_comment_content_allowed( $prepared_comment ) {
+			$meta = isset( $prepared_comment['meta'] ) && is_array( $prepared_comment['meta'] ) ? $prepared_comment['meta'] : array();
 			if (
 				isset( $prepared_comment['comment_type'] ) &&
 				'note' === $prepared_comment['comment_type'] &&
-				! empty( $prepared_comment['meta']['_wp_suggestion'] )
+				! empty( $meta['_wp_suggestion'] )
 			) {
 				return true;
 			}
@@ -190,7 +198,7 @@ add_action(
 	function () {
 		// Core registers its routes on `rest_api_init` at priority 99, so this
 		// subclass registers first and its handlers are matched before core's.
-		$controller = new Gutenberg_REST_Comment_Controller_7_1();
+		$controller = new Gutenberg_REST_Comment_Controller_7_3();
 		$controller->register_routes();
 	},
 	11
