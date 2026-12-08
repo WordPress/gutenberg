@@ -27,6 +27,10 @@
 
 -   Grid layout: Use `Text` from `@wordpress/ui` for the minimum column width help text ([#85280](https://github.com/WordPress/gutenberg/pull/85280)).
 
+### Internal
+
+-   LinkControl: Use `Text` from `@wordpress/ui` for the "Synced with the selected %s." help ([#85283](https://github.com/WordPress/gutenberg/pull/85283)).
+
 ## 20.2.0 (2026-12-02)
 
 ### New Features
