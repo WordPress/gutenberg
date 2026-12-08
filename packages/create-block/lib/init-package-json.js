@@ -12,6 +12,7 @@ module.exports = async ( {
 	version,
 	wpEnv,
 	wpScripts,
+	typescript,
 	npmDependencies,
 	npmDevDependencies,
 	customScripts,
@@ -47,7 +48,8 @@ module.exports = async ( {
 			try {
 				checkDependency( packageArg );
 				const parsed = npmPackageArg( packageArg );
-				dependencies[ parsed.name ] = parsed.saveSpec || 'latest';
+				dependencies[ parsed.name ] =
+					parsed.saveSpec || parsed.rawSpec || 'latest';
 			} catch ( { message } ) {
 				info( '' );
 				info( `Skipping "${ packageArg }" npm dependency. Reason:` );
@@ -61,7 +63,8 @@ module.exports = async ( {
 			try {
 				checkDependency( packageArg );
 				const parsed = npmPackageArg( packageArg );
-				devDependencies[ parsed.name ] = parsed.saveSpec || 'latest';
+				devDependencies[ parsed.name ] =
+					parsed.saveSpec || parsed.rawSpec || 'latest';
 			} catch ( { message } ) {
 				info( '' );
 				info(
@@ -99,6 +102,7 @@ module.exports = async ( {
 								? 'wp-scripts start --webpack-copy-php'
 								: 'wp-scripts start' ) + ' --blocks-manifest',
 					} ),
+					...( typescript && { typecheck: 'tsc' } ),
 					...( wpEnv && { env: 'wp-env' } ),
 					...customScripts,
 				},

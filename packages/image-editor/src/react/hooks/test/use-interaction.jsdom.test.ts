@@ -43,7 +43,7 @@ function createWheelEvent(
 		clientY: 0,
 		currentTarget: null,
 		...overrides,
-	} as unknown as WheelEvent;
+	} as WheelEvent;
 }
 
 function createKeyboardEvent( key: string ): React.KeyboardEvent {
@@ -201,7 +201,7 @@ describe( 'useInteraction grid placement signal', () => {
 					{ clientX: 200, clientY: 150 },
 					{ clientX: 300, clientY: 150 },
 				] ),
-			} as unknown as React.TouchEvent );
+			} as React.TouchEvent );
 		} );
 
 		expect( result.current.isPlacementActive ).toBe( true );

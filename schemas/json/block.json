@@ -25,17 +25,6 @@
 			"type": "string",
 			"pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
 		},
-		"__experimental": {
-			"description": "The name of the experiment this block is a part of, or boolean true if there is no specific experiment name.",
-			"anyOf": [
-				{
-					"type": "string"
-				},
-				{
-					"type": "boolean"
-				}
-			]
-		},
 		"title": {
 			"description": "This is the display title for your block, which can be translated with our translation functions. The block inserter will show this name.",
 			"type": "string"
@@ -463,6 +452,8 @@
 												"right",
 												"center",
 												"space-between",
+												"space-around",
+												"space-evenly",
 												"left",
 												"stretch"
 											]
@@ -697,6 +688,11 @@
 						},
 						"scale": {
 							"description": "Allow blocks to define a uniform scale.",
+							"type": "boolean",
+							"default": false
+						},
+						"fitContent": {
+							"description": "Whether a rotated block shrinks to fit its content, so the turn stays close to where it sits. Suits a text block such as Heading. A container or a block that fills its box, such as Group or Video, leaves it off to keep its width.",
 							"type": "boolean",
 							"default": false
 						}

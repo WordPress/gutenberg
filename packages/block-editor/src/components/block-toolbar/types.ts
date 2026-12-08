@@ -26,8 +26,8 @@ export interface PrivateBlockToolbarProps {
 	/** Called when the index of the focused toolbar item changes. */
 	__experimentalOnIndexChange?: ( index: number ) => void;
 	/**
-	 * Style variant of the toolbar, also passed to the Dropdowns rendered
-	 * from Block Toolbar Buttons.
+	 * Style variant of the toolbar: `toolbar` for the floating surface,
+	 * `unstyled` for a flat bar.
 	 */
 	variant?: BlockToolbarVariant;
 	/**
@@ -41,8 +41,8 @@ export interface BlockToolbarProps {
 	/** Show or hide the Drag Handle for drag and drop functionality. */
 	hideDragHandle?: boolean;
 	/**
-	 * Style variant of the toolbar, also passed to the Dropdowns rendered
-	 * from Block Toolbar Buttons.
+	 * Style variant of the toolbar: `toolbar` for the floating surface,
+	 * `unstyled` for a flat bar.
 	 */
 	variant?: BlockToolbarVariant;
 }

@@ -157,17 +157,34 @@ const getQuickActionsCommands = () =>
 			isUngroupable,
 			isGroupable,
 			blockVisibilitySetting,
+			canInsertDefaultBlock,
 		} = useSelect( ( select ) => {
 			const {
 				getSelectedBlockClientIds,
 				getSettings,
+				getBlockRootClientId,
+				getBlockListSettings,
+				canInsertBlockType,
 				isUngroupable: _isUngroupable,
 				isGroupable: _isGroupable,
 			} = select( blockEditorStore );
 			const selectedBlockClientIds = getSelectedBlockClientIds();
+			const rootClientId = selectedBlockClientIds.length
+				? getBlockRootClientId( selectedBlockClientIds[ 0 ] )
+				: null;
+			const defaultBlock = rootClientId
+				? getBlockListSettings( rootClientId )?.defaultBlock
+				: undefined;
 
 			return {
 				clientIds: selectedBlockClientIds,
+				canInsertDefaultBlock:
+					selectedBlockClientIds.length > 0 &&
+					canInsertBlockType(
+						defaultBlock?.name ??
+							select( blocksStore ).getDefaultBlockName(),
+						rootClientId
+					),
 				isUngroupable: _isUngroupable(),
 				isGroupable: _isGroupable(),
 				blockVisibilitySetting: (
@@ -185,8 +202,7 @@ const getQuickActionsCommands = () =>
 			isBlockHiddenAnywhere,
 			canEditBlocksVisibility,
 		} = unlock( useSelect( blockEditorStore ) );
-		const { getDefaultBlockName, getGroupingBlockName } =
-			useSelect( blocksStore );
+		const { getGroupingBlockName } = useSelect( blocksStore );
 
 		const blocks = getBlocksByClientId( clientIds );
 
@@ -234,11 +250,6 @@ const getQuickActionsCommands = () =>
 
 		const { showViewportModal } = unlock( blockEditorDispatch );
 		const rootClientId = getBlockRootClientId( clientIds[ 0 ] );
-		const canInsertDefaultBlock = canInsertBlockType(
-			// A default block type is registered.
-			getDefaultBlockName()!,
-			rootClientId
-		);
 		const canDuplicate = blocks.every( ( block: Block | null ) => {
 			return (
 				!! block &&
