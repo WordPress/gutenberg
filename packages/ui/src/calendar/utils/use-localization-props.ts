@@ -99,24 +99,36 @@ export const useLocalizationProps = ( {
 				? getWeekStartsOn( intlLocale )
 				: undefined;
 
+		// Browsers only accept a UTC offset as `timeZone` from a certain version
+		// (e.g. Chrome 120). Validate it once and fall back to the runtime default
+		// when unsupported, so rendering never throws a RangeError.
+		let safeTimeZone = timeZone;
+		if ( timeZone ) {
+			try {
+				new Intl.DateTimeFormat( 'en-US', { timeZone } );
+			} catch {
+				safeTimeZone = undefined;
+			}
+		}
+
 		// ie. April 2025
 		const monthNameFormatter = new Intl.DateTimeFormat( localeCode, {
 			calendar: 'gregory',
 			year: 'numeric',
 			month: 'long',
-			timeZone,
+			timeZone: safeTimeZone,
 		} );
 		// ie. M, T, W, T, F, S, S
 		const weekdayNarrowFormatter = new Intl.DateTimeFormat( localeCode, {
 			calendar: 'gregory',
 			weekday: 'narrow',
-			timeZone,
+			timeZone: safeTimeZone,
 		} );
 		// ie. Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday
 		const weekdayLongFormatter = new Intl.DateTimeFormat( localeCode, {
 			calendar: 'gregory',
 			weekday: 'long',
-			timeZone,
+			timeZone: safeTimeZone,
 		} );
 		// ie. Monday, April 29, 2025
 		const fullDateFormatter = new Intl.DateTimeFormat( localeCode, {
@@ -125,12 +137,12 @@ export const useLocalizationProps = ( {
 			year: 'numeric',
 			month: 'long',
 			day: 'numeric',
-			timeZone,
+			timeZone: safeTimeZone,
 		} );
 		const dayNumberFormatter = new Intl.DateTimeFormat( localeCode, {
 			calendar: 'gregory',
 			day: 'numeric',
-			timeZone,
+			timeZone: safeTimeZone,
 		} );
 
 		// Note: the following props should be intended as defaults, and should
@@ -231,7 +243,7 @@ export const useLocalizationProps = ( {
 				formatWeekdayName: weekdayNarrowFormatter.format,
 				formatCaption: monthNameFormatter.format,
 			},
-			timeZone,
+			timeZone: safeTimeZone,
 		} as const;
 	}, [ locale, timeZone, mode ] );
 };

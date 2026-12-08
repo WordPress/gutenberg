@@ -1121,5 +1121,15 @@ describe( 'Calendar', () => {
 			// earlier by 1 day (from midnight to 10pm the previous day).
 			expect( getDateCell( today, { selected: true } ) ).toBeVisible();
 		} );
+
+		it( 'should not throw when the `timeZone` prop is not supported by the environment', () => {
+			// Some environments reject a `timeZone` value (e.g. a UTC offset in
+			// browsers older than Chrome 120) when constructing an
+			// `Intl.DateTimeFormat`. Rendering should fall back instead of
+			// throwing a RangeError.
+			expect( () =>
+				render( <Calendar timeZone="Invalid/TimeZone" /> )
+			).not.toThrow();
+		} );
 	} );
 } );
