@@ -25,6 +25,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createElement, h, type VNode } from 'preact';
 import '../directives'; // Registers all the core directives.
 import { store } from '../store';
+import { asDangerousHTML } from '../html';
 import { renderHTML } from '../render';
 import { hydrateRegions } from '../hydration';
 import { routerRegions, updateRegion } from '../directives/router-region';
@@ -469,5 +470,37 @@ describe( 'local edits that would remove a router region', () => {
 		expect(
 			document.querySelector( '[data-testid="region"]' )
 		).toHaveTextContent( 'back' );
+	} );
+
+	it( 'allows replacing an ancestor whose only region marker is inert data-wp-html content', async () => {
+		const regionId = 'test-r-inert';
+		store( NS, {
+			state: {
+				html: asDangerousHTML(
+					`<div data-wp-router-region="${ regionId }"><p>inert</p></div>`
+				),
+			},
+		} );
+		document.body.innerHTML = `
+			<div data-wp-interactive="${ NS }">
+				<section data-testid="ancestor">
+					<div data-wp-html="state.html">
+						<div data-wp-router-region="${ regionId }"><p>inert</p></div>
+					</div>
+				</section>
+			</div>
+		`;
+		await hydrateRegions();
+		await flush();
+
+		const ancestor = document.querySelector(
+			'[data-testid="ancestor"]'
+		) as HTMLElement;
+		expect(
+			renderHTML( ancestor, '<p data-testid="new">new</p>', {
+				mode: 'inner',
+			} )
+		).toBe( true );
+		expect( document.querySelector( '[data-testid="new"]' ) ).not.toBeNull();
 	} );
 } );
