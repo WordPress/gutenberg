@@ -63,25 +63,29 @@ function gutenberg_get_suggestion_anchor_index( $content ) {
 /**
  * Adds the structural markers of a block list, recursively, to an index.
  *
- * @param array $blocks Parsed blocks.
- * @param array $index  Index to add to, see `gutenberg_get_suggestion_anchor_index()`.
+ * @param array<mixed>                    $blocks Parsed blocks.
+ * @param array<int, array<string, true>> $index  Index to add to, see `gutenberg_get_suggestion_anchor_index()`.
  */
-function gutenberg_index_structural_suggestion_anchors( $blocks, &$index ) {
+function gutenberg_index_structural_suggestion_anchors( $blocks, &$index ): void {
 	$types = array( 'pending-attributes', 'pending-insert', 'pending-remove', 'pending-move' );
 	foreach ( $blocks as $block ) {
-		if ( ! empty( $block['innerBlocks'] ) ) {
+		if ( ! is_array( $block ) ) {
+			continue;
+		}
+		if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
 			gutenberg_index_structural_suggestion_anchors( $block['innerBlocks'], $index );
 		}
+		$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
 		if ( Gutenberg_Suggestion_Content::PLACEHOLDER === $block['blockName'] ) {
-			$id   = isset( $block['attrs']['id'] ) && is_numeric( $block['attrs']['id'] ) ? (int) $block['attrs']['id'] : 0;
-			$type = isset( $block['attrs']['type'] ) ? $block['attrs']['type'] : '';
+			$id   = isset( $attrs['id'] ) && is_numeric( $attrs['id'] ) ? (int) $attrs['id'] : 0;
+			$type = isset( $attrs['type'] ) ? $attrs['type'] : '';
 			if ( $id > 0 && in_array( $type, $types, true ) ) {
 				$index[ $id ][ $type ] = true;
 			}
 			continue;
 		}
-		$metadata = isset( $block['attrs']['metadata'] ) && is_array( $block['attrs']['metadata'] )
-			? $block['attrs']['metadata']
+		$metadata = isset( $attrs['metadata'] ) && is_array( $attrs['metadata'] )
+			? $attrs['metadata']
 			: array();
 		$marker   = isset( $metadata['suggestion'] ) && is_array( $metadata['suggestion'] ) ? $metadata['suggestion'] : null;
 		if ( ! $marker || ! isset( $marker['type'] ) || ! in_array( $marker['type'], $types, true ) ) {
@@ -152,7 +156,7 @@ function gutenberg_can_read_suggestions( $post_id ) {
  * inserter. Edit-context REST responses replace it with the suggested block
  * for users who can read suggestions.
  */
-function gutenberg_register_suggestion_placeholder_block() {
+function gutenberg_register_suggestion_placeholder_block(): void {
 	if ( WP_Block_Type_Registry::get_instance()->is_registered( Gutenberg_Suggestion_Content::PLACEHOLDER ) ) {
 		return;
 	}

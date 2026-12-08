@@ -61,7 +61,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		/**
 		 * Items a pending revision write may keep, per parent post.
 		 *
-		 * @var array<int, array[]>
+		 * @var array<int, list<array<int, array<array<mixed>>>>>
 		 */
 		private static $revisions = array();
 
@@ -76,7 +76,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		/**
 		 * Hooks the pass.
 		 */
-		public static function register() {
+		public static function register(): void {
 			add_filter( 'wp_insert_post_data', array( __CLASS__, 'transform' ), 999, 4 );
 			add_action( 'wp_insert_post', array( __CLASS__, 'commit' ), 1 );
 			add_action( 'wp_after_insert_post', array( __CLASS__, 'finalize_post_fields' ), 10, 3 );
@@ -114,7 +114,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 				return false;
 			}
 			foreach ( $supports['editor'] as $item ) {
-				if ( ! empty( $item['notes'] ) ) {
+				if ( is_array( $item ) && ! empty( $item['notes'] ) ) {
 					return true;
 				}
 			}
@@ -128,11 +128,11 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		 * Runs after kses (`content_save_pre`), so every extracted proposal is
 		 * exactly what kses let through for the saving user.
 		 *
-		 * @param array $data                Slashed post data about to be written.
-		 * @param array $postarr             Sanitized post array.
-		 * @param array $unsanitized_postarr Unsanitized post array. Unused.
-		 * @param bool  $update              Whether this is an update.
-		 * @return array Post data, its content anchored.
+		 * @param array<string, mixed> $data                Slashed post data about to be written.
+		 * @param array<string, mixed> $postarr             Sanitized post array.
+		 * @param array<string, mixed> $unsanitized_postarr Unsanitized post array. Unused.
+		 * @param bool                 $update              Whether this is an update.
+		 * @return array<string, mixed> Post data, its content anchored.
 		 */
 		public static function transform( $data, $postarr, $unsanitized_postarr = array(), $update = false ) {
 			if ( ! self::is_enabled() || ! isset( $data['post_type'] ) ) {
@@ -144,7 +144,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 			$incoming = isset( $data['post_content'] ) && is_string( $data['post_content'] ) ? wp_unslash( $data['post_content'] ) : '';
 
 			if ( 'revision' === $data['post_type'] ) {
-				$parent_id = isset( $data['post_parent'] ) ? (int) $data['post_parent'] : 0;
+				$parent_id = isset( $data['post_parent'] ) && is_scalar( $data['post_parent'] ) ? (int) $data['post_parent'] : 0;
 				if ( $parent_id <= 0 || ! self::post_type_supports_notes( (string) get_post_type( $parent_id ) ) || ! Gutenberg_Suggestion_Content::may_carry_proposals( $incoming ) ) {
 					return $data;
 				}
@@ -170,7 +170,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 				return $data;
 			}
 
-			$post_id = isset( $postarr['ID'] ) ? (int) $postarr['ID'] : 0;
+			$post_id = isset( $postarr['ID'] ) && is_scalar( $postarr['ID'] ) ? (int) $postarr['ID'] : 0;
 			if ( $post_id <= 0 ) {
 				return $data;
 			}
@@ -205,7 +205,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		 *
 		 * @param int $post_id Post ID.
 		 */
-		public static function commit( $post_id ) {
+		public static function commit( $post_id ): void {
 			$saved = get_post( $post_id );
 			if ( ! $saved ) {
 				return;
@@ -225,7 +225,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 			$effective = Gutenberg_Suggestion_Content::filter_present( $entry['candidates'], $saved->post_content );
 			$touched   = array_unique( array_merge( array_keys( $entry['stored'] ), array_keys( $effective ) ) );
 			foreach ( $touched as $note_id ) {
-				$stored = (string) get_comment_meta( $note_id, '_wp_suggestion_content', true );
+				$stored = self::meta_string( $note_id, '_wp_suggestion_content' );
 				if ( empty( $effective[ $note_id ] ) ) {
 					if ( '' !== $stored ) {
 						gutenberg_delete_suggestion_server_meta( (int) $note_id, '_wp_suggestion_content' );
@@ -240,7 +240,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 			foreach ( array_keys( $entry['notes'] ) as $note_id ) {
 				if ( isset( $entry['skipped'][ $note_id ] ) ) {
 					gutenberg_update_suggestion_server_meta( (int) $note_id, '_wp_suggestion_extraction_skipped', true );
-				} elseif ( '' !== (string) get_comment_meta( $note_id, '_wp_suggestion_extraction_skipped', true ) ) {
+				} elseif ( '' !== self::meta_string( $note_id, '_wp_suggestion_extraction_skipped' ) ) {
 					gutenberg_delete_suggestion_server_meta( (int) $note_id, '_wp_suggestion_extraction_skipped' );
 				}
 			}
@@ -276,12 +276,12 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		 * any form, or nested inside another note's stored proposal (a
 		 * suggestion made inside someone else's suggested block).
 		 *
-		 * @param WP_Post             $post          The saved post.
-		 * @param string              $previous      Content the post had before the write.
-		 * @param string|null         $previous_full The same, re-inflated. Defaults to `$previous`.
-		 * @param array<int, array[]> $items         Proposals stored for the saved content.
+		 * @param WP_Post                         $post          The saved post.
+		 * @param string                          $previous      Content the post had before the write.
+		 * @param string|null                     $previous_full The same, re-inflated. Defaults to `$previous`.
+		 * @param array<int, array<array<mixed>>> $items         Proposals stored for the saved content.
 		 */
-		public static function reconcile( $post, $previous, $previous_full = null, $items = array() ) {
+		public static function reconcile( $post, $previous, $previous_full = null, $items = array() ): void {
 			$before = self::merge_indexes(
 				gutenberg_get_suggestion_anchor_index( $previous ),
 				gutenberg_get_suggestion_anchor_index( null === $previous_full ? $previous : $previous_full )
@@ -412,12 +412,13 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 			$applied = false;
 			foreach ( $notes as $note ) {
 				$note_id = (int) $note->comment_ID;
-				$payload = json_decode( (string) get_comment_meta( $note_id, '_wp_suggestion', true ), true );
-				if ( 'post' !== self::anchor_kind( $payload ) ) {
+				$raw     = get_comment_meta( $note_id, '_wp_suggestion', true );
+				$payload = json_decode( is_string( $raw ) ? $raw : '', true );
+				if ( ! is_array( $payload ) || 'post' !== self::anchor_kind( $payload ) ) {
 					continue;
 				}
 				$status = self::status_of( $note_id );
-				if ( 'rejected-unsaved' === $status || self::post_holds_proposal( $post, $payload ) ) {
+				if ( 'rejected-unsaved' === $status || ( $post instanceof WP_Post && self::post_holds_proposal( $post, $payload ) ) ) {
 					self::resolve( $note_id, 'applied-unsaved' === $status ? 'applied' : 'rejected', get_current_user_id() );
 					$applied = $applied || 'applied-unsaved' === $status;
 				}
@@ -472,7 +473,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		 * @param int $post_id     Post ID.
 		 * @param int $revision_id Revision ID.
 		 */
-		public static function reseed_from_revision( $post_id, $revision_id ) {
+		public static function reseed_from_revision( $post_id, $revision_id ): void {
 			if ( ! self::is_enabled() ) {
 				return;
 			}
@@ -490,11 +491,11 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 				$stored = Gutenberg_Suggestion_Content::decode( get_comment_meta( $note_id, '_wp_suggestion_content', true ) );
 				$keys   = array();
 				foreach ( $stored as $item ) {
-					$keys[ $item['kind'] . ':' . (int) $item['run'] ] = true;
+					$keys[ self::item_key( $item ) ] = true;
 				}
 				$changed = false;
 				foreach ( $items as $item ) {
-					$key = $item['kind'] . ':' . (int) $item['run'];
+					$key = self::item_key( $item );
 					if ( isset( $present[ $note_id ][ $key ] ) && ! isset( $keys[ $key ] ) ) {
 						$stored[]     = $item;
 						$keys[ $key ] = true;
@@ -515,7 +516,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		 *
 		 * @param string $post_type Post type.
 		 */
-		public static function register_rest_filter( $post_type ) {
+		public static function register_rest_filter( $post_type ): void {
 			if ( 'revision' !== $post_type ) {
 				add_filter( "rest_prepare_{$post_type}", array( __CLASS__, 'inflate_response' ), 10, 3 );
 			}
@@ -546,7 +547,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 				return $response;
 			}
 			$data = $response->get_data();
-			if ( ! isset( $data['content']['raw'] ) || ! is_string( $data['content']['raw'] ) || ! Gutenberg_Suggestion_Content::may_carry_proposals( $data['content']['raw'] ) ) {
+			if ( ! is_array( $data ) || ! isset( $data['content'] ) || ! is_array( $data['content'] ) || ! isset( $data['content']['raw'] ) || ! is_string( $data['content']['raw'] ) || ! Gutenberg_Suggestion_Content::may_carry_proposals( $data['content']['raw'] ) ) {
 				return $response;
 			}
 			$is_revision = 'revision' === $post->post_type;
@@ -593,7 +594,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		 *
 		 * @param WP_Post $revision Revision or autosave.
 		 */
-		private static function commit_revision( $revision ) {
+		private static function commit_revision( $revision ): void {
 			$parent_id = (int) $revision->post_parent;
 			if ( empty( self::$revisions[ $parent_id ] ) ) {
 				return;
@@ -684,7 +685,8 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		 * @return array{beforeHTML: string, delta: array<mixed>|null}|null The original run and the delta, if one was recorded, or null for any other suggestion.
 		 */
 		private static function format_operation( $note_id ) {
-			$payload = json_decode( (string) get_comment_meta( $note_id, '_wp_suggestion', true ), true );
+			$raw     = get_comment_meta( $note_id, '_wp_suggestion', true );
+			$payload = json_decode( is_string( $raw ) ? $raw : '', true );
 			if ( ! is_array( $payload ) || ! isset( $payload['operations'] ) || ! is_array( $payload['operations'] ) ) {
 				return null;
 			}
@@ -736,7 +738,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		 * Reads what a set of notes store.
 		 *
 		 * @param array<int, string> $notes Note ID => status.
-		 * @return array<int, array[]> Items per note id.
+		 * @return array<int, array<array<mixed>>> Items per note id.
 		 */
 		private static function load_items( $notes ) {
 			$items = array();
@@ -752,16 +754,16 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		/**
 		 * Overlays newly extracted items on stored ones, by run.
 		 *
-		 * @param array<int, array[]> $stored    Stored items per note id.
-		 * @param array<int, array[]> $extracted Extracted items per note id.
-		 * @return array<int, array[]> Items per note id.
+		 * @param array<int, array<array<mixed>>> $stored    Stored items per note id.
+		 * @param array<int, array<array<mixed>>> $extracted Extracted items per note id.
+		 * @return array<int, array<array<mixed>>> Items per note id.
 		 */
 		private static function merge_items( $stored, $extracted ) {
 			$merged = array();
 			foreach ( array( $stored, $extracted ) as $source ) {
 				foreach ( $source as $note_id => $items ) {
 					foreach ( $items as $item ) {
-						$merged[ $note_id ][ $item['kind'] . ':' . (int) $item['run'] ] = $item;
+						$merged[ $note_id ][ self::item_key( $item ) ] = $item;
 					}
 				}
 			}
@@ -772,13 +774,26 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		}
 
 		/**
+		 * The key of an item among a note's items: its kind and run.
+		 *
+		 * @param array<mixed> $item Item.
+		 * @return string `kind:run`.
+		 */
+		private static function item_key( array $item ): string {
+			$kind = isset( $item['kind'] ) && is_scalar( $item['kind'] ) ? (string) $item['kind'] : '';
+			$run  = isset( $item['run'] ) && is_scalar( $item['run'] ) ? (int) $item['run'] : 0;
+			return $kind . ':' . $run;
+		}
+
+		/**
 		 * Reads a revision's snapshot.
 		 *
 		 * @param int $revision_id Revision ID.
-		 * @return array<int, array[]> Items per note id.
+		 * @return array<int, array<array<mixed>>> Items per note id.
 		 */
 		private static function read_snapshot( $revision_id ) {
-			$decoded = json_decode( (string) get_metadata( 'post', $revision_id, '_wp_suggestion_snapshot', true ), true );
+			$raw     = get_metadata( 'post', $revision_id, '_wp_suggestion_snapshot', true );
+			$decoded = json_decode( is_string( $raw ) ? $raw : '', true );
 			if ( ! is_array( $decoded ) || ! isset( $decoded['notes'] ) || ! is_array( $decoded['notes'] ) ) {
 				return array();
 			}
@@ -795,7 +810,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		/**
 		 * Encodes a revision snapshot.
 		 *
-		 * @param array<int, array[]> $items Items per note id.
+		 * @param array<int, array<array<mixed>>> $items Items per note id.
 		 * @return string JSON.
 		 */
 		private static function encode_snapshot( $items ) {
@@ -809,9 +824,9 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		/**
 		 * Unions two anchor indexes.
 		 *
-		 * @param array $a Index.
-		 * @param array $b Index.
-		 * @return array Index.
+		 * @param array<int, array<string, true>> $a Index.
+		 * @param array<int, array<string, true>> $b Index.
+		 * @return array<int, array<string, true>> Index.
 		 */
 		private static function merge_indexes( $a, $b ) {
 			foreach ( $b as $note_id => $kinds ) {
@@ -827,8 +842,20 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		 * @return string
 		 */
 		private static function status_of( $note_id ) {
-			$status = (string) get_comment_meta( $note_id, '_wp_suggestion_status', true );
+			$status = self::meta_string( $note_id, '_wp_suggestion_status' );
 			return '' === $status ? 'pending' : $status;
+		}
+
+		/**
+		 * A note's meta value as a string, empty when unset.
+		 *
+		 * @param int    $note_id Note ID.
+		 * @param string $key     Meta key.
+		 * @return string
+		 */
+		private static function meta_string( $note_id, $key ): string {
+			$value = get_comment_meta( $note_id, $key, true );
+			return is_scalar( $value ) ? (string) $value : '';
 		}
 
 		/**
@@ -871,11 +898,14 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		/**
 		 * Whether a post holds every value a post-field suggestion proposes.
 		 *
-		 * @param WP_Post $post    Post.
-		 * @param array   $payload Decoded payload.
+		 * @param WP_Post      $post    Post.
+		 * @param array<mixed> $payload Decoded payload.
 		 * @return bool
 		 */
 		private static function post_holds_proposal( $post, $payload ) {
+			if ( ! isset( $payload['operations'] ) || ! is_array( $payload['operations'] ) ) {
+				return false;
+			}
 			$fields = array(
 				'title'   => 'post_title',
 				'excerpt' => 'post_excerpt',
@@ -889,6 +919,9 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 				$found     = true;
 				$attribute = $operation['attribute'];
 				$after     = $operation['after'];
+				if ( ! is_string( $attribute ) ) {
+					return false;
+				}
 				if ( isset( $fields[ $attribute ] ) ) {
 					if ( ! is_string( $after ) || $post->{ $fields[ $attribute ] } !== $after ) {
 						return false;
@@ -896,7 +929,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 					continue;
 				}
 				if ( 'featured_media' === $attribute ) {
-					if ( (int) get_post_thumbnail_id( $post ) !== (int) $after ) {
+					if ( (int) get_post_thumbnail_id( $post ) !== ( is_scalar( $after ) ? (int) $after : 0 ) ) {
 						return false;
 					}
 					continue;
@@ -938,9 +971,9 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 					return false;
 				}
 				$ids   = wp_list_pluck( $terms, 'term_id' );
-				$names = array_map( 'strtolower', wp_list_pluck( $terms, 'name' ) );
+				$names = array_map( 'strtolower', array_filter( wp_list_pluck( $terms, 'name' ), 'is_string' ) );
 				foreach ( $proposed as $term ) {
-					if ( is_int( $term ) ? ! in_array( $term, $ids, true ) : ! ( is_array( $term ) && isset( $term['name'] ) && in_array( strtolower( (string) $term['name'] ), $names, true ) ) ) {
+					if ( is_int( $term ) ? ! in_array( $term, $ids, true ) : ! ( is_array( $term ) && isset( $term['name'] ) && is_scalar( $term['name'] ) && in_array( strtolower( (string) $term['name'] ), $names, true ) ) ) {
 						return false;
 					}
 				}
@@ -976,7 +1009,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		 * @param string $status  Final status.
 		 * @param int    $user_id User whose write resolved it.
 		 */
-		private static function resolve( $note_id, $status, $user_id ) {
+		private static function resolve( $note_id, $status, $user_id ): void {
 			gutenberg_update_suggestion_server_meta( $note_id, '_wp_suggestion_status', $status );
 			gutenberg_update_suggestion_server_meta( $note_id, '_wp_suggestion_resolved_by', $user_id );
 			if ( 'outdated' !== $status ) {

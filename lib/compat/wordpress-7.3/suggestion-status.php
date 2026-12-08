@@ -93,7 +93,7 @@ add_filter( 'rest_preprocess_comment', 'gutenberg_refuse_suggestion_write_when_u
  * @param string $meta_key   Meta key.
  * @param mixed  $meta_value Meta value.
  */
-function gutenberg_stamp_suggestion_decided_by( $meta_id, $comment_id, $meta_key, $meta_value ) {
+function gutenberg_stamp_suggestion_decided_by( $meta_id, $comment_id, $meta_key, $meta_value ): void {
 	if ( '_wp_suggestion_status' !== $meta_key ) {
 		return;
 	}
@@ -114,9 +114,9 @@ add_action( 'updated_comment_meta', 'gutenberg_stamp_suggestion_decided_by', 10,
  * (an editor session loaded before this change, for one) gets a 403 and its
  * note stays as it was.
  *
- * @param array|WP_Error  $prepared_comment Comment data about to be written.
- * @param WP_REST_Request $request          Request.
- * @return array|WP_Error The comment data, or an error for a final status.
+ * @param array<string, mixed>|WP_Error $prepared_comment Comment data about to be written.
+ * @param WP_REST_Request               $request          Request.
+ * @return array<string, mixed>|WP_Error The comment data, or an error for a final status.
  */
 function gutenberg_refuse_client_final_suggestion_status( $prepared_comment, $request ) {
 	if ( is_wp_error( $prepared_comment ) ) {

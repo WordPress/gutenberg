@@ -93,7 +93,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 			}
 
 			$used     = self::anchor_runs( $content );
-			$next_run = static function ( $note_id ) use ( &$used ) {
+			$next_run = static function ( int $note_id ) use ( &$used ): int {
 				$run = 0;
 				while ( isset( $used[ $note_id ][ $run ] ) ) {
 					++$run;
@@ -127,7 +127,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				return $content;
 			}
 			$items    = array();
-			$next_run = static function () {
+			$next_run = static function (): int {
 				return 0;
 			};
 			$content  = self::extract_blocks( $content, array(), array(), $next_run, $items, true );
@@ -137,8 +137,8 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		/**
 		 * Puts stored proposals back into anchored content.
 		 *
-		 * @param string             $content Anchored content.
-		 * @param array<int, array[]> $items  Items per note id.
+		 * @param string                          $content Anchored content.
+		 * @param array<int, array<array<mixed>>> $items   Items per note id.
 		 * @return string The content as the editor saved it.
 		 */
 		public static function inflate( $content, $items ) {
@@ -148,8 +148,9 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 			$lookup = array();
 			foreach ( $items as $note_id => $list ) {
 				foreach ( (array) $list as $item ) {
-					if ( is_array( $item ) && isset( $item['kind'], $item['run'] ) ) {
-						$lookup[ (int) $note_id ][ $item['kind'] . ':' . (int) $item['run'] ] = $item;
+					$key = is_array( $item ) ? self::item_key( $item ) : null;
+					if ( null !== $key ) {
+						$lookup[ (int) $note_id ][ $key ] = $item;
 					}
 				}
 			}
@@ -171,14 +172,14 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 			if ( ! is_string( $content ) || ! self::may_carry_proposals( $content ) ) {
 				return $runs;
 			}
-			$add = static function ( $note_id, $kind, $run ) use ( &$runs ) {
+			$add = static function ( int $note_id, string $kind, $run ) use ( &$runs ): void {
 				if ( $note_id > 0 && is_numeric( $run ) ) {
 					$runs[ $note_id ][ (int) $run ]               = true;
 					$runs[ $note_id ][ $kind . ':' . (int) $run ] = true;
 				}
 			};
 
-			$blocks = Gutenberg_Suggestion_Block_Scanner::scan( $content );
+			$blocks = self::scan( $content );
 			foreach ( (array) $blocks as $block ) {
 				if ( self::PLACEHOLDER === $block['name'] ) {
 					if ( isset( $block['attrs']['id'], $block['attrs']['run'] ) && is_numeric( $block['attrs']['id'] ) ) {
@@ -232,7 +233,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				}
 			}
 
-			foreach ( (array) Gutenberg_Suggestion_Block_Scanner::scan( $content ) as $block ) {
+			foreach ( (array) self::scan( $content ) as $block ) {
 				if ( self::PLACEHOLDER === $block['name'] ) {
 					$id = is_array( $block['attrs'] ) && isset( $block['attrs']['id'] ) ? $block['attrs']['id'] : null;
 					if ( is_numeric( $id ) && (int) $id > 0 ) {
@@ -262,16 +263,17 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		/**
 		 * Keeps the items whose anchors are in content.
 		 *
-		 * @param array<int, array[]> $items   Items per note id.
-		 * @param string              $content Anchored content.
-		 * @return array<int, array[]> Items per note id, notes without any left out.
+		 * @param array<int, array<array<mixed>>> $items   Items per note id.
+		 * @param string                          $content Anchored content.
+		 * @return array<int, array<array<mixed>>> Items per note id, notes without any left out.
 		 */
 		public static function filter_present( $items, $content ) {
 			$runs     = self::anchor_runs( $content );
 			$filtered = array();
 			foreach ( $items as $note_id => $list ) {
 				foreach ( (array) $list as $item ) {
-					if ( isset( $runs[ $note_id ][ $item['kind'] . ':' . (int) $item['run'] ] ) ) {
+					$key = is_array( $item ) ? self::item_key( $item ) : null;
+					if ( null !== $key && isset( $runs[ $note_id ][ $key ] ) ) {
 						$filtered[ $note_id ][] = $item;
 					}
 				}
@@ -282,7 +284,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		/**
 		 * Encodes one note's items for storage.
 		 *
-		 * @param array[] $items Items.
+		 * @param array<array<mixed>> $items Items.
 		 * @return string JSON.
 		 */
 		public static function encode( $items ) {
@@ -298,7 +300,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		 * Decodes stored items.
 		 *
 		 * @param mixed $json Stored JSON.
-		 * @return array[] Items, empty for anything unreadable.
+		 * @return list<array<mixed>> Items, empty for anything unreadable.
 		 */
 		public static function decode( $json ) {
 			$decoded = is_string( $json ) && '' !== $json ? json_decode( $json, true ) : null;
@@ -437,7 +439,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		 * @param string             $content  Content.
 		 * @param array<int, true>   $notes    Suggestion note ids of the post.
 		 * @param array<int, true>   $exclude  Note ids to leave in full form.
-		 * @param callable           $next_run Run allocator.
+		 * @param callable( int ): int $next_run Run allocator.
 		 * @param array<int, array<array<mixed>>> $items Items per note id, added to.
 		 * @param bool               $unowned  Whether a marker naming no note yet is treated as naming one that is not on the post.
 		 * @return string Content.
@@ -446,7 +448,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 			if ( false === strpos( $content, '"suggestion":' ) ) {
 				return $content;
 			}
-			$blocks = Gutenberg_Suggestion_Block_Scanner::scan( $content );
+			$blocks = self::scan( $content );
 			if ( null === $blocks ) {
 				return $content;
 			}
@@ -511,15 +513,16 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				}
 				$opener = substr( $content, $block['start'], $block['opener_length'] );
 				$attrs  = Gutenberg_Suggestion_Block_Scanner::opener_attributes( $opener );
-				if ( ! $attrs || ! isset( $attrs->metadata->suggestion ) || ! is_object( $attrs->metadata->suggestion ) ) {
+				$outer  = self::opener_marker( $attrs );
+				if ( null === $outer ) {
 					continue;
 				}
-				$nested = isset( $attrs->metadata->suggestion->nested ) && is_array( $attrs->metadata->suggestion->nested ) ? $attrs->metadata->suggestion->nested : array();
+				$nested = isset( $outer->nested ) && is_array( $outer->nested ) ? $outer->nested : array();
 				$runs   = array();
 				foreach ( $proposals as $key => $proposal ) {
 					list( $index, $note_id ) = $proposal;
-					$target                  = null === $index ? $attrs->metadata->suggestion : ( $nested[ $index ] ?? null );
-					if ( ! is_object( $target ) ) {
+					$target                  = null === $index ? $outer : ( $nested[ $index ] ?? null );
+					if ( ! $target instanceof stdClass ) {
 						continue;
 					}
 					unset( $target->after );
@@ -555,7 +558,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		 * @param array<int, true>   $exclude   Note ids to leave in full form.
 		 * @param array<int, string> $originals Original run of each formatting suggestion.
 		 * @param array<int, array<mixed>> $deltas Delta of each formatting suggestion that recorded one.
-		 * @param callable           $next_run  Run allocator.
+		 * @param callable( int ): int $next_run Run allocator.
 		 * @param array<int, array<array<mixed>>> $items Items per note id, added to.
 		 * @return string Content.
 		 */
@@ -642,15 +645,15 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		 * @param string             $content  Content.
 		 * @param array<int, true>   $notes    Suggestion note ids of the post.
 		 * @param array<int, true>   $exclude  Note ids to leave in full form.
-		 * @param callable           $next_run Run allocator.
-		 * @param array<int, array[]> $items   Items per note id, added to.
+		 * @param callable( int ): int $next_run Run allocator.
+		 * @param array<int, array<array<mixed>>> $items Items per note id, added to.
 		 * @return string Content.
 		 */
 		private static function extract_moves( $content, $notes, $exclude, $next_run, &$items ) {
 			if ( false === strpos( $content, '"pending-move"' ) ) {
 				return $content;
 			}
-			$blocks = Gutenberg_Suggestion_Block_Scanner::scan( $content );
+			$blocks = self::scan( $content );
 			if ( null === $blocks ) {
 				return $content;
 			}
@@ -772,15 +775,15 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		 * extraction left; otherwise the placeholder is dropped and the blocks
 		 * stay in the original order.
 		 *
-		 * @param string $content Content.
-		 * @param array  $lookup  Items by note id and `kind:run`.
+		 * @param string                                  $content Content.
+		 * @param array<int, array<string, array<mixed>>> $lookup  Items by note id and `kind:run`.
 		 * @return string Content.
 		 */
 		private static function inflate_moves( $content, $lookup ) {
 			if ( false === strpos( $content, '"type":"pending-move"' ) ) {
 				return $content;
 			}
-			$blocks = Gutenberg_Suggestion_Block_Scanner::scan( $content );
+			$blocks = self::scan( $content );
 			if ( null === $blocks ) {
 				return $content;
 			}
@@ -793,7 +796,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				$note_id = isset( $block['attrs']['id'] ) && is_numeric( $block['attrs']['id'] ) ? (int) $block['attrs']['id'] : 0;
 				$run     = isset( $block['attrs']['run'] ) && is_numeric( $block['attrs']['run'] ) ? (int) $block['attrs']['run'] : -1;
 				$item    = $lookup[ $note_id ][ 'move:' . $run ] ?? null;
-				if ( $item && isset( $item['offset'] ) ) {
+				if ( $item && isset( $item['offset'], $item['anchor'], $item['original'] ) && is_scalar( $item['offset'] ) && is_string( $item['anchor'] ) && is_string( $item['original'] ) ) {
 					$start = $block['start'] - (int) $item['offset'];
 					if ( $start >= 0 && substr( $content, $start, strlen( $item['anchor'] ) ) === $item['anchor'] ) {
 						$edits[] = array( $start, $start + strlen( $item['anchor'] ), $item['original'] );
@@ -809,7 +812,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		/**
 		 * Block-level inflation.
 		 *
-		 * @param string                                   $content Content.
+		 * @param string                                  $content Content.
 		 * @param array<int, array<string, array<mixed>>> $lookup  Items by note id and `kind:run`.
 		 * @return string Content.
 		 */
@@ -817,7 +820,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 			if ( false === strpos( $content, 'wp:suggestion-placeholder' ) && false === strpos( $content, '"run":' ) ) {
 				return $content;
 			}
-			$blocks = Gutenberg_Suggestion_Block_Scanner::scan( $content );
+			$blocks = self::scan( $content );
 			if ( null === $blocks ) {
 				return $content;
 			}
@@ -833,7 +836,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 					// so a re-encoded copy still names the same item. A move's
 					// placeholder still here could not be restored, so the
 					// blocks stay in the original order.
-					$edits[] = array( $block['start'], $block['end'], $item ? $item['original'] : '' );
+					$edits[] = array( $block['start'], $block['end'], $item && isset( $item['original'] ) && is_string( $item['original'] ) ? $item['original'] : '' );
 					continue;
 				}
 
@@ -866,7 +869,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				}
 				$opener = substr( $content, $block['start'], $block['opener_length'] );
 				foreach ( $found as $item ) {
-					if ( $opener === $item['anchor'] ) {
+					if ( isset( $item['anchor'], $item['original'] ) && is_string( $item['original'] ) && $opener === $item['anchor'] ) {
 						$edits[] = array( $block['start'], $block['start'] + $block['opener_length'], $item['original'] );
 						continue 2;
 					}
@@ -874,17 +877,18 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				// The opener changed since (another writer re-encoded or edited
 				// it): put each proposal back into what is there now.
 				$attrs = Gutenberg_Suggestion_Block_Scanner::opener_attributes( $opener );
-				if ( ! $attrs || ! isset( $attrs->metadata->suggestion ) || ! is_object( $attrs->metadata->suggestion ) ) {
+				$outer = self::opener_marker( $attrs );
+				if ( null === $outer ) {
 					continue;
 				}
-				$nested = isset( $attrs->metadata->suggestion->nested ) && is_array( $attrs->metadata->suggestion->nested ) ? $attrs->metadata->suggestion->nested : array();
+				$nested = isset( $outer->nested ) && is_array( $outer->nested ) ? $outer->nested : array();
 				foreach ( $found as $key => $item ) {
-					$target = 'outer' === $key ? $attrs->metadata->suggestion : ( $nested[ $key ] ?? null );
-					if ( ! is_object( $target ) || ! isset( $item['after'] ) ) {
+					$target = 'outer' === $key ? $outer : ( $nested[ $key ] ?? null );
+					if ( ! $target instanceof stdClass || ! isset( $item['after'] ) ) {
 						continue;
 					}
 					unset( $target->run );
-					$target->after = json_decode( wp_json_encode( $item['after'] ) );
+					$target->after = json_decode( (string) wp_json_encode( $item['after'] ) );
 				}
 				$merged = Gutenberg_Suggestion_Block_Scanner::rewrite_opener( $opener, $attrs );
 				if ( null !== $merged ) {
@@ -898,8 +902,8 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		/**
 		 * Inline inflation.
 		 *
-		 * @param string $content Content.
-		 * @param array  $lookup  Items by note id and `kind:run`.
+		 * @param string                                  $content Content.
+		 * @param array<int, array<string, array<mixed>>> $lookup  Items by note id and `kind:run`.
 		 * @return string Content.
 		 */
 		private static function inflate_inline( $content, $lookup ) {
@@ -916,19 +920,19 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				if ( null === $marker['run'] || $marker['legacy'] || ! $marker['balanced'] || ! is_numeric( $marker['run'] ) ) {
 					continue;
 				}
-				$span = substr( $content, $marker['start'], $marker['end'] - $marker['start'] );
 				if ( null === $marker['end'] || self::spans_block_delimiter( $content, $marker['start'], $marker['end'] ) ) {
 					continue;
 				}
+				$span = substr( $content, $marker['start'], $marker['end'] - $marker['start'] );
 				$item = $lookup[ $marker['id'] ][ 'inline:' . (int) $marker['run'] ] ?? null;
-				if ( $item && $span === $item['anchor'] ) {
+				if ( $item && isset( $item['anchor'], $item['original'] ) && is_string( $item['original'] ) && $span === $item['anchor'] ) {
 					$edits[] = array( $marker['start'], $marker['end'], $item['original'] );
 					continue;
 				}
 				if ( 'add' === $marker['kind'] ) {
 					// Fail closed: an anchor nobody can vouch for proposes nothing.
 					$edits[] = array( $marker['start'], $marker['end'], '' );
-				} elseif ( 'format' === $marker['kind'] ) {
+				} elseif ( 'format' === $marker['kind'] && null !== $marker['closer'] ) {
 					// Fail closed: keep the original run the anchor holds.
 					$edits[] = array( $marker['start'], $marker['start'] + $marker['length'], '' );
 					$edits[] = array( $marker['closer'][0], $marker['closer'][0] + $marker['closer'][1], '' );
@@ -939,9 +943,58 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 		}
 
 		/**
+		 * Scans content, keeping the scan only when every block has the offsets
+		 * the scanner gives a closed block.
+		 *
+		 * @param string $content Serialized blocks.
+		 * @return array<int, array{name: string, attrs: array<mixed>, start: int, opener_length: int, closer_start: int|null, closer_length: int|null, end: int, parent: int|null, children: list<int>}>|null
+		 *         Blocks as `Gutenberg_Suggestion_Block_Scanner::scan()` lists
+		 *         them, or null when it returns null.
+		 */
+		private static function scan( string $content ): ?array {
+			$scanned = Gutenberg_Suggestion_Block_Scanner::scan( $content );
+			if ( null === $scanned ) {
+				return null;
+			}
+			$blocks = array();
+			foreach ( $scanned as $index => $block ) {
+				if ( null === $block['end'] ) {
+					return null;
+				}
+				$blocks[ $index ] = $block;
+			}
+			return $blocks;
+		}
+
+		/**
+		 * The `metadata.suggestion` marker of decoded opener attributes.
+		 *
+		 * @param object|null $attrs Attributes, as `Gutenberg_Suggestion_Block_Scanner::opener_attributes()` decodes them.
+		 * @return stdClass|null Marker, or null when the attributes have none.
+		 */
+		private static function opener_marker( $attrs ): ?stdClass {
+			$metadata = $attrs instanceof stdClass && isset( $attrs->metadata ) ? $attrs->metadata : null;
+			$marker   = $metadata instanceof stdClass && isset( $metadata->suggestion ) ? $metadata->suggestion : null;
+			return $marker instanceof stdClass ? $marker : null;
+		}
+
+		/**
+		 * The `kind:run` key of an item.
+		 *
+		 * @param array<mixed> $item Item.
+		 * @return string|null Key, or null when the item has no kind or run.
+		 */
+		private static function item_key( array $item ): ?string {
+			if ( ! isset( $item['kind'], $item['run'] ) || ! is_string( $item['kind'] ) || ! is_scalar( $item['run'] ) ) {
+				return null;
+			}
+			return $item['kind'] . ':' . (int) $item['run'];
+		}
+
+		/**
 		 * The note a block's structural marker belongs to.
 		 *
-		 * @param array            $block Scanned block.
+		 * @param array<mixed>     $block Scanned block.
 		 * @param array<int, true> $notes Suggestion note ids of the post.
 		 * @return int The note id; 0 when the marker names no note yet; -1 when
 		 *             its `commentId` is not a suggestion note of the post.
