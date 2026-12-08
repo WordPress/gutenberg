@@ -10,26 +10,26 @@ import {
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import { SelectControl } from '@wordpress/ui';
+import getPlacementProps from './get-placement-props';
 import TabToolbarControls from './tab-toolbar-controls';
 import useTabListItemsSync from './use-tab-list-items-sync';
 import type { TabsAttributes } from './types';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 
 function Edit( {
-	attributes: { tabPlacement },
+	attributes,
 	clientId,
 	setAttributes,
 }: BlockEditProps< TabsAttributes > ) {
 	useTabListItemsSync( clientId );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
-	const isBeside = tabPlacement === 'beside';
+	const isBeside = attributes.tabPlacement === 'beside';
 	const above = { value: 'above', label: _x( 'Above', 'Tab placement' ) };
 	const beside = { value: 'beside', label: _x( 'Beside', 'Tab placement' ) };
-	const resetTabPlacement = () => setAttributes( { tabPlacement: 'above' } );
+	const resetTabPlacement = () =>
+		setAttributes( { tabPlacement: undefined } );
 
-	const blockProps = useBlockProps( {
-		className: isBeside ? 'is-tab-placement-beside' : undefined,
-	} );
+	const blockProps = useBlockProps( getPlacementProps( attributes ) );
 
 	// The template in the block type settings only specifies the two
 	// structural child blocks, without inner block entries for
@@ -68,14 +68,12 @@ function Edit( {
 							items={ [ above, beside ] }
 							value={ isBeside ? beside : above }
 							onValueChange={ ( item ) => {
-								if (
-									item?.value === 'above' ||
-									item?.value === 'beside'
-								) {
-									setAttributes( {
-										tabPlacement: item.value,
-									} );
-								}
+								setAttributes( {
+									tabPlacement:
+										item?.value === 'beside'
+											? 'beside'
+											: undefined,
+								} );
 							} }
 						/>
 					</ToolsPanelItem>

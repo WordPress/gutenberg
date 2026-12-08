@@ -1,12 +1,17 @@
 .wp-block-tabs {
 	box-sizing: border-box;
 
-	&.is-tab-placement-beside {
+	// Floats use their content to determine the width. Keep the stacked
+	// layout for them so inline-size containment doesn't change that width.
+	&.is-tab-placement-beside:not(.alignleft, .alignright) {
 		container: tabs / inline-size;
+		// Give Tabs a starting width in Rows while allowing them to shrink.
+		contain-intrinsic-inline-size: 30rem;
+		min-inline-size: 0;
 		display: grid;
 		grid-template-columns: fit-content(40%) minmax(0, 1fr);
 		align-items: start;
-		column-gap: var(--wp--style--block-gap, 1em);
+		--wp--tabs-gap: var(--wp--style--block-gap, 1em);
 
 		> .wp-block-tab-list,
 		> .wp-block-tab-panels {
@@ -34,10 +39,19 @@
 					inline-size: auto;
 					text-align: start;
 				}
+
+				&.is-content-justification-center > button {
+					text-align: center;
+				}
+
+				&.is-content-justification-right > button {
+					text-align: end;
+				}
 			}
 
 			> .wp-block-tab-panels {
 				margin-block-start: 0;
+				margin-inline-start: var(--wp--tabs-gap);
 			}
 		}
 	}

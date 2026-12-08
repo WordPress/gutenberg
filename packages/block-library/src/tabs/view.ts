@@ -5,6 +5,7 @@ import {
 	getElement,
 	withSyncEvent,
 } from '@wordpress/interactivity';
+import observeTabListOrientation from './observe-tab-list-orientation';
 import type { TabsStore, TabsStoreContext } from './types';
 
 const { actions, state }: TabsStore = store< TabsStore >(
@@ -85,10 +86,8 @@ const { actions, state }: TabsStore = store< TabsStore >(
 					return;
 				}
 
-				const { ref } = getElement();
-				const isVertical =
-					ref?.parentElement?.getAttribute( 'aria-orientation' ) ===
-					'vertical';
+				const { orientation } = getContext< TabsStoreContext >();
+				const isVertical = orientation === 'vertical';
 				const nextKey = isVertical ? 'ArrowDown' : 'ArrowRight';
 				const previousKey = isVertical ? 'ArrowUp' : 'ArrowLeft';
 				// Swap the Left and Right arrows on RTL sites.
@@ -198,28 +197,17 @@ const { actions, state }: TabsStore = store< TabsStore >(
 		callbacks: {
 			observeTabListOrientation: () => {
 				const { ref } = getElement();
-				const tabs = ref?.parentElement;
-				if (
-					! ref ||
-					! tabs?.matches( '.wp-block-tabs.is-tab-placement-beside' )
-				) {
+				const tabList = ref?.querySelector< HTMLElement >(
+					':scope > .wp-block-tab-list'
+				);
+				if ( ! tabList ) {
 					return;
 				}
 
-				const updateOrientation = () => {
-					// Use the displayed layout so the keys and screen readers
-					// follow the same breakpoint as the CSS.
-					const { flexDirection } = window.getComputedStyle( ref );
-					ref.setAttribute(
-						'aria-orientation',
-						flexDirection === 'column' ? 'vertical' : 'horizontal'
-					);
-				};
-				const observer = new window.ResizeObserver( updateOrientation );
-				observer.observe( tabs );
-				updateOrientation();
-
-				return () => observer.disconnect();
+				const context = getContext< TabsStoreContext >();
+				return observeTabListOrientation( tabList, ( orientation ) => {
+					context.orientation = orientation;
+				} );
 			},
 			activateTabByHash: () => {
 				const { tabsList } = state;

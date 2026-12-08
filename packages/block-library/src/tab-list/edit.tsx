@@ -17,13 +17,15 @@ import {
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
-import { useEffect, useMemo, useRef } from '@wordpress/element';
+import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
+import { useMergeRefs, useRefEffect } from '@wordpress/compose';
 import type { Block } from '@wordpress/blocks';
 import TabToolbarControls from '../tabs/tab-toolbar-controls';
 import TabMovers from './tab-movers';
 import useTabActions from '../tabs/use-tab-actions';
+import observeTabListOrientation from '../tabs/observe-tab-list-orientation';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
-import type { TabsAttributes } from '../tabs/types';
+import type { TabListOrientation, TabsAttributes } from '../tabs/types';
 import type { TabPanelAttributes } from '../tab-panel/types';
 import type { TabListEditProps } from './types';
 
@@ -44,29 +46,35 @@ function Edit( {
 	const shadowProps = getShadowClassesAndStyles( attributes );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
-	const { tabsClientId, tabPanels, editorActiveTabIndex, activeTabIndex } =
-		useSelect(
-			( select ) => {
-				const { getBlockRootClientId, getBlockAttributes, getBlocks } =
-					select( blockEditorStore );
+	const {
+		tabsClientId,
+		tabPanels,
+		editorActiveTabIndex,
+		activeTabIndex,
+		isBeside,
+	} = useSelect(
+		( select ) => {
+			const { getBlockRootClientId, getBlockAttributes, getBlocks } =
+				select( blockEditorStore );
 
-				const rootClientId = getBlockRootClientId( clientId );
-				const tabsAttributes = getBlockAttributes(
-					rootClientId!
-				) as Partial< TabsAttributes > | null;
-				const tabPanelsBlock = getBlocks( rootClientId )?.find(
-					( block ) => block.name === 'core/tab-panels'
-				);
+			const rootClientId = getBlockRootClientId( clientId );
+			const tabsAttributes = getBlockAttributes(
+				rootClientId!
+			) as Partial< TabsAttributes > | null;
+			const tabPanelsBlock = getBlocks( rootClientId )?.find(
+				( block ) => block.name === 'core/tab-panels'
+			);
 
-				return {
-					tabsClientId: rootClientId,
-					tabPanels: tabPanelsBlock?.innerBlocks ?? EMPTY_ARRAY,
-					editorActiveTabIndex: tabsAttributes?.editorActiveTabIndex,
-					activeTabIndex: tabsAttributes?.activeTabIndex ?? 0,
-				};
-			},
-			[ clientId ]
-		);
+			return {
+				tabsClientId: rootClientId,
+				tabPanels: tabPanelsBlock?.innerBlocks ?? EMPTY_ARRAY,
+				editorActiveTabIndex: tabsAttributes?.editorActiveTabIndex,
+				activeTabIndex: tabsAttributes?.activeTabIndex ?? 0,
+				isBeside: tabsAttributes?.tabPlacement === 'beside',
+			};
+		},
+		[ clientId ]
+	);
 	const registry = useRegistry();
 	const { isBlockSelected, hasSelectedInnerBlock } =
 		useSelect( blockEditorStore );
@@ -117,6 +125,49 @@ function Edit( {
 
 	const menuRef = useRef< HTMLDivElement | null >( null );
 	const prevTabCountRef = useRef( tabsList.length );
+	const [ orientation, setOrientation ] =
+		useState< TabListOrientation >( 'horizontal' );
+
+	const orientationRef = useRefEffect< HTMLDivElement >(
+		( tabList ) => {
+			if ( ! isBeside ) {
+				return;
+			}
+
+			let isVertical = false;
+			const stopObserving = observeTabListOrientation(
+				tabList,
+				( nextOrientation ) => {
+					isVertical = nextOrientation === 'vertical';
+					setOrientation( nextOrientation );
+				}
+			);
+
+			function onKeyDown( event: KeyboardEvent ) {
+				// Keep Left and Right for editing the label without letting
+				// WritingFlow move the caret into a different vertical tab.
+				if (
+					isVertical &&
+					( event.key === 'ArrowLeft' ||
+						event.key === 'ArrowRight' ) &&
+					! event.altKey &&
+					! event.ctrlKey &&
+					! event.metaKey &&
+					! event.shiftKey
+				) {
+					event.stopPropagation();
+				}
+			}
+
+			tabList.addEventListener( 'keydown', onKeyDown );
+			return () => {
+				tabList.removeEventListener( 'keydown', onKeyDown );
+				stopObserving?.();
+			};
+		},
+		[ isBeside ]
+	);
+	const tabListRef = useMergeRefs( [ menuRef, orientationRef ] );
 
 	// When tabs are added or removed, focus the appropriate button.
 	useEffect( () => {
@@ -158,7 +209,8 @@ function Edit( {
 
 	const blockProps = useBlockProps( {
 		role: 'tablist',
-		ref: menuRef,
+		'aria-orientation': isBeside ? orientation : undefined,
+		ref: tabListRef,
 		// Applied manually since this block has no inner blocks for the layout
 		// support to add its container classes to.
 		className: layoutClassNames,

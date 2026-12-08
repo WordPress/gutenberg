@@ -18,8 +18,7 @@
 		},
 		"tabPlacement": {
 			"type": "string",
-			"enum": [ "above", "beside" ],
-			"default": "above"
+			"enum": [ "above", "beside" ]
 		}
 	},
 	"supports": {
