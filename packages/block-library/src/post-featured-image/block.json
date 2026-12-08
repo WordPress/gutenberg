@@ -56,11 +56,10 @@
 			"type": "string"
 		},
 		"useFirstImageFromPost": {
-			"type": "boolean",
-			"default": false
+			"type": "boolean"
 		}
 	},
-	"usesContext": [ "postId", "postType", "queryId" ],
+	"usesContext": [ "postId", "postType", "queryId", "query" ],
 	"example": {
 		"viewportWidth": 350
 	},

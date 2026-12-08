@@ -25,6 +25,7 @@ export interface PostFeaturedImageContext {
 	postId?: number;
 	postType?: string;
 	queryId?: number;
+	query?: Record< string, unknown >;
 }
 
 export interface AttachmentMedia {

@@ -4,6 +4,7 @@
 
 ### New Features
 
+-   Global Styles: Add a private `FeaturedImageSettingsPanel` with a "Use first image in content" fallback toggle for the Post Featured Image block.
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 -   `JustifyContentControl`: Support `space-around` and `space-evenly` through `allowedControls` ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 

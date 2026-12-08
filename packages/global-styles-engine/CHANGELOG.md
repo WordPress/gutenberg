@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add the `featuredImageFallback.useFirstImageFromPost` and `featuredImageFallback.allowEditing` settings.
+
 ## 2.3.0 (2026-12-02)
 
 ### New Features

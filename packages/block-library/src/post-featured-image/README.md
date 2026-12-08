@@ -27,7 +27,7 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 | `dimRatio` | `number` | `0` | — |
 | `gradient` | `string` | — | — |
 | `customGradient` | `string` | — | — |
-| `useFirstImageFromPost` | `boolean` | `false` | — |
+| `useFirstImageFromPost` | `boolean` | — | — |
 
 ## Supports
 
@@ -57,6 +57,7 @@ _Defined via the [`usesContext` and `providesContext`](https://developer.wordpre
 - `postId`
 - `postType`
 - `queryId`
+- `query`
 
 ## CSS Selectors
 

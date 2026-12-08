@@ -76,7 +76,7 @@ function render_block_core_post_featured_image( $attributes, $content, $block ) 
 	$featured_image = get_the_post_thumbnail( $post_ID, $size_slug, $attr );
 
 	// Get the first image from the post.
-	if ( $attributes['useFirstImageFromPost'] && ! $featured_image ) {
+	if ( ! $featured_image && block_core_post_featured_image_should_use_first_image( $attributes, $block ) ) {
 		$content_post = get_post( $post_ID );
 		$content      = $content_post->post_content;
 		$processor    = new WP_HTML_Tag_Processor( $content );
@@ -132,6 +132,39 @@ function render_block_core_post_featured_image( $attributes, $content, $block ) 
 
 	$wrapper_attributes = get_block_wrapper_attributes();
 	return "<figure {$wrapper_attributes}>{$featured_image}</figure>";
+}
+
+/**
+ * Determines whether the block falls back to the first image in the post content.
+ *
+ * A `useFirstImageFromPost` attribute set on the block wins. Without one, the
+ * `featuredImageFallback.useFirstImageFromPost` setting from theme.json and
+ * Global Styles decides, but only inside a Query Loop: on a single post, the
+ * first image in the content would otherwise show twice. Every Query block
+ * provides the `query` context, even when its markup has no `queryId`.
+ *
+ * @since 7.3.0
+ *
+ * @param array    $attributes Block attributes.
+ * @param WP_Block $block      Block instance.
+ * @return bool Whether to use the first image in the post content.
+ */
+function block_core_post_featured_image_should_use_first_image( $attributes, $block ) {
+	if ( isset( $attributes['useFirstImageFromPost'] ) && is_bool( $attributes['useFirstImageFromPost'] ) ) {
+		return $attributes['useFirstImageFromPost'];
+	}
+
+	if ( ! isset( $block->context['query'] ) ) {
+		return false;
+	}
+
+	$settings = wp_get_global_settings( array(), array( 'block_name' => 'core/post-featured-image' ) );
+	if ( isset( $settings['featuredImageFallback']['useFirstImageFromPost'] ) ) {
+		return true === $settings['featuredImageFallback']['useFirstImageFromPost'];
+	}
+
+	$settings = wp_get_global_settings( array( 'featuredImageFallback', 'useFirstImageFromPost' ) );
+	return true === $settings;
 }
 
 /**

@@ -119,6 +119,7 @@ const {
 	useHasColorPanel,
 	useHasFiltersPanel,
 	useHasImageSettingsPanel,
+	useHasFeaturedImageSettingsPanel,
 	useHasBackgroundPanel,
 	useHasTransformPanel,
 	BackgroundPanel: StylesBackgroundPanel,
@@ -129,6 +130,7 @@ const {
 	FiltersPanel: StylesFiltersPanel,
 	TransformPanel: StylesTransformPanel,
 	ImageSettingsPanel,
+	FeaturedImageSettingsPanel,
 	AdvancedPanel: StylesAdvancedPanel,
 	useToolsPanelDropdownMenuProps,
 } = unlock( blockEditorPrivateApis );
@@ -216,6 +218,12 @@ function ScreenBlock( {
 
 	const [ userSettings ] = useSetting( '', name, 'user' );
 	const [ rawSettings, setSettings ] = useSetting( '', name );
+	// Write only this setting, so saving doesn't copy the merged core and
+	// theme settings into the user's Global Styles.
+	const [ , setUseFirstImageFromPost ] = useSetting< boolean >(
+		'featuredImageFallback.useFirstImageFromPost',
+		name
+	);
 	const settingsForBlockElement = useSettingsForBlockElement(
 		rawSettings,
 		name
@@ -276,6 +284,11 @@ function ScreenBlock( {
 		userSettings,
 		settings
 	);
+	const hasFeaturedImageSettingsPanel = useHasFeaturedImageSettingsPanel(
+		name,
+		userSettings,
+		settings
+	);
 	const hasVariationsPanel =
 		!! blockVariations?.length && ! variation && ! hasSelectedState;
 	const canEditCSS = useCanEditCSS();
@@ -330,6 +343,10 @@ function ScreenBlock( {
 			} );
 		}
 	};
+
+	const onChangeFeaturedImageFallback = (
+		newSetting: { useFirstImageFromPost?: boolean } | undefined
+	) => setUseFirstImageFromPost( newSetting?.useFirstImageFromPost );
 
 	const onChangeTypography = ( newStyle: any ) => {
 		// Extract settings if present (e.g., from textIndent toggle)
@@ -469,6 +486,13 @@ function ScreenBlock( {
 			{ hasImageSettingsPanel && ! hasSelectedState && (
 				<ImageSettingsPanel
 					onChange={ onChangeLightbox }
+					value={ userSettings }
+					inheritedValue={ settings }
+				/>
+			) }
+			{ hasFeaturedImageSettingsPanel && ! hasSelectedState && (
+				<FeaturedImageSettingsPanel
+					onChange={ onChangeFeaturedImageFallback }
 					value={ userSettings }
 					inheritedValue={ settings }
 				/>

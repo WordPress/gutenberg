@@ -417,6 +417,8 @@ class WP_Theme_JSON_Gutenberg {
 	 * @since 7.2.0 Added `typography.textShadow`, `typography.textShadowPresets`,
 	 *              and `typography.defaultTextShadowPresets`.
 	 * @since 7.3.0 Added `transform.rotate`, `transform.translate` and `transform.scale`.
+	 * @since 7.3.0 Added `featuredImageFallback.useFirstImageFromPost` and
+	 *              `featuredImageFallback.allowEditing`.
 	 * @var array
 	 */
 	const VALID_SETTINGS = array(
@@ -465,6 +467,10 @@ class WP_Theme_JSON_Gutenberg {
 			'minHeight'           => null,
 			'minWidth'            => null,
 			'width'               => null,
+		),
+		'featuredImageFallback'         => array(
+			'useFirstImageFromPost' => true,
+			'allowEditing'          => true,
 		),
 		'layout'                        => array(
 			'contentSize'                   => null,

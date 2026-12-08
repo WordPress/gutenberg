@@ -7,8 +7,7 @@
 			"scale": "cover",
 			"rel": "",
 			"linkTarget": "_self",
-			"dimRatio": 0,
-			"useFirstImageFromPost": false
+			"dimRatio": 0
 		},
 		"innerBlocks": []
 	}

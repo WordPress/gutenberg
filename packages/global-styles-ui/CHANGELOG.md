@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Blocks > Featured Image: Add a Display panel with a "Fallback options" control to use the first image in the post content when a post in a Query Loop has no featured image. A theme can hide it with `featuredImageFallback.allowEditing: false`.
+
 ### Bug Fixes
 
 -   Blocks & Elements: Keep the search field and filter button inside the screen when the page has no `border-box` reset ([#88138](https://github.com/WordPress/gutenberg/pull/88138)).

@@ -4,6 +4,8 @@
 
 ### Enhancements
 
+-   Post Featured Image: In a Query Loop, fall back to the first image in the post content when the `featuredImageFallback.useFirstImageFromPost` setting is on in theme.json or Global Styles. A `useFirstImageFromPost` attribute set on the block still wins, and it no longer defaults to `false`.
+-   Post Template: Pass the Query block's `query` context on to inner blocks on the front end, as the editor already does.
 -   Add TypeScript types for single-block imports from `build-module` by mapping each `.mjs` file to its declaration in `build-types` ([#88084](https://github.com/WordPress/gutenberg/pull/88084)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
 -   Accordion Heading: Use the `text-decoration-line` longhand instead of the `text-decoration` shorthand for the title's hover underline, so it no longer resets the text decoration style, color and thickness a theme sets ([#75354](https://github.com/WordPress/gutenberg/pull/75354)).

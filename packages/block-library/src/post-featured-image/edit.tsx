@@ -23,6 +23,7 @@ import {
 	__experimentalUseBorderProps as useBorderProps,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 	useBlockEditingMode,
+	useSettings,
 	privateApis as blockEditorPrivateApis,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
@@ -94,7 +95,7 @@ export default function PostFeaturedImageEdit( {
 	clientId,
 	attributes,
 	setAttributes,
-	context: { postId, postType: postTypeSlug, queryId },
+	context: { postId, postType: postTypeSlug, queryId, query },
 }: BlockEditProps< PostFeaturedImageAttributes > & {
 	context: PostFeaturedImageContext;
 } ) {
@@ -108,8 +109,19 @@ export default function PostFeaturedImageEdit( {
 		sizeSlug,
 		rel,
 		linkTarget,
-		useFirstImageFromPost,
+		useFirstImageFromPost: useFirstImageFromPostAttribute,
 	} = attributes;
+	// An attribute set on the block (for example, in a theme's template) wins.
+	// Otherwise the `featuredImageFallback` setting from theme.json and Global
+	// Styles applies, but only inside a Query Loop: on a single post the first
+	// image in the content would show twice. Every Query block provides the
+	// `query` context, even when its markup has no `queryId`.
+	const [ useFirstImageFromPostSetting ] = useSettings(
+		'featuredImageFallback.useFirstImageFromPost'
+	) as [ boolean | undefined ];
+	const useFirstImageFromPost =
+		useFirstImageFromPostAttribute ??
+		( !! query && !! useFirstImageFromPostSetting );
 	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >();
 
 	const [ storedFeaturedImage, setFeaturedImage ] = useEntityProp< number >(

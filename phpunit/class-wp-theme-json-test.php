@@ -10809,6 +10809,44 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 	 * @covers WP_Theme_JSON_Gutenberg::sanitize
 	 * @covers WP_Theme_JSON_Gutenberg::remove_keys_not_in_schema
 	 */
+	public function test_sanitize_keeps_featured_image_fallback_setting() {
+		$theme_json = new WP_Theme_JSON_Gutenberg(
+			array(
+				'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'settings' => array(
+					'blocks' => array(
+						'core/post-featured-image' => array(
+							'featuredImageFallback' => array(
+								'useFirstImageFromPost' => true,
+								'allowEditing'          => false,
+								'unknownKey'            => true,
+							),
+						),
+						'core/image'               => array(
+							'featuredImageFallback' => array(
+								'useFirstImageFromPost' => 'yes',
+							),
+						),
+					),
+				),
+			)
+		);
+
+		$settings = $theme_json->get_settings();
+		$this->assertSame(
+			array(
+				'useFirstImageFromPost' => true,
+				'allowEditing'          => false,
+			),
+			$settings['blocks']['core/post-featured-image']['featuredImageFallback']
+		);
+		$this->assertArrayNotHasKey( 'useFirstImageFromPost', $settings['blocks']['core/image']['featuredImageFallback'] ?? array() );
+	}
+
+	/**
+	 * @covers WP_Theme_JSON_Gutenberg::sanitize
+	 * @covers WP_Theme_JSON_Gutenberg::remove_keys_not_in_schema
+	 */
 	public function test_sanitize_preserves_boolean_values_in_block_settings() {
 		$theme_json = new WP_Theme_JSON_Gutenberg(
 			array(

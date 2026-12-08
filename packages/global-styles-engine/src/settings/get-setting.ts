@@ -39,6 +39,8 @@ const VALID_SETTINGS = [
 	'dimensions.minWidth',
 	'dimensions.width',
 	'dimensions.dimensionSizes',
+	'featuredImageFallback.useFirstImageFromPost',
+	'featuredImageFallback.allowEditing',
 	'layout.contentSize',
 	'layout.definitions',
 	'layout.wideSize',

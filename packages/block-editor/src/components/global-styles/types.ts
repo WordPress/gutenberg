@@ -447,6 +447,25 @@ export interface ImageSettingsPanelProps {
 }
 
 /**
+ * The Post Featured Image block's fallback settings.
+ */
+export interface FeaturedImageFallbackSettings {
+	useFirstImageFromPost?: boolean;
+	allowEditing?: boolean;
+}
+
+export interface FeaturedImageSettingsPanelProps {
+	/** Called with the changed fallback settings, or `undefined` to reset. */
+	onChange: ( value: FeaturedImageFallbackSettings | undefined ) => void;
+	/** The settings the user set. */
+	value?: { featuredImageFallback?: FeaturedImageFallbackSettings };
+	/** The settings core, the theme, and the user set, merged. */
+	inheritedValue?: { featuredImageFallback?: FeaturedImageFallbackSettings };
+	/** ID of the panel. */
+	panelId?: string | null;
+}
+
+/**
  * A shadow preset from theme.json.
  */
 export interface ShadowPreset {
