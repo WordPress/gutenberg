@@ -12,6 +12,8 @@
  */
 
 import { statuses } from './components/component-status-indicator/statuses';
+import type { ComponentStatus } from './components/component-status-indicator/statuses';
+import type { BadgeDefinition } from './types';
 
 /**
  * Recommendation statuses, declared per story as
@@ -37,7 +39,7 @@ const statusBadges = Object.fromEntries(
 				title: showIcon ? `${ icon } ${ label }` : label,
 				tooltip: {
 					title: `Component status: ${ label }`,
-					desc: statusDescriptions[ key ],
+					desc: statusDescriptions[ key as ComponentStatus ],
 				},
 			},
 		];
@@ -45,9 +47,9 @@ const statusBadges = Object.fromEntries(
 );
 
 /**
- * Badge definitions used by sidebar.js for rendering icons.
+ * Badge definitions used by sidebar.ts for rendering icons.
  */
-const badges = {
+const badges: Record< string, BadgeDefinition > = {
 	...statusBadges,
 	'status-private': {
 		icon: '🔒',
