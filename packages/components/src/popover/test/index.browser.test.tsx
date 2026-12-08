@@ -123,6 +123,48 @@ describe( 'Popover', () => {
 			} );
 		} );
 
+		describe( 'variant', () => {
+			it( 'should apply the `unstyled` variant', async () => {
+				await render(
+					<Popover variant="unstyled" role="tooltip">
+						Hello
+					</Popover>
+				);
+
+				await waitFor( () =>
+					expect( screen.getByRole( 'tooltip' ) ).toHaveClass(
+						'is-unstyled'
+					)
+				);
+			} );
+
+			it( 'should warn and use the default style for the deprecated `toolbar` variant', async () => {
+				await render(
+					<Popover variant="toolbar" role="tooltip">
+						Hello
+					</Popover>
+				);
+
+				const popover = await screen.findByRole( 'tooltip' );
+				expect( popover ).not.toHaveClass( 'is-alternate' );
+				expect( popover ).not.toHaveClass( 'is-toolbar' );
+				expect( console ).toHaveWarned();
+			} );
+
+			it( 'should warn and use the default style for the deprecated `isAlternate` prop', async () => {
+				await render(
+					<Popover isAlternate role="tooltip">
+						Hello
+					</Popover>
+				);
+
+				const popover = await screen.findByRole( 'tooltip' );
+				expect( popover ).not.toHaveClass( 'is-alternate' );
+				expect( popover ).not.toHaveClass( 'is-toolbar' );
+				expect( console ).toHaveWarned();
+			} );
+		} );
+
 		describe( 'anchor', () => {
 			it( 'should render correctly when anchor is provided', async () => {
 				const PopoverWithAnchor = ( args: PopoverProps ) => {

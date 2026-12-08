@@ -52,6 +52,7 @@ import CoverInspectorControls from './inspector-controls';
 import CoverBlockControls from './block-controls';
 import CoverPlaceholder from './cover-placeholder';
 import ResizableCoverPopover from './resizable-cover-popover';
+import { useCoverMinHeight } from './min-height-style-state';
 import {
 	getMediaColor,
 	compositeIsDark,
@@ -59,13 +60,15 @@ import {
 	DEFAULT_OVERLAY_COLOR,
 } from './color-utils';
 import { DEFAULT_MEDIA_SIZE_SLUG } from '../constants';
-import { getBackgroundEmbedHtml } from '../embed-video-utils';
+import {
+	getAllowedVideoProviders,
+	getBackgroundEmbedHtml,
+} from '../embed-video-utils';
+import EmbedVideoUrlInput from './embed-video-url-input';
 import { unlock } from '../../lock-unlock';
 import type { CoverAttributes, CoverEditProps, CoverMedia } from '../types';
 
-const { openMediaEditorModalKey, cleanEmptyObject } = unlock(
-	blockEditorPrivateApis
-);
+const { openMediaEditorModalKey } = unlock( blockEditorPrivateApis );
 
 function getInnerBlocksTemplate(
 	attributes: Record< string, unknown >
@@ -165,6 +168,7 @@ function CoverEdit( {
 		isUserOverlayColor,
 		sizeSlug,
 		poster,
+		allowedVideoProviders,
 	} = attributes;
 
 	const [ featuredImage ] = useEntityProp(
@@ -536,6 +540,15 @@ function CoverEdit( {
 	// setAttributes for CSS backgrounds, which never fire load events).
 	const [ isSwappingMedia, setIsSwappingMedia ] = useState( false );
 
+	// Shared by the toolbar and the inspector, which both offer the embed.
+	const [ isEmbedUrlInputOpen, setIsEmbedUrlInputOpen ] = useState( false );
+	const filteredVideoProviders = getAllowedVideoProviders(
+		allowedVideoProviders
+	);
+	const openEmbedUrlInput = filteredVideoProviders.length
+		? () => setIsEmbedUrlInputOpen( true )
+		: undefined;
+
 	const isUploadingMedia = isTemporaryMedia( id, url );
 
 	const isImageBackground = IMAGE_BACKGROUND_TYPE === backgroundType;
@@ -550,7 +563,11 @@ function CoverEdit( {
 	const [ isMinHeightEnabled ] = useSettings( 'dimensions.minHeight' ) as [
 		boolean,
 	];
-	const minHeight = style?.dimensions?.minHeight;
+	const {
+		minHeight,
+		hasAspectRatio,
+		setMinHeight: setStateMinHeight,
+	} = useCoverMinHeight( clientId, style, setAttributes );
 	const resizableBoxDimensions = useMemo( () => {
 		const [ quantity, unit ] = parseQuantityAndUnitFromRawValue(
 			minHeight ?? ''
@@ -781,7 +798,7 @@ function CoverEdit( {
 			attributes={ attributes }
 			setAttributes={ setAttributes }
 			onSelectMedia={ onSelectMedia }
-			onSelectEmbedUrl={ onSelectEmbedUrl }
+			onOpenEmbedUrlInput={ openEmbedUrlInput }
 			currentSettings={ currentSettings }
 			toggleUseFeaturedImage={ toggleUseFeaturedImage }
 			onClearMedia={ onClearMedia }
@@ -806,8 +823,18 @@ function CoverEdit( {
 			toggleUseFeaturedImage={ toggleUseFeaturedImage }
 			updateDimRatio={ onUpdateDimRatio }
 			onClearMedia={ onClearMedia }
+			onOpenEmbedUrlInput={ openEmbedUrlInput }
 			featuredImage={ media }
 			isSelected={ isSelected }
+		/>
+	);
+
+	const embedVideoUrlInput = isEmbedUrlInputOpen && (
+		<EmbedVideoUrlInput
+			onSubmit={ onSelectEmbedUrl }
+			onClose={ () => setIsEmbedUrlInputOpen( false ) }
+			initialUrl={ isEmbedVideoBackground ? url : '' }
+			allowedVideoProviders={ filteredVideoProviders }
 		/>
 	);
 
@@ -817,16 +844,9 @@ function CoverEdit( {
 			pixelHeight === undefined
 				? undefined
 				: Number( ( pixelHeight / pixelsPerUnit ).toFixed( 2 ) );
-		setAttributes( {
-			style: cleanEmptyObject( {
-				...style,
-				dimensions: {
-					...style?.dimensions,
-					minHeight:
-						value === undefined ? undefined : `${ value }${ unit }`,
-				},
-			} ),
-		} );
+		setStateMinHeight(
+			value === undefined ? undefined : `${ value }${ unit }`
+		);
 	};
 
 	const resizableCoverProps = {
@@ -861,7 +881,7 @@ function CoverEdit( {
 			setMinHeight( newMinHeight );
 		},
 		// Hide the resize handle if an aspect ratio is set, as the aspect ratio takes precedence.
-		showHandle: ! style?.dimensions?.aspectRatio,
+		showHandle: ! hasAspectRatio,
 		size: resizableBoxDimensions,
 		width,
 	};
@@ -871,6 +891,7 @@ function CoverEdit( {
 			<>
 				{ blockControls }
 				{ inspectorControls }
+				{ embedVideoUrlInput }
 				{ hasNonContentControls && isSelected && isMinHeightEnabled && (
 					<ResizableCoverPopover { ...resizableCoverProps } />
 				) }
@@ -920,6 +941,7 @@ function CoverEdit( {
 		<>
 			{ blockControls }
 			{ inspectorControls }
+			{ embedVideoUrlInput }
 			<TagName
 				{ ...blockProps }
 				className={ clsx( classes, blockProps.className ) }

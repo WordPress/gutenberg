@@ -520,7 +520,6 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 							.filter( ( block ) => block.attributes.id )
 							.map( ( block ) => block.attributes.id! ) }
 						addToGallery={ hasImageIds }
-						variant="toolbar"
 					/>
 				</BlockControls>
 			) }

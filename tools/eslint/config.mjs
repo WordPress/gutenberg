@@ -1,7 +1,7 @@
 import { createRequire } from 'module';
-import { dirname, join, resolve } from 'path';
+import { globSync } from 'node:fs';
+import { dirname, join, resolve, sep } from 'path';
 import globals from 'globals';
-import { globSync } from 'glob';
 import eslintCommentsPlugin from '@eslint-community/eslint-plugin-eslint-comments';
 import storybookPlugin from 'eslint-plugin-storybook';
 import reactHooksPlugin from 'eslint-plugin-react-hooks';
@@ -110,11 +110,14 @@ const developmentFiles = [
 	'packages/theme/terrazzo.config.ts',
 ];
 
+// ESLint `files` patterns need `/` separators.
+const toPosixPath = ( fileName ) => fileName.replaceAll( sep, '/' );
+
 // All files from packages that have types provided with TypeScript.
 const typedFiles = globSync( 'packages/*/package.json', {
 	cwd: rootDir,
-	posix: true,
 } )
+	.map( toPosixPath )
 	.sort()
 	.filter( ( fileName ) => require( join( rootDir, fileName ) ).types )
 	.map( ( fileName ) => fileName.replace( 'package.json', '**/*.{js,jsx}' ) );
@@ -133,8 +136,9 @@ const typeScriptOnlyFiles = globSync(
 	workspaces
 		.filter( ( pattern ) => ! pattern.startsWith( '!' ) )
 		.map( ( pattern ) => `${ pattern }/tsconfig.json` ),
-	{ cwd: rootDir, posix: true }
+	{ cwd: rootDir }
 )
+	.map( toPosixPath )
 	.sort()
 	.map( ( fileName ) => {
 		const dir = dirname( fileName );
@@ -148,8 +152,8 @@ const typeScriptOnlyFiles = globSync(
 // bundles when importing them via npm.
 const bundledPackageFiles = globSync( 'packages/*/package.json', {
 	cwd: rootDir,
-	posix: true,
 } )
+	.map( toPosixPath )
 	.sort()
 	.filter( ( fileName ) => {
 		const pkg = require( join( rootDir, fileName ) );
@@ -1142,7 +1146,9 @@ export default dedupePlugins( [
 	},
 
 	// Override: bundled packages — restrict private-apis imports, both direct
-	// and via each package's local `lock-unlock` wrapper module.
+	// and via each package's local `lock-unlock` wrapper module. Development
+	// files such as tests and stories are excluded, because plugins do not
+	// bundle them.
 	// `packages/ui` is excluded because this entry would replace its more
 	// specific overrides above; it gets the same restriction through
 	// `UI_RESTRICTED_IMPORTS`. `packages/e2e-test-utils-playwright` is
@@ -1156,6 +1162,7 @@ export default dedupePlugins( [
 					'packages/e2e-test-utils-playwright/**',
 				].includes( files )
 		),
+		ignores: developmentFiles,
 		rules: {
 			'no-restricted-imports': [
 				'error',
