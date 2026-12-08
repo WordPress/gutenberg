@@ -27,6 +27,10 @@
 
 -   Grid layout: Use `Text` from `@wordpress/ui` for the minimum column width help text ([#85280](https://github.com/WordPress/gutenberg/pull/85280)).
 
+### Internal
+
+-   Image link popover: Use `Text` from `@wordpress/ui` for the "Enlarge on click" label and description ([#85282](https://github.com/WordPress/gutenberg/pull/85282)).
+
 ## 20.2.0 (2026-12-02)
 
 ### New Features
