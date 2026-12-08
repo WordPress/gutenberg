@@ -2,8 +2,9 @@ import { __ } from '@wordpress/i18n';
 import { Button, ExternalLink } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { store as preferencesStore } from '@wordpress/preferences';
+import type { WelcomeGuideProps } from './types';
 
-export default function WelcomeGuide( { sidebar } ) {
+export default function WelcomeGuide( { sidebar }: WelcomeGuideProps ) {
 	const { set: setPreference } = useDispatch( preferencesStore );
 
 	const isEntirelyBlockWidgets = sidebar

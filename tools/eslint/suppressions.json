@@ -1297,22 +1297,6 @@
 			"count": 2
 		}
 	},
-	"packages/customize-widgets/src/components/block-appender/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/components/block-inspector-button/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/customize-widgets/src/components/customize-widgets/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -1323,22 +1307,6 @@
 	},
 	"packages/customize-widgets/src/components/customize-widgets/use-clear-selected-block.js": {
 		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/components/error-boundary/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/components/error-boundary/test/error-boundary.jsdom.test.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
@@ -1452,14 +1420,8 @@
 			"count": 1
 		}
 	},
-	"packages/customize-widgets/src/components/welcome-guide/index.jsx": {
+	"packages/customize-widgets/src/components/welcome-guide/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 1
-		},
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
