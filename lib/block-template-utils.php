@@ -8,7 +8,7 @@
 /**
  * Gets the directories the theme export may copy font files from.
  *
- * @since 24.5.0
+ * @since 7.3.0
  *
  * @return array[] List of directories, each with `url`, `path` and `type` ('font' or 'theme').
  */
@@ -58,7 +58,7 @@ function gutenberg_get_export_font_source_dirs() {
  * export's `assets/fonts/` directory. Theme files listed in `$reserved_paths`
  * are pointed at by their relative path. Anything else is returned unchanged.
  *
- * @since 24.5.0
+ * @since 7.3.0
  *
  * @param mixed    $src            Font face src.
  * @param string[] $files          Files to add to the export, keyed by their path in the archive. Passed by reference.
@@ -129,7 +129,7 @@ function gutenberg_get_font_face_src_for_export( $src, array &$files, array $res
  * Visits the top-level and per-block `typography.fontFamilies` settings, as
  * returned by `WP_Theme_JSON_Gutenberg::get_data()`.
  *
- * @since 24.5.0
+ * @since 7.3.0
  *
  * @param array    $theme_json_raw Theme.json data.
  * @param string[] $reserved_paths Paths in the archive that are already taken.
@@ -194,7 +194,7 @@ function gutenberg_prepare_theme_json_fonts_for_export( array $theme_json_raw, a
  *
  * @since 5.9.0
  * @since 6.0.0 Adds the whole theme to the export archive.
- * @since 24.5.0 Includes Font Library fonts used by the theme.
+ * @since 7.3.0 Includes Font Library fonts used by the theme.
  *
  * @global string $wp_version The WordPress version string.
  *
