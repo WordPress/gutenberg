@@ -1,7 +1,9 @@
 import clsx from 'clsx';
+import type { Decorator } from '@storybook/react-vite';
 import basicStyles from '../global-basic.scss?inline';
 import wordPressStyles from '../global-wordpress.scss?inline';
 import { useSharedStyle } from './utils/use-shared-style';
+import type { GlobalCSSConfig } from './types';
 
 /**
  * A Storybook decorator to inject global CSS.
@@ -10,7 +12,7 @@ import { useSharedStyle } from './utils/use-shared-style';
  * hold up in various CSS environments.
  */
 
-const config = {
+const config: Record< string, GlobalCSSConfig > = {
 	none: {
 		lazyStyles: [],
 		externalStyles: [],
@@ -38,7 +40,7 @@ const config = {
 	},
 };
 
-export const WithGlobalCSS = ( Story, context ) => {
+export const WithGlobalCSS: Decorator = ( Story, context ) => {
 	const { lazyStyles, externalStyles, classes } =
 		config[ context.globals.css ];
 
