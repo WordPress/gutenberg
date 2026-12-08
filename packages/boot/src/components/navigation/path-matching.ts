@@ -1,6 +1,30 @@
 import type { MenuItem } from '../../store/types';
 
 /**
+ * Splits a menu item path into its pathname and its query args. A menu item
+ * path may end in a query string, such as `/styles?preview=stylebook`, to land
+ * on a particular state of the page.
+ *
+ * @param to - Menu item path
+ * @return The pathname, and the query args, if there are any
+ */
+export const splitMenuPath = (
+	to: string
+): { pathname: string; search?: Record< string, string > } => {
+	const queryStart = to.indexOf( '?' );
+	if ( queryStart === -1 ) {
+		return { pathname: to };
+	}
+
+	return {
+		pathname: to.slice( 0, queryStart ),
+		search: Object.fromEntries(
+			new URLSearchParams( to.slice( queryStart + 1 ) )
+		),
+	};
+};
+
+/**
  * Checks if a menu path is a valid parent path of the current path.
  * A valid parent path must be a complete path prefix, not just share segments.
  *
@@ -47,7 +71,14 @@ export const findClosestMenuItem = (
 	currentPath: string,
 	menuItems: MenuItem[]
 ): MenuItem | null => {
-	const exactMatch = menuItems.find( ( item ) => item.to === currentPath );
+	// A menu item's query args only set where it lands, so match on the
+	// pathname alone.
+	const getPathname = ( item: MenuItem ) =>
+		item.to ? splitMenuPath( item.to ).pathname : item.to;
+
+	const exactMatch = menuItems.find(
+		( item ) => getPathname( item ) === currentPath
+	);
 	if ( exactMatch ) {
 		return exactMatch;
 	}
@@ -56,16 +87,17 @@ export const findClosestMenuItem = (
 	let bestPathLength = 0;
 
 	for ( const item of menuItems ) {
-		if ( ! item.to ) {
+		const pathname = getPathname( item );
+		if ( ! pathname ) {
 			continue;
 		}
 
 		// Only consider items that are valid parents of the current path
-		if ( isValidParentPath( currentPath, item.to ) ) {
+		if ( isValidParentPath( currentPath, pathname ) ) {
 			// Prefer the longest parent path (most specific)
-			if ( item.to.length > bestPathLength ) {
+			if ( pathname.length > bestPathLength ) {
 				bestMatch = item;
-				bestPathLength = item.to.length;
+				bestPathLength = pathname.length;
 			}
 		}
 	}

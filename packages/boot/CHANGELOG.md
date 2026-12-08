@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   A menu item path can end in a query string, such as `/styles?preview=stylebook`, to open the page in that state. The item stays highlighted when the page changes its query args ([#84815](https://github.com/WordPress/gutenberg/pull/84815)).
 -   The canvas uses the `--wpds-shadow-outer-xs` design token for its shadow, like the site editor frame, so the shadow is easier to see on darker admin color schemes ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
 
 ### Bug Fixes
