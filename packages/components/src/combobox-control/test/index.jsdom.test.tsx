@@ -754,28 +754,36 @@ describe( 'ComboboxControl static typing', () => {
 		<_ComboboxControl options={ ids } onChange={ onStr } />;
 	} );
 
-	it( 'should not narrow the value type to the option literals', () => {
-		const value: string = 'small';
-		const onChange: ( value: string | null ) => void = () => {};
+	it( 'should check `value` and `onChange` against the option values', () => {
+		const onChange: ( value: 'small' | 'large' | null ) => void = () => {};
 
 		<_ComboboxControl
-			value={ value }
-			options={ [ { label: 'Small', value: 'small' } ] }
+			value="small"
+			options={ [
+				{ label: 'Small', value: 'small' },
+				{ label: 'Large', value: 'large' },
+			] }
 			onChange={ onChange }
+		/>;
+
+		<_ComboboxControl
+			// @ts-expect-error "medium" is not "small" or "large".
+			value="medium"
+			options={ [
+				{ label: 'Small', value: 'small' },
+				{ label: 'Large', value: 'large' },
+			] }
 		/>;
 	} );
 
-	it( 'should keep `string` values in `React.ComponentProps`', () => {
-		const onChange: NonNullable<
-			React.ComponentProps< typeof _ComboboxControl >[ 'onChange' ]
-		> = ( value: string | null ) => value;
+	it( 'should accept an explicit type argument', () => {
+		const value: string = 'medium';
 
-		// @ts-expect-error `React.ComponentProps` resolves to `string` values.
-		const value: React.ComponentProps<
-			typeof _ComboboxControl
-		>[ 'value' ] = 12;
-
-		return [ onChange, value ];
+		<_ComboboxControl< string >
+			value={ value }
+			options={ [ { label: 'Small', value: 'small' } ] }
+		/>;
 	} );
+
 	/* eslint-enable vitest/expect-expect */
 } );

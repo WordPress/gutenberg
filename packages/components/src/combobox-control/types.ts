@@ -1,5 +1,4 @@
 import type { BaseControlProps } from '../base-control/types';
-import type { WidenOptionValue } from '../utils/types';
 
 export type ComboboxControlOption< T extends string | number = string > = {
 	label: string;
@@ -66,7 +65,7 @@ export type ComboboxControlProps< T extends string | number = string > = Pick<
 	/**
 	 * Function called with the selected value changes.
 	 */
-	onChange?: ( value: NoInfer< WidenOptionValue< T > > | null ) => void;
+	onChange?: ( value: NoInfer< T > | null ) => void;
 	/**
 	 * Function called when the control's search input value changes. The argument contains the next input value.
 	 *
@@ -80,7 +79,7 @@ export type ComboboxControlProps< T extends string | number = string > = Pick<
 	/**
 	 * The current value of the control.
 	 */
-	value?: NoInfer< WidenOptionValue< T > > | null;
+	value?: NoInfer< T > | null;
 	/**
 	 * If passed, the combobox input will show a placeholder string if no values are present.
 	 */

@@ -59,7 +59,7 @@ const Template: StoryFn< typeof ComboboxControl > = ( {
 	...args
 } ) => {
 	const [ value, setValue ] =
-		useState< ComboboxControlProps[ 'value' ] >( null );
+		useState< ComboboxControlProps< string | number >[ 'value' ] >( null );
 
 	return (
 		<>

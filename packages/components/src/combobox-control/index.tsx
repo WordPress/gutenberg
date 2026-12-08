@@ -43,9 +43,9 @@ const DetectOutside = withFocusOutside(
 	}
 );
 
-const getIndexOfMatchingSuggestion = (
-	selectedSuggestion: ComboboxControlOption< string | number > | null,
-	matchingSuggestions: ComboboxControlOption< string | number >[]
+const getIndexOfMatchingSuggestion = < T extends string | number >(
+	selectedSuggestion: ComboboxControlOption< T > | null,
+	matchingSuggestions: ComboboxControlOption< T >[]
 ) =>
 	selectedSuggestion === null
 		? -1
@@ -99,7 +99,9 @@ const getIndexOfMatchingSuggestion = (
  * }
  * ```
  */
-function ComboboxControl( props: ComboboxControlProps< string | number > ) {
+function ComboboxControl< T extends string | number = string >(
+	props: ComboboxControlProps< T >
+) {
 	const {
 		value: valueProp,
 		label,
@@ -139,8 +141,8 @@ function ComboboxControl( props: ComboboxControlProps< string | number > ) {
 	const inputContainer = useRef< HTMLInputElement >( null );
 
 	const matchingSuggestions = useMemo( () => {
-		const startsWithMatch: ComboboxControlOption< string | number >[] = [];
-		const containsMatch: ComboboxControlOption< string | number >[] = [];
+		const startsWithMatch: ComboboxControlOption< T >[] = [];
+		const containsMatch: ComboboxControlOption< T >[] = [];
 		const match = normalizeTextString( inputValue );
 		options.forEach( ( option ) => {
 			const index = normalizeTextString( option.label ).indexOf( match );
@@ -155,7 +157,7 @@ function ComboboxControl( props: ComboboxControlProps< string | number > ) {
 	}, [ inputValue, options ] );
 
 	const onSuggestionSelected = (
-		newSelectedSuggestion: ComboboxControlOption< string | number >
+		newSelectedSuggestion: ComboboxControlOption< T >
 	) => {
 		if ( newSelectedSuggestion.disabled ) {
 			return;
@@ -377,7 +379,7 @@ function ComboboxControl( props: ComboboxControlProps< string | number > ) {
 							// The empty string for `value` here is not actually used, but is
 							// just a quick way to satisfy the TypeScript requirements of SuggestionsList.
 							// See: https://github.com/WordPress/gutenberg/pull/47581/files#r1091089330
-							match={ { label: inputValue, value: '' } }
+							match={ { label: inputValue, value: '' as T } }
 							displayTransform={ ( suggestion ) =>
 								suggestion.label
 							}
@@ -401,12 +403,4 @@ function ComboboxControl( props: ComboboxControlProps< string | number > ) {
 	/* eslint-enable jsx-a11y/no-static-element-interactions */
 }
 
-// The value type is inferred from `options`. The non-generic signature comes
-// last, so `React.ComponentProps< typeof ComboboxControl >` keeps resolving to
-// the `string` value props it had before the value type became generic.
-export default ComboboxControl as {
-	< T extends string | number = string >(
-		props: ComboboxControlProps< T >
-	): React.JSX.Element;
-	( props: ComboboxControlProps ): React.JSX.Element;
-};
+export default ComboboxControl;
