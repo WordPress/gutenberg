@@ -22,8 +22,6 @@ afterAll( () =>
 	fs.rmSync( path.join( currentDirectory, 'build' ), {
 		recursive: true,
 		force: true,
-		maxRetries: 10,
-		retryDelay: 100,
 	} )
 );
 
@@ -165,23 +163,13 @@ describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 			);
 
 			beforeEach( () => {
-				fs.rmSync( outputDirectory, {
-					recursive: true,
-					force: true,
-					maxRetries: 10,
-					retryDelay: 100,
-				} );
+				fs.rmSync( outputDirectory, { recursive: true, force: true } );
 				fs.mkdirSync( outputDirectory, { recursive: true } );
 			} );
 
 			// This afterEach is necessary to prevent watched tests from retriggering on every run.
 			afterEach( () =>
-				fs.rmSync( outputDirectory, {
-					recursive: true,
-					force: true,
-					maxRetries: 10,
-					retryDelay: 100,
-				} )
+				fs.rmSync( outputDirectory, { recursive: true, force: true } )
 			);
 
 			test( 'should produce expected output', async () => {
@@ -263,22 +251,12 @@ describe( 'DependencyExtractionWebpackPlugin modules emitted imports', () => {
 		);
 
 		beforeEach( () => {
-			fs.rmSync( outputDirectory, {
-				recursive: true,
-				force: true,
-				maxRetries: 10,
-				retryDelay: 100,
-			} );
+			fs.rmSync( outputDirectory, { recursive: true, force: true } );
 			fs.mkdirSync( outputDirectory, { recursive: true } );
 		} );
 
 		afterEach( () =>
-			fs.rmSync( outputDirectory, {
-				recursive: true,
-				force: true,
-				maxRetries: 10,
-				retryDelay: 100,
-			} )
+			fs.rmSync( outputDirectory, { recursive: true, force: true } )
 		);
 
 		test( 'should keep the kind of each import of an external', async () => {
@@ -309,22 +287,12 @@ describe( 'DependencyExtractionWebpackPlugin modules rebuild', () => {
 	);
 
 	beforeEach( () => {
-		fs.rmSync( outputDirectory, {
-			recursive: true,
-			force: true,
-			maxRetries: 10,
-			retryDelay: 100,
-		} );
+		fs.rmSync( outputDirectory, { recursive: true, force: true } );
 		fs.mkdirSync( outputDirectory, { recursive: true } );
 	} );
 
 	afterEach( () =>
-		fs.rmSync( outputDirectory, {
-			recursive: true,
-			force: true,
-			maxRetries: 10,
-			retryDelay: 100,
-		} )
+		fs.rmSync( outputDirectory, { recursive: true, force: true } )
 	);
 
 	test( 'should keep both import kinds of an unchanged file', async () => {
@@ -377,12 +345,7 @@ describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 		const sourceDirectory = path.join( workingDirectory, 'src' );
 
 		beforeEach( () => {
-			fs.rmSync( workingDirectory, {
-				recursive: true,
-				force: true,
-				maxRetries: 10,
-				retryDelay: 100,
-			} );
+			fs.rmSync( workingDirectory, { recursive: true, force: true } );
 			fs.mkdirSync( sourceDirectory, { recursive: true } );
 			for ( const file of [ 'index.js', 'style.css' ] ) {
 				fs.copyFileSync(
@@ -393,12 +356,7 @@ describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 		} );
 
 		afterEach( () =>
-			fs.rmSync( workingDirectory, {
-				recursive: true,
-				force: true,
-				maxRetries: 10,
-				retryDelay: 100,
-			} )
+			fs.rmSync( workingDirectory, { recursive: true, force: true } )
 		);
 
 		const build = async ( outputDirectory ) => {

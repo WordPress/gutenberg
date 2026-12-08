@@ -14,23 +14,13 @@ describe( 'ReadableJsAssetsWebpackPlugin', () => {
 	const testDirectory = path.join( currentDirectory, 'fixtures' );
 
 	beforeEach( () => {
-		fs.rmSync( outputDirectory, {
-			recursive: true,
-			force: true,
-			maxRetries: 10,
-			retryDelay: 100,
-		} );
+		fs.rmSync( outputDirectory, { recursive: true, force: true } );
 		fs.mkdirSync( outputDirectory, { recursive: true } );
 	} );
 
 	// This afterEach is necessary to prevent watched tests from retriggering on every run.
 	afterEach( () =>
-		fs.rmSync( outputDirectory, {
-			recursive: true,
-			force: true,
-			maxRetries: 10,
-			retryDelay: 100,
-		} )
+		fs.rmSync( outputDirectory, { recursive: true, force: true } )
 	);
 
 	test( 'should produce the expected output', async () => {

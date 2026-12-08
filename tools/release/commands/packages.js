@@ -2023,16 +2023,9 @@ async function runPackagesRelease( config, customMessages, deps = {} ) {
 		'Cleaning failed',
 		async () =>
 			await Promise.all(
-				temporaryFolders
-					.filter( ( tempDir ) => fs.existsSync( tempDir ) )
-					.map( ( tempDir ) =>
-						fs.promises.rm( tempDir, {
-							recursive: true,
-							force: true,
-							maxRetries: 10,
-							retryDelay: 100,
-						} )
-					)
+				temporaryFolders.map( ( tempDir ) =>
+					fs.promises.rm( tempDir, { recursive: true, force: true } )
+				)
 			)
 	);
 

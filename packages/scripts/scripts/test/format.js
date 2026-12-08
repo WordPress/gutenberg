@@ -69,12 +69,7 @@ describe( 'format script', () => {
 	} );
 
 	afterEach( () => {
-		fs.rmSync( workingDirectory, {
-			recursive: true,
-			force: true,
-			maxRetries: 10,
-			retryDelay: 100,
-		} );
+		fs.rmSync( workingDirectory, { recursive: true, force: true } );
 	} );
 
 	it( 'formats every supported module extension in a directory', () => {

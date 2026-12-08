@@ -1,16 +1,6 @@
-import { rm } from 'node:fs/promises';
-import glob from 'fast-glob';
+import { glob, rm } from 'node:fs/promises';
 
-const paths = await glob( 'fixtures/blocks/*.{json,serialized.html}', {
-	onlyFiles: false,
-} );
-await Promise.all(
-	paths.map( ( target ) =>
-		rm( target, {
-			recursive: true,
-			force: true,
-			maxRetries: 10,
-			retryDelay: 100,
-		} )
-	)
-);
+const pattern = 'fixtures/blocks/*.{json,serialized.html}';
+for await ( const target of glob( pattern ) ) {
+	await rm( target, { recursive: true, force: true } );
+}

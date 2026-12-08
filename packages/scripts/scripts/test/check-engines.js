@@ -29,12 +29,7 @@ describe( 'check-engines script', () => {
 	} );
 
 	afterEach( () => {
-		fs.rmSync( workingDirectory, {
-			recursive: true,
-			force: true,
-			maxRetries: 10,
-			retryDelay: 100,
-		} );
+		fs.rmSync( workingDirectory, { recursive: true, force: true } );
 	} );
 
 	it( 'passes when only the node engine is declared', () => {

@@ -18,21 +18,11 @@ const outputPath = path.join(
 
 describe( 'build-blocks-manifest script', () => {
 	beforeAll( () => {
-		fs.rmSync( outputPath, {
-			recursive: true,
-			force: true,
-			maxRetries: 10,
-			retryDelay: 100,
-		} );
+		fs.rmSync( outputPath, { recursive: true, force: true } );
 	} );
 
 	afterAll( () => {
-		fs.rmSync( outputPath, {
-			recursive: true,
-			force: true,
-			maxRetries: 10,
-			retryDelay: 100,
-		} );
+		fs.rmSync( outputPath, { recursive: true, force: true } );
 	} );
 
 	it( 'should generate expected blocks manifest', () => {
