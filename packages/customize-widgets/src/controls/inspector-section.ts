@@ -1,10 +1,17 @@
+import type { CustomizeWindow, ExpandArgs } from '../types';
+import type { InspectorOpenOptions, InspectorSectionOptions } from './types';
+
 export default function getInspectorSection() {
 	const {
 		wp: { customize },
-	} = window;
+	} = window as unknown as CustomizeWindow;
 
 	return class InspectorSection extends customize.Section {
-		constructor( id, options ) {
+		declare parentSection: InspectorSectionOptions[ 'parentSection' ];
+		declare returnFocusWhenClose: InspectorOpenOptions[ 'returnFocusWhenClose' ];
+		declare _isOpen: boolean;
+
+		constructor( id: string, options: InspectorSectionOptions ) {
 			super( id, options );
 
 			this.parentSection = options.parentSection;
@@ -27,7 +34,7 @@ export default function getInspectorSection() {
 		isContextuallyActive() {
 			return this.isOpen;
 		}
-		onChangeExpanded( expanded, args ) {
+		onChangeExpanded( expanded: boolean, args: ExpandArgs ) {
 			super.onChangeExpanded( expanded, args );
 
 			if ( this.parentSection && ! args.unchanged ) {
@@ -53,7 +60,7 @@ export default function getInspectorSection() {
 				}
 			}
 		}
-		open( { returnFocusWhenClose } = {} ) {
+		open( { returnFocusWhenClose }: InspectorOpenOptions = {} ) {
 			this.isOpen = true;
 			this.returnFocusWhenClose = returnFocusWhenClose;
 
@@ -66,7 +73,7 @@ export default function getInspectorSection() {
 				allowMultiple: true,
 			} );
 		}
-		collapse( options ) {
+		collapse( options?: ExpandArgs ) {
 			// Overridden collapse() function. Mostly call the parent collapse(), but also
 			// move our .isOpen to false.
 			// Initially, I tried tracking this with onChangeExpanded(), but it doesn't work

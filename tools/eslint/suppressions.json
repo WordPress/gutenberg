@@ -1302,26 +1302,6 @@
 			"count": 1
 		}
 	},
-	"packages/customize-widgets/src/controls/inserter-outer-section.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/controls/inspector-section.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/controls/sidebar-control.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/controls/sidebar-section.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/customize-widgets/src/filters/index.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
