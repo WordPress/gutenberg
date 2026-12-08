@@ -4,7 +4,7 @@
 
 ### New Features
 
--   Add the `siteTitle` and `adminEmail` options to `.wp-env.json`, which set the title and administrator email of the site WordPress is installed with. They can be set per environment, and default to the name of the project directory and `wordpress@example.com` ([#42419](https://github.com/WordPress/gutenberg/issues/42419)).
+-   Add the `siteTitle` and `adminEmail` options, setting the title and administrator email of the installed site ([#88260](https://github.com/WordPress/gutenberg/pull/88260)).
 
 ### Bug Fixes
 
