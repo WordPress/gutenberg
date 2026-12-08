@@ -456,14 +456,76 @@ describe( 'DataViews component', () => {
 		);
 	} );
 
-	it( 'does not announce bulk actions when the consumer clears the selection', () => {
+	it( 'does not announce bulk actions when the view shows with a selection', () => {
 		vi.mocked( speak ).mockClear();
-		const props = { onChangeSelection: vi.fn(), actions };
-		const { rerender } = render(
-			<DataViewWrapper { ...props } selection={ [ '1' ] } />
+		render(
+			<DataViewWrapper
+				actions={ actions }
+				selection={ [ '1' ] }
+				onChangeSelection={ vi.fn() }
+			/>
 		);
-		rerender( <DataViewWrapper { ...props } selection={ [] } /> );
+		expect( getBulkActionToolbar() ).toBeInTheDocument();
 		expect( speak ).not.toHaveBeenCalled();
+	} );
+
+	it( 'does not announce bulk actions when the selected items go to another page and come back', async () => {
+		vi.mocked( speak ).mockClear();
+		render(
+			<DataViewWrapper
+				view={ { ...DEFAULT_VIEW, titleField: 'title', perPage: 2 } }
+				actions={ actions }
+			/>
+		);
+		const user = userEvent.setup();
+		await user.click(
+			screen.getByRole( 'checkbox', { name: /Hello World$/ } )
+		);
+		expect( speak ).toHaveBeenCalledTimes( 1 );
+		await user.click( screen.getByRole( 'button', { name: 'Next page' } ) );
+		expect(
+			screen.queryByRole( 'checkbox', { name: /Hello World$/ } )
+		).not.toBeInTheDocument();
+		await user.click(
+			screen.getByRole( 'button', { name: 'Previous page' } )
+		);
+		expect(
+			screen.getByRole( 'checkbox', { name: /Hello World$/ } )
+		).toBeChecked();
+		expect( speak ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'does not announce bulk actions when the selected items are removed', async () => {
+		vi.mocked( speak ).mockClear();
+		const view = { ...DEFAULT_VIEW, titleField: 'title' };
+		const { rerender } = render(
+			<DataViewWrapper view={ view } actions={ actions } />
+		);
+		const user = userEvent.setup();
+		// Select one item, then swap it for another, so the removed item isn't
+		// the one that made the bulk actions available.
+		await user.click(
+			screen.getByRole( 'checkbox', { name: /Hello World$/ } )
+		);
+		await user.click(
+			screen.getByRole( 'checkbox', { name: /Homepage$/ } )
+		);
+		await user.click(
+			screen.getByRole( 'checkbox', { name: /Hello World$/ } )
+		);
+		expect( speak ).toHaveBeenCalledTimes( 1 );
+		// Like moving the selected item to the trash.
+		rerender(
+			<DataViewWrapper
+				view={ view }
+				actions={ actions }
+				data={ data.filter( ( item ) => item.id !== 2 ) }
+			/>
+		);
+		expect(
+			screen.queryByRole( 'checkbox', { name: /Homepage$/ } )
+		).not.toBeInTheDocument();
+		expect( speak ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'disabled desktop bulk action cannot run', async () => {
