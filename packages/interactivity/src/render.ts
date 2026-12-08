@@ -48,6 +48,49 @@ let syntheticKeyId = 0;
 const syntheticKeyPrefix = 'wpiapi-synthetic-';
 
 /**
+ * Reports whether a rendered vnode subtree contains a default
+ * `router-region` directive. Only rendered children are walked, so a region a
+ * navigation hid (which renders nothing) is still found, while markup inside
+ * `data-wp-html` content is not: the router never treats it as a region.
+ *
+ * @param vnode The rendered vnode to inspect.
+ * @return Whether the subtree mounts a router region.
+ */
+const containsRouterRegion = ( vnode: VNode< any > ): boolean => {
+	if (
+		vnode.type === Directives &&
+		vnode.props?.directives?.[ 'router-region' ]?.some(
+			( entry: any ) =>
+				isDefaultDirectiveSuffix( entry ) &&
+				! entry.uniqueId &&
+				getRegionId( entry ) !== undefined
+		)
+	) {
+		return true;
+	}
+	return getRenderedChildren( vnode ).some(
+		( child ) =>
+			child !== null &&
+			typeof child === 'object' &&
+			containsRouterRegion( child as VNode< any > )
+	);
+};
+
+/**
+ * Reports whether a list of rendered vnodes mounts a router region.
+ *
+ * @param children The rendered vnodes that an operation would remove.
+ * @return Whether any of them mounts a router region.
+ */
+const includesRouterRegion = ( children: ComponentChild[] ): boolean =>
+	children.some(
+		( child ) =>
+			child !== null &&
+			typeof child === 'object' &&
+			containsRouterRegion( child as VNode< any > )
+	);
+
+/**
  * Locates (and if needed hydrates) the island tree, then splices the new
  * vnodes into it at the mode described by `mode` relative to `container`,
  * and renders the rebuilt tree.
@@ -177,6 +220,18 @@ const spliceIntoTree = (
 		const count = getRenderedChildren( path[ parentIdx ] ).length;
 		start = mode === 'append' ? count : 0;
 		deleteCount = mode === 'inner' ? count : 0;
+		// The live-DOM guard above cannot see a region that a navigation hid:
+		// its directive is still mounted but renders nothing. Judge the part
+		// of the tree the edit removes instead.
+		if (
+			mode === 'inner' &&
+			includesRouterRegion( getRenderedChildren( path[ parentIdx ] ) )
+		) {
+			warn(
+				'renderHTML(): this operation would remove a router region inside the container. Target the region element with inner, or use router navigation to remove it.'
+			);
+			return false;
+		}
 	} else {
 		// Climb past component wrappers (Directives/Provider): a
 		// directive-wrapped element is rendered alone by its chain, so its
@@ -187,6 +242,21 @@ const spliceIntoTree = (
 			typeof path[ anchorIdx - 1 ].type === 'function'
 		) {
 			anchorIdx -= 1;
+		}
+		// `replace` removes the anchor's rendered subtree. A Directives
+		// wrapper directly above the anchor belongs to the anchor's own
+		// element, so the rebuilt path would run its directives again.
+		if ( mode === 'replace' ) {
+			const removed = [ path[ anchorIdx ] ];
+			if ( path[ anchorIdx - 1 ]?.type === Directives ) {
+				removed.push( path[ anchorIdx - 1 ] );
+			}
+			if ( includesRouterRegion( removed ) ) {
+				warn(
+					'renderHTML(): this operation would remove a router region inside the container. Target the region element with inner, or use router navigation to remove it.'
+				);
+				return false;
+			}
 		}
 		if ( anchorIdx === 0 ) {
 			// The container is the island root, which renderHTML() sends
