@@ -53,15 +53,13 @@ function createScopedNameGenerator( plugins ) {
  * Compile CSS into the JavaScript module emitted by wp-build.
  *
  * @param {Object}  options
- * @param {boolean} [options.cssModules=false]      Whether to emit CSS Module exports.
- * @param {boolean} [options.minify=true]           Whether to minify the CSS.
- * @param {boolean} [options.registerOnImport=true] Whether a CSS module registers its styles on import. If not, it exports a `registerStyles` function that registers them.
+ * @param {boolean} [options.cssModules=false] Whether to emit CSS Module exports.
+ * @param {boolean} [options.minify=true]      Whether to minify the CSS.
  * @return {Function} Transform of compiled CSS into a JavaScript module.
  */
 export function compileInlineStyle( {
 	cssModules = false,
 	minify = true,
-	registerOnImport = true,
 } = {} ) {
 	/**
 	 * @param {string} cssText  CSS source to compile.
@@ -112,17 +110,12 @@ export function compileInlineStyle( {
 
 		// Skip automatic style injection in Node-based test environments, where DOM
 		// implementations do not reliably support modern CSS features like @layer.
-		const registration = `if (${ shouldInjectStyle }) {
-	registerStyle("${ hash }", ${ JSON.stringify( css ) });
-}
-`;
 		let cssModule = cssModules
 			? `import { registerStyle } from '@wordpress/style-runtime';
-${
-	registerOnImport
-		? registration
-		: `export function registerStyles() {\n${ registration }}\n`
-}`
+if (${ shouldInjectStyle }) {
+	registerStyle("${ hash }", ${ JSON.stringify( css ) });
+}
+`
 			: `if (typeof document !== 'undefined' && (${ shouldInjectStyle }) && !document.head.querySelector("style[data-wp-hash='${ hash }']")) {
 	const style = document.createElement("style");
 	style.setAttribute("data-wp-hash", "${ hash }");
