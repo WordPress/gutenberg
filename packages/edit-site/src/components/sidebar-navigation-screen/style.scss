@@ -15,16 +15,21 @@
 	flex-grow: 1;
 }
 
+// The room below the title. Its size comes from the sidebar alone, never
+// from the content, so the content can check it without a loop.
+.edit-site-sidebar-navigation-screen__content-area {
+	flex: 1 1 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	container-type: size;
+}
+
 // Only the content scrolls, below the title. If the whole screen scrolled
 // under a sticky title, the title could hide the focused item.
 .edit-site-sidebar-navigation-screen__content {
-	flex-grow: 1;
-	// A zero height leaves the content out of the screen's minimum height,
-	// so the screen shrinks down to the title plus the minimum height below.
-	// With less room, for example a long title in a short window, the whole
-	// screen scrolls instead.
-	height: 0;
-	min-height: $grid-unit-50 * 4;
+	flex: 1 1 0;
+	min-height: 0;
 	overflow-y: auto;
 	@include custom-scrollbars-on-hover(transparent, $gray-700);
 	scrollbar-gutter: stable;
@@ -34,6 +39,15 @@
 	padding: var(--wpds-dimension-gap-sm) calc(var(--wpds-dimension-gap-lg) + #{$grid-unit-15}) var(--wpds-dimension-gap-lg);
 	// Leave room for the focus ring of an item scrolled into view.
 	scroll-padding-block: calc(2 * var(--wpds-border-width-focus));
+
+	// With room for fewer than about three rows, for example in a very short
+	// window, the content stops scrolling on its own and the whole screen
+	// scrolls instead, so that only one area scrolls. Nothing is sticky, so
+	// nothing can hide the focused item.
+	@container (max-height: #{$grid-unit-50 * 4}) {
+		flex: none;
+		overflow-y: visible;
+	}
 
 	.components-text {
 		color: var(--wpds-color-foreground-content-neutral);

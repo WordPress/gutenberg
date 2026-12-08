@@ -95,27 +95,29 @@ export default function SidebarNavigationScreen( {
 						</div>
 					) }
 				</Stack>
-				<div className="edit-site-sidebar-navigation-screen__content">
-					{ /* A row Stack gives the badge a block-level box of its
-					     own: left inline, its vertical padding would overlap
-					     the text that follows. */ }
-					{ previewingThemeName && (
-						<Stack className="edit-site-sidebar-navigation-screen__preview-badge">
-							<Badge intent="informational">
-								{ sprintf(
-									/* translators: %s: Theme name. */
-									__( 'Previewing %s' ),
-									previewingThemeName
-								) }
-							</Badge>
-						</Stack>
-					) }
-					{ description && (
-						<div className="edit-site-sidebar-navigation-screen__description">
-							{ description }
-						</div>
-					) }
-					{ content }
+				<div className="edit-site-sidebar-navigation-screen__content-area">
+					<div className="edit-site-sidebar-navigation-screen__content">
+						{ /* A row Stack gives the badge a block-level box of
+						     its own: left inline, its vertical padding would
+						     overlap the text that follows. */ }
+						{ previewingThemeName && (
+							<Stack className="edit-site-sidebar-navigation-screen__preview-badge">
+								<Badge intent="informational">
+									{ sprintf(
+										/* translators: %s: Theme name. */
+										__( 'Previewing %s' ),
+										previewingThemeName
+									) }
+								</Badge>
+							</Stack>
+						) }
+						{ description && (
+							<div className="edit-site-sidebar-navigation-screen__description">
+								{ description }
+							</div>
+						) }
+						{ content }
+					</div>
 				</div>
 			</Stack>
 		</>
