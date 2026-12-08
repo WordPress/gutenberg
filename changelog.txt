@@ -1,5 +1,838 @@
 == Changelog ==
 
+= 24.6.0-rc.1 =
+
+## Changelog
+
+### Enhancements
+
+- Block Template Export: Strip theme attribute from nested template parts in exported parts. ([86965](https://github.com/WordPress/gutenberg/pull/86965))
+- Core Data: Remove useQuerySelect from useResourcePermissions. ([87457](https://github.com/WordPress/gutenberg/pull/87457))
+- Date: Update moment-timezone to 0.6.6 for current timezone data. ([87538](https://github.com/WordPress/gutenberg/pull/87538))
+- Scripts: Update copy-webpack-plugin to 14.0.0. ([87479](https://github.com/WordPress/gutenberg/pull/87479))
+- wp-build: Add --no-script-debug flag to skip debug assets. ([75396](https://github.com/WordPress/gutenberg/pull/75396))
+
+#### Components
+- Admin UI: Restore the Sunrise and Blue sidebar colors, and update the Modern, Fresh, Midnight, and Ectoplasm scheme colors. ([87420](https://github.com/WordPress/gutenberg/pull/87420), [87673](https://github.com/WordPress/gutenberg/pull/87673))
+- Block Editor: Use theme colors in the inserter, sidebars, header, and footer. ([87426](https://github.com/WordPress/gutenberg/pull/87426))
+- ComboboxControl, FormTokenField: Let Escape close a parent dialog when the list is closed. ([87302](https://github.com/WordPress/gutenberg/pull/87302))
+- DataViews: Add aria-haspopup to the triggers of modal actions. ([87231](https://github.com/WordPress/gutenberg/pull/87231))
+- DataViews: Fade the table's scroll edges with CSS. ([86829](https://github.com/WordPress/gutenberg/pull/86829))
+- DataViews: Keep interaction states in the same WPDS color tone. ([87452](https://github.com/WordPress/gutenberg/pull/87452))
+- DatePicker: Outline today when another date is selected. ([87172](https://github.com/WordPress/gutenberg/pull/87172))
+- Design System: Improve component descriptions and MCP formatting. ([87778](https://github.com/WordPress/gutenberg/pull/87778))
+- DropdownMenu: Align group spacing and dividers with Menu. ([87092](https://github.com/WordPress/gutenberg/pull/87092))
+- Editor, Widgets: Make the sidebar tab bar 48px tall. ([87333](https://github.com/WordPress/gutenberg/pull/87333))
+- Menu, Select, Combobox: Increase the checkmark size. ([86974](https://github.com/WordPress/gutenberg/pull/86974), [87021](https://github.com/WordPress/gutenberg/pull/87021))
+- QueryControls, TimePicker: Migrate ordering and the month field to UI SelectControl. ([87078](https://github.com/WordPress/gutenberg/pull/87078), [87079](https://github.com/WordPress/gutenberg/pull/87079))
+- Tabs: Improve the hover state, give minimal tabs the same corners as default tabs, and show a solid selection indicator in forced colors mode. ([86913](https://github.com/WordPress/gutenberg/pull/86913), [87348](https://github.com/WordPress/gutenberg/pull/87348), [87347](https://github.com/WordPress/gutenberg/pull/87347))
+- Theme: Add shadow tokens that adapt to the background seed. ([87287](https://github.com/WordPress/gutenberg/pull/87287))
+- Theme: Preserve saturation in background surfaces and strokes. ([87175](https://github.com/WordPress/gutenberg/pull/87175))
+- Theme: Swap resting and active fills for strong neutral controls. ([87429](https://github.com/WordPress/gutenberg/pull/87429))
+- Theme: Use WCAG luminance coefficients for contrast checks. ([87174](https://github.com/WordPress/gutenberg/pull/87174))
+- UI: Add InputControl field type stories and tighten the prefix gap. ([87294](https://github.com/WordPress/gutenberg/pull/87294))
+- UI: Simplify Avatar API and add activity ring. ([85208](https://github.com/WordPress/gutenberg/pull/85208))
+- Use theme colors in Panel and ToolsPanel. ([87427](https://github.com/WordPress/gutenberg/pull/87427))
+
+#### Block Library
+- Add text shadow support for Post Title block. ([87377](https://github.com/WordPress/gutenberg/pull/87377))
+- Block Supports: Add a Transform block support with rotate, uniform scale, and translate on the X and Y axes. ([86240](https://github.com/WordPress/gutenberg/pull/86240), [86727](https://github.com/WordPress/gutenberg/pull/86727), [86282](https://github.com/WordPress/gutenberg/pull/86282))
+- Image: Show captions inside the lightbox. ([81500](https://github.com/WordPress/gutenberg/pull/81500))
+- Show media type icons in the inspector media control. ([86170](https://github.com/WordPress/gutenberg/pull/86170))
+- Site Editor: Add submenu links from the Navigation List View Options menu. ([87364](https://github.com/WordPress/gutenberg/pull/87364))
+- Site Logo: Add border and shadow support. ([83957](https://github.com/WordPress/gutenberg/pull/83957), [87235](https://github.com/WordPress/gutenberg/pull/87235))
+- Social Icons: Update the Dribbble logo. ([87518](https://github.com/WordPress/gutenberg/pull/87518))
+- Social Links: Enable viewport state values for icon size. ([86230](https://github.com/WordPress/gutenberg/pull/86230))
+- Video: Add border support. ([86595](https://github.com/WordPress/gutenberg/pull/86595))
+
+#### Block Editor
+- Create Block: Add the --typescript option. ([87623](https://github.com/WordPress/gutenberg/pull/87623))
+- GlobalStylesUI: Add reset action to Additional CSS screen. ([77670](https://github.com/WordPress/gutenberg/pull/77670))
+- Inserter: Add a Files media category to the Media tab. ([84082](https://github.com/WordPress/gutenberg/pull/84082))
+- Patterns: Update copy in the enable and disable overrides modals. ([87292](https://github.com/WordPress/gutenberg/pull/87292))
+
+#### Post Editor
+- Code editor: Show design system focus ring on the title and content fields. ([85468](https://github.com/WordPress/gutenberg/pull/85468))
+- Notes: Select only blocks with notes in useNoteThreads. ([87441](https://github.com/WordPress/gutenberg/pull/87441))
+- Post Taxonomies: Lock post saving while new tags are being created. ([87321](https://github.com/WordPress/gutenberg/pull/87321))
+
+#### Icons
+- Add square endcaps to the plus icon. ([87384](https://github.com/WordPress/gutenberg/pull/87384))
+- Redraw update, replay and backup on a shared round base. ([87101](https://github.com/WordPress/gutenberg/pull/87101))
+- Update the Update icon. ([87088](https://github.com/WordPress/gutenberg/pull/87088))
+
+#### Site Editor
+- Add item counts to post list status tabs. ([82247](https://github.com/WordPress/gutenberg/pull/82247))
+- Boot: Keep the sidebar Dashboard link readable on focus. ([87419](https://github.com/WordPress/gutenberg/pull/87419))
+- Boot: Use the resting brand color for the current sidebar item. ([87453](https://github.com/WordPress/gutenberg/pull/87453))
+
+#### Fields
+- Make "Learn more" permalink URL translatable. ([86576](https://github.com/WordPress/gutenberg/pull/86576))
+- Media editor: Allow attachment titles to be cleared. ([86219](https://github.com/WordPress/gutenberg/pull/86219))
+
+#### Media
+- Media Editor: Add a placeholder state with download and copy buttons. ([86490](https://github.com/WordPress/gutenberg/pull/86490))
+- Media editor: Build the sidebar tabs from mounted panels. ([84664](https://github.com/WordPress/gutenberg/pull/84664))
+
+
+### New APIs
+
+- Image Editor: Add applyImageEdit public function. ([86665](https://github.com/WordPress/gutenberg/pull/86665))
+
+
+### Bug Fixes
+
+- Entity Fields: Track wp_entity_fields_api_init firing internally in the registry. ([87387](https://github.com/WordPress/gutenberg/pull/87387))
+- Env: Report failed database resets instead of success. ([84495](https://github.com/WordPress/gutenberg/pull/84495))
+- Font Library: Unclamp the weight of an uploaded Thin or ExtraLight face. ([86814](https://github.com/WordPress/gutenberg/pull/86814))
+- Global Styles: Add default editor styles for classic themes without editor styles. ([87629](https://github.com/WordPress/gutenberg/pull/87629))
+- Interactivity API: Load the script module registry from its current path. ([86454](https://github.com/WordPress/gutenberg/pull/86454))
+- Plugins: Keep a PluginArea updating after another one unmounts. ([87510](https://github.com/WordPress/gutenberg/pull/87510))
+- Route: Update TanStack Router to fix navigation memory leak. ([87066](https://github.com/WordPress/gutenberg/pull/87066))
+- Style Engine: Fix a fatal error and empty declarations. ([87134](https://github.com/WordPress/gutenberg/pull/87134))
+- Widget Dashboard: Fix widget content sitting on the footer divider. ([87238](https://github.com/WordPress/gutenberg/pull/87238))
+- wp-build: Keep translator comments next to their calls in built JavaScript. ([87189](https://github.com/WordPress/gutenberg/pull/87189))
+
+#### Block Library
+- Accordion: Don't throw when a heading is clicked before its item is initialized. ([87325](https://github.com/WordPress/gutenberg/pull/87325))
+- Audio: Let the player shrink in content areas under 300px. ([86264](https://github.com/WordPress/gutenberg/pull/86264))
+- Avoid a useless redirect with site title and home link blocks. ([65672](https://github.com/WordPress/gutenberg/pull/65672))
+- Block editor: Check visibility editing is valid for every selected block. ([87317](https://github.com/WordPress/gutenberg/pull/87317))
+- Block settings: Show unavailable saved taxonomies and post types, and fix Query Loop post type switching. ([87380](https://github.com/WordPress/gutenberg/pull/87380))
+- Breadcrumbs: Build the parent item the same way as the ancestor items. ([87756](https://github.com/WordPress/gutenberg/pull/87756))
+- Breadcrumbs: Hide ancestor pages the visitor can't view. ([87731](https://github.com/WordPress/gutenberg/pull/87731))
+- Breadcrumbs: Render HTML in the posts page title. ([87125](https://github.com/WordPress/gutenberg/pull/87125))
+- Buttons block: Fix insert before/after. ([87730](https://github.com/WordPress/gutenberg/pull/87730))
+- Comment Title Block: Validate comments count is always an integer. ([66357](https://github.com/WordPress/gutenberg/pull/66357))
+- Cover: Preserve relative height units when resizing. ([85537](https://github.com/WordPress/gutenberg/pull/85537))
+- Excerpt block: Remove filter hack, use `excerpt_length`. ([69090](https://github.com/WordPress/gutenberg/pull/69090))
+- Fix embed block bugs found by the TypeScript conversion. ([87558](https://github.com/WordPress/gutenberg/pull/87558))
+- Fix: Avatar: The User field appears empty when the selected user isn't among the loaded authors. ([87137](https://github.com/WordPress/gutenberg/pull/87137))
+- Fix: Breadcrumbs: Attachment pages leave out the post or page the file is attached to (regression from #72905). ([87087](https://github.com/WordPress/gutenberg/pull/87087))
+- Fix: Classic block: Escape from the TinyMCE toolbar closes the modal and discards unsaved changes. ([87449](https://github.com/WordPress/gutenberg/pull/87449))
+- Fix: Date block renders with double UTC offset when date is manually set. ([81153](https://github.com/WordPress/gutenberg/pull/81153))
+- Fix: Details: Open or close the block in the editor when "Open by default" changes. ([87648](https://github.com/WordPress/gutenberg/pull/87648))
+- Fix: Login/out: "Redirect to current URL" has no effect when "Display login as form" is on. ([87808](https://github.com/WordPress/gutenberg/pull/87808))
+- Fix: Shortcode: The block switcher offers Gallery for `[gallery]` without `ids`, and choosing it throws an error. ([87063](https://github.com/WordPress/gutenberg/pull/87063))
+- Fix: Social Icons: Last.fm, SoundCloud and TikTok icons on the front end don't match the editor. ([87509](https://github.com/WordPress/gutenberg/pull/87509))
+- Fix: Social Icons: Revert a Logos Only style change with a single Undo. ([87528](https://github.com/WordPress/gutenberg/pull/87528))
+- Fix: Table of Contents: A locked or renamed Page Break counts as two pages on the front end. ([86231](https://github.com/WordPress/gutenberg/pull/86231))
+- Gallery, Query Loop, Terms Query: Show an unavailable saved Resolution, sort order, or taxonomy in its dropdown. ([87751](https://github.com/WordPress/gutenberg/pull/87751), [87738](https://github.com/WordPress/gutenberg/pull/87738), [87724](https://github.com/WordPress/gutenberg/pull/87724))
+- Gallery: In a multiselection, hide controls that are unsupported. ([87374](https://github.com/WordPress/gutenberg/pull/87374))
+- Image block: Clip the root container when an image block is showing its resizable box. ([87061](https://github.com/WordPress/gutenberg/pull/87061))
+- Image: Fix blurry lightbox image by snapping it to whole device pixels. ([85271](https://github.com/WordPress/gutenberg/pull/85271))
+- Navigation, Search: Ignore IME Escape in the overlay menu and the expandable search field. ([87363](https://github.com/WordPress/gutenberg/pull/87363), [87357](https://github.com/WordPress/gutenberg/pull/87357))
+- Paragraph: Keep the drop cap while the paragraph has focus. ([87422](https://github.com/WordPress/gutenberg/pull/87422))
+- Playlist Track: Use shared MediaControl for Track image. ([86258](https://github.com/WordPress/gutenberg/pull/86258))
+- Playlist: Remove the option to hide tracks. ([87790](https://github.com/WordPress/gutenberg/pull/87790))
+- Post Featured Image: Add a white border to the upload button. ([87608](https://github.com/WordPress/gutenberg/pull/87608))
+- Read More: Strip HTML from the post title in the screen-reader text. ([87560](https://github.com/WordPress/gutenberg/pull/87560))
+- Table: Account for merged cells in column actions and when inserting and deleting rows. ([86811](https://github.com/WordPress/gutenberg/pull/86811), [77952](https://github.com/WordPress/gutenberg/pull/77952))
+- Table: Preserve selected cell section and row index when inserting column. ([87068](https://github.com/WordPress/gutenberg/pull/87068))
+- Word Count: Count words separated by a non-breaking space as separate words. ([87026](https://github.com/WordPress/gutenberg/pull/87026))
+
+#### Components
+- AlignmentMatrixControl, BoxControl, ToggleGroupControl: Use the `@wordpress/ui` Tooltip for cell, side input, and option tooltips. ([86807](https://github.com/WordPress/gutenberg/pull/86807), [86805](https://github.com/WordPress/gutenberg/pull/86805), [86804](https://github.com/WordPress/gutenberg/pull/86804))
+- ColorPalette, GradientPicker: Keep focus when origins are reordered or removed. ([86782](https://github.com/WordPress/gutenberg/pull/86782))
+- ColorPicker: Show the right alpha value after typing it. ([87291](https://github.com/WordPress/gutenberg/pull/87291))
+- Compose: Ignore IME Escape in `useDialog`. ([87329](https://github.com/WordPress/gutenberg/pull/87329))
+- ConfirmDialog: Isolate IME composition from confirmation handling. ([87378](https://github.com/WordPress/gutenberg/pull/87378))
+- DataViews: Align the grid field label to the first line of its value. ([87444](https://github.com/WordPress/gutenberg/pull/87444))
+- DataViews: Disable the selection checkbox of items that can't be selected. ([86385](https://github.com/WordPress/gutenberg/pull/86385))
+- DataViews: Fix list layout arrow key focus when an item ID is a prefix of another. ([84541](https://github.com/WordPress/gutenberg/pull/84541))
+- Fix drag and drop into a Canvas grid. ([86998](https://github.com/WordPress/gutenberg/pull/86998))
+- GradientPicker: Preserve the committed angle when switching types. ([86739](https://github.com/WordPress/gutenberg/pull/86739))
+- MenuItem: Match the info text color to the label in pressed items. ([87153](https://github.com/WordPress/gutenberg/pull/87153))
+- Notice.List: Keep words apart across line breaks in announcements. ([87350](https://github.com/WordPress/gutenberg/pull/87350))
+- PaletteEdit: Close the swatch editor when its preset changes. ([86765](https://github.com/WordPress/gutenberg/pull/86765))
+- ResizableBox: Follow the pointer when scaled below a third, keep following it after one low gain, and settle a transformed drag before a quick release. ([87514](https://github.com/WordPress/gutenberg/pull/87514), [87511](https://github.com/WordPress/gutenberg/pull/87511), [87515](https://github.com/WordPress/gutenberg/pull/87515))
+- SandBox: Restore current content after iframe reloads. ([86770](https://github.com/WordPress/gutenberg/pull/86770))
+- SearchableChipSelect: Use a single string for the chips toolbar label. ([87219](https://github.com/WordPress/gutenberg/pull/87219))
+- Storybook: Stop Settings Page examples moving the documentation page on navigation. ([87166](https://github.com/WordPress/gutenberg/pull/87166))
+- Tabs: Keep a horizontal list within its container. ([87400](https://github.com/WordPress/gutenberg/pull/87400))
+- TimePicker: Show the time zone detail in an infotip. ([86806](https://github.com/WordPress/gutenberg/pull/86806))
+- UI Badge: Stop a link underline from reaching the label. ([87074](https://github.com/WordPress/gutenberg/pull/87074))
+- UI Fieldset: Let long text wrap in narrow containers. ([87300](https://github.com/WordPress/gutenberg/pull/87300))
+- UI: Stop focus ring outline custom properties from inheriting to descendants. ([87256](https://github.com/WordPress/gutenberg/pull/87256))
+- UI: Stop VoiceOver reading number inputs as percentages. ([87115](https://github.com/WordPress/gutenberg/pull/87115))
+- useFixedWindowList: Render all List View rows when it opens in a dropdown on a scrolled page. ([87019](https://github.com/WordPress/gutenberg/pull/87019))
+
+#### Block Editor
+- Block Bindings: Restore legacy field selection in the Attributes picker. ([86492](https://github.com/WordPress/gutenberg/pull/86492))
+- Count every rendered inspector group when showing the Styles tab. ([87403](https://github.com/WordPress/gutenberg/pull/87403))
+- Fix block hover outline flicker when moving between elements of a block. ([86852](https://github.com/WordPress/gutenberg/pull/86852))
+- Fix iOS tap into a quote jumping to the caret's block when it's off screen. ([86923](https://github.com/WordPress/gutenberg/pull/86923))
+- Hide switch from flow to constrained layout in viewport states. ([87431](https://github.com/WordPress/gutenberg/pull/87431))
+- iOS: Put the caret back when iOS clears it after a tap. ([87569](https://github.com/WordPress/gutenberg/pull/87569))
+- Keep inner block selection on RESET_BLOCKS. ([87554](https://github.com/WordPress/gutenberg/pull/87554))
+- Layout: In a multiselection, hide the layout controls if the layout types differ. ([87423](https://github.com/WordPress/gutenberg/pull/87423))
+- List View Tab: Hide when multiple blocks are selected. ([87435](https://github.com/WordPress/gutenberg/pull/87435))
+- List View: Keep selected labels, badges and focus rings readable. ([87177](https://github.com/WordPress/gutenberg/pull/87177))
+- List: Drag a list item by its bullet again. ([85801](https://github.com/WordPress/gutenberg/pull/85801))
+- Paste handling: Remove Microsoft Word comments from pasted content. ([86812](https://github.com/WordPress/gutenberg/pull/86812))
+- Place the caret on a tap after the keyboard is hidden without Done on iOS. ([87182](https://github.com/WordPress/gutenberg/pull/87182))
+- Preserve pattern editing during IME composition. ([87355](https://github.com/WordPress/gutenberg/pull/87355))
+- Return focus to the block after a toolbar action replaces its element. ([87360](https://github.com/WordPress/gutenberg/pull/87360))
+- Return undefined from getBlockTreeBlock for stale controlled blocks. ([87312](https://github.com/WordPress/gutenberg/pull/87312))
+- Show an unavailable saved image size in ResolutionTool and ImageSizeControl. ([87754](https://github.com/WordPress/gutenberg/pull/87754))
+- Skip unknown client IDs in updateBlockAttributes. ([87337](https://github.com/WordPress/gutenberg/pull/87337))
+- Text Gradients: Escape Global Styles and default pseudo-state clips in state styles. ([86245](https://github.com/WordPress/gutenberg/pull/86245))
+- Writing flow: Bring back the header iOS slides off screen, once the canvas stops scrolling. ([87316](https://github.com/WordPress/gutenberg/pull/87316))
+- Writing flow: Keep shift+arrow selection inside a block edited as HTML. ([84135](https://github.com/WordPress/gutenberg/pull/84135))
+- Writing flow: Keep the browser from deleting into a neighbouring block. ([87188](https://github.com/WordPress/gutenberg/pull/87188))
+
+#### Post Editor
+- Document Outline: Flag the first heading when it skips a level. ([87632](https://github.com/WordPress/gutenberg/pull/87632))
+- Document Outline: Show and focus the post title in an iframed canvas. ([87280](https://github.com/WordPress/gutenberg/pull/87280))
+- Document Outline: Use buttons for the outline items. ([87483](https://github.com/WordPress/gutenberg/pull/87483))
+- Editor: Copy the post content from the crash screen's "Copy contents". ([87421](https://github.com/WordPress/gutenberg/pull/87421))
+- Editor: Fix arrow key navigation in the document toolbar below 782px. ([84175](https://github.com/WordPress/gutenberg/pull/84175))
+- Editor: Fix stale terms and entity matching in the category selector. ([87517](https://github.com/WordPress/gutenberg/pull/87517))
+- Editor: Keep the add term form usable after creating a term fails. ([87498](https://github.com/WordPress/gutenberg/pull/87498))
+- Editor: Make plugin icons in the Options menu follow the text color. ([87399](https://github.com/WordPress/gutenberg/pull/87399))
+- Editor: Make the visual editor wrapper non-scrollable. ([87007](https://github.com/WordPress/gutenberg/pull/87007))
+- Editor: Show auto height in viewport status for patterns and template parts. ([87375](https://github.com/WordPress/gutenberg/pull/87375))
+- Editor: Show the home template after a page shown inside its template. ([87170](https://github.com/WordPress/gutenberg/pull/87170))
+- Editor: Store finalized attachment under the store lock. ([87763](https://github.com/WordPress/gutenberg/pull/87763))
+- Extensible Site Editor: Add UploadProgressSnackbar via the lazy-editor package. ([86999](https://github.com/WordPress/gutenberg/pull/86999))
+- Notes: Preserve form state during IME composition. ([87352](https://github.com/WordPress/gutenberg/pull/87352))
+- Undo: Do not create an undo level when placing the caret in an empty post. ([87340](https://github.com/WordPress/gutenberg/pull/87340))
+- Upload Media: Warn when an image uploads without all of its sizes, and keep it when the site is out of storage space. ([86834](https://github.com/WordPress/gutenberg/pull/86834))
+
+#### Site Editor
+- Boot: Keep the app pinned to the viewport when the admin menu is taller than the window. ([86625](https://github.com/WordPress/gutenberg/pull/86625))
+- Editor: Keep the save panel visible when the window loses focus. ([87519](https://github.com/WordPress/gutenberg/pull/87519))
+- Extensible Site Editor: Ensure styles for inspector controls are loaded. ([87064](https://github.com/WordPress/gutenberg/pull/87064))
+- Extensible Site Editor: Let users who can edit theme options connect block bindings. ([86897](https://github.com/WordPress/gutenberg/pull/86897))
+- Extensible Site Editor: Register the experimental blocks. ([87169](https://github.com/WordPress/gutenberg/pull/87169))
+- MediaEdit: Keep the compact control height after selecting media. ([87542](https://github.com/WordPress/gutenberg/pull/87542))
+- Remove the empty search param from the Patterns URL. ([87383](https://github.com/WordPress/gutenberg/pull/87383))
+- Template field: Disable the field for the front page and the posts page. ([87541](https://github.com/WordPress/gutenberg/pull/87541))
+
+#### Data Layer
+- Core Data: Add the 'getEntityConfig' resolver. ([87446](https://github.com/WordPress/gutenberg/pull/87446))
+- Core Data: Refetch registered post meta when the post type is invalidated. ([87263](https://github.com/WordPress/gutenberg/pull/87263))
+- Data: Allow persistence plugin and interface to be used without options. ([87060](https://github.com/WordPress/gutenberg/pull/87060))
+- Fix: Footnotes: A broken item in the footnotes meta causes a fatal error on the front end and stops the post from saving. ([86715](https://github.com/WordPress/gutenberg/pull/86715))
+- RTC: Fix CRDT document missing in draft promotion. ([85792](https://github.com/WordPress/gutenberg/pull/85792))
+- RTC: Fix note metadata overwrites. ([86628](https://github.com/WordPress/gutenberg/pull/86628))
+- Sync: Stop writing `state.version` to the Yjs document. ([87702](https://github.com/WordPress/gutenberg/pull/87702))
+
+#### Widgets Editor
+- Customize Widgets: Polish the header. ([87504](https://github.com/WordPress/gutenberg/pull/87504))
+- Customizer: Preserve the widget inserter during IME composition. ([87353](https://github.com/WordPress/gutenberg/pull/87353))
+- Widget Editor: Fix widget area save sequencing. ([87445](https://github.com/WordPress/gutenberg/pull/87445))
+
+#### Media
+- Image Editor: Remove floating-point noise from the edit read-back. ([87376](https://github.com/WordPress/gutenberg/pull/87376))
+- Media editor: Isolate IME composition from keyboard actions. ([87354](https://github.com/WordPress/gutenberg/pull/87354))
+- MediaEdit: Show the image preview when the MIME type is empty. ([87207](https://github.com/WordPress/gutenberg/pull/87207))
+
+#### Patterns
+- Fix error handling when pattern creation fails. ([85117](https://github.com/WordPress/gutenberg/pull/85117))
+- Keep block bindings that aren't pattern overrides when detaching. ([87214](https://github.com/WordPress/gutenberg/pull/87214))
+
+#### Abilities
+- Accept a date-time without an offset in the `date-time` schema format. ([86845](https://github.com/WordPress/gutenberg/pull/86845))
+- Accept non-ASCII URLs in the `uri` schema format. ([86844](https://github.com/WordPress/gutenberg/pull/86844))
+
+
+### Accessibility
+
+- Boot: Maintain focus within page region when router changes page. ([86701](https://github.com/WordPress/gutenberg/pull/86701))
+- Tabbed sidebar: Show a focus ring on the scrollable tab panel. ([85738](https://github.com/WordPress/gutenberg/pull/85738))
+
+#### Components
+- a11y: Use Highlight instead of SelectedItem for pressed and selected states in forced colors. ([87010](https://github.com/WordPress/gutenberg/pull/87010))
+- CircularOptionPicker: Focus the selected option when a popover opens. ([86751](https://github.com/WordPress/gutenberg/pull/86751))
+- DataForm: Add a headingLevel option to the card layout. ([87390](https://github.com/WordPress/gutenberg/pull/87390))
+- DataForm: Fix the header summary of a card that can't be collapsed. ([87395](https://github.com/WordPress/gutenberg/pull/87395))
+- DataViews: Move bulk selection focus only on request from an interaction. ([86932](https://github.com/WordPress/gutenberg/pull/86932))
+- DataViews: Name the action in selection checkbox labels. ([87220](https://github.com/WordPress/gutenberg/pull/87220))
+- DataViews: Set the grid selection checkbox apart from the preview. ([87223](https://github.com/WordPress/gutenberg/pull/87223))
+- Theme: Improve contrast for brand text, fills, and focus rings. ([86614](https://github.com/WordPress/gutenberg/pull/86614))
+
+#### Block Library
+- File: Don't save a download button without text. ([87664](https://github.com/WordPress/gutenberg/pull/87664))
+- Fix: Avatar: Output nothing when there's no avatar to show. ([87128](https://github.com/WordPress/gutenberg/pull/87128))
+- Fix: File: Keep the file name and button description when converting media to File. ([87671](https://github.com/WordPress/gutenberg/pull/87671))
+- Fix: Icon block: The selected icon in the Icon library isn't exposed to screen readers. ([87461](https://github.com/WordPress/gutenberg/pull/87461))
+- Post Excerpt: Add accessible name to 'Read more' link. ([80454](https://github.com/WordPress/gutenberg/pull/80454))
+
+#### Post Editor
+- Fields: Hide decorative author avatars from assistive technologies. ([87222](https://github.com/WordPress/gutenberg/pull/87222))
+- Keyboard shortcuts: Expose readable punctuation labels to screen readers. ([85490](https://github.com/WordPress/gutenberg/pull/85490))
+
+
+### Performance
+
+- Editor styles: Replace universal sibling selectors. ([87075](https://github.com/WordPress/gutenberg/pull/87075))
+- List View: Keep fewer rows mounted outside the window, mount the Options menu on hover or focus, and replace useFixedWindowList with a colocated window hook. ([87266](https://github.com/WordPress/gutenberg/pull/87266), [87265](https://github.com/WordPress/gutenberg/pull/87265), [87065](https://github.com/WordPress/gutenberg/pull/87065))
+- Navigation: Check menu permissions with `canUser` where they're used. ([86425](https://github.com/WordPress/gutenberg/pull/86425))
+
+
+### Experiments
+
+#### Media
+- Media Editor Route: Place the history controls at the left of the header. ([87634](https://github.com/WordPress/gutenberg/pull/87634))
+- Media Editor: Default to the Details tab. ([87639](https://github.com/WordPress/gutenberg/pull/87639))
+
+#### Block Editor
+- Block Editor: Insert in the right gap between children of a transformed container. ([86892](https://github.com/WordPress/gutenberg/pull/86892))
+- Block Editor: Lift a child's toolbar above a rotated container. ([86885](https://github.com/WordPress/gutenberg/pull/86885))
+- Block Editor: Resize transformed blocks along their own axes. ([86884](https://github.com/WordPress/gutenberg/pull/86884))
+
+
+### Documentation
+
+- Add Gutenberg version 24.3 for WordPress 7.2.X. ([87414](https://github.com/WordPress/gutenberg/pull/87414))
+- Admin UI: Improve Page Storybook examples to be realistic and follow patterns. ([87369](https://github.com/WordPress/gutenberg/pull/87369))
+- CollapsibleCard: Clarify what belongs in the header and recommend ARIA heading semantics for it. ([87681](https://github.com/WordPress/gutenberg/pull/87681), [87460](https://github.com/WordPress/gutenberg/pull/87460))
+- Components: Note minimum @wordpress/ui version in migration guides. ([87530](https://github.com/WordPress/gutenberg/pull/87530))
+- Docs: Fix `PHPDoc` tag order, `@link` URLs, and missing `@global` tags. ([87624](https://github.com/WordPress/gutenberg/pull/87624))
+- Docs: Fix broken `prefersReducedMotion` link. ([87209](https://github.com/WordPress/gutenberg/pull/87209))
+- Docs: Fix typo in LinkControl advanced settings docblock. ([87440](https://github.com/WordPress/gutenberg/pull/87440))
+- Docs: Show a PHP block bindings source value in the editor. ([87359](https://github.com/WordPress/gutenberg/pull/87359))
+- Editor: Document that getPostEdits includes transient edits. ([87077](https://github.com/WordPress/gutenberg/pull/87077))
+- Packages: Document the 7.1.5 security patch releases. ([87028](https://github.com/WordPress/gutenberg/pull/87028))
+- PHP: Add missing `@package` tags in some files. ([87589](https://github.com/WordPress/gutenberg/pull/87589))
+- PluginSidebar, ComplementaryArea: Document the `header` and `render` props. ([87588](https://github.com/WordPress/gutenberg/pull/87588))
+- Remove duplicate headings in the blocks and wp-build changelogs. ([87788](https://github.com/WordPress/gutenberg/pull/87788), [87318](https://github.com/WordPress/gutenberg/pull/87318))
+- Storybook: Add Settings Page design system patterns, patterns for selecting local files, and illustrated package cards on the Design System intro page. ([86451](https://github.com/WordPress/gutenberg/pull/86451), [86732](https://github.com/WordPress/gutenberg/pull/86732), [85482](https://github.com/WordPress/gutenberg/pull/85482))
+- Theme JSON schema: Remove `fontVariant` from font face definition. ([86478](https://github.com/WordPress/gutenberg/pull/86478))
+- wp-build: Document --no-script-debug limitations. ([87159](https://github.com/WordPress/gutenberg/pull/87159))
+
+
+### Code Quality
+
+- Block Supports: Describe the classes and styles helpers' array shapes for PHPStan. ([87095](https://github.com/WordPress/gutenberg/pull/87095))
+- Blocks: Convert the raw handling tests and the remaining unit test files to TypeScript. ([87126](https://github.com/WordPress/gutenberg/pull/87126), [87129](https://github.com/WordPress/gutenberg/pull/87129), [87140](https://github.com/WordPress/gutenberg/pull/87140))
+- Build tooling: Verify Node 22 compatibility for published tools. ([87303](https://github.com/WordPress/gutenberg/pull/87303))
+- Edit Site: Convert the post list to TypeScript. ([87468](https://github.com/WordPress/gutenberg/pull/87468))
+- Experiments: Simplify boolean returns in sync and hierarchical sort. ([87734](https://github.com/WordPress/gutenberg/pull/87734))
+- Global Styles UI: Convert tests to TypeScript. ([87122](https://github.com/WordPress/gutenberg/pull/87122))
+- Image Editor: Remove the internal list of transform operations. ([86707](https://github.com/WordPress/gutenberg/pull/86707))
+- Layout Support: Remove unused `gutenberg_incremental_id_per_prefix`. ([87201](https://github.com/WordPress/gutenberg/pull/87201))
+- PHPStan: Enable the numericOperandsInArithmeticOperators and dynamicCallOnStaticMethod strict rules, and fix dynamic calls to process_blocks_custom_css. ([87057](https://github.com/WordPress/gutenberg/pull/87057), [87058](https://github.com/WordPress/gutenberg/pull/87058))
+- Site Editor: Remove route names that no longer exist. ([87573](https://github.com/WordPress/gutenberg/pull/87573))
+- Stylelint: Ignore more vertical-only properties in the logical CSS rule. ([87689](https://github.com/WordPress/gutenberg/pull/87689))
+- Widgets: Convert the widget-group and legacy-widget blocks, utilities, and components to TypeScript, and add a split TypeScript project. ([87195](https://github.com/WordPress/gutenberg/pull/87195), [87196](https://github.com/WordPress/gutenberg/pull/87196), [87197](https://github.com/WordPress/gutenberg/pull/87197))
+
+#### Block Library
+- Block Library: Clarify the behavior of the `__experimental` block.json field. ([87737](https://github.com/WordPress/gutenberg/pull/87737))
+- Convert the Accordion, Accordion Item, Accordion Heading, and Accordion Panel blocks to TypeScript. ([87616](https://github.com/WordPress/gutenberg/pull/87616), [87613](https://github.com/WordPress/gutenberg/pull/87613), [87615](https://github.com/WordPress/gutenberg/pull/87615), [87614](https://github.com/WordPress/gutenberg/pull/87614))
+- Convert the Archives, Breadcrumbs, Calendar, Categories, Footnotes, Home Link, Login/out, Navigation Overlay Close, Pattern, Pattern Placeholder, Read More, RSS, Shortcode, Tag Cloud, Template Part, and Unsupported blocks to TypeScript. ([87527](https://github.com/WordPress/gutenberg/pull/87527), [87485](https://github.com/WordPress/gutenberg/pull/87485), [87549](https://github.com/WordPress/gutenberg/pull/87549), [87551](https://github.com/WordPress/gutenberg/pull/87551), [87637](https://github.com/WordPress/gutenberg/pull/87637), [87546](https://github.com/WordPress/gutenberg/pull/87546), [87645](https://github.com/WordPress/gutenberg/pull/87645), [87543](https://github.com/WordPress/gutenberg/pull/87543), [87548](https://github.com/WordPress/gutenberg/pull/87548), [87544](https://github.com/WordPress/gutenberg/pull/87544), [87489](https://github.com/WordPress/gutenberg/pull/87489))
+- Convert the Comment Template, Comment Author Avatar, Comment Author Name, Comment Content, Comment Date, Comment Edit Link, and Comment Reply Link blocks to TypeScript. ([87602](https://github.com/WordPress/gutenberg/pull/87602), [87574](https://github.com/WordPress/gutenberg/pull/87574), [87587](https://github.com/WordPress/gutenberg/pull/87587), [87596](https://github.com/WordPress/gutenberg/pull/87596), [87593](https://github.com/WordPress/gutenberg/pull/87593), [87592](https://github.com/WordPress/gutenberg/pull/87592), [87594](https://github.com/WordPress/gutenberg/pull/87594))
+- Convert the Comments, Comments Title, Comments Pagination (with Next, Previous, and Numbers), Latest Comments, Post Comment, Post Comments Count, Post Comments Form, and Post Comments Link blocks to TypeScript. ([87744](https://github.com/WordPress/gutenberg/pull/87744), [87599](https://github.com/WordPress/gutenberg/pull/87599), [87601](https://github.com/WordPress/gutenberg/pull/87601), [87570](https://github.com/WordPress/gutenberg/pull/87570), [87571](https://github.com/WordPress/gutenberg/pull/87571), [87578](https://github.com/WordPress/gutenberg/pull/87578), [87600](https://github.com/WordPress/gutenberg/pull/87600), [87603](https://github.com/WordPress/gutenberg/pull/87603), [87626](https://github.com/WordPress/gutenberg/pull/87626))
+- Convert the Image, Gallery, Cover, Audio, Video, Math, Playlist, Playlist Track, Embed, File, Icon, Social Link, and Social Links blocks to TypeScript. ([87758](https://github.com/WordPress/gutenberg/pull/87758), [87749](https://github.com/WordPress/gutenberg/pull/87749), [87747](https://github.com/WordPress/gutenberg/pull/87747), [87743](https://github.com/WordPress/gutenberg/pull/87743), [87718](https://github.com/WordPress/gutenberg/pull/87718), [87557](https://github.com/WordPress/gutenberg/pull/87557), [87708](https://github.com/WordPress/gutenberg/pull/87708), [87716](https://github.com/WordPress/gutenberg/pull/87716))
+- Convert the Navigation block to TypeScript, including Navigation Link, Navigation Submenu, Page List, Page List Item, and the shared hooks, helpers, and utilities. ([87784](https://github.com/WordPress/gutenberg/pull/87784), [87785](https://github.com/WordPress/gutenberg/pull/87785), [87786](https://github.com/WordPress/gutenberg/pull/87786), [87759](https://github.com/WordPress/gutenberg/pull/87759), [87787](https://github.com/WordPress/gutenberg/pull/87787), [87798](https://github.com/WordPress/gutenberg/pull/87798))
+- Convert the Paragraph, Heading, Pullquote, Quote, HTML, List, List Item, Code, Preformatted, Verse, Details, Freeform, Text Columns, Separator, Table, Table of Contents, Search, Button, Buttons, Tabs, Group, Spacer, Column, Columns, More, and Nextpage blocks to TypeScript. ([87679](https://github.com/WordPress/gutenberg/pull/87679), [87655](https://github.com/WordPress/gutenberg/pull/87655), [87678](https://github.com/WordPress/gutenberg/pull/87678), [87653](https://github.com/WordPress/gutenberg/pull/87653), [87654](https://github.com/WordPress/gutenberg/pull/87654), [87682](https://github.com/WordPress/gutenberg/pull/87682), [87677](https://github.com/WordPress/gutenberg/pull/87677), [87719](https://github.com/WordPress/gutenberg/pull/87719), [87649](https://github.com/WordPress/gutenberg/pull/87649), [87647](https://github.com/WordPress/gutenberg/pull/87647))
+- Convert the Post Author, Post Author Biography, Post Author Name, Avatar, Post Content, Post Template, Post Title, Post Date, Time to Read, Post Terms, Post Navigation Link, Post Excerpt, Post Featured Image, and Latest Posts blocks to TypeScript. ([87625](https://github.com/WordPress/gutenberg/pull/87625), [87627](https://github.com/WordPress/gutenberg/pull/87627), [87635](https://github.com/WordPress/gutenberg/pull/87635), [87636](https://github.com/WordPress/gutenberg/pull/87636))
+- Convert the Query, Query Title, Query Total, Query No Results, and Query Pagination (with Next, Previous, and Numbers) blocks to TypeScript. ([87715](https://github.com/WordPress/gutenberg/pull/87715), [87607](https://github.com/WordPress/gutenberg/pull/87607), [87605](https://github.com/WordPress/gutenberg/pull/87605), [87585](https://github.com/WordPress/gutenberg/pull/87585), [87606](https://github.com/WordPress/gutenberg/pull/87606), [87586](https://github.com/WordPress/gutenberg/pull/87586), [87577](https://github.com/WordPress/gutenberg/pull/87577), [87604](https://github.com/WordPress/gutenberg/pull/87604))
+- Convert the shared utils and root entry files to TypeScript. ([87018](https://github.com/WordPress/gutenberg/pull/87018), [87411](https://github.com/WordPress/gutenberg/pull/87411), [87801](https://github.com/WordPress/gutenberg/pull/87801))
+- Convert the Site Title, Site Tagline, Site Logo, and Media & Text blocks and the Image utils to TypeScript. ([87618](https://github.com/WordPress/gutenberg/pull/87618), [87617](https://github.com/WordPress/gutenberg/pull/87617), [87748](https://github.com/WordPress/gutenberg/pull/87748))
+- Convert the Terms Query, Term Template, Term Name, Term Description, and Term Count blocks to TypeScript. ([87709](https://github.com/WordPress/gutenberg/pull/87709), [87609](https://github.com/WordPress/gutenberg/pull/87609), [87610](https://github.com/WordPress/gutenberg/pull/87610), [87612](https://github.com/WordPress/gutenberg/pull/87612), [87611](https://github.com/WordPress/gutenberg/pull/87611))
+- Navigation: Show a deleted overlay template as a disabled "(unavailable)" option. ([87797](https://github.com/WordPress/gutenberg/pull/87797))
+- Navigation: Use `areInnerBlocksControlled` to detect controlled inner blocks. ([87096](https://github.com/WordPress/gutenberg/pull/87096))
+
+#### Components
+- Autocomplete: Clean up AutocompleterUI. ([87397](https://github.com/WordPress/gutenberg/pull/87397))
+- Build: Update Ariakit React to 0.4.44, colord to 2.14.0, highlight-words-core and its types to 1.2.3, tabbable to 6.5.2, and timezone-mock to 1.4.3. ([87650](https://github.com/WordPress/gutenberg/pull/87650), [87252](https://github.com/WordPress/gutenberg/pull/87252), [87244](https://github.com/WordPress/gutenberg/pull/87244), [87249](https://github.com/WordPress/gutenberg/pull/87249), [87239](https://github.com/WordPress/gutenberg/pull/87239), [87250](https://github.com/WordPress/gutenberg/pull/87250))
+- Compose: Deprecate `useFixedWindowList`. ([87454](https://github.com/WordPress/gutenberg/pull/87454))
+- DataViews: Use logical CSS properties and enforce them with Stylelint, use the border width token for 1px borders and hairlines, and use the focus ring mixin for all focus rings. ([87663](https://github.com/WordPress/gutenberg/pull/87663), [87685](https://github.com/WordPress/gutenberg/pull/87685), [87662](https://github.com/WordPress/gutenberg/pull/87662), [87691](https://github.com/WordPress/gutenberg/pull/87691))
+- DOM: Share CSS transform geometry across editor and components. ([87406](https://github.com/WordPress/gutenberg/pull/87406))
+- ESLint: Allow 'Use with caution' components in all of Storybook. ([87535](https://github.com/WordPress/gutenberg/pull/87535))
+- Remove unused ValidatedCustomSelectControl and ValidatedRangeControl. ([87089](https://github.com/WordPress/gutenberg/pull/87089))
+- Replace the font size, font line height, and accent-darker Sass variables with design tokens. ([86961](https://github.com/WordPress/gutenberg/pull/86961), [87154](https://github.com/WordPress/gutenberg/pull/87154), [86797](https://github.com/WordPress/gutenberg/pull/86797))
+- Storybook: Stop the remaining stories from requesting external images. ([87306](https://github.com/WordPress/gutenberg/pull/87306))
+
+#### Data Layer
+- Block Library: Clean up tsconfig and expose package types. ([87802](https://github.com/WordPress/gutenberg/pull/87802))
+- Build: Update Node 24 types to 24.19.2, user-event to 14.6.13, and uuid to 14.0.3. ([87251](https://github.com/WordPress/gutenberg/pull/87251), [87240](https://github.com/WordPress/gutenberg/pull/87240), [87242](https://github.com/WordPress/gutenberg/pull/87242))
+- Core Data: Move UnsavedChangesWarning from the editor. ([87081](https://github.com/WordPress/gutenberg/pull/87081))
+- Data: Type coreDataStore with its runtime selectors and actions. ([87190](https://github.com/WordPress/gutenberg/pull/87190))
+- Fix spelling in comments, documentation, and tests. ([87781](https://github.com/WordPress/gutenberg/pull/87781))
+
+#### Post Editor
+- Rich text core: Remove and derive isSelected. ([31804](https://github.com/WordPress/gutenberg/pull/31804))
+- Status field: Own the rules that leave Trash out of the status options and clear the date and the password. ([87552](https://github.com/WordPress/gutenberg/pull/87552), [87547](https://github.com/WordPress/gutenberg/pull/87547))
+- TypeScript: Add split project tsconfigs with checkJs: False for legacy packages. ([87132](https://github.com/WordPress/gutenberg/pull/87132))
+
+#### Block Editor
+- Components: Alias legacy Item imports as WCItem. ([87488](https://github.com/WordPress/gutenberg/pull/87488))
+- Remove unused `pasteHandler` options. ([87770](https://github.com/WordPress/gutenberg/pull/87770))
+- Skip the slash inserter in blocks that cannot be replaced. ([87152](https://github.com/WordPress/gutenberg/pull/87152))
+
+#### Boot
+- Read the post being left from the canvas, not the editor store. ([87082](https://github.com/WordPress/gutenberg/pull/87082))
+- Use the save panel from core-data. ([87080](https://github.com/WordPress/gutenberg/pull/87080))
+
+
+### Tools
+
+- Block Library: Don't pass post_id to server-side renders for posts the user can't edit. ([80604](https://github.com/WordPress/gutenberg/pull/80604))
+- CODEOWNERS: Add aduth for review routing and oandregal for core-fields and core-actions, and remove fabiankaegy. ([87027](https://github.com/WordPress/gutenberg/pull/87027), [87545](https://github.com/WordPress/gutenberg/pull/87545), [87805](https://github.com/WordPress/gutenberg/pull/87805))
+- Sync: Merge a deferred local update with a remote change that arrives first. ([86991](https://github.com/WordPress/gutenberg/pull/86991))
+- Workflows: Label reports from escalated reporters. ([87281](https://github.com/WordPress/gutenberg/pull/87281))
+
+#### Testing
+- Automated Testing: Add media review routing rules, narrow the media-blocks rule, and support dynamic context in review routing. ([87425](https://github.com/WordPress/gutenberg/pull/87425), [87631](https://github.com/WordPress/gutenberg/pull/87631), [86921](https://github.com/WordPress/gutenberg/pull/86921))
+- Automated Testing: Optimize Storybook smoke tests third-party request blocking. ([87344](https://github.com/WordPress/gutenberg/pull/87344))
+- Block popover: Add tests for how the cover sits over a transformed block. ([87512](https://github.com/WordPress/gutenberg/pull/87512))
+- Core Data: Pass a real cursor in the RTC cursor-scope merge test. ([86360](https://github.com/WordPress/gutenberg/pull/86360))
+- Drag and drop: Run the block drag end-to-end tests in Firefox and WebKit. ([74898](https://github.com/WordPress/gutenberg/pull/74898))
+- E2E: Select the link preview by URL in the keyboard test. ([87053](https://github.com/WordPress/gutenberg/pull/87053))
+- Entity Actions: Remove the route-collision check, as in core. ([87165](https://github.com/WordPress/gutenberg/pull/87165))
+- Flaky Tests: Wait for the item's settings before adding a page in the navigation sidebar test. ([86000](https://github.com/WordPress/gutenberg/pull/86000))
+- Interactivity Router tests: Wait through the unhydrated log after a reload. ([87158](https://github.com/WordPress/gutenberg/pull/87158))
+- iOS tests: Check that Return starts the next field capitalized. ([87774](https://github.com/WordPress/gutenberg/pull/87774))
+- Menu: Fix flaky submenu trigger height test. ([87372](https://github.com/WordPress/gutenberg/pull/87372))
+- Paste: Add end-to-end tests for Webkit and Firefox. ([53482](https://github.com/WordPress/gutenberg/pull/53482))
+- Storybook: Test that component statuses match the use-recommended-components denylist. ([86799](https://github.com/WordPress/gutenberg/pull/86799))
+- Tests: Delete posts created by the Navigation frontend interactivity tests. ([87458](https://github.com/WordPress/gutenberg/pull/87458))
+- Tests: Fix collaboration end-to-end tests leaking the top toolbar preference. ([87448](https://github.com/WordPress/gutenberg/pull/87448))
+- Tests: Isolate block editor settings controller tests and use strict assertion. ([87215](https://github.com/WordPress/gutenberg/pull/87215))
+- Tests: Use strict assertions in the Knowledge post type, REST comments controller, and theme.json variables and variation tests. ([87285](https://github.com/WordPress/gutenberg/pull/87285), [86650](https://github.com/WordPress/gutenberg/pull/86650), [86651](https://github.com/WordPress/gutenberg/pull/86651))
+- Tests: Wait for bound value before copying in Bound text test. ([87771](https://github.com/WordPress/gutenberg/pull/87771))
+
+#### Build Tooling
+- Agents: Validate skill frontmatter. ([87534](https://github.com/WordPress/gutenberg/pull/87534))
+- Build: Switch React scripts build to Rolldown. ([87562](https://github.com/WordPress/gutenberg/pull/87562))
+- Build: Update Storybook to 10.6.8, Vitest to 5.1.1, and concurrently to 9.2.5. ([87255](https://github.com/WordPress/gutenberg/pull/87255), [87254](https://github.com/WordPress/gutenberg/pull/87254), [87278](https://github.com/WordPress/gutenberg/pull/87278))
+- CI: Skip changelog presence checks for devDependencies-only edits. ([87258](https://github.com/WordPress/gutenberg/pull/87258))
+- Env, Storybook: Update js-yaml to 5.5.0. ([87533](https://github.com/WordPress/gutenberg/pull/87533))
+- PHPStan: Analyze selected paths at rule level 10. ([87051](https://github.com/WordPress/gutenberg/pull/87051))
+- PHPStan: Update to 2.3.7, phpstan-phpunit to 2.1.2, and phpstan-strict-rules to 2.1.2. ([86922](https://github.com/WordPress/gutenberg/pull/86922), [87323](https://github.com/WordPress/gutenberg/pull/87323))
+- Replace core-js-builder with core-js-compat and rolldown. ([81914](https://github.com/WordPress/gutenberg/pull/81914))
+- Scripts: Accept the PSF-2.0 license in check-licenses. ([87151](https://github.com/WordPress/gutenberg/pull/87151))
+- Storybook: Fail the smoke test on external requests. ([87259](https://github.com/WordPress/gutenberg/pull/87259))
+- Storybook: Remove the composed CSS source fallback. ([87652](https://github.com/WordPress/gutenberg/pull/87652))
+- Validation: Check built block-library frontend CSS for admin design tokens. ([87495](https://github.com/WordPress/gutenberg/pull/87495))
+
+#### Components
+- CustomSelectControl: Deprecate the public components export. ([87076](https://github.com/WordPress/gutenberg/pull/87076))
+- UI: Add SearchInput primitive. ([87465](https://github.com/WordPress/gutenberg/pull/87465))
+
+#### Post Editor
+- Editor: Hide parent controls for non-hierarchical post types. ([85679](https://github.com/WordPress/gutenberg/pull/85679))
+- ESLint Plugin: Flag plural strings without a number placeholder. ([87264](https://github.com/WordPress/gutenberg/pull/87264))
+
+## First-time contributors
+
+The following PRs were merged by first-time contributors:
+
+- @AhmarZaidi: Comment Title Block: Validate comments count is always an integer. ([66357](https://github.com/WordPress/gutenberg/pull/66357))
+- @akramg478: Playlist Track: Use shared MediaControl for Track image. ([86258](https://github.com/WordPress/gutenberg/pull/86258))
+- @DANNER5472: Boot: Keep the app pinned to the viewport when the admin menu is taller than the window. ([86625](https://github.com/WordPress/gutenberg/pull/86625))
+- @elphizu: Fix error handling when pattern creation fails. ([85117](https://github.com/WordPress/gutenberg/pull/85117))
+- @ikamal7: Post Excerpt: Add accessible name to 'Read more' link. ([80454](https://github.com/WordPress/gutenberg/pull/80454))
+- @Kotiyajenish: Docs: Fix typo in LinkControl advanced settings docblock. ([87440](https://github.com/WordPress/gutenberg/pull/87440))
+- @kraftbj: wp-build: Add --no-script-debug flag to skip debug assets. ([75396](https://github.com/WordPress/gutenberg/pull/75396))
+- @kuropixel: DataViews: Align the grid field label to the first line of its value. ([87444](https://github.com/WordPress/gutenberg/pull/87444))
+- @maheshbohara: DataViews: Fix list layout arrow key focus when an item ID is a prefix of another. ([84541](https://github.com/WordPress/gutenberg/pull/84541))
+- @mattcowan: Audio: Let the player shrink in content areas under 300px. ([86264](https://github.com/WordPress/gutenberg/pull/86264))
+- @rvpatel: Site Editor: Remove route names that no longer exist. ([87573](https://github.com/WordPress/gutenberg/pull/87573))
+- @samuelmbabhazi: Env: Report failed database resets instead of success. ([84495](https://github.com/WordPress/gutenberg/pull/84495))
+- @sanjeev00733: Fix: Date block renders with double UTC offset when date is manually set. ([81153](https://github.com/WordPress/gutenberg/pull/81153))
+
+
+## Contributors
+
+The following contributors merged PRs in this release:
+
+@aaronrobertshaw @adamsilverstein @aduth @AhmarZaidi @akramg478 @alecgeatches @andrewserong @AnmolVerma404 @annezazu @cbravobernal @chihsuan @Chouby @chriszarate @ciampo @DANNER5472 @dhruvikpatel18 @drewmt @dsas @ellatrix @elphizu @enejb @fabiankaegy @fcoveram @gigitux @hbhalodia @himanshupathak95 @HrithikDalal @huzaifaalmesbah @ikamal7 @im3dabasia @jameskoster @jasmussen @jeryj @jorgefilipecosta @jsnajdr @Kotiyajenish @kraftbj @kuropixel @kushagra-goyal-14 @lancewillett @lazerg @luisherranz @maheshbohara @Mamaduka @manzoorwanijk @mattcowan @Mayank-Tripathi32 @mecskyverse @mikachan @mirka @noruzzamans @ntsekouras @oandregal @obenland @Pathan-Amaankhan @Pranjal1423 @priethor @R1shabh-Gupta @ramonjd @rudrakshi-gupta @rvpatel @SainathPoojary @salvatorecorsi @samuelmbabhazi @sanjeev00733 @saranshsinhaa @sarthaknagoshe2002 @scruffian @shail-mehta @shimotmk @shreyasikhar @simison @sirreal @Swanand01 @swissspidy @szepeviktor @t-hamano @talldan @tellthemachines @umeshnevase @USERSATOSHI @Vedant-Gandhi @vladolaru @westonruter @yashjawale @yyppsk
+
+
+
+
+= 24.5.0 =
+
+## Changelog
+
+### Features
+
+- Grid: Place blocks on a specific column and row, move them in any direction with new block movers, and resize them from the corner. ([86017](https://github.com/WordPress/gutenberg/pull/86017), [86709](https://github.com/WordPress/gutenberg/pull/86709))  
+- Style revisions: Compare a revision with the current styles side by side, as a visual preview or a code diff. ([85288](https://github.com/WordPress/gutenberg/pull/85288))  
+- Notes: Add one note to several selected blocks, or to text selected across them. ([86051](https://github.com/WordPress/gutenberg/pull/86051))  
+- Format Library: Split "Highlight" into separate "Text color" and "Highlight color" controls. ([85296](https://github.com/WordPress/gutenberg/pull/85296))
+
+### Enhancements
+
+#### Components
+
+- Button: Align pressed, disabled, ordinary and destructive colors with the design system, and simplify the Toolbar overrides. ([86684](https://github.com/WordPress/gutenberg/pull/86684), [86681](https://github.com/WordPress/gutenberg/pull/86681), [86683](https://github.com/WordPress/gutenberg/pull/86683))  
+- Use design tokens for Card borders and dividers, Toolbar and Widgets surfaces and focus colors, placeholder text, and the typography mixins in base styles. ([85857](https://github.com/WordPress/gutenberg/pull/85857), [84573](https://github.com/WordPress/gutenberg/pull/84573), [86578](https://github.com/WordPress/gutenberg/pull/86578), [86635](https://github.com/WordPress/gutenberg/pull/86635))  
+- Theme: Add indicator color tokens for progress bar and meter fills, carry near-gray seed tints into generated neutral tokens, and generate Figma-compatible typography exports. ([86584](https://github.com/WordPress/gutenberg/pull/86584), [86052](https://github.com/WordPress/gutenberg/pull/86052), [86211](https://github.com/WordPress/gutenberg/pull/86211))  
+- UI: Add Notice.ActionButtonLink and a read-only style to `Input`, make group labels sticky in Select, Combobox, and Autocomplete popups, and tighten item label and description spacing. ([86959](https://github.com/WordPress/gutenberg/pull/86959), [86504](https://github.com/WordPress/gutenberg/pull/86504), [86535](https://github.com/WordPress/gutenberg/pull/86535), [84612](https://github.com/WordPress/gutenberg/pull/84612))  
+- Meter: Add success, warning, and error tones. ([86675](https://github.com/WordPress/gutenberg/pull/86675))  
+- Badge: Add a dashed border to the draft intent. ([86744](https://github.com/WordPress/gutenberg/pull/86744))  
+- Autocomplete: Throw in development when Input is inside Popup. ([86674](https://github.com/WordPress/gutenberg/pull/86674))  
+- Calendar: Fill the available container width. ([86086](https://github.com/WordPress/gutenberg/pull/86086))  
+- ColorPicker: Follow the Copy to Clipboard pattern for the copy button. ([86808](https://github.com/WordPress/gutenberg/pull/86808))  
+- ContentEditableControl: Compose with InputLayout. ([86591](https://github.com/WordPress/gutenberg/pull/86591))  
+- ControlWithError: Don't mark empty required controls as touched on blur. ([86600](https://github.com/WordPress/gutenberg/pull/86600))  
+- DataForm: Tighten value density in the panel layout. ([86389](https://github.com/WordPress/gutenberg/pull/86389))  
+- FontSizePicker: Use the WordPress UI select for presets. ([86661](https://github.com/WordPress/gutenberg/pull/86661))  
+- Menu: Align item slots with the first line of the label. ([86135](https://github.com/WordPress/gutenberg/pull/86135))  
+- Switch, FormToggle: Use a light thumb, and show 1 and 0 labels on the track. ([86678](https://github.com/WordPress/gutenberg/pull/86678))  
+- UnitControl: Support container query units in settings.spacing.units. ([86241](https://github.com/WordPress/gutenberg/pull/86241))
+
+#### Block Library
+
+- Migrate block settings to the `@wordpress/ui` SelectControl in Categories List, Gallery, Navigation, Post Navigation Link, Query, Search, Template Part, Terms Query, and Video. ([86197](https://github.com/WordPress/gutenberg/pull/86197), [86620](https://github.com/WordPress/gutenberg/pull/86620), [86619](https://github.com/WordPress/gutenberg/pull/86619), [86557](https://github.com/WordPress/gutenberg/pull/86557), [86560](https://github.com/WordPress/gutenberg/pull/86560), [86617](https://github.com/WordPress/gutenberg/pull/86617), [86565](https://github.com/WordPress/gutenberg/pull/86565), [86558](https://github.com/WordPress/gutenberg/pull/86558), [86563](https://github.com/WordPress/gutenberg/pull/86563))  
+- Remove redundant `noopener` and `rel` values from links in the Button, File (with a migration), Gallery, Image, Latest Posts, and Social Link blocks, the Link format, pasted links, and admin-only editor links. ([86550](https://github.com/WordPress/gutenberg/pull/86550), [77345](https://github.com/WordPress/gutenberg/pull/77345), [86489](https://github.com/WordPress/gutenberg/pull/86489), [86568](https://github.com/WordPress/gutenberg/pull/86568), [86491](https://github.com/WordPress/gutenberg/pull/86491), [86494](https://github.com/WordPress/gutenberg/pull/86494), [86516](https://github.com/WordPress/gutenberg/pull/86516), [86499](https://github.com/WordPress/gutenberg/pull/86499), [86486](https://github.com/WordPress/gutenberg/pull/86486))  
+- Accordion: Open the panel when a link points to an Accordion Heading's anchor. ([86564](https://github.com/WordPress/gutenberg/pull/86564))  
+- Gallery: Derive linkTo instead of writing it on mount. ([86658](https://github.com/WordPress/gutenberg/pull/86658))  
+- Quote: Remove the sample quote from the block description. ([86127](https://github.com/WordPress/gutenberg/pull/86127))  
+- Template Part: Allow insertion inside a Post Template. ([86377](https://github.com/WordPress/gutenberg/pull/86377))  
+- Navigation: Remove manual grid attributes from the overlay pattern, and fade out the overlay menu when it closes. ([86863](https://github.com/WordPress/gutenberg/pull/86863), [85820](https://github.com/WordPress/gutenberg/pull/85820))
+
+#### Design Tools and Global Styles
+
+- Image: Add border style support. ([86733](https://github.com/WordPress/gutenberg/pull/86733))  
+- Next Page and Previous Page: Add border and padding support. ([86597](https://github.com/WordPress/gutenberg/pull/86597), [86596](https://github.com/WordPress/gutenberg/pull/86596))  
+- Cover: Migrate the minimum height to the dimensions block support. ([83447](https://github.com/WordPress/gutenberg/pull/83447))  
+- Global Styles: Add textWrap style support. ([84063](https://github.com/WordPress/gutenberg/pull/84063))
+
+#### Block and Site Editors
+
+- Grid: Keep row heights equal to column widths. ([85811](https://github.com/WordPress/gutenberg/pull/85811))  
+- Inserter: Explain why blocks that can only be used once are disabled, hide empty Patterns and Media tabs in the widget editors, and use Stack in the block preview panel. ([86326](https://github.com/WordPress/gutenberg/pull/86326), [86430](https://github.com/WordPress/gutenberg/pull/86430), [86498](https://github.com/WordPress/gutenberg/pull/86498))  
+- Post summary: Show placeholders for an empty excerpt and a missing author, show "Immediately" and relative publish dates in the Date row, and lowercase the placeholders. ([85842](https://github.com/WordPress/gutenberg/pull/85842), [86367](https://github.com/WordPress/gutenberg/pull/86367), [86391](https://github.com/WordPress/gutenberg/pull/86391))  
+- Add a Copy error button to the block crash warning. ([85575](https://github.com/WordPress/gutenberg/pull/85575))  
+- Style States: Use the Badge infotip for the active state badges. ([86865](https://github.com/WordPress/gutenberg/pull/86865))  
+- Site Editor: Add a preview badge when switching themes. ([84029](https://github.com/WordPress/gutenberg/pull/84029))  
+- Editor: Use preventDefault() for the unsaved changes warning. ([86506](https://github.com/WordPress/gutenberg/pull/86506))  
+- Block toolbar: Restore the full toolbar for hidden blocks. ([76771](https://github.com/WordPress/gutenberg/pull/76771))  
+- Notices: Use Notice.List for inline announcements. ([85799](https://github.com/WordPress/gutenberg/pull/85799))  
+- UI: Add LoadingIndicator to item popups. ([84633](https://github.com/WordPress/gutenberg/pull/84633))  
+- Media modal: Show the fields registered for attachments. ([86457](https://github.com/WordPress/gutenberg/pull/86457))  
+- DataViews: Query filters on taxonomy fields by the taxonomy. ([86458](https://github.com/WordPress/gutenberg/pull/86458))  
+- Font Library: Migrate the Category selector to `@wordpress/ui`. ([86169](https://github.com/WordPress/gutenberg/pull/86169))
+
+#### Collaboration
+
+- Notes: Split the collaboration sidebar utilities into TypeScript modules. ([86375](https://github.com/WordPress/gutenberg/pull/86375))  
+- Real-time collaboration: Add a block-level highlight option. ([86272](https://github.com/WordPress/gutenberg/pull/86272))
+
+#### Media
+
+- Image Editor: Add exportImage for saving the edit as a file, follow design system tokens for canvas defaults, and make canvas styles overridable. ([86405](https://github.com/WordPress/gutenberg/pull/86405), [86402](https://github.com/WordPress/gutenberg/pull/86402), [86340](https://github.com/WordPress/gutenberg/pull/86340))  
+- Media Editor: Add actions to delete a media item, and switch "Restore original" to "Edit original" with a redirect. ([86349](https://github.com/WordPress/gutenberg/pull/86349), [86281](https://github.com/WordPress/gutenberg/pull/86281))  
+- Upload Media: Export isClientSideSupportedFormat(). ([86541](https://github.com/WordPress/gutenberg/pull/86541))
+
+#### Icons
+
+- Refine icons: update the Cover footprint, add serifs to italic, rename file to folder and add a real file icon, and adjust others based on feedback. ([86420](https://github.com/WordPress/gutenberg/pull/86420), [86561](https://github.com/WordPress/gutenberg/pull/86561), [86526](https://github.com/WordPress/gutenberg/pull/86526), [85450](https://github.com/WordPress/gutenberg/pull/85450))  
+- Map a conservative set of Dashicons to `core-admin` icons. ([86708](https://github.com/WordPress/gutenberg/pull/86708))  
+- Add getAspectRatioIcon and use it in the media editor. ([86348](https://github.com/WordPress/gutenberg/pull/86348))  
+- Retire seven icons. ([85453](https://github.com/WordPress/gutenberg/pull/85453))
+
+#### Developer Tools
+
+- Stylelint: Enforce `at-rule-empty-line-before` in Gutenberg, relaxed for SCSS. ([86292](https://github.com/WordPress/gutenberg/pull/86292), [69606](https://github.com/WordPress/gutenberg/pull/69606))  
+- Design System MCP: Include story descriptions in examples. ([86815](https://github.com/WordPress/gutenberg/pull/86815))
+
+### New APIs
+
+#### Image Editor
+
+- Add a package with the media editor's cropper. ([86223](https://github.com/WordPress/gutenberg/pull/86223))  
+- Add mapImageEdit to apply an edit's parts in order. ([86704](https://github.com/WordPress/gutenberg/pull/86704))
+
+### Bug Fixes
+
+#### Components
+
+- AlertDialog: Honor transition cancellation, and ignore stale async confirmation results after unmount. ([86544](https://github.com/WordPress/gutenberg/pull/86544), [86545](https://github.com/WordPress/gutenberg/pull/86545))  
+- Autocomplete: Ignore stale option requests, and keep keyboard completion callbacks committed. ([86762](https://github.com/WordPress/gutenberg/pull/86762), [86738](https://github.com/WordPress/gutenberg/pull/86738))  
+- ContentEditableControl: Don't focus a disabled field on click, and hide a visually hidden label from screen readers. ([86613](https://github.com/WordPress/gutenberg/pull/86613), [85776](https://github.com/WordPress/gutenberg/pull/85776))  
+- InputControl and InputLayout: Remove a leftover max-width from the label wrapper, and keep Slot content from shrinking. ([86363](https://github.com/WordPress/gutenberg/pull/86363), [86446](https://github.com/WordPress/gutenberg/pull/86446))  
+- ResizableBox: Clear the resize tooltip timer on unmount, and keep the corner drag handles on top. ([86758](https://github.com/WordPress/gutenberg/pull/86758), [86781](https://github.com/WordPress/gutenberg/pull/86781))  
+- Textarea and TextareaControl: Fix ref and render composition, and remove the is-dark-theme placeholder override. ([86546](https://github.com/WordPress/gutenberg/pull/86546), [86755](https://github.com/WordPress/gutenberg/pull/86755))  
+- Theme: Generate token fallbacks from the current token graph, and preserve contrast after color rounding. ([86547](https://github.com/WordPress/gutenberg/pull/86547), [86189](https://github.com/WordPress/gutenberg/pull/86189))  
+- TimePicker: Keep the hours focus ring above the minutes field, and replace every underscore in the time zone tooltip. ([86442](https://github.com/WordPress/gutenberg/pull/86442), [86826](https://github.com/WordPress/gutenberg/pull/86826))  
+- UI Button: Keep the icon from shrinking, and show the pressed state in forced colors mode. ([86497](https://github.com/WordPress/gutenberg/pull/86497), [85948](https://github.com/WordPress/gutenberg/pull/85948))  
+- Breadcrumb: Keep frozen navigation items committed. ([86746](https://github.com/WordPress/gutenberg/pull/86746))  
+- ColorPicker: Keep RGB values unchanged when only alpha changes. ([86305](https://github.com/WordPress/gutenberg/pull/86305))  
+- ComboboxControl, FormTokenField: Identify the suggestions popup. ([86749](https://github.com/WordPress/gutenberg/pull/86749))  
+- DataForm: Fix the clipped focus ring of field values in the panel layout. ([86361](https://github.com/WordPress/gutenberg/pull/86361))  
+- DropdownMenu: Invert the selected item indicator while highlighted. ([86330](https://github.com/WordPress/gutenberg/pull/86330))  
+- GradientPicker: Clean up the registered drag listeners. ([86742](https://github.com/WordPress/gutenberg/pull/86742))  
+- Modal: Preserve scroll-area focus outlines across dialog layouts. ([86023](https://github.com/WordPress/gutenberg/pull/86023))  
+- Toolbar: Keep the pressed and focus indicator square. ([86855](https://github.com/WordPress/gutenberg/pull/86855))  
+- NumberControl: Preserve fractional values on commit without rounding to step. ([85761](https://github.com/WordPress/gutenberg/pull/85761))  
+- ProgressBar: Remove the space before the ellipsis in the default label. ([86793](https://github.com/WordPress/gutenberg/pull/86793))  
+- Shortcut: Show keyboard shortcuts left to right on RTL sites. ([86606](https://github.com/WordPress/gutenberg/pull/86606))  
+- Snackbar: Run the action when its button is activated with Enter or Space. ([86670](https://github.com/WordPress/gutenberg/pull/86670))  
+- ToggleGroupControl: Animate the indicator's width along with its position. ([86830](https://github.com/WordPress/gutenberg/pull/86830))  
+- UI: Keep popup grid areas out of inline list parts. ([86652](https://github.com/WordPress/gutenberg/pull/86652))  
+- Validated controls: Describe validation errors on the interactive element. ([86254](https://github.com/WordPress/gutenberg/pull/86254))  
+- useBaseControlProps: Key the ids on the hook, not BaseControl. ([86322](https://github.com/WordPress/gutenberg/pull/86322))  
+- useCopyToClipboard: Don't copy when the element has aria-disabled. ([86445](https://github.com/WordPress/gutenberg/pull/86445))
+
+#### Block Library
+
+- Tabs: Fix arrow key navigation when the block has an HTML anchor, the arrow direction on right-to-left sites, panels not opening when an anchor contains special characters, and the block losing its active tab when a tab is removed. ([86373](https://github.com/WordPress/gutenberg/pull/86373), [86429](https://github.com/WordPress/gutenberg/pull/86429), [86415](https://github.com/WordPress/gutenberg/pull/86415), [86362](https://github.com/WordPress/gutenberg/pull/86362))  
+- Table of Contents: Keep footnote numbers and inline math LaTeX source out of entries and anchors. ([86667](https://github.com/WordPress/gutenberg/pull/86667), [86043](https://github.com/WordPress/gutenberg/pull/86043))  
+- RSS: Keep item dates correct across daylight saving time, save the feed URL only when it's applied, and accept URLs without `https://`. ([86639](https://github.com/WordPress/gutenberg/pull/86639), [86659](https://github.com/WordPress/gutenberg/pull/86659))  
+- Image, Audio, Video: Keep existing media when a Replace upload fails, and keep inline image and Image block links when replacing media. ([86290](https://github.com/WordPress/gutenberg/pull/86290), [79996](https://github.com/WordPress/gutenberg/pull/79996))  
+- Accordion: Use Start and End for the Icon Position labels. ([86586](https://github.com/WordPress/gutenberg/pull/86586))  
+- Button: Keep legacy 100% width buttons full width in vertical Buttons blocks. ([86536](https://github.com/WordPress/gutenberg/pull/86536))  
+- Categories: Add the RichText identifier to the label. ([84522](https://github.com/WordPress/gutenberg/pull/84522))  
+- Comment Template: Fix ordered list numbering inside comment content. ([86404](https://github.com/WordPress/gutenberg/pull/86404))  
+- Embed: Show "could not be embedded" when the preview has no HTML, match ReverbNation URLs on legacy.reverbnation.com, and keep the Amazon Kindle title and icon after embedding. ([86334](https://github.com/WordPress/gutenberg/pull/86334), [82757](https://github.com/WordPress/gutenberg/pull/82757), [87016](https://github.com/WordPress/gutenberg/pull/87016))  
+- File: Strip formatting tags from the PDF preview's aria-label. ([86654](https://github.com/WordPress/gutenberg/pull/86654))  
+- Footnotes: Add the Footnotes block when the Footnote button is used in a locked template. ([86728](https://github.com/WordPress/gutenberg/pull/86728))  
+- Grid: Fix an error when transforming from Grid to Canvas in the Grid interactivity experiment. ([86227](https://github.com/WordPress/gutenberg/pull/86227))  
+- Image: Keep the lightbox intact when it's reopened right after closing. ([86656](https://github.com/WordPress/gutenberg/pull/86656))  
+- Paragraph: Fix the drop cap not dropping on right-to-left sites. ([86464](https://github.com/WordPress/gutenberg/pull/86464))  
+- Post Date: Don't show "Invalid date" when the date is bound to a value that isn't a date. ([86465](https://github.com/WordPress/gutenberg/pull/86465))  
+- Post Title: Respect a different post supplied by block context. ([85495](https://github.com/WordPress/gutenberg/pull/85495))  
+- Separator: Stop the block collapsing to zero size inside Row and Stack layouts. ([80308](https://github.com/WordPress/gutenberg/pull/80308))  
+- Social Icons: Keep keyboard focus visible on unlinked icons. ([86784](https://github.com/WordPress/gutenberg/pull/86784))  
+- Tag Cloud: Keep the taxonomy and the post counts setting when transforming to or from Terms List. ([86962](https://github.com/WordPress/gutenberg/pull/86962))  
+- Time to Read: Count numbers as words on the front end. ([86920](https://github.com/WordPress/gutenberg/pull/86920))  
+- DOM: Harden safeHTML for markup rendered in the editor canvas. ([86176](https://github.com/WordPress/gutenberg/pull/86176))
+
+#### Block Editor
+
+- Patterns: Add an initial loading spinner to the pattern categories tab, fix the List View drilldown for nested List Views, remove the stale pattern cache dependency, keep a valid selection when finishing editing an unsynced pattern, and stop a failed category rename from reporting success. ([70583](https://github.com/WordPress/gutenberg/pull/70583), [86729](https://github.com/WordPress/gutenberg/pull/86729), [85198](https://github.com/WordPress/gutenberg/pull/85198), [86551](https://github.com/WordPress/gutenberg/pull/86551), [85730](https://github.com/WordPress/gutenberg/pull/85730))  
+- iOS Safari: Fix a tap into a heading leaving the caret in a quote, and the keyboard not opening on a tap into another block after Done. ([85809](https://github.com/WordPress/gutenberg/pull/85809), [86839](https://github.com/WordPress/gutenberg/pull/86839))  
+- Controlled inner blocks: Ignore the inner blocks of an empty controlled block on reset, and keep them out of the parent tree. ([86387](https://github.com/WordPress/gutenberg/pull/86387), [86740](https://github.com/WordPress/gutenberg/pull/86740))  
+- Variation transforms: Keep the block clientId on same-block variation transforms, and keep focus on the variation control afterwards. ([86726](https://github.com/WordPress/gutenberg/pull/86726), [86634](https://github.com/WordPress/gutenberg/pull/86634))  
+- Block Styles: Show the active style variation in forced colors mode. ([86378](https://github.com/WordPress/gutenberg/pull/86378))  
+- Wrap `__experimentalGetAllowedBlocks` in createRegistrySelector. ([85851](https://github.com/WordPress/gutenberg/pull/85851))  
+- Block Mover: Fix the clipped focus ring. ([86857](https://github.com/WordPress/gutenberg/pull/86857))  
+- Block Lock: Keep templateLock when the inner-blocks switch is disabled. ([86580](https://github.com/WordPress/gutenberg/pull/86580))  
+- Grid: Show block toolbars over manual placement grids. ([85868](https://github.com/WordPress/gutenberg/pull/85868))  
+- Dimensions: Keep aspect ratio icons sharp next to the Original icon. ([86344](https://github.com/WordPress/gutenberg/pull/86344))  
+- Inserter: Count inserts toward the default variation so Group shows in Most used. ([86929](https://github.com/WordPress/gutenberg/pull/86929))  
+- Link: Preserve independent HTML attributes when editing inline links. ([84841](https://github.com/WordPress/gutenberg/pull/84841))  
+- Writing flow: Leave Tab with Ctrl, Cmd, or Alt to the browser, so tab switching shortcuts work while editing. ([87011](https://github.com/WordPress/gutenberg/pull/87011))  
+- Announce keyboard moves only when blocks move. ([86785](https://github.com/WordPress/gutenberg/pull/86785))  
+- Bubble editor canvas events to the outer iframe. ([85263](https://github.com/WordPress/gutenberg/pull/85263))  
+- End a block drag started in the canvas when the drop or dragend event never reaches the canvas. ([85462](https://github.com/WordPress/gutenberg/pull/85462))  
+- Default null root client IDs to an empty string in the order reducer. ([85760](https://github.com/WordPress/gutenberg/pull/85760))  
+- Hand focus back to the field on a press in every browser. ([86549](https://github.com/WordPress/gutenberg/pull/86549))
+
+#### Post and Site Editors
+
+- Site Editor: Fix opening style revisions from the style book, keep the canvas mounted across the mobile breakpoint, and stop the frame snapping to the mobile width when resized with the mouse. ([86339](https://github.com/WordPress/gutenberg/pull/86339), [86660](https://github.com/WordPress/gutenberg/pull/86660), [86423](https://github.com/WordPress/gutenberg/pull/86423))  
+- Extensible Site Editor: Fix slide animations in RTL languages, and show the values of blocks bound to core sources. ([86554](https://github.com/WordPress/gutenberg/pull/86554), [86896](https://github.com/WordPress/gutenberg/pull/86896))  
+- Date picker: Mark the posts of the month a typed or reset date moves to. ([86298](https://github.com/WordPress/gutenberg/pull/86298))  
+- Editor: Remove canvas padding when editing a template from the post editor. ([86436](https://github.com/WordPress/gutenberg/pull/86436))  
+- Lists: Fix nested list indentation in the editor for classic themes. ([69507](https://github.com/WordPress/gutenberg/pull/69507))  
+- Post publish panel: Make the scheduled message one translatable sentence. ([86276](https://github.com/WordPress/gutenberg/pull/86276))  
+- Templates: Keep accented letters in new template and template part slugs. ([86774](https://github.com/WordPress/gutenberg/pull/86774))  
+- UI: Use LoadingIndicator in the remaining popup consumers. ([86501](https://github.com/WordPress/gutenberg/pull/86501))  
+- i18n: Add translator context to the "Copy error" button label. ([85967](https://github.com/WordPress/gutenberg/pull/85967))
+
+#### Fields and Admin Screens
+
+- Core fields: Decode non-Latin slugs, follow the site's avatar settings in author fields, restore the `editor.PostFeaturedImage.imageSize` filter, and restore the previous Publish and Status panel date behaviour. ([86359](https://github.com/WordPress/gutenberg/pull/86359), [86395](https://github.com/WordPress/gutenberg/pull/86395), [86662](https://github.com/WordPress/gutenberg/pull/86662), [86065](https://github.com/WordPress/gutenberg/pull/86065))  
+- Core Actions: Remove an extra space in the bulk trash confirmation. ([86792](https://github.com/WordPress/gutenberg/pull/86792))  
+- Widgets: Show the Settings button label when "Show button text labels" is on, and save the new block from a paragraph split as a new widget. ([86827](https://github.com/WordPress/gutenberg/pull/86827), [86124](https://github.com/WordPress/gutenberg/pull/86124))  
+- Widget Dashboard: Show the "View options" popover above the Add widget dialog. ([86599](https://github.com/WordPress/gutenberg/pull/86599))  
+- Font Library: Show an error when an uploaded font has no family name, handle uploaded fonts without a name or OS/2 table, and trim whitespace from the search input. ([86182](https://github.com/WordPress/gutenberg/pull/86182), [87017](https://github.com/WordPress/gutenberg/pull/87017), [76871](https://github.com/WordPress/gutenberg/pull/76871))  
+- Block Directory: Stop some error messages showing "Try reloading the page." twice. ([69056](https://github.com/WordPress/gutenberg/pull/69056))  
+- Connectors: Show the filesystem credentials modal on plugin install. ([78367](https://github.com/WordPress/gutenberg/pull/78367))
+
+#### Collaboration
+
+- Notes: Add a block-level note for bound text, count content attributes when deciding if a block is only text, focus a new note only once it's placed, keep a note selected when focus returns to its block, keep notes when merging blocks, and accept the array comment status param from WordPress 7.2. ([85416](https://github.com/WordPress/gutenberg/pull/85416), [86669](https://github.com/WordPress/gutenberg/pull/86669), [86283](https://github.com/WordPress/gutenberg/pull/86283), [86355](https://github.com/WordPress/gutenberg/pull/86355), [86193](https://github.com/WordPress/gutenberg/pull/86193), [85123](https://github.com/WordPress/gutenberg/pull/85123))  
+- Real-time collaboration: Fix hardcoded notifications for custom post types and statuses, moved compatible metaboxes triggering the incompatibility dialog, and HTML tags breaking when concurrent formatting changes overlap. ([86214](https://github.com/WordPress/gutenberg/pull/86214), [86394](https://github.com/WordPress/gutenberg/pull/86394), [85853](https://github.com/WordPress/gutenberg/pull/85853))
+
+#### Design Tools and Global Styles
+
+- Global Styles: Keep the font size preset size in sync with its fluid maximum when custom fluid values are on, output aspect ratio preset variables in the editor, and put text clip resets on a block's feature selectors. ([86277](https://github.com/WordPress/gutenberg/pull/86277), [86049](https://github.com/WordPress/gutenberg/pull/86049), [86246](https://github.com/WordPress/gutenberg/pull/86246))  
+- Block style variations: Generate styles for blocks rendered by a parent block, and show variation colours over a block type text gradient. ([85997](https://github.com/WordPress/gutenberg/pull/85997), [86164](https://github.com/WordPress/gutenberg/pull/86164))  
+- Format library: Keep other inline image attributes when editing the width, and keep the leading \+ when linking an international phone number. ([86332](https://github.com/WordPress/gutenberg/pull/86332), [86754](https://github.com/WordPress/gutenberg/pull/86754))  
+- Search: Apply Global Styles text decoration to the label and button only. ([86632](https://github.com/WordPress/gutenberg/pull/86632))  
+- Style Engine: Add has-background only for a background that fills the block. ([86244](https://github.com/WordPress/gutenberg/pull/86244))
+
+#### Media
+
+- Image Editor: Hold a locked aspect ratio through every edit. ([86286](https://github.com/WordPress/gutenberg/pull/86286))  
+- Media Upload Modal: Fix a crash while the media total is unresolved. ([86237](https://github.com/WordPress/gutenberg/pull/86237))  
+- Send the isolation header through core when available. ([86542](https://github.com/WordPress/gutenberg/pull/86542))
+
+#### Interactivity API
+
+- Interactivity API: Run watch() cleanups and attachTo render callbacks without a directive scope, show the data-wp-html fallback on created elements under Trusted Types, show the new page's server content in kept data-wp-html elements, and align unsupported `data-wp-html` bindings with PHP. ([86058](https://github.com/WordPress/gutenberg/pull/86058), [84924](https://github.com/WordPress/gutenberg/pull/84924), [86416](https://github.com/WordPress/gutenberg/pull/86416), [86968](https://github.com/WordPress/gutenberg/pull/86968))  
+- Interactivity Router: Keep nested router regions without data-wp-interactive on navigation, and render only the most recently started navigation. ([86061](https://github.com/WordPress/gutenberg/pull/86061), [86515](https://github.com/WordPress/gutenberg/pull/86515))
+
+#### Developer Tools
+
+- Core Data: Correct the useResourcePermissions return shape, fix deleting a single item that is fetched on its own with a query, and rank an exact title match first among tied link suggestions. ([84521](https://github.com/WordPress/gutenberg/pull/84521), [86408](https://github.com/WordPress/gutenberg/pull/86408), [86327](https://github.com/WordPress/gutenberg/pull/86327))  
+- createInterpolateElement: Ignore tags named after Object.prototype members. ([86401](https://github.com/WordPress/gutenberg/pull/86401))  
+- URL: Decode percent-encoded characters in getFilename. ([86422](https://github.com/WordPress/gutenberg/pull/86422))  
+- wp-build: Fix Plugin Check errors in the generated PHP files, let full-page screens show the admin bar again, and don't load a wp-admin page on a Core screen with the same screen ID. ([86699](https://github.com/WordPress/gutenberg/pull/86699), [86992](https://github.com/WordPress/gutenberg/pull/86992), [86995](https://github.com/WordPress/gutenberg/pull/86995))  
+- Scripts: Name the script and script module webpack configurations. ([86031](https://github.com/WordPress/gutenberg/pull/86031))  
+- Storybook: Keep the Example Application page header on the toolbar theme. ([86692](https://github.com/WordPress/gutenberg/pull/86692))
+
+### Accessibility
+
+- Font Library: Announce search results to screen readers. ([86856](https://github.com/WordPress/gutenberg/pull/86856))  
+- Show the pressed state of Button and Toolbar in forced colors mode. ([86393](https://github.com/WordPress/gutenberg/pull/86393))  
+- DatePicker: Use WPDS tokens for calendar styling. ([86809](https://github.com/WordPress/gutenberg/pull/86809))  
+- Snackbar: Increase the action link hit target. ([86823](https://github.com/WordPress/gutenberg/pull/86823))  
+- Validated controls: Hide validity delegates from assistive technology. ([86255](https://github.com/WordPress/gutenberg/pull/86255))  
+- Notes: Fix low text contrast in inactive notes. ([86750](https://github.com/WordPress/gutenberg/pull/86750))  
+- Block Editor: Keep the revision canvas read-only in preview mode. ([84578](https://github.com/WordPress/gutenberg/pull/84578))
+
+### Performance
+
+- Avatar: Reuse the initials segmenter for the same locale. ([86773](https://github.com/WordPress/gutenberg/pull/86773))  
+- Menu: Keep unchanged context values stable. ([86771](https://github.com/WordPress/gutenberg/pull/86771))  
+- Rich Text: Collapse white space with one copy and a plain loop. ([86074](https://github.com/WordPress/gutenberg/pull/86074))  
+- Env: Only define phpMyAdmin services when phpMyAdmin is enabled. ([86574](https://github.com/WordPress/gutenberg/pull/86574))
+
+### Documentation
+
+- Storybook: Add a Design System patterns "Introduction" page, an inline Autocomplete-in-a-popover story, Copy to clipboard input examples, a Notice inline link example, and a single nested checkbox group example. ([86627](https://github.com/WordPress/gutenberg/pull/86627), [86520](https://github.com/WordPress/gutenberg/pull/86520), [86518](https://github.com/WordPress/gutenberg/pull/86518), [86291](https://github.com/WordPress/gutenberg/pull/86291), [86588](https://github.com/WordPress/gutenberg/pull/86588))  
+- Storybook: Keep inline Autocomplete and Combobox list items clear of the scrollbar, and fix the color contrast of the Max-Width Wrapper label. ([86673](https://github.com/WordPress/gutenberg/pull/86673), [86475](https://github.com/WordPress/gutenberg/pull/86475))  
+- Storybook: Update the Save & Submit pattern to use `@wordpress/ui` components, with examples for autosave, invalid fields, failed autosaves, and leaving with unsaved changes. ([86725](https://github.com/WordPress/gutenberg/pull/86725))  
+- Design System MCP: Make color role consistency explicit, and include Page component documentation in the component manifest. ([86724](https://github.com/WordPress/gutenberg/pull/86724), [86615](https://github.com/WordPress/gutenberg/pull/86615))  
+- Add a changelog entry for multi-direction grid movers. ([86862](https://github.com/WordPress/gutenberg/pull/86862))  
+- Build: Include "title" documentation in route configuration. ([86838](https://github.com/WordPress/gutenberg/pull/86838))  
+- Calendar: Document numberOfMonths limits. ([86261](https://github.com/WordPress/gutenberg/pull/86261))  
+- Document Colima as a Docker runtime for wp-env. ([86087](https://github.com/WordPress/gutenberg/pull/86087))  
+- Image Editor: Tidy the documentation and the comments on exported code. ([86705](https://github.com/WordPress/gutenberg/pull/86705))  
+- Real-time collaboration: Document what changes under undo. ([86623](https://github.com/WordPress/gutenberg/pull/86623))  
+- Schemas: Add missing properties to the theme.json and block.json schemas. ([86479](https://github.com/WordPress/gutenberg/pull/86479))
+
+### Code Quality
+
+#### Components
+
+- Replace Sass variables with design tokens: remove unused theme variables, use tokens for font families and borders, use base-styles elevation variables for shadows, and build UI Text variants from typography mixins. ([86575](https://github.com/WordPress/gutenberg/pull/86575), [86761](https://github.com/WordPress/gutenberg/pull/86761), [86577](https://github.com/WordPress/gutenberg/pull/86577), [86798](https://github.com/WordPress/gutenberg/pull/86798), [86636](https://github.com/WordPress/gutenberg/pull/86636))  
+- Update Ariakit React to 0.4.43, DayPicker to 10.0.2, and Vite to 8.3.8. ([86887](https://github.com/WordPress/gutenberg/pull/86887), [86886](https://github.com/WordPress/gutenberg/pull/86886), [86888](https://github.com/WordPress/gutenberg/pull/86888))  
+- CustomSelectControl: Remove the unused V2 API and align recommendations. ([86663](https://github.com/WordPress/gutenberg/pull/86663))  
+- Restyle wp-admin notices from design system tokens (experiment). ([83072](https://github.com/WordPress/gutenberg/pull/83072))  
+- Stylelint: Clarify the components color variable warning. ([86759](https://github.com/WordPress/gutenberg/pull/86759))  
+- Font Library: Add `.d.ts` files to the vendored library. ([86354](https://github.com/WordPress/gutenberg/pull/86354))  
+- Modal: Remove unused styles for the icon container. ([86942](https://github.com/WordPress/gutenberg/pull/86942))
+
+#### Blocks and Editors
+
+- Block supports: Add PHP helpers that return classes and styles for Background, Border, Colour, Shadow, Spacing, and every support at once. ([84209](https://github.com/WordPress/gutenberg/pull/84209), [84207](https://github.com/WordPress/gutenberg/pull/84207), [84206](https://github.com/WordPress/gutenberg/pull/84206), [84205](https://github.com/WordPress/gutenberg/pull/84205), [84208](https://github.com/WordPress/gutenberg/pull/84208), [86337](https://github.com/WordPress/gutenberg/pull/86337))  
+- Gallery: Migrate presentation controls to UI SelectControl, move the Settings panel into its own component, share figure and caption between static and dynamic modes, simplify inner image handlers, track new images in a ref, and switch layout variations with transforms. ([86618](https://github.com/WordPress/gutenberg/pull/86618), [86768](https://github.com/WordPress/gutenberg/pull/86768), [86787](https://github.com/WordPress/gutenberg/pull/86787), [86767](https://github.com/WordPress/gutenberg/pull/86767), [86648](https://github.com/WordPress/gutenberg/pull/86648), [86633](https://github.com/WordPress/gutenberg/pull/86633))  
+- Notes: Remove unused block spotlight state and an unneeded blockEditorStore unlock, and move caret change rules into a tested helper. ([81538](https://github.com/WordPress/gutenberg/pull/81538), [86296](https://github.com/WordPress/gutenberg/pull/86296), [86364](https://github.com/WordPress/gutenberg/pull/86364))  
+- Remove the unused `__experimentalSelector` from Paragraph, Search, and Accordion Heading, and the unused `hasAllowedPatterns` selector. ([86481](https://github.com/WordPress/gutenberg/pull/86481), [86689](https://github.com/WordPress/gutenberg/pull/86689))  
+- Accordion: Only set the heading level on Accordion Heading blocks. ([86571](https://github.com/WordPress/gutenberg/pull/86571))  
+- Cover: Remove the polyfill-era `data-object-fit` attributes from saved markup. ([86895](https://github.com/WordPress/gutenberg/pull/86895))  
+- Tab List: Remove the unused tabIndex context from the tab buttons. ([86432](https://github.com/WordPress/gutenberg/pull/86432))  
+- Block Parser: Match updates from Core's default parser. ([86078](https://github.com/WordPress/gutenberg/pull/86078))  
+- Block Editor: Correct store test fixtures and action arguments, forward UnitControl props in TextIndentControl, insert hooked blocks without blockHooks from the Plugins panel, keep lock and visibility toolbar buttons with state, pass the pattern name in insertion meta, and read the typed ungroup transform in isUngroupable. ([85165](https://github.com/WordPress/gutenberg/pull/85165), [86832](https://github.com/WordPress/gutenberg/pull/86832), [86452](https://github.com/WordPress/gutenberg/pull/86452), [86587](https://github.com/WordPress/gutenberg/pull/86587), [86745](https://github.com/WordPress/gutenberg/pull/86745), [86748](https://github.com/WordPress/gutenberg/pull/86748))  
+- Block Editor: Add received blocks to the block order. ([85818](https://github.com/WordPress/gutenberg/pull/85818))  
+- Global Styles: Migrate state menus to WordPress UI. ([86821](https://github.com/WordPress/gutenberg/pull/86821))  
+- Global Styles: Prevent a false iframe warning from custom properties. ([77340](https://github.com/WordPress/gutenberg/pull/77340))  
+- Style Book: Remove a legacy accent color reference from iframe styles. ([86517](https://github.com/WordPress/gutenberg/pull/86517))
+
+#### Media
+
+- Image Editor: Correct what getSourceRegion claims, describe the edit as one record, and use mapped crop instructions for the resize tooltip. ([86487](https://github.com/WordPress/gutenberg/pull/86487), [86630](https://github.com/WordPress/gutenberg/pull/86630), [86287](https://github.com/WordPress/gutenberg/pull/86287))  
+- Image Cropper: Deprecate the package in favour of the image editor. ([86417](https://github.com/WordPress/gutenberg/pull/86417))
+
+#### Icons
+
+- Normalize SVG icons on commit and validate them in the build, and add an icon library code owner. ([86657](https://github.com/WordPress/gutenberg/pull/86657), [86505](https://github.com/WordPress/gutenberg/pull/86505))
+
+#### PHP and Server APIs
+
+- Fix type errors in the compat shims, Theme JSON, Duotone, Style Engine, Navigation, and several blocks, and ignore known false positives. ([86100](https://github.com/WordPress/gutenberg/pull/86100), [86103](https://github.com/WordPress/gutenberg/pull/86103), [86095](https://github.com/WordPress/gutenberg/pull/86095), [86101](https://github.com/WordPress/gutenberg/pull/86101), [86104](https://github.com/WordPress/gutenberg/pull/86104), [86469](https://github.com/WordPress/gutenberg/pull/86469), [86105](https://github.com/WordPress/gutenberg/pull/86105), [86108](https://github.com/WordPress/gutenberg/pull/86108), [86284](https://github.com/WordPress/gutenberg/pull/86284), [86468](https://github.com/WordPress/gutenberg/pull/86468))  
+- Template Part: Fix the boolean operator in the description fallback. ([86102](https://github.com/WordPress/gutenberg/pull/86102))  
+- Collaboration: Return a WP\_REST\_Response from the sync save handler. ([86098](https://github.com/WordPress/gutenberg/pull/86098))  
+- Global Styles: Accept a post object in the REST controller's prepare\_links(). ([86470](https://github.com/WordPress/gutenberg/pull/86470))  
+- Use the null coalescing assignment operator. ([86119](https://github.com/WordPress/gutenberg/pull/86119))
+
+#### TypeScript
+
+- Convert tests to TypeScript in Data (combineReducers, keyedReducer, controls, persistence, redux-store core and metadata, registry and registry selectors, private APIs, useDispatch, useSelect, useSuspenseSelect, withDispatch, withSelect), Core Data sync and RTC, Rich Text, and Style Engine. ([86156](https://github.com/WordPress/gutenberg/pull/86156), [86616](https://github.com/WordPress/gutenberg/pull/86616), [86846](https://github.com/WordPress/gutenberg/pull/86846), [86847](https://github.com/WordPress/gutenberg/pull/86847), [86152](https://github.com/WordPress/gutenberg/pull/86152), [86621](https://github.com/WordPress/gutenberg/pull/86621), [86931](https://github.com/WordPress/gutenberg/pull/86931), [86174](https://github.com/WordPress/gutenberg/pull/86174), [86730](https://github.com/WordPress/gutenberg/pull/86730), [85205](https://github.com/WordPress/gutenberg/pull/85205), [86973](https://github.com/WordPress/gutenberg/pull/86973), [86975](https://github.com/WordPress/gutenberg/pull/86975), [86987](https://github.com/WordPress/gutenberg/pull/86987), [86988](https://github.com/WordPress/gutenberg/pull/86988), [86989](https://github.com/WordPress/gutenberg/pull/86989), [86994](https://github.com/WordPress/gutenberg/pull/86994))  
+- Convert media-upload to TypeScript, and add missing styles to the Style type. ([85854](https://github.com/WordPress/gutenberg/pull/85854), [85097](https://github.com/WordPress/gutenberg/pull/85097))  
+- Compose: Preserve the value type in useStateWithHistory, and add the editor callback props to `BlockEditProps`. ([85090](https://github.com/WordPress/gutenberg/pull/85090), [86993](https://github.com/WordPress/gutenberg/pull/86993))
+
+### Tools
+
+#### Testing
+
+- Review routing: Add an internal package and a diagnostic workflow, request reviews automatically, support multiple reviewers, rename the team field to reviewer, and refine the design system rules. ([86325](https://github.com/WordPress/gutenberg/pull/86325), [86449](https://github.com/WordPress/gutenberg/pull/86449), [86677](https://github.com/WordPress/gutenberg/pull/86677), [86682](https://github.com/WordPress/gutenberg/pull/86682), [86611](https://github.com/WordPress/gutenberg/pull/86611), [86609](https://github.com/WordPress/gutenberg/pull/86609))  
+- Use strict assertions in block templates registry, navigation link and submenu render, navigation link variation builder, style engine CSS rules store, and theme.json CSS variables tests, and assertEqualHTML in Navigation block renderer tests. ([86144](https://github.com/WordPress/gutenberg/pull/86144), [85539](https://github.com/WordPress/gutenberg/pull/85539), [85542](https://github.com/WordPress/gutenberg/pull/85542), [85432](https://github.com/WordPress/gutenberg/pull/85432), [83777](https://github.com/WordPress/gutenberg/pull/83777), [86146](https://github.com/WordPress/gutenberg/pull/86146), [86080](https://github.com/WordPress/gutenberg/pull/86080))  
+- Fix flaky tests: the text gradient contrast warning, tooltip custom delay, FontSizePicker option visibility and focus, image caption heading selection, and manual clock control in browser delay tests. ([86403](https://github.com/WordPress/gutenberg/pull/86403), [86312](https://github.com/WordPress/gutenberg/pull/86312), [86889](https://github.com/WordPress/gutenberg/pull/86889), [86566](https://github.com/WordPress/gutenberg/pull/86566), [86524](https://github.com/WordPress/gutenberg/pull/86524), [87013](https://github.com/WordPress/gutenberg/pull/87013))  
+- Make test setup reliable: switch the theme before other setup in performance and end-to-end tests, delete pages created by Navigation focus tests, and stop reusing stale keep-alive sockets in RequestUtils. ([86343](https://github.com/WordPress/gutenberg/pull/86343), [86278](https://github.com/WordPress/gutenberg/pull/86278), [86716](https://github.com/WordPress/gutenberg/pull/86716), [86350](https://github.com/WordPress/gutenberg/pull/86350))  
+- Browsers: Run WebKit headless on Linux, split the Chromium suite into two CI shards, restore writing flow tests in Firefox, turn off iOS simulator keyboard suggestions, and update Playwright to 1.65.0. ([86610](https://github.com/WordPress/gutenberg/pull/86610), [86533](https://github.com/WordPress/gutenberg/pull/86533), [86721](https://github.com/WordPress/gutenberg/pull/86721), [86570](https://github.com/WordPress/gutenberg/pull/86570), [86531](https://github.com/WordPress/gutenberg/pull/86531))  
+- Add tests for useConstrainedTabbing, multi-block Rich Text tabindex, colliding component names with a `WC*` alias, TrustedHTML in the Interactivity API, the router-html-server context case, and Tabs label synchronization. ([86299](https://github.com/WordPress/gutenberg/pull/86299), [78073](https://github.com/WordPress/gutenberg/pull/78073), [85952](https://github.com/WordPress/gutenberg/pull/85952), [86555](https://github.com/WordPress/gutenberg/pull/86555), [86511](https://github.com/WordPress/gutenberg/pull/86511), [80192](https://github.com/WordPress/gutenberg/pull/80192))  
+- Agent evals: Add end-to-end failure investigation scenarios. ([86556](https://github.com/WordPress/gutenberg/pull/86556))  
+- Extend the TypeScript requirement to all internal packages. ([85774](https://github.com/WordPress/gutenberg/pull/85774))  
+- Avoid passing an object when invoking static methods via reflection. ([86329](https://github.com/WordPress/gutenberg/pull/86329))
+
+#### Build Tooling
+
+- Update Storybook to 10.6.6, Vite to 8.3.6, Vitest to 5.1.0, and PostCSS to 8.5.33. ([86507](https://github.com/WordPress/gutenberg/pull/86507), [86500](https://github.com/WordPress/gutenberg/pull/86500), [86509](https://github.com/WordPress/gutenberg/pull/86509), [86899](https://github.com/WordPress/gutenberg/pull/86899))  
+- PHPStan: Introduce phpstan-strict-rules, and update to 2.3.5 with a `--fix` recommendation for the baseline. ([86460](https://github.com/WordPress/gutenberg/pull/86460), [86333](https://github.com/WordPress/gutenberg/pull/86333))  
+- CI: Check workspace peer dependency version ranges, move the end-to-end trunk check into the test workspace and the status check script into the monorepo tools workspace, and stop workflow jobs running within forks on `push`. ([85386](https://github.com/WordPress/gutenberg/pull/85386), [86540](https://github.com/WordPress/gutenberg/pull/86540), [86523](https://github.com/WordPress/gutenberg/pull/86523), [85968](https://github.com/WordPress/gutenberg/pull/85968))  
+- ESLint: Add Menu and Spinner to the use-recommended-components deny list. ([86324](https://github.com/WordPress/gutenberg/pull/86324), [86352](https://github.com/WordPress/gutenberg/pull/86352))  
+- Build: Copy a changed PHP file on its own in watch mode, and widen `@wordpress/theme` peer ranges to include 5.x. ([86271](https://github.com/WordPress/gutenberg/pull/86271), [86720](https://github.com/WordPress/gutenberg/pull/86720))  
+- Replace the dev-ready file with an on-ready script flag. ([85866](https://github.com/WordPress/gutenberg/pull/85866))  
+- Preserve the npm install policy in Vitest consumers. ([86537](https://github.com/WordPress/gutenberg/pull/86537))  
+- Theme: Parse CSS token references. ([83766](https://github.com/WordPress/gutenberg/pull/83766))
+
+## First-time contributors
+
+The following PRs were merged by first-time contributors:
+
+- @DANNER5472: Global Styles: Keep the font size preset size in sync with its fluid maximum. ([86277](https://github.com/WordPress/gutenberg/pull/86277))  
+- @Deepak-Bhojwani: Post Date: Don't show "Invalid date" when the date is bound to a value that isn't a date. ([86465](https://github.com/WordPress/gutenberg/pull/86465))  
+- @dhrupo: Paragraph: Fix drop cap not dropping on right-to-left sites. ([86464](https://github.com/WordPress/gutenberg/pull/86464))  
+- @hambai: Format Library: Split "Highlight" into "Text color" and "Highlight color". ([85296](https://github.com/WordPress/gutenberg/pull/85296))  
+- @himanshu-mahendra-jain: Snackbar: Run the action when its button is activated with Enter or Space. ([86670](https://github.com/WordPress/gutenberg/pull/86670))  
+- @IamYashKapoor: Widgets: Save the new block from a paragraph split as a new widget. ([86124](https://github.com/WordPress/gutenberg/pull/86124))  
+- @karthikeya-io: Lists: Fix nested list indentation in the editor for classic themes. ([69507](https://github.com/WordPress/gutenberg/pull/69507))  
+- @kmlyz: Comment Template: Fix ordered list numbering inside comment content. ([86404](https://github.com/WordPress/gutenberg/pull/86404))  
+- @mattcowan: Block Editor: Keep the revision canvas read-only in preview mode. ([84578](https://github.com/WordPress/gutenberg/pull/84578))  
+- @mdtanjid0: Categories: Add the RichText identifier to the label. ([84522](https://github.com/WordPress/gutenberg/pull/84522))  
+- @Mukulsingh27: Block Directory: Stop some error messages showing "Try reloading the page." twice. ([69056](https://github.com/WordPress/gutenberg/pull/69056))  
+- @padams: DataViews: Query filters on taxonomy fields by the taxonomy. ([86458](https://github.com/WordPress/gutenberg/pull/86458))  
+- @Pathan-Amaankhan: Storybook: Fix the color contrast of the Max-Width Wrapper label. ([86475](https://github.com/WordPress/gutenberg/pull/86475))  
+- @rejaulalomkhan: Tests: Use strict assertions in navigation submenu render tests. ([85542](https://github.com/WordPress/gutenberg/pull/85542))  
+- @robelsust: NumberControl: Preserve fractional values on commit without rounding to step. ([85761](https://github.com/WordPress/gutenberg/pull/85761))  
+- @umerwebdev: Modal: Remove unused styles for the icon container. ([86942](https://github.com/WordPress/gutenberg/pull/86942))  
+- @umeshnevase: URL: Decode percent-encoded characters in getFilename. ([86422](https://github.com/WordPress/gutenberg/pull/86422))  
+- @vladolaru: Env: Only define phpMyAdmin services when phpMyAdmin is enabled. ([86574](https://github.com/WordPress/gutenberg/pull/86574))  
+- @yaman-694: Theme: Carry near-gray seed tints into generated neutral tokens. ([86052](https://github.com/WordPress/gutenberg/pull/86052))
+
+## Contributors
+
+The following contributors merged PRs in this release:
+
+@00kaku @aaronrobertshaw @adamsilverstein @aduth @alecgeatches @andrewserong @annezazu @ariel-maidana @cbravobernal @CGastrell @ciampo @coderGtm @DANNER5472 @Deepak-Bhojwani @desrosj @dhrupo @dhruvikpatel18 @dmsnell @dognose24 @draganescu @dsas @ellatrix @fushar @hambai @haritpanchal @hbhalodia @himanshu-mahendra-jain @himanshupathak95 @huzaifaalmesbah @IamYashKapoor @im3dabasia @jameskoster @jasmussen @jeryj @jorgefilipecosta @jsnajdr @karthikeya-io @kmlyz @kushagra-goyal-14 @lazerg @lucatume @luisherranz @Mamaduka @mattcowan @mattmiklic @mdtanjid0 @mikachan @mirka @mtias @Mukulsingh27 @Mustafabharmal @Nikschavan @noruzzamans @ntsekouras @oandregal @obenland @padams @Pathan-Amaankhan @Pranjal1423 @R1shabh-Gupta @ramonjd @rejaulalomkhan @retrofox @robelsust @SainathPoojary @salvatorecorsi @sanketio @saranshsinhaa @sarthaknagoshe2002 @shail-mehta @shreyasikhar @simison @SirLouen @Swanand01 @t-hamano @talldan @tellthemachines @torounit @umerwebdev @umeshnevase @USERSATOSHI @vladolaru @westonruter @yaman-694 @yashjawale @youknowriad
+
+
+
+
+= 24.4.2 =
+
+**This is a security release. All users are strongly encouraged to update to this version as soon as possible.**
+
+## Changelog
+
+### Bug Fixes
+
+- Comment Date block: Ensure the formatted date is escaped before output.
+- Embed block: Remove support for Imgur embeds.
+- File block: Ensure a filename taken from a media block is kept as plain text.
+- Core Data: Ensure entity record keys are valid before they are used in REST API paths.
+- Editor: Ensure Openverse metadata is escaped in image captions.
+- REST API: Ensure a new comment can only be attributed to a member of the site.
+
+## Contributors
+
+The following contributors contributed to this release:
+
+@jeryj @johnbillion @lucatume @rfaile313 @sirreal @xknown
+
+
 = 24.4.1 =
 
 

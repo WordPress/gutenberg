@@ -1,5 +1,3 @@
-@use "@wordpress/base-styles/variables";
-
 @layer wp-ui {
 	@layer utilities, components, compositions, overrides;
 
@@ -33,7 +31,7 @@
 			scroll-padding: var(--wp-ui-menu-popup-padding);
 			border-radius: var(--wpds-border-radius-md);
 			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
-			box-shadow: variables.$elevation-medium;
+			box-shadow: var(--wpds-shadow-outer-md);
 			background-color: var(--wpds-color-background-surface-neutral-strong);
 			outline: none;
 
@@ -270,6 +268,7 @@
 		}
 
 		.item-selection-indicator {
+			position: relative;
 			grid-column: selection-start / selection-end;
 			justify-self: center;
 			justify-items: center;
@@ -290,8 +289,7 @@
 		}
 
 		.checkbox-selection-icon {
-			/* Optical alignment with the item label. */
-			translate: 0 1px;
+			position: absolute;
 		}
 
 		.radio-selection-icon {
