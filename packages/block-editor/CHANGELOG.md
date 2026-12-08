@@ -27,6 +27,10 @@
 
 -   Grid layout: Use `Text` from `@wordpress/ui` for the minimum column width help text ([#85280](https://github.com/WordPress/gutenberg/pull/85280)).
 
+### Internal
+
+-   Block Removal Warning Modal: Use `Text` and `Stack` from `@wordpress/ui` instead of raw paragraphs ([#85274](https://github.com/WordPress/gutenberg/pull/85274)).
+
 ## 20.2.0 (2026-12-02)
 
 ### New Features
