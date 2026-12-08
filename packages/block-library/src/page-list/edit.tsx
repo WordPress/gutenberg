@@ -346,16 +346,11 @@ export default function PageListEdit( {
 								<ComboboxControl
 									className="editor-page-attributes__parent"
 									label={ __( 'Parent' ) }
-									value={ parentPageID as unknown as string }
-									options={
-										pagesTree as unknown as Parameters<
-											typeof ComboboxControl
-										>[ 0 ][ 'options' ]
-									}
+									value={ parentPageID }
+									options={ pagesTree }
 									onChange={ ( value ) =>
 										setAttributes( {
-											parentPageID: ( value ??
-												0 ) as number,
+											parentPageID: value ?? 0,
 										} )
 									}
 									help={ __(

@@ -701,3 +701,81 @@ describe.each( [
 		expect( input ).toHaveFocus();
 	} );
 } );
+
+describe( 'ComboboxControl with number values', () => {
+	const pages = [
+		{ label: 'About', value: 12 },
+		{ label: 'Contact', value: 34 },
+	];
+
+	it( 'should show the label of the selected number value', () => {
+		render(
+			<_ComboboxControl
+				label={ defaultLabelText }
+				options={ pages }
+				value={ 34 }
+			/>
+		);
+
+		expect( getInput( defaultLabelText ) ).toHaveValue( 'Contact' );
+	} );
+
+	it( 'should pass the selected number value to `onChange` unchanged', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		render(
+			<_ComboboxControl
+				label={ defaultLabelText }
+				options={ pages }
+				onChange={ onChange }
+			/>
+		);
+
+		await user.click( getInput( defaultLabelText ) );
+		await user.click( getOption( 'About' ) );
+
+		expect( onChange ).toHaveBeenCalledWith( 12 );
+	} );
+} );
+
+describe( 'ComboboxControl static typing', () => {
+	/* eslint-disable vitest/expect-expect -- TypeScript checks these cases during typecheck. */
+	it( 'should infer the value type from `options`, but not from `value` or `onChange`', () => {
+		const ids = [ { label: 'About', value: 12 } ];
+		const onStr: ( value: string | null ) => void = () => {};
+		const onNum: ( value: number | null ) => void = () => {};
+
+		<_ComboboxControl value={ 12 } options={ ids } onChange={ onNum } />;
+
+		// @ts-expect-error A string value does not match number options.
+		<_ComboboxControl value="12" options={ ids } />;
+
+		// @ts-expect-error A string handler does not accept number values.
+		<_ComboboxControl options={ ids } onChange={ onStr } />;
+	} );
+
+	it( 'should not narrow the value type to the option literals', () => {
+		const value: string = 'small';
+		const onChange: ( value: string | null ) => void = () => {};
+
+		<_ComboboxControl
+			value={ value }
+			options={ [ { label: 'Small', value: 'small' } ] }
+			onChange={ onChange }
+		/>;
+	} );
+
+	it( 'should keep `string` values in `React.ComponentProps`', () => {
+		const onChange: NonNullable<
+			React.ComponentProps< typeof _ComboboxControl >[ 'onChange' ]
+		> = ( value: string | null ) => value;
+
+		// @ts-expect-error `React.ComponentProps` resolves to `string` values.
+		const value: React.ComponentProps<
+			typeof _ComboboxControl
+		>[ 'value' ] = 12;
+
+		return [ onChange, value ];
+	} );
+	/* eslint-enable vitest/expect-expect */
+} );

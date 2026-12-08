@@ -10,7 +10,7 @@ const handleMouseDown: MouseEventHandler = ( e ) => {
 };
 
 export function SuggestionsList<
-	T extends string | { value: string; disabled?: boolean },
+	T extends string | { value: string | number; disabled?: boolean },
 >( {
 	selectedIndex,
 	scrollIntoView,

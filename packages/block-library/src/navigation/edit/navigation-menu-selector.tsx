@@ -8,7 +8,6 @@ import { moreVertical } from '@wordpress/icons';
 import { __, sprintf } from '@wordpress/i18n';
 import { decodeEntities } from '@wordpress/html-entities';
 import { useMemo, useState } from '@wordpress/element';
-import type { ComponentProps } from 'react';
 import {
 	store as coreStore,
 	useEntityRecords,
@@ -155,18 +154,12 @@ function NavigationMenuSelector( {
 					{ showNavigationMenus && hasNavigationMenus && (
 						<MenuGroup label={ __( 'Menus' ) }>
 							<MenuItemsChoice
-								value={ currentMenuId as unknown as string }
+								value={ currentMenuId! }
 								onSelect={ ( menuId ) => {
-									onSelectNavigationMenu!(
-										menuId as unknown as number
-									);
+									onSelectNavigationMenu!( menuId );
 									onClose();
 								} }
-								choices={
-									menuChoices as unknown as ComponentProps<
-										typeof MenuItemsChoice
-									>[ 'choices' ]
-								}
+								choices={ menuChoices }
 							/>
 						</MenuGroup>
 					) }

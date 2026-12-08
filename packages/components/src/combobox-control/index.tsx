@@ -44,8 +44,8 @@ const DetectOutside = withFocusOutside(
 );
 
 const getIndexOfMatchingSuggestion = (
-	selectedSuggestion: ComboboxControlOption | null,
-	matchingSuggestions: ComboboxControlOption[]
+	selectedSuggestion: ComboboxControlOption< string | number > | null,
+	matchingSuggestions: ComboboxControlOption< string | number >[]
 ) =>
 	selectedSuggestion === null
 		? -1
@@ -99,7 +99,7 @@ const getIndexOfMatchingSuggestion = (
  * }
  * ```
  */
-function ComboboxControl( props: ComboboxControlProps ) {
+function ComboboxControl( props: ComboboxControlProps< string | number > ) {
 	const {
 		value: valueProp,
 		label,
@@ -139,8 +139,8 @@ function ComboboxControl( props: ComboboxControlProps ) {
 	const inputContainer = useRef< HTMLInputElement >( null );
 
 	const matchingSuggestions = useMemo( () => {
-		const startsWithMatch: ComboboxControlOption[] = [];
-		const containsMatch: ComboboxControlOption[] = [];
+		const startsWithMatch: ComboboxControlOption< string | number >[] = [];
+		const containsMatch: ComboboxControlOption< string | number >[] = [];
 		const match = normalizeTextString( inputValue );
 		options.forEach( ( option ) => {
 			const index = normalizeTextString( option.label ).indexOf( match );
@@ -155,7 +155,7 @@ function ComboboxControl( props: ComboboxControlProps ) {
 	}, [ inputValue, options ] );
 
 	const onSuggestionSelected = (
-		newSelectedSuggestion: ComboboxControlOption
+		newSelectedSuggestion: ComboboxControlOption< string | number >
 	) => {
 		if ( newSelectedSuggestion.disabled ) {
 			return;
@@ -401,4 +401,12 @@ function ComboboxControl( props: ComboboxControlProps ) {
 	/* eslint-enable jsx-a11y/no-static-element-interactions */
 }
 
-export default ComboboxControl;
+// The value type is inferred from `options`. The non-generic signature comes
+// last, so `React.ComponentProps< typeof ComboboxControl >` keeps resolving to
+// the `string` value props it had before the value type became generic.
+export default ComboboxControl as {
+	< T extends string | number = string >(
+		props: ComboboxControlProps< T >
+	): React.JSX.Element;
+	( props: ComboboxControlProps ): React.JSX.Element;
+};

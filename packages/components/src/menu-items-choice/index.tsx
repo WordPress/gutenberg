@@ -42,7 +42,7 @@ function MenuItemsChoice( {
 	onHover = noop,
 	onSelect,
 	value,
-}: MenuItemsChoiceProps ) {
+}: MenuItemsChoiceProps< string | number > ) {
 	return (
 		<>
 			{ choices.map( ( item ) => {
@@ -74,4 +74,12 @@ function MenuItemsChoice( {
 	);
 }
 
-export default MenuItemsChoice;
+// The value type is inferred from `choices`. The non-generic signature comes
+// last, so `React.ComponentProps< typeof MenuItemsChoice >` keeps resolving to
+// the `string` value props it had before the value type became generic.
+export default MenuItemsChoice as {
+	< T extends string | number = string >(
+		props: MenuItemsChoiceProps< T >
+	): React.JSX.Element;
+	( props: MenuItemsChoiceProps ): React.JSX.Element;
+};
