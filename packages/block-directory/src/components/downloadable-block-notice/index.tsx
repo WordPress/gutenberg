@@ -1,7 +1,10 @@
 import { useSelect } from '@wordpress/data';
 import { store as blockDirectoryStore } from '../../store';
+import type { DownloadableBlockNoticeProps } from './types';
 
-export const DownloadableBlockNotice = ( { block } ) => {
+export const DownloadableBlockNotice = ( {
+	block,
+}: DownloadableBlockNoticeProps ) => {
 	const errorNotice = useSelect(
 		( select ) =>
 			select( blockDirectoryStore ).getErrorNoticeForBlock( block.id ),

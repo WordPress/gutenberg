@@ -8,16 +8,17 @@ import { store as noticesStore } from '@wordpress/notices';
 import { addQueryArgs } from '@wordpress/url';
 import { loadAssets } from './load-assets';
 import getPluginUrl from './utils/get-plugin-url';
+import type { BlockDirectoryThunkArgs, DownloadableBlock } from './types';
 
 /**
  * Returns an action object used in signalling that the downloadable blocks
  * have been requested and are loading.
  *
- * @param {string} filterValue Search string.
+ * @param filterValue Search string.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function fetchDownloadableBlocks( filterValue ) {
+export function fetchDownloadableBlocks( filterValue: string ) {
 	return { type: 'FETCH_DOWNLOADABLE_BLOCKS', filterValue };
 }
 
@@ -25,12 +26,15 @@ export function fetchDownloadableBlocks( filterValue ) {
  * Returns an action object used in signalling that the downloadable blocks
  * have been updated.
  *
- * @param {Array}  downloadableBlocks Downloadable blocks.
- * @param {string} filterValue        Search string.
+ * @param downloadableBlocks Downloadable blocks.
+ * @param filterValue        Search string.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function receiveDownloadableBlocks( downloadableBlocks, filterValue ) {
+export function receiveDownloadableBlocks(
+	downloadableBlocks: DownloadableBlock[],
+	filterValue: string
+) {
 	return {
 		type: 'RECEIVE_DOWNLOADABLE_BLOCKS',
 		downloadableBlocks,
@@ -41,13 +45,13 @@ export function receiveDownloadableBlocks( downloadableBlocks, filterValue ) {
 /**
  * Action triggered to install a block plugin.
  *
- * @param {Object} block The block item returned by search.
+ * @param block The block item returned by search.
  *
- * @return {boolean} Whether the block was successfully installed & loaded.
+ * @return Whether the block was successfully installed & loaded.
  */
 export const installBlockType =
-	( block ) =>
-	async ( { registry, dispatch } ) => {
+	( block: DownloadableBlock ) =>
+	async ( { registry, dispatch }: BlockDirectoryThunkArgs ) => {
 		const { id, name } = block;
 		let success = false;
 		dispatch.clearErrorNotice( id );
@@ -64,7 +68,9 @@ export const installBlockType =
 					data: { status: 'active' },
 				} );
 			} else {
-				const response = await apiFetch( {
+				const response = await apiFetch< {
+					_links: DownloadableBlock[ 'links' ];
+				} >( {
 					method: 'POST',
 					path: 'wp/v2/plugins',
 					data: { slug: id, status: 'active' },
@@ -142,13 +148,17 @@ export const installBlockType =
 			);
 			success = true;
 		} catch ( error ) {
-			let message = error.message || __( 'An error occurred.' );
+			const { message: errorMessage, code } = error as {
+				message?: string;
+				code?: string;
+			};
+			let message = errorMessage || __( 'An error occurred.' );
 
 			// Errors we throw are fatal.
 			let isFatal = error instanceof Error;
 
 			// Specific API errors that are fatal.
-			const fatalAPIErrors = {
+			const fatalAPIErrors: Record< string, string > = {
 				folder_exists: __(
 					'This block is already installed. Try reloading the page.'
 				),
@@ -157,9 +167,9 @@ export const installBlockType =
 				),
 			};
 
-			if ( fatalAPIErrors[ error.code ] ) {
+			if ( fatalAPIErrors[ code! ] ) {
 				isFatal = true;
-				message = fatalAPIErrors[ error.code ];
+				message = fatalAPIErrors[ code! ];
 			}
 
 			dispatch.setErrorNotice( id, message, isFatal );
@@ -175,11 +185,11 @@ export const installBlockType =
 /**
  * Action triggered to uninstall a block plugin.
  *
- * @param {Object} block The blockType object.
+ * @param block The blockType object.
  */
 export const uninstallBlockType =
-	( block ) =>
-	async ( { registry, dispatch } ) => {
+	( block: DownloadableBlock ) =>
+	async ( { registry, dispatch }: BlockDirectoryThunkArgs ) => {
 		try {
 			const url = getPluginUrl( block );
 			await apiFetch( {
@@ -196,7 +206,7 @@ export const uninstallBlockType =
 			registry
 				.dispatch( noticesStore )
 				.createErrorNotice(
-					error.message || __( 'An error occurred.' )
+					( error as Error ).message || __( 'An error occurred.' )
 				);
 		}
 	};
@@ -205,11 +215,11 @@ export const uninstallBlockType =
  * Returns an action object used to add a block type to the "newly installed"
  * tracking list.
  *
- * @param {Object} item The block item with the block id and name.
+ * @param item The block item with the block id and name.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function addInstalledBlockType( item ) {
+export function addInstalledBlockType( item: DownloadableBlock ) {
 	return {
 		type: 'ADD_INSTALLED_BLOCK_TYPE',
 		item,
@@ -220,11 +230,11 @@ export function addInstalledBlockType( item ) {
  * Returns an action object used to remove a block type from the "newly installed"
  * tracking list.
  *
- * @param {string} item The block item with the block id and name.
+ * @param item The block item with the block id and name.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function removeInstalledBlockType( item ) {
+export function removeInstalledBlockType( item: DownloadableBlock ) {
 	return {
 		type: 'REMOVE_INSTALLED_BLOCK_TYPE',
 		item,
@@ -234,12 +244,12 @@ export function removeInstalledBlockType( item ) {
 /**
  * Returns an action object used to indicate install in progress.
  *
- * @param {string}  blockId
- * @param {boolean} isInstalling
+ * @param blockId
+ * @param isInstalling
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function setIsInstalling( blockId, isInstalling ) {
+export function setIsInstalling( blockId: string, isInstalling: boolean ) {
 	return {
 		type: 'SET_INSTALLING_BLOCK',
 		blockId,
@@ -250,13 +260,17 @@ export function setIsInstalling( blockId, isInstalling ) {
 /**
  * Sets an error notice to be displayed to the user for a given block.
  *
- * @param {string}  blockId The ID of the block plugin. eg: my-block
- * @param {string}  message The message shown in the notice.
- * @param {boolean} isFatal Whether the user can recover from the error.
+ * @param blockId The ID of the block plugin. eg: my-block
+ * @param message The message shown in the notice.
+ * @param isFatal Whether the user can recover from the error.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function setErrorNotice( blockId, message, isFatal = false ) {
+export function setErrorNotice(
+	blockId: string,
+	message: string,
+	isFatal = false
+) {
 	return {
 		type: 'SET_ERROR_NOTICE',
 		blockId,
@@ -268,11 +282,11 @@ export function setErrorNotice( blockId, message, isFatal = false ) {
 /**
  * Sets the error notice to empty for specific block.
  *
- * @param {string} blockId The ID of the block plugin. eg: my-block
+ * @param blockId The ID of the block plugin. eg: my-block
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function clearErrorNotice( blockId ) {
+export function clearErrorNotice( blockId: string ) {
 	return {
 		type: 'CLEAR_ERROR_NOTICE',
 		blockId,

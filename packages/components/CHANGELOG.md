@@ -25,6 +25,7 @@
 -   `Autocomplete`: Close the suggestions popover when pressing Tab or Shift+Tab ([#87858](https://github.com/WordPress/gutenberg/pull/87858)).
 -   `DropZone`: Accept a drag that carries files and HTML when `onFilesDrop` is set and `onHTMLDrop` isn't, such as a file drag in Chrome on Windows ([#87999](https://github.com/WordPress/gutenberg/pull/87999)).
 -   `Snackbar`: Wrap long words, so a long message such as a filename no longer widens the page ([#87995](https://github.com/WordPress/gutenberg/pull/87995)).
+-   `Autocomplete`: Close the suggestions popover when focus moves outside it, such as with the region navigation shortcut ([#88170](https://github.com/WordPress/gutenberg/pull/88170)).
 -   `GradientPicker`, `CustomGradientPicker`: Keep focus on a control point that the arrow keys move past another control point ([#86780](https://github.com/WordPress/gutenberg/pull/86780)).
 
 ### Internal

@@ -1,17 +1,18 @@
 import { camelCase } from 'change-case';
 import apiFetch from '@wordpress/api-fetch';
 import { fetchDownloadableBlocks, receiveDownloadableBlocks } from './actions';
+import type { BlockDirectoryThunkArgs, DownloadableBlock } from './types';
 
 export const getDownloadableBlocks =
-	( filterValue ) =>
-	async ( { dispatch } ) => {
+	( filterValue: string ) =>
+	async ( { dispatch }: BlockDirectoryThunkArgs ) => {
 		if ( ! filterValue ) {
 			return;
 		}
 
 		try {
 			dispatch( fetchDownloadableBlocks( filterValue ) );
-			const results = await apiFetch( {
+			const results = await apiFetch< Record< string, unknown >[] >( {
 				path: `wp/v2/block-directory/search?term=${ filterValue }`,
 			} );
 			const blocks = results.map( ( result ) =>
@@ -23,7 +24,12 @@ export const getDownloadableBlocks =
 				)
 			);
 
-			dispatch( receiveDownloadableBlocks( blocks, filterValue ) );
+			dispatch(
+				receiveDownloadableBlocks(
+					blocks as unknown as DownloadableBlock[],
+					filterValue
+				)
+			);
 		} catch {
 			dispatch( receiveDownloadableBlocks( [], filterValue ) );
 		}

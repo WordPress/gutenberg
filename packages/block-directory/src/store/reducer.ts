@@ -1,14 +1,18 @@
 import { combineReducers } from '@wordpress/data';
+import type { BlockDirectoryAction, BlockDirectoryState } from './types';
 
 /**
  * Reducer returning an array of downloadable blocks.
  *
- * @param {Object} state  Current state.
- * @param {Object} action Dispatched action.
+ * @param state  Current state.
+ * @param action Dispatched action.
  *
- * @return {Object} Updated state.
+ * @return Updated state.
  */
-export const downloadableBlocks = ( state = {}, action ) => {
+export const downloadableBlocks = (
+	state: BlockDirectoryState[ 'downloadableBlocks' ] = {},
+	action: BlockDirectoryAction
+) => {
 	switch ( action.type ) {
 		case 'FETCH_DOWNLOADABLE_BLOCKS':
 			return {
@@ -32,17 +36,17 @@ export const downloadableBlocks = ( state = {}, action ) => {
 /**
  * Reducer managing the installation and deletion of blocks.
  *
- * @param {Object} state  Current state.
- * @param {Object} action Dispatched action.
+ * @param state  Current state.
+ * @param action Dispatched action.
  *
- * @return {Object} Updated state.
+ * @return Updated state.
  */
 export const blockManagement = (
-	state = {
+	state: BlockDirectoryState[ 'blockManagement' ] = {
 		installedBlockTypes: [],
 		isInstalling: {},
 	},
-	action
+	action: BlockDirectoryAction
 ) => {
 	switch ( action.type ) {
 		case 'ADD_INSTALLED_BLOCK_TYPE':
@@ -75,12 +79,15 @@ export const blockManagement = (
 /**
  * Reducer returning an object of error notices.
  *
- * @param {Object} state  Current state.
- * @param {Object} action Dispatched action.
+ * @param state  Current state.
+ * @param action Dispatched action.
  *
- * @return {Object} Updated state.
+ * @return Updated state.
  */
-export const errorNotices = ( state = {}, action ) => {
+export const errorNotices = (
+	state: BlockDirectoryState[ 'errorNotices' ] = {},
+	action: BlockDirectoryAction
+) => {
 	switch ( action.type ) {
 		case 'SET_ERROR_NOTICE':
 			return {

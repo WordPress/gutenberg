@@ -94,13 +94,13 @@ export const saveWidgetAreas =
 			}
 		} finally {
 			// saveEditedEntityRecord resets the resolution status, let's fix it manually.
-			await registry.dispatch( coreStore ).finishResolution(
-				'getEntityRecord',
-				KIND,
-				// @ts-expect-error Bug: `finishResolution` takes the selector arguments as a single array, so the intended resolution is not marked as finished.
-				WIDGET_AREA_ENTITY_TYPE,
-				buildWidgetAreasQuery()
-			);
+			await registry
+				.dispatch( coreStore )
+				.finishResolution( 'getEntityRecords', [
+					KIND,
+					WIDGET_AREA_ENTITY_TYPE,
+					buildWidgetAreasQuery(),
+				] );
 		}
 	};
 

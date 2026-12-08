@@ -24,6 +24,10 @@
 -   `Warning`: Move the z-index of the secondary actions dropdown from the content styles to the main stylesheet, since the dropdown renders outside the editor canvas ([#86011](https://github.com/WordPress/gutenberg/pull/86011)).
 -   Paste: Blocks the destination can't take, like a disallowed block or blocks pasted into a heading of an unsynced pattern, are converted to an allowed block or pasted as text instead of being dropped ([#87874](https://github.com/WordPress/gutenberg/pull/87874)).
 
+### Internal
+
+-   Grid layout: Use `Text` from `@wordpress/ui` for the minimum column width help text ([#85280](https://github.com/WordPress/gutenberg/pull/85280)).
+
 ## 20.2.0 (2026-12-02)
 
 ### New Features

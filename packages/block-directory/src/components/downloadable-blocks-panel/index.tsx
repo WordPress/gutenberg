@@ -7,10 +7,12 @@ import DownloadableBlocksList from '../downloadable-blocks-list';
 import DownloadableBlocksInserterPanel from './inserter-panel';
 import DownloadableBlocksNoResults from './no-results';
 import { store as blockDirectoryStore } from '../../store';
+import type { DownloadableBlock } from '../../store/types';
+import type { DownloadableBlocksPanelProps } from './types';
 
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: DownloadableBlock[] = [];
 
-const useDownloadableBlocks = ( filterValue ) =>
+const useDownloadableBlocks = ( filterValue: string ) =>
 	useSelect(
 		( select ) => {
 			const {
@@ -70,7 +72,7 @@ export default function DownloadableBlocksPanel( {
 	hasLocalBlocks,
 	isTyping,
 	filterValue,
-} ) {
+}: DownloadableBlocksPanelProps ) {
 	const { hasPermission, downloadableBlocks, isLoading } =
 		useDownloadableBlocks( filterValue );
 

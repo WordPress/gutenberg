@@ -16,6 +16,13 @@ export const plugin = {
 		'http://plugins.svn.wordpress.org/boxer-block/trunk/build/view.js',
 	],
 	humanizedUpdated: '3 months ago',
+	links: {
+		'wp:install-plugin': [
+			{
+				href: 'https://example.com/wp-json/wp/v2/plugins?slug=boxer-block',
+			},
+		],
+	},
 };
 
 export const items = [

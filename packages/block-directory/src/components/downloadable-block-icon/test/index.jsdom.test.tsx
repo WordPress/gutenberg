@@ -8,7 +8,7 @@ describe( 'Downloadable Block Icon', () => {
 	describe( 'icon rendering', () => {
 		test( 'should render an <img> tag', () => {
 			const { container } = render(
-				<DownloadableBlockIcon icon={ IMAGE_URL } title="Block Name" />
+				<DownloadableBlockIcon icon={ IMAGE_URL } />
 			);
 			expect( container ).toMatchSnapshot();
 		} );
@@ -17,7 +17,6 @@ describe( 'Downloadable Block Icon', () => {
 			const { container } = render(
 				<DownloadableBlockIcon
 					icon={ IMAGE_URL + '?rev=2011672&test=234234' }
-					title="Block Name"
 				/>
 			);
 
@@ -26,7 +25,7 @@ describe( 'Downloadable Block Icon', () => {
 
 		test( 'should render a <BlockIcon /> component', () => {
 			const { container } = render(
-				<DownloadableBlockIcon icon="default" title="Block Name" />
+				<DownloadableBlockIcon icon="default" />
 			);
 
 			expect( container ).toMatchSnapshot();
