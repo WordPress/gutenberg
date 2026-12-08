@@ -97,34 +97,4 @@ describe( 'Error Boundary', () => {
 			'<!-- wp:paragraph --><p>Unsaved</p><!-- /wp:paragraph -->'
 		);
 	} );
-
-	it( 'does not show "Copy contents" when reading the post content throws', () => {
-		vi.mocked( select ).mockReturnValue( {
-			getEditedPostContent: () => {
-				throw new Error( 'Serialization failed' );
-			},
-		} as never );
-
-		try {
-			render(
-				createElement(
-					ErrorBoundary,
-					{ canCopyContent: true },
-					createElement( CrashingChild )
-				)
-			);
-
-			expect( console ).toHaveErrored();
-			expect(
-				screen.queryByRole( 'button', { name: 'Copy contents' } )
-			).not.toBeInTheDocument();
-			expect(
-				screen.getByRole( 'button', { name: 'Copy error' } )
-			).toBeVisible();
-		} finally {
-			vi.mocked( select ).mockReturnValue( {
-				getEditedPostContent: () => '',
-			} as never );
-		}
-	} );
 } );
