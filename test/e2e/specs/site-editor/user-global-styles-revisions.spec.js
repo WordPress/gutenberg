@@ -177,6 +177,7 @@ test.describe( 'Style Revisions', () => {
 
 	test( 'should preview revisions from the Styles panel without leaving it', async ( {
 		admin,
+		editor,
 		page,
 		userGlobalStylesRevisions,
 	} ) => {
@@ -195,6 +196,9 @@ test.describe( 'Style Revisions', () => {
 				.getByRole( 'region', { name: 'Navigation' } )
 				.getByRole( 'button', { name: 'Styles' } )
 				.click();
+
+			// wait for the editor canvas to be ready (to contain a block)
+			await editor.canvas.locator( '.wp-block' ).first().waitFor();
 		}
 		await page
 			.getByRole( 'region', { name: 'Styles' } )
