@@ -1,10 +1,14 @@
-import { Modal } from '@wordpress/components';
+import type { CSSProperties } from 'react';
 import { useCallback, useEffect, useMemo, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { speak } from '@wordpress/a11y';
 import { useDebounce } from '@wordpress/compose';
 import type { View } from '@wordpress/dataviews';
-import { Tabs } from '@wordpress/ui';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the design system's Dialog, at its full size.
+	Dialog,
+	Tabs,
+} from '@wordpress/ui';
 import PatternExplorerSidebar from './pattern-explorer-sidebar';
 import PatternList from './pattern-list';
 import useInsertionPoint from '../hooks/use-insertion-point';
@@ -297,13 +301,42 @@ function PatternsExplorerModal( {
 	...restProps
 }: PatternsExplorerProps ) {
 	return (
-		<Modal
-			title={ __( 'Patterns' ) }
-			onRequestClose={ onModalClose }
-			isFullScreen
+		<Dialog.Root
+			open
+			onOpenChange={ ( open ) => {
+				if ( ! open ) {
+					onModalClose();
+				}
+			} }
 		>
-			<PatternsExplorer onModalClose={ onModalClose } { ...restProps } />
-		</Modal>
+			<Dialog.Popup
+				size="full"
+				portal={
+					<Dialog.Portal
+						// The filters of DataViews open in the popovers of
+						// `@wordpress/components`, which have to show above
+						// the dialog.
+						container={ document.body }
+						style={
+							{
+								'--wp-ui-dialog-z-index': 99999,
+							} as CSSProperties
+						}
+					/>
+				}
+			>
+				<Dialog.Header>
+					<Dialog.Title>{ __( 'Patterns' ) }</Dialog.Title>
+					<Dialog.CloseIconButton />
+				</Dialog.Header>
+				<Dialog.Content className="block-editor-block-patterns-explorer__dialog-content">
+					<PatternsExplorer
+						onModalClose={ onModalClose }
+						{ ...restProps }
+					/>
+				</Dialog.Content>
+			</Dialog.Popup>
+		</Dialog.Root>
 	);
 }
 
