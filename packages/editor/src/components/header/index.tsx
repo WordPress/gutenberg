@@ -23,12 +23,10 @@ import { unlock } from '../../lock-unlock';
 
 function Header( {
 	customSaveButton,
-	forceDisableBlockTools,
 	forceIsDirty,
 	setEntitiesSavedStatesCallback,
 }: {
 	customSaveButton?: ReactNode;
-	forceDisableBlockTools?: boolean;
 	forceIsDirty?: boolean;
 	setEntitiesSavedStatesCallback?: PostPublishButtonProps[ 'setEntitiesSavedStatesCallback' ];
 } ) {
@@ -94,9 +92,7 @@ function Header( {
 				<>
 					<DocumentTools
 						disableBlockTools={
-							forceDisableBlockTools ||
-							isStylesCanvasActive ||
-							isTextEditor
+							isStylesCanvasActive || isTextEditor
 						}
 					/>
 					{ hasFixedToolbar && isLargeViewport && (
