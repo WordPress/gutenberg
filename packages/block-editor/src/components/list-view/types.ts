@@ -183,6 +183,8 @@ export type ListViewProps = {
 };
 
 export type PrivateListViewProps = ListViewProps & {
+	/** How many levels of blocks are expanded by default when `isExpanded` is set, counted from the top level. Every level is when it is not set. */
+	expandedLevels?: number;
 	/** Flag to show or hide the block appender. Defaults to `false`. */
 	showAppender?: boolean;
 	/** Flag to also end every expanded nested list with an appender when `showAppender` is set. Defaults to `false`. */
@@ -223,6 +225,7 @@ export type ListViewBranchProps = {
 	listPosition?: number;
 	fixedListWindow: FixedListWindow;
 	isExpanded?: boolean;
+	expandedLevels?: number;
 	parentId?: string | null;
 	isSyncedBranch?: boolean;
 	showAppender?: boolean;

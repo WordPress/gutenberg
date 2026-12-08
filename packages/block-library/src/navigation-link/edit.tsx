@@ -199,11 +199,16 @@ export default function NavigationLinkEdit( {
 			innerBlocks = [ createBlock( 'core/navigation-link' ) ];
 			selectBlock( innerBlocks[ 0 ].clientId );
 		}
-		const newSubmenu = createBlock(
-			'core/navigation-submenu',
-			attributes,
-			innerBlocks
-		);
+		// The submenu keeps the link's client ID, so List View keeps the
+		// item's row, and with it whether the row is expanded.
+		const newSubmenu = {
+			...createBlock(
+				'core/navigation-submenu',
+				attributes,
+				innerBlocks
+			),
+			clientId,
+		};
 		replaceBlock( clientId, newSubmenu );
 	}, [ getBlocks, clientId, selectBlock, replaceBlock, attributes ] );
 
