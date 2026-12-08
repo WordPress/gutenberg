@@ -2,6 +2,7 @@
  * Provides sidebar configuration options.
  * See https://storybook.js.org/docs/configure/features-and-behavior
  */
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { createElement, useMemo } from 'react';
 import { useStorybookApi } from 'storybook/manager-api';
 import { styled } from 'storybook/theming';
