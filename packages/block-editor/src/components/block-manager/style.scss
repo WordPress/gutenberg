@@ -28,10 +28,10 @@ $checklist-item-checkbox-inset: $grid-unit-15;
 	background-color: $white;
 	// Make sure sticky category titles appear above the options.
 	z-index: 1;
+}
 
-	.components-checkbox-control__label {
-		font-weight: var(--wpds-typography-font-weight-emphasis);
-	}
+.block-editor-block-manager__category-title-label {
+	font-weight: var(--wpds-typography-font-weight-emphasis);
 }
 
 .block-editor-block-manager__checklist {
@@ -49,10 +49,6 @@ $checklist-item-checkbox-inset: $grid-unit-15;
 	align-items: center;
 	margin-bottom: 0;
 	padding: $grid-unit-10 0 $grid-unit-10 $grid-unit-20;
-
-	.components-modal__content &.components-checkbox-control__input-container {
-		margin: 0 $grid-unit-10;
-	}
 
 	.block-editor-block-icon {
 		margin-right: 10px;
