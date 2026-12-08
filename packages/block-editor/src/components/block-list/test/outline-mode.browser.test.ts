@@ -61,4 +61,25 @@ describe( 'outline mode selection border', () => {
 			'solid'
 		);
 	} );
+
+	it( 'preserves synced color on a focused template part without increasing specificity', () => {
+		const root = document.createElement( 'div' );
+		root.className = 'is-outline-mode';
+		root.style.setProperty( '--wp-admin-theme-color', 'rgb(0, 0, 255)' );
+		root.style.setProperty( '--wp-block-synced-color', 'rgb(128, 0, 128)' );
+
+		const templatePart = document.createElement( 'div' );
+		templatePart.className =
+			'block-editor-block-list__block wp-block-template-part is-selected';
+		templatePart.tabIndex = 0;
+		root.append( templatePart );
+		document.body.append( root );
+
+		templatePart.focus();
+
+		expect( templatePart ).toHaveFocus();
+		expect( getComputedStyle( templatePart, '::after' ).outlineColor ).toBe(
+			'rgb(128, 0, 128)'
+		);
+	} );
 } );
