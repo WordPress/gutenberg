@@ -109,6 +109,8 @@ async function bundle( { modules, banner, file, minify } ) {
 	await build( {
 		input: ENTRY,
 		platform: 'browser',
+		// Keep a very conservative ES2015 target
+		transform: { target: 'es2015' },
 		// Leave out the `// <module path>` comments, which contain local paths.
 		experimental: { attachDebugInfo: 'none' },
 		plugins: [
