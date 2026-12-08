@@ -50,10 +50,14 @@ export default function GlobalStylesSidebar() {
 		return {
 			stylesPath: getStylesPath(),
 			showStylebook: getShowStylebook(),
+			// Never in preview mode, where whatever renders the preview owns
+			// the styles path: the site editor's Styles panel sets it to show
+			// a revision.
 			shouldResetNavigation:
-				'edit-site/global-styles' !==
+				! getEditorSettings().isPreviewMode &&
+				( 'edit-site/global-styles' !==
 					getActiveComplementaryArea( 'core' ) ||
-				! _isVisualEditorMode,
+					! _isVisualEditorMode ),
 			showListViewByDefault: _showListViewByDefault,
 			hasRevisions:
 				!! globalStyles?._links?.[ 'version-history' ]?.[ 0 ]?.count,
@@ -99,14 +103,11 @@ export default function GlobalStylesSidebar() {
 		resetStylesNavigation,
 	] );
 
-	// In preview mode, whatever renders the preview owns the styles path: the
-	// site editor's Styles panel sets it to show a revision.
-	const { isPreviewMode } = editorSettings;
 	useEffect( () => {
-		if ( shouldResetNavigation && ! isPreviewMode ) {
+		if ( shouldResetNavigation ) {
 			resetStylesNavigation();
 		}
-	}, [ shouldResetNavigation, isPreviewMode, resetStylesNavigation ] );
+	}, [ shouldResetNavigation, resetStylesNavigation ] );
 
 	const { setIsListViewOpened } = useDispatch( editorStore );
 
