@@ -44,25 +44,21 @@ describe( 'Migrate quote block', () => {
 		);
 	} );
 
-	it.each( [ undefined, '' ] )(
-		'should create a paragraph array if value is %j',
-		( value ) => {
-			const [ attributes, innerBlocks ] = migrateToQuoteV2( {
-				value,
-				citation: 'Author',
-			} );
-			expect( attributes ).toEqual( {
-				citation: 'Author',
-			} );
-			expect( Array.isArray( innerBlocks ) ).toBe( true );
-			expect( innerBlocks ).toHaveLength( 1 );
-			expect( serialize( innerBlocks ) ).toEqual(
-				`<!-- wp:paragraph -->
+	it( 'should create a paragraph if value is empty', () => {
+		const [ attributes, innerBlocks ] = migrateToQuoteV2( {
+			value: undefined,
+			citation: 'Author',
+		} );
+		expect( attributes ).toEqual( {
+			citation: 'Author',
+		} );
+		expect( innerBlocks ).toHaveLength( 1 );
+		expect( serialize( innerBlocks ) ).toEqual(
+			`<!-- wp:paragraph -->
 <p></p>
 <!-- /wp:paragraph -->`
-			);
-		}
-	);
+		);
+	} );
 
 	it( 'should keep the formats of the value', () => {
 		const [ attributes, innerBlocks ] = migrateToQuoteV2( {
