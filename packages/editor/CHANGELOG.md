@@ -5,9 +5,11 @@
 ### Enhancements
 
 -   Post summary Actions menu: Add `aria-haspopup="dialog"` to the actions that open a modal, such as Trash ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
+-   Save failures: The notice's details explain an invalid JSON response from its HTTP status, instead of showing only the error code or no details at all ([#85050](https://github.com/WordPress/gutenberg/pull/85050)).
 
 ### Bug Fixes
 
+-   Site editor Styles panel: Keep previewing the selected revision after a reload, and after the Style Book is turned off ([#88232](https://github.com/WordPress/gutenberg/pull/88232)).
 -   Notes: Pass `'info'` instead of `'snackbar'` as the notice status in `createNotice` snackbar calls ([#88149](https://github.com/WordPress/gutenberg/pull/88149)).
 -   Block Visibility: Don't crash the Blocks preferences panel when the `allowedBlockTypes` setting is `false` ([#88141](https://github.com/WordPress/gutenberg/pull/88141)).
 -   Mirror the slide animations of the header back button and the document bar in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).

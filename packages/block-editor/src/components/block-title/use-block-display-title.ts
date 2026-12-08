@@ -1,9 +1,6 @@
 import { useSelect } from '@wordpress/data';
 import type { DataRegistry } from '@wordpress/data';
-import {
-	__experimentalGetBlockLabel as getBlockLabel,
-	store as blocksStore,
-} from '@wordpress/blocks';
+import { getBlockLabel, store as blocksStore } from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../store';
 import type { BlockTitleProps } from './types';
 

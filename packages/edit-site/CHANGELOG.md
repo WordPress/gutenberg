@@ -9,6 +9,7 @@
 
 ### Bug Fixes
 
+-   Add Template modal: Pass `{ search }` to `queryArgs` and use the REST `orderby` query parameter ([#88189](https://github.com/WordPress/gutenberg/pull/88189)).
 -   Sidebar: Provide a default `{ get, navigate }` object for `SidebarNavigationContext` instead of a function ([#88148](https://github.com/WordPress/gutenberg/pull/88148)).
 -   Layout: Reset `transform` with an empty string instead of `undefined` before measuring the moving animation destination ([#88127](https://github.com/WordPress/gutenberg/pull/88127)).
 -   Snackbars use the content colors, so their focus ring stays readable over light content ([#87818](https://github.com/WordPress/gutenberg/pull/87818), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).
