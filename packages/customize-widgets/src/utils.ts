@@ -1,7 +1,7 @@
 import { serialize, parse, createBlock } from '@wordpress/blocks';
 import { addWidgetIdToBlock } from '@wordpress/widgets';
 import type { Block } from '@wordpress/blocks';
-import type { SidebarWidget } from './types';
+import type { SidebarWidget, SidebarWidgetUpdate } from './types';
 
 /**
  * Convert settingId to widgetId.
@@ -81,7 +81,7 @@ export function blockToWidget(
 	return {
 		...restExistingWidget,
 		...widget,
-	};
+	} as SidebarWidgetUpdate;
 }
 
 /**

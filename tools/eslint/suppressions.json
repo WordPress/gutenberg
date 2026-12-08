@@ -1310,32 +1310,6 @@
 			"count": 1
 		}
 	},
-	"packages/customize-widgets/src/components/sidebar-block-editor/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/components/sidebar-block-editor/sidebar-adapter.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/components/sidebar-block-editor/sidebar-editor-provider.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/customize-widgets/src/components/sidebar-block-editor/use-sidebar-block-editor.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/customize-widgets/src/components/sidebar-controls/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1

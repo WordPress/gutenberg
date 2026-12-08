@@ -1,8 +1,17 @@
 import { settingIdToWidgetId } from '../../utils';
+import type {
+	CustomizeAPI,
+	CustomizeSetting,
+	CustomizeWindow,
+	SidebarWidget,
+	SidebarWidgetUpdate,
+	WidgetInstance,
+} from '../../types';
+import type { WidgetsSubscriber } from './types';
 
-const { wp } = window;
+const { wp } = window as unknown as CustomizeWindow;
 
-function parseWidgetId( widgetId ) {
+function parseWidgetId( widgetId: string ) {
 	const matches = widgetId.match( /^(.+)-(\d+)$/ );
 	if ( matches ) {
 		return {
@@ -15,7 +24,7 @@ function parseWidgetId( widgetId ) {
 	return { idBase: widgetId };
 }
 
-function widgetIdToSettingId( widgetId ) {
+function widgetIdToSettingId( widgetId: string ) {
 	const { idBase, number } = parseWidgetId( widgetId );
 	if ( number ) {
 		return `widget_${ idBase }[${ number }]`;
@@ -28,16 +37,20 @@ function widgetIdToSettingId( widgetId ) {
  * This is a custom debounce function to call different callbacks depending on
  * whether it's the _leading_ call or not.
  *
- * @param {Function} leading  The callback that gets called first.
- * @param {Function} callback The callback that gets called after the first time.
- * @param {number}   timeout  The debounced time in milliseconds.
- * @return {Function} The debounced function.
+ * @param leading  The callback that gets called first.
+ * @param callback The callback that gets called after the first time.
+ * @param timeout  The debounced time in milliseconds.
+ * @return The debounced function.
  */
-function debounce( leading, callback, timeout ) {
+function debounce(
+	leading: () => void,
+	callback: () => void,
+	timeout: number
+) {
 	let isLeading = false;
-	let timerID;
+	let timerID: ReturnType< typeof setTimeout > | undefined;
 
-	function debounced( ...args ) {
+	function debounced( this: unknown, ...args: [] ) {
 		const result = ( isLeading ? callback : leading ).apply( this, args );
 
 		isLeading = true;
@@ -60,7 +73,17 @@ function debounce( leading, callback, timeout ) {
 }
 
 export default class SidebarAdapter {
-	constructor( setting, api ) {
+	declare setting: CustomizeSetting< string[] >;
+	declare api: CustomizeAPI;
+	declare locked: boolean;
+	declare widgetsCache: WeakMap< WidgetInstance, SidebarWidget >;
+	declare subscribers: Set< WidgetsSubscriber >;
+	declare history: SidebarWidget[][];
+	declare historyIndex: number;
+	declare historySubscribers: Set< () => void >;
+	declare _debounceSetHistory: ReturnType< typeof debounce >;
+
+	constructor( setting: CustomizeSetting< string[] >, api: CustomizeAPI ) {
 		this.setting = setting;
 		this.api = api;
 
@@ -70,7 +93,7 @@ export default class SidebarAdapter {
 
 		this.history = [
 			this._getWidgetIds().map( ( widgetId ) =>
-				this.getWidget( widgetId )
+				this.getWidget( widgetId )!
 			),
 		];
 		this.historyIndex = 0;
@@ -90,7 +113,7 @@ export default class SidebarAdapter {
 		this.save = this.save.bind( this );
 	}
 
-	subscribe( callback ) {
+	subscribe( callback: WidgetsSubscriber ) {
 		this.subscribers.add( callback );
 
 		return () => {
@@ -102,7 +125,7 @@ export default class SidebarAdapter {
 		return this.history[ this.historyIndex ];
 	}
 
-	_emit( ...args ) {
+	_emit( ...args: Parameters< WidgetsSubscriber > ) {
 		for ( const callback of this.subscribers ) {
 			callback( ...args );
 		}
@@ -116,7 +139,7 @@ export default class SidebarAdapter {
 		this.history = [
 			...this.history.slice( 0, this.historyIndex + 1 ),
 			this._getWidgetIds().map( ( widgetId ) =>
-				this.getWidget( widgetId )
+				this.getWidget( widgetId )!
 			),
 		];
 		this.historyIndex += 1;
@@ -126,7 +149,7 @@ export default class SidebarAdapter {
 
 	_replaceHistory() {
 		this.history[ this.historyIndex ] = this._getWidgetIds().map(
-			( widgetId ) => this.getWidget( widgetId )
+			( widgetId ) => this.getWidget( widgetId )!
 		);
 	}
 
@@ -142,7 +165,7 @@ export default class SidebarAdapter {
 		this._emit( prevWidgets, this.getWidgets() );
 	}
 
-	_handleAllSettingsChange( setting ) {
+	_handleAllSettingsChange( setting: CustomizeSetting< unknown > ) {
 		if ( this.locked ) {
 			return;
 		}
@@ -163,10 +186,10 @@ export default class SidebarAdapter {
 		this._emit( prevWidgets, this.getWidgets() );
 	}
 
-	_createWidget( widget ) {
+	_createWidget( widget: SidebarWidgetUpdate ) {
 		const widgetModel = wp.customize.Widgets.availableWidgets.findWhere( {
 			id_base: widget.idBase,
-		} );
+		} )!;
 
 		let number = widget.number;
 		if ( widgetModel.get( 'is_multi' ) && ! number ) {
@@ -195,14 +218,14 @@ export default class SidebarAdapter {
 			'',
 			settingArgs
 		);
-		setting.set( widget.instance );
+		setting.set( widget.instance! );
 
 		const widgetId = settingIdToWidgetId( settingId );
 
 		return widgetId;
 	}
 
-	_removeWidget( widget ) {
+	_removeWidget( widget: SidebarWidget ) {
 		const settingId = widgetIdToSettingId( widget.id );
 		const setting = this.api( settingId );
 
@@ -214,8 +237,8 @@ export default class SidebarAdapter {
 		this.api.remove( settingId );
 	}
 
-	_updateWidget( widget ) {
-		const prevWidget = this.getWidget( widget.id );
+	_updateWidget( widget: SidebarWidget ) {
+		const prevWidget = this.getWidget( widget.id )!;
 
 		// Bail out update if nothing changed.
 		if ( prevWidget === widget ) {
@@ -229,7 +252,7 @@ export default class SidebarAdapter {
 			prevWidget.idBase === widget.idBase
 		) {
 			const settingId = widgetIdToSettingId( widget.id );
-			this.api( settingId ).set( widget.instance );
+			this.api( settingId )!.set( widget.instance );
 			return widget.id;
 		}
 
@@ -238,7 +261,7 @@ export default class SidebarAdapter {
 		return this._createWidget( widget );
 	}
 
-	getWidget( widgetId ) {
+	getWidget( widgetId: string ) {
 		if ( ! widgetId ) {
 			return null;
 		}
@@ -269,16 +292,16 @@ export default class SidebarAdapter {
 		return widget;
 	}
 
-	_updateWidgets( nextWidgets ) {
+	_updateWidgets( nextWidgets: SidebarWidgetUpdate[] ) {
 		this.locked = true;
 
-		const addedWidgetIds = [];
+		const addedWidgetIds: ( string | null )[] = [];
 
 		const nextWidgetIds = nextWidgets.map( ( nextWidget ) => {
 			if ( nextWidget.id && this.getWidget( nextWidget.id ) ) {
 				addedWidgetIds.push( null );
 
-				return this._updateWidget( nextWidget );
+				return this._updateWidget( nextWidget as SidebarWidget );
 			}
 
 			const widgetId = this._createWidget( nextWidget );
@@ -300,7 +323,7 @@ export default class SidebarAdapter {
 		return addedWidgetIds;
 	}
 
-	setWidgets( nextWidgets ) {
+	setWidgets( nextWidgets: SidebarWidgetUpdate[] ) {
 		const addedWidgetIds = this._updateWidgets( nextWidgets );
 
 		this._debounceSetHistory();
@@ -319,7 +342,7 @@ export default class SidebarAdapter {
 		return this.historyIndex < this.history.length - 1;
 	}
 
-	_seek( historyIndex ) {
+	_seek( historyIndex: number ) {
 		const currentWidgets = this.getWidgets();
 
 		this.historyIndex = historyIndex;
@@ -350,7 +373,7 @@ export default class SidebarAdapter {
 		this._seek( this.historyIndex + 1 );
 	}
 
-	subscribeHistory( listener ) {
+	subscribeHistory( listener: () => void ) {
 		this.historySubscribers.add( listener );
 
 		return () => {
