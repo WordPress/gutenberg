@@ -352,6 +352,12 @@ Run `npm run build --workspace @wordpress/theme` from the repository root to reg
 
 Commit the generated changes. The root `npm run build` runs this generation step before compiling the packages.
 
+## Agent skills
+
+This package ships the `wp-package-theme` [agent skill](https://agentskills.io/) in its `skills` directory. It guides AI coding agents in projects that use the package: choosing design tokens with a reference of every token, replacing legacy color variables, and using `ThemeProvider`.
+
+Agents read skills only from their own skills directory, so your package manager or a helper tool has to link it there. See [Using with AI: Skills](https://wordpress.github.io/gutenberg/?path=/docs/design-system-using-with-ai-skills--docs) for how to set this up.
+
 ## Contributing to this package
 
 This is an individual package that's part of the Gutenberg project. The project is organized as a monorepo. It's made up of multiple self-contained software packages, each with a specific purpose. The packages in this monorepo are published to [npm](https://www.npmjs.com/) and used by [WordPress](https://make.wordpress.org/core/) as well as other software projects.
