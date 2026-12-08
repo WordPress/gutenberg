@@ -9,6 +9,7 @@ import {
 	initialVdomPromise,
 	hydrateRegions,
 	getRegionRootFragment,
+	syncRenderedRegionRoots,
 } from './hydration';
 import {
 	getInteractiveNamespace,
@@ -72,6 +73,7 @@ export const privateApis = (
 	if ( lock === requiredConsent ) {
 		return {
 			getRegionRootFragment,
+			syncRenderedRegionRoots,
 			initialVdomPromise,
 			toVdom,
 			// Parses directive attribute names for internal consumers.

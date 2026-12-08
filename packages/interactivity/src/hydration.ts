@@ -19,6 +19,7 @@ interface IslandRoot {
 // A renderer can drive several roots. Keep its aliases together so transfer
 // and disposal cannot leave a neighboring root pointing at an old renderer.
 const islandRoots = new WeakMap< Element, IslandRoot >();
+const islandRootsByFragment = new WeakMap< ContainerNode, IslandRoot >();
 
 const registerRoot = ( node: Element, root: IslandRoot ): void => {
 	root.elements.add( node );
@@ -40,6 +41,7 @@ export const getRegionRootFragment = (
 			elements: new Set(),
 		};
 		registerRoot( region, root );
+		islandRootsByFragment.set( root.fragment, root );
 	}
 	// A region can join a renderer that was created for an earlier region,
 	// for example when it gains `attachTo` later. Register every alias so a
@@ -50,6 +52,30 @@ export const getRegionRootFragment = (
 		}
 	}
 	return root.fragment;
+};
+
+/**
+ * Reconciles a renderer's registered roots with the root elements it actually
+ * rendered into `fragment`. Regions added after the fragment was created (for
+ * example a region that gains `attachTo` on a later navigation) become known
+ * to later lookups, and roots the renderer no longer produces are forgotten.
+ *
+ * @param fragment The root fragment whose rendered roots should be registered.
+ */
+export const syncRenderedRegionRoots = ( fragment: ContainerNode ): void => {
+	const root = islandRootsByFragment.get( fragment );
+	if ( ! root ) {
+		return;
+	}
+	const rendered = new Set( getRenderedRootElements( fragment ) );
+	for ( const node of [ ...root.elements ] ) {
+		if ( ! rendered.has( node ) ) {
+			forgetRegion( node );
+		}
+	}
+	for ( const node of rendered ) {
+		registerRoot( node, root );
+	}
 };
 
 // Initial vDOM regions associated with its DOM element.

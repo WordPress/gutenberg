@@ -10,6 +10,7 @@ import {
 
 const {
 	getRegionRootFragment,
+	syncRenderedRegionRoots,
 	initialVdomPromise,
 	toVdom,
 	parseDirectiveValue,
@@ -473,7 +474,10 @@ const renderPage = ( page: Page ) => {
 				);
 			}
 			const fragment = rootFragmentsByParent.get( parent );
-			runWithoutScope( () => render( vdoms, fragment ) );
+			runWithoutScope( () => {
+				render( vdoms, fragment );
+				syncRenderedRegionRoots( fragment );
+			} );
 		} );
 	} );
 

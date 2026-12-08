@@ -23,6 +23,40 @@ export const getRenderedRoot = (
 ): VNode< any > | null | undefined =>
 	( fragment as ContainerNode & { __k?: VNode< any > | null } ).__k;
 
+const getFirstRenderedElement = (
+	vnode: RenderedVNode | null | undefined
+): Element | undefined => {
+	if ( ! vnode ) {
+		return undefined;
+	}
+	if ( vnode.__e instanceof Element ) {
+		return vnode.__e;
+	}
+	// Component wrappers (such as `Directives`) have no DOM element of their
+	// own; their rendered output is their first element descendant.
+	for ( const child of getRenderedChildren( vnode ) ) {
+		const element = getFirstRenderedElement( child );
+		if ( element ) {
+			return element;
+		}
+	}
+	return undefined;
+};
+
+const collectRenderedRoots = (
+	vnode: RenderedVNode | null | undefined
+): Array< RenderedVNode | null > => {
+	if ( ! vnode ) {
+		return [];
+	}
+	// Rendering an array wraps it in (possibly nested) fragments. Expand
+	// those so every top-level root is accounted for, not just the first.
+	if ( vnode.type === Fragment ) {
+		return getRenderedChildren( vnode ).flatMap( collectRenderedRoots );
+	}
+	return [ vnode ];
+};
+
 export const getRenderedRootElements = (
 	fragment: ContainerNode
 ): Element[] => {
@@ -31,11 +65,9 @@ export const getRenderedRootElements = (
 	if ( ! root ) {
 		return [];
 	}
-	const children = getRenderedChildren( root );
-	const roots = children.length ? children : [ root ];
-	return roots
-		.map( ( vnode ) => ( vnode as RenderedVNode )?.__e )
-		.filter( ( node ): node is Element => node instanceof Element );
+	return collectRenderedRoots( root )
+		.map( ( vnode ) => getFirstRenderedElement( vnode ) )
+		.filter( ( node ): node is Element => node !== undefined );
 };
 
 const isSupportedWrapper = ( vnode: VNode< any > ): boolean =>
