@@ -22,6 +22,10 @@ import { useMemo, useCallback, useState } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import { store as coreStore } from '@wordpress/core-data';
+import type {
+	GlobalStylesConfig,
+	UnresolvedValue,
+} from '@wordpress/global-styles-engine';
 import { unlock } from '../../lock-unlock';
 import setNestedValue from '../../utils/set-nested-value';
 import { useGlobalStyles } from '../../components/global-styles/hooks';
@@ -29,9 +33,7 @@ import ApplyGloballyModal from './apply-globally-modal';
 import type {
 	BlockAttributesWithStyle,
 	BlockUserConfig,
-	BorderValue,
 	ChangeRow,
-	GlobalStylesConfig,
 	StylePathValue,
 } from './types';
 
@@ -132,7 +134,7 @@ const sides = [ 'top', 'right', 'bottom', 'left' ] as const;
 function getBorderRows(
 	supports: string[],
 	attributes: BlockAttributesWithStyle,
-	blockUserConfig?: { border?: BorderValue }
+	blockUserConfig?: BlockUserConfig
 ): ChangeRow[] {
 	const rows: ChangeRow[] = [];
 	const border = attributes.style?.border;
@@ -218,7 +220,7 @@ function buildBorderScopeRow( {
 	color?: string;
 	width?: string;
 	style?: string;
-	userBorder?: BorderValue;
+	userBorder?: BlockUserConfig[ 'border' ];
 	presetAttributes: string[];
 } ): ChangeRow | null {
 	if ( ! color && ! width && ! style ) {
@@ -249,7 +251,7 @@ function buildBorderScopeRow( {
 	// A border only shows with a style, so use `solid` when a color or width
 	// is set without one (unless Global Styles already sets a style for that
 	// side, which is kept).
-	let effectiveStyle = style;
+	let effectiveStyle: UnresolvedValue = style;
 	if ( ! style && ( color || width ) ) {
 		const sideStyles = targetSides.map(
 			( targetSide ) => userBorder?.[ targetSide ]?.style
@@ -481,14 +483,7 @@ function PushChangesToGlobalStylesControl( {
 	setAttributes: ( attrs: Record< string, unknown > ) => void;
 	context: Record< string, unknown >;
 } ) {
-	const { user: userConfig, setUser: setUserConfig } =
-		useGlobalStyles() as unknown as {
-			user: GlobalStylesConfig;
-			setUser: (
-				config: GlobalStylesConfig,
-				options?: { undoIgnore?: boolean }
-			) => void;
-		};
+	const { user: userConfig, setUser: setUserConfig } = useGlobalStyles();
 
 	const rows = useChangesToPush( name, attributes, userConfig );
 
