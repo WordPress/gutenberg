@@ -2,6 +2,7 @@ import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { useMemo } from '@wordpress/element';
 import { enUS } from 'date-fns/locale';
 import type { Modifiers, BaseProps } from '../types';
+import { getUnsupportedOffset, OffsetTZDate, shiftToOffset } from './time-zone';
 
 type IntlLocaleWithInfo = Intl.Locale & {
 	getWeekInfo?: () => { firstDay?: number };
@@ -99,38 +100,61 @@ export const useLocalizationProps = ( {
 				? getWeekStartsOn( intlLocale )
 				: undefined;
 
+		// Browsers before Chrome 120, Firefox 121 and Safari 17.4 don't accept
+		// a UTC offset such as `+05:30` as a time zone. For such an offset,
+		// format each date in UTC after shifting it by the offset, which shows
+		// the same wall-clock date as the offset itself would.
+		const unsupportedOffset = getUnsupportedOffset( timeZone );
+		const createFormatter = ( options: Intl.DateTimeFormatOptions ) => {
+			if ( unsupportedOffset === undefined ) {
+				return new Intl.DateTimeFormat( localeCode, {
+					...options,
+					timeZone,
+				} );
+			}
+			const formatter = new Intl.DateTimeFormat( localeCode, {
+				...options,
+				timeZone: 'UTC',
+			} );
+			return {
+				format: ( date: Date ) =>
+					formatter.format(
+						shiftToOffset( date, unsupportedOffset )
+					),
+				formatToParts: ( date: Date ) =>
+					formatter.formatToParts(
+						shiftToOffset( date, unsupportedOffset )
+					),
+			};
+		};
+
 		// ie. April 2025
-		const monthNameFormatter = new Intl.DateTimeFormat( localeCode, {
+		const monthNameFormatter = createFormatter( {
 			calendar: 'gregory',
 			year: 'numeric',
 			month: 'long',
-			timeZone,
 		} );
 		// ie. M, T, W, T, F, S, S
-		const weekdayNarrowFormatter = new Intl.DateTimeFormat( localeCode, {
+		const weekdayNarrowFormatter = createFormatter( {
 			calendar: 'gregory',
 			weekday: 'narrow',
-			timeZone,
 		} );
 		// ie. Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday
-		const weekdayLongFormatter = new Intl.DateTimeFormat( localeCode, {
+		const weekdayLongFormatter = createFormatter( {
 			calendar: 'gregory',
 			weekday: 'long',
-			timeZone,
 		} );
 		// ie. Monday, April 29, 2025
-		const fullDateFormatter = new Intl.DateTimeFormat( localeCode, {
+		const fullDateFormatter = createFormatter( {
 			calendar: 'gregory',
 			weekday: 'long',
 			year: 'numeric',
 			month: 'long',
 			day: 'numeric',
-			timeZone,
 		} );
-		const dayNumberFormatter = new Intl.DateTimeFormat( localeCode, {
+		const dayNumberFormatter = createFormatter( {
 			calendar: 'gregory',
 			day: 'numeric',
-			timeZone,
 		} );
 
 		// Note: the following props should be intended as defaults, and should
@@ -232,6 +256,17 @@ export const useLocalizationProps = ( {
 				formatCaption: monthNameFormatter.format,
 			},
 			timeZone,
+			// react-day-picker still builds its days in the offset, which
+			// `TZDate` parses without `Intl`. Only "today", which the weekday
+			// headers are derived from, needs a string form that avoids `Intl`.
+			...( unsupportedOffset === undefined
+				? {}
+				: {
+						dateLib: {
+							today: () =>
+								new OffsetTZDate( Date.now(), timeZone ),
+						},
+					} ),
 		} as const;
 	}, [ locale, timeZone, mode ] );
 };
