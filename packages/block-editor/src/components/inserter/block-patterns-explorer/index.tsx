@@ -18,13 +18,13 @@ import {
 	getPatternSourceOptions,
 	isPatternInCategory,
 	isPatternInSource,
-	INSERTER_SYNC_TYPES,
+	isSiteSource,
 } from '../block-patterns-tab/utils';
 import type { BlockPattern } from '../../../store/types';
 import type { InsertPattern, PatternsExplorerProps } from '../types';
 
-// How many patterns a page has. A number that fills the rows of two, three,
-// four or six columns.
+// How many patterns a page has. A number that fills the rows of two, three
+// or four columns, which are what the sizes of the previews leave on a laptop.
 const PATTERNS_PER_PAGE = 24;
 
 // The view the explorer opens with: a grid whose previews take the size
@@ -49,12 +49,6 @@ const INITIAL_VIEW: View = {
 type Filters = NonNullable< View[ 'filters' ] >;
 
 const NO_FILTERS: Filters = [];
-
-// Only the patterns made on the site can be synced.
-const hasSyncedPattern = ( patterns: BlockPattern[] ) =>
-	patterns.some( ( pattern ) =>
-		isPatternInSource( pattern, 'all', INSERTER_SYNC_TYPES.full )
-	);
 
 /**
  * The patterns explorer: every pattern that can be inserted, to browse with
@@ -138,11 +132,10 @@ function PatternsExplorer( {
 		? selectedCategory
 		: undefined;
 
-	// The filter for synced patterns is offered when the source has some.
-	const hasTypes = useMemo(
-		() => hasSyncedPattern( patternsInSource ),
-		[ patternsInSource ]
-	);
+	// Only the patterns made on the site can be synced, so the filter for
+	// synced patterns is offered where they are the source, as in the
+	// inserter's Patterns tab.
+	const hasTypes = isSiteSource( source );
 	const filters = hasTypes ? selectedView.filters : NO_FILTERS;
 	const syncStatus = filters?.find(
 		( filter ) => filter.field === 'syncStatus'
@@ -214,9 +207,7 @@ function PatternsExplorer( {
 		}
 		setSelectedView( ( current ) => ( {
 			...current,
-			filters: hasSyncedPattern( patternsInNextSource )
-				? current.filters
-				: NO_FILTERS,
+			filters: isSiteSource( nextSource ) ? current.filters : NO_FILTERS,
 			page: 1,
 		} ) );
 	};

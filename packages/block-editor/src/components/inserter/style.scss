@@ -362,7 +362,8 @@ $block-inserter-tabs-height: 44px;
 }
 
 .block-editor-block-patterns-explorer__count {
-	margin-inline-start: var(--wpds-dimension-padding-md);
+	// The least room between the name of a category and its number.
+	margin-inline-start: var(--wpds-dimension-gap-md);
 	color: var(--wpds-color-foreground-content-neutral-weak);
 }
 

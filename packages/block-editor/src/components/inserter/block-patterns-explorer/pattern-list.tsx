@@ -84,9 +84,10 @@ function PatternList( {
 				onClickItem={ onClickPattern }
 				empty={ <InserterNoResults /> }
 			>
+				{ /* The controls start at the top of the row, level with the select for the source on the left. */ }
 				<Stack
 					direction="row"
-					align="center"
+					align="flex-start"
 					justify="space-between"
 					gap="md"
 					className="block-editor-block-patterns-explorer__header"

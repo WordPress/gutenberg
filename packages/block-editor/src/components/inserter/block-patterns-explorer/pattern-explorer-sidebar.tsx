@@ -6,7 +6,9 @@ import type { PatternExplorerSidebarProps } from '../types';
 /**
  * The left column of the patterns explorer: a select for the source, and under
  * it the categories of that source, each with the number of patterns it
- * leaves.
+ * leaves. The select says what it is by its value ("All sources"), so its
+ * label is left to screen readers and it starts the column, level with the
+ * search field of the content area.
  *
  * The categories are the tabs of the explorer: one is selected at a time and
  * its patterns show in place, on the right. They are always in view, so moving
@@ -30,13 +32,14 @@ function PatternExplorerSidebar( {
 	return (
 		<Stack
 			direction="column"
-			gap="xl"
+			gap="lg"
 			className="block-editor-block-patterns-explorer__sidebar"
 		>
 			{ /* With a single source there is nothing to choose. */ }
 			{ sources.length > 1 && (
 				<SelectControl
 					label={ _x( 'Source', 'patterns' ) }
+					hideLabelFromVision
 					items={ sourceItems }
 					value={
 						sourceItems.find(
@@ -48,8 +51,8 @@ function PatternExplorerSidebar( {
 					}
 				/>
 			) }
-			<Stack direction="column" gap="xs">
-				{ /* Written as the label of the select above it. */ }
+			{ /* A label and what it names are as far apart as in a field. */ }
+			<Stack direction="column" gap="sm">
 				<Field.VisualLabel id={ categoryLabelId }>
 					{ __( 'Category' ) }
 				</Field.VisualLabel>
