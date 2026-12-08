@@ -21,7 +21,6 @@ export default function SidebarNavigationScreen( {
 	title,
 	actions,
 	content,
-	footer,
 	description,
 	backPath: backPathProp,
 }: SidebarNavigationScreenProps ) {
@@ -119,11 +118,6 @@ export default function SidebarNavigationScreen( {
 					{ content }
 				</div>
 			</Stack>
-			{ footer && (
-				<footer className="edit-site-sidebar-navigation-screen__footer">
-					{ footer }
-				</footer>
-			) }
 		</>
 	);
 }
