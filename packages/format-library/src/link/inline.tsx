@@ -191,9 +191,10 @@ function InlineLinkUI( {
 				endOffset
 			);
 
+			// Keep the caret outside both the new link and any link right after it.
 			onChange( {
 				...newValue,
-				activeFormats: undefined,
+				activeFormats: [],
 			} );
 
 			// Close the Link UI.
