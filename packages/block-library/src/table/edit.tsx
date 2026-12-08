@@ -12,14 +12,13 @@ import {
 	BlockControls,
 	RichText,
 	BlockIcon,
-	AlignmentControl,
 	useBlockProps,
 	__experimentalUseColorProps as useColorProps,
 	__experimentalUseBorderProps as useBorderProps,
 	useBackgroundProps,
 	useBlockEditingMode,
 } from '@wordpress/block-editor';
-import { __, _x } from '@wordpress/i18n';
+import { __, _x, isRTL } from '@wordpress/i18n';
 import {
 	Button,
 	Placeholder,
@@ -31,9 +30,6 @@ import {
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import {
-	alignLeft,
-	alignRight,
-	alignCenter,
 	blockTable as icon,
 	tableColumnAfter,
 	tableColumnBefore,
@@ -65,20 +61,21 @@ import type {
 	TableSelection,
 	TSectionProps,
 } from './types';
+import { alignColumnLeft, alignColumnCenter, alignColumnRight } from './icons';
 
 const ALIGNMENT_CONTROLS = [
 	{
-		icon: alignLeft,
+		icon: alignColumnLeft,
 		title: __( 'Align column left' ),
 		align: 'left',
 	},
 	{
-		icon: alignCenter,
+		icon: alignColumnCenter,
 		title: __( 'Align column center' ),
 		align: 'center',
 	},
 	{
-		icon: alignRight,
+		icon: alignColumnRight,
 		title: __( 'Align column right' ),
 		align: 'right',
 	},
@@ -504,18 +501,33 @@ function TableEdit( {
 
 	const isEmpty = ! sections.length;
 
+	// Mirrors `AlignmentControl`, which falls back to the plain `alignLeft` icon
+	// that the text align control also shows.
+	const cellAlignment = getCellAlignment();
+	const columnAlignmentIcon =
+		ALIGNMENT_CONTROLS.find( ( { align } ) => align === cellAlignment )
+			?.icon ?? ( isRTL() ? alignColumnRight : alignColumnLeft );
+	const columnAlignmentControls = ALIGNMENT_CONTROLS.map( ( control ) => {
+		const isActive = control.align === cellAlignment;
+		return {
+			...control,
+			isActive,
+			role: 'menuitemradio',
+			onClick: () =>
+				onChangeColumnAlignment( isActive ? undefined : control.align ),
+		};
+	} );
+
 	return (
 		<figure { ...useBlockProps( { ref: tableRef } ) }>
 			{ ! isEmpty && blockEditingMode === 'default' && (
 				<>
 					<BlockControls group="block">
-						<AlignmentControl
+						<ToolbarDropdownMenu
+							icon={ columnAlignmentIcon }
 							label={ __( 'Align column content' ) }
-							alignmentControls={ ALIGNMENT_CONTROLS }
-							value={ getCellAlignment() }
-							onChange={ ( nextAlign ) =>
-								onChangeColumnAlignment( nextAlign )
-							}
+							controls={ columnAlignmentControls }
+							popoverProps={ { placement: 'bottom-start' } }
 						/>
 					</BlockControls>
 					<BlockControls group="other">
