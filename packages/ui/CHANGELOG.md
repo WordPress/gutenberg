@@ -19,6 +19,7 @@
 -   `Badge`: Stop the underline of a surrounding link from reaching the label, including when the badge is a flex or grid item ([#87074](https://github.com/WordPress/gutenberg/pull/87074)).
 -   `Dialog`, `Drawer`, `AlertDialog`, `Tabs.Panel`: Stop the focus ring from also showing on descendant inputs, menu items, links, and other elements when the container itself is focused ([#87256](https://github.com/WordPress/gutenberg/pull/87256)).
 -   `Tabs`: Show an outline only on the keyboard-focused tab in forced colors mode, not on a hovered tab ([#86913](https://github.com/WordPress/gutenberg/pull/86913)).
+-   `Dialog`, `Drawer`, `AlertDialog`: Round the corners of the scroll area where it meets the popup, so the popup no longer clips the square corners of its focus outline ([#87210](https://github.com/WordPress/gutenberg/pull/87210)).
 
 ### Internal
 
@@ -27,10 +28,6 @@
 -   Update Storybook development dependencies to 10.6.8 ([#87255](https://github.com/WordPress/gutenberg/pull/87255)).
 -   Update `@types/node` development dependency to 24.19.2 ([#87251](https://github.com/WordPress/gutenberg/pull/87251)).
 -   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
-
-### Bug Fixes
-
--   `Dialog`, `Drawer`, `AlertDialog`: Round the corners of the scroll area where it meets the popup, so the popup no longer clips the square corners of its focus outline ([#87210](https://github.com/WordPress/gutenberg/pull/87210)).
 
 ## 0.27.0 (2026-11-18)
 

@@ -148,6 +148,16 @@
 			border-start-end-radius: 0;
 		}
 
+		/*
+		 * A visible title directly above the scroll container, with no
+		 * header, keeps its top edge off the popup's rounded corners. A
+		 * visually hidden title takes no space, so it doesn't count.
+		 */
+		.title:not([data-visually-hidden]) ~ .content {
+			border-start-start-radius: 0;
+			border-start-end-radius: 0;
+		}
+
 		.content ~ .footer {
 			padding-block-start:
 				calc(var(--wpds-dimension-gap-lg) - 1px -
