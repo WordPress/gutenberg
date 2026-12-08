@@ -21,7 +21,7 @@
 	},
 	"exports": {
 		"./main": "./main.ts",
-		"./preview": "./preview.jsx"
+		"./preview": "./preview.tsx"
 	},
 	"devDependencies": {
 		"@babel/types": "^7.29.7",

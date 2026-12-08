@@ -2544,14 +2544,6 @@
 			"count": 1
 		}
 	},
-	"storybook/preview.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"storybook/scripts/add-agent-docs-note.mjs": {
 		"gutenberg/use-typescript": {
 			"count": 1
