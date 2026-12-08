@@ -100,7 +100,7 @@ export function useAlternativeBlockPatterns(
 			return getPatternsByBlockTypes(
 				blockNameWithArea,
 				rootClientId
-			) as unknown as TemplatePartBlockPattern[];
+			) as TemplatePartBlockPattern[];
 		},
 		[ area, clientId ]
 	);

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Include whether the response was redirected as `data.redirected` in `invalid_json` errors ([#85050](https://github.com/WordPress/gutenberg/pull/85050)).
+
 ## 8.3.0 (2026-12-02)
 
 ## 8.2.0 (2026-11-18)
