@@ -372,6 +372,14 @@ interface ViewBase {
 		 * @default true
 		 */
 		showLabel?: boolean;
+
+		/**
+		 * Whether each group can be collapsed and expanded from its header.
+		 * Every group starts expanded. Supported by the grid layout.
+		 *
+		 * @default false
+		 */
+		isCollapsible?: boolean;
 	};
 
 	/**

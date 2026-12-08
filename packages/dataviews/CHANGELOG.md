@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `groupBy.isCollapsible` to the view: in the `grid` layout, each group can be collapsed and expanded from its header ([#87410](https://github.com/WordPress/gutenberg/pull/87410)).
+-   Add a `showReset` prop to `DataViews.Filters`, to leave the "Reset" button out of the row of filters ([#87410](https://github.com/WordPress/gutenberg/pull/87410)).
+
 ### Enhancements
 
 -   Fade the edges of a table layout, including the lines between rows, into each row's background while there are more columns to scroll to on that side, including tables without actions. The divider before the sticky actions column is now shown with CSS, and the `dataviews-view-table__actions-column--stuck` and `dataviews-view-table__actions-column--sticky` classes are removed: target `dataviews-view-table__actions-column` instead ([#86829](https://github.com/WordPress/gutenberg/pull/86829)).

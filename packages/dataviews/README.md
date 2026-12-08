@@ -243,6 +243,7 @@ Properties:
     -   `field`: the field used for grouping the dataset.
     -   `direction`: the direction to use for sorting the groups, one of `asc` or `desc`. Default `asc`.
     -   `showLabel`: whether to show the field label in the group header. `true` by default.
+    -   `isCollapsible`: whether each group can be collapsed and expanded from its header. Every group starts expanded, and a collapsed group doesn't render its items. `false` by default. Supported by the `grid` layout.
 
 -   `infiniteScrollEnabled`: whether infinite scroll is enabled. `false` by default.
 -   `fields`: a list of remaining field `id` that are visible in the UI and the specific order in which they are displayed.
@@ -557,7 +558,7 @@ The following components are available directly under `DataViews`:
 -   `DataViews.Search`
 -   `DataViews.FiltersToggle`
 -   `DataViews.FiltersToggled`
--   `DataViews.Filters`
+-   `DataViews.Filters`: the row of filter chips. It ends with a "Reset" button that clears the search and every filter; pass `showReset={ false }` to leave it out, for example when every filter is a primary one and resets from its own chip.
 -   `DataViews.Layout`
 -   `DataViews.LayoutSwitcher`
 -   `DataViews.Pagination`
