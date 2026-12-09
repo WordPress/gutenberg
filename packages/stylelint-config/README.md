@@ -106,7 +106,7 @@ Stylelint does not merge `custom-property-pattern` values. If your project alrea
 This version requires Stylelint 18. To stay on Stylelint 17, keep using `@wordpress/stylelint-config@^27`. To upgrade:
 
 1. Use Node.js `^22.22.2`, `^24.15.0` or `>=26.0.0`.
-2. Update `stylelint` to `^18.0.0`, and `stylelint-scss` to `^7.5.0` if you use an SCSS preset. If you use `@wordpress/scripts`, update it instead: it brings both.
+2. Update `stylelint` to `^18.1.0`, and `stylelint-scss` to `^7.5.0` if you use an SCSS preset. If you use `@wordpress/scripts`, update it instead: it brings both.
 3. If you use the SCSS Stylistic preset, rename `@stylistic/*` rules to `@stylistic/scss/*` in your config and in `stylelint-disable` comments, for example `@stylistic/indentation` to `@stylistic/scss/indentation`. This applies to CSS files linted with this preset too: the preset turns the `@stylistic/*` rules off.
 4. Run `stylelint --fix` to apply the new `indentation` of multi-line selectors that continue inside a pseudo-class such as `:where(`. Only whitespace changes.
 5. Fix what the newly enabled rules report, or turn them off in your config: `at-charset-rule-no-invalid`, `selector-no-deprecated`, `selector-no-invalid`, `selector-no-unmatchable` and `value-no-invalid`. The SCSS presets enable only `selector-no-deprecated`.
