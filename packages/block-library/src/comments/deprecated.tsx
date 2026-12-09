@@ -1,5 +1,5 @@
 import { InnerBlocks, useBlockProps } from '@wordpress/block-editor';
-import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type { BlockDeprecation } from '@wordpress/blocks';
 import type { CommentsAttributes } from './types';
 
 // v1: Deprecate the initial version of the block which was called "Comments
@@ -24,7 +24,7 @@ const v1: BlockDeprecation< CommentsAttributes > = {
 				link: true,
 			},
 		},
-	} as BlockSupports,
+	},
 	save( { attributes } ) {
 		const { tagName: Tag } = attributes as CommentsAttributes;
 		const blockProps = useBlockProps.save();

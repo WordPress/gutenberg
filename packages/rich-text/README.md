@@ -473,9 +473,9 @@ This hook, to be used in a format type's Edit component, returns the active elem
 
 _Parameters_
 
-- _obj_ `{ editableContentElement: HTMLElement | null; settings?: FormatType; }`: Named parameters.
+- _obj_ `{ editableContentElement: HTMLElement | null; settings?: UseAnchorSettings; }`: Named parameters.
 - _obj.editableContentElement_ `HTMLElement | null`: The element containing the editable content.
-- _obj.settings_ `FormatType`: The format type's settings.
+- _obj.settings_ `UseAnchorSettings`: The tag name and class name of the format element to anchor to, and whether the format is active.
 
 _Returns_
 

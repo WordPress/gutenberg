@@ -3,9 +3,11 @@ import { render } from 'vitest-browser-react';
 import { createRegistry, RegistryProvider } from '@wordpress/data';
 import {
 	createBlock,
+	getDefaultBlockName,
 	getBlockType,
 	registerBlockType,
 	serialize,
+	setDefaultBlockName,
 	store as blocksStore,
 	unregisterBlockType,
 	__unstableGetInnerBlocksProps as getInnerBlocksProps,
@@ -66,6 +68,26 @@ beforeEach( () => {
 				},
 			},
 			supports: { splitting: name !== 'test/caption' },
+			...( name === 'test/heading' && {
+				transforms: {
+					to: [
+						{
+							type: 'block' as const,
+							blocks: [ 'test/paragraph' ],
+							transform: (
+								attributes:
+									{ content: string } | { content: string }[]
+							) =>
+								createBlock(
+									'test/paragraph',
+									Array.isArray( attributes )
+										? attributes[ 0 ]
+										: attributes
+								),
+						},
+					],
+				},
+			} ),
 			merge: ( attributes, attributesToMerge ) => ( {
 				content: attributes.content + attributesToMerge.content,
 			} ),
@@ -260,8 +282,10 @@ describe( 'pasting blocks that are not allowed at the document root', () => {
 		expect( paste( target, mixedBlocks() ).defaultPrevented ).toBe( true );
 		expect( serializedContent() ).toBe(
 			serialize( [
-				createBlock( 'test/paragraph', { content: 'Before ' } ),
-				...allowedBlocks(),
+				createBlock( 'test/paragraph', {
+					content: 'Before Heading',
+				} ),
+				allowedBlocks()[ 1 ],
 				createBlock( 'test/paragraph', { content: 'After' } ),
 			] )
 		);
@@ -276,8 +300,10 @@ describe( 'pasting blocks that are not allowed at the document root', () => {
 		expect( paste( target, mixedBlocks() ).defaultPrevented ).toBe( true );
 		expect( serializedContent() ).toBe(
 			serialize( [
-				createBlock( 'test/paragraph', { content: 'Before ' } ),
-				...allowedBlocks(),
+				createBlock( 'test/paragraph', {
+					content: 'Before Heading',
+				} ),
+				allowedBlocks()[ 1 ],
 				createBlock( 'test/paragraph', { content: 'After' } ),
 			] )
 		);
@@ -305,9 +331,9 @@ describe( 'pasting blocks that are not allowed at the document root', () => {
 						? allowedBlocks()
 						: [
 								createBlock( 'test/paragraph', {
-									content: 'Before ',
+									content: 'Before Heading',
 								} ),
-								...allowedBlocks(),
+								allowedBlocks()[ 1 ],
 								createBlock( 'test/paragraph', {
 									content: 'After',
 								} ),
@@ -348,6 +374,81 @@ describe( 'pasting blocks that are not allowed at the document root', () => {
 			true
 		);
 		expect( serializedContent() ).toBe( serialize( allowedBlocks() ) );
+	} );
+
+	it.each( [ false, true ] )(
+		'keeps default-block conversions alongside allowed mixed content (whole-block selection: %s)',
+		async ( fullySelected ) => {
+			const previousDefault = getDefaultBlockName() ?? 'core/paragraph';
+			setDefaultBlockName( 'test/paragraph' );
+			try {
+				const target = await setup( { fullySelected } );
+				await registry.dispatch( blockEditorStore ).updateSettings( {
+					allowedBlockTypes: [ 'test/paragraph', 'test/group' ],
+				} );
+				const group = allowedBlocks()[ 1 ];
+				expect(
+					paste( target, [
+						createBlock( 'test/forbidden' ),
+						createBlock( 'test/heading', {
+							content: 'Converted text',
+						} ),
+						group,
+					] ).defaultPrevented
+				).toBe( true );
+				expect( serializedContent() ).toBe(
+					serialize( [
+						createBlock( 'test/paragraph', {
+							content: 'Converted text',
+						} ),
+						group,
+					] )
+				);
+			} finally {
+				setDefaultBlockName( previousDefault );
+			}
+		}
+	);
+
+	it( 'uses the default-block fallback when no pasted block is directly allowed', async () => {
+		const previousDefault = getDefaultBlockName() ?? 'core/paragraph';
+		setDefaultBlockName( 'test/paragraph' );
+		try {
+			const target = await setup();
+			await registry.dispatch( blockEditorStore ).updateSettings( {
+				allowedBlockTypes: [ 'test/paragraph' ],
+			} );
+			expect(
+				paste( target, [
+					createBlock( 'test/heading', {
+						content: 'Converted text',
+					} ),
+				] ).defaultPrevented
+			).toBe( true );
+			expect( serializedContent() ).toBe(
+				serialize( [
+					createBlock( 'test/paragraph', {
+						content: 'Converted text',
+					} ),
+				] )
+			);
+		} finally {
+			setDefaultBlockName( previousDefault );
+		}
+	} );
+
+	it( 'keeps text paste native when the selected block cannot be inserted', async () => {
+		const target = await setup( { content: 'Keep this', start: 5 } );
+		await registry.dispatch( blockEditorStore ).updateSettings( {
+			allowedBlockTypes: [ 'test/heading' ],
+		} );
+		const before = serializedContent();
+		expect(
+			paste( target, [
+				createBlock( 'test/heading', { content: 'Pasted heading' } ),
+			] ).defaultPrevented
+		).toBe( false );
+		expect( serializedContent() ).toBe( before );
 	} );
 
 	it.each( [ false, true ] )(
