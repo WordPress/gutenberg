@@ -8,7 +8,7 @@
 
 ### Bug Fixes
 
--   `removeInvalidHTML`: Keep line breaks between lists, paragraphs and other block elements that are unwrapped inside text containers such as table cells and captions ([#PR](https://github.com/WordPress/gutenberg/pull/PR)).
+-   `removeInvalidHTML`: Keep line breaks between lists, paragraphs and other block elements that are unwrapped inside text containers such as table cells and captions ([#88324](https://github.com/WordPress/gutenberg/pull/88324)).
 
 ## 5.3.0 (2026-12-02)
 
