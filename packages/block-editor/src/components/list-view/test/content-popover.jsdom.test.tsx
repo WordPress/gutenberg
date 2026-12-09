@@ -82,4 +82,88 @@ describe( 'List View content popover', () => {
 		// so a popover that waits for one may not open until the mouse moves.
 		expect( screen.getByText( 'Block settings' ) ).toBeInTheDocument();
 	} );
+
+	it( 'stays open for its block when a close arrives for another block', () => {
+		const otherBlock = createBlock( BLOCK_NAME );
+		registry.dispatch( store ).insertBlocks( [ otherBlock ] );
+
+		render(
+			<SlotFillProvider>
+				<RegistryProvider value={ registry }>
+					<PrivateListView
+						rootClientId={ null }
+						blockSettingsMenu={ EmptyBlockSettingsMenu }
+						showContentPopover
+					/>
+					<ListViewContentFill>
+						<p>Block settings</p>
+					</ListViewContentFill>
+				</RegistryProvider>
+			</SlotFillProvider>
+		);
+
+		const { openListViewContentPanel, closeListViewContentPanel } = unlock(
+			registry.dispatch( store )
+		);
+
+		act( () => {
+			registry.dispatch( store ).selectBlock( clientId );
+			openListViewContentPanel();
+			registry.dispatch( store ).selectBlock( otherBlock.clientId );
+			openListViewContentPanel();
+			// The first block's popover closes late, after it loses focus.
+			closeListViewContentPanel( clientId );
+		} );
+
+		expect( screen.getByText( 'Block settings' ) ).toBeInTheDocument();
+
+		act( () => {
+			closeListViewContentPanel( otherBlock.clientId );
+		} );
+
+		expect(
+			screen.queryByText( 'Block settings' )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'closes when another block is selected without reopening it', () => {
+		const otherBlock = createBlock( BLOCK_NAME );
+		registry.dispatch( store ).insertBlocks( [ otherBlock ] );
+
+		render(
+			<SlotFillProvider>
+				<RegistryProvider value={ registry }>
+					<PrivateListView
+						rootClientId={ null }
+						blockSettingsMenu={ EmptyBlockSettingsMenu }
+						showContentPopover
+					/>
+					<ListViewContentFill>
+						<p>Block settings</p>
+					</ListViewContentFill>
+				</RegistryProvider>
+			</SlotFillProvider>
+		);
+
+		act( () => {
+			registry.dispatch( store ).selectBlock( clientId );
+			unlock( registry.dispatch( store ) ).openListViewContentPanel();
+		} );
+		act( () => {
+			registry.dispatch( store ).selectBlock( otherBlock.clientId );
+		} );
+
+		expect(
+			screen.queryByText( 'Block settings' )
+		).not.toBeInTheDocument();
+
+		// Selecting the first block again must not bring the popover back.
+		act( () => {
+			registry.dispatch( store ).selectBlock( clientId );
+		} );
+
+		expect(
+			screen.queryByText( 'Block settings' )
+		).not.toBeInTheDocument();
+	} );
 } );

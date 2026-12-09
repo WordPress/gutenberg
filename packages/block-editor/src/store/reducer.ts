@@ -2451,27 +2451,29 @@ function listViewExpandRevision(
 }
 
 /**
- * Reducer tracking whether the list view content panel popover is open.
+ * Reducer tracking the block the list view content panel popover is open
+ * for, or `null` when it is closed.
  *
  * @param state  Current state.
  * @param action Dispatched action.
  *
  * @return Updated state.
  */
-export function listViewContentPanelOpen(
-	state: State[ 'listViewContentPanelOpen' ] = false,
+export function listViewContentPanelClientId(
+	state: State[ 'listViewContentPanelClientId' ] = null,
 	action: Action
 ) {
 	switch ( action.type ) {
 		case 'OPEN_LIST_VIEW_CONTENT_PANEL':
-			return true;
+			return action.clientId;
 
 		case 'CLOSE_LIST_VIEW_CONTENT_PANEL':
-			return false;
+			// A close for one block leaves a panel open for another alone.
+			return action.clientId && action.clientId !== state ? state : null;
 
 		// Close when selection is cleared
 		case 'CLEAR_SELECTED_BLOCK':
-			return false;
+			return null;
 	}
 
 	return state;
@@ -2687,7 +2689,7 @@ const combinedReducers = combineReducers( {
 	zoomLevel,
 	openedListViewPanels,
 	listViewExpandRevision,
-	listViewContentPanelOpen,
+	listViewContentPanelClientId,
 	requestedInspectorTab,
 	selectedBlockStyleState,
 	styleStateViewport,

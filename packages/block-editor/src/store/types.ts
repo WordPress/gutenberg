@@ -608,7 +608,7 @@ export interface State {
 		panels: Record< string, boolean >;
 	};
 	listViewExpandRevision: number;
-	listViewContentPanelOpen: boolean;
+	listViewContentPanelClientId: string | null;
 	requestedInspectorTab: {
 		tabName: string;
 		options?: Record< string, unknown >;
@@ -626,7 +626,7 @@ export type Action =
 	| { type: 'CLEAR_BLOCK_REMOVAL_PROMPT' }
 	| { type: 'CLEAR_REQUESTED_INSPECTOR_TAB' }
 	| { type: 'CLEAR_SELECTED_BLOCK' }
-	| { type: 'CLOSE_LIST_VIEW_CONTENT_PANEL' }
+	| { type: 'CLOSE_LIST_VIEW_CONTENT_PANEL'; clientId?: string }
 	| { type: 'DELETE_STYLE_OVERRIDE'; id: unknown }
 	| { type: 'DO_NOTHING' }
 	| ( { type: 'DISPLAY_BLOCK_REMOVAL_PROMPT' } & RemovalPromptData )
@@ -673,7 +673,7 @@ export type Action =
 			end: string;
 			initialPosition?: InitialPosition;
 	  }
-	| { type: 'OPEN_LIST_VIEW_CONTENT_PANEL' }
+	| { type: 'OPEN_LIST_VIEW_CONTENT_PANEL'; clientId: string | null }
 	| { type: 'RECEIVE_BLOCKS'; blocks: Block[]; rootClientId?: never }
 	| {
 			type: 'REGISTER_INSERTER_MEDIA_CATEGORY';
