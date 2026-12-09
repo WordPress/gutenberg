@@ -33,7 +33,7 @@ A link or button row takes its name from `Item.Label`, unless you pass `aria-lab
 
 -   **Keep a description to about 150 characters**, or two or three lines. The visual, meta and actions center vertically, so next to a long description they drift away from the label. Put more detail on the page the row opens. Count characters, not words: some languages do not use spaces.
 -   **Keep the meta short and the actions narrow.** The label gets the width they leave. The meta takes up to a quarter of the row, or about ten characters when that is less. In a narrow row, the meta and the actions move under the label: below 320px inside the padding of a default row, and below 200px in a compact row. Compact rows stay on one line in the block inspector, so use icon buttons or a `Menu` there.
--   **Give rows a width in a container sized by its content**, such as a popover. A row takes its width from its container, not from its content, so that it can move the meta and the actions under the label. In such a container, a row without a set width is as narrow as its padding.
+-   **Give an explicit width to a container sized by its content**, such as a popover. A row takes its width from its container, not from its content, so that it can move the meta and the actions under the label. Without a width, such a container shrinks the row to its padding.
 
 ## Joined rows, detached rows, or separate groups
 
