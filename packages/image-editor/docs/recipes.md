@@ -224,6 +224,30 @@ const file = await exportImage( controller.state, {
 } );
 ```
 
+## Crop in Whole Pixels
+
+Some servers take the crop as whole source pixels rather than fractions. WordPress's `crop-image` admin-ajax action, which the Site Icon and the Customizer's header and logo croppers post to, takes `x1`, `y1`, `width` and `height` and truncates each with `absint`, so rounding on the client keeps a pixel the server would otherwise drop.
+
+`getImageEdit( state )` gives the crop as fractions of the image after rotation. With no rotation, that is the image at its natural size. A quarter turn swaps width and height. A fine rotation makes it the rotated image's bounding box, which a server that crops the original file cannot use, so an editor that posts whole pixels turns rotation off with the canvas's `allowRotation` prop. An omitted `crop` means the whole image, and a crop within a thousandth of the whole image is omitted too, so on a 4000 pixel wide image a crop 4 pixels short of full is read as full.
+
+```ts
+import { getImageEdit } from '@wordpress/image-editor';
+
+const edit = getImageEdit( controller.state );
+const { naturalWidth: W, naturalHeight: H } = controller.state.image!;
+const crop = edit?.crop;
+const x1 = crop ? Math.round( crop.x * W ) : 0;
+const y1 = crop ? Math.round( crop.y * H ) : 0;
+const pixels = {
+	x1,
+	y1,
+	width: crop ? Math.min( Math.round( crop.width * W ), W - x1 ) : W,
+	height: crop ? Math.min( Math.round( crop.height * H ), H - y1 ) : H,
+};
+```
+
+For a 1600 by 900 image with `crop: { x: 0.21875, y: 0, width: 0.5625, height: 1 }`, that is `{ x1: 350, y1: 0, width: 900, height: 900 }`. The clamp keeps `x1 + width` inside the image when both round up. The size the result is scaled to, such as the Site Icon's 512 by 512, is the integration's to decide, and `minCropSize` on `useImageEditor` keeps the crop from going under it.
+
 ## Apply an Edit From Code
 
 `applyImageEdit( state, edit )` turns an edit back into a state. With a canvas, store `result.state` like any other change. Without one, export it:
