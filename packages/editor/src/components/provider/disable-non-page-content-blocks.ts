@@ -5,6 +5,11 @@ import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import usePostContentBlockTypes from './use-post-content-block-types';
 
+type BlockEditingModeArgs = [
+	mode: 'contentOnly' | 'disabled',
+	options?: { inherited?: boolean },
+];
+
 /**
  * Component that when rendered, makes it so that the site editor allows only
  * page content to be edited.
@@ -90,9 +95,7 @@ export default function DisableNonPageContentBlocks() {
 	// selectors return a new array whenever the tree changes, even when the
 	// client IDs are identical, and an unset/set cycle could briefly make Post
 	// Content inherit `disabled`. That makes its wrapper inert and blurs focus.
-	const appliedModesRef = useRef(
-		new Map< string, 'contentOnly' | 'disabled' | 'disabled-self' >()
-	);
+	const appliedModesRef = useRef( new Map< string, BlockEditingModeArgs >() );
 
 	useEffect( () => {
 		const {
@@ -101,10 +104,7 @@ export default function DisableNonPageContentBlocks() {
 			__unstableMarkNextChangeAsNotPersistent,
 		} = registry.dispatch( blockEditorStore );
 
-		const nextModes = new Map<
-			string,
-			'contentOnly' | 'disabled' | 'disabled-self'
-		>();
+		const nextModes = new Map< string, BlockEditingModeArgs >();
 		const postContentIdSet = new Set( postContentIds );
 		for ( const clientId of contentOnlyIds ) {
 			nextModes.set(
