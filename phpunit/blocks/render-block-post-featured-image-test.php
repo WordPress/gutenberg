@@ -337,6 +337,14 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 		$this->assertSame( '', $html );
 	}
 
+	public function test_fallback_hides_image_of_password_protected_post() {
+		$html = $this->render_for_post_without_featured_image(
+			array( 'useFirstImageFromPost' => true ),
+			array( 'post_password' => 'secret' )
+		);
+		$this->assertSame( '', $html );
+	}
+
 	public function test_setting_does_not_apply_outside_a_query_loop() {
 		$this->set_global_settings(
 			'theme',
