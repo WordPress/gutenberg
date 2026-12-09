@@ -1147,7 +1147,7 @@
 			"count": 2
 		},
 		"logical-css/require-logical-properties": {
-			"count": 8
+			"count": 6
 		}
 	},
 	"packages/editor/src/components/collapsible-block-toolbar/style.scss": {
