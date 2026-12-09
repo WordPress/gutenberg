@@ -19,7 +19,7 @@ import {
 } from '@wordpress/ui';
 import styles from './list.module.scss';
 import { Manage, TEMPLATE_LIST_MODULE, loadManageDrawer } from './manage';
-import { Row, decodePath, normalize, useUnsavedIds } from './row';
+import { Row, decodePath, normalize, useUnsavedIds, canSearch } from './row';
 import { AddButton, AddModal } from './add';
 import { loadRouteStage } from './route-module';
 
@@ -140,15 +140,17 @@ export function TemplatesView() {
 
 	return (
 		<div className={ styles.view }>
-			<div className={ styles.search }>
-				<SearchInput
-					size="compact"
-					aria-label={ __( 'Search templates' ) }
-					placeholder={ __( 'Search templates' ) }
-					value={ search }
-					onValueChange={ ( value ) => setSearch( value ) }
-				/>
-			</div>
+			{ canSearch( records?.length ?? 0, search ) && (
+				<div className={ styles.search }>
+					<SearchInput
+						size="compact"
+						aria-label={ __( 'Search templates' ) }
+						placeholder={ __( 'Search templates' ) }
+						value={ search }
+						onValueChange={ ( value ) => setSearch( value ) }
+					/>
+				</div>
+			) }
 			{ /* Announces when nothing matches, as the list empties. */ }
 			<div role="status" className={ styles.status }>
 				{ rows.length === 0 && (

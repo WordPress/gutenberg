@@ -23,6 +23,24 @@ import {
 import styles from './list.module.scss';
 
 // Folds case and accents, so "cafe" finds "Café".
+/*
+ * A list offers search once it has more rows than this. Up to about ten, a
+ * list is quicker to scan than to search, and the field is only clutter.
+ */
+const SEARCH_THRESHOLD = 10;
+
+/**
+ * Whether a list should offer search: once it has more rows than can be
+ * scanned at a glance, or while a search is under way, so the field doesn't
+ * vanish as its own query narrows the list.
+ *
+ * @param count  How many rows the list has, unfiltered.
+ * @param search The current query.
+ * @return Whether to show the search field.
+ */
+export const canSearch = ( count: number, search: string ) =>
+	count > SEARCH_THRESHOLD || search !== '';
+
 export const normalize = ( text: string ) =>
 	text
 		.normalize( 'NFD' )

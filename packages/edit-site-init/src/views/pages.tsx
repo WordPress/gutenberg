@@ -22,7 +22,7 @@ import {
 import styles from './list.module.scss';
 import { HomepageSettings } from './homepage-settings';
 import { Manage, POST_LIST_MODULE, loadManageDrawer } from './manage';
-import { Row, normalize, useUnsavedIds } from './row';
+import { Row, canSearch, normalize, useUnsavedIds } from './row';
 import { AddButton } from './add';
 
 const { useLocation } = unlock( routePrivateApis );
@@ -371,15 +371,18 @@ export function PagesView() {
 
 	return (
 		<div className={ styles.view }>
-			<div className={ styles.search }>
-				<SearchInput
-					size="compact"
-					aria-label={ __( 'Search pages' ) }
-					placeholder={ __( 'Search pages' ) }
-					value={ search }
-					onValueChange={ ( value ) => setSearch( value ) }
-				/>
-			</div>
+			{ /* Every page, and the homepage's row when it isn't one. */ }
+			{ canSearch( rows.length + ( frontRow ? 0 : 1 ), search ) && (
+				<div className={ styles.search }>
+					<SearchInput
+						size="compact"
+						aria-label={ __( 'Search pages' ) }
+						placeholder={ __( 'Search pages' ) }
+						value={ search }
+						onValueChange={ ( value ) => setSearch( value ) }
+					/>
+				</div>
+			) }
 			{ /* Announces when nothing matches, as the list empties. */ }
 			<div role="status" className={ styles.status }>
 				{ ! hasResults && (
