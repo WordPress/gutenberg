@@ -2,8 +2,10 @@ import clsx from 'clsx';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { useState, useEffect } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
+import { useViewportMatch } from '@wordpress/compose';
 import {
 	useBlockProps,
+	useBlockEditingMode,
 	store as blockEditorStore,
 	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
@@ -100,6 +102,10 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 	const parentLayoutType = parentLayout?.type || parentLayout?.default?.type;
 	const isInSizedLayout =
 		parentLayoutType === 'flex' || parentLayoutType === 'grid';
+	// Also like the image block, don't resize on small screens, where dragging
+	// competes with scrolling, or when only the block's content can be edited.
+	const isLargeViewport = useViewportMatch( 'medium' );
+	const blockEditingMode = useBlockEditingMode();
 	// The width while the embed is being resized, before it's saved.
 	const [ resizingWidth, setResizingWidth ] = useState< number | null >(
 		null
@@ -313,7 +319,9 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 		className.split( ' ' ).includes( 'wp-has-aspect-ratio' ) &&
 		align !== 'wide' &&
 		align !== 'full' &&
-		! isInSizedLayout;
+		! isInSizedLayout &&
+		isLargeViewport &&
+		blockEditingMode === 'default';
 	const isFloated = align === 'left' || align === 'right';
 
 	const onResizeStop = ( newWidth: number ) => {
