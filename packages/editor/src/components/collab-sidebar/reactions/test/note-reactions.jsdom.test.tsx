@@ -38,6 +38,8 @@ describe( 'NoteReactions', () => {
 		// Neither is offered, so each renders from its hex key.
 		expect( unicorn ).toHaveTextContent( '🦄' );
 		expect( thumbsUp ).toHaveTextContent( '👍' );
+		// With no label to use, the emoji names itself.
+		expect( unicorn ).toHaveAccessibleName( '🦄, 1 reaction' );
 		// Someone else's reaction cannot be joined; your own can be removed.
 		// The Design System Button stays focusable when disabled.
 		expect( unicorn ).toHaveAttribute( 'aria-disabled', 'true' );

@@ -129,7 +129,10 @@ function ReactionButton( {
 	const names = reactions
 		?.filter( ( reaction ) => reaction.content.raw === hexKey )
 		.map( ( reaction ) => reaction.author_name );
-	const emojiLabel = emoji?.label ?? hexKey;
+	const glyph = emoji?.emoji ?? hexKeyToEmoji( hexKey );
+	// An emoji the site no longer offers has no label: screen readers name
+	// the emoji itself.
+	const emojiLabel = emoji?.label ?? glyph;
 	// Names that don't add up to the count are stale until the refetch lands.
 	const label =
 		names?.length === count
@@ -176,7 +179,7 @@ function ReactionButton( {
 				}
 			>
 				<span className="editor-collab-sidebar-panel__reaction-button-emoji">
-					{ emoji?.emoji ?? hexKeyToEmoji( hexKey ) }
+					{ glyph }
 				</span>
 				<span>{ count.toLocaleString() }</span>
 			</Tooltip.Trigger>
