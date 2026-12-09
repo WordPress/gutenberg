@@ -1,5 +1,5 @@
 /**
- * Single source of truth for whether Suggest mode is available.
+ * Single source of truth for whether Suggestion mode is available.
  *
  * Gating happens at two altitudes, and both live here so the checks can't
  * drift apart across the intent menu, the keyboard shortcuts, and the
@@ -35,27 +35,42 @@ export function isSuggestionModeEnabled(): boolean {
 	return !! window?.__experimentalSuggestionMode;
 }
 
+type Select = ( store: string | typeof coreStore ) => any;
+
 /**
- * Whether the current post type declares the `editor.notes` support. Uses
- * the same `checkSupport` helper as `PostTypeSupportCheck` (which gates the
- * intent menu with `supportKeys="editor.notes"`), so the shortcut and menu
- * gates can't diverge.
+ * Whether a post type declares the `editor.notes` support, through the same
+ * `checkSupport` helper as `PostTypeSupportCheck`, which gates the intent
+ * menu.
+ *
+ * @param select       Registry select function.
+ * @param postTypeSlug Post type slug.
+ * @return The support, or undefined while the post type has not resolved.
+ */
+function getNotesSupport(
+	select: Select,
+	postTypeSlug: string | undefined
+): boolean | undefined {
+	const postType = postTypeSlug
+		? select( coreStore ).getPostType( postTypeSlug )
+		: null;
+	return postType
+		? checkSupport( postType.supports, 'editor.notes' )
+		: undefined;
+}
+
+/**
+ * Whether the current post type declares the `editor.notes` support.
  *
  * @param select Registry select function.
  * @return True when notes are supported.
  */
-export function hasNotesSupport(
-	select: ( store: string | typeof coreStore ) => any
-): boolean {
-	const editor = select( STORE_NAME );
-	const postTypeSlug = editor?.getEditedPostAttribute?.( 'type' );
-	const postType = postTypeSlug
-		? select( coreStore ).getPostType( postTypeSlug )
-		: null;
-	if ( ! postType ) {
-		return false;
-	}
-	return checkSupport( postType.supports, 'editor.notes' );
+export function hasNotesSupport( select: Select ): boolean {
+	return (
+		getNotesSupport(
+			select,
+			select( STORE_NAME )?.getEditedPostAttribute?.( 'type' )
+		) === true
+	);
 }
 
 /**
@@ -69,17 +84,12 @@ export function hasNotesSupport(
  * @param select Registry select function.
  * @return False when the Suggest intent must be refused.
  */
-export function isSuggestIntentAvailable(
-	select: ( store: string | typeof coreStore ) => any
-): boolean {
-	if ( ! isSuggestionModeEnabled() ) {
-		return false;
-	}
-	const postTypeSlug = select( STORE_NAME ).getCurrentPostType();
-	const postType = postTypeSlug
-		? select( coreStore ).getPostType( postTypeSlug )
-		: null;
-	return ! postType || checkSupport( postType.supports, 'editor.notes' );
+export function isSuggestIntentAvailable( select: Select ): boolean {
+	return (
+		isSuggestionModeEnabled() &&
+		getNotesSupport( select, select( STORE_NAME ).getCurrentPostType() ) !==
+			false
+	);
 }
 
 /**
