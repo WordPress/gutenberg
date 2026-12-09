@@ -4,14 +4,13 @@
  * Suggesting proposes changes, it never applies them. Block content is
  * captured as markers inside the blocks, so `blocks`/`content`/`selection`
  * edits (and meta derived from them) pass through. Every other key of the
- * current post's record is either held as a proposal, which a reviewer
- * accepts or rejects later, or refused. Nothing reaches the saved post
- * without a reviewer. See issue #73411.
+ * current post's record is refused: nothing reaches the saved post without a
+ * reviewer. See issue #73411.
  *
  * Three seams enforce it, from the most to the least specific:
  *
- *   - `editPost` classifies its edits here and holds proposable fields as
- *     proposals instead of writing them.
+ *   - `editPost` classifies its edits here and refuses every post-level
+ *     field.
  *   - `installSuggestPostEditGuard` (`suggest-post-edit-guard.ts`) wraps the core-data `editEntityRecord`
  *     action, so code that writes the entity directly (`useEntityProp`, a
  *     plugin, the console) is refused too, not only the editor's own panels.
@@ -30,22 +29,10 @@ import {
 	SUGGEST_CONTENT_POST_FIELDS,
 } from './constants';
 
-/** A post-level change to hold as a proposal rather than apply. */
-export interface ProposedPostEdit {
-	/** The post field, e.g. `excerpt` or `meta`. */
-	attribute: string;
-	/** The meta key, for a `meta` proposal. */
-	key?: string;
-	/** The proposed value. */
-	value: unknown;
-}
-
 /** How a set of post edits made while suggesting is handled. */
 export interface SuggestedPostEditsVerdict {
 	/** Edits that may reach the post: content, and unchanged keys dropped. */
 	passthrough: Record< string, any >;
-	/** Changes to hold as proposals. */
-	proposals: ProposedPostEdit[];
 	/** Fields that changed but cannot be suggested. */
 	refused: string[];
 }
@@ -53,11 +40,6 @@ export interface SuggestedPostEditsVerdict {
 export interface ClassifyOptions {
 	/** The value the user currently sees for a post field. */
 	getCurrentValue: ( attribute: string ) => any;
-	/**
-	 * Whether a changed field (or meta key) can be held as a proposal.
-	 * Omitted, nothing is proposable and every change is refused.
-	 */
-	isProposable?: ( attribute: string, metaKey?: string ) => boolean;
 }
 
 /**
@@ -97,7 +79,7 @@ export function isPostValueEqual( a: any, b: any ): boolean {
 
 /**
  * Sort the edits made to the current post while suggesting into what may
- * reach the post, what to propose and what to refuse. Pure.
+ * reach the post and what to refuse. Pure.
  *
  * A key repeated at the value it already holds changes nothing: it is
  * dropped silently rather than refused (controls such as `PostVisibility`
@@ -107,17 +89,14 @@ export function isPostValueEqual( a: any, b: any ): boolean {
  * @param options                 Options.
  * @param options.getCurrentValue The value the user currently sees for a
  *                                post field.
- * @param options.isProposable    Whether a changed field (or meta key) can
- *                                be held as a proposal.
  * @return The verdict.
  */
 export function classifySuggestedPostEdits(
 	edits: Record< string, any > | null | undefined,
-	{ getCurrentValue, isProposable = () => false }: ClassifyOptions
+	{ getCurrentValue }: ClassifyOptions
 ): SuggestedPostEditsVerdict {
 	const verdict: SuggestedPostEditsVerdict = {
 		passthrough: {},
-		proposals: [],
 		refused: [],
 	};
 	for ( const [ attribute, value ] of Object.entries( edits ?? {} ) ) {
@@ -148,12 +127,6 @@ export function classifySuggestedPostEdits(
 					isPostValueEqual( metaValue, currentMeta[ key ] )
 				) {
 					continue;
-				} else if ( isProposable( 'meta', key ) ) {
-					verdict.proposals.push( {
-						attribute: 'meta',
-						key,
-						value: metaValue,
-					} );
 				} else {
 					verdict.refused.push( `meta.${ key }` );
 				}
@@ -166,11 +139,7 @@ export function classifySuggestedPostEdits(
 		if ( isPostValueEqual( value, getCurrentValue( attribute ) ) ) {
 			continue;
 		}
-		if ( isProposable( attribute ) ) {
-			verdict.proposals.push( { attribute, value } );
-		} else {
-			verdict.refused.push( attribute );
-		}
+		verdict.refused.push( attribute );
 	}
 	return verdict;
 }
@@ -206,19 +175,4 @@ export function stripSuggestedPostSave(
 		}
 	}
 	return kept;
-}
-
-/**
- * The id a post field proposal is held under: the post field, or
- * `meta.<key>` for one key of its meta.
- *
- * @param attribute Post field.
- * @param key       Meta key, for `meta`.
- * @return Proposal id.
- */
-export function getPostFieldProposalId(
-	attribute: string,
-	key?: string
-): string {
-	return attribute === 'meta' && key ? `meta.${ key }` : attribute;
 }
