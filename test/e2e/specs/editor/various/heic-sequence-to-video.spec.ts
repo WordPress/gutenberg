@@ -429,6 +429,10 @@ test.describe( 'Video conversion: HEIC/HEIF image sequence', () => {
 			const settings = page.getByRole( 'region', {
 				name: 'Editor settings',
 			} );
+			// The block's Media panel puts the inspector on its Content tab.
+			await settings
+				.getByRole( 'tab', { name: 'Settings', exact: true } )
+				.click();
 			await expect(
 				settings.getByRole( 'button', { name: 'Still frame' } )
 			).toBeVisible();
