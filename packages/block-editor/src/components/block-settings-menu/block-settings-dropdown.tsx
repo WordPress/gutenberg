@@ -33,14 +33,15 @@ function CopyMenuItem( {
 	eventType = 'copy',
 	__experimentalUpdateSelection: updateSelection = false,
 }: CopyMenuItemProps ) {
-	const { getBlocksByClientId } = useSelect( blockEditorStore );
+	const { getBlocksByClientId, getSettings } = useSelect( blockEditorStore );
 	const { removeBlocks } = useDispatch( blockEditorStore );
 	const notifyCopy = useNotifyCopy();
 	const ref = useCopyToClipboard(
 		// The copied blocks exist.
 		() =>
 			serializeCopiedBlocks(
-				getBlocksByClientId( clientIds ) as Block[]
+				getBlocksByClientId( clientIds ) as Block[],
+				getSettings()
 			),
 		() => {
 			switch ( eventType ) {
