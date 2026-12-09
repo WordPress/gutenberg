@@ -10,6 +10,7 @@
 ### Bug Fixes
 
 -   `getEntityRecord`: Don't request the entity configs when no entity name is given, such as when a Cover block outside a post reads the featured image ([#87388](https://github.com/WordPress/gutenberg/pull/87388)).
+-   `getRevisions` and `getRevision`: Fix the return types to use revision records (`PostRevision | GlobalStylesRevision`) instead of nested revision state maps ([#88349](https://github.com/WordPress/gutenberg/pull/88349)).
 
 ## 9.3.0 (2026-12-02)
 

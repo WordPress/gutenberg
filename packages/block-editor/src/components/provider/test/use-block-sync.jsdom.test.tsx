@@ -1739,6 +1739,70 @@ describe( 'useBlockSync hook', () => {
 				);
 			} );
 
+			// The same as above, but with the two edits made in different
+			// copies. The value between the two edits is where copy A's edit
+			// ended and where copy B's edit started, so it has to keep a
+			// selection for each copy: a redo to it goes back to copy A.
+			it.each( cases )(
+				'puts the caret where the redone edit ended when the next edit was in another copy, canvas $canvasOrder, synced $syncOrder',
+				( { canvasOrder, syncOrder } ) => {
+					const original = [
+						paragraph( 'p', 1 ),
+						paragraph( 'q', 1 ),
+					];
+					const { registry, sync, cloneOf, undo, select, entity } =
+						renderCopies( canvasOrder, original );
+					sync( syncOrder );
+					const { selectionChange, updateBlockAttributes } =
+						registry.dispatch( blockEditorStore );
+					const typeIn = ( copy: string, index: number ) => {
+						selectionChange( cloneOf( copy, index ), 'foo', 1, 1 );
+						registry.batch( () => {
+							updateBlockAttributes( cloneOf( copy, index ), {
+								foo: 2,
+							} );
+							selectionChange(
+								cloneOf( copy, index ),
+								'foo',
+								2,
+								2
+							);
+						} );
+						sync( syncOrder );
+						return entity.blocks;
+					};
+					const recordedCaret = (
+						clientId: string,
+						offset: number
+					) => ( {
+						selectionStart: caret( clientId, offset ),
+						selectionEnd: caret( clientId, offset ),
+					} );
+
+					// Type in p in copy A, then in q in copy B.
+					const typedInA = typeIn( 'copy-a', 0 );
+					typeIn( 'copy-b', 1 );
+
+					// Undo both: each puts the caret where its edit started,
+					// in the copy it was made in.
+					undo( typedInA, recordedCaret( 'q', 1 ), syncOrder );
+					expect( select().getSelectionStart() ).toEqual(
+						caret( cloneOf( 'copy-b', 1 ), 1 )
+					);
+					undo( original, recordedCaret( 'p', 1 ), syncOrder );
+					expect( select().getSelectionStart() ).toEqual(
+						caret( cloneOf( 'copy-a', 0 ), 1 )
+					);
+
+					// Redo the first edit: the caret goes back to where it
+					// ended, in copy A, not to where copy B's edit started.
+					undo( typedInA, recordedCaret( 'p', 2 ), syncOrder );
+					expect( select().getSelectionStart() ).toEqual(
+						caret( cloneOf( 'copy-a', 0 ), 2 )
+					);
+				}
+			);
+
 			it( 'leaves the caret alone when another copy mirrors a keystroke late', () => {
 				const original = [ paragraph( 'p', 1 ) ];
 				const { registry, sync, cloneOf, select, entity, update } =
