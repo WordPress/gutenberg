@@ -614,6 +614,79 @@ const ApplyAnEditComponent = () => {
 	);
 };
 
+/**
+ * A crop-only editor, shaped like a site icon cropper: a locked square,
+ * no rotation or flipping, and a minimum size. The zoom slider's range
+ * follows the crop.
+ */
+const CROP_ONLY_MINIMUM = 512;
+
+const CropOnlyComponent = () => {
+	const [ state, setState ] = useState( () =>
+		createImageEditorState( { aspectRatio: 1 } )
+	);
+	const controller = useImageEditor( {
+		state,
+		onChange: setState,
+		minCropSize: { width: CROP_ONLY_MINIMUM, height: CROP_ONLY_MINIMUM },
+	} );
+	const size = getOutputSize( state );
+
+	return (
+		<div>
+			<div className={ styles.container }>
+				<ImageEditorCanvas
+					src={ SAMPLE_IMAGE }
+					controller={ controller }
+					showDimming
+					freeformCrop
+					allowRotation={ false }
+					allowFlip={ false }
+				/>
+			</div>
+			<div className={ styles.sliders }>
+				<RangeControl
+					label="Zoom"
+					min={ controller.minZoom }
+					max={ controller.maxZoom }
+					step={ 0.01 }
+					value={ state.zoom }
+					onChange={ ( value ) => {
+						if ( value !== undefined ) {
+							controller.setZoom( value );
+						}
+					} }
+				/>
+			</div>
+			<Flex justify="space-between" align="center">
+				<FlexItem>{ IMAGE_CREDIT }</FlexItem>
+				{ size && (
+					<FlexItem
+						style={ {
+							fontSize: 11,
+							color: '#757575',
+							fontFamily: 'monospace',
+						} }
+					>
+						{ Math.round( size.width ) } ×{ ' ' }
+						{ Math.round( size.height ) } px, minimum{ ' ' }
+						{ CROP_ONLY_MINIMUM }
+					</FlexItem>
+				) }
+			</Flex>
+		</div>
+	);
+};
+
+export const CropOnly: Story = {
+	parameters: {
+		// FIXME: Image credit text and its link fail color-contrast.
+		// See: https://github.com/WordPress/gutenberg/issues/81596
+		a11y: { test: 'todo' },
+	},
+	render: CropOnlyComponent,
+};
+
 export const ApplyAnEdit: Story = {
 	parameters: {
 		// FIXME: Image credit text and its link fail color-contrast.
