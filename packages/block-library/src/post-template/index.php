@@ -113,22 +113,21 @@ function render_block_core_post_template( $attributes, $content, $block ) {
 
 		$post_id              = get_the_ID();
 		$post_type            = get_post_type();
-		$query_context        = $block->context['query'] ?? null;
-		$filter_block_context = static function ( $context ) use ( $post_id, $post_type, $query_context ) {
+		$filter_block_context = static function ( $context ) use ( $post_id, $post_type ) {
 			$context['postType'] = $post_type;
 			$context['postId']   = $post_id;
-			// Pass on the `query` context so inner blocks can tell they're in a Query Loop.
-			if ( null !== $query_context && ! isset( $context['query'] ) ) {
-				$context['query'] = $query_context;
-			}
 			return $context;
 		};
+
+		// Pass on the `query` context so inner blocks can tell they're in a Query Loop.
+		// Not through the filter, which also reaches the blocks of a nested loop.
+		$available_context = isset( $block->context['query'] ) ? array( 'query' => $block->context['query'] ) : array();
 
 		// Use an early priority to so that other 'render_block_context' filters have access to the values.
 		add_filter( 'render_block_context', $filter_block_context, 1 );
 		// Render the inner blocks of the Post Template block with `dynamic` set to `false` to prevent calling
 		// `render_callback` and ensure that no wrapper markup is included.
-		$block_content = ( new WP_Block( $block_instance ) )->render( array( 'dynamic' => false ) );
+		$block_content = ( new WP_Block( $block_instance, $available_context ) )->render( array( 'dynamic' => false ) );
 		remove_filter( 'render_block_context', $filter_block_context, 1 );
 
 		// Wrap the render inner blocks in a `li` element with the appropriate post classes.

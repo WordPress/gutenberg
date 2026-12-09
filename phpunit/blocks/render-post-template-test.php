@@ -216,4 +216,26 @@ END;
 
 		$this->assertSame( $expected, $output, 'Unexpected parsed post content' );
 	}
+
+	/**
+	 * Tests that blocks in a nested Query Loop get the nested Query's `query`
+	 * context, not the outer one.
+	 */
+	public function test_nested_query_loop_passes_on_its_own_query_context() {
+		self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'A page',
+			)
+		);
+
+		$output = do_blocks(
+			'<!-- wp:query {"query":{"perPage":1,"postType":"post","inherit":false}} --><div class="wp-block-query"><!-- wp:post-template -->' .
+			'<!-- wp:query {"query":{"perPage":1,"postType":"page","inherit":false}} --><div class="wp-block-query"><!-- wp:post-template --><!-- wp:query-title {"type":"post-type","showPrefix":false} /--><!-- /wp:post-template --></div><!-- /wp:query -->' .
+			'<!-- /wp:post-template --></div><!-- /wp:query -->'
+		);
+
+		$this->assertStringContainsString( '>Page</h1>', $output );
+	}
 }
