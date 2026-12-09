@@ -32,6 +32,7 @@ export function NoteCard( {
 			name={ note?.author_name }
 			date={ note?.date }
 			userId={ note?.author }
+			isDateFocusable={ ! toggleProps }
 		/>
 	);
 	return (
