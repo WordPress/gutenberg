@@ -15,6 +15,7 @@ import {
 	useCallback,
 } from '@wordpress/element';
 import { createBlock, getDefaultBlockName } from '@wordpress/blocks';
+import { decodeEntities } from '@wordpress/html-entities';
 import BlockListBlock from './block';
 import BlockListAppender from '../block-list-appender';
 import { useInBetweenInserter } from './use-in-between-inserter';
@@ -98,13 +99,18 @@ function Root( { className, ...settings }: BlockListProps ) {
 
 	const delayedBlockVisibilityUpdates = useDebounce(
 		useCallback( () => {
+			const pending =
+				pendingBlockVisibilityUpdatesPerRegistry.get( registry );
+			if ( ! pending?.length ) {
+				return;
+			}
+			// Take the queued reports and start a new queue, so each report is
+			// applied once instead of being replayed on every later flush.
+			pendingBlockVisibilityUpdatesPerRegistry.set( registry, [] );
 			const updates: Record< string, boolean > = {};
-			pendingBlockVisibilityUpdatesPerRegistry
-				// The observer queues the updates before scheduling this.
-				.get( registry )!
-				.forEach( ( [ id, isIntersecting ] ) => {
-					updates[ id ] = isIntersecting;
-				} );
+			pending.forEach( ( [ id, isIntersecting ] ) => {
+				updates[ id ] = isIntersecting;
+			} );
 			setBlockVisibility( updates );
 		}, [ registry ] ),
 		300,
@@ -221,9 +227,11 @@ function Items( {
 		order,
 		isZoomOut,
 		selectedBlocks,
+		selectionAncestor,
 		visibleBlocks,
 		ghostBlockName,
 		ghostBlockAttributes,
+		bodyPlaceholder,
 		shouldRenderAppender,
 	} = useSelect(
 		( select ) => {
@@ -231,6 +239,7 @@ function Items( {
 				getSettings,
 				getBlockOrder,
 				getSelectedBlockClientIds,
+				getBlockParents,
 				__unstableGetVisibleBlocks,
 				getTemplateLock,
 				getBlockEditingMode,
@@ -248,6 +257,7 @@ function Items( {
 				return {
 					order: _order,
 					selectedBlocks: EMPTY_ARRAY,
+					selectionAncestor: undefined,
 					visibleBlocks: EMPTY_SET,
 				};
 			}
@@ -300,15 +310,35 @@ function Items( {
 				hasAppender &&
 				! _isZoomOut();
 
+			// The block of this list that holds the selection, if the
+			// selection is deeper down in it. A client ID rather than the
+			// list of ancestors, which is a new array each time any block
+			// is inserted, moved or removed, and would re-render every
+			// block list.
+			const selectionAncestors: string[] = selectedBlockClientId
+				? getBlockParents( selectedBlockClientId )
+				: EMPTY_ARRAY;
+			// The ancestors run from the top level down, so this list's
+			// block is the one right after the list's own root block.
+			const rootIndex = rootClientId
+				? selectionAncestors.indexOf( rootClientId )
+				: -1;
+			const _selectionAncestor: string | undefined =
+				! rootClientId || rootIndex !== -1
+					? selectionAncestors[ rootIndex + 1 ]
+					: undefined;
+
 			return {
 				order: _order,
 				selectedBlocks: selectedBlockClientIds,
+				selectionAncestor: _selectionAncestor,
 				visibleBlocks: __unstableGetVisibleBlocks(),
 				isZoomOut: _isZoomOut(),
 				// The ghost is the block list's empty state: it renders
 				// whether or not the block is selected.
 				ghostBlockName: appenderAllowed ? _ghostBlockName : undefined,
 				ghostBlockAttributes: _ghostBlockAttributes,
+				bodyPlaceholder: getSettings().bodyPlaceholder,
 				shouldRenderAppender:
 					appenderAllowed &&
 					( hasCustomAppender ||
@@ -322,13 +352,21 @@ function Items( {
 	// One ghost per empty period: regenerated when the list empties again
 	// or the default block changes, stable in between so the client ID,
 	// and with it the DOM, survives materialization.
-	const ghostBlock = useMemo(
-		() =>
-			ghostBlockName
-				? createBlock( ghostBlockName, ghostBlockAttributes )
-				: null,
-		[ ghostBlockName, ghostBlockAttributes ]
-	);
+	// The empty post placeholder shows only while the ghost does: the
+	// inserted block keeps its own attributes, so the text is never saved.
+	const { ghostBlock, ghostAttributes } = useMemo( () => {
+		const block = ghostBlockName
+			? createBlock( ghostBlockName, ghostBlockAttributes )
+			: undefined;
+		return {
+			ghostBlock: block,
+			ghostAttributes: block && {
+				placeholder:
+					bodyPlaceholder && decodeEntities( bodyPlaceholder ),
+				...block.attributes,
+			},
+		};
+	}, [ ghostBlockName, ghostBlockAttributes, bodyPlaceholder ] );
 	const showGhost = !! ghostBlock;
 
 	const items = showGhost ? [ ...order, ghostBlock.clientId ] : order;
@@ -340,10 +378,16 @@ function Items( {
 					key={ clientId }
 					value={
 						// Only provide data asynchronously if the block is
-						// not visible, not selected, and not the ghost.
+						// not visible, not selected or holding the selection,
+						// and not the ghost. A block holding the selection
+						// may sync controlled inner blocks with an entity,
+						// which has to render every change it sends out:
+						// an undo that lands before a deferred render
+						// would otherwise go unnoticed.
 						clientId !== ghostBlock?.clientId &&
 						! visibleBlocks.has( clientId ) &&
-						! selectedBlocks.includes( clientId )
+						! selectedBlocks.includes( clientId ) &&
+						clientId !== selectionAncestor
 					}
 				>
 					{ isZoomOut && (
@@ -359,6 +403,11 @@ function Items( {
 						ghostBlock={
 							clientId === ghostBlock?.clientId
 								? ghostBlock
+								: undefined
+						}
+						ghostAttributes={
+							clientId === ghostBlock?.clientId
+								? ghostAttributes
 								: undefined
 						}
 					/>
