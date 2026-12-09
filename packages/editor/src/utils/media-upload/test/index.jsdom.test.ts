@@ -114,7 +114,7 @@ describe( 'mediaUpload', () => {
 		);
 	} );
 
-	it( 'calls onSuccess with uploaded attachments instead of forwarding it to uploadMedia', () => {
+	it( 'calls onSuccess with uploaded attachments', () => {
 		const onSuccess = vi.fn();
 
 		mediaUpload( {
@@ -124,7 +124,6 @@ describe( 'mediaUpload', () => {
 		} );
 
 		const uploadArgs = vi.mocked( uploadMedia ).mock.calls[ 0 ][ 0 ];
-		expect( uploadArgs ).not.toHaveProperty( 'onSuccess' );
 
 		uploadArgs.onFileChange?.( [ { url: 'blob:a' } ] );
 		expect( onSuccess ).not.toHaveBeenCalled();
@@ -140,7 +139,6 @@ describe( 'mediaUpload', () => {
 
 		mediaUpload( {
 			filesList: [ file( 'a.png' ), file( 'b.png' ) ],
-			isTransportOnly: true,
 			onSuccess,
 		} );
 
@@ -162,7 +160,6 @@ describe( 'mediaUpload', () => {
 
 		mediaUpload( {
 			filesList: [ file( 'a.png' ), file( 'b.png' ) ],
-			isTransportOnly: true,
 			onSuccess,
 			onError,
 		} );

@@ -144,12 +144,8 @@ export default function mediaUpload( {
 				);
 			}
 
-			// Unlock saving once all files have settled (no pending placeholders left).
-			if (
-				! isTransportOnly &&
-				! hasPendingFiles &&
-				entityFiles.length + failedCount >= filesList.length
-			) {
+			// Unlock saving once all files have been uploaded (all have IDs).
+			if ( ! isTransportOnly && entityFiles.length === files.length ) {
 				clearSaveLock();
 			}
 
