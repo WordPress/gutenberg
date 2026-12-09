@@ -146,7 +146,7 @@ export default function SearchEdit( {
 	const rawWidth = style?.dimensions?.width;
 	const widthStyle =
 		typeof rawWidth === 'string' && rawWidth && '0' !== rawWidth
-			? dimensionsProps.style?.width
+			? ( dimensionsProps.style?.width as string | undefined )
 			: undefined;
 
 	// The handles sit in an overlay rather than on the wrapper. re-resizable
@@ -154,22 +154,29 @@ export default function SearchEdit( {
 	// flow would overwrite whatever CSS resolved to. Measuring the wrapper and
 	// sizing the overlay to match keeps the handles in place without the box
 	// owning the width.
-	const [ wrapperBox, setWrapperBox ] = useState( null );
+	const [ wrapperBox, setWrapperBox ] = useState< {
+		width: number;
+		height: number;
+		minWidth?: number;
+		maxWidth?: number;
+	} | null >( null );
 	const observeWrapper = useResizeObserver(
 		( [ entry ] ) => {
-			const { offsetWidth, offsetHeight, parentElement } = entry.target;
-			const view = entry.target.ownerDocument.defaultView;
+			const wrapper = entry.target as HTMLElement;
+			const { offsetWidth, offsetHeight, parentElement } = wrapper;
+			const view = wrapper.ownerDocument.defaultView!;
 			// The width a percentage resolves against: the content box of the
 			// wrapper's containing block, which `clientWidth` overstates by the
 			// parent's horizontal padding.
-			const parentStyle = parentElement
-				? view.getComputedStyle( parentElement )
-				: null;
-			const containerWidth = parentStyle
-				? parentElement.clientWidth -
-					parseFloat( parentStyle.paddingLeft ) -
-					parseFloat( parentStyle.paddingRight )
-				: NaN;
+			let containerWidth = NaN;
+			if ( parentElement ) {
+				const { paddingLeft, paddingRight } =
+					view.getComputedStyle( parentElement );
+				containerWidth =
+					parentElement.clientWidth -
+					parseFloat( paddingLeft ) -
+					parseFloat( paddingRight );
+			}
 			// The overlay has to mirror the limits the wrapper will honour, not
 			// just its size, or a drag runs past them and the handle leaves the
 			// block. The resolved `min-width` already covers both the editor's
@@ -181,9 +188,7 @@ export default function SearchEdit( {
 			// handed that percentage as it is, because it resolves one against
 			// the overlay's parent, and here that parent is the very element
 			// being resized.
-			const computedMinWidth = view.getComputedStyle(
-				entry.target
-			).minWidth;
+			const computedMinWidth = view.getComputedStyle( wrapper ).minWidth;
 			const minWidth = computedMinWidth.endsWith( '%' )
 				? ( parseFloat( computedMinWidth ) / 100 ) * containerWidth
 				: parseFloat( computedMinWidth );
@@ -201,9 +206,11 @@ export default function SearchEdit( {
 
 	// Held while dragging so the wrapper follows the handle without writing an
 	// attribute on every pointer move.
-	const [ temporaryWidth, setTemporaryWidth ] = useState( null );
+	const [ temporaryWidth, setTemporaryWidth ] = useState< string | null >(
+		null
+	);
 
-	const setWidth = ( nextWidth ) => {
+	const setWidth = ( nextWidth: string ) => {
 		setAttributes( {
 			style: {
 				...style,
@@ -644,14 +651,14 @@ export default function SearchEdit( {
 							minWidth={ wrapperBox.minWidth }
 							maxWidth={ wrapperBox.maxWidth }
 							enable={ getResizableSides() }
-							onResizeStart={ () => toggleSelection( false ) }
+							onResizeStart={ () => toggleSelection!( false ) }
 							onResize={ ( event, direction, elt ) =>
 								setTemporaryWidth( `${ elt.offsetWidth }px` )
 							}
 							onResizeStop={ ( event, direction, elt ) => {
 								setWidth( `${ elt.offsetWidth }px` );
 								setTemporaryWidth( null );
-								toggleSelection( true );
+								toggleSelection!( true );
 							} }
 							showHandle
 						/>

@@ -1,12 +1,5 @@
-type SearchDeprecatedAttributes = {
-	width?: number;
-	widthUnit?: string;
-	style?: {
-		dimensions?: { width?: string };
-		[ key: string ]: unknown;
-	};
-	[ key: string ]: unknown;
-};
+import type { BlockDeprecation } from '@wordpress/blocks';
+import type { SearchAttributes } from './types';
 
 /**
  * The search block stored its width as a number plus a separate unit
@@ -22,7 +15,7 @@ type SearchDeprecatedAttributes = {
  *
  * @return Block attributes with the width moved under `style`.
  */
-const migrateWidth = ( attributes: SearchDeprecatedAttributes ) => {
+const migrateWidth = ( attributes: SearchAttributes ): SearchAttributes => {
 	const { width, widthUnit, ...otherAttributes } = attributes;
 
 	// A block that already carries a block support width keeps it. The server
@@ -55,7 +48,7 @@ const migrateWidth = ( attributes: SearchDeprecatedAttributes ) => {
 // `widthUnit` are still registered on the current block so the server can read
 // them from content that has not been re-saved yet, but the editor moves them
 // under `style.dimensions.width` on load.
-const v1 = {
+const v1: BlockDeprecation< SearchAttributes > = {
 	attributes: {
 		label: {
 			type: 'string',
@@ -141,8 +134,8 @@ const v1 = {
 		},
 		html: false,
 	},
-	migrate: migrateWidth,
-	isEligible( { width, widthUnit }: SearchDeprecatedAttributes ) {
+	migrate: ( attributes ) => migrateWidth( attributes as SearchAttributes ),
+	isEligible( { width, widthUnit } ) {
 		// Either attribute on its own is dead weight, so migrate to clear it.
 		return width !== undefined || widthUnit !== undefined;
 	},
