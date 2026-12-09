@@ -1,8 +1,4 @@
-import type {
-	BlockAttribute,
-	BlockDeprecation,
-	BlockSupports,
-} from '@wordpress/blocks';
+import type { BlockDeprecation } from '@wordpress/blocks';
 import metadata from './block.json';
 import type { LatestPostsAttributes, LatestPostsCategory } from './types';
 
@@ -65,7 +61,7 @@ const currentSupports = {
 	interactivity: {
 		clientNavigation: true,
 	},
-} as BlockSupports;
+};
 
 const legacyLayoutAttributes = {
 	postLayout: {
@@ -122,7 +118,7 @@ const deprecated: BlockDeprecation<
 >[] = [
 	{
 		attributes: {
-			...( metadata.attributes as Record< string, BlockAttribute > ),
+			...metadata.attributes,
 			...legacyLayoutAttributes,
 			categories: {
 				type: [ 'array', 'string' ],
@@ -136,7 +132,7 @@ const deprecated: BlockDeprecation<
 	},
 	{
 		attributes: {
-			...( metadata.attributes as Record< string, BlockAttribute > ),
+			...metadata.attributes,
 			categories: {
 				type: 'string',
 			},
