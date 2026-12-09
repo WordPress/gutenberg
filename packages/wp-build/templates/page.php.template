@@ -99,6 +99,32 @@ function {{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_preload_data() {
 		array( '/wp/v2/settings', 'OPTIONS' ),
 	);
 
+	$routes = {{PREFIX}}_get_{{PAGE_SLUG_UNDERSCORE}}_routes();
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated by {{PREFIX}}_match_route().
+	$current_path  = isset( $_GET['p'] ) && is_string( $_GET['p'] ) ? wp_unslash( $_GET['p'] ) : '/';
+	$route_match   = {{PREFIX}}_match_route( $routes, $current_path );
+	$matched_route = $route_match ? $route_match['route'] : null;
+	$route_params  = $route_match ? $route_match['params'] : array();
+
+	/**
+	 * Filters the REST API paths preloaded for this page.
+	 *
+	 * Each entry is either a string path (GET) or a `[ path, method ]` tuple.
+	 * Pages that know which requests their JS will issue on mount can add
+	 * them here so the responses are embedded in the initial HTML rather
+	 * than fetched over the network after hydration.
+	 *
+	 * @param array<string|string[]>    $preload_paths Paths to preload.
+	 * @param array<string, mixed>|null $matched_route Matched route definition, or null if no route matched.
+	 * @param array<string, string>     $route_params  Decoded path parameters extracted from the matched route.
+	 */
+	$preload_paths = apply_filters(
+		'{{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_preload_paths',
+		$preload_paths,
+		$matched_route,
+		$route_params
+	);
+
 	// Use rest_preload_api_request to gather the preloaded data
 	$preload_data = array_reduce(
 		$preload_paths,

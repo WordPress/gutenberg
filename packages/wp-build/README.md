@@ -391,6 +391,29 @@ Full-page mode takes over the entire admin screen with a custom sidebar:
 add_menu_page( 'Title', 'Menu', 'capability', 'my-admin-page', 'my_plugin_my_admin_page_render_page', 'icon', 20 );
 ```
 
+**Preloading REST API data:**
+
+Both page modes preload REST API responses via `rest_preload_api_request()` and expose a filter so you can append page- or route-specific paths:
+
+- `{prefix}_{page_slug}_preload_paths` (full-page mode)
+- `{prefix}_{page_slug}_wp_admin_preload_paths` (WP-Admin mode)
+
+The filter receives `( $preload_paths, $matched_route, $route_params )`, where `$matched_route` is the registered route array matched against `$_GET['p']` (or `null` when unmatched) and `$route_params` is an associative array of decoded path parameters (with trailing splat `$` exposed under `'*'`).
+
+```php
+add_filter(
+	'my_plugin_my_admin_page_wp_admin_preload_paths',
+	function ( $preload_paths, $matched_route, $route_params ) {
+		if ( $matched_route && '/items/$id' === $matched_route['path'] ) {
+			$preload_paths[] = '/my-plugin/v1/items/' . rawurlencode( $route_params['id'] );
+		}
+		return $preload_paths;
+	},
+	10,
+	3
+);
+```
+
 **Init Modules:**
 Init modules are JavaScript packages that execute during page initialization, after menu items and routes are registered and before the app renders. They're ideal for:
 

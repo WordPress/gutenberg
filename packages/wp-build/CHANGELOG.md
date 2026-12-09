@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Reduce bundle sizes containing CSS modules by transpiling each CSS module (`.module.css` or `.module.scss`) in `src` to its own file in `build` and `build-module`, such as `style.module.scss.mjs`. Before, each source file that imported a CSS module included its own copy of the CSS, which made bundles that include the package much larger. CSS modules now register their styles in the order of the import statements, the same as when the package is bundled from source. Before, a file registered its own styles after the styles of all the modules it imports ([#88017](https://github.com/WordPress/gutenberg/pull/88017)).
+-   Add route-aware REST preloading to generated admin pages: match `$_GET['p']` against registered routes on the server, add the `{prefix}_{page_slug}_preload_paths` filter to full-page screens, and pass `$matched_route` and `$route_params` to both `{prefix}_{page_slug}_preload_paths` and `{prefix}_{page_slug}_wp_admin_preload_paths`.
 
 ### Internal
 
