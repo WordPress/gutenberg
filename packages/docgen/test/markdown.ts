@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import markdown from '../lib/markdown';
 
 describe( 'Markdown output', () => {
-	let dir;
+	let dir: string;
 
 	afterEach( () => rmSync( dir, { recursive: true, force: true } ) );
 
