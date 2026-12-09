@@ -261,10 +261,10 @@
 	left: 50%;
 	transform: translateX(-50%);
 	padding: 2px $grid-unit-10;
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 	background: $gray-900;
 	color: $white;
-	font-family: $default-font;
+	font-family: var(--wpds-typography-font-family-body);
 	font-size: $helptext-font-size;
 	white-space: nowrap;
 
