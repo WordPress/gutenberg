@@ -99,7 +99,7 @@ describe( 'Markdown output', () => {
 				'<!-- END TOKEN(second) -->',
 			].join( '\n\n' ) + '\n'
 		);
-		const description = 'Read [guide] and [details].';
+		const description = 'Read [guide], [details], and [guide][details].';
 
 		markdown(
 			{ toToken: true, useToken: 'first', output: doc },
