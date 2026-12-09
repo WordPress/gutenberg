@@ -1,32 +1,17 @@
 import { useRender, mergeProps } from '@base-ui/react';
 import clsx from 'clsx';
-import { forwardRef, useId } from '@wordpress/element';
+import { forwardRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { type LinkProps } from './types';
 import resetStyles from '../utils/css/resets.module.css';
 import focusStyles from '../utils/css/focus.module.scss';
 import styles from './style.module.css';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
-
-/**
- * Whether a link with these props opens in a new tab. An explicit `target`
- * wins over `openInNewTab`: `"_blank"` always opens a new tab, and the
- * keywords for an existing browsing context never do. A named target opens
- * a new tab only when no browsing context has that name yet, and an empty
- * target follows a `<base target>`, so `openInNewTab` decides for both.
- */
-function getOpensInNewTab(
-	target: LinkProps[ 'target' ],
-	openInNewTab: boolean
-) {
-	if ( /^_blank$/i.test( target ?? '' ) ) {
-		return true;
-	}
-	if ( /^_(self|parent|top)$/i.test( target ?? '' ) ) {
-		return false;
-	}
-	return openInNewTab;
-}
+import {
+	getOpensInNewTab,
+	hasExplicitName,
+	useNewTabDescription,
+} from '../utils/new-tab';
 
 /**
  * A styled anchor element with support for semantic color tones and an
@@ -59,24 +44,16 @@ export const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 			target,
 			openInNewTab
 		);
-		const newTabNoticeId = useId();
-		// An explicit name replaces the content of the link, and the notice
-		// with it. The notice then describes the link instead.
-		const shouldDescribeNewTab =
-			shouldShowNewTabIndicator &&
-			!! (
-				props[ 'aria-label' ]?.trim() ||
-				props[ 'aria-labelledby' ]?.trim()
-			);
-		// `aria-describedby` takes precedence over `aria-description` and
-		// `title`, so the notice carries the description they would give.
-		// A present `aria-description`, even an empty one, replaces `title`.
-		const ariaDescription = ( props as { 'aria-description'?: string } )[
-			'aria-description'
-		];
-		const fallbackDescription = ariaDescribedBy?.trim()
-			? undefined
-			: ( ariaDescription ?? props.title )?.trim();
+		const isNewTabDescribed =
+			shouldShowNewTabIndicator && hasExplicitName( props );
+		const newTabDescription = useNewTabDescription( {
+			isDescribed: isNewTabDescribed,
+			'aria-describedby': ariaDescribedBy,
+			'aria-description': ( props as { 'aria-description'?: string } )[
+				'aria-description'
+			],
+			title: props.title,
+		} );
 		const element = useRender( {
 			render,
 			defaultTagName: 'a',
@@ -95,10 +72,7 @@ export const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 					className
 				),
 				target: target ?? ( openInNewTab ? '_blank' : undefined ),
-				'aria-describedby':
-					[ ariaDescribedBy, shouldDescribeNewTab && newTabNoticeId ]
-						.filter( Boolean )
-						.join( ' ' ) || undefined,
+				'aria-describedby': newTabDescription[ 'aria-describedby' ],
 				children: (
 					<>
 						{ shouldShowNewTabIndicator &&
@@ -112,12 +86,7 @@ export const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 						{ shouldShowNewTabIndicator && (
 							<span
 								className={ styles[ 'link-icon' ] }
-								// The description carries the notice then, and
-								// a name that includes the link's own content
-								// would repeat it.
-								aria-hidden={
-									shouldDescribeNewTab || undefined
-								}
+								aria-hidden={ isNewTabDescribed || undefined }
 								role="img"
 								aria-label={
 									/* translators: accessibility text */
@@ -125,18 +94,7 @@ export const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 								}
 							/>
 						) }
-						{ shouldDescribeNewTab && (
-							// Hidden, so that it is read only as the
-							// description that references it.
-							<span id={ newTabNoticeId } hidden>
-								{ fallbackDescription &&
-									`${ fallbackDescription } ` }
-								{
-									/* translators: accessibility text */
-									__( '(opens in a new tab)' )
-								}
-							</span>
-						) }
+						{ newTabDescription.notice }
 					</>
 				),
 			} ),

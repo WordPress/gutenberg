@@ -4,6 +4,11 @@ import { forwardRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
 import resetStyles from '../utils/css/resets.module.css';
+import {
+	getOpensInNewTab,
+	hasExplicitName,
+	useNewTabDescription,
+} from '../utils/new-tab';
 import styles from './style.module.scss';
 import { MenuItemContentContext } from './context';
 import { ItemContent, useItemContent } from './item';
@@ -30,11 +35,17 @@ const LinkItem = forwardRef< Element, LinkItemProps >( function MenuLinkItem(
 	},
 	ref
 ) {
-	const shouldShowNewTabIndicator =
-		openInNewTab || /^_blank$/i.test( target ?? '' );
+	const shouldShowNewTabIndicator = getOpensInNewTab( target, openInNewTab );
+	const isNewTabDescribed =
+		shouldShowNewTabIndicator &&
+		hasExplicitName( {
+			'aria-label': ariaLabel,
+			'aria-labelledby': ariaLabelledBy,
+		} );
 	const externalLinkIndicator = shouldShowNewTabIndicator ? (
 		<span
 			className={ styles[ 'external-link-indicator' ] }
+			aria-hidden={ isNewTabDescribed || undefined }
 			role="img"
 			aria-label={
 				/* translators: accessibility text */
@@ -55,12 +66,21 @@ const LinkItem = forwardRef< Element, LinkItemProps >( function MenuLinkItem(
 		labelTrailing: externalLinkIndicator,
 		shortcut,
 	} );
+	const newTabDescription = useNewTabDescription( {
+		isDescribed: isNewTabDescribed,
+		'aria-describedby': itemAriaProps[ 'aria-describedby' ],
+		'aria-description': ( props as { 'aria-description'?: string } )[
+			'aria-description'
+		],
+		title: props.title,
+	} );
 
 	return (
 		<_Menu.LinkItem
 			ref={ ref }
 			{ ...props }
 			{ ...itemAriaProps }
+			aria-describedby={ newTabDescription[ 'aria-describedby' ] }
 			rel={ rel }
 			target={ target ?? ( openInNewTab ? '_blank' : undefined ) }
 			className={ clsx(
@@ -80,6 +100,7 @@ const LinkItem = forwardRef< Element, LinkItemProps >( function MenuLinkItem(
 					{ contentChildren }
 				</ItemContent>
 			</MenuItemContentContext.Provider>
+			{ newTabDescription.notice }
 		</_Menu.LinkItem>
 	);
 } );
