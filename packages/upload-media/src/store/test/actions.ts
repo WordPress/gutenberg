@@ -1137,6 +1137,81 @@ describe( 'actions', () => {
 				);
 			} );
 
+			it( 'keeps the parent when the upload limit skips a sub-size before a later general failure', async () => {
+				const mediaDelete = vi.fn().mockResolvedValue( undefined );
+				const parentOnError = vi.fn();
+				unlock( registry.dispatch( uploadStore ) ).updateSettings( {
+					mediaDelete,
+				} );
+
+				const { parent, child } = setUpParentAndChild( {
+					parentOnError,
+				} );
+
+				// Add two more children so the upload-limit failure is not
+				// the last one to resolve.
+				for ( const imageSize of [ 'large', 'thumbnail' ] ) {
+					unlock( registry.dispatch( uploadStore ) ).addSideloadItem(
+						{
+							file: jpegFile,
+							parentId: parent.id,
+							additionalData: { post: 42, image_size: imageSize },
+						}
+					);
+				}
+
+				const childBySize = ( imageSize: string ) =>
+					unlock( registry.select( uploadStore ) )
+						.getAllItems()
+						.find(
+							( i: QueueItem ) =>
+								i.parentId === parent.id &&
+								i.additionalData?.image_size === imageSize
+						)!;
+
+				// A general failure first, then the upload limit skips a
+				// sub-size, then another general failure is the last one.
+				await registry.dispatch( uploadStore ).cancelItem(
+					child!.id,
+					new UploadError( {
+						code: ErrorCode.GENERAL,
+						message: 'first child failed',
+						file: jpegFile,
+					} )
+				);
+				await registry.dispatch( uploadStore ).cancelItem(
+					childBySize( 'large' ).id,
+					new UploadError( {
+						code: ErrorCode.SIZE_ABOVE_LIMIT,
+						message:
+							'large: This file exceeds the maximum upload size for this site.',
+						file: jpegFile,
+					} )
+				);
+				await registry.dispatch( uploadStore ).cancelItem(
+					childBySize( 'thumbnail' ).id,
+					new UploadError( {
+						code: ErrorCode.GENERAL,
+						message: 'last child failed',
+						file: jpegFile,
+					} )
+				);
+
+				// The size-limit skip must survive the later general
+				// failure, so the parent is kept rather than deleted.
+				expect( mediaDelete ).not.toHaveBeenCalled();
+				expect( parentOnError ).not.toHaveBeenCalled();
+				expect(
+					unlock( registry.select( uploadStore ) ).getItem(
+						parent.id
+					)?.subSizeError
+				).toEqual(
+					expect.objectContaining( {
+						code: ErrorCode.SIZE_ABOVE_LIMIT,
+					} )
+				);
+			} );
+
 			it( 'finalizes the kept attachment and warns that it is missing image sizes', async () => {
 				const mediaFinalize = vi.fn().mockResolvedValue( undefined );
 				const parentOnError = vi.fn();
