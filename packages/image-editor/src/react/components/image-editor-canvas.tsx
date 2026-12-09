@@ -443,8 +443,8 @@ function ImageEditorCanvasInner(
 			snapRotation
 		);
 		const minPixels = getMinCropPixels( displayScale );
-		// The consumer's minimum cannot exceed the largest crop the image
-		// allows, which a locked ratio makes smaller than the image.
+		// No minimum can exceed the largest crop the image allows, which a
+		// locked ratio makes smaller than the image.
 		const largest =
 			aspectRatio && aspectRatio > 0
 				? {
@@ -458,13 +458,13 @@ function ImageEditorCanvasInner(
 						),
 					}
 				: bbox;
-		const minWidth = Math.max(
-			minPixels,
-			Math.min( consumerMinWidth, largest.width )
+		const minWidth = Math.min(
+			Math.max( minPixels, consumerMinWidth ),
+			largest.width
 		);
-		const minHeight = Math.max(
-			minPixels,
-			Math.min( consumerMinHeight, largest.height )
+		const minHeight = Math.min(
+			Math.max( minPixels, consumerMinHeight ),
+			largest.height
 		);
 		// Zoomed in, the floor can exceed the view, as the crop itself can.
 		return {
