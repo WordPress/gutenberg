@@ -517,4 +517,17 @@ describe( 'Item', () => {
 			expect.stringContaining( 'Item.Chevron:' )
 		);
 	} );
+
+	it( 'warns when a content row shows a chevron', () => {
+		render(
+			<Item.ContentRow>
+				<Item.Label>Soft shadow</Item.Label>
+				<Item.Chevron />
+			</Item.ContentRow>
+		);
+
+		expect( warning ).toHaveBeenCalledWith(
+			expect.stringContaining( 'Item.Chevron:' )
+		);
+	} );
 } );

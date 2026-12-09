@@ -7,8 +7,9 @@ import { useRow } from './use-row';
 import type { ButtonRowProps } from './types';
 
 /**
- * A row that runs a command or opens a popup. The whole row is the button.
- * Controls in `Item.Actions` sit beside the button, not inside it.
+ * A row that runs a command, opens a popup, or opens a view in place. The
+ * whole row is the button. Controls in `Item.Actions` sit beside the
+ * button, not inside it.
  *
  * `className` and `style` go to the row. Everything else, including `ref`
  * and `render`, goes to the button.

@@ -8,8 +8,8 @@ import * as UsageGuidelinesStories from './usage-guidelines.story';
 
 ## Pick the row by what users can activate
 
--   **`Item.LinkRow`: the whole row takes users somewhere.** Add `Item.Chevron` to show it. For a new tab, set `openInNewTab`.
--   **`Item.ButtonRow`: the whole row runs a command or opens a popup.**
+-   **`Item.LinkRow`: the whole row takes users somewhere.** Add `Item.Chevron` to show it, unless the row has `Item.Actions`. For a new tab, set `openInNewTab`. The chevron then becomes the new-tab arrow, the only visible sign of the new tab, so a link row that opens a new tab needs `Item.Chevron` and no `Item.Actions`.
+-   **`Item.ButtonRow`: the whole row runs a command, opens a popup, or opens a view in place.** Add `Item.Chevron` only when it opens a view in place, such as a drill-down panel.
 -   **`Item.ContentRow`: only the controls in the row are interactive.** Use it for an on and off setting with a `Switch`. In a link or button row, a click just beside a small switch would run the row instead.
 
 The three rows end in `Row`, which keeps them apart from the parts that go inside them, such as `Item.Label`.
