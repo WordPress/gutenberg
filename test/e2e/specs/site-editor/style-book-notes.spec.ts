@@ -112,8 +112,12 @@ test.describe( 'Style Book notes', () => {
 		await page.getByRole( 'tab', { name: 'Text' } ).click();
 	}
 
+	// Scoped to the Text panel: the panel of the tab just left can stay in the
+	// DOM, and every panel holds an iframe with this name.
 	const styleBookFrame = ( page: Page ) =>
-		page.frameLocator( '[name="style-book-canvas"]' );
+		page
+			.getByRole( 'tabpanel', { name: 'Text' } )
+			.frameLocator( '[name="style-book-canvas"]' );
 
 	test( 'adds a note to an example and lists it under that example', async ( {
 		admin,
