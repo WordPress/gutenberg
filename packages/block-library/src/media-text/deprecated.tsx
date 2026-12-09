@@ -76,6 +76,16 @@ const migrateDefaultAlign = ( attributes: MediaTextDeprecatedAttributes ) => {
 	};
 };
 
+// Blocks saved before the aspect ratio support have no `is-aspect-ratio-aware`
+// class. The current version defaults `isAspectRatioAware` to `true`, so this
+// sets it to `false` explicitly, keeping their markup valid when reloaded.
+const migrateAspectRatioAware = (
+	attributes: MediaTextDeprecatedAttributes
+) => ( {
+	...attributes,
+	isAspectRatioAware: false,
+} );
+
 const v0Attributes = {
 	align: {
 		type: 'string',
@@ -658,6 +668,7 @@ const v7 = {
 			</div>
 		);
 	},
+	migrate: migrateAspectRatioAware,
 };
 
 // Version with wide as the default alignment.
@@ -771,7 +782,7 @@ const v6 = {
 			</div>
 		);
 	},
-	migrate: migrateDefaultAlign,
+	migrate: compose( migrateDefaultAlign, migrateAspectRatioAware ),
 	isEligible(
 		attributes: MediaTextDeprecatedAttributes,
 		_innerBlocks: Block[],
@@ -911,7 +922,7 @@ const v5 = {
 			</div>
 		);
 	},
-	migrate: migrateDefaultAlign,
+	migrate: compose( migrateDefaultAlign, migrateAspectRatioAware ),
 };
 
 // Version with CSS grid
@@ -1009,7 +1020,7 @@ const v4 = {
 			</div>
 		);
 	},
-	migrate: migrateDefaultAlign,
+	migrate: compose( migrateDefaultAlign, migrateAspectRatioAware ),
 };
 
 // Version with ad-hoc color attributes
@@ -1067,7 +1078,11 @@ const v3 = {
 			type: 'object',
 		},
 	},
-	migrate: compose( migrateCustomColors, migrateDefaultAlign ),
+	migrate: compose(
+		migrateCustomColors,
+		migrateDefaultAlign,
+		migrateAspectRatioAware
+	),
 	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
 			backgroundColor,
@@ -1191,7 +1206,11 @@ const v2 = {
 			type: 'object',
 		},
 	},
-	migrate: compose( migrateCustomColors, migrateDefaultAlign ),
+	migrate: compose(
+		migrateCustomColors,
+		migrateDefaultAlign,
+		migrateAspectRatioAware
+	),
 	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
 			backgroundColor,
@@ -1284,7 +1303,7 @@ const v1 = {
 			attribute: 'src',
 		},
 	},
-	migrate: migrateDefaultAlign,
+	migrate: compose( migrateDefaultAlign, migrateAspectRatioAware ),
 	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
 			backgroundColor,
