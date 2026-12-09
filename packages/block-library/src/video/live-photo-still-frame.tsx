@@ -11,18 +11,15 @@ import { Stack } from '@wordpress/ui';
  */
 const LIVE_PHOTO_STILL = 'live_photo_still';
 
-type StillImage = {
-	id: number;
-	source_url: string;
-};
-
 type LivePhotoStillFrameProps = {
 	/** URL of the motion companion video. */
 	src: string;
 	/** URL of the still frame the block currently rests on. */
 	poster?: string;
-	/** The image attachment the motion belongs to. */
-	stillImage: StillImage;
+	/** ID of the image attachment the motion belongs to. */
+	attachmentId: number;
+	/** URL of that attachment, the still frame the sequence was uploaded with. */
+	stillUrl: string;
 	/** Receives the URL of the newly chosen still frame. */
 	onChange: ( poster: string ) => void;
 };
@@ -80,7 +77,7 @@ async function captureFrame(
  * @param props Component props.
  */
 export default function LivePhotoStillFrame( props: LivePhotoStillFrameProps ) {
-	const { src, poster, stillImage, onChange } = props;
+	const { src, poster, attachmentId, stillUrl, onChange } = props;
 	const preview = useRef< HTMLVideoElement >( null );
 	const [ duration, setDuration ] = useState( 0 );
 	const [ position, setPosition ] = useState( 0 );
@@ -88,11 +85,8 @@ export default function LivePhotoStillFrame( props: LivePhotoStillFrameProps ) {
 	const { createErrorNotice } = useDispatch( noticesStore );
 
 	// Companion files sit next to the image they belong to.
-	const directory = stillImage.source_url.slice(
-		0,
-		stillImage.source_url.lastIndexOf( '/' ) + 1
-	);
-	const baseName = stillImage.source_url
+	const directory = stillUrl.slice( 0, stillUrl.lastIndexOf( '/' ) + 1 );
+	const baseName = stillUrl
 		.slice( directory.length )
 		.replace( /\.[^.]+$/, '' );
 
@@ -113,12 +107,12 @@ export default function LivePhotoStillFrame( props: LivePhotoStillFrameProps ) {
 			body.append( 'convert_format', 'false' );
 
 			const subSize = await apiFetch< { file: string } >( {
-				path: `/wp/v2/media/${ stillImage.id }/sideload`,
+				path: `/wp/v2/media/${ attachmentId }/sideload`,
 				method: 'POST',
 				body,
 			} );
 			await apiFetch( {
-				path: `/wp/v2/media/${ stillImage.id }/finalize`,
+				path: `/wp/v2/media/${ attachmentId }/finalize`,
 				method: 'POST',
 				data: { sub_sizes: [ subSize ] },
 			} );
@@ -181,11 +175,11 @@ export default function LivePhotoStillFrame( props: LivePhotoStillFrameProps ) {
 					>
 						{ __( 'Use this frame' ) }
 					</Button>
-					{ !! poster && poster !== stillImage.source_url && (
+					{ !! poster && poster !== stillUrl && (
 						<Button
 							__next40pxDefaultSize
 							variant="tertiary"
-							onClick={ () => onChange( stillImage.source_url ) }
+							onClick={ () => onChange( stillUrl ) }
 							disabled={ isSaving }
 							accessibleWhenDisabled
 						>

@@ -1,5 +1,8 @@
 import type { ComponentProps } from 'react';
-import type { Button, DistributiveOmit } from '@wordpress/components';
+import type {
+	Button as WCButton,
+	DistributiveOmit,
+} from '@wordpress/components';
 import type { Preset } from '../preset-input-control/types';
 
 /**
@@ -70,7 +73,7 @@ export interface BorderRadiusControlProps {
  * look and label.
  */
 export type BorderRadiusLinkedButtonProps = DistributiveOmit<
-	ComponentProps< typeof Button >,
+	ComponentProps< typeof WCButton >,
 	'className' | 'size' | 'icon' | 'iconSize' | 'label'
 > & {
 	isLinked: boolean;

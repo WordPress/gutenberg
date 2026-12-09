@@ -1,5 +1,8 @@
 import { __ } from '@wordpress/i18n';
-import { Popover as WCPopover, Button } from '@wordpress/components';
+import {
+	Popover as WCPopover,
+	Button as WCButton,
+} from '@wordpress/components';
 import { closeSmall } from '@wordpress/icons';
 import { type PostEditorAwarenessState } from '@wordpress/core-data';
 import { speak } from '@wordpress/a11y';
@@ -61,7 +64,7 @@ export function CollaboratorsList( {
 						<span>{ activeCollaborators.length }</span>
 					</div>
 					<div className="editor-collaborators-presence__list-header-action">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							icon={ closeSmall }
 							iconSize={ 24 }

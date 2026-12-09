@@ -15,7 +15,7 @@ import {
 	Placeholder,
 	Spinner as WCSpinner,
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { VisuallyHidden } from '@wordpress/ui';
 import { reset as resetIcon } from '@wordpress/icons';
@@ -185,9 +185,9 @@ function InspectorImagePreviewItem( {
 	};
 
 	return as === 'button' ? (
-		<Button __next40pxDefaultSize { ...restToggleProps }>
+		<WCButton __next40pxDefaultSize { ...restToggleProps }>
 			{ renderPreviewContent() }
-		</Button>
+		</WCButton>
 	) : (
 		renderPreviewContent()
 	);
@@ -213,7 +213,7 @@ function BackgroundControlsPanel( {
 	}
 
 	// `getFilename` returns nothing for a missing URL.
-	const imgLabel = label || getFilename( imgUrl as string ) || __( 'Image' );
+	const imgLabel = label || getFilename( imgUrl ) || __( 'Image' );
 
 	return (
 		<Dropdown
@@ -240,7 +240,7 @@ function BackgroundControlsPanel( {
 							onToggleCallback={ onToggleCallback }
 						/>
 						{ onReset && (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								label={ __( 'Reset' ) }
 								className="block-editor-global-styles-background-panel__reset"
@@ -427,7 +427,7 @@ function BackgroundImageControls( {
 	// an inherited image stores the `'none'` sentinel string.
 	const currentURL = /^https?:\/\//.test( rawURL ?? '' ) ? rawURL : undefined;
 	// `getFilename` returns nothing for a missing URL.
-	const imgLabel = title || getFilename( url as string ) || __( 'Image' );
+	const imgLabel = title || getFilename( url ) || __( 'Image' );
 
 	return (
 		<div className="block-editor-global-styles-background-panel__image-tools-panel-item">
@@ -453,7 +453,7 @@ function BackgroundImageControls( {
 					/>
 				}
 				renderToggle={ ( props ) => (
-					<Button { ...props } __next40pxDefaultSize />
+					<WCButton { ...props } __next40pxDefaultSize />
 				) }
 				onError={ onUploadError }
 				onReset={ () => {

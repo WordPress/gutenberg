@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Add `is_block_theme` to the `Theme` entity type. The REST API already returns it ([#88080](https://github.com/WordPress/gutenberg/pull/88080)).
+-   `useEntityRecord`: Make the `recordId` argument optional for keyless entities, such as `root/site` ([#88262](https://github.com/WordPress/gutenberg/pull/88262)).
+
+### Bug Fixes
+
+-   `getEntityRecord`: Don't request the entity configs when no entity name is given, such as when a Cover block outside a post reads the featured image ([#87388](https://github.com/WordPress/gutenberg/pull/87388)).
+-   `getRevisions` and `getRevision`: Fix the return types to use revision records (`PostRevision | GlobalStylesRevision`) instead of nested revision state maps ([#88349](https://github.com/WordPress/gutenberg/pull/88349)).
+
+## 9.3.0 (2026-12-02)
+
+### Deprecations
+
+-   `useResourcePermissions`: Deprecate the `status`, `isResolving` and `hasResolved` return values; use the `canUser` selector with `useSelect` instead ([#87457](https://github.com/WordPress/gutenberg/pull/87457)).
+
 ### Bug Fixes
 
 -   Footnotes: Skip items in the `footnotes` post meta that aren't footnotes, such as `null`, instead of throwing, which stopped the post from saving ([#86715](https://github.com/WordPress/gutenberg/pull/86715)).
@@ -12,6 +28,7 @@
 
 ### Internal
 
+-   Remove the `memize` dependency ([#87457](https://github.com/WordPress/gutenberg/pull/87457)).
 -   Update `uuid` dependency to 14.0.3 ([#87242](https://github.com/WordPress/gutenberg/pull/87242)).
 
 ## 9.2.0 (2026-11-18)

@@ -15,7 +15,7 @@
  * Runs before the default priority so sites can still turn it back on with
  * their own `block_editor_settings_all` filter.
  *
- * @see https://github.com/WordPress/gutenberg/issues/84831
+ * @link https://github.com/WordPress/gutenberg/issues/84831
  *
  * @param array $settings Block editor settings.
  * @return array Filtered block editor settings.

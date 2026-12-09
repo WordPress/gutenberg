@@ -50,7 +50,7 @@ type AttachmentRecord = {
  * @return Attributes to spread into the converted block.
  */
 export function getCarriedMotionConversionAttributes(
-	attributes: CarriedAttributes
+	attributes: CarriedAttributes & Record< string, unknown >
 ): CarriedAttributes {
 	const { align, anchor, className, style } = attributes;
 	const margin = style?.spacing?.margin;

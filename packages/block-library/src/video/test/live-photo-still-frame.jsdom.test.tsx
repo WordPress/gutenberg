@@ -53,7 +53,8 @@ function renderPicker( props: { poster?: string } = {} ) {
 		createElement( LivePhotoStillFrame, {
 			src: 'https://example.com/wp-content/uploads/2026/09/live.mp4',
 			poster: STILL_IMAGE.source_url,
-			stillImage: STILL_IMAGE,
+			attachmentId: STILL_IMAGE.id,
+			stillUrl: STILL_IMAGE.source_url,
 			onChange,
 			...props,
 		} )

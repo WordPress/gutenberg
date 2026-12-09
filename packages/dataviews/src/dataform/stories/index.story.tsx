@@ -42,6 +42,12 @@ export const LayoutCard = {
 			description: 'The heading level of the card titles.',
 			options: [ 1, 2, 3, 4, 5, 6 ],
 		},
+		descriptionVisibility: {
+			control: { type: 'select' },
+			description:
+				'When the card descriptions are visible: only while the card is open, or always, in the header.',
+			options: [ 'when-open', 'always' ],
+		},
 	},
 	args: {
 		withHeader: true,
