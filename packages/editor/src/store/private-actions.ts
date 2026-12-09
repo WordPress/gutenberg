@@ -22,12 +22,10 @@ import {
 	getDeviceTypeByCanvasWidth,
 	VIEWPORT_STATE_BY_DEVICE_TYPE,
 } from '../utils/device-type';
-import { withoutSuggestPostEditGuard } from './suggest-post-edit-guard';
 import { isSuggestIntentAvailable } from '../components/suggestion-mode/gate';
 import { unlock } from '../lock-unlock';
 import type {
 	EditorThunkArgs,
-	PostFieldProposal,
 	PostRecord,
 	RestorableFields,
 	TemplateItem,
@@ -1181,53 +1179,6 @@ export const restoreRevision =
 					],
 				} ),
 			}
-		);
-	};
-
-/**
- * Hold a post field proposal made while suggesting.
- *
- * @param id       Proposal id: the post field, or `meta.<key>`.
- * @param proposal `{ attribute, key?, baseline, proposed }`.
- * @return Action object.
- */
-export function setPostFieldProposal(
-	id: string,
-	proposal: PostFieldProposal
-) {
-	return { type: 'SET_POST_FIELD_PROPOSAL', id, proposal };
-}
-
-/**
- * Drop a post field proposal, once it is resolved.
- *
- * @param id Proposal id.
- * @return Action object.
- */
-export function clearPostFieldProposal( id: string ) {
-	return { type: 'CLEAR_POST_FIELD_PROPOSAL', id };
-}
-
-/**
- * Apply post edits a reviewer accepted from a suggestion. They reach the
- * post even while suggesting: the Suggestion mode guard is what refuses
- * every other post-level edit, and accepting is the decision it waits for.
- *
- * @param edits Post edits.
- */
-export const applyPostFieldSuggestion =
-	( edits: Record< string, unknown > ) =>
-	( { select, registry }: EditorThunkArgs ) => {
-		const { id, type } = select.getCurrentPost();
-		withoutSuggestPostEditGuard( () =>
-			registry
-				.dispatch( coreStore )
-				.editEntityRecord(
-					'postType',
-					type as string,
-					id as string | number,
-					edits
-				)
 		);
 	};
 

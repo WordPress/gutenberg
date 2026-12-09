@@ -34,7 +34,6 @@ import {
 import { AUTOSAVE_RETRY_SLOT, EDITOR_INTENT_SUGGEST } from './constants';
 import {
 	classifySuggestedPostEdits,
-	getPostFieldProposalId,
 	stripSuggestedPostSave,
 } from './suggest-post-edits';
 import {
@@ -299,7 +298,7 @@ export function setEditedPost(
  */
 export const editPost =
 	( edits: Record< string, unknown >, options?: Record< string, unknown > ) =>
-	( { select, dispatch, registry }: EditorThunkArgs ) => {
+	( { select, registry }: EditorThunkArgs ) => {
 		const { id, type } = select.getCurrentPost();
 		let nextEdits = edits;
 
@@ -313,60 +312,23 @@ export const editPost =
 		 * reach the post through this action. See issue #73411 (F-15).
 		 */
 		if ( select.getEditorIntent() === EDITOR_INTENT_SUGGEST ) {
-			const { passthrough, proposals, refused } =
-				classifySuggestedPostEdits( edits, {
-					// A proposal's full value: a terms proposal can hold
-					// new terms `getEditedPostAttribute` leaves out.
-					getCurrentValue: ( key ) =>
-						key !== 'meta' && select.getPostFieldProposals()[ key ]
-							? select.getPostFieldProposals()[ key ].proposed
-							: select.getEditedPostAttribute( key ),
-					isProposable: ( attribute, key ) =>
-						select.isProposablePostField( attribute, key ),
-				} );
+			const { passthrough, refused } = classifySuggestedPostEdits(
+				edits,
+				{ getCurrentValue: select.getEditedPostAttribute }
+			);
+			/*
+			 * Refuse the whole call, not just the locked key. A status
+			 * edit rarely travels alone - `PostVisibility` pairs it with
+			 * `password`, scheduling pairs it with `date` - and applying
+			 * the companion while dropping the status leaves the post in
+			 * a state nobody asked for: switching a published post to
+			 * Private while suggesting would strip its password and keep
+			 * it published. Content still passes (`passthrough` holds
+			 * nothing else), so a stray locked key never costs the user
+			 * their block edits.
+			 */
 			if ( refused.length ) {
 				announceSuggestRefusal( registry, refused );
-				/*
-				 * Refuse the whole call, not just the locked key. A status
-				 * edit rarely travels alone - `PostVisibility` pairs it with
-				 * `password`, scheduling pairs it with `date` - and applying
-				 * the companion while dropping the status leaves the post in
-				 * a state nobody asked for: switching a published post to
-				 * Private while suggesting would strip its password and keep
-				 * it published. Content still passes (`passthrough` holds
-				 * nothing else), so a stray locked key never costs the user
-				 * their block edits.
-				 */
-			} else {
-				/*
-				 * A proposal keeps the value the field had when it was first
-				 * proposed as its baseline, so revising a proposal never
-				 * moves what the reviewer compares against.
-				 */
-				for ( const { attribute, key, value } of proposals ) {
-					const proposalId = getPostFieldProposalId( attribute, key );
-					const existing =
-						select.getPostFieldProposals()[ proposalId ];
-					dispatch.setPostFieldProposal( proposalId, {
-						attribute,
-						...( key ? { key } : {} ),
-						// A proposal restored from its note keeps the link,
-						// so the note is updated rather than duplicated.
-						...( existing?.commentId
-							? {
-									commentId: existing.commentId,
-									noteValue: existing.noteValue,
-								}
-							: {} ),
-						baseline: existing
-							? existing.baseline
-							: select.getPostFieldValueWithoutProposals(
-									attribute,
-									key
-								),
-						proposed: value,
-					} );
-				}
 			}
 			nextEdits = passthrough;
 			if ( ! Object.keys( nextEdits ).length ) {
