@@ -91,6 +91,15 @@ When designing props for a new component:
 
 -   Provide a `@default` JSDoc tag for the uncontrolled prop when there is a sensible default.
 
+### Code examples in JSDoc
+
+Storybook stories are the main source of usage examples, and the Design System MCP reads them too. Do not put code examples in component or prop JSDoc, except in these cases:
+
+-   The entry point of a component can show one short usage example. The entry point is a standalone component such as `Avatar`, or the `.Root` of a compound component such as `Card.Root`.
+-   A subcomponent or prop can show an example for a pattern that is easy to get wrong and hard to find in the stories. For example, `Dialog.Title` shows how to hide the title visually with `VisuallyHidden`.
+
+Do not add an example that only repeats what the stories show, such as one example for each part of a compound component.
+
 ### Component status
 
 When you change a component's Storybook `parameters.componentStatus.status` or its public export, check the `@wordpress/ui` entry in the [`use-recommended-components`](../eslint-plugin/docs/rules/use-recommended-components.md) ESLint rule. `recommended` components belong in `allowed`, `use-with-caution` components in `caution`, and other statuses in neither.
