@@ -601,7 +601,7 @@ export function getGridItemMeasurements(
 		if ( childClientId === srcClientId ) {
 			src = { pixelRect, rect };
 		} else {
-			siblings.push( { pixelRect, rect } );
+			siblings.push( { clientId: childClientId, pixelRect, rect } );
 		}
 	}
 	return { columnTracks, rowTracks, siblings, src };

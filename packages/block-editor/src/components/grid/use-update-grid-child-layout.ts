@@ -43,7 +43,7 @@ export type GridChildChange = GridStyleLayout | GridChildStyleChange;
  *
  * @return Whether the edit turns stacking off.
  */
-function isUnstackingEdit(
+export function isUnstackingEdit(
 	selectedState: BlockStyleState,
 	gridAttributes: GridBlockAttributes | null | undefined
 ): boolean {
