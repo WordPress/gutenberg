@@ -136,7 +136,7 @@ describe( 'Markdown output', () => {
 	it.each( [
 		[ '--to-section', { toSection: 'API' } ],
 		[ '--to-token', { toToken: true, useToken: 'api' } ],
-	] )( 'preserves GitHub alerts with %s', ( _, options ) => {
+	] )( 'preserves GitHub alerts after a BOM with %s', ( _, options ) => {
 		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
 		const doc = join( dir, 'README.md' );
 		const alert = '> [!NOTE]\n> Keep **this** alert.';
@@ -144,7 +144,7 @@ describe( 'Markdown output', () => {
 		writeFileSync(
 			doc,
 			[
-				alert,
+				`\uFEFF${ alert }`,
 				'## API',
 				'<!-- START TOKEN(api) -->',
 				'<!-- END TOKEN(api) -->',

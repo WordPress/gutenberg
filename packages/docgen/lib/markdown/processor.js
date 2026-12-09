@@ -5,6 +5,8 @@ const githubAlertMarker =
 	/^>[ \t]*\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?=\r|\n|$)/i;
 
 const markGitHubAlerts = ( tree, markdown ) => {
+	// Remark positions exclude the leading BOM.
+	const source = markdown.replace( /^\uFEFF/, '' );
 	for ( const node of tree.children ) {
 		if (
 			node.type !== 'blockquote' ||
@@ -14,11 +16,11 @@ const markGitHubAlerts = ( tree, markdown ) => {
 		}
 
 		// An escaped marker has the same parsed text as an alert marker.
-		const source = markdown.slice(
+		const quote = source.slice(
 			node.position.start.offset,
 			node.position.end.offset
 		);
-		const marker = githubAlertMarker.exec( source );
+		const marker = githubAlertMarker.exec( quote );
 		if ( marker ) {
 			node.type = 'githubAlert';
 			node.marker = marker[ 0 ];
