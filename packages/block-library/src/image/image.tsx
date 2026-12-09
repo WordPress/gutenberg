@@ -789,7 +789,7 @@ export default function Image( {
 				key={ selectedStyleStateKey }
 				panelId={ clientId }
 				value={ { scale: activeScale } }
-				onChange={ ( { scale: newScale } ) => {
+				onChange={ ( { scale: newScale }: ImageDimensionsChange ) => {
 					setDimensionAttributes( { scale: newScale } );
 				} }
 				defaultScale="cover"
