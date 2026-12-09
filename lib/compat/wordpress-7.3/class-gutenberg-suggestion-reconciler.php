@@ -29,6 +29,8 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 	 *   - another author's pending suggestion whose anchor this write removed
 	 *     becomes `outdated` rather than being lost. The saver's own pending
 	 *     notes are left to the editor's note collector.
+	 * - `wp_after_insert_post` finalizes post-field suggestions (title, terms,
+	 *   meta, featured image), since REST writes terms and meta after the row.
 	 *
 	 * A proposal already in anchor form (a plugin, the classic editor or the
 	 * code editor sending the stored content back) keeps what its note stores.
@@ -64,11 +66,20 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		private static $revisions = array();
 
 		/**
+		 * Posts whose pending write found no provisional decision, so the
+		 * post-field phase of that write need not ask again.
+		 *
+		 * @var array<int, true>
+		 */
+		private static $undecided = array();
+
+		/**
 		 * Hooks the pass.
 		 */
 		public static function register(): void {
 			add_filter( 'wp_insert_post_data', array( __CLASS__, 'transform' ), 999, 4 );
 			add_action( 'wp_insert_post', array( __CLASS__, 'commit' ), 1 );
+			add_action( 'wp_after_insert_post', array( __CLASS__, 'finalize_post_fields' ), 10, 3 );
 			add_action( 'wp_restore_post_revision', array( __CLASS__, 'reseed_from_revision' ), 10, 2 );
 			add_action( 'registered_post_type', array( __CLASS__, 'register_rest_filter' ) );
 			foreach ( get_post_types() as $post_type ) {
@@ -163,8 +174,10 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 			if ( $post_id <= 0 ) {
 				return $data;
 			}
+			unset( self::$undecided[ $post_id ] );
 			$previous = (string) get_post_field( 'post_content', $post_id, 'raw' );
 			if ( ! Gutenberg_Suggestion_Content::may_carry_proposals( $previous ) && ! Gutenberg_Suggestion_Content::may_carry_proposals( $incoming ) && ! self::has_provisional_notes( $post_id ) ) {
+				self::$undecided[ $post_id ] = true;
 				return $data;
 			}
 
@@ -333,7 +346,8 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 				$raw              = get_comment_meta( $note_id, '_wp_suggestion', true );
 				$payload          = json_decode( is_string( $raw ) ? $raw : '', true );
 				$kind             = self::anchor_kind( $payload );
-				if ( null === $kind ) {
+				// Post-field suggestions have no anchor; see `finalize_post_fields()`.
+				if ( null === $kind || 'post' === $kind ) {
 					continue;
 				}
 				$status = self::status_of( $note_id );
@@ -351,6 +365,98 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 					! isset( $after[ $note_id ][ $kind ] ) &&
 					( 0 === $user_id || (int) $note->user_id !== $user_id )
 				) {
+					self::resolve( $note_id, 'outdated', $user_id );
+				}
+			}
+		}
+
+		/**
+		 * Finalizes provisional post-field decisions once the post holds them.
+		 *
+		 * Runs on `wp_after_insert_post`, which a REST write fires only after it
+		 * has saved the post's terms, meta and featured image.
+		 *
+		 * @param int     $post_id Post ID.
+		 * @param WP_Post $post    Post.
+		 * @param bool    $update  Whether this is an update. A new post has no notes.
+		 */
+		public static function finalize_post_fields( $post_id, $post, $update = true ): void {
+			$undecided = isset( self::$undecided[ $post_id ] );
+			unset( self::$undecided[ $post_id ] );
+			if ( ! $update || $undecided ) {
+				return;
+			}
+			if ( ! self::is_enabled() || ! $post instanceof WP_Post || 'revision' === $post->post_type || ! self::post_type_supports_notes( $post->post_type ) ) {
+				return;
+			}
+			if ( ! self::saver_can_change_notes( $post_id ) || ! self::has_provisional_notes( $post_id ) ) {
+				return;
+			}
+			$notes   = get_comments(
+				array(
+					'post_id'    => $post_id,
+					'type'       => 'note',
+					'parent'     => 0,
+					'status'     => 'hold',
+					'number'     => 0,
+					'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_query
+						array(
+							'key'     => '_wp_suggestion_status',
+							'value'   => gutenberg_get_provisional_suggestion_statuses(),
+							'compare' => 'IN',
+						),
+					),
+				)
+			);
+			$post    = get_post( $post_id );
+			$applied = false;
+			foreach ( $notes as $note ) {
+				$note_id = (int) $note->comment_ID;
+				$raw     = get_comment_meta( $note_id, '_wp_suggestion', true );
+				$payload = json_decode( is_string( $raw ) ? $raw : '', true );
+				if ( ! is_array( $payload ) || 'post' !== self::anchor_kind( $payload ) ) {
+					continue;
+				}
+				$status = self::status_of( $note_id );
+				if ( 'rejected-unsaved' === $status || ( $post instanceof WP_Post && self::post_holds_proposal( $post, $payload ) ) ) {
+					self::resolve( $note_id, 'applied-unsaved' === $status ? 'applied' : 'rejected', get_current_user_id() );
+					$applied = $applied || 'applied-unsaved' === $status;
+				}
+			}
+			if ( $applied && $post instanceof WP_Post ) {
+				self::outdate_held_post_field_proposals( $post );
+			}
+		}
+
+		/**
+		 * Marks `outdated` another author's pending post-field suggestion that
+		 * an accepted one left with nothing to change: the post already holds
+		 * every value it proposes. The saver's own notes are left to the editor,
+		 * as on the content save pass.
+		 *
+		 * @param WP_Post $post Post.
+		 */
+		private static function outdate_held_post_field_proposals( WP_Post $post ): void {
+			$user_id = get_current_user_id();
+			$pending = get_comments(
+				array(
+					'post_id'      => $post->ID,
+					'type'         => 'note',
+					'parent'       => 0,
+					'status'       => 'hold',
+					'meta_key'     => '_wp_suggestion', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_query_meta_key
+					'meta_compare' => 'EXISTS',
+					'number'       => 0,
+				)
+			);
+			foreach ( $pending as $note ) {
+				$note_id = (int) $note->comment_ID;
+				if ( 'pending' !== self::status_of( $note_id ) || ( 0 !== $user_id && (int) $note->user_id === $user_id ) ) {
+					continue;
+				}
+				$raw     = get_comment_meta( $note_id, '_wp_suggestion', true );
+				$payload = json_decode( is_string( $raw ) ? $raw : '', true );
+				if ( is_array( $payload ) && 'post' === self::anchor_kind( $payload ) && self::post_holds_proposal( $post, $payload ) ) {
 					self::resolve( $note_id, 'outdated', $user_id );
 				}
 			}
@@ -754,8 +860,8 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 
 		/**
 		 * The anchor kind a note's payload is held by, matching the editor's
-		 * note collector: `inline`, a structural marker type, or
-		 * `pending-attributes` for an attribute proposal.
+		 * note collector: `inline`, a structural marker type, `pending-attributes`
+		 * for an attribute proposal, or `post` for a post field (no anchor).
 		 *
 		 * @param mixed $payload Decoded `_wp_suggestion` payload.
 		 * @return string|null Anchor kind, or null for an unreadable payload.
@@ -783,7 +889,112 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 			if ( in_array( 'inline-suggestion', $types, true ) ) {
 				return 'inline';
 			}
+			if ( in_array( 'post-attribute-set', $types, true ) ) {
+				return 'post';
+			}
 			return 'pending-attributes';
+		}
+
+		/**
+		 * Whether a post holds every value a post-field suggestion proposes.
+		 *
+		 * @param WP_Post      $post    Post.
+		 * @param array<mixed> $payload Decoded payload.
+		 * @return bool
+		 */
+		private static function post_holds_proposal( $post, $payload ) {
+			if ( ! isset( $payload['operations'] ) || ! is_array( $payload['operations'] ) ) {
+				return false;
+			}
+			$fields = array(
+				'title'   => 'post_title',
+				'excerpt' => 'post_excerpt',
+				'slug'    => 'post_name',
+			);
+			$found  = false;
+			foreach ( $payload['operations'] as $operation ) {
+				if ( ! is_array( $operation ) || ! isset( $operation['type'], $operation['attribute'] ) || 'post-attribute-set' !== $operation['type'] || ! array_key_exists( 'after', $operation ) ) {
+					continue;
+				}
+				$found     = true;
+				$attribute = $operation['attribute'];
+				$after     = $operation['after'];
+				if ( ! is_string( $attribute ) ) {
+					return false;
+				}
+				if ( isset( $fields[ $attribute ] ) ) {
+					if ( ! is_string( $after ) || $post->{ $fields[ $attribute ] } !== $after ) {
+						return false;
+					}
+					continue;
+				}
+				if ( 'featured_media' === $attribute ) {
+					if ( (int) get_post_thumbnail_id( $post ) !== ( is_scalar( $after ) ? (int) $after : 0 ) ) {
+						return false;
+					}
+					continue;
+				}
+				if ( 'meta' === $attribute ) {
+					$key = isset( $operation['key'] ) && is_string( $operation['key'] ) ? $operation['key'] : '';
+					if ( '' === $key || ! self::values_match( get_post_meta( $post->ID, $key, true ), $after ) ) {
+						return false;
+					}
+					continue;
+				}
+				if ( ! self::post_holds_terms( $post, $attribute, $after ) ) {
+					return false;
+				}
+			}
+			return $found;
+		}
+
+		/**
+		 * Whether a post's terms in the taxonomy exposed as `$rest_base` are
+		 * exactly the proposed ones (term ids, or `{ name }` for a term the
+		 * proposal creates).
+		 *
+		 * @param WP_Post $post      Post.
+		 * @param string  $rest_base Taxonomy REST base.
+		 * @param mixed   $proposed  Proposed terms.
+		 * @return bool
+		 */
+		private static function post_holds_terms( $post, $rest_base, $proposed ) {
+			if ( ! is_array( $proposed ) ) {
+				return false;
+			}
+			foreach ( get_object_taxonomies( $post->post_type, 'objects' ) as $taxonomy ) {
+				if ( empty( $taxonomy->show_in_rest ) || ( $taxonomy->rest_base ? $taxonomy->rest_base : $taxonomy->name ) !== $rest_base ) {
+					continue;
+				}
+				$terms = wp_get_object_terms( $post->ID, $taxonomy->name );
+				if ( is_wp_error( $terms ) || count( $terms ) !== count( $proposed ) ) {
+					return false;
+				}
+				$ids   = wp_list_pluck( $terms, 'term_id' );
+				$names = array_map( 'strtolower', array_filter( wp_list_pluck( $terms, 'name' ), 'is_string' ) );
+				foreach ( $proposed as $term ) {
+					if ( is_int( $term ) ? ! in_array( $term, $ids, true ) : ! ( is_array( $term ) && isset( $term['name'] ) && is_scalar( $term['name'] ) && in_array( strtolower( (string) $term['name'] ), $names, true ) ) ) {
+						return false;
+					}
+				}
+				return true;
+			}
+			return false;
+		}
+
+		/**
+		 * Loose comparison of a stored meta value with a proposed one.
+		 *
+		 * @param mixed $stored   Stored value.
+		 * @param mixed $proposed Proposed value.
+		 * @return bool
+		 */
+		private static function values_match( $stored, $proposed ) {
+			if ( is_scalar( $proposed ) || null === $proposed ) {
+				$expected = is_bool( $proposed ) ? ( $proposed ? '1' : '' ) : (string) $proposed;
+				return is_scalar( $stored ) && strval( $stored ) === $expected;
+			}
+			return maybe_serialize( $stored ) === maybe_serialize( $proposed );
 		}
 
 		/**
@@ -838,7 +1049,8 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		}
 
 		/**
-		 * Whether the post has a provisional decision waiting for a save.
+		 * Whether the post has a provisional decision waiting for a save. Covers
+		 * post-field suggestions, which leave nothing in the content to probe.
 		 *
 		 * @param int $post_id Post ID.
 		 * @return bool

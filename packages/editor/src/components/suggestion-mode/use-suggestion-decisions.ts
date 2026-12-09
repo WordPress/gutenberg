@@ -9,12 +9,17 @@
 import { useCallback, useMemo } from '@wordpress/element';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import { store as coreStore } from '@wordpress/core-data';
 import { store as noticesStore } from '@wordpress/notices';
 import { speak } from '@wordpress/a11y';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { STORE_NAME } from '../../store/constants';
+import { getPostFieldProposalId } from '../../store/suggest-post-edits';
+import { unlock } from '../../lock-unlock';
 import { useSuggestionSession } from './suggestion-session';
 import { findInlineMarker } from './anchor-index';
-import { getAttributeApplyRefusal } from './apply-refusal';
+import { createProposedTerms } from './create-proposed-terms';
+import { getAttributeApplyRefusal, getPostApplyRefusal } from './apply-refusal';
 import {
 	nestedMarkerFor,
 	withoutMarkerEntry,
@@ -38,9 +43,11 @@ import type {
 import {
 	INLINE_OP_TYPE,
 	applyOperations,
+	applyPostOperations,
 	findBlockByNoteId,
 	findGroupId,
 	findInlineOp,
+	findPostAttributeOps,
 	findStructuralOp,
 	planStructuralApply,
 	planStructuralReject,
@@ -133,6 +140,34 @@ export function useSuggestionDecisions() {
 	} = useSelect( blockEditorStore );
 	const { requestInterceptorBypass } = useSuggestionSession();
 	const registry = useRegistry();
+
+	/**
+	 * Drop the proposals a post-level decision resolved, so the fields show
+	 * the post's value again.
+	 *
+	 * @param postOps The decided post-level operations.
+	 */
+	const clearPostFieldProposals = useCallback(
+		( postOps: any[], commentId: number | string ) => {
+			const { clearPostFieldProposal } = unlock(
+				registry.dispatch( STORE_NAME )
+			) as any;
+			const proposals = unlock(
+				registry.select( STORE_NAME )
+			).getPostFieldProposals();
+			for ( const op of postOps ) {
+				const id = getPostFieldProposalId( op.attribute, op.key );
+				// A proposal restored from another of the user's notes is
+				// not the one decided.
+				const linked = proposals[ id ]?.commentId;
+				if ( linked && String( linked ) !== String( commentId ) ) {
+					continue;
+				}
+				clearPostFieldProposal( id );
+			}
+		},
+		[ registry ]
+	);
 
 	/**
 	 * Dispatch a planned set of block-tree effects.
@@ -508,6 +543,75 @@ export function useSuggestionDecisions() {
 				} );
 				return false;
 			}
+			/*
+			 * A post-level suggestion (the title, excerpt, a meta key...) has
+			 * no block: accept writes the proposed fields to the post past the
+			 * Suggestion mode guard, which would otherwise hold them as a
+			 * fresh proposal when the reviewer is suggesting too.
+			 */
+			const postOps = findPostAttributeOps( payload.operations );
+			if ( postOps.length > 0 ) {
+				/*
+				 * Accept edits the post with the reviewer's capabilities, so
+				 * it takes only the fields a suggestion can propose. The
+				 * taxonomies are among them and may not be loaded yet.
+				 */
+				try {
+					await registry
+						.resolveSelect( coreStore )
+						.getTaxonomies( { per_page: -1 } );
+				} catch {
+					// Unloaded, a terms suggestion is refused below.
+				}
+				const postRefusal = getPostApplyRefusal(
+					postOps,
+					unlock( registry.select( STORE_NAME ) )
+						.isProposablePostField
+				);
+				if ( postRefusal ) {
+					createNotice( 'error', postRefusal, {
+						type: 'snackbar',
+						isDismissible: true,
+					} );
+					return false;
+				}
+				/*
+				 * New terms are created only now, as the reviewer, and before
+				 * the decision is recorded. When one cannot be created nothing
+				 * is decided and the note stays pending.
+				 */
+				let acceptedOps: typeof postOps;
+				try {
+					acceptedOps = await createProposedTerms(
+						registry,
+						postOps
+					);
+				} catch ( error: any ) {
+					createNotice(
+						'error',
+						typeof error?.message === 'string' && error.message
+							? error.message
+							: __( 'The suggested term could not be created.' ),
+						{ type: 'snackbar', isDismissible: true }
+					);
+					return false;
+				}
+				return decide(
+					commentId,
+					'applied',
+					() => {
+						const { applyPostFieldSuggestion } = unlock(
+							registry.dispatch( STORE_NAME )
+						) as any;
+						applyPostFieldSuggestion(
+							applyPostOperations( acceptedOps )
+						);
+						clearPostFieldProposals( postOps, commentId );
+					},
+					__( 'Failed to save suggestion status.' )
+				);
+			}
+
 			const inlineOp = findInlineOp( payload.operations );
 			const inlineTarget = inlineOp
 				? resolveInlineTarget( clientId, commentId, inlineOp.attribute )
@@ -710,6 +814,7 @@ export function useSuggestionDecisions() {
 			runPlan,
 			createNotice,
 			requestInterceptorBypass,
+			clearPostFieldProposals,
 			registry,
 			reportResolution,
 			formatDeltasFor,
@@ -742,6 +847,21 @@ export function useSuggestionDecisions() {
 			payload?: SuggestionPayload | null;
 		} ) => {
 			const failureMessage = __( 'Failed to reject suggestion.' );
+
+			/*
+			 * A post-level suggestion never touched the post: reject only
+			 * records the decision and drops the proposed value from the
+			 * editor so the field shows the post's value again.
+			 */
+			const rejectedPostOps = findPostAttributeOps( payload?.operations );
+			if ( rejectedPostOps.length > 0 ) {
+				return decide(
+					commentId,
+					'rejected',
+					() => clearPostFieldProposals( rejectedPostOps, commentId ),
+					failureMessage
+				);
+			}
 
 			// Inline suggestions: reject restores the block's pre-suggestion
 			// content for the marked attribute — a deletion keeps the text and
@@ -866,6 +986,7 @@ export function useSuggestionDecisions() {
 			runPlan,
 			updateBlockAttributes,
 			requestInterceptorBypass,
+			clearPostFieldProposals,
 			registry,
 			reportResolution,
 			liveBeforeHTML,

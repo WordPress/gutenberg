@@ -17,6 +17,7 @@ import revisionsField from '../../dataviews/fields/revisions';
 import {
 	EDITOR_INTENT_SUGGEST,
 	SUGGEST_LOCKED_POST_FIELDS,
+	SUGGEST_PROPOSABLE_POST_FIELDS,
 } from '../../store/constants';
 import { unlock } from '../../lock-unlock';
 import readingSettingsField from '../../dataviews/fields/reading-settings';
@@ -24,10 +25,19 @@ import readingSettingsField from '../../dataviews/fields/reading-settings';
 const EMPTY_FORM: Form = { layout: { type: 'panel' }, fields: [] };
 
 /**
- * Summary fields that stay editable while suggesting: the ones that do not
- * edit the post at all.
+ * Whether a summary field stays editable while suggesting: one Suggestion
+ * mode holds as a proposal, or one that does not edit the post at all.
+ *
+ * @param id Field id.
+ * @return Whether the field stays editable.
  */
-const SUGGEST_EDITABLE_FIELDS = [ 'post-content-info' ];
+function isProposableWhileSuggesting( id: string ): boolean {
+	return (
+		( SUGGEST_PROPOSABLE_POST_FIELDS as readonly string[] ).includes(
+			id
+		) || [ 'post-content-info' ].includes( id )
+	);
+}
 const VIEW_CONFIG_FIELDS = [ 'form' ];
 
 /**
@@ -358,12 +368,12 @@ export default function DataFormPostSummary( {
 					}
 					/*
 					 * Every other post setting is read-only while suggesting:
-					 * the store refuses the edit, so the form should not offer
-					 * one. See issue #73411.
+					 * the store refuses an edit it cannot hold as a proposal,
+					 * so the form should not offer one. See issue #73411.
 					 */
 					if (
 						isSuggesting &&
-						! SUGGEST_EDITABLE_FIELDS.includes( field.id )
+						! isProposableWhileSuggesting( field.id )
 					) {
 						return { ...field, readOnly: true };
 					}
@@ -473,7 +483,8 @@ export default function DataFormPostSummary( {
 
 		/*
 		 * While suggesting, the post's own edits go through `editPost`, which
-		 * refuses them with a notice.
+		 * holds proposable fields as proposals and refuses the rest. A direct
+		 * entity write would only be refused.
 		 */
 		if ( isSuggesting ) {
 			editPost( baseEdits );

@@ -4,7 +4,11 @@
  */
 import { decodeEntities } from '@wordpress/html-entities';
 import type { SuggestionOperation } from './payload';
-import { findStructuralOp } from './locate';
+import {
+	findPostAttributeOps,
+	findStructuralOp,
+	POST_ATTRIBUTE_OP_TYPE,
+} from './locate';
 
 /**
  * Structural equality for attribute values. Handles primitives, arrays, and
@@ -106,6 +110,68 @@ export function operationsFromMarker(
 		}
 	}
 	return operations;
+}
+
+/** A post field proposal, as the editor store holds it. */
+export interface PostFieldProposal {
+	/** The post field, e.g. `excerpt` or `meta`. */
+	attribute: string;
+	/** The meta key, for a `meta` proposal. */
+	key?: string;
+	baseline: any;
+	proposed: any;
+	/**
+	 * The pending note the proposal was restored from after a reload, which
+	 * later edits update rather than opening another.
+	 */
+	commentId?: number;
+	/**
+	 * The value that note holds as restored. Undo goes back to it rather
+	 * than withdrawing the note, since it was proposed in an earlier
+	 * session.
+	 */
+	noteValue?: any;
+}
+
+/**
+ * Build the `post-attribute-set` operation for a post field proposal. A
+ * meta proposal carries its key: one note per meta key.
+ *
+ * @param proposal The proposal.
+ * @return Operations describing the suggestion (empty when nothing changed).
+ */
+export function postOperationsFromProposal(
+	proposal: PostFieldProposal | null | undefined
+): SuggestionOperation[] {
+	if (
+		! proposal ||
+		isAttributeEqual( proposal.baseline ?? null, proposal.proposed ?? null )
+	) {
+		return [];
+	}
+	return [
+		{
+			type: POST_ATTRIBUTE_OP_TYPE,
+			attribute: proposal.attribute,
+			...( proposal.key ? { key: proposal.key } : {} ),
+			before: proposal.baseline ?? null,
+			after: proposal.proposed ?? null,
+		},
+	];
+}
+
+/**
+ * Build the `post-attribute-set` operation for a proposed post title.
+ *
+ * @param proposal The title proposal.
+ * @return Operations describing the suggestion (empty when nothing changed).
+ */
+export function postOperationsFromTitle(
+	proposal: { baseline: string; proposed: string } | null | undefined
+): SuggestionOperation[] {
+	return postOperationsFromProposal(
+		proposal ? { attribute: 'title', ...proposal } : null
+	);
 }
 
 /**
@@ -305,6 +371,29 @@ export function rollbackAttributesFor(
 }
 
 /**
+ * The post edits that accepting post-level operations makes.
+ *
+ * @param operations Post-level operations.
+ * @return Edits for `editPost`.
+ */
+export function applyPostOperations(
+	operations: SuggestionOperation[]
+): Record< string, any > {
+	const edits: Record< string, any > = {};
+	for ( const op of findPostAttributeOps( operations ) ) {
+		if ( op.attribute === 'meta' ) {
+			// Meta edits merge into the post's meta, one key at a time.
+			if ( typeof op.key === 'string' && op.key ) {
+				edits.meta = { ...edits.meta, [ op.key ]: op.after };
+			}
+			continue;
+		}
+		edits[ op.attribute ] = op.after;
+	}
+	return edits;
+}
+
+/**
  * Report whether applying the suggestion's operations over the block's
  * current attributes would overwrite concurrent changes made by someone
  * else. A suggestion is considered conflicting only when the baseline
@@ -333,7 +422,12 @@ export function hasAttributeConflict(
 		return false;
 	}
 	for ( const op of operations ) {
-		if ( op.type !== 'attribute-set' ) {
+		// Post-level ops compare against the post's fields, which the caller
+		// passes as `currentAttributes` for such a payload.
+		if (
+			op.type !== 'attribute-set' &&
+			op.type !== POST_ATTRIBUTE_OP_TYPE
+		) {
 			continue;
 		}
 		/*

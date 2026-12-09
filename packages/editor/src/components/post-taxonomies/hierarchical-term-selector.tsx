@@ -29,12 +29,15 @@ import { buildTermsTree } from '../../utils/terms';
 import type { TermTreeNode } from '../../utils/types';
 import { normalizeTextString } from '../../utils/normalize-text-string';
 import { store as editorStore } from '../../store';
+import { EDITOR_INTENT_SUGGEST } from '../../store/constants';
 import { unlock } from '../../lock-unlock';
 
 const { RECEIVE_INTERMEDIATE_RESULTS } = unlock( coreDataPrivateApis );
 
 type HierarchicalTerm = Pick< Term< 'view' >, 'id' | 'name' | 'parent' >;
 type HierarchicalTermNode = TermTreeNode< HierarchicalTerm >;
+// A term proposed while suggesting, not yet created. See issue #73411.
+type ProposedNewTerm = { name: string; parent?: number };
 
 /**
  * Module Constants
@@ -246,6 +249,8 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 		hasCreateAction,
 		hasAssignAction,
 		terms,
+		newTerms,
+		isSuggesting,
 		loading,
 		availableTerms,
 		taxonomy,
@@ -261,21 +266,36 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 				slug
 			);
 			const post = getCurrentPost();
+			// `getEditorIntent` is private while Suggestion mode is experimental.
+			const _isSuggesting =
+				unlock( select( editorStore ) ).getEditorIntent() ===
+				EDITOR_INTENT_SUGGEST;
+
+			const _hasAssignAction = _taxonomy
+				? !! post._links?.[ 'wp:action-assign-' + _taxonomy.rest_base ]
+				: false;
 
 			return {
-				hasCreateAction: _taxonomy
-					? !! post._links?.[
-							'wp:action-create-' + _taxonomy.rest_base
-						]
-					: false,
-				hasAssignAction: _taxonomy
-					? !! post._links?.[
-							'wp:action-assign-' + _taxonomy.rest_base
-						]
-					: false,
+				// A new term suggested while suggesting is not created: it
+				// rides on the terms proposal until a reviewer accepts it, so
+				// assigning terms is all a suggester needs. See issue #73411.
+				hasCreateAction:
+					_taxonomy && _isSuggesting
+						? _hasAssignAction
+						: !! _taxonomy &&
+							!! post._links?.[
+								'wp:action-create-' + _taxonomy.rest_base
+							],
+				hasAssignAction: _hasAssignAction,
 				terms: ( _taxonomy
 					? getEditedPostAttribute( _taxonomy.rest_base )
 					: EMPTY_ARRAY ) as number[],
+				newTerms: ( _taxonomy
+					? unlock( select( editorStore ) ).getProposedNewTerms(
+							_taxonomy.rest_base
+						)
+					: EMPTY_ARRAY ) as ProposedNewTerm[],
+				isSuggesting: _isSuggesting,
 				loading: isResolving( 'getEntityRecords', [
 					'taxonomy',
 					slug,
@@ -337,10 +357,18 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 	/**
 	 * Update terms for post.
 	 *
-	 * @param termIds Term ids.
+	 * @param termIds        Term ids.
+	 * @param [nextNewTerms] The proposed new terms to keep, while suggesting.
 	 */
-	const onUpdateTerms = ( termIds: number[] ) => {
-		editPost( { [ taxonomy!.rest_base ]: termIds } );
+	const onUpdateTerms = (
+		termIds: number[],
+		nextNewTerms: ProposedNewTerm[] = newTerms
+	) => {
+		editPost( {
+			[ taxonomy!.rest_base ]: nextNewTerms.length
+				? [ ...termIds, ...nextNewTerms ]
+				: termIds,
+		} );
 	};
 
 	// Stable, so unchanged checkboxes can bail out of re-rendering.
@@ -387,6 +415,14 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 		setShowForm( ! showForm );
 	};
 
+	const termAddedMessage = () =>
+		sprintf(
+			/* translators: %s: term name. */
+			_x( '%s added', 'term' ),
+			taxonomy?.labels?.singular_name ??
+				( slug === 'category' ? __( 'Category' ) : __( 'Term' ) )
+		);
+
 	const onAddTerm = async ( event: FormEvent< HTMLFormElement > ) => {
 		event.preventDefault();
 		if ( formName === '' || adding ) {
@@ -404,6 +440,30 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 			setFormName( '' );
 			setFormParent( '' );
 
+			return;
+		}
+		// While suggesting, the term is proposed rather than created: it is
+		// created once a reviewer accepts the suggestion.
+		if ( isSuggesting ) {
+			const isProposed = newTerms.some(
+				( term ) =>
+					term.name.toLowerCase() === formName.toLowerCase() &&
+					( term.parent ?? 0 ) === Number( formParent || 0 )
+			);
+			if ( ! isProposed ) {
+				onUpdateTerms( terms, [
+					...newTerms,
+					{
+						name: formName,
+						...( formParent
+							? { parent: Number( formParent ) }
+							: {} ),
+					},
+				] );
+				speak( termAddedMessage(), 'assertive' );
+			}
+			setFormName( '' );
+			setFormParent( '' );
 			return;
 		}
 		setAdding( true );
@@ -424,14 +484,7 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 				} );
 				return;
 			}
-			const defaultName =
-				slug === 'category' ? __( 'Category' ) : __( 'Term' );
-			const termAddedMessage = sprintf(
-				/* translators: %s: term name. */
-				_x( '%s added', 'term' ),
-				taxonomy?.labels?.singular_name ?? defaultName
-			);
-			speak( termAddedMessage, 'assertive' );
+			speak( termAddedMessage(), 'assertive' );
 			setFormName( '' );
 			setFormParent( '' );
 			const assignedTermIds = registry
@@ -508,6 +561,25 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 						selectedTerms={ selectedTerms }
 						onToggle={ onToggleTerm }
 					/>
+				) ) }
+				{ newTerms.map( ( term ) => (
+					<div
+						key={ `${ term.parent ?? 0 }:${ term.name }` }
+						className="editor-post-taxonomies__hierarchical-terms-choice"
+					>
+						<WCCheckboxControl
+							checked
+							onChange={ () =>
+								onUpdateTerms(
+									terms,
+									newTerms.filter(
+										( newTerm ) => newTerm !== term
+									)
+								)
+							}
+							label={ term.name }
+						/>
+					</div>
 				) ) }
 			</div>
 			{ ! loading && hasCreateAction && (

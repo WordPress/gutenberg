@@ -16,6 +16,7 @@ import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import { DEFAULT_CLASSNAMES, REGEXP_NEWLINES } from './constants';
 import usePostTitleFocus from './use-post-title-focus';
 import usePostTitle from './use-post-title';
+import { setPostTitleElement } from './title-element';
 import PostTypeSupportCheck from '../post-type-support-check';
 import { unlock } from '../../lock-unlock';
 
@@ -42,7 +43,7 @@ const PostTitle = forwardRef< { focus: () => void } >( ( _, forwardedRef ) => {
 
 	const { ref: focusRef } = usePostTitleFocus( forwardedRef );
 
-	const { title, setTitle: onUpdate } = usePostTitle();
+	const { title, setTitle: onUpdate, isSuggestionPending } = usePostTitle();
 
 	const [ selection, setSelection ] = useState< {
 		start?: number;
@@ -104,6 +105,11 @@ const PostTitle = forwardRef< { focus: () => void } >( ( _, forwardedRef ) => {
 	// events and does not carry the input type. Handled on beforeinput rather
 	// than keydown: moving focus to the new block while the keydown is still
 	// being handled leaves the iOS keyboard's auto-capitalization stale.
+	const elementRef = useRefEffect< HTMLHeadingElement >( ( element ) => {
+		setPostTitleElement( element );
+		return () => setPostTitleElement( null );
+	}, [] );
+
 	const enterRef = useRefEffect< HTMLHeadingElement >( ( element ) => {
 		function onBeforeInput( event: InputEvent ) {
 			if (
@@ -179,6 +185,7 @@ const PostTitle = forwardRef< { focus: () => void } >( ( _, forwardedRef ) => {
 	// This same block is used in both the visual and the code editor.
 	const className = clsx( DEFAULT_CLASSNAMES, {
 		'is-selected': isSelected,
+		'is-suggestion-pending': isSuggestionPending,
 	} );
 
 	// Because the title is within the editor iframe, we can't use scss styles.
@@ -188,7 +195,12 @@ const PostTitle = forwardRef< { focus: () => void } >( ( _, forwardedRef ) => {
 	return (
 		/* eslint-disable jsx-a11y/no-noninteractive-element-to-interactive-role */
 		<h1
-			ref={ useMergeRefs( [ richTextRef, focusRef, enterRef ] ) }
+			ref={ useMergeRefs( [
+				richTextRef,
+				focusRef,
+				enterRef,
+				elementRef,
+			] ) }
 			contentEditable={ ! isEditingContentOnlySection && ! isPreview }
 			className={ className }
 			aria-label={ decodedPlaceholder }

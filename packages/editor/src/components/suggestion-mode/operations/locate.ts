@@ -91,6 +91,28 @@ export function findInlineOp(
 }
 
 /**
+ * Op type for a change to a post field (the title, excerpt, featured image,
+ * slug, a taxonomy's terms, or one meta key, named by `key`) rather than a
+ * block attribute. Its note has no block anchor.
+ */
+export const POST_ATTRIBUTE_OP_TYPE = 'post-attribute-set';
+
+/**
+ * The post-level operations in a payload.
+ *
+ * @param operations Operations from a payload.
+ * @return The `post-attribute-set` operations, possibly empty.
+ */
+export function findPostAttributeOps(
+	operations: SuggestionOperation[] | null | undefined
+): SuggestionOperation[] {
+	if ( ! Array.isArray( operations ) ) {
+		return [];
+	}
+	return operations.filter( ( op ) => op?.type === POST_ATTRIBUTE_OP_TYPE );
+}
+
+/**
  * Find the block whose `metadata.noteId` links it to a note.
  *
  * `thread.blockClientId` is derived by matching `metadata.noteId` on blocks

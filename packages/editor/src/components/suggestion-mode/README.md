@@ -22,7 +22,7 @@ The feature is an experiment, and nothing here is a public API.
 | `suggestion-store.ts`       | `SuggestionStore`: the note writes of the submission and decision hooks (the comment, `_wp_suggestion`, `_wp_suggestion_status`). Meant as the swap point for another storage backend; the note collector and many readers still use the comment entity directly. |
 | `use-suggestion-submission.ts` | Create, update and delete: builds the payload, saves the note through the store, and links the block to it. |
 | `use-suggestion-decisions.ts` | Accept and Reject: the provisional status write, the conflict check, the content change, and the rollback when either half fails. |
-| `apply-refusal.ts` | `getAttributeApplyRefusal`: why an accept is refused before anything is decided (the proposal left the block or differs from the note, another block type, a value the block type does not declare or that is unsafe to save). |
+| `apply-refusal.ts` | `getAttributeApplyRefusal` and `getPostApplyRefusal`: why an accept is refused before anything is decided (the proposal left the block or differs from the note, another block type, a value the block type does not declare or that is unsafe to save, a post field that cannot be suggested). |
 | `decision-state.ts`         | Per-registry record of the decisions made this session, read by the interceptor and the undo guard. |
 | `operations/`               | Pure functions over payloads and attributes: `payload.ts` (`SCHEMA_VERSION`, `PAYLOAD_MAX_BYTES`, `parseSuggestionPayload`), `attributes.ts` (`operationsFromMarker`, `applyOperations`, `hasAttributeConflict`, the wrapper-aware equality check), `locate.ts`, `plan.ts`, `structural-apply.ts`, `structural-reject.ts`. |
 | `auto-save.ts`              | Debounced persistence of marked blocks as note comments. |
@@ -52,10 +52,14 @@ The feature is an experiment, and nothing here is a public API.
 | `annotate-suggestions.ts`   | `SuggestionAnnotations`: re-derives each pending marker's range and decorates it via the annotations API (runtime-only). |
 | `suggestion-author-colors.ts` | `SuggestionAuthorColors`: injects per-author `--suggestion-author-color` rules keyed on the marker's `data-author`. |
 | `reveal-selected-suggestion.ts` | Thickens the selected suggestion's in-content marker rule, like a selected note's. |
-| `use-locked-post-field.ts`  | Read-only treatment for the post settings that cannot be changed while suggesting. |
+| `post-field-labels.ts`      | Names a post field suggestion's target ("Post title", "Excerpt", "Post meta: key") and its summary label. |
+| `use-locked-post-field.ts`  | Read-only treatment for the post settings that cannot be proposed while suggesting. |
 | `use-suggest-post-edit-guard.ts` | Installs the `editEntityRecord` guard for the editor's lifetime, before its children first render. |
 | `style.scss`                | Sidebar and editor-chrome styles for suggestions (in-canvas treatments live in `block-editor`'s `content-suggestion.scss`). |
 | `suggestion-marker-guard.ts` | `SuggestionMarkerGuard`: watches every rich-text attribute, in every intent, and writes the corrections `guardSyncedValue()` computes for markers merged over real-time collaboration. |
+| `post-field-proposal-hydration.ts` | `useHydratePostFieldProposals`: restores the current user's post field proposals from their pending notes after a reload. |
+| `create-proposed-terms.ts` | `createProposedTerms`: creates the new terms an accepted terms proposal carries, reusing a term of the same name. |
+| `use-taxonomy-names.ts` | Taxonomy names by `rest_base`, to name the field a terms suggestion targets. |
 
 ## Sibling directories
 

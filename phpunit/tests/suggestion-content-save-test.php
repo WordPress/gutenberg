@@ -638,6 +638,32 @@ class Tests_Suggestion_Content_Save extends WP_UnitTestCase {
 		$this->assertSame( 0, $queries );
 	}
 
+	public function test_a_post_field_decision_made_after_a_save_still_finalizes(): void {
+		$post_id = $this->create_post( $this->paragraph( 'Hello' ) );
+		$this->save( $post_id, $this->paragraph( 'Hello again' ) );
+		$note_id = $this->create_note(
+			$post_id,
+			array(
+				array(
+					'type'      => 'post-attribute-set',
+					'attribute' => 'title',
+					'before'    => 'Old',
+					'after'     => 'New title',
+				),
+			)
+		);
+		update_comment_meta( $note_id, '_wp_suggestion_status', 'applied-unsaved' );
+
+		wp_update_post(
+			array(
+				'ID'         => $post_id,
+				'post_title' => 'New title',
+			)
+		);
+
+		$this->assertSame( 'applied', get_comment_meta( $note_id, '_wp_suggestion_status', true ) );
+	}
+
 	public function test_accepting_and_saving_drops_the_stored_proposal() {
 		list( $post_id, , $notes ) = $this->suggested_post();
 		update_comment_meta( $notes[0], '_wp_suggestion_status', 'applied-unsaved' );
@@ -711,6 +737,70 @@ class Tests_Suggestion_Content_Save extends WP_UnitTestCase {
 		$request = new WP_REST_Request( 'GET', '/wp/v2/posts/' . $post_id . '/autosaves/' . $autosave->ID );
 		$request->set_param( 'context', 'edit' );
 		$this->assertSame( $autosaved, rest_get_server()->dispatch( $request )->get_data()['content']['raw'] );
+	}
+
+	/**
+	 * Post fields REST writes after the post row: a decision on them is only
+	 * saved once `wp_after_insert_post` runs.
+	 *
+	 * @dataProvider data_post_fields_written_after_the_row
+	 *
+	 * @param string $field Field.
+	 */
+	public function test_post_field_accept_finalizes_after_terms_meta_and_featured_image_are_written( $field ) {
+		$post_id = $this->create_post( $this->paragraph( 'Body' ) );
+		register_post_meta(
+			'post',
+			'suggested_subtitle',
+			array(
+				'show_in_rest' => true,
+				'single'       => true,
+				'type'         => 'string',
+			)
+		);
+		$attachment = self::factory()->attachment->create_object( 'image.jpg', $post_id, array( 'post_mime_type' => 'image/jpeg' ) );
+		$category   = self::factory()->category->create();
+		$operations = array(
+			'featured_media' => array(
+				'attribute' => 'featured_media',
+				'after'     => $attachment,
+			),
+			'categories'     => array(
+				'attribute' => 'categories',
+				'after'     => array( $category ),
+			),
+			'meta'           => array(
+				'attribute' => 'meta',
+				'key'       => 'suggested_subtitle',
+				'after'     => 'Proposed subtitle',
+			),
+		);
+		$body       = array(
+			'featured_media' => array( 'featured_media' => $attachment ),
+			'categories'     => array( 'categories' => array( $category ) ),
+			'meta'           => array( 'meta' => array( 'suggested_subtitle' => 'Proposed subtitle' ) ),
+		);
+		$note_id    = $this->create_note( $post_id, array( array( 'type' => 'post-attribute-set' ) + $operations[ $field ] ) );
+		update_comment_meta( $note_id, '_wp_suggestion_status', 'applied-unsaved' );
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $post_id );
+		$request->set_body_params( array( 'title' => 'Unrelated' ) );
+		rest_get_server()->dispatch( $request );
+		$this->assertSame( 'applied-unsaved', get_comment_meta( $note_id, '_wp_suggestion_status', true ) );
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/posts/' . $post_id );
+		$request->set_body_params( $body[ $field ] );
+		$this->assertSame( 200, rest_get_server()->dispatch( $request )->get_status() );
+		$this->assertSame( 'applied', get_comment_meta( $note_id, '_wp_suggestion_status', true ) );
+		unregister_post_meta( 'post', 'suggested_subtitle' );
+	}
+
+	public function data_post_fields_written_after_the_row() {
+		return array(
+			'featured image' => array( 'featured_media' ),
+			'terms'          => array( 'categories' ),
+			'meta'           => array( 'meta' ),
+		);
 	}
 
 	public function test_the_stored_proposals_are_not_exposed_over_rest() {
