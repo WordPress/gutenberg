@@ -648,3 +648,103 @@ test.describe( 'Navigation block - Submenu Display', () => {
 			} );
 	} );
 } );
+
+test.describe( 'Navigation block - Submenu rows style', () => {
+	test( 'Opens a submenu as a row under its parent, one row at a time', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Test Menu with Submenu Rows',
+			content:
+				'<!-- wp:navigation-submenu {"label":"About","url":"#about"} -->' +
+				'<!-- wp:navigation-link {"label":"Our wonderful team","url":"#team"} /-->' +
+				'<!-- wp:navigation-link {"label":"Studio visits","url":"#visits"} /-->' +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- wp:navigation-submenu {"label":"Shop","url":"#shop"} -->' +
+				'<!-- wp:navigation-link {"label":"Ceramics","url":"#ceramics"} /-->' +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- wp:navigation-link {"label":"Blog","url":"#blog"} /-->',
+		} );
+		const post = await requestUtils.createPost( {
+			status: 'publish',
+			content:
+				`<!-- wp:navigation ${ JSON.stringify( {
+					ref: menu.id,
+					overlayMenu: 'never',
+					submenuVisibility: 'click',
+					submenuDisplay: 'inline',
+					className: 'is-style-submenu-rows',
+				} ) } /-->` +
+				'<!-- wp:paragraph --><p>After the menu</p><!-- /wp:paragraph -->',
+		} );
+		await page.goto( `/?p=${ post.id }` );
+
+		const navigation = page.getByRole( 'navigation' );
+		const getBox = ( text ) =>
+			navigation.getByText( text, { exact: true } ).boundingBox();
+		const paragraph = page.getByText( 'After the menu' );
+		const closedBlogBox = await getBox( 'Blog' );
+		const closedParagraphTop = ( await paragraph.boundingBox() ).y;
+		const aboutToggle = navigation.getByRole( 'button', {
+			name: 'About submenu',
+		} );
+
+		await test.step( 'A row opens under its parent and leaves the other items in place', async () => {
+			await aboutToggle.click();
+			await expect(
+				navigation.getByRole( 'link', { name: 'Studio visits' } )
+			).toBeVisible();
+
+			const aboutBox = await getBox( 'About' );
+			const teamBox = await getBox( 'Our wonderful team' );
+			const visitsBox = await getBox( 'Studio visits' );
+			const blogBox = await getBox( 'Blog' );
+
+			expect( teamBox.x ).toBeCloseTo( aboutBox.x, 0 );
+			expect( teamBox.y ).toBeGreaterThanOrEqual(
+				aboutBox.y + aboutBox.height
+			);
+			// The submenu's items sit side by side.
+			expect( visitsBox.y ).toBeCloseTo( teamBox.y, 0 );
+			expect( visitsBox.x ).toBeGreaterThan( teamBox.x + teamBox.width );
+			// Opening the row doesn't move the other items.
+			expect( blogBox.x ).toBeCloseTo( closedBlogBox.x, 0 );
+			expect( blogBox.y ).toBeCloseTo( closedBlogBox.y, 0 );
+			expect( ( await paragraph.boundingBox() ).y ).toBeGreaterThan(
+				closedParagraphTop
+			);
+		} );
+
+		await test.step( 'Opening another row of the same level closes the first one', async () => {
+			await navigation
+				.getByRole( 'button', { name: 'Shop submenu' } )
+				.click();
+
+			await expect(
+				navigation.getByRole( 'link', { name: 'Ceramics' } )
+			).toBeVisible();
+			await expect(
+				navigation.getByRole( 'link', { name: 'Our wonderful team' } )
+			).toBeHidden();
+			await expect( aboutToggle ).toHaveAttribute(
+				'aria-expanded',
+				'false'
+			);
+			expect( ( await getBox( 'Ceramics' ) ).x ).toBeCloseTo(
+				( await getBox( 'Shop' ) ).x,
+				0
+			);
+		} );
+
+		await test.step( 'The first row opens again with one click', async () => {
+			await aboutToggle.click();
+			await expect(
+				navigation.getByRole( 'link', { name: 'Our wonderful team' } )
+			).toBeVisible();
+			await expect(
+				navigation.getByRole( 'link', { name: 'Ceramics' } )
+			).toBeHidden();
+		} );
+	} );
+} );

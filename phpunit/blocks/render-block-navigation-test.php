@@ -472,6 +472,90 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Renders a Navigation block with a submenu and a list from another block,
+	 * and returns what the "Submenu rows" style added to its markup.
+	 *
+	 * @param string $attributes JSON-encoded Navigation block attributes.
+	 * @return array Whether the menu list, the submenu list and the other
+	 *               list have a row context, and whether the submenu item
+	 *               has a row ID and the row watches.
+	 */
+	private function get_submenu_rows_markup( $attributes ) {
+		$markup = do_blocks( '<!-- wp:navigation ' . $attributes . ' --><!-- wp:navigation-submenu {"label":"About","url":"/about","kind":"custom"} --><!-- wp:navigation-link {"label":"Team","url":"/team","kind":"custom"} /--><!-- /wp:navigation-submenu --><!-- wp:html --><ul class="other-list"><li>Other</li></ul><!-- /wp:html --><!-- /wp:navigation -->' );
+
+		$result    = array();
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		while ( $processor->next_tag( 'UL' ) ) {
+			$has_row_context = '{ "openRow": null }' === $processor->get_attribute( 'data-wp-context' );
+			if ( $processor->has_class( 'wp-block-navigation__container' ) ) {
+				$result['menu_list'] = $has_row_context;
+			} elseif ( $processor->has_class( 'wp-block-navigation__submenu-container' ) ) {
+				$result['submenu_list'] = $has_row_context;
+			} elseif ( $processor->has_class( 'other-list' ) ) {
+				$result['other_list'] = $has_row_context;
+			}
+		}
+
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'has-child' ) ) );
+		$result['row_id']      = str_contains( (string) $processor->get_attribute( 'data-wp-context' ), '"rowId"' );
+		$result['row_watches'] = null !== $processor->get_attribute( 'data-wp-init---submenu-row' ) &&
+			null !== $processor->get_attribute( 'data-wp-watch---replaced-row' );
+
+		return $result;
+	}
+
+	/**
+	 * @covers ::gutenberg_block_core_navigation_add_directives_to_submenu
+	 */
+	public function test_submenu_rows_add_row_directives_to_menu_lists_only() {
+		$this->assertSame(
+			array(
+				'menu_list'    => true,
+				'submenu_list' => true,
+				'other_list'   => false,
+				'row_id'       => true,
+				'row_watches'  => true,
+			),
+			$this->get_submenu_rows_markup( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","className":"is-style-submenu-rows"}' )
+		);
+	}
+
+	/**
+	 * @dataProvider data_submenu_rows_not_applied
+	 *
+	 * @covers ::gutenberg_block_core_navigation_add_directives_to_submenu
+	 *
+	 * @param string $attributes JSON-encoded Navigation block attributes.
+	 */
+	public function test_submenu_rows_not_applied( $attributes ) {
+		$this->assertSame(
+			array(
+				'menu_list'    => false,
+				'submenu_list' => false,
+				'other_list'   => false,
+				'row_id'       => false,
+				'row_watches'  => false,
+			),
+			$this->get_submenu_rows_markup( $attributes )
+		);
+	}
+
+	/**
+	 * Data provider for test_submenu_rows_not_applied.
+	 *
+	 * @return array[]
+	 */
+	public function data_submenu_rows_not_applied() {
+		return array(
+			'without the style' => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ),
+			'vertical menu'     => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","className":"is-style-submenu-rows","layout":{"type":"flex","orientation":"vertical"}}' ),
+			'dropdown display'  => array( '{"overlayMenu":"never","submenuVisibility":"click","className":"is-style-submenu-rows"}' ),
+			'always visible'    => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"always","className":"is-style-submenu-rows"}' ),
+		);
+	}
+
+	/**
 	 * Renders a Navigation block with two submenus while viewing a page linked
 	 * from the first one, and returns the initial state of each submenu.
 	 *

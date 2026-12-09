@@ -636,6 +636,19 @@ function Navigation( {
 
 	const isResponsive = 'never' !== overlayMenu && ! editorDisabledResponsive;
 
+	// The "Submenu rows" block style is offered for every menu, but it only
+	// lays out inline submenus in a horizontal menu, so say so where it
+	// doesn't apply.
+	const blockClassName = attributes.className;
+	const hasUnusedSubmenuRowsStyle =
+		typeof blockClassName === 'string' &&
+		blockClassName.split( ' ' ).includes( 'is-style-submenu-rows' ) &&
+		! (
+			orientation !== 'vertical' &&
+			submenuVisibility === 'click' &&
+			submenuDisplay === 'inline'
+		);
+
 	const blockProps = useBlockProps( {
 		ref: navRef,
 		className: clsx(
@@ -878,6 +891,13 @@ function Navigation( {
 
 											setAttributes( newAttributes );
 										} }
+										help={
+											hasUnusedSubmenuRowsStyle
+												? __(
+														'The Submenu rows style only applies to horizontal menus whose submenus open on click and display inline.'
+													)
+												: undefined
+										}
 										isBlock
 									>
 										<ToggleGroupControlOption

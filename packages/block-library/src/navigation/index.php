@@ -376,8 +376,14 @@ class WP_Navigation_Block_Renderer {
 				// one row per level shows at a time.
 				$lists = new WP_HTML_Tag_Processor( $inner_blocks_html );
 				while ( $lists->next_tag( 'UL' ) ) {
-					$lists->set_attribute( 'data-wp-interactive', 'core/navigation' );
-					$lists->set_attribute( 'data-wp-context', '{ "openRow": null }' );
+					// Only menu lists, not the lists of other blocks in the menu.
+					$is_menu_list = $lists->has_class( 'wp-block-navigation__container' ) ||
+						$lists->has_class( 'wp-block-page-list' ) ||
+						$lists->has_class( 'wp-block-navigation__submenu-container' );
+					if ( $is_menu_list && null === $lists->get_attribute( 'data-wp-interactive' ) ) {
+						$lists->set_attribute( 'data-wp-interactive', 'core/navigation' );
+						$lists->set_attribute( 'data-wp-context', '{ "openRow": null }' );
+					}
 				}
 				$inner_blocks_html = $lists->get_updated_html();
 			}
@@ -1354,9 +1360,12 @@ function block_core_navigation_add_directives_to_submenu( $tags, $block_attribut
 		$tags->set_attribute( 'data-wp-on--focusout', 'actions.handleMenuFocusout' );
 		$tags->set_attribute( 'data-wp-on--keydown', 'actions.handleMenuKeydown' );
 		if ( $has_submenu_rows ) {
-			// An open row needs to know how much room it has before the
-			// menu's edge.
-			$tags->set_attribute( 'data-wp-watch---submenu-row', 'callbacks.fitSubmenuRow' );
+			// A row needs to know how much room it has before the menu's
+			// edge, already before it opens, so it never widens its item.
+			$tags->set_attribute( 'data-wp-init---submenu-row', 'callbacks.fitSubmenuRow' );
+			// Opening a row hides the open row of the same list, which then
+			// closes.
+			$tags->set_attribute( 'data-wp-watch---replaced-row', 'callbacks.closeReplacedRow' );
 		}
 
 		// This is a fix for Safari. Without it, Safari doesn't change the active

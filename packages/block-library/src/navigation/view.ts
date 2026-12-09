@@ -55,7 +55,7 @@ const FADE_OUT_BUFFER_MS = 100;
 
 /**
  * Checks whether a submenu is a row of the "Submenu rows" style that another
- * row of the same list has replaced, so it stays hidden while that one is open.
+ * row of the same list has replaced, so it is hidden even if it is still open.
  *
  * @param ctx The submenu context.
  * @return Whether the row is hidden.
@@ -206,10 +206,7 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 					ref!.focus();
 				}
 				const { menuOpenedBy } = state;
-				if (
-					( menuOpenedBy.click || menuOpenedBy.focus ) &&
-					! isHiddenRow( ctx )
-				) {
+				if ( menuOpenedBy.click || menuOpenedBy.focus ) {
 					actions.closeMenu( 'click' );
 					actions.closeMenu( 'focus' );
 					// Also clear hover in case it was set by a synthetic pointerenter
@@ -374,11 +371,23 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 						focusableElements[ focusableElements.length - 1 ];
 				}
 			},
-			fitSubmenuRow() {
-				// Reading the open state here reruns this callback when it changes.
-				if ( ! state.isSubmenuOpen ) {
-					return;
+			closeReplacedRow() {
+				// A row that another row of its list replaced closes, so its
+				// state matches what shows. Until then, `isHiddenRow` keeps
+				// it from showing.
+				if (
+					isHiddenRow( getContext< NavigationViewContext >() ) &&
+					state.isMenuOpen
+				) {
+					actions.closeMenu( 'click' );
+					actions.closeMenu( 'focus' );
+					actions.closeMenu( 'hover' );
 				}
+			},
+			fitSubmenuRow() {
+				// Measured while the row is closed too, so that it has its room
+				// from the first frame it shows. Without it, the row would
+				// widen its item and move the items after it for a frame.
 				const item = getElement().ref!;
 				const list = item.parentElement!;
 				const isRtl =

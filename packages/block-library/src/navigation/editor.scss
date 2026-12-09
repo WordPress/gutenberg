@@ -70,6 +70,35 @@
 	}
 }
 
+// With the "Submenu rows" style, the rows of one level would overlap, so only
+// the row of the selected submenu unfolds, laid out as on the front end.
+.wp-block-navigation.is-style-submenu-rows.has-inline-submenus:not(.is-vertical) {
+	&.is-selected,
+	&.has-child-selected {
+		.has-child:not(.is-selected, .has-child-selected) > .wp-block-navigation__submenu-container {
+			display: none;
+		}
+	}
+
+	.has-child:is(.is-selected, .has-child-selected) > .wp-block-navigation__submenu-container {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: baseline;
+		column-gap: var(--wp--style--block-gap, 2em);
+		row-gap: 0.5em;
+		padding-inline-start: 0;
+		// The editor doesn't measure the room before the menu's edge, so give
+		// the row a fixed room, which it takes no width from its item for.
+		width: max-content;
+		max-width: 40em;
+		margin-inline-end: -40em;
+
+		> .wp-block-navigation-item > .wp-block-navigation-item__content {
+			padding-inline-end: 0;
+		}
+	}
+}
+
 // Styles for submenu flyout.
 .has-child {
 

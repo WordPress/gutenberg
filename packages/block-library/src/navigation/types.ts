@@ -197,6 +197,7 @@ export interface NavigationViewStore {
 	callbacks: {
 		initMenu: () => void;
 		focusFirstElement: () => void;
+		closeReplacedRow: () => void;
 		fitSubmenuRow: () => ( () => void ) | void;
 	};
 }

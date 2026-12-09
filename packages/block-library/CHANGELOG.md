@@ -6,6 +6,7 @@
 
 -   Navigation: Add a Submenu Display setting to vertical menus, so submenus that open on click can unfold inline instead of floating over the items below them ([#87343](https://github.com/WordPress/gutenberg/pull/87343)).
 -   Navigation: Let horizontal menus unfold submenus inline, as a column under each parent item, and offer the Always submenu visibility for horizontal menus ([#88370](https://github.com/WordPress/gutenberg/pull/88370)).
+-   Navigation: Add a Submenu rows block style, which unfolds the inline submenus of a horizontal menu as a row under the item that was clicked ([#88376](https://github.com/WordPress/gutenberg/pull/88376)).
 -   Add TypeScript types for single-block imports from `build-module` by mapping each `.mjs` file to its declaration in `build-types` ([#88084](https://github.com/WordPress/gutenberg/pull/88084)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
 -   Accordion Heading: Use the `text-decoration-line` longhand instead of the `text-decoration` shorthand for the title's hover underline, so it no longer resets the text decoration style, color and thickness a theme sets ([#75354](https://github.com/WordPress/gutenberg/pull/75354)).
