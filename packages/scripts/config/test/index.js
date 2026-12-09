@@ -4,7 +4,6 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { rimrafSync } from 'rimraf';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const require = createRequire( import.meta.url );
@@ -83,7 +82,7 @@ describe( 'shipped configs', () => {
 		} );
 
 		afterEach( () => {
-			rimrafSync( projectDirectory );
+			fs.rmSync( projectDirectory, { recursive: true, force: true } );
 		} );
 
 		it(
