@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import type { DataRegistry } from '@wordpress/data';
-import { useRegistry } from '@wordpress/data';
+import { dispatch, useRegistry } from '@wordpress/data';
 import BlockList from '../';
 import { BlockEditorProvider } from '../../provider';
 import { store as blockEditorStore } from '../../../store';
@@ -37,10 +37,39 @@ describe( 'BlockList visibility updates', () => {
 
 	afterEach( () => {
 		vi.useRealTimers();
+		vi.restoreAllMocks();
 		window.IntersectionObserver = originalObserver;
 	} );
 
-	it( 'applies each observer report once instead of replaying it on later flushes', () => {
+	it( 'sends only the reports queued since the last flush', () => {
+		// The spy has to be in place before rendering, because the block list
+		// gets the action from the registry when it renders. Using the default
+		// registry lets the test reach the same actions object.
+		const setBlockVisibility = vi.spyOn(
+			dispatch( blockEditorStore ),
+			'setBlockVisibility'
+		);
+		render(
+			<BlockEditorProvider value={ [] } useSubRegistry={ false }>
+				<BlockList />
+			</BlockEditorProvider>
+		);
+
+		act( () => {
+			observerCallback!( [ entry( 'a', false ) ] );
+			vi.advanceTimersByTime( 300 );
+		} );
+		act( () => {
+			observerCallback!( [ entry( 'b', false ) ] );
+			vi.advanceTimersByTime( 300 );
+		} );
+
+		expect( setBlockVisibility ).toHaveBeenCalledTimes( 2 );
+		expect( setBlockVisibility ).toHaveBeenNthCalledWith( 1, { a: false } );
+		expect( setBlockVisibility ).toHaveBeenNthCalledWith( 2, { b: false } );
+	} );
+
+	it( 'does not replay old reports over a value set with setBlockVisibility', () => {
 		let registry: DataRegistry | undefined;
 		function CaptureRegistry() {
 			registry = useRegistry();

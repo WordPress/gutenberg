@@ -104,9 +104,8 @@ function Root( { className, ...settings }: BlockListProps ) {
 			if ( ! pending?.length ) {
 				return;
 			}
-			// Swap in an empty queue before flushing, so each observer report
-			// is applied once. Reports that arrive during the flush land in
-			// the new queue and wait for the next one.
+			// Take the queued reports and start a new queue, so each report is
+			// applied once instead of being replayed on every later flush.
 			pendingBlockVisibilityUpdatesPerRegistry.set( registry, [] );
 			const updates: Record< string, boolean > = {};
 			pending.forEach( ( [ id, isIntersecting ] ) => {
