@@ -8,7 +8,6 @@ import IconButtonSource from './keyboard-shortcut-icon-button.tsx?raw';
 import KeycapsSource from './keyboard-shortcut-keycaps.tsx?raw';
 import KeycapsStyles from './keyboard-shortcut-keycaps.module.css?raw';
 import WpAdminSource from './keyboard-shortcut-wp-admin.tsx?raw';
-import WpAdminStyles from './keyboard-shortcut-wp-admin.module.css?raw';
 
 <Meta title="Design System/Patterns/Keyboard Shortcuts" tags={ [ 'manifest' ] } />
 
@@ -81,20 +80,14 @@ A border carries the key shape into Windows high contrast mode, where background
 
 ### WordPress admin styles
 
-[`wp-admin/css/common.css`](https://github.com/WordPress/wordpress-develop/blob/trunk/src/wp-admin/css/common.css) styles every `kbd` and `code` element with `padding: 3px 5px 2px`, `margin: 0 1px`, a translucent grey background (`rgba(0, 0, 0, 0.07)`), and `font-size: 13px`. It's an unlayered element selector, so an unlayered class overrides it, but only for the properties that class sets. Set `padding`, `margin`, `background`, and `font-size` on every keycap and on the outer combination element, or the admin values leak in. The outer element in the example resets them, so the grey background doesn't show behind the whole combination.
+[`wp-admin/css/common.css`](https://github.com/WordPress/wordpress-develop/blob/trunk/src/wp-admin/css/common.css) styles every `kbd` and `code` element with `padding: 3px 5px 2px`, `margin: 0 1px`, a translucent grey background (`rgba(0, 0, 0, 0.07)`), and `font-size: 13px`. It's an element selector, so any class overrides it, but only for the properties that class sets. Set `padding`, `margin`, `background`, and `font-size` on every keycap and on the outer combination element, or the admin values leak in. The outer element in the example resets them, so the grey background doesn't show behind the whole combination.
 
-Styles inside a cascade layer, such as the `@layer wp-ui-*` styles of `@wordpress/ui`, lose to unlayered admin rules whatever their specificity. Keep keycap styles unlayered, or see [Global CSS defense](https://github.com/WordPress/gutenberg/blob/trunk/packages/ui/CONTRIBUTING.md#global-css-defense-wp-admin) in the `@wordpress/ui` contributing guide.
-
-This is how wp-admin draws `<kbd>` elements that have no styles of their own. In a nested combination, the grey background stacks: the outer `<kbd>` shades the whole combination, and each key is darker. The example uses a copy of the `common.css` rule. To check any example against the real wp-admin stylesheets, pick "WordPress" in the Global CSS toolbar menu.
+This is how wp-admin draws `<kbd>` elements that have no styles of their own. In a nested combination, the grey background stacks: the outer `<kbd>` shades the whole combination, and each key is darker.
 
 <Canvas
 	of={ WpAdminStories.WpAdmin }
 	source={ { code: WpAdminSource, language: 'tsx', type: 'code' } }
 />
-
-The copied `common.css` rule:
-
-<Source code={ WpAdminStyles } language="css" />
 
 ## Guidance
 
