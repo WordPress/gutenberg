@@ -2,7 +2,7 @@ import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
 import { useEffect, useState } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
 import { decodeEntities } from '@wordpress/html-entities';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { moreVertical } from '@wordpress/icons';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { useNavigate, privateApis as routePrivateApis } from '@wordpress/route';
@@ -10,6 +10,8 @@ import { unlock } from '@wordpress/routes-lock-unlock';
 import { store as bootStore } from '@wordpress/boot';
 import {
 	// The rail's views are built with `@wordpress/ui` throughout.
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	AlertDialog,
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Button,
 	// eslint-disable-next-line @wordpress/use-recommended-components
@@ -123,6 +125,10 @@ export function PagesView() {
 	const navigate = useNavigate();
 	const [ isManaging, setIsManaging ] = useState( false );
 	const [ isEditingHomepage, setIsEditingHomepage ] = useState( false );
+	// The page whose unsaved changes are waiting to be discarded.
+	const [ discarding, setDiscarding ] = useState<
+		{ id: number; title: string } | undefined
+	>();
 	const [ search, setSearch ] = useState( '' );
 	/*
 	 * The row just selected, highlighted straight away rather than once the
@@ -132,7 +138,31 @@ export function PagesView() {
 	useEffect( () => setPendingPath( null ), [ pathname ] );
 	const currentPath = pendingPath ?? pathname;
 	const [ isAddingPage, setIsAddingPage ] = useState( false );
-	const { saveEntityRecord } = useDispatch( coreStore );
+	const { saveEntityRecord, editEntityRecord } = useDispatch( coreStore );
+
+	/*
+	 * Discards a page's unsaved changes by setting each edited field back to
+	 * its saved value, which core-data treats as no edit at all. It stays out
+	 * of the undo history, so undoing can't bring the changes back.
+	 */
+	const discardChanges = ( id: number ) => {
+		const core = registry.select( coreStore );
+		const edits = core.getEntityRecordEdits( 'postType', 'page', id );
+		const saved = core.getRawEntityRecord( 'postType', 'page', id ) as
+			Record< string, unknown > | undefined;
+		if ( ! edits || ! saved ) {
+			return;
+		}
+		editEntityRecord(
+			'postType',
+			'page',
+			id,
+			Object.fromEntries(
+				Object.keys( edits ).map( ( key ) => [ key, saved[ key ] ] )
+			),
+			{ undoIgnore: true }
+		);
+	};
 
 	/*
 	 * A page just added and not yet saved. It's an auto-draft, which the list
@@ -269,6 +299,7 @@ export function PagesView() {
 	 * opens with them.
 	 */
 	const rowActions = ( id?: number, isHomepage = false ) => {
+		const isUnsaved = !! id && unsavedIds.has( String( id ) );
 		const prefetch = () => {
 			if ( ! id ) {
 				return;
@@ -301,16 +332,35 @@ export function PagesView() {
 						onFocus={ prefetch }
 					/>
 				}
-				extraItems={
-					hasHomepageSettings
+				extraItems={ [
+					...( hasHomepageSettings
 						? [
 								{
 									label: __( 'Homepage settings…' ),
 									onClick: () => setIsEditingHomepage( true ),
 								},
 							]
-						: []
-				}
+						: [] ),
+					// Only a page with unsaved changes has any to discard.
+					...( isUnsaved
+						? [
+								{
+									label: __( 'Discard changes…' ),
+									onClick: () => {
+										const record = rows.find(
+											( row ) => row.record.id === id
+										)?.record;
+										setDiscarding( {
+											id,
+											title: record
+												? titleOf( record )
+												: __( '(no title)' ),
+										} );
+									},
+								},
+							]
+						: [] ),
+				] }
 			/>
 		);
 	};
@@ -462,6 +512,31 @@ export function PagesView() {
 				open={ isManaging }
 				onClose={ () => setIsManaging( false ) }
 			/>
+			<AlertDialog.Root
+				open={ !! discarding }
+				onOpenChange={ ( open ) =>
+					! open && setDiscarding( undefined )
+				}
+				onConfirm={ () => {
+					if ( discarding ) {
+						discardChanges( discarding.id );
+					}
+					setDiscarding( undefined );
+				} }
+			>
+				<AlertDialog.Popup
+					intent="irreversible"
+					title={ sprintf(
+						/* translators: %s: The page's title. */
+						__( 'Discard unsaved changes to “%s”?' ),
+						discarding?.title ?? ''
+					) }
+					description={ __(
+						'The page goes back to how it was last saved. This can’t be undone.'
+					) }
+					confirmButtonText={ __( 'Discard' ) }
+				/>
+			</AlertDialog.Root>
 			{ canEditSettings && (
 				<HomepageSettings
 					open={ isEditingHomepage }

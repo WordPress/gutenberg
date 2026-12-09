@@ -1,5 +1,5 @@
 import { useSelect, useDispatch } from '@wordpress/data';
-import { Button, createSlotFill } from '@wordpress/components';
+import { Button, Modal, createSlotFill } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useCallback } from '@wordpress/element';
 import { privateApis as coreDataPrivateApis } from '@wordpress/core-data';
@@ -18,6 +18,7 @@ export default function SavePublishPanels( {
 	setEntitiesSavedStatesCallback,
 	closeEntitiesSavedStates,
 	isEntitiesSavedStatesOpen,
+	isEntitiesSavedStatesInModal = false,
 	forceIsDirtyPublishPanel,
 } ) {
 	const { closePublishSidebar, togglePublishSidebar } =
@@ -90,6 +91,32 @@ export default function SavePublishPanels( {
 					{ __( 'Open save panel' ) }
 				</Button>
 			</div>
+		);
+	}
+
+	/*
+	 * In a dialog, the panel reviews the changes and saves them, like the
+	 * site's other save dialogs. Its toggle stays in the actions region, for
+	 * reaching it from the keyboard.
+	 */
+	if ( isEntitiesSavedStatesInModal ) {
+		return (
+			<>
+				{ isEntitiesSavedStatesOpen && (
+					<Modal
+						title={ __( 'Review changes' ) }
+						onRequestClose={ () => closeEntitiesSavedStates() }
+						size="small"
+					>
+						<EntitiesSavedStates
+							close={ closeEntitiesSavedStates }
+							variant="inline"
+						/>
+					</Modal>
+				) }
+				<Slot bubblesVirtually />
+				{ unmountableContent }
+			</>
 		);
 	}
 

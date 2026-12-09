@@ -615,6 +615,8 @@ export default function EditorInterface( {
 				<SavePublishPanels
 					closeEntitiesSavedStates={ closeEntitiesSavedStates }
 					isEntitiesSavedStatesOpen={ entitiesSavedStatesCallback }
+					// With the rail, the save panel opens in a dialog.
+					isEntitiesSavedStatesInModal={ hasRail }
 					setEntitiesSavedStatesCallback={
 						setEntitiesSavedStatesCallback
 					}
@@ -635,11 +637,7 @@ export default function EditorInterface( {
 				className={ clsx(
 					'editor-editor-interface',
 					'has-three-columns',
-					className,
-					{
-						'is-entity-save-view-open':
-							!! entitiesSavedStatesCallback,
-					}
+					className
 				) }
 				labels={ {
 					...interfaceLabels,
