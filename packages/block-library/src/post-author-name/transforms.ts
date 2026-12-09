@@ -10,7 +10,7 @@ const transforms: NonNullable<
 		{
 			type: 'block',
 			blocks: [ 'core/post-author' ],
-			transform: ( attributes ) => {
+			transform: ( attributes: Record< string, unknown > ) => {
 				const { textAlign } = attributes as PostAuthorAttributes;
 				return createBlock( 'core/post-author-name', {
 					style: { typography: { textAlign } },

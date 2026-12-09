@@ -6,7 +6,7 @@ const transforms: NonNullable< BlockModule[ 'settings' ] >[ 'transforms' ] = {
 		{
 			type: 'block',
 			blocks: [ 'core/post-comments-count' ],
-			transform: ( attributes ) => {
+			transform: ( attributes: Record< string, unknown > ) => {
 				const { style } = attributes as StyledBlockAttributes;
 				const textAlign = style?.typography?.textAlign;
 				return createBlock( 'core/post-comments-count', {

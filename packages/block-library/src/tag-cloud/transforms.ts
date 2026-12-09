@@ -7,7 +7,7 @@ const transforms: BlockConfiguration< TagCloudAttributes >[ 'transforms' ] = {
 		{
 			type: 'block',
 			blocks: [ 'core/categories' ],
-			transform: ( attributes ) => {
+			transform: ( attributes: Record< string, unknown > ) => {
 				const { taxonomy, showPostCounts } = attributes as {
 					taxonomy?: string;
 					showPostCounts?: boolean;
@@ -23,9 +23,7 @@ const transforms: BlockConfiguration< TagCloudAttributes >[ 'transforms' ] = {
 		{
 			type: 'block',
 			blocks: [ 'core/categories' ],
-			transform: ( attributes ) => {
-				const { taxonomy, showTagCounts } =
-					attributes as TagCloudAttributes;
+			transform: ( { taxonomy, showTagCounts }: TagCloudAttributes ) => {
 				return createBlock( 'core/categories', {
 					taxonomy,
 					showPostCounts: showTagCounts,

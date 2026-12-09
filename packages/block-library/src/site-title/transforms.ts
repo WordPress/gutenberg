@@ -6,9 +6,7 @@ const transforms: BlockType< SiteTitleAttributes >[ 'transforms' ] = {
 		{
 			type: 'block',
 			blocks: [ 'core/site-logo' ],
-			transform: ( attributes ) => {
-				const { isLink, linkTarget } =
-					attributes as SiteTitleAttributes;
+			transform: ( { isLink, linkTarget }: SiteTitleAttributes ) => {
 				return createBlock( 'core/site-logo', {
 					isLink,
 					linkTarget,

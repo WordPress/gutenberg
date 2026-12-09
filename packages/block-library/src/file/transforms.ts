@@ -99,7 +99,7 @@ const transforms: BlockConfiguration[ 'transforms' ] = {
 		{
 			type: 'block',
 			blocks: [ 'core/audio', 'core/video', 'core/image' ],
-			transform: ( attributes ) => {
+			transform: ( attributes: Record< string, unknown > ) => {
 				const attrs = attributes as FileMediaTransformSourceAttributes;
 				// Audio/Video use `src`, Image uses `url`.
 				const href = ( attrs.src ?? attrs.url ) as string;

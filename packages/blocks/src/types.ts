@@ -246,12 +246,7 @@ interface BlockTransformBase {
 	priority?: number;
 }
 
-/**
- * A transform from or to another block type, shown in the block switcher.
- */
-export interface BlockBlockTransform<
-	Attributes extends Record< string, unknown > = Record< string, unknown >,
-> extends BlockTransformBase {
+interface BlockBlockTransformBase extends BlockTransformBase {
 	type: 'block';
 	/**
 	 * The names of the block types the transform applies to (`from`) or
@@ -275,25 +270,61 @@ export interface BlockBlockTransform<
 	 * variation without appearing more than once in the block switcher.
 	 */
 	shortcuts?: BlockShortcut[];
+}
+
+/**
+ * A block-to-block transform for a single selected block.
+ */
+export interface SingleBlockBlockTransform<
+	Attributes extends Record< string, unknown > = Record< string, unknown >,
+> extends BlockBlockTransformBase {
+	/**
+	 * Whether the transform applies to a selection of multiple blocks.
+	 */
+	isMultiBlock?: false;
+	isMatch?: ( attributes: Attributes, block: Block ) => boolean;
+	transform?: (
+		attributes: Attributes,
+		innerBlocks: Block[]
+	) => Block | Block[];
+	/**
+	 * Takes over the conversion entirely, receiving the source block instead
+	 * of its attributes. Used by the Group block.
+	 */
+	__experimentalConvert?: ( blocks: Block ) => Block | Block[];
+}
+
+/**
+ * A block-to-block transform for a selection of multiple blocks.
+ */
+export interface MultiBlockBlockTransform<
+	Attributes extends Record< string, unknown > = Record< string, unknown >,
+> extends BlockBlockTransformBase {
 	/**
 	 * Whether the transform applies to a selection of multiple blocks, in which
 	 * case `isMatch` and `transform` receive arrays.
 	 */
-	isMultiBlock?: boolean;
-	isMatch?: (
-		attributes: Attributes | Attributes[],
-		block: Block | Block[]
-	) => boolean;
+	isMultiBlock: true;
+	isMatch?: ( attributes: Attributes[], block: Block[] ) => boolean;
 	transform?: (
-		attributes: Attributes | Attributes[],
-		innerBlocks: Block[] | Block[][]
+		attributes: Attributes[],
+		innerBlocks: Block[][]
 	) => Block | Block[];
 	/**
 	 * Takes over the conversion entirely, receiving the source blocks instead
 	 * of their attributes. Used by the Group block.
 	 */
-	__experimentalConvert?: ( blocks: Block | Block[] ) => Block | Block[];
+	__experimentalConvert?: ( blocks: Block[] ) => Block | Block[];
 }
+
+/**
+ * A transform from or to another block type, shown in the block switcher.
+ */
+export type BlockBlockTransform<
+	Attributes extends Record< string, unknown > = Record< string, unknown >,
+> =
+	| SingleBlockBlockTransform< Attributes >
+	| MultiBlockBlockTransform< Attributes >;
 
 /**
  * A transform triggered by typing a value in a block and pressing Enter.
@@ -684,7 +715,7 @@ export interface BlockType<
 		/**
 		 * Transforms from another block type to this block type.
 		 */
-		from?: BlockTransform< Attributes >[];
+		from?: BlockTransform[];
 		/**
 		 * Transforms from this block type to another block type.
 		 */
