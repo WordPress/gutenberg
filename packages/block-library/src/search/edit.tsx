@@ -671,8 +671,8 @@ export default function SearchEdit( {
 							} }
 							// re-resizable writes `position: relative` inline,
 							// so only an inline style can override it.
-							// Placement lives in the stylesheet, where it gets
-							// flipped for RTL.
+							// Placement lives in the stylesheet, where it follows
+							// the writing direction.
 							style={ { position: 'absolute' } }
 							minWidth={ wrapperBox.minWidth }
 							maxWidth={ wrapperBox.maxWidth }
