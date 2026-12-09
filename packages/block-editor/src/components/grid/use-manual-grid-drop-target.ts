@@ -192,7 +192,7 @@ export function useManualGridDropTarget(
 							( track.end +
 								( tracks[ index + 1 ]?.start ?? Infinity ) ) /
 								2
-				  ) + 1;
+					) + 1;
 		const column = getTrack( columns, inlineStart );
 		const row = getTrack( rows, top );
 		if ( ! column || ! row ) {
@@ -333,8 +333,8 @@ export function useManualGridDropTarget(
 		) {
 			return previousDrop;
 		}
-		const blocks = clientIds.map(
-			( clientId ) => cache.blocks.get( clientId )!
+		const blocks = clientIds.map( ( clientId ) =>
+			cache.blocks.get( clientId )!
 		);
 		const rects = getManualGridDropRects(
 			blocks,
