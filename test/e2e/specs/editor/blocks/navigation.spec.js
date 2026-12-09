@@ -2419,6 +2419,71 @@ test.describe( 'Navigation block', () => {
 			await requestUtils.deleteAllPages();
 		} );
 
+		// A held click closes the popover on blur before the click lands, and
+		// a quick one after. Both must leave it closed.
+		for ( const delay of [ 0, 200 ] ) {
+			const kind = delay ? 'held' : 'quick';
+
+			test( `closes the LinkPicker popover with a ${ kind } click on its button`, async ( {
+				editor,
+				page,
+				navigation,
+			} ) => {
+				await editor.selectBlocks(
+					navigation
+						.getNavBlock()
+						.getByRole( 'document', { name: 'Block: Page Link' } )
+						.first()
+				);
+				await editor.openDocumentSettingsSidebar();
+
+				const button = page
+					.getByRole( 'region', { name: 'Editor settings' } )
+					.getByRole( 'button', { name: /Link to/ } );
+				const popover = navigation.getLinkPopover();
+
+				await button.click();
+				await expect( popover ).toBeVisible();
+
+				await button.click( { delay } );
+				await expect( popover ).toBeHidden();
+				await expect( button ).toHaveAttribute(
+					'aria-expanded',
+					'false'
+				);
+
+				await button.click( { delay } );
+				await expect( popover ).toBeVisible();
+			} );
+
+			test( `closes the Link UI with a ${ kind } click on the toolbar Link button`, async ( {
+				editor,
+				page,
+				navigation,
+			} ) => {
+				await editor.selectBlocks(
+					navigation
+						.getNavBlock()
+						.getByRole( 'document', { name: 'Block: Page Link' } )
+						.first()
+				);
+
+				const button = page
+					.getByRole( 'toolbar', { name: 'Block tools' } )
+					.getByRole( 'button', { name: 'Link' } );
+				const popover = navigation.getLinkPopover();
+
+				await button.click();
+				await expect( popover ).toBeVisible();
+
+				await button.click( { delay } );
+				await expect( popover ).toBeHidden();
+
+				await button.click( { delay } );
+				await expect( popover ).toBeVisible();
+			} );
+		}
+
 		test( 'can update page link to a new page link', async ( {
 			editor,
 			page,

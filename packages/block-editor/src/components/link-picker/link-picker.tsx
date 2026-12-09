@@ -7,6 +7,7 @@ import {
 import { VisuallyHidden } from '@wordpress/ui';
 import { useState, useId, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import type { MouseEvent } from 'react';
 import LinkControl from '../link-control';
 import { LinkPreview } from './link-preview';
 import type { LinkControlValue } from '../link-control/types';
@@ -35,6 +36,7 @@ export function LinkPicker( {
 	const dialogTitleId = `link-picker-title-${ instanceId }`;
 	const dialogDescriptionId = `link-picker-description-${ instanceId }`;
 	const anchorRef = useRef< HTMLButtonElement >( null );
+	const wasOpenOnPressRef = useRef( false );
 
 	// Use the proper BaseControl pattern for associating help text
 	const { baseControlProps, controlProps } = useBaseControlProps( {
@@ -63,7 +65,17 @@ export function LinkPicker( {
 			<BaseControl.VisualLabel>{ label }</BaseControl.VisualLabel>
 			<Button
 				ref={ anchorRef }
-				onClick={ () => setIsOpen( ! isOpen ) }
+				onMouseDown={ () => {
+					wasOpenOnPressRef.current = isOpen;
+				} }
+				onClick={ ( event: MouseEvent ) =>
+					// Keyboard activation has no press, and a `detail` of 0.
+					setIsOpen(
+						event.detail === 0
+							? ! isOpen
+							: ! wasOpenOnPressRef.current
+					)
+				}
 				aria-haspopup="dialog"
 				aria-expanded={ isOpen }
 				aria-describedby={ controlProps[ 'aria-describedby' ] }
