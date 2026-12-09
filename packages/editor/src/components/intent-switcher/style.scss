@@ -13,8 +13,8 @@
 	white-space: nowrap;
 
 	&.has-icon.has-text {
-		padding-right: $grid-unit-10;
-		padding-left: $grid-unit-05;
+		padding-inline-end: $grid-unit-10;
+		padding-inline-start: $grid-unit-05;
 	}
 
 	// A phone has no room for it beside the inserter: the Options menu still
