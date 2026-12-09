@@ -25,12 +25,13 @@ const closeReference = {
 			.replace( /^ | $/g, '' )
 			.toLowerCase()
 			.toUpperCase();
-		// An incomplete full reference can suppress a defined shortcut.
-		if ( this.parser.defined.includes( label ) ) {
-			return nok;
-		}
+		const isDefined = this.parser.defined.includes( label );
 		return ( code ) => {
-			effects.enter( closeType, { openingIndex: start, opening } );
+			effects.enter( closeType, {
+				openingIndex: start,
+				opening,
+				isDefined,
+			} );
 			effects.consume( code );
 			effects.exit( closeType );
 			return ok;
@@ -38,7 +39,7 @@ const closeReference = {
 	},
 	resolveTo( events, context ) {
 		const closing = events.at( -1 )[ 1 ];
-		const { openingIndex: start, opening } = closing;
+		const { openingIndex: start, opening, isDefined } = closing;
 		let end = start + 1;
 		while ( events[ end ][ 1 ] !== opening ) {
 			end++;
@@ -48,6 +49,7 @@ const closeReference = {
 			start: opening.start,
 			end: opening.end,
 			value: context.sliceSerialize( opening ),
+			isDefined,
 			raw: context.sliceSerialize( {
 				start: opening.start,
 				end: closing.end,
@@ -71,21 +73,42 @@ const asText = ( node ) => ( {
 	position: node.position,
 } );
 
+const linkTypes = new Set( [ 'link', 'linkReference', 'footnoteReference' ] );
+
+function getReferencePairs( children ) {
+	const ends = new Map();
+	const pairs = new Map();
+	for ( let index = children.length - 1; index >= 0; index-- ) {
+		const child = children[ index ];
+		if ( child.type === closeType ) {
+			ends.set( child.id, index );
+		} else if ( child.type === openType && ends.has( child.id ) ) {
+			const end = ends.get( child.id );
+			const next = children[ end + 1 ];
+			// A defined shortcut must retain the label that prevents it from resolving.
+			if (
+				! child.isDefined ||
+				( next?.position?.start.offset ===
+					children[ end ].position.end.offset &&
+					( pairs.has( end + 1 ) || linkTypes.has( next.type ) ) )
+			) {
+				pairs.set( index, end );
+			}
+		}
+	}
+	return pairs;
+}
+
 function preserveReferencePairs( node ) {
 	if ( ! node.children ) {
 		return;
 	}
-	const ends = new Map();
-	node.children.forEach( ( child, index ) => {
-		if ( child.type === closeType ) {
-			ends.set( child.id, index );
-		}
-	} );
 	// A pair belongs to one inline span only when both markers are siblings.
+	const pairs = getReferencePairs( node.children );
 	const children = [];
 	for ( let index = 0; index < node.children.length; index++ ) {
 		const child = node.children[ index ];
-		const end = child.type === openType ? ends.get( child.id ) : undefined;
+		const end = pairs.get( index );
 		if ( end !== undefined ) {
 			children.push( {
 				type: rawType,
@@ -128,6 +151,7 @@ module.exports = function preserveUnresolvedReferences() {
 						type: openType,
 						value: token.value,
 						raw: token.raw,
+						isDefined: token.isDefined,
 						id: token.start.offset,
 					},
 					token
