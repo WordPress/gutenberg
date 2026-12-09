@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.26.0 (2026-12-02)
+
 ### Bug Fixes
 
 -   Hide the decorative author avatar from assistive technologies, as the name of the author is next to it ([#87222](https://github.com/WordPress/gutenberg/pull/87222)).
