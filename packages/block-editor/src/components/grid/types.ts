@@ -26,6 +26,13 @@ export interface GridItemAttributes {
 	[ key: string ]: unknown;
 }
 
+export interface GridItemDimensions {
+	offsetWidth: number;
+	offsetHeight: number;
+	scrollWidth: number;
+	scrollHeight: number;
+}
+
 /**
  * The area of a grid a `GridRect` covers. Spans take precedence over ends.
  */
@@ -316,6 +323,20 @@ export interface GridDropIndicatorProps {
 	dropTarget: GridDropTarget;
 	/** Ref to the landing preview, which is moved without rendering. */
 	landingRef: RefObject< HTMLDivElement | null >;
+}
+
+/**
+ * A dragged block's data for committing a drop.
+ */
+export interface GridDropBlock {
+	clientId: string;
+	attributes: Record< string, unknown >;
+	selectedState: BlockStyleState | undefined;
+}
+
+export interface GridDropPlacement {
+	clientId: string;
+	rect: GridRect;
 }
 
 export interface AutoGridVisualizerProps {
