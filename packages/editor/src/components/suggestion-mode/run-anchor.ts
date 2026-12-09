@@ -1,4 +1,4 @@
-import { create } from '@wordpress/rich-text';
+import { toRichTextRecord } from '../inline-suggestions/rich-text-record';
 
 /**
  * A keystroke run's range, in plain-text offsets of its rich-text attribute.
@@ -16,13 +16,7 @@ export type RunAnchor = {
  * @return The value's text, or '' when it carries none.
  */
 export function readValueText( value: any ): string {
-	if ( value && typeof value.toHTMLString === 'function' ) {
-		return create( { html: value.toHTMLString() } ).text;
-	}
-	if ( typeof value === 'string' ) {
-		return create( { html: value } ).text;
-	}
-	return '';
+	return toRichTextRecord( value )?.text ?? '';
 }
 
 /**

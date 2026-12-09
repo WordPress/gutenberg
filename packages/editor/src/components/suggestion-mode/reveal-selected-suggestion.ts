@@ -6,6 +6,7 @@ import {
 } from '@wordpress/block-editor';
 import { getSuggestionMarkerSelector } from '../inline-suggestions';
 import { useNoteThreads } from '../collab-sidebar/hooks';
+import { findInlineOp } from './operations';
 import { getSuggestionNote } from './suggestion-store';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
@@ -76,10 +77,7 @@ export default function RevealSelectedSuggestion() {
 			( candidate ) => String( candidate.id ) === String( selectedNoteId )
 		);
 		const payload = getSuggestionNote( match )?.payload;
-		const hasInline = payload?.operations?.some(
-			( op ) => op.type === 'inline-suggestion'
-		);
-		return hasInline ? match : undefined;
+		return findInlineOp( payload?.operations ) ? match : undefined;
 	}, [ unresolvedNotes, selectedNoteId ] );
 
 	const css = useMemo(

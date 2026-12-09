@@ -41,7 +41,7 @@ const MULTI_SELECTION_HOST_SELECTOR = '[data-has-multi-selection="true"]';
 
 /**
  * Explains why an inline-formatting shortcut does nothing across a multi-block
- * selection in Suggest mode.
+ * selection in Suggestion mode.
  *
  * The refusal itself is correct and belongs to the block editor, not to this
  * layer: with a multi-block selection the writing-flow wrapper is the editing
@@ -62,7 +62,7 @@ const MULTI_SELECTION_HOST_SELECTOR = '[data-has-multi-selection="true"]';
 export default function SuggestionMultiBlockFormatNotice() {
 	const isSuggestMode = useSelect(
 		( select ) =>
-			// `getEditorIntent` is private while Suggest mode is experimental.
+			// `getEditorIntent` is private while Suggestion mode is experimental.
 			unlock( select( STORE_NAME ) ).getEditorIntent() ===
 			EDITOR_INTENT_SUGGEST,
 		[]

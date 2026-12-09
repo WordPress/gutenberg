@@ -2,7 +2,7 @@ import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { useCallback, useEffect, useRef } from '@wordpress/element';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
-import { RichTextData, create, slice } from '@wordpress/rich-text';
+import { RichTextData, slice } from '@wordpress/rich-text';
 import { unlock } from '../../lock-unlock';
 import { STORE_NAME, EDITOR_INTENT_SUGGEST } from '../../store/constants';
 import { INLINE_OP_TYPE } from './operations';
@@ -22,6 +22,7 @@ import {
 	wrapSuggestionMarker,
 } from '../inline-suggestions';
 import type { EditRefusal } from '../inline-suggestions';
+import { toRichTextRecord } from '../inline-suggestions/rich-text-record';
 import {
 	getCandidateDocuments,
 	isEventTargetSelectedRichText,
@@ -48,26 +49,11 @@ import { rebaseRunAnchor } from './run-anchor';
  * @param value Block attribute value.
  * @return Parsed text metrics.
  */
-function readValueMetrics( value: any ): {
-	text: string;
-	length: number;
-	formats: any[];
-} {
-	let html = null;
-	if ( value && typeof value.toHTMLString === 'function' ) {
-		html = value.toHTMLString();
-	} else if ( typeof value === 'string' ) {
-		html = value;
-	}
-	if ( html === null ) {
-		return { text: '', length: 0, formats: [] };
-	}
-	const record = create( { html } );
-	return {
-		text: record.text,
-		length: record.text.length,
-		formats: record.formats ?? [],
-	};
+function readValueMetrics( value: any ): { text: string; formats: any[] } {
+	const record = toRichTextRecord( value );
+	return record
+		? { text: record.text, formats: record.formats ?? [] }
+		: { text: '', formats: [] };
 }
 
 /**
@@ -88,16 +74,10 @@ export function sliceValueToHTML(
 	start: number,
 	end: number
 ): string {
-	let html = null;
-	if ( value && typeof value.toHTMLString === 'function' ) {
-		html = value.toHTMLString();
-	} else if ( typeof value === 'string' ) {
-		html = value;
-	}
-	if ( html === null ) {
+	const record = toRichTextRecord( value );
+	if ( ! record ) {
 		return '';
 	}
-	const record = create( { html } );
 	return stripSuggestionMarkers(
 		new RichTextData(
 			slice( record as any, start, end ) as any
@@ -342,7 +322,7 @@ export function collapsedDeleteDisposition( {
  * @param authorToken Id of the author deleting, as a string, or null.
  * @return The refusal, or null.
  */
-export function deletionRefusal(
+function deletionRefusal(
 	formats: any[],
 	start: number,
 	end: number,
@@ -449,24 +429,25 @@ type DeletionRun = {
 };
 
 /**
- * Turn deletion in Suggest mode into an inline deletion suggestion.
+ * Turn deletion in Suggestion mode into an inline deletion suggestion.
  *
- * In Suggest mode every ordinary edit is a suggestion, so removing text should
+ * In Suggestion mode every ordinary edit is a suggestion, so removing text should
  * not delete it — it should mark it as proposed for deletion. This intercepts
  * `beforeinput` (capture phase) for delete input types and, instead of letting
  * the removal happen, wraps the affected text in an in-content
  * `core/suggestion-del` `<mark class="wp-suggestion-del">` marker (Option B) keyed
  * to a freshly created suggestion note.
  *
- * Two shapes are handled:
+ * Three shapes are handled:
  *
  * - **Selection delete** — a non-collapsed selection wraps the whole range in
  *   one marker.
  * - **Collapsed-cursor delete** — Backspace marks the character before the
  *   caret, Delete the character after; repeating in the same direction grows a
  *   single marker (the first keystroke opens the note; keystrokes during that
- *   window are counted and applied on flush). A target character already inside
- *   a suggestion marker is left to the default path.
+ *   window are counted and applied on flush). A target inside the author's own
+ *   marker is refused; inside someone else's it nests or stacks (see
+ *   `collapsedDeleteDisposition`).
  * - **Word / line delete** — a word- or line-delete at a collapsed caret
  *   (`deleteWordBackward`, `deleteHardLineForward`, ...) resolves the range it
  *   would remove (`computeDeleteRange`) and marks that whole range as one
@@ -485,7 +466,7 @@ type DeletionRun = {
 export default function SuggestionDeletionKeyboard() {
 	const isSuggestMode = useSelect(
 		( select ) =>
-			// `getEditorIntent` is private while Suggest mode is experimental.
+			// `getEditorIntent` is private while Suggestion mode is experimental.
 			unlock( select( STORE_NAME ) ).getEditorIntent() ===
 			EDITOR_INTENT_SUGGEST,
 		[]
@@ -833,7 +814,7 @@ export default function SuggestionDeletionKeyboard() {
 				 * every keystroke of the run was cancelled, so the deletion
 				 * still applies wherever the caret went meanwhile (another
 				 * block, a keystroke that is not a delete) as long as the
-				 * text around it is intact. When it is not, or Suggest mode
+				 * text around it is intact. When it is not, or Suggestion mode
 				 * was left, the buffered keystrokes describe characters that
 				 * are no longer there: drop the gesture and its note.
 				 */
@@ -1306,6 +1287,19 @@ export default function SuggestionDeletionKeyboard() {
 				resetRun();
 				return;
 			}
+			// As in `onBeforeInput`: a cut inside the author's own pending
+			// block edits that proposal, so the native cut runs.
+			if (
+				isDeferredInsertion( anchor.clientId ) ||
+				isPartOfPendingInsertion(
+					{ getBlockAttributes, getBlockParents },
+					anchor.clientId,
+					authorId
+				)
+			) {
+				resetRun();
+				return;
+			}
 			const domRange = readEventRange( event );
 			const { clientId, attributeKey } = anchor;
 			const start = domRange ? domRange.start : anchor.start;
@@ -1366,6 +1360,9 @@ export default function SuggestionDeletionKeyboard() {
 			getSelectionStart,
 			getSelectionEnd,
 			getBlockAttributes,
+			getBlockParents,
+			authorId,
+			isDeferredInsertion,
 			deleteSelection,
 			deleteAcrossOwnSelection,
 			registry,

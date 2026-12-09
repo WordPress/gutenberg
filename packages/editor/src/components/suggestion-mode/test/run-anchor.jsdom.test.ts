@@ -9,6 +9,14 @@ describe( 'readValueText', () => {
 		).toBe( 'Hi there' );
 	} );
 
+	it( 'reads the collapsed text of a parsed value, as the canvas shows it', () => {
+		const element = document.createElement( 'p' );
+		element.innerHTML = 'Hello  world';
+		expect( readValueText( RichTextData.fromHTMLElement( element ) ) ).toBe(
+			'Hello world'
+		);
+	} );
+
 	it( 'reads the text of an HTML string', () => {
 		expect(
 			readValueText(

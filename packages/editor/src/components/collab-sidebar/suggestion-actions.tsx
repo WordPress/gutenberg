@@ -2,7 +2,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useEffect, useMemo, useState } from '@wordpress/element';
 import {
 	__experimentalConfirmDialog as ConfirmDialog,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { Stack, Text } from '@wordpress/ui';
 import { useSelect } from '@wordpress/data';
@@ -366,7 +366,7 @@ export function SuggestionActionButtons( {
 				event.stopPropagation();
 			} }
 		>
-			<Button
+			<WCButton
 				size="small"
 				icon={ check }
 				label={ __( 'Accept suggestion' ) }
@@ -375,7 +375,7 @@ export function SuggestionActionButtons( {
 				accessibleWhenDisabled
 				onClick={ decision.onApplyClick }
 			/>
-			<Button
+			<WCButton
 				size="small"
 				icon={ closeSmall }
 				label={ __( 'Reject suggestion' ) }
@@ -747,7 +747,7 @@ export default function SuggestionActions( {
 				>
 					{ presentation === 'stuck' && (
 						<>
-							<Button
+							<WCButton
 								variant="secondary"
 								size="compact"
 								disabled={ decision.applyDisabled }
@@ -755,8 +755,8 @@ export default function SuggestionActions( {
 								onClick={ decision.onApplyClick }
 							>
 								{ __( 'Accept again' ) }
-							</Button>
-							<Button
+							</WCButton>
+							<WCButton
 								variant="secondary"
 								size="compact"
 								disabled={ decision.busy }
@@ -764,11 +764,11 @@ export default function SuggestionActions( {
 								onClick={ decision.onReject }
 							>
 								{ __( 'Reject again' ) }
-							</Button>
+							</WCButton>
 						</>
 					) }
 					{ canReopen && (
-						<Button
+						<WCButton
 							variant="tertiary"
 							size="compact"
 							disabled={ decision.busy }
@@ -776,7 +776,7 @@ export default function SuggestionActions( {
 							onClick={ onReopen }
 						>
 							{ __( 'Reopen' ) }
-						</Button>
+						</WCButton>
 					) }
 				</Stack>
 			) }
