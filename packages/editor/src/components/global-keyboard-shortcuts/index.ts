@@ -40,7 +40,7 @@ export default function EditorKeyboardShortcuts() {
 		switchEditorMode,
 		toggleDistractionFree,
 	} = useDispatch( editorStore );
-	// The intent API is private while Suggest mode is experimental.
+	// The intent API is private while Suggestion mode is experimental.
 	const { setEditorIntent } = unlock( useDispatch( editorStore ) );
 	const {
 		isEditedPostDirty,

@@ -135,7 +135,7 @@ const getEditorCommandLoader = () =>
 				 * back.
 				 * `switchEditorMode` refuses the switch anyway, so without
 				 * this the palette would offer a command that shuts itself
-				 * and does nothing. Private while Suggest mode is
+				 * and does nothing. Private while Suggestion mode is
 				 * experimental.
 				 */
 				isCodeEditorUnavailable: !! unlock(
