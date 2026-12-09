@@ -14,6 +14,8 @@ import {
 	isUnmodifiedDefaultBlock,
 	getAccessibleBlockLabel,
 	getBlockLabel,
+	__experimentalGetAccessibleBlockLabel,
+	__experimentalGetBlockLabel,
 	isBlockRegistered,
 	sanitizeBlockAttributes,
 	__experimentalSanitizeBlockAttributes,
@@ -112,24 +114,57 @@ describe( 'block helpers', () => {
 } );
 
 describe( 'getBlockLabel', () => {
-	it( 'returns only the block title when the block has no `getLabel` function', () => {
+	it( 'returns only the block title when the block has no `label` function', () => {
 		const blockType = { title: 'Recipe' } as BlockType;
 		const attributes = {};
 
 		expect( getBlockLabel( blockType, attributes ) ).toBe( 'Recipe' );
 	} );
 
-	it( 'returns only the block title when the block has a `getLabel` function, but it returns a falsey value', () => {
+	it( 'returns only the block title when the block has a `label` function, but it returns a falsey value', () => {
 		const blockType = {
 			title: 'Recipe',
-			__experimentalLabel: () => '',
+			label: () => '',
 		} as unknown as BlockType;
 		const attributes = {};
 
 		expect( getBlockLabel( blockType, attributes ) ).toBe( 'Recipe' );
 	} );
 
-	it( 'returns the block title with the label when the `getLabel` function returns a value', () => {
+	it( 'returns the block title with the label when the `label` function returns a value', () => {
+		const blockType = {
+			title: 'Recipe',
+			label: ( { heading }: { heading?: string } ) => heading,
+		} as unknown as BlockType;
+		const attributes = { heading: 'Cupcakes!' };
+
+		expect( getBlockLabel( blockType, attributes ) ).toBe( 'Cupcakes!' );
+	} );
+
+	it( 'removes any html elements from the output of the `label` function', () => {
+		const blockType = {
+			title: 'Recipe',
+			label: ( { heading }: { heading?: string } ) => heading,
+		} as unknown as BlockType;
+		const attributes = {
+			heading: '<b><span class="my-class">Cupcakes!</span></b>',
+		};
+
+		expect( getBlockLabel( blockType, attributes ) ).toBe( 'Cupcakes!' );
+	} );
+
+	it( 'prefers `label` over `__experimentalLabel` when both exist', () => {
+		const blockType = {
+			title: 'Recipe',
+			label: () => 'Stable',
+			__experimentalLabel: () => 'Experimental',
+		} as unknown as BlockType;
+		const attributes = {};
+
+		expect( getBlockLabel( blockType, attributes ) ).toBe( 'Stable' );
+	} );
+
+	it( 'falls back to the deprecated `__experimentalLabel` function when `label` is not present', () => {
 		const blockType = {
 			title: 'Recipe',
 			__experimentalLabel: ( { heading }: { heading?: string } ) =>
@@ -138,24 +173,29 @@ describe( 'getBlockLabel', () => {
 		const attributes = { heading: 'Cupcakes!' };
 
 		expect( getBlockLabel( blockType, attributes ) ).toBe( 'Cupcakes!' );
+		expect( console ).toHaveWarnedWith(
+			'__experimentalLabel block type property is deprecated since version 7.3 and will be removed in version 7.5. Please use label instead. Note: Update your block registration to use the stable `label` property.'
+		);
 	} );
 
-	it( 'removes any html elements from the output of the `getLabel` function', () => {
+	it( 'supports the deprecated `__experimentalGetBlockLabel` export', () => {
 		const blockType = {
 			title: 'Recipe',
-			__experimentalLabel: ( { heading }: { heading?: string } ) =>
-				heading,
+			label: ( { heading }: { heading?: string } ) => heading,
 		} as unknown as BlockType;
-		const attributes = {
-			heading: '<b><span class="my-class">Cupcakes!</span></b>',
-		};
+		const attributes = { heading: 'Cupcakes!' };
 
-		expect( getBlockLabel( blockType, attributes ) ).toBe( 'Cupcakes!' );
+		expect( __experimentalGetBlockLabel( blockType, attributes ) ).toBe(
+			'Cupcakes!'
+		);
+		expect( console ).toHaveWarnedWith(
+			'__experimentalGetBlockLabel is deprecated since version 7.3 and will be removed in version 7.5. Please use getBlockLabel instead.'
+		);
 	} );
 } );
 
 describe( 'getAccessibleBlockLabel', () => {
-	it( 'returns only the block title when the block has no `getLabel` function', () => {
+	it( 'returns only the block title when the block has no `label` function', () => {
 		const blockType = { title: 'Recipe' } as BlockType;
 		const attributes = {};
 
@@ -164,10 +204,10 @@ describe( 'getAccessibleBlockLabel', () => {
 		);
 	} );
 
-	it( 'returns only the block title when the block has a `getLabel` function, but it returns a falsey value', () => {
+	it( 'returns only the block title when the block has a `label` function, but it returns a falsey value', () => {
 		const blockType = {
 			title: 'Recipe',
-			__experimentalLabel: () => '',
+			label: () => '',
 		} as unknown as BlockType;
 		const attributes = {};
 
@@ -176,11 +216,10 @@ describe( 'getAccessibleBlockLabel', () => {
 		);
 	} );
 
-	it( 'returns the block title with the label when the `getLabel` function returns a value', () => {
+	it( 'returns the block title with the label when the `label` function returns a value', () => {
 		const blockType = {
 			title: 'Recipe',
-			__experimentalLabel: ( { heading }: { heading?: string } ) =>
-				heading,
+			label: ( { heading }: { heading?: string } ) => heading,
 		} as unknown as BlockType;
 		const attributes = { heading: 'Cupcakes!' };
 
@@ -189,11 +228,10 @@ describe( 'getAccessibleBlockLabel', () => {
 		);
 	} );
 
-	it( 'removes any html elements from the output of the `getLabel` function', () => {
+	it( 'removes any html elements from the output of the `label` function', () => {
 		const blockType = {
 			title: 'Recipe',
-			__experimentalLabel: ( { heading }: { heading?: string } ) =>
-				heading,
+			label: ( { heading }: { heading?: string } ) => heading,
 		} as unknown as BlockType;
 		const attributes = {
 			heading: '<b><span class="my-class">Cupcakes!</span></b>',
@@ -207,8 +245,7 @@ describe( 'getAccessibleBlockLabel', () => {
 	it( 'outputs the block title and label with a row number indicating the position of the block, when the optional third parameter is provided', () => {
 		const blockType = {
 			title: 'Recipe',
-			__experimentalLabel: ( { heading }: { heading?: string } ) =>
-				heading,
+			label: ( { heading }: { heading?: string } ) => heading,
 		} as unknown as BlockType;
 		const attributes = { heading: 'Cupcakes!' };
 
@@ -223,6 +260,18 @@ describe( 'getAccessibleBlockLabel', () => {
 
 		expect( getAccessibleBlockLabel( blockType, attributes, 3 ) ).toBe(
 			'Recipe Block. Row 3'
+		);
+	} );
+
+	it( 'supports the deprecated `__experimentalGetAccessibleBlockLabel` export', () => {
+		const blockType = { title: 'Recipe' } as BlockType;
+		const attributes = {};
+
+		expect(
+			__experimentalGetAccessibleBlockLabel( blockType, attributes )
+		).toBe( 'Recipe Block' );
+		expect( console ).toHaveWarnedWith(
+			'__experimentalGetAccessibleBlockLabel is deprecated since version 7.3 and will be removed in version 7.5. Please use getAccessibleBlockLabel instead.'
 		);
 	} );
 } );
