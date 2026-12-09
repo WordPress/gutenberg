@@ -20,13 +20,6 @@ const optionator = require( 'optionator' )( {
 				'A regular expression used to ignore symbols whose name match it.',
 		},
 		{
-			option: 'to-section',
-			type: 'String',
-			description:
-				'Append generated documentation to this section in the Markdown output. To be used by the default Markdown formatter.',
-			dependsOn: 'output',
-		},
-		{
 			option: 'to-token',
 			type: 'Boolean',
 			description:

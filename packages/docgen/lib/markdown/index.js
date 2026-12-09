@@ -1,23 +1,12 @@
 const fs = require( 'fs' );
-const inject = require( 'mdast-util-inject' );
 const formatter = require( './formatter' );
 const embed = require( './embed' );
 const createProcessor = require( './processor' );
 const { getDefinitions, parseWithDefinitions } = require( './definitions' );
 
-const appendOrEmbedContents = ( { options, newContents } ) => {
+const embedContents = ( { options, newContents } ) => {
 	return function transform( targetAst, file, next ) {
-		if (
-			options.toSection &&
-			! inject( options.toSection, targetAst, newContents )
-		) {
-			return next(
-				new Error( `Heading ${ options.toSection } not found.` )
-			);
-		} else if (
-			options.toToken &&
-			! embed( options.useToken, targetAst, newContents )
-		) {
+		if ( ! embed( options.useToken, targetAst, newContents ) ) {
 			return next(
 				new Error(
 					`Start and/or end tokens for ${ options.useToken } not found.`
@@ -29,7 +18,7 @@ const appendOrEmbedContents = ( { options, newContents } ) => {
 };
 
 module.exports = ( options, processDir, doc, filteredIR, headingTitle ) => {
-	if ( options.toSection || options.toToken ) {
+	if ( options.toToken ) {
 		const currentReadmeFile = fs.readFileSync( options.output, 'utf8' );
 		const definitions = getDefinitions( currentReadmeFile );
 		const newContents = parseWithDefinitions(
@@ -44,7 +33,7 @@ module.exports = ( options, processDir, doc, filteredIR, headingTitle ) => {
 			definitions
 		);
 		createProcessor()
-			.use( appendOrEmbedContents, { options, newContents } )
+			.use( embedContents, { options, newContents } )
 			.process( currentReadmeFile, ( err, file ) => {
 				if ( err ) {
 					throw err;
