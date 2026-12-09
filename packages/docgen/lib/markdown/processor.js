@@ -1,6 +1,7 @@
 const { remark } = require( 'remark' );
 const remarkGfm = require( 'remark-gfm' ).default;
 const preserveReferenceIdentifiers = require( './reference-identifiers' );
+const preserveUnresolvedReferences = require( './unresolved-references' );
 
 const githubAlertMarker =
 	/^>[ \t]*\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?=\r|\n|$)/i;
@@ -58,6 +59,7 @@ const createProcessor = () =>
 	remark()
 		.use( remarkGfm )
 		.use( preserveReferenceIdentifiers )
+		.use( preserveUnresolvedReferences )
 		.use( { settings } );
 
 module.exports = { createProcessor, markGitHubAlerts };
