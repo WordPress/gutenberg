@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import type { ChangeEvent, KeyboardEvent, ReactNode } from 'react';
 import { __, _x } from '@wordpress/i18n';
 import { speak } from '@wordpress/a11y';
@@ -170,10 +169,7 @@ const MediaReplaceFlow = ( {
 		<Dropdown
 			popoverProps={ mergedPopoverProps }
 			className={ className }
-			contentClassName={ clsx(
-				'block-editor-media-replace-flow__options',
-				variant && `is-variant-${ variant }`
-			) }
+			contentClassName="block-editor-media-replace-flow__options"
 			renderToggle={ ( { isOpen, onToggle } ) => {
 				if ( renderToggle ) {
 					return renderToggle( {

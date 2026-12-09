@@ -2,8 +2,11 @@
 
 ## Unreleased
 
+## 3.3.0 (2026-12-02)
+
 ### Internal
 
+-   Add `@wordpress/dom` to the list of core modules allowed to use private APIs ([#87406](https://github.com/WordPress/gutenberg/pull/87406)).
 -   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
 
 ## 3.2.0 (2026-11-18)

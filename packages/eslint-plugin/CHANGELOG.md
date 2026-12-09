@@ -2,8 +2,28 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+-   `valid-sprintf`: Report calls with more or fewer placeholder values than the format string reads, except when the only value is a variable or property, which may hold an array of values, and `_n()` or `_nx()` format strings whose singular and plural use different placeholders. Treat `%%` and `%` with flags, such as `% %`, as escaped percent signs, as `sprintf` does, and stop failing on a translation function call with a variable argument ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+
+### New Features
+
+-   Add [`@wordpress/i18n-no-html-wrapped-strings`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/eslint-plugin/docs/rules/i18n-no-html-wrapped-strings.md) to the recommended i18n ruleset as a warning. It reports translatable strings wrapped in a single HTML element without attributes, such as `'<strong>Warning</strong>'` ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+-   Add [`@wordpress/i18n-no-concatenation`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/eslint-plugin/docs/rules/i18n-no-concatenation.md) to the recommended i18n ruleset as a warning. It reports translated strings combined with other text, such as `__( 'Hello' ) + name` or `{ __( 'Read' ) } <a>{ __( 'more' ) }</a>` ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+
+### Bug Fixes
+
+-   `i18n-translator-comments`, `i18n-plural-placeholder`, `i18n-no-placeholders-only`: Find placeholders the same way as `sprintf`, so that `%%%s` contains a placeholder and `% %` is an escaped percent sign. `i18n-no-placeholders-only` no longer fails on a non-string argument, such as `__( 1 )` ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+
+## 29.0.0 (2026-12-02)
+
+### Breaking Changes
+
+-   Add [`@wordpress/i18n-plural-placeholder`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/eslint-plugin/docs/rules/i18n-plural-placeholder.md) to the recommended i18n ruleset. It reports `_n()` and `_nx()` calls where neither string contains a placeholder for the number ([#87264](https://github.com/WordPress/gutenberg/pull/87264)).
+
 ### Enhancements
 
+-   `use-recommended-components`: Allow `SearchInput` from `@wordpress/ui` with the `allowUseWithCaution` option ([#87465](https://github.com/WordPress/gutenberg/pull/87465)).
 -   `use-recommended-components`: Mark `CustomSelectControl` as deprecated and suggest composing `Select` for the small size ([#87076](https://github.com/WordPress/gutenberg/pull/87076)).
 
 ### Internal

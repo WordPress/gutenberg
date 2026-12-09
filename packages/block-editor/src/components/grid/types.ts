@@ -23,6 +23,13 @@ export interface GridItemAttributes {
 	[ key: string ]: unknown;
 }
 
+export interface GridItemDimensions {
+	offsetWidth: number;
+	offsetHeight: number;
+	scrollWidth: number;
+	scrollHeight: number;
+}
+
 /**
  * The area of a grid a `GridRect` covers. Spans take precedence over ends.
  */
@@ -292,6 +299,20 @@ export interface GridVisualizerDropLayerProps {
 
 export interface GridDropIndicatorProps {
 	dropTarget: GridDropTarget;
+}
+
+/**
+ * A dragged block's data for committing a drop.
+ */
+export interface GridDropBlock {
+	clientId: string;
+	attributes: Record< string, unknown >;
+	selectedState: BlockStyleState | undefined;
+}
+
+export interface GridDropPlacement {
+	clientId: string;
+	rect: GridRect;
 }
 
 export interface AutoGridVisualizerProps {
