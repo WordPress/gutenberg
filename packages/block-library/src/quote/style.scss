@@ -25,8 +25,8 @@
 	}
 }
 
-// Images pasted into rich text have no `wp-image-*` class, so the baseline
-// image rule in common.scss does not size them.
+// Pasted images have no `wp-image-*` class, so the image rule in common.scss skips them.
+// Only the citation: the quote body is inner blocks with their own rules.
 :where(.wp-block-quote > cite img) {
 	height: auto;
 	max-width: 100%;

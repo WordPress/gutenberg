@@ -80,8 +80,7 @@
 	display: block;
 }
 
-// Images pasted into rich text have no `wp-image-*` class, so the baseline
-// image rule in common.scss does not size them.
+// Pasted images have no `wp-image-*` class, so the image rule in common.scss skips them.
 :where(.wp-block-pullquote img) {
 	height: auto;
 	max-width: 100%;
