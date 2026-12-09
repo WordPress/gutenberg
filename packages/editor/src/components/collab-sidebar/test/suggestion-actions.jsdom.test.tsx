@@ -120,11 +120,13 @@ async function setup( {
 	commentStatus = 'hold',
 	anchored,
 	currentUserId = 1,
+	extraOperations = [],
 }: {
 	status?: string;
 	commentStatus?: string;
 	anchored: boolean;
 	currentUserId?: number;
+	extraOperations?: object[];
 } ) {
 	session.currentUserId = currentUserId;
 	const registry = createRegistry();
@@ -159,6 +161,7 @@ async function setup( {
 						attribute: 'content',
 						suggestionType: 'add',
 					},
+					...extraOperations,
 				],
 			} ),
 			...( status && { _wp_suggestion_status: status } ),
@@ -315,6 +318,38 @@ describe( 'SuggestionActions states', () => {
 		);
 		fireEvent.click( button( 'Reopen' )! );
 		expect( onReopen ).toHaveBeenCalled();
+	} );
+
+	it( 'final, anchor present, block changed since: Accept again asks first', async () => {
+		decisions.applySuggestion.mockClear();
+		await setup( {
+			status: 'applied',
+			commentStatus: 'approved',
+			anchored: true,
+			// The block's `align` has moved off the captured baseline.
+			extraOperations: [
+				{
+					type: 'attribute-set',
+					attribute: 'align',
+					before: 'left',
+					after: 'right',
+				},
+			],
+		} );
+
+		fireEvent.click( button( 'Accept again' )! );
+		expect( decisions.applySuggestion ).not.toHaveBeenCalled();
+		fireEvent.click(
+			await screen.findByRole( 'button', { name: 'Accept anyway' } )
+		);
+		expect( decisions.applySuggestion ).toHaveBeenCalledWith(
+			expect.objectContaining( { commentId: NOTE_ID } )
+		);
+		await waitFor( () =>
+			expect(
+				button( 'Accept again' )?.getAttribute( 'aria-disabled' )
+			).not.toBe( 'true' )
+		);
 	} );
 
 	it( 'final rejection, anchor present: says the suggestion is still there', async () => {

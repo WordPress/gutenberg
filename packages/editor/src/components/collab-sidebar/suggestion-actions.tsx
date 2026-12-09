@@ -353,8 +353,6 @@ export function SuggestionActionButtons( {
 		return null;
 	}
 
-	const { showStaleDialog, dismissStaleDialog, confirmStaleApply } = decision;
-
 	return (
 		<Stack
 			direction="row"
@@ -384,22 +382,6 @@ export function SuggestionActionButtons( {
 				accessibleWhenDisabled
 				onClick={ decision.onReject }
 			/>
-			{ /*
-				The dialog sits beside the buttons whose click opens it; both
-				read the one `decision` object `Note` owns.
-			*/ }
-			{ showStaleDialog && (
-				<ConfirmDialog
-					isOpen
-					onConfirm={ confirmStaleApply }
-					onCancel={ dismissStaleDialog }
-					confirmButtonText={ __( 'Accept anyway' ) }
-				>
-					{ __(
-						'This block has changed since the suggestion was made. Accepting it will overwrite the newer edit. Continue?'
-					) }
-				</ConfirmDialog>
-			) }
 		</Stack>
 	);
 }
@@ -612,8 +594,8 @@ function notSavedHint(
 /**
  * Body for a note that carries a suggestion payload: the compact
  * Add/Delete/Formatting summary and a status label if applicable.
- * Accept/Reject and the staleness dialog live in the header slot via
- * `SuggestionActionButtons` so the click and the dialog share state. A note
+ * Accept/Reject live in the header slot via `SuggestionActionButtons`; both
+ * read the one `decision` object `Note` owns. A note
  * whose final decision never reached the post, or that is outdated, offers
  * its way back here.
  *
@@ -779,6 +761,22 @@ export default function SuggestionActions( {
 						</WCButton>
 					) }
 				</Stack>
+			) }
+			{ /*
+				Here rather than beside the header buttons: those are gone once
+				a decision is made, and "Accept again" opens it too.
+			*/ }
+			{ decision.showStaleDialog && (
+				<ConfirmDialog
+					isOpen
+					onConfirm={ decision.confirmStaleApply }
+					onCancel={ decision.dismissStaleDialog }
+					confirmButtonText={ __( 'Accept anyway' ) }
+				>
+					{ __(
+						'This block has changed since the suggestion was made. Accepting it will overwrite the newer edit. Continue?'
+					) }
+				</ConfirmDialog>
 			) }
 		</Stack>
 	);
