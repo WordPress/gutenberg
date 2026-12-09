@@ -11,6 +11,7 @@
 	},
 	"references": [
 		{ "path": "../../packages/admin-ui/tsconfig.build.json" },
+		{ "path": "../../packages/api-fetch/tsconfig.build.json" },
 		{ "path": "../../packages/core-data/tsconfig.build.json" },
 		{ "path": "../../packages/element/tsconfig.build.json" },
 		{ "path": "../../packages/data/tsconfig.build.json" },
