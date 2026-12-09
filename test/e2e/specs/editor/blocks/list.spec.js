@@ -1673,7 +1673,7 @@ test.describe( 'List (@firefox)', () => {
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.press( 'Enter' );
 
-		// Merge the pragraph back. No list items should be joined.
+		// Merge the paragraph back. No list items should be joined.
 		await page.keyboard.press( 'Backspace' );
 
 		await expect.poll( editor.getEditedPostContent ).toBe(

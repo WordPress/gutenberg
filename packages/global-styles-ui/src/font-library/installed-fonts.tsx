@@ -569,9 +569,11 @@ function ConfirmDeleteDialog( {
 		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message:
-					__( 'There was an error uninstalling the font family.' ) +
-					( error as Error ).message,
+				message: sprintf(
+					/* translators: %s: Error message. */
+					__( 'There was an error uninstalling the font family. %s' ),
+					( error as Error ).message
+				),
 			} );
 		}
 	};

@@ -36,7 +36,6 @@ import {
 	hasViewportBlockStyleState,
 } from './block-style-state';
 import { getRotateForState, getUpdatedRotateStyle } from '../utils/rotation';
-import { TRANSFORM_SUPPORT_KEY } from './transform';
 import type {
 	BlockListBlockFeatureProps,
 	ChildLayoutBlockStyle,
@@ -552,6 +551,8 @@ function GridTools( {
 	isManualPlacement,
 	parentLayout,
 }: GridToolsProps ) {
+	const isManualGrid =
+		isManualPlacement && window.__experimentalEnableGridInteractivity;
 	const {
 		rootClientId,
 		isVisible,
@@ -566,6 +567,7 @@ function GridTools( {
 		canMove,
 		canRemove,
 		isResponsiveEditing,
+		isDragging,
 	} = useSelect(
 		( select ) => {
 			const {
@@ -577,13 +579,17 @@ function GridTools( {
 				getSelectedBlockStyleState,
 				canMoveBlock,
 				canRemoveBlock,
+				getDraggedBlockClientIds,
+				isDraggingBlocks,
 				isResponsiveEditing: getIsResponsiveEditing,
 			} = unlock( select( blockEditorStore ) );
 			const _rootClientId = getBlockRootClientId( clientId );
 
+			// The Canvas renders the overlay during a multi-selection drag.
 			if (
 				getTemplateLock( _rootClientId ) ||
-				getBlockEditingMode( _rootClientId ) !== 'default'
+				getBlockEditingMode( _rootClientId ) !== 'default' ||
+				( isManualGrid && getDraggedBlockClientIds().length > 1 )
 			) {
 				return {
 					rootClientId: _rootClientId,
@@ -615,9 +621,10 @@ function GridTools( {
 				canMove: canMoveBlock( clientId ),
 				canRemove: canRemoveBlock( clientId ),
 				isResponsiveEditing: getIsResponsiveEditing(),
+				isDragging: isDraggingBlocks(),
 			};
 		},
-		[ clientId ]
+		[ clientId, isManualGrid ]
 	);
 
 	// Get the block's DOM element to derive the canvas iframe window,
@@ -674,8 +681,6 @@ function GridTools( {
 
 	const childGridClientId = isChildBlockAGrid ? clientId : undefined;
 
-	const isManualGrid =
-		isManualPlacement && window.__experimentalEnableGridInteractivity;
 	// On mobile, a stacked grid shows every block full width, one after
 	// another. The tools work from that stack: the first edit gives the grid
 	// its own mobile layout matching it (see `useUpdateGridChildLayout`).
@@ -692,7 +697,10 @@ function GridTools( {
 		return null;
 	}
 
-	const showResizer = allowSizingOnChildren && ! isBlockItselfCurrentlyHidden;
+	// A dragged block is scaled down as its own drag preview. Unmount the
+	// resizer for the drag, so that its handles don't keep that scale.
+	const showResizer =
+		allowSizingOnChildren && ! isBlockItselfCurrentlyHidden && ! isDragging;
 	const isViewportState = hasViewportBlockStyleState( selectedState );
 	// The layout the canvas shows for this block and its grid in the
 	// selected state.
@@ -733,7 +741,10 @@ function GridTools( {
 		! isBlockItselfCurrentlyHidden &&
 		blockEditingMode === 'default' &&
 		! hasPseudoBlockStyleState( selectedState ) &&
-		hasBlockSupport( name, [ TRANSFORM_SUPPORT_KEY, 'rotate' ] );
+		// The transform support's key is spelled out: importing it from
+		// `./transform` here would load that module before `./style`,
+		// which reads the key when it is first evaluated.
+		hasBlockSupport( name, [ 'transform', 'rotate' ] );
 
 	// Text blocks can't be dragged by their body, so every block that can be
 	// moved gets a handle that drags it the way a body drag does.

@@ -279,6 +279,32 @@ describe( 'ImageSizeControl', () => {
 			).toHaveTextContent( /^Medium$/ );
 		} );
 
+		it( 'displays a slug missing from the options as unavailable', async () => {
+			const user = userEvent.setup();
+
+			render(
+				<ImageSizeControl
+					imageSizeOptions={ IMAGE_SIZE_OPTIONS }
+					slug="full"
+					onChange={ mockOnChange }
+					onChangeImage={ mockOnChangeImage }
+				/>
+			);
+
+			const select = await screen.findByRole( 'combobox', {
+				name: 'Resolution',
+			} );
+			expect( select ).toHaveTextContent( 'full (unavailable)' );
+
+			await user.click( select );
+
+			expect(
+				await screen.findByRole( 'option', {
+					name: 'full (unavailable)',
+				} )
+			).toHaveAttribute( 'aria-disabled', 'true' );
+		} );
+
 		it( 'passes the selected image-size slug and an event envelope after pointer selection', async () => {
 			const user = userEvent.setup();
 
