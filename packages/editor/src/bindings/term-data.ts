@@ -55,17 +55,20 @@ export const termDataFields = [
 
 const termData = {
 	name: 'core/term-data',
+	supportsCopy: true,
 	usesContext: [ 'taxonomy', 'termId', 'termData' ],
 	getValues( {
 		select,
 		context,
 		bindings,
+		isForCopy,
 		clientId,
 	}: {
 		select: BindingSelect;
 		context: TermDataContext;
 		bindings: Record< string, BindingEntry< { field: string } > >;
 		clientId: string;
+		isForCopy?: boolean;
 	} ) {
 		const { getEntityRecord } = select( coreDataStore );
 
@@ -110,6 +113,14 @@ const termData = {
 			const termDataField = termDataFields.find(
 				( field ) => field.args.field === binding.args.field
 			);
+
+			if (
+				isForCopy &&
+				( ! termDataField ||
+					termDataValues?.[ binding.args.field ] === undefined )
+			) {
+				continue;
+			}
 
 			if ( ! termDataField ) {
 				// If the field is unknown, return the field name.

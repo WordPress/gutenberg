@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Block Bindings: Add the optional `supportsCopy` capability and `isForCopy` argument to `getValues` so sources can opt in to resolving copied values without saving display placeholders ([#84428](https://github.com/WordPress/gutenberg/pull/84428)).
+
 ### Deprecations
 
 -   Stabilise the `__experimentalLabel` block type property as `label`. `__experimentalLabel` keeps working but is deprecated ([#75417](https://github.com/WordPress/gutenberg/pull/75417)).

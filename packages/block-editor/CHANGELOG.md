@@ -25,6 +25,7 @@
 -   Paste: Blocks the destination can't take, like a disallowed block or blocks pasted into a heading of an unsynced pattern, are converted to an allowed block or pasted as text instead of being dropped ([#87874](https://github.com/WordPress/gutenberg/pull/87874)).
 -   Typography panel: Changing the font family no longer saves the inherited font weight and style ([#88224](https://github.com/WordPress/gutenberg/pull/88224)).
 -   Layout: Avoid throwing when updating nested block settings or reading available alignments for an unknown layout type ([#88263](https://github.com/WordPress/gutenberg/pull/88263)).
+-   Clipboard: Include resolved content from opted-in binding sources when copying blocks, preserve saved fallbacks and bindings, and consistently wrap copied List Items ([#84428](https://github.com/WordPress/gutenberg/pull/84428)).
 
 ### Internal
 
