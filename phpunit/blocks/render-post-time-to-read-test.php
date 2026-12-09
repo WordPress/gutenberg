@@ -284,4 +284,69 @@ class Tests_Blocks_Render_Post_Time_To_Read extends WP_UnitTestCase {
 
 		$this->assertSame( $expected, $actual );
 	}
+
+	/**
+	 * @dataProvider data_hidden_blocks
+	 *
+	 * @covers ::render_block_core_post_time_to_read
+	 *
+	 * @param string $content  Post content.
+	 * @param string $expected Expected block output.
+	 */
+	public function test_hidden_blocks( $content, $expected ) {
+		global $wp_query;
+
+		$post = self::factory()->post->create_and_get(
+			array(
+				'post_content' => $content,
+			)
+		);
+
+		$wp_query->post  = $post;
+		$GLOBALS['post'] = $post;
+
+		$attributes    = array(
+			'displayMode' => 'words',
+		);
+		$parsed_blocks = parse_blocks( '<!-- wp:post-time-to-read /-->' );
+		$parsed_block  = $parsed_blocks[0];
+		$context       = array( 'postId' => $post->ID );
+		$block         = new WP_Block( $parsed_block, $context );
+
+		$actual = gutenberg_render_block_core_post_time_to_read( $attributes, '', $block );
+
+		$this->assertSame( $expected, $actual );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public function data_hidden_blocks() {
+		return array(
+			'hidden block'                => array(
+				'<!-- wp:paragraph --><p>One two</p><!-- /wp:paragraph -->' .
+				'<!-- wp:paragraph {"metadata":{"blockVisibility":false}} --><p>Three four</p><!-- /wp:paragraph -->',
+				'<div class="wp-block-post-time-to-read">2 words</div>',
+			),
+			'block inside a hidden block' => array(
+				'<!-- wp:paragraph --><p>One two</p><!-- /wp:paragraph -->' .
+				'<!-- wp:group {"metadata":{"blockVisibility":false}} --><div class="wp-block-group">' .
+				'<!-- wp:paragraph --><p>Three four</p><!-- /wp:paragraph -->' .
+				'</div><!-- /wp:group -->',
+				'<div class="wp-block-post-time-to-read">2 words</div>',
+			),
+			'block hidden on mobile only' => array(
+				'<!-- wp:paragraph --><p>One two</p><!-- /wp:paragraph -->' .
+				'<!-- wp:paragraph {"metadata":{"blockVisibility":{"viewport":{"mobile":false}}}} --><p>Three four</p><!-- /wp:paragraph -->',
+				'<div class="wp-block-post-time-to-read">4 words</div>',
+			),
+			'hidden unregistered block'   => array(
+				'<!-- wp:paragraph --><p>One two</p><!-- /wp:paragraph -->' .
+				'<!-- wp:test/unregistered {"metadata":{"blockVisibility":false}} --><p>Three four</p><!-- /wp:test/unregistered -->',
+				'<div class="wp-block-post-time-to-read">4 words</div>',
+			),
+		);
+	}
 }
