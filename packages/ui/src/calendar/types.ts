@@ -320,23 +320,6 @@ export interface BaseProps extends Omit<
 	 * When working with time zones, use the `TZDate` object from the
 	 * [`@date-fns/tz`](https://www.npmjs.com/package/@date-fns/tz) package
 	 * instead of the native `Date` object.
-	 * @example
-	 *   import { TZDate } from "@date-fns/tz";
-	 *   import { Calendar } from "@wordpress/ui";
-	 *
-	 *   export function WithTimeZone() {
-	 *     const timeZone = "America/New_York";
-	 *     const [ value, setValue ] = useState< Date | null >(
-	 *       new TZDate( 2024, 12, 10, timeZone ) // Use `TZDate` instead of `Date`
-	 *     );
-	 *     return (
-	 *       <Calendar
-	 *         timeZone={ timeZone }
-	 *         value={ value }
-	 *         onValueChange={ setValue }
-	 *     />
-	 *   );
-	 * }
 	 */
 	timeZone?: string;
 }

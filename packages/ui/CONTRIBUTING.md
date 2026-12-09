@@ -93,12 +93,11 @@ When designing props for a new component:
 
 ### Code examples in JSDoc
 
-Storybook stories are the main source of usage examples, and the Design System MCP reads them too. Do not put code examples in component or prop JSDoc, except in these cases:
+Put usage examples in Storybook stories, not in JSDoc. Stories render and run, they show in the docs, and the Design System MCP reads them. This differs from `@wordpress/components`, where the main export's JSDoc includes an example.
 
--   The entry point of a component can show one short usage example. The entry point is a standalone component such as `Avatar`, or the `.Root` of a compound component such as `Card.Root`.
--   A subcomponent or prop can show an example for a pattern that is easy to get wrong and hard to find in the stories. For example, `Dialog.Title` shows how to hide the title visually with `VisuallyHidden`.
-
-Do not add an example that only repeats what the stories show, such as one example for each part of a compound component.
+-   Do not add code blocks or `@example` tags to component or prop JSDoc. Describe what the component or prop does, and when to use it.
+-   To explain a pattern that is easy to get wrong, describe it in the JSDoc and add a story that shows it. For example, `Dialog.Title` explains how to hide the title visually, and the `WithVisuallyHiddenTitle` story shows it.
+-   The JSDoc of a type can show example values for that type, such as the values that the Calendar `Matcher` type accepts.
 
 ### Component status
 
