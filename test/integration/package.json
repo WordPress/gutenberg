@@ -37,13 +37,12 @@
 		"ajv": "^8.20.0",
 		"fast-glob": "^3.2.7",
 		"react": "^19.3.0",
-		"rimraf": "^5.0.10",
 		"vitest": "^5.1.1"
 	},
 	"publishConfig": {
 		"access": "public"
 	},
 	"scripts": {
-		"fixtures:clean": "rimraf --glob \"fixtures/blocks/*.{json,serialized.html}\""
+		"fixtures:clean": "node clean-fixtures.mjs"
 	}
 }

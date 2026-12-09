@@ -83,7 +83,7 @@ vi.mock( import( '../../../hooks/block-style-variation' ), () => ( {
 } ) );
 
 // The mocked hook returns what each test sets up.
-const mockedUseSelect = useSelect as unknown as Mock<
+const mockedUseSelect = useSelect as Mock<
 	( mapSelect: ( select: unknown ) => unknown ) => unknown
 >;
 

@@ -595,7 +595,7 @@ function LinkControl( {
 		>
 			{ isCreatingPage && (
 				<div className="block-editor-link-control__loading">
-					<WCSpinner /> { __( 'Creating' ) }…
+					<WCSpinner /> { __( 'Creating…' ) }
 				</div>
 			) }
 
