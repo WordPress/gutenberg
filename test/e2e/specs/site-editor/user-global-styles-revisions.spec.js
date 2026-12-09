@@ -601,6 +601,44 @@ test.describe( 'Style Revisions', () => {
 		);
 	} );
 
+	test( 'should keep previewing the selected revision after a reload', async ( {
+		admin,
+		page,
+	} ) => {
+		await admin.visitSiteEditor();
+		if ( isSiteEditorV2 ) {
+			await page.getByRole( 'link', { name: 'Styles' } ).click();
+		} else {
+			await page
+				.getByRole( 'region', { name: 'Navigation' } )
+				.getByRole( 'button', { name: 'Styles' } )
+				.click();
+		}
+		await page
+			.getByRole( 'region', { name: 'Styles' } )
+			.getByRole( 'button', { name: 'Revisions', exact: true } )
+			.click();
+		// The tests above leave a blue background revision second in the
+		// list, behind the current red one.
+		await page
+			.getByRole( 'option', { name: /^Changes saved by / } )
+			.nth( 1 )
+			.click();
+		const revisionBody = page
+			.frameLocator( '[name="revisions"]' )
+			.locator( 'body' );
+		await expect( revisionBody ).toHaveCSS(
+			'background-color',
+			'rgb(0, 0, 255)'
+		);
+
+		await page.reload();
+		await expect( revisionBody ).toHaveCSS(
+			'background-color',
+			'rgb(0, 0, 255)'
+		);
+	} );
+
 	test( 'should close revisions panel and leave style book open if activated', async ( {
 		page,
 		userGlobalStylesRevisions,

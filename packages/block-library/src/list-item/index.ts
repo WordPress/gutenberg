@@ -33,17 +33,16 @@ export const settings: BlockModule< ListItemAttributes >[ 'settings' ] = {
 	},
 	transforms,
 	[ unlock( privateApis ).requiresWrapperOnCopy ]: true,
-	__experimentalLabel( attributes, { context } ) {
+	label( attributes, { context } ) {
 		const { content } = attributes;
 
 		const customName = attributes?.metadata?.name;
-		const hasContent =
-			( content as string | undefined )?.trim().length! > 0;
+		const hasContent = !! content?.toString().trim();
 
 		// In the list view, use the block's content as the label.
 		// If the content is empty, fall back to the default label.
 		if ( context === 'list-view' && ( customName || hasContent ) ) {
-			return customName || ( content as string );
+			return customName || content;
 		}
 
 		if ( context === 'breadcrumb' && customName ) {
