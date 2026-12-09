@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
-import type { Button } from '@wordpress/components';
+import type { Button as WCButton } from '@wordpress/components';
 
-type ButtonProps = ComponentProps< typeof Button >;
+type ButtonProps = ComponentProps< typeof WCButton >;
 
 export interface SaveButtonProps {
 	className?: string;
