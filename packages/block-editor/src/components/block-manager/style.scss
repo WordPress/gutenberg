@@ -83,5 +83,5 @@ $checklist-item-checkbox-inset: $grid-unit-15;
 // Show the whole item, below the sticky category title.
 .block-editor-block-manager__checklist-item :focus {
 	scroll-margin-top: calc(#{$obscured-top} + #{$category-title-height + $checklist-item-checkbox-inset});
-	scroll-margin-bottom: calc(#{$obscured-bottom} + #{$checklist-item-checkbox-inset});
+	scroll-margin-bottom: calc(#{$obscured-bottom} + #{$checklist-item-checkbox-inset + $border-width});
 }
