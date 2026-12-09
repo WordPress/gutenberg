@@ -115,12 +115,6 @@ export function useSuggestionDecision( thread: any ) {
 	const [ busy, setBusy ] = useState( false );
 	const [ showStaleDialog, setShowStaleDialog ] = useState( false );
 
-	// "Conflict" is checked per attribute rather than from the post's
-	// `modified_gmt`: every auto-saved suggestion bumps the post's
-	// modification time, so a post-level revision compare flags nearly
-	// every suggestion as stale even when the block content hasn't
-	// diverged. We only prompt when the specific attributes a suggestion
-	// targets have actually moved away from the captured baseline.
 	/*
 	 * Where this suggestion sits among others in its block - inside
 	 * someone's addition, or holding others' suggestions - and what
@@ -135,14 +129,13 @@ export function useSuggestionDecision( thread: any ) {
 			if ( ! thread?.blockClientId ) {
 				return EMPTY_LINES;
 			}
+			const attributes = select( blockEditorStore ).getBlockAttributes(
+				thread.blockClientId
+			);
 			// A block suggestion sharing its block with other authors'.
 			if ( ! inlineOp ) {
 				const blockLines = blockSuggestionContextLines( {
-					markers: readSuggestionMarkers(
-						select( blockEditorStore ).getBlockAttributes(
-							thread.blockClientId
-						)
-					),
+					markers: readSuggestionMarkers( attributes ),
 					noteId: String( thread.id ),
 					nameOf: ( noteId ) =>
 						store.getSuggestion( Number( noteId ) )?.authorName ||
@@ -151,9 +144,7 @@ export function useSuggestionDecision( thread: any ) {
 				} );
 				return blockLines.length ? blockLines : EMPTY_LINES;
 			}
-			const value = select( blockEditorStore ).getBlockAttributes(
-				thread.blockClientId
-			)?.[ inlineOp.attribute ];
+			const value = attributes?.[ inlineOp.attribute ];
 			const relations = suggestionRelations( value, thread.id );
 			// Decided at all, provisionally or for good.
 			const isDecided = ! isPendingStatus( note?.status ?? PENDING );
@@ -182,6 +173,11 @@ export function useSuggestionDecision( thread: any ) {
 	);
 
 	const decidedBy = note?.decidedBy ?? 0;
+	/*
+	 * A conflict is checked per attribute, not from the post's
+	 * `modified_gmt`: every auto-saved suggestion bumps that, so a post-level
+	 * compare would flag nearly every suggestion as stale.
+	 */
 	const { blockExists, hasConflict, deciderName } = useSelect(
 		( select ) => {
 			const core: any = select( coreStore );
@@ -245,10 +241,12 @@ export function useSuggestionDecision( thread: any ) {
 	// watches the others resolve on their own is owed the explanation.
 	const isGrouped = !! findGroupId( payload.operations );
 
-	const runApply = async () => {
+	const runDecision = async (
+		decide: typeof applySuggestion | typeof rejectSuggestion
+	) => {
 		setBusy( true );
 		try {
-			await applySuggestion( {
+			await decide( {
 				commentId: thread.id,
 				clientId: thread.blockClientId,
 				payload,
@@ -259,6 +257,7 @@ export function useSuggestionDecision( thread: any ) {
 			setBusy( false );
 		}
 	};
+	const runApply = () => runDecision( applySuggestion );
 
 	const onApplyClick = () => {
 		if ( hasConflict ) {
@@ -268,20 +267,7 @@ export function useSuggestionDecision( thread: any ) {
 		runApply();
 	};
 
-	const onReject = async () => {
-		setBusy( true );
-		try {
-			await rejectSuggestion( {
-				commentId: thread.id,
-				clientId: thread.blockClientId,
-				payload,
-			} );
-		} catch {
-			// Notice surfaced by the provider.
-		} finally {
-			setBusy( false );
-		}
-	};
+	const onReject = () => runDecision( rejectSuggestion );
 
 	// Derive the disabled state and its reason from ONE predicate so the
 	// button and the explanatory text can't disagree. A thread without a
