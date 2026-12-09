@@ -23,12 +23,11 @@ describe( 'classifySuggestedPostEdits', () => {
 			)
 		).toEqual( {
 			passthrough: { blocks, content: 'x', selection: {} },
-			proposals: [],
 			refused: [],
 		} );
 	} );
 
-	it( 'refuses a changed post field nothing can propose', () => {
+	it( 'refuses a changed post field', () => {
 		expect(
 			classifySuggestedPostEdits(
 				{ comment_status: 'closed' },
@@ -36,7 +35,6 @@ describe( 'classifySuggestedPostEdits', () => {
 			)
 		).toEqual( {
 			passthrough: {},
-			proposals: [],
 			refused: [ 'comment_status' ],
 		} );
 	} );
@@ -47,23 +45,7 @@ describe( 'classifySuggestedPostEdits', () => {
 				{ comment_status: 'open', categories: [ 1, 2 ] },
 				{ getCurrentValue }
 			)
-		).toEqual( { passthrough: {}, proposals: [], refused: [] } );
-	} );
-
-	it( 'proposes a changed field the caller can propose', () => {
-		expect(
-			classifySuggestedPostEdits(
-				{ excerpt: 'New', comment_status: 'closed' },
-				{
-					getCurrentValue,
-					isProposable: ( attribute ) => attribute === 'excerpt',
-				}
-			)
-		).toEqual( {
-			passthrough: {},
-			proposals: [ { attribute: 'excerpt', value: 'New' } ],
-			refused: [ 'comment_status' ],
-		} );
+		).toEqual( { passthrough: {}, refused: [] } );
 	} );
 
 	it( 'sorts meta keys one by one, passing content-derived meta', () => {
@@ -81,20 +63,15 @@ describe( 'classifySuggestedPostEdits', () => {
 						key === 'meta'
 							? { ...current.meta, other: 'saved' }
 							: current[ key ],
-					isProposable: ( attribute, key ) =>
-						attribute === 'meta' && key === 'my_meta',
 				}
 			)
 		).toEqual( {
 			passthrough: { meta: { footnotes: '[{"id":"a"}]' } },
-			proposals: [
-				{ attribute: 'meta', key: 'my_meta', value: 'changed' },
-			],
-			refused: [],
+			refused: [ 'meta.my_meta' ],
 		} );
 	} );
 
-	it( 'refuses a changed meta key nothing can propose', () => {
+	it( 'refuses a changed meta key', () => {
 		expect(
 			classifySuggestedPostEdits(
 				{ meta: { my_meta: 'changed' } },

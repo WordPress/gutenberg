@@ -5,9 +5,7 @@
  * must never reach post content: interceptor bypass tokens, the single
  * format and content handler slots, the per-block write queue, the set of
  * deferred insertions, undo/redo adoption tokens, and the structural
- * operations the interceptor captured as they happened. Post field
- * proposals (the title, excerpt and the rest) live in the editor store, so
- * `editPost` can hold them and `getEditedPostAttribute` can show them.
+ * operations the interceptor captured as they happened.
  *
  * What does NOT live here: proposals. A pending attribute suggestion is
  * written into the block's own `metadata.suggestion.after` (see `marker.ts`),

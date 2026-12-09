@@ -269,7 +269,7 @@ class Tests_Suggestion_Attribute_Operations extends WP_Test_REST_TestCase {
 	public function test_ignores_operations_that_set_no_attribute(): void {
 		$this->assertNull(
 			gutenberg_find_suggestion_attribute_operation_problem(
-				'{"blockName":"' . self::BUTTON . '","operations":[{"type":"block-remove"},{"type":"inline-suggestion","attribute":"url","after":"javascript:x"},{"type":"post-attribute-set","attribute":"title","after":"javascript:x"}]}'
+				'{"blockName":"' . self::BUTTON . '","operations":[{"type":"block-remove"},{"type":"inline-suggestion","attribute":"url","after":"javascript:x"}]}'
 			)
 		);
 	}
