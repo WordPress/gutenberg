@@ -2,6 +2,8 @@
 // The table picker mainly reuses the regular table styles from ../table/style.scss
 // Add any picker-specific overrides here if needed in the future.
 
+@use "@wordpress/base-styles/mixins" as *;
+
 .dataviews-view-picker-table {
 	background-color: inherit;
 
@@ -20,7 +22,11 @@
 		}
 
 		[data-active-item="true"] {
-			outline: 2px solid var(--wpds-color-stroke-focus);
+			@include outset-ring__focus();
+			// Keep the focus ring inside the row, so that the scroll container
+			// doesn't clip it, and below the line above the row, which the
+			// sticky cells at the ends of the row paint over it.
+			outline-offset: calc(-1 * (var(--wpds-border-width-focus) + var(--wpds-border-width-xs)));
 		}
 	}
 
@@ -33,16 +39,15 @@
 	.dataviews-view-table__row {
 		cursor: var(--wpds-cursor-control);
 
-		&.is-selected {
-			background-color: var(--wpds-color-background-interactive-brand-weak-active);
-		}
-
+		&.is-selected,
 		&.is-hovered {
-			background-color: var(--wpds-color-background-interactive-brand-weak-active);
-		}
+			--dataviews-view-table-row-background: var(--wpds-color-background-interactive-neutral-weak-active);
+			background-color: var(--dataviews-view-table-row-background);
 
-		&.is-selected.is-hovered {
-			background-color: var(--wpds-color-background-interactive-brand-weak-active);
+			&,
+			& + .dataviews-view-table__row {
+				--dataviews-view-table-row-stroke: transparent;
+			}
 		}
 	}
 }

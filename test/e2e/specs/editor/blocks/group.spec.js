@@ -126,6 +126,98 @@ test.describe( 'Group', () => {
 			await requestUtils.setGutenbergExperiments( [] );
 		} );
 
+		test( 'drops a block into a specific Canvas cell', async ( {
+			editor,
+			page,
+		} ) => {
+			await page.setViewportSize( { width: 1280, height: 1000 } );
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: 'Move me' },
+			} );
+			await editor.insertBlock( {
+				name: 'core/group',
+				attributes: {
+					layout: {
+						type: 'grid',
+						isManualPlacement: true,
+						columnCount: 3,
+						rowCount: 2,
+					},
+				},
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: {
+							content: 'First cell',
+							style: { layout: { columnStart: 1, rowStart: 1 } },
+						},
+					},
+				],
+			} );
+
+			const canvas = editor.canvas.getByRole( 'document', {
+				name: 'Block: Canvas',
+			} );
+			const source = editor.canvas
+				.getByRole( 'document', { name: 'Block: Paragraph' } )
+				.filter( { hasText: 'Move me' } );
+			await editor.selectBlocks( source );
+			await editor.showBlockToolbar();
+
+			const sourceBounds = await source.boundingBox();
+			await expect( canvas ).toBeVisible();
+			const bounds = await canvas.boundingBox();
+			// Aim at the centre of the last column in the second row.
+			const x = bounds.x + ( 5 * bounds.width ) / 6;
+			const y = bounds.y + ( 3 * bounds.height ) / 4;
+			const dragHandle = page
+				.getByRole( 'toolbar', { name: 'Block tools' } )
+				.getByRole( 'button', { name: 'Drag', exact: true } );
+			await dragHandle.hover();
+			await page.mouse.down();
+			try {
+				// Drag over the editor before entering the Canvas drop zone.
+				await page.mouse.move(
+					sourceBounds.x + sourceBounds.width / 2,
+					sourceBounds.y + sourceBounds.height / 2,
+					{ steps: 8 }
+				);
+				await page.mouse.move( x, y );
+				// Some browsers need two moves to dispatch dragover.
+				await page.mouse.move( x, y );
+				const preview = editor.canvas.locator(
+					'.block-editor-grid-visualizer__drop-preview'
+				);
+				await expect( preview ).toBeVisible();
+				await expect( preview ).toHaveCSS( 'grid-column-start', '3' );
+				await expect( preview ).toHaveCSS( 'grid-row-start', '2' );
+			} finally {
+				await page.mouse.up();
+			}
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/group',
+					innerBlocks: [
+						{
+							name: 'core/paragraph',
+							attributes: { content: 'First cell' },
+						},
+						{
+							name: 'core/paragraph',
+							attributes: {
+								content: 'Move me',
+								style: {
+									layout: { columnStart: 3, rowStart: 2 },
+								},
+							},
+						},
+					],
+				},
+			] );
+		} );
+
 		test( 'keeps sizing and focus when switching between Grid and Canvas', async ( {
 			editor,
 			page,

@@ -2,12 +2,7 @@ import { __, _x } from '@wordpress/i18n';
 import { group, row, stack, grid, layout } from '@wordpress/icons';
 import { registerBlockVariation } from '@wordpress/blocks';
 import type { BlockVariation } from '@wordpress/blocks';
-
-declare global {
-	interface Window {
-		__experimentalEnableGridInteractivity?: boolean;
-	}
-}
+import type { GroupAttributes } from './types';
 
 const example = {
 	innerBlocks: [
@@ -55,7 +50,7 @@ const example = {
 // that way with the grid interactivity experiment, so the variation is only
 // registered with it, in `registerCanvasVariation` rather than at module load.
 // It sets no padding, so that it gets the theme's padding for Groups.
-const canvasVariation: BlockVariation = {
+const canvasVariation: BlockVariation< GroupAttributes > = {
 	name: 'group-canvas',
 	title: __( 'Canvas' ),
 	description: __( 'Place blocks anywhere on a grid of cells.' ),
@@ -106,7 +101,7 @@ const canvasVariation: BlockVariation = {
 	},
 };
 
-const variations: BlockVariation[] = [
+const variations: BlockVariation< GroupAttributes >[] = [
 	{
 		name: 'group',
 		title: __( 'Group' ),

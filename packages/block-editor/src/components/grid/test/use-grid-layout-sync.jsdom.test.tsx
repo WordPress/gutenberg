@@ -38,14 +38,12 @@ describe( 'useGridLayoutSync()', () => {
 	let originalExperiment: boolean | undefined;
 
 	beforeAll( () => {
-		// @ts-expect-error The test blocks need no category.
 		registerBlockType( 'test/grid', {
 			apiVersion: 3,
 			title: 'Test grid',
 			attributes: { layout: { type: 'object' } },
 			save: () => null,
 		} );
-		// @ts-expect-error The test blocks need no category.
 		registerBlockType( 'test/item', {
 			apiVersion: 3,
 			title: 'Test item',

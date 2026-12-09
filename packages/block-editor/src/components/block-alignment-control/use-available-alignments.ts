@@ -9,7 +9,6 @@ import type {
 	Layout,
 	LayoutAlignment,
 	LayoutBlockSupport,
-	LayoutType,
 } from '../../layouts/types';
 import type { AlignmentMenu, AlignmentSettings } from './types';
 
@@ -124,8 +123,11 @@ function getAvailableAlignments(
 		isBlockBasedTheme,
 	}: AlignmentSettings
 ): LayoutAlignment[] {
-	// Every layout type, including the default one, is registered.
-	const layoutType = getLayoutType( layout?.type ) as LayoutType;
+	const layoutType = getLayoutType( layout?.type );
+
+	if ( ! layoutType ) {
+		return EMPTY_ARRAY;
+	}
 
 	if ( themeSupportsLayout ) {
 		const layoutAlignments = layoutType.getAlignments(
