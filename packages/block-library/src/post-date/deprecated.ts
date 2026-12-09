@@ -1,4 +1,4 @@
-import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type { BlockDeprecation } from '@wordpress/blocks';
 import clsx from 'clsx';
 import migrateFontFamily from '../utils/migrate-font-family';
 import migrateTextAlign from '../utils/migrate-text-align';
@@ -66,7 +66,7 @@ const v4: BlockDeprecation< PostDateAttributes > = {
 				style: true,
 			},
 		},
-	} as BlockSupports,
+	},
 	save() {
 		return null;
 	},
@@ -142,7 +142,7 @@ const v3: BlockDeprecation< PostDateAttributes > = {
 				style: true,
 			},
 		},
-	} as BlockSupports,
+	},
 	save() {
 		return null;
 	},
@@ -239,7 +239,7 @@ const v2: BlockDeprecation< PostDateAttributes > = {
 				style: true,
 			},
 		},
-	} as BlockSupports,
+	},
 	save() {
 		return null;
 	},
@@ -310,7 +310,7 @@ const v1: BlockDeprecation< PostDateAttributes > = {
 			__experimentalTextTransform: true,
 			__experimentalLetterSpacing: true,
 		},
-	} as BlockSupports,
+	},
 	save() {
 		return null;
 	},
