@@ -30,6 +30,20 @@ async function mouse(
 	} );
 }
 
+async function touch(
+	type: 'touchStart' | 'touchMove' | 'touchEnd',
+	x: number,
+	y: number
+) {
+	const session = cdp() as unknown as {
+		send: ( method: string, params: object ) => Promise< unknown >;
+	};
+	await session.send( 'Input.dispatchTouchEvent', {
+		type,
+		touchPoints: type === 'touchEnd' ? [] : [ { x, y } ],
+	} );
+}
+
 async function key( type: 'keyDown' | 'keyUp', name: string ) {
 	const session = cdp() as unknown as {
 		send: ( method: string, params: object ) => Promise< unknown >;
@@ -67,6 +81,13 @@ function SortableFields( { variant }: { variant?: 'joined' | 'detached' } ) {
 				) ) }
 			</Item.Group>
 		</div>
+	);
+}
+
+/** Waits until the animations started in the next frame are running. */
+function nextFrames() {
+	return new Promise( ( resolve ) =>
+		requestAnimationFrame( () => requestAnimationFrame( resolve ) )
 	);
 }
 
@@ -109,21 +130,76 @@ describe( 'Item.ReorderHandle drag', () => {
 
 			// While dragging, the rows in between make room, and nothing
 			// moves in the DOM yet.
-			expect( items[ 0 ] ).toHaveAttribute( 'data-dragging' );
+			expect( items[ 0 ] ).toHaveAttribute( 'data-lifted' );
 			expect( items[ 1 ].style.transform ).toMatch( /translateY\(-/ );
 			expect( rowLabels() ).toEqual( [ 'Title', 'Author', 'Date' ] );
 
 			await mouse( 'mouseReleased', end.x, end.y );
 
 			expect( rowLabels() ).toEqual( [ 'Author', 'Date', 'Title' ] );
+
+			await expect
+				.poll( () => items[ 0 ].hasAttribute( 'data-lifted' ) )
+				.toBe( false );
 			for ( const item of screen.getAllByRole( 'listitem' ) ) {
 				expect( item ).toHaveStyle( { transform: 'none' } );
-				expect( item ).not.toHaveAttribute( 'data-dragging' );
 			}
 			expect( screen.queryByRole( 'menu' ) ).not.toBeInTheDocument();
 			expect( window.location.hash ).not.toBe( '#Title' );
 		}
 	);
+
+	it( 'glides the dropped row from the pointer into its place', async () => {
+		await render( <SortableFields /> );
+		const items = screen.getAllByRole( 'listitem' );
+		const step = centerOf( items[ 1 ] ).y - centerOf( items[ 0 ] ).y;
+
+		// Three quarters of a row: past the middle of the next row, but
+		// short of its place.
+		const end = await pressAndMove(
+			screen.getByRole( 'button', { name: 'Reorder Title' } ),
+			step * 0.75
+		);
+		await mouse( 'mouseReleased', end.x, end.y );
+		await nextFrames();
+
+		expect( rowLabels() ).toEqual( [ 'Author', 'Title', 'Date' ] );
+		const [ animation ] = items[ 0 ].getAnimations();
+		const [ first ] = ( animation.effect as KeyframeEffect ).getKeyframes();
+		// It starts a quarter of a row above its place, where it was dropped,
+		// give or take the line between the rows.
+		const start = parseFloat( String( first.transform ).slice( 11 ) );
+		expect( Math.abs( start + step / 4 ) ).toBeLessThan( 2 );
+		// It floats until it lands.
+		expect( items[ 0 ] ).toHaveAttribute( 'data-lifted' );
+		await animation.finished;
+		await expect
+			.poll( () => items[ 0 ].hasAttribute( 'data-lifted' ) )
+			.toBe( false );
+	} );
+
+	it( 'moves a row with touch', async () => {
+		await render( <SortableFields /> );
+		const items = screen.getAllByRole( 'listitem' );
+		const start = centerOf(
+			screen.getByRole( 'button', { name: 'Reorder Title' } )
+		);
+		const distance =
+			centerOf( items[ 1 ] ).y - centerOf( items[ 0 ] ).y + 4;
+
+		await touch( 'touchStart', start.x, start.y );
+		for ( let step = 1; step <= 5; step++ ) {
+			await touch(
+				'touchMove',
+				start.x,
+				start.y + ( distance * step ) / 5
+			);
+		}
+		await touch( 'touchEnd', start.x, start.y + distance );
+
+		expect( rowLabels() ).toEqual( [ 'Author', 'Title', 'Date' ] );
+		expect( screen.queryByRole( 'menu' ) ).not.toBeInTheDocument();
+	} );
 
 	it( 'opens the menu on a click that does not move', async () => {
 		await render( <SortableFields /> );
@@ -141,6 +217,34 @@ describe( 'Item.ReorderHandle drag', () => {
 		expect( rowLabels() ).toEqual( [ 'Title', 'Author', 'Date' ] );
 	} );
 
+	it( 'slides the rows into their new places after a move from the menu', async () => {
+		await render( <SortableFields /> );
+		const items = screen.getAllByRole( 'listitem' );
+		const handle = screen.getByRole( 'button', { name: 'Reorder Title' } );
+		const { x, y } = centerOf( handle );
+
+		await mouse( 'mousePressed', x, y );
+		await mouse( 'mouseReleased', x, y );
+		const moveDown = await screen.findByRole( 'menuitem', {
+			name: 'Move down',
+		} );
+		const target = centerOf( moveDown );
+		await mouse( 'mousePressed', target.x, target.y );
+		await mouse( 'mouseReleased', target.x, target.y );
+		await nextFrames();
+
+		expect( rowLabels() ).toEqual( [ 'Author', 'Title', 'Date' ] );
+		// The two rows that swapped places slide; the third stays. The
+		// moved row floats above the other until it lands.
+		expect( items[ 0 ].getAnimations() ).toHaveLength( 1 );
+		expect( items[ 1 ].getAnimations() ).toHaveLength( 1 );
+		expect( items[ 2 ].getAnimations() ).toHaveLength( 0 );
+		expect( items[ 0 ] ).toHaveAttribute( 'data-lifted' );
+		await expect
+			.poll( () => items[ 0 ].hasAttribute( 'data-lifted' ) )
+			.toBe( false );
+	} );
+
 	it( 'puts the row back when Escape is pressed during the drag', async () => {
 		await render( <SortableFields /> );
 		const items = screen.getAllByRole( 'listitem' );
@@ -152,10 +256,14 @@ describe( 'Item.ReorderHandle drag', () => {
 		await key( 'keyDown', 'Escape' );
 		await key( 'keyUp', 'Escape' );
 
-		expect( items[ 0 ] ).not.toHaveAttribute( 'data-dragging' );
-		expect( items[ 0 ] ).toHaveStyle( { transform: 'none' } );
-
+		// The row glides back, and the release no longer drops it.
+		await nextFrames();
+		expect( items[ 0 ].getAnimations() ).toHaveLength( 1 );
 		await mouse( 'mouseReleased', end.x, end.y );
+		await expect
+			.poll( () => items[ 0 ].hasAttribute( 'data-lifted' ) )
+			.toBe( false );
+		expect( items[ 0 ] ).toHaveStyle( { transform: 'none' } );
 
 		expect( rowLabels() ).toEqual( [ 'Title', 'Author', 'Date' ] );
 		expect( screen.queryByRole( 'menu' ) ).not.toBeInTheDocument();

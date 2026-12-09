@@ -1,5 +1,6 @@
 import { useEffect, useRef } from '@wordpress/element';
 import type { PointerEvent, RefObject } from 'react';
+import { prepareReorderAnimation } from './animate-reorder';
 
 /**
  * How far, in pixels, the pointer moves before a press becomes a drag. A
@@ -41,7 +42,7 @@ function clamp( value: number, min: number, max: number ) {
  *
  * The other rows make room while the row is dragged, through transforms on
  * their list items. Nothing moves in the DOM until the drop, when
- * `onDrop` updates the order.
+ * `onDrop` updates the order and the dropped row glides into its place.
  *
  * @param options         The list and the dragged item.
  * @param options.listRef The list whose items are sorted.
@@ -75,12 +76,15 @@ export function useReorderDrag( {
 		}
 
 		const { list, items, item, from, to, onKeyDown } = sorting;
-		// Removed together, so that the other rows do not animate back.
+		// Where the rows are now, including the dragged row under the
+		// pointer, so that they glide from there into their places.
+		const play = prepareReorderAnimation( list );
+
+		// Removed together, so that the other rows do not slide back.
 		for ( const element of items ) {
 			element.style.removeProperty( 'transform' );
 		}
 		list.removeAttribute( 'data-sorting' );
-		item.removeAttribute( 'data-dragging' );
 		list.ownerDocument.removeEventListener( 'keydown', onKeyDown, true );
 
 		// Within the same event, so the new order renders before the next
@@ -88,6 +92,9 @@ export function useReorderDrag( {
 		if ( commit && to !== from ) {
 			onDropRef.current( from, to, items.length );
 		}
+
+		// The dropped row keeps floating until it lands.
+		play().then( () => item.removeAttribute( 'data-lifted' ) );
 	}
 
 	// A row removed while it is dragged leaves no transforms behind.
@@ -124,7 +131,7 @@ export function useReorderDrag( {
 		document.addEventListener( 'keydown', onKeyDown, true );
 		document.getSelection()?.removeAllRanges();
 		list.setAttribute( 'data-sorting', '' );
-		item.setAttribute( 'data-dragging', '' );
+		item.setAttribute( 'data-lifted', '' );
 
 		return {
 			list,

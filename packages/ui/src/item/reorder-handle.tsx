@@ -6,6 +6,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { dragHandle } from '@wordpress/icons';
 import { IconButton } from '../icon-button';
 import * as Menu from '../menu';
+import { prepareReorderAnimation } from './animate-reorder';
 import styles from './style.module.css';
 import { useRowContext } from './context';
 import type { ReorderHandleProps } from './types';
@@ -37,7 +38,7 @@ export const ReorderHandle = forwardRef<
 	// Read when the menu opens, from the list as it is rendered.
 	const [ position, setPosition ] = useState( { index: -1, count: 0 } );
 
-	function moveRow( from: number, to: number, count: number ) {
+	function reorder( from: number, to: number, count: number ) {
 		if ( ! sortable || from === -1 || from === to ) {
 			return;
 		}
@@ -53,10 +54,28 @@ export const ReorderHandle = forwardRef<
 		);
 	}
 
+	// A move from the menu slides the rows into their new places, as a
+	// drop does. The moved row floats above the rows it passes, so that
+	// their text does not overlap.
+	function moveRow( from: number, to: number, count: number ) {
+		const list = sortable?.listRef.current;
+		const item = context?.itemRef.current;
+
+		if ( ! list || ! item || from === to ) {
+			reorder( from, to, count );
+			return;
+		}
+
+		const play = prepareReorderAnimation( list );
+		reorder( from, to, count );
+		item.setAttribute( 'data-lifted', '' );
+		play().then( () => item.removeAttribute( 'data-lifted' ) );
+	}
+
 	const drag = useReorderDrag( {
 		listRef: sortable?.listRef,
 		itemRef: context?.itemRef ?? { current: null },
-		onDrop: moveRow,
+		onDrop: reorder,
 	} );
 
 	function handleOpenChange( nextOpen: boolean ) {

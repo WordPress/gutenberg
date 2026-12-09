@@ -23,6 +23,13 @@
 		}
 
 		.group {
+			/*
+			 * How rows move when they are sorted: while a row is dragged,
+			 * and when a moved row glides into its place, from script.
+			 */
+			--_wp-ui-item-reorder-duration: var(--wpds-motion-duration-md);
+			--_wp-ui-item-reorder-easing: var(--wpds-motion-easing-balanced);
+
 			display: flex;
 			flex-direction: column;
 		}
@@ -376,20 +383,25 @@
 		/*
 		 * While a row is dragged, the other rows slide to make room. Their
 		 * transforms are set on the list items, and are removed without a
-		 * transition on the drop, when the rows take their new order.
+		 * transition on the drop, when the rows take their new order. The
+		 * dropped row then glides into its place, from script.
 		 */
 		.group[data-sorting] {
 			user-select: none;
 		}
 
-		.group[data-sorting] > .listitem:not([data-dragging]) {
+		.group[data-sorting] > .listitem:not([data-lifted]) {
 			@media not (prefers-reduced-motion) {
-				transition: transform var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle);
+				transition: transform var(--_wp-ui-item-reorder-duration) var(--_wp-ui-item-reorder-easing);
 			}
 		}
 
-		/* The dragged row floats above the others, with a surface of its own. */
-		.listitem[data-dragging] {
+		/*
+		 * The moved row floats above the others, with a surface of its own:
+		 * while it is dragged, and until it lands after a drop or a move
+		 * from the menu. Rows it passes slide under it.
+		 */
+		.listitem[data-lifted] {
 			position: relative;
 			z-index: 1;
 			border-radius: var(--_wp-ui-item-radius);
