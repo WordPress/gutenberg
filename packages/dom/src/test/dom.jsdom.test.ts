@@ -320,6 +320,12 @@ describe( 'removeInvalidHTML', () => {
 		expect( removeInvalidHTML( input, schema ) ).toBe( output );
 	} );
 
+	it( 'should remove inline elements that are empty once invalid attributes are removed', () => {
+		const input = '<a name="_Toc123"></a>test <strong lang="nl"></strong>';
+		const output = 'test ';
+		expect( removeInvalidHTML( input, schema ) ).toBe( output );
+	} );
+
 	it( 'should still remove empty block-level elements that should have children', () => {
 		const input = '<figure> </figure>';
 		const output = '';
