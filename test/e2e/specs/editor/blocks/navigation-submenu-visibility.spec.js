@@ -449,6 +449,16 @@ test.describe( 'Navigation block - Submenu Display', () => {
 				closedAnchor,
 				0
 			);
+
+			// Wrapped submenu labels follow the menu's justification too.
+			expect(
+				await submenuLink.evaluate(
+					( link ) =>
+						link.ownerDocument.defaultView.getComputedStyle(
+							link.closest( 'ul' )
+						).textAlign
+				)
+			).toBe( justifyContent === 'right' ? 'end' : 'center' );
 		} );
 	} );
 

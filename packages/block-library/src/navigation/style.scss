@@ -147,8 +147,14 @@ $navigation-icon-size: 24px;
 		&.has-inline-submenus .has-child {
 			justify-content: var(--navigation-layout-align, initial);
 
-			> .wp-block-navigation__submenu-container > .wp-block-navigation-item {
-				justify-content: var(--navigation-layout-justify, initial);
+			> .wp-block-navigation__submenu-container {
+				// Unlike a flyout panel (see above), an inline submenu is part
+				// of the same stack, so it follows the menu's alignment.
+				text-align: inherit;
+
+				> .wp-block-navigation-item {
+					justify-content: var(--navigation-layout-justify, initial);
+				}
 			}
 		}
 	}
@@ -401,8 +407,8 @@ $navigation-icon-size: 24px;
 
 // In a horizontal menu, a submenu that unfolds inline becomes a column under
 // its parent item. With "Always", every column shows at once, like a site map.
-// The overlay menu shows submenus its own way, so these rules skip it.
-$navigation-column-item: ".has-child:not(.is-menu-open *):is(.has-inline-submenus *, .open-always)";
+// The default overlay menu shows submenus its own way, so these rules skip it.
+$navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-overlay) *):is(.has-inline-submenus *, .open-always)";
 
 .wp-block-navigation:not(.is-vertical) {
 	// Line the items up by their labels, so an open column doesn't move the
