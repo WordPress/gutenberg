@@ -230,23 +230,34 @@ function gutenberg_render_custom_css_support_styles( $parsed_block ) {
 /**
  * Enqueues the block custom CSS styles.
  *
- * Runs right after {@see gutenberg_enqueue_stored_styles()}, so the custom CSS
- * is printed after the block supports styles and can override layout styles of
- * the same specificity.
- *
  * @since 7.0.0
- * @since 7.3.0 Enqueued after the block supports styles.
  */
 function gutenberg_enqueue_block_custom_css() {
-	/*
-	 * Classic themes enqueue the block supports styles at `wp_footer`. Enqueuing
-	 * the custom CSS earlier would add it to the queue as soon as it's registered,
-	 * ahead of the block supports styles.
-	 */
-	if ( ! wp_is_block_theme() && doing_action( 'wp_enqueue_scripts' ) ) {
+	wp_enqueue_style( 'wp-block-custom-css' );
+}
+
+/**
+ * Moves the block custom CSS to the end of the style queue, so it is printed
+ * after the block supports styles and can override layout styles of the same
+ * specificity.
+ *
+ * Runs right after {@see gutenberg_enqueue_stored_styles()}. The custom CSS is
+ * still enqueued early by {@see gutenberg_enqueue_block_custom_css()}, so code
+ * that dequeues `wp-block-custom-css` at the default priority keeps working:
+ * a dequeued style is not in the queue, and this function leaves it out.
+ *
+ * On classic themes, blocks render after `wp_enqueue_scripts`, so the style is
+ * registered, and joins the queue, only then. The block supports styles are
+ * enqueued at `wp_footer`, which is why this also runs there.
+ *
+ * @since 7.3.0
+ */
+function gutenberg_print_block_custom_css_after_block_supports() {
+	if ( ! wp_style_is( 'wp-block-custom-css', 'enqueued' ) ) {
 		return;
 	}
 
+	wp_dequeue_style( 'wp-block-custom-css' );
 	wp_enqueue_style( 'wp-block-custom-css' );
 }
 
@@ -327,8 +338,9 @@ if ( function_exists( 'wp_enqueue_block_custom_css' ) ) {
 // Add Gutenberg filters and action.
 add_filter( 'render_block', 'gutenberg_render_custom_css_class_name', 10, 2 );
 add_filter( 'render_block_data', 'gutenberg_render_custom_css_support_styles', 10, 1 );
-add_action( 'wp_enqueue_scripts', 'gutenberg_enqueue_block_custom_css', 11 );
-add_action( 'wp_footer', 'gutenberg_enqueue_block_custom_css', 2 );
+add_action( 'wp_enqueue_scripts', 'gutenberg_enqueue_block_custom_css', 1 );
+add_action( 'wp_enqueue_scripts', 'gutenberg_print_block_custom_css_after_block_supports', 11 );
+add_action( 'wp_footer', 'gutenberg_print_block_custom_css_after_block_supports', 2 );
 
 /**
  * Registers the style block attribute for block types that support it.
