@@ -13,7 +13,6 @@ import { buildRevisionsPageQuery } from './private-selectors';
 import {
 	BROWSER_BACKUP_NOTICE_ID,
 	EDITOR_INTENTS,
-	EDITOR_INTENT_EDIT,
 	EDITOR_INTENT_SUGGEST,
 	STORE_NAME,
 	SUGGEST_LOCKED_POST_FIELDS,
@@ -1215,6 +1214,9 @@ export function selectNote(
 	};
 }
 
+/** Shared by every intent snackbar, so a new one replaces the last. */
+const INTENT_NOTICE_ID = 'editor-intent-mode';
+
 /**
  * Sets the current editor intent.
  *
@@ -1276,7 +1278,7 @@ export const setEditorIntent =
 			// The snackbar speaks its own content; announcing here as well
 			// would say the refusal twice.
 			registry.dispatch( noticesStore ).createNotice( 'info', refusal, {
-				id: 'editor-intent-mode',
+				id: INTENT_NOTICE_ID,
 				type: 'snackbar',
 				isDismissible: true,
 			} );
@@ -1350,43 +1352,37 @@ export const setEditorIntent =
 
 		const nextMode = select.getEditorMode();
 
-		let label: string | undefined;
-		if ( intent === EDITOR_INTENT_EDIT ) {
-			label = __( "You're editing" );
-		} else if ( intent === EDITOR_INTENT_SUGGEST ) {
-			label = __( "You're suggesting" );
+		const label =
+			intent === EDITOR_INTENT_SUGGEST
+				? __( "You're suggesting" )
+				: __( "You're editing" );
+
+		/*
+		 * Fold the canvas swap into the same message rather than announcing
+		 * it separately, so the mode change and the editor it landed in are
+		 * read out as one thing.
+		 */
+		let message: string = label;
+		if ( nextMode !== previousMode ) {
+			message = sprintf(
+				/* translators: 1: The editing mode that was entered, e.g. "You're suggesting". 2: The editor that is now shown, e.g. "Visual editor selected". */
+				__( '%1$s. %2$s' ),
+				label,
+				nextMode === 'visual'
+					? __( 'Visual editor selected' )
+					: __( 'Code editor selected' )
+			);
 		}
 
-		if ( label ) {
-			/*
-			 * Fold the canvas swap into the same message rather than
-			 * announcing it separately, so the mode change and the editor it
-			 * landed in are read out as one thing.
-			 */
-			let message = label;
-			if ( nextMode !== previousMode ) {
-				message = sprintf(
-					/* translators: 1: The editing mode that was entered, e.g. "You're suggesting". 2: The editor that is now shown, e.g. "Visual editor selected". */
-					__( '%1$s. %2$s' ),
-					label,
-					nextMode === 'visual'
-						? __( 'Visual editor selected' )
-						: __( 'Code editor selected' )
-				);
-			}
-
-			// The snackbar is the single announcement owner: `Snackbar`
-			// speaks its content politely from its own effect, so the action
-			// must not also announce, which would say the mode twice and let
-			// an assertive update interrupt the polite one.
-			//
-			// Reuse the same notice id across mode changes so rapid keyboard
-			// cycling doesn't pile up multiple snackbars — the new notice
-			// replaces the old one.
-			registry.dispatch( noticesStore ).createNotice( 'info', message, {
-				id: 'editor-intent-mode',
-				type: 'snackbar',
-				isDismissible: true,
-			} );
-		}
+		/*
+		 * The snackbar is the single announcement owner: `Snackbar` speaks
+		 * its content politely from its own effect, so the action must not
+		 * also announce. Reusing the notice id makes each mode change replace
+		 * the last snackbar instead of stacking them.
+		 */
+		registry.dispatch( noticesStore ).createNotice( 'info', message, {
+			id: INTENT_NOTICE_ID,
+			type: 'snackbar',
+			isDismissible: true,
+		} );
 	};
