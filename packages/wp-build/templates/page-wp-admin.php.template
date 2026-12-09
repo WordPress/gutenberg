@@ -115,7 +115,9 @@ function {{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_preload_data() {
 	 *
 	 * @param array<string|string[]>    $preload_paths Paths to preload.
 	 * @param array<string, mixed>|null $matched_route Matched route definition, or null if no route matched.
-	 * @param array<string, string>     $route_params  Decoded path parameters extracted from the matched route.
+	 * @param array<string, string>     $route_params  Raw URL-decoded path parameters from the matched route. Callbacks
+	 *                                                 must validate or encode values (e.g. `rawurlencode()`,
+	 *                                                 `sanitize_key()`, `absint()`) before interpolating them into REST paths.
 	 */
 	$preload_paths = apply_filters(
 		'{{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_preload_paths',

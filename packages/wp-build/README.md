@@ -398,7 +398,7 @@ Both page modes preload REST API responses via `rest_preload_api_request()` and 
 - `{prefix}_{page_slug}_preload_paths` (full-page mode)
 - `{prefix}_{page_slug}_wp_admin_preload_paths` (WP-Admin mode)
 
-The filter receives `( $preload_paths, $matched_route, $route_params )`, where `$matched_route` is the registered route array matched against `$_GET['p']` (or `null` when unmatched) and `$route_params` is an associative array of decoded path parameters (with trailing splat `$` exposed under `'*'`).
+The filter receives `( $preload_paths, $matched_route, $route_params )`, where `$matched_route` is the registered route array matched against `$_GET['p']` (or `null` when unmatched) and `$route_params` is an associative array of raw URL-decoded path parameters (with trailing splat `$` exposed under `'*'`). Because `$route_params` values come directly from the request URL, validate or encode them (for example with `rawurlencode()`, `sanitize_key()`, or `absint()`) before interpolating them into REST paths.
 
 ```php
 add_filter(
