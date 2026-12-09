@@ -1,6 +1,5 @@
 const getSymbolTagsByName = require( '../get-symbol-tags-by-name' );
-const { createProcessor } = require( './processor' );
-const { getDefinitions, parseWithDefinitions } = require( './definitions' );
+const { createProcessor, markGitHubAlerts } = require( './processor' );
 
 const cleanSpaces = ( paragraph ) =>
 	paragraph
@@ -89,14 +88,16 @@ const normalizeDescription = ( node, alertLine ) => {
 	}
 };
 
-const formatDescription = ( description, definitions, docs ) => {
-	const tree = parseWithDefinitions( description, definitions );
+const formatDescription = ( description, docs ) => {
+	const processor = createProcessor();
+	const markdown = description ?? '';
+	const tree = processor.parse( markdown );
+	markGitHubAlerts( tree, markdown );
 	normalizeDescription( tree );
-	const processedDescription = createProcessor().stringify( tree );
 
 	docs.push( '\n' );
 	docs.push( '\n' );
-	docs.push( processedDescription );
+	docs.push( processor.stringify( tree ) );
 };
 
 const getHeading = ( index, text ) => {
@@ -118,8 +119,7 @@ module.exports = (
 	docPath,
 	symbols,
 	headingTitle,
-	headingStartIndex,
-	definitions
+	headingStartIndex
 ) => {
 	const docs = [];
 	let headingIndex = headingStartIndex || 1;
@@ -141,22 +141,13 @@ module.exports = (
 		return 0;
 	} );
 	if ( symbols && symbols.length > 0 ) {
-		const documentDefinitions = [
-			definitions,
-			...symbols.map( ( symbol ) =>
-				getDefinitions( symbol.description )
-			),
-		]
-			.filter( Boolean )
-			.join( '\n' );
-
 		symbols.forEach( ( symbol ) => {
 			docs.push( getHeading( headingIndex, symbol.name ) );
 			formatDeprecated(
 				getSymbolTagsByName( symbol, 'deprecated' ),
 				docs
 			);
-			formatDescription( symbol.description, documentDefinitions, docs );
+			formatDescription( symbol.description, docs );
 			formatTag(
 				'Related',
 				getSymbolTagsByName( symbol, 'see', 'link' ),

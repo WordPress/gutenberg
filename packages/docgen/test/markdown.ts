@@ -87,6 +87,53 @@ describe( 'Markdown output', () => {
 		expect( result ).toContain( String.raw`\[known]\[unfinished` );
 	} );
 
+	it( 'resolves references defined in examples and later tokens', () => {
+		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
+		const doc = join( dir, 'README.md' );
+		writeFileSync(
+			doc,
+			[
+				'<!-- START TOKEN(first) -->',
+				'<!-- END TOKEN(first) -->',
+				'<!-- START TOKEN(second) -->',
+				'<!-- END TOKEN(second) -->',
+			].join( '\n\n' ) + '\n'
+		);
+		const description = 'Read [guide] and [details].';
+
+		markdown(
+			{ toToken: true, useToken: 'first', output: doc },
+			dir,
+			doc,
+			[
+				{
+					name: 'a',
+					description,
+					tags: [
+						{
+							tag: 'example',
+							name: '',
+							description: '[guide]: /guide',
+						},
+					],
+				},
+			],
+			null
+		);
+		markdown(
+			{ toToken: true, useToken: 'second', output: doc },
+			dir,
+			doc,
+			[ { name: 'b', description: '[details]: /details', tags: [] } ],
+			null
+		);
+
+		const result = readFileSync( doc, 'utf8' );
+		expect( result ).toContain( description );
+		expect( result ).toContain( '[guide]: /guide' );
+		expect( result ).toContain( '[details]: /details' );
+	} );
+
 	it.each( [
 		[ '--to-section', { toSection: 'API' } ],
 		[ '--to-token', { toToken: true, useToken: 'api' } ],
