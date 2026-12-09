@@ -8,7 +8,7 @@ import * as UsageGuidelinesStories from './usage-guidelines.story';
 
 ## Pick the row by what users can activate
 
--   **`Item.LinkRow`: the whole row takes users somewhere.** The row ends in a chevron. For a new tab, set `openInNewTab`, and the chevron becomes the new-tab arrow. `Item.Actions` take the place of both, so keep actions out of a row that opens a new tab where you can: the arrow is the only visible sign of the new tab.
+-   **`Item.LinkRow`: the whole row takes users somewhere.** The row ends in a chevron, after any `Item.Actions`. For a new tab, set `openInNewTab`, and the chevron becomes the new-tab arrow.
 -   **`Item.ButtonRow`: the whole row runs a command, opens a popup, or opens a view in place.**
 -   **`Item.ContentRow`: only the controls in the row are interactive.** Use it for an on and off setting with a `Switch`. In a link or button row, a click just beside a small switch would run the row instead.
 
@@ -32,8 +32,8 @@ A link or button row takes its name from `Item.Label`, unless you pass `aria-lab
 ## Keep the text short
 
 -   **Keep a description to about 150 characters**, or two or three lines. The visual, meta and actions center vertically, so next to a long description they drift away from the label. Put more detail on the page the row opens. Count characters, not words: some languages do not use spaces.
--   **Keep the meta short and the actions narrow in narrow containers**, such as the editor sidebar. The label gets the width they leave. The meta takes up to a quarter of the row, or about ten characters when that is less. Next to a long meta and wide actions, the label can wrap after every letter, so use icon buttons or a `Menu`.
--   **Give rows a width.** In a container sized by its content, such as a popover, the meta wraps early.
+-   **Keep the meta short and the actions narrow.** The label gets the width they leave. The meta takes up to a quarter of the row, or about ten characters when that is less. In a narrow row, the meta and the actions move under the label: below 320px inside the padding of a default row, and below 200px in a compact row. Compact rows stay on one line in the block inspector, so use icon buttons or a `Menu` there.
+-   **Give rows a width in a container sized by its content**, such as a popover. A row takes its width from its container, not from its content, so that it can move the meta and the actions under the label. In such a container, a row without a set width is as narrow as its padding.
 
 ## Joined rows, detached rows, or separate groups
 

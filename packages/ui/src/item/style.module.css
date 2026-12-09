@@ -12,6 +12,12 @@
 			--_wp-ui-item-gap: var(--wpds-dimension-gap-lg);
 			--_wp-ui-item-detached-gap: var(--wpds-dimension-gap-md);
 			--_wp-ui-item-radius: var(--wpds-border-radius-lg);
+			/*
+			 * The height of the controls that suit the density. A row is at
+			 * least this tall inside its padding, so that a row with only a
+			 * chevron is as tall as a row with a control.
+			 */
+			--_wp-ui-item-control-size: var(--wpds-dimension-size-md);
 		}
 
 		.is-compact {
@@ -20,6 +26,7 @@
 			--_wp-ui-item-gap: var(--wpds-dimension-gap-md);
 			--_wp-ui-item-detached-gap: var(--wpds-dimension-gap-sm);
 			--_wp-ui-item-radius: var(--wpds-border-radius-sm);
+			--_wp-ui-item-control-size: var(--wpds-dimension-size-sm);
 		}
 
 		.group {
@@ -53,7 +60,9 @@
 
 		/*
 		 * Two rows: the label, and the description under it. The other
-		 * parts span both rows and center in them.
+		 * parts span both rows and center in them. In a narrow row, the
+		 * meta and the actions move to the third and fourth rows, under
+		 * the description. Rows that no part fills take no height.
 		 *
 		 * No column gap: an absent part would otherwise leave the space of
 		 * the track it did not fill. The parts carry their own spacing.
@@ -68,6 +77,8 @@
 			--_wp-ui-item-radius-block-start: 0;
 			--_wp-ui-item-radius-block-end: 0;
 
+			/* The parts query the width of the row, to stack in a narrow row. */
+			container-type: inline-size;
 			position: relative;
 			/* Keeps the stacking of `.actions` above `.surface` inside the row. */
 			isolation: isolate;
@@ -78,7 +89,12 @@
 			 * a narrow row it can take up to 10ch, so that a short value,
 			 * such as a badge or a color, stays on one line.
 			 */
-			grid-template-columns: auto minmax(0, 1fr) fit-content(max(25%, 10ch)) auto;
+			grid-template-columns: auto minmax(0, 1fr) fit-content(max(25%, 10ch)) auto auto;
+			/*
+			 * The first two rows share the minimum height. A label without a
+			 * description spans both, so it centers in it.
+			 */
+			grid-template-rows: repeat(2, minmax(calc(var(--_wp-ui-item-control-size) / 2), auto)) auto auto;
 			align-items: center;
 			padding-block: var(--_wp-ui-item-padding-block);
 			padding-inline: var(--_wp-ui-item-padding-inline);
@@ -325,18 +341,11 @@
 			 * leave alone by default.
 			 */
 			forced-color-adjust: auto;
-			grid-column: 4;
-			grid-row: 1 / span 2;
+			grid-column: 5;
+			/* Every row, so that it stays centered when the row stacks. */
+			grid-row: 1 / -1;
 			margin-inline-start: var(--_wp-ui-item-gap);
 			color: var(--wpds-color-foreground-content-neutral-weak);
-		}
-
-		/*
-		 * The chevron and the actions take the same place at the end of the
-		 * row. Next to a control, the chevron would read as belonging to it.
-		 */
-		.row:has(> .actions) > .chevron {
-			display: none;
 		}
 
 		/* A mirror, not a rotation: the new-tab arrow must keep pointing up. */
@@ -344,7 +353,10 @@
 			transform: scaleX(-1);
 		}
 
-		/* Above the link or button of the row, so each control keeps its target. */
+		/*
+		 * Above the link or button of the row, so each control keeps its
+		 * target. Before the chevron, which stays at the end of the row.
+		 */
 		.actions {
 			position: relative;
 			z-index: 2;
@@ -360,6 +372,51 @@
 
 		.actions > * {
 			pointer-events: auto;
+		}
+
+		/*
+		 * A narrow row moves the meta and the actions under the label, so
+		 * the label keeps the width of the row. The width counts inside
+		 * the padding of the row. Compact rows stack at a smaller width,
+		 * so that rows in the block inspector stay on one line.
+		 *
+		 * Container queries do not accept custom properties. 320px matches
+		 * `--wpds-dimension-surface-width-sm`.
+		 */
+		@container (width < 320px) {
+			:is(.is-default > .listitem > .row, .row.is-default) > .meta {
+				grid-column: 2;
+				grid-row: 3;
+				justify-content: flex-start;
+				padding-inline-start: 0;
+				padding-block-start: var(--wpds-dimension-gap-sm);
+			}
+
+			:is(.is-default > .listitem > .row, .row.is-default) > .actions {
+				grid-column: 2;
+				grid-row: 4;
+				flex-wrap: wrap;
+				margin-inline-start: 0;
+				margin-block-start: var(--wpds-dimension-gap-sm);
+			}
+		}
+
+		@container (width < 200px) {
+			:is(.is-compact > .listitem > .row, .row.is-compact) > .meta {
+				grid-column: 2;
+				grid-row: 3;
+				justify-content: flex-start;
+				padding-inline-start: 0;
+				padding-block-start: var(--wpds-dimension-gap-sm);
+			}
+
+			:is(.is-compact > .listitem > .row, .row.is-compact) > .actions {
+				grid-column: 2;
+				grid-row: 4;
+				flex-wrap: wrap;
+				margin-inline-start: 0;
+				margin-block-start: var(--wpds-dimension-gap-sm);
+			}
 		}
 	}
 
