@@ -117,8 +117,7 @@ function render_block_core_post_template( $attributes, $content, $block ) {
 		$filter_block_context = static function ( $context ) use ( $post_id, $post_type, $query_context ) {
 			$context['postType'] = $post_type;
 			$context['postId']   = $post_id;
-			// Pass on the `query` context, as the editor does, so inner blocks can
-			// tell they're in a Query Loop. A nested Query provides its own.
+			// Pass on the `query` context so inner blocks can tell they're in a Query Loop.
 			if ( null !== $query_context && ! isset( $context['query'] ) ) {
 				$context['query'] = $query_context;
 			}
