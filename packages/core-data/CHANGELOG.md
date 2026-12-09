@@ -10,6 +10,7 @@
 ### Bug Fixes
 
 -   `getEntityRecord`: Don't request the entity configs when no entity name is given, such as when a Cover block outside a post reads the featured image ([#87388](https://github.com/WordPress/gutenberg/pull/87388)).
+-   Save only modified post metadata keys, preserving unrelated server updates and values while retaining complete editor and autosave views. Keep resolved metadata references stable across unrelated edits ([#84673](https://github.com/WordPress/gutenberg/pull/84673)).
 
 ## 9.3.0 (2026-12-02)
 
