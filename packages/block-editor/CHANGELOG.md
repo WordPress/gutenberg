@@ -14,6 +14,7 @@
 
 ### Bug Fixes
 
+-   Writing flow: Keep a select all multi-selection when the page regains focus in Chromium, instead of collapsing it to the start of the first block ([#88190](https://github.com/WordPress/gutenberg/pull/88190)).
 -   Inserter: The pattern category panel slides out from behind the inserter, instead of over the category list or, in right-to-left languages, from its outer edge ([#87914](https://github.com/WordPress/gutenberg/pull/87914)).
 -   List View: Open the content popover on the first click on an item, without waiting for the browser to go idle ([#87924](https://github.com/WordPress/gutenberg/pull/87924)).
 -   List View: Pasting a file without upload permissions no longer replaces the focused block ([#87852](https://github.com/WordPress/gutenberg/pull/87852)).
