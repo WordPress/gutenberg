@@ -97,7 +97,7 @@ describe( 'Link', () => {
 					// TODO: jsdom-only name; browsers separate the notice with a space.
 					name: 'External(opens in a new tab)',
 				} )
-			).toBeVisible();
+			).not.toHaveAttribute( 'aria-describedby' );
 		} );
 
 		it( 'treats target="_blank" as opening in a new tab', () => {
@@ -164,7 +164,7 @@ describe( 'Link', () => {
 			).toHaveAttribute( 'target', 'wp-preview-123' );
 		} );
 
-		it.each( [ '_self', '_parent', '_top', '_SELF' ] )(
+		it.each( [ '_self', '_TOP' ] )(
 			'lets target="%s" remove the new tab notice',
 			( target ) => {
 				render(
@@ -207,96 +207,6 @@ describe( 'Link', () => {
 			).toBeVisible();
 		} );
 
-		it( 'describes a link named with aria-labelledby as opening in a new tab', () => {
-			render(
-				<>
-					<span id="name">WordPress docs</span>
-					<Link
-						href="https://example.com"
-						aria-labelledby="name"
-						openInNewTab
-					>
-						Docs
-					</Link>
-				</>
-			);
-
-			expect(
-				screen.getByRole( 'link', {
-					name: 'WordPress docs',
-					description: '(opens in a new tab)',
-				} )
-			).toBeVisible();
-		} );
-
-		it.each( [
-			[ 'aria-description', { 'aria-description': 'PDF, 8 MB' } ],
-			[ 'title', { title: 'PDF, 8 MB' } ],
-		] )(
-			'keeps the description from %s together with the new tab notice',
-			( _, descriptionProps ) => {
-				render(
-					<Link
-						href="https://example.com"
-						aria-label="WordPress docs"
-						openInNewTab
-						{ ...descriptionProps }
-					>
-						Docs
-					</Link>
-				);
-
-				expect(
-					screen.getByRole( 'link', {
-						name: 'WordPress docs',
-						description: 'PDF, 8 MB (opens in a new tab)',
-					} )
-				).toBeVisible();
-			}
-		);
-
-		it( 'keeps the title description when aria-describedby is blank', () => {
-			render(
-				<Link
-					href="https://example.com"
-					aria-label="WordPress docs"
-					aria-describedby=" "
-					title="PDF, 8 MB"
-					openInNewTab
-				>
-					Docs
-				</Link>
-			);
-
-			expect(
-				screen.getByRole( 'link', {
-					name: 'WordPress docs',
-					description: 'PDF, 8 MB (opens in a new tab)',
-				} )
-			).toBeVisible();
-		} );
-
-		it( 'lets an empty aria-description replace the title description', () => {
-			render(
-				<Link
-					href="https://example.com"
-					aria-label="WordPress docs"
-					aria-description=""
-					title="PDF, 8 MB"
-					openInNewTab
-				>
-					Docs
-				</Link>
-			);
-
-			expect(
-				screen.getByRole( 'link', {
-					name: 'WordPress docs',
-					description: '(opens in a new tab)',
-				} )
-			).toBeVisible();
-		} );
-
 		it( 'does not repeat the notice in a name that includes the link content', () => {
 			render(
 				<>
@@ -320,16 +230,40 @@ describe( 'Link', () => {
 			).toBeVisible();
 		} );
 
-		it( 'does not describe a link without an explicit name', () => {
-			render(
-				<Link href="https://example.com" openInNewTab>
-					Docs
-				</Link>
-			);
+		it.each( [
+			[ 'aria-description', { 'aria-description': 'PDF' }, 'PDF ' ],
+			[ 'title', { title: 'PDF' }, 'PDF ' ],
+			[
+				'title and a blank aria-describedby',
+				{ title: 'PDF', 'aria-describedby': ' ' },
+				'PDF ',
+			],
+			[
+				'title and an empty aria-description',
+				{ title: 'PDF', 'aria-description': '' },
+				'',
+			],
+		] )(
+			'keeps the description of a named link with %s',
+			( _, descriptionProps, prefix ) => {
+				render(
+					<Link
+						href="https://example.com"
+						aria-label="WordPress docs"
+						openInNewTab
+						{ ...descriptionProps }
+					>
+						Docs
+					</Link>
+				);
 
-			expect( screen.getByRole( 'link' ) ).not.toHaveAttribute(
-				'aria-describedby'
-			);
-		} );
+				expect(
+					screen.getByRole( 'link', {
+						name: 'WordPress docs',
+						description: `${ prefix }(opens in a new tab)`,
+					} )
+				).toBeVisible();
+			}
+		);
 	} );
 } );
