@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
-import { Button, Flex, FlexItem } from '@wordpress/components';
+import { Button as WCButton, Flex, FlexItem } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import {
 	useCallback,
@@ -136,7 +136,7 @@ export function EntitiesSavedStatesExtensible( {
 		<>
 			<FlexItem
 				isBlock={ isInline ? false : true }
-				as={ Button }
+				as={ WCButton }
 				variant={ isInline ? 'tertiary' : 'secondary' }
 				size={ isInline ? undefined : 'compact' }
 				onClick={ dismissPanel }
@@ -145,7 +145,7 @@ export function EntitiesSavedStatesExtensible( {
 			</FlexItem>
 			<FlexItem
 				isBlock={ isInline ? false : true }
-				as={ Button }
+				as={ WCButton }
 				ref={ saveButtonRef }
 				variant="primary"
 				size={ isInline ? undefined : 'compact' }

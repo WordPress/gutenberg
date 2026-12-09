@@ -7,7 +7,7 @@ import {
 	createInterpolateElement,
 } from '@wordpress/element';
 import {
-	Button,
+	Button as WCButton,
 	CheckboxControl as WCCheckboxControl,
 	Flex,
 	FlexItem,
@@ -387,16 +387,16 @@ export default function BlockVisibilityModal( {
 					expanded={ false }
 				>
 					<FlexItem>
-						<Button
+						<WCButton
 							variant="tertiary"
 							onClick={ onClose }
 							__next40pxDefaultSize
 						>
 							{ __( 'Cancel' ) }
-						</Button>
+						</WCButton>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							variant="primary"
 							type="submit"
 							disabled={ ! isDirty || ! canEditVisibility }
@@ -404,7 +404,7 @@ export default function BlockVisibilityModal( {
 							__next40pxDefaultSize
 						>
 							{ __( 'Apply' ) }
-						</Button>
+						</WCButton>
 					</FlexItem>
 				</Flex>
 			</form>
