@@ -75,6 +75,11 @@ const category = {
 	),
 };
 
+const typescript = {
+	type: 'confirm',
+	message: 'Do you want to use TypeScript?',
+};
+
 const textdomain = {
 	type: 'input',
 	message:
@@ -143,6 +148,7 @@ module.exports = {
 	description,
 	dashicon,
 	category,
+	typescript,
 	textdomain,
 	pluginURI,
 	version,

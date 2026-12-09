@@ -146,6 +146,7 @@ const GridVisualizerGrid = forwardRef(
 			<BlockPopoverCover
 				className={ clsx( 'block-editor-grid-visualizer', {
 					'is-dropping-allowed': isDroppingAllowed,
+					'is-manual-grid': isManualGrid,
 					// Popovers in the block tools slots are hidden once a drag
 					// has been over the block flow. A manual grid's stays, so
 					// that its drop layer can take blocks from the block flow

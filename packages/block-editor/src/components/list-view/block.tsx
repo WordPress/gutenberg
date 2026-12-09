@@ -43,7 +43,7 @@ import { unlock } from '../../lock-unlock';
 import usePasteStyles from '../use-paste-styles';
 import { getBlockVisibilityLabel } from '../block-visibility';
 import type { ListViewBlockProps, TreeGridItemRenderProps } from './types';
-import type { TreeBlock } from '../../store/types';
+import type { BlockEditorThunkArgs, TreeBlock } from '../../store/types';
 
 function ListViewBlock( {
 	clientId,
@@ -107,11 +107,12 @@ function ListViewBlock( {
 		getBlockParents,
 		getBlockEditingMode,
 		getBlocksByClientId,
-		canEditBlock,
-		canMoveBlock,
 		canRemoveBlocks,
 		isGroupable,
-	} = useSelect( blockEditorStore );
+		canEditBlocksVisibility,
+	} = unlock< BlockEditorThunkArgs[ 'select' ] >(
+		useSelect( blockEditorStore )
+	);
 	const { getGroupingBlockName } = useSelect( blocksStore );
 
 	const pasteStyles = usePasteStyles();
@@ -127,6 +128,8 @@ function ListViewBlock( {
 		positionLabel,
 		isSynced,
 		isLocked,
+		canEdit,
+		canMove,
 	} = useSelect(
 		( select ) => {
 			const {
@@ -137,6 +140,8 @@ function ListViewBlock( {
 				getEditedContentOnlySection,
 				isSyncedBlock,
 				isLockedBlock,
+				canEditBlock,
+				canMoveBlock,
 			} = unlock( select( blockEditorStore ) );
 			const settings = getSettings();
 			const attributes = getBlockAttributes( clientId );
@@ -154,6 +159,8 @@ function ListViewBlock( {
 				positionLabel: getPositionTypeLabel( attributes ),
 				isSynced: isSyncedBlock( clientId ),
 				isLocked: isLockedBlock( clientId ),
+				canEdit: canEditBlock( clientId ),
+				canMove: canMoveBlock( clientId ),
 			};
 		},
 		[ clientId ]
@@ -401,23 +408,7 @@ function ListViewBlock( {
 			}
 			event.preventDefault();
 			const { blocksToUpdate } = getBlocksToUpdate();
-			// The blocks to update exist.
-			const blocks = getBlocksByClientId( blocksToUpdate ) as TreeBlock[];
-			const supportsBlockVisibility = blocks.every( ( _block ) =>
-				hasBlockSupport( _block.name, 'visibility', true )
-			);
-
-			if ( ! supportsBlockVisibility ) {
-				return;
-			}
-
-			// Don't allow visibility toggle for blocks that
-			// are not in the default editing mode.
-			if (
-				blocksToUpdate.some(
-					( id ) => getBlockEditingMode( id ) !== 'default'
-				)
-			) {
+			if ( ! canEditBlocksVisibility( blocksToUpdate ) ) {
 				return;
 			}
 
@@ -602,8 +593,7 @@ function ListViewBlock( {
 		'is-dragging': isDragged,
 		'has-single-cell': ! showBlockActions,
 		'is-synced': isSynced,
-		// @ts-expect-error Bug: `canMoveBlock` is the selector, so it is always truthy.
-		'is-draggable': canMoveBlock && ! isDisabled,
+		'is-draggable': canMove && ! isDisabled,
 		'is-displacement-normal': displacement === 'normal',
 		'is-displacement-up': displacement === 'up',
 		'is-displacement-down': displacement === 'down',
@@ -648,8 +638,7 @@ function ListViewBlock( {
 			path={ path }
 			id={ `list-view-${ listViewInstanceId }-block-${ clientId }` }
 			data-block={ clientId }
-			// @ts-expect-error Bug: `canEditBlock` is the selector, so it is always truthy.
-			data-expanded={ canEditBlock ? isExpanded : undefined }
+			data-expanded={ canEdit ? isExpanded : undefined }
 			ref={ rowRef }
 		>
 			<TreeGridCell
@@ -673,8 +662,7 @@ function ListViewBlock( {
 							ref={ ref }
 							tabIndex={ getListViewBlockTabIndex( tabIndex ) }
 							onFocus={ onFocus }
-							// @ts-expect-error Bug: `canEditBlock` is the selector, so it is always truthy.
-							isExpanded={ canEditBlock ? isExpanded : undefined }
+							isExpanded={ canEdit ? isExpanded : undefined }
 							isSelected={ isSelected }
 							selectedClientIds={ selectedClientIds }
 							ariaDescribedBy={ descriptionId }
