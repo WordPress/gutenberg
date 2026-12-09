@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
-import { cdp } from 'vitest/browser';
+import { cdp, page } from 'vitest/browser';
 import { useState } from '@wordpress/element';
 import '@wordpress/theme/design-tokens.css';
+import { Button } from '../../button';
 import * as Item from '../index';
 
 /**
@@ -104,6 +105,49 @@ function SortableFields( {
 function nextFrames() {
 	return new Promise( ( resolve ) =>
 		requestAnimationFrame( () => requestAnimationFrame( resolve ) )
+	);
+}
+
+/**
+ * Compact content rows with an action, as in the editor sidebar, where the
+ * menu of a low row is limited by the height of a short viewport.
+ */
+function CompactFields() {
+	const [ fields, setFields ] = useState( [
+		'Title',
+		'Author',
+		'Date',
+		'Status',
+		'Tags',
+	] );
+
+	return (
+		<div style={ { width: 320, padding: 24 } }>
+			<Item.Group
+				aria-label="Fields"
+				density="compact"
+				onReorder={ ( { fromIndex, toIndex } ) =>
+					setFields( ( current ) => {
+						const next = [ ...current ];
+						const [ moved ] = next.splice( fromIndex, 1 );
+						next.splice( toIndex, 0, moved );
+						return next;
+					} )
+				}
+			>
+				{ fields.map( ( field ) => (
+					<Item.ContentRow key={ field }>
+						<Item.ReorderHandle label={ `Reorder ${ field }` } />
+						<Item.Label>{ field }</Item.Label>
+						<Item.Actions>
+							<Button size="small" variant="minimal">
+								Hide
+							</Button>
+						</Item.Actions>
+					</Item.ContentRow>
+				) ) }
+			</Item.Group>
+		</div>
 	);
 }
 
@@ -288,6 +332,64 @@ describe( 'Item.ReorderHandle drag', () => {
 		await expect
 			.poll( () => items[ 0 ].hasAttribute( 'data-lifted' ) )
 			.toBe( false );
+	} );
+
+	it( 'slides the rows after the menu has closed, so that the menu does not follow its handle', async () => {
+		// A short viewport, where the menu of a low row is limited in
+		// height. A menu that followed its moving handle while it closed
+		// resized in a loop, and the browser reported a ResizeObserver error.
+		const { innerWidth, innerHeight } = window;
+		await page.viewport( 400, 330 );
+
+		try {
+			await render( <CompactFields /> );
+			const items = screen.getAllByRole( 'listitem' );
+			const handle = centerOf(
+				screen.getByRole( 'button', { name: 'Reorder Status' } )
+			);
+			// Over each target first, as a real pointer is.
+			await mouse( 'mouseMoved', handle.x, handle.y );
+			await mouse( 'mousePressed', handle.x, handle.y );
+			await mouse( 'mouseReleased', handle.x, handle.y );
+			const moveToTop = centerOf(
+				await screen.findByRole( 'menuitem', { name: 'Move to top' } )
+			);
+			await mouse( 'mouseMoved', moveToTop.x, moveToTop.y );
+			await mouse( 'mousePressed', moveToTop.x, moveToTop.y );
+			await mouse( 'mouseReleased', moveToTop.x, moveToTop.y );
+			const movedAt = performance.now();
+			await nextFrames();
+
+			// The rows hold their old places while the menu is in the page.
+			const [ animation ] = items[ 3 ].getAnimations();
+			const statesWithMenu: string[] = [];
+			while ( screen.queryByRole( 'menu', { hidden: true } ) ) {
+				statesWithMenu.push( animation.playState );
+				await new Promise( ( resolve ) =>
+					requestAnimationFrame( resolve )
+				);
+			}
+			expect( statesWithMenu ).not.toContain( 'running' );
+
+			// Then they slide, once the menu reports that it has closed,
+			// well before the fallback of 500ms.
+			await expect.poll( () => animation.playState ).not.toBe( 'paused' );
+			expect( performance.now() - movedAt ).toBeLessThan( 450 );
+			await animation.finished;
+			expect(
+				screen
+					.getAllByRole( 'button', { name: /^Reorder / } )
+					.map( ( button ) => button.getAttribute( 'aria-label' ) )
+			).toEqual( [
+				'Reorder Status',
+				'Reorder Title',
+				'Reorder Author',
+				'Reorder Date',
+				'Reorder Tags',
+			] );
+		} finally {
+			await page.viewport( innerWidth, innerHeight );
+		}
 	} );
 
 	it( 'puts the row back when Escape is pressed during the drag', async () => {

@@ -28,6 +28,12 @@ function toMilliseconds( value: string, fallback: number ) {
  * The duration and the easing come from the list, which sets them from the
  * motion tokens, as the slide of the rows during a drag uses them.
  *
+ * With `until`, the items stay in their old places until it resolves, and
+ * only then slide. A popup anchored to one of the items, such as the menu
+ * of a handle, can then close before its anchor moves. While it closes, its
+ * positioner observes the anchor, and an anchor that moves on every frame
+ * makes it resize in a loop.
+ *
  * @param list The list whose items move.
  * @return Starts the animations, and resolves when they end.
  */
@@ -38,7 +44,7 @@ export function prepareReorderAnimation( list: HTMLElement ) {
 		items.map( ( item ) => [ item, item.getBoundingClientRect().top ] )
 	);
 
-	return function play(): Promise< void > {
+	return function play( until?: Promise< unknown > ): Promise< void > {
 		const view = list.ownerDocument.defaultView;
 
 		if (
@@ -61,7 +67,7 @@ export function prepareReorderAnimation( list: HTMLElement ) {
 						.getPropertyValue( '--_wp-ui-item-reorder-easing' )
 						.trim() || 'ease';
 
-				const animations: Promise< unknown >[] = [];
+				const animations: Animation[] = [];
 				for ( const [ item, top ] of tops ) {
 					const shift = top - item.getBoundingClientRect().top;
 
@@ -69,18 +75,31 @@ export function prepareReorderAnimation( list: HTMLElement ) {
 						continue;
 					}
 
-					const animation = item.animate(
-						[
-							{ transform: `translateY(${ shift }px)` },
-							{ transform: 'none' },
-						],
-						{ duration, easing }
+					animations.push(
+						item.animate(
+							[
+								{ transform: `translateY(${ shift }px)` },
+								{ transform: 'none' },
+							],
+							{ duration, easing }
+						)
 					);
-					// A cancelled animation also ends the wait.
-					animations.push( animation.finished.catch( () => {} ) );
 				}
 
-				Promise.all( animations ).then( () => resolve() );
+				if ( until ) {
+					// Paused at the start, an item holds its old place.
+					animations.forEach( ( animation ) => animation.pause() );
+					until.then( () =>
+						animations.forEach( ( animation ) => animation.play() )
+					);
+				}
+
+				Promise.all(
+					// A cancelled animation also ends the wait.
+					animations.map( ( animation ) =>
+						animation.finished.catch( () => {} )
+					)
+				).then( () => resolve() );
 			} );
 		} );
 	};

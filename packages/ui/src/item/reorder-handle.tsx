@@ -1,7 +1,7 @@
 import { mergeProps } from '@base-ui/react';
 import clsx from 'clsx';
 import { speak } from '@wordpress/a11y';
-import { forwardRef, useState } from '@wordpress/element';
+import { forwardRef, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { dragHandle } from '@wordpress/icons';
 import { IconButton } from '../icon-button';
@@ -69,7 +69,23 @@ export const ReorderHandle = forwardRef<
 		const play = prepareReorderAnimation( list );
 		reorder( from, to, count );
 		item.setAttribute( 'data-lifted', '' );
-		play().then( () => item.removeAttribute( 'data-lifted' ) );
+		// The rows slide once the menu has closed, so that the menu does not
+		// follow its handle while it fades.
+		play( menuClosed() ).then( () =>
+			item.removeAttribute( 'data-lifted' )
+		);
+	}
+
+	// Resolved when the menu has finished closing.
+	const onMenuClosedRef = useRef< ( () => void ) | null >( null );
+
+	function menuClosed() {
+		return new Promise< void >( ( resolve ) => {
+			onMenuClosedRef.current = resolve;
+			// In case the menu never reports it, the rows do not wait for
+			// longer than its exit animation could take.
+			setTimeout( resolve, 500 );
+		} );
 	}
 
 	const drag = useReorderDrag( {
@@ -101,7 +117,16 @@ export const ReorderHandle = forwardRef<
 	];
 
 	return (
-		<Menu.Root open={ open } onOpenChange={ handleOpenChange }>
+		<Menu.Root
+			open={ open }
+			onOpenChange={ handleOpenChange }
+			onOpenChangeComplete={ ( isOpen ) => {
+				if ( ! isOpen ) {
+					onMenuClosedRef.current?.();
+					onMenuClosedRef.current = null;
+				}
+			} }
+		>
 			<Menu.Trigger
 				ref={ ref }
 				{ ...mergeProps< 'button' >( props, {
