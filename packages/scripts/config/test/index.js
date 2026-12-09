@@ -51,12 +51,12 @@ describe( 'shipped configs', () => {
 
 		// Runs the real `wp-scripts test-e2e --list`, so the CLI's choice of
 		// config is covered too. Listing starts no browser or web server.
-		const listTests = ( ...args ) => {
+		const listTestsFrom = ( directory, ...args ) => {
 			const result = spawnSync(
 				process.execPath,
 				[ binPath, 'test-e2e', '--list', ...args ],
 				{
-					cwd: projectDirectory,
+					cwd: directory,
 					encoding: 'utf8',
 					env: {
 						...process.env,
@@ -68,6 +68,9 @@ describe( 'shipped configs', () => {
 			);
 			return result.stdout + result.stderr;
 		};
+
+		const listTests = ( ...args ) =>
+			listTestsFrom( projectDirectory, ...args );
 
 		beforeEach( () => {
 			projectDirectory = fs.mkdtempSync(
@@ -88,6 +91,20 @@ describe( 'shipped configs', () => {
 			{ timeout: 30_000 },
 			() => {
 				const output = listTests();
+
+				expect( output ).toContain( 'root specs test' );
+				expect( output ).not.toContain( 'e2e specs test' );
+			}
+		);
+
+		it(
+			'finds the tests in the project specs folder when run from a subfolder',
+			{ timeout: 30_000 },
+			() => {
+				const subfolder = path.join( projectDirectory, 'tests' );
+				fs.mkdirSync( subfolder );
+
+				const output = listTestsFrom( subfolder );
 
 				expect( output ).toContain( 'root specs test' );
 				expect( output ).not.toContain( 'e2e specs test' );
