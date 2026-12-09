@@ -7,14 +7,20 @@ import {
 	BlockControls,
 	BlockContextProvider,
 	__experimentalUseBlockPreview as useBlockPreview,
+	InspectorControls,
 	useBlockProps,
 	useInnerBlocksProps,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
-import { Spinner as WCSpinner, ToolbarGroup } from '@wordpress/components';
+import {
+	PanelBody,
+	Spinner as WCSpinner,
+	ToolbarGroup,
+} from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
 import type { Post } from '@wordpress/core-data';
 import { list, grid } from '@wordpress/icons';
+import { SwitchControl } from '@wordpress/ui';
 import type { PostTemplateAttributes, PostTemplateBlockContext } from './types';
 
 // The Post Template's layout attribute arranges the post items, not the
@@ -25,11 +31,17 @@ const INNER_BLOCKS_LAYOUT = { type: 'default' };
 
 function PostTemplateInnerBlocks( {
 	classList,
+	isFirstPost,
 }: {
 	classList?: string | string[];
+	isFirstPost?: boolean;
 } ) {
 	const innerBlocksProps = useInnerBlocksProps(
-		{ className: clsx( 'wp-block-post', classList ) },
+		{
+			className: clsx( 'wp-block-post', classList, {
+				'is-first-post': isFirstPost,
+			} ),
+		},
 		{
 			__unstableDisableLayoutClassNames: true,
 			layout: INNER_BLOCKS_LAYOUT,
@@ -42,19 +54,23 @@ function PostTemplateBlockPreview( {
 	blocks,
 	blockContextId,
 	classList,
+	isFirstPost,
 	isHidden,
 	setActiveBlockContextId,
 }: {
 	blocks: Block[];
 	blockContextId: number;
 	classList?: string | string[];
+	isFirstPost?: boolean;
 	isHidden: boolean;
 	setActiveBlockContextId: ( id: number ) => void;
 } ) {
 	const blockPreviewProps = useBlockPreview( {
 		blocks,
 		props: {
-			className: clsx( 'wp-block-post', classList ),
+			className: clsx( 'wp-block-post', classList, {
+				'is-first-post': isFirstPost,
+			} ),
 		},
 	} );
 
@@ -114,7 +130,7 @@ export default function PostTemplateEdit( {
 		previewPostType,
 		postId,
 	},
-	attributes: { layout },
+	attributes: { layout, featureFirstPost },
 	__unstableLayoutClassNames,
 }: BlockEditProps< PostTemplateAttributes > & {
 	context: PostTemplateBlockContext;
@@ -304,6 +320,7 @@ export default function PostTemplateEdit( {
 				layoutType === 'grid' && columnCount, // Ensure column count is flagged via classname for backwards compatibility.
 			'has-native-responsive-grid':
 				layoutType === 'grid' && columnCount && minimumColumnWidth, // Flag native responsive grid when minimum column width is provided.
+			'has-featured-first-post': featureFirstPost,
 		} ),
 	} );
 
@@ -353,13 +370,27 @@ export default function PostTemplateEdit( {
 	// block preview is used, instead of having to re-render the preview from scratch.
 	return (
 		<>
+			<InspectorControls>
+				<PanelBody title={ __( 'Layout' ) }>
+					<SwitchControl
+						label={ __( 'Feature first post' ) }
+						description={ __(
+							'Make the first post stand out: it spans the full width of the grid and can be styled separately.'
+						) }
+						checked={ !! featureFirstPost }
+						onCheckedChange={ ( checked ) =>
+							setAttributes( { featureFirstPost: checked } )
+						}
+					/>
+				</PanelBody>
+			</InspectorControls>
 			<BlockControls>
 				<ToolbarGroup controls={ displayLayoutControls } />
 			</BlockControls>
 
 			<ul { ...blockProps }>
 				{ blockContexts &&
-					blockContexts.map( ( blockContext ) => (
+					blockContexts.map( ( blockContext, index ) => (
 						<BlockContextProvider
 							key={ blockContext.postId }
 							value={ blockContext }
@@ -369,12 +400,16 @@ export default function PostTemplateEdit( {
 								blockContexts[ 0 ]?.postId ) ? (
 								<PostTemplateInnerBlocks
 									classList={ blockContext.classList }
+									isFirstPost={
+										featureFirstPost && index === 0
+									}
 								/>
 							) : null }
 							<MemoizedPostTemplateBlockPreview
 								blocks={ blocks }
 								blockContextId={ blockContext.postId }
 								classList={ blockContext.classList }
+								isFirstPost={ featureFirstPost && index === 0 }
 								setActiveBlockContextId={
 									setActiveBlockContextId
 								}

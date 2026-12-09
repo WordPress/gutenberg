@@ -72,6 +72,55 @@ END;
 	}
 
 	/**
+	 * Tests that the `core/post-template` block marks only the first post as
+	 * featured when the `featureFirstPost` attribute is enabled.
+	 */
+	public function test_rendering_post_template_with_featured_first_post() {
+		$parsed_blocks = parse_blocks(
+			'<!-- wp:post-template {"featureFirstPost":true} --><!-- wp:post-title /--><!-- wp:post-excerpt /--><!-- /wp:post-template -->'
+		);
+		$block         = new WP_Block( $parsed_blocks[0] );
+		$markup        = $block->render();
+
+		$post_id       = self::$post->ID;
+		$other_post_id = self::$other_post->ID;
+
+		$this->assertStringContainsString( 'has-featured-first-post', $markup );
+		$this->assertSame( 1, substr_count( $markup, 'is-first-post' ) );
+		$this->assertStringContainsString(
+			'<li class="wp-block-post post-' . $other_post_id . ' post type-post status-publish format-standard hentry category-uncategorized is-first-post">',
+			$markup
+		);
+		$this->assertStringNotContainsString(
+			'<li class="wp-block-post post-' . $post_id . ' post type-post status-publish format-standard hentry category-uncategorized is-first-post">',
+			$markup
+		);
+	}
+
+	/**
+	 * Tests that the featured first post treatment does not apply on later
+	 * pages of a paginated query.
+	 */
+	public function test_rendering_post_template_with_featured_first_post_only_on_first_page() {
+		$_GET['query-page'] = 2;
+
+		$content  = '<!-- wp:query {"query":{"perPage":1,"inherit":false}} -->';
+		$content .= '<!-- wp:post-template {"featureFirstPost":true} -->';
+		$content .= '<!-- wp:post-title /-->';
+		$content .= '<!-- /wp:post-template -->';
+		$content .= '<!-- /wp:query -->';
+
+		$output = do_blocks( $content );
+
+		$this->assertStringNotContainsString( 'is-first-post', $output );
+		$this->assertStringNotContainsString( 'has-featured-first-post', $output );
+		// The second page still renders its single post.
+		$this->assertStringContainsString( 'wp-block-post-title', $output );
+
+		unset( $_GET['query-page'] );
+	}
+
+	/**
 	 * Tests that the `core/post-template` block triggers the main query loop when rendering within a corresponding
 	 * `core/query` block.
 	 */
