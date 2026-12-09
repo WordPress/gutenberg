@@ -9,7 +9,7 @@ import {
 	getVitestTestsByProject,
 	VITEST_PROJECT_NAMES,
 } from './discover-test-files.mjs';
-import { walkFiles } from './find-files.mts';
+import { globFiles } from './find-files.mts';
 import { resolvePackageBin } from './resolve-package-bin.mjs';
 import { collectJestInfrastructureEntries } from './test-infrastructure-policy.mjs';
 import { sourceHasTestEnvironmentOverride } from './test-environment-overrides.mjs';
@@ -153,27 +153,22 @@ const retainedJestInfrastructure = [
 	'dependency:packages/scripts/package.json:peerDependencies.jest',
 	'dependency:tools/eslint/package.json:dependencies.eslint-plugin-jest-dom',
 ];
-const ignoredInfrastructureDirectories = new Set( [
-	'.git',
-	'node_modules',
-	'build',
-	'build-module',
-	'build-style',
-	'build-types',
-	'build-wp',
-] );
-const infrastructureFiles = Array.from(
-	walkFiles(
-		ROOT_DIR,
-		( name, relativePath ) =>
-			relativePath === 'vendor' ||
-			ignoredInfrastructureDirectories.has( name )
-	)
-).filter(
-	( file ) =>
-		path.posix.basename( file ) === 'package.json' ||
-		/[^/]*jest[^/]*\.config\.[^/]+$/.test( file ) ||
-		/^\.github\/(?:actions|workflows)\/.+\.ya?ml$/.test( file )
+const infrastructureFiles = globFiles(
+	[
+		'**/package.json',
+		'**/*jest*.config.*',
+		'.github/{actions,workflows}/**/*.{yml,yaml}',
+	],
+	ROOT_DIR,
+	[
+		'**/node_modules',
+		'**/build',
+		'**/build-module',
+		'**/build-style',
+		'**/build-types',
+		'**/build-wp',
+		'vendor',
+	]
 );
 const jestInfrastructure = collectJestInfrastructureEntries(
 	infrastructureFiles,

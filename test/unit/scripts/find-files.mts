@@ -1,4 +1,4 @@
-import { globSync, readdirSync } from 'node:fs';
+import { globSync } from 'node:fs';
 import path from 'node:path';
 
 export function globFiles(
@@ -9,28 +9,9 @@ export function globFiles(
 	return globSync( patterns, { cwd, exclude, withFileTypes: true } )
 		.filter( ( entry ) => ! entry.isDirectory() )
 		.map( ( entry ) =>
-			path.relative( cwd, path.join( entry.parentPath, entry.name ) )
+			path
+				.relative( cwd, path.join( entry.parentPath, entry.name ) )
+				.split( path.sep )
+				.join( '/' )
 		);
-}
-
-// Native globbing skips hidden names unless the pattern names them explicitly.
-export function* walkFiles(
-	rootDir: string,
-	excludeDirectory: ( name: string, relativePath: string ) => boolean,
-	directory = ''
-): Generator< string, void, unknown > {
-	for ( const entry of readdirSync( path.join( rootDir, directory ), {
-		withFileTypes: true,
-	} ) ) {
-		const relativePath = directory
-			? `${ directory }/${ entry.name }`
-			: entry.name;
-		if ( entry.isDirectory() ) {
-			if ( ! excludeDirectory( entry.name, relativePath ) ) {
-				yield* walkFiles( rootDir, excludeDirectory, relativePath );
-			}
-		} else {
-			yield relativePath;
-		}
-	}
 }

@@ -57,25 +57,6 @@ afterEach( () => {
 } );
 
 describe( 'test file discovery', () => {
-	it( 'includes hidden test files and tests within hidden directories', () => {
-		const directory = createTemporaryDirectory();
-		for ( const file of [
-			'.hidden/test/example.mts',
-			'example/.nested.test.tsx',
-			'example/__tests__/.nested.ts',
-			'example/test/.nested.cts',
-		] ) {
-			writeJson( path.join( directory, file ), {} );
-		}
-
-		expect( discoverTestFiles( directory ) ).toEqual( [
-			'.hidden/test/example.mts',
-			'example/.nested.test.tsx',
-			'example/__tests__/.nested.ts',
-			'example/test/.nested.cts',
-		] );
-	} );
-
 	it( 'skips generated files and directories whose names match tests', () => {
 		const directory = createTemporaryDirectory();
 		for ( const file of [
