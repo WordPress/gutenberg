@@ -1,4 +1,4 @@
-import { GridRect, getClosestTrack } from './utils';
+import { GridRect } from './utils';
 import {
 	clampPixelRect,
 	getGridPlacementFromPixelRect,
@@ -45,60 +45,6 @@ interface GridDropTargetOptions {
 	height?: number;
 	grabX?: number;
 	grabY?: number;
-}
-
-function clamp( value: number, min: number, max: number ): number {
-	return Math.min( Math.max( value, min ), max );
-}
-
-/**
- * Works out which cells a block being dragged over a grid would land in.
- *
- * The block keeps the point it was grabbed at under the pointer (see
- * `getGrabPoint`), or its center. The block's top-left corner snaps to the
- * closest cell. The landing area keeps the block's span, up to the size of the
- * grid, and is clamped to stay inside the grid.
- *
- * @param options              The pointer position, the grid tracks and the block's size.
- * @param options.x            Pointer position in pixels, relative to the start of the first column track.
- * @param options.y            Pointer position in pixels, relative to the start of the first row track.
- * @param options.columnTracks Column tracks, as returned by `getGridTracks`.
- * @param options.rowTracks    Row tracks, as returned by `getGridTracks`.
- * @param options.columnSpan   Number of columns the block spans. A span wider than the grid is reduced to fit.
- * @param options.rowSpan      Number of rows the block spans. A span taller than the grid is reduced to fit.
- * @param options.width        Width of the block in pixels, without its rotation. Defaults to the width of the columns it spans.
- * @param options.height       Height of the block in pixels, without its rotation. Defaults to the height of the rows it spans.
- * @param options.grabX        Where the block was grabbed, in pixels from its left edge. Defaults to its center.
- * @param options.grabY        Where the block was grabbed, in pixels from its top edge. Defaults to its center.
- *
- * @return The cells the block would land in.
- */
-export function getGridDropTarget( {
-	x,
-	y,
-	columnTracks,
-	rowTracks,
-	columnSpan = 1,
-	rowSpan = 1,
-	width = getSpanSize( columnTracks, columnSpan ),
-	height = getSpanSize( rowTracks, rowSpan ),
-	grabX = width / 2,
-	grabY = height / 2,
-}: GridDropTargetOptions ): GridRect {
-	const column = getClosestTrack( columnTracks, x - grabX ) + 1;
-	const row = getClosestTrack( rowTracks, y - grabY ) + 1;
-	const fittedColumnSpan = clamp( columnSpan, 1, columnTracks.length );
-	const fittedRowSpan = clamp( rowSpan, 1, rowTracks.length );
-	return new GridRect( {
-		columnStart: clamp(
-			column,
-			1,
-			columnTracks.length - fittedColumnSpan + 1
-		),
-		rowStart: clamp( row, 1, rowTracks.length - fittedRowSpan + 1 ),
-		columnSpan: fittedColumnSpan,
-		rowSpan: fittedRowSpan,
-	} );
 }
 
 /**
@@ -174,48 +120,6 @@ export function getFreeGridDropTarget( {
 }
 
 /**
- * Works out where a block being dragged over its grid was grabbed, from where
- * the pointer first moves over the grid.
- *
- * A block dragged by its body was grabbed at that point inside it. A block
- * dragged by its drag handle was grabbed outside it, but keeps the same offset
- * from its top-left corner, so that it doesn't jump when the drag starts. A
- * block dragged from anywhere else is centered on the pointer.
- *
- * @param options
- * @param options.x            Pointer position in pixels, in the same space as `pixelRect`.
- * @param options.y            Pointer position in pixels, in the same space as `pixelRect`.
- * @param options.pixelRect    The block's rectangle, or null when it isn't in the grid.
- * @param options.isHandleDrag Whether the drag started from the block's drag handle.
- *
- * @return Where the block was grabbed, in pixels from its top-left corner, or nothing to center it.
- */
-export function getGrabPoint( {
-	x,
-	y,
-	pixelRect,
-	isHandleDrag = false,
-}: {
-	x: number;
-	y: number;
-	pixelRect: PixelRect | null;
-	isHandleDrag?: boolean;
-} ): { grabX?: number; grabY?: number } {
-	if ( ! pixelRect ) {
-		return {};
-	}
-	const isInside =
-		x >= pixelRect.left &&
-		x <= pixelRect.right &&
-		y >= pixelRect.top &&
-		y <= pixelRect.bottom;
-	if ( ! isInside && ! isHandleDrag ) {
-		return {};
-	}
-	return { grabX: x - pixelRect.left, grabY: y - pixelRect.top };
-}
-
-/**
  * Gets the size in pixels of a number of tracks starting at the first one,
  * including the gaps between them.
  *
@@ -256,4 +160,79 @@ export function getPixelRectFromGridRect(
 		right: lastColumn.end,
 		bottom: lastRow.end,
 	};
+}
+
+/**
+ * Gets the rectangle in pixels of the cells a dragged block would land in.
+ * A block can land past the grid's last row, where the grid adds rows the
+ * size of its last one.
+ *
+ * @param rect         The landing cells.
+ * @param columnTracks Column tracks, as returned by `getGridTracks`.
+ * @param rowTracks    Row tracks, as returned by `getGridTracks`.
+ *
+ * @return The rectangle, relative to the first track, or null if the cells are outside the columns.
+ */
+export function getLandingPixelRect(
+	rect: GridCellRange,
+	columnTracks: GridTrack[],
+	rowTracks: GridTrack[]
+): PixelRect | null {
+	const lastRow = rowTracks[ rowTracks.length - 1 ];
+	if ( ! lastRow ) {
+		return null;
+	}
+	const previousRow = rowTracks[ rowTracks.length - 2 ];
+	const addedRowSize =
+		lastRow.end -
+		lastRow.start +
+		( previousRow ? lastRow.start - previousRow.end : 0 );
+	const rowEnd = Math.max( rect.rowEnd, rect.rowStart );
+	const tracks = [ ...rowTracks ];
+	while ( tracks.length < rowEnd ) {
+		const { start, end } = tracks[ tracks.length - 1 ];
+		tracks.push( {
+			start: start + addedRowSize,
+			end: end + addedRowSize,
+		} );
+	}
+	return getPixelRectFromGridRect( rect, columnTracks, tracks );
+}
+
+/**
+ * Gets the cell at a point in a grid. A point in a gap is in the closest cell.
+ *
+ * @param options
+ * @param options.x            Position in pixels, relative to the start of the first column track.
+ * @param options.y            Position in pixels, relative to the start of the first row track.
+ * @param options.columnTracks Column tracks, as returned by `getGridTracks`.
+ * @param options.rowTracks    Row tracks, as returned by `getGridTracks`.
+ *
+ * @return The cell.
+ */
+export function getGridCellAtPoint( {
+	x,
+	y,
+	columnTracks,
+	rowTracks,
+}: {
+	x: number;
+	y: number;
+	columnTracks: GridTrack[];
+	rowTracks: GridTrack[];
+} ): GridRect {
+	const getTrack = ( tracks: GridTrack[], position: number ) => {
+		const index = tracks.findIndex(
+			( track, i ) =>
+				position <=
+				( track.end + ( tracks[ i + 1 ]?.start ?? Infinity ) ) / 2
+		);
+		return index + 1;
+	};
+	return new GridRect( {
+		columnStart: getTrack( columnTracks, x ),
+		rowStart: getTrack( rowTracks, y ),
+		columnSpan: 1,
+		rowSpan: 1,
+	} );
 }
