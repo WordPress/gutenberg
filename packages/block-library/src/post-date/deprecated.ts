@@ -243,7 +243,6 @@ const v2: BlockDeprecation< PostDateAttributes > = {
 	save() {
 		return null;
 	},
-	// @ts-expect-error Bug: returns `undefined` when `displayType` is neither `date` nor `modified`.
 	migrate( {
 		className,
 		displayType,
@@ -272,12 +271,25 @@ const v2: BlockDeprecation< PostDateAttributes > = {
 				},
 			} );
 		}
+
+		return migrateTextAlign( {
+			...otherAttributes,
+			className,
+			metadata,
+		} );
 	},
 	isEligible( attributes: PostDateAttributes ) {
+		const isLegacyDisplayType =
+			attributes.displayType === undefined ||
+			attributes.displayType === 'date' ||
+			attributes.displayType === 'modified';
+
 		// If there's neither an explicit `datetime` attribute nor a block binding for that attribute,
 		// then we're dealing with an old version of the block.
 		return (
-			! attributes.datetime && ! attributes?.metadata?.bindings?.datetime
+			isLegacyDisplayType &&
+			! attributes.datetime &&
+			! attributes?.metadata?.bindings?.datetime
 		);
 	},
 };
