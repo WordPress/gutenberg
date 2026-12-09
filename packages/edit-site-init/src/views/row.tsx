@@ -168,6 +168,59 @@ export function useUnsavedIds( postType: string ) {
 }
 
 /**
+ * Where a row sits in a tree: whether it's its parent's last child, and, for
+ * each ancestor's line to the left of its own, whether that line carries on
+ * below it.
+ */
+export interface RowGuides {
+	columns: boolean[];
+	isLast: boolean;
+}
+
+/**
+ * The lines that show a row's place in a tree: its ancestors' lines that
+ * carry on past it, and a rounded elbow from its parent's line into the row.
+ *
+ * @param props        Component props.
+ * @param props.level  How deep the row is, 2 or more.
+ * @param props.guides Where the row sits.
+ */
+function RowGuideLines( {
+	level,
+	guides,
+}: {
+	level: number;
+	guides: RowGuides;
+} ) {
+	const column = ( index: number ) =>
+		( { '--guide-column': index } ) as React.CSSProperties;
+	return (
+		<span className={ styles.guides } aria-hidden>
+			{ guides.columns.map(
+				( carriesOn, index ) =>
+					carriesOn && (
+						<span
+							key={ index }
+							className={ styles[ 'guide-line' ] }
+							style={ column( index ) }
+						/>
+					)
+			) }
+			<span
+				className={ styles[ 'guide-elbow' ] }
+				style={ column( level - 2 ) }
+			/>
+			{ ! guides.isLast && (
+				<span
+					className={ styles[ 'guide-line' ] }
+					style={ column( level - 2 ) }
+				/>
+			) }
+		</span>
+	);
+}
+
+/**
  * A row in one of the rail's lists, which opens what it stands for in the
  * editor.
  *
@@ -180,6 +233,8 @@ export function useUnsavedIds( postType: string ) {
  * @param props.badgeIntent The badge's intent, "draft" unless given.
  * @param props.isUnsaved   Whether what the row opens has unsaved changes.
  * @param props.level       How deep in a tree the row is, 1 at the top.
+ * @param props.guides      The lines that join the row to its parent, for a
+ *                          row below the top of a tree.
  * @param props.isCurrent   Whether the editor shows what the row opens.
  * @param props.to          The route the row opens.
  * @param props.onSelect    Called with `to` when the row is selected.
@@ -195,6 +250,7 @@ export function Row( {
 	badgeIntent = 'draft',
 	isUnsaved = false,
 	level = 1,
+	guides,
 	isCurrent,
 	to,
 	onSelect,
@@ -208,6 +264,7 @@ export function Row( {
 	badgeIntent?: 'draft' | 'informational';
 	isUnsaved?: boolean;
 	level?: number;
+	guides?: RowGuides;
 	isCurrent: boolean;
 	to: string;
 	onSelect: ( to: string ) => void;
@@ -296,6 +353,9 @@ export function Row( {
 						}
 					} }
 				>
+					{ guides && level > 1 && (
+						<RowGuideLines level={ level } guides={ guides } />
+					) }
 					{ icon && (
 						<Icon
 							className={ styles.icon }

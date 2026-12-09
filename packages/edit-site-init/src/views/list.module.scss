@@ -21,6 +21,7 @@
 	--row-background: var(--wpds-color-background-interactive-neutral-weak);
 	--row-foreground: var(--wpds-color-foreground-interactive-neutral);
 
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: var(--wpds-dimension-gap-sm);
@@ -234,6 +235,41 @@
 
 // A row with a control laid over its end. The link still spans the row, and
 // the row shows its hover state while the pointer is anywhere on it.
+// A row's place in a tree. Each line runs under the start of its parent's
+// title, a level's indent apart, and crosses the gap between rows. The stroke
+// is solid, so where lines meet they don't darken.
+.guides {
+	--guide-step: var(--wpds-dimension-padding-lg);
+	--guide-start: calc(var(--wpds-dimension-padding-sm) + var(--wpds-dimension-padding-xs));
+	--guide-gap: var(--wpds-dimension-gap-xs);
+	--guide-color: var(--wpds-color-stroke-surface-neutral);
+
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.guide-line,
+.guide-elbow {
+	position: absolute;
+	inset-inline-start: calc(var(--guide-start) + var(--guide-column) * var(--guide-step));
+	top: calc(-1 * var(--guide-gap));
+	border-inline-start: var(--wpds-border-width-xs) solid var(--guide-color);
+}
+
+.guide-line {
+	bottom: 0;
+}
+
+// From the parent's line into the row, ending just before its title.
+.guide-elbow {
+	height: calc(50% + var(--guide-gap));
+	width: calc(var(--guide-step) - 2 * var(--wpds-dimension-padding-xs));
+	box-sizing: border-box;
+	border-block-end: var(--wpds-border-width-xs) solid var(--guide-color);
+	border-end-start-radius: var(--wpds-border-radius-md);
+}
+
 .item {
 	// The selected row's surface is seeded with this (see `Row`).
 	--selected-seed: var(--wpds-color-background-interactive-neutral-strong);

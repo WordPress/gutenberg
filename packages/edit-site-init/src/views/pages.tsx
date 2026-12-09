@@ -23,6 +23,7 @@ import styles from './list.module.scss';
 import { HomepageSettings } from './homepage-settings';
 import { Manage, POST_LIST_MODULE, loadManageDrawer } from './manage';
 import { Row, canSearch, normalize, useUnsavedIds } from './row';
+import type { RowGuides } from './row';
 import { AddButton } from './add';
 
 const { useLocation } = unlock( routePrivateApis );
@@ -76,7 +77,8 @@ const pageIdFrom = ( path: string ) => {
  * whose parent isn't in the list sits at the top level.
  *
  * @param records The pages.
- * @return Each page with its depth, 1 at the top level.
+ * @return Each page with its depth, 1 at the top level, and the lines that
+ *         show where it sits in the tree.
  */
 function toRows( records: PageRecord[] ) {
 	const ids = new Set( records.map( ( { id } ) => id ) );
@@ -90,22 +92,31 @@ function toRows( records: PageRecord[] ) {
 		( a.menu_order ?? 0 ) - ( b.menu_order ?? 0 ) ||
 		titleOf( a ).localeCompare( titleOf( b ) );
 
-	const rows: { record: PageRecord; level: number }[] = [];
+	const rows: {
+		record: PageRecord;
+		level: number;
+		guides: RowGuides;
+	}[] = [];
 	const visited = new Set< number >();
-	const walk = ( parent: number, level: number ) => {
-		( children.get( parent ) ?? [] )
+	// `columns` says, for each ancestor's line to the left of the row's own,
+	// whether it carries on below the row.
+	const walk = ( parent: number, level: number, columns: boolean[] ) => {
+		const siblings = ( children.get( parent ) ?? [] )
 			.sort( byOrder )
-			.forEach( ( record ) => {
-				// Guards against a loop in the parents.
-				if ( visited.has( record.id ) ) {
-					return;
-				}
-				visited.add( record.id );
-				rows.push( { record, level } );
-				walk( record.id, level + 1 );
-			} );
+			// Guards against a loop in the parents.
+			.filter( ( record ) => ! visited.has( record.id ) );
+		siblings.forEach( ( record ) => visited.add( record.id ) );
+		siblings.forEach( ( record, index ) => {
+			const isLast = index === siblings.length - 1;
+			rows.push( { record, level, guides: { columns, isLast } } );
+			walk(
+				record.id,
+				level + 1,
+				level > 1 ? [ ...columns, ! isLast ] : columns
+			);
+		} );
 	};
-	walk( 0, 1 );
+	walk( 0, 1, [] );
 	return rows;
 }
 
@@ -361,7 +372,9 @@ export function PagesView() {
 	const otherRows = rows
 		.filter( ( row ) => row !== frontRow )
 		.filter( ( { record } ) => matches( titleOf( record ) ) )
-		.map( ( row ) => ( isSearching ? { ...row, level: 1 } : row ) );
+		.map( ( row ) =>
+			isSearching ? { ...row, level: 1, guides: undefined } : row
+		);
 	const showNewPage =
 		!! newPage &&
 		! rows.some( ( { record } ) => record.id === newPage.id ) &&
@@ -436,7 +449,7 @@ export function PagesView() {
 						action={ rowActions( newPage.id ) }
 					/>
 				) }
-				{ otherRows.map( ( { record, level } ) => {
+				{ otherRows.map( ( { record, level, guides } ) => {
 					const to = linkTo( record.id );
 					return (
 						<Row
@@ -454,6 +467,7 @@ export function PagesView() {
 									: undefined
 							}
 							level={ level }
+							guides={ guides }
 							isCurrent={ currentPath === to }
 							to={ to }
 							onSelect={ setPendingPath }
