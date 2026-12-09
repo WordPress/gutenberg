@@ -18,8 +18,10 @@
  */
 function block_core_shared_navigation_item_should_render( $attributes, $block ) {
 	$navigation_link_has_id = isset( $attributes['id'] ) && is_numeric( $attributes['id'] );
-	$is_post_type           = isset( $attributes['kind'] ) && 'post-type' === $attributes['kind'];
-	$is_post_type           = $is_post_type || isset( $attributes['type'] ) && ( 'post' === $attributes['type'] || 'page' === $attributes['type'] );
+	$kind                   = $attributes['kind'] ?? null;
+	$type                   = $attributes['type'] ?? null;
+	$is_post_type           = 'post-type' === $kind || in_array( $type, array( 'post', 'page' ), true );
+	$is_taxonomy            = 'taxonomy' === $kind || in_array( $type, array( 'category', 'tag' ), true );
 
 	// Don't render the block's subtree if it is a draft or if the ID does not exist.
 	if ( $is_post_type && $navigation_link_has_id ) {
@@ -44,17 +46,14 @@ function block_core_shared_navigation_item_should_render( $attributes, $block ) 
 		}
 	}
 
-	$is_taxonomy = isset( $attributes['kind'] ) && 'taxonomy' === $attributes['kind'];
-	$is_taxonomy = $is_taxonomy || isset( $attributes['type'] ) && ( 'category' === $attributes['type'] || 'tag' === $attributes['type'] );
-
-	// Don't render the block's subtree if the term it links to does not exist.
-	if ( $is_taxonomy && $navigation_link_has_id && ! empty( $attributes['type'] ) && is_string( $attributes['type'] ) ) {
-		// The block stores tags as `tag`, but the taxonomy is `post_tag`.
-		$taxonomy = 'tag' === $attributes['type'] ? 'post_tag' : $attributes['type'];
-		$term     = get_term( (int) $attributes['id'], $taxonomy );
-		if ( ! $term || is_wp_error( $term ) ) {
-			return false;
-		}
+	/*
+	 * Don't render the block's subtree if the term it links to does not exist.
+	 * Term IDs are unique across taxonomies, so the term is looked up by ID
+	 * alone. A term ID still shared by several taxonomies gives a WP_Error,
+	 * not null, and the link keeps rendering.
+	 */
+	if ( $is_taxonomy && $navigation_link_has_id && null === get_term( $attributes['id'] ) ) {
+		return false;
 	}
 
 	return true;

@@ -118,6 +118,26 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @covers gutenberg_block_core_navigation_from_block_get_term_ids
+	 */
+	public function test_block_core_navigation_get_term_ids_from_block_nested() {
+		$parsed_blocks = parse_blocks(
+			'<!-- wp:group -->
+					<!-- wp:navigation-link {"label":"Sample Page","type":"page","id":20,"kind":"post-type"} /-->
+					<!-- wp:navigation-submenu {"label":"Uncategorized","type":"category","id":1,"kind":"taxonomy"} -->
+					<!-- wp:navigation-link {"label":"Kittens","type":"tag","id":5} /-->
+					<!-- wp:navigation-link {"label":"Siamese","type":"breed","id":7,"kind":"taxonomy"} /-->
+					<!-- wp:navigation-link {"label":"Example","url":"https://example.com"} /-->
+					<!-- /wp:navigation-submenu -->
+					<!-- /wp:group -->'
+		);
+		$block         = new WP_Block( $parsed_blocks[0], array() );
+
+		$term_ids = gutenberg_block_core_navigation_from_block_get_term_ids( $block );
+		$this->assertSameSets( array( 1, 5, 7 ), $term_ids );
+	}
+
+	/**
 	 * @covers gutenberg_block_core_navigation_block_tree_has_block_type
 	 */
 	public function test_block_core_navigation_block_contains_core_navigation() {
