@@ -7,6 +7,9 @@ import PostCardPanel from './components/post-card-panel';
 import PreferencesModal from './components/preferences-modal';
 import { usePostActions } from './components/post-actions/actions';
 import { PostActionsMenu } from './components/post-actions';
+import DiscardChangesDialog, {
+	useHasUnsavedChanges,
+} from './components/discard-changes';
 import usePostFields from './components/post-fields';
 import MoreMenuItem from './components/more-menu/more-menu-item';
 import MoreMenuPreferenceItem from './components/more-menu/more-menu-preference-item';
@@ -31,6 +34,8 @@ lock( privateApis, {
 	PreferencesModal,
 	usePostActions,
 	PostActionsMenu,
+	DiscardChangesDialog,
+	useHasUnsavedChanges,
 	usePostFields,
 	MoreMenuItem,
 	MoreMenuPreferenceItem,

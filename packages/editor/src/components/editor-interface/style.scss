@@ -765,6 +765,15 @@
 	text-overflow: ellipsis;
 }
 
+// The document has unsaved changes; the same mark as its row.
+.editor-canvas-toolbar__unsaved {
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentColor;
+}
+
 .editor-canvas-footer {
 	position: sticky;
 	bottom: 0;

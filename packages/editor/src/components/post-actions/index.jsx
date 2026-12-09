@@ -13,15 +13,38 @@ import { unlock } from '../../lock-unlock';
 import { usePostActions } from './actions';
 
 /**
+ * A menu's items after the post's actions, in a group of their own.
+ *
+ * @param {Object}                                      props       Component props.
+ * @param {Array<{label: string, onClick: () => void}>} props.items The items.
+ * @return {React.ReactNode} The group, or nothing without items.
+ */
+function ExtraItems( { items } ) {
+	if ( ! items.length ) {
+		return null;
+	}
+	return (
+		<Menu.Group>
+			{ items.map( ( { label, onClick } ) => (
+				<Menu.Item key={ label } onClick={ onClick }>
+					<Menu.ItemLabel>{ label }</Menu.ItemLabel>
+				</Menu.Item>
+			) ) }
+		</Menu.Group>
+	);
+}
+
+/**
  * A menu of the actions available for a post.
  *
- * @param {Object}                         props                     Component props.
- * @param {string}                         props.postType            The post's type.
- * @param {number|string}                  props.postId              The post's ID.
- * @param {( ...args: unknown[] ) => void} [props.onActionPerformed] Called after an action.
- * @param {React.ReactElement}             [props.trigger]           Opens the menu; a "more" button by default.
- * @param {'start'|'center'|'end'}         [props.align]             How the menu lines up with its trigger.
- * @param {React.ReactNode}                [props.fallback]          Shown instead of the menu when no actions apply; otherwise the trigger is disabled.
+ * @param {Object}                                      props                     Component props.
+ * @param {string}                                      props.postType            The post's type.
+ * @param {number|string}                               props.postId              The post's ID.
+ * @param {( ...args: unknown[] ) => void}              [props.onActionPerformed] Called after an action.
+ * @param {React.ReactElement}                          [props.trigger]           Opens the menu; a "more" button by default.
+ * @param {'start'|'center'|'end'}                      [props.align]             How the menu lines up with its trigger.
+ * @param {React.ReactNode}                             [props.fallback]          Shown instead of the menu when no actions apply; otherwise the trigger is disabled.
+ * @param {Array<{label: string, onClick: () => void}>} [props.extraItems]        More items, after the actions.
  */
 export default function PostActions( {
 	postType,
@@ -30,6 +53,7 @@ export default function PostActions( {
 	trigger,
 	align = 'end',
 	fallback,
+	extraItems = [],
 } ) {
 	const [ activeModalAction, setActiveModalAction ] = useState( null );
 
@@ -64,7 +88,8 @@ export default function PostActions( {
 		} );
 	}, [ allActions, itemWithPermissions ] );
 
-	if ( ! actions.length && fallback ) {
+	const hasItems = actions.length > 0 || extraItems.length > 0;
+	if ( ! hasItems && fallback ) {
 		return fallback;
 	}
 
@@ -72,7 +97,7 @@ export default function PostActions( {
 		<>
 			<Menu.Root>
 				<Menu.Trigger
-					disabled={ ! actions.length }
+					disabled={ ! hasItems }
 					render={
 						trigger ?? (
 							<Button
@@ -95,6 +120,7 @@ export default function PostActions( {
 						items={ [ itemWithPermissions ] }
 						setActiveModalAction={ setActiveModalAction }
 					/>
+					<ExtraItems items={ extraItems } />
 				</Menu.Popup>
 			</Menu.Root>
 			{ !! activeModalAction && (
@@ -212,15 +238,7 @@ export function PostActionsMenu( {
 							}
 						/>
 					) }
-					{ extraItems.length > 0 && (
-						<Menu.Group>
-							{ extraItems.map( ( { label, onClick } ) => (
-								<Menu.Item key={ label } onClick={ onClick }>
-									<Menu.ItemLabel>{ label }</Menu.ItemLabel>
-								</Menu.Item>
-							) ) }
-						</Menu.Group>
-					) }
+					<ExtraItems items={ extraItems } />
 				</Menu.Popup>
 			</Menu.Root>
 			{ !! activeModal && (

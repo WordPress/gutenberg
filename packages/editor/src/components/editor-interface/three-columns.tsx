@@ -61,6 +61,7 @@ import InserterSidebar from '../inserter-sidebar';
 import ListViewOutline from '../list-view-sidebar/list-view-outline';
 import MoreMenu from '../more-menu';
 import PostActions from '../post-actions';
+import DiscardChangesDialog, { useHasUnsavedChanges } from '../discard-changes';
 import PostPublishButtonOrToggle from '../post-publish-button/post-publish-button-or-toggle';
 import PostSavedState from '../post-saved-state';
 import { DocumentSettingsSlot } from '../sidebar';
@@ -426,6 +427,7 @@ function DocumentTitle( {
 } ) {
 	const {
 		title,
+		savedTitle,
 		icon,
 		postType,
 		postId,
@@ -443,8 +445,20 @@ function DocumentTitle( {
 			onNavigateToEntityTrail?: ( index: number ) => void;
 			onNavigateToPreviousEntityRecord?: () => void;
 		};
+		// The saved title, which a discard goes back to.
+		const saved = select( coreStore ).getEntityRecord(
+			'postType',
+			type,
+			id
+		) as { title?: { raw?: string; rendered?: string } } | undefined;
+		const rawSavedTitle = saved?.title?.raw ?? saved?.title?.rendered;
+		const editedTitle = getEntityTitle( select, type, id );
 		return {
-			title: getEntityTitle( select, type, id ),
+			title: editedTitle,
+			savedTitle:
+				type !== 'wp_template' && rawSavedTitle
+					? decodeEntities( rawSavedTitle )
+					: editedTitle,
 			icon: ICON_BY_POST_TYPE[ type ] ?? page,
 			postType: type,
 			postId: id,
@@ -458,6 +472,16 @@ function DocumentTitle( {
 			 )?.date,
 		};
 	}, [] );
+	const hasUnsavedChanges = useHasUnsavedChanges( postType, postId );
+	const [ isDiscarding, setIsDiscarding ] = useState( false );
+	// Marks the document as unsaved, like its row in the left column.
+	const unsavedMark = hasUnsavedChanges && (
+		<span
+			className="editor-canvas-toolbar__unsaved"
+			role="img"
+			aria-label={ __( 'Unsaved changes' ) }
+		/>
+	);
 
 	return (
 		<div className="editor-canvas-toolbar__title">
@@ -494,7 +518,18 @@ function DocumentTitle( {
 							>
 								{ title }
 							</Text>
+							{ unsavedMark }
 						</span>
+					}
+					extraItems={
+						hasUnsavedChanges && ! revisionDate
+							? [
+									{
+										label: __( 'Discard changes…' ),
+										onClick: () => setIsDiscarding( true ),
+									},
+								]
+							: []
 					}
 					trigger={
 						<Button
@@ -510,6 +545,7 @@ function DocumentTitle( {
 							>
 								{ title }
 							</Text>
+							{ unsavedMark }
 							<Icon icon={ chevronDownSmall } size={ 24 } />
 						</Button>
 					}
@@ -523,6 +559,12 @@ function DocumentTitle( {
 					</Text>
 				) }
 			</h1>
+			<DiscardChangesDialog
+				postType={ postType }
+				postId={ isDiscarding ? postId : undefined }
+				title={ savedTitle }
+				onClose={ () => setIsDiscarding( false ) }
+			/>
 		</div>
 	);
 }
