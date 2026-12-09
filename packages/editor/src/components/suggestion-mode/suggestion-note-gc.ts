@@ -93,7 +93,7 @@ const GC_MAX_ATTEMPTS = 3;
 /**
  * Invisible component that trashes suggestion notes whose anchor disappears
  * and restores inline notes whose marker comes back (redo). Mounted for
- * every intent — withdrawals can happen outside Suggest mode too.
+ * every intent — withdrawals can happen outside Suggestion mode too.
  *
  * @return {null} Renders nothing.
  */
@@ -178,7 +178,7 @@ export default function SuggestionNoteGC() {
 	 */
 	const presenceSignature = useSelect(
 		( select ) => {
-			// Nothing tracked (the common case outside Suggest mode): skip
+			// Nothing tracked (the common case outside Suggestion mode): skip
 			// the block walk entirely.
 			if (
 				! suggestionNotes.length &&

@@ -342,11 +342,11 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 			}
 
 			if ( isset( $item['after'] ) ) {
-				$item['after'] = self::kses_value( $item['after'] );
+				$item['after'] = gutenberg_kses_suggestion_value( $item['after'] );
 			}
 			$attrs  = Gutenberg_Suggestion_Block_Scanner::opener_attributes( $item['original'] );
 			$values = $attrs ? json_decode( (string) wp_json_encode( $attrs ), true ) : null;
-			$clean  = is_array( $values ) ? self::kses_value( $values ) : null;
+			$clean  = is_array( $values ) ? gutenberg_kses_suggestion_value( $values ) : null;
 			if ( null === $clean ) {
 				// Not an opener that can be read: put nothing back.
 				$item['original'] = isset( $item['anchor'] ) && is_string( $item['anchor'] ) ? $item['anchor'] : '';
@@ -355,27 +355,6 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				$item['original'] = null === $opener && isset( $item['anchor'] ) && is_string( $item['anchor'] ) ? $item['anchor'] : (string) $opener;
 			}
 			return $item;
-		}
-
-		/**
-		 * Filters every string of a value, keys included, as
-		 * `filter_block_kses_value()` does for the `post` context.
-		 *
-		 * @param mixed $value Value.
-		 * @return mixed Filtered value.
-		 */
-		private static function kses_value( $value ) {
-			if ( is_string( $value ) ) {
-				return wp_kses( $value, 'post' );
-			}
-			if ( ! is_array( $value ) ) {
-				return $value;
-			}
-			$clean = array();
-			foreach ( $value as $key => $inner ) {
-				$clean[ is_string( $key ) ? wp_kses( $key, 'post' ) : $key ] = self::kses_value( $inner );
-			}
-			return $clean;
 		}
 
 		/**

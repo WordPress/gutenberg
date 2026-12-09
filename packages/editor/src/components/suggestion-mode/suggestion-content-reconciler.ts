@@ -47,7 +47,7 @@ export function contentKey( value: any ): string | null {
  * `content` value. The HOC diffs it into a marker plan (`planEditMarkers`) and,
  * when the plan is one this handler can execute, hands it here; this single
  * mounted component opens the note(s) and writes the marker(s), bypassing the
- * suggest-mode interceptor exactly as the typing keyboards do. Keeping the heavy
+ * Suggestion mode interceptor exactly as the typing keyboards do. Keeping the heavy
  * `useSuggestionsProvider` in one component rather than every block's render is
  * why this is a singleton, mirroring `SuggestionFormatKeyboard`.
  *
