@@ -5,6 +5,31 @@ const embed = require( './embed' );
 const createProcessor = require( './processor' );
 const { getDefinitions, parseWithDefinitions } = require( './definitions' );
 
+const githubAlertMarker =
+	/^>[ \t]*\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?=\r|\n|$)/i;
+
+const markGitHubAlerts = ( tree, markdown ) => {
+	for ( const node of tree.children ) {
+		if (
+			node.type !== 'blockquote' ||
+			node.children[ 0 ]?.type !== 'paragraph'
+		) {
+			continue;
+		}
+
+		// An escaped marker has the same parsed text as an alert marker.
+		const source = markdown.slice(
+			node.position.start.offset,
+			node.position.end.offset
+		);
+		const marker = githubAlertMarker.exec( source );
+		if ( marker ) {
+			node.type = 'githubAlert';
+			node.marker = marker[ 0 ];
+		}
+	}
+};
+
 const markDeepHeadings = ( node ) => {
 	if ( node.type === 'heading' && node.depth > 6 ) {
 		node.type = 'deepHeading';
@@ -14,6 +39,7 @@ const markDeepHeadings = ( node ) => {
 
 const appendOrEmbedContents = ( { options, newContents } ) => {
 	return function transform( targetAst, file, next ) {
+		markGitHubAlerts( targetAst, file.toString() );
 		if (
 			options.toSection &&
 			! inject( options.toSection, targetAst, newContents )
@@ -55,6 +81,12 @@ module.exports = ( options, processDir, doc, filteredIR, headingTitle ) => {
 			.use( {
 				settings: {
 					handlers: {
+						githubAlert( node, parent, state, info ) {
+							const quote = { ...node, type: 'blockquote' };
+							return state
+								.handle( quote, parent, state, info )
+								.replace( /^[^\r\n]*/, () => node.marker );
+						},
 						// Preserve headings deeper than six as runs of hashes.
 						deepHeading( node, parent, state, info ) {
 							const heading = {

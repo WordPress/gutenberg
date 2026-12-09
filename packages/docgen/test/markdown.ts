@@ -51,4 +51,38 @@ describe( 'Markdown output', () => {
 		generate();
 		expect( readFileSync( doc, 'utf8' ) ).toBe( first );
 	} );
+
+	it.each( [
+		[ '--to-section', { toSection: 'API' } ],
+		[ '--to-token', { toToken: true, useToken: 'api' } ],
+	] )( 'preserves GitHub alerts with %s', ( _, options ) => {
+		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
+		const doc = join( dir, 'README.md' );
+		const alert = '> [!NOTE]\n> Keep **this** alert.';
+		const escaped = '> \\[!NOTE]\n> Keep this literal marker.';
+		writeFileSync(
+			doc,
+			[
+				alert,
+				'## API',
+				'<!-- START TOKEN(api) -->',
+				'<!-- END TOKEN(api) -->',
+				'## Examples',
+				escaped,
+			].join( '\n\n' ) + '\n'
+		);
+
+		markdown(
+			{ ...options, output: doc },
+			dir,
+			doc,
+			[ { name: 'a', description: 'Does a.', tags: [] } ],
+			null
+		);
+
+		const result = readFileSync( doc, 'utf8' );
+		expect( result ).toContain( alert );
+		expect( result ).toContain( escaped );
+		expect( result ).toContain( '### a' );
+	} );
 } );
