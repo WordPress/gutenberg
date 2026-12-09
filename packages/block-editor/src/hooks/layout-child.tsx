@@ -446,6 +446,8 @@ function GridTools( {
 	isManualPlacement,
 	parentLayout,
 }: GridToolsProps ) {
+	const isManualGrid =
+		isManualPlacement && window.__experimentalEnableGridInteractivity;
 	const {
 		rootClientId,
 		isVisible,
@@ -458,6 +460,7 @@ function GridTools( {
 		parentStyle,
 		blockEditingMode,
 		isResponsiveEditing,
+		isDragging,
 	} = useSelect(
 		( select ) => {
 			const {
@@ -467,13 +470,17 @@ function GridTools( {
 				getBlockAttributes,
 				getSettings,
 				getSelectedBlockStyleState,
+				getDraggedBlockClientIds,
+				isDraggingBlocks,
 				isResponsiveEditing: getIsResponsiveEditing,
 			} = unlock( select( blockEditorStore ) );
 			const _rootClientId = getBlockRootClientId( clientId );
 
+			// The Canvas renders the overlay during a multi-selection drag.
 			if (
 				getTemplateLock( _rootClientId ) ||
-				getBlockEditingMode( _rootClientId ) !== 'default'
+				getBlockEditingMode( _rootClientId ) !== 'default' ||
+				( isManualGrid && getDraggedBlockClientIds().length > 1 )
 			) {
 				return {
 					rootClientId: _rootClientId,
@@ -503,9 +510,10 @@ function GridTools( {
 				parentStyle: parentAttributes?.style,
 				blockEditingMode: getBlockEditingMode( clientId ),
 				isResponsiveEditing: getIsResponsiveEditing(),
+				isDragging: isDraggingBlocks(),
 			};
 		},
-		[ clientId ]
+		[ clientId, isManualGrid ]
 	);
 
 	// Get the block's DOM element to derive the canvas iframe window,
@@ -563,8 +571,6 @@ function GridTools( {
 
 	const childGridClientId = isChildBlockAGrid ? clientId : undefined;
 
-	const isManualGrid =
-		isManualPlacement && window.__experimentalEnableGridInteractivity;
 	// On mobile, a stacked grid shows every block full width, one after
 	// another. The tools work from that stack: the first edit gives the grid
 	// its own mobile layout matching it (see `useUpdateGridChildLayout`).
@@ -581,7 +587,10 @@ function GridTools( {
 		return null;
 	}
 
-	const showResizer = allowSizingOnChildren && ! isBlockItselfCurrentlyHidden;
+	// A dragged block is scaled down as its own drag preview. Unmount the
+	// resizer for the drag, so that its handles don't keep that scale.
+	const showResizer =
+		allowSizingOnChildren && ! isBlockItselfCurrentlyHidden && ! isDragging;
 	const isViewportState = hasViewportBlockStyleState( selectedState );
 	// The layout the canvas shows for this block and its grid in the
 	// selected state.

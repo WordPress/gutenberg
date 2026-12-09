@@ -139,6 +139,12 @@
 		},
 		"shadow": {
 			"__experimentalSkipSerialization": true
+		},
+		"transform": {
+			"rotate": true,
+			"translate": true,
+			"scale": true,
+			"fitContent": true
 		}
 	},
 	"selectors": {
