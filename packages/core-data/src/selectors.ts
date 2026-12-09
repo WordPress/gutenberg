@@ -542,6 +542,7 @@ export function __experimentalGetEntityRecordNoResolver<
  * @param kind     Entity kind.
  * @param name     Entity name.
  * @param recordId Is omitted for keyless entities.
+ * @param query    Optional query.
  *
  * @return Object with the entity's raw attributes.
  */
@@ -550,7 +551,8 @@ export const getRawEntityRecord = createSelector(
 		state: State,
 		kind: string,
 		name: string,
-		recordId?: EntityRecordKey
+		recordId?: EntityRecordKey,
+		query?: GetRecordsHttpQuery
 	): EntityRecord | undefined => {
 		logEntityDeprecation( kind, name, 'getRawEntityRecord' );
 
@@ -558,7 +560,8 @@ export const getRawEntityRecord = createSelector(
 			state,
 			kind,
 			name,
-			recordId
+			recordId,
+			query
 		);
 		const config = getEntityConfig( state, kind, name );
 		if ( ! record || ! config?.rawAttributes?.length ) {
@@ -1027,6 +1030,7 @@ export function hasEditsForEntityRecord(
  * @param kind     Entity kind.
  * @param name     Entity name.
  * @param recordId Is omitted for keyless entities.
+ * @param query    Optional query.
  *
  * @return The entity record, merged with its edits.
  */
@@ -1035,10 +1039,11 @@ export const getEditedEntityRecord = createSelector(
 		state: State,
 		kind: string,
 		name: string,
-		recordId?: EntityRecordKey
+		recordId?: EntityRecordKey,
+		query?: GetRecordsHttpQuery
 	): ET.Updatable< EntityRecord > | false => {
 		logEntityDeprecation( kind, name, 'getEditedEntityRecord' );
-		const raw = getRawEntityRecord( state, kind, name, recordId );
+		const raw = getRawEntityRecord( state, kind, name, recordId, query );
 		const edited = getEntityRecordEdits( state, kind, name, recordId );
 		// Never return a non-falsy empty object. Unfortunately we can't return
 		// undefined or null because we were previously returning an empty
