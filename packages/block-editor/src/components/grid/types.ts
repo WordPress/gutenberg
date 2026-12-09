@@ -166,19 +166,11 @@ export interface InserterBlockSelectors {
 }
 
 /**
- * Where a dragged block was grabbed, in pixels from its top-left corner. Empty
- * when it wasn't grabbed by its body, so it is centered on the pointer.
- */
-export interface GridDragGrab {
-	/** Client ID of the dragged block, or null for blocks from an inserter. */
-	srcClientId: string | null;
-	grab: { grabX?: number; grabY?: number };
-}
-
-/**
  * A block in a grid, other than the dragged one, as measured in the canvas.
  */
 export interface GridSibling {
+	/** Client ID of the block. */
+	clientId: string;
 	/** The block's position in pixels. */
 	pixelRect: GridPixelRect;
 	/** The cells the block covers. */
@@ -206,21 +198,25 @@ export interface GridItemMeasurements {
 }
 
 /**
- * The cells a block dragged over a manual grid would land in.
+ * The cells the blocks dragged over a manual grid would land in.
  */
 export interface GridDropTarget {
-	/** Client ID of the dragged block, or null for blocks from an inserter. */
+	/** Client ID of the first dragged block, or null for blocks from an inserter. */
 	srcClientId: string | null;
 	/** Whether the blocks are dragged from an inserter, not in the canvas. */
 	isInserterDrag: boolean;
-	/** Number of columns and rows the block spans. */
-	span: { columnSpan: number; rowSpan: number };
-	/** The cells the block would land in. */
+	/** The dragged blocks and their placements. Empty for blocks from an inserter. */
+	items: ( GridDropBlock & GridDropPlacement )[];
+	/** Client ID of the block the dragged blocks come from. */
+	sourceRootClientId: string | null;
+	/** The cells the first block would land in. */
 	landing: GridRect;
 	/** The block's exact place when it is placed freely, or null. */
 	placement: GridPlacement | null;
-	/** The landing cells in pixels. */
+	/** The first block's landing cells in pixels. */
 	landingPixelRect: GridPixelRect;
+	/** The landing cells of the other blocks of a selection, in pixels. */
+	otherLandingPixelRects: GridPixelRect[];
 	/** The parts of the landing cells other blocks take up, in pixels. */
 	overlaps: GridPixelRect[];
 	/** The alignment guides to show for the landing cells. */
@@ -245,8 +241,6 @@ export interface GridDropLayerMove {
 	clientY: number;
 	/** Whether Shift was held, to snap a block placed freely. */
 	shiftKey: boolean;
-	/** Whether the block is dragged by a drag handle. */
-	isHandleDrag: boolean;
 	/** Client ID of the dragged block, if it can be placed in the grid. */
 	srcClientId: string | null;
 	/** Whether the drag is of blocks from an inserter that the grid allows. */
@@ -271,6 +265,11 @@ export interface GridDropBlock {
 export interface GridDropPlacement {
 	clientId: string;
 	rect: GridRect;
+	/**
+	 * The block's layout when it is placed freely in its cells. Defaults to
+	 * the cells' position and spans.
+	 */
+	layout?: GridItemLayout;
 }
 
 export interface AutoGridVisualizerProps {
