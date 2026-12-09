@@ -1,7 +1,15 @@
 export type TabsAttributes = {
 	activeTabIndex: number;
 	editorActiveTabIndex?: number;
+	tabPlacement?: 'above' | 'beside';
+	style?: {
+		spacing?: {
+			blockGap?: string | number | { top?: string | number };
+		};
+	};
 };
+
+export type TabListOrientation = 'horizontal' | 'vertical';
 
 export interface TabToolbarControlsProps {
 	tabsClientId: string | null;
@@ -16,6 +24,7 @@ export interface TabActions {
 export interface TabsStoreContext {
 	tabsId: string;
 	activeTabIndex: number;
+	orientation: TabListOrientation;
 }
 
 export interface TabsStoreState {
@@ -38,5 +47,6 @@ export interface TabsStore {
 	};
 	callbacks: {
 		activateTabByHash: () => void;
+		observeTabListOrientation: () => ( () => void ) | undefined;
 	};
 }

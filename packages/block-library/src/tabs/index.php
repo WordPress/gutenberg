@@ -126,10 +126,14 @@ function block_core_tabs_render_block_callback( array $attributes, string $conte
 			array(
 				'tabsId'         => $tabs_id,
 				'activeTabIndex' => $active_tab_index,
+				'orientation'    => 'horizontal',
 			)
 		)
 	);
 	$tag_processor->set_attribute( 'data-wp-init', 'callbacks.activateTabByHash' );
+	if ( 'beside' === ( $attributes['tabPlacement'] ?? '' ) ) {
+		$tag_processor->set_attribute( 'data-wp-init---orientation', 'callbacks.observeTabListOrientation' );
+	}
 	$tag_processor->set_attribute( 'data-wp-on-window--hashchange', 'callbacks.activateTabByHash' );
 
 	$output = $tag_processor->get_updated_html();

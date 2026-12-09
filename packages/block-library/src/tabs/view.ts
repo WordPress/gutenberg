@@ -5,6 +5,7 @@ import {
 	getElement,
 	withSyncEvent,
 } from '@wordpress/interactivity';
+import observeTabListOrientation from './observe-tab-list-orientation';
 import type { TabsStore, TabsStoreContext } from './types';
 
 const { actions, state }: TabsStore = store< TabsStore >(
@@ -85,15 +86,20 @@ const { actions, state }: TabsStore = store< TabsStore >(
 					return;
 				}
 
+				const { orientation } = getContext< TabsStoreContext >();
+				const isVertical = orientation === 'vertical';
+				const nextKey = isVertical ? 'ArrowDown' : 'ArrowRight';
+				const previousKey = isVertical ? 'ArrowUp' : 'ArrowLeft';
 				// Swap the Left and Right arrows on RTL sites.
-				const step = ( getConfig() as { isRTL?: boolean } ).isRTL
-					? -1
-					: 1;
+				const step =
+					! isVertical && ( getConfig() as { isRTL?: boolean } ).isRTL
+						? -1
+						: 1;
 
-				if ( event.key === 'ArrowRight' ) {
+				if ( event.key === nextKey ) {
 					event.preventDefault();
 					actions.moveFocus( tabIndex + step );
-				} else if ( event.key === 'ArrowLeft' ) {
+				} else if ( event.key === previousKey ) {
 					event.preventDefault();
 					actions.moveFocus( tabIndex - step );
 				} else if ( event.key === 'Home' ) {
@@ -189,6 +195,20 @@ const { actions, state }: TabsStore = store< TabsStore >(
 			},
 		},
 		callbacks: {
+			observeTabListOrientation: () => {
+				const { ref } = getElement();
+				const tabList = ref?.querySelector< HTMLElement >(
+					':scope > .wp-block-tab-list'
+				);
+				if ( ! tabList ) {
+					return;
+				}
+
+				const context = getContext< TabsStoreContext >();
+				return observeTabListOrientation( tabList, ( orientation ) => {
+					context.orientation = orientation;
+				} );
+			},
 			activateTabByHash: () => {
 				const { tabsList } = state;
 

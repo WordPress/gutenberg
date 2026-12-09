@@ -15,6 +15,10 @@
 		"editorActiveTabIndex": {
 			"type": "number",
 			"role": "local"
+		},
+		"tabPlacement": {
+			"type": "string",
+			"enum": [ "above", "beside" ]
 		}
 	},
 	"supports": {
