@@ -268,14 +268,16 @@ describe( 'getDefaultRenderingMode', () => {
 describe( 'getNoteReactionEmojis', () => {
 	it( 'returns the noteReactionEmojis editor setting', () => {
 		const emojis = [ { hex_key: '1f984', label: 'unicorn' } ];
-		const state = { editorSettings: { noteReactionEmojis: emojis } };
+		const state = {
+			editorSettings: { noteReactionEmojis: emojis },
+		} as never;
 
 		expect( getNoteReactionEmojis( state ) ).toBe( emojis );
 	} );
 
 	it( 'returns undefined when the setting is missing', () => {
 		expect(
-			getNoteReactionEmojis( { editorSettings: {} } )
+			getNoteReactionEmojis( { editorSettings: {} } as never )
 		).toBeUndefined();
 	} );
 } );
