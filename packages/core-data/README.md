@@ -521,6 +521,7 @@ _Parameters_
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
 - _recordId_ `EntityRecordKey`: Is omitted for keyless entities.
+- _query_ `GetRecordsHttpQuery`: Optional query.
 
 _Returns_
 
@@ -730,6 +731,7 @@ _Parameters_
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
 - _recordId_ `EntityRecordKey`: Is omitted for keyless entities.
+- _query_ `GetRecordsHttpQuery`: Optional query.
 
 _Returns_
 

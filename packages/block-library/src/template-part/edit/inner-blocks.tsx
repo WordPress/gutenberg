@@ -75,13 +75,12 @@ function NonEditableTemplatePartPreview( {
 				'postType',
 				'wp_template_part',
 				id,
-				// @ts-expect-error Bug: the selector ignores the query, so `context` has no effect.
 				{ context: 'view' }
 			) as unknown as
-				( WpTemplatePart & { blocks?: Block[] } ) | undefined;
+				( WpTemplatePart & { blocks?: Block[] } ) | false | undefined;
 			return {
-				editedBlocks: editedRecord!.blocks,
-				content: editedRecord!.content,
+				editedBlocks: editedRecord ? editedRecord.blocks : undefined,
+				content: editedRecord ? editedRecord.content : undefined,
 			};
 		},
 		[ id ]

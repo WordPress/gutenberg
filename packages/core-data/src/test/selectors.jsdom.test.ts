@@ -6,6 +6,7 @@ import {
 	hasEntityRecords,
 	getEntityRecords,
 	getRawEntityRecord,
+	getEditedEntityRecord,
 	__experimentalGetDirtyEntityRecords,
 	__experimentalGetEntitiesBeingSaved,
 	getEntityRecordNonTransientEdits,
@@ -764,6 +765,101 @@ describe( 'getRawEntityRecord', () => {
 			getRawEntityRecord( state, 'someKind', 'someName', 'post' )
 		).toEqual( {
 			title: null,
+		} );
+	} );
+	it( 'should read the requested query context when query is provided', () => {
+		const state = frozenState( {
+			entities: {
+				config: [
+					{
+						kind: 'someKind',
+						name: 'someName',
+					},
+				],
+				records: {
+					someKind: {
+						someName: {
+							queriedData: {
+								items: {
+									default: {
+										post: { title: 'Default title' },
+									},
+									view: {
+										post: { title: 'View title' },
+									},
+								},
+								itemIsComplete: {
+									default: { post: true },
+									view: { post: true },
+								},
+								queries: {},
+							},
+						},
+					},
+				},
+			},
+		} );
+		expect(
+			getRawEntityRecord( state, 'someKind', 'someName', 'post', {
+				context: 'view',
+			} )
+		).toEqual( { title: 'View title' } );
+	} );
+} );
+
+describe( 'getEditedEntityRecord', () => {
+	it( 'forwards the query to getRawEntityRecord and merges edits', () => {
+		const state = frozenState( {
+			entities: {
+				config: [
+					{
+						kind: 'someKind',
+						name: 'someName',
+					},
+				],
+				records: {
+					someKind: {
+						someName: {
+							queriedData: {
+								items: {
+									default: {
+										post: {
+											id: 1,
+											title: 'Default title',
+											status: 'draft',
+										},
+									},
+									view: {
+										post: {
+											id: 1,
+											title: 'View title',
+											status: 'publish',
+										},
+									},
+								},
+								itemIsComplete: {
+									default: { post: true },
+									view: { post: true },
+								},
+								queries: {},
+							},
+							edits: {
+								post: { title: 'Edited title' },
+							},
+						},
+					},
+				},
+			},
+		} );
+
+		expect(
+			getEditedEntityRecord( state, 'someKind', 'someName', 'post', {
+				context: 'view',
+			} )
+		).toEqual( {
+			id: 1,
+			title: 'Edited title',
+			status: 'publish',
 		} );
 	} );
 } );
