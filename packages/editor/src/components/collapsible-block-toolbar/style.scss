@@ -58,6 +58,15 @@
 		}
 	}
 
+	// The block lock divider, shown with text labels, centers itself in the
+	// same way. Pin it to the button too.
+	.block-editor-block-toolbar .block-editor-block-toolbar__block-controls .block-editor-block-lock-toolbar::before {
+		inset: auto;
+		margin: 0;
+		top: $grid-unit-05;
+		inset-inline-start: 0;
+	}
+
 	.block-editor-block-mover {
 		// Match the height of other buttons in the header toolbar.
 		&.is-horizontal .block-editor-block-mover-button {
