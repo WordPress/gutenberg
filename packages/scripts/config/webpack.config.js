@@ -220,7 +220,7 @@ const baseConfig = {
 				issuer: /\.(j|t)sx?$/,
 				use: [
 					require.resolve( '@svgr/webpack' ),
-					require.resolve( 'url-loader' ),
+					require.resolve( './svg-url-loader' ),
 				],
 				type: 'javascript/auto',
 			},
