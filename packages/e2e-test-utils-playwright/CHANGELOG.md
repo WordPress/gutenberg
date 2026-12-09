@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `createPage` returns the page's `link`, and `createPost` no longer requires `date_gmt`, matching the REST API ([#88234](https://github.com/WordPress/gutenberg/pull/88234)).
+
 ## 3.4.0 (2026-12-02)
 
 ### Internal

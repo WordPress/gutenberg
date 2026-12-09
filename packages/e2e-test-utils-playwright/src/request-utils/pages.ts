@@ -12,6 +12,7 @@ const PAGE_STATUS = [
 export type Page = {
 	id: number;
 	status: ( typeof PAGE_STATUS )[ number ];
+	link: string;
 };
 
 export type CreatePagePayload = {
