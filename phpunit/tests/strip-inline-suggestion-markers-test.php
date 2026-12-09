@@ -41,6 +41,10 @@ class Tests_Strip_Inline_Suggestion_Markers extends WP_UnitTestCase {
 		$this->assertSame( '<p>old and </p>', $stripped );
 	}
 
+	public function test_passes_through_a_null_from_an_earlier_render_block_callback(): void {
+		$this->assertNull( gutenberg_strip_inline_suggestion_markers( null ) );
+	}
+
 	public function test_passes_through_block_content_without_markers() {
 		$html     = '<p>Plain text with no suggestions here.</p>';
 		$stripped = gutenberg_strip_inline_suggestion_markers( $html );

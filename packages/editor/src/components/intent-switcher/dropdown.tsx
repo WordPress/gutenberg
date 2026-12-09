@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { __, sprintf } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { useSelect } from '@wordpress/data';
 import { commentEditLink, pencil } from '@wordpress/icons';
@@ -48,7 +48,7 @@ function IntentDropdown() {
 			<Menu.Root modal={ false }>
 				<Menu.Trigger
 					render={
-						<Button
+						<WCButton
 							className={ clsx(
 								'editor-intent-dropdown__toggle',
 								{
@@ -64,7 +64,7 @@ function IntentDropdown() {
 							tooltipPosition="bottom"
 						>
 							{ showText && text }
-						</Button>
+						</WCButton>
 					}
 				/>
 				<Menu.Popup

@@ -34,6 +34,14 @@ describe( 'sliceValueToHTML', () => {
 		expect( sliceValueToHTML( 'Hello world', 6, 11 ) ).toBe( 'world' );
 	} );
 
+	it( 'slices a parsed value by the offsets of its collapsed text', () => {
+		const element = document.createElement( 'p' );
+		element.innerHTML = 'Hello  world';
+		expect(
+			sliceValueToHTML( RichTextData.fromHTMLElement( element ), 6, 11 )
+		).toBe( 'world' );
+	} );
+
 	it( 'keeps inline formatting inside the slice', () => {
 		const value = RichTextData.fromHTMLString(
 			'Hello <strong>bold</strong> world'

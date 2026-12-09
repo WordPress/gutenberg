@@ -24,7 +24,7 @@ import { readLiveInlineSelection } from './keyboard-target';
 import { store as editorStore } from '../../store';
 
 /**
- * Owns the write side of formatting suggestions in Suggest mode.
+ * Owns the write side of formatting suggestions in Suggestion mode.
  *
  * A formatting-only edit (bold/italic/link toggled over a run, the text
  * unchanged) is detected per-block by the overlay HOC's `setAttributes` seam —
@@ -38,7 +38,7 @@ import { store as editorStore } from '../../store';
  * adds and removes per character as its `delta`, and the run before and
  * after for the summary), then writes the reformatted run
  * wrapped in one `core/suggestion-format` marker to the live block, bypassing the
- * suggest-mode interceptor exactly as the addition keyboard writes its markers.
+ * Suggestion mode interceptor exactly as the addition keyboard writes its markers.
  * The text is shown once, carrying the proposed formatting (the Google Docs
  * model), never duplicated.
  *
@@ -117,7 +117,7 @@ export default function SuggestionFormatKeyboard() {
 	);
 
 	/*
-	 * Write a marked value to the live block, bypassing the suggest-mode
+	 * Write a marked value to the live block, bypassing the Suggestion mode
 	 * interceptor.
 	 *
 	 * Writing re-renders RichText, which re-applies the STORE selection to the

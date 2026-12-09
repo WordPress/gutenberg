@@ -20,6 +20,7 @@ import {
 	findSuggestionRange,
 	useAnnotateSuggestions,
 } from '../inline-suggestions';
+import { findInlineOp } from './operations';
 import { getSuggestionNote } from './suggestion-store';
 import { useNoteThreads } from '../collab-sidebar/hooks';
 import { store as editorStore } from '../../store';
@@ -59,11 +60,8 @@ export function suggestionAnnotations(
 			continue;
 		}
 		const payload = getSuggestionNote( thread )?.payload;
-		const op = payload?.operations?.find(
-			( candidate ) =>
-				candidate.type === 'inline-suggestion' && candidate.attribute
-		);
-		if ( ! op ) {
+		const op = findInlineOp( payload?.operations );
+		if ( ! op?.attribute ) {
 			continue;
 		}
 		const attributes = getBlockAttributes( thread.blockClientId );
@@ -179,7 +177,7 @@ export function useAnnotateSuggestionThreads( allThreads: any[] ) {
  * Invisible component that decorates the selected pending inline suggestion.
  * Mounted once inside the suggestion overlay provider so suggestion markers are
  * visible to everyone viewing the post (author, reviewers, the suggester after
- * a reload), in any editor intent — not just while editing in Suggest mode.
+ * a reload), in any editor intent — not just while editing in Suggestion mode.
  *
  * @return {null} Renders nothing.
  */

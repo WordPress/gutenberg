@@ -9,10 +9,6 @@ export {
 	registerSuggestionOverlayFilter,
 } from './with-suggestion-overlay';
 export { MoveGhostsProvider } from './use-move-ghosts';
-export {
-	stripSuggestionDataFromBlock,
-	stripSuggestionDataFromBlocks,
-} from './clipboard-strip';
 export { default as SuggestionAutoSave } from './auto-save';
 export { default as SuggestionStoreInterceptor } from './store-interceptor';
 export { default as SuggestionUndoGuard } from './suggestion-undo-guard';
@@ -24,19 +20,9 @@ export { default as SuggestionAdditionKeyboard } from './suggestion-addition-key
 export { default as SuggestionFormatKeyboard } from './suggestion-format-keyboard';
 export { default as SuggestionMultiBlockFormatNotice } from './multi-block-format-notice';
 export { default as SuggestionContentReconciler } from './suggestion-content-reconciler';
-export {
-	default as SuggestionAnnotations,
-	suggestionAnnotations,
-	useAnnotateSuggestionThreads,
-} from './annotate-suggestions';
-export {
-	default as SuggestionAuthorColors,
-	buildSuggestionAuthorColorCss,
-} from './suggestion-author-colors';
-export {
-	default as RevealSelectedSuggestion,
-	buildSelectedSuggestionCss,
-} from './reveal-selected-suggestion';
+export { default as SuggestionAnnotations } from './annotate-suggestions';
+export { default as SuggestionAuthorColors } from './suggestion-author-colors';
+export { default as RevealSelectedSuggestion } from './reveal-selected-suggestion';
 export { useSuggestionsProvider } from './provider';
 export {
 	operationsFromMarker,

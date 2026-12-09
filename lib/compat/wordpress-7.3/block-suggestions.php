@@ -1,12 +1,12 @@
 <?php
 /**
- * Inline suggestion support for suggest mode.
+ * Inline suggestion support for Suggestion mode.
  *
  * Inline suggestions are anchored in raw block content as
  * `<mark class="wp-suggestion-<kind>" data-suggestion-id="N" data-suggestion-type="<kind>" data-author="A">…</mark>`,
  * one class per kind (`add`, `del`, `format`), so a suggestion survives edits
- * elsewhere in the block (offsets are derived
- * from the marker on read, never stored). This mirrors inline notes
+ * elsewhere in the block (offsets are derived from the marker on read, never
+ * stored). This mirrors inline notes
  * (`lib/compat/wordpress-7.1/block-comments.php`) but the render-time strip is
  * type-aware.
  *
@@ -21,7 +21,7 @@
 
 /**
  * Maximum byte length of a `_wp_suggestion` payload. Mirrored on the client
- * (`PAYLOAD_MAX_BYTES` in suggestion-mode/provider.js) so the editor refuses
+ * (`PAYLOAD_MAX_BYTES` in suggestion-mode/operations/payload.ts) so the editor refuses
  * to submit anything the server will reject.
  */
 if ( ! defined( 'GUTENBERG_SUGGESTION_PAYLOAD_MAX_BYTES' ) ) {
@@ -2025,6 +2025,11 @@ function gutenberg_strip_inline_suggestion_markers( $block_content ) {
 	 * note's original, or its own.
 	 */
 	static $restoring = false;
+
+	// A `render_block` callback that returns nothing hands this one a null.
+	if ( ! is_string( $block_content ) ) {
+		return $block_content;
+	}
 
 	if ( ! gutenberg_may_hold_inline_suggestion_markers( $block_content ) && false === strpos( $block_content, 'data-wp-suggestion-strip' ) ) {
 		return $block_content;

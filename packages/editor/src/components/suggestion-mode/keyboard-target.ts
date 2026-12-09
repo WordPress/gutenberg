@@ -6,8 +6,8 @@ import {
 } from './block-ownership';
 
 /**
- * Shared DOM-target helpers for the suggest-mode keyboard interceptors
- * (`suggestion-addition-keyboard.js`, `suggestion-deletion-keyboard.js`).
+ * Shared DOM-target helpers for the Suggestion mode keyboard interceptors
+ * (the addition, deletion and format keyboards).
  */
 
 /*
@@ -19,16 +19,6 @@ import {
 const RICH_TEXT_EDITABLE_SELECTOR =
 	'.block-editor-rich-text__editable, [data-wp-block-attribute-key]';
 
-/**
- * Collect every document the editor canvas might live in: the top document and
- * the contents of each (same-origin) iframe. The canvas is usually iframed and
- * native input events don't cross that boundary, so the listener has to be
- * attached to the canvas document directly. The handlers' own guards keep them
- * from acting on edits outside a block's rich text, so attaching broadly is
- * safe.
- *
- * @return Candidate documents.
- */
 /**
  * Resolve the element an input event actually affects. Input events target the
  * EDITING HOST — the outermost contentEditable element containing the edited
@@ -351,6 +341,16 @@ export function readLiveInlineSelection(
 	return null;
 }
 
+/**
+ * Collect every document the editor canvas might live in: the top document and
+ * the contents of each (same-origin) iframe. The canvas is usually iframed and
+ * native input events don't cross that boundary, so the listener has to be
+ * attached to the canvas document directly. The handlers' own guards keep them
+ * from acting on edits outside a block's rich text, so attaching broadly is
+ * safe.
+ *
+ * @return Candidate documents.
+ */
 export function getCandidateDocuments() {
 	const docs = [ document ];
 	for ( const iframe of document.querySelectorAll( 'iframe' ) ) {

@@ -230,7 +230,7 @@ export default function DataFormPostSummary( {
 			postId: getCurrentPostId(),
 			isPostStatusRemoved: isEditorPanelRemoved( 'post-status' ),
 			availableTemplates: _availableTemplates,
-			// `getEditorIntent` is private while Suggest mode is experimental.
+			// `getEditorIntent` is private while Suggestion mode is experimental.
 			isSuggesting:
 				unlock( select( editorStore ) ).getEditorIntent() ===
 				EDITOR_INTENT_SUGGEST,
@@ -349,17 +349,11 @@ export default function DataFormPostSummary( {
 							? { ...bound, readOnly: true }
 							: bound;
 					}
-					// A status change is an editorial decision the suggestion
-					// layer has no way to hold as pending, so Suggest mode
-					// shows it without offering to change it. See issue
-					// #73411 (F-15).
-					if ( field.id === 'status' && isSuggesting ) {
-						return { ...field, readOnly: true };
-					}
 					/*
 					 * Every other post setting is read-only while suggesting:
 					 * the store refuses the edit, so the form should not offer
-					 * one. See issue #73411.
+					 * one. That includes the status, an editorial decision a
+					 * suggestion cannot hold as pending. See issue #73411.
 					 */
 					if (
 						isSuggesting &&
@@ -448,14 +442,13 @@ export default function DataFormPostSummary( {
 		}
 
 		/*
-		 * `editPost` owns the Suggest-mode refusal, but this panel writes to
-		 * the entity directly and so never reaches it. `readOnly` on the status
-		 * field keeps the control from offering the change; this keeps a form
-		 * that doesn't go through that control - a different layout, a
-		 * plugin-supplied field config - from writing the status anyway. The
-		 * whole call is dropped rather than the one key, because the co-dependent
-		 * `date` and `password` edits that come with it are derived from the
-		 * status.
+		 * `readOnly` on the status field keeps the control from offering the
+		 * change; this keeps a form that doesn't go through that control - a
+		 * different layout, a plugin-supplied field config - from reaching
+		 * `editPost`, which would announce a refusal for an edit nobody made
+		 * by hand. The whole call is dropped rather than the one key, because
+		 * the co-dependent `date` and `password` edits that come with it are
+		 * derived from the status.
 		 */
 		if (
 			isSuggesting &&
