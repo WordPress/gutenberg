@@ -31,6 +31,9 @@ import {
 } from '@wordpress/components';
 import {
 	blockTable as icon,
+	justifyCenter,
+	justifyLeft,
+	justifyRight,
 	tableColumnAfter,
 	tableColumnBefore,
 	tableColumnDelete,
@@ -61,21 +64,20 @@ import type {
 	TableSelection,
 	TSectionProps,
 } from './types';
-import { alignColumnLeft, alignColumnCenter, alignColumnRight } from './icons';
 
 const ALIGNMENT_CONTROLS = [
 	{
-		icon: alignColumnLeft,
+		icon: justifyLeft,
 		title: __( 'Align column left' ),
 		align: 'left',
 	},
 	{
-		icon: alignColumnCenter,
+		icon: justifyCenter,
 		title: __( 'Align column center' ),
 		align: 'center',
 	},
 	{
-		icon: alignColumnRight,
+		icon: justifyRight,
 		title: __( 'Align column right' ),
 		align: 'right',
 	},
@@ -501,12 +503,11 @@ function TableEdit( {
 
 	const isEmpty = ! sections.length;
 
-	// Mirrors `AlignmentControl`, which falls back to the plain `alignLeft` icon
-	// that the text align control also shows.
+	// Mirrors the RTL-aware fallback of `AlignmentControl`.
 	const cellAlignment = getCellAlignment();
 	const columnAlignmentIcon =
 		ALIGNMENT_CONTROLS.find( ( { align } ) => align === cellAlignment )
-			?.icon ?? ( isRTL() ? alignColumnRight : alignColumnLeft );
+			?.icon ?? ( isRTL() ? justifyRight : justifyLeft );
 	const columnAlignmentControls = ALIGNMENT_CONTROLS.map( ( control ) => {
 		const isActive = control.align === cellAlignment;
 		return {
