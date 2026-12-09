@@ -223,6 +223,33 @@ test.describe( 'undo across containers of different entities', () => {
 				heldCallbacks = null;
 				callbacks.forEach( ( args ) => requestIdleCallback( ...args ) );
 			};
+
+			// Keeps the Template Part rendered as an aside, Part B, counted
+			// as off the canvas viewport from its first report: the block
+			// list's IntersectionObserver reports it as not intersecting,
+			// whatever the scroll position.
+			const NativeObserver = window.IntersectionObserver;
+			window.IntersectionObserver = class extends NativeObserver {
+				constructor( callback, options ) {
+					super(
+						( entries, observer ) =>
+							callback(
+								entries.map( ( entry ) =>
+									entry.target.matches?.(
+										'aside[data-type="core/template-part"]'
+									)
+										? {
+												target: entry.target,
+												isIntersecting: false,
+											}
+										: entry
+								),
+								observer
+							),
+						options
+					);
+				}
+			};
 		} );
 
 		for ( const part of [ 'A', 'B' ] ) {
@@ -242,7 +269,12 @@ test.describe( 'undo across containers of different entities', () => {
 		for ( const slug of [ 'part-a', 'part-b' ] ) {
 			await editor.insertBlock( {
 				name: 'core/template-part',
-				attributes: { slug, theme: 'emptytheme' },
+				attributes: {
+					slug,
+					theme: 'emptytheme',
+					// Lets the test observer tell Part B apart.
+					...( slug === 'part-b' && { tagName: 'aside' } ),
+				},
 			} );
 		}
 
@@ -357,12 +389,13 @@ test.describe( 'undo across containers of different entities', () => {
 
 		// A block that is neither visible nor selected renders in async mode:
 		// it catches up with store changes only when the browser is idle.
-		// Part B is made to count as off the canvas viewport, as it is until
+		// Part B counts as off the canvas viewport, as it does until
 		// visibility is first reported or when scrolled out of view, and
 		// idle callbacks are held, as on a busy page or with a quick undo.
 		// Part B holds the caret, so it still has to render each change it
 		// sends to its entity, or it misses the undo that brings the entity
-		// back to what it last rendered.
+		// back to what it last rendered. Wait for the first visibility
+		// report, so that the other blocks count as visible.
 		await expect
 			.poll( () =>
 				page.evaluate(
@@ -373,16 +406,6 @@ test.describe( 'undo across containers of different entities', () => {
 				)
 			)
 			.toBeGreaterThan( 0 );
-		await page.evaluate( () => {
-			const { getBlocksByName, getBlockAttributes } =
-				window.wp.data.select( 'core/block-editor' );
-			const [ partB ] = getBlocksByName( 'core/template-part' ).filter(
-				( clientId ) => getBlockAttributes( clientId ).slug === 'part-b'
-			);
-			window.wp.data
-				.dispatch( 'core/block-editor' )
-				.setBlockVisibility( { [ partB ]: false } );
-		} );
 
 		// A block overlay covers an unselected Template Part, so each
 		// container is clicked before the paragraph inside it.
@@ -404,8 +427,8 @@ test.describe( 'undo across containers of different entities', () => {
 			.toEqual( [ 'Part A text-a', 'Part B text-b' ] );
 
 		// The race is only pinned while Part B still counts as off the
-		// viewport: if clicking into it reported it visible again, it would
-		// render synchronously, and the test would pass without the fix.
+		// viewport: if it were reported visible again, it would render
+		// synchronously, and the test would pass without the fix.
 		expect(
 			await page.evaluate( () => {
 				const {
