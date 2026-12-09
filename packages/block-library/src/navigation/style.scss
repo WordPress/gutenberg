@@ -154,8 +154,7 @@ $navigation-icon-size: 24px;
 				border: none;
 				background-color: transparent;
 				color: inherit;
-				padding-left: var(--wp--style--block-gap, 2em);
-				padding-right: var(--wp--style--block-gap, 2em);
+				padding-inline: var(--wp--style--block-gap, 2em);
 				// Has to be !important to override the inline instance style.
 				box-shadow: none !important;
 				text-align: inherit;
