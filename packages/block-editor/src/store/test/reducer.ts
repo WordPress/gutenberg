@@ -1354,6 +1354,75 @@ describe( 'state', () => {
 			} );
 		} );
 
+		it( 'should ignore innerBlocks on UPDATE_BLOCK', () => {
+			const existingChild = partial< Block >( {
+				clientId: 'ribs',
+				name: 'core/test-block',
+				attributes: {},
+				innerBlocks: [],
+			} );
+			const ignoredChild = partial< Block >( {
+				clientId: 'wings',
+				name: 'core/test-block',
+				attributes: {},
+				innerBlocks: [],
+			} );
+			const original = blocks( undefined, {
+				type: 'RESET_BLOCKS',
+				blocks: [
+					partial< Block >( {
+						clientId: 'chicken',
+						name: 'core/test-block',
+						attributes: {},
+						isValid: false,
+						innerBlocks: [ existingChild ],
+					} ),
+				],
+			} );
+
+			// Only passing `innerBlocks` should be a no-op.
+			const unchangedState = blocks( deepFreeze( original ), {
+				type: 'UPDATE_BLOCK',
+				clientId: 'chicken',
+				updates: {
+					// @ts-expect-error `innerBlocks` is not a supported update key.
+					innerBlocks: [ ignoredChild ],
+				},
+			} );
+			expect( unchangedState ).toBe( original );
+
+			// Passing `innerBlocks` alongside valid updates should apply only
+			// the valid updates without leaking `innerBlocks` into `byClientId`
+			// or `tree`.
+			const updatedState = blocks( deepFreeze( original ), {
+				type: 'UPDATE_BLOCK',
+				clientId: 'chicken',
+				updates: {
+					attributes: { content: 'bbq' },
+					isValid: true,
+					// @ts-expect-error `innerBlocks` is not a supported update key.
+					innerBlocks: [ ignoredChild ],
+				},
+			} );
+
+			expect( updatedState.byClientId.get( 'chicken' ) ).toEqual( {
+				clientId: 'chicken',
+				name: 'core/test-block',
+				isValid: true,
+			} );
+			expect( updatedState.attributes.get( 'chicken' ) ).toEqual( {
+				content: 'bbq',
+			} );
+			expect( updatedState.order.get( 'chicken' ) ).toEqual( [ 'ribs' ] );
+			expect( updatedState.tree.get( 'chicken' ) ).toEqual( {
+				clientId: 'chicken',
+				name: 'core/test-block',
+				isValid: true,
+				attributes: { content: 'bbq' },
+				innerBlocks: [ existingChild ],
+			} );
+		} );
+
 		it( 'should move the block up', () => {
 			const original = blocks( undefined, {
 				type: 'RESET_BLOCKS',
