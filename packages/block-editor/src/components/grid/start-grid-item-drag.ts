@@ -1,7 +1,5 @@
-import {
-	blockDragOffsets,
-	getBlockDragGeometry,
-} from '../block-draggable/drag-offset';
+import { blockDragOffsets } from '../block-draggable/drag-offset';
+import { getLayoutFrame, getLayoutRect, toLayoutPoint } from '../../utils/dom';
 import type { ChildDragOptions } from '../../layouts/types';
 
 /**
@@ -18,6 +16,41 @@ import type { ChildDragOptions } from '../../layouts/types';
  * @param options.startDraggingBlocks Marks blocks as being dragged.
  * @param options.stopDraggingBlocks  Marks the drag as over.
  */
+/**
+ * Gets the offsets between the pointer and the top corners of the area a
+ * block takes up in its grid, in its document's viewport coordinates. The
+ * area is the block's place in the layout, whatever transform paints the
+ * block or the grid elsewhere, so the block lands by the cells it takes up.
+ *
+ * @param blockElement  The block's element in the canvas.
+ * @param event         The `dragstart` event.
+ * @param event.clientX
+ * @param event.clientY
+ *
+ * @return The offsets from the top-left and top-right corners.
+ */
+function getGridItemDragOffsets(
+	blockElement: HTMLElement,
+	{ clientX, clientY }: Pick< DragEvent, 'clientX' | 'clientY' >
+) {
+	const frame = getLayoutFrame( blockElement.parentElement );
+	const rect = getLayoutRect( blockElement, frame );
+	const pointer = toLayoutPoint( frame, clientX, clientY );
+	const offsetFromCorner = ( cornerX: number ) => {
+		const vector = {
+			x: pointer.x - cornerX,
+			y: pointer.y - rect.top,
+			w: 0,
+		};
+		const { x, y } = frame?.transformPoint( vector ) ?? vector;
+		return { x, y };
+	};
+	return {
+		topLeft: offsetFromCorner( rect.left ),
+		topRight: offsetFromCorner( rect.right ),
+	};
+}
+
 export function startGridItemDrag(
 	event: DragEvent,
 	{
@@ -55,15 +88,10 @@ export function startGridItemDrag(
 	dataTransfer.setDragImage( dragElement, 0, 0 );
 
 	// The grid snaps the block's corner to its cells, keeping the point where
-	// the block was grabbed under the pointer. The block isn't scaled.
+	// the block was grabbed under the pointer.
 	blockDragOffsets.set(
 		blockElement,
-		getBlockDragGeometry(
-			blockElement,
-			blockElement.getBoundingClientRect(),
-			event,
-			1
-		).offsets
+		getGridItemDragOffsets( blockElement, event )
 	);
 
 	const originalOpacity = blockElement.style.opacity;
