@@ -734,6 +734,68 @@ describe( 'Item.ReorderHandle drag', () => {
 		expect( rowLabels() ).toEqual( [ 'Author', 'Title', 'Date' ] );
 	} );
 
+	it( 'scrolls a container that a scrolling panel clips', async () => {
+		const fields = Array.from(
+			{ length: 10 },
+			( _, index ) => `Field ${ index + 1 }`
+		);
+		await render(
+			<div
+				data-testid="panel"
+				style={ { height: 180, overflowY: 'auto' } }
+			>
+				<SortableFields initialFields={ fields } height={ 320 } />
+			</div>
+		);
+		const panel = screen.getByTestId( 'panel' );
+		const container = screen.getByTestId( 'container' );
+		const handle = screen.getByRole( 'button', {
+			name: 'Reorder Field 1',
+		} );
+		const start = centerOf( handle );
+		// Near the visible bottom edge of the panel, which clips the
+		// container: the container's own bottom edge is out of view.
+		const bottom = panel.getBoundingClientRect().bottom - 6;
+
+		await pressAndMove( handle, bottom - start.y );
+		await expect.poll( () => container.scrollTop ).toBeGreaterThan( 0 );
+		// Held there, the container scrolls to its end, and then the panel
+		// scrolls the end of the list into view.
+		await expect
+			.poll( () => panel.scrollTop, { timeout: 3000 } )
+			.toBeGreaterThan( 0 );
+		await new Promise( ( resolve ) => setTimeout( resolve, 1000 ) );
+		await mouse( 'mouseReleased', start.x, bottom );
+
+		expect( rowLabels().at( -1 ) ).toBe( 'Field 1' );
+	} );
+
+	it( 'follows the pointer in a scaled container', async () => {
+		await render(
+			<div style={ { transform: 'scale(2)', transformOrigin: '0 0' } }>
+				<SortableFields />
+			</div>
+		);
+		const items = screen.getAllByRole( 'listitem' );
+		const handle = screen.getByRole( 'button', { name: 'Reorder Title' } );
+		const step = centerOf( items[ 1 ] ).y - centerOf( items[ 0 ] ).y;
+
+		const end = await pressAndMove( handle, step * 0.75 );
+		// The pointer stays still: so does the row, under it.
+		const positions: number[] = [];
+		for ( let i = 0; i < 6; i++ ) {
+			await new Promise( ( resolve ) =>
+				requestAnimationFrame( resolve )
+			);
+			positions.push( Math.round( centerOf( handle ).y ) );
+		}
+		expect( new Set( positions ).size ).toBe( 1 );
+		expect( Math.abs( positions[ 0 ] - end.y ) ).toBeLessThan( 4 );
+		await mouse( 'mouseReleased', end.x, end.y );
+
+		expect( rowLabels() ).toEqual( [ 'Author', 'Title', 'Date' ] );
+	} );
+
 	it( 'puts the row back when Escape is pressed during the drag', async () => {
 		await render( <SortableFields /> );
 		const items = screen.getAllByRole( 'listitem' );

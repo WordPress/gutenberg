@@ -45,8 +45,8 @@ type Sorting = {
 	moved: Set< HTMLElement >;
 	/** Where the pointer is now. */
 	clientY: number;
-	/** The element that scrolls the list. */
-	scroller: Element;
+	/** The elements that scroll the list, from the closest one out. */
+	scrollers: Element[];
 	/** The animation frame that scrolls and follows the list. */
 	frame: number;
 	/** Sets the dragged item down, once it lands. */
@@ -76,13 +76,14 @@ function clamp( value: number, min: number, max: number ) {
 }
 
 /**
- * The element itself or its closest ancestor that scrolls vertically, or
- * the scrolling element of the document.
+ * The element itself and its ancestors that scroll vertically, from the
+ * closest one out, and then the scrolling element of the document.
  *
  * @param element The element to start from.
  */
-function getScroller( element: HTMLElement ): Element {
+function getScrollers( element: HTMLElement ): Element[] {
 	const document = element.ownerDocument;
+	const scrollers: Element[] = [];
 
 	for (
 		let parent: HTMLElement | null = element;
@@ -94,11 +95,47 @@ function getScroller( element: HTMLElement ): Element {
 			/auto|scroll|overlay/.test( overflowY ) &&
 			parent.scrollHeight > parent.clientHeight
 		) {
-			return parent;
+			scrollers.push( parent );
 		}
 	}
 
-	return document.scrollingElement ?? document.documentElement;
+	scrollers.push( document.scrollingElement ?? document.documentElement );
+	return scrollers;
+}
+
+/**
+ * The part of a scroll container that users can see, from the top of the
+ * viewport: its box, clipped by the ancestors that clip their content and
+ * by the viewport.
+ *
+ * @param scroller The scroll container.
+ */
+function getVisibleBounds( scroller: Element ) {
+	const document = scroller.ownerDocument;
+	const view = document.defaultView;
+	let top = 0;
+	let bottom = view?.innerHeight ?? 0;
+
+	if ( scroller === document.scrollingElement ) {
+		return { top, bottom };
+	}
+
+	for (
+		let element: Element | null = scroller;
+		element && element !== document.body;
+		element = element.parentElement
+	) {
+		if (
+			element === scroller ||
+			getComputedStyle( element ).overflowY !== 'visible'
+		) {
+			const rect = element.getBoundingClientRect();
+			top = Math.max( top, rect.top );
+			bottom = Math.min( bottom, rect.bottom );
+		}
+	}
+
+	return { top, bottom };
 }
 
 /**
@@ -115,6 +152,11 @@ function getScroller( element: HTMLElement ): Element {
  * focuses the handle in most browsers, and a touch press does not. Users of
  * a keyboard or of assistive technology move rows from the menu of the
  * handle, which keeps focus on the handle.
+ *
+ * One pointer at a time sorts a list. A second pointer that presses a
+ * handle during a drag neither drags nor opens a menu while the drag lasts.
+ * If it is still down when the drag ends, its click may open the menu of
+ * its handle, as a click would without the drag.
  *
  * @param options         The list and the dragged item.
  * @param options.listRef The list whose items are sorted.
@@ -226,7 +268,7 @@ export function useReorderDrag( {
 			offset: 0,
 			moved: new Set(),
 			clientY: press.startY,
-			scroller: getScroller( list ),
+			scrollers: getScrollers( list ),
 			frame: 0,
 			setDown,
 			onKeyDown,
@@ -248,35 +290,44 @@ export function useReorderDrag( {
 			return;
 		}
 
-		const { scroller, clientY } = sorting;
-		// The visible part of the container.
-		const bounds =
-			scroller === document.scrollingElement
-				? { top: 0, bottom: view.innerHeight }
-				: scroller.getBoundingClientRect();
-		const top = Math.max( bounds.top, 0 );
-		const bottom = Math.min( bounds.bottom, view.innerHeight );
-		const edge = Math.min( SCROLL_EDGE, ( bottom - top ) / 4 );
-
-		let depth = 0;
-		if ( clientY < top + edge ) {
-			depth = clientY - ( top + edge );
-		} else if ( clientY > bottom - edge ) {
-			depth = clientY - ( bottom - edge );
-		}
-
-		// How far the list reaches past the visible part in that direction.
-		// A container that scrolls more than the list, such as a page with
-		// other content, stops scrolling once the end of the list is in
-		// view, and does not carry the list out of view. A list that scrolls
-		// itself stops at its own end.
+		const { clientY } = sorting;
 		const list = sorting.list.getBoundingClientRect();
-		let room = Infinity;
-		if ( scroller !== sorting.list ) {
-			room = depth > 0 ? list.bottom - bottom : top - list.top;
-		}
 
-		if ( depth && edge > 0 && room > 0 ) {
+		// The closest container near whose edge the pointer is, and that can
+		// still reveal more of the list in that direction, scrolls. Once it
+		// has, the next one out does, as when a list that scrolls itself
+		// sits in a panel that scrolls too.
+		for ( const scroller of sorting.scrollers ) {
+			const { top, bottom } = getVisibleBounds( scroller );
+			const edge = Math.min( SCROLL_EDGE, ( bottom - top ) / 4 );
+
+			let depth = 0;
+			if ( clientY < top + edge ) {
+				depth = clientY - ( top + edge );
+			} else if ( clientY > bottom - edge ) {
+				depth = clientY - ( bottom - edge );
+			}
+
+			// How far the container can still scroll that way, and how far
+			// the list reaches past its visible part. A container with other
+			// content stops once the end of the list is in view, and does not
+			// carry the list out of view. A list that scrolls itself stops at
+			// its own end.
+			const scrollable =
+				depth > 0
+					? scroller.scrollHeight -
+						scroller.clientHeight -
+						scroller.scrollTop
+					: scroller.scrollTop;
+			let room = Infinity;
+			if ( scroller !== sorting.list ) {
+				room = depth > 0 ? list.bottom - bottom : top - list.top;
+			}
+
+			if ( ! depth || edge <= 0 || scrollable < 1 || room <= 0 ) {
+				continue;
+			}
+
 			const speed = Math.max(
 				1,
 				Math.round(
@@ -285,6 +336,7 @@ export function useReorderDrag( {
 			);
 			scroller.scrollTop +=
 				Math.sign( depth ) * Math.min( speed, Math.ceil( room ) );
+			break;
 		}
 
 		if ( ! move( sorting, clientY ) ) {
@@ -320,12 +372,17 @@ export function useReorderDrag( {
 			height: element.offsetHeight,
 		} ) );
 		const last = rows.length - 1;
+		// How much larger the rows are on screen than in the layout, as in a
+		// container scaled by a transform. The pointer moves on screen, and
+		// the offset of the drag is in the layout.
+		const shown = item.getBoundingClientRect();
+		const scale = item.offsetHeight ? shown.height / item.offsetHeight : 1;
 		// Where the item rests on screen: where it is shown, less the offset
 		// of the drag. It moves when the list or its container scrolls, and
 		// the item follows the pointer, not the content.
-		const restTop = item.getBoundingClientRect().top - sorting.offset;
+		const restTop = shown.top - sorting.offset * scale;
 		const offset = clamp(
-			clientY - sorting.grab - restTop,
+			( clientY - sorting.grab - restTop ) / scale,
 			rows[ 0 ].top,
 			rows[ last ].top + rows[ last ].height - rows[ from ].height
 		);

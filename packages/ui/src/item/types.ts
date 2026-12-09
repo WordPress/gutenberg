@@ -163,8 +163,8 @@ export interface ButtonRowProps
 export interface ContentRowProps
 	extends ComponentProps< 'div' >, StandaloneRowProps {
 	/**
-	 * The parts of the row. Only the controls in `Item.Actions` are
-	 * interactive.
+	 * The parts of the row. Only the controls in `Item.Actions`, and the
+	 * `Item.ReorderHandle` in a sortable group, are interactive.
 	 */
 	children?: ReactNode;
 }
