@@ -19,7 +19,7 @@ function render_block_core_loginout( $attributes ) {
 	/*
 	 * Build the redirect URL. This current url fetching logic matches with the core.
 	 *
-	 * @see https://github.com/WordPress/wordpress-develop/blob/6bf62e58d21739938f3bb3f9e16ba702baf9c2cc/src/wp-includes/general-template.php#L528.
+	 * @link https://github.com/WordPress/wordpress-develop/blob/6bf62e58d21739938f3bb3f9e16ba702baf9c2cc/src/wp-includes/general-template.php#L528
 	 */
 	$current_url = ( is_ssl() ? 'https://' : 'http://' ) . $_SERVER['HTTP_HOST'] . $_SERVER['REQUEST_URI'];
 
@@ -37,7 +37,11 @@ function render_block_core_loginout( $attributes ) {
 		$classes .= ' has-login-form';
 
 		// Get the form.
-		$contents = wp_login_form( array( 'echo' => false ) );
+		$login_form_args = array( 'echo' => false );
+		if ( empty( $attributes['redirectToCurrent'] ) ) {
+			$login_form_args['redirect'] = admin_url();
+		}
+		$contents = wp_login_form( $login_form_args );
 
 		if ( wp_is_block_theme() ) {
 			$processor = new WP_HTML_Tag_Processor( $contents );
