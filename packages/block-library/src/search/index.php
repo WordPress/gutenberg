@@ -167,7 +167,10 @@ function render_block_core_search( $attributes ) {
 		$input . $query_params_markup . $button
 	);
 	$wrapper_attributes = get_block_wrapper_attributes(
-		array( 'class' => $classnames )
+		array(
+			'class' => $classnames,
+			'style' => $inline_styles['block'],
+		)
 	);
 	$form_directives    = '';
 
@@ -411,6 +414,7 @@ function block_core_search_get_width( $attributes ) {
  * @return array Style HTML attribute.
  */
 function styles_for_block_core_search( $attributes ) {
+	$block_style      = '';
 	$wrapper_styles   = array();
 	$button_styles    = array();
 	$input_styles     = array();
@@ -418,13 +422,6 @@ function styles_for_block_core_search( $attributes ) {
 	$is_button_inside = ! empty( $attributes['buttonPosition'] ) &&
 		'button-inside' === $attributes['buttonPosition'];
 	$show_label       = ( isset( $attributes['showLabel'] ) ) && false !== $attributes['showLabel'];
-
-	// Add width styles.
-	$width = block_core_search_get_width( $attributes );
-
-	if ( null !== $width ) {
-		$wrapper_styles[] = sprintf( 'width: %s;', esc_attr( $width ) );
-	}
 
 	// Add minimum width and height styles.
 	$dimensions_styles = wp_style_engine_get_styles(
@@ -435,6 +432,29 @@ function styles_for_block_core_search( $attributes ) {
 			),
 		)
 	);
+
+	// Add width styles.
+	$width = block_core_search_get_width( $attributes );
+
+	if ( null !== $width ) {
+		/*
+		 * Read by style.scss to size floated and Row blocks; see the comment
+		 * there. A Row child set to Fill or Fixed gets its size from the Row,
+		 * so its width stays on the inner wrapper only.
+		 */
+		$self_stretch       = $attributes['style']['layout']['selfStretch'] ?? null;
+		$is_sized_by_parent = in_array( $self_stretch, array( 'fill', 'fixed', 'fixedNoShrink' ), true );
+
+		if ( $is_sized_by_parent ) {
+			$wrapper_styles[] = sprintf( 'width: %s;', esc_attr( $width ) );
+		} else {
+			$block_style = sprintf( '--wp--block-search--width: %s;', $width );
+			if ( ! empty( $dimensions_styles['declarations']['min-width'] ) ) {
+				$block_style .= sprintf( ' --wp--block-search--min-width: %s;', $dimensions_styles['declarations']['min-width'] );
+			}
+			$wrapper_styles[] = sprintf( 'width: var(--wp--block-search--inner-width, %s);', esc_attr( $width ) );
+		}
+	}
 
 	if ( ! empty( $dimensions_styles['css'] ) ) {
 		$wrapper_styles[] = $dimensions_styles['css'];
@@ -594,6 +614,8 @@ function styles_for_block_core_search( $attributes ) {
 	}
 
 	return array(
+		// Not escaped, because get_block_wrapper_attributes() escapes it.
+		'block'   => safecss_filter_attr( $block_style ),
 		'input'   => ! empty( $input_styles ) ? sprintf( ' style="%s"', esc_attr( safecss_filter_attr( implode( ' ', $input_styles ) ) ) ) : '',
 		'button'  => ! empty( $button_styles ) ? sprintf( ' style="%s"', esc_attr( safecss_filter_attr( implode( ' ', $button_styles ) ) ) ) : '',
 		'wrapper' => ! empty( $wrapper_styles ) ? sprintf( ' style="%s"', esc_attr( safecss_filter_attr( implode( ' ', $wrapper_styles ) ) ) ) : '',

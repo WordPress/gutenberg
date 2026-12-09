@@ -145,6 +145,40 @@ $button-spacing-y: math.div($grid-unit-15, 2); // 6px
 	margin: auto;
 }
 
+// A floated block or a Row item shrinks to fit its content, so a percentage
+// width can't be resolved against the block. Size the block from its parent
+// instead and let the inner wrapper fill it. A width can hide a percentage in
+// a preset, `calc()` or `clamp()`, so every width is handled this way. The
+// block gets `--wp--block-search--width` whenever it has a width, except when
+// a Row sets it to Fill or Fixed, since the Row then decides the block's size.
+:where(
+	.wp-block-search.alignleft,
+	.wp-block-search.alignright,
+	.is-layout-flex > .wp-block-search
+) {
+	// Padding and borders count toward the percentage, so they can't push
+	// the block past it.
+	box-sizing: border-box;
+	width: var(--wp--block-search--width, auto);
+	// Keeps the block's own minimum width, which is set on the inner wrapper.
+	// Without one, a small percentage still leaves room for the button and
+	// the field's minimum width, so the button doesn't spill out of the block.
+	min-width: var(--wp--block-search--min-width, min-content);
+	--wp--block-search--inner-width: 100%;
+
+	// A percentage width lets the field shrink to its minimum width when the
+	// block's minimum content width is measured, and fills the space it has
+	// otherwise, as it does with `flex-grow`.
+	.wp-block-search__input {
+		width: 100%;
+	}
+
+	// A collapsed button-only block shrinks to its button.
+	&.wp-block-search__searchfield-hidden {
+		width: auto;
+	}
+}
+
 .wp-block[data-align="right"] .wp-block-search.wp-block-search__button-only {
 	.wp-block-search__inside-wrapper {
 		float: right;
