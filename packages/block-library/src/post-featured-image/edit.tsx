@@ -310,6 +310,7 @@ export default function PostFeaturedImageEdit( {
 								linkTarget: '_self',
 								rel: '',
 								sizeSlug: DEFAULT_MEDIA_SIZE_SLUG,
+								useFirstImageFromPost: false,
 							} );
 						} }
 						dropdownMenuProps={ dropdownMenuProps }
@@ -393,6 +394,32 @@ export default function PostFeaturedImageEdit( {
 									onChange={ ( newRel ) =>
 										setAttributes( { rel: newRel } )
 									}
+								/>
+							</ToolsPanelItem>
+						) }
+						{ isDescendentOfQueryLoop && ! storedFeaturedImage && (
+							<ToolsPanelItem
+								label={ __( 'Feature the first image' ) }
+								isShownByDefault
+								hasValue={ () => !! useFirstImageFromPost }
+								onDeselect={ () =>
+									setAttributes( {
+										useFirstImageFromPost: false,
+									} )
+								}
+							>
+								<ToggleControl
+									label={ __( 'Feature the first image' ) }
+									help={ __(
+										'Use the first image in the post content as the featured image.'
+									) }
+									onChange={ () =>
+										setAttributes( {
+											useFirstImageFromPost:
+												! useFirstImageFromPost,
+										} )
+									}
+									checked={ useFirstImageFromPost }
 								/>
 							</ToolsPanelItem>
 						) }
