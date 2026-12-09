@@ -4,8 +4,7 @@
 
 ### New Features
 
--   Add `allowRotation` and `allowFlip` props to `ImageEditorCanvas`, so an editor that only crops can turn the R, H and V keys off.
--   Add a `minCropSize` option to `useImageEditor`, the smallest crop in source pixels, which the resize handles and zoom hold to. `controller.maxZoom` changes with the crop when a minimum is set.
+-   Add `allowRotation` and `allowFlip` props to `ImageEditorCanvas` and a `minCropSize` option to `useImageEditor`, for an editor that only crops ([#88327](https://github.com/WordPress/gutenberg/pull/88327)).
 
 ## 0.2.0 (2026-12-02)
 
