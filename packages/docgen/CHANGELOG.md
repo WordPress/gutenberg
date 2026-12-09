@@ -4,7 +4,7 @@
 
 ### Internal
 
--   Update `remark` to 15 and drop the direct `remark-parse` and `unified` dependencies. GFM syntax (autolink literals, footnotes, tables, strikethrough, task lists) now comes from `remark-gfm`. The Markdown formatter now follows CommonMark: an ordered list that directly follows a paragraph in a description is emitted as a list, and tildes and square brackets in text are escaped, except a reference to a definition in the output document ([#81915](https://github.com/WordPress/gutenberg/pull/81915)).
+-   Update `remark` to 15 and drop the direct `remark-parse` and `unified` dependencies. GFM syntax (autolink literals, footnotes, tables, strikethrough, task lists) now comes from `remark-gfm`. The Markdown formatter now follows CommonMark: an ordered list that directly follows a paragraph in a description is emitted as a list, and tildes and square brackets in text are escaped, except a reference to a definition in the output document. Preserve GitHub alerts in existing Markdown files ([#81915](https://github.com/WordPress/gutenberg/pull/81915)).
 
 ## 4.2.0 (2026-12-02)
 
