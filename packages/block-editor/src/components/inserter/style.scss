@@ -605,7 +605,7 @@ $media-grid-loading-min-height: 500px;
 	// Holds the place of a preview until it renders.
 	.block-editor-inserter__patterns-grid__placeholder {
 		min-height: $grid-unit-80 + $grid-unit-40;
-		background-color: $gray-100;
+		background-color: var(--wpds-color-background-surface-neutral-weak);
 	}
 
 	// The footer already spaces the button from the list.
@@ -622,7 +622,7 @@ $media-grid-loading-min-height: 500px;
 	top: 0;
 	// Above the previews, which scroll under it.
 	z-index: 1;
-	background-color: $white;
+	background-color: var(--wpds-color-background-surface-neutral-strong);
 }
 
 // The "Detach" action's confirmation, rendered inside the DataViews action
