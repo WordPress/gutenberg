@@ -166,4 +166,48 @@ describe( 'Markdown output', () => {
 		expect( result ).toContain( escaped );
 		expect( result ).toContain( '### a' );
 	} );
+
+	it.each( [
+		[ 'standalone', {} ],
+		[ '--to-section', { toSection: 'API' } ],
+		[ '--to-token', { toToken: true, useToken: 'api' } ],
+	] )( 'preserves generated GitHub alerts with %s', ( _, options ) => {
+		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
+		const doc = join( dir, 'README.md' );
+		writeFileSync(
+			doc,
+			'## API\n\n<!-- START TOKEN(api) -->\n<!-- END TOKEN(api) -->\n'
+		);
+
+		const tightAlert =
+			'> [!NOTE]\n> Read the inter-\n> national\n> [guide].';
+		const looseAlert = '> [!TIP]\n>\n> Try **this**.';
+		const escapedMarker = '> \\[!WARNING]';
+		const description = [
+			tightAlert,
+			looseAlert,
+			`${ escapedMarker }\n> Keep this literal marker.`,
+			'[guide]: /guide',
+		].join( '\n\n' );
+
+		const generate = () =>
+			markdown(
+				{ ...options, output: doc },
+				dir,
+				doc,
+				[ { name: 'a', description, tags: [] } ],
+				null
+			);
+
+		generate();
+		const result = readFileSync( doc, 'utf8' );
+		expect( result ).toContain(
+			'> [!NOTE]\n> Read the international [guide].'
+		);
+		expect( result ).toContain( looseAlert );
+		expect( result ).toContain( escapedMarker );
+
+		generate();
+		expect( readFileSync( doc, 'utf8' ) ).toBe( result );
+	} );
 } );
