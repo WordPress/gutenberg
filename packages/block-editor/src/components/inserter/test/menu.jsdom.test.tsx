@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { forwardRef } from '@wordpress/element';
 import { useViewportMatch } from '@wordpress/compose';
@@ -50,7 +50,7 @@ vi.mock( import( '../block-types-tab' ), () => ( {
 		HTMLDivElement,
 		{ onInsert: ( blocks: Block | Block[] ) => void }
 	>( ( { onInsert }, ref ) => (
-		<div ref={ ref }>
+		<div ref={ ref } role="region" aria-label="blocks tab">
 			<span
 				role="button"
 				tabIndex={ 0 }
@@ -118,19 +118,22 @@ describe( 'InserterMenu', () => {
 		vi.mocked( useViewportMatch ).mockImplementation(
 			( _bp, operator ) => operator === '<'
 		);
-		const rafSpy = vi.spyOn( window, 'requestAnimationFrame' );
 
 		const onSelect = vi.fn();
 		render(
 			<InserterMenu onSelect={ onSelect } shouldFocusBlock={ false } />
 		);
 
-		await user.click( screen.getByText( 'insert-without-button' ) );
-		await act( async () => {
-			await new Promise( ( resolve ) => setTimeout( resolve, 50 ) );
-		} );
+		const tab = screen.getByRole( 'region', { name: 'blocks tab' } );
+		const querySelectorSpy = vi.spyOn( tab, 'querySelector' );
 
-		expect( rafSpy ).toHaveBeenCalled();
+		await user.click( screen.getByText( 'insert-without-button' ) );
+		// Simulate focus returning to document.body before the insertion frame runs.
+		screen.getByText( 'insert-without-button' ).blur();
+
+		await waitFor( () =>
+			expect( querySelectorSpy ).toHaveBeenCalledWith( 'button' )
+		);
 		expect( onInsertBlocksMock ).toHaveBeenCalledTimes( 1 );
 		expect( onSelect ).toHaveBeenCalledWith( [] );
 	} );
