@@ -74,7 +74,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 			foreach ( get_post_types() as $post_type ) {
 				self::register_rest_filter( $post_type );
 			}
-			add_filter( 'rest_prepare_autosave', array( __CLASS__, 'inflate_response' ), 10, 3 );
+			// An autosave response is prepared by the revisions controller, so this covers it too.
 			add_filter( 'rest_prepare_revision', array( __CLASS__, 'inflate_response' ), 10, 3 );
 		}
 
@@ -265,13 +265,13 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Reconciler' ) ) {
 		 *
 		 * @param WP_Post                         $post          The saved post.
 		 * @param string                          $previous      Content the post had before the write.
-		 * @param string|null                     $previous_full The same, re-inflated. Defaults to `$previous`.
+		 * @param string                          $previous_full The same, re-inflated.
 		 * @param array<int, array<array<mixed>>> $items         Proposals stored for the saved content.
 		 */
-		public static function reconcile( $post, $previous, $previous_full = null, $items = array() ): void {
+		private static function reconcile( WP_Post $post, string $previous, string $previous_full, array $items ): void {
 			$before = self::merge_indexes(
 				gutenberg_get_suggestion_anchor_index( $previous ),
-				gutenberg_get_suggestion_anchor_index( null === $previous_full ? $previous : $previous_full )
+				gutenberg_get_suggestion_anchor_index( $previous_full )
 			);
 			$after  = self::merge_indexes(
 				gutenberg_get_suggestion_anchor_index( $post->post_content ),
