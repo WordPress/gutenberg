@@ -111,9 +111,20 @@ export function useFocusFirstElement( {
 			initialPosition === 0 ||
 			( offset !== undefined && selectionClientId === clientId );
 
-		if ( ! ( hasCaret && isDeliberate ) ) {
-			placeCaretAtHorizontalEdge( target, isReverse );
+		if ( hasCaret && isDeliberate ) {
+			// The caret is in place, but the editing host's document may not
+			// have focus: an iframed canvas keeps the host as its active
+			// element while focus is in the parent document, for example on
+			// a toolbar button. Focus the host, which keeps the caret.
+			// Without preventScroll, focusing the host scrolls the viewport
+			// to the top of the host.
+			if ( ! ownerDocument.hasFocus() ) {
+				activeElement.focus( { preventScroll: true } );
+			}
+			return;
 		}
+
+		placeCaretAtHorizontalEdge( target, isReverse );
 	}, [ initialPosition, clientId ] );
 
 	return ref;

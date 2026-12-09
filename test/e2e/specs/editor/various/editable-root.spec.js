@@ -95,6 +95,58 @@ test.describe( 'editableRoot host mode', () => {
 	} );
 } );
 
+test.describe( 'Inserting a block from outside the canvas (@firefox, @webkit)', () => {
+	test.beforeEach( async ( { admin } ) => {
+		await admin.createNewPost();
+	} );
+
+	test( 'moves focus to a heading inserted between two blocks', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'a' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'b' },
+		} );
+		await page.keyboard.press( 'ArrowUp' );
+
+		// The canvas wrapper hosts the caret.
+		const host = editor.canvas.getByRole( 'textbox', {
+			name: 'Editor canvas',
+		} );
+		await expect( host ).toBeFocused();
+
+		// Focus a control outside the canvas. The canvas document keeps the
+		// wrapper as its active element.
+		await page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: 'Options' } )
+			.focus();
+
+		await page.evaluate( () => {
+			window.wp.data
+				.dispatch( 'core/block-editor' )
+				.insertBlocks(
+					window.wp.blocks.createBlock( 'core/heading' ),
+					1
+				);
+		} );
+		// Focus moves after the block renders.
+		await expect( host ).toBeFocused();
+		await page.keyboard.type( 'Heading' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'a' } },
+			{ name: 'core/heading', attributes: { content: 'Heading' } },
+			{ name: 'core/paragraph', attributes: { content: 'b' } },
+		] );
+	} );
+} );
+
 test.describe( 'Click into a block edited on its own element (@firefox, @webkit)', () => {
 	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
