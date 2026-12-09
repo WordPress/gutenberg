@@ -334,43 +334,61 @@
 		font-weight: var(--wpds-typography-font-weight-default);
 	}
 
-	// Docked, each column is a card, set apart from the others by a gutter
-	// of the backdrop: the side columns, and the middle one with its bars
-	// and the canvas. Below, the side columns open over the canvas instead.
-	// Their sticky headers and footers paint the column's colour, so content
-	// scrolls under them.
+	// Docked, the side columns are the window's frame: flush with its edges,
+	// on the backdrop's colour, and divided from the canvas and within
+	// themselves by strokes, so the page is the only raised surface. They
+	// only become cards when they open over the canvas, below. Their sticky
+	// headers and footers paint the same colour, so content scrolls under
+	// them.
 	--editor-column-background: var(--wpds-color-background-surface-neutral-strong);
 
 	@include break-wide() {
-		--editor-column-background: var(--wpds-color-background-surface-neutral);
 		--editor-column-stroke: var(--wpds-color-stroke-surface-neutral-weak);
 
-		// A darker backdrop, so the cards stand off it. The middle card's
-		// well takes the cards' colour, so the whole column reads as one card
-		// with the page raised in it.
+		// The three columns together are one card, the editor, in a gutter
+		// on a darker backdrop. Inside it they stay flush, divided by
+		// strokes, with the page the one surface raised in it. Darkest to
+		// lightest: the backdrop, the well the page sits in, then the card.
 		background: var(--wpds-color-background-surface-neutral-weak);
 		// The editor copies this into the canvas's frame as written, so it
-		// names the token itself rather than one of the layout's variables.
+		// names the token itself.
 		--wp-editor-canvas-background: var(--wpds-color-background-surface-neutral);
 
-		.interface-interface-skeleton__body {
-			gap: var(--editor-three-columns-gutter);
-			padding: var(--editor-three-columns-gutter);
-		}
-
-		// A closed column stays in the layout, empty and without width; it
-		// mustn't add a gutter of its own.
-		.interface-interface-skeleton__secondary-sidebar:empty,
-		.interface-interface-skeleton__sidebar:empty {
-			display: none;
-		}
-
-		// The middle column; it already scrolls on its own, so its corners
-		// clip what's in it.
 		.interface-interface-skeleton__content {
+			background: var(--wpds-color-background-surface-neutral);
+		}
+
+		.interface-interface-skeleton__body {
+			margin: var(--editor-three-columns-gutter);
+			border: $border-width solid var(--wpds-color-stroke-surface-neutral-weak);
 			border-radius: var(--wpds-border-radius-lg);
 			box-shadow: var(--wpds-shadow-outer-xs);
 			background: var(--editor-column-background);
+			overflow: hidden;
+		}
+
+		.interface-interface-skeleton__secondary-sidebar,
+		.interface-interface-skeleton__sidebar,
+		.interface-complementary-area,
+		.editor-left-column {
+			border-radius: 0;
+			box-shadow: none;
+		}
+
+		.interface-interface-skeleton__secondary-sidebar {
+			border-inline-end: $border-width solid var(--editor-column-stroke);
+		}
+
+		.interface-interface-skeleton__sidebar {
+			border-inline-start: $border-width solid var(--editor-column-stroke);
+		}
+
+		.editor-left-column__body {
+			.editor-rail-panel,
+			.editor-rail-panel__content,
+			.editor-inserter-sidebar {
+				border-end-end-radius: 0;
+			}
 		}
 	}
 
@@ -512,6 +530,18 @@
 		border-radius: var(--wpds-border-radius-xs);
 	}
 
+	// Docked, with no gutter, it straddles its column's stroke.
+	@include break-wide() {
+		width: $grid-unit-10;
+
+		&.is-edge-end {
+			inset-inline-end: calc(-1 * #{$grid-unit-05} - #{$border-width});
+		}
+
+		&.is-edge-start {
+			inset-inline-start: calc(-1 * #{$grid-unit-05} - #{$border-width});
+		}
+	}
 }
 
 .editor-left-column {
