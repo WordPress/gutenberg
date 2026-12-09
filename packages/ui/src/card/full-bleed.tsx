@@ -5,12 +5,6 @@ import fullBleedStyles from '../utils/css/full-bleed.module.css';
 import styles from './style.module.css';
 import type { FullBleedProps } from './types';
 
-const FULL_BLEED_PROPS = {
-	// The shared class lets components that draw a frame of their own, such
-	// as `Item.Group`, drop that frame edge to edge in a card.
-	className: clsx( styles.fullbleed, fullBleedStyles.container ),
-};
-
 /**
  * A container that breaks out of the card's padding to span edge-to-edge.
  * Useful for full-width images, dividers, or embedded content.
@@ -41,7 +35,17 @@ export const FullBleed = forwardRef< HTMLDivElement, FullBleedProps >(
 			defaultTagName: 'div',
 			render,
 			ref,
-			props: mergeProps< 'div' >( FULL_BLEED_PROPS, props ),
+			props: mergeProps< 'div' >(
+				{
+					className: clsx(
+						styles.fullbleed,
+						// Lets components that draw a frame of their own,
+						// such as `Item.Group`, drop that frame edge to edge.
+						fullBleedStyles.container
+					),
+				},
+				props
+			),
 		} );
 
 		return element;
