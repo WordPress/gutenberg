@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
@@ -74,13 +74,13 @@ export default function NavigationMenuRevisionsButton( {
 			};
 
 	return (
-		<Button
+		<WCButton
 			__next40pxDefaultSize
 			className="wp-block-navigation-revisions-button"
 			variant="secondary"
 			{ ...actionProps }
 		>
 			{ __( 'View revisions' ) }
-		</Button>
+		</WCButton>
 	);
 }
