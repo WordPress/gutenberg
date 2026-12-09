@@ -1,9 +1,10 @@
 .wp-block-tabs {
 	box-sizing: border-box;
 
-	// Floats use their content to determine the width. Keep the stacked
-	// layout for them so inline-size containment doesn't change that width.
-	&.is-tab-placement-beside:not(.alignleft, .alignright) {
+	// Floats use their content to determine the width (classic editor themes
+	// place data-align on the wrapper). Keep stacked so inline-size
+	// containment doesn't change that width.
+	&.is-tab-placement-beside:where(:not(.alignleft, .alignright, [data-align="left"] > *, [data-align="right"] > *)) {
 		container: tabs / inline-size;
 		// Give Tabs a starting width in Rows while allowing them to shrink.
 		contain-intrinsic-inline-size: 30rem;
@@ -28,6 +29,8 @@
 			> .wp-block-tab-list,
 			> .wp-block-tab-panels {
 				grid-column: auto;
+				margin-inline: 0;
+				margin-block-start: 0;
 			}
 
 			> .wp-block-tab-list {
@@ -50,7 +53,6 @@
 			}
 
 			> .wp-block-tab-panels {
-				margin-block-start: 0;
 				margin-inline-start: var(--wp--tabs-gap);
 			}
 		}

@@ -4,7 +4,7 @@ export type TabsAttributes = {
 	tabPlacement?: 'above' | 'beside';
 	style?: {
 		spacing?: {
-			blockGap?: string | { top?: string };
+			blockGap?: string | number | { top?: string | number };
 		};
 	};
 };

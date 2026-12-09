@@ -11,10 +11,16 @@ export default function observeTabListOrientation(
 	}
 
 	// Use the displayed layout so the keys and screen readers follow the CSS.
-	const observer = new view.ResizeObserver( () => {
+	const updateOrientation = () => {
 		const { flexDirection } = view.getComputedStyle( tabList );
 		onChange( flexDirection === 'column' ? 'vertical' : 'horizontal' );
-	} );
+	};
+	updateOrientation();
+
+	if ( ! view.ResizeObserver ) {
+		return;
+	}
+	const observer = new view.ResizeObserver( updateOrientation );
 	observer.observe( tabs );
 	return () => observer.disconnect();
 }
