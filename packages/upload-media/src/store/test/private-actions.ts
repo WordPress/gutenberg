@@ -1264,7 +1264,7 @@ describe( 'private actions', () => {
 			// attachment stands alone. No user-facing error, but the
 			// timeout is logged (under SCRIPT_DEBUG) for debuggability.
 			vi.mocked( convertGifToVideo ).mockRejectedValue(
-				new Error( 'GIF to video conversion timed out after 30000ms' )
+				new Error( 'Video conversion timed out after 30000ms' )
 			);
 			const { select, dispatch } = buildArgs();
 
@@ -1644,7 +1644,7 @@ describe( 'private actions', () => {
 
 		it( 'silently drops the companion when conversion times out', async () => {
 			vi.mocked( convertHeicSequenceToVideo ).mockRejectedValue(
-				new Error( 'GIF to video conversion timed out after 30000ms' )
+				new Error( 'Video conversion timed out after 30000ms' )
 			);
 
 			const { dispatch, select } = buildArgs();

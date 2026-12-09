@@ -30,7 +30,7 @@ const SIZE_LIMIT_ERROR_PREFIX = `${ UNSUPPORTED_ERROR_PREFIX }: exceeds maximum 
  * detected on the main thread, but kept as a message-prefix contract for
  * consistency with the other conversion outcomes.
  */
-const CONVERSION_TIMEOUT_ERROR_PREFIX = 'GIF to video conversion timed out';
+const CONVERSION_TIMEOUT_ERROR_PREFIX = 'Video conversion timed out';
 
 /**
  * Default time in milliseconds a GIF-to-video conversion may run before it

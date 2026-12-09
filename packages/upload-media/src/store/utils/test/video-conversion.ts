@@ -63,7 +63,7 @@ describe( 'isConversionTimeoutError', () => {
 	it( 'recognizes the timeout error thrown by convertGifToVideo', () => {
 		expect(
 			isConversionTimeoutError(
-				new Error( 'GIF to video conversion timed out after 30000ms' )
+				new Error( 'Video conversion timed out after 30000ms' )
 			)
 		).toBe( true );
 	} );
@@ -238,7 +238,7 @@ describe( 'convertGifToVideo timeout', () => {
 
 		// The exact message is the isConversionTimeoutError contract.
 		await expect( promise ).rejects.toThrow(
-			'GIF to video conversion timed out after 30000ms'
+			'Video conversion timed out after 30000ms'
 		);
 		// The worker-side operation was cancelled so it stops churning at
 		// its next async boundary.

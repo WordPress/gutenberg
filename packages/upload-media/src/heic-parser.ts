@@ -1307,9 +1307,9 @@ export function isHeicSequence( buffer: ArrayBuffer ): boolean {
  * units that can be decoded with the WebCodecs VideoDecoder and re-encoded to
  * a web-safe video.
  *
- * @param buffer Raw HEIC/HEIF sequence file contents.
+ * @param  buffer Raw HEIC/HEIF sequence file contents.
  * @return Parsed sequence data including codec config and per-frame samples.
- * @throws If the file is not a valid HEVC image sequence.
+ * @throws {Error} If the file is not a valid HEVC image sequence.
  */
 export function parseHeicSequence( buffer: ArrayBuffer ): HeicSequenceData {
 	const r = new Reader( buffer );
