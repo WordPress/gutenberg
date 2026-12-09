@@ -248,8 +248,8 @@
 			// Inside the block controls, separate the block lock button and the
 			// mover with full height borders too, instead of hairlines.
 			.block-editor-block-toolbar__block-controls {
-				.components-toolbar-group.block-editor-block-lock-toolbar,
-				.components-toolbar-group.block-editor-block-mover {
+				.block-editor-block-lock-toolbar,
+				.block-editor-block-mover {
 					border-inline-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 
 					&::after {
