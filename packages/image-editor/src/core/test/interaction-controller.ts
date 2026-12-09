@@ -859,6 +859,53 @@ describe( 'InteractionController', () => {
 			expect( actionMocks.snapRotate90 ).not.toHaveBeenCalled();
 			expect( actionMocks.toggleFlip ).not.toHaveBeenCalled();
 		} );
+
+		it.each( [ 'r', 'R' ] )(
+			'leaves %s to the page when allowRotation is false',
+			( key ) => {
+				const { controller } = createController( makeState(), {
+					allowRotation: false,
+				} );
+				const event = createKeyboardEvent( key );
+
+				controller.handleKeyDown( event );
+
+				expect( actionMocks.snapRotate90 ).not.toHaveBeenCalled();
+				expect( event.preventDefault ).not.toHaveBeenCalled();
+			}
+		);
+
+		it.each( [ 'h', 'H', 'v', 'V' ] )(
+			'leaves %s to the page when allowFlip is false',
+			( key ) => {
+				const { controller } = createController( makeState(), {
+					allowFlip: false,
+				} );
+				const event = createKeyboardEvent( key );
+
+				controller.handleKeyDown( event );
+
+				expect( actionMocks.toggleFlip ).not.toHaveBeenCalled();
+				expect( event.preventDefault ).not.toHaveBeenCalled();
+			}
+		);
+
+		it( 'reads allowRotation and allowFlip lazily', () => {
+			const { controller, opts } = createController( makeState(), {
+				allowRotation: false,
+				allowFlip: false,
+			} );
+
+			( opts as Record< string, unknown > ).allowRotation = true;
+			( opts as Record< string, unknown > ).allowFlip = true;
+			controller.handleKeyDown( createKeyboardEvent( 'r' ) );
+			controller.handleKeyDown( createKeyboardEvent( 'h' ) );
+
+			expect( actionMocks.snapRotate90 ).toHaveBeenCalledWith( 1 );
+			expect( actionMocks.toggleFlip ).toHaveBeenCalledWith(
+				'horizontal'
+			);
+		} );
 	} );
 
 	describe( 'touch', () => {

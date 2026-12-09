@@ -106,6 +106,8 @@ The canvas the person edits the image on. It fills its parent, so render it insi
 -   `showDimming`: dim the image outside the crop area. Defaults to `true`.
 -   `showDimensions`: show the crop size in pixels while resizing. Defaults to `true`.
 -   `freeformCrop`: show resize handles so the crop area can be resized and moved. Defaults to `true`. When `false`, the crop area is fixed and centred, and the image pans and zooms under it.
+-   `allowRotation`: let the R key rotate the image a quarter turn. Defaults to `true`. Set it to `false` in an editor that only crops; the controller's rotation methods still work.
+-   `allowFlip`: let the H and V keys flip the image. Defaults to `true`. Set it to `false` in an editor that only crops; the controller's flip methods still work.
 -   `focusOnMount`: focus the crop area when it mounts. Defaults to `false`.
 -   `disabled`: ignore all crop interaction, for example while saving, so the edit cannot change after saving starts. A gesture already in progress is cancelled. Defaults to `false`.
 -   `onImageLoaded( size )`: called with the image's natural size when the image loads.

@@ -81,6 +81,18 @@ export interface ImageEditorCanvasProps {
 	 * centred, and the image pans and zooms under it.
 	 */
 	freeformCrop?: boolean;
+	/**
+	 * Let the R key rotate the image a quarter turn. Defaults to `true`.
+	 * Set it to `false` in an editor that only crops. The controller's
+	 * rotation methods still work.
+	 */
+	allowRotation?: boolean;
+	/**
+	 * Let the H and V keys flip the image. Defaults to `true`. Set it to
+	 * `false` in an editor that only crops. The controller's flip methods
+	 * still work.
+	 */
+	allowFlip?: boolean;
 	/** Focus the crop area when it mounts. Defaults to `false`. */
 	focusOnMount?: boolean;
 	/**
@@ -121,6 +133,8 @@ export interface ImageEditorCanvasProps {
  * @param root0.showDimming    Show dimming overlay outside crop.
  * @param root0.showDimensions Show live dimensions tooltip during resize.
  * @param root0.freeformCrop   Enable resize handles.
+ * @param root0.allowRotation  Let the R key rotate.
+ * @param root0.allowFlip      Let the H and V keys flip.
  * @param root0.focusOnMount   Focus the crop area on mount.
  * @param root0.disabled       Ignore all crop interaction.
  * @param root0.onImageLoaded  Image load callback.
@@ -138,6 +152,8 @@ function ImageEditorCanvasInner(
 		showDimming = true,
 		showDimensions = true,
 		freeformCrop = true,
+		allowRotation = true,
+		allowFlip = true,
 		focusOnMount = false,
 		disabled = false,
 		onImageLoaded,
@@ -522,6 +538,8 @@ function ImageEditorCanvasInner(
 	} = useInteraction( state, controller, canvasSize, scaledVisualSize, {
 		minZoom: controller.minZoom,
 		maxZoom: controller.maxZoom,
+		allowRotation,
+		allowFlip,
 		onGestureStart,
 		onGestureEnd,
 		disabled,

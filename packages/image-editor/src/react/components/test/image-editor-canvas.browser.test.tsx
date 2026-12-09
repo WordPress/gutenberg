@@ -821,6 +821,26 @@ describe( 'ImageEditorCanvas', () => {
 		expect( controller.setPan ).not.toHaveBeenCalled();
 	} );
 
+	it( 'ignores the rotate and flip keys when allowRotation and allowFlip are false', async () => {
+		const controller = createController();
+		await renderCanvas(
+			<ImageEditorCanvas
+				src="test.jpg"
+				controller={ controller }
+				allowRotation={ false }
+				allowFlip={ false }
+			/>
+		);
+
+		const canvas = screen.getByRole( 'group', { name: 'Crop area' } );
+		canvas.focus();
+		expect( canvas ).toHaveFocus();
+		await userEvent.keyboard( 'rhv' );
+
+		expect( controller.snapRotate90 ).not.toHaveBeenCalled();
+		expect( controller.toggleFlip ).not.toHaveBeenCalled();
+	} );
+
 	it( 'stops an in-flight canvas drag when disabled flips mid-gesture', async () => {
 		const controller = createController();
 		const props = {

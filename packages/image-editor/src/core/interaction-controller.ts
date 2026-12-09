@@ -102,6 +102,10 @@ export interface InteractionControllerOptions {
 	keyboardStep?: number;
 	/** Zoom level for double-tap zoom. Defaults to 2. Read lazily. */
 	doubleTapZoom?: number;
+	/** Whether the R key rotates a quarter turn. Defaults to true. Read lazily. */
+	allowRotation?: boolean;
+	/** Whether the H and V keys flip the image. Defaults to true. Read lazily. */
+	allowFlip?: boolean;
 	/** Fires when a continuous gesture begins (pan drag, pinch zoom). */
 	onGestureStart?: () => void;
 	/** Fires when a continuous gesture ends (pointer release). */
@@ -919,7 +923,12 @@ export class InteractionController {
 			}
 			case 'r':
 			case 'R': {
-				if ( e.metaKey || e.ctrlKey || e.altKey ) {
+				if (
+					this.options.allowRotation === false ||
+					e.metaKey ||
+					e.ctrlKey ||
+					e.altKey
+				) {
 					break;
 				}
 				e.preventDefault();
@@ -928,7 +937,13 @@ export class InteractionController {
 			}
 			case 'h':
 			case 'H': {
-				if ( e.metaKey || e.ctrlKey || e.altKey || e.shiftKey ) {
+				if (
+					this.options.allowFlip === false ||
+					e.metaKey ||
+					e.ctrlKey ||
+					e.altKey ||
+					e.shiftKey
+				) {
 					break;
 				}
 				e.preventDefault();
@@ -937,7 +952,13 @@ export class InteractionController {
 			}
 			case 'v':
 			case 'V': {
-				if ( e.metaKey || e.ctrlKey || e.altKey || e.shiftKey ) {
+				if (
+					this.options.allowFlip === false ||
+					e.metaKey ||
+					e.ctrlKey ||
+					e.altKey ||
+					e.shiftKey
+				) {
 					break;
 				}
 				e.preventDefault();

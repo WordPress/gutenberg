@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `allowRotation` and `allowFlip` props to `ImageEditorCanvas`, so an editor that only crops can turn the R, H and V keys off.
+
 ## 0.2.0 (2026-12-02)
 
 ### New Features
