@@ -17,16 +17,12 @@
  *
  * @since 7.3.0
  *
- * @param string[]|mixed $supported_attributes The attributes supported by block bindings.
- * @param string         $block_type           The block type name.
- * @return string[]|mixed The supported attributes.
+ * @param string[] $supported_attributes The attributes supported by block bindings.
+ * @param string   $block_type           The block type name.
+ * @return string[] The supported attributes.
  */
 function gutenberg_block_bindings_add_inner_blocks_support( $supported_attributes, $block_type ) {
-	if (
-		is_array( $supported_attributes ) &&
-		in_array( $block_type, array( 'core/group', 'core/column' ), true ) &&
-		! in_array( 'innerBlocks', $supported_attributes, true )
-	) {
+	if ( in_array( $block_type, array( 'core/group', 'core/column' ), true ) && ! in_array( 'innerBlocks', $supported_attributes, true ) ) {
 		$supported_attributes[] = 'innerBlocks';
 	}
 	return $supported_attributes;
@@ -132,10 +128,8 @@ function gutenberg_block_bindings_parse_bound_inner_blocks( $markup ) {
 	}
 
 	$markup = wp_unslash( gutenberg_strip_custom_css_from_blocks( wp_slash( wp_kses_post( $markup ) ) ) );
-	if ( $wp_embed instanceof WP_Embed ) {
-		$markup = $wp_embed->run_shortcode( $markup );
-		$markup = $wp_embed->autoembed( $markup );
-	}
+	$markup = $wp_embed->run_shortcode( $markup );
+	$markup = $wp_embed->autoembed( $markup );
 
 	return parse_blocks( $markup );
 }
@@ -189,12 +183,17 @@ function gutenberg_block_bindings_get_inner_content_with_slots( $inner_content, 
 
 /**
  * Replaces the inner blocks of a bound block with the ones its source supplies.
- * Returns null, so the value never becomes an attribute. Only the block's own
- * binding counts, not the one `__default` expands to.
+ * Returns null, so the value never becomes an attribute.
  *
- * A binding whose source call (source, arguments, used context, block name and
- * attributes) is already rendering renders its fallback inner blocks, so sources
- * can't loop forever. Other nested bindings stop at 100 per outermost block.
+ * The block keeps its fallback inner blocks when:
+ *
+ * - The binding comes from `__default`, not from the block itself.
+ * - The value supplies no inner blocks.
+ * - The same source call is already rendering, so sources can't loop forever.
+ *   A source call is the source, its arguments, the context it uses, and the
+ *   block name and attributes.
+ * - 100 bound blocks already got inner blocks inside the outermost one.
+ * - The block has no element to put them in.
  *
  * @since 7.3.0
  *
@@ -220,13 +219,7 @@ function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $s
 		return null;
 	}
 
-	$source  = get_block_bindings_source( $source_name );
-	$context = array();
-	foreach ( $source ? (array) $source->uses_context : array() as $context_name ) {
-		if ( array_key_exists( $context_name, $block_instance->context ) ) {
-			$context[ $context_name ] = $block_instance->context[ $context_name ];
-		}
-	}
+	$context     = array_intersect_key( $block_instance->context, array_flip( (array) get_block_bindings_source( $source_name )->uses_context ) );
 	$source_call = array( $source_name, $source_args, $context, $block_instance->name, $block_instance->attributes );
 	wp_recursive_ksort( $source_call );
 	foreach ( (array) $gutenberg_block_bindings_rendering_inner_blocks as $rendering ) {
@@ -251,7 +244,6 @@ function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $s
 	$block_instance->parsed_block['innerHTML']    = implode( '', array_filter( $inner_content, 'is_string' ) );
 	$block_instance->inner_blocks                 = new WP_Block_List( array() );
 	$block_instance->inner_content                = $inner_content;
-	$block_instance->inner_html                   = $block_instance->parsed_block['innerHTML'];
 	$block_instance->refresh_parsed_block_dependents();
 
 	$gutenberg_block_bindings_inner_blocks_budget_spent = $is_nested ? (int) $gutenberg_block_bindings_inner_blocks_budget_spent + 1 : 0;

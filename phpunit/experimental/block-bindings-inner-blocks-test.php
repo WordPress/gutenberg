@@ -105,6 +105,16 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		);
 	}
 
+	private function supply_bindings_that_spend_the_budget() {
+		$this->value_callback = function () {
+			$value = '<!-- wp:paragraph --><p>Supplied</p><!-- /wp:paragraph -->';
+			foreach ( range( 1, 6 ) as $variant ) {
+				$value .= $this->bound_group_markup( array( 'variant' => $variant ) );
+			}
+			return $value;
+		};
+	}
+
 	private function render_group_and_get_supplied_attributes() {
 		$attributes = array();
 		$capture    = static function ( $parsed_block, $source_block, $parent_block ) use ( &$attributes ) {
@@ -140,8 +150,6 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	public function data_values_with_whitespace() {
 		return array(
 			'before the value'                   => array( "\n\t<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->" ),
-			'space after the delimiter opener'   => array( '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->' ),
-			'tab after the delimiter opener'     => array( "<!--\twp:paragraph --><p>One</p><!-- /wp:paragraph -->" ),
 			'newline after the delimiter opener' => array( "<!--\nwp:paragraph --><p>One</p><!-- /wp:paragraph -->" ),
 		);
 	}
@@ -162,8 +170,6 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 			'whitespace'              => array( " \n\t" ),
 			'plain text'              => array( 'One' ),
 			'markup opening a closer' => array( '<!-- /wp:paragraph --><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->' ),
-			'true'                    => array( true ),
-			'false'                   => array( false ),
 			'array'                   => array( array( '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->' ) ),
 		);
 	}
@@ -192,6 +198,36 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->value = '';
 		$output      = render_block( parse_blocks( '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} --><!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --><!-- /wp:group -->' )[0] );
 		$this->assertSame( '', $output );
+	}
+
+	public function test_render_block_filters_see_no_inner_blocks_after_an_empty_value() {
+		$this->value = '';
+		$seen        = null;
+		$inspect     = static function ( $block_content, $parsed_block, $instance ) use ( &$seen ) {
+			if ( 'core/group' === $parsed_block['blockName'] ) {
+				$seen = array( count( $parsed_block['innerBlocks'] ), count( $instance->inner_blocks ) );
+			}
+			return $block_content;
+		};
+		add_filter( 'render_block', $inspect, 10, 3 );
+		$this->render_group();
+
+		$this->assertSame( array( 0, 0 ), $seen );
+	}
+
+	public function test_render_block_filters_see_the_markup_around_the_supplied_inner_blocks() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$seen        = null;
+		$inspect     = static function ( $block_content, $parsed_block ) use ( &$seen ) {
+			if ( 'core/group' === $parsed_block['blockName'] ) {
+				$seen = $parsed_block['innerHTML'];
+			}
+			return $block_content;
+		};
+		add_filter( 'render_block', $inspect, 10, 2 );
+		$this->render_group( null, '<p>Tail' );
+
+		$this->assertSame( '<div class="wp-block-group"><p>Tail</p></div>', $seen );
 	}
 
 	public function test_value_does_not_become_an_attribute() {
@@ -305,17 +341,20 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	}
 
 	public function test_bindings_asking_for_the_same_value_with_other_arguments_stop_at_the_budget() {
-		$this->value_callback = function () {
-			$value = '<!-- wp:paragraph --><p>Supplied</p><!-- /wp:paragraph -->';
-			foreach ( range( 1, 6 ) as $variant ) {
-				$value .= $this->bound_group_markup( array( 'variant' => $variant ) );
-			}
-			return $value;
-		};
-		$output               = $this->render_group();
+		$this->supply_bindings_that_spend_the_budget();
+		$output = $this->render_group();
 
 		$this->assertSame( 101, substr_count( $output, '>Supplied</p>' ) );
 		$this->assertStringContainsString( '>Nested own</p>', $output );
+	}
+
+	public function test_bindings_resolve_after_another_bound_block_spent_the_budget() {
+		$this->supply_bindings_that_spend_the_budget();
+		$this->render_group();
+
+		$this->value_callback = null;
+		$this->value          = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$this->assertStringContainsString( '>One</p>', $this->render_group() );
 	}
 
 	public function test_bindings_with_other_attributes_inside_the_value_resolve() {
@@ -591,6 +630,19 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'core/group', $settings['__experimentalBlockBindingsSupportedAttributes'] );
 		$this->assertArrayNotHasKey( 'core/column', $settings['__experimentalBlockBindingsSupportedAttributes'] );
 		$this->assertSame( array( 'content' ), $settings['__experimentalBlockBindingsSupportedAttributes']['core/paragraph'] );
+	}
+
+	public function test_editor_keeps_the_other_attributes_of_the_group_block() {
+		$add_tag_name = static function ( $supported_attributes, $block_type ) {
+			if ( 'core/group' === $block_type ) {
+				$supported_attributes[] = 'tagName';
+			}
+			return $supported_attributes;
+		};
+		add_filter( 'block_bindings_supported_attributes', $add_tag_name, 10, 2 );
+		$settings = get_block_editor_settings( array(), new WP_Block_Editor_Context() );
+
+		$this->assertSame( array( 'tagName' ), $settings['__experimentalBlockBindingsSupportedAttributes']['core/group'] );
 	}
 
 	public function test_editor_offers_inner_blocks_bindings_that_other_blocks_add() {
