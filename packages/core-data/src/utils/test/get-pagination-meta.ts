@@ -5,7 +5,7 @@ const createHeaders = ( values: Record< string, string > ) =>
 	// The stub provides only what `getPaginationMeta` needs.
 	( {
 		get: ( header: string ) => values[ header ] ?? null,
-	} ) as unknown as Headers;
+	} ) as Headers;
 
 describe( 'getPaginationMeta', () => {
 	it( 'returns the totals reported by the headers', () => {

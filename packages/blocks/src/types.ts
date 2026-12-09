@@ -1,6 +1,7 @@
 import type { ComponentType, ReactElement } from 'react';
 import type { WPKeycodeModifier } from '@wordpress/keycodes';
 import type { ShortcodeAttrs, ShortcodeMatch } from '@wordpress/shortcode';
+import type { RichTextData } from '@wordpress/rich-text';
 
 /**
  * An icon type definition. One of a Dashicon slug, an element,
@@ -133,7 +134,7 @@ export interface BlockVariation<
 	/**
 	 * An icon helping to visualize the variation.
 	 */
-	icon?: Icon;
+	icon?: BlockTypeIcon;
 	/**
 	 * Indicates whether the current variation is
 	 * the default one. Defaults to `false`.
@@ -213,6 +214,19 @@ export interface BlockAttribute {
 	__experimentalRole?: string;
 	query?: Record< string, BlockAttribute >;
 	items?: BlockAttribute;
+	/**
+	 * Definitions of the properties of an `object` attribute, by name.
+	 */
+	properties?: Record< string, BlockAttribute >;
+	/**
+	 * Whether no two items of an `array` attribute are the same. During
+	 * real-time collaboration, the items that collaborators add to or remove
+	 * from such a list at the same time are all kept. Without it, one
+	 * collaborator's list replaces the other's.
+	 *
+	 * Items must be strings or numbers.
+	 */
+	uniqueItems?: boolean;
 	enum?: unknown[];
 	multiline?: string;
 	__unstablePreserveWhiteSpace?: boolean;
@@ -454,7 +468,7 @@ export type BlockExampleInnerBlock = Partial<
 	Omit< BlockType, 'attributes' >
 > &
 	Pick< BlockType, 'name' > & {
-		attributes: Record< string, unknown >;
+		attributes?: Record< string, unknown >;
 		innerBlocks?: BlockExampleInnerBlock[];
 	};
 
@@ -674,7 +688,7 @@ export interface BlockType<
 		/**
 		 * Transforms from this block type to another block type.
 		 */
-		to?: BlockTransform[];
+		to?: BlockTransform< Attributes >[];
 		/**
 		 * Returns the blocks that replace this block when it is ungrouped.
 		 */
@@ -706,7 +720,7 @@ export interface BlockType<
 	 */
 	getEditWrapperProps?: (
 		attrs: Attributes
-	) => Record< string, string | number | boolean >;
+	) => Record< string, string | number | boolean > | undefined;
 	/**
 	 * A function that defines how new attributes are merged with existing ones.
 	 */
@@ -717,10 +731,19 @@ export interface BlockType<
 	/**
 	 * Custom block label callback function.
 	 */
+	label?: (
+		attributes: Attributes,
+		options: { context: string }
+	) => string | RichTextData | void;
+	/**
+	 * Custom block label callback function.
+	 *
+	 * @deprecated Use `label` instead.
+	 */
 	__experimentalLabel?: (
 		attributes: Attributes,
 		options: { context: string }
-	) => string | void;
+	) => string | RichTextData | void;
 }
 
 /**
@@ -733,10 +756,10 @@ export interface BlockType<
 export interface BlockDeprecation<
 	NewAttributes extends Record< string, unknown > = Record< string, unknown >,
 	OldAttributes extends Record< string, unknown > = Record< string, unknown >,
-> extends Pick<
-	BlockType< OldAttributes >,
-	'attributes' | 'save' | 'supports'
-> {
+>
+	extends
+		Pick< BlockType< OldAttributes >, 'attributes' | 'supports' >,
+		Partial< Pick< BlockType< OldAttributes >, 'save' > > {
 	/**
 	 * A function which, given the attributes and inner blocks of the
 	 * parsed block, returns true if the deprecation can handle the
@@ -956,6 +979,18 @@ export type CSSDirection = 'top' | 'right' | 'bottom' | 'left';
 export type BlockAlignment = 'left' | 'center' | 'right' | 'wide' | 'full';
 
 /**
+ * The controls of a block support shown by default in the block inspector,
+ * keyed by feature.
+ */
+type SupportDefaultControls = Record< string, boolean >;
+
+/**
+ * Skips the serialization of a block support's styles to HTML markup: `true`
+ * for every feature, or a list of features.
+ */
+type SupportSkipSerialization = boolean | string[];
+
+/**
  * CSS style properties related to dimensions of BlockSupports.
  *
  * @see BlockSupports.dimensions
@@ -975,9 +1010,27 @@ export type BlockDimensions = {
 	 */
 	minHeight?: boolean;
 	/**
+	 * Enable min width control.
+	 */
+	minWidth?: boolean;
+	/**
 	 * Enable width control.
 	 */
 	width?: boolean;
+	/**
+	 * The controls shown by default in the block inspector, keyed by feature.
+	 */
+	__experimentalDefaultControls?: SupportDefaultControls;
+
+	/**
+	 * CSS selector to apply the styles to, instead of the block wrapper.
+	 */
+	__experimentalSelector?: string;
+	/**
+	 * Whether to skip the serialization to HTML markup: `true` for every
+	 * feature, or a list of features.
+	 */
+	__experimentalSkipSerialization?: SupportSkipSerialization;
 };
 
 /**
@@ -1078,6 +1131,22 @@ export interface ColorProps {
 	 * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#color-__experimentalduotone
 	 */
 	__experimentalDuotone?: string;
+
+	/**
+	 * The controls shown by default in the block inspector, keyed by feature.
+	 */
+	__experimentalDefaultControls?: SupportDefaultControls;
+
+	/**
+	 * CSS selector to apply the color styles to, instead of the block wrapper.
+	 */
+	__experimentalSelector?: string;
+
+	/**
+	 * Whether to skip the serialization to HTML markup: `true` for every
+	 * feature, or a list of features.
+	 */
+	__experimentalSkipSerialization?: SupportSkipSerialization;
 }
 
 /**
@@ -1115,6 +1184,77 @@ export interface TypographyProps {
 	 * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#typography-textalign
 	 */
 	textAlign: boolean | Array< 'left' | 'center' | 'right' >;
+
+	/**
+	 * Enable font family control.
+	 */
+	__experimentalFontFamily?: boolean;
+
+	/**
+	 * Enable font style control.
+	 */
+	__experimentalFontStyle?: boolean;
+
+	/**
+	 * Enable font weight control.
+	 */
+	__experimentalFontWeight?: boolean;
+
+	/**
+	 * Enable letter spacing control.
+	 */
+	__experimentalLetterSpacing?: boolean;
+
+	/**
+	 * Enable text decoration control.
+	 */
+	__experimentalTextDecoration?: boolean;
+
+	/**
+	 * Enable text transform control.
+	 */
+	__experimentalTextTransform?: boolean;
+
+	/**
+	 * Enable writing mode control.
+	 */
+	__experimentalWritingMode?: boolean;
+
+	/**
+	 * Enable fit text control, which scales the font size to fit the block.
+	 */
+	fitText?: boolean;
+
+	/**
+	 * Enable text columns control.
+	 */
+	textColumns?: boolean;
+
+	/**
+	 * Enable text indent control.
+	 */
+	textIndent?: boolean;
+
+	/**
+	 * Enable text shadow control.
+	 */
+	textShadow?: boolean;
+
+	/**
+	 * The controls shown by default in the block inspector, keyed by feature.
+	 */
+	__experimentalDefaultControls?: SupportDefaultControls;
+
+	/**
+	 * CSS selector to apply the styles to, instead of the block wrapper.
+	 */
+	__experimentalSelector?: string;
+
+	/**
+	 * Whether to skip the serialization to HTML markup: `true` for every
+	 * feature, or a list of features.
+	 */
+	__experimentalSkipSerialization?: SupportSkipSerialization;
 }
 
 /**
@@ -1152,9 +1292,25 @@ export interface SpacingProps {
 	padding: boolean | CSSDirection[] | AxialDirection[];
 
 	/**
-	 * Whether to skip the serialization to HTML markup.
+	 * CSS units available in the spacing controls.
 	 */
-	__experimentalSkipSerialization?: true | string[];
+	units?: string[];
+
+	/**
+	 * The controls shown by default in the block inspector, keyed by feature.
+	 */
+	__experimentalDefaultControls?: SupportDefaultControls;
+
+	/**
+	 * CSS selector to apply the styles to, instead of the block wrapper.
+	 */
+	__experimentalSelector?: string;
+
+	/**
+	 * Whether to skip the serialization to HTML markup: `true` for every
+	 * feature, or a list of features.
+	 */
+	__experimentalSkipSerialization?: SupportSkipSerialization;
 }
 
 /**
@@ -1199,7 +1355,7 @@ export interface BlockSupports {
 	 *
 	 * (default) false
 	 */
-	ariaLabel?: boolean;
+	ariaLabel?: boolean | { __experimentalSkipSerialization?: boolean };
 
 	/**
 	 * This value signals that a block supports background
@@ -1244,6 +1400,54 @@ export interface BlockSupports {
 		 * (default) false
 		 */
 		gradient?: boolean;
+		/**
+		 * The controls shown by default in the block inspector, keyed by feature.
+		 */
+		__experimentalDefaultControls?: SupportDefaultControls;
+		/**
+		 * CSS selector to apply the styles to, instead of the block wrapper.
+		 */
+		__experimentalSelector?: string;
+		/**
+		 * Whether to skip the serialization to HTML markup: `true` for every
+		 * feature, or a list of features.
+		 */
+		__experimentalSkipSerialization?: SupportSkipSerialization;
+	};
+
+	/**
+	 * This value signals that a block supports border related properties.
+	 */
+	__experimentalBorder?: {
+		/**
+		 * Enable border color control.
+		 */
+		color?: boolean;
+		/**
+		 * Enable border radius control.
+		 */
+		radius?: boolean;
+		/**
+		 * Enable border style control.
+		 */
+		style?: boolean;
+		/**
+		 * Enable border width control.
+		 */
+		width?: boolean;
+		/**
+		 * The controls shown by default in the block inspector, keyed by feature.
+		 */
+		__experimentalDefaultControls?: SupportDefaultControls;
+		/**
+		 * CSS selector to apply the styles to, instead of the block wrapper.
+		 */
+		__experimentalSelector?: string;
+		/**
+		 * Whether to skip the serialization to HTML markup: `true` for every
+		 * feature, or a list of features.
+		 */
+		__experimentalSkipSerialization?: SupportSkipSerialization;
 	};
 
 	/**
@@ -1461,7 +1665,7 @@ export interface BlockSupports {
 	 *
 	 * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#shadow
 	 */
-	shadow?: boolean;
+	shadow?: boolean | { __experimentalSkipSerialization?: boolean };
 
 	/**
 	 * This value signals that a block supports some of the CSS style
@@ -1483,6 +1687,37 @@ export interface BlockSupports {
 	 * related properties.
 	 */
 	typography?: Partial< TypographyProps >;
+
+	/**
+	 * This value signals that a block supports CSS transform properties.
+	 */
+	transform?: {
+		/**
+		 * Enable the fit content control.
+		 */
+		fitContent?: boolean;
+		/**
+		 * Enable rotate control.
+		 */
+		rotate?: boolean;
+		/**
+		 * Enable scale control.
+		 */
+		scale?: boolean;
+		/**
+		 * Enable translate control.
+		 */
+		translate?: boolean;
+		/**
+		 * The controls shown by default in the block inspector, keyed by feature.
+		 */
+		__experimentalDefaultControls?: SupportDefaultControls;
+		/**
+		 * Whether to skip the serialization to HTML markup: `true` for every
+		 * feature, or a list of features.
+		 */
+		__experimentalSkipSerialization?: SupportSkipSerialization;
+	};
 
 	/**
 	 * Whether the block supports the visibility control.
@@ -1568,6 +1803,10 @@ export interface BlockEditProps<
 	 * Removes this block. Undefined when the block cannot be removed.
 	 */
 	onRemove?: () => void;
+	/**
+	 * Toggles block selection.
+	 */
+	toggleSelection?: ( isSelectionEnabled?: boolean ) => void;
 }
 
 /**
@@ -1576,10 +1815,7 @@ export interface BlockEditProps<
 export type BlockConfiguration<
 	Attributes extends Record< string, unknown > = Record< string, unknown >,
 > = Partial< Omit< BlockType< Attributes >, 'icon' | 'name' > > &
-	Pick<
-		BlockType< Attributes >,
-		'attributes' | 'category' | 'title' | 'name'
-	> & {
+	Pick< BlockType< Attributes >, 'category' | 'title' | 'name' > & {
 		icon?: BlockTypeIcon;
 	};
 

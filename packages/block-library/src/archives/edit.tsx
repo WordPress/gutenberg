@@ -145,7 +145,7 @@ export default function ArchivesEdit( {
 				<div { ...blockProps }>
 					<p>
 						{ sprintf(
-							/* translators: %s: error message returned when rendering the block. */
+							/* translators: %s: Error message. */
 							__( 'Error: %s' ),
 							error!
 						) }
