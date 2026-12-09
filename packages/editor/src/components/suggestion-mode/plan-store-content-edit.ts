@@ -14,14 +14,12 @@ import { toRichTextRecord } from '../inline-suggestions/rich-text-record';
  * form (the rich-text package's `RichTextData` is the case we care about).
  * Duck-typed against `toString` rather than `instanceof RichTextData` so this
  * module doesn't take a hard dependency on the rich-text package's internal
- * class. Mirrors the same check in `with-suggestion-overlay.js`, which can't be
- * imported from here — that module already imports this directory's
- * `store-interceptor`.
+ * class.
  *
  * @param value Candidate attribute value.
  * @return True when `String( value )` will produce useful HTML.
  */
-function isStringLike( value: any ): boolean {
+export function isStringLike( value: any ): boolean {
 	if ( typeof value === 'string' ) {
 		return true;
 	}

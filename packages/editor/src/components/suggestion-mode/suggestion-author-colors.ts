@@ -10,6 +10,7 @@ import {
 } from '../inline-suggestions';
 import { getAvatarBorderColor } from '../collab-sidebar/utils/display';
 import { useNoteThreads } from '../collab-sidebar/hooks';
+import { findInlineOp } from './operations';
 import { getSuggestionNote } from './suggestion-store';
 import { store as editorStore } from '../../store';
 
@@ -24,10 +25,7 @@ function getInlineSuggestionAuthors( threads?: any[] ): Map< number, string > {
 	const authors = new Map< number, string >();
 	for ( const thread of threads ?? [] ) {
 		const payload = getSuggestionNote( thread )?.payload;
-		const hasInline = payload?.operations?.some(
-			( op ) => op.type === 'inline-suggestion'
-		);
-		if ( ! hasInline ) {
+		if ( ! findInlineOp( payload?.operations ) ) {
 			continue;
 		}
 		// `author` is a server-assigned user id (a non-negative integer); skip

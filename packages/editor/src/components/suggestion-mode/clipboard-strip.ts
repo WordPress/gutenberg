@@ -27,13 +27,9 @@
  */
 import { RichTextData, create, removeFormat } from '@wordpress/rich-text';
 import { stripSuggestionMarkers } from '../inline-suggestions';
+import { NOTE_FORMAT_NAME } from '../collab-sidebar/constants';
 
-/*
- * The inline note format and the class it serializes to, as registered by
- * `collab-sidebar/format.js`. Named here rather than imported: that module
- * brings the whole sidebar with it, and this strip runs at editor load.
- */
-const NOTE_FORMAT_NAME = 'core/note';
+// The class the inline note format serializes to.
 const NOTE_CLASS = 'wp-note';
 
 /**
