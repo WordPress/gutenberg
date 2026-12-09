@@ -39,6 +39,7 @@ export default {
 				'@wordpress/build',
 				'@wordpress/dependency-extraction-rolldown-plugin',
 				'@wordpress/design-system-mcp',
+				'@wordpress/docgen',
 				'@wordpress/e2e-test-utils-playwright',
 				'@wordpress/prettier-config',
 				'@wordpress/theme-build-tools',
