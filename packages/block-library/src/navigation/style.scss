@@ -443,6 +443,12 @@ $navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-over
 		padding-left: 0;
 	}
 
+	// Submenu items are spaced by their own padding, which a top-level label
+	// doesn't have, so add that space under it, or the first item crowds it.
+	&.has-inline-submenus :is(.wp-block-navigation__container, .wp-block-page-list) > #{$navigation-column-item} {
+		row-gap: 0.5em;
+	}
+
 	// Keep a column only as wide as its items, so opening it moves the items
 	// after it as little as possible.
 	&.has-inline-submenus #{$navigation-column-item} .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
