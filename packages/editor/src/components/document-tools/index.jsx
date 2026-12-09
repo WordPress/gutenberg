@@ -4,15 +4,14 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { __, _x } from '@wordpress/i18n';
 import { NavigableToolbar } from '@wordpress/block-editor';
 import { ToolbarButton, ToolbarItem } from '@wordpress/components';
-import { globe, listView, plus } from '@wordpress/icons';
-import { useCallback, useContext } from '@wordpress/element';
+import { listView, plus } from '@wordpress/icons';
+import { useCallback } from '@wordpress/element';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { unlock } from '../../lock-unlock';
 import { store as editorStore } from '../../store';
 import EditorHistoryRedo from '../editor-history/redo';
 import EditorHistoryUndo from '../editor-history/undo';
-import { RailContext } from '../editor-interface/rail';
 
 function DocumentTools( { className, disableBlockTools = false } ) {
 	const { setIsInserterOpened, setIsListViewOpened } =
@@ -62,11 +61,6 @@ function DocumentTools( { className, disableBlockTools = false } ) {
 		}
 	};
 
-	// The Site toggle, when the editor has a rail of the site's views.
-	const site = useContext( RailContext );
-	const siteToggleRef = site?.toggleRef;
-	const isSiteOpen = !! site?.isOpen;
-	const toggleSite = site?.toggle;
 	const isWideViewport = useViewportMatch( 'wide' );
 	// Undo and redo aren't rendered below this, so they stay out of the roving tabindex.
 	const isMediumViewport = useViewportMatch( 'medium' );
@@ -106,20 +100,6 @@ function DocumentTools( { className, disableBlockTools = false } ) {
 			variant="unstyled"
 		>
 			<div className="editor-document-tools__left">
-				{ ! isDistractionFree && site && (
-					<ToolbarButton
-						ref={ siteToggleRef }
-						className="editor-document-tools__site-toggle"
-						icon={ globe }
-						isPressed={ isSiteOpen }
-						onClick={ toggleSite }
-						/* translators: Label for the button that shows the site's pages, templates, patterns and so on. */
-						label={ __( 'Site' ) }
-						showTooltip={ ! showIconLabels }
-						variant={ showIconLabels ? 'tertiary' : undefined }
-						aria-expanded={ isSiteOpen }
-					/>
-				) }
 				{ ! isDistractionFree && (
 					<ToolbarButton
 						ref={ inserterSidebarToggleRef }

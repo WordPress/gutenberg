@@ -29,12 +29,18 @@ export interface RailView {
 }
 
 /**
- * The host's views for the editor's rail, and which of them is open.
+ * The views of the host's rail, and which of them is open. The host draws
+ * the rail; the editor shows the open view in a panel.
  */
 export interface Rail {
 	views: RailView[];
 	openViewId: string | null;
 	onChangeView: ( id: string | null ) => void;
+	/**
+	 * Closes the open view from its panel, for a host that hands focus back
+	 * to its rail.
+	 */
+	onCloseView?: () => void;
 }
 
 interface EditorProps {
@@ -59,7 +65,7 @@ interface EditorProps {
  * @param {Function}  props.onActionPerformed Optional callback run after a post action
  * @param {string}    props.initialViewport   Optional device type the entity opens at
  * @param {string}    props.renderingMode     Optional rendering mode the editor stays in, for a route that shows the site rather than one piece of content
- * @param {Object}    props.rail              Optional views for a rail at the start of the editor, which then also holds the inserter and List View
+ * @param {Object}    props.rail              Optional views of the host's rail, each opened in a panel where the inserter and List View open
  * @return The editor component with loading states
  */
 export function Editor( {

@@ -15,7 +15,6 @@ import {
 	useCallback,
 	useEffect,
 	useLayoutEffect,
-	useMemo,
 	useRef,
 } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
@@ -28,7 +27,7 @@ import TemplateValidationNotice from '../template-validation-notice';
 import Header from '../header';
 import InserterSidebar from '../inserter-sidebar';
 import ListViewSidebar from '../list-view-sidebar';
-import Rail, { RailContext, RailViewPanel } from './rail';
+import { RailViewPanel } from './rail';
 import {
 	RevisionsHeader,
 	RevisionsCanvas,
@@ -150,62 +149,41 @@ export default function EditorInterface( {
 	const registry = useRegistry();
 
 	/*
-	 * A host can pass views of its own for a rail of the site's views, which
-	 * the header's Site toggle shows and hides. The rail shows while one of
-	 * its views is open in the secondary sidebar, where the inserter and List
-	 * View also open, one at a time.
+	 * A host can draw a rail of the site's views beside the editor, and pass
+	 * them here. The one that is open shows in the secondary sidebar, where
+	 * the inserter and List View also open, one at a time.
 	 */
 	const hasRail = !! rail && ! isPreviewMode && ! isDistractionFree;
 	const openRailView = hasRail
 		? rail.views.find( ( view ) => view.id === rail.openViewId )
 		: undefined;
+	const openRailViewId = openRailView?.id;
 	const railRef = useRef( rail );
-	// The view the Site toggle reopens: the last one open.
-	const lastRailViewIdRef = useRef( null );
-	const siteToggleRef = useRef( null );
 	// Declared before the effects that read it, so they see this render's.
 	useLayoutEffect( () => {
 		railRef.current = rail;
-		if ( openRailView ) {
-			lastRailViewIdRef.current = openRailView.id;
-		}
 	} );
 
-	const isSiteOpen = !! openRailView;
-	const railToggle = useMemo( () => {
-		if ( ! hasRail ) {
-			return null;
+	const closeRailView = () => {
+		// The host knows which of its rail's items to hand focus back to.
+		if ( rail.onCloseView ) {
+			rail.onCloseView();
+		} else {
+			rail.onChangeView( null );
 		}
-		return {
-			isOpen: isSiteOpen,
-			toggleRef: siteToggleRef,
-			toggle: () => {
-				const current = railRef.current;
-				if ( ! current?.views.length ) {
-					return;
-				}
-				if ( isSiteOpen ) {
-					current.onChangeView( null );
-					return;
-				}
-				const lastId = lastRailViewIdRef.current;
-				setIsInserterOpened( false );
-				setIsListViewOpened( false );
-				current.onChangeView(
-					current.views.some( ( view ) => view.id === lastId )
-						? lastId
-						: current.views[ 0 ].id
-				);
-			},
-		};
-	}, [ hasRail, isSiteOpen, setIsInserterOpened, setIsListViewOpened ] );
-	const closeSite = () => {
-		rail.onChangeView( null );
-		siteToggleRef.current?.focus();
 	};
 
+	// Opening one of the site's views closes the inserter and List View,
+	// which would otherwise stay in front of it.
+	useEffect( () => {
+		if ( openRailViewId ) {
+			setIsInserterOpened( false );
+			setIsListViewOpened( false );
+		}
+	}, [ openRailViewId, setIsInserterOpened, setIsListViewOpened ] );
+
 	// Opening the inserter or List View, from the header or anywhere else,
-	// such as a block's inserter or a shortcut, closes the site's views.
+	// such as a block's inserter or a shortcut, closes the site's open view.
 	useEffect( () => {
 		if (
 			( isInserterOpened || isListViewOpened ) &&
@@ -290,144 +268,129 @@ export default function EditorInterface( {
 	}
 
 	return (
-		<RailContext.Provider value={ railToggle }>
-			<InterfaceSkeleton
-				isDistractionFree={ isDistractionFree }
-				className={ clsx( 'editor-editor-interface', className, {
-					'is-entity-save-view-open': !! entitiesSavedStatesCallback,
-					'is-distraction-free': isDistractionFree && ! isPreviewMode,
-				} ) }
-				labels={ {
-					...interfaceLabels,
-					secondarySidebar: secondarySidebarLabel,
-				} }
-				header={
-					! isPreviewMode && (
-						<Header
-							forceIsDirty={ forceIsDirty }
-							setEntitiesSavedStatesCallback={
-								setEntitiesSavedStatesCallback
+		<InterfaceSkeleton
+			isDistractionFree={ isDistractionFree }
+			className={ clsx( 'editor-editor-interface', className, {
+				'is-entity-save-view-open': !! entitiesSavedStatesCallback,
+				'is-distraction-free': isDistractionFree && ! isPreviewMode,
+			} ) }
+			labels={ {
+				...interfaceLabels,
+				secondarySidebar: secondarySidebarLabel,
+			} }
+			header={
+				! isPreviewMode && (
+					<Header
+						forceIsDirty={ forceIsDirty }
+						setEntitiesSavedStatesCallback={
+							setEntitiesSavedStatesCallback
+						}
+						customSaveButton={ customSaveButton }
+						forceDisableBlockTools={ forceDisableBlockTools }
+					/>
+				)
+			}
+			editorNotices={ <Notices /> }
+			secondarySidebar={
+				! isPreviewMode &&
+				( ( mode === 'visual' &&
+					( ( isInserterOpened && <InserterSidebar /> ) ||
+						( isListViewOpened && <ListViewSidebar /> ) ) ) ||
+					( openRailView && (
+						<RailViewPanel
+							key={ openRailView.id }
+							view={ openRailView }
+							onClose={ closeRailView }
+						/>
+					) ) )
+			}
+			sidebar={
+				! isPreviewMode &&
+				! isDistractionFree && <ComplementaryArea.Slot scope="core" />
+			}
+			content={
+				<>
+					{ ! isDistractionFree && ! isPreviewMode && <Notices /> }
+					{ shouldShowStylesCanvas && <StylesCanvas /> }
+					{ shouldShowBlockEditor && (
+						<>
+							{ ! isPreviewMode && mode === 'text' && (
+								<TextEditor
+									// We should auto-focus the canvas (title) on load.
+									// eslint-disable-next-line jsx-a11y/no-autofocus
+									autoFocus={ autoFocus }
+								/>
+							) }
+							{ ! isPreviewMode &&
+								! isLargeViewport &&
+								mode === 'visual' && (
+									<BlockToolbar
+										hideDragHandle
+										{ ...{
+											[ blockToolbarShowPlaceholderKey ]: true,
+										} }
+									/>
+								) }
+							{ ( isPreviewMode || mode === 'visual' ) && (
+								<VisualEditor
+									contentRef={ contentRef }
+									// We should auto-focus the canvas (title) on load.
+									// eslint-disable-next-line jsx-a11y/no-autofocus
+									autoFocus={ autoFocus }
+									iframeProps={ iframeProps }
+								/>
+							) }
+							{ children }
+							<CollaboratorsOverlay
+								postId={ postId }
+								postType={ postType }
+							/>
+						</>
+					) }
+				</>
+			}
+			footer={
+				! isPreviewMode &&
+				! isDistractionFree &&
+				isLargeViewport &&
+				showBlockBreadcrumbs &&
+				shouldShowBlockEditor &&
+				mode === 'visual' && (
+					<Stack
+						direction="row"
+						align="center"
+						className="editor-editor-interface__footer"
+					>
+						<BlockBreadcrumb
+							className="editor-editor-interface__breadcrumbs"
+							rootLabelText={
+								postTypeLabel
+									? decodeEntities( postTypeLabel )
+									: undefined
 							}
-							customSaveButton={ customSaveButton }
-							forceDisableBlockTools={ forceDisableBlockTools }
 						/>
-					)
-				}
-				editorNotices={ <Notices /> }
-				rail={
-					openRailView && (
-						<Rail
-							views={ rail.views }
-							openViewId={ openRailView?.id ?? null }
-							onChangeView={ rail.onChangeView }
-						/>
-					)
-				}
-				secondarySidebar={
-					! isPreviewMode &&
-					( ( mode === 'visual' &&
-						( ( isInserterOpened && <InserterSidebar /> ) ||
-							( isListViewOpened && <ListViewSidebar /> ) ) ) ||
-						( openRailView && (
-							<RailViewPanel
-								key={ openRailView.id }
-								view={ openRailView }
-								onClose={ closeSite }
-							/>
-						) ) )
-				}
-				sidebar={
-					! isPreviewMode &&
-					! isDistractionFree && (
-						<ComplementaryArea.Slot scope="core" />
-					)
-				}
-				content={
-					<>
-						{ ! isDistractionFree && ! isPreviewMode && (
-							<Notices />
-						) }
-						{ shouldShowStylesCanvas && <StylesCanvas /> }
-						{ shouldShowBlockEditor && (
-							<>
-								{ ! isPreviewMode && mode === 'text' && (
-									<TextEditor
-										// We should auto-focus the canvas (title) on load.
-										// eslint-disable-next-line jsx-a11y/no-autofocus
-										autoFocus={ autoFocus }
-									/>
-								) }
-								{ ! isPreviewMode &&
-									! isLargeViewport &&
-									mode === 'visual' && (
-										<BlockToolbar
-											hideDragHandle
-											{ ...{
-												[ blockToolbarShowPlaceholderKey ]: true,
-											} }
-										/>
-									) }
-								{ ( isPreviewMode || mode === 'visual' ) && (
-									<VisualEditor
-										contentRef={ contentRef }
-										// We should auto-focus the canvas (title) on load.
-										// eslint-disable-next-line jsx-a11y/no-autofocus
-										autoFocus={ autoFocus }
-										iframeProps={ iframeProps }
-									/>
-								) }
-								{ children }
-								<CollaboratorsOverlay
-									postId={ postId }
-									postType={ postType }
-								/>
-							</>
-						) }
-					</>
-				}
-				footer={
-					! isPreviewMode &&
-					! isDistractionFree &&
-					isLargeViewport &&
-					showBlockBreadcrumbs &&
-					shouldShowBlockEditor &&
-					mode === 'visual' && (
-						<Stack
-							direction="row"
-							align="center"
-							className="editor-editor-interface__footer"
-						>
-							<BlockBreadcrumb
-								className="editor-editor-interface__breadcrumbs"
-								rootLabelText={
-									postTypeLabel
-										? decodeEntities( postTypeLabel )
-										: undefined
+						{ hasCanvasWidth && <ViewportStatus /> }
+					</Stack>
+				)
+			}
+			actions={
+				! isPreviewMode
+					? customSavePanel || (
+							<SavePublishPanels
+								closeEntitiesSavedStates={
+									closeEntitiesSavedStates
 								}
+								isEntitiesSavedStatesOpen={
+									entitiesSavedStatesCallback
+								}
+								setEntitiesSavedStatesCallback={
+									setEntitiesSavedStatesCallback
+								}
+								forceIsDirtyPublishPanel={ forceIsDirty }
 							/>
-							{ hasCanvasWidth && <ViewportStatus /> }
-						</Stack>
-					)
-				}
-				actions={
-					! isPreviewMode
-						? customSavePanel || (
-								<SavePublishPanels
-									closeEntitiesSavedStates={
-										closeEntitiesSavedStates
-									}
-									isEntitiesSavedStatesOpen={
-										entitiesSavedStatesCallback
-									}
-									setEntitiesSavedStatesCallback={
-										setEntitiesSavedStatesCallback
-									}
-									forceIsDirtyPublishPanel={ forceIsDirty }
-								/>
-							)
-						: undefined
-				}
-			/>
-		</RailContext.Provider>
+						)
+					: undefined
+			}
+		/>
 	);
 }

@@ -267,6 +267,13 @@
 	}
 }
 
+// The rail takes the start of the screen, so the canvas starts after it.
+.layout.has-site-rail .canvas,
+.layout.has-site-rail.has-full-canvas .canvas {
+	inset-inline-start: variables.$grid-unit-60;
+	width: auto;
+}
+
 @media (max-width: #{breakpoints.$break-medium}) {
 	.stage,
 	.inspector,

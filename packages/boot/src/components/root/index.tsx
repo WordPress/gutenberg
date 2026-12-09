@@ -11,13 +11,15 @@ import {
 } from '@wordpress/components';
 import { menu } from '@wordpress/icons';
 import { useState, useEffect, useMemo } from '@wordpress/element';
+import { useSelect } from '@wordpress/data';
+import { store as preferencesStore } from '@wordpress/preferences';
 import { __, isRTL } from '@wordpress/i18n';
 import { Page, getAdminThemeColors } from '@wordpress/admin-ui';
 import { Tooltip } from '@wordpress/ui';
 import { ThemeProvider } from '@wordpress/theme';
 import Sidebar from '../sidebar';
 import { useRail } from '../rail';
-import { useAdminBarToggle } from '../site-rail/use-admin-bar-toggle';
+import SiteRail from '../site-rail';
 import SavePanel from '../save-panel';
 import CanvasRenderer from '../canvas-renderer';
 import ErrorBoundary from '../error-boundary';
@@ -47,7 +49,13 @@ export default function Root() {
 	 */
 	const rail = useRail();
 	const hasRail = !! rail;
-	useAdminBarToggle( !! rail?.isOpen, () => rail?.onToggle() );
+	// Distraction-free mode hides the admin bar, and the rail with it.
+	const isDistractionFree = useSelect(
+		( select ) =>
+			!! select( preferencesStore ).get( 'core', 'distractionFree' ),
+		[]
+	);
+	const isRailShown = !! rail?.isOpen && ! isDistractionFree;
 	const canvas =
 		hasRail && routeCanvas
 			? { ...routeCanvas, isPreview: false }
@@ -87,6 +95,7 @@ export default function Root() {
 								[ styles[ 'has-canvas' ] ]:
 									!! canvas || canvas === null,
 								[ styles[ 'has-full-canvas' ] ]: isFullScreen,
+								[ styles[ 'has-site-rail' ] ]: isRailShown,
 							} ) }
 						>
 							<UnsavedChangesWarning />
@@ -190,6 +199,12 @@ export default function Root() {
 										<Sidebar />
 									</div>
 								) }
+							{ rail && (
+								<SiteRail
+									rail={ rail }
+									isShown={ isRailShown }
+								/>
+							) }
 							<div className={ styles.surfaces }>
 								<ThemeProvider color={ CONTENT_COLOR }>
 									<Outlet />

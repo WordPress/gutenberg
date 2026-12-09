@@ -2,6 +2,7 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import { store as bootStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+import { getViewItemId } from '../site-rail/constants';
 
 /**
  * The rail: whether it is shown, the views registered for it, and which of
@@ -33,6 +34,18 @@ export function useRail() {
 						onToggle: () => setIsRailOpen( ! isOpen ),
 						onChangeView: ( id: string | null ) =>
 							setOpenView( id ),
+						// Closing a view from its panel hands focus back to
+						// the rail item that opened it.
+						onCloseView: () => {
+							setOpenView( null );
+							if ( openViewId ) {
+								document
+									.getElementById(
+										getViewItemId( openViewId )
+									)
+									?.focus();
+							}
+						},
 					}
 				: undefined,
 		[ views, isOpen, openViewId, setIsRailOpen, setOpenView ]

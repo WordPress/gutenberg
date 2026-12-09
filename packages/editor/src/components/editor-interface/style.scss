@@ -46,79 +46,6 @@
 	right: 0;
 }
 
-.editor-rail {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: var(--wpds-dimension-gap-md);
-	padding-block: var(--wpds-dimension-padding-md);
-}
-
-.editor-rail.has-labels {
-	gap: var(--wpds-dimension-gap-xs);
-	padding-inline: var(--wpds-dimension-padding-xs);
-}
-
-// The labelled item is an unstyled `Button`, styled here with the tokens a
-// minimal neutral toggle uses.
-.editor-rail__item {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: var(--wpds-dimension-gap-xs);
-	width: 100%;
-	padding: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-xs);
-	border-radius: var(--wpds-border-radius-md);
-	background: var(--wpds-color-background-interactive-neutral-weak);
-	color: var(--wpds-color-foreground-interactive-neutral);
-	cursor: var(--wpds-cursor-control);
-
-	&:not([data-disabled]):is(:hover, :active) {
-		background: var(--wpds-color-background-interactive-neutral-weak-active);
-		color: var(--wpds-color-foreground-interactive-neutral-active);
-	}
-
-	&[aria-pressed="true"] .editor-rail__item-icon {
-		background: var(--wpds-color-background-interactive-neutral-strong);
-		color: var(--wpds-color-foreground-interactive-neutral-strong);
-
-		@media (forced-colors: active) {
-			forced-color-adjust: none;
-			background-color: Highlight;
-			color: HighlightText;
-		}
-	}
-
-	&[aria-pressed="true"]:not([data-disabled]):is(:hover, :active) .editor-rail__item-icon {
-		background: var(--wpds-color-background-interactive-neutral-strong-active);
-		color: var(--wpds-color-foreground-interactive-neutral-strong-active);
-	}
-}
-
-.editor-rail__item-icon {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: $grid-unit-50;
-	height: $grid-unit-40;
-	border-radius: var(--wpds-border-radius-md);
-}
-
-.editor-rail__item-label {
-	font-family: var(--wpds-typography-font-family-body);
-	font-size: var(--wpds-typography-font-size-xs);
-	font-weight: var(--wpds-typography-font-weight-default);
-	line-height: var(--wpds-typography-line-height-xs);
-	display: -webkit-box;
-	max-width: 100%;
-	overflow: hidden;
-	text-align: center;
-	text-wrap: balance;
-	overflow-wrap: anywhere;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-}
-
 .editor-rail-panel {
 	display: flex;
 	flex-direction: column;
@@ -126,15 +53,10 @@
 	background: var(--wpds-color-background-surface-neutral-strong);
 	color: var(--wpds-color-foreground-content-neutral);
 
-	// The rail and its panel together are as wide as the inserter and List
-	// View, so the canvas doesn't move when switching between them. The rail
-	// is `$header-height` wide, and wider on large screens for its labels.
+	// As wide as the inserter and List View, so the canvas doesn't move when
+	// switching between them.
 	@include break-medium {
-		width: $secondary-sidebar-width - $header-height;
-	}
-
-	@include break-wide {
-		width: $secondary-sidebar-width - $grid-unit-10 * 10;
+		width: $secondary-sidebar-width;
 	}
 }
 

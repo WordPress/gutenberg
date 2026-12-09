@@ -1,0 +1,36 @@
+@use "@wordpress/base-styles/variables";
+
+.rail {
+	flex-shrink: 0;
+	box-sizing: border-box;
+	width: variables.$grid-unit-60;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding-block: var(--wpds-dimension-padding-sm);
+	overflow-y: auto;
+	background: var(--wpds-color-background-surface-neutral);
+	color: var(--wpds-color-foreground-content-neutral);
+	border-inline-end: variables.$border-width solid var(--wpds-color-stroke-surface-neutral);
+	// The canvas is fixed in place, and starts after the rail.
+	position: relative;
+	z-index: 2;
+}
+
+.group {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--wpds-dimension-gap-xs);
+}
+
+// A dot between sections, as a quiet divider.
+.group + .group::before {
+	content: "";
+	width: variables.$grid-unit-05;
+	height: variables.$grid-unit-05;
+	margin-block: var(--wpds-dimension-gap-md);
+	border-radius: 50%;
+	background: var(--wpds-color-stroke-surface-neutral);
+}

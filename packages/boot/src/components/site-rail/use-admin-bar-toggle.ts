@@ -1,9 +1,5 @@
 import { useEffect, useRef } from '@wordpress/element';
-
-/**
- * The id of the rail, which its toggle controls.
- */
-export const RAIL_ID = 'boot-site-rail';
+import { RAIL_ID } from './constants';
 
 /**
  * The page prints the rail's toggle in the admin bar, at its start. The admin
