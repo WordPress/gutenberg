@@ -25,7 +25,7 @@ A link or button row takes its name from `Item.Label`, unless you pass `aria-lab
 
 -   **Keep `Item.Visual`, `Item.Label`, `Item.Description` and `Item.Meta` static.** In a link or button row, the link or button covers them, so a pointer cannot reach a control inside them.
 -   **Put every control directly in `Item.Actions`**, including the trigger of an infotip. Do not wrap the controls in a `Stack`: `Item.Actions` already spaces them, and the gaps would stop working.
--   **Name each control for its row**, such as "Reset background color", not "Reset". The row does not add its label.
+-   **Give each control an accessible name that includes its row**, such as "Reset background color", not "Reset". The row does not add its label. An icon button takes that name from its `label`. A button with short visible text, such as "Edit", needs an `aria-label` that starts with that text, such as "Edit soft shadow", so that users of voice control can say the text they see. See [WCAG 2.5.3 Label in Name](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html).
 -   **Render popups in a portal**, as `@wordpress/ui` popups do. Inside the row, a popup would sit under the next row.
 -   **Leave `Item.Chevron` out of rows with `Item.Actions`.** Both take the same place, so the row hides the chevron.
 -   **Match the size of the controls to the density.** Use controls with `size="compact"` in `density="default"` rows, and `size="small"` in `density="compact"` rows. A larger control makes a one-line row as tall as a two-line row.

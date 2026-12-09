@@ -6,8 +6,8 @@ import type { ActionsProps } from './types';
 
 /**
  * The controls of the row. They sit beside the link or button of the row,
- * not inside it. Name each one for its row, such as "Reset background
- * color".
+ * not inside it. Give each one an accessible name that includes its row,
+ * such as "Reset background color".
  */
 export const Actions = forwardRef< HTMLDivElement, ActionsProps >(
 	function ItemActions( { render, ...props }, ref ) {

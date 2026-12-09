@@ -178,8 +178,9 @@ export interface MetaProps extends ComponentProps< 'div' > {
 
 export interface ActionsProps extends ComponentProps< 'div' > {
 	/**
-	 * The controls of the row. Name each one for its row, such as "Reset
-	 * background color": the row does not add its label.
+	 * The controls of the row. Give each one an accessible name that
+	 * includes its row, such as "Reset background color": the row does not
+	 * add its label. Start that name with the visible text of the control.
 	 */
 	children?: ReactNode;
 }
