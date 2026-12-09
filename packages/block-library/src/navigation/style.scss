@@ -402,6 +402,8 @@ $navigation-icon-size: 24px;
 // In a horizontal menu, a submenu that unfolds inline becomes a column under
 // its parent item. With "Always", every column shows at once, like a site map.
 // The overlay menu shows submenus its own way, so these rules skip it.
+$navigation-column-item: ".has-child:not(.is-menu-open *):is(.has-inline-submenus *, .open-always)";
+
 .wp-block-navigation:not(.is-vertical) {
 	// Line the items up by their labels, so an open column doesn't move the
 	// other labels down. The low specificity lets the overlay menu win.
@@ -409,8 +411,7 @@ $navigation-icon-size: 24px;
 		align-items: baseline;
 	}
 
-	&.has-inline-submenus .has-child:not(.is-menu-open *),
-	.has-child.open-always:not(.is-menu-open *) {
+	#{$navigation-column-item} {
 		// A grid puts the label and arrow on the first row and the column
 		// under them, and sizes the item to the widest of the two. A wrapping
 		// flex row doesn't size the item to the column reliably.
@@ -419,30 +420,27 @@ $navigation-icon-size: 24px;
 		align-items: center;
 		column-gap: 0;
 
-		// The first level of a column starts right under its parent's label.
 		> .wp-block-navigation__submenu-container {
 			grid-column: 1 / -1;
-			padding-left: 0;
 			padding-right: 0;
-		}
 
-		// Nested levels are indented by the block gap.
-		.wp-block-navigation__submenu-container .wp-block-navigation__submenu-container {
-			padding-left: var(--wp--style--block-gap, 2em);
+			// Line the items up with their parent's label.
+			> .wp-block-navigation-item > .wp-block-navigation-item__content {
+				padding-left: 0;
+			}
 		}
 	}
 
-	&.has-inline-submenus .has-child:not(.is-menu-open *) {
-		// Keep a column only as wide as its items, so opening it moves the
-		// items after it as little as possible.
-		.wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
-			min-width: 0;
-		}
+	// The first level of a column starts right under its parent's label, and
+	// nested levels keep their indent.
+	:is(.wp-block-navigation__container, .wp-block-page-list) > #{$navigation-column-item} > .wp-block-navigation__submenu-container {
+		padding-left: 0;
+	}
 
-		// Line the column's items up with its parent's label.
-		.wp-block-navigation__submenu-container > .wp-block-navigation-item > .wp-block-navigation-item__content {
-			padding-left: 0;
-		}
+	// Keep a column only as wide as its items, so opening it moves the items
+	// after it as little as possible.
+	&.has-inline-submenus #{$navigation-column-item} .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
+		min-width: 0;
 	}
 }
 

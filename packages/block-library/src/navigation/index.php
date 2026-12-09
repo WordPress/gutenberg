@@ -51,8 +51,7 @@ function block_core_navigation_get_submenu_visibility( $attributes ) {
  * @return bool Whether submenus unfold inline.
  */
 function block_core_navigation_has_inline_submenus( $attributes ) {
-	return isset( $attributes['submenuDisplay'] ) &&
-		'inline' === $attributes['submenuDisplay'] &&
+	return 'inline' === ( $attributes['submenuDisplay'] ?? null ) &&
 		'click' === block_core_navigation_get_submenu_visibility( $attributes );
 }
 

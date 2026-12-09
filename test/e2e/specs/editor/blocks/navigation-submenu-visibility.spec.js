@@ -28,16 +28,16 @@ async function getSettingsPanel( page ) {
 }
 
 /**
- * Publishes a post with a horizontal Navigation block, followed by a
- * paragraph, and visits it.
+ * Publishes a post with a Navigation block, followed by a paragraph, and
+ * visits it. The menu has an "About" submenu and a "Blog" link after it.
  *
  * @param {Object} page         Playwright page.
  * @param {Object} requestUtils Request utils.
  * @param {Object} attributes   Navigation block attributes.
  */
-async function visitHorizontalMenu( page, requestUtils, attributes ) {
+async function visitMenu( page, requestUtils, attributes ) {
 	const menu = await requestUtils.createNavigationMenu( {
-		title: 'Test Menu with Horizontal Inline Submenus',
+		title: 'Test Menu with Inline Submenus',
 		content:
 			'<!-- wp:navigation-submenu {"label":"About","url":"#about"} -->' +
 			'<!-- wp:navigation-link {"label":"Our wonderful team","url":"#team"} /-->' +
@@ -415,29 +415,15 @@ test.describe( 'Navigation block - Submenu Display', () => {
 			page,
 			requestUtils,
 		} ) => {
-			const menu = await requestUtils.createNavigationMenu( {
-				title: 'Test Menu with Justified Inline Submenus',
-				content:
-					'<!-- wp:navigation-submenu {"label":"About"} -->' +
-					'<!-- wp:navigation-link {"label":"Our wonderful team","url":"#"} /-->' +
-					'<!-- /wp:navigation-submenu -->' +
-					'<!-- wp:navigation-link {"label":"Blog","url":"#"} /-->',
+			await visitMenu( page, requestUtils, {
+				submenuVisibility: 'click',
+				submenuDisplay: 'inline',
+				layout: {
+					type: 'flex',
+					orientation: 'vertical',
+					justifyContent,
+				},
 			} );
-			const post = await requestUtils.createPost( {
-				status: 'publish',
-				content: `<!-- wp:navigation ${ JSON.stringify( {
-					ref: menu.id,
-					overlayMenu: 'never',
-					submenuVisibility: 'click',
-					submenuDisplay: 'inline',
-					layout: {
-						type: 'flex',
-						orientation: 'vertical',
-						justifyContent,
-					},
-				} ) } /-->`,
-			} );
-			await page.goto( `/?p=${ post.id }` );
 
 			const navigation = page.getByRole( 'navigation' );
 			const aboutToggle = navigation.getByRole( 'button', {
@@ -570,7 +556,7 @@ test.describe( 'Navigation block - Submenu Display', () => {
 		page,
 		requestUtils,
 	} ) => {
-		await visitHorizontalMenu( page, requestUtils, {
+		await visitMenu( page, requestUtils, {
 			submenuVisibility: 'click',
 			submenuDisplay: 'inline',
 		} );
@@ -594,7 +580,7 @@ test.describe( 'Navigation block - Submenu Display', () => {
 		page,
 		requestUtils,
 	} ) => {
-		await visitHorizontalMenu( page, requestUtils, {
+		await visitMenu( page, requestUtils, {
 			submenuVisibility: 'always',
 			showSubmenuIcon: false,
 		} );
