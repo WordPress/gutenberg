@@ -45,11 +45,11 @@ await build( {
 
 ### Options
 
-| Option               | Default           | Description                                                                                                      |
-| -------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `extraDependencies`  | `[]`              | Handles to add to the asset file on top of the discovered ones.                                                  |
-| `generateAssetFile`  | `true`            | Whether to write the asset file. Set it to `false` for the unminified twin of a bundle.                          |
-| `externalNamespaces` | `{}`              | Namespaces to externalize besides `@wordpress/*`, described [below](#externalizing-other-namespaces).            |
+| Option               | Description                                                                                                |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `extraDependencies`  | Handles to add to the asset file on top of the discovered ones.                                            |
+| `generateAssetFile`  | Whether to write the asset file, `true` by default. Set it to `false` for the unminified twin of a bundle. |
+| `externalNamespaces` | Namespaces to externalize besides `@wordpress/*`, described [below](#externalizing-other-namespaces).      |
 
 ### Externalizing other namespaces
 
