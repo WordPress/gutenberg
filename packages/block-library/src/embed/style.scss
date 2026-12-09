@@ -37,8 +37,8 @@
 	min-width: 0;
 }
 
-// Keep a set width from overflowing. :where() keeps layout and alignment max-widths ahead.
-:where(.wp-block-embed) {
+// Keep a set width from overflowing narrow screens, over the layout's max-width.
+.wp-block-embed:not(.alignleft, .alignright):is([style^="width"], [style*=";width"], [style*="; width"]) {
 	max-width: 100%;
 }
 
