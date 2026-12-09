@@ -50,7 +50,7 @@ const example = {
 // that way with the grid interactivity experiment, so the variation is only
 // registered with it, in `registerCanvasVariation` rather than at module load.
 // It sets no padding, so that it gets the theme's padding for Groups.
-const canvasVariation: BlockVariation< GroupAttributes > = {
+const canvasVariation: BlockVariation = {
 	name: 'group-canvas',
 	title: __( 'Canvas' ),
 	description: __( 'Place blocks anywhere on a grid of cells.' ),
