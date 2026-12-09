@@ -170,6 +170,19 @@ class WP_Block_Supports_Position_Test extends WP_UnitTestCase {
 				'expected_wrapper'  => '/^<div>Content<\/div>$/',
 				'expected_styles'   => '/^$/',
 			),
+			'side values that are not strings or numbers are skipped' => array(
+				'theme_name'        => 'block-theme-child-with-fluid-typography',
+				'block_name'        => 'test/position-rules-are-output',
+				'position_settings' => true,
+				'style_attribute'   => array(
+					'position' => array(
+						'type' => 'sticky',
+						'top'  => array( '0px' ),
+					),
+				),
+				'expected_wrapper'  => '/^<div class="wp-container-\d+ is-position-sticky">Content<\/div>$/',
+				'expected_styles'   => '/^' . $block . preg_quote( '{position:sticky;z-index:10;}' ) . $header . preg_quote( '{position:sticky;z-index:10;}' ) . '$/',
+			),
 			'sticky position style is not applied if type is not valid' => array(
 				'theme_name'        => 'block-theme-child-with-fluid-typography',
 				'block_name'        => 'test/position-rules-with-valid-type',

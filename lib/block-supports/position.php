@@ -50,7 +50,7 @@ function gutenberg_get_position_support_styles( $selector, $position, $allowed_p
 
 	foreach ( $sides as $side ) {
 		$side_value = $position[ $side ] ?? null;
-		if ( null !== $side_value ) {
+		if ( is_string( $side_value ) || is_numeric( $side_value ) ) {
 			/*
 			 * For fixed or sticky top positions,
 			 * ensure the value includes an offset for the logged in admin bar.
