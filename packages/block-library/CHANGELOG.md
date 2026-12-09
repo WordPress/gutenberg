@@ -299,6 +299,7 @@
 -   Paragraph, List, Heading, Preformatted, Columns, Group, Template Part: Read the default padding these blocks add when they have a background color from the `--wp--style--block-background-padding` custom property, so themes can change or remove it ([#82024](https://github.com/WordPress/gutenberg/pull/82024)).
 -   Query: Show a snackbar notice instead of a blocking modal when "Reload full page" is turned on automatically because a block inside the Query block doesn't support client-side navigation ([#82246](https://github.com/WordPress/gutenberg/pull/82246)).
 -   Gallery: Support viewport-specific aspect ratios, in every Gallery layout and in dynamic galleries. ([#82233](https://github.com/WordPress/gutenberg/pull/82233))
+-   Cover: Add "Insert from URL" for the background media, in the placeholder and in the toolbar's replace flow, so an image or video background can be added from a URL and edited once set. Whether the URL is an image or a video is read from its file extension, falling back to loading it in an image element ([#82688](https://github.com/WordPress/gutenberg/pull/82688)).
 
 ### Bug Fixes
 
