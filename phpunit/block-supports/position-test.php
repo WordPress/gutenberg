@@ -120,6 +120,16 @@ class WP_Block_Supports_Position_Test extends WP_UnitTestCase {
 	 * @return array
 	 */
 	public function data_position_block_support() {
+		$block         = preg_quote( '.wp-container-' ) . '\d+';
+		$header        = preg_quote( ':where(header):has(> .wp-container-' ) . '\d+' . preg_quote( ':where(:only-child))' );
+		$sticky_top_0  = preg_quote( '{top:calc(0px + var(--wp-admin--admin-bar--position-offset, 0px));position:sticky;z-index:10;}' );
+		$sticky_top_2  = preg_quote( '{top:calc(2rem + var(--wp-admin--admin-bar--position-offset, 0px));position:sticky;z-index:10;}' );
+		$fixed_top_0   = preg_quote( '{top:calc(0px + var(--wp-admin--admin-bar--position-offset, 0px));position:fixed;z-index:10;}' );
+		$mobile_query  = preg_quote( '@media (width <= 480px){' );
+		$tablet_query  = preg_quote( '@media (480px < width <= 782px){' );
+		$desktop_query = preg_quote( '@media (width > 782px){' );
+		$end_media     = preg_quote( '}' );
+
 		return array(
 			'sticky position style is applied' => array(
 				'theme_name'        => 'block-theme-child-with-fluid-typography',
@@ -132,7 +142,7 @@ class WP_Block_Supports_Position_Test extends WP_UnitTestCase {
 					),
 				),
 				'expected_wrapper'  => '/^<div class="wp-container-\d+ is-position-sticky">Content<\/div>$/',
-				'expected_styles'   => '/^.wp-container-\d+' . preg_quote( '{top:calc(0px + var(--wp-admin--admin-bar--position-offset, 0px));position:sticky;z-index:10;}' ) . '$/',
+				'expected_styles'   => '/^' . $block . $sticky_top_0 . $header . $sticky_top_0 . '$/',
 			),
 			'sticky position style is not applied if theme does not support it' => array(
 				'theme_name'        => 'default',
@@ -186,7 +196,7 @@ class WP_Block_Supports_Position_Test extends WP_UnitTestCase {
 					),
 				),
 				'expected_wrapper'  => '/^<div class="wp-container-\d+ is-position-sticky">Content<\/div>$/',
-				'expected_styles'   => '/^' . preg_quote( '@media (width <= 480px){.wp-container-' ) . '\d+' . preg_quote( '{top:calc(0px + var(--wp-admin--admin-bar--position-offset, 0px));position:sticky;z-index:10;}}' ) . '$/',
+				'expected_styles'   => '/^' . $mobile_query . $block . $sticky_top_0 . $end_media . $mobile_query . $header . $sticky_top_0 . $end_media . '$/',
 			),
 			'viewport position style inherits the default state position type' => array(
 				'theme_name'        => 'block-theme-child-with-fluid-typography',
@@ -204,7 +214,7 @@ class WP_Block_Supports_Position_Test extends WP_UnitTestCase {
 					),
 				),
 				'expected_wrapper'  => '/^<div class="wp-container-\d+ is-position-sticky">Content<\/div>$/',
-				'expected_styles'   => '/^' . preg_quote( '.wp-container-' ) . '\d+' . preg_quote( '{top:calc(0px + var(--wp-admin--admin-bar--position-offset, 0px));position:sticky;z-index:10;}' ) . preg_quote( '@media (480px < width <= 782px){.wp-container-' ) . '\d+' . preg_quote( '{top:calc(2rem + var(--wp-admin--admin-bar--position-offset, 0px));position:sticky;z-index:10;}}' ) . '$/',
+				'expected_styles'   => '/^' . $block . $sticky_top_0 . $tablet_query . $block . $sticky_top_2 . $end_media . $mobile_query . $header . $sticky_top_0 . $end_media . $tablet_query . $header . $sticky_top_2 . $end_media . $desktop_query . $header . $sticky_top_0 . $end_media . '$/',
 			),
 			'viewport position style is not applied if theme does not support it' => array(
 				'theme_name'        => 'default',
@@ -237,7 +247,38 @@ class WP_Block_Supports_Position_Test extends WP_UnitTestCase {
 					),
 				),
 				'expected_wrapper'  => '/^<div class="wp-container-\d+ is-position-sticky">Content<\/div>$/',
-				'expected_styles'   => '/^' . preg_quote( '.wp-container-' ) . '\d+' . preg_quote( '{top:calc(0px + var(--wp-admin--admin-bar--position-offset, 0px));position:sticky;z-index:10;}' ) . preg_quote( '@media (width <= 480px){.wp-container-' ) . '\d+' . preg_quote( '{position:static;}}' ) . '$/',
+				'expected_styles'   => '/^' . $block . $sticky_top_0 . $mobile_query . $block . preg_quote( '{position:static;}' ) . $end_media . $tablet_query . $header . $sticky_top_0 . $end_media . $desktop_query . $header . $sticky_top_0 . $end_media . '$/',
+			),
+			'header position style is not applied for a fixed position' => array(
+				'theme_name'        => 'block-theme-child-with-fluid-typography',
+				'block_name'        => 'test/position-rules-are-output',
+				'position_settings' => true,
+				'style_attribute'   => array(
+					'position' => array(
+						'type' => 'fixed',
+						'top'  => '0px',
+					),
+				),
+				'expected_wrapper'  => '/^<div class="wp-container-\d+ is-position-fixed">Content<\/div>$/',
+				'expected_styles'   => '/^' . $block . $fixed_top_0 . '$/',
+			),
+			'header position style is not applied where a viewport state is not sticky' => array(
+				'theme_name'        => 'block-theme-child-with-fluid-typography',
+				'block_name'        => 'test/position-rules-are-output',
+				'position_settings' => true,
+				'style_attribute'   => array(
+					'position' => array(
+						'type' => 'sticky',
+						'top'  => '0px',
+					),
+					'@tablet'  => array(
+						'position' => array(
+							'type' => 'fixed',
+						),
+					),
+				),
+				'expected_wrapper'  => '/^<div class="wp-container-\d+ is-position-sticky is-position-fixed">Content<\/div>$/',
+				'expected_styles'   => '/^' . $block . $sticky_top_0 . $tablet_query . $block . $fixed_top_0 . $end_media . $mobile_query . $header . $sticky_top_0 . $end_media . $desktop_query . $header . $sticky_top_0 . $end_media . '$/',
 			),
 		);
 	}

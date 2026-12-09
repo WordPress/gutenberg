@@ -31,7 +31,9 @@ import type {
 	ResponsivePositionCSSOptions,
 } from './types';
 
-const { getResponsiveMediaQueries } = unlock( globalStylesEnginePrivateApis );
+const { getResponsiveMediaQueries, getViewportBreakpoints } = unlock(
+	globalStylesEnginePrivateApis
+);
 
 const POSITION_SUPPORT_KEY = 'position';
 
@@ -99,6 +101,25 @@ export function getPositionCSS( {
 }
 
 /**
+ * Returns the position set in a viewport state of a style object, if any.
+ *
+ * @param style    Style object.
+ * @param viewport Viewport state name, e.g. `@mobile`.
+ * @return The viewport state's position configuration.
+ */
+function getViewportPosition(
+	style: PositionBlockStyle | undefined,
+	viewport: string
+): PositionStyle | undefined {
+	return (
+		getStyleForState( style, {
+			viewport,
+			pseudo: DEFAULT_BLOCK_STYLE_STATE.pseudo,
+		} ) as PositionBlockStyle | undefined
+	 )?.position;
+}
+
+/**
  * Get calculated position CSS for responsive viewport states.
  *
  * Viewport states inherit any values they do not set from the default
@@ -118,12 +139,7 @@ export function getResponsivePositionCSS( {
 }: ResponsivePositionCSSOptions ): string {
 	return Object.entries( getResponsiveMediaQueries( viewportSettings ) )
 		.map( ( [ viewport, mediaQuery ] ) => {
-			const viewportPosition = (
-				getStyleForState( style, {
-					viewport,
-					pseudo: DEFAULT_BLOCK_STYLE_STATE.pseudo,
-				} ) as PositionBlockStyle | undefined
-			 )?.position;
+			const viewportPosition = getViewportPosition( style, viewport );
 
 			if ( ! viewportPosition ) {
 				return '';
@@ -155,6 +171,71 @@ export function getResponsivePositionCSS( {
 }
 
 /**
+ * Get CSS that makes a header stick in place of its only child block.
+ *
+ * A sticky block can only stick within its parent. When the block is the only
+ * child of a header element, the header is the same height as the block, so
+ * the block has nowhere to move. This gives the header the block's sticky
+ * position instead, in each viewport range where the block resolves to sticky.
+ *
+ * The header selector has the same specificity as the block's own selector.
+ *
+ * @param props                  Component props.
+ * @param props.selector         Selector for the block.
+ * @param props.style            Style object.
+ * @param props.viewportSettings Viewport breakpoint settings.
+ * @return The generated CSS rules.
+ */
+export function getStickyHeaderPositionCSS( {
+	selector,
+	style,
+	viewportSettings,
+}: ResponsivePositionCSSOptions ): string {
+	const headerSelector = `:where(header):has(> ${ selector }:where(:only-child))`;
+	const mediaQueries = getResponsiveMediaQueries( viewportSettings );
+	const viewportPositions = Object.fromEntries(
+		Object.keys( mediaQueries )
+			.map( ( viewport ) => [
+				viewport,
+				getViewportPosition( style, viewport ),
+			] )
+			.filter( ( [ , position ] ) => !! position )
+	) as Record< string, PositionStyle >;
+
+	const getStickyCSS = ( position?: PositionStyle ) =>
+		position?.type === 'sticky'
+			? getPositionCSS( {
+					selector: headerSelector,
+					style: { position },
+				} )
+			: '';
+
+	if ( ! Object.keys( viewportPositions ).length ) {
+		return getStickyCSS( style?.position );
+	}
+
+	// Output a rule for each viewport range where the block is sticky, rather
+	// than a default rule plus resets. A reset would override a theme's own
+	// header position in ranges where the block isn't sticky.
+	const breakpoints = getViewportBreakpoints( viewportSettings );
+	const desktopBreakpoint = breakpoints.tablet ?? breakpoints.mobile;
+	const ranges = {
+		...mediaQueries,
+		'@desktop': `@media (width > ${ desktopBreakpoint })`,
+	};
+
+	return Object.entries( ranges )
+		.map( ( [ viewport, mediaQuery ] ) => {
+			const position = viewportPositions[ viewport ]
+				? { ...style?.position, ...viewportPositions[ viewport ] }
+				: style?.position;
+			const css = getStickyCSS( position );
+			return css ? `${ mediaQuery }{${ css }}` : '';
+		} )
+		.join( '' );
+}
+
+/**
  * Returns the position types used across the default and responsive viewport
  * states of a style object.
  *
@@ -175,12 +256,7 @@ function getPositionTypes(
 
 	Object.keys( getResponsiveMediaQueries( viewportSettings ) ).forEach(
 		( viewport ) => {
-			const viewportPosition = (
-				getStyleForState( style, {
-					viewport,
-					pseudo: DEFAULT_BLOCK_STYLE_STATE.pseudo,
-				} ) as PositionBlockStyle | undefined
-			 )?.position;
+			const viewportPosition = getViewportPosition( style, viewport );
 			const type = viewportPosition
 				? { ...style?.position, ...viewportPosition }.type
 				: undefined;
@@ -506,6 +582,11 @@ function useBlockProps( {
 				style,
 			} ) || '',
 			getResponsivePositionCSS( {
+				selector: positionSelector,
+				style,
+				viewportSettings,
+			} ),
+			getStickyHeaderPositionCSS( {
 				selector: positionSelector,
 				style,
 				viewportSettings,

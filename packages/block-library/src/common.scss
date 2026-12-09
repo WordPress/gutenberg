@@ -293,6 +293,19 @@ html :where(.is-position-sticky) {
 	}
 }
 
+// A header whose only child is sticky takes on the child's sticky position (see the
+// position block support), so it needs the same admin bar offset. These rules are kept
+// separate from the ones above so that browsers without `:has()` support only drop these.
+html :where(header:has(> .is-position-sticky:only-child)) {
+	--wp-admin--admin-bar--position-offset: var(--wp-admin--admin-bar--height, 0px);
+}
+
+@media screen and (max-width: 600px) {
+	html :where(header:has(> .is-position-sticky:only-child)) {
+		--wp-admin--admin-bar--position-offset: 0px;
+	}
+}
+
 // Polyfill for two parts of MathML that MathML Core leaves out and that
 // converted LaTeX relies on: the `columnalign` attribute on table cells,
 // which `aligned` and `cases` need, and the `menclose` lines that `\overline`

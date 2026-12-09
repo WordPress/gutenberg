@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { getResponsivePositionCSS } from '../position';
+import {
+	getResponsivePositionCSS,
+	getStickyHeaderPositionCSS,
+} from '../position';
 
 const selector = '.wp-container-test.wp-container-test';
 const viewportSettings = {
@@ -71,6 +74,88 @@ describe( 'getResponsivePositionCSS', () => {
 			} )
 		).toBe(
 			'@media (width <= 640px){.wp-container-test.wp-container-test{position: static;}}'
+		);
+	} );
+} );
+
+describe( 'getStickyHeaderPositionCSS', () => {
+	const header =
+		':where(header):has(> .wp-container-test.wp-container-test:where(:only-child))';
+
+	it( 'gives the header the sticky position of its only child', () => {
+		expect(
+			getStickyHeaderPositionCSS( {
+				selector,
+				style: {
+					position: {
+						type: 'sticky',
+						top: '0px',
+					},
+				},
+				viewportSettings,
+			} )
+		).toBe( `${ header } {position: sticky;top: 0px;z-index: 10}` );
+	} );
+
+	it( 'does not output header CSS for a fixed position', () => {
+		expect(
+			getStickyHeaderPositionCSS( {
+				selector,
+				style: {
+					position: {
+						type: 'fixed',
+						top: '0px',
+					},
+				},
+				viewportSettings,
+			} )
+		).toBe( '' );
+	} );
+
+	it( 'outputs header CSS only in viewport ranges where the block is sticky', () => {
+		expect(
+			getStickyHeaderPositionCSS( {
+				selector,
+				style: {
+					position: {
+						type: 'sticky',
+						top: '0px',
+					},
+					'@tablet': {
+						position: {
+							top: '2rem',
+						},
+					},
+					'@mobile': {
+						position: {
+							type: undefined,
+						},
+					},
+				},
+				viewportSettings,
+			} )
+		).toBe(
+			`@media (640px < width <= 960px){${ header } {position: sticky;top: 2rem;z-index: 10}}` +
+				`@media (width > 960px){${ header } {position: sticky;top: 0px;z-index: 10}}`
+		);
+	} );
+
+	it( 'outputs header CSS when only a viewport state is sticky', () => {
+		expect(
+			getStickyHeaderPositionCSS( {
+				selector,
+				style: {
+					'@mobile': {
+						position: {
+							type: 'sticky',
+							top: '0px',
+						},
+					},
+				},
+				viewportSettings,
+			} )
+		).toBe(
+			`@media (width <= 640px){${ header } {position: sticky;top: 0px;z-index: 10}}`
 		);
 	} );
 } );
