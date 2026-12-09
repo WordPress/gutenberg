@@ -253,7 +253,7 @@ export default function MaybeUploadMediaPanel() {
 	}
 
 	return (
-		<PanelBody initialOpen title={ panelBodyTitle as unknown as string }>
+		<PanelBody initialOpen title={ panelBodyTitle }>
 			<p>
 				{ __(
 					'Upload external images to the Media Library. Images from different domains may load slowly, display incorrectly, or be removed unexpectedly.'

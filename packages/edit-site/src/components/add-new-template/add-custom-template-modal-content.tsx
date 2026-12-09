@@ -86,10 +86,7 @@ function useSearchSuggestions(
 			context: 'view',
 			search,
 			per_page: search ? 20 : 10,
-			...config.queryArgs(
-				// @ts-expect-error Bug: `queryArgs` destructures `search` from its argument, and receives the search string itself.
-				search
-			),
+			...config.queryArgs( { search } ),
 		} ),
 		[ search, config ]
 	);
