@@ -252,8 +252,7 @@ export default function PageListEdit( {
 						page.title?.rendered?.trim() !== ''
 							? page.title?.rendered
 							: __( '(no title)' ),
-					// @ts-expect-error Bug: `url` is not a page field, so `link` is always undefined.
-					link: page.url,
+					link: page.link,
 					hasChildren,
 				};
 				let item = null;
