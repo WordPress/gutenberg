@@ -506,11 +506,15 @@ const getGlobalStylesOpenCssCommands = () =>
 const getGlobalStylesOpenRevisionsCommands = () =>
 	function useGlobalStylesOpenRevisionsCommands() {
 		const history = useHistory();
-		const isSiteEditor = isInSiteEditor();
+		// The classic site editor still loads when the extensible site editor
+		// experiment is on, so check the page before the experiment.
+		const isClassicSiteEditor = !! getPath(
+			window.location.href
+		)?.includes( 'site-editor.php' );
 		// In the classic site editor's edit mode, edit-site offers this command
 		// instead, to open revisions in the editor's own Styles sidebar.
 		const isClassicSiteEditorEditMode =
-			!! getPath( window.location.href )?.includes( 'site-editor.php' ) &&
+			isClassicSiteEditor &&
 			getQueryArg( window.location.href, 'canvas' ) === 'edit';
 		const { hasRevisions, isBlockBasedTheme } = useSelect( ( select ) => {
 			const {
@@ -549,15 +553,17 @@ const getGlobalStylesOpenRevisionsCommands = () =>
 					callback: ( { close } ) => {
 						close();
 
-						if ( window.__experimentalExtensibleSiteEditor ) {
+						if ( isClassicSiteEditor ) {
+							history.navigate( '/styles?section=/revisions' );
+						} else if (
+							window.__experimentalExtensibleSiteEditor
+						) {
 							// This site editor's router only reads `p`, so
 							// `section` goes inside it.
 							document.location = addQueryArgs(
 								getSiteEditorPage(),
 								{ p: '/styles?section=/revisions' }
 							);
-						} else if ( isSiteEditor ) {
-							history.navigate( '/styles?section=/revisions' );
 						} else {
 							document.location = addQueryArgs(
 								getSiteEditorPage(),
@@ -573,8 +579,8 @@ const getGlobalStylesOpenRevisionsCommands = () =>
 		}, [
 			history,
 			hasRevisions,
-			isSiteEditor,
 			isBlockBasedTheme,
+			isClassicSiteEditor,
 			isClassicSiteEditorEditMode,
 		] );
 
