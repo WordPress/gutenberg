@@ -28,6 +28,65 @@ describe( 'Markdown output', () => {
 		expect( readFileSync( doc, 'utf8' ) ).toContain( 'See [guide].' );
 	} );
 
+	it( 'preserves handwritten links to generated definitions', () => {
+		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
+		const doc = join( dir, 'README.md' );
+		const introduction = String.raw`See [guide] and \[guide].`;
+		writeFileSync(
+			doc,
+			introduction +
+				'\n\n<!-- START TOKEN(api) -->\n<!-- END TOKEN(api) -->\n'
+		);
+
+		markdown(
+			{ toToken: true, useToken: 'api', output: doc },
+			dir,
+			doc,
+			[ { name: 'a', description: '[guide]: /guide', tags: [] } ],
+			null
+		);
+
+		const result = readFileSync( doc, 'utf8' );
+		expect( result ).toContain( introduction );
+		expect( result ).toContain( '[guide]: /guide' );
+	} );
+
+	it( 'preserves unresolved references and surrounding Markdown syntax', () => {
+		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
+		const doc = join( dir, 'README.md' );
+		const syntax = [
+			String.raw`[a\-b], [*guide*], \![guide], ![guide].`,
+			'> [long\n> label]',
+			'[a][b](/b)',
+			'[outside ~emphasis] then~.',
+			'[known][unfinished',
+			'[known]: /known',
+		];
+		writeFileSync(
+			doc,
+			[
+				...syntax,
+				'<!-- START TOKEN(api) -->',
+				'<!-- END TOKEN(api) -->',
+			].join( '\n\n' ) + '\n'
+		);
+
+		markdown(
+			{ toToken: true, useToken: 'api', output: doc },
+			dir,
+			doc,
+			[ { name: 'a', description: 'Does a.', tags: [] } ],
+			null
+		);
+
+		const result = readFileSync( doc, 'utf8' );
+		expect( result ).toContain( syntax[ 0 ] );
+		expect( result ).toContain( syntax[ 1 ] );
+		expect( result ).toContain( syntax[ 2 ] );
+		expect( result ).toContain( '[outside ~~emphasis] then~~.' );
+		expect( result ).toContain( String.raw`\[known]\[unfinished` );
+	} );
+
 	it.each( [
 		[ '--to-section', { toSection: 'API' } ],
 		[ '--to-token', { toToken: true, useToken: 'api' } ],
@@ -83,7 +142,7 @@ describe( 'Markdown output', () => {
 			const symbols = [
 				{
 					name: 'a',
-					description: 'See [guide] and [literal].',
+					description: 'See [guide] and \\[literal].',
 					tags: [],
 				},
 				{ name: 'b', description: '[guide]: /guide', tags: [] },
