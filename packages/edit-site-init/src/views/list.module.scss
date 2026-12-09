@@ -6,7 +6,8 @@
 	gap: var(--wpds-dimension-gap-xs);
 	list-style: none;
 	margin: 0;
-	padding: var(--wpds-dimension-padding-md);
+	// The rows' edges line up with the view's title and search, 24px in.
+	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-2xl);
 
 	// wp-admin gives every list item a bottom margin; the list sets the gap.
 	> li {
@@ -24,10 +25,16 @@
 	align-items: center;
 	gap: var(--wpds-dimension-gap-sm);
 	width: 100%;
-	min-height: 36px;
+	min-height: 32px;
 	box-sizing: border-box;
 	padding-block: 0;
-	padding-inline: calc((var(--level, 1) - 1) * 20px + var(--wpds-dimension-padding-sm)) var(--wpds-dimension-padding-sm);
+	// Each level indents by a step, as most rows have no icon to line up with.
+	padding-inline: calc((var(--level, 1) - 1) * var(--wpds-dimension-padding-lg) + var(--wpds-dimension-padding-sm)) var(--wpds-dimension-padding-sm);
+
+	// A larger target for touch.
+	@media (pointer: coarse) {
+		min-height: 40px;
+	}
 	border: 0;
 	border-radius: var(--wpds-border-radius-sm);
 	background: var(--row-background);
@@ -95,6 +102,15 @@
 	color: var(--wpds-color-foreground-content-neutral-weak);
 }
 
+// Marks a row whose record has changes that aren't saved, after its title.
+.unsaved {
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentColor;
+}
+
 .badge {
 	flex: none;
 	margin-inline-start: auto;
@@ -120,7 +136,7 @@
 	position: sticky;
 	bottom: 0;
 	margin-top: auto;
-	padding: var(--wpds-dimension-padding-lg);
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
 	border-top: var(--wpds-border-width-xs) solid var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
 	// Matches the column it sits in, which the editor may change.
 	background: var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong));
@@ -140,13 +156,13 @@
 	position: sticky;
 	top: 0;
 	z-index: 1;
-	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-md) 0;
+	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-2xl) 0;
 	// Matches the column it sits in, which the editor may change.
 	background: var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong));
 }
 
 .status:not(:empty) {
-	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-lg) 0;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl) 0;
 	color: var(--wpds-color-foreground-content-neutral-weak);
 }
 
@@ -184,17 +200,22 @@
 	&:has([aria-expanded="true"]) {
 		opacity: 1;
 	}
+
+	// Without hover, the control would never show, so it always does.
+	@media (hover: none) {
+		opacity: 1;
+	}
 }
 
 // A view that's a form, such as Identity, rather than a list.
 .form {
-	padding: var(--wpds-dimension-padding-lg);
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
 }
 
 // A heading over a group of rows, such as Template parts.
 .group-heading {
 	margin: 0;
-	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-lg) 0;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl) 0;
 	color: var(--wpds-color-foreground-content-neutral-weak);
 }
 

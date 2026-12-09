@@ -108,6 +108,132 @@ export default function PostActions( {
 	);
 }
 
+/**
+ * The actions for a post, as a menu group. It reads the post only once it is
+ * shown, so a list can offer every post's actions without loading each one.
+ *
+ * @param {Object}                                      props                   Component props.
+ * @param {string}                                      props.postType          The post type.
+ * @param {number}                                      props.postId            The post's id.
+ * @param {(actionId: string, items: Object[]) => void} props.onActionPerformed Called after an action.
+ * @param {(action: Object, items: Object[]) => void}   props.onModalAction     Called with an action that needs a dialog, and the items it acts on.
+ * @return {React.ReactNode} The menu group.
+ */
+function PostActionsMenuGroup( {
+	postType,
+	postId,
+	onActionPerformed,
+	onModalAction,
+} ) {
+	const { item, permissions } = useSelect(
+		( select ) => {
+			const { getEditedEntityRecord, getEntityRecordPermissions } =
+				unlock( select( coreStore ) );
+			return {
+				item: getEditedEntityRecord( 'postType', postType, postId ),
+				permissions: getEntityRecordPermissions(
+					'postType',
+					postType,
+					postId
+				),
+			};
+		},
+		[ postId, postType ]
+	);
+	const items = useMemo(
+		() => [ { ...item, permissions } ],
+		[ item, permissions ]
+	);
+	const allActions = usePostActions( { postType, onActionPerformed } );
+	const actions = useMemo(
+		() =>
+			allActions.filter(
+				( action ) =>
+					! action.isEligible || action.isEligible( items[ 0 ] )
+			),
+		[ allActions, items ]
+	);
+
+	if ( ! actions.length ) {
+		return null;
+	}
+
+	return (
+		<ActionsDropdownMenuGroup
+			actions={ actions }
+			items={ items }
+			setActiveModalAction={ ( action ) =>
+				onModalAction( action, items )
+			}
+		/>
+	);
+}
+
+/**
+ * A menu of a post's actions, for a row in a list. Unlike `PostActions`, it
+ * reads the post only while the menu is open.
+ *
+ * @param {Object}                                      props                     Component props.
+ * @param {string}                                      props.postType            The post type.
+ * @param {number}                                      [props.postId]            The post's id. Without one
+ *                                                                                the menu has only its
+ *                                                                                children.
+ * @param {(actionId: string, items: Object[]) => void} [props.onActionPerformed] Called after an action.
+ * @param {React.ReactNode}                             props.trigger             The button that opens it.
+ * @param {Array<{label: string, onClick: () => void}>} [props.extraItems]        More items, after the
+ *                                                                                actions. Given as data, since
+ *                                                                                a menu's items have to come
+ *                                                                                from its own copy of the
+ *                                                                                components.
+ * @return {React.ReactNode} The menu.
+ */
+export function PostActionsMenu( {
+	postType,
+	postId,
+	onActionPerformed,
+	trigger,
+	extraItems = [],
+} ) {
+	const [ activeModal, setActiveModal ] = useState( null );
+	return (
+		<>
+			<Menu.Root>
+				<Menu.Trigger render={ trigger } />
+				<Menu.Popup
+					positioner={ <Menu.Positioner side="bottom" align="end" /> }
+				>
+					{ !! postId && (
+						<PostActionsMenuGroup
+							postType={ postType }
+							postId={ postId }
+							onActionPerformed={ onActionPerformed }
+							onModalAction={ ( action, items ) =>
+								setActiveModal( { action, items } )
+							}
+						/>
+					) }
+					{ extraItems.length > 0 && (
+						<Menu.Group>
+							{ extraItems.map( ( { label, onClick } ) => (
+								<Menu.Item key={ label } onClick={ onClick }>
+									<Menu.ItemLabel>{ label }</Menu.ItemLabel>
+								</Menu.Item>
+							) ) }
+						</Menu.Group>
+					) }
+				</Menu.Popup>
+			</Menu.Root>
+			{ !! activeModal && (
+				<ActionModal
+					action={ activeModal.action }
+					items={ activeModal.items }
+					closeModal={ () => setActiveModal( null ) }
+				/>
+			) }
+		</>
+	);
+}
+
 // From now on all the functions on this file are copied as from the dataviews packages,
 // The editor packages should not be using the dataviews packages directly,
 // and the dataviews package should not be using the editor packages directly,

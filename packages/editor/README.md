@@ -1222,12 +1222,12 @@ Component showing whether the post is saved or not and providing save buttons.
 
 _Parameters_
 
-- _props_ `Object`: Component props.
-- _props.forceIsDirty_ `?boolean`: Whether to force the post to be marked as dirty.
+- _props_ `[Object]`: Component props.
+- _props.forceIsDirty_ `[boolean]`: Whether to force the post to be marked as dirty.
 
 _Returns_
 
-- `React.ComponentType`: The component.
+- `React.ReactNode`: The component.
 
 ### PostSchedule
 

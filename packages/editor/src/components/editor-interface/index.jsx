@@ -597,6 +597,7 @@ export default function EditorInterface( {
 							// eslint-disable-next-line jsx-a11y/no-autofocus
 							autoFocus={ autoFocus }
 							iframeProps={ iframeProps }
+							canAlwaysResize={ hasRail }
 						/>
 					) }
 					{ children }

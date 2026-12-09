@@ -1,8 +1,6 @@
 import {
-	BlockIcon,
 	BlockInspector,
 	store as blockEditorStore,
-	useBlockDisplayInformation,
 } from '@wordpress/block-editor';
 import { createSlotFill } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
@@ -39,26 +37,13 @@ const { Fill: DocumentSettingsFill, Slot: DocumentSettingsSlot } =
 export { DocumentSettingsSlot };
 
 /**
- * The block sidebar's heading: the selected block's icon and name, or "Block"
- * with no single block selected.
+ * The block sidebar's heading. The selected block's card, below it, names the
+ * block.
  */
 function BlockSidebarHeading() {
-	const clientId = useSelect( ( select ) => {
-		const ids = select( blockEditorStore ).getSelectedBlockClientIds();
-		return ids.length === 1 ? ids[ 0 ] : null;
-	}, [] );
-	const blockInformation = useBlockDisplayInformation( clientId );
 	return (
-		<Text
-			variant="heading-md"
-			render={ <h2 className="editor-sidebar__block-heading" /> }
-		>
-			{ blockInformation && (
-				<BlockIcon icon={ blockInformation.icon } showColors />
-			) }
-			{ blockInformation
-				? blockInformation.name || blockInformation.title
-				: __( 'Block' ) }
+		<Text variant="heading-md" render={ <h2 /> }>
+			{ __( 'Block' ) }
 		</Text>
 	);
 }

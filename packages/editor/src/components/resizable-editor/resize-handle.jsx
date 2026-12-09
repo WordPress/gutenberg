@@ -1,11 +1,28 @@
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { LEFT, RIGHT } from '@wordpress/keycodes';
 import { __unstableMotion as motion } from '@wordpress/components';
 import { Tooltip, VisuallyHidden } from '@wordpress/ui';
 
 const DELTA_DISTANCE = 20; // The distance to resize per keydown in pixels.
 
-export default function ResizeHandle( { direction, resizeWidthBy } ) {
+/**
+ * A handle on a side of the canvas, which drags or arrow keys resize.
+ *
+ * @param {Object}                  props               Component props.
+ * @param {string}                  props.direction     The side it's on: `left` or `right`.
+ * @param {(delta: number) => void} props.resizeWidthBy Resizes the canvas by a number of pixels.
+ * @param {number}                  [props.width]       The canvas's width in pixels, which the
+ *                                                      handle announces as its value.
+ * @param {number}                  [props.minWidth]    The narrowest the canvas can be.
+ * @param {number}                  [props.maxWidth]    The widest the canvas can be.
+ */
+export default function ResizeHandle( {
+	direction,
+	resizeWidthBy,
+	width,
+	minWidth,
+	maxWidth,
+} ) {
 	function handleKeyDown( event ) {
 		const { keyCode } = event;
 
@@ -53,6 +70,22 @@ export default function ResizeHandle( { direction, resizeWidthBy } ) {
 							key="handle"
 							role="separator"
 							aria-orientation="vertical"
+							aria-valuenow={ width }
+							aria-valuemin={ width ? minWidth : undefined }
+							aria-valuemax={
+								width && maxWidth
+									? Math.max( maxWidth, width )
+									: undefined
+							}
+							aria-valuetext={
+								width
+									? sprintf(
+											/* translators: %d: The canvas's width in pixels. */
+											__( '%d pixels wide' ),
+											width
+										)
+									: undefined
+							}
 						/>
 					}
 				/>

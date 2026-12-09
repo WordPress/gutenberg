@@ -3,7 +3,7 @@ import { useEffect, useState } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
-import { home, layout } from '@wordpress/icons';
+import { layout } from '@wordpress/icons';
 import { privateApis as routePrivateApis } from '@wordpress/route';
 import { unlock } from '@wordpress/routes-lock-unlock';
 import { store as bootStore } from '@wordpress/boot';
@@ -19,7 +19,7 @@ import {
 } from '@wordpress/ui';
 import styles from './list.module.scss';
 import { Manage, TEMPLATE_LIST_MODULE, loadManageDrawer } from './manage';
-import { Row, decodePath, normalize } from './row';
+import { Row, decodePath, normalize, useUnsavedIds } from './row';
 import { AddButton, AddModal } from './add';
 import { loadRouteStage } from './route-module';
 
@@ -51,6 +51,7 @@ const titleOf = ( record: TemplateRecord ) =>
  * editor.
  */
 export function TemplatesView() {
+	const unsavedIds = useUnsavedIds( TEMPLATE_POST_TYPE );
 	const { pathname } = useLocation();
 	const registry = useRegistry();
 	const [ isManaging, setIsManaging ] = useState( false );
@@ -163,7 +164,7 @@ export function TemplatesView() {
 					return (
 						<Row
 							key={ record.id }
-							icon={ isHomepage ? home : layout }
+							isUnsaved={ unsavedIds.has( String( record.id ) ) }
 							title={ title }
 							meta={ isHomepage ? __( 'Homepage' ) : undefined }
 							isCurrent={ currentPath === decodePath( to ) }

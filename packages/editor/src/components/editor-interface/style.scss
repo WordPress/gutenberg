@@ -148,9 +148,7 @@
 	justify-content: space-between;
 	height: $grid-unit-60;
 	box-sizing: border-box;
-	padding-inline:
-		var(--wpds-dimension-padding-lg)
-		var(--wpds-dimension-padding-sm);
+	padding-inline: var(--wpds-dimension-padding-2xl);
 	border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral);
 
 	h2 {
@@ -193,11 +191,13 @@
 	@include break-medium() {
 		--editor-three-columns-canvas-inset: var(--wpds-dimension-padding-2xl);
 	}
-	--wp-editor-canvas-background: var(--wpds-color-background-surface-neutral);
+	// The middle column is the work area: bars above and below, in the side
+	// columns' colour, around a recessed well with the page raised in it.
+	--wp-editor-canvas-background: var(--wpds-color-background-surface-neutral-weak);
 	background: var(--wpds-color-background-surface-neutral);
 
 	.interface-interface-skeleton__body {
-		padding: var(--editor-three-columns-gutter);
+		padding: 0;
 		box-sizing: border-box;
 	}
 
@@ -226,7 +226,7 @@
 	}
 
 	.interface-interface-skeleton__content {
-		background: var(--wpds-color-background-surface-neutral);
+		background: var(--wpds-color-background-surface-neutral-weak);
 	}
 
 	.editor-visual-editor {
@@ -248,65 +248,12 @@
 	// shows and hides them, so they need no close button of their own.
 	.components-panel__header.editor-sidebar__panel-tabs {
 		height: $header-height;
-		padding-inline: var(--wpds-dimension-padding-lg);
+		padding-inline: var(--wpds-dimension-padding-2xl);
 		box-sizing: border-box;
 		border-bottom-color: var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
 
 		> .components-button {
 			display: none;
-		}
-	}
-
-	// The block's icon and name head its settings, so its card leaves them
-	// out. Cards for a block's parent or child keep theirs.
-	.editor-sidebar__block-heading {
-		display: flex;
-		align-items: center;
-		gap: var(--wpds-dimension-gap-sm);
-		min-width: 0;
-		margin: 0;
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.interface-interface-skeleton__sidebar
-	.block-editor-block-card:not(.is-parent):not(.is-child) {
-		.block-editor-block-card__title,
-		.block-editor-block-icon {
-			display: none;
-		}
-
-		// Without its title, the card's top row is empty unless it holds a
-		// parent link or controls. Drop it, so its gap doesn't push the
-		// description down.
-		> * > :first-child:not(:has(button)) {
-			display: none;
-		}
-	}
-
-	// A card that is only the block's description reads as the subtitle of
-	// the block's name in the top bar: no stroke between them, and the
-	// description tucked under the name.
-	// (`:has()` can't nest, so the stroke follows any described card.)
-	.interface-complementary-area:has(.block-editor-block-inspector > .block-editor-block-card:not(.is-parent):not(.is-child) .block-editor-block-card__description)
-	.components-panel__header.editor-sidebar__panel-tabs {
-		border-bottom-color: transparent;
-	}
-
-	.interface-interface-skeleton__sidebar
-	.block-editor-block-inspector > .block-editor-block-card:not(.is-parent):not(.is-child):not(:has(button)):has(.block-editor-block-card__description) {
-		padding-top: var(--wpds-dimension-padding-xs);
-	}
-
-	// A card with no description, parent link or controls has nothing left
-	// to show, so the next section starts below the top bar's stroke.
-	.interface-interface-skeleton__sidebar
-	.block-editor-block-inspector > .block-editor-block-card:not(.is-parent):not(.is-child):not(:has(button)):not(:has(.block-editor-block-card__description)) {
-		display: none;
-
-		+ .block-editor-block-inspector-edit-contents {
-			margin-top: var(--wpds-dimension-padding-lg);
 		}
 	}
 
@@ -332,6 +279,61 @@
 		margin-bottom: 0;
 	}
 
+	// More room between groups, so sections don't run into each other.
+	// Rows within a group keep their spacing.
+	.interface-complementary-area .components-tools-panel {
+		padding-block: var(--wpds-dimension-padding-xl);
+	}
+
+	.editor-left-column .editor-post-summary {
+		padding: var(--wpds-dimension-padding-xl) var(--wpds-dimension-padding-2xl);
+	}
+
+	// The columns' content sits 24px in from their edges, like the rail's
+	// views, so panels breathe a little more.
+	.editor-left-column,
+	.interface-complementary-area {
+		--editor-column-inset: var(--wpds-dimension-padding-2xl);
+
+		.components-panel__body.is-opened,
+		.components-tools-panel,
+		.block-editor-block-card {
+			padding-inline: var(--editor-column-inset);
+		}
+
+		.components-panel__body.is-opened > .components-panel__body-title {
+			margin-inline: calc(-1 * var(--editor-column-inset));
+		}
+
+		.components-panel__body-toggle.components-button {
+			padding-inline:
+				var(--editor-column-inset)
+				calc(var(--editor-column-inset) + #{$grid-unit-40});
+		}
+
+		.components-panel__arrow {
+			right: var(--editor-column-inset);
+		}
+
+		.block-editor-block-inspector-edit-contents {
+			margin-inline: var(--editor-column-inset);
+		}
+
+		.block-editor-block-inspector__state-badges {
+			padding-inline: var(--editor-column-inset);
+		}
+	}
+
+	// Fewer things in bold: the panels' titles and colour items rely on
+	// their position and the strokes between panels rather than weight.
+	.components-panel__body-title,
+	.components-panel__body-toggle,
+	.components-tools-panel-header h2,
+	.components-tools-panel-header .components-truncate,
+	.block-editor-panel-color-gradient-settings__color-name {
+		font-weight: var(--wpds-typography-font-weight-default);
+	}
+
 	// Docked, the side columns are the window's frame: flush with its edges,
 	// on the backdrop's colour, and divided from the canvas and within
 	// themselves by strokes, so the page is the only raised surface. They
@@ -343,10 +345,6 @@
 	@include break-wide() {
 		--editor-column-background: var(--wpds-color-background-surface-neutral);
 		--editor-column-stroke: var(--wpds-color-stroke-surface-neutral-weak);
-
-		.interface-interface-skeleton__body {
-			padding: 0;
-		}
 
 		.interface-interface-skeleton__secondary-sidebar,
 		.interface-interface-skeleton__sidebar,
@@ -557,11 +555,15 @@
 		display: none;
 	}
 
+	// The rail's buttons are centred in its width, leaving 16px either side.
+	// The same above makes its padding equal all round, with the first button
+	// level with the panel's title.
 	.editor-rail {
 		flex: none;
 		width: $header-height;
 		height: 100%;
 		box-sizing: border-box;
+		padding-block: var(--wpds-dimension-padding-lg);
 		background: transparent;
 		border-inline-end:
 			$border-width solid
@@ -581,10 +583,13 @@
 		width: auto;
 	}
 
+	// The view's title, as tall as its content, a little below the top.
 	.editor-rail-panel__header {
-		// Same title position as a 48px header, but 8px less space below it.
-		height: $grid-unit-50;
-		padding-top: $grid-unit-10;
+		height: auto;
+		// As tall as one with a button, so a title sits in the same place
+		// whether its view has actions or not.
+		min-height: calc(var(--wpds-dimension-padding-lg) + #{$button-size-compact});
+		padding-top: var(--wpds-dimension-padding-lg);
 		border-bottom: 0;
 	}
 
@@ -659,6 +664,8 @@
 	height: $header-height;
 	box-sizing: border-box;
 	padding-inline: var(--editor-three-columns-canvas-inset, var(--wpds-dimension-padding-2xl));
+	border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral-weak);
+	background: var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong));
 }
 
 .editor-canvas-toolbar__start,
@@ -769,6 +776,8 @@
 	height: $grid-unit-60;
 	box-sizing: border-box;
 	padding-inline: var(--editor-three-columns-canvas-inset, var(--wpds-dimension-padding-2xl));
+	border-top: $border-width solid var(--wpds-color-stroke-surface-neutral-weak);
+	background: var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong));
 }
 
 .editor-canvas-footer__breadcrumbs {
@@ -778,7 +787,16 @@
 
 .editor-canvas-footer__devices {
 	display: flex;
+	align-items: center;
 	gap: var(--wpds-dimension-gap-xs);
+}
+
+// A width the canvas was dragged to, after the device it's closest to.
+.editor-canvas-footer__custom-width {
+	padding-inline: var(--wpds-dimension-padding-xs);
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 
 // The inserter in the Layers tab fills the panel. Its pattern categories
@@ -817,15 +835,28 @@
 // background. Device previews and zooming out frame it already.
 .editor-editor-interface.has-three-columns {
 	.editor-visual-editor:has(> .editor-resizable-editor.has-canvas-margin) {
-		// A small gap above and below, so the page's edge and shadow show.
-		padding-block: var(--wpds-dimension-padding-sm);
-		padding-inline: var(--editor-three-columns-canvas-inset, var(--wpds-dimension-padding-2xl));
+		// The same margin on every side.
+		padding: var(--editor-three-columns-canvas-inset, var(--wpds-dimension-padding-2xl));
 	}
 
-	.editor-resizable-editor.has-canvas-margin {
-		overflow: hidden;
+	// The page is a card on the canvas's background at any width: at full
+	// size, and resized or previewed at a device's width. A template part or
+	// pattern sits in the middle of its canvas, so its card is drawn around
+	// it, inside the canvas.
+	.editor-resizable-editor:is(.has-canvas-margin, .is-resizable):not(.is-content-sized) {
 		border-radius: var(--wpds-border-radius-lg);
 		box-shadow: var(--wpds-shadow-outer-sm);
+	}
+
+	.editor-resizable-editor.has-canvas-margin:not(.is-resizable) {
+		overflow: hidden;
+	}
+
+	// A resizable page's handles sit just outside it, so its content is
+	// clipped to its corners instead.
+	.editor-resizable-editor.is-resizable:not(.is-content-sized) .block-editor-iframe__container {
+		overflow: hidden;
+		border-radius: var(--wpds-border-radius-lg);
 	}
 }
 
@@ -840,7 +871,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: var(--wpds-dimension-gap-lg);
-	padding: var(--wpds-dimension-padding-lg);
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
 
 	// A plain inset stroke on each thumbnail, darker on hover. The list's
 	// own selected ring is left out: the template in use is marked below.
@@ -875,7 +906,7 @@
 	position: sticky;
 	bottom: 0;
 	margin-top: auto;
-	padding: var(--wpds-dimension-padding-lg);
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
 	border-top:
 		$border-width solid
 		var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
@@ -891,7 +922,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: var(--wpds-dimension-gap-lg);
-	padding: var(--wpds-dimension-padding-lg);
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
 
 	section {
 		display: flex;

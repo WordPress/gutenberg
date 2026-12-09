@@ -23,6 +23,7 @@ import useNavigateToEntityRecord, {
 	useActionPerformed,
 } from './use-navigate-to-entity-record';
 import { getDeviceType } from './viewport';
+import useSaveDraftOnLeave from './use-save-draft-on-leave';
 
 interface CanvasProps {
 	canvas: CanvasData;
@@ -154,6 +155,7 @@ export default function Canvas( { canvas }: CanvasProps ) {
 		return id ? `${ getCurrentPostType() }:${ id }` : null;
 	}, [] );
 	const previousEditorEntity = usePrevious( editorEntity );
+	useSaveDraftOnLeave( editorEntity, previousEditorEntity );
 	useLayoutEffect( () => {
 		if (
 			! previousEditorEntity ||

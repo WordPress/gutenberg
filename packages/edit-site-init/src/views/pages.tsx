@@ -3,7 +3,8 @@ import { useEffect, useState } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
-import { cog, home, page as pageIcon } from '@wordpress/icons';
+import { moreVertical } from '@wordpress/icons';
+import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { useNavigate, privateApis as routePrivateApis } from '@wordpress/route';
 import { unlock } from '@wordpress/routes-lock-unlock';
 import { store as bootStore } from '@wordpress/boot';
@@ -21,10 +22,17 @@ import {
 import styles from './list.module.scss';
 import { HomepageSettings } from './homepage-settings';
 import { Manage, POST_LIST_MODULE, loadManageDrawer } from './manage';
-import { Row, normalize } from './row';
+import { Row, normalize, useUnsavedIds } from './row';
 import { AddButton } from './add';
 
 const { useLocation } = unlock( routePrivateApis );
+const { PostActionsMenu } = unlock( editorPrivateApis );
+
+const REMOVING_ACTIONS = [
+	'move-to-trash',
+	'permanently-delete',
+	'delete-post',
+];
 
 interface PageRecord {
 	id: number;
@@ -109,6 +117,7 @@ function toRows( records: PageRecord[] ) {
  * is no page for it, so its row opens the homepage as the site draws it.
  */
 export function PagesView() {
+	const unsavedIds = useUnsavedIds( 'page' );
 	const { pathname } = useLocation();
 	const registry = useRegistry();
 	const navigate = useNavigate();
@@ -232,18 +241,79 @@ export function PagesView() {
 
 	const rows = toRows( records ?? [] );
 
-	const homepageAction = canEditSettings ? (
-		<IconButton
-			icon={ cog }
-			size="small"
-			variant="minimal"
-			tone="neutral"
-			label={ __( 'Homepage settings' ) }
-			aria-haspopup="dialog"
-			aria-expanded={ isEditingHomepage }
-			onClick={ () => setIsEditingHomepage( true ) }
-		/>
-	) : undefined;
+	/*
+	 * Acting on a page from its row leaves the editor showing another page,
+	 * unless it's the one removed: then the homepage opens. A copy opens, so
+	 * it can be reached.
+	 */
+	const onActionPerformed = ( actionId: string, items: { id: number }[] ) => {
+		if ( REMOVING_ACTIONS.includes( actionId ) ) {
+			// The front page is open at the home route too.
+			const isOpen = ( id: number ) =>
+				id === openPageId || ( isOnHome && id === frontPageId );
+			if ( items.some( ( { id } ) => isOpen( id ) ) ) {
+				navigate( { to: '/' } );
+			}
+			return;
+		}
+		if ( actionId === 'duplicate-post' && items[ 0 ] ) {
+			const to = linkTo( items[ 0 ].id );
+			setPendingPath( to );
+			navigate( { to } );
+		}
+	};
+
+	/*
+	 * A row's menu, with the page's actions. The homepage's row also has its
+	 * settings. Reaching for the button loads the page's actions, so the menu
+	 * opens with them.
+	 */
+	const rowActions = ( id?: number, isHomepage = false ) => {
+		const prefetch = () => {
+			if ( ! id ) {
+				return;
+			}
+			const core = registry.resolveSelect( coreStore );
+			core.getEntityRecord( 'postType', 'page', id );
+			( unlock( core ) as any ).getEntityRecordPermissions(
+				'postType',
+				'page',
+				id
+			);
+		};
+		const hasHomepageSettings = isHomepage && canEditSettings;
+		if ( ! id && ! hasHomepageSettings ) {
+			return undefined;
+		}
+		return (
+			<PostActionsMenu
+				postType="page"
+				postId={ id }
+				onActionPerformed={ onActionPerformed }
+				trigger={
+					<IconButton
+						icon={ moreVertical }
+						size="small"
+						variant="minimal"
+						tone="neutral"
+						label={ __( 'Actions' ) }
+						onPointerEnter={ prefetch }
+						onFocus={ prefetch }
+					/>
+				}
+				extraItems={
+					hasHomepageSettings
+						? [
+								{
+									label: __( 'Homepage settings…' ),
+									onClick: () => setIsEditingHomepage( true ),
+								},
+							]
+						: []
+				}
+			/>
+		);
+	};
 	// The front page comes first, like the homepage row it stands in for.
 	const frontRow = rows.find( ( { record } ) => record.id === frontPageId );
 
@@ -298,19 +368,20 @@ export function PagesView() {
 					// latest posts, or its page isn't one that can be listed. The
 					// row opens it as the home route draws it.
 					<Row
-						icon={ home }
 						title={ __( 'Homepage' ) }
 						meta={ showsPage ? undefined : __( 'Latest posts' ) }
 						isCurrent={ isOnHome }
 						to="/"
 						onSelect={ setPendingPath }
-						action={ homepageAction }
+						action={ rowActions( undefined, true ) }
 					/>
 				) }
 				{ frontRow && showFrontRow && (
 					<Row
-						icon={ home }
 						title={ titleOf( frontRow.record ) }
+						isUnsaved={ unsavedIds.has(
+							String( frontRow.record.id )
+						) }
 						meta={ __( 'Homepage' ) }
 						badge={
 							frontRow.record.status === 'draft'
@@ -323,18 +394,19 @@ export function PagesView() {
 						}
 						to={ linkTo( frontRow.record.id ) }
 						onSelect={ setPendingPath }
-						action={ homepageAction }
+						action={ rowActions( frontRow.record.id, true ) }
 					/>
 				) }
 				{ showNewPage && newPage && (
 					<Row
 						key={ `new-${ newPage.id }` }
-						icon={ pageIcon }
+						isUnsaved={ unsavedIds.has( String( newPage.id ) ) }
 						title={ newPage.title }
 						badge={ __( 'Draft' ) }
 						isCurrent
 						to={ linkTo( newPage.id ) }
 						onSelect={ setPendingPath }
+						action={ rowActions( newPage.id ) }
 					/>
 				) }
 				{ otherRows.map( ( { record, level } ) => {
@@ -342,7 +414,7 @@ export function PagesView() {
 					return (
 						<Row
 							key={ record.id }
-							icon={ pageIcon }
+							isUnsaved={ unsavedIds.has( String( record.id ) ) }
 							title={ titleOf( record ) }
 							meta={
 								record.id === postsPageId
@@ -358,6 +430,7 @@ export function PagesView() {
 							isCurrent={ currentPath === to }
 							to={ to }
 							onSelect={ setPendingPath }
+							action={ rowActions( record.id ) }
 						/>
 					);
 				} ) }

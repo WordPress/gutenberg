@@ -15,7 +15,7 @@ import {
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useMemo, useState } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
-import { __, _x, isRTL } from '@wordpress/i18n';
+import { __, _x, isRTL, sprintf } from '@wordpress/i18n';
 import {
 	backup,
 	chevronDown,
@@ -51,7 +51,10 @@ import {
 } from '@wordpress/ui';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
-import { DEVICE_TYPE_METADATA } from '../../utils/device-type';
+import {
+	DEVICE_TYPE_METADATA,
+	getCanvasWidthByDeviceType,
+} from '../../utils/device-type';
 import EditorHistoryRedo from '../editor-history/redo';
 import EditorHistoryUndo from '../editor-history/undo';
 import InserterSidebar from '../inserter-sidebar';
@@ -59,6 +62,7 @@ import ListViewOutline from '../list-view-sidebar/list-view-outline';
 import MoreMenu from '../more-menu';
 import PostActions from '../post-actions';
 import PostPublishButtonOrToggle from '../post-publish-button/post-publish-button-or-toggle';
+import PostSavedState from '../post-saved-state';
 import { DocumentSettingsSlot } from '../sidebar';
 import DesignPanel, { useDesignKind } from './design-panel';
 import Rail, { RailViewPanel } from './rail';
@@ -620,6 +624,11 @@ export function CanvasToolbar( {
 			) }
 			<div className="editor-canvas-toolbar__end">
 				{ isRevisionsMode && <RestoreRevisionButton /> }
+				{ ! isRevisionsMode && ! customSaveButton && (
+					// Save draft, for drafts and pending posts. It shows
+					// nothing for anything else.
+					<PostSavedState forceIsDirty={ forceIsDirty } />
+				) }
 				{ ! isRevisionsMode &&
 					( customSaveButton || (
 						<PostPublishButtonOrToggle
@@ -652,10 +661,23 @@ const DEVICE_TYPES = [ 'Mobile', 'Tablet', 'Desktop' ] as const;
  * @param props.disabled Whether previewing is unavailable.
  */
 function DevicePreview( { disabled }: { disabled: boolean } ) {
-	const deviceType = useSelect(
-		( select ) => select( editorStore ).getDeviceType(),
-		[]
-	);
+	const { deviceType, customWidth } = useSelect( ( select ) => {
+		const _deviceType = select( editorStore ).getDeviceType();
+		const canvasWidth = unlock( select( editorStore ) ).getCanvasWidth();
+		const viewportSettings = unlock(
+			select( blockEditorStore )
+		).getSettings().__experimentalFeatures?.viewport;
+		return {
+			deviceType: _deviceType,
+			// A width dragged to, rather than one of the devices'.
+			customWidth:
+				typeof canvasWidth === 'number' &&
+				canvasWidth !==
+					getCanvasWidthByDeviceType( _deviceType, viewportSettings )
+					? Math.round( canvasWidth )
+					: undefined,
+		};
+	}, [] );
 	const { setDeviceType } = useDispatch( editorStore );
 	const { resetZoomLevel } = unlock( useDispatch( blockEditorStore ) );
 	return (
@@ -676,6 +698,18 @@ function DevicePreview( { disabled }: { disabled: boolean } ) {
 					} }
 				/>
 			) ) }
+			{ customWidth !== undefined && (
+				<Text
+					variant="body-sm"
+					className="editor-canvas-footer__custom-width"
+				>
+					{ sprintf(
+						/* translators: %d: The canvas's width in pixels. */
+						__( '%dpx' ),
+						customWidth
+					) }
+				</Text>
+			) }
 		</div>
 	);
 }

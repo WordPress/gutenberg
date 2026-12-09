@@ -38,7 +38,7 @@ import {
 	loadManageDrawer,
 } from './manage';
 import { loadRouteStage } from './route-module';
-import { Row, decodePath, normalize } from './row';
+import { Row, decodePath, normalize, useUnsavedIds } from './row';
 import { AddModal, useCanCreate } from './add';
 import { HeaderAction } from './header-action';
 
@@ -213,6 +213,8 @@ function FooterMenu( {
  * template parts into an open template.
  */
 export function PatternsView() {
+	const unsavedPartIds = useUnsavedIds( TEMPLATE_PART_POST_TYPE );
+	const unsavedPatternIds = useUnsavedIds( PATTERN_POST_TYPE );
 	const { pathname } = useLocation();
 	const registry = useRegistry();
 	const [ managing, setManaging ] = useState< Kind | null >( null );
@@ -423,6 +425,9 @@ export function PatternsView() {
 									return (
 										<Row
 											key={ record.id }
+											isUnsaved={ unsavedPartIds.has(
+												String( record.id )
+											) }
 											icon={
 												AREA_ICONS[
 													record.area ?? ''
@@ -476,6 +481,9 @@ export function PatternsView() {
 									return (
 										<Row
 											key={ record.id }
+											isUnsaved={ unsavedPatternIds.has(
+												String( record.id )
+											) }
 											icon={ symbol }
 											title={ title }
 											badge={
