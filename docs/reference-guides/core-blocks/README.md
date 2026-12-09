@@ -317,7 +317,7 @@ Hide and show additional content.
 
 ## Embed
 
-Add a block that displays content pulled from other sites, like Twitter or YouTube.
+Add a block that displays content pulled from other sites.
 
 -	**Name:** [core/embed](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-embed/core-block-embed/)
 -	**Category:** [embed](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-embed/)

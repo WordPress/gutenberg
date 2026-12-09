@@ -138,4 +138,4 @@ const transforms = {
 	],
 };
 
-export default transforms as unknown as BlockConfiguration< NavigationLinkAttributes >[ 'transforms' ];
+export default transforms as BlockConfiguration< NavigationLinkAttributes >[ 'transforms' ];
