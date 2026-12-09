@@ -129,17 +129,19 @@ export default function SiteRail( {
 		return null;
 	}
 
-	const onKeyDown = ( event: KeyboardEvent< HTMLElement > ) => {
+	// Escape hides the rail in one press. It is caught on the way down,
+	// before an item's tooltip takes the key to dismiss itself.
+	const onKeyDownCapture = ( event: KeyboardEvent< HTMLElement > ) => {
 		// Menus opened from the rail render elsewhere in the document and
 		// close themselves.
 		if (
 			event.key !== 'Escape' ||
-			event.defaultPrevented ||
 			! event.currentTarget.contains( event.target as Node )
 		) {
 			return;
 		}
 		event.preventDefault();
+		event.stopPropagation();
 		rail.onToggle();
 		getRailToggle()?.focus();
 	};
@@ -151,7 +153,7 @@ export default function SiteRail( {
 				id={ RAIL_ID }
 				className={ styles.rail }
 				ariaLabel={ __( 'Menu' ) }
-				onKeyDown={ onKeyDown }
+				onKeyDownCapture={ onKeyDownCapture }
 			>
 				<AdminGroup />
 				<SiteEditorGroup rail={ rail } />

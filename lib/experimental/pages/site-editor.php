@@ -130,6 +130,17 @@ function gutenberg_site_editor_enable_admin_bar() {
 	background: #1d2327;
 }
 
+@media screen and (min-width: 783px) {
+	/* As wide as the rail below it, with the icon over the rail's icons. */
+	#wpadminbar #wp-admin-bar-site-editor-rail-toggle > .ab-item {
+		display: flex;
+		justify-content: center;
+		box-sizing: border-box;
+		width: 48px;
+		padding: 0;
+	}
+}
+
 @media screen and (max-width: 782px) {
 	#wpadminbar li#wp-admin-bar-site-editor-rail-toggle {
 		display: block;
