@@ -33,12 +33,14 @@
 	"module": "build-module/index.mjs",
 	"exports": {
 		".": {
+			"types": "./build-types/index.d.ts",
 			"import": "./build-module/index.mjs",
 			"default": "./build/index.cjs"
 		},
 		"./package.json": "./package.json"
 	},
 	"wpScript": true,
+	"types": "build-types",
 	"wpCopyFiles": {
 		"files": [
 			"src/blocks/*/block.json"
@@ -80,12 +82,23 @@
 	"devDependencies": {
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/react": "^16.3.3",
+		"@types/deep-freeze": "^0.1.5",
 		"deep-freeze": "^0.0.1",
 		"vitest": "^5.1.1"
 	},
 	"peerDependencies": {
+		"@types/react": "^18 || ^19",
+		"@types/react-dom": "^18 || ^19",
 		"react": "^18 || ^19",
 		"react-dom": "^18 || ^19"
+	},
+	"peerDependenciesMeta": {
+		"@types/react": {
+			"optional": true
+		},
+		"@types/react-dom": {
+			"optional": true
+		}
 	},
 	"publishConfig": {
 		"access": "public"

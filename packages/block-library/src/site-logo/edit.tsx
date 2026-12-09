@@ -241,7 +241,7 @@ const SiteLogo = ( {
 	// Support the previous location for the Site Icon settings. To be removed
 	// when the required WP core version for Gutenberg is >= 6.5.0.
 	const shouldUseNewUrl = ! (
-		window as unknown as {
+		window as {
 			__experimentalUseCustomizerSiteLogoUrl?: boolean;
 		}
 	 )?.__experimentalUseCustomizerSiteLogoUrl;
@@ -265,9 +265,19 @@ const SiteLogo = ( {
 	return (
 		<>
 			<InspectorControls>
-				{ /* @ts-expect-error Bug: `ToolsPanel` requires `resetAll`, which this panel does not pass. */ }
 				<ToolsPanel
 					label={ __( 'Settings' ) }
+					resetAll={ () => {
+						setAttributes( {
+							width: undefined,
+							isLink: true,
+							linkTarget: '_self',
+							...( canUserEdit ? { shouldSyncIcon: false } : {} ),
+						} );
+						if ( canUserEdit && shouldSyncIcon ) {
+							setIcon( undefined );
+						}
+					} }
 					dropdownMenuProps={ dropdownMenuProps }
 				>
 					<ToolsPanelItem
@@ -578,7 +588,6 @@ export default function LogoEdit( {
 			<MediaReplaceFlow
 				{ ...mediaReplaceFlowProps }
 				allowedTypes={ ALLOWED_MEDIA_TYPES }
-				variant="toolbar"
 			/>
 		</BlockControls>
 	);
@@ -652,9 +661,13 @@ export default function LogoEdit( {
 
 	const mediaInspectorPanel = ( canUserEdit || logoUrl ) && (
 		<InspectorControls>
-			{ /* @ts-expect-error Bug: `ToolsPanel` requires `resetAll`, which this panel does not pass. */ }
 			<ToolsPanel
 				label={ __( 'Media' ) }
+				resetAll={ () => {
+					if ( canUserEdit ) {
+						onRemoveLogo();
+					}
+				} }
 				dropdownMenuProps={ dropdownMenuProps }
 			>
 				{ ! canUserEdit ? (
