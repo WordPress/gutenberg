@@ -99,13 +99,19 @@ function Root( { className, ...settings }: BlockListProps ) {
 
 	const delayedBlockVisibilityUpdates = useDebounce(
 		useCallback( () => {
+			const pending =
+				pendingBlockVisibilityUpdatesPerRegistry.get( registry );
+			if ( ! pending?.length ) {
+				return;
+			}
+			// Swap in an empty queue before flushing, so each observer report
+			// is applied once. Reports that arrive during the flush land in
+			// the new queue and wait for the next one.
+			pendingBlockVisibilityUpdatesPerRegistry.set( registry, [] );
 			const updates: Record< string, boolean > = {};
-			pendingBlockVisibilityUpdatesPerRegistry
-				// The observer queues the updates before scheduling this.
-				.get( registry )!
-				.forEach( ( [ id, isIntersecting ] ) => {
-					updates[ id ] = isIntersecting;
-				} );
+			pending.forEach( ( [ id, isIntersecting ] ) => {
+				updates[ id ] = isIntersecting;
+			} );
 			setBlockVisibility( updates );
 		}, [ registry ] ),
 		300,
