@@ -8,6 +8,17 @@ import { prepareReorderAnimation } from './animate-reorder';
  */
 const DRAG_THRESHOLD = 4;
 
+/**
+ * The band, in pixels, along the top and the bottom edge of the scroll
+ * container where a drag scrolls it.
+ */
+const SCROLL_EDGE = 48;
+
+/**
+ * The fastest scroll, in pixels per frame, with the pointer at the edge.
+ */
+const SCROLL_SPEED = 16;
+
 type Sorting = {
 	list: HTMLUListElement;
 	items: HTMLElement[];
@@ -21,6 +32,12 @@ type Sorting = {
 	gap: number;
 	/** Where the pointer was in the list when the drag began. */
 	pointerOffset: number;
+	/** Where the pointer is now. */
+	clientY: number;
+	/** The element that scrolls the list. */
+	scroller: Element;
+	/** The animation frame that scrolls and follows the list. */
+	frame: number;
 	onKeyDown: ( event: KeyboardEvent ) => void;
 };
 
@@ -36,9 +53,36 @@ function clamp( value: number, min: number, max: number ) {
 }
 
 /**
+ * The closest ancestor of an element that scrolls vertically, or the
+ * scrolling element of the document.
+ *
+ * @param element The element to start from.
+ */
+function getScroller( element: HTMLElement ): Element {
+	const document = element.ownerDocument;
+
+	for (
+		let parent = element.parentElement;
+		parent && parent !== document.body;
+		parent = parent.parentElement
+	) {
+		const { overflowY } = getComputedStyle( parent );
+		if (
+			/auto|scroll|overlay/.test( overflowY ) &&
+			parent.scrollHeight > parent.clientHeight
+		) {
+			return parent;
+		}
+	}
+
+	return document.scrollingElement ?? document.documentElement;
+}
+
+/**
  * Lets users drag the list item of a row to a new position in its list, by
  * pressing a handle and moving the pointer. Works with a mouse, a pen and
- * touch. Escape cancels the drag.
+ * touch. Escape cancels the drag. Near the top or the bottom edge of its
+ * scroll container, the drag scrolls it, faster closer to the edge.
  *
  * The other rows make room while the row is dragged, through transforms on
  * their list items. Nothing moves in the DOM until the drop, when
@@ -76,6 +120,7 @@ export function useReorderDrag( {
 		}
 
 		const { list, items, item, from, to, onKeyDown } = sorting;
+		list.ownerDocument.defaultView?.cancelAnimationFrame( sorting.frame );
 		// Where the rows are now, including the dragged row under the
 		// pointer, so that they glide from there into their places.
 		const play = prepareReorderAnimation( list );
@@ -143,8 +188,57 @@ export function useReorderDrag( {
 			heights,
 			gap: parseFloat( getComputedStyle( list ).rowGap ) || 0,
 			pointerOffset: press.startY - listTop,
+			clientY: press.startY,
+			scroller: getScroller( list ),
+			frame: 0,
 			onKeyDown,
 		};
+	}
+
+	/**
+	 * Scrolls the container while the pointer is near one of its edges,
+	 * and keeps the dragged row under the pointer when the list scrolls,
+	 * by this or by the mouse wheel. Runs once per frame until the drop.
+	 *
+	 * @param sorting The drag in progress.
+	 */
+	function follow( sorting: Sorting ) {
+		const document = sorting.list.ownerDocument;
+		const view = document.defaultView;
+
+		if ( ! view ) {
+			return;
+		}
+
+		const { scroller, clientY } = sorting;
+		// The visible part of the container.
+		const bounds =
+			scroller === document.scrollingElement
+				? { top: 0, bottom: view.innerHeight }
+				: scroller.getBoundingClientRect();
+		const top = Math.max( bounds.top, 0 );
+		const bottom = Math.min( bounds.bottom, view.innerHeight );
+		const edge = Math.min( SCROLL_EDGE, ( bottom - top ) / 4 );
+
+		let depth = 0;
+		if ( clientY < top + edge ) {
+			depth = clientY - ( top + edge );
+		} else if ( clientY > bottom - edge ) {
+			depth = clientY - ( bottom - edge );
+		}
+
+		if ( depth && edge > 0 ) {
+			const speed = Math.max(
+				1,
+				Math.round(
+					SCROLL_SPEED * Math.min( 1, Math.abs( depth ) / edge )
+				)
+			);
+			scroller.scrollTop += Math.sign( depth ) * speed;
+		}
+
+		move( sorting, clientY );
+		sorting.frame = view.requestAnimationFrame( () => follow( sorting ) );
 	}
 
 	function move( sorting: Sorting, clientY: number ) {
@@ -242,8 +336,10 @@ export function useReorderDrag( {
 					}
 
 					wasDraggedRef.current = true;
+					follow( press.sorting );
 				}
 
+				press.sorting.clientY = event.clientY;
 				move( press.sorting, event.clientY );
 			},
 			onPointerUp( event: PointerEvent< HTMLElement > ) {

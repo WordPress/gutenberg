@@ -56,11 +56,27 @@ async function key( type: 'keyDown' | 'keyUp', name: string ) {
 	} );
 }
 
-function SortableFields( { variant }: { variant?: 'joined' | 'detached' } ) {
-	const [ fields, setFields ] = useState( [ 'Title', 'Author', 'Date' ] );
+function SortableFields( {
+	variant,
+	initialFields = [ 'Title', 'Author', 'Date' ],
+	height,
+}: {
+	variant?: 'joined' | 'detached';
+	initialFields?: string[];
+	/** Puts the list in a scroll container of this height. */
+	height?: number;
+} ) {
+	const [ fields, setFields ] = useState( initialFields );
 
 	return (
-		<div style={ { width: 400 } }>
+		<div
+			data-testid="container"
+			style={ {
+				width: 400,
+				height,
+				overflowY: height ? 'auto' : undefined,
+			} }
+		>
 			<Item.Group
 				aria-label="Fields"
 				variant={ variant }
@@ -176,6 +192,35 @@ describe( 'Item.ReorderHandle drag', () => {
 		await expect
 			.poll( () => items[ 0 ].hasAttribute( 'data-lifted' ) )
 			.toBe( false );
+	} );
+
+	it( 'scrolls its container near the edge, and drops the row in the rows it reveals', async () => {
+		const fields = Array.from(
+			{ length: 10 },
+			( _, index ) => `Field ${ index + 1 }`
+		);
+		await render(
+			<SortableFields initialFields={ fields } height={ 200 } />
+		);
+		const container = screen.getByTestId( 'container' );
+		const start = centerOf(
+			screen.getByRole( 'button', { name: 'Reorder Field 1' } )
+		);
+		const bottom = container.getBoundingClientRect().bottom - 4;
+
+		await pressAndMove(
+			screen.getByRole( 'button', { name: 'Reorder Field 1' } ),
+			bottom - start.y
+		);
+		// Held at the edge, the container scrolls to its end.
+		await expect
+			.poll( () =>
+				Math.ceil( container.scrollTop + container.clientHeight )
+			)
+			.toBeGreaterThanOrEqual( container.scrollHeight );
+		await mouse( 'mouseReleased', start.x, bottom );
+
+		expect( rowLabels().at( -1 ) ).toBe( 'Field 1' );
 	} );
 
 	it( 'moves a row with touch', async () => {
