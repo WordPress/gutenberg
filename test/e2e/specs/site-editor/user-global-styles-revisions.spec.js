@@ -614,6 +614,8 @@ test.describe( 'Style Revisions', () => {
 				.getByRole( 'button', { name: 'Styles' } )
 				.click();
 		}
+		// Styles opens with the Style Book, so turn it off to see the site.
+		await page.getByRole( 'button', { name: 'Style Book' } ).click();
 		await page
 			.getByRole( 'region', { name: 'Styles' } )
 			.getByRole( 'button', { name: 'Revisions', exact: true } )
