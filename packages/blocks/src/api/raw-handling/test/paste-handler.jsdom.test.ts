@@ -336,6 +336,17 @@ describe( 'pasteHandler', () => {
 			'<!-- wp:heading {"level":3} -->\n<h3 class="wp-block-heading">Moderne ritmes</h3>\n<!-- /wp:heading -->'
 		);
 	} );
+
+	it( 'unwraps the Word bookmark links that wrap heading text', () => {
+		const [ result ] = pasteHandler( {
+			HTML: '<h3><a name="_Toc123">Moderne ritmes</a></h3>',
+		} ) as Block[];
+
+		expect( console ).toHaveLogged();
+		expect( serialize( result ) ).toBe(
+			'<!-- wp:heading {"level":3} -->\n<h3 class="wp-block-heading">Moderne ritmes</h3>\n<!-- /wp:heading -->'
+		);
+	} );
 } );
 
 describe( 'pasteHandler — core/image', () => {
