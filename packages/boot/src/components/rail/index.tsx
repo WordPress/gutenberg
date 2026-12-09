@@ -1,45 +1,40 @@
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
-import { store as preferencesStore } from '@wordpress/preferences';
 import { store as bootStore } from '../../store';
-
-const PREFERENCE_SCOPE = 'core/boot';
-const PREFERENCE_KEY = 'railView';
+import { unlock } from '../../lock-unlock';
 
 /**
- * The views registered for the editor's rail, and which of them is open, in
- * the shape the editor takes them.
+ * The rail: whether it is shown, the views registered for it, and which of
+ * them is open in the panel beside it.
  *
- * The open view is remembered per person. Until one has been chosen, the
- * first view is open; closing it is remembered as `null`.
+ * Nothing about it is remembered between visits. The rail starts hidden, so
+ * the canvas has the whole screen until the rail is asked for.
  *
  * @return The rail, or `undefined` when the page registers no views.
  */
 export function useRail() {
-	const { views, openViewId } = useSelect( ( select ) => {
-		const allViews = select( bootStore ).getViews();
-		const stored = select( preferencesStore ).get(
-			PREFERENCE_SCOPE,
-			PREFERENCE_KEY
-		) as string | null | undefined;
+	const { views, isOpen, openViewId } = useSelect( ( select ) => {
+		const { isRailOpen, getOpenViewId } = unlock( select( bootStore ) );
 		return {
-			views: allViews,
-			openViewId:
-				stored === undefined ? ( allViews[ 0 ]?.id ?? null ) : stored,
+			views: select( bootStore ).getViews(),
+			isOpen: isRailOpen() as boolean,
+			openViewId: getOpenViewId() as string | null,
 		};
 	}, [] );
-	const { set } = useDispatch( preferencesStore );
+	const { setIsRailOpen, setOpenView } = unlock( useDispatch( bootStore ) );
 
 	return useMemo(
 		() =>
 			views.length
 				? {
 						views,
+						isOpen,
 						openViewId,
+						onToggle: () => setIsRailOpen( ! isOpen ),
 						onChangeView: ( id: string | null ) =>
-							set( PREFERENCE_SCOPE, PREFERENCE_KEY, id ),
+							setOpenView( id ),
 					}
 				: undefined,
-		[ views, openViewId, set ]
+		[ views, isOpen, openViewId, setIsRailOpen, setOpenView ]
 	);
 }

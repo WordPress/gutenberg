@@ -54,6 +54,25 @@ function gutenberg_site_editor_register_default_menu_items() {
 add_action( 'site-editor-v2_init', 'gutenberg_site_editor_register_default_menu_items', 5 );
 
 /**
+ * Adds the button that shows and hides the site editor's rail at the start of
+ * the admin bar, where wp-admin's own menu toggle sits on small screens.
+ *
+ * It has an id of its own so that wp-admin's script for that toggle leaves it
+ * to the site editor.
+ *
+ * @param WP_Admin_Bar $wp_admin_bar The admin bar.
+ */
+function gutenberg_site_editor_v2_admin_bar_rail_toggle( $wp_admin_bar ) {
+	$wp_admin_bar->add_node(
+		array(
+			'id'    => 'site-editor-rail-toggle',
+			'title' => '<span class="ab-icon" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html__( 'Menu', 'gutenberg' ) . '</span>',
+			'href'  => '#',
+		)
+	);
+}
+
+/**
  * Renders the admin bar on the site editor page.
  */
 function gutenberg_site_editor_enable_admin_bar() {
@@ -62,6 +81,7 @@ function gutenberg_site_editor_enable_admin_bar() {
 	}
 
 	remove_action( 'admin_bar_menu', 'wp_admin_bar_sidebar_toggle', 0 );
+	add_action( 'admin_bar_menu', 'gutenberg_site_editor_v2_admin_bar_rail_toggle', 0 );
 	add_action( 'admin_footer-site-editor-v2', 'wp_admin_bar_render' );
 
 	$admin_color = get_user_option( 'admin_color' );
@@ -95,6 +115,29 @@ function gutenberg_site_editor_enable_admin_bar() {
 	right: 0;
 	bottom: 0;
 	height: calc(100vh - var(--wp-admin--admin-bar--height, 0)) !important;
+}
+
+#wpadminbar #wp-admin-bar-site-editor-rail-toggle .ab-icon {
+	margin-right: 0;
+}
+
+#wpadminbar #wp-admin-bar-site-editor-rail-toggle .ab-icon::before {
+	content: "\\f228";
+	top: 2px;
+}
+
+#wpadminbar #wp-admin-bar-site-editor-rail-toggle > .ab-item[aria-expanded="true"] {
+	background: #1d2327;
+}
+
+@media screen and (max-width: 782px) {
+	#wpadminbar li#wp-admin-bar-site-editor-rail-toggle {
+		display: block;
+	}
+
+	#wpadminbar #wp-admin-bar-site-editor-rail-toggle .ab-icon::before {
+		top: 0;
+	}
 }
 
 @media (min-width: 782px) {

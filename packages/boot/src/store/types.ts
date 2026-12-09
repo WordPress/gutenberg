@@ -206,7 +206,7 @@ export interface Route {
  */
 export interface View {
 	/**
-	 * Unique identifier, also used to remember which view is open.
+	 * Unique identifier.
 	 */
 	id: string;
 
@@ -234,6 +234,14 @@ export interface View {
 
 export interface State {
 	views: Record< string, View >;
+	/**
+	 * Whether the rail is shown. It starts hidden on every visit.
+	 */
+	isRailOpen: boolean;
+	/**
+	 * The rail view open in the panel beside it, if any.
+	 */
+	openViewId: string | null;
 	menuItems: Record< string, MenuItem >;
 	routes: Route[];
 	dashboardLink?: string;
