@@ -698,7 +698,7 @@ export function useNoteActions( {
 				( NoteAnchor & { text: string } ) | null
 			>();
 			updateNoteAnchors(
-				anchorsToBlocks ? ( note.blockClientIds ?? [] ) : [],
+				anchorsToBlocks ? note.blockClientIds : [],
 				( attributes, clientId ) => {
 					if (
 						! getNoteIdsFromMetadata(

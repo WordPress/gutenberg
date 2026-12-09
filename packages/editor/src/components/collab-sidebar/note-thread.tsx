@@ -287,7 +287,7 @@ export function NoteThread( {
 		if ( isFloating ) {
 			relatedBlockElement?.focus();
 		} else {
-			focusThreadOrAdjacent?.( note, { ...note, status: 'approved' } );
+			focusThreadOrAdjacent( note, { ...note, status: 'approved' } );
 		}
 	}
 
@@ -305,7 +305,7 @@ export function NoteThread( {
 			return;
 		}
 
-		focusThreadOrAdjacent?.( note, null );
+		focusThreadOrAdjacent( note, null );
 	}
 
 	const allReplies = note?.reply || [];
@@ -474,7 +474,7 @@ export function NoteThread( {
 						// Prevent the parent onClick from being triggered.
 						event.stopPropagation();
 						onDeselectNote();
-						focusThreadOrAdjacent?.( note, note );
+						focusThreadOrAdjacent( note, note );
 					} }
 				/>
 			) }
