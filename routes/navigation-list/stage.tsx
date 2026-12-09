@@ -7,7 +7,7 @@ import { Page } from '@wordpress/admin-ui';
 import { __ } from '@wordpress/i18n';
 import { useView, useViewConfig } from '@wordpress/views';
 import { DataViews } from '@wordpress/dataviews';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { unlock } from '@wordpress/routes-lock-unlock';
 import { getActiveViewOverrides, type ViewOverrides } from './view-utils';
@@ -156,13 +156,13 @@ function NavigationListView( {
 				className="navigation-page"
 				hasPadding={ false }
 				actions={
-					<Button
+					<WCButton
 						variant="primary"
 						size="compact"
 						onClick={ () => setShowAddModal( true ) }
 					>
 						{ __( 'Add New' ) }
-					</Button>
+					</WCButton>
 				}
 			>
 				<DataViews

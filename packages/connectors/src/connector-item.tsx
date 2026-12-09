@@ -5,7 +5,7 @@ import {
 	__experimentalText as WCText,
 	ExternalLink,
 	FlexBlock,
-	Button,
+	Button as WCButton,
 	TextControl,
 } from '@wordpress/components';
 import { createInterpolateElement, useId, useState } from '@wordpress/element';
@@ -157,16 +157,16 @@ function ConnectorSettingsFooter( {
 
 		return (
 			<HStack justify="flex-start">
-				<Button variant="link" isDestructive onClick={ onRemove }>
+				<WCButton variant="link" isDestructive onClick={ onRemove }>
 					{ __( 'Remove and replace' ) }
-				</Button>
+				</WCButton>
 			</HStack>
 		);
 	}
 
 	return (
 		<HStack justify="flex-start">
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				variant="primary"
 				disabled={ ! canSave || isSaving }
@@ -175,7 +175,7 @@ function ConnectorSettingsFooter( {
 				onClick={ onSave }
 			>
 				{ __( 'Save' ) }
-			</Button>
+			</WCButton>
 		</HStack>
 	);
 }

@@ -5,7 +5,7 @@ import { trash } from '@wordpress/icons';
 import { useState } from '@wordpress/element';
 import { useDispatch } from '@wordpress/data';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalText as WCText,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -61,7 +61,7 @@ const permanentlyDeletePost: ActionScriptParts< PostWithPermissions > = {
 							) }
 				</WCText>
 				<HStack justify="right">
-					<Button
+					<WCButton
 						variant="tertiary"
 						onClick={ closeModal }
 						disabled={ isBusy }
@@ -69,8 +69,8 @@ const permanentlyDeletePost: ActionScriptParts< PostWithPermissions > = {
 						__next40pxDefaultSize
 					>
 						{ __( 'Cancel' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						variant="primary"
 						onClick={ async () => {
 							setIsBusy( true );
@@ -188,7 +188,7 @@ const permanentlyDeletePost: ActionScriptParts< PostWithPermissions > = {
 						__next40pxDefaultSize
 					>
 						{ __( 'Delete permanently' ) }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 		);
