@@ -32,8 +32,10 @@ import type { EmbedEditProps, EmbedPreviewData } from './types';
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
 /**
- * The widest a floated embed can be, matching the `max-width` in style.scss.
+ * The narrowest and widest a floated embed can be, matching the `min-width`
+ * (`$break-zoomed-in`) and `max-width` in style.scss.
  */
+const MIN_FLOATED_WIDTH = 280;
 const MAX_FLOATED_WIDTH = 360;
 
 /**
@@ -354,6 +356,7 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 					showHandles={ isSelected }
 					isCentered={ isBlockCentered( blockElement, align ) }
 					align={ align }
+					minWidth={ isFloated ? MIN_FLOATED_WIDTH : undefined }
 					maxWidth={
 						isFloated
 							? MAX_FLOATED_WIDTH

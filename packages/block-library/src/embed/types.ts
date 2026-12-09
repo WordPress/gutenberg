@@ -136,6 +136,10 @@ export interface ResizableEmbedProps {
 	 */
 	align?: string;
 	/**
+	 * The narrowest the embed can be resized to, in pixels.
+	 */
+	minWidth?: number;
+	/**
 	 * The widest the embed can be resized to, in pixels.
 	 */
 	maxWidth?: number;

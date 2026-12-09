@@ -9,6 +9,9 @@
 	// Instagram widgets have a min-width of 326px, so go a bit beyond that.
 	max-width: 360px;
 	width: 100%;
+	// Match the wrapper's min-width below, so a narrower width set on the
+	// block can't make the embed overflow it.
+	min-width: $break-zoomed-in;
 
 	// Unless these have a min-width, they collapse when floated.
 	.wp-block-embed__wrapper {

@@ -6,9 +6,9 @@ import { isRTL } from '@wordpress/i18n';
 import type { ResizableEmbedProps } from './types';
 
 /**
- * The narrowest an embed can be resized to, in pixels.
+ * The narrowest an embed can be resized to by default, in pixels.
  */
-const MIN_WIDTH = 120;
+const DEFAULT_MIN_WIDTH = 120;
 
 /**
  * Returns which side handles to show for an embed, so the handles sit on the
@@ -39,6 +39,7 @@ export default function ResizableEmbed( {
 	showHandles,
 	isCentered,
 	align,
+	minWidth = DEFAULT_MIN_WIDTH,
 	maxWidth,
 	onResize,
 	onResizeStop,
@@ -53,7 +54,7 @@ export default function ResizableEmbed( {
 	const getWidth = ( deltaWidth: number ) => {
 		const width = startWidthRef.current + deltaWidth;
 		return Math.round(
-			Math.min( Math.max( width, MIN_WIDTH ), maxWidth ?? Infinity )
+			Math.min( Math.max( width, minWidth ), maxWidth ?? Infinity )
 		);
 	};
 
