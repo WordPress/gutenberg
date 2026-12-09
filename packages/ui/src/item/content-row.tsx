@@ -6,15 +6,6 @@ import type { ContentRowProps } from './types';
 /**
  * A row that is not a target. Only the controls in its `Item.Actions` are
  * interactive.
- *
- * ```jsx
- * <Item.ContentRow>
- * 	<Item.Label>Soft shadow</Item.Label>
- * 	<Item.Actions>
- * 		<Button variant="outline">Edit</Button>
- * 	</Item.Actions>
- * </Item.ContentRow>
- * ```
  */
 export const ContentRow = forwardRef< HTMLDivElement, ContentRowProps >(
 	function ItemContentRow( { density, render, ...props }, ref ) {

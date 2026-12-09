@@ -17,14 +17,6 @@ import type { LinkRowProps } from './types';
  * and `render`, goes to the link: use `render` for a router link. Pass the
  * `aria-*` naming props and `target` to the row, not to the `render`
  * element, so the row can combine them with its own.
- *
- * ```jsx
- * <Item.LinkRow href="/styles">
- * 	<Item.Label>Global Styles</Item.Label>
- * 	<Item.Description>Open typography and colors.</Item.Description>
- * 	<Item.Chevron />
- * </Item.LinkRow>
- * ```
  */
 export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 	function ItemLinkRow(

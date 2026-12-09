@@ -12,15 +12,6 @@ import type { ButtonRowProps } from './types';
  *
  * `className` and `style` go to the row. Everything else, including `ref`
  * and `render`, goes to the button.
- *
- * ```jsx
- * <Item.ButtonRow onClick={ openColorPicker }>
- * 	<Item.Label>Background</Item.Label>
- * 	<Item.Actions>
- * 		<IconButton icon={ reset } label="Reset background color" />
- * 	</Item.Actions>
- * </Item.ButtonRow>
- * ```
  */
 export const ButtonRow = forwardRef< HTMLButtonElement, ButtonRowProps >(
 	function ItemButtonRow(
