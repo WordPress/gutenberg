@@ -53,6 +53,17 @@ document.addEventListener( 'click', () => {} );
 // `animationend` never fires, e.g. when a theme overrides the animation.
 const FADE_OUT_BUFFER_MS = 100;
 
+/**
+ * Checks whether a submenu is a row of the "Submenu rows" style that another
+ * row of the same list has replaced, so it stays hidden while that one is open.
+ *
+ * @param ctx The submenu context.
+ * @return Whether the row is hidden.
+ */
+function isHiddenRow( ctx: NavigationViewContext ): boolean {
+	return !! ctx.rowId && !! ctx.openRow && ctx.openRow !== ctx.rowId;
+}
+
 function prefersReducedMotion() {
 	return window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
 }
@@ -147,7 +158,10 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				// If it's in a default overlay, it is forced opened via CSS.
 				// Because default overlays always force submenus open, we return true
 				// if the default overlay is open.
-				return isDefaultOverlayOpen || state.isMenuOpen;
+				return (
+					isDefaultOverlayOpen ||
+					( state.isMenuOpen && ! isHiddenRow( ctx ) )
+				);
 			},
 		},
 		actions: {
@@ -187,26 +201,15 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 			toggleMenuOnClick() {
 				const ctx = getContext< NavigationViewContext >();
 				const { ref } = getElement();
-				// With the "Submenu rows" style, open rows of the same level
-				// would sit on top of each other, so only one stays open.
-				const item = ref?.closest( '.has-child' );
-				if (
-					item?.parentElement &&
-					ref?.getAttribute( 'aria-expanded' ) !== 'true' &&
-					ref?.closest( '.is-style-submenu-rows:not(.is-vertical)' )
-				) {
-					item.parentElement
-						.querySelectorAll< HTMLButtonElement >(
-							':scope > .has-child > .wp-block-navigation-submenu__toggle[aria-expanded="true"]'
-						)
-						.forEach( ( toggle ) => toggle.click() );
-				}
 				// Safari won't send focus to the clicked element, so we need to manually place it: https://bugs.webkit.org/show_bug.cgi?id=22261
 				if ( window.document.activeElement !== ref ) {
 					ref!.focus();
 				}
 				const { menuOpenedBy } = state;
-				if ( menuOpenedBy.click || menuOpenedBy.focus ) {
+				if (
+					( menuOpenedBy.click || menuOpenedBy.focus ) &&
+					! isHiddenRow( ctx )
+				) {
 					actions.closeMenu( 'click' );
 					actions.closeMenu( 'focus' );
 					// Also clear hover in case it was set by a synthetic pointerenter
@@ -216,6 +219,11 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				} else {
 					ctx.previousFocus = ref;
 					actions.openMenu( 'click' );
+					if ( ctx.rowId ) {
+						// Sets the open row of the list this row is in, which
+						// hides the row that was open there before.
+						ctx.openRow = ctx.rowId;
+					}
 				}
 			},
 			handleMenuKeydown: withSyncEvent( ( event: KeyboardEvent ) => {
@@ -367,33 +375,41 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				}
 			},
 			fitSubmenuRow() {
-				const { ref } = getElement();
 				// Reading the open state here reruns this callback when it changes.
-				if (
-					! state.isSubmenuOpen ||
-					! ref?.parentElement ||
-					! ref.closest( '.is-style-submenu-rows:not(.is-vertical)' )
-				) {
+				if ( ! state.isSubmenuOpen ) {
 					return;
 				}
-				const container = ref.parentElement;
+				const item = getElement().ref!;
+				const list = item.parentElement!;
+				const isRtl =
+					window.getComputedStyle( list ).direction === 'rtl';
+				let space = '';
 				// The row starts under its parent item, so it has the room
 				// between the item's start and the end of the list it sits in.
 				const fit = () => {
-					const item = ref.getBoundingClientRect();
-					const list = container.getBoundingClientRect();
-					const space =
-						window.getComputedStyle( container ).direction === 'rtl'
-							? item.right - list.left
-							: list.right - item.left;
-					ref.style.setProperty(
-						'--navigation-submenu-row-space',
-						`${ Math.floor( space ) }px`
-					);
+					const itemBox = item.getBoundingClientRect();
+					const listBox = list.getBoundingClientRect();
+					const newSpace = `${ Math.floor(
+						isRtl
+							? itemBox.right - listBox.left
+							: listBox.right - itemBox.left
+					) }px`;
+					if ( newSpace !== space ) {
+						space = newSpace;
+						item.style.setProperty(
+							'--navigation-submenu-row-space',
+							space
+						);
+					}
 				};
 				fit();
+				// The item moves when the list or the items before it resize,
+				// e.g. once a web font loads.
 				const observer = new window.ResizeObserver( fit );
-				observer.observe( container );
+				observer.observe( list );
+				for ( const child of list.children ) {
+					observer.observe( child );
+				}
 				return () => observer.disconnect();
 			},
 			focusFirstElement() {

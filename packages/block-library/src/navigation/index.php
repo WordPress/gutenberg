@@ -56,6 +56,25 @@ function block_core_navigation_has_inline_submenus( $attributes ) {
 }
 
 /**
+ * Checks whether a Navigation block lays its open submenus out as rows.
+ *
+ * The "Submenu rows" block style only applies to inline submenus in a
+ * horizontal menu.
+ *
+ * @since 7.3.0
+ *
+ * @param array $attributes Navigation block attributes.
+ * @return bool Whether open submenus are rows.
+ */
+function block_core_navigation_has_submenu_rows( $attributes ) {
+	$class_name = $attributes['className'] ?? '';
+	return block_core_navigation_has_inline_submenus( $attributes ) &&
+		'vertical' !== ( $attributes['layout']['orientation'] ?? null ) &&
+		is_string( $class_name ) &&
+		in_array( 'is-style-submenu-rows', explode( ' ', $class_name ), true );
+}
+
+/**
  * Returns the custom properties used by the Navigation block for a layout.
  *
  * @since 7.1.0
@@ -351,6 +370,17 @@ class WP_Navigation_Block_Renderer {
 					},
 				)
 			);
+
+			if ( block_core_navigation_has_submenu_rows( $attributes ) ) {
+				// Each list keeps track of its last opened row, so that only
+				// one row per level shows at a time.
+				$lists = new WP_HTML_Tag_Processor( $inner_blocks_html );
+				while ( $lists->next_tag( 'UL' ) ) {
+					$lists->set_attribute( 'data-wp-interactive', 'core/navigation' );
+					$lists->set_attribute( 'data-wp-context', '{ "openRow": null }' );
+				}
+				$inner_blocks_html = $lists->get_updated_html();
+			}
 
 			$tags              = new WP_HTML_Tag_Processor( $inner_blocks_html );
 			$inner_blocks_html = block_core_navigation_add_directives_to_submenu( $tags, $attributes );
@@ -1304,6 +1334,7 @@ function block_core_navigation_set_overlay_image_fetch_priority( string $overlay
  */
 function block_core_navigation_add_directives_to_submenu( $tags, $block_attributes ) {
 	$has_inline_submenus = block_core_navigation_has_inline_submenus( $block_attributes );
+	$has_submenu_rows    = block_core_navigation_has_submenu_rows( $block_attributes );
 
 	while ( $tags->next_tag(
 		array(
@@ -1316,13 +1347,15 @@ function block_core_navigation_add_directives_to_submenu( $tags, $block_attribut
 		// An inline submenu that contains the current page starts open, so
 		// visitors can see where they are and reach its sibling pages.
 		$opened_by_click = $has_inline_submenus && $tags->has_class( 'current-menu-ancestor' ) ? 'true' : 'false';
-		$tags->set_attribute( 'data-wp-context', '{ "submenuOpenedBy": { "click": ' . $opened_by_click . ', "hover": false, "focus": false }, "type": "submenu", "modal": null, "previousFocus": null }' );
+		// A row needs an ID to tell whether it is the open row of its list.
+		$row_id = $has_submenu_rows ? ', "rowId": "' . wp_unique_id( 'submenu-row-' ) . '"' : '';
+		$tags->set_attribute( 'data-wp-context', '{ "submenuOpenedBy": { "click": ' . $opened_by_click . ', "hover": false, "focus": false }, "type": "submenu", "modal": null, "previousFocus": null' . $row_id . ' }' );
 		$tags->set_attribute( 'data-wp-watch', 'callbacks.initMenu' );
 		$tags->set_attribute( 'data-wp-on--focusout', 'actions.handleMenuFocusout' );
 		$tags->set_attribute( 'data-wp-on--keydown', 'actions.handleMenuKeydown' );
-		if ( $has_inline_submenus ) {
-			// With the "Submenu rows" style, an open submenu is a row that
-			// needs to know how much room it has before the menu's edge.
+		if ( $has_submenu_rows ) {
+			// An open row needs to know how much room it has before the
+			// menu's edge.
 			$tags->set_attribute( 'data-wp-watch---submenu-row', 'callbacks.fitSubmenuRow' );
 		}
 

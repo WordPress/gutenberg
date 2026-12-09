@@ -454,26 +454,28 @@ $navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-over
 	&.has-inline-submenus #{$navigation-column-item} .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
 		min-width: 0;
 	}
-}
 
-// The "Submenu rows" style lays each open submenu out as a row under its
-// parent item, instead of a column. A row keeps to the room between its parent
-// and the end of the menu, which the view script measures, and wraps when it
-// runs out. Opening one only pushes the content below down.
-.wp-block-navigation.is-style-submenu-rows.has-inline-submenus:not(.is-vertical) #{$navigation-column-item} .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
-	flex-direction: row;
-	flex-wrap: wrap;
-	align-items: baseline;
-	column-gap: var(--wp--style--block-gap, 2em);
-	row-gap: 0.5em;
-	width: max-content;
-	max-width: var(--navigation-submenu-row-space, none);
-	// Take no width from the parent item, so the items after it stay in place.
-	margin-inline-end: calc(-1 * var(--navigation-submenu-row-space, 0px));
-	padding-inline-start: 0;
+	// The "Submenu rows" style lays each open submenu out as a row under its
+	// parent item, instead of a column. A row keeps to the room between its
+	// parent and the end of the menu, which the view script measures, and
+	// wraps when it runs out. Opening one only pushes the content below down.
+	&.is-style-submenu-rows.has-inline-submenus #{$navigation-column-item} .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: baseline;
+		column-gap: var(--wp--style--block-gap, 2em);
+		row-gap: 0.5em;
+		width: max-content;
+		max-width: var(--navigation-submenu-row-space, none);
+		// Take no width from the parent item, so the items after it stay in
+		// place.
+		margin-inline-end: calc(-1 * var(--navigation-submenu-row-space, 0px));
+		// Nested rows start under their parent's label too.
+		padding-inline-start: 0;
 
-	> .wp-block-navigation-item > .wp-block-navigation-item__content {
-		padding-inline: 0;
+		> .wp-block-navigation-item > .wp-block-navigation-item__content {
+			padding-inline-end: 0;
+		}
 	}
 }
 
