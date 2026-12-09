@@ -57,12 +57,22 @@ export interface SelectionContextValue {
 }
 
 /**
- * Where the selection was when an inner block controller's blocks had a
- * given value: the controller that held it, and the selections in that
- * controller's external IDs.
+ * Where the selection was at one moment around an edit: the inner block
+ * controller that held it, and the selection in that controller's external
+ * IDs.
+ */
+export interface RecordedSelection {
+	clientId: string;
+	selection: BlockSelectionState;
+}
+
+/**
+ * Where the selection was when inner block controllers' blocks had a given
+ * value. The edit that sent the value out and the edit that replaced it can
+ * be made in different controllers, or in different copies of the same
+ * blocks, so each side keeps the controller it was recorded in.
  */
 export interface RecordedEditSelection {
-	clientId: string;
 	/**
 	 * When the value was first recorded, relative to the other recorded
 	 * values: an undo goes back to an earlier value, a redo to a later one.
@@ -72,12 +82,12 @@ export interface RecordedEditSelection {
 	 * The selection right after the edit that sent the value out: where a
 	 * redo to the value puts it.
 	 */
-	after?: BlockSelectionState;
+	after?: RecordedSelection;
 	/**
 	 * The selection right before the latest edit that replaced the value:
 	 * where an undo back to the value puts it.
 	 */
-	before?: BlockSelectionState;
+	before?: RecordedSelection;
 }
 
 /**

@@ -379,9 +379,11 @@ export default function useBlockSync( {
 	// Records where the selection was when this controller's blocks had a
 	// value, if it was in this controller: right after the edit that sent
 	// the value out, or right before an edit that replaced it. A value keeps
-	// both, since a redo to it and an undo back to it put the selection in
-	// different places. A selected block that is gone was removed by the
-	// edit this controller just sent out, so it was here too.
+	// both, each with the controller it was recorded in, since a redo to it
+	// and an undo back to it put the selection in different places, and the
+	// two edits can be made in different copies. A selected block that is
+	// gone was removed by the edit this controller just sent out, so it was
+	// here too.
 	const recordEditSelection = (
 		value: Block[] | undefined,
 		selection: BlockSelectionState,
@@ -399,17 +401,21 @@ export default function useBlockSync( {
 		}
 		const recorded = editHistory.get( value );
 		editHistory.set( value, {
-			...( recorded?.clientId === clientId
-				? recorded
-				: { clientId, order: nextRecordedEditOrder++ } ),
-			[ moment ]: restoreSelectionIds( selection, idMappingRef.current ),
+			...( recorded ?? { order: nextRecordedEditOrder++ } ),
+			[ moment ]: {
+				clientId,
+				selection: restoreSelectionIds(
+					selection,
+					idMappingRef.current
+				),
+			},
 		} );
 	};
 
-	// The selection to restore when an undo or a redo gives this controller
-	// back a recorded value: where the undone edit started, or where the
-	// redone edit ended. A value that leaves an unrecorded one counts as an
-	// undo.
+	// The selection to restore when an undo or a redo gives a controller
+	// back a recorded value, with the controller it belongs to: where the
+	// undone edit started, or where the redone edit ended. A value that
+	// leaves an unrecorded one counts as an undo.
 	const getRecordedSelection = (
 		recorded: RecordedEditSelection,
 		previousValue: Block[] | undefined
@@ -689,20 +695,16 @@ export default function useBlockSync( {
 				clientId && controlledBlocks
 					? editHistory.get( controlledBlocks )
 					: undefined;
-			const recordedSelection =
-				recorded?.clientId === clientId
-					? getRecordedSelection( recorded, previousValue )
-					: undefined;
-			if ( recorded?.clientId === clientId ) {
-				if (
-					recordedSelection &&
-					restoreEditSelection( recordedSelection )
-				) {
+			const recordedSelection = recorded
+				? getRecordedSelection( recorded, previousValue )
+				: undefined;
+			if ( recordedSelection?.clientId === clientId ) {
+				if ( restoreEditSelection( recordedSelection.selection ) ) {
 					return;
 				}
 			} else if (
-				recorded &&
-				areInnerBlocksControlled( recorded.clientId )
+				recordedSelection &&
+				areInnerBlocksControlled( recordedSelection.clientId )
 			) {
 				return;
 			}
