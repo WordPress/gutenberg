@@ -1,6 +1,7 @@
 import { combineReducers } from '@wordpress/data';
 import { EDITOR_SETTINGS_DEFAULTS } from './defaults';
 import dataviewsReducer from '../dataviews/store/reducer';
+import { EDITOR_INTENT_EDIT, EDITOR_INTENT_SUGGEST } from './constants';
 import type { EditorIntent } from './constants';
 import type {
 	BlockInserterPanelState,
@@ -644,7 +645,7 @@ export function selectedNote(
  * @return Updated state.
  */
 export function editorIntent(
-	state: EditorIntent = 'edit',
+	state: EditorIntent = EDITOR_INTENT_EDIT,
 	action: EditorAction
 ): EditorIntent {
 	switch ( action.type ) {
@@ -670,7 +671,7 @@ export function editorIntentPost(
 ): EditorIntentPost | null {
 	switch ( action.type ) {
 		case 'SET_EDITOR_INTENT':
-			return action.intent === 'suggest'
+			return action.intent === EDITOR_INTENT_SUGGEST
 				? {
 						postType: ( action.postType as string | null ) ?? null,
 						postId:

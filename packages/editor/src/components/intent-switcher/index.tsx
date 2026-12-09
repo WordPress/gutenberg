@@ -16,34 +16,17 @@ import {
 	EDITOR_INTENT_EDIT,
 	EDITOR_INTENT_SUGGEST,
 } from '../../store/constants';
+import type { EditorIntent } from '../../store/constants';
 import PostTypeSupportCheck from '../post-type-support-check';
 
-/**
- * Available editor intent options surfaced in the more-menu mode picker and
- * the header dropdown.
- *
- * Each option is mirrored across four files; keep them in sync when adding
- * or renaming an intent:
- *   - This file: UI label, description, and shortcut hint.
- *   - `./dropdown.tsx`: label and icon of the header button.
- *   - `../global-keyboard-shortcuts/register-shortcuts.js`: registers the
- *     keyboard binding with `@wordpress/keyboard-shortcuts`.
- *   - `../global-keyboard-shortcuts/index.js`: wires `useShortcut` so the
- *     binding dispatches `setEditorIntent`.
- *
- * The `value` field must be one of the `EDITOR_INTENT_*` constants — the
- * `setEditorIntent` action validates against `EDITOR_INTENTS` and silently
- * ignores unknown values.
- */
 type KeyboardShortcut = NonNullable<
 	ComponentProps< typeof Menu.RadioItem >[ 'shortcut' ]
 >;
 
 /*
  * Builds the `Menu` shortcut shape for a `secondary` modifier combination.
- * The editor-local helper this replaced now lives in
- * `@wordpress/keyboard-shortcuts` as a selector keyed by shortcut name, which
- * these module-level constants cannot reach.
+ * The `getKeyboardShortcut` selector would need the shortcut registered
+ * first, which these module-level constants cannot wait for.
  */
 function intentShortcut( character: string ): KeyboardShortcut {
 	return {
@@ -53,11 +36,19 @@ function intentShortcut( character: string ): KeyboardShortcut {
 	};
 }
 
+/**
+ * The intent choices offered in the Options menu and the header dropdown.
+ *
+ * Keep in sync with the other places that name each intent:
+ *   - `./dropdown.tsx`: label and icon of the header button.
+ *   - `../global-keyboard-shortcuts/register-shortcuts.tsx`: the key binding.
+ *   - `../global-keyboard-shortcuts/index.ts`: the binding's handler.
+ */
 const INTENTS: Array< {
-	value: string;
+	value: EditorIntent;
 	label: string;
 	info: string;
-	shortcut: KeyboardShortcut | null;
+	shortcut: KeyboardShortcut;
 } > = [
 	{
 		value: EDITOR_INTENT_EDIT,
@@ -84,7 +75,7 @@ export function IntentRadioGroup( {
 }: {
 	closeOnClick?: boolean;
 } ) {
-	// The intent API is private while Suggest mode is experimental.
+	// The intent API is private while Suggestion mode is experimental.
 	const { intent, isRichEditingEnabled } = useSelect(
 		( select ) => ( {
 			intent: unlock( select( editorStore ) ).getEditorIntent(),
@@ -110,23 +101,19 @@ export function IntentRadioGroup( {
 	 * choice that looks live and then declines.
 	 */
 	const choices = INTENTS.map( ( choice ) => {
-		const base =
-			choice.value === intent ? { ...choice, shortcut: null } : choice;
+		const disabled =
+			choice.value === EDITOR_INTENT_SUGGEST && ! isRichEditingEnabled;
 
-		if (
-			choice.value === EDITOR_INTENT_SUGGEST &&
-			! isRichEditingEnabled
-		) {
-			return {
-				...base,
-				disabled: true,
-				info: __(
-					'You can enable the visual editor in your profile settings.'
-				),
-			};
-		}
-
-		return { ...base, disabled: false };
+		return {
+			...choice,
+			shortcut: choice.value === intent ? undefined : choice.shortcut,
+			disabled,
+			info: disabled
+				? __(
+						'You can enable the visual editor in your profile settings.'
+					)
+				: choice.info,
+		};
 	} );
 
 	return (
@@ -140,7 +127,7 @@ export function IntentRadioGroup( {
 					key={ choice.value }
 					value={ choice.value }
 					disabled={ choice.disabled }
-					shortcut={ choice.shortcut ?? undefined }
+					shortcut={ choice.shortcut }
 					closeOnClick={ closeOnClick }
 				>
 					<Menu.ItemLabel>{ choice.label }</Menu.ItemLabel>

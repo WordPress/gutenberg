@@ -1,4 +1,6 @@
 import { EDITOR_INTENT_EDIT, EDITOR_INTENT_SUGGEST } from '../constants';
+import type { EditorIntent } from '../constants';
+import type { EditorState } from '../types';
 
 /**
  * The intent the editor is in on the entity it currently edits.
@@ -7,22 +9,17 @@ import { EDITOR_INTENT_EDIT, EDITOR_INTENT_SUGGEST } from '../constants';
  * entity the editor is editing, without forgetting the choice, so it is
  * suggesting again when it returns to that post.
  *
- * @param state                  Editor store state.
- * @param state.editorIntent
- * @param state.editorIntentPost
- * @param state.postType
- * @param state.postId
+ * @param state Editor store state.
  * @return `suggest` or `edit`.
  */
-export function getEffectiveEditorIntent( state: {
-	editorIntent?: string;
-	editorIntentPost?: {
-		postType: string | null;
-		postId: string | number | null;
-	} | null;
-	postType?: string | null;
-	postId?: string | number | null;
-} ): typeof EDITOR_INTENT_EDIT | typeof EDITOR_INTENT_SUGGEST {
+export function getEffectiveEditorIntent(
+	state: Partial<
+		Pick<
+			EditorState,
+			'editorIntent' | 'editorIntentPost' | 'postType' | 'postId'
+		>
+	>
+): EditorIntent {
 	const chosenOn = state.editorIntentPost;
 	return state.editorIntent === EDITOR_INTENT_SUGGEST &&
 		!! chosenOn &&
