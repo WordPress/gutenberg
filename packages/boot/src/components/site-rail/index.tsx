@@ -1,7 +1,10 @@
 import type { KeyboardEvent } from 'react';
 import { useEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { useSelect } from '@wordpress/data';
+import { store as coreStore } from '@wordpress/core-data';
 import { focus } from '@wordpress/dom';
+import { styles as stylesIcon } from '@wordpress/icons';
 import { NavigableRegion } from '@wordpress/admin-ui';
 import { ThemeProvider } from '@wordpress/theme';
 import {
@@ -20,6 +23,12 @@ import styles from './style.module.scss';
 type Rail = NonNullable< ReturnType< typeof useRail > >;
 
 /**
+ * The id of the Styles view, which the editor adds to the rail's views itself
+ * because it owns the Styles interface.
+ */
+const STYLES_VIEW_ID = 'styles';
+
+/**
  * The site editor's tools. Each one opens its view in a panel beside the
  * rail, inside the editor, where the inserter and List View also open.
  *
@@ -27,23 +36,57 @@ type Rail = NonNullable< ReturnType< typeof useRail > >;
  * @param props.rail The rail.
  */
 function SiteEditorGroup( { rail }: { rail: Rail } ) {
+	// The editor offers Styles on the same terms: a block theme, and a user
+	// who can edit its global styles.
+	const canEditGlobalStyles = useSelect( ( select ) => {
+		const {
+			getCurrentTheme,
+			__experimentalGetCurrentGlobalStylesId,
+			canUser,
+		} = select( coreStore );
+		const isBlockTheme = (
+			getCurrentTheme() as { is_block_theme?: boolean } | undefined
+		 )?.is_block_theme;
+		const globalStylesId = __experimentalGetCurrentGlobalStylesId();
+		return (
+			!! isBlockTheme &&
+			!! globalStylesId &&
+			!! canUser( 'update', {
+				kind: 'root',
+				name: 'globalStyles',
+				id: globalStylesId,
+			} )
+		);
+	}, [] );
+
+	const items = [
+		...( canEditGlobalStyles
+			? [
+					{
+						id: STYLES_VIEW_ID,
+						label: __( 'Styles' ),
+						icon: stylesIcon,
+					},
+				]
+			: [] ),
+		...rail.views,
+	];
+
 	return (
 		<RailGroup label={ __( 'Site editor' ) }>
-			{ rail.views.map( ( view ) => (
+			{ items.map( ( { id, label, icon } ) => (
 				<IconButton
-					key={ view.id }
-					id={ getViewItemId( view.id ) }
-					icon={ view.icon }
-					label={ view.label }
+					key={ id }
+					id={ getViewItemId( id ) }
+					icon={ icon }
+					label={ label }
 					size="compact"
 					variant="minimal"
 					tone="neutral"
-					aria-pressed={ rail.openViewId === view.id }
+					aria-pressed={ rail.openViewId === id }
 					positioner={ tooltipPositioner }
 					onClick={ () =>
-						rail.onChangeView(
-							rail.openViewId === view.id ? null : view.id
-						)
+						rail.onChangeView( rail.openViewId === id ? null : id )
 					}
 				/>
 			) ) }
