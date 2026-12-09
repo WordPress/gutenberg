@@ -20,6 +20,8 @@ import {
 	getBlockAttributes,
 	getBlock,
 	canEditBlock,
+	getSelectedBlockClientIds,
+	__unstableGetVisibleBlocks,
 } from './selectors';
 import {
 	checkAllowListRecursive,
@@ -1484,4 +1486,51 @@ export function isSelectedBlockStyleStateShownOnCanvas(
 	}
 
 	return state.selectedBlockStyleState.showStateOnCanvas ?? true;
+}
+
+// The selected and visible blocks of each block list, by the list's root
+// client ID. Built once for all block lists when selection or visibility change.
+const getSelectedOrVisibleBlocksByRoot = createSelector(
+	( state: State ) => {
+		const byRoot = new Map< string, string >();
+		for ( const clientId of [
+			...getSelectedBlockClientIds( state ),
+			...__unstableGetVisibleBlocks( state ),
+		] ) {
+			const rootClientId = getBlockRootClientId( state, clientId ) ?? '';
+			const clientIds = byRoot.get( rootClientId );
+			byRoot.set(
+				rootClientId,
+				clientIds ? `${ clientIds },${ clientId }` : clientId
+			);
+		}
+		return byRoot;
+	},
+	( state: State ) => [
+		state.blocks.order,
+		state.blocks.parents,
+		state.selection.selectionStart.clientId,
+		state.selection.selectionEnd.clientId,
+		state.blockVisibility,
+	]
+);
+
+/**
+ * Returns the client IDs of a block list's blocks that are selected or
+ * visible, separated by commas. A string compares by value, so the block list
+ * only re-renders when its own blocks change.
+ *
+ * @param state        Editor state.
+ * @param rootClientId Root client ID of the block list.
+ *
+ * @return Client IDs separated by commas.
+ */
+export function getSelectedOrVisibleBlocks(
+	state: State,
+	rootClientId?: string
+) {
+	return (
+		getSelectedOrVisibleBlocksByRoot( state ).get( rootClientId ?? '' ) ??
+		''
+	);
 }

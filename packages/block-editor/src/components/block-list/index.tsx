@@ -204,9 +204,6 @@ export default function BlockList( settings: BlockListProps ) {
 	);
 }
 
-const EMPTY_ARRAY: string[] = [];
-const EMPTY_SET = new Set< string >();
-
 function Items( {
 	placeholder,
 	rootClientId,
@@ -221,8 +218,7 @@ function Items( {
 	const {
 		order,
 		isZoomOut,
-		selectedBlocks,
-		visibleBlocks,
+		selectedOrVisibleBlocks,
 		ghostBlockName,
 		ghostBlockAttributes,
 		bodyPlaceholder,
@@ -233,7 +229,7 @@ function Items( {
 				getSettings,
 				getBlockOrder,
 				getSelectedBlockClientIds,
-				__unstableGetVisibleBlocks,
+				getSelectedOrVisibleBlocks,
 				getTemplateLock,
 				getBlockEditingMode,
 				isSectionBlock,
@@ -249,8 +245,7 @@ function Items( {
 			if ( getSettings().isPreviewMode ) {
 				return {
 					order: _order,
-					selectedBlocks: EMPTY_ARRAY,
-					visibleBlocks: EMPTY_SET,
+					selectedOrVisibleBlocks: '',
 				};
 			}
 
@@ -304,8 +299,8 @@ function Items( {
 
 			return {
 				order: _order,
-				selectedBlocks: selectedBlockClientIds,
-				visibleBlocks: __unstableGetVisibleBlocks(),
+				selectedOrVisibleBlocks:
+					getSelectedOrVisibleBlocks( rootClientId ),
 				isZoomOut: _isZoomOut(),
 				// The ghost is the block list's empty state: it renders
 				// whether or not the block is selected.
@@ -343,6 +338,7 @@ function Items( {
 	const showGhost = !! ghostBlock;
 
 	const items = showGhost ? [ ...order, ghostBlock.clientId ] : order;
+	const syncBlocks = new Set( selectedOrVisibleBlocks.split( ',' ) );
 
 	return (
 		<LayoutProvider value={ layout }>
@@ -353,8 +349,7 @@ function Items( {
 						// Only provide data asynchronously if the block is
 						// not visible, not selected, and not the ghost.
 						clientId !== ghostBlock?.clientId &&
-						! visibleBlocks.has( clientId ) &&
-						! selectedBlocks.includes( clientId )
+						! syncBlocks.has( clientId )
 					}
 				>
 					{ isZoomOut && (
