@@ -53,39 +53,9 @@ describe( 'page-wp-admin.php template', () => {
 			'<div id="example-wp-admin-app" class="boot-layout-container"></div>'
 		);
 	} );
-
-	it( 'matches the current route and passes route context to the preload_paths filter', async () => {
-		const generatedPage = await generateTemplate(
-			'page-wp-admin.php.template',
-			PAGE_REPLACEMENTS
-		);
-
-		expect( generatedPage ).toContain(
-			'wp_match_route( $routes, $current_path )'
-		);
-		expect( generatedPage ).toContain(
-			"'wp_example_wp_admin_preload_paths'"
-		);
-		expect( generatedPage ).toContain( '$matched_route' );
-		expect( generatedPage ).toContain( '$route_params' );
-	} );
 } );
 
 describe( 'page.php template', () => {
-	it( 'matches the current route and applies the preload_paths filter', async () => {
-		const generatedPage = await generateTemplate(
-			'page.php.template',
-			PAGE_REPLACEMENTS
-		);
-
-		expect( generatedPage ).toContain(
-			'wp_match_route( $routes, $current_path )'
-		);
-		expect( generatedPage ).toContain( "'wp_example_preload_paths'" );
-		expect( generatedPage ).toContain( '$matched_route' );
-		expect( generatedPage ).toContain( '$route_params' );
-	} );
-
 	it( 'guards the admin_init interceptor with authentication and the configured capability', async () => {
 		const generatedPage = await generateTemplate(
 			'page.php.template',

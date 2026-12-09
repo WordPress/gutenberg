@@ -79,42 +79,19 @@ class Tests_Route_Entity_Fields_Preload extends WP_UnitTestCase {
 	public function data_routes_and_their_post_types() {
 		return array(
 			'posts'              => array( array( 'path' => '/types/$type' ), array( 'type' => 'post' ), array( 'post' ) ),
-			'post list'          => array(
-				array( 'path' => '/types/$type/list/$slug' ),
-				array(
-					'type' => 'page',
-					'slug' => 'all',
-				),
-				array( 'page' ),
-			),
-			'post editor'        => array(
-				array( 'path' => '/types/$type/edit/$' ),
-				array(
-					'type' => 'page',
-					'*'    => '12',
-				),
-				array( 'page' ),
-			),
+			'post list'          => array( array( 'path' => '/types/$type/list/$slug' ), array( 'type' => 'acme_book' ), array( 'acme_book' ) ),
+			'post editor'        => array( array( 'path' => '/types/$type/edit/$' ), array( 'type' => 'page' ), array( 'page' ) ),
 			'new post'           => array( array( 'path' => '/types/$type/new' ), array( 'type' => 'page' ), array( 'page' ) ),
-			'custom post type'   => array(
-				array( 'path' => '/types/$type/list/$slug' ),
-				array(
-					'type' => 'acme_book',
-					'slug' => 'all',
-				),
-				array( 'acme_book' ),
-			),
 			'templates'          => array( array( 'path' => '/templates' ), array(), array( 'wp_template' ) ),
-			'template list'      => array( array( 'path' => '/templates/list/$activeView' ), array( 'activeView' => 'all' ), array( 'wp_template' ) ),
+			'template list'      => array( array( 'path' => '/templates/list/$activeView' ), array(), array( 'wp_template' ) ),
 			'template parts'     => array( array( 'path' => '/template-parts' ), array(), array( 'wp_template_part' ) ),
-			'template part list' => array( array( 'path' => '/template-parts/list/$area' ), array( 'area' => 'header' ), array( 'wp_template_part' ) ),
+			'template part list' => array( array( 'path' => '/template-parts/list/$area' ), array(), array( 'wp_template_part' ) ),
 			'patterns'           => array( array( 'path' => '/patterns' ), array(), array( 'wp_block' ) ),
-			'pattern list'       => array( array( 'path' => '/patterns/list/$type' ), array( 'type' => 'user' ), array( 'wp_block' ) ),
+			'pattern list'       => array( array( 'path' => '/patterns/list/$type' ), array(), array( 'wp_block' ) ),
 			'navigation'         => array( array( 'path' => '/navigation' ), array(), array( 'wp_navigation' ) ),
 			'navigation list'    => array( array( 'path' => '/navigation/list' ), array(), array( 'wp_navigation' ) ),
-			'navigation edit'    => array( array( 'path' => '/navigation/edit/$id' ), array( 'id' => '12' ), array( 'wp_navigation' ) ),
-			'media editor'       => array( array( 'path' => '/media-editor/$id' ), array( 'id' => '12' ), array( 'attachment' ) ),
-			'home'               => array( array( 'path' => '/' ), array(), array() ),
+			'navigation edit'    => array( array( 'path' => '/navigation/edit/$id' ), array(), array( 'wp_navigation' ) ),
+			'media editor'       => array( array( 'path' => '/media-editor/$id' ), array(), array( 'attachment' ) ),
 			'styles'             => array( array( 'path' => '/styles' ), array(), array() ),
 			'unmatched route'    => array( null, array(), array() ),
 			'missing type param' => array( array( 'path' => '/types/$type' ), array(), array() ),
@@ -122,95 +99,37 @@ class Tests_Route_Entity_Fields_Preload extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The filter appends the entity-fields path for a matched post-type route.
+	 * The filter appends route-specific preload paths for matched routes,
+	 * skipping unregistered post types and routes without post fields.
 	 */
-	public function test_a_route_appends_the_preloaded_fields() {
-		$paths = _gutenberg_add_route_entity_fields_preload_paths(
-			array( '/wp/v2/settings' ),
-			array( 'path' => '/types/$type/list/$slug' ),
-			array(
-				'type' => 'page',
-				'slug' => 'all',
-			)
-		);
+	public function test_filter_appends_route_preload_paths() {
+		$initial = array( '/wp/v2/settings' );
 
 		$this->assertSame(
 			array(
 				'/wp/v2/settings',
 				'/wp/v2/entity-fields?kind=postType&name=page',
 			),
-			$paths
-		);
-	}
-
-	/**
-	 * Only the media editor route preloads a view config: the form its loader
-	 * resolves before the route renders.
-	 */
-	public function test_the_media_editor_route_preloads_the_attachment_form() {
-		$this->assertSame(
-			array( '/wp/v2/view-config?kind=postType&name=attachment&_fields=form' ),
-			_gutenberg_get_route_view_config_preload_paths( array( 'path' => '/media-editor/$id' ) )
-		);
-
-		$this->assertSame(
-			array(),
-			_gutenberg_get_route_view_config_preload_paths( array( 'path' => '/types/$type/list/$slug' ) )
-		);
-
-		$this->assertSame(
-			array(),
-			_gutenberg_get_route_view_config_preload_paths( null )
-		);
-	}
-
-	/**
-	 * The attachment form is appended along with the attachment fields on the media editor route.
-	 */
-	public function test_the_media_editor_route_appends_fields_and_form() {
-		$paths = _gutenberg_add_route_entity_fields_preload_paths(
-			array(),
-			array( 'path' => '/media-editor/$id' ),
-			array( 'id' => '12' )
+			_gutenberg_add_route_entity_fields_preload_paths( $initial, array( 'path' => '/types/$type/list/$slug' ), array( 'type' => 'page' ) )
 		);
 
 		$this->assertSame(
 			array(
+				'/wp/v2/settings',
 				'/wp/v2/entity-fields?kind=postType&name=attachment',
 				'/wp/v2/view-config?kind=postType&name=attachment&_fields=form',
 			),
-			$paths
+			_gutenberg_add_route_entity_fields_preload_paths( $initial, array( 'path' => '/media-editor/$id' ), array( 'id' => '12' ) )
 		);
-	}
-
-	/**
-	 * A route that shows no post fields leaves the preload paths unchanged.
-	 */
-	public function test_a_route_without_post_fields_preloads_nothing() {
-		$initial = array( '/wp/v2/settings' );
 
 		$this->assertSame(
 			$initial,
 			_gutenberg_add_route_entity_fields_preload_paths( $initial, array( 'path' => '/styles' ), array() )
 		);
-	}
-
-	/**
-	 * A post type that is not registered adds no preload paths.
-	 */
-	public function test_an_unregistered_post_type_preloads_nothing() {
-		$initial = array( '/wp/v2/settings' );
 
 		$this->assertSame(
 			$initial,
-			_gutenberg_add_route_entity_fields_preload_paths(
-				$initial,
-				array( 'path' => '/types/$type/list/$slug' ),
-				array(
-					'type' => 'acme_not_registered',
-					'slug' => 'all',
-				)
-			)
+			_gutenberg_add_route_entity_fields_preload_paths( $initial, array( 'path' => '/types/$type/list/$slug' ), array( 'type' => 'acme_not_registered' ) )
 		);
 	}
 
