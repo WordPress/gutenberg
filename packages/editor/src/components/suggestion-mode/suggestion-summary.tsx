@@ -22,6 +22,9 @@
  *                        isn't silently swallowed or shown as `camelCase`.
  *                        A scalar value states both sides of the change
  *                        ("heading level 3 → 4"); objects keep the bare name.
+ *                        An Image block's size and file are described by
+ *                        what was done ("image resized to 348px wide",
+ *                        "image edited") rather than attribute by attribute.
  *   - **Rename block:** — the one attribute change worth its own line: a
  *                        block renamed through `metadata.name`, reported
  *                        with the name being proposed. Any other metadata
@@ -55,8 +58,14 @@
  * than run together into a phrase nobody typed.
  */
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Stack, Text } from '@wordpress/ui';
-import { useMemo } from '@wordpress/element';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Matches the note card's own "Show more" toggle.
+	Button as UIButton,
+	Stack,
+	Text,
+} from '@wordpress/ui';
+import { useMemo, useState } from '@wordpress/element';
+import { useInstanceId } from '@wordpress/compose';
 import { __unstableStripHTML as wpStripHTML } from '@wordpress/dom';
 import { decodeEntities } from '@wordpress/html-entities';
 import { wordDiff, MAX_DIFF_LENGTH } from './word-diff';
@@ -406,6 +415,138 @@ function describeAttributeChange( op: any ): string[] {
 }
 
 /**
+ * Present an image dimension, or null when it is left to the browser.
+ *
+ * @param value `width` or `height` attribute value.
+ * @return Display text, or null for an unset or `auto` dimension.
+ */
+function presentImageDimension( value: any ): string | null {
+	if ( typeof value === 'number' ) {
+		return `${ value }px`;
+	}
+	return typeof value === 'string' && value !== '' && value !== 'auto'
+		? value
+		: null;
+}
+
+/**
+ * Whether an `aspectRatio` value is one the resize handles wrote: unset, or
+ * the decimal they compute to keep the image's proportions. A ratio picked
+ * from the Aspect ratio control is a whole number or a fraction ("16/9").
+ *
+ * @param value `aspectRatio` attribute value.
+ * @return True when no one chose the ratio.
+ */
+function isComputedAspectRatio( value: any ): boolean {
+	return (
+		value === null ||
+		value === undefined ||
+		/^\d*\.\d+$/.test( String( value ) )
+	);
+}
+
+/**
+ * A URL's file name without its extension or the `-edited` suffix the media
+ * editor gives the copy it saves.
+ *
+ * @param url Image URL.
+ * @return The file's stem and whether it carries the suffix.
+ */
+function imageFileStem( url: string ): { stem: string; isEdited: boolean } {
+	const name = url.split( /[?#]/ )[ 0 ].split( '/' ).pop() ?? '';
+	const base = name.replace( /\.[^.]*$/, '' );
+	const stem = base.replace( /-edited(-\d+)?$/, '' );
+	return { stem, isEdited: stem !== base };
+}
+
+/**
+ * Describe what a suggestion does to an Image block's size and file.
+ *
+ * Dragging a resize handle writes `width`, an `auto` `height` and a
+ * computed `aspectRatio`; cropping or rotating saves a new attachment, so
+ * `id` and `url` change. Listed one by one these read as internals, so each
+ * group is named by what the author did.
+ *
+ * @param operations The suggestion's operations.
+ * @return The descriptions, and the operations they stand for.
+ */
+function describeImageChanges( operations: SuggestionOperation[] ): {
+	descriptions: string[];
+	described: Set< SuggestionOperation >;
+} {
+	const descriptions: string[] = [];
+	const described = new Set< SuggestionOperation >();
+	const find = ( attribute: string ) =>
+		operations.find(
+			( op ) => op?.type === 'attribute-set' && op.attribute === attribute
+		);
+
+	const urlOp = find( 'url' );
+	if (
+		urlOp &&
+		typeof urlOp.before === 'string' &&
+		typeof urlOp.after === 'string' &&
+		urlOp.before !== '' &&
+		urlOp.after !== ''
+	) {
+		const before = imageFileStem( urlOp.before );
+		const after = imageFileStem( urlOp.after );
+		descriptions.push(
+			after.isEdited && after.stem === before.stem
+				? __( 'image edited' )
+				: __( 'image replaced' )
+		);
+		described.add( urlOp );
+		const idOp = find( 'id' );
+		if ( idOp ) {
+			described.add( idOp );
+		}
+	}
+
+	const widthOp = find( 'width' );
+	const heightOp = find( 'height' );
+	const width = widthOp ? presentImageDimension( widthOp.after ) : null;
+	const height = heightOp ? presentImageDimension( heightOp.after ) : null;
+	let resize: string | null = null;
+	if ( width && height ) {
+		resize = sprintf(
+			/* translators: 1: image width, e.g. "300px". 2: image height, e.g. "200px". */
+			__( 'image resized to %1$s × %2$s' ),
+			width,
+			height
+		);
+	} else if ( width ) {
+		/* translators: %s: image width, e.g. "300px". */
+		resize = sprintf( __( 'image resized to %s wide' ), width );
+	} else if ( height ) {
+		/* translators: %s: image height, e.g. "200px". */
+		resize = sprintf( __( 'image resized to %s tall' ), height );
+	} else if ( widthOp ) {
+		resize = __( 'image reset to its original size' );
+	}
+	if ( resize ) {
+		descriptions.push( resize );
+		const ratioOp = find( 'aspectRatio' );
+		const resizeOps = [
+			widthOp,
+			heightOp,
+			ratioOp &&
+			isComputedAspectRatio( ratioOp.before ) &&
+			isComputedAspectRatio( ratioOp.after )
+				? ratioOp
+				: undefined,
+		];
+		for ( const op of resizeOps ) {
+			if ( op ) {
+				described.add( op );
+			}
+		}
+	}
+
+	return { descriptions, described };
+}
+
+/**
  * Describe a run of whitespace in words instead of quoting it.
  *
  * A quoted whitespace run is invisible in the sidebar - HTML collapses it, so
@@ -693,14 +834,15 @@ function ellipsize( text: string, max: number = SUMMARY_MAX_CHARS ): string {
  * inline suggestion that adds or removes literal spaces (e.g. a single typed
  * space) is shown as-is rather than reduced to an empty quote.
  *
- * @param text Literal marker text.
+ * @param text  Literal marker text.
+ * @param [max] Length cap; defaults to `SUMMARY_MAX_CHARS`.
  * @return The text, truncated with an ellipsis when too long.
  */
-function clampText( text: string ): string {
-	if ( text.length <= SUMMARY_MAX_CHARS ) {
+function clampText( text: string, max: number = SUMMARY_MAX_CHARS ): string {
+	if ( text.length <= max ) {
 		return text;
 	}
-	return `${ text.slice( 0, SUMMARY_MAX_CHARS - 1 ) }…`;
+	return `${ text.slice( 0, max - 1 ) }…`;
 }
 
 /**
@@ -785,14 +927,15 @@ function changedRuns(
  */
 function textDelta(
 	before: string,
-	after: string
+	after: string,
+	max: number = SUMMARY_MAX_CHARS
 ): { inserted: string; deleted: string } {
 	const segments = wordDiff( before, after );
 	const inserted = changedRuns( segments, 'insert' ).join( RUN_GAP );
 	const deleted = changedRuns( segments, 'delete' ).join( RUN_GAP );
 	return {
-		inserted: inserted.trim() ? ellipsize( inserted ) : '',
-		deleted: deleted.trim() ? ellipsize( deleted ) : '',
+		inserted: inserted.trim() ? ellipsize( inserted, max ) : '',
+		deleted: deleted.trim() ? ellipsize( deleted, max ) : '',
 	};
 }
 
@@ -818,15 +961,32 @@ function isTextLike( value: any ): boolean {
  * attribute changes are collapsed into a single `Change:` line listing the
  * touched settings.
  *
- * @param operations Operations.
+ * Quoted text is capped so a long edit stays a one-or-two line precis; pass
+ * `truncate: false` for the uncapped wording behind a "Show more" toggle. Both
+ * calls return the same lines in the same order, only the quotes differ.
+ *
+ * @param operations        Operations.
+ * @param options           Options.
+ * @param options.truncate  Whether to cap quoted text. Defaults to true.
+ * @param options.blockName Name of the block the operations change.
  * @return Rendered lines.
  */
 export function summarizeOperations(
-	operations: SuggestionOperation[] | null | undefined
+	operations: SuggestionOperation[] | null | undefined,
+	{
+		truncate = true,
+		blockName,
+	}: {
+		truncate?: boolean;
+		blockName?: string;
+	} = {}
 ): Array< { label: string; value: string } > {
 	if ( ! Array.isArray( operations ) || operations.length === 0 ) {
 		return [];
 	}
+
+	const textMax = truncate ? SUMMARY_MAX_CHARS : Infinity;
+	const sideMax = truncate ? REPLACE_SIDE_MAX_CHARS : Infinity;
 
 	const lines: Array< { label: string; value: string } > = [];
 	const attributeLabels: string[] = [];
@@ -835,7 +995,16 @@ export function summarizeOperations(
 	const linkUrls: string[] = [];
 	const linkChanges: string[] = [];
 
+	const imageChanges =
+		blockName === 'core/image' ? describeImageChanges( operations ) : null;
+	if ( imageChanges ) {
+		attributeLabels.push( ...imageChanges.descriptions );
+	}
+
 	for ( const op of operations ) {
+		if ( imageChanges?.described.has( op ) ) {
+			continue;
+		}
 		if ( op.type === 'block-remove' ) {
 			lines.push( {
 				label: __( 'Remove block:' ),
@@ -893,12 +1062,64 @@ export function summarizeOperations(
 				}
 				continue;
 			}
+			/*
+			 * Formatting an addition arrived with is part of that
+			 * proposal, so it is named beside the text.
+			 */
+			if ( isTextLike( op.text ) && op.textAfterHTML ) {
+				const { added } = diffInlineFormats(
+					op.textBeforeHTML ?? '',
+					op.textAfterHTML
+				);
+				if ( added.length > 0 ) {
+					addedFormats.push( ...added );
+					if ( added.includes( INLINE_FORMAT_TAG_LABELS.a ) ) {
+						linkUrls.push( ...linkTargets( op.textAfterHTML ) );
+					}
+				}
+			}
+			/*
+			 * A type-over is one note owning both runs: quote the replaced
+			 * text and its replacement on one line, the way the word-diff
+			 * path reports a rewrite. Either side can be empty once the
+			 * author backspaced their new text away (or on a marker edited
+			 * away), which leaves a plain Add:/Delete:.
+			 */
+			if ( op.suggestionType === 'replace' ) {
+				const added = isTextLike( op.text ) ? op.text : '';
+				const removed = isTextLike( op.deletedText )
+					? op.deletedText
+					: '';
+				if ( added && removed ) {
+					lines.push( {
+						label: __( 'Replace:' ),
+						value: sprintf(
+							/* translators: 1: text being replaced. 2: proposed replacement text. */
+							__( '%1$s → %2$s' ),
+							presentText( clampText( removed, sideMax ) ),
+							presentText( clampText( added, sideMax ) )
+						),
+					} );
+				} else if ( added || removed ) {
+					lines.push( {
+						label: added ? __( 'Add:' ) : __( 'Delete:' ),
+						value: presentText(
+							clampText( added || removed, textMax )
+						),
+					} );
+				} else {
+					attributeLabels.push( attributeLabel( op.attribute ) );
+				}
+				continue;
+			}
 			// The marker stores the proposed text verbatim, so render it as-is
 			// — including pure-whitespace edits such as a typed space — instead
 			// of collapsing it the way the word-diff path does. Only fall back
 			// to the attribute label when no text resolved (marker edited away),
 			// signalled by a non-string or empty `op.text`.
-			const text = isTextLike( op.text ) ? clampText( op.text ) : '';
+			const text = isTextLike( op.text )
+				? clampText( op.text, textMax )
+				: '';
 			if ( text === '' ) {
 				attributeLabels.push( attributeLabel( op.attribute ) );
 				continue;
@@ -931,7 +1152,7 @@ export function summarizeOperations(
 			if ( afterName && afterName !== beforeName ) {
 				lines.push( {
 					label: __( 'Rename block:' ),
-					value: `“${ ellipsize( afterName ) }”`,
+					value: `“${ ellipsize( afterName, textMax ) }”`,
 				} );
 			} else if ( beforeName && ! afterName ) {
 				lines.push( {
@@ -939,7 +1160,7 @@ export function summarizeOperations(
 					value: sprintf(
 						/* translators: %s: the block's current custom name. */
 						__( 'reset “%s” to the default name' ),
-						ellipsize( beforeName )
+						ellipsize( beforeName, textMax )
 					),
 				} );
 			} else {
@@ -1022,7 +1243,11 @@ export function summarizeOperations(
 			continue;
 		}
 
-		const { inserted, deleted } = textDelta( beforeText, afterText );
+		const { inserted, deleted } = textDelta(
+			beforeText,
+			afterText,
+			textMax
+		);
 		/*
 		 * An edit that both removes and inserts is one change, not two. Two
 		 * lines read as an unrelated delete plus re-add — a paragraph merged
@@ -1035,8 +1260,8 @@ export function summarizeOperations(
 				value: sprintf(
 					/* translators: 1: text being replaced. 2: proposed replacement text. */
 					__( '%1$s → %2$s' ),
-					presentText( ellipsize( deleted, REPLACE_SIDE_MAX_CHARS ) ),
-					presentText( ellipsize( inserted, REPLACE_SIDE_MAX_CHARS ) )
+					presentText( ellipsize( deleted, sideMax ) ),
+					presentText( ellipsize( inserted, sideMax ) )
 				),
 			} );
 		} else if ( inserted ) {
@@ -1106,22 +1331,44 @@ export function summarizeOperations(
  * Compact sidebar summary of a suggestion — "Add: …", "Delete: …",
  * "Change: …". Designed to mirror a Google Docs-style review note.
  *
+ * Quotes are capped so the card stays compact. When a cap cut anything, a
+ * "Show more" toggle swaps in the full wording: the collapsed text is cut,
+ * not clipped with CSS, so what the toggle hides is hidden from assistive
+ * technology too, and focus stays on the toggle across the swap.
+ *
  * @param props            Props.
  * @param props.operations Operations to summarize.
+ * @param props.blockName  Name of the block the operations change.
  */
 export default function SuggestionSummary( {
 	operations,
+	blockName,
 }: {
 	operations: SuggestionOperation[];
+	blockName?: string;
 } ) {
-	const lines = useMemo(
-		() => summarizeOperations( operations ),
-		[ operations ]
+	const [ isExpanded, setIsExpanded ] = useState( false );
+	const summaryId = useInstanceId(
+		SuggestionSummary,
+		'editor-collab-sidebar-panel__suggestion-summary'
 	);
-
+	const lines = useMemo(
+		() => summarizeOperations( operations, { blockName } ),
+		[ operations, blockName ]
+	);
+	const fullLines = useMemo(
+		() => summarizeOperations( operations, { truncate: false, blockName } ),
+		[ operations, blockName ]
+	);
 	if ( lines.length === 0 ) {
 		return null;
 	}
+
+	const isTruncated = lines.some(
+		( line, index ) => line.value !== fullLines[ index ]?.value
+	);
+
+	const shownLines = isTruncated && isExpanded ? fullLines : lines;
 
 	return (
 		<Stack
@@ -1129,11 +1376,33 @@ export default function SuggestionSummary( {
 			gap="xs"
 			className="editor-collab-sidebar-panel__suggestion-summary"
 		>
-			{ lines.map( ( line, index ) => (
-				<Text key={ index } variant="body-md">
-					<strong>{ line.label }</strong> <em>{ line.value }</em>
-				</Text>
-			) ) }
+			<Stack direction="column" gap="xs" id={ summaryId }>
+				{ shownLines.map( ( line, index ) => (
+					<Text key={ index } variant="body-md">
+						<strong>{ line.label }</strong> <em>{ line.value }</em>
+					</Text>
+				) ) }
+			</Stack>
+			{ isTruncated && (
+				<UIButton
+					className="editor-collab-sidebar-panel__show-more-button"
+					variant="unstyled"
+					size="small"
+					aria-expanded={ isExpanded }
+					aria-controls={ summaryId }
+					onClick={ ( event ) => {
+						/*
+						 * A click that reaches the thread selects it, and
+						 * selecting moves focus to the thread, which would
+						 * pull focus off the toggle the user just pressed.
+						 */
+						event.stopPropagation();
+						setIsExpanded( ! isExpanded );
+					} }
+				>
+					{ isExpanded ? __( 'Show less' ) : __( 'Show more' ) }
+				</UIButton>
+			) }
 		</Stack>
 	);
 }
