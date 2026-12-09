@@ -144,8 +144,7 @@ function Edit( {
 			);
 
 			function onKeyDown( event: KeyboardEvent ) {
-				// Keep Left and Right for editing the label without letting
-				// WritingFlow move the caret into a different vertical tab.
+				// Keep Left/Right inside vertical tab labels instead of jumping tabs.
 				if (
 					isVertical &&
 					( event.key === 'ArrowLeft' ||

@@ -1,9 +1,7 @@
 .wp-block-tabs {
 	box-sizing: border-box;
 
-	// Floats use their content to determine the width (classic editor themes
-	// place data-align on the wrapper). Keep stacked so inline-size
-	// containment doesn't change that width.
+	// Keep floats stacked (data-align in classic editors) so containment doesn't alter width.
 	&.is-tab-placement-beside:where(:not(.alignleft, .alignright, [data-align="left"] > *, [data-align="right"] > *)) {
 		container: tabs / inline-size;
 		// Give Tabs a starting width in Rows while allowing them to shrink.

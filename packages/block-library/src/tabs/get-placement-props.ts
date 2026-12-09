@@ -7,8 +7,7 @@ export default function getPlacementProps( attributes: TabsAttributes ) {
 		return {};
 	}
 
-	// Flow layout applies block spacing as a vertical margin. Pass the same
-	// value to the panels for use as inline spacing in the side-by-side layout.
+	// Flow layout renders blockGap as vertical margin; forward it as inline gap.
 	const blockGap = attributes.style?.spacing?.blockGap;
 	const gapValue = typeof blockGap === 'object' ? blockGap?.top : blockGap;
 	const gap = getSpacingPresetCssVar( gapValue === 0 ? '0px' : gapValue );
