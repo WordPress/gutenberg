@@ -164,7 +164,7 @@ describe( 'Link', () => {
 			).toHaveAttribute( 'target', 'wp-preview-123' );
 		} );
 
-		it.each( [ '_self', '_parent', '_top', '_SELF' ] )(
+		it.each( [ '', '_self', '_parent', '_top', '_SELF' ] )(
 			'lets target="%s" remove the new tab notice',
 			( target ) => {
 				render(
@@ -202,7 +202,6 @@ describe( 'Link', () => {
 			expect(
 				screen.getByRole( 'link', {
 					name: 'WordPress docs',
-					// TODO: jsdom-only description; browsers separate the notice with a space.
 					description: 'Read the handbook. (opens in a new tab)',
 				} )
 			).toBeVisible();
@@ -225,6 +224,55 @@ describe( 'Link', () => {
 			expect(
 				screen.getByRole( 'link', {
 					name: 'WordPress docs',
+					description: '(opens in a new tab)',
+				} )
+			).toBeVisible();
+		} );
+
+		it.each( [
+			[ 'aria-description', { 'aria-description': 'PDF, 8 MB' } ],
+			[ 'title', { title: 'PDF, 8 MB' } ],
+		] )(
+			'keeps the description from %s together with the new tab notice',
+			( _, descriptionProps ) => {
+				render(
+					<Link
+						href="https://example.com"
+						aria-label="WordPress docs"
+						openInNewTab
+						{ ...descriptionProps }
+					>
+						Docs
+					</Link>
+				);
+
+				expect(
+					screen.getByRole( 'link', {
+						name: 'WordPress docs',
+						description: 'PDF, 8 MB (opens in a new tab)',
+					} )
+				).toBeVisible();
+			}
+		);
+
+		it( 'does not repeat the notice in a name that includes the link content', () => {
+			render(
+				<>
+					<Link
+						id="docs"
+						href="https://example.com"
+						aria-labelledby="docs extra"
+						openInNewTab
+					>
+						Docs
+					</Link>
+					<span id="extra">for developers</span>
+				</>
+			);
+
+			expect(
+				screen.getByRole( 'link', {
+					name: 'Docs for developers',
 					description: '(opens in a new tab)',
 				} )
 			).toBeVisible();

@@ -7,8 +7,8 @@ export interface LinkProps extends Omit< ComponentProps< 'a' >, 'target' > {
 	 * indicator and accessible new-tab notice.
 	 *
 	 * When both `target` and `openInNewTab` are set, `target` determines the
-	 * browsing context. `"_self"`, `"_parent"`, and `"_top"` never open a new
-	 * tab, so they also remove the indicator and notice.
+	 * browsing context. An empty target, `"_self"`, `"_parent"`, and `"_top"`
+	 * never open a new tab, so they also remove the indicator and notice.
 	 */
 	target?: ComponentProps< 'a' >[ 'target' ];
 
