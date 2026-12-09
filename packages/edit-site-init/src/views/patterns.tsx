@@ -408,9 +408,12 @@ export function PatternsView() {
 						) }
 					</div>
 					{ partRows.length > 0 && (
-						<section aria-labelledby={ partsHeadingId }>
+						<section
+							className={ styles.group }
+							aria-labelledby={ partsHeadingId }
+						>
 							<Text
-								variant="heading-sm"
+								variant="body-md"
 								className={ styles[ 'group-heading' ] }
 								render={ <h3 id={ partsHeadingId } /> }
 							>
@@ -464,9 +467,12 @@ export function PatternsView() {
 						</section>
 					) }
 					{ patternRows.length > 0 && (
-						<section aria-labelledby={ patternsHeadingId }>
+						<section
+							className={ styles.group }
+							aria-labelledby={ patternsHeadingId }
+						>
 							<Text
-								variant="heading-sm"
+								variant="body-md"
 								className={ styles[ 'group-heading' ] }
 								render={ <h3 id={ patternsHeadingId } /> }
 							>
