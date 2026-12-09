@@ -28,12 +28,16 @@ const { selectors, actions, registry } = vi.hoisted( () => {
 	};
 } );
 
-vi.mock( '@wordpress/data', async ( importOriginal ) => ( {
-	...( await importOriginal() ),
-	useSelect: ( callback: ( select: () => typeof selectors ) => unknown ) =>
-		callback( () => selectors ),
-	useRegistry: () => registry,
-} ) );
+vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => {
+	const actual = await importOriginal();
+	return {
+		...actual,
+		useSelect: (
+			callback: ( select: () => typeof selectors ) => unknown
+		) => callback( () => selectors ),
+		useRegistry: () => registry,
+	} as unknown as typeof actual;
+} );
 
 vi.mock( import( '../../../lock-unlock' ), async ( importOriginal ) => {
 	const original = await importOriginal();
