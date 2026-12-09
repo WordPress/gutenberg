@@ -1679,6 +1679,66 @@ describe( 'useBlockSync hook', () => {
 				}
 			);
 
+			// A value is where one edit ended and where the next one
+			// started: a redo to it goes to the first, an undo back to it to
+			// the second.
+			it( 'puts the caret where the redone edit ended, not where the next one started', () => {
+				const original = [ paragraph( 'p', 1 ), paragraph( 'q', 1 ) ];
+				const { registry, sync, cloneOf, undo, select, entity } =
+					renderCopies( [ 'copy-a' ], original );
+				const syncOrder = [ 'copy-a' ];
+				sync( syncOrder );
+				const { selectionChange, updateBlockAttributes } =
+					registry.dispatch( blockEditorStore );
+				const typeIn = ( index: number ) => {
+					selectionChange( cloneOf( 'copy-a', index ), 'foo', 1, 1 );
+					registry.batch( () => {
+						updateBlockAttributes( cloneOf( 'copy-a', index ), {
+							foo: 2,
+						} );
+						selectionChange(
+							cloneOf( 'copy-a', index ),
+							'foo',
+							2,
+							2
+						);
+					} );
+					sync( syncOrder );
+					return entity.blocks;
+				};
+				const recordedCaret = (
+					clientId: string,
+					offset: number
+				) => ( {
+					selectionStart: caret( clientId, offset ),
+					selectionEnd: caret( clientId, offset ),
+				} );
+
+				// Type in the first paragraph, then in the second.
+				const typedFirst = typeIn( 0 );
+				const typedSecond = typeIn( 1 );
+
+				// Undo both: each puts the caret where its edit started.
+				undo( typedFirst, recordedCaret( 'q', 1 ), syncOrder );
+				expect( select().getSelectionStart() ).toEqual(
+					caret( cloneOf( 'copy-a', 1 ), 1 )
+				);
+				undo( original, recordedCaret( 'p', 1 ), syncOrder );
+				expect( select().getSelectionStart() ).toEqual(
+					caret( cloneOf( 'copy-a', 0 ), 1 )
+				);
+
+				// Redo both: each puts the caret where its edit ended.
+				undo( typedFirst, recordedCaret( 'p', 2 ), syncOrder );
+				expect( select().getSelectionStart() ).toEqual(
+					caret( cloneOf( 'copy-a', 0 ), 2 )
+				);
+				undo( typedSecond, recordedCaret( 'q', 2 ), syncOrder );
+				expect( select().getSelectionStart() ).toEqual(
+					caret( cloneOf( 'copy-a', 1 ), 2 )
+				);
+			} );
+
 			it( 'leaves the caret alone when another copy mirrors a keystroke late', () => {
 				const original = [ paragraph( 'p', 1 ) ];
 				const { registry, sync, cloneOf, select, entity, update } =
