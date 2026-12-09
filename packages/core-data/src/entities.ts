@@ -11,6 +11,7 @@ import {
 	POST_META_KEY_FOR_CRDT_DOC_PERSISTENCE,
 	taxonomySyncConfig,
 } from './utils/crdt';
+import getRecordPathKey from './utils/get-record-path-key';
 import type { Post } from './entity-types/post';
 import type { EntityConfigLoader, RestTypeDescription } from './private-types';
 import type { EntityConfig, TransientEditConfig } from './types';
@@ -405,11 +406,11 @@ async function loadPostTypeEntities(): Promise< Array< EntityConfig > > {
 			// paginates.
 			supportsPagination: ! isTemplate,
 			getRevisionsUrl: ( parentId, revisionId ) =>
-				`/${ namespace }/${
-					postType.rest_base
-				}/${ parentId }/revisions${
-					revisionId ? '/' + revisionId : ''
-				}`,
+				`/${ namespace }/${ postType.rest_base }/${ getRecordPathKey(
+					'postType',
+					name,
+					parentId
+				) }/revisions${ revisionId ? '/' + revisionId : '' }`,
 			revisionKey: isTemplate ? 'wp_id' : DEFAULT_ENTITY_KEY,
 		};
 

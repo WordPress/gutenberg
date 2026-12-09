@@ -9,6 +9,7 @@
 
 ### Bug Fixes
 
+-   Fix saving templates and template parts behind servers that redirect double slashes in the URL ([#40973](https://github.com/WordPress/gutenberg/issues/40973)).
 -   `getEntityRecord`: Don't request the entity configs when no entity name is given, such as when a Cover block outside a post reads the featured image ([#87388](https://github.com/WordPress/gutenberg/pull/87388)).
 
 ## 9.3.0 (2026-12-02)
