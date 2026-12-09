@@ -382,7 +382,7 @@ class Gutenberg_REST_Attachments_Controller extends WP_REST_Attachments_Controll
 		 * very next step would have treated as an ordinary still.
 		 *
 		 * Core's wp_is_heic_image_mime_type() covers exactly this list, but it
-		 * only exists in WordPress 7.1 and later, and this plugin supports 6.9.
+		 * only exists in WordPress 7.1 and later, and this plugin supports 7.0.
 		 */
 		if ( ! $bypass_mime_check ) {
 			$heic_mime_types = array(

@@ -536,7 +536,7 @@ export default function Image( {
 	 *
 	 * An animated GIF is deliberately not converted here: it already animates
 	 * as an image, so its Video block is offered through the block switcher
-	 * instead (see transforms.js).
+	 * instead (see transforms.ts).
 	 */
 	useEffect( () => {
 		if (

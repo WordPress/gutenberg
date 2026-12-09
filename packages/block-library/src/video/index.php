@@ -126,7 +126,7 @@ function render_block_core_video( array $attributes, string $content ): string {
  * attributes, because these are all `source: attribute` values: they live on
  * the saved VIDEO tag, and the copy in $attributes holds only defaults.
  *
- * @since 6.9.0
+ * @since 7.3.0
  *
  * @param array                 $metadata Attachment metadata for the block's image.
  * @param WP_HTML_Tag_Processor $p        Processor positioned on the VIDEO tag.
