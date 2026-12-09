@@ -34,7 +34,7 @@ const meta: Meta< typeof Item.Group > = {
 		'Item.LinkRow': Item.LinkRow,
 		'Item.ButtonRow': Item.ButtonRow,
 		'Item.ContentRow': Item.ContentRow,
-		'Item.Media': Item.Media,
+		'Item.Visual': Item.Visual,
 		'Item.Label': Item.Label,
 		'Item.Description': Item.Description,
 		'Item.Meta': Item.Meta,
@@ -61,9 +61,9 @@ export const Default: Story = {
 		'aria-label': 'Settings',
 		children: [
 			<Item.LinkRow href="#users" key="users">
-				<Item.Media>
+				<Item.Visual>
 					<Icon icon={ people } />
-				</Item.Media>
+				</Item.Visual>
 				<Item.Label>Users</Item.Label>
 				<Item.Description>
 					Choose who can access your site, and what they can do.
@@ -74,9 +74,9 @@ export const Default: Story = {
 				<Item.Chevron />
 			</Item.LinkRow>,
 			<Item.LinkRow href="#general" key="general">
-				<Item.Media>
+				<Item.Visual>
 					<Icon icon={ cog } />
-				</Item.Media>
+				</Item.Visual>
 				<Item.Label>General</Item.Label>
 				<Item.Description>
 					Site title, tagline, language, and time zone.
@@ -140,9 +140,9 @@ export const ButtonRowWithActions: Story = {
 		density: 'compact',
 		children: [
 			<Item.ButtonRow onClick={ () => {} } key="color">
-				<Item.Media>
+				<Item.Visual>
 					<Icon icon={ color } />
-				</Item.Media>
+				</Item.Visual>
 				<Item.Label>Color</Item.Label>
 				<Item.Meta>#3858e9</Item.Meta>
 				<Item.Actions>
@@ -277,9 +277,9 @@ export const WithOverflowMenu: Story = {
 			},
 		].map( ( service ) => (
 			<Item.LinkRow href={ `#${ service.key }` } key={ service.key }>
-				<Item.Media>
+				<Item.Visual>
 					<Icon icon={ service.icon } />
-				</Item.Media>
+				</Item.Visual>
 				<Item.Label>{ service.name }</Item.Label>
 				<Item.Description>{ service.description }</Item.Description>
 				<Item.Meta>
@@ -347,9 +347,9 @@ export const InsideACollapsibleCard: Story = {
 				<Card.FullBleed>
 					<Item.Group aria-labelledby="item-story-site">
 						<Item.LinkRow href="#privacy">
-							<Item.Media>
+							<Item.Visual>
 								<Icon icon={ lock } />
-							</Item.Media>
+							</Item.Visual>
 							<Item.Label>Privacy</Item.Label>
 							<Item.Description>
 								Choose who can see your site.
@@ -357,9 +357,9 @@ export const InsideACollapsibleCard: Story = {
 							<Item.Chevron />
 						</Item.LinkRow>
 						<Item.LinkRow href="#discussion">
-							<Item.Media>
+							<Item.Visual>
 								<Icon icon={ comment } />
-							</Item.Media>
+							</Item.Visual>
 							<Item.Label>Discussion</Item.Label>
 							<Item.Description>
 								Comments, pingbacks and moderation.
@@ -378,9 +378,9 @@ export const InsideACollapsibleCard: Story = {
 				<Card.FullBleed>
 					<Item.Group aria-labelledby="item-story-content">
 						<Item.LinkRow href="#writing">
-							<Item.Media>
+							<Item.Visual>
 								<Icon icon={ post } />
-							</Item.Media>
+							</Item.Visual>
 							<Item.Label>Writing</Item.Label>
 							<Item.Description>
 								Default category and post format.
@@ -388,9 +388,9 @@ export const InsideACollapsibleCard: Story = {
 							<Item.Chevron />
 						</Item.LinkRow>
 						<Item.LinkRow href="#media">
-							<Item.Media>
+							<Item.Visual>
 								<Icon icon={ image } />
-							</Item.Media>
+							</Item.Visual>
 							<Item.Label>Media</Item.Label>
 							<Item.Description>
 								Image sizes and upload folders.
@@ -412,9 +412,9 @@ export const InsideACollapsibleCard: Story = {
 export const Standalone: StoryObj< typeof Item.LinkRow > = {
 	render: ( args ) => (
 		<Item.LinkRow { ...args }>
-			<Item.Media>
+			<Item.Visual>
 				<Icon icon={ download } />
-			</Item.Media>
+			</Item.Visual>
 			<Item.Label>Export</Item.Label>
 			<Item.Description>
 				Download your posts, pages, and media.

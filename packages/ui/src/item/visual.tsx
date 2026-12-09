@@ -3,13 +3,13 @@ import clsx from 'clsx';
 import { forwardRef } from '@wordpress/element';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
 import styles from './style.module.css';
-import type { MediaProps } from './types';
+import type { VisualProps } from './types';
 
 /**
  * A leading icon, thumbnail or swatch. Assistive technology skips it.
  */
-export const Media = forwardRef< HTMLSpanElement, MediaProps >(
-	function ItemMedia( { render, ...props }, ref ) {
+export const Visual = forwardRef< HTMLSpanElement, VisualProps >(
+	function ItemVisual( { render, ...props }, ref ) {
 		return useRender( {
 			defaultTagName: 'span',
 			render,
@@ -17,7 +17,7 @@ export const Media = forwardRef< HTMLSpanElement, MediaProps >(
 			props: mergeProps< 'span' >(
 				{
 					'aria-hidden': true,
-					className: clsx( defenseStyles.span, styles.media ),
+					className: clsx( defenseStyles.span, styles.visual ),
 				},
 				props
 			),
@@ -25,4 +25,4 @@ export const Media = forwardRef< HTMLSpanElement, MediaProps >(
 	}
 );
 
-Media.displayName = 'Item.Media';
+Visual.displayName = 'Item.Visual';

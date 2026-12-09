@@ -62,7 +62,7 @@ it( 'covers only its own row with the link of the row', async () => {
 	).not.toBe( 'absolute' );
 } );
 
-it( 'keeps the media and the label in place inside an admin tree item', async () => {
+it( 'keeps the visual and the label in place inside an admin tree item', async () => {
 	await render(
 		<>
 			<style>
@@ -74,17 +74,17 @@ it( 'keeps the media and the label in place inside an admin tree item', async ()
 			<div role="tree">
 				<div role="treeitem" aria-selected="false">
 					<Item.LinkRow href="/inside">
-						<Item.Media data-testid="inside-media">
+						<Item.Visual data-testid="inside-visual">
 							<svg width="24" height="24" />
-						</Item.Media>
+						</Item.Visual>
 						<Item.Label>Inside</Item.Label>
 					</Item.LinkRow>
 				</div>
 			</div>
 			<Item.LinkRow href="/outside">
-				<Item.Media data-testid="outside-media">
+				<Item.Visual data-testid="outside-visual">
 					<svg width="24" height="24" />
-				</Item.Media>
+				</Item.Visual>
 				<Item.Label>Outside</Item.Label>
 			</Item.LinkRow>
 		</>
@@ -93,8 +93,8 @@ it( 'keeps the media and the label in place inside an admin tree item', async ()
 	for ( const [ inside, outside ] of [
 		[ screen.getByText( 'Inside' ), screen.getByText( 'Outside' ) ],
 		[
-			screen.getByTestId( 'inside-media' ),
-			screen.getByTestId( 'outside-media' ),
+			screen.getByTestId( 'inside-visual' ),
+			screen.getByTestId( 'outside-visual' ),
 		],
 	] ) {
 		const actual = getComputedStyle( inside );

@@ -151,7 +151,7 @@
 		}
 
 		.is-activatable,
-		.is-activatable > :is(.media, .label, .description, .meta, .chevron) {
+		.is-activatable > :is(.visual, .label, .description, .meta, .chevron) {
 			@media not (prefers-reduced-motion) {
 				transition-property: background-color, color;
 				transition-duration: var(--wpds-motion-duration-sm);
@@ -181,7 +181,7 @@
 		 * link or button of the row, even when it holds an element with a
 		 * positive `z-index` of its own.
 		 */
-		.media,
+		.visual,
 		.label,
 		.description,
 		.meta,
@@ -197,11 +197,11 @@
 		}
 
 		/*
-		 * The media and the label of a link or button row are hidden spans,
+		 * The visual and the label of a link or button row are hidden spans,
 		 * which the admin tree styles would take for Dashicons. The span
 		 * defense restores the values below in an admin tree item.
 		 */
-		.media {
+		.visual {
 			--_gcd-span-display: inline-flex;
 
 			grid-column: 1;
@@ -235,12 +235,12 @@
 		 * The other parts of a link or button row darken with the hover
 		 * tint, so the description keeps its contrast.
 		 */
-		.is-activatable > :is(.media, .description, .chevron) {
+		.is-activatable > :is(.visual, .description, .chevron) {
 			color: var(--wpds-color-foreground-interactive-neutral-weak);
 		}
 
-		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.media, .description, .chevron),
-		.is-activatable:has(> .surface[data-popup-open]) > :is(.media, .description, .chevron) {
+		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.visual, .description, .chevron),
+		.is-activatable:has(> .surface[data-popup-open]) > :is(.visual, .description, .chevron) {
 			color: var(--wpds-color-foreground-interactive-neutral-weak-active);
 		}
 
@@ -262,7 +262,7 @@
 			}
 		}
 
-		.row:has(> .surface:is([data-disabled], :disabled)) > :is(.media, .label, .description, .meta, .chevron) {
+		.row:has(> .surface:is([data-disabled], :disabled)) > :is(.visual, .label, .description, .meta, .chevron) {
 			color: var(--wpds-color-foreground-interactive-neutral-disabled);
 
 			/*

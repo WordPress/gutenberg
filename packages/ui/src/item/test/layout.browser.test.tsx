@@ -128,9 +128,9 @@ describe( 'Item layout', () => {
 		await render(
 			<div dir="rtl">
 				<Item.ButtonRow onClick={ () => {} }>
-					<Item.Media>
+					<Item.Visual>
 						<span
-							data-testid="media"
+							data-testid="visual"
 							style={ {
 								display: 'inline-block',
 								width: 32,
@@ -140,7 +140,7 @@ describe( 'Item layout', () => {
 								zIndex: 2,
 							} }
 						/>
-					</Item.Media>
+					</Item.Visual>
 					<Item.Label>Color</Item.Label>
 					<Item.Chevron data-testid="chevron" />
 				</Item.ButtonRow>
@@ -150,11 +150,11 @@ describe( 'Item layout', () => {
 		const row = screen.getByRole( 'button', { name: 'Color' } );
 
 		// The chevron is mirrored with a transform in right-to-left, and
-		// the media holds a positioned element.
+		// the visual holds a positioned element.
 		expect( elementAtCenterOf( screen.getByTestId( 'chevron' ) ) ).toBe(
 			row
 		);
-		expect( elementAtCenterOf( screen.getByTestId( 'media' ) ) ).toBe(
+		expect( elementAtCenterOf( screen.getByTestId( 'visual' ) ) ).toBe(
 			row
 		);
 	} );
@@ -243,11 +243,11 @@ describe( 'Item layout', () => {
 		);
 	} );
 
-	it( 'keeps wide actions in a narrow row that has media', async () => {
+	it( 'keeps wide actions in a narrow row that has a visual', async () => {
 		await render(
 			<div style={ { width: 240 } }>
 				<Item.ContentRow data-testid="row">
-					<Item.Media>
+					<Item.Visual>
 						<span
 							style={ {
 								display: 'block',
@@ -255,7 +255,7 @@ describe( 'Item layout', () => {
 								height: 24,
 							} }
 						/>
-					</Item.Media>
+					</Item.Visual>
 					<Item.Label>Webhook</Item.Label>
 					<Item.Actions>
 						<Button size="compact" style={ { width: 130 } }>
@@ -400,11 +400,11 @@ describe( 'Item layout', () => {
 	it( 'keeps the label and the description together next to a tall part', async () => {
 		await render(
 			<Item.ContentRow>
-				<Item.Media data-testid="media">
+				<Item.Visual data-testid="visual">
 					<span
 						style={ { display: 'block', width: 64, height: 64 } }
 					/>
-				</Item.Media>
+				</Item.Visual>
 				<Item.Label>Profile photo</Item.Label>
 				<Item.Description>Shown next to your posts.</Item.Description>
 			</Item.ContentRow>
@@ -412,7 +412,7 @@ describe( 'Item layout', () => {
 
 		const label = screen.getByText( 'Profile photo' );
 		const description = screen.getByText( 'Shown next to your posts.' );
-		const media = screen.getByTestId( 'media' );
+		const visual = screen.getByTestId( 'visual' );
 
 		// The description starts right under the label: the only space
 		// between them is the padding of the description.
@@ -421,14 +421,14 @@ describe( 'Item layout', () => {
 			0
 		);
 
-		// The two texts center together against the media.
-		const mediaRect = media.getBoundingClientRect();
+		// The two texts center together against the visual.
+		const visualRect = visual.getBoundingClientRect();
 		const textCenter =
 			( label.getBoundingClientRect().top +
 				description.getBoundingClientRect().bottom ) /
 			2;
 		expect( textCenter ).toBeCloseTo(
-			mediaRect.top + mediaRect.height / 2,
+			visualRect.top + visualRect.height / 2,
 			0
 		);
 	} );

@@ -6,8 +6,8 @@ import { Description } from './description';
 import { Group } from './group';
 import { Label } from './label';
 import { LinkRow } from './link-row';
-import { Media } from './media';
 import { Meta } from './meta';
+import { Visual } from './visual';
 
 export {
 	Actions,
@@ -18,6 +18,6 @@ export {
 	Group,
 	Label,
 	LinkRow,
-	Media,
 	Meta,
+	Visual,
 };

@@ -390,17 +390,17 @@ describe( 'Item', () => {
 		expect( open ).not.toHaveBeenCalled();
 	} );
 
-	it( 'hides the media from assistive technology', () => {
+	it( 'hides the visual from assistive technology', () => {
 		render(
 			<Item.LinkRow href="/zones">
-				<Item.Media data-testid="media">
+				<Item.Visual data-testid="visual">
 					<span>Globe</span>
-				</Item.Media>
+				</Item.Visual>
 				<Item.Label>Zones</Item.Label>
 			</Item.LinkRow>
 		);
 
-		expect( screen.getByTestId( 'media' ) ).toHaveAttribute(
+		expect( screen.getByTestId( 'visual' ) ).toHaveAttribute(
 			'aria-hidden',
 			'true'
 		);

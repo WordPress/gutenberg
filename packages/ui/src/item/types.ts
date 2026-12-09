@@ -142,7 +142,7 @@ export interface ContentRowProps
 	children?: ReactNode;
 }
 
-export interface MediaProps extends ComponentProps< 'span' > {
+export interface VisualProps extends ComponentProps< 'span' > {
 	/**
 	 * An icon, thumbnail or swatch. Assistive technology skips it, so it
 	 * must not carry meaning of its own or hold a control.
