@@ -6,9 +6,8 @@
  * marker and the `metadata.noteId` link both point at a note comment attached
  * to that post's id, so pasting the blocks into a different post produces
  * permanently highlighted text with no note behind it and no Accept/Reject to
- * clear it. `setClipboardBlocks` runs the blocks through the
- * `blockEditor.copiedBlocks` filter, where the suggestion layer unwraps the
- * markers and drops the note link.
+ * clear it. `setClipboardBlocks` runs the blocks through the strip the editor
+ * hands the block editor, which unwraps the markers and drops the note link.
  */
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 

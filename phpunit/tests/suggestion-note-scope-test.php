@@ -496,45 +496,6 @@ class Tests_Suggestion_Note_Scope extends WP_UnitTestCase {
 		$this->assertSame( 'applied', get_comment_meta( $decided, '_wp_suggestion_status', true ) );
 	}
 
-	public function test_a_post_field_write_by_a_user_who_cannot_edit_the_post_leaves_the_decision_provisional() {
-		$post_id = self::factory()->post->create( array( 'post_author' => self::$editor_id ) );
-		wp_set_current_user( self::$editor_id );
-		$note_id = self::factory()->comment->create(
-			array(
-				'comment_post_ID'  => $post_id,
-				'comment_type'     => 'note',
-				'comment_approved' => '0',
-				'user_id'          => self::$editor_id,
-			)
-		);
-		update_comment_meta(
-			$note_id,
-			'_wp_suggestion',
-			wp_json_encode(
-				array(
-					'operations' => array(
-						array(
-							'type'      => 'post-attribute-set',
-							'attribute' => 'title',
-							'after'     => 'Better title',
-						),
-					),
-				)
-			)
-		);
-		update_comment_meta( $note_id, '_wp_suggestion_status', 'rejected-unsaved' );
-
-		wp_set_current_user( self::$subscriber_id );
-		wp_update_post(
-			array(
-				'ID'         => $post_id,
-				'post_title' => 'Changed',
-			)
-		);
-
-		$this->assertSame( 'rejected-unsaved', get_comment_meta( $note_id, '_wp_suggestion_status', true ) );
-	}
-
 	public function test_an_anchor_naming_another_posts_note_is_not_inflated() {
 		// Post B holds a suggested addition, moved onto its note on save.
 		$post_b = self::factory()->post->create( array( 'post_author' => self::$editor_id ) );

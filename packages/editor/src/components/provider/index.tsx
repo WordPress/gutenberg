@@ -63,7 +63,6 @@ import {
 	SuggestionMultiBlockFormatNotice,
 	SuggestionContentReconciler,
 	registerSuggestionOverlayFilter,
-	registerClipboardSuggestionStrip,
 	isSuggestionModeEnabled,
 	MoveGhostsProvider,
 } from '../suggestion-mode';
@@ -92,12 +91,6 @@ if ( isSuggestionModeEnabled() ) {
 // mode, not from a control. Its `edit` selects the note of the marker under
 // the caret. Idempotent, so it's safe globally.
 registerSuggestionFormat( SuggestionFormatEdit );
-
-// Keep suggestion markers, `metadata.suggestion` and `metadata.noteId` off the
-// clipboard. Registered unconditionally for the same reason as the format:
-// content that already carries markers outlives the experiment flag, and a
-// paste into another post has no way to resolve ids from this one.
-registerClipboardSuggestionStrip();
 
 /*
  * With the experiment off the suggestion session (and its block-tree

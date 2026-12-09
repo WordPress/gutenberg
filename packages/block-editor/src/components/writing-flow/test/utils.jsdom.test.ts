@@ -1,5 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { addFilter, removeFilter } from '@wordpress/hooks';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
 	createBlock,
 	registerBlockType,
@@ -7,9 +6,9 @@ import {
 } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { serializeCopiedBlocks } from '../utils';
+import { prepareCopiedBlocksKey } from '../../../store/private-keys';
 
 const BLOCK = 'test/copied-block';
-const FILTER = 'test/serialize-copied-blocks';
 
 beforeAll( () => {
 	registerBlockType( BLOCK, {
@@ -29,12 +28,8 @@ afterAll( () => {
 	unregisterBlockType( BLOCK );
 } );
 
-afterEach( () => {
-	removeFilter( 'blockEditor.copiedBlocks', FILTER );
-} );
-
 describe( 'serializeCopiedBlocks', () => {
-	it( 'serializes the blocks as they are when nothing filters them', () => {
+	it( 'serializes the blocks as they are when no setting prepares them', () => {
 		const block = createBlock( BLOCK, { content: 'a', secret: 'b' } );
 
 		expect( serializeCopiedBlocks( [ block ] ) ).toBe(
@@ -42,16 +37,17 @@ describe( 'serializeCopiedBlocks', () => {
 		);
 	} );
 
-	it( 'serializes what the blockEditor.copiedBlocks filter returns', () => {
-		addFilter( 'blockEditor.copiedBlocks', FILTER, ( blocks: Block[] ) =>
-			blocks.map( ( { attributes, ...block } ) => ( {
-				...block,
-				attributes: { content: attributes.content },
-			} ) )
-		);
+	it( 'serializes what the prepareCopiedBlocks setting returns', () => {
+		const settings = {
+			[ prepareCopiedBlocksKey ]: ( blocks: Block[] ) =>
+				blocks.map( ( { attributes, ...block } ) => ( {
+					...block,
+					attributes: { content: attributes.content },
+				} ) ),
+		};
 		const block = createBlock( BLOCK, { content: 'a', secret: 'b' } );
 
-		expect( serializeCopiedBlocks( [ block ] ) ).toBe(
+		expect( serializeCopiedBlocks( [ block ], settings ) ).toBe(
 			`<!-- wp:${ BLOCK } {"content":"a"} /-->`
 		);
 	} );

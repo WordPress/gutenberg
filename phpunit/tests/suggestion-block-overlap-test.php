@@ -1,9 +1,8 @@
 <?php
 /**
  * Tests for several authors' suggestions on one block: the save pass anchors
- * each suggestion nested on a block's marker by its own note, outdates one a
- * decision left without an anchor, and outdates a post field proposal an
- * accepted one left with nothing to change.
+ * each suggestion nested on a block's marker by its own note, and outdates
+ * one a decision left without an anchor.
  *
  * @group suggestions
  */
@@ -257,32 +256,5 @@ class Tests_Suggestion_Block_Overlap extends WP_UnitTestCase {
 
 		$this->assertSame( 'applied', $this->status_of( $anne ) );
 		$this->assertSame( '', $this->status_of( $bob ) );
-	}
-
-	public function test_a_title_proposal_an_accepted_one_already_holds_becomes_outdated(): void {
-		$post_id = $this->create_post( "<!-- wp:paragraph -->\n<p>Body</p>\n<!-- /wp:paragraph -->" );
-		$title   = static function ( string $after ): array {
-			return array(
-				array(
-					'type'      => 'post-attribute-set',
-					'attribute' => 'title',
-					'after'     => $after,
-				),
-			);
-		};
-		$anne    = $this->create_note( $post_id, $title( 'Better title' ), self::$anne_id, 'applied-unsaved' );
-		$bob     = $this->create_note( $post_id, $title( 'Better title' ), self::$bob_id );
-		$carl    = $this->create_note( $post_id, $title( 'Another title' ), self::$bob_id );
-
-		wp_update_post(
-			array(
-				'ID'         => $post_id,
-				'post_title' => 'Better title',
-			)
-		);
-
-		$this->assertSame( 'applied', $this->status_of( $anne ) );
-		$this->assertSame( 'outdated', $this->status_of( $bob ) );
-		$this->assertSame( '', $this->status_of( $carl ), 'A proposal that still changes the title stays pending.' );
 	}
 }

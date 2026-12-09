@@ -16,11 +16,7 @@ import type { RichTextValue } from '@wordpress/rich-text';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { getBlockTreeVersion } from './block-tree-version';
 import { PENDING_ATTRIBUTES, markerAnchorKeys } from './marker';
-import {
-	findInlineOp,
-	findPostAttributeOps,
-	findStructuralOp,
-} from './operations';
+import { findInlineOp, findStructuralOp } from './operations';
 import { getSuggestionNote } from './suggestion-store';
 import {
 	SUGGESTION_CLASS_PROBE,
@@ -57,7 +53,7 @@ export interface AnchorIndex {
  *
  * @param note Note comment record.
  * @return Anchor descriptor, or null when the note has no anchor in block
- * content (no payload, or a post-field suggestion such as the title).
+ * content (no payload).
  */
 export function describeAnchor( note: any ): SuggestionAnchor | null {
 	const payload = getSuggestionNote( note )?.payload;
@@ -74,9 +70,6 @@ export function describeAnchor( note: any ): SuggestionAnchor | null {
 	const inlineOp = findInlineOp( payload.operations );
 	if ( inlineOp ) {
 		return { kind: 'inline', attribute: inlineOp.attribute };
-	}
-	if ( findPostAttributeOps( payload.operations ).length > 0 ) {
-		return null;
 	}
 	// Attribute-set suggestions: anchored to the proposal on the block's
 	// marker, whatever the marker's type (an attribute edit on a moved

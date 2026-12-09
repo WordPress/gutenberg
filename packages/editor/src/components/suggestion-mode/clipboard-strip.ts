@@ -12,9 +12,9 @@
  *
  * The clipboard is the one route out of the editor that cannot be
  * intercepted at the far end - the paste may land in another site, another
- * app, or a plain text file - so the strip runs on copy, via the
- * `blockEditor.copiedBlocks` filter that `setClipboardBlocks` applies just
- * before serializing.
+ * app, or a plain text file - so the strip runs on copy: the editor hands
+ * `stripSuggestionDataFromBlocks` to the block editor as a private setting,
+ * which `setClipboardBlocks` applies just before serializing.
  *
  * What survives the strip is the text a suggestion wraps, in every marker
  * kind. A `del` run is content that is still in the document, a `format` run
@@ -25,7 +25,6 @@
  * Plain notes share the `metadata.noteId` link and are post-scoped the same
  * way, so their inline `<mark class="wp-note">` markers come off with it.
  */
-import { addFilter } from '@wordpress/hooks';
 import { RichTextData, create, removeFormat } from '@wordpress/rich-text';
 import { stripSuggestionMarkers } from '../inline-suggestions';
 
@@ -187,24 +186,4 @@ export function stripSuggestionDataFromBlocks( blocks: any ): any {
 		return stripped;
 	} );
 	return changed ? next : blocks;
-}
-
-let filterRegistered = false;
-
-/**
- * Register the copy-time strip. Registered for every user rather than behind
- * the Suggestion Mode experiment: content that already holds markers can
- * outlive the flag being switched off, and the filter is a reference-returning
- * no-op for blocks that carry no suggestion state.
- */
-export function registerClipboardSuggestionStrip() {
-	if ( filterRegistered ) {
-		return;
-	}
-	filterRegistered = true;
-	addFilter(
-		'blockEditor.copiedBlocks',
-		'core/editor/strip-suggestions-on-copy',
-		stripSuggestionDataFromBlocks
-	);
 }
