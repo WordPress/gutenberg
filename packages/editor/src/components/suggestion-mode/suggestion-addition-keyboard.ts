@@ -170,6 +170,17 @@ function isVerbatimPlainPaste(
 	// Content copied from another rich text in this editor skips the
 	// sanitizer, matching `RichText`'s own internal-paste shortcut.
 	const isInternal = clipboardData?.getData?.( 'rich-text' ) === 'true';
+	// LaTeX converts to a Math block only outside `INLINE` mode, in the
+	// editor's block-level paste, which runs ahead of `RichText`.
+	if ( ! isInternal ) {
+		const blocks = pasteHandler( { HTML: html, plainText, mode: 'AUTO' } );
+		if (
+			Array.isArray( blocks ) &&
+			blocks.some( ( block ) => block.name === 'core/math' )
+		) {
+			return false;
+		}
+	}
 	const content = isInternal
 		? html
 		: pasteHandler( { HTML: html, plainText, mode: 'INLINE' } );
