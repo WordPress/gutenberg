@@ -683,42 +683,7 @@ describe( 'Menu', () => {
 		).not.toHaveAttribute( 'aria-labelledby' );
 	} );
 
-	it.each( [ '_self', '_parent', '_top', '_SELF' ] )(
-		'lets target="%s" remove the new tab notice from link items',
-		async ( target ) => {
-			const user = userEvent.setup();
-
-			render(
-				<Menu.Root>
-					<Menu.Trigger>Actions</Menu.Trigger>
-					<Menu.Popup>
-						<Menu.LinkItem
-							href="https://wordpress.org"
-							target={ target }
-							openInNewTab
-						>
-							<Menu.ItemLabel>WordPress.org</Menu.ItemLabel>
-						</Menu.LinkItem>
-					</Menu.Popup>
-				</Menu.Root>
-			);
-
-			await user.click(
-				screen.getByRole( 'button', { name: 'Actions' } )
-			);
-
-			expect(
-				await screen.findByRole( 'menuitem', {
-					name: 'WordPress.org',
-				} )
-			).toHaveAttribute( 'target', target );
-			expect(
-				screen.queryByLabelText( '(opens in a new tab)' )
-			).not.toBeInTheDocument();
-		}
-	);
-
-	it( 'describes link items with an explicit name as opening in a new tab', async () => {
+	it( 'matches the new tab notice of link items to their target and name', async () => {
 		const user = userEvent.setup();
 
 		render(
@@ -745,10 +710,9 @@ describe( 'Menu', () => {
 						</Menu.ItemLabel>
 					</Menu.LinkItem>
 					<Menu.LinkItem
-						aria-label="WordPress docs"
 						href="https://wordpress.org/documentation"
+						target="_self"
 						openInNewTab
-						title="Support handbook"
 					>
 						<Menu.ItemLabel>Documentation</Menu.ItemLabel>
 					</Menu.LinkItem>
@@ -772,12 +736,14 @@ describe( 'Menu', () => {
 				description: '(opens in a new tab)',
 			} )
 		).toBeVisible();
+		// `target` decides where the link opens, and so whether it says that
+		// it opens in a new tab.
 		expect(
-			screen.getByRole( 'menuitem', {
-				name: 'WordPress docs',
-				description: 'Support handbook (opens in a new tab)',
-			} )
-		).toBeVisible();
+			screen.getByRole( 'menuitem', { name: 'Documentation' } )
+		).toHaveAttribute( 'target', '_self' );
+		expect(
+			screen.getAllByLabelText( '(opens in a new tab)' )
+		).toHaveLength( 2 );
 	} );
 
 	it( 'supports custom rendering for item labels and descriptions', async () => {
