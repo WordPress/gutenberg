@@ -10,19 +10,22 @@ import defenseStyles from '../utils/css/global-css-defense.module.css';
 
 /**
  * Whether a link with these props opens in a new tab. An explicit `target`
- * wins over `openInNewTab`: `"_blank"` always opens a new tab, and the
- * keywords for an existing browsing context never do. A named target opens
- * a new tab only when no browsing context has that name yet, so
+ * wins over `openInNewTab`: `"_blank"` always opens a new tab, and an empty
+ * target or a keyword for an existing browsing context never does. A named
+ * target opens a new tab only when no browsing context has that name yet, so
  * `openInNewTab` decides.
  */
 function getOpensInNewTab(
 	target: LinkProps[ 'target' ],
 	openInNewTab: boolean
 ) {
-	if ( /^_blank$/i.test( target ?? '' ) ) {
+	if ( target === undefined ) {
+		return openInNewTab;
+	}
+	if ( /^_blank$/i.test( target ) ) {
 		return true;
 	}
-	if ( /^_(self|parent|top)$/i.test( target ?? '' ) ) {
+	if ( /^(_self|_parent|_top)?$/i.test( target ) ) {
 		return false;
 	}
 	return openInNewTab;
@@ -34,6 +37,11 @@ function getOpensInNewTab(
  *
  * See the [Usage Guidelines](https://wordpress.github.io/gutenberg/?path=/docs/design-system-components-button-usage-guidelines--docs)
  * for when to use `Button`, `IconButton`, `Link`, or `ButtonLink`.
+ *
+ * Pass `target` and the `aria-*` naming props to `Link`, not to the `render`
+ * element, so that the link can tell whether to show the new-tab notice. A
+ * `render` function must forward the `aria-describedby` and `children` it
+ * receives.
  */
 export const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 	function UnforwardedLink(
@@ -63,6 +71,13 @@ export const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 				props[ 'aria-label' ]?.trim() ||
 				props[ 'aria-labelledby' ]?.trim()
 			);
+		// `aria-describedby` takes precedence over `aria-description` and
+		// `title`, so the notice carries the description they would give.
+		const fallbackDescription = ariaDescribedBy
+			? undefined
+			: ( props as { 'aria-description'?: string } )[
+					'aria-description'
+				]?.trim() || props.title?.trim();
 		const element = useRender( {
 			render,
 			defaultTagName: 'a',
@@ -98,6 +113,12 @@ export const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 						{ shouldShowNewTabIndicator && (
 							<span
 								className={ styles[ 'link-icon' ] }
+								// The description carries the notice then, and
+								// a name that includes the link's own content
+								// would repeat it.
+								aria-hidden={
+									shouldDescribeNewTab || undefined
+								}
 								role="img"
 								aria-label={
 									/* translators: accessibility text */
@@ -109,6 +130,8 @@ export const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 							// Hidden, so that it is read only as the
 							// description that references it.
 							<span id={ newTabNoticeId } hidden>
+								{ fallbackDescription &&
+									`${ fallbackDescription } ` }
 								{
 									/* translators: accessibility text */
 									__( '(opens in a new tab)' )
