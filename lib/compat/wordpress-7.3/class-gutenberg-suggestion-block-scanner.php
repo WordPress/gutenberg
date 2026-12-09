@@ -34,10 +34,10 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Block_Scanner' ) ) {
 		 * - `children`: indexes of the inner blocks, in order.
 		 *
 		 * @param string $content Serialized blocks.
-		 * @return array[]|null Blocks in document order (an opener before its
-		 *                      inner blocks), or null when a delimiter is left
-		 *                      unclosed or closes something it did not open, so
-		 *                      callers leave the content alone.
+		 * @return list<array{name: string, attrs: array<mixed>, start: int, opener_length: int, closer_start: int|null, closer_length: int|null, end: int|null, parent: int|null, children: list<int>}>|null
+		 *         Blocks in document order (an opener before its inner blocks),
+		 *         or null when a delimiter is left unclosed or closes something
+		 *         it did not open, so callers leave the content alone.
 		 */
 		public static function scan( $content ) {
 			$blocks = array();
@@ -69,7 +69,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Block_Scanner' ) ) {
 					'parent'        => $parent,
 					'children'      => array(),
 				);
-				if ( null !== $parent ) {
+				if ( null !== $parent && isset( $blocks[ $parent ] ) ) {
 					$blocks[ $parent ]['children'][] = $index;
 				}
 				if ( 'block-opener' === $type ) {
@@ -126,11 +126,12 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Block_Scanner' ) ) {
 		/**
 		 * The `metadata.suggestion` marker of a scanned block.
 		 *
-		 * @param array $block Scanned block.
-		 * @return array|null Marker, or null when the block has none.
+		 * @param array<mixed> $block Scanned block.
+		 * @return array<mixed>|null Marker, or null when the block has none.
 		 */
 		public static function marker( $block ) {
-			$metadata = isset( $block['attrs']['metadata'] ) && is_array( $block['attrs']['metadata'] ) ? $block['attrs']['metadata'] : array();
+			$attrs    = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
+			$metadata = isset( $attrs['metadata'] ) && is_array( $attrs['metadata'] ) ? $attrs['metadata'] : array();
 			$marker   = isset( $metadata['suggestion'] ) && is_array( $metadata['suggestion'] ) ? $metadata['suggestion'] : null;
 			return $marker && isset( $marker['type'] ) && is_string( $marker['type'] ) ? $marker : null;
 		}
@@ -139,13 +140,14 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Block_Scanner' ) ) {
 		 * The note ids a block's marker may belong to, in priority order: the
 		 * marker's own `commentId`, then `metadata.noteId`.
 		 *
-		 * @param array $block Scanned block.
-		 * @return array{0: int|null, 1: int[]} The `commentId` (null when
-		 *                                      absent or not an id) and the
-		 *                                      `noteId` list.
+		 * @param array<mixed> $block Scanned block.
+		 * @return array{0: int|null, 1: list<int>} The `commentId` (null when
+		 *                                          absent or not an id) and the
+		 *                                          `noteId` list.
 		 */
 		public static function marker_note_ids( $block ) {
-			$metadata   = isset( $block['attrs']['metadata'] ) && is_array( $block['attrs']['metadata'] ) ? $block['attrs']['metadata'] : array();
+			$attrs      = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
+			$metadata   = isset( $attrs['metadata'] ) && is_array( $attrs['metadata'] ) ? $attrs['metadata'] : array();
 			$marker     = self::marker( $block );
 			$comment_id = $marker && isset( $marker['commentId'] ) && is_numeric( $marker['commentId'] ) && (int) $marker['commentId'] > 0 ? (int) $marker['commentId'] : null;
 			$note_ids   = array();
@@ -173,8 +175,22 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Block_Scanner' ) ) {
 			if ( ! preg_match( '/^(<!--\s+wp:[a-z][a-z0-9_\/-]*\s+)(\{.*\})(\s+\/?-->)$/s', $opener, $parts ) ) {
 				return null;
 			}
+			if ( $attrs instanceof stdClass ) {
+				// `serialize_block_attributes()` takes an array, which would encode
+				// an empty object as `[]` and one keyed 0..n as a list.
+				$attrs = get_object_vars( $attrs );
+				if ( ! $attrs ) {
+					return $parts[1] . '{}' . $parts[3];
+				}
+				if ( array_is_list( $attrs ) ) {
+					return null;
+				}
+			}
+			if ( ! is_array( $attrs ) ) {
+				return null;
+			}
 			$json = serialize_block_attributes( $attrs );
-			if ( ! is_string( $json ) || '' === $json ) {
+			if ( '' === $json ) {
 				return null;
 			}
 			return $parts[1] . $json . $parts[3];

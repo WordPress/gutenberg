@@ -67,7 +67,7 @@ flowchart LR
 | Comment meta | `_wp_suggestion_decided_by`, `_wp_suggestion_resolved_by` | The user who made the provisional decision, and the user whose save made it final. Server-written, read-only over REST. | [Decision lifecycle](#decision-lifecycle) |
 | Comment meta | `_wp_suggestion_extraction_skipped` | Set when a note's proposals were too large to move out, so they stayed in the content. Read-only over REST. | [Save-time extraction](#save-time-extraction) |
 | `post_content`, inline | `<mark class="wp-suggestion-add">` (also `-del`, `-format`) with `data-suggestion-id`, `data-suggestion-type` and `data-author` | One mark per suggestion, on the text it covers. Marks nest where suggestions overlap. No offsets are stored anywhere. | [Inline suggestion markers](#inline-suggestion-markers) |
-| `post_content`, block | `metadata.suggestion` on the block: `{ type, after, commentId, authorId, groupId, crossedParents, nested }` | `type` is `pending-insert`, `pending-remove`, `pending-move` or `pending-attributes`. `after` holds proposed attribute values. `nested` holds other authors' suggestions on the same block. | [Structural suggestions](#structural-suggestions), [Overlapping suggestions](#overlapping-suggestions) |
+| `post_content`, block | `metadata.suggestion` on the block: `{ type, after, commentId, authorId, groupId, crossedParents, nested }` | `type` is `pending-insert`, `pending-remove`, `pending-move` or `pending-attributes`. `after` holds proposed attribute values, with `null` for an attribute the suggestion unsets. `nested` holds other authors' suggestions on the same block. | [Structural suggestions](#structural-suggestions), [Overlapping suggestions](#overlapping-suggestions) |
 | `post_content`, block | `metadata.noteId` | The Notes link from a block to its notes, shared with ordinary notes. | [Auto-save](#auto-save) |
 | `post_content`, anchors | `data-suggestion-run="k"` on an emptied mark, `"run": k` in place of `after`, and a void `core/suggestion-placeholder` block | What the save pass leaves where a proposal was. `k` numbers the anchors of one note. | [Save-time extraction](#save-time-extraction) |
 | Post meta, on revisions | `_wp_suggestion_snapshot` | The proposals for the anchors in a revision or autosave revision: `{ "notes": { "<note id>": { "v": 1, "items": [ … ] } } }`. Comment meta is not revisioned, so a revision carries its own copy. | [Save-time extraction](#save-time-extraction) |
@@ -125,11 +125,11 @@ Notes are linked by comment id, which an import renumbers. A WXR export therefor
 
 | Concern | File |
 |---|---|
-| Meta registration, payload sanitizing, size caps, render filters | `lib/compat/wordpress-7.1/block-suggestions.php` |
-| Extraction and its inverse | `lib/compat/wordpress-7.2/class-gutenberg-suggestion-content.php` |
-| The save pass hooks, status changes, revision snapshots, re-inflation | `lib/compat/wordpress-7.2/class-gutenberg-suggestion-reconciler.php` |
-| Every anchor shape, read from serialized content | `gutenberg_get_suggestion_anchor_index()` in `lib/compat/wordpress-7.2/suggestion-reconciliation.php` |
-| Status rules over REST | `lib/compat/wordpress-7.2/suggestion-status.php` |
+| Meta registration, payload sanitizing, size caps, render filters | `lib/compat/wordpress-7.3/block-suggestions.php` |
+| Extraction and its inverse | `lib/compat/wordpress-7.3/class-gutenberg-suggestion-content.php` |
+| The save pass hooks, status changes, revision snapshots, re-inflation | `lib/compat/wordpress-7.3/class-gutenberg-suggestion-reconciler.php` |
+| Every anchor shape, read from serialized content | `gutenberg_get_suggestion_anchor_index()` in `lib/compat/wordpress-7.3/suggestion-reconciliation.php` |
+| Status rules over REST | `lib/compat/wordpress-7.3/suggestion-status.php` |
 | The block marker | `packages/editor/src/components/suggestion-mode/marker.ts` |
 | The payload and its operations | `packages/editor/src/components/suggestion-mode/operations/` |
 | The inline mark formats | `packages/editor/src/components/inline-suggestions/format.ts` |
@@ -140,18 +140,18 @@ Each module of the editor code is listed in the [`suggestion-mode` README](https
 
 ### PHP files
 
-The REST and PHP surface lives in `lib/compat/wordpress-7.1/` and `lib/compat/wordpress-7.2/` (marked 7.2 below). Notes themselves (the `note` comment type, `_wp_note_status` and `editor.notes` post-type support) are core since WordPress 6.9.
+The REST and PHP surface lives in `lib/compat/wordpress-7.3/`. Notes themselves (the `note` comment type, `_wp_note_status` and `editor.notes` post-type support) are core since WordPress 6.9.
 
 | File | Role |
 |------|------|
-| `suggestion-status.php` (7.2) | Provisional and final status lists, `_wp_suggestion_decided_by` stamping, and the REST refusal of final statuses. |
-| `class-gutenberg-suggestion-reconciler.php`, `suggestion-reconciliation.php` (7.2) | The save pass, the edit-context re-inflation, `gutenberg_can_read_suggestions()`, the `core/suggestion-placeholder` block, and `gutenberg_get_suggestion_anchor_index()`, the one place that reads suggestion anchors from serialized content. |
-| `class-gutenberg-suggestion-content.php` (7.2) | `Gutenberg_Suggestion_Content`: extraction of proposals into anchors plus items, and its exact inverse, re-inflation. |
-| `class-gutenberg-suggestion-block-scanner.php`, `class-gutenberg-suggestion-marker-processor.php` (7.2) | Block delimiters with byte offsets (driving `WP_Block_Processor` from WordPress 7.2 and `WP_Block_Parser::next_token()` before it, whichever that version's `parse_blocks()` uses), and the Tag Processor that exposes token spans to the marker walk. |
+| `suggestion-status.php` | Provisional and final status lists, `_wp_suggestion_decided_by` stamping, and the REST refusal of final statuses. |
+| `class-gutenberg-suggestion-reconciler.php`, `suggestion-reconciliation.php` | The save pass, the edit-context re-inflation, `gutenberg_can_read_suggestions()`, the `core/suggestion-placeholder` block, and `gutenberg_get_suggestion_anchor_index()`, the one place that reads suggestion anchors from serialized content. |
+| `class-gutenberg-suggestion-content.php` | `Gutenberg_Suggestion_Content`: extraction of proposals into anchors plus items, and its exact inverse, re-inflation. |
+| `class-gutenberg-suggestion-block-scanner.php`, `class-gutenberg-suggestion-marker-processor.php` | Block delimiters with byte offsets (driving `WP_Block_Processor` from WordPress 7.2 and `WP_Block_Parser::next_token()` before it, whichever that version's `parse_blocks()` uses), and the Tag Processor that exposes token spans to the marker walk. |
 | `block-suggestions.php` | `gutenberg_register_suggestion_meta` registers `_wp_suggestion` (sanitized, 64 KB cap, KSES on proposed values, plain text for a structural op's `excerpt`) and `_wp_suggestion_status`, each with an `edit_post`-on-parent `auth_callback`, plus the read-only provenance meta and the private storage of the save pass (`_wp_suggestion_content`, `_wp_suggestion_snapshot`, both kept out of WXR exports). Also the render side: `gutenberg_strip_inline_suggestion_markers`, the kind-aware `render_block` strip for inline markers (`del` keeps text, `add` drops text, `format` reverts per character to the recorded original), which reads markers through `gutenberg_get_suggestion_marker_kind()`, and `gutenberg_strip_pending_structural_suggestions`, its structural counterpart (`pending-insert` blocks dropped, `pending-remove`/`pending-move` blocks kept). `gutenberg_restore_pending_move_order` runs earlier, on `the_content` ahead of `do_blocks()`, and restores the pre-move sibling order of any list holding a single pending move, so an un-accepted move does not change published output. |
 | `block-suggestions.php` (validation) | `gutenberg_validate_suggestion_post_operations` (on `rest_preprocess_comment`) refuses, with a 400, a note whose `post-attribute-set` op targets anything but the title, excerpt, featured image, slug, one of the post type's REST taxonomies, or a meta key registered with `show_in_rest` that the suggester could edit (`gutenberg_can_suggest_post_meta`, `edit_post_meta`). |
 | `block-suggestions.php` (attribute validation) | `gutenberg_validate_suggestion_attribute_operations` (on `rest_preprocess_comment`) refuses, with a 400, a note whose `attribute-set` op proposes a value the accept-time check would refuse, as far as the server can judge it, and `gutenberg_guard_suggestion_attribute_operations_meta` refuses the same payload written outside REST. See the write-time checks under [Accept / Reject](#accept--reject). |
-| `class-gutenberg-rest-comment-controller-7-1.php` | Thin subclass of the comments controller (it extends `Gutenberg_REST_Comment_Controller_7_2`, which keeps note reactions working). Permissions stay core's. It adds only storage rules: `prepare_item_for_database` rejects an oversized `_wp_suggestion` with 413 and an invalid JSON payload with 400, and `check_is_comment_content_allowed` lets a note carrying a suggestion payload have empty content. `create_item` stores a new top-level suggestion note as `hold` when the request sets no status. |
+| `class-gutenberg-rest-comment-controller-7-3.php` | Thin subclass of the comments controller (it extends `Gutenberg_REST_Comment_Controller_7_2`, which keeps note reactions working). Permissions stay core's. It adds only storage rules: `prepare_item_for_database` rejects an oversized `_wp_suggestion` with 413, and one that is not a string or not valid JSON with 400, and `check_is_comment_content_allowed` lets a note carrying a suggestion payload have empty content. `create_item` stores a new top-level suggestion note as `hold` when the request sets no status. |
 
 ## End-to-end lifecycle
 
@@ -597,6 +597,7 @@ The shape of a v1 payload is a strict subset of v2 (only `attribute-set` operati
 | `parsed < known` | Migrate the payload forward to the current shape before applying. Migrations are additive: missing fields are filled with defaults. |
 | `parsed === known` | Apply normally. |
 | `parsed > known` | Refuse to apply - show a "this suggestion was made by a newer editor" notice and offer only Reject. |
+| Not a whole number (`"3"`, `2.5`) | Refused like a newer one. Only a payload with no `schemaVersion` at all is read as version 1. |
 
 When bumping the version, add a migration step in `parseSuggestionPayload` that lifts `parsed.schemaVersion < SCHEMA_VERSION` payloads into the current shape. Ship the bump and the migration in the same PR; do not read unknown future payloads.
 
@@ -700,7 +701,7 @@ stateDiagram-v2
   O --> P: Reopen
 ```
 
-**The save pass** (`Gutenberg_Suggestion_Reconciler`, `lib/compat/wordpress-7.2/`) runs on every write to a post whose type supports notes. On `wp_insert_post_data` (priority 999, after kses) it records the content the post had before the write; on `wp_insert_post` (priority 1, after the row is written and before a REST response is prepared) it compares the anchors of the previous and the saved content, read by `gutenberg_get_suggestion_anchor_index()`:
+**The save pass** (`Gutenberg_Suggestion_Reconciler`, `lib/compat/wordpress-7.3/`) runs on every write to a post whose type supports notes. On `wp_insert_post_data` (priority 999, after kses) it records the content the post had before the write; on `wp_insert_post` (priority 1, after the row is written and before a REST response is prepared) it compares the anchors of the previous and the saved content, read by `gutenberg_get_suggestion_anchor_index()`:
 
 - a provisional decision whose anchor is gone becomes final, whoever saves, so a decision made by one collaborator is finalized by another's save. Post fields have no anchor and follow their own rule, below.
 - another author's pending suggestion whose anchor the write removed becomes `outdated`, even when its note was already resolved. A write without a user (cron, WP-CLI) counts as another author. The saver's own pending notes are left to the note collector.
@@ -775,7 +776,7 @@ The stored content is already the baseline, because the save pass moves proposal
 
 ### Inline render strip
 
-`gutenberg_strip_inline_suggestion_markers` (a `render_block` filter in `lib/compat/wordpress-7.1/block-suggestions.php`) classifies each `<mark>` with `gutenberg_get_suggestion_marker_kind()` and is kind-aware: a `del` marker has its **wrapper stripped but text kept** (the text is real until the suggestion is accepted); an `add` marker has its **wrapper and text both stripped** (proposed additions never reach the published front-end until accepted).
+`gutenberg_strip_inline_suggestion_markers` (a `render_block` filter in `lib/compat/wordpress-7.3/block-suggestions.php`) classifies each `<mark>` with `gutenberg_get_suggestion_marker_kind()` and is kind-aware: a `del` marker has its **wrapper stripped but text kept** (the text is real until the suggestion is accepted); an `add` marker has its **wrapper and text both stripped** (proposed additions never reach the published front-end until accepted).
 
 Pending `format` markers are **reverted character by character** (`gutenberg_revert_inline_format_suggestions()`): each character gets the formatting the oldest pending change on it recorded as `beforeHTML`, and a change accepted over an older pending one (in `gutenberg_get_inline_suggestion_view()`) replays on that original what it changed: the difference between its own `beforeHTML` and the next change's (or the displayed run), in id order, as the editor applies deltas. The server reads the recorded runs rather than the deltas, whose rich-text format names have no server-side mapping.
 
@@ -940,7 +941,7 @@ These are non-obvious details worth knowing when reading the code:
 - **Pattern overrides cannot be suggested**: an overridden block inside a synced pattern is a block the post does not own, so an edit to it is declined, although the value it would write is stored on the pattern block in the post.
 - **A second author's move of a block someone already suggested moving is declined** with "Someone else has already suggested moving this block.", because of the restriction below.
 - **Only one pending move per sibling list is restored** (by the save pass and on the front end alike): `fromIndex` is measured against the order the list was in when the move was made - the marker writer diffs each tick against the previous one - so a second move in the same list carries an index the first move already shifted. Replaying both would render an order that existed in no version of the document, and nothing in the serialized markers distinguishes a skewed pair from an honest one. A list holding more than one pending move therefore keeps its proposed order. Recording a baseline-relative index alongside `fromIndex` would lift the restriction; it has to be a separate field, because Reject wants the tick-relative meaning (undo one move, leave the rest pending) while the front end wants the baseline-relative one.
-- **Cross-parent move anchors after a reload**: a `block-move` op's `fromParentClientId` anchor is a session-local clientId. Rejecting a *same-parent* move after a reload works (`fromIndex` plus the block's live parent are enough), but rejecting a *cross-parent* move in a later session can't resolve the original parent and restores the block within its current parent instead.
+- **Cross-parent move anchors after a reload**: a `block-move` op's `fromParentClientId` anchor is a session-local clientId. Rejecting a *same-parent* move after a reload works (`fromIndex` plus the block's live parent are enough), but rejecting a *cross-parent* move in a later session can't resolve the original parent, and `fromIndex` counts in that parent, so the block stays where it is and only its marker is cleared.
 - **Orphaned notes and markers**: an inline marker and its backing note comment can drift apart. Deleting the backing comment leaves an orphaned marker in content - an orphaned `add` marker keeps hiding its text on the front end until the marker is removed manually.
 
     The other direction is covered: `SuggestionNoteGC` trashes the current user's own pending note whose anchor it has observed disappear (undo, deleting the marked text in Editing intent), restores it when the anchor comes back (redo bringing a marker back, or undoing the removal that replaced a pending move), and retries a failed trash a bounded number of times.

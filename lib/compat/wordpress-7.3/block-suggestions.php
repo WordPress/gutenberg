@@ -14,7 +14,7 @@
  * note-type comment becomes a suggestion when it carries a `_wp_suggestion`
  * payload; `_wp_suggestion_status` tracks its apply/reject lifecycle. The base
  * note infrastructure graduated to WordPress 6.9 core, so only the
- * suggestion-specific additions live here in the 7.1 compat layer.
+ * suggestion-specific additions live here in the 7.3 compat layer.
  *
  * @package gutenberg
  */
@@ -100,6 +100,29 @@ function gutenberg_sanitize_suggestion_excerpt( $excerpt ): ?string {
 }
 
 /**
+ * Filters a value a suggestion carries the way `filter_block_kses_value()`
+ * filters a block attribute for a user without `unfiltered_html`: every
+ * string leaf, and every key, at any depth.
+ *
+ * @param mixed $value A string, or a structure of them.
+ * @return mixed The filtered value. Anything but a string or an array is
+ *               returned as it is.
+ */
+function gutenberg_kses_suggestion_value( $value ) {
+	if ( is_string( $value ) ) {
+		return wp_kses( $value, 'post' );
+	}
+	if ( ! is_array( $value ) ) {
+		return $value;
+	}
+	$filtered = array();
+	foreach ( $value as $key => $entry ) {
+		$filtered[ is_string( $key ) ? wp_kses( $key, 'post' ) : $key ] = gutenberg_kses_suggestion_value( $entry );
+	}
+	return $filtered;
+}
+
+/**
  * Applies `wp_kses_post()` to the HTML-bearing string fields of a serialized
  * block snapshot carried inside a suggestion operation (`op.block` on
  * `block-remove` / `block-insert-after` ops written before those carried an
@@ -110,17 +133,17 @@ function gutenberg_sanitize_suggestion_excerpt( $excerpt ): ?string {
  * string-leaf walk core applies to parsed blocks, so no nested value
  * escapes the filter.
  *
- * @param array $block Serialized block snapshot (decoded from JSON).
- * @return array Snapshot with HTML-bearing fields filtered.
+ * @param array<mixed> $block Serialized block snapshot (decoded from JSON).
+ * @return array<mixed> Snapshot with HTML-bearing fields filtered.
  */
-function gutenberg_kses_suggestion_block_snapshot( $block ) {
+function gutenberg_kses_suggestion_block_snapshot( array $block ): array {
 	foreach ( array( 'innerHTML', 'originalContent' ) as $key ) {
 		if ( isset( $block[ $key ] ) && is_string( $block[ $key ] ) ) {
 			$block[ $key ] = wp_kses_post( $block[ $key ] );
 		}
 	}
 	if ( isset( $block['attributes'] ) && is_array( $block['attributes'] ) ) {
-		$block['attributes'] = filter_block_kses_value( $block['attributes'], 'post' );
+		$block['attributes'] = gutenberg_kses_suggestion_value( $block['attributes'] );
 	}
 	if ( isset( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
 		foreach ( $block['innerBlocks'] as $index => $inner_block ) {
@@ -186,7 +209,7 @@ function gutenberg_sanitize_suggestion_payload( $value ) {
 			// `images`), so every string leaf is filtered, not only strings.
 			foreach ( array( 'after', 'afterHTML', 'beforeHTML' ) as $key ) {
 				if ( isset( $operation[ $key ] ) ) {
-					$operation[ $key ] = filter_block_kses_value( $operation[ $key ], 'post' );
+					$operation[ $key ] = gutenberg_kses_suggestion_value( $operation[ $key ] );
 				}
 			}
 			if ( isset( $operation['block'] ) && is_array( $operation['block'] ) ) {
@@ -309,7 +332,7 @@ function gutenberg_sanitize_suggestion_format_delta( $delta ): ?array {
  * Registers the comment meta used by suggested edits.
  *
  * Notes ship in WordPress 6.9 core, which registers the base note meta
- * (`_wp_note_status`). Suggestions are a Gutenberg 7.1 feature layered on top,
+ * (`_wp_note_status`). Suggestions are a WordPress 7.3 feature layered on top,
  * so the suggestion-specific meta is registered here:
  *
  *   - `_wp_suggestion`        — proposed edit, JSON payload. Presence of this
@@ -323,7 +346,7 @@ function gutenberg_sanitize_suggestion_format_delta( $delta ): ?array {
  *                               `outdated` when someone else's save removed
  *                               the anchor before anyone decided. The final
  *                               values are written only by the server (see
- *                               `lib/compat/wordpress-7.2/suggestion-status.php`).
+ *                               `lib/compat/wordpress-7.3/suggestion-status.php`).
  *   - `_wp_suggestion_decided_by` / `_wp_suggestion_resolved_by` — read-only
  *                               provenance: who made the provisional decision,
  *                               and whose save finalized or outdated it.
@@ -347,7 +370,7 @@ function gutenberg_sanitize_suggestion_format_delta( $delta ): ?array {
  * payloads are rejected rather than truncated, since truncating JSON corrupts
  * the payload.
  */
-function gutenberg_register_suggestion_meta() {
+function gutenberg_register_suggestion_meta(): void {
 	$max_suggestion_payload_bytes = GUTENBERG_SUGGESTION_PAYLOAD_MAX_BYTES;
 
 	register_meta(
@@ -383,13 +406,7 @@ function gutenberg_register_suggestion_meta() {
 				// on what is stored.
 				return strlen( $value ) > $max_suggestion_payload_bytes ? '' : $value;
 			},
-			'auth_callback'     => function ( $allowed, $meta_key, $object_id ) {
-				$comment = get_comment( $object_id );
-				if ( $comment && 'note' === $comment->comment_type ) {
-					return current_user_can( 'edit_post', $comment->comment_post_ID );
-				}
-				return current_user_can( 'edit_comment', $object_id );
-			},
+			'auth_callback'     => 'gutenberg_can_write_suggestion_meta',
 		)
 	);
 
@@ -406,13 +423,7 @@ function gutenberg_register_suggestion_meta() {
 					'enum' => array( 'pending', 'applied-unsaved', 'rejected-unsaved', 'applied', 'rejected', 'outdated' ),
 				),
 			),
-			'auth_callback' => function ( $allowed, $meta_key, $object_id ) {
-				$comment = get_comment( $object_id );
-				if ( $comment && 'note' === $comment->comment_type ) {
-					return current_user_can( 'edit_post', $comment->comment_post_ID );
-				}
-				return current_user_can( 'edit_comment', $object_id );
-			},
+			'auth_callback' => 'gutenberg_can_write_suggestion_meta',
 		)
 	);
 
@@ -468,6 +479,24 @@ function gutenberg_register_suggestion_meta() {
 	);
 }
 add_action( 'init', 'gutenberg_register_suggestion_meta' );
+
+/**
+ * Whether the current user may write a comment's suggestion meta: anyone who
+ * can edit the post a note is on, and for any other comment, anyone who can
+ * edit the comment.
+ *
+ * @param bool   $allowed   Whether the write is allowed. Unused.
+ * @param string $meta_key  Meta key. Unused.
+ * @param int    $object_id Comment ID.
+ * @return bool Whether the user may.
+ */
+function gutenberg_can_write_suggestion_meta( bool $allowed, string $meta_key, int $object_id ): bool {
+	$comment = get_comment( $object_id );
+	if ( $comment && 'note' === $comment->comment_type ) {
+		return current_user_can( 'edit_post', (int) $comment->comment_post_ID );
+	}
+	return current_user_can( 'edit_comment', $object_id );
+}
 
 /**
  * Validates the JSON the save pass stores for a note or a revision.
@@ -629,7 +658,8 @@ function gutenberg_sanitize_suggestion_post_operations( array $payload, ?WP_Post
 		array( 'status' => 400 )
 	);
 
-	foreach ( $payload['operations'] as $index => $operation ) {
+	$operations = $payload['operations'];
+	foreach ( $operations as $index => $operation ) {
 		if ( ! is_array( $operation ) || ! isset( $operation['type'] ) || 'post-attribute-set' !== $operation['type'] ) {
 			continue;
 		}
@@ -646,10 +676,9 @@ function gutenberg_sanitize_suggestion_post_operations( array $payload, ?WP_Post
 				if ( is_wp_error( $value ) ) {
 					return $error;
 				}
-				if ( $value !== $operation[ $key ] ) {
-					$payload['operations'][ $index ][ $key ] = $value;
-				}
+				$operation[ $key ] = $value;
 			}
+			$operations[ $index ] = $operation;
 			continue;
 		}
 		if ( 'meta' === $attribute ) {
@@ -675,10 +704,12 @@ function gutenberg_sanitize_suggestion_post_operations( array $payload, ?WP_Post
 			return $error;
 		}
 		if ( $terms !== $after ) {
-			$payload['operations'][ $index ]['after'] = $terms;
+			$operation['after']   = $terms;
+			$operations[ $index ] = $operation;
 		}
 	}
 
+	$payload['operations'] = $operations;
 	return $payload;
 }
 
@@ -1037,8 +1068,16 @@ function gutenberg_find_suggestion_attribute_operation_problem( string $payload,
 		return 'invalid-value';
 	}
 	$payload = $payload instanceof stdClass ? get_object_vars( $payload ) : array();
-	if ( ! isset( $payload['operations'] ) || ! is_array( $payload['operations'] ) ) {
+	if ( ! isset( $payload['operations'] ) ) {
 		return null;
+	}
+	/*
+	 * Read as arrays, which is how the payload is filtered for storage and
+	 * read back, a JSON object is a list too: its operations would be stored
+	 * without having been judged here.
+	 */
+	if ( ! is_array( $payload['operations'] ) ) {
+		return 'invalid-value';
 	}
 
 	$block_type = isset( $payload['blockName'] ) && is_string( $payload['blockName'] )
@@ -1357,7 +1396,7 @@ function gutenberg_sanitize_suggested_post_field( $attribute, $value, $post, $is
  *
  * @param mixed       $terms    The proposed terms.
  * @param WP_Taxonomy $taxonomy The taxonomy they belong to.
- * @return array|null The sanitized terms, or null if an entry is invalid.
+ * @return list<int|array{name: string, parent?: int}>|null The sanitized terms, or null if an entry is invalid.
  */
 function gutenberg_sanitize_suggested_terms( $terms, $taxonomy ) {
 	if ( ! wp_is_numeric_array( $terms ) ) {
@@ -1420,6 +1459,41 @@ function gutenberg_can_suggest_post_meta( $post, $key ) {
 }
 
 /**
+ * Reads a stack the render filters keep in a global, so that nested renders
+ * share it and a test can reset it.
+ *
+ * @param string $name Name of the global.
+ * @return list<int> The stack, innermost last.
+ */
+function gutenberg_get_suggestion_render_stack( string $name ): array {
+	$stack = $GLOBALS[ $name ] ?? null;
+	return is_array( $stack ) ? array_values( array_filter( $stack, 'is_int' ) ) : array();
+}
+
+/**
+ * Pushes a value onto a stack the render filters keep in a global.
+ *
+ * @param string $name  Name of the global.
+ * @param int    $value The value.
+ */
+function gutenberg_push_suggestion_render_stack( string $name, int $value ): void {
+	$stack            = gutenberg_get_suggestion_render_stack( $name );
+	$stack[]          = $value;
+	$GLOBALS[ $name ] = $stack;
+}
+
+/**
+ * Pops a stack the render filters keep in a global. An empty one stays empty.
+ *
+ * @param string $name Name of the global.
+ */
+function gutenberg_pop_suggestion_render_stack( string $name ): void {
+	$stack = gutenberg_get_suggestion_render_stack( $name );
+	array_pop( $stack );
+	$GLOBALS[ $name ] = $stack;
+}
+
+/**
  * Records the post whose content `the_content` is expanding.
  *
  * A format marker's original is resolved against the post that owns the
@@ -1435,7 +1509,7 @@ function gutenberg_can_suggest_post_meta( $post, $key ) {
  * @return string Unchanged content.
  */
 function gutenberg_push_suggestion_content_owner( $content ) {
-	$GLOBALS['gutenberg_suggestion_content_owners'][] = (int) get_the_ID();
+	gutenberg_push_suggestion_render_stack( 'gutenberg_suggestion_content_owners', (int) get_the_ID() );
 	return $content;
 }
 add_filter( 'the_content', 'gutenberg_push_suggestion_content_owner', 1 );
@@ -1447,9 +1521,7 @@ add_filter( 'the_content', 'gutenberg_push_suggestion_content_owner', 1 );
  * @return string Unchanged content.
  */
 function gutenberg_pop_suggestion_content_owner( $content ) {
-	if ( ! empty( $GLOBALS['gutenberg_suggestion_content_owners'] ) ) {
-		array_pop( $GLOBALS['gutenberg_suggestion_content_owners'] );
-	}
+	gutenberg_pop_suggestion_render_stack( 'gutenberg_suggestion_content_owners' );
 	return $content;
 }
 add_filter( 'the_content', 'gutenberg_pop_suggestion_content_owner', PHP_INT_MAX );
@@ -1469,7 +1541,7 @@ add_filter( 'the_content', 'gutenberg_pop_suggestion_content_owner', PHP_INT_MAX
  */
 function gutenberg_push_suggestion_excerpt_owner( $excerpt, $post = null ) {
 	$post = get_post( $post );
-	$GLOBALS['gutenberg_suggestion_content_owners'][] = $post ? (int) $post->ID : 0;
+	gutenberg_push_suggestion_render_stack( 'gutenberg_suggestion_content_owners', $post ? (int) $post->ID : 0 );
 	return $excerpt;
 }
 add_filter( 'get_the_excerpt', 'gutenberg_push_suggestion_excerpt_owner', 1, 2 );
@@ -1493,14 +1565,15 @@ add_filter( 'get_the_excerpt', 'gutenberg_pop_suggestion_content_owner', PHP_INT
  * The frame id stored on the parsed block lets
  * `gutenberg_pop_suggestion_block_owner()` pop exactly this frame.
  *
- * @param array $parsed_block The block being rendered.
- * @return array The block, tagged with its owner frame.
+ * @param array<string, mixed> $parsed_block The block being rendered.
+ * @return array<string, mixed> The block, tagged with its owner frame.
  */
 function gutenberg_push_suggestion_block_owner( $parsed_block ) {
 	static $frame = 0;
 	$name         = isset( $parsed_block['blockName'] ) ? $parsed_block['blockName'] : null;
 	if ( 'core/block' === $name ) {
-		$ref     = isset( $parsed_block['attrs']['ref'] ) ? (int) $parsed_block['attrs']['ref'] : 0;
+		$attrs   = isset( $parsed_block['attrs'] ) && is_array( $parsed_block['attrs'] ) ? $parsed_block['attrs'] : array();
+		$ref     = isset( $attrs['ref'] ) && is_numeric( $attrs['ref'] ) ? (int) $attrs['ref'] : 0;
 		$pattern = $ref > 0 ? get_post( $ref ) : null;
 		$owner   = ( $pattern && 'wp_block' === $pattern->post_type ) ? $ref : 0;
 	} elseif ( in_array( $name, array( 'core/template-part', 'core/navigation', 'core/latest-posts' ), true ) ) {
@@ -1509,9 +1582,10 @@ function gutenberg_push_suggestion_block_owner( $parsed_block ) {
 		return $parsed_block;
 	}
 
-	$GLOBALS['gutenberg_suggestion_content_owners'][] = $owner;
-	$parsed_block['gutenbergSuggestionOwnerFrame']    = ++$frame;
-	$GLOBALS['gutenberg_suggestion_owner_frames'][]   = $frame;
+	$frame = is_int( $frame ) ? $frame + 1 : 1;
+	gutenberg_push_suggestion_render_stack( 'gutenberg_suggestion_content_owners', $owner );
+	gutenberg_push_suggestion_render_stack( 'gutenberg_suggestion_owner_frames', $frame );
+	$parsed_block['gutenbergSuggestionOwnerFrame'] = $frame;
 	return $parsed_block;
 }
 add_filter( 'render_block_data', 'gutenberg_push_suggestion_block_owner', PHP_INT_MAX );
@@ -1524,18 +1598,19 @@ add_filter( 'render_block_data', 'gutenberg_push_suggestion_block_owner', PHP_IN
  * pattern's blocks, then for the outer render. The first one pops; by the
  * second the frame is no longer on top, so nothing else is popped.
  *
- * @param string $block_content Rendered block.
- * @param array  $parsed_block  The block.
+ * @param string               $block_content Rendered block.
+ * @param array<string, mixed> $parsed_block  The block.
  * @return string Unchanged block content.
  */
 function gutenberg_pop_suggestion_block_owner( $block_content, $parsed_block ) {
+	$frames = gutenberg_get_suggestion_render_stack( 'gutenberg_suggestion_owner_frames' );
 	if (
 		isset( $parsed_block['gutenbergSuggestionOwnerFrame'] ) &&
-		! empty( $GLOBALS['gutenberg_suggestion_owner_frames'] ) &&
-		end( $GLOBALS['gutenberg_suggestion_owner_frames'] ) === $parsed_block['gutenbergSuggestionOwnerFrame']
+		array() !== $frames &&
+		end( $frames ) === $parsed_block['gutenbergSuggestionOwnerFrame']
 	) {
-		array_pop( $GLOBALS['gutenberg_suggestion_owner_frames'] );
-		array_pop( $GLOBALS['gutenberg_suggestion_content_owners'] );
+		gutenberg_pop_suggestion_render_stack( 'gutenberg_suggestion_owner_frames' );
+		gutenberg_pop_suggestion_render_stack( 'gutenberg_suggestion_content_owners' );
 	}
 	return $block_content;
 }
@@ -1547,10 +1622,9 @@ add_filter( 'render_block', 'gutenberg_pop_suggestion_block_owner', PHP_INT_MAX,
  * @return int Post ID, or 0 outside `the_content`.
  */
 function gutenberg_get_suggestion_content_owner() {
-	if ( empty( $GLOBALS['gutenberg_suggestion_content_owners'] ) ) {
-		return 0;
-	}
-	return (int) end( $GLOBALS['gutenberg_suggestion_content_owners'] );
+	$owners = gutenberg_get_suggestion_render_stack( 'gutenberg_suggestion_content_owners' );
+	$owner  = end( $owners );
+	return is_int( $owner ) ? $owner : 0;
 }
 
 /**
@@ -2411,14 +2485,14 @@ function gutenberg_strip_inline_suggestion_markers( $block_content ) {
 			if ( null !== $marker['closer'] ) {
 				$edits[] = array( $marker['closer'][0], $marker['closer'][0] + $marker['closer'][1], '' );
 			}
-			if ( null !== $marker['lexical_end'] && $marker['lexical_end'] !== $end ) {
+			if ( null !== $marker['lexical_closer'] && null !== $marker['lexical_end'] && $marker['lexical_end'] !== $end ) {
 				$edits[] = array( $marker['lexical_closer'][0], $marker['lexical_end'], '' );
 			}
 			continue;
 		}
 
 		$text = '';
-		if ( 'format' === $marker['mode'] && $balanced && ! isset( $format_seen[ $marker['id'] ] ) ) {
+		if ( 'format' === $marker['mode'] && $balanced && isset( $marker['original'] ) && ! isset( $format_seen[ $marker['id'] ] ) ) {
 			$format_seen[ $marker['id'] ] = true;
 			$restoring                    = true;
 			$text                         = gutenberg_strip_inline_suggestion_markers( $marker['original'] );
@@ -2527,7 +2601,7 @@ function gutenberg_get_inline_suggestion_view( string $html, array $accepted, ar
 		if ( null !== $marker['closer'] ) {
 			$edits[] = array( $marker['closer'][0], $marker['closer'][0] + $marker['closer'][1], '' );
 		}
-		if ( null !== $marker['lexical_closer'] && $marker['lexical_end'] !== $end ) {
+		if ( null !== $marker['lexical_closer'] && null !== $marker['lexical_end'] && $marker['lexical_end'] !== $end ) {
 			$edits[] = array( $marker['lexical_closer'][0], $marker['lexical_end'], '' );
 		}
 	}
@@ -2566,31 +2640,35 @@ function gutenberg_get_inline_suggestion_text( string $html ): string {
  * replacement wins and overlapping removals merge. Bytes outside every edit
  * are copied unchanged.
  *
- * @param string  $input Original string.
- * @param array[] $edits Edits.
+ * @param string                                       $input Original string.
+ * @param array<int, array{0: int, 1: int, 2: string}> $edits Edits.
  * @return string The edited string.
  */
 function gutenberg_apply_suggestion_splices( $input, $edits ) {
 	usort(
 		$edits,
-		static function ( $a, $b ) {
+		static function ( array $a, array $b ): int {
 			return $a[0] === $b[0] ? $b[1] - $a[1] : $a[0] - $b[0];
 		}
 	);
-	$merged = array();
-	foreach ( $edits as $edit ) {
-		$last = count( $merged ) - 1;
-		if ( $last >= 0 && $edit[0] < $merged[ $last ][1] ) {
-			$merged[ $last ][1] = max( $merged[ $last ][1], $edit[1] );
-			continue;
-		}
-		$merged[] = $edit;
-	}
 	$output = '';
 	$cursor = 0;
-	foreach ( $merged as $edit ) {
-		$output .= substr( $input, $cursor, $edit[0] - $cursor ) . $edit[2];
-		$cursor  = $edit[1];
+	// The edit being written, which the ones starting inside it extend.
+	$run = null;
+	foreach ( $edits as $edit ) {
+		if ( null !== $run && $edit[0] < $run[1] ) {
+			$run[1] = max( $run[1], $edit[1] );
+			continue;
+		}
+		if ( null !== $run ) {
+			$output .= substr( $input, $cursor, $run[0] - $cursor ) . $run[2];
+			$cursor  = $run[1];
+		}
+		$run = $edit;
+	}
+	if ( null !== $run ) {
+		$output .= substr( $input, $cursor, $run[0] - $cursor ) . $run[2];
+		$cursor  = $run[1];
 	}
 	return $output . substr( $input, $cursor );
 }
@@ -2675,7 +2753,8 @@ function gutenberg_get_pending_format_suggestion_html( $note_id, $post_id ) {
 	if ( ! $owned ) {
 		return null;
 	}
-	$payload = json_decode( (string) get_comment_meta( $note_id, '_wp_suggestion', true ), true );
+	$stored  = get_comment_meta( $note_id, '_wp_suggestion', true );
+	$payload = is_string( $stored ) ? json_decode( $stored, true ) : null;
 	if ( ! is_array( $payload ) || ! isset( $payload['operations'] ) || ! is_array( $payload['operations'] ) ) {
 		return null;
 	}
@@ -2711,15 +2790,15 @@ function gutenberg_get_pending_format_suggestion_html( $note_id, $post_id ) {
  *   cannot express, so it is handled before render by
  *   `gutenberg_restore_pending_move_order()`.
  *
- * @param string $block_content Rendered block HTML.
- * @param array  $block         Parsed block, including attributes.
+ * @param string              $block_content Rendered block HTML.
+ * @param array<string, mixed> $block         Parsed block, including attributes.
  * @return string Block HTML, or an empty string for a pending insertion.
  */
 function gutenberg_strip_pending_structural_suggestions( $block_content, $block ) {
-	if ( ! isset( $block['attrs']['metadata']['suggestion']['type'] ) ) {
-		return $block_content;
-	}
-	if ( 'pending-insert' === $block['attrs']['metadata']['suggestion']['type'] ) {
+	$attrs      = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
+	$metadata   = isset( $attrs['metadata'] ) && is_array( $attrs['metadata'] ) ? $attrs['metadata'] : array();
+	$suggestion = isset( $metadata['suggestion'] ) && is_array( $metadata['suggestion'] ) ? $metadata['suggestion'] : array();
+	if ( isset( $suggestion['type'] ) && 'pending-insert' === $suggestion['type'] ) {
 		return '';
 	}
 	return $block_content;
@@ -2773,9 +2852,11 @@ add_filter( 'pre_render_block', 'gutenberg_skip_pending_insert_block_render', PH
  * appended after them, so failing to restore a block leaves it where it is
  * instead of pushing it to the end of the list.
  *
- * @param array $siblings Blocks at one level, in their current (proposed) order.
- * @param array $moved    Map of current offset => `fromIndex`, for moved blocks only.
- * @return array `$siblings` reordered, same length.
+ * @template TBlock
+ *
+ * @param list<TBlock>    $siblings Blocks at one level, in their current (proposed) order.
+ * @param array<int, int> $moved    Map of current offset => `fromIndex`, for moved blocks only.
+ * @return list<TBlock> `$siblings` reordered, same length.
  */
 function gutenberg_reorder_pending_move_siblings( $siblings, $moved ) {
 	$count = count( $siblings );
@@ -2804,15 +2885,19 @@ function gutenberg_reorder_pending_move_siblings( $siblings, $moved ) {
 	ksort( $rest );
 	$rest = array_values( $rest );
 
-	$next = 0;
-	foreach ( $slots as $slot => $block ) {
-		if ( null === $block ) {
-			$slots[ $slot ] = $rest[ $next ];
+	$next      = 0;
+	$reordered = array();
+	foreach ( $slots as $block ) {
+		if ( null === $block && isset( $rest[ $next ] ) ) {
+			$block = $rest[ $next ];
 			++$next;
+		}
+		if ( null !== $block ) {
+			$reordered[] = $block;
 		}
 	}
 
-	return $slots;
+	return $reordered;
 }
 
 /**
@@ -2843,18 +2928,35 @@ function gutenberg_reorder_pending_move_siblings( $siblings, $moved ) {
  * the root-boundary check, which catches a root origin now sitting nested (or
  * the reverse) but cannot see a move between two different nested parents.
  *
- * @param array $blocks  Parsed blocks for a single level of the tree.
- * @param bool  $is_root Whether this level is the top level of the document.
- * @param bool  $changed Set to true when any level was reordered.
- * @return array Blocks in their pre-move order.
+ * @param array<int|string, array<mixed>> $blocks  Parsed blocks for a single level of the tree.
+ * @param bool                            $is_root Whether this level is the top level of the document.
+ * @param bool                            $changed Set to true when any level was reordered.
+ * @return array<int|string, array<mixed>> Blocks in their pre-move order.
  */
 function gutenberg_restore_pending_move_block_order( $blocks, $is_root, &$changed ) {
 	foreach ( $blocks as $index => $block ) {
-		if ( ! empty( $block['innerBlocks'] ) ) {
-			$blocks[ $index ]['innerBlocks'] = gutenberg_restore_pending_move_block_order( $block['innerBlocks'], false, $changed );
+		if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ) {
+			$block['innerBlocks'] = gutenberg_restore_pending_move_block_order( array_filter( $block['innerBlocks'], 'is_array' ), false, $changed );
+			$blocks[ $index ]     = $block;
 		}
 	}
 
+	return gutenberg_restore_pending_move_sibling_order( $blocks, $is_root, $changed );
+}
+
+/**
+ * Restores the pre-move order of one sibling list, leaving the blocks inside
+ * each of them as they are. See `gutenberg_restore_pending_move_block_order()`
+ * for the rules.
+ *
+ * @template TBlock of array<mixed>
+ *
+ * @param array<int|string, TBlock> $blocks  Parsed blocks for a single level of the tree.
+ * @param bool                      $is_root Whether this level is the top level of the document.
+ * @param bool                      $changed Set to true when the level was reordered.
+ * @return array<int|string, TBlock> Blocks in their pre-move order.
+ */
+function gutenberg_restore_pending_move_sibling_order( $blocks, $is_root, &$changed ) {
 	/*
 	 * The whitespace between top-level blocks parses as block-name-less
 	 * chunks. They hold no position in the editor's block list — which is what
@@ -2864,7 +2966,7 @@ function gutenberg_restore_pending_move_block_order( $blocks, $is_root, &$change
 	$positions = array();
 	foreach ( $blocks as $index => $block ) {
 		$is_separator = ! isset( $block['blockName'] )
-			&& '' === trim( isset( $block['innerHTML'] ) ? $block['innerHTML'] : '' );
+			&& '' === trim( isset( $block['innerHTML'] ) && is_string( $block['innerHTML'] ) ? $block['innerHTML'] : '' );
 		if ( ! $is_separator ) {
 			$positions[] = $index;
 		}
@@ -2876,10 +2978,12 @@ function gutenberg_restore_pending_move_block_order( $blocks, $is_root, &$change
 		 * The save pass already stored this list in its original order and
 		 * marks the proposed position with a placeholder; nothing to restore.
 		 */
+		$block = $blocks[ $index ];
+		$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
 		if (
-			'core/suggestion-placeholder' === $blocks[ $index ]['blockName'] &&
-			isset( $blocks[ $index ]['attrs']['type'] ) &&
-			'pending-move' === $blocks[ $index ]['attrs']['type']
+			isset( $block['blockName'], $attrs['type'] ) &&
+			'core/suggestion-placeholder' === $block['blockName'] &&
+			'pending-move' === $attrs['type']
 		) {
 			return $blocks;
 		}
@@ -2891,9 +2995,9 @@ function gutenberg_restore_pending_move_block_order( $blocks, $is_root, &$change
 	$moved         = array();
 	$pending_moves = 0;
 	foreach ( $siblings as $offset => $block ) {
-		$suggestion = isset( $block['attrs']['metadata']['suggestion'] )
-			? $block['attrs']['metadata']['suggestion']
-			: null;
+		$attrs      = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
+		$metadata   = isset( $attrs['metadata'] ) && is_array( $attrs['metadata'] ) ? $attrs['metadata'] : array();
+		$suggestion = isset( $metadata['suggestion'] ) ? $metadata['suggestion'] : null;
 		if ( ! is_array( $suggestion ) ) {
 			continue;
 		}
@@ -3006,7 +3110,14 @@ function gutenberg_restore_pending_move_order( $content ) {
 	}
 
 	$changed = false;
-	$blocks  = gutenberg_restore_pending_move_block_order( parse_blocks( $content ), true, $changed );
+	$blocks  = parse_blocks( $content );
+	foreach ( $blocks as $index => $block ) {
+		if ( ! empty( $block['innerBlocks'] ) ) {
+			$block['innerBlocks'] = gutenberg_restore_pending_move_block_order( $block['innerBlocks'], false, $changed );
+			$blocks[ $index ]     = $block;
+		}
+	}
+	$blocks = gutenberg_restore_pending_move_sibling_order( $blocks, true, $changed );
 
 	return $changed ? serialize_blocks( $blocks ) : $content;
 }

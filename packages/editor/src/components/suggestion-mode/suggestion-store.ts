@@ -135,7 +135,9 @@ export interface SuggestionStore {
 		commentId: number | string
 	) => SuggestionNote | null | undefined;
 	/**
-	 * The note, fetched when it is not loaded.
+	 * The note, fetched when it is not loaded. Rejects when the fetch fails,
+	 * with the error the server answered with, and the next call fetches
+	 * again.
 	 *
 	 * @param commentId Comment id.
 	 * @return The note, or undefined when there is none.
@@ -382,11 +384,21 @@ export function createCommentMetaSuggestionStore(
 		},
 
 		async resolveSuggestion( commentId ) {
-			return getSuggestionNote(
-				await registry
-					.resolveSelect( coreStore )
-					.getEntityRecord( 'root', 'comment', commentId )
-			);
+			const args = [ 'root', 'comment', commentId ] as const;
+			try {
+				return getSuggestionNote(
+					await registry
+						.resolveSelect( coreStore )
+						.getEntityRecord( ...args )
+				);
+			} catch ( error ) {
+				// A failed resolution is remembered, and would answer every
+				// later call without asking the server again.
+				registry
+					.dispatch( coreStore )
+					.invalidateResolution( 'getEntityRecord', [ ...args ] );
+				throw error;
+			}
 		},
 
 		isForeignNote( commentId, postId ) {
