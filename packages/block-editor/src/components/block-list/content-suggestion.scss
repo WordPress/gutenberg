@@ -111,14 +111,15 @@ $suggestion-deletion-text-color: color-mix(in srgb, var(--wpds-color-stroke-surf
 		content: attr(data-suggestion-move-label);
 		position: absolute;
 		top: calc(-1 * var(--wpds-typography-line-height-xs));
-		left: -$grid-unit-05;
+		inset-inline-start: -$grid-unit-05;
 		padding: 0 var(--wpds-dimension-padding-sm);
 		background: color-mix(in srgb, #{$suggestion-color} $suggestion-mix, var(--wpds-color-foreground-content-neutral));
 		color: var(--wpds-color-foreground-interactive-neutral-strong);
 		font-size: var(--wpds-typography-font-size-xs);
 		font-weight: var(--wpds-typography-font-weight-emphasis);
 		line-height: var(--wpds-typography-line-height-xs);
-		border-radius: var(--wpds-border-radius-sm) var(--wpds-border-radius-sm) 0 0;
+		border-start-start-radius: var(--wpds-border-radius-sm);
+		border-start-end-radius: var(--wpds-border-radius-sm);
 		pointer-events: none;
 		z-index: 1;
 	}
