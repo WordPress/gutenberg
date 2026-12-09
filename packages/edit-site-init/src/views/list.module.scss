@@ -132,6 +132,72 @@
 	min-height: 100%;
 }
 
+// The column fades content at its edges as it scrolls. A view with a sticky
+// search or footer moves that fade inside them, so they stay crisp and the
+// content fades as it passes under them.
+:global(.editor-rail-panel__content):has(> .view > .search)::before,
+:global(.editor-rail-panel__content):has(> .view > .footer)::after {
+	display: none;
+}
+
+.search::after,
+.footer::before {
+	content: "";
+	position: absolute;
+	inset-inline: 0;
+	height: 24px;
+	pointer-events: none;
+	opacity: 0;
+}
+
+.search::after {
+	top: 100%;
+	background: linear-gradient(var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong)), transparent);
+}
+
+.footer::before {
+	bottom: 100%;
+	background: linear-gradient(transparent, var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong)));
+}
+
+@supports (animation-timeline: scroll()) {
+	.search::after {
+		animation-name: scroll-fade-in;
+		animation-timing-function: linear;
+		animation-fill-mode: both;
+		animation-timeline: scroll();
+		animation-range: 0 24px;
+	}
+
+	.footer::before {
+		animation-name: scroll-fade-out;
+		animation-timing-function: linear;
+		animation-fill-mode: both;
+		animation-timeline: scroll();
+		animation-range: calc(100% - 24px) 100%;
+	}
+}
+
+@keyframes scroll-fade-in {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes scroll-fade-out {
+	from {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 0;
+	}
+}
+
 .footer {
 	position: sticky;
 	bottom: 0;
@@ -212,11 +278,24 @@
 	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
 }
 
-// A heading over a group of rows, such as Template parts.
+// A group of rows, such as Template parts, set apart like the site's
+// settings and the block's tools panels: a stroke above it and a plain title.
+// The first group follows the search, so it needs no stroke of its own.
+.group {
+	margin-top: var(--wpds-dimension-padding-md);
+	border-top: var(--wpds-border-width-xs) solid var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
+
+	&:first-of-type {
+		margin-top: 0;
+		border-top: 0;
+	}
+}
+
 .group-heading {
 	margin: 0;
-	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl) 0;
-	color: var(--wpds-color-foreground-content-neutral-weak);
+	padding: var(--wpds-dimension-padding-xl) var(--wpds-dimension-padding-2xl) 0;
+	color: var(--wpds-color-foreground-content-neutral);
+	font-weight: var(--wpds-typography-font-weight-default);
 }
 
 // A row's hover preview. The preview scales its blocks to this width.

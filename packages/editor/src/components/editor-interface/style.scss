@@ -170,6 +170,71 @@
 	flex: 1;
 	min-height: 0;
 	overflow: auto;
+
+	// A subtle fade at whichever edge has more to scroll to. Each fade is a
+	// sticky overlay in the column's colour, shown by how far the content is
+	// scrolled: none at the very top or bottom, nor when nothing scrolls.
+	// Browsers without scroll-driven animations show no fade.
+	&::before,
+	&::after {
+		content: "";
+		position: sticky;
+		z-index: 2;
+		display: block;
+		height: $grid-unit-30;
+		pointer-events: none;
+		opacity: 0;
+	}
+
+	&::before {
+		top: 0;
+		margin-bottom: -$grid-unit-30;
+		background: linear-gradient(var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong)), transparent);
+	}
+
+	&::after {
+		bottom: 0;
+		margin-top: -$grid-unit-30;
+		background: linear-gradient(transparent, var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong)));
+	}
+
+	@supports (animation-timeline: scroll()) {
+		&::before {
+			animation-name: editor-scroll-fade-in;
+			animation-timing-function: linear;
+			animation-fill-mode: both;
+			animation-timeline: scroll();
+			animation-range: 0 $grid-unit-30;
+		}
+
+		&::after {
+			animation-name: editor-scroll-fade-out;
+			animation-timing-function: linear;
+			animation-fill-mode: both;
+			animation-timeline: scroll();
+			animation-range: calc(100% - #{$grid-unit-30}) 100%;
+		}
+	}
+}
+
+@keyframes editor-scroll-fade-in {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes editor-scroll-fade-out {
+	from {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 0;
+	}
 }
 
 // The site editor's three columns: the left column, the canvas with a bar
