@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { startGridItemDrag } from '../start-grid-item-drag';
+import { blockDragOffsets } from '../../block-draggable/drag-offset';
 
 function setUp() {
 	const blockElement = document.createElement( 'div' );
 	document.body.append( blockElement );
+	blockElement.getBoundingClientRect = () =>
+		new window.DOMRect( 100, 50, 200, 80 );
 	const dataTransfer = {
 		clearData: vi.fn(),
 		setData: vi.fn(),
@@ -14,6 +17,7 @@ function setUp() {
 	} ) as Event & { dataTransfer: typeof dataTransfer };
 	event.dataTransfer = dataTransfer;
 	Object.defineProperty( event, 'target', { value: blockElement } );
+	Object.assign( event, { clientX: 130, clientY: 60 } );
 	const startDraggingBlocks = vi.fn();
 	const stopDraggingBlocks = vi.fn();
 	// @ts-expect-error The test passes a plain event with a partial data transfer.
@@ -66,5 +70,17 @@ describe( 'startGridItemDrag', () => {
 		expect( blockElement ).not.toHaveStyle( { opacity: '0.5' } );
 		document.dispatchEvent( new window.Event( 'drop' ) );
 		expect( stopDraggingBlocks ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'records where the block was grabbed for the length of the drag', () => {
+		const { blockElement } = setUp();
+		expect( blockDragOffsets.get( blockElement ) ).toEqual( {
+			topLeft: { x: 30, y: 10 },
+			topRight: { x: -170, y: 10 },
+		} );
+		blockElement.dispatchEvent(
+			new window.Event( 'dragend', { bubbles: true } )
+		);
+		expect( blockDragOffsets.has( blockElement ) ).toBe( false );
 	} );
 } );

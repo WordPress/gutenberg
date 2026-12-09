@@ -21,16 +21,12 @@ export const blockDragOffsets = new WeakMap<
  * @param event         The drag start event.
  * @param event.clientX
  * @param event.clientY
- * @param dragScale     Scale of the drag visual. Defaults to one that keeps
- *                      a tall block's visual small. A block that stays in
- *                      place while dragged isn't scaled.
  * @return The drag transform and offsets from the scaled top corners.
  */
 export function getBlockDragGeometry(
 	element: HTMLElement,
 	bounds: DOMRect,
-	{ clientX, clientY }: Pick< DragEvent, 'clientX' | 'clientY' >,
-	dragScale = bounds.height > 200 ? 200 / bounds.height : 1
+	{ clientX, clientY }: Pick< DragEvent, 'clientX' | 'clientY' >
 ) {
 	const frame = getLayoutFrame( element );
 	const width = frame ? element.offsetWidth : bounds.width;
@@ -45,6 +41,7 @@ export function getBlockDragGeometry(
 		frame?.inverse().transformPoint( fromCenter ) ?? fromCenter;
 	const grabX = width / 2 + localOffset.x;
 	const grabY = height / 2 + localOffset.y;
+	const dragScale = bounds.height > 200 ? 200 / bounds.height : 1;
 	const offsetFromCorner = ( cornerX: number ) => {
 		const vector = {
 			x: ( grabX - cornerX ) * dragScale,
