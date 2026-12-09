@@ -60,7 +60,7 @@ See [Notice with disclosed details](?path=/docs/design-system-components-notice-
 
 ## Displaying error messages
 
-Don't use a `Snackbar` for errors. A snackbar dismisses itself on a timer and appears away from the cause, so it can disappear before the user reads it, or fall outside a magnified view. See [Snackbar Accessibility Issues (#16549)](https://github.com/WordPress/gutenberg/issues/16549).
+Don't use a `Snackbar` for errors. A snackbar dismisses itself on a timer and appears away from the cause, so it can disappear before the user reads it, or fall outside a magnified view. See [WCAG Guideline 2.2 Enough Time](https://www.w3.org/WAI/WCAG22/Understanding/enough-time.html).
 
 Use a [`Notice`](?path=/docs/design-system-components-notice--docs) with `intent="error"` instead, and choose where to show it by the scope of the failure:
 
