@@ -23,6 +23,7 @@ import {
 	__experimentalUseBorderProps as useBorderProps,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 	useBlockEditingMode,
+	useSettings,
 	privateApis as blockEditorPrivateApis,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
@@ -110,6 +111,13 @@ export default function PostFeaturedImageEdit( {
 		linkTarget,
 		useFirstImageFromPost,
 	} = attributes;
+	// Unset inherits the Global Styles fallback setting, so the toggle shows
+	// the effective value: the attribute if set, otherwise the setting.
+	const [ fallbackSource ] = useSettings(
+		'featuredImage.fallback.source'
+	) as [ string | undefined ];
+	const isFirstImageFallbackEnabled =
+		useFirstImageFromPost ?? fallbackSource === 'firstImageInContent';
 	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >();
 
 	const [ storedFeaturedImage, setFeaturedImage ] = useEntityProp< number >(
@@ -310,7 +318,8 @@ export default function PostFeaturedImageEdit( {
 								linkTarget: '_self',
 								rel: '',
 								sizeSlug: DEFAULT_MEDIA_SIZE_SLUG,
-								useFirstImageFromPost: false,
+								// Clear rather than `false`, so the setting applies again.
+								useFirstImageFromPost: undefined,
 							} );
 						} }
 						dropdownMenuProps={ dropdownMenuProps }
@@ -397,14 +406,16 @@ export default function PostFeaturedImageEdit( {
 								/>
 							</ToolsPanelItem>
 						) }
-						{ isDescendentOfQueryLoop && ! storedFeaturedImage && (
+						{ isDescendentOfQueryLoop && (
 							<ToolsPanelItem
 								label={ __( 'Feature the first image' ) }
 								isShownByDefault
-								hasValue={ () => !! useFirstImageFromPost }
+								hasValue={ () =>
+									useFirstImageFromPost !== undefined
+								}
 								onDeselect={ () =>
 									setAttributes( {
-										useFirstImageFromPost: false,
+										useFirstImageFromPost: undefined,
 									} )
 								}
 							>
@@ -413,13 +424,12 @@ export default function PostFeaturedImageEdit( {
 									help={ __(
 										'Use the first image in the post content as the featured image.'
 									) }
-									onChange={ () =>
+									onChange={ ( value ) =>
 										setAttributes( {
-											useFirstImageFromPost:
-												! useFirstImageFromPost,
+											useFirstImageFromPost: value,
 										} )
 									}
-									checked={ useFirstImageFromPost }
+									checked={ isFirstImageFallbackEnabled }
 								/>
 							</ToolsPanelItem>
 						) }
