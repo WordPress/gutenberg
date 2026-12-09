@@ -1,5 +1,9 @@
 import apiFetch from '@wordpress/api-fetch';
-import { Button, PanelBody, RangeControl } from '@wordpress/components';
+import {
+	Button as WCButton,
+	PanelBody,
+	RangeControl,
+} from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -165,7 +169,7 @@ export default function LivePhotoStillFrame( props: LivePhotoStillFrameProps ) {
 					} }
 				/>
 				<Stack direction="row" gap="md" justify="flex-start">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="secondary"
 						onClick={ saveCurrentFrame }
@@ -174,9 +178,9 @@ export default function LivePhotoStillFrame( props: LivePhotoStillFrameProps ) {
 						accessibleWhenDisabled
 					>
 						{ __( 'Use this frame' ) }
-					</Button>
+					</WCButton>
 					{ !! poster && poster !== stillUrl && (
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ () => onChange( stillUrl ) }
@@ -184,7 +188,7 @@ export default function LivePhotoStillFrame( props: LivePhotoStillFrameProps ) {
 							accessibleWhenDisabled
 						>
 							{ __( 'Reset' ) }
-						</Button>
+						</WCButton>
 					) }
 				</Stack>
 			</Stack>
