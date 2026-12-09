@@ -142,43 +142,13 @@ $navigation-icon-size: 24px;
 			text-align: initial;
 		}
 
-		// Inline submenus push the items after them down.
+		// An open inline submenu widens its item, so keep the label in
+		// place, and line the submenu's items up with the rest of the menu.
 		&.has-inline-submenus .has-child {
-			flex-wrap: wrap;
-			// Keep the label in place when an open submenu widens the item.
 			justify-content: var(--navigation-layout-align, initial);
 
-			> .wp-block-navigation__submenu-container {
-				flex-basis: 100%;
-				position: static;
-				border: none;
-				background-color: transparent;
-				color: inherit;
-				padding-left: var(--wp--style--block-gap, 2em);
-				padding-right: var(--wp--style--block-gap, 2em);
-				// Has to be !important to override the inline instance style.
-				box-shadow: none !important;
-				text-align: inherit;
-
-				> .wp-block-navigation-item {
-					justify-content: var(--navigation-layout-justify, initial);
-
-					> .wp-block-navigation-item__content {
-						flex-grow: 0;
-					}
-				}
-			}
-
-			// Nested submenus unfold downwards, so their arrow points down.
-			.wp-block-navigation__submenu-icon svg {
-				transform: none;
-			}
-
-			.wp-block-navigation-submenu__toggle[aria-expanded="true"] {
-				+ .wp-block-navigation__submenu-icon > svg,
-				> svg {
-					transform: rotate(180deg);
-				}
+			> .wp-block-navigation__submenu-container > .wp-block-navigation-item {
+				justify-content: var(--navigation-layout-justify, initial);
 			}
 		}
 	}
@@ -385,6 +355,93 @@ $navigation-icon-size: 24px;
 			color: inherit;
 			// Has to be !important to override the inline instance style.
 			box-shadow: none !important;
+		}
+	}
+}
+
+// Inline submenus unfold within the menu and push the items after them out
+// of the way, instead of floating over them. These rules come after the
+// dropdown styles above so that they win over them.
+.wp-block-navigation.has-inline-submenus .has-child {
+	flex-wrap: wrap;
+
+	> .wp-block-navigation__submenu-container {
+		flex-basis: 100%;
+		border: none;
+		background-color: transparent;
+		color: inherit;
+		padding-left: var(--wp--style--block-gap, 2em);
+		padding-right: var(--wp--style--block-gap, 2em);
+		// Has to be !important to override the inline instance style.
+		box-shadow: none !important;
+		text-align: inherit;
+
+		> .wp-block-navigation-item > .wp-block-navigation-item__content {
+			flex-grow: 0;
+		}
+	}
+
+	// Only an open submenu joins the flow, so a closed one takes no space.
+	.wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
+		position: static;
+	}
+
+	// Nested submenus unfold downwards, so their arrow points down.
+	.wp-block-navigation__submenu-icon svg {
+		transform: none;
+	}
+
+	.wp-block-navigation-submenu__toggle[aria-expanded="true"] {
+		+ .wp-block-navigation__submenu-icon > svg,
+		> svg {
+			transform: rotate(180deg);
+		}
+	}
+}
+
+// In a horizontal menu, a submenu that unfolds inline becomes a column under
+// its parent item. With "Always", every column shows at once, like a site map.
+// The overlay menu shows submenus its own way, so these rules skip it.
+.wp-block-navigation:not(.is-vertical) {
+	// Line the items up by their labels, so an open column doesn't move the
+	// other labels down. The low specificity lets the overlay menu win.
+	&:is(.has-inline-submenus, :has(.open-always)) :where(.wp-block-navigation__container, .wp-block-page-list) {
+		align-items: baseline;
+	}
+
+	&.has-inline-submenus .has-child:not(.is-menu-open *),
+	.has-child.open-always:not(.is-menu-open *) {
+		// A grid puts the label and arrow on the first row and the column
+		// under them, and sizes the item to the widest of the two. A wrapping
+		// flex row doesn't size the item to the column reliably.
+		display: grid;
+		grid-template-columns: auto 1fr;
+		align-items: center;
+		column-gap: 0;
+
+		// The first level of a column starts right under its parent's label.
+		> .wp-block-navigation__submenu-container {
+			grid-column: 1 / -1;
+			padding-left: 0;
+			padding-right: 0;
+		}
+
+		// Nested levels are indented by the block gap.
+		.wp-block-navigation__submenu-container .wp-block-navigation__submenu-container {
+			padding-left: var(--wp--style--block-gap, 2em);
+		}
+	}
+
+	&.has-inline-submenus .has-child:not(.is-menu-open *) {
+		// Keep a column only as wide as its items, so opening it moves the
+		// items after it as little as possible.
+		.wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
+			min-width: 0;
+		}
+
+		// Line the column's items up with its parent's label.
+		.wp-block-navigation__submenu-container > .wp-block-navigation-item > .wp-block-navigation-item__content {
+			padding-left: 0;
 		}
 	}
 }

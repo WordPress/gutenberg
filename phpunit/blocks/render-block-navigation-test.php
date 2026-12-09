@@ -453,8 +453,15 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	/**
 	 * @covers WP_Navigation_Block_Renderer_Gutenberg::get_layout_class
 	 */
-	public function test_inline_submenus_class_not_added_for_horizontal_menu() {
-		$this->assertFalse( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ) );
+	public function test_inline_submenus_class_added_for_horizontal_click_menu() {
+		$this->assertTrue( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ) );
+	}
+
+	/**
+	 * @covers WP_Navigation_Block_Renderer_Gutenberg::get_layout_class
+	 */
+	public function test_inline_submenus_class_not_added_for_always() {
+		$this->assertFalse( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"always"}' ) );
 	}
 
 	/**

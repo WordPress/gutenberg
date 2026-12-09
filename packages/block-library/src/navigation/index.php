@@ -43,7 +43,7 @@ function block_core_navigation_get_submenu_visibility( $attributes ) {
 /**
  * Checks whether the submenus of a Navigation block unfold inline.
  *
- * Only submenus that open on click can unfold inline, and only in a vertical menu.
+ * Only submenus that open on click can unfold inline.
  *
  * @since 7.3.0
  *
@@ -51,8 +51,7 @@ function block_core_navigation_get_submenu_visibility( $attributes ) {
  * @return bool Whether submenus unfold inline.
  */
 function block_core_navigation_has_inline_submenus( $attributes ) {
-	return isset( $attributes['layout']['orientation'], $attributes['submenuDisplay'] ) &&
-		'vertical' === $attributes['layout']['orientation'] &&
+	return isset( $attributes['submenuDisplay'] ) &&
 		'inline' === $attributes['submenuDisplay'] &&
 		'click' === block_core_navigation_get_submenu_visibility( $attributes );
 }
@@ -682,10 +681,10 @@ class WP_Navigation_Block_Renderer {
 		}
 		if ( isset( $attributes['layout']['orientation'] ) && 'vertical' === $attributes['layout']['orientation'] ) {
 			$layout_class .= ' is-vertical';
+		}
 
-			if ( block_core_navigation_has_inline_submenus( $attributes ) ) {
-				$layout_class .= ' has-inline-submenus';
-			}
+		if ( block_core_navigation_has_inline_submenus( $attributes ) ) {
+			$layout_class .= ' has-inline-submenus';
 		}
 
 		if ( isset( $attributes['layout']['flexWrap'] ) && 'nowrap' === $attributes['layout']['flexWrap'] ) {
