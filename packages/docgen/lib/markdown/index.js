@@ -5,6 +5,27 @@ const embed = require( './embed' );
 const createProcessor = require( './processor' );
 const { getDefinitions, parseWithDefinitions } = require( './definitions' );
 
+/**
+ * Writes headings deeper than level six as `#` runs, which Markdown parses as
+ * paragraphs, so the next run still ends the section at the next heading.
+ *
+ * @param {Object} tree Remark AST, changed in place.
+ */
+const writeDeepHeadingsAsText = ( tree ) => {
+	tree.children = tree.children.map( ( node ) => {
+		if ( node.type !== 'heading' || node.depth <= 6 ) {
+			return node;
+		}
+		const text = createProcessor()
+			.stringify( { type: 'paragraph', children: node.children } )
+			.trim();
+		return {
+			type: 'html',
+			value: `${ '#'.repeat( node.depth ) } ${ text }`,
+		};
+	} );
+};
+
 const appendOrEmbedContents = ( { options, newContents } ) => {
 	return function transform( targetAst, file, next ) {
 		if (
@@ -24,6 +45,7 @@ const appendOrEmbedContents = ( { options, newContents } ) => {
 				)
 			);
 		}
+		writeDeepHeadingsAsText( targetAst );
 		next();
 	};
 };
