@@ -21,8 +21,6 @@ export {
 	payloadByteLength,
 	findGroupId,
 	findStructuralOp,
-	findPostAttributeOps,
-	postOperationsFromTitle,
 	clearSuggestionMarkerAttributes,
 	PAYLOAD_MAX_BYTES,
 	SCHEMA_VERSION,
