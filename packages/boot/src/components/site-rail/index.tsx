@@ -17,6 +17,7 @@ import { CONTENT_COLOR } from '../root/content-color';
 import AdminGroup from './admin-group';
 import { RAIL_ID, getViewItemId } from './constants';
 import { RailGroup, tooltipPositioner } from './items';
+import RecentGroup from './recent-group';
 import { getRailToggle, useAdminBarToggle } from './use-admin-bar-toggle';
 import styles from './style.module.scss';
 
@@ -154,6 +155,7 @@ export default function SiteRail( {
 			>
 				<AdminGroup />
 				<SiteEditorGroup rail={ rail } />
+				<RecentGroup />
 			</NavigableRegion>
 		</ThemeProvider>
 	);

@@ -43,6 +43,23 @@
 	padding-inline: 0;
 }
 
+// The document that is open, marked as a pressed button is.
+.link[aria-current="page"] {
+	background: var(--wpds-color-background-interactive-neutral-strong);
+	color: var(--wpds-color-foreground-interactive-neutral-strong);
+
+	&:is(:hover, :active) {
+		background: var(--wpds-color-background-interactive-neutral-strong-active);
+		color: var(--wpds-color-foreground-interactive-neutral-strong-active);
+	}
+
+	@media (forced-colors: active) {
+		forced-color-adjust: none;
+		background-color: Highlight;
+		color: HighlightText;
+	}
+}
+
 // An icon a plugin registered for its wp-admin section as an image.
 .image {
 	width: variables.$icon-size;
