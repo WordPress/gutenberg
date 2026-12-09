@@ -251,9 +251,13 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				// Inline submenus unfold within the menu, so they stay open
 				// until toggled. Closing one when focus moves would shift the
 				// items below it, and a click on the next item could miss.
+				// Only the submenu's own menu counts, not one around it, e.g.
+				// when the submenu is in a custom overlay.
 				if (
 					type === 'submenu' &&
-					ref?.closest( '.has-inline-submenus' )
+					ref
+						?.closest( '.wp-block-navigation' )
+						?.classList.contains( 'has-inline-submenus' )
 				) {
 					return;
 				}

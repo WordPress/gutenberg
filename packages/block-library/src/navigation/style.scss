@@ -13,6 +13,15 @@
 // Size of burger and close icons.
 $navigation-icon-size: 24px;
 
+// A Navigation block can hold another one, e.g. in a custom overlay template
+// part. A submenu item follows the settings of its nearest Navigation block,
+// so these guards keep an outer menu's settings from reaching an inner one's
+// items. They add no specificity.
+// The item's nearest menu unfolds submenus inline.
+$navigation-in-own-inline-menu: ":where(:not(.has-inline-submenus .wp-block-navigation:not(.has-inline-submenus) *))";
+// The item's nearest menu is horizontal.
+$navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-vertical) .wp-block-navigation.is-vertical *))";
+
 .wp-block-navigation {
 	position: relative;
 
@@ -144,7 +153,7 @@ $navigation-icon-size: 24px;
 
 		// An open inline submenu widens its item, so keep the label in
 		// place, and line the submenu's items up with the rest of the menu.
-		&.has-inline-submenus .has-child {
+		&.has-inline-submenus .has-child#{$navigation-in-own-inline-menu} {
 			justify-content: var(--navigation-layout-align, initial);
 
 			> .wp-block-navigation__submenu-container {
@@ -368,7 +377,7 @@ $navigation-icon-size: 24px;
 // Inline submenus unfold within the menu and push the items after them out
 // of the way, instead of floating over them. These rules come after the
 // dropdown styles above so that they win over them.
-.wp-block-navigation.has-inline-submenus .has-child {
+.wp-block-navigation.has-inline-submenus .has-child#{$navigation-in-own-inline-menu} {
 	flex-wrap: wrap;
 
 	> .wp-block-navigation__submenu-container {
@@ -408,12 +417,14 @@ $navigation-icon-size: 24px;
 // In a horizontal menu, a submenu that unfolds inline becomes a column under
 // its parent item. With "Always", every column shows at once, like a site map.
 // The default overlay menu shows submenus its own way, so these rules skip it.
-$navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-overlay) *):is(.has-inline-submenus *, .open-always)";
+$navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-overlay) *):is(.has-inline-submenus *#{$navigation-in-own-inline-menu}, .open-always)#{$navigation-in-own-horizontal-menu}";
 
 .wp-block-navigation:not(.is-vertical) {
-	// Line the items up by their labels, so an open column doesn't move the
-	// other labels down. The low specificity lets the overlay menu win.
-	&:is(.has-inline-submenus, :has(.open-always)) :where(.wp-block-navigation__container, .wp-block-page-list) {
+	// While a column is open, line the items up by their labels, so the column
+	// doesn't move the other labels down. While every submenu is closed, the
+	// items stay centred, e.g. next to a Site Logo. The low specificity lets
+	// the overlay menu win.
+	&:is(.has-inline-submenus, :has(.open-always)) :where(.wp-block-navigation__container, .wp-block-page-list):where(:has(> .open-always, > .has-child > .wp-block-navigation-submenu__toggle[aria-expanded="true"]))#{$navigation-in-own-horizontal-menu} {
 		align-items: baseline;
 	}
 
@@ -430,9 +441,14 @@ $navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-over
 			grid-column: 1 / -1;
 			padding-inline-end: 0;
 
-			// Line the items up with their parent's label.
-			> .wp-block-navigation-item > .wp-block-navigation-item__content {
-				padding-inline-start: 0;
+			// Line the items up with their parent's label, whatever the
+			// menu's justification.
+			> .wp-block-navigation-item {
+				justify-content: flex-start;
+
+				> .wp-block-navigation-item__content {
+					padding-inline-start: 0;
+				}
 			}
 		}
 	}
