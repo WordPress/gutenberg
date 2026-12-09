@@ -542,16 +542,17 @@ export default function PostFeaturedImageEdit( {
 	return (
 		<>
 			{ ! temporaryURL && controls }
-			{ !! media && ! isDescendentOfQueryLoop && (
+			{ ( !! media || !! fallbackImage ) && ! isDescendentOfQueryLoop && (
 				<BlockControls group="other">
 					<MediaReplaceFlow
 						mediaId={ featuredImage }
-						mediaURL={ mediaUrl }
+						mediaURL={ mediaUrl || fallbackImage?.src }
 						allowedTypes={ ALLOWED_MEDIA_TYPES }
 						accept="image/*"
 						onSelect={ onSelectImage }
 						onError={ onUploadError }
-						onReset={ onResetImage }
+						// A fallback is not a featured image, so there is nothing to reset.
+						onReset={ media ? onResetImage : undefined }
 					/>
 				</BlockControls>
 			) }
