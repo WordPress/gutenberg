@@ -31,7 +31,15 @@ test.describe( 'Search', () => {
 			'.wp-block-search__inside-wrapper'
 		);
 
-		await expect( wrapper ).toHaveAttribute( 'style', /width:\s*20em/ );
+		// The block also carries the width, so the stylesheet can size a
+		// floated or Row block from it. Otherwise the wrapper falls back to it.
+		await expect( wrapper ).toHaveAttribute(
+			'style',
+			/width:\s*var\(--wp--block-search--inner-width,\s*20em\)/
+		);
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Search' } )
+		).toHaveAttribute( 'style', /--wp--block-search--width:\s*20em/ );
 	} );
 
 	test( 'leaves the width alone when the block has none set', async ( {
