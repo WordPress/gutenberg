@@ -197,7 +197,7 @@ const coreMediaFetch = async (
 		'postType',
 		'attachment',
 		finalQuery
-	) ) as unknown as CoreMediaAttachmentRecord[];
+	) ) as CoreMediaAttachmentRecord[];
 	// Totals are read synchronously after resolution — the `getEntityRecords`
 	// resolver captures them from the `X-WP-Total` / `X-WP-TotalPages` response
 	// headers, and `resolveSelect().getEntityRecords()` only returns the records.
