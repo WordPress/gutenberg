@@ -222,9 +222,8 @@ function MetaBoxesMain() {
 		else {
 			metaBoxesMainRef.current!.style.height = styleHeight;
 			if ( ! isShort ) {
-				// @ts-expect-error `ariaValueNow` is typed as a string, and takes a number here.
-				separatorRef.current!.ariaValueNow = getAriaValueNow(
-					candidateHeight as number
+				separatorRef.current!.ariaValueNow = String(
+					getAriaValueNow( candidateHeight as number )
 				);
 			}
 		}
