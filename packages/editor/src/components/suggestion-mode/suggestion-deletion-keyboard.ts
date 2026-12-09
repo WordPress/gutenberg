@@ -2,7 +2,7 @@ import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { useCallback, useEffect, useRef } from '@wordpress/element';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
-import { RichTextData, create, slice } from '@wordpress/rich-text';
+import { RichTextData, slice } from '@wordpress/rich-text';
 import { unlock } from '../../lock-unlock';
 import { STORE_NAME, EDITOR_INTENT_SUGGEST } from '../../store/constants';
 import { INLINE_OP_TYPE } from './operations';
@@ -22,6 +22,7 @@ import {
 	wrapSuggestionMarker,
 } from '../inline-suggestions';
 import type { EditRefusal } from '../inline-suggestions';
+import { toRichTextRecord } from '../inline-suggestions/rich-text-record';
 import {
 	getCandidateDocuments,
 	isEventTargetSelectedRichText,
@@ -48,26 +49,11 @@ import { rebaseRunAnchor } from './run-anchor';
  * @param value Block attribute value.
  * @return Parsed text metrics.
  */
-function readValueMetrics( value: any ): {
-	text: string;
-	length: number;
-	formats: any[];
-} {
-	let html = null;
-	if ( value && typeof value.toHTMLString === 'function' ) {
-		html = value.toHTMLString();
-	} else if ( typeof value === 'string' ) {
-		html = value;
-	}
-	if ( html === null ) {
-		return { text: '', length: 0, formats: [] };
-	}
-	const record = create( { html } );
-	return {
-		text: record.text,
-		length: record.text.length,
-		formats: record.formats ?? [],
-	};
+function readValueMetrics( value: any ): { text: string; formats: any[] } {
+	const record = toRichTextRecord( value );
+	return record
+		? { text: record.text, formats: record.formats ?? [] }
+		: { text: '', formats: [] };
 }
 
 /**
@@ -88,16 +74,10 @@ export function sliceValueToHTML(
 	start: number,
 	end: number
 ): string {
-	let html = null;
-	if ( value && typeof value.toHTMLString === 'function' ) {
-		html = value.toHTMLString();
-	} else if ( typeof value === 'string' ) {
-		html = value;
-	}
-	if ( html === null ) {
+	const record = toRichTextRecord( value );
+	if ( ! record ) {
 		return '';
 	}
-	const record = create( { html } );
 	return stripSuggestionMarkers(
 		new RichTextData(
 			slice( record as any, start, end ) as any
