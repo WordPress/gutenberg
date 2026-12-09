@@ -84,7 +84,7 @@ describe( 'test file discovery', () => {
 
 		expect(
 			globFiles( '**/package.json', directory, [ '**/node_modules/**' ] )
-		).toEqual( [ path.join( 'included', 'package.json' ) ] );
+		).toEqual( [ 'included/package.json' ] );
 	} );
 } );
 
