@@ -22,15 +22,8 @@
 }
 
 .block-editor-block-switcher__popover-preview {
-	overflow: hidden;
-
 	.components-popover__content {
 		width: 300px;
-		border: $border-width solid $gray-900;
-		background: $white;
-		border-radius: $radius-medium;
-		outline: none;
-		box-shadow: none;
 		overflow: auto;
 		scroll-padding-block: calc(2 * var(--wpds-border-width-focus));
 	}
@@ -61,7 +54,7 @@
 
 		.block-editor-block-switcher__preview-patterns-container-list__item {
 			height: 100%;
-			border-radius: $radius-small;
+			border-radius: var(--wpds-border-radius-sm);
 			position: relative;
 			border: $border-width solid transparent;
 

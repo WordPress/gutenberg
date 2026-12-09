@@ -39,7 +39,7 @@ $palette-header-height: 48px;
 		border: $border-width solid $gray-600;
 		border-right: 0;
 		justify-content: center;
-		border-radius: $radius-small 0 0 $radius-small;
+		border-radius: var(--wpds-border-radius-sm) 0 0 var(--wpds-border-radius-sm);
 
 		& + [cmdk-input] {
 			border-top-left-radius: 0;
@@ -85,7 +85,7 @@ $palette-header-height: 48px;
 		align-items: center;
 		padding: $grid-unit-05 0;
 		color: $gray-900;
-		font-size: $default-font-size;
+		font-size: var(--wpds-typography-font-size-md);
 
 		&[aria-disabled="true"] {
 			color: $gray-600;
@@ -97,7 +97,7 @@ $palette-header-height: 48px;
 		}
 
 		> div {
-			border-radius: $radius-small;
+			border-radius: var(--wpds-border-radius-sm);
 			min-height: $grid-unit-40;
 			padding: $grid-unit-05;
 			padding-left: $grid-unit-50; // Account for commands without icons.
@@ -143,7 +143,7 @@ $palette-header-height: 48px;
 			margin-top: $grid-unit-10;
 			padding: $grid-unit-10 $grid-unit-20;
 			line-height: $grid-unit-20;
-			font-size: $font-size-x-small;
+			font-size: var(--wpds-typography-font-size-xs);
 			font-weight: var(--wpds-typography-font-weight-emphasis);
 			text-transform: uppercase;
 			color: $gray-900;
@@ -183,7 +183,7 @@ $palette-header-height: 48px;
 	margin-left: auto;
 	padding-left: $grid-unit-30;
 	color: $gray-700;
-	font-size: $default-font-size;
+	font-size: var(--wpds-typography-font-size-md);
 	line-height: $default-line-height;
 	text-align: right;
 

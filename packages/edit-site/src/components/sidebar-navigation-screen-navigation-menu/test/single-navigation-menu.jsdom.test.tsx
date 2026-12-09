@@ -12,27 +12,15 @@ vi.mock( import( '../../../lock-unlock' ), () => ( {
 vi.mock( import( '../../sidebar-navigation-screen-navigation-menus' ), () => ( {
 	SidebarNavigationScreenWrapper: ( {
 		children,
-		footer,
+		actions,
 	}: {
 		children: React.ReactNode;
-		footer?: React.ReactNode;
+		actions?: React.ReactNode;
 	} ) => (
 		<div>
+			{ actions }
 			{ children }
-			{ footer && <footer>{ footer }</footer> }
 		</div>
-	),
-} ) );
-
-vi.mock( import( '../../sidebar-navigation-screen-details-footer' ), () => ( {
-	default: ( {
-		revisionsCount,
-		onClick,
-	}: {
-		revisionsCount: number;
-		onClick: () => void;
-	} ) => (
-		<button onClick={ onClick }>{ `${ revisionsCount } Revisions` }</button>
 	),
 } ) );
 
@@ -66,24 +54,28 @@ describe( 'SingleNavigationMenu', () => {
 		navigate.mockClear();
 	} );
 
-	it( 'does not render a revisions footer with fewer than two revisions', () => {
+	it( 'does not render a Revisions button with fewer than two revisions', () => {
 		render(
 			<SingleNavigationMenu
 				navigationMenu={ createMenu( { count: 1, lastRevisionId: 3 } ) }
 			/>
 		);
 
-		expect( screen.queryByRole( 'contentinfo' ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'button', { name: 'Revisions' } )
+		).not.toBeInTheDocument();
 	} );
 
-	it( 'does not render a revisions footer without a last revision', () => {
+	it( 'does not render a Revisions button without a last revision', () => {
 		render(
 			<SingleNavigationMenu
 				navigationMenu={ createMenu( { count: 4 } ) }
 			/>
 		);
 
-		expect( screen.queryByRole( 'contentinfo' ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'button', { name: 'Revisions' } )
+		).not.toBeInTheDocument();
 	} );
 
 	it( 'opens the latest revision in the editor', async () => {
@@ -97,7 +89,7 @@ describe( 'SingleNavigationMenu', () => {
 		);
 
 		await userEvent.click(
-			screen.getByRole( 'button', { name: '4 Revisions' } )
+			screen.getByRole( 'button', { name: 'Revisions' } )
 		);
 
 		expect( navigate ).toHaveBeenCalledWith(

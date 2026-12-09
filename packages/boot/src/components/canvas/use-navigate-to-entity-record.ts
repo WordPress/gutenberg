@@ -45,9 +45,14 @@ interface NavigateParams {
  * gates the inspector's edit affordance and `onNavigateToPreviousEntityRecord`
  * gates the document bar's back button.
  *
+ * @param postType Post type rendered in the canvas, if the route names one.
+ * @param postId   Post ID rendered in the canvas, if the route names one.
  * @return The two callbacks, for spreading into the editor settings.
  */
-export default function useNavigateToEntityRecord() {
+export default function useNavigateToEntityRecord(
+	postType?: string,
+	postId?: string
+) {
 	const navigate = useNavigate() as Navigate;
 	const search = useSearch( { strict: false } ) as { focusMode?: unknown };
 	const registry = useRegistry();
@@ -65,20 +70,33 @@ export default function useNavigateToEntityRecord() {
 			 * Stash the block selected in the entity being left, so returning to
 			 * it can restore the user's place. The edits hold the external
 			 * client ID, which `onChangeSelection` has already resolved.
+			 *
+			 * The entity being left is the one the canvas shows. A route that
+			 * names none shows the homepage, which the editor resolves the same
+			 * way.
 			 */
-			const currentPostType = (
-				registry.select( editorStore ) as any
-			 ).getCurrentPostType();
-			const currentPostId = (
-				registry.select( editorStore ) as any
-			 ).getCurrentPostId();
-			const edits = registry
-				.select( coreStore )
-				.getEntityRecordEdits(
-					'postType',
-					currentPostType,
-					currentPostId
-				) as { selection?: { selectionStart?: { clientId?: string } } };
+			const homePage =
+				postType || postId
+					? null
+					: ( unlock(
+							registry.select( coreStore )
+						).getHomePage() as {
+							postType?: string;
+							postId?: string;
+						} | null );
+			const currentPostType = postType || homePage?.postType;
+			const currentPostId = postId || homePage?.postId;
+			const edits = (
+				currentPostType && currentPostId
+					? registry
+							.select( coreStore )
+							.getEntityRecordEdits(
+								'postType',
+								currentPostType,
+								currentPostId
+							)
+					: undefined
+			) as { selection?: { selectionStart?: { clientId?: string } } };
 			const selectedBlock = edits?.selection?.selectionStart?.clientId;
 
 			if ( selectedBlock ) {
@@ -131,7 +149,7 @@ export default function useNavigateToEntityRecord() {
 				}
 			}
 		},
-		[ navigate, registry, getEntityLink, openRevisionOfPost ]
+		[ navigate, registry, getEntityLink, postType, postId, openRevisionOfPost ]
 	);
 
 	/*
@@ -209,7 +227,7 @@ export function useActionPerformed( postType?: string ) {
 					 */
 					createSuccessNotice(
 						sprintf(
-							// translators: %s: Title of the created post, e.g: "Hello world".
+							// translators: %s: Title of the created post or template, e.g: "Hello world".
 							__( '"%s" successfully created.' ),
 							decodeEntities( title ?? '' ) || __( '(no title)' )
 						),
