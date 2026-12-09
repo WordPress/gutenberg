@@ -81,8 +81,7 @@ export function Notes( {
 			blockClientId: selectedBlockClientId,
 			content: { rendered: '' },
 		} as unknown as ThreadRecord;
-		// Post field suggestions have no block; they stay ahead of the rest.
-		const out: ThreadRecord[] = notes.filter( ( t ) => ! t.blockClientId );
+		const out: ThreadRecord[] = [];
 		orderedBlockIds.forEach( ( blockId ) => {
 			// Blocks can carry multiple notes — surface them all.
 			const threadsForBlock = notes.filter(
