@@ -5,6 +5,7 @@ import { Disabled } from '@wordpress/components';
 import BlockList from '../block-list';
 import Iframe from '../iframe';
 import EditorStyles from '../editor-styles';
+import { useSettings } from '../use-settings';
 import { store } from '../../store';
 import type { EditorStylesStyle } from '../editor-styles/types';
 import type { AutoBlockPreviewProps, ScaledBlockPreviewProps } from './types';
@@ -27,13 +28,35 @@ function ScaledBlockPreview( {
 
 	const [ contentResizeListener, { height: contentHeight } ] =
 		useResizeObserver();
-	const { styles } = useSelect( ( select ) => {
+	const { styles, themeSupportsLayout } = useSelect( ( select ) => {
 		const settings = select( store ).getSettings();
 		return {
 			// The settings hold the editor styles.
 			styles: settings.styles as EditorStylesStyle[] | undefined,
+			themeSupportsLayout: settings.supportsLayout,
 		};
 	}, [] );
+	const [ globalLayoutSettings ] = useSettings( 'layout' ) as [
+		{ contentSize?: string; wideSize?: string } | undefined,
+	];
+	const layout = useMemo( () => {
+		if ( ! themeSupportsLayout ) {
+			return undefined;
+		}
+		const alignments = [ 'none' ];
+		if ( globalLayoutSettings?.wideSize ) {
+			alignments.push( 'wide' );
+		}
+		if ( globalLayoutSettings?.contentSize ) {
+			alignments.push( 'full' );
+		}
+		alignments.push( 'left', 'center', 'right' );
+		return {
+			...globalLayoutSettings,
+			type: 'default',
+			alignments,
+		};
+	}, [ themeSupportsLayout, globalLayoutSettings ] );
 
 	// Avoid scrollbars for pattern previews.
 	const editorStyles = useMemo( () => {
@@ -108,7 +131,7 @@ function ScaledBlockPreview( {
 			>
 				<EditorStyles styles={ editorStyles } />
 				{ contentResizeListener }
-				<MemoizedBlockList renderAppender={ false } />
+				<MemoizedBlockList renderAppender={ false } layout={ layout } />
 			</Iframe>
 		</Disabled>
 	);

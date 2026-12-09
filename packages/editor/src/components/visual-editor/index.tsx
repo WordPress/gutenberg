@@ -130,6 +130,48 @@ export function getCanvasHeight(
 	return Math.min( Math.round( width / aspectRatio ), containerSize.height );
 }
 
+export function getFallbackLayout( {
+	postType,
+	renderingMode,
+	isDesignPostType,
+	themeSupportsLayout,
+	globalLayoutSettings,
+}: {
+	postType?: string | null;
+	renderingMode?: string;
+	isDesignPostType: boolean;
+	themeSupportsLayout?: boolean;
+	globalLayoutSettings?: Record< string, unknown >;
+} ) {
+	if ( postType === PATTERN_POST_TYPE && themeSupportsLayout ) {
+		const alignments = [ 'none' ];
+		if ( globalLayoutSettings?.wideSize ) {
+			alignments.push( 'wide' );
+		}
+		if ( globalLayoutSettings?.contentSize ) {
+			alignments.push( 'full' );
+		}
+		alignments.push( 'left', 'center', 'right' );
+		return {
+			...globalLayoutSettings,
+			type: 'default',
+			alignments,
+		};
+	}
+
+	if ( renderingMode !== 'post-only' || isDesignPostType ) {
+		return { type: 'default' };
+	}
+
+	if ( themeSupportsLayout ) {
+		// We need to ensure support for wide and full alignments,
+		// so we add the constrained type.
+		return { ...globalLayoutSettings, type: 'constrained' };
+	}
+	// Set default layout for classic themes so all alignments are supported.
+	return { type: 'default' };
+}
+
 function VisualEditor( {
 	// Ideally as we unify post and site editors, we won't need these props.
 	autoFocus,
@@ -256,24 +298,23 @@ function VisualEditor( {
 
 	// fallbackLayout is used if there is no Post Content,
 	// and for Post Title.
-	const fallbackLayout = useMemo( () => {
-		if ( renderingMode !== 'post-only' || isDesignPostType ) {
-			return { type: 'default' };
-		}
-
-		if ( themeSupportsLayout ) {
-			// We need to ensure support for wide and full alignments,
-			// so we add the constrained type.
-			return { ...globalLayoutSettings, type: 'constrained' };
-		}
-		// Set default layout for classic themes so all alignments are supported.
-		return { type: 'default' };
-	}, [
-		renderingMode,
-		themeSupportsLayout,
-		globalLayoutSettings,
-		isDesignPostType,
-	] );
+	const fallbackLayout = useMemo(
+		() =>
+			getFallbackLayout( {
+				postType,
+				renderingMode,
+				isDesignPostType,
+				themeSupportsLayout,
+				globalLayoutSettings,
+			} ),
+		[
+			postType,
+			renderingMode,
+			themeSupportsLayout,
+			globalLayoutSettings,
+			isDesignPostType,
+		]
+	);
 
 	const newestPostContentAttributes = useMemo( () => {
 		if (
