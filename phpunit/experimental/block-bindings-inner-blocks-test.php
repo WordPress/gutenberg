@@ -175,6 +175,19 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'wp-block-group', $output );
 	}
 
+	public function test_empty_value_is_not_sanitized() {
+		$this->value = '';
+		$kses_calls  = 0;
+		$count       = static function ( $content ) use ( &$kses_calls ) {
+			++$kses_calls;
+			return $content;
+		};
+		add_filter( 'pre_kses', $count );
+		$this->render_group();
+
+		$this->assertSame( 0, $kses_calls );
+	}
+
 	public function test_empty_value_removes_inner_blocks_without_wrapper_markup() {
 		$this->value = '';
 		$output      = render_block( parse_blocks( '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} --><!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --><!-- /wp:group -->' )[0] );
@@ -598,5 +611,36 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( '<iframe class="test-embed" src="https://example.org/embed/one"></iframe>', $output );
 		$this->assertStringContainsString( '<iframe class="test-embed" src="https://example.org/embed/two"></iframe>', $output );
+	}
+
+	public function test_bindings_inside_render_block_filter_with_the_default_priority_are_ignored() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$filter      = function ( $block_content, $parsed_block ) use ( &$filter ) {
+			if ( 'core/group' === $parsed_block['blockName'] ) {
+				remove_filter( 'render_block', $filter, 10 );
+				$block_content .= do_blocks( $this->bound_group_markup( array(), 'Filter own' ) );
+			}
+			return $block_content;
+		};
+		add_filter( 'render_block', $filter, 10, 2 );
+		$output = $this->render_group();
+
+		$this->assertStringContainsString( '>Filter own</p>', $output );
+		$this->assertSame( 1, substr_count( $output, '>One</p>' ) );
+		$this->assertStringContainsString( '>One</p>', $this->render_group() );
+	}
+
+	public function test_inner_blocks_support_is_not_duplicated() {
+		$add_early = static function ( $supported_attributes, $block_type ) {
+			if ( 'core/group' === $block_type ) {
+				$supported_attributes[] = 'innerBlocks';
+			}
+			return $supported_attributes;
+		};
+		add_filter( 'block_bindings_supported_attributes', $add_early, 5, 2 );
+		$supported = get_block_bindings_supported_attributes( 'core/group' );
+		remove_filter( 'block_bindings_supported_attributes', $add_early, 5 );
+
+		$this->assertSame( array( 'innerBlocks' ), $supported );
 	}
 }
