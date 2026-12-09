@@ -20,8 +20,6 @@ import { speak } from '@wordpress/a11y';
 import { store as noticesStore } from '@wordpress/notices';
 import type { KeyboardEvent } from 'react';
 import { store as editorStore } from '../../store';
-import { unlock } from '../../lock-unlock';
-import { EDITOR_INTENT_SUGGEST } from '../../store/constants';
 import { unescapeString } from '../../utils/terms';
 import MostUsedTerms from './most-used-terms';
 
@@ -32,8 +30,6 @@ interface TermItem {
 }
 
 type FlatTerm = Pick< Term< 'view' >, 'id' | 'name' >;
-// A term proposed while suggesting, not yet created. See issue #73411.
-type ProposedNewTerm = { name: string };
 
 /**
  * Shared reference to an empty array for cases where it is important to avoid
@@ -77,15 +73,6 @@ const hasTermName = ( terms: TermItem[], name: string ): boolean =>
 	terms.some( ( term ) => isSameTermName( term.label, name ) );
 const isPendingTerm = ( item: TermItem ): boolean =>
 	item.value.startsWith( PENDING_TERM_PREFIX );
-// A term proposed while suggesting, which does not exist until a reviewer
-// accepts the suggestion. See issue #73411.
-const NEW_TERM_PREFIX = '__new__:';
-const newTermToItem = ( term: ProposedNewTerm ): TermItem => ( {
-	value: NEW_TERM_PREFIX + term.name,
-	label: term.name,
-} );
-const isNewTerm = ( item: TermItem ): boolean =>
-	item.value.startsWith( NEW_TERM_PREFIX );
 
 function parseTermNames( input: string ): string[] {
 	const names: string[] = [];
@@ -125,8 +112,6 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 	const {
 		terms,
 		termIds,
-		newTerms = EMPTY_ARRAY,
-		isSuggesting,
 		taxonomy,
 		hasAssignAction,
 		hasCreateAction,
@@ -138,10 +123,6 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 			const { getEntityRecords, getEntityRecord, hasFinishedResolution } =
 				select( coreStore );
 			const post = getCurrentPost();
-			// `getEditorIntent` is private while Suggestion mode is experimental.
-			const _isSuggesting =
-				unlock( select( editorStore ) ).getEditorIntent() ===
-				EDITOR_INTENT_SUGGEST;
 			const _taxonomy = getEntityRecord< Taxonomy >(
 				'root',
 				'taxonomy',
@@ -152,18 +133,12 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 					? getEditedPostAttribute( _taxonomy.rest_base )
 					: EMPTY_ARRAY
 			) as number[] | undefined;
+			const canCreate =
+				!! _taxonomy &&
+				!! post._links?.[ 'wp:action-create-' + _taxonomy.rest_base ];
 			const canAssign =
 				!! _taxonomy &&
 				!! post._links?.[ 'wp:action-assign-' + _taxonomy.rest_base ];
-			// A new term suggested while suggesting is not created: it rides
-			// on the terms proposal until a reviewer accepts it, so assigning
-			// terms is all a suggester needs. See issue #73411.
-			const canCreate = _isSuggesting
-				? canAssign
-				: !! _taxonomy &&
-					!! post._links?.[
-						'wp:action-create-' + _taxonomy.rest_base
-					];
 
 			// If the user can't assign terms, there's no need to fetch them.
 			if ( ! canAssign ) {
@@ -186,10 +161,6 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 				hasAssignAction: canAssign,
 				taxonomy: _taxonomy,
 				termIds: _termIds,
-				newTerms: unlock( select( editorStore ) ).getProposedNewTerms(
-					_taxonomy.rest_base
-				),
-				isSuggesting: _isSuggesting,
 				terms: _termIds?.length
 					? getEntityRecords< FlatTerm >( 'taxonomy', slug, query )
 					: EMPTY_ARRAY,
@@ -210,27 +181,11 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 		if ( hasResolvedTerms ) {
 			setValues( ( currentValues ) => [
 				...( terms ?? [] ).map( termToItem ),
-				// Terms that are still being created, or only proposed,
-				// aren't in the store.
-				...currentValues.filter(
-					( item ) => isPendingTerm( item ) || isNewTerm( item )
-				),
+				// Terms that are still being created aren't in the store yet.
+				...currentValues.filter( isPendingTerm ),
 			] );
 		}
 	}, [ terms, hasResolvedTerms ] );
-
-	// Proposed new terms show like the terms they would become.
-	useEffect( () => {
-		setValues( ( currentValues ) => {
-			const kept = currentValues.filter(
-				( item ) => ! isNewTerm( item )
-			);
-			if ( kept.length === currentValues.length && ! newTerms.length ) {
-				return currentValues;
-			}
-			return [ ...kept, ...newTerms.map( newTermToItem ) ];
-		} );
-	}, [ newTerms ] );
 
 	const searchTerms = useCallback(
 		async ( search: string ) => {
@@ -308,45 +263,8 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 		}
 	}
 
-	/**
-	 * Assign terms.
-	 *
-	 * @param newTermIds     Term ids.
-	 * @param [nextNewTerms] The proposed new terms to keep while suggesting;
-	 *                       the current ones when omitted.
-	 */
-	function onUpdateTerms(
-		newTermIds: number[],
-		nextNewTerms?: ProposedNewTerm[]
-	) {
-		const keptNewTerms: ProposedNewTerm[] =
-			nextNewTerms ??
-			unlock( registry.select( editorStore ) ).getProposedNewTerms(
-				taxonomy!.rest_base
-			);
-		editPost( {
-			[ taxonomy!.rest_base ]: keptNewTerms.length
-				? [ ...newTermIds, ...keptNewTerms ]
-				: newTermIds,
-		} );
-	}
-
-	// Proposes a term that does not exist yet, while suggesting.
-	function proposeTerm( name: string ) {
-		const proposed: ProposedNewTerm[] = unlock(
-			registry.select( editorStore )
-		).getProposedNewTerms( taxonomy!.rest_base );
-		if ( proposed.some( ( term ) => isSameTermName( term.name, name ) ) ) {
-			return;
-		}
-		onUpdateTerms(
-			( registry
-				.select( editorStore )
-				.getEditedPostAttribute( taxonomy!.rest_base ) as
-				number[] | undefined ) ?? EMPTY_ARRAY,
-			[ ...proposed, { name } ]
-		);
-		speak( termAddedLabel, 'assertive' );
+	function onUpdateTerms( newTermIds: number[] ) {
+		editPost( { [ taxonomy!.rest_base ]: newTermIds } );
 	}
 
 	// Assigns a term on top of the terms assigned at that moment, rather than
@@ -450,10 +368,6 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 
 		event.preventDefault();
 		onInputValueChange( '' );
-		if ( isSuggesting ) {
-			newTermNames.forEach( proposeTerm );
-			return;
-		}
 		createTerms( newTermNames );
 	}
 
@@ -462,10 +376,6 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 			( item ) => item.value === CREATE_TERM_VALUE
 		);
 		if ( isCreatingTerm ) {
-			if ( isSuggesting ) {
-				newTermNames.forEach( proposeTerm );
-				return;
-			}
 			// Picking the create item leaves the assigned terms untouched, and
 			// the terms are only announced once they exist.
 			await createTerms( newTermNames );
@@ -489,18 +399,10 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 		// The selector will always re-fetch terms later.
 		setValues( newValues );
 		onUpdateTerms(
-			// Terms that are still being created, or only proposed, have no
-			// id to assign yet.
+			// Terms that are still being created have no id to assign yet.
 			newValues
-				.filter(
-					( item ) => ! isPendingTerm( item ) && ! isNewTerm( item )
-				)
-				.map( itemToTermId ),
-			newTerms.filter( ( term: ProposedNewTerm ) =>
-				newValues.some(
-					( item ) => item.value === newTermToItem( term ).value
-				)
-			)
+				.filter( ( item ) => ! isPendingTerm( item ) )
+				.map( itemToTermId )
 		);
 	}
 

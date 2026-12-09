@@ -9,7 +9,6 @@ import type {
 	EditorAction,
 	EditorIntentPost,
 	EditorSettings,
-	PostFieldProposal,
 	PostLockState,
 	RenderingMode,
 	SavingState,
@@ -704,41 +703,6 @@ export function hasSuggestionUndo(
 	return state;
 }
 
-/**
- * Post field proposals made while suggesting, keyed by proposal id (the post
- * field, or `meta.<key>` for a meta key). Each holds the value the field had
- * when the proposal was first made (`baseline`) and the proposed value. They
- * are in-memory only: the record a reviewer acts on is the note each one is
- * saved as. Cleared when another post is edited.
- *
- * @param state  Current state.
- * @param action Dispatched action.
- * @return Updated state.
- */
-export function postFieldProposals(
-	state: Record< string, PostFieldProposal > = {},
-	action: EditorAction
-): Record< string, PostFieldProposal > {
-	switch ( action.type ) {
-		case 'SET_POST_FIELD_PROPOSAL':
-			return {
-				...state,
-				[ action.id as string ]: action.proposal as PostFieldProposal,
-			};
-		case 'CLEAR_POST_FIELD_PROPOSAL': {
-			const id = action.id as string;
-			if ( ! ( id in state ) ) {
-				return state;
-			}
-			const { [ id ]: _removed, ...rest } = state;
-			return rest;
-		}
-		case 'SET_EDITED_POST':
-			return Object.keys( state ).length ? {} : state;
-	}
-	return state;
-}
-
 export default combineReducers( {
 	postId,
 	postType,
@@ -770,6 +734,5 @@ export default combineReducers( {
 	editorIntent,
 	editorIntentPost,
 	hasSuggestionUndo,
-	postFieldProposals,
 	dataviews: dataviewsReducer,
 } );
