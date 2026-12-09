@@ -6,20 +6,30 @@ import getMediaTypeFromUrl from '../edit/get-media-type-from-url';
  * any `src` in the way the test requires. JSDOM never fetches image sources, so
  * the probe has to be simulated.
  *
- * @param {Object}   options            Options.
- * @param {boolean}  options.loads      Whether the stub fires `onload` (as
- *                                      opposed to `onerror`).
- * @param {Function} [options.onCreate] Called whenever a stub is constructed.
+ * @param options          Options.
+ * @param options.loads    Whether the stub fires `onload` (as opposed to
+ *                         `onerror`).
+ * @param options.onCreate Called whenever a stub is constructed.
  */
-function stubImage( { loads, onCreate } = { loads: true } ) {
+function stubImage( {
+	loads,
+	onCreate,
+}: {
+	loads: boolean;
+	onCreate?: () => void;
+} ) {
 	vi.stubGlobal(
 		'Image',
 		class StubImage {
+			onload?: () => void;
+			onerror?: () => void;
+			private _src = '';
+
 			constructor() {
 				onCreate?.();
 			}
 
-			set src( value ) {
+			set src( value: string ) {
 				this._src = value;
 				// Resolve on a microtask so the assignment stays synchronous.
 				Promise.resolve().then( () => {

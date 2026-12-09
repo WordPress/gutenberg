@@ -9,6 +9,7 @@
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
 -   Accordion Heading: Use the `text-decoration-line` longhand instead of the `text-decoration` shorthand for the title's hover underline, so it no longer resets the text decoration style, color and thickness a theme sets ([#75354](https://github.com/WordPress/gutenberg/pull/75354)).
 -   Cover: Offer "Embed video from URL" in the Media control of the block settings sidebar, as in the block toolbar ([#87598](https://github.com/WordPress/gutenberg/pull/87598)).
+-   Cover: Add "Insert from URL" for the background media, in the placeholder, the toolbar's replace flow and the Media control of the block settings sidebar, so an image or video background can be added from a URL and edited once set. Whether the URL is an image or a video is read from its file extension, falling back to loading it in an image element. A link to a video on an allowed provider, such as YouTube, is added as an embedded video background ([#82688](https://github.com/WordPress/gutenberg/pull/82688)).
 -   Image, Gallery, Cover, Audio, Video, Site Logo, and Playlist: Open toolbar media and text popovers with the default popover instead of the high-contrast `toolbar` variant ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
 
 ### Bug Fixes
@@ -299,7 +300,6 @@
 -   Paragraph, List, Heading, Preformatted, Columns, Group, Template Part: Read the default padding these blocks add when they have a background color from the `--wp--style--block-background-padding` custom property, so themes can change or remove it ([#82024](https://github.com/WordPress/gutenberg/pull/82024)).
 -   Query: Show a snackbar notice instead of a blocking modal when "Reload full page" is turned on automatically because a block inside the Query block doesn't support client-side navigation ([#82246](https://github.com/WordPress/gutenberg/pull/82246)).
 -   Gallery: Support viewport-specific aspect ratios, in every Gallery layout and in dynamic galleries. ([#82233](https://github.com/WordPress/gutenberg/pull/82233))
--   Cover: Add "Insert from URL" for the background media, in the placeholder and in the toolbar's replace flow, so an image or video background can be added from a URL and edited once set. Whether the URL is an image or a video is read from its file extension, falling back to loading it in an image element ([#82688](https://github.com/WordPress/gutenberg/pull/82688)).
 
 ### Bug Fixes
 

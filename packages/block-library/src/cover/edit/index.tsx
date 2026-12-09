@@ -64,6 +64,8 @@ import { DEFAULT_MEDIA_SIZE_SLUG } from '../constants';
 import {
 	getAllowedVideoProviders,
 	getBackgroundEmbedHtml,
+	getVideoEmbedProvider,
+	isValidVideoEmbedUrl,
 } from '../embed-video-utils';
 import EmbedVideoUrlInput from './embed-video-url-input';
 import { unlock } from '../../lock-unlock';
@@ -400,6 +402,23 @@ function CoverEdit( {
 
 	const onSelectURL = async ( newURL: string ) => {
 		if ( ! newURL || newURL === url ) {
+			return;
+		}
+
+		// A link to a page on a video provider, such as YouTube, is added as
+		// an embed rather than loaded as a media file.
+		if ( getVideoEmbedProvider( newURL ) ) {
+			if ( ! isValidVideoEmbedUrl( newURL, filteredVideoProviders ) ) {
+				createErrorNotice(
+					__(
+						'Videos from this provider can’t be used as a background for this block. Try a link to a video file, or a video from another provider.'
+					),
+					{ type: 'snackbar' }
+				);
+				return;
+			}
+
+			onSelectEmbedUrl( newURL );
 			return;
 		}
 
@@ -836,6 +855,7 @@ function CoverEdit( {
 			toggleUseFeaturedImage={ toggleUseFeaturedImage }
 			updateDimRatio={ onUpdateDimRatio }
 			onClearMedia={ onClearMedia }
+			onSelectURL={ onSelectURL }
 			onOpenEmbedUrlInput={ openEmbedUrlInput }
 			featuredImage={ media }
 			isSelected={ isSelected }
