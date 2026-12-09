@@ -96,7 +96,7 @@ export function announceSuggestTrashRefusal( registry: any ) {
 
 /*
  * Writes that must reach the post while suggesting: `editPost` passing on
- * what it already classified, and a reviewer's accept applying a proposal.
+ * what it already classified.
  * A depth counter rather than a flag, so a bypassed write that triggers
  * another bypassed write does not end the outer bypass early.
  */
