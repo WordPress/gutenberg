@@ -33,15 +33,13 @@ function innermostSuggestionId(
 	activeFormats: any[] | undefined
 ): string | undefined {
 	let best: any;
+	let bestRank = -1;
 	for ( const format of activeFormats ?? [] ) {
 		const kind = suggestionKindOf( format );
-		if (
-			kind &&
-			( ! best ||
-				SUGGESTION_KIND_ORDER.indexOf( kind ) >
-					SUGGESTION_KIND_ORDER.indexOf( suggestionKindOf( best )! ) )
-		) {
+		const rank = kind ? SUGGESTION_KIND_ORDER.indexOf( kind ) : -1;
+		if ( rank > bestRank ) {
 			best = format;
+			bestRank = rank;
 		}
 	}
 	return best?.attributes?.[ SUGGESTION_ID_ATTRIBUTE ];
