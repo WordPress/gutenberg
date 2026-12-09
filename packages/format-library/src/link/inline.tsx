@@ -43,16 +43,6 @@ interface LinkValue {
 	cssClasses?: string;
 }
 
-/**
- * A page the link UI created.
- */
-interface CreatedPage {
-	id: number;
-	type: string;
-	title: { rendered: string };
-	link: string;
-}
-
 interface InlineLinkUIProps {
 	isActive: boolean;
 	activeAttributes: LinkFormatAttributes;
@@ -317,11 +307,15 @@ function InlineLinkUI( {
 
 	async function handleCreate( pageTitle: string ) {
 		// The suggestion is offered only with the setting.
-		// @ts-expect-error Bug: a failed save resolves without a page, which this reads.
-		const page: CreatedPage = await createPageEntity!( {
+		const page = await createPageEntity!( {
 			title: pageTitle,
 			status: 'draft',
 		} );
+
+		if ( ! page ) {
+			// Let useCreatePage fall back to its localized creation error.
+			throw new Error();
+		}
 
 		return {
 			id: page.id,
