@@ -13,6 +13,26 @@ import { count as wordCount } from '@wordpress/wordcount';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import type { PostTimeToReadAttributes, PostTimeToReadContext } from './types';
 
+/**
+ * Removes the blocks omitted from the published content, with their inner blocks.
+ *
+ * @param blocks Blocks to filter.
+ *
+ * @return Blocks shown on the published content.
+ */
+function removeHiddenBlocks( blocks: Block[] ): Block[] {
+	return blocks
+		.filter( ( block ) => {
+			const metadata = block.attributes?.metadata as
+				{ blockVisibility?: unknown } | undefined;
+			return metadata?.blockVisibility !== false;
+		} )
+		.map( ( block ) => ( {
+			...block,
+			innerBlocks: removeHiddenBlocks( block.innerBlocks ?? [] ),
+		} ) );
+}
+
 function PostTimeToReadEdit( {
 	attributes,
 	setAttributes,
@@ -35,13 +55,14 @@ function PostTimeToReadEdit( {
 	const displayString = useMemo( () => {
 		// Replicates the logic found in getEditedPostContent().
 		let content: string | undefined;
+		const visibleBlocks = blocks && removeHiddenBlocks( blocks );
 		if ( contentStructure instanceof Function ) {
-			content = contentStructure( { blocks } );
-		} else if ( blocks ) {
+			content = contentStructure( { blocks: visibleBlocks } );
+		} else if ( visibleBlocks ) {
 			// If we have parsed blocks already, they should be our source of truth.
 			// Parsing applies block deprecations and legacy block conversions that
 			// unparsed content will not have.
-			content = __unstableSerializeAndClean( blocks );
+			content = __unstableSerializeAndClean( visibleBlocks );
 		} else {
 			content = contentStructure;
 		}
