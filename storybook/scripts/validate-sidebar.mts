@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import type { SidebarStoryIndex } from './types';
 
 /**
  * The top-level folders of the Storybook sidebar.
@@ -68,10 +69,10 @@ for ( const docs of entries.filter(
 }
 
 /**
- * @param {unknown} value
- * @return {value is { entries: Record< string, { title: string, type: string, name: string } > }} Whether the value is a Storybook index.
+ * @param value
+ * @return Whether the value is a Storybook index.
  */
-function isStoryIndex( value ) {
+function isStoryIndex( value: unknown ): value is SidebarStoryIndex {
 	if ( ! isRecord( value ) || ! isRecord( value.entries ) ) {
 		return false;
 	}
@@ -86,10 +87,10 @@ function isStoryIndex( value ) {
 }
 
 /**
- * @param {unknown} value
- * @return {value is Record< string, unknown >} Whether the value is a plain object.
+ * @param value
+ * @return Whether the value is a plain object.
  */
-function isRecord( value ) {
+function isRecord( value: unknown ): value is Record< string, unknown > {
 	return (
 		typeof value === 'object' && value !== null && ! Array.isArray( value )
 	);

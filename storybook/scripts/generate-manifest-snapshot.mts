@@ -12,17 +12,16 @@
  * The snapshot is regenerated in CI, which fails if the committed file is out
  * of date.
  *
- * Usage: node generate-manifest-snapshot.mjs <manifestPath>
+ * Usage: node generate-manifest-snapshot.mts <manifestPath>
  */
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert';
 import { dump } from 'js-yaml';
-
-/** @typedef {import('storybook/internal/types').ComponentManifest} StorybookComponentManifest */
+import type { CombinedComponent, ManifestNode, SnapshotEntry } from './types';
 
 const MANIFEST_PATH = process.argv[ 2 ];
-assert( MANIFEST_PATH, 'Usage: generate-manifest-snapshot.mjs <manifestPath>' );
+assert( MANIFEST_PATH, 'Usage: generate-manifest-snapshot.mts <manifestPath>' );
 
 const SNAPSHOT_PATH = path.join(
 	import.meta.dirname,
@@ -36,55 +35,14 @@ const ALLOWLIST_PATH = path.join(
 );
 
 /**
- * A prop as it appears in the manifest.
- *
- * @typedef WPPropInfo
- *
- * @property {string} [description] The prop's description.
- */
-
-/**
- * A component or subcomponent in the manifest. Based on Storybook's
- * `ComponentManifest`, adding the `reactComponentMeta` docgen output that
- * Storybook writes but does not type, and typing `subcomponents` recursively
- * (Storybook types them as a narrower shape without props).
- *
- * @typedef {Omit<StorybookComponentManifest, 'subcomponents'> & {
- *   reactComponentMeta?: { props?: Record<string,WPPropInfo> },
- *   subcomponents?: Record<string,WPManifestNode>,
- * }} WPManifestNode
- */
-
-/**
- * A component built up from one or more manifest entries that share a name.
- *
- * @typedef WPCombinedComponent
- *
- * @property {string}                          name          The component name.
- * @property {Set<string>}                     props         Visible prop names.
- * @property {Map<string,WPCombinedComponent>} subcomponents Subcomponents by name.
- */
-
-/**
- * A component as written to the snapshot file.
- *
- * @typedef WPSnapshotEntry
- *
- * @property {string}            name            The component name.
- * @property {string[]}          props           Sorted visible prop names.
- * @property {WPSnapshotEntry[]} [subcomponents] Sorted subcomponents.
- */
-
-/**
  * Returns the props that show up in a component's documentation, leaving out
  * any hidden with `@ignore` or `@deprecated` (the same way Storybook and other
  * tools hide them).
  *
- * @param {WPManifestNode} node A component or subcomponent from the manifest.
- * @return {Array<[string,WPPropInfo]>} Pairs of prop name and its info.
+ * @param node A component or subcomponent from the manifest.
+ * @return Pairs of prop name and its info.
  */
-function visibleProps( node ) {
-	/** @type {Record<string,WPPropInfo>} */
+function visibleProps( node: ManifestNode ) {
 	const props = node.reactComponentMeta?.props ?? {};
 	return Object.entries( props ).filter( ( [ , info ] ) => {
 		const description = ( info.description || '' ).toLowerCase();
@@ -106,12 +64,17 @@ function visibleProps( node ) {
  * subcomponent can't clash with a same-named top-level component (for example,
  * `Navigator`'s `Button` vs. the top-level `Button`).
  *
- * @param {WPManifestNode}                  node          Component or subcomponent.
- * @param {Map<string,WPCombinedComponent>} target        Map of name to combined entry.
- * @param {Set<string>}                     missing       Collects undocumented names.
- * @param {string}                          qualifiedName The node's parent-qualified name.
+ * @param node          Component or subcomponent.
+ * @param target        Map of name to combined entry.
+ * @param missing       Collects undocumented names.
+ * @param qualifiedName The node's parent-qualified name.
  */
-function mergeNode( node, target, missing, qualifiedName = node.name ) {
+function mergeNode(
+	node: ManifestNode,
+	target: Map< string, CombinedComponent >,
+	missing: Set< string >,
+	qualifiedName = node.name
+) {
 	let combined = target.get( node.name );
 	if ( ! combined ) {
 		combined = {
@@ -150,12 +113,11 @@ function mergeNode( node, target, missing, qualifiedName = node.name ) {
  * the snapshot file, sorting its props and subcomponents by name so the file
  * stays stable and easy to diff.
  *
- * @param {WPCombinedComponent} combined A combined component from `mergeNode`.
- * @return {WPSnapshotEntry} The component as it appears in the snapshot.
+ * @param combined A combined component from `mergeNode`.
+ * @return The component as it appears in the snapshot.
  */
-function toEntry( combined ) {
-	/** @type {WPSnapshotEntry} */
-	const entry = {
+function toEntry( combined: CombinedComponent ) {
+	const entry: SnapshotEntry = {
 		name: combined.name,
 		props: [ ...combined.props ].sort( ( a, b ) => a.localeCompare( b ) ),
 	};
@@ -170,16 +132,15 @@ function toEntry( combined ) {
 }
 
 const raw = await readFile( MANIFEST_PATH, 'utf8' );
-/** @type {Record<string,WPManifestNode>} */
-const components = JSON.parse( raw ).components;
+const components: Record< string, ManifestNode > = JSON.parse( raw ).components;
 
 assert(
 	components && Object.keys( components ).length > 0,
 	`No components found in ${ MANIFEST_PATH }. Manifest shape may have changed.`
 );
 
-const componentsByName = new Map();
-const missingDescriptions = new Set();
+const componentsByName = new Map< string, CombinedComponent >();
+const missingDescriptions = new Set< string >();
 
 for ( const component of Object.values( components ) ) {
 	mergeNode( component, componentsByName, missingDescriptions );
@@ -189,12 +150,11 @@ const entries = [ ...componentsByName.values() ]
 	.map( toEntry )
 	.sort( ( a, b ) => a.name.localeCompare( b.name ) );
 
-/** @type {string[]} */
-let allowlist = [];
+let allowlist: string[] = [];
 try {
 	allowlist = JSON.parse( await readFile( ALLOWLIST_PATH, 'utf8' ) );
 } catch ( error ) {
-	if ( /** @type {NodeJS.ErrnoException} */ ( error ).code !== 'ENOENT' ) {
+	if ( ( error as NodeJS.ErrnoException ).code !== 'ENOENT' ) {
 		throw error;
 	}
 }

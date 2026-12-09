@@ -1,4 +1,7 @@
 // Base styles for the content rendered within the BlockCanvas iframe.
+// The import resolver maps each LTR and RTL `build-style` stylesheet to the
+// same source file, though Vite loads them as two different files.
+/* eslint-disable import/no-duplicates */
 import componentsStyles from '@wordpress/components/build-style/style.css?raw';
 import componentsStylesRtl from '@wordpress/components/build-style/style-rtl.css?raw';
 import blockEditorContentStyles from '@wordpress/block-editor/build-style/content.css?raw';
@@ -9,6 +12,7 @@ import blockLibraryThemeStyles from '@wordpress/block-library/build-style/theme.
 import blockLibraryThemeStylesRtl from '@wordpress/block-library/build-style/theme-rtl.css?raw';
 import blockLibraryEditorStyles from '@wordpress/block-library/build-style/editor.css?raw';
 import blockLibraryEditorStylesRtl from '@wordpress/block-library/build-style/editor-rtl.css?raw';
+/* eslint-enable import/no-duplicates */
 
 const editorStyles = [
 	{

@@ -145,10 +145,13 @@ export function ActionModal( {
 } ) {
 	const label =
 		typeof action.label === 'string' ? action.label : action.label( items );
+	const modalHeader =
+		typeof action.modalHeader === 'function'
+			? action.modalHeader( items )
+			: action.modalHeader;
 	return (
 		<Modal
-			// @ts-expect-error Bug: `modalHeader` can be a function, which DataViews calls with the items.
-			title={ action.modalHeader || label }
+			title={ modalHeader || label }
 			__experimentalHideHeader={ !! action.hideModalHeader }
 			onRequestClose={ closeModal ?? ( () => {} ) }
 			focusOnMount="firstContentElement"
