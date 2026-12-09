@@ -8,7 +8,7 @@
  * @covers ::_gutenberg_get_post_type_fields_preload_paths
  * @covers ::_gutenberg_get_route_post_types
  * @covers ::_gutenberg_get_route_view_config_preload_paths
- * @covers ::_gutenberg_preload_route_entity_fields
+ * @covers ::_gutenberg_add_route_entity_fields_preload_paths
  */
 class Tests_Route_Entity_Fields_Preload extends WP_UnitTestCase {
 
@@ -25,10 +25,10 @@ class Tests_Route_Entity_Fields_Preload extends WP_UnitTestCase {
 		parent::set_up_before_class();
 		// The experimental pages load their preloading only when one of them
 		// is enabled.
-		if ( ! function_exists( '_gutenberg_preload_route_entity_fields' ) ) {
+		if ( ! function_exists( '_gutenberg_add_route_entity_fields_preload_paths' ) ) {
 			require_once dirname( __DIR__, 2 ) . '/lib/experimental/route-entity-fields-preload.php';
-			remove_action( 'site-editor-v2_init', '_gutenberg_preload_route_entity_fields' );
-			remove_action( 'media-editor-wp-admin_init', '_gutenberg_preload_route_entity_fields' );
+			remove_filter( 'gutenberg_site_editor_v2_preload_paths', '_gutenberg_add_route_entity_fields_preload_paths', 10 );
+			remove_filter( 'gutenberg_media_editor_wp_admin_preload_paths', '_gutenberg_add_route_entity_fields_preload_paths', 10 );
 		}
 	}
 
@@ -59,17 +59,16 @@ class Tests_Route_Entity_Fields_Preload extends WP_UnitTestCase {
 
 	/**
 	 * A route of the extensible site editor, or of the media editor page,
-	 * preloads the fields of the post types its screen shows.
+	 * resolves the post types whose fields its screen shows.
 	 *
 	 * @dataProvider data_routes_and_their_post_types
 	 *
-	 * @param string   $path       The `p` query arg.
-	 * @param string[] $post_types The post types whose fields are preloaded.
+	 * @param array<string, mixed>|null $matched_route The matched route definition.
+	 * @param array<string, string>     $route_params  The matched route params.
+	 * @param string[]                  $post_types    The post types whose fields are preloaded.
 	 */
-	public function test_a_route_preloads_the_fields_of_its_post_types( $path, $post_types ) {
-		$_GET['p'] = $path;
-
-		$this->assertSame( $post_types, _gutenberg_get_route_post_types() );
+	public function test_a_route_preloads_the_fields_of_its_post_types( $matched_route, $route_params, $post_types ) {
+		$this->assertSame( $post_types, _gutenberg_get_route_post_types( $matched_route, $route_params ) );
 	}
 
 	/**
@@ -79,44 +78,69 @@ class Tests_Route_Entity_Fields_Preload extends WP_UnitTestCase {
 	 */
 	public function data_routes_and_their_post_types() {
 		return array(
-			'posts'                 => array( '/types/post', array( 'post' ) ),
-			'post list'             => array( '/types/page/list/all', array( 'page' ) ),
-			'post editor'           => array( '/types/page/edit/12', array( 'page' ) ),
-			'new post'              => array( '/types/page/new', array( 'page' ) ),
-			'custom post type'      => array( '/types/acme_book/list/all', array( 'acme_book' ) ),
-			'a list with a search'  => array( '/types/page/list/all?page=2', array( 'page' ) ),
-			'templates'             => array( '/templates', array( 'wp_template' ) ),
-			'template list'         => array( '/templates/list/all', array( 'wp_template' ) ),
-			'template parts'        => array( '/template-parts', array( 'wp_template_part' ) ),
-			'template part list'    => array( '/template-parts/list/header', array( 'wp_template_part' ) ),
-			'patterns'              => array( '/patterns', array( 'wp_block' ) ),
-			'pattern list'          => array( '/patterns/list/user', array( 'wp_block' ) ),
-			'navigation'            => array( '/navigation', array( 'wp_navigation' ) ),
-			'navigation list'       => array( '/navigation/list', array( 'wp_navigation' ) ),
-			'media editor'          => array( '/media-editor/12', array( 'attachment' ) ),
-			'home'                  => array( '/', array() ),
-			'styles'                => array( '/styles', array() ),
-			'a post type-less type' => array( '/types', array() ),
-			'no route'              => array( '', array() ),
+			'posts'              => array( array( 'path' => '/types/$type' ), array( 'type' => 'post' ), array( 'post' ) ),
+			'post list'          => array(
+				array( 'path' => '/types/$type/list/$slug' ),
+				array(
+					'type' => 'page',
+					'slug' => 'all',
+				),
+				array( 'page' ),
+			),
+			'post editor'        => array(
+				array( 'path' => '/types/$type/edit/$' ),
+				array(
+					'type' => 'page',
+					'*'    => '12',
+				),
+				array( 'page' ),
+			),
+			'new post'           => array( array( 'path' => '/types/$type/new' ), array( 'type' => 'page' ), array( 'page' ) ),
+			'custom post type'   => array(
+				array( 'path' => '/types/$type/list/$slug' ),
+				array(
+					'type' => 'acme_book',
+					'slug' => 'all',
+				),
+				array( 'acme_book' ),
+			),
+			'templates'          => array( array( 'path' => '/templates' ), array(), array( 'wp_template' ) ),
+			'template list'      => array( array( 'path' => '/templates/list/$activeView' ), array( 'activeView' => 'all' ), array( 'wp_template' ) ),
+			'template parts'     => array( array( 'path' => '/template-parts' ), array(), array( 'wp_template_part' ) ),
+			'template part list' => array( array( 'path' => '/template-parts/list/$area' ), array( 'area' => 'header' ), array( 'wp_template_part' ) ),
+			'patterns'           => array( array( 'path' => '/patterns' ), array(), array( 'wp_block' ) ),
+			'pattern list'       => array( array( 'path' => '/patterns/list/$type' ), array( 'type' => 'user' ), array( 'wp_block' ) ),
+			'navigation'         => array( array( 'path' => '/navigation' ), array(), array( 'wp_navigation' ) ),
+			'navigation list'    => array( array( 'path' => '/navigation/list' ), array(), array( 'wp_navigation' ) ),
+			'navigation edit'    => array( array( 'path' => '/navigation/edit/$id' ), array( 'id' => '12' ), array( 'wp_navigation' ) ),
+			'media editor'       => array( array( 'path' => '/media-editor/$id' ), array( 'id' => '12' ), array( 'attachment' ) ),
+			'home'               => array( array( 'path' => '/' ), array(), array() ),
+			'styles'             => array( array( 'path' => '/styles' ), array(), array() ),
+			'unmatched route'    => array( null, array(), array() ),
+			'missing type param' => array( array( 'path' => '/types/$type' ), array(), array() ),
 		);
 	}
 
 	/**
-	 * The fields of the post type reach the page as a preloading middleware of
-	 * `api-fetch`, next to the one the page prints itself.
+	 * The filter appends the entity-fields path for a matched post-type route.
 	 */
-	public function test_a_route_prints_the_preloaded_fields() {
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
-		$_GET['p'] = '/types/page/list/all';
+	public function test_a_route_appends_the_preloaded_fields() {
+		$paths = _gutenberg_add_route_entity_fields_preload_paths(
+			array( '/wp/v2/settings' ),
+			array( 'path' => '/types/$type/list/$slug' ),
+			array(
+				'type' => 'page',
+				'slug' => 'all',
+			)
+		);
 
-		_gutenberg_preload_route_entity_fields();
-		$script = $this->get_preloaded_inline_script();
-
-		$this->assertStringContainsString( 'wp.apiFetch.createPreloadingMiddleware(', $script );
-		// The path is a key of the JSON the middleware receives, so its
-		// slashes are escaped.
-		$this->assertStringContainsString( 'fields?kind=postType&name=page', $script );
-		$this->assertStringContainsString( '"body"', $script );
+		$this->assertSame(
+			array(
+				'/wp/v2/settings',
+				'/wp/v2/entity-fields?kind=postType&name=page',
+			),
+			$paths
+		);
 	}
 
 	/**
@@ -124,56 +148,97 @@ class Tests_Route_Entity_Fields_Preload extends WP_UnitTestCase {
 	 * resolves before the route renders.
 	 */
 	public function test_the_media_editor_route_preloads_the_attachment_form() {
-		$_GET['p'] = '/media-editor/12';
 		$this->assertSame(
 			array( '/wp/v2/view-config?kind=postType&name=attachment&_fields=form' ),
-			_gutenberg_get_route_view_config_preload_paths()
+			_gutenberg_get_route_view_config_preload_paths( array( 'path' => '/media-editor/$id' ) )
 		);
 
-		$_GET['p'] = '/types/page/list/all';
-		$this->assertSame( array(), _gutenberg_get_route_view_config_preload_paths() );
+		$this->assertSame(
+			array(),
+			_gutenberg_get_route_view_config_preload_paths( array( 'path' => '/types/$type/list/$slug' ) )
+		);
+
+		$this->assertSame(
+			array(),
+			_gutenberg_get_route_view_config_preload_paths( null )
+		);
 	}
 
 	/**
-	 * The attachment form reaches the media editor route along with the
-	 * attachment fields.
+	 * The attachment form is appended along with the attachment fields on the media editor route.
 	 */
-	public function test_the_media_editor_route_prints_the_preloaded_form() {
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
-		$_GET['p'] = '/media-editor/12';
+	public function test_the_media_editor_route_appends_fields_and_form() {
+		$paths = _gutenberg_add_route_entity_fields_preload_paths(
+			array(),
+			array( 'path' => '/media-editor/$id' ),
+			array( 'id' => '12' )
+		);
 
-		_gutenberg_preload_route_entity_fields();
-		$script = $this->get_preloaded_inline_script();
-
-		$this->assertStringContainsString( 'fields?kind=postType&name=attachment', $script );
-		$this->assertStringContainsString( 'view-config?kind=postType&name=attachment&_fields=form', $script );
-		$this->assertStringContainsString( '"form"', $script );
+		$this->assertSame(
+			array(
+				'/wp/v2/entity-fields?kind=postType&name=attachment',
+				'/wp/v2/view-config?kind=postType&name=attachment&_fields=form',
+			),
+			$paths
+		);
 	}
 
 	/**
-	 * A route that shows no post fields prints nothing.
+	 * A route that shows no post fields leaves the preload paths unchanged.
 	 */
 	public function test_a_route_without_post_fields_preloads_nothing() {
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
-		$_GET['p'] = '/styles';
+		$initial = array( '/wp/v2/settings' );
 
-		_gutenberg_preload_route_entity_fields();
-
-		$this->assertSame( '', $this->get_preloaded_inline_script() );
+		$this->assertSame(
+			$initial,
+			_gutenberg_add_route_entity_fields_preload_paths( $initial, array( 'path' => '/styles' ), array() )
+		);
 	}
 
 	/**
-	 * A post type that is not registered preloads nothing, so a route naming
-	 * one prints no middleware at all.
+	 * A post type that is not registered adds no preload paths.
 	 */
 	public function test_an_unregistered_post_type_preloads_nothing() {
+		$initial = array( '/wp/v2/settings' );
+
+		$this->assertSame(
+			$initial,
+			_gutenberg_add_route_entity_fields_preload_paths(
+				$initial,
+				array( 'path' => '/types/$type/list/$slug' ),
+				array(
+					'type' => 'acme_not_registered',
+					'slug' => 'all',
+				)
+			)
+		);
+	}
+
+	/**
+	 * End-to-end: the generated site-editor-v2 preload function matches `$_GET['p']`
+	 * against registered routes and embeds the entity fields in its single middleware.
+	 */
+	public function test_site_editor_v2_preload_data_includes_route_entity_fields() {
+		if ( ! function_exists( 'gutenberg_site_editor_v2_preload_data' ) ) {
+			$this->markTestSkipped( 'Built site-editor-v2 page is not available.' );
+		}
+
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
-		$_GET['p'] = '/types/acme_not_registered/list/all';
+		add_filter( 'gutenberg_site_editor_v2_preload_paths', '_gutenberg_add_route_entity_fields_preload_paths', 10, 3 );
 
-		$this->assertSame( array(), _gutenberg_get_post_type_fields_preload_paths( _gutenberg_get_route_post_types() ) );
+		try {
+			// phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- Generated wp-build hook name.
+			do_action( 'site-editor-v2_init' );
+			$_GET['p'] = '/types/page/list/all?page=2';
 
-		_gutenberg_preload_route_entity_fields();
+			gutenberg_site_editor_v2_preload_data();
+			$script = $this->get_preloaded_inline_script();
 
-		$this->assertSame( '', $this->get_preloaded_inline_script() );
+			$this->assertSame( 1, substr_count( $script, 'wp.apiFetch.createPreloadingMiddleware(' ) );
+			$this->assertStringContainsString( 'fields?kind=postType&name=page', $script );
+			$this->assertStringContainsString( '"body"', $script );
+		} finally {
+			remove_filter( 'gutenberg_site_editor_v2_preload_paths', '_gutenberg_add_route_entity_fields_preload_paths', 10 );
+		}
 	}
 }

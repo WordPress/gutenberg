@@ -36,57 +36,64 @@ function _gutenberg_get_post_type_fields_preload_paths( $post_types ) {
 }
 
 /**
- * Returns the post types whose fields the route being loaded lists or edits,
- * from its `p` query arg.
+ * Returns the post types whose fields the matched route lists or edits.
  *
  * The routes are the entry points in /routes whose screens make up the
  * extensible site editor and the media editor page. A route that shows no
  * post fields, such as `/styles`, contributes no post type. The paths without
- * a screen of their own (`/templates`, `/patterns`, `/types/<post type>`, …)
+ * a screen of their own (`/templates`, `/patterns`, `/types/$type`, …)
  * redirect client-side to their list route, and are what the menu items of
  * the page link to, so they preload what the list they land on needs.
  *
+ * @param array<string, mixed>|null $matched_route Matched route definition, or null if unmatched.
+ * @param array<string, string>     $route_params  Decoded path parameters extracted from the matched route.
  * @return string[] The post types, empty for any other route.
  */
-function _gutenberg_get_route_post_types() {
-	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what to preload.
-	$path = isset( $_GET['p'] ) && is_string( $_GET['p'] ) ? sanitize_text_field( wp_unslash( $_GET['p'] ) ) : '';
-	// The router keeps the search of the route in `p`, as in `/types/page/list/all?page=2`.
-	$path     = explode( '?', $path )[0];
-	$segments = explode( '/', trim( $path, '/' ) );
+function _gutenberg_get_route_post_types( $matched_route, $route_params = array() ) {
+	if ( ! is_array( $matched_route ) || ! isset( $matched_route['path'] ) || ! is_string( $matched_route['path'] ) ) {
+		return array();
+	}
 
-	switch ( $segments[0] ) {
-		case 'types':
-			// `/types/<post type>` and its `list`, `edit`, and `new` routes.
-			$post_type = isset( $segments[1] ) ? sanitize_key( $segments[1] ) : '';
+	switch ( $matched_route['path'] ) {
+		case '/types/$type':
+		case '/types/$type/list/$slug':
+		case '/types/$type/edit/$':
+		case '/types/$type/new':
+			$post_type = isset( $route_params['type'] ) ? sanitize_key( $route_params['type'] ) : '';
 			return '' === $post_type ? array() : array( $post_type );
-		case 'templates':
+		case '/templates':
+		case '/templates/list/$activeView':
 			return array( 'wp_template' );
-		case 'template-parts':
+		case '/template-parts':
+		case '/template-parts/list/$area':
 			return array( 'wp_template_part' );
-		case 'patterns':
+		case '/patterns':
+		case '/patterns/list/$type':
 			return array( 'wp_block' );
-		case 'navigation':
+		case '/navigation':
+		case '/navigation/list':
+		case '/navigation/edit/$id':
 			return array( 'wp_navigation' );
-		case 'media-editor':
+		case '/media-editor/$id':
 			return array( 'attachment' );
 	}
+
 	return array();
 }
 
 /**
- * Returns the paths of the view config the route being loaded resolves before
+ * Returns the paths of the view config the matched route resolves before
  * it renders.
  *
  * Only the media editor route does: its loader resolves the `form` of the
- * attachment view config, see routes/media-editor/route.ts. It is the only
- * route whose post type is `attachment`. A path must match the request of the
- * `getViewConfig` core data resolver, `_fields` included.
+ * attachment view config, see routes/media-editor/route.ts. A path must match
+ * the request of the `getViewConfig` core data resolver, `_fields` included.
  *
+ * @param array<string, mixed>|null $matched_route Matched route definition, or null if unmatched.
  * @return string[] The paths of the `wp/v2/view-config` route, empty for any other route.
  */
-function _gutenberg_get_route_view_config_preload_paths() {
-	if ( array( 'attachment' ) !== _gutenberg_get_route_post_types() ) {
+function _gutenberg_get_route_view_config_preload_paths( $matched_route ) {
+	if ( ! is_array( $matched_route ) || ! isset( $matched_route['path'] ) || '/media-editor/$id' !== $matched_route['path'] ) {
 		return array();
 	}
 
@@ -94,45 +101,21 @@ function _gutenberg_get_route_view_config_preload_paths() {
 }
 
 /**
- * Preloads the fields of the post types the route being loaded lists or edits,
- * and the view config it resolves before it renders.
+ * Appends the entity-fields and view-config preload paths for the matched route
+ * to the page's REST preload list.
  *
- * A page booted by `@wordpress/boot` prints a preloading middleware of its own
- * with the paths every one of its routes needs, see the `page.php` template of
- * `@wordpress/build`. Which fields a screen needs depends on the route, which
- * that list cannot tell, so they are preloaded here as a second middleware:
- * `api-fetch` asks each middleware in turn, and one that does not hold the
- * path of a request passes it on.
- *
- * The `init` action of a page fires before the page prints its own preloaded
- * data, and `wp-api-fetch` is registered by then, so the inline script is
- * attached to the handle and printed along with it.
+ * @param array<string|string[]>    $preload_paths Existing paths to preload.
+ * @param array<string, mixed>|null $matched_route Matched route definition, or null if unmatched.
+ * @param array<string, string>     $route_params  Decoded path parameters extracted from the matched route.
+ * @return array<string|string[]> Preload paths with route-specific paths appended.
  */
-function _gutenberg_preload_route_entity_fields() {
-	$paths = array_merge(
-		_gutenberg_get_post_type_fields_preload_paths( _gutenberg_get_route_post_types() ),
-		_gutenberg_get_route_view_config_preload_paths()
+function _gutenberg_add_route_entity_fields_preload_paths( $preload_paths, $matched_route = null, $route_params = array() ) {
+	$route_paths = array_merge(
+		_gutenberg_get_post_type_fields_preload_paths( _gutenberg_get_route_post_types( $matched_route, $route_params ) ),
+		_gutenberg_get_route_view_config_preload_paths( $matched_route )
 	);
-	if ( empty( $paths ) ) {
-		return;
-	}
 
-	// `rest_preload_api_request()` only keeps the responses that succeeded, so
-	// an entity whose fields the current user cannot read leaves the request to the
-	// client rather than preloading the error.
-	$preload_data = array_reduce( $paths, 'rest_preload_api_request', array() );
-	if ( empty( $preload_data ) ) {
-		return;
-	}
-
-	wp_add_inline_script(
-		'wp-api-fetch',
-		sprintf(
-			'wp.apiFetch.use( wp.apiFetch.createPreloadingMiddleware( %s ) );',
-			wp_json_encode( $preload_data )
-		),
-		'after'
-	);
+	return array_merge( $preload_paths, $route_paths );
 }
-add_action( 'site-editor-v2_init', '_gutenberg_preload_route_entity_fields' );
-add_action( 'media-editor-wp-admin_init', '_gutenberg_preload_route_entity_fields' );
+add_filter( 'gutenberg_site_editor_v2_preload_paths', '_gutenberg_add_route_entity_fields_preload_paths', 10, 3 );
+add_filter( 'gutenberg_media_editor_wp_admin_preload_paths', '_gutenberg_add_route_entity_fields_preload_paths', 10, 3 );
