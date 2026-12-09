@@ -224,11 +224,30 @@ export default function useClipboardHandler() {
 
 			const rootClientId = getBlockRootClientId( clientId );
 			const rootBlockName = getBlockName( rootClientId );
-			const newBlocks = getInsertableBlocks(
+			let newBlocks = getInsertableBlocks(
 				blocks,
 				rootBlockName,
 				( { name } ) => canInsertBlockType( name, rootClientId )
 			);
+
+			// Preserve directly insertable blocks in mixed clipboard data while
+			// still allowing the upstream helper to convert supported siblings.
+			if (
+				! rootClientId &&
+				blocks.some( ( block ) =>
+					canInsertBlockType( block.name, rootClientId )
+				)
+			) {
+				newBlocks = blocks.flatMap(
+					( block ) =>
+						getInsertableBlocks(
+							[ block ],
+							rootBlockName,
+							( { name } ) =>
+								canInsertBlockType( name, rootClientId )
+						) ?? []
+				);
+			}
 
 			if ( isFullySelected ) {
 				// Whole blocks are selected, so there's no text field to paste into.

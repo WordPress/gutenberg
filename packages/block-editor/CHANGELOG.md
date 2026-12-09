@@ -30,6 +30,7 @@
 -   Typography panel: Changing the font family no longer saves the inherited font weight and style ([#88224](https://github.com/WordPress/gutenberg/pull/88224)).
 -   Manage allowed blocks modal: Keep the focused block visible below the sticky category title and above the actions. In a short window, the actions scroll with the list instead ([#88318](https://github.com/WordPress/gutenberg/pull/88318)).
 -   Layout: Avoid throwing when updating nested block settings or reading available alignments for an unknown layout type ([#88263](https://github.com/WordPress/gutenberg/pull/88263)).
+-   Preserve allowed blocks when pasting content that also contains blocks prohibited at the document root ([#85538](https://github.com/WordPress/gutenberg/pull/85538)).
 
 ### Internal
 
