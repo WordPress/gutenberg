@@ -376,8 +376,8 @@ $navigation-icon-size: 24px;
 		border: none;
 		background-color: transparent;
 		color: inherit;
-		padding-left: var(--wp--style--block-gap, 2em);
-		padding-right: var(--wp--style--block-gap, 2em);
+		padding-inline-start: var(--wp--style--block-gap, 2em);
+		padding-inline-end: var(--wp--style--block-gap, 2em);
 		// Has to be !important to override the inline instance style.
 		box-shadow: none !important;
 		text-align: inherit;
@@ -428,11 +428,11 @@ $navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-over
 
 		> .wp-block-navigation__submenu-container {
 			grid-column: 1 / -1;
-			padding-right: 0;
+			padding-inline-end: 0;
 
 			// Line the items up with their parent's label.
 			> .wp-block-navigation-item > .wp-block-navigation-item__content {
-				padding-left: 0;
+				padding-inline-start: 0;
 			}
 		}
 	}
@@ -440,7 +440,7 @@ $navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-over
 	// The first level of a column starts right under its parent's label, and
 	// nested levels keep their indent.
 	:is(.wp-block-navigation__container, .wp-block-page-list) > #{$navigation-column-item} > .wp-block-navigation__submenu-container {
-		padding-left: 0;
+		padding-inline-start: 0;
 	}
 
 	// Submenu items are spaced by their own padding, which a top-level label
