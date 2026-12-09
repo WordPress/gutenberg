@@ -4,7 +4,7 @@ import {
 	BlockCanvas,
 	BlockToolbar,
 } from '@wordpress/block-editor';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { undo as undoIcon, redo as redoIcon } from '@wordpress/icons';
 import { contentStyles } from '../editor-styles';
 import type { EditorHistoryValue, EditorProps } from '../types';
@@ -36,7 +36,7 @@ export default function EditorWithUndoRedo( {
 				} }
 			>
 				<div className={ styles.toolbar }>
-					<Button
+					<WCButton
 						onClick={ undo }
 						disabled={ ! hasUndo }
 						accessibleWhenDisabled
@@ -44,7 +44,7 @@ export default function EditorWithUndoRedo( {
 						label="Undo"
 						size="compact"
 					/>
-					<Button
+					<WCButton
 						onClick={ redo }
 						disabled={ ! hasRedo }
 						accessibleWhenDisabled

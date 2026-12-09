@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	Dropdown,
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
 } from '@wordpress/components';
@@ -208,7 +208,7 @@ export function PostPublishButton( {
 					isOpen: isHintOpen,
 					onToggle: onToggleHint,
 				} ) => (
-					<Button
+					<WCButton
 						className={ `${ componentProps.className } editor-post-publish-button__button` }
 						variant="primary"
 						size="compact"
@@ -216,7 +216,7 @@ export function PostPublishButton( {
 						aria-expanded={ isHintOpen }
 					>
 						<PublishButtonLabel />
-					</Button>
+					</WCButton>
 				) }
 				renderContent={ () => (
 					<DropdownContentWrapper paddingSize="medium">
@@ -232,13 +232,13 @@ export function PostPublishButton( {
 	}
 
 	return (
-		<Button
+		<WCButton
 			{ ...componentProps }
 			className={ `${ componentProps.className } editor-post-publish-button__button` }
 			size="compact"
 		>
 			<PublishButtonLabel />
-		</Button>
+		</WCButton>
 	);
 }
 
