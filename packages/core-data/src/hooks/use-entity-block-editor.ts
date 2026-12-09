@@ -97,12 +97,7 @@ export default function useEntityBlockEditor(
 		): Promise< unknown > | void => {
 			const noChange = blocks === newBlocks;
 			if ( noChange ) {
-				return __unstableCreateUndoLevel(
-					// @ts-expect-error Bug: the action takes no arguments, so the entity is ignored.
-					kind,
-					name,
-					id
-				);
+				return __unstableCreateUndoLevel();
 			}
 			const { selection, ...rest } = options;
 

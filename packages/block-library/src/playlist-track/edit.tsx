@@ -125,7 +125,6 @@ const PlaylistTrackEdit = ( {
 			return;
 		}
 
-		// @ts-expect-error Bug: `getTrackAttributes` falls back to the URL for `id`, which `block.json` types as a number.
 		setAttributes( {
 			blob: undefined,
 			...getTrackAttributes( media ),
