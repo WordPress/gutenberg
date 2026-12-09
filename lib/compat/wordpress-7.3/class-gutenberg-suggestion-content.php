@@ -200,7 +200,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 
 			if ( false !== strpos( $content, 'data-suggestion-run' ) ) {
 				foreach ( (array) gutenberg_pair_inline_suggestion_markers( $content ) as $marker ) {
-					if ( null !== $marker['run'] && ! $marker['legacy'] && $marker['balanced'] ) {
+					if ( null !== $marker['run'] && $marker['balanced'] ) {
 						$add( $marker['id'], 'inline', $marker['run'] );
 					}
 				}
@@ -578,7 +578,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 				if ( $marker['start'] < $covered ) {
 					continue;
 				}
-				if ( $marker['legacy'] || null !== $marker['run'] || ! $marker['balanced'] || 'del' === $marker['kind'] ) {
+				if ( null !== $marker['run'] || ! $marker['balanced'] || 'del' === $marker['kind'] ) {
 					continue;
 				}
 				// A balanced marker has both; the checks tell static analysis so.
@@ -917,7 +917,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 
 			$edits = array();
 			foreach ( $markers as $marker ) {
-				if ( null === $marker['run'] || $marker['legacy'] || ! $marker['balanced'] || ! is_numeric( $marker['run'] ) ) {
+				if ( null === $marker['run'] || ! $marker['balanced'] || ! is_numeric( $marker['run'] ) ) {
 					continue;
 				}
 				if ( null === $marker['end'] || self::spans_block_delimiter( $content, $marker['start'], $marker['end'] ) ) {

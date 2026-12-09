@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
 	RichTextData,
 	create,
@@ -7,9 +7,7 @@ import {
 	store as richTextStore,
 } from '@wordpress/rich-text';
 import { select } from '@wordpress/data';
-import { applyFilters, removeFilter } from '@wordpress/hooks';
 import {
-	registerClipboardSuggestionStrip,
 	stripSuggestionDataFromBlock,
 	stripSuggestionDataFromBlocks,
 } from '../clipboard-strip';
@@ -241,32 +239,5 @@ describe( 'stripSuggestionDataFromBlocks', () => {
 
 	it( 'passes non-array input through', () => {
 		expect( stripSuggestionDataFromBlocks( undefined ) ).toBeUndefined();
-	} );
-} );
-
-describe( 'registerClipboardSuggestionStrip', () => {
-	afterEach( () => {
-		removeFilter(
-			'blockEditor.copiedBlocks',
-			'core/editor/strip-suggestions-on-copy'
-		);
-	} );
-
-	it( 'strips suggestion state through the blockEditor.copiedBlocks filter', () => {
-		registerClipboardSuggestionStrip();
-
-		const [ filtered ] = applyFilters( 'blockEditor.copiedBlocks', [
-			{
-				name: 'core/paragraph',
-				attributes: {
-					content: marker( 192, 'add', 'COPIED ' ),
-					metadata: { noteId: [ 192 ] },
-				},
-				innerBlocks: [],
-			},
-		] ) as any;
-
-		expect( filtered.attributes.content ).toBe( 'COPIED ' );
-		expect( filtered.attributes ).not.toHaveProperty( 'metadata' );
 	} );
 } );

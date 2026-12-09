@@ -28,7 +28,7 @@ Suggestion mode is an experiment. Its tracking issue is [#73411](https://github.
 - **Anchor**: what the save leaves in stored `post_content` where a proposal was: an emptied mark, a marker with `after` replaced by a run number, or a `core/suggestion-placeholder` block. Each carries the Note's comment id.
 - **Save pass**: the server code that runs on every post write. It moves proposals out of the content onto their Notes, and makes a decision final once a saved post no longer carries the suggestion.
 - **Proposal**: the attribute values a block marker carries in `after`. In every mode the editor renders the block with the proposal merged over its live attributes, so everyone sees what is proposed. The HOC that does this is `withSuggestionOverlay`.
-- **Session**: `SuggestionSessionProvider`, the in-memory coordination a suggesting tab needs (bypass tokens, handler slots, the write queue, structural capture records, the post title slot). It holds no block suggestion state.
+- **Session**: `SuggestionSessionProvider`, the in-memory coordination a suggesting tab needs (bypass tokens, handler slots, the write queue, structural capture records). It holds no block suggestion state.
 - **Interceptor**: a data-registry subscriber that catches store changes made outside a block's own `setAttributes`, reverts them, and turns them into suggestions.
 
 ## At a glance
@@ -128,7 +128,7 @@ The diagram shows the content as the editor holds it. [Storage at a glance](/doc
 Four rules hold the model together:
 
 1. **Offsets are never stored.** An inline marker is found by id on every read (`findMarkerRange`), so unrelated edits elsewhere in the block do not break it. It is also where a CRDT-backed range lookup would plug in.
-2. **Operations describe intent, not diffs.** A payload is a list of declarative ops (`attribute-set`, `block-insert-after`, `block-remove`, `block-move`, `inline-suggestion`, `post-attribute-set`). Accept replays them against the current block, and conflicts are checked per attribute.
+2. **Operations describe intent, not diffs.** A payload is a list of declarative ops (`attribute-set`, `block-insert-after`, `block-remove`, `block-move`, `inline-suggestion`). Accept replays them against the current block, and conflicts are checked per attribute.
 3. **Two status axes.** The comment status (open or resolved discussion) and `_wp_suggestion_status` are independent, so a decided suggestion can keep its thread open.
 4. **A decision is final only once it is saved.** Accept and Reject write a provisional status (`applied-unsaved`, `rejected-unsaved`) and change the content in the editor. The save pass writes `applied` or `rejected` when a saved post no longer carries the suggestion, and `outdated` when someone else's save removed it undecided. A client cannot write a final status.
 

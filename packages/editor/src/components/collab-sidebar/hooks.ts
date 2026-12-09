@@ -49,7 +49,6 @@ import {
 } from './utils/note-selection';
 import { focusNoteThread } from './utils/dom';
 import { getThreadLayout } from './utils/layout';
-import { isOpenPostFieldSuggestion } from './utils/post-field-suggestion';
 import { getNoteThreadsQuery } from './utils/note-threads-query';
 import {
 	getSuggestionNote,
@@ -233,33 +232,16 @@ export function useNoteThreads( postId: number | string | null | undefined ) {
 			}
 		}
 
-		// Open post field suggestions (the title, the excerpt...) have no
-		// block by design. They lead the unresolved notes, since the fields
-		// sit above the content.
-		const postFieldSuggestions = [];
 		// Orphans: root threads without a linked block. They stay with the
 		// active notes (above the "Resolved" separator) since they may still
 		// need attention even though their associated block is gone.
-		const orphans = [];
-		for ( const thread of rootThreads ) {
-			if ( thread.blockClientId ) {
-				continue;
-			}
-			if ( isOpenPostFieldSuggestion( thread ) ) {
-				postFieldSuggestions.push( thread );
-			} else {
-				orphans.push( thread );
-			}
-		}
+		const orphans = rootThreads.filter(
+			( thread ) => ! thread.blockClientId
+		);
 
 		return {
-			notes: [
-				...postFieldSuggestions,
-				...unresolved,
-				...orphans,
-				...resolved,
-			],
-			unresolvedNotes: [ ...postFieldSuggestions, ...unresolved ],
+			notes: [ ...unresolved, ...orphans, ...resolved ],
+			unresolvedNotes: unresolved,
 		};
 	}, [ blockNotes, threads, getBlockAttributes ] );
 

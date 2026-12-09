@@ -626,181 +626,6 @@ add_filter( 'wxr_export_skip_commentmeta', 'gutenberg_skip_suggestion_content_in
 add_filter( 'wxr_export_skip_postmeta', 'gutenberg_skip_suggestion_content_in_export', 10, 2 );
 
 /**
- * Validates the post-level operations of a suggestion before its note is
- * saved.
- *
- * A `post-attribute-set` operation proposes a change to a field of the post
- * the note belongs to; a reviewer's accept writes it to the post. Only the
- * fields Suggestion mode can propose are accepted: the title, excerpt,
- * featured image and slug, the terms of one of the post type's REST-exposed
- * taxonomies (by `rest_base`), and a post meta key. A meta key must be
- * registered for the post type with `show_in_rest`, and the suggester must be
- * allowed to edit it (`edit_post_meta`), so a suggestion can never carry a
- * key its author could not have written directly. The title, excerpt, slug
- * and featured image values are sanitized the way core sanitizes each field
- * for the suggester (see `gutenberg_sanitize_suggested_post_field()`). The
- * reviewer's save checks the reviewer's own capabilities again, as any post
- * save does.
- *
- * @param array<mixed> $payload Decoded `_wp_suggestion` payload.
- * @param WP_Post|null $post    The post the note belongs to.
- * @return array<mixed>|WP_Error The payload with its values sanitized, or an
- *                               error for an invalid post-level operation.
- */
-function gutenberg_sanitize_suggestion_post_operations( array $payload, ?WP_Post $post ) {
-	if ( ! isset( $payload['operations'] ) || ! is_array( $payload['operations'] ) ) {
-		return $payload;
-	}
-
-	$error = new WP_Error(
-		'rest_invalid_suggestion',
-		__( 'This suggestion changes a post setting that cannot be suggested.', 'gutenberg' ),
-		array( 'status' => 400 )
-	);
-
-	$operations = $payload['operations'];
-	foreach ( $operations as $index => $operation ) {
-		if ( ! is_array( $operation ) || ! isset( $operation['type'] ) || 'post-attribute-set' !== $operation['type'] ) {
-			continue;
-		}
-		if ( ! $post || ! isset( $operation['attribute'] ) || ! is_string( $operation['attribute'] ) ) {
-			return $error;
-		}
-		$attribute = $operation['attribute'];
-		if ( in_array( $attribute, array( 'title', 'excerpt', 'featured_media', 'slug' ), true ) ) {
-			foreach ( array( 'before', 'after' ) as $key ) {
-				if ( ! array_key_exists( $key, $operation ) ) {
-					continue;
-				}
-				$value = gutenberg_sanitize_suggested_post_field( $attribute, $operation[ $key ], $post, 'after' === $key );
-				if ( is_wp_error( $value ) ) {
-					return $error;
-				}
-				$operation[ $key ] = $value;
-			}
-			$operations[ $index ] = $operation;
-			continue;
-		}
-		if ( 'meta' === $attribute ) {
-			$key = isset( $operation['key'] ) && is_string( $operation['key'] ) ? $operation['key'] : '';
-			if ( ! gutenberg_can_suggest_post_meta( $post, $key ) ) {
-				return $error;
-			}
-			continue;
-		}
-		$suggested_taxonomy = null;
-		foreach ( get_object_taxonomies( $post->post_type, 'objects' ) as $taxonomy ) {
-			if ( ! empty( $taxonomy->show_in_rest ) && ( $taxonomy->rest_base ? $taxonomy->rest_base : $taxonomy->name ) === $attribute ) {
-				$suggested_taxonomy = $taxonomy;
-				break;
-			}
-		}
-		if ( ! $suggested_taxonomy ) {
-			return $error;
-		}
-		$after = isset( $operation['after'] ) ? $operation['after'] : array();
-		$terms = gutenberg_sanitize_suggested_terms( $after, $suggested_taxonomy );
-		if ( null === $terms ) {
-			return $error;
-		}
-		if ( $terms !== $after ) {
-			$operation['after']   = $terms;
-			$operations[ $index ] = $operation;
-		}
-	}
-
-	$payload['operations'] = $operations;
-	return $payload;
-}
-
-/**
- * Validates the post-level operations of a suggestion a REST request carries.
- *
- * Hooked to `rest_preprocess_comment`, which runs for both creating and
- * updating a comment, so the request is refused with a 400 before anything
- * is stored.
- *
- * @param array<string, mixed>|WP_Error $prepared_comment The prepared comment data.
- * @param WP_REST_Request                $request          The REST request.
- * @return array<string, mixed>|WP_Error The prepared comment, or an error for
- *                                       an invalid post-level operation.
- */
-function gutenberg_validate_suggestion_post_operations( $prepared_comment, $request ) {
-	if ( is_wp_error( $prepared_comment ) ) {
-		return $prepared_comment;
-	}
-	$meta = $request['meta'];
-	if ( ! is_array( $meta ) || ! isset( $meta['_wp_suggestion'] ) || ! is_string( $meta['_wp_suggestion'] ) ) {
-		return $prepared_comment;
-	}
-	$payload = json_decode( $meta['_wp_suggestion'], true );
-	if ( ! is_array( $payload ) ) {
-		return $prepared_comment;
-	}
-
-	$post_id = isset( $prepared_comment['comment_post_ID'] ) ? absint( $prepared_comment['comment_post_ID'] ) : 0;
-	if ( ! $post_id && isset( $request['id'] ) ) {
-		$comment = get_comment( absint( $request['id'] ) );
-		$post_id = $comment ? (int) $comment->comment_post_ID : 0;
-	}
-
-	$sanitized = gutenberg_sanitize_suggestion_post_operations( $payload, get_post( $post_id ) );
-	if ( is_wp_error( $sanitized ) ) {
-		return $sanitized;
-	}
-
-	// Store the sanitized values, not the ones sent.
-	if ( $sanitized !== $payload ) {
-		$meta['_wp_suggestion'] = wp_json_encode( $sanitized );
-		$request->set_param( 'meta', $meta );
-	}
-
-	return $prepared_comment;
-}
-
-/**
- * Holds a `_wp_suggestion` written outside REST to the post-level operation
- * rules.
- *
- * The meta's `sanitize_callback` is not told which note it sanitizes for, so
- * the rules, which depend on the note's post, are applied where the meta is
- * written: an invalid payload is refused, and one whose values needed
- * sanitizing is stored sanitized.
- *
- * @param bool|null $check      Whether to short-circuit the write. Null lets it proceed.
- * @param int       $note_id    Comment ID.
- * @param string    $meta_key   Meta key.
- * @param mixed     $meta_value Meta value.
- * @return bool|null Whether the write was handled here, or the incoming value.
- */
-function gutenberg_guard_suggestion_post_operations_meta( $check, $note_id, $meta_key, $meta_value ) {
-	static $is_storing = false;
-	if ( null !== $check || '_wp_suggestion' !== $meta_key || $is_storing || ! is_string( $meta_value ) ) {
-		return $check;
-	}
-	$payload = json_decode( $meta_value, true );
-	if ( ! is_array( $payload ) ) {
-		return $check;
-	}
-	$note      = get_comment( $note_id );
-	$sanitized = gutenberg_sanitize_suggestion_post_operations( $payload, $note ? get_post( (int) $note->comment_post_ID ) : null );
-	if ( is_wp_error( $sanitized ) ) {
-		return false;
-	}
-	if ( $sanitized === $payload ) {
-		return $check;
-	}
-	$is_storing = true;
-	try {
-		return (bool) update_comment_meta( $note_id, $meta_key, wp_slash( (string) wp_json_encode( $sanitized ) ) );
-	} finally {
-		$is_storing = false;
-	}
-}
-add_filter( 'add_comment_metadata', 'gutenberg_guard_suggestion_post_operations_meta', 10, 4 );
-add_filter( 'update_comment_metadata', 'gutenberg_guard_suggestion_post_operations_meta', 10, 4 );
-
-/**
  * Whether a proposed value is of an attribute's declared `type`.
  *
  * Reads the types the way the editor does when a reviewer accepts, which is
@@ -1327,138 +1152,6 @@ add_filter( 'add_comment_metadata', 'gutenberg_guard_suggestion_attribute_operat
 add_filter( 'update_comment_metadata', 'gutenberg_guard_suggestion_attribute_operations_meta', 10, 4 );
 
 /**
- * Sanitizes a proposed value of the title, excerpt, slug or featured image.
- *
- * A reviewer's accept writes the value to the post under the reviewer's own
- * capabilities, so the value is filtered here, as the suggester, the way core
- * filters that field when the suggester saves it directly: the title and
- * excerpt run through the field's save filters (`title_save_pre`,
- * `excerpt_save_pre`, which apply KSES for a user without `unfiltered_html`),
- * the slug through `sanitize_title()`, and the featured image must be the id
- * of an attachment the suggester can read.
- *
- * `before` is the field's current value, only compared and shown, never
- * written. It is held to the same type, and a featured image id is cast, but
- * the title and excerpt are kept verbatim like any other baseline (see
- * `gutenberg_sanitize_suggestion_payload()`), since filtering them would
- * misreport a field that already holds markup as changed.
- *
- * @param string  $attribute The post field.
- * @param mixed   $value     The proposed or current value.
- * @param WP_Post $post      The post the suggestion belongs to.
- * @param bool    $is_after  Whether the value is the proposed one.
- * @return mixed|WP_Error The sanitized value, or an error for a value of the
- *                        wrong type or an attachment that cannot be used.
- */
-function gutenberg_sanitize_suggested_post_field( $attribute, $value, $post, $is_after ) {
-	if ( null === $value ) {
-		return null;
-	}
-	$invalid = new WP_Error( 'rest_invalid_suggestion' );
-
-	if ( 'featured_media' === $attribute ) {
-		if ( ! is_int( $value ) && ! ( is_string( $value ) && ctype_digit( $value ) ) ) {
-			return $invalid;
-		}
-		$attachment_id = absint( $value );
-		if ( $is_after && $attachment_id > 0 ) {
-			$attachment = get_post( $attachment_id );
-			if ( ! $attachment || 'attachment' !== $attachment->post_type || ! current_user_can( 'read_post', $attachment_id ) ) {
-				return $invalid;
-			}
-		}
-		return $attachment_id;
-	}
-
-	if ( ! is_string( $value ) ) {
-		return $invalid;
-	}
-	if ( ! $is_after ) {
-		return $value;
-	}
-	if ( 'slug' === $attribute ) {
-		return sanitize_title( $value );
-	}
-	$field = 'title' === $attribute ? 'post_title' : 'post_excerpt';
-	return wp_unslash( sanitize_post_field( $field, wp_slash( $value ), $post->ID, 'db' ) );
-}
-
-/**
- * Validates and sanitizes the terms a terms suggestion proposes.
- *
- * Each entry is either the id of a term to assign, or a term that does not
- * exist yet, as `{ name, parent? }`: Suggestion mode never writes to a
- * taxonomy, so a new term rides on the suggestion and is only created when a
- * reviewer accepts it, through the normal term permissions. The suggester
- * therefore needs no capability to create terms. A new term's name is
- * sanitized, and a parent is only accepted for a hierarchical taxonomy, as
- * the id of an existing term in it.
- *
- * @param mixed       $terms    The proposed terms.
- * @param WP_Taxonomy $taxonomy The taxonomy they belong to.
- * @return list<int|array{name: string, parent?: int}>|null The sanitized terms, or null if an entry is invalid.
- */
-function gutenberg_sanitize_suggested_terms( $terms, $taxonomy ) {
-	if ( ! wp_is_numeric_array( $terms ) ) {
-		return null;
-	}
-	$sanitized = array();
-	foreach ( $terms as $term ) {
-		if ( is_int( $term ) && $term > 0 ) {
-			$sanitized[] = $term;
-			continue;
-		}
-		if ( ! is_array( $term ) || ! isset( $term['name'] ) || ! is_string( $term['name'] ) ) {
-			return null;
-		}
-		$name = sanitize_text_field( $term['name'] );
-		if ( '' === $name ) {
-			return null;
-		}
-		$new_term = array( 'name' => $name );
-		if ( isset( $term['parent'] ) ) {
-			$parent = $term['parent'];
-			if ( ! $taxonomy->hierarchical || ! is_int( $parent ) || $parent < 0 ) {
-				return null;
-			}
-			if ( $parent > 0 ) {
-				$parent_term = get_term( $parent, $taxonomy->name );
-				if ( ! $parent_term instanceof WP_Term ) {
-					return null;
-				}
-				$new_term['parent'] = $parent;
-			}
-		}
-		$sanitized[] = $new_term;
-	}
-	return $sanitized;
-}
-add_filter( 'rest_preprocess_comment', 'gutenberg_validate_suggestion_post_operations', 10, 2 );
-
-/**
- * Whether the current user may suggest a change to a post meta key: the key
- * is registered for the post's type with `show_in_rest`, and the user could
- * edit it directly.
- *
- * @param WP_Post $post The post the suggestion belongs to.
- * @param string  $key  The meta key.
- * @return bool Whether the key can be suggested.
- */
-function gutenberg_can_suggest_post_meta( $post, $key ) {
-	if ( '' === $key ) {
-		return false;
-	}
-	$registered = array_merge(
-		get_registered_meta_keys( 'post' ),
-		get_registered_meta_keys( 'post', $post->post_type )
-	);
-	if ( ! isset( $registered[ $key ] ) || empty( $registered[ $key ]['show_in_rest'] ) ) {
-		return false;
-	}
-	return current_user_can( 'edit_post_meta', $post->ID, $key );
-}
-
-/**
  * Reads a stack the render filters keep in a global, so that nested renders
  * share it and a test can reset it.
  *
@@ -1722,11 +1415,7 @@ if ( ! defined( 'GUTENBERG_SUGGESTION_RENDER_MARKER_LIMIT' ) ) {
  * Each marker is an array:
  *
  * - `kind`: `add`, `del` or `format` (see
- *   `gutenberg_get_suggestion_marker_kind()`), or for a `legacy` marker (the
- *   single `wp-suggestion` class the per-kind classes replaced) `add` when its
- *   type says so and `del` otherwise.
- * - `legacy`: whether it is a legacy marker. Only the render strip acts on
- *   one; the save pass leaves it alone.
+ *   `gutenberg_get_suggestion_marker_kind()`).
  * - `id`: `data-suggestion-id` as an integer, 0 when absent.
  * - `run`: `data-suggestion-run`, or null. Set on the content-free anchors the
  *   save pass leaves in post content (see `Gutenberg_Suggestion_Content`).
@@ -1752,7 +1441,7 @@ if ( ! defined( 'GUTENBERG_SUGGESTION_RENDER_MARKER_LIMIT' ) ) {
  * @param string $html  HTML fragment.
  * @param int    $limit Optional. Most markers the fragment may hold. Default
  *                      no limit.
- * @return list<array{kind: string, legacy: bool, id: int, run: string|null, start: int, length: int, end: int|null, closer: array{int, int}|null, lexical_end: int|null, lexical_closer: array{int, int}|null, balanced: bool, inner_markers: int, enclosing_closers: string|null}>|null
+ * @return list<array{kind: string, id: int, run: string|null, start: int, length: int, end: int|null, closer: array{int, int}|null, lexical_end: int|null, lexical_closer: array{int, int}|null, balanced: bool, inner_markers: int, enclosing_closers: string|null}>|null
  *         Markers in document order, or null when the walk could not tell
  *         where a token is or the fragment holds more than `$limit` markers
  *         (callers fail closed).
@@ -1883,12 +1572,7 @@ function gutenberg_pair_inline_suggestion_markers( $html, $limit = PHP_INT_MAX )
 		if ( isset( $void_elements[ $tag ] ) ) {
 			continue;
 		}
-		$kind   = 'MARK' === $tag ? gutenberg_get_suggestion_marker_kind( $processor ) : null;
-		$legacy = false;
-		if ( null === $kind && 'MARK' === $tag && $processor->has_class( 'wp-suggestion' ) ) {
-			$legacy = true;
-			$kind   = 'add' === $processor->get_attribute( 'data-suggestion-type' ) ? 'add' : 'del';
-		}
+		$kind = 'MARK' === $tag ? gutenberg_get_suggestion_marker_kind( $processor ) : null;
 
 		$depth               = count( $open_elements );
 		$element             = count( $element_tags );
@@ -1917,7 +1601,6 @@ function gutenberg_pair_inline_suggestion_markers( $html, $limit = PHP_INT_MAX )
 		$id                   = $processor->get_attribute( 'data-suggestion-id' );
 		$markers[]            = array(
 			'kind'   => $kind,
-			'legacy' => $legacy,
 			'id'     => is_string( $id ) ? (int) $id : 0,
 			'run'    => is_string( $run ) ? $run : null,
 			'start'  => $span[0],
@@ -2303,10 +1986,6 @@ function gutenberg_revert_inline_format_suggestions( string $html, array $origin
  *   context. When that original cannot be resolved the marker falls back to
  *   deletion handling. The save pass already leaves the original run inside a
  *   format marker's anchor (`data-suggestion-run`), so an anchor is unwrapped.
- * - A legacy marker (the single `wp-suggestion` class from before the per-kind
- *   classes) fails closed the same way: an addition is removed with its text,
- *   anything else is unwrapped, so a pending addition saved before the switch
- *   never renders.
  *
  * Post content keeps the anchors the save pass leaves (and the REST `raw` view
  * re-inflates them for editors) so the editor can re-attach on reload. Only

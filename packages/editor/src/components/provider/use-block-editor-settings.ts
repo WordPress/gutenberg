@@ -27,6 +27,7 @@ import { default as mediaDelete } from '../../utils/media-delete';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { useGlobalStyles } from '../global-styles';
+import { stripSuggestionDataFromBlocks } from '../suggestion-mode/clipboard-strip';
 
 const { store: mediaEditorStore } = unlock( mediaEditorPrivateApis );
 
@@ -144,6 +145,7 @@ const {
 	mediaUploadOnSuccessKey,
 	mediaSideloadFromUrlKey,
 	openMediaEditorModalKey,
+	prepareCopiedBlocksKey,
 } = unlock( privateApis );
 
 /**
@@ -432,6 +434,14 @@ function useBlockEditorSettings(
 			[ mediaEditKey ]: hasUploadPermissions
 				? editMediaEntity
 				: undefined,
+			/*
+			 * Keeps suggestion markers, `metadata.suggestion` and
+			 * `metadata.noteId` off the clipboard. Set whatever the
+			 * Suggestion mode experiment says: content that already carries
+			 * markers outlives the flag, and a paste into another post has no
+			 * way to resolve ids from this one.
+			 */
+			[ prepareCopiedBlocksKey ]: stripSuggestionDataFromBlocks,
 			[ openMediaEditorModalKey ]: ( {
 				id,
 				onUpdate,
