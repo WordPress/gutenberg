@@ -5644,6 +5644,12 @@ class WP_Theme_JSON_Gutenberg {
 		// Preserve all valid settings that have type markers in VALID_SETTINGS.
 		self::preserve_valid_typed_settings( $input, $output, static::VALID_SETTINGS );
 
+		// A string setting, so the pass above skips it.
+		$fallback_source = $input['featuredImage']['fallback']['source'] ?? null;
+		if ( in_array( $fallback_source, array( 'none', 'firstImageInContent' ), true ) ) {
+			$output['featuredImage']['fallback']['source'] = $fallback_source;
+		}
+
 		if ( $allow_viewport && array_key_exists( 'viewport', $input ) ) {
 			$output['viewport'] = self::sanitize_viewport_settings( $input['viewport'] );
 		}

@@ -10839,6 +10839,43 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @covers WP_Theme_JSON_Gutenberg::remove_insecure_properties
+	 */
+	public function test_remove_insecure_properties_keeps_valid_featured_image_fallback_source() {
+		$actual = WP_Theme_JSON_Gutenberg::remove_insecure_properties(
+			array(
+				'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'settings' => array(
+					'featuredImage' => array(
+						'fallback' => array( 'source' => 'somewhereElse' ),
+					),
+					'blocks'        => array(
+						'core/post-featured-image' => array(
+							'featuredImage' => array(
+								'fallback' => array( 'source' => 'firstImageInContent' ),
+							),
+						),
+					),
+				),
+			),
+			'custom'
+		);
+
+		$this->assertSame(
+			array(
+				'blocks' => array(
+					'core/post-featured-image' => array(
+						'featuredImage' => array(
+							'fallback' => array( 'source' => 'firstImageInContent' ),
+						),
+					),
+				),
+			),
+			$actual['settings'] ?? null
+		);
+	}
+
+	/**
 	 * @covers WP_Theme_JSON_Gutenberg::sanitize
 	 * @covers WP_Theme_JSON_Gutenberg::remove_keys_not_in_schema
 	 */
