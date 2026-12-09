@@ -67,7 +67,14 @@ export interface UpgradeableEmbedProps extends Partial<
 /**
  * Props of the embed block's edit component.
  */
-export type EmbedEditProps = BlockEditProps< EmbedAttributes >;
+export type EmbedEditProps = BlockEditProps< EmbedAttributes > & {
+	__unstableParentLayout?: {
+		type?: string;
+		default?: {
+			type?: string;
+		};
+	};
+};
 
 /**
  * Props for `EmbedControls`.

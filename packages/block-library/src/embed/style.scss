@@ -28,7 +28,9 @@
 }
 
 // Allow embeds to grow and shrink inside flex group blocks (Stack/Row), preventing collapse while fitting available space.
-.wp-block-group.is-layout-flex .wp-block-embed {
+// :where() lets a width set with the Row's child layout controls (`flex-basis` on a
+// `.wp-container-content-*` class) win over this default.
+:where(.wp-block-group.is-layout-flex .wp-block-embed) {
 	flex: 1 1 0%;
 }
 

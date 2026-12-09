@@ -76,6 +76,7 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 		onReplace,
 		setAttributes,
 		insertBlocksAfter,
+		__unstableParentLayout: parentLayout,
 	} = props;
 
 	const defaultEmbedInfo = {
@@ -94,6 +95,11 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 	const [ blockElement, setBlockElement ] = useState< HTMLElement | null >(
 		null
 	);
+	// Like the image block, don't resize in flex and grid layouts, where the
+	// layout sizes the embed through its child layout controls instead.
+	const parentLayoutType = parentLayout?.type || parentLayout?.default?.type;
+	const isInSizedLayout =
+		parentLayoutType === 'flex' || parentLayoutType === 'grid';
 	// The width while the embed is being resized, before it's saved.
 	const [ resizingWidth, setResizingWidth ] = useState< number | null >(
 		null
@@ -306,7 +312,8 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 		type !== 'wp-embed' &&
 		className.split( ' ' ).includes( 'wp-has-aspect-ratio' ) &&
 		align !== 'wide' &&
-		align !== 'full';
+		align !== 'full' &&
+		! isInSizedLayout;
 	const isFloated = align === 'left' || align === 'right';
 
 	const onResizeStop = ( newWidth: number ) => {
