@@ -969,6 +969,16 @@ export const fields: Field< SpaceObject >[] = [
 		} ),
 	},
 	{
+		// A long value with no spaces, like a file name or a hash, which the
+		// table still wraps inside its column and clamps to a few lines.
+		label: 'File name',
+		id: 'fileName',
+		type: 'text',
+		enableSorting: false,
+		getValue: ( { item } ) =>
+			`${ item.name.title.toLowerCase() }_mission_archive_high_resolution_surface_capture_orbit_${ item.id }_calibrated_final_revision.png`,
+	},
+	{
 		label: 'Email',
 		id: 'email',
 		type: 'email',

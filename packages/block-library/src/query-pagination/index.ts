@@ -25,7 +25,6 @@ export const settings: BlockModule< QueryPaginationAttributes >[ 'settings' ] =
 		template: TEMPLATE,
 		edit,
 		save,
-		// @ts-expect-error Bug: the deprecation omits `attributes` and `supports`, so migrated blocks lose them.
 		deprecated,
 	};
 
