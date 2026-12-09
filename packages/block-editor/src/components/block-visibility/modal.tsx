@@ -14,7 +14,7 @@ import {
 	Icon as WCIcon,
 	Modal,
 } from '@wordpress/components';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { store as noticesStore } from '@wordpress/notices';
 import type { FormEvent } from 'react';
@@ -26,9 +26,10 @@ import {
 	getViewportCheckboxState,
 	getHideEverywhereCheckboxState,
 } from './utils';
-import type { TreeBlock } from '../../store/types';
+import type { BlockEditorThunkArgs, TreeBlock } from '../../store/types';
 import type { BlockVisibilityModalProps } from './types';
 import type { ViewportBreakpoints } from './use-block-visibility';
+import { unlock } from '../../lock-unlock';
 
 type CheckboxStates = Record< string, boolean | null >;
 
@@ -37,8 +38,6 @@ const DEFAULT_VIEWPORT_CHECKBOX_VALUES = {
 	[ BLOCK_VISIBILITY_VIEWPORTS.tablet.key ]: false,
 	[ BLOCK_VISIBILITY_VIEWPORTS.desktop.key ]: false,
 };
-
-const EMPTY_BLOCKS: TreeBlock[] = [];
 
 /**
  * Modal component for configuring block visibility across viewports.
@@ -56,16 +55,30 @@ export default function BlockVisibilityModal( {
 	clientIds,
 	onClose,
 }: BlockVisibilityModalProps ) {
+	const registry = useRegistry();
 	const { createSuccessNotice } = useDispatch( noticesStore );
 	const { updateBlockAttributes } = useDispatch( blockEditorStore );
 
-	const blocks = useSelect(
-		( select ) =>
-			// The modal is opened for existing blocks.
-			( select( blockEditorStore ).getBlocksByClientId(
-				clientIds
-			) as TreeBlock[] ) ?? EMPTY_BLOCKS,
+	const { selectedBlocks, canEditVisibility } = useSelect(
+		( select ) => {
+			const blockEditor = unlock< BlockEditorThunkArgs[ 'select' ] >(
+				select( blockEditorStore )
+			);
+			return {
+				selectedBlocks: blockEditor.getBlocksByClientId(
+					clientIds
+				) as ( TreeBlock | null )[],
+				canEditVisibility:
+					blockEditor.canEditBlocksVisibility( clientIds ),
+			};
+		},
 		[ clientIds ]
+	);
+	// The modal retains root IDs after opening. A deleted target becomes `null`.
+	const blocks = useMemo(
+		() =>
+			selectedBlocks.filter( ( block ): block is TreeBlock => !! block ),
+		[ selectedBlocks ]
 	);
 	const listViewShortcut = useSelect( ( select ) => {
 		// The editor registers the List View shortcut.
@@ -184,6 +197,15 @@ export default function BlockVisibilityModal( {
 	const handleSubmit = useCallback(
 		( event: FormEvent ) => {
 			event.preventDefault();
+			// Permissions can change while the dialog is open. Recheck every target
+			// before writing so a mixed selection cannot edit content-only blocks.
+			if (
+				! unlock(
+					registry.select( blockEditorStore )
+				).canEditBlocksVisibility( clientIds )
+			) {
+				return;
+			}
 			const newVisibility = hideEverywhere
 				? false
 				: {
@@ -226,6 +248,7 @@ export default function BlockVisibilityModal( {
 		},
 		[
 			blocks,
+			registry,
 			clientIds,
 			createSuccessNotice,
 			hideEverywhere,
@@ -376,7 +399,7 @@ export default function BlockVisibilityModal( {
 						<Button
 							variant="primary"
 							type="submit"
-							disabled={ ! isDirty }
+							disabled={ ! isDirty || ! canEditVisibility }
 							accessibleWhenDisabled
 							__next40pxDefaultSize
 						>

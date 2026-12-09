@@ -100,9 +100,9 @@ The `PanelBody` creates a collapsible container that can be toggled open or clos
 
 ##### Props
 
-###### `title`: `string`
+###### `title`: `ReactNode`
 
-Title text. It shows even when the component is closed.
+Title of the component. It shows even when the component is closed. It renders inside a `button` within an `h2`, so pass only text or inline elements. Do not pass interactive elements, such as links or buttons.
 
 -   Required: No
 
