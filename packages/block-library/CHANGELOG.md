@@ -2,13 +2,9 @@
 
 ## Unreleased
 
-### Bug Fixes
-
--   Post Featured Image: In the editor, the first-image fallback now picks the first `<img>` in the post content like the front end does, so an image inserted by URL or inside a Cover block no longer shows a placeholder in the canvas ([#88234](https://github.com/WordPress/gutenberg/pull/88234)).
-
 ### Enhancements
 
--   Post Featured Image: In a Query Loop, fall back to the first image in the post content when the `featuredImage.fallback.source` setting is `firstImageInContent` in theme.json or Global Styles. A `useFirstImageFromPost` attribute set on the block still wins, and it no longer defaults to `false` ([#88234](https://github.com/WordPress/gutenberg/pull/88234)).
+-   Post Featured Image: In a Query Loop, fall back to the first image in the post content when the `featuredImage.fallback.source` setting is `firstImageInContent` in theme.json or Global Styles. A `useFirstImageFromPost` attribute set on the block still wins, and it no longer defaults to `false`. The editor now shows the same image as the front end, including one inserted by URL or inside a Cover block ([#88234](https://github.com/WordPress/gutenberg/pull/88234)).
 -   Post Template: Pass the Query block's `query` context on to inner blocks on the front end, as the editor already does ([#88234](https://github.com/WordPress/gutenberg/pull/88234)).
 -   Add TypeScript types for single-block imports from `build-module` by mapping each `.mjs` file to its declaration in `build-types` ([#88084](https://github.com/WordPress/gutenberg/pull/88084)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
