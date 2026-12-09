@@ -93,6 +93,17 @@ function LayersListView() {
 }
 
 /**
+ * The document's outline and counts, inset like the column's other views.
+ */
+function LayersOutline() {
+	return (
+		<div className="editor-left-column__outline">
+			<ListViewOutline />
+		</div>
+	);
+}
+
+/**
  * The List View's "+", which switches to the inserter.
  */
 function LayersListViewActions() {
@@ -130,7 +141,7 @@ export const LAYERS_VIEWS: RailView[] = [
 		id: 'outline',
 		label: _x( 'Outline', 'Post overview' ),
 		icon: tableOfContents,
-		component: ListViewOutline,
+		component: LayersOutline,
 	},
 ];
 
