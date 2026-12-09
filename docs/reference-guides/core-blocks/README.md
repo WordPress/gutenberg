@@ -321,8 +321,8 @@ Add a block that displays content pulled from other sites.
 
 -	**Name:** [core/embed](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-embed/core-block-embed/)
 -	**Category:** [embed](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-embed/)
--	**Supports:** align, anchor, dimensions (minHeight, minWidth), interactivity (clientNavigation), spacing (margin, padding)
--	**Attributes:** allowResponsive, caption, height, previewable, providerNameSlug, responsive, type, url, width
+-	**Supports:** align, anchor, dimensions (minHeight, minWidth, width), interactivity (clientNavigation), spacing (margin, padding)
+-	**Attributes:** allowResponsive, caption, previewable, providerNameSlug, responsive, type, url
 
 ## File
 

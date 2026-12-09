@@ -34,6 +34,12 @@
 	min-width: 0;
 }
 
+// Keep a width set on the embed from overflowing narrower containers. :where()
+// keeps this below layout and alignment max-widths, such as the floated one above.
+:where(.wp-block-embed) {
+	max-width: 100%;
+}
+
 .wp-block-embed {
 	overflow-wrap: break-word; // Break long strings of text without spaces so they don't overflow the block.
 
@@ -47,15 +53,6 @@
 	// Don't allow iframe to overflow it's container.
 	iframe {
 		max-width: 100%;
-	}
-
-	// Support custom width set by resizing
-	&.has-custom-width {
-		width: fit-content;
-
-		.wp-block-embed__wrapper {
-			max-width: 100%;
-		}
 	}
 }
 

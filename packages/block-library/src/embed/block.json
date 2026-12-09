@@ -38,12 +38,6 @@
 			"type": "boolean",
 			"default": true,
 			"role": "content"
-		},
-		"width": {
-			"type": "string"
-		},
-		"height": {
-			"type": "string"
 		}
 	},
 	"supports": {
@@ -51,7 +45,8 @@
 		"align": true,
 		"dimensions": {
 			"minHeight": true,
-			"minWidth": true
+			"minWidth": true,
+			"width": true
 		},
 		"spacing": {
 			"margin": true,

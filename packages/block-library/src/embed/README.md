@@ -21,8 +21,6 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 | `allowResponsive` | `boolean` | `true` | — |
 | `responsive` | `boolean` | `false` | [Role](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#role): `content` |
 | `previewable` | `boolean` | `true` | [Role](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#role): `content` |
-| `width` | `string` | — | — |
-| `height` | `string` | — | — |
 
 ## Supports
 
@@ -33,6 +31,7 @@ _Defined via the [`supports`](https://developer.wordpress.org/block-editor/refer
 - [`dimensions`](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#dimensions):
   - `minHeight`: `true`
   - `minWidth`: `true`
+  - `width`: `true`
 - [`spacing`](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#spacing):
   - `margin`: `true`
   - `padding`: `true`

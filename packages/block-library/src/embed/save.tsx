@@ -10,7 +10,7 @@ import type { EmbedAttributes } from './types';
 export default function save( {
 	attributes,
 }: BlockSaveProps< EmbedAttributes > ) {
-	const { url, caption, type, providerNameSlug, width } = attributes;
+	const { url, caption, type, providerNameSlug } = attributes;
 
 	if ( ! url ) {
 		return null;
@@ -20,18 +20,10 @@ export default function save( {
 		[ `is-type-${ type }` ]: type,
 		[ `is-provider-${ providerNameSlug }` ]: providerNameSlug,
 		[ `wp-block-embed-${ providerNameSlug }` ]: providerNameSlug,
-		'has-custom-width': !! width,
 	} );
 
 	return (
-		<figure
-			{ ...useBlockProps.save( {
-				className,
-				style: {
-					width: width || undefined,
-				},
-			} ) }
-		>
+		<figure { ...useBlockProps.save( { className } ) }>
 			<div className="wp-block-embed__wrapper">
 				{ `\n${ url }\n` /* URL needs to be on its own line. */ }
 			</div>
