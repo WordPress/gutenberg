@@ -102,7 +102,7 @@ export default function HomeEdit( {
 					label={ __( 'Settings' ) }
 					resetAll={ () => {
 						setAttributes( {
-							label: '',
+							label: undefined,
 							opensInNewTab: false,
 							description: '',
 						} );
@@ -112,15 +112,20 @@ export default function HomeEdit( {
 					<ToolsPanelItem
 						hasValue={ () => !! label }
 						label={ __( 'Text' ) }
-						onDeselect={ () => setAttributes( { label: '' } ) }
+						onDeselect={ () =>
+							setAttributes( { label: undefined } )
+						}
 						isShownByDefault
 					>
 						<TextControl
 							label={ __( 'Text' ) }
 							value={ label ? stripHTML( label ) : '' }
 							onChange={ ( labelValue ) => {
-								setAttributes( { label: labelValue } );
+								setAttributes( {
+									label: labelValue || undefined,
+								} );
 							} }
+							placeholder={ __( 'Home' ) }
 							autoComplete="off"
 						/>
 					</ToolsPanelItem>
@@ -208,12 +213,12 @@ export default function HomeEdit( {
 					<RichText
 						identifier="label"
 						className="wp-block-home-link__label"
-						value={ label ?? __( 'Home' ) }
+						value={ label }
 						onChange={ ( labelValue ) => {
-							setAttributes( { label: labelValue } );
+							setAttributes( { label: labelValue || undefined } );
 						} }
 						aria-label={ __( 'Home link text' ) }
-						placeholder={ __( 'Add label…' ) }
+						placeholder={ __( 'Home' ) }
 						withoutInteractiveFormatting
 					/>
 					{ description && (
