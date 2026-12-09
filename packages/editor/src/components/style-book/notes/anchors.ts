@@ -1,4 +1,5 @@
 import { __ } from '@wordpress/i18n';
+import type { ThreadRecord } from '../../collab-sidebar/hooks';
 import type { BlockExample } from '../types';
 
 /**
@@ -14,18 +15,15 @@ export const NOTE_ANCHOR_META = '_wp_note_anchor';
  */
 export const UNKNOWN_ANCHOR = '__unknown__';
 
-export type StyleBookNoteThread = {
-	id: number;
-	status: string;
-	parent?: number;
-	meta?: Record< string, unknown >;
-	[ key: string ]: unknown;
-};
+/**
+ * The part of a note the anchor helpers read.
+ */
+export type AnchoredNote = { meta?: Record< string, unknown > };
 
-export type StyleBookNoteGroup = {
+export type StyleBookNoteGroup< T extends AnchoredNote = ThreadRecord > = {
 	anchor: string;
 	label: string;
-	threads: StyleBookNoteThread[];
+	threads: T[];
 };
 
 /**
@@ -37,9 +35,7 @@ export type StyleBookNoteGroup = {
  * @param thread Note thread, if there is one.
  * @return The anchor, or an empty string when the note carries none.
  */
-export function getThreadAnchor(
-	thread: StyleBookNoteThread | undefined
-): string {
+export function getThreadAnchor( thread: AnchoredNote | undefined ): string {
 	const anchor = thread?.meta?.[ NOTE_ANCHOR_META ];
 
 	return typeof anchor === 'string' ? anchor : '';
@@ -88,11 +84,11 @@ export function getAnchorLabels(
  * @param labels  Example name to display title.
  * @return Ordered groups of threads.
  */
-export function groupThreadsByAnchor(
-	threads: StyleBookNoteThread[],
+export function groupThreadsByAnchor< T extends AnchoredNote >(
+	threads: T[],
 	labels: Record< string, string >
-): StyleBookNoteGroup[] {
-	const byAnchor = new Map< string, StyleBookNoteThread[] >();
+): StyleBookNoteGroup< T >[] {
+	const byAnchor = new Map< string, T[] >();
 
 	for ( const thread of threads ) {
 		const anchor = getThreadAnchor( thread );
@@ -103,7 +99,7 @@ export function groupThreadsByAnchor(
 		byAnchor.get( key )!.push( thread );
 	}
 
-	const groups: StyleBookNoteGroup[] = [];
+	const groups: StyleBookNoteGroup< T >[] = [];
 
 	for ( const anchor of Object.keys( labels ) ) {
 		const anchored = byAnchor.get( anchor );
@@ -138,7 +134,7 @@ export function groupThreadsByAnchor(
  * @return Example name to thread count.
  */
 export function countThreadsByAnchor(
-	threads: StyleBookNoteThread[]
+	threads: AnchoredNote[]
 ): Record< string, number > {
 	const counts: Record< string, number > = {};
 

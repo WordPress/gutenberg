@@ -109,6 +109,7 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 		} );
 		// clientId will always be random.
 		expectedBlock.clientId = transformed[ 1 ].clientId;
+		expectedBlock.originalContent = '[foo bar="apple"]';
 		expect( transformed[ 1 ] ).toEqual( expectedBlock );
 		expect( transformed[ 2 ] ).toBe( `<p>Bar</p>` );
 	} );
@@ -119,6 +120,7 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 		const transformed = segmentHTMLToShortcodeBlock( original, 0 );
 		const expectedBlock = createBlock( 'test/broccoli', { id: 42 } );
 		expectedBlock.clientId = transformed[ 1 ].clientId;
+		expectedBlock.originalContent = '[my-broccoli id="42"]';
 		expect( transformed[ 1 ] ).toEqual( expectedBlock );
 	} );
 
@@ -129,6 +131,7 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 			text: '[my-broccoli id="1000"]',
 		} );
 		expectedBlock.clientId = transformed[ 1 ].clientId;
+		expectedBlock.originalContent = '[my-broccoli id="1000"]';
 		expect( transformed[ 1 ] ).toEqual( expectedBlock );
 	} );
 
@@ -142,12 +145,15 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 			id: 1001,
 		} );
 		firstExpectedBlock.clientId = transformed[ 1 ].clientId;
+		firstExpectedBlock.originalContent = '[my-broccoli id="1001"]';
 		const secondExpectedBlock = createBlock( 'test/broccoli', { id: 42 } );
 		secondExpectedBlock.clientId = transformed[ 3 ].clientId;
+		secondExpectedBlock.originalContent = '[my-broccoli id="42"]';
 		const thirdExpectedBlock = createBlock( 'core/shortcode', {
 			text: '[my-broccoli id="1000"]',
 		} );
 		thirdExpectedBlock.clientId = transformed[ 5 ].clientId;
+		thirdExpectedBlock.originalContent = '[my-broccoli id="1000"]';
 		expect( transformed[ 1 ] ).toEqual( firstExpectedBlock );
 		expect( transformed[ 3 ] ).toEqual( secondExpectedBlock );
 		expect( transformed[ 5 ] ).toEqual( thirdExpectedBlock );
@@ -164,6 +170,7 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 		} );
 		// clientId will always be random.
 		firstExpectedBlock.clientId = transformed[ 1 ].clientId;
+		firstExpectedBlock.originalContent = '[foo one]';
 		expect( transformed[ 1 ] ).toEqual( firstExpectedBlock );
 		expect( transformed[ 2 ] ).toEqual( `
 ` );
@@ -172,6 +179,7 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 		} );
 		// clientId will always be random.
 		secondExpectedBlock.clientId = transformed[ 3 ].clientId;
+		secondExpectedBlock.originalContent = '[foo two]';
 		expect( transformed[ 3 ] ).toEqual( secondExpectedBlock );
 		expect( transformed[ 4 ] ).toEqual( '' );
 		expect( transformed ).toHaveLength( 5 );
@@ -190,6 +198,7 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 		} );
 		// clientId will always be random.
 		firstExpectedBlock.clientId = transformed[ 1 ].clientId;
+		firstExpectedBlock.originalContent = '[foo one]';
 		expect( transformed[ 1 ] ).toEqual( firstExpectedBlock );
 		expect( transformed[ 2 ] ).toEqual( `
 ` );
@@ -198,6 +207,7 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 		} );
 		// clientId will always be random.
 		secondExpectedBlock.clientId = transformed[ 3 ].clientId;
+		secondExpectedBlock.originalContent = '[foo two]';
 		expect( transformed[ 3 ] ).toEqual( secondExpectedBlock );
 		expect( transformed[ 4 ] ).toEqual( `
 ` );
@@ -206,6 +216,7 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 		} );
 		// clientId will always be random.
 		thirdExpectedBlock.clientId = transformed[ 5 ].clientId;
+		thirdExpectedBlock.originalContent = '[foo three]';
 		expect( transformed[ 5 ] ).toEqual( thirdExpectedBlock );
 		expect( transformed[ 6 ] ).toEqual( `
 ` );
@@ -214,9 +225,21 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 		} );
 		// clientId will always be random.
 		fourthExpectedBlock.clientId = transformed[ 7 ].clientId;
+		fourthExpectedBlock.originalContent = '[foo four]';
 		expect( transformed[ 7 ] ).toEqual( fourthExpectedBlock );
 		expect( transformed[ 8 ] ).toEqual( '' );
 		expect( transformed ).toHaveLength( 9 );
+	} );
+
+	it( 'should not take classes from the shortcode content as custom classes', () => {
+		const transformed = segmentHTMLToShortcodeBlock(
+			'<p>[caption id="attachment_5" width="300"]<img class="size-medium wp-image-5" src="a.jpg" alt="A" /> A caption[/caption]</p>'
+		);
+		const block = transformed.find(
+			( piece ) => typeof piece !== 'string'
+		);
+		expect( block.name ).toBe( 'core/image' );
+		expect( block.attributes.className ).toBeUndefined();
 	} );
 
 	it( 'should not convert inline shortcodes', () => {
@@ -246,6 +269,7 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 			text: '[foo bar="apple"]',
 		} );
 		expectedBlock.clientId = transformed[ 1 ].clientId;
+		expectedBlock.originalContent = '[foo bar="apple"]';
 		expect( transformed[ 1 ] ).toEqual( expectedBlock );
 	} );
 
@@ -280,6 +304,7 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 		} );
 		// clientId will always be random.
 		firstExpectedBlock.clientId = transformed[ 1 ].clientId;
+		firstExpectedBlock.originalContent = '[my-gallery ids="4,5,6"]';
 		expect( transformed[ 1 ] ).toEqual( firstExpectedBlock );
 
 		expect( transformed[ 2 ] ).toBe( '\n' );
@@ -287,6 +312,7 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 		let secondExpectedBlock = createBlock( 'test/broccoli', { id: 42 } );
 		// clientId will always be random.
 		secondExpectedBlock.clientId = transformed[ 3 ].clientId;
+		secondExpectedBlock.originalContent = '[my-broccoli id="42"]';
 		expect( transformed[ 3 ] ).toEqual( secondExpectedBlock );
 
 		expect( transformed[ 4 ] ).toBe( '' );
@@ -303,6 +329,7 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 		firstExpectedBlock = createBlock( 'test/broccoli', { id: 42 } );
 		// clientId will always be random.
 		firstExpectedBlock.clientId = reverseTransformed[ 1 ].clientId;
+		firstExpectedBlock.originalContent = '[my-broccoli id="42"]';
 		expect( reverseTransformed[ 1 ] ).toEqual( firstExpectedBlock );
 
 		expect( reverseTransformed[ 2 ] ).toBe( '\n' );
@@ -312,6 +339,7 @@ describe( 'segmentHTMLToShortcodeBlock', () => {
 		} );
 		// clientId will always be random.
 		secondExpectedBlock.clientId = reverseTransformed[ 3 ].clientId;
+		secondExpectedBlock.originalContent = '[my-gallery ids="4,5,6"]';
 		expect( reverseTransformed[ 3 ] ).toEqual( secondExpectedBlock );
 
 		expect( reverseTransformed[ 4 ] ).toBe( '' );

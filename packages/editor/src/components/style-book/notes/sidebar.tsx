@@ -7,16 +7,20 @@ import {
 } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { plus } from '@wordpress/icons';
 import { Stack, Text } from '@wordpress/ui';
 import { NoteThread } from '../../collab-sidebar/note-thread';
 import { NoteCard } from '../../collab-sidebar/note-card';
 import { NoteForm } from '../../collab-sidebar/note-form';
-import { NoteDraftsContext, useNoteActions } from '../../collab-sidebar/hooks';
+import {
+	NoteDraftsContext,
+	useNoteActions,
+	type ThreadRecord,
+} from '../../collab-sidebar/hooks';
 import { focusNoteThread } from '../../collab-sidebar/utils/dom';
 import { NOTE_ANCHOR_META, UNKNOWN_ANCHOR, getThreadAnchor } from './anchors';
-import type { StyleBookNoteGroup, StyleBookNoteThread } from './anchors';
+import type { StyleBookNoteGroup } from './anchors';
 import { useStyleBookNotesContext } from './context';
 import { store as editorStore } from '../../../store';
 import { unlock } from '../../../lock-unlock';
@@ -24,7 +28,7 @@ import { unlock } from '../../../lock-unlock';
 type StyleBookNotesPanelProps = {
 	groups: StyleBookNoteGroup[];
 	labels: Record< string, string >;
-	globalStylesId: number | string | undefined;
+	globalStylesId: number | undefined;
 	sidebarRef: React.MutableRefObject< HTMLElement | null >;
 };
 
@@ -38,7 +42,7 @@ type StyleBookNotesPanelProps = {
  * component, so replies, editing, resolving and deleting behave identically.
  *
  * @param props
- * @param props.groups         Ordered anchor groups from `useStyleBookNoteThreads`.
+ * @param props.groups         Ordered anchor groups from `useThreadRecords`.
  * @param props.labels         Example name to display title.
  * @param props.globalStylesId Post the notes are stored on.
  * @param props.sidebarRef     Ref to the scroll container.
@@ -74,16 +78,13 @@ export function StyleBookNotesPanel( {
 		}
 	}, [ pendingAnchor ] );
 
-	const {
-		onCreate,
-		onEdit: onEditNote,
-		onDelete,
-	} = useNoteActions( {
+	const noteActions = useNoteActions( {
 		postId: globalStylesId,
 		getCreateExtra: () => ( {
 			meta: { [ NOTE_ANCHOR_META ]: pendingAnchor },
 		} ),
 	} );
+	const { onCreate } = noteActions;
 
 	// Flat, in-render order list backing arrow-key navigation across groups.
 	const orderedThreads = useMemo(
@@ -99,41 +100,42 @@ export function StyleBookNotesPanel( {
 	 */
 	const pendingLabel = pendingAnchor ? labels?.[ pendingAnchor ] : undefined;
 
-	const handleDelete = async ( note: StyleBookNoteThread ) => {
+	/*
+	 * Focuses the thread, or its neighbor when the thread is leaving the list,
+	 * so focus doesn't fall to the document body. `nextThread` is `null` when
+	 * the thread is being removed; the selection and the canvas highlight then
+	 * move to the neighbor with it.
+	 */
+	const focusThreadOrAdjacent = (
+		thread: ThreadRecord,
+		nextThread: ThreadRecord | null
+	) => {
+		if ( nextThread ) {
+			focusNoteThread( thread.id, sidebarRef.current );
+			return;
+		}
+
 		const currentIndex = orderedThreads.findIndex(
-			( thread ) => thread.id === note.id
+			( t ) => t.id === thread.id
 		);
 		const adjacent =
 			orderedThreads[ currentIndex + 1 ] ??
 			orderedThreads[ currentIndex - 1 ];
 
-		const deleted = await onDelete( note );
-		// Leave the selection alone when the delete failed; the note is still there.
-		if ( ! deleted ) {
-			return;
-		}
-
-		const parent = note.parent ?? 0;
-		if ( parent !== 0 ) {
-			// Move focus to the parent thread when a reply was deleted.
-			selectNote( parent );
-			focusNoteThread( parent, sidebarRef.current );
-			return;
-		}
-
-		if ( adjacent ) {
-			selectNote( adjacent.id );
-			setActiveAnchor( getThreadAnchor( adjacent ) || null );
-			focusNoteThread( adjacent.id, sidebarRef.current );
-		} else {
+		if ( ! adjacent ) {
 			selectNote( undefined );
 			setActiveAnchor( null );
+			return;
 		}
+
+		selectNote( adjacent.id );
+		setActiveAnchor( getThreadAnchor( adjacent ) || null );
+		focusNoteThread( adjacent.id, sidebarRef.current );
 	};
 
 	const navigate = (
-		event: React.KeyboardEvent< HTMLElement >,
-		thread: StyleBookNoteThread,
+		event: React.KeyboardEvent,
+		thread: ThreadRecord,
 		anchor: string,
 		isSelected: boolean
 	) => {
@@ -326,7 +328,7 @@ export function StyleBookNotesPanel( {
 								 * to anchor a new note to.
 								 */ }
 								{ group.anchor !== UNKNOWN_ANCHOR && (
-									<Button
+									<WCButton
 										size="small"
 										icon={ plus }
 										className="editor-style-book-notes__add-note-button"
@@ -363,12 +365,11 @@ export function StyleBookNotesPanel( {
 										note={ thread }
 										anchorLabel={ group.label }
 										// Notes live on the global styles post, not the
-										// edited one. `handleDelete` moves focus itself.
-										actions={ {
-											onCreate,
-											onEdit: onEditNote,
-											onDelete: handleDelete,
-										} }
+										// edited one.
+										actions={ noteActions }
+										focusThreadOrAdjacent={
+											focusThreadOrAdjacent
+										}
 										onSelect={ () =>
 											setActiveAnchor( group.anchor )
 										}
@@ -379,9 +380,7 @@ export function StyleBookNotesPanel( {
 											selectedNote === thread.id
 										}
 										sidebarRef={ sidebarRef }
-										onKeyDown={ (
-											event: React.KeyboardEvent< HTMLElement >
-										) =>
+										onKeyDown={ ( event ) =>
 											navigate(
 												event,
 												thread,

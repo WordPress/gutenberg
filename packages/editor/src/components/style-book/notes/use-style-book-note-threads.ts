@@ -1,12 +1,17 @@
 import { useMemo } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
-import { useEntityRecords, store as coreStore } from '@wordpress/core-data';
+import {
+	useEntityRecords,
+	store as coreStore,
+	type Comment,
+} from '@wordpress/core-data';
 import {
 	materializeNoteThreads,
 	partitionNoteThreadsByStatus,
 } from '../../collab-sidebar/utils/threads';
 import { countThreadsByAnchor, groupThreadsByAnchor } from './anchors';
-import type { StyleBookNoteGroup, StyleBookNoteThread } from './anchors';
+import type { StyleBookNoteGroup } from './anchors';
+import type { ThreadRecord } from '../../collab-sidebar/hooks';
 
 /*
  * A fresh `{}` default would give `labels` a new identity on every call, which
@@ -21,13 +26,11 @@ type UseStyleBookNoteThreadsOptions = {
 };
 
 type UseStyleBookNoteThreadsResult = {
-	// `core-data` types the global styles id as a string, though the value it
-	// resolves is the `wp_global_styles` post id.
-	globalStylesId: number | string | undefined;
 	groups: StyleBookNoteGroup[];
 	counts: Record< string, number >;
-	threads: StyleBookNoteThread[];
 };
+
+const NO_NOTES: UseStyleBookNoteThreadsResult = { groups: [], counts: {} };
 
 /**
  * Loads the Style Book notes for the active theme and arranges them by the
@@ -41,7 +44,7 @@ type UseStyleBookNoteThreadsResult = {
  * @param options
  * @param options.enabled Whether to fetch at all.
  * @param options.labels  Example name to display title.
- * @return Grouped threads, per-example counts and the post they are stored on.
+ * @return Grouped threads and per-example counts.
  */
 export function useStyleBookNoteThreads( {
 	enabled = true,
@@ -53,7 +56,7 @@ export function useStyleBookNoteThreads( {
 		[]
 	);
 
-	const { records } = useEntityRecords(
+	const { records } = useEntityRecords< Comment< 'edit' > >(
 		'root',
 		'comment',
 		{
@@ -65,17 +68,20 @@ export function useStyleBookNoteThreads( {
 		{ enabled: enabled && !! globalStylesId }
 	);
 
-	const { groups, counts, threads } = useMemo( () => {
+	return useMemo( () => {
 		if ( ! records?.length ) {
-			return {
-				groups: [] as StyleBookNoteGroup[],
-				counts: {} as Record< string, number >,
-				threads: [] as StyleBookNoteThread[],
-			};
+			return NO_NOTES;
 		}
 
 		const { rootThreads } = materializeNoteThreads(
-			records as StyleBookNoteThread[]
+			records,
+			// Style Book notes anchor to an example, never to a block.
+			( item ): ThreadRecord => ( {
+				...item,
+				reply: [],
+				blockClientIds: [],
+				blockClientId: null,
+			} )
 		);
 
 		/*
@@ -93,9 +99,6 @@ export function useStyleBookNoteThreads( {
 			// Resolved notes need no attention, matching the post editor's
 			// block indicators, which count unresolved notes only.
 			counts: countThreadsByAnchor( unresolved ),
-			threads: ordered,
 		};
 	}, [ records, labels ] );
-
-	return { globalStylesId, groups, counts, threads };
 }

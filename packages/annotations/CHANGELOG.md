@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 4.3.0 (2026-12-02)
+
 ### Internal
 
 -   Update `uuid` dependency to 14.0.3 ([#87242](https://github.com/WordPress/gutenberg/pull/87242)).

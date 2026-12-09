@@ -7,13 +7,12 @@ import {
 	getThreadAnchor,
 	groupThreadsByAnchor,
 } from '../anchors';
-import type { StyleBookNoteThread } from '../anchors';
 
 const thread = (
 	id: number,
 	anchor?: unknown,
 	status = 'hold'
-): StyleBookNoteThread => ( {
+): { id: number; status: string; meta?: Record< string, unknown > } => ( {
 	id,
 	status,
 	meta: anchor === undefined ? undefined : { [ NOTE_ANCHOR_META ]: anchor },

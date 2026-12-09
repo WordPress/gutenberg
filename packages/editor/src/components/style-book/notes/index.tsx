@@ -14,29 +14,14 @@ import { useStyleBookNoteThreads } from './use-style-book-note-threads';
 import { useStyleBookNotesEnabled } from './use-style-book-notes-enabled';
 import { store as editorStore } from '../../../store';
 import { unlock } from '../../../lock-unlock';
-import type { MultiOriginPalettes } from '../types';
-
-/*
- * `PluginSidebar` forwards anything it does not use itself to
- * `ComplementaryArea`, but its JSDoc only describes the props it reads, so the
- * pass-through ones have to be declared for a TypeScript caller.
- */
-const NotesSidebar = PluginSidebar as React.ComponentType<
-	React.ComponentProps< typeof PluginSidebar > & {
-		identifier: string;
-		header: React.ReactNode;
-		closeLabel: string;
-	}
->;
 
 function StyleBookNotesSidebar( {
 	globalStylesId,
 }: {
-	globalStylesId: number | string | undefined;
+	globalStylesId: number | undefined;
 } ) {
 	const sidebarRef = useRef< HTMLElement | null >( null );
-	// `useMultiOriginPalettes` is JSDoc-typed as a bare `Object`.
-	const colors = useMultiOriginPalettes() as MultiOriginPalettes;
+	const colors = useMultiOriginPalettes();
 
 	// The labels come from the examples the Style Book actually renders, so an
 	// anchor pointing at something no longer on screen falls into the "Other
@@ -70,7 +55,7 @@ function StyleBookNotesSidebar( {
 	}, [ isOpen, selectNote ] );
 
 	return (
-		<NotesSidebar
+		<PluginSidebar
 			identifier={ STYLE_BOOK_NOTES_SIDEBAR }
 			name={ STYLE_BOOK_NOTES_SIDEBAR }
 			title={ __( 'Style Book notes' ) }
@@ -88,7 +73,7 @@ function StyleBookNotesSidebar( {
 				globalStylesId={ globalStylesId }
 				sidebarRef={ sidebarRef }
 			/>
-		</NotesSidebar>
+		</PluginSidebar>
 	);
 }
 

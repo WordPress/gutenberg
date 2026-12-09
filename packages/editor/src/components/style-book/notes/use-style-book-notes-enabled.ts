@@ -6,9 +6,7 @@ type UseStyleBookNotesEnabledOptions = {
 };
 
 type UseStyleBookNotesEnabledResult = {
-	// `core-data` types the global styles id as a string, though the value it
-	// resolves is the `wp_global_styles` post id.
-	globalStylesId: number | string | undefined;
+	globalStylesId: number | undefined;
 	isEnabled: boolean;
 };
 

@@ -5,7 +5,6 @@ export interface NoteComment {
 	id: number;
 	parent?: number;
 	status?: string;
-	[ key: string ]: unknown;
 }
 
 export type MaterializedNoteThread< T extends NoteComment = NoteComment > =
@@ -25,21 +24,28 @@ export type MaterializedNoteThread< T extends NoteComment = NoteComment > =
  * Replies are unshifted rather than pushed because the comments endpoint
  * returns newest first and threads read oldest first.
  *
- * @param comments Flat list of note comments.
+ * @param comments     Flat list of note comments.
+ * @param createThread Builds the thread for a comment, with an empty `reply`
+ *                     list, for callers that add anchor fields of their own.
  * @return Threads indexed by comment id, and the top-level threads in source
  *         order.
  */
-export function materializeNoteThreads< T extends NoteComment >(
-	comments: T[]
+export function materializeNoteThreads<
+	T extends NoteComment,
+	R extends NoteComment & { reply: R[] } = MaterializedNoteThread< T >,
+>(
+	comments: T[],
+	createThread: ( comment: T ) => R = ( comment ) =>
+		( { ...comment, reply: [] } ) as unknown as R
 ): {
-	threadsById: Map< number, MaterializedNoteThread< T > >;
-	rootThreads: MaterializedNoteThread< T >[];
+	threadsById: Map< number, R >;
+	rootThreads: R[];
 } {
-	const threadsById = new Map< number, MaterializedNoteThread< T > >();
-	const rootThreads: MaterializedNoteThread< T >[] = [];
+	const threadsById = new Map< number, R >();
+	const rootThreads: R[] = [];
 
 	for ( const item of comments ) {
-		const thread = { ...item, reply: [] } as MaterializedNoteThread< T >;
+		const thread = createThread( item );
 		threadsById.set( item.id, thread );
 		if ( item.parent === 0 ) {
 			rootThreads.push( thread );

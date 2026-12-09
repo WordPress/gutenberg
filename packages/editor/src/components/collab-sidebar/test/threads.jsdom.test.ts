@@ -5,6 +5,11 @@ import {
 } from '../utils/threads';
 import type { NoteComment } from '../utils/threads';
 
+interface BlockThread extends NoteComment {
+	reply: BlockThread[];
+	blockClientId: string;
+}
+
 describe( 'materializeNoteThreads', () => {
 	const comment = (
 		id: number,
@@ -95,13 +100,27 @@ describe( 'materializeNoteThreads', () => {
 
 	it( 'carries the rest of the comment payload onto the thread', () => {
 		const { rootThreads } = materializeNoteThreads( [
-			comment( 1, 0, { meta: { _wp_note_anchor: 'core/button' } } ),
+			{
+				...comment( 1 ),
+				meta: { _wp_note_anchor: 'core/button' },
+			},
 		] );
 
-		expect(
-			( rootThreads[ 0 ].meta as Record< string, unknown > )
-				._wp_note_anchor
-		).toBe( 'core/button' );
+		expect( rootThreads[ 0 ].meta._wp_note_anchor ).toBe( 'core/button' );
+	} );
+
+	it( 'builds each thread with the given callback', () => {
+		const { rootThreads } = materializeNoteThreads(
+			[ comment( 1 ), comment( 2, 1 ) ],
+			( item ): BlockThread => ( {
+				...item,
+				reply: [],
+				blockClientId: `block-${ item.id }`,
+			} )
+		);
+
+		expect( rootThreads[ 0 ].blockClientId ).toBe( 'block-1' );
+		expect( rootThreads[ 0 ].reply[ 0 ].blockClientId ).toBe( 'block-2' );
 	} );
 } );
 
