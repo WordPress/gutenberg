@@ -1,11 +1,11 @@
 const path = require( 'path' );
 const fs = require( 'fs' );
 const readline = require( 'readline' );
-const { command } = require( 'execa' );
 const glob = require( 'fast-glob' );
 const { inc: semverInc, parse: semverParse } = require( 'semver' );
 const { simpleGit } = require( 'simple-git' );
 const { log, formats } = require( '../lib/logger' );
+const runNpm = require( '../lib/run-npm.cts' );
 const {
 	askForConfirmation,
 	runStep,
@@ -755,13 +755,13 @@ async function runNpmPublishPreflight(
 	{ distTag, gitWorkingDirectoryPath, publishCommit, releasePackages },
 	deps = {}
 ) {
-	const { commandFn = command } = deps;
+	const { commandFn = runNpm } = deps;
 	/*
 	 * `npm whoami` fails for every credential problem that happens in practice:
 	 * a missing, expired, or revoked auth token, or an unreachable registry.
 	 */
 	log( '>> Checking npm authentication.' );
-	const { stdout: whoamiOutput } = await commandFn( 'npm whoami', {
+	const { stdout: whoamiOutput } = await commandFn( [ 'whoami' ], {
 		cwd: gitWorkingDirectoryPath,
 		stdio: 'pipe',
 	} );
@@ -775,7 +775,14 @@ async function runNpmPublishPreflight(
 		let registryOutput;
 		try {
 			const { stdout } = await commandFn(
-				`npm view ${ name }@${ version } version gitHead dist-tags --json`,
+				[
+					'view',
+					`${ name }@${ version }`,
+					'version',
+					'gitHead',
+					'dist-tags',
+					'--json',
+				],
 				{
 					cwd: gitWorkingDirectoryPath,
 					stdio: 'pipe',
@@ -1325,14 +1332,14 @@ async function installNpmReleaseDependencies(
 	{ gitWorkingDirectoryPath },
 	deps = {}
 ) {
-	const { commandFn = command } = deps;
+	const { commandFn = runNpm } = deps;
 	log( '>> Installing npm packages.' );
-	await commandFn( 'npm ci', {
+	await commandFn( [ 'ci' ], {
 		cwd: gitWorkingDirectoryPath,
 	} );
 
 	log( '>> Current npm user:' );
-	await commandFn( 'npm whoami', {
+	await commandFn( [ 'whoami' ], {
 		cwd: gitWorkingDirectoryPath,
 		stdio: 'inherit',
 	} );
@@ -1396,7 +1403,7 @@ function getNpmReleasePreparedPluginBranch(
  */
 async function resumePreparedNpmRelease( config, deps = {} ) {
 	const {
-		commandFn = command,
+		commandFn = runNpm,
 		deletePreparedCommitFn = deleteNpmReleasePreparedCommit,
 		getPreparedChangelogCommitFn = getNpmReleasePreparedChangelogCommit,
 		getPreparedCommitFn = getNpmReleasePreparedCommit,
@@ -1545,7 +1552,7 @@ async function publishVersionedPackagesToNpm(
 	deps = {}
 ) {
 	const {
-		commandFn = command,
+		commandFn = runNpm,
 		git = simpleGit( gitWorkingDirectoryPath ),
 		getNpmReleasePackagesFn = getNpmReleasePackages,
 		pushNpmReleaseGitMetadataFn = pushNpmReleaseGitMetadata,
@@ -1558,7 +1565,19 @@ async function publishVersionedPackagesToNpm(
 		gitWorkingDirectoryPath
 	);
 	const publishCommit = await git.revparse( [ 'HEAD' ] );
-	const publishCommand = `npm exec --no -- lerna publish from-package --dist-tag ${ distTag } --git-head ${ publishCommit } ${ yesFlag } ${ noVerifyAccessFlag }`;
+	const publishArgs = [
+		'exec',
+		'--no',
+		'--',
+		'lerna',
+		'publish',
+		'from-package',
+		'--dist-tag',
+		distTag,
+		'--git-head',
+		publishCommit,
+		...[ yesFlag, noVerifyAccessFlag ].filter( Boolean ),
+	];
 	const getPublishedPackageNames = () =>
 		runNpmPublishPreflightFn( {
 			distTag,
@@ -1572,7 +1591,7 @@ async function publishVersionedPackagesToNpm(
 			return;
 		}
 		log( '>> Publishing modified packages to npm.' );
-		await commandFn( publishCommand, {
+		await commandFn( publishArgs, {
 			cwd: gitWorkingDirectoryPath,
 			stdio: 'inherit',
 		} );
@@ -1701,7 +1720,7 @@ async function publishPackagesToNpm(
 	deps = {}
 ) {
 	const {
-		commandFn = command,
+		commandFn = runNpm,
 		git = simpleGit( gitWorkingDirectoryPath ),
 		publishVersionedPackagesToNpmFn = publishVersionedPackagesToNpm,
 	} = deps;
@@ -1729,7 +1748,19 @@ async function publishPackagesToNpm(
 		);
 
 		await commandFn(
-			`npm exec --no -- lerna version pre${ minimumVersionBump } --preid next.v.${ timestamp } --no-private --no-push ${ yesFlag }`,
+			[
+				'exec',
+				'--no',
+				'--',
+				'lerna',
+				'version',
+				`pre${ minimumVersionBump }`,
+				'--preid',
+				`next.v.${ timestamp }`,
+				'--no-private',
+				'--no-push',
+				...( yesFlag ? [ yesFlag ] : [] ),
+			],
 			{
 				cwd: gitWorkingDirectoryPath,
 				stdio: 'inherit',
@@ -1740,7 +1771,17 @@ async function publishPackagesToNpm(
 			'>> Bumping version of public packages changed since the last release.'
 		);
 		await commandFn(
-			`npm exec --no -- lerna version ${ minimumVersionBump } --no-private --no-push ${ yesFlag }`,
+			[
+				'exec',
+				'--no',
+				'--',
+				'lerna',
+				'version',
+				minimumVersionBump,
+				'--no-private',
+				'--no-push',
+				...( yesFlag ? [ yesFlag ] : [] ),
+			],
 			{
 				cwd: gitWorkingDirectoryPath,
 				stdio: 'inherit',
