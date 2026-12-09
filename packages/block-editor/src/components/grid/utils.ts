@@ -674,6 +674,7 @@ export function getGridItemMeasurements(
 		}
 		const rotatedPixelRect = getRotatedBoundingRect( pixelRect, angle );
 		siblings.push( {
+			clientId: childClientId,
 			pixelRect: rotatedPixelRect,
 			rect: getGridRectFromPixelRect(
 				rotatedPixelRect,
