@@ -30,7 +30,7 @@ export const settings: BlockModule< ParagraphAttributes >[ 'settings' ] = {
 			),
 		},
 	},
-	__experimentalLabel( attributes, { context } ) {
+	label( attributes, { context } ) {
 		const customName = attributes?.metadata?.name;
 
 		if (
@@ -46,9 +46,7 @@ export const settings: BlockModule< ParagraphAttributes >[ 'settings' ] = {
 			}
 
 			const { content } = attributes;
-			return ! content || content.length === 0
-				? __( 'Empty' )
-				: ( content as string );
+			return ! content || content.length === 0 ? __( 'Empty' ) : content;
 		}
 
 		return undefined;

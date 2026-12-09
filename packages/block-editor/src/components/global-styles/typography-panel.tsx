@@ -429,6 +429,10 @@ export default function TypographyPanel( {
 			hasValue( nextFontFamily ) ? nextFontFamily : undefined
 		);
 
+		// Inherited style and weight are left alone so they are not copied in.
+		const localFontStyle = decodeValue( value?.typography?.fontStyle );
+		const localFontWeight = decodeValue( value?.typography?.fontWeight );
+
 		// Check if current font style/weight are available in the new font family.
 		const newFontFamilyFaces =
 			fontFamilies?.find( ( { fontFamily: f } ) => f === newValue )
@@ -436,10 +440,10 @@ export default function TypographyPanel( {
 		const { fontStyles, fontWeights } =
 			getFontStylesAndWeights( newFontFamilyFaces );
 		const hasFontStyle = fontStyles?.some(
-			( { value: fs } ) => fs === fontStyle
+			( { value: fs } ) => fs === localFontStyle
 		);
 		const hasFontWeight = fontWeights?.some(
-			( { value: fw } ) => fw?.toString() === fontWeight?.toString()
+			( { value: fw } ) => fw?.toString() === localFontWeight?.toString()
 		);
 
 		// Find the nearest available font style/weight if not available.
@@ -447,33 +451,24 @@ export default function TypographyPanel( {
 			const { nearestFontStyle, nearestFontWeight } =
 				findNearestStyleAndWeight(
 					newFontFamilyFaces,
-					fontStyle,
-					fontWeight
+					localFontStyle,
+					localFontWeight
 				);
-			if ( nearestFontStyle || nearestFontWeight ) {
-				// Update to the nearest available font style/weight in the new font family.
-				updatedValue = {
-					...updatedValue,
-					typography: {
-						...updatedValue?.typography,
-						fontStyle: hasValue( nearestFontStyle )
-							? nearestFontStyle
-							: undefined,
-						fontWeight: hasValue( nearestFontWeight )
-							? nearestFontWeight
-							: undefined,
-					},
-				};
-			} else if ( fontStyle || fontWeight ) {
-				// Reset if no available styles/weights found.
-				updatedValue = {
-					...updatedValue,
-					typography: {
-						...updatedValue?.typography,
-						fontStyle: undefined,
-						fontWeight: undefined,
-					},
-				};
+			if ( hasValue( localFontStyle ) ) {
+				updatedValue = setImmutably(
+					updatedValue,
+					[ 'typography', 'fontStyle' ],
+					hasValue( nearestFontStyle ) ? nearestFontStyle : undefined
+				);
+			}
+			if ( hasValue( localFontWeight ) ) {
+				updatedValue = setImmutably(
+					updatedValue,
+					[ 'typography', 'fontWeight' ],
+					hasValue( nearestFontWeight )
+						? nearestFontWeight
+						: undefined
+				);
 			}
 		}
 
