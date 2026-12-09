@@ -33,7 +33,6 @@ import {
 	hasViewportBlockStyleState,
 } from './block-style-state';
 import { getRotateForState, getUpdatedRotateStyle } from '../utils/rotation';
-import { TRANSFORM_SUPPORT_KEY } from './transform';
 import type {
 	BlockListBlockFeatureProps,
 	ChildLayoutBlockStyle,
@@ -628,7 +627,10 @@ function GridTools( {
 		! isBlockItselfCurrentlyHidden &&
 		blockEditingMode === 'default' &&
 		! hasPseudoBlockStyleState( selectedState ) &&
-		hasBlockSupport( name, [ TRANSFORM_SUPPORT_KEY, 'rotate' ] );
+		// The transform support's key is spelled out: importing it from
+		// `./transform` here would load that module before `./style`,
+		// which reads the key when it is first evaluated.
+		hasBlockSupport( name, [ 'transform', 'rotate' ] );
 
 	function updateLayout( layout: ChildLayout ) {
 		updateGridChildLayout( clientId, layout );

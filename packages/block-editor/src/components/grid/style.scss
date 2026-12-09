@@ -543,7 +543,7 @@
 
 .block-editor-grid-item-handles__angle {
 	padding: 0 $grid-unit-05;
-	font-family: $default-font;
-	font-size: $default-font-size;
+	font-family: var(--wpds-typography-font-family-body);
+	font-size: var(--wpds-typography-font-size-md);
 	font-variant-numeric: tabular-nums;
 }
