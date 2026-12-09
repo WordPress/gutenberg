@@ -57,6 +57,13 @@ export function reducer( state: State = initialState, action: Action ): State {
 				openViewId: action.isOpen ? state.openViewId : null,
 			};
 
+		case 'TOGGLE_RAIL':
+			return {
+				...state,
+				isRailOpen: ! state.isRailOpen,
+				openViewId: state.isRailOpen ? null : state.openViewId,
+			};
+
 		case 'SET_OPEN_VIEW':
 			return {
 				...state,

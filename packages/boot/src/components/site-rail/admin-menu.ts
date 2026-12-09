@@ -65,3 +65,35 @@ export function readAdminMenu(): AdminMenuEntry[] {
 		];
 	} );
 }
+
+/**
+ * How many of wp-admin's sections show in the rail. The rest are behind More.
+ */
+const VISIBLE_ITEMS = 4;
+
+/**
+ * Splits wp-admin's menu into the sections the rail shows and the entries
+ * left for the More menu, which never starts with a separator.
+ *
+ * @param entries wp-admin's menu.
+ * @return The sections to show, and the rest.
+ */
+export function splitEntries( entries: AdminMenuEntry[] ) {
+	const visible: AdminMenuItem[] = [];
+	let index = 0;
+	for (
+		;
+		index < entries.length && visible.length < VISIBLE_ITEMS;
+		index++
+	) {
+		const entry = entries[ index ];
+		if ( entry.type === 'item' ) {
+			visible.push( entry );
+		}
+	}
+	const rest = entries.slice( index );
+	while ( rest[ 0 ]?.type === 'separator' ) {
+		rest.shift();
+	}
+	return { visible, rest };
+}

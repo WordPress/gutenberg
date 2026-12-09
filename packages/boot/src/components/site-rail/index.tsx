@@ -100,19 +100,23 @@ function SiteEditorGroup( { rail }: { rail: Rail } ) {
  * the admin bar. Everything in it is about the site as a whole; the tools for
  * the document being edited stay in the editor.
  *
- * @param props         Component props.
- * @param props.rail    The rail.
- * @param props.isShown Whether the rail is on screen.
+ * @param props           Component props.
+ * @param props.rail      The rail.
+ * @param props.isShown   Whether the rail is on screen.
+ * @param props.hasEditor Whether the page shows the editor, which is where
+ *                        the site editor's tools open.
  */
 export default function SiteRail( {
 	rail,
 	isShown,
+	hasEditor,
 }: {
 	rail: Rail;
 	isShown: boolean;
+	hasEditor: boolean;
 } ) {
 	const ref = useRef< HTMLElement >( null );
-	useAdminBarToggle( rail.isOpen, rail.onToggle );
+	useAdminBarToggle( isShown, rail.onToggle );
 
 	// The toggle isn't next to the rail in the document: the admin bar comes
 	// last in it. So showing the rail moves focus into it.
@@ -129,20 +133,21 @@ export default function SiteRail( {
 		return null;
 	}
 
-	// Escape hides the rail in one press. It is caught on the way down,
-	// before an item's tooltip takes the key to dismiss itself.
-	const onKeyDownCapture = ( event: KeyboardEvent< HTMLElement > ) => {
+	// Escape hides the rail, unless something inside it took the key first:
+	// a focused item's tooltip is dismissed by the first press, without
+	// moving focus, and the rail by the next.
+	const onKeyDown = ( event: KeyboardEvent< HTMLElement > ) => {
 		// Menus opened from the rail render elsewhere in the document and
 		// close themselves.
 		if (
 			event.key !== 'Escape' ||
+			event.defaultPrevented ||
 			! event.currentTarget.contains( event.target as Node )
 		) {
 			return;
 		}
 		event.preventDefault();
-		event.stopPropagation();
-		rail.onToggle();
+		rail.onClose();
 		getRailToggle()?.focus();
 	};
 
@@ -153,10 +158,10 @@ export default function SiteRail( {
 				id={ RAIL_ID }
 				className={ styles.rail }
 				ariaLabel={ __( 'Menu' ) }
-				onKeyDownCapture={ onKeyDownCapture }
+				onKeyDown={ onKeyDown }
 			>
 				<AdminGroup />
-				<SiteEditorGroup rail={ rail } />
+				{ hasEditor && <SiteEditorGroup rail={ rail } /> }
 				<RecentGroup />
 			</NavigableRegion>
 		</ThemeProvider>

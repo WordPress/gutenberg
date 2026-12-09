@@ -118,6 +118,7 @@ function gutenberg_site_editor_enable_admin_bar() {
 }
 
 #wpadminbar #wp-admin-bar-site-editor-rail-toggle .ab-icon {
+	margin-left: 0;
 	margin-right: 0;
 }
 
@@ -126,8 +127,16 @@ function gutenberg_site_editor_enable_admin_bar() {
 	top: 2px;
 }
 
+/* A tint of the bar's own text color, so it shows in every admin color scheme. */
 #wpadminbar #wp-admin-bar-site-editor-rail-toggle > .ab-item[aria-expanded="true"] {
-	background: #1d2327;
+	background: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+@media (forced-colors: active) {
+	#wpadminbar #wp-admin-bar-site-editor-rail-toggle > .ab-item[aria-expanded="true"] {
+		outline: 2px solid;
+		outline-offset: -6px;
+	}
 }
 
 @media screen and (min-width: 783px) {
@@ -149,6 +158,11 @@ function gutenberg_site_editor_enable_admin_bar() {
 	#wpadminbar #wp-admin-bar-site-editor-rail-toggle .ab-icon::before {
 		top: 0;
 	}
+}
+
+/* Distraction-free mode hides the rail, so it hides the button for it. */
+body:has(.editor-editor-interface.is-distraction-free) #wpadminbar li#wp-admin-bar-site-editor-rail-toggle {
+	display: none;
 }
 
 @media (min-width: 782px) {

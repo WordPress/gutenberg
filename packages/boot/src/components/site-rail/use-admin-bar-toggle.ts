@@ -27,10 +27,10 @@ export function getRailToggle() {
 /**
  * Makes the admin bar's menu button show and hide the rail.
  *
- * @param isOpen   Whether the rail is shown.
+ * @param isShown  Whether the rail is on screen.
  * @param onToggle Shows the rail when it is hidden, and hides it when shown.
  */
-export function useAdminBarToggle( isOpen: boolean, onToggle: () => void ) {
+export function useAdminBarToggle( isShown: boolean, onToggle: () => void ) {
 	const onToggleRef = useRef( onToggle );
 	useEffect( () => {
 		onToggleRef.current = onToggle;
@@ -42,16 +42,15 @@ export function useAdminBarToggle( isOpen: boolean, onToggle: () => void ) {
 			return;
 		}
 
-		// The admin bar prints a link, but this one acts on the page rather
-		// than going anywhere.
-		toggle.setAttribute( 'role', 'button' );
+		// The admin bar is a menu and this stays one of its items, as it was
+		// printed. It only gains what says it shows and hides the rail.
 		toggle.setAttribute( 'aria-controls', RAIL_ID );
 
 		const onClick = ( event: MouseEvent ) => {
 			event.preventDefault();
 			onToggleRef.current();
 		};
-		// A link answers Enter on its own; a button also answers Space.
+		// A link answers Enter on its own; a menu item also answers Space.
 		const onKeyDown = ( event: KeyboardEvent ) => {
 			if ( event.key === ' ' ) {
 				event.preventDefault();
@@ -64,13 +63,12 @@ export function useAdminBarToggle( isOpen: boolean, onToggle: () => void ) {
 		return () => {
 			toggle.removeEventListener( 'click', onClick );
 			toggle.removeEventListener( 'keydown', onKeyDown );
-			toggle.removeAttribute( 'role' );
 			toggle.removeAttribute( 'aria-controls' );
 			toggle.removeAttribute( 'aria-expanded' );
 		};
 	}, [] );
 
 	useEffect( () => {
-		getAdminBarToggle()?.setAttribute( 'aria-expanded', String( isOpen ) );
-	}, [ isOpen ] );
+		getAdminBarToggle()?.setAttribute( 'aria-expanded', String( isShown ) );
+	}, [ isShown ] );
 }

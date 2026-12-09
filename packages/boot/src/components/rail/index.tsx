@@ -22,7 +22,9 @@ export function useRail() {
 			openViewId: getOpenViewId() as string | null,
 		};
 	}, [] );
-	const { setIsRailOpen, setOpenView } = unlock( useDispatch( bootStore ) );
+	const { toggleRail, setIsRailOpen, setOpenView } = unlock(
+		useDispatch( bootStore )
+	);
 
 	return useMemo(
 		() =>
@@ -31,7 +33,8 @@ export function useRail() {
 						views,
 						isOpen,
 						openViewId,
-						onToggle: () => setIsRailOpen( ! isOpen ),
+						onToggle: () => toggleRail(),
+						onClose: () => setIsRailOpen( false ),
 						onChangeView: ( id: string | null ) =>
 							setOpenView( id ),
 						// Closing a view from its panel hands focus back to
@@ -48,6 +51,6 @@ export function useRail() {
 						},
 					}
 				: undefined,
-		[ views, isOpen, openViewId, setIsRailOpen, setOpenView ]
+		[ views, isOpen, openViewId, toggleRail, setIsRailOpen, setOpenView ]
 	);
 }

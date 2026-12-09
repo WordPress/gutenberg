@@ -1,5 +1,5 @@
 import type { EntityLinks, MenuItem, Route, View } from './types';
-import type { setIsRailOpen, setOpenView } from './private-actions';
+import type { setIsRailOpen, setOpenView, toggleRail } from './private-actions';
 
 export function registerMenuItem( id: string, menuItem: MenuItem ) {
 	return {
@@ -67,4 +67,5 @@ export type Action =
 	| ReturnType< typeof registerEntityLinks >
 	| ReturnType< typeof setDashboardLink >
 	| ReturnType< typeof setIsRailOpen >
+	| ReturnType< typeof toggleRail >
 	| ReturnType< typeof setOpenView >;

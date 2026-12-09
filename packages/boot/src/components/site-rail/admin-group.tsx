@@ -25,15 +25,10 @@ import {
 } from '@wordpress/ui';
 import { store as bootStore } from '../../store';
 import { wrapIcon } from '../navigation/items';
-import { readAdminMenu } from './admin-menu';
-import type { AdminMenuEntry, AdminMenuItem } from './admin-menu';
+import { readAdminMenu, splitEntries } from './admin-menu';
+import type { AdminMenuEntry } from './admin-menu';
 import { RailGroup, RailLink, tooltipPositioner } from './items';
 import styles from './style.module.scss';
-
-/**
- * How many of wp-admin's sections show in the rail. The rest are behind More.
- */
-const VISIBLE_ITEMS = 4;
 
 /**
  * wp-admin's own sections register a Dashicon. The rail draws them with the
@@ -62,33 +57,6 @@ function AdminIcon( { icon }: { icon: string } ) {
 	}
 	// A Dashicon or an inline image, or wp-admin's own default without one.
 	return wrapIcon( icon || 'dashicons-admin-generic' );
-}
-
-/**
- * Splits wp-admin's menu into the sections the rail shows and the entries
- * left for the More menu, which never starts with a separator.
- *
- * @param entries wp-admin's menu.
- * @return The sections to show, and the rest.
- */
-function splitEntries( entries: AdminMenuEntry[] ) {
-	const visible: AdminMenuItem[] = [];
-	let index = 0;
-	for (
-		;
-		index < entries.length && visible.length < VISIBLE_ITEMS;
-		index++
-	) {
-		const entry = entries[ index ];
-		if ( entry.type === 'item' ) {
-			visible.push( entry );
-		}
-	}
-	const rest = entries.slice( index );
-	while ( rest[ 0 ]?.type === 'separator' ) {
-		rest.shift();
-	}
-	return { visible, rest };
 }
 
 /**
@@ -170,7 +138,7 @@ export default function AdminGroup() {
 		<RailGroup label={ __( 'WordPress admin' ) }>
 			{ ! visible.length && (
 				<RailLink
-					href={ dashboardLink || '/' }
+					href={ dashboardLink || 'index.php' }
 					label={ __( 'Dashboard' ) }
 				>
 					<ButtonLink.Icon icon={ dashboard } />

@@ -203,6 +203,7 @@ export default function Root() {
 								<SiteRail
 									rail={ rail }
 									isShown={ isRailShown }
+									hasEditor={ !! canvas || canvas === null }
 								/>
 							) }
 							<div className={ styles.surfaces }>

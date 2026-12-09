@@ -11,6 +11,15 @@ export function setIsRailOpen( isOpen: boolean ) {
 }
 
 /**
+ * Shows the rail when it is hidden, and hides it when it is shown.
+ */
+export function toggleRail() {
+	return {
+		type: 'TOGGLE_RAIL' as const,
+	};
+}
+
+/**
  * Opens one of the rail's views in the panel beside it.
  *
  * @param id The view to open, or `null` to close the open one.
