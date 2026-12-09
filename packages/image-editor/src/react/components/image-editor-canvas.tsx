@@ -443,17 +443,33 @@ function ImageEditorCanvasInner(
 			snapRotation
 		);
 		const minPixels = getMinCropPixels( displayScale );
+		// The consumer's minimum cannot exceed the largest crop the image
+		// allows, which a locked ratio makes smaller than the image.
+		const largest =
+			aspectRatio && aspectRatio > 0
+				? {
+						width: Math.min(
+							bbox.width,
+							bbox.height * aspectRatio
+						),
+						height: Math.min(
+							bbox.height,
+							bbox.width / aspectRatio
+						),
+					}
+				: bbox;
 		const minWidth = Math.max(
 			minPixels,
-			Math.min( consumerMinWidth, bbox.width )
+			Math.min( consumerMinWidth, largest.width )
 		);
 		const minHeight = Math.max(
 			minPixels,
-			Math.min( consumerMinHeight, bbox.height )
+			Math.min( consumerMinHeight, largest.height )
 		);
+		// Zoomed in, the floor can exceed the view, as the crop itself can.
 		return {
-			width: Math.min( 1, ( minWidth * state.zoom ) / bbox.width ),
-			height: Math.min( 1, ( minHeight * state.zoom ) / bbox.height ),
+			width: ( minWidth * state.zoom ) / bbox.width,
+			height: ( minHeight * state.zoom ) / bbox.height,
 		};
 	}, [
 		naturalWidth,
@@ -461,6 +477,7 @@ function ImageEditorCanvasInner(
 		state.rotation,
 		state.zoom,
 		displayScale,
+		aspectRatio,
 		consumerMinWidth,
 		consumerMinHeight,
 	] );

@@ -851,6 +851,74 @@ describe( 'ImageEditorCanvas', () => {
 		expect( rect.height ).toBeCloseTo( 0.75, 5 );
 	} );
 
+	it( 'caps the minimum to the largest crop of a locked ratio', async () => {
+		// The largest square on the 600 by 400 image is 400 pixels, under
+		// the 512 minimum. Shrinking must not grow the crop past it.
+		const controller = createController();
+		controller.state = {
+			...controller.state,
+			aspectRatio: 1,
+			cropRect: { x: 1 / 6, y: 0, width: 2 / 3, height: 1 },
+		};
+		controller.minCropSize = { width: 512, height: 512 };
+		await renderCanvas(
+			<ImageEditorCanvas
+				src="test.jpg"
+				controller={ controller }
+				freeformCrop
+			/>
+		);
+
+		const handle = await screen.findByRole( 'button', {
+			name: 'Resize from top-left corner',
+		} );
+		( controller.setCropRect as Mock ).mockClear();
+		handle.focus();
+		await userEvent.keyboard( '{Shift>}{ArrowRight}{/Shift}' );
+
+		for ( const [ rect ] of ( controller.setCropRect as Mock ).mock
+			.calls ) {
+			expect( rect.width ).toBeLessThanOrEqual( 2 / 3 + 1e-6 );
+			expect( rect.height ).toBeLessThanOrEqual( 1 + 1e-6 );
+		}
+	} );
+
+	it( 'keeps the minimum above the view when the crop is zoomed past it', async () => {
+		// At zoom 2.2 a 1.1 crop of the 1024 pixel image captures 512
+		// pixels, so the floor is 1.1 of the view, above 1.
+		const controller = createController();
+		controller.state = {
+			...controller.state,
+			image: {
+				src: 'square.png',
+				naturalWidth: 1024,
+				naturalHeight: 1024,
+			},
+			aspectRatio: 1,
+			zoom: 2.2,
+			baseZoom: 2.2,
+			cropRect: { x: -0.05, y: -0.05, width: 1.1, height: 1.1 },
+		};
+		controller.minCropSize = { width: 512, height: 512 };
+		await renderCanvas(
+			<ImageEditorCanvas
+				src="square.png"
+				controller={ controller }
+				freeformCrop
+			/>
+		);
+
+		const handle = await screen.findByRole( 'button', {
+			name: 'Resize from bottom-right corner',
+		} );
+		( controller.setCropRect as Mock ).mockClear();
+		handle.focus();
+		await userEvent.keyboard( '{Shift>}{ArrowLeft}{/Shift}' );
+
+		const rect = ( controller.setCropRect as Mock ).mock.calls[ 0 ][ 0 ];
+		expect( rect.width ).toBeGreaterThanOrEqual( 1.1 - 1e-6 );
+	} );
+
 	it( 'does not snap a crop below the controller minimum crop size', async () => {
 		// A 100.2 pixel wide crop from x 20.6 on a 200 by 100 image, with a
 		// 100 pixel minimum. One step inward from the left edge clamps the
