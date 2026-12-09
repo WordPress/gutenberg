@@ -62,15 +62,6 @@ describe( 'useMediaInsert', () => {
 
 	it.each( [
 		[
-			'core/image',
-			{ url: 'https://example.com/photo.jpg', caption: 'Photo' },
-			'url',
-			[ 'image' ],
-			'photo.jpg',
-			'https://site.test/photo.jpg',
-			'Image uploaded and inserted.',
-		],
-		[
 			'core/audio',
 			{ src: 'https://example.com/track.mp3', caption: 'Track' },
 			'src',

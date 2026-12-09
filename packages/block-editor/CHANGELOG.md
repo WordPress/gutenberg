@@ -27,6 +27,7 @@
 -   Typography panel: Changing the font family no longer saves the inherited font weight and style ([#88224](https://github.com/WordPress/gutenberg/pull/88224)).
 -   Manage allowed blocks modal: Keep the focused block visible below the sticky category title and above the actions. In a short window, the actions scroll with the list instead ([#88318](https://github.com/WordPress/gutenberg/pull/88318)).
 -   Layout: Avoid throwing when updating nested block settings or reading available alignments for an unknown layout type ([#88263](https://github.com/WordPress/gutenberg/pull/88263)).
+-   Media inserter: Upload external audio and video items using `src` instead of reading `undefined` `url`, and avoid throwing when an upload error calls `onFileChange( [] )` before `onError` ([#88343](https://github.com/WordPress/gutenberg/pull/88343)).
 
 ### Internal
 

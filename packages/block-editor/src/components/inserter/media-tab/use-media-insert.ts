@@ -9,43 +9,32 @@ import type { Block } from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../../store';
 import type { MediaUploadFunction } from '../../provider/types';
 
-const ALLOWED_MEDIA_TYPES = [ 'image' ];
-
-function getSuccessMessage( blockName: string ): string {
-	switch ( blockName ) {
-		case 'core/audio':
-			return __( 'Audio uploaded and inserted.' );
-		case 'core/video':
-			return __( 'Video uploaded and inserted.' );
-		case 'core/image':
-			return __( 'Image uploaded and inserted.' );
-		default:
-			return __( 'Media uploaded and inserted.' );
-	}
-}
-
 const BLOCK_MEDIA_CONFIG: Record<
 	string,
 	{
 		urlAttribute: 'url' | 'src';
 		allowedTypes: string[];
 		fallbackFileName: string;
+		getSuccessMessage: () => string;
 	}
 > = {
 	'core/audio': {
 		urlAttribute: 'src',
 		allowedTypes: [ 'audio' ],
 		fallbackFileName: 'audio.mp3',
+		getSuccessMessage: () => __( 'Audio uploaded and inserted.' ),
 	},
 	'core/video': {
 		urlAttribute: 'src',
 		allowedTypes: [ 'video' ],
 		fallbackFileName: 'video.mp4',
+		getSuccessMessage: () => __( 'Video uploaded and inserted.' ),
 	},
 	'core/image': {
 		urlAttribute: 'url',
-		allowedTypes: ALLOWED_MEDIA_TYPES,
+		allowedTypes: [ 'image' ],
 		fallbackFileName: 'image.jpg',
+		getSuccessMessage: () => __( 'Image uploaded and inserted.' ),
 	},
 };
 
@@ -98,14 +87,10 @@ export function useMediaInsert( onInsert: ( block: Block ) => void ): {
 				src?: string;
 				caption?: string;
 			};
-			const { urlAttribute, allowedTypes, fallbackFileName } =
-				BLOCK_MEDIA_CONFIG[ clonedBlock.name ] ?? {
-					urlAttribute:
-						src !== undefined && url === undefined ? 'src' : 'url',
-					allowedTypes: ALLOWED_MEDIA_TYPES,
-					fallbackFileName: 'image.jpg',
-				};
-			const mediaUrl = urlAttribute === 'src' ? ( src ?? url ) : url;
+			const mediaConfig = BLOCK_MEDIA_CONFIG[ clonedBlock.name ];
+			const mediaUrl =
+				mediaConfig &&
+				( mediaConfig.urlAttribute === 'src' ? src : url );
 
 			// User has no permission to upload media.
 			if ( ! id && ! settings.mediaUpload ) {
@@ -119,7 +104,7 @@ export function useMediaInsert( onInsert: ( block: Block ) => void ): {
 				return;
 			}
 
-			if ( ! mediaUrl ) {
+			if ( ! mediaConfig || ! mediaUrl ) {
 				setPendingExternalBlock( previewBlock );
 				return;
 			}
@@ -135,7 +120,7 @@ export function useMediaInsert( onInsert: ( block: Block ) => void ): {
 				.then( ( response ) => response.blob() )
 				.then( ( blob ) => {
 					const fileName =
-						getFilename( mediaUrl ) || fallbackFileName;
+						getFilename( mediaUrl ) || mediaConfig.fallbackFileName;
 					const file = new File( [ blob ], fileName, {
 						type: blob.type,
 					} );
@@ -147,8 +132,9 @@ export function useMediaInsert( onInsert: ( block: Block ) => void ): {
 						onFileChange( [ uploadedMedia ] ) {
 							// Uploaded attachments have a URL; empty lists can arrive before `onError`.
 							if (
-								! uploadedMedia?.url ||
-								isBlobURL( uploadedMedia.url as string )
+								typeof uploadedMedia?.url !== 'string' ||
+								! uploadedMedia.url ||
+								isBlobURL( uploadedMedia.url )
 							) {
 								return;
 							}
@@ -156,7 +142,7 @@ export function useMediaInsert( onInsert: ( block: Block ) => void ): {
 							const updatedAttributes = {
 								...clonedBlock.attributes,
 								id: uploadedMedia.id,
-								[ urlAttribute ]: uploadedMedia.url,
+								[ mediaConfig.urlAttribute ]: uploadedMedia.url,
 							};
 
 							if ( ! getBlock( clonedBlock.clientId ) ) {
@@ -167,7 +153,7 @@ export function useMediaInsert( onInsert: ( block: Block ) => void ): {
 								} );
 
 								createSuccessNotice(
-									getSuccessMessage( clonedBlock.name ),
+									mediaConfig.getSuccessMessage(),
 									{ type: 'snackbar', id: 'inserter-notice' }
 								);
 							} else {
@@ -180,7 +166,7 @@ export function useMediaInsert( onInsert: ( block: Block ) => void ): {
 
 							setInsertingId( undefined );
 						},
-						allowedTypes,
+						allowedTypes: mediaConfig.allowedTypes,
 						onError( message ) {
 							createErrorNotice( message, {
 								type: 'snackbar',
