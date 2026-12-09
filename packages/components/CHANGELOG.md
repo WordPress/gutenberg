@@ -28,6 +28,7 @@
 -   `Snackbar`: Wrap long words, so a long message such as a filename no longer widens the page ([#87995](https://github.com/WordPress/gutenberg/pull/87995)).
 -   `Autocomplete`: Close the suggestions popover when focus moves outside it, such as with the region navigation shortcut ([#88170](https://github.com/WordPress/gutenberg/pull/88170)).
 -   `GradientPicker`, `CustomGradientPicker`: Keep focus on a control point that the arrow keys move past another control point ([#86780](https://github.com/WordPress/gutenberg/pull/86780)).
+-   `AnglePickerControl`: Improve the indicator contrast on colored backgrounds and in forced colors mode ([#88045](https://github.com/WordPress/gutenberg/pull/88045)).
 
 ### Internal
 
