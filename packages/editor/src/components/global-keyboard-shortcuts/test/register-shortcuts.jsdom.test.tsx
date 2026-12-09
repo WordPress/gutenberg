@@ -35,7 +35,7 @@ const INTENT_SHORTCUTS = [
 ];
 
 /*
- * Stub the two stores the Suggest mode gate reads and register the real
+ * Stub the two stores the Suggestion mode gate reads and register the real
  * keyboard shortcuts store, so the assertions run against the same state
  * the Keyboard Shortcuts help modal renders from. The post type supports
  * live in the stub's state so a test can change them and watch the

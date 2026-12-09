@@ -301,7 +301,6 @@ export const editPost =
 	( edits: Record< string, unknown >, options?: Record< string, unknown > ) =>
 	( { select, registry }: EditorThunkArgs ) => {
 		const { id, type } = select.getCurrentPost();
-		let nextEdits = edits;
 
 		/*
 		 * Suggestion mode proposes changes, it doesn't apply them. Content
@@ -331,8 +330,7 @@ export const editPost =
 			if ( refused.length ) {
 				announceSuggestRefusal( registry, refused );
 			}
-			nextEdits = passthrough;
-			if ( ! Object.keys( nextEdits ).length ) {
+			if ( ! Object.keys( passthrough ).length ) {
 				return;
 			}
 			withoutSuggestPostEditGuard( () =>
@@ -342,7 +340,7 @@ export const editPost =
 						'postType',
 						type as string,
 						id as string | number,
-						nextEdits,
+						passthrough,
 						options
 					)
 			);
@@ -355,7 +353,7 @@ export const editPost =
 				'postType',
 				type as string,
 				id as string | number,
-				nextEdits,
+				edits,
 				options
 			);
 	};
