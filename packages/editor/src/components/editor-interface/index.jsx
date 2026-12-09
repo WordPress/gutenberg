@@ -198,9 +198,9 @@ export default function EditorInterface( {
 	// What the left column reopens: the last tab and views open.
 	const lastRailViewIdRef = useRef( null );
 	const lastLeftTabRef = useRef( 'site' );
-	// The Document tab opens on the document's settings until another of its
-	// views is picked.
-	const lastLayersViewIdRef = useRef( 'settings' );
+	// The Document tab opens on the List View until another of its views is
+	// picked.
+	const lastLayersViewIdRef = useRef( 'list-view' );
 	// Declared before the effects that read it, so they see this render's.
 	useLayoutEffect( () => {
 		railRef.current = rail;
@@ -312,9 +312,6 @@ export default function EditorInterface( {
 	const toggleRight = () => {
 		if ( isRightOpen ) {
 			disableComplementaryArea( 'core' );
-		} else if ( hasRail ) {
-			// The right column is the block's settings alone.
-			enableComplementaryArea( 'core', sidebars.block );
 		} else {
 			enableComplementaryArea(
 				'core',
@@ -360,43 +357,6 @@ export default function EditorInterface( {
 			.dispatch( preferencesStore )
 			.set( 'core', 'siteEditorColumnWidths', next );
 	};
-
-	/*
-	 * The document's settings are a view of the left column, so asking for
-	 * them in the right column, such as from a command or a button, opens
-	 * that view instead, and the right column keeps to the block. When the
-	 * editor loads with them saved as open, it only swaps them for the block.
-	 */
-	const isDocumentSidebarActive = useSelect(
-		( select ) =>
-			select( interfaceStore ).getActiveComplementaryArea( 'core' ) ===
-			sidebars.document,
-		[]
-	);
-	const hasCheckedDocumentSidebarRef = useRef( false );
-	useEffect( () => {
-		if ( ! hasRail ) {
-			return;
-		}
-		const isFirstCheck = ! hasCheckedDocumentSidebarRef.current;
-		hasCheckedDocumentSidebarRef.current = true;
-		if ( ! isDocumentSidebarActive ) {
-			return;
-		}
-		enableComplementaryArea( 'core', sidebars.block );
-		if ( ! isFirstCheck ) {
-			railRef.current?.onChangeView( null );
-			setIsInserterOpened( false );
-			setListViewTab( 'settings' );
-			setIsListViewOpened( true );
-		}
-	}, [
-		hasRail,
-		isDocumentSidebarActive,
-		enableComplementaryArea,
-		setIsInserterOpened,
-		setIsListViewOpened,
-	] );
 
 	const closeOverlays = () => {
 		closeLeft();
@@ -478,7 +438,6 @@ export default function EditorInterface( {
 			}
 		} else if ( saved === 'layers' ) {
 			railRef.current.onChangeView( null );
-			setListViewTab( 'settings' );
 			setIsListViewOpened( true );
 		} else if ( ! railRef.current.openViewId ) {
 			setIsListViewOpened( false );

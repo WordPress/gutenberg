@@ -2,13 +2,12 @@ import {
 	BlockInspector,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
-import { createSlotFill } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { isRTL, __, _x } from '@wordpress/i18n';
 import { drawerLeft, drawerRight } from '@wordpress/icons';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { store as interfaceStore } from '@wordpress/interface';
-import { Tabs, Text } from '@wordpress/ui';
+import { Tabs } from '@wordpress/ui';
 import PatternOverridesPanel from '../pattern-overrides-panel';
 import PluginDocumentSettingPanel from '../plugin-document-setting-panel';
 import PluginSidebar from '../plugin-sidebar';
@@ -16,7 +15,7 @@ import DataFormPostSummary from './dataform-post-summary';
 import PostRevisionSummary from './post-revision-summary';
 import PostTaxonomiesPanel from '../post-taxonomies/panel';
 import PostTransformPanel from '../post-transform-panel';
-import SidebarHeader from './header';
+import SidebarHeader, { SidebarTrail } from './header';
 import TemplateActionsPanel from '../template-actions-panel';
 import TemplateContentPanel from '../template-content-panel';
 import TemplatePartContentPanel from '../template-part-content-panel';
@@ -28,39 +27,19 @@ import { store as editorStore } from '../../store';
 
 const SIDEBAR_ACTIVE_BY_DEFAULT = true;
 
-/*
- * Where the document's settings show when they aren't in the sidebar, such as
- * a view of the site editor's left column.
- */
-const { Fill: DocumentSettingsFill, Slot: DocumentSettingsSlot } =
-	createSlotFill( Symbol( 'EditorDocumentSettings' ) );
-export { DocumentSettingsSlot };
-
-/**
- * The block sidebar's heading. The selected block's card, below it, names the
- * block.
- */
-function BlockSidebarHeading() {
-	return (
-		<Text variant="heading-md" render={ <h2 /> }>
-			{ __( 'Block' ) }
-		</Text>
-	);
-}
-
 /**
  * The editor's settings sidebar: the document's settings and the selected
- * block's. With `isDocumentInRail`, the document's settings go to
- * `DocumentSettingsSlot` instead, and the sidebar is the block's alone.
+ * block's. With `isDocumentInRail`, a trail from the document to the block
+ * takes the place of the tabs.
  *
  * @param {Object}                         props                   Component props.
  * @param {Array}                          props.extraPanels       More panels for the document.
  * @param {( ...args: unknown[] ) => void} props.onActionPerformed Called after a document action.
- * @param {boolean}                        props.isDocumentInRail  Whether the document's settings
- *                                                                 show elsewhere.
+ * @param {boolean}                        props.isDocumentInRail  Whether the editor has the
+ *                                                                 site editor's columns.
  */
 function Sidebar( { extraPanels, onActionPerformed, isDocumentInRail } ) {
-	useAutoSwitchEditorSidebars( ! isDocumentInRail );
+	useAutoSwitchEditorSidebars();
 
 	const { tabName, keyboardShortcut, isRevisionsMode } = useSelect(
 		( select ) => {
@@ -120,32 +99,10 @@ function Sidebar( { extraPanels, onActionPerformed, isDocumentInRail } ) {
 		);
 	}
 
-	if ( isDocumentInRail ) {
-		return (
-			<>
-				<DocumentSettingsFill>{ tabContent }</DocumentSettingsFill>
-				<PluginSidebar
-					identifier={ sidebars.block }
-					header={ <BlockSidebarHeading /> }
-					closeLabel={ __( 'Close Settings' ) }
-					className="editor-sidebar__panel"
-					headerClassName="editor-sidebar__panel-tabs"
-					title={ _x( 'Settings', 'panel button label' ) }
-					toggleShortcut={ keyboardShortcut }
-					icon={ isRTL() ? drawerLeft : drawerRight }
-					isActiveByDefault={ SIDEBAR_ACTIVE_BY_DEFAULT }
-				>
-					<BlockInspector />
-					{ isRevisionsMode && <RevisionBlockDiffPanel /> }
-				</PluginSidebar>
-			</>
-		);
-	}
-
 	return (
 		<PluginSidebar
 			identifier={ tabName }
-			header={ <SidebarHeader /> }
+			header={ isDocumentInRail ? <SidebarTrail /> : <SidebarHeader /> }
 			closeLabel={ __( 'Close Settings' ) }
 			className="editor-sidebar__panel"
 			headerClassName="editor-sidebar__panel-tabs"

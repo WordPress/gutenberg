@@ -22,7 +22,6 @@ import {
 	chevronDownSmall,
 	chevronLeft,
 	chevronRight,
-	cog,
 	drawerLeft,
 	drawerRight,
 	layout,
@@ -64,7 +63,6 @@ import PostActions from '../post-actions';
 import DiscardChangesDialog, { useHasUnsavedChanges } from '../discard-changes';
 import PostPublishButtonOrToggle from '../post-publish-button/post-publish-button-or-toggle';
 import PostSavedState from '../post-saved-state';
-import { DocumentSettingsSlot } from '../sidebar';
 import DesignPanel, { useDesignKind } from './design-panel';
 import Rail, { RailViewPanel } from './rail';
 import { getDisplayDate } from '../post-revisions-timeline';
@@ -95,18 +93,6 @@ function LayersListView() {
 }
 
 /**
- * The document's settings, which the settings sidebar leaves to the left
- * column.
- */
-function DocumentSettings() {
-	return (
-		<div className="editor-sidebar__panel editor-document-settings">
-			<DocumentSettingsSlot />
-		</div>
-	);
-}
-
-/**
  * The List View's "+", which switches to the inserter.
  */
 function LayersListViewActions() {
@@ -128,11 +114,10 @@ function LayersListViewActions() {
  */
 export const LAYERS_VIEWS: RailView[] = [
 	{
-		id: 'settings',
-		label: __( 'Settings' ),
-		icon: cog,
-		component: DocumentSettings,
-		hasOwnTitle: true,
+		id: 'insert',
+		label: __( 'Insert' ),
+		icon: plus,
+		component: InserterSidebar,
 	},
 	{
 		id: 'list-view',
@@ -146,12 +131,6 @@ export const LAYERS_VIEWS: RailView[] = [
 		label: _x( 'Outline', 'Post overview' ),
 		icon: tableOfContents,
 		component: ListViewOutline,
-	},
-	{
-		id: 'insert',
-		label: __( 'Insert' ),
-		icon: plus,
-		component: InserterSidebar,
 	},
 ];
 

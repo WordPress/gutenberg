@@ -350,7 +350,8 @@
 		padding-block: var(--wpds-dimension-padding-xl);
 	}
 
-	.editor-left-column .editor-post-summary {
+	.editor-left-column .editor-post-summary,
+	.interface-complementary-area .editor-post-summary {
 		padding: var(--wpds-dimension-padding-xl) var(--wpds-dimension-padding-2xl);
 	}
 

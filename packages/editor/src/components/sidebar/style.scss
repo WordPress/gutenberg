@@ -21,6 +21,16 @@
 	margin-bottom: -$border-width;
 }
 
+// The site editor's breadcrumb from the document to the selected block.
+// Its text lines up with the panels' content below, so it pulls back the
+// room it keeps around its items for focus rings (`xs` around the list, `xs`
+// and 1px around each label).
+.editor-sidebar__trail {
+	min-width: 0;
+	flex: 1;
+	margin-inline-start: calc(-3 * var(--wpds-dimension-padding-xs) - #{$border-width});
+}
+
 .editor-post-summary .components-v-stack:empty {
 	display: none;
 }
