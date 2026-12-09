@@ -1,0 +1,67 @@
+@layer wp-ui {
+	@layer utilities, components, compositions, overrides;
+
+	@layer components {
+		/*
+		 * How content with a frame of its own, such as `Item.Group`, fits
+		 * edge to edge in `Card.FullBleed`. `Card.FullBleed` applies
+		 * `.container`, and the content applies the classes of its parts.
+		 * One module holds both sides, so no public hook is needed. The
+		 * card reports where the `FullBleed` sits with the private
+		 * `--_wp-ui-card-fullbleed-*` custom properties.
+		 */
+
+		/*
+		 * Inside `Card.FullBleed` the card is the frame. Only the top and
+		 * the bottom lines of the frame stay, to separate the rows from
+		 * what is around them in the card, such as its header. At an edge
+		 * of the card, the border of the card draws that line, so the group
+		 * leaves it out.
+		 */
+		.container > .frame {
+			--_wp-ui-item-radius: 0px;
+
+			border-inline-width: 0;
+			border-block-start-width: calc(var(--wpds-border-width-xs) * (1 - var(--_wp-ui-card-fullbleed-flush-block-start, 0)));
+			border-block-end-width: calc(var(--wpds-border-width-xs) * (1 - var(--_wp-ui-card-fullbleed-flush-block-end, 0)));
+			background-color: transparent;
+		}
+
+		/* Other content in the `FullBleed` sits between the rows and the edge. */
+		.container > .frame:not(:first-child) {
+			border-block-start-width: var(--wpds-border-width-xs);
+		}
+
+		.container > .frame:not(:last-child) {
+			border-block-end-width: var(--wpds-border-width-xs);
+		}
+
+		/*
+		 * Inside `Card.FullBleed` a row has square corners, unless it sits
+		 * at an edge of the `FullBleed` that the card says is flush with
+		 * its own rounded corners. The row then follows them, so that its
+		 * focus ring is not clipped at an angle.
+		 */
+		.container > .joined:first-child > .item:first-child > .row,
+		.container > .row:first-child {
+			--_wp-ui-item-radius-block-start: var(--_wp-ui-card-fullbleed-radius-block-start, 0);
+		}
+
+		.container > .joined:last-child > .item:last-child > .row,
+		.container > .row:last-child {
+			--_wp-ui-item-radius-block-end: var(--_wp-ui-card-fullbleed-radius-block-end, 0);
+		}
+
+		/*
+		 * `.frame` as well, so that this wins over the radius that a row
+		 * outside a group sets on its own frame, whatever the order in
+		 * which the stylesheets load.
+		 */
+		.container > .row.frame {
+			border-start-start-radius: var(--_wp-ui-item-radius-block-start);
+			border-start-end-radius: var(--_wp-ui-item-radius-block-start);
+			border-end-start-radius: var(--_wp-ui-item-radius-block-end);
+			border-end-end-radius: var(--_wp-ui-item-radius-block-end);
+		}
+	}
+}

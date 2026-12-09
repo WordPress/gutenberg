@@ -1,0 +1,390 @@
+@layer wp-ui {
+	@layer utilities, components, compositions, overrides;
+
+	@layer components {
+		/*
+		 * Density. Set on a group, whose rows inherit it, or on a row
+		 * outside a group.
+		 */
+		.is-default {
+			--_wp-ui-item-padding-block: var(--wpds-dimension-padding-lg);
+			--_wp-ui-item-padding-inline: var(--wpds-dimension-padding-2xl);
+			--_wp-ui-item-gap: var(--wpds-dimension-gap-lg);
+			--_wp-ui-item-detached-gap: var(--wpds-dimension-gap-md);
+			--_wp-ui-item-radius: var(--wpds-border-radius-lg);
+		}
+
+		.is-compact {
+			--_wp-ui-item-padding-block: var(--wpds-dimension-padding-sm);
+			--_wp-ui-item-padding-inline: var(--wpds-dimension-padding-md);
+			--_wp-ui-item-gap: var(--wpds-dimension-gap-md);
+			--_wp-ui-item-detached-gap: var(--wpds-dimension-gap-sm);
+			--_wp-ui-item-radius: var(--wpds-border-radius-sm);
+		}
+
+		.group {
+			display: flex;
+			flex-direction: column;
+		}
+
+		/* An empty group, such as a list with no results, draws no frame. */
+		.group:empty {
+			display: none;
+		}
+
+		.is-detached {
+			gap: var(--_wp-ui-item-detached-gap);
+		}
+
+		/*
+		 * The frame. Drawn by a joined group around all its rows, by each
+		 * list item of a detached group, or by a row outside a group.
+		 */
+		.has-frame {
+			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+			border-radius: var(--_wp-ui-item-radius);
+			background-color: var(--wpds-color-background-surface-neutral-strong);
+		}
+
+		/* A joined group draws a line between its rows. */
+		.is-joined > .listitem + .listitem {
+			border-block-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+		}
+
+		/*
+		 * Two rows: the label, and the description under it. The other
+		 * parts span both rows and center in them.
+		 *
+		 * No column gap: an absent part would otherwise leave the space of
+		 * the track it did not fill. The parts carry their own spacing.
+		 */
+		.row {
+			/* The radius of a corner that sits inside the border of a frame. */
+			--_wp-ui-item-inner-radius: max(0px, var(--_wp-ui-item-radius) - var(--wpds-border-width-xs));
+			/*
+			 * The radius of the top and of the bottom corners of the row.
+			 * Zero unless the row meets the rounded corners of a frame.
+			 */
+			--_wp-ui-item-radius-block-start: 0;
+			--_wp-ui-item-radius-block-end: 0;
+
+			position: relative;
+			/* Keeps the stacking of `.actions` above `.surface` inside the row. */
+			isolation: isolate;
+			display: grid;
+			/*
+			 * The meta takes at most a quarter of the row, so that a long
+			 * value wraps and leaves room for the label and the actions. In
+			 * a narrow row it can take up to 10ch, so that a short value,
+			 * such as a badge or a color, stays on one line.
+			 */
+			grid-template-columns: auto minmax(0, 1fr) fit-content(max(25%, 10ch)) auto;
+			align-items: center;
+			padding-block: var(--_wp-ui-item-padding-block);
+			padding-inline: var(--_wp-ui-item-padding-inline);
+			border-start-start-radius: var(--_wp-ui-item-radius-block-start);
+			border-start-end-radius: var(--_wp-ui-item-radius-block-start);
+			border-end-start-radius: var(--_wp-ui-item-radius-block-end);
+			border-end-end-radius: var(--_wp-ui-item-radius-block-end);
+			color: var(--wpds-color-foreground-content-neutral);
+		}
+
+		/* The rows that meet the top corners of a frame. */
+		.is-joined > .listitem:first-child > .row,
+		.listitem.has-frame > .row,
+		.row.has-frame {
+			--_wp-ui-item-radius-block-start: var(--_wp-ui-item-inner-radius);
+		}
+
+		/* The rows that meet the bottom corners of a frame. */
+		.is-joined > .listitem:last-child > .row,
+		.listitem.has-frame > .row,
+		.row.has-frame {
+			--_wp-ui-item-radius-block-end: var(--_wp-ui-item-inner-radius);
+		}
+
+		/* A row outside a group is the frame itself, so it takes the outer radius. */
+		.row.has-frame {
+			border-radius: var(--_wp-ui-item-radius);
+		}
+
+		/*
+		 * The link or button of the row covers the row; it does not wrap
+		 * it. Controls in `.actions` sit above it, so nothing interactive
+		 * is nested.
+		 *
+		 * Only as a child of the row, so that a dragged copy of the link
+		 * does not cover the page where it lands.
+		 */
+		.row > .surface {
+			--_wp-ui-item-surface-radius:
+				var(--_wp-ui-item-radius-block-start)
+				var(--_wp-ui-item-radius-block-start)
+				var(--_wp-ui-item-radius-block-end)
+				var(--_wp-ui-item-radius-block-end);
+			/* The unlayered defense for `a` elements sets a radius of its own. */
+			--_gcd-a-border-radius: var(--_wp-ui-item-surface-radius);
+
+			position: absolute;
+			/*
+			 * Above every static part, even one with a stacking context of
+			 * its own, so that none of them takes the click.
+			 */
+			z-index: 1;
+			inset: 0;
+			/* A button does not stretch between its insets on its own. */
+			width: 100%;
+			height: 100%;
+			border: 0;
+			border-radius: var(--_wp-ui-item-surface-radius);
+			padding: 0;
+			background: none;
+		}
+
+		/* Links keep the cursor of the browser. */
+		.is-button {
+			cursor: var(--wpds-cursor-control);
+		}
+
+		.surface:is([data-disabled], :disabled) {
+			cursor: default;
+		}
+
+		.is-activatable,
+		.is-activatable > :is(.visual, .label, .description, .meta, .chevron) {
+			@media not (prefers-reduced-motion) {
+				transition-property: background-color, color;
+				transition-duration: var(--wpds-motion-duration-sm);
+				transition-timing-function: var(--wpds-motion-easing-subtle);
+			}
+		}
+
+		/*
+		 * The row is tinted while it is hovered, and while the popup it
+		 * opens is open. It drops its tint while a control in `.actions` is
+		 * hovered, so that the hover style of that control stays visible.
+		 */
+		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))),
+		.is-activatable:has(> .surface[data-popup-open]) {
+			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
+
+			/* Forced colors drop the tint, so an outline shows the state. */
+			@media (forced-colors: active) {
+				--_gcd-div-outline: var(--wpds-border-width-xs) solid Highlight;
+
+				outline-offset: calc(-1 * var(--wpds-border-width-xs));
+			}
+		}
+
+		/*
+		 * Each static part is a stacking context at level 0, below the
+		 * link or button of the row, even when it holds an element with a
+		 * positive `z-index` of its own.
+		 */
+		.visual,
+		.label,
+		.description,
+		.meta,
+		.chevron {
+			z-index: 0;
+		}
+
+		/* A long word, file name or URL wraps; it does not run under the actions. */
+		.label,
+		.description,
+		.meta {
+			overflow-wrap: anywhere;
+		}
+
+		/*
+		 * The visual and the label of a link or button row are hidden spans,
+		 * which the admin tree styles would take for Dashicons. The span
+		 * defense restores the values below in an admin tree item.
+		 */
+		.visual {
+			--_gcd-span-display: inline-flex;
+
+			grid-column: 1;
+			grid-row: 1 / span 2;
+			display: inline-flex;
+			/* The value that the span defense gives it in an admin tree item. */
+			line-height: 1;
+			align-items: center;
+			margin-inline-end: var(--_wp-ui-item-gap);
+			color: var(--wpds-color-foreground-content-neutral-weak);
+		}
+
+		.label {
+			--_gcd-span-font-family: var(--_wp-ui-text-font-family);
+			--_gcd-span-font-size: var(--_wp-ui-text-font-size);
+			--_gcd-span-line-height: var(--_wp-ui-text-line-height);
+
+			grid-column: 2;
+			grid-row: 1;
+		}
+
+		/*
+		 * The label and the meta of a link or button row are visible text
+		 * of a control.
+		 */
+		.is-activatable > :is(.label, .meta) {
+			color: var(--wpds-color-foreground-interactive-neutral);
+		}
+
+		/*
+		 * The other parts of a link or button row darken with the hover
+		 * tint, so the description keeps its contrast.
+		 */
+		.is-activatable > :is(.visual, .description, .chevron) {
+			color: var(--wpds-color-foreground-interactive-neutral-weak);
+		}
+
+		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.visual, .description, .chevron),
+		.is-activatable:has(> .surface[data-popup-open]) > :is(.visual, .description, .chevron) {
+			color: var(--wpds-color-foreground-interactive-neutral-weak-active);
+		}
+
+		/* Not in forced colors, where the label of a link keeps `LinkText`. */
+		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.label, .meta),
+		.is-activatable:has(> .surface[data-popup-open]) > :is(.label, .meta) {
+			@media not (forced-colors: active) {
+				color: var(--wpds-color-foreground-interactive-neutral-active);
+			}
+		}
+
+		/*
+		 * The label of a link row is not inside the link, so forced colors
+		 * would otherwise give it the ordinary text color.
+		 */
+		.row:has(> .surface:any-link) > .label {
+			@media (forced-colors: active) {
+				color: LinkText;
+			}
+		}
+
+		.row:has(> .surface:is([data-disabled], :disabled)) > :is(.visual, .label, .description, .meta, .chevron) {
+			color: var(--wpds-color-foreground-interactive-neutral-disabled);
+
+			/*
+			 * The parts are not the disabled control, so forced colors would
+			 * otherwise give them the ordinary text color.
+			 */
+			@media (forced-colors: active) {
+				color: GrayText;
+			}
+		}
+
+		/*
+		 * Without a description the label takes both rows, as the parts
+		 * around it do, so that it centers against a taller part.
+		 */
+		.row:not(:has(> .description)) > .label {
+			grid-row: 1 / span 2;
+		}
+
+		/*
+		 * A taller part splits its extra height between the two grid rows.
+		 * The label and the description hug the line between the rows, so
+		 * they stay together and center as one block.
+		 */
+		.row:has(> .description) > .label {
+			align-self: end;
+		}
+
+		/*
+		 * Padding, not a row gap or a margin. A row gap would push a label
+		 * without a description off center, and `Text` and the paragraph
+		 * defense both reset margins.
+		 */
+		.description {
+			grid-column: 2;
+			grid-row: 2;
+			align-self: start;
+			padding-block-start: var(--wpds-dimension-gap-xs);
+			color: var(--wpds-color-foreground-content-neutral-weak);
+		}
+
+		.meta {
+			grid-column: 3;
+			grid-row: 1 / span 2;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: flex-end;
+			gap: var(--wpds-dimension-gap-xs);
+			/*
+			 * Padding and not a margin: the meta is a `Text`, which resets
+			 * its margin in the same layer.
+			 */
+			padding-inline-start: var(--_wp-ui-item-gap);
+		}
+
+		.chevron {
+			/*
+			 * The color is set on the `svg` itself, which forced colors
+			 * leave alone by default.
+			 */
+			forced-color-adjust: auto;
+			grid-column: 4;
+			grid-row: 1 / span 2;
+			margin-inline-start: var(--_wp-ui-item-gap);
+			color: var(--wpds-color-foreground-content-neutral-weak);
+		}
+
+		/*
+		 * The chevron and the actions take the same place at the end of the
+		 * row. Next to a control, the chevron would read as belonging to it.
+		 */
+		.row:has(> .actions) > .chevron {
+			display: none;
+		}
+
+		/* A mirror, not a rotation: the new-tab arrow must keep pointing up. */
+		.chevron:dir(rtl) {
+			transform: scaleX(-1);
+		}
+
+		/* Above the link or button of the row, so each control keeps its target. */
+		.actions {
+			position: relative;
+			z-index: 2;
+			grid-column: 4;
+			grid-row: 1 / span 2;
+			display: flex;
+			align-items: center;
+			gap: var(--wpds-dimension-gap-sm);
+			margin-inline-start: var(--_wp-ui-item-gap);
+			/* The space between the controls belongs to the row. */
+			pointer-events: none;
+		}
+
+		.actions > * {
+			pointer-events: auto;
+		}
+	}
+
+	@layer compositions {
+		/*
+		 * The label is a `Text`, which sets a weight of its own in the
+		 * `components` layer. Overriding it from the same layer would
+		 * depend on the order in which the stylesheets load.
+		 */
+		.label {
+			--_gcd-heading-font-weight: var(--wpds-typography-font-weight-emphasis);
+
+			font-weight: var(--wpds-typography-font-weight-emphasis);
+		}
+
+		/*
+		 * The ring is drawn inside the row: the control runs edge to edge,
+		 * and the surface around it, its own frame or a `Card`, clips
+		 * anything drawn outside.
+		 *
+		 * `:focus` and not `:focus-visible`, to match the shared focus
+		 * utility, which draws the ring on `:focus:not(:active)`.
+		 */
+		.surface:focus {
+			outline-offset: calc(-1 * var(--wpds-border-width-focus));
+		}
+	}
+}

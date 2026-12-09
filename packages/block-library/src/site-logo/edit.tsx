@@ -14,7 +14,7 @@ import {
 	ToggleControl,
 	ToolbarButton,
 	Placeholder,
-	Button,
+	Button as WCButton,
 	DropZone,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
@@ -265,9 +265,19 @@ const SiteLogo = ( {
 	return (
 		<>
 			<InspectorControls>
-				{ /* @ts-expect-error Bug: `ToolsPanel` requires `resetAll`, which this panel does not pass. */ }
 				<ToolsPanel
 					label={ __( 'Settings' ) }
+					resetAll={ () => {
+						setAttributes( {
+							width: undefined,
+							isLink: true,
+							linkTarget: '_self',
+							...( canUserEdit ? { shouldSyncIcon: false } : {} ),
+						} );
+						if ( canUserEdit && shouldSyncIcon ) {
+							setIcon( undefined );
+						}
+					} }
 					dropdownMenuProps={ dropdownMenuProps }
 				>
 					<ToolsPanelItem
@@ -651,9 +661,13 @@ export default function LogoEdit( {
 
 	const mediaInspectorPanel = ( canUserEdit || logoUrl ) && (
 		<InspectorControls>
-			{ /* @ts-expect-error Bug: `ToolsPanel` requires `resetAll`, which this panel does not pass. */ }
 			<ToolsPanel
 				label={ __( 'Media' ) }
+				resetAll={ () => {
+					if ( canUserEdit ) {
+						onRemoveLogo();
+					}
+				} }
 				dropdownMenuProps={ dropdownMenuProps }
 			>
 				{ ! canUserEdit ? (
@@ -734,7 +748,7 @@ export default function LogoEdit( {
 					placeholder={ placeholder }
 					mediaLibraryButton={ ( { open } ) => {
 						return (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								icon={ upload }
 								variant="primary"
