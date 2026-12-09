@@ -86,9 +86,40 @@ function block_core_post_time_to_read_word_count( $text, $type ) {
 }
 
 /**
+ * Removes the blocks omitted from the published content, with their inner blocks.
+ *
+ * @since 7.3.0
+ *
+ * @param string $content Post content.
+ * @return string Post content without the omitted blocks.
+ */
+function block_core_post_time_to_read_remove_hidden_blocks( $content ) {
+	if ( ! str_contains( $content, 'blockVisibility' ) ) {
+		return $content;
+	}
+
+	return traverse_and_serialize_blocks(
+		parse_blocks( $content ),
+		static function ( &$block ) {
+			// Matches the block visibility support, which omits a registered block
+			// and leaves an unregistered one in place.
+			if (
+				false === ( $block['attrs']['metadata']['blockVisibility'] ?? null ) &&
+				WP_Block_Type_Registry::get_instance()->is_registered( $block['blockName'] )
+			) {
+				$block['innerBlocks']  = array();
+				$block['innerContent'] = array();
+			}
+			return '';
+		}
+	);
+}
+
+/**
  * Renders the `core/post-time-to-read` block on the server.
  *
  * @since 6.9.0
+ * @since 7.3.0 Leaves out the blocks omitted from the published content.
  *
  * @param array    $attributes Block attributes.
  * @param string   $content    Block default content.
@@ -100,7 +131,7 @@ function render_block_core_post_time_to_read( $attributes, $content, $block ) {
 		return '';
 	}
 
-	$content              = get_the_content();
+	$content              = block_core_post_time_to_read_remove_hidden_blocks( get_the_content() );
 	$average_reading_rate = $attributes['averageReadingSpeed'] ?? 189;
 	// Fall back to the default reading speed to avoid a division by zero.
 	if ( ! is_numeric( $average_reading_rate ) || $average_reading_rate <= 0 ) {
