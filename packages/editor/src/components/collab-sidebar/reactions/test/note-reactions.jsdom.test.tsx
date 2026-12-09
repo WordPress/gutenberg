@@ -17,8 +17,7 @@ vi.mock( import( '../reaction-emojis' ), async ( importOriginal ) => ( {
 const HEART = {
 	emoji: '❤️',
 	hexKey: '2764',
-	label: 'Heart',
-	sentenceLabel: 'heart',
+	label: 'heart',
 };
 
 describe( 'NoteReactions', () => {

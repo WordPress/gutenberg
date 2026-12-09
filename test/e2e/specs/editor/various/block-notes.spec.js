@@ -1032,12 +1032,12 @@ test.describe( 'Block Notes', () => {
 				.getByRole( 'menuitemcheckbox', { name: 'Heart' } )
 				.hover();
 			await expect(
-				page.getByText( 'Heart', { exact: true } )
+				page.getByText( 'heart', { exact: true } )
 			).toBeVisible();
 			await page.keyboard.press( 'Escape' );
 			await expect( menu ).toBeHidden();
 			await expect(
-				page.getByText( 'Heart', { exact: true } )
+				page.getByText( 'heart', { exact: true } )
 			).toBeHidden();
 		} );
 
