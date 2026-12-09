@@ -82,12 +82,21 @@ export interface EditSide extends BlockSelectionState {
 }
 
 /**
- * Where the selection was when a controller's blocks had a given value: the
- * controller that held it, and the selections in that controller's external
- * IDs.
+ * Where the selection was at one moment around an edit: the controller that
+ * held it, and the selection in that controller's external IDs.
+ */
+interface OwnedSelection {
+	owner: SelectionOwner;
+	selection: BlockSelectionState;
+}
+
+/**
+ * Where the selection was when controllers' blocks had a given value. The
+ * edit that sent the value out and the edit that replaced it can be made in
+ * different controllers, or in different copies of the same blocks, so each
+ * side keeps the controller it was recorded in.
  */
 interface RecordedSelection {
-	owner: SelectionOwner;
 	/**
 	 * When the value was first recorded, relative to the other recorded
 	 * values: an undo goes back to an earlier value, a redo to a later one.
@@ -97,12 +106,12 @@ interface RecordedSelection {
 	 * The selection right after the edit that sent the value out: where a
 	 * redo to the value puts it.
 	 */
-	after?: BlockSelectionState;
+	after?: OwnedSelection;
 	/**
 	 * The selection right before the latest edit that replaced the value:
 	 * where an undo back to the value puts it.
 	 */
-	before?: BlockSelectionState;
+	before?: OwnedSelection;
 }
 
 /**
@@ -216,7 +225,9 @@ export function createSelectionReconciler(
 
 	// A value keeps both the selection right after the edit that sent it
 	// out and the one right before an edit that replaced it, since a redo to
-	// it and an undo back to it put the selection in different places.
+	// it and an undo back to it put the selection in different places. Each
+	// keeps the controller it was recorded in, since the two edits can be
+	// made in different copies.
 	const record = (
 		editor: SelectionOwner,
 		side: EditSide,
@@ -234,16 +245,18 @@ export function createSelectionReconciler(
 			: editor;
 		const recorded = history.get( value );
 		history.set( value, {
-			...( recorded?.owner === owner
-				? recorded
-				: { owner, order: nextOrder++ } ),
-			[ moment ]: toExternal( owner, selection ),
+			...( recorded ?? { order: nextOrder++ } ),
+			[ moment ]: {
+				owner,
+				selection: toExternal( owner, selection ),
+			},
 		} );
 	};
 
 	// The selection to restore when an undo or a redo gives a controller back
-	// a recorded value: where the undone edit started, or where the redone
-	// edit ended. A value that leaves an unrecorded one counts as an undo.
+	// a recorded value, with the controller it belongs to: where the undone
+	// edit started, or where the redone edit ended. A value that leaves an
+	// unrecorded one counts as an undo.
 	const getRecordedSelection = (
 		recorded: RecordedSelection,
 		previousValue: readonly Block[] | undefined
@@ -337,13 +350,16 @@ export function createSelectionReconciler(
 				? getRecordedSelection( recorded, previous.get( owner ) )
 				: undefined;
 			if (
-				! recorded ||
 				! recordedSelection ||
-				! changed.has( recorded.owner )
+				! changed.has( recordedSelection.owner )
 			) {
 				continue;
 			}
-			const target = pick( recordedSelection, recorded.owner );
+			const { selection: recordedSelectionState } = recordedSelection;
+			const target = pick(
+				recordedSelectionState,
+				recordedSelection.owner
+			);
 			if ( target === null ) {
 				return;
 			}
@@ -359,13 +375,13 @@ export function createSelectionReconciler(
 						? getOwner( currentStart )
 						: undefined;
 				if ( holder === target ) {
-					apply( recordedSelection, target );
+					apply( recordedSelectionState, target );
 				} else {
 					blurFocusedField();
 					apply(
-						recordedSelection,
+						recordedSelectionState,
 						target,
-						recordedSelection.initialPosition ?? 0
+						recordedSelectionState.initialPosition ?? 0
 					);
 				}
 				return;
