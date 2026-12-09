@@ -1,6 +1,6 @@
 const getSymbolTagsByName = require( '../get-symbol-tags-by-name' );
 const createProcessor = require( './processor' );
-const { parseWithDefinitions } = require( './definitions' );
+const { getDefinitions, parseWithDefinitions } = require( './definitions' );
 
 const cleanSpaces = ( paragraph ) =>
 	paragraph
@@ -133,13 +133,22 @@ module.exports = (
 		return 0;
 	} );
 	if ( symbols && symbols.length > 0 ) {
+		const documentDefinitions = [
+			definitions,
+			...symbols.map( ( symbol ) =>
+				getDefinitions( symbol.description )
+			),
+		]
+			.filter( Boolean )
+			.join( '\n' );
+
 		symbols.forEach( ( symbol ) => {
 			docs.push( getHeading( headingIndex, symbol.name ) );
 			formatDeprecated(
 				getSymbolTagsByName( symbol, 'deprecated' ),
 				docs
 			);
-			formatDescription( symbol.description, definitions, docs );
+			formatDescription( symbol.description, documentDefinitions, docs );
 			formatTag(
 				'Related',
 				getSymbolTagsByName( symbol, 'see', 'link' ),
