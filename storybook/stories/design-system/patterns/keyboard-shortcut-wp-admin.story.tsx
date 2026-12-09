@@ -16,7 +16,5 @@ type Story = StoryObj< typeof meta >;
 
 export const WpAdmin: Story = {
 	name: 'wp-admin kbd styles',
-	// Load the wp-admin stylesheets through the Global CSS toolbar option.
-	globals: { css: 'wordpress' },
 	render: () => <KeyboardShortcutWpAdmin />,
 };
