@@ -236,6 +236,7 @@ export default function useBlockSync( {
 		getSelectionStart,
 		getSelectionEnd,
 		getBlockParents,
+		getBlockEditingMode,
 		areInnerBlocksControlled,
 	} = registry.select( blockEditorStore );
 
@@ -317,6 +318,13 @@ export default function useBlockSync( {
 		}
 	};
 
+	// Whether a block is inside this inner block controller: one of its own
+	// clones, or a block inside a controller nested in it, such as a synced
+	// pattern inside Post Content.
+	const isInThisController = ( blockClientId: string ) =>
+		idMappingRef.current.internalToExternal.has( blockClientId ) ||
+		getBlockParents( blockClientId ).includes( clientId as string );
+
 	// Whether the block-editor's current selection sits inside a *different*
 	// inner block controller of the same block type.
 	//
@@ -336,21 +344,14 @@ export default function useBlockSync( {
 		}
 
 		const currentStartClientId = getSelectionStart()?.clientId;
-		if ( ! currentStartClientId ) {
-			return false;
-		}
-
-		// One of our own clones, so the selection is already where it
-		// belongs and there is no need to walk the tree for it.
 		if (
-			idMappingRef.current.internalToExternal.has( currentStartClientId )
+			! currentStartClientId ||
+			isInThisController( currentStartClientId )
 		) {
 			return false;
 		}
 
-		// A selection anywhere inside this controller is in this copy, even
-		// one inside a controller nested in it, such as a synced pattern
-		// inside Post Content. Outside it, another copy is a controller of
+		// Outside this controller, another copy is a controller of
 		// the same block type, such as a second Navigation block. One of
 		// another type, such as a Template Part around Post Title, renders
 		// another entity, and the root block list belongs to no controller.
@@ -383,14 +384,17 @@ export default function useBlockSync( {
 	// and an undo back to it put the selection in different places, and the
 	// two edits can be made in different copies. A selected block that is
 	// gone was removed by the edit this controller just sent out, so it was
-	// here too.
+	// here too. An empty value is not recorded: an entity with no blocks
+	// can share one empty array with every other such entity, so a record
+	// on it could be found by a controller of another entity, and a
+	// selection in a controller with no blocks has nothing to go back to.
 	const recordEditSelection = (
 		value: Block[] | undefined,
 		selection: BlockSelectionState,
 		moment: 'before' | 'after'
 	) => {
 		const startClientId = selection.selectionStart?.clientId;
-		if ( ! clientId || ! value || ! startClientId ) {
+		if ( ! clientId || ! value?.length || ! startClientId ) {
 			return;
 		}
 		if (
@@ -415,7 +419,11 @@ export default function useBlockSync( {
 	// The selection to restore when an undo or a redo gives a controller
 	// back a recorded value, with the controller it belongs to: where the
 	// undone edit started, or where the redone edit ended. A value that
-	// leaves an unrecorded one counts as an undo.
+	// leaves an unrecorded one counts as an undo. That can be wrong for a
+	// redo, which then puts the selection where the next edit started: an
+	// entity that changes the value it is given, for example to renumber
+	// footnotes, or a change from another source, such as real-time
+	// collaboration, leaves a value nobody recorded.
 	const getRecordedSelection = (
 		recorded: RecordedEditSelection,
 		previousValue: Block[] | undefined
@@ -452,16 +460,17 @@ export default function useBlockSync( {
 		const currentStartClientId = getSelectionStart()?.clientId;
 		const isHeldHere =
 			!! currentStartClientId &&
-			( idMappingRef.current.internalToExternal.has(
-				currentStartClientId
-			) ||
-				getBlockParents( currentStartClientId ).includes(
-					clientId as string
-				) );
+			isInThisController( currentStartClientId );
 		// Focus has to follow a selection moved into this controller: the
 		// field that has focus gives it up, and a position makes the block
-		// the selection moves to take it.
-		if ( ! isHeldHere ) {
+		// the selection moves to take it. A block that cannot be edited
+		// cannot take focus either, so the field keeps it rather than
+		// leaving focus on the document body.
+		const canTakeFocus =
+			getBlockEditingMode(
+				externalToInternal.get( startClientId ) as string
+			) !== 'disabled';
+		if ( ! isHeldHere && canTakeFocus ) {
 			blurFocusedField();
 		}
 		appliedSelectionRef.current = getSelection() ?? null;
@@ -690,9 +699,11 @@ export default function useBlockSync( {
 			// copy that only mirrors another copy's keystroke a render late
 			// gets a value that copy sent, so it never pulls the caret back.
 			// A copy that has since left the canvas leaves the selection to
-			// the copies that remain.
+			// the copies that remain. An entity that changes the value it is
+			// given, for example to renumber footnotes, gives back a value
+			// nobody recorded, which falls back to the entity's selection.
 			const recorded =
-				clientId && controlledBlocks
+				clientId && controlledBlocks?.length
 					? editHistory.get( controlledBlocks )
 					: undefined;
 			const recordedSelection = recorded

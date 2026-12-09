@@ -294,5 +294,12 @@ test.describe( 'undo across containers of different entities', () => {
 				: null;
 		} );
 		expect( selected ).toBe( 'Part A text' );
+
+		// The first container's field has focus, with the caret where the
+		// undone typing started rather than at the start of the paragraph.
+		await page.keyboard.type( '!' );
+		await expect
+			.poll( containerTexts )
+			.toEqual( [ 'Part A text!', 'Part B text' ] );
 	} );
 } );
