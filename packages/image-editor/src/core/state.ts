@@ -13,7 +13,7 @@ import {
 	MIN_ZOOM,
 } from './constants';
 import { normalizeRotation, degreesToRadians } from './math/rotation';
-import { restrictPanZoom, restrictCropRect } from './containment';
+import { restrictPanZoom, restrictCropRect, getMaxZoom } from './containment';
 import { computeInscribedRect } from './crop-rect';
 import { getRotatedBBox } from './camera';
 
@@ -243,17 +243,30 @@ export function areImageEditorStatesEqual(
 	);
 }
 
+/**
+ * Limits the reducer applies on top of the state's own.
+ */
+export interface ImageEditorReducerOptions {
+	/**
+	 * The smallest crop in source pixels, per axis. Caps the zoom so the
+	 * crop keeps capturing at least that many pixels.
+	 */
+	minCropSize?: Size;
+}
+
 function clampRequestedZoom(
 	state: InternalImageEditorState,
-	zoom: number
+	zoom: number,
+	options?: ImageEditorReducerOptions
 ): number {
+	const maxZoom = getMaxZoom( state, options?.minCropSize );
 	// With an image, enforceContainment raises zoom to the coverage-aware
 	// floor below. Without an image, no enforcement runs, so MIN_ZOOM stays
 	// the conservative resting default.
 	if ( state.image ) {
-		return Math.min( MAX_ZOOM, Math.max( ABSOLUTE_MIN_ZOOM, zoom ) );
+		return Math.min( maxZoom, Math.max( ABSOLUTE_MIN_ZOOM, zoom ) );
 	}
-	return Math.min( MAX_ZOOM, Math.max( MIN_ZOOM, zoom ) );
+	return Math.min( maxZoom, Math.max( MIN_ZOOM, zoom ) );
 }
 
 /**
@@ -391,13 +404,15 @@ function commitBase(
  * derives from the base without mutating it, preventing accumulated
  * clamp drift during continuous fine rotation.
  *
- * @param state  The current editor state.
- * @param action The action to process.
+ * @param state   The current editor state.
+ * @param action  The action to process.
+ * @param options Limits beyond the state's own, such as a minimum crop size.
  * @return The new editor state.
  */
 export function imageEditorReducer(
 	state: InternalImageEditorState,
-	action: ImageEditorAction
+	action: ImageEditorAction,
+	options?: ImageEditorReducerOptions
 ): InternalImageEditorState {
 	// Every action runs through enforceContainment to maintain the invariant:
 	// the image always fully covers the crop area.
@@ -425,7 +440,7 @@ export function imageEditorReducer(
 		}
 
 		case 'SET_ZOOM': {
-			const z = clampRequestedZoom( state, action.payload );
+			const z = clampRequestedZoom( state, action.payload, options );
 			return commitBase(
 				enforceContainment( {
 					...state,
@@ -435,7 +450,7 @@ export function imageEditorReducer(
 		}
 
 		case 'SET_ZOOM_AT_POINT': {
-			const z = clampRequestedZoom( state, action.payload.zoom );
+			const z = clampRequestedZoom( state, action.payload.zoom, options );
 			return commitBase(
 				enforceContainment( {
 					...state,

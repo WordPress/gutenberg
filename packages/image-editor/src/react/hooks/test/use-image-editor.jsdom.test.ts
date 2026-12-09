@@ -142,6 +142,58 @@ describe( 'useInternalImageEditor', () => {
 		expect( result.current.state.zoom ).toBe( 1 );
 	} );
 
+	it( 'holds a minimum crop size while zooming', () => {
+		const { result } = renderHook( () =>
+			useInternalImageEditor( {
+				initialState: {
+					image: {
+						src: 'wide.jpg',
+						naturalWidth: 1600,
+						naturalHeight: 900,
+					},
+				},
+				minCropSize: { width: 400, height: 400 },
+			} )
+		);
+
+		// A full crop is 400 pixels tall at zoom 900 / 400.
+		expect( result.current.maxZoom ).toBeCloseTo( 2.25, 6 );
+		expect( result.current.minCropSize ).toEqual( {
+			width: 400,
+			height: 400,
+		} );
+
+		act( () => {
+			result.current.setZoom( 5 );
+		} );
+
+		expect( result.current.state.zoom ).toBeCloseTo( 2.25, 6 );
+
+		// A narrower crop reaches the minimum width sooner, at zoom
+		// 0.5 * 1600 / 400. The crop itself is taken as given, so the zoom
+		// stays where it was until the next zoom change.
+		act( () => {
+			result.current.setCropRect( {
+				x: 0.25,
+				y: 0,
+				width: 0.5,
+				height: 1,
+			} );
+		} );
+
+		expect( result.current.maxZoom ).toBeCloseTo( 2, 6 );
+		expect( result.current.state.zoom ).toBeCloseTo( 2.25, 6 );
+
+		act( () => {
+			result.current.setZoom( 5 );
+		} );
+
+		expect( result.current.state.zoom ).toBeCloseTo( 2, 6 );
+		expect( result.current.maxZoom ).toBeGreaterThanOrEqual(
+			result.current.minZoom
+		);
+	} );
+
 	it( 'allows setZoom below 1 when the coverage minimum permits', () => {
 		// Thin, fine-rotated crop on a portrait image: the coverage
 		// minimum drops below 1, so `setZoom` (slider / keyboard path)

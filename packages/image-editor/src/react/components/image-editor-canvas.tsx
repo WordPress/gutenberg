@@ -437,7 +437,10 @@ function ImageEditorCanvasInner(
 	// the on-screen display scale (fit × zoom × view scale) via
 	// `getMinCropPixels`, so on a large image shown small the crop can't shrink
 	// until the handles collapse — it yields to the 24px source floor only once
-	// the image is shown large enough.
+	// the image is shown large enough. The consumer's minimum raises the floor
+	// further, but never past the image itself.
+	const consumerMinWidth = controller.minCropSize?.width ?? 0;
+	const consumerMinHeight = controller.minCropSize?.height ?? 0;
 	const minCropSize: Size | undefined = useMemo( () => {
 		if ( naturalWidth <= 0 || naturalHeight <= 0 ) {
 			return undefined;
@@ -449,9 +452,17 @@ function ImageEditorCanvasInner(
 			snapRotation
 		);
 		const minPixels = getMinCropPixels( displayScale );
+		const minWidth = Math.max(
+			minPixels,
+			Math.min( consumerMinWidth, bbox.width )
+		);
+		const minHeight = Math.max(
+			minPixels,
+			Math.min( consumerMinHeight, bbox.height )
+		);
 		return {
-			width: Math.min( 1, ( minPixels * state.zoom ) / bbox.width ),
-			height: Math.min( 1, ( minPixels * state.zoom ) / bbox.height ),
+			width: Math.min( 1, ( minWidth * state.zoom ) / bbox.width ),
+			height: Math.min( 1, ( minHeight * state.zoom ) / bbox.height ),
 		};
 	}, [
 		naturalWidth,
@@ -459,6 +470,8 @@ function ImageEditorCanvasInner(
 		state.rotation,
 		state.zoom,
 		displayScale,
+		consumerMinWidth,
+		consumerMinHeight,
 	] );
 
 	const snapCropRect = useCallback(

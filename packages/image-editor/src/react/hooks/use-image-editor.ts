@@ -12,13 +12,10 @@ import type {
 	InternalImageEditorState,
 	NormalizedPoint,
 	NormalizedRect,
+	Size,
 } from '../../core/types';
-import {
-	DEFAULT_STATE,
-	MAX_ROTATION_OFFSET,
-	MAX_ZOOM,
-} from '../../core/constants';
-import { getMinZoom } from '../../core/containment';
+import { DEFAULT_STATE, MAX_ROTATION_OFFSET } from '../../core/constants';
+import { getMaxZoom, getMinZoom } from '../../core/containment';
 import {
 	imageEditorReducer,
 	areImageEditorStatesEqual,
@@ -61,10 +58,18 @@ export interface InternalImageEditorController extends ImageEditorSetters {
 	isDirty: boolean;
 	/** The smallest zoom that still covers the crop area. */
 	minZoom: number;
-	/** The largest zoom. */
+	/**
+	 * The largest zoom. With `minCropSize`, the zoom at which the crop
+	 * would capture fewer source pixels than the minimum.
+	 */
 	maxZoom: number;
 	/** How far fine rotation goes either way of a quarter turn, in degrees. */
 	maxRotationOffset: number;
+	/**
+	 * The consumer's minimum crop size in source pixels, per axis, for the
+	 * canvas to hold its resize handles to.
+	 */
+	minCropSize?: Size;
 	/**
 	 * Called by `ImageEditorCanvas` when the viewport changes (window or canvas
 	 * resize); not for consumers to call. Like `setCropRect`, except that
@@ -142,6 +147,8 @@ export interface InternalImageEditorOptions {
 		nextState: InternalImageEditorState,
 		details: { isEdit: boolean }
 	) => void;
+	/** The smallest crop in source pixels, per axis. */
+	minCropSize?: Size;
 }
 
 /**
@@ -155,7 +162,12 @@ export interface InternalImageEditorOptions {
 export function useInternalImageEditor(
 	options: InternalImageEditorOptions = {}
 ): InternalImageEditorController {
-	const { initialState, state: controlledState, onChange } = options;
+	const {
+		initialState,
+		state: controlledState,
+		onChange,
+		minCropSize,
+	} = options;
 	const isControlled = controlledState !== undefined;
 
 	const [ ownState, setOwnState ] = useState< InternalImageEditorState >(
@@ -197,6 +209,10 @@ export function useInternalImageEditor(
 	useLayoutEffect( () => {
 		onChangeRef.current = onChange;
 	}, [ onChange ] );
+	const minCropSizeRef = useRef( minCropSize );
+	useLayoutEffect( () => {
+		minCropSizeRef.current = minCropSize;
+	}, [ minCropSize ] );
 	// Correct a supplied crop before it can be read or edited. Send the
 	// correction back to the consumer without adding an undo entry.
 	useLayoutEffect( () => {
@@ -213,7 +229,9 @@ export function useInternalImageEditor(
 
 	const apply = useCallback(
 		( action: ImageEditorAction, isEdit = true ) => {
-			const next = imageEditorReducer( latestRef.current, action );
+			const next = imageEditorReducer( latestRef.current, action, {
+				minCropSize: minCropSizeRef.current,
+			} );
 			if ( next === latestRef.current ) {
 				return next;
 			}
@@ -307,6 +325,7 @@ export function useInternalImageEditor(
 	);
 
 	const minZoom = getMinZoom( state );
+	const maxZoom = getMaxZoom( state, minCropSize );
 
 	return useMemo(
 		() =>
@@ -319,8 +338,9 @@ export function useInternalImageEditor(
 				reset,
 				isDirty,
 				minZoom,
-				maxZoom: MAX_ZOOM,
+				maxZoom,
 				maxRotationOffset: MAX_ROTATION_OFFSET,
+				minCropSize,
 				adjustCropRectForViewport,
 			} ) as InternalImageEditorController,
 		[
@@ -330,6 +350,8 @@ export function useInternalImageEditor(
 			reset,
 			isDirty,
 			minZoom,
+			maxZoom,
+			minCropSize,
 			adjustCropRectForViewport,
 		]
 	);
@@ -350,7 +372,11 @@ export interface ImageEditorController {
 	readonly isDirty: boolean;
 	/** The smallest zoom that still covers the crop area. */
 	readonly minZoom: number;
-	/** The largest zoom. */
+	/**
+	 * The largest zoom. With `minCropSize`, the zoom at which the crop
+	 * would capture fewer source pixels than the minimum, so it changes
+	 * with the crop.
+	 */
 	readonly maxZoom: number;
 	/** How far, in degrees, fine rotation goes either way of a quarter turn. */
 	readonly maxRotationOffset: number;
@@ -404,6 +430,14 @@ export interface ImageEditorOptions {
 		nextState: ImageEditorState,
 		details: { isEdit: boolean }
 	) => void;
+	/**
+	 * The smallest crop in source pixels, per axis, measured along the view
+	 * like `getOutputSize`. The resize handles stop there, and zooming in
+	 * stops where the crop would capture fewer pixels. A minimum larger
+	 * than the image is read as the image's size. A crop set with
+	 * `setCropRect` or in a state you pass in is taken as given.
+	 */
+	minCropSize?: Size;
 }
 
 /**

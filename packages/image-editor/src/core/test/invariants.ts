@@ -312,6 +312,73 @@ describe( 'quarter turns settle rather than shrink', () => {
 	} );
 } );
 
+describe( 'a minimum crop size holds through zooming and panning', () => {
+	const MIN = { width: 300, height: 200 };
+
+	/**
+	 * The actions that move the view without the person reshaping the
+	 * crop. A new crop from `SET_CROP_RECT` is taken as given, so it is
+	 * not in the run.
+	 *
+	 * @param random The seeded generator.
+	 * @return The action to apply.
+	 */
+	function nextViewAction( random: () => number ): ImageEditorAction {
+		const pick = Math.floor( random() * 4 );
+		switch ( pick ) {
+			case 0:
+				return {
+					type: 'SET_PAN',
+					payload: { x: random() * 2 - 1, y: random() * 2 - 1 },
+				};
+			case 1:
+				return { type: 'SET_ZOOM', payload: random() * 12 };
+			case 2:
+				return {
+					type: 'SET_ZOOM_AT_POINT',
+					payload: {
+						zoom: random() * 12,
+						pan: { x: random() - 0.5, y: random() - 0.5 },
+					},
+				};
+			default:
+				return { type: 'SETTLE_CROP' };
+		}
+	}
+
+	for ( let seed = 1; seed <= 20; seed++ ) {
+		it( `holds for 30 view changes from seed ${ seed }`, () => {
+			const random = makeRandom( seed );
+			let state: InternalImageEditorState = imageEditorReducer(
+				{ ...DEFAULT_STATE, image: IMAGES[ seed % IMAGES.length ] },
+				{
+					type: 'SET_CROP_RECT',
+					payload: { x: 0.1, y: 0.1, width: 0.8, height: 0.8 },
+				}
+			);
+			const problems: string[] = [];
+
+			for ( let step = 0; step < 30; step++ ) {
+				const action = nextViewAction( random );
+				state = imageEditorReducer( state, action, {
+					minCropSize: MIN,
+				} );
+				const size = getOutputSize( state )!;
+				if (
+					size.width < MIN.width - 1e-6 ||
+					size.height < MIN.height - 1e-6
+				) {
+					problems.push(
+						`step ${ step }, ${ action.type }: ${ size.width } by ${ size.height }`
+					);
+				}
+			}
+
+			expect( problems ).toEqual( [] );
+		} );
+	}
+} );
+
 describe( 'invariants across a run of edits', () => {
 	for ( let seed = 1; seed <= 40; seed++ ) {
 		it( `holds for 30 edits from seed ${ seed }`, () => {

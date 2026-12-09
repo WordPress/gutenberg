@@ -821,6 +821,36 @@ describe( 'ImageEditorCanvas', () => {
 		expect( controller.setPan ).not.toHaveBeenCalled();
 	} );
 
+	it( 'holds a resize to the controller minimum crop size', async () => {
+		// A 330 pixel square on the 600 by 400 image, with a 300 pixel
+		// minimum: a coarse step inward would take it to 270 pixels.
+		const controller = createController();
+		controller.state = {
+			...controller.state,
+			aspectRatio: 1,
+			cropRect: { x: 0.225, y: 0.0875, width: 0.55, height: 0.825 },
+		};
+		controller.minCropSize = { width: 300, height: 300 };
+		await renderCanvas(
+			<ImageEditorCanvas
+				src="test.jpg"
+				controller={ controller }
+				freeformCrop
+			/>
+		);
+
+		const handle = await screen.findByRole( 'button', {
+			name: 'Resize from top-left corner',
+		} );
+		( controller.setCropRect as Mock ).mockClear();
+		handle.focus();
+		await userEvent.keyboard( '{Shift>}{ArrowRight}{/Shift}' );
+
+		const rect = ( controller.setCropRect as Mock ).mock.calls[ 0 ][ 0 ];
+		expect( rect.width ).toBeCloseTo( 0.5, 5 );
+		expect( rect.height ).toBeCloseTo( 0.75, 5 );
+	} );
+
 	it( 'ignores the rotate and flip keys when allowRotation and allowFlip are false', async () => {
 		const controller = createController();
 		await renderCanvas(

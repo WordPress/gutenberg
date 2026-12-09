@@ -8,6 +8,7 @@ import {
 	isStateDirty,
 } from '../state';
 import { computeInscribedRect } from '../crop-rect';
+import { getMaxZoom, getMinZoom } from '../containment';
 import { getOutputSize } from '../../get-output-size';
 import {
 	createCamera,
@@ -579,6 +580,86 @@ describe( 'imageEditorReducer — SET_ZOOM_AT_POINT', () => {
 		// The same world point should be under the cursor.
 		expect( worldAfter.x ).toBeCloseTo( worldBefore.x, 1 );
 		expect( worldAfter.y ).toBeCloseTo( worldBefore.y, 1 );
+	} );
+} );
+
+describe( 'imageEditorReducer — minCropSize', () => {
+	// A full crop of the 1600 by 900 image: 400 pixels tall is reached at
+	// zoom 900 / 400 = 2.25, before 400 pixels wide at zoom 4.
+	const MIN = { width: 400, height: 400 };
+
+	it( 'getMaxZoom is the zoom at which the crop captures the minimum', () => {
+		expect( getMaxZoom( makeState(), MIN ) ).toBeCloseTo( 2.25, 6 );
+		expect(
+			getMaxZoom(
+				makeState( {
+					cropRect: { x: 0.25, y: 0, width: 0.5, height: 1 },
+				} ),
+				MIN
+			)
+		).toBeCloseTo( 2, 6 );
+	} );
+
+	it( 'getMaxZoom is MAX_ZOOM without a minimum or an image', () => {
+		expect( getMaxZoom( makeState() ) ).toBe( MAX_ZOOM );
+		expect( getMaxZoom( makeState( { image: null } ), MIN ) ).toBe(
+			MAX_ZOOM
+		);
+	} );
+
+	it( 'getMaxZoom reads a minimum larger than the image as the image', () => {
+		expect(
+			getMaxZoom( makeState(), { width: 5000, height: 5000 } )
+		).toBeCloseTo( 1, 6 );
+	} );
+
+	it( 'getMaxZoom never drops below the coverage minimum', () => {
+		const state = makeState( {
+			cropRect: { x: 0.45, y: 0.45, width: 0.1, height: 0.1 },
+		} );
+		expect( getMaxZoom( state, { width: 1600, height: 900 } ) ).toBe(
+			getMinZoom( state )
+		);
+	} );
+
+	it( 'SET_ZOOM stops where the crop would capture fewer pixels', () => {
+		const next = imageEditorReducer(
+			makeState(),
+			{ type: 'SET_ZOOM', payload: 5 },
+			{ minCropSize: MIN }
+		);
+		expect( next.zoom ).toBeCloseTo( 2.25, 6 );
+		expect( getOutputSize( next )!.height ).toBeCloseTo( 400, 6 );
+	} );
+
+	it( 'SET_ZOOM_AT_POINT stops at the same zoom', () => {
+		const next = imageEditorReducer(
+			makeState(),
+			{
+				type: 'SET_ZOOM_AT_POINT',
+				payload: { zoom: 5, pan: { x: 0.2, y: 0.1 } },
+			},
+			{ minCropSize: MIN }
+		);
+		expect( next.zoom ).toBeCloseTo( 2.25, 6 );
+		expect( getOutputSize( next )!.height ).toBeCloseTo( 400, 6 );
+	} );
+
+	it( 'a minimum larger than the image allows no zoom in', () => {
+		const next = imageEditorReducer(
+			makeState(),
+			{ type: 'SET_ZOOM', payload: 3 },
+			{ minCropSize: { width: 5000, height: 5000 } }
+		);
+		expect( next.zoom ).toBeCloseTo( 1, 6 );
+	} );
+
+	it( 'zooms as before without a minimum', () => {
+		const next = imageEditorReducer( makeState(), {
+			type: 'SET_ZOOM',
+			payload: 5,
+		} );
+		expect( next.zoom ).toBe( 5 );
 	} );
 } );
 
