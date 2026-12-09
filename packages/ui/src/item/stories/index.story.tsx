@@ -42,7 +42,11 @@ const meta: Meta< typeof Item.Group > = {
 		'Item.Actions': Item.Actions,
 	},
 	parameters: {
-		componentStatus: { status: 'unaudited', whereUsed: 'global' },
+		componentStatus: {
+			status: 'use-with-caution',
+			whereUsed: 'global',
+			notes: 'API and design may change.',
+		},
 	},
 };
 export default meta;
