@@ -53,7 +53,7 @@ function ModeSwitcher() {
 			 * intent-only check: the pending-marker probe serializes the
 			 * document, which is too expensive for a render pass, so that
 			 * case is refused at dispatch with a notice instead. Private
-			 * while Suggest mode is experimental.
+			 * while Suggestion mode is experimental.
 			 */
 			codeEditorUnavailableReason: unlock(
 				select( editorStore )
