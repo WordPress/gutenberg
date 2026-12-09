@@ -1167,6 +1167,8 @@ async function generatePagesPhp( pageData, replacements ) {
 		return;
 	}
 
+	const prefixUnderscore = replacements[ '{{PREFIX}}' ].replace( /-/g, '_' );
+
 	// Generate files for each page
 	const pageGenerationPromises = pageData.map( async ( page ) => {
 		// Skip pages with no routes
@@ -1175,10 +1177,6 @@ async function generatePagesPhp( pageData, replacements ) {
 		}
 
 		const pageSlugUnderscore = page.slug.replace( /-/g, '_' );
-		const prefixUnderscore = replacements[ '{{PREFIX}}' ].replace(
-			/-/g,
-			'_'
-		);
 
 		// Generate PHP code for init modules
 		const initModulesPhp =
@@ -1242,7 +1240,11 @@ async function generatePagesPhp( pageData, replacements ) {
 	await generatePhpFromTemplate(
 		'pages.php.template',
 		path.join( BUILD_DIR, 'pages.php' ),
-		{ ...replacements, '{{PAGE_INCLUDES}}': pageIncludes }
+		{
+			...replacements,
+			'{{PREFIX}}': prefixUnderscore,
+			'{{PAGE_INCLUDES}}': pageIncludes,
+		}
 	);
 }
 
