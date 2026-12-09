@@ -10,22 +10,19 @@ import defenseStyles from '../utils/css/global-css-defense.module.css';
 
 /**
  * Whether a link with these props opens in a new tab. An explicit `target`
- * wins over `openInNewTab`: `"_blank"` always opens a new tab, and an empty
- * target or a keyword for an existing browsing context never does. A named
- * target opens a new tab only when no browsing context has that name yet, so
- * `openInNewTab` decides.
+ * wins over `openInNewTab`: `"_blank"` always opens a new tab, and the
+ * keywords for an existing browsing context never do. A named target opens
+ * a new tab only when no browsing context has that name yet, and an empty
+ * target follows a `<base target>`, so `openInNewTab` decides for both.
  */
 function getOpensInNewTab(
 	target: LinkProps[ 'target' ],
 	openInNewTab: boolean
 ) {
-	if ( target === undefined ) {
-		return openInNewTab;
-	}
-	if ( /^_blank$/i.test( target ) ) {
+	if ( /^_blank$/i.test( target ?? '' ) ) {
 		return true;
 	}
-	if ( /^(_self|_parent|_top)?$/i.test( target ) ) {
+	if ( /^_(self|parent|top)$/i.test( target ?? '' ) ) {
 		return false;
 	}
 	return openInNewTab;
@@ -73,11 +70,13 @@ export const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 			);
 		// `aria-describedby` takes precedence over `aria-description` and
 		// `title`, so the notice carries the description they would give.
-		const fallbackDescription = ariaDescribedBy
+		// A present `aria-description`, even an empty one, replaces `title`.
+		const ariaDescription = ( props as { 'aria-description'?: string } )[
+			'aria-description'
+		];
+		const fallbackDescription = ariaDescribedBy?.trim()
 			? undefined
-			: ( props as { 'aria-description'?: string } )[
-					'aria-description'
-				]?.trim() || props.title?.trim();
+			: ( ariaDescription ?? props.title )?.trim();
 		const element = useRender( {
 			render,
 			defaultTagName: 'a',

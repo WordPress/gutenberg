@@ -164,7 +164,7 @@ describe( 'Link', () => {
 			).toHaveAttribute( 'target', 'wp-preview-123' );
 		} );
 
-		it.each( [ '', '_self', '_parent', '_top', '_SELF' ] )(
+		it.each( [ '_self', '_parent', '_top', '_SELF' ] )(
 			'lets target="%s" remove the new tab notice',
 			( target ) => {
 				render(
@@ -254,6 +254,48 @@ describe( 'Link', () => {
 				).toBeVisible();
 			}
 		);
+
+		it( 'keeps the title description when aria-describedby is blank', () => {
+			render(
+				<Link
+					href="https://example.com"
+					aria-label="WordPress docs"
+					aria-describedby=" "
+					title="PDF, 8 MB"
+					openInNewTab
+				>
+					Docs
+				</Link>
+			);
+
+			expect(
+				screen.getByRole( 'link', {
+					name: 'WordPress docs',
+					description: 'PDF, 8 MB (opens in a new tab)',
+				} )
+			).toBeVisible();
+		} );
+
+		it( 'lets an empty aria-description replace the title description', () => {
+			render(
+				<Link
+					href="https://example.com"
+					aria-label="WordPress docs"
+					aria-description=""
+					title="PDF, 8 MB"
+					openInNewTab
+				>
+					Docs
+				</Link>
+			);
+
+			expect(
+				screen.getByRole( 'link', {
+					name: 'WordPress docs',
+					description: '(opens in a new tab)',
+				} )
+			).toBeVisible();
+		} );
 
 		it( 'does not repeat the notice in a name that includes the link content', () => {
 			render(
