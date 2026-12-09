@@ -683,6 +683,103 @@ describe( 'Menu', () => {
 		).not.toHaveAttribute( 'aria-labelledby' );
 	} );
 
+	it.each( [ '_self', '_parent', '_top', '_SELF' ] )(
+		'lets target="%s" remove the new tab notice from link items',
+		async ( target ) => {
+			const user = userEvent.setup();
+
+			render(
+				<Menu.Root>
+					<Menu.Trigger>Actions</Menu.Trigger>
+					<Menu.Popup>
+						<Menu.LinkItem
+							href="https://wordpress.org"
+							target={ target }
+							openInNewTab
+						>
+							<Menu.ItemLabel>WordPress.org</Menu.ItemLabel>
+						</Menu.LinkItem>
+					</Menu.Popup>
+				</Menu.Root>
+			);
+
+			await user.click(
+				screen.getByRole( 'button', { name: 'Actions' } )
+			);
+
+			expect(
+				await screen.findByRole( 'menuitem', {
+					name: 'WordPress.org',
+				} )
+			).toHaveAttribute( 'target', target );
+			expect(
+				screen.queryByLabelText( '(opens in a new tab)' )
+			).not.toBeInTheDocument();
+		}
+	);
+
+	it( 'describes link items with an explicit name as opening in a new tab', async () => {
+		const user = userEvent.setup();
+
+		render(
+			<Menu.Root>
+				<Menu.Trigger>Actions</Menu.Trigger>
+				<Menu.Popup>
+					<Menu.LinkItem
+						aria-label="WordPress project"
+						href="https://make.wordpress.org"
+						openInNewTab
+					>
+						<Menu.ItemLabel>Make WordPress</Menu.ItemLabel>
+						<Menu.ItemDescription>
+							Contributor teams
+						</Menu.ItemDescription>
+					</Menu.LinkItem>
+					<Menu.LinkItem
+						aria-labelledby="developer-label"
+						href="https://developer.wordpress.org"
+						openInNewTab
+					>
+						<Menu.ItemLabel id="developer-label">
+							Developer resources
+						</Menu.ItemLabel>
+					</Menu.LinkItem>
+					<Menu.LinkItem
+						aria-label="WordPress docs"
+						href="https://wordpress.org/documentation"
+						openInNewTab
+						title="Support handbook"
+					>
+						<Menu.ItemLabel>Documentation</Menu.ItemLabel>
+					</Menu.LinkItem>
+				</Menu.Popup>
+			</Menu.Root>
+		);
+
+		await user.click( screen.getByRole( 'button', { name: 'Actions' } ) );
+
+		expect(
+			await screen.findByRole( 'menuitem', {
+				name: 'WordPress project',
+				description: 'Contributor teams (opens in a new tab)',
+			} )
+		).toBeVisible();
+		// The label includes the visual indicator, which must not repeat the
+		// notice in the name.
+		expect(
+			screen.getByRole( 'menuitem', {
+				name: 'Developer resources',
+				description: '(opens in a new tab)',
+			} )
+		).toBeVisible();
+		expect(
+			screen.getByRole( 'menuitem', {
+				name: 'WordPress docs',
+				description: 'Support handbook (opens in a new tab)',
+			} )
+		).toBeVisible();
+	} );
+
 	it( 'supports custom rendering for item labels and descriptions', async () => {
 		const user = userEvent.setup();
 
