@@ -1555,9 +1555,9 @@ describe( 'blocks', () => {
 				},
 			};
 
-			expect(
-				hasBlockSupport( settings as unknown as BlockType, 'foo' )
-			).toBe( true );
+			expect( hasBlockSupport( settings as BlockType, 'foo' ) ).toBe(
+				true
+			);
 		} );
 	} );
 

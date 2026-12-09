@@ -225,8 +225,7 @@ class ErrorBoundary extends Component<
 					<Notice.Title>{ title }</Notice.Title>
 					<Notice.Description>{ description }</Notice.Description>
 					<Notice.Actions>
-						{ canCopyContent && (
-							// @ts-expect-error Bug: `content` is undefined when `getEditedPostContent` throws, and the button then copies "undefined".
+						{ canCopyContent && content !== undefined && (
 							<CopyButton text={ content }>
 								{ __( 'Copy contents' ) }
 							</CopyButton>

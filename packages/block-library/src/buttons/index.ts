@@ -5,11 +5,12 @@ import type { BlockModule } from '../utils/types';
 import deprecated from './deprecated';
 import transforms from './transforms';
 import edit from './edit';
-import metadata from './block.json';
+import blockJson from './block.json';
 import save from './save';
 import type { ButtonsAttributes } from './types';
 
-const { name } = metadata;
+const metadata = blockJson as BlockModule< ButtonsAttributes >[ 'metadata' ];
+const { name } = blockJson;
 
 export { metadata, name };
 
@@ -48,7 +49,6 @@ export const settings: BlockModule< ButtonsAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< ButtonsAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );
