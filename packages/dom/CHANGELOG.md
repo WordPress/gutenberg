@@ -8,7 +8,7 @@
 
 ### Bug Fixes
 
--   `removeInvalidHTML`: Remove elements that are empty once their invalid attributes are stripped, such as the `<a name="…"></a>` bookmarks Word adds to headings.
+-   `removeInvalidHTML`: Remove elements that are empty once their invalid attributes are stripped, such as the `<a name="…"></a>` bookmarks Word adds to headings ([#88325](https://github.com/WordPress/gutenberg/pull/88325)).
 
 ## 5.3.0 (2026-12-02)
 
