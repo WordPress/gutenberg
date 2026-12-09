@@ -22,6 +22,12 @@ function toMilliseconds( value: string, fallback: number ) {
 const lifts = new WeakMap< Element, object >();
 
 /**
+ * The animations that move items into their new places. Other animations
+ * on the items, such as the page's own, are left alone.
+ */
+const reorderAnimations = new WeakSet< Animation >();
+
+/**
  * Lifts an item above the others, with a surface of its own.
  *
  * @param item The list item to lift.
@@ -50,7 +56,9 @@ export function liftItem( item: HTMLElement ) {
 export function settleItems( items: HTMLElement[] ) {
 	for ( const item of items ) {
 		for ( const animation of item.getAnimations?.() ?? [] ) {
-			animation.finish();
+			if ( reorderAnimations.has( animation ) ) {
+				animation.finish();
+			}
 		}
 	}
 }
@@ -116,15 +124,15 @@ export function prepareReorderAnimation( list: HTMLElement ) {
 						continue;
 					}
 
-					animations.push(
-						item.animate(
-							[
-								{ transform: `translateY(${ shift }px)` },
-								{ transform: 'none' },
-							],
-							{ duration, easing }
-						)
+					const animation = item.animate(
+						[
+							{ transform: `translateY(${ shift }px)` },
+							{ transform: 'none' },
+						],
+						{ duration, easing }
 					);
+					reorderAnimations.add( animation );
+					animations.push( animation );
 				}
 
 				if ( until ) {

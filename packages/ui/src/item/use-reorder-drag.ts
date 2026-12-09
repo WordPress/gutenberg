@@ -51,6 +51,7 @@ type Sorting = {
 };
 
 type Press = {
+	list: HTMLElement | null;
 	pointerId: number;
 	startX: number;
 	startY: number;
@@ -58,6 +59,13 @@ type Press = {
 	shownTop: number;
 	sorting: Sorting | null;
 };
+
+/**
+ * The press in progress in each list. One pointer at a time sorts a list:
+ * a second finger, or a mouse and a finger, would otherwise both measure
+ * and move its rows.
+ */
+const pressedLists = new WeakMap< Element, Press >();
 
 function clamp( value: number, min: number, max: number ) {
 	return Math.min( Math.max( value, min ), max );
@@ -133,8 +141,13 @@ export function useReorderDrag( {
 	} );
 
 	function finish( commit: boolean ) {
-		const sorting = pressRef.current?.sorting;
+		const press = pressRef.current;
+		const sorting = press?.sorting;
 		pressRef.current = null;
+
+		if ( press?.list && pressedLists.get( press.list ) === press ) {
+			pressedLists.delete( press.list );
+		}
 
 		if ( ! sorting ) {
 			return;
@@ -262,14 +275,26 @@ export function useReorderDrag( {
 			depth = clientY - ( bottom - edge );
 		}
 
-		if ( depth && edge > 0 ) {
+		// How far the list reaches past the visible part in that direction.
+		// A container that scrolls more than the list, such as a page with
+		// other content, stops scrolling once the end of the list is in
+		// view, and does not carry the list out of view. A list that scrolls
+		// itself stops at its own end.
+		const list = sorting.list.getBoundingClientRect();
+		let room = Infinity;
+		if ( scroller !== sorting.list ) {
+			room = depth > 0 ? list.bottom - bottom : top - list.top;
+		}
+
+		if ( depth && edge > 0 && room > 0 ) {
 			const speed = Math.max(
 				1,
 				Math.round(
 					SCROLL_SPEED * Math.min( 1, Math.abs( depth ) / edge )
 				)
 			);
-			scroller.scrollTop += Math.sign( depth ) * speed;
+			scroller.scrollTop +=
+				Math.sign( depth ) * Math.min( speed, Math.ceil( room ) );
 		}
 
 		move( sorting, clientY );
@@ -321,28 +346,47 @@ export function useReorderDrag( {
 
 	return {
 		/**
-		 * Whether the last press was a drag, and not a click. Reading it
-		 * resets it, so that the click after a drag is ignored once.
+		 * Whether to ignore a click on the handle: the click that ends a
+		 * drag, or a click from another pointer while a press is in
+		 * progress. A click from the keyboard or from assistive technology,
+		 * whose `detail` is 0, is never ignored.
+		 *
+		 * @param detail The `detail` of the click event.
 		 */
-		consumeDrag() {
+		shouldIgnoreClick( detail: number ) {
+			if ( pressRef.current ) {
+				return true;
+			}
+
 			const wasDragged = wasDraggedRef.current;
 			wasDraggedRef.current = false;
-			return wasDragged;
+			return wasDragged && detail !== 0;
 		},
 		props: {
 			onPointerDown( event: PointerEvent< HTMLElement > ) {
-				if ( event.button !== 0 || ! event.isPrimary ) {
+				const list = listRef?.current ?? null;
+
+				if (
+					event.button !== 0 ||
+					! event.isPrimary ||
+					pressRef.current ||
+					( list && pressedLists.has( list ) )
+				) {
 					return;
 				}
 
 				wasDraggedRef.current = false;
 				pressRef.current = {
+					list,
 					pointerId: event.pointerId,
 					startX: event.clientX,
 					startY: event.clientY,
 					shownTop: itemRef.current?.getBoundingClientRect().top ?? 0,
 					sorting: null,
 				};
+				if ( list ) {
+					pressedLists.set( list, pressRef.current );
+				}
 				// The handle keeps getting the pointer events, even when the
 				// pointer leaves it.
 				event.currentTarget.setPointerCapture?.( event.pointerId );
@@ -386,6 +430,8 @@ export function useReorderDrag( {
 			onPointerCancel( event: PointerEvent< HTMLElement > ) {
 				if ( event.pointerId === pressRef.current?.pointerId ) {
 					finish( false );
+					// No click follows a cancelled pointer.
+					wasDraggedRef.current = false;
 				}
 			},
 			onLostPointerCapture( event: PointerEvent< HTMLElement > ) {

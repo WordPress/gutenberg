@@ -1,7 +1,7 @@
 import { mergeProps } from '@base-ui/react';
 import clsx from 'clsx';
 import { speak } from '@wordpress/a11y';
-import { forwardRef, useRef, useState } from '@wordpress/element';
+import { forwardRef, useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { dragHandle } from '@wordpress/icons';
 import { IconButton } from '../icon-button';
@@ -128,8 +128,8 @@ export const ReorderHandle = forwardRef<
 			// The menu returns focus to the handle without scrolling, and
 			// the row may have landed out of view.
 			const focused = item.ownerDocument.activeElement;
-			if ( focused instanceof HTMLElement && item.contains( focused ) ) {
-				focused.scrollIntoView( { block: 'nearest' } );
+			if ( focused && item.contains( focused ) ) {
+				focused.scrollIntoView?.( { block: 'nearest' } );
 			}
 		} );
 	}
@@ -151,6 +151,29 @@ export const ReorderHandle = forwardRef<
 		itemRef: context?.itemRef ?? { current: null },
 		onDrop: reorder,
 	} );
+
+	// While the menu is open, rows can arrive or leave, and the moves it
+	// offers follow the position of the row.
+	const listRef = sortable?.listRef;
+	useEffect( () => {
+		const list = listRef?.current;
+		const view = list?.ownerDocument.defaultView;
+
+		if ( ! open || ! list || ! view?.MutationObserver ) {
+			return;
+		}
+
+		const observer = new view.MutationObserver( () =>
+			setPosition( positionOf() )
+		);
+		observer.observe( list, { childList: true } );
+		return () => observer.disconnect();
+		// `positionOf` reads the list and the row through refs. The list ref
+		// is stable, while the group's context changes on most renders: an
+		// observer created again in the commit that adds a row would drop
+		// the record of that change.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ open, listRef ] );
 
 	function handleOpenChange( nextOpen: boolean ) {
 		if ( nextOpen ) {
@@ -193,7 +216,7 @@ export const ReorderHandle = forwardRef<
 					// that the press is not a drag.
 					onMouseDown: ( event ) => event.preventBaseUIHandler(),
 					onClick: ( event ) => {
-						if ( drag.consumeDrag() ) {
+						if ( drag.shouldIgnoreClick( event.detail ) ) {
 							event.preventBaseUIHandler();
 							return;
 						}

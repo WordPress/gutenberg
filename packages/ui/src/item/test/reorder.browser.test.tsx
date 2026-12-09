@@ -3,6 +3,7 @@ import { screen, within } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
 import { cdp, page } from 'vitest/browser';
 import { useEffect, useState } from '@wordpress/element';
+import type { ReactNode } from 'react';
 import '@wordpress/theme/design-tokens.css';
 import { Button } from '../../button';
 import * as Item from '../index';
@@ -32,7 +33,7 @@ async function mouse(
 }
 
 async function touch(
-	type: 'touchStart' | 'touchMove' | 'touchEnd',
+	type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
 	x: number,
 	y: number
 ) {
@@ -41,7 +42,8 @@ async function touch(
 	};
 	await session.send( 'Input.dispatchTouchEvent', {
 		type,
-		touchPoints: type === 'touchEnd' ? [] : [ { x, y } ],
+		touchPoints:
+			type === 'touchEnd' || type === 'touchCancel' ? [] : [ { x, y } ],
 	} );
 }
 
@@ -53,7 +55,8 @@ async function key( type: 'keyDown' | 'keyUp', name: string ) {
 		type,
 		key: name,
 		code: name,
-		windowsVirtualKeyCode: name === 'Escape' ? 27 : 0,
+		windowsVirtualKeyCode: { Escape: 27, Enter: 13 }[ name ] ?? 0,
+		text: name === 'Enter' && type === 'keyDown' ? '\r' : undefined,
 	} );
 }
 
@@ -62,6 +65,7 @@ function SortableFields( {
 	initialFields = [ 'Title', 'Author', 'Date' ],
 	height,
 	groupHeight,
+	after,
 	onPrependReady,
 }: {
 	variant?: 'joined' | 'detached';
@@ -70,6 +74,8 @@ function SortableFields( {
 	height?: number;
 	/** Makes the list itself scroll, at this height. */
 	groupHeight?: number;
+	/** Content after the list, in the same container. */
+	after?: ReactNode;
 	/** Receives a function that adds a row at the top, as new data would. */
 	onPrependReady?: ( prepend: ( field: string ) => void ) => void;
 } ) {
@@ -114,6 +120,7 @@ function SortableFields( {
 					</Item.LinkRow>
 				) ) }
 			</Item.Group>
+			{ after }
 		</div>
 	);
 }
@@ -569,6 +576,124 @@ describe( 'Item.ReorderHandle drag', () => {
 		await expect
 			.poll( () => screen.queryByRole( 'menu' ) )
 			.not.toBeInTheDocument();
+	} );
+
+	it( 'ignores a second pointer on a handle while a drag is in progress', async () => {
+		await render( <SortableFields /> );
+		const items = screen.getAllByRole( 'listitem' );
+		const handle = screen.getByRole( 'button', { name: 'Reorder Title' } );
+
+		const end = await pressAndMove(
+			handle,
+			centerOf( items[ 1 ] ).y - centerOf( items[ 0 ] ).y + 4
+		);
+		const tap = centerOf( handle );
+		await touch( 'touchStart', tap.x, tap.y );
+		await touch( 'touchEnd', tap.x, tap.y );
+		await mouse( 'mouseReleased', end.x, end.y );
+
+		expect( rowLabels() ).toEqual( [ 'Author', 'Title', 'Date' ] );
+		expect(
+			screen.getByRole( 'list', { name: 'Fields' } )
+		).not.toHaveAttribute( 'data-sorting' );
+		await expect
+			.poll( () => items[ 0 ].hasAttribute( 'data-lifted' ) )
+			.toBe( false );
+	} );
+
+	it( 'stops scrolling once the end of the list is in view', async () => {
+		const fields = Array.from(
+			{ length: 10 },
+			( _, index ) => `Field ${ index + 1 }`
+		);
+		await render(
+			<SortableFields
+				initialFields={ fields }
+				height={ 200 }
+				after={ <div style={ { height: 800 } } /> }
+			/>
+		);
+		const container = screen.getByTestId( 'container' );
+		const list = screen.getByRole( 'list', { name: 'Fields' } );
+		const handle = screen.getByRole( 'button', {
+			name: 'Reorder Field 1',
+		} );
+		const start = centerOf( handle );
+		const bottom = container.getBoundingClientRect().bottom - 4;
+
+		await pressAndMove( handle, bottom - start.y );
+		await new Promise( ( resolve ) => setTimeout( resolve, 1500 ) );
+
+		// The content after the list does not carry it out of view.
+		expect( list.getBoundingClientRect().bottom ).toBeGreaterThanOrEqual(
+			container.getBoundingClientRect().bottom - 1
+		);
+		await mouse( 'mouseReleased', start.x, bottom );
+		expect( rowLabels().at( -1 ) ).toBe( 'Field 1' );
+	} );
+
+	it( 'opens the menu from the keyboard after a touch drag is cancelled', async () => {
+		await render( <SortableFields /> );
+		const handle = screen.getByRole( 'button', { name: 'Reorder Title' } );
+		const { x, y } = centerOf( handle );
+
+		await touch( 'touchStart', x, y );
+		for ( let i = 1; i <= 4; i++ ) {
+			await touch( 'touchMove', x, y + i * 6 );
+		}
+		await touch( 'touchCancel', x, y + 24 );
+		handle.focus();
+		await key( 'keyDown', 'Enter' );
+		await key( 'keyUp', 'Enter' );
+
+		expect( await screen.findByRole( 'menu' ) ).toBeInTheDocument();
+	} );
+
+	it( 'updates the moves of an open menu when the rows change', async () => {
+		let prepend: ( field: string ) => void = () => {};
+		await render(
+			<SortableFields
+				onPrependReady={ ( callback ) => ( prepend = callback ) }
+			/>
+		);
+		const handle = centerOf(
+			screen.getByRole( 'button', { name: 'Reorder Title' } )
+		);
+		await mouse( 'mousePressed', handle.x, handle.y );
+		await mouse( 'mouseReleased', handle.x, handle.y );
+		const moveUp = await screen.findByRole( 'menuitem', {
+			name: 'Move up',
+		} );
+		expect( moveUp ).toHaveAttribute( 'aria-disabled', 'true' );
+
+		// Title is no longer the first row, so it can move up.
+		prepend( 'Tags' );
+		await expect
+			.poll( () => moveUp.getAttribute( 'aria-disabled' ) )
+			.not.toBe( 'true' );
+	} );
+
+	it( 'drags while other animations run on the rows', async () => {
+		await render( <SortableFields /> );
+		const items = screen.getAllByRole( 'listitem' );
+		// An animation of the page's own, which never ends.
+		const pulse = items[ 1 ].animate(
+			[ { opacity: 1 }, { opacity: 0.9 } ],
+			{
+				duration: 1000,
+				iterations: Infinity,
+			}
+		);
+
+		const end = await pressAndMove(
+			screen.getByRole( 'button', { name: 'Reorder Title' } ),
+			centerOf( items[ 1 ] ).y - centerOf( items[ 0 ] ).y + 4
+		);
+		await mouse( 'mouseReleased', end.x, end.y );
+
+		expect( rowLabels() ).toEqual( [ 'Author', 'Title', 'Date' ] );
+		expect( pulse.playState ).toBe( 'running' );
+		pulse.cancel();
 	} );
 
 	it( 'puts the row back when Escape is pressed during the drag', async () => {
