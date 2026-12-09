@@ -6,6 +6,10 @@
 
 -   Add the "Open style revisions" command, available on every admin screen. It opens the revisions list in the site editor's Styles panel ([#88231](https://github.com/WordPress/gutenberg/pull/88231)).
 
+### Bug Fixes
+
+-   "Open custom CSS" and "Open style revisions" keep the Style Book open in the classic site editor, and "Open custom CSS" opens the custom CSS screen in the extensible site editor ([#88320](https://github.com/WordPress/gutenberg/pull/88320)).
+
 ## 2.3.0 (2026-12-02)
 
 ## 2.2.0 (2026-11-18)

@@ -59,16 +59,6 @@ test.describe( 'Site editor command palette @site-editor-v1-only', () => {
 		).toContainText( 'Index' );
 	} );
 
-	test( 'Open the command palette and navigate to Customize CSS', async ( {
-		page,
-		pageUtils,
-	} ) => {
-		await pageUtils.pressKeys( 'primary+k' );
-		await page.keyboard.type( 'custom CSS' );
-		await page.getByRole( 'option', { name: 'Open custom CSS' } ).click();
-		await expect( page.getByLabel( 'Additional CSS' ) ).toBeVisible();
-	} );
-
 	test( 'Suggestions section shows contextual commands on open', async ( {
 		page,
 		pageUtils,
@@ -130,5 +120,29 @@ test.describe( 'Site editor command palette @site-editor-v1-only', () => {
 		await expect(
 			list.getByRole( 'option', { name: /index/i } )
 		).toBeVisible();
+	} );
+} );
+
+// "Open custom CSS" comes from `@wordpress/core-commands`, which both site
+// editors load.
+test.describe( 'Site editor command palette: custom CSS', () => {
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'emptytheme' );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
+	test( 'Open the command palette and navigate to Customize CSS', async ( {
+		admin,
+		page,
+		pageUtils,
+	} ) => {
+		await admin.visitSiteEditor();
+		await pageUtils.pressKeys( 'primary+k' );
+		await page.keyboard.type( 'custom CSS' );
+		await page.getByRole( 'option', { name: 'Open custom CSS' } ).click();
+		await expect( page.getByLabel( 'Additional CSS' ) ).toBeVisible();
 	} );
 } );
