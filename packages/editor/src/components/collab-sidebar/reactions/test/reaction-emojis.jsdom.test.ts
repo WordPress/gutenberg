@@ -50,12 +50,9 @@ describe( 'getReactionEmojisFromSetting', () => {
 		expect( getReactionEmojisFromSetting( [] ) ).toEqual( [] );
 	} );
 
-	it( 'builds the emoji from each hex key and drops malformed entries', () => {
+	it( 'builds the emoji from each hex key', () => {
 		const setting = [
 			{ hex_key: '1f984', label: 'unicorn' },
-			{ hex_key: 'nope', label: 'broken' },
-			{ hex_key: '1f44d' },
-			null,
 			{ hex_key: '1f680', label: 'rocket' },
 		];
 
@@ -74,13 +71,5 @@ describe( 'getReactionEmojisFromSetting', () => {
 				sentenceLabel: 'rocket',
 			},
 		] );
-	} );
-
-	it( 'returns the same list for the same setting', () => {
-		const setting = [ { hex_key: '1f984', label: 'unicorn' } ];
-
-		expect( getReactionEmojisFromSetting( setting ) ).toBe(
-			getReactionEmojisFromSetting( setting )
-		);
 	} );
 } );

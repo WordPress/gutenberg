@@ -1,5 +1,6 @@
 import { _x } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
+import { useMemo } from '@wordpress/element';
 import { store as editorStore } from '../../../store';
 import { unlock } from '../../../lock-unlock';
 
@@ -117,8 +118,7 @@ export function hexKeyToEmoji( hexKey: string ): string {
 }
 
 /**
- * The reaction emoji the editor offers, from the private
- * `getNoteReactionEmojis` selector. The server builds the list from the
+ * The reaction emoji the editor offers. The server builds the list from the
  * `wp_note_reaction_emojis` filter, so the picker offers the same emoji the
  * REST API accepts. Offers none when the list is missing, since the
  * accepted emoji are then unknown.
@@ -126,62 +126,45 @@ export function hexKeyToEmoji( hexKey: string ): string {
  * @return The reaction emoji, in display order.
  */
 export function useReactionEmojis(): ReactionEmoji[] {
-	const setting: unknown = useSelect(
+	const setting: ReactionEmojiSetting[] | undefined = useSelect(
 		( select ) => unlock( select( editorStore ) ).getNoteReactionEmojis(),
 		[]
 	);
-	return getReactionEmojisFromSetting( setting );
+	return useMemo(
+		() => getReactionEmojisFromSetting( setting ),
+		[ setting ]
+	);
 }
 
-const NO_EMOJIS: ReactionEmoji[] = [];
-
-const settingCache = new WeakMap< object, ReactionEmoji[] >();
+/**
+ * An entry of the `noteReactionEmojis` editor setting, which the server has
+ * already sanitized.
+ */
+interface ReactionEmojiSetting {
+	hex_key: string;
+	label: string;
+}
 
 /**
- * Builds the reaction emoji from the `noteReactionEmojis` editor setting,
- * dropping malformed entries. A default emoji keeps the editor's labels,
- * which have a standalone and a mid-sentence form; any other emoji uses the
- * server's label for both.
+ * Builds the reaction emoji from the `noteReactionEmojis` editor setting. A
+ * default emoji keeps the editor's labels, which have a standalone and a
+ * mid-sentence form; any other emoji uses the server's label for both.
  *
  * @param setting The setting's value.
- * @return The reaction emoji, or none when the setting is not a list.
+ * @return The reaction emoji, or none when the setting is missing.
  */
 export function getReactionEmojisFromSetting(
-	setting: unknown
+	setting: ReactionEmojiSetting[] = []
 ): ReactionEmoji[] {
-	if ( ! Array.isArray( setting ) ) {
-		return NO_EMOJIS;
-	}
-	// The setting keeps its identity between renders, so the list does too.
-	let emojis = settingCache.get( setting );
-	if ( ! emojis ) {
-		emojis = setting.flatMap( ( entry ) => {
-			if (
-				! entry ||
-				typeof entry.hex_key !== 'string' ||
-				typeof entry.label !== 'string'
-			) {
-				return [];
+	return setting.map(
+		( { hex_key: hexKey, label } ) =>
+			getReactionEmoji( REACTION_EMOJIS, hexKey ) ?? {
+				emoji: hexKeyToEmoji( hexKey ),
+				hexKey,
+				label,
+				sentenceLabel: label,
 			}
-			const emoji = hexKeyToEmoji( entry.hex_key );
-			if ( ! emoji ) {
-				return [];
-			}
-			const known = REACTION_EMOJIS.find(
-				( { hexKey } ) => hexKey === entry.hex_key
-			);
-			return [
-				known ?? {
-					emoji,
-					hexKey: entry.hex_key,
-					label: entry.label,
-					sentenceLabel: entry.label,
-				},
-			];
-		} );
-		settingCache.set( setting, emojis );
-	}
-	return emojis;
+	);
 }
 
 /**
