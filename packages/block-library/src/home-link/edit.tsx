@@ -121,7 +121,9 @@ export default function HomeEdit( {
 							label={ __( 'Text' ) }
 							value={ label ? stripHTML( label ) : '' }
 							onChange={ ( labelValue ) => {
-								setAttributes( { label: labelValue } );
+								setAttributes( {
+									label: labelValue || undefined,
+								} );
 							} }
 							placeholder={ __( 'Home' ) }
 							autoComplete="off"
@@ -213,7 +215,7 @@ export default function HomeEdit( {
 						className="wp-block-home-link__label"
 						value={ label }
 						onChange={ ( labelValue ) => {
-							setAttributes( { label: labelValue } );
+							setAttributes( { label: labelValue || undefined } );
 						} }
 						aria-label={ __( 'Home link text' ) }
 						placeholder={ __( 'Home' ) }
