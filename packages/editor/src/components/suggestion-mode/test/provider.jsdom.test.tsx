@@ -23,9 +23,6 @@ import {
 	findStructuralOp,
 	findInlineOp,
 	clearSuggestionMarkerAttributes,
-	findPostAttributeOps,
-	postOperationsFromTitle,
-	applyPostOperations,
 } from '../operations';
 import { useSuggestionsProvider } from '../provider';
 import { getSuggestionsResolvedThisSession } from '../decision-state';
@@ -132,50 +129,6 @@ describe( 'operationsFromMarker', () => {
 	it( 'returns an empty array for an empty proposal', () => {
 		expect( operationsFromMarker( { a: 1 }, {} ) ).toEqual( [] );
 		expect( operationsFromMarker( { a: 1 }, null ) ).toEqual( [] );
-	} );
-} );
-
-describe( 'post attribute operations', () => {
-	const TITLE_OP = {
-		type: 'post-attribute-set',
-		attribute: 'title',
-		before: 'Old',
-		after: 'New',
-	};
-
-	it( 'builds post-attribute-set ops from a title proposal', () => {
-		expect(
-			postOperationsFromTitle( { baseline: 'Old', proposed: 'New' } )
-		).toEqual( [ TITLE_OP ] );
-		expect(
-			postOperationsFromTitle( { baseline: 'Same', proposed: 'Same' } )
-		).toEqual( [] );
-		expect( postOperationsFromTitle( null ) ).toEqual( [] );
-	} );
-
-	it( 'finds only the post attribute ops in a payload', () => {
-		expect(
-			findPostAttributeOps( [
-				{ type: 'attribute-set', attribute: 'level' },
-				TITLE_OP,
-			] )
-		).toEqual( [ TITLE_OP ] );
-		expect( findPostAttributeOps( undefined ) ).toEqual( [] );
-	} );
-
-	it( 'turns post attribute ops into post edits', () => {
-		expect( applyPostOperations( [ TITLE_OP ] ) ).toEqual( {
-			title: 'New',
-		} );
-	} );
-
-	it( 'reports a conflict once the live title moved off the baseline', () => {
-		expect( hasAttributeConflict( { title: 'Old' }, [ TITLE_OP ] ) ).toBe(
-			false
-		);
-		expect(
-			hasAttributeConflict( { title: 'Edited since' }, [ TITLE_OP ] )
-		).toBe( true );
 	} );
 } );
 

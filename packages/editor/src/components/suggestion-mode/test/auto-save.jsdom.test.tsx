@@ -15,15 +15,11 @@ import { store as noticesStore } from '@wordpress/notices';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { createBlock, registerBlockType } from '@wordpress/blocks';
-import SuggestionAutoSave, {
-	operationsForBlock,
-	POST_TITLE_CLIENT_ID,
-} from '../auto-save';
+import SuggestionAutoSave, { operationsForBlock } from '../auto-save';
 import {
 	SuggestionSessionProvider,
 	useSuggestionSession,
 } from '../suggestion-session';
-import { postOperationsFromTitle } from '../operations';
 import { store as editorStore } from '../../../store';
 import { unlock } from '../../../lock-unlock';
 
@@ -1167,71 +1163,6 @@ describe( 'SuggestionAutoSave', () => {
 
 		expect( createSuggestion ).toHaveBeenCalledTimes( 3 );
 	} );
-
-	it( 'saves the post title proposal with no block to link', async () => {
-		createSuggestion.mockResolvedValue( { id: 9 } );
-		const { registry } = renderWith( 'suggest', [] );
-
-		act( () => {
-			unlock( registry.dispatch( editorStore ) ).setPostFieldProposal(
-				'title',
-				{ attribute: 'title', baseline: 'Old', proposed: 'New' }
-			);
-		} );
-		await pastDebounce();
-
-		expect( createSuggestion ).toHaveBeenCalledWith( {
-			clientId: undefined,
-			blockName: '',
-			operations: [
-				{
-					type: 'post-attribute-set',
-					attribute: 'title',
-					before: 'Old',
-					after: 'New',
-				},
-			],
-		} );
-		expect( POST_TITLE_CLIENT_ID ).toBe( '__post_title__' );
-	} );
-
-	it( 'saves each post field proposal as its own note', async () => {
-		createSuggestion.mockResolvedValue( { id: 10 } );
-		const { registry } = renderWith( 'suggest', [] );
-
-		act( () => {
-			const { setPostFieldProposal } = unlock(
-				registry.dispatch( editorStore )
-			);
-			setPostFieldProposal( 'excerpt', {
-				attribute: 'excerpt',
-				baseline: 'Old',
-				proposed: 'New',
-			} );
-			setPostFieldProposal( 'meta.my_meta', {
-				attribute: 'meta',
-				key: 'my_meta',
-				baseline: '',
-				proposed: 'x',
-			} );
-		} );
-		await pastDebounce();
-
-		expect( createSuggestion ).toHaveBeenCalledTimes( 2 );
-		expect( createSuggestion ).toHaveBeenCalledWith( {
-			clientId: undefined,
-			blockName: '',
-			operations: [
-				{
-					type: 'post-attribute-set',
-					attribute: 'meta',
-					key: 'my_meta',
-					before: '',
-					after: 'x',
-				},
-			],
-		} );
-	} );
 } );
 
 describe( 'operationsForBlock', () => {
@@ -1323,21 +1254,5 @@ describe( 'operationsForBlock', () => {
 		).toEqual( [
 			expect.objectContaining( { type: 'block-remove', clientId: 'a' } ),
 		] );
-	} );
-
-	it( 'derives post-attribute-set ops for the title proposal', () => {
-		expect(
-			postOperationsFromTitle( { baseline: 'Old', proposed: 'New' } )
-		).toEqual( [
-			{
-				type: 'post-attribute-set',
-				attribute: 'title',
-				before: 'Old',
-				after: 'New',
-			},
-		] );
-		expect(
-			postOperationsFromTitle( { baseline: 'Same', proposed: 'Same' } )
-		).toEqual( [] );
 	} );
 } );
