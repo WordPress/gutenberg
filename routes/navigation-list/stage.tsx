@@ -6,7 +6,7 @@ import type { Post } from '@wordpress/core-data';
 import { Page } from '@wordpress/admin-ui';
 import { __ } from '@wordpress/i18n';
 import { useView, useViewConfig } from '@wordpress/views';
-import { DataViews } from '@wordpress/dataviews';
+import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { Button } from '@wordpress/components';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { unlock } from '@wordpress/routes-lock-unlock';
@@ -21,8 +21,10 @@ const { usePostActions, usePostFields } = unlock( editorPrivateApis );
 
 const NAVIGATION_POST_TYPE = 'wp_navigation';
 
+const EMPTY_ARRAY: never[] = [];
+
 const PRELOADED_NAVIGATION_MENUS_QUERY = {
-	per_page: 100,
+	per_page: -1,
 	status: [ 'publish', 'draft' ],
 	order: 'desc',
 	orderby: 'date',
@@ -102,21 +104,22 @@ function NavigationListView( {
 		onChangeQueryParams: handleQueryParamsChange,
 	} );
 
-	const {
-		records: navigationMenus,
-		totalItems,
-		totalPages,
-		isResolving,
-	} = useEntityRecordsWithPermissions(
-		'postType',
-		NAVIGATION_POST_TYPE,
-		PRELOADED_NAVIGATION_MENUS_QUERY
-	);
+	const { records: navigationMenus, isResolving } =
+		useEntityRecordsWithPermissions(
+			'postType',
+			NAVIGATION_POST_TYPE,
+			PRELOADED_NAVIGATION_MENUS_QUERY
+		);
+	const records = ( navigationMenus ?? EMPTY_ARRAY ) as Post[];
 
 	const fields = usePostFields( {
 		postType: NAVIGATION_POST_TYPE,
 	} );
 	const [ showAddModal, setShowAddModal ] = useState( false );
+
+	const { data: shownNavigationMenus, paginationInfo } = useMemo( () => {
+		return filterSortAndPaginate( records, view, fields ?? EMPTY_ARRAY );
+	}, [ records, view, fields ] );
 
 	const editAction = useEditNavigationAction();
 	const postTypeActions: Action< Post >[] = usePostActions( {
@@ -132,13 +135,13 @@ function NavigationListView( {
 	const selection =
 		( searchParams.ids ?? [] ).map( ( id: number ) => id.toString() ) ?? [];
 
-	// Get the first navigation from the canvas loader if no selection
+	// Get the first navigation from the filtered list if no selection
 	const firstNavigationId = useMemo( () => {
-		if ( navigationMenus && navigationMenus.length > 0 ) {
-			return navigationMenus[ 0 ].id.toString();
+		if ( shownNavigationMenus.length > 0 ) {
+			return shownNavigationMenus[ 0 ].id.toString();
 		}
 		return null;
-	}, [ navigationMenus ] );
+	}, [ shownNavigationMenus ] );
 
 	if ( selection.length === 0 && firstNavigationId ) {
 		selection.push( firstNavigationId );
@@ -166,16 +169,13 @@ function NavigationListView( {
 				}
 			>
 				<DataViews
-					data={ navigationMenus }
+					data={ shownNavigationMenus }
 					fields={ fields }
 					view={ view }
 					onChangeView={ updateView }
 					isLoading={ isResolving || ! fields }
 					actions={ actions }
-					paginationInfo={ {
-						totalItems,
-						totalPages,
-					} }
+					paginationInfo={ paginationInfo }
 					defaultLayouts={ defaultLayouts }
 					getItemId={ getItemId }
 					selection={ selection }
