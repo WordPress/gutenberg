@@ -9,14 +9,11 @@
     -   A value that starts with `-` and is longer than one character fails when given as a separate argument, as in `--ignore '-|^speak$'`. Give it inline instead: `--ignore='-|^speak$'`. A lone `-` is still accepted.
     -   An empty value given as a separate argument, as in `--output ''`, fails. Previously `--output`, `--formatter`, `--to-section` and `--use-token` accepted it.
     -   Error messages changed. Node.js's messages report unknown options, missing values and ambiguous values. The exit status is still 1.
+-   Remove `--to-section`. Use `--to-token` with start and end markers to update an existing Markdown file. Update `remark` to 15 and drop the direct `remark-parse` and `unified` dependencies. GFM syntax (autolink literals, footnotes, tables, strikethrough, task lists) now comes from `remark-gfm`. The Markdown formatter now follows CommonMark: an ordered list that directly follows a paragraph in a description is emitted as a list, and tildes and square brackets in text are escaped, except a reference to a definition in the output document ([#81915](https://github.com/WordPress/gutenberg/pull/81915)).
 
 ### Bug Fixes
 
 -   Resolve absolute entry point, `--output` and `--formatter` paths instead of reading them as relative to the working directory ([#88721](https://github.com/WordPress/gutenberg/pull/88721)).
-
-### Internal
-
--   Update `remark` to 15 and drop the direct `remark-parse` and `unified` dependencies. GFM syntax (autolink literals, footnotes, tables, strikethrough, task lists) now comes from `remark-gfm`. The Markdown formatter now follows CommonMark: an ordered list that directly follows a paragraph in a description is emitted as a list, and tildes and square brackets in text are escaped, except a reference to a definition in the output document ([#81915](https://github.com/WordPress/gutenberg/pull/81915)).
 
 ## 4.3.0 (2026-12-16)
 
