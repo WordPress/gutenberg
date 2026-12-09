@@ -37,6 +37,7 @@ export default function QueryPaginationPreviousEdit( {
 			{ showLabel && (
 				<PlainText
 					__experimentalVersion={ 2 }
+					disableLineBreaks
 					tagName="span"
 					aria-label={ __( 'Previous page link' ) }
 					placeholder={ __( 'Previous Page' ) }

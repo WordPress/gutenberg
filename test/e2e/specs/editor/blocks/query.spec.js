@@ -290,6 +290,65 @@ test.describe( 'Query block', () => {
 		} );
 	} );
 
+	test( 'keeps the previous and next page link labels on one line when users press Enter', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/query',
+			attributes: { query: { perPage: 3, postType: 'post' } },
+			innerBlocks: [
+				{
+					name: 'core/query-pagination',
+					innerBlocks: [
+						{
+							name: 'core/query-pagination-previous',
+							attributes: { label: 'Previous' },
+						},
+						{
+							name: 'core/query-pagination-next',
+							attributes: { label: 'Next' },
+						},
+					],
+				},
+			],
+		} );
+
+		for ( const label of [ 'Previous page link', 'Next page link' ] ) {
+			// Focus the label directly, as the block toolbar can cover it.
+			await editor.canvas
+				.getByRole( 'textbox', { name: label, exact: true } )
+				.focus();
+			await page.keyboard.press( 'End' );
+			await page.keyboard.type( ' one' );
+			await page.keyboard.press( 'Shift+Enter' );
+			await page.keyboard.type( ' two' );
+			// Enter moves on to the next block instead of adding a line break.
+			await page.keyboard.press( 'Enter' );
+		}
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/query',
+				innerBlocks: [
+					{
+						name: 'core/query-pagination',
+						innerBlocks: [
+							{
+								name: 'core/query-pagination-previous',
+								attributes: { label: 'Previous one two' },
+							},
+							{
+								name: 'core/query-pagination-next',
+								attributes: { label: 'Next one two' },
+							},
+						],
+					},
+				],
+			},
+		] );
+	} );
+
 	test.describe( 'Query block insertion', () => {
 		test( 'List', async ( { page, editor } ) => {
 			await editor.insertBlock( { name: 'core/query' } );

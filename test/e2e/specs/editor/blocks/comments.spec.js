@@ -303,6 +303,69 @@ test.describe( 'Comments', () => {
 		await expect( placeholder ).toBeHidden();
 	} );
 
+	test( 'keeps the older and newer comments link labels on one line when users press Enter', async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/comments',
+			innerBlocks: [
+				{
+					name: 'core/comments-pagination',
+					innerBlocks: [
+						{
+							name: 'core/comments-pagination-previous',
+							attributes: { label: 'Older' },
+						},
+						{
+							name: 'core/comments-pagination-next',
+							attributes: { label: 'Newer' },
+						},
+					],
+				},
+			],
+		} );
+
+		for ( const label of [
+			'Older comments page link',
+			'Newer comments page link',
+		] ) {
+			// Focus the label directly, as the block toolbar can cover it.
+			await editor.canvas
+				.getByRole( 'textbox', { name: label, exact: true } )
+				.focus();
+			await page.keyboard.press( 'End' );
+			await page.keyboard.type( ' one' );
+			await page.keyboard.press( 'Shift+Enter' );
+			await page.keyboard.type( ' two' );
+			// Enter moves on to the next block instead of adding a line break.
+			await page.keyboard.press( 'Enter' );
+		}
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/comments',
+				innerBlocks: [
+					{
+						name: 'core/comments-pagination',
+						innerBlocks: [
+							{
+								name: 'core/comments-pagination-previous',
+								attributes: { label: 'Older one two' },
+							},
+							{
+								name: 'core/comments-pagination-next',
+								attributes: { label: 'Newer one two' },
+							},
+						],
+					},
+				],
+			},
+		] );
+	} );
+
 	test( 'The editable block version is rendered if the legacy attribute is false', async ( {
 		page,
 		admin,

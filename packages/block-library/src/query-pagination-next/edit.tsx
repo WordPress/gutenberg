@@ -29,6 +29,7 @@ export default function QueryPaginationNextEdit( {
 			{ showLabel && (
 				<PlainText
 					__experimentalVersion={ 2 }
+					disableLineBreaks
 					tagName="span"
 					aria-label={ __( 'Next page link' ) }
 					placeholder={ __( 'Next Page' ) }

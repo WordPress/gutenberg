@@ -35,6 +35,7 @@ export default function CommentsPaginationPreviousEdit( {
 			) }
 			<PlainText
 				__experimentalVersion={ 2 }
+				disableLineBreaks
 				tagName="span"
 				aria-label={ __( 'Older comments page link' ) }
 				placeholder={ __( 'Older Comments' ) }
