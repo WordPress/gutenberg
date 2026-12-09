@@ -416,7 +416,7 @@ describe( 'Item.ReorderHandle drag', () => {
 		}
 	} );
 
-	it( 'drops nothing when the rows change during the drag', async () => {
+	it( 'drops the row where the pointer is, when the rows change during the drag', async () => {
 		let prepend: ( field: string ) => void = () => {};
 		await render(
 			<SortableFields
@@ -433,8 +433,8 @@ describe( 'Item.ReorderHandle drag', () => {
 		await nextFrames();
 		await mouse( 'mouseReleased', end.x, end.y );
 
-		// The positions measured at the start of the drag no longer match
-		// the rows, so the drop could move the wrong one.
+		// The new row pushed the rows down under the pointer, which is now
+		// over Author's own place again.
 		expect( rowLabels() ).toEqual( [ 'Tags', 'Title', 'Author', 'Date' ] );
 	} );
 
@@ -694,6 +694,44 @@ describe( 'Item.ReorderHandle drag', () => {
 		expect( rowLabels() ).toEqual( [ 'Author', 'Title', 'Date' ] );
 		expect( pulse.playState ).toBe( 'running' );
 		pulse.cancel();
+	} );
+
+	it( 'drops by the rows as they are, when a row changes height during the drag', async () => {
+		await render( <SortableFields /> );
+		const items = screen.getAllByRole( 'listitem' );
+		const height = items[ 0 ].getBoundingClientRect().height;
+		const handle = screen.getByRole( 'button', { name: 'Reorder Title' } );
+		const start = centerOf( handle );
+
+		await pressAndMove( handle, 8 );
+		// Author grows, as a row that shows more content would.
+		items[ 1 ].style.height = '250px';
+		// Past where Date's middle was, but not past Author's middle now.
+		const y = start.y + height * 1.8;
+		await mouse( 'mouseMoved', start.x, y );
+		await mouse( 'mouseReleased', start.x, y );
+
+		expect( rowLabels() ).toEqual( [ 'Title', 'Author', 'Date' ] );
+	} );
+
+	it( 'opens no menu when another pointer taps a handle during a drag', async () => {
+		await render( <SortableFields /> );
+		const items = screen.getAllByRole( 'listitem' );
+
+		const end = await pressAndMove(
+			screen.getByRole( 'button', { name: 'Reorder Title' } ),
+			centerOf( items[ 1 ] ).y - centerOf( items[ 0 ] ).y + 4
+		);
+		const tap = centerOf(
+			screen.getByRole( 'button', { name: 'Reorder Date' } )
+		);
+		await touch( 'touchStart', tap.x, tap.y );
+		await touch( 'touchEnd', tap.x, tap.y );
+		await mouse( 'mouseReleased', end.x, end.y );
+		await nextFrames();
+
+		expect( screen.queryByRole( 'menu' ) ).not.toBeInTheDocument();
+		expect( rowLabels() ).toEqual( [ 'Author', 'Title', 'Date' ] );
 	} );
 
 	it( 'puts the row back when Escape is pressed during the drag', async () => {

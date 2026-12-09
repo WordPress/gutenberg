@@ -105,6 +105,29 @@ describe( 'Item.ReorderHandle', () => {
 		}
 	} );
 
+	it( 'calls the mouse handlers passed to the handle', async () => {
+		const user = userEvent.setup();
+		const onMouseDown = vi.fn();
+		render(
+			<Item.Group aria-label="Fields" onReorder={ () => {} }>
+				<Item.ContentRow>
+					<Item.ReorderHandle
+						label="Reorder Title"
+						onMouseDown={ onMouseDown }
+					/>
+					<Item.Label>Title</Item.Label>
+				</Item.ContentRow>
+			</Item.Group>
+		);
+
+		await user.click(
+			screen.getByRole( 'button', { name: 'Reorder Title' } )
+		);
+
+		expect( onMouseDown ).toHaveBeenCalledTimes( 1 );
+		expect( await screen.findByRole( 'menu' ) ).toBeInTheDocument();
+	} );
+
 	it( 'requires a sortable group', () => {
 		// React logs the error that the test expects.
 		vi.spyOn( console, 'error' ).mockImplementation( () => {} );

@@ -23,22 +23,26 @@ const SCROLL_EDGE = 48;
  */
 const SCROLL_SPEED = 16;
 
+/**
+ * A drag in progress. It keeps no measurements of the rows: each move reads
+ * them as they are, so rows that arrive, leave, grow or scroll during the
+ * drag never make it move the wrong row.
+ */
 type Sorting = {
 	list: HTMLUListElement;
-	items: HTMLElement[];
 	item: HTMLElement;
+	/** The position of the item, and where the drag would drop it. */
 	from: number;
 	to: number;
 	/**
-	 * The top of each item when the drag began, from the top of the content
-	 * of the list, which differs from its box when the list scrolls itself.
+	 * Where the pointer holds the item: its distance from the top of the
+	 * item, as the item was shown when it was pressed.
 	 */
-	tops: number[];
-	heights: number[];
-	/** The distance between the top of two items next to each other. */
-	gap: number;
-	/** Where the pointer was in the content of the list when the drag began. */
-	pointerOffset: number;
+	grab: number;
+	/** How far the drag has moved the item from where it rests. */
+	offset: number;
+	/** The items that the drag has moved, to put back. */
+	moved: Set< HTMLElement >;
 	/** Where the pointer is now. */
 	clientY: number;
 	/** The element that scrolls the list. */
@@ -98,16 +102,6 @@ function getScroller( element: HTMLElement ): Element {
 }
 
 /**
- * The top of the content of a list, from the top of the viewport. It moves
- * with the list, and also when the list scrolls itself.
- *
- * @param list The list.
- */
-function contentTop( list: HTMLElement ) {
-	return list.getBoundingClientRect().top - list.scrollTop;
-}
-
-/**
  * Lets users drag the list item of a row to a new position in its list, by
  * pressing a handle and moving the pointer. Works with a mouse, a pen and
  * touch. Escape cancels the drag. Near the top or the bottom edge of its
@@ -116,6 +110,11 @@ function contentTop( list: HTMLElement ) {
  * The other rows make room while the row is dragged, through transforms on
  * their list items. Nothing moves in the DOM until the drop, when
  * `onDrop` updates the order and the dropped row glides into its place.
+ *
+ * Focus follows the platform, as for any press of a button: a mouse press
+ * focuses the handle in most browsers, and a touch press does not. Users of
+ * a keyboard or of assistive technology move rows from the menu of the
+ * handle, which keeps focus on the handle.
  *
  * @param options         The list and the dragged item.
  * @param options.listRef The list whose items are sorted.
@@ -153,21 +152,18 @@ export function useReorderDrag( {
 			return;
 		}
 
-		const { list, items, from, to, setDown, onKeyDown } = sorting;
+		const { list, moved, setDown, onKeyDown } = sorting;
 		list.ownerDocument.defaultView?.cancelAnimationFrame( sorting.frame );
-		// The positions measured when the drag began apply only to the
-		// same rows, in the same order. Rows added, removed or moved by
-		// anything else meanwhile could make the drop move the wrong row.
-		const rows = list.children;
-		const isUnchanged =
-			rows.length === items.length &&
-			items.every( ( element, index ) => rows[ index ] === element );
+		// The rows may have changed since the last move: the drop follows
+		// them as they are now. A row that has left the list drops nothing.
+		const isInList = commit && move( sorting, sorting.clientY );
+		const { from, to } = sorting;
 		// Where the rows are now, including the dragged row under the
 		// pointer, so that they glide from there into their places.
 		const play = prepareReorderAnimation( list );
 
 		// Removed together, so that the other rows do not slide back.
-		for ( const element of items ) {
+		for ( const element of moved ) {
 			element.style.removeProperty( 'transform' );
 		}
 		list.removeAttribute( 'data-sorting' );
@@ -175,15 +171,18 @@ export function useReorderDrag( {
 
 		// Within the same event, so the new order renders before the next
 		// paint, and the row does not jump back to its old place first.
-		if ( commit && isUnchanged && to !== from ) {
-			onDropRef.current( from, to, items.length );
+		if ( isInList && to !== from ) {
+			onDropRef.current( from, to, list.children.length );
 		}
 
 		// The dropped row keeps floating until it lands.
 		play().then( setDown );
 	}
 
-	// A row removed while it is dragged leaves no transforms behind.
+	// A row removed while it is dragged leaves no transforms behind. Only
+	// on unmount: cancelling reads the drag through refs, so the `finish`
+	// of the first render is enough.
+	// eslint-disable-next-line react-hooks/exhaustive-deps
 	useEffect( () => () => finish( false ), [] );
 
 	function start( press: Press ): Sorting | null {
@@ -199,17 +198,10 @@ export function useReorderDrag( {
 		}
 
 		// A row that still glides from an earlier drop is measured where it
-		// rests. The drag starts from where it was on screen when it was
-		// pressed, under the pointer, so the rest of its glide becomes the
-		// start of the drag.
+		// rests. The drag holds it where it was shown when it was pressed,
+		// under the pointer, so the rest of its glide becomes the start of
+		// the drag.
 		settleItems( items );
-		const glide = press.shownTop - item.getBoundingClientRect().top;
-		const listTop = contentTop( list );
-		const rects = items.map( ( element ) =>
-			element.getBoundingClientRect()
-		);
-		const tops = rects.map( ( rect ) => rect.top - listTop );
-		const heights = rects.map( ( rect ) => rect.height );
 		const document = list.ownerDocument;
 
 		const onKeyDown = ( event: KeyboardEvent ) => {
@@ -227,14 +219,12 @@ export function useReorderDrag( {
 
 		return {
 			list,
-			items,
 			item,
 			from,
 			to: from,
-			tops,
-			heights,
-			gap: parseFloat( getComputedStyle( list ).rowGap ) || 0,
-			pointerOffset: press.startY - listTop - glide,
+			grab: press.startY - press.shownTop,
+			offset: 0,
+			moved: new Set(),
 			clientY: press.startY,
 			scroller: getScroller( list ),
 			frame: 0,
@@ -297,29 +287,57 @@ export function useReorderDrag( {
 				Math.sign( depth ) * Math.min( speed, Math.ceil( room ) );
 		}
 
-		move( sorting, clientY );
+		if ( ! move( sorting, clientY ) ) {
+			finish( false );
+			return;
+		}
+
 		sorting.frame = view.requestAnimationFrame( () => follow( sorting ) );
 	}
 
+	/**
+	 * Moves the dragged item to follow the pointer, and makes room for it.
+	 * Reads the rows as they are now.
+	 *
+	 * @param sorting The drag in progress.
+	 * @param clientY Where the pointer is.
+	 * @return Whether the item is still in the list.
+	 */
 	function move( sorting: Sorting, clientY: number ) {
-		const { list, items, from, tops, heights, gap } = sorting;
-		const last = items.length - 1;
-		// From the current top of the content of the list, so that the drag
-		// follows the list when it, or its container, scrolls.
+		const { list, item, moved } = sorting;
+		const items = Array.from( list.children ) as HTMLElement[];
+		const from = items.indexOf( item );
+
+		if ( from === -1 ) {
+			return false;
+		}
+
+		// The layout of the rows, from where the item rests. Layout offsets
+		// leave out transforms, so the rows that make room, and those that
+		// slide to their places, are measured where they rest.
+		const rows = items.map( ( element ) => ( {
+			top: element.offsetTop - item.offsetTop,
+			height: element.offsetHeight,
+		} ) );
+		const last = rows.length - 1;
+		// Where the item rests on screen: where it is shown, less the offset
+		// of the drag. It moves when the list or its container scrolls, and
+		// the item follows the pointer, not the content.
+		const restTop = item.getBoundingClientRect().top - sorting.offset;
 		const offset = clamp(
-			clientY - contentTop( list ) - sorting.pointerOffset,
-			tops[ 0 ] - tops[ from ],
-			tops[ last ] + heights[ last ] - tops[ from ] - heights[ from ]
+			clientY - sorting.grab - restTop,
+			rows[ 0 ].top,
+			rows[ last ].top + rows[ last ].height - rows[ from ].height
 		);
-		const top = tops[ from ] + offset;
-		const bottom = top + heights[ from ];
+		const top = offset;
+		const bottom = top + rows[ from ].height;
 
 		// A row makes room once the leading edge of the dragged row passes
 		// its middle. The edges, and not the middle of the dragged row, so
 		// that the row reaches the ends of the list, where the drag stops.
 		let to = from;
-		items.forEach( ( _, index ) => {
-			const middle = tops[ index ] + heights[ index ] / 2;
+		rows.forEach( ( row, index ) => {
+			const middle = row.top + row.height / 2;
 			if ( index > from && bottom > middle ) {
 				to++;
 			} else if ( index < from && top < middle ) {
@@ -328,7 +346,9 @@ export function useReorderDrag( {
 		} );
 
 		// The rows between the old and the new position make room.
-		const step = heights[ from ] + gap;
+		const step =
+			rows[ from ].height +
+			( parseFloat( getComputedStyle( list ).rowGap ) || 0 );
 		items.forEach( ( element, index ) => {
 			let shift = 0;
 			if ( index === from ) {
@@ -339,22 +359,28 @@ export function useReorderDrag( {
 				shift = step;
 			}
 			element.style.transform = shift ? `translateY(${ shift }px)` : '';
+			moved.add( element );
 		} );
 
-		sorting.to = to;
+		Object.assign( sorting, { from, to, offset } );
+		return true;
 	}
 
 	return {
 		/**
 		 * Whether to ignore a click on the handle: the click that ends a
 		 * drag, or a click from another pointer while a press is in
-		 * progress. A click from the keyboard or from assistive technology,
+		 * progress on any handle of the list. A click from the keyboard or from assistive technology,
 		 * whose `detail` is 0, is never ignored.
 		 *
 		 * @param detail The `detail` of the click event.
 		 */
 		shouldIgnoreClick( detail: number ) {
-			if ( pressRef.current ) {
+			const list = listRef?.current;
+
+			// A press in progress on any handle of the list, such as a drag
+			// with the mouse during a tap with a finger.
+			if ( pressRef.current || ( list && pressedLists.has( list ) ) ) {
 				return true;
 			}
 
@@ -411,7 +437,7 @@ export function useReorderDrag( {
 					press.sorting = start( press );
 
 					if ( ! press.sorting ) {
-						pressRef.current = null;
+						finish( false );
 						return;
 					}
 
@@ -420,7 +446,9 @@ export function useReorderDrag( {
 				}
 
 				press.sorting.clientY = event.clientY;
-				move( press.sorting, event.clientY );
+				if ( ! move( press.sorting, event.clientY ) ) {
+					finish( false );
+				}
 			},
 			onPointerUp( event: PointerEvent< HTMLElement > ) {
 				if ( event.pointerId === pressRef.current?.pointerId ) {

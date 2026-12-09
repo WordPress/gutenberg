@@ -57,7 +57,10 @@ function isMove( from: number, to: number, count: number ) {
 export const ReorderHandle = forwardRef<
 	HTMLButtonElement,
 	ReorderHandleProps
->( function ItemReorderHandle( { className, label, ...props }, ref ) {
+>( function ItemReorderHandle(
+	{ className, label, onMouseDown, ...props },
+	ref
+) {
 	const context = useRowContext( 'ReorderHandle' );
 	const sortable = context?.sortable ?? null;
 
@@ -213,8 +216,13 @@ export const ReorderHandle = forwardRef<
 						}
 					},
 					// The menu opens on the click instead, once it is clear
-					// that the press is not a drag.
-					onMouseDown: ( event ) => event.preventBaseUIHandler(),
+					// that the press is not a drag. Preventing the menu's
+					// own handler would also skip the consumer's, so the
+					// consumer's runs first.
+					onMouseDown: ( event ) => {
+						onMouseDown?.( event );
+						event.preventBaseUIHandler();
+					},
 					onClick: ( event ) => {
 						if ( drag.shouldIgnoreClick( event.detail ) ) {
 							event.preventBaseUIHandler();
