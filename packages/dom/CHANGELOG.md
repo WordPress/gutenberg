@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `isVerticalEdge` and `isHorizontalEdge`: Account for vertical writing modes (`vertical-rl`, `vertical-lr`, `sideways-rl`, `sideways-lr`) so arrow key navigation moves through vertical text instead of leaving the block prematurely.
+
 ### Enhancements
 
 -   `focus.focusable.find` accepts a `Document` as its `context` in its type. The function already supported it ([#88086](https://github.com/WordPress/gutenberg/pull/88086)).
