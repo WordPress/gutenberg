@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useDispatch, useSelect } from '@wordpress/data';
 import PlaylistEdit from '../edit';
 import type { PlaylistAttributes } from '../types';
@@ -287,5 +288,63 @@ describe( 'PlaylistEdit', () => {
 
 		expect( trackClientIds() ).toEqual( [ 'track-1', 'new-track' ] );
 		expect( selectBlock ).toHaveBeenCalledWith( 'new-track' );
+	} );
+
+	describe( 'Order', () => {
+		const tracksTitled = ( ...titles: string[] ) =>
+			titles.map( ( title ) => ( {
+				clientId: title.toLowerCase(),
+				attributes: {
+					src: `https://example.com/${ title }.mp3`,
+					title,
+				},
+			} ) );
+
+		const renderPlaylist = ( attributes: Partial< PlaylistAttributes > ) =>
+			render(
+				<PlaylistEdit
+					attributes={ { ...defaultAttributes, ...attributes } }
+					clientId="playlist-1"
+					insertBlocksAfter={ vi.fn() }
+					isSelected={ false }
+					setAttributes={ vi.fn() }
+					name="core/playlist"
+					context={ {} }
+					className=""
+				/>
+			);
+
+		const orderControl = () =>
+			screen.getByRole( 'combobox', { name: 'Order' } );
+
+		it( 'shows the order when the tracks are in it', () => {
+			trackStore( tracksTitled( 'Apple', 'Zebra' ) );
+
+			renderPlaylist( { order: 'asc' } );
+
+			expect( orderControl() ).toHaveTextContent( 'Ascending' );
+		} );
+
+		it( 'shows a custom order when the tracks are not in the chosen order', () => {
+			trackStore( tracksTitled( 'Zebra', 'Apple', 'Mango' ) );
+
+			renderPlaylist( { order: 'asc' } );
+
+			expect( orderControl() ).toHaveTextContent( 'Custom' );
+		} );
+
+		it( 'sorts the tracks when choosing the order the setting was last set to', async () => {
+			const user = userEvent.setup();
+			trackStore( tracksTitled( 'Zebra', 'Apple' ) );
+
+			renderPlaylist( { order: 'asc' } );
+
+			await user.click( orderControl() );
+			await user.click(
+				await screen.findByRole( 'option', { name: 'Ascending' } )
+			);
+
+			expect( trackClientIds() ).toEqual( [ 'apple', 'zebra' ] );
+		} );
 	} );
 } );

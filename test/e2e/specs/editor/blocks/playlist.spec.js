@@ -102,15 +102,22 @@ test.describe( 'Playlist block', () => {
 			] );
 		} );
 
-		test( 'preserves manual track order when users reselect the current Order', async ( {
+		test( 'shows a Custom order for manually arranged tracks until users choose an Order', async ( {
 			editor,
 			page,
 		} ) => {
+			const playlist = editor.canvas.getByRole( 'document', {
+				name: 'Block: Playlist',
+				exact: true,
+			} );
 			const order = page.getByRole( 'combobox', { name: 'Order' } );
 			const trackTitles = editor.canvas.getByLabel( 'Track title', {
 				exact: true,
 			} );
-			await expect( order ).toHaveText( 'Ascending' );
+
+			// The tracks are not sorted, so no order is shown, even though
+			// the saved order is the default "asc".
+			await expect( order ).toHaveText( 'Custom' );
 			await expect( trackTitles ).toHaveText( [
 				'Beta',
 				'Alpha',
@@ -120,6 +127,23 @@ test.describe( 'Playlist block', () => {
 			await order.click();
 			await page.getByRole( 'option', { name: 'Ascending' } ).click();
 
+			await expect( order ).toHaveText( 'Ascending' );
+			await expect( trackTitles ).toHaveText( [
+				'Alpha',
+				'Beta',
+				'Gamma',
+			] );
+
+			// Moving a track leaves the tracks out of order.
+			await editor.selectBlocks(
+				playlist
+					.getByRole( 'document', { name: 'Block: Playlist track' } )
+					.filter( { hasText: 'Alpha' } )
+			);
+			await editor.clickBlockToolbarButton( 'Move down' );
+			await editor.selectBlocks( playlist );
+
+			await expect( order ).toHaveText( 'Custom' );
 			await expect( trackTitles ).toHaveText( [
 				'Beta',
 				'Alpha',

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { getTrackAttributes } from '../utils';
+import {
+	getTrackAttributes,
+	isSortedByTitle,
+	sortTracksByTitle,
+} from '../utils';
 
 describe( 'Playlist block edit utilities', () => {
 	describe( 'getTrackAttributes', () => {
@@ -161,6 +165,77 @@ describe( 'Playlist block edit utilities', () => {
 
 			expect( result.image ).toBe( 'https://example.com/cover.jpg' );
 			expect( result.imageAlt ).toBe( 'A black and white portrait' );
+		} );
+	} );
+
+	describe( 'sortTracksByTitle', () => {
+		const tracks = [ 'Mango', 'Apple', 'Zebra' ].map( ( title ) => ( {
+			attributes: { title },
+		} ) );
+		const titles = ( sorted: typeof tracks ) =>
+			sorted.map( ( track ) => track.attributes.title );
+
+		it( 'sorts tracks from A to Z', () => {
+			expect( titles( sortTracksByTitle( tracks, 'asc' ) ) ).toEqual( [
+				'Apple',
+				'Mango',
+				'Zebra',
+			] );
+		} );
+
+		it( 'sorts tracks from Z to A', () => {
+			expect( titles( sortTracksByTitle( tracks, 'desc' ) ) ).toEqual( [
+				'Zebra',
+				'Mango',
+				'Apple',
+			] );
+		} );
+
+		it( 'leaves the original tracks unchanged', () => {
+			sortTracksByTitle( tracks, 'asc' );
+
+			expect( titles( tracks ) ).toEqual( [ 'Mango', 'Apple', 'Zebra' ] );
+		} );
+	} );
+
+	describe( 'isSortedByTitle', () => {
+		const withTitles = ( ...titles: ( string | undefined )[] ) =>
+			titles.map( ( title ) => ( { attributes: { title } } ) );
+
+		it( 'matches tracks in that order', () => {
+			expect( isSortedByTitle( withTitles( 'A', 'B' ), 'asc' ) ).toBe(
+				true
+			);
+			expect( isSortedByTitle( withTitles( 'B', 'A' ), 'desc' ) ).toBe(
+				true
+			);
+		} );
+
+		it( 'does not match tracks in another order', () => {
+			expect( isSortedByTitle( withTitles( 'B', 'A' ), 'asc' ) ).toBe(
+				false
+			);
+			expect(
+				isSortedByTitle( withTitles( 'A', 'C', 'B' ), 'desc' )
+			).toBe( false );
+		} );
+
+		it( 'matches either order when the order cannot be told', () => {
+			for ( const order of [ 'asc', 'desc' ] ) {
+				expect( isSortedByTitle( [], order ) ).toBe( true );
+				expect( isSortedByTitle( withTitles( 'A' ), order ) ).toBe(
+					true
+				);
+				expect( isSortedByTitle( withTitles( 'A', 'A' ), order ) ).toBe(
+					true
+				);
+			}
+		} );
+
+		it( 'treats a missing title as empty', () => {
+			expect(
+				isSortedByTitle( withTitles( undefined, 'A' ), 'asc' )
+			).toBe( true );
 		} );
 	} );
 } );

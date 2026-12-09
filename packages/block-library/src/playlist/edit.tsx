@@ -30,7 +30,11 @@ import { Caption } from '../utils/caption';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import { WaveformPlayer } from '../utils/waveform-player';
 import { PlaylistContext } from './context';
-import { getTrackAttributes } from './utils';
+import {
+	getTrackAttributes,
+	isSortedByTitle,
+	sortTracksByTitle,
+} from './utils';
 import type {
 	MediaTrack,
 	PlaylistAttributes,
@@ -97,9 +101,6 @@ const PlaylistEdit = ( {
 		waveformBackgroundColor,
 		waveformBackgroundGradient,
 	} = attributes;
-	const selectedOrderItem =
-		ORDER_ITEMS.find( ( item ) => item.value === order ) ??
-		ORDER_ITEMS[ 0 ];
 
 	const blockProps = useBlockProps();
 	const waveformPanelId = `${ clientId }-waveform`;
@@ -155,6 +156,12 @@ const PlaylistEdit = ( {
 		},
 		[ clientId ]
 	);
+
+	// Choosing an order sorts the tracks once, and tracks can be added or
+	// moved afterwards. Only show the order while the tracks are still in it.
+	const selectedOrderItem = isSortedByTitle( innerBlockTracks, order )
+		? ( ORDER_ITEMS.find( ( item ) => item.value === order ) ?? null )
+		: null;
 
 	// Create a list of tracks from the inner blocks,
 	// but skip blocks that do not have a source, such as the media placeholder.
@@ -343,15 +350,10 @@ const PlaylistEdit = ( {
 
 	const onChangeOrder = useCallback(
 		( trackOrder: string ) => {
-			const sortedBlocks = innerBlockTracks.toSorted( ( a, b ) => {
-				const titleA = a.attributes.title || '';
-				const titleB = b.attributes.title || '';
-
-				if ( trackOrder === 'asc' ) {
-					return titleA.localeCompare( titleB );
-				}
-				return titleB.localeCompare( titleA );
-			} );
+			const sortedBlocks = sortTracksByTitle(
+				innerBlockTracks,
+				trackOrder
+			);
 			replaceInnerBlocks( clientId, sortedBlocks );
 			setCurrentTrackClientId( sortedBlocks[ 0 ]?.clientId ?? null );
 			setAttributes( {
@@ -677,6 +679,10 @@ const PlaylistEdit = ( {
 						<SelectControl
 							label={ __( 'Order' ) }
 							value={ selectedOrderItem }
+							placeholder={ _x(
+								'Custom',
+								'playlist track order'
+							) }
 							items={ ORDER_ITEMS }
 							onValueChange={ ( item ) => {
 								if ( item && item !== selectedOrderItem ) {
