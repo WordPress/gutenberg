@@ -1,6 +1,6 @@
 /* eslint no-console: [ 'error', { allow: [ 'error' ] } ] */
 const fs = require( 'node:fs' );
-const path = require( 'path' );
+const path = require( 'node:path' );
 const { join, resolve, sep } = path;
 const { pascalCase } = require( 'change-case' );
 
