@@ -102,6 +102,25 @@ export function useFocusFirstElement( {
 		// A rendered block's document has a window with a selection.
 		const selection = ownerDocument.defaultView!.getSelection()!;
 		const { clientId: selectionClientId, offset } = getSelectionStart();
+
+		// A caret the store holds in this block, such as one an undo or a
+		// redo restores, goes back where it was: the field applies it itself
+		// when it takes focus, and placing a caret at the start would
+		// replace it. An edge position of -1 still wins over a leftover
+		// caret, as below.
+		if (
+			initialPosition === 0 &&
+			offset !== undefined &&
+			selectionClientId === clientId &&
+			target.isContentEditable &&
+			! (
+				activeElement?.isContentEditable &&
+				activeElement.contains( target )
+			)
+		) {
+			target.focus();
+			return;
+		}
 		const hasCaret =
 			activeElement?.isContentEditable &&
 			activeElement.contains( target ) &&
