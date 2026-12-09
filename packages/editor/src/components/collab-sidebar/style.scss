@@ -42,8 +42,8 @@
 		&.is-unseen:not(:hover, :focus-within)::after {
 			content: "";
 			position: absolute;
-			top: $grid-unit-05;
-			right: $grid-unit-05;
+			inset-block-start: $grid-unit-05;
+			inset-inline-end: $grid-unit-05;
 			@include unseen-dot;
 		}
 	}
