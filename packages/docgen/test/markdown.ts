@@ -28,6 +28,49 @@ describe( 'Markdown output', () => {
 		expect( readFileSync( doc, 'utf8' ) ).toContain( 'See [guide].' );
 	} );
 
+	it.each( [
+		[ 'standalone', {}, '' ],
+		[ '--to-section', { toSection: 'API' }, '## API\n' ],
+		[
+			'--to-token',
+			{ toToken: true, useToken: 'api' },
+			'<!-- START TOKEN(api) -->\n<!-- END TOKEN(api) -->\n',
+		],
+	] )(
+		'resolves references across descriptions with %s',
+		( _, options, initial ) => {
+			dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
+			const doc = join( dir, 'README.md' );
+			writeFileSync( doc, initial );
+			const symbols = [
+				{
+					name: 'a',
+					description: 'See [guide] and [literal].',
+					tags: [],
+				},
+				{ name: 'b', description: '[guide]: /guide', tags: [] },
+			];
+			const generate = () =>
+				markdown(
+					{ ...options, output: doc },
+					dir,
+					doc,
+					symbols,
+					null
+				);
+
+			generate();
+			const first = readFileSync( doc, 'utf8' );
+			expect( first ).toContain( 'See [guide] and \\[literal].' );
+			expect( first.match( /^\[guide\]: .*$/gm ) ).toEqual( [
+				'[guide]: /guide',
+			] );
+
+			generate();
+			expect( readFileSync( doc, 'utf8' ) ).toBe( first );
+		}
+	);
+
 	it( 'preserves seven hashes when replacing a level-six section', () => {
 		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
 		const doc = join( dir, 'README.md' );
