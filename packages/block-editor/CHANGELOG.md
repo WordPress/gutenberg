@@ -9,6 +9,7 @@
 
 ### Enhancements
 
+-   Allow `useBlockEditingMode` and `setBlockEditingMode` to disable a block without disabling its inner blocks using `{ inherited: false }` ([#87866](https://github.com/WordPress/gutenberg/pull/87866)).
 -   Block drag chip and canvas stop hint: Use the theme's surface, text, and stroke colors instead of fixed dark colors ([#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 -   Block toolbar: Paint the floating toolbar and parent selector with the `Menu` popup surface, and separate groups with inset hairlines. The docked toolbar stays a flat bar. Toolbar popovers, including the link popover, no longer opt into the high-contrast `toolbar` variant. This is the alternative to the menu variant proposed in #83850 ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
 
@@ -40,7 +41,6 @@
 
 ### Enhancements
 
--   Allow `useBlockEditingMode` and `setBlockEditingMode` to disable a block without disabling its inner blocks using `{ inherited: false }` ([#87866](https://github.com/WordPress/gutenberg/pull/87866)).
 -   Use theme colors for inserter tiles, pattern previews, inspector panels, the tabbed sidebar, the List View hover state, and the block toolbar surface and icon ([#87426](https://github.com/WordPress/gutenberg/pull/87426)).
 -   List View: Mount a row's Options menu on first hover or focus. A custom `blockSettingsMenu` must render its toggle on its first render ([#87265](https://github.com/WordPress/gutenberg/pull/87265)).
 -   List View: Keep only the first and last rows of the whole list mounted outside the render window, not those of every expanded branch ([#87266](https://github.com/WordPress/gutenberg/pull/87266)).
