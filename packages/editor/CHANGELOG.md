@@ -9,12 +9,15 @@
 
 ### Bug Fixes
 
+-   Preview menu: Allow turning responsive styles on or off when Desktop is selected ([#87932](https://github.com/WordPress/gutenberg/pull/87932)).
+-   `mediaUpload`: Call the `onSuccess` callback once all uploads in a batch settle, instead of forwarding the unsupported option to `uploadMedia()` ([#88292](https://github.com/WordPress/gutenberg/pull/88292)).
 -   Site editor Styles panel: Keep previewing the selected revision after a reload, and after the Style Book is turned off ([#88232](https://github.com/WordPress/gutenberg/pull/88232)).
 -   Notes: Pass `'info'` instead of `'snackbar'` as the notice status in `createNotice` snackbar calls ([#88149](https://github.com/WordPress/gutenberg/pull/88149)).
 -   Block Visibility: Don't crash the Blocks preferences panel when the `allowedBlockTypes` setting is `false` ([#88141](https://github.com/WordPress/gutenberg/pull/88141)).
 -   Mirror the slide animations of the header back button and the document bar in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).
 -   Collaborators overlay: Stop the pulse on a collaborator's caret and avatar after jumping to them when reduced motion is on, and restore the white inner ring on the outline of a block a collaborator selects ([#87862](https://github.com/WordPress/gutenberg/pull/87862)).
 -   Document Bar: Don't report the document as not found while its request is running ([#88055](https://github.com/WordPress/gutenberg/pull/88055)).
+-   Preferences: In the Blocks tab, keep the focused block or search field visible below the sticky category title and hidden blocks count ([#88318](https://github.com/WordPress/gutenberg/pull/88318)).
 
 ### Internal
 
