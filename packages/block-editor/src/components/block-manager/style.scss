@@ -5,8 +5,10 @@
 // area sets these properties to the height they cover.
 $obscured-top: var(--wp-block-editor-block-manager-obscured-top, 0px);
 $obscured-bottom: var(--wp-block-editor-block-manager-obscured-bottom, 0px);
-// Vertical padding, one line of checkbox and label, and the bottom border. A
-// title that wraps to two lines is taller, and can cover the top of the item.
+// The sizes below assume titles and labels that fit on one line. Wrapped text
+// makes a title or item taller, so a sticky element can cover part of the item,
+// but not its checkbox.
+// Vertical padding, one line of checkbox and label, and the bottom border.
 $category-title-height: 2 * $grid-unit-20 + 16px + $border-width;
 // Space between the edge of a block item and its checkbox.
 $checklist-item-checkbox-inset: $grid-unit-15;
