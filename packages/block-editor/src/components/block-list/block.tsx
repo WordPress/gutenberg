@@ -721,6 +721,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				getSettings,
 				getEditedContentOnlySection,
 				getBlockEditingMode,
+				getInheritedBlockEditingMode,
 				getBlockName,
 				isFirstMultiSelectedBlock,
 				getMultiSelectedBlockClientIds,
@@ -800,6 +801,9 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				isMultiSelected,
 				blockEditingMode,
 				isEditingDisabled: blockEditingMode === 'disabled',
+				isEditingDisabledNonInherited:
+					blockEditingMode === 'disabled' &&
+					getInheritedBlockEditingMode( clientId ) !== 'disabled',
 			};
 
 			// When in preview mode, we can avoid a lot of selection and
@@ -959,6 +963,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isWithinSectionBlock,
 		isSelectionWithinCurrentSection,
 		isEditingDisabled,
+		isEditingDisabledNonInherited,
 		hasEditableOutline,
 		className,
 		defaultClassName,
@@ -1000,6 +1005,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isWithinSectionBlock,
 		isSelectionWithinCurrentSection,
 		isEditingDisabled,
+		isEditingDisabledNonInherited,
 		hasEditableOutline,
 		isEditingContentOnlySection,
 		defaultClassName,

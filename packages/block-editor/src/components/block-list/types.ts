@@ -51,6 +51,7 @@ export interface PrivateBlockContextValue {
 	isWithinSectionBlock?: boolean;
 	isSelectionWithinCurrentSection?: boolean;
 	isEditingDisabled?: boolean;
+	isEditingDisabledNonInherited?: boolean;
 	hasEditableOutline?: boolean;
 	isEditingContentOnlySection?: boolean;
 	defaultClassName?: string;

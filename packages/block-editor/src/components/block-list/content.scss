@@ -148,10 +148,11 @@ _::-webkit-full-page-media, _:future, :root [data-has-multi-selection="true"] .b
 		pointer-events: none;
 	}
 
-	// An unselectable wrapper may still host an editable inner block list.
-	&.is-editing-disabled:not([inert]).block-editor-block-list__layout,
-	&.is-editing-disabled:not([inert]) > .block-editor-block-list__layout,
-	&.is-editing-disabled:not([inert]) > .block-editor-inner-blocks > .block-editor-block-list__layout {
+	// A disabled wrapper can still host an interactive inner list.
+	// Keep clicks passing through disabled structure in content-only patterns.
+	&.is-editing-disabled-non-inherited.block-editor-block-list__layout,
+	&.is-editing-disabled-non-inherited > .block-editor-block-list__layout,
+	&.is-editing-disabled-non-inherited > .block-editor-inner-blocks > .block-editor-block-list__layout {
 		pointer-events: auto;
 	}
 
