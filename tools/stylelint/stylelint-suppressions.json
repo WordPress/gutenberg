@@ -999,11 +999,6 @@
 			"count": 2
 		}
 	},
-	"packages/block-editor/src/components/tabbed-sidebar/style.scss": {
-		"logical-css/require-logical-properties": {
-			"count": 1
-		}
-	},
 	"packages/block-editor/src/components/spacing-sizes-control/style.scss": {
 		"logical-css/require-logical-properties": {
 			"count": 1
