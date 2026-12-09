@@ -221,13 +221,15 @@ export function useManualGridDrop( gridClientId: string, numColumns: number ) {
 		} );
 		if ( isUnstacking ) {
 			// Looked up when needed, as only editors with notices show it.
-			registry.dispatch( noticesStore ).createInfoNotice(
-				__( 'Stack on mobile turned off for this grid.' ),
-				{
-					type: 'snackbar',
-					id: 'block-editor/grid-unstacked-on-mobile',
-				}
-			);
+			registry
+				.dispatch( noticesStore )
+				.createInfoNotice(
+					__( 'Stack on mobile turned off for this grid.' ),
+					{
+						type: 'snackbar',
+						id: 'block-editor/grid-unstacked-on-mobile',
+					}
+				);
 		}
 	};
 }
