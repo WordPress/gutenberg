@@ -549,7 +549,14 @@ const getGlobalStylesOpenRevisionsCommands = () =>
 					callback: ( { close } ) => {
 						close();
 
-						if ( isSiteEditor ) {
+						if ( window.__experimentalExtensibleSiteEditor ) {
+							// This site editor's router only reads `p`, so
+							// `section` goes inside it.
+							document.location = addQueryArgs(
+								getSiteEditorPage(),
+								{ p: '/styles?section=/revisions' }
+							);
+						} else if ( isSiteEditor ) {
 							history.navigate( '/styles?section=/revisions' );
 						} else {
 							document.location = addQueryArgs(
