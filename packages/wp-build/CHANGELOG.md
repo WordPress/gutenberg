@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Add the `ABSPATH` guard to the generated `*.asset.php` files, so they pass Plugin Check ([#88369](https://github.com/WordPress/gutenberg/pull/88369)).
+
 ## 0.29.0 (2026-12-02)
 
 ### New Features
