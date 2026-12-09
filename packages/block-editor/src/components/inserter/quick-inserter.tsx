@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useState, useEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Button, SearchControl } from '@wordpress/components';
+import { Button as WCButton, SearchControl } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import InserterSearchResults from './search-results';
 import useInsertionPoint from './hooks/use-insertion-point';
@@ -108,7 +108,7 @@ export default function QuickInserter( {
 				/>
 				{ setInserterIsOpened && (
 					<div className="block-editor-inserter__quick-inserter-expand">
-						<Button
+						<WCButton
 							className="block-editor-inserter__quick-inserter-expand-toggle"
 							__next40pxDefaultSize
 							variant="secondary"
@@ -118,7 +118,7 @@ export default function QuickInserter( {
 							) }
 						>
 							{ __( 'Browse all' ) }
-						</Button>
+						</WCButton>
 					</div>
 				) }
 			</div>

@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 
 /**
@@ -32,20 +32,20 @@ export default function DetachConfirmation( {
 						) }
 			</p>
 			<div className="block-editor-inserter__media-panel-detach-actions">
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					variant="tertiary"
 					onClick={ onCancel }
 				>
 					{ __( 'Cancel' ) }
-				</Button>
-				<Button
+				</WCButton>
+				<WCButton
 					__next40pxDefaultSize
 					variant="primary"
 					onClick={ onConfirm }
 				>
 					{ __( 'Detach' ) }
-				</Button>
+				</WCButton>
 			</div>
 		</>
 	);

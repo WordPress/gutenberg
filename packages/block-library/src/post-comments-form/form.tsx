@@ -5,7 +5,7 @@ import {
 	store as blockEditorStore,
 	__experimentalGetElementClassName,
 } from '@wordpress/block-editor';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
 import { useEntityProp, store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
@@ -89,7 +89,7 @@ const CommentsForm = ( {
 	if ( ! isSiteEditor && 'open' !== commentStatus ) {
 		if ( 'closed' === commentStatus ) {
 			const actions = [
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					key="enableComments"
 					onClick={ () => setCommentStatus( 'open' ) }
@@ -99,7 +99,7 @@ const CommentsForm = ( {
 						'Enable comments',
 						'action that affects the current post'
 					) }
-				</Button>,
+				</WCButton>,
 			];
 			return (
 				<Warning actions={ actions }>
