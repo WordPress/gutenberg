@@ -15,7 +15,7 @@ export { metadata, name };
 export const settings: BlockModule< MoreAttributes >[ 'settings' ] = {
 	icon,
 	example: {},
-	__experimentalLabel( attributes, { context } ) {
+	label( attributes, { context } ) {
 		const customName = (
 			attributes?.metadata as { name?: string } | undefined
 		 )?.name;
