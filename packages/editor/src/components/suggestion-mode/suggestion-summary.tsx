@@ -60,7 +60,7 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Matches the note card's own "Show more" toggle.
-	Button as UIButton,
+	Button,
 	Stack,
 	Text,
 } from '@wordpress/ui';
@@ -1384,7 +1384,7 @@ export default function SuggestionSummary( {
 				) ) }
 			</Stack>
 			{ isTruncated && (
-				<UIButton
+				<Button
 					className="editor-collab-sidebar-panel__show-more-button"
 					variant="unstyled"
 					size="small"
@@ -1401,7 +1401,7 @@ export default function SuggestionSummary( {
 					} }
 				>
 					{ isExpanded ? __( 'Show less' ) : __( 'Show more' ) }
-				</UIButton>
+				</Button>
 			) }
 		</Stack>
 	);
