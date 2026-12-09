@@ -163,5 +163,83 @@ describe( 'Link', () => {
 				} )
 			).toHaveAttribute( 'target', 'wp-preview-123' );
 		} );
+
+		it.each( [ '_self', '_parent', '_top', '_SELF' ] )(
+			'lets target="%s" remove the new tab notice',
+			( target ) => {
+				render(
+					<Link
+						href="https://example.com"
+						target={ target }
+						openInNewTab
+					>
+						Docs
+					</Link>
+				);
+
+				expect(
+					screen.getByRole( 'link', { name: 'Docs' } )
+				).toHaveAttribute( 'target', target );
+				expect(
+					screen.queryByLabelText( '(opens in a new tab)' )
+				).not.toBeInTheDocument();
+			}
+		);
+
+		it( 'describes a link named with aria-label as opening in a new tab', () => {
+			render(
+				<Link
+					href="https://example.com"
+					aria-label="WordPress docs"
+					aria-describedby="extra"
+					openInNewTab
+				>
+					Docs
+				</Link>
+			);
+			render( <p id="extra">Read the handbook.</p> );
+
+			expect(
+				screen.getByRole( 'link', {
+					name: 'WordPress docs',
+					// TODO: jsdom-only description; browsers separate the notice with a space.
+					description: 'Read the handbook. (opens in a new tab)',
+				} )
+			).toBeVisible();
+		} );
+
+		it( 'describes a link named with aria-labelledby as opening in a new tab', () => {
+			render(
+				<>
+					<span id="name">WordPress docs</span>
+					<Link
+						href="https://example.com"
+						aria-labelledby="name"
+						openInNewTab
+					>
+						Docs
+					</Link>
+				</>
+			);
+
+			expect(
+				screen.getByRole( 'link', {
+					name: 'WordPress docs',
+					description: '(opens in a new tab)',
+				} )
+			).toBeVisible();
+		} );
+
+		it( 'does not describe a link without an explicit name', () => {
+			render(
+				<Link href="https://example.com" openInNewTab>
+					Docs
+				</Link>
+			);
+
+			expect( screen.getByRole( 'link' ) ).not.toHaveAttribute(
+				'aria-describedby'
+			);
+		} );
 	} );
 } );
