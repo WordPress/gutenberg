@@ -1,3 +1,6 @@
+@use "@wordpress/base-styles/colors" as *;
+@use "@wordpress/base-styles/variables" as *;
+
 .block-editor-block-list__block[data-type="core/more"] {
 	max-width: 100%;
 	text-align: center;
@@ -13,10 +16,10 @@
 	// Label
 	.rich-text {
 		position: relative;
-		font-size: $default-font-size;
+		font-size: var(--wpds-typography-font-size-md);
 		text-transform: uppercase;
-		font-weight: 600;
-		font-family: $default-font;
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+		font-family: var(--wpds-typography-font-family-body);
 		color: $gray-700;
 		display: inline-flex;
 		white-space: nowrap;
