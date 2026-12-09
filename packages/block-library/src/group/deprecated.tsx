@@ -127,7 +127,7 @@ const deprecated: BlockDeprecation<
 					},
 				} as GroupAttributes;
 			}
-			return attributes as GroupAttributes;
+			return undefined;
 		},
 	},
 	// Version of the block with the double div.

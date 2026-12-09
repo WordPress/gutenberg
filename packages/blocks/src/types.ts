@@ -768,13 +768,14 @@ export interface BlockDeprecation<
 	isEligible?: ( attributes: OldAttributes, innerBlocks: Block[] ) => boolean;
 	/**
 	 * A function which, given the old attributes and inner blocks,
-	 * returns either the new attributes or a tuple of
-	 * [attributes, innerBlocks] compatible with the block.
+	 * returns either the new attributes, a tuple of
+	 * [attributes, innerBlocks] compatible with the block, or undefined
+	 * to retain the parsed attributes unchanged.
 	 */
 	migrate?: (
 		attributes: OldAttributes,
 		innerBlocks: Block[]
-	) => NewAttributes | [ NewAttributes, Block[] ];
+	) => NewAttributes | [ NewAttributes, Block[] ] | undefined;
 	/**
 	 * The block API version.
 	 */
