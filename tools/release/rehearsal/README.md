@@ -1,0 +1,70 @@
+# npm release rehearsal harness
+
+This directory is for testing only. It lives on the `test/npm-release-rehearsal` branch and is never merged. Implementation pull requests that change npm publishing add it in a final `Testing only` commit and revert it before merge. See <https://github.com/WordPress/gutenberg/issues/88334>.
+
+The harness runs the release CLI (`tools/release/cli.js`) with real npm and Git commands against a local npm registry and a local bare Git remote. It records what the CLI did: versions, commits, tags, uploaded archives, dist-tags, consumer installs and the final registry and Git state. It uses only the Node.js standard library.
+
+## Usage
+
+```sh
+node tools/release/rehearsal/run.mts [options]
+node tools/release/rehearsal/compare.mts <run A> <run B> [--scenario name]... [--out file]
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--scenario <names>` | all | Comma-separated scenarios to run. `--list` prints them. |
+| `--cli-ref <ref>` | `HEAD` | Commit of the release CLI under test. |
+| `--ref <branch>=<ref>` | `origin/<branch>` | Source commit for a remote branch. Repeatable. The remote gets `trunk`, `wp/next`, `wp/latest`, `wp/7.2`, `wp/7.1` and the plugin release branch named by trunk's version. |
+| `--time <ISO time>` | next whole hour after the newest source commit | Fixed UTC time for the CLI clock, Git dates and the registry. |
+| `--root <dir>` | `$TMPDIR/gutenberg-npm-release-rehearsal` | Holds runs, the registry snapshot and downloaded Node.js. |
+| `--run-id <id>` | current UTC time | Run directory name under `<root>/runs`. |
+| `--port <port>` | `48730` | Registry port. Compared runs need the same port, because the URL can appear in lockfiles. |
+| `--offline` | off | Fail on any registry read missing from the snapshot. |
+
+Each run writes `run.json` and `report.md` to its run directory. `run.json` lists every command the harness ran, with exit status and duration. Each step's CLI output is in `scenarios/<name>/step-<n>/cli.log`, and each uploaded archive's manifest and file list is in `scenarios/<name>/artifacts/`.
+
+A full run takes hours: every step installs and builds a publishing checkout. Run single scenarios while developing.
+
+To compare a replacement CLI with the Lerna baseline, run both with the same `--time`, `--ref` values, `--port` and `--root`, and different `--cli-ref` values, then run `compare.mts` on the two run directories.
+
+## Isolation
+
+- **Registry.** `lib/registry.mts` serves `http://127.0.0.1:<port>/`. It accepts writes only with the test token. Reads it cannot answer from local state go to `https://registry.npmjs.org` as GET requests and are saved under `<root>/snapshot`. Later runs read the snapshot first, so runs that share a root see the same data. Versions published after the fixed time are hidden. `--offline` turns any snapshot miss into an error.
+- **Git.** Each scenario gets a bare remote whose objects come from the source repository through Git alternates. The harness seeds its refs from the source commits, adds input commits with Git plumbing and never writes to the source repository. A `pre-receive` hook logs each pushed ref and rejects the pushes a scenario's rules name.
+- **Processes.** Child processes get an empty `HOME`, a Git config without system or global settings, `CI=true`, `TZ=UTC`, and a `PATH` with the harness's Node.js and npm, Git and system directories. npm reads the registry and token from `NPM_CONFIG_USERCONFIG` and `NODE_AUTH_TOKEN`, as actions/setup-node configures them. No host credentials or npm config reach them.
+- **Toolchain.** The harness downloads the newest Node.js release in the CLI checkout's `.nvmrc` series that existed at the fixed time, checks its SHA-256 against `SHASUMS256.txt`, and installs npm into the run directory the way `.github/setup-npm` does: `devEngines.packageManager.version` with `>=` replaced by `^`, resolved through the registry snapshot.
+- **Clock.** The CLI runs with `node --import freeze-clock.mts`, which fixes `Date` in the CLI process only. `GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE` fix commit and tag dates. npm, Lerna and the build use the real clock.
+
+The publishing checkout is created the way the publish workflow's `actions/checkout` steps create it: `trunk` at depth 1, or `wp/X.Y` at depth 999. The CLI checkout is a shared clone at `--cli-ref` installed with `npm ci`.
+
+## Scenarios
+
+`lib/scenarios.mts` defines them. A step after the first starts from a fresh publishing checkout, as a workflow rerun does. Every bugfix and WordPress scenario except `already-tagged-head` first commits a comment to `packages/escape-html/src/index.ts` and a `Bug Fixes` entry to its changelog, to trunk and to the publishing branch, as when a fix merged to trunk is cherry-picked.
+
+| Scenario | Route | What it covers |
+| --- | --- | --- |
+| `development` | `npm-next` | Development release from trunk. The recovery scenarios use the bugfix route, which releases stable versions. |
+| `stable` | `npm-latest --semver minor` | Stable release with both backports. |
+| `bugfix` | `npm-bugfix` | Bugfix release on `wp/latest`. |
+| `wp-7.2`, `wp-7.1` | `npm-wp` | WordPress releases with each branch's own Lerna and build. |
+| `already-tagged-head` | `npm-bugfix` | HEAD is the previous version commit. |
+| `no-reachable-tag` | `npm-bugfix` | The remote has no release tags. |
+| `partial-publish-resume` | `npm-bugfix` | Uploads fail after 10 packages; a rerun resumes. |
+| `lost-response` | `npm-bugfix` | The registry stores an upload and closes the connection without a response. |
+| `git-metadata-branch` | `npm-bugfix` | The version commit push is rejected after npm publication; a rerun pushes it. |
+| `git-metadata-tags` | `npm-bugfix` | Package tag pushes are rejected after npm publication; a rerun pushes them. |
+| `interrupted-backport` | `npm-latest` | The trunk backport push is rejected; a rerun finishes. |
+| `interrupted-cleanup` | `npm-bugfix` | Deleting the prepared release refs is rejected; a rerun finishes. |
+| `identity-conflict` | `npm-bugfix` | The registry already has a version the release prepares, from another commit. |
+| `cancel-before-upload` | | Cancelling a prepared release. Not run against a CLI without a cancel command. |
+
+Checks after a successful release confirm the release contract: one version commit, the same package set in tags and uploads, `gitHead` equal to the version commit, the route's dist-tag on every uploaded version, the version commit on the publishing branch, backports where the route makes them, and no prepared release refs left. A failed check is a finding about the CLI under test.
+
+Consumer checks install `@wordpress/escape-html`, `@wordpress/hooks`, `@wordpress/i18n` and `@wordpress/element` from the fixture into empty projects when the release includes them, then `require` and `import` each package, check its declared types file and look for `file:` dependencies.
+
+## Tests
+
+```sh
+npm run test:unit -- tools/release/rehearsal/test
+```
