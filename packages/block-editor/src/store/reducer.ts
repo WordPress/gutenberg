@@ -1680,7 +1680,7 @@ export function selection(
 			return nextSelection;
 		case 'RESET_BLOCKS':
 			if ( state.selectionClientIds ) {
-				// Keep the selected client IDs for withSelectionReconciliation to check against
+				// Keep the selected client IDs for withOrderedBlockSelection to check against
 				// the updated blocks, including blocks nested inside action.blocks.
 				return state;
 			}
@@ -1712,7 +1712,7 @@ export function selection(
 			break;
 		case 'REMOVE_BLOCKS':
 			if ( state.selectionClientIds ) {
-				// withSelectionReconciliation removes client IDs for deleted blocks, including
+				// withOrderedBlockSelection removes client IDs for deleted blocks, including
 				// blocks deleted along with their parent.
 				return state;
 			}
@@ -1722,7 +1722,7 @@ export function selection(
 				break;
 			}
 			// Select the replacement blocks in place of the replaced blocks.
-			// withSelectionReconciliation can remove deleted IDs, but cannot determine
+			// withOrderedBlockSelection can remove deleted IDs, but cannot determine
 			// which new blocks replace selected blocks from the updated tree alone.
 			if (
 				! action.clientIds.some( ( id ) =>
@@ -3602,7 +3602,7 @@ function withAutomaticChangeReset( reducer: Reducer< State > ) {
  * @param reducer Original state reducer.
  * @return Reducer that also updates the selected client IDs and selection start/end.
  */
-function withSelectionReconciliation(
+function withOrderedBlockSelection(
 	reducer: Reducer< State >
 ): Reducer< State > {
 	return ( state, action ) => {
@@ -3661,6 +3661,6 @@ function withSelectionReconciliation(
 
 export default pipe(
 	withDerivedBlockEditingModes,
-	withSelectionReconciliation,
+	withOrderedBlockSelection,
 	withAutomaticChangeReset
 )( combinedReducers ) as Reducer< State >;
