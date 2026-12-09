@@ -29,6 +29,44 @@ describe( 'Markdown output', () => {
 	} );
 
 	it.each( [
+		[ '--to-section', { toSection: 'API' } ],
+		[ '--to-token', { toToken: true, useToken: 'api' } ],
+	] )( 'keeps escaped reference labels with %s', ( _, options ) => {
+		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
+		const doc = join( dir, 'README.md' );
+		writeFileSync(
+			doc,
+			[
+				'## API',
+				'<!-- START TOKEN(api) -->',
+				'<!-- END TOKEN(api) -->',
+				'## Links',
+				String.raw`[a\]]: /guide`,
+				'[a]: /another-guide',
+			].join( '\n\n' ) + '\n'
+		);
+
+		const description = String.raw`See [a\]] and [a].`;
+		const generate = () =>
+			markdown(
+				{ ...options, output: doc },
+				dir,
+				doc,
+				[ { name: 'a', description, tags: [] } ],
+				null
+			);
+
+		generate();
+		const first = readFileSync( doc, 'utf8' );
+		expect( first ).toContain( description );
+		expect( first ).toContain( String.raw`[a\]]: /guide` );
+		expect( first ).toContain( '[a]: /another-guide' );
+
+		generate();
+		expect( readFileSync( doc, 'utf8' ) ).toBe( first );
+	} );
+
+	it.each( [
 		[ 'standalone', {}, '' ],
 		[ '--to-section', { toSection: 'API' }, '## API\n' ],
 		[
