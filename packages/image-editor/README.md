@@ -106,8 +106,8 @@ The canvas the person edits the image on. It fills its parent, so render it insi
 -   `showDimming`: dim the image outside the crop area. Defaults to `true`.
 -   `showDimensions`: show the crop size in pixels while resizing. Defaults to `true`.
 -   `freeformCrop`: show resize handles so the crop area can be resized and moved. Defaults to `true`. When `false`, the crop area is fixed and centred, and the image pans and zooms under it.
--   `allowRotation`: let the R key rotate the image a quarter turn. Defaults to `true`. Set it to `false` in an editor that only crops; the controller's rotation methods still work.
--   `allowFlip`: let the H and V keys flip the image. Defaults to `true`. Set it to `false` in an editor that only crops; the controller's flip methods still work.
+-   `allowRotation`: let the R key rotate the image a quarter turn. Defaults to `true`. The controller's rotation methods work either way.
+-   `allowFlip`: let the H and V keys flip the image. Defaults to `true`. The controller's flip methods work either way.
 -   `focusOnMount`: focus the crop area when it mounts. Defaults to `false`.
 -   `disabled`: ignore all crop interaction, for example while saving, so the edit cannot change after saving starts. A gesture already in progress is cancelled. Defaults to `false`.
 -   `onImageLoaded( size )`: called with the image's natural size when the image loads.
@@ -120,7 +120,7 @@ The canvas the person edits the image on. It fills its parent, so render it insi
 
 React hook that returns the editor's controller. Pass the current state and a function that stores the next one. `onChange( nextState, { isEdit } )` gets `isEdit: false` for changes the person did not make, such as an image loading or the crop being refitted after a window resize, which usually should not get an undo entry.
 
-`minCropSize` is optional: the smallest crop in source pixels, as `{ width, height }`, measured along the view like `getOutputSize`. The resize handles stop there, and zooming in stops where the crop would capture fewer pixels, whether by wheel, pinch, the keyboard or `setZoom`. The editor's own floor for grabbable handles still applies, so the larger of the two wins. A minimum larger than the image is read as the image's size. A crop set with `setCropRect` or in a state you pass in is taken as given, and rotating can raise the zoom to keep the image covering the crop, so an editor with a minimum usually turns rotation off with `allowRotation`.
+`minCropSize` is optional: the smallest crop in source pixels, as `{ width, height }`, measured like `getOutputSize`. The resize handles stop there, and so does zooming in, by any means. A minimum larger than the image is read as the image's size. A crop set with `setCropRect` or in a state you pass in is taken as given, and rotating can raise the zoom to keep the image covering the crop, so an editor with a minimum usually turns rotation off.
 
 The controller has:
 
@@ -128,7 +128,7 @@ The controller has:
 -   `setPan( { x, y } )`, `setZoom( zoom )`, `setRotation( degrees )`, `snapRotate90( 1 | -1 )`, `setFlip( { horizontal, vertical } )`, `toggleFlip( 'horizontal' | 'vertical' )`, `setCropRect( { x, y, width, height } )` and `setAspectRatio( ratio )` to change the edit. The crop area is in fractions of the view, from 0 to 1. The pan is an offset from the centre, so it is signed, and how far it can go depends on the zoom and the crop, because the image has to cover the crop. `setAspectRatio( ratio )` reshapes the crop to the largest box of that ratio, and `setAspectRatio( undefined )` unlocks it. While a ratio is locked, the crop always has that ratio: a crop that does not match, from `setCropRect` or a state you pass in, keeps its centre and width and takes the height the ratio needs.
 -   `setImage( image )` to load an image. The canvas calls it when `src` loads. The first image keeps the state you started from, such as an edit you saved earlier. Replacing or clearing a loaded image starts fresh: no pan, zoom, rotation, flip or crop from the old image, but a locked ratio stays.
 -   `reset()` to go back to the clean state, and `isDirty`, which is `true` when the pan, zoom, rotation, flip or crop differs from that state. The clean state is the state you started from, as the editor settled it before the person made an edit: loading the image and fitting the crop to a locked ratio are not edits. So `reset()` keeps a locked ratio only when the state you started from had one; a ratio locked later is an edit, and reset undoes it along with the rest. Locking a ratio usually makes the edit dirty, because it reshapes the crop. Unlocking does not, and nor does locking a ratio the crop already has.
--   `minZoom`, `maxZoom` and `maxRotationOffset`: the limits for building zoom and rotation controls. `minZoom` is the smallest zoom that still covers the crop area, so it changes with the edit. With `minCropSize`, `maxZoom` is the zoom at which the crop would capture fewer source pixels than the minimum, so it changes with the crop too.
+-   `minZoom`, `maxZoom` and `maxRotationOffset`: the limits for building zoom and rotation controls. `minZoom` is the smallest zoom that still covers the crop area, so it changes with the edit. With `minCropSize`, `maxZoom` changes with the crop too.
 
 ### `ImageEditorState`, `createImageEditorState( options? )`
 
@@ -146,7 +146,7 @@ The dimensions that the edit from `getImageEdit` would produce on the image in `
 
 Use it when saving. The editor stores where the image sits, how far it is zoomed, and a crop area measured against the view. `getImageEdit` describes the same result against the full-size image loaded in `state.image`, which may itself be a file someone edited before.
 
-The edit has an optional `flip`, `rotation` and `crop`. Apply them in that order; anything absent needs nothing done. With exactly one axis flipped, `rotation` is 360 minus `state.rotation`, because the flip comes first. The crop is given as fractions of the image after rotation; a fraction within a millionth of 0 or 1 is returned as 0 or 1. An edit with no parts means there is nothing to apply, and `null` means no image has loaded. A locked ratio can produce a crop before the person edits anything. For a server that wants the crop in whole pixels, see [Crop in Whole Pixels](/packages/image-editor/docs/recipes.md#crop-in-whole-pixels).
+The edit has an optional `flip`, `rotation` and `crop`. Apply them in that order; anything absent needs nothing done. With exactly one axis flipped, `rotation` is 360 minus `state.rotation`, because the flip comes first. The crop is given as fractions of the image after rotation; a fraction within a millionth of 0 or 1 is returned as 0 or 1. An edit with no parts means there is nothing to apply, and `null` means no image has loaded. A locked ratio can produce a crop before the person edits anything. For a server that takes whole pixels, multiply each fraction by the rotated image's size and round it, then clamp the width and height so the crop stays inside the image. The fractions are of the rotated image, so a server that crops the original file needs rotation off; an omitted crop is the whole image.
 
 ### `mapImageEdit( edit, handlers )`
 

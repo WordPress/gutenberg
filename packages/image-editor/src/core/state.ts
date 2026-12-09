@@ -243,14 +243,9 @@ export function areImageEditorStatesEqual(
 	);
 }
 
-/**
- * Limits the reducer applies on top of the state's own.
- */
+/** Limits the reducer applies on top of the state's own. */
 export interface ImageEditorReducerOptions {
-	/**
-	 * The smallest crop in source pixels, per axis. Caps the zoom so the
-	 * crop keeps capturing at least that many pixels.
-	 */
+	/** Smallest crop in source pixels, per axis. Caps the zoom. */
 	minCropSize?: Size;
 }
 

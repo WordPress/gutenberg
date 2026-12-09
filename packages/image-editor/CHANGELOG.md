@@ -5,11 +5,7 @@
 ### New Features
 
 -   Add `allowRotation` and `allowFlip` props to `ImageEditorCanvas`, so an editor that only crops can turn the R, H and V keys off.
--   Add a `minCropSize` option to `useImageEditor`, the smallest crop in source pixels, which the resize handles and zoom both hold to. `controller.maxZoom` now changes with the crop when a minimum is set.
-
-### Documentation
-
--   Add a recipe for turning `getImageEdit()` into a crop in whole source pixels, for servers such as WordPress's `crop-image` action.
+-   Add a `minCropSize` option to `useImageEditor`, the smallest crop in source pixels, which the resize handles and zoom hold to. `controller.maxZoom` changes with the crop when a minimum is set.
 
 ## 0.2.0 (2026-12-02)
 

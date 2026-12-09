@@ -169,9 +169,8 @@ describe( 'useInternalImageEditor', () => {
 
 		expect( result.current.state.zoom ).toBeCloseTo( 2.25, 6 );
 
-		// A narrower crop reaches the minimum width sooner, at zoom
-		// 0.5 * 1600 / 400. The crop itself is taken as given, so the zoom
-		// stays where it was until the next zoom change.
+		// Half the width reaches 400 pixels at zoom 0.5 * 1600 / 400. The
+		// crop is taken as given, so the zoom waits for the next change.
 		act( () => {
 			result.current.setCropRect( {
 				x: 0.25,

@@ -316,9 +316,8 @@ describe( 'a minimum crop size holds through zooming and panning', () => {
 	const MIN = { width: 300, height: 200 };
 
 	/**
-	 * The actions that move the view without the person reshaping the
-	 * crop. A new crop from `SET_CROP_RECT` is taken as given, so it is
-	 * not in the run.
+	 * A view change. `SET_CROP_RECT` is left out: a crop set from code is
+	 * taken as given.
 	 *
 	 * @param random The seeded generator.
 	 * @return The action to apply.

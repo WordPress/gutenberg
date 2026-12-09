@@ -81,17 +81,9 @@ export interface ImageEditorCanvasProps {
 	 * centred, and the image pans and zooms under it.
 	 */
 	freeformCrop?: boolean;
-	/**
-	 * Let the R key rotate the image a quarter turn. Defaults to `true`.
-	 * Set it to `false` in an editor that only crops. The controller's
-	 * rotation methods still work.
-	 */
+	/** Let the R key rotate a quarter turn. Defaults to `true`. */
 	allowRotation?: boolean;
-	/**
-	 * Let the H and V keys flip the image. Defaults to `true`. Set it to
-	 * `false` in an editor that only crops. The controller's flip methods
-	 * still work.
-	 */
+	/** Let the H and V keys flip the image. Defaults to `true`. */
 	allowFlip?: boolean;
 	/** Focus the crop area when it mounts. Defaults to `false`. */
 	focusOnMount?: boolean;
@@ -437,8 +429,7 @@ function ImageEditorCanvasInner(
 	// the on-screen display scale (fit × zoom × view scale) via
 	// `getMinCropPixels`, so on a large image shown small the crop can't shrink
 	// until the handles collapse — it yields to the 24px source floor only once
-	// the image is shown large enough. The consumer's minimum raises the floor
-	// further, but never past the image itself.
+	// the image is shown large enough.
 	const consumerMinWidth = controller.minCropSize?.width ?? 0;
 	const consumerMinHeight = controller.minCropSize?.height ?? 0;
 	const minCropSize: Size | undefined = useMemo( () => {

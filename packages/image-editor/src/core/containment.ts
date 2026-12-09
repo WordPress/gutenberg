@@ -120,12 +120,10 @@ export function getMinZoom( state: InternalImageEditorState ): number {
 
 /**
  * The largest zoom before the crop captures fewer source pixels than
- * `minCropSize` on either axis. The crop captures `cropRect.width * view
- * width / zoom` source pixels across, where the view is the image at its
- * nearest quarter turn, so the cap on each axis is the zoom at which that
- * equals the minimum. A minimum larger than the view on an axis is read as
- * the view's size there, and the cap never drops below `getMinZoom`, so the
- * image still covers the crop. Without a minimum or an image, `MAX_ZOOM`.
+ * `minCropSize` on either axis: the crop captures `cropRect.width * view
+ * width / zoom` pixels across, with the view at its quarter turn. A minimum
+ * larger than the view is read as the view, and the result never drops
+ * below `getMinZoom`. `MAX_ZOOM` without a minimum or an image.
  *
  * @param state       The current editor state.
  * @param minCropSize The minimum crop size in source pixels, per axis.

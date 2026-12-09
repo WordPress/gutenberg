@@ -58,17 +58,11 @@ export interface InternalImageEditorController extends ImageEditorSetters {
 	isDirty: boolean;
 	/** The smallest zoom that still covers the crop area. */
 	minZoom: number;
-	/**
-	 * The largest zoom. With `minCropSize`, the zoom at which the crop
-	 * would capture fewer source pixels than the minimum.
-	 */
+	/** The largest zoom. Changes with the crop under `minCropSize`. */
 	maxZoom: number;
 	/** How far fine rotation goes either way of a quarter turn, in degrees. */
 	maxRotationOffset: number;
-	/**
-	 * The consumer's minimum crop size in source pixels, per axis, for the
-	 * canvas to hold its resize handles to.
-	 */
+	/** Smallest crop in source pixels, per axis, for the canvas's resize floor. */
 	minCropSize?: Size;
 	/**
 	 * Called by `ImageEditorCanvas` when the viewport changes (window or canvas
@@ -372,11 +366,7 @@ export interface ImageEditorController {
 	readonly isDirty: boolean;
 	/** The smallest zoom that still covers the crop area. */
 	readonly minZoom: number;
-	/**
-	 * The largest zoom. With `minCropSize`, the zoom at which the crop
-	 * would capture fewer source pixels than the minimum, so it changes
-	 * with the crop.
-	 */
+	/** The largest zoom. Changes with the crop under `minCropSize`. */
 	readonly maxZoom: number;
 	/** How far, in degrees, fine rotation goes either way of a quarter turn. */
 	readonly maxRotationOffset: number;
@@ -431,11 +421,8 @@ export interface ImageEditorOptions {
 		details: { isEdit: boolean }
 	) => void;
 	/**
-	 * The smallest crop in source pixels, per axis, measured along the view
-	 * like `getOutputSize`. The resize handles stop there, and zooming in
-	 * stops where the crop would capture fewer pixels. A minimum larger
-	 * than the image is read as the image's size. A crop set with
-	 * `setCropRect` or in a state you pass in is taken as given.
+	 * Smallest crop in source pixels, per axis. Resize handles and zoom
+	 * hold to it; a crop set from code is taken as given.
 	 */
 	minCropSize?: Size;
 }
