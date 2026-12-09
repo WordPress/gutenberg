@@ -168,6 +168,7 @@ export function useBlockProps<
 		isDragging,
 		hasChildSelected,
 		isEditingDisabled,
+		isEditingDisabledNonInherited,
 		hasEditableOutline,
 		isEditingContentOnlySection,
 		isSectionBlock,
@@ -275,6 +276,8 @@ export function useBlockProps<
 				'is-dragging': isDragging,
 				'has-child-selected': hasChildSelected,
 				'is-editing-disabled': isEditingDisabled,
+				'is-editing-disabled-non-inherited':
+					isEditingDisabledNonInherited,
 				'has-editable-outline': hasEditableOutline,
 				'has-negative-margin': hasNegativeMargin,
 				'is-editing-content-only-section': isEditingContentOnlySection,
