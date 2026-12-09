@@ -8,7 +8,7 @@ import type { GroupVariant } from './types';
  */
 export const GroupContext = createContext< GroupVariant | null >( null );
 
-export type RowPart = 'label' | 'description' | 'meta' | 'actions' | 'chevron';
+export type RowPart = 'label' | 'description' | 'meta';
 
 export type RowContextValue = {
 	labelId: string;
@@ -24,11 +24,6 @@ export type RowContextValue = {
 	 * exposed to assistive technology only as the name of that control.
 	 */
 	isActivatable: boolean;
-	/**
-	 * Whether the row is a link that opens in a new tab. Its chevron then
-	 * shows the new-tab arrow.
-	 */
-	opensInNewTab: boolean;
 };
 
 export const RowContext = createContext< RowContextValue | null >( null );

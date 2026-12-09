@@ -20,7 +20,6 @@ import type { GroupProps } from './types';
  * 		<Item.Group aria-label="Settings">
  * 			<Item.LinkRow href="/settings/general">
  * 				<Item.Label>General</Item.Label>
- * 				<Item.Chevron />
  * 			</Item.LinkRow>
  * 		</Item.Group>
  * 	);

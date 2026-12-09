@@ -14,6 +14,16 @@ const LABEL_WARNING =
 const DESTINATION_WARNING =
 	'Item.LinkRow: pass an `href`, or a `render` prop that supplies one. Without it the row is not a link, and keyboard users cannot reach it.';
 
+/**
+ * The chevron at the end of a link row: the only `svg` directly in the row.
+ *
+ * @param control The link of the row.
+ */
+function chevronOf( control: HTMLElement ) {
+	// The chevron has no role or text of its own to query by.
+	return control.parentElement?.querySelector( ':scope > svg' ) ?? null;
+}
+
 describe( 'Item', () => {
 	it( 'renders a row on its own, and a list item inside a group', () => {
 		const { rerender } = render(
@@ -202,7 +212,6 @@ describe( 'Item', () => {
 		render(
 			<Item.LinkRow href="https://wordpress.org" { ...props }>
 				<Item.Label>Documentation</Item.Label>
-				<Item.Chevron />
 			</Item.LinkRow>
 		);
 
@@ -213,30 +222,56 @@ describe( 'Item', () => {
 		expect( warning ).not.toHaveBeenCalled();
 	} );
 
-	it( 'shows the new-tab arrow in place of the chevron', () => {
+	it( 'ends a link row in a chevron, or in the new-tab arrow', () => {
 		render(
 			<>
 				<Item.LinkRow href="/docs">
 					<Item.Label>Guides</Item.Label>
-					<Item.Chevron data-testid="chevron" />
 				</Item.LinkRow>
 				<Item.LinkRow href="https://wordpress.org" openInNewTab>
 					<Item.Label>Documentation</Item.Label>
-					<Item.Chevron data-testid="arrow" />
 				</Item.LinkRow>
 			</>
 		);
 
-		expect( screen.getByTestId( 'arrow' ).innerHTML ).not.toBe(
-			screen.getByTestId( 'chevron' ).innerHTML
+		const chevron = chevronOf(
+			screen.getByRole( 'link', { name: 'Guides' } )
 		);
+		const arrow = chevronOf(
+			screen.getByRole( 'link', {
+				name: 'Documentation (opens in a new tab)',
+			} )
+		);
+		expect( chevron ).toBeInTheDocument();
+		expect( arrow ).toBeInTheDocument();
+		expect( arrow?.innerHTML ).not.toBe( chevron?.innerHTML );
+	} );
+
+	it( 'does not end a button row or a content row in a chevron', () => {
+		render(
+			<>
+				<Item.ButtonRow onClick={ () => {} }>
+					<Item.Label>Background</Item.Label>
+				</Item.ButtonRow>
+				<Item.ContentRow>
+					<Item.Label>Soft shadow</Item.Label>
+					<Item.Actions>
+						<Button>Edit soft shadow</Button>
+					</Item.Actions>
+				</Item.ContentRow>
+			</>
+		);
+
+		const button = screen.getByRole( 'button', { name: 'Background' } );
+		const label = screen.getByText( 'Soft shadow' );
+		expect( chevronOf( button ) ).toBeNull();
+		expect( chevronOf( label ) ).toBeNull();
 	} );
 
 	it( 'does not say that a link row opens in a new tab when its target is another one', () => {
 		render(
 			<Item.LinkRow href="/docs" openInNewTab target="_self">
 				<Item.Label>Documentation</Item.Label>
-				<Item.Chevron />
 			</Item.LinkRow>
 		);
 
@@ -500,34 +535,5 @@ describe( 'Item', () => {
 		);
 
 		expect( warning ).not.toHaveBeenCalled();
-	} );
-
-	it( 'warns when a row shows a chevron next to its controls', () => {
-		render(
-			<Item.ButtonRow onClick={ () => {} }>
-				<Item.Label>Background</Item.Label>
-				<Item.Chevron />
-				<Item.Actions>
-					<Button>Reset background color</Button>
-				</Item.Actions>
-			</Item.ButtonRow>
-		);
-
-		expect( warning ).toHaveBeenCalledWith(
-			expect.stringContaining( 'Item.Chevron:' )
-		);
-	} );
-
-	it( 'warns when a content row shows a chevron', () => {
-		render(
-			<Item.ContentRow>
-				<Item.Label>Soft shadow</Item.Label>
-				<Item.Chevron />
-			</Item.ContentRow>
-		);
-
-		expect( warning ).toHaveBeenCalledWith(
-			expect.stringContaining( 'Item.Chevron:' )
-		);
 	} );
 } );

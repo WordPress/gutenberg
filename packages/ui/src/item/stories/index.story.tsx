@@ -38,7 +38,6 @@ const meta: Meta< typeof Item.Group > = {
 		'Item.Label': Item.Label,
 		'Item.Description': Item.Description,
 		'Item.Meta': Item.Meta,
-		'Item.Chevron': Item.Chevron,
 		'Item.Actions': Item.Actions,
 	},
 	parameters: {
@@ -71,7 +70,6 @@ export const Default: Story = {
 				<Item.Meta>
 					<Badge intent="informational">4 users</Badge>
 				</Item.Meta>
-				<Item.Chevron />
 			</Item.LinkRow>,
 			<Item.LinkRow href="#general" key="general">
 				<Item.Visual>
@@ -81,7 +79,6 @@ export const Default: Story = {
 				<Item.Description>
 					Site title, tagline, language, and time zone.
 				</Item.Description>
-				<Item.Chevron />
 			</Item.LinkRow>,
 		],
 	},
@@ -98,7 +95,6 @@ export const RowTypes: Story = {
 			<Item.LinkRow href="#styles" key="link">
 				<Item.Label>Global Styles</Item.Label>
 				<Item.Description>Open typography and colors.</Item.Description>
-				<Item.Chevron />
 			</Item.LinkRow>,
 			<Item.ButtonRow onClick={ () => {} } key="button">
 				<Item.Label>Export presets</Item.Label>
@@ -232,14 +228,12 @@ export const InsideACard: Story = {
 				<Item.Meta>
 					<Badge intent="stable">On</Badge>
 				</Item.Meta>
-				<Item.Chevron />
 			</Item.LinkRow>,
 			<Item.LinkRow href="#push" key="push">
 				<Item.Label>Push notifications</Item.Label>
 				<Item.Meta>
 					<Badge>Off</Badge>
 				</Item.Meta>
-				<Item.Chevron />
 			</Item.LinkRow>,
 		],
 	},
@@ -354,7 +348,6 @@ export const InsideACollapsibleCard: Story = {
 							<Item.Description>
 								Choose who can see your site.
 							</Item.Description>
-							<Item.Chevron />
 						</Item.LinkRow>
 						<Item.LinkRow href="#discussion">
 							<Item.Visual>
@@ -364,7 +357,6 @@ export const InsideACollapsibleCard: Story = {
 							<Item.Description>
 								Comments, pingbacks and moderation.
 							</Item.Description>
-							<Item.Chevron />
 						</Item.LinkRow>
 					</Item.Group>
 				</Card.FullBleed>
@@ -385,7 +377,6 @@ export const InsideACollapsibleCard: Story = {
 							<Item.Description>
 								Default category and post format.
 							</Item.Description>
-							<Item.Chevron />
 						</Item.LinkRow>
 						<Item.LinkRow href="#media">
 							<Item.Visual>
@@ -395,7 +386,6 @@ export const InsideACollapsibleCard: Story = {
 							<Item.Description>
 								Image sizes and upload folders.
 							</Item.Description>
-							<Item.Chevron />
 						</Item.LinkRow>
 					</Item.Group>
 				</Card.FullBleed>
@@ -419,7 +409,6 @@ export const Standalone: StoryObj< typeof Item.LinkRow > = {
 			<Item.Description>
 				Download your posts, pages, and media.
 			</Item.Description>
-			<Item.Chevron />
 		</Item.LinkRow>
 	),
 	args: {

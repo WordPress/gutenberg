@@ -70,12 +70,8 @@ export function useRow( {
 	const metaId = `${ id }-meta`;
 	const newTabNoticeId = `${ id }-new-tab`;
 
-	// In a ref, not in state: these only feed the warnings.
-	const mountedRef = useRef( {
-		label: false,
-		actions: false,
-		chevron: false,
-	} );
+	// In a ref, not in state: it only feeds the warning.
+	const mountedRef = useRef( { label: false } );
 	// In state, because the control references them. The reference appears
 	// one render after they mount, so a control focused on mount, or
 	// rendered on the server without hydration, has no description until
@@ -104,16 +100,6 @@ export function useRow( {
 
 			const mounted = mountedRef.current;
 			mounted[ part ] = true;
-
-			if (
-				process.env.NODE_ENV !== 'production' &&
-				mounted.actions &&
-				mounted.chevron
-			) {
-				warning(
-					'Item.Chevron: a row that holds controls does not show its chevron. Leave Item.Chevron out of a row that has Item.Actions.'
-				);
-			}
 
 			return () => {
 				mounted[ part ] = false;
@@ -146,16 +132,8 @@ export function useRow( {
 			metaId,
 			register,
 			isActivatable,
-			opensInNewTab,
 		} ),
-		[
-			labelId,
-			descriptionId,
-			metaId,
-			register,
-			isActivatable,
-			opensInNewTab,
-		]
+		[ labelId, descriptionId, metaId, register, isActivatable ]
 	);
 
 	/**

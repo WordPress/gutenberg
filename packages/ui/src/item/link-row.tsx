@@ -2,7 +2,9 @@ import { mergeProps, useRender } from '@base-ui/react';
 import clsx from 'clsx';
 import { forwardRef, useEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { arrowUpRight, chevronRight } from '@wordpress/icons';
 import warning from '@wordpress/warning';
+import { Icon } from '../icon';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
 import focusStyles from '../utils/css/focus.module.scss';
 import styles from './style.module.css';
@@ -12,6 +14,10 @@ import type { LinkRowProps } from './types';
 /**
  * A row that takes you somewhere. The whole row is the link. Controls in
  * `Item.Actions` sit beside the link, not inside it.
+ *
+ * The row ends in a chevron, or in the new-tab arrow when the link opens in
+ * a new tab. A row with `Item.Actions` shows neither: the actions take that
+ * place.
  *
  * `className` and `style` go to the row. Everything else, including `ref`
  * and `render`, goes to the link: use `render` for a router link. Pass the
@@ -100,6 +106,10 @@ export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 					</span>
 				) }
 				{ children }
+				<Icon
+					icon={ opensInNewTab ? arrowUpRight : chevronRight }
+					className={ styles.chevron }
+				/>
 			</div>
 		);
 	}

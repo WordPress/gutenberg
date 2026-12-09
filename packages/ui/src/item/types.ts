@@ -74,7 +74,7 @@ export interface LinkRowProps
 
 	/**
 	 * Where to open the linked document. `"_blank"` also adds the new-tab
-	 * arrow in `Item.Chevron` and the accessible new-tab notice.
+	 * arrow at the end of the row and the accessible new-tab notice.
 	 *
 	 * When both `target` and `openInNewTab` are set, `target` determines the
 	 * browsing context, and whether the row shows the arrow and the notice.
@@ -82,9 +82,9 @@ export interface LinkRowProps
 	target?: ComponentProps< 'a' >[ 'target' ];
 
 	/**
-	 * Adds the new-tab arrow in `Item.Chevron` and the accessible notice for
-	 * opening in a new tab. Defaults `target` to `"_blank"` when no explicit
-	 * target is set.
+	 * Adds the new-tab arrow at the end of the row and the accessible notice
+	 * for opening in a new tab. Defaults `target` to `"_blank"` when no
+	 * explicit target is set.
 	 *
 	 * @default false
 	 */
@@ -189,8 +189,3 @@ export interface ActionsProps extends ComponentProps< 'div' > {
 	 */
 	children?: ReactNode;
 }
-
-export type ChevronProps = Omit<
-	ComponentProps< 'svg' >,
-	'children' | 'render' | 'width' | 'height'
->;

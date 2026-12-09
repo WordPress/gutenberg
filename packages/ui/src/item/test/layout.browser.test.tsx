@@ -9,6 +9,16 @@ import * as Card from '../../card';
 import * as Item from '../index';
 
 /** The box inside the border and padding of an element. */
+/**
+ * The chevron at the end of a link row: the only `svg` directly in the row.
+ *
+ * @param control The link of the row.
+ */
+function chevronOf( control: HTMLElement ) {
+	// The chevron has no role or text of its own to query by.
+	return control.parentElement?.querySelector( ':scope > svg' ) ?? null;
+}
+
 function contentBoxOf( element: Element ) {
 	const { left, right } = element.getBoundingClientRect();
 	const style = getComputedStyle( element );
@@ -127,7 +137,7 @@ describe( 'Item layout', () => {
 	it( 'keeps static parts that create their own stacking context under the control of the row', async () => {
 		await render(
 			<div dir="rtl">
-				<Item.ButtonRow onClick={ () => {} }>
+				<Item.LinkRow href="#color">
 					<Item.Visual>
 						<span
 							data-testid="visual"
@@ -142,18 +152,15 @@ describe( 'Item layout', () => {
 						/>
 					</Item.Visual>
 					<Item.Label>Color</Item.Label>
-					<Item.Chevron data-testid="chevron" />
-				</Item.ButtonRow>
+				</Item.LinkRow>
 			</div>
 		);
 
-		const row = screen.getByRole( 'button', { name: 'Color' } );
+		const row = screen.getByRole( 'link', { name: 'Color' } );
 
 		// The chevron is mirrored with a transform in right-to-left, and
 		// the visual holds a positioned element.
-		expect( elementAtCenterOf( screen.getByTestId( 'chevron' ) ) ).toBe(
-			row
-		);
+		expect( elementAtCenterOf( chevronOf( row )! ) ).toBe( row );
 		expect( elementAtCenterOf( screen.getByTestId( 'visual' ) ) ).toBe(
 			row
 		);
@@ -228,7 +235,6 @@ describe( 'Item layout', () => {
 							<Item.Meta>
 								<Badge data-testid="badge">Enabled</Badge>
 							</Item.Meta>
-							<Item.Chevron />
 						</Item.LinkRow>
 					</Item.Group>
 				</div>
@@ -471,7 +477,6 @@ describe( 'Item layout', () => {
 				<>
 					<Item.LinkRow href="/users" data-testid="control">
 						<Item.Label>Users</Item.Label>
-						<Item.Chevron data-testid="chevron" />
 					</Item.LinkRow>
 					<a href="/reference">Reference</a>
 					<span>Text</span>
@@ -490,7 +495,9 @@ describe( 'Item layout', () => {
 			// The chevron sets its color on the svg, which forced colors
 			// leave alone by default.
 			expect(
-				getComputedStyle( screen.getByTestId( 'chevron' ) ).color
+				getComputedStyle(
+					chevronOf( screen.getByTestId( 'control' ) )!
+				).color
 			).toBe( getComputedStyle( screen.getByText( 'Text' ) ).color );
 
 			// Forced colors drop the hover tint, so an outline shows it.
@@ -562,16 +569,32 @@ describe( 'Item layout', () => {
 			<div dir="rtl">
 				<Item.LinkRow href="#styles">
 					<Item.Label>Styles</Item.Label>
-					<Item.Chevron data-testid="chevron" />
 				</Item.LinkRow>
 			</div>
 		);
 
-		const chevron = screen.getByTestId( 'chevron' );
+		const chevron = chevronOf( screen.getByRole( 'link' ) )!;
 		// The chevron is at the start of the line, mirrored to point left.
 		expect( chevron.getBoundingClientRect().right ).toBeLessThan(
 			screen.getByText( 'Styles' ).getBoundingClientRect().left
 		);
 		expect( getComputedStyle( chevron ).transform ).not.toBe( 'none' );
+	} );
+
+	it( 'hides the chevron of a link row that has actions', async () => {
+		await render(
+			<Item.LinkRow href="#payments">
+				<Item.Label>Payments</Item.Label>
+				<Item.Actions>
+					<Button>More actions for Payments</Button>
+				</Item.Actions>
+			</Item.LinkRow>
+		);
+
+		expect(
+			getComputedStyle(
+				chevronOf( screen.getByRole( 'link', { name: 'Payments' } ) )!
+			).display
+		).toBe( 'none' );
 	} );
 } );

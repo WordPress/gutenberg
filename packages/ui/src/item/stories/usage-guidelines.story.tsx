@@ -27,14 +27,12 @@ export const Joined: Story = {
 				<Item.Meta>
 					<Badge intent="stable">Enabled</Badge>
 				</Item.Meta>
-				<Item.Chevron />
 			</Item.LinkRow>
 			<Item.LinkRow href="#pingbacks">
 				<Item.Label>Pingbacks</Item.Label>
 				<Item.Meta>
 					<Badge>Disabled</Badge>
 				</Item.Meta>
-				<Item.Chevron />
 			</Item.LinkRow>
 		</Item.Group>
 	),
@@ -58,11 +56,9 @@ export const SeparateGroups: Story = {
 				<Item.Group aria-labelledby="item-story-access">
 					<Item.LinkRow href="#collaborators">
 						<Item.Label>Collaborators</Item.Label>
-						<Item.Chevron />
 					</Item.LinkRow>
 					<Item.LinkRow href="#moderation">
 						<Item.Label>Moderation options</Item.Label>
-						<Item.Chevron />
 					</Item.LinkRow>
 				</Item.Group>
 			</Stack>
@@ -77,7 +73,6 @@ export const SeparateGroups: Story = {
 				<Item.Group aria-labelledby="item-story-automation">
 					<Item.LinkRow href="#webhooks">
 						<Item.Label>Webhooks</Item.Label>
-						<Item.Chevron />
 					</Item.LinkRow>
 				</Item.Group>
 			</Stack>
