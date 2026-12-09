@@ -1,6 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
-import type { Editor } from '@wordpress/e2e-test-utils-playwright';
+import type {
+	Editor,
+	RequestUtils,
+} from '@wordpress/e2e-test-utils-playwright';
 
 type BlockRepresentation = Parameters< Editor[ 'insertBlock' ] >[ 0 ];
 
@@ -894,5 +897,246 @@ test.describe( 'Transform block support', () => {
 		expect( await getScale( heading ) ).toBe( 'none' );
 		await page.setViewportSize( { width: 400, height: 800 } );
 		await expect.poll( () => getScale( heading ) ).toBe( '0.9' );
+	} );
+
+	test.describe( 'Image', () => {
+		let uploadedMedia: Awaited<
+			ReturnType< RequestUtils[ 'uploadMedia' ] >
+		>;
+
+		test.beforeAll( async ( { requestUtils } ) => {
+			await requestUtils.deleteAllMedia();
+			uploadedMedia = await requestUtils.uploadMedia(
+				'./assets/10x10_e2e_test_image_z9T8jK.png'
+			);
+		} );
+
+		test.afterAll( async ( { requestUtils } ) => {
+			await requestUtils.deleteAllMedia();
+		} );
+
+		test( 'transforms the whole block but not the enlarged image', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/image',
+				attributes: {
+					id: uploadedMedia.id,
+					url: uploadedMedia.source_url,
+					caption: 'Caption',
+					lightbox: { enabled: true },
+					style: {
+						transform: {
+							rotate: '10deg',
+							translate: { x: '12px', y: '-6px' },
+							scale: 1.5,
+						},
+					},
+				},
+			} );
+
+			const editorFigure = editor.canvas.locator(
+				'figure.wp-block-image'
+			);
+			await expect
+				.poll( () => getRotate( editorFigure ) )
+				.toBe( '10deg' );
+			expect( await getTranslate( editorFigure ) ).toBe( '12px -6px' );
+			expect( await getScale( editorFigure ) ).toBe( '1.5' );
+			expect( await getRotate( editorFigure.locator( 'img' ) ) ).toBe(
+				'none'
+			);
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			const figure = page.locator( 'figure.wp-block-image' );
+			const image = figure.locator( 'img' );
+			expect( await getRotate( figure ) ).toBe( '10deg' );
+			expect( await getTranslate( figure ) ).toBe( '12px -6px' );
+			expect( await getScale( figure ) ).toBe( '1.5' );
+			expect( await getRotate( image ) ).toBe( 'none' );
+			await expect( figure.locator( 'figcaption' ) ).toBeVisible();
+
+			// The admin bar covers the top of the transformed figure.
+			await figure.getByRole( 'button', { name: 'Enlarge' } ).focus();
+			await page.keyboard.press( 'Enter' );
+			const enlargedFigure = page
+				.locator( '.wp-lightbox-overlay .lightbox-image-container' )
+				.last()
+				.locator( '.wp-block-image' );
+			await expect( enlargedFigure ).toBeVisible();
+			expect( await getRotate( enlargedFigure ) ).toBe( 'none' );
+			expect( await getTranslate( enlargedFigure ) ).toBe( 'none' );
+			expect( await getScale( enlargedFigure ) ).toBe( 'none' );
+		} );
+
+		test( 'fits a rotated image to its content in a flow layout only', async ( {
+			editor,
+			page,
+		} ) => {
+			const image = {
+				name: 'core/image',
+				attributes: {
+					id: uploadedMedia.id,
+					url: uploadedMedia.source_url,
+					style: { transform: { rotate: '8deg' } },
+				},
+			};
+			const paragraph = {
+				name: 'core/paragraph',
+				attributes: { content: 'Level' },
+			};
+			await editor.insertBlock( inFlowGroup( [ image, paragraph ] ) );
+			await editor.insertBlock( image );
+			await editor.insertBlock( paragraph );
+
+			const getWidths = ( figures: Locator ) =>
+				figures.evaluateAll( ( elements: HTMLElement[] ) =>
+					elements.map( ( element ) => ( {
+						figure: element.offsetWidth,
+						image: element.querySelector( 'img' )!.offsetWidth,
+						line: (
+							element.parentElement!.querySelector(
+								':scope > p'
+							) as HTMLElement
+						 ).offsetWidth,
+					} ) )
+				);
+			const expectFitInFlowOnly = async ( figures: Locator ) => {
+				await expect( figures ).toHaveCount( 2 );
+				for ( const figure of await figures.all() ) {
+					await expect( figure ).toHaveClass( /has-rotation/ );
+				}
+				await expect
+					.poll( async () => {
+						const [ flow, constrained ] =
+							await getWidths( figures );
+						return {
+							flow: flow.figure === flow.image,
+							constrained:
+								constrained.figure === constrained.line,
+						};
+					} )
+					.toEqual( { flow: true, constrained: true } );
+			};
+
+			await expectFitInFlowOnly(
+				editor.canvas.locator( 'figure.wp-block-image' )
+			);
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			await expectFitInFlowOnly(
+				page.locator( 'figure.wp-block-image' )
+			);
+		} );
+
+		test( 'wraps the caption of a rotated image to the image width', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/columns',
+				innerBlocks: [
+					{
+						name: 'core/column',
+						innerBlocks: [
+							{
+								name: 'core/image',
+								attributes: {
+									id: uploadedMedia.id,
+									url: uploadedMedia.source_url,
+									width: '40px',
+									caption:
+										'A caption much wider than the image itself',
+									style: { transform: { rotate: '8deg' } },
+								},
+							},
+						],
+					},
+					{ name: 'core/column' },
+				],
+			} );
+
+			const fitsImage = ( element: HTMLElement ) =>
+				element.offsetWidth ===
+					element.querySelector( 'img' )!.offsetWidth &&
+				element.querySelector( 'figcaption' )!.offsetWidth ===
+					element.offsetWidth;
+
+			const editorFigure = editor.canvas.locator(
+				'figure.wp-block-image'
+			);
+			await expect( editorFigure ).toHaveClass( /has-rotation/ );
+			await expect
+				.poll( () => editorFigure.evaluate( fitsImage ) )
+				.toBe( true );
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			const figure = page.locator( 'figure.wp-block-image' );
+			await expect( figure ).toHaveClass( /has-rotation/ );
+			expect( await figure.evaluate( fitsImage ) ).toBe( true );
+		} );
+
+		test( 'applies a Global Styles transform to the whole block', async ( {
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			const stylesPostId =
+				await requestUtils.getCurrentThemeGlobalStylesPostId();
+			await requestUtils.rest( {
+				method: 'POST',
+				path: `/wp/v2/global-styles/${ stylesPostId }`,
+				data: {
+					id: stylesPostId,
+					settings: {},
+					styles: {
+						blocks: {
+							'core/image': { transform: { rotate: '5deg' } },
+						},
+					},
+				},
+			} );
+
+			try {
+				// Global Styles reach the editor when it loads.
+				await page.reload();
+				await editor.insertBlock( {
+					name: 'core/image',
+					attributes: {
+						id: uploadedMedia.id,
+						url: uploadedMedia.source_url,
+						caption: 'Caption',
+					},
+				} );
+
+				const editorFigure = editor.canvas.locator(
+					'figure.wp-block-image'
+				);
+				await expect
+					.poll( () => getRotate( editorFigure ) )
+					.toBe( '5deg' );
+				expect( await getRotate( editorFigure.locator( 'img' ) ) ).toBe(
+					'none'
+				);
+
+				const postId = await editor.publishPost();
+				await page.goto( `/?p=${ postId }` );
+
+				const figure = page.locator( 'figure.wp-block-image' );
+				expect( await getRotate( figure ) ).toBe( '5deg' );
+				expect( await getRotate( figure.locator( 'img' ) ) ).toBe(
+					'none'
+				);
+			} finally {
+				await requestUtils.resetThemeGlobalStyles();
+			}
+		} );
 	} );
 } );
