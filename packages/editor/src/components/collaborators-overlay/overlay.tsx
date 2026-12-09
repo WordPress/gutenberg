@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useResizeObserver, useMergeRefs } from '@wordpress/compose';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
@@ -12,16 +13,12 @@ import { __ } from '@wordpress/i18n';
 import { store as preferencesStore } from '@wordpress/preferences';
 import Avatar from '../collaborators-presence/avatar';
 import AvatarGroup from '../collaborators-presence/avatar-group';
-import { AVATAR_IFRAME_STYLES } from './avatar-iframe-styles';
-import {
-	MAX_BLOCK_LABEL_AVATARS,
-	OVERLAY_IFRAME_STYLES,
-} from './overlay-iframe-styles';
 import { setDelayedInterval } from './timing-utils';
 import { useBlockHighlighting } from './use-block-highlighting';
 import { useRecentlyTyped } from './use-recently-typed';
 import { useRenderCursors } from './use-render-cursors';
 import { type CursorRegistry } from './cursor-registry';
+import styles from './style.module.scss';
 
 // Milliseconds to wait after a change before recomputing cursor positions.
 const RERENDER_DELAY_MS = 500;
@@ -37,6 +34,11 @@ const CURSOR_REDRAW_INTERVAL_MS = 10_000;
 // never see the avatar again. Long enough not to flicker between keystrokes,
 // short enough that a pause in writing brings the avatar back.
 const TYPING_PAUSE_MS = 1000;
+
+// The most avatars stacked above one highlighted block. Anyone past this is
+// counted in the "+N" after the stack, and keeps their avatar on their caret.
+// The stacking order in `style.module.scss` covers this many avatars.
+const MAX_BLOCK_LABEL_AVATARS = 3;
 
 interface OverlayProps {
 	blockEditorDocument?: Document;
@@ -249,8 +251,10 @@ export function Overlay( {
 	// This is a full overlay that covers the entire iframe document. Good for
 	// scrollable elements like cursor indicators.
 	return (
-		<div className="collaborators-overlay-full" ref={ mergedRef }>
-			<style>{ AVATAR_IFRAME_STYLES + OVERLAY_IFRAME_STYLES }</style>
+		<div
+			className={ clsx( 'collaborators-overlay-full', styles.overlay ) }
+			ref={ mergedRef }
+		>
 			{ cursors.map( ( cursor ) => (
 				<div key={ cursor.clientId }>
 					{ ! cursor.isMe &&

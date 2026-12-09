@@ -17,7 +17,7 @@ export const settings: Partial< BlockConfiguration< Attributes > > = {
 		'Create a classic widget layout with a title that’s styled by your theme for your widget areas.'
 	),
 	icon,
-	__experimentalLabel: ( { name: label } ) => label,
+	label: ( { name: label } ) => label,
 	edit,
 	save,
 	transforms: {

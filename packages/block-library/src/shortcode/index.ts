@@ -4,10 +4,11 @@ import type { BlockModule } from '../utils/types';
 import edit from './edit';
 import save from './save';
 import transforms from './transforms';
-import metadata from './block.json';
+import blockJson from './block.json';
 import type { ShortcodeAttributes } from './types';
 
-const { name } = metadata;
+const metadata: BlockModule< ShortcodeAttributes >[ 'metadata' ] = blockJson;
+const { name } = blockJson;
 
 export { metadata, name };
 

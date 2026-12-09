@@ -93,7 +93,7 @@ final class AutoCapitalizationTests: XCTestCase {
 		// shows the keyboard for a field the user tapped, so tap the title.
 		let title = editor.canvas.textViews[ "Add title" ]
 		XCTAssertTrue( title.waitForExistence( timeout: 240 ), "The editor did not load" )
-		title.tap()
+		editor.focus( at: title.coordinate( withNormalizedOffset: CGVector( dx: 0.5, dy: 0.5 ) ) )
 		waitForEmptyLine( in: [ "Add title" ], "The tap did not focus the title" )
 
 		// A simulator that has had a hardware keyboard connected keeps the

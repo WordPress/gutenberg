@@ -7,7 +7,7 @@ import {
 import { PanelBody, ResizableBox, RangeControl } from '@wordpress/components';
 import { useEntityProp } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
-import { __, isRTL } from '@wordpress/i18n';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
 import type { BlockEditProps } from '@wordpress/blocks';
 import type {
 	CommentAuthorAvatarAttributes,
@@ -39,10 +39,8 @@ export default function Edit( {
 	);
 	const avatarUrls = avatars ? Object.values( avatars ) : null;
 	const sizes = avatars ? Object.keys( avatars ) : null;
-	const minSize = sizes ? ( sizes[ 0 ] as unknown as number ) : 24;
-	const maxSize = sizes
-		? ( sizes[ sizes.length - 1 ] as unknown as number )
-		: 96;
+	const minSize = sizes ? Number( sizes[ 0 ] ) : 24;
+	const maxSize = sizes ? Number( sizes[ sizes.length - 1 ] ) : 96;
 	const blockProps = useBlockProps();
 	const spacingProps = useSpacingProps( attributes );
 	const maxSizeBuffer = Math.floor( maxSize * 2.5 );
@@ -103,7 +101,11 @@ export default function Edit( {
 				src={
 					avatarUrls ? avatarUrls[ avatarUrls.length - 1 ] : avatarURL
 				}
-				alt={ `${ authorName } ${ __( 'Avatar' ) }` }
+				alt={ sprintf(
+					/* translators: %s: Comment author name. */
+					__( '%s Avatar' ),
+					authorName ?? ''
+				) }
 				{ ...blockProps }
 			/>
 		</ResizableBox>

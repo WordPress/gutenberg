@@ -72,7 +72,7 @@ export function getUnseenNoteIds(
  */
 export function getNotesSeenUpTo(
 	threads: NoteActivity[],
-	unreadIds: Set< number > = new Set(),
+	unreadIds: ReadonlySet< number | string > = new Set(),
 	lastSeen?: string,
 	currentUserId?: number
 ): string | undefined {

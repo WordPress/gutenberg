@@ -200,7 +200,6 @@ function ContentOnlyControls( {
 					anchor={ popoverAnchor }
 					onClose={ () => setIsAltDialogOpen( false ) }
 					offset={ 13 }
-					variant="toolbar"
 				>
 					<div className="wp-block-image__toolbar_content_textarea__container">
 						<WCTextareaControl
@@ -243,7 +242,6 @@ function ContentOnlyControls( {
 					anchor={ popoverAnchor }
 					onClose={ () => setIsTitleDialogOpen( false ) }
 					offset={ 13 }
-					variant="toolbar"
 				>
 					<div className="wp-block-image__toolbar_content_textarea__container">
 						<TextControl
@@ -767,6 +765,19 @@ export default function Image( {
 		);
 	};
 
+	// A width/height saved earlier (for example while the image sat in a
+	// regular Group) keeps applying inside flex and grid layouts, where the
+	// Width/Height fields are hidden.
+	const customWidth =
+		activeWidth && activeWidth !== 'auto'
+			? String( activeWidth )
+			: undefined;
+	const customHeight =
+		activeHeight && activeHeight !== 'auto'
+			? String( activeHeight )
+			: undefined;
+	const hasCustomSize = !! customWidth || !! customHeight;
+
 	const dimensionsControl =
 		showDimensionsControls &&
 		( SIZED_LAYOUTS.includes( parentLayoutType! ) ? (
@@ -938,7 +949,6 @@ export default function Image( {
 					onError={ onUploadError }
 					name={ ! url ? __( 'Add image' ) : __( 'Replace' ) }
 					onReset={ onResetImage }
-					variant="toolbar"
 				/>
 			</BlockControls>
 		</>
@@ -1038,8 +1048,7 @@ export default function Image( {
 										image?.media_details?.sizes?.full
 											?.file ||
 										image?.slug ||
-										( getFilename( url ) as
-											string | undefined )
+										getFilename( url )
 									}
 									allowedTypes={ ALLOWED_MEDIA_TYPES }
 									onSelect={ onSelectImage }
@@ -1128,6 +1137,33 @@ export default function Image( {
 				} }
 			>
 				{ dimensionsControl }
+				{ showDimensionsControls &&
+					!! parentLayoutType &&
+					SIZED_LAYOUTS.includes( parentLayoutType ) && (
+						<ToolsPanelItem
+							label={ __( 'Image size' ) }
+							isShownByDefault
+							hasValue={ () => hasCustomSize }
+							onDeselect={ () =>
+								setDimensionAttributes( {
+									width: undefined,
+									height: undefined,
+								} )
+							}
+							panelId={ clientId }
+							hidden={ ! hasCustomSize }
+						>
+							{ sprintf(
+								// translators: 1: Width. 2: Height.
+								_x(
+									'Image size: %1$s × %2$s',
+									'image dimensions'
+								),
+								customWidth || __( 'Auto' ),
+								customHeight || __( 'Auto' )
+							) }
+						</ToolsPanelItem>
+					) }
 				{ ! hasSelectedStyleState && url && scale && (
 					<ToolsPanelItem
 						label={ __( 'Focal point' ) }

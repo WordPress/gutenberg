@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.4.0 (2026-12-02)
+
 ### Internal
 
 -   Update `@types/node` development dependency to 24.19.2 ([#87251](https://github.com/WordPress/gutenberg/pull/87251)).

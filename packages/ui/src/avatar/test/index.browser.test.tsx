@@ -3,9 +3,9 @@ import { screen, within } from '@testing-library/react';
 import { createRef } from '@wordpress/element';
 import { render } from 'vitest-browser-react';
 import '@wordpress/theme/design-tokens.css';
+import { ThemeProvider } from '@wordpress/theme';
 import { Avatar } from '../index';
 import { Button } from '../../button';
-import { ThemeProvider } from '../../utils/theme-provider';
 
 function luminance( color: string ) {
 	const channels = color

@@ -1,6 +1,6 @@
 {
 	"name": "@wordpress/scripts",
-	"version": "37.2.0",
+	"version": "37.3.0",
 	"description": "Collection of reusable scripts for WordPress development.",
 	"author": "The WordPress Contributors",
 	"license": "GPL-2.0-or-later",
@@ -85,7 +85,6 @@
 		"webpack-dev-server": "^6.0.0"
 	},
 	"devDependencies": {
-		"rimraf": "^5.0.10",
 		"vitest": "^5.1.1"
 	},
 	"peerDependencies": {

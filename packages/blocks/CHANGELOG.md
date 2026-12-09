@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Deprecations
+
+-   Stabilise the `__experimentalLabel` block type property as `label`. `__experimentalLabel` keeps working but is deprecated ([#75417](https://github.com/WordPress/gutenberg/pull/75417)).
+-   Stabilise `__experimentalGetBlockLabel` and `__experimentalGetAccessibleBlockLabel` as `getBlockLabel` and `getAccessibleBlockLabel`. The experimental exports keep working but are deprecated ([#75417](https://github.com/WordPress/gutenberg/pull/75417)).
+
+### Bug Fixes
+
+-   `pasteHandler`: Return text instead of a Math block for a LaTeX formula in `INLINE` mode ([#87874](https://github.com/WordPress/gutenberg/pull/87874)).
+-   `pasteHandler`: Unwrap links that have no `href` and no `id` left, such as the bookmarks Word wraps around headings ([#88325](https://github.com/WordPress/gutenberg/pull/88325)).
+-   Fix incomplete `BlockConfiguration` and `BlockSupports` types ([#88154](https://github.com/WordPress/gutenberg/pull/88154)).
+-   Allow the `label` and `__experimentalLabel` callback types to return `RichTextData` ([#88278](https://github.com/WordPress/gutenberg/pull/88278), [#88295](https://github.com/WordPress/gutenberg/pull/88295)).
+
+## 17.3.0 (2026-12-02)
+
 ### New Features
 
 -   Block attribute definitions accept `uniqueItems` on `array` attributes and `properties` on `object` attributes. During real-time collaboration, the items that collaborators add to or remove from a list of unique items at the same time are all kept ([#86628](https://github.com/WordPress/gutenberg/pull/86628)).
@@ -23,9 +37,6 @@
 -   `BlockVariation`: Type `icon` as `BlockTypeIcon`, so it accepts icon descriptors ([#87557](https://github.com/WordPress/gutenberg/pull/87557)).
 -   `BlockConfiguration`: Allow `getEditWrapperProps` to return `undefined` ([#87654](https://github.com/WordPress/gutenberg/pull/87654)).
 -   `BlockEditProps`: Add optional `toggleSelection` prop ([#87682](https://github.com/WordPress/gutenberg/pull/87682)).
-
-### Bug Fixes
-
 -   Paste handling: remove Microsoft Word comments and their markers from pasted content ([#86812](https://github.com/WordPress/gutenberg/pull/86812)).
 
 ### Internal
