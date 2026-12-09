@@ -1415,11 +1415,7 @@ if ( ! defined( 'GUTENBERG_SUGGESTION_RENDER_MARKER_LIMIT' ) ) {
  * Each marker is an array:
  *
  * - `kind`: `add`, `del` or `format` (see
- *   `gutenberg_get_suggestion_marker_kind()`), or for a `legacy` marker (the
- *   single `wp-suggestion` class the per-kind classes replaced) `add` when its
- *   type says so and `del` otherwise.
- * - `legacy`: whether it is a legacy marker. Only the render strip acts on
- *   one; the save pass leaves it alone.
+ *   `gutenberg_get_suggestion_marker_kind()`).
  * - `id`: `data-suggestion-id` as an integer, 0 when absent.
  * - `run`: `data-suggestion-run`, or null. Set on the content-free anchors the
  *   save pass leaves in post content (see `Gutenberg_Suggestion_Content`).
@@ -1445,7 +1441,7 @@ if ( ! defined( 'GUTENBERG_SUGGESTION_RENDER_MARKER_LIMIT' ) ) {
  * @param string $html  HTML fragment.
  * @param int    $limit Optional. Most markers the fragment may hold. Default
  *                      no limit.
- * @return list<array{kind: string, legacy: bool, id: int, run: string|null, start: int, length: int, end: int|null, closer: array{int, int}|null, lexical_end: int|null, lexical_closer: array{int, int}|null, balanced: bool, inner_markers: int, enclosing_closers: string|null}>|null
+ * @return list<array{kind: string, id: int, run: string|null, start: int, length: int, end: int|null, closer: array{int, int}|null, lexical_end: int|null, lexical_closer: array{int, int}|null, balanced: bool, inner_markers: int, enclosing_closers: string|null}>|null
  *         Markers in document order, or null when the walk could not tell
  *         where a token is or the fragment holds more than `$limit` markers
  *         (callers fail closed).
@@ -1576,12 +1572,7 @@ function gutenberg_pair_inline_suggestion_markers( $html, $limit = PHP_INT_MAX )
 		if ( isset( $void_elements[ $tag ] ) ) {
 			continue;
 		}
-		$kind   = 'MARK' === $tag ? gutenberg_get_suggestion_marker_kind( $processor ) : null;
-		$legacy = false;
-		if ( null === $kind && 'MARK' === $tag && $processor->has_class( 'wp-suggestion' ) ) {
-			$legacy = true;
-			$kind   = 'add' === $processor->get_attribute( 'data-suggestion-type' ) ? 'add' : 'del';
-		}
+		$kind = 'MARK' === $tag ? gutenberg_get_suggestion_marker_kind( $processor ) : null;
 
 		$depth               = count( $open_elements );
 		$element             = count( $element_tags );
@@ -1610,7 +1601,6 @@ function gutenberg_pair_inline_suggestion_markers( $html, $limit = PHP_INT_MAX )
 		$id                   = $processor->get_attribute( 'data-suggestion-id' );
 		$markers[]            = array(
 			'kind'   => $kind,
-			'legacy' => $legacy,
 			'id'     => is_string( $id ) ? (int) $id : 0,
 			'run'    => is_string( $run ) ? $run : null,
 			'start'  => $span[0],
@@ -1996,10 +1986,6 @@ function gutenberg_revert_inline_format_suggestions( string $html, array $origin
  *   context. When that original cannot be resolved the marker falls back to
  *   deletion handling. The save pass already leaves the original run inside a
  *   format marker's anchor (`data-suggestion-run`), so an anchor is unwrapped.
- * - A legacy marker (the single `wp-suggestion` class from before the per-kind
- *   classes) fails closed the same way: an addition is removed with its text,
- *   anything else is unwrapped, so a pending addition saved before the switch
- *   never renders.
  *
  * Post content keeps the anchors the save pass leaves (and the REST `raw` view
  * re-inflates them for editors) so the editor can re-attach on reload. Only
