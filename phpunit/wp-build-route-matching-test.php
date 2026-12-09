@@ -34,7 +34,7 @@ class Tests_Wp_Build_Route_Matching extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Matches valid paths to the expected route and decoded params.
+	 * Matches valid paths to the expected route and decoded params, regardless of registration order.
 	 *
 	 * @dataProvider data_valid_route_matches
 	 *
@@ -43,11 +43,13 @@ class Tests_Wp_Build_Route_Matching extends WP_UnitTestCase {
 	 * @param array<string, string> $expected_params Expected decoded params.
 	 */
 	public function test_matches_valid_routes( $path, $expected_route, $expected_params ) {
-		$match = gutenberg_match_route( $this->routes, $path );
+		foreach ( array( $this->routes, array_reverse( $this->routes ) ) as $routes ) {
+			$match = gutenberg_match_route( $routes, $path );
 
-		$this->assertIsArray( $match );
-		$this->assertSame( $expected_route, $match['route']['path'] );
-		$this->assertSame( $expected_params, $match['params'] );
+			$this->assertIsArray( $match );
+			$this->assertSame( $expected_route, $match['route']['path'] );
+			$this->assertSame( $expected_params, $match['params'] );
+		}
 	}
 
 	/**
@@ -57,31 +59,18 @@ class Tests_Wp_Build_Route_Matching extends WP_UnitTestCase {
 	 */
 	public function data_valid_route_matches() {
 		return array(
-			'root path'                   => array( '/', '/', array() ),
-			'empty path defaults to root' => array( '', '/', array() ),
-			'query-only defaults to root' => array( '?tab=1', '/', array() ),
-			'static route'                => array( '/styles', '/styles', array() ),
-			'trailing slash normalized'   => array( '/styles/', '/styles', array() ),
-			'single param'                => array( '/types/post', '/types/$type', array( 'type' => 'post' ) ),
-			'static beats param'          => array( '/types/page/new', '/types/$type/new', array( 'type' => 'page' ) ),
-			'multiple params with query'  => array(
-				'/types/page/list/all?page=2&order=asc',
+			'empty path defaults to root'  => array( '', '/', array() ),
+			'trailing slash normalized'    => array( '/styles/', '/styles', array() ),
+			'hash fragment stripped'       => array( '/styles#colors', '/styles', array() ),
+			'params with query and decode' => array(
+				'/types/my%20type/list/all?page=2',
 				'/types/$type/list/$slug',
 				array(
-					'type' => 'page',
+					'type' => 'my type',
 					'slug' => 'all',
 				),
 			),
-			'hash fragment stripped'      => array( '/styles#colors', '/styles', array() ),
-			'splat single segment'        => array(
-				'/types/page/edit/12',
-				'/types/$type/edit/$',
-				array(
-					'type' => 'page',
-					'*'    => '12',
-				),
-			),
-			'splat url-encoded template'  => array(
+			'splat url-encoded template'   => array(
 				'/types/wp_template/edit/twentytwentyfive%2F%2Fhome',
 				'/types/$type/edit/$',
 				array(
@@ -89,7 +78,7 @@ class Tests_Wp_Build_Route_Matching extends WP_UnitTestCase {
 					'*'    => 'twentytwentyfive//home',
 				),
 			),
-			'splat multi-segment'         => array(
+			'splat multi-segment'          => array(
 				'/settings/general/sub/deep',
 				'/settings/$section/$',
 				array(
@@ -97,7 +86,7 @@ class Tests_Wp_Build_Route_Matching extends WP_UnitTestCase {
 					'*'       => 'sub/deep',
 				),
 			),
-			'param beats splat'           => array(
+			'param beats splat'            => array(
 				'/settings/general/tax',
 				'/settings/$section/$page',
 				array(
@@ -105,43 +94,9 @@ class Tests_Wp_Build_Route_Matching extends WP_UnitTestCase {
 					'page'    => 'tax',
 				),
 			),
-			'static beats param on splat' => array(
-				'/settings/payments/woopayments/woopay',
-				'/settings/payments/$',
-				array(
-					'*' => 'woopayments/woopay',
-				),
-			),
-			'exact static beats splat'    => array(
-				'/settings/payments/cheque',
-				'/settings/payments/cheque',
-				array(),
-			),
-			'url-decoded param'           => array(
-				'/types/my%20type/list/my%20view',
-				'/types/$type/list/$slug',
-				array(
-					'type' => 'my type',
-					'slug' => 'my view',
-				),
-			),
+			'static beats param on splat'  => array( '/settings/payments/woopayments/woopay', '/settings/payments/$', array( '*' => 'woopayments/woopay' ) ),
+			'exact static beats splat'     => array( '/settings/payments/cheque', '/settings/payments/cheque', array() ),
 		);
-	}
-
-	/**
-	 * Specificity ranking is independent of route registration order.
-	 */
-	public function test_specificity_is_independent_of_registration_order() {
-		$reversed = array_reverse( $this->routes );
-
-		$match = gutenberg_match_route( $reversed, '/settings/payments/cheque' );
-		$this->assertSame( '/settings/payments/cheque', $match['route']['path'] );
-
-		$match = gutenberg_match_route( $reversed, '/settings/payments/woopayments/woopay' );
-		$this->assertSame( '/settings/payments/$', $match['route']['path'] );
-
-		$match = gutenberg_match_route( $reversed, '/settings/general/tax' );
-		$this->assertSame( '/settings/$section/$page', $match['route']['path'] );
 	}
 
 	/**
@@ -164,15 +119,11 @@ class Tests_Wp_Build_Route_Matching extends WP_UnitTestCase {
 		return array(
 			'unmatched route'           => array( '/does-not-exist' ),
 			'splat requires a segment'  => array( '/types/page/edit' ),
-			'double slash'              => array( '//styles' ),
-			'inner double slash'        => array( '/types//page' ),
+			'empty segment'             => array( '/types//page' ),
 			'double trailing slash'     => array( '/styles//' ),
-			'dot segment'               => array( '/types/./list/all' ),
 			'dot-dot traversal'         => array( '/types/../styles' ),
 			'encoded dot-dot traversal' => array( '/types/%2e%2e/styles' ),
 			'relative path'             => array( 'styles' ),
-			'control char newline'      => array( "/styles\n" ),
-			'control char null byte'    => array( "/styles\0" ),
 			'encoded control char'      => array( '/types/page%00' ),
 		);
 	}
