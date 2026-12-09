@@ -32,7 +32,13 @@ const actions: Action< Post >[] = [
 	{ id: 'edit', label: 'Edit', supportsBulk: true, callback: () => {} },
 ];
 
-function SelectableTable( { isLoading = false } = {} ) {
+function SelectableTable( {
+	isLoading = false,
+	actions: tableActions = actions,
+}: {
+	isLoading?: boolean;
+	actions?: Action< Post >[];
+} = {} ) {
 	const [ view, setView ] = useState< View >( {
 		type: 'table',
 		titleField: 'title',
@@ -52,13 +58,133 @@ function SelectableTable( { isLoading = false } = {} ) {
 			fields={ fields }
 			view={ view }
 			onChangeView={ setView }
-			actions={ actions }
+			actions={ tableActions }
 			isLoading={ isLoading }
 			paginationInfo={ paginationInfo }
 			defaultLayouts={ { table: true } }
 		/>
 	);
 }
+
+// The tooltip, rather than the visually hidden text of the button.
+function getClearSelectionTooltip() {
+	return page
+		.getByText( 'Clear selection', { exact: true } )
+		.elements()
+		.find( ( element ) => ! element.closest( 'button' ) );
+}
+
+// Narrows the view, not the viewport, as in a sidebar.
+async function renderInContainer( table: React.ReactElement ) {
+	await render( <div data-testid="container">{ table }</div> );
+	return page.getByTestId( 'container' ).element() as HTMLElement;
+}
+
+it( 'shows "Clear selection" as text, or as an icon when the text does not fit, keeping focus', async () => {
+	const user = userEvent.setup();
+	const container = await renderInContainer( <SelectableTable /> );
+	await user.click(
+		page.getByRole( 'checkbox', { name: 'Select all', exact: true } )
+	);
+	const clear = page.getByRole( 'button', {
+		name: 'Clear selection',
+		exact: true,
+	} );
+	const count = page.getByText( '2 items selected' ).element();
+	const countHeight = count.getBoundingClientRect().height;
+	clear.element().focus();
+	await expect.element( clear ).toHaveFocus();
+	expect( clear.element().getBoundingClientRect().width ).toBeGreaterThan(
+		32
+	);
+
+	// Wide enough for the text only if the count wraps.
+	container.style.width = '340px';
+	await expect
+		.poll( () => clear.element().getBoundingClientRect().width )
+		.toBe( 32 );
+	expect( count.getBoundingClientRect().height ).toBe( countHeight );
+	await expect.element( clear ).toHaveAccessibleName( 'Clear selection' );
+	await expect.element( clear ).toHaveFocus();
+	const icon = clear.element().querySelector( 'svg' );
+	expect( icon ).toBeVisible();
+	await user.hover( clear.element() );
+	await expect
+		.poll( getClearSelectionTooltip, { timeout: 3000 } )
+		.toBeVisible();
+
+	container.style.width = '';
+	await expect
+		.poll( () => clear.element().getBoundingClientRect().width )
+		.toBeGreaterThan( 32 );
+	expect( icon ).not.toBeVisible();
+	await expect.poll( getClearSelectionTooltip ).toBeUndefined();
+	await expect.element( clear ).toHaveFocus();
+} );
+
+it( 'shows "Clear selection" as an icon when the text grows without a resize', async () => {
+	const user = userEvent.setup();
+	const container = await renderInContainer( <SelectableTable /> );
+	container.style.width = '390px';
+	await user.click(
+		page.getByRole( 'checkbox', { name: 'Select all', exact: true } )
+	);
+	const clear = page.getByRole( 'button', {
+		name: 'Clear selection',
+		exact: true,
+	} );
+	expect( clear.element().getBoundingClientRect().width ).toBeGreaterThan(
+		32
+	);
+
+	// The text spacing of WCAG 1.4.12, as a bookmarklet would set it.
+	container.style.letterSpacing = '0.12em';
+	container.style.wordSpacing = '0.16em';
+	await expect
+		.poll( () => clear.element().getBoundingClientRect().width )
+		.toBe( 32 );
+} );
+
+it( 'shows "Clear selection" as an icon when the view narrows while an action runs', async () => {
+	const user = userEvent.setup();
+	let finishAction = () => {};
+	const container = await renderInContainer(
+		<SelectableTable
+			actions={ [
+				{
+					id: 'edit',
+					label: 'Edit',
+					supportsBulk: true,
+					callback: () =>
+						new Promise< void >( ( resolve ) => {
+							finishAction = resolve;
+						} ),
+				},
+			] }
+		/>
+	);
+	await user.click(
+		page.getByRole( 'checkbox', { name: 'Select all', exact: true } )
+	);
+	await user.click( page.getByRole( 'button', { name: 'Edit' } ) );
+	const clear = page.getByRole( 'button', {
+		name: 'Clear selection',
+		exact: true,
+	} );
+	await expect.element( clear ).toBeDisabled();
+	expect( clear.element().getBoundingClientRect().width ).toBeGreaterThan(
+		32
+	);
+
+	container.style.width = '340px';
+	await expect
+		.poll( () => clear.element().getBoundingClientRect().width )
+		.toBe( 32 );
+
+	finishAction();
+	await expect.element( clear ).toBeEnabled();
+	expect( clear.element().getBoundingClientRect().width ).toBe( 32 );
+} );
 
 it( 'keeps column names and sorting accessible during selection, skips covered controls, and restores sorting after deselection', async () => {
 	const user = userEvent.setup();
@@ -95,10 +221,12 @@ it( 'keeps column names and sorting accessible during selection, skips covered c
 		.toHaveFocus();
 	await user.keyboard( '{Tab}' );
 	await expect
-		.element( page.getByRole( 'button', { name: 'Cancel', exact: true } ) )
+		.element(
+			page.getByRole( 'button', { name: 'Clear selection', exact: true } )
+		)
 		.toHaveFocus();
 	await user.click(
-		page.getByRole( 'button', { name: 'Cancel', exact: true } )
+		page.getByRole( 'button', { name: 'Clear selection', exact: true } )
 	);
 
 	await expect
@@ -147,7 +275,9 @@ it( 'does not move focus when the selection is cleared without an interaction', 
 	const { rerender } = await render( renderTable( [ '1', '2' ] ) );
 	const { ownerDocument } = page.getByRole( 'table' ).element();
 	await expect
-		.element( page.getByRole( 'button', { name: 'Cancel', exact: true } ) )
+		.element(
+			page.getByRole( 'button', { name: 'Clear selection', exact: true } )
+		)
 		.toBeVisible();
 	( ownerDocument.activeElement as HTMLElement | null )?.blur();
 
@@ -168,7 +298,7 @@ it( 'blocks focus on bulk actions and covers column headings while loading', asy
 		page.getByRole( 'checkbox', { name: 'Select all', exact: true } )
 	);
 	const cancel = page
-		.getByRole( 'button', { name: 'Cancel', exact: true } )
+		.getByRole( 'button', { name: 'Clear selection', exact: true } )
 		.element();
 	const table = page.getByRole( 'table' ).element();
 	const toolbar = document.querySelector( '.dataviews-bulk-actions' )!;
@@ -278,7 +408,10 @@ it.each( [ 'balanced', 'compact', 'comfortable' ] as const )(
 			).toBeLessThanOrEqual( 0.5 );
 			await expect
 				.element(
-					page.getByRole( 'button', { name: 'Cancel', exact: true } )
+					page.getByRole( 'button', {
+						name: 'Clear selection',
+						exact: true,
+					} )
 				)
 				.toBeInViewport();
 		}
@@ -289,7 +422,7 @@ it.each( [ 'balanced', 'compact', 'comfortable' ] as const )(
 			.poll( () => toolbar.getBoundingClientRect().height )
 			.toBe( 96 );
 		await user.click(
-			page.getByRole( 'button', { name: 'Cancel', exact: true } )
+			page.getByRole( 'button', { name: 'Clear selection', exact: true } )
 		);
 		await expect
 			.element(
