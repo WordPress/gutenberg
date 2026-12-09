@@ -14,7 +14,9 @@ export type SearchAttributes = {
 	query: Record< string, unknown >;
 	tagName: SearchTagName;
 	align?: string;
-	style?: Parameters< typeof useBorderProps >[ 0 ][ 'style' ];
+	style?: Parameters< typeof useBorderProps >[ 0 ][ 'style' ] & {
+		layout?: { selfStretch?: string };
+	};
 };
 
 export interface SearchContext {

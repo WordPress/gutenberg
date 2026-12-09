@@ -82,7 +82,7 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 			),
 		);
 
-		$this->assertStringContainsString( 'width: 350px', $this->get_wrapper_style( $attributes ) );
+		$this->assertStringContainsString( 'width: var(--wp--block-search--inner-width, 350px)', $this->get_wrapper_style( $attributes ) );
 	}
 
 	/**
@@ -98,7 +98,7 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 		);
 
 		$this->assertStringContainsString(
-			'width: var(--wp--preset--dimension--50)',
+			'width: var(--wp--block-search--inner-width, var(--wp--preset--dimension--50))',
 			$this->get_wrapper_style( $attributes )
 		);
 	}
@@ -119,8 +119,8 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 			'widthUnit' => 'px',
 		);
 
-		$this->assertStringContainsString( 'width: 50%', $this->get_wrapper_style( $percentage ) );
-		$this->assertStringContainsString( 'width: 350px', $this->get_wrapper_style( $pixels ) );
+		$this->assertStringContainsString( 'width: var(--wp--block-search--inner-width, 50%)', $this->get_wrapper_style( $percentage ) );
+		$this->assertStringContainsString( 'width: var(--wp--block-search--inner-width, 350px)', $this->get_wrapper_style( $pixels ) );
 	}
 
 	/**
@@ -186,13 +186,15 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 
 		$style = $this->get_wrapper_style( $attributes );
 
-		$this->assertStringContainsString( 'width: 350px', $style );
-		$this->assertStringNotContainsString( 'width: 50%', $style );
+		$this->assertStringContainsString( 'width: var(--wp--block-search--inner-width, 350px)', $style );
+		$this->assertStringNotContainsString( '50%', $style );
 	}
 
 	/**
 	 * `dimensions` opts out of serializing `width`, so the block wrapper must
-	 * not pick it up alongside the inside wrapper that the block styles itself.
+	 * not pick it up as a `width` declaration. It only gets the width as a
+	 * custom property, which the stylesheet reads when the block floats or
+	 * sits in a Row.
 	 *
 	 * @covers ::gutenberg_render_block_core_search
 	 */
@@ -200,12 +202,119 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 		$html = do_blocks( '<!-- wp:search {"style":{"dimensions":{"width":"350px"}}} /-->' );
 
 		$this->assertMatchesRegularExpression(
-			'/<div class="wp-block-search__inside-wrapper"[^>]*style="[^"]*width: 350px/',
+			'/<div class="wp-block-search__inside-wrapper"[^>]*style="[^"]*width: var\(--wp--block-search--inner-width, 350px\)/',
 			$html
 		);
 		$this->assertDoesNotMatchRegularExpression(
-			'/<(?:form|search)[^>]*style="[^"]*width/',
+			'/<(?:form|search)[^>]*style="(?:[^"]*;)?\s*width\s*:/',
 			$html
+		);
+	}
+
+	/**
+	 * The width is passed to the block as a custom property, so the stylesheet
+	 * can size the block when it floats or sits in a Row. Row children set to
+	 * Fill or Fixed keep the width on the inner wrapper only.
+	 *
+	 * @dataProvider data_width_styles
+	 *
+	 * @covers ::gutenberg_render_block_core_search
+	 *
+	 * @param array       $attributes    Width-related block attributes.
+	 * @param string|null $block_style   Expected style on the block.
+	 * @param string      $wrapper_style Expected style on the inner wrapper.
+	 */
+	public function test_width_styles( $attributes, $block_style, $wrapper_style ) {
+		$output = gutenberg_render_block_core_search(
+			array_merge(
+				array(
+					'label'          => 'Search',
+					'buttonText'     => 'Search',
+					'buttonPosition' => 'button-outside',
+					'placeholder'    => '',
+				),
+				$attributes
+			)
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $output );
+		$this->assertTrue( $processor->next_tag( 'form' ) );
+		$this->assertSame( self::normalize_style( $block_style ), self::normalize_style( $processor->get_attribute( 'style' ) ) );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-search__inside-wrapper' ) ) );
+		$this->assertSame( self::normalize_style( $wrapper_style ), self::normalize_style( $processor->get_attribute( 'style' ) ) );
+	}
+
+	/**
+	 * Removes the spaces and trailing semicolon that WordPress versions format
+	 * differently, so style attributes can be compared.
+	 *
+	 * @param string|null $style Style attribute value.
+	 * @return string|null Normalized value.
+	 */
+	private static function normalize_style( $style ) {
+		return null === $style ? null : rtrim( preg_replace( '/\s+/', '', $style ), ';' );
+	}
+
+	public function data_width_styles() {
+		return array(
+			'percentage'                      => array(
+				array( 'style' => array( 'dimensions' => array( 'width' => '25%' ) ) ),
+				'--wp--block-search--width: 25%',
+				'width: var(--wp--block-search--inner-width, 25%)',
+			),
+			'preset'                          => array(
+				array( 'style' => array( 'dimensions' => array( 'width' => 'var:preset|dimension|50' ) ) ),
+				'--wp--block-search--width: var(--wp--preset--dimension--50)',
+				'width: var(--wp--block-search--inner-width, var(--wp--preset--dimension--50))',
+			),
+			'clamp()'                         => array(
+				array( 'style' => array( 'dimensions' => array( 'width' => 'clamp(200px, 50%, 600px)' ) ) ),
+				'--wp--block-search--width: clamp(200px, 50%, 600px)',
+				'width: var(--wp--block-search--inner-width, clamp(200px, 50%, 600px))',
+			),
+			'percentage with a minimum width' => array(
+				array(
+					'style' => array(
+						'dimensions' => array(
+							'width'    => '25%',
+							'minWidth' => '300px',
+						),
+					),
+				),
+				'--wp--block-search--width: 25%; --wp--block-search--min-width: 300px',
+				'width: var(--wp--block-search--inner-width, 25%); min-width: 300px',
+			),
+			'legacy percentage attributes'    => array(
+				array(
+					'width'     => 25,
+					'widthUnit' => '%',
+				),
+				'--wp--block-search--width: 25%',
+				'width: var(--wp--block-search--inner-width, 25%)',
+			),
+			'percentage, Fill'                => array(
+				array(
+					'style' => array(
+						'dimensions' => array( 'width' => '50%' ),
+						'layout'     => array( 'selfStretch' => 'fill' ),
+					),
+				),
+				null,
+				'width: 50%',
+			),
+			'percentage, Fixed'               => array(
+				array(
+					'style' => array(
+						'dimensions' => array( 'width' => '50%' ),
+						'layout'     => array(
+							'selfStretch' => 'fixedNoShrink',
+							'flexSize'    => '300px',
+						),
+					),
+				),
+				null,
+				'width: 50%',
+			),
 		);
 	}
 }
