@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fn } from 'storybook/test';
-// @ts-expect-error Vite loads the `?raw` stylesheet as a string, which TypeScript cannot resolve.
 import blockLibraryStyles from '@wordpress/block-library/build-style/style.css?raw';
 import { registerCoreBlocks } from '@wordpress/block-library';
 import { getBlockType } from '@wordpress/blocks';

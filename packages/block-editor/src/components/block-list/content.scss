@@ -212,7 +212,7 @@ _::-webkit-full-page-media, _:future, :root [data-has-multi-selection="true"] .b
 
 .is-outline-mode .block-editor-block-list__block:not(.remove-outline) {
 	&.is-hovered:not(.is-selected),
-	&:not(.rich-text):not([contenteditable="true"]).is-selected {
+	&:not(.rich-text):not([contenteditable="true"]):where(:not(:has([contenteditable="true"]:focus))).is-selected {
 
 		&::after {
 			@include selected-block-focus();
