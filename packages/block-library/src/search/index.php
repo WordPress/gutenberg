@@ -363,7 +363,7 @@ function apply_block_core_search_border_styles( $attributes, $property, &$wrappe
  * attributes, and only moves to the new location once the post is re-opened and
  * re-saved in the editor, so both locations are read here indefinitely.
  *
- * @since 7.2.0
+ * @since 7.3.0
  *
  * @param array $attributes The block attributes.
  *
