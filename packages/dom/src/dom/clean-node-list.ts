@@ -42,6 +42,22 @@ export default function cleanNodeList(
 						allowEmpty,
 					} = schema[ tag ];
 
+					// If the node is empty and it's supposed to have children,
+					// remove the node. For phrasing content nodes that contain
+					// only whitespace, unwrap instead to preserve the text.
+					// See https://github.com/WordPress/gutenberg/issues/50898
+					if ( children && ! allowEmpty && isEmpty( node ) ) {
+						if (
+							isPhrasingContent( node ) &&
+							node.hasChildNodes()
+						) {
+							unwrap( node );
+						} else {
+							remove( node );
+						}
+						return;
+					}
+
 					if ( node.hasAttributes() ) {
 						// Strip invalid attributes.
 						Array.from( node.attributes ).forEach( ( { name } ) => {
@@ -86,24 +102,6 @@ export default function cleanNodeList(
 								node.removeAttribute( 'class' );
 							}
 						}
-					}
-
-					// If the node is empty and it's supposed to have children,
-					// remove the node. For phrasing content nodes that contain
-					// only whitespace, unwrap instead to preserve the text.
-					// See https://github.com/WordPress/gutenberg/issues/50898
-					// Check only after invalid attributes are stripped, or they
-					// make an empty node look filled.
-					if ( children && ! allowEmpty && isEmpty( node ) ) {
-						if (
-							isPhrasingContent( node ) &&
-							node.hasChildNodes()
-						) {
-							unwrap( node );
-						} else {
-							remove( node );
-						}
-						return;
 					}
 
 					if ( node.hasChildNodes() ) {
