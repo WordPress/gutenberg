@@ -8,10 +8,10 @@ import {
 // Typed accessors mirroring the helper's local casts: the flag and the
 // `wp` global are both intentionally undeclared on `Window` so the
 // package's published types don't leak augmentations.
-const internalWindow = window as unknown as {
+const internalWindow = window as {
 	__wpUiCompatOverlaySlotEnabled?: unknown;
 };
-const wpEnvWindow = window as unknown as {
+const wpEnvWindow = window as {
 	wp?: { components?: unknown };
 };
 
@@ -294,7 +294,7 @@ describe( 'getWpCompatOverlaySlot', () => {
 					Object.defineProperty( document, 'body', bodyDescriptor );
 				} else {
 					// Fallback if `body` wasn't on Document.prototype.
-					delete ( document as unknown as { body: unknown } ).body;
+					delete ( document as { body: unknown } ).body;
 				}
 				expect( document.body ).toBe( realBody );
 			}

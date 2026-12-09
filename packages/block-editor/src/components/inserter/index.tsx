@@ -7,7 +7,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import {
 	createBlock,
 	store as blocksStore,
-	__experimentalGetBlockLabel as getBlockLabel,
+	getBlockLabel,
 } from '@wordpress/blocks';
 import { forwardRef } from '@wordpress/element';
 import { plus } from '@wordpress/icons';

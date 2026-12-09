@@ -12,14 +12,10 @@ import {
 	getTypographyClassesAndStyles,
 } from '@wordpress/block-editor';
 import { compose } from '@wordpress/compose';
-import type {
-	BlockDeprecation,
-	BlockSaveProps,
-	BlockSupports,
-} from '@wordpress/blocks';
+import type { BlockDeprecation, BlockSaveProps } from '@wordpress/blocks';
 import migrateFontFamily from '../utils/migrate-font-family';
 import migrateTextAlign from '../utils/migrate-text-align';
-import type { ButtonAttributes, ButtonDeprecatedAttributes } from './types';
+import type { ButtonDeprecatedAttributes } from './types';
 
 const migrateWidth = ( attributes: ButtonDeprecatedAttributes ) => {
 	const { width, ...otherAttributes } = attributes;
@@ -1040,23 +1036,23 @@ const deprecated: BlockDeprecation<
 	ButtonDeprecatedAttributes,
 	ButtonDeprecatedAttributes
 >[] = [
-	v14 as unknown as BlockDeprecation<
+	v14 as BlockDeprecation<
 		ButtonDeprecatedAttributes,
 		ButtonDeprecatedAttributes
 	>,
-	v13 as unknown as BlockDeprecation<
+	v13 as BlockDeprecation<
 		ButtonDeprecatedAttributes,
 		ButtonDeprecatedAttributes
 	>,
-	v12 as unknown as BlockDeprecation<
+	v12 as BlockDeprecation<
 		ButtonDeprecatedAttributes,
 		ButtonDeprecatedAttributes
 	>,
-	v11 as unknown as BlockDeprecation<
+	v11 as BlockDeprecation<
 		ButtonDeprecatedAttributes,
 		ButtonDeprecatedAttributes
 	>,
-	v10 as unknown as BlockDeprecation<
+	v10 as BlockDeprecation<
 		ButtonDeprecatedAttributes,
 		ButtonDeprecatedAttributes
 	>,
@@ -1075,7 +1071,7 @@ const deprecated: BlockDeprecation<
 			},
 			reusable: false,
 			__experimentalSelector: '.wp-block-button__link',
-		} as BlockSupports,
+		},
 		attributes: {
 			...blockAttributes,
 			linkTarget: {
@@ -1185,7 +1181,7 @@ const deprecated: BlockDeprecation<
 			},
 			reusable: false,
 			__experimentalSelector: '.wp-block-button__link',
-		} as BlockSupports,
+		},
 		attributes: {
 			...blockAttributes,
 			linkTarget: {
@@ -1282,7 +1278,7 @@ const deprecated: BlockDeprecation<
 			},
 			reusable: false,
 			__experimentalSelector: '.wp-block-button__link',
-		} as BlockSupports,
+		},
 		attributes: {
 			...blockAttributes,
 			linkTarget: {
@@ -1806,4 +1802,4 @@ const deprecated: BlockDeprecation<
 	},
 ];
 
-export default deprecated as unknown as BlockDeprecation< ButtonAttributes >[];
+export default deprecated;
