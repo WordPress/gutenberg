@@ -719,11 +719,6 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/navigation/edit/navigation-menu-selector.tsx": {
-		"react-hooks/immutability": {
-			"count": 1
-		}
-	},
 	"packages/block-library/src/navigation/edit/overlay-menu-preview-button.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
@@ -1625,7 +1620,7 @@
 	},
 	"packages/edit-site/src/components/sidebar-navigation-screen/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 3
+			"count": 1
 		}
 	},
 	"packages/edit-site/src/components/site-editor-routes/notfound.tsx": {
