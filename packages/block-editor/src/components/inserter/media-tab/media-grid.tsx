@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useCallback, useMemo } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { DataViews } from '@wordpress/dataviews';
+import { decodeEntities } from '@wordpress/html-entities';
 import type { Action, Field, View } from '@wordpress/dataviews';
 import { Spinner as WCSpinner } from '@wordpress/components';
 import { Stack, Tabs } from '@wordpress/ui';
@@ -82,7 +83,7 @@ const DEFAULT_LAYOUTS = { grid: { layout: GRID_LAYOUT } };
 const getTitle = ( item: MediaItem ) =>
 	typeof item.title === 'string'
 		? item.title
-		: item.title?.rendered || __( 'no title' );
+		: decodeEntities( item.title?.rendered || '' ) || __( 'no title' );
 
 function MediaGridPreview( {
 	item,
