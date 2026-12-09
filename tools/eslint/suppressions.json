@@ -1625,7 +1625,7 @@
 	},
 	"packages/edit-site/src/components/sidebar-navigation-screen/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 3
+			"count": 1
 		}
 	},
 	"packages/edit-site/src/components/site-editor-routes/notfound.tsx": {
