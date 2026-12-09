@@ -212,7 +212,6 @@ function VideoEdit( {
 				onError={ onUploadError }
 				onReset={ onResetVideo }
 				name={ src ? __( 'Replace' ) : __( 'Add video' ) }
-				variant="toolbar"
 			/>
 		</BlockControls>
 	);

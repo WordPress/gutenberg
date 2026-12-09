@@ -534,6 +534,74 @@ describe( 'TypographyPanel — inheritedValue round-trip', () => {
 
 			expect( onChange ).not.toHaveBeenCalled();
 		} );
+
+		const pickFontFamily = async ( name: string ) => {
+			await userEvent.click(
+				screen.getByRole( 'combobox', { name: 'Font' } )
+			);
+			await userEvent.click(
+				await screen.findByRole( 'option', { name } )
+			);
+		};
+
+		it( 'picking Default does not save the inherited font weight', async () => {
+			const onChange = vi.fn();
+
+			await renderPanel( {
+				inheritedValue: {
+					typography: {
+						fontFamily: 'Georgia, serif',
+						fontWeight: '300',
+					},
+				},
+				settings: settingsWithFonts,
+				onChange,
+			} );
+			await pickFontFamily( 'Default' );
+
+			expect( onChange ).toHaveBeenCalledTimes( 1 );
+			expect( onChange.mock.calls[ 0 ][ 0 ] ).toEqual( {
+				typography: { fontFamily: undefined },
+			} );
+		} );
+
+		it( 'picking a family adjusts only the local font weight', async () => {
+			const onChange = vi.fn();
+			const fontFace = [
+				{ fontFamily: 'Inter', fontStyle: 'normal', fontWeight: '400' },
+				{ fontFamily: 'Inter', fontStyle: 'normal', fontWeight: '700' },
+			];
+
+			await renderPanel( {
+				value: { typography: { fontWeight: '300' } },
+				inheritedValue: { typography: { fontStyle: 'italic' } },
+				settings: {
+					typography: {
+						...settingsWithFonts.typography,
+						fontFamilies: {
+							theme: [
+								{
+									slug: 'inter',
+									name: 'Inter',
+									fontFamily: 'Inter, sans-serif',
+									fontFace,
+								},
+							],
+						},
+					},
+				},
+				onChange,
+			} );
+			await pickFontFamily( 'Inter' );
+
+			expect( onChange ).toHaveBeenCalledTimes( 1 );
+			expect( onChange.mock.calls[ 0 ][ 0 ] ).toEqual( {
+				typography: {
+					fontFamily: 'var:preset|font-family|inter',
+					fontWeight: '400',
+				},
+			} );
+		} );
 	} );
 
 	describe( 'preset decode + explicit-empty in panel', () => {
