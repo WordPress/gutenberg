@@ -1,6 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
 import {
-	hasBlockSupport,
 	store as blocksStore,
 	switchToBlockType,
 	isTemplatePart,
@@ -23,6 +22,7 @@ import { store as blockEditorStore } from '../../store';
 import { groupBlocks } from '../../utils/group-blocks';
 import { unlock } from '../../lock-unlock';
 import type { TransformCommandItem, TransformCommandsSelection } from './types';
+import type { BlockEditorThunkArgs } from '../../store/types';
 
 const getTransformCommands = () =>
 	function useTransformCommands() {
@@ -40,8 +40,15 @@ const getTransformCommands = () =>
 				getSelectedBlockClientIds,
 				getBlocksByClientId,
 				canRemoveBlocks,
-			} = select( blockEditorStore );
+				isSelectionContiguous,
+			} = unlock< BlockEditorThunkArgs[ 'select' ] >(
+				select( blockEditorStore )
+			);
 
+			// Transforming requires a single selected block or contiguous selected siblings.
+			if ( ! isSelectionContiguous() ) {
+				return { invalidSelection: true };
+			}
 			const selectedBlockClientIds = getSelectedBlockClientIds();
 			const selectedBlocks = getBlocksByClientId(
 				selectedBlockClientIds
@@ -157,33 +164,31 @@ const getQuickActionsCommands = () =>
 			isUngroupable,
 			isGroupable,
 			blockVisibilitySetting,
-			canInsertDefaultBlock,
+			canInsertBefore,
+			canInsertAfter,
 		} = useSelect( ( select ) => {
 			const {
 				getSelectedBlockClientIds,
 				getSettings,
-				getBlockRootClientId,
-				getBlockListSettings,
-				canInsertBlockType,
+				canInsertDefaultBlockAt,
 				isUngroupable: _isUngroupable,
 				isGroupable: _isGroupable,
-			} = select( blockEditorStore );
+			} = unlock< BlockEditorThunkArgs[ 'select' ] >(
+				select( blockEditorStore )
+			);
 			const selectedBlockClientIds = getSelectedBlockClientIds();
-			const rootClientId = selectedBlockClientIds.length
-				? getBlockRootClientId( selectedBlockClientIds[ 0 ] )
-				: null;
-			const defaultBlock = rootClientId
-				? getBlockListSettings( rootClientId )?.defaultBlock
-				: undefined;
 
 			return {
 				clientIds: selectedBlockClientIds,
-				canInsertDefaultBlock:
+				canInsertBefore:
 					selectedBlockClientIds.length > 0 &&
-					canInsertBlockType(
-						defaultBlock?.name ??
-							select( blocksStore ).getDefaultBlockName(),
-						rootClientId
+					canInsertDefaultBlockAt( selectedBlockClientIds[ 0 ] ),
+				canInsertAfter:
+					selectedBlockClientIds.length > 0 &&
+					canInsertDefaultBlockAt(
+						selectedBlockClientIds[
+							selectedBlockClientIds.length - 1
+						]
 					),
 				isUngroupable: _isUngroupable(),
 				isGroupable: _isGroupable(),
@@ -195,12 +200,11 @@ const getQuickActionsCommands = () =>
 			};
 		}, [] );
 		const {
-			canInsertBlockType,
-			getBlockRootClientId,
 			getBlocksByClientId,
 			canRemoveBlocks,
 			isBlockHiddenAnywhere,
 			canEditBlocksVisibility,
+			canDuplicateBlocks,
 		} = unlock( useSelect( blockEditorStore ) );
 		const { getGroupingBlockName } = useSelect( blocksStore );
 
@@ -249,14 +253,7 @@ const getQuickActionsCommands = () =>
 		}
 
 		const { showViewportModal } = unlock( blockEditorDispatch );
-		const rootClientId = getBlockRootClientId( clientIds[ 0 ] );
-		const canDuplicate = blocks.every( ( block: Block | null ) => {
-			return (
-				!! block &&
-				hasBlockSupport( block.name, 'multiple', true ) &&
-				canInsertBlockType( block.name, rootClientId )
-			);
-		} );
+		const canDuplicate = canDuplicateBlocks( clientIds );
 		const canRemove = canRemoveBlocks( clientIds );
 
 		const commands = [];
@@ -270,33 +267,33 @@ const getQuickActionsCommands = () =>
 			} );
 		}
 
-		if ( canInsertDefaultBlock ) {
-			commands.push(
-				{
-					name: 'add-before',
-					label: __( 'Add before' ),
-					callback: () => {
-						const clientId: string = Array.isArray( clientIds )
-							? clientIds[ 0 ]
-							: // @ts-expect-error The client IDs are always an array, so this is never read.
-								clientId;
-						insertBeforeBlock( clientId );
-					},
-					icon: add,
+		if ( canInsertBefore ) {
+			commands.push( {
+				name: 'add-before',
+				label: __( 'Add before' ),
+				callback: () => {
+					const clientId: string = Array.isArray( clientIds )
+						? clientIds[ 0 ]
+						: // @ts-expect-error The client IDs are always an array, so this is never read.
+							clientId;
+					insertBeforeBlock( clientId );
 				},
-				{
-					name: 'add-after',
-					label: __( 'Add after' ),
-					callback: () => {
-						const clientId: string = Array.isArray( clientIds )
-							? clientIds[ clientIds.length - 1 ]
-							: // @ts-expect-error The client IDs are always an array, so this is never read.
-								clientId;
-						insertAfterBlock( clientId );
-					},
-					icon: add,
-				}
-			);
+				icon: add,
+			} );
+		}
+		if ( canInsertAfter ) {
+			commands.push( {
+				name: 'add-after',
+				label: __( 'Add after' ),
+				callback: () => {
+					const clientId: string = Array.isArray( clientIds )
+						? clientIds[ clientIds.length - 1 ]
+						: // @ts-expect-error The client IDs are always an array, so this is never read.
+							clientId;
+					insertAfterBlock( clientId );
+				},
+				icon: add,
+			} );
 		}
 
 		if ( isGroupable ) {

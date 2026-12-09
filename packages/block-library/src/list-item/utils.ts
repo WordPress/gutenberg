@@ -1,6 +1,7 @@
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { cloneBlock } from '@wordpress/blocks';
 import type { DataRegistry } from '@wordpress/data';
+import { unlock } from '../lock-unlock';
 import type { ListItemBlockEditorSelect } from './types';
 
 /**
@@ -116,6 +117,15 @@ export function indentListItems( registry: DataRegistry, clientId?: string ) {
 	const clientIds = _hasMultiSelection
 		? getMultiSelectedBlockClientIds()
 		: getSelectedBlockClientIds();
+	// Indentation moves one sibling range under its previous item.
+	// Reject non-contiguous selections, since there will be gaps or blocks
+	// from different lists.
+	if (
+		! clientIds.length ||
+		! unlock( select ).areBlocksContiguous( clientIds )
+	) {
+		return false;
+	}
 
 	if ( clientId === undefined ) {
 		clientId = clientIds[ 0 ];
@@ -128,7 +138,7 @@ export function indentListItems( registry: DataRegistry, clientId?: string ) {
 		return false;
 	}
 
-	const rootClientId = getBlockRootClientId( clientId );
+	const rootClientId = getBlockRootClientId( clientId )!;
 	// Read the selection before the move: creating a nested list removes and
 	// re-inserts the items, which drops it.
 	const selectionStart = getSelectionStart();
@@ -192,7 +202,13 @@ export function outdentListItems(
 		clientIds = [ clientIds ];
 	}
 
-	if ( ! clientIds.length ) {
+	// Outdent uses the first and last items to split one source list.
+	// Reject non-contiguous selections, since there will be gaps or blocks
+	// from different lists.
+	if (
+		! clientIds.length ||
+		! unlock( select ).areBlocksContiguous( clientIds )
+	) {
 		return false;
 	}
 

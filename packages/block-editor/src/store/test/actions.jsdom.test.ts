@@ -66,6 +66,7 @@ const {
 	insertBlocks,
 	mergeBlocks,
 	moveBlocksToPosition,
+	moveBlockToPosition,
 	multiSelect,
 	removeBlock,
 	removeBlocks,
@@ -919,9 +920,9 @@ describe( 'actions', () => {
 	} );
 
 	describe( 'moveBlocksToPosition', () => {
-		it( 'should not dispatch MOVE_BLOCKS_TO_POSITION action if locking is all', () => {
+		it( 'does not dispatch a move when the source is locked', () => {
 			const select = {
-				canMoveBlocks: () => false,
+				canMoveBlocksToPosition: () => false,
 			};
 			const dispatch = vi.fn() as MockDispatch;
 
@@ -941,11 +942,11 @@ describe( 'actions', () => {
 			expect( dispatch ).not.toHaveBeenCalled();
 		} );
 
-		it( 'should dispatch MOVE_BLOCKS_TO_POSITION action if there is not locking in the original root block and block can be inserted in the destination', () => {
+		it( 'dispatches a move when the destination is allowed', () => {
 			const select = {
-				canMoveBlocks: () => true,
-				canRemoveBlocks: () => true,
-				canInsertBlocks: () => true,
+				canMoveBlocksToPosition: () => true,
+				areBlocksContiguous: () => true,
+				getBlockRootClientId: () => 'ribs',
 			};
 			const dispatch = vi.fn() as MockDispatch;
 
@@ -971,11 +972,9 @@ describe( 'actions', () => {
 			} );
 		} );
 
-		it( 'should not dispatch MOVE_BLOCKS_TO_POSITION action if there is not locking in the original root block and block can be inserted in the destination', () => {
+		it( 'checks the requested destination before dispatching a move', () => {
 			const select = {
-				canMoveBlocks: () => true,
-				canRemoveBlocks: () => true,
-				canInsertBlocks: () => false,
+				canMoveBlocksToPosition: vi.fn( () => false ),
 			};
 			const dispatch = vi.fn() as MockDispatch;
 
@@ -992,19 +991,24 @@ describe( 'actions', () => {
 				} )
 			);
 
+			expect( select.canMoveBlocksToPosition ).toHaveBeenCalledWith(
+				[ 'chicken' ],
+				'chicken-ribs'
+			);
 			expect( dispatch ).not.toHaveBeenCalled();
 		} );
 	} );
 
 	describe( 'moveBlockToPosition', () => {
-		it( 'should dispatch MOVE_BLOCKS_TO_POSITION action with a single block', () => {
+		it( 'dispatches MOVE_BLOCKS_TO_POSITION for a single block', () => {
 			const select = {
-				canMoveBlocks: () => true,
+				canMoveBlocksToPosition: () => true,
+				areBlocksContiguous: () => true,
+				getBlockRootClientId: () => 'ribs',
 			};
 			const dispatch = vi.fn() as MockDispatch;
 
-			moveBlocksToPosition(
-				// @ts-expect-error Deliberately one client ID as a string, which is forwarded unchanged.
+			moveBlockToPosition(
 				'chicken',
 				'ribs',
 				'ribs',
@@ -1021,7 +1025,7 @@ describe( 'actions', () => {
 				type: 'MOVE_BLOCKS_TO_POSITION',
 				fromRootClientId: 'ribs',
 				toRootClientId: 'ribs',
-				clientIds: 'chicken',
+				clientIds: [ 'chicken' ],
 				index: 5,
 			} );
 		} );
