@@ -15,8 +15,7 @@ import { useDispatch } from '@wordpress/data';
 import EntityTypeList from './entity-type-list';
 import { useIsDirty } from './hooks/use-is-dirty';
 import { unlock } from '../../lock-unlock';
-import { STORE_NAME } from '../../name';
-import type { store as coreStore } from '../../';
+import { store as coreStore } from '../../';
 import type {
 	EntitiesSavedStatesExtensibleProps,
 	EntitiesSavedStatesProps,
@@ -83,10 +82,7 @@ export function EntitiesSavedStatesExtensible( {
 	successNoticeContent,
 }: EntitiesSavedStatesExtensibleProps ): ReactNode {
 	const saveButtonRef = useRef< HTMLButtonElement | undefined >( undefined );
-	const { saveDirtyEntities } = unlock(
-		// The store is selected by name, which carries no store types.
-		useDispatch( STORE_NAME as unknown as typeof coreStore )
-	);
+	const { saveDirtyEntities } = unlock( useDispatch( coreStore ) );
 	// To group entities by type.
 	const partitionedSavables = dirtyEntityRecords.reduce<
 		Record< string, Array< EntitySavedStatesRecord > >

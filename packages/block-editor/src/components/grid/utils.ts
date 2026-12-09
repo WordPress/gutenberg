@@ -30,6 +30,13 @@ export function range( start: number, length: number ) {
 	return Array.from( { length }, ( _, i ) => start + i );
 }
 
+export function getComputedCSS( element: Element, property: string ) {
+	// The element is rendered in a window.
+	return element.ownerDocument
+		.defaultView!.getComputedStyle( element )
+		.getPropertyValue( property );
+}
+
 export class GridRect {
 	declare columnStart: number;
 	declare rowStart: number;
@@ -142,13 +149,6 @@ export function getRequiredGridRowCount(
 		bottomMostRow = Math.max( bottomMostRow, rect.rowEnd );
 	}
 	return Math.max( minimumRowCount, bottomMostRow );
-}
-
-export function getComputedCSS( element: Element, property: string ) {
-	// The element is rendered in a window.
-	return element.ownerDocument
-		.defaultView!.getComputedStyle( element )
-		.getPropertyValue( property );
 }
 
 interface GridMeasurement {
@@ -274,12 +274,14 @@ export function getGridTracksFromTemplate(
  * @param gridElement             The grid element.
  * @param collapseEmptyColumnGaps Whether zero-width auto-fit columns have
  *                                collapsed gutters.
+ * @param computedStyle           A previously read style declaration.
  *
  * @return The measurement, or undefined when the grid can't be measured.
  */
 export function getGridMeasurement(
 	gridElement: HTMLElement,
-	collapseEmptyColumnGaps = false
+	collapseEmptyColumnGaps = false,
+	computedStyle?: CSSStyleDeclaration
 ): GridMeasurement | undefined {
 	if ( ! gridElement.offsetWidth || ! gridElement.offsetHeight ) {
 		return undefined;
@@ -290,7 +292,7 @@ export function getGridMeasurement(
 	if ( ! scaleX || ! scaleY ) {
 		return undefined;
 	}
-	const computedStyle =
+	computedStyle ??=
 		gridElement.ownerDocument.defaultView!.getComputedStyle( gridElement );
 	const inset = ( side: string ) =>
 		parseFloat(
@@ -448,41 +450,36 @@ export function getGridItemRect( gridItemElement: HTMLElement ) {
 }
 
 export function getGridInfo( gridElement: Element ): GridInfo {
-	const gridTemplateColumns = getComputedCSS(
-		gridElement,
-		'grid-template-columns'
-	);
-	const gridTemplateRows = getComputedCSS(
-		gridElement,
-		'grid-template-rows'
-	);
-	const borderTopWidth = getComputedCSS( gridElement, 'border-top-width' );
-	const borderRightWidth = getComputedCSS(
-		gridElement,
-		'border-right-width'
-	);
-	const borderBottomWidth = getComputedCSS(
-		gridElement,
-		'border-bottom-width'
-	);
-	const borderLeftWidth = getComputedCSS( gridElement, 'border-left-width' );
-	const paddingTop = getComputedCSS( gridElement, 'padding-top' );
-	const paddingRight = getComputedCSS( gridElement, 'padding-right' );
-	const paddingBottom = getComputedCSS( gridElement, 'padding-bottom' );
-	const paddingLeft = getComputedCSS( gridElement, 'padding-left' );
+	const {
+		gridTemplateColumns,
+		gridTemplateRows,
+		borderTopWidth,
+		borderRightWidth,
+		borderBottomWidth,
+		borderLeftWidth,
+		paddingTop,
+		paddingRight,
+		paddingBottom,
+		paddingLeft,
+		color,
+		gap,
+	} = gridElement.ownerDocument.defaultView!.getComputedStyle( gridElement );
 
 	const numColumns = gridTemplateColumns.split( ' ' ).length;
-	const numRows = gridTemplateRows.split( ' ' ).length;
+	const rows = gridTemplateRows.split( ' ' );
+	const numRows = rows.length;
 	const numItems = numColumns * numRows;
 	return {
 		numColumns,
 		numRows,
 		numItems,
-		currentColor: getComputedCSS( gridElement, 'color' ),
+		currentColor: color,
 		style: {
 			gridTemplateColumns,
 			gridTemplateRows,
-			gap: getComputedCSS( gridElement, 'gap' ),
+			// Preview rows beyond a manual grid retain its square cell height.
+			gridAutoRows: rows[ 0 ],
+			gap,
 			inset: `
 				calc(${ paddingTop } + ${ borderTopWidth })
 				calc(${ paddingRight } + ${ borderRightWidth })
