@@ -36,7 +36,7 @@ const castArray = < T >( maybeArray: T | T[] ): T[] =>
  * selection end does not track keyboard focus.
  *
  * By default, selection start and end use the first and last valid input IDs.
- * If either ID is not in the selected client IDs, withSelectionReconciliation uses the
+ * If either ID is not in the selected client IDs, withOrderedBlockSelection uses the
  * first or last selected block in document order instead. Matching
  * selection start and end IDs do not imply that only one block is selected.
  *

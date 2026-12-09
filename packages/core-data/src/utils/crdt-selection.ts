@@ -146,7 +146,7 @@ function convertYFullSelectionToWPSelection(
 		}
 		return {
 			// Keep selection start and end until resetSelection is dispatched.
-			// withSelectionReconciliation replaces missing IDs using the current document order.
+			// withOrderedBlockSelection replaces missing IDs using the current document order.
 			selectionStart: { clientId: start.clientId },
 			selectionEnd: { clientId: end.clientId },
 			selectionClientIds: selectedClientIds,
