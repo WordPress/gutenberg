@@ -318,15 +318,13 @@ const UnforwardedInserter = (
 			return (
 				<QuickInserter
 					onSelect={ ( blocks ) => {
-						const firstBlock =
-							Array.isArray( blocks ) && blocks?.length
-								? blocks[ 0 ]
-								: blocks;
+						const firstBlock = Array.isArray( blocks )
+							? blocks[ 0 ]
+							: blocks;
 						if (
 							onSelectOrClose &&
 							typeof onSelectOrClose === 'function'
 						) {
-							// @ts-expect-error Bug: an empty selection passes an empty array.
 							onSelectOrClose( firstBlock );
 						}
 						onClose();
