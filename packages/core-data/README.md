@@ -1166,7 +1166,7 @@ _Parameters_
 
 - _kind_ `string`: Kind of the entity, e.g. `root` or a `postType`. See rootEntitiesConfig in ../entities.ts for a list of available kinds.
 - _name_ `string`: Name of the entity, e.g. `plugin` or a `post`. See rootEntitiesConfig in ../entities.ts for a list of available names.
-- _recordId_ `string | number`: ID of the requested entity record.
+- _recordId_ `string | number`: ID of the requested entity record. Is omitted for keyless entities.
 - _options_ `Options`: Optional hook options.
 
 _Returns_
