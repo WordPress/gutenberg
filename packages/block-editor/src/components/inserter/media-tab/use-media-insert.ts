@@ -11,6 +11,19 @@ import type { MediaUploadFunction } from '../../provider/types';
 
 const ALLOWED_MEDIA_TYPES = [ 'image' ];
 
+function getSuccessMessage( blockName: string ): string {
+	switch ( blockName ) {
+		case 'core/audio':
+			return __( 'Audio uploaded and inserted.' );
+		case 'core/video':
+			return __( 'Video uploaded and inserted.' );
+		case 'core/image':
+			return __( 'Image uploaded and inserted.' );
+		default:
+			return __( 'Media uploaded and inserted.' );
+	}
+}
+
 const BLOCK_MEDIA_CONFIG: Record<
 	string,
 	{
@@ -132,8 +145,11 @@ export function useMediaInsert( onInsert: ( block: Block ) => void ): {
 						filesList: [ file ],
 						additionalData: { caption },
 						onFileChange( [ uploadedMedia ] ) {
-							// Uploaded attachments have a URL.
-							if ( isBlobURL( uploadedMedia.url as string ) ) {
+							// Uploaded attachments have a URL; empty lists can arrive before `onError`.
+							if (
+								! uploadedMedia?.url ||
+								isBlobURL( uploadedMedia.url as string )
+							) {
 								return;
 							}
 
@@ -151,7 +167,7 @@ export function useMediaInsert( onInsert: ( block: Block ) => void ): {
 								} );
 
 								createSuccessNotice(
-									__( 'Image uploaded and inserted.' ),
+									getSuccessMessage( clonedBlock.name ),
 									{ type: 'snackbar', id: 'inserter-notice' }
 								);
 							} else {

@@ -68,6 +68,7 @@ describe( 'useMediaInsert', () => {
 			[ 'image' ],
 			'photo.jpg',
 			'https://site.test/photo.jpg',
+			'Image uploaded and inserted.',
 		],
 		[
 			'core/audio',
@@ -76,6 +77,7 @@ describe( 'useMediaInsert', () => {
 			[ 'audio' ],
 			'track.mp3',
 			'https://site.test/track.mp3',
+			'Audio uploaded and inserted.',
 		],
 		[
 			'core/video',
@@ -84,6 +86,7 @@ describe( 'useMediaInsert', () => {
 			[ 'video' ],
 			'clip.mp4',
 			'https://site.test/clip.mp4',
+			'Video uploaded and inserted.',
 		],
 	] )(
 		'fetches and updates %s using its %s attribute',
@@ -93,7 +96,8 @@ describe( 'useMediaInsert', () => {
 			attrKey,
 			expectedAllowedTypes,
 			expectedFileName,
-			uploadedUrl
+			uploadedUrl,
+			expectedNotice
 		) => {
 			fetchSpy.mockResolvedValue( {
 				blob: async () =>
@@ -150,6 +154,52 @@ describe( 'useMediaInsert', () => {
 					} ),
 				} )
 			);
+			expect( createSuccessNoticeMock ).toHaveBeenCalledWith(
+				expectedNotice,
+				{ type: 'snackbar', id: 'inserter-notice' }
+			);
 		}
 	);
+
+	it( 'handles empty upload results before onError without leaving insertingId set', async () => {
+		fetchSpy.mockResolvedValue( {
+			blob: async () => new Blob( [ 'data' ], { type: 'audio/mpeg' } ),
+		} );
+		mediaUploadMock.mockImplementation(
+			( {
+				onFileChange,
+				onError,
+			}: {
+				onFileChange: ( files: Array< unknown > ) => void;
+				onError: ( message: string ) => void;
+			} ) => {
+				onFileChange( [] );
+				onError( 'Upload failed.' );
+			}
+		);
+
+		const onInsert = vi.fn();
+		const { result } = renderHook( () => useMediaInsert( onInsert ) );
+
+		const previewBlock = {
+			clientId: 'client-1',
+			name: 'core/audio',
+			isValid: true,
+			attributes: { src: 'https://example.com/track.mp3' },
+			innerBlocks: [],
+		} as Block;
+
+		act( () => {
+			result.current.insert( previewBlock, 'item-1' );
+		} );
+
+		await waitFor( () =>
+			expect( createErrorNoticeMock ).toHaveBeenCalledWith(
+				'Upload failed.',
+				{ type: 'snackbar', id: 'inserter-notice' }
+			)
+		);
+		expect( onInsert ).not.toHaveBeenCalled();
+		expect( result.current.insertingId ).toBeUndefined();
+	} );
 } );
