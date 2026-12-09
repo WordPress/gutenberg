@@ -73,15 +73,18 @@ export interface LinkRowProps
 	style?: CSSProperties;
 
 	/**
-	 * Where to open the link. `"_blank"` also tells assistive technology,
-	 * and shows the new-tab arrow in `Item.Chevron`. It wins over
-	 * `openInNewTab`.
+	 * Where to open the linked document. `"_blank"` also adds the new-tab
+	 * arrow in `Item.Chevron` and the accessible new-tab notice.
+	 *
+	 * When both `target` and `openInNewTab` are set, `target` determines the
+	 * browsing context, and whether the row shows the arrow and the notice.
 	 */
 	target?: ComponentProps< 'a' >[ 'target' ];
 
 	/**
-	 * Opens the link in a new tab, tells assistive technology, and shows the
-	 * new-tab arrow in `Item.Chevron`.
+	 * Adds the new-tab arrow in `Item.Chevron` and the accessible notice for
+	 * opening in a new tab. Defaults `target` to `"_blank"` when no explicit
+	 * target is set.
 	 *
 	 * @default false
 	 */
