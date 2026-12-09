@@ -50,10 +50,14 @@ export default function GlobalStylesSidebar() {
 		return {
 			stylesPath: getStylesPath(),
 			showStylebook: getShowStylebook(),
+			// Never in preview mode, where whatever renders the preview owns
+			// the styles path: the site editor's Styles panel sets it to show
+			// a revision.
 			shouldResetNavigation:
-				'edit-site/global-styles' !==
+				! getEditorSettings().isPreviewMode &&
+				( 'edit-site/global-styles' !==
 					getActiveComplementaryArea( 'core' ) ||
-				! _isVisualEditorMode,
+					! _isVisualEditorMode ),
 			showListViewByDefault: _showListViewByDefault,
 			hasRevisions:
 				!! globalStyles?._links?.[ 'version-history' ]?.[ 0 ]?.count,

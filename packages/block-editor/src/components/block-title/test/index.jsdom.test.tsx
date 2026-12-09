@@ -29,9 +29,9 @@ vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => {
 		isReusableBlock: ( ( { title }: { name: string; title?: string } ) => {
 			return title === 'Reusable Block';
 		} ) as typeof actualImplementation.isReusableBlock,
-		__experimentalGetBlockLabel: ( ( { title }: { title: string } ) => {
+		getBlockLabel: ( ( { title }: { title: string } ) => {
 			return blockLabelMap[ title ] || title;
-		} ) as typeof actualImplementation.__experimentalGetBlockLabel,
+		} ) as typeof actualImplementation.getBlockLabel,
 	};
 } );
 
