@@ -10,7 +10,8 @@ const getDefinitions = ( markdown ) => {
 	const labels = [];
 	const visit = ( node ) => {
 		if ( node.type === 'definition' ) {
-			labels.push( `[${ node.label }]: #` );
+			// The identifier includes the escapes that distinguish reference labels.
+			labels.push( `[${ node.identifier }]: #` );
 		}
 		( node.children || [] ).forEach( visit );
 	};
