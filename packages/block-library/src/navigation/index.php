@@ -1320,6 +1320,11 @@ function block_core_navigation_add_directives_to_submenu( $tags, $block_attribut
 		$tags->set_attribute( 'data-wp-watch', 'callbacks.initMenu' );
 		$tags->set_attribute( 'data-wp-on--focusout', 'actions.handleMenuFocusout' );
 		$tags->set_attribute( 'data-wp-on--keydown', 'actions.handleMenuKeydown' );
+		if ( $has_inline_submenus ) {
+			// With the "Submenu rows" style, an open submenu is a row that
+			// needs to know how much room it has before the menu's edge.
+			$tags->set_attribute( 'data-wp-watch---submenu-row', 'callbacks.fitSubmenuRow' );
+		}
 
 		// This is a fix for Safari. Without it, Safari doesn't change the active
 		// element when the user clicks on a button. It can be removed once we add

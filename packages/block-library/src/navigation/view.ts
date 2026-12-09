@@ -187,6 +187,20 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 			toggleMenuOnClick() {
 				const ctx = getContext< NavigationViewContext >();
 				const { ref } = getElement();
+				// With the "Submenu rows" style, open rows of the same level
+				// would sit on top of each other, so only one stays open.
+				const item = ref?.closest( '.has-child' );
+				if (
+					item?.parentElement &&
+					ref?.getAttribute( 'aria-expanded' ) !== 'true' &&
+					ref?.closest( '.is-style-submenu-rows:not(.is-vertical)' )
+				) {
+					item.parentElement
+						.querySelectorAll< HTMLButtonElement >(
+							':scope > .has-child > .wp-block-navigation-submenu__toggle[aria-expanded="true"]'
+						)
+						.forEach( ( toggle ) => toggle.click() );
+				}
 				// Safari won't send focus to the clicked element, so we need to manually place it: https://bugs.webkit.org/show_bug.cgi?id=22261
 				if ( window.document.activeElement !== ref ) {
 					ref!.focus();
@@ -351,6 +365,36 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 					ctx.lastFocusableElement =
 						focusableElements[ focusableElements.length - 1 ];
 				}
+			},
+			fitSubmenuRow() {
+				const { ref } = getElement();
+				// Reading the open state here reruns this callback when it changes.
+				if (
+					! state.isSubmenuOpen ||
+					! ref?.parentElement ||
+					! ref.closest( '.is-style-submenu-rows:not(.is-vertical)' )
+				) {
+					return;
+				}
+				const container = ref.parentElement;
+				// The row starts under its parent item, so it has the room
+				// between the item's start and the end of the list it sits in.
+				const fit = () => {
+					const item = ref.getBoundingClientRect();
+					const list = container.getBoundingClientRect();
+					const space =
+						window.getComputedStyle( container ).direction === 'rtl'
+							? item.right - list.left
+							: list.right - item.left;
+					ref.style.setProperty(
+						'--navigation-submenu-row-space',
+						`${ Math.floor( space ) }px`
+					);
+				};
+				fit();
+				const observer = new window.ResizeObserver( fit );
+				observer.observe( container );
+				return () => observer.disconnect();
 			},
 			focusFirstElement() {
 				const { ref } = getElement();

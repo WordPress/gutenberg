@@ -156,6 +156,10 @@
 	"selectors": {
 		"css": ".wp-block-navigation:not(.wp-block-navigation__container)"
 	},
+	"styles": [
+		{ "name": "default", "label": "Default", "isDefault": true },
+		{ "name": "submenu-rows", "label": "Submenu rows" }
+	],
 	"editorStyle": "wp-block-navigation-editor",
 	"style": "wp-block-navigation"
 }
