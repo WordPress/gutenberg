@@ -438,7 +438,7 @@ export const editEntityRecord =
 			kind,
 			name,
 			recordId
-		) as unknown as Record< string, unknown >;
+		);
 		// Reverting a pending key to its old persisted value is still an edit:
 		// the outstanding request may replace that persisted value afterward.
 		const pendingEdits =
