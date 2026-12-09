@@ -938,7 +938,8 @@ function Navigation( {
 												value={ submenuDisplay }
 												onChange={ ( value ) =>
 													setAttributes( {
-														submenuDisplay: value,
+														submenuDisplay:
+															value as string,
 													} )
 												}
 												isBlock
