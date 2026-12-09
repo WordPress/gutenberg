@@ -1,6 +1,10 @@
 import { useEffect, useRef } from '@wordpress/element';
 import type { PointerEvent, RefObject } from 'react';
-import { prepareReorderAnimation } from './animate-reorder';
+import {
+	liftItem,
+	prepareReorderAnimation,
+	settleItems,
+} from './animate-reorder';
 
 /**
  * How far, in pixels, the pointer moves before a press becomes a drag. A
@@ -25,12 +29,15 @@ type Sorting = {
 	item: HTMLElement;
 	from: number;
 	to: number;
-	/** The top of each item, from the top of the list, when the drag began. */
+	/**
+	 * The top of each item when the drag began, from the top of the content
+	 * of the list, which differs from its box when the list scrolls itself.
+	 */
 	tops: number[];
 	heights: number[];
 	/** The distance between the top of two items next to each other. */
 	gap: number;
-	/** Where the pointer was in the list when the drag began. */
+	/** Where the pointer was in the content of the list when the drag began. */
 	pointerOffset: number;
 	/** Where the pointer is now. */
 	clientY: number;
@@ -38,6 +45,8 @@ type Sorting = {
 	scroller: Element;
 	/** The animation frame that scrolls and follows the list. */
 	frame: number;
+	/** Sets the dragged item down, once it lands. */
+	setDown: () => void;
 	onKeyDown: ( event: KeyboardEvent ) => void;
 };
 
@@ -45,6 +54,8 @@ type Press = {
 	pointerId: number;
 	startX: number;
 	startY: number;
+	/** Where the item was on screen when it was pressed. */
+	shownTop: number;
 	sorting: Sorting | null;
 };
 
@@ -53,8 +64,8 @@ function clamp( value: number, min: number, max: number ) {
 }
 
 /**
- * The closest ancestor of an element that scrolls vertically, or the
- * scrolling element of the document.
+ * The element itself or its closest ancestor that scrolls vertically, or
+ * the scrolling element of the document.
  *
  * @param element The element to start from.
  */
@@ -62,7 +73,7 @@ function getScroller( element: HTMLElement ): Element {
 	const document = element.ownerDocument;
 
 	for (
-		let parent = element.parentElement;
+		let parent: HTMLElement | null = element;
 		parent && parent !== document.body;
 		parent = parent.parentElement
 	) {
@@ -76,6 +87,16 @@ function getScroller( element: HTMLElement ): Element {
 	}
 
 	return document.scrollingElement ?? document.documentElement;
+}
+
+/**
+ * The top of the content of a list, from the top of the viewport. It moves
+ * with the list, and also when the list scrolls itself.
+ *
+ * @param list The list.
+ */
+function contentTop( list: HTMLElement ) {
+	return list.getBoundingClientRect().top - list.scrollTop;
 }
 
 /**
@@ -119,8 +140,15 @@ export function useReorderDrag( {
 			return;
 		}
 
-		const { list, items, item, from, to, onKeyDown } = sorting;
+		const { list, items, from, to, setDown, onKeyDown } = sorting;
 		list.ownerDocument.defaultView?.cancelAnimationFrame( sorting.frame );
+		// The positions measured when the drag began apply only to the
+		// same rows, in the same order. Rows added, removed or moved by
+		// anything else meanwhile could make the drop move the wrong row.
+		const rows = list.children;
+		const isUnchanged =
+			rows.length === items.length &&
+			items.every( ( element, index ) => rows[ index ] === element );
 		// Where the rows are now, including the dragged row under the
 		// pointer, so that they glide from there into their places.
 		const play = prepareReorderAnimation( list );
@@ -134,12 +162,12 @@ export function useReorderDrag( {
 
 		// Within the same event, so the new order renders before the next
 		// paint, and the row does not jump back to its old place first.
-		if ( commit && to !== from ) {
+		if ( commit && isUnchanged && to !== from ) {
 			onDropRef.current( from, to, items.length );
 		}
 
 		// The dropped row keeps floating until it lands.
-		play().then( () => item.removeAttribute( 'data-lifted' ) );
+		play().then( setDown );
 	}
 
 	// A row removed while it is dragged leaves no transforms behind.
@@ -157,7 +185,13 @@ export function useReorderDrag( {
 			return null;
 		}
 
-		const listTop = list.getBoundingClientRect().top;
+		// A row that still glides from an earlier drop is measured where it
+		// rests. The drag starts from where it was on screen when it was
+		// pressed, under the pointer, so the rest of its glide becomes the
+		// start of the drag.
+		settleItems( items );
+		const glide = press.shownTop - item.getBoundingClientRect().top;
+		const listTop = contentTop( list );
 		const rects = items.map( ( element ) =>
 			element.getBoundingClientRect()
 		);
@@ -176,7 +210,7 @@ export function useReorderDrag( {
 		document.addEventListener( 'keydown', onKeyDown, true );
 		document.getSelection()?.removeAllRanges();
 		list.setAttribute( 'data-sorting', '' );
-		item.setAttribute( 'data-lifted', '' );
+		const setDown = liftItem( item );
 
 		return {
 			list,
@@ -187,10 +221,11 @@ export function useReorderDrag( {
 			tops,
 			heights,
 			gap: parseFloat( getComputedStyle( list ).rowGap ) || 0,
-			pointerOffset: press.startY - listTop,
+			pointerOffset: press.startY - listTop - glide,
 			clientY: press.startY,
 			scroller: getScroller( list ),
 			frame: 0,
+			setDown,
 			onKeyDown,
 		};
 	}
@@ -244,10 +279,10 @@ export function useReorderDrag( {
 	function move( sorting: Sorting, clientY: number ) {
 		const { list, items, from, tops, heights, gap } = sorting;
 		const last = items.length - 1;
-		// From the current top of the list, so that the drag follows the
-		// list when it scrolls.
+		// From the current top of the content of the list, so that the drag
+		// follows the list when it, or its container, scrolls.
 		const offset = clamp(
-			clientY - list.getBoundingClientRect().top - sorting.pointerOffset,
+			clientY - contentTop( list ) - sorting.pointerOffset,
 			tops[ 0 ] - tops[ from ],
 			tops[ last ] + heights[ last ] - tops[ from ] - heights[ from ]
 		);
@@ -305,6 +340,7 @@ export function useReorderDrag( {
 					pointerId: event.pointerId,
 					startX: event.clientX,
 					startY: event.clientY,
+					shownTop: itemRef.current?.getBoundingClientRect().top ?? 0,
 					sorting: null,
 				};
 				// The handle keeps getting the pointer events, even when the

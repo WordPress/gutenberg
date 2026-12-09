@@ -6,11 +6,44 @@ import { __, sprintf } from '@wordpress/i18n';
 import { dragHandle } from '@wordpress/icons';
 import { IconButton } from '../icon-button';
 import * as Menu from '../menu';
-import { prepareReorderAnimation } from './animate-reorder';
+import { liftItem, prepareReorderAnimation } from './animate-reorder';
 import styles from './style.module.css';
 import { useRowContext } from './context';
 import type { ReorderHandleProps } from './types';
 import { useReorderDrag } from './use-reorder-drag';
+
+type Move = 'up' | 'down' | 'top' | 'bottom';
+
+/**
+ * The position a move takes a row to.
+ *
+ * @param move  The move.
+ * @param index The position of the row.
+ * @param count The number of rows.
+ */
+function targetOf( move: Move, index: number, count: number ) {
+	switch ( move ) {
+		case 'up':
+			return index - 1;
+		case 'down':
+			return index + 1;
+		case 'top':
+			return 0;
+		case 'bottom':
+			return count - 1;
+	}
+}
+
+/**
+ * Whether a row at `from` can move to `to`, among `count` rows.
+ *
+ * @param from  The position of the row, or -1 when it is not in the list.
+ * @param to    The position to move it to.
+ * @param count The number of rows.
+ */
+function isMove( from: number, to: number, count: number ) {
+	return from !== -1 && from !== to && to >= 0 && to < count;
+}
 
 /**
  * The handle that sorts a row in an `Item.Group` with `onReorder`. Drag it
@@ -35,8 +68,24 @@ export const ReorderHandle = forwardRef<
 	}
 
 	const [ open, setOpen ] = useState( false );
-	// Read when the menu opens, from the list as it is rendered.
+	// Read when the menu opens, to disable the moves that would not move
+	// the row. A move itself reads the position again, when it runs.
 	const [ position, setPosition ] = useState( { index: -1, count: 0 } );
+
+	/**
+	 * The position of the row in its list, and the number of rows, as they
+	 * are rendered now.
+	 */
+	function positionOf() {
+		const list = sortable?.listRef.current;
+		const item = context?.itemRef.current;
+		const items = list ? Array.from( list.children ) : [];
+
+		return {
+			index: item ? items.indexOf( item ) : -1,
+			count: items.length,
+		};
+	}
 
 	function reorder( from: number, to: number, count: number ) {
 		if ( ! sortable || from === -1 || from === to ) {
@@ -57,23 +106,32 @@ export const ReorderHandle = forwardRef<
 	// A move from the menu slides the rows into their new places, as a
 	// drop does. The moved row floats above the rows it passes, so that
 	// their text does not overlap.
-	function moveRow( from: number, to: number, count: number ) {
+	function moveRow( move: Move ) {
 		const list = sortable?.listRef.current;
 		const item = context?.itemRef.current;
+		// The rows may have changed since the menu opened.
+		const { index: from, count } = positionOf();
+		const to = targetOf( move, from, count );
 
-		if ( ! list || ! item || from === to ) {
-			reorder( from, to, count );
+		if ( ! list || ! item || ! isMove( from, to, count ) ) {
 			return;
 		}
 
 		const play = prepareReorderAnimation( list );
 		reorder( from, to, count );
-		item.setAttribute( 'data-lifted', '' );
+		const setDown = liftItem( item );
 		// The rows slide once the menu has closed, so that the menu does not
 		// follow its handle while it fades.
-		play( menuClosed() ).then( () =>
-			item.removeAttribute( 'data-lifted' )
-		);
+		const closed = menuClosed();
+		Promise.all( [ closed, play( closed ) ] ).then( () => {
+			setDown();
+			// The menu returns focus to the handle without scrolling, and
+			// the row may have landed out of view.
+			const focused = item.ownerDocument.activeElement;
+			if ( focused instanceof HTMLElement && item.contains( focused ) ) {
+				focused.scrollIntoView( { block: 'nearest' } );
+			}
+		} );
 	}
 
 	// Resolved when the menu has finished closing.
@@ -96,24 +154,17 @@ export const ReorderHandle = forwardRef<
 
 	function handleOpenChange( nextOpen: boolean ) {
 		if ( nextOpen ) {
-			const list = sortable?.listRef.current;
-			const item = context?.itemRef.current;
-			const items = list ? Array.from( list.children ) : [];
-			setPosition( {
-				index: item ? items.indexOf( item ) : -1,
-				count: items.length,
-			} );
+			setPosition( positionOf() );
 		}
 
 		setOpen( nextOpen );
 	}
 
-	const { index, count } = position;
-	const moves = [
-		{ label: __( 'Move up' ), to: index - 1 },
-		{ label: __( 'Move down' ), to: index + 1 },
-		{ label: __( 'Move to top' ), to: 0 },
-		{ label: __( 'Move to bottom' ), to: count - 1 },
+	const moves: { move: Move; label: string }[] = [
+		{ move: 'up', label: __( 'Move up' ) },
+		{ move: 'down', label: __( 'Move down' ) },
+		{ move: 'top', label: __( 'Move to top' ) },
+		{ move: 'bottom', label: __( 'Move to bottom' ) },
 	];
 
 	return (
@@ -131,6 +182,13 @@ export const ReorderHandle = forwardRef<
 				ref={ ref }
 				{ ...mergeProps< 'button' >( props, {
 					...drag.props,
+					// A press on the handle of an open menu closes the menu,
+					// and does not drag the row under it.
+					onPointerDown: ( event ) => {
+						if ( ! open ) {
+							drag.props.onPointerDown( event );
+						}
+					},
 					// The menu opens on the click instead, once it is clear
 					// that the press is not a drag.
 					onMouseDown: ( event ) => event.preventBaseUIHandler(),
@@ -140,7 +198,7 @@ export const ReorderHandle = forwardRef<
 							return;
 						}
 
-						handleOpenChange( true );
+						handleOpenChange( ! open );
 					},
 				} ) }
 				className={ clsx( styles.handle, className ) }
@@ -159,18 +217,23 @@ export const ReorderHandle = forwardRef<
 				}
 			/>
 			<Menu.Popup>
-				{ moves.map( ( move ) => (
+				{ moves.map( ( { move, label: moveLabel } ) => (
 					<Menu.Item
-						key={ move.label }
+						key={ move }
 						disabled={
-							index === -1 ||
-							move.to === index ||
-							move.to < 0 ||
-							move.to >= count
+							! isMove(
+								position.index,
+								targetOf(
+									move,
+									position.index,
+									position.count
+								),
+								position.count
+							)
 						}
-						onClick={ () => moveRow( index, move.to, count ) }
+						onClick={ () => moveRow( move ) }
 					>
-						<Menu.ItemLabel>{ move.label }</Menu.ItemLabel>
+						<Menu.ItemLabel>{ moveLabel }</Menu.ItemLabel>
 					</Menu.Item>
 				) ) }
 			</Menu.Popup>

@@ -15,6 +15,47 @@ function toMilliseconds( value: string, fallback: number ) {
 }
 
 /**
+ * The interaction that lifted each item last. Only that interaction sets
+ * the item down, so that a drop that lands late does not set down a row
+ * that a newer drag has lifted again.
+ */
+const lifts = new WeakMap< Element, object >();
+
+/**
+ * Lifts an item above the others, with a surface of its own.
+ *
+ * @param item The list item to lift.
+ * @return Sets the item down, unless a later call lifted it again.
+ */
+export function liftItem( item: HTMLElement ) {
+	const lift = {};
+	lifts.set( item, lift );
+	item.setAttribute( 'data-lifted', '' );
+
+	return () => {
+		if ( lifts.get( item ) === lift ) {
+			lifts.delete( item );
+			item.removeAttribute( 'data-lifted' );
+		}
+	};
+}
+
+/**
+ * Ends the animations that still move the items, so that they can be
+ * measured in their places. A new drag starts from where the rows rest, not
+ * from where a gliding row happens to be.
+ *
+ * @param items The list items.
+ */
+export function settleItems( items: HTMLElement[] ) {
+	for ( const item of items ) {
+		for ( const animation of item.getAnimations?.() ?? [] ) {
+			animation.finish();
+		}
+	}
+}
+
+/**
  * Notes where the items of a list are on screen, before their order
  * changes. The returned function animates each item from there to its new
  * place, once the new order has rendered: the "first, last, invert, play"
