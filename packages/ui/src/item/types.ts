@@ -152,17 +152,19 @@ export interface VisualProps extends ComponentProps< 'span' > {
 
 export interface LabelProps extends ComponentProps< 'span' > {
 	/**
-	 * The name of the row, as plain text. In a link or button row it names
-	 * the control: the row sets its `id`, and assistive technology reads it
-	 * only as that name, so do not render it as a heading.
+	 * The name of the row: text or non-interactive inline markup, such as
+	 * `mark`. In a link or button row it names the control: the row sets its
+	 * `id`, and assistive technology reads it only as that name, so do not
+	 * render it as a heading.
 	 */
 	children?: ReactNode;
 }
 
 export interface DescriptionProps extends ComponentProps< 'span' > {
 	/**
-	 * Supporting text, at most about 150 characters. In a link or button row
-	 * it also describes the control, and the row sets its `id`.
+	 * Supporting text or non-interactive inline markup, at most about 150
+	 * characters. In a link or button row it also describes the control, and
+	 * the row sets its `id`.
 	 */
 	children?: ReactNode;
 }
