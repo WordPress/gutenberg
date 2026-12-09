@@ -416,9 +416,8 @@ class WP_Theme_JSON_Gutenberg {
 	 * @since 7.1.0 Added `viewport` property.
 	 * @since 7.2.0 Added `typography.textShadow`, `typography.textShadowPresets`,
 	 *              and `typography.defaultTextShadowPresets`.
-	 * @since 7.3.0 Added `transform.rotate`, `transform.translate` and `transform.scale`.
-	 * @since 7.3.0 Added `featuredImageFallback.useFirstImageFromPost` and
-	 *              `featuredImageFallback.allowEditing`.
+	 * @since 7.3.0 Added `transform.rotate`, `transform.translate`, `transform.scale`,
+	 *              `featuredImage.fallback.source` and `featuredImage.allowEditing`.
 	 * @var array
 	 */
 	const VALID_SETTINGS = array(
@@ -468,9 +467,11 @@ class WP_Theme_JSON_Gutenberg {
 			'minWidth'            => null,
 			'width'               => null,
 		),
-		'featuredImageFallback'         => array(
-			'useFirstImageFromPost' => true,
-			'allowEditing'          => true,
+		'featuredImage'                 => array(
+			'allowEditing' => true,
+			'fallback'     => array(
+				'source' => null,
+			),
 		),
 		'layout'                        => array(
 			'contentSize'                   => null,

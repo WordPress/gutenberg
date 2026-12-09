@@ -145,13 +145,13 @@ Settings related to layout.
 
 ---
 
-### featuredImageFallback
+### featuredImage
 
-Settings related to what the Post Featured Image block shows in a Query Loop when a post has no featured image.
+Settings related to the Post Featured Image block.
 
 | Property | Description | Type | Default |
 | -------- | ----------- | ---- | ------- |
-| useFirstImageFromPost | Defines whether the Post Featured Image block uses the first image in the post content when the post has no featured image. Applies only to blocks inside a Query Loop. A `useFirstImageFromPost` attribute set on a block takes precedence over this setting. | `boolean` |  |
+| fallback | What the Post Featured Image block shows in a Query Loop when a post has no featured image. `source` is `firstImageInContent` for the first image in the post content, or `none`. A `useFirstImageFromPost` attribute set on a block takes precedence. | `{ source }` |  |
 | allowEditing | Defines whether to show the featured image fallback options in Global Styles. If set to `false`, users won't be able to change the fallback in the Styles interface. | `boolean` |  |
 
 ---

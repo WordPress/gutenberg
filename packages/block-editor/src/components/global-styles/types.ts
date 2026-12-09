@@ -446,21 +446,23 @@ export interface ImageSettingsPanelProps {
 	panelId?: string | null;
 }
 
+export type FeaturedImageFallbackSource = 'none' | 'firstImageInContent';
+
 /**
- * The Post Featured Image block's fallback settings.
+ * The Post Featured Image block's settings.
  */
-export interface FeaturedImageFallbackSettings {
-	useFirstImageFromPost?: boolean;
+export interface FeaturedImageSettings {
+	fallback?: { source?: FeaturedImageFallbackSource };
 	allowEditing?: boolean;
 }
 
 export interface FeaturedImageSettingsPanelProps {
-	/** Called with the changed fallback settings, or `undefined` to reset. */
-	onChange: ( value: FeaturedImageFallbackSettings | undefined ) => void;
+	/** Called with the fallback source, or `undefined` to reset it. */
+	onChange: ( source: FeaturedImageFallbackSource | undefined ) => void;
 	/** The settings the user set. */
-	value?: { featuredImageFallback?: FeaturedImageFallbackSettings };
+	value?: { featuredImage?: FeaturedImageSettings };
 	/** The settings core, the theme, and the user set, merged. */
-	inheritedValue?: { featuredImageFallback?: FeaturedImageFallbackSettings };
+	inheritedValue?: { featuredImage?: FeaturedImageSettings };
 	/** ID of the panel. */
 	panelId?: string | null;
 }

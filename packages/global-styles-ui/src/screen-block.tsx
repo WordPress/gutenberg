@@ -218,10 +218,9 @@ function ScreenBlock( {
 
 	const [ userSettings ] = useSetting( '', name, 'user' );
 	const [ rawSettings, setSettings ] = useSetting( '', name );
-	// Write only this setting, so saving doesn't copy the merged core and
-	// theme settings into the user's Global Styles.
-	const [ , setUseFirstImageFromPost ] = useSetting< boolean >(
-		'featuredImageFallback.useFirstImageFromPost',
+	// Write only this key, not the merged core and theme settings.
+	const [ , setFeaturedImageFallbackSource ] = useSetting< string >(
+		'featuredImage.fallback.source',
 		name
 	);
 	const settingsForBlockElement = useSettingsForBlockElement(
@@ -343,10 +342,6 @@ function ScreenBlock( {
 			} );
 		}
 	};
-
-	const onChangeFeaturedImageFallback = (
-		newSetting: { useFirstImageFromPost?: boolean } | undefined
-	) => setUseFirstImageFromPost( newSetting?.useFirstImageFromPost );
 
 	const onChangeTypography = ( newStyle: any ) => {
 		// Extract settings if present (e.g., from textIndent toggle)
@@ -492,7 +487,7 @@ function ScreenBlock( {
 			) }
 			{ hasFeaturedImageSettingsPanel && ! hasSelectedState && (
 				<FeaturedImageSettingsPanel
-					onChange={ onChangeFeaturedImageFallback }
+					onChange={ setFeaturedImageFallbackSource }
 					value={ userSettings }
 					inheritedValue={ settings }
 				/>

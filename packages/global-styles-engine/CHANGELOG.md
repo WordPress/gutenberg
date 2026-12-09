@@ -4,7 +4,7 @@
 
 ### New Features
 
--   Add the `featuredImageFallback.useFirstImageFromPost` and `featuredImageFallback.allowEditing` settings ([#88234](https://github.com/WordPress/gutenberg/pull/88234)).
+-   Add the `featuredImage.fallback.source` and `featuredImage.allowEditing` settings ([#88234](https://github.com/WordPress/gutenberg/pull/88234)).
 
 ## 2.3.0 (2026-12-02)
 

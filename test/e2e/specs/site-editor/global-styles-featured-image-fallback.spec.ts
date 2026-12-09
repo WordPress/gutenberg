@@ -74,18 +74,9 @@ test.describe( 'Global Styles - Featured Image fallback', () => {
 			.getByRole( 'button', { name: 'Featured Image', exact: true } )
 			.click();
 
-		// The control is optional, so it's added from the panel's menu.
 		const toggle = settings.getByRole( 'switch', {
 			name: 'Use first image in content',
 		} );
-		await expect( toggle ).toBeHidden();
-		await settings
-			.getByRole( 'button', { name: 'Display options' } )
-			.click();
-		await page
-			.getByRole( 'menuitemcheckbox', { name: 'Fallback options' } )
-			.click();
-		await settings.getByRole( 'heading', { name: 'Display' } ).click();
 		await expect( toggle ).not.toBeChecked();
 		await toggle.click();
 		await expect( toggle ).toBeChecked();
@@ -102,7 +93,7 @@ test.describe( 'Global Styles - Featured Image fallback', () => {
 			page.getByRole( 'button', { name: 'Dismiss this notice' } )
 		).toBeVisible();
 
-		// Only the new setting is saved, not the merged core and theme settings.
+		// Only this setting is saved, not the merged core and theme settings.
 		const globalStylesId = await page.evaluate( () =>
 			window.wp.data
 				.select( 'core' )
@@ -117,7 +108,9 @@ test.describe( 'Global Styles - Featured Image fallback', () => {
 		expect( userGlobalStyles.settings ).toEqual( {
 			blocks: {
 				'core/post-featured-image': {
-					featuredImageFallback: { useFirstImageFromPost: true },
+					featuredImage: {
+						fallback: { source: 'firstImageInContent' },
+					},
 				},
 			},
 		} );

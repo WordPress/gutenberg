@@ -404,16 +404,24 @@
 				}
 			}
 		},
-		"settingsFeaturedImageFallbackProperties": {
+		"settingsFeaturedImageProperties": {
 			"type": "object",
 			"properties": {
-				"featuredImageFallback": {
-					"description": "Settings related to what the Post Featured Image block shows in a Query Loop when a post has no featured image.",
+				"featuredImage": {
+					"description": "Settings related to the Post Featured Image block.",
 					"type": "object",
 					"properties": {
-						"useFirstImageFromPost": {
-							"description": "Defines whether the Post Featured Image block uses the first image in the post content when the post has no featured image. Applies only to blocks inside a Query Loop. A `useFirstImageFromPost` attribute set on a block takes precedence over this setting.",
-							"type": "boolean"
+						"fallback": {
+							"description": "What the Post Featured Image block shows in a Query Loop when a post has no featured image. `source` is `firstImageInContent` for the first image in the post content, or `none`. A `useFirstImageFromPost` attribute set on a block takes precedence.",
+							"type": "object",
+							"properties": {
+								"source": {
+									"description": "Where the fallback image comes from. `firstImageInContent` uses the first image in the post content, `none` shows nothing.",
+									"type": "string",
+									"enum": [ "none", "firstImageInContent" ]
+								}
+							},
+							"additionalProperties": false
 						},
 						"allowEditing": {
 							"description": "Defines whether to show the featured image fallback options in Global Styles. If set to `false`, users won't be able to change the fallback in the Styles interface.",
@@ -1019,7 +1027,7 @@
 				{ "$ref": "#/definitions/settingsDimensionsProperties" },
 				{ "$ref": "#/definitions/settingsLayoutProperties" },
 				{
-					"$ref": "#/definitions/settingsFeaturedImageFallbackProperties"
+					"$ref": "#/definitions/settingsFeaturedImageProperties"
 				},
 				{ "$ref": "#/definitions/settingsLightboxProperties" },
 				{ "$ref": "#/definitions/settingsPositionProperties" },
@@ -1040,7 +1048,7 @@
 				{ "$ref": "#/definitions/settingsDimensionsProperties" },
 				{ "$ref": "#/definitions/settingsLayoutProperties" },
 				{
-					"$ref": "#/definitions/settingsFeaturedImageFallbackProperties"
+					"$ref": "#/definitions/settingsFeaturedImageProperties"
 				},
 				{ "$ref": "#/definitions/settingsLightboxProperties" },
 				{ "$ref": "#/definitions/settingsPositionProperties" },
@@ -1059,7 +1067,7 @@
 				"border",
 				"color",
 				"dimensions",
-				"featuredImageFallback",
+				"featuredImage",
 				"layout",
 				"lightbox",
 				"position",
@@ -1078,7 +1086,7 @@
 				"border",
 				"color",
 				"dimensions",
-				"featuredImageFallback",
+				"featuredImage",
 				"layout",
 				"lightbox",
 				"position",

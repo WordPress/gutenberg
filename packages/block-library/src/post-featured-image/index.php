@@ -137,11 +137,9 @@ function render_block_core_post_featured_image( $attributes, $content, $block ) 
 /**
  * Determines whether the block falls back to the first image in the post content.
  *
- * A `useFirstImageFromPost` attribute set on the block wins. Without one, the
- * `featuredImageFallback.useFirstImageFromPost` setting from theme.json and
- * Global Styles decides, but only inside a Query Loop: on a single post, the
- * first image in the content would otherwise show twice. Every Query block
- * provides the `query` context, even when its markup has no `queryId`.
+ * A `useFirstImageFromPost` attribute set on the block wins. Otherwise the
+ * `featuredImage.fallback.source` setting applies, but only inside a Query Loop,
+ * since on a single post the content already shows that image.
  *
  * @since 7.3.0
  *
@@ -158,13 +156,12 @@ function block_core_post_featured_image_should_use_first_image( $attributes, $bl
 		return false;
 	}
 
-	$settings = wp_get_global_settings( array(), array( 'block_name' => 'core/post-featured-image' ) );
-	if ( isset( $settings['featuredImageFallback']['useFirstImageFromPost'] ) ) {
-		return true === $settings['featuredImageFallback']['useFirstImageFromPost'];
-	}
+	$settings = wp_get_global_settings();
+	$source   = $settings['blocks']['core/post-featured-image']['featuredImage']['fallback']['source']
+		?? $settings['featuredImage']['fallback']['source']
+		?? null;
 
-	$settings = wp_get_global_settings( array( 'featuredImageFallback', 'useFirstImageFromPost' ) );
-	return true === $settings;
+	return 'firstImageInContent' === $source;
 }
 
 /**

@@ -163,7 +163,7 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Sets `featuredImageFallback` settings for an origin for the rest of the test.
+	 * Sets global settings for an origin for the rest of the test.
 	 *
 	 * @param string $origin   Either 'theme' or 'user'.
 	 * @param array  $settings Settings to merge in.
@@ -216,7 +216,7 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 			array(
 				'blocks' => array(
 					'core/post-featured-image' => array(
-						'featuredImageFallback' => array( 'useFirstImageFromPost' => true ),
+						'featuredImage' => array( 'fallback' => array( 'source' => 'firstImageInContent' ) ),
 					),
 				),
 			)
@@ -230,7 +230,7 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 		$this->set_global_settings(
 			'theme',
 			array(
-				'featuredImageFallback' => array( 'useFirstImageFromPost' => true ),
+				'featuredImage' => array( 'fallback' => array( 'source' => 'firstImageInContent' ) ),
 			)
 		);
 
@@ -244,7 +244,7 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 			array(
 				'blocks' => array(
 					'core/post-featured-image' => array(
-						'featuredImageFallback' => array( 'useFirstImageFromPost' => true ),
+						'featuredImage' => array( 'fallback' => array( 'source' => 'firstImageInContent' ) ),
 					),
 				),
 			)
@@ -259,7 +259,7 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 			array(
 				'blocks' => array(
 					'core/post-featured-image' => array(
-						'featuredImageFallback' => array( 'useFirstImageFromPost' => true ),
+						'featuredImage' => array( 'fallback' => array( 'source' => 'firstImageInContent' ) ),
 					),
 				),
 			)
@@ -269,7 +269,7 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 			array(
 				'blocks' => array(
 					'core/post-featured-image' => array(
-						'featuredImageFallback' => array( 'useFirstImageFromPost' => false ),
+						'featuredImage' => array( 'fallback' => array( 'source' => 'none' ) ),
 					),
 				),
 			)
@@ -284,7 +284,7 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 			array(
 				'blocks' => array(
 					'core/post-featured-image' => array(
-						'featuredImageFallback' => array( 'useFirstImageFromPost' => true ),
+						'featuredImage' => array( 'fallback' => array( 'source' => 'firstImageInContent' ) ),
 					),
 				),
 			)
@@ -300,7 +300,7 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 			array(
 				'blocks' => array(
 					'core/post-featured-image' => array(
-						'featuredImageFallback' => array( 'useFirstImageFromPost' => false ),
+						'featuredImage' => array( 'fallback' => array( 'source' => 'none' ) ),
 					),
 				),
 			)
@@ -316,7 +316,7 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 			array(
 				'blocks' => array(
 					'core/post-featured-image' => array(
-						'featuredImageFallback' => array( 'useFirstImageFromPost' => true ),
+						'featuredImage' => array( 'fallback' => array( 'source' => 'firstImageInContent' ) ),
 					),
 				),
 			)
@@ -343,7 +343,7 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 			array(
 				'blocks' => array(
 					'core/post-featured-image' => array(
-						'featuredImageFallback' => array( 'useFirstImageFromPost' => true ),
+						'featuredImage' => array( 'fallback' => array( 'source' => 'firstImageInContent' ) ),
 					),
 				),
 			)
@@ -363,7 +363,7 @@ class Render_Block_Post_Featured_Image_Test extends WP_UnitTestCase {
 			array(
 				'blocks' => array(
 					'core/post-featured-image' => array(
-						'featuredImageFallback' => array( 'useFirstImageFromPost' => true ),
+						'featuredImage' => array( 'fallback' => array( 'source' => 'firstImageInContent' ) ),
 					),
 				),
 			)

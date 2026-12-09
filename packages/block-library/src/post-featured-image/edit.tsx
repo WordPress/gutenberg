@@ -111,17 +111,14 @@ export default function PostFeaturedImageEdit( {
 		linkTarget,
 		useFirstImageFromPost: useFirstImageFromPostAttribute,
 	} = attributes;
-	// An attribute set on the block (for example, in a theme's template) wins.
-	// Otherwise the `featuredImageFallback` setting from theme.json and Global
-	// Styles applies, but only inside a Query Loop: on a single post the first
-	// image in the content would show twice. Every Query block provides the
-	// `query` context, even when its markup has no `queryId`.
-	const [ useFirstImageFromPostSetting ] = useSettings(
-		'featuredImageFallback.useFirstImageFromPost'
-	) as [ boolean | undefined ];
+	// A block attribute wins. The setting applies only inside a Query Loop,
+	// since on a single post the content already shows that image.
+	const [ fallbackSource ] = useSettings(
+		'featuredImage.fallback.source'
+	) as [ string | undefined ];
 	const useFirstImageFromPost =
 		useFirstImageFromPostAttribute ??
-		( !! query && !! useFirstImageFromPostSetting );
+		( !! query && fallbackSource === 'firstImageInContent' );
 	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >();
 
 	const [ storedFeaturedImage, setFeaturedImage ] = useEntityProp< number >(

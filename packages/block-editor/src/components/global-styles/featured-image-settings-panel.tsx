@@ -15,12 +15,10 @@ export function useHasFeaturedImageSettingsPanel(
 	if ( name !== 'core/post-featured-image' ) {
 		return false;
 	}
-	// A theme hides the panel with `featuredImageFallback.allowEditing: false`.
-	// It still shows when the user already set a value, so that value can be
-	// seen and reset rather than applying out of sight.
+	// A value the user already saved stays visible so it can be reset.
 	return (
-		inheritedValue?.featuredImageFallback?.allowEditing !== false ||
-		typeof value?.featuredImageFallback?.useFirstImageFromPost === 'boolean'
+		inheritedValue?.featuredImage?.allowEditing !== false ||
+		!! value?.featuredImage?.fallback?.source
 	);
 }
 
@@ -32,30 +30,22 @@ export default function FeaturedImageSettingsPanel( {
 }: FeaturedImageSettingsPanelProps ) {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	const resetFallback = () => onChange( undefined );
-
-	// The user value decides whether "Reset" is offered; the inherited value
-	// (core, theme, and user merged) decides what the toggle shows, so a
-	// fallback the theme turns on reads as on until the user changes it.
-	const hasUserValue =
-		typeof value?.featuredImageFallback?.useFirstImageFromPost ===
-		'boolean';
-	const useFirstImageFromPost =
-		!! inheritedValue?.featuredImageFallback?.useFirstImageFromPost;
+	const useFirstImageInContent =
+		inheritedValue?.featuredImage?.fallback?.source ===
+		'firstImageInContent';
 
 	return (
 		<ToolsPanel
-			label={ _x( 'Display', 'Featured image settings' ) }
+			label={ _x( 'Settings', 'Featured image settings' ) }
 			resetAll={ resetFallback }
 			panelId={ panelId }
 			dropdownMenuProps={ dropdownMenuProps }
 		>
 			<ToolsPanelItem
-				hasValue={ () => hasUserValue }
+				hasValue={ () => !! value?.featuredImage?.fallback?.source }
 				label={ __( 'Fallback options' ) }
 				onDeselect={ resetFallback }
-				// Show the control without opening the menu when the theme
-				// already turns a fallback on, so that setting is visible.
-				isShownByDefault={ useFirstImageFromPost }
+				isShownByDefault
 				panelId={ panelId }
 			>
 				<Stack render={ <Fieldset.Root /> } direction="column" gap="md">
@@ -69,9 +59,9 @@ export default function FeaturedImageSettingsPanel( {
 					</Fieldset.Description>
 					<SwitchControl
 						label={ __( 'Use first image in content' ) }
-						checked={ useFirstImageFromPost }
+						checked={ useFirstImageInContent }
 						onCheckedChange={ ( checked ) =>
-							onChange( { useFirstImageFromPost: checked } )
+							onChange( checked ? 'firstImageInContent' : 'none' )
 						}
 					/>
 				</Stack>

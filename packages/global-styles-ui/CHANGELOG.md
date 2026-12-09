@@ -4,7 +4,7 @@
 
 ### New Features
 
--   Blocks > Featured Image: Add a Display panel with a "Fallback options" control to use the first image in the post content when a post in a Query Loop has no featured image. A theme can hide it with `featuredImageFallback.allowEditing: false` ([#88234](https://github.com/WordPress/gutenberg/pull/88234)).
+-   Blocks > Featured Image: Add a Settings panel with a "Use first image in content" toggle for posts in a Query Loop that have no featured image. A theme can hide it with `featuredImage.allowEditing: false` ([#88234](https://github.com/WordPress/gutenberg/pull/88234)).
 
 ### Bug Fixes
 
