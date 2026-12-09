@@ -1,5 +1,6 @@
 const getSymbolTagsByName = require( '../get-symbol-tags-by-name' );
 const createProcessor = require( './processor' );
+const { parseWithDefinitions } = require( './definitions' );
 
 const cleanSpaces = ( paragraph ) =>
 	paragraph
@@ -65,7 +66,7 @@ const formatDeprecated = ( tags, docs ) => {
 	}
 };
 
-const formatDescription = ( description, docs ) => {
+const formatDescription = ( description, definitions, docs ) => {
 	const processor = createProcessor().use( () => {
 		return function transformer( tree ) {
 			tree.children.forEach( function ( node ) {
@@ -81,7 +82,9 @@ const formatDescription = ( description, docs ) => {
 			} );
 		};
 	} );
-	const processedDescription = processor.processSync( description );
+	const processedDescription = processor.stringify(
+		processor.runSync( parseWithDefinitions( description, definitions ) )
+	);
 
 	docs.push( '\n' );
 	docs.push( '\n' );
@@ -107,7 +110,8 @@ module.exports = (
 	docPath,
 	symbols,
 	headingTitle,
-	headingStartIndex
+	headingStartIndex,
+	definitions
 ) => {
 	const docs = [];
 	let headingIndex = headingStartIndex || 1;
@@ -135,7 +139,7 @@ module.exports = (
 				getSymbolTagsByName( symbol, 'deprecated' ),
 				docs
 			);
-			formatDescription( symbol.description, docs );
+			formatDescription( symbol.description, definitions, docs );
 			formatTag(
 				'Related',
 				getSymbolTagsByName( symbol, 'see', 'link' ),
