@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.3.0 (2026-12-02)
+
 ### Bug Fixes
 
 -   Keep the block bindings that don't come from pattern overrides, such as bindings to post meta, when detaching a synced pattern ([#87214](https://github.com/WordPress/gutenberg/pull/87214)).

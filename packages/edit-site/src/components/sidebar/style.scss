@@ -66,4 +66,9 @@
 		animation-name: local--slide-from-right;
 	}
 
+	// A navigation screen scrolls its own content area, which reserves its
+	// own scrollbar gutter.
+	&:has(> .edit-site-sidebar-navigation-screen__main) {
+		scrollbar-gutter: auto;
+	}
 }
