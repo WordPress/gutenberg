@@ -771,11 +771,12 @@ export class InteractionController {
 		const containerSize = this.options.getContainerSize();
 		const imgSize = this.options.getImageSize();
 
-		// Toggle: if past halfway to doubleTapZoom, go back to 1x.
+		// Toggle: if past halfway to the zoomed-in level, go back to 1x.
+		const zoomedIn = Math.min( this.doubleTapZoom, this.maxZoom );
 		const targetZoom =
-			currentState.zoom > ( this.minZoom + this.doubleTapZoom ) / 2
+			currentState.zoom > ( this.minZoom + zoomedIn ) / 2
 				? this.minZoom
-				: this.doubleTapZoom;
+				: zoomedIn;
 		const visSize = imgSize ?? containerSize;
 
 		// Enable zoom animation before dispatching.

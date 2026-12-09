@@ -303,7 +303,8 @@ export function useInternalImageEditor(
 				( action ) => {
 					apply( action );
 				},
-				() => latestRef.current
+				() => latestRef.current,
+				() => getMaxZoom( latestRef.current, minCropSizeRef.current )
 			),
 		[ apply ]
 	);

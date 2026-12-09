@@ -611,6 +611,44 @@ describe( 'InteractionController', () => {
 		} );
 	} );
 
+	describe( 'double tap', () => {
+		function doubleTap( controller: InteractionController ) {
+			const rect = createContainerRect();
+			const doc = createMockDocument();
+			for ( let i = 0; i < 2; i++ ) {
+				controller.handleTouchStart(
+					createTouchEvent( [ { clientX: 100, clientY: 100 } ] ),
+					rect,
+					doc
+				);
+			}
+		}
+
+		it( 'zooms in to maxZoom and back out when maxZoom is below the double-tap level', () => {
+			// A 600 by 600 image with a 512 pixel minimum caps zoom at
+			// 600 / 512, under the 1.5 toggle point of the 2x default.
+			const maxZoom = 600 / 512;
+			const state = makeState( { zoom: 1 } );
+			const { controller } = createController( state, { maxZoom } );
+
+			doubleTap( controller );
+			expect( actionMocks.setZoomAtPoint ).toHaveBeenLastCalledWith(
+				maxZoom,
+				expect.anything()
+			);
+
+			const { controller: zoomedIn } = createController(
+				makeState( { zoom: maxZoom } ),
+				{ maxZoom }
+			);
+			doubleTap( zoomedIn );
+			expect( actionMocks.setZoomAtPoint ).toHaveBeenLastCalledWith(
+				1,
+				expect.anything()
+			);
+		} );
+	} );
+
 	describe( 'keyboard', () => {
 		it( 'calls setPan on ArrowUp', () => {
 			const state = makeState( { zoom: 2 } );

@@ -8,6 +8,7 @@ import {
 import type { InternalImageEditorState } from '../../../core/types';
 import { DEFAULT_STATE } from '../../../core/constants';
 import { computeInscribedRect } from '../../../core/crop-rect';
+import { getImageEdit } from '../../../get-image-edit';
 
 describe( 'useInternalImageEditor', () => {
 	it( 'should initialize with DEFAULT_STATE', () => {
@@ -191,6 +192,32 @@ describe( 'useInternalImageEditor', () => {
 		expect( result.current.maxZoom ).toBeGreaterThanOrEqual(
 			result.current.minZoom
 		);
+	} );
+
+	it( 'leaves a panned image where it is when setZoom asks past the minimum crop size', () => {
+		const { result } = renderHook( () =>
+			useInternalImageEditor( {
+				initialState: {
+					image: {
+						src: 'wide.jpg',
+						naturalWidth: 1600,
+						naturalHeight: 900,
+					},
+					zoom: 2.25,
+					pan: { x: 0.1, y: 0 },
+				},
+				minCropSize: { width: 400, height: 400 },
+			} )
+		);
+		const before = getImageEdit( result.current.state );
+
+		act( () => {
+			result.current.setZoom( 5 );
+		} );
+
+		expect( result.current.state.zoom ).toBeCloseTo( 2.25, 6 );
+		expect( result.current.state.pan.x ).toBeCloseTo( 0.1, 6 );
+		expect( getImageEdit( result.current.state ) ).toEqual( before );
 	} );
 
 	it( 'allows setZoom below 1 when the coverage minimum permits', () => {
