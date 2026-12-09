@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Post Featured Image: In the editor, the first-image fallback now picks the first `<img>` in the post content like the front end does, so an image inserted by URL or inside a Cover block no longer shows a placeholder in the canvas ([#88234](https://github.com/WordPress/gutenberg/pull/88234)).
+
 ### Enhancements
 
 -   Post Featured Image: In a Query Loop, fall back to the first image in the post content when the `featuredImageFallback.useFirstImageFromPost` setting is on in theme.json or Global Styles. A `useFirstImageFromPost` attribute set on the block still wins, and it no longer defaults to `false` ([#88234](https://github.com/WordPress/gutenberg/pull/88234)).

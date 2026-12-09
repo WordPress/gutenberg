@@ -22,6 +22,7 @@ test.describe( 'Global Styles - Featured Image fallback', () => {
 
 	test( 'uses the first image in content in Query Loops when turned on in Global Styles', async ( {
 		admin,
+		editor,
 		page,
 		requestUtils,
 	} ) => {
@@ -123,6 +124,18 @@ test.describe( 'Global Styles - Featured Image fallback', () => {
 
 		await page.goto( loopPage.link );
 		await expect( loopFeaturedImage ).toHaveCount( 1 );
+
+		// The editor picks the same image as the front end, including one
+		// inserted by URL with no attachment. Post Template also renders a
+		// hidden preview of the same post, hence the visible filter.
+		await admin.editPost( loopPage.id );
+		await expect(
+			editor.canvas
+				.locator(
+					`.wp-block-post-featured-image img[src="${ FIRST_IMAGE }"]`
+				)
+				.filter( { visible: true } )
+		).toHaveCount( 1 );
 
 		// Outside a Query Loop the image already shows in the content, so the
 		// setting leaves the Featured Image block empty instead of repeating it.
