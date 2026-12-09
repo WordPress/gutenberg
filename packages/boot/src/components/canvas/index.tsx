@@ -16,8 +16,9 @@ import { store as editorStore } from '@wordpress/editor';
 import { store as bootStore } from '../../store';
 import type { CanvasData } from '../../store/types';
 import BootBackButton from './back-button';
-import SiteMenu from '../site-menu';
 import { useRail } from '../rail';
+import HeaderToggle from '../site-rail/header-toggle';
+import { getAdminBarToggle } from '../site-rail/use-admin-bar-toggle';
 import SitePreview from './site-preview';
 import useNavigateToEntityRecord, {
 	useActionPerformed,
@@ -185,15 +186,15 @@ export default function Canvas( { canvas }: CanvasProps ) {
 
 	// Render back button in full-screen mode (when not preview)
 	// Uses render prop pattern to receive fillProps from Slot
-	// With the rail there's no list to go back to, so the site icon opens
-	// wp-admin's menu instead.
+	// The rail's toggle sits in the admin bar. On a page without one, it
+	// takes the back button's place.
 	const backButton = ! canvas.isPreview
 		? ( { length }: { length: number } ) => {
 				if ( length > 1 ) {
 					return null;
 				}
-				return hasRail ? (
-					<SiteMenu />
+				return hasRail && ! getAdminBarToggle() ? (
+					<HeaderToggle />
 				) : (
 					<BootBackButton length={ length } />
 				);

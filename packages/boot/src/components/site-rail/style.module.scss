@@ -34,3 +34,18 @@
 	border-radius: 50%;
 	background: var(--wpds-color-stroke-surface-neutral);
 }
+
+// A link in the rail is as square as the icon buttons around it.
+.link {
+	box-sizing: border-box;
+	width: variables.$grid-unit-40;
+	min-width: 0;
+	padding-inline: 0;
+}
+
+// An icon a plugin registered for its wp-admin section as an image.
+.image {
+	width: variables.$icon-size;
+	height: variables.$icon-size;
+	object-fit: contain;
+}

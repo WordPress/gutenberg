@@ -1,6 +1,6 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent } from 'react';
 import { useEffect, useRef } from '@wordpress/element';
-import { __, isRTL } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { focus } from '@wordpress/dom';
 import { NavigableRegion } from '@wordpress/admin-ui';
 import { ThemeProvider } from '@wordpress/theme';
@@ -8,44 +8,16 @@ import {
 	// The rail is built with `@wordpress/ui` throughout.
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	IconButton,
-	Tooltip,
 } from '@wordpress/ui';
 import type { useRail } from '../rail';
 import { CONTENT_COLOR } from '../root/content-color';
+import AdminGroup from './admin-group';
 import { RAIL_ID, getViewItemId } from './constants';
-import { getAdminBarToggle, useAdminBarToggle } from './use-admin-bar-toggle';
+import { RailGroup, tooltipPositioner } from './items';
+import { getRailToggle, useAdminBarToggle } from './use-admin-bar-toggle';
 import styles from './style.module.scss';
 
 type Rail = NonNullable< ReturnType< typeof useRail > >;
-
-/**
- * Where a rail item's tooltip goes: beside the rail, over the canvas.
- */
-const tooltipPositioner = (
-	<Tooltip.Positioner side={ isRTL() ? 'left' : 'right' } />
-);
-
-/**
- * A section of the rail. Each one holds items of one kind, so that what
- * leaves the editor and what stays in it are told apart.
- *
- * @param props          Component props.
- * @param props.label    The section's name, for assistive technology.
- * @param props.children The section's items.
- */
-function RailGroup( {
-	label,
-	children,
-}: {
-	label: string;
-	children: ReactNode;
-} ) {
-	return (
-		<div role="group" aria-label={ label } className={ styles.group }>
-			{ children }
-		</div>
-	);
-}
 
 /**
  * The site editor's tools. Each one opens its view in a panel beside the
@@ -96,22 +68,18 @@ export default function SiteRail( {
 	isShown: boolean;
 } ) {
 	const ref = useRef< HTMLElement >( null );
-	// The toggle sits in the admin bar, which comes last in the document, so
-	// showing the rail from it moves focus into the rail.
-	const shouldFocusRef = useRef( false );
+	useAdminBarToggle( rail.isOpen, rail.onToggle );
 
-	useAdminBarToggle( rail.isOpen, () => {
-		shouldFocusRef.current = ! rail.isOpen;
-		rail.onToggle();
-	} );
-
+	// The toggle isn't next to the rail in the document: the admin bar comes
+	// last in it. So showing the rail moves focus into it.
+	const wasOpenRef = useRef( rail.isOpen );
 	useEffect( () => {
-		if ( ! isShown || ! shouldFocusRef.current || ! ref.current ) {
-			return;
+		const wasOpen = wasOpenRef.current;
+		wasOpenRef.current = rail.isOpen;
+		if ( rail.isOpen && ! wasOpen && ref.current ) {
+			focus.focusable.find( ref.current )[ 0 ]?.focus();
 		}
-		shouldFocusRef.current = false;
-		focus.focusable.find( ref.current )[ 0 ]?.focus();
-	}, [ isShown ] );
+	}, [ rail.isOpen ] );
 
 	if ( ! isShown ) {
 		return null;
@@ -129,7 +97,7 @@ export default function SiteRail( {
 		}
 		event.preventDefault();
 		rail.onToggle();
-		getAdminBarToggle()?.focus();
+		getRailToggle()?.focus();
 	};
 
 	return (
@@ -141,6 +109,7 @@ export default function SiteRail( {
 				ariaLabel={ __( 'Menu' ) }
 				onKeyDown={ onKeyDown }
 			>
+				<AdminGroup />
 				<SiteEditorGroup rail={ rail } />
 			</NavigableRegion>
 		</ThemeProvider>

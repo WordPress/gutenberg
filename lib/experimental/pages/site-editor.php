@@ -204,8 +204,36 @@ function gutenberg_site_editor_v2_admin_menu_label( $label ) {
 }
 
 /**
- * Prints wp-admin's menu, as the current user sees it, for the site icon
- * menu in the editor header.
+ * Returns a wp-admin menu entry's icon in a form the rail can draw: a
+ * Dashicon class, an inline SVG image, or an image URL. Anything else, such
+ * as the `none` and `div` placeholders that leave the icon to CSS, is dropped.
+ *
+ * @param mixed $icon The icon as registered.
+ * @return string The icon, or an empty string when it can't be drawn.
+ */
+function gutenberg_site_editor_v2_admin_menu_icon( $icon ) {
+	if ( ! is_string( $icon ) ) {
+		return '';
+	}
+
+	if ( str_starts_with( $icon, 'dashicons-' ) ) {
+		return sanitize_html_class( $icon );
+	}
+
+	if ( preg_match( '#^data:image/svg\+xml;base64,[A-Za-z0-9+/=]+$#', $icon ) ) {
+		return $icon;
+	}
+
+	if ( str_starts_with( $icon, 'http://' ) || str_starts_with( $icon, 'https://' ) ) {
+		return esc_url_raw( $icon );
+	}
+
+	return '';
+}
+
+/**
+ * Prints wp-admin's menu, as the current user sees it, for the site editor's
+ * rail.
  *
  * WordPress has already removed the entries the user can't access from the
  * `$menu` and `$submenu` globals, so only what wp-admin itself would show is
@@ -248,6 +276,7 @@ function gutenberg_site_editor_v2_print_admin_menu() {
 		$items[] = array(
 			'type'     => 'item',
 			'label'    => $label,
+			'icon'     => gutenberg_site_editor_v2_admin_menu_icon( $entry[6] ?? '' ),
 			// wp-admin links a top-level entry to its first submenu item.
 			'url'      => $children ? $children[0]['url'] : esc_url_raw( gutenberg_site_editor_v2_admin_menu_url( $entry[2] ) ),
 			'children' => $children,

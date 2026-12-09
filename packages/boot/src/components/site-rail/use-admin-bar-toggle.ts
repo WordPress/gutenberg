@@ -1,5 +1,5 @@
 import { useEffect, useRef } from '@wordpress/element';
-import { RAIL_ID } from './constants';
+import { HEADER_TOGGLE_ID, RAIL_ID } from './constants';
 
 /**
  * The page prints the rail's toggle in the admin bar, at its start. The admin
@@ -12,6 +12,16 @@ export function getAdminBarToggle() {
 	return document.querySelector< HTMLElement >(
 		'#wp-admin-bar-site-editor-rail-toggle > .ab-item'
 	);
+}
+
+/**
+ * Returns the button that shows and hides the rail: the admin bar's, or the
+ * editor header's on a page without an admin bar.
+ *
+ * @return The toggle, if it is in the document.
+ */
+export function getRailToggle() {
+	return getAdminBarToggle() ?? document.getElementById( HEADER_TOGGLE_ID );
 }
 
 /**
