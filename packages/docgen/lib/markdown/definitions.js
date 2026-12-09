@@ -1,4 +1,4 @@
-const createProcessor = require( './processor' );
+const { createProcessor, markGitHubAlerts } = require( './processor' );
 
 /**
  * Returns a Markdown definition for every definition label in a document.
@@ -31,14 +31,13 @@ const getDefinitions = ( markdown ) => {
  * @return {Object} The remark AST of `markdown`.
  */
 const parseWithDefinitions = ( markdown, definitions ) => {
-	if ( ! definitions ) {
-		return createProcessor().parse( markdown );
-	}
-	const prefix = `${ definitions }\n\n`;
-	const tree = createProcessor().parse( prefix + markdown );
+	const prefix = definitions ? `${ definitions }\n\n` : '';
+	const source = prefix + ( markdown ?? '' );
+	const tree = createProcessor().parse( source );
 	tree.children = tree.children.filter(
 		( node ) => node.position.start.offset >= prefix.length
 	);
+	markGitHubAlerts( tree, source );
 	return tree;
 };
 

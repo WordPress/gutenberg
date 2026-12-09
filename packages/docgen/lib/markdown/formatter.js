@@ -1,5 +1,5 @@
 const getSymbolTagsByName = require( '../get-symbol-tags-by-name' );
-const createProcessor = require( './processor' );
+const { createProcessor } = require( './processor' );
 const { getDefinitions, parseWithDefinitions } = require( './definitions' );
 
 const cleanSpaces = ( paragraph ) =>
@@ -66,25 +66,33 @@ const formatDeprecated = ( tags, docs ) => {
 	}
 };
 
-const formatDescription = ( description, definitions, docs ) => {
-	const processor = createProcessor().use( () => {
-		return function transformer( tree ) {
-			tree.children.forEach( function ( node ) {
-				if ( node.children ) {
-					transformer( node );
-				}
-				if ( node.type === 'text' && node.value ) {
-					// Replace line breaks with spaces and remove line-ending hyphens.
-					node.value = node.value
-						.replace( /([A-Za-z])-\n([A-Za-z])/g, '$1$2' )
-						.replace( /\n/g, ' ' );
-				}
-			} );
-		};
-	} );
-	const processedDescription = processor.stringify(
-		processor.runSync( parseWithDefinitions( description, definitions ) )
+const normalizeDescription = ( node, alertLine ) => {
+	if ( node.type === 'githubAlert' ) {
+		alertLine = node.position.start.line;
+	}
+	node.children?.forEach( ( child ) =>
+		normalizeDescription( child, alertLine )
 	);
+	if ( node.type === 'text' && node.value ) {
+		// Keep the alert marker on its own line.
+		const bodyStart =
+			node.position.start.line === alertLine
+				? node.value.indexOf( '\n' ) + 1
+				: 0;
+		// Replace line breaks with spaces and remove line-ending hyphens.
+		node.value =
+			node.value.slice( 0, bodyStart ) +
+			node.value
+				.slice( bodyStart )
+				.replace( /([A-Za-z])-\n([A-Za-z])/g, '$1$2' )
+				.replace( /\n/g, ' ' );
+	}
+};
+
+const formatDescription = ( description, definitions, docs ) => {
+	const tree = parseWithDefinitions( description, definitions );
+	normalizeDescription( tree );
+	const processedDescription = createProcessor().stringify( tree );
 
 	docs.push( '\n' );
 	docs.push( '\n' );
