@@ -12,6 +12,7 @@
 
 ### Bug Fixes
 
+-   Query Pagination: Add missing `attributes` and `supports` to the wrapper `div` deprecation so migrated blocks preserve them ([#88300](https://github.com/WordPress/gutenberg/pull/88300)).
 -   Post Date: Return migrated attributes for other `displayType` values in the `v2` deprecation while preserving `anchor` and empty `datetime` attributes ([#88294](https://github.com/WordPress/gutenberg/pull/88294)).
 -   Site Logo: Reset block settings and remove media when choosing "Reset all" in the Settings and Media panels ([#88289](https://github.com/WordPress/gutenberg/pull/88289)).
 -   Categories: Remove the unused `isResolvingTaxonomies` read from the taxonomy `useEntityRecords` call ([#88144](https://github.com/WordPress/gutenberg/pull/88144)).
