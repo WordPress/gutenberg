@@ -326,10 +326,14 @@ export type BlockBlockTransform<
 	| SingleBlockBlockTransform< Attributes >
 	| MultiBlockBlockTransform< Attributes >;
 
+interface NonBlockTransformBase extends BlockTransformBase {
+	isMultiBlock?: undefined;
+}
+
 /**
  * A transform triggered by typing a value in a block and pressing Enter.
  */
-export interface BlockEnterTransform extends BlockTransformBase {
+export interface BlockEnterTransform extends NonBlockTransformBase {
 	type: 'enter';
 	/**
 	 * The pattern the typed value has to match for the transform to apply.
@@ -341,7 +345,7 @@ export interface BlockEnterTransform extends BlockTransformBase {
 /**
  * A transform from files dropped or pasted into the editor.
  */
-export interface BlockFilesTransform extends BlockTransformBase {
+export interface BlockFilesTransform extends NonBlockTransformBase {
 	type: 'files';
 	isMatch?: ( files: File[] ) => boolean;
 	transform?: (
@@ -353,7 +357,7 @@ export interface BlockFilesTransform extends BlockTransformBase {
 /**
  * A transform triggered by typing text that matches a pattern.
  */
-export interface BlockInputTransform extends BlockTransformBase {
+export interface BlockInputTransform extends NonBlockTransformBase {
 	type: 'input';
 	/**
 	 * The pattern the whole text has to match for the transform to apply.
@@ -365,7 +369,7 @@ export interface BlockInputTransform extends BlockTransformBase {
 /**
  * A transform triggered by typing a prefix followed by a space.
  */
-export interface BlockPrefixTransform extends BlockTransformBase {
+export interface BlockPrefixTransform extends NonBlockTransformBase {
 	type: 'prefix';
 	/**
 	 * The prefix that triggers the transform, e.g. `#` or `>`.
@@ -410,7 +414,7 @@ export type RawHandler = ( options: RawHandlerOptions ) => Block[] | string;
 /**
  * A transform from raw HTML, used when pasting content into the editor.
  */
-export interface BlockRawTransform extends BlockTransformBase {
+export interface BlockRawTransform extends NonBlockTransformBase {
 	type: 'raw';
 	/**
 	 * A CSS selector the pasted node has to match. Used as a fallback when
@@ -448,7 +452,7 @@ export interface ShortcodeTransformAttribute extends BlockAttribute {
 /**
  * A transform from a shortcode found in the pasted or raw content.
  */
-export interface BlockShortcodeTransform extends BlockTransformBase {
+export interface BlockShortcodeTransform extends NonBlockTransformBase {
 	type: 'shortcode';
 	/**
 	 * The shortcode tag, or tags, the transform matches. Each entry is used as

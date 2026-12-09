@@ -172,12 +172,12 @@ const transforms: NonNullable< BlockConfiguration[ 'transforms' ] > = {
 		( { block, widget, transform, transformBlock } ) => ( {
 			type: 'block',
 			blocks: [ block ],
-			isMatch: ( attributes: Record< string, unknown > ) => {
+			isMatch: ( attributes ) => {
 				const { idBase, instance } =
 					attributes as LegacyWidgetAttributes;
 				return idBase === widget && !! instance?.raw;
 			},
-			transform: ( attributes: Record< string, unknown > ) => {
+			transform: ( attributes ) => {
 				// `isMatch` only lets instances with a `raw` value through.
 				const { instance } = attributes as LegacyWidgetAttributes & {
 					instance: { raw: RawInstance };
