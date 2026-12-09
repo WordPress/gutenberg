@@ -1,3 +1,7 @@
+import {
+	blockDragOffsets,
+	getBlockDragGeometry,
+} from '../block-draggable/drag-offset';
 import type { ChildDragOptions } from '../../layouts/types';
 
 /**
@@ -50,6 +54,18 @@ export function startGridItemDrag(
 	ownerDocument.body.appendChild( dragElement );
 	dataTransfer.setDragImage( dragElement, 0, 0 );
 
+	// The grid snaps the block's corner to its cells, keeping the point where
+	// the block was grabbed under the pointer. The block isn't scaled.
+	blockDragOffsets.set(
+		blockElement,
+		getBlockDragGeometry(
+			blockElement,
+			blockElement.getBoundingClientRect(),
+			event,
+			1
+		).offsets
+	);
+
 	const originalOpacity = blockElement.style.opacity;
 	blockElement.style.opacity = '0.5';
 
@@ -78,6 +94,7 @@ export function startGridItemDrag(
 			endTarget.removeEventListener( 'dragend', endGridDrag );
 			endTarget.removeEventListener( 'drop', endGridDrag );
 		}
+		blockDragOffsets.delete( blockElement );
 		blockElement.style.opacity = originalOpacity;
 		dragElement.remove();
 		stopDraggingBlocks();
