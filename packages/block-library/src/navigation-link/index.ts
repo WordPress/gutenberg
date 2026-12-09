@@ -22,7 +22,7 @@ export { metadata, name };
 export const settings: BlockModule< NavigationLinkAttributes >[ 'settings' ] = {
 	icon: linkIcon,
 
-	__experimentalLabel( attributes, { context } ) {
+	label( attributes, { context } ) {
 		if ( context === 'list-view' ) {
 			return attributes?.label;
 		}
