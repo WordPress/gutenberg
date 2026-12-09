@@ -230,3 +230,35 @@
 	max-height: min(480px, 70vh);
 	overflow: hidden;
 }
+
+// A group of settings, like the block's tools panels: a stroke above it, a
+// plain title, then the settings.
+.panel {
+	border-top: var(--wpds-border-width-xs) solid var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
+	padding: var(--wpds-dimension-padding-xl) var(--wpds-dimension-padding-2xl);
+
+	// The view's title heads the first group, so it needs no stroke of its
+	// own, as the block card heads the block's first panel.
+	&:first-of-type {
+		border-top: 0;
+	}
+
+	// The identity form pads itself as a view of its own.
+	.form {
+		padding: 0;
+	}
+}
+
+.panel-title {
+	margin: 0;
+	color: var(--wpds-color-foreground-content-neutral);
+	font-family: var(--wpds-typography-font-family-body);
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: var(--wpds-typography-font-weight-default);
+	line-height: var(--wpds-typography-line-height-sm);
+}
+
+.panel-footer {
+	border-top: var(--wpds-border-width-xs) solid var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
+	padding: var(--wpds-dimension-padding-xl) var(--wpds-dimension-padding-2xl);
+}
