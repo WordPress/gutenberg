@@ -29,6 +29,7 @@ import type {
 	State,
 	TraversedBlock,
 	TreeBlock,
+	UpdateBlockAttributesAction,
 } from './types';
 
 const { isContentBlock } = unlock( blocksPrivateApis );
@@ -188,6 +189,65 @@ export function isUpdatingSameBlockAttribute(
 	);
 }
 
+/**
+ * Returns the attributes an `UPDATE_BLOCK_ATTRIBUTES` action sets, keyed by
+ * client ID. Blocks that aren't in state, or get no attributes, are left out.
+ *
+ * @param attributes Block attributes state.
+ * @param action     The `UPDATE_BLOCK_ATTRIBUTES` action.
+ *
+ * @return Attributes to set, keyed by client ID.
+ */
+function getAttributeUpdates(
+	attributes: BlocksState[ 'attributes' ],
+	action: UpdateBlockAttributesAction
+) {
+	const updates = new Map< string, BlockAttributes >();
+	for ( const clientId of action.clientIds ) {
+		if ( ! attributes.has( clientId ) ) {
+			continue;
+		}
+
+		const blockAttributes = action.options?.uniqueByBlock
+			? ( action.attributes[ clientId ] as BlockAttributes | undefined )
+			: action.attributes;
+		if ( ! blockAttributes ) {
+			continue;
+		}
+
+		updates.set( clientId, blockAttributes );
+	}
+	return updates;
+}
+
+/**
+ * Returns true if the blocks that the last action updated are unchanged
+ * between the two states, or false otherwise. Only attribute updates are
+ * considered.
+ *
+ * @param state      Previous state.
+ * @param nextState  Next state.
+ * @param lastAction Previously dispatched action.
+ *
+ * @return Whether the blocks the last action updated are unchanged.
+ */
+function areLastUpdatedBlocksUnchanged(
+	state: BlocksState | undefined,
+	nextState: BlocksState,
+	lastAction: Action | undefined
+) {
+	return (
+		lastAction?.type === 'UPDATE_BLOCK_ATTRIBUTES' &&
+		lastAction.clientIds.every(
+			( clientId ) =>
+				nextState.byClientId.get( clientId ) ===
+					state?.byClientId.get( clientId ) &&
+				nextState.attributes.get( clientId ) ===
+					state?.attributes.get( clientId )
+		)
+	);
+}
+
 function updateBlockTreeForBlocks( state: BlocksState, blocks: Block[] ) {
 	const treeToUpdate = state.tree;
 	const stack = [ ...blocks ];
@@ -297,16 +357,20 @@ const withBlockTree =
 				);
 				break;
 			case 'UPDATE_BLOCK_ATTRIBUTES': {
+				const updates = getAttributeUpdates(
+					newState.attributes,
+					action
+				);
 				newState.tree = new Map( newState.tree );
-				action.clientIds.forEach( ( clientId ) => {
+				for ( const clientId of updates.keys() ) {
 					newState.tree.set( clientId, {
 						...newState.tree.get( clientId ),
 						attributes: newState.attributes.get( clientId ),
 					} as TreeBlock );
-				} );
+				}
 				updateParentInnerBlocksInTree(
 					newState,
-					action.clientIds,
+					updates.keys(),
 					false
 				);
 				break;
@@ -454,7 +518,20 @@ function withPersistentBlockChange( reducer: Reducer< BlocksState > ) {
 		// In comparing against the previous action, consider only those which
 		// would have qualified as one which would have been ignored or not
 		// have resulted in a changed state.
-		lastAction = action;
+		//
+		// A change that history ignores and that leaves the blocks of the
+		// previous action untouched is invisible to the undo stack, so it
+		// must not split a typing run into separate undo levels either.
+		// Another copy of the same entity updating its own clones while the
+		// entity is typed into elsewhere is such a change. One that does
+		// change those blocks, like an undo resetting them or updating them
+		// in place, still starts a new level.
+		if (
+			pendingHistoryMode !== 'ignore' ||
+			! areLastUpdatedBlocksUnchanged( state, nextState, lastAction )
+		) {
+			lastAction = action;
+		}
 
 		if ( pendingHistoryMode === 'ignore' ) {
 			return {
@@ -971,21 +1048,16 @@ export const blocks = pipe(
 			}
 
 			case 'UPDATE_BLOCK_ATTRIBUTES': {
-				// Avoid a state change if none of the block IDs are known.
-				if ( action.clientIds.every( ( id ) => ! state.get( id ) ) ) {
+				const updates = getAttributeUpdates( state, action );
+				if ( ! updates.size ) {
 					return state;
 				}
 
 				let hasChange = false;
 				const newState = new Map( state );
-				for ( const clientId of action.clientIds ) {
-					const updatedAttributeEntries = Object.entries(
-						!! action.options?.uniqueByBlock
-							? ( action.attributes[
-									clientId
-								] as BlockAttributes )
-							: ( action.attributes ?? {} )
-					);
+				for ( const [ clientId, blockAttributes ] of updates ) {
+					const updatedAttributeEntries =
+						Object.entries( blockAttributes );
 					if ( updatedAttributeEntries.length === 0 ) {
 						continue;
 					}
@@ -1576,12 +1648,10 @@ export function selection(
 				return state;
 			}
 
+			const resetClientIds = getFlattenedClientIds( action.blocks );
+
 			// If the start of the selection won't exist after reset, remove selection.
-			if (
-				! action.blocks.some(
-					( block ) => block.clientId === startClientId
-				)
-			) {
+			if ( ! startClientId || ! resetClientIds[ startClientId ] ) {
 				return {
 					selectionStart: {},
 					selectionEnd: {},
@@ -1589,11 +1659,7 @@ export function selection(
 			}
 
 			// If the end of the selection won't exist after reset, collapse selection.
-			if (
-				! action.blocks.some(
-					( block ) => block.clientId === endClientId
-				)
-			) {
+			if ( ! endClientId || ! resetClientIds[ endClientId ] ) {
 				return {
 					...state,
 					selectionEnd: state.selectionStart,
@@ -2660,12 +2726,16 @@ function getBlockTreeBlock(
 		return state.blocks.tree.get( clientId ) as TreeBlock | undefined;
 	}
 
-	const controlledTree = state.blocks.tree.get( `controlled||${ clientId }` );
-	const regularTree = state.blocks.tree.get( clientId );
+	const regularTree = state.blocks.tree.get( clientId ) as
+		TreeBlock | undefined;
+	if ( ! regularTree ) {
+		return undefined;
+	}
 
-	// A stale controlled ID has no regular entry, leaving no client ID.
+	const controlledTree = state.blocks.tree.get( `controlled||${ clientId }` );
+
 	return {
-		...( regularTree as TreeBlock ),
+		...regularTree,
 		innerBlocks: controlledTree?.innerBlocks,
 	};
 }
@@ -3124,17 +3194,11 @@ export function withDerivedBlockEditingModes( reducer: Reducer< State > ) {
 				const addedBlocks: Array< TreeBlock | undefined > = [];
 				const removedClientIds: string[] = [];
 
-				for ( const clientId of action?.clientIds ) {
-					const attributes = (
-						action.options?.uniqueByBlock
-							? action.attributes[ clientId ]
-							: action.attributes
-					) as BlockAttributes | undefined;
-
-					if ( ! attributes ) {
-						break;
-					}
-
+				const updates = getAttributeUpdates(
+					state.blocks.attributes,
+					action
+				);
+				for ( const [ clientId, attributes ] of updates ) {
 					if (
 						// patternName is switching from falsy to truthy, indicating
 						// this block is becoming an unsynced pattern.
@@ -3151,8 +3215,9 @@ export function withDerivedBlockEditingModes( reducer: Reducer< State > ) {
 						// a regular block but was an unsynced pattern.
 						// Check that `metadata` is part of the included attributes, as
 						// `updateBlockAttributes` merges attributes, if it isn't present
-						// the previous `metadata` would be retained.
-						attributes.metadata &&
+						// the previous `metadata` would be retained. It can be present
+						// but undefined, which removes it.
+						Object.hasOwn( attributes, 'metadata' ) &&
 						! attributes.metadata?.patternName &&
 						state.blocks.attributes.get( clientId )?.metadata
 							?.patternName

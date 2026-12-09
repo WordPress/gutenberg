@@ -9,7 +9,15 @@ import MediaLibraryButton from './media-library-button';
 import InserterNoResults from '../no-results';
 import type { MediaCategory, MediaType } from './types';
 
-const ALLOWED_MEDIA_TYPES = [ 'image', 'video', 'audio' ];
+const ALLOWED_MEDIA_TYPES = [
+	'image',
+	'video',
+	'audio',
+	'application',
+	'text',
+];
+// The types with a block of their own. Anything else is inserted as a file.
+const BLOCK_MEDIA_TYPES = [ 'image', 'video', 'audio' ];
 
 const DEFAULT_MEDIA_TYPE: MediaType = 'image';
 
@@ -39,7 +47,7 @@ function MediaTab( {
 			const item = media as {
 				url?: string;
 				mime_type?: string;
-				type?: MediaType;
+				type?: string;
 			};
 			if ( ! item?.url ) {
 				return;
@@ -51,13 +59,16 @@ function MediaTab( {
 					__experimentalDataViewsMediaModal?: boolean;
 				}
 			 ).__experimentalDataViewsMediaModal;
-			const mediaType =
+			const type =
 				isDataViewsModal && item.mime_type
-					? ( item.mime_type.split( '/' )[ 0 ] as MediaType )
+					? item.mime_type.split( '/' )[ 0 ]
 					: item.type;
-			if ( ! mediaType ) {
+			if ( ! type ) {
 				return;
 			}
+			const mediaType = (
+				BLOCK_MEDIA_TYPES.includes( type ) ? type : 'file'
+			) as MediaType;
 			const [ block ] = getBlockAndPreviewFromMedia(
 				{ ...item, url: item.url },
 				mediaType
