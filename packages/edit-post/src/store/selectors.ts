@@ -190,14 +190,14 @@ export const getPreferences = createRegistrySelector( ( select ) => () => {
 
 /**
  *
- * @param state         Global application state.
+ * @param _state        Global application state.
  * @param preferenceKey Preference Key.
  * @param defaultValue  Default Value.
  *
  * @return Preference Value.
  */
 export function getPreference(
-	state: EditPostState,
+	_state: EditPostState,
 	preferenceKey: string,
 	defaultValue: unknown
 ): unknown {
@@ -207,10 +207,7 @@ export function getPreference(
 	} );
 
 	// Avoid using the `getPreferences` registry selector where possible.
-	const preferences = getPreferences(
-		// @ts-expect-error `getPreferences` takes no arguments.
-		state
-	);
+	const preferences = getPreferences();
 	const value = ( preferences as Record< string, unknown > )[ preferenceKey ];
 	return value === undefined ? defaultValue : value;
 }
