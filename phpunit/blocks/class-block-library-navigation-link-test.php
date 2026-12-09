@@ -279,4 +279,90 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 			)
 		);
 	}
+
+	public function test_returns_link_for_existing_tag() {
+		$tag_id = self::factory()->tag->create( array( 'name' => 'Kittens' ) );
+
+		$this->assertStringContainsString(
+			'Kittens',
+			$this->render_term_link( 'Kittens', 'tag', $tag_id, 'taxonomy' )
+		);
+	}
+
+	public function test_returns_empty_when_category_is_deleted() {
+		$category_id = self::factory()->category->create( array( 'name' => 'Lions' ) );
+		wp_delete_term( $category_id, 'category' );
+
+		$this->assertSame( '', $this->render_term_link( 'Lions', 'category', $category_id, 'taxonomy' ) );
+	}
+
+	public function test_returns_empty_when_tag_without_kind_is_deleted() {
+		$tag_id = self::factory()->tag->create( array( 'name' => 'Tigers' ) );
+		wp_delete_term( $tag_id, 'post_tag' );
+
+		$this->assertSame( '', $this->render_term_link( 'Tigers', 'tag', $tag_id ) );
+	}
+
+	public function test_returns_empty_when_bound_category_is_deleted() {
+		$category_id = self::factory()->category->create( array( 'name' => 'Pumas' ) );
+		wp_delete_term( $category_id, 'category' );
+
+		$parsed_blocks         = parse_blocks(
+			"<!-- wp:navigation-link {\"label\":\"Pumas\",\"type\":\"category\",\"kind\":\"taxonomy\",\"id\":{$category_id},\"url\":\"https://example.com/?cat={$category_id}\",\"metadata\":{\"bindings\":{\"url\":{\"source\":\"core/term-data\",\"args\":{\"field\":\"link\"}}}}} /-->"
+		);
+		$navigation_link_block = new WP_Block( $parsed_blocks[0], array() );
+
+		$this->assertSame( '', $navigation_link_block->render() );
+	}
+
+	public function test_returns_empty_when_custom_taxonomy_term_is_deleted() {
+		register_taxonomy( 'breed', 'post', array( 'public' => true ) );
+		$term_id = self::factory()->term->create(
+			array(
+				'taxonomy' => 'breed',
+				'name'     => 'Siamese',
+			)
+		);
+
+		$this->assertStringContainsString(
+			'Siamese',
+			$this->render_term_link( 'Siamese', 'breed', $term_id, 'taxonomy' )
+		);
+
+		wp_delete_term( $term_id, 'breed' );
+		$output = $this->render_term_link( 'Siamese', 'breed', $term_id, 'taxonomy' );
+		unregister_taxonomy( 'breed' );
+
+		$this->assertSame( '', $output );
+	}
+
+	/**
+	 * Renders a navigation link that points at a term.
+	 *
+	 * @param string      $label   The link label.
+	 * @param string      $type    The block's `type` attribute.
+	 * @param int         $term_id The term ID.
+	 * @param string|null $kind    The block's `kind` attribute, or null to leave it out.
+	 * @return string The rendered block.
+	 */
+	private function render_term_link( $label, $type, $term_id, $kind = null ) {
+		$attributes = array(
+			'label' => $label,
+			'type'  => $type,
+			'id'    => $term_id,
+			'url'   => 'https://example.com/?term=' . $term_id,
+		);
+		if ( null !== $kind ) {
+			$attributes['kind'] = $kind;
+		}
+
+		$parsed_blocks         = parse_blocks( '<!-- wp:navigation-link ' . wp_json_encode( $attributes ) . ' /-->' );
+		$navigation_link_block = new WP_Block( $parsed_blocks[0], array() );
+
+		return gutenberg_render_block_core_navigation_link(
+			$navigation_link_block->attributes,
+			array(),
+			$navigation_link_block
+		);
+	}
 }

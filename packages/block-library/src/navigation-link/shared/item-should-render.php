@@ -6,9 +6,11 @@
  */
 
 /**
- * Checks if a navigation item should render based on post status.
+ * Checks if a navigation item should render based on the status of the
+ * post or term it links to.
  *
  * @since 7.0.0
+ * @since 7.3.0 Links to terms that no longer exist are not rendered.
  *
  * @param array    $attributes The block attributes.
  * @param WP_Block $block      The parsed block.
@@ -38,6 +40,19 @@ function block_core_shared_navigation_item_should_render( $attributes, $block ) 
 			$block
 		);
 		if ( ! $post || ! in_array( $post->post_status, $allowed_post_status, true ) ) {
+			return false;
+		}
+	}
+
+	$is_taxonomy = isset( $attributes['kind'] ) && 'taxonomy' === $attributes['kind'];
+	$is_taxonomy = $is_taxonomy || isset( $attributes['type'] ) && ( 'category' === $attributes['type'] || 'tag' === $attributes['type'] );
+
+	// Don't render the block's subtree if the term it links to does not exist.
+	if ( $is_taxonomy && $navigation_link_has_id && ! empty( $attributes['type'] ) && is_string( $attributes['type'] ) ) {
+		// The block stores tags as `tag`, but the taxonomy is `post_tag`.
+		$taxonomy = 'tag' === $attributes['type'] ? 'post_tag' : $attributes['type'];
+		$term     = get_term( (int) $attributes['id'], $taxonomy );
+		if ( ! $term || is_wp_error( $term ) ) {
 			return false;
 		}
 	}
