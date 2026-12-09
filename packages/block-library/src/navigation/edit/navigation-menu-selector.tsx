@@ -100,7 +100,7 @@ function NavigationMenuSelector( {
 				return {
 					value: id,
 					label,
-					ariaLabel: sprintf( format, label ),
+					'aria-label': sprintf( format, label ),
 					disabled:
 						isUpdatingMenuRef ||
 						isResolvingNavigationMenus ||
