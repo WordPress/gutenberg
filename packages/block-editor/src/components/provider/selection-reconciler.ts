@@ -227,7 +227,11 @@ export function createSelectionReconciler(
 	// out and the one right before an edit that replaced it, since a redo to
 	// it and an undo back to it put the selection in different places. Each
 	// keeps the controller it was recorded in, since the two edits can be
-	// made in different copies.
+	// made in different copies. An empty value is not recorded: an entity
+	// with no blocks can share one empty array with every other such entity,
+	// so a record on it could be found by a controller of another entity,
+	// and a selection in a controller with no blocks has nothing to go back
+	// to.
 	const record = (
 		editor: SelectionOwner,
 		side: EditSide,
@@ -235,7 +239,7 @@ export function createSelectionReconciler(
 	) => {
 		const { value, ...selection } = side;
 		const start = selection.selectionStart?.clientId;
-		if ( ! value || ! start ) {
+		if ( ! value?.length || ! start ) {
 			return;
 		}
 		// A selected block that is gone was removed by this very edit, so
@@ -256,7 +260,11 @@ export function createSelectionReconciler(
 	// The selection to restore when an undo or a redo gives a controller back
 	// a recorded value, with the controller it belongs to: where the undone
 	// edit started, or where the redone edit ended. A value that leaves an
-	// unrecorded one counts as an undo.
+	// unrecorded one counts as an undo. That can be wrong for a redo, which
+	// then puts the selection where the next edit started: an entity that
+	// changes the value it is given, for example to renumber footnotes, or a
+	// change from another source, such as real-time collaboration, leaves a
+	// value nobody recorded.
 	const getRecordedSelection = (
 		recorded: RecordedSelection,
 		previousValue: readonly Block[] | undefined
@@ -343,7 +351,7 @@ export function createSelectionReconciler(
 		// records its own selection.
 		for ( const [ owner, value ] of changed ) {
 			const recorded =
-				owner !== ROOT_SELECTION_TARGET && value
+				owner !== ROOT_SELECTION_TARGET && value?.length
 					? history.get( value )
 					: undefined;
 			const recordedSelection = recorded
@@ -374,10 +382,26 @@ export function createSelectionReconciler(
 					currentStart && getBlockName( currentStart )
 						? getOwner( currentStart )
 						: undefined;
+				// A block that cannot be edited cannot take focus either,
+				// so the field keeps it rather than leaving focus on the
+				// document body.
+				const start = recordedSelectionState.selectionStart?.clientId;
+				const internalStart =
+					start && target !== ROOT_SELECTION_TARGET
+						? ( controllers
+								.get( target )
+								?.externalToInternal.get( start ) ?? start )
+						: start;
+				const canTakeFocus =
+					! internalStart ||
+					select().getBlockEditingMode( internalStart ) !==
+						'disabled';
 				if ( holder === target ) {
 					apply( recordedSelectionState, target );
 				} else {
-					blurFocusedField();
+					if ( canTakeFocus ) {
+						blurFocusedField();
+					}
 					apply(
 						recordedSelectionState,
 						target,
