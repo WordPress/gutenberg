@@ -37,10 +37,10 @@
  * so it keeps returning true and nothing that relies on plain editor support
  * regresses.
  *
- * Core equivalent for WordPress 7.2: add the same argument to the
+ * Core equivalent for WordPress 7.3: add the same argument to the
  * `wp_global_styles` registration in `create_initial_post_types()`.
  */
-function gutenberg_add_global_styles_notes_support() {
+function gutenberg_add_global_styles_notes_support(): void {
 	$supports = get_all_post_type_supports( 'wp_global_styles' );
 
 	// Core (or another plugin) already declared notes support; leave it alone
@@ -48,7 +48,7 @@ function gutenberg_add_global_styles_notes_support() {
 	if (
 		isset( $supports['editor'] ) &&
 		is_array( $supports['editor'] ) &&
-		array_any( $supports['editor'], static fn( $item ) => ! empty( $item['notes'] ) )
+		array_any( $supports['editor'], static fn( $item ): bool => is_array( $item ) && ! empty( $item['notes'] ) )
 	) {
 		return;
 	}
@@ -69,10 +69,10 @@ add_action( 'init', 'gutenberg_add_global_styles_notes_support', 20 );
  *
  * Modelled on `_wp_note_status` in `wp_create_initial_comment_meta()`,
  * including the `edit_comment` auth callback. Core equivalent for WordPress
- * 7.2: register this alongside `_wp_note_status` in that function.
+ * 7.3: register this alongside `_wp_note_status` in that function.
  */
-function gutenberg_register_note_anchor_meta() {
-	// Core (7.2+) already registered it.
+function gutenberg_register_note_anchor_meta(): void {
+	// Core (7.3+) already registered it.
 	if ( registered_meta_key_exists( 'comment', '_wp_note_anchor' ) ) {
 		return;
 	}
