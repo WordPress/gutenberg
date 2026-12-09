@@ -11,7 +11,7 @@
 
 ### Bug Fixes
 
--   Home Link: Don't render the link on the front end when its text was cleared, matching the empty item shown in the editor. Resetting the text now restores the default "Home" label, and the Text field shows "Home" when no custom text is set ([#88198](https://github.com/WordPress/gutenberg/pull/88198)).
+-   Home Link: Show "Home" as the placeholder of an empty label in the editor canvas and the Text field, matching the label rendered on the front end, instead of showing it as label text that is not saved ([#88198](https://github.com/WordPress/gutenberg/pull/88198)).
 -   Categories: Remove the unused `isResolvingTaxonomies` read from the taxonomy `useEntityRecords` call ([#88144](https://github.com/WordPress/gutenberg/pull/88144)).
 -   Comment Template: Key comment list items by `commentId` instead of array index ([#88126](https://github.com/WordPress/gutenberg/pull/88126)).
 -   Latest Posts: Apply the block's excerpt length setting on the front end and in the editor preview even when a theme or plugin filters `excerpt_length` ([#87521](https://github.com/WordPress/gutenberg/pull/87521)).

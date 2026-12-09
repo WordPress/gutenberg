@@ -110,7 +110,7 @@ export default function HomeEdit( {
 					dropdownMenuProps={ dropdownMenuProps }
 				>
 					<ToolsPanelItem
-						hasValue={ () => label !== undefined }
+						hasValue={ () => !! label }
 						label={ __( 'Text' ) }
 						onDeselect={ () =>
 							setAttributes( { label: undefined } )
@@ -119,10 +119,11 @@ export default function HomeEdit( {
 					>
 						<TextControl
 							label={ __( 'Text' ) }
-							value={ stripHTML( label ?? __( 'Home' ) ) }
+							value={ label ? stripHTML( label ) : '' }
 							onChange={ ( labelValue ) => {
 								setAttributes( { label: labelValue } );
 							} }
+							placeholder={ __( 'Home' ) }
 							autoComplete="off"
 						/>
 					</ToolsPanelItem>
@@ -210,12 +211,12 @@ export default function HomeEdit( {
 					<RichText
 						identifier="label"
 						className="wp-block-home-link__label"
-						value={ label ?? __( 'Home' ) }
+						value={ label }
 						onChange={ ( labelValue ) => {
 							setAttributes( { label: labelValue } );
 						} }
 						aria-label={ __( 'Home link text' ) }
-						placeholder={ __( 'Add label…' ) }
+						placeholder={ __( 'Home' ) }
 						withoutInteractiveFormatting
 					/>
 					{ description && (

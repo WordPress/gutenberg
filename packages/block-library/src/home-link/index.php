@@ -105,15 +105,9 @@ function block_core_home_link_build_li_wrapper_attributes( $context ) {
  * @return string Returns the post content with the home url added.
  */
 function render_block_core_home_link( $attributes, $content, $block ) {
-	// A missing label falls back to "Home", e.g. for hooked blocks or blocks whose text was never edited.
-	if ( ! isset( $attributes['label'] ) ) {
+	if ( empty( $attributes['label'] ) ) {
 		$attributes['label'] = __( 'Home' );
 	}
-
-	if ( '' === $attributes['label'] ) {
-		return '';
-	}
-
 	$aria_current = '';
 
 	if ( is_front_page() ) {
