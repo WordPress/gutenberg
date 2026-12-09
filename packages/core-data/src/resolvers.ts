@@ -20,7 +20,7 @@ import {
 	RECEIVE_INTERMEDIATE_RESULTS,
 	isNumericID,
 	isSafeEntityKey,
-	getRecordPathKey,
+	getEntityRecordPath,
 	normalizeQueryForResolution,
 	getPaginationMeta,
 } from './utils';
@@ -134,11 +134,8 @@ export const getEntityRecord =
 				}
 			}
 
-			const { baseURL } = entityConfig;
-
 			const path = addQueryArgs(
-				baseURL +
-					( key ? '/' + getRecordPathKey( kind, name, key ) : '' ),
+				getEntityRecordPath( entityConfig, key ),
 				{
 					...entityConfig.baseURLParams,
 					...query,
@@ -655,16 +652,7 @@ export const canUser =
 				return;
 			}
 
-			resourcePath =
-				entityConfig.baseURL +
-				( resource.id
-					? '/' +
-						getRecordPathKey(
-							resource.kind,
-							resource.name,
-							resource.id
-						)
-					: '' );
+			resourcePath = getEntityRecordPath( entityConfig, resource.id );
 		} else {
 			if ( ! isSafeEntityKey( resource ) || ! isSafeEntityKey( id ) ) {
 				return;

@@ -10,7 +10,7 @@ export { default as setNestedValue } from './set-nested-value';
 export { default as getNestedValue } from './get-nested-value';
 export { default as isNumericID } from './is-numeric-id';
 export { default as isSafeEntityKey } from './is-safe-entity-key';
-export { default as getRecordPathKey } from './get-record-path-key';
+export { default as getEntityRecordPath } from './get-entity-record-path';
 export {
 	getUserPermissionCacheKey,
 	getUserPermissionsFromAllowHeader,
