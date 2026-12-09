@@ -24,19 +24,17 @@ import {
 	getGridItemMeasurements,
 } from './utils';
 import {
-	getGridDropTarget,
+	getLandingPixelRect,
 	getPixelRectFromGridRect,
 } from './get-grid-drop-target';
 import { getAlignmentGuides } from './get-alignment-guides';
+import { useManualGridDropTarget } from './use-manual-grid-drop-target';
 import { store as blockEditorStore } from '../../store';
 import { useGetNumberOfBlocksBeforeCell } from './use-get-number-of-blocks-before-cell';
 import ButtonBlockAppender from '../button-block-appender';
 import { unlock } from '../../lock-unlock';
-import { getUpdatedChildLayoutStyle } from '../../hooks/layout-child-utils';
-import type { ChildLayoutBlockStyle } from '../../hooks/types';
 import type {
 	AutoGridVisualizerProps,
-	GridDragGrab,
 	GridDropIndicatorProps,
 	GridDropTarget,
 	GridInfo,
@@ -336,16 +334,16 @@ function getPixelRectStyle( rect: GridPixelRect ) {
 }
 
 /**
- * Gets the block being dragged, if it can be placed in the grid's cells.
+ * Gets the first of the blocks being dragged, if they can be placed in the
+ * grid's cells.
  *
- * Only single blocks are placed in cells. Other drags, and blocks that can't
- * be moved into the grid, leave the grid's drop layer inert, so they fall
- * through to the block flow's drop zones.
+ * Blocks that can't be moved into the grid leave the grid's drop layer inert,
+ * so they fall through to the block flow's drop zones.
  *
  * @param selectors    Block editor store selectors.
  * @param gridClientId Client ID of the grid block.
  *
- * @return The client ID of the dragged block, or null.
+ * @return The client ID of the first dragged block, or null.
  */
 function getBlockToPlaceInGrid(
 	selectors: CurriedSelectorsOf< typeof blockEditorStore >,
@@ -360,26 +358,30 @@ function getBlockToPlaceInGrid(
 		canInsertBlocks,
 	} = selectors;
 	const clientIds = getDraggedBlockClientIds();
-	if ( clientIds.length !== 1 ) {
+	const [ clientId ] = clientIds;
+	if ( ! clientId ) {
 		return null;
 	}
-	const [ clientId ] = clientIds;
 	// A grid can't be dropped into itself or into a grid inside it.
+	const targetParents = [ gridClientId, ...getBlockParents( gridClientId ) ];
+	if ( clientIds.some( ( id ) => targetParents.includes( id ) ) ) {
+		return null;
+	}
+	// The same checks as the drop itself, so that the layer only takes drags
+	// it can place.
 	if (
-		clientId === gridClientId ||
-		getBlockParents( gridClientId ).includes( clientId )
+		! canMoveBlocks( clientIds ) ||
+		! canInsertBlocks( clientIds, gridClientId )
 	) {
 		return null;
 	}
-	// The same checks as `moveBlocksToPosition`, so that a drop it would
-	// refuse doesn't change the block's placement either.
-	if ( ! canMoveBlocks( clientIds ) ) {
-		return null;
-	}
+	const sourceRootClientId = getBlockRootClientId( clientId );
 	if (
-		getBlockRootClientId( clientId ) !== gridClientId &&
-		( ! canRemoveBlocks( clientIds ) ||
-			! canInsertBlocks( clientIds, gridClientId ) )
+		clientIds.some(
+			( id ) => getBlockRootClientId( id ) !== sourceRootClientId
+		) ||
+		( sourceRootClientId !== gridClientId &&
+			! canRemoveBlocks( clientIds ) )
 	) {
 		return null;
 	}
@@ -387,9 +389,9 @@ function getBlockToPlaceInGrid(
 }
 
 /**
- * A drop zone covering the whole grid. While a block is dragged over it, it
- * works out which cells the block would land in, which other blocks those
- * cells overlap, and which alignment guides to show.
+ * A drop zone covering the whole grid. While blocks are dragged over it, it
+ * shows the cells they would land in, which other blocks those cells
+ * overlap, and which alignment guides to show.
  *
  * @param props
  * @param props.gridClientId  Client ID of the grid block.
@@ -405,8 +407,6 @@ function GridVisualizerDropLayer( {
 }: GridVisualizerDropLayerProps ) {
 	const layerRef = useRef< HTMLDivElement >( null );
 	const lastTargetRef = useRef< GridDropTarget | null >( null );
-	// Where the dragged block was grabbed, for the length of the drag.
-	const grabRef = useRef< GridDragGrab | null >( null );
 	// The grid measured when the drag started over it. Blocks don't move
 	// until the drop, so it is measured again only when the grid resizes.
 	const measurementsRef = useRef< {
@@ -420,29 +420,20 @@ function GridVisualizerDropLayer( {
 	);
 	useEffect( () => {
 		if ( ! isDragging ) {
-			grabRef.current = null;
 			measurementsRef.current = null;
 		}
 	}, [ isDragging ] );
-	const blockEditorSelectors = useSelect( blockEditorStore );
-	const {
-		getBlockAttributes,
-		getBlockRootClientId,
-		getSelectedBlockStyleState,
-	} = blockEditorSelectors;
-	const {
-		updateBlockAttributes,
-		moveBlocksToPosition,
-		__unstableMarkNextChangeAsNotPersistent,
-	} = useDispatch( blockEditorStore );
-	const getNumberOfBlocksBeforeCell = useGetNumberOfBlocksBeforeCell(
+	const { getDrop, clearDrop, commitDrop } = useManualGridDropTarget(
 		gridClientId,
-		gridInfo.numColumns
+		gridElement,
+		gridInfo,
+		isDragging
 	);
 
 	function clearDropTarget() {
 		lastTargetRef.current = null;
 		measurementsRef.current = null;
+		clearDrop();
 		setDropTarget( null );
 	}
 
@@ -462,129 +453,78 @@ function GridVisualizerDropLayer( {
 		return measurements;
 	}
 
-	function getDraggedBlock() {
-		return getBlockToPlaceInGrid( blockEditorSelectors, gridClientId );
-	}
-
 	function updateDropTarget( event: DragEvent ) {
-		const srcClientId = getDraggedBlock();
 		const layer = layerRef.current;
-		if ( ! srcClientId || ! layer ) {
+		const drop = layer ? getDrop( event, layer ) : undefined;
+		if ( ! drop ) {
 			clearDropTarget();
 			return;
 		}
-
-		const { columnTracks, rowTracks, siblings, src } =
-			getMeasurements( srcClientId );
-		if ( ! columnTracks.length || ! rowTracks.length ) {
-			clearDropTarget();
-			return;
-		}
-		const srcSpan = src?.rect ?? null;
-		const srcPixelRect = src?.pixelRect ?? null;
-		// The dragged block exists.
-		const srcLayout = (
-			getBlockAttributes( srcClientId ) as GridItemAttributes | null
-		 )?.style?.layout;
-		const columnSpan = srcSpan?.columnSpan ?? srcLayout?.columnSpan ?? 1;
-		const rowSpan = srcSpan?.rowSpan ?? srcLayout?.rowSpan ?? 1;
-
-		const layerRect = layer.getBoundingClientRect();
-		const scale = layer.offsetWidth / layerRect.width || 1;
-		const x = ( event.clientX - layerRect.left ) * scale;
-		const y = ( event.clientY - layerRect.top ) * scale;
-
-		// A block dragged by its body keeps the point it was grabbed at
-		// under the pointer, which the first move over the grid finds inside
-		// it. A block dragged by its handle, or from outside the grid, is
-		// centered on the pointer.
-		if ( grabRef.current?.srcClientId !== srcClientId ) {
-			const isGrabbed =
-				srcPixelRect &&
-				x >= srcPixelRect.left &&
-				x <= srcPixelRect.right &&
-				y >= srcPixelRect.top &&
-				y <= srcPixelRect.bottom;
-			grabRef.current = {
-				srcClientId,
-				grab:
-					isGrabbed && srcPixelRect
-						? {
-								grabX: x - srcPixelRect.left,
-								grabY: y - srcPixelRect.top,
-							}
-						: {},
-			};
-		}
-
-		// The block is measured by the area it takes up in the grid. Blocks
-		// dragged in from elsewhere are the size of the cells they span, up
-		// to the size of the grid.
-		const landing = getGridDropTarget( {
-			x,
-			y,
-			...grabRef.current.grab,
-			columnTracks,
-			rowTracks,
-			columnSpan,
-			rowSpan,
-			width: srcPixelRect
-				? srcPixelRect.right - srcPixelRect.left
-				: undefined,
-			height: srcPixelRect
-				? srcPixelRect.bottom - srcPixelRect.top
-				: undefined,
-		} );
-
+		// The same drop is returned until the blocks would land elsewhere.
 		const lastTarget = lastTargetRef.current;
-		if (
-			lastTarget?.srcClientId === srcClientId &&
-			lastTarget.landing.columnStart === landing.columnStart &&
-			lastTarget.landing.rowStart === landing.rowStart &&
-			lastTarget.landing.columnSpan === landing.columnSpan &&
-			lastTarget.landing.rowSpan === landing.rowSpan
-		) {
+		if ( lastTarget?.items === drop.items ) {
 			return;
 		}
 
-		const landingPixelRect = getPixelRectFromGridRect(
-			landing,
-			columnTracks,
-			rowTracks
+		const { items, sourceRootClientId } = drop;
+		const [ { clientId: srcClientId, rect: landing } ] = items;
+		const { columnTracks, rowTracks, siblings } =
+			getMeasurements( srcClientId );
+		const [ landingPixelRect, ...otherLandingPixelRects ] = items.map(
+			( { rect } ) => getLandingPixelRect( rect, columnTracks, rowTracks )
 		);
-		if ( ! landingPixelRect ) {
+		if (
+			! landingPixelRect ||
+			otherLandingPixelRects.some( ( rect ) => ! rect )
+		) {
 			clearDropTarget();
 			return;
 		}
 
+		const draggedClientIds = items.map( ( { clientId } ) => clientId );
 		const overlaps = siblings
-			.filter( ( sibling ) => sibling.rect.intersectsRect( landing ) )
-			.map( ( sibling ) =>
-				getPixelRectFromGridRect(
-					new GridRect( {
-						columnStart: Math.max(
-							sibling.rect.columnStart,
-							landing.columnStart
-						),
-						columnEnd: Math.min(
-							sibling.rect.columnEnd,
-							landing.columnEnd
-						),
-						rowStart: Math.max(
-							sibling.rect.rowStart,
-							landing.rowStart
-						),
-						rowEnd: Math.min( sibling.rect.rowEnd, landing.rowEnd ),
-					} ),
-					columnTracks,
-					rowTracks
-				)
+			.filter(
+				( { clientId } ) => ! draggedClientIds.includes( clientId )
+			)
+			.flatMap( ( sibling ) =>
+				items
+					.filter( ( { rect } ) =>
+						sibling.rect.intersectsRect( rect )
+					)
+					.map( ( { rect } ) =>
+						getPixelRectFromGridRect(
+							new GridRect( {
+								columnStart: Math.max(
+									sibling.rect.columnStart,
+									rect.columnStart
+								),
+								columnEnd: Math.min(
+									sibling.rect.columnEnd,
+									rect.columnEnd
+								),
+								rowStart: Math.max(
+									sibling.rect.rowStart,
+									rect.rowStart
+								),
+								rowEnd: Math.min(
+									sibling.rect.rowEnd,
+									rect.rowEnd
+								),
+							} ),
+							columnTracks,
+							rowTracks
+						)
+					)
 			)
 			.filter( ( rect ): rect is GridPixelRect => !! rect );
 
 		const guides = getAlignmentGuides( {
 			target: landingPixelRect,
-			siblings: siblings.map( ( sibling ) => sibling.pixelRect ),
+			siblings: siblings
+				.filter(
+					( { clientId } ) => ! draggedClientIds.includes( clientId )
+				)
+				.map( ( sibling ) => sibling.pixelRect ),
 			container: {
 				left: 0,
 				top: 0,
@@ -595,9 +535,12 @@ function GridVisualizerDropLayer( {
 
 		const target: GridDropTarget = {
 			srcClientId,
-			span: { columnSpan, rowSpan },
+			items,
+			sourceRootClientId,
 			landing,
 			landingPixelRect,
+			// Checked above.
+			otherLandingPixelRects: otherLandingPixelRects as GridPixelRect[],
 			overlaps,
 			guides,
 		};
@@ -612,43 +555,10 @@ function GridVisualizerDropLayer( {
 		onDrop() {
 			const target = lastTargetRef.current;
 			clearDropTarget();
-			const srcClientId = getDraggedBlock();
-			if ( ! target || target.srcClientId !== srcClientId ) {
+			if ( ! target ) {
 				return;
 			}
-			const { landing, span } = target;
-			const { columnStart, rowStart } = landing;
-			// A block bigger than the grid is shrunk to fit, as shown by the
-			// landing cells.
-			const layout = {
-				columnStart,
-				rowStart,
-				...( landing.columnSpan < span.columnSpan && {
-					columnSpan: landing.columnSpan,
-				} ),
-				...( landing.rowSpan < span.rowSpan && {
-					rowSpan: landing.rowSpan,
-				} ),
-			};
-			// The dragged block exists, and its style attribute is an object
-			// when set.
-			const { style } = getBlockAttributes( srcClientId ) as {
-				style?: ChildLayoutBlockStyle;
-			};
-			updateBlockAttributes( srcClientId, {
-				style: getUpdatedChildLayoutStyle(
-					style,
-					layout,
-					getSelectedBlockStyleState( srcClientId )
-				),
-			} );
-			__unstableMarkNextChangeAsNotPersistent();
-			moveBlocksToPosition(
-				[ srcClientId ],
-				getBlockRootClientId( srcClientId ),
-				gridClientId,
-				getNumberOfBlocksBeforeCell( columnStart, rowStart )
-			);
+			commitDrop( target.items, target.sourceRootClientId );
 		},
 	} );
 
@@ -661,7 +571,8 @@ function GridVisualizerDropLayer( {
 }
 
 function GridDropIndicator( { dropTarget }: GridDropIndicatorProps ) {
-	const { landingPixelRect, overlaps, guides } = dropTarget;
+	const { landingPixelRect, otherLandingPixelRects, overlaps, guides } =
+		dropTarget;
 	return (
 		<div
 			className="block-editor-grid-visualizer__drop-indicator"
@@ -671,6 +582,13 @@ function GridDropIndicator( { dropTarget }: GridDropIndicatorProps ) {
 				className="block-editor-grid-visualizer__landing"
 				style={ getPixelRectStyle( landingPixelRect ) }
 			/>
+			{ otherLandingPixelRects.map( ( rect, index ) => (
+				<div
+					key={ `landing-${ index }` }
+					className="block-editor-grid-visualizer__landing"
+					style={ getPixelRectStyle( rect ) }
+				/>
+			) ) }
 			{ overlaps.map( ( rect, index ) => (
 				<div
 					key={ `overlap-${ index }` }

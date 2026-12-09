@@ -169,19 +169,11 @@ export interface GridVisualizerCellPosition {
 }
 
 /**
- * Where a dragged block was grabbed, in pixels from its top-left corner. Empty
- * when it wasn't grabbed by its body, so it is centered on the pointer.
- */
-export interface GridDragGrab {
-	/** Client ID of the dragged block. */
-	srcClientId: string;
-	grab: { grabX?: number; grabY?: number };
-}
-
-/**
  * A block in a grid, other than the dragged one, as measured in the canvas.
  */
 export interface GridSibling {
+	/** Client ID of the block. */
+	clientId: string;
 	/** The block's position in pixels. */
 	pixelRect: GridPixelRect;
 	/** The cells the block covers. */
@@ -204,17 +196,21 @@ export interface GridItemMeasurements {
 }
 
 /**
- * The cells a block dragged over a manual grid would land in.
+ * The cells the blocks dragged over a manual grid would land in.
  */
 export interface GridDropTarget {
-	/** Client ID of the dragged block. */
+	/** Client ID of the first dragged block. */
 	srcClientId: string;
-	/** Number of columns and rows the block spans. */
-	span: { columnSpan: number; rowSpan: number };
-	/** The cells the block would land in. */
+	/** The dragged blocks and their placements. */
+	items: ( GridDropBlock & GridDropPlacement )[];
+	/** Client ID of the block the dragged blocks come from. */
+	sourceRootClientId: string | null;
+	/** The cells the first block would land in. */
 	landing: GridRect;
-	/** The landing cells in pixels. */
+	/** The first block's landing cells in pixels. */
 	landingPixelRect: GridPixelRect;
+	/** The landing cells of the other blocks of a selection, in pixels. */
+	otherLandingPixelRects: GridPixelRect[];
 	/** The parts of the landing cells other blocks take up, in pixels. */
 	overlaps: GridPixelRect[];
 	/** The alignment guides to show for the landing cells. */
