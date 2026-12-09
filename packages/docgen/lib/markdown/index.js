@@ -3,7 +3,6 @@ const inject = require( 'mdast-util-inject' );
 const formatter = require( './formatter' );
 const embed = require( './embed' );
 const { createProcessor, markGitHubAlerts } = require( './processor' );
-const { getDefinitions, parseWithDefinitions } = require( './definitions' );
 
 const markDeepHeadings = ( node ) => {
 	if ( node.type === 'heading' && node.depth > 6 ) {
@@ -40,18 +39,9 @@ const appendOrEmbedContents = ( { options, newContents } ) => {
 module.exports = ( options, processDir, doc, filteredIR, headingTitle ) => {
 	if ( options.toSection || options.toToken ) {
 		const currentReadmeFile = fs.readFileSync( options.output, 'utf8' );
-		const definitions = getDefinitions( currentReadmeFile );
-		const newContents = parseWithDefinitions(
-			formatter(
-				processDir,
-				doc,
-				filteredIR,
-				null,
-				undefined,
-				definitions
-			),
-			definitions
-		);
+		const markdown = formatter( processDir, doc, filteredIR, null );
+		const newContents = createProcessor().parse( markdown );
+		markGitHubAlerts( newContents, markdown );
 		createProcessor()
 			.use( {
 				settings: {
