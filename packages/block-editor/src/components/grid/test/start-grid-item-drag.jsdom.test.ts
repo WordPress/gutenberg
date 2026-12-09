@@ -1,15 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-	isGridItemHandleDrag,
 	startGridItemDrag,
 	startGridItemPointerDrag,
 	subscribeToGridItemPointerDrag,
 } from '../start-grid-item-drag';
+import { blockDragOffsets } from '../../block-draggable/drag-offset';
 
 function setUp( { fromBody = false } = {} ) {
 	const blockElement = document.createElement( 'div' );
 	const handle = document.createElement( 'div' );
 	document.body.append( blockElement, handle );
+	blockElement.getBoundingClientRect = () =>
+		new window.DOMRect( 100, 50, 200, 80 );
 	const dataTransfer = {
 		clearData: vi.fn(),
 		setData: vi.fn(),
@@ -22,6 +24,7 @@ function setUp( { fromBody = false } = {} ) {
 	Object.defineProperty( event, 'target', {
 		value: fromBody ? blockElement : handle,
 	} );
+	Object.assign( event, { clientX: 130, clientY: 60 } );
 	const startDraggingBlocks = vi.fn();
 	const stopDraggingBlocks = vi.fn();
 	// @ts-expect-error The test passes a plain event with a partial data transfer.
@@ -31,7 +34,6 @@ function setUp( { fromBody = false } = {} ) {
 		blockElement,
 		startDraggingBlocks,
 		stopDraggingBlocks,
-		isHandle: ! fromBody,
 	} );
 	return {
 		blockElement,
@@ -56,19 +58,6 @@ describe( 'startGridItemDrag', () => {
 		expect( dataTransfer.setDragImage ).toHaveBeenCalled();
 	} );
 
-	it( 'marks a drag from the handle, but not one from the body', () => {
-		const { dataTransfer } = setUp();
-		expect( dataTransfer.setData ).toHaveBeenCalledWith(
-			'wp-grid-item-handle',
-			'1'
-		);
-		const { dataTransfer: bodyDataTransfer } = setUp( { fromBody: true } );
-		expect( bodyDataTransfer.setData ).not.toHaveBeenCalledWith(
-			'wp-grid-item-handle',
-			expect.anything()
-		);
-	} );
-
 	it( 'dims the block and starts dragging on the first dragover', () => {
 		const { blockElement, startDraggingBlocks } = setUp();
 		expect( blockElement ).toHaveStyle( { opacity: '0.5' } );
@@ -89,6 +78,18 @@ describe( 'startGridItemDrag', () => {
 		expect( blockElement ).not.toHaveStyle( { opacity: '0.5' } );
 		document.dispatchEvent( new window.Event( 'drop' ) );
 		expect( stopDraggingBlocks ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'records where the block was grabbed for the length of the drag', () => {
+		const { blockElement } = setUp();
+		expect( blockDragOffsets.get( blockElement ) ).toEqual( {
+			topLeft: { x: 30, y: 10 },
+			topRight: { x: -170, y: 10 },
+		} );
+		blockElement.dispatchEvent(
+			new window.Event( 'dragend', { bubbles: true } )
+		);
+		expect( blockDragOffsets.has( blockElement ) ).toBe( false );
 	} );
 } );
 
@@ -133,22 +134,5 @@ describe( 'startGridItemPointerDrag', () => {
 				dropLayer,
 			} );
 		}
-	} );
-} );
-
-describe( 'isGridItemHandleDrag', () => {
-	it( 'reads the mark from the drag data types', () => {
-		expect(
-			isGridItemHandleDrag( {
-				// @ts-expect-error The test passes a partial drag event.
-				dataTransfer: { types: [ 'wp-blocks', 'wp-grid-item-handle' ] },
-			} )
-		).toBe( true );
-		expect(
-			// @ts-expect-error The test passes a partial drag event.
-			isGridItemHandleDrag( { dataTransfer: { types: [ 'wp-blocks' ] } } )
-		).toBe( false );
-		// @ts-expect-error The test passes an event without drag data.
-		expect( isGridItemHandleDrag( {} ) ).toBe( false );
 	} );
 } );
