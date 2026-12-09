@@ -6,6 +6,7 @@ import { Group } from './group';
 import { Label } from './label';
 import { LinkRow } from './link-row';
 import { Meta } from './meta';
+import { ReorderHandle } from './reorder-handle';
 import { Visual } from './visual';
 
 export {
@@ -17,5 +18,6 @@ export {
 	Label,
 	LinkRow,
 	Meta,
+	ReorderHandle,
 	Visual,
 };

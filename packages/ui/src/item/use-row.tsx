@@ -14,7 +14,7 @@ import fullBleedStyles from '../utils/css/full-bleed.module.css';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
 import resetStyles from '../utils/css/resets.module.css';
 import styles from './style.module.css';
-import { GroupContext, RowContext } from './context';
+import { GroupContext, RowContext, SortableContext } from './context';
 import type { RowContextValue, RowPart } from './context';
 import type { Density } from './types';
 
@@ -56,6 +56,8 @@ export function useRow( {
 	aria = {},
 }: RowOptions ) {
 	const group = useContext( GroupContext );
+	const sortable = useContext( SortableContext );
+	const itemRef = useRef< HTMLLIElement >( null );
 	// A blank naming prop names nothing, so it counts as absent.
 	const ariaLabel = aria[ 'aria-label' ]?.trim()
 		? aria[ 'aria-label' ]
@@ -132,8 +134,10 @@ export function useRow( {
 			metaId,
 			register,
 			isActivatable,
+			sortable,
+			itemRef,
 		} ),
-		[ labelId, descriptionId, metaId, register, isActivatable ]
+		[ labelId, descriptionId, metaId, register, isActivatable, sortable ]
 	);
 
 	/**
@@ -182,6 +186,7 @@ export function useRow( {
 
 		return (
 			<li
+				ref={ itemRef }
 				className={ clsx(
 					defenseStyles.li,
 					styles.listitem,
@@ -191,11 +196,13 @@ export function useRow( {
 			>
 				{ /*
 				 * A row further down, such as in a popup opened from
-				 * `Item.Actions`, is not an item of this list. Context
-				 * crosses portals, so it is reset here.
+				 * `Item.Actions`, is not an item of this list, nor sorted
+				 * in it. Context crosses portals, so it is reset here.
 				 */ }
 				<GroupContext.Provider value={ null }>
-					{ content }
+					<SortableContext.Provider value={ null }>
+						{ content }
+					</SortableContext.Provider>
 				</GroupContext.Provider>
 			</li>
 		);
