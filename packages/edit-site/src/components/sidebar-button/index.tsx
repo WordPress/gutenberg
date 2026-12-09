@@ -1,12 +1,12 @@
 import clsx from 'clsx';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import type { ComponentProps } from 'react';
 
 export default function SidebarButton(
-	props: ComponentProps< typeof Button >
+	props: ComponentProps< typeof WCButton >
 ) {
 	return (
-		<Button
+		<WCButton
 			size="compact"
 			{ ...props }
 			className={ clsx( 'edit-site-sidebar-button', props.className ) }
