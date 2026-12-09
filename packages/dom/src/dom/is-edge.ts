@@ -1,3 +1,4 @@
+import getComputedStyle from './get-computed-style';
 import isRTL from './is-rtl';
 import getRangeHeight from './get-range-height';
 import getRectangleFromRange from './get-rectangle-from-range';
@@ -81,11 +82,71 @@ export default function isEdge(
 		return false;
 	}
 
+	const { writingMode } = getComputedStyle( container );
+	const isVerticalWritingMode =
+		writingMode.startsWith( 'vertical-' ) ||
+		writingMode.startsWith( 'sideways-' );
+
+	const contentRange = ownerDocument.createRange();
+	contentRange.selectNodeContents( container );
+
+	if ( isVerticalWritingMode ) {
+		const isVerticalRL = writingMode.endsWith( '-rl' );
+		const checkLeft =
+			onlyVertical && isVerticalRL ? ! isReverse : isReverse;
+		const hasLineBeyond = Array.from( contentRange.getClientRects() ).some(
+			( rect ) =>
+				rect.width > 0 &&
+				( checkLeft
+					? rect.right <= rangeRect.left + 1
+					: rect.left >= rangeRect.right - 1 )
+		);
+
+		if ( hasLineBeyond ) {
+			return false;
+		}
+
+		if ( ! onlyVertical ) {
+			return true;
+		}
+
+		const isReverseDir = isRTL( container ) ? ! isReverse : isReverse;
+		const containerRect = container.getBoundingClientRect();
+		const x = isReverse ? rangeRect.left + 1 : rangeRect.right - 1;
+		const y = isReverseDir
+			? containerRect.top + 1
+			: containerRect.bottom - 1;
+
+		const testRange = hiddenCaretRangeFromPoint(
+			ownerDocument,
+			x,
+			y,
+			container
+		);
+
+		if ( ! testRange || ! container.contains( testRange.startContainer ) ) {
+			return false;
+		}
+
+		const testRect = getRectangleFromRange( testRange );
+
+		if ( ! testRect ) {
+			return false;
+		}
+
+		const verticalSide = isReverseDir ? 'top' : 'bottom';
+		const horizontalSide = isReverse ? 'left' : 'right';
+		const verticalDiff =
+			testRect[ verticalSide ] - collapsedRangeRect[ verticalSide ];
+		const horizontalDiff =
+			testRect[ horizontalSide ] - rangeRect[ horizontalSide ];
+
+		return Math.abs( verticalDiff ) <= 1 && Math.abs( horizontalDiff ) <= 1;
+	}
+
 	// A line above the selection (or below, when going down) means it is not
 	// at the vertical edge. Unlike hit-testing a point, a range measures
 	// lines outside the viewport too.
-	const contentRange = ownerDocument.createRange();
-	contentRange.selectNodeContents( container );
 	const hasLineBeyond = Array.from( contentRange.getClientRects() ).some(
 		( rect ) =>
 			rect.height > 0 &&
