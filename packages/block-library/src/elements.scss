@@ -4,3 +4,10 @@
 .wp-element-button {
 	cursor: pointer;
 }
+
+// Images pasted into rich text have no `wp-image-*` class, so the baseline
+// image rule in common.scss does not size them.
+:where(.wp-element-caption img) {
+	height: auto;
+	max-width: 100%;
+}

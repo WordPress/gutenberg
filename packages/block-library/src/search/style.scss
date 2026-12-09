@@ -150,3 +150,10 @@ $button-spacing-y: math.div($grid-unit-15, 2); // 6px
 		float: right;
 	}
 }
+
+// Images pasted into rich text have no `wp-image-*` class, so the baseline
+// image rule in common.scss does not size them.
+:where(.wp-block-search img) {
+	height: auto;
+	max-width: 100%;
+}
