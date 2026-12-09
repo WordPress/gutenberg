@@ -38,6 +38,7 @@ export default {
 			packages: [
 				'@wordpress/build',
 				'@wordpress/design-system-mcp',
+				'@wordpress/docgen',
 				'@wordpress/e2e-test-utils-playwright',
 				'@wordpress/prettier-config',
 				'@wordpress/theme-build-tools',
