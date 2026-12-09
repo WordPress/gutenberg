@@ -115,11 +115,15 @@ interface DirectivesProps {
 	previousScope?: Scope;
 }
 
-// Main context.
-const context = createContext< any >( {
+// Main context. Kept private; consumers use the predicate below to identify
+// its Provider when walking the rendered tree.
+const directiveContext = createContext< any >( {
 	client: Object.create( null ),
 	server: Object.create( null ),
 } );
+
+export const isDirectiveContextProvider = ( type: unknown ): boolean =>
+	type === directiveContext.Provider;
 
 // WordPress Directives. Looked up by directive names from the markup, so they
 // have no prototype.
@@ -376,7 +380,9 @@ const getPriorityLevels: GetPriorityLevels = ( directives ) => {
 };
 
 // Component that wraps each priority level of directives of an element.
-const Directives = ( {
+// Exported so `render.ts` can rebuild it on the splice path (it re-renders
+// its `element` prop through the directive chain when that vnode is replaced).
+export const Directives = ( {
 	directives,
 	priorityLevels: [ currentPriorityLevel, ...nextPriorityLevels ],
 	element,
@@ -388,7 +394,7 @@ const Directives = ( {
 	// element ref, state and props.
 	const scope = useRef< Scope >( {} as Scope ).current;
 	scope.evaluate = useCallback( getEvaluate( { scope } ), [] );
-	const { client, server } = useContext( context );
+	const { client, server } = useContext( directiveContext );
 	scope.context = client;
 	scope.serverContext = server;
 	/* eslint-disable react-hooks/rules-of-hooks */
@@ -417,7 +423,7 @@ const Directives = ( {
 		directives,
 		props,
 		element,
-		context,
+		context: directiveContext,
 		evaluate: scope.evaluate,
 	};
 

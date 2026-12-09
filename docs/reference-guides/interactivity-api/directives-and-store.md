@@ -719,6 +719,12 @@ But it can also be used on other elements:
 
 When the list is re-rendered, the Interactivity API will match elements by their keys to determine if an item was added/removed/reordered. Elements without keys might be recreated unnecessarily.
 
+The key only needs to be unique among its **siblings** (the items of the same list). Two elements in different lists may share a key value without issue.
+
+When content is added dynamically with [`renderHTML()`](#renderhtml) into an existing island, elements without `data-wp-key` get an auto-generated key in every mode except `append`, so new content never takes over an existing element.
+
+Router navigation matches region content by key too: `data-wp-key` items that don't match anything in the current tree mount fresh, while unkeyed items are matched by position and keep their state.
+
 ### `wp-each`
 
 The `wp-each` directive is intended to render a list of elements. The directive can be used in `<template>` tags, being the value a path to an array stored in the global state or the context. The content inside the `<template>` tag is the template used to render each of the items.
@@ -794,6 +800,74 @@ For server-side rendered lists, another directive called `data-wp-each-child` en
 ```
 
 Inside an interactive region, interactive islands inside server-rendered `data-wp-each-child` items aren't hydrated on their own. They initialize as part of the items the list renders.
+
+## `renderHTML()`
+
+The `renderHTML()` function renders an HTML string into the live DOM, processing all Interactivity API directives on it. It is commonly used to add server-rendered content dynamically — for example, prepend a new post to a feed, load more posts appended to the bottom, or a filtered list re-rendered in place.
+
+```js
+import { renderHTML } from '@wordpress/interactivity';
+
+const res = await fetch( '/wp-json/my-plugin/v1/posts' );
+renderHTML( '#feed', await res.json() );
+```
+
+The container can be an element or a CSS selector. It must be inside an island (`[data-wp-interactive]`), be an island itself, or receive markup that contains islands. Router regions are supported.
+
+Some containers are rejected because something else owns their content:
+
+- **An island root** (an element with `data-wp-interactive` and no interactive ancestor) rejects `before` and `after`. `replace` requires exactly one `data-wp-interactive` element, ignoring whitespace and comments; `append`, `prepend` and `inner` edit the root's children. A matching `data-wp-key` keeps its element and client state. To insert beside an island, or to replace it with other markup, target its parent element. A router region that the router attaches to a parent alongside other regions cannot be replaced on its own; target the parent instead.
+- **The content of a [`data-wp-html`](#wp-html) element.** The directive owns it, so a container inside it is rejected, and so are `append`, `prepend` and `inner` on the element itself.
+- **The children of a [`data-wp-text`](#wp-text) element.** The directive replaces them on every render, so `append`, `prepend` and `inner` on the element are rejected.
+- **The items of a [`data-wp-each`](#wp-each) list.** The list renders them from its template, so every operation on an item or inside one is rejected. Update the list's state instead.
+- **A `<template>` element.** It is not a supported container. Use its parent or another element in the document.
+
+`renderHTML()` does not sanitize the HTML it receives. Only pass markup you trust, such as a response from your own server. Markup with inline event handler attributes, such as `onclick`, is rejected; use [`data-wp-on`](#wp-on) instead.
+
+`renderHTML()` returns `true` when an operation is accepted, including an accepted no-op, and `false` when it is rejected, for example when no island is found, the container is no longer in the document, or the mode is not supported for that container. The reason is logged to the console the first time it occurs when `SCRIPT_DEBUG` is enabled. A missing selector match throws.
+
+The caller owns asynchronous request ordering. Capture the intended target before fetching and check that it is still the intended target and that the response belongs to the current request before calling `renderHTML()`. A navigation can finish before the fetch resolves, so a response started for the outgoing page must be discarded even though no navigation is in flight when `renderHTML()` is called. Invalidate pending requests when navigation supersedes them. The synchronous renderer cannot distinguish an old response from a current one; aborting a request does not replace the final commit check.
+
+```js
+const target = document.querySelector( selector );
+const request = ++state.request;
+const response = yield fetch( url );
+if ( request === state.request && target.isConnected ) {
+	renderHTML( target, yield response.json() );
+}
+```
+
+Bump `state.request` when navigation starts to discard in-flight responses.
+
+Inserted markup is temporary: it lasts until a navigation replaces its router region. The router keeps the page as it was first prepared, so returning to a page shows that content without later insertions, as a full reload would. To keep inserted content across navigation, insert it again after the navigation.
+
+### Modes
+
+The `mode` option controls where the parsed HTML is inserted:
+
+- `append` (default): as the container's last children.
+- `prepend`: as the container's first children.
+- `before`: as siblings immediately before the container.
+- `after`: as siblings immediately after the container.
+- `inner`: replaces the container's children.
+- `replace`: replaces the container itself.
+
+Empty HTML is accepted in `append`, `prepend`, `before` and `after` as a no-op. Inside an island, `inner` clears the container's children and `replace` removes a container below the island root. An island root still requires exactly one `data-wp-interactive` element for `replace`.
+
+### List identity
+
+When the new content contains repeated elements, the Interactivity API matches them against the existing elements by key, so it can decide whether an item is new, reused, or removed.
+
+An explicit `data-wp-key` defines item identity during server hydration, insertion, refresh and router navigation. An `id` attribute does not define a key. Matching explicit keys retain the element and client context without repeating `data-wp-init`; keys that match no current item mount fresh.
+
+When splicing into an existing island, every mode except `append` gives unkeyed inserted items auto-generated keys. Insertion preserves existing items, while unkeyed `inner` and `replace` content mounts fresh with its own context and `data-wp-init`. `append` is safe without keys because its new items follow the existing items.
+
+Use the same `data-wp-key` on server-rendered content and subsequent markup for the same entity. Router navigation does not assign synthetic insertion keys: unkeyed destination elements can reuse existing elements by position, retaining client context and focus even when their `id` or content differs. This is existing router behavior, unchanged by `renderHTML()`. Use explicit keys when entity identity matters.
+
+#### Known limitations
+
+- **Unkeyed refreshes remount.** `inner`/`replace` content without `data-wp-key` mounts fresh, including content with an `id`. `data-wp-init` runs, client context resets, and focus is lost when the focused element is removed. Auto-generated keys are unique to each insertion and cannot identify an entity across refreshes.
+- **Duplicate deliveries are not deduplicated.** If the same entity arrives twice (e.g. a push race), a second copy is rendered even with a matching `data-wp-key`. The key distinguishes items; it does not merge duplicates. This describes existing Interactivity API behavior; `renderHTML()` does not change it.
 
 ## Values of directives are references to store properties
 
