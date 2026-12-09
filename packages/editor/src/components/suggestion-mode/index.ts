@@ -10,7 +10,6 @@ export {
 } from './with-suggestion-overlay';
 export { MoveGhostsProvider } from './use-move-ghosts';
 export {
-	registerClipboardSuggestionStrip,
 	stripSuggestionDataFromBlock,
 	stripSuggestionDataFromBlocks,
 } from './clipboard-strip';
@@ -47,8 +46,6 @@ export {
 	payloadByteLength,
 	findGroupId,
 	findStructuralOp,
-	findPostAttributeOps,
-	postOperationsFromTitle,
 	clearSuggestionMarkerAttributes,
 	PAYLOAD_MAX_BYTES,
 	SCHEMA_VERSION,

@@ -144,7 +144,6 @@ export function useSuggestionSubmission() {
 					payload
 				);
 
-				// A post-level suggestion has no block to link.
 				if ( savedRecord?.id && clientId ) {
 					// Append to the noteId array so a fresh suggestion on a
 					// block whose previous note(s) have been applied or

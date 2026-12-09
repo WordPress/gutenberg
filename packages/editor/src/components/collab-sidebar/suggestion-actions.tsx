@@ -9,27 +9,20 @@ import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { check, closeSmall } from '@wordpress/icons';
-import { store as editorStore } from '../../store';
 import {
 	findGroupId,
-	findPostAttributeOps,
 	hasAttributeConflict,
 	useSuggestionsProvider,
 } from '../suggestion-mode';
 import SuggestionSummary from '../suggestion-mode/suggestion-summary';
 import { isSuggestionModeEnabled } from '../suggestion-mode/gate';
-import {
-	isAttributeEqual,
-	structuralOperationText,
-} from '../suggestion-mode/operations';
+import { structuralOperationText } from '../suggestion-mode/operations';
 import { readSuggestionMarkers } from '../suggestion-mode/marker';
-import { unlock } from '../../lock-unlock';
 import {
 	describeAnchor,
 	useSuggestionAnchorPresent,
 } from '../suggestion-mode/anchor-index';
 import {
-	APPLIED,
 	OUTDATED,
 	PENDING,
 	REJECTED,
@@ -72,28 +65,6 @@ const STRUCTURAL_OP_TYPES = new Set( [
 	'block-remove',
 	'block-move',
 ] );
-
-/**
- * Whether a post field does not yet hold what a suggestion proposed for it.
- * A term field's proposal can name terms that do not exist yet; accepting
- * creates them and assigns their ids, so a term field is compared by the ids
- * it proposed and by how many terms it proposed.
- *
- * @param op    A `post-attribute-set` operation.
- * @param value The field's saved value.
- * @return Whether the field still differs from the proposal.
- */
-function isPostFieldStillProposed( op: any, value: unknown ): boolean {
-	if ( Array.isArray( op.after ) && Array.isArray( value ) ) {
-		return (
-			op.after.some(
-				( term: unknown ) =>
-					typeof term === 'number' && ! value.includes( term )
-			) || value.length < op.after.length
-		);
-	}
-	return ! isAttributeEqual( op.after ?? null, value );
-}
 
 /**
  * How a suggestion note presents, from its status and whether the loaded
@@ -150,11 +121,6 @@ export function useSuggestionDecision( thread: any ) {
 	// every suggestion as stale even when the block content hasn't
 	// diverged. We only prompt when the specific attributes a suggestion
 	// targets have actually moved away from the captured baseline.
-	const postOps = useMemo(
-		() => findPostAttributeOps( payload?.operations ),
-		[ payload ]
-	);
-	const isPostSuggestion = postOps.length > 0;
 	/*
 	 * Where this suggestion sits among others in its block - inside
 	 * someone's addition, or holding others' suggestions - and what
@@ -216,77 +182,38 @@ export function useSuggestionDecision( thread: any ) {
 	);
 
 	const decidedBy = note?.decidedBy ?? 0;
-	const { blockExists, hasConflict, postFieldProposed, deciderName } =
-		useSelect(
-			( select ) => {
-				const core: any = select( coreStore );
-				const name = decidedBy
-					? core.getEntityRecord( 'root', 'user', decidedBy, {
-							context: 'view',
-						} )?.name
-					: undefined;
-				const deciderLabel =
-					decidedBy && decidedBy === core.getCurrentUser()?.id
-						? null
-						: name;
-				// A post-level suggestion targets the post itself, which
-				// always exists; its staleness is checked against the post's
-				// fields.
-				if ( isPostSuggestion ) {
-					// The post's own value, not a pending proposal laid over
-					// it: a reviewer who is suggesting sees proposals in the
-					// fields.
-					const { getPostFieldValueWithoutProposals } = unlock(
-						select( editorStore )
-					);
-					const valueOf = ( op: any ) =>
-						getPostFieldValueWithoutProposals(
-							op.attribute,
-							op.key
-						) ?? null;
-					return {
-						blockExists: true,
-						hasConflict: postOps.some(
-							( op: any ) =>
-								! isAttributeEqual(
-									op.before ?? null,
-									valueOf( op )
-								)
-						),
-						postFieldProposed: postOps.some( ( op: any ) =>
-							isPostFieldStillProposed( op, valueOf( op ) )
-						),
-						deciderName: deciderLabel,
-					};
-				}
-				const { getBlock, getBlockAttributes } =
-					select( blockEditorStore );
-				const currentAttributes = thread?.blockClientId
-					? getBlockAttributes( thread.blockClientId )
-					: null;
-				return {
-					blockExists: thread?.blockClientId
-						? !! getBlock( thread.blockClientId )
-						: false,
-					hasConflict:
-						!! payload &&
-						!! currentAttributes &&
-						hasAttributeConflict(
-							currentAttributes,
-							payload.operations
-						),
-					postFieldProposed: false,
-					deciderName: deciderLabel,
-				};
-			},
-			[
-				thread?.blockClientId,
-				payload,
-				isPostSuggestion,
-				postOps,
-				decidedBy,
-			]
-		);
+	const { blockExists, hasConflict, deciderName } = useSelect(
+		( select ) => {
+			const core: any = select( coreStore );
+			const name = decidedBy
+				? core.getEntityRecord( 'root', 'user', decidedBy, {
+						context: 'view',
+					} )?.name
+				: undefined;
+			const deciderLabel =
+				decidedBy && decidedBy === core.getCurrentUser()?.id
+					? null
+					: name;
+			const { getBlock, getBlockAttributes } = select( blockEditorStore );
+			const currentAttributes = thread?.blockClientId
+				? getBlockAttributes( thread.blockClientId )
+				: null;
+			return {
+				blockExists: thread?.blockClientId
+					? !! getBlock( thread.blockClientId )
+					: false,
+				hasConflict:
+					!! payload &&
+					!! currentAttributes &&
+					hasAttributeConflict(
+						currentAttributes,
+						payload.operations
+					),
+				deciderName: deciderLabel,
+			};
+		},
+		[ thread?.blockClientId, payload, decidedBy ]
+	);
 
 	if ( ! payload ) {
 		return null;
@@ -296,12 +223,9 @@ export function useSuggestionDecision( thread: any ) {
 	const decision = getDecision( suggestionStatus );
 	/*
 	 * Whether the post still carries the suggestion, so a decision on it did
-	 * not reach the content. A post field only changes on accept; a rejected
-	 * one never leaves anything behind.
+	 * not reach the content.
 	 */
-	const stillProposed = isPostSuggestion
-		? decision === APPLIED && postFieldProposed
-		: anchorPresent === true;
+	const stillProposed = anchorPresent === true;
 	let presentation: SuggestionPresentation = 'pending';
 	if ( suggestionStatus === OUTDATED ) {
 		presentation = 'outdated';
@@ -362,8 +286,7 @@ export function useSuggestionDecision( thread: any ) {
 	// Derive the disabled state and its reason from ONE predicate so the
 	// button and the explanatory text can't disagree. A thread without a
 	// resolved blockClientId has no live target either.
-	const isTargetMissing =
-		! isPostSuggestion && ( ! thread?.blockClientId || ! blockExists );
+	const isTargetMissing = ! thread?.blockClientId || ! blockExists;
 	/*
 	 * A pending note whose suggestion is not in the content, left by an
 	 * editor that closed before saving it or by a writer that never placed
@@ -392,7 +315,6 @@ export function useSuggestionDecision( thread: any ) {
 		anchorKind: describeAnchor( thread ),
 		isResolved,
 		isGrouped,
-		isPostSuggestion,
 		contextLines,
 		busy,
 		onApplyClick,
@@ -473,13 +395,9 @@ export function SuggestionActionButtons( {
 					onCancel={ dismissStaleDialog }
 					confirmButtonText={ __( 'Accept anyway' ) }
 				>
-					{ decision.isPostSuggestion
-						? __(
-								'This post setting has changed since the suggestion was made. Accepting it will overwrite the newer edit. Continue?'
-							)
-						: __(
-								'This block has changed since the suggestion was made. Accepting it will overwrite the newer edit. Continue?'
-							) }
+					{ __(
+						'This block has changed since the suggestion was made. Accepting it will overwrite the newer edit. Continue?'
+					) }
 				</ConfirmDialog>
 			) }
 		</Stack>

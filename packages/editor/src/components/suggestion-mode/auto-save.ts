@@ -49,16 +49,11 @@ import { useSuggestionSession } from './suggestion-session';
 import type { StructuralCapture } from './suggestion-session';
 import {
 	operationsFromMarker,
-	postOperationsFromProposal,
 	findStructuralOp,
 	findInlineOp,
 	structuralOpFromMarker,
 } from './operations';
-import type {
-	SuggestionOperation,
-	BlockTreeReader,
-	PostFieldProposal,
-} from './operations';
+import type { SuggestionOperation, BlockTreeReader } from './operations';
 import {
 	authorMarker,
 	proposedAttributes,
@@ -68,7 +63,6 @@ import type { SuggestionMarker } from './marker';
 import { getNoteIdsFromMetadata } from '../collab-sidebar/utils/metadata';
 import { getBlockTreeVersion } from './block-tree-version';
 import { useSuggestionsProvider } from './provider';
-import { useHydratePostFieldProposals } from './post-field-proposal-hydration';
 import { STORE_NAME, EDITOR_INTENT_SUGGEST } from '../../store/constants';
 import { unlock } from '../../lock-unlock';
 
@@ -81,39 +75,6 @@ const AUTOSAVE_DEBOUNCE_MS = 1500;
  */
 const AUTOSAVE_RETRY_MS = 5000;
 const AUTOSAVE_MAX_ATTEMPTS = 3;
-
-/** Queue key for the post title, which is not a block. */
-export const POST_TITLE_CLIENT_ID = '__post_title__';
-
-const POST_FIELD_CLIENT_ID_PREFIX = '__post_field__:';
-
-/**
- * Queue key for a post field proposal, which has no block. The title keeps
- * the key it always had.
- *
- * @param proposalId The proposal id (`title`, `excerpt`, `meta.<key>`...).
- * @return Queue key.
- */
-export function postFieldClientId( proposalId: string ): string {
-	return proposalId === 'title'
-		? POST_TITLE_CLIENT_ID
-		: `${ POST_FIELD_CLIENT_ID_PREFIX }${ proposalId }`;
-}
-
-/**
- * The proposal id behind a post field queue key, or null for a block.
- *
- * @param clientId Queue key.
- * @return Proposal id, or null.
- */
-function proposalIdFromClientId( clientId: string ): string | null {
-	if ( clientId === POST_TITLE_CLIENT_ID ) {
-		return 'title';
-	}
-	return clientId.startsWith( POST_FIELD_CLIENT_ID_PREFIX )
-		? clientId.slice( POST_FIELD_CLIENT_ID_PREFIX.length )
-		: null;
-}
 
 /**
  * Deterministic fingerprint of a list of operations so we can detect whether
@@ -263,15 +224,12 @@ export default function SuggestionAutoSave() {
 	const registry = useRegistry();
 	const store = useSuggestionStore();
 
-	const { isSuggestMode, treeVersion, currentUserId, proposals } = useSelect(
+	const { isSuggestMode, treeVersion, currentUserId } = useSelect(
 		( select ) => ( {
 			// `getEditorIntent` is private while Suggest mode is experimental.
 			isSuggestMode:
 				unlock( select( STORE_NAME ) ).getEditorIntent() ===
 				EDITOR_INTENT_SUGGEST,
-			proposals: unlock(
-				select( STORE_NAME )
-			).getPostFieldProposals() as Record< string, PostFieldProposal >,
 			treeVersion: getBlockTreeVersion( select( blockEditorStore ) ),
 			currentUserId:
 				( select( coreStore ) as any )?.getCurrentUser?.()?.id ?? null,
@@ -284,9 +242,6 @@ export default function SuggestionAutoSave() {
 	const onCreate = useEvent( createSuggestion );
 	const onUpdate = useEvent( updateSuggestion );
 	const onDelete = useEvent( deleteSuggestion );
-	const getProposals = useEvent( () => proposals );
-
-	useHydratePostFieldProposals( currentUserId );
 
 	// Per-clientId debounce timer.
 	const timersRef = useRef(
@@ -329,9 +284,6 @@ export default function SuggestionAutoSave() {
 	const writeCommentId = useCallback(
 		( clientId: string, id: number | null ) => {
 			track( clientId ).commentId = id;
-			if ( proposalIdFromClientId( clientId ) !== null ) {
-				return;
-			}
 			const { attributes, marker } = readBlock( clientId );
 			if ( ! marker || marker.commentId === ( id ?? undefined ) ) {
 				return;
@@ -363,34 +315,12 @@ export default function SuggestionAutoSave() {
 
 	const syncOnce = useCallback(
 		async ( clientId: string ) => {
-			let operations: SuggestionOperation[];
-			let blockName = '';
-			let metadata: any;
-			let marker: SuggestionMarker | null = null;
-			// A proposal restored from its pending note names that note.
-			let proposalNoteId: number | undefined;
-			const proposalId = proposalIdFromClientId( clientId );
-			if ( proposalId !== null ) {
-				const proposal = getProposals()?.[ proposalId ];
-				operations = postOperationsFromProposal( proposal );
-				proposalNoteId = proposal?.commentId;
-			} else {
-				const block = readBlock( clientId );
-				marker = block.marker;
-				if ( ! marker ) {
-					// The marker is gone (undo, decision, block removed). The
-					// note collector owns that transition; nothing to save.
-					return;
-				}
-				blockName = block.blockEditor.getBlockName( clientId ) ?? '';
-				metadata = block.attributes.metadata;
-				operations = operationsForBlock(
-					clientId,
-					block.attributes,
-					marker,
-					getStructuralCaptures().get( clientId ),
-					block.blockEditor
-				);
+			const block = readBlock( clientId );
+			const marker: SuggestionMarker | null = block.marker;
+			if ( ! marker ) {
+				// The marker is gone (undo, decision, block removed). The
+				// note collector owns that transition; nothing to save.
+				return;
 			}
 			const coreSelect: any = registry.select( coreStore );
 			const userId: number | null =
@@ -409,6 +339,13 @@ export default function SuggestionAutoSave() {
 					scheduleRef.current( clientId, AUTOSAVE_RETRY_MS );
 				}
 			};
+			const operations: SuggestionOperation[] = operationsForBlock(
+				clientId,
+				block.attributes,
+				marker,
+				getStructuralCaptures().get( clientId ),
+				block.blockEditor
+			);
 			const fingerprint = fingerprintOperations( operations );
 			if ( fingerprint === tracked.syncedOpsKey ) {
 				return;
@@ -418,7 +355,7 @@ export default function SuggestionAutoSave() {
 				registry.select( STORE_NAME ) as any
 			 ).getCurrentPostId?.();
 			let commentId: number | null = tracked.commentId;
-			if ( ! commentId && ( marker || proposalNoteId ) ) {
+			if ( ! commentId ) {
 				/*
 				 * An id this session did not create is only a hint from
 				 * content (see `isActionableNote`). One that is not a
@@ -431,16 +368,15 @@ export default function SuggestionAutoSave() {
 				 * nothing about the note, so it is tried again like a
 				 * failed save.
 				 */
-				const hinted = marker
-					? ( marker.commentId ??
-						findLinkedPendingNote(
-							store,
-							metadata,
-							marker.type !== 'pending-attributes',
-							postId,
-							userId
-						) )
-					: proposalNoteId;
+				const hinted =
+					marker.commentId ??
+					findLinkedPendingNote(
+						store,
+						block.attributes.metadata,
+						marker.type !== 'pending-attributes',
+						postId,
+						userId
+					);
 				if ( hinted ) {
 					let record: SuggestionNote | null | undefined;
 					try {
@@ -459,7 +395,7 @@ export default function SuggestionAutoSave() {
 					if ( isActionableNote( record, postId, userId ) ) {
 						commentId = hinted;
 						/*
-						 * A reloaded marker (or restored proposal) whose note
+						 * A reloaded marker whose note
 						 * already holds these operations has nothing to save;
 						 * without this every pending note of ours would be
 						 * rewritten on load.
@@ -510,14 +446,11 @@ export default function SuggestionAutoSave() {
 				}
 			}
 
+			const blockName = block.blockEditor.getBlockName( clientId ) ?? '';
 			try {
 				if ( operations.length === 0 ) {
 					if ( commentId ) {
-						await onDelete( {
-							commentId,
-							clientId:
-								proposalId !== null ? undefined : clientId,
-						} );
+						await onDelete( { commentId, clientId } );
 						writeCommentId( clientId, null );
 					}
 				} else if ( commentId ) {
@@ -529,15 +462,11 @@ export default function SuggestionAutoSave() {
 					tracked.commentId = commentId;
 				} else {
 					const saved = await onCreate( {
-						clientId: proposalId !== null ? undefined : clientId,
+						clientId,
 						blockName,
 						operations,
 					} );
-					if (
-						saved?.id &&
-						proposalId === null &&
-						! readBlock( clientId ).marker
-					) {
+					if ( saved?.id && ! readBlock( clientId ).marker ) {
 						/*
 						 * The suggestion was withdrawn (undo, the block
 						 * removed) while the request was in flight. No marker
@@ -570,7 +499,6 @@ export default function SuggestionAutoSave() {
 			writeCommentId,
 			getStructuralCaptures,
 			track,
-			getProposals,
 			onCreate,
 			onUpdate,
 			onDelete,
@@ -685,10 +613,7 @@ export default function SuggestionAutoSave() {
 		 * leaving.
 		 */
 		for ( const clientId of trackedRef.current.keys() ) {
-			if (
-				proposalIdFromClientId( clientId ) === null &&
-				! seen.has( clientId )
-			) {
+			if ( ! seen.has( clientId ) ) {
 				trackedRef.current.delete( clientId );
 			}
 		}
@@ -700,38 +625,6 @@ export default function SuggestionAutoSave() {
 		schedule,
 		enqueueSync,
 	] );
-
-	/*
-	 * Post fields: one slot per proposal (the title, the excerpt, one per
-	 * meta key...). Only a proposal whose identity changed restarts its
-	 * timer. A proposal dropped from the store was resolved by a decision,
-	 * so its note needs nothing more from this component.
-	 */
-	const scheduledProposalsRef = useRef< Record< string, PostFieldProposal > >(
-		{}
-	);
-	useEffect( () => {
-		if ( ! isSuggestMode ) {
-			scheduledProposalsRef.current = {};
-			return;
-		}
-		// As for blocks: nothing is saved until the current user is known.
-		if ( currentUserId === null ) {
-			return;
-		}
-		const previous = scheduledProposalsRef.current;
-		for ( const [ id, proposal ] of Object.entries( proposals ?? {} ) ) {
-			if ( previous[ id ] !== proposal ) {
-				schedule( postFieldClientId( id ) );
-			}
-		}
-		for ( const id of Object.keys( previous ) ) {
-			if ( ! proposals?.[ id ] ) {
-				trackedRef.current.delete( postFieldClientId( id ) );
-			}
-		}
-		scheduledProposalsRef.current = proposals ?? {};
-	}, [ isSuggestMode, proposals, schedule, currentUserId ] );
 
 	// Save anything still waiting out its debounce when the page is hidden
 	// or on unmount (the experiment toggled off, the editor closed) rather
