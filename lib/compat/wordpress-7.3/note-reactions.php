@@ -6,38 +6,34 @@
  */
 
 /**
- * Normalizes an emoji hex key to the form reactions are stored under.
+ * Returns the hex key a reaction with the given emoji is stored under.
  *
- * Lowercases the code points, pads each to four digits and drops U+FE0F, so
- * `2764-FE0F`, `2764` and `2764-fe0f` all become `2764`.
+ * The key is the emoji's code points in lowercase hex, padded to four digits
+ * and joined by `-`, with U+FE0F dropped: `2764` for ❤️.
  *
  * @since 7.3.0
  *
- * @param mixed $hex_key The key to normalize.
- * @return string The normalized key, or an empty string when it is not a
- *                sequence of valid Unicode code points.
+ * @param string $emoji The emoji.
+ * @return string The hex key, or an empty string when the emoji is not valid
+ *                UTF-8.
  *
  * @phpstan-return lowercase-string
  */
-function gutenberg_normalize_note_reaction_key( $hex_key ): string {
-	if ( ! is_string( $hex_key ) || ! preg_match( '/^[0-9a-f]{1,6}(?:-[0-9a-f]{1,6})*$/i', $hex_key ) ) {
+function gutenberg_get_note_reaction_key( string $emoji ): string {
+	$chars = preg_split( '//u', $emoji, -1, PREG_SPLIT_NO_EMPTY );
+	if ( ! $chars ) {
 		return '';
 	}
 
 	$code_points = array();
-	foreach ( explode( '-', strtolower( $hex_key ) ) as $code_point ) {
-		$value = (int) hexdec( $code_point );
-		// Surrogates and values past U+10FFFF are not code points.
-		if ( $value > 0x10FFFF || ( $value >= 0xD800 && $value <= 0xDFFF ) ) {
-			return '';
+	foreach ( $chars as $char ) {
+		$code_point = (int) mb_ord( $char );
+		if ( 0xFE0F !== $code_point ) {
+			$code_points[] = str_pad( dechex( $code_point ), 4, '0', STR_PAD_LEFT );
 		}
-		if ( 0xFE0F === $value ) {
-			continue;
-		}
-		$code_points[] = str_pad( ltrim( $code_point, '0' ), 4, '0', STR_PAD_LEFT );
 	}
 
-	return implode( '-', $code_points );
+	return strtolower( implode( '-', $code_points ) );
 }
 
 /**
@@ -49,44 +45,45 @@ function gutenberg_normalize_note_reaction_key( $hex_key ): string {
  *     The emoji, in display order.
  *
  *     @type array ...$0 {
- *         @type string $hex_key The emoji's hex key, eg. `2764`.
+ *         @type string $emoji   The emoji, eg. ❤️.
+ *         @type string $hex_key The key its reactions are stored under, eg. `2764`.
  *         @type string $label   The emoji's name, lowercase, eg. `heart`.
  *     }
  * }
  *
- * @phpstan-return list<array{ hex_key: lowercase-string&non-empty-string, label: string }>
+ * @phpstan-return list<array{ emoji: non-empty-string, hex_key: lowercase-string&non-empty-string, label: string }>
  */
 function gutenberg_get_note_reaction_emojis(): array {
 	// Labels are lowercase since they also appear mid-sentence, eg. in the
 	// reaction pill's tooltip.
 	$default_emojis = array(
 		array(
-			'hex_key' => '1f44d',
-			'label'   => _x( 'thumbs up', 'emoji reaction', 'gutenberg' ),
+			'emoji' => '👍',
+			'label' => _x( 'thumbs up', 'emoji reaction', 'gutenberg' ),
 		),
 		array(
-			'hex_key' => '2795',
-			'label'   => _x( 'plus', 'emoji reaction', 'gutenberg' ),
+			'emoji' => '➕',
+			'label' => _x( 'plus', 'emoji reaction', 'gutenberg' ),
 		),
 		array(
-			'hex_key' => '2764',
-			'label'   => _x( 'heart', 'emoji reaction', 'gutenberg' ),
+			'emoji' => '❤️',
+			'label' => _x( 'heart', 'emoji reaction', 'gutenberg' ),
 		),
 		array(
-			'hex_key' => '1f389',
-			'label'   => _x( 'celebration', 'emoji reaction', 'gutenberg' ),
+			'emoji' => '🎉',
+			'label' => _x( 'celebration', 'emoji reaction', 'gutenberg' ),
 		),
 		array(
-			'hex_key' => '1f604',
-			'label'   => _x( 'smile', 'emoji reaction', 'gutenberg' ),
+			'emoji' => '😄',
+			'label' => _x( 'smile', 'emoji reaction', 'gutenberg' ),
 		),
 		array(
-			'hex_key' => '1f440',
-			'label'   => _x( 'eyes', 'emoji reaction', 'gutenberg' ),
+			'emoji' => '👀',
+			'label' => _x( 'eyes', 'emoji reaction', 'gutenberg' ),
 		),
 		array(
-			'hex_key' => '1f680',
-			'label'   => _x( 'rocket', 'emoji reaction', 'gutenberg' ),
+			'emoji' => '🚀',
+			'label' => _x( 'rocket', 'emoji reaction', 'gutenberg' ),
 		),
 	);
 
@@ -97,11 +94,9 @@ function gutenberg_get_note_reaction_emojis(): array {
 	 * empty list turns off adding reactions; existing reactions still show
 	 * and can be removed by their authors.
 	 *
-	 * Each emoji is identified by its hex key: its code points in hex,
-	 * joined by `-` (eg. `1f984` for 🦄, `1f468-200d-1f4bb` for 👨‍💻).
-	 * U+FE0F is dropped and case does not matter. The editor renders each
-	 * emoji as text, so pick emoji the fonts on your users' systems can
-	 * display: newer emoji and flags do not render everywhere.
+	 * The editor renders each emoji as text, exactly as given here, so use
+	 * the fully qualified emoji and pick ones the fonts on your users'
+	 * systems can display: newer emoji and flags do not render everywhere.
 	 *
 	 * @since 7.3.0
 	 *
@@ -109,31 +104,33 @@ function gutenberg_get_note_reaction_emojis(): array {
 	 *     The emoji to offer, in display order.
 	 *
 	 *     @type array ...$0 {
-	 *         @type string $hex_key The emoji's hex key, eg. `1f984`.
-	 *         @type string $label   The emoji's name, lowercase, eg. `unicorn`.
+	 *         @type string $emoji The emoji, eg. 🦄.
+	 *         @type string $label The emoji's name, lowercase, eg. `unicorn`.
 	 *     }
 	 * }
 	 */
 	$emojis = apply_filters( 'wp_note_reaction_emojis', $default_emojis );
 
 	if ( ! is_array( $emojis ) ) {
-		return $default_emojis;
+		$emojis = $default_emojis;
 	}
 
 	// Drop malformed entries and duplicate keys, keeping the first label.
 	$sanitized = array();
 	foreach ( $emojis as $emoji ) {
-		if ( ! is_array( $emoji ) || ! isset( $emoji['hex_key'], $emoji['label'] ) || ! is_string( $emoji['label'] ) ) {
+		if ( ! is_array( $emoji ) || ! isset( $emoji['emoji'], $emoji['label'] ) || ! is_string( $emoji['emoji'] ) || ! is_string( $emoji['label'] ) ) {
 			continue;
 		}
 
-		$hex_key = gutenberg_normalize_note_reaction_key( $emoji['hex_key'] );
+		$char    = trim( $emoji['emoji'] );
+		$hex_key = gutenberg_get_note_reaction_key( $char );
 		$label   = sanitize_text_field( $emoji['label'] );
-		if ( '' === $hex_key || '' === $label || isset( $sanitized[ $hex_key ] ) ) {
+		if ( '' === $char || '' === $hex_key || '' === $label || isset( $sanitized[ $hex_key ] ) ) {
 			continue;
 		}
 
 		$sanitized[ $hex_key ] = array(
+			'emoji'   => $char,
 			'hex_key' => $hex_key,
 			'label'   => $label,
 		);

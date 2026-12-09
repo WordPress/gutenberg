@@ -23,8 +23,8 @@ class Tests_Note_Reaction_Emojis extends WP_UnitTestCase {
 			'wp_note_reaction_emojis',
 			static function ( $emojis ) {
 				$emojis[] = array(
-					'hex_key' => '1f984',
-					'label'   => 'unicorn',
+					'emoji' => '🦄',
+					'label' => 'unicorn',
 				);
 				return array_slice( $emojis, 1 );
 			}
@@ -45,7 +45,7 @@ class Tests_Note_Reaction_Emojis extends WP_UnitTestCase {
 	public function test_falls_back_to_the_defaults_when_the_filter_returns_no_list(): void {
 		add_filter( 'wp_note_reaction_emojis', '__return_null' );
 
-		$this->assertCount( 7, gutenberg_get_note_reaction_emojis() );
+		$this->assertCount( 7, gutenberg_get_note_reaction_keys() );
 	}
 
 	public function test_drops_malformed_and_duplicate_entries(): void {
@@ -53,38 +53,38 @@ class Tests_Note_Reaction_Emojis extends WP_UnitTestCase {
 			'wp_note_reaction_emojis',
 			static function () {
 				return array(
-					// Normalized: lowercase, padded, U+FE0F dropped.
+					// U+FE0F stays in the emoji and is dropped from the key.
 					array(
-						'hex_key' => '2764-FE0F',
-						'label'   => 'heart',
+						'emoji' => "\u{2764}\u{FE0F}",
+						'label' => 'heart',
 					),
 					// The same key again.
 					array(
-						'hex_key' => '2764',
-						'label'   => 'red heart',
+						'emoji' => "\u{2764}",
+						'label' => 'red heart',
 					),
 					array(
-						'hex_key' => '1F468-200D-1F4BB',
-						'label'   => '<b>technologist</b>',
+						'emoji' => " \u{1F468}\u{200D}\u{1F4BB} ",
+						'label' => '<b>technologist</b>',
 					),
 					array(
-						'hex_key' => 'not-hex',
-						'label'   => 'broken',
+						'emoji' => "\xF0\x9F",
+						'label' => 'invalid UTF-8',
 					),
 					array(
-						'hex_key' => 'd83d',
-						'label'   => 'surrogate',
+						'emoji' => '',
+						'label' => 'empty',
 					),
 					array(
-						'hex_key' => '110000',
-						'label'   => 'past U+10FFFF',
+						'emoji' => 0x1f984,
+						'label' => 'not a string',
 					),
 					array(
-						'hex_key' => '1f984',
-						'label'   => '',
+						'emoji' => "\u{1F984}",
+						'label' => '',
 					),
-					array( 'hex_key' => '1f680' ),
-					'1f389',
+					array( 'emoji' => "\u{1F680}" ),
+					"\u{1F389}",
 				);
 			}
 		);
@@ -92,15 +92,41 @@ class Tests_Note_Reaction_Emojis extends WP_UnitTestCase {
 		$this->assertSame(
 			array(
 				array(
+					'emoji'   => "\u{2764}\u{FE0F}",
 					'hex_key' => '2764',
 					'label'   => 'heart',
 				),
 				array(
+					'emoji'   => "\u{1F468}\u{200D}\u{1F4BB}",
 					'hex_key' => '1f468-200d-1f4bb',
 					'label'   => 'technologist',
 				),
 			),
 			gutenberg_get_note_reaction_emojis()
+		);
+	}
+
+	/**
+	 * Reactions are already stored under these keys, so the keys derived
+	 * from the emoji must never change.
+	 *
+	 * @dataProvider data_reaction_keys
+	 */
+	public function test_derives_the_stored_key_from_an_emoji( string $emoji, string $hex_key ): void {
+		$this->assertSame( $hex_key, gutenberg_get_note_reaction_key( $emoji ) );
+	}
+
+	/**
+	 * @return array<string, array{ string, string }>
+	 */
+	public function data_reaction_keys(): array {
+		return array(
+			'single code point' => array( "\u{1F44D}", '1f44d' ),
+			'three-byte'        => array( "\u{2795}", '2795' ),
+			'U+FE0F dropped'    => array( "\u{2764}\u{FE0F}", '2764' ),
+			'keycap, padded'    => array( "#\u{FE0F}\u{20E3}", '0023-20e3' ),
+			'ZWJ sequence'      => array( "\u{1F468}\u{200D}\u{1F4BB}", '1f468-200d-1f4bb' ),
+			'skin tone'         => array( "\u{261D}\u{1F3FD}", '261d-1f3fd' ),
 		);
 	}
 

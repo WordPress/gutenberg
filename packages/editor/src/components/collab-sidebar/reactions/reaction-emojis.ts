@@ -76,45 +76,27 @@ export const REACTION_EMOJIS: ReactionEmoji[] = [
 	},
 ];
 
-const HEX_KEY_PATTERN = /^[0-9a-f]{4,6}(?:-[0-9a-f]{4,6})*$/;
-const EMOJI_PATTERN = /^\p{Emoji}$/u;
-const EMOJI_PRESENTATION_PATTERN = /^\p{Emoji_Presentation}$/u;
-const SKIN_TONE_PATTERN = /^[\u{1F3FB}-\u{1F3FF}]$/u;
-
 /**
- * The emoji stored under a hex key.
- *
- * The key drops U+FE0F, so it goes back after each code point that defaults
- * to text presentation: ❤️ would otherwise render as text, and sequences
- * such as #️⃣ and 🏳️‍🌈 are only fully qualified with it. A skin tone
- * already forces emoji presentation.
+ * The emoji stored under a hex key, for a reaction whose emoji the site no
+ * longer offers.
  *
  * @param hexKey The storage key, e.g. `2764`.
- * @return The emoji, or an empty string for a malformed key.
+ * @return The emoji, or the key itself when it is malformed.
  */
 export function hexKeyToEmoji( hexKey: string ): string {
-	if ( ! HEX_KEY_PATTERN.test( hexKey ) ) {
-		return '';
+	const known = getReactionEmoji( REACTION_EMOJIS, hexKey );
+	if ( known ) {
+		return known.emoji;
 	}
-	const codePoints = hexKey
-		.split( '-' )
-		.map( ( codePoint ) => parseInt( codePoint, 16 ) );
-	if ( codePoints.some( ( codePoint ) => codePoint > 0x10ffff ) ) {
-		return '';
+	try {
+		return String.fromCodePoint(
+			...hexKey
+				.split( '-' )
+				.map( ( codePoint ) => Number( `0x${ codePoint }` ) )
+		);
+	} catch {
+		return hexKey;
 	}
-	const chars = codePoints.map( ( codePoint ) =>
-		String.fromCodePoint( codePoint )
-	);
-	return chars
-		.map( ( char, index ) => {
-			const next = chars[ index + 1 ];
-			const needsSelector =
-				EMOJI_PATTERN.test( char ) &&
-				! EMOJI_PRESENTATION_PATTERN.test( char ) &&
-				! ( next && SKIN_TONE_PATTERN.test( next ) );
-			return needsSelector ? char + '\u{FE0F}' : char;
-		} )
-		.join( '' );
 }
 
 /**
@@ -141,6 +123,7 @@ export function useReactionEmojis(): ReactionEmoji[] {
  * already sanitized.
  */
 interface ReactionEmojiSetting {
+	emoji: string;
 	hex_key: string;
 	label: string;
 }
@@ -157,9 +140,9 @@ export function getReactionEmojisFromSetting(
 	setting: ReactionEmojiSetting[] = []
 ): ReactionEmoji[] {
 	return setting.map(
-		( { hex_key: hexKey, label } ) =>
+		( { emoji, hex_key: hexKey, label } ) =>
 			getReactionEmoji( REACTION_EMOJIS, hexKey ) ?? {
-				emoji: hexKeyToEmoji( hexKey ),
+				emoji,
 				hexKey,
 				label,
 				sentenceLabel: label,

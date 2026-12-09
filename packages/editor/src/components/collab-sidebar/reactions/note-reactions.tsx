@@ -176,7 +176,7 @@ function ReactionButton( {
 				}
 			>
 				<span className="editor-collab-sidebar-panel__reaction-button-emoji">
-					{ emoji?.emoji || hexKeyToEmoji( hexKey ) || hexKey }
+					{ emoji?.emoji ?? hexKeyToEmoji( hexKey ) }
 				</span>
 				<span>{ count.toLocaleString() }</span>
 			</Tooltip.Trigger>
