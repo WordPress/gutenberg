@@ -1287,6 +1287,19 @@ export default function SuggestionDeletionKeyboard() {
 				resetRun();
 				return;
 			}
+			// As in `onBeforeInput`: a cut inside the author's own pending
+			// block edits that proposal, so the native cut runs.
+			if (
+				isDeferredInsertion( anchor.clientId ) ||
+				isPartOfPendingInsertion(
+					{ getBlockAttributes, getBlockParents },
+					anchor.clientId,
+					authorId
+				)
+			) {
+				resetRun();
+				return;
+			}
 			const domRange = readEventRange( event );
 			const { clientId, attributeKey } = anchor;
 			const start = domRange ? domRange.start : anchor.start;
@@ -1347,6 +1360,9 @@ export default function SuggestionDeletionKeyboard() {
 			getSelectionStart,
 			getSelectionEnd,
 			getBlockAttributes,
+			getBlockParents,
+			authorId,
+			isDeferredInsertion,
 			deleteSelection,
 			deleteAcrossOwnSelection,
 			registry,
