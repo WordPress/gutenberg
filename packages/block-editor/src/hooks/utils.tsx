@@ -159,19 +159,40 @@ const pendingStyleOverrides = new WeakMap<
  * Override a block editor settings style. Leave the ID blank to create a new
  * style.
  *
+ * The SVG markup goes into a hidden `svg` element in the editor canvas, so the
+ * CSS can reference what it defines. For example, an SVG `filter` element is
+ * used with `filter: url(#its-id)`.
+ *
+ * @example
+ * ```js
+ * useStyleOverride( {
+ * 	css: '.my-block img { filter: url(#my-blur); }',
+ * 	svg: '<filter id="my-blur"><feGaussianBlur stdDeviation="4" /></filter>',
+ * } );
+ * ```
+ *
  * @param {Object}  override     Override object.
  * @param {?string} override.id  Id of the style override, leave blank to create
  *                               a new style.
  * @param {string}  override.css CSS to apply.
+ * @param {string}  override.svg SVG markup to add to the editor canvas, such as
+ *                               filter elements.
  */
 export function useStyleOverride( {
 	id,
 	css,
+	svg,
 }: {
 	id?: string | null;
 	css?: string;
+	svg?: string;
 } ) {
-	return usePrivateStyleOverride( { id, css } );
+	return usePrivateStyleOverride( {
+		id,
+		css,
+		assets: svg,
+		__unstableType: svg ? 'svgs' : undefined,
+	} );
 }
 
 export function usePrivateStyleOverride( {

@@ -4,6 +4,8 @@
 
 ### New Features
 
+-   `useStyleOverride`: Add an `svg` option that adds SVG markup, such as filter elements, to the editor canvas.
+-   Block inspector: Show the Filters panel as a block support panel that other controls can join through `<InspectorControls group="filter">`.
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 -   `JustifyContentControl`: Support `space-around` and `space-evenly` through `allowedControls` ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 
@@ -14,6 +16,8 @@
 
 ### Bug Fixes
 
+-   Duotone: Setting Duotone from the Filters panel no longer clears the block's other colors, such as a custom text color.
+-   Block inspector: Show the Filters panel when the inspector has no tabs, such as for a multiple selection.
 -   Block List: Clear the queue of block visibility reports after each update, so it no longer grows and slows each update down for the whole editing session, or replays old reports over a value set directly with `setBlockVisibility` ([#88355](https://github.com/WordPress/gutenberg/pull/88355)).
 -   Inserter: Pass `undefined` instead of an empty array to `onSelectOrClose` when `QuickInserter` selects no blocks ([#88299](https://github.com/WordPress/gutenberg/pull/88299)).
 -   Inserter: The pattern category panel slides out from behind the inserter, instead of over the category list or, in right-to-left languages, from its outer edge ([#87914](https://github.com/WordPress/gutenberg/pull/87914)).

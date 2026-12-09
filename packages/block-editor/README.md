@@ -1318,11 +1318,23 @@ _Returns_
 
 Override a block editor settings style. Leave the ID blank to create a new style.
 
+The SVG markup goes into a hidden `svg` element in the editor canvas, so the CSS can reference what it defines. For example, an SVG `filter` element is used with `filter: url(#its-id)`.
+
+_Usage_
+
+```js
+useStyleOverride( {
+	css: '.my-block img { filter: url(#my-blur); }',
+	svg: '<filter id="my-blur"><feGaussianBlur stdDeviation="4" /></filter>',
+} );
+```
+
 _Parameters_
 
 - _override_ `Object`: Override object.
 - _override.id_ `?string`: Id of the style override, leave blank to create a new style.
 - _override.css_ `string`: CSS to apply.
+- _override.svg_ `string`: SVG markup to add to the editor canvas, such as filter elements.
 
 ### Warning
 
