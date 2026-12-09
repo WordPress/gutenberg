@@ -22,7 +22,11 @@
  * @return string[]|mixed The supported attributes.
  */
 function gutenberg_block_bindings_add_inner_blocks_support( $supported_attributes, $block_type ) {
-	if ( is_array( $supported_attributes ) && in_array( $block_type, array( 'core/group', 'core/column' ), true ) ) {
+	if (
+		is_array( $supported_attributes ) &&
+		in_array( $block_type, array( 'core/group', 'core/column' ), true ) &&
+		! in_array( 'innerBlocks', $supported_attributes, true )
+	) {
 		$supported_attributes[] = 'innerBlocks';
 	}
 	return $supported_attributes;
@@ -104,7 +108,7 @@ function gutenberg_block_bindings_forget_rendered_inner_blocks( $block_content, 
 	}
 	return $block_content;
 }
-add_filter( 'render_block', 'gutenberg_block_bindings_forget_rendered_inner_blocks', 10, 3 );
+add_filter( 'render_block', 'gutenberg_block_bindings_forget_rendered_inner_blocks', PHP_INT_MAX, 3 );
 
 /**
  * Parses the inner blocks a source supplies.
@@ -122,6 +126,10 @@ add_filter( 'render_block', 'gutenberg_block_bindings_forget_rendered_inner_bloc
  */
 function gutenberg_block_bindings_parse_bound_inner_blocks( $markup ) {
 	global $wp_embed;
+
+	if ( '' === $markup ) {
+		return array();
+	}
 
 	$markup = wp_unslash( gutenberg_strip_custom_css_from_blocks( wp_slash( wp_kses_post( $markup ) ) ) );
 	if ( $wp_embed instanceof WP_Embed ) {
