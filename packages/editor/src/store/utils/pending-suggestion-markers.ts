@@ -20,12 +20,11 @@ const SUGGESTION_ID_ATTRIBUTE_PATTERN = /\sdata-suggestion-id="/i;
  * A marker is `<mark class="wp-suggestion-<kind>" data-suggestion-id="…" …>`,
  * so all three parts are required: the element, one of the exact class
  * *tokens* (not a substring), and the id that links the marker to its
- * suggestion. Testing the
- * whole document for the class alone would refuse the code editor over content
- * that has no suggestions in it at all — a `wp-suggestion-box` block class, a
- * code sample showing the markup (escaped, so the `<mark` never appears), or
- * prose naming the class — and there would be nothing for the author to accept
- * or reject to get the code editor back.
+ * suggestion. Testing the whole document for the class alone would refuse the
+ * code editor over content that has no suggestions in it at all — a
+ * `wp-suggestion-box` block class, a code sample showing the markup (escaped,
+ * so the `<mark` never appears), or prose naming the class — and there would
+ * be nothing for the author to accept or reject to get the code editor back.
  *
  * Verbatim marker markup inside a Custom HTML block does count as a hit. That
  * content is indistinguishable from a real marker in serialized output, and it
