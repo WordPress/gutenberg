@@ -15,6 +15,7 @@ import {
 	useCallback,
 } from '@wordpress/element';
 import { createBlock, getDefaultBlockName } from '@wordpress/blocks';
+import { decodeEntities } from '@wordpress/html-entities';
 import BlockListBlock from './block';
 import BlockListAppender from '../block-list-appender';
 import { useInBetweenInserter } from './use-in-between-inserter';
@@ -61,18 +62,16 @@ function Root( { className, ...settings }: BlockListProps ) {
 		deviceType,
 		viewportSettings,
 	} = useSelect( ( select ) => {
-		const {
-			getSettings,
-			isTyping,
-			hasBlockSpotlight,
-			getEditedContentOnlySection,
-		} = unlock( select( blockEditorStore ) );
+		const { getSettings, isTyping, getEditedContentOnlySection } = unlock(
+			select( blockEditorStore )
+		);
 		const editorSettings = getSettings();
 		const {
 			outlineMode,
 			focusMode,
 			isPreviewMode: _isPreviewMode,
 		} = editorSettings;
+		const _editedContentOnlySection = getEditedContentOnlySection();
 		return {
 			isOutlineMode: outlineMode && ! isTyping(),
 			/*
@@ -81,9 +80,10 @@ function Root( { className, ...settings }: BlockListProps ) {
 			 * would just render most of its content faded out.
 			 */
 			isFocusMode:
-				! _isPreviewMode && ( focusMode || hasBlockSpotlight() ),
+				! _isPreviewMode &&
+				( focusMode || !! _editedContentOnlySection ),
 			isPreviewMode: _isPreviewMode,
-			editedContentOnlySection: getEditedContentOnlySection(),
+			editedContentOnlySection: _editedContentOnlySection,
 			deviceType:
 				editorSettings[ deviceTypeKey ]?.toLowerCase() || 'desktop',
 			viewportSettings: editorSettings.__experimentalFeatures?.viewport,
@@ -99,13 +99,18 @@ function Root( { className, ...settings }: BlockListProps ) {
 
 	const delayedBlockVisibilityUpdates = useDebounce(
 		useCallback( () => {
+			const pending =
+				pendingBlockVisibilityUpdatesPerRegistry.get( registry );
+			if ( ! pending?.length ) {
+				return;
+			}
+			// Take the queued reports and start a new queue, so each report is
+			// applied once instead of being replayed on every later flush.
+			pendingBlockVisibilityUpdatesPerRegistry.set( registry, [] );
 			const updates: Record< string, boolean > = {};
-			pendingBlockVisibilityUpdatesPerRegistry
-				// The observer queues the updates before scheduling this.
-				.get( registry )!
-				.forEach( ( [ id, isIntersecting ] ) => {
-					updates[ id ] = isIntersecting;
-				} );
+			pending.forEach( ( [ id, isIntersecting ] ) => {
+				updates[ id ] = isIntersecting;
+			} );
 			setBlockVisibility( updates );
 		}, [ registry ] ),
 		300,
@@ -225,6 +230,7 @@ function Items( {
 		visibleBlocks,
 		ghostBlockName,
 		ghostBlockAttributes,
+		bodyPlaceholder,
 		shouldRenderAppender,
 	} = useSelect(
 		( select ) => {
@@ -310,6 +316,7 @@ function Items( {
 				// whether or not the block is selected.
 				ghostBlockName: appenderAllowed ? _ghostBlockName : undefined,
 				ghostBlockAttributes: _ghostBlockAttributes,
+				bodyPlaceholder: getSettings().bodyPlaceholder,
 				shouldRenderAppender:
 					appenderAllowed &&
 					( hasCustomAppender ||
@@ -323,13 +330,21 @@ function Items( {
 	// One ghost per empty period: regenerated when the list empties again
 	// or the default block changes, stable in between so the client ID,
 	// and with it the DOM, survives materialization.
-	const ghostBlock = useMemo(
-		() =>
-			ghostBlockName
-				? createBlock( ghostBlockName, ghostBlockAttributes )
-				: null,
-		[ ghostBlockName, ghostBlockAttributes ]
-	);
+	// The empty post placeholder shows only while the ghost does: the
+	// inserted block keeps its own attributes, so the text is never saved.
+	const { ghostBlock, ghostAttributes } = useMemo( () => {
+		const block = ghostBlockName
+			? createBlock( ghostBlockName, ghostBlockAttributes )
+			: undefined;
+		return {
+			ghostBlock: block,
+			ghostAttributes: block && {
+				placeholder:
+					bodyPlaceholder && decodeEntities( bodyPlaceholder ),
+				...block.attributes,
+			},
+		};
+	}, [ ghostBlockName, ghostBlockAttributes, bodyPlaceholder ] );
 	const showGhost = !! ghostBlock;
 
 	const items = showGhost ? [ ...order, ghostBlock.clientId ] : order;
@@ -360,6 +375,11 @@ function Items( {
 						ghostBlock={
 							clientId === ghostBlock?.clientId
 								? ghostBlock
+								: undefined
+						}
+						ghostAttributes={
+							clientId === ghostBlock?.clientId
+								? ghostAttributes
 								: undefined
 						}
 					/>

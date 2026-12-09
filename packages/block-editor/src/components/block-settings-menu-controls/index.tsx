@@ -3,10 +3,8 @@ import {
 	MenuGroup,
 	__experimentalStyleProvider as StyleProvider,
 } from '@wordpress/components';
-import { hasBlockSupport } from '@wordpress/blocks';
 import { useSelect } from '@wordpress/data';
 import type { ComponentProps } from 'react';
-import type { Block } from '@wordpress/blocks';
 import {
 	useConvertToGroupButtonProps,
 	ConvertToGroupButton,
@@ -20,6 +18,8 @@ import type {
 	BlockSettingsMenuControlsProps,
 	BlockSettingsMenuControlsSlotProps,
 } from './types';
+import { unlock } from '../../lock-unlock';
+import type { BlockEditorThunkArgs } from '../../store/types';
 
 const { Fill, Slot } = createSlotFill( 'BlockSettingsMenuControls' );
 
@@ -36,12 +36,14 @@ const BlockSettingsMenuControlsSlot = ( {
 	} = useSelect(
 		( select ) => {
 			const {
-				getBlocksByClientId,
 				getBlockNamesByClientId,
 				getSelectedBlockClientIds,
 				getBlockEditingMode,
 				canEditBlock,
-			} = select( blockEditorStore );
+				canEditBlocksVisibility,
+			} = unlock< BlockEditorThunkArgs[ 'select' ] >(
+				select( blockEditorStore )
+			);
 			const ids =
 				clientIds !== null ? clientIds : getSelectedBlockClientIds();
 			return {
@@ -49,12 +51,8 @@ const BlockSettingsMenuControlsSlot = ( {
 				selectedClientIds: ids,
 				isContentOnly:
 					getBlockEditingMode( ids[ 0 ] ) === 'contentOnly',
-				// The selected blocks exist.
-				canToggleSelectedBlocksVisibility: (
-					getBlocksByClientId( ids ) as Block[]
-				 ).every( ( block ) =>
-					hasBlockSupport( block.name, 'visibility', true )
-				),
+				canToggleSelectedBlocksVisibility:
+					canEditBlocksVisibility( ids ),
 				canEdit: canEditBlock( ids[ 0 ] ),
 			};
 		},
