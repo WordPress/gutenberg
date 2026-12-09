@@ -326,6 +326,9 @@ test.describe( 'Navigation block - Submenu Visibility', () => {
 test.describe( 'Navigation block - Submenu Display', () => {
 	test.afterAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllMenus();
+		// The posts these tests view would show up in later tests' link
+		// search results.
+		await requestUtils.deleteAllPosts();
 	} );
 
 	test( 'When Inline is selected, click submenus unfold inline on the page', async ( {
