@@ -12,7 +12,7 @@ const category = ( name: string, mediaType: MediaType, label = name ) =>
 	} ) as unknown as MediaCategory;
 
 // What core registers, in its order: the post's attachments, the media
-// library's three categories and Openverse. A plugin adds one more.
+// library's four categories and Openverse. A plugin adds one more.
 const attachedImages = category(
 	'attached-images',
 	'image',
@@ -21,6 +21,7 @@ const attachedImages = category(
 const images = category( 'images', 'image', 'Images' );
 const videos = category( 'videos', 'video', 'Videos' );
 const audio = category( 'audio', 'audio', 'Audio' );
+const files = category( 'files', 'file', 'Files' );
 const openverse = category( 'openverse', 'image', 'Openverse' );
 const plugin = category( 'my-plugin', 'image', 'My plugin' );
 
@@ -29,6 +30,7 @@ const allCategories = [
 	images,
 	videos,
 	audio,
+	files,
 	openverse,
 	plugin,
 ];
@@ -47,6 +49,7 @@ describe( 'getMediaSources', () => {
 			image: images,
 			video: videos,
 			audio,
+			file: files,
 		} );
 	} );
 
@@ -81,6 +84,7 @@ describe( 'getMediaSelection', () => {
 			{ value: 'image', label: 'Images' },
 			{ value: 'video', label: 'Videos' },
 			{ value: 'audio', label: 'Audio' },
+			{ value: 'file', label: 'Files' },
 		] );
 		expect(
 			getMediaSelection(

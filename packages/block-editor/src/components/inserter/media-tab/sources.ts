@@ -29,7 +29,7 @@ const getSourceGroups = () => [
 	{
 		name: LIBRARY_SOURCE,
 		label: __( 'Media library' ),
-		categories: [ 'images', 'videos', 'audio' ],
+		categories: [ 'images', 'videos', 'audio', 'files' ],
 	},
 	{
 		name: 'attached-media',
@@ -43,6 +43,7 @@ const getMediaTypeOptions = (): { value: MediaType; label: string }[] => [
 	{ value: 'image', label: __( 'Images' ) },
 	{ value: 'video', label: __( 'Videos' ) },
 	{ value: 'audio', label: __( 'Audio' ) },
+	{ value: 'file', label: __( 'Files' ) },
 ];
 
 /**
