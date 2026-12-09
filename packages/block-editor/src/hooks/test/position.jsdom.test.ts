@@ -79,8 +79,13 @@ describe( 'getResponsivePositionCSS', () => {
 } );
 
 describe( 'getStickyHeaderPositionCSS', () => {
+	// Matches a header whose only child is the block, or whose only other child
+	// is the block list appender.
 	const header =
-		':where(header):has(> .wp-container-test.wp-container-test:where(:only-child))';
+		':where(header):has(' +
+		'> .wp-container-test.wp-container-test:where(:only-child),' +
+		'> .wp-container-test.wp-container-test:where(:first-child) + :where(.block-list-appender:last-child)' +
+		')';
 
 	it( 'gives the header the sticky position of its only child', () => {
 		expect(

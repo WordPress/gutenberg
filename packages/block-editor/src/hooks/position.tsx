@@ -191,7 +191,13 @@ export function getStickyHeaderPositionCSS( {
 	style,
 	viewportSettings,
 }: ResponsivePositionCSSOptions ): string {
-	const headerSelector = `:where(header):has(> ${ selector }:where(:only-child))`;
+	// The block list appender is shown after the inner blocks while the header
+	// block is selected, so also match when it's the only other child.
+	const headerSelector =
+		`:where(header):has(` +
+		`> ${ selector }:where(:only-child),` +
+		`> ${ selector }:where(:first-child) + :where(.block-list-appender:last-child)` +
+		`)`;
 	const mediaQueries = getResponsiveMediaQueries( viewportSettings );
 	const viewportPositions = Object.fromEntries(
 		Object.keys( mediaQueries )
