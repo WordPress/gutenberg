@@ -148,10 +148,9 @@ export function useRow( {
 				? undefined
 				: // The new-tab notice is part of the name, as it is in `Link`.
 					join( labelId, opensInNewTab && newTabNoticeId ) ),
+		// With an explicit name, `Item.LinkRow` adds the notice here.
 		'aria-describedby': join(
 			aria[ 'aria-describedby' ],
-			// An explicit name replaces the notice, so it moves here.
-			hasExplicitName && opensInNewTab && newTabNoticeId,
 			parts.description && descriptionId,
 			parts.meta && metaId
 		),
