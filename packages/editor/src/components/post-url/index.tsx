@@ -56,8 +56,7 @@ export default function PostURL( { onClose }: { onClose?: () => void } ) {
 			permalinkPrefix: permalinkParts?.prefix,
 			permalinkSuffix: permalinkParts?.suffix,
 			permalink: safeDecodeURIComponent(
-				// @ts-expect-error Bug: `getPermalink()` can return `null`, which decodes to "null".
-				select( editorStore ).getPermalink()
+				select( editorStore ).getPermalink() ?? ''
 			),
 		};
 	}, [] );

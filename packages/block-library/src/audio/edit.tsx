@@ -166,7 +166,6 @@ function AudioEdit( {
 				onError={ onUploadError }
 				onReset={ onResetAudio }
 				name={ src ? __( 'Replace' ) : __( 'Add audio' ) }
-				variant="toolbar"
 			/>
 		</BlockControls>
 	);
