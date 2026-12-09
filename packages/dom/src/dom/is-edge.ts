@@ -84,8 +84,7 @@ export default function isEdge(
 
 	const { writingMode } = getComputedStyle( container );
 	const isVerticalWritingMode =
-		writingMode.startsWith( 'vertical-' ) ||
-		writingMode.startsWith( 'sideways-' );
+		writingMode === 'vertical-rl' || writingMode === 'vertical-lr';
 
 	const contentRange = ownerDocument.createRange();
 	contentRange.selectNodeContents( container );

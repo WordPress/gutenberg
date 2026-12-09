@@ -116,6 +116,19 @@ describe( 'isVerticalEdge and isHorizontalEdge', () => {
 		expect( isVerticalEdge( p, true ) ).toBe( false );
 	} );
 
+	it( 'detects bottom edge on a shorter trailing line and padded container in vertical-rl', () => {
+		container.innerHTML =
+			'<p contenteditable="true" style="writing-mode: vertical-rl; padding: 20px;">a much longer first vertical line<br>short</p>';
+		const p = container.firstChild as HTMLParagraphElement;
+		const secondLine = p.lastChild as Text;
+
+		setCaret( secondLine, 2 );
+		expect( isVerticalEdge( p, false ) ).toBe( false );
+
+		setCaret( secondLine, secondLine.length );
+		expect( isVerticalEdge( p, false ) ).toBe( true );
+	} );
+
 	it( 'preserves standard horizontal-tb edge detection', () => {
 		container.innerHTML = '<p contenteditable="true">first<br>second</p>';
 		const p = container.firstChild as HTMLParagraphElement;

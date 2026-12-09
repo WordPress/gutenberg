@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   `isVerticalEdge` and `isHorizontalEdge`: Account for vertical writing modes (`vertical-rl`, `vertical-lr`, `sideways-rl`, `sideways-lr`) so arrow key navigation moves through vertical text instead of leaving the block prematurely.
+-   `isVerticalEdge` and `isHorizontalEdge`: Account for vertical writing modes (`vertical-rl`, `vertical-lr`) so arrow key navigation moves through vertical text instead of leaving the block prematurely.
 
 ### Enhancements
 
