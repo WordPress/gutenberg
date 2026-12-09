@@ -9,10 +9,15 @@ import type {
 	BlockSelectionState,
 	ClientIdMapping,
 	OnBlockUpdate,
+	RecordedEditSelection,
 	UseBlockSyncProps,
 } from './types';
 
 const noop = () => {};
+
+// Orders the values recorded in the edit history, so that a controller can
+// tell an undo, which gives it back an earlier value, from a redo.
+let nextRecordedEditOrder = 0;
 
 /**
  * Takes focus from the editable field that has it, looking into the editor
@@ -372,11 +377,15 @@ export default function useBlockSync( {
 	};
 
 	// Records where the selection was when this controller's blocks had a
-	// value, if it was in this controller. A selected block that is gone was
-	// removed by the edit this controller just sent out, so it was here too.
+	// value, if it was in this controller: right after the edit that sent
+	// the value out, or right before an edit that replaced it. A value keeps
+	// both, since a redo to it and an undo back to it put the selection in
+	// different places. A selected block that is gone was removed by the
+	// edit this controller just sent out, so it was here too.
 	const recordEditSelection = (
 		value: Block[] | undefined,
-		selection: BlockSelectionState
+		selection: BlockSelectionState,
+		moment: 'before' | 'after'
 	) => {
 		const startClientId = selection.selectionStart?.clientId;
 		if ( ! clientId || ! value || ! startClientId ) {
@@ -388,10 +397,30 @@ export default function useBlockSync( {
 		) {
 			return;
 		}
+		const recorded = editHistory.get( value );
 		editHistory.set( value, {
-			clientId,
-			selection: restoreSelectionIds( selection, idMappingRef.current ),
+			...( recorded?.clientId === clientId
+				? recorded
+				: { clientId, order: nextRecordedEditOrder++ } ),
+			[ moment ]: restoreSelectionIds( selection, idMappingRef.current ),
 		} );
+	};
+
+	// The selection to restore when an undo or a redo gives this controller
+	// back a recorded value: where the undone edit started, or where the
+	// redone edit ended. A value that leaves an unrecorded one counts as an
+	// undo.
+	const getRecordedSelection = (
+		recorded: RecordedEditSelection,
+		previousValue: Block[] | undefined
+	) => {
+		const previous = previousValue
+			? editHistory.get( previousValue )
+			: undefined;
+		const isRedo = !! previous && recorded.order > previous.order;
+		return isRedo
+			? ( recorded.after ?? recorded.before )
+			: ( recorded.before ?? recorded.after );
 	};
 
 	// Restores a selection recorded with an edit this controller made, when
@@ -623,6 +652,7 @@ export default function useBlockSync( {
 				controlledBlocks as Block[]
 			);
 		const storeMatch = getBlocks( clientId ) === controlledBlocks;
+		const previousValue = valueRef.current;
 		valueRef.current = controlledBlocks;
 
 		if ( isOutgoing ) {
@@ -659,8 +689,15 @@ export default function useBlockSync( {
 				clientId && controlledBlocks
 					? editHistory.get( controlledBlocks )
 					: undefined;
+			const recordedSelection =
+				recorded?.clientId === clientId
+					? getRecordedSelection( recorded, previousValue )
+					: undefined;
 			if ( recorded?.clientId === clientId ) {
-				if ( restoreEditSelection( recorded.selection ) ) {
+				if (
+					recordedSelection &&
+					restoreEditSelection( recordedSelection )
+				) {
 					return;
 				}
 			} else if (
@@ -797,11 +834,19 @@ export default function useBlockSync( {
 						// Record where the selection was before and after
 						// this edit, so that an undo or a redo of it takes
 						// the selection back to this controller.
-						recordEditSelection( valueRef.current, {
-							selectionStart: oldSelectionStart,
-							selectionEnd: oldSelectionEnd,
-						} );
-						recordEditSelection( blocksForParent, selectionInfo );
+						recordEditSelection(
+							valueRef.current,
+							{
+								selectionStart: oldSelectionStart,
+								selectionEnd: oldSelectionEnd,
+							},
+							'before'
+						);
+						recordEditSelection(
+							blocksForParent,
+							selectionInfo,
+							'after'
+						);
 						valueRef.current = blocksForParent;
 
 						const updateParent = isPersistent
