@@ -5,33 +5,25 @@ import { useRef } from '@wordpress/element';
 import { isRTL } from '@wordpress/i18n';
 import type { ResizableEmbedProps } from './types';
 
-/**
- * The narrowest an embed can be resized to by default, in pixels.
- */
 const DEFAULT_MIN_WIDTH = 120;
 
 /**
- * Returns which side handles to show for an embed, so the handles sit on the
- * edges that move when the embed is resized.
+ * Returns the side handles to enable: the edges that move on resize.
  *
  * @param align      The block's alignment.
- * @param isCentered Whether the embed is centered in its container.
+ * @param isCentered Whether the embed is centered.
  * @return The handles to enable.
  */
 function getEnabledHandles( align: string | undefined, isCentered: boolean ) {
 	if ( isCentered ) {
 		return { left: true, right: true };
 	}
-
-	// The start edge stays put, unless the embed is floated to the end.
-	const isFloatedToEnd = align === ( isRTL() ? 'left' : 'right' );
-	const showRight = isRTL() ? isFloatedToEnd : ! isFloatedToEnd;
+	const showRight = isRTL() ? align === 'left' : align !== 'right';
 	return { left: ! showRight, right: showRight };
 }
 
 /**
- * Wraps an embed preview with width-only resize handles. The height follows
- * the width through the embed's aspect ratio.
+ * Wraps an embed preview with width-only resize handles.
  */
 export default function ResizableEmbed( {
 	children,
@@ -60,7 +52,7 @@ export default function ResizableEmbed( {
 
 	return (
 		<ResizableBox
-			// The block's width is set from `onResize`, and the box follows it.
+			// Follows the block's width, which `onResize` sets.
 			size={ { width: '100%', height: 'auto' } }
 			enable={ {
 				top: false,
@@ -73,14 +65,11 @@ export default function ResizableEmbed( {
 					? getEnabledHandles( align, isCentered )
 					: { left: false, right: false } ),
 			} }
-			showHandle={ showHandles }
-			// A centered embed grows on both sides, so the edge only moves
-			// half as far as the width changes.
+			// A centered embed grows on both sides.
 			resizeRatio={ isCentered ? 2 : 1 }
 			onResizeStart={ ( _event, _direction, element ) => {
 				toggleSelection( false );
-				// Start from the block's CSS width, so that padding and the
-				// block's box-sizing are accounted for.
+				// The block's CSS width, which accounts for its box-sizing.
 				const block = element.parentElement ?? element;
 				startWidthRef.current = parseFloat(
 					window.getComputedStyle( block ).width

@@ -22,7 +22,7 @@ export interface EmbedAttributes extends Record< string, unknown > {
 }
 
 /**
- * The parts of the embed block's `style` attribute the editor reads and writes.
+ * The parts of the `style` attribute the embed block uses.
  */
 export interface EmbedStyleAttribute extends Record< string, unknown > {
 	dimensions?: {
@@ -120,43 +120,21 @@ export interface EmbedPreviewProps {
  * Props for `ResizableEmbed`.
  */
 export interface ResizableEmbedProps {
-	/**
-	 * The embed preview to make resizable.
-	 */
 	children: ReactNode;
 	/**
-	 * Whether the embed can be resized. This shouldn't change on selection,
-	 * as wrapping the preview remounts it, reloading the embed.
+	 * Don't toggle on selection: changing it remounts and reloads the embed.
 	 */
 	isEnabled: boolean;
-	/**
-	 * Whether to show the resize handles.
-	 */
 	showHandles: boolean;
-	/**
-	 * Whether the embed is centered in its container, so it grows on both
-	 * sides as it is resized.
-	 */
 	isCentered: boolean;
-	/**
-	 * The block's alignment.
-	 */
 	align?: string;
-	/**
-	 * The narrowest the embed can be resized to, in pixels.
-	 */
+	/** In pixels. */
 	minWidth?: number;
-	/**
-	 * The widest the embed can be resized to, in pixels.
-	 */
+	/** In pixels. */
 	maxWidth?: number;
-	/**
-	 * Called with the new width, in pixels, as the embed is resized.
-	 */
+	/** Called with the width in pixels while resizing. */
 	onResize: ( width: number ) => void;
-	/**
-	 * Called with the final width, in pixels, when resizing stops.
-	 */
+	/** Called with the final width in pixels. */
 	onResizeStop: ( width: number ) => void;
 }
 

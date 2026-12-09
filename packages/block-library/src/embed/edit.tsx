@@ -33,16 +33,12 @@ import type { EmbedEditProps, EmbedPreviewData } from './types';
 
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
-/**
- * The narrowest and widest a floated embed can be, matching the `min-width`
- * (`$break-zoomed-in`) and `max-width` in style.scss.
- */
+// Match the floated embed `min-width` and `max-width` in style.scss.
 const MIN_FLOATED_WIDTH = 280;
 const MAX_FLOATED_WIDTH = 360;
 
 /**
- * Whether a block is centered in its container: aligned center, or in a
- * constrained layout, which centers blocks that aren't floated or full width.
+ * Whether the block is centered, either aligned center or in a constrained layout.
  *
  * @param element The block's element.
  * @param align   The block's alignment.
@@ -97,16 +93,12 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 	const [ blockElement, setBlockElement ] = useState< HTMLElement | null >(
 		null
 	);
-	// Like the image block, don't resize in flex and grid layouts, where the
-	// layout sizes the embed through its child layout controls instead.
+	// As in the image block, flex and grid layouts size their children.
 	const parentLayoutType = parentLayout?.type || parentLayout?.default?.type;
 	const isInSizedLayout =
 		parentLayoutType === 'flex' || parentLayoutType === 'grid';
-	// Also like the image block, don't resize on small screens, where dragging
-	// competes with scrolling, or when only the block's content can be edited.
 	const isLargeViewport = useViewportMatch( 'medium' );
 	const blockEditingMode = useBlockEditingMode();
-	// The width while the embed is being resized, before it's saved.
 	const [ resizingWidth, setResizingWidth ] = useState< number | null >(
 		null
 	);
@@ -311,8 +303,7 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 	} = getMergedAttributes();
 	const className = clsx( classFromPreview, props.className );
 
-	// Only embeds that keep their aspect ratio can be resized, since their
-	// height follows their width. Wide and full width embeds fill their space.
+	// Only embeds with an aspect ratio, as their height follows their width.
 	const canResize =
 		!! previewable &&
 		type !== 'wp-embed' &&
@@ -326,7 +317,7 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 
 	const onResizeStop = ( newWidth: number ) => {
 		setResizingWidth( null );
-		// Clear the width when resized to fill the container.
+		// Resized to fill the container: clear the width.
 		const isFullWidth =
 			! isFloated &&
 			!! maxContentWidth &&
@@ -401,8 +392,7 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 				/>
 			</figure>
 			{
-				// Measures the widest the embed can be resized to. It can't be
-				// the first element, as that breaks the in-between inserter.
+				// Not first, as that breaks the in-between inserter.
 				isSelected && canResize && ! isFloated && maxWidthObserver
 			}
 		</>
