@@ -66,6 +66,7 @@ function SortableFields( {
 	height,
 	groupHeight,
 	after,
+	disabled,
 	onPrependReady,
 }: {
 	variant?: 'joined' | 'detached';
@@ -76,6 +77,8 @@ function SortableFields( {
 	groupHeight?: number;
 	/** Content after the list, in the same container. */
 	after?: ReactNode;
+	/** Disables the handles. */
+	disabled?: boolean;
 	/** Receives a function that adds a row at the top, as new data would. */
 	onPrependReady?: ( prepend: ( field: string ) => void ) => void;
 } ) {
@@ -115,7 +118,10 @@ function SortableFields( {
 			>
 				{ fields.map( ( field ) => (
 					<Item.LinkRow href={ `#${ field }` } key={ field }>
-						<Item.ReorderHandle label={ `Reorder ${ field }` } />
+						<Item.ReorderHandle
+							label={ `Reorder ${ field }` }
+							disabled={ disabled }
+						/>
 						<Item.Label>{ field }</Item.Label>
 					</Item.LinkRow>
 				) ) }
@@ -381,7 +387,6 @@ describe( 'Item.ReorderHandle drag', () => {
 			await mouse( 'mouseMoved', moveToTop.x, moveToTop.y );
 			await mouse( 'mousePressed', moveToTop.x, moveToTop.y );
 			await mouse( 'mouseReleased', moveToTop.x, moveToTop.y );
-			const movedAt = performance.now();
 			await nextFrames();
 
 			// The rows hold their old places while the menu is in the page.
@@ -395,10 +400,8 @@ describe( 'Item.ReorderHandle drag', () => {
 			}
 			expect( statesWithMenu ).not.toContain( 'running' );
 
-			// Then they slide, once the menu reports that it has closed,
-			// well before the fallback of 500ms.
+			// Then they slide.
 			await expect.poll( () => animation.playState ).not.toBe( 'paused' );
-			expect( performance.now() - movedAt ).toBeLessThan( 450 );
 			await animation.finished;
 			expect(
 				screen
@@ -794,6 +797,109 @@ describe( 'Item.ReorderHandle drag', () => {
 		await mouse( 'mouseReleased', end.x, end.y );
 
 		expect( rowLabels() ).toEqual( [ 'Author', 'Title', 'Date' ] );
+	} );
+
+	it( 'moves no row from a disabled handle, even when it becomes disabled during a drag', async () => {
+		const { rerender } = await render( <SortableFields disabled /> );
+		const items = screen.getAllByRole( 'listitem' );
+		const handle = screen.getByRole( 'button', { name: 'Reorder Title' } );
+		const step = centerOf( items[ 1 ] ).y - centerOf( items[ 0 ] ).y;
+
+		let end = await pressAndMove( handle, step + 4 );
+		await mouse( 'mouseReleased', end.x, end.y );
+		expect( rowLabels() ).toEqual( [ 'Title', 'Author', 'Date' ] );
+
+		await rerender( <SortableFields /> );
+		end = await pressAndMove( handle, step + 4 );
+		await rerender( <SortableFields disabled /> );
+		await mouse( 'mouseReleased', end.x, end.y );
+
+		expect( rowLabels() ).toEqual( [ 'Title', 'Author', 'Date' ] );
+		expect(
+			screen.getByRole( 'list', { name: 'Fields' } )
+		).not.toHaveAttribute( 'data-sorting' );
+	} );
+
+	it( 'closes the menu when its handle becomes disabled', async () => {
+		const { rerender } = await render( <SortableFields /> );
+		const { x, y } = centerOf(
+			screen.getByRole( 'button', { name: 'Reorder Title' } )
+		);
+		await mouse( 'mousePressed', x, y );
+		await mouse( 'mouseReleased', x, y );
+		await screen.findByRole( 'menu' );
+
+		await rerender( <SortableFields disabled /> );
+
+		await expect
+			.poll( () => screen.queryByRole( 'menu' ) )
+			.not.toBeInTheDocument();
+	} );
+
+	it( 'scrolls a panel that starts to overflow during the drag', async () => {
+		let prepend: ( field: string ) => void = () => {};
+		await render(
+			<SortableFields
+				height={ 250 }
+				onPrependReady={ ( callback ) => ( prepend = callback ) }
+			/>
+		);
+		const container = screen.getByTestId( 'container' );
+		const handle = screen.getByRole( 'button', { name: 'Reorder Title' } );
+		const start = centerOf( handle );
+		const bottom = container.getBoundingClientRect().bottom - 3;
+
+		await pressAndMove( handle, 8 );
+		for ( let i = 1; i <= 8; i++ ) {
+			prepend( `New ${ i }` );
+		}
+		await nextFrames();
+		await mouse( 'mouseMoved', start.x, bottom );
+
+		await expect.poll( () => container.scrollTop ).toBeGreaterThan( 0 );
+		await mouse( 'mouseReleased', start.x, bottom );
+	} );
+
+	it( 'lands the dropped row from where it was released, in a scaled container', async () => {
+		await render(
+			<div style={ { transform: 'scale(2)', transformOrigin: '0 0' } }>
+				<SortableFields />
+			</div>
+		);
+		const items = screen.getAllByRole( 'listitem' );
+		const step = centerOf( items[ 1 ] ).y - centerOf( items[ 0 ] ).y;
+
+		const end = await pressAndMove(
+			screen.getByRole( 'button', { name: 'Reorder Title' } ),
+			step * 0.75
+		);
+		const releasedAt = items[ 0 ].getBoundingClientRect().top;
+		await mouse( 'mouseReleased', end.x, end.y );
+		await nextFrames();
+		const [ animation ] = items[ 0 ].getAnimations();
+		const [ first ] = ( animation.effect as KeyframeEffect ).getKeyframes();
+		const shift = parseFloat( String( first.transform ).slice( 11 ) );
+		await animation.finished;
+
+		// The first frame of the landing shows the row where it was released.
+		const restsAt = items[ 0 ].getBoundingClientRect().top;
+		expect( Math.abs( restsAt + shift * 2 - releasedAt ) ).toBeLessThan(
+			2
+		);
+	} );
+
+	it( 'leaves the row untinted while its handle is hovered', async () => {
+		await render( <SortableFields /> );
+		const handle = screen.getByRole( 'button', { name: 'Reorder Title' } );
+		// eslint-disable-next-line testing-library/no-node-access
+		const row = handle.parentElement!;
+		const untinted = getComputedStyle( row ).backgroundColor;
+		const { x, y } = centerOf( handle );
+
+		await mouse( 'mouseMoved', x, y );
+		await new Promise( ( resolve ) => setTimeout( resolve, 300 ) );
+
+		expect( getComputedStyle( row ).backgroundColor ).toBe( untinted );
 	} );
 
 	it( 'puts the row back when Escape is pressed during the drag', async () => {

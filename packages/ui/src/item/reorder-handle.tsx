@@ -58,7 +58,7 @@ export const ReorderHandle = forwardRef<
 	HTMLButtonElement,
 	ReorderHandleProps
 >( function ItemReorderHandle(
-	{ className, label, onMouseDown, ...props },
+	{ className, disabled, label, onMouseDown, ...props },
 	ref
 ) {
 	const context = useRowContext( 'ReorderHandle' );
@@ -91,7 +91,9 @@ export const ReorderHandle = forwardRef<
 	}
 
 	function reorder( from: number, to: number, count: number ) {
-		if ( ! sortable || from === -1 || from === to ) {
+		// Read when the move commits: a handle can become disabled while
+		// it is dragged or while its menu is open.
+		if ( ! sortable || disabled || from === -1 || from === to ) {
 			return;
 		}
 
@@ -155,6 +157,14 @@ export const ReorderHandle = forwardRef<
 		onDrop: reorder,
 	} );
 
+	// A handle that becomes disabled ends its drag, and closes its menu.
+	useEffect( () => {
+		if ( disabled ) {
+			drag.cancel();
+			setOpen( false );
+		}
+	}, [ disabled, drag ] );
+
 	// While the menu is open, rows can arrive or leave, and the moves it
 	// offers follow the position of the row.
 	const listRef = sortable?.listRef;
@@ -206,12 +216,13 @@ export const ReorderHandle = forwardRef<
 		>
 			<Menu.Trigger
 				ref={ ref }
+				disabled={ disabled }
 				{ ...mergeProps< 'button' >( props, {
 					...drag.props,
 					// A press on the handle of an open menu closes the menu,
 					// and does not drag the row under it.
 					onPointerDown: ( event ) => {
-						if ( ! open ) {
+						if ( ! open && ! disabled ) {
 							drag.props.onPointerDown( event );
 						}
 					},
@@ -224,7 +235,10 @@ export const ReorderHandle = forwardRef<
 						event.preventBaseUIHandler();
 					},
 					onClick: ( event ) => {
-						if ( drag.shouldIgnoreClick( event.detail ) ) {
+						if (
+							disabled ||
+							drag.shouldIgnoreClick( event.detail )
+						) {
 							event.preventBaseUIHandler();
 							return;
 						}

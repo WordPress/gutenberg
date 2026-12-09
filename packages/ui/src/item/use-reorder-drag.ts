@@ -91,10 +91,9 @@ function getScrollers( element: HTMLElement ): Element[] {
 		parent = parent.parentElement
 	) {
 		const { overflowY } = getComputedStyle( parent );
-		if (
-			/auto|scroll|overlay/.test( overflowY ) &&
-			parent.scrollHeight > parent.clientHeight
-		) {
+		// Even when its content fits now: rows can arrive during the drag.
+		// Each frame checks how far a container can scroll.
+		if ( /auto|scroll|overlay/.test( overflowY ) ) {
 			scrollers.push( parent );
 		}
 	}
@@ -424,6 +423,12 @@ export function useReorderDrag( {
 	}
 
 	return {
+		/**
+		 * Ends the drag in progress, if any, without moving the row.
+		 */
+		cancel() {
+			finish( false );
+		},
 		/**
 		 * Whether to ignore a click on the handle: the click that ends a
 		 * drag, or a click from another pointer while a press is in

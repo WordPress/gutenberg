@@ -118,7 +118,13 @@ export function prepareReorderAnimation( list: HTMLElement ) {
 
 				const animations: Animation[] = [];
 				for ( const [ item, top ] of tops ) {
-					const shift = top - item.getBoundingClientRect().top;
+					// On screen, and then in the layout of the item, which a
+					// scaled container shows larger or smaller.
+					const rect = item.getBoundingClientRect();
+					const scale = item.offsetHeight
+						? rect.height / item.offsetHeight
+						: 1;
+					const shift = ( top - rect.top ) / scale;
 
 					if ( ! item.isConnected || Math.abs( shift ) < 0.5 ) {
 						continue;

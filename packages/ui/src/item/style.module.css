@@ -170,10 +170,11 @@
 
 		/*
 		 * The row is tinted while it is hovered, and while the popup it
-		 * opens is open. It drops its tint while a control in `.actions` is
-		 * hovered, so that the hover style of that control stays visible.
+		 * opens is open. It drops its tint while a control in `.actions`, or
+		 * the reorder handle, is hovered, so that the hover style of that
+		 * control stays visible.
 		 */
-		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))),
+		.is-activatable:hover:not(:has(> :is(.actions, .handle):hover)):not(:has(> .surface:is([data-disabled], :disabled))),
 		.is-activatable:has(> .surface[data-popup-open]) {
 			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
 
@@ -257,13 +258,13 @@
 			color: var(--wpds-color-foreground-interactive-neutral-weak);
 		}
 
-		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.visual, .description, .chevron),
+		.is-activatable:hover:not(:has(> :is(.actions, .handle):hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.visual, .description, .chevron),
 		.is-activatable:has(> .surface[data-popup-open]) > :is(.visual, .description, .chevron) {
 			color: var(--wpds-color-foreground-interactive-neutral-weak-active);
 		}
 
 		/* Not in forced colors, where the label of a link keeps `LinkText`. */
-		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.label, .meta),
+		.is-activatable:hover:not(:has(> :is(.actions, .handle):hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.label, .meta),
 		.is-activatable:has(> .surface[data-popup-open]) > :is(.label, .meta) {
 			@media not (forced-colors: active) {
 				color: var(--wpds-color-foreground-interactive-neutral-active);
