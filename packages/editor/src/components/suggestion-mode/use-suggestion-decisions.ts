@@ -53,14 +53,6 @@ import { PENDING, isFinalStatus, isPendingStatus } from './suggestion-status';
 import type { SuggestionDecision } from './suggestion-status';
 
 /**
- * The attribute update that drops a block's attribute proposal: the whole
- * marker for a pending-attributes marker, only `after` on a structural one.
- *
- * @param currentAttributes Block's current attributes.
- * @return Partial attributes for `updateBlockAttributes`, or null when the
- * block proposes nothing.
- */
-/**
  * The inline suggestion type a payload's op names, defaulting to a deletion
  * as the decision paths always have.
  *
@@ -105,6 +97,14 @@ function revisedDeltasOf( registry: object ) {
 	return deltas;
 }
 
+/**
+ * The attribute update that drops a block's attribute proposal: the whole
+ * marker for a pending-attributes marker, only `after` on a structural one.
+ *
+ * @param currentAttributes Block's current attributes.
+ * @return Partial attributes for `updateBlockAttributes`, or null when the
+ * block proposes nothing.
+ */
 function clearProposedAttributes(
 	currentAttributes: Record< string, any > | null | undefined
 ) {
@@ -304,21 +304,6 @@ export function useSuggestionDecisions() {
 		[ store, createNotice, registry ]
 	);
 
-	/**
-	 * Follow up a landed inline decision on the suggestions it touched.
-	 *
-	 * - Suggestions it emptied (the deletions and formatting changes inside
-	 *   a rejected addition) are announced. Their notes are left to the save
-	 *   pass, which marks another author's note outdated, and to the note
-	 *   collector, which trashes the reviewer's own.
-	 * - A formatting change that lost characters (a deletion inside it was
-	 *   accepted) gets its recorded original and proposed run rebased, or
-	 *   rejecting it later would put the deleted words back.
-	 * - A formatting change whose original no longer matched its run kept
-	 *   its proposed formatting; say so.
-	 *
-	 * @param effect The decision's effect.
-	 */
 	/*
 	 * A formatting change's recorded original as the note has it now. An
 	 * accepted deletion inside the change rebases it on the note, and the
@@ -411,6 +396,21 @@ export function useSuggestionDecisions() {
 		[ store, registry ]
 	);
 
+	/**
+	 * Follow up a landed inline decision on the suggestions it touched.
+	 *
+	 * - Suggestions it emptied (the deletions and formatting changes inside
+	 *   a rejected addition) are announced. Their notes are left to the save
+	 *   pass, which marks another author's note outdated, and to the note
+	 *   collector, which trashes the reviewer's own.
+	 * - A formatting change that lost characters (a deletion inside it was
+	 *   accepted) gets its recorded original and proposed run rebased, or
+	 *   rejecting it later would put the deleted words back.
+	 * - A formatting change whose original no longer matched its run kept
+	 *   its proposed formatting; say so.
+	 *
+	 * @param effect The decision's effect.
+	 */
 	const reportResolution = useCallback(
 		( effect: ResolutionEffect ) => {
 			let emptied = 0;

@@ -58,7 +58,7 @@ export function PostPublishButton( {
 			postStatusHasChanged: store.getPostEdits()?.status,
 			hasNonPostEntityChanges: store.hasNonPostEntityChanges(),
 			isSavingNonPostEntityChanges: store.isSavingNonPostEntityChanges(),
-			// `getEditorIntent` is private while Suggest mode is experimental.
+			// `getEditorIntent` is private while Suggestion mode is experimental.
 			isSuggesting:
 				unlock( store ).getEditorIntent() === EDITOR_INTENT_SUGGEST,
 		};
@@ -82,7 +82,7 @@ export function PostPublishButton( {
 	}
 
 	/*
-	 * Publishing is the editorial decision Suggest mode exists to withhold,
+	 * Publishing is the editorial decision Suggestion mode exists to withhold,
 	 * and so are scheduling and submitting for review: each moves the post
 	 * along the workflow. A click that leaves the status where it is - the
 	 * "Save" of a published or scheduled post - is a plain save, and suggesting

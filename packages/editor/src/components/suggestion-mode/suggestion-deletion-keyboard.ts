@@ -322,7 +322,7 @@ export function collapsedDeleteDisposition( {
  * @param authorToken Id of the author deleting, as a string, or null.
  * @return The refusal, or null.
  */
-export function deletionRefusal(
+function deletionRefusal(
 	formats: any[],
 	start: number,
 	end: number,
@@ -429,24 +429,25 @@ type DeletionRun = {
 };
 
 /**
- * Turn deletion in Suggest mode into an inline deletion suggestion.
+ * Turn deletion in Suggestion mode into an inline deletion suggestion.
  *
- * In Suggest mode every ordinary edit is a suggestion, so removing text should
+ * In Suggestion mode every ordinary edit is a suggestion, so removing text should
  * not delete it — it should mark it as proposed for deletion. This intercepts
  * `beforeinput` (capture phase) for delete input types and, instead of letting
  * the removal happen, wraps the affected text in an in-content
  * `core/suggestion-del` `<mark class="wp-suggestion-del">` marker (Option B) keyed
  * to a freshly created suggestion note.
  *
- * Two shapes are handled:
+ * Three shapes are handled:
  *
  * - **Selection delete** — a non-collapsed selection wraps the whole range in
  *   one marker.
  * - **Collapsed-cursor delete** — Backspace marks the character before the
  *   caret, Delete the character after; repeating in the same direction grows a
  *   single marker (the first keystroke opens the note; keystrokes during that
- *   window are counted and applied on flush). A target character already inside
- *   a suggestion marker is left to the default path.
+ *   window are counted and applied on flush). A target inside the author's own
+ *   marker is refused; inside someone else's it nests or stacks (see
+ *   `collapsedDeleteDisposition`).
  * - **Word / line delete** — a word- or line-delete at a collapsed caret
  *   (`deleteWordBackward`, `deleteHardLineForward`, ...) resolves the range it
  *   would remove (`computeDeleteRange`) and marks that whole range as one
@@ -465,7 +466,7 @@ type DeletionRun = {
 export default function SuggestionDeletionKeyboard() {
 	const isSuggestMode = useSelect(
 		( select ) =>
-			// `getEditorIntent` is private while Suggest mode is experimental.
+			// `getEditorIntent` is private while Suggestion mode is experimental.
 			unlock( select( STORE_NAME ) ).getEditorIntent() ===
 			EDITOR_INTENT_SUGGEST,
 		[]
@@ -813,7 +814,7 @@ export default function SuggestionDeletionKeyboard() {
 				 * every keystroke of the run was cancelled, so the deletion
 				 * still applies wherever the caret went meanwhile (another
 				 * block, a keystroke that is not a delete) as long as the
-				 * text around it is intact. When it is not, or Suggest mode
+				 * text around it is intact. When it is not, or Suggestion mode
 				 * was left, the buffered keystrokes describe characters that
 				 * are no longer there: drop the gesture and its note.
 				 */

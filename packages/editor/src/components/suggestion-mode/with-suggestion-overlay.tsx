@@ -1,5 +1,5 @@
 /**
- * Suggest-mode attribute-proposal HOC.
+ * Suggestion mode attribute-proposal HOC.
  *
  * With inline markers as the primary suggestion surface, this HOC covers the
  * edits that markers don't: primitive attribute changes (heading level,
@@ -62,28 +62,8 @@ import {
 	isPartOfPendingInsertion,
 	isPartOfPendingInsertionCached,
 } from './store-interceptor';
+import { isStringLike } from './plan-store-content-edit';
 import { notifyEditRefused } from './refuse-edit';
-
-/**
- * True for plain strings and for objects that stringify to a meaningful HTML
- * form (the rich-text package's `RichTextData` is the case we care about).
- * Duck-typed against `toString` rather than `instanceof RichTextData` so we
- * don't take a hard dependency on the rich-text package's internal class.
- *
- * @param value Candidate attribute value.
- * @return True when `String( value )` will produce useful HTML.
- */
-function isStringLike( value: any ): boolean {
-	if ( typeof value === 'string' ) {
-		return true;
-	}
-	return (
-		value !== null &&
-		value !== undefined &&
-		typeof value.toString === 'function' &&
-		value.toString !== Object.prototype.toString
-	);
-}
 
 /**
  * The rich text an edit changes: a block's `content`, or any attribute its
@@ -309,9 +289,10 @@ function SuggestingBlockEdit( {
 	// committed IME composition, autocorrect, drag-drop, multi-line paste) and
 	// hand it to the single-mount content reconciler, which turns it into inline
 	// markers instead of an overlay diff. Only plans this converter can fully
-	// execute — every action opens a fresh note (`insert-add`/`wrap-del`) — are
-	// handed off; edits that grow or remove an existing marker, or that the diff
-	// can't resolve unambiguously, return false and fall through to the overlay
+	// execute — every action opens a fresh note (`insert-add`/`wrap-del`) or
+	// grows a marker that already has one (`grow-add`) — are handed off; edits
+	// that would retire a note, or that the diff can't resolve unambiguously,
+	// return false and fall through to the overlay
 	// path below. Returns true only when the reconciler took ownership; with no
 	// handler registered (isolated unit tests) `requestContentSuggestion` returns
 	// false and the edit falls through.

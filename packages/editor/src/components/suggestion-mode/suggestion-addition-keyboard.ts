@@ -228,10 +228,10 @@ function readEmbedPasteBlocks(
 }
 
 /**
- * Turn typing (and simple paste) in Suggest mode into an inline addition
+ * Turn typing (and simple paste) in Suggestion mode into an inline addition
  * suggestion.
  *
- * In Suggest mode every ordinary edit is a suggestion, so newly entered text
+ * In Suggestion mode every ordinary edit is a suggestion, so newly entered text
  * should not land as permanent content — it is wrapped in an in-content
  * `core/suggestion-add` `<mark class="wp-suggestion-add">` marker (Option B) keyed
  * to a freshly created suggestion note. The front-end render-strip then hides
@@ -266,7 +266,7 @@ function readEmbedPasteBlocks(
 export default function SuggestionAdditionKeyboard() {
 	const isSuggestMode = useSelect(
 		( select ) =>
-			// `getEditorIntent` is private while Suggest mode is experimental.
+			// `getEditorIntent` is private while Suggestion mode is experimental.
 			unlock( select( STORE_NAME ) ).getEditorIntent() ===
 			EDITOR_INTENT_SUGGEST,
 		[]
@@ -315,7 +315,7 @@ export default function SuggestionAdditionKeyboard() {
 	}, [] );
 
 	// Write a value to the block and advance the caret to the marker's new end,
-	// bypassing the suggest-mode interceptor so the marker lands in content
+	// bypassing the Suggestion mode interceptor so the marker lands in content
 	// rather than being diverted into the overlay.
 	const commit = useCallback(
 		(
@@ -587,7 +587,7 @@ export default function SuggestionAdditionKeyboard() {
 				 * Enter must not discard it (#73411). It is written whenever
 				 * the text around that spot is intact, so it can never land
 				 * at an offset that now means something else; otherwise, or
-				 * when Suggest mode was left, the gesture is dropped.
+				 * when Suggestion mode was left, the gesture is dropped.
 				 */
 				const attributes = getBlockAttributes( clientId );
 				const anchor = id ? placeRun() : null;
@@ -1041,7 +1041,7 @@ export default function SuggestionAdditionKeyboard() {
 				return;
 			}
 			/*
-			 * We own insertion in Suggest mode, but only cancel the native
+			 * We own insertion in Suggestion mode, but only cancel the native
 			 * edit once the caret resolved to a valid single-attribute anchor
 			 * — a preventDefault without a subsequent write would silently
 			 * drop the typed character.
