@@ -403,6 +403,26 @@ test.describe( 'undo across containers of different entities', () => {
 			.poll( containerTexts )
 			.toEqual( [ 'Part A text-a', 'Part B text-b' ] );
 
+		// The race is only pinned while Part B still counts as off the
+		// viewport: if clicking into it reported it visible again, it would
+		// render synchronously, and the test would pass without the fix.
+		expect(
+			await page.evaluate( () => {
+				const {
+					getBlocksByName,
+					getBlockAttributes,
+					__unstableGetVisibleBlocks,
+				} = window.wp.data.select( 'core/block-editor' );
+				const [ partB ] = getBlocksByName(
+					'core/template-part'
+				).filter(
+					( clientId ) =>
+						getBlockAttributes( clientId ).slug === 'part-b'
+				);
+				return __unstableGetVisibleBlocks().has( partB );
+			} )
+		).toBe( false );
+
 		await pageUtils.pressKeys( 'primary+z' );
 		await expect
 			.poll( containerTexts )

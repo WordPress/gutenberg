@@ -221,7 +221,7 @@ function Items( {
 		order,
 		isZoomOut,
 		selectedBlocks,
-		selectionAncestors,
+		selectionAncestor,
 		visibleBlocks,
 		ghostBlockName,
 		ghostBlockAttributes,
@@ -250,7 +250,7 @@ function Items( {
 				return {
 					order: _order,
 					selectedBlocks: EMPTY_ARRAY,
-					selectionAncestors: EMPTY_ARRAY,
+					selectionAncestor: undefined,
 					visibleBlocks: EMPTY_SET,
 				};
 			}
@@ -303,12 +303,28 @@ function Items( {
 				hasAppender &&
 				! _isZoomOut();
 
+			// The block of this list that holds the selection, if the
+			// selection is deeper down in it. A client ID rather than the
+			// list of ancestors, which is a new array each time any block
+			// is inserted, moved or removed, and would re-render every
+			// block list.
+			const selectionAncestors: string[] = selectedBlockClientId
+				? getBlockParents( selectedBlockClientId )
+				: EMPTY_ARRAY;
+			// The ancestors run from the top level down, so this list's
+			// block is the one right after the list's own root block.
+			const rootIndex = rootClientId
+				? selectionAncestors.indexOf( rootClientId )
+				: -1;
+			const _selectionAncestor: string | undefined =
+				! rootClientId || rootIndex !== -1
+					? selectionAncestors[ rootIndex + 1 ]
+					: undefined;
+
 			return {
 				order: _order,
 				selectedBlocks: selectedBlockClientIds,
-				selectionAncestors: selectedBlockClientId
-					? getBlockParents( selectedBlockClientId )
-					: EMPTY_ARRAY,
+				selectionAncestor: _selectionAncestor,
 				visibleBlocks: __unstableGetVisibleBlocks(),
 				isZoomOut: _isZoomOut(),
 				// The ghost is the block list's empty state: it renders
@@ -355,7 +371,7 @@ function Items( {
 						clientId !== ghostBlock?.clientId &&
 						! visibleBlocks.has( clientId ) &&
 						! selectedBlocks.includes( clientId ) &&
-						! selectionAncestors.includes( clientId )
+						clientId !== selectionAncestor
 					}
 				>
 					{ isZoomOut && (
