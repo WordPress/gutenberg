@@ -49,6 +49,19 @@ Use one `Item.Group` per section when rows belong to different sections. Name ea
 
 <Canvas of={ UsageGuidelinesStories.SeparateGroups } />
 
+## Let users sort the rows
+
+Pass `onReorder` to `Item.Group`, and put an `Item.ReorderHandle` in each row. Users drag the handle to move its row, or press it for a menu with Move up, Move down, Move to top and Move to bottom. The menu works with a keyboard, a screen reader, speech input and a single pointer, and each move is announced.
+
+<Canvas of={ ItemStories.Sortable } />
+
+-   **Update the order in `onReorder`, in the same update.** It reports `fromIndex` and `toIndex`, both counted among the rows of the group. A dropped row stays where it lands only if the order changes before the next paint.
+-   **Give each row a stable `key`**, such as an id, not its position. Focus then stays on the handle of the moved row.
+-   **Name the handle after its row**, such as "Reorder Title", as the controls in `Item.Actions` are named.
+-   **Convert the positions when the group shows part of a list**, such as one page or the results of a filter. The positions count only the rows that the group renders.
+
+A drag starts only from the handle, never from the rest of the row, so it does not compete with the link or button of the row.
+
 ## Rows outside a group
 
 Use a row outside `Item.Group` only for something that is always one item. It draws its own frame and is not a list. A list that can hold just one item still needs `Item.Group`, so it stays a list as items arrive.
