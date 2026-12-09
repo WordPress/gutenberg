@@ -81,6 +81,14 @@ const requestUtils = await RequestUtils.setup( {
 } );
 ```
 
+### Lighthouse
+
+Install Lighthouse in your test project if you use the `Lighthouse` class or the `lighthouse` fixture:
+
+```bash
+npm install --save-dev "lighthouse@^13.4.1"
+```
+
 ## Contributing to this package
 
 This is an individual package that's part of the Gutenberg project. The project is organized as a monorepo. It's made up of multiple self-contained software packages, each with a specific purpose. The packages in this monorepo are published to [npm](https://www.npmjs.com/) and used by [WordPress](https://make.wordpress.org/core/) as well as other software projects.
