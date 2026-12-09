@@ -46,6 +46,38 @@
 		},
 	} );
 
+	// Provides the post context of another post to its inner blocks, as a
+	// block that features a post would.
+	registerBlockType( 'gutenberg/test-post-context-provider', {
+		apiVersion: 3,
+		title: 'Test Post Context Provider',
+
+		icon: 'list-view',
+
+		attributes: {
+			postId: { type: 'number' },
+			postType: { type: 'string', default: 'post' },
+		},
+
+		// TODO: While redundant with server-side registration, it's required
+		// to assign this value since it is not picked in the implementation of
+		// `get_block_editor_server_block_settings`.
+		providesContext: {
+			postId: 'postId',
+			postType: 'postType',
+		},
+
+		category: 'text',
+
+		edit: function Edit() {
+			return el( 'div', useInnerBlocksProps( useBlockProps() ) );
+		},
+
+		save() {
+			return el( InnerBlocks.Content );
+		},
+	} );
+
 	registerBlockType( 'gutenberg/test-context-consumer', {
 		apiVersion: 3,
 		title: 'Test Context Consumer',

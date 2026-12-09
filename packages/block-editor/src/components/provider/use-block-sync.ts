@@ -15,6 +15,25 @@ import type {
 const noop = () => {};
 
 /**
+ * Takes focus from the editable field that has it, looking into the editor
+ * canvas when it is an iframe. A field with focus reports its own caret as
+ * the selection whenever its text changes, as an undo changes the text of
+ * every copy, so it would take back a selection moved to another controller
+ * before that controller's field could take focus.
+ */
+function blurFocusedField() {
+	let element: Element | null | undefined =
+		globalThis.document?.activeElement;
+	while ( element?.tagName === 'IFRAME' ) {
+		element = ( element as HTMLIFrameElement ).contentDocument
+			?.activeElement;
+	}
+	if ( ( element as HTMLElement | null )?.isContentEditable ) {
+		( element as HTMLElement ).blur();
+	}
+}
+
+/**
  * Clones a block and its inner blocks, building a bidirectional mapping
  * between external (original) and internal (cloned) client IDs.
  *
@@ -237,12 +256,28 @@ export default function useBlockSync( {
 	// Restores selection from the SelectionContext using the current
 	// idMapping.  Called after blocks are (re-)cloned so that the
 	// mapping is guaranteed to be fresh.
+	//
+	// A selection recorded in an inner block controller names that
+	// controller, so when several controllers show the same blocks, only
+	// the copy the selection was in restores it, even when the caret has
+	// since moved to another copy. A selection that names no controller,
+	// or one that is no longer in the editor, goes to any copy that shows
+	// its block and doesn't have to take the caret from another copy.
 	const restoreSelection = () => {
 		const selection = getSelection();
 		if (
 			! selection?.selectionStart?.clientId ||
 			selection === appliedSelectionRef.current
 		) {
+			return;
+		}
+
+		const { controller } = selection;
+		const isNamedHere = !! clientId && controller === clientId;
+		if ( controller && ! isNamedHere && getBlockName( controller ) ) {
+			return;
+		}
+		if ( ! isNamedHere && isSelectionHeldByAnotherController() ) {
 			return;
 		}
 
@@ -274,19 +309,66 @@ export default function useBlockSync( {
 						) ?? sel.clientId,
 				};
 			};
+			// Focus has to follow a selection moved into this controller
+			// from another one: the field that has focus gives it up, and
+			// a position makes the block the selection moves to take it.
+			const isMovedHere = isNamedHere && ! isSelectionHeldHere();
+			if ( isMovedHere ) {
+				blurFocusedField();
+			}
 			// Flag prevents the subscription from re-reporting this
 			// selection change back to the entity (which would cause
 			// an infinite update loop).
 			isRestoringSelectionRef.current = true;
-			// The check above found the selection start.
-			resetSelection(
-				convert( selection.selectionStart )!,
-				// The store accepts an unset selection end.
-				convert( selection.selectionEnd ) as BlockSelection,
-				selection.initialPosition
-			);
-			isRestoringSelectionRef.current = false;
+			try {
+				// The check above found the selection start.
+				resetSelection(
+					convert( selection.selectionStart )!,
+					// The store accepts an unset selection end.
+					convert( selection.selectionEnd ) as BlockSelection,
+					isMovedHere
+						? ( selection.initialPosition ?? 0 )
+						: selection.initialPosition
+				);
+			} finally {
+				isRestoringSelectionRef.current = false;
+			}
 		}
+	};
+
+	// Whether the block-editor's current selection is in this controller,
+	// including in a controller nested in it.
+	const isSelectionHeldHere = () => {
+		const currentStartClientId = getSelectionStart()?.clientId;
+		return (
+			!! currentStartClientId &&
+			( idMappingRef.current.internalToExternal.has(
+				currentStartClientId
+			) ||
+				( !! clientId &&
+					getBlockParents( currentStartClientId ).includes(
+						clientId
+					) ) )
+		);
+	};
+
+	// The selection as the controlling entity records it: in external IDs,
+	// naming this controller when the selection is in it.
+	const toEntitySelection = (
+		selectionInfo: BlockSelectionState
+	): BlockSelectionState => {
+		if ( ! clientId ) {
+			return selectionInfo;
+		}
+		const startClientId = selectionInfo.selectionStart?.clientId;
+		const entitySelection = restoreSelectionIds(
+			selectionInfo,
+			idMappingRef.current
+		);
+		return startClientId &&
+			idMappingRef.current.internalToExternal.has( startClientId )
+			? { ...entitySelection, controller: clientId }
+			: entitySelection;
 	};
 
 	// Whether the block-editor's current selection sits inside a *different*
@@ -548,20 +630,16 @@ export default function useBlockSync( {
 			pendingChangesRef.current.outgoing = [];
 			setControlledBlocks();
 
-			// An edit made in another block rendering this same entity
-			// arrives here as an external change too, but that one must not
-			// move the selection: the caret is in the block being edited,
-			// and restoring would drag it — and the canvas — into this copy.
+			// Restore selection from context if it targets our scope.
+			// Only done when blocks were reset from an external source
+			// (undo/redo, entity navigation) — NOT for outgoing changes,
+			// because dispatching resetSelection between keystrokes
+			// breaks the isUpdatingSameBlockAttribute chain and creates
+			// per-character undo levels. An edit made in another block
+			// rendering this same entity arrives here as an external change
+			// too, and restoreSelection leaves the caret in that block.
 			// See https://github.com/WordPress/gutenberg/issues/79096.
-			if ( ! isSelectionHeldByAnotherController() ) {
-				// Restore selection from context if it targets our scope.
-				// Only done when blocks were reset from an external source
-				// (undo/redo, entity navigation) — NOT for outgoing changes,
-				// because dispatching resetSelection between keystrokes
-				// breaks the isUpdatingSameBlockAttribute chain and creates
-				// per-character undo levels.
-				restoreSelection();
-			}
+			restoreSelection();
 		}
 	}, [ controlledBlocks, clientId ] );
 
@@ -628,6 +706,8 @@ export default function useBlockSync( {
 				newSelectionStart !== prevSelectionStart ||
 				newSelectionEnd !== prevSelectionEnd;
 
+			const oldSelectionStart = prevSelectionStart;
+			const oldSelectionEnd = prevSelectionEnd;
 			if ( selectionChanged ) {
 				prevSelectionStart = newSelectionStart;
 				prevSelectionEnd = newSelectionEnd;
@@ -655,12 +735,8 @@ export default function useBlockSync( {
 								getSelectedBlocksInitialCaretPosition(),
 						};
 						// Restore external IDs in selection for inner block controllers.
-						const selectionForParent = clientId
-							? restoreSelectionIds(
-									selectionInfo,
-									idMappingRef.current
-								)
-							: selectionInfo;
+						const selectionForParent =
+							toEntitySelection( selectionInfo );
 
 						pendingChangesRef.current.outgoing.push(
 							blocksForParent
@@ -673,6 +749,27 @@ export default function useBlockSync( {
 							{
 								selection: selectionForParent,
 							};
+						// Where the selection was before this change, so that
+						// an undo of it can put the selection back there. Only
+						// a selection in this block list, as one elsewhere was
+						// recorded by the block list that had it.
+						const isOldSelectionOurs = clientId
+							? !! oldSelectionStart?.clientId &&
+								idMappingRef.current.internalToExternal.has(
+									oldSelectionStart.clientId
+								)
+							: !! oldSelectionStart?.clientId &&
+								! getBlockParents(
+									oldSelectionStart.clientId
+								).some( ( parentId ) =>
+									areInnerBlocksControlled( parentId )
+								);
+						if ( isOldSelectionOurs ) {
+							updateOptions.selectionBefore = toEntitySelection( {
+								selectionStart: oldSelectionStart,
+								selectionEnd: oldSelectionEnd,
+							} );
+						}
 						if ( blockHistoryMode === 'ignore' ) {
 							updateOptions.undoIgnore = true;
 						}
@@ -710,12 +807,7 @@ export default function useBlockSync( {
 									getSelectedBlocksInitialCaretPosition(),
 							};
 							onChangeSelection(
-								clientId
-									? restoreSelectionIds(
-											selectionInfo,
-											idMappingRef.current
-										)
-									: selectionInfo
+								toEntitySelection( selectionInfo )
 							);
 						}
 					}

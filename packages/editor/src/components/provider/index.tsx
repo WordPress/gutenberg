@@ -224,7 +224,8 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 				: requestedRenderingMode;
 		const {
 			editorSettings,
-			selection,
+			selection: postSelection,
+			historySelection,
 			isReady,
 			mode,
 			defaultMode,
@@ -243,8 +244,11 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 					getCurrentRevisionId: _getCurrentRevisionId,
 					getBrowserBackup: _getBrowserBackup,
 				} = unlock( select( editorStore ) );
-				const { getEntitiesConfig, getEntityRecordEdits } =
-					select( coreStore );
+				const {
+					getEntitiesConfig,
+					getEntityRecordEdits,
+					getHistorySelection,
+				} = unlock( select( coreStore ) );
 
 				// A post rendered on its own is `post-only` from its first
 				// render. The store only catches up once the effect below
@@ -289,6 +293,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 						? _defaultMode
 						: undefined,
 					selection: entityEdits?.selection,
+					historySelection: getHistorySelection(),
 					postTypeEntities:
 						post.type === 'wp_template'
 							? getEntitiesConfig( 'postType' )
@@ -300,6 +305,14 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 			},
 			[ post.type, post.id, hasTemplate, renderedOnItsOwn, renderingMode ]
 		);
+
+		// An undo or a redo can change another entity than the post, such
+		// as a Template Part, and the selection it puts back is recorded in
+		// that entity. The history knows which selection it put back, so
+		// that one wins until the selection changes again.
+		const selection = historySelection
+			? historySelection.selection
+			: postSelection;
 
 		const shouldRenderTemplate = hasTemplate && mode !== 'post-only';
 		const rootLevelPost = shouldRenderTemplate ? template : post;
