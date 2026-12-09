@@ -61,6 +61,7 @@ describe( 'Markdown output', () => {
 			'[outside ~emphasis] then~.',
 			'[known][unfinished',
 			'[known]: /known',
+			'[later][unfinished',
 		];
 		writeFileSync(
 			doc,
@@ -75,7 +76,7 @@ describe( 'Markdown output', () => {
 			{ toToken: true, useToken: 'api', output: doc },
 			dir,
 			doc,
-			[ { name: 'a', description: 'Does a.', tags: [] } ],
+			[ { name: 'a', description: '[later]: /later', tags: [] } ],
 			null
 		);
 
@@ -85,6 +86,7 @@ describe( 'Markdown output', () => {
 		expect( result ).toContain( syntax[ 2 ] );
 		expect( result ).toContain( '[outside ~~emphasis] then~~.' );
 		expect( result ).toContain( String.raw`\[known]\[unfinished` );
+		expect( result ).toContain( String.raw`\[later]\[unfinished` );
 	} );
 
 	it( 'resolves references defined in examples and later tokens', () => {

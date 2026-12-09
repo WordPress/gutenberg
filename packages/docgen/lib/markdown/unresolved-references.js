@@ -1,6 +1,7 @@
 const openType = 'unresolvedReferenceOpen';
 const closeType = 'unresolvedReferenceClose';
 const rawType = 'unresolvedReference';
+const leftBracket = '['.charCodeAt( 0 );
 const rightBracket = ']'.charCodeAt( 0 );
 
 const closeReference = {
@@ -17,29 +18,22 @@ const closeReference = {
 		if ( ! opening?._balanced || opening._inactive ) {
 			return nok;
 		}
-		const label = this.sliceSerialize( {
-			start: opening.end,
-			end: this.now(),
-		} )
-			.replace( /[\t\n\r ]+/g, ' ' )
-			.replace( /^ | $/g, '' )
-			.toLowerCase()
-			.toUpperCase();
-		const isDefined = this.parser.defined.includes( label );
 		return ( code ) => {
-			effects.enter( closeType, {
+			const closing = effects.enter( closeType, {
 				openingIndex: start,
 				opening,
-				isDefined,
 			} );
 			effects.consume( code );
 			effects.exit( closeType );
-			return ok;
+			return ( next ) => {
+				closing.followedByBracket = next === leftBracket;
+				return ok( next );
+			};
 		};
 	},
 	resolveTo( events, context ) {
 		const closing = events.at( -1 )[ 1 ];
-		const { openingIndex: start, opening, isDefined } = closing;
+		const { openingIndex: start, opening } = closing;
 		let end = start + 1;
 		while ( events[ end ][ 1 ] !== opening ) {
 			end++;
@@ -49,7 +43,6 @@ const closeReference = {
 			start: opening.start,
 			end: opening.end,
 			value: context.sliceSerialize( opening ),
-			isDefined,
 			raw: context.sliceSerialize( {
 				start: opening.start,
 				end: closing.end,
@@ -85,9 +78,9 @@ function getReferencePairs( children ) {
 		} else if ( child.type === openType && ends.has( child.id ) ) {
 			const end = ends.get( child.id );
 			const next = children[ end + 1 ];
-			// A defined shortcut must retain the label that prevents it from resolving.
+			// Keep adjacent labels together to preserve full reference syntax.
 			if (
-				! child.isDefined ||
+				! children[ end ].followedByBracket ||
 				( next?.position?.start.offset ===
 					children[ end ].position.end.offset &&
 					( pairs.has( end + 1 ) || linkTypes.has( next.type ) ) )
@@ -151,7 +144,6 @@ module.exports = function preserveUnresolvedReferences() {
 						type: openType,
 						value: token.value,
 						raw: token.raw,
-						isDefined: token.isDefined,
 						id: token.start.offset,
 					},
 					token
@@ -159,7 +151,12 @@ module.exports = function preserveUnresolvedReferences() {
 			},
 			[ closeType ]( token ) {
 				this.enter(
-					{ type: closeType, value: ']', id: token.id },
+					{
+						type: closeType,
+						value: ']',
+						id: token.id,
+						followedByBracket: token.followedByBracket,
+					},
 					token
 				);
 			},
