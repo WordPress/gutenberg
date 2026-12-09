@@ -851,6 +851,37 @@ describe( 'ImageEditorCanvas', () => {
 		expect( rect.height ).toBeCloseTo( 0.75, 5 );
 	} );
 
+	it( 'does not snap a crop below the controller minimum crop size', async () => {
+		// A 100.2 pixel wide crop from x 20.6 on a 200 by 100 image, with a
+		// 100 pixel minimum. One step inward from the left edge clamps the
+		// edge to 20.8, which snapping alone would round to 21 and a 99.8
+		// pixel crop.
+		const controller = createController();
+		controller.state = {
+			...controller.state,
+			image: { src: 'wide.png', naturalWidth: 200, naturalHeight: 100 },
+			cropRect: { x: 0.103, y: 0.1, width: 0.501, height: 0.6 },
+		};
+		controller.minCropSize = { width: 100, height: 10 };
+		await renderCanvas(
+			<ImageEditorCanvas
+				src="wide.png"
+				controller={ controller }
+				freeformCrop
+			/>
+		);
+
+		const handle = await screen.findByRole( 'button', {
+			name: 'Resize from left edge',
+		} );
+		( controller.setCropRect as Mock ).mockClear();
+		handle.focus();
+		await userEvent.keyboard( '{ArrowRight}' );
+
+		const rect = ( controller.setCropRect as Mock ).mock.calls[ 0 ][ 0 ];
+		expect( rect.width ).toBeGreaterThanOrEqual( 0.5 - 1e-9 );
+	} );
+
 	it( 'ignores the rotate and flip keys when allowRotation and allowFlip are false', async () => {
 		const controller = createController();
 		await renderCanvas(

@@ -474,14 +474,23 @@ function ImageEditorCanvasInner(
 			) {
 				return rect;
 			}
-			return snapCropRectToSourcePixels(
+			const snapped = snapCropRectToSourcePixels(
 				state,
 				{ width: naturalWidth, height: naturalHeight },
 				rect,
 				handle
 			);
+			// Rounding the dragged edge can take a crop at the minimum under it.
+			if (
+				minCropSize &&
+				( snapped.width < minCropSize.width ||
+					snapped.height < minCropSize.height )
+			) {
+				return rect;
+			}
+			return snapped;
 		},
-		[ displayScale, naturalWidth, naturalHeight, state ]
+		[ displayScale, naturalWidth, naturalHeight, state, minCropSize ]
 	);
 
 	const wasPixelSnapEnabledRef = useRef( false );
