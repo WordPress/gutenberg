@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Add `is_block_theme` to the `Theme` entity type. The REST API already returns it ([#88080](https://github.com/WordPress/gutenberg/pull/88080)).
+-   `useEntityRecord`: Make the `recordId` argument optional for keyless entities, such as `root/site` ([#88262](https://github.com/WordPress/gutenberg/pull/88262)).
+
+### Bug Fixes
+
+-   `getEntityRecord`: Don't request the entity configs when no entity name is given, such as when a Cover block outside a post reads the featured image ([#87388](https://github.com/WordPress/gutenberg/pull/87388)).
+
 ## 9.3.0 (2026-12-02)
 
 ### Deprecations

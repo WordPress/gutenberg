@@ -2,9 +2,15 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   The canvas uses the `--wpds-shadow-outer-xs` design token for its shadow, like the site editor frame, so the shadow is easier to see on darker admin color schemes ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
+
 ### Bug Fixes
 
 -   Snackbars use the content colors, so their focus ring stays readable over light content ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+-   Keep admin routes available when the site-data prefetch fails ([#86185](https://github.com/WordPress/gutenberg/pull/86185)).
+-   Portaled UI, such as modals, popovers, and dropdown menus, uses the colors of the content area, as in the Site Editor ([#87839](https://github.com/WordPress/gutenberg/pull/87839)).
 
 ## 0.28.0 (2026-12-02)
 

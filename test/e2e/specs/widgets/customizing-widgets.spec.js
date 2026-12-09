@@ -671,6 +671,30 @@ test.describe( 'Widgets Customizer', () => {
 		await expect( welcomeGuideHeading ).toBeVisible();
 	} );
 
+	test( 'should close the Options menu when clicking on the preview', async ( {
+		page,
+		widgetsCustomizerPage,
+	} ) => {
+		await widgetsCustomizerPage.visitCustomizerPage();
+		await widgetsCustomizerPage.expandWidgetArea( 'Footer #1' );
+
+		await page
+			.locator( '.customize-widgets-header' )
+			.getByRole( 'button', { name: 'Options', exact: true } )
+			.click();
+		const optionsMenu = page.getByRole( 'menu', { name: 'Options' } );
+		await expect( optionsMenu ).toBeVisible();
+
+		// Wait for the preview to load, so the click lands inside the iframe
+		// rather than on its wrapper.
+		await expect(
+			widgetsCustomizerPage.previewFrame.locator( 'body' )
+		).toBeVisible();
+		await page.locator( '#customize-preview' ).click();
+
+		await expect( optionsMenu ).toBeHidden();
+	} );
+
 	// Check for regressions of https://github.com/WordPress/gutenberg/issues/57678.
 	test( 'should keep the undo and redo buttons focusable when there is nothing to undo or redo', async ( {
 		page,
