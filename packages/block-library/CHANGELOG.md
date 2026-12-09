@@ -12,6 +12,7 @@
 
 ### Bug Fixes
 
+-   Navigation Link, Navigation Submenu: Don't render links to categories, tags and other terms that have been deleted, as is already done for deleted posts and pages ([#88354](https://github.com/WordPress/gutenberg/pull/88354)).
 -   Query Pagination: Add missing `attributes` and `supports` to the wrapper `div` deprecation so migrated blocks preserve them ([#88300](https://github.com/WordPress/gutenberg/pull/88300)).
 -   Post Date: Return migrated attributes for other `displayType` values in the `v2` deprecation while preserving `anchor` and empty `datetime` attributes ([#88294](https://github.com/WordPress/gutenberg/pull/88294)).
 -   Site Logo: Reset block settings and remove media when choosing "Reset all" in the Settings and Media panels ([#88289](https://github.com/WordPress/gutenberg/pull/88289)).

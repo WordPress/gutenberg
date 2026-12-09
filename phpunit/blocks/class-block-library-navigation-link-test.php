@@ -344,6 +344,20 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 		$this->assertSame( '', $rendered_after_delete );
 	}
 
+	public function test_returns_empty_when_taxonomy_is_unregistered() {
+		register_taxonomy( 'cat-coat', 'post', array( 'public' => true ) );
+		$term_id = self::factory()->term->create(
+			array(
+				'taxonomy' => 'cat-coat',
+				'name'     => 'Tabby',
+			)
+		);
+		unregister_taxonomy( 'cat-coat' );
+		clean_term_cache( $term_id );
+
+		$this->assertSame( '', $this->render_term_link( 'Tabby', 'cat_coat', $term_id, array( 'kind' => 'taxonomy' ) ) );
+	}
+
 	/**
 	 * Renders a navigation link that points at a term.
 	 *

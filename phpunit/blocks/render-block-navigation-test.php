@@ -138,6 +138,40 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Terms linked from a menu should be fetched in one query, not one per link.
+	 */
+	public function test_primes_term_caches_for_linked_terms() {
+		$category_id   = self::factory()->category->create();
+		$tag_id        = self::factory()->tag->create();
+		$navigation_id = self::factory()->post->create(
+			array(
+				'post_type'    => 'wp_navigation',
+				'post_status'  => 'publish',
+				'post_content' =>
+					'<!-- wp:navigation-link {"label":"Category","type":"category","kind":"taxonomy","id":' . $category_id . ',"url":"https://example.com/"} /-->' .
+					'<!-- wp:navigation-link {"label":"Tag","type":"tag","kind":"taxonomy","id":' . $tag_id . ',"url":"https://example.com/"} /-->',
+			)
+		);
+		wp_cache_delete( $category_id, 'terms' );
+		wp_cache_delete( $tag_id, 'terms' );
+
+		$term_queries = array();
+		$record_query = static function ( $query ) use ( &$term_queries ) {
+			if ( str_contains( $query, 'term_id IN' ) ) {
+				$term_queries[] = $query;
+			}
+			return $query;
+		};
+		add_filter( 'query', $record_query );
+		do_blocks( '<!-- wp:navigation {"overlayMenu":"never","ref":' . $navigation_id . '} /-->' );
+		remove_filter( 'query', $record_query );
+
+		$this->assertCount( 1, $term_queries );
+		$this->assertNotFalse( wp_cache_get( $category_id, 'terms' ) );
+		$this->assertNotFalse( wp_cache_get( $tag_id, 'terms' ) );
+	}
+
+	/**
 	 * @covers gutenberg_block_core_navigation_block_tree_has_block_type
 	 */
 	public function test_block_core_navigation_block_contains_core_navigation() {

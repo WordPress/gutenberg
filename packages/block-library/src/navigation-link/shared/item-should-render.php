@@ -47,13 +47,17 @@ function block_core_shared_navigation_item_should_render( $attributes, $block ) 
 	}
 
 	/*
-	 * Don't render the block's subtree if the term it links to does not exist.
+	 * Don't render the block's subtree if the term it links to does not exist,
+	 * or its taxonomy is no longer registered, as the archive would be a 404.
 	 * Term IDs are unique across taxonomies, so the term is looked up by ID
-	 * alone. A term ID still shared by several taxonomies gives a WP_Error,
-	 * not null, and the link keeps rendering.
+	 * alone. A term ID still shared by several taxonomies gives a different
+	 * WP_Error, and the link keeps rendering.
 	 */
-	if ( $is_taxonomy && $navigation_link_has_id && null === get_term( $attributes['id'] ) ) {
-		return false;
+	if ( $is_taxonomy && $navigation_link_has_id ) {
+		$term = get_term( $attributes['id'] );
+		if ( null === $term || ( is_wp_error( $term ) && 'invalid_taxonomy' === $term->get_error_code() ) ) {
+			return false;
+		}
 	}
 
 	return true;
