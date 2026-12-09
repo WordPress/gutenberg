@@ -8,7 +8,7 @@ export default {
 		fileURLToPath( import.meta.resolve( m ) )
 	),
 	/*
-	 * `@stylistic/stylelint-plugin` checks SCSS only with the rules in its `scss` namespace, so the stylistic rules are configured again as `@stylistic/scss/*`. The SCSS preset parses every file with `postcss-scss`, plain CSS included, so these copies check all of them. The `@stylistic/*` rules inherited from the Stylistic preset are turned off, so that turning off a `@stylistic/scss/*` rule does not hand the file back to its `@stylistic/*` copy.
+	 * `@stylistic/stylelint-plugin` checks SCSS only with the rules in its `scss` namespace, so the stylistic rules are configured again as `@stylistic/scss/*`. The SCSS preset parses every file with `postcss-scss`, plain CSS included, so these copies check all of them. The `@stylistic/*` rules inherited from the Stylistic preset are turned off. They don't read files parsed with `postcss-scss`, and one left on would report that once per file as soon as its `@stylistic/scss/*` copy is turned off.
 	 */
 	rules: {
 		...defineStylistic( {
