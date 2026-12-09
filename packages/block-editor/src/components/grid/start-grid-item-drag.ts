@@ -1,11 +1,6 @@
+import { blockDragOffsets } from '../block-draggable/drag-offset';
+import { getLayoutFrame, getLayoutRect, toLayoutPoint } from '../../utils/dom';
 import type { ChildDragOptions } from '../../layouts/types';
-
-/**
- * The drag data type that marks a drag started from a grid item's drag handle.
- * Drag data can only be read on drop, but its types can be read while
- * dragging. Types are lowercase.
- */
-const HANDLE_DRAG_TYPE = 'wp-grid-item-handle';
 
 /**
  * The class of a grid's drop layer, which takes the drags over that grid.
@@ -32,18 +27,6 @@ export type GridItemPointerDragListener = (
 ) => void;
 
 /**
- * Whether a drag event belongs to a drag started from a grid item's drag
- * handle, rather than from the block's body or anywhere else.
- *
- * @param event A drag event.
- *
- * @return Whether the drag started from a drag handle.
- */
-export function isGridItemHandleDrag( event: DragEvent ) {
-	return !! event.dataTransfer?.types?.includes( HANDLE_DRAG_TYPE );
-}
-
-/**
  * Starts dragging a block of a manual placement grid, from its body or from
  * its drag handle. The grid shows the cells the block will land in, so the
  * block stays in place, dimmed, instead of following the pointer, and the
@@ -56,8 +39,69 @@ export function isGridItemHandleDrag( event: DragEvent ) {
  * @param options.blockElement        The block's element in the canvas.
  * @param options.startDraggingBlocks Marks blocks as being dragged.
  * @param options.stopDraggingBlocks  Marks the drag as over.
- * @param options.isHandle            Whether the drag starts from the drag handle.
  */
+/**
+ * Gets the offsets between the pointer and the top corners of the area a
+ * block takes up in its grid, in its document's viewport coordinates. The
+ * area is the block's place in the layout, whatever transform paints the
+ * block or the grid elsewhere, so the block lands by the cells it takes up.
+ *
+ * A block dragged by its drag handle is grabbed outside it, in the editor
+ * around the canvas, and keeps the same offsets, so that it doesn't jump when
+ * the drag starts.
+ *
+ * @param blockElement  The block's element in the canvas.
+ * @param event         The event that starts the drag, on the block or on
+ *                      its drag handle.
+ * @param event.clientX
+ * @param event.clientY
+ * @param event.target
+ *
+ * @return The offsets from the top-left and top-right corners.
+ */
+function getGridItemDragOffsets(
+	blockElement: HTMLElement,
+	{
+		clientX,
+		clientY,
+		target,
+	}: Pick< MouseEvent, 'clientX' | 'clientY' | 'target' >
+) {
+	// A position in the editor around the canvas is converted to the canvas.
+	const canvasFrame = blockElement.ownerDocument.defaultView?.frameElement as
+		HTMLElement | null | undefined;
+	if (
+		canvasFrame &&
+		( target as Node | null )?.ownerDocument === canvasFrame.ownerDocument
+	) {
+		const frameRect = canvasFrame.getBoundingClientRect();
+		clientX =
+			( ( clientX - frameRect.left ) * canvasFrame.offsetWidth ) /
+				frameRect.width -
+			canvasFrame.clientLeft;
+		clientY =
+			( ( clientY - frameRect.top ) * canvasFrame.offsetHeight ) /
+				frameRect.height -
+			canvasFrame.clientTop;
+	}
+	const frame = getLayoutFrame( blockElement.parentElement );
+	const rect = getLayoutRect( blockElement, frame );
+	const pointer = toLayoutPoint( frame, clientX, clientY );
+	const offsetFromCorner = ( cornerX: number ) => {
+		const vector = {
+			x: pointer.x - cornerX,
+			y: pointer.y - rect.top,
+			w: 0,
+		};
+		const { x, y } = frame?.transformPoint( vector ) ?? vector;
+		return { x, y };
+	};
+	return {
+		topLeft: offsetFromCorner( rect.left ),
+		topRight: offsetFromCorner( rect.right ),
+	};
+}
+
 export function startGridItemDrag(
 	event: DragEvent,
 	{
@@ -66,11 +110,7 @@ export function startGridItemDrag(
 		blockElement,
 		startDraggingBlocks,
 		stopDraggingBlocks,
-		isHandle = false,
-	}: ChildDragOptions & {
-		/** Whether the drag starts from the drag handle. */
-		isHandle?: boolean;
-	}
+	}: ChildDragOptions
 ) {
 	// A `dragstart` event always has drag data, and starts on the block or
 	// on its handle.
@@ -87,9 +127,6 @@ export function startGridItemDrag(
 			srcRootClientId: rootClientId,
 		} )
 	);
-	if ( isHandle ) {
-		dataTransfer.setData( HANDLE_DRAG_TYPE, '1' );
-	}
 
 	// The canvas, and the editor around it when the drag starts on a handle
 	// there.
@@ -105,6 +142,13 @@ export function startGridItemDrag(
 	dragElement.style.visibility = 'hidden';
 	sourceDocument.body.appendChild( dragElement );
 	dataTransfer.setDragImage( dragElement, 0, 0 );
+
+	// The grid snaps the block's corner to its cells, keeping the point where
+	// the block was grabbed under the pointer.
+	blockDragOffsets.set(
+		blockElement,
+		getGridItemDragOffsets( blockElement, event )
+	);
 
 	const originalOpacity = blockElement.style.opacity;
 	blockElement.style.opacity = '0.5';
@@ -139,6 +183,7 @@ export function startGridItemDrag(
 			endTarget.removeEventListener( 'dragend', endGridDrag );
 			endTarget.removeEventListener( 'drop', endGridDrag );
 		}
+		blockDragOffsets.delete( blockElement );
 		blockElement.style.opacity = originalOpacity;
 		dragElement.remove();
 		stopDraggingBlocks();
@@ -214,6 +259,12 @@ export function startGridItemPointerDrag(
 	event.preventDefault();
 	const { ownerDocument } = handle;
 
+	// The block keeps its offset from the touch, as it does from a mouse.
+	blockDragOffsets.set(
+		blockElement,
+		getGridItemDragOffsets( blockElement, event )
+	);
+
 	const originalOpacity = blockElement.style.opacity;
 	let isStarted = false;
 
@@ -253,6 +304,7 @@ export function startGridItemPointerDrag(
 		ownerDocument.removeEventListener( 'pointermove', onPointerMove );
 		ownerDocument.removeEventListener( 'pointerup', end );
 		ownerDocument.removeEventListener( 'pointercancel', end );
+		blockDragOffsets.delete( blockElement );
 		if ( ! isStarted ) {
 			return;
 		}
