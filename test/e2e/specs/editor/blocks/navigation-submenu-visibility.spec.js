@@ -310,6 +310,18 @@ test.describe( 'Navigation block - Submenu Display', () => {
 				.click();
 		} );
 
+		await test.step( 'A selected submenu has no dropdown minimum width in the canvas', async () => {
+			const submenuBlock = editor.canvas
+				.getByRole( 'document', { name: 'Block: Submenu' } )
+				.first();
+			await submenuBlock.click();
+			await expect(
+				submenuBlock.locator(
+					'.wp-block-navigation__submenu-container'
+				)
+			).toHaveCSS( 'min-width', '0px' );
+		} );
+
 		await test.step( 'Submenus push the items after them down and stay open', async () => {
 			const postId = await editor.publishPost();
 			await page.goto( `/?p=${ postId }` );
@@ -345,6 +357,25 @@ test.describe( 'Navigation block - Submenu Display', () => {
 			await expect(
 				navigation.getByRole( 'link', { name: 'Team' } )
 			).toBeHidden();
+		} );
+
+		await test.step( 'Submenus are laid out like the rest of the menu, not like a dropdown', async () => {
+			const navigation = page.getByRole( 'navigation' );
+			await navigation.getByRole( 'button', { name: 'About' } ).click();
+
+			const teamLink = navigation.getByRole( 'link', { name: 'Team' } );
+			await expect( teamLink ).toBeVisible();
+
+			// No dropdown minimum width, which would overflow a narrow column,
+			// and no dropdown padding around the items.
+			await expect(
+				navigation
+					.locator( '.wp-block-navigation__submenu-container' )
+					.filter( {
+						has: page.getByRole( 'link', { name: 'Team' } ),
+					} )
+			).toHaveCSS( 'min-width', '0px' );
+			await expect( teamLink ).toHaveCSS( 'padding', '0px' );
 		} );
 	} );
 
