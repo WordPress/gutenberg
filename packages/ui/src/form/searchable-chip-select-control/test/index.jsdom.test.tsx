@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createRef } from '@wordpress/element';
 import { SearchableChipSelectControl } from '../index';
 
@@ -72,5 +73,28 @@ describe( 'SearchableChipSelectControl', () => {
 		expect(
 			screen.getByRole( 'toolbar', { name: 'Selected items' } )
 		).toBeVisible();
+	} );
+
+	it( 'uses a custom positioner', async () => {
+		const user = userEvent.setup();
+
+		render(
+			<SearchableChipSelectControl
+				label="Fruits"
+				items={ mockItems }
+				positioner={
+					<SearchableChipSelectControl.Positioner data-testid="custom-positioner" />
+				}
+			/>
+		);
+
+		await user.click( screen.getByRole( 'combobox', { name: 'Fruits' } ) );
+
+		const option = await screen.findByRole( 'option', {
+			name: 'Apple',
+		} );
+		expect( screen.getByTestId( 'custom-positioner' ) ).toContainElement(
+			option
+		);
 	} );
 } );

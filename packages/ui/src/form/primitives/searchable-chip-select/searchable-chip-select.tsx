@@ -55,6 +55,7 @@ export const SearchableChipSelect = forwardRef<
 		chipsContent,
 		searchPlaceholder = __( 'Search' ),
 		popupWidth,
+		positioner,
 		showClearButton = true,
 		clearButtonLabel = __( 'Clear all' ),
 		'aria-label': ariaLabel,
@@ -181,7 +182,7 @@ export const SearchableChipSelect = forwardRef<
 				</Combobox.Value>
 			</Combobox.InputGroup>
 
-			<Combobox.Popup width={ popupWidth }>
+			<Combobox.Popup width={ popupWidth } positioner={ positioner }>
 				<SearchableResults
 					emptyContent={ emptyContent }
 					statusContent={ statusContent }

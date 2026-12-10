@@ -466,6 +466,23 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 				openOnInputClick={ false }
 				// Terms are searched through the REST API.
 				filter={ null }
+				// The suggestion list always opens below the field. The
+				// field grows as tags are added, so when the list is allowed
+				// to flip it jumps above the field after the first tag and
+				// covers the field's label (see #88385). Keep the bottom
+				// side and shift the list within the viewport instead of
+				// flipping; the popup already caps its height to the
+				// available space and scrolls, so a shorter list below the
+				// field is preferable to one that flips above it.
+				positioner={
+					<SearchableChipSelectControl.Positioner
+						side="bottom"
+						collisionAvoidance={ {
+							side: 'shift',
+							fallbackAxisSide: 'none',
+						} }
+					/>
+				}
 				label={ newTermLabel }
 				description={ __( 'Separate with commas or the Enter key.' ) }
 				items={ items }

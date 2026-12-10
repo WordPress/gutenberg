@@ -7,6 +7,7 @@ import { Group } from '../combobox/group';
 import { GroupLabel } from '../combobox/group-label';
 import { Separator } from '../combobox/separator';
 import { Collection } from '../combobox/collection';
+import { Positioner } from '../combobox/positioner';
 import { useFilteredItems } from '../combobox/use-filtered-items';
 import { SearchableChipSelect as _SearchableChipSelect } from './searchable-chip-select';
 
@@ -16,6 +17,7 @@ ItemDescription.displayName = 'SearchableChipSelect.ItemDescription';
 ChipWithRemove.displayName = 'SearchableChipSelect.ChipWithRemove';
 Group.displayName = 'SearchableChipSelect.Group';
 GroupLabel.displayName = 'SearchableChipSelect.GroupLabel';
+Positioner.displayName = 'SearchableChipSelect.Positioner';
 
 /**
  * A low-level primitive for a searchable multi-selection field with chips, with
@@ -32,5 +34,6 @@ export const SearchableChipSelect = Object.assign( _SearchableChipSelect, {
 	GroupLabel,
 	Separator,
 	Collection,
+	Positioner,
 	useFilteredItems,
 } );

@@ -9,6 +9,7 @@
 
 ### Bug Fixes
 
+-   Tags field: Always open the suggestion list below the field instead of flipping above it, where it covers the field label ([#88388](https://github.com/WordPress/gutenberg/pull/88388)).
 -   Preview menu: Allow turning responsive styles on or off when Desktop is selected ([#87932](https://github.com/WordPress/gutenberg/pull/87932)).
 -   `mediaUpload`: Call the `onSuccess` callback once all uploads in a batch settle, instead of forwarding the unsupported option to `uploadMedia()` ([#88292](https://github.com/WordPress/gutenberg/pull/88292)).
 -   Site editor Styles panel: Keep previewing the selected revision after a reload, and after the Style Book is turned off ([#88232](https://github.com/WordPress/gutenberg/pull/88232)).

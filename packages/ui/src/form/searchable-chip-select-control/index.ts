@@ -8,6 +8,7 @@ import { ItemDescription } from '../primitives/combobox/item-description';
 import { ItemLabel } from '../primitives/combobox/item-label';
 import { ChipWithRemove } from '../primitives/combobox/chip-with-remove';
 import { Collection } from '../primitives/combobox/collection';
+import { Positioner } from '../primitives/combobox/positioner';
 import { useFilteredItems } from '../primitives/combobox/use-filtered-items';
 
 /**
@@ -26,6 +27,7 @@ export const SearchableChipSelectControl = Object.assign(
 		LoadingIndicator,
 		ChipWithRemove,
 		Collection,
+		Positioner,
 		useFilteredItems,
 	}
 );
