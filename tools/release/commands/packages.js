@@ -1325,18 +1325,22 @@ async function isNpmReleaseGitMetadataPublished(
  *
  * @param {Object}   options                         Options.
  * @param {string}   options.gitWorkingDirectoryPath Git working directory path.
+ * @param {boolean}  [options.legacyPeerDeps]        Whether to install with `--legacy-peer-deps`.
  * @param {Object}   deps                            Dependencies.
  * @param {Function} deps.commandFn                  Command runner.
  */
 async function installNpmReleaseDependencies(
-	{ gitWorkingDirectoryPath },
+	{ gitWorkingDirectoryPath, legacyPeerDeps = false },
 	deps = {}
 ) {
 	const { commandFn = runNpm } = deps;
 	log( '>> Installing npm packages.' );
-	await commandFn( [ 'ci' ], {
-		cwd: gitWorkingDirectoryPath,
-	} );
+	await commandFn(
+		[ 'ci', ...( legacyPeerDeps ? [ '--legacy-peer-deps' ] : [] ) ],
+		{
+			cwd: gitWorkingDirectoryPath,
+		}
+	);
 
 	log( '>> Current npm user:' );
 	await commandFn( [ 'whoami' ], {
@@ -1497,7 +1501,15 @@ async function resumePreparedNpmRelease( config, deps = {} ) {
 				git,
 			}
 		);
-		await installNpmReleaseDependencies( config, { commandFn } );
+		// The prepared commit of a `next` release has a lockfile that lerna
+		// wrote with `--legacy-peer-deps`, and `npm ci` needs the same flag.
+		await installNpmReleaseDependencies(
+			{
+				gitWorkingDirectoryPath,
+				legacyPeerDeps: releaseType === 'next',
+			},
+			{ commandFn }
+		);
 		await publishVersionedPackagesToNpmFn( {
 			distTag,
 			gitWorkingDirectoryPath,
