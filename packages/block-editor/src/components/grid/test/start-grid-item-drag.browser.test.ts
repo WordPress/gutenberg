@@ -1,12 +1,18 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { startGridItemDrag } from '../start-grid-item-drag';
 import { blockDragOffsets } from '../../block-draggable/drag-offset';
 
 function setUp() {
 	const blockElement = document.createElement( 'div' );
+	Object.assign( blockElement.style, {
+		position: 'fixed',
+		left: '100px',
+		top: '50px',
+		width: '200px',
+		height: '80px',
+		margin: '0',
+	} );
 	document.body.append( blockElement );
-	blockElement.getBoundingClientRect = () =>
-		new window.DOMRect( 100, 50, 200, 80 );
 	const dataTransfer = {
 		clearData: vi.fn(),
 		setData: vi.fn(),
@@ -37,6 +43,10 @@ function setUp() {
 }
 
 describe( 'startGridItemDrag', () => {
+	afterEach( () => {
+		document.body.replaceChildren();
+	} );
+
 	it( 'sets the dragged block as the drag data', () => {
 		const { dataTransfer } = setUp();
 		expect( dataTransfer.setData ).toHaveBeenCalledWith(

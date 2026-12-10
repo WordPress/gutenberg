@@ -156,10 +156,14 @@ export interface GridVisualizerCellProps {
 	lineStyle?: 'color' | 'contrasting' | 'none';
 	/** The cell's content. */
 	children?: ReactNode;
+	/** The cell's column. */
+	column?: number;
+	/** The cell's row. */
+	row?: number;
 }
 
 /**
- * A cell of a manual grid.
+ * An appender's position in a manual grid.
  */
 export interface GridVisualizerCellPosition {
 	column: number;
@@ -196,40 +200,15 @@ export interface GridItemMeasurements {
 }
 
 /**
- * The cells the blocks dragged over a manual grid would land in.
+ * What a manual grid shows while blocks are dragged over it.
  */
-export interface GridDropTarget {
-	/** Client ID of the first dragged block. */
-	srcClientId: string;
-	/** The dragged blocks and their placements. */
-	items: ( GridDropBlock & GridDropPlacement )[];
-	/** Client ID of the block the dragged blocks come from. */
-	sourceRootClientId: string | null;
-	/** The cells the first block would land in. */
-	landing: GridRect;
-	/** The first block's landing cells in pixels. */
-	landingPixelRect: GridPixelRect;
-	/** The landing cells of the other blocks of a selection, in pixels. */
-	otherLandingPixelRects: GridPixelRect[];
-	/** The parts of the landing cells other blocks take up, in pixels. */
-	overlaps: GridPixelRect[];
-	/** The alignment guides to show for the landing cells. */
+export interface GridDropPreview {
+	/** The cells each dragged block would land in. */
+	items: GridDropPlacement[];
+	/** The cells where the landing blocks would cover other blocks. */
+	overlaps: GridRect[];
+	/** The alignment guides for where the first block would land. */
 	guides: AlignmentGuide[];
-}
-
-export interface GridVisualizerDropLayerProps {
-	/** Client ID of the grid block. */
-	gridClientId: string;
-	/** The grid element in the canvas. */
-	gridElement: Element;
-	/** Grid info, from `getGridInfo`. */
-	gridInfo: GridInfo;
-	/** Called with the drop target, or null. */
-	setDropTarget: ( target: GridDropTarget | null ) => void;
-}
-
-export interface GridDropIndicatorProps {
-	dropTarget: GridDropTarget;
 }
 
 /**
@@ -254,4 +233,5 @@ export interface AutoGridVisualizerProps {
 export interface ManualGridVisualizerProps extends AutoGridVisualizerProps {
 	gridClientId: string;
 	gridElement: Element;
+	isDragging: boolean;
 }

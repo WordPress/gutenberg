@@ -11,6 +11,10 @@
 -   Add [`@wordpress/i18n-no-html-wrapped-strings`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/eslint-plugin/docs/rules/i18n-no-html-wrapped-strings.md) to the recommended i18n ruleset as a warning. It reports translatable strings wrapped in a single HTML element without attributes, such as `'<strong>Warning</strong>'` ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
 -   Add [`@wordpress/i18n-no-concatenation`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/eslint-plugin/docs/rules/i18n-no-concatenation.md) to the recommended i18n ruleset as a warning. It reports translated strings combined with other text, such as `__( 'Hello' ) + name` or `{ __( 'Read' ) } <a>{ __( 'more' ) }</a>` ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
 
+### Enhancements
+
+-   `use-recommended-components`: Allow `Item` from `@wordpress/ui` with the `allowUseWithCaution` option ([#86676](https://github.com/WordPress/gutenberg/pull/86676)).
+
 ### Bug Fixes
 
 -   `i18n-translator-comments`, `i18n-plural-placeholder`, `i18n-no-placeholders-only`: Find placeholders the same way as `sprintf`, so that `%%%s` contains a placeholder and `% %` is an escaped percent sign. `i18n-no-placeholders-only` no longer fails on a non-string argument, such as `__( 1 )` ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
