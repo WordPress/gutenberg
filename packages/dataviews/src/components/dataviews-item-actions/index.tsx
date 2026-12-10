@@ -1,5 +1,5 @@
 import type { MouseEventHandler } from 'react';
-import { Button, Modal } from '@wordpress/components';
+import { Button as WCButton, Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useMemo, useState } from '@wordpress/element';
 import { moreVertical } from '@wordpress/icons';
@@ -63,7 +63,7 @@ function ButtonTrigger< Item >( {
 }: ActionTriggerProps< Item > ) {
 	const label = getActionLabel( action, items );
 	return (
-		<Button
+		<WCButton
 			disabled={ !! action.disabled }
 			accessibleWhenDisabled
 			size="compact"
@@ -72,7 +72,7 @@ function ButtonTrigger< Item >( {
 			aria-haspopup={ 'RenderModal' in action ? 'dialog' : undefined }
 		>
 			{ label }
-		</Button>
+		</WCButton>
 	);
 }
 
@@ -245,7 +245,7 @@ function CompactItemActions< Item >( {
 				<Menu.Trigger
 					disabled={ ! actions.length }
 					render={
-						<Button
+						<WCButton
 							size={ isSmall ? 'small' : 'compact' }
 							icon={ moreVertical }
 							label={ __( 'Actions' ) }

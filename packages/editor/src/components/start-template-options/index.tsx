@@ -1,4 +1,9 @@
-import { Modal, Flex, FlexItem, Button } from '@wordpress/components';
+import {
+	Modal,
+	Flex,
+	FlexItem,
+	Button as WCButton,
+} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useState, useMemo, useEffect } from '@wordpress/element';
 import { __experimentalBlockPatternsList as BlockPatternsList } from '@wordpress/block-editor';
@@ -155,8 +160,6 @@ function StartModal( {
 		<Modal
 			className="editor-start-template-options__modal"
 			title={ __( 'Choose a pattern' ) }
-			// @ts-expect-error Bug: `Modal` has no `closeLabel` prop, it is `closeButtonLabel`.
-			closeLabel={ __( 'Cancel' ) }
 			focusOnMount="firstElement"
 			onRequestClose={ onClose }
 			isFullScreen
@@ -176,13 +179,13 @@ function StartModal( {
 				expanded={ false }
 			>
 				<FlexItem>
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ onClose }
 					>
 						{ __( 'Skip' ) }
-					</Button>
+					</WCButton>
 				</FlexItem>
 			</Flex>
 		</Modal>
