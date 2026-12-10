@@ -235,7 +235,7 @@ export interface View {
 export interface State {
 	views: Record< string, View >;
 	/**
-	 * Whether the rail is shown. It starts hidden on every visit.
+	 * Whether the rail stays on screen. It does at the start of every visit.
 	 */
 	isRailOpen: boolean;
 	/**

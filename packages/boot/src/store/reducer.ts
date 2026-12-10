@@ -3,7 +3,7 @@ import type { State } from './types';
 
 const initialState: State = {
 	views: {},
-	isRailOpen: false,
+	isRailOpen: true,
 	openViewId: null,
 	menuItems: {},
 	routes: [],
@@ -53,15 +53,6 @@ export function reducer( state: State = initialState, action: Action ): State {
 			return {
 				...state,
 				isRailOpen: action.isOpen,
-				// A view's panel opens from the rail, so it closes with it.
-				openViewId: action.isOpen ? state.openViewId : null,
-			};
-
-		case 'TOGGLE_RAIL':
-			return {
-				...state,
-				isRailOpen: ! state.isRailOpen,
-				openViewId: state.isRailOpen ? null : state.openViewId,
 			};
 
 		case 'SET_OPEN_VIEW':

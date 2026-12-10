@@ -1,21 +1,20 @@
 /**
- * The id of the rail, which its toggle controls.
+ * The id of the rail, for the controls that say they show and hide it.
  */
 export const RAIL_ID = 'boot-site-rail';
 
 /**
- * The id of the button that shows and hides the rail from the editor header,
- * on a page without an admin bar.
+ * The id of the button that opens the site editor's menu: the admin bar's, or
+ * the editor header's on a page without an admin bar.
  */
-export const HEADER_TOGGLE_ID = 'boot-site-rail-toggle';
+export const MENU_TRIGGER_ID = 'boot-site-rail-menu';
 
 /**
- * The id of the rail item that opens a view, so focus can return to it when
- * the view's panel closes.
+ * Returns the id of a view's item in the rail, so focus can return to it.
  *
  * @param viewId The view's id.
- * @return The id of its rail item.
+ * @return The item's id.
  */
 export function getViewItemId( viewId: string ) {
-	return `${ RAIL_ID }-view-${ viewId }`;
+	return `boot-site-rail-view-${ viewId }`;
 }

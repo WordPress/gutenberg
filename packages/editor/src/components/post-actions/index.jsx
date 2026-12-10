@@ -12,7 +12,21 @@ import {
 import { unlock } from '../../lock-unlock';
 import { usePostActions } from './actions';
 
-export default function PostActions( { postType, postId, onActionPerformed } ) {
+/**
+ * A menu of the actions that apply to a document.
+ *
+ * @param {Object}                                         props                     Component props.
+ * @param {string}                                         props.postType            The document's post type.
+ * @param {string|number}                                  props.postId              The document's id.
+ * @param {( actionId: string, items: unknown[] ) => void} [props.onActionPerformed] Called when an action is performed.
+ * @param {import('react').ReactElement}                   [props.toggle]            The button that opens the menu, for a caller that draws its own.
+ */
+export default function PostActions( {
+	postType,
+	postId,
+	onActionPerformed,
+	toggle,
+} ) {
 	const [ activeModalAction, setActiveModalAction ] = useState( null );
 
 	const { item, permissions } = useSelect(
@@ -52,13 +66,15 @@ export default function PostActions( { postType, postId, onActionPerformed } ) {
 				<Menu.Trigger
 					disabled={ ! actions.length }
 					render={
-						<Button
-							size="small"
-							icon={ moreVertical }
-							label={ __( 'Actions' ) }
-							accessibleWhenDisabled
-							className="editor-all-actions-button"
-						/>
+						toggle ?? (
+							<Button
+								size="small"
+								icon={ moreVertical }
+								label={ __( 'Actions' ) }
+								accessibleWhenDisabled
+								className="editor-all-actions-button"
+							/>
+						)
 					}
 				/>
 				<Menu.Popup

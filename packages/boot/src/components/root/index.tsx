@@ -11,8 +11,6 @@ import {
 } from '@wordpress/components';
 import { menu } from '@wordpress/icons';
 import { useState, useEffect, useMemo } from '@wordpress/element';
-import { useSelect } from '@wordpress/data';
-import { store as preferencesStore } from '@wordpress/preferences';
 import { __, isRTL } from '@wordpress/i18n';
 import { Page, getAdminThemeColors } from '@wordpress/admin-ui';
 import { Tooltip } from '@wordpress/ui';
@@ -20,6 +18,8 @@ import { ThemeProvider } from '@wordpress/theme';
 import Sidebar from '../sidebar';
 import { useRail } from '../rail';
 import SiteRail from '../site-rail';
+import { AdminBarMenu } from '../site-rail/menu';
+import { RailPanelContext } from '../site-rail/panel-context';
 import SavePanel from '../save-panel';
 import CanvasRenderer from '../canvas-renderer';
 import ErrorBoundary from '../error-boundary';
@@ -42,24 +42,22 @@ export default function Root() {
 	const routeCanvas = ( currentMatch?.loaderData as any )?.canvas as
 		CanvasData | null | undefined;
 	/*
-	 * A page that registers views shows them in a rail, in place of the
-	 * navigation sidebar. The rail's views open inside the editor, so the
-	 * canvas always holds the full editor rather than a preview to click
-	 * through.
+	 * A page that registers views shows them as sections in a rail, in place
+	 * of the navigation sidebar. The canvas always holds the full editor
+	 * rather than a preview to click through; the editor itself steps back
+	 * to a preview while a section is open beside it.
 	 */
 	const rail = useRail();
 	const hasRail = !! rail;
-	// Distraction-free mode hides the admin bar, and the rail with it.
-	const isDistractionFree = useSelect(
-		( select ) =>
-			!! select( preferencesStore ).get( 'core', 'distractionFree' ),
-		[]
-	);
-	const isRailShown = !! rail?.isOpen && ! isDistractionFree;
 	const canvas =
 		hasRail && routeCanvas
 			? { ...routeCanvas, isPreview: false }
 			: routeCanvas;
+	// The sections open beside the editor, and need it to draw themselves.
+	const hasEditor = !! canvas || canvas === null;
+	const isRailShown = !! rail?.isShown;
+	const isRailPanelShown = !! rail?.openViewId && hasEditor;
+	const [ railPanel, setRailPanel ] = useState< HTMLElement | null >( null );
 	const routeContentModule = ( currentMatch?.loaderData as any )
 		?.routeContentModule as string | undefined;
 	const isFullScreen = canvas && ! canvas.isPreview;
@@ -96,6 +94,8 @@ export default function Root() {
 									!! canvas || canvas === null,
 								[ styles[ 'has-full-canvas' ] ]: isFullScreen,
 								[ styles[ 'has-site-rail' ] ]: isRailShown,
+								[ styles[ 'has-rail-panel' ] ]:
+									isRailPanelShown,
 							} ) }
 						>
 							<UnsavedChangesWarning />
@@ -200,61 +200,80 @@ export default function Root() {
 									</div>
 								) }
 							{ rail && (
-								<SiteRail
+								<AdminBarMenu
 									rail={ rail }
-									isShown={ isRailShown }
-									hasEditor={ !! canvas || canvas === null }
+									hasEditor={ hasEditor }
 								/>
 							) }
-							<div className={ styles.surfaces }>
+							{ rail && isRailShown && (
+								<SiteRail
+									rail={ rail }
+									hasEditor={ hasEditor }
+								/>
+							) }
+							{ rail && (
 								<ThemeProvider color={ CONTENT_COLOR }>
-									<Outlet />
-									{ /* Render Canvas in Root to prevent remounting on route changes */ }
-									{ ( canvas || canvas === null ) && (
-										<div
-											className={ clsx( styles.canvas, {
-												[ styles[
-													'has-mobile-drawer'
-												] ]:
-													canvas?.isPreview &&
-													isMobileViewport,
-											} ) }
-										>
-											{ canvas?.isPreview &&
-												isMobileViewport && (
-													<div
-														className={
-															styles[
-																'mobile-sidebar-drawer'
-															]
-														}
-													>
-														<Button
-															icon={ menu }
-															onClick={ () =>
-																setIsMobileSidebarOpen(
-																	true
-																)
-															}
-															label={ __(
-																'Open navigation panel'
-															) }
-															size="compact"
-														/>
-													</div>
-												) }
-											<ErrorBoundary>
-												<CanvasRenderer
-													canvas={ canvas }
-													routeContentModule={
-														routeContentModule
-													}
-												/>
-											</ErrorBoundary>
-										</div>
-									) }
+									<div
+										ref={ setRailPanel }
+										className={ styles[ 'rail-panel' ] }
+										hidden={ ! isRailPanelShown }
+									/>
 								</ThemeProvider>
-							</div>
+							) }
+							<RailPanelContext.Provider value={ railPanel }>
+								<div className={ styles.surfaces }>
+									<ThemeProvider color={ CONTENT_COLOR }>
+										<Outlet />
+										{ /* Render Canvas in Root to prevent remounting on route changes */ }
+										{ ( canvas || canvas === null ) && (
+											<div
+												className={ clsx(
+													styles.canvas,
+													{
+														[ styles[
+															'has-mobile-drawer'
+														] ]:
+															canvas?.isPreview &&
+															isMobileViewport,
+													}
+												) }
+											>
+												{ canvas?.isPreview &&
+													isMobileViewport && (
+														<div
+															className={
+																styles[
+																	'mobile-sidebar-drawer'
+																]
+															}
+														>
+															<Button
+																icon={ menu }
+																onClick={ () =>
+																	setIsMobileSidebarOpen(
+																		true
+																	)
+																}
+																label={ __(
+																	'Open navigation panel'
+																) }
+																size="compact"
+															/>
+														</div>
+													) }
+												<ErrorBoundary>
+													<CanvasRenderer
+														canvas={ canvas }
+														routeContentModule={
+															routeContentModule
+														}
+													/>
+												</ErrorBoundary>
+											</div>
+										) }
+									</ThemeProvider>
+								</div>
+							</RailPanelContext.Provider>
 						</div>
 					</ThemeProvider>
 				</ThemeProvider>

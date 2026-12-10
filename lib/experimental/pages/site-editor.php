@@ -54,8 +54,9 @@ function gutenberg_site_editor_register_default_menu_items() {
 add_action( 'site-editor-v2_init', 'gutenberg_site_editor_register_default_menu_items', 5 );
 
 /**
- * Adds the button that shows and hides the site editor's rail at the start of
- * the admin bar, where wp-admin's own menu toggle sits on small screens.
+ * Adds a place for the button that opens the site editor's menu at the start
+ * of the admin bar, where wp-admin's own menu toggle sits on small screens.
+ * The site editor draws the working button there once it has loaded.
  *
  * It has an id of its own so that wp-admin's script for that toggle leaves it
  * to the site editor.
@@ -139,6 +140,10 @@ function gutenberg_site_editor_enable_admin_bar() {
 	}
 }
 
+#wpadminbar #wp-admin-bar-site-editor-rail-toggle > .ab-item {
+	cursor: pointer;
+}
+
 @media screen and (min-width: 783px) {
 	/* As wide as the rail below it, with the icon over the rail's icons. */
 	#wpadminbar #wp-admin-bar-site-editor-rail-toggle > .ab-item {
@@ -160,7 +165,7 @@ function gutenberg_site_editor_enable_admin_bar() {
 	}
 }
 
-/* Distraction-free mode hides the rail, so it hides the button for it. */
+/* Distraction-free mode hides the rail, so it hides the menu button above it. */
 body:has(.editor-editor-interface.is-distraction-free) #wpadminbar li#wp-admin-bar-site-editor-rail-toggle {
 	display: none;
 }
@@ -229,34 +234,6 @@ function gutenberg_site_editor_v2_admin_menu_label( $label ) {
 }
 
 /**
- * Returns a wp-admin menu entry's icon in a form the rail can draw: a
- * Dashicon class, an inline SVG image, or an image URL. Anything else, such
- * as the `none` and `div` placeholders that leave the icon to CSS, is dropped.
- *
- * @param mixed $icon The icon as registered.
- * @return string The icon, or an empty string when it can't be drawn.
- */
-function gutenberg_site_editor_v2_admin_menu_icon( $icon ) {
-	if ( ! is_string( $icon ) ) {
-		return '';
-	}
-
-	if ( str_starts_with( $icon, 'dashicons-' ) ) {
-		return sanitize_html_class( $icon );
-	}
-
-	if ( preg_match( '#^data:image/svg\+xml;base64,[A-Za-z0-9+/=]+$#', $icon ) ) {
-		return $icon;
-	}
-
-	if ( str_starts_with( $icon, 'http://' ) || str_starts_with( $icon, 'https://' ) ) {
-		return esc_url_raw( $icon );
-	}
-
-	return '';
-}
-
-/**
  * Prints wp-admin's menu, as the current user sees it, for the site editor's
  * rail.
  *
@@ -301,7 +278,6 @@ function gutenberg_site_editor_v2_print_admin_menu() {
 		$items[] = array(
 			'type'     => 'item',
 			'label'    => $label,
-			'icon'     => gutenberg_site_editor_v2_admin_menu_icon( $entry[6] ?? '' ),
 			// wp-admin links a top-level entry to its first submenu item.
 			'url'      => $children ? $children[0]['url'] : esc_url_raw( gutenberg_site_editor_v2_admin_menu_url( $entry[2] ) ),
 			'children' => $children,

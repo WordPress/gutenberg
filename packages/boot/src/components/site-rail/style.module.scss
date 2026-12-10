@@ -35,6 +35,12 @@
 	background: var(--wpds-color-stroke-surface-neutral);
 }
 
+// The site editor's menu holds the whole way around the site, so it is as
+// tall as the window allows before it scrolls.
+.menu {
+	max-height: var(--available-height);
+}
+
 // A link in the rail is as square as the icon buttons around it.
 .link {
 	box-sizing: border-box;
@@ -58,11 +64,4 @@
 		background-color: Highlight;
 		color: HighlightText;
 	}
-}
-
-// An icon a plugin registered for its wp-admin section as an image.
-.image {
-	width: variables.$icon-size;
-	height: variables.$icon-size;
-	object-fit: contain;
 }

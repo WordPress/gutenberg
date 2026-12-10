@@ -35,6 +35,17 @@ export interface RailProps {
 	 * to the rail.
 	 */
 	onCloseView?: () => void;
+	/**
+	 * Where the host wants the open view's panel drawn. Without one, the
+	 * panel shows in the editor's secondary sidebar.
+	 */
+	panelContainer?: HTMLElement | null;
+	/**
+	 * Go to the document previewed before, or after, the one that is shown.
+	 * The editor only previews the document while a view is open.
+	 */
+	onBack?: () => void;
+	onForward?: () => void;
 }
 
 /**
@@ -64,28 +75,34 @@ export function RailViewPanel( {
 				}
 			} }
 		>
-			<div className="editor-rail-panel__header">
-				<Text variant="heading-md" render={ <h2 /> }>
-					{ view.label }
-				</Text>
-				<div className="editor-rail-panel__header-actions">
-					{ ViewActions && <ViewActions /> }
-					<IconButton
-						icon={ closeSmall }
-						size="compact"
-						variant="minimal"
-						tone="neutral"
-						label={ sprintf(
-							/* translators: %s: Name of a view, such as Pages. */
-							__( 'Close %s' ),
-							view.label
-						) }
-						onClick={ onClose }
-					/>
+			<div
+				className="editor-rail-panel__region"
+				role="region"
+				aria-label={ view.label }
+			>
+				<div className="editor-rail-panel__header">
+					<Text variant="heading-md" render={ <h2 /> }>
+						{ view.label }
+					</Text>
+					<div className="editor-rail-panel__header-actions">
+						{ ViewActions && <ViewActions /> }
+						<IconButton
+							icon={ closeSmall }
+							size="compact"
+							variant="minimal"
+							tone="neutral"
+							label={ sprintf(
+								/* translators: %s: Name of a view, such as Pages. */
+								__( 'Close %s' ),
+								view.label
+							) }
+							onClick={ onClose }
+						/>
+					</div>
 				</div>
-			</div>
-			<div className="editor-rail-panel__content">
-				<ViewComponent />
+				<div className="editor-rail-panel__content">
+					<ViewComponent />
+				</div>
 			</div>
 		</div>
 	);

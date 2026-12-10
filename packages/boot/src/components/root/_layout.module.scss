@@ -26,6 +26,12 @@
 		body:has(.layout.has-full-canvas) & {
 			min-height: 100vh;
 		}
+
+		// The admin bar stays on screen above the rail and its panel, so
+		// they end where the window does.
+		body:has(.layout.has-full-canvas) &:is(.has-site-rail, .has-rail-panel) {
+			min-height: 0;
+		}
 	}
 }
 
@@ -267,11 +273,50 @@
 	}
 }
 
-// The rail takes the start of the screen, so the canvas starts after it.
-.layout.has-site-rail .canvas,
-.layout.has-site-rail.has-full-canvas .canvas {
-	inset-inline-start: variables.$grid-unit-60;
+// The rail takes the start of the screen, and the open section's panel
+// comes next, so the canvas starts after both.
+.layout.has-site-rail {
+	--wp-boot-rail-width: #{variables.$grid-unit-60};
+}
+
+.layout.has-rail-panel {
+	@include mixins.break-medium {
+		--wp-boot-rail-panel-width: #{variables.$secondary-sidebar-width};
+	}
+}
+
+.layout:is(.has-site-rail, .has-rail-panel) .canvas,
+.layout:is(.has-site-rail, .has-rail-panel).has-full-canvas .canvas {
+	inset-inline-start: calc(var(--wp-boot-rail-width, 0px) + var(--wp-boot-rail-panel-width, 0px));
 	width: auto;
+}
+
+// On a small screen the panel takes the editor's place, and closing it
+// brings the editor back.
+@media (max-width: #{breakpoints.$break-medium}) {
+	.layout.has-rail-panel .surfaces {
+		display: none;
+	}
+}
+
+// The panel of the section that is open, between the rail and the editor.
+// The editor draws the section into it.
+.rail-panel {
+	flex: 1 1 auto;
+	min-width: 0;
+	box-sizing: border-box;
+	height: 100%;
+	overflow: hidden;
+	background: var(--wpds-color-background-surface-neutral-strong);
+	color: var(--wpds-color-foreground-content-neutral);
+	border-inline-end: variables.$border-width solid var(--wpds-color-stroke-surface-neutral);
+	// The canvas is fixed in place, and starts after the panel.
+	position: relative;
+	z-index: 2;
+
+	@include mixins.break-medium {
+		flex: 0 0 variables.$secondary-sidebar-width;
+	}
 }
 
 @media (max-width: #{breakpoints.$break-medium}) {

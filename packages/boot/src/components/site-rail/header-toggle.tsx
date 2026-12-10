@@ -1,11 +1,17 @@
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { menu } from '@wordpress/icons';
+import {
+	// The rail and its menu are built with `@wordpress/ui` throughout.
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	Menu,
+} from '@wordpress/ui';
 import { useRail } from '../rail';
-import { HEADER_TOGGLE_ID, RAIL_ID } from './constants';
+import { MENU_TRIGGER_ID } from './constants';
+import { SiteMenuPopup } from './menu';
 
 /**
- * Shows and hides the rail from the editor header, for a page without an
+ * Opens the site editor's menu from the editor header, for a page without an
  * admin bar to hold the button.
  */
 export default function HeaderToggle() {
@@ -14,14 +20,18 @@ export default function HeaderToggle() {
 		return null;
 	}
 	return (
-		<Button
-			id={ HEADER_TOGGLE_ID }
-			size="compact"
-			icon={ menu }
-			label={ __( 'Menu' ) }
-			aria-expanded={ rail.isOpen }
-			aria-controls={ RAIL_ID }
-			onClick={ rail.onToggle }
-		/>
+		<Menu.Root>
+			<Menu.Trigger
+				render={
+					<Button
+						id={ MENU_TRIGGER_ID }
+						size="compact"
+						icon={ menu }
+						label={ __( 'Menu' ) }
+					/>
+				}
+			/>
+			<SiteMenuPopup rail={ rail } hasEditor />
+		</Menu.Root>
 	);
 }

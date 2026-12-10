@@ -46,17 +46,23 @@
 	right: 0;
 }
 
-.editor-rail-panel {
+.editor-rail-panel__region {
 	display: flex;
 	flex-direction: column;
+	height: 100%;
+}
+
+.editor-rail-panel {
 	height: 100%;
 	background: var(--wpds-color-background-surface-neutral-strong);
 	color: var(--wpds-color-foreground-content-neutral);
 
-	// As wide as the inserter and List View, so the canvas doesn't move when
-	// switching between them.
-	@include break-medium {
-		width: $secondary-sidebar-width;
+	// In the secondary sidebar, as wide as the inserter and List View. In a
+	// place the host keeps for it, as wide as that place.
+	.interface-interface-skeleton__secondary-sidebar & {
+		@include break-medium {
+			width: $secondary-sidebar-width;
+		}
 	}
 }
 
@@ -85,4 +91,56 @@
 	flex: 1;
 	min-height: 0;
 	overflow: auto;
+}
+
+// The header while a section of the host is open and the document is only
+// previewed: Edit and moving between documents at the start, the document
+// in the middle, the preview's size at the end.
+.editor-browse-header {
+	box-sizing: border-box;
+	height: $header-height;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+	align-items: center;
+	gap: $grid-unit-20;
+	padding-inline: $grid-unit-20;
+	background: var(--wpds-color-background-surface-neutral-strong);
+}
+
+.editor-browse-header__start,
+.editor-browse-header__end {
+	display: flex;
+	align-items: center;
+	gap: $grid-unit-05;
+}
+
+.editor-browse-header__end {
+	justify-content: flex-end;
+}
+
+.editor-browse-header__center {
+	display: flex;
+	justify-content: center;
+	min-width: 0;
+}
+
+.editor-browse-header__document.components-button {
+	max-width: 100%;
+	gap: $grid-unit-10;
+}
+
+// A document without actions still shows which document it is.
+.editor-browse-header__document.components-button[aria-disabled="true"] {
+	color: var(--wpds-color-foreground-content-neutral);
+	cursor: default;
+
+	.editor-browse-header__chevron {
+		visibility: hidden;
+	}
+}
+
+.editor-browse-header__title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }

@@ -1,34 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { reducer } from '../reducer';
-import { setIsRailOpen, setOpenView, toggleRail } from '../private-actions';
+import { setIsRailOpen, setOpenView } from '../private-actions';
 
 const initialState = reducer( undefined, { type: '@@INIT' } as any );
 
 describe( 'reducer', () => {
 	describe( 'rail', () => {
-		it( 'starts hidden, with no view open', () => {
-			expect( initialState.isRailOpen ).toBe( false );
+		it( 'starts on screen, with no section open', () => {
+			expect( initialState.isRailOpen ).toBe( true );
 			expect( initialState.openViewId ).toBe( null );
 		} );
 
-		it( 'shows and hides the rail', () => {
-			const shown = reducer( initialState, setIsRailOpen( true ) );
-			expect( shown.isRailOpen ).toBe( true );
-			expect( reducer( shown, setIsRailOpen( false ) ).isRailOpen ).toBe(
-				false
+		it( 'keeps the rail on screen or not, as asked', () => {
+			const hidden = reducer( initialState, setIsRailOpen( false ) );
+			expect( hidden.isRailOpen ).toBe( false );
+			expect( reducer( hidden, setIsRailOpen( true ) ).isRailOpen ).toBe(
+				true
 			);
 		} );
 
-		it( 'toggles from the state it is in, not the one a caller last saw', () => {
-			const once = reducer( initialState, toggleRail() );
-			const twice = reducer( once, toggleRail() );
-			expect( once.isRailOpen ).toBe( true );
-			expect( twice.isRailOpen ).toBe( false );
-		} );
-
-		it( 'opens one view at a time', () => {
-			const shown = reducer( initialState, setIsRailOpen( true ) );
-			const patterns = reducer( shown, setOpenView( 'patterns' ) );
+		it( 'opens one section at a time', () => {
+			const patterns = reducer( initialState, setOpenView( 'patterns' ) );
 			const templates = reducer( patterns, setOpenView( 'templates' ) );
 			expect( patterns.openViewId ).toBe( 'patterns' );
 			expect( templates.openViewId ).toBe( 'templates' );
@@ -37,27 +29,21 @@ describe( 'reducer', () => {
 			);
 		} );
 
-		it.each( [
-			[ 'hiding', setIsRailOpen( false ) ],
-			[ 'toggling', toggleRail() ],
-		] )( 'closes the open view when %s the rail', ( _, action ) => {
-			const withView = reducer(
-				reducer( initialState, setIsRailOpen( true ) ),
-				setOpenView( 'patterns' )
-			);
-			const hidden = reducer( withView, action );
-			expect( hidden.isRailOpen ).toBe( false );
-			expect( hidden.openViewId ).toBe( null );
+		it( 'opens a section while the rail is off screen, from the menu', () => {
+			const hidden = reducer( initialState, setIsRailOpen( false ) );
+			expect(
+				reducer( hidden, setOpenView( 'styles' ) ).openViewId
+			).toBe( 'styles' );
 		} );
 
-		it( 'keeps the open view when the rail is shown again while shown', () => {
-			const withView = reducer(
-				reducer( initialState, setIsRailOpen( true ) ),
+		it( 'leaves the open section alone when the rail goes off screen', () => {
+			const withSection = reducer(
+				initialState,
 				setOpenView( 'patterns' )
 			);
-			expect(
-				reducer( withView, setIsRailOpen( true ) ).openViewId
-			).toBe( 'patterns' );
+			const hidden = reducer( withSection, setIsRailOpen( false ) );
+			expect( hidden.isRailOpen ).toBe( false );
+			expect( hidden.openViewId ).toBe( 'patterns' );
 		} );
 	} );
 } );

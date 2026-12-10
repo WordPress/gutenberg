@@ -11,6 +11,7 @@ import {
 } from '@wordpress/block-editor';
 import { useViewportMatch } from '@wordpress/compose';
 import {
+	createPortal,
 	useState,
 	useCallback,
 	useEffect,
@@ -25,6 +26,7 @@ import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import TemplateValidationNotice from '../template-validation-notice';
 import Header from '../header';
+import BrowseHeader from './browse-header';
 import InserterSidebar from '../inserter-sidebar';
 import ListViewSidebar from '../list-view-sidebar';
 import { RailViewPanel } from './rail';
@@ -85,6 +87,7 @@ export default function EditorInterface( {
 	forceDisableBlockTools,
 	iframeProps,
 	rail,
+	onActionPerformed,
 } ) {
 	const {
 		mode,
@@ -149,15 +152,19 @@ export default function EditorInterface( {
 	const registry = useRegistry();
 
 	/*
-	 * A host can draw a rail of the site's views beside the editor, and pass
-	 * them here. The one that is open shows in the secondary sidebar, where
-	 * the inserter and List View also open, one at a time.
+	 * A host can draw a rail of the site's sections beside the editor, and
+	 * pass them here. While one is open, the editor steps back to a preview
+	 * of the document: its own panels close, and its header only holds what
+	 * a preview needs. The section's panel is drawn in the place the host
+	 * keeps for it, or in the secondary sidebar when it keeps none.
 	 */
-	const hasRail = !! rail && ! isPreviewMode && ! isDistractionFree;
+	const hasRail = !! rail && ! isDistractionFree;
 	const openRailView = hasRail
 		? rail.views.find( ( view ) => view.id === rail.openViewId )
 		: undefined;
 	const openRailViewId = openRailView?.id;
+	const isBrowsing = !! openRailView;
+	const railPanelContainer = rail?.panelContainer;
 	const railRef = useRef( rail );
 	// Declared before the effects that read it, so they see this render's.
 	useLayoutEffect( () => {
@@ -220,11 +227,18 @@ export default function EditorInterface( {
 
 	const isLargeViewport = useViewportMatch( 'medium' );
 	let secondarySidebarLabel = __( 'Block Library' );
-	if ( isListViewOpened ) {
-		secondarySidebarLabel = __( 'Document Overview' );
-	} else if ( openRailView ) {
+	if ( openRailView ) {
 		secondarySidebarLabel = openRailView.label;
+	} else if ( isListViewOpened ) {
+		secondarySidebarLabel = __( 'Document Overview' );
 	}
+	const railPanel = openRailView && (
+		<RailViewPanel
+			key={ openRailView.id }
+			view={ openRailView }
+			onClose={ closeRailView }
+		/>
+	);
 	const shouldShowStylesCanvas =
 		showStylebook || stylesPath?.startsWith( '/revisions' );
 	const shouldShowBlockEditor = ! shouldShowStylesCanvas;
@@ -279,7 +293,15 @@ export default function EditorInterface( {
 				secondarySidebar: secondarySidebarLabel,
 			} }
 			header={
-				! isPreviewMode && (
+				( isBrowsing && (
+					<BrowseHeader
+						onEdit={ closeRailView }
+						onBack={ rail.onBack }
+						onForward={ rail.onForward }
+						onActionPerformed={ onActionPerformed }
+					/>
+				) ) ||
+				( ! isPreviewMode && (
 					<Header
 						forceIsDirty={ forceIsDirty }
 						setEntitiesSavedStatesCallback={
@@ -288,28 +310,27 @@ export default function EditorInterface( {
 						customSaveButton={ customSaveButton }
 						forceDisableBlockTools={ forceDisableBlockTools }
 					/>
-				)
+				) )
 			}
 			editorNotices={ <Notices /> }
 			secondarySidebar={
-				! isPreviewMode &&
-				( ( mode === 'visual' &&
-					( ( isInserterOpened && <InserterSidebar /> ) ||
-						( isListViewOpened && <ListViewSidebar /> ) ) ) ||
-					( openRailView && (
-						<RailViewPanel
-							key={ openRailView.id }
-							view={ openRailView }
-							onClose={ closeRailView }
-						/>
-					) ) )
+				isBrowsing
+					? ! railPanelContainer && railPanel
+					: ! isPreviewMode &&
+						mode === 'visual' &&
+						( ( isInserterOpened && <InserterSidebar /> ) ||
+							( isListViewOpened && <ListViewSidebar /> ) )
 			}
 			sidebar={
 				! isPreviewMode &&
+				! isBrowsing &&
 				! isDistractionFree && <ComplementaryArea.Slot scope="core" />
 			}
 			content={
 				<>
+					{ railPanel &&
+						railPanelContainer &&
+						createPortal( railPanel, railPanelContainer ) }
 					{ ! isDistractionFree && ! isPreviewMode && <Notices /> }
 					{ shouldShowStylesCanvas && <StylesCanvas /> }
 					{ shouldShowBlockEditor && (
@@ -350,7 +371,7 @@ export default function EditorInterface( {
 				</>
 			}
 			footer={
-				! isPreviewMode &&
+				( ! isPreviewMode || isBrowsing ) &&
 				! isDistractionFree &&
 				isLargeViewport &&
 				showBlockBreadcrumbs &&

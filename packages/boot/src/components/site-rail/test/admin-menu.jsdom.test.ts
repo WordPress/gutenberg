@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { readAdminMenu, splitEntries } from '../admin-menu';
-import type { AdminMenuEntry } from '../admin-menu';
+import { readAdminMenu, readWordPressLinks } from '../admin-menu';
 
 function printMenu( content: string ) {
 	const element = document.createElement( 'script' );
@@ -9,15 +8,6 @@ function printMenu( content: string ) {
 	element.textContent = content;
 	document.body.append( element );
 }
-
-const item = ( label: string ): AdminMenuEntry => ( {
-	type: 'item',
-	label,
-	url: `/wp-admin/${ label.toLowerCase() }.php`,
-	icon: '',
-	children: [],
-} );
-const separator: AdminMenuEntry = { type: 'separator' };
 
 afterEach( () => {
 	document.getElementById( 'wp-admin-menu-data' )?.remove();
@@ -37,17 +27,13 @@ describe( 'readAdminMenu', () => {
 		expect( readAdminMenu() ).toEqual( [] );
 	} );
 
-	it( 'reads items, their icon and their screens, and separators', () => {
+	it( 'reads items and separators', () => {
 		printMenu(
 			JSON.stringify( [
 				{
 					type: 'item',
 					label: 'Posts',
-					icon: 'dashicons-admin-post',
 					url: '/wp-admin/edit.php',
-					children: [
-						{ label: 'All Posts', url: '/wp-admin/edit.php' },
-					],
 				},
 				{ type: 'separator' },
 			] )
@@ -56,9 +42,7 @@ describe( 'readAdminMenu', () => {
 			{
 				type: 'item',
 				label: 'Posts',
-				icon: 'dashicons-admin-post',
 				url: '/wp-admin/edit.php',
-				children: [ { label: 'All Posts', url: '/wp-admin/edit.php' } ],
 			},
 			{ type: 'separator' },
 		] );
@@ -76,7 +60,6 @@ describe( 'readAdminMenu', () => {
 					type: 'item',
 					label: 'Media',
 					url: '/wp-admin/upload.php',
-					icon: { src: 'x' },
 					children: [ null, { label: 'Library' }, 'Add' ],
 				},
 			] )
@@ -86,60 +69,66 @@ describe( 'readAdminMenu', () => {
 				type: 'item',
 				label: 'Media',
 				url: '/wp-admin/upload.php',
-				icon: '',
-				children: [],
 			},
 		] );
 	} );
 } );
 
-describe( 'splitEntries', () => {
-	it( 'handles an empty menu', () => {
-		expect( splitEntries( [] ) ).toEqual( { visible: [], rest: [] } );
+describe( 'readWordPressLinks', () => {
+	function printAdminBar( html: string ) {
+		const element = document.createElement( 'div' );
+		element.id = 'wpadminbar';
+		element.innerHTML = html;
+		document.body.append( element );
+	}
+
+	afterEach( () => {
+		document.getElementById( 'wpadminbar' )?.remove();
 	} );
 
-	it( 'shows every section when there are four or fewer', () => {
-		const entries = [ item( 'A' ), separator, item( 'B' ), item( 'C' ) ];
-		const { visible, rest } = splitEntries( entries );
-		expect( visible.map( ( { label } ) => label ) ).toEqual( [
-			'A',
-			'B',
-			'C',
+	it( 'returns nothing when the page has no admin bar', () => {
+		expect( readWordPressLinks() ).toEqual( [] );
+	} );
+
+	it( 'reads the links under the logo, one list per group', () => {
+		printAdminBar( `
+			<ul id="wp-admin-bar-wp-logo-default">
+				<li><a href="https://example.org/wp-admin/about.php"> About WordPress </a></li>
+			</ul>
+			<ul id="wp-admin-bar-wp-logo-external">
+				<li><a href="https://wordpress.org/">WordPress.org</a></li>
+				<li><a href="https://wordpress.org/documentation/">Documentation</a></li>
+			</ul>
+		` );
+		expect( readWordPressLinks() ).toEqual( [
+			[
+				{
+					label: 'About WordPress',
+					url: 'https://example.org/wp-admin/about.php',
+				},
+			],
+			[
+				{ label: 'WordPress.org', url: 'https://wordpress.org/' },
+				{
+					label: 'Documentation',
+					url: 'https://wordpress.org/documentation/',
+				},
+			],
 		] );
-		expect( rest ).toEqual( [] );
 	} );
 
-	it( 'shows the first four sections and leaves the rest for More', () => {
-		const entries = [
-			item( 'A' ),
-			separator,
-			item( 'B' ),
-			item( 'C' ),
-			item( 'D' ),
-			item( 'E' ),
-			separator,
-			item( 'F' ),
-		];
-		const { visible, rest } = splitEntries( entries );
-		expect( visible.map( ( { label } ) => label ) ).toEqual( [
-			'A',
-			'B',
-			'C',
-			'D',
+	it( 'leaves out links without a name, and groups without links', () => {
+		printAdminBar( `
+			<ul id="wp-admin-bar-wp-logo-default">
+				<li><a href="https://example.org/wp-admin/about.php"></a></li>
+				<li><span>Not a link</span></li>
+			</ul>
+			<ul id="wp-admin-bar-wp-logo-external">
+				<li><a href="https://wordpress.org/support/">Support</a></li>
+			</ul>
+		` );
+		expect( readWordPressLinks() ).toEqual( [
+			[ { label: 'Support', url: 'https://wordpress.org/support/' } ],
 		] );
-		expect( rest ).toEqual( [ item( 'E' ), separator, item( 'F' ) ] );
-	} );
-
-	it( 'never starts the rest with a separator', () => {
-		const entries = [
-			item( 'A' ),
-			item( 'B' ),
-			item( 'C' ),
-			item( 'D' ),
-			separator,
-			separator,
-			item( 'E' ),
-		];
-		expect( splitEntries( entries ).rest ).toEqual( [ item( 'E' ) ] );
 	} );
 } );

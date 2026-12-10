@@ -1,4 +1,5 @@
 import {
+	useContext,
 	useState,
 	useEffect,
 	useLayoutEffect,
@@ -18,7 +19,8 @@ import type { CanvasData } from '../../store/types';
 import BootBackButton from './back-button';
 import { useRail } from '../rail';
 import HeaderToggle from '../site-rail/header-toggle';
-import { getAdminBarToggle } from '../site-rail/use-admin-bar-toggle';
+import { getAdminBarItem } from '../site-rail/admin-bar';
+import { RailPanelContext } from '../site-rail/panel-context';
 import SitePreview from './site-preview';
 import useNavigateToEntityRecord, {
 	useActionPerformed,
@@ -70,6 +72,16 @@ export default function Canvas( { canvas }: CanvasProps ) {
 	const hasEntity = !! ( canvas.postType && canvas.postId );
 	const rail = useRail();
 	const hasRail = !! rail;
+	// The editor draws the open section's panel in the place the shell keeps
+	// for it, between the rail and the editor.
+	const railPanel = useContext( RailPanelContext );
+	const editorRail = useMemo(
+		() => ( rail ? { ...rail, panelContainer: railPanel } : undefined ),
+		[ rail, railPanel ]
+	);
+	// With a section open beside it, the editor steps back to a preview of
+	// the document, until asked to edit it again.
+	const isBrowsing = !! rail?.openViewId;
 	const isBlockTheme = useSelect(
 		( select ) =>
 			(
@@ -109,7 +121,7 @@ export default function Canvas( { canvas }: CanvasProps ) {
 	 */
 	const settings = useMemo(
 		() => ( {
-			isPreviewMode: canvas.isPreview,
+			isPreviewMode: canvas.isPreview || isBrowsing,
 			styles: canvas.isPreview
 				? [ { css: 'body{min-height:100vh;}' } ]
 				: [],
@@ -118,6 +130,7 @@ export default function Canvas( { canvas }: CanvasProps ) {
 		} ),
 		[
 			canvas.isPreview,
+			isBrowsing,
 			onNavigateToEntityRecord,
 			onNavigateToPreviousEntityRecord,
 		]
@@ -186,14 +199,14 @@ export default function Canvas( { canvas }: CanvasProps ) {
 
 	// Render back button in full-screen mode (when not preview)
 	// Uses render prop pattern to receive fillProps from Slot
-	// The rail's toggle sits in the admin bar. On a page without one, it
-	// takes the back button's place.
+	// The site editor's menu opens from the admin bar. On a page without one,
+	// its button takes the back button's place.
 	const backButton = ! canvas.isPreview
 		? ( { length }: { length: number } ) => {
 				if ( length > 1 ) {
 					return null;
 				}
-				return hasRail && ! getAdminBarToggle() ? (
+				return hasRail && ! getAdminBarItem() ? (
 					<HeaderToggle />
 				) : (
 					<BootBackButton length={ length } />
@@ -219,7 +232,7 @@ export default function Canvas( { canvas }: CanvasProps ) {
 					backButton={ backButton }
 					onActionPerformed={ onActionPerformed }
 					initialViewport={ getDeviceType( viewport ) }
-					rail={ rail }
+					rail={ editorRail }
 				/>
 			</div>
 			{ canvas.isPreview && editLink && (

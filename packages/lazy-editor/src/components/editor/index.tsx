@@ -30,7 +30,8 @@ export interface RailView {
 
 /**
  * The views of the host's rail, and which of them is open. The host draws
- * the rail; the editor shows the open view in a panel.
+ * the rail; the editor draws the open view's panel, and only previews the
+ * document while one is open.
  */
 export interface Rail {
 	views: RailView[];
@@ -41,6 +42,16 @@ export interface Rail {
 	 * to its rail.
 	 */
 	onCloseView?: () => void;
+	/**
+	 * Where the host wants the open view's panel drawn. Without one, the
+	 * panel shows in the editor's secondary sidebar.
+	 */
+	panelContainer?: HTMLElement | null;
+	/**
+	 * Go to the document previewed before, or after, the one that is shown.
+	 */
+	onBack?: () => void;
+	onForward?: () => void;
 }
 
 interface EditorProps {

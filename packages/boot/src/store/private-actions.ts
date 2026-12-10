@@ -1,21 +1,13 @@
 /**
- * Shows or hides the rail. Hiding it also closes the view it had open.
+ * Sets whether the rail stays on screen. Its sections can still be opened
+ * from the menu while it doesn't.
  *
- * @param isOpen Whether the rail is shown.
+ * @param isOpen Whether the rail stays on screen.
  */
 export function setIsRailOpen( isOpen: boolean ) {
 	return {
 		type: 'SET_IS_RAIL_OPEN' as const,
 		isOpen,
-	};
-}
-
-/**
- * Shows the rail when it is hidden, and hides it when it is shown.
- */
-export function toggleRail() {
-	return {
-		type: 'TOGGLE_RAIL' as const,
 	};
 }
 

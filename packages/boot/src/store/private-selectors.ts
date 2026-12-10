@@ -1,10 +1,10 @@
 import type { State } from './types';
 
 /**
- * Returns whether the rail is shown.
+ * Returns whether the rail stays on screen.
  *
  * @param state Store state.
- * @return Whether the rail is shown.
+ * @return Whether the rail stays on screen.
  */
 export function isRailOpen( state: State ) {
 	return state.isRailOpen;

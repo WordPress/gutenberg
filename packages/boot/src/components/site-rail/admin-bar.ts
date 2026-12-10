@@ -1,0 +1,21 @@
+import { MENU_TRIGGER_ID } from './constants';
+
+/**
+ * The page prints a place for the site editor's menu button in the admin
+ * bar, at its start. The admin bar is server-rendered, so the place is found
+ * in the document rather than rendered here.
+ *
+ * @return The admin bar item, or `null` when the page has no admin bar.
+ */
+export function getAdminBarItem() {
+	return document.getElementById( 'wp-admin-bar-site-editor-rail-toggle' );
+}
+
+/**
+ * Returns the button that opens the site editor's menu, wherever it is.
+ *
+ * @return The button, if it is in the document.
+ */
+export function getMenuTrigger() {
+	return document.getElementById( MENU_TRIGGER_ID );
+}
