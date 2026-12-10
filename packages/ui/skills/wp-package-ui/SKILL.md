@@ -7,7 +7,7 @@ description: "Use when creating or changing an interface with the WordPress Desi
 
 This skill ships with the `@wordpress/ui` package and matches the installed version. Check the installed package for the exports and props you use.
 
-For design tokens, use the `wp-package-theme` skill from `@wordpress/theme`. It is only available when the project depends on `@wordpress/theme` directly. If it is missing, read the **Design Tokens** section of the `README.md` in the installed `@wordpress/theme` package, which `@wordpress/ui` depends on, and suggest adding `@wordpress/theme` as a direct dependency if the project styles anything with `--wpds-*` tokens.
+For design tokens, read the **Design Tokens** section of the `README.md` in the installed `@wordpress/theme` package, which `@wordpress/ui` depends on.
 
 ## Start from the interaction
 
@@ -27,18 +27,18 @@ When the product needs its own component, build it by composing existing compone
 -   First check that no existing component or composition meets the need.
 -   Use as many `@wordpress/ui` components and primitives as possible, such as `Card`, `Stack`, `Text`, `Link` and `Badge`. Write raw markup only where no component fits.
 -   Use the components' props and design as they are, with no overrides of their appearance.
--   Keep custom CSS to the sizing and layout of the composition itself, such as its width or the gaps that `Stack` does not cover. Use `--wpds-*` design tokens for any value in that CSS, chosen by semantic role as described in the `wp-package-theme` skill, and never fixed colors, font sizes, radii or spacing.
+-   Keep custom CSS to the sizing and layout of the composition itself, such as its width or the gaps that `Stack` does not cover. Use `--wpds-*` design tokens for any value in that CSS, chosen by semantic role, and never fixed colors, font sizes, radii or spacing.
 -   Do not copy the implementation of a design system component. Compose it, and keep the new component's own API small.
 -   If you think the component would be generally useful in the design system, offer to draft a feature request for [WordPress/gutenberg](https://github.com/WordPress/gutenberg/issues), for the person to review and submit.
 
 ## Style with props first
 
 -   Use a component's props for variants, sizes and tones instead of restyling it with CSS. For example, use the `variant` prop on `Text`, such as `variant="body-sm"`, not a font size in CSS.
--   Adding position or width around a component is fine when it does not change the component's appearance, because sizing and layout are the responsibility of the code that uses it. Space components with `Stack` and not with margins, and use `--wpds-*` tokens for any value you write, as described in the `wp-package-theme` skill. Check that it does not break wrapping, overflow, alignment, stacking or interaction.
+-   Adding position or width around a component is fine when it does not change the component's appearance, because sizing and layout are the responsibility of the code that uses it. Space components with `Stack` and not with margins, and use `--wpds-*` tokens for any value you write. Check that it does not break wrapping, overflow, alignment, stacking or interaction.
 -   Do not heavily override a component's styles. If an override only reproduces old visuals or stacks on another override, ask whether it is needed or whether the shared component should change.
 -   Do not target internal class names, such as `.components-button` or `.components-popover__content`, or private class names and markup. They are not stable. Use documented props, styling hooks or composition.
 -   If a component looks wrong, suspect a CSS reset or a specificity conflict in your project before accepting a local workaround.
--   For colors, spacing, radii, typography and motion in your own styles, use the `wp-package-theme` skill.
+-   For colors, spacing, radii, typography and motion in your own styles, use `--wpds-*` design tokens from `@wordpress/theme`.
 
 ## When a component lacks something
 
