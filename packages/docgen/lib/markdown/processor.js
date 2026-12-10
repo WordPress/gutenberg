@@ -28,10 +28,11 @@ const markGitHubAlerts = ( tree, markdown ) => {
 	}
 };
 
+const remarkGitHubAlerts = () => ( tree, file ) =>
+	markGitHubAlerts( tree, String( file ) );
+
 const settings = {
-	// List items start with `-`.
 	bullet: '-',
-	// Emphasis uses `_`.
 	emphasis: '_',
 	// Code blocks are indented, not fenced.
 	fences: false,
@@ -39,20 +40,27 @@ const settings = {
 	listItemIndent: 'tab',
 	handlers: {
 		githubAlert( node, parent, state, info ) {
-			const quote = { ...node, type: 'blockquote' };
-			return state
-				.handle( quote, parent, state, info )
-				.replace( /^[^\r\n]*/, () => node.marker );
+			return state.handlers
+				.blockquote( node, parent, state, info )
+				.replace( /^[^\r\n]*/, node.marker );
+		},
+		// Preserve headings deeper than six as runs of hashes.
+		deepHeading( node, parent, state, info ) {
+			return (
+				'#'.repeat( node.depth - 6 ) +
+				state.handlers.heading( node, parent, state, info )
+			);
 		},
 	},
 };
 
 /**
- * Creates a remark processor with GFM syntax and the stringify settings used
- * by docgen.
+ * Creates a remark processor with GFM syntax, GitHub alert marking and the
+ * stringify settings used by docgen.
  *
  * @return {Object} Unfrozen remark processor.
  */
-const createProcessor = () => remark().use( remarkGfm ).use( { settings } );
+const createProcessor = () =>
+	remark().use( remarkGfm ).use( remarkGitHubAlerts ).use( { settings } );
 
-module.exports = { createProcessor, markGitHubAlerts };
+module.exports = { createProcessor };
