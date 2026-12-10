@@ -40,7 +40,7 @@
 -   Image: Keep a one-line caption in the lightbox from showing a scrollbar, by leaving room for it below the image ([#88046](https://github.com/WordPress/gutenberg/pull/88046)).
 -   Cover: Make the resize handle read and update the minimum height of the selected viewport when responsive editing is on ([#87951](https://github.com/WordPress/gutenberg/pull/87951)).
 -   Table: Apply Global Styles link and caption colours to the caption by moving the block's root selector to the figure. `wp_get_block_css_selector( 'core/table' )` now returns `.wp-block-table` ([#87227](https://github.com/WordPress/gutenberg/pull/87227)).
--   Latest Posts: Take the post title link's text decoration from its list item, so the decoration the block paints is the only one on the title. The link's own underline was drawn on top of it, which made "None" look like it did nothing and showed a strikethrough and an underline together ([#83350](https://github.com/WordPress/gutenberg/pull/83350)).
+-   Latest Posts: Apply the block's text decoration, including one set in Global Styles, to the post title links instead of the list. The decoration painted by the list was drawn under the link's own underline, which made "None" look like it did nothing and showed a strikethrough and an underline together. Dates, authors and excerpts no longer take the decoration ([#83350](https://github.com/WordPress/gutenberg/pull/83350)).
 
 ## 12.3.0 (2026-12-02)
 
