@@ -88,17 +88,6 @@ function padToEven( value: number ): number {
 }
 
 /**
- * Snaps an arbitrary angle to the four rotations an encoder can apply.
- *
- * @param degrees Clockwise angle in degrees.
- * @return Equivalent right-angle rotation.
- */
-function toRightAngle( degrees: number ): Rotation {
-	const wrapped = ( ( Math.round( degrees / 90 ) * 90 ) % 360 ) + 360;
-	return ( wrapped % 360 ) as Rotation;
-}
-
-/**
  * A frame to encode plus its display duration (microseconds).
  */
 interface SourceFrame {
@@ -118,8 +107,8 @@ interface SourceFrame {
  * @param frames         Async generator of frames in presentation order.
  * @param outputMimeType Output MIME type ('video/mp4' or 'video/webm').
  * @param maxDimensions  Optional maximum dimension for downscaling.
- * @param rotation       Optional clockwise display rotation in degrees
- *                       (0, 90, 180, 270) to bake into the encoded frames.
+ * @param rotate         Optional clockwise display rotation in degrees to
+ *                       bake into the encoded frames.
  * @return Encoded video buffer.
  */
 async function encodeFramesToVideo(
@@ -127,7 +116,7 @@ async function encodeFramesToVideo(
 	frames: AsyncGenerator< SourceFrame >,
 	outputMimeType: string,
 	maxDimensions?: number,
-	rotation?: number
+	rotate?: Rotation
 ): Promise< ArrayBuffer > {
 	if ( typeof VideoEncoder === 'undefined' ) {
 		throw new Error(
@@ -151,8 +140,6 @@ async function encodeFramesToVideo(
 	 * upright, so a player that ignored the metadata would show a poster and a
 	 * video at odds with each other.
 	 */
-	const rotate = toRightAngle( rotation ?? 0 );
-
 	const source = new VideoSampleSource( {
 		codec,
 		bitrate: QUALITY_HIGH,

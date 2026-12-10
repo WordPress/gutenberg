@@ -336,7 +336,7 @@ export async function convertHeicSequenceToStillJpeg(
 	 * A track matrix records rotation clockwise, while applyRotation takes the
 	 * counter-clockwise angle of an `irot` transform.
 	 */
-	const counterClockwise = ( 360 - ( sequence.rotation % 360 ) ) % 360;
+	const counterClockwise = ( 360 - sequence.rotation ) % 360;
 	const outputCanvas = applyRotation( canvas, counterClockwise );
 
 	const jpegBlob = await outputCanvas.convertToBlob( {

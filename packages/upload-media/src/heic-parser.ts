@@ -888,10 +888,30 @@ export interface HeicSequenceData {
 	codedWidth: number;
 	/** Coded frame height in pixels. */
 	codedHeight: number;
-	/** Display rotation in degrees clockwise (0, 90, 180, 270). */
-	rotation: number;
+	/** Display rotation in degrees clockwise. */
+	rotation: 0 | 90 | 180 | 270;
 	/** Temporal frames in decode order. */
 	samples: HeicSequenceSample[];
+}
+
+/**
+ * Find a direct child of a container box.
+ *
+ * @param r      Binary reader.
+ * @param parent BoxInfo for the container box.
+ * @param type   Four-character type of the child to find.
+ */
+function findChildBox(
+	r: Reader,
+	parent: BoxInfo,
+	type: string
+): BoxInfo | undefined {
+	return findBox(
+		r,
+		parent.offset + parent.headerSize,
+		parent.offset + parent.size,
+		type
+	);
 }
 
 /**
@@ -931,7 +951,10 @@ function parseMdhdTimescale( r: Reader, box: BoxInfo ): number {
  * @param r   Binary reader.
  * @param box BoxInfo for the tkhd box.
  */
-function parseTkhdRotation( r: Reader, box: BoxInfo ): number {
+function parseTkhdRotation(
+	r: Reader,
+	box: BoxInfo
+): HeicSequenceData[ 'rotation' ] {
 	r.pos = box.offset + box.headerSize;
 	const version = r.u8();
 	r.pos += 3; // flags
@@ -945,10 +968,9 @@ function parseTkhdRotation( r: Reader, box: BoxInfo ): number {
 	// 3x3 matrix in 16.16 fixed point; a = [0], b = [1].
 	const a = r.view.getInt32( r.pos ) / 65536;
 	const b = r.view.getInt32( r.pos + 4 ) / 65536;
-	let deg = Math.round( ( Math.atan2( b, a ) * 180 ) / Math.PI );
-	deg = ( ( deg % 360 ) + 360 ) % 360;
-	// Snap to the nearest right angle.
-	return ( Math.round( deg / 90 ) * 90 ) % 360;
+	// Snap to the nearest right angle, then wrap -180..180 into 0..270.
+	const deg = Math.round( ( Math.atan2( b, a ) * 2 ) / Math.PI ) * 90;
+	return ( ( deg + 360 ) % 360 ) as HeicSequenceData[ 'rotation' ];
 }
 
 /**
@@ -981,27 +1003,18 @@ function parseStsz( r: Reader, box: BoxInfo ): number[] {
 	r.pos = box.offset + box.headerSize + 4; // version + flags
 	const sampleSize = r.u32();
 	const sampleCount = r.u32();
-	const sizes: number[] = [];
-	if ( sampleSize !== 0 ) {
-		for ( let i = 0; i < sampleCount; i++ ) {
-			sizes.push( sampleSize );
-		}
-	} else {
-		for ( let i = 0; i < sampleCount; i++ ) {
-			sizes.push( r.u32() );
-		}
-	}
-	return sizes;
+	// A non-zero sample_size applies to every sample; otherwise one follows each.
+	return Array.from( { length: sampleCount }, () => sampleSize || r.u32() );
 }
 
 /**
  * Parse a Chunk Offset box (stco = 32-bit, co64 = 64-bit) into file offsets.
  *
- * @param r     Binary reader.
- * @param box   BoxInfo for the stco/co64 box.
- * @param large Whether offsets are 64-bit (co64).
+ * @param r   Binary reader.
+ * @param box BoxInfo for the stco/co64 box.
  */
-function parseStco( r: Reader, box: BoxInfo, large: boolean ): number[] {
+function parseStco( r: Reader, box: BoxInfo ): number[] {
+	const large = box.type === 'co64';
 	r.pos = box.offset + box.headerSize + 4; // version + flags
 	const entryCount = r.u32();
 	const offsets: number[] = [];
@@ -1106,7 +1119,13 @@ function buildSampleOffsets(
 function findSequenceStbl(
 	r: Reader,
 	moovBox: BoxInfo
-): { stbl: BoxInfo; timescale: number; rotation: number } | undefined {
+):
+	| {
+			stbl: BoxInfo;
+			timescale: number;
+			rotation: HeicSequenceData[ 'rotation' ];
+	  }
+	| undefined {
 	const moovEnd = moovBox.offset + moovBox.size;
 	const traks = findBoxes(
 		r,
@@ -1115,62 +1134,26 @@ function findSequenceStbl(
 	).filter( ( b ) => b.type === 'trak' );
 
 	for ( const trak of traks ) {
-		const trakEnd = trak.offset + trak.size;
-		const mdia = findBox(
-			r,
-			trak.offset + trak.headerSize,
-			trakEnd,
-			'mdia'
-		);
-		if ( ! mdia ) {
-			continue;
-		}
-		const mdiaEnd = mdia.offset + mdia.size;
-		const hdlr = findBox(
-			r,
-			mdia.offset + mdia.headerSize,
-			mdiaEnd,
-			'hdlr'
-		);
+		const mdia = findChildBox( r, trak, 'mdia' );
+		const hdlr = mdia && findChildBox( r, mdia, 'hdlr' );
 		const handler = hdlr ? parseHdlrType( r, hdlr ) : '';
-		if ( handler !== 'pict' && handler !== 'vide' ) {
+		if ( ! mdia || ( handler !== 'pict' && handler !== 'vide' ) ) {
 			continue;
 		}
 
-		const mdhd = findBox(
-			r,
-			mdia.offset + mdia.headerSize,
-			mdiaEnd,
-			'mdhd'
-		);
-		const timescale = mdhd ? parseMdhdTimescale( r, mdhd ) : 0;
-
-		const tkhd = findBox(
-			r,
-			trak.offset + trak.headerSize,
-			trakEnd,
-			'tkhd'
-		);
-		const rotation = tkhd ? parseTkhdRotation( r, tkhd ) : 0;
-
-		const minf = findBox(
-			r,
-			mdia.offset + mdia.headerSize,
-			mdiaEnd,
-			'minf'
-		);
-		if ( ! minf ) {
+		const minf = findChildBox( r, mdia, 'minf' );
+		const stbl = minf && findChildBox( r, minf, 'stbl' );
+		if ( ! stbl ) {
 			continue;
 		}
-		const stbl = findBox(
-			r,
-			minf.offset + minf.headerSize,
-			minf.offset + minf.size,
-			'stbl'
-		);
-		if ( stbl ) {
-			return { stbl, timescale, rotation };
-		}
+
+		const mdhd = findChildBox( r, mdia, 'mdhd' );
+		const tkhd = findChildBox( r, trak, 'tkhd' );
+		return {
+			stbl,
+			timescale: mdhd ? parseMdhdTimescale( r, mdhd ) : 0,
+			rotation: tkhd ? parseTkhdRotation( r, tkhd ) : 0,
+		};
 	}
 
 	return undefined;
@@ -1188,7 +1171,8 @@ function findHvcCInStsd(
 	stsdBox: BoxInfo
 ): { hvcCBox: BoxInfo; codedWidth: number; codedHeight: number } {
 	// FullBox (4) + entry_count (4), then the first sample entry box.
-	const entryBox = readBoxAt( r, stsdBox.offset + stsdBox.headerSize + 8 );
+	r.pos = stsdBox.offset + stsdBox.headerSize + 8;
+	const entryBox = readBox( r );
 	if (
 		! entryBox ||
 		( entryBox.type !== 'hvc1' && entryBox.type !== 'hev1' )
@@ -1215,17 +1199,6 @@ function findHvcCInStsd(
 	}
 
 	return { hvcCBox, codedWidth, codedHeight };
-}
-
-/**
- * Read a single box at an absolute offset.
- *
- * @param r      Binary reader.
- * @param offset Absolute byte offset of the box.
- */
-function readBoxAt( r: Reader, offset: number ): BoxInfo | null {
-	r.pos = offset;
-	return readBox( r );
 }
 
 /**
@@ -1329,20 +1302,13 @@ export function parseHeicSequence( buffer: ArrayBuffer ): HeicSequenceData {
 		throw new Error( 'Missing media timescale in image sequence' );
 	}
 
-	const stblStart = stbl.offset + stbl.headerSize;
-	const stblEnd = stbl.offset + stbl.size;
-
-	const stsdBox = findBox( r, stblStart, stblEnd, 'stsd' );
-	const stszBox = findBox( r, stblStart, stblEnd, 'stsz' );
-	const stscBox = findBox( r, stblStart, stblEnd, 'stsc' );
-	const sttsBox = findBox( r, stblStart, stblEnd, 'stts' );
-	let stcoBox = findBox( r, stblStart, stblEnd, 'stco' );
-	let co64 = false;
-	if ( ! stcoBox ) {
-		stcoBox = findBox( r, stblStart, stblEnd, 'co64' );
-		co64 = true;
-	}
-	const stssBox = findBox( r, stblStart, stblEnd, 'stss' );
+	const stsdBox = findChildBox( r, stbl, 'stsd' );
+	const stszBox = findChildBox( r, stbl, 'stsz' );
+	const stscBox = findChildBox( r, stbl, 'stsc' );
+	const sttsBox = findChildBox( r, stbl, 'stts' );
+	const stcoBox =
+		findChildBox( r, stbl, 'stco' ) ?? findChildBox( r, stbl, 'co64' );
+	const stssBox = findChildBox( r, stbl, 'stss' );
 
 	if ( ! stsdBox || ! stszBox || ! stscBox || ! sttsBox || ! stcoBox ) {
 		throw new Error( 'Image sequence is missing required sample tables' );
@@ -1359,7 +1325,7 @@ export function parseHeicSequence( buffer: ArrayBuffer ): HeicSequenceData {
 	const sizes = parseStsz( r, stszBox );
 	const deltas = parseStts( r, sttsBox );
 	const stsc = parseStsc( r, stscBox );
-	const chunkOffsets = parseStco( r, stcoBox, co64 );
+	const chunkOffsets = parseStco( r, stcoBox );
 	const syncSet = stssBox ? parseStss( r, stssBox ) : undefined;
 	const sampleOffsets = buildSampleOffsets( stsc, chunkOffsets, sizes );
 

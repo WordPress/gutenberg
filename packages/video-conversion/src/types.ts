@@ -30,8 +30,8 @@ export interface HeicSequenceInput {
 	codedWidth: number;
 	/** Coded frame height in pixels. */
 	codedHeight: number;
-	/** Display rotation in degrees clockwise (0, 90, 180, 270). */
-	rotation: number;
+	/** Display rotation in degrees clockwise. */
+	rotation: 0 | 90 | 180 | 270;
 	/** Temporal frames in decode order. */
 	samples: HeicSequenceSampleInput[];
 }
