@@ -1,0 +1,13 @@
+project: components
+kind: Enhancements
+body: >-
+    `AlignmentMatrixControl`, `Badge`, `BorderControl`, `Button`, `ButtonGroup`,
+    `ColorPalette`, `CustomGradientPicker`, `CustomSelectControl`, `DropZone`,
+    `FocalPointPicker`, `FormTokenField`, `InputControl`, `PaletteEdit`,
+    `Placeholder`, `Popover`, `RangeControl`, `ResizableBox`, `Snackbar`,
+    `Toolbar`, and `UnitControl`: Use the `--wpds-border-radius-*` tokens for
+    their corner radii, so they follow the `cornerRadius` setting of
+    `ThemeProvider`
+time: '2026-12-10T06:26:35.504Z'
+custom:
+    PR: '87492'

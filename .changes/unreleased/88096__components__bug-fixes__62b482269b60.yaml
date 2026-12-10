@@ -1,0 +1,8 @@
+project: components
+kind: Bug Fixes
+body: >-
+    `ColorPalette`: Preserve the custom color button's selected color fill and
+    border in forced-colors mode
+time: '2026-12-10T06:26:35.505Z'
+custom:
+    PR: '88096'

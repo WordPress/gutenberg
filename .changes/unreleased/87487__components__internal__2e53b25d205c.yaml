@@ -1,0 +1,6 @@
+project: components
+kind: Internal
+body: Use the same translator comment as other places that use the same string
+time: '2026-12-10T06:26:35.505Z'
+custom:
+    PR: '87487'

@@ -1,0 +1,6 @@
+project: components
+kind: Bug Fixes
+body: '`Autocomplete`: Close the suggestions popover when pressing Tab or Shift+Tab'
+time: '2026-12-10T06:26:35.505Z'
+custom:
+    PR: '87858'

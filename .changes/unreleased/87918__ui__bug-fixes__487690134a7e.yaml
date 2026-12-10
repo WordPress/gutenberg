@@ -1,0 +1,9 @@
+project: ui
+kind: Bug Fixes
+body: >-
+    `Tooltip`: Wrap long words and limit the popup width to the extra small
+    surface width (240px by default) and to the space left in the viewport, so a
+    long label such as a filename no longer widens the page
+time: '2026-12-10T06:26:38.400Z'
+custom:
+    PR: '87918'
