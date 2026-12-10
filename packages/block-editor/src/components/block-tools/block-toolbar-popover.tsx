@@ -39,8 +39,7 @@ export default function BlockToolbarPopover( {
 
 	useShortcut( 'core/block-editor/focus-toolbar', () => {
 		isToolbarForcedRef.current = true;
-		// @ts-expect-error `stopTyping` ignores the argument.
-		stopTyping( true );
+		stopTyping();
 	} );
 
 	useEffect( () => {
