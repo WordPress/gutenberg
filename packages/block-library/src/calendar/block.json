@@ -41,6 +41,7 @@
 		},
 		"__experimentalBorder": {
 			"color": true,
+			"radius": false,
 			"width": true,
 			"style": true,
 			"__experimentalSkipSerialization": true
