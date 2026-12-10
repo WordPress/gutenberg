@@ -4,7 +4,7 @@ import { store as coreDataStore } from '@wordpress/core-data';
 import { DataForm } from '@wordpress/dataviews';
 import type { Form } from '@wordpress/dataviews';
 import {
-	Button,
+	Button as WCButton,
 	Modal,
 	Popover as WCPopover,
 	__experimentalHStack as HStack,
@@ -192,20 +192,20 @@ export function QuickEditModal( {
 				) }
 			</div>
 			<HStack className="dataviews-action-modal__quick-edit-footer">
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
 					onClick={ closeModal }
 				>
 					{ __( 'Cancel' ) }
-				</Button>
-				<Button
+				</WCButton>
+				<WCButton
 					__next40pxDefaultSize
 					variant="primary"
 					onClick={ onSave }
 				>
 					{ __( 'Done' ) }
-				</Button>
+				</WCButton>
 			</HStack>
 			{ modalElement &&
 				// Keep popovers inside modal isolation but outside the clipped frame.

@@ -3,13 +3,13 @@ const { mkdtemp, readFile } = require( 'fs' ).promises;
 const { tmpdir } = require( 'os' );
 const { join, resolve } = require( 'path' );
 const inquirer = require( '@inquirer/prompts' );
-const { command } = require( 'execa' );
 const glob = require( 'fast-glob' );
 const npmPackageArg = require( 'npm-package-arg' );
 const rimraf = require( 'rimraf' ).sync;
 const CLIError = require( './cli-error' );
 const { info } = require( './log' );
 const prompts = require( './prompts' );
+const runNpm = require( './run-npm' );
 
 const predefinedPluginTemplates = {
 	es5: {
@@ -111,7 +111,7 @@ const getOutputAssets = async ( outputAssetsPath ) => {
 
 const externalTemplateExists = async ( templateName ) => {
 	try {
-		await command( `npm view ${ templateName }` );
+		await runNpm( [ 'view', templateName ] );
 	} catch {
 		return false;
 	}
@@ -241,9 +241,7 @@ const getProjectTemplate = async ( templateName ) => {
 
 		tempCwd = await mkdtemp( join( tmpdir(), 'wp-create-block-' ) );
 
-		await command( `npm install ${ templateName } --no-save`, {
-			cwd: tempCwd,
-		} );
+		await runNpm( [ 'install', templateName, '--no-save' ], tempCwd );
 
 		const { name } = npmPackageArg( templateName );
 		return await configToTemplate(
