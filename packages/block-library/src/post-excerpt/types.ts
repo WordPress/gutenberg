@@ -4,6 +4,7 @@ export interface PostExcerptAttributes extends StyledBlockAttributes {
 	moreText?: string;
 	showMoreOnNewLine?: boolean;
 	excerptLength?: number;
+	showOnlyCustomExcerpt?: boolean;
 	className?: string;
 }
 

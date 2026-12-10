@@ -127,7 +127,12 @@ export default function PostExcerptEditor(
 	}
 ) {
 	const {
-		attributes: { moreText, showMoreOnNewLine, excerptLength = 55 },
+		attributes: {
+			moreText,
+			showMoreOnNewLine,
+			excerptLength = 55,
+			showOnlyCustomExcerpt = false,
+		},
 		setAttributes,
 		isSelected,
 		context: { postId, postType, queryId },
@@ -290,9 +295,13 @@ export default function PostExcerptEditor(
 	 * The excerpt length setting needs to be applied to both
 	 * the raw and the rendered excerpt depending on which is being used.
 	 */
-	const rawOrRenderedExcerpt = (
-		rawExcerpt || strippedRenderedExcerpt
-	).trim();
+	const isHiddenOnSite = showOnlyCustomExcerpt && ! rawExcerpt?.trim();
+	const rawOrRenderedExcerpt = isHiddenOnSite
+		? ''
+		: ( rawExcerpt || strippedRenderedExcerpt ).trim();
+	const emptyExcerptText = isHiddenOnSite
+		? __( 'No custom excerpt. This block is hidden on the site.' )
+		: __( 'No excerpt found' );
 
 	let trimmedExcerpt = '';
 	if ( wordCountType === 'words' ) {
@@ -336,8 +345,7 @@ export default function PostExcerptEditor(
 					? rawOrRenderedExcerpt
 					: ( ! isTrimmed
 							? rawOrRenderedExcerpt
-							: trimmedExcerpt + ELLIPSIS ) ||
-						__( 'No excerpt found' )
+							: trimmedExcerpt + ELLIPSIS ) || emptyExcerptText
 			}
 			onChange={ setExcerpt }
 			tagName="p"
@@ -347,7 +355,7 @@ export default function PostExcerptEditor(
 	) : (
 		<p className={ excerptClassName }>
 			{ ! isTrimmed
-				? rawOrRenderedExcerpt || __( 'No excerpt found' )
+				? rawOrRenderedExcerpt || emptyExcerptText
 				: trimmedExcerpt + ELLIPSIS }
 		</p>
 	);
@@ -360,6 +368,7 @@ export default function PostExcerptEditor(
 						setAttributes( {
 							showMoreOnNewLine: true,
 							excerptLength: 55,
+							showOnlyCustomExcerpt: false,
 						} );
 					} }
 					dropdownMenuProps={ dropdownMenuProps }
@@ -378,6 +387,27 @@ export default function PostExcerptEditor(
 							onChange={ ( newShowMoreOnNewLine ) =>
 								setAttributes( {
 									showMoreOnNewLine: newShowMoreOnNewLine,
+								} )
+							}
+						/>
+					</ToolsPanelItem>
+					<ToolsPanelItem
+						hasValue={ () => showOnlyCustomExcerpt !== false }
+						label={ __( 'Show only custom excerpts' ) }
+						onDeselect={ () =>
+							setAttributes( { showOnlyCustomExcerpt: false } )
+						}
+						isShownByDefault
+					>
+						<ToggleControl
+							label={ __( 'Show only custom excerpts' ) }
+							help={ __(
+								'Hide the block on posts without a custom excerpt.'
+							) }
+							checked={ showOnlyCustomExcerpt }
+							onChange={ ( newValue ) =>
+								setAttributes( {
+									showOnlyCustomExcerpt: newValue,
 								} )
 							}
 						/>
