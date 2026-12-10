@@ -39,7 +39,7 @@ import type { ComponentType } from 'react';
 import { speak } from '@wordpress/a11y';
 import { page } from '@wordpress/icons';
 import { createBlock, getBlockSupport } from '@wordpress/blocks';
-import { useInstanceId } from '@wordpress/compose';
+import { useInstanceId, useMergeRefs } from '@wordpress/compose';
 import useNavigationMenu from '../use-navigation-menu';
 import Placeholder from './placeholder';
 import ResponsiveWrapper from './responsive-wrapper';
@@ -67,6 +67,7 @@ import { unlock } from '../../lock-unlock';
 import { useToolsPanelDropdownMenuProps } from '../../utils/hooks';
 import { isWithinNavigationOverlay } from '../../utils/is-within-overlay';
 import useLayoutCustomProperties from './use-layout-custom-properties';
+import useSubmenuRows from './use-submenu-rows';
 import {
 	DEFAULT_BLOCK,
 	NAVIGATION_OVERLAY_TEMPLATE_PART_AREA,
@@ -641,9 +642,12 @@ function Navigation( {
 	const isVertical = orientation === 'vertical';
 	const effectiveSubmenuDisplay =
 		isVertical && submenuDisplay === 'row' ? 'inline' : submenuDisplay;
+	const hasSubmenuRows =
+		submenuVisibility === 'click' && effectiveSubmenuDisplay === 'row';
+	const submenuRowsRef = useSubmenuRows( hasSubmenuRows );
 
 	const blockProps = useBlockProps( {
-		ref: navRef,
+		ref: useMergeRefs( [ navRef, submenuRowsRef ] ),
 		className: clsx(
 			className,
 			{
@@ -660,9 +664,7 @@ function Navigation( {
 				'has-inline-submenus':
 					submenuVisibility === 'click' &&
 					( submenuDisplay === 'inline' || submenuDisplay === 'row' ),
-				'has-submenu-rows':
-					submenuVisibility === 'click' &&
-					effectiveSubmenuDisplay === 'row',
+				'has-submenu-rows': hasSubmenuRows,
 				'no-wrap': flexWrap === 'nowrap',
 				'is-responsive': isResponsive,
 				'has-text-color': !! textColor.color || !! textColor?.class,
@@ -925,6 +927,17 @@ function Navigation( {
 													submenuDisplay:
 														value as string,
 												} )
+											}
+											help={
+												// The Row display is kept, so
+												// that it comes back if the
+												// menu turns horizontal again.
+												isVertical &&
+												submenuDisplay === 'row'
+													? __(
+															'Rows work in horizontal menus only, so this menu shows its submenus inline.'
+														)
+													: undefined
 											}
 											isBlock
 										>

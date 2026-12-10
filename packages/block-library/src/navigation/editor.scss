@@ -71,27 +71,30 @@
 }
 
 // With the Row submenu display, the rows of one level would overlap, so only
-// the row of the selected submenu unfolds, laid out as on the front end.
+// the row of the selected submenu unfolds, laid out as on the front end. The
+// guard keeps these rules from reaching a Navigation block nested in this one
+// that doesn't lay submenus out as rows.
 .wp-block-navigation.has-submenu-rows {
 	&.is-selected,
 	&.has-child-selected {
-		.has-child:not(.is-selected, .has-child-selected) > .wp-block-navigation__submenu-container {
+		.has-child:not(.is-selected, .has-child-selected):where(:not(.has-submenu-rows .wp-block-navigation:not(.has-submenu-rows) *)) > .wp-block-navigation__submenu-container {
 			display: none;
 		}
 	}
 
-	.has-child:is(.is-selected, .has-child-selected) > .wp-block-navigation__submenu-container {
+	.has-child:is(.is-selected, .has-child-selected):where(:not(.has-submenu-rows .wp-block-navigation:not(.has-submenu-rows) *)) > .wp-block-navigation__submenu-container {
 		flex-direction: row;
 		flex-wrap: wrap;
 		align-items: baseline;
 		column-gap: var(--wp--style--block-gap, 2em);
 		row-gap: 0.5em;
 		padding-inline-start: 0;
-		// The editor doesn't measure the room before the menu's edge, so give
-		// the row a fixed room, which it takes no width from its item for.
+		// The Navigation block's edit component measures the room, as the
+		// view script does on the front end.
 		width: max-content;
-		max-width: 40em;
-		margin-inline-end: -40em;
+		max-width: var(--navigation-submenu-row-space, none);
+		margin-inline-start: calc(-1 * var(--navigation-submenu-row-shift, 0px));
+		margin-inline-end: calc(-1 * var(--navigation-submenu-row-space, 0px));
 
 		> .wp-block-navigation-item > .wp-block-navigation-item__content {
 			padding-inline-end: 0;

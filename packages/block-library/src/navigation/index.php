@@ -370,25 +370,12 @@ class WP_Navigation_Block_Renderer {
 				)
 			);
 
-			if ( block_core_navigation_has_submenu_rows( $attributes ) ) {
-				// Each list keeps track of its last opened row, so that only
-				// one row per level shows at a time.
-				$lists = new WP_HTML_Tag_Processor( $inner_blocks_html );
-				while ( $lists->next_tag( 'UL' ) ) {
-					// Only menu lists, not the lists of other blocks in the menu.
-					$is_menu_list = $lists->has_class( 'wp-block-navigation__container' ) ||
-						$lists->has_class( 'wp-block-page-list' ) ||
-						$lists->has_class( 'wp-block-navigation__submenu-container' );
-					if ( $is_menu_list && null === $lists->get_attribute( 'data-wp-interactive' ) ) {
-						$lists->set_attribute( 'data-wp-interactive', 'core/navigation' );
-						$lists->set_attribute( 'data-wp-context', '{ "openRow": null }' );
-					}
-				}
-				$inner_blocks_html = $lists->get_updated_html();
-			}
-
 			$tags              = new WP_HTML_Tag_Processor( $inner_blocks_html );
 			$inner_blocks_html = block_core_navigation_add_directives_to_submenu( $tags, $attributes );
+
+			if ( block_core_navigation_has_submenu_rows( $attributes ) ) {
+				$inner_blocks_html = block_core_navigation_add_submenu_row_directives( $inner_blocks_html );
+			}
 		}
 
 		return $inner_blocks_html;
@@ -1348,7 +1335,6 @@ function block_core_navigation_set_overlay_image_fetch_priority( string $overlay
  */
 function block_core_navigation_add_directives_to_submenu( $tags, $block_attributes ) {
 	$has_inline_submenus = block_core_navigation_has_inline_submenus( $block_attributes );
-	$has_submenu_rows    = block_core_navigation_has_submenu_rows( $block_attributes );
 
 	while ( $tags->next_tag(
 		array(
@@ -1356,25 +1342,21 @@ function block_core_navigation_add_directives_to_submenu( $tags, $block_attribut
 			'class_name' => 'has-child',
 		)
 	) ) {
+		// The items of a Navigation block nested in this one already have
+		// the directives of their own menu.
+		if ( null !== $tags->get_attribute( 'data-wp-interactive' ) ) {
+			continue;
+		}
+
 		// Add directives to the parent `<li>`.
 		$tags->set_attribute( 'data-wp-interactive', 'core/navigation' );
 		// An inline submenu that contains the current page starts open, so
 		// visitors can see where they are and reach its sibling pages.
 		$opened_by_click = $has_inline_submenus && $tags->has_class( 'current-menu-ancestor' ) ? 'true' : 'false';
-		// A row needs an ID to tell whether it is the open row of its list.
-		$row_id = $has_submenu_rows ? ', "rowId": "' . wp_unique_id( 'submenu-row-' ) . '"' : '';
-		$tags->set_attribute( 'data-wp-context', '{ "submenuOpenedBy": { "click": ' . $opened_by_click . ', "hover": false, "focus": false }, "type": "submenu", "modal": null, "previousFocus": null' . $row_id . ' }' );
+		$tags->set_attribute( 'data-wp-context', '{ "submenuOpenedBy": { "click": ' . $opened_by_click . ', "hover": false, "focus": false }, "type": "submenu", "modal": null, "previousFocus": null }' );
 		$tags->set_attribute( 'data-wp-watch', 'callbacks.initMenu' );
 		$tags->set_attribute( 'data-wp-on--focusout', 'actions.handleMenuFocusout' );
 		$tags->set_attribute( 'data-wp-on--keydown', 'actions.handleMenuKeydown' );
-		if ( $has_submenu_rows ) {
-			// A row needs to know how much room it has before the menu's
-			// edge, already before it opens, so it never widens its item.
-			$tags->set_attribute( 'data-wp-init---submenu-row', 'callbacks.fitSubmenuRow' );
-			// Opening a row hides the open row of the same list, which then
-			// closes.
-			$tags->set_attribute( 'data-wp-watch---replaced-row', 'callbacks.closeReplacedRow' );
-		}
 
 		// This is a fix for Safari. Without it, Safari doesn't change the active
 		// element when the user clicks on a button. It can be removed once we add
@@ -1414,6 +1396,89 @@ function block_core_navigation_add_directives_to_submenu( $tags, $block_attribut
 		// Iterate through subitems if exist.
 		block_core_navigation_add_directives_to_submenu( $tags, $block_attributes );
 	}
+	return $tags->get_updated_html();
+}
+
+/**
+ * Adds the directives of the Row submenu display to the submenus of a
+ * navigation block, after the other submenu directives.
+ *
+ * Each menu list keeps track of its open row, so that only one row per level
+ * shows at a time, and each submenu item gets an ID to tell whether it is the
+ * open row of its list. Navigation blocks nested in this one keep their own
+ * settings, so their markup is left as it is.
+ *
+ * @since 7.3.0
+ *
+ * @param string $html Inner blocks markup of the navigation block.
+ *
+ * @return string Markup with the row directives added.
+ */
+function block_core_navigation_add_submenu_row_directives( $html ) {
+	$tags = new WP_HTML_Tag_Processor( $html );
+	// How deep the processor is in Navigation blocks nested in this one.
+	$nested_depth = 0;
+	// For each list the processor is in, whether a row of it starts open.
+	$lists = array();
+
+	while ( $tags->next_tag( array( 'tag_closers' => 'visit' ) ) ) {
+		$tag       = $tags->get_tag();
+		$is_closer = $tags->is_tag_closer();
+
+		if ( 'NAV' === $tag ) {
+			$nested_depth += $is_closer ? -1 : 1;
+			continue;
+		}
+		if ( $nested_depth > 0 ) {
+			continue;
+		}
+
+		if ( 'UL' === $tag ) {
+			if ( $is_closer ) {
+				array_pop( $lists );
+				continue;
+			}
+			$lists[] = false;
+			// Only menu lists, not the lists of other blocks in the menu.
+			if (
+				$tags->has_class( 'wp-block-navigation__container' ) ||
+				$tags->has_class( 'wp-block-page-list' ) ||
+				$tags->has_class( 'wp-block-navigation__submenu-container' )
+			) {
+				$tags->set_attribute( 'data-wp-interactive', 'core/navigation' );
+				$tags->set_attribute( 'data-wp-context', '{ "openRow": null }' );
+			}
+			continue;
+		}
+
+		if ( $is_closer || 'LI' !== $tag || ! $tags->has_class( 'has-child' ) ) {
+			continue;
+		}
+		$context = json_decode( (string) $tags->get_attribute( 'data-wp-context' ), true );
+		if ( ! is_array( $context ) ) {
+			continue;
+		}
+
+		// A row needs an ID to tell whether it is the open row of its list.
+		$context['rowId'] = wp_unique_id( 'submenu-row-' );
+		// Only one row of a list shows at a time, so when two submenus of one
+		// list contain the current page, only the first starts open.
+		$list = count( $lists ) - 1;
+		if ( $list >= 0 && ! empty( $context['submenuOpenedBy']['click'] ) ) {
+			if ( $lists[ $list ] ) {
+				$context['submenuOpenedBy']['click'] = false;
+			}
+			$lists[ $list ] = true;
+		}
+		$tags->set_attribute( 'data-wp-context', wp_json_encode( $context ) );
+		// A row needs to know how much room it has in its list, already
+		// before it opens, so it never widens its item.
+		$tags->set_attribute( 'data-wp-init---submenu-row', 'callbacks.fitSubmenuRow' );
+		// Opening a row hides the open row of the same list, which then
+		// closes.
+		$tags->set_attribute( 'data-wp-watch---replaced-row', 'callbacks.closeReplacedRow' );
+	}
+
 	return $tags->get_updated_html();
 }
 

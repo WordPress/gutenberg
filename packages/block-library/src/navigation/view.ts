@@ -9,6 +9,7 @@ import type {
 	NavigationViewStore,
 	NavigationViewTrigger,
 } from './types';
+import { observeSubmenuRow } from './submenu-row';
 
 const focusableSelectors = [
 	'a[href]',
@@ -389,41 +390,7 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				}
 			},
 			fitSubmenuRow() {
-				// Measured while the row is closed too, so that it has its room
-				// from the first frame it shows. Without it, the row would
-				// widen its item and move the items after it for a frame.
-				const item = getElement().ref!;
-				const list = item.parentElement!;
-				const isRtl =
-					window.getComputedStyle( list ).direction === 'rtl';
-				let space = '';
-				// The row starts under its parent item, so it has the room
-				// between the item's start and the end of the list it sits in.
-				const fit = () => {
-					const itemBox = item.getBoundingClientRect();
-					const listBox = list.getBoundingClientRect();
-					const newSpace = `${ Math.floor(
-						isRtl
-							? itemBox.right - listBox.left
-							: listBox.right - itemBox.left
-					) }px`;
-					if ( newSpace !== space ) {
-						space = newSpace;
-						item.style.setProperty(
-							'--navigation-submenu-row-space',
-							space
-						);
-					}
-				};
-				fit();
-				// The item moves when the list or the items before it resize,
-				// e.g. once a web font loads.
-				const observer = new window.ResizeObserver( fit );
-				observer.observe( list );
-				for ( const child of list.children ) {
-					observer.observe( child );
-				}
-				return () => observer.disconnect();
+				return observeSubmenuRow( getElement().ref! );
 			},
 			focusFirstElement() {
 				const { ref } = getElement();
