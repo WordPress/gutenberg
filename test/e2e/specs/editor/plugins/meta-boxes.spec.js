@@ -90,9 +90,12 @@ test.describe( 'Meta boxes', () => {
 		await editor.openDocumentSettingsSidebar();
 		await settings.click();
 
-		await page
-			.getByRole( 'button', { name: 'Meta Boxes', exact: true } )
-			.click( { position: { x: 40, y: 10 } } );
+		await editor.setPreferences( 'core/edit-post', {
+			metaBoxesMainIsOpen: true,
+		} );
+		await expect(
+			page.getByRole( 'button', { name: 'Meta Boxes', exact: true } )
+		).toHaveAttribute( 'aria-expanded', 'true' );
 		const metaBox = page.locator( '#gutenberg-test-meta-box' );
 		const moveDown = metaBox.getByRole( 'button', { name: 'Move down' } );
 
