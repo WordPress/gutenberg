@@ -6,6 +6,10 @@
 
 -   The server no longer advertises the `tools.listChanged` capability, because its list of tools never changes ([#88317](https://github.com/WordPress/gutenberg/pull/88317)).
 
+### Internal
+
+-   Update `@modelcontextprotocol/server` from a prerelease to the stable 2.x version, and remove the `@cfworker/json-schema` dependency, which the stable version does not use ([#88308](https://github.com/WordPress/gutenberg/pull/88308)).
+
 ## 0.18.0 (2026-12-02)
 
 ### Enhancements
