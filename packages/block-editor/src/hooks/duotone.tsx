@@ -424,6 +424,54 @@ function useDuotoneStyles( {
 	}, [ isValidFilter, blockElement, colors ] );
 }
 
+/**
+ * Returns the selector of the block elements that Duotone applies to.
+ *
+ * @param name Block name.
+ *
+ * @return The selector, or null if the block doesn't support Duotone.
+ */
+export function getDuotoneSelector( name: string ): string | null | undefined {
+	const blockType = getBlockType( name );
+
+	if ( ! blockType ) {
+		return undefined;
+	}
+
+	// Backwards compatibility for `supports.color.__experimentalDuotone`
+	// is provided via the `block_type_metadata_settings` filter. If
+	// `supports.filter.duotone` has not been set and the experimental
+	// property has been, the experimental property value is copied into
+	// `supports.filter.duotone`.
+	const duotoneSupport = getBlockSupport(
+		blockType,
+		'filter.duotone',
+		false
+	);
+	if ( ! duotoneSupport ) {
+		return null;
+	}
+
+	// If the experimental duotone support was set, that value is to be
+	// treated as a selector and requires scoping.
+	const experimentalDuotone = getBlockSupport(
+		blockType,
+		'color.__experimentalDuotone',
+		false
+	);
+	if ( experimentalDuotone ) {
+		const rootSelector = getBlockSelector( blockType );
+		return typeof experimentalDuotone === 'string'
+			? scopeSelector( rootSelector, experimentalDuotone )
+			: rootSelector;
+	}
+
+	// Regular filter.duotone support uses filter.duotone selectors with fallbacks.
+	return getBlockSelector( blockType, 'filter.duotone', {
+		fallback: true,
+	} );
+}
+
 // Used for generating the instance ID
 const DUOTONE_BLOCK_PROPS_REFERENCE = {};
 
@@ -433,45 +481,7 @@ function useBlockProps( {
 	style,
 }: BlockListBlockFeatureProps & { style?: PanelStyle } ) {
 	const id = useInstanceId( DUOTONE_BLOCK_PROPS_REFERENCE );
-	const selector = useMemo( () => {
-		const blockType = getBlockType( name );
-
-		if ( blockType ) {
-			// Backwards compatibility for `supports.color.__experimentalDuotone`
-			// is provided via the `block_type_metadata_settings` filter. If
-			// `supports.filter.duotone` has not been set and the
-			// experimental property has been, the experimental property
-			// value is copied into `supports.filter.duotone`.
-			const duotoneSupport = getBlockSupport(
-				blockType,
-				'filter.duotone',
-				false
-			);
-			if ( ! duotoneSupport ) {
-				return null;
-			}
-
-			// If the experimental duotone support was set, that value is
-			// to be treated as a selector and requires scoping.
-			const experimentalDuotone = getBlockSupport(
-				blockType,
-				'color.__experimentalDuotone',
-				false
-			);
-			if ( experimentalDuotone ) {
-				const rootSelector = getBlockSelector( blockType );
-				return typeof experimentalDuotone === 'string'
-					? scopeSelector( rootSelector, experimentalDuotone )
-					: rootSelector;
-			}
-
-			// Regular filter.duotone support uses filter.duotone selectors with fallbacks.
-			return getBlockSelector( blockType, 'filter.duotone', {
-				fallback: true,
-			} );
-		}
-		return undefined;
-	}, [ name ] );
+	const selector = useMemo( () => getDuotoneSelector( name ), [ name ] );
 
 	// The duotone style holds a preset reference, colors or a CSS value.
 	const attribute = style?.color?.duotone as DuotoneValue | undefined;

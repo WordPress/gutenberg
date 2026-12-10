@@ -4,6 +4,7 @@
 
 ### New Features
 
+-   Filters panel: Add a toggle for each SVG filter registered with `register_block_svg_filter()`, for blocks that support Duotone. The block's Duotone and its registered filters combine into one `filter` list.
 -   `useStyleOverride`: Add an `svg` option that adds SVG markup, such as filter elements, to the editor canvas.
 -   Block inspector: Show the Filters panel as a block support panel that other controls can join through `<InspectorControls group="filter">`.
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
