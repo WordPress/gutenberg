@@ -275,68 +275,7 @@ PluginPostStatusInfo.Slot = Slot;
 export default PluginPostStatusInfo;
 ```
 
-This new Slot is then exposed in the editor. The example below is from core and represents the Summary panel.
-
-As we can see, the `<PluginPostStatusInfo.Slot>` is wrapping all of the items that will appear in the panel.
-Any items that have been added via the SlotFill ( see the example above ), will be included in the `fills` parameter and be displayed in the end of the component.
-
-See [core code](https://github.com/WordPress/gutenberg/tree/HEAD/packages/editor/src/components/sidebar/post-summary.jsx#L39).
-
-```js
-export default function PostSummary( { onActionPerformed } ) {
-	const { isRemovedPostStatusPanel } = useSelect( ( select ) => {
-		// We use isEditorPanelRemoved to hide the panel if it was programmatically removed. We do
-		// not use isEditorPanelEnabled since this panel should not be disabled through the UI.
-		const { isEditorPanelRemoved } = select( editorStore );
-		return {
-			isRemovedPostStatusPanel: isEditorPanelRemoved( PANEL_NAME ),
-		};
-	}, [] );
-
-	return (
-		<PostPanelSection className="editor-post-summary">
-			<PluginPostStatusInfo.Slot>
-				{ ( fills ) => (
-					<>
-						<Stack direction="column" gap="lg">
-							<PostCardPanel
-								onActionPerformed={ onActionPerformed }
-							/>
-							<PostFeaturedImagePanel withPanelBody={ false } />
-							<PostExcerptPanel />
-							<Stack direction="column" gap="xs">
-								<PostContentInformation />
-								<PostLastEditedPanel />
-							</Stack>
-							{ ! isRemovedPostStatusPanel && (
-								<Stack direction="column" gap="sm">
-									<Stack direction="column" gap="xs">
-										<PostStatusPanel />
-										<PostSchedulePanel />
-										<PostURLPanel />
-										<PostAuthorPanel />
-										<PostTemplatePanel />
-										<PostDiscussionPanel />
-										<PageAttributesPanel />
-										<PostSyncStatus />
-										<BlogTitle />
-										<PostsPerPage />
-										<SiteDiscussion />
-										<PostFormatPanel />
-										<PostStickyPanel />
-									</Stack>
-									<TemplateAreas />
-									{ fills }
-								</Stack>
-							) }
-						</Stack>
-					</>
-				) }
-			</PluginPostStatusInfo.Slot>
-		</PostPanelSection>
-	);
-}
-```
+This new Slot is then rendered in the Summary panel of the document sidebar, and any items added through `PluginPostStatusInfo` are displayed below the post settings it shows (for example status, author, etc.).
 
 ## Currently available SlotFills and examples
 

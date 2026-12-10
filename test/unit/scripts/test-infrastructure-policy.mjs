@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { globSync } from 'glob';
 import typescript from 'typescript';
+import { globFiles } from './find-files.mts';
 
 const SOURCE_IGNORES = [ '**/node_modules/**', 'vendor/**' ];
 const JEST_CONFIG_FILE_PATTERN = /(?:^|\/)[^/]*jest[^/]*\.config\.[^/]+$/;
@@ -212,11 +212,11 @@ export function validateVitestShuffleScripts(
 
 function findPackageScriptIsolationOptOuts( rootDir ) {
 	const violations = [];
-	const packageFiles = globSync( '**/package.json', {
-		cwd: rootDir,
-		ignore: SOURCE_IGNORES,
-		nodir: true,
-	} ).sort();
+	const packageFiles = globFiles(
+		'**/package.json',
+		rootDir,
+		SOURCE_IGNORES
+	).sort();
 
 	for ( const packageFile of packageFiles ) {
 		const packageJson = JSON.parse(
@@ -239,12 +239,9 @@ function findPackageScriptIsolationOptOuts( rootDir ) {
 
 function findWorkflowIsolationOptOuts( rootDir ) {
 	const violations = [];
-	const workflowFiles = globSync(
+	const workflowFiles = globFiles(
 		'.github/{actions,workflows}/**/*.{yml,yaml}',
-		{
-			cwd: rootDir,
-			nodir: true,
-		}
+		rootDir
 	).sort();
 
 	for ( const workflowFile of workflowFiles ) {
@@ -289,13 +286,10 @@ function getPropertyName( property ) {
 
 function findConfigIsolationOptOuts( rootDir ) {
 	const violations = [];
-	const configFiles = globSync(
+	const configFiles = globFiles(
 		'**/{vite,vitest}.config.{js,jsx,cjs,mjs,ts,tsx,cts,mts}',
-		{
-			cwd: rootDir,
-			ignore: SOURCE_IGNORES,
-			nodir: true,
-		}
+		rootDir,
+		SOURCE_IGNORES
 	).sort();
 
 	for ( const configFile of configFiles ) {

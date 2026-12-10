@@ -323,6 +323,9 @@ export const BLOCK_STYLE_SETTINGS_PATHS = [
 	'typography.textShadowPresets.custom',
 	'typography.textShadowPresets.default',
 	'typography.textShadowPresets.theme',
+	'transform.rotate',
+	'transform.translate',
+	'transform.scale',
 ];
 
 /**
@@ -409,6 +412,9 @@ export function useBlockSettings(
 		customTextShadowPresets,
 		defaultTextShadowPresets,
 		themeTextShadowPresets,
+		rotate,
+		translate,
+		scale,
 	] = useSettings( ...BLOCK_STYLE_SETTINGS_PATHS );
 
 	const rawSettings = useMemo( () => {
@@ -509,6 +515,11 @@ export function useBlockSettings(
 			layout,
 			parentLayout,
 			shadow,
+			transform: {
+				rotate,
+				translate,
+				scale,
+			},
 		};
 	}, [
 		backgroundImage,
@@ -581,6 +592,9 @@ export function useBlockSettings(
 		isHeadingEnabled,
 		isButtonEnabled,
 		shadow,
+		rotate,
+		translate,
+		scale,
 	] );
 
 	// Theme.json settings arrive untyped.

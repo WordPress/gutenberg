@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   The server no longer advertises the `tools.listChanged` capability, because its list of tools never changes ([#88317](https://github.com/WordPress/gutenberg/pull/88317)).
+
+### Internal
+
+-   Update `@modelcontextprotocol/server` from a prerelease to the stable 2.x version, and remove the `@cfworker/json-schema` dependency, which the stable version does not use ([#88308](https://github.com/WordPress/gutenberg/pull/88308)).
+
+## 0.18.0 (2026-12-02)
+
+### Enhancements
+
+-   `get_components` now shows only the first paragraph of each component description. `get_component_details` still shows the full description ([#87778](https://github.com/WordPress/gutenberg/pull/87778)).
+-   `get_component_details` now shows the package above the component description, which improves how an agent can understand the component's package when its description includes subheadings ([#87778](https://github.com/WordPress/gutenberg/pull/87778)).
+
+### Bug Fixes
+
+-   Fix the `get_components` tool description, which incorrectly stated that the list includes package names ([#87778](https://github.com/WordPress/gutenberg/pull/87778)).
+
+## 0.17.0 (2026-11-18)
+
 ### Enhancements
 
 -   `get_component_details` now includes each example's story description above its code snippet ([#86815](https://github.com/WordPress/gutenberg/pull/86815)).
