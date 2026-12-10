@@ -38,6 +38,7 @@ export function addBlockTypes( blockTypes: BlockType | BlockType[] ): Action {
  *   5. Filter E.
  *   6. Block F.
  *   7. Filter G.
+ *
  * In this scenario some filters would not get applied for all blocks because they are registered too late.
  */
 export function reapplyBlockTypeFilters() {

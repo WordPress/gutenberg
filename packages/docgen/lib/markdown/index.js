@@ -1,10 +1,15 @@
 const fs = require( 'fs' );
-const remark = require( 'remark' );
-const unified = require( 'unified' );
-const remarkParser = require( 'remark-parse' );
 const inject = require( 'mdast-util-inject' );
 const formatter = require( './formatter' );
 const embed = require( './embed' );
+const { createProcessor } = require( './processor' );
+
+const markDeepHeadings = ( node ) => {
+	if ( node.type === 'heading' && node.depth > 6 ) {
+		node.type = 'deepHeading';
+	}
+	node.children?.forEach( markDeepHeadings );
+};
 
 const appendOrEmbedContents = ( { options, newContents } ) => {
 	return function transform( targetAst, file, next ) {
@@ -25,6 +30,7 @@ const appendOrEmbedContents = ( { options, newContents } ) => {
 				)
 			);
 		}
+		markDeepHeadings( newContents );
 		next();
 	};
 };
@@ -32,11 +38,13 @@ const appendOrEmbedContents = ( { options, newContents } ) => {
 module.exports = ( options, processDir, doc, filteredIR, headingTitle ) => {
 	if ( options.toSection || options.toToken ) {
 		const currentReadmeFile = fs.readFileSync( options.output, 'utf8' );
-		const newContents = unified()
-			.use( remarkParser )
-			.parse( formatter( processDir, doc, filteredIR, null ) );
-		remark()
-			.use( { settings: { commonmark: true } } )
+		const markdown = formatter( processDir, doc, filteredIR, null );
+		const parser = createProcessor();
+		const newContents = parser.runSync(
+			parser.parse( markdown ),
+			markdown
+		);
+		createProcessor()
 			.use( appendOrEmbedContents, { options, newContents } )
 			.process( currentReadmeFile, ( err, file ) => {
 				if ( err ) {

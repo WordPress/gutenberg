@@ -1,7 +1,25 @@
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import markdown from '../lib/markdown';
 import formatter from '../lib/markdown/formatter';
 
 describe( 'Formatter', () => {
+	it( 'formats autolinks', () => {
+		const docs = formatter( '', '', [
+			{
+				name: 'example',
+				description: 'See [https://example.com].',
+				tags: [],
+			},
+		] );
+
+		expect( docs.trim() ).toBe(
+			'# example\n\nSee \\[<https://example.com>].'
+		);
+	} );
+
 	it( 'returns markdown', () => {
 		const rootDir = '/home/my-path';
 		const docPath = '/home/my-path/docs';
@@ -86,6 +104,71 @@ Ordered Lists:
 
 - \`number\`: The result of the declaration.
 `
+		);
+	} );
+} );
+
+describe( 'Markdown output', () => {
+	let dir;
+	let doc;
+
+	beforeEach( () => {
+		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
+		doc = join( dir, 'README.md' );
+	} );
+
+	afterEach( () => rmSync( dir, { recursive: true, force: true } ) );
+
+	const toToken = { toToken: true, useToken: 'api' };
+	const apiSection =
+		'## API\n\n<!-- START TOKEN(api) -->\n<!-- END TOKEN(api) -->';
+
+	const generate = ( options, description = 'Does a.' ) => {
+		markdown(
+			{ ...options, output: doc },
+			dir,
+			doc,
+			[ { name: 'a', description, tags: [] } ],
+			null
+		);
+		return readFileSync( doc, 'utf8' );
+	};
+
+	it( 'preserves seven hashes when replacing a level-six section', () => {
+		writeFileSync( doc, '###### API\n\nOld content.\n\n## Next\n' );
+
+		const first = generate( { toSection: 'API' } );
+		expect( first ).toContain( '####### a\n\nDoes a.' );
+		expect( first ).toContain( '## Next' );
+		expect( first ).not.toContain( 'Old content.' );
+
+		expect( generate( { toSection: 'API' } ) ).toBe( first );
+	} );
+
+	it( 'preserves GitHub alerts after a BOM', () => {
+		const alert = '> [!NOTE]\n> Keep **this** alert.';
+		writeFileSync( doc, `\uFEFF${ alert }\n\n${ apiSection }\n` );
+
+		expect( generate( toToken ) ).toContain( alert );
+	} );
+
+	it.each( [
+		[ 'standalone', {} ],
+		[ '--to-token', toToken ],
+	] )( 'preserves generated GitHub alerts with %s', ( _, options ) => {
+		writeFileSync( doc, apiSection + '\n' );
+
+		const description = [
+			'> [!NOTE]\n> Read the inter-\n> national\n> news.',
+			'> \\[!WARNING]\n> Keep this literal marker.',
+		].join( '\n\n' );
+
+		const result = generate( options, description );
+		expect( result ).toContain(
+			'> [!NOTE]\n> Read the international news.'
+		);
+		expect( result ).toContain(
+			'> \\[!WARNING] Keep this literal marker.'
 		);
 	} );
 } );
