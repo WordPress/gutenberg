@@ -94,14 +94,14 @@ export default function wordPressExternals( {
 	generateAssetFile = true,
 } = {} ) {
 	/**
-	 * Whether the bundle is written as an ES module, which decides what a
+	 * Whether the bundle is written as a script module, which decides what a
 	 * package that is both a script and a script module is treated as. Taken
 	 * from the output options, which Rolldown resolves before it builds the
 	 * module graph.
 	 *
 	 * @type {boolean|undefined}
 	 */
-	let isEsmOutput;
+	let isScriptModuleOutput;
 
 	const dependencies = new Set();
 	const moduleDependencies = new Map();
@@ -197,7 +197,7 @@ export default function wordPressExternals( {
 		outputOptions( options ) {
 			// An unset format is the `es` default.
 			const format = options.format ?? 'es';
-			isEsmOutput = [ 'es', 'esm', 'module' ].includes( format );
+			isScriptModuleOutput = [ 'es', 'esm', 'module' ].includes( format );
 
 			// A bundle written more than once resolves its modules again for
 			// each output, so each one starts a fresh list of dependencies.
@@ -208,7 +208,7 @@ export default function wordPressExternals( {
 		},
 
 		resolveId( source, importer, extraOptions ) {
-			if ( isEsmOutput === undefined ) {
+			if ( isScriptModuleOutput === undefined ) {
 				throw new Error(
 					'wordpress-externals: the output format is unknown, because Rolldown resolved a module before it resolved the output options.'
 				);
@@ -260,15 +260,12 @@ export default function wordPressExternals( {
 			let isScript = !! packageJson.wpScript;
 			if ( isScriptModule && isScript ) {
 				// If the package is both a script and a script module, rely on the format being built
-				isScript = ! isEsmOutput;
-				isScriptModule = isEsmOutput;
+				isScript = ! isScriptModuleOutput;
+				isScriptModule = isScriptModuleOutput;
 			}
 
-			const kind =
-				extraOptions.kind === 'dynamic-import' ? 'dynamic' : 'static';
-
 			if ( isScriptModule ) {
-				if ( kind === 'static' ) {
+				if ( extraOptions.kind !== 'dynamic-import' ) {
 					moduleDependencies.set( source, 'static' );
 				} else if ( ! moduleDependencies.has( source ) ) {
 					moduleDependencies.set( source, 'dynamic' );
