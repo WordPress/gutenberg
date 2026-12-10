@@ -45,30 +45,76 @@ await build( {
 
 ### Options
 
-| Option               | Description                                                                                                |
-| -------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `extraDependencies`  | Handles to add to the asset file on top of the discovered ones.                                            |
-| `generateAssetFile`  | Whether to write the asset file, `true` by default. Set it to `false` for the unminified twin of a bundle. |
-| `externalNamespaces` | Namespaces to externalize besides `@wordpress/*`, described [below](#externalizing-other-namespaces).      |
+| Option              | Description                                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `handleRequest`     | Externalizes imports the plugin knows nothing about, described [below](#externalizing-other-packages).     |
+| `extraDependencies` | Handles to add to the asset file on top of the discovered ones.                                            |
+| `generateAssetFile` | Whether to write the asset file, `true` by default. Set it to `false` for the unminified twin of a bundle. |
 
-### Externalizing other namespaces
+### Externalizing other packages
 
-`externalNamespaces` externalizes namespaces beyond `@wordpress/*`, each one exposed on a global the way WordPress exposes `@wordpress/*` as `window.wp.*`. It takes a namespace without its `@`, mapped to the `global` it is read from and an optional `handlePrefix` for the handles written to the asset file, defaulting to the namespace itself:
+`handleRequest` is called for every import, ahead of the built-in `@wordpress/*` and vendor handling, and answers in one of four ways:
+
+| Return value             | Meaning                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------ |
+| `{ global, handle }`     | Externalize as a script, read from `window.<global>` and recorded under `<handle>`.        |
+| `{ scriptModule: true }` | Externalize as a script module, leaving the import in place for the import map to resolve. |
+| `false`                  | Bundle it, even when a built-in default would externalize it.                              |
+| `undefined`              | No opinion, which leaves the request to the built-in defaults.                             |
 
 ```js
 wordPressExternals( {
-	externalNamespaces: {
-		woo: { global: 'woo', handlePrefix: 'woocommerce' },
-		'my-plugin': { global: 'myPlugin', handlePrefix: 'mp' },
+	handleRequest( specifier ) {
+		if ( specifier === '@acme/shared-data' ) {
+			return { global: 'acmeData', handle: 'acme-data' };
+		}
+		// Bundle a copy instead of sharing the one WordPress ships.
+		if ( specifier === '@wordpress/theme' ) {
+			return false;
+		}
 	},
 } );
 ```
 
-An import of `@my-plugin/data` then reads `window.myPlugin.data` and adds the `mp-data` handle to the asset file. The `wordpress` namespace is built in and can't be reconfigured.
+The second argument carries the `importer` the request comes from and `isScriptModuleOutput`, for a package that is a script in one output format and a script module in another.
+
+#### Externalizing a whole namespace
+
+`namespaceHandler` builds a handler for a namespace of packages exposed on a global the way WordPress exposes `@wordpress/*` as `window.wp.*`. It takes a namespace without its `@`, the `global` it is read from, and an optional `handlePrefix` for the handles written to the asset file, defaulting to the namespace itself:
+
+```js
+import wordPressExternals, {
+	namespaceHandler,
+} from '@wordpress/dependency-extraction-rolldown-plugin';
+
+wordPressExternals( {
+	handleRequest: namespaceHandler( 'my-plugin', {
+		global: 'myPlugin',
+		handlePrefix: 'mp',
+	} ),
+} );
+```
+
+An import of `@my-plugin/data` then reads `window.myPlugin.data` and adds the `mp-data` handle to the asset file. The packages of the namespace decide for themselves whether they are externalized: the handler reads the `wpScript` and `wpScriptModuleExports` fields of each imported package and bundles a package that declares neither, which is how `@wordpress/*` is handled too. Those packages have to be installed and resolvable from the importing file. An import that does not resolve is left out of the asset file, and Rolldown reports it as an `UNRESOLVED_IMPORT` warning.
+
+A handler answers `undefined` for an import outside its namespace, so several of them compose by taking the first answer:
+
+```js
+const handlers = [
+	namespaceHandler( 'woo', { global: 'woo', handlePrefix: 'woocommerce' } ),
+	namespaceHandler( 'acme', { global: 'acme' } ),
+];
+
+wordPressExternals( {
+	handleRequest: ( specifier, context ) =>
+		handlers.reduce(
+			( external, handler ) => external ?? handler( specifier, context ),
+			undefined
+		),
+} );
+```
 
 Your own packages belong here too, when your plugin ships several of them as separate WordPress scripts, so that imports between them are externalized instead of each bundle inlining a copy. Exposing each package on the global is a separate job, which [`@wordpress/build`](https://github.com/WordPress/gutenberg/tree/HEAD/packages/wp-build/README.md) does through its `wpPlugin` configuration.
-
-The plugin decides what to externalize by reading the `wpScript` and `wpScriptModuleExports` fields of each imported package, so those packages have to be installed and resolvable from the importing file. An import that does not resolve is left out of the asset file, and Rolldown reports it as an `UNRESOLVED_IMPORT` warning.
 
 ### Asset files
 

@@ -6,12 +6,16 @@ import { getPackageInfo } from './package-utils.mjs';
 
 /**
  * Prefix of the ids of the modules that expose a script's global to the bundle.
+ * The rest of the id is the global itself, so scripts that share one, like
+ * `react-dom` and `react-dom/client`, share the module too.
  */
 const GLOBAL_MODULE_PREFIX = '\0wp-global:';
 
 /**
  * Vendor packages that WordPress ships as scripts, with the global variable
  * each one is read from and the handle it is registered under.
+ *
+ * @type {Map<string, ScriptExternal>}
  */
 const VENDOR_EXTERNALS = new Map( [
 	[ 'react', { global: 'React', handle: 'react' } ],
@@ -62,18 +66,182 @@ async function generateContentHash(
 }
 
 /**
- * @typedef  {Object} ExternalNamespace
+ * Check if a package import is a script module.
+ * A package is considered a script module if it has wpScriptModuleExports
+ * and the specific import path (root or subpath) is declared in wpScriptModuleExports.
  *
- * @property {string} global         Global variable the namespace is read from (e.g., 'woo').
- * @property {string} [handlePrefix] Handle prefix for the namespace. Defaults to the namespace itself.
+ * @param {import('./package-utils.mjs').PackageJson} packageJson Package.json object.
+ * @param {string|null}                               subpath     Subpath after package name, or null for root import.
+ * @return {boolean} True if the import is a script module.
  */
+function isScriptModuleImport( packageJson, subpath ) {
+	const { wpScriptModuleExports } = packageJson;
+
+	if ( ! wpScriptModuleExports ) {
+		return false;
+	}
+
+	// Root import: @wordpress/package-name
+	if ( ! subpath ) {
+		if ( typeof wpScriptModuleExports === 'string' ) {
+			return true;
+		}
+		if (
+			typeof wpScriptModuleExports === 'object' &&
+			wpScriptModuleExports[ '.' ]
+		) {
+			return true;
+		}
+		return false;
+	}
+
+	// Subpath import: @wordpress/package-name/subpath
+	if (
+		typeof wpScriptModuleExports === 'object' &&
+		wpScriptModuleExports[ `./${ subpath }` ]
+	) {
+		return true;
+	}
+
+	return false;
+}
+
+/**
+ * @typedef  {Object} RequestContext
+ *
+ * @property {string|undefined} importer             File the request is imported from, if any.
+ * @property {boolean}          isScriptModuleOutput Whether the bundle is written as a script module.
+ */
+
+/**
+ * A request externalized as a script, read from a global.
+ *
+ * @typedef  {Object} ScriptExternal
+ *
+ * @property {string} global Global the script is read from, below `window`, e.g. `wp.blocks`.
+ * @property {string} handle Handle the script is registered under, e.g. `wp-blocks`.
+ */
+
+/**
+ * A request externalized as a script module, left as an import.
+ *
+ * @typedef  {Object} ScriptModuleExternal
+ *
+ * @property {true}    scriptModule        Marks the request as a script module.
+ * @property {boolean} [moduleSideEffects] Whether importing the script module has side effects.
+ */
+
+/**
+ * What to do with one request: an object to externalize it, `false` to bundle
+ * it, or `undefined` to leave it to the defaults.
+ *
+ * @typedef {ScriptExternal|ScriptModuleExternal|false|undefined} RequestExternal
+ */
+
+/**
+ * @callback HandleRequest
+ *
+ * @param {string}         specifier Import specifier, e.g. `@wordpress/blocks`.
+ * @param {RequestContext} context   Context the request is made in.
+ * @return {RequestExternal} What to do with the request.
+ */
+
+/**
+ * Create a handler that externalizes a namespace of packages the way WordPress
+ * exposes `@wordpress/*` as `window.wp.*`.
+ *
+ * The packages decide for themselves: the handler reads the `wpScript` and
+ * `wpScriptModuleExports` fields of the imported package, and bundles a package
+ * that declares neither. They have to be installed and resolvable from the
+ * importing file.
+ *
+ * A script is read from `window.<global>.<camelCased name>` and registered
+ * under `<handlePrefix>-<name>`.
+ *
+ * @param {string} namespace              Namespace without its `@`, e.g. `woo` for `@woo/*`.
+ * @param {Object} options
+ * @param {string} options.global         Global the namespace is read from, below `window`, e.g. `woo`.
+ * @param {string} [options.handlePrefix] Prefix of the handles. Defaults to the namespace.
+ * @return {HandleRequest} Handler for the namespace.
+ */
+export function namespaceHandler(
+	namespace,
+	{ global, handlePrefix = namespace }
+) {
+	const prefix = `@${ namespace }/`;
+
+	return ( specifier, { importer, isScriptModuleOutput } ) => {
+		if ( ! specifier.startsWith( prefix ) ) {
+			return undefined;
+		}
+
+		// Extract package name and subpath from import
+		// e.g., '@wordpress/blocks/sub/path' → packageName='@wordpress/blocks', subpath='sub/path'
+		const parts = specifier.split( '/' );
+		const packageName = parts.slice( 0, 2 ).join( '/' );
+		const subpath = parts.length > 2 ? parts.slice( 2 ).join( '/' ) : null;
+
+		const packageJson = getPackageInfo(
+			packageName,
+			importer && ! importer.startsWith( '\0' )
+				? path.dirname( importer )
+				: null
+		);
+
+		if ( ! packageJson ) {
+			return false;
+		}
+
+		let isScriptModule = isScriptModuleImport( packageJson, subpath );
+		let isScript = !! packageJson.wpScript;
+		if ( isScriptModule && isScript ) {
+			// If the package is both a script and a script module, rely on the format being built
+			isScript = ! isScriptModuleOutput;
+			isScriptModule = isScriptModuleOutput;
+		}
+
+		if ( isScriptModule ) {
+			return {
+				scriptModule: true,
+				moduleSideEffects: !! packageJson.sideEffects,
+			};
+		}
+
+		if ( isScript ) {
+			return {
+				global: `${ global }.${ camelCase(
+					parts.slice( 1 ).join( '/' )
+				) }`,
+				handle: `${ handlePrefix }-${ parts[ 1 ] }`,
+			};
+		}
+
+		return false;
+	};
+}
+
+const wordPressNamespaceHandler = namespaceHandler( 'wordpress', {
+	global: 'wp',
+	handlePrefix: 'wp',
+} );
+
+/**
+ * The packages WordPress ships itself: the `@wordpress/*` namespace and the
+ * vendor libraries. Consulted for every request the `handleRequest` option
+ * leaves undecided.
+ *
+ * @type {HandleRequest}
+ */
+const handleRequestByDefault = ( specifier, context ) =>
+	VENDOR_EXTERNALS.get( specifier ) ??
+	wordPressNamespaceHandler( specifier, context );
 
 /**
  * @typedef  {Object} WordPressExternalsOptions
  *
- * @property {Record<string, ExternalNamespace>} [externalNamespaces] Namespaces to externalize in addition to `wordpress` (e.g., { 'woo': { global: 'woo', handlePrefix: 'woocommerce' } }).
- * @property {Array<string>}                     [extraDependencies]  Additional dependencies to include in the asset file.
- * @property {boolean}                           [generateAssetFile]  Whether to generate the .asset.php file. Default true.
+ * @property {HandleRequest} [handleRequest]     Decides what to do with a request, ahead of the defaults.
+ * @property {Array<string>} [extraDependencies] Additional dependencies to include in the asset file.
+ * @property {boolean}       [generateAssetFile] Whether to generate the .asset.php file. Default true.
  */
 
 /**
@@ -89,7 +257,7 @@ async function generateContentHash(
  * @return {import('rolldown').Plugin} Rolldown plugin object.
  */
 export default function wordPressExternals( {
-	externalNamespaces = {},
+	handleRequest,
 	extraDependencies = [],
 	generateAssetFile = true,
 } = {} ) {
@@ -105,91 +273,6 @@ export default function wordPressExternals( {
 
 	const dependencies = new Set();
 	const moduleDependencies = new Map();
-
-	/**
-	 * Check if a package import is a script module.
-	 * A package is considered a script module if it has wpScriptModuleExports
-	 * and the specific import path (root or subpath) is declared in wpScriptModuleExports.
-	 *
-	 * @param {import('./package-utils.mjs').PackageJson} packageJson Package.json object.
-	 * @param {string|null}                               subpath     Subpath after package name, or null for root import.
-	 * @return {boolean} True if the import is a script module.
-	 */
-	function isScriptModuleImport( packageJson, subpath ) {
-		const { wpScriptModuleExports } = packageJson;
-
-		if ( ! wpScriptModuleExports ) {
-			return false;
-		}
-
-		// Root import: @wordpress/package-name
-		if ( ! subpath ) {
-			if ( typeof wpScriptModuleExports === 'string' ) {
-				return true;
-			}
-			if (
-				typeof wpScriptModuleExports === 'object' &&
-				wpScriptModuleExports[ '.' ]
-			) {
-				return true;
-			}
-			return false;
-		}
-
-		// Subpath import: @wordpress/package-name/subpath
-		if (
-			typeof wpScriptModuleExports === 'object' &&
-			wpScriptModuleExports[ `./${ subpath }` ]
-		) {
-			return true;
-		}
-
-		return false;
-	}
-
-	// Build list of package namespace configurations. The `wordpress`
-	// namespace is built in and can't be configured.
-	/** @type {Array<{namespace: string, pattern: RegExp, globalName: string, handlePrefix: string}>} */
-	const packageExternals = [
-		{
-			namespace: 'wordpress',
-			pattern: /^@wordpress\//,
-			globalName: 'wp',
-			handlePrefix: 'wp',
-		},
-		...Object.entries( externalNamespaces )
-			.filter( ( [ namespace ] ) => namespace !== 'wordpress' )
-			.map( ( [ namespace, config ] ) => ( {
-				namespace,
-				pattern: new RegExp( `^@${ namespace }/` ),
-				globalName: config.global,
-				handlePrefix: config.handlePrefix || namespace,
-			} ) ),
-	];
-
-	/**
-	 * Get the expression of the global exposing a script.
-	 *
-	 * @param {string} specifier The script's import specifier, e.g. `@wordpress/blocks` or `react`.
-	 * @return {string|undefined} The expression, e.g. `window.wp.blocks`, or undefined for a specifier that is not a script.
-	 */
-	function getScriptGlobal( specifier ) {
-		const vendorExternal = VENDOR_EXTERNALS.get( specifier );
-		if ( vendorExternal ) {
-			return `window.${ vendorExternal.global }`;
-		}
-		const externalConfig = packageExternals.find( ( { pattern } ) =>
-			pattern.test( specifier )
-		);
-		if ( ! externalConfig ) {
-			return undefined;
-		}
-		// Extract package name after '@namespace/' prefix
-		// e.g., '@wordpress/blocks' or '@my-plugin/data'
-		const packagePath = specifier.split( '/' ).slice( 1 ).join( '/' );
-		const camelCasedName = camelCase( packagePath );
-		return `window.${ externalConfig.globalName }.${ camelCasedName }`;
-	}
 
 	return {
 		name: 'wordpress-externals',
@@ -218,53 +301,16 @@ export default function wordPressExternals( {
 				return null;
 			}
 
-			const vendorExternal = VENDOR_EXTERNALS.get( source );
-			if ( vendorExternal ) {
-				dependencies.add( vendorExternal.handle );
+			const context = { importer, isScriptModuleOutput };
+			const external =
+				handleRequest?.( source, context ) ??
+				handleRequestByDefault( source, context );
 
-				return GLOBAL_MODULE_PREFIX + source;
-			}
-
-			// Handle package namespace externals (wordpress and custom)
-			const externalConfig = packageExternals.find( ( { pattern } ) =>
-				pattern.test( source )
-			);
-			if ( ! externalConfig ) {
+			if ( ! external ) {
 				return null;
 			}
 
-			// Extract package name and subpath from import
-			// e.g., '@wordpress/blocks/sub/path' → packageName='@wordpress/blocks', subpath='sub/path'
-			const parts = source.split( '/' );
-			let packageName = source;
-			let subpath = null;
-			if ( parts.length > 2 ) {
-				packageName = parts.slice( 0, 2 ).join( '/' );
-				subpath = parts.slice( 2 ).join( '/' );
-			}
-			const shortName = parts[ 1 ];
-			const handle = `${ externalConfig.handlePrefix }-${ shortName }`;
-
-			const packageJson = getPackageInfo(
-				packageName,
-				importer && ! importer.startsWith( '\0' )
-					? path.dirname( importer )
-					: null
-			);
-
-			if ( ! packageJson ) {
-				return null;
-			}
-
-			let isScriptModule = isScriptModuleImport( packageJson, subpath );
-			let isScript = !! packageJson.wpScript;
-			if ( isScriptModule && isScript ) {
-				// If the package is both a script and a script module, rely on the format being built
-				isScript = ! isScriptModuleOutput;
-				isScriptModule = isScriptModuleOutput;
-			}
-
-			if ( isScriptModule ) {
+			if ( 'scriptModule' in external ) {
 				if ( extraOptions.kind !== 'dynamic-import' ) {
 					moduleDependencies.set( source, 'static' );
 				} else if ( ! moduleDependencies.has( source ) ) {
@@ -274,26 +320,22 @@ export default function wordPressExternals( {
 				return {
 					id: source,
 					external: true,
-					moduleSideEffects: !! packageJson.sideEffects,
+					moduleSideEffects: !! external.moduleSideEffects,
 				};
 			}
 
-			if ( isScript ) {
-				dependencies.add( handle );
+			dependencies.add( external.handle );
 
-				return GLOBAL_MODULE_PREFIX + source;
-			}
-
-			return null;
+			return GLOBAL_MODULE_PREFIX + external.global;
 		},
 
 		load: {
 			filter: { id: /^\0wp-global:/ },
 			handler( id ) {
-				const specifier = id.slice( GLOBAL_MODULE_PREFIX.length );
+				const global = id.slice( GLOBAL_MODULE_PREFIX.length );
 
 				return {
-					code: `module.exports = ${ getScriptGlobal( specifier ) };`,
+					code: `module.exports = window.${ global };`,
 					moduleType: 'js',
 				};
 			},

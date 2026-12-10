@@ -13,7 +13,9 @@ import cssnano from 'cssnano';
 import { camelCase } from 'change-case';
 import { NodePackageImporter } from 'sass-embedded';
 import createDsTokenFallbacksPlugin from '@wordpress/theme-build-tools/vite-plugins/vite-ds-token-fallbacks';
-import wordPressExternals from '@wordpress/dependency-extraction-rolldown-plugin';
+import wordPressExternals, {
+	namespaceHandler,
+} from '@wordpress/dependency-extraction-rolldown-plugin';
 import {
 	groupByDepth,
 	findScriptsToRebundle,
@@ -170,22 +172,38 @@ const getDefine = ( scriptDebug ) => ( {
 } );
 
 /**
- * Namespaces externalized by every WordPress externals plugin instance. Each
- * instance adds the options of the bundle it belongs to.
+ * Handlers for the namespaces the `wpPlugin` configuration externalizes, on top
+ * of the `@wordpress/*` namespace the externals plugin knows itself.
  *
- * The plugin's own namespace joins the configured ones, unless its packages are
+ * The plugin's own namespace leads the configured ones, unless its packages are
  * not exposed on a global, in which case imports of them are bundled instead.
  */
-const EXTERNAL_NAMESPACES_OPTION = {
-	...EXTERNAL_NAMESPACES,
-	...( PACKAGE_NAMESPACE &&
-		SCRIPT_GLOBAL !== false && {
-			[ PACKAGE_NAMESPACE ]: {
-				global: SCRIPT_GLOBAL,
-				handlePrefix: HANDLE_PREFIX,
-			},
-		} ),
-};
+const EXTERNAL_NAMESPACE_HANDLERS = [
+	...( PACKAGE_NAMESPACE && SCRIPT_GLOBAL !== false
+		? [
+				namespaceHandler( PACKAGE_NAMESPACE, {
+					global: SCRIPT_GLOBAL,
+					handlePrefix: HANDLE_PREFIX,
+				} ),
+			]
+		: [] ),
+	...Object.entries( EXTERNAL_NAMESPACES ).map(
+		( [ namespace, { global, handlePrefix } ] ) =>
+			namespaceHandler( namespace, { global, handlePrefix } )
+	),
+];
+
+/**
+ * Externalize an import of a configured namespace, which every WordPress
+ * externals plugin instance consults before its own defaults.
+ *
+ * @type {import('@wordpress/dependency-extraction-rolldown-plugin').HandleRequest}
+ */
+const handleExternalRequest = ( specifier, context ) =>
+	EXTERNAL_NAMESPACE_HANDLERS.reduce(
+		( external, handler ) => external ?? handler( specifier, context ),
+		undefined
+	);
 
 const styleRuntimeRequire = createNodeRequire( import.meta.url );
 const STYLE_RUNTIME_PACKAGE_NAME = '@wordpress/style-runtime';
@@ -629,7 +647,7 @@ async function bundlePackage( packageName, options = {} ) {
 				plugins: [
 					...baseBundlePlugins,
 					wordPressExternals( {
-						externalNamespaces: EXTERNAL_NAMESPACES_OPTION,
+						handleRequest: handleExternalRequest,
 						extraDependencies:
 							packageJson.wpScriptExtraDependencies || [],
 						generateAssetFile: true, // Generate asset file for minified build
@@ -656,7 +674,7 @@ async function bundlePackage( packageName, options = {} ) {
 					plugins: [
 						...baseBundlePlugins,
 						wordPressExternals( {
-							externalNamespaces: EXTERNAL_NAMESPACES_OPTION,
+							handleRequest: handleExternalRequest,
 							extraDependencies:
 								packageJson.wpScriptExtraDependencies || [],
 							generateAssetFile: false, // Skip asset file for non-minified build
@@ -722,7 +740,7 @@ async function bundlePackage( packageName, options = {} ) {
 					plugins: [
 						styleRuntimeAliasPlugin(),
 						wordPressExternals( {
-							externalNamespaces: EXTERNAL_NAMESPACES_OPTION,
+							handleRequest: handleExternalRequest,
 							generateAssetFile: true, // Generate asset file for minified build
 						} ),
 					],
@@ -755,7 +773,7 @@ async function bundlePackage( packageName, options = {} ) {
 						plugins: [
 							styleRuntimeAliasPlugin(),
 							wordPressExternals( {
-								externalNamespaces: EXTERNAL_NAMESPACES_OPTION,
+								handleRequest: handleExternalRequest,
 								generateAssetFile: false, // Skip asset file for non-minified build
 							} ),
 						],
@@ -1657,7 +1675,7 @@ async function buildRoute( routeName, { noScriptDebug = false } = {} ) {
 					plugins: [
 						styleRuntimeAliasPlugin(),
 						wordPressExternals( {
-							externalNamespaces: EXTERNAL_NAMESPACES_OPTION,
+							handleRequest: handleExternalRequest,
 							generateAssetFile: true, // Generate asset file for minified build
 						} ),
 					],
@@ -1686,7 +1704,7 @@ async function buildRoute( routeName, { noScriptDebug = false } = {} ) {
 							translatorCommentsPlugin(),
 							styleRuntimeAliasPlugin(),
 							wordPressExternals( {
-								externalNamespaces: EXTERNAL_NAMESPACES_OPTION,
+								handleRequest: handleExternalRequest,
 								generateAssetFile: false, // Skip asset file for non-minified build
 							} ),
 						],
@@ -1727,7 +1745,7 @@ async function buildRoute( routeName, { noScriptDebug = false } = {} ) {
 				plugins: [
 					...createStyleBundlingPlugins( routeDir ),
 					wordPressExternals( {
-						externalNamespaces: EXTERNAL_NAMESPACES_OPTION,
+						handleRequest: handleExternalRequest,
 						generateAssetFile: true, // Generate asset file for minified build
 					} ),
 				],
@@ -1756,7 +1774,7 @@ async function buildRoute( routeName, { noScriptDebug = false } = {} ) {
 						translatorCommentsPlugin(),
 						...createStyleBundlingPlugins( routeDir ),
 						wordPressExternals( {
-							externalNamespaces: EXTERNAL_NAMESPACES_OPTION,
+							handleRequest: handleExternalRequest,
 							generateAssetFile: false, // Skip asset file for non-minified build
 						} ),
 					],
@@ -1864,7 +1882,7 @@ async function buildWidget( widgetName, { noScriptDebug = false } = {} ) {
 					plugins: [
 						...createStyleBundlingPlugins( widgetDir ),
 						wordPressExternals( {
-							externalNamespaces: EXTERNAL_NAMESPACES_OPTION,
+							handleRequest: handleExternalRequest,
 							generateAssetFile: true, // Generate asset file for minified build
 						} ),
 					],
@@ -1893,7 +1911,7 @@ async function buildWidget( widgetName, { noScriptDebug = false } = {} ) {
 							translatorCommentsPlugin(),
 							...createStyleBundlingPlugins( widgetDir ),
 							wordPressExternals( {
-								externalNamespaces: EXTERNAL_NAMESPACES_OPTION,
+								handleRequest: handleExternalRequest,
 								generateAssetFile: false, // Skip asset file for non-minified build
 							} ),
 						],
@@ -1934,7 +1952,7 @@ async function buildWidget( widgetName, { noScriptDebug = false } = {} ) {
 					plugins: [
 						styleRuntimeAliasPlugin(),
 						wordPressExternals( {
-							externalNamespaces: EXTERNAL_NAMESPACES_OPTION,
+							handleRequest: handleExternalRequest,
 							generateAssetFile: true, // Generate asset file for minified build
 						} ),
 					],
@@ -1963,7 +1981,7 @@ async function buildWidget( widgetName, { noScriptDebug = false } = {} ) {
 							translatorCommentsPlugin(),
 							styleRuntimeAliasPlugin(),
 							wordPressExternals( {
-								externalNamespaces: EXTERNAL_NAMESPACES_OPTION,
+								handleRequest: handleExternalRequest,
 								generateAssetFile: false, // Skip asset file for non-minified build
 							} ),
 						],
