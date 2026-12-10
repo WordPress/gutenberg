@@ -98,6 +98,9 @@
 		}
 	}
 
+	// Do not inherit style here: a width-only block border would overwrite a
+	// Global Styles style (e.g. dashed) on the cells with the table's solid fallback.
+	// Style inheritance is handled by the border-style rule above when set.
 	table[style*="border-width"] {
 		thead,
 		tbody,
@@ -105,7 +108,6 @@
 		th,
 		td {
 			border-width: inherit;
-			border-style: inherit;
 		}
 	}
 
@@ -125,10 +127,6 @@
 			table[style*="border-#{$edge}-#{$property}"] {
 				#{$selectors} {
 					border-#{$edge}-#{$property}: inherit;
-
-					@if $property == "width" {
-						border-#{$edge}-style: inherit;
-					}
 				}
 			}
 		}
