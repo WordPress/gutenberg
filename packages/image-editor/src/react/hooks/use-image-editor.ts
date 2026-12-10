@@ -156,13 +156,20 @@ export interface InternalImageEditorOptions {
 export function useInternalImageEditor(
 	options: InternalImageEditorOptions = {}
 ): InternalImageEditorController {
-	const {
-		initialState,
-		state: controlledState,
-		onChange,
-		minCropSize,
-	} = options;
+	const { initialState, state: controlledState, onChange } = options;
 	const isControlled = controlledState !== undefined;
+
+	// Keep one object while the numbers stay the same, so an inline
+	// `{ width, height }` does not give a new controller on every render.
+	const minWidth = options.minCropSize?.width;
+	const minHeight = options.minCropSize?.height;
+	const minCropSize = useMemo(
+		() =>
+			minWidth !== undefined && minHeight !== undefined
+				? { width: minWidth, height: minHeight }
+				: undefined,
+		[ minWidth, minHeight ]
+	);
 
 	const [ ownState, setOwnState ] = useState< InternalImageEditorState >(
 		() => enforceContainment( { ...DEFAULT_STATE, ...initialState } )
