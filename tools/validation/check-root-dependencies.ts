@@ -9,7 +9,7 @@
  * See docs/contributors/code/workspace-development.md.
  *
  * Usage:
- *   node tools/validation/check-root-dependencies.mjs --base <ref>
+ *   node tools/validation/check-root-dependencies.ts --base <ref>
  *
  * The base ref defaults to `origin/trunk`. The diff is computed against the
  * merge-base of HEAD and the base ref (matching how PR diffs work), so changes
