@@ -22,8 +22,8 @@ test.describe( 'Post Featured Image', () => {
 
 	test.describe( 'first image fallback', () => {
 		const FIRST_IMAGE = 'https://example.org/first-image-in-content.jpg';
-		const loop = ( innerBlocks ) =>
-			`<!-- wp:query {"query":{"perPage":1,"postType":"post","inherit":false}} --><div class="wp-block-query"><!-- wp:post-template -->${ innerBlocks }<!-- /wp:post-template --></div><!-- /wp:query -->`;
+		const loop = ( innerBlocks, postType = 'post' ) =>
+			`<!-- wp:query {"query":{"perPage":1,"postType":"${ postType }","inherit":false}} --><div class="wp-block-query"><!-- wp:post-template -->${ innerBlocks }<!-- /wp:post-template --></div><!-- /wp:query -->`;
 
 		test.beforeAll( async ( { requestUtils } ) => {
 			await requestUtils.createPost( {
@@ -45,6 +45,10 @@ test.describe( 'Post Featured Image', () => {
 				loop( '<!-- wp:post-featured-image /-->' ) +
 					loop(
 						'<!-- wp:post-featured-image /--><!-- wp:post-content /-->'
+					) +
+					loop(
+						'<!-- wp:post-featured-image /-->' +
+							loop( '<!-- wp:post-content /-->', 'page' )
 					)
 			);
 			await editor.openDocumentSettingsSidebar();
@@ -67,6 +71,10 @@ test.describe( 'Post Featured Image', () => {
 
 			await featuredImages.nth( 1 ).click();
 			await expect( toggle ).toHaveCount( 0 );
+
+			// Post Content in a nested loop shows other posts.
+			await featuredImages.nth( 2 ).click();
+			await expect( toggle ).toHaveCount( 1 );
 		} );
 	} );
 } );

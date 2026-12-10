@@ -125,7 +125,14 @@ export default function PostFeaturedImageEdit( {
 			return (
 				!! postTemplateId &&
 				getClientIdsOfDescendants( postTemplateId ).some(
-					( id ) => getBlockName( id ) === 'core/post-content'
+					( id ) =>
+						getBlockName( id ) === 'core/post-content' &&
+						// A nested loop's Post Content shows other posts.
+						getBlockParentsByBlockName(
+							id,
+							'core/post-template',
+							true
+						)[ 0 ] === postTemplateId
 				)
 			);
 		},
@@ -330,6 +337,7 @@ export default function PostFeaturedImageEdit( {
 			{ ( featuredImage ||
 				fallbackImage ||
 				isDescendentOfQueryLoop ||
+				canUseFirstImageFromPost ||
 				! postId ) && (
 				<InspectorControls>
 					<ToolsPanel
