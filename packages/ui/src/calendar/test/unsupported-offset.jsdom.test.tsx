@@ -8,6 +8,9 @@ import { Calendar, RangeCalendar } from '..';
  * browsers before Chrome 120, Firefox 121 and Safari 17.4 do. Current Node
  * and browsers accept offsets.
  *
+ * Call it before creating any date in an offset: `@date-fns/tz` keeps the
+ * formatter of a time zone `Intl` accepted, and would then stop asking `Intl`.
+ *
  * @return A function that returns how many time zones were rejected so far.
  */
 function rejectOffsetTimeZones() {

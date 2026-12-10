@@ -50,11 +50,11 @@ const WHOLE_HOUR_OFFSET_PATTERN = /^([+-])(\d{2})(?::?00)?$/;
 /**
  * Returns the time zone to run the calendar in.
  *
- * A whole-hour UTC offset, such as `+00:00` or `-05:00`, is replaced with its
- * equivalent `UTC` or `Etc/GMT` time zone, which shows the same dates.
- * Browsers before Chrome 120, Firefox 121 and Safari 17.4 don't accept a UTC
- * offset as a time zone, but they do accept those. Any other value is returned
- * as is.
+ * A whole-hour UTC offset from `-12:00` to `+14:00`, such as `+00:00` or
+ * `-05:00`, is replaced with its equivalent `UTC` or `Etc/GMT` time zone,
+ * which shows the same dates. Browsers before Chrome 120, Firefox 121 and
+ * Safari 17.4 don't accept a UTC offset as a time zone, but they do accept
+ * those. Any other value is returned as is.
  *
  * @param timeZone The time zone (IANA or UTC offset).
  * @return The time zone to use.
