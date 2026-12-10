@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { speak } from '@wordpress/a11y';
 import { Component, useEffect, useState } from '@wordpress/element';
 import { __, _x } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { EmptyState } from '@wordpress/ui';
 import { useCopyToClipboard } from '@wordpress/compose';
 import { caution, check, copy, error as errorIcon } from '@wordpress/icons';
@@ -60,14 +60,14 @@ function CopyErrorButton( { error }: { error: Error } ) {
 	);
 
 	return (
-		<Button
+		<WCButton
 			__next40pxDefaultSize
 			variant="secondary"
 			ref={ ref }
 			icon={ RESULT_ICON[ feedback.result ] }
 		>
 			{ _x( 'Copy error', 'button label' ) }
-		</Button>
+		</WCButton>
 	);
 }
 
