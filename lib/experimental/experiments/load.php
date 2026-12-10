@@ -79,6 +79,11 @@ function gutenberg_initialize_experiments_settings() {
 					'description' => __( 'Enables the Workflow Palette for running workflows composed of abilities, from a unified interface.', 'gutenberg' ),
 				),
 				array(
+					'id'          => 'gutenberg-template-deactivation',
+					'label'       => __( 'Deactivate theme templates', 'gutenberg' ),
+					'description' => __( 'Lets users deactivate a template of the theme, such as the front page template, from the templates list of the Site Editor, so that the next template of the template hierarchy is used instead.', 'gutenberg' ),
+				),
+				array(
 					'id'          => 'gutenberg-extensible-site-editor',
 					'label'       => __( 'Extensible Site Editor', 'gutenberg' ),
 					'description' => __( 'Redirects the default site editor (Appearance > Design) to use the extensible site editor page.', 'gutenberg' ),

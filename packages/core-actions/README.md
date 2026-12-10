@@ -12,6 +12,7 @@ The actions of this package live in folders of `src`, one per collection:
 -   `page`: the actions pages have on top of the defaults (`set-as-homepage` and `set-as-posts-page`).
 -   `wp_block`: the actions patterns have on top of the defaults (`duplicate-pattern` and `export-pattern`).
 -   `wp_template_part`: the actions template parts have on top of the defaults (`duplicate-template-part`).
+-   `wp_template`: the actions deactivating and activating templates (`deactivate-template` and `activate-template`). WordPress does not register them: the Gutenberg plugin does, while its "Deactivate theme templates" experiment is enabled.
 
 Each action has a folder named after its id, with the data of the action in `action.php` and its JavaScript parts in `action.tsx`. The `index.ts` of each collection is its script module, whose default export maps the id of each action to its JavaScript parts.
 
@@ -36,7 +37,7 @@ The modules use the `wp.*` globals the `wp-editor` script loads, such as `wp.dat
 
 ## Usage
 
-The package provides the `@wordpress/core-actions/post_type_supports`, `@wordpress/core-actions/page`, `@wordpress/core-actions/wp_block`, and `@wordpress/core-actions/wp_template_part` script modules. Their default export maps the id of each action to the properties of the DataViews action that PHP cannot serialize, which complete the action the `/wp/v2/entity-actions` route returns:
+The package provides the `@wordpress/core-actions/post_type_supports`, `@wordpress/core-actions/page`, `@wordpress/core-actions/wp_block`, `@wordpress/core-actions/wp_template`, and `@wordpress/core-actions/wp_template_part` script modules. Their default export maps the id of each action to the properties of the DataViews action that PHP cannot serialize, which complete the action the `/wp/v2/entity-actions` route returns:
 
 ```js
 const { default: actions } = await import(
