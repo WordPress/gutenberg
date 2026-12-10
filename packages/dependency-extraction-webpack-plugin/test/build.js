@@ -2,8 +2,6 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { globSync } from 'glob';
-import { rimrafSync } from 'rimraf';
 import {
 	afterAll,
 	afterEach,
@@ -19,7 +17,12 @@ const currentDirectory = path.dirname( fileURLToPath( import.meta.url ) );
 const fixturesPath = path.join( currentDirectory, 'fixtures' );
 const configFixtures = fs.readdirSync( fixturesPath ).sort();
 
-afterAll( () => rimrafSync( path.join( currentDirectory, 'build' ) ) );
+afterAll( () =>
+	fs.rmSync( path.join( currentDirectory, 'build' ), {
+		recursive: true,
+		force: true,
+	} )
+);
 
 function expectCompilationError( stats ) {
 	expect( stats.hasErrors() ).toBe( true );
@@ -45,7 +48,8 @@ function getEmittedImports( outputDirectory ) {
 		].sort();
 
 	return Object.fromEntries(
-		globSync( '**/*.@(js|mjs)', { cwd: outputDirectory } )
+		fs
+			.globSync( '**/*.@(js|mjs)', { cwd: outputDirectory } )
 			.sort()
 			.map( ( file ) => {
 				const content = fs.readFileSync(
@@ -159,12 +163,14 @@ describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 			);
 
 			beforeEach( () => {
-				rimrafSync( outputDirectory );
+				fs.rmSync( outputDirectory, { recursive: true, force: true } );
 				fs.mkdirSync( outputDirectory, { recursive: true } );
 			} );
 
 			// This afterEach is necessary to prevent watched tests from retriggering on every run.
-			afterEach( () => rimrafSync( outputDirectory ) );
+			afterEach( () =>
+				fs.rmSync( outputDirectory, { recursive: true, force: true } )
+			);
 
 			test( 'should produce expected output', async () => {
 				const stats = await compileFixture(
@@ -184,10 +190,11 @@ describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 					);
 				}
 
-				const assetFiles = globSync( '+(*.asset|assets).@(json|php)', {
-					cwd: outputDirectory,
-					absolute: true,
-				} ).sort();
+				const assetFiles = fs
+					.globSync( '+(*.asset|assets).@(json|php)', {
+						cwd: outputDirectory,
+					} )
+					.sort();
 
 				expect( assetFiles.length ).toBeGreaterThan( 0 );
 
@@ -196,7 +203,10 @@ describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 					const assetBasename = path.basename( assetFile );
 
 					expect(
-						fs.readFileSync( assetFile, 'utf-8' )
+						fs.readFileSync(
+							path.join( outputDirectory, assetFile ),
+							'utf-8'
+						)
 					).toMatchSnapshot(
 						`Asset file '${ assetBasename }' should match snapshot`
 					);
@@ -245,11 +255,13 @@ describe( 'DependencyExtractionWebpackPlugin modules emitted imports', () => {
 		);
 
 		beforeEach( () => {
-			rimrafSync( outputDirectory );
+			fs.rmSync( outputDirectory, { recursive: true, force: true } );
 			fs.mkdirSync( outputDirectory, { recursive: true } );
 		} );
 
-		afterEach( () => rimrafSync( outputDirectory ) );
+		afterEach( () =>
+			fs.rmSync( outputDirectory, { recursive: true, force: true } )
+		);
 
 		test( 'should keep the kind of each import of an external', async () => {
 			const stats = await compileFixture(
@@ -279,11 +291,13 @@ describe( 'DependencyExtractionWebpackPlugin modules rebuild', () => {
 	);
 
 	beforeEach( () => {
-		rimrafSync( outputDirectory );
+		fs.rmSync( outputDirectory, { recursive: true, force: true } );
 		fs.mkdirSync( outputDirectory, { recursive: true } );
 	} );
 
-	afterEach( () => rimrafSync( outputDirectory ) );
+	afterEach( () =>
+		fs.rmSync( outputDirectory, { recursive: true, force: true } )
+	);
 
 	test( 'should keep both import kinds of an unchanged file', async () => {
 		// Keep the modules in memory between compilations, as watch rebuilds do.
@@ -335,7 +349,7 @@ describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 		const sourceDirectory = path.join( workingDirectory, 'src' );
 
 		beforeEach( () => {
-			rimrafSync( workingDirectory );
+			fs.rmSync( workingDirectory, { recursive: true, force: true } );
 			fs.mkdirSync( sourceDirectory, { recursive: true } );
 			for ( const file of [ 'index.js', 'style.css' ] ) {
 				fs.copyFileSync(
@@ -345,7 +359,9 @@ describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 			}
 		} );
 
-		afterEach( () => rimrafSync( workingDirectory ) );
+		afterEach( () =>
+			fs.rmSync( workingDirectory, { recursive: true, force: true } )
+		);
 
 		const build = async ( outputDirectory ) => {
 			const options = loadWebpackConfig(

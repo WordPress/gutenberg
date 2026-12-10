@@ -280,7 +280,9 @@ html :where(img[class*="wp-image-"]) {
 
 // Set the admin bar offset for sticky positioned blocks to the height of the admin bar.
 // This allows sticky positioned blocks to be positioned correctly when the admin bar is visible.
-html :where(.is-position-sticky) {
+// A template part whose only child is sticky takes on the child's sticky position (see the
+// position block support), so it needs the same offset.
+html :where(.is-position-sticky, .wp-block-template-part:has(> .is-position-sticky:only-child)) {
 	--wp-admin--admin-bar--position-offset: var(--wp-admin--admin-bar--height, 0px);
 }
 
@@ -288,7 +290,7 @@ html :where(.is-position-sticky) {
 // within the scope of the position classname. This is required because the admin bar
 // is not fixed to the top on mobile devices, but is fixed on viewports larger than 600px.
 @media screen and (max-width: 600px) {
-	html :where(.is-position-sticky) {
+	html :where(.is-position-sticky, .wp-block-template-part:has(> .is-position-sticky:only-child)) {
 		--wp-admin--admin-bar--position-offset: 0px;
 	}
 }

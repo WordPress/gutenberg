@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
-import { PanelBody, Button, TextControl } from '@wordpress/components';
+import {
+	PanelBody,
+	Button as WCButton,
+	TextControl,
+} from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { useCallback, useEffect, useState, useRef } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
@@ -65,9 +69,9 @@ function CopyButton( { text }: { text: string } ) {
 	}, [] );
 
 	return (
-		<Button __next40pxDefaultSize variant="secondary" ref={ ref }>
+		<WCButton __next40pxDefaultSize variant="secondary" ref={ ref }>
 			{ showCopyConfirmation ? __( 'Copied!' ) : __( 'Copy' ) }
-		</Button>
+		</WCButton>
 	);
 }
 
@@ -177,7 +181,7 @@ export default function PostPublishPanelPostpublish( {
 
 				<div className="post-publish-panel__postpublish-buttons">
 					{ ! isScheduled && (
-						<Button
+						<WCButton
 							variant="primary"
 							href={ link }
 							__next40pxDefaultSize
@@ -192,15 +196,15 @@ export default function PostPublishPanelPostpublish( {
 									__( '(opens in a new tab)' )
 								}
 							</VisuallyHidden>
-						</Button>
+						</WCButton>
 					) }
-					<Button
+					<WCButton
 						variant={ isScheduled ? 'primary' : 'secondary' }
 						__next40pxDefaultSize
 						href={ addLink }
 					>
 						{ addNewPostLabel }
-					</Button>
+					</WCButton>
 				</div>
 			</PanelBody>
 			{ children }

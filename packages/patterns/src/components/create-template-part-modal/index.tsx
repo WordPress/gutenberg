@@ -2,7 +2,7 @@ import {
 	Icon as WCIcon,
 	BaseControl,
 	TextControl,
-	Button,
+	Button as WCButton,
 	Modal,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -254,7 +254,7 @@ export function CreateTemplatePartModalContents( {
 					</div>
 				</fieldset>
 				<HStack justify="right">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ () => {
@@ -262,8 +262,8 @@ export function CreateTemplatePartModalContents( {
 						} }
 					>
 						{ __( 'Cancel' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						type="submit"
@@ -271,7 +271,7 @@ export function CreateTemplatePartModalContents( {
 						isBusy={ isSubmitting }
 					>
 						{ confirmLabel }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 		</form>

@@ -4,7 +4,7 @@ import { useRef, useState, createInterpolateElement } from '@wordpress/element';
 import { __experimentalInspectorPopoverHeader as InspectorPopoverHeader } from '@wordpress/block-editor';
 import { __ } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalInputControl as WCInputControl,
 	__experimentalInputControlPrefixWrapper as InputControlPrefixWrapper,
 	__experimentalInputControlSuffixWrapper as InputControlSuffixWrapper,
@@ -59,8 +59,7 @@ export default function PostURL( { onClose }: { onClose?: () => void } ) {
 			permalinkPrefix: permalinkParts?.prefix,
 			permalinkSuffix: permalinkParts?.suffix,
 			permalink: safeDecodeURIComponent(
-				// @ts-expect-error Bug: `getPermalink()` can return `null`, which decodes to "null".
-				select( editorStore ).getPermalink()
+				select( editorStore ).getPermalink() ?? ''
 			),
 		};
 	}, [] );
@@ -116,7 +115,7 @@ export default function PostURL( { onClose }: { onClose?: () => void } ) {
 								}
 								suffix={
 									<InputControlSuffixWrapper variant="control">
-										<Button
+										<WCButton
 											icon={ copy }
 											ref={ copyButtonRef }
 											size="small"
