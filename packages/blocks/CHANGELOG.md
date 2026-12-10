@@ -2,14 +2,14 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `__EXPERIMENTAL_ELEMENTS`: Add the `strong` and `em` elements, so that bold and italic text can be styled from `theme.json` and Global Styles. Each covers its presentational tag too, `b` and `i` ([#85748](https://github.com/WordPress/gutenberg/pull/85748)).
+
 ### Deprecations
 
 -   Stabilise the `__experimentalLabel` block type property as `label`. `__experimentalLabel` keeps working but is deprecated ([#75417](https://github.com/WordPress/gutenberg/pull/75417)).
 -   Stabilise `__experimentalGetBlockLabel` and `__experimentalGetAccessibleBlockLabel` as `getBlockLabel` and `getAccessibleBlockLabel`. The experimental exports keep working but are deprecated ([#75417](https://github.com/WordPress/gutenberg/pull/75417)).
-
-### Enhancements
-
--   `__EXPERIMENTAL_ELEMENTS`: Add the `strong` and `em` elements, so that bold and italic text can be styled from `theme.json` and Global Styles. Each covers its presentational tag too, `b` and `i` ([#85748](https://github.com/WordPress/gutenberg/pull/85748)).
 
 ### Bug Fixes
 
