@@ -1,5 +1,8 @@
 import clsx from 'clsx';
-import { Button, Spinner as WCSpinner } from '@wordpress/components';
+import {
+	Button as WCButton,
+	Spinner as WCSpinner,
+} from '@wordpress/components';
 import { useRef, useState } from '@wordpress/element';
 import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { chevronDown, chevronLeft, chevronRight } from '@wordpress/icons';
@@ -188,7 +191,7 @@ function ViewGrid< Item >( {
 										<h3 className="dataviews-view-grid__group-header is-collapsible">
 											<Collapsible.Trigger
 												render={
-													<Button
+													<WCButton
 														size="compact"
 														icon={
 															isOpen
