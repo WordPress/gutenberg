@@ -1,4 +1,5 @@
 @use "@wordpress/base-styles/variables" as *;
+@use "@wordpress/base-styles/mixins" as *;
 @use "../utils/theme-variables" as *;
 
 .prefix {
@@ -95,6 +96,30 @@
 
 	:global(.react-colorful__pointer-fill) {
 		box-shadow: inset 0 0 0 1.5px #fff;
+	}
+
+	@media (forced-colors: active) {
+		:global(.react-colorful__saturation),
+		:global(.react-colorful__hue),
+		:global(.react-colorful__alpha) {
+			forced-color-adjust: none;
+			outline: $border-width solid CanvasText;
+		}
+
+		:global(.react-colorful__alpha) {
+			@include checkerboard-background( 4px );
+			background-color: #fff;
+		}
+
+		// Both rings are needed because the pointer moves over arbitrary colors.
+		:global(.react-colorful__pointer) {
+			border: $border-width solid #000;
+			outline: $border-width solid #fff;
+		}
+
+		:global(.react-colorful__interactive):focus :global(.react-colorful__pointer) {
+			outline-width: $border-width-focus-fallback;
+		}
 	}
 
 	// Make the hue circle picker stay inside the bar.
