@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Reduce bundle sizes containing CSS modules by transpiling each CSS module (`.module.css` or `.module.scss`) in `src` to its own file in `build` and `build-module`, such as `style.module.scss.mjs`. Before, each source file that imported a CSS module included its own copy of the CSS, which made bundles that include the package much larger. CSS modules now register their styles in the order of the import statements, the same as when the package is bundled from source. Before, a file registered its own styles after the styles of all the modules it imports ([#88017](https://github.com/WordPress/gutenberg/pull/88017)).
+
+## 0.29.0 (2026-12-02)
+
 ### New Features
 
 -   Add a `--no-script-debug` flag that skips generating the unminified debug assets, for plugins that would rather not ship them. The generated registration code loads the minified files even when `SCRIPT_DEBUG` is enabled if the build has no unminified files ([#75396](https://github.com/WordPress/gutenberg/pull/75396)).
@@ -13,6 +19,7 @@
 
 ### Internal
 
+-   Remove the unused `moment-timezone` dependency. The `moment-timezone` alias resolves the pre-built bundle from the package that imports it, never from `wp-build` ([#87538](https://github.com/WordPress/gutenberg/pull/87538)).
 -   The generated registration PHP now picks the `SCRIPT_DEBUG` file extension with an `if` that also checks the new `has_debug_assets` key of `build/constants.php`, in every build. Tools that post-process the generated PHP may need updating; read `has_debug_assets` instead of matching the template code ([#75396](https://github.com/WordPress/gutenberg/pull/75396)).
 -   Update `@types/node` development dependency to 24.19.2 ([#87251](https://github.com/WordPress/gutenberg/pull/87251)).
 -   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).

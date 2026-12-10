@@ -80,6 +80,11 @@ export const getEntityRecord =
 		registry,
 		resolveSelect,
 	}: CoreDataThunkArgs ) => {
+		// No entity matches a missing name, so don't request the configs.
+		if ( ! name ) {
+			return;
+		}
+
 		const entityConfig: EntityConfig | undefined =
 			await resolveSelect.getEntityConfig( kind, name );
 		if ( ! entityConfig ) {
