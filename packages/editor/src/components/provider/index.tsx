@@ -244,11 +244,9 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 					getCurrentRevisionId: _getCurrentRevisionId,
 					getBrowserBackup: _getBrowserBackup,
 				} = unlock( select( editorStore ) );
-				const {
-					getEntitiesConfig,
-					getEntityRecordEdits,
-					getHistorySelection,
-				} = unlock( select( coreStore ) );
+				const { getEntitiesConfig, getEntityRecordEdits } =
+					select( coreStore );
+				const { getHistorySelection } = unlock( select( coreStore ) );
 
 				// A post rendered on its own is `post-only` from its first
 				// render. The store only catches up once the effect below
