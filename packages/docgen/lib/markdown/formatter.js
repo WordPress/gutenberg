@@ -1,5 +1,5 @@
 const getSymbolTagsByName = require( '../get-symbol-tags-by-name' );
-const { createProcessor, markGitHubAlerts } = require( './processor' );
+const { createProcessor } = require( './processor' );
 
 const cleanSpaces = ( paragraph ) =>
 	paragraph
@@ -91,15 +91,13 @@ const normalizeDescription = ( node, alertLineBreak ) => {
 };
 
 const formatDescription = ( description, docs ) => {
-	const processor = createProcessor();
-	const markdown = description ?? '';
-	const tree = processor.parse( markdown );
-	markGitHubAlerts( tree, markdown );
-	normalizeDescription( tree );
+	const processedDescription = createProcessor()
+		.use( () => ( tree ) => normalizeDescription( tree ) )
+		.processSync( description );
 
 	docs.push( '\n' );
 	docs.push( '\n' );
-	docs.push( processor.stringify( tree ) );
+	docs.push( String( processedDescription ) );
 };
 
 const getHeading = ( index, text ) => {
@@ -109,7 +107,7 @@ const getHeading = ( index, text ) => {
 const getTypeOutput = ( tag ) => {
 	// Types are copied from the doc comment as written, so `{ Foo }` keeps its
 	// inner whitespace. Trim it so the code span does not carry it.
-	const type = typeof tag.type === 'string' ? tag.type.trim() : tag.type;
+	const type = tag.type?.trim();
 	if ( tag.optional ) {
 		return `\`[${ type }]\``;
 	}

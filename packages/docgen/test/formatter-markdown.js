@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import markdown from '../lib/markdown';
 import formatter from '../lib/markdown/formatter';
 
@@ -110,39 +110,41 @@ Ordered Lists:
 
 describe( 'Markdown output', () => {
 	let dir;
+	let doc;
+
+	beforeEach( () => {
+		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
+		doc = join( dir, 'README.md' );
+	} );
 
 	afterEach( () => rmSync( dir, { recursive: true, force: true } ) );
 
+	const generate = ( options, description = 'Does a.' ) => {
+		markdown(
+			{ ...options, output: doc },
+			dir,
+			doc,
+			[ { name: 'a', description, tags: [] } ],
+			null
+		);
+		return readFileSync( doc, 'utf8' );
+	};
+
 	it( 'preserves seven hashes when replacing a level-six section', () => {
-		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
-		const doc = join( dir, 'README.md' );
 		writeFileSync( doc, '###### API\n\nOld content.\n\n## Next\n' );
 
-		const generate = () =>
-			markdown(
-				{ toSection: 'API', output: doc },
-				dir,
-				doc,
-				[ { name: 'a', description: 'Does a.', tags: [] } ],
-				null
-			);
-
-		generate();
-		const first = readFileSync( doc, 'utf8' );
+		const first = generate( { toSection: 'API' } );
 		expect( first ).toContain( '####### a\n\nDoes a.' );
 		expect( first ).toContain( '## Next' );
 		expect( first ).not.toContain( 'Old content.' );
 
-		generate();
-		expect( readFileSync( doc, 'utf8' ) ).toBe( first );
+		expect( generate( { toSection: 'API' } ) ).toBe( first );
 	} );
 
 	it.each( [
 		[ '--to-section', { toSection: 'API' } ],
 		[ '--to-token', { toToken: true, useToken: 'api' } ],
 	] )( 'preserves GitHub alerts after a BOM with %s', ( _, options ) => {
-		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
-		const doc = join( dir, 'README.md' );
 		const alert = '> [!NOTE]\n> Keep **this** alert.';
 		const escaped = '> \\[!NOTE]\n> Keep this literal marker.';
 		writeFileSync(
@@ -157,15 +159,7 @@ describe( 'Markdown output', () => {
 			].join( '\n\n' ) + '\n'
 		);
 
-		markdown(
-			{ ...options, output: doc },
-			dir,
-			doc,
-			[ { name: 'a', description: 'Does a.', tags: [] } ],
-			null
-		);
-
-		const result = readFileSync( doc, 'utf8' );
+		const result = generate( options );
 		expect( result ).toContain( alert );
 		expect( result ).toContain( escaped );
 		expect( result ).toContain( '### a' );
@@ -176,8 +170,6 @@ describe( 'Markdown output', () => {
 		[ '--to-section', { toSection: 'API' } ],
 		[ '--to-token', { toToken: true, useToken: 'api' } ],
 	] )( 'preserves generated GitHub alerts with %s', ( _, options ) => {
-		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
-		const doc = join( dir, 'README.md' );
 		writeFileSync(
 			doc,
 			'## API\n\n<!-- START TOKEN(api) -->\n<!-- END TOKEN(api) -->\n'
@@ -192,24 +184,13 @@ describe( 'Markdown output', () => {
 			`${ escapedMarker }\n> Keep this literal marker.`,
 		].join( '\n\n' );
 
-		const generate = () =>
-			markdown(
-				{ ...options, output: doc },
-				dir,
-				doc,
-				[ { name: 'a', description, tags: [] } ],
-				null
-			);
-
-		generate();
-		const result = readFileSync( doc, 'utf8' );
+		const result = generate( options, description );
 		expect( result ).toContain(
 			'> [!NOTE]\n> Read the international news.'
 		);
 		expect( result ).toContain( looseAlert );
 		expect( result ).toContain( escapedMarker );
 
-		generate();
-		expect( readFileSync( doc, 'utf8' ) ).toBe( result );
+		expect( generate( options, description ) ).toBe( result );
 	} );
 } );
