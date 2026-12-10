@@ -1,5 +1,5 @@
 import { useSelect } from '@wordpress/data';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __, isRTL } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
@@ -35,7 +35,7 @@ function FullscreenModeClose( {
 	const buttonLabel = postType?.labels?.view_items ?? __( 'Back' );
 
 	return (
-		<Button
+		<WCButton
 			size="compact"
 			href={ buttonHref }
 			label={ buttonLabel }

@@ -1,5 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { createBlock, getBlockType, parse } from '@wordpress/blocks';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
@@ -19,7 +19,7 @@ export default function InstallButton( {
 	const { replaceBlock } = useDispatch( blockEditorStore );
 
 	return (
-		<Button
+		<WCButton
 			__next40pxDefaultSize
 			onClick={ () =>
 				installBlockType( block ).then( ( success ) => {
@@ -51,6 +51,6 @@ export default function InstallButton( {
 				__( 'Install %s' ),
 				block.title
 			) }
-		</Button>
+		</WCButton>
 	);
 }
