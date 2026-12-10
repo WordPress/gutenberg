@@ -15,7 +15,7 @@ import {
 	Spinner as WCSpinner,
 	Notice as WCNotice,
 	ComboboxControl,
-	Button,
+	Button as WCButton,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalConfirmDialog as ConfirmDialog,
@@ -252,8 +252,7 @@ export default function PageListEdit( {
 						page.title?.rendered?.trim() !== ''
 							? page.title?.rendered
 							: __( '(no title)' ),
-					// @ts-expect-error Bug: `url` is not a page field, so `link` is always undefined.
-					link: page.url,
+					link: page.link,
 					hasChildren,
 				};
 				let item = null;
@@ -361,7 +360,7 @@ export default function PageListEdit( {
 						) }
 
 						{ allowConvertToLinks && (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								variant="secondary"
 								accessibleWhenDisabled
@@ -375,7 +374,7 @@ export default function PageListEdit( {
 								} }
 							>
 								{ __( 'Detach Page List' ) }
-							</Button>
+							</WCButton>
 						) }
 					</ToolsPanel>
 				</InspectorControls>

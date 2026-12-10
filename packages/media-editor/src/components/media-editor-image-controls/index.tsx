@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
 	Menu,
@@ -89,7 +89,7 @@ export default function MediaEditorImageControls( {
 
 	const rotateButtons = (
 		<>
-			<Button
+			<WCButton
 				size="compact"
 				icon={ rotateLeft }
 				label={ __( 'Rotate 90° counter-clockwise' ) }
@@ -98,7 +98,7 @@ export default function MediaEditorImageControls( {
 				accessibleWhenDisabled
 				onClick={ () => snapRotate90( -1 ) }
 			/>
-			<Button
+			<WCButton
 				size="compact"
 				icon={ rotateRight }
 				label={ __( 'Rotate 90° clockwise' ) }
@@ -112,7 +112,7 @@ export default function MediaEditorImageControls( {
 
 	const flipButtons = (
 		<>
-			<Button
+			<WCButton
 				size="compact"
 				icon={ flipHorizontal }
 				label={ __( 'Flip horizontal' ) }
@@ -127,7 +127,7 @@ export default function MediaEditorImageControls( {
 					} )
 				}
 			/>
-			<Button
+			<WCButton
 				size="compact"
 				icon={ flipVertical }
 				label={ __( 'Flip vertical' ) }
@@ -147,7 +147,7 @@ export default function MediaEditorImageControls( {
 
 	const zoomButtons = (
 		<>
-			<Button
+			<WCButton
 				size="compact"
 				icon={ plus }
 				label={ __( 'Zoom in' ) }
@@ -156,7 +156,7 @@ export default function MediaEditorImageControls( {
 				accessibleWhenDisabled
 				onClick={ () => zoomByFactor( zoomFactor ) }
 			/>
-			<Button
+			<WCButton
 				size="compact"
 				icon={ lineSolid }
 				label={ __( 'Zoom out' ) }
@@ -173,7 +173,7 @@ export default function MediaEditorImageControls( {
 			<Menu.Trigger
 				disabled={ disabled }
 				render={
-					<Button
+					<WCButton
 						size="compact"
 						icon={ aspectRatioIcon }
 						label={ __( 'Aspect ratio' ) }

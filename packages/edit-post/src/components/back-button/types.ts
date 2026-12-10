@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import type { Button } from '@wordpress/components';
+import type { Button as WCButton } from '@wordpress/components';
 
 export interface InitialPost {
 	type: string;
@@ -8,7 +8,7 @@ export interface InitialPost {
 
 export interface FullscreenModeCloseProps {
 	showTooltip?: boolean;
-	icon?: ComponentProps< typeof Button >[ 'icon' ];
+	icon?: ComponentProps< typeof WCButton >[ 'icon' ];
 	href?: string;
 	initialPost?: InitialPost;
 }

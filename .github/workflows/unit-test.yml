@@ -133,7 +133,7 @@ jobs:
               # It's not necessary to run the full build, since Vitest uses
               # native Vite transforms. Some packages have their own custom
               # build tasks, however. These must be run.
-              run: npm exec --no -- lerna run build
+              run: npm run --if-present --workspace ./packages build
 
             - name: Run the Vitest Node and jsdom projects
               env:
@@ -185,7 +185,7 @@ jobs:
               # It's not necessary to run the full build, since Vitest uses
               # native Vite transforms. Some packages have their own custom
               # build tasks, however. These must be run.
-              run: npm exec --no -- lerna run build
+              run: npm run --if-present --workspace ./packages build
 
             - name: Run the Vitest Browser project
               env:
@@ -247,7 +247,7 @@ jobs:
               # It's not necessary to run the full build, since Vitest uses
               # native Vite transforms. Some packages have their own custom
               # build tasks, however. These must be run.
-              run: npm exec --no -- lerna run build
+              run: npm run --if-present --workspace ./packages build
 
             - name: Run the date tests
               env:

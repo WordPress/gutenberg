@@ -719,11 +719,6 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/navigation/edit/navigation-menu-selector.tsx": {
-		"react-hooks/immutability": {
-			"count": 1
-		}
-	},
 	"packages/block-library/src/navigation/edit/overlay-menu-preview-button.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
@@ -1625,7 +1620,7 @@
 	},
 	"packages/edit-site/src/components/sidebar-navigation-screen/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 3
+			"count": 1
 		}
 	},
 	"packages/edit-site/src/components/site-editor-routes/notfound.tsx": {
@@ -2541,165 +2536,6 @@
 			"count": 1
 		},
 		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
-	"storybook/badges.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"storybook/decorators/with-global-css.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/decorators/with-max-width-wrapper.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/decorators/with-rtl.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/manager.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"storybook/package-styles/config.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"storybook/preview.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/scripts/add-agent-docs-note.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"storybook/scripts/generate-manifest-snapshot.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"storybook/scripts/smoke-static-build.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"storybook/scripts/validate-sidebar.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"storybook/sidebar.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"storybook/stories/docs/inline-icon.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/stories/playground/box/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/stories/playground/draggable-cross-document-fallback.story.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/stories/playground/editor-styles.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"storybook/stories/playground/fullpage/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/stories/playground/index.story.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/stories/playground/popover-with-slotfill.story.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/stories/playground/with-undo-redo/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/stories/playground/wp-compat-overlay-slot.story.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/stories/playground/zoom-out/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"storybook/stories/playground/zoom-out/pattern.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"storybook/theme.js": {
-		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},

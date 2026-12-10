@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import transforms from '../transforms';
 
 const isMatch = transforms!
-	.from!.filter( ( transform ) => transform.type === 'block' )
+	.from!.filter(
+		( transform ) =>
+			transform.type === 'block' && transform.isMultiBlock === true
+	)
 	.find( ( { blocks } ) => blocks.includes( 'core/paragraph' ) )!.isMatch!;
 
 const paragraphWithFootnote = {

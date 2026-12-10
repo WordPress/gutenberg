@@ -51,8 +51,6 @@ function NavigationMenuSelector( {
 
 	const [ isUpdatingMenuRef, setIsUpdatingMenuRef ] = useState( false );
 
-	actionLabel = actionLabel || createActionLabel;
-
 	const { records: classicMenus } = useEntityRecords< ClassicMenuRecord >(
 		'root',
 		'menu',
@@ -99,7 +97,7 @@ function NavigationMenuSelector( {
 				return {
 					value: id,
 					label,
-					ariaLabel: sprintf( format, label ),
+					'aria-label': format ? sprintf( format, label ) : undefined,
 					disabled:
 						isUpdatingMenuRef ||
 						isResolvingNavigationMenus ||
@@ -200,8 +198,7 @@ function NavigationMenuSelector( {
 									setIsUpdatingMenuRef( true );
 									// Creating the menu rejects on error.
 									try {
-										// @ts-expect-error Bug: the placeholder does not pass `onCreateNew`, so this throws.
-										await onCreateNew();
+										await onCreateNew?.();
 									} finally {
 										setIsUpdatingMenuRef( false );
 									}
