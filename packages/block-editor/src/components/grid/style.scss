@@ -536,10 +536,10 @@
 	}
 }
 
-// Outside the bottom right corner, clear of the resize handles in the middle
+// Outside the bottom inline end corner, clear of the resize handles in the middle
 // of each side.
 .block-editor-grid-item-handles__rotate {
-	right: -($button-size-compact + $grid-unit-10);
+	inset-inline-end: -($button-size-compact + $grid-unit-10);
 	bottom: -($button-size-compact + $grid-unit-10);
 }
 
