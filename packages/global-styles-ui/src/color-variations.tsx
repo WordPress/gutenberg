@@ -21,6 +21,11 @@ export interface ColorVariationsProps {
 	 * only in a tooltip.
 	 */
 	showTitles?: boolean;
+	/**
+	 * Whether the variations are shown without being selectable, for example
+	 * when the choice they offer is no longer current.
+	 */
+	disabled?: boolean;
 }
 
 /**
