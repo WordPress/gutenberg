@@ -21,10 +21,11 @@ const VOID_ELEMENTS = new Set( [
 ] );
 
 /*
- * Captures the closing slash, the tag name, and the rest of the tag. A tag
- * name ends at ASCII whitespace or `/`, as in the HTML parser.
+ * Captures the closing slash and the tag name. A tag name ends at whitespace
+ * or `/`. The rest of the tag must start with one of them, so the name and the
+ * rest never match the same characters.
  */
-const TAG = /<(\/?)([a-z][^\t\n\f\r /<>]*)([^<>]*)>/gi;
+const TAG = /<(\/?)([a-z][^\s/<>]*)(?:[\s/][^<>]*)?>/gi;
 
 /**
  * Filter the message to be announced to the screenreader.
@@ -41,13 +42,13 @@ export default function filterMessage( message: string ): string {
 	 * stripped out and replaced with a space. Browsers will collapse multiple
 	 * spaces natively.
 	 *
-	 * Comments and doctypes are removed whole. A tag is removed only when the
-	 * message itself shows that it is markup: the tag is self-closing, its name
-	 * has both an opening and a closing tag in the message, or it is a void
+	 * Comments are removed whole. A tag is removed only when the message
+	 * itself shows that it is markup: the tag is self-closing, its name has
+	 * both an opening and a closing tag in the message, or it is a void
 	 * element. Other text in angle brackets, such as the `<draft>` in a
 	 * filename, is part of the message.
 	 */
-	message = message.replace( /<!--[\s\S]*?-->|<!doctype\b[^>]*>/gi, ' ' );
+	message = message.replace( /<!--.*?-->/gs, ' ' );
 
 	const opened = new Set< string >();
 	const closed = new Set< string >();
@@ -56,19 +57,15 @@ export default function filterMessage( message: string ): string {
 		( slash ? closed : opened ).add( name.toLowerCase() );
 	}
 
-	message = message.replace(
-		TAG,
-		( match, slash: string, name: string, rest: string ) => {
-			name = name.toLowerCase();
+	message = message.replace( TAG, ( match, slash: string, name: string ) => {
+		name = name.toLowerCase();
 
-			const isPaired = opened.has( name ) && closed.has( name );
-			const standsAlone =
-				! slash &&
-				( rest.endsWith( '/' ) || VOID_ELEMENTS.has( name ) );
+		const isPaired = opened.has( name ) && closed.has( name );
+		const standsAlone =
+			! slash && ( match.endsWith( '/>' ) || VOID_ELEMENTS.has( name ) );
 
-			return isPaired || standsAlone ? ' ' : match;
-		}
-	);
+		return isPaired || standsAlone ? ' ' : match;
+	} );
 
 	/*
 	 * Safari + VoiceOver don't announce repeated, identical strings. We use

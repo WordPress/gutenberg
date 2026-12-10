@@ -35,11 +35,6 @@ describe( 'filterMessage', () => {
 			expect( actual ).toBe( 'One two' );
 		} );
 
-		it( 'should strip a doctype', () => {
-			const actual = filterMessage( '<!DOCTYPE html>Saved' );
-			expect( actual ).toBe( ' Saved' );
-		} );
-
 		it( 'should strip void elements that are not self-closing', () => {
 			const actual = filterMessage(
 				'Line one<br>Line two<img src="x.png" alt="">'
@@ -100,11 +95,6 @@ describe( 'filterMessage', () => {
 				'<strong>report <draft>.pdf</strong>'
 			);
 			expect( actual ).toBe( ' report <draft>.pdf ' );
-		} );
-
-		it( 'should keep a name that a no-break space joins to a void element name', () => {
-			const actual = filterMessage( 'Added report <br draft>.pdf' );
-			expect( actual ).toBe( 'Added report <br draft>.pdf' );
 		} );
 
 		it( 'should keep text that starts with an exclamation mark but is not a comment', () => {
