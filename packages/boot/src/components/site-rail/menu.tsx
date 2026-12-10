@@ -7,15 +7,11 @@ import {
 	Menu,
 } from '@wordpress/ui';
 import { store as bootStore } from '../../store';
-import type { useRail } from '../rail';
 import { getAdminBarItem } from './admin-bar';
 import { readAdminMenu, readWordPressLinks } from './admin-menu';
 import type { AdminMenuLink } from './admin-menu';
 import { MENU_TRIGGER_ID } from './constants';
-import { useSections } from './use-sections';
 import styles from './style.module.scss';
-
-type Rail = NonNullable< ReturnType< typeof useRail > >;
 
 function Links( { links }: { links: AdminMenuLink[] } ) {
 	return links.map( ( { label, url } ) => (
@@ -57,7 +53,8 @@ function AdminLinks() {
 }
 
 /**
- * The links about WordPress that the admin bar has under its logo.
+ * The links about WordPress that the admin bar has under its logo, in a
+ * submenu after wp-admin's sections.
  */
 function WordPressLinks() {
 	const groups = useMemo( readWordPressLinks, [] );
@@ -65,67 +62,37 @@ function WordPressLinks() {
 		return null;
 	}
 	return (
-		<Menu.SubmenuRoot>
-			<Menu.SubmenuTrigger>
-				<Menu.ItemLabel>WordPress</Menu.ItemLabel>
-			</Menu.SubmenuTrigger>
-			<Menu.Popup>
-				{ groups.map( ( links, index ) => [
-					index > 0 && (
-						<Menu.Separator key={ `separator-${ index }` } />
-					),
-					<Links key={ index } links={ links } />,
-				] ) }
-			</Menu.Popup>
-		</Menu.SubmenuRoot>
+		<>
+			<Menu.Separator />
+			<Menu.SubmenuRoot>
+				<Menu.SubmenuTrigger>
+					<Menu.ItemLabel>WordPress</Menu.ItemLabel>
+				</Menu.SubmenuTrigger>
+				<Menu.Popup>
+					{ groups.map( ( links, index ) => [
+						index > 0 && (
+							<Menu.Separator key={ `separator-${ index }` } />
+						),
+						<Links key={ index } links={ links } />,
+					] ) }
+				</Menu.Popup>
+			</Menu.SubmenuRoot>
+		</>
 	);
 }
 
 /**
- * What the site editor's menu holds: the way out to wp-admin, the site
- * editor's sections, links about WordPress, and whether the sections stay
- * on screen in the rail.
- *
- * @param props           Component props.
- * @param props.rail      The rail.
- * @param props.hasEditor Whether the page shows the editor, which is where
- *                        the sections open.
+ * What the site editor's menu holds: the way out to wp-admin, and links
+ * about WordPress. The site editor's own sections are in the rail.
  */
-export function SiteMenuPopup( {
-	rail,
-	hasEditor,
-}: {
-	rail: Rail;
-	hasEditor: boolean;
-} ) {
-	const sections = useSections( rail.views );
+export function SiteMenuPopup() {
 	return (
 		<Menu.Popup
 			className={ styles.menu }
 			positioner={ <Menu.Positioner side="bottom" align="start" /> }
 		>
 			<AdminLinks />
-			{ hasEditor && <Menu.Separator /> }
-			{ hasEditor &&
-				sections.map( ( { id, label, icon } ) => (
-					<Menu.Item
-						key={ id }
-						prefix={ <Menu.PrefixIcon icon={ icon } /> }
-						onClick={ () => rail.onChangeView( id ) }
-					>
-						<Menu.ItemLabel>{ label }</Menu.ItemLabel>
-					</Menu.Item>
-				) ) }
-			<Menu.Separator />
 			<WordPressLinks />
-			<Menu.CheckboxItem
-				checked={ rail.isOpen }
-				onCheckedChange={ rail.onSetIsOpen }
-			>
-				<Menu.ItemLabel>
-					{ __( 'Keep editor sections visible' ) }
-				</Menu.ItemLabel>
-			</Menu.CheckboxItem>
 		</Menu.Popup>
 	);
 }
@@ -134,18 +101,8 @@ export function SiteMenuPopup( {
  * The site editor's menu, opened from the button at the start of the admin
  * bar. The page prints a placeholder for the button there; this draws the
  * working one in its place.
- *
- * @param props           Component props.
- * @param props.rail      The rail.
- * @param props.hasEditor Whether the page shows the editor.
  */
-export function AdminBarMenu( {
-	rail,
-	hasEditor,
-}: {
-	rail: Rail;
-	hasEditor: boolean;
-} ) {
+export function AdminBarMenu() {
 	const item = useMemo( getAdminBarItem, [] );
 
 	// The placeholder gives way to the button drawn below.
@@ -181,7 +138,7 @@ export function AdminBarMenu( {
 				<span className="ab-icon" aria-hidden="true" />
 				<span className="screen-reader-text">{ __( 'Menu' ) }</span>
 			</Menu.Trigger>
-			<SiteMenuPopup rail={ rail } hasEditor={ hasEditor } />
+			<SiteMenuPopup />
 		</Menu.Root>,
 		item
 	);

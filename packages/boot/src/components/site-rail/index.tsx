@@ -49,9 +49,8 @@ function SectionsGroup( { rail }: { rail: Rail } ) {
 
 /**
  * The rail at the start of the page: the site editor's sections, then the
- * documents edited most recently. It stays on screen unless the site
- * editor's menu, in the admin bar, is told not to keep it there. The way out
- * to wp-admin is in that menu.
+ * documents edited most recently, which step aside while a section is open.
+ * The way out to wp-admin is in the menu above it, in the admin bar.
  *
  * @param props           Component props.
  * @param props.rail      The rail.
@@ -73,7 +72,7 @@ export default function SiteRail( {
 				ariaLabel={ __( 'Editor sections' ) }
 			>
 				{ hasEditor && <SectionsGroup rail={ rail } /> }
-				<RecentGroup />
+				{ ! rail.openViewId && <RecentGroup /> }
 			</NavigableRegion>
 		</ThemeProvider>
 	);

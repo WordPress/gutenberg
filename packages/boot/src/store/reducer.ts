@@ -3,7 +3,6 @@ import type { State } from './types';
 
 const initialState: State = {
 	views: {},
-	isRailOpen: true,
 	openViewId: null,
 	menuItems: {},
 	routes: [],
@@ -47,12 +46,6 @@ export function reducer( state: State = initialState, action: Action ): State {
 					...state.views,
 					[ action.view.id ]: action.view,
 				},
-			};
-
-		case 'SET_IS_RAIL_OPEN':
-			return {
-				...state,
-				isRailOpen: action.isOpen,
 			};
 
 		case 'SET_OPEN_VIEW':

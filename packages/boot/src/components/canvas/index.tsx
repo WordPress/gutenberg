@@ -199,20 +199,23 @@ export default function Canvas( { canvas }: CanvasProps ) {
 
 	// Render back button in full-screen mode (when not preview)
 	// Uses render prop pattern to receive fillProps from Slot
-	// The site editor's menu opens from the admin bar. On a page without one,
-	// its button takes the back button's place.
-	const backButton = ! canvas.isPreview
-		? ( { length }: { length: number } ) => {
-				if ( length > 1 ) {
-					return null;
+	// With a rail, the way out of the editor is the site editor's menu, in
+	// the admin bar. On a page without an admin bar, the menu's button takes
+	// the back button's place; with one, the header has no back button.
+	const hasAdminBarMenu = hasRail && !! getAdminBarItem();
+	const backButton =
+		! canvas.isPreview && ! hasAdminBarMenu
+			? ( { length }: { length: number } ) => {
+					if ( length > 1 ) {
+						return null;
+					}
+					return hasRail ? (
+						<HeaderToggle />
+					) : (
+						<BootBackButton length={ length } />
+					);
 				}
-				return hasRail && ! getAdminBarItem() ? (
-					<HeaderToggle />
-				) : (
-					<BootBackButton length={ length } />
-				);
-			}
-		: undefined;
+			: undefined;
 
 	// Render the editor with canvas data
 	return (

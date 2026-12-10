@@ -57,12 +57,10 @@
 	background: var(--wpds-color-background-surface-neutral-strong);
 	color: var(--wpds-color-foreground-content-neutral);
 
-	// In the secondary sidebar, as wide as the inserter and List View. In a
-	// place the host keeps for it, as wide as that place.
-	.interface-interface-skeleton__secondary-sidebar & {
-		@include break-medium {
-			width: $secondary-sidebar-width;
-		}
+	// As wide as the inserter and List View. In a place the host keeps for
+	// it, that keeps the view from reflowing while the place opens and closes.
+	@include break-medium {
+		width: $secondary-sidebar-width;
 	}
 }
 

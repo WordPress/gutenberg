@@ -7,30 +7,26 @@ import { getMenuTrigger } from '../site-rail/admin-bar';
 import { getViewItemId } from '../site-rail/constants';
 
 /**
- * The rail: the site editor's sections registered for it, whether it stays
- * on screen, and which section is open in the panel beside it.
+ * The rail: the site editor's sections registered for it, and which of them
+ * is open in the panel beside it.
  *
  * Nothing about it is remembered between visits.
  *
  * @return The rail, or `undefined` when the page registers no views.
  */
 export function useRail() {
-	const { views, isOpen, openViewId, isDistractionFree } = useSelect(
-		( select ) => {
-			const { isRailOpen, getOpenViewId } = unlock( select( bootStore ) );
-			return {
-				views: select( bootStore ).getViews(),
-				isOpen: isRailOpen() as boolean,
-				openViewId: getOpenViewId() as string | null,
-				isDistractionFree: !! select( preferencesStore ).get(
-					'core',
-					'distractionFree'
-				),
-			};
-		},
-		[]
-	);
-	const { setIsRailOpen, setOpenView } = unlock( useDispatch( bootStore ) );
+	const { views, openViewId, isDistractionFree } = useSelect( ( select ) => {
+		const { getOpenViewId } = unlock( select( bootStore ) );
+		return {
+			views: select( bootStore ).getViews(),
+			openViewId: getOpenViewId() as string | null,
+			isDistractionFree: !! select( preferencesStore ).get(
+				'core',
+				'distractionFree'
+			),
+		};
+	}, [] );
+	const { setOpenView } = unlock( useDispatch( bootStore ) );
 
 	return useMemo( () => {
 		if ( ! views.length ) {
@@ -42,15 +38,11 @@ export function useRail() {
 		return {
 			views,
 			/**
-			 * Whether the rail is kept on screen, as chosen in the menu.
+			 * Whether the rail is on screen. It always is, outside
+			 * distraction-free mode.
 			 */
-			isOpen,
-			/**
-			 * Whether the rail is on screen now.
-			 */
-			isShown: isOpen && ! isDistractionFree,
+			isShown: ! isDistractionFree,
 			openViewId: shownViewId,
-			onSetIsOpen: ( value: boolean ) => setIsRailOpen( value ),
 			onChangeView: ( id: string | null ) => setOpenView( id ),
 			// Closing a section from its panel, or from the editor's Edit
 			// button, hands focus back to what opened it.
@@ -69,12 +61,5 @@ export function useRail() {
 			onBack: () => window.history.back(),
 			onForward: () => window.history.forward(),
 		};
-	}, [
-		views,
-		isOpen,
-		openViewId,
-		isDistractionFree,
-		setIsRailOpen,
-		setOpenView,
-	] );
+	}, [ views, openViewId, isDistractionFree, setOpenView ] );
 }

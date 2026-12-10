@@ -1,10 +1,10 @@
 import clsx from 'clsx';
-import { useViewportMatch } from '@wordpress/compose';
+import { useMergeRefs, useViewportMatch } from '@wordpress/compose';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { __, _x } from '@wordpress/i18n';
+import { __, _x, isRTL } from '@wordpress/i18n';
 import { NavigableToolbar } from '@wordpress/block-editor';
 import { ToolbarButton, ToolbarItem } from '@wordpress/components';
-import { listView, plus } from '@wordpress/icons';
+import { drawerLeft, drawerRight, listView, plus } from '@wordpress/icons';
 import { useCallback } from '@wordpress/element';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { store as preferencesStore } from '@wordpress/preferences';
@@ -13,7 +13,13 @@ import { store as editorStore } from '../../store';
 import EditorHistoryRedo from '../editor-history/redo';
 import EditorHistoryUndo from '../editor-history/undo';
 
-function DocumentTools( { className, disableBlockTools = false } ) {
+function DocumentTools( {
+	className,
+	disableBlockTools = false,
+	// One button for a panel that holds the inserter, List View and outline,
+	// in place of a button for the inserter and another for the List View.
+	hasLeftPanel = false,
+} ) {
 	const { setIsInserterOpened, setIsListViewOpened } =
 		useDispatch( editorStore );
 	const {
@@ -78,6 +84,22 @@ function DocumentTools( { className, disableBlockTools = false } ) {
 		[ isInserterOpened, setIsInserterOpened ]
 	);
 
+	// The left panel is open on whichever of the two the store has open, and
+	// its button is where focus returns when either closes.
+	const isLeftPanelOpen = isInserterOpened || isListViewOpen;
+	const leftPanelToggleRef = useMergeRefs( [
+		inserterSidebarToggleRef,
+		listViewToggleRef,
+	] );
+	const toggleLeftPanel = useCallback( () => {
+		if ( isLeftPanelOpen ) {
+			setIsInserterOpened( false );
+			setIsListViewOpened( false );
+		} else {
+			setIsInserterOpened( true );
+		}
+	}, [ isLeftPanelOpen, setIsInserterOpened, setIsListViewOpened ] );
+
 	/* translators: button label text should, if possible, be under 16 characters. */
 	const longLabel = _x(
 		'Block Inserter',
@@ -100,7 +122,23 @@ function DocumentTools( { className, disableBlockTools = false } ) {
 			variant="unstyled"
 		>
 			<div className="editor-document-tools__left">
-				{ ! isDistractionFree && (
+				{ ! isDistractionFree && hasLeftPanel && (
+					<ToolbarButton
+						ref={ leftPanelToggleRef }
+						className="editor-document-tools__left-panel-toggle"
+						isPressed={ isLeftPanelOpen }
+						onMouseDown={ preventDefault }
+						onClick={ toggleLeftPanel }
+						disabled={ disableBlockTools }
+						icon={ isRTL() ? drawerRight : drawerLeft }
+						/* translators: button label text should, if possible, be under 16 characters. */
+						label={ __( 'Insert and overview' ) }
+						showTooltip={ ! showIconLabels }
+						variant={ showIconLabels ? 'tertiary' : undefined }
+						aria-expanded={ isLeftPanelOpen }
+					/>
+				) }
+				{ ! isDistractionFree && ! hasLeftPanel && (
 					<ToolbarButton
 						ref={ inserterSidebarToggleRef }
 						className="editor-document-tools__inserter-toggle"
@@ -137,7 +175,7 @@ function DocumentTools( { className, disableBlockTools = false } ) {
 								/>
 							</>
 						) }
-						{ ! isDistractionFree && (
+						{ ! isDistractionFree && ! hasLeftPanel && (
 							<ToolbarButton
 								className="editor-document-tools__document-overview-toggle"
 								icon={ listView }

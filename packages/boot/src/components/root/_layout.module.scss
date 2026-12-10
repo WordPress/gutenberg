@@ -291,6 +291,16 @@
 	width: auto;
 }
 
+// The editor gives way to a section's panel, and takes the room back, in
+// step with the panel.
+.layout:has(.rail-panel) .canvas {
+	transition: inset-inline-start var(--wp-boot-rail-panel-duration) var(--wp-boot-rail-panel-easing);
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
 // On a small screen the panel takes the editor's place, and closing it
 // brings the editor back.
 @media (max-width: #{breakpoints.$break-medium}) {
@@ -299,9 +309,16 @@
 	}
 }
 
+// How long the panel takes to open and close, and how it eases.
+.layout {
+	--wp-boot-rail-panel-duration: var(--wpds-motion-duration-lg);
+	--wp-boot-rail-panel-easing: var(--wpds-motion-easing-balanced);
+}
+
 // The panel of the section that is open, between the rail and the editor.
 // The editor draws the section into it.
 .rail-panel {
+	display: none;
 	flex: 1 1 auto;
 	min-width: 0;
 	box-sizing: border-box;
@@ -314,8 +331,37 @@
 	position: relative;
 	z-index: 2;
 
+	.layout.has-rail-panel & {
+		display: block;
+	}
+
+	// With room for both, the panel slides open beside the editor, and its
+	// content keeps its width while it does.
 	@include mixins.break-medium {
-		flex: 0 0 variables.$secondary-sidebar-width;
+		display: block;
+		flex: 0 0 auto;
+		width: 0;
+		border-inline-end-width: 0;
+		visibility: hidden;
+		transition:
+			width var(--wp-boot-rail-panel-duration) var(--wp-boot-rail-panel-easing),
+			border-inline-end-width 0s var(--wp-boot-rail-panel-duration),
+			visibility 0s var(--wp-boot-rail-panel-duration);
+
+		.layout.has-rail-panel & {
+			width: variables.$secondary-sidebar-width;
+			border-inline-end-width: variables.$border-width;
+			visibility: visible;
+			transition: width var(--wp-boot-rail-panel-duration) var(--wp-boot-rail-panel-easing);
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			transition: none;
+
+			.layout.has-rail-panel & {
+				transition: none;
+			}
+		}
 	}
 }
 

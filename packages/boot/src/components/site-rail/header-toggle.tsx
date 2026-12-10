@@ -6,7 +6,6 @@ import {
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Menu,
 } from '@wordpress/ui';
-import { useRail } from '../rail';
 import { MENU_TRIGGER_ID } from './constants';
 import { SiteMenuPopup } from './menu';
 
@@ -15,10 +14,6 @@ import { SiteMenuPopup } from './menu';
  * admin bar to hold the button.
  */
 export default function HeaderToggle() {
-	const rail = useRail();
-	if ( ! rail ) {
-		return null;
-	}
 	return (
 		<Menu.Root>
 			<Menu.Trigger
@@ -31,7 +26,7 @@ export default function HeaderToggle() {
 					/>
 				}
 			/>
-			<SiteMenuPopup rail={ rail } hasEditor />
+			<SiteMenuPopup />
 		</Menu.Root>
 	);
 }

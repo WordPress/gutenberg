@@ -23,6 +23,7 @@ function Header( {
 	customSaveButton,
 	forceIsDirty,
 	setEntitiesSavedStatesCallback,
+	hasLeftPanel,
 } ) {
 	const isWideViewport = useViewportMatch( 'large' );
 	const isLargeViewport = useViewportMatch( 'medium' );
@@ -88,6 +89,7 @@ function Header( {
 						disableBlockTools={
 							isStylesCanvasActive || isTextEditor
 						}
+						hasLeftPanel={ hasLeftPanel }
 					/>
 					{ hasFixedToolbar && isLargeViewport && (
 						<CollapsibleBlockToolbar

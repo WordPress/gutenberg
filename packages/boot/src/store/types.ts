@@ -235,10 +235,6 @@ export interface View {
 export interface State {
 	views: Record< string, View >;
 	/**
-	 * Whether the rail stays on screen. It does at the start of every visit.
-	 */
-	isRailOpen: boolean;
-	/**
 	 * The rail view open in the panel beside it, if any.
 	 */
 	openViewId: string | null;

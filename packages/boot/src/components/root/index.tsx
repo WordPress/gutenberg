@@ -199,12 +199,7 @@ export default function Root() {
 										<Sidebar />
 									</div>
 								) }
-							{ rail && (
-								<AdminBarMenu
-									rail={ rail }
-									hasEditor={ hasEditor }
-								/>
-							) }
+							{ rail && <AdminBarMenu /> }
 							{ rail && isRailShown && (
 								<SiteRail
 									rail={ rail }
@@ -216,7 +211,6 @@ export default function Root() {
 									<div
 										ref={ setRailPanel }
 										className={ styles[ 'rail-panel' ] }
-										hidden={ ! isRailPanelShown }
 									/>
 								</ThemeProvider>
 							) }

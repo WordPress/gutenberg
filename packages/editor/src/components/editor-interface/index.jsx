@@ -28,6 +28,7 @@ import TemplateValidationNotice from '../template-validation-notice';
 import Header from '../header';
 import BrowseHeader from './browse-header';
 import InserterSidebar from '../inserter-sidebar';
+import LeftPanel from '../left-panel';
 import ListViewSidebar from '../list-view-sidebar';
 import { RailViewPanel } from './rail';
 import {
@@ -57,6 +58,12 @@ const interfaceLabels = {
 	/* translators: accessibility text for the editor footer landmark region. */
 	footer: __( 'Editor footer' ),
 };
+
+/**
+ * How long a host's panel takes to slide shut, at most. The view it showed
+ * leaves the page after that.
+ */
+const RAIL_PANEL_CLOSE_DURATION = 400;
 
 function Notices() {
 	const isValidTemplate = useSelect( ( select ) => {
@@ -232,10 +239,30 @@ export default function EditorInterface( {
 	} else if ( isListViewOpened ) {
 		secondarySidebarLabel = __( 'Document Overview' );
 	}
-	const railPanel = openRailView && (
+
+	// In the place a host keeps for it, the panel slides shut once its view
+	// closes, so the view stays in it until it has.
+	const [ railPanelViewId, setRailPanelViewId ] = useState( openRailViewId );
+	if ( openRailViewId && openRailViewId !== railPanelViewId ) {
+		setRailPanelViewId( openRailViewId );
+	}
+	useEffect( () => {
+		if ( openRailViewId || ! railPanelViewId ) {
+			return;
+		}
+		const timeout = setTimeout(
+			() => setRailPanelViewId( undefined ),
+			RAIL_PANEL_CLOSE_DURATION
+		);
+		return () => clearTimeout( timeout );
+	}, [ openRailViewId, railPanelViewId ] );
+	const railPanelView = railPanelContainer
+		? rail.views.find( ( view ) => view.id === railPanelViewId )
+		: openRailView;
+	const railPanel = railPanelView && (
 		<RailViewPanel
-			key={ openRailView.id }
-			view={ openRailView }
+			key={ railPanelView.id }
+			view={ railPanelView }
 			onClose={ closeRailView }
 		/>
 	);
@@ -309,6 +336,7 @@ export default function EditorInterface( {
 						}
 						customSaveButton={ customSaveButton }
 						forceDisableBlockTools={ forceDisableBlockTools }
+						hasLeftPanel={ hasRail }
 					/>
 				) )
 			}
@@ -318,8 +346,12 @@ export default function EditorInterface( {
 					? ! railPanelContainer && railPanel
 					: ! isPreviewMode &&
 						mode === 'visual' &&
-						( ( isInserterOpened && <InserterSidebar /> ) ||
-							( isListViewOpened && <ListViewSidebar /> ) )
+						( hasRail
+							? ( isInserterOpened || isListViewOpened ) && (
+									<LeftPanel />
+								)
+							: ( isInserterOpened && <InserterSidebar /> ) ||
+								( isListViewOpened && <ListViewSidebar /> ) )
 			}
 			sidebar={
 				! isPreviewMode &&
