@@ -16,6 +16,21 @@
 	// The canvas is fixed in place, and starts after the rail.
 	position: relative;
 	z-index: 2;
+	// The rail changes colors in step with the section's panel opening.
+	transition-property: background-color, border-color, color;
+	transition-duration: var(--wp-boot-rail-panel-duration);
+	transition-timing-function: var(--wp-boot-rail-panel-easing);
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+// While a section is open the rail is part of the chrome that frames the
+// section and the editor, so it has the chrome's background and no edge.
+.rail.is-on-chrome {
+	background: var(--wpds-color-background-surface-neutral-weak);
+	border-inline-end-color: transparent;
 }
 
 .group {

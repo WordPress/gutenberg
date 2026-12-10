@@ -279,22 +279,33 @@
 	--wp-boot-rail-width: #{variables.$grid-unit-60};
 }
 
+// While a section is open, the page's chrome shows around the section's
+// panel and the editor, which sit on it as two cards.
 .layout.has-rail-panel {
 	@include mixins.break-medium {
 		--wp-boot-rail-panel-width: #{variables.$secondary-sidebar-width};
+		--wp-boot-chrome-gap: var(--wpds-dimension-gap-sm);
+		--wp-boot-chrome-radius: var(--wpds-border-radius-lg);
 	}
 }
 
 .layout:is(.has-site-rail, .has-rail-panel) .canvas,
 .layout:is(.has-site-rail, .has-rail-panel).has-full-canvas .canvas {
-	inset-inline-start: calc(var(--wp-boot-rail-width, 0px) + var(--wp-boot-rail-panel-width, 0px));
+	top: calc(var(--wp-admin--admin-bar--height, 0px) + var(--wp-boot-chrome-gap, 0px));
+	bottom: var(--wp-boot-chrome-gap, 0px);
+	inset-inline-start: calc(var(--wp-boot-rail-width, 0px) + var(--wp-boot-rail-panel-width, 0px) + var(--wp-boot-chrome-gap, 0px));
+	inset-inline-end: var(--wp-boot-chrome-gap, 0px);
 	width: auto;
+	height: auto;
+	border-radius: var(--wp-boot-chrome-radius, 0);
 }
 
 // The editor gives way to a section's panel, and takes the room back, in
 // step with the panel.
 .layout:has(.rail-panel) .canvas {
-	transition: inset-inline-start var(--wp-boot-rail-panel-duration) var(--wp-boot-rail-panel-easing);
+	transition-property: top, bottom, inset-inline-start, inset-inline-end, border-radius;
+	transition-duration: var(--wp-boot-rail-panel-duration);
+	transition-timing-function: var(--wp-boot-rail-panel-easing);
 
 	@media (prefers-reduced-motion: reduce) {
 		transition: none;
@@ -326,7 +337,6 @@
 	overflow: hidden;
 	background: var(--wpds-color-background-surface-neutral-strong);
 	color: var(--wpds-color-foreground-content-neutral);
-	border-inline-end: variables.$border-width solid var(--wpds-color-stroke-surface-neutral);
 	// The canvas is fixed in place, and starts after the panel.
 	position: relative;
 	z-index: 2;
@@ -335,22 +345,22 @@
 		display: block;
 	}
 
-	// With room for both, the panel slides open beside the editor, and its
-	// content keeps its width while it does.
+	// With room for both, the panel slides open beside the editor as a card
+	// on the chrome, and its content keeps its width while it does.
 	@include mixins.break-medium {
 		display: block;
 		flex: 0 0 auto;
 		width: 0;
-		border-inline-end-width: 0;
+		height: auto;
+		margin-block: var(--wpds-dimension-gap-sm);
+		border-radius: var(--wpds-border-radius-lg);
 		visibility: hidden;
 		transition:
 			width var(--wp-boot-rail-panel-duration) var(--wp-boot-rail-panel-easing),
-			border-inline-end-width 0s var(--wp-boot-rail-panel-duration),
 			visibility 0s var(--wp-boot-rail-panel-duration);
 
 		.layout.has-rail-panel & {
 			width: variables.$secondary-sidebar-width;
-			border-inline-end-width: variables.$border-width;
 			visibility: visible;
 			transition: width var(--wp-boot-rail-panel-duration) var(--wp-boot-rail-panel-easing);
 		}

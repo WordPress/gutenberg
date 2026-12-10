@@ -206,6 +206,7 @@ export default function Root() {
 								<SiteRail
 									rail={ rail }
 									hasEditor={ hasEditor }
+									isOnChrome={ isRailPanelShown }
 								/>
 							) }
 							{ rail && (
