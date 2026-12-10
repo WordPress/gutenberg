@@ -303,6 +303,20 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 		$this->assertSame( '', $this->render_term_link( 'Tigers', 'tag', $tag_id ) );
 	}
 
+	/**
+	 * A custom link may still carry the `type` and `id` of a term it used to
+	 * link to. It points at its own URL, so the term doesn't affect it.
+	 */
+	public function test_returns_link_when_custom_link_has_type_of_deleted_category() {
+		$category_id = self::factory()->category->create( array( 'name' => 'Leopards' ) );
+		wp_delete_term( $category_id, 'category' );
+
+		$this->assertStringContainsString(
+			'Leopards',
+			$this->render_term_link( 'Leopards', 'category', $category_id, array( 'kind' => 'custom' ) )
+		);
+	}
+
 	public function test_returns_empty_when_bound_category_is_deleted() {
 		$category_id = self::factory()->category->create( array( 'name' => 'Pumas' ) );
 		wp_delete_term( $category_id, 'category' );
