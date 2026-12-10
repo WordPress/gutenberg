@@ -68,6 +68,12 @@
 			overflow: visible;
 		}
 	}
+
+	// Has to be !important, and at least as specific as the Submenu and Custom
+	// Link editor styles, to override the flyout minimum width of a selected submenu.
+	.wp-block-navigation-item.has-child:not(.open-always) > .wp-block-navigation__submenu-container {
+		min-width: 0 !important;
+	}
 }
 
 // With the Row submenu display, the rows of one level would overlap, so only
