@@ -7,9 +7,8 @@ import {
 
 /**
  * The "Deactivate" action, for templates: it applies to the active templates
- * other than `index`. An inactive template is
- * skipped by the template hierarchy, so the next template renders the
- * requests it would render.
+ * other than `index`. An inactive template is skipped by the template
+ * hierarchy, so the next template renders the requests it would render.
  */
 const deactivateTemplate: ActionScriptParts< TemplateWithStatus > = {
 	isEligible( item ) {
