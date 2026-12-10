@@ -71,12 +71,10 @@ interface QueriedData {
 	queries: QueriesState;
 }
 
-type RevisionRecord =
-	| Record< ET.Context, Record< EntityRecordKey, ET.PostRevision > >
-	| Record< ET.Context, Record< EntityRecordKey, ET.GlobalStylesRevision > >;
+type RevisionRecord = ET.PostRevision | ET.GlobalStylesRevision;
 
 interface RevisionsQueriedData {
-	items: RevisionRecord;
+	items: Record< ET.Context, Record< EntityRecordKey, RevisionRecord > >;
 	itemIsComplete: Record< ET.Context, Record< EntityRecordKey, boolean > >;
 	queries: QueriesState;
 }
@@ -89,7 +87,7 @@ interface EntityState< EntityRecord extends ET.EntityRecord > {
 	>;
 	deleting: Record< string, Partial< { pending: boolean; error: Error } > >;
 	queriedData: QueriedData;
-	revisions?: RevisionsQueriedData;
+	revisions?: Record< EntityRecordKey, RevisionsQueriedData >;
 }
 
 interface EntityConfig {

@@ -11,7 +11,7 @@ const { name } = blockJson;
 export { metadata, name };
 
 export const settings: BlockModule< PageListItemAttributes >[ 'settings' ] = {
-	__experimentalLabel: ( { label } ) => label,
+	label: ( { label } ) => label,
 	icon,
 	example: {},
 	edit,

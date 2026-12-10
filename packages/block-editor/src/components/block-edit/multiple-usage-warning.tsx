@@ -1,5 +1,5 @@
 import { getBlockType } from '@wordpress/blocks';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as blockEditorStore } from '../../store';
@@ -15,27 +15,27 @@ export function MultipleUsageWarning( {
 	const blockType = getBlockType( name );
 
 	const actions = [
-		<Button
+		<WCButton
 			__next40pxDefaultSize
 			key="find-original"
 			variant="secondary"
 			onClick={ () => selectBlock( originalBlockClientId ) }
 		>
 			{ __( 'Find original' ) }
-		</Button>,
+		</WCButton>,
 	];
 
 	// Skip the remove action when removal is disallowed so clicking does not throw.
 	if ( onReplace ) {
 		actions.push(
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				key="remove"
 				variant="secondary"
 				onClick={ () => onReplace( [] ) }
 			>
 				{ __( 'Remove' ) }
-			</Button>
+			</WCButton>
 		);
 	}
 

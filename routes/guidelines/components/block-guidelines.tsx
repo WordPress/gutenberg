@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	Icon as WCIcon,
 	Notice as WCNotice,
 	__experimentalVStack as VStack,
@@ -231,14 +231,14 @@ export default function BlockGuidelines( {
 				</DataViews>
 			) }
 			<HStack alignment="right">
-				<Button
+				<WCButton
 					ref={ addButtonRef }
 					variant="primary"
 					onClick={ openModal }
 					__next40pxDefaultSize
 				>
 					{ __( 'Add' ) }
-				</Button>
+				</WCButton>
 			</HStack>
 
 			{ isOpen && (
