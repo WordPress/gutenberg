@@ -296,6 +296,18 @@ describe( 'pasteHandler', () => {
 		);
 	} );
 
+	it( 'removes <img> with a data: source in INLINE mode', () => {
+		const result = pasteHandler( {
+			HTML: '<p>Copied text <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEklEQVR4nGP4z8DwHwyhNAMAAP//AwBD/gT8AAAAAElFTkSuQmCC" width="20" height="20"> more text</p>',
+			plainText: 'Copied text more text',
+			mode: 'INLINE',
+			tagName: 'p',
+		} );
+
+		expect( console ).toHaveLogged();
+		expect( result ).toBe( 'Copied text more text' );
+	} );
+
 	it( 'can handle a video', () => {
 		const [ result ] = pasteHandler( {
 			HTML: '<video controls src="https://example.com/media.mp4" autoplay loop muted controls playsinline preload="auto" poster="https://example.com/media.jpg"></video>',
