@@ -13,6 +13,18 @@ const mockUserAgent = ( userAgent: string ) => {
 		value: userAgent,
 		configurable: true,
 	} );
+	// Safari and the other browsers built on WebKit report this vendor, and
+	// Chromium browsers report Google's. Firefox reports an empty string.
+	let vendor = '';
+	if ( /Chrome/.test( userAgent ) ) {
+		vendor = 'Google Inc.';
+	} else if ( /AppleWebKit/.test( userAgent ) ) {
+		vendor = 'Apple Computer, Inc.';
+	}
+	Object.defineProperty( window.navigator, 'vendor', {
+		value: vendor,
+		configurable: true,
+	} );
 };
 
 describe( 'Awareness Utils', () => {

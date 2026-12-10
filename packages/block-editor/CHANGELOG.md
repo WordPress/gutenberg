@@ -37,7 +37,6 @@
 ### Internal
 
 -   Grid layout: Use `Text` from `@wordpress/ui` for the minimum column width help text ([#85280](https://github.com/WordPress/gutenberg/pull/85280)).
--   Duotone: The repaint that works around a Safari rendering bug now runs only in Safari, and no longer in Chrome, Firefox and other browsers on iOS ([#88444](https://github.com/WordPress/gutenberg/pull/88444)).
 
 ## 20.2.0 (2026-12-02)
 
