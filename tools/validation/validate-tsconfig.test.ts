@@ -13,7 +13,7 @@ import { parse } from 'jsonc-parser';
 import { afterEach, expect, test } from 'vitest';
 
 const validatorPath = fileURLToPath(
-	new URL( 'validate-tsconfig.mjs', import.meta.url )
+	new URL( 'validate-tsconfig.ts', import.meta.url )
 );
 
 /*

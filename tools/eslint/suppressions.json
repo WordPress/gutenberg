@@ -4340,16 +4340,6 @@
 			"count": 1
 		}
 	},
-	"tools/validation/validate-tsconfig.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"tools/validation/validate-tsconfig.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"widgets/activity/render.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
