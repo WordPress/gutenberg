@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import deepFreeze from 'deep-freeze';
 import type { Block, BlockSaveProps, RawBlock } from '../../../types';
 import '../../../store';
@@ -367,6 +367,7 @@ describe( 'applyBlockDeprecatedVersions', () => {
 	} );
 
 	it( 'retains parsed attributes when migrate returns undefined', () => {
+		const migrate = vi.fn( () => undefined );
 		const blockType = registerBlockType< {
 			fruit?: string;
 			extra?: string;
@@ -386,14 +387,14 @@ describe( 'applyBlockDeprecatedVersions', () => {
 						},
 					},
 					save: defaultBlockSettings.save,
-					migrate: () => undefined,
+					migrate,
 				},
 			],
 		} );
 
 		const rawBlock: RawBlock = {
 			blockName: 'core/test-block',
-			attrs: { extra: 'keep-me' },
+			attrs: { fruit: 'Bananas', extra: 'keep-me' },
 			innerHTML: 'Bananas',
 			innerContent: [ 'Bananas' ],
 			innerBlocks: [],
@@ -414,6 +415,8 @@ describe( 'applyBlockDeprecatedVersions', () => {
 			blockType!
 		);
 
+		expect( migrate ).toHaveBeenCalledTimes( 1 );
+		expect( migratedBlock.isValid ).toBe( true );
 		expect( migratedBlock.attributes ).toEqual( {
 			fruit: 'Bananas',
 			extra: 'keep-me',
