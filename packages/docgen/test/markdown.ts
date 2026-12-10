@@ -28,6 +28,56 @@ describe( 'Markdown output', () => {
 		expect( readFileSync( doc, 'utf8' ) ).toContain( 'See [guide].' );
 	} );
 
+	it.each( [
+		{
+			description: '[*.js][guide] and [*.css][guide]',
+			expected: String.raw`[\*.js][guide] and [\*.css][guide]`,
+		},
+		{
+			description: String.raw`[a\-b][] and ![a\-b][]`,
+			expected: String.raw`[a\-b][] and ![a\-b][]`,
+		},
+		{
+			description: '[Read *the ![guide]*][manual]',
+			expected: '[Read _the ![guide]_][manual]',
+		},
+		{
+			description: 'See [inter-\nnational][guide].',
+			expected: 'See [international][guide].',
+		},
+	] )(
+		'formats link text in $description with a README definition',
+		( { description, expected } ) => {
+			dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
+			const doc = join( dir, 'README.md' );
+			writeFileSync(
+				doc,
+				[
+					'## API',
+					'## Links',
+					'[guide]: /guide',
+					'[manual]: /manual',
+					String.raw`[a\-b]: /escaped`,
+					'[a-b]: /plain',
+				].join( '\n\n' ) + '\n'
+			);
+
+			const generate = () =>
+				markdown(
+					{ toSection: 'API', output: doc },
+					dir,
+					doc,
+					[ { name: 'a', description, tags: [] } ],
+					null
+				);
+			generate();
+			const first = readFileSync( doc, 'utf8' );
+			expect( first ).toContain( expected );
+			generate();
+			expect( readFileSync( doc, 'utf8' ) ).toBe( first );
+		}
+	);
+
 	it( 'preserves handwritten links to generated definitions', () => {
 		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
 		const doc = join( dir, 'README.md' );
@@ -101,39 +151,47 @@ describe( 'Markdown output', () => {
 				'<!-- END TOKEN(second) -->',
 			].join( '\n\n' ) + '\n'
 		);
-		const description = 'Read [guide], [details], and [guide][details].';
+		const description =
+			'Read [guide], [details], [guide][details], [*.js][details], and [*.css][details].';
 
-		markdown(
-			{ toToken: true, useToken: 'first', output: doc },
-			dir,
-			doc,
-			[
-				{
-					name: 'a',
-					description,
-					tags: [
-						{
-							tag: 'example',
-							name: '',
-							description: '[guide]: /guide',
-						},
-					],
-				},
-			],
-			null
-		);
-		markdown(
-			{ toToken: true, useToken: 'second', output: doc },
-			dir,
-			doc,
-			[ { name: 'b', description: '[details]: /details', tags: [] } ],
-			null
-		);
+		const generate = () => {
+			markdown(
+				{ toToken: true, useToken: 'first', output: doc },
+				dir,
+				doc,
+				[
+					{
+						name: 'a',
+						description,
+						tags: [
+							{
+								tag: 'example',
+								name: '',
+								description: '[guide]: /guide',
+							},
+						],
+					},
+				],
+				null
+			);
+			markdown(
+				{ toToken: true, useToken: 'second', output: doc },
+				dir,
+				doc,
+				[ { name: 'b', description: '[details]: /details', tags: [] } ],
+				null
+			);
+		};
+		generate();
 
 		const result = readFileSync( doc, 'utf8' );
-		expect( result ).toContain( description );
+		expect( result ).toContain(
+			String.raw`Read [guide], [details], [guide][details], [\*.js][details], and [\*.css][details].`
+		);
 		expect( result ).toContain( '[guide]: /guide' );
 		expect( result ).toContain( '[details]: /details' );
+		generate();
+		expect( readFileSync( doc, 'utf8' ) ).toBe( result );
 	} );
 
 	it.each( [
