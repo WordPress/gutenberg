@@ -751,12 +751,14 @@ describe( 'Item layout', () => {
 	} );
 
 	it( 'takes its width from its content in a container sized by its content', async () => {
+		// The content is narrower than the viewport with any font, so the
+		// width of the row comes from the content, not from the viewport.
 		await render(
 			<div style={ { display: 'inline-block' } }>
 				<Item.ContentRow>
 					<Item.Label>Payment methods</Item.Label>
 					<Item.Actions>
-						<Button size="compact">Edit payment methods</Button>
+						<Button size="compact">Edit</Button>
 					</Item.Actions>
 				</Item.ContentRow>
 			</div>
@@ -766,7 +768,7 @@ describe( 'Item layout', () => {
 			.getByText( 'Payment methods' )
 			.getBoundingClientRect();
 		const action = screen
-			.getByRole( 'button', { name: 'Edit payment methods' } )
+			.getByRole( 'button', { name: 'Edit' } )
 			.getBoundingClientRect();
 
 		// One line: the label is not squeezed, and the action is beside it.
