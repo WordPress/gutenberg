@@ -2563,11 +2563,11 @@ describe( 'private selectors', () => {
 	describe( 'getParentSectionBlock', () => {
 		describe( 'with a Group whose inner blocks are pattern overrides', () => {
 			// Structure: synced-pattern > columns > area (overrides Group) > inner-block
-			const getState = () =>
+			const getState = ( ownerName = 'core/block' ) =>
 				partial< State >( {
 					blocks: {
 						byClientId: new Map( [
-							[ 'synced-pattern', { name: 'core/block' } ],
+							[ 'synced-pattern', { name: ownerName } ],
 							[ 'columns', { name: 'core/columns' } ],
 							[ 'area', { name: 'core/group' } ],
 							[ 'inner-block', { name: 'core/paragraph' } ],
@@ -2618,6 +2618,16 @@ describe( 'private selectors', () => {
 				expect(
 					getParentSectionBlock( getState(), 'inner-block' )
 				).toBeUndefined();
+			} );
+
+			it( 'returns undefined for a block inside the Group of a template part', () => {
+				const state = getState( 'core/template-part' );
+				expect(
+					getParentSectionBlock( state, 'inner-block' )
+				).toBeUndefined();
+				expect( getParentSectionBlock( state, 'columns' ) ).toBe(
+					'synced-pattern'
+				);
 			} );
 		} );
 

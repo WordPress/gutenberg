@@ -9,6 +9,8 @@ import type { PatternOverrides } from '../store/types';
 import type { ResetOverridesControlProps } from './types';
 
 const CONTENT = 'content';
+// A Group's inner blocks can also be overridden by a Template Part block.
+const OVERRIDES_OWNERS = [ 'core/block', 'core/template-part' ];
 
 export default function ResetOverridesControl(
 	props: ResetOverridesControlProps
@@ -25,7 +27,7 @@ export default function ResetOverridesControl(
 				select( blockEditorStore );
 			const [ patternClientId ] = getBlockParentsByBlockName(
 				props.clientId,
-				'core/block',
+				OVERRIDES_OWNERS,
 				true
 			);
 
@@ -52,7 +54,7 @@ export default function ResetOverridesControl(
 			registry.select( blockEditorStore );
 		const [ patternClientId ] = getBlockParentsByBlockName(
 			props.clientId,
-			'core/block',
+			OVERRIDES_OWNERS,
 			true
 		);
 

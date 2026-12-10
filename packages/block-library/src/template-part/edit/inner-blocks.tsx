@@ -2,6 +2,7 @@ import type { ElementType } from 'react';
 import { useEntityBlockEditor, store as coreStore } from '@wordpress/core-data';
 import type { WpTemplatePart } from '@wordpress/core-data';
 import {
+	BlockControls,
 	InnerBlocks,
 	useInnerBlocksProps,
 	useSettings,
@@ -9,10 +10,14 @@ import {
 	useBlockEditingMode,
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
+import { ToolbarButton, ToolbarGroup } from '@wordpress/components';
+import { __ } from '@wordpress/i18n';
 import { useMemo } from '@wordpress/element';
 import { parse } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import type { TemplatePartAttributes } from '../types';
+import { unlock } from '../../lock-unlock';
+import useInnerBlocksOverrides from '../../utils/use-inner-blocks-overrides';
 
 type EditorLayout = NonNullable<
 	Parameters< typeof useInnerBlocksProps >[ 1 ]
@@ -20,8 +25,13 @@ type EditorLayout = NonNullable<
 
 type LayoutConfig = TemplatePartAttributes[ 'layout' ];
 
+const EMPTY_ARRAY: Block[] = [];
+
 interface InnerBlocksProps {
 	postId: string;
+	clientId: string;
+	content?: TemplatePartAttributes[ 'content' ];
+	setAttributes: ( attributes: Partial< TemplatePartAttributes > ) => void;
 	hasInnerBlocks?: boolean;
 	layout?: LayoutConfig;
 	tagName: ElementType;
@@ -59,6 +69,9 @@ function useLayout( layout?: LayoutConfig ): EditorLayout {
 
 function NonEditableTemplatePartPreview( {
 	postId: id,
+	clientId,
+	content: overrides,
+	setAttributes,
 	layout,
 	tagName: TagName,
 	blockProps,
@@ -103,8 +116,16 @@ function NonEditableTemplatePartPreview( {
 		return parse( content );
 	}, [ id, editedBlocks, content ] );
 
+	// Show the overrides of this instance, without editing them.
+	const { value } = useInnerBlocksOverrides( {
+		clientId,
+		blocks: blocks ?? EMPTY_ARRAY,
+		content: overrides,
+		setAttributes,
+	} );
+
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {
-		value: blocks,
+		value: blocks ? value : undefined,
 		onInput: () => {},
 		onChange: () => {},
 		renderAppender: false,
@@ -116,15 +137,26 @@ function NonEditableTemplatePartPreview( {
 
 function EditableTemplatePartInnerBlocks( {
 	postId: id,
+	clientId,
+	content,
+	setAttributes,
 	hasInnerBlocks,
 	layout,
 	tagName: TagName,
 	blockProps,
 }: InnerBlocksProps ) {
-	const onNavigateToEntityRecord = useSelect(
-		( select ) =>
-			select( blockEditorStore ).getSettings().onNavigateToEntityRecord,
-		[]
+	const { onNavigateToEntityRecord, isSection } = useSelect(
+		( select ) => {
+			const { getSettings, isSectionBlock } = unlock(
+				select( blockEditorStore )
+			);
+			return {
+				onNavigateToEntityRecord:
+					getSettings().onNavigateToEntityRecord,
+				isSection: isSectionBlock( clientId ),
+			};
+		},
+		[ clientId ]
 	);
 
 	const [ blocks, onInput, onChange ] = useEntityBlockEditor(
@@ -133,10 +165,22 @@ function EditableTemplatePartInnerBlocks( {
 		{ id }
 	);
 
+	// While the template part is a section of the template, a Group in it
+	// can have its inner blocks overridden by this instance. Once the
+	// template part itself is edited, the Group shows its own inner blocks.
+	const overrides = useInnerBlocksOverrides( {
+		clientId,
+		blocks: blocks ?? EMPTY_ARRAY,
+		content,
+		setAttributes,
+		isEnabled: isSection,
+	} );
+	const isOverriding = overrides.hasOverrideAreas;
+
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {
-		value: blocks,
-		onInput,
-		onChange,
+		value: isOverriding ? overrides.value : blocks,
+		onInput: isOverriding ? overrides.onInput : onInput,
+		onChange: isOverriding ? overrides.onChange : onChange,
 		renderAppender: useRenderAppender( hasInnerBlocks ),
 		layout: useLayout( layout ),
 	} );
@@ -154,11 +198,32 @@ function EditableTemplatePartInnerBlocks( {
 				}
 			: {};
 
-	return <TagName { ...innerBlocksProps } { ...customProps } />;
+	return (
+		<>
+			{ isOverriding && (
+				<BlockControls group="other">
+					<ToolbarGroup>
+						<ToolbarButton
+							onClick={ () =>
+								setAttributes( { content: undefined } )
+							}
+							disabled={ ! overrides.hasInnerBlocksOverrides }
+						>
+							{ __( 'Reset' ) }
+						</ToolbarButton>
+					</ToolbarGroup>
+				</BlockControls>
+			) }
+			<TagName { ...innerBlocksProps } { ...customProps } />
+		</>
+	);
 }
 
 export default function TemplatePartInnerBlocks( {
 	postId: id,
+	clientId,
+	content,
+	setAttributes,
 	hasInnerBlocks,
 	layout,
 	tagName: TagName,
@@ -193,6 +258,9 @@ export default function TemplatePartInnerBlocks( {
 	return (
 		<TemplatePartInnerBlocksComponent
 			postId={ id }
+			clientId={ clientId }
+			content={ content }
+			setAttributes={ setAttributes }
 			hasInnerBlocks={ hasInnerBlocks }
 			layout={ layout }
 			tagName={ TagName }
