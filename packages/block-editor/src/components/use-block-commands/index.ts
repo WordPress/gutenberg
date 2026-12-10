@@ -276,11 +276,7 @@ const getQuickActionsCommands = () =>
 					name: 'add-before',
 					label: __( 'Add before' ),
 					callback: () => {
-						const clientId: string = Array.isArray( clientIds )
-							? clientIds[ 0 ]
-							: // @ts-expect-error The client IDs are always an array, so this is never read.
-								clientId;
-						insertBeforeBlock( clientId );
+						insertBeforeBlock( clientIds[ 0 ] );
 					},
 					icon: add,
 				},
@@ -288,11 +284,7 @@ const getQuickActionsCommands = () =>
 					name: 'add-after',
 					label: __( 'Add after' ),
 					callback: () => {
-						const clientId: string = Array.isArray( clientIds )
-							? clientIds[ clientIds.length - 1 ]
-							: // @ts-expect-error The client IDs are always an array, so this is never read.
-								clientId;
-						insertAfterBlock( clientId );
+						insertAfterBlock( clientIds[ clientIds.length - 1 ] );
 					},
 					icon: add,
 				}

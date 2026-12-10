@@ -1,6 +1,6 @@
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { store as editorStore } from '@wordpress/editor';
 import { privateApis as preferencesPrivateApis } from '@wordpress/preferences';
@@ -37,7 +37,7 @@ export function CustomFieldsConfirmation( {
 					'A page reload is required for this change. Make sure your content is saved before reloading.'
 				) }
 			</p>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				variant="secondary"
 				isBusy={ isReloading }
@@ -51,7 +51,7 @@ export function CustomFieldsConfirmation( {
 				{ willEnable
 					? __( 'Show & Reload Page' )
 					: __( 'Hide & Reload Page' ) }
-			</Button>
+			</WCButton>
 		</>
 	);
 }

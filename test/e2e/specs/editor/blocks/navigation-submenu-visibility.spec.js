@@ -41,6 +41,7 @@ async function visitMenu( page, requestUtils, attributes ) {
 		content:
 			'<!-- wp:navigation-submenu {"label":"About","url":"#about"} -->' +
 			'<!-- wp:navigation-link {"label":"Our wonderful team","url":"#team"} /-->' +
+			'<!-- wp:navigation-link {"label":"Jobs","url":"#jobs"} /-->' +
 			'<!-- /wp:navigation-submenu -->' +
 			'<!-- wp:navigation-link {"label":"Blog","url":"#blog"} /-->',
 	} );
@@ -325,6 +326,9 @@ test.describe( 'Navigation block - Submenu Visibility', () => {
 test.describe( 'Navigation block - Submenu Display', () => {
 	test.afterAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllMenus();
+		// The posts these tests view would show up in later tests' link
+		// search results.
+		await requestUtils.deleteAllPosts();
 	} );
 
 	test( 'When Inline is selected, click submenus unfold inline on the page', async ( {
@@ -603,6 +607,39 @@ test.describe( 'Navigation block - Submenu Display', () => {
 		await expectColumnUnderParent( page );
 	} );
 
+	[ 'center', 'right' ].forEach( ( justifyContent ) => {
+		test( `In a horizontal menu set to Always and justified ${ justifyContent }, a column's items line up under their parent`, async ( {
+			page,
+			requestUtils,
+		} ) => {
+			await visitMenu( page, requestUtils, {
+				submenuVisibility: 'always',
+				showSubmenuIcon: false,
+				layout: { type: 'flex', justifyContent },
+			} );
+
+			const navigation = page.getByRole( 'navigation' );
+			const getX = async ( text ) =>
+				(
+					await navigation
+						.getByText( text, { exact: true } )
+						.boundingBox()
+				).x;
+
+			// "Jobs" is narrower than the column, so it shows whether the
+			// column's items follow the menu's justification.
+			await expect(
+				navigation.getByRole( 'link', { name: 'Jobs' } )
+			).toBeVisible();
+			const aboutX = await getX( 'About' );
+			expect( await getX( 'Our wonderful team' ) ).toBeCloseTo(
+				aboutX,
+				0
+			);
+			expect( await getX( 'Jobs' ) ).toBeCloseTo( aboutX, 0 );
+		} );
+	} );
+
 	test( 'Reset all restores the Dropdown display', async ( {
 		admin,
 		editor,
@@ -650,6 +687,13 @@ test.describe( 'Navigation block - Submenu Display', () => {
 } );
 
 test.describe( 'Navigation block - Submenu rows style', () => {
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.deleteAllMenus();
+		// The posts these tests view would show up in later tests' link
+		// search results.
+		await requestUtils.deleteAllPosts();
+	} );
+
 	test( 'Opens a submenu as a row under its parent, one row at a time', async ( {
 		page,
 		requestUtils,
