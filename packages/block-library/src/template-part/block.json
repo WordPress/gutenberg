@@ -18,6 +18,9 @@
 		},
 		"area": {
 			"type": "string"
+		},
+		"content": {
+			"type": "object"
 		}
 	},
 	"supports": {

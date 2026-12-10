@@ -30,7 +30,10 @@ import {
 } from './utils';
 import { STORE_NAME } from './constants';
 import { unlock } from '../lock-unlock';
-import { isPatternOverridesInnerBlocksArea } from '../utils/block-bindings';
+import {
+	isPatternOverridesInnerBlocksArea,
+	PATTERN_OVERRIDES_OWNERS,
+} from '../utils/block-bindings';
 import {
 	selectBlockPatternsKey,
 	reusableBlocksSelectKey,
@@ -859,8 +862,8 @@ export const getParentSectionBlock = ( state: State, clientId: string ) => {
 	let result;
 
 	// A Group whose inner blocks are pattern overrides is editable like a
-	// post's content, so the synced pattern around it isn't its section, nor
-	// the section of the blocks inside it.
+	// post's content, so the synced pattern or template part around it isn't
+	// its section, nor the section of the blocks inside it.
 	const isOverridesArea = ( id: string ) =>
 		isPatternOverridesInnerBlocksArea(
 			getBlockName( state, id ),
@@ -877,7 +880,7 @@ export const getParentSectionBlock = ( state: State, clientId: string ) => {
 		}
 		if (
 			isInOverridesArea &&
-			getBlockName( state, current ) === 'core/block'
+			PATTERN_OVERRIDES_OWNERS.includes( getBlockName( state, current )! )
 		) {
 			isInOverridesArea = false;
 			continue;

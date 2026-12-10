@@ -162,6 +162,12 @@ function render_block_core_template_part( $attributes ) {
 		$area = WP_TEMPLATE_PART_AREA_UNCATEGORIZED;
 	}
 
+	// A Group in the template part can have its inner blocks overridden by
+	// this block, stored in its `content` attribute under the Group's name.
+	if ( ! empty( $attributes['content'] ) && is_array( $attributes['content'] ) ) {
+		$content = serialize_blocks( wp_apply_pattern_overrides_to_inner_blocks( parse_blocks( $content ), $attributes['content'] ) );
+	}
+
 	// Run through the actions that are typically taken on the_content.
 	$content = _wp_apply_block_content_filters( $content, "template_part_{$area}", $seen_ids, $template_part_id );
 

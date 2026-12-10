@@ -6646,6 +6646,75 @@ describe( 'state', () => {
 			} );
 		} );
 
+		describe( 'template parts with a Group whose inner blocks are pattern overrides', () => {
+			it( 'leaves the inner blocks of the Group editable', () => {
+				const { derivedBlockEditingModes } = dispatchActions(
+					[
+						{
+							type: 'RESET_BLOCKS',
+							blocks: [
+								partial< Block >( {
+									name: 'core/template-part',
+									clientId: 'shell-part',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+							],
+						},
+						{
+							type: 'SET_HAS_CONTROLLED_INNER_BLOCKS',
+							clientId: 'shell-part',
+							hasControlledInnerBlocks: true,
+						},
+						{
+							type: 'REPLACE_INNER_BLOCKS',
+							rootClientId: 'shell-part',
+							blocks: [
+								partial< Block >( {
+									name: 'core/paragraph',
+									clientId: 'shell-part-paragraph',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+								partial< Block >( {
+									name: 'core/group',
+									clientId: 'shell-part-area',
+									attributes: {
+										metadata: {
+											name: 'Main',
+											bindings: {
+												__default: {
+													source: 'core/pattern-overrides',
+												},
+											},
+										},
+									},
+									innerBlocks: [
+										partial< Block >( {
+											name: 'core/group',
+											clientId: 'shell-part-area-group',
+											attributes: {},
+											innerBlocks: [],
+										} ),
+									],
+								} ),
+							],
+						},
+					],
+					testReducer
+				);
+
+				expect( derivedBlockEditingModes ).toEqual(
+					new Map(
+						Object.entries( {
+							'shell-part-paragraph': 'contentOnly',
+							'shell-part-area': 'contentOnly',
+						} )
+					)
+				);
+			} );
+		} );
+
 		describe( 'isIsolatedEditor setting', () => {
 			let stateWithUnsyncedPatternAndTemplatePart: State;
 			beforeEach( () => {
