@@ -17,6 +17,8 @@ describe( 'previewUnreleasedFragments', () => {
 	} );
 
 	it( 'renders unreleased fragments for configured package using Changie batch dry-run', () => {
+		// Use a known fragment in a temporary repository so publishing the real
+		// UI package's pending changes cannot change this test's expectations.
 		const root = fs.mkdtempSync(
 			path.join( os.tmpdir(), 'preview-test-' )
 		);
