@@ -1,5 +1,5 @@
 import { __, isRTL } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import {
 	chevronRight,
 	chevronLeft,
@@ -13,13 +13,13 @@ const Actions = ( {
 	onBlockPatternSelect,
 }: Pick< SetupToolbarProps, 'onBlockPatternSelect' > ) => (
 	<div className="block-editor-block-pattern-setup__actions">
-		<Button
+		<WCButton
 			__next40pxDefaultSize
 			variant="primary"
 			onClick={ onBlockPatternSelect }
 		>
 			{ __( 'Choose' ) }
-		</Button>
+		</WCButton>
 	</div>
 );
 
@@ -30,7 +30,7 @@ const CarouselNavigation = ( {
 	totalSlides,
 }: CarouselNavigationProps ) => (
 	<div className="block-editor-block-pattern-setup__navigation">
-		<Button
+		<WCButton
 			size="compact"
 			icon={ isRTL() ? chevronRight : chevronLeft }
 			label={ __( 'Previous pattern' ) }
@@ -38,7 +38,7 @@ const CarouselNavigation = ( {
 			disabled={ activeSlide === 0 }
 			accessibleWhenDisabled
 		/>
-		<Button
+		<WCButton
 			size="compact"
 			icon={ isRTL() ? chevronLeft : chevronRight }
 			label={ __( 'Next pattern' ) }
@@ -61,14 +61,14 @@ const SetupToolbar = ( {
 	const isCarouselView = viewMode === VIEWMODES.carousel;
 	const displayControls = (
 		<div className="block-editor-block-pattern-setup__display-controls">
-			<Button
+			<WCButton
 				size="compact"
 				icon={ stretchFullWidth }
 				label={ __( 'Carousel view' ) }
 				onClick={ () => setViewMode( VIEWMODES.carousel ) }
 				isPressed={ isCarouselView }
 			/>
-			<Button
+			<WCButton
 				size="compact"
 				icon={ grid }
 				label={ __( 'Grid view' ) }

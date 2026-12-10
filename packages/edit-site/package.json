@@ -1,6 +1,6 @@
 {
 	"name": "@wordpress/edit-site",
-	"version": "8.2.0",
+	"version": "8.3.0",
 	"description": "Edit Site Page module for WordPress.",
 	"author": "The WordPress Contributors",
 	"license": "GPL-2.0-or-later",
@@ -40,6 +40,7 @@
 		"./package.json": "./package.json"
 	},
 	"wpScript": true,
+	"types": "build-types",
 	"wpScriptExtraDependencies": [
 		"wp-dom-ready"
 	],

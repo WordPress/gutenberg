@@ -9,7 +9,7 @@ import {
 	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import {
-	Button,
+	Button as WCButton,
 	ComboboxControl,
 	ToggleControl,
 	__experimentalText as WCText,
@@ -109,7 +109,7 @@ function AuthorCombobox( {
 			options={
 				authorOptions as unknown as { value: string; label: string }[]
 			}
-			value={ value?.id as unknown as string | undefined }
+			value={ value?.id as string | undefined }
 			onFilterValueChange={ debounce(
 				setFilterValue as ( ...args: unknown[] ) => void,
 				300
@@ -365,13 +365,13 @@ function PostAuthorEdit( {
 								'This block is no longer supported. Recreate its design with the Avatar, Author Name and Author Biography blocks.'
 							) }
 						</WCText>
-						<Button
+						<WCButton
 							variant="primary"
 							onClick={ transformBlock }
 							__next40pxDefaultSize
 						>
 							{ __( 'Recreate' ) }
-						</Button>
+						</WCButton>
 					</VStack>
 				</InspectorControlsLastItem>
 			) }

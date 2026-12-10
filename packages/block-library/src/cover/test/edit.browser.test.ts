@@ -26,7 +26,6 @@ import {
 	initializeEditor,
 	selectBlock,
 } from '@wordpress/integration-tests/helpers/integration-test-editor';
-// @ts-expect-error Block Library does not provide public types yet.
 import { registerCoreBlocks } from '@wordpress/block-library';
 // Keep the matrix popover above the block toolbar, as in the editor.
 import '../../../../block-editor/src/components/block-popover/style.scss';
@@ -455,6 +454,24 @@ describe( 'Cover block', () => {
 					screen.getByRole( 'button', {
 						name: 'Advanced',
 					} )
+				).toBeInTheDocument();
+			} );
+			test( 'offers to embed a video from the media control', async () => {
+				await createAndSelectBlock();
+
+				await activateWithKeyboard(
+					within(
+						screen.getByRole( 'tabpanel', { name: 'Content' } )
+					).getByRole( 'button', { name: 'Add media' } )
+				);
+				await activateWithKeyboard(
+					await screen.findByRole( 'menuitem', {
+						name: 'Embed video from URL',
+					} )
+				);
+
+				expect(
+					await screen.findByRole( 'textbox', { name: 'Video URL' } )
 				).toBeInTheDocument();
 			} );
 			test( 'displays media settings panel if url is set', async () => {

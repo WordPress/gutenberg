@@ -11,6 +11,9 @@ export function createServer() {
 			version: '0.1.0',
 		},
 		{
+			// The SDK advertises `listChanged: true` by default when a tool is
+			// registered, but this server's tools never change.
+			capabilities: { tools: { listChanged: false } },
 			instructions: [
 				'Provides guidance for building interfaces with the WordPress Design System, at three levels:',
 				[
