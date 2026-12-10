@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import yaml from 'js-yaml';
+import { load } from 'js-yaml';
 
 export interface ChangieProject {
 	label: string;
@@ -30,8 +30,7 @@ export function loadChangieConfig(
 		return { projects: [] };
 	}
 	const content = fs.readFileSync( configPath, 'utf8' );
-	const parsed =
-		( yaml.safeLoad( content ) as Partial< ChangieConfig > ) || {};
+	const parsed = ( load( content ) as Partial< ChangieConfig > ) || {};
 	return {
 		...parsed,
 		projects: Array.isArray( parsed.projects ) ? parsed.projects : [],
