@@ -8,6 +8,10 @@ import { useEditTemplate } from './use-edit-template';
 /**
  * A link-style button that opens the template of the post being edited in
  * the template editor. Renders nothing when the template can't be opened.
+ *
+ * It is labelled "Open template" rather than "Edit template" because the
+ * DataForm trigger of the field is already named "Edit Template", and two
+ * buttons with the same name are indistinguishable to screen readers.
  */
 export function EditTemplateButton() {
 	const { canEditTemplate, editTemplate } = useEditTemplate();
@@ -19,9 +23,26 @@ export function EditTemplateButton() {
 	return (
 		<div>
 			<Button variant="link" onClick={ editTemplate }>
-				{ __( 'Edit template' ) }
+				{ __( 'Open template' ) }
 			</Button>
 		</div>
+	);
+}
+
+/**
+ * Whether a field's Edit is a React component that can be wrapped, as opposed
+ * to the name of a built-in control or an Edit config object. Components can
+ * be functions, classes, or `memo` and `forwardRef` objects.
+ *
+ * @param Edit The Edit of a field.
+ * @return Whether `Edit` is a component.
+ */
+export function isEditComponent< Item >(
+	Edit: unknown
+): Edit is ComponentType< DataFormControlProps< Item > > {
+	return (
+		typeof Edit === 'function' ||
+		( typeof Edit === 'object' && Edit !== null && '$$typeof' in Edit )
 	);
 }
 

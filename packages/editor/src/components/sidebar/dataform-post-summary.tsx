@@ -12,7 +12,10 @@ import PostPanelSection from '../post-panel-section';
 import { store as editorStore } from '../../store';
 import PostTrash from '../post-trash';
 import { usePostTemplatePanelMode } from '../post-template/hooks';
-import { withEditTemplateButton } from '../post-template/with-edit-template-button';
+import {
+	isEditComponent,
+	withEditTemplateButton,
+} from '../post-template/with-edit-template-button';
 import { useEditTemplate } from '../post-template/use-edit-template';
 import { useFields } from '../../dataviews/fields-loader';
 import revisionsField from '../../dataviews/fields/revisions';
@@ -348,7 +351,7 @@ export default function DataFormPostSummary( {
 						// in the template editor next to the template picker.
 						if (
 							templatePanelMode === 'block-theme' &&
-							typeof field.Edit === 'function'
+							isEditComponent( field.Edit )
 						) {
 							return {
 								...field,
@@ -357,7 +360,11 @@ export default function DataFormPostSummary( {
 								// can't be switched, which disables the field. Keep
 								// it enabled when the template can be opened, so
 								// the button is reachable there too. The picker
-								// inside stays disabled.
+								// inside checks this itself and stays disabled.
+								// This replaces the core field's `isDisabled`
+								// outright, which is only safe while that is its
+								// sole reason to disable the field: revisit this
+								// if core-fields adds another.
 								...( canEditTemplate && { isDisabled: false } ),
 							};
 						}

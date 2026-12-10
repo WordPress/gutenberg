@@ -106,9 +106,23 @@ test.describe( 'Template resolution', () => {
 				editor: new Editor( { page } ),
 				page,
 			} );
+			const templateTrigger = summary.getByRole( 'button', {
+				name: 'Edit Template',
+			} );
+			await expect( templateTrigger ).toHaveAccessibleDescription(
+				'Custom'
+			);
+			// The Template field offers no way to open the template.
+			await templateTrigger.click();
 			await expect(
-				summary.getByRole( 'button', { name: 'Edit Template' } )
-			).toHaveAccessibleDescription( 'Custom' );
+				page
+					.locator( '.dataforms-layouts-panel__field-dropdown' )
+					.getByRole( 'combobox', { name: 'Template' } )
+			).toBeVisible();
+			await expect(
+				page.getByRole( 'button', { name: 'Open template' } )
+			).toBeHidden();
+			await page.keyboard.press( 'Escape' );
 
 			// The template actions panel offers no template editing or creation.
 			const sidebar = page.getByRole( 'region', {
@@ -153,7 +167,7 @@ test.describe( 'Template resolution', () => {
 			await page.reload();
 			await openPostSummary( { editor, page } );
 			// The reading settings assign the template of the posts page, so
-			// the field can't switch it, but still offers to edit it.
+			// the field can't switch it, but still offers to open it.
 			const templateTrigger = summary.getByRole( 'button', {
 				name: 'Edit Template',
 				exact: true,
@@ -169,10 +183,7 @@ test.describe( 'Template resolution', () => {
 				dropdown.getByRole( 'combobox', { name: 'Template' } )
 			).toBeDisabled();
 			await expect(
-				dropdown.getByRole( 'button', {
-					name: 'Edit template',
-					exact: true,
-				} )
+				dropdown.getByRole( 'button', { name: 'Open template' } )
 			).toBeVisible();
 		} );
 
@@ -194,7 +205,7 @@ test.describe( 'Template resolution', () => {
 			} );
 			const summary = await openPostSummary( { editor, page } );
 			// The reading settings assign the template of the posts page, so
-			// the field can't switch it, but still offers to edit it.
+			// the field can't switch it, but still offers to open it.
 			const templateTrigger = summary.getByRole( 'button', {
 				name: 'Edit Template',
 				exact: true,
@@ -210,10 +221,7 @@ test.describe( 'Template resolution', () => {
 				dropdown.getByRole( 'combobox', { name: 'Template' } )
 			).toBeDisabled();
 			await expect(
-				dropdown.getByRole( 'button', {
-					name: 'Edit template',
-					exact: true,
-				} )
+				dropdown.getByRole( 'button', { name: 'Open template' } )
 			).toBeVisible();
 		} );
 	} );

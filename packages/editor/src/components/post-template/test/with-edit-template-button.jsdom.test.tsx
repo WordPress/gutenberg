@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { forwardRef, memo } from '@wordpress/element';
 import { createRegistry, RegistryProvider } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as noticesStore } from '@wordpress/notices';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as editorStore } from '../../../store';
-import { withEditTemplateButton } from '../with-edit-template-button';
+import {
+	isEditComponent,
+	withEditTemplateButton,
+} from '../with-edit-template-button';
 
 vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
 
@@ -83,13 +87,13 @@ describe( 'withEditTemplateButton', () => {
 		);
 	} );
 
-	it( 'renders the control followed by an Edit template button', () => {
+	it( 'renders the control followed by an Open template button', () => {
 		setup();
 		expect(
 			screen.getByRole( 'combobox', { name: 'Template' } )
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole( 'button', { name: 'Edit template' } )
+			screen.getByRole( 'button', { name: 'Open template' } )
 		).toBeInTheDocument();
 	} );
 
@@ -97,7 +101,7 @@ describe( 'withEditTemplateButton', () => {
 		const user = userEvent.setup();
 		const { onNavigateToEntityRecord, createSuccessNotice } = setup();
 		await user.click(
-			screen.getByRole( 'button', { name: 'Edit template' } )
+			screen.getByRole( 'button', { name: 'Open template' } )
 		);
 		expect( onNavigateToEntityRecord ).toHaveBeenCalledWith( {
 			postId: TEMPLATE_ID,
@@ -116,7 +120,7 @@ describe( 'withEditTemplateButton', () => {
 			onNavigateToPreviousEntityRecord,
 		} );
 		await user.click(
-			screen.getByRole( 'button', { name: 'Edit template' } )
+			screen.getByRole( 'button', { name: 'Open template' } )
 		);
 		const [ , options ] = createSuccessNotice.mock.calls[ 0 ];
 		expect( options.actions ).toEqual( [
@@ -132,7 +136,7 @@ describe( 'withEditTemplateButton', () => {
 			hasSeenTemplateGuide: true,
 		} );
 		await user.click(
-			screen.getByRole( 'button', { name: 'Edit template' } )
+			screen.getByRole( 'button', { name: 'Open template' } )
 		);
 		expect( onNavigateToEntityRecord ).toHaveBeenCalled();
 		expect( createSuccessNotice ).not.toHaveBeenCalled();
@@ -151,7 +155,25 @@ describe( 'withEditTemplateButton', () => {
 			screen.getByRole( 'combobox', { name: 'Template' } )
 		).toBeInTheDocument();
 		expect(
-			screen.queryByRole( 'button', { name: 'Edit template' } )
+			screen.queryByRole( 'button', { name: 'Open template' } )
 		).not.toBeInTheDocument();
+	} );
+} );
+
+describe( 'isEditComponent', () => {
+	it( 'accepts function, memo and forwardRef components', () => {
+		expect( isEditComponent( TemplateSelect ) ).toBe( true );
+		expect( isEditComponent( memo( TemplateSelect ) ) ).toBe( true );
+		expect(
+			isEditComponent( forwardRef( () => <TemplateSelect /> ) )
+		).toBe( true );
+	} );
+
+	it( 'rejects control names and Edit config objects', () => {
+		expect( isEditComponent( 'text' ) ).toBe( false );
+		expect( isEditComponent( { control: 'textarea', rows: 3 } ) ).toBe(
+			false
+		);
+		expect( isEditComponent( undefined ) ).toBe( false );
 	} );
 } );
