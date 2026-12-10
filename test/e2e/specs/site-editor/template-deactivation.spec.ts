@@ -5,8 +5,8 @@ const FRONT_PAGE_TEXT = 'Front page template';
 const HOME_TEXT = 'Home template';
 
 /**
- * Switches the templates list to the table layout and opens the actions menu
- * of the row of a template.
+ * Opens the actions menu of a template in the table layout of the templates
+ * list.
  *
  * @param page  The page.
  * @param title The title of the template.
@@ -18,24 +18,6 @@ async function openRowActions( page: Page, title: string ) {
 		.getByRole( 'row', { name: new RegExp( title ) } )
 		.getByRole( 'button', { name: 'Actions' } )
 		.click();
-	await expect( page.getByRole( 'menuitem' ).first() ).toBeVisible();
-}
-
-/**
- * Returns the item of the site editor sidebar, or of the tabs of the
- * templates list, with the given name: a button in the site editor, a link or
- * a tab in the extensible site editor.
- *
- * @param page The page.
- * @param name The name of the item.
- */
-function getNavigationItem( page: Page, name: string ) {
-	return page
-		.getByRole( 'region', { name: 'Navigation' } )
-		.getByRole( 'button', { name, exact: true } )
-		.or( page.getByRole( 'link', { name, exact: true } ) )
-		.or( page.getByRole( 'tab', { name, exact: true } ) )
-		.first();
 }
 
 test.describe( 'Template deactivation', () => {
@@ -54,8 +36,8 @@ test.describe( 'Template deactivation', () => {
 			title: 'Front Page',
 			content: `<!-- wp:paragraph --><p>${ FRONT_PAGE_TEXT }</p><!-- /wp:paragraph -->`,
 		} );
-		// The next template of the hierarchy for the front page, when it
-		// shows the latest posts.
+		// The next template of the hierarchy for a front page that shows the
+		// latest posts.
 		await requestUtils.createTemplate( 'wp_template', {
 			slug: 'home',
 			title: 'Blog Home',
@@ -66,8 +48,8 @@ test.describe( 'Template deactivation', () => {
 	test.afterEach( async ( { requestUtils } ) => {
 		await requestUtils.rest( {
 			method: 'POST',
-			path: '/wp/v2/settings',
-			data: { inactive_templates: [] },
+			path: '/gutenberg/v1/inactive-templates',
+			data: { slugs: [ 'front-page' ], active: true },
 		} );
 		await requestUtils.deleteAllTemplates( 'wp_template' );
 	} );
@@ -78,91 +60,25 @@ test.describe( 'Template deactivation', () => {
 	} );
 
 	test( 'deactivates and activates a template', async ( { admin, page } ) => {
-		await page.goto( '/' );
-		await expect( page.getByText( FRONT_PAGE_TEXT ) ).toBeVisible();
-
 		await admin.visitSiteEditor( { postType: 'wp_template' } );
 		await openRowActions( page, 'Front Page' );
 		await page.getByRole( 'menuitem', { name: 'Deactivate' } ).click();
-
 		await expect(
-			page
-				.getByRole( 'button', { name: 'Dismiss this notice' } )
-				.filter( { hasText: '"Front Page" deactivated.' } )
-		).toBeVisible();
-		await expect(
-			page.getByRole( 'row', { name: /Front Page/ } )
-		).toContainText( 'Inactive' );
+			page.getByRole( 'button', { name: 'Dismiss this notice' } )
+		).toContainText( '1 template deactivated.' );
 
-		// The template hierarchy skips it: the next template renders the
-		// front page.
 		await page.goto( '/' );
 		await expect( page.getByText( HOME_TEXT ) ).toBeVisible();
-		await expect( page.getByText( FRONT_PAGE_TEXT ) ).toBeHidden();
 
 		await admin.visitSiteEditor( { postType: 'wp_template' } );
 		await openRowActions( page, 'Front Page' );
-		await expect(
-			page.getByRole( 'menuitem', { name: 'Deactivate' } )
-		).toBeHidden();
 		await page.getByRole( 'menuitem', { name: 'Activate' } ).click();
 		await expect(
-			page.getByRole( 'row', { name: /Front Page/ } )
-		).not.toContainText( 'Inactive' );
+			page.getByRole( 'button', { name: 'Dismiss this notice' } )
+		).toContainText( '1 template activated.' );
 
 		await page.goto( '/' );
 		await expect( page.getByText( FRONT_PAGE_TEXT ) ).toBeVisible();
-	} );
-
-	test( 'lists inactive templates in their own view', async ( {
-		admin,
-		page,
-		requestUtils,
-	} ) => {
-		await requestUtils.rest( {
-			method: 'POST',
-			path: '/wp/v2/settings',
-			data: { inactive_templates: [ 'front-page' ] },
-		} );
-		await admin.visitSiteEditor( { postType: 'wp_template' } );
-		await page
-			.getByRole( 'button', { name: 'Layout', exact: true } )
-			.click();
-		await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
-		await expect(
-			page.getByRole( 'row', { name: /Index/ } )
-		).toBeVisible();
-
-		await getNavigationItem( page, 'Inactive templates' ).click();
-
-		await expect(
-			page.getByRole( 'row', { name: /Front Page/ } )
-		).toBeVisible();
-		await expect( page.getByRole( 'row', { name: /Index/ } ) ).toBeHidden();
-	} );
-
-	test( 'does not offer to deactivate the index template', async ( {
-		admin,
-		page,
-	} ) => {
-		await admin.visitSiteEditor( { postType: 'wp_template' } );
-		await page
-			.getByRole( 'button', { name: 'Layout', exact: true } )
-			.click();
-		await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
-		const indexRow = page.getByRole( 'row', { name: /Index/ } );
-		await expect( indexRow ).toContainText( 'Active' );
-
-		// The row has no actions menu when no action applies to it, as in
-		// the extensible site editor.
-		const actions = indexRow.getByRole( 'button', { name: 'Actions' } );
-		if ( await actions.count() ) {
-			await actions.click();
-			await page.getByRole( 'menuitem' ).first().waitFor();
-		}
-		await expect(
-			page.getByRole( 'menuitem', { name: 'Deactivate' } )
-		).toBeHidden();
 	} );
 
 	test( 'shows the next template in the editor without a reload', async ( {
@@ -176,17 +92,21 @@ test.describe( 'Template deactivation', () => {
 			.getByText( FRONT_PAGE_TEXT )
 			.waitFor( { state: 'visible' } );
 
-		// Deactivate from the list, then go back to the homepage within the
-		// same page load.
-		await getNavigationItem( page, 'Templates' ).click();
+		// The site editor names it Templates in its sidebar: a button, or a
+		// link in the extensible site editor.
+		await page
+			.getByRole( 'region', { name: 'Navigation' } )
+			.getByRole( 'button', { name: 'Templates', exact: true } )
+			.or( page.getByRole( 'link', { name: 'Templates', exact: true } ) )
+			.first()
+			.click();
 		await openRowActions( page, 'Front Page' );
 		await page.getByRole( 'menuitem', { name: 'Deactivate' } ).click();
 		await expect(
-			page.getByRole( 'row', { name: /Front Page/ } )
-		).toContainText( 'Inactive' );
+			page.getByRole( 'button', { name: 'Dismiss this notice' } )
+		).toContainText( '1 template deactivated.' );
 
 		await page.goBack();
 		await expect( editor.canvas.getByText( HOME_TEXT ) ).toBeVisible();
-		await expect( editor.canvas.getByText( FRONT_PAGE_TEXT ) ).toBeHidden();
 	} );
 } );

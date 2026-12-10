@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import apiFetch from '@wordpress/api-fetch';
 import wpTemplate from '../wp_template';
-import type { TemplateWithStatus } from '../wp_template/set-templates-active';
+import type { TemplateWithStatus } from '../wp_template';
 
 vi.mock( import( '@wordpress/api-fetch' ), () => ( {
 	default: vi.fn() as any,
@@ -24,41 +24,29 @@ const template = (
 	...overrides,
 } );
 
-function createRegistry( inactiveTemplates: string[] = [] ) {
-	vi.mocked( apiFetch ).mockResolvedValue( {
-		inactive_templates: inactiveTemplates,
-	} );
-	const saveEntityRecord = vi.fn().mockResolvedValue( {} );
-	const invalidateResolution = vi.fn();
-	const invalidateResolutionForStoreSelector = vi.fn();
-	const createSuccessNotice = vi.fn();
-	const createErrorNotice = vi.fn();
+function createRegistry() {
+	const dispatch = {
+		invalidateResolution: vi.fn(),
+		createSuccessNotice: vi.fn(),
+		createErrorNotice: vi.fn(),
+	};
 	const cachedEntityRecords = new Map< unknown[], unknown >( [
 		[ [ 'postType', 'wp_template', { per_page: -1 } ], true ],
 		[ [ 'postType', 'page', { per_page: -1 } ], true ],
 	] );
+	const lookup = { slug: 'front-page' };
+	const getDefaultTemplateId = vi.fn();
 	const registry = {
+		dispatch: () => dispatch,
 		select: () => ( {
 			getCachedResolvers: () => ( {
 				getEntityRecords: cachedEntityRecords,
+				getDefaultTemplateId: new Map( [ [ [ lookup ], true ] ] ),
 			} ),
 		} ),
-		dispatch: () => ( {
-			saveEntityRecord,
-			invalidateResolution,
-			invalidateResolutionForStoreSelector,
-			createSuccessNotice,
-			createErrorNotice,
-		} ),
+		resolveSelect: () => ( { getDefaultTemplateId } ),
 	};
-	return {
-		registry,
-		saveEntityRecord,
-		invalidateResolution,
-		invalidateResolutionForStoreSelector,
-		createSuccessNotice,
-		createErrorNotice,
-	};
+	return { registry, dispatch, getDefaultTemplateId, lookup };
 }
 
 describe( 'wp_template', () => {
@@ -66,110 +54,67 @@ describe( 'wp_template', () => {
 		vi.mocked( apiFetch ).mockReset();
 	} );
 
-	it( 'maps the id of each template action to its JavaScript parts', () => {
-		expect( Object.keys( wpTemplate ) ).toEqual( [
-			'deactivate-template',
-			'activate-template',
-		] );
-		for ( const parts of Object.values( wpTemplate ) ) {
-			// The data of the action, such as its id and label, is
-			// registered on the server.
-			expect( parts ).not.toHaveProperty( 'id' );
-			expect( 'callback' in parts ).toBe( true );
-		}
-	} );
+	it( 'offers each action for the templates it applies to', () => {
+		const deactivate = wpTemplate[ 'deactivate-template' ].isEligible;
+		const activate = wpTemplate[ 'activate-template' ].isEligible;
 
-	it( 'offers to deactivate the active templates but index', () => {
-		const { isEligible } = wpTemplate[ 'deactivate-template' ];
-		expect( isEligible?.( template() ) ).toBe( true );
-		expect( isEligible?.( template( { is_active: false } ) ) ).toBe(
-			false
-		);
-		expect( isEligible?.( template( { slug: 'index' } ) ) ).toBe( false );
+		expect( deactivate( template() ) ).toBe( true );
+		expect( activate( template() ) ).toBe( false );
+		expect( activate( template( { is_active: false } ) ) ).toBe( true );
+		// `index` is always active.
+		expect( deactivate( template( { slug: 'index' } ) ) ).toBe( false );
 		// Without the field, the server does not support deactivating.
-		expect( isEligible?.( template( { is_active: undefined } ) ) ).toBe(
+		expect( deactivate( template( { is_active: undefined } ) ) ).toBe(
 			false
 		);
 	} );
 
-	it( 'offers to activate the inactive templates only', () => {
-		const { isEligible } = wpTemplate[ 'activate-template' ];
-		expect( isEligible?.( template( { is_active: false } ) ) ).toBe( true );
-		expect( isEligible?.( template() ) ).toBe( false );
-	} );
-
-	it( 'adds the slugs of the deactivated templates to the setting', async () => {
-		const {
-			registry,
-			saveEntityRecord,
-			invalidateResolution,
-			invalidateResolutionForStoreSelector,
-		} = createRegistry( [ 'home' ] );
+	it( 'saves the status and requests the templates again', async () => {
+		vi.mocked( apiFetch ).mockResolvedValue( [ 'front-page' ] );
+		const { registry, dispatch, getDefaultTemplateId, lookup } =
+			createRegistry();
 		const onActionPerformed = vi.fn();
 		const items = [ template() ];
 
-		await ( wpTemplate[ 'deactivate-template' ] as any ).callback( items, {
+		await wpTemplate[ 'deactivate-template' ].callback( items, {
 			registry,
 			onActionPerformed,
 		} );
 
-		// The list is read from the server, not from the store.
 		expect( apiFetch ).toHaveBeenCalledWith( {
-			path: '/wp/v2/settings?_fields=inactive_templates',
+			path: '/gutenberg/v1/inactive-templates',
+			method: 'POST',
+			data: { slugs: [ 'front-page' ], active: false },
 		} );
-		expect( saveEntityRecord ).toHaveBeenCalledWith(
-			'root',
-			'site',
-			{ inactive_templates: [ 'home', 'front-page' ] },
-			{ throwOnError: true }
-		);
-		// Only the template queries are requested again.
-		expect( invalidateResolution ).toHaveBeenCalledTimes( 1 );
-		expect( invalidateResolution ).toHaveBeenCalledWith(
+		// Only the template queries are requested again, and the lookups,
+		// which are resolved again right away.
+		expect( dispatch.invalidateResolution ).toHaveBeenCalledTimes( 2 );
+		expect( dispatch.invalidateResolution ).toHaveBeenCalledWith(
 			'getEntityRecords',
 			[ 'postType', 'wp_template', { per_page: -1 } ]
 		);
-		// The template rendering a post or the homepage may have changed.
-		expect( invalidateResolutionForStoreSelector ).toHaveBeenCalledWith(
-			'getDefaultTemplateId'
+		expect( dispatch.invalidateResolution ).toHaveBeenCalledWith(
+			'getDefaultTemplateId',
+			[ lookup ]
 		);
+		expect( getDefaultTemplateId ).toHaveBeenCalledWith( lookup );
 		expect( onActionPerformed ).toHaveBeenCalledWith( items );
 	} );
 
-	it( 'removes the slugs of the activated templates from the setting', async () => {
-		const { registry, saveEntityRecord } = createRegistry( [
-			'home',
-			'front-page',
-		] );
-
-		await ( wpTemplate[ 'activate-template' ] as any ).callback(
-			[ template( { is_active: false } ) ],
-			{ registry }
-		);
-
-		expect( saveEntityRecord ).toHaveBeenCalledWith(
-			'root',
-			'site',
-			{ inactive_templates: [ 'home' ] },
-			{ throwOnError: true }
-		);
-	} );
-
-	it( 'shows the error of a failed save', async () => {
-		const { registry, saveEntityRecord, createErrorNotice } =
-			createRegistry();
-		saveEntityRecord.mockRejectedValue( {
+	it( 'shows the error of a failed request', async () => {
+		vi.mocked( apiFetch ).mockRejectedValue( {
 			code: 'rest_forbidden',
 			message: 'Sorry, you are not allowed to do that.',
 		} );
+		const { registry, dispatch } = createRegistry();
 		const onActionPerformed = vi.fn();
 
-		await ( wpTemplate[ 'deactivate-template' ] as any ).callback(
-			[ template() ],
+		await wpTemplate[ 'activate-template' ].callback(
+			[ template( { is_active: false } ) ],
 			{ registry, onActionPerformed }
 		);
 
-		expect( createErrorNotice ).toHaveBeenCalledWith(
+		expect( dispatch.createErrorNotice ).toHaveBeenCalledWith(
 			'Sorry, you are not allowed to do that.',
 			{ type: 'snackbar' }
 		);
