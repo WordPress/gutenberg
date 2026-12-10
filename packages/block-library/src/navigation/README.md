@@ -53,7 +53,7 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 | `rgbBackgroundColor` | `string` | — | — |
 | `showSubmenuIcon` | `boolean` | `true` | — |
 | `submenuVisibility` | `string` | `"hover"` | [Enum](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#enum-validation): `hover`, `click`, `always` |
-| `submenuDisplay` | `string` | `"dropdown"` | [Enum](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#enum-validation): `dropdown`, `inline` |
+| `submenuDisplay` | `string` | `"dropdown"` | [Enum](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#enum-validation): `dropdown`, `inline`, `row` |
 | `overlayMenu` | `string` | `"mobile"` | — |
 | `overlay` | `string` | — | — |
 | `icon` | `string` | `"handle"` | — |
@@ -112,15 +112,6 @@ _Defined via the [`usesContext` and `providesContext`](https://developer.wordpre
 - `openSubmenusOnClick` → attribute `openSubmenusOnClick`
 - `style` → attribute `style`
 - `maxNestingLevel` → attribute `maxNestingLevel`
-
-## Block Styles
-
-_Defined via the [`styles`](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-styles/) property in block.json._
-
-| Style Name | Label | Default |
-|------------|-------|---------|
-| `default` | Default | Yes |
-| `submenu-rows` | Submenu rows | No |
 
 ## CSS Selectors
 

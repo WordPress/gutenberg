@@ -686,7 +686,7 @@ test.describe( 'Navigation block - Submenu Display', () => {
 	} );
 } );
 
-test.describe( 'Navigation block - Submenu rows style', () => {
+test.describe( 'Navigation block - Row submenu display', () => {
 	test.afterAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllMenus();
 		// The posts these tests view would show up in later tests' link
@@ -717,8 +717,7 @@ test.describe( 'Navigation block - Submenu rows style', () => {
 					ref: menu.id,
 					overlayMenu: 'never',
 					submenuVisibility: 'click',
-					submenuDisplay: 'inline',
-					className: 'is-style-submenu-rows',
+					submenuDisplay: 'row',
 				} ) } /-->` +
 				'<!-- wp:paragraph --><p>After the menu</p><!-- /wp:paragraph -->',
 		} );

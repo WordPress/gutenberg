@@ -164,7 +164,7 @@ export interface NavigationViewContext {
 	lastFocusableElement?: HTMLElement | null;
 	overlayOpenedBy: Record< string, boolean >;
 	submenuOpenedBy: Record< string, boolean >;
-	// With the "Submenu rows" style: the ID of a submenu's row, and the ID of
+	// With the Row submenu display: the ID of a submenu's row, and the ID of
 	// the open row of the list it is in, inherited from that list.
 	rowId?: string;
 	openRow?: string | null;

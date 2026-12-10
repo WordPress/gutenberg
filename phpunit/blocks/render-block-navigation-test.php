@@ -514,6 +514,14 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	/**
 	 * @covers WP_Navigation_Block_Renderer_Gutenberg::get_layout_class
 	 */
+	public function test_row_display_unfolds_submenus_inline() {
+		$this->assertTrue( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"click"}' ) );
+		$this->assertTrue( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ) );
+	}
+
+	/**
+	 * @covers WP_Navigation_Block_Renderer_Gutenberg::get_layout_class
+	 */
 	public function test_inline_submenus_class_not_added_for_always() {
 		$this->assertFalse( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"always"}' ) );
 	}
@@ -527,18 +535,21 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 
 	/**
 	 * Renders a Navigation block with a submenu and a list from another block,
-	 * and returns what the "Submenu rows" style added to its markup.
+	 * and returns what the Row submenu display added to its markup.
 	 *
 	 * @param string $attributes JSON-encoded Navigation block attributes.
-	 * @return array Whether the menu list, the submenu list and the other
-	 *               list have a row context, and whether the submenu item
-	 *               has a row ID and the row watches.
+	 * @return array Whether the menu has the rows class, whether the menu
+	 *               list, the submenu list and the other list have a row
+	 *               context, and whether the submenu item has a row ID and
+	 *               the row watches.
 	 */
 	private function get_submenu_rows_markup( $attributes ) {
 		$markup = do_blocks( '<!-- wp:navigation ' . $attributes . ' --><!-- wp:navigation-submenu {"label":"About","url":"/about","kind":"custom"} --><!-- wp:navigation-link {"label":"Team","url":"/team","kind":"custom"} /--><!-- /wp:navigation-submenu --><!-- wp:html --><ul class="other-list"><li>Other</li></ul><!-- /wp:html --><!-- /wp:navigation -->' );
 
 		$result    = array();
 		$processor = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $processor->next_tag( 'NAV' ) );
+		$result['rows_class'] = (bool) $processor->has_class( 'has-submenu-rows' );
 		while ( $processor->next_tag( 'UL' ) ) {
 			$has_row_context = '{ "openRow": null }' === $processor->get_attribute( 'data-wp-context' );
 			if ( $processor->has_class( 'wp-block-navigation__container' ) ) {
@@ -565,13 +576,14 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	public function test_submenu_rows_add_row_directives_to_menu_lists_only() {
 		$this->assertSame(
 			array(
+				'rows_class'   => true,
 				'menu_list'    => true,
 				'submenu_list' => true,
 				'other_list'   => false,
 				'row_id'       => true,
 				'row_watches'  => true,
 			),
-			$this->get_submenu_rows_markup( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","className":"is-style-submenu-rows"}' )
+			$this->get_submenu_rows_markup( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"click"}' )
 		);
 	}
 
@@ -585,6 +597,7 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	public function test_submenu_rows_not_applied( $attributes ) {
 		$this->assertSame(
 			array(
+				'rows_class'   => false,
 				'menu_list'    => false,
 				'submenu_list' => false,
 				'other_list'   => false,
@@ -602,10 +615,11 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 */
 	public function data_submenu_rows_not_applied() {
 		return array(
-			'without the style' => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ),
-			'vertical menu'     => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","className":"is-style-submenu-rows","layout":{"type":"flex","orientation":"vertical"}}' ),
-			'dropdown display'  => array( '{"overlayMenu":"never","submenuVisibility":"click","className":"is-style-submenu-rows"}' ),
-			'always visible'    => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"always","className":"is-style-submenu-rows"}' ),
+			'inline display'   => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ),
+			'dropdown display' => array( '{"overlayMenu":"never","submenuVisibility":"click"}' ),
+			'vertical menu'    => array( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ),
+			'always visible'   => array( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"always"}' ),
+			'hover visible'    => array( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"hover"}' ),
 		);
 	}
 

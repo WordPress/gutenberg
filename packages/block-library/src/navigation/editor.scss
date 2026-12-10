@@ -70,9 +70,9 @@
 	}
 }
 
-// With the "Submenu rows" style, the rows of one level would overlap, so only
+// With the Row submenu display, the rows of one level would overlap, so only
 // the row of the selected submenu unfolds, laid out as on the front end.
-.wp-block-navigation.is-style-submenu-rows.has-inline-submenus:not(.is-vertical) {
+.wp-block-navigation.has-submenu-rows {
 	&.is-selected,
 	&.has-child-selected {
 		.has-child:not(.is-selected, .has-child-selected) > .wp-block-navigation__submenu-container {

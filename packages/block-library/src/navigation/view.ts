@@ -54,7 +54,7 @@ document.addEventListener( 'click', () => {} );
 const FADE_OUT_BUFFER_MS = 100;
 
 /**
- * Checks whether a submenu is a row of the "Submenu rows" style that another
+ * Checks whether a submenu is a row of the Row submenu display that another
  * row of the same list has replaced, so it is hidden even if it is still open.
  *
  * @param ctx The submenu context.

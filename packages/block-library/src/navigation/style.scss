@@ -471,11 +471,11 @@ $navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-over
 		min-width: 0;
 	}
 
-	// The "Submenu rows" style lays each open submenu out as a row under its
+	// The Row submenu display lays each open submenu out as a row under its
 	// parent item, instead of a column. A row keeps to the room between its
 	// parent and the end of the menu, which the view script measures, and
 	// wraps when it runs out. Opening one only pushes the content below down.
-	&.is-style-submenu-rows.has-inline-submenus #{$navigation-column-item} .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
+	&.has-submenu-rows #{$navigation-column-item} .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
 		flex-direction: row;
 		flex-wrap: wrap;
 		align-items: baseline;

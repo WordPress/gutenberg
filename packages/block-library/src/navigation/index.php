@@ -43,7 +43,8 @@ function block_core_navigation_get_submenu_visibility( $attributes ) {
 /**
  * Checks whether the submenus of a Navigation block unfold inline.
  *
- * Only submenus that open on click can unfold inline.
+ * Only submenus that open on click can unfold inline. Both the Inline and the
+ * Row display unfold them inline.
  *
  * @since 7.3.0
  *
@@ -51,15 +52,15 @@ function block_core_navigation_get_submenu_visibility( $attributes ) {
  * @return bool Whether submenus unfold inline.
  */
 function block_core_navigation_has_inline_submenus( $attributes ) {
-	return 'inline' === ( $attributes['submenuDisplay'] ?? null ) &&
+	return in_array( $attributes['submenuDisplay'] ?? null, array( 'inline', 'row' ), true ) &&
 		'click' === block_core_navigation_get_submenu_visibility( $attributes );
 }
 
 /**
  * Checks whether a Navigation block lays its open submenus out as rows.
  *
- * The "Submenu rows" block style only applies to inline submenus in a
- * horizontal menu.
+ * Only horizontal menus lay submenus out as rows. A vertical menu with the
+ * Row display unfolds its submenus inline instead.
  *
  * @since 7.3.0
  *
@@ -67,11 +68,9 @@ function block_core_navigation_has_inline_submenus( $attributes ) {
  * @return bool Whether open submenus are rows.
  */
 function block_core_navigation_has_submenu_rows( $attributes ) {
-	$class_name = $attributes['className'] ?? '';
-	return block_core_navigation_has_inline_submenus( $attributes ) &&
-		'vertical' !== ( $attributes['layout']['orientation'] ?? null ) &&
-		is_string( $class_name ) &&
-		in_array( 'is-style-submenu-rows', explode( ' ', $class_name ), true );
+	return 'row' === ( $attributes['submenuDisplay'] ?? null ) &&
+		'click' === block_core_navigation_get_submenu_visibility( $attributes ) &&
+		'vertical' !== ( $attributes['layout']['orientation'] ?? null );
 }
 
 /**
@@ -725,6 +724,10 @@ class WP_Navigation_Block_Renderer {
 
 		if ( block_core_navigation_has_inline_submenus( $attributes ) ) {
 			$layout_class .= ' has-inline-submenus';
+		}
+
+		if ( block_core_navigation_has_submenu_rows( $attributes ) ) {
+			$layout_class .= ' has-submenu-rows';
 		}
 
 		if ( isset( $attributes['layout']['flexWrap'] ) && 'nowrap' === $attributes['layout']['flexWrap'] ) {

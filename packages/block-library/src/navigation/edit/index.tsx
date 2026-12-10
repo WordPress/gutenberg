@@ -636,18 +636,11 @@ function Navigation( {
 
 	const isResponsive = 'never' !== overlayMenu && ! editorDisabledResponsive;
 
-	// The "Submenu rows" block style is offered for every menu, but it only
-	// lays out inline submenus in a horizontal menu, so say so where it
-	// doesn't apply.
-	const blockClassName = attributes.className;
-	const hasUnusedSubmenuRowsStyle =
-		typeof blockClassName === 'string' &&
-		blockClassName.split( ' ' ).includes( 'is-style-submenu-rows' ) &&
-		! (
-			orientation !== 'vertical' &&
-			submenuVisibility === 'click' &&
-			submenuDisplay === 'inline'
-		);
+	// Only horizontal menus lay submenus out as rows. A vertical menu with the
+	// Row display unfolds its submenus inline instead, as the server does.
+	const isVertical = orientation === 'vertical';
+	const effectiveSubmenuDisplay =
+		isVertical && submenuDisplay === 'row' ? 'inline' : submenuDisplay;
 
 	const blockProps = useBlockProps( {
 		ref: navRef,
@@ -663,10 +656,13 @@ function Navigation( {
 					justifyContent === 'space-evenly',
 				'items-justified-left': justifyContent === 'left',
 				'items-justified-center': justifyContent === 'center',
-				'is-vertical': orientation === 'vertical',
+				'is-vertical': isVertical,
 				'has-inline-submenus':
 					submenuVisibility === 'click' &&
-					submenuDisplay === 'inline',
+					( submenuDisplay === 'inline' || submenuDisplay === 'row' ),
+				'has-submenu-rows':
+					submenuVisibility === 'click' &&
+					effectiveSubmenuDisplay === 'row',
 				'no-wrap': flexWrap === 'nowrap',
 				'is-responsive': isResponsive,
 				'has-text-color': !! textColor.color || !! textColor?.class,
@@ -891,13 +887,6 @@ function Navigation( {
 
 											setAttributes( newAttributes );
 										} }
-										help={
-											hasUnusedSubmenuRowsStyle
-												? __(
-														'The Submenu rows style only applies to horizontal menus whose submenus open on click and display inline.'
-													)
-												: undefined
-										}
 										isBlock
 									>
 										<ToggleGroupControlOption
@@ -930,7 +919,7 @@ function Navigation( {
 									>
 										<ToggleGroupControl
 											label={ __( 'Submenu Display' ) }
-											value={ submenuDisplay }
+											value={ effectiveSubmenuDisplay }
 											onChange={ ( value ) =>
 												setAttributes( {
 													submenuDisplay:
@@ -947,6 +936,12 @@ function Navigation( {
 												value="inline"
 												label={ __( 'Inline' ) }
 											/>
+											{ ! isVertical && (
+												<ToggleGroupControlOption
+													value="row"
+													label={ __( 'Row' ) }
+												/>
+											) }
 										</ToggleGroupControl>
 									</ToolsPanelItem>
 								) }
