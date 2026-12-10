@@ -300,8 +300,13 @@
 		.text {
 			flex: 1 1 auto;
 			min-width: 0;
-			/* The `ch` of the cap is that of the label. */
+			/*
+			 * The font of the label, so that the `ch` of the cap is that of
+			 * the label and not that of the page around the row.
+			 */
+			font-family: var(--wpds-typography-font-family-body);
 			font-size: var(--wpds-typography-font-size-md);
+			font-weight: var(--wpds-typography-font-weight-emphasis);
 			width: calc-size(max-content, min(size, 20ch));
 		}
 

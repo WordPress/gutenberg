@@ -751,8 +751,6 @@ describe( 'Item layout', () => {
 	} );
 
 	it( 'takes its width from its content in a container sized by its content', async () => {
-		// The content is narrower than the viewport with any font, so the
-		// width of the row comes from the content, not from the viewport.
 		await render(
 			<div style={ { display: 'inline-block' } }>
 				<Item.ContentRow>
@@ -774,6 +772,29 @@ describe( 'Item layout', () => {
 		// One line: the label is not squeezed, and the action is beside it.
 		expect( label.height ).toBeLessThan( 30 );
 		expect( action.left ).toBeGreaterThan( label.right );
+	} );
+
+	it( 'measures the width cap of the label in the font of the label, not in the font of the page', async () => {
+		await render(
+			<div style={ { fontFamily: 'serif', fontWeight: 'normal' } }>
+				<Item.ContentRow>
+					<Item.Label>Payment methods</Item.Label>
+				</Item.ContentRow>
+			</div>
+		);
+
+		const label = screen.getByText( 'Payment methods' );
+		// The block of the label and the description, which holds the cap.
+		// It has no role or text of its own to query by.
+		// eslint-disable-next-line testing-library/no-node-access
+		const text = label.parentElement!;
+
+		expect( getComputedStyle( text ).fontFamily ).toBe(
+			getComputedStyle( label ).fontFamily
+		);
+		expect( getComputedStyle( text ).fontWeight ).toBe(
+			getComputedStyle( label ).fontWeight
+		);
 	} );
 
 	it( 'lays out the label and the description as blocks, so they wrap as `Text` does', async () => {
