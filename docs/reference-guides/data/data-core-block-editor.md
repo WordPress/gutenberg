@@ -429,7 +429,7 @@ _Returns_
 
 ### getBlockSelectionEnd
 
-Returns the current block selection end. This value may be null, and it may represent either a singular block selection or multi-selection end. A selection is singular if its start and end match.
+Returns the current block selection end. This value may be null, and it may represent either a singular block selection or multi-selection end. In a per-block multi-selection, the start and end can match even when multiple blocks are selected.
 
 _Parameters_
 
@@ -639,7 +639,7 @@ _Returns_
 
 ### getMultiSelectedBlockClientIds
 
-Returns the current multi-selection set of block client IDs, or an empty array if there is no multi-selection.
+Returns the current multi-selection set of block client IDs, or an empty array if there is no multi-selection. A per-block multi-selection can include non-contiguous blocks from different parents.
 
 _Parameters_
 
@@ -796,7 +796,7 @@ _Returns_
 
 ### getSelectedBlockClientIds
 
-Returns the current selection set of block client IDs (multiselection or single selection).
+Returns the current selection set of block client IDs (multiselection or single selection). A per-block multi-selection can include non-contiguous blocks from different parents.
 
 _Parameters_
 
@@ -1078,7 +1078,7 @@ _Parameters_
 
 _Returns_
 
-- `boolean`: Whether block is selected and multi-selection exists.
+- `boolean`: Whether block is selected and no multi-selection exists.
 
 ### isBlockValid
 
