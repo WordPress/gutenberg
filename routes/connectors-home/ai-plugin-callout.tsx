@@ -1,4 +1,4 @@
-import { Button, ExternalLink } from '@wordpress/components';
+import { Button as WCButton, ExternalLink } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
 import { useSelect, useDispatch } from '@wordpress/data';
 import {
@@ -292,7 +292,7 @@ export function AiPluginCallout() {
 				</p>
 				{ ! hideButtons &&
 					( showInstallActivate ? (
-						<Button
+						<WCButton
 							variant="primary"
 							size="compact"
 							isBusy={ isBusy }
@@ -301,9 +301,9 @@ export function AiPluginCallout() {
 							onClick={ getPrimaryButtonProps().onClick }
 						>
 							{ getPrimaryButtonProps().label }
-						</Button>
+						</WCButton>
 					) : (
-						<Button
+						<WCButton
 							ref={ actionButtonRef }
 							variant="secondary"
 							size="compact"
@@ -312,7 +312,7 @@ export function AiPluginCallout() {
 							} ) }
 						>
 							{ __( 'Control features in the AI plugin' ) }
-						</Button>
+						</WCButton>
 					) ) }
 			</div>
 			<WpLogoDecoration />

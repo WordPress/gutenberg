@@ -169,7 +169,14 @@ module.exports = {
 			'border-radius': 3,
 			inset: 3,
 		},
-		'logical-css/require-logical-keywords': [ true ],
+		'logical-css/require-logical-keywords': [
+			true,
+			{
+				// Logical values for these aren't widely supported yet.
+				// Matches the plugin's recommended config.
+				ignore: [ 'caption-side', 'offset-anchor', 'offset-position' ],
+			},
+		],
 		'logical-css/require-logical-properties': [
 			true,
 			{
