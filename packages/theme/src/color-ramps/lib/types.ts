@@ -140,6 +140,11 @@ export type ForegroundScaleConfig = {
 export type RampConfig = {
 	steps: RampStepsConfig;
 	foregroundScale: ForegroundScaleConfig;
+	/**
+	 * Shift the hue as colors approach white or black, and compress the chroma
+	 * of pale colors. See `art-direction.ts`.
+	 */
+	artDirection?: boolean;
 };
 
 export type RampResult< Colors = Ramp > = {

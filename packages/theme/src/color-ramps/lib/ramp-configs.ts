@@ -396,6 +396,7 @@ export const ACCENT_RAMP_CONFIG: RampConfig = {
 		chroma: { mode: 'gamut-relative' },
 		steps: FOREGROUND_SCALE_STEPS,
 	},
+	artDirection: true,
 };
 
 // PRIMARY_RAMP: seed => surface2 => surface1, surface3 => bgFill1 => ...

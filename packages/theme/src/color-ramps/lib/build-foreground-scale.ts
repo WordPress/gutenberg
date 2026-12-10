@@ -11,6 +11,7 @@ import {
 } from 'colorjs.io/fn';
 import { clampToGamut, getColorString, getContrast } from './color-utils.ts';
 import { taperChroma } from './taper-chroma.ts';
+import { getHueAtLightness } from './art-direction.ts';
 import type {
 	BaseRampResult,
 	Ramp,
@@ -49,12 +50,14 @@ function getChromaPreservingColorForLightness(
  * retains the configured neutral treatment. The relative-chroma cache belongs
  * to this path, so its colors must be treated as read-only.
  *
- * @param seed   Color supplying hue and chroma.
- * @param config Foreground chroma policy.
+ * @param seed         Color supplying hue and chroma.
+ * @param config       Foreground chroma policy.
+ * @param artDirection Whether the hue shifts with lightness.
  */
 function createColorForLightness(
 	seed: PlainColorObject,
-	config: ForegroundScaleConfig
+	config: ForegroundScaleConfig,
+	artDirection: boolean
 ): GetColorForLightness {
 	if ( config.chroma.mode === 'tapered' ) {
 		const taperOptions = config.chroma.options;
@@ -66,7 +69,9 @@ function createColorForLightness(
 					coords: [
 						tapered.l,
 						tapered.c,
-						get( seed, [ OKLCH, 'h' ] ),
+						artDirection
+							? getHueAtLightness( seed, tapered.l )
+							: get( seed, [ OKLCH, 'h' ] ),
 					],
 					alpha: seed.alpha,
 				} );
@@ -92,7 +97,11 @@ function createColorForLightness(
 		const color = to(
 			{
 				space: OklchSrgb,
-				coords: [ lightness, relativeChroma, hue ],
+				coords: [
+					lightness,
+					relativeChroma,
+					artDirection ? getHueAtLightness( seed, lightness ) : hue,
+				],
 				alpha: seed.alpha,
 			},
 			OKLCH
@@ -478,16 +487,22 @@ function serializeColorMeetingPerceptualInterval( {
  * @param ramp           Ramp whose foreground steps will be rebuilt.
  * @param backgroundRamp Background ramp on which the colors will appear.
  * @param config         Foreground scale anchors, targets, and constraints.
+ * @param artDirection   Whether the hue shifts with lightness.
  */
 export function buildForegroundScale(
 	ramp: BaseRampResult,
 	backgroundRamp: BaseRampResult,
-	config: ForegroundScaleConfig
+	config: ForegroundScaleConfig,
+	artDirection = false
 ): RampResult {
 	// APCA resolves sRGB by name, even for color objects.
 	ColorSpace.register( sRGB );
 	const seed = clampSerializedColorToGamut( ramp.ramp[ config.seed ] );
-	const getColorAtLightness = createColorForLightness( seed, config );
+	const getColorAtLightness = createColorForLightness(
+		seed,
+		config,
+		artDirection
+	);
 	// Parse and convert this once. APCA evaluates it for every intermediate
 	// foreground candidate.
 	const displayBackground = to(

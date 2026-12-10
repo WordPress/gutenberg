@@ -22,6 +22,7 @@ import {
 } from '../lib/color-utils';
 import { BG_RAMP_CONFIG, ACCENT_RAMP_CONFIG } from '../lib/ramp-configs';
 import { DEFAULT_SEED_COLORS } from '../lib/constants';
+import { getHueAtLightness } from '../lib/art-direction';
 import {
 	computeBetterFgColorDirection,
 	adjustContrastTarget,
@@ -206,9 +207,9 @@ describe( 'buildRamps', () => {
 		);
 
 		expect( weakBackgrounds ).toEqual( {
-			info: '#f3f9ff',
-			success: '#ebffed',
-			warning: '#fff7e1',
+			info: '#ecfcff',
+			success: '#eefdf1',
+			warning: '#fffad6',
 			error: '#fff6f5',
 		} );
 	} );
@@ -814,10 +815,10 @@ describe( 'buildRamps', () => {
 				primary,
 				backgroundRamp
 			);
-			const [ , chroma, hue ] = to(
-				primaryRamp.ramp.bgFill1,
-				OklchSrgb
-			).coords;
+			const seed = clampToGamut(
+				parseSeedColor( primaryRamp.ramp.bgFill1 )
+			);
+			const [ , chroma ] = to( seed, OklchSrgb ).coords;
 
 			for ( const step of [
 				'fgSurface3',
@@ -825,7 +826,7 @@ describe( 'buildRamps', () => {
 				'fgSurface5',
 			] as const ) {
 				// Near white, rounding one RGB channel can change the measured
-				// relative chroma substantially. Check that the seed's hue and
+				// relative chroma substantially. Check that the seed's hue path and
 				// relative chroma reproduce the exact emitted foreground.
 				const foreground = primaryRamp.ramp[ step ];
 				const lightness = get( foreground, [ OKLCH, 'l' ] );
@@ -838,7 +839,11 @@ describe( 'buildRamps', () => {
 						to(
 							{
 								space: OklchSrgb,
-								coords: [ mid, chroma, hue ],
+								coords: [
+									mid,
+									chroma,
+									getHueAtLightness( seed, mid ),
+								],
 								alpha: 1,
 							},
 							OKLCH

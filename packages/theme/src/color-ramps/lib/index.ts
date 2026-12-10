@@ -54,6 +54,7 @@ import {
  * @param params.pinLightness          - Optional lightness override for a given step
  * @param params.pinLightness.stepName
  * @param params.pinLightness.value
+ * @param params.artDirection          - Whether to shift hue and compress pale chroma
  * @return Object containing ramp results and satisfaction status
  */
 function calculateRamp( {
@@ -64,6 +65,7 @@ function calculateRamp( {
 	oppDir,
 	neutralSurface,
 	pinLightness,
+	artDirection,
 }: {
 	seed: PlainColorObject;
 	sortedSteps: BaseRampStep[];
@@ -75,6 +77,7 @@ function calculateRamp( {
 		stepName: BaseRampStep;
 		value: number;
 	};
+	artDirection?: boolean;
 } ) {
 	const rampResults = {} as BaseRamp;
 	let maxDeficit = -Infinity;
@@ -224,6 +227,7 @@ function calculateRamp( {
 			{
 				lightnessConstraint,
 				taperChromaOptions,
+				artDirection,
 			}
 		);
 
@@ -311,7 +315,7 @@ export function buildRamp(
 		rescaleToFitContrastTargets = true,
 	}: BuildRampOptions = {}
 ): RampResult {
-	const { steps: config, foregroundScale } = rampConfig;
+	const { steps: config, foregroundScale, artDirection } = rampConfig;
 	// Parse and validate here: the single point where user-supplied color strings enter.
 	const parsedSeed = parseSeedColor( seedArg );
 	const neutralSurface = neutralSurfaceColor
@@ -358,6 +362,7 @@ export function buildRamp(
 			oppDir,
 			neutralSurface,
 			pinLightness,
+			artDirection,
 		} );
 
 	function getWarnings(
@@ -419,6 +424,7 @@ export function buildRamp(
 				oppDir,
 				neutralSurface,
 				pinLightness,
+				artDirection,
 			} );
 
 			// A passing primary sample ends the search. The refinement below
@@ -484,6 +490,7 @@ export function buildRamp(
 						oppDir,
 						neutralSurface,
 						pinLightness,
+						artDirection,
 					} );
 					if ( getWarnings( ramp, candidate, steps ).length === 0 ) {
 						closest = { seed: candidate, ramp };
@@ -514,6 +521,7 @@ export function buildRamp(
 				oppDir,
 				neutralSurface,
 				pinLightness,
+				artDirection,
 			} );
 			passing =
 				getWarnings( refinedRamp, refined.seed ).length === 0
@@ -531,6 +539,7 @@ export function buildRamp(
 				oppDir,
 				neutralSurface,
 				pinLightness,
+				artDirection,
 			} ).rampResults;
 			seed = bestSeed;
 		}
@@ -561,6 +570,7 @@ export function buildRamp(
 	return buildForegroundScale(
 		rampResult,
 		backgroundRamp ?? rampResult,
-		foregroundScale
+		foregroundScale,
+		artDirection
 	);
 }

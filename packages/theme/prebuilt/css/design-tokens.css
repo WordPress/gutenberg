@@ -30,19 +30,19 @@
 	/* Background color for indicators with a neutral tone and normal emphasis (eg. the filled portion of a progressbar or meter). */
 	--wpds-color-background-indicator-neutral: #464646;
 	/* Background color for indicators with a success tone and normal emphasis (eg. the filled portion of a meter). */
-	--wpds-color-background-indicator-success: #005e12;
+	--wpds-color-background-indicator-success: #005e17;
 	/* Background color for indicators with a warning tone and normal emphasis (eg. the filled portion of a meter). */
-	--wpds-color-background-indicator-warning: #6d4700;
+	--wpds-color-background-indicator-warning: #764400;
 	/* Background color for interactive elements with brand tone and strong emphasis. */
 	--wpds-color-background-interactive-brand-strong: #3858e9;
 	/* Background color for interactive elements with brand tone and strong emphasis that are hovered, focused, or active. */
-	--wpds-color-background-interactive-brand-strong-active: #2d48d9;
+	--wpds-color-background-interactive-brand-strong-active: #2e48d9;
 	/* Background color for interactive elements with brand tone and strong emphasis, in their disabled state. */
 	--wpds-color-background-interactive-brand-strong-disabled: #e2e2e2;
 	/* Background color for interactive elements with brand tone and weak emphasis. */
 	--wpds-color-background-interactive-brand-weak: #0000;
 	/* Background color for interactive elements with brand tone and weak emphasis that are hovered, focused, or active. */
-	--wpds-color-background-interactive-brand-weak-active: #e6ebf9;
+	--wpds-color-background-interactive-brand-weak-active: #e3ecf7;
 	/* Background color for interactive elements with brand tone and weak emphasis, in their disabled state. */
 	--wpds-color-background-interactive-brand-weak-disabled: #0000;
 	/* Background color for interactive elements with error tone and normal emphasis. */
@@ -54,13 +54,13 @@
 	/* Background color for interactive elements with error tone and strong emphasis. */
 	--wpds-color-background-interactive-error-strong: #cc1818;
 	/* Background color for interactive elements with error tone and strong emphasis that are hovered, focused, or active. */
-	--wpds-color-background-interactive-error-strong-active: #b80000;
+	--wpds-color-background-interactive-error-strong-active: #b70000;
 	/* Background color for interactive elements with error tone and strong emphasis, in their disabled state. */
 	--wpds-color-background-interactive-error-strong-disabled: #e2e2e2;
 	/* Background color for interactive elements with error tone and weak emphasis. */
 	--wpds-color-background-interactive-error-weak: #0000;
 	/* Background color for interactive elements with error tone and weak emphasis that are hovered, focused, or active. */
-	--wpds-color-background-interactive-error-weak-active: #fce6e2;
+	--wpds-color-background-interactive-error-weak-active: #f9e7e4;
 	/* Background color for interactive elements with error tone and weak emphasis, in their disabled state. */
 	--wpds-color-background-interactive-error-weak-disabled: #0000;
 	/* Solid background color for neutral interactive controls, such as input fields and unchecked checkboxes. */
@@ -82,19 +82,19 @@
 	/* Background color for interactive elements with neutral tone and weak emphasis, in their disabled state. */
 	--wpds-color-background-interactive-neutral-weak-disabled: #0000;
 	/* Background color for surfaces with brand tone and normal emphasis. */
-	--wpds-color-background-surface-brand: #ecf0fb;
+	--wpds-color-background-surface-brand: #eaf1fa;
 	/* Background color for surfaces with caution tone and normal emphasis. */
-	--wpds-color-background-surface-caution: #ffea95;
+	--wpds-color-background-surface-caution: #f3eec2;
 	/* Background color for surfaces with caution tone and weak emphasis. */
-	--wpds-color-background-surface-caution-weak: #fff9ca;
+	--wpds-color-background-surface-caution-weak: #fdfccf;
 	/* Background color for surfaces with error tone and normal emphasis. */
-	--wpds-color-background-surface-error: #fce6e2;
+	--wpds-color-background-surface-error: #f9e7e4;
 	/* Background color for surfaces with error tone and weak emphasis. */
 	--wpds-color-background-surface-error-weak: #fff6f5;
 	/* Background color for surfaces with info tone and normal emphasis. */
-	--wpds-color-background-surface-info: #dfedfc;
+	--wpds-color-background-surface-info: #d8f0fb;
 	/* Background color for surfaces with info tone and weak emphasis. */
-	--wpds-color-background-surface-info-weak: #f3f9ff;
+	--wpds-color-background-surface-info-weak: #ecfcff;
 	/* Background color for surfaces with normal emphasis. */
 	--wpds-color-background-surface-neutral: #fcfcfc;
 	/* Background color for surfaces with strong emphasis. */
@@ -102,13 +102,13 @@
 	/* Background color for surfaces with weak emphasis. */
 	--wpds-color-background-surface-neutral-weak: #f6f6f6;
 	/* Background color for surfaces with success tone and normal emphasis. */
-	--wpds-color-background-surface-success: #c3fbcc;
+	--wpds-color-background-surface-success: #d5f3dc;
 	/* Background color for surfaces with success tone and weak emphasis. */
-	--wpds-color-background-surface-success-weak: #ebffed;
+	--wpds-color-background-surface-success-weak: #eefdf1;
 	/* Background color for surfaces with warning tone and normal emphasis. */
-	--wpds-color-background-surface-warning: #ffe7bf;
+	--wpds-color-background-surface-warning: #f6ecc5;
 	/* Background color for surfaces with warning tone and weak emphasis. */
-	--wpds-color-background-surface-warning-weak: #fff7e1;
+	--wpds-color-background-surface-warning-weak: #fffad6;
 	/* Background color for thumbs with a brand tone and normal emphasis (eg. slider thumb). */
 	--wpds-color-background-thumb-brand: #3858e9;
 	/* Background color for thumbs with a brand tone and normal emphasis (eg. slider thumb) that are hovered, focused, or active. */
@@ -134,17 +134,17 @@
 	/* Background color for tracks with a neutral tone and weak emphasis (eg. scrollbar track). */
 	--wpds-color-background-track-neutral-weak: #f0f0f0;
 	/* Foreground color for content like text with caution tone and normal emphasis. */
-	--wpds-color-foreground-content-caution: #514513;
+	--wpds-color-foreground-content-caution: #5b4113;
 	/* Foreground color for content like text with caution tone and weak emphasis. */
-	--wpds-color-foreground-content-caution-weak: #7b6a21;
+	--wpds-color-foreground-content-caution-weak: #856922;
 	/* Foreground color for content like text with error tone and normal emphasis. */
-	--wpds-color-foreground-content-error: #850c0c;
+	--wpds-color-foreground-content-error: #850c12;
 	/* Foreground color for content like text with error tone and weak emphasis. */
 	--wpds-color-foreground-content-error-weak: #d51a1a;
 	/* Foreground color for content like text with info tone and normal emphasis. */
-	--wpds-color-foreground-content-info: #004580;
+	--wpds-color-foreground-content-info: #004486;
 	/* Foreground color for content like text with info tone and weak emphasis. */
-	--wpds-color-foreground-content-info-weak: #006ec5;
+	--wpds-color-foreground-content-info-weak: #006dc7;
 	/* Foreground color for content like text with normal emphasis. */
 	--wpds-color-foreground-content-neutral: #464646;
 	/* Foreground color for content like headings with strong emphasis. */
@@ -152,17 +152,17 @@
 	/* Foreground color for content like text with weak emphasis. */
 	--wpds-color-foreground-content-neutral-weak: #707070;
 	/* Foreground color for content like text with success tone and normal emphasis. */
-	--wpds-color-foreground-content-success: #1b4f29;
+	--wpds-color-foreground-content-success: #1b4f2a;
 	/* Foreground color for content like text with success tone and weak emphasis. */
-	--wpds-color-foreground-content-success-weak: #2f7c43;
+	--wpds-color-foreground-content-success-weak: #2f7b44;
 	/* Foreground color for content like text with warning tone and normal emphasis. */
-	--wpds-color-foreground-content-warning: #594215;
+	--wpds-color-foreground-content-warning: #5f3f15;
 	/* Foreground color for content like text with warning tone and weak emphasis. */
-	--wpds-color-foreground-content-warning-weak: #876625;
+	--wpds-color-foreground-content-warning-weak: #8d6526;
 	/* Foreground color for interactive elements with brand tone and normal emphasis. */
-	--wpds-color-foreground-interactive-brand: #1d27bf;
+	--wpds-color-foreground-interactive-brand: #1e27bf;
 	/* Foreground color for interactive elements with brand tone and normal emphasis that are hovered, focused, or active. */
-	--wpds-color-foreground-interactive-brand-active: #03063b;
+	--wpds-color-foreground-interactive-brand-active: #05063b;
 	/* Foreground color for interactive elements with brand tone and normal emphasis, in their disabled state. */
 	--wpds-color-foreground-interactive-brand-disabled: #8b8b8b;
 	/* Foreground color for interactive elements with brand tone and strong emphasis. */
@@ -172,9 +172,9 @@
 	/* Foreground color for interactive elements with brand tone and strong emphasis, in their disabled state. */
 	--wpds-color-foreground-interactive-brand-strong-disabled: #8b8b8b;
 	/* Foreground color for interactive elements with error tone and normal emphasis. */
-	--wpds-color-foreground-interactive-error: #850c0c;
+	--wpds-color-foreground-interactive-error: #850c12;
 	/* Foreground color for interactive elements with error tone and normal emphasis that are hovered, focused, or active. */
-	--wpds-color-foreground-interactive-error-active: #260101;
+	--wpds-color-foreground-interactive-error-active: #260104;
 	/* Foreground color for interactive elements with error tone and normal emphasis, in their disabled state. */
 	--wpds-color-foreground-interactive-error-disabled: #8b8b8b;
 	/* Foreground color for interactive elements with error tone and strong emphasis. */
@@ -206,7 +206,7 @@
 	/* Accessible stroke color used for interactive brand-toned elements with normal emphasis. */
 	--wpds-color-stroke-interactive-brand: #3858e9;
 	/* Accessible stroke color used for interactive brand-toned elements with normal emphasis that are hovered, focused, or active. */
-	--wpds-color-stroke-interactive-brand-active: #2336c7;
+	--wpds-color-stroke-interactive-brand-active: #2436c7;
 	/* Accessible stroke color used for interactive brand-toned elements with normal emphasis, in their disabled state. */
 	--wpds-color-stroke-interactive-brand-disabled: #dbdbdb;
 	/* Accessible stroke color used for interactive error-toned elements with normal emphasis. */
@@ -226,21 +226,21 @@
 	/* Accessible stroke color used for interactive neutrally-toned elements with strong emphasis. */
 	--wpds-color-stroke-interactive-neutral-strong: #6c6c6c;
 	/* Decorative stroke color used to define brand-toned surface boundaries with normal emphasis. */
-	--wpds-color-stroke-surface-brand: #b0bcdb;
+	--wpds-color-stroke-surface-brand: #abbedb;
 	/* Decorative stroke color used to define brand-toned surface boundaries with strong emphasis. */
 	--wpds-color-stroke-surface-brand-strong: #3858e9;
 	/* Decorative stroke color used to define caution-toned surface boundaries with normal emphasis. */
-	--wpds-color-stroke-surface-caution: #cfc18a;
+	--wpds-color-stroke-surface-caution: #d0c38d;
 	/* Decorative stroke color used to define caution-toned surface boundaries with strong emphasis. */
-	--wpds-color-stroke-surface-caution-strong: #816900;
+	--wpds-color-stroke-surface-caution-strong: #8d6500;
 	/* Decorative stroke color used to define error-toned surface boundaries with normal emphasis. */
 	--wpds-color-stroke-surface-error: #e1b1a9;
 	/* Decorative stroke color used to define error-toned surface boundaries with strong emphasis. */
 	--wpds-color-stroke-surface-error-strong: #cc1818;
 	/* Decorative stroke color used to define info-toned surface boundaries with normal emphasis. */
-	--wpds-color-stroke-surface-info: #acc5e2;
+	--wpds-color-stroke-surface-info: #a2c7e2;
 	/* Decorative stroke color used to define info-toned surface boundaries with strong emphasis. */
-	--wpds-color-stroke-surface-info-strong: #0069d5;
+	--wpds-color-stroke-surface-info-strong: #0069d6;
 	/* Decorative stroke color used to define neutrally-toned surface boundaries with normal emphasis. */
 	--wpds-color-stroke-surface-neutral: #dbdbdb;
 	/* Decorative stroke color used to define neutrally-toned surface boundaries with strong emphasis. */
@@ -248,13 +248,13 @@
 	/* Decorative stroke color used to define neutrally-toned surface boundaries with weak emphasis. */
 	--wpds-color-stroke-surface-neutral-weak: #f0f0f0;
 	/* Decorative stroke color used to define success-toned surface boundaries with normal emphasis. */
-	--wpds-color-stroke-surface-success: #91d29c;
+	--wpds-color-stroke-surface-success: #92d19e;
 	/* Decorative stroke color used to define success-toned surface boundaries with strong emphasis. */
-	--wpds-color-stroke-surface-success-strong: #007e2e;
+	--wpds-color-stroke-surface-success-strong: #007d2f;
 	/* Decorative stroke color used to define warning-toned surface boundaries with normal emphasis. */
-	--wpds-color-stroke-surface-warning: #e0bc7d;
+	--wpds-color-stroke-surface-warning: #e0be82;
 	/* Decorative stroke color used to define warning-toned surface boundaries with strong emphasis. */
-	--wpds-color-stroke-surface-warning-strong: #906200;
+	--wpds-color-stroke-surface-warning-strong: #985f00;
 	/* Cursor style for interactive controls that are not links (e.g. buttons, checkboxes, and toggles). */
 	--wpds-cursor-control: pointer;
 	/* 2x extra large gap */

@@ -3,6 +3,7 @@ import { solveWithBisect } from './utils.ts';
 import { WHITE, BLACK, CONTRAST_EPSILON } from './constants.ts';
 import { clampToGamut, getContrast } from './color-utils.ts';
 import { createChromaTaper, type TaperChromaOptions } from './taper-chroma.ts';
+import { getHueAtLightness } from './art-direction.ts';
 
 /**
  * Difference of contrast values that grows linearly with the Y luminance.
@@ -29,6 +30,7 @@ function cdiff( c1: number, c2: number ) {
  * @param options.lightnessConstraint.type
  * @param options.lightnessConstraint.value
  * @param options.taperChromaOptions
+ * @param options.artDirection              Shift hue and compress pale chroma.
  */
 export function findColorMeetingRequirements(
 	reference: PlainColorObject,
@@ -38,12 +40,14 @@ export function findColorMeetingRequirements(
 	{
 		lightnessConstraint,
 		taperChromaOptions,
+		artDirection = false,
 	}: {
 		lightnessConstraint?: {
 			type: 'force' | 'onlyIfSucceeds';
 			value: number;
 		};
 		taperChromaOptions?: TaperChromaOptions;
+		artDirection?: boolean;
 	} = {}
 ): {
 	color: PlainColorObject;
@@ -63,15 +67,23 @@ export function findColorMeetingRequirements(
 	const seedChroma = get( seed, [ OKLCH, 'c' ] );
 	const seedHue = get( seed, [ OKLCH, 'h' ] );
 	const taperChromaAtLightness = taperChromaOptions
-		? createChromaTaper( seed, taperChromaOptions )
+		? createChromaTaper(
+				seed,
+				artDirection
+					? { ...taperChromaOptions, compressPaleChroma: true }
+					: taperChromaOptions
+			)
 		: undefined;
 
 	function getColorForL( l: number ): PlainColorObject {
+		// Resolve the hue for each candidate, so the contrast search accounts
+		// for it.
+		const hue = artDirection ? getHueAtLightness( seed, l ) : seedHue;
 		let newL = l;
 		let newC = seedChroma;
 
 		if ( taperChromaAtLightness ) {
-			const tapered = taperChromaAtLightness( newL );
+			const tapered = taperChromaAtLightness( newL, hue );
 			// taperChroma returns either { l, c } or a ColorObject
 			if ( 'l' in tapered && 'c' in tapered ) {
 				newL = tapered.l;
@@ -84,7 +96,7 @@ export function findColorMeetingRequirements(
 
 		return clampToGamut( {
 			space: OKLCH,
-			coords: [ newL, newC, seedHue ],
+			coords: [ newL, newC, hue ],
 			alpha: seed.alpha,
 		} );
 	}
