@@ -39,7 +39,7 @@ export function renderReport( run ) {
 			? `| Snapshot | \`${ run.snapshot.dir }\`: ${ run.snapshot.files } files, SHA-256 of listing \`${ run.snapshot.listingSha256 }\` |`
 			: '| Snapshot | recorded when the run ends |',
 		'',
-		'Every CLI step runs `node --import freeze-clock.mts tools/release/cli.js <route args> --ci --repository-path <publishing checkout>` in the CLI checkout, with the Node.js and npm above first on `PATH`, an empty `HOME`, `NPM_CONFIG_USERCONFIG` and `NODE_AUTH_TOKEN` as actions/setup-node sets them for the fixture registry, and `GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE` set to the fixed time. `run.json` lists every command with its exit status.',
+		'Every CLI step runs `node --import freeze-clock.mts tools/release/cli.js <route args> --ci --repository-path <publishing checkout>` in the CLI checkout, with the Node.js and npm above first on `PATH`, an empty `HOME`, `NPM_CONFIG_USERCONFIG` and `NODE_AUTH_TOKEN` as actions/setup-node sets them for the fixture registry, and a `git` wrapper that sets `GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE` to the fixed time of the scenario. `run.json` lists every command with its exit status.',
 		'',
 		'## Summary',
 		'',

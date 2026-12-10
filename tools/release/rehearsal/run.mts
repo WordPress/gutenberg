@@ -13,6 +13,7 @@ import { parseArgs } from 'node:util';
 import { collectState, contractChecks } from './lib/collect.mts';
 import { CONSUMER_PACKAGES, checkConsumer } from './lib/consumer.mts';
 import {
+	findExecutable,
 	installNode,
 	installNpm,
 	isolatedEnv,
@@ -104,6 +105,36 @@ const scenarios = selected
 	? SCENARIOS.filter( ( scenario ) => selected.includes( scenario.name ) )
 	: SCENARIOS;
 
+/**
+ * Resolves branch specs to commits and adds the plugin release branch that
+ * trunk's version names.
+ *
+ * @param {Object<string, string>} specs Branch name to ref.
+ *
+ * @return {Promise<{branches: Object<string, string>, pluginReleaseBranch: string}>} Commits.
+ */
+async function resolveBranches( specs ) {
+	const resolved = {};
+	for ( const [ branch, ref ] of Object.entries( specs ) ) {
+		resolved[ branch ] = await readSource( [
+			'rev-parse',
+			'--verify',
+			`${ ref }^{commit}`,
+		] );
+	}
+	const { version } = JSON.parse(
+		await readSource( [ 'show', `${ resolved.trunk }:package.json` ] )
+	);
+	const [ major, minor ] = version.split( '.' );
+	const releaseBranch = `release/${ major }.${ minor }`;
+	resolved[ releaseBranch ] ??= await readSource( [
+		'rev-parse',
+		'--verify',
+		`origin/${ releaseBranch }^{commit}`,
+	] );
+	return { branches: resolved, pluginReleaseBranch: releaseBranch };
+}
+
 // Resolve source inputs to commits.
 const branchSpecs = Object.fromEntries(
 	DEFAULT_BRANCHES.map( ( branch ) => [ branch, `origin/${ branch }` ] )
@@ -112,26 +143,7 @@ for ( const spec of options.ref ?? [] ) {
 	const [ branch, ref ] = spec.split( '=' );
 	branchSpecs[ branch ] = ref;
 }
-const branches = {};
-for ( const [ branch, ref ] of Object.entries( branchSpecs ) ) {
-	branches[ branch ] = await readSource( [
-		'rev-parse',
-		'--verify',
-		`${ ref }^{commit}`,
-	] );
-}
-const trunkVersion = JSON.parse(
-	await readSource( [ 'show', `${ branches.trunk }:package.json` ] )
-).version;
-const [ major, minor ] = trunkVersion.split( '.' );
-const pluginReleaseBranch = `release/${ major }.${ minor }`;
-if ( ! branches[ pluginReleaseBranch ] ) {
-	branches[ pluginReleaseBranch ] = await readSource( [
-		'rev-parse',
-		'--verify',
-		`${ branchSpecs[ pluginReleaseBranch ] ?? `origin/${ pluginReleaseBranch }` }^{commit}`,
-	] );
-}
+const { branches, pluginReleaseBranch } = await resolveBranches( branchSpecs );
 const cliCommit = await readSource( [
 	'rev-parse',
 	'--verify',
@@ -289,6 +301,28 @@ try {
 }
 writeRecord();
 
+/*
+ * simple-git does not pass GIT_AUTHOR_DATE or GIT_COMMITTER_DATE to Git, so
+ * the CLI's commits would carry the real time. This wrapper, first on the
+ * CLI's PATH, sets both from REHEARSAL_FIXED_TIME.
+ */
+const gitWrapperDir = path.join( runDir, 'git-wrapper' );
+fs.mkdirSync( gitWrapperDir, { recursive: true } );
+fs.writeFileSync(
+	path.join( gitWrapperDir, 'git' ),
+	[
+		'#!/bin/sh',
+		'if [ -n "$REHEARSAL_FIXED_TIME" ]; then',
+		'\tGIT_AUTHOR_DATE="$REHEARSAL_FIXED_TIME"',
+		'\tGIT_COMMITTER_DATE="$REHEARSAL_FIXED_TIME"',
+		'\texport GIT_AUTHOR_DATE GIT_COMMITTER_DATE',
+		'fi',
+		`exec "${ findExecutable( 'git' ) }" "$@"`,
+		'',
+	].join( '\n' ),
+	{ mode: 0o755 }
+);
+
 for ( const scenario of scenarios ) {
 	if ( scenario.unsupported ) {
 		record.scenarios.push( {
@@ -312,11 +346,21 @@ for ( const scenario of scenarios ) {
 		route: scenario.release.route,
 	};
 	record.scenarios.push( entry );
+	const scenarioTime = scenario.time ?? fixedTime;
+	const scenarioSource = scenario.refs
+		? await resolveBranches( { ...branchSpecs, ...scenario.refs } )
+		: { branches, pluginReleaseBranch };
+	if ( scenario.time ) {
+		entry.fixedTime = scenarioTime;
+	}
+	if ( scenario.refs ) {
+		entry.branches = scenarioSource.branches;
+	}
 	registry = await startRegistry( {
 		port,
 		stateDir: registryDir,
 		snapshotDir,
-		fixedTime,
+		fixedTime: scenarioTime,
 		token: TOKEN,
 		offline: options.offline,
 	} );
@@ -324,8 +368,9 @@ for ( const scenario of scenarios ) {
 		await createRemote( {
 			dir: remoteDir,
 			sourceRepo,
-			branches,
+			branches: scenarioSource.branches,
 			includeTags: ! scenario.noTags,
+			asOf: scenarioTime,
 			nodePath,
 			env,
 		} );
@@ -335,7 +380,7 @@ for ( const scenario of scenarios ) {
 						commitToRemoteBranch( {
 							...commitOptions,
 							dir: remoteDir,
-							date: fixedTime,
+							date: scenarioTime,
 							env,
 							tmpDir: env.TMPDIR,
 						} ),
@@ -403,9 +448,10 @@ for ( const scenario of scenarios ) {
 					cwd: cliDir,
 					env: {
 						...env,
-						REHEARSAL_FIXED_TIME: fixedTime,
-						GIT_AUTHOR_DATE: fixedTime,
-						GIT_COMMITTER_DATE: fixedTime,
+						PATH: `${ gitWrapperDir }${ path.delimiter }${ env.PATH }`,
+						REHEARSAL_FIXED_TIME: scenarioTime,
+						GIT_AUTHOR_DATE: scenarioTime,
+						GIT_COMMITTER_DATE: scenarioTime,
 					},
 					logFile: cliLog,
 					check: false,
@@ -472,7 +518,7 @@ for ( const scenario of scenarios ) {
 					release: scenario.release,
 					remoteDir,
 					env,
-					pluginReleaseBranch,
+					pluginReleaseBranch: scenarioSource.pluginReleaseBranch,
 				} ) )
 			);
 		}
@@ -482,6 +528,33 @@ for ( const scenario of scenarios ) {
 				[]
 			).map( ( check ) => ( { ...check, pass: Boolean( check.pass ) } ) )
 		);
+		for ( const [ kind, sha ] of Object.entries(
+			scenario.replayOf ?? {}
+		) ) {
+			const subject =
+				kind === 'versionCommit'
+					? 'chore(release): publish'
+					: 'Update changelog files';
+			const rehearsed = entry.state.branchCommits[
+				scenario.release.releaseBranch
+			]?.find( ( commit ) => commit.message.startsWith( subject ) );
+			const expectedTree = await git(
+				[ '--git-dir', remoteDir, 'rev-parse', `${ sha }^{tree}` ],
+				{ cwd: remoteDir, env }
+			);
+			entry.checks.push( {
+				name: `the "${ subject }" commit has the same tree as ${ sha.slice(
+					0,
+					12
+				) } from the real release`,
+				pass: rehearsed?.tree === expectedTree,
+				...( rehearsed?.tree !== expectedTree && {
+					detail: rehearsed
+						? `tree ${ rehearsed.tree.slice( 0, 12 ) }, expected ${ expectedTree.slice( 0, 12 ) }`
+						: 'no such commit',
+				} ),
+			} );
+		}
 		entry.consumers = [];
 		if ( scenario.consumers && succeeded ) {
 			for ( const name of CONSUMER_PACKAGES ) {

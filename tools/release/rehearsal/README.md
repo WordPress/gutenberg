@@ -31,10 +31,10 @@ To compare a replacement CLI with the Lerna baseline, run both with the same `--
 ## Isolation
 
 - **Registry.** `lib/registry.mts` serves `http://127.0.0.1:<port>/`. It accepts writes only with the test token. Reads it cannot answer from local state go to `https://registry.npmjs.org` as GET requests and are saved under `<root>/snapshot`. Later runs read the snapshot first, so runs that share a root see the same data. Versions published after the fixed time are hidden. `--offline` turns any snapshot miss into an error.
-- **Git.** Each scenario gets a bare remote whose objects come from the source repository through Git alternates. The harness seeds its refs from the source commits, adds input commits with Git plumbing and never writes to the source repository. A `pre-receive` hook logs each pushed ref and rejects the pushes a scenario's rules name.
+- **Git.** Each scenario gets a bare remote whose objects come from the source repository through Git alternates. The harness seeds its branches from the source commits and its tags from the source tags created at or before the fixed time, adds input commits with Git plumbing and never writes to the source repository. A `pre-receive` hook logs each pushed ref and rejects the pushes a scenario's rules name.
 - **Processes.** Child processes get an empty `HOME`, a Git config without system or global settings, `CI=true`, `TZ=UTC`, and a `PATH` with the harness's Node.js and npm, Git and system directories. npm reads the registry and token from `NPM_CONFIG_USERCONFIG` and `NODE_AUTH_TOKEN`, as actions/setup-node configures them. No host credentials or npm config reach them.
 - **Toolchain.** The harness downloads the newest Node.js release in the CLI checkout's `.nvmrc` series that existed at the fixed time, checks its SHA-256 against `SHASUMS256.txt`, and installs npm into the run directory the way `.github/setup-npm` does: `devEngines.packageManager.version` with `>=` replaced by `^`, resolved through the registry snapshot.
-- **Clock.** The CLI runs with `node --import freeze-clock.mts`, which fixes `Date` in the CLI process only. `GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE` fix commit and tag dates. npm, Lerna and the build use the real clock.
+- **Clock.** The CLI runs with `node --import freeze-clock.mts`, which fixes `Date` in the CLI process only. A `git` wrapper first on the CLI's `PATH` sets `GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE` to the fixed time, because simple-git does not pass those variables to Git. Commit and tag dates, and so commit IDs, are the same in every run with the same inputs. npm, Lerna and the build use the real clock.
 
 The publishing checkout is created the way the publish workflow's `actions/checkout` steps create it: `trunk` at depth 1, or `wp/X.Y` at depth 999. The CLI checkout is a shared clone at `--cli-ref` installed with `npm ci`.
 
@@ -45,7 +45,7 @@ The publishing checkout is created the way the publish workflow's `actions/check
 | Scenario | Route | What it covers |
 | --- | --- | --- |
 | `development` | `npm-next` | Development release from trunk. The recovery scenarios use the bugfix route, which releases stable versions. |
-| `stable` | `npm-latest --semver minor` | Stable release with both backports. |
+| `stable` | `npm-latest --semver minor` | Stable release with both backports. Replays the 24.6 release from its 2026-12-02 source state and fixed time, and checks that the changelog and version commits have the same trees as the real ones. |
 | `bugfix` | `npm-bugfix` | Bugfix release on `wp/latest`. |
 | `wp-7.2`, `wp-7.1` | `npm-wp` | WordPress releases with each branch's own Lerna and build. |
 | `already-tagged-head` | `npm-bugfix` | HEAD is the previous version commit. |
@@ -54,7 +54,7 @@ The publishing checkout is created the way the publish workflow's `actions/check
 | `lost-response` | `npm-bugfix` | The registry stores an upload and closes the connection without a response. |
 | `git-metadata-branch` | `npm-bugfix` | The version commit push is rejected after npm publication; a rerun pushes it. |
 | `git-metadata-tags` | `npm-bugfix` | Package tag pushes are rejected after npm publication; a rerun pushes them. |
-| `interrupted-backport` | `npm-latest` | The trunk backport push is rejected; a rerun finishes. |
+| `interrupted-backport` | `npm-latest` | The trunk backport push is rejected; a rerun finishes. Uses the `stable` source state. |
 | `interrupted-cleanup` | `npm-bugfix` | Deleting the prepared release refs is rejected; a rerun finishes. |
 | `identity-conflict` | `npm-bugfix` | The registry already has a version the release prepares, from another commit. |
 | `cancel-before-upload` | | Cancelling a prepared release. Not run against a CLI without a cancel command. |

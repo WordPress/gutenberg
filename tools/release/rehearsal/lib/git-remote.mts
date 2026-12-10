@@ -37,7 +37,8 @@ export async function git( args, options ) {
  * @param {string}                 options.dir         Remote directory.
  * @param {string}                 options.sourceRepo  Source repository working directory.
  * @param {Object<string, string>} options.branches    Branch name to commit.
- * @param {boolean}                options.includeTags Copy every tag from the source repository.
+ * @param {boolean}                options.includeTags Copy the source repository's tags created at or before `asOf`.
+ * @param {string}                 options.asOf        ISO time.
  * @param {string}                 options.nodePath    Node.js binary for the pre-receive hook.
  * @param {Object}                 options.env         Environment.
  */
@@ -46,6 +47,7 @@ export async function createRemote( {
 	sourceRepo,
 	branches,
 	includeTags,
+	asOf,
 	nodePath,
 	env,
 } ) {
@@ -63,17 +65,20 @@ export async function createRemote( {
 		( [ name, sha ] ) => `create refs/heads/${ name } ${ sha }`
 	);
 	if ( includeTags ) {
+		const asOfSeconds = Date.parse( asOf ) / 1000;
 		const tags = await git(
 			[
 				'for-each-ref',
-				'--format=%(objectname) %(refname)',
+				'--format=%(objectname) %(refname) %(creatordate:unix)',
 				'refs/tags',
 			],
 			options
 		);
 		for ( const line of tags.split( '\n' ).filter( Boolean ) ) {
-			const [ sha, ref ] = line.split( ' ' );
-			updates.push( `create ${ ref } ${ sha }` );
+			const [ sha, ref, created ] = line.split( ' ' );
+			if ( Number( created ) <= asOfSeconds ) {
+				updates.push( `create ${ ref } ${ sha }` );
+			}
 		}
 	}
 	await run( 'git', [ '--git-dir', dir, 'update-ref', '--stdin' ], {

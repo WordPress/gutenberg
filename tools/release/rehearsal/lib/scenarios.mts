@@ -23,6 +23,19 @@ const STABLE = {
 	releaseBranch: 'wp/latest',
 	distTag: 'latest',
 };
+/*
+ * The source state when the 24.6 stable release started on 2026-12-02. A
+ * stable rehearsal from later trunk would release 24.6 a second time.
+ */
+const STABLE_REPLAY = {
+	refs: {
+		trunk: '06466d6fcff9adc68bac28c026b4142205616774',
+		'wp/latest': '1000cdf1dffd5b5e69f75cc4360aa76db8252264',
+		'release/24.6': 'd1dc335c6066f977277238775f6f03d1b51ef33b',
+	},
+	time: '2026-12-02T16:23:00Z',
+};
+
 const BUGFIX = {
 	route: 'bugfix',
 	args: [ 'npm-bugfix' ],
@@ -93,6 +106,9 @@ const PREPARED_REFS = ( branch ) =>
  * @property {(context: Object) => Promise<Object>} [seed]        Seeds the registry.
  * @property {Array}                                steps         CLI runs.
  * @property {boolean}                              [consumers]   Run consumer install checks.
+ * @property {Object}                               [refs]        Branch name to source ref, overriding the run's.
+ * @property {string}                               [time]        Fixed time, overriding the run's.
+ * @property {Object}                               [replayOf]    Real `versionCommit` and `changelogCommit` whose trees the rehearsal should reproduce.
  * @property {string}                               [unsupported] Reason the CLI under test cannot run it.
  */
 
@@ -109,8 +125,13 @@ export const SCENARIOS = [
 	{
 		name: 'stable',
 		summary:
-			'Stable release: sync `wp/latest` with the plugin release branch, minor bump, `latest` dist-tag, backports to trunk and the plugin release branch.',
+			'Stable release: sync `wp/latest` with the plugin release branch, minor bump, `latest` dist-tag, backports to trunk and the plugin release branch. Replays the 24.6 release from its 2026-12-02 source state and compares the commits with the real ones.',
 		release: STABLE,
+		...STABLE_REPLAY,
+		replayOf: {
+			changelogCommit: '2c303d554f3f2cd4c485226fe9acef79d20762d7',
+			versionCommit: '7f19202f61aeba8f4bdce892a1a0df485ad76e2b',
+		},
 		steps: [ { expect: 'success' } ],
 		consumers: true,
 	},
@@ -275,8 +296,9 @@ export const SCENARIOS = [
 	{
 		name: 'interrupted-backport',
 		summary:
-			'Stable release where the trunk backport push is rejected after publication; a rerun finishes the backports.',
+			'Stable release where the trunk backport push is rejected after publication; a rerun finishes the backports. Uses the 24.6 release source state.',
 		release: STABLE,
+		...STABLE_REPLAY,
 		steps: [
 			{
 				label: 'reject pushes to trunk',
