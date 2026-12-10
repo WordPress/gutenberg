@@ -159,7 +159,9 @@
 }
 
 @container style(--wp--image-caption-position: overlay) {
-	:is(figure.wp-block-image, .wp-block-image > figure) {
+	// Keep the original specificity of Gallery overlays.
+	:is(figure.wp-block-image, .wp-block-image > figure),
+	.wp-block-gallery.has-nested-images figure.wp-block-image {
 		// Position the caption and scrim at the bottom of the image.
 		&:has(> figcaption)::before,
 		> figcaption {
