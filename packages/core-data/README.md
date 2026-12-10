@@ -1177,7 +1177,7 @@ _Parameters_
 
 - _kind_ `string`: Kind of the entity, e.g. `root` or a `postType`. See rootEntitiesConfig in ../entities.ts for a list of available kinds.
 - _name_ `string`: Name of the entity, e.g. `plugin` or a `post`. See rootEntitiesConfig in ../entities.ts for a list of available names.
-- _recordId_ `string | number`: ID of the requested entity record.
+- _recordId_ `string | number`: ID of the requested entity record. Is omitted for keyless entities.
 - _options_ `Options`: Optional hook options.
 
 _Returns_
@@ -1240,20 +1240,18 @@ _Changelog_
 
 Resolves resource permissions.
 
+Note: New code should call the `canUser` selector with `useSelect` instead, checking only the actions it needs.
+
 _Usage_
 
 ```js
 import { useResourcePermissions } from '@wordpress/core-data';
 
 function PagesList() {
-	const { canCreate, isResolving } = useResourcePermissions( {
+	const { canCreate } = useResourcePermissions( {
 		kind: 'postType',
 		name: 'page',
 	} );
-
-	if ( isResolving ) {
-		return 'Loading ...';
-	}
 
 	return (
 		<div>
@@ -1271,16 +1269,11 @@ function PagesList() {
 import { useResourcePermissions } from '@wordpress/core-data';
 
 function Page( { pageId } ) {
-	const { canCreate, canUpdate, canDelete, isResolving } =
-		useResourcePermissions( {
-			kind: 'postType',
-			name: 'page',
-			id: pageId,
-		} );
-
-	if ( isResolving ) {
-		return 'Loading ...';
-	}
+	const { canCreate, canUpdate, canDelete } = useResourcePermissions( {
+		kind: 'postType',
+		name: 'page',
+		id: pageId,
+	} );
 
 	return (
 		<div>
@@ -1297,7 +1290,7 @@ function Page( { pageId } ) {
 ```
 
 In the above example, when `PagesList` is rendered into an
-application, the appropriate permissions and the resolution details will be retrieved from
+application, the appropriate permissions will be retrieved from
 the store state using `canUser()`, or resolved if missing.
 
 _Parameters_
@@ -1307,7 +1300,7 @@ _Parameters_
 
 _Returns_
 
-- `ResourcePermissionsResolution< IdType >`: Resource permissions and resolution details.
+- `ResourcePermissionsResolution< IdType >`: Resource permissions.
 
 _Changelog_
 

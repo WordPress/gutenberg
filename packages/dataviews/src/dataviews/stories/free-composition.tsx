@@ -6,7 +6,7 @@ import {
 import {
 	__experimentalHeading as Heading,
 	__experimentalText as WCText,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { __, _n } from '@wordpress/i18n';
 import { Card, Stack } from '@wordpress/ui';
@@ -167,9 +167,9 @@ export const FreeCompositionComponent = () => {
 						No planets
 					</WCText>
 					<WCText variant="muted">{ `Try a different search because “${ view.search }” returned no results.` }</WCText>
-					<Button variant="secondary" __next40pxDefaultSize>
+					<WCButton variant="secondary" __next40pxDefaultSize>
 						Create new planet
-					</Button>
+					</WCButton>
 				</Stack>
 			}
 		>

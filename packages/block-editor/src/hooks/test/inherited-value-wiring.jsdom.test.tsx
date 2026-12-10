@@ -203,15 +203,13 @@ vi.mock( import( '../../components/inspector-controls' ), () => ( {
 const mockUseSelectImpl: { fn: () => unknown } = { fn: () => undefined };
 
 // The mocked module replaces these with Vitest mocks.
-const mockedUseSelect = useSelect as unknown as Mock<
+const mockedUseSelect = useSelect as Mock<
 	( mapSelect: ( select: unknown ) => unknown ) => unknown
 >;
-const mockedGetBlockSupport = getBlockSupport as unknown as Mock<
+const mockedGetBlockSupport = getBlockSupport as Mock<
 	( nameOrType: unknown, key: unknown ) => unknown
 >;
-const mockedHasBlockSupport = hasBlockSupport as unknown as Mock<
-	() => boolean
->;
+const mockedHasBlockSupport = hasBlockSupport as Mock< () => boolean >;
 
 beforeEach( () => {
 	mockHookRecorder.calls = [];

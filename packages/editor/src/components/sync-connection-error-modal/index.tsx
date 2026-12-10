@@ -8,7 +8,7 @@ import {
 // prettier-ignore
 import { privateApis, store as blockEditorStore } from '@wordpress/block-editor';
 import {
-	Button,
+	Button as WCButton,
 	Modal,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -220,7 +220,7 @@ export function SyncConnectionErrorModal() {
 						</p>
 					) }
 					<HStack justify="right">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							href={ editPostHref }
 							isDestructive
@@ -231,16 +231,16 @@ export function SyncConnectionErrorModal() {
 								__( 'Back to %s' ),
 								postType?.labels?.name ?? __( 'Posts' )
 							) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							ref={ copyButtonRef }
 							variant={ manualRetry ? 'secondary' : 'primary' }
 						>
 							{ __( 'Copy Post Content' ) }
-						</Button>
+						</WCButton>
 						{ manualRetry && (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								accessibleWhenDisabled
 								aria-disabled={ isRetrying }
@@ -250,7 +250,7 @@ export function SyncConnectionErrorModal() {
 								onClick={ manualRetry }
 							>
 								{ __( 'Retry' ) }
-							</Button>
+							</WCButton>
 						) }
 					</HStack>
 				</VStack>

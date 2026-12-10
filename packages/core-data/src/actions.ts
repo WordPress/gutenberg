@@ -3,7 +3,12 @@ import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
 import deprecated from '@wordpress/deprecated';
 import type { ActionCreatorWithCustomDispatchSignature } from '@wordpress/data';
-import { clearUnchangedEdits, getNestedValue, setNestedValue } from './utils';
+import {
+	clearUnchangedEdits,
+	getNestedValue,
+	setNestedValue,
+	isSafeEntityKey,
+} from './utils';
 import { receiveItems, removeItems, receiveQueriedItems } from './queried-data';
 import { DEFAULT_ENTITY_KEY } from './entities';
 import { createBatch } from './batch';
@@ -327,11 +332,8 @@ export const deleteEntityRecord =
 	) =>
 	async ( { dispatch, resolveSelect }: CoreDataThunkArgs ) => {
 		logEntityDeprecation( kind, name, 'deleteEntityRecord' );
-		const configs: Array< EntityConfig > =
-			await resolveSelect.getEntitiesConfig( kind );
-		const entityConfig = configs.find(
-			( config ) => config.kind === kind && config.name === name
-		);
+		const entityConfig: EntityConfig | undefined =
+			await resolveSelect.getEntityConfig( kind, name );
 		let error: unknown;
 		let deletedRecord: unknown = false;
 		if ( ! entityConfig ) {
@@ -355,6 +357,9 @@ export const deleteEntityRecord =
 			let hasError = false;
 			const { baseURL } = entityConfig;
 			try {
+				if ( ! isSafeEntityKey( recordId ) ) {
+					throw new Error( 'Invalid entity record key.' );
+				}
 				let path = `${ baseURL }/${ recordId }`;
 
 				if ( query ) {
@@ -434,7 +439,7 @@ export const editEntityRecord =
 			kind,
 			name,
 			recordId
-		) as unknown as Record< string, unknown >;
+		);
 
 		// Some fields are merged with the existing value instead of replaced.
 		// See `mergedEdits` definition on the entity config.
@@ -469,22 +474,27 @@ export const editEntityRecord =
 			undoIgnore: Boolean( undoIgnore ),
 		};
 		if ( syncManager ) {
+			// A missing record is `false`. The batch reads it as a record with no fields.
+			const editedFields = ( editedRecord || {} ) as unknown as Record<
+				string,
+				unknown
+			>;
 			const previous =
 				! blockOperations &&
 				Array.isArray( editsWithMerges.blocks ) &&
-				! editedRecord.blocks &&
+				! editedFields.blocks &&
 				recordId !== undefined &&
-				typeof editedRecord.content === 'string'
+				typeof editedFields.content === 'string'
 					? {
-							...editedRecord,
+							...editedFields,
 							blocks: getCachedBlocks(
 								kind,
 								name,
 								recordId,
-								editedRecord.content
+								editedFields.content
 							),
 						}
-					: editedRecord;
+					: editedFields;
 			syncManager.applyEditBatch(
 				kind,
 				name,
@@ -663,11 +673,8 @@ export const saveEntityRecord =
 	) =>
 	async ( { select, resolveSelect, dispatch }: CoreDataThunkArgs ) => {
 		logEntityDeprecation( kind, name, 'saveEntityRecord' );
-		const configs: Array< EntityConfig > =
-			await resolveSelect.getEntitiesConfig( kind );
-		const entityConfig = configs.find(
-			( config ) => config.kind === kind && config.name === name
-		);
+		const entityConfig: EntityConfig | undefined =
+			await resolveSelect.getEntityConfig( kind, name );
 		if ( ! entityConfig ) {
 			return;
 		}
@@ -719,6 +726,9 @@ export const saveEntityRecord =
 			let hasError = false;
 			const { baseURL } = entityConfig;
 			try {
+				if ( ! isSafeEntityKey( recordId ) ) {
+					throw new Error( 'Invalid entity record key.' );
+				}
 				const path = `${ baseURL }${ recordId ? '/' + recordId : '' }`;
 				// Skip the raw values check when creating a new record; they don't exist yet.
 				const persistedRecord = (
@@ -994,11 +1004,8 @@ export const saveEditedEntityRecord =
 		if ( ! select.hasEditsForEntityRecord( kind, name, recordId ) ) {
 			return;
 		}
-		const configs: Array< EntityConfig > =
-			await resolveSelect.getEntitiesConfig( kind );
-		const entityConfig = configs.find(
-			( config ) => config.kind === kind && config.name === name
-		);
+		const entityConfig: EntityConfig | undefined =
+			await resolveSelect.getEntityConfig( kind, name );
 		if ( ! entityConfig ) {
 			return;
 		}
@@ -1050,11 +1057,8 @@ export const __experimentalSaveSpecifiedEntityEdits =
 			setNestedValue( editsToSave, item, getNestedValue( edits, item ) );
 		}
 
-		const configs: Array< EntityConfig > =
-			await resolveSelect.getEntitiesConfig( kind );
-		const entityConfig = configs.find(
-			( config ) => config.kind === kind && config.name === name
-		);
+		const entityConfig: EntityConfig | undefined =
+			await resolveSelect.getEntityConfig( kind, name );
 
 		const entityIdKey = entityConfig?.key || DEFAULT_ENTITY_KEY;
 
@@ -1221,11 +1225,8 @@ export const receiveRevisions =
 	) =>
 	async ( { dispatch, resolveSelect }: CoreDataThunkArgs ) => {
 		logEntityDeprecation( kind, name, 'receiveRevisions' );
-		const configs: Array< EntityConfig > =
-			await resolveSelect.getEntitiesConfig( kind );
-		const entityConfig = configs.find(
-			( config ) => config.kind === kind && config.name === name
-		);
+		const entityConfig: EntityConfig | undefined =
+			await resolveSelect.getEntityConfig( kind, name );
 		const key = entityConfig?.revisionKey ?? DEFAULT_ENTITY_KEY;
 
 		dispatch( {
