@@ -22,6 +22,47 @@ $navigation-in-own-inline-menu: ":where(:not(.has-inline-submenus .wp-block-navi
 // The item's nearest menu is horizontal.
 $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-vertical) .wp-block-navigation.is-vertical *))";
 
+// Lays submenus out as part of the menu rather than as flyouts.
+// Include it from the menu item that holds the submenu.
+@mixin inline-submenu {
+	.wp-block-navigation-item {
+		justify-content: var(--navigation-layout-justify, initial);
+	}
+
+	// Reset the block padding so submenus can rely on consistent gap spacing between items.
+	&.wp-block-navigation-submenu,
+	.wp-block-navigation__submenu-container,
+	.wp-block-navigation-item {
+		padding-block: 0;
+	}
+
+	// Space the items by the gap, and indent submenus by it too.
+	.wp-block-navigation__submenu-container {
+		gap: var(--wp--style--block-gap, 2em);
+		padding-inline: var(--wp--style--block-gap, 2em);
+
+		// Padding reset
+		.wp-block-navigation-item__content {
+			padding: 0;
+		}
+	}
+
+	> .wp-block-navigation-item__content,
+	.wp-block-navigation__submenu-container > .wp-block-navigation-item > .wp-block-navigation-item__content {
+		flex-grow: 0;
+	}
+
+	> .wp-block-navigation__submenu-container {
+		flex-basis: 100%;
+		position: static;
+		border: none;
+		background-color: transparent;
+		color: inherit;
+		// Has to be !important to override the inline instance style.
+		box-shadow: none !important;
+	}
+}
+
 .wp-block-navigation {
 	position: relative;
 
@@ -151,19 +192,14 @@ $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-ve
 			text-align: initial;
 		}
 
-		// An open inline submenu widens its item, so keep the label in
-		// place, and line the submenu's items up with the rest of the menu.
+		// An open inline submenu widens its item, so keep the label in place.
 		&.has-inline-submenus .has-child#{$navigation-in-own-inline-menu} {
 			justify-content: var(--navigation-layout-align, initial);
 
+			// Unlike a flyout panel (see above), an inline submenu is part of
+			// the same stack, so it follows the menu's alignment.
 			> .wp-block-navigation__submenu-container {
-				// Unlike a flyout panel (see above), an inline submenu is part
-				// of the same stack, so it follows the menu's alignment.
 				text-align: inherit;
-
-				> .wp-block-navigation-item {
-					justify-content: var(--navigation-layout-justify, initial);
-				}
 			}
 		}
 	}
@@ -327,49 +363,10 @@ $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-ve
 		align-items: var(--navigation-layout-align, initial);
 		gap: var(--wp--style--block-gap, 2em);
 
-		.wp-block-navigation-item {
-			justify-content: var(--navigation-layout-justify, initial);
-		}
-
-		// Reset gap for submenus so they can rely on consistent gap spacing between items.
-		&.wp-block-navigation-submenu,
-		.wp-block-navigation__submenu-container {
-			gap: var(--wp--style--block-gap, 2em);
-		}
-
-		// Reset padding top for submenus so they can rely on consistent gap spacing between items.
-		&.wp-block-navigation-submenu,
-		.wp-block-navigation__submenu-container,
-		.wp-block-navigation-item {
-			padding-top: 0;
-			padding-bottom: 0;
-		}
-
-		// Give auto indention for submenus sized by the gap spacing
-		.wp-block-navigation__submenu-container {
-			padding-left: var(--wp--style--block-gap, 2em);
-			padding-right: var(--wp--style--block-gap, 2em);
-
-			// Padding reset
-			.wp-block-navigation-item__content {
-				padding: 0;
-			}
-		}
-
-		> .wp-block-navigation-item__content,
-		.wp-block-navigation__submenu-container > .wp-block-navigation-item > .wp-block-navigation-item__content {
-			flex-grow: 0;
-		}
+		@include inline-submenu;
 
 		> .wp-block-navigation__submenu-container {
 			@include show-submenu;
-			flex-basis: 100%;
-			position: static;
-			border: none;
-			background-color: transparent;
-			color: inherit;
-			// Has to be !important to override the inline instance style.
-			box-shadow: none !important;
 		}
 	}
 }
@@ -378,27 +375,29 @@ $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-ve
 // of the way, instead of floating over them. These rules come after the
 // dropdown styles above so that they win over them.
 .wp-block-navigation.has-inline-submenus .has-child#{$navigation-in-own-inline-menu} {
+	@include inline-submenu;
 	flex-wrap: wrap;
 
+	// Only an open submenu joins the flow, so a closed one takes no space.
 	> .wp-block-navigation__submenu-container {
-		flex-basis: 100%;
-		border: none;
-		background-color: transparent;
-		color: inherit;
-		padding-inline-start: var(--wp--style--block-gap, 2em);
-		padding-inline-end: var(--wp--style--block-gap, 2em);
-		// Has to be !important to override the inline instance style.
-		box-shadow: none !important;
-		text-align: inherit;
-
-		> .wp-block-navigation-item > .wp-block-navigation-item__content {
-			flex-grow: 0;
-		}
+		position: absolute;
 	}
 
-	// Only an open submenu joins the flow, so a closed one takes no space.
 	.wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
 		position: static;
+		// The flyout minimum width would overflow a narrow column, and would
+		// move the items after a horizontal menu's column further than needed.
+		min-width: 0;
+	}
+
+	// Space a submenu from its parent like the items around it.
+	> .wp-block-navigation__submenu-container > :first-child {
+		margin-block-start: var(--wp--style--block-gap, 2em);
+	}
+
+	// Keep room for the arrow, which overlaps the end of the toggle.
+	.wp-block-navigation__submenu-container .wp-block-navigation-submenu__toggle {
+		padding-inline-end: 0.6em + 0.25em;
 	}
 
 	// Nested submenus unfold downwards, so their arrow points down.
@@ -457,18 +456,6 @@ $navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-over
 	// nested levels keep their indent.
 	:is(.wp-block-navigation__container, .wp-block-page-list) > #{$navigation-column-item} > .wp-block-navigation__submenu-container {
 		padding-inline-start: 0;
-	}
-
-	// Submenu items are spaced by their own padding, which a top-level label
-	// doesn't have, so add that space under it, or the first item crowds it.
-	&.has-inline-submenus :is(.wp-block-navigation__container, .wp-block-page-list) > #{$navigation-column-item} {
-		row-gap: 0.5em;
-	}
-
-	// Keep a column only as wide as its items, so opening it moves the items
-	// after it as little as possible.
-	&.has-inline-submenus #{$navigation-column-item} .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
-		min-width: 0;
 	}
 }
 
