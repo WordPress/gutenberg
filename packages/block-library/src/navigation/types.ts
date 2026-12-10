@@ -444,7 +444,7 @@ export interface NavigationPlaceholderProps {
 	onSelectClassicMenu: (
 		menu: ClassicMenuRecord
 	) => Promise< unknown > | void;
-	onCreateEmpty: () => void;
+	onCreateEmpty: () => Promise< unknown > | void;
 }
 
 export interface NavigationEditProps extends BlockEditProps< NavigationMenuBlockAttributes > {

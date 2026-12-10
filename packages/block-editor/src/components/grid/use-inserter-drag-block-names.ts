@@ -9,11 +9,11 @@ const NO_NAMES: string[] = [];
 /**
  * Gets the names of the blocks dragged from an inserter, while they are
  * dragged. A grid needs them before the pointer reaches it, to know whether
- * its drop layer should take the drop, so they are read from the drag events
+ * its drop zone should take the drop, so they are read from the drag events
  * of the canvas and of the editor around it.
  *
  * They stay until the drag ends, and not only while the pointer is over the
- * grid: the grid's drop layer covers the grid from the editor's document, so
+ * grid: the grid's drop zone covers the grid from the editor's document, so
  * the grid gets a `dragleave` as soon as the layer takes the drag.
  *
  * @param gridElement The grid element, or nothing to read no names.
