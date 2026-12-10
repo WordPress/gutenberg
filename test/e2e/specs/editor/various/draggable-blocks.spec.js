@@ -1368,8 +1368,90 @@ test.describe( 'Draggable text (@firefox, @webkit)', () => {
 		} );
 		await paragraph.click();
 
+		// TEMPORARY DEBUG for #88427: record how the drop is handled.
+		await page.evaluate( () => {
+			const log = ( window.__dropLog = [] );
+			const doc = document.querySelector(
+				'[name="editor-canvas"]'
+			).contentDocument;
+			const nameOf = ( node ) =>
+				node
+					? `${ node.nodeName }${
+							node.dataset?.wpBlockAttributeKey ? '[rt]' : ''
+						}${ node.className ? '.' + String( node.className ).split( ' ' ).slice( 0, 2 ).join( '.' ) : '' }`
+					: String( node );
+			const be = window.wp.data.select( 'core/block-editor' );
+			const sel = () => {
+				const s = be.getSelectionStart();
+				const e = be.getSelectionEnd();
+				return `${ s.clientId?.slice( 0, 4 ) }:${ s.offset }-${ e.offset }`;
+			};
+			[
+				'dragstart',
+				'dragenter',
+				'dragover',
+				'drop',
+				'dragend',
+				'selectionchange',
+				'focusin',
+				'focusout',
+			].forEach( ( type ) => {
+				let lastOver = '';
+				const record = ( phase ) => ( event ) => {
+					let extra = '';
+					if ( event.dataTransfer ) {
+						extra += ` types=${ Array.from( event.dataTransfer.types ).join( ',' ) } dp=${ event.defaultPrevented } xy=${ event.clientX },${ event.clientY }`;
+					}
+					if ( type === 'drop' ) {
+						const pos = doc.caretPositionFromPoint(
+							event.clientX,
+							event.clientY
+						);
+						extra += ` caret=${ nameOf( pos?.offsetNode ) }@${ pos?.offset } closest=${ nameOf(
+							( pos?.offsetNode?.nodeType === 1
+								? pos.offsetNode
+								: pos?.offsetNode?.parentElement
+							)?.closest( '[data-wp-block-attribute-key]' )
+						) } html=${ JSON.stringify( event.dataTransfer.getData( 'text/html' ) ) } rt=${ event.dataTransfer.getData( 'rich-text' ) }`;
+					}
+					const line = `${ phase } ${ type } target=${ nameOf( event.target ) } active=${ nameOf( doc.activeElement ) } sel=${ sel() } blocks=${ be.getBlockCount() }${ extra }`;
+					if ( type === 'dragover' ) {
+						if ( line === lastOver ) {
+							return;
+						}
+						lastOver = line;
+					}
+					log.push( line );
+				};
+				doc.addEventListener( type, record( 'cap' ), true );
+				if ( type === 'drop' || type === 'dragover' ) {
+					doc.defaultView.addEventListener( type, record( 'bub' ) );
+				}
+			} );
+			let last = '';
+			window.wp.data.subscribe( () => {
+				const now = `store sel=${ sel() } blocks=${ be
+					.getBlocks()
+					.map( ( b ) => String( b.attributes.content ) )
+					.join( '|' ) }`;
+				if ( now !== last ) {
+					last = now;
+					log.push( now );
+				}
+			} );
+		} );
+
 		// Move "second " to the start.
 		await dragText( page, paragraph, [ 6, 13 ], paragraph, 0 );
+
+		// TEMPORARY DEBUG for #88427.
+		// eslint-disable-next-line no-restricted-syntax, playwright/no-wait-for-timeout
+		await page.waitForTimeout( 500 );
+		// eslint-disable-next-line no-console
+		console.log(
+			'DROPLOG\n' +
+				( await page.evaluate( () => window.__dropLog.join( '\n' ) ) )
+		);
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{
