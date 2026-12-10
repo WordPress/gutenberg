@@ -399,6 +399,14 @@ export const shortcutAriaLabel: WPModifierHandler< WPKeyHandler< string > > =
 				'`': __( 'Backtick' ),
 				/* translators: tilde as in the character '~' */
 				'~': __( 'Tilde' ),
+				/* translators: forward slash as in the character '/' */
+				'/': __( 'Forward-slash' ),
+				/* translators: backslash as in the character '\' */
+				'\\': __( 'Backslash' ),
+				/* translators: plus as in the character '+' */
+				'+': __( 'Plus' ),
+				/* translators: minus as in the character '-' */
+				'-': __( 'Minus' ),
 			};
 
 			return [ ...modifier( _isApple ), character ]
@@ -521,6 +529,21 @@ export const isKeyboardEvent: WPModifierHandler< WPEventKeyHandler > =
 			}
 
 			if ( event.altKey && character.length === 1 ) {
+				key = String.fromCharCode( event.keyCode ).toLowerCase();
+			}
+
+			// Non-Latin layouts, like Cyrillic, report the localized character
+			// in `event.key`, so fall back to the key code for letters and
+			// digits when `event.key` doesn't match. Only with Ctrl/Cmd held,
+			// so plain typing isn't affected.
+			if (
+				( event.ctrlKey || event.metaKey ) &&
+				character.length === 1 &&
+				key.length === 1 &&
+				key !== character.toLowerCase() &&
+				key.charCodeAt( 0 ) > 127 &&
+				/^[A-Z0-9]$/.test( String.fromCharCode( event.keyCode ) )
+			) {
 				key = String.fromCharCode( event.keyCode ).toLowerCase();
 			}
 

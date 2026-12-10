@@ -3,7 +3,7 @@ import { useCopyToClipboard } from '@wordpress/compose';
 import { useEffect, useState } from '@wordpress/element';
 import { __, _x } from '@wordpress/i18n';
 import { check, copy, error as errorIcon } from '@wordpress/icons';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import Warning from '../warning';
 
 const COPY_FEEDBACK_TIMEOUT = 2000;
@@ -50,14 +50,14 @@ function CopyErrorButton( { error }: { error: Error } ) {
 	);
 
 	return (
-		<Button
+		<WCButton
 			ref={ ref }
 			variant="secondary"
 			size="compact"
 			icon={ RESULT_ICON[ feedback.result ] }
 		>
 			{ _x( 'Copy error', 'button label' ) }
-		</Button>
+		</WCButton>
 	);
 }
 

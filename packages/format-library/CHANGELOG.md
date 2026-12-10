@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Link: Fall back to the localized creation error in `InlineLinkUI` when `createPageEntity` resolves without a page ([#88291](https://github.com/WordPress/gutenberg/pull/88291)).
+
+## 6.3.0 (2026-12-02)
+
+## 6.2.0 (2026-11-18)
+
 ### New Features
 
 -   Text color format: Replace the "Highlight" toolbar item with separate "Text color" and "Highlight color" items, each opening a single color palette ([#85296](https://github.com/WordPress/gutenberg/pull/85296)).
