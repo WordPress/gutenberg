@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { BlockEditProps } from '@wordpress/blocks';
+import type { Block, BlockEditProps } from '@wordpress/blocks';
 import clsx from 'clsx';
 import { isBlobURL } from '@wordpress/blob';
 import { useEntityProp, store as coreStore } from '@wordpress/core-data';
@@ -153,12 +153,14 @@ export default function PostFeaturedImageEdit( {
 		postId
 	);
 
-	// Fallback to post content if no featured image is set.
-	// This is needed for the "Use first image from post" option.
-	const [ postContent ] = useEntityProp< string >(
+	// A post with unsaved edits stores its content as a function of its blocks.
+	const [ postContent ] = useEntityProp<
+		string | ( ( args: { blocks?: Block[] } ) => string )
+	>( 'postType', postTypeSlug!, 'content', postId );
+	const [ postBlocks ] = useEntityProp< Block[] | undefined >(
 		'postType',
 		postTypeSlug!,
-		'content',
+		'blocks',
 		postId
 	);
 
@@ -168,18 +170,30 @@ export default function PostFeaturedImageEdit( {
 	// wraps it, with that tag's own `src`. Match it rather than resolving an
 	// attachment, which an image inserted by URL does not have.
 	const fallbackImage = useMemo( () => {
-		if ( storedFeaturedImage || ! useFirstImageFromPost || ! postContent ) {
+		if ( storedFeaturedImage || ! useFirstImageFromPost ) {
+			return;
+		}
+		const content =
+			typeof postContent === 'function'
+				? postContent( { blocks: postBlocks } )
+				: postContent;
+		if ( ! content ) {
 			return;
 		}
 		const img = new window.DOMParser()
-			.parseFromString( postContent, 'text/html' )
+			.parseFromString( content, 'text/html' )
 			.querySelector( 'img' );
 		const src = img?.getAttribute( 'src' );
 		if ( ! img || ! src ) {
 			return;
 		}
 		return { src, alt: img.getAttribute( 'alt' ) ?? '' };
-	}, [ storedFeaturedImage, useFirstImageFromPost, postContent ] );
+	}, [
+		storedFeaturedImage,
+		useFirstImageFromPost,
+		postContent,
+		postBlocks,
+	] );
 
 	const {
 		media,
@@ -449,7 +463,7 @@ export default function PostFeaturedImageEdit( {
 								<ToggleControl
 									label={ __( 'Feature the first image' ) }
 									help={ __(
-										'Use the first image in the post content as the featured image.'
+										'Show the first image in the post content when a post has no featured image.'
 									) }
 									onChange={ ( value ) =>
 										setAttributes( {
