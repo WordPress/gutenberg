@@ -203,6 +203,65 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Asserts that a link rendered without the current-item markup.
+	 *
+	 * Checking that the link rendered stops a test passing only because the link was
+	 * hidden, for example because the post or term its id points to doesn't exist.
+	 */
+	private function assert_link_rendered_but_not_current( string $output ): void {
+		$this->assertStringContainsString( 'wp-block-navigation-item', $output, 'The link should render.' );
+		$this->assertStringNotContainsString( 'current-menu-item', $output );
+		$this->assertStringNotContainsString( 'aria-current', $output );
+	}
+
+	/**
+	 * Creates a published page and a category that share the same ID.
+	 *
+	 * The term is inserted directly with an ID that no post or term uses yet, then the page
+	 * is created with that ID through `import_id`.
+	 *
+	 * @return array The page (WP_Post) and the category (WP_Term).
+	 */
+	private function create_page_and_category_with_the_same_id(): array {
+		global $wpdb;
+
+		$shared_id = 1 + max(
+			(int) $wpdb->get_var( "SELECT MAX(ID) FROM {$wpdb->posts}" ),
+			(int) $wpdb->get_var( "SELECT MAX(term_id) FROM {$wpdb->terms}" )
+		);
+
+		$wpdb->insert(
+			$wpdb->terms,
+			array(
+				'term_id' => $shared_id,
+				'name'    => 'Shared ID',
+				'slug'    => 'shared-id',
+			)
+		);
+		$wpdb->insert(
+			$wpdb->term_taxonomy,
+			array(
+				'term_id'     => $shared_id,
+				'taxonomy'    => 'category',
+				'description' => '',
+			)
+		);
+		clean_term_cache( $shared_id, 'category' );
+
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+				'post_title'  => 'Shared ID',
+				'import_id'   => $shared_id,
+			)
+		);
+		$this->assertSame( $shared_id, $page_id, 'The page should use the requested ID.' );
+
+		return array( get_post( $page_id ), get_term( $shared_id, 'category' ) );
+	}
+
+	/**
 	 * Renders a list of navigation-link blocks in a single do_blocks() pass, as a menu would.
 	 */
 	private function render_nav_links( array $links ): string {
@@ -523,8 +582,7 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 				'url'   => get_permalink( self::$page->ID ),
 			)
 		);
-		$this->assertStringNotContainsString( 'current-menu-item', $output );
-		$this->assertStringNotContainsString( 'aria-current', $output );
+		$this->assert_link_rendered_but_not_current( $output );
 	}
 
 	public function test_no_current_menu_item_for_link_to_a_different_page() {
@@ -539,8 +597,7 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 				'url'   => get_permalink( self::$other_page->ID ),
 			)
 		);
-		$this->assertStringNotContainsString( 'current-menu-item', $output );
-		$this->assertStringNotContainsString( 'aria-current', $output );
+		$this->assert_link_rendered_but_not_current( $output );
 	}
 
 	// -------------------------------------------------------------------------
@@ -558,8 +615,7 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 				// No 'id' attribute.
 			)
 		);
-		$this->assertStringNotContainsString( 'current-menu-item', $output );
-		$this->assertStringNotContainsString( 'aria-current', $output );
+		$this->assert_link_rendered_but_not_current( $output );
 	}
 
 	public function test_no_current_menu_item_when_id_is_zero() {
@@ -573,8 +629,7 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 				'url'   => get_permalink( self::$page->ID ),
 			)
 		);
-		$this->assertStringNotContainsString( 'current-menu-item', $output );
-		$this->assertStringNotContainsString( 'aria-current', $output );
+		$this->assert_link_rendered_but_not_current( $output );
 	}
 
 	public function test_no_current_menu_item_when_id_is_string_url() {
@@ -590,8 +645,7 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 				'url'   => get_permalink( self::$page->ID ),
 			)
 		);
-		$this->assertStringNotContainsString( 'current-menu-item', $output );
-		$this->assertStringNotContainsString( 'aria-current', $output );
+		$this->assert_link_rendered_but_not_current( $output );
 	}
 
 	// -------------------------------------------------------------------------
@@ -599,37 +653,37 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 	// -------------------------------------------------------------------------
 
 	public function test_taxonomy_link_not_active_when_on_post_page_with_matching_id() {
-		// Simulate being on a post page. The taxonomy link carries the same integer
-		// id as the post — this must NOT produce a false positive.
-		$this->go_to( get_permalink( self::$page->ID ) );
+		// On a page whose ID is also a category's term ID, the link to that category
+		// must not be active.
+		list( $page, $category ) = $this->create_page_and_category_with_the_same_id();
+		$this->go_to( get_permalink( $page->ID ) );
 		$output = $this->render_nav_link(
 			array(
 				'label' => 'Category',
 				'type'  => 'category',
 				'kind'  => 'taxonomy',
-				'id'    => self::$page->ID,
-				'url'   => get_term_link( self::$category ),
+				'id'    => $category->term_id,
+				'url'   => get_term_link( $category ),
 			)
 		);
-		$this->assertStringNotContainsString( 'current-menu-item', $output );
-		$this->assertStringNotContainsString( 'aria-current', $output );
+		$this->assert_link_rendered_but_not_current( $output );
 	}
 
 	public function test_post_type_link_not_active_when_on_term_page_with_matching_id() {
-		// Simulate being on a term archive page. The post-type link carries the same
-		// integer id as the term — this must NOT produce a false positive.
-		$this->go_to( get_term_link( self::$category ) );
+		// On a category archive whose term ID is also a page's ID, the link to that page
+		// must not be active.
+		list( $page, $category ) = $this->create_page_and_category_with_the_same_id();
+		$this->go_to( get_term_link( $category ) );
 		$output = $this->render_nav_link(
 			array(
 				'label' => 'Page',
 				'type'  => 'page',
 				'kind'  => 'post-type',
-				'id'    => self::$category->term_id,
-				'url'   => get_permalink( self::$page->ID ),
+				'id'    => $page->ID,
+				'url'   => get_permalink( $page->ID ),
 			)
 		);
-		$this->assertStringNotContainsString( 'current-menu-item', $output );
-		$this->assertStringNotContainsString( 'aria-current', $output );
+		$this->assert_link_rendered_but_not_current( $output );
 	}
 
 	/**
@@ -647,8 +701,7 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 				'url'   => get_term_link( self::$hyphenated_term ),
 			)
 		);
-		$this->assertStringNotContainsString( 'current-menu-item', $output );
-		$this->assertStringNotContainsString( 'aria-current', $output );
+		$this->assert_link_rendered_but_not_current( $output );
 	}
 
 	public function test_custom_kind_taxonomy_link_not_active_when_on_post_page_with_matching_id() {
@@ -664,8 +717,7 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 				'url'   => get_term_link( self::$custom_term ),
 			)
 		);
-		$this->assertStringNotContainsString( 'current-menu-item', $output );
-		$this->assertStringNotContainsString( 'aria-current', $output );
+		$this->assert_link_rendered_but_not_current( $output );
 	}
 
 	// -------------------------------------------------------------------------
@@ -704,7 +756,7 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 				'url'   => get_post_type_archive_link( 'post' ),
 			)
 		);
-		$this->assertStringNotContainsString( 'current-menu-item', $output );
+		$this->assert_link_rendered_but_not_current( $output );
 	}
 
 	/**
@@ -722,7 +774,7 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 				'url'   => $archive_url,
 			)
 		);
-		$this->assertStringNotContainsString( 'current-menu-item', $output );
+		$this->assert_link_rendered_but_not_current( $output );
 	}
 
 	/**
@@ -741,8 +793,7 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 				'url'   => $archive_url,
 			)
 		);
-		$this->assertStringNotContainsString( 'current-menu-item', $output );
-		$this->assertStringNotContainsString( 'aria-current', $output );
+		$this->assert_link_rendered_but_not_current( $output );
 	}
 
 	// -------------------------------------------------------------------------
