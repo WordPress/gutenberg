@@ -122,33 +122,33 @@ html.interface-interface-skeleton__html-container {
 	}
 }
 
+// The dividers between the header, the sidebars and the content are borders,
+// so each takes up its own pixel. An outer box-shadow would paint over the
+// edge row or column of the editor canvas instead, hiding anything drawn there,
+// such as the selection outline of a block that is flush with the canvas edge.
+// The header's border also separates it from the sidebars below it.
 .interface-interface-skeleton__sidebar {
-	border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
 	overflow: hidden;
 
 	@include break-medium() {
-		box-shadow: -$border-width 0 0 0 var(--wpds-color-stroke-surface-neutral);
-		outline: 1px solid transparent; // Shown for Windows 10 High Contrast mode.
+		border-left: $border-width solid var(--wpds-color-stroke-surface-neutral);
 	}
 }
 
 .interface-interface-skeleton__secondary-sidebar {
-	border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
 	right: 0;
 
 	@include break-medium() {
-		box-shadow: $border-width 0 0 0 var(--wpds-color-stroke-surface-neutral);
-		outline: 1px solid transparent; // Shown for Windows 10 High Contrast mode.
+		border-right: $border-width solid var(--wpds-color-stroke-surface-neutral);
 	}
 }
 
 .interface-interface-skeleton__header {
 	flex-shrink: 0;
 	height: auto;  // Keep the height flexible.
-	box-shadow: 0 $border-width 0 0 var(--wpds-color-stroke-surface-neutral);
+	border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral);
 	z-index: z-index(".interface-interface-skeleton__header");
 	color: var(--wpds-color-foreground-content-neutral);
-	outline: 1px solid transparent; // Shown for Windows 10 High Contrast mode.
 }
 
 .interface-interface-skeleton__footer {

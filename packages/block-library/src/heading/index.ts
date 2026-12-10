@@ -9,7 +9,7 @@ import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import deprecated from './deprecated';
 import edit from './edit';
-import metadata from './block.json';
+import blockJson from './block.json';
 import save from './save';
 import transforms from './transforms';
 import variations from './variations';
@@ -18,7 +18,8 @@ import type { HeadingAttributes } from './types';
 
 const { editableRootKey } = unlock( blocksPrivateApis );
 
-const { name } = metadata;
+const metadata = blockJson as BlockModule< HeadingAttributes >[ 'metadata' ];
+const { name } = blockJson;
 
 export { metadata, name };
 
@@ -37,17 +38,16 @@ export const settings: BlockModule< HeadingAttributes >[ 'settings' ] = {
 			},
 		},
 	},
-	__experimentalLabel( attributes, { context } ) {
+	label( attributes, { context } ) {
 		const { content, level } = attributes;
 
 		const customName = attributes?.metadata?.name;
-		const hasContent =
-			( content as string | undefined )?.trim().length! > 0;
+		const hasContent = !! content?.toString().trim();
 
 		// In the list view, use the block's content as the label.
 		// If the content is empty, fall back to the default label.
 		if ( context === 'list-view' && ( customName || hasContent ) ) {
-			return customName || ( content as string );
+			return customName || content;
 		}
 
 		if ( context === 'breadcrumb' && customName ) {
@@ -65,7 +65,7 @@ export const settings: BlockModule< HeadingAttributes >[ 'settings' ] = {
 						/* translators: accessibility text. 1: heading level. 2: heading content. */
 						__( 'Level %1$s. %2$s' ),
 						String( level ),
-						content as string
+						String( content )
 					);
 		}
 
@@ -88,7 +88,7 @@ export const settings: BlockModule< HeadingAttributes >[ 'settings' ] = {
 export const init = () => {
 	const block = initBlock( {
 		name,
-		metadata: metadata as BlockModule< HeadingAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );
 
