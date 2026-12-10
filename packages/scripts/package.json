@@ -85,7 +85,6 @@
 		"webpack-dev-server": "^6.0.0"
 	},
 	"devDependencies": {
-		"rimraf": "^5.0.10",
 		"vitest": "^5.1.1"
 	},
 	"peerDependencies": {
