@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 6.4.0-next.0 (2026-12-10)
+
 ### Enhancements
 
 -   Migrate the Options menu to `Menu` from `@wordpress/ui` ([#87622](https://github.com/WordPress/gutenberg/pull/87622)).

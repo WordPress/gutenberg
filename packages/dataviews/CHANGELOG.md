@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 22.3.0-next.0 (2026-12-10)
+
 ### Enhancements
 
 -   DataForm: Add a `descriptionVisibility` option to the `card` layout. Set it to `'always'` to show the card's description in its header, so it stays visible while the card is collapsed ([#87813](https://github.com/WordPress/gutenberg/pull/87813)).

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 30.0.0-next.0 (2026-12-10)
+
 ### Breaking Changes
 
 -   `valid-sprintf`: Report calls with more or fewer placeholder values than the format string reads, except when the only value is a variable or property, which may hold an array of values, and `_n()` or `_nx()` format strings whose singular and plural use different placeholders. Treat `%%` and `%` with flags, such as `% %`, as escaped percent signs, as `sprintf` does, and stop failing on a translation function call with a variable argument ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.14.0-next.0 (2026-12-10)
+
 ### Enhancements
 
 -   `DashboardGrid` and `DashboardLanes`: The drag preview uses the `--wpds-shadow-outer-*` design tokens, so its shadow follows the background of the surrounding `ThemeProvider` ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).

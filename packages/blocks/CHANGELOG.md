@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 17.4.0-next.0 (2026-12-10)
+
 ### Deprecations
 
 -   Stabilise the `__experimentalLabel` block type property as `label`. `__experimentalLabel` keeps working but is deprecated ([#75417](https://github.com/WordPress/gutenberg/pull/75417)).

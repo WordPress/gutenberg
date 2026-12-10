@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 37.4.0-next.0 (2026-12-10)
+
 ### Enhancements
 
 -   Allow passing a custom output path to the `--blocks-manifest` flag of the `build` and `start` commands, e.g. `--blocks-manifest=dist/blocks-manifest.php` ([#83876](https://github.com/WordPress/gutenberg/pull/83876)).

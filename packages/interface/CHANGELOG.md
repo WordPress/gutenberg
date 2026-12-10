@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 11.3.1-next.0 (2026-12-10)
+
 ### Bug Fixes
 
 -   InterfaceSkeleton: Slide the secondary sidebar in from the right edge in RTL languages, instead of jumping onto the canvas first ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).

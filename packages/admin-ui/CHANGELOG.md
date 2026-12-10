@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.4.0-next.0 (2026-12-10)
+
 ### New Features
 
 -   Add `ADMIN_CONTENT_BACKGROUND`, the background color that seeds a `ThemeProvider` for the content area of an admin app ([#87839](https://github.com/WordPress/gutenberg/pull/87839)).

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 5.3.1-next.0 (2026-12-10)
+
 ### Internal
 
 -   Replace Execa with `cross-spawn` for npm commands ([#88258](https://github.com/WordPress/gutenberg/pull/88258)).

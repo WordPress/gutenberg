@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 9.4.0-next.0 (2026-12-10)
+
 ### Enhancements
 
 -   Add `is_block_theme` to the `Theme` entity type. The REST API already returns it ([#88080](https://github.com/WordPress/gutenberg/pull/88080)).

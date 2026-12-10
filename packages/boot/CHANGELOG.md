@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.29.0-next.0 (2026-12-10)
+
 ### Enhancements
 
 -   The canvas uses the `--wpds-shadow-outer-xs` design token for its shadow, like the site editor frame, so the shadow is easier to see on darker admin color schemes ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).

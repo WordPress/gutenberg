@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.14.0-next.0 (2026-12-10)
+
 ### Enhancements
 
 -   The widget toolbar and the widget tile in edit mode use the `--wpds-shadow-outer-xs` design token, so their shadow follows the background of the surrounding `ThemeProvider` ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).

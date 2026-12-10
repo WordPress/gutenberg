@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 16.4.0-next.0 (2026-12-10)
+
 ### Enhancements
 
 -   Post summary Actions menu: Add `aria-haspopup="dialog"` to the actions that open a modal, such as Trash ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).

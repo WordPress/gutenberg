@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 5.4.0-next.0 (2026-12-10)
+
 ### Enhancements
 
 -   `getAuthority`, `getFilename`, `getFragment`, `getPath`, `getProtocol`, `getQueryString`: Type the return value as `string | undefined` instead of `string | void`. `getFilename` also accepts an `undefined` URL ([#87875](https://github.com/WordPress/gutenberg/pull/87875)).

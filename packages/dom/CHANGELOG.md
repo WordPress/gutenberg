@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 5.4.0-next.0 (2026-12-10)
+
 ### Enhancements
 
 -   `focus.focusable.find` accepts a `Document` as its `context` in its type. The function already supported it ([#88086](https://github.com/WordPress/gutenberg/pull/88086)).

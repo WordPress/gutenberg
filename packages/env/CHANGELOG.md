@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 12.3.1-next.0 (2026-12-10)
+
 ### Bug Fixes
 
 -   Fix `wp-env` wrongly detecting that it is offline, by checking access to WordPress.org with `dns.lookup` instead of `dns.resolve` ([#85522](https://github.com/WordPress/gutenberg/pull/85522)).

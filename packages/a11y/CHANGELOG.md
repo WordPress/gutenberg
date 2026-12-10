@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 5.3.1-next.0 (2026-12-10)
+
 ### Bug Fixes
 
 -   `speak()` now announces text in angle brackets that isn't an HTML tag, such as `<draft>` in `report <draft>.pdf`. It removes a tag only when the tag is self-closing, when the message has both its opening and its closing tag, or when it is a void element such as `<br>`. HTML that omits a closing tag, such as `<p>One<p>Two`, is now announced with its tags ([#87916](https://github.com/WordPress/gutenberg/pull/87916)).

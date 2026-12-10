@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 20.3.0-next.0 (2026-12-10)
+
 ### New Features
 
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).

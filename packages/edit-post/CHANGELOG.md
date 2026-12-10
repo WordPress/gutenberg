@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 9.4.0-next.0 (2026-12-10)
+
 ### Enhancements
 
 -   Add TypeScript type declarations (`build-types`) to package exports ([#88071](https://github.com/WordPress/gutenberg/pull/88071)).
