@@ -5,7 +5,7 @@ import {
 	useBlockProps,
 } from '@wordpress/block-editor';
 import {
-	Button,
+	Button as WCButton,
 	Placeholder,
 	RangeControl,
 	Spinner as WCSpinner,
@@ -115,13 +115,13 @@ export default function RSSEdit( {
 							onChange={ ( value ) => setURL( value ) }
 							className="wp-block-rss__placeholder-input"
 						/>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							type="submit"
 						>
 							{ __( 'Apply' ) }
-						</Button>
+						</WCButton>
 					</form>
 				</Placeholder>
 			</div>
