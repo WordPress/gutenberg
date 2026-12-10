@@ -211,6 +211,7 @@ export type NavigationCoreSelect = ( store: typeof coreStore ) => {
 
 export interface CurrentThemeTemplatePartAreas {
 	stylesheet?: string;
+	template?: string;
 	default_template_part_areas?: Array< {
 		area: string;
 		icon: string;

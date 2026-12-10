@@ -10,6 +10,7 @@ import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import blockJson from './block.json';
 import edit from './edit';
+import { resolveTemplatePartTheme } from './edit/utils/resolve-template-part-theme';
 import { enhanceTemplatePartVariations } from './variations';
 import type { TemplatePartAttributes } from './types';
 
@@ -31,7 +32,7 @@ export const settings: BlockModule< TemplatePartAttributes >[ 'settings' ] = {
 		const entity = getEditedEntityRecord(
 			'postType',
 			'wp_template_part',
-			( theme || getCurrentTheme()?.stylesheet ) + '//' + slug
+			resolveTemplatePartTheme( theme, getCurrentTheme() ) + '//' + slug
 		) as Updatable< WpTemplatePart > | false;
 		if ( ! entity ) {
 			return;
