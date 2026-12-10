@@ -337,12 +337,12 @@ test.describe( 'Video conversion: HEIC/HEIF image sequence', () => {
 			);
 			await expect( video ).toHaveAttribute(
 				'data-wp-on--pointerenter',
-				'actions.playLivePhoto'
+				'actions.handleLivePhoto'
 			);
 			// A touch screen has no hover, so a tap plays it instead.
 			await expect( video ).toHaveAttribute(
 				'data-wp-on--click',
-				'actions.toggleLivePhoto'
+				'actions.handleLivePhoto'
 			);
 			// Reachable without a pointer.
 			await expect( video ).toHaveAttribute( 'tabindex', '0' );

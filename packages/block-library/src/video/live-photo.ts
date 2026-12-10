@@ -37,3 +37,51 @@ export function isLivePhoto( attributes: PlaybackAttributes = {} ): boolean {
 	const { controls, loop, autoplay, muted, playsInline } = attributes;
 	return ! controls && !! loop && ! autoplay && !! muted && !! playsInline;
 }
+
+/**
+ * Plays or rests a Live photo in response to a pointer, focus, or click event.
+ *
+ * It plays while pointed at or focused by keyboard, and rests on its still
+ * frame otherwise. A touch screen has no hover, since a tap enters and leaves
+ * in one gesture, so there a tap toggles the motion instead.
+ *
+ * Shared by the editor and the front-end view module so both behave alike.
+ *
+ * @param video       The Live photo.
+ * @param type        Event type.
+ * @param pointerType Pointer type, for the events that carry one.
+ */
+export function handleLivePhotoEvent(
+	video: HTMLVideoElement,
+	type: string,
+	pointerType?: string
+): void {
+	const isTouch = pointerType === 'touch';
+	let shouldPlay: boolean;
+
+	if ( type === 'click' && isTouch ) {
+		shouldPlay = video.paused;
+	} else if ( type === 'pointerenter' && ! isTouch ) {
+		shouldPlay = true;
+	} else if ( type === 'focus' && video.matches( ':focus-visible' ) ) {
+		// A tap focuses the video too; only keyboard focus plays it.
+		shouldPlay = true;
+	} else if ( type === 'blur' || ( type === 'pointerleave' && ! isTouch ) ) {
+		shouldPlay = false;
+	} else {
+		return;
+	}
+
+	if ( shouldPlay ) {
+		// Browsers allow muted videos to be played programmatically.
+		video.play().catch( () => {} );
+	} else {
+		/*
+		 * Reloading, where rewinding would show the first frame, brings back
+		 * the poster, which may be a frame picked from the middle of the
+		 * motion.
+		 */
+		video.pause();
+		video.load();
+	}
+}

@@ -153,13 +153,11 @@ function block_core_video_add_live_photo_directives( array $metadata, WP_HTML_Ta
 	wp_enqueue_script_module( '@wordpress/block-library/video/view' );
 
 	$p->set_attribute( 'data-wp-interactive', 'core/video' );
-	$p->set_attribute( 'data-wp-on--pointerenter', 'actions.playLivePhoto' );
-	$p->set_attribute( 'data-wp-on--pointerleave', 'actions.pauseLivePhoto' );
-	// Focus events reach the motion without a pointer, e.g. by keyboard.
-	$p->set_attribute( 'data-wp-on--focus', 'actions.playLivePhoto' );
-	$p->set_attribute( 'data-wp-on--blur', 'actions.pauseLivePhoto' );
-	// A touch screen has no hover, so a tap toggles the motion instead.
-	$p->set_attribute( 'data-wp-on--click', 'actions.toggleLivePhoto' );
+	// Pointer events cover hover, focus events the keyboard, and click a tap
+	// on a touch screen, which has no hover.
+	foreach ( array( 'pointerenter', 'pointerleave', 'focus', 'blur', 'click' ) as $event ) {
+		$p->set_attribute( "data-wp-on--$event", 'actions.handleLivePhoto' );
+	}
 	// Without this the video is not focusable, since it has no controls.
 	if ( null === $p->get_attribute( 'tabindex' ) ) {
 		$p->set_attribute( 'tabindex', '0' );

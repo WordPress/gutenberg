@@ -31,7 +31,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import { createBlock } from '@wordpress/blocks';
 import { getFilename, prependHTTPS } from '@wordpress/url';
 import type { BlockEditProps } from '@wordpress/blocks';
-import type { FocusEvent, MouseEvent, PointerEvent, ReactNode } from 'react';
+import type { ReactNode, SyntheticEvent } from 'react';
 import { createUpgradedEmbedBlock } from '../embed/util';
 import {
 	useUploadMediaFromBlobURL,
@@ -43,7 +43,10 @@ import Tracks from './tracks';
 import { Caption } from '../utils/caption';
 import PosterImage from '../utils/poster-image';
 import { getCarriedMotionConversionAttributes } from '../utils/motion-companion';
-import { isLivePhoto as isLivePhotoAttributes } from './live-photo';
+import {
+	handleLivePhotoEvent,
+	isLivePhoto as isLivePhotoAttributes,
+} from './live-photo';
 import LivePhotoStillFrame from './live-photo-still-frame';
 import type { MediaVideo, VideoAttributes } from './types';
 import type { ImageMedia } from '../image/types';
@@ -111,57 +114,22 @@ function VideoEdit( {
 		[ poster, prefersReducedMotion ]
 	);
 
-	/*
-	 * A Live photo rests on its still frame and plays only while the pointer
-	 * is over it, while it has keyboard focus, or, on a touch screen, from one
-	 * tap to the next. These mirror the front-end module (view.ts).
-	 */
-	function playLivePhoto( player: HTMLVideoElement ) {
-		// Browsers allow muted videos to be played programmatically.
-		player.play().catch( () => {} );
-	}
-
-	// Reloading, rather than rewinding, brings back the poster, which may be
-	// a frame picked from the middle of the motion.
-	function restLivePhoto( player: HTMLVideoElement ) {
-		player.pause();
-		player.load();
+	// A Live photo plays on hover, keyboard focus, or tap, as on the front end.
+	function onLivePhotoEvent( event: SyntheticEvent< HTMLVideoElement > ) {
+		handleLivePhotoEvent(
+			event.currentTarget,
+			event.type,
+			( event.nativeEvent as PointerEvent ).pointerType
+		);
 	}
 
 	const livePhotoProps = isLivePhoto
 		? {
-				onPointerEnter( event: PointerEvent< HTMLVideoElement > ) {
-					if ( event.pointerType !== 'touch' ) {
-						playLivePhoto( event.currentTarget );
-					}
-				},
-				onPointerLeave( event: PointerEvent< HTMLVideoElement > ) {
-					if ( event.pointerType !== 'touch' ) {
-						restLivePhoto( event.currentTarget );
-					}
-				},
-				onFocus( event: FocusEvent< HTMLVideoElement > ) {
-					// A tap focuses the video too; only keyboard focus plays it.
-					if ( event.currentTarget.matches( ':focus-visible' ) ) {
-						playLivePhoto( event.currentTarget );
-					}
-				},
-				onBlur( event: FocusEvent< HTMLVideoElement > ) {
-					restLivePhoto( event.currentTarget );
-				},
-				// A mouse already plays it on hover; only a tap toggles.
-				onClick( event: MouseEvent< HTMLVideoElement > ) {
-					const { pointerType } =
-						event.nativeEvent as globalThis.PointerEvent;
-					if ( pointerType !== 'touch' ) {
-						return;
-					}
-					if ( event.currentTarget.paused ) {
-						playLivePhoto( event.currentTarget );
-					} else {
-						restLivePhoto( event.currentTarget );
-					}
-				},
+				onPointerEnter: onLivePhotoEvent,
+				onPointerLeave: onLivePhotoEvent,
+				onFocus: onLivePhotoEvent,
+				onBlur: onLivePhotoEvent,
+				onClick: onLivePhotoEvent,
 			}
 		: undefined;
 

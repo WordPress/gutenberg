@@ -69,10 +69,9 @@ class Tests_Blocks_Render_Video extends WP_UnitTestCase {
 		);
 
 		$this->assertStringContainsString( 'data-wp-interactive="core/video"', $rendered );
-		$this->assertStringContainsString( 'data-wp-on--pointerenter="actions.playLivePhoto"', $rendered );
-		$this->assertStringContainsString( 'data-wp-on--pointerleave="actions.pauseLivePhoto"', $rendered );
-		$this->assertStringContainsString( 'data-wp-on--focus="actions.playLivePhoto"', $rendered );
-		$this->assertStringContainsString( 'data-wp-on--click="actions.toggleLivePhoto"', $rendered );
+		foreach ( array( 'pointerenter', 'pointerleave', 'focus', 'blur', 'click' ) as $event ) {
+			$this->assertStringContainsString( 'data-wp-on--' . $event . '="actions.handleLivePhoto"', $rendered );
+		}
 		$this->assertStringContainsString( 'tabindex="0"', $rendered );
 	}
 
@@ -104,7 +103,7 @@ class Tests_Blocks_Render_Video extends WP_UnitTestCase {
 			$this->get_content( 'autoplay loop muted playsinline' )
 		);
 
-		$this->assertStringNotContainsString( 'actions.playLivePhoto', $rendered );
+		$this->assertStringNotContainsString( 'actions.handleLivePhoto', $rendered );
 		$this->assertStringNotContainsString( 'tabindex', $rendered );
 		$this->assertStringContainsString( 'callbacks.stopAutoplay', $rendered );
 	}
