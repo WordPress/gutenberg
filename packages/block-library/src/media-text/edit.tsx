@@ -51,7 +51,9 @@ import type {
 	MediaTextResolutionToolProps,
 } from './types';
 
-const { ResolutionTool, cleanEmptyObject } = unlock( blockEditorPrivateApis );
+const { ResolutionTool, cleanEmptyObject, useResolvedStyle } = unlock(
+	blockEditorPrivateApis
+);
 
 // this limits the resize to a safe zone to avoid making broken layouts
 const applyWidthConstraints = ( width: number ): number =>
@@ -194,11 +196,13 @@ function MediaTextResolutionTool( {
 
 function MediaTextEdit( {
 	attributes,
+	name,
 	isSelected,
 	setAttributes,
 	context: { postId, postType },
 }: MediaTextEditProps ) {
 	const {
+		className,
 		focalPoint,
 		href,
 		imageFill,
@@ -227,9 +231,23 @@ function MediaTextEdit( {
 	// off, so whichever was set last applies.
 	const hasAspectRatio = !! dimensionsProps.className;
 	const isImageFill = !! imageFill && ! hasAspectRatio;
-	// The media is cropped whenever it is aspect ratio aware, as the ratio can
-	// also come from Global Styles, so the focal point applies then too.
+	// A ratio from Global Styles only reaches media marked aspect ratio aware,
+	// so the focal point is kept on that media too, ready for when it applies.
 	const isMediaAspectRatioAware = !! isAspectRatioAware || hasAspectRatio;
+	// Global Styles can set a ratio for the block type or for a style variation
+	// applied to the block. Only then is the media cropped without a ratio on
+	// the block, so only then does the focal point picker apply. The picker is
+	// in the inspector, so the cascade is only resolved for the selected block.
+	const { value: inheritedStyle } = useResolvedStyle(
+		isSelected && isAspectRatioAware && ! hasAspectRatio ? name : null,
+		className
+	);
+	const inheritedAspectRatio = inheritedStyle?.dimensions?.aspectRatio;
+	const hasInheritedAspectRatio =
+		!! inheritedAspectRatio &&
+		`${ inheritedAspectRatio }`.trim().toLowerCase() !== 'auto';
+	const isMediaCropped =
+		hasAspectRatio || ( !! isAspectRatioAware && hasInheritedAspectRatio );
 
 	const [ featuredImage ] = useEntityProp(
 		'postType',
@@ -485,7 +503,7 @@ function MediaTextEdit( {
 					/>
 				</ToolsPanelItem>
 			) }
-			{ ( isImageFill || isMediaAspectRatioAware ) &&
+			{ ( isImageFill || isMediaCropped ) &&
 				( mediaUrl || featuredImageURL ) &&
 				mediaType === 'image' && (
 					<ToolsPanelItem

@@ -1,5 +1,9 @@
 import type { Page } from '@playwright/test';
-import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import {
+	test,
+	expect,
+	type RequestUtils,
+} from '@wordpress/e2e-test-utils-playwright';
 
 const IMAGE_SRC =
 	'data:image/jpeg;base64,/9j/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=';
@@ -18,6 +22,25 @@ const CURRENT_BLOCK = `<!-- wp:media-text {"mediaType":"image"} -->
 <p>Current</p>
 <!-- /wp:paragraph --></div></div>
 <!-- /wp:media-text -->`;
+
+// Sets a ratio for the Media & Text block type in Global Styles.
+async function setGlobalStylesAspectRatio( requestUtils: RequestUtils ) {
+	const stylesPostId = await requestUtils.getCurrentThemeGlobalStylesPostId();
+	await requestUtils.rest( {
+		method: 'POST',
+		path: `/wp/v2/global-styles/${ stylesPostId }`,
+		data: {
+			id: stylesPostId,
+			styles: {
+				blocks: {
+					'core/media-text': {
+						dimensions: { aspectRatio: '16/9' },
+					},
+				},
+			},
+		},
+	} );
+}
 
 async function computedStyles( page: Page, alt: string ) {
 	return page.locator( `img[alt="${ alt }"]` ).evaluate( ( img ) => {
@@ -128,11 +151,40 @@ test.describe( 'Media & Text aspect ratio', () => {
 			expect( content ).toContain( 'aspect-ratio:16/9' );
 		} );
 
-		test( 'keeps the focal point without a ratio on the block', async ( {
+		test( 'hides the focal point when no ratio applies', async ( {
 			admin,
 			editor,
 			page,
 		} ) => {
+			await admin.createNewPost();
+			await editor.insertBlock( {
+				name: 'core/media-text',
+				attributes: { mediaType: 'image', mediaUrl: IMAGE_SRC },
+			} );
+
+			// Without a ratio on the block or in Global Styles, the media is
+			// not cropped, so there is nothing for a focal point to position.
+			await editor.openDocumentSettingsSidebar();
+			const settings = page.getByRole( 'region', {
+				name: 'Editor settings',
+			} );
+			await settings.getByRole( 'tab', { name: 'Settings' } ).click();
+			await expect(
+				settings.getByRole( 'checkbox', { name: 'Stack on mobile' } )
+			).toBeVisible();
+			await expect(
+				settings.getByText( 'Focal point', { exact: true } )
+			).toHaveCount( 0 );
+		} );
+
+		test( 'keeps the focal point when the ratio comes from Global Styles', async ( {
+			admin,
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			await setGlobalStylesAspectRatio( requestUtils );
+
 			await admin.createNewPost();
 			await editor.insertBlock( {
 				name: 'core/media-text',
@@ -143,8 +195,8 @@ test.describe( 'Media & Text aspect ratio', () => {
 				},
 			} );
 
-			// A ratio from Global Styles crops the media too, so the focal
-			// point picker is offered.
+			// The ratio from Global Styles crops the media, so the focal point
+			// picker is offered without a ratio on the block.
 			await editor.openDocumentSettingsSidebar();
 			const settings = page.getByRole( 'region', {
 				name: 'Editor settings',
@@ -193,22 +245,7 @@ test.describe( 'Media & Text aspect ratio', () => {
 			page,
 			requestUtils,
 		} ) => {
-			const stylesPostId =
-				await requestUtils.getCurrentThemeGlobalStylesPostId();
-			await requestUtils.rest( {
-				method: 'POST',
-				path: `/wp/v2/global-styles/${ stylesPostId }`,
-				data: {
-					id: stylesPostId,
-					styles: {
-						blocks: {
-							'core/media-text': {
-								dimensions: { aspectRatio: '16/9' },
-							},
-						},
-					},
-				},
-			} );
+			await setGlobalStylesAspectRatio( requestUtils );
 
 			const post = await requestUtils.createPost( {
 				title: 'Aspect ratio from Global Styles',
