@@ -4,7 +4,7 @@ import { __experimentalToolsPanel as ToolsPanel } from '@wordpress/components';
 import grid, { hasFixedGridCells } from '../grid';
 import { startGridItemDrag } from '../../components/grid/start-grid-item-drag';
 
-vi.mock( '../../components/grid/start-grid-item-drag', () => ( {
+vi.mock( import( '../../components/grid/start-grid-item-drag' ), () => ( {
 	startGridItemDrag: vi.fn(),
 } ) );
 
