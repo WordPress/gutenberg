@@ -45,6 +45,14 @@ describe( 'Markdown output', () => {
 			description: 'See [inter-\nnational][guide].',
 			expected: 'See [international][guide].',
 		},
+		{
+			description: '[API][guide][draft',
+			expected: String.raw`[API][guide]\[draft`,
+		},
+		{
+			description: '[www.example.com][guide]',
+			expected: '[www.example.com][guide]',
+		},
 	] )(
 		'formats link text in $description with a README definition',
 		( { description, expected } ) => {
