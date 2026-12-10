@@ -94,8 +94,9 @@ describe( 'Image caption position', () => {
 	test.each( [
 		[ 'width', { width: '120px' } ],
 		[ 'height', { width: 'auto', height: '80px' } ],
+		[ 'a resolution preset', { sizeSlug: 'medium' } ],
 	] )(
-		'overlays the caption on an image resized by %s without moving it',
+		'overlays the caption on an image sized by %s without moving it',
 		async ( _, size ) => {
 			await initializeEditor(
 				createBlock( 'core/image', {

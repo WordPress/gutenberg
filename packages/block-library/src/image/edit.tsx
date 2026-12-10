@@ -403,9 +403,7 @@ export function ImageEdit( {
 		ref: containerRef,
 		className: classes,
 		style: getImageCaptionPositionStyles(
-			captionAttributes.captionPosition,
-			captionAttributes.width,
-			captionAttributes.height,
+			captionAttributes,
 			canSizeCaption
 		),
 	} );

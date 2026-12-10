@@ -30,8 +30,10 @@ function block_core_image_render_caption_position( $attributes, $content, $can_s
 	$can_size_caption = $can_size_caption && ! $processor->has_class( 'has-custom-border' ) && ! $processor->has_class( 'is-style-rounded' );
 	$width            = $attributes['width'] ?? null;
 	$height           = $attributes['height'] ?? null;
+	$size_slug        = $attributes['sizeSlug'] ?? null;
+	$has_size_slug    = is_string( $size_slug ) && '' !== $size_slug;
 
-	$get_caption_position_styles = static function ( $position, $width, $height ) use ( $can_size_caption ) {
+	$get_caption_position_styles = static function ( $position, $width, $height ) use ( $can_size_caption, $has_size_slug ) {
 		if ( 'overlay' !== $position && 'outside' !== $position ) {
 			return array();
 		}
@@ -43,9 +45,10 @@ function block_core_image_render_caption_position( $attributes, $content, $can_s
 		if ( 'overlay' !== $position || ! $can_size_caption ) {
 			return $declarations;
 		}
+		$uses_resolution_width = $has_size_slug && in_array( $width, array( null, '', 'auto' ), true );
 		if ( is_string( $width ) && preg_match( '/^(?:\d*\.)?\d+px$/D', $width ) ) {
 			$declarations['--wp--image-caption-width'] = $width;
-		} elseif ( is_string( $height ) && preg_match( '/^(?:\d*\.)?\d+px$/D', $height ) ) {
+		} elseif ( $uses_resolution_width || ( is_string( $height ) && preg_match( '/^(?:\d*\.)?\d+px$/D', $height ) ) ) {
 			$declarations['--wp--image-caption-display'] = 'grid';
 		}
 		return $declarations;

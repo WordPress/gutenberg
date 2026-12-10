@@ -12,9 +12,17 @@ function getPixelSize( dimension: unknown ) {
 }
 
 export function getImageCaptionPositionStyles(
-	position: unknown,
-	width: unknown,
-	height: unknown,
+	{
+		captionPosition: position,
+		width,
+		height,
+		sizeSlug,
+	}: {
+		captionPosition?: unknown;
+		width?: unknown;
+		height?: unknown;
+		sizeSlug?: string;
+	},
 	sizeCaption: boolean
 ) {
 	if ( ! isValidImageCaptionPosition( position ) ) {
@@ -26,6 +34,13 @@ export function getImageCaptionPositionStyles(
 		sizeCaption && position === 'overlay'
 			? getPixelSize( width )
 			: undefined;
+	const usesResolutionWidth =
+		typeof sizeSlug === 'string' &&
+		sizeSlug !== '' &&
+		( width === undefined ||
+			width === null ||
+			width === '' ||
+			width === 'auto' );
 	return {
 		'--wp--image-caption-position': position,
 		...( position === 'overlay' && {
@@ -35,7 +50,7 @@ export function getImageCaptionPositionStyles(
 			} ),
 			...( sizeCaption &&
 				! captionWidth &&
-				getPixelSize( height ) && {
+				( getPixelSize( height ) || usesResolutionWidth ) && {
 					'--wp--image-caption-display': 'grid',
 				} ),
 		} ),
@@ -46,12 +61,12 @@ export function getImageCaptionViewportCSS(
 	selector: string,
 	attributes: Pick<
 		ImageAttributes,
-		'width' | 'height' | 'style' | 'captionPosition'
+		'width' | 'height' | 'sizeSlug' | 'style' | 'captionPosition'
 	>,
 	mediaQueries: Record< string, string >,
 	canSizeCaption: boolean
 ) {
-	const { width, height, style, captionPosition } = attributes;
+	const { width, height, sizeSlug, style, captionPosition } = attributes;
 	let css = '';
 	const defaults = {
 		'--wp--image-caption-width': 'initial',
@@ -59,12 +74,7 @@ export function getImageCaptionViewportCSS(
 	};
 	const base: Record< string, string > = {
 		...defaults,
-		...getImageCaptionPositionStyles(
-			captionPosition,
-			width,
-			height,
-			canSizeCaption
-		),
+		...getImageCaptionPositionStyles( attributes, canSizeCaption ),
 	};
 
 	for ( const [ viewport, mediaQuery ] of Object.entries( mediaQueries ) ) {
@@ -73,11 +83,14 @@ export function getImageCaptionViewportCSS(
 		} )?.captionPosition;
 		const dimensions = getStateDimensions( style, { viewport } );
 		const declarations = getImageCaptionPositionStyles(
-			isValidImageCaptionPosition( viewportPosition )
-				? viewportPosition
-				: captionPosition,
-			dimensions.width ?? width,
-			dimensions.height ?? height,
+			{
+				captionPosition: isValidImageCaptionPosition( viewportPosition )
+					? viewportPosition
+					: captionPosition,
+				width: dimensions.width ?? width,
+				height: dimensions.height ?? height,
+				sizeSlug,
+			},
 			canSizeCaption
 		);
 		const overrides = Object.entries( { ...defaults, ...declarations } )

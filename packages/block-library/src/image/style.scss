@@ -148,7 +148,7 @@
 :where(figure.wp-block-image, .wp-block-image > figure) {
 	--wp--image-caption-position: var(--wp--gallery-caption-position, outside);
 
-	// Keep the height-only overlay grid below more specific layout rules.
+	// Keep the overlay grid below more specific layout rules.
 	display: var(--wp--image-caption-display, revert-layer);
 	grid-template: "wp-image-caption" auto / minmax(0, max-content);
 }
@@ -166,8 +166,7 @@
 			position: absolute;
 			grid-area: wp-image-caption;
 			bottom: 0;
-			right: 0;
-			left: 0;
+			inset-inline: 0;
 			width: var(--wp--image-caption-width, auto);
 			max-width: 100%;
 			max-height: 100%;
