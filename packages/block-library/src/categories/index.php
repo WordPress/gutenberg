@@ -79,7 +79,7 @@ function render_block_core_categories( $attributes, $content, $block ) {
 		$wrapper_markup  = '<ul %1$s>%2$s</ul>';
 		$items_markup    = wp_list_categories( $args );
 		$type            = 'list';
-		$list_style_type = $attributes['listStyleType'];
+		$list_style_type = $attributes['listStyleType'] ?? '';
 
 		if ( ! empty( $block->context['enhancedPagination'] ) ) {
 			$p = new WP_HTML_Tag_Processor( $items_markup );

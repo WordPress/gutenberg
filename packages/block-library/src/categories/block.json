@@ -42,7 +42,7 @@
 		},
 		"listStyleType": {
 			"type": "string",
-			"default": "inherit"
+			"enum": [ "none", "disc", "circle", "square" ]
 		}
 	},
 	"usesContext": [ "enhancedPagination" ],

@@ -7,5 +7,5 @@ export interface CategoriesAttributes extends Record< string, unknown > {
 	showEmpty: boolean;
 	label?: string;
 	showLabel: boolean;
-	listStyleType: string;
+	listStyleType?: 'none' | 'disc' | 'circle' | 'square';
 }

@@ -60,7 +60,7 @@ export default function CategoriesEdit( {
 	);
 
 	const listStyleItems = [
-		{ label: __( 'Default' ), value: 'inherit' },
+		{ label: __( 'Default' ), value: '' },
 		{ label: __( 'None' ), value: 'none' },
 		{ label: __( 'Disc' ), value: 'disc' },
 		{ label: __( 'Circle' ), value: 'circle' },
@@ -223,10 +223,7 @@ export default function CategoriesEdit( {
 
 	const blockProps = useBlockProps( {
 		className: classes,
-		style:
-			listStyleType && listStyleType !== 'inherit'
-				? { listStyleType }
-				: undefined,
+		style: listStyleType ? { listStyleType } : undefined,
 	} );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
@@ -244,7 +241,7 @@ export default function CategoriesEdit( {
 							showOnlyTopLevel: false,
 							showEmpty: false,
 							showLabel: true,
-							listStyleType: 'inherit',
+							listStyleType: undefined,
 						} );
 					} }
 					dropdownMenuProps={ dropdownMenuProps }
@@ -293,10 +290,10 @@ export default function CategoriesEdit( {
 					</ToolsPanelItem>
 					{ ! displayAsDropdown && (
 						<ToolsPanelItem
-							hasValue={ () => listStyleType !== 'inherit' }
+							hasValue={ () => !! listStyleType }
 							label={ __( 'List style' ) }
 							onDeselect={ () =>
-								setAttributes( { listStyleType: 'inherit' } )
+								setAttributes( { listStyleType: undefined } )
 							}
 							isShownByDefault
 						>
@@ -305,13 +302,16 @@ export default function CategoriesEdit( {
 								items={ listStyleItems }
 								value={
 									listStyleItems.find(
-										( item ) => item.value === listStyleType
+										( item ) =>
+											item.value ===
+											( listStyleType ?? '' )
 									) ?? listStyleItems[ 0 ]
 								}
 								onValueChange={ ( item ) =>
 									item &&
 									setAttributes( {
-										listStyleType: item.value,
+										listStyleType: ( item.value ||
+											undefined ) as CategoriesAttributes[ 'listStyleType' ],
 									} )
 								}
 							/>
