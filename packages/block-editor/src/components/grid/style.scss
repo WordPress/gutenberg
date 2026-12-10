@@ -259,8 +259,9 @@
 
 .block-editor-grid-row-resizer__label {
 	position: absolute;
-	left: 50%;
-	transform: translateX(-50%);
+	inset-inline: 0;
+	width: max-content;
+	margin-inline: auto;
 	padding: 2px $grid-unit-10;
 	border-radius: var(--wpds-border-radius-sm);
 	background: $gray-900;
