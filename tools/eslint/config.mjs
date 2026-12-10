@@ -782,6 +782,9 @@ export default dedupePlugins( [
 			`test/performance/**/*.${ SCRIPT_EXT_NO_JSX }`,
 			`packages/e2e-test-utils-playwright/**/*.${ SCRIPT_EXT_NO_JSX }`,
 		],
+		ignores: [
+			`packages/e2e-test-utils-playwright/**/test/**/*.${ SCRIPT_EXT }`,
+		],
 	} ) ),
 	{
 		...tseslint.configs.base,
@@ -790,12 +793,18 @@ export default dedupePlugins( [
 			`test/performance/**/*.${ SCRIPT_EXT_NO_JSX }`,
 			`packages/e2e-test-utils-playwright/**/*.${ SCRIPT_EXT_NO_JSX }`,
 		],
+		ignores: [
+			`packages/e2e-test-utils-playwright/**/test/**/*.${ SCRIPT_EXT }`,
+		],
 	},
 	{
 		files: [
 			`test/e2e/**/*.${ SCRIPT_EXT_NO_JSX }`,
 			`test/performance/**/*.${ SCRIPT_EXT_NO_JSX }`,
 			`packages/e2e-test-utils-playwright/**/*.${ SCRIPT_EXT_NO_JSX }`,
+		],
+		ignores: [
+			`packages/e2e-test-utils-playwright/**/test/**/*.${ SCRIPT_EXT }`,
 		],
 		languageOptions: {
 			parserOptions: {
