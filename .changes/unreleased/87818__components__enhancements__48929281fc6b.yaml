@@ -1,0 +1,8 @@
+project: components
+kind: Enhancements
+body: >-
+    `Snackbar`: Use the `--wpds-shadow-outer-sm` token, which adapts its strength
+    to the `ThemeProvider` background
+time: '2026-12-10T06:26:35.505Z'
+custom:
+    PR: '87818'

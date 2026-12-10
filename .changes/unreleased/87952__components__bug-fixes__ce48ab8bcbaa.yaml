@@ -1,0 +1,8 @@
+project: components
+kind: Bug Fixes
+body: >-
+    `ResizableBox`: Fix handles of a nested `ResizableBox` showing even when
+    `showHandle` is `false`
+time: '2026-12-10T06:26:35.505Z'
+custom:
+    PR: '87952'

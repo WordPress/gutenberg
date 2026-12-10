@@ -1,0 +1,10 @@
+project: components
+kind: Enhancements
+body: >-
+    `ComboboxControl`, `DropdownMenu`, `DropZone`, `FormTokenField`,
+    `Placeholder`, `RadioControl`, `ResizableBox`, `Snackbar`, `TextareaControl`,
+    `TextControl`, `ToolbarButton`, and `Tooltip`: Use the
+    `--wpds-typography-font-family-body` token for their font family
+time: '2026-12-10T06:26:35.504Z'
+custom:
+    PR: '87490'

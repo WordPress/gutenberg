@@ -1,0 +1,9 @@
+project: components
+kind: Enhancements
+body: >-
+    `CustomSelectControl` and `Menu`: Use the WPDS surface stroke tokens for the
+    popover border and the menu border and separator. The `CustomSelectControl`
+    popover border and the `Menu` separator are lighter
+time: '2026-12-10T06:26:35.505Z'
+custom:
+    PR: '87840'

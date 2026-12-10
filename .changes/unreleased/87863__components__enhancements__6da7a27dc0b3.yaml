@@ -1,0 +1,10 @@
+project: components
+kind: Enhancements
+body: >-
+    `RangeControl` and `ResizableBox`: Show the value and size tooltips in the
+    theme's surface, text, and stroke colors, like `Tooltip`, instead of a dark
+    background. Legacy `--wp-components-color-*` overrides no longer affect the
+    `ResizableBox` size tooltip
+time: '2026-12-10T06:26:35.505Z'
+custom:
+    PR: '87863'

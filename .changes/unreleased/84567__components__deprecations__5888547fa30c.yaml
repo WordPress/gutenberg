@@ -1,0 +1,11 @@
+project: components
+kind: Deprecations
+body: >-
+    `Popover`: Deprecate the `'toolbar'` value of the `variant` prop. It is now a
+    no-op, so popovers, including those of `Dropdown`, `DropdownMenu`, and `Menu`,
+    use the default surface instead. The already deprecated `isAlternate` prop is
+    now a no-op too. The popover no longer adds the `is-alternate` class, and its
+    high-contrast styles are removed
+time: '2026-12-10T06:26:35.505Z'
+custom:
+    PR: '84567'
