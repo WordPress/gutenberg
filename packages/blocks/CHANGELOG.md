@@ -13,6 +13,8 @@
 -   `pasteHandler`: Unwrap links that have no `href` and no `id` left, such as the bookmarks Word wraps around headings ([#88325](https://github.com/WordPress/gutenberg/pull/88325)).
 -   Fix incomplete `BlockConfiguration` and `BlockSupports` types ([#88154](https://github.com/WordPress/gutenberg/pull/88154)).
 -   Allow the `label` and `__experimentalLabel` callback types to return `RichTextData` ([#88278](https://github.com/WordPress/gutenberg/pull/88278), [#88295](https://github.com/WordPress/gutenberg/pull/88295)).
+-   `BlockDeprecation`: Allow `migrate` callbacks to return `undefined` to retain parsed attributes unchanged ([#88364](https://github.com/WordPress/gutenberg/pull/88364)).
+-   `BlockBlockTransform` & `BlockConfiguration`: Discriminate `BlockBlockTransform` on `isMultiBlock` (`SingleBlockBlockTransform` and `MultiBlockBlockTransform`) and drop `Attributes` from `BlockConfiguration['transforms']['from']` ([#88348](https://github.com/WordPress/gutenberg/pull/88348)).
 
 ## 17.3.0 (2026-12-02)
 

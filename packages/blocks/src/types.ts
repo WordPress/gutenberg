@@ -246,12 +246,7 @@ interface BlockTransformBase {
 	priority?: number;
 }
 
-/**
- * A transform from or to another block type, shown in the block switcher.
- */
-export interface BlockBlockTransform<
-	Attributes extends Record< string, unknown > = Record< string, unknown >,
-> extends BlockTransformBase {
+interface BlockBlockTransformBase extends BlockTransformBase {
 	type: 'block';
 	/**
 	 * The names of the block types the transform applies to (`from`) or
@@ -275,30 +270,70 @@ export interface BlockBlockTransform<
 	 * variation without appearing more than once in the block switcher.
 	 */
 	shortcuts?: BlockShortcut[];
+}
+
+/**
+ * A block-to-block transform for a single selected block.
+ */
+export interface SingleBlockBlockTransform<
+	Attributes extends Record< string, unknown > = Record< string, unknown >,
+> extends BlockBlockTransformBase {
+	/**
+	 * Whether the transform applies to a selection of multiple blocks.
+	 */
+	isMultiBlock?: false;
+	isMatch?: ( attributes: Attributes, block: Block ) => boolean;
+	transform?: (
+		attributes: Attributes,
+		innerBlocks: Block[]
+	) => Block | Block[];
+	/**
+	 * Takes over the conversion entirely, receiving the source block instead
+	 * of its attributes. Used by the Group block.
+	 */
+	__experimentalConvert?: ( blocks: Block ) => Block | Block[];
+}
+
+/**
+ * A block-to-block transform for a selection of multiple blocks.
+ */
+export interface MultiBlockBlockTransform<
+	Attributes extends Record< string, unknown > = Record< string, unknown >,
+> extends BlockBlockTransformBase {
 	/**
 	 * Whether the transform applies to a selection of multiple blocks, in which
 	 * case `isMatch` and `transform` receive arrays.
 	 */
-	isMultiBlock?: boolean;
-	isMatch?: (
-		attributes: Attributes | Attributes[],
-		block: Block | Block[]
-	) => boolean;
+	isMultiBlock: true;
+	isMatch?: ( attributes: Attributes[], block: Block[] ) => boolean;
 	transform?: (
-		attributes: Attributes | Attributes[],
-		innerBlocks: Block[] | Block[][]
+		attributes: Attributes[],
+		innerBlocks: Block[][]
 	) => Block | Block[];
 	/**
 	 * Takes over the conversion entirely, receiving the source blocks instead
 	 * of their attributes. Used by the Group block.
 	 */
-	__experimentalConvert?: ( blocks: Block | Block[] ) => Block | Block[];
+	__experimentalConvert?: ( blocks: Block[] ) => Block | Block[];
+}
+
+/**
+ * A transform from or to another block type, shown in the block switcher.
+ */
+export type BlockBlockTransform<
+	Attributes extends Record< string, unknown > = Record< string, unknown >,
+> =
+	| SingleBlockBlockTransform< Attributes >
+	| MultiBlockBlockTransform< Attributes >;
+
+interface NonBlockTransformBase extends BlockTransformBase {
+	isMultiBlock?: undefined;
 }
 
 /**
  * A transform triggered by typing a value in a block and pressing Enter.
  */
-export interface BlockEnterTransform extends BlockTransformBase {
+export interface BlockEnterTransform extends NonBlockTransformBase {
 	type: 'enter';
 	/**
 	 * The pattern the typed value has to match for the transform to apply.
@@ -310,7 +345,7 @@ export interface BlockEnterTransform extends BlockTransformBase {
 /**
  * A transform from files dropped or pasted into the editor.
  */
-export interface BlockFilesTransform extends BlockTransformBase {
+export interface BlockFilesTransform extends NonBlockTransformBase {
 	type: 'files';
 	isMatch?: ( files: File[] ) => boolean;
 	transform?: (
@@ -322,7 +357,7 @@ export interface BlockFilesTransform extends BlockTransformBase {
 /**
  * A transform triggered by typing text that matches a pattern.
  */
-export interface BlockInputTransform extends BlockTransformBase {
+export interface BlockInputTransform extends NonBlockTransformBase {
 	type: 'input';
 	/**
 	 * The pattern the whole text has to match for the transform to apply.
@@ -334,7 +369,7 @@ export interface BlockInputTransform extends BlockTransformBase {
 /**
  * A transform triggered by typing a prefix followed by a space.
  */
-export interface BlockPrefixTransform extends BlockTransformBase {
+export interface BlockPrefixTransform extends NonBlockTransformBase {
 	type: 'prefix';
 	/**
 	 * The prefix that triggers the transform, e.g. `#` or `>`.
@@ -379,7 +414,7 @@ export type RawHandler = ( options: RawHandlerOptions ) => Block[] | string;
 /**
  * A transform from raw HTML, used when pasting content into the editor.
  */
-export interface BlockRawTransform extends BlockTransformBase {
+export interface BlockRawTransform extends NonBlockTransformBase {
 	type: 'raw';
 	/**
 	 * A CSS selector the pasted node has to match. Used as a fallback when
@@ -417,7 +452,7 @@ export interface ShortcodeTransformAttribute extends BlockAttribute {
 /**
  * A transform from a shortcode found in the pasted or raw content.
  */
-export interface BlockShortcodeTransform extends BlockTransformBase {
+export interface BlockShortcodeTransform extends NonBlockTransformBase {
 	type: 'shortcode';
 	/**
 	 * The shortcode tag, or tags, the transform matches. Each entry is used as
@@ -684,7 +719,7 @@ export interface BlockType<
 		/**
 		 * Transforms from another block type to this block type.
 		 */
-		from?: BlockTransform< Attributes >[];
+		from?: BlockTransform[];
 		/**
 		 * Transforms from this block type to another block type.
 		 */
@@ -768,13 +803,14 @@ export interface BlockDeprecation<
 	isEligible?: ( attributes: OldAttributes, innerBlocks: Block[] ) => boolean;
 	/**
 	 * A function which, given the old attributes and inner blocks,
-	 * returns either the new attributes or a tuple of
-	 * [attributes, innerBlocks] compatible with the block.
+	 * returns either the new attributes, a tuple of
+	 * [attributes, innerBlocks] compatible with the block, or undefined
+	 * to retain the parsed attributes unchanged.
 	 */
 	migrate?: (
 		attributes: OldAttributes,
 		innerBlocks: Block[]
-	) => NewAttributes | [ NewAttributes, Block[] ];
+	) => NewAttributes | [ NewAttributes, Block[] ] | undefined;
 	/**
 	 * The block API version.
 	 */
