@@ -3,8 +3,8 @@ import { getValueFromObjectPath } from './utils/object';
 type StyleTree = Record< string, any >;
 
 interface GlobalStyles {
-	settings?: any;
-	styles?: any;
+	settings?: StyleTree;
+	styles?: StyleTree;
 }
 
 interface GetVariationStyleOptions {
@@ -29,15 +29,11 @@ interface GetVariationStyleOptions {
  */
 export function getVariationStyle(
 	globalStyles: GlobalStyles | null | undefined,
-	name?: string | null,
-	variation?: string | null,
+	name: string,
+	variation: string,
 	{ resolveRefs = true }: GetVariationStyleOptions = {}
 ): StyleTree | undefined {
-	if (
-		! name ||
-		! variation ||
-		! globalStyles?.styles?.blocks?.[ name ]?.variations?.[ variation ]
-	) {
+	if ( ! globalStyles?.styles?.blocks?.[ name ]?.variations?.[ variation ] ) {
 		return undefined;
 	}
 

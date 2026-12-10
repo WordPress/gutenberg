@@ -5,7 +5,11 @@ import StateControl from '../components/global-styles/state-control';
 import StateControlBadges from '../components/global-styles/state-control-badges';
 import { useSettings } from '../components/use-settings';
 import type { StyleStateOption } from '../components/global-styles/types';
-import type { BlockStatesControlProps, BlockStateBadgesProps } from './types';
+import type {
+	BlockStatesControlProps,
+	BlockStateBadgesProps,
+	ViewportSettings,
+} from './types';
 
 export const PSEUDO_STATE_LABELS: Record< string, string > = {
 	':hover': _x( 'Hover', 'Name for the CSS pseudo-class selector' ),
@@ -24,7 +28,7 @@ export const RESPONSIVE_STATE_LABELS = {
 
 // Viewport states are selected globally via the editor's device preview.
 function getDeviceStateOptions(
-	viewportSettings: unknown
+	viewportSettings: ViewportSettings
 ): StyleStateOption[] {
 	const breakpoints = getViewportBreakpoints( viewportSettings );
 
@@ -120,7 +124,9 @@ export function BlockStateBadges( {
 		() => getPseudoStateOptions( name ),
 		[ name ]
 	);
-	const [ viewportSettings ] = useSettings( 'viewport' );
+	const [ viewportSettings ] = useSettings( 'viewport' ) as [
+		ViewportSettings,
+	];
 	const deviceStateOptions = useMemo(
 		() => getDeviceStateOptions( viewportSettings ),
 		[ viewportSettings ]

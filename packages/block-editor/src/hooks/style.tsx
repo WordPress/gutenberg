@@ -71,6 +71,7 @@ import type {
 	BlockStyleState,
 	BlockWrapperProps,
 	StateStylesCSSOptions,
+	ViewportSettings,
 } from './types';
 
 interface StyleGroup {
@@ -763,7 +764,7 @@ export function getResponsiveStateCSSRules(
 	style: PanelStyle | undefined,
 	name: string,
 	baseSelector: string,
-	viewportSettings?: unknown,
+	viewportSettings?: ViewportSettings,
 	getGlobalBaseStyle?: GlobalBaseStyleGetter
 ) {
 	const cssRules: string[] = [];
@@ -1160,7 +1161,9 @@ function BlockStyleControls( {
 }: BlockStyleControlsProps ) {
 	const settings = useBlockSettings( name, __unstableParentLayout );
 	const blockEditingMode = useBlockEditingMode();
-	const [ viewportSettings ] = useSettings( 'viewport' );
+	const [ viewportSettings ] = useSettings( 'viewport' ) as [
+		ViewportSettings,
+	];
 	const { globalBlockStyles, className, selectedState, showStateOnCanvas } =
 		useSelect(
 			( select ) => {
@@ -1435,7 +1438,9 @@ function useBlockProps( {
 
 	const baseElementSelector = `.${ blockElementsContainerIdentifier }`;
 	const blockElementStyles = style?.elements;
-	const [ viewportSettings ] = useSettings( 'viewport' );
+	const [ viewportSettings ] = useSettings( 'viewport' ) as [
+		ViewportSettings,
+	];
 	const { globalBlockStyles, className } = useSelect(
 		( select ) => {
 			const { getBlockAttributes, getSettings } =

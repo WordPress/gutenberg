@@ -32,6 +32,7 @@ import type {
 	PositionValueProps,
 	ResetPositionProps,
 	ResponsivePositionCSSOptions,
+	ViewportSettings,
 } from './types';
 
 const POSITION_SUPPORT_KEY = 'position';
@@ -253,7 +254,7 @@ export function getStickyTemplatePartPositionCSS( {
  */
 function getPositionTypes(
 	style: PositionBlockStyle | undefined,
-	viewportSettings: unknown
+	viewportSettings: ViewportSettings
 ): Array< string | undefined > {
 	const types = new Set< string | undefined >();
 
@@ -573,7 +574,9 @@ function useBlockProps( {
 	);
 	const isPositionDisabled = useIsPositionDisabled( { name } );
 	const allowPositionStyles = hasPositionBlockSupport && ! isPositionDisabled;
-	const [ viewportSettings ] = useSettings( 'viewport' );
+	const [ viewportSettings ] = useSettings( 'viewport' ) as [
+		ViewportSettings,
+	];
 
 	const id = useInstanceId( POSITION_BLOCK_PROPS_REFERENCE );
 

@@ -32,6 +32,7 @@ import type {
 	BlockWrapperProps,
 	CustomCSSControlProps,
 	CustomCSSStateEntry,
+	ViewportSettings,
 } from './types';
 
 // Stable reference for useInstanceId.
@@ -67,7 +68,7 @@ function hasCustomCSSString(
 function getCustomCSSStateEntries(
 	style: PanelStyle | undefined,
 	blockName: string,
-	viewportSettings?: unknown
+	viewportSettings?: ViewportSettings
 ) {
 	const entries: CustomCSSStateEntry[] = [];
 	const pseudoStates = VALID_BLOCK_PSEUDO_STATES[ blockName ] ?? [];
@@ -272,7 +273,9 @@ function useBlockProps( {
 	clientId: string;
 	name: string;
 } ) {
-	const [ viewportSettings ] = useSettings( 'viewport' );
+	const [ viewportSettings ] = useSettings( 'viewport' ) as [
+		ViewportSettings,
+	];
 
 	const customCSSStateEntries = useMemo(
 		() => getCustomCSSStateEntries( style, name, viewportSettings ),

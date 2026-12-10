@@ -7,6 +7,7 @@ import {
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { getResponsiveMediaQueries } from '@wordpress/global-styles-engine';
+import type { GlobalStylesSettings } from '@wordpress/global-styles-engine';
 import { unlock } from '../lock-unlock';
 import { getGalleryResponsiveCSS } from './responsive-styles';
 import type {
@@ -64,7 +65,9 @@ export default function GalleryStyles( {
 	isFlexLayout,
 }: GalleryStylesProps ) {
 	const selector = `.wp-block-gallery-${ clientId }`;
-	const [ viewportSettings ] = useSettings( 'viewport' );
+	const [ viewportSettings ] = useSettings( 'viewport' ) as [
+		GlobalStylesSettings[ 'viewport' ],
+	];
 	const globalStyles = useSelect(
 		( select ) =>
 			(

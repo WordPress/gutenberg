@@ -338,7 +338,7 @@ function useDuotoneStyles( {
 			? {
 					assets:
 						colors !== 'unset'
-							? getDuotoneFilter( filterId, colors )
+							? getDuotoneFilter( filterId, colors as string[] )
 							: '',
 					__unstableType: 'svgs',
 				}

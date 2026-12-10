@@ -203,10 +203,10 @@ function useBlockStyleVariation(
 		const variationStyles = getVariationStyle(
 			{
 				settings: globalSettings,
-				styles: globalStyles,
+				styles: globalStyles as GlobalStylesConfig[ 'styles' ],
 			},
 			name,
-			variation
+			variation!
 		);
 
 		return {

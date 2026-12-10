@@ -82,7 +82,8 @@ function isViewportAvailable( state: State, viewport: string ) {
 	return (
 		getViewportBreakpoints(
 			getSettings( state )?.__experimentalFeatures?.viewport
-		)[ viewport ] !== undefined
+		)[ viewport as keyof ReturnType< typeof getViewportBreakpoints > ] !==
+		undefined
 	);
 }
 

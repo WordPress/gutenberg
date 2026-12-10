@@ -8,6 +8,7 @@ import {
 import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { getVariationStyle } from '@wordpress/global-styles-engine';
+import type { GlobalStylesConfig } from '@wordpress/global-styles-engine';
 import useStylesForBlocks from '../block-styles/use-styles-for-block';
 import { replaceActiveStyle } from '../block-styles/utils';
 import { store as blockEditorStore } from '../../store';
@@ -56,9 +57,9 @@ function SwitchSectionStyle( { clientId }: ClientIdProps ) {
 		? getVariationStyle(
 				{
 					settings: globalSettings,
-					styles: globalStyles,
+					styles: globalStyles as GlobalStylesConfig[ 'styles' ],
 				},
-				blockName,
+				blockName!,
 				activeStyle.name
 			)?.color?.background
 		: undefined;

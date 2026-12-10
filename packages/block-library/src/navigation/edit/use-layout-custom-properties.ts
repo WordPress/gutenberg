@@ -1,5 +1,6 @@
 import { useSettings, useStyleOverride } from '@wordpress/block-editor';
 import { getResponsiveMediaQueries } from '@wordpress/global-styles-engine';
+import type { GlobalStylesSettings } from '@wordpress/global-styles-engine';
 import type { UseLayoutCustomPropertiesOptions } from '../types';
 
 const JUSTIFICATION_VALUES: Record< string, string > = {
@@ -24,7 +25,9 @@ export default function useLayoutCustomProperties( {
 	layout,
 	style,
 }: UseLayoutCustomPropertiesOptions ) {
-	const [ viewportSettings ] = useSettings( 'viewport' );
+	const [ viewportSettings ] = useSettings( 'viewport' ) as [
+		GlobalStylesSettings[ 'viewport' ],
+	];
 	const selector = `#block-${ clientId }`;
 	const css = Object.entries(
 		getResponsiveMediaQueries( viewportSettings ) as Record<

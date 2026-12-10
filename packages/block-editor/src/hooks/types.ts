@@ -5,7 +5,10 @@ import type {
 	BlockType,
 	ColorProps,
 } from '@wordpress/blocks';
-import type { GlobalStylesConfig } from '@wordpress/global-styles-engine';
+import type {
+	GlobalStylesConfig,
+	GlobalStylesSettings,
+} from '@wordpress/global-styles-engine';
 import type {
 	PanelResetAllFilter,
 	PanelStyle,
@@ -433,8 +436,13 @@ export interface PositionCSSOptions {
 /**
  * Options of `getResponsivePositionCSS`.
  */
+/**
+ * The viewport breakpoints of the `viewport` setting.
+ */
+export type ViewportSettings = GlobalStylesSettings[ 'viewport' ];
+
 export interface ResponsivePositionCSSOptions extends PositionCSSOptions {
-	viewportSettings?: unknown;
+	viewportSettings?: ViewportSettings;
 }
 
 /**

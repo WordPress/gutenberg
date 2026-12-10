@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-### Internal
+### New Features
 
--   Remove '@wordpress/private-apis' dependency and export internal utilities directly as regular package exports ([#86115](https://github.com/WordPress/gutenberg/pull/86115)).
+-   Export `getResponsiveMediaQueries`, `getViewportBreakpoints`, `getViewportBreakpointValueInPixels`, `getDuotoneFilter`, `getDuotoneStylesheet`, `getDuotoneUnsetStylesheet`, `resolveStyle`, `getVariationStyle`, `transformToStylesWithTextClipBase` and `isZeroRotation` as regular exports. They were private APIs before ([#86115](https://github.com/WordPress/gutenberg/pull/86115)).
 
 ## 2.3.0 (2026-12-02)
 
