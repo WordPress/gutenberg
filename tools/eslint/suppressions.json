@@ -4340,16 +4340,6 @@
 			"count": 1
 		}
 	},
-	"tools/validation/check-licenses.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"tools/validation/check-local-changes.cjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"tools/validation/check-private-apis.mjs": {
 		"gutenberg/use-typescript": {
 			"count": 1
