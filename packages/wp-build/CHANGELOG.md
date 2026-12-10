@@ -6,6 +6,10 @@
 
 -   Reduce bundle sizes containing CSS modules by transpiling each CSS module (`.module.css` or `.module.scss`) in `src` to its own file in `build` and `build-module`, such as `style.module.scss.mjs`. Before, each source file that imported a CSS module included its own copy of the CSS, which made bundles that include the package much larger. CSS modules now register their styles in the order of the import statements, the same as when the package is bundled from source. Before, a file registered its own styles after the styles of all the modules it imports ([#88017](https://github.com/WordPress/gutenberg/pull/88017)).
 
+### Bug Fixes
+
+-   Format the generated style, script and script module registries (`build/styles/registry.php`, `build/scripts/registry.php` and `build/modules/registry.php`) to follow the WordPress Coding Standards: align the `=>` operators and add spaces inside non-empty `array()` literals, so WordPress Core can copy them without PHPCS errors ([#86766](https://github.com/WordPress/gutenberg/pull/86766)).
+
 ## 0.29.0 (2026-12-02)
 
 ### New Features
@@ -15,7 +19,6 @@
 ### Bug Fixes
 
 -   Keep `translators:` comments next to their `__()`, `_x()`, `_n()` and `_nx()` calls in the transpiled and unminified output, so `wp i18n make-pot` extracts them from the built files ([#87189](https://github.com/WordPress/gutenberg/pull/87189)).
--   Format the generated style, script and script module registries (`build/styles/registry.php`, `build/scripts/registry.php` and `build/modules/registry.php`) to follow the WordPress Coding Standards: align the `=>` operators and add spaces inside non-empty `array()` literals, so WordPress Core can copy them without PHPCS errors ([#86766](https://github.com/WordPress/gutenberg/pull/86766)).
 
 ### Internal
 
