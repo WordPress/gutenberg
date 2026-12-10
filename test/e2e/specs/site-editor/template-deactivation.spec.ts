@@ -52,6 +52,9 @@ test.describe( 'Template deactivation', () => {
 			data: { slugs: [ 'front-page' ], active: true },
 		} );
 		await requestUtils.deleteAllTemplates( 'wp_template' );
+		// The tests switch the templates list to the table layout, which the
+		// extensible site editor keeps for the next visit.
+		await requestUtils.resetPreferences();
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {

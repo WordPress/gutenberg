@@ -71,8 +71,22 @@ class Tests_Template_Deactivation extends WP_UnitTestCase {
 	public function tear_down() {
 		remove_theme_mod( 'inactive_templates' );
 		self::toggle_hooks( false );
+		self::reset_actions_registry();
 		$GLOBALS['wp_rest_server'] = null;
 		parent::tear_down();
+	}
+
+	/**
+	 * Resets the actions registry, so its next read registers the actions for
+	 * the current user.
+	 */
+	private static function reset_actions_registry() {
+		$instance = new ReflectionProperty( WP_Entity_Actions_Registry::class, 'instance' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$instance->setAccessible( true );
+		}
+		$instance->setValue( null, null );
+		WP_Entity_Actions_Registry_Gutenberg::get_instance();
 	}
 
 	private function resolve( $hierarchy ) {
@@ -157,12 +171,7 @@ class Tests_Template_Deactivation extends WP_UnitTestCase {
 			self::$editor_id => false,
 		) as $user_id => $expected ) {
 			wp_set_current_user( $user_id );
-			$instance = new ReflectionProperty( WP_Entity_Actions_Registry::class, 'instance' );
-			if ( PHP_VERSION_ID < 80100 ) {
-				$instance->setAccessible( true );
-			}
-			$instance->setValue( null, null );
-			WP_Entity_Actions_Registry_Gutenberg::get_instance();
+			self::reset_actions_registry();
 
 			$ids = array_column( wp_get_registered_entity_actions( 'postType', 'wp_template' ), 'id' );
 			$this->assertSame( $expected, in_array( 'deactivate-template', $ids, true ) );

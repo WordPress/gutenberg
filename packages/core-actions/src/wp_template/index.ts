@@ -111,7 +111,9 @@ async function setActive(
 		invalidateResolution( 'getDefaultTemplateId', args );
 		registry
 			.resolveSelect( coreStore )
-			.getDefaultTemplateId( args[ 0 ] as { slug: string } );
+			.getDefaultTemplateId( args[ 0 ] as { slug: string } )
+			// The lookup is requested again the next time it is needed.
+			.catch( () => {} );
 	} );
 	onActionPerformed?.( templates );
 }

@@ -35,7 +35,7 @@ function createRegistry() {
 		[ [ 'postType', 'page', { per_page: -1 } ], true ],
 	] );
 	const lookup = { slug: 'front-page' };
-	const getDefaultTemplateId = vi.fn();
+	const getDefaultTemplateId = vi.fn().mockResolvedValue( '' );
 	const registry = {
 		dispatch: () => dispatch,
 		select: () => ( {

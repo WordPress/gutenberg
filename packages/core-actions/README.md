@@ -12,7 +12,7 @@ The actions of this package live in folders of `src`, one per collection:
 -   `page`: the actions pages have on top of the defaults (`set-as-homepage` and `set-as-posts-page`).
 -   `wp_block`: the actions patterns have on top of the defaults (`duplicate-pattern` and `export-pattern`).
 -   `wp_template_part`: the actions template parts have on top of the defaults (`duplicate-template-part`).
--   `wp_template`: the actions deactivating and activating templates (`deactivate-template` and `activate-template`). WordPress does not register them: the Gutenberg plugin does, while its "Deactivate theme templates" experiment is enabled.
+-   `wp_template`: the actions deactivating and activating templates (`deactivate-template` and `activate-template`). WordPress does not register them: the Gutenberg plugin does, while its "Deactivate theme templates" experiment is enabled, so they are in the module file rather than in folders of their own.
 
 Each action has a folder named after its id, with the data of the action in `action.php` and its JavaScript parts in `action.tsx`. The `index.ts` of each collection is its script module, whose default export maps the id of each action to its JavaScript parts.
 
