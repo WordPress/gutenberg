@@ -350,6 +350,7 @@ describe( 'Categories list type', () => {
 
 		const list = screen.getByRole( 'list' );
 		expect( list.tagName ).toBe( 'OL' );
+		// eslint-disable-next-line jest-dom/prefer-to-have-style -- This jsdom test checks the inline style prop, not computed styles.
 		expect( list.style.listStyleType ).toBe( 'upper-roman' );
 		expect(
 			screen.getByRole( 'button', { name: 'Ordered' } )
