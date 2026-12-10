@@ -83,7 +83,7 @@ export function useMediaInsert( onInsert: ( block: Block ) => void ): {
 				.fetch( url )
 				.then( ( response ) => response.blob() )
 				.then( ( blob ) => {
-					// @ts-expect-error Bug: audio and video blocks have no `url`, see above.
+					// Bug: audio and video blocks have no `url`, see above.
 					const fileName = getFilename( url ) || 'image.jpg';
 					const file = new File( [ blob ], fileName, {
 						type: blob.type,

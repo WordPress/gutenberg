@@ -1,21 +1,14 @@
 import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalTruncate as Truncate,
 	__experimentalHStack as HStack,
 	Flex,
 } from '@wordpress/components';
 import { useCopyToClipboard } from '@wordpress/compose';
 import { filterURLForDisplay, safeDecodeURI } from '@wordpress/url';
-import {
-	Icon,
-	globe,
-	info,
-	linkOff,
-	pencil,
-	copySmall,
-} from '@wordpress/icons';
+import { Icon, globe, info, linkOff, pencil, copy } from '@wordpress/icons';
 import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
@@ -178,7 +171,7 @@ export default function LinkPreview( {
 						) }
 					</Flex>
 				</Flex>
-				<Button
+				<WCButton
 					icon={ pencil }
 					label={ __( 'Edit link' ) }
 					onClick={ onEditClick }
@@ -186,7 +179,7 @@ export default function LinkPreview( {
 					showTooltip={ ! showIconLabels }
 				/>
 				{ hasUnlinkControl && (
-					<Button
+					<WCButton
 						icon={ linkOff }
 						label={ __( 'Remove link' ) }
 						onClick={ onRemove }
@@ -194,8 +187,8 @@ export default function LinkPreview( {
 						showTooltip={ ! showIconLabels }
 					/>
 				) }
-				<Button
-					icon={ copySmall }
+				<WCButton
+					icon={ copy }
 					label={ __( 'Copy link' ) }
 					ref={ ref }
 					accessibleWhenDisabled

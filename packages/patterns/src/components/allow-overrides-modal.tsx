@@ -1,4 +1,4 @@
-import { Button, TextControl, Modal } from '@wordpress/components';
+import { Button as WCButton, TextControl, Modal } from '@wordpress/components';
 import { Stack, Text } from '@wordpress/ui';
 import { __, sprintf } from '@wordpress/i18n';
 import { useState, useId } from '@wordpress/element';
@@ -58,7 +58,7 @@ export function AllowOverridesModal( {
 				<Stack direction="column" gap="xl">
 					<Text id={ descriptionId }>
 						{ __(
-							'Overrides are changes you make to a block within a synced pattern instance. Use overrides to customize a synced pattern instance to suit its new context. Name this block to specify an override.'
+							'Adding an override will allow this block to be edited within any instance of this synced pattern. To set an override, name this block.'
 						) }
 					</Text>
 					<TextControl
@@ -71,21 +71,21 @@ export function AllowOverridesModal( {
 						onChange={ setEditedBlockName }
 					/>
 					<Stack gap="sm" justify="end">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ onClose }
 						>
 							{ __( 'Cancel' ) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							aria-disabled={ ! isNameValid }
 							variant="primary"
 							type="submit"
 						>
 							{ __( 'Enable' ) }
-						</Button>
+						</WCButton>
 					</Stack>
 				</Stack>
 			</form>
@@ -116,24 +116,24 @@ export function DisallowOverridesModal( {
 				<Stack direction="column" gap="xl">
 					<Text id={ descriptionId }>
 						{ __(
-							'Are you sure you want to disable overrides? Disabling overrides will revert all applied overrides for this block throughout instances of this pattern.'
+							'Are you sure you want to disable an override for this block? By disabling, any custom content for this block throughout every instance of this pattern will be reverted to the original content of the synced pattern.'
 						) }
 					</Text>
 					<Stack gap="sm" justify="end">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ onClose }
 						>
 							{ __( 'Cancel' ) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							type="submit"
 						>
 							{ __( 'Disable' ) }
-						</Button>
+						</WCButton>
 					</Stack>
 				</Stack>
 			</form>

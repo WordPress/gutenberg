@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMemo, useState } from '@wordpress/element';
@@ -209,6 +209,64 @@ describe( 'DataViews component', () => {
 			).toBeInTheDocument();
 		}
 	);
+
+	it( 'marks the triggers of modal actions as opening a dialog', async () => {
+		render(
+			<DataViewWrapper
+				actions={ [
+					{ ...actions[ 0 ], isPrimary: true },
+					{
+						id: 'duplicate',
+						label: 'Duplicate',
+						isPrimary: true,
+						callback: vi.fn(),
+					},
+					{ id: 'view', label: 'View', callback: vi.fn() },
+				] }
+				data={ [ data[ 0 ] ] }
+			/>
+		);
+		expect(
+			screen.getByRole( 'button', { name: 'Delete' } )
+		).toHaveAttribute( 'aria-haspopup', 'dialog' );
+		expect(
+			screen.getByRole( 'button', { name: 'Duplicate' } )
+		).not.toHaveAttribute( 'aria-haspopup' );
+		const user = userEvent.setup();
+		await user.click( screen.getByRole( 'button', { name: 'Actions' } ) );
+		expect(
+			await screen.findByRole( 'menuitem', { name: 'View' } )
+		).not.toHaveAttribute( 'aria-haspopup' );
+		expect(
+			screen.getByRole( 'menuitem', { name: 'Delete…' } )
+		).toHaveAttribute( 'aria-haspopup', 'dialog' );
+	} );
+
+	it( 'marks the bulk triggers of modal actions as opening a dialog', () => {
+		render(
+			<DataViewWrapper
+				view={ { ...DEFAULT_VIEW, type: LAYOUT_TABLE } }
+				actions={ [
+					...actions,
+					{
+						id: 'archive',
+						label: 'Archive',
+						supportsBulk: true,
+						callback: vi.fn(),
+					},
+				] }
+				selection={ [ '1' ] }
+				onChangeSelection={ vi.fn() }
+			/>
+		);
+		// Neither is primary, so their only buttons are in the toolbar.
+		expect(
+			screen.getByRole( 'button', { name: 'Delete' } )
+		).toHaveAttribute( 'aria-haspopup', 'dialog' );
+		expect(
+			screen.getByRole( 'button', { name: 'Archive' } )
+		).not.toHaveAttribute( 'aria-haspopup' );
+	} );
 
 	it( 'renders header bulk actions once in a custom table composition', () => {
 		render(
@@ -744,6 +802,43 @@ describe( 'DataViews component', () => {
 			}
 		} );
 
+		it( 'names clickable media after the item when the title is hidden', () => {
+			render(
+				<DataViewWrapper
+					view={ {
+						...DEFAULT_VIEW,
+						fields: [],
+						titleField: 'title',
+						mediaField: 'image',
+						showTitle: false,
+					} }
+					isItemClickable={ () => true }
+					onClickItem={ () => {} }
+				/>
+			);
+			expect(
+				screen.getByRole( 'button', { name: data[ 0 ].title } )
+			).toHaveClass( 'dataviews-column-primary__media' );
+		} );
+
+		it( 'names clickable media "Navigate to item" when there is no title field', () => {
+			render(
+				<DataViewWrapper
+					view={ {
+						...DEFAULT_VIEW,
+						fields: [],
+						titleField: undefined,
+						mediaField: 'image',
+					} }
+					isItemClickable={ () => true }
+					onClickItem={ () => {} }
+				/>
+			);
+			expect(
+				screen.getAllByRole( 'button', { name: 'Navigate to item' } )
+			).toHaveLength( data.length );
+		} );
+
 		it( 'should render actions column if actions are supported and passed in', () => {
 			render( <DataViewWrapper actions={ actions } /> );
 			expect( screen.getByText( 'Actions' ) ).toBeInTheDocument();
@@ -799,16 +894,22 @@ describe( 'DataViews component', () => {
 
 			// First item should be selected.
 			expect(
-				screen.getByRole( 'checkbox', { name: data[ 0 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
 			).toBeChecked();
 			await user.click( thirdItemElement );
 
 			// Both items should be selected.
 			expect(
-				screen.getByRole( 'checkbox', { name: data[ 0 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
 			).toBeChecked();
 			expect(
-				screen.getByRole( 'checkbox', { name: data[ 2 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 2 ].title }`,
+				} )
 			).toBeChecked();
 
 			// Don't keep the modifier pressed down, that's just mean.
@@ -833,7 +934,9 @@ describe( 'DataViews component', () => {
 			await user.click( screen.getByText( data[ 0 ].title ) );
 			await user.keyboard( '{/Control}' );
 			expect(
-				screen.getByRole( 'checkbox', { name: data[ 0 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
 			).toBeChecked();
 
 			// Shift+Click selects everything between the anchor and the
@@ -842,7 +945,9 @@ describe( 'DataViews component', () => {
 			await user.click( screen.getByText( data[ 2 ].title ) );
 			for ( const item of data ) {
 				expect(
-					screen.getByRole( 'checkbox', { name: item.title } )
+					screen.getByRole( 'checkbox', {
+						name: `Select ${ item.title }`,
+					} )
 				).toBeChecked();
 			}
 
@@ -865,10 +970,14 @@ describe( 'DataViews component', () => {
 			// Checkbox clicks select the first and third items; the third
 			// becomes the anchor.
 			await user.click(
-				screen.getByRole( 'checkbox', { name: data[ 0 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
 			);
 			await user.click(
-				screen.getByRole( 'checkbox', { name: data[ 2 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 2 ].title }`,
+				} )
 			);
 
 			// Shift+Click applies the anchor's state to the range without
@@ -879,7 +988,9 @@ describe( 'DataViews component', () => {
 			await user.keyboard( '{/Shift}' );
 			for ( const item of data ) {
 				expect(
-					screen.getByRole( 'checkbox', { name: item.title } )
+					screen.getByRole( 'checkbox', {
+						name: `Select ${ item.title }`,
+					} )
 				).toBeChecked();
 			}
 		} );
@@ -902,7 +1013,9 @@ describe( 'DataViews component', () => {
 			);
 			// Unchecking the third item makes it the anchor.
 			await user.click(
-				screen.getByRole( 'checkbox', { name: data[ 2 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 2 ].title }`,
+				} )
 			);
 
 			// Shift-clicking the selected second item selects the range
@@ -912,7 +1025,9 @@ describe( 'DataViews component', () => {
 			await user.keyboard( '{/Shift}' );
 			for ( const item of data ) {
 				expect(
-					screen.getByRole( 'checkbox', { name: item.title } )
+					screen.getByRole( 'checkbox', {
+						name: `Select ${ item.title }`,
+					} )
 				).toBeChecked();
 			}
 		} );
@@ -933,10 +1048,14 @@ describe( 'DataViews component', () => {
 			// Selecting and deselecting the first item leaves it as the
 			// anchor with nothing selected.
 			await user.click(
-				screen.getByRole( 'checkbox', { name: data[ 0 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
 			);
 			await user.click(
-				screen.getByRole( 'checkbox', { name: data[ 0 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
 			);
 
 			// Shift-clicking the unselected third item selects the whole
@@ -946,7 +1065,9 @@ describe( 'DataViews component', () => {
 			await user.keyboard( '{/Shift}' );
 			for ( const item of data ) {
 				expect(
-					screen.getByRole( 'checkbox', { name: item.title } )
+					screen.getByRole( 'checkbox', {
+						name: `Select ${ item.title }`,
+					} )
 				).toBeChecked();
 			}
 		} );
@@ -967,7 +1088,9 @@ describe( 'DataViews component', () => {
 			// The checkbox click selects the third item and makes it the
 			// anchor.
 			await user.click(
-				screen.getByRole( 'checkbox', { name: data[ 2 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 2 ].title }`,
+				} )
 			);
 
 			// Shift-clicking the first item's checkbox selects the whole
@@ -976,12 +1099,16 @@ describe( 'DataViews component', () => {
 			// toggle after React re-renders, leaving it visually unchecked.
 			await user.keyboard( '{Shift>}' );
 			await user.click(
-				screen.getByRole( 'checkbox', { name: data[ 0 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
 			);
 			await user.keyboard( '{/Shift}' );
 			for ( const item of data ) {
 				expect(
-					screen.getByRole( 'checkbox', { name: item.title } )
+					screen.getByRole( 'checkbox', {
+						name: `Select ${ item.title }`,
+					} )
 				).toBeChecked();
 			}
 		} );
@@ -1016,14 +1143,18 @@ describe( 'DataViews component', () => {
 			await user.click( screen.getByText( data[ 1 ].title ) );
 			expect( onClickItem ).not.toHaveBeenCalled();
 			expect(
-				screen.getByRole( 'checkbox', { name: data[ 1 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 1 ].title }`,
+				} )
 			).not.toBeChecked();
 
 			// Selectable items still respond and become the anchor.
 			await user.click( screen.getByText( data[ 0 ].title ) );
 			await user.keyboard( '{/Control}' );
 			expect(
-				screen.getByRole( 'checkbox', { name: data[ 0 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
 			).toBeChecked();
 
 			// Shift+Click ranges skip the non-selectable item.
@@ -1031,15 +1162,70 @@ describe( 'DataViews component', () => {
 			await user.click( screen.getByText( data[ 2 ].title ) );
 			await user.keyboard( '{/Shift}' );
 			expect(
-				screen.getByRole( 'checkbox', { name: data[ 0 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
 			).toBeChecked();
 			expect(
-				screen.getByRole( 'checkbox', { name: data[ 1 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 1 ].title }`,
+				} )
 			).not.toBeChecked();
 			expect(
-				screen.getByRole( 'checkbox', { name: data[ 2 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 2 ].title }`,
+				} )
 			).toBeChecked();
 			expect( onClickItem ).not.toHaveBeenCalled();
+		} );
+
+		it( 'disables the checkbox of items with no eligible bulk action', async () => {
+			const user = userEvent.setup();
+			render(
+				<DataViewWrapper
+					view={ {
+						...DEFAULT_VIEW,
+						fields: [ 'author' ],
+						titleField: 'title',
+					} }
+					actions={ [
+						{
+							id: 'delete',
+							label: 'Delete',
+							supportsBulk: true,
+							// The second item is not selectable.
+							isEligible: ( item: Data ) => item.id !== 2,
+							callback: vi.fn(),
+						},
+					] }
+				/>
+			);
+			expect(
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
+			).not.toHaveAttribute( 'data-disabled' );
+			expect(
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 1 ].title }`,
+				} )
+			).toHaveAttribute( 'data-disabled' );
+
+			act( () =>
+				screen
+					.getByRole( 'checkbox', {
+						name: `Select ${ data[ 0 ].title }`,
+					} )
+					.focus()
+			);
+			// Tab skips the second row's checkbox.
+			await user.tab();
+			await user.tab();
+			expect(
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 2 ].title }`,
+				} )
+			).toHaveFocus();
 		} );
 
 		it( 'passes only eligible items to a bulk action callback', async () => {
@@ -1074,10 +1260,14 @@ describe( 'DataViews component', () => {
 			);
 			const user = userEvent.setup();
 			await user.click(
-				screen.getByRole( 'checkbox', { name: data[ 0 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
 			);
 			await user.click(
-				screen.getByRole( 'checkbox', { name: data[ 1 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 1 ].title }`,
+				} )
 			);
 
 			await user.click(
@@ -1242,7 +1432,7 @@ describe( 'DataViews component', () => {
 				/>
 			);
 			const firstCheckbox = screen.getByRole( 'checkbox', {
-				name: data[ 0 ].title,
+				name: `Select ${ data[ 0 ].title }`,
 			} );
 			const user = userEvent.setup();
 			await user.click( firstCheckbox );
@@ -1250,7 +1440,7 @@ describe( 'DataViews component', () => {
 			// First item should be selected.
 			expect( firstCheckbox ).toBeChecked();
 			const thirdCheckbox = screen.getByRole( 'checkbox', {
-				name: data[ 2 ].title,
+				name: `Select ${ data[ 2 ].title }`,
 			} );
 			await user.click( thirdCheckbox );
 
@@ -1284,7 +1474,9 @@ describe( 'DataViews component', () => {
 
 			// First item should be selected.
 			expect(
-				screen.getByRole( 'checkbox', { name: data[ 0 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
 			).toBeChecked();
 
 			await user.keyboard( '{/Control}' );
@@ -1313,7 +1505,9 @@ describe( 'DataViews component', () => {
 			);
 			await user.keyboard( '{/Control}' );
 			expect(
-				screen.getByRole( 'checkbox', { name: data[ 0 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
 			).toBeChecked();
 
 			// Shift+Click selects everything between the anchor and the
@@ -1325,7 +1519,9 @@ describe( 'DataViews component', () => {
 			await user.keyboard( '{/Shift}' );
 			for ( const item of data ) {
 				expect(
-					screen.getByRole( 'checkbox', { name: item.title } )
+					screen.getByRole( 'checkbox', {
+						name: `Select ${ item.title }`,
+					} )
 				).toBeChecked();
 			}
 		} );
@@ -1366,7 +1562,9 @@ describe( 'DataViews component', () => {
 			await user.tab();
 
 			expect(
-				screen.getByRole( 'checkbox', { name: data[ 0 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
 			).toHaveFocus();
 
 			await user.tab();
@@ -1414,7 +1612,9 @@ describe( 'DataViews component', () => {
 			await user.tab();
 
 			expect(
-				screen.getByRole( 'checkbox', { name: data[ 0 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
 			).toHaveFocus();
 
 			await user.tab();
@@ -1455,14 +1655,12 @@ describe( 'DataViews component', () => {
 			) =>
 				render(
 					<DataViewWrapper
-						view={
-							{
-								type: 'grid',
-								mediaField: 'image',
-								layout,
-								...view,
-							} as unknown as View
-						}
+						view={ {
+							type: 'grid',
+							mediaField: 'image',
+							layout,
+							...view,
+						} }
 						{ ...props }
 					/>
 				);
@@ -1555,6 +1753,22 @@ describe( 'DataViews component', () => {
 			}
 		} );
 
+		it( 'includes the description field in the description of an item', async () => {
+			render(
+				<DataViewWrapper
+					view={ {
+						type: 'list',
+						titleField: 'title',
+						descriptionField: 'order',
+						fields: [ 'author' ],
+					} }
+				/>
+			);
+			expect(
+				await screen.findByRole( 'button', { name: 'Hello World' } )
+			).toHaveAccessibleDescription( /^1\s+Author\s*Jane$/ );
+		} );
+
 		it( 'should render actions dropdown if actions are supported and passed in for each list item', async () => {
 			render(
 				<DataViewWrapper
@@ -1571,6 +1785,33 @@ describe( 'DataViews component', () => {
 					} )
 				).length
 			).toEqual( 3 );
+		} );
+
+		it( 'should move focus to the adjacent row when an item id is a prefix of another item id', async () => {
+			const user = userEvent.setup();
+			const items: Data[] = [
+				{ id: 1, title: 'One' },
+				{ id: 12, title: 'Twelve' },
+				{ id: 13, title: 'Thirteen' },
+			];
+			render(
+				<DataViewWrapper
+					view={ { type: 'list' } }
+					data={ items }
+					paginationInfo={ { totalItems: 3, totalPages: 1 } }
+					actions={ actions }
+				/>
+			);
+			const triggers = await screen.findAllByRole( 'button', {
+				name: 'Actions',
+			} );
+
+			act( () => triggers[ 2 ].focus() );
+			await user.keyboard( '{ArrowUp}' );
+			expect( triggers[ 1 ] ).toHaveFocus();
+
+			await user.keyboard( '{ArrowDown}' );
+			expect( triggers[ 2 ] ).toHaveFocus();
 		} );
 
 		describe.each( [

@@ -8,7 +8,7 @@ import {
 	DuotonePicker,
 	DuotoneSwatch,
 	Dropdown,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import { __, _x } from '@wordpress/i18n';
@@ -169,14 +169,14 @@ const renderToggle = (
 
 		return (
 			<>
-				<Button __next40pxDefaultSize { ...toggleProps }>
+				<WCButton __next40pxDefaultSize { ...toggleProps }>
 					<LabeledColorIndicator
 						indicator={ duotone }
 						label={ __( 'Duotone' ) }
 					/>
-				</Button>
+				</WCButton>
 				{ hasLocalValue && (
-					<Button
+					<WCButton
 						size="small"
 						icon={ resetIcon }
 						label={ __( 'Reset' ) }

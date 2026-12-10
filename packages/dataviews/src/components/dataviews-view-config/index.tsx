@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	Popover as WCPopover,
 	SlotFillProvider,
 	__experimentalToggleGroupControl as ToggleGroupControl,
@@ -108,7 +108,7 @@ export function ViewTypeMenu() {
 		<Menu.Root>
 			<Menu.Trigger
 				render={
-					<Button
+					<WCButton
 						size="compact"
 						icon={ activeView?.icon }
 						label={ __( 'Layout' ) }
@@ -315,7 +315,7 @@ function ResetViewButton() {
 	const isDisabled = onReset === false;
 
 	return (
-		<Button
+		<WCButton
 			variant="tertiary"
 			size="compact"
 			disabled={ isDisabled }
@@ -328,7 +328,7 @@ function ResetViewButton() {
 			} }
 		>
 			{ __( 'Reset view' ) }
-		</Button>
+		</WCButton>
 	);
 }
 
@@ -350,7 +350,7 @@ export function DataviewsViewConfigDropdown() {
 			<div className="dataviews-view-config__toggle-wrapper">
 				<Drawer.Trigger
 					render={
-						<Button
+						<WCButton
 							size="compact"
 							icon={ cog }
 							label={ _x(

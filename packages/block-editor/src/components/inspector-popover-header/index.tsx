@@ -2,7 +2,7 @@ import {
 	__experimentalVStack as VStack,
 	__experimentalHStack as HStack,
 	__experimentalSpacer as Spacer,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { closeSmall } from '@wordpress/icons';
 import { __ } from '@wordpress/i18n';
@@ -27,7 +27,7 @@ export default function InspectorPopoverHeader( {
 				</Text>
 				<Spacer />
 				{ actions.map( ( { label, icon, onClick } ) => (
-					<Button
+					<WCButton
 						size="small"
 						key={ label }
 						className="block-editor-inspector-popover-header__action"
@@ -40,10 +40,10 @@ export default function InspectorPopoverHeader( {
 						onClick={ onClick }
 					>
 						{ ! icon && label }
-					</Button>
+					</WCButton>
 				) ) }
 				{ onClose && (
-					<Button
+					<WCButton
 						size="small"
 						className="block-editor-inspector-popover-header__action"
 						label={ __( 'Close' ) }
