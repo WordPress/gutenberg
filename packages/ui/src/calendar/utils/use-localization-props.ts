@@ -2,7 +2,6 @@ import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { useMemo } from '@wordpress/element';
 import { enUS } from 'date-fns/locale';
 import type { Modifiers, BaseProps } from '../types';
-import { getTimeZoneFallback, OffsetTZDate, shiftToOffset } from './time-zone';
 
 type IntlLocaleWithInfo = Intl.Locale & {
 	getWeekInfo?: () => { firstDay?: number };
@@ -44,6 +43,38 @@ function getSupportedLocaleCode( localeCode: string | undefined ) {
 		// Invalid BCP 47 language tags are expected to use the fallback locale.
 	}
 	return supportedLocaleCode;
+}
+
+const WHOLE_HOUR_OFFSET_PATTERN = /^([+-])(\d{2})(?::?00)?$/;
+
+/**
+ * Returns the time zone to run the calendar in.
+ *
+ * A whole-hour UTC offset, such as `+00:00` or `-05:00`, is replaced with its
+ * equivalent `UTC` or `Etc/GMT` time zone, which shows the same dates.
+ * Browsers before Chrome 120, Firefox 121 and Safari 17.4 don't accept a UTC
+ * offset as a time zone, but they do accept those. Any other value is returned
+ * as is.
+ *
+ * @param timeZone The time zone (IANA or UTC offset).
+ * @return The time zone to use.
+ */
+function getCalendarTimeZone( timeZone: BaseProps[ 'timeZone' ] ) {
+	const match = timeZone?.match( WHOLE_HOUR_OFFSET_PATTERN );
+	if ( ! match ) {
+		return timeZone;
+	}
+
+	const [ , sign, hours ] = match;
+	if ( Number( hours ) === 0 ) {
+		return 'UTC';
+	}
+	// `Etc/GMT` time zones only exist from `Etc/GMT-14` to `Etc/GMT+12`.
+	if ( Number( hours ) > ( sign === '+' ? 14 : 12 ) ) {
+		return timeZone;
+	}
+	// They count west of UTC, so their sign is inverted.
+	return `Etc/GMT${ sign === '+' ? '-' : '+' }${ Number( hours ) }`;
 }
 
 function getWeekStartsOn( locale: IntlLocaleWithInfo ) {
@@ -100,62 +131,40 @@ export const useLocalizationProps = ( {
 				? getWeekStartsOn( intlLocale )
 				: undefined;
 
-		// Browsers before Chrome 120, Firefox 121 and Safari 17.4 don't accept
-		// a UTC offset such as `+05:30` as a time zone. A whole-hour offset is
-		// replaced with its equivalent `Etc/GMT` time zone. For any other
-		// offset, each date is formatted in UTC after shifting it by the
-		// offset, which shows the same wall-clock date as the offset would.
-		const fallback = getTimeZoneFallback( timeZone );
-		const calendarTimeZone =
-			fallback && 'timeZone' in fallback ? fallback.timeZone : timeZone;
-		const offset =
-			fallback && 'offset' in fallback ? fallback.offset : undefined;
-		const createFormatter = ( options: Intl.DateTimeFormatOptions ) => {
-			if ( offset === undefined ) {
-				return new Intl.DateTimeFormat( localeCode, {
-					...options,
-					timeZone: calendarTimeZone,
-				} );
-			}
-			const formatter = new Intl.DateTimeFormat( localeCode, {
-				...options,
-				timeZone: 'UTC',
-			} );
-			return {
-				format: ( date: Date ) =>
-					formatter.format( shiftToOffset( date, offset ) ),
-				formatToParts: ( date: Date ) =>
-					formatter.formatToParts( shiftToOffset( date, offset ) ),
-			};
-		};
+		const calendarTimeZone = getCalendarTimeZone( timeZone );
 
 		// ie. April 2025
-		const monthNameFormatter = createFormatter( {
+		const monthNameFormatter = new Intl.DateTimeFormat( localeCode, {
 			calendar: 'gregory',
 			year: 'numeric',
 			month: 'long',
+			timeZone: calendarTimeZone,
 		} );
 		// ie. M, T, W, T, F, S, S
-		const weekdayNarrowFormatter = createFormatter( {
+		const weekdayNarrowFormatter = new Intl.DateTimeFormat( localeCode, {
 			calendar: 'gregory',
 			weekday: 'narrow',
+			timeZone: calendarTimeZone,
 		} );
 		// ie. Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday
-		const weekdayLongFormatter = createFormatter( {
+		const weekdayLongFormatter = new Intl.DateTimeFormat( localeCode, {
 			calendar: 'gregory',
 			weekday: 'long',
+			timeZone: calendarTimeZone,
 		} );
 		// ie. Monday, April 29, 2025
-		const fullDateFormatter = createFormatter( {
+		const fullDateFormatter = new Intl.DateTimeFormat( localeCode, {
 			calendar: 'gregory',
 			weekday: 'long',
 			year: 'numeric',
 			month: 'long',
 			day: 'numeric',
+			timeZone: calendarTimeZone,
 		} );
-		const dayNumberFormatter = createFormatter( {
+		const dayNumberFormatter = new Intl.DateTimeFormat( localeCode, {
 			calendar: 'gregory',
 			day: 'numeric',
+			timeZone: calendarTimeZone,
 		} );
 
 		// Note: the following props should be intended as defaults, and should
@@ -256,19 +265,12 @@ export const useLocalizationProps = ( {
 				formatWeekdayName: weekdayNarrowFormatter.format,
 				formatCaption: monthNameFormatter.format,
 			},
+			// `@date-fns/tz` reads an offset between `-00:01` and `-00:59`, such
+			// as `-00:30`, as east of UTC, because it takes the sign from the
+			// hours and `-00` is 0. The days are then an hour off from the
+			// formatters, so each day is labelled as the day before.
+			// See https://github.com/date-fns/tz/issues/80.
 			timeZone: calendarTimeZone,
-			// For an offset without an equivalent time zone, react-day-picker
-			// still builds its days in the offset, which `TZDate` parses without
-			// `Intl`. Only "today", which the weekday headers are derived from,
-			// needs a string form that avoids `Intl`.
-			...( offset === undefined
-				? {}
-				: {
-						dateLib: {
-							today: () =>
-								new OffsetTZDate( Date.now(), timeZone ),
-						},
-					} ),
 		} as const;
 	}, [ locale, timeZone, mode ] );
 };
