@@ -155,23 +155,23 @@ export default function PostFeaturedImageEdit( {
 		postId
 	);
 
-	const featuredImage = useMemo( () => {
-		if ( storedFeaturedImage ) {
-			return storedFeaturedImage;
-		}
+	const featuredImage = storedFeaturedImage || undefined;
 
-		if ( ! useFirstImageFromPost ) {
+	// The front end shows the first `<img>` in the post content, whatever block
+	// wraps it, with that tag's own `src`. Match it rather than resolving an
+	// attachment, which an image inserted by URL does not have.
+	const fallbackImage = useMemo( () => {
+		if ( storedFeaturedImage || ! useFirstImageFromPost || ! postContent ) {
 			return;
 		}
-
-		const imageOpener =
-			/<!--\s+wp:(?:core\/)?image\s+(?<attrs>{(?:(?:[^}]+|}+(?=})|(?!}\s+\/?-->).)*)?}\s+)?-->/.exec(
-				postContent || ''
-			);
-		const imageId =
-			imageOpener?.groups?.attrs &&
-			JSON.parse( imageOpener.groups.attrs )?.id;
-		return imageId;
+		const img = new window.DOMParser()
+			.parseFromString( postContent, 'text/html' )
+			.querySelector( 'img' );
+		const src = img?.getAttribute( 'src' );
+		if ( ! img || ! src ) {
+			return;
+		}
+		return { src, alt: img.getAttribute( 'alt' ) ?? '' };
 	}, [ storedFeaturedImage, useFirstImageFromPost, postContent ] );
 
 	const {
@@ -327,7 +327,10 @@ export default function PostFeaturedImageEdit( {
 					hasSelectedStyleState={ hasSelectedStyleState }
 				/>
 			</InspectorControls>
-			{ ( featuredImage || isDescendentOfQueryLoop || ! postId ) && (
+			{ ( featuredImage ||
+				fallbackImage ||
+				isDescendentOfQueryLoop ||
+				! postId ) && (
 				<InspectorControls>
 					<ToolsPanel
 						label={ __( 'Settings' ) }
@@ -475,7 +478,11 @@ export default function PostFeaturedImageEdit( {
 	 * - Is in a context where it does not have a postId (for example
 	 * in a template or template part).
 	 */
-	if ( ! featuredImage && ( isDescendentOfQueryLoop || ! postId ) ) {
+	if (
+		! featuredImage &&
+		! fallbackImage &&
+		( isDescendentOfQueryLoop || ! postId )
+	) {
 		return (
 			<>
 				{ controls }
@@ -517,7 +524,10 @@ export default function PostFeaturedImageEdit( {
 	 * - It has no image assigned yet
 	 * Then display the placeholder with the image upload option.
 	 */
-	if ( ! featuredImage && ! temporaryURL ) {
+	const imageSrc = temporaryURL || mediaUrl || fallbackImage?.src;
+	const imageAlt = media?.alt_text || fallbackImage?.alt;
+
+	if ( ! featuredImage && ! fallbackImage && ! temporaryURL ) {
 		image = (
 			<MediaPlaceholder
 				onSelect={ onSelectImage }
@@ -544,28 +554,27 @@ export default function PostFeaturedImageEdit( {
 		);
 	} else {
 		// We have a Featured image so show a Placeholder if is loading.
-		image =
-			! media && ! temporaryURL ? (
-				placeholder()
-			) : (
-				<>
-					<img
-						className={ borderProps.className }
-						src={ temporaryURL || mediaUrl }
-						alt={
-							media && media?.alt_text
-								? sprintf(
-										// translators: %s: The image's alt text.
-										__( 'Featured image: %s' ),
-										media.alt_text
-									)
-								: __( 'Featured image' )
-						}
-						style={ imageStyles }
-					/>
-					{ temporaryURL && <WCSpinner /> }
-				</>
-			);
+		image = ! imageSrc ? (
+			placeholder()
+		) : (
+			<>
+				<img
+					className={ borderProps.className }
+					src={ imageSrc }
+					alt={
+						imageAlt
+							? sprintf(
+									// translators: %s: The image's alt text.
+									__( 'Featured image: %s' ),
+									imageAlt
+								)
+							: __( 'Featured image' )
+					}
+					style={ imageStyles }
+				/>
+				{ temporaryURL && <WCSpinner /> }
+			</>
+		);
 	}
 
 	/**
@@ -577,22 +586,24 @@ export default function PostFeaturedImageEdit( {
 	return (
 		<>
 			{ ! temporaryURL && controls }
-			{ !! media && ! isDescendentOfQueryLoop && (
+			{ ( !! media || !! fallbackImage ) && ! isDescendentOfQueryLoop && (
 				<BlockControls group="other">
 					<MediaReplaceFlow
 						mediaId={ featuredImage }
-						mediaURL={ mediaUrl }
+						mediaURL={ mediaUrl || fallbackImage?.src }
 						allowedTypes={ ALLOWED_MEDIA_TYPES }
 						accept="image/*"
 						onSelect={ onSelectImage }
 						onError={ onUploadError }
-						onReset={ onResetImage }
+						// A fallback is not a featured image, so there is nothing to reset.
+						onReset={ media ? onResetImage : undefined }
 					/>
 				</BlockControls>
 			) }
 			<figure { ...blockProps }>
 				{ /* Wrap the image in an <a> to pick up the theme's inherited link styles. Never wrap the placeholder, since its buttons must not sit inside an anchor. */ }
-				{ !! isLink && ( featuredImage || temporaryURL ) ? (
+				{ !! isLink &&
+				( featuredImage || fallbackImage || temporaryURL ) ? (
 					<a href={ postPermalink } target={ linkTarget }>
 						{ image }
 					</a>
