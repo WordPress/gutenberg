@@ -1,8 +1,37 @@
+import { readFileSync } from 'fs';
 import { writeFile, mkdir, readFile } from 'fs/promises';
 import path from 'path';
 import { createHash } from 'crypto';
 import { camelCase } from 'change-case';
-import { getPackageInfo } from './package-utils.mjs';
+
+/**
+ * The package.json files already read, keyed by their path.
+ */
+const packageJsonCache = new Map();
+
+/**
+ * Read a package.json from an explicit file path, caching it by that path.
+ * A file that cannot be read or parsed is reported as `null`.
+ *
+ * @param {string} packageJsonPath Absolute path to package.json file.
+ * @return {Record<string, any>|null} Parsed package.json, or null when there is none to read.
+ */
+function getPackageInfoFromFile( packageJsonPath ) {
+	if ( packageJsonCache.has( packageJsonPath ) ) {
+		return packageJsonCache.get( packageJsonPath );
+	}
+
+	let packageJson;
+	try {
+		packageJson = JSON.parse( readFileSync( packageJsonPath, 'utf8' ) );
+	} catch {
+		packageJson = null;
+	}
+
+	packageJsonCache.set( packageJsonPath, packageJson );
+
+	return packageJson;
+}
 
 /**
  * Prefix of the ids of the modules that expose a script's global to the bundle.
@@ -70,8 +99,8 @@ async function generateContentHash(
  * A package is considered a script module if it has wpScriptModuleExports
  * and the specific import path (root or subpath) is declared in wpScriptModuleExports.
  *
- * @param {import('./package-utils.mjs').PackageJson} packageJson Package.json object.
- * @param {string|null}                               subpath     Subpath after package name, or null for root import.
+ * @param {Record<string, any>} packageJson Package.json object.
+ * @param {string|null}         subpath     Subpath after package name, or null for root import.
  * @return {boolean} True if the import is a script module.
  */
 function isScriptModuleImport( packageJson, subpath ) {
@@ -107,10 +136,17 @@ function isScriptModuleImport( packageJson, subpath ) {
 }
 
 /**
+ * @callback ResolveRequest
+ *
+ * @param {string} specifier Import specifier to resolve from the same importer as the request.
+ * @return {Promise<import('rolldown').ResolvedId|null>} What Rolldown's resolver makes of it, or null when it resolves nothing.
+ */
+
+/**
  * @typedef  {Object} RequestContext
  *
- * @property {string|undefined} importer             File the request is imported from, if any.
- * @property {boolean}          isScriptModuleOutput Whether the bundle is written as a script module.
+ * @property {boolean}        isScriptModuleOutput Whether the bundle is written as a script module.
+ * @property {ResolveRequest} resolve              Resolves a specifier the way the bundle does, which tells a handler where a package lives.
  */
 
 /**
@@ -143,7 +179,7 @@ function isScriptModuleImport( packageJson, subpath ) {
  *
  * @param {string}         specifier Import specifier, e.g. `@wordpress/blocks`.
  * @param {RequestContext} context   Context the request is made in.
- * @return {RequestExternal} What to do with the request.
+ * @return {RequestExternal|Promise<RequestExternal>} What to do with the request.
  */
 
 /**
@@ -152,8 +188,8 @@ function isScriptModuleImport( packageJson, subpath ) {
  *
  * The packages decide for themselves: the handler reads the `wpScript` and
  * `wpScriptModuleExports` fields of the imported package, and bundles a package
- * that declares neither. They have to be installed and resolvable from the
- * importing file.
+ * that declares neither. It finds the package through Rolldown's own resolver,
+ * so a package the bundle cannot resolve is one the handler cannot externalize.
  *
  * A script is read from `window.<global>.<camelCased name>` and registered
  * under `<handlePrefix>-<name>`.
@@ -170,23 +206,20 @@ export function namespaceHandler(
 ) {
 	const prefix = `@${ namespace }/`;
 
-	return ( specifier, { importer, isScriptModuleOutput } ) => {
+	return async ( specifier, { isScriptModuleOutput, resolve } ) => {
 		if ( ! specifier.startsWith( prefix ) ) {
 			return undefined;
 		}
 
-		// Extract package name and subpath from import
-		// e.g., '@wordpress/blocks/sub/path' → packageName='@wordpress/blocks', subpath='sub/path'
+		// Extract the subpath from the import
+		// e.g., '@wordpress/blocks/sub/path' → subpath='sub/path'
 		const parts = specifier.split( '/' );
-		const packageName = parts.slice( 0, 2 ).join( '/' );
 		const subpath = parts.length > 2 ? parts.slice( 2 ).join( '/' ) : null;
 
-		const packageJson = getPackageInfo(
-			packageName,
-			importer && ! importer.startsWith( '\0' )
-				? path.dirname( importer )
-				: null
-		);
+		const resolved = await resolve( specifier );
+		const packageJson = resolved?.packageJsonPath
+			? getPackageInfoFromFile( resolved.packageJsonPath )
+			: null;
 
 		if ( ! packageJson ) {
 			return false;
@@ -290,7 +323,7 @@ export default function wordPressExternals( {
 			return null;
 		},
 
-		resolveId( source, importer, extraOptions ) {
+		async resolveId( source, importer, extraOptions ) {
 			if ( isScriptModuleOutput === undefined ) {
 				throw new Error(
 					'wordpress-externals: the output format is unknown, because Rolldown resolved a module before it resolved the output options.'
@@ -301,10 +334,15 @@ export default function wordPressExternals( {
 				return null;
 			}
 
-			const context = { importer, isScriptModuleOutput };
+			/** @type {RequestContext} */
+			const context = {
+				isScriptModuleOutput,
+				resolve: ( specifier ) =>
+					this.resolve( specifier, importer, { skipSelf: true } ),
+			};
 			const external =
-				handleRequest?.( source, context ) ??
-				handleRequestByDefault( source, context );
+				( await handleRequest?.( source, context ) ) ??
+				( await handleRequestByDefault( source, context ) );
 
 			if ( ! external ) {
 				return null;

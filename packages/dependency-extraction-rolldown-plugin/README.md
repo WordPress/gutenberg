@@ -76,7 +76,7 @@ wordPressExternals( {
 } );
 ```
 
-The second argument carries the `importer` the request comes from and `isScriptModuleOutput`, for a package that is a script in one output format and a script module in another.
+The second argument carries `isScriptModuleOutput`, for a package that is a script in one output format and a script module in another, and `resolve`, which runs a specifier through Rolldown's own resolver from the file the request comes from. A handler may be async and return a promise of any of the four answers.
 
 #### Externalizing a whole namespace
 
@@ -95,9 +95,9 @@ wordPressExternals( {
 } );
 ```
 
-An import of `@my-plugin/data` then reads `window.myPlugin.data` and adds the `mp-data` handle to the asset file. The packages of the namespace decide for themselves whether they are externalized: the handler reads the `wpScript` and `wpScriptModuleExports` fields of each imported package and bundles a package that declares neither, which is how `@wordpress/*` is handled too. Those packages have to be installed and resolvable from the importing file. An import that does not resolve is left out of the asset file, and Rolldown reports it as an `UNRESOLVED_IMPORT` warning.
+An import of `@my-plugin/data` then reads `window.myPlugin.data` and adds the `mp-data` handle to the asset file. The packages of the namespace decide for themselves whether they are externalized: the handler reads the `wpScript` and `wpScriptModuleExports` fields of each imported package and bundles a package that declares neither, which is how `@wordpress/*` is handled too. It finds each package through Rolldown's resolver, so a package the bundle cannot resolve is bundled rather than externalized, and Rolldown reports it as an `UNRESOLVED_IMPORT` warning.
 
-A handler answers `undefined` for an import outside its namespace, so several of them compose by taking the first answer:
+The handler is async, and answers `undefined` for an import outside its namespace, so several of them compose by taking the first answer:
 
 ```js
 const handlers = [
@@ -106,11 +106,14 @@ const handlers = [
 ];
 
 wordPressExternals( {
-	handleRequest: ( specifier, context ) =>
-		handlers.reduce(
-			( external, handler ) => external ?? handler( specifier, context ),
-			undefined
-		),
+	async handleRequest( specifier, context ) {
+		for ( const handler of handlers ) {
+			const external = await handler( specifier, context );
+			if ( external !== undefined ) {
+				return external;
+			}
+		}
+	},
 } );
 ```
 

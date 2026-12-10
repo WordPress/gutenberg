@@ -199,11 +199,16 @@ const EXTERNAL_NAMESPACE_HANDLERS = [
  *
  * @type {import('@wordpress/dependency-extraction-rolldown-plugin').HandleRequest}
  */
-const handleExternalRequest = ( specifier, context ) =>
-	EXTERNAL_NAMESPACE_HANDLERS.reduce(
-		( external, handler ) => external ?? handler( specifier, context ),
-		undefined
-	);
+const handleExternalRequest = async ( specifier, context ) => {
+	for ( const handler of EXTERNAL_NAMESPACE_HANDLERS ) {
+		const external = await handler( specifier, context );
+		if ( external !== undefined ) {
+			return external;
+		}
+	}
+
+	return undefined;
+};
 
 const styleRuntimeRequire = createNodeRequire( import.meta.url );
 const STYLE_RUNTIME_PACKAGE_NAME = '@wordpress/style-runtime';

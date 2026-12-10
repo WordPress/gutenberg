@@ -35,10 +35,6 @@
 			"types": "./build-types/index.d.mts",
 			"import": "./lib/index.mjs"
 		},
-		"./package-utils": {
-			"types": "./build-types/package-utils.d.mts",
-			"import": "./lib/package-utils.mjs"
-		},
 		"./package.json": "./package.json"
 	},
 	"wpScript": false,
