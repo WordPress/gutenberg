@@ -14,9 +14,6 @@
 	}
 
 	.wp-block-search__resizer {
-		top: 0;
-		inset-inline-start: 0;
-
 		// The overlay only carries handles, so it must not intercept clicks
 		// meant for the field or the button.
 		pointer-events: none;

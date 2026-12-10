@@ -317,6 +317,37 @@ test.describe( 'Search', () => {
 		);
 	} );
 
+	test( 'keeps the handles on the edges of a bordered wrapper', async ( {
+		editor,
+	} ) => {
+		// The overlay is placed from inside the wrapper's border, so it has to
+		// be pulled back by the border's width to cover the whole wrapper.
+		await editor.insertBlock( {
+			name: 'core/search',
+			attributes: {
+				buttonPosition: 'button-inside',
+				style: {
+					border: { width: '10px' },
+					dimensions: { width: '300px' },
+				},
+			},
+		} );
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Search' } )
+			.click();
+
+		const wrapperBox = await editor.canvas
+			.locator( '.wp-block-search__inside-wrapper' )
+			.boundingBox();
+		const overlayBox = await editor.canvas
+			.locator( '.wp-block-search__resizer' )
+			.boundingBox();
+
+		expect( overlayBox.x ).toBeCloseTo( wrapperBox.x, 0 );
+		expect( overlayBox.y ).toBeCloseTo( wrapperBox.y, 0 );
+	} );
+
 	test( 'should auto-configure itself to sensible defaults when inserted into a Navigation block', async ( {
 		page,
 		editor,

@@ -157,6 +157,8 @@ export default function SearchEdit( {
 	const [ wrapperBox, setWrapperBox ] = useState< {
 		width: number;
 		height: number;
+		borderTop: number;
+		borderInlineStart: number;
 		minWidth?: number;
 		maxWidth?: number;
 	} | null >( null );
@@ -188,13 +190,18 @@ export default function SearchEdit( {
 			// handed that percentage as it is, because it resolves one against
 			// the overlay's parent, and here that parent is the very element
 			// being resized.
-			const computedMinWidth = view.getComputedStyle( wrapper ).minWidth;
+			const wrapperStyle = view.getComputedStyle( wrapper );
+			const computedMinWidth = wrapperStyle.minWidth;
 			const minWidth = computedMinWidth.endsWith( '%' )
 				? ( parseFloat( computedMinWidth ) / 100 ) * containerWidth
 				: parseFloat( computedMinWidth );
 			setWrapperBox( {
 				width: offsetWidth,
 				height: offsetHeight,
+				borderTop: parseFloat( wrapperStyle.borderTopWidth ),
+				borderInlineStart: parseFloat(
+					wrapperStyle.borderInlineStartWidth
+				),
 				minWidth: Number.isNaN( minWidth ) ? undefined : minWidth,
 				maxWidth: Number.isNaN( containerWidth )
 					? undefined
@@ -644,10 +651,14 @@ export default function SearchEdit( {
 								height: wrapperBox.height,
 							} }
 							// re-resizable writes `position: relative` inline,
-							// so only an inline style can override it.
-							// Placement lives in the stylesheet, where it follows
-							// the writing direction.
-							style={ { position: 'absolute' } }
+							// so only an inline style can override it. An
+							// absolute box is placed from inside the wrapper's
+							// border, so step back over it to cover the wrapper.
+							style={ {
+								position: 'absolute',
+								top: -wrapperBox.borderTop,
+								insetInlineStart: -wrapperBox.borderInlineStart,
+							} }
 							minWidth={ wrapperBox.minWidth }
 							maxWidth={ wrapperBox.maxWidth }
 							enable={ getResizableSides() }
