@@ -62,6 +62,13 @@ Pass `onReorder` to `Item.Group`, and put an `Item.ReorderHandle` in each row. U
 
 A drag starts only from the handle, never from the rest of the row, so it does not compete with the link or button of the row.
 
+Sorting has these limits:
+
+-   **Disable the handles while the order cannot change**, such as while a form saves, with `disabled` on each `Item.ReorderHandle`. A disabled `<fieldset>` around the group also stops new drags and moves, but a drag already in progress goes on, and its drop is ignored.
+-   **Avoid changing the rows while the menu of a handle is open**, such as with live data. The menu keeps offering the moves that were possible when it opened, and it stays where it opened if rows arrive above its handle. A move still acts on the current position of the row.
+-   **Do not put the group in a container scaled with a CSS `transform`.** The dragged row would drift away from the pointer.
+-   **Focus after a drag follows the browser.** A mouse press focuses the handle in most browsers, and a touch press does not. Users of a keyboard or a screen reader move rows from the menu, which keeps focus on the handle.
+
 ## Rows outside a group
 
 Use a row outside `Item.Group` only for something that is always one item. It draws its own frame and is not a list. A list that can hold just one item still needs `Item.Group`, so it stays a list as items arrive.
