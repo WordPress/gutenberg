@@ -11,6 +11,7 @@
 -   Cover: Offer "Embed video from URL" in the Media control of the block settings sidebar, as in the block toolbar ([#87598](https://github.com/WordPress/gutenberg/pull/87598)).
 -   Image, Gallery, Cover, Audio, Video, Site Logo, and Playlist: Open toolbar media and text popovers with the default popover instead of the high-contrast `toolbar` variant ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
 -   Date, Navigation Link, Navigation Submenu: Use the `datetime` and `url` attribute types, so the Attributes panel only offers date fields for a date and URL fields for a URL ([#87563](https://github.com/WordPress/gutenberg/pull/87563)).
+-   Image, Button: Use the `url` type for their URL. A `url` attribute also lists text fields in the Attributes panel, because custom fields can only be text ([#87566](https://github.com/WordPress/gutenberg/pull/87566)).
 
 ### Bug Fixes
 
