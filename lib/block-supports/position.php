@@ -214,43 +214,44 @@ function gutenberg_render_position_support( $block_content, $block ) {
 
 	if ( ! empty( $position_styles ) ) {
 		/*
-		 * A sticky block can only stick within its parent. When the block is the
-		 * only child of a header element, the header is the same height as the
-		 * block, so the block has nowhere to move. Give the header the block's
-		 * sticky position instead, with the same specificity as the block's own
-		 * selector.
+		 * A sticky block can only stick within its parent. A template part wrapper
+		 * has no height of its own, so when the block is its only child, the block
+		 * has nowhere to move. Give the template part the block's sticky position
+		 * instead, with the same specificity as the block's own selector. Template
+		 * parts don't support position, so there's no rule of their own to conflict
+		 * with.
 		 *
 		 * With viewport states, output a rule for each viewport range where the
 		 * block is sticky, rather than a default rule plus resets. A reset would
-		 * override a theme's own header position in ranges where the block isn't
-		 * sticky.
+		 * override a theme's own template part position in ranges where the block
+		 * isn't sticky.
 		 */
-		$header_selector  = ":where(header):has(> $selector:where(:only-child))";
-		$header_positions = array( '' => $base_position );
+		$template_part_selector  = ":where(.wp-block-template-part):has(> $selector:where(:only-child))";
+		$template_part_positions = array( '' => $base_position );
 
 		if ( ! empty( $viewport_positions ) ) {
-			$header_positions = array();
-			$media_queries    = WP_Theme_JSON_Gutenberg::get_viewport_media_queries(
+			$template_part_positions = array();
+			$media_queries           = WP_Theme_JSON_Gutenberg::get_viewport_media_queries(
 				$viewport_settings,
 				array( 'include_desktop' => true )
 			);
 			foreach ( $media_queries as $breakpoint => $media_query ) {
-				$header_positions[ $media_query ] = $viewport_positions[ $breakpoint ] ?? $base_position;
+				$template_part_positions[ $media_query ] = $viewport_positions[ $breakpoint ] ?? $base_position;
 			}
 		}
 
-		foreach ( $header_positions as $media_query => $header_position ) {
-			if ( ! is_array( $header_position ) || 'sticky' !== ( $header_position['type'] ?? null ) ) {
+		foreach ( $template_part_positions as $media_query => $template_part_position ) {
+			if ( ! is_array( $template_part_position ) || 'sticky' !== ( $template_part_position['type'] ?? null ) ) {
 				continue;
 			}
 
-			$header_styles = gutenberg_get_position_support_styles(
-				$header_selector,
-				$header_position,
+			$template_part_styles = gutenberg_get_position_support_styles(
+				$template_part_selector,
+				$template_part_position,
 				$allowed_position_types
 			);
 
-			foreach ( $header_styles as $rule ) {
+			foreach ( $template_part_styles as $rule ) {
 				$rule['rules_group'] = $media_query;
 				$position_styles[]   = $rule;
 			}

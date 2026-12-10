@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	getResponsivePositionCSS,
-	getStickyHeaderPositionCSS,
+	getStickyTemplatePartPositionCSS,
 } from '../position';
 
 const selector = '.wp-container-test.wp-container-test';
@@ -78,18 +78,18 @@ describe( 'getResponsivePositionCSS', () => {
 	} );
 } );
 
-describe( 'getStickyHeaderPositionCSS', () => {
-	// Matches a header whose only child is the block, or whose only other child
-	// is the block list appender.
-	const header =
-		':where(header):has(' +
+describe( 'getStickyTemplatePartPositionCSS', () => {
+	// Matches a template part whose only child is the block, or whose only other
+	// child is the block list appender.
+	const templatePart =
+		':where(.wp-block-template-part):has(' +
 		'> .wp-container-test.wp-container-test:where(:only-child),' +
 		'> .wp-container-test.wp-container-test:where(:first-child) + :where(.block-list-appender:last-child)' +
 		')';
 
-	it( 'gives the header the sticky position of its only child', () => {
+	it( 'gives the template part the sticky position of its only child', () => {
 		expect(
-			getStickyHeaderPositionCSS( {
+			getStickyTemplatePartPositionCSS( {
 				selector,
 				style: {
 					position: {
@@ -99,12 +99,12 @@ describe( 'getStickyHeaderPositionCSS', () => {
 				},
 				viewportSettings,
 			} )
-		).toBe( `${ header } {position: sticky;top: 0px;z-index: 10}` );
+		).toBe( `${ templatePart } {position: sticky;top: 0px;z-index: 10}` );
 	} );
 
-	it( 'does not output header CSS for a fixed position', () => {
+	it( 'does not output template part CSS for a fixed position', () => {
 		expect(
-			getStickyHeaderPositionCSS( {
+			getStickyTemplatePartPositionCSS( {
 				selector,
 				style: {
 					position: {
@@ -117,9 +117,9 @@ describe( 'getStickyHeaderPositionCSS', () => {
 		).toBe( '' );
 	} );
 
-	it( 'outputs header CSS only in viewport ranges where the block is sticky', () => {
+	it( 'outputs template part CSS only in viewport ranges where the block is sticky', () => {
 		expect(
-			getStickyHeaderPositionCSS( {
+			getStickyTemplatePartPositionCSS( {
 				selector,
 				style: {
 					position: {
@@ -140,14 +140,14 @@ describe( 'getStickyHeaderPositionCSS', () => {
 				viewportSettings,
 			} )
 		).toBe(
-			`@media (640px < width <= 960px){${ header } {position: sticky;top: 2rem;z-index: 10}}` +
-				`@media (width > 960px){${ header } {position: sticky;top: 0px;z-index: 10}}`
+			`@media (640px < width <= 960px){${ templatePart } {position: sticky;top: 2rem;z-index: 10}}` +
+				`@media (width > 960px){${ templatePart } {position: sticky;top: 0px;z-index: 10}}`
 		);
 	} );
 
-	it( 'outputs header CSS when only a viewport state is sticky', () => {
+	it( 'outputs template part CSS when only a viewport state is sticky', () => {
 		expect(
-			getStickyHeaderPositionCSS( {
+			getStickyTemplatePartPositionCSS( {
 				selector,
 				style: {
 					'@mobile': {
@@ -160,7 +160,7 @@ describe( 'getStickyHeaderPositionCSS', () => {
 				viewportSettings,
 			} )
 		).toBe(
-			`@media (width <= 640px){${ header } {position: sticky;top: 0px;z-index: 10}}`
+			`@media (width <= 640px){${ templatePart } {position: sticky;top: 0px;z-index: 10}}`
 		);
 	} );
 } );

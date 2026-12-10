@@ -171,14 +171,17 @@ export function getResponsivePositionCSS( {
 }
 
 /**
- * Get CSS that makes a header stick in place of its only child block.
+ * Get CSS that makes a template part stick in place of its only child block.
  *
- * A sticky block can only stick within its parent. When the block is the only
- * child of a header element, the header is the same height as the block, so
- * the block has nowhere to move. This gives the header the block's sticky
- * position instead, in each viewport range where the block resolves to sticky.
+ * A sticky block can only stick within its parent. A template part wrapper has
+ * no height of its own, so when the block is its only child, the block has
+ * nowhere to move. This gives the template part the block's sticky position
+ * instead, in each viewport range where the block resolves to sticky. Template
+ * parts don't support position, so there's no rule of their own to conflict
+ * with.
  *
- * The header selector has the same specificity as the block's own selector.
+ * The template part selector has the same specificity as the block's own
+ * selector.
  *
  * @param props                  Component props.
  * @param props.selector         Selector for the block.
@@ -186,15 +189,15 @@ export function getResponsivePositionCSS( {
  * @param props.viewportSettings Viewport breakpoint settings.
  * @return The generated CSS rules.
  */
-export function getStickyHeaderPositionCSS( {
+export function getStickyTemplatePartPositionCSS( {
 	selector,
 	style,
 	viewportSettings,
 }: ResponsivePositionCSSOptions ): string {
-	// The block list appender is shown after the inner blocks while the header
-	// block is selected, so also match when it's the only other child.
-	const headerSelector =
-		`:where(header):has(` +
+	// The block list appender is shown after the inner blocks while the template
+	// part block is selected, so also match when it's the only other child.
+	const templatePartSelector =
+		`:where(.wp-block-template-part):has(` +
 		`> ${ selector }:where(:only-child),` +
 		`> ${ selector }:where(:first-child) + :where(.block-list-appender:last-child)` +
 		`)`;
@@ -211,7 +214,7 @@ export function getStickyHeaderPositionCSS( {
 	const getStickyCSS = ( position?: PositionStyle ) =>
 		position?.type === 'sticky'
 			? getPositionCSS( {
-					selector: headerSelector,
+					selector: templatePartSelector,
 					style: { position },
 				} )
 			: '';
@@ -222,7 +225,7 @@ export function getStickyHeaderPositionCSS( {
 
 	// Output a rule for each viewport range where the block is sticky, rather
 	// than a default rule plus resets. A reset would override a theme's own
-	// header position in ranges where the block isn't sticky.
+	// template part position in ranges where the block isn't sticky.
 	const breakpoints = getViewportBreakpoints( viewportSettings );
 	const desktopBreakpoint = breakpoints.tablet ?? breakpoints.mobile;
 	const ranges = {
@@ -592,7 +595,7 @@ function useBlockProps( {
 				style,
 				viewportSettings,
 			} ),
-			getStickyHeaderPositionCSS( {
+			getStickyTemplatePartPositionCSS( {
 				selector: positionSelector,
 				style,
 				viewportSettings,
