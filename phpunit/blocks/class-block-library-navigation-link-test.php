@@ -19,6 +19,7 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 	private static $custom_draft;
 	private static $custom_post;
 	private static $custom_term;
+	private static $hyphenated_term;
 
 	private static $pages;
 	private static $terms;
@@ -41,6 +42,15 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 		// Custom taxonomy for links stored with kind "custom" and a taxonomy type.
 		register_taxonomy(
 			'gb_test_nav_tax',
+			'post',
+			array(
+				'public'             => true,
+				'publicly_queryable' => true,
+			)
+		);
+		// Hyphenated taxonomy slug, which the editor stores in `type` as "gbnav_genre".
+		register_taxonomy(
+			'gbnav-genre',
 			'post',
 			array(
 				'public'             => true,
@@ -140,6 +150,15 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 			)
 		);
 		self::$terms[]     = self::$custom_term;
+
+		self::$hyphenated_term = self::factory()->term->create_and_get(
+			array(
+				'taxonomy' => 'gbnav-genre',
+				'name'     => 'thrillers',
+				'slug'     => 'thrillers',
+			)
+		);
+		self::$terms[]         = self::$hyphenated_term;
 	}
 
 	public static function wpTearDownAfterClass() {
@@ -150,6 +169,7 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 			wp_delete_term( $term_to_delete->term_id, $term_to_delete->taxonomy );
 		}
 		unregister_taxonomy( 'gb_test_nav_tax' );
+		unregister_taxonomy( 'gbnav-genre' );
 		unregister_post_type( 'gb_test_nav_cpt' );
 	}
 
@@ -449,6 +469,26 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The editor replaces the first hyphen in a type with an underscore, so a link to a
+	 * term in the "gbnav-genre" taxonomy is stored with type "gbnav_genre". It is still
+	 * active on the matching term archive.
+	 */
+	public function test_current_menu_item_for_link_to_hyphenated_taxonomy() {
+		$this->go_to( get_term_link( self::$hyphenated_term ) );
+		$output = $this->render_nav_link(
+			array(
+				'label' => 'Thrillers',
+				'type'  => 'gbnav_genre',
+				'kind'  => 'custom',
+				'id'    => self::$hyphenated_term->term_id,
+				'url'   => get_term_link( self::$hyphenated_term ),
+			)
+		);
+		$this->assertStringContainsString( 'current-menu-item', $output );
+		$this->assertStringContainsString( 'aria-current="page"', $output );
+	}
+
+	/**
 	 * The editor stores kind "custom" for links to non-built-in types, such as a custom
 	 * taxonomy, while keeping the term id. The kind is inferred from type, so these links
 	 * are active on the matching term archive.
@@ -586,6 +626,25 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 				'kind'  => 'post-type',
 				'id'    => self::$category->term_id,
 				'url'   => get_permalink( self::$page->ID ),
+			)
+		);
+		$this->assertStringNotContainsString( 'current-menu-item', $output );
+		$this->assertStringNotContainsString( 'aria-current', $output );
+	}
+
+	/**
+	 * The editor stores the type of a taxonomy registered as "gbnav-genre" as "gbnav_genre".
+	 * The link must still be treated as a taxonomy link and not match a post with the same id.
+	 */
+	public function test_hyphenated_taxonomy_link_not_active_when_on_post_page_with_matching_id() {
+		$this->go_to( get_permalink( self::$post->ID ) );
+		$output = $this->render_nav_link(
+			array(
+				'label' => 'Thrillers',
+				'type'  => 'gbnav_genre',
+				'kind'  => 'custom',
+				'id'    => self::$post->ID,
+				'url'   => get_term_link( self::$hyphenated_term ),
 			)
 		);
 		$this->assertStringNotContainsString( 'current-menu-item', $output );

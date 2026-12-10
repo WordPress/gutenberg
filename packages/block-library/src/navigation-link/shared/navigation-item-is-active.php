@@ -31,7 +31,7 @@ function block_core_shared_navigation_item_is_active( $attributes ) {
 	 *
 	 * Backwards compatibility - why `kind` may be absent:
 	 * The JS editor only writes `kind` to the block attributes when it is a non-empty string
-	 * (`...( kind && { kind } )` in update-attributes.js). For built-in types such as
+	 * (`...( kind && { kind } )` in update-attributes.ts). For built-in types such as
 	 * "category" or "tag", older editor versions left `kind` unset. In those cases we fall
 	 * back to inspecting `type` via `taxonomy_exists()` to distinguish taxonomy links from
 	 * post-type links without relying on a stored `kind`.
@@ -45,14 +45,22 @@ function block_core_shared_navigation_item_is_active( $attributes ) {
 	 *
 	 * Backwards compatibility - the "tag" alias:
 	 * The JS editor normalises the WordPress taxonomy slug "post_tag" to "tag" before
-	 * storing it in the `type` attribute (see update-attributes.js). Map it back so that
+	 * storing it in the `type` attribute (see update-attributes.ts). Map it back so that
 	 * `taxonomy_exists()` can find the registered taxonomy correctly.
+	 *
+	 * Backwards compatibility - hyphenated type slugs:
+	 * The JS editor replaces the first hyphen in `type` with an underscore before storing it
+	 * (see update-attributes.ts), so a taxonomy registered as "book-genre" is stored as
+	 * "book_genre". If the stored slug is not a registered taxonomy, reverse that change and
+	 * check again, so these links are still recognised as taxonomy links.
 	 */
-	$stored_kind    = $attributes['kind'] ?? '';
-	$stored_type    = $attributes['type'] ?? '';
-	$resolved_type  = 'tag' === $stored_type ? 'post_tag' : $stored_type;
-	$kind_from_type = taxonomy_exists( $resolved_type ) ? 'taxonomy' : 'post-type';
-	$item_kind      = empty( $stored_kind ) || 'custom' === $stored_kind ? $kind_from_type : $stored_kind;
+	$stored_kind      = $attributes['kind'] ?? '';
+	$stored_type      = $attributes['type'] ?? '';
+	$resolved_type    = 'tag' === $stored_type ? 'post_tag' : $stored_type;
+	$hyphenated_type  = preg_replace( '/_/', '-', $resolved_type, 1 );
+	$is_taxonomy_type = taxonomy_exists( $resolved_type ) || taxonomy_exists( $hyphenated_type );
+	$kind_from_type   = $is_taxonomy_type ? 'taxonomy' : 'post-type';
+	$item_kind        = empty( $stored_kind ) || 'custom' === $stored_kind ? $kind_from_type : $stored_kind;
 	// Archive links match by URL (via is_post_type_archive()), not by entity ID, so skip ID matching.
 	$enable_id_match = 'post-type-archive' !== $item_kind;
 
