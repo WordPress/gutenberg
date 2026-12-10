@@ -1,5 +1,5 @@
 import { speak } from '@wordpress/a11y';
-import { Button, DateTimePicker } from '@wordpress/components';
+import { Button as WCButton, DateTimePicker } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import type { DataFormControlProps } from '@wordpress/dataviews';
@@ -196,7 +196,7 @@ export default function DateEdit( {
 			     reset, rather than disappearing under the focus that just
 			     activated it. */ }
 			{ ! isFilter && (
-				<Button
+				<WCButton
 					className={ styles.reset }
 					variant="secondary"
 					__next40pxDefaultSize
@@ -206,7 +206,7 @@ export default function DateEdit( {
 					aria-describedby={ note ? noteId : undefined }
 				>
 					{ __( 'Reset' ) }
-				</Button>
+				</WCButton>
 			) }
 			{ note && (
 				<Fieldset.Description id={ noteId }>

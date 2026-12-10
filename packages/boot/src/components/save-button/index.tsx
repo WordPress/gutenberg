@@ -11,7 +11,7 @@ import {
 	shortcutAriaLabel,
 } from '@wordpress/keycodes';
 import { check } from '@wordpress/icons';
-import { Button, Modal } from '@wordpress/components';
+import { Button as WCButton, Modal } from '@wordpress/components';
 import {
 	KeyboardShortcutDescription,
 	KeyboardShortcutDisplay,
@@ -105,7 +105,7 @@ export default function SaveButton() {
 				<Tooltip.Trigger
 					{ ...targetProps }
 					render={
-						<Button
+						<WCButton
 							variant="primary"
 							size="compact"
 							onClick={ () => setIsSaveViewOpened( true ) }

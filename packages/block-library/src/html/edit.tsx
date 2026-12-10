@@ -17,7 +17,7 @@ import {
 	ToolbarButton,
 	ToolbarGroup,
 	Placeholder,
-	Button,
+	Button as WCButton,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { Icon, code, html } from '@wordpress/icons';
@@ -128,13 +128,13 @@ export default function HTMLEdit( {
 						'Add custom HTML code and preview how it looks.'
 					) }
 				>
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ () => setIsModalOpen( true ) }
 					>
 						{ __( 'Edit HTML' ) }
-					</Button>
+					</WCButton>
 				</Placeholder>
 				{ isModalOpen && (
 					<HTMLEditModal
@@ -158,14 +158,14 @@ export default function HTMLEdit( {
 			</BlockControls>
 			<InspectorControls>
 				<VStack className="block-library-html__edit-code" expanded>
-					<Button
+					<WCButton
 						className="block-library-html__edit-code-button"
 						__next40pxDefaultSize
 						variant="secondary"
 						onClick={ () => setIsModalOpen( true ) }
 					>
 						{ __( 'Edit code' ) }
-					</Button>
+					</WCButton>
 				</VStack>
 			</InspectorControls>
 			<InnerContent clientId={ clientId } />
