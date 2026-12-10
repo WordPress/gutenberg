@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   The "Go to: Styles" command opens Styles with the Style Book shown ([#84815](https://github.com/WordPress/gutenberg/pull/84815)).
+
 ## 2.3.0 (2026-12-02)
 
 ## 2.2.0 (2026-11-18)

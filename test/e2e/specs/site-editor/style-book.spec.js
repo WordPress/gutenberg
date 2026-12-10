@@ -1,5 +1,9 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
+// Whether the run targets the extensible site editor (v2), whose sidebar
+// items are links rather than buttons.
+const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
+
 test.use( {
 	styleBook: async ( { page }, use ) => {
 		await use( new StyleBook( { page } ) );
@@ -220,6 +224,58 @@ test.describe( 'Style Book', () => {
 		await expect(
 			page.getByLabel( 'Search commands and settings' )
 		).toBeVisible();
+	} );
+} );
+
+test.describe( 'Style Book in Styles', () => {
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'emptytheme' );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
+	test( 'should open by default each time Styles is entered', async ( {
+		admin,
+		page,
+	} ) => {
+		const stylesItem = page.getByRole( isSiteEditorV2 ? 'link' : 'button', {
+			name: 'Styles',
+			exact: true,
+		} );
+		const styleBookToggle = page.getByRole( 'button', {
+			name: 'Style Book',
+		} );
+		const blockExamples = page
+			.frameLocator( '[name="style-book-canvas"]' )
+			.getByRole( 'grid', { name: 'Examples of blocks' } );
+
+		await admin.visitSiteEditor();
+		await stylesItem.click();
+
+		await expect( styleBookToggle ).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await expect( blockExamples ).toBeVisible();
+
+		// Turning the Style Book off shows the site.
+		await styleBookToggle.click();
+		await expect( styleBookToggle ).toHaveAttribute(
+			'aria-pressed',
+			'false'
+		);
+		await expect( blockExamples ).toBeHidden();
+
+		// Entering Styles again opens the Style Book again.
+		await admin.visitSiteEditor();
+		await stylesItem.click();
+		await expect( styleBookToggle ).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await expect( blockExamples ).toBeVisible();
 	} );
 } );
 
