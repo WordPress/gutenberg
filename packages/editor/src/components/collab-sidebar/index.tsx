@@ -29,6 +29,7 @@ import {
 	useNoteThreads,
 	usePickNote,
 } from './hooks';
+import { useLintItems } from '../document-annotations';
 import type { NoteId } from './utils/types';
 import PostTypeSupportCheck from '../post-type-support-check';
 import { CanvasMargin } from '../visual-editor/canvas-margin';
@@ -72,6 +73,9 @@ function NotesSidebar( {
 		}, [] );
 	const { getActiveComplementaryArea } = useSelect( interfaceStore );
 	const { notes, unresolvedNotes } = useNoteThreads( postId );
+	// Lint findings are derived from the block tree, not stored as comments,
+	// but they surface in the same tray as notes.
+	const lintItems = useLintItems();
 	const { onStart, onDiscard } = useNoteActions();
 	// Here rather than in `Notes`, which unmounts with its surface: a draft
 	// must be restored on block selection even while no note is shown.
@@ -91,7 +95,10 @@ function NotesSidebar( {
 
 	// Fallback to "All notes" sidebar on smaller viewports or a narrow canvas.
 	const showAllNotesSidebar =
-		notes.length > 0 || ! isLargeViewport || isAllNotesSidebarOpen;
+		notes.length > 0 ||
+		lintItems.length > 0 ||
+		! isLargeViewport ||
+		isAllNotesSidebarOpen;
 	const selectedThread = notes.find(
 		( thread ) => thread.id === selectedNoteId
 	);
@@ -100,7 +107,9 @@ function NotesSidebar( {
 		selectedNoteId !== undefined && selectedThread?.status !== 'approved';
 	const hasFloatingNotes =
 		isLargeViewport &&
-		( unresolvedNotes.length > 0 || canSelectedNoteFloat );
+		( unresolvedNotes.length > 0 ||
+			lintItems.length > 0 ||
+			canSelectedNoteFloat );
 	// "All notes" lists the same threads, so floating notes yield to it.
 	const showFloatingNotes =
 		hasFloatingNotes && ! areNotesHidden && ! isAllNotesSidebarOpen;
@@ -210,6 +219,7 @@ function NotesSidebar( {
 							notes={ notes }
 							sidebarRef={ sidebarRef }
 							filters={ filters }
+							lintItems={ lintItems }
 						/>
 					</NoteDraftsContext.Provider>
 				</PluginSidebar>
@@ -228,6 +238,7 @@ function NotesSidebar( {
 								notes={ unresolvedNotes }
 								sidebarRef={ sidebarRef }
 								isFloating
+								lintItems={ lintItems }
 							/>
 						</NoteDraftsContext.Provider>
 					</div>

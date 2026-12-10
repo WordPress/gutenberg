@@ -45,10 +45,18 @@ export function getThreadLayout( {
 			( blockRects[ b.id ]?.top ?? Number.MAX_VALUE )
 	);
 
-	const anchorIndex = Math.max(
-		0,
-		orderedThreads.findIndex( ( thread ) => thread.id === selectedNoteId )
+	// The selected thread anchors the sweep, falling back to the first thread
+	// with a rect. An unmeasurable anchor — a thread whose block has left the
+	// canvas, or one not measured yet — would otherwise collapse the whole
+	// board and hide every thread that *is* measurable.
+	let anchorIndex = orderedThreads.findIndex(
+		( thread ) => thread.id === selectedNoteId
 	);
+	if ( anchorIndex < 0 || ! blockRects[ orderedThreads[ anchorIndex ].id ] ) {
+		anchorIndex = orderedThreads.findIndex(
+			( thread ) => !! blockRects[ thread.id ]
+		);
+	}
 
 	const anchorThread = orderedThreads[ anchorIndex ];
 	const anchorRect = anchorThread && blockRects[ anchorThread.id ];
