@@ -7,6 +7,7 @@ import {
 } from '@wordpress/ui';
 import type { WidgetType } from '@wordpress/widget-primitives';
 import { useWidgetSettingsToggle } from './use-widget-settings-toggle';
+import { splitWidgetAttributes } from '../../utils/split-widget-attributes';
 import type { DashboardWidget } from '../../types';
 
 export interface WidgetSettingsTriggerProps {
@@ -27,7 +28,7 @@ export interface WidgetSettingsTriggerProps {
  * `WidgetSettings` at the root reacts to it. Clicking the control of the
  * instance whose settings surface is already open closes it. Returns `null`
  * when no attribute needs that surface (none, or all already promoted to the
- * prominent one), so chrome can mount it unconditionally.
+ * header), so chrome can mount it unconditionally.
  *
  * @param {WidgetSettingsTriggerProps} props Component props.
  */
@@ -38,12 +39,9 @@ export function WidgetSettingsTrigger( {
 	const { toggle } = useWidgetSettingsToggle( widget );
 
 	// Surface the settings UI only when there are attributes not already
-	// promoted inline; if every attribute is high-relevance, a second
-	// surface would just repeat the prominent one.
-	const hasNonPromotedAttributes = widgetType.attributes?.some(
-		( attribute ) => attribute.relevance !== 'high'
-	);
-	if ( ! hasNonPromotedAttributes ) {
+	// promoted to the header; if every attribute is high or medium
+	// relevance, a second surface would just repeat the header's.
+	if ( ! splitWidgetAttributes( widgetType ).hasSettingsOnly ) {
 		return null;
 	}
 
