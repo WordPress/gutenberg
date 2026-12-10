@@ -375,6 +375,55 @@ describe( 'Item.ReorderHandle drag', () => {
 			.toBe( false );
 	} );
 
+	it( 'slides on from where the rows are, when a move from the menu interrupts another', async () => {
+		// Slow, steady slides, so that the second move comes mid-slide.
+		const style = document.createElement( 'style' );
+		style.textContent = `ul[aria-label="Fields"] {
+			--_wp-ui-item-reorder-duration: 3000ms;
+			--_wp-ui-item-reorder-easing: linear;
+		}`;
+		document.head.append( style );
+
+		try {
+			await render( <SortableFields /> );
+			const items = screen.getAllByRole( 'listitem' );
+
+			async function moveFromMenu( handleName: string, move: string ) {
+				const handle = centerOf(
+					screen.getByRole( 'button', { name: handleName } )
+				);
+				await mouse( 'mousePressed', handle.x, handle.y );
+				await mouse( 'mouseReleased', handle.x, handle.y );
+				const item = centerOf(
+					await screen.findByRole( 'menuitem', { name: move } )
+				);
+				const before = items.map(
+					( element ) => element.getBoundingClientRect().top
+				);
+				await mouse( 'mousePressed', item.x, item.y );
+				await mouse( 'mouseReleased', item.x, item.y );
+				await nextFrames();
+				return before;
+			}
+
+			await moveFromMenu( 'Reorder Author', 'Move to top' );
+			await new Promise( ( resolve ) => setTimeout( resolve, 500 ) );
+			// Title, which is still sliding down, moves on down.
+			const before = await moveFromMenu( 'Reorder Title', 'Move down' );
+
+			expect( rowLabels() ).toEqual( [ 'Author', 'Date', 'Title' ] );
+			items.forEach( ( element, index ) => {
+				expect(
+					Math.abs(
+						element.getBoundingClientRect().top - before[ index ]
+					)
+				).toBeLessThan( 3 );
+			} );
+		} finally {
+			style.remove();
+		}
+	} );
+
 	it( 'slides the rows while the menu closes, without a ResizeObserver error', async () => {
 		// A short viewport, where the menu of a low row is limited in
 		// height. A menu that followed its moving handle while it closed

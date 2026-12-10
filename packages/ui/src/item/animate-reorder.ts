@@ -110,6 +110,11 @@ export function prepareReorderAnimation( list: HTMLElement ) {
 						.getPropertyValue( '--_wp-ui-item-reorder-easing' )
 						.trim() || 'ease';
 
+				// Slides still running from an earlier move would offset the
+				// new places. The new slides start from where the rows were
+				// shown, so they carry on from there.
+				settleItems( items );
+
 				const animations: Animation[] = [];
 				for ( const [ item, top ] of tops ) {
 					const shift = top - item.getBoundingClientRect().top;
