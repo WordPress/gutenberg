@@ -3,7 +3,9 @@ import apiFetch from '@wordpress/api-fetch';
 import wpTemplate from '../wp_template';
 import type { TemplateWithStatus } from '../wp_template/set-templates-active';
 
-vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
+vi.mock( import( '@wordpress/api-fetch' ), () => ( {
+	default: vi.fn() as any,
+} ) );
 
 const template = (
 	overrides: Partial< TemplateWithStatus > = {}

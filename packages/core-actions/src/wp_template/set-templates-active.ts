@@ -1,7 +1,7 @@
 import apiFetch from '@wordpress/api-fetch';
 import { store as coreStore } from '@wordpress/core-data';
 import type { DataRegistry } from '@wordpress/data';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { getItemTitle } from '../shared/utils';
 import type { CoreDataError, Template } from '../shared/types';
@@ -149,12 +149,20 @@ export async function setTemplatesActive(
 		message = isActive
 			? sprintf(
 					// translators: %d: The number of templates.
-					__( '%d templates activated.' ),
+					_n(
+						'%d template activated.',
+						'%d templates activated.',
+						templates.length
+					),
 					templates.length
 				)
 			: sprintf(
 					// translators: %d: The number of templates.
-					__( '%d templates deactivated.' ),
+					_n(
+						'%d template deactivated.',
+						'%d templates deactivated.',
+						templates.length
+					),
 					templates.length
 				);
 	}
