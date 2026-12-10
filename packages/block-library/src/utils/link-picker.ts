@@ -193,6 +193,7 @@ export interface Badge {
  * @param options.entityStatus      Entity status (publish, draft, etc.)
  * @param options.hasBinding        Whether link has entity binding
  * @param options.isEntityAvailable Whether bound entity exists
+ * @param options.isEntityHomepage  Whether bound entity is the front page (undefined: the URL decides)
  * @return Array of badge objects with label and `@wordpress/ui` `Badge` intent
  */
 export function computeBadges( {
@@ -203,6 +204,7 @@ export function computeBadges( {
 	entityStatus,
 	hasBinding,
 	isEntityAvailable,
+	isEntityHomepage,
 }: {
 	url?: string | null;
 	homeUrl?: string;
@@ -211,6 +213,7 @@ export function computeBadges( {
 	entityStatus?: string;
 	hasBinding?: boolean;
 	isEntityAvailable?: boolean;
+	isEntityHomepage?: boolean;
 } ): Badge[] {
 	const badges: Badge[] = [];
 	// Kind badge
@@ -227,7 +230,7 @@ export function computeBadges( {
 				label: __( 'Internal link' ),
 				intent: 'none',
 			} );
-		} else if ( isHomepage( url, homeUrl ) ) {
+		} else if ( isEntityHomepage ?? isHomepage( url, homeUrl ) ) {
 			badges.push( {
 				label: __( 'Homepage' ),
 				intent: 'none',
@@ -280,6 +283,7 @@ export function computeBadges( {
  * expose `title` as a `{ raw, rendered }` object; terms use a plain `name`.
  */
 export interface LinkPreviewEntityRecord {
+	id?: number | string | null;
 	title?: string | { raw?: string; rendered?: string };
 	name?: string;
 	status?: string;
@@ -344,6 +348,23 @@ export function useLinkPreview( {
 		)?.home;
 	}, [] );
 
+	// The page set as the static front page, if there is one.
+	const frontPageId = useSelect( ( select ) => {
+		const site = select( coreDataStore ).getEntityRecord< {
+			show_on_front?: string;
+			page_on_front?: number;
+		} >( 'root', '__unstableBase' );
+		return site?.show_on_front === 'page' ? site.page_on_front : undefined;
+	}, [] );
+
+	// A link bound to an entity is the homepage only when that entity is the
+	// front page. Its URL can't tell: a draft's plain permalink, such as
+	// `/?page_id=123`, has the same path as the site root.
+	const isEntityHomepage =
+		hasBinding && entityRecord?.id
+			? type === 'page' && Number( entityRecord.id ) === frontPageId
+			: undefined;
+
 	const title = getEntityTitle( entityRecord );
 
 	// Fetch rich URL data if we don't have a title. Internal links should have passed a title.
@@ -388,6 +409,7 @@ export function useLinkPreview( {
 		homeUrl,
 		type,
 		isExternal,
+		isEntityHomepage,
 		entityStatus: entityRecord?.status,
 		hasBinding,
 		isEntityAvailable,
