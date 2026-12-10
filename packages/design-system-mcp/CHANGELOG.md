@@ -4,7 +4,7 @@
 
 ### New Features
 
--   `get_component_details` now includes the guides for migrating to the component from a legacy component, such as the `ToggleControl` migration guide in the `SwitchControl` details.
+-   `get_component_details` now includes the guides for migrating to the component from a legacy component, such as the `ToggleControl` migration guide in the `SwitchControl` details ([#88422](https://github.com/WordPress/gutenberg/pull/88422)).
 
 ### Bug Fixes
 
