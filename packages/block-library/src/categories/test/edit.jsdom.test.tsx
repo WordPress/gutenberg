@@ -4,7 +4,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEntityRecords } from '@wordpress/core-data';
 import { SlotFillProvider } from '@wordpress/components';
-import { InspectorControls } from '@wordpress/block-editor';
+import { BlockControls, InspectorControls } from '@wordpress/block-editor';
 import { Status } from '../../../../core-data/src/hooks/constants';
 import {
 	BlockEditContextProvider,
@@ -56,6 +56,8 @@ const defaultAttributes = {
 	showEmpty: false,
 	label: '',
 	showLabel: true,
+	ordered: false,
+	type: undefined as string | undefined,
 };
 
 let CategoriesEdit: ComponentType< {
@@ -73,10 +75,16 @@ function Edit( {
 	taxonomy = 'category',
 	showHierarchy = false,
 	showOnlyTopLevel = false,
+	ordered = false,
+	type,
+	setAttributes = vi.fn(),
 }: {
 	taxonomy?: string;
 	showHierarchy?: boolean;
 	showOnlyTopLevel?: boolean;
+	ordered?: boolean;
+	type?: string;
+	setAttributes?: ( attributes: Partial< typeof defaultAttributes > ) => void;
 } ) {
 	return (
 		<SlotFillProvider>
@@ -93,11 +101,14 @@ function Edit( {
 						taxonomy,
 						showHierarchy,
 						showOnlyTopLevel,
+						ordered,
+						type,
 					} }
 					className=""
-					setAttributes={ vi.fn() }
+					setAttributes={ setAttributes }
 					clientId="categories-test"
 				/>
+				<BlockControls.Slot group="block" />
 				<InspectorControls.Slot />
 			</BlockEditContextProvider>
 		</SlotFillProvider>
@@ -281,5 +292,70 @@ describe( 'Categories taxonomy setting', () => {
 		expect(
 			screen.queryByRole( 'link', { name: 'Child' } )
 		).not.toBeInTheDocument();
+	} );
+} );
+
+describe( 'Categories list type', () => {
+	const listTerms = [
+		{ id: 1, name: 'First', parent: 0, link: '#first', count: 1 },
+		{ id: 2, name: 'Second', parent: 0, link: '#second', count: 1 },
+	];
+
+	beforeAll( async () => {
+		const { default: EditComponent } = await vi.importActual< {
+			default: typeof CategoriesEdit;
+		} >( '../edit' );
+		CategoriesEdit = EditComponent;
+	} );
+
+	beforeEach( () => {
+		vi.mocked( useEntityRecords ).mockImplementation( ( kind ) => {
+			const records = kind === 'root' ? [ publicTaxonomy ] : listTerms;
+			return {
+				records,
+				isResolving: false,
+				hasStarted: true,
+				hasResolved: true,
+				status: Status.Success,
+				totalItems: records.length,
+				totalPages: 1,
+			};
+		} );
+	} );
+
+	test( 'renders an unordered list without the List style setting by default', () => {
+		render( <Edit /> );
+
+		expect( screen.getByRole( 'list' ).tagName ).toBe( 'UL' );
+		expect(
+			screen.getByRole( 'button', { name: 'Unordered' } )
+		).toHaveAttribute( 'aria-pressed', 'true' );
+		expect(
+			screen.queryByRole( 'combobox', { name: 'List style' } )
+		).not.toBeInTheDocument();
+	} );
+
+	test( 'switches to an ordered list from the block toolbar', async () => {
+		const user = userEvent.setup();
+		const setAttributes = vi.fn();
+		render( <Edit setAttributes={ setAttributes } /> );
+
+		await user.click( screen.getByRole( 'button', { name: 'Ordered' } ) );
+
+		expect( setAttributes ).toHaveBeenCalledWith( { ordered: true } );
+	} );
+
+	test( 'renders an ordered list with the List style setting', () => {
+		render( <Edit ordered type="upper-roman" /> );
+
+		const list = screen.getByRole( 'list' );
+		expect( list.tagName ).toBe( 'OL' );
+		expect( list ).toHaveStyle( { listStyleType: 'upper-roman' } );
+		expect(
+			screen.getByRole( 'button', { name: 'Ordered' } )
+		).toHaveAttribute( 'aria-pressed', 'true' );
+		expect(
+			screen.getByRole( 'combobox', { name: 'List style' } )
+		).toHaveTextContent( 'Uppercase Roman numerals' );
 	} );
 } );

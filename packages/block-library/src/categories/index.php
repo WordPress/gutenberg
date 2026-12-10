@@ -61,7 +61,7 @@ function render_block_core_categories( $attributes, $content, $block ) {
 		$label_text     = ! empty( $attributes['label'] ) ? wp_kses_post( $attributes['label'] ) : $default_label;
 		$wrapper_markup = '<div %1$s><label class="wp-block-categories__label' . $show_label . '" for="' . esc_attr( $id ) . '">%3$s</label>%2$s</div>';
 		$items_markup   = wp_dropdown_categories( $args );
-		$type           = 'dropdown';
+		$display_type   = 'dropdown';
 
 		if ( ! is_admin() ) {
 			// Inject the dropdown script immediately after the select dropdown.
@@ -75,11 +75,23 @@ function render_block_core_categories( $attributes, $content, $block ) {
 	} else {
 		$args['show_option_none'] = $taxonomy->labels->no_terms;
 
-		$list_tag       = empty( $attributes['ordered'] ) ? 'ul' : 'ol';
-		$label_text     = '';
+		$label_text   = '';
+		$items_markup = wp_list_categories( $args );
+		$display_type = 'list';
+
+		/*
+		 * With no terms, the list holds only the "no terms" message, which
+		 * shouldn't be numbered, so it stays an unordered list.
+		 */
+		$has_no_terms = ( new WP_HTML_Tag_Processor( $items_markup ) )->next_tag(
+			array(
+				'tag_name'   => 'li',
+				'class_name' => 'cat-item-none',
+			)
+		);
+
+		$list_tag       = empty( $attributes['ordered'] ) || $has_no_terms ? 'ul' : 'ol';
 		$wrapper_markup = '<' . $list_tag . ' %1$s>%2$s</' . $list_tag . '>';
-		$items_markup   = wp_list_categories( $args );
-		$type           = 'list';
 
 		// Like the List block, only ordered lists take a numbering style, and decimal is the browser default.
 		if ( 'ol' === $list_tag ) {
@@ -95,7 +107,7 @@ function render_block_core_categories( $attributes, $content, $block ) {
 		}
 	}
 
-	$attribute_array = array( 'class' => "wp-block-categories-{$type} wp-block-categories-taxonomy-{$attributes['taxonomy']}" );
+	$attribute_array = array( 'class' => "wp-block-categories-{$display_type} wp-block-categories-taxonomy-{$attributes['taxonomy']}" );
 	if ( in_array( $list_style_type, array( 'upper-alpha', 'lower-alpha', 'upper-roman', 'lower-roman' ), true ) ) {
 		$attribute_array['style'] = "list-style-type: {$list_style_type}";
 	}

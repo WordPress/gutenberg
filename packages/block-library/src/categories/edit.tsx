@@ -218,8 +218,7 @@ export default function CategoriesEdit( {
 		className,
 		`wp-block-categories-taxonomy-${ taxonomySlug }`,
 		{
-			'wp-block-categories-list':
-				!! categories?.length && ! displayAsDropdown && ! isResolving,
+			'wp-block-categories-list': isList,
 			'wp-block-categories-dropdown':
 				!! categories?.length && displayAsDropdown && ! isResolving,
 		}
