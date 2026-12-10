@@ -1,26 +1,45 @@
 import { mergeProps, useRender } from '@base-ui/react';
 import clsx from 'clsx';
-import { forwardRef } from '@wordpress/element';
+import { forwardRef, useMemo, useRef } from '@wordpress/element';
 import fullBleedStyles from '../utils/css/full-bleed.module.css';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
 import resetStyles from '../utils/css/resets.module.css';
 import styles from './style.module.css';
 import { GroupContext } from './context';
+import type { SortableContextValue } from './context';
 import type { GroupProps } from './types';
 
 /**
  * A list of rows: any mix of `Item.LinkRow`, `Item.ButtonRow` and
  * `Item.ContentRow`. Name it with `aria-label` or `aria-labelledby`.
+ *
+ * With `onReorder`, users can sort the rows with the `Item.ReorderHandle`
+ * of each row.
  */
 export const Group = forwardRef< HTMLUListElement, GroupProps >(
 	function ItemGroup(
-		{ density = 'default', render, variant = 'joined', ...restProps },
+		{
+			density = 'default',
+			onReorder,
+			render,
+			variant = 'joined',
+			...restProps
+		},
 		ref
 	) {
+		const listRef = useRef< HTMLUListElement >( null );
+
+		const group = useMemo( () => {
+			const sortable: SortableContextValue | null = onReorder
+				? { listRef, density, onReorder }
+				: null;
+			return { variant, sortable };
+		}, [ variant, density, onReorder ] );
+
 		const element = useRender( {
 			defaultTagName: 'ul',
 			render,
-			ref,
+			ref: [ ref, listRef ],
 			props: mergeProps< 'ul' >(
 				{
 					// Safari drops list semantics when the markers are
@@ -42,7 +61,7 @@ export const Group = forwardRef< HTMLUListElement, GroupProps >(
 		} );
 
 		return (
-			<GroupContext.Provider value={ variant }>
+			<GroupContext.Provider value={ group }>
 				{ element }
 			</GroupContext.Provider>
 		);

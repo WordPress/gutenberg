@@ -18,6 +18,22 @@ export type Density = 'default' | 'compact';
  */
 export type GroupVariant = 'joined' | 'detached';
 
+/**
+ * A move of one row to a new position, both counted from 0 among the rows
+ * of the group.
+ */
+export interface ReorderDetails {
+	/**
+	 * The position of the row before the move.
+	 */
+	fromIndex: number;
+
+	/**
+	 * The position of the row after the move.
+	 */
+	toIndex: number;
+}
+
 export interface GroupProps extends ComponentProps< 'ul' > {
 	/**
 	 * Any mix of `Item.LinkRow`, `Item.ButtonRow` and `Item.ContentRow`.
@@ -42,6 +58,14 @@ export interface GroupProps extends ComponentProps< 'ul' > {
 	 * @default "default"
 	 */
 	density?: Density;
+
+	/**
+	 * Makes the rows sortable. Called when users move a row with the
+	 * `Item.ReorderHandle` of the row, by dragging it or from its menu.
+	 * Update the order of the rows in the same update, and give each row a
+	 * stable `key`, so that focus stays on the handle of the moved row.
+	 */
+	onReorder?: ( details: ReorderDetails ) => void;
 }
 
 interface StandaloneRowProps {
@@ -139,8 +163,8 @@ export interface ButtonRowProps
 export interface ContentRowProps
 	extends ComponentProps< 'div' >, StandaloneRowProps {
 	/**
-	 * The parts of the row. Only the controls in `Item.Actions` are
-	 * interactive.
+	 * The parts of the row. Only the controls in `Item.Actions`, and the
+	 * `Item.ReorderHandle` in a sortable group, are interactive.
 	 */
 	children?: ReactNode;
 }
@@ -188,4 +212,15 @@ export interface ActionsProps extends ComponentProps< 'div' > {
 	 * add its label. Start that name with the visible text of the control.
 	 */
 	children?: ReactNode;
+}
+
+export interface ReorderHandleProps extends Omit<
+	ComponentProps< 'button' >,
+	'render'
+> {
+	/**
+	 * The accessible name of the handle, which includes its row, such as
+	 * "Reorder Title". It also labels the tooltip.
+	 */
+	label: string;
 }

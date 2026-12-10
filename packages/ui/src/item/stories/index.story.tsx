@@ -6,14 +6,19 @@ import {
 	comment,
 	download,
 	envelope,
+	home,
 	image,
 	lock,
 	moreVertical,
+	page,
 	payment,
 	people,
 	post,
 	reset,
+	seen,
+	unseen,
 } from '@wordpress/icons';
+import { useState } from '@wordpress/element';
 import { Badge } from '../../badge';
 import { Button } from '../../button';
 import * as Card from '../../card';
@@ -39,6 +44,7 @@ const meta: Meta< typeof Item.Group > = {
 		'Item.Description': Item.Description,
 		'Item.Meta': Item.Meta,
 		'Item.Actions': Item.Actions,
+		'Item.ReorderHandle': Item.ReorderHandle,
 	},
 	parameters: {
 		componentStatus: {
@@ -413,5 +419,126 @@ export const Standalone: StoryObj< typeof Item.LinkRow > = {
 	),
 	args: {
 		href: '#export',
+	},
+};
+
+/**
+ * Moves an entry of a list to a new position, as `onReorder` reports it.
+ *
+ * @param list      The list to reorder.
+ * @param fromIndex The position of the entry before the move.
+ * @param toIndex   The position of the entry after the move.
+ */
+function moveEntry< T >( list: T[], fromIndex: number, toIndex: number ) {
+	const next = [ ...list ];
+	const [ moved ] = next.splice( fromIndex, 1 );
+	next.splice( toIndex, 0, moved );
+	return next;
+}
+
+/**
+ * Rows that users sort. With `onReorder`, the group reports each move, and
+ * the `Item.ReorderHandle` of a row moves it: drag the handle, or press it
+ * for a menu that moves the row up, down, to the top or to the bottom.
+ * Update the order in `onReorder`, and give each row a stable `key`.
+ */
+export const Sortable: Story = {
+	render: function Render( args ) {
+		const [ fields, setFields ] = useState( [
+			{ id: 'title', label: 'Title', visible: true },
+			{ id: 'author', label: 'Author', visible: true },
+			{ id: 'date', label: 'Date', visible: true },
+			{ id: 'status', label: 'Status', visible: false },
+			{ id: 'categories', label: 'Categories', visible: false },
+		] );
+
+		return (
+			<Item.Group
+				{ ...args }
+				onReorder={ ( { fromIndex, toIndex } ) =>
+					setFields( ( current ) =>
+						moveEntry( current, fromIndex, toIndex )
+					)
+				}
+			>
+				{ fields.map( ( field ) => (
+					<Item.ContentRow key={ field.id }>
+						<Item.ReorderHandle
+							label={ `Reorder ${ field.label }` }
+						/>
+						<Item.Label>{ field.label }</Item.Label>
+						<Item.Actions>
+							<IconButton
+								label={ `${
+									field.visible ? 'Hide' : 'Show'
+								} ${ field.label }` }
+								icon={ field.visible ? seen : unseen }
+								variant="minimal"
+								tone="neutral"
+								size="small"
+								onClick={ () =>
+									setFields( ( current ) =>
+										current.map( ( entry ) =>
+											entry.id === field.id
+												? {
+														...entry,
+														visible:
+															! entry.visible,
+													}
+												: entry
+										)
+									)
+								}
+							/>
+						</Item.Actions>
+					</Item.ContentRow>
+				) ) }
+			</Item.Group>
+		);
+	},
+	args: {
+		'aria-label': 'Fields',
+		density: 'compact',
+	},
+};
+
+/**
+ * The handle also sorts link and button rows. It sits above the link of
+ * the row, so a drag from the handle never follows the link.
+ */
+export const SortableLinkRows: Story = {
+	render: function Render( args ) {
+		const [ pages, setPages ] = useState( [
+			{ id: 'home', label: 'Home', icon: home },
+			{ id: 'about', label: 'About', icon: page },
+			{ id: 'blog', label: 'Blog', icon: post },
+			{ id: 'contact', label: 'Contact', icon: envelope },
+		] );
+
+		return (
+			<Item.Group
+				{ ...args }
+				onReorder={ ( { fromIndex, toIndex } ) =>
+					setPages( ( current ) =>
+						moveEntry( current, fromIndex, toIndex )
+					)
+				}
+			>
+				{ pages.map( ( entry ) => (
+					<Item.LinkRow href={ `#${ entry.id }` } key={ entry.id }>
+						<Item.ReorderHandle
+							label={ `Reorder ${ entry.label }` }
+						/>
+						<Item.Visual>
+							<Icon icon={ entry.icon } />
+						</Item.Visual>
+						<Item.Label>{ entry.label }</Item.Label>
+					</Item.LinkRow>
+				) ) }
+			</Item.Group>
+		);
+	},
+	args: {
+		'aria-label': 'Menu items',
 	},
 };

@@ -23,6 +23,13 @@
 		}
 
 		.group {
+			/*
+			 * How rows move when they are sorted: while a row is dragged,
+			 * and when a moved row glides into its place, from script.
+			 */
+			--_wp-ui-item-reorder-duration: var(--wpds-motion-duration-md);
+			--_wp-ui-item-reorder-easing: var(--wpds-motion-easing-balanced);
+
 			display: flex;
 			flex-direction: column;
 		}
@@ -53,7 +60,9 @@
 
 		/*
 		 * Two rows: the label, and the description under it. The other
-		 * parts span both rows and center in them.
+		 * parts span both rows and center in them. The columns, from the
+		 * start: the reorder handle, the visual, the label and the
+		 * description, the meta, and the chevron or the actions.
 		 *
 		 * No column gap: an absent part would otherwise leave the space of
 		 * the track it did not fill. The parts carry their own spacing.
@@ -78,7 +87,7 @@
 			 * a narrow row it can take up to 10ch, so that a short value,
 			 * such as a badge or a color, stays on one line.
 			 */
-			grid-template-columns: auto minmax(0, 1fr) fit-content(max(25%, 10ch)) auto;
+			grid-template-columns: auto auto minmax(0, 1fr) fit-content(max(25%, 10ch)) auto;
 			align-items: center;
 			padding-block: var(--_wp-ui-item-padding-block);
 			padding-inline: var(--_wp-ui-item-padding-inline);
@@ -161,10 +170,11 @@
 
 		/*
 		 * The row is tinted while it is hovered, and while the popup it
-		 * opens is open. It drops its tint while a control in `.actions` is
-		 * hovered, so that the hover style of that control stays visible.
+		 * opens is open. It drops its tint while a control in `.actions`, or
+		 * the reorder handle, is hovered, so that the hover style of that
+		 * control stays visible.
 		 */
-		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))),
+		.is-activatable:hover:not(:has(> :is(.actions, .handle):hover)):not(:has(> .surface:is([data-disabled], :disabled))),
 		.is-activatable:has(> .surface[data-popup-open]) {
 			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
 
@@ -189,6 +199,15 @@
 			z-index: 0;
 		}
 
+		/* Above the link or button of the row, as the actions are. */
+		.handle {
+			position: relative;
+			z-index: 2;
+			grid-column: 1;
+			grid-row: 1 / span 2;
+			margin-inline-end: var(--_wp-ui-item-gap);
+		}
+
 		/* A long word, file name or URL wraps; it does not run under the actions. */
 		.label,
 		.description,
@@ -204,7 +223,7 @@
 		.visual {
 			--_gcd-span-display: inline-flex;
 
-			grid-column: 1;
+			grid-column: 2;
 			grid-row: 1 / span 2;
 			display: inline-flex;
 			/* The value that the span defense gives it in an admin tree item. */
@@ -219,7 +238,7 @@
 			--_gcd-span-font-size: var(--_wp-ui-text-font-size);
 			--_gcd-span-line-height: var(--_wp-ui-text-line-height);
 
-			grid-column: 2;
+			grid-column: 3;
 			grid-row: 1;
 		}
 
@@ -239,13 +258,13 @@
 			color: var(--wpds-color-foreground-interactive-neutral-weak);
 		}
 
-		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.visual, .description, .chevron),
+		.is-activatable:hover:not(:has(> :is(.actions, .handle):hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.visual, .description, .chevron),
 		.is-activatable:has(> .surface[data-popup-open]) > :is(.visual, .description, .chevron) {
 			color: var(--wpds-color-foreground-interactive-neutral-weak-active);
 		}
 
 		/* Not in forced colors, where the label of a link keeps `LinkText`. */
-		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.label, .meta),
+		.is-activatable:hover:not(:has(> :is(.actions, .handle):hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.label, .meta),
 		.is-activatable:has(> .surface[data-popup-open]) > :is(.label, .meta) {
 			@media not (forced-colors: active) {
 				color: var(--wpds-color-foreground-interactive-neutral-active);
@@ -297,7 +316,7 @@
 		 * defense both reset margins.
 		 */
 		.description {
-			grid-column: 2;
+			grid-column: 3;
 			grid-row: 2;
 			align-self: start;
 			padding-block-start: var(--wpds-dimension-gap-xs);
@@ -305,7 +324,7 @@
 		}
 
 		.meta {
-			grid-column: 3;
+			grid-column: 4;
 			grid-row: 1 / span 2;
 			display: flex;
 			flex-wrap: wrap;
@@ -325,7 +344,7 @@
 			 * leave alone by default.
 			 */
 			forced-color-adjust: auto;
-			grid-column: 4;
+			grid-column: 5;
 			grid-row: 1 / span 2;
 			margin-inline-start: var(--_wp-ui-item-gap);
 			color: var(--wpds-color-foreground-content-neutral-weak);
@@ -348,7 +367,7 @@
 		.actions {
 			position: relative;
 			z-index: 2;
-			grid-column: 4;
+			grid-column: 5;
 			grid-row: 1 / span 2;
 			display: flex;
 			align-items: center;
@@ -360,6 +379,40 @@
 
 		.actions > * {
 			pointer-events: auto;
+		}
+
+		/*
+		 * While a row is dragged, the other rows slide to make room. Their
+		 * transforms are set on the list items, and are removed without a
+		 * transition on the drop, when the rows take their new order. The
+		 * dropped row then glides into its place, from script.
+		 */
+		.group[data-sorting] {
+			user-select: none;
+		}
+
+		.group[data-sorting] > .listitem:not([data-lifted]) {
+			@media not (prefers-reduced-motion) {
+				transition: transform var(--_wp-ui-item-reorder-duration) var(--_wp-ui-item-reorder-easing);
+			}
+		}
+
+		/*
+		 * The moved row floats above the others, with a surface of its own:
+		 * while it is dragged, and until it lands after a drop or a move
+		 * from the menu. Rows it passes slide under it.
+		 */
+		.listitem[data-lifted] {
+			position: relative;
+			z-index: 1;
+			border-radius: var(--_wp-ui-item-radius);
+			background-color: var(--wpds-color-background-surface-neutral-strong);
+			box-shadow: var(--wpds-shadow-outer-md);
+
+			/* Forced colors remove the shadow, so an outline marks the edge. */
+			@media (forced-colors: active) {
+				outline: var(--wpds-border-width-xs) solid CanvasText;
+			}
 		}
 	}
 
@@ -385,6 +438,20 @@
 		 */
 		.surface:focus {
 			outline-offset: calc(-1 * var(--wpds-border-width-focus));
+		}
+
+		/*
+		 * The handle is an `IconButton`, which sets its own cursor in the
+		 * `components` layer. A drag on touch moves the row, not the page.
+		 */
+		.handle {
+			cursor: grab;
+			touch-action: none;
+		}
+
+		.group[data-sorting],
+		.group[data-sorting] .handle {
+			cursor: grabbing;
 		}
 	}
 }

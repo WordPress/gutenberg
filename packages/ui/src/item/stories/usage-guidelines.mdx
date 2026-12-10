@@ -24,7 +24,7 @@ A link or button row takes its name from `Item.Label`, unless you pass `aria-lab
 ## Keep the parts static, and put controls in `Item.Actions`
 
 -   **Keep `Item.Visual`, `Item.Label`, `Item.Description` and `Item.Meta` static.** In a link or button row, the link or button covers them, so a pointer cannot reach a control inside them.
--   **Put every control directly in `Item.Actions`**, including the trigger of an infotip. Do not wrap the controls in a `Stack`: `Item.Actions` already spaces them, and the gaps would stop working.
+-   **Put every control directly in `Item.Actions`**, including the trigger of an infotip. Do not wrap the controls in a `Stack`: `Item.Actions` already spaces them, and the gaps would stop working. The one exception is `Item.ReorderHandle`, which goes directly in the row, at its start. See [Let users sort the rows](#let-users-sort-the-rows).
 -   **Give each control an accessible name that includes its row**, such as "Reset background color", not "Reset". The row does not add its label. An icon button takes that name from its `label`. A button with short visible text, such as "Edit", needs an `aria-label` that starts with that text, such as "Edit soft shadow", so that users of voice control can say the text they see. See [WCAG 2.5.3 Label in Name](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html).
 -   **Render popups in a portal**, as `@wordpress/ui` popups do. Inside the row, a popup would sit under the next row.
 -   **Match the size of the controls to the density.** Use controls with `size="compact"` in `density="default"` rows, and `size="small"` in `density="compact"` rows. A larger control makes a one-line row as tall as a two-line row.
@@ -48,6 +48,26 @@ Use `variant="detached"` when each row stands alone, with its own status and act
 Use one `Item.Group` per section when rows belong to different sections. Name each group by its heading with `aria-labelledby`. Do not use groups of one row to get the detached look: assistive technology would announce several lists.
 
 <Canvas of={ UsageGuidelinesStories.SeparateGroups } />
+
+## Let users sort the rows
+
+Pass `onReorder` to `Item.Group`, and put an `Item.ReorderHandle` in each row. Users drag the handle to move its row, or press it for a menu with Move up, Move down, Move to top and Move to bottom. The menu works with a keyboard, a screen reader, speech input and a single pointer, and each move is announced.
+
+<Canvas of={ ItemStories.Sortable } />
+
+-   **Update the order in `onReorder`, in the same update.** It reports `fromIndex` and `toIndex`, both counted among the rows of the group. A dropped row stays where it lands only if the order changes before the next paint.
+-   **Give each row a stable `key`**, such as an id, not its position. Focus then stays on the handle of the moved row.
+-   **Name the handle after its row**, such as "Reorder Title", as the controls in `Item.Actions` are named.
+-   **Convert the positions when the group shows part of a list**, such as one page or the results of a filter. The positions count only the rows that the group renders.
+
+A drag starts only from the handle, never from the rest of the row, so it does not compete with the link or button of the row.
+
+Sorting has these limits:
+
+-   **Disable the handles while the order cannot change**, such as while a form saves, with `disabled` on each `Item.ReorderHandle`. A disabled `<fieldset>` around the group also stops new drags and moves, but a drag already in progress goes on, and its drop is ignored.
+-   **Avoid changing the rows while the menu of a handle is open**, such as with live data. The menu keeps offering the moves that were possible when it opened, and it stays where it opened if rows arrive above its handle. A move still acts on the current position of the row.
+-   **Do not put the group in a container scaled with a CSS `transform`.** The dragged row would drift away from the pointer.
+-   **Focus after a drag follows the browser.** A mouse press focuses the handle in most browsers, and a touch press does not. Users of a keyboard or a screen reader move rows from the menu, which keeps focus on the handle.
 
 ## Rows outside a group
 

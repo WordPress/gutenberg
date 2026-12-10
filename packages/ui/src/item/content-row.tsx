@@ -4,8 +4,8 @@ import { useRow } from './use-row';
 import type { ContentRowProps } from './types';
 
 /**
- * A row that is not a target. Only the controls in its `Item.Actions` are
- * interactive.
+ * A row that is not a target. Only the controls in its `Item.Actions`, and
+ * its `Item.ReorderHandle` in a sortable group, are interactive.
  */
 export const ContentRow = forwardRef< HTMLDivElement, ContentRowProps >(
 	function ItemContentRow( { density, render, ...props }, ref ) {

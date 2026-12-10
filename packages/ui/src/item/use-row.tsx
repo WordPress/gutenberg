@@ -55,7 +55,10 @@ export function useRow( {
 	density = 'default',
 	aria = {},
 }: RowOptions ) {
-	const group = useContext( GroupContext );
+	const groupContext = useContext( GroupContext );
+	const group = groupContext?.variant ?? null;
+	const sortable = groupContext?.sortable ?? null;
+	const itemRef = useRef< HTMLLIElement >( null );
 	// A blank naming prop names nothing, so it counts as absent.
 	const ariaLabel = aria[ 'aria-label' ]?.trim()
 		? aria[ 'aria-label' ]
@@ -132,8 +135,10 @@ export function useRow( {
 			metaId,
 			register,
 			isActivatable,
+			sortable,
+			itemRef,
 		} ),
-		[ labelId, descriptionId, metaId, register, isActivatable ]
+		[ labelId, descriptionId, metaId, register, isActivatable, sortable ]
 	);
 
 	/**
@@ -182,6 +187,7 @@ export function useRow( {
 
 		return (
 			<li
+				ref={ itemRef }
 				className={ clsx(
 					defenseStyles.li,
 					styles.listitem,
@@ -191,8 +197,8 @@ export function useRow( {
 			>
 				{ /*
 				 * A row further down, such as in a popup opened from
-				 * `Item.Actions`, is not an item of this list. Context
-				 * crosses portals, so it is reset here.
+				 * `Item.Actions`, is not an item of this list, nor sorted
+				 * in it. Context crosses portals, so it is reset here.
 				 */ }
 				<GroupContext.Provider value={ null }>
 					{ content }

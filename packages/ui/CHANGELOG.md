@@ -5,6 +5,7 @@
 ### New Features
 
 -   `Item`: Add `Item.Group`, `Item.LinkRow`, `Item.ButtonRow`, `Item.ContentRow` and their parts, for lists of items and settings ([#86676](https://github.com/WordPress/gutenberg/pull/86676)).
+-   `Item`: Add `onReorder` to `Item.Group`, and `Item.ReorderHandle`, so that users can sort rows by dragging a handle or from its menu ([#88384](https://github.com/WordPress/gutenberg/pull/88384)).
 
 ### Enhancements
 
