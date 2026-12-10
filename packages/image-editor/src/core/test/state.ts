@@ -696,6 +696,24 @@ describe( 'imageEditorReducer — allowRotation and allowFlip', () => {
 			height: 450,
 		} );
 
+		// Clearing a flip from a fine-rotated state commits the contained
+		// pose as the base, so the next fine rotation does not jump.
+		const tilted = makeState( {
+			rotation: 30,
+			flip: { horizontal: true, vertical: false },
+			pan: { x: 0, y: -0.05 },
+			cropRect: { x: 0.1, y: 0.1, width: 0.8, height: 0.8 },
+		} );
+		const unflipped = clearDisallowedEdits( tilted, { allowFlip: false } );
+		expect( unflipped.basePan ).toEqual( unflipped.pan );
+		expect( unflipped.baseZoom ).toBe( unflipped.zoom );
+		const reapplied = imageEditorReducer( unflipped, {
+			type: 'SET_ROTATION',
+			payload: 30,
+		} );
+		expect( reapplied.pan.x ).toBeCloseTo( unflipped.pan.x, 6 );
+		expect( reapplied.pan.y ).toBeCloseTo( unflipped.pan.y, 6 );
+
 		const onlyFlip = clearDisallowedEdits( state, { allowFlip: false } );
 		expect( onlyFlip.rotation ).toBe( 90 );
 		expect( onlyFlip.flip ).toEqual( {

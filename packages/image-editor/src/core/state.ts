@@ -274,15 +274,18 @@ export function clearDisallowedEdits(
 	if ( ! clearRotation && ! clearFlip ) {
 		return state;
 	}
-	return enforceContainment(
-		fitCropToLockedRatio( {
-			...state,
-			rotation: clearRotation ? 0 : state.rotation,
-			baseRotation: clearRotation ? 0 : state.baseRotation,
-			flip: clearFlip
-				? { horizontal: false, vertical: false }
-				: state.flip,
-		} )
+	// Commit the contained pose as the base, or the next fine rotation
+	// would derive from the pose of the frame just cleared.
+	return commitBase(
+		enforceContainment(
+			fitCropToLockedRatio( {
+				...state,
+				rotation: clearRotation ? 0 : state.rotation,
+				flip: clearFlip
+					? { horizontal: false, vertical: false }
+					: state.flip,
+			} )
+		)
 	);
 }
 
