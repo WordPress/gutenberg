@@ -10,6 +10,32 @@ const cleanSpaces = ( paragraph ) =>
 				.trim()
 		: '';
 
+const LIST_ITEM_START = /^(?:[-*+]|\d+[.)])\s/;
+
+/**
+ * Joins the lines of a description rendered as a list item. A line starting
+ * with a list marker starts a nested list item instead of joining the line
+ * before it.
+ *
+ * @param {string} paragraph Description.
+ *
+ * @return {string} Description for a list item.
+ */
+const cleanListItemSpaces = ( paragraph ) =>
+	paragraph
+		? paragraph
+				.split( '\n' )
+				.map( ( line ) => line.trim() )
+				.reduce(
+					( acc, line ) =>
+						acc +
+						( LIST_ITEM_START.test( line ) ? '\n  ' : ' ' ) +
+						line,
+					''
+				)
+				.trim()
+		: '';
+
 const formatTag = ( title, tags, formatter, docs ) => {
 	if ( tags && tags.length > 0 ) {
 		docs.push( '\n' );
@@ -153,7 +179,7 @@ module.exports = (
 				getSymbolTagsByName( symbol, 'type' ),
 				( tag ) => {
 					const type = tag.type && getTypeOutput( tag );
-					const desc = cleanSpaces(
+					const desc = cleanListItemSpaces(
 						`${ tag.name } ${ tag.description }`
 					);
 
@@ -170,7 +196,7 @@ module.exports = (
 				( tag ) => {
 					const name = tag.name;
 					const type = tag.type && getTypeOutput( tag );
-					const desc = cleanSpaces( tag.description );
+					const desc = cleanListItemSpaces( tag.description );
 
 					return type
 						? `- *${ name }* ${ type }: ${ desc }`
@@ -183,7 +209,7 @@ module.exports = (
 				getSymbolTagsByName( symbol, 'return' ),
 				( tag ) => {
 					const type = tag.type && getTypeOutput( tag );
-					const desc = cleanSpaces(
+					const desc = cleanListItemSpaces(
 						`${ tag.name } ${ tag.description }`
 					);
 
@@ -200,7 +226,7 @@ module.exports = (
 				( tag ) => {
 					const name = tag.name;
 					const type = getTypeOutput( tag );
-					const desc = cleanSpaces( tag.description );
+					const desc = cleanListItemSpaces( tag.description );
 					return `- *${ name }* ${ type }${
 						desc ? `: ${ desc }` : ''
 					}`;
@@ -213,7 +239,7 @@ module.exports = (
 				( tag ) => {
 					const name = tag.name;
 					const type = tag.type && getTypeOutput( tag );
-					const desc = cleanSpaces( tag.description );
+					const desc = cleanListItemSpaces( tag.description );
 
 					// prettier-ignore
 					return type
