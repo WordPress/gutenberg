@@ -1,6 +1,6 @@
 let previousMessage = '';
 
-/*
+/**
  * HTML elements that never have a closing tag, so an opening tag such as
  * `<br>` is markup on its own.
  */
@@ -20,7 +20,7 @@ const VOID_ELEMENTS = new Set( [
 	'wbr',
 ] );
 
-/*
+/**
  * Captures the closing slash and the tag name. A tag name ends at whitespace
  * or `/`. The rest of the tag must start with one of them, so the name and the
  * rest never match the same characters.
