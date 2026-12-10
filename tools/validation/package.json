@@ -57,7 +57,7 @@
 		"check-peer-version-ranges": "node ./check-peer-version-ranges.ts",
 		"check-root-dependencies": "node ./check-root-dependencies.ts",
 		"test-create-block": "node ./test-create-block.ts",
-		"validate-package-lock": "node ./validate-package-lock.cjs",
+		"validate-package-lock": "node ./validate-package-lock.cts",
 		"validate-tsconfig": "node ./validate-tsconfig.ts",
 		"validate-changelogs": "node ./validate-changelogs.ts",
 		"test-vitest-consumers": "node ./test-vitest-consumers.ts"
