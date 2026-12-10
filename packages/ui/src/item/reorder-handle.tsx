@@ -1,6 +1,7 @@
 import { mergeProps } from '@base-ui/react';
 import clsx from 'clsx';
 import { speak } from '@wordpress/a11y';
+import { useMergeRefs } from '@wordpress/compose';
 import { forwardRef, useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { dragHandle } from '@wordpress/icons';
@@ -72,8 +73,22 @@ export const ReorderHandle = forwardRef<
 
 	const [ open, setOpen ] = useState( false );
 	// Read when the menu opens, to disable the moves that would not move
-	// the row. A move itself reads the position again, when it runs.
+	// the row. While the menu is open, its backdrop stops drags, so only
+	// the app can change the rows, as new data does. A move reads the
+	// position again when it runs, so it never moves the wrong row, but
+	// the menu keeps offering the moves of when it opened.
 	const [ position, setPosition ] = useState( { index: -1, count: 0 } );
+	const triggerRef = useRef< HTMLButtonElement >( null );
+	const mergedRef = useMergeRefs( [ ref, triggerRef ] );
+
+	/**
+	 * Whether the handle is disabled now: by its prop, or by a disabled
+	 * `<fieldset>` around it, as a form does while it saves. Read when a
+	 * press starts and when a move commits.
+	 */
+	function isDisabled() {
+		return !! ( disabled || triggerRef.current?.matches( ':disabled' ) );
+	}
 
 	/**
 	 * The position of the row in its list, and the number of rows, as they
@@ -93,7 +108,7 @@ export const ReorderHandle = forwardRef<
 	function reorder( from: number, to: number, count: number ) {
 		// Read when the move commits: a handle can become disabled while
 		// it is dragged or while its menu is open.
-		if ( ! sortable || disabled || from === -1 || from === to ) {
+		if ( ! sortable || isDisabled() || from === -1 || from === to ) {
 			return;
 		}
 
@@ -125,10 +140,7 @@ export const ReorderHandle = forwardRef<
 		const play = prepareReorderAnimation( list );
 		reorder( from, to, count );
 		const setDown = liftItem( item );
-		// The rows slide once the menu has closed, so that the menu does not
-		// follow its handle while it fades.
-		const closed = menuClosed();
-		Promise.all( [ closed, play( closed ) ] ).then( () => {
+		play().then( () => {
 			setDown();
 			// The menu returns focus to the handle without scrolling, and
 			// the row may have landed out of view.
@@ -136,18 +148,6 @@ export const ReorderHandle = forwardRef<
 			if ( focused && item.contains( focused ) ) {
 				focused.scrollIntoView?.( { block: 'nearest' } );
 			}
-		} );
-	}
-
-	// Resolved when the menu has finished closing.
-	const onMenuClosedRef = useRef< ( () => void ) | null >( null );
-
-	function menuClosed() {
-		return new Promise< void >( ( resolve ) => {
-			onMenuClosedRef.current = resolve;
-			// In case the menu never reports it, the rows do not wait for
-			// longer than its exit animation could take.
-			setTimeout( resolve, 500 );
 		} );
 	}
 
@@ -165,29 +165,6 @@ export const ReorderHandle = forwardRef<
 		}
 	}, [ disabled, drag ] );
 
-	// While the menu is open, rows can arrive or leave, and the moves it
-	// offers follow the position of the row.
-	const listRef = sortable?.listRef;
-	useEffect( () => {
-		const list = listRef?.current;
-		const view = list?.ownerDocument.defaultView;
-
-		if ( ! open || ! list || ! view?.MutationObserver ) {
-			return;
-		}
-
-		const observer = new view.MutationObserver( () =>
-			setPosition( positionOf() )
-		);
-		observer.observe( list, { childList: true } );
-		return () => observer.disconnect();
-		// `positionOf` reads the list and the row through refs. The list ref
-		// is stable, while the group's context changes on most renders: an
-		// observer created again in the commit that adds a row would drop
-		// the record of that change.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ open, listRef ] );
-
 	function handleOpenChange( nextOpen: boolean ) {
 		if ( nextOpen ) {
 			setPosition( positionOf() );
@@ -204,25 +181,16 @@ export const ReorderHandle = forwardRef<
 	];
 
 	return (
-		<Menu.Root
-			open={ open }
-			onOpenChange={ handleOpenChange }
-			onOpenChangeComplete={ ( isOpen ) => {
-				if ( ! isOpen ) {
-					onMenuClosedRef.current?.();
-					onMenuClosedRef.current = null;
-				}
-			} }
-		>
+		<Menu.Root open={ open } onOpenChange={ handleOpenChange }>
 			<Menu.Trigger
-				ref={ ref }
+				ref={ mergedRef }
 				disabled={ disabled }
 				{ ...mergeProps< 'button' >( props, {
 					...drag.props,
 					// A press on the handle of an open menu closes the menu,
 					// and does not drag the row under it.
 					onPointerDown: ( event ) => {
-						if ( ! open && ! disabled ) {
+						if ( ! open && ! isDisabled() ) {
 							drag.props.onPointerDown( event );
 						}
 					},
@@ -236,7 +204,7 @@ export const ReorderHandle = forwardRef<
 					},
 					onClick: ( event ) => {
 						if (
-							disabled ||
+							isDisabled() ||
 							drag.shouldIgnoreClick( event.detail )
 						) {
 							event.preventBaseUIHandler();
@@ -261,7 +229,14 @@ export const ReorderHandle = forwardRef<
 					/>
 				}
 			/>
-			<Menu.Popup>
+			<Menu.Popup
+				// The rows slide as soon as a move commits, while the menu
+				// closes. A menu that followed its sliding handle would
+				// resize in a loop. While the menu is open, its backdrop
+				// stops drags and the scrolling of panels, so only a change
+				// to the rows by the app moves the handle away from it.
+				positioner={ <Menu.Positioner disableAnchorTracking /> }
+			>
 				{ moves.map( ( { move, label: moveLabel } ) => (
 					<Menu.Item
 						key={ move }

@@ -14,7 +14,7 @@ import fullBleedStyles from '../utils/css/full-bleed.module.css';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
 import resetStyles from '../utils/css/resets.module.css';
 import styles from './style.module.css';
-import { GroupContext, RowContext, SortableContext } from './context';
+import { GroupContext, RowContext } from './context';
 import type { RowContextValue, RowPart } from './context';
 import type { Density } from './types';
 
@@ -55,8 +55,9 @@ export function useRow( {
 	density = 'default',
 	aria = {},
 }: RowOptions ) {
-	const group = useContext( GroupContext );
-	const sortable = useContext( SortableContext );
+	const groupContext = useContext( GroupContext );
+	const group = groupContext?.variant ?? null;
+	const sortable = groupContext?.sortable ?? null;
 	const itemRef = useRef< HTMLLIElement >( null );
 	// A blank naming prop names nothing, so it counts as absent.
 	const ariaLabel = aria[ 'aria-label' ]?.trim()
@@ -200,9 +201,7 @@ export function useRow( {
 				 * in it. Context crosses portals, so it is reset here.
 				 */ }
 				<GroupContext.Provider value={ null }>
-					<SortableContext.Provider value={ null }>
-						{ content }
-					</SortableContext.Provider>
+					{ content }
 				</GroupContext.Provider>
 			</li>
 		);

@@ -5,7 +5,7 @@ import fullBleedStyles from '../utils/css/full-bleed.module.css';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
 import resetStyles from '../utils/css/resets.module.css';
 import styles from './style.module.css';
-import { GroupContext, SortableContext } from './context';
+import { GroupContext } from './context';
 import type { SortableContextValue } from './context';
 import type { GroupProps } from './types';
 
@@ -29,10 +29,12 @@ export const Group = forwardRef< HTMLUListElement, GroupProps >(
 	) {
 		const listRef = useRef< HTMLUListElement >( null );
 
-		const sortable = useMemo< SortableContextValue | null >(
-			() => ( onReorder ? { listRef, density, onReorder } : null ),
-			[ density, onReorder ]
-		);
+		const group = useMemo( () => {
+			const sortable: SortableContextValue | null = onReorder
+				? { listRef, density, onReorder }
+				: null;
+			return { variant, sortable };
+		}, [ variant, density, onReorder ] );
 
 		const element = useRender( {
 			defaultTagName: 'ul',
@@ -59,10 +61,8 @@ export const Group = forwardRef< HTMLUListElement, GroupProps >(
 		} );
 
 		return (
-			<GroupContext.Provider value={ variant }>
-				<SortableContext.Provider value={ sortable }>
-					{ element }
-				</SortableContext.Provider>
+			<GroupContext.Provider value={ group }>
+				{ element }
 			</GroupContext.Provider>
 		);
 	}

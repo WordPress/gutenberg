@@ -153,9 +153,11 @@ function getVisibleBounds( scroller: Element ) {
  * handle, which keeps focus on the handle.
  *
  * One pointer at a time sorts a list. A second pointer that presses a
- * handle during a drag neither drags nor opens a menu while the drag lasts.
- * If it is still down when the drag ends, its click may open the menu of
- * its handle, as a click would without the drag.
+ * handle during a drag neither drags nor opens a menu, even when it lifts
+ * after the drop.
+ *
+ * A list in a container scaled by a transform, such as `scale()`, is not
+ * supported: the dragged row would drift from the pointer.
  *
  * @param options         The list and the dragged item.
  * @param options.listRef The list whose items are sorted.
@@ -174,11 +176,9 @@ export function useReorderDrag( {
 } ) {
 	const pressRef = useRef< Press | null >( null );
 	const wasDraggedRef = useRef( false );
-	const onDropRef = useRef( onDrop );
-
-	useEffect( () => {
-		onDropRef.current = onDrop;
-	} );
+	// A press that came while another press sorted the list. Its click,
+	// whenever it comes, opens no menu.
+	const wasRejectedRef = useRef( false );
 
 	function finish( commit: boolean ) {
 		const press = pressRef.current;
@@ -213,7 +213,8 @@ export function useReorderDrag( {
 		// Within the same event, so the new order renders before the next
 		// paint, and the row does not jump back to its old place first.
 		if ( isInList && to !== from ) {
-			onDropRef.current( from, to, list.children.length );
+			// Only a pointer up commits, with the handlers of the last render.
+			onDrop( from, to, list.children.length );
 		}
 
 		// The dropped row keeps floating until it lands.
@@ -371,17 +372,12 @@ export function useReorderDrag( {
 			height: element.offsetHeight,
 		} ) );
 		const last = rows.length - 1;
-		// How much larger the rows are on screen than in the layout, as in a
-		// container scaled by a transform. The pointer moves on screen, and
-		// the offset of the drag is in the layout.
-		const shown = item.getBoundingClientRect();
-		const scale = item.offsetHeight ? shown.height / item.offsetHeight : 1;
 		// Where the item rests on screen: where it is shown, less the offset
 		// of the drag. It moves when the list or its container scrolls, and
 		// the item follows the pointer, not the content.
-		const restTop = shown.top - sorting.offset * scale;
+		const restTop = item.getBoundingClientRect().top - sorting.offset;
 		const offset = clamp(
-			( clientY - sorting.grab - restTop ) / scale,
+			clientY - sorting.grab - restTop,
 			rows[ 0 ].top,
 			rows[ last ].top + rows[ last ].height - rows[ from ].height
 		);
@@ -431,9 +427,10 @@ export function useReorderDrag( {
 		},
 		/**
 		 * Whether to ignore a click on the handle: the click that ends a
-		 * drag, or a click from another pointer while a press is in
-		 * progress on any handle of the list. A click from the keyboard or from assistive technology,
-		 * whose `detail` is 0, is never ignored.
+		 * drag, or the click of a press that came while another press
+		 * sorted the list. A click from the keyboard or from assistive
+		 * technology, whose `detail` is 0, is not ignored once no press is
+		 * in progress.
 		 *
 		 * @param detail The `detail` of the click event.
 		 */
@@ -446,24 +443,30 @@ export function useReorderDrag( {
 				return true;
 			}
 
-			const wasDragged = wasDraggedRef.current;
+			const ignore = wasDraggedRef.current || wasRejectedRef.current;
 			wasDraggedRef.current = false;
-			return wasDragged && detail !== 0;
+			wasRejectedRef.current = false;
+			return ignore && detail !== 0;
 		},
 		props: {
 			onPointerDown( event: PointerEvent< HTMLElement > ) {
 				const list = listRef?.current ?? null;
 
+				if ( event.button !== 0 ) {
+					return;
+				}
+
 				if (
-					event.button !== 0 ||
 					! event.isPrimary ||
 					pressRef.current ||
 					( list && pressedLists.has( list ) )
 				) {
+					wasRejectedRef.current = true;
 					return;
 				}
 
 				wasDraggedRef.current = false;
+				wasRejectedRef.current = false;
 				pressRef.current = {
 					list,
 					pointerId: event.pointerId,

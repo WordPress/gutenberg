@@ -77,12 +77,6 @@ export function settleItems( items: HTMLElement[] ) {
  * The duration and the easing come from the list, which sets them from the
  * motion tokens, as the slide of the rows during a drag uses them.
  *
- * With `until`, the items stay in their old places until it resolves, and
- * only then slide. A popup anchored to one of the items, such as the menu
- * of a handle, can then close before its anchor moves. While it closes, its
- * positioner observes the anchor, and an anchor that moves on every frame
- * makes it resize in a loop.
- *
  * @param list The list whose items move.
  * @return Starts the animations, and resolves when they end.
  */
@@ -93,7 +87,7 @@ export function prepareReorderAnimation( list: HTMLElement ) {
 		items.map( ( item ) => [ item, item.getBoundingClientRect().top ] )
 	);
 
-	return function play( until?: Promise< unknown > ): Promise< void > {
+	return function play(): Promise< void > {
 		const view = list.ownerDocument.defaultView;
 
 		if (
@@ -118,13 +112,7 @@ export function prepareReorderAnimation( list: HTMLElement ) {
 
 				const animations: Animation[] = [];
 				for ( const [ item, top ] of tops ) {
-					// On screen, and then in the layout of the item, which a
-					// scaled container shows larger or smaller.
-					const rect = item.getBoundingClientRect();
-					const scale = item.offsetHeight
-						? rect.height / item.offsetHeight
-						: 1;
-					const shift = ( top - rect.top ) / scale;
+					const shift = top - item.getBoundingClientRect().top;
 
 					if ( ! item.isConnected || Math.abs( shift ) < 0.5 ) {
 						continue;
@@ -139,14 +127,6 @@ export function prepareReorderAnimation( list: HTMLElement ) {
 					);
 					reorderAnimations.add( animation );
 					animations.push( animation );
-				}
-
-				if ( until ) {
-					// Paused at the start, an item holds its old place.
-					animations.forEach( ( animation ) => animation.pause() );
-					until.then( () =>
-						animations.forEach( ( animation ) => animation.play() )
-					);
 				}
 
 				Promise.all(

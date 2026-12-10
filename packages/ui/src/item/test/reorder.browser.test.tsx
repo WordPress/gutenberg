@@ -67,6 +67,7 @@ function SortableFields( {
 	groupHeight,
 	after,
 	disabled,
+	fieldsetDisabled,
 	onPrependReady,
 }: {
 	variant?: 'joined' | 'detached';
@@ -79,6 +80,8 @@ function SortableFields( {
 	after?: ReactNode;
 	/** Disables the handles. */
 	disabled?: boolean;
+	/** Puts the list in a `<fieldset>`, disabled when `true`. */
+	fieldsetDisabled?: boolean;
 	/** Receives a function that adds a row at the top, as new data would. */
 	onPrependReady?: ( prepend: ( field: string ) => void ) => void;
 } ) {
@@ -90,6 +93,36 @@ function SortableFields( {
 		);
 	}, [ onPrependReady ] );
 
+	const group = (
+		<Item.Group
+			aria-label="Fields"
+			variant={ variant }
+			style={
+				groupHeight
+					? { maxHeight: groupHeight, overflowY: 'auto' }
+					: undefined
+			}
+			onReorder={ ( { fromIndex, toIndex } ) =>
+				setFields( ( current ) => {
+					const next = [ ...current ];
+					const [ moved ] = next.splice( fromIndex, 1 );
+					next.splice( toIndex, 0, moved );
+					return next;
+				} )
+			}
+		>
+			{ fields.map( ( field ) => (
+				<Item.LinkRow href={ `#${ field }` } key={ field }>
+					<Item.ReorderHandle
+						label={ `Reorder ${ field }` }
+						disabled={ disabled }
+					/>
+					<Item.Label>{ field }</Item.Label>
+				</Item.LinkRow>
+			) ) }
+		</Item.Group>
+	);
+
 	return (
 		<div
 			data-testid="container"
@@ -99,33 +132,11 @@ function SortableFields( {
 				overflowY: height ? 'auto' : undefined,
 			} }
 		>
-			<Item.Group
-				aria-label="Fields"
-				variant={ variant }
-				style={
-					groupHeight
-						? { maxHeight: groupHeight, overflowY: 'auto' }
-						: undefined
-				}
-				onReorder={ ( { fromIndex, toIndex } ) =>
-					setFields( ( current ) => {
-						const next = [ ...current ];
-						const [ moved ] = next.splice( fromIndex, 1 );
-						next.splice( toIndex, 0, moved );
-						return next;
-					} )
-				}
-			>
-				{ fields.map( ( field ) => (
-					<Item.LinkRow href={ `#${ field }` } key={ field }>
-						<Item.ReorderHandle
-							label={ `Reorder ${ field }` }
-							disabled={ disabled }
-						/>
-						<Item.Label>{ field }</Item.Label>
-					</Item.LinkRow>
-				) ) }
-			</Item.Group>
+			{ fieldsetDisabled === undefined ? (
+				group
+			) : (
+				<fieldset disabled={ fieldsetDisabled }>{ group }</fieldset>
+			) }
 			{ after }
 		</div>
 	);
@@ -364,7 +375,7 @@ describe( 'Item.ReorderHandle drag', () => {
 			.toBe( false );
 	} );
 
-	it( 'slides the rows after the menu has closed, so that the menu does not follow its handle', async () => {
+	it( 'slides the rows while the menu closes, without a ResizeObserver error', async () => {
 		// A short viewport, where the menu of a low row is limited in
 		// height. A menu that followed its moving handle while it closed
 		// resized in a loop, and the browser reported a ResizeObserver error.
@@ -381,28 +392,21 @@ describe( 'Item.ReorderHandle drag', () => {
 			await mouse( 'mouseMoved', handle.x, handle.y );
 			await mouse( 'mousePressed', handle.x, handle.y );
 			await mouse( 'mouseReleased', handle.x, handle.y );
+			const menu = await screen.findByRole( 'menu' );
 			const moveToTop = centerOf(
-				await screen.findByRole( 'menuitem', { name: 'Move to top' } )
+				within( menu ).getByRole( 'menuitem', { name: 'Move to top' } )
 			);
 			await mouse( 'mouseMoved', moveToTop.x, moveToTop.y );
 			await mouse( 'mousePressed', moveToTop.x, moveToTop.y );
 			await mouse( 'mouseReleased', moveToTop.x, moveToTop.y );
+
 			await nextFrames();
 
-			// The rows hold their old places while the menu is in the page.
-			const [ animation ] = items[ 3 ].getAnimations();
-			const statesWithMenu: string[] = [];
-			while ( screen.queryByRole( 'menu', { hidden: true } ) ) {
-				statesWithMenu.push( animation.playState );
-				await new Promise( ( resolve ) =>
-					requestAnimationFrame( resolve )
-				);
-			}
-			expect( statesWithMenu ).not.toContain( 'running' );
-
-			// Then they slide.
-			await expect.poll( () => animation.playState ).not.toBe( 'paused' );
-			await animation.finished;
+			// The rows slide while the menu closes.
+			expect( items[ 3 ].getAnimations() ).toHaveLength( 1 );
+			await Promise.all(
+				items[ 3 ].getAnimations().map( ( { finished } ) => finished )
+			);
 			expect(
 				screen
 					.getAllByRole( 'button', { name: /^Reorder / } )
@@ -418,7 +422,6 @@ describe( 'Item.ReorderHandle drag', () => {
 			await page.viewport( innerWidth, innerHeight );
 		}
 	} );
-
 	it( 'drops the row where the pointer is, when the rows change during the drag', async () => {
 		let prepend: ( field: string ) => void = () => {};
 		await render(
@@ -652,30 +655,6 @@ describe( 'Item.ReorderHandle drag', () => {
 		expect( await screen.findByRole( 'menu' ) ).toBeInTheDocument();
 	} );
 
-	it( 'updates the moves of an open menu when the rows change', async () => {
-		let prepend: ( field: string ) => void = () => {};
-		await render(
-			<SortableFields
-				onPrependReady={ ( callback ) => ( prepend = callback ) }
-			/>
-		);
-		const handle = centerOf(
-			screen.getByRole( 'button', { name: 'Reorder Title' } )
-		);
-		await mouse( 'mousePressed', handle.x, handle.y );
-		await mouse( 'mouseReleased', handle.x, handle.y );
-		const moveUp = await screen.findByRole( 'menuitem', {
-			name: 'Move up',
-		} );
-		expect( moveUp ).toHaveAttribute( 'aria-disabled', 'true' );
-
-		// Title is no longer the first row, so it can move up.
-		prepend( 'Tags' );
-		await expect
-			.poll( () => moveUp.getAttribute( 'aria-disabled' ) )
-			.not.toBe( 'true' );
-	} );
-
 	it( 'drags while other animations run on the rows', async () => {
 		await render( <SortableFields /> );
 		const items = screen.getAllByRole( 'listitem' );
@@ -737,6 +716,26 @@ describe( 'Item.ReorderHandle drag', () => {
 		expect( rowLabels() ).toEqual( [ 'Author', 'Title', 'Date' ] );
 	} );
 
+	it( 'opens no menu when another pointer lifts from a handle after the drop', async () => {
+		await render( <SortableFields /> );
+		const items = screen.getAllByRole( 'listitem' );
+
+		const end = await pressAndMove(
+			screen.getByRole( 'button', { name: 'Reorder Title' } ),
+			centerOf( items[ 1 ] ).y - centerOf( items[ 0 ] ).y + 4
+		);
+		const tap = centerOf(
+			screen.getByRole( 'button', { name: 'Reorder Date' } )
+		);
+		await touch( 'touchStart', tap.x, tap.y );
+		await mouse( 'mouseReleased', end.x, end.y );
+		await touch( 'touchEnd', tap.x, tap.y );
+		await nextFrames();
+
+		expect( screen.queryByRole( 'menu' ) ).not.toBeInTheDocument();
+		expect( rowLabels() ).toEqual( [ 'Author', 'Title', 'Date' ] );
+	} );
+
 	it( 'scrolls a container that a scrolling panel clips', async () => {
 		const fields = Array.from(
 			{ length: 10 },
@@ -771,32 +770,6 @@ describe( 'Item.ReorderHandle drag', () => {
 		await mouse( 'mouseReleased', start.x, bottom );
 
 		expect( rowLabels().at( -1 ) ).toBe( 'Field 1' );
-	} );
-
-	it( 'follows the pointer in a scaled container', async () => {
-		await render(
-			<div style={ { transform: 'scale(2)', transformOrigin: '0 0' } }>
-				<SortableFields />
-			</div>
-		);
-		const items = screen.getAllByRole( 'listitem' );
-		const handle = screen.getByRole( 'button', { name: 'Reorder Title' } );
-		const step = centerOf( items[ 1 ] ).y - centerOf( items[ 0 ] ).y;
-
-		const end = await pressAndMove( handle, step * 0.75 );
-		// The pointer stays still: so does the row, under it.
-		const positions: number[] = [];
-		for ( let i = 0; i < 6; i++ ) {
-			await new Promise( ( resolve ) =>
-				requestAnimationFrame( resolve )
-			);
-			positions.push( Math.round( centerOf( handle ).y ) );
-		}
-		expect( new Set( positions ).size ).toBe( 1 );
-		expect( Math.abs( positions[ 0 ] - end.y ) ).toBeLessThan( 4 );
-		await mouse( 'mouseReleased', end.x, end.y );
-
-		expect( rowLabels() ).toEqual( [ 'Author', 'Title', 'Date' ] );
 	} );
 
 	it( 'moves no row from a disabled handle, even when it becomes disabled during a drag', async () => {
@@ -836,6 +809,43 @@ describe( 'Item.ReorderHandle drag', () => {
 			.not.toBeInTheDocument();
 	} );
 
+	it( 'moves no row by dragging a handle in a disabled fieldset', async () => {
+		await render( <SortableFields fieldsetDisabled /> );
+		const items = screen.getAllByRole( 'listitem' );
+		const handle = screen.getByRole( 'button', { name: 'Reorder Title' } );
+		const step = centerOf( items[ 1 ] ).y - centerOf( items[ 0 ] ).y;
+
+		const end = await pressAndMove( handle, step + 4 );
+		// No drag starts.
+		expect(
+			screen.getByRole( 'list', { name: 'Fields' } )
+		).not.toHaveAttribute( 'data-sorting' );
+		await mouse( 'mouseReleased', end.x, end.y );
+
+		expect( rowLabels() ).toEqual( [ 'Title', 'Author', 'Date' ] );
+	} );
+
+	it( 'moves no row from an open menu once its fieldset is disabled', async () => {
+		const { rerender } = await render(
+			<SortableFields fieldsetDisabled={ false } />
+		);
+		const handle = centerOf(
+			screen.getByRole( 'button', { name: 'Reorder Title' } )
+		);
+		await mouse( 'mousePressed', handle.x, handle.y );
+		await mouse( 'mouseReleased', handle.x, handle.y );
+		const moveToBottom = centerOf(
+			await screen.findByRole( 'menuitem', { name: 'Move to bottom' } )
+		);
+
+		// As a form does while it saves.
+		await rerender( <SortableFields fieldsetDisabled /> );
+		await mouse( 'mousePressed', moveToBottom.x, moveToBottom.y );
+		await mouse( 'mouseReleased', moveToBottom.x, moveToBottom.y );
+
+		expect( rowLabels() ).toEqual( [ 'Title', 'Author', 'Date' ] );
+	} );
+
 	it( 'scrolls a panel that starts to overflow during the drag', async () => {
 		let prepend: ( field: string ) => void = () => {};
 		await render(
@@ -858,34 +868,6 @@ describe( 'Item.ReorderHandle drag', () => {
 
 		await expect.poll( () => container.scrollTop ).toBeGreaterThan( 0 );
 		await mouse( 'mouseReleased', start.x, bottom );
-	} );
-
-	it( 'lands the dropped row from where it was released, in a scaled container', async () => {
-		await render(
-			<div style={ { transform: 'scale(2)', transformOrigin: '0 0' } }>
-				<SortableFields />
-			</div>
-		);
-		const items = screen.getAllByRole( 'listitem' );
-		const step = centerOf( items[ 1 ] ).y - centerOf( items[ 0 ] ).y;
-
-		const end = await pressAndMove(
-			screen.getByRole( 'button', { name: 'Reorder Title' } ),
-			step * 0.75
-		);
-		const releasedAt = items[ 0 ].getBoundingClientRect().top;
-		await mouse( 'mouseReleased', end.x, end.y );
-		await nextFrames();
-		const [ animation ] = items[ 0 ].getAnimations();
-		const [ first ] = ( animation.effect as KeyframeEffect ).getKeyframes();
-		const shift = parseFloat( String( first.transform ).slice( 11 ) );
-		await animation.finished;
-
-		// The first frame of the landing shows the row where it was released.
-		const restsAt = items[ 0 ].getBoundingClientRect().top;
-		expect( Math.abs( restsAt + shift * 2 - releasedAt ) ).toBeLessThan(
-			2
-		);
 	} );
 
 	it( 'leaves the row untinted while its handle is hovered', async () => {

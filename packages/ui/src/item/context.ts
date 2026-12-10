@@ -3,16 +3,8 @@ import type { RefObject } from 'react';
 import type { Density, GroupVariant, ReorderDetails } from './types';
 
 /**
- * The variant of the group a row is in, or `null` outside an `Item.Group`.
- * A row outside a group renders no list item and uses its own `density`
- * prop. Inside a group, rows inherit the density of the group through CSS.
- */
-export const GroupContext = createContext< GroupVariant | null >( null );
-
-/**
- * What a sortable `Item.Group` shares with its rows: `null` unless the
- * group has `onReorder`. Rows pass it on to their `Item.ReorderHandle`
- * through `RowContext`, and reset it for anything further down.
+ * What a sortable `Item.Group` shares with its rows. Rows pass it on to
+ * their `Item.ReorderHandle` through `RowContext`.
  */
 export type SortableContextValue = {
 	listRef: RefObject< HTMLUListElement | null >;
@@ -20,9 +12,17 @@ export type SortableContextValue = {
 	onReorder: ( details: ReorderDetails ) => void;
 };
 
-export const SortableContext = createContext< SortableContextValue | null >(
-	null
-);
+/**
+ * The group a row is in, or `null` outside an `Item.Group`. A row outside a
+ * group renders no list item and uses its own `density` prop. Inside a
+ * group, rows inherit the density of the group through CSS. Rows reset it
+ * for anything further down.
+ */
+export const GroupContext = createContext< {
+	variant: GroupVariant;
+	/** `null` unless the group has `onReorder`. */
+	sortable: SortableContextValue | null;
+} | null >( null );
 
 export type RowPart = 'label' | 'description' | 'meta';
 
