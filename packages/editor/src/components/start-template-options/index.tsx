@@ -8,6 +8,7 @@ import type { Block } from '@wordpress/blocks';
 import { store as coreStore, useEntityBlockEditor } from '@wordpress/core-data';
 import { store as editorStore } from '../../store';
 import { TEMPLATE_POST_TYPE } from '../../store/constants';
+import { injectThemeAttributeInBlockTemplateContent } from '../post-transform-panel/hooks';
 
 function useFallbackTemplateContent( slug: string, isCustom = false ) {
 	return useSelect(
@@ -58,21 +59,6 @@ function useStartPatterns( fallbackContent: string ) {
 		( select ) => select( coreStore ).getCurrentTheme()!.stylesheet
 	);
 
-	// Duplicated from packages/block-library/src/pattern/edit.jsx.
-	function injectThemeAttributeInBlockTemplateContent( block: Block ) {
-		block.innerBlocks = block.innerBlocks.map( ( innerBlock ) => {
-			return injectThemeAttributeInBlockTemplateContent( innerBlock );
-		} );
-
-		if (
-			block.name === 'core/template-part' &&
-			block.attributes.theme === undefined
-		) {
-			block.attributes.theme = currentThemeStylesheet;
-		}
-		return block;
-	}
-
 	return useMemo( () => {
 		// filter patterns that are supposed to be used in the current template being edited.
 		return [
@@ -94,12 +80,15 @@ function useStartPatterns( fallbackContent: string ) {
 					return {
 						...pattern,
 						blocks: parse( pattern.content ).map( ( block ) =>
-							injectThemeAttributeInBlockTemplateContent( block )
+							injectThemeAttributeInBlockTemplateContent(
+								block,
+								currentThemeStylesheet
+							)
 						),
 					};
 				} ),
 		];
-	}, [ fallbackContent, slug, patterns ] );
+	}, [ fallbackContent, slug, patterns, currentThemeStylesheet ] );
 }
 
 function PatternSelection( {

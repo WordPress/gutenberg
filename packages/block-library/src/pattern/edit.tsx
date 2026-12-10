@@ -41,7 +41,7 @@ const PatternEdit = ( {
 	const [ hasRecursionError, setHasRecursionError ] = useState( false );
 	const parsePatternDependencies = useParsePatternDependencies();
 
-	// Duplicated in packages/editor/src/components/start-template-options/index.jsx.
+	// Duplicated in packages/editor/src/components/post-transform-panel/hooks.ts.
 	function injectThemeAttributeInBlockTemplateContent( block: Block ) {
 		block.innerBlocks = block.innerBlocks.map( ( innerBlock ) => {
 			return injectThemeAttributeInBlockTemplateContent( innerBlock );
