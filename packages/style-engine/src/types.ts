@@ -1,6 +1,3 @@
-/**
- * External dependencies
- */
 import type { CSSProperties } from 'react';
 
 type BoxVariant = 'margin' | 'padding';
@@ -34,7 +31,9 @@ export interface Style {
 		backgroundPosition?: CSSProperties[ 'backgroundPosition' ];
 		backgroundRepeat?: CSSProperties[ 'backgroundRepeat' ];
 		backgroundSize?: CSSProperties[ 'backgroundSize' ];
+		backgroundAttachment?: CSSProperties[ 'backgroundAttachment' ];
 		gradient?: CSSProperties[ 'backgroundImage' ];
+		backgroundClip?: CSSProperties[ 'backgroundClip' ];
 	};
 	border?: {
 		color?: CSSProperties[ 'borderColor' ];
@@ -58,11 +57,27 @@ export interface Style {
 		height?: CSSProperties[ 'height' ];
 		minHeight?: CSSProperties[ 'minHeight' ];
 		minWidth?: CSSProperties[ 'minWidth' ];
+		objectFit?: CSSProperties[ 'objectFit' ];
 		width?: CSSProperties[ 'width' ];
 	};
+	outline?: {
+		color?: CSSProperties[ 'outlineColor' ];
+		offset?: CSSProperties[ 'outlineOffset' ];
+		style?: CSSProperties[ 'outlineStyle' ];
+		width?: CSSProperties[ 'outlineWidth' ];
+	};
+	shadow?: CSSProperties[ 'boxShadow' ];
 	spacing?: {
 		margin?: CSSProperties[ 'margin' ] | Box< 'margin' >;
 		padding?: CSSProperties[ 'padding' ] | Box< 'padding' >;
+	};
+	transform?: {
+		rotate?: CSSProperties[ 'rotate' ];
+		translate?: {
+			x?: string;
+			y?: string;
+		};
+		scale?: number | string;
 	};
 	typography?: {
 		fontSize?: CSSProperties[ 'fontSize' ];
@@ -73,7 +88,10 @@ export interface Style {
 		lineHeight?: CSSProperties[ 'lineHeight' ];
 		textColumns?: CSSProperties[ 'columnCount' ];
 		textDecoration?: CSSProperties[ 'textDecoration' ];
+		textIndent?: CSSProperties[ 'textIndent' ];
+		textShadow?: CSSProperties[ 'textShadow' ];
 		textTransform?: CSSProperties[ 'textTransform' ];
+		textWrap?: CSSProperties[ 'textWrap' ];
 		writingMode?: CSSProperties[ 'writingMode' ];
 	};
 	color?: {

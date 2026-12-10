@@ -2,6 +2,8 @@
 
 Panels expand and collapse multiple sections of content.
 
+The `Panel` family is intended for the block inspector sidebar. For collapsible sections elsewhere, use the [`CollapsibleCard`](https://wordpress.github.io/gutenberg/?path=/docs/design-system-components-collapsiblecard--docs) component instead.
+
 ![](https://make.wordpress.org/design/files/2019/03/panel.png)
 
 ## Design guidelines
@@ -98,9 +100,9 @@ The `PanelBody` creates a collapsible container that can be toggled open or clos
 
 ##### Props
 
-###### `title`: `string`
+###### `title`: `ReactNode`
 
-Title text. It shows even when the component is closed.
+Title of the component. It shows even when the component is closed. It renders inside a `button` within an `h2`, so pass only text or inline elements. Do not pass interactive elements, such as links or buttons.
 
 -   Required: No
 
@@ -207,4 +209,4 @@ The content to display within the panel row.
 
 ## Related components
 
--   To divide related sections of content accessed by a horizontal menu, use `TabPanel`
+-   To divide related sections of content accessed by a horizontal menu, use [`Tabs` from `@wordpress/ui`](https://wordpress.github.io/gutenberg/?path=/docs/design-system-components-tabs--docs).

@@ -1,11 +1,4 @@
-/**
- * WordPress dependencies
- */
 import { __ } from '@wordpress/i18n';
-
-/**
- * Internal dependencies
- */
 import type {
 	DataViewRenderFieldProps,
 	NormalizedField,
@@ -20,6 +13,7 @@ import {
 } from '../constants';
 import isValidRequiredForArray from './utils/is-valid-required-for-array';
 import isValidElements from './utils/is-valid-elements';
+import TruncatedValue from '../components/dataviews-truncated-value';
 
 function getValueFormatted< Item >( {
 	item,
@@ -34,16 +28,22 @@ function getValueFormatted< Item >( {
 }
 
 function render( { item, field }: DataViewRenderFieldProps< any > ) {
-	return getValueFormatted( { item, field } );
+	return (
+		<TruncatedValue>
+			{ getValueFormatted( { item, field } ) }
+		</TruncatedValue>
+	);
 }
 
 function isValidCustom< Item >( item: Item, field: NormalizedField< Item > ) {
 	const value = field.getValue( { item } );
 
-	if (
-		! [ undefined, '', null ].includes( value ) &&
-		! Array.isArray( value )
-	) {
+	// Allow empty values; use the `required` rule to enforce non-empty ones.
+	if ( [ undefined, '', null ].includes( value ) ) {
+		return null;
+	}
+
+	if ( ! Array.isArray( value ) ) {
 		return __( 'Value must be an array.' );
 	}
 

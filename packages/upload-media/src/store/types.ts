@@ -32,6 +32,11 @@ export interface QueueItem {
 	// as the attachment's "original_image" after the converted JPEG is
 	// uploaded. Not set for non-HEIC items.
 	originalHeicFile?: File;
+	// Original animated GIF, kept separately so it can be transcoded to a
+	// video and sideloaded as a companion file of the GIF image attachment
+	// (recorded in attachment metadata as `animated_video`). Not set for
+	// non-animated-GIF items.
+	animatedGifFile?: File;
 	poster?: File;
 	attachment?: Partial< Attachment >;
 	status: ItemStatus;
@@ -52,6 +57,21 @@ export interface QueueItem {
 	abortController?: AbortController;
 	parentId?: QueueItemId;
 	subSizes?: SubSizeData[];
+	// First error that kept one of this item's sub-sizes from being saved,
+	// or the first storage limit error if there is one.
+	subSizeError?: Error;
+}
+
+/**
+ * An upload that succeeded, but not entirely.
+ */
+export interface UploadWarning {
+	// ID of the queue item the warning is about.
+	id: QueueItemId;
+	// Error code of the failure behind the warning.
+	code: string;
+	// Message to show the user.
+	message: string;
 }
 
 export interface State {
@@ -59,6 +79,22 @@ export interface State {
 	queueStatus: QueueStatus;
 	blobUrls: Record< QueueItemId, string[] >;
 	settings: Settings;
+	/**
+	 * Running tally of top-level items cancelled because they failed.
+	 *
+	 * Cancelled items leave the queue exactly like successful ones, so this is
+	 * the only record that an upload did not make it. It only ever increases;
+	 * consumers interested in a single batch compare it against its value when
+	 * that batch started.
+	 */
+	failureCount: number;
+	/**
+	 * Uploads that succeeded without all of their sub-sizes.
+	 *
+	 * Like `failureCount` this only ever grows, since the items themselves
+	 * leave the queue. Consumers keep track of how many they have handled.
+	 */
+	warnings: UploadWarning[];
 }
 
 export enum Type {
@@ -80,6 +116,8 @@ export enum Type {
 	RevokeBlobUrls = 'REVOKE_BLOB_URLS',
 	UpdateProgress = 'UPDATE_PROGRESS',
 	AccumulateSubSize = 'ACCUMULATE_SUB_SIZE',
+	RecordSubSizeError = 'RECORD_SUB_SIZE_ERROR',
+	AddWarning = 'ADD_WARNING',
 	UpdateSettings = 'UPDATE_SETTINGS',
 }
 
@@ -145,6 +183,14 @@ export type AccumulateSubSizeAction = Action<
 	Type.AccumulateSubSize,
 	{ id: QueueItemId; subSize: SubSizeData }
 >;
+export type RecordSubSizeErrorAction = Action<
+	Type.RecordSubSizeError,
+	{ id: QueueItemId; error: Error }
+>;
+export type AddWarningAction = Action<
+	Type.AddWarning,
+	{ warning: UploadWarning }
+>;
 export type UpdateSettingsAction = Action<
 	Type.UpdateSettings,
 	{ settings: Partial< Settings > }
@@ -169,6 +215,9 @@ interface UploadMediaArgs {
 	wpAllowedMimeTypes?: Record< string, string > | null;
 	// Abort signal.
 	signal?: AbortSignal;
+	// Whether the caller owns the upload lifecycle UX (progress tracking,
+	// save locking) and uses the handler only as its server transport.
+	isTransportOnly?: boolean;
 }
 
 /**
@@ -214,6 +263,16 @@ export interface Settings {
 	// Default image quality (0-1) for resize/crop operations.
 	// Default is 0.82 if not set.
 	imageQuality?: number;
+	// Whether to strip image metadata (except color profiles) when encoding,
+	// from the `image_strip_meta` filter. Default is true (matching WordPress core).
+	imageStripMeta?: boolean;
+	// Maximum output bit depth for generated images, from the
+	// `image_max_bit_depth` filter. Default is 16 (no cap).
+	imageMaxBitDepth?: number;
+	// Whether sub-sizes of animated images should keep their animation, from
+	// the `wp_generate_animated_image_subsizes` filter. Default is true;
+	// false generates static first-frame sub-sizes, like WordPress core.
+	generateAnimatedImageSubsizes?: boolean;
 	// Function for finalizing an upload after all client-side processing is complete.
 	// May return the up-to-date attachment so the queue and block markup can pick
 	// up the post-finalize URL (the scaled file), which is required for `srcset`.
@@ -221,6 +280,13 @@ export interface Settings {
 		id: number,
 		subSizes: SubSizeData[]
 	) => Promise< Partial< Attachment > | void >;
+	// Whether to convert animated GIFs to video (MP4/WebM) during upload.
+	// When enabled, animated GIFs are transcoded to video for smaller file sizes.
+	// Default is true.
+	gifConvert?: boolean;
+	// Output format for GIF-to-video conversion.
+	// Accepts 'video/mp4' or 'video/webm'. Default is 'video/mp4'.
+	videoOutputFormat?: 'video/mp4' | 'video/webm';
 	// Retry settings for automatic retry on failure.
 	retry?: RetrySettings;
 	// Function for deleting an attachment from the server. Used to clean up
@@ -268,6 +334,15 @@ export interface Attachment {
 	image_output_format?: string | null;
 	/** Whether to use progressive/interlaced encoding. */
 	image_save_progressive?: boolean;
+	/**
+	 * Encode quality (1-100) from the `wp_editor_set_quality` filter.
+	 * `default` applies to the full-size image; `sizes` holds per-registered-size
+	 * overrides keyed by size name, present only where they differ from `default`.
+	 */
+	image_quality?: {
+		default: number;
+		sizes: Record< string, number >;
+	};
 }
 
 export type OnChangeHandler = ( attachments: Partial< Attachment >[] ) => void;
@@ -290,6 +365,7 @@ export enum OperationType {
 	ResizeCrop = 'RESIZE_CROP',
 	Rotate = 'ROTATE',
 	TranscodeImage = 'TRANSCODE_IMAGE',
+	TranscodeGif = 'TRANSCODE_GIF',
 	ThumbnailGeneration = 'THUMBNAIL_GENERATION',
 	Finalize = 'FINALIZE',
 	// UltraHDR operations
@@ -311,8 +387,7 @@ export interface ImageSizeCrop {
 	 * - `false` or undefined for soft proportional resize.
 	 */
 	crop?:
-		| boolean
-		| [ 'left' | 'center' | 'right', 'top' | 'center' | 'bottom' ];
+		boolean | [ 'left' | 'center' | 'right', 'top' | 'center' | 'bottom' ];
 	/** Size name identifier (e.g., 'thumbnail', 'medium'). */
 	name?: string;
 }
@@ -325,6 +400,12 @@ export interface OperationArgs {
 		 * If true, uses '-scaled' suffix instead of dimension suffix.
 		 */
 		isThresholdResize?: boolean;
+		/**
+		 * Re-encode quality (0-1) for the resized image, derived from the
+		 * `wp_editor_set_quality` filter. Falls back to the vips default
+		 * when omitted.
+		 */
+		quality?: number;
 	};
 	[ OperationType.Rotate ]: {
 		/**
@@ -340,6 +421,22 @@ export interface OperationArgs {
 		outputQuality: number;
 		/** Whether to use interlaced encoding. */
 		interlaced: boolean;
+	};
+	[ OperationType.TranscodeGif ]: {
+		/** Video output format: 'mp4' or 'webm'. */
+		outputFormat: 'mp4' | 'webm';
+		/**
+		 * Time in milliseconds before the conversion is abandoned and only
+		 * the original GIF is kept. `0` disables the timeout. Defaults to
+		 * 30 seconds.
+		 */
+		timeout?: number;
+		/**
+		 * Budget for total decoded pixels (width × height × frame count)
+		 * beyond which conversion is not attempted. `0` disables the check.
+		 * Defaults to the `@wordpress/video-conversion` package default.
+		 */
+		maxTotalPixels?: number;
 	};
 }
 

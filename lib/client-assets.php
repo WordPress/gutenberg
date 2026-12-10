@@ -26,9 +26,9 @@ function gutenberg_dir_path() {
  *
  * @since 0.1.0
  *
- * @param  string $path Relative path of the desired file.
+ * @param string $path Relative path of the desired file.
  *
- * @return string       Fully qualified URL pointing to the desired file.
+ * @return string Fully qualified URL pointing to the desired file.
  */
 function gutenberg_url( $path ) {
 	return plugins_url( $path, __DIR__ );
@@ -125,11 +125,13 @@ function gutenberg_register_packages_styles( $styles ) {
 	$version = defined( 'GUTENBERG_VERSION' ) && ! SCRIPT_DEBUG ? GUTENBERG_VERSION : time();
 	$suffix  = SCRIPT_DEBUG ? '' : '.min';
 
-	// wp-components: add dashicons (icon font dependency)
-	$styles->query( 'wp-components', 'registered' )->deps[] = 'dashicons';
+	// wp-components: add dashicons (icon font dependency) and design tokens.
+	$components_style         = $styles->query( 'wp-components', 'registered' );
+	$components_style->deps[] = 'dashicons';
+	$components_style->deps[] = 'wp-theme';
 
-	// wp-edit-post: add wp-edit-blocks (custom handle not auto-inferred)
-	$styles->query( 'wp-edit-post', 'registered' )->deps[] = 'wp-edit-blocks';
+	// wp-edit-post: add block editor styles for the UI outside the canvas
+	$styles->query( 'wp-edit-post', 'registered' )->deps[] = 'wp-block-library-editor';
 
 	// wp-edit-site: add core WP styles and custom handles
 	$edit_site_style         = $styles->query( 'wp-edit-site', 'registered' );
@@ -142,6 +144,17 @@ function gutenberg_register_packages_styles( $styles ) {
 
 	// wp-customize-widgets: add wp-edit-blocks (custom handle not auto-inferred)
 	$styles->query( 'wp-customize-widgets', 'registered' )->deps[] = 'wp-edit-blocks';
+
+	gutenberg_override_style(
+		$styles,
+		'wp-theme',
+		gutenberg_url( 'build/styles/theme/design-tokens' . $suffix . '.css' ),
+		array(),
+		$version
+	);
+	$styles->add_data( 'wp-theme', 'rtl', 'replace' );
+	$styles->add_data( 'wp-theme', 'suffix', $suffix );
+	$styles->add_data( 'wp-theme', 'path', gutenberg_dir_path() . 'build/styles/theme/design-tokens' . $suffix . '.css' );
 
 	// Register wp-base-styles and add it to the already registered wp-admin stylesheet
 	gutenberg_override_style(
@@ -180,6 +193,10 @@ function gutenberg_register_packages_styles( $styles ) {
 
 	// Only add CONTENT styles here that should be enqueued in the iframe!
 	$wp_edit_blocks_dependencies = array(
+		// Design System tokens load first so the `:root` CSS custom
+		// properties are defined before any consuming stylesheet reads
+		// them inside the editor iframe.
+		'wp-theme',
 		'wp-components',
 		// This need to be added before the block library styles,
 		// The block library styles override the "reset" styles.
@@ -403,21 +420,21 @@ add_action( 'wp_default_scripts', 'gutenberg_register_vendor_scripts' );
  */
 function gutenberg_define_interactivity_modules_support() {
 	// Load the auto-generated module registry.
-	$modules_registry_file = gutenberg_dir_path() . 'build/modules/index.php';
+	$modules_registry_file = gutenberg_dir_path() . 'build/modules/registry.php';
 	if ( ! file_exists( $modules_registry_file ) ) {
 		return;
 	}
 
+	/** @var list<array{ id: string, path: string, asset: string, min_only?: true }> $modules */
 	$modules = require $modules_registry_file;
 
 	// Add client navigation support to block library modules.
 	foreach ( $modules as $module ) {
-		if ( str_starts_with( $module['id'], '@wordpress/block-library' ) && method_exists( 'WP_Interactivity_API', 'add_client_navigation_support_to_script_module' ) ) {
+		if ( str_starts_with( $module['id'], '@wordpress/block-library' ) ) {
 			wp_interactivity()->add_client_navigation_support_to_script_module( $module['id'] );
 		}
 	}
 }
-remove_action( 'wp_default_scripts', 'wp_define_interactivity_modules_support' );
 add_action( 'wp_default_scripts', 'gutenberg_define_interactivity_modules_support' );
 
 /**
@@ -432,6 +449,9 @@ remove_action( 'wp_footer', 'wp_enqueue_stored_styles', 1 );
 add_action( 'wp_enqueue_scripts', 'gutenberg_enqueue_stored_styles' );
 add_action( 'wp_footer', 'gutenberg_enqueue_stored_styles', 1 );
 
+/**
+ * Enqueues the LaTeX to MathML loader script module in the block editor.
+ */
 add_action( 'enqueue_block_editor_assets', 'gutenberg_enqueue_latex_to_mathml_loader' );
 function gutenberg_enqueue_latex_to_mathml_loader() {
 	wp_enqueue_script_module( '@wordpress/latex-to-mathml/loader' );
@@ -451,7 +471,19 @@ function gutenberg_enqueue_vips_loader() {
 	wp_enqueue_script_module( '@wordpress/vips/loader' );
 }
 
-add_action( 'admin_enqueue_scripts', 'gutenberg_enqueue_core_abilities' );
-function gutenberg_enqueue_core_abilities() {
-	wp_enqueue_script_module( '@wordpress/core-abilities' );
+/**
+ * Enqueue the video-conversion loader script module in the block editor.
+ *
+ * This registers @wordpress/video-conversion/worker as a dynamic dependency
+ * in the import map, enabling on-demand loading of the WebCodecs-based
+ * GIF-to-video processing module when animated GIF conversion is triggered
+ * via @wordpress/upload-media.
+ *
+ * @see packages/video-conversion/src/loader.ts
+ */
+if ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN ) {
+	add_action( 'enqueue_block_editor_assets', 'gutenberg_enqueue_video_conversion_loader' );
+}
+function gutenberg_enqueue_video_conversion_loader() {
+	wp_enqueue_script_module( '@wordpress/video-conversion/loader' );
 }

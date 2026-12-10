@@ -1,12 +1,10 @@
-/**
- * Internal dependencies
- */
 import {
 	type BatchId,
 	OperationType,
 	type QueueItem,
 	type QueueItemId,
 	type State,
+	type UploadWarning,
 } from './types';
 
 /**
@@ -18,6 +16,36 @@ import {
  */
 export function getAllItems( state: State ): QueueItem[] {
 	return state.queue;
+}
+
+/**
+ * Returns how many top-level items have been cancelled because they failed.
+ *
+ * Failed items are removed from the queue just like successful ones, so an
+ * empty queue on its own says nothing about whether anything was uploaded.
+ * This tally only ever grows: to learn how many items failed within a single
+ * batch, read it when the batch starts and subtract that from its later value.
+ *
+ * @param state Upload state.
+ *
+ * @return Number of failed uploads since the editor loaded.
+ */
+export function getFailureCount( state: State ): number {
+	return state.failureCount;
+}
+
+/**
+ * Returns the uploads that succeeded without all of their sub-sizes.
+ *
+ * The list only ever grows, so consumers keep track of how many they have
+ * already handled.
+ *
+ * @param state Upload state.
+ *
+ * @return Upload warnings since the editor loaded.
+ */
+export function getWarnings( state: State ): UploadWarning[] {
+	return state.warnings;
 }
 
 /**
@@ -124,6 +152,22 @@ export function getActiveImageProcessingCount( state: State ): number {
 }
 
 /**
+ * Returns the number of items currently performing video processing operations.
+ *
+ * This counts items whose current operation is TranscodeGif,
+ * used to enforce the video processing concurrency limit (1 at a time).
+ *
+ * @param state Upload state.
+ *
+ * @return Number of items currently processing video.
+ */
+export function getActiveVideoProcessingCount( state: State ): number {
+	return state.queue.filter(
+		( item ) => item.currentOperation === OperationType.TranscodeGif
+	).length;
+}
+
+/**
  * Returns items waiting for image processing (next operation is ResizeCrop
  * or Rotate but not yet started).
  *
@@ -141,6 +185,26 @@ export function getPendingImageProcessing( state: State ): QueueItem[] {
 				nextOperation === OperationType.Rotate ) &&
 			item.currentOperation !== OperationType.ResizeCrop &&
 			item.currentOperation !== OperationType.Rotate
+		);
+	} );
+}
+
+/**
+ * Returns items waiting for video processing (next operation is TranscodeGif
+ * but not yet started).
+ *
+ * @param state Upload state.
+ *
+ * @return Items pending video processing.
+ */
+export function getPendingVideoProcessing( state: State ): QueueItem[] {
+	return state.queue.filter( ( item ) => {
+		const nextOperation = Array.isArray( item.operations?.[ 0 ] )
+			? item.operations[ 0 ][ 0 ]
+			: item.operations?.[ 0 ];
+		return (
+			nextOperation === OperationType.TranscodeGif &&
+			item.currentOperation !== OperationType.TranscodeGif
 		);
 	} );
 }

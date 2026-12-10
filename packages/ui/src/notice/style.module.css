@@ -3,15 +3,16 @@
 
 	@layer components {
 		.notice {
-			--icon-height: 24px;
+			--icon-height: var(--wpds-dimension-size-sm);
 			--text-vertical-padding: calc((var(--icon-height) - var(--wpds-typography-line-height-sm)) / 2);
 
-			--wp-ui-notice-background-color: var(--wpds-color-bg-surface-neutral-weak);
+			--wp-ui-notice-background-color: var(--wpds-color-background-surface-neutral-weak);
 			--wp-ui-notice-border-color: var(--wpds-color-stroke-surface-neutral);
-			--wp-ui-notice-text-color: var(--wpds-color-fg-content-neutral);
-			--wp-ui-notice-decorative-icon-color: var(--wpds-color-fg-content-neutral);
+			--wp-ui-notice-text-color: var(--wpds-color-foreground-content-neutral);
+			--wp-ui-notice-decorative-icon-color: var(--wpds-color-foreground-content-neutral);
 
 			container-type: inline-size;
+			isolation: isolate;
 			display: grid;
 			align-items: start;
 			grid-template-columns: auto 1fr auto;
@@ -28,20 +29,11 @@
 			color: var(--wp-ui-notice-decorative-icon-color);
 		}
 
-		.title {
-			grid-column: 2;
-
-			padding-block: var(--text-vertical-padding);
-
-			color: var(--wp-ui-notice-text-color);
-		}
-
 		.description {
 			grid-column: 2;
 
 			padding-block: var(--text-vertical-padding);
 
-			text-wrap: pretty;
 			color: var(--wp-ui-notice-text-color);
 		}
 
@@ -84,31 +76,31 @@
 		}
 
 		.is-info {
-			--wp-ui-notice-background-color: var(--wpds-color-bg-surface-info-weak);
+			--wp-ui-notice-background-color: var(--wpds-color-background-surface-info-weak);
 			--wp-ui-notice-border-color: var(--wpds-color-stroke-surface-info);
-			--wp-ui-notice-text-color: var(--wpds-color-fg-content-info);
-			--wp-ui-notice-decorative-icon-color: var(--wpds-color-fg-content-info-weak);
+			--wp-ui-notice-text-color: var(--wpds-color-foreground-content-info);
+			--wp-ui-notice-decorative-icon-color: var(--wpds-color-foreground-content-info-weak);
 		}
 
 		.is-warning {
-			--wp-ui-notice-background-color: var(--wpds-color-bg-surface-warning-weak);
+			--wp-ui-notice-background-color: var(--wpds-color-background-surface-warning-weak);
 			--wp-ui-notice-border-color: var(--wpds-color-stroke-surface-warning);
-			--wp-ui-notice-text-color: var(--wpds-color-fg-content-warning);
-			--wp-ui-notice-decorative-icon-color: var(--wpds-color-fg-content-warning-weak);
+			--wp-ui-notice-text-color: var(--wpds-color-foreground-content-warning);
+			--wp-ui-notice-decorative-icon-color: var(--wpds-color-foreground-content-warning-weak);
 		}
 
 		.is-success {
-			--wp-ui-notice-background-color: var(--wpds-color-bg-surface-success-weak);
+			--wp-ui-notice-background-color: var(--wpds-color-background-surface-success-weak);
 			--wp-ui-notice-border-color: var(--wpds-color-stroke-surface-success);
-			--wp-ui-notice-text-color: var(--wpds-color-fg-content-success);
-			--wp-ui-notice-decorative-icon-color: var(--wpds-color-fg-content-success-weak);
+			--wp-ui-notice-text-color: var(--wpds-color-foreground-content-success);
+			--wp-ui-notice-decorative-icon-color: var(--wpds-color-foreground-content-success-weak);
 		}
 
 		.is-error {
-			--wp-ui-notice-background-color: var(--wpds-color-bg-surface-error-weak);
+			--wp-ui-notice-background-color: var(--wpds-color-background-surface-error-weak);
 			--wp-ui-notice-border-color: var(--wpds-color-stroke-surface-error);
-			--wp-ui-notice-text-color: var(--wpds-color-fg-content-error);
-			--wp-ui-notice-decorative-icon-color: var(--wpds-color-fg-content-error-weak);
+			--wp-ui-notice-text-color: var(--wpds-color-foreground-content-error);
+			--wp-ui-notice-decorative-icon-color: var(--wpds-color-foreground-content-error-weak);
 		}
 
 		/* Matches --wpds-dimension-surface-width-sm (container queries don't support custom properties). */
@@ -121,16 +113,28 @@
 	}
 
 	@layer compositions {
+		.title {
+			--_gcd-heading-color: var(--wp-ui-notice-text-color);
+
+			grid-column: 2;
+			padding-block: var(--text-vertical-padding);
+			color: var(--wp-ui-notice-text-color);
+		}
+
 		/* Override `Text` margin */
 		.action-link {
 			margin-block: auto;
 		}
 
-		/* Add partial transparency to CloseIcon and outline/minimal ActionButton
-		 * for a better look over tinted backgrounds */
+		/* Tint controls with the notice background while retaining their own state styles. */
 		.close-icon,
-		.action-button:is(.is-action-button-outline, .is-action-button-minimal) {
-			--wp-ui-button-background-color-active: color-mix(in srgb, transparent 50%, var(--wpds-color-bg-interactive-neutral-weak-active));
+		.action-button,
+		.action-link {
+			mix-blend-mode: luminosity;
+
+			@media (forced-colors: active) {
+				mix-blend-mode: normal;
+			}
 		}
 	}
 }
