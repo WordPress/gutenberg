@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { copy } from '@wordpress/icons';
 import { useCopyToClipboard, useInstanceId } from '@wordpress/compose';
 import { useDispatch } from '@wordpress/data';
@@ -100,7 +100,7 @@ const SlugEdit = ( {
 						prefix={ <InputLayout.Slot>/</InputLayout.Slot> }
 						suffix={
 							<InputLayout.Slot padding="minimal">
-								<Button
+								<WCButton
 									size="small"
 									icon={ copy }
 									ref={ copyButtonRef }

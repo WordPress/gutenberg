@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { pencil } from '@wordpress/icons';
 import LinkViewerURL from './link-viewer-url';
 import type { URLPopoverLinkViewerProps } from './types';
@@ -27,7 +27,7 @@ export default function LinkViewer( {
 				className={ linkClassName }
 			/>
 			{ onEditLinkClick && (
-				<Button
+				<WCButton
 					icon={ pencil }
 					label={ __( 'Edit' ) }
 					onClick={ onEditLinkClick }
