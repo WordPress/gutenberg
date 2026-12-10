@@ -23,7 +23,6 @@ import {
 	__experimentalUseBorderProps as useBorderProps,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 	useBlockEditingMode,
-	useSettings,
 	privateApis as blockEditorPrivateApis,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
@@ -111,13 +110,6 @@ export default function PostFeaturedImageEdit( {
 		linkTarget,
 		useFirstImageFromPost,
 	} = attributes;
-	// Unset inherits the Global Styles fallback setting, so the toggle shows
-	// the effective value: the attribute if set, otherwise the setting.
-	const [ fallbackSource ] = useSettings(
-		'featuredImage.fallback.source'
-	) as [ string | undefined ];
-	const isFirstImageFallbackEnabled =
-		useFirstImageFromPost ?? fallbackSource === 'firstImageInContent';
 	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >();
 
 	const [ storedFeaturedImage, setFeaturedImage ] = useEntityProp< number >(
@@ -318,8 +310,7 @@ export default function PostFeaturedImageEdit( {
 								linkTarget: '_self',
 								rel: '',
 								sizeSlug: DEFAULT_MEDIA_SIZE_SLUG,
-								// Clear rather than `false`, so the setting applies again.
-								useFirstImageFromPost: undefined,
+								useFirstImageFromPost: false,
 							} );
 						} }
 						dropdownMenuProps={ dropdownMenuProps }
@@ -410,12 +401,10 @@ export default function PostFeaturedImageEdit( {
 							<ToolsPanelItem
 								label={ __( 'Feature the first image' ) }
 								isShownByDefault
-								hasValue={ () =>
-									useFirstImageFromPost !== undefined
-								}
+								hasValue={ () => !! useFirstImageFromPost }
 								onDeselect={ () =>
 									setAttributes( {
-										useFirstImageFromPost: undefined,
+										useFirstImageFromPost: false,
 									} )
 								}
 							>
@@ -429,7 +418,7 @@ export default function PostFeaturedImageEdit( {
 											useFirstImageFromPost: value,
 										} )
 									}
-									checked={ isFirstImageFallbackEnabled }
+									checked={ !! useFirstImageFromPost }
 								/>
 							</ToolsPanelItem>
 						) }
