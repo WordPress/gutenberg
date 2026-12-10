@@ -115,13 +115,14 @@
 
 
 		// Strengthen the text on the selection background, as a selected table
-		// row does. Weak text falls below 4.5:1 there. As in the table, a field
-		// whose render sets its own color keeps it.
+		// row does, with the active pair of each foreground token. Weak text
+		// falls below 4.5:1 there. As in the table, a field whose render sets
+		// its own color keeps it.
 		&.is-selected {
 			color: var(--wpds-color-foreground-interactive-neutral-active);
 
 			.dataviews-view-grid__fields .dataviews-view-grid__field .dataviews-view-grid__field-name {
-				color: inherit;
+				color: var(--wpds-color-foreground-interactive-neutral-weak-active);
 			}
 		}
 		.dataviews-view-grid__media:focus {
@@ -224,7 +225,7 @@
 				// lines up with the value's first line.
 				min-height: var(--wpds-dimension-size-sm);
 				align-content: center;
-				color: var(--wpds-color-foreground-content-neutral-weak);
+				color: var(--wpds-color-foreground-interactive-neutral-weak);
 				overflow: hidden;
 				text-overflow: ellipsis;
 				white-space: nowrap;
