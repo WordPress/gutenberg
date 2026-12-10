@@ -221,9 +221,9 @@ function MetaBoxesMain() {
 		// because otherwise it's done by the subsequent render.
 		else {
 			metaBoxesMainRef.current!.style.height = styleHeight;
-			if ( ! isShort ) {
+			if ( ! isShort && candidateHeight !== 'auto' ) {
 				separatorRef.current!.ariaValueNow = String(
-					getAriaValueNow( candidateHeight as number )
+					getAriaValueNow( candidateHeight )
 				);
 			}
 		}

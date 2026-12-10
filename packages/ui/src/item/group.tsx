@@ -11,20 +11,6 @@ import type { GroupProps } from './types';
 /**
  * A list of rows: any mix of `Item.LinkRow`, `Item.ButtonRow` and
  * `Item.ContentRow`. Name it with `aria-label` or `aria-labelledby`.
- *
- * ```jsx
- * import { Item } from '@wordpress/ui';
- *
- * function MyComponent() {
- * 	return (
- * 		<Item.Group aria-label="Settings">
- * 			<Item.LinkRow href="/settings/general">
- * 				<Item.Label>General</Item.Label>
- * 			</Item.LinkRow>
- * 		</Item.Group>
- * 	);
- * }
- * ```
  */
 export const Group = forwardRef< HTMLUListElement, GroupProps >(
 	function ItemGroup(
