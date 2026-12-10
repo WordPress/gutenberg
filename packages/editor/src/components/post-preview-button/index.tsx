@@ -1,5 +1,5 @@
 import { renderToString } from '@wordpress/element';
-import { Button, Path, SVG } from '@wordpress/components';
+import { Button as WCButton, Path, SVG } from '@wordpress/components';
 import { __, _x } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { applyFilters } from '@wordpress/hooks';
@@ -178,12 +178,7 @@ function usePostPreviewProps( {
 			const editor = select( editorStore );
 			const core = select( coreStore );
 
-			const postType = core.getPostType(
-				editor.getCurrentPostType(
-					// @ts-expect-error `getCurrentPostType` takes no arguments.
-					'type'
-				)!
-			);
+			const postType = core.getPostType( editor.getCurrentPostType()! );
 			const canView = postType?.viewable ?? false;
 			if ( ! canView ) {
 				return { isViewable: canView };
@@ -333,7 +328,7 @@ export default function PostPreviewButton( {
 	}
 
 	return (
-		<Button
+		<WCButton
 			variant={ ! className ? 'tertiary' : undefined }
 			className={ className || 'editor-post-preview' }
 			role={ role }
@@ -352,6 +347,6 @@ export default function PostPreviewButton( {
 					</VisuallyHidden>
 				</>
 			) }
-		</Button>
+		</WCButton>
 	);
 }

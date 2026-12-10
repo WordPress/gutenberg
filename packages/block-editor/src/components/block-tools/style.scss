@@ -307,9 +307,7 @@
 	left: 50%;
 }
 
-// Popovers in the block tools slots are hidden while blocks are dragged, except
-// those that take part in the drag, such as a manual grid's drop layer.
-.block-editor-block-tools--is-dragging > .popover-slot > :not(.is-shown-while-dragging) {
+.block-editor-block-tools--is-dragging > .popover-slot {
 	display: none;
 }
 

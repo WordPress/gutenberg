@@ -4,9 +4,10 @@ import type { Block } from '@wordpress/blocks';
 import {
 	useState,
 	useEffect,
-	useRef,
 	forwardRef,
 	useMemo,
+	useRef,
+	createPortal,
 } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
 import type { CurriedSelectorsOf } from '@wordpress/data';
@@ -33,9 +34,9 @@ import { parseDropEvent } from '../use-on-block-drop';
 import {
 	getGridCellAtPoint,
 	getLandingPixelRect,
-	getPixelRectFromGridRect,
 } from './get-grid-drop-target';
 import { getAlignmentGuides } from './get-alignment-guides';
+import type { AlignmentGuide } from './get-alignment-guides';
 import { getInsertedChildLayoutStyle } from './get-inserted-child-layout-style';
 import { getMinimumInsertionRect } from './get-minimum-insertion-rect';
 import {
@@ -43,6 +44,7 @@ import {
 	getInsertionSize,
 } from './get-inserted-block-rect';
 import { useManualGridDropTarget } from './use-manual-grid-drop-target';
+import type { ManualGridDrop } from './use-manual-grid-drop-target';
 import { store as blockEditorStore } from '../../store';
 import { useGetNumberOfBlocksBeforeCell } from './use-get-number-of-blocks-before-cell';
 import ButtonBlockAppender from '../button-block-appender';
@@ -51,17 +53,14 @@ import type { BlockStyle } from '../../hooks/types';
 import type { Layout } from '../../layouts/types';
 import type {
 	AutoGridVisualizerProps,
-	GridDropIndicatorProps,
-	GridDropTarget,
+	GridDropPreview,
 	GridInfo,
 	GridItemAttributes,
 	GridItemMeasurements,
 	GridMarquee,
 	GridMarqueeDrag,
-	GridPixelRect,
 	GridVisualizerAppenderProps,
 	GridVisualizerCellProps,
-	GridVisualizerDropLayerProps,
 	GridVisualizerGridProps,
 	GridVisualizerMarqueeProps,
 	GridVisualizerProps,
@@ -75,14 +74,22 @@ export function GridVisualizer( {
 	parentLayout,
 	childGridClientId,
 }: GridVisualizerProps ) {
-	const isDistractionFree = useSelect(
-		( select ) =>
-			select( blockEditorStore ).getSettings().isDistractionFree,
-		[]
+	const isHidden = useSelect(
+		( select ) => {
+			const { getSettings, isBlockBeingDragged, isAncestorBeingDragged } =
+				select( blockEditorStore );
+			return (
+				getSettings().isDistractionFree ||
+				// A moving grid must not intercept drops intended for its parent.
+				isBlockBeingDragged( clientId ) ||
+				isAncestorBeingDragged( clientId )
+			);
+		},
+		[ clientId ]
 	);
 	const gridElement = useBlockElement( clientId );
 
-	if ( isDistractionFree || ! gridElement ) {
+	if ( isHidden || ! gridElement ) {
 		return null;
 	}
 
@@ -125,6 +132,8 @@ const GridVisualizerGrid = forwardRef(
 				? gridElement
 				: null
 		);
+		// The drop zone only takes the drags it can place, so that others fall
+		// through to the block flow.
 		const { isDragging, isDroppingAllowed } = useSelect(
 			( select ) => {
 				const selectors = select( blockEditorStore );
@@ -195,19 +204,32 @@ const GridVisualizerGrid = forwardRef(
 			};
 		}, [ gridElement ] );
 
+		// The cover starts at the painted box's physical top-left corner,
+		// including when the grid overhangs the canvas or is right-to-left.
+		const anchor = useMemo(
+			() => ( {
+				getBoundingClientRect() {
+					const { left, top } = gridElement.getBoundingClientRect();
+					return new window.DOMRect( left, top );
+				},
+				contextElement: gridElement,
+			} ),
+			[ gridElement ]
+		);
+
 		return (
 			<BlockPopoverCover
+				{ ...( isManualGrid && { anchor } ) }
 				className={ clsx( 'block-editor-grid-visualizer', {
 					'is-dropping-allowed': isDroppingAllowed,
 					'is-manual-grid': isManualGrid,
-					// Popovers in the block tools slots are hidden once a drag
-					// has been over the block flow. A manual grid's stays, so
-					// that its drop layer can take blocks from the block flow
-					// and give them back.
-					'is-shown-while-dragging': isManualGrid,
 				} ) }
 				clientId={ gridClientId }
-				__unstablePopoverSlot="__unstable-block-tools-after"
+				__unstablePopoverSlot={
+					isManualGrid
+						? 'block-editor-grid-visualizer'
+						: '__unstable-block-tools-after'
+				}
 			>
 				<div
 					ref={ ref }
@@ -227,6 +249,7 @@ const GridVisualizerGrid = forwardRef(
 							gridElement={ gridElement }
 							gridInfo={ gridInfo }
 							childGridRect={ childGridRect }
+							isDragging={ isDragging }
 						/>
 					) : (
 						<AutoGridVisualizer
@@ -268,22 +291,37 @@ function ManualGridVisualizer( {
 	gridElement,
 	gridInfo,
 	childGridRect,
+	isDragging,
 }: ManualGridVisualizerProps ) {
-	const [ dropTarget, setDropTarget ] = useState< GridDropTarget | null >(
+	const [ dropPreview, setDropPreview ] = useState< GridDropPreview | null >(
 		null
+	);
+	const dropZoneRef = useGridVisualizerDropZone(
+		gridClientId,
+		gridElement,
+		gridInfo,
+		isDragging,
+		setDropPreview
 	);
 
 	const gridItemStyles = useSelect(
 		( select ) => {
+			// Only the inserters need to know which cells are occupied.
+			if ( isDragging ) {
+				return null;
+			}
 			const { getBlockOrder, getBlockStyles } = unlock(
 				select( blockEditorStore )
 			);
 			const blockOrder = getBlockOrder( gridClientId );
 			return getBlockStyles( blockOrder );
 		},
-		[ gridClientId ]
+		[ gridClientId, isDragging ]
 	);
 	const occupiedRects = useMemo( () => {
+		if ( ! gridItemStyles ) {
+			return null;
+		}
 		const rects: GridRect[] = [];
 		for ( const style of Object.values( gridItemStyles ) ) {
 			const {
@@ -308,29 +346,33 @@ function ManualGridVisualizer( {
 		return rects;
 	}, [ gridItemStyles ] );
 
-	return (
-		<>
-			{ range( 1, gridInfo.numRows ).map( ( row ) =>
+	// The cell controls don't change when only the drop preview moves.
+	const cells = useMemo(
+		() =>
+			range( 1, gridInfo.numRows ).map( ( row ) =>
 				range( 1, gridInfo.numColumns ).map( ( column ) => {
-					// Don't render visualizer cells for a selected child block
-					// that is itself a grid, so that only the child's grid
-					// visualizer is visible.
+					// Keep a selected nested grid's own visualizer visible.
 					const isChildGridCell = childGridRect?.contains(
 						column,
 						row
 					);
-					const isCellOccupied = occupiedRects.some( ( rect ) =>
-						rect.contains( column, row )
-					);
+					const showAppender =
+						occupiedRects !== null &&
+						( isChildGridCell ||
+							! occupiedRects.some( ( rect ) =>
+								rect.contains( column, row )
+							) );
 					return (
 						<GridVisualizerCell
 							key={ `${ row }-${ column }` }
+							column={ column }
+							row={ row }
 							color={ gridInfo.currentColor }
 							lineStyle={
 								isChildGridCell ? 'none' : 'contrasting'
 							}
 						>
-							{ ! isCellOccupied && ! isChildGridCell && (
+							{ showAppender && (
 								<GridVisualizerAppender
 									column={ column }
 									row={ row }
@@ -342,19 +384,50 @@ function ManualGridVisualizer( {
 						</GridVisualizerCell>
 					);
 				} )
-			) }
+			),
+		[ gridInfo, childGridRect, occupiedRects, gridClientId, gridElement ]
+	);
+
+	return (
+		<>
+			{ cells }
 			<GridVisualizerMarquee
 				gridClientId={ gridClientId }
 				gridElement={ gridElement }
 				gridInfo={ gridInfo }
 			/>
-			<GridVisualizerDropLayer
-				gridClientId={ gridClientId }
-				gridElement={ gridElement }
-				gridInfo={ gridInfo }
-				setDropTarget={ setDropTarget }
+			<div
+				className="block-editor-grid-visualizer__drop-zone"
+				ref={ dropZoneRef }
 			/>
-			{ dropTarget && <GridDropIndicator dropTarget={ dropTarget } /> }
+			{ isDragging && !! dropPreview?.guides.length && (
+				<GridAlignmentGuides guides={ dropPreview.guides } />
+			) }
+			{ isDragging &&
+				dropPreview &&
+				createPortal(
+					<div
+						className="block-editor-grid-visualizer__drop-preview-container"
+						aria-hidden="true"
+						style={ { ...gridInfo.style, inset: 0 } }
+					>
+						{ dropPreview.items.map( ( { clientId, rect } ) => (
+							<div
+								key={ clientId }
+								className="block-editor-grid-visualizer__drop-preview"
+								style={ getGridAreaStyle( rect ) }
+							/>
+						) ) }
+						{ dropPreview.overlaps.map( ( rect, index ) => (
+							<div
+								key={ `overlap-${ index }` }
+								className="block-editor-grid-visualizer__drop-overlap"
+								style={ getGridAreaStyle( rect ) }
+							/>
+						) ) }
+					</div>,
+					gridElement
+				) }
 		</>
 	);
 }
@@ -365,11 +438,15 @@ function ManualGridVisualizer( {
  * @param props
  * @param props.color     The grid's text color.
  * @param props.lineStyle Lines in the grid's text color, a square that stands out on any background while a block is dragged into the grid or cells are selected in it, or no lines.
+ * @param props.column    The cell's column.
+ * @param props.row       The cell's row.
  * @param props.children  The cell's content.
  */
 function GridVisualizerCell( {
 	color,
 	lineStyle = 'color',
+	column,
+	row,
 	children,
 }: GridVisualizerCellProps ) {
 	return (
@@ -378,6 +455,8 @@ function GridVisualizerCell( {
 				'has-contrasting-lines': lineStyle === 'contrasting',
 			} ) }
 			style={ {
+				gridColumn: column,
+				gridRow: row,
 				boxShadow:
 					lineStyle === 'color'
 						? `inset 0 0 0 1px color-mix(in srgb, ${ color } 20%, #0000)`
@@ -390,12 +469,89 @@ function GridVisualizerCell( {
 	);
 }
 
-function getPixelRectStyle( rect: GridPixelRect ) {
+/**
+ * Alignment guides for the cells dragged blocks would land in, in pixels
+ * relative to the grid's content box.
+ *
+ * @param props
+ * @param props.guides The guides to show.
+ */
+function GridAlignmentGuides( { guides }: { guides: AlignmentGuide[] } ) {
+	return (
+		<div
+			className="block-editor-grid-visualizer__drop-indicator"
+			aria-hidden="true"
+		>
+			{ guides.map( ( guide, index ) => (
+				<div
+					key={ index }
+					className={ clsx(
+						'block-editor-grid-visualizer__guide',
+						`is-${ guide.orientation }`,
+						`is-${ guide.kind }`
+					) }
+					style={
+						guide.orientation === 'vertical'
+							? {
+									left: guide.position,
+									top: guide.start,
+									height: guide.end - guide.start,
+								}
+							: {
+									top: guide.position,
+									left: guide.start,
+									width: guide.end - guide.start,
+								}
+					}
+				>
+					{ guide.kind === 'container-center' && (
+						<span className="block-editor-grid-visualizer__guide-label">
+							{ __( 'Center' ) }
+						</span>
+					) }
+				</div>
+			) ) }
+		</div>
+	);
+}
+
+/**
+ * Gets the alignment guides for where the first dragged block would land: the
+ * grid's edges and center, and the edges and centers of the other blocks.
+ *
+ * @param landing          The cells the first block would land in.
+ * @param draggedClientIds The dragged blocks, which aren't guides.
+ * @param measurements     The grid's blocks, measured in the canvas.
+ * @return The guides, or none if the landing cells can't be measured.
+ */
+function getDropGuides(
+	landing: GridRect,
+	draggedClientIds: Set< string >,
+	measurements: GridItemMeasurements
+): AlignmentGuide[] {
+	const { columnTracks, rowTracks, siblings } = measurements;
+	const target = getLandingPixelRect( landing, columnTracks, rowTracks );
+	if ( ! target || ! columnTracks.length || ! rowTracks.length ) {
+		return [];
+	}
+	return getAlignmentGuides( {
+		target,
+		siblings: siblings
+			.filter( ( { clientId } ) => ! draggedClientIds.has( clientId ) )
+			.map( ( sibling ) => sibling.pixelRect ),
+		container: {
+			left: 0,
+			top: 0,
+			right: columnTracks[ columnTracks.length - 1 ].end,
+			bottom: rowTracks[ rowTracks.length - 1 ].end,
+		},
+	} );
+}
+
+function getGridAreaStyle( rect: GridRect ) {
 	return {
-		left: rect.left,
-		top: rect.top,
-		width: rect.right - rect.left,
-		height: rect.bottom - rect.top,
+		gridColumn: `${ rect.columnStart } / span ${ rect.columnSpan }`,
+		gridRow: `${ rect.rowStart } / span ${ rect.rowSpan }`,
 	};
 }
 
@@ -403,7 +559,7 @@ function getPixelRectStyle( rect: GridPixelRect ) {
  * Gets the first of the blocks being dragged, if they can be placed in the
  * grid's cells.
  *
- * Blocks that can't be moved into the grid leave the grid's drop layer inert,
+ * Blocks that can't be moved into the grid leave the grid's drop zone inert,
  * so they fall through to the block flow's drop zones.
  *
  * @param selectors    Block editor store selectors.
@@ -433,8 +589,8 @@ function getBlockToPlaceInGrid(
 	if ( clientIds.some( ( id ) => targetParents.includes( id ) ) ) {
 		return null;
 	}
-	// The same checks as the drop itself, so that the layer only takes drags
-	// it can place.
+	// The same checks as the drop itself, so that the drop zone only takes
+	// drags it can place.
 	if (
 		! canMoveBlocks( clientIds ) ||
 		! canInsertBlocks( clientIds, gridClientId )
@@ -477,41 +633,79 @@ function canInsertBlockNamesInGrid(
 }
 
 /**
- * A drop zone covering the whole grid. While blocks are dragged over it, it
- * shows the cells they would land in, which other blocks those cells
- * overlap, and which alignment guides to show. Blocks dragged from an inserter
- * land in the cell under the pointer.
+ * Gets the cells where dropped blocks would cover other blocks in the grid.
  *
- * @param props
- * @param props.gridClientId  Client ID of the grid block.
- * @param props.gridElement   The grid element in the canvas.
- * @param props.gridInfo      Grid info, from `getGridInfo`.
- * @param props.setDropTarget Called with the drop target, or null.
+ * @param landings         The cells each dropped block would land in.
+ * @param draggedClientIds The dragged blocks, which can't be covered.
+ * @param measurements     The grid's blocks, measured in the canvas.
+ * @return The cells both a landing block and another block take up.
  */
-function GridVisualizerDropLayer( {
-	gridClientId,
-	gridElement,
-	gridInfo,
-	setDropTarget,
-}: GridVisualizerDropLayerProps ) {
-	const layerRef = useRef< HTMLDivElement >( null );
-	const lastTargetRef = useRef< GridDropTarget | null >( null );
-	// The grid measured when the drag started over it. Blocks don't move
-	// until the drop, so it is measured again only when the grid resizes.
+function getDropOverlaps(
+	landings: GridRect[],
+	draggedClientIds: Set< string >,
+	measurements: GridItemMeasurements
+): GridRect[] {
+	return measurements.siblings
+		.filter( ( { clientId } ) => ! draggedClientIds.has( clientId ) )
+		.flatMap( ( sibling ) =>
+			landings
+				.filter( ( rect ) => sibling.rect.intersectsRect( rect ) )
+				.map(
+					( rect ) =>
+						new GridRect( {
+							columnStart: Math.max(
+								sibling.rect.columnStart,
+								rect.columnStart
+							),
+							columnEnd: Math.min(
+								sibling.rect.columnEnd,
+								rect.columnEnd
+							),
+							rowStart: Math.max(
+								sibling.rect.rowStart,
+								rect.rowStart
+							),
+							rowEnd: Math.min(
+								sibling.rect.rowEnd,
+								rect.rowEnd
+							),
+						} )
+				)
+		);
+}
+
+/**
+ * A drop zone covering the whole grid. While blocks are dragged over it, it
+ * previews the cells they would land in, the cells where they would cover
+ * other blocks, and the alignment guides for where they would land. Blocks
+ * dragged from an inserter land in the cell under the pointer.
+ *
+ * @param gridClientId   Client ID of the grid block.
+ * @param gridElement    The grid element in the canvas.
+ * @param gridInfo       Grid info, from `getGridInfo`.
+ * @param isDragging     Whether blocks are being dragged.
+ * @param setDropPreview Called with the drop preview, or null.
+ * @return Ref for the drop zone element.
+ */
+function useGridVisualizerDropZone(
+	gridClientId: string,
+	gridElement: Element,
+	gridInfo: GridInfo,
+	isDragging: boolean,
+	setDropPreview: ( preview: GridDropPreview | null ) => void
+) {
+	const dropZoneElementRef = useRef< HTMLDivElement >( null );
+	const lastDropRef = useRef< ManualGridDrop | null >( null );
+	// Blocks dragged from an inserter aren't blocks yet, so only the cells the
+	// first one would land in are known.
+	const lastInserterLandingRef = useRef< GridRect | null >( null );
+	// The grid's blocks, measured when the drag reaches it. Blocks don't move
+	// until the drop, so they are measured again only when the grid resizes.
 	const measurementsRef = useRef< {
 		key: string;
 		gridInfo: GridInfo;
 		measurements: GridItemMeasurements;
 	} | null >( null );
-	const isDragging = useSelect(
-		( select ) => select( blockEditorStore ).isDraggingBlocks(),
-		[]
-	);
-	useEffect( () => {
-		if ( ! isDragging ) {
-			measurementsRef.current = null;
-		}
-	}, [ isDragging ] );
 	const blockEditorSelectors = useSelect( blockEditorStore );
 	const { getBlockAttributes, getBlockOrder, getSelectedBlockStyleState } =
 		blockEditorSelectors;
@@ -527,13 +721,14 @@ function GridVisualizerDropLayer( {
 			gridInfo,
 			isDragging
 		);
-
-	function clearDropTarget() {
-		lastTargetRef.current = null;
-		measurementsRef.current = null;
-		clearDrop();
-		setDropTarget( null );
-	}
+	useEffect( () => {
+		if ( ! isDragging ) {
+			lastDropRef.current = null;
+			lastInserterLandingRef.current = null;
+			measurementsRef.current = null;
+			setDropPreview( null );
+		}
+	}, [ isDragging, setDropPreview ] );
 
 	function getMeasurements( srcClientId: string | null ) {
 		// Blocks dragged from an inserter aren't in the grid.
@@ -548,6 +743,13 @@ function GridVisualizerDropLayer( {
 		);
 		measurementsRef.current = { key, gridInfo, measurements };
 		return measurements;
+	}
+
+	function clearPreview() {
+		lastDropRef.current = null;
+		lastInserterLandingRef.current = null;
+		clearDrop();
+		setDropPreview( null );
 	}
 
 	/**
@@ -571,13 +773,13 @@ function GridVisualizerDropLayer( {
 	 * under the pointer, with the size of a block inserted into the grid, as
 	 * blocks inserted any other way get.
 	 *
-	 * @param event A drag event.
-	 * @param layer The drop layer.
+	 * @param event    A drag event.
+	 * @param dropZone The drop zone.
 	 *
 	 * @return The landing cells, or undefined if the drag isn't over a cell.
 	 */
-	function getInserterLanding( event: DragEvent, layer: HTMLElement ) {
-		const point = getDropPoint( event, layer );
+	function getInserterLanding( event: DragEvent, dropZone: HTMLElement ) {
+		const point = getDropPoint( event, dropZone );
 		if ( ! point ) {
 			return;
 		}
@@ -598,121 +800,66 @@ function GridVisualizerDropLayer( {
 		} );
 	}
 
-	function updateDropTarget( event: DragEvent ) {
-		const layer = layerRef.current;
-		const drop = layer ? getDrop( event, layer ) : undefined;
-		const lastTarget = lastTargetRef.current;
-		// The same drop is returned until the blocks would land elsewhere.
-		if ( drop && lastTarget?.items === drop.items ) {
+	function highlightDrop( event: DragEvent ) {
+		const dropZone = dropZoneElementRef.current;
+		const drop = dropZone ? getDrop( event, dropZone ) : undefined;
+		if ( drop ) {
+			// The same drop is returned until the blocks would land elsewhere.
+			if ( lastDropRef.current === drop ) {
+				return;
+			}
+			lastDropRef.current = drop;
+			lastInserterLandingRef.current = null;
+			const measurements = getMeasurements( drop.items[ 0 ].clientId );
+			const draggedClientIds = new Set(
+				drop.items.map( ( { clientId } ) => clientId )
+			);
+			setDropPreview( {
+				items: drop.items,
+				overlaps: getDropOverlaps(
+					drop.items.map( ( { rect } ) => rect ),
+					draggedClientIds,
+					measurements
+				),
+				guides: getDropGuides(
+					drop.items[ 0 ].rect,
+					draggedClientIds,
+					measurements
+				),
+			} );
 			return;
 		}
-		const inserterLanding =
-			! drop && layer && isInserterDragToGrid( event )
-				? getInserterLanding( event, layer )
+		const landing =
+			dropZone && isInserterDragToGrid( event )
+				? getInserterLanding( event, dropZone )
 				: undefined;
-		if ( ! drop && ! inserterLanding ) {
-			clearDropTarget();
+		if ( ! landing ) {
+			clearPreview();
 			return;
 		}
+		const lastLanding = lastInserterLandingRef.current;
 		if (
-			inserterLanding &&
-			lastTarget?.isInserterDrag &&
-			lastTarget.landing.columnStart === inserterLanding.columnStart &&
-			lastTarget.landing.rowStart === inserterLanding.rowStart &&
-			lastTarget.landing.columnSpan === inserterLanding.columnSpan &&
-			lastTarget.landing.rowSpan === inserterLanding.rowSpan
+			lastLanding &&
+			lastLanding.columnStart === landing.columnStart &&
+			lastLanding.rowStart === landing.rowStart &&
+			lastLanding.columnSpan === landing.columnSpan &&
+			lastLanding.rowSpan === landing.rowSpan
 		) {
 			return;
 		}
-
-		// Blocks from an inserter aren't blocks yet, so only their landing
-		// cells are known.
-		const items = drop?.items ?? [];
-		const sourceRootClientId = drop?.sourceRootClientId ?? null;
-		const srcClientId = items[ 0 ]?.clientId ?? null;
-		// One of the two is set.
-		const landing = ( items[ 0 ]?.rect ?? inserterLanding ) as GridRect;
-		const { columnTracks, rowTracks, siblings } =
-			getMeasurements( srcClientId );
-		const landings = [
-			landing,
-			...items.slice( 1 ).map( ( { rect } ) => rect ),
-		];
-		const [ landingPixelRect, ...otherLandingPixelRects ] = landings.map(
-			( rect ) => getLandingPixelRect( rect, columnTracks, rowTracks )
-		);
-		if (
-			! landingPixelRect ||
-			otherLandingPixelRects.some( ( rect ) => ! rect )
-		) {
-			clearDropTarget();
-			return;
-		}
-
-		const draggedClientIds = items.map( ( { clientId } ) => clientId );
-		const overlaps = siblings
-			.filter(
-				( { clientId } ) => ! draggedClientIds.includes( clientId )
-			)
-			.flatMap( ( sibling ) =>
-				landings
-					.filter( ( rect ) => sibling.rect.intersectsRect( rect ) )
-					.map( ( rect ) =>
-						getPixelRectFromGridRect(
-							new GridRect( {
-								columnStart: Math.max(
-									sibling.rect.columnStart,
-									rect.columnStart
-								),
-								columnEnd: Math.min(
-									sibling.rect.columnEnd,
-									rect.columnEnd
-								),
-								rowStart: Math.max(
-									sibling.rect.rowStart,
-									rect.rowStart
-								),
-								rowEnd: Math.min(
-									sibling.rect.rowEnd,
-									rect.rowEnd
-								),
-							} ),
-							columnTracks,
-							rowTracks
-						)
-					)
-			)
-			.filter( ( rect ): rect is GridPixelRect => !! rect );
-
-		const guides = getAlignmentGuides( {
-			target: landingPixelRect,
-			siblings: siblings
-				.filter(
-					( { clientId } ) => ! draggedClientIds.includes( clientId )
-				)
-				.map( ( sibling ) => sibling.pixelRect ),
-			container: {
-				left: 0,
-				top: 0,
-				right: columnTracks[ columnTracks.length - 1 ].end,
-				bottom: rowTracks[ rowTracks.length - 1 ].end,
-			},
+		lastDropRef.current = null;
+		lastInserterLandingRef.current = landing;
+		const measurements = getMeasurements( null );
+		const draggedClientIds = new Set< string >();
+		setDropPreview( {
+			items: [ { clientId: 'inserter', rect: landing } ],
+			overlaps: getDropOverlaps(
+				[ landing ],
+				draggedClientIds,
+				measurements
+			),
+			guides: getDropGuides( landing, draggedClientIds, measurements ),
 		} );
-
-		const target: GridDropTarget = {
-			srcClientId,
-			isInserterDrag: ! drop,
-			items,
-			sourceRootClientId,
-			landing,
-			landingPixelRect,
-			// Checked above.
-			otherLandingPixelRects: otherLandingPixelRects as GridPixelRect[],
-			overlaps,
-			guides,
-		};
-		lastTargetRef.current = target;
-		setDropTarget( target );
 	}
 
 	/**
@@ -798,100 +945,39 @@ function GridVisualizerDropLayer( {
 	}
 
 	const dropZoneRef = useDropZone( {
-		onDragOver: updateDropTarget,
-		onDragLeave: clearDropTarget,
-		onDragEnd: clearDropTarget,
+		onDragEnter: highlightDrop,
+		onDragOver: highlightDrop,
+		onDragLeave: clearPreview,
+		onDragEnd: clearPreview,
 		onDrop( event: DragEvent ) {
-			const target = lastTargetRef.current;
-			clearDropTarget();
-			if ( target?.isInserterDrag ) {
-				// The blocks dragged from an inserter are in the drop's data.
-				const { type, blocks } = parseDropEvent( event );
-				if (
-					type === 'inserter' &&
-					blocks?.length &&
-					canInsertBlockNamesInGrid(
-						blockEditorSelectors,
-						blocks.map( ( block ) => block.name ),
-						gridClientId
-					)
-				) {
-					insertInserterBlocks( blocks, target.landing );
-				}
+			const dropZone = dropZoneElementRef.current;
+			const drop = dropZone ? getDrop( event, dropZone ) : undefined;
+			const inserterLanding = lastInserterLandingRef.current;
+			clearPreview();
+			if ( drop ) {
+				commitDrop( drop.items, drop.sourceRootClientId );
 				return;
 			}
-			if ( ! target ) {
+			if ( ! inserterLanding ) {
 				return;
 			}
-			commitDrop( target.items, target.sourceRootClientId );
+			// The blocks dragged from an inserter are in the drop's data.
+			const { type, blocks } = parseDropEvent( event );
+			if (
+				type === 'inserter' &&
+				blocks?.length &&
+				canInsertBlockNamesInGrid(
+					blockEditorSelectors,
+					blocks.map( ( block ) => block.name ),
+					gridClientId
+				)
+			) {
+				insertInserterBlocks( blocks, inserterLanding );
+			}
 		},
 	} );
 
-	return (
-		<div
-			ref={ useMergeRefs( [ layerRef, dropZoneRef ] ) }
-			className="block-editor-grid-visualizer__drop-layer"
-		/>
-	);
-}
-
-function GridDropIndicator( { dropTarget }: GridDropIndicatorProps ) {
-	const { landingPixelRect, otherLandingPixelRects, overlaps, guides } =
-		dropTarget;
-	return (
-		<div
-			className="block-editor-grid-visualizer__drop-indicator"
-			aria-hidden="true"
-		>
-			<div
-				className="block-editor-grid-visualizer__landing"
-				style={ getPixelRectStyle( landingPixelRect ) }
-			/>
-			{ otherLandingPixelRects.map( ( rect, index ) => (
-				<div
-					key={ `landing-${ index }` }
-					className="block-editor-grid-visualizer__landing"
-					style={ getPixelRectStyle( rect ) }
-				/>
-			) ) }
-			{ overlaps.map( ( rect, index ) => (
-				<div
-					key={ `overlap-${ index }` }
-					className="block-editor-grid-visualizer__overlap"
-					style={ getPixelRectStyle( rect ) }
-				/>
-			) ) }
-			{ guides.map( ( guide, index ) => (
-				<div
-					key={ `guide-${ index }` }
-					className={ clsx(
-						'block-editor-grid-visualizer__guide',
-						`is-${ guide.orientation }`,
-						`is-${ guide.kind }`
-					) }
-					style={
-						guide.orientation === 'vertical'
-							? {
-									left: guide.position,
-									top: guide.start,
-									height: guide.end - guide.start,
-								}
-							: {
-									top: guide.position,
-									left: guide.start,
-									width: guide.end - guide.start,
-								}
-					}
-				>
-					{ guide.kind === 'container-center' && (
-						<span className="block-editor-grid-visualizer__guide-label">
-							{ __( 'Center' ) }
-						</span>
-					) }
-				</div>
-			) ) }
-		</div>
-	);
+	return useMergeRefs( [ dropZoneElementRef, dropZoneRef ] );
 }
 
 /**
