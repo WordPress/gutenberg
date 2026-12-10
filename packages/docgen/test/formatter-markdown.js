@@ -119,6 +119,13 @@ describe( 'Markdown output', () => {
 
 	afterEach( () => rmSync( dir, { recursive: true, force: true } ) );
 
+	const embedModes = [
+		[ '--to-section', { toSection: 'API' } ],
+		[ '--to-token', { toToken: true, useToken: 'api' } ],
+	];
+	const apiSection =
+		'## API\n\n<!-- START TOKEN(api) -->\n<!-- END TOKEN(api) -->';
+
 	const generate = ( options, description = 'Does a.' ) => {
 		markdown(
 			{ ...options, output: doc },
@@ -141,56 +148,48 @@ describe( 'Markdown output', () => {
 		expect( generate( { toSection: 'API' } ) ).toBe( first );
 	} );
 
-	it.each( [
-		[ '--to-section', { toSection: 'API' } ],
-		[ '--to-token', { toToken: true, useToken: 'api' } ],
-	] )( 'preserves GitHub alerts after a BOM with %s', ( _, options ) => {
-		const alert = '> [!NOTE]\n> Keep **this** alert.';
-		const escaped = '> \\[!NOTE]\n> Keep this literal marker.';
-		writeFileSync(
-			doc,
-			[
-				`\uFEFF${ alert }`,
-				'## API',
-				'<!-- START TOKEN(api) -->',
-				'<!-- END TOKEN(api) -->',
-				'## Examples',
-				escaped,
-			].join( '\n\n' ) + '\n'
-		);
+	it.each( embedModes )(
+		'preserves GitHub alerts after a BOM with %s',
+		( _, options ) => {
+			const alert = '> [!NOTE]\n> Keep **this** alert.';
+			const escaped = '> \\[!NOTE]\n> Keep this literal marker.';
+			writeFileSync(
+				doc,
+				[ `\uFEFF${ alert }`, apiSection, '## Examples', escaped ].join(
+					'\n\n'
+				) + '\n'
+			);
 
-		const result = generate( options );
-		expect( result ).toContain( alert );
-		expect( result ).toContain( escaped );
-		expect( result ).toContain( '### a' );
-	} );
+			const result = generate( options );
+			expect( result ).toContain( alert );
+			expect( result ).toContain( escaped );
+			expect( result ).toContain( '### a' );
+		}
+	);
 
-	it.each( [
-		[ 'standalone', {} ],
-		[ '--to-section', { toSection: 'API' } ],
-		[ '--to-token', { toToken: true, useToken: 'api' } ],
-	] )( 'preserves generated GitHub alerts with %s', ( _, options ) => {
-		writeFileSync(
-			doc,
-			'## API\n\n<!-- START TOKEN(api) -->\n<!-- END TOKEN(api) -->\n'
-		);
+	it.each( [ [ 'standalone', {} ], ...embedModes ] )(
+		'preserves generated GitHub alerts with %s',
+		( _, options ) => {
+			writeFileSync( doc, apiSection + '\n' );
 
-		const tightAlert = '> [!NOTE]\n> Read the inter-\n> national\n> news.';
-		const looseAlert = '> [!TIP]\n>\n> Try **this**.';
-		const escapedMarker = '> \\[!WARNING]';
-		const description = [
-			tightAlert,
-			looseAlert,
-			`${ escapedMarker }\n> Keep this literal marker.`,
-		].join( '\n\n' );
+			const tightAlert =
+				'> [!NOTE]\n> Read the inter-\n> national\n> news.';
+			const looseAlert = '> [!TIP]\n>\n> Try **this**.';
+			const escapedMarker = '> \\[!WARNING]';
+			const description = [
+				tightAlert,
+				looseAlert,
+				`${ escapedMarker }\n> Keep this literal marker.`,
+			].join( '\n\n' );
 
-		const result = generate( options, description );
-		expect( result ).toContain(
-			'> [!NOTE]\n> Read the international news.'
-		);
-		expect( result ).toContain( looseAlert );
-		expect( result ).toContain( escapedMarker );
+			const result = generate( options, description );
+			expect( result ).toContain(
+				'> [!NOTE]\n> Read the international news.'
+			);
+			expect( result ).toContain( looseAlert );
+			expect( result ).toContain( escapedMarker );
 
-		expect( generate( options, description ) ).toBe( result );
-	} );
+			expect( generate( options, description ) ).toBe( result );
+		}
+	);
 } );

@@ -97,7 +97,7 @@ const formatDescription = ( description, docs ) => {
 
 	docs.push( '\n' );
 	docs.push( '\n' );
-	docs.push( String( processedDescription ) );
+	docs.push( processedDescription );
 };
 
 const getHeading = ( index, text ) => {
