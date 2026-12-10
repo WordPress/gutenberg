@@ -5,10 +5,10 @@ import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { readNpmPackResult } from './read-npm-pack-result.mjs';
+import { readNpmPackResult } from './read-npm-pack-result.ts';
 
 const usage =
-	'Usage: node tools/validation/validate-package-contents.mjs <package-directory> [--disallow-path <path>]';
+	'Usage: node tools/validation/validate-package-contents.ts <package-directory> [--disallow-path <path>]';
 let packagePath;
 let configuredDisallowedPath;
 

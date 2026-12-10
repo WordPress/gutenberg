@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, expect, test } from 'vitest';
 
 const currentDirectory = dirname( fileURLToPath( import.meta.url ) );
-const validatorPath = join( currentDirectory, 'validate-package-contents.mjs' );
+const validatorPath = join( currentDirectory, 'validate-package-contents.ts' );
 const temporaryRoots = [];
 
 afterEach( () => {
