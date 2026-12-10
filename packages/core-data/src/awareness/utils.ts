@@ -15,14 +15,12 @@ function getBrowserName(): string {
 	const userAgent = window.navigator.userAgent;
 	let browserName = 'Unknown';
 
-	// Firefox and Chrome go by `FxiOS` and `CriOS` on iOS, where their user
-	// agent strings are otherwise the same as Safari's.
-	if ( userAgent.includes( 'Firefox' ) || userAgent.includes( 'FxiOS' ) ) {
+	if ( userAgent.includes( 'Firefox' ) ) {
 		browserName = 'Firefox';
 	} else if ( userAgent.includes( 'Edg' ) ) {
 		browserName = 'Microsoft Edge';
 	} else if (
-		( userAgent.includes( 'Chrome' ) || userAgent.includes( 'CriOS' ) ) &&
+		userAgent.includes( 'Chrome' ) &&
 		! userAgent.includes( 'Edg' )
 	) {
 		browserName = 'Chrome';
