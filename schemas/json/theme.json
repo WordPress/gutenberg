@@ -252,10 +252,10 @@
 										"type": "string"
 									},
 									"slug": {
-										"description": "Kebab-case unique identifier for the color preset. The slugs 'text' and 'link' are reserved and cannot be used as they conflict with core CSS classes.",
+										"description": "Kebab-case unique identifier for the color preset. The slugs 'text', 'link' and 'border' are reserved and cannot be used as they conflict with core CSS classes.",
 										"type": "string",
 										"not": {
-											"enum": [ "text", "link" ]
+											"enum": [ "text", "link", "border" ]
 										}
 									},
 									"color": {

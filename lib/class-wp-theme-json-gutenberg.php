@@ -3161,8 +3161,9 @@ class WP_Theme_JSON_Gutenberg {
 				/**
 				 * Check for reserved slugs that conflict with core CSS classes. If a reserved slug is found, trigger a warning and skip adding it to the result.
 				 * @see https://github.com/WordPress/gutenberg/issues/53153
+				 * @see https://github.com/WordPress/gutenberg/issues/70697
 				 */
-				if ( in_array( $slug, array( 'text', 'link' ), true ) && array( 'color', 'palette' ) === $preset_metadata['path'] ) {
+				if ( in_array( $slug, array( 'text', 'link', 'border' ), true ) && array( 'color', 'palette' ) === $preset_metadata['path'] ) {
 					_doing_it_wrong(
 						__METHOD__,
 						sprintf(
