@@ -223,6 +223,55 @@ describe( 'useInternalImageEditor', () => {
 		expect( getImageEdit( result.current.state ) ).toEqual( {} );
 	} );
 
+	it( 'never emits a rotated state from reset once rotation is not allowed', () => {
+		// A saved edit starts rotated, so the clean state is rotated. An edit
+		// after that keeps the clean state as it was when rotation goes off.
+		const image = {
+			src: 'wide.jpg',
+			naturalWidth: 1600,
+			naturalHeight: 900,
+		};
+		const onChange = vi.fn();
+		const { result, rerender } = renderHook(
+			( { allowRotation }: { allowRotation: boolean } ) => {
+				const [ state, setState ] = useState( () => ( {
+					...createImageEditorState( { image } ),
+					rotation: 90,
+				} ) );
+				return useInternalImageEditor( {
+					state,
+					onChange: ( next, details ) => {
+						onChange( next, details );
+						setState( next );
+					},
+					allowRotation,
+				} );
+			},
+			{ initialProps: { allowRotation: true } }
+		);
+
+		act( () => {
+			result.current.setCropRect( {
+				x: 0.1,
+				y: 0.1,
+				width: 0.5,
+				height: 0.5,
+			} );
+		} );
+		expect( result.current.state.rotation ).toBe( 90 );
+
+		rerender( { allowRotation: false } );
+		onChange.mockClear();
+		act( () => {
+			result.current.reset();
+		} );
+
+		expect( result.current.state.rotation ).toBe( 0 );
+		for ( const [ emitted ] of onChange.mock.calls ) {
+			expect( emitted.rotation ).toBe( 0 );
+		}
+	} );
+
 	it( 'clears a supplied rotation and flip when they are not allowed', () => {
 		const rotated = {
 			...createImageEditorState( {

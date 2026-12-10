@@ -697,13 +697,17 @@ export function imageEditorReducer(
 		}
 
 		case 'RESET':
+			// The baseline may predate a rotation or flip being disallowed.
 			return commitBase(
-				enforceContainment(
-					fitCropToLockedRatio( {
-						...DEFAULT_STATE,
-						image: state.image,
-						...action.payload,
-					} )
+				clearDisallowedEdits(
+					enforceContainment(
+						fitCropToLockedRatio( {
+							...DEFAULT_STATE,
+							image: state.image,
+							...action.payload,
+						} )
+					),
+					options
 				)
 			);
 	}
