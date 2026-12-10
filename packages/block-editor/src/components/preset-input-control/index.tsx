@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	Icon as WCIcon,
 	RangeControl,
 	__experimentalHStack as HStack,
@@ -315,7 +315,7 @@ export default function PresetInputControl( {
 				/>
 			) }
 			{ hasPresets && ! disableCustomValues && (
-				<Button
+				<WCButton
 					className="preset-input-control__custom-toggle"
 					icon={ settings }
 					iconSize={ ICON_SIZE }

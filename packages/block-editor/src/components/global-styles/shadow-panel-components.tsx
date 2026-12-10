@@ -4,7 +4,7 @@ import {
 	__experimentalHeading as Heading,
 	__experimentalHStack as HStack,
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
-	Button,
+	Button as WCButton,
 	FlexItem,
 	Dropdown,
 	Composite,
@@ -61,7 +61,7 @@ export function ShadowPopoverContainer( {
 					onSelect={ onShadowChange }
 				/>
 				<div className="block-editor-global-styles__clear-shadow">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ () => onShadowChange( undefined ) }
@@ -69,7 +69,7 @@ export function ShadowPopoverContainer( {
 						accessibleWhenDisabled
 					>
 						{ __( 'Clear' ) }
-					</Button>
+					</WCButton>
 				</div>
 			</VStack>
 		</div>
@@ -219,7 +219,7 @@ function renderShadowToggle(
 
 		return (
 			<>
-				<Button __next40pxDefaultSize { ...toggleProps }>
+				<WCButton __next40pxDefaultSize { ...toggleProps }>
 					<HStack justify="flex-start">
 						<Icon
 							className="block-editor-global-styles__toggle-icon"
@@ -228,9 +228,9 @@ function renderShadowToggle(
 						/>
 						<FlexItem>{ __( 'Drop shadow' ) }</FlexItem>
 					</HStack>
-				</Button>
+				</WCButton>
 				{ hasLocalValue && (
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						size="small"
 						icon={ reset }
