@@ -1536,6 +1536,7 @@ React component that renders the field.
 -   Type: React component.
 -   Optional.
 -   The field `type` provides a default render that uses `getValueFormatted` for value display and `elements` for label lookup (if provided).
+-   In the `table` layout, the default render wraps a long value and clamps it to three lines, with a "Show more" button that shows the rest in place. A custom `render` replaces the default one, so it decides how its value fits in the column.
 -   Props
     -   `item` value to be processed.
     -   `field` the own field config. Useful to access `getValue`, `elements`, etc.

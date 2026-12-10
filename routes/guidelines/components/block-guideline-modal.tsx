@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	ComboboxControl,
 	Modal,
 	Notice as WCNotice,
@@ -175,7 +175,7 @@ export default function BlockGuidelineModal( {
 					className="block-guideline-modal__actions"
 				>
 					{ isEditing && (
-						<Button
+						<WCButton
 							variant="tertiary"
 							isDestructive
 							onClick={ () => setShowRemoveConfirmation( true ) }
@@ -185,9 +185,9 @@ export default function BlockGuidelineModal( {
 							__next40pxDefaultSize
 						>
 							{ __( 'Remove' ) }
-						</Button>
+						</WCButton>
 					) }
-					<Button
+					<WCButton
 						variant="primary"
 						onClick={ () => handleSave( guidelineText ) }
 						disabled={ ! canSubmit || isSaving }
@@ -196,7 +196,7 @@ export default function BlockGuidelineModal( {
 						__next40pxDefaultSize
 					>
 						{ submitButtonLabel }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 			<ConfirmDialog
