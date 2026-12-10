@@ -34,7 +34,7 @@ export function renderReport( run ) {
 		`| npm | ${ run.toolchain.npm.version } (installed as \`${ run.toolchain.npm.spec }\`) |`,
 		`| Git | ${ run.toolchain.git } |`,
 		`| Platform | ${ run.toolchain.platform } |`,
-		`| Registry | ${ run.inputs.registryUrl } |`,
+		`| Registry | <${ run.inputs.registryUrl }> |`,
 		run.snapshot
 			? `| Snapshot | \`${ run.snapshot.dir }\`: ${ run.snapshot.files } files, SHA-256 of listing \`${ run.snapshot.listingSha256 }\` |`
 			: '| Snapshot | recorded when the run ends |',
@@ -80,7 +80,7 @@ export function renderReport( run ) {
 			continue;
 		}
 		if ( scenario.error ) {
-			push( 'The harness failed:', '', '```', scenario.error, '```' );
+			push( 'The harness failed:', '', '```text', scenario.error, '```' );
 			continue;
 		}
 		if ( Object.keys( scenario.inputs ).length ) {
@@ -113,9 +113,9 @@ export function renderReport( run ) {
 			push(
 				`| ${ index + 1 }. ${ cell( step.label ) } | ${ step.expect } | ${
 					step.skipped ? 'skipped' : step.code
-				} | ${ step.uploads?.length ?? '' } | ${
-					step.pushes?.filter( ( p ) => p.rejectedBy ).length ?? ''
-				} | ${ step.skipped ? '' : minutes( step.durationMs ) } |`
+				} | ${ step.uploads?.length ?? '-' } | ${
+					step.pushes?.filter( ( p ) => p.rejectedBy ).length ?? '-'
+				} | ${ step.skipped ? '-' : minutes( step.durationMs ) } |`
 			);
 		} );
 		const lastError = scenario.steps
@@ -125,10 +125,10 @@ export function renderReport( run ) {
 		if ( lastError.length ) {
 			push( '', 'Last CLI output of each failed step:', '' );
 			for ( const tail of lastError ) {
-				push( '```', tail, '```' );
+				push( '```text', tail, '```', '' );
 			}
 		}
-		push( '', '### Checks', '' );
+		push( '', `### ${ scenario.name }: checks`, '' );
 		for ( const check of scenario.checks ) {
 			push(
 				`- ${ check.pass ? 'Pass' : '**Fail**' }: ${ check.name }${
@@ -139,7 +139,7 @@ export function renderReport( run ) {
 		const { state } = scenario;
 		push(
 			'',
-			'### Git',
+			`### ${ scenario.name }: Git`,
 			'',
 			`Version commits: ${
 				state.preparedCommits
@@ -180,7 +180,7 @@ export function renderReport( run ) {
 		for ( const change of state.refChanges.deleted ) {
 			push( `- deleted \`${ change.ref }\`` );
 		}
-		push( '', '### Registry', '' );
+		push( '', `### ${ scenario.name }: registry`, '' );
 		push(
 			`Uploads: ${ state.uploads.length }. Requests: ${ Object.entries(
 				state.registryRequests
@@ -212,7 +212,7 @@ export function renderReport( run ) {
 			);
 		}
 		if ( scenario.consumers?.length ) {
-			push( '', '### Consumer installs', '' );
+			push( '', `### ${ scenario.name }: consumer installs`, '' );
 			for ( const consumer of scenario.consumers ) {
 				push(
 					`- ${ consumer.pass ? 'Pass' : '**Fail**' }: \`${ consumer.name }@${

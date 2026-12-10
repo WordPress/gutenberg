@@ -63,6 +63,10 @@ Checks after a successful release confirm the release contract: one version comm
 
 Consumer checks install `@wordpress/escape-html`, `@wordpress/hooks`, `@wordpress/i18n` and `@wordpress/element` from the fixture into empty projects when the release includes them, then `require` and `import` each package, check its declared types file and look for `file:` dependencies.
 
+## Reports
+
+[`reports/lerna-baseline`](reports/lerna-baseline/README.md) is the run of the Lerna-based CLI, with its findings.
+
 ## Tests
 
 ```sh
