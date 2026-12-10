@@ -8,7 +8,7 @@ import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { startGridItemDrag } from '../../components/grid/start-grid-item-drag';
 
-vi.mock( '../../components/grid/start-grid-item-drag', () => ( {
+vi.mock( import( '../../components/grid/start-grid-item-drag' ), () => ( {
 	startGridItemDrag: vi.fn(),
 } ) );
 

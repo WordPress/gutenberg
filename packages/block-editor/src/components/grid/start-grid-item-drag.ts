@@ -3,19 +3,19 @@ import { getLayoutFrame, getLayoutRect, toLayoutPoint } from '../../utils/dom';
 import type { ChildDragOptions } from '../../layouts/types';
 
 /**
- * The class of a grid's drop layer, which takes the drags over that grid.
+ * The class of a grid's drop zone, which takes the drags over that grid.
  */
-const DROP_LAYER_CLASS = 'block-editor-grid-visualizer__drop-layer';
+const DROP_ZONE_CLASS = 'block-editor-grid-visualizer__drop-zone';
 
 /**
  * Where a touch drag from a grid item's drag handle is, whether it is moving,
- * dropped, or cancelled, and the drop layer of the innermost grid under it.
+ * dropped, or cancelled, and the drop zone of the innermost grid under it.
  */
 export interface GridItemPointerDragEvent {
 	type: 'move' | 'drop' | 'cancel';
 	clientX: number;
 	clientY: number;
-	dropLayer: Element | undefined;
+	dropZone: Element | undefined;
 }
 
 /**
@@ -153,7 +153,7 @@ export function startGridItemDrag(
 	const originalOpacity = blockElement.style.opacity;
 	blockElement.style.opacity = '0.5';
 
-	// The grid's drop layer is in the editor's document, outside the canvas,
+	// The grid's drop zone is in the editor's document, outside the canvas,
 	// and a drop there can re-render the block, after which its `dragend` no
 	// longer reaches the canvas. The drag ends on whichever comes first.
 	const documents = new Set( [ ownerDocument, document ] );
@@ -163,7 +163,7 @@ export function startGridItemDrag(
 		target,
 	] );
 
-	// The grid's drop layer covers the block once dragging starts. Chrome
+	// The grid's drop zone covers the block once dragging starts. Chrome
 	// cancels a drag when that happens during `dragstart`, so it waits for
 	// the first `dragover`, over the canvas or the editor around it.
 	function startGridDrag() {
@@ -201,7 +201,7 @@ export function startGridItemDrag(
 }
 
 /**
- * The drop layers of the grids on screen, told where a touch drag from a drag
+ * The drop zones of the grids on screen, told where a touch drag from a drag
  * handle goes, since touch screens don't start the browser's drag and drop
  * from a handle.
  */
@@ -268,19 +268,19 @@ export function startGridItemPointerDrag(
 	const originalOpacity = blockElement.style.opacity;
 	let isStarted = false;
 
-	// The drop layers are in the handle's document. The topmost one under the
+	// The drop zones are in the handle's document. The topmost one under the
 	// touch is looked up once for all the grids.
 	function notify(
 		type: GridItemPointerDragEvent[ 'type' ],
 		{ clientX, clientY }: Pick< PointerEvent, 'clientX' | 'clientY' >
 	) {
-		const dropLayer = ownerDocument
+		const dropZone = ownerDocument
 			.elementsFromPoint( clientX, clientY )
 			.find( ( element ) =>
-				element.classList.contains( DROP_LAYER_CLASS )
+				element.classList.contains( DROP_ZONE_CLASS )
 			);
 		for ( const listener of pointerDragListeners ) {
-			listener( { type, clientX, clientY, dropLayer } );
+			listener( { type, clientX, clientY, dropZone } );
 		}
 	}
 

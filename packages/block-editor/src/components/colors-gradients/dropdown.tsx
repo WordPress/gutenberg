@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import type { ComponentProps, ReactNode } from 'react';
 import {
-	Button,
+	Button as WCButton,
 	ColorIndicator,
 	Dropdown,
 	FlexItem,
@@ -141,14 +141,14 @@ const renderToggle = (
 
 		return (
 			<>
-				<Button __next40pxDefaultSize { ...toggleProps }>
+				<WCButton __next40pxDefaultSize { ...toggleProps }>
 					<LabeledColorIndicator
 						colorValue={ value }
 						label={ label }
 					/>
-				</Button>
+				</WCButton>
 				{ clearable && value && (
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						label={ __( 'Reset' ) }
 						className="block-editor-panel-color-gradient-settings__reset"

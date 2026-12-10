@@ -108,9 +108,8 @@ export default function PostTitleEdit( {
 					href={ link }
 					target={ linkTarget }
 					rel={ rel }
-					// @ts-expect-error `placeholder` is typed `string | undefined`, but trunk passes `null` when there is a title.
 					placeholder={
-						! rawTitle.length ? __( '(no title)' ) : null
+						! rawTitle.length ? __( '(no title)' ) : undefined
 					}
 					value={ rawTitle }
 					onChange={ setTitle }

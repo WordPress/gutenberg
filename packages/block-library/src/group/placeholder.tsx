@@ -2,7 +2,12 @@ import { useSelect } from '@wordpress/data';
 import { useBlockProps } from '@wordpress/block-editor';
 import { __ } from '@wordpress/i18n';
 import { store as blocksStore } from '@wordpress/blocks';
-import { Path, SVG, Button, Placeholder } from '@wordpress/components';
+import {
+	Path,
+	SVG,
+	Button as WCButton,
+	Placeholder,
+} from '@wordpress/components';
 import { useState, useEffect } from '@wordpress/element';
 import type {
 	GroupPlaceHolderProps,
@@ -171,7 +176,7 @@ function GroupPlaceHolder( { name, onSelect }: GroupPlaceHolderProps ) {
 				>
 					{ variations!.map( ( variation ) => (
 						<li key={ variation.name }>
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								variant="tertiary"
 								icon={ getGroupPlaceholderIcons(
