@@ -92,12 +92,9 @@ function render_block_core_navigation_submenu( $attributes, $content, $block ) {
 	// Render inner blocks first to check if any menu items will actually display.
 	$inner_blocks_html = '';
 	foreach ( $block->inner_blocks as $inner_block ) {
-		$inner_block_html = $inner_block->render();
-		$processor        = new WP_HTML_Tag_Processor( $inner_block_html );
-		if ( $processor->next_tag() && 'LI' !== $processor->get_tag() ) {
-			$inner_block_html = '<li class="wp-block-navigation-item">' . $inner_block_html . '</li>';
-		}
-		$inner_blocks_html .= $inner_block_html;
+		// Wraps blocks from the Navigation's list of listable blocks, such as
+		// Login/out, in a list item, as the Navigation block does.
+		$inner_blocks_html .= WP_Navigation_Block_Renderer::get_markup_for_inner_block( $inner_block );
 	}
 	$has_submenu = ! empty( trim( $inner_blocks_html ) );
 

@@ -119,6 +119,7 @@ class WP_Navigation_Block_Renderer {
 		'core/site-title',
 		'core/site-logo',
 		'core/social-links',
+		'core/loginout',
 	);
 
 	/**
@@ -219,9 +220,9 @@ class WP_Navigation_Block_Renderer {
 		 * Filter the list of blocks that need a list item wrapper.
 		 *
 		 * Affords the ability to customize which blocks need a list item wrapper when rendered
-		 * within a core/navigation block.
+		 * within a core/navigation or core/navigation-submenu block.
 		 * This is useful for blocks that are not list items but should be wrapped in a list
-		 * item when used as a child of a navigation block.
+		 * item when used as a child of a navigation or navigation submenu block.
 		 *
 		 * @since 6.5.0
 		 *
@@ -235,16 +236,31 @@ class WP_Navigation_Block_Renderer {
 	/**
 	 * Returns the markup for a single inner block.
 	 *
+	 * Also used by the Navigation Submenu block for its inner blocks.
+	 *
 	 * @since 6.5.0
 	 *
 	 * @param WP_Block $inner_block The inner block.
 	 * @return string Returns the markup for a single inner block.
 	 */
-	private static function get_markup_for_inner_block( $inner_block ) {
+	public static function get_markup_for_inner_block( $inner_block ) {
 		$inner_block_content = $inner_block->render();
 		if ( ! empty( $inner_block_content ) ) {
 			if ( self::does_block_need_a_list_item_wrapper( $inner_block ) ) {
-				return '<li class="wp-block-navigation-item">' . $inner_block_content . '</li>';
+				// Block visibility hides a block on a viewport with a class on
+				// the block's own element. Copy it to the list item so a hidden
+				// block doesn't leave an empty list item behind.
+				$classes   = array( 'wp-block-navigation-item' );
+				$processor = new WP_HTML_Tag_Processor( $inner_block_content );
+				if ( $processor->next_tag() ) {
+					foreach ( $processor->class_list() as $class_name ) {
+						if ( str_starts_with( $class_name, 'wp-block-hidden-' ) ) {
+							$classes[] = $class_name;
+						}
+					}
+				}
+
+				return '<li class="' . esc_attr( implode( ' ', $classes ) ) . '">' . $inner_block_content . '</li>';
 			}
 		}
 
