@@ -1,3 +1,4 @@
+import { Warning } from '@wordpress/block-editor';
 import { useDisabled } from '@wordpress/compose';
 import { useMemo, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -26,6 +27,13 @@ interface ReadOnlyNavigationInnerBlocksProps {
 	attributes: Record< string, unknown >;
 }
 
+interface RenderedMenu {
+	/** The menu the content was rendered for. */
+	ref: unknown;
+	/** The server-rendered Navigation block. */
+	content?: string;
+}
+
 /**
  * Renders a preview of a Navigation Menu that the user cannot edit. The menu
  * is rendered on the server by the Navigation block itself, so the preview
@@ -46,18 +54,43 @@ export default function ReadOnlyNavigationInnerBlocks( {
 	} );
 
 	// Keep showing the last preview while a new one loads, so changing a
-	// block setting doesn't make the menu flash.
-	const [ rendered, setRendered ] = useState< string >();
-	if ( status === 'success' && content !== rendered ) {
-		setRendered( content );
+	// block setting doesn't make the menu flash. The preview is kept for the
+	// menu it was rendered for, so another menu's items are never shown.
+	const { ref } = attributes;
+	const [ rendered, setRendered ] = useState< RenderedMenu >();
+	if (
+		status === 'success' &&
+		( rendered?.ref !== ref || rendered?.content !== content )
+	) {
+		setRendered( { ref, content } );
 	}
-	const html = useMemo( () => getMenuItemsHtml( rendered ), [ rendered ] );
+	const renderedContent =
+		rendered?.ref === ref ? rendered?.content : undefined;
+	const html = useMemo(
+		() => getMenuItemsHtml( renderedContent ),
+		[ renderedContent ]
+	);
 
-	if ( rendered === undefined ) {
-		return status === 'error' ? (
-			<p>{ __( 'The Navigation Menu could not be shown.' ) }</p>
-		) : (
-			<Spinner />
+	// An error replaces the preview, including one rendered earlier, which
+	// could otherwise be mistaken for the current state of the menu.
+	if ( status === 'error' ) {
+		return (
+			<Warning>
+				{ __(
+					'The Navigation Menu could not be shown. Try reloading the editor.'
+				) }
+			</Warning>
+		);
+	}
+
+	if ( renderedContent === undefined ) {
+		// Match the block's own loading indicator, which this one follows,
+		// so the spinner stays in place. `currentColor` follows the text
+		// color of the navigation instead of the admin color.
+		return (
+			<div className="wp-block-navigation__loading-indicator-container">
+				<Spinner color="currentColor" />
+			</div>
 		);
 	}
 

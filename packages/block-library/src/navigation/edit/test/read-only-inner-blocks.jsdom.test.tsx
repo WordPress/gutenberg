@@ -103,6 +103,23 @@ describe( 'ReadOnlyNavigationInnerBlocks', () => {
 		expect( screen.getByRole( 'link', { name: 'Home' } ) ).toBeVisible();
 	} );
 
+	it( 'does not show the preview of another menu', () => {
+		mockUseServerSideRender.mockReturnValue( {
+			status: 'success',
+			content: renderedNavigation,
+		} );
+		const { rerender } = render(
+			<ReadOnlyNavigationInnerBlocks attributes={ { ref: 1 } } />
+		);
+
+		mockUseServerSideRender.mockReturnValue( { status: 'loading' } );
+		rerender( <ReadOnlyNavigationInnerBlocks attributes={ { ref: 2 } } /> );
+
+		expect(
+			screen.queryByRole( 'link', { name: 'Home' } )
+		).not.toBeInTheDocument();
+	} );
+
 	it( 'shows a message when the menu cannot be rendered', () => {
 		mockUseServerSideRender.mockReturnValue( {
 			status: 'error',
@@ -112,7 +129,47 @@ describe( 'ReadOnlyNavigationInnerBlocks', () => {
 		render( <ReadOnlyNavigationInnerBlocks attributes={ { ref: 1 } } /> );
 
 		expect(
-			screen.getByText( 'The Navigation Menu could not be shown.' )
+			screen.getByText(
+				'The Navigation Menu could not be shown. Try reloading the editor.'
+			)
 		).toBeVisible();
+	} );
+
+	it( 'replaces the preview with the message when a later render fails', () => {
+		mockUseServerSideRender.mockReturnValue( {
+			status: 'success',
+			content: renderedNavigation,
+		} );
+		const { rerender } = render(
+			<ReadOnlyNavigationInnerBlocks attributes={ { ref: 1 } } />
+		);
+
+		mockUseServerSideRender.mockReturnValue( {
+			status: 'error',
+			error: 'Sorry, you are not allowed to do that.',
+		} );
+		rerender(
+			<ReadOnlyNavigationInnerBlocks
+				attributes={ { ref: 1, showSubmenuIcon: false } }
+			/>
+		);
+
+		expect(
+			screen.getByText(
+				'The Navigation Menu could not be shown. Try reloading the editor.'
+			)
+		).toBeVisible();
+		expect(
+			screen.queryByRole( 'link', { name: 'Home' } )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'shows a spinner in the text color while the menu loads', () => {
+		mockUseServerSideRender.mockReturnValue( { status: 'loading' } );
+
+		render( <ReadOnlyNavigationInnerBlocks attributes={ { ref: 1 } } /> );
+
+		const spinner = screen.getByRole( 'presentation' );
+		expect( spinner.style.color.toLowerCase() ).toBe( 'currentcolor' );
 	} );
 } );
