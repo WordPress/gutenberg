@@ -12,6 +12,7 @@ import { PREFERENCES_DEFAULTS, SETTINGS_DEFAULTS } from './defaults';
 import { insertAt, moveTo } from './array';
 import { sectionRootClientIdKey, isIsolatedEditorKey } from './private-keys';
 import { unlock } from '../lock-unlock';
+import { isPatternOverridesInnerBlocksArea } from '../utils/block-bindings';
 import type {
 	Action,
 	BlockAttributes,
@@ -2810,6 +2811,35 @@ function hasBindings( block: TraversedBlock ) {
 }
 
 /**
+ * Checks whether a block is inside a Group whose inner blocks are pattern
+ * overrides, within the given synced pattern.
+ *
+ * @param state           The current state object.
+ * @param clientId        The client ID of the block.
+ * @param patternClientId The client ID of the synced pattern around it.
+ * @return Whether the block is inside a pattern overrides area.
+ */
+function isInPatternOverridesInnerBlocksArea(
+	state: State,
+	clientId: string,
+	patternClientId: string
+): boolean {
+	let parent = state.blocks.parents.get( clientId );
+	while ( parent !== undefined && parent !== patternClientId ) {
+		if (
+			isPatternOverridesInnerBlocksArea(
+				state.blocks.byClientId.get( parent )?.name,
+				state.blocks.attributes.get( parent )
+			)
+		) {
+			return true;
+		}
+		parent = state.blocks.parents.get( parent );
+	}
+	return false;
+}
+
+/**
  * Computes and returns derived block editing modes for a given block tree.
  *
  * This function calculates the editing modes for each block in the tree, taking into account
@@ -2998,6 +3028,18 @@ function getDerivedBlockEditingModesForTree( state: State, treeClientId = '' ) {
 					)
 				) {
 					derivedBlockEditingModes.set( clientId, 'disabled' );
+					return;
+				}
+
+				// The inner blocks of a Group whose inner blocks are pattern
+				// overrides are fully editable, as a post's content is.
+				if (
+					isInPatternOverridesInnerBlocksArea(
+						state,
+						clientId,
+						parentSyncedPatternClientId
+					)
+				) {
 					return;
 				}
 

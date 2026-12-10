@@ -1,6 +1,6 @@
 import clsx from 'clsx';
-import { useSelect, useDispatch } from '@wordpress/data';
-import { useRef, useMemo } from '@wordpress/element';
+import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
+import { useRef, useMemo, useState } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
 import {
 	Placeholder,
@@ -25,6 +25,12 @@ import { getBlockBindingsSource, parse } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { unlock } from '../lock-unlock';
 import EditOriginalInspectorButton from '../utils/edit-original-inspector-button';
+import {
+	applyInnerBlocksOverrides,
+	getInnerBlocksOverrides,
+	getSerializedOverrideAreas,
+	updateInnerBlocksOverrides,
+} from './inner-blocks-overrides';
 import type {
 	PatternRecord,
 	ReusableBlockControlProps,
@@ -222,8 +228,80 @@ function ReusableBlockEdit( {
 	}, [ record?.blocks, patternContent ] );
 	const isMissing = ! isResolving && ! record;
 
-	const { __unstableMarkLastChangeAsPersistent } =
-		useDispatch( blockEditorStore );
+	const {
+		__unstableMarkLastChangeAsPersistent,
+		__unstableMarkNextChangeAsNotPersistent,
+	} = useDispatch( blockEditorStore );
+	const registry = useRegistry();
+
+	// A Group in the pattern can have its inner blocks overridden, rather than
+	// its attributes. The instance stores them serialized in its `content`
+	// attribute, under the Group's name, as `innerBlocks`.
+	const originalAreas = useMemo(
+		() => getSerializedOverrideAreas( blocks ),
+		[ blocks ]
+	);
+	const hasOverrideAreas = Object.keys( originalAreas ).length > 0;
+	// A string, so that edits to other overrides, which change `content`,
+	// don't parse the inner blocks again and reset the canvas.
+	const innerBlocksOverridesKey = hasOverrideAreas
+		? JSON.stringify(
+				getInnerBlocksOverrides(
+					content as
+						Record< string, Record< string, unknown > > | undefined
+				)
+			)
+		: '';
+	const blocksWithOverrides = useMemo(
+		() =>
+			innerBlocksOverridesKey
+				? applyInnerBlocksOverrides(
+						blocks,
+						JSON.parse( innerBlocksOverridesKey )
+					)
+				: blocks,
+		[ blocks, innerBlocksOverridesKey ]
+	);
+	// The blocks last edited in the canvas. They're given back as the value
+	// while they match the overrides, so that the canvas isn't reset.
+	const [ editedBlocks, setEditedBlocks ] = useState< {
+		value: Block[];
+		blocks: Block[];
+		key: string;
+	} | null >( null );
+	const value =
+		editedBlocks &&
+		editedBlocks.blocks === blocks &&
+		editedBlocks.key === innerBlocksOverridesKey
+			? editedBlocks.value
+			: blocksWithOverrides;
+
+	const updateOverrides = ( nextBlocks: Block[], isPersistent: boolean ) => {
+		// Read the attribute from the store, as other overrides may have
+		// changed it since the last render.
+		const currentContent = registry
+			.select( blockEditorStore )
+			.getBlockAttributes( clientId )?.content as
+			Record< string, Record< string, unknown > > | undefined;
+		const nextContent = updateInnerBlocksOverrides(
+			currentContent,
+			nextBlocks,
+			originalAreas
+		);
+		const nextKey = JSON.stringify(
+			getInnerBlocksOverrides( nextContent )
+		);
+		setEditedBlocks( { value: nextBlocks, blocks, key: nextKey } );
+		if (
+			nextKey !==
+			JSON.stringify( getInnerBlocksOverrides( currentContent ) )
+		) {
+			if ( ! isPersistent ) {
+				__unstableMarkNextChangeAsNotPersistent();
+			}
+			setAttributes( { content: nextContent } );
+		}
+	};
 
 	const {
 		onNavigateToEntityRecord,
@@ -273,9 +351,13 @@ function ReusableBlockEdit( {
 
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {
 		layout,
-		value: blocks,
-		onInput: NOOP,
-		onChange: NOOP,
+		value,
+		onInput: hasOverrideAreas
+			? ( nextBlocks: Block[] ) => updateOverrides( nextBlocks, false )
+			: NOOP,
+		onChange: hasOverrideAreas
+			? ( nextBlocks: Block[] ) => updateOverrides( nextBlocks, true )
+			: NOOP,
 		renderAppender: blocks?.length
 			? undefined
 			: InnerBlocks.ButtonBlockAppender,

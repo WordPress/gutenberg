@@ -30,6 +30,7 @@ import {
 } from './utils';
 import { STORE_NAME } from './constants';
 import { unlock } from '../lock-unlock';
+import { isPatternOverridesInnerBlocksArea } from '../utils/block-bindings';
 import {
 	selectBlockPatternsKey,
 	reusableBlocksSelectKey,
@@ -857,9 +858,30 @@ export const getParentSectionBlock = ( state: State, clientId: string ) => {
 	let current: string | undefined = clientId;
 	let result;
 
+	// A Group whose inner blocks are pattern overrides is editable like a
+	// post's content, so the synced pattern around it isn't its section, nor
+	// the section of the blocks inside it.
+	const isOverridesArea = ( id: string ) =>
+		isPatternOverridesInnerBlocksArea(
+			getBlockName( state, id ),
+			getBlockAttributes( state, id )
+		);
+	let isInOverridesArea = isOverridesArea( clientId );
+
 	// If sections are nested, return the top level section block.
 	// Don't return early.
 	while ( ( current = state.blocks.parents.get( current ) ) ) {
+		if ( isOverridesArea( current ) ) {
+			isInOverridesArea = true;
+			continue;
+		}
+		if (
+			isInOverridesArea &&
+			getBlockName( state, current ) === 'core/block'
+		) {
+			isInOverridesArea = false;
+			continue;
+		}
 		if ( isSectionBlockCandidate( state, current ) ) {
 			result = current;
 		}
