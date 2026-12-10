@@ -104,7 +104,7 @@ _Returns_
 
 _Parameters_
 
-- _\_state_ `EditPostState`: Global application state.
+- _state_ `EditPostState`: Global application state.
 - _preferenceKey_ `string`: Preference Key.
 - _defaultValue_ `unknown`: Default Value.
 

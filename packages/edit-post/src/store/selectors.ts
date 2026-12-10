@@ -190,14 +190,14 @@ export const getPreferences = createRegistrySelector( ( select ) => () => {
 
 /**
  *
- * @param _state        Global application state.
+ * @param state         Global application state.
  * @param preferenceKey Preference Key.
  * @param defaultValue  Default Value.
  *
  * @return Preference Value.
  */
 export function getPreference(
-	_state: EditPostState,
+	state: EditPostState,
 	preferenceKey: string,
 	defaultValue: unknown
 ): unknown {
