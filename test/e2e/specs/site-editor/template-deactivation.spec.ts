@@ -49,7 +49,7 @@ test.describe( 'Template deactivation', () => {
 		await requestUtils.rest( {
 			method: 'POST',
 			path: '/gutenberg/v1/inactive-templates',
-			data: { slugs: [ 'front-page' ], active: true },
+			data: { slugs: [ 'front-page', 'tag' ], active: true },
 		} );
 		await requestUtils.deleteAllTemplates( 'wp_template' );
 		// The tests switch the templates list to the table layout, which the
@@ -62,26 +62,55 @@ test.describe( 'Template deactivation', () => {
 		await requestUtils.activateTheme( 'twentytwentyone' );
 	} );
 
-	test( 'deactivates and activates a template', async ( { admin, page } ) => {
+	test( 'deactivates and activates a template of the theme', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		// The theme's Tag Archives template is empty, and its Index template
+		// lists the posts.
+		const tag = await requestUtils.rest( {
+			method: 'POST',
+			path: '/wp/v2/tags',
+			data: { name: 'Deactivation' },
+		} );
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/wp/v2/posts',
+			data: { title: 'Tagged post', status: 'publish', tags: [ tag.id ] },
+		} );
+		const tagArchive = `/?tag=${ tag.slug }`;
+
+		await page.goto( tagArchive );
+		await expect( page.getByText( 'Tagged post' ) ).toBeHidden();
+
 		await admin.visitSiteEditor( { postType: 'wp_template' } );
-		await openRowActions( page, 'Front Page' );
+		await openRowActions( page, 'Tag Archives' );
 		await page.getByRole( 'menuitem', { name: 'Deactivate' } ).click();
 		await expect(
 			page.getByRole( 'button', { name: 'Dismiss this notice' } )
 		).toContainText( '1 template deactivated.' );
 
-		await page.goto( '/' );
-		await expect( page.getByText( HOME_TEXT ) ).toBeVisible();
+		// The template hierarchy skips it: Index renders the archive.
+		await page.goto( tagArchive );
+		await expect( page.getByText( 'Tagged post' ) ).toBeVisible();
 
 		await admin.visitSiteEditor( { postType: 'wp_template' } );
-		await openRowActions( page, 'Front Page' );
+		await openRowActions( page, 'Tag Archives' );
 		await page.getByRole( 'menuitem', { name: 'Activate' } ).click();
 		await expect(
 			page.getByRole( 'button', { name: 'Dismiss this notice' } )
 		).toContainText( '1 template activated.' );
 
-		await page.goto( '/' );
-		await expect( page.getByText( FRONT_PAGE_TEXT ) ).toBeVisible();
+		await page.goto( tagArchive );
+		await expect( page.getByText( 'Tagged post' ) ).toBeHidden();
+
+		await requestUtils.deleteAllPosts();
+		await requestUtils.rest( {
+			method: 'DELETE',
+			path: `/wp/v2/tags/${ tag.id }`,
+			params: { force: true },
+		} );
 	} );
 
 	test( 'shows the next template in the editor without a reload', async ( {
