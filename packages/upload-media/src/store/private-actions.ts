@@ -778,6 +778,43 @@ export async function getTranscodeImageOperation(
 }
 
 /**
+ * Decodes the still frame of a HEIC/HEIF image sequence to a JPEG.
+ *
+ * @param buffer   Sequence file contents.
+ * @param fileName Sequence file name; the JPEG keeps its basename.
+ * @param quality  JPEG quality (0-1).
+ * @return The still, or undefined when the browser cannot decode the sequence
+ *         or it has a single frame, and so no motion to convert.
+ */
+async function decodeHeicSequenceStill(
+	buffer: ArrayBuffer,
+	fileName: string,
+	quality: number
+): Promise< File | undefined > {
+	if (
+		typeof VideoDecoder === 'undefined' ||
+		typeof VideoEncoder === 'undefined'
+	) {
+		return undefined;
+	}
+
+	const sequence = parseHeicSequence( buffer );
+	if ( sequence.samples.length < 2 ) {
+		return undefined;
+	}
+
+	const { supported } = await VideoDecoder.isConfigSupported( {
+		codec: sequence.codecString,
+		description: sequence.description,
+		codedWidth: sequence.codedWidth,
+		codedHeight: sequence.codedHeight,
+	} );
+	return supported
+		? convertHeicSequenceToStillJpeg( sequence, fileName, quality )
+		: undefined;
+}
+
+/**
  * Prepares an item for initial processing.
  *
  * Determines the list of operations to perform for a given image,
@@ -890,104 +927,56 @@ export function prepareItem( id: QueueItemId ) {
 		 * routinely arrive as `.heic`/`image/heic` while carrying a movie
 		 * track, so any HEIC is sniffed for sequence structure.
 		 */
-		const mayBeSequence =
+		if (
 			HEIC_SEQUENCE_MIME_TYPES.includes( file.type ) ||
-			HEIC_MIME_TYPES.includes( file.type );
-
-		let isSequence = false;
-		if ( mayBeSequence ) {
-			let stillJpeg: File | undefined;
-			try {
-				const buffer = await file.arrayBuffer();
-				isSequence = isHeicSequence( buffer );
-				if (
-					isSequence &&
-					typeof VideoDecoder !== 'undefined' &&
-					typeof VideoEncoder !== 'undefined'
-				) {
-					const sequence = parseHeicSequence( buffer );
-					/*
-					 * A single-frame "sequence" has no motion worth a companion
-					 * video, so it is treated as an ordinary still.
-					 */
-					if ( sequence.samples.length > 1 ) {
-						const support = await VideoDecoder.isConfigSupported( {
-							codec: sequence.codecString,
-							description: sequence.description,
-							codedWidth: sequence.codedWidth,
-							codedHeight: sequence.codedHeight,
-						} );
-						if ( support.supported ) {
-							stillJpeg = await convertHeicSequenceToStillJpeg(
-								sequence,
-								file.name,
-								settings.imageQuality ?? DEFAULT_OUTPUT_QUALITY
-							);
-						}
-					}
-				}
-			} catch {
+			HEIC_MIME_TYPES.includes( file.type )
+		) {
+			const buffer = await file.arrayBuffer();
+			if ( isHeicSequence( buffer ) ) {
 				/*
-				 * Demuxing or the still decode failed. Handled below by
-				 * uploading the original file unchanged, which WordPress
-				 * stores and relabels as an ordinary still `.heic` — a better
-				 * outcome than a failed upload.
+				 * Without a still (no WebCodecs, no platform HEVC codec, a
+				 * demux or decode failure, or a single frame with no motion)
+				 * the original uploads untouched. WordPress stores it and
+				 * relabels it as an ordinary still `.heic`, the same outcome
+				 * as uploading the file outside the editor.
 				 */
-			}
+				const still = await decodeHeicSequenceStill(
+					buffer,
+					file.name,
+					settings.imageQuality ?? DEFAULT_OUTPUT_QUALITY
+				).catch( () => undefined );
 
-			if ( stillJpeg ) {
-				operations.push(
-					OperationType.Upload,
-					OperationType.ThumbnailGeneration,
-					OperationType.Finalize
-				);
-
-				dispatch< AddOperationsAction >( {
-					type: Type.AddOperations,
-					id,
-					operations,
-				} );
-
-				/*
-				 * Keep the original sequence twice over: `heicSequenceFile` so
-				 * generateThumbnails can transcode and sideload the companion
-				 * video, and `originalHeicFile` so the user's own file is
-				 * preserved as the attachment's `source_original`.
-				 */
-				const vipsAvailable = isClientSideMediaSupported();
-				dispatch.finishOperation( id, {
-					file: stillJpeg,
-					sourceFile: stillJpeg,
-					heicSequenceFile: item.file,
-					originalHeicFile: item.file,
-					additionalData: {
-						...item.additionalData,
-						generate_sub_sizes: ! vipsAvailable,
-						convert_format: true,
-					},
-				} );
-				return;
-			}
-
-			if ( isSequence ) {
-				/*
-				 * A sequence we cannot decode here (no WebCodecs, no platform
-				 * HEVC codec, or a demux failure). Upload it untouched: the
-				 * still-image decoder below would only fail on it, whereas
-				 * WordPress stores it and relabels it as an ordinary still
-				 * `.heic`. The motion is not converted, which is the same
-				 * outcome as uploading the file outside the editor.
-				 */
 				operations.push( OperationType.Upload );
+				if ( still ) {
+					operations.push(
+						OperationType.ThumbnailGeneration,
+						OperationType.Finalize
+					);
+				}
 				dispatch< AddOperationsAction >( {
 					type: Type.AddOperations,
 					id,
 					operations,
 				} );
+
 				dispatch.finishOperation( id, {
+					/*
+					 * Keep the original sequence twice over:
+					 * `heicSequenceFile` so generateThumbnails can transcode
+					 * and sideload the companion video, and
+					 * `originalHeicFile` so the user's own file is preserved
+					 * as the attachment's `source_original`.
+					 */
+					...( still && {
+						file: still,
+						sourceFile: still,
+						heicSequenceFile: file,
+						originalHeicFile: file,
+					} ),
 					additionalData: {
 						...item.additionalData,
-						generate_sub_sizes: true,
+						generate_sub_sizes:
+							! still || ! isClientSideMediaSupported(),
 						convert_format: true,
 					},
 				} );
@@ -1592,6 +1581,74 @@ export function transcodeImageItem(
 type TranscodeGifItemArgs = OperationArgs[ OperationType.TranscodeGif ];
 
 /**
+ * Silently cancels a companion video sideload whose conversion did not
+ * produce a video.
+ *
+ * The parent attachment (the GIF, or a sequence's still frame) already exists
+ * and is what the user uploaded, so a missing companion is never a
+ * user-facing error on what they think of as an image upload. Uploading the
+ * source instead would record an `animated_video` that is not a video.
+ *
+ * @param dispatch Store dispatch.
+ * @param item     Sideload item being converted.
+ * @param error    Rejection from the conversion.
+ * @param source   What was being converted, for diagnostics.
+ * @param code     Error code recorded for an engine failure.
+ */
+function cancelFailedVideoConversion(
+	dispatch: ThunkArgs[ 'dispatch' ],
+	item: QueueItem,
+	error: unknown,
+	source: 'GIF' | 'Image sequence',
+	code: ErrorCode
+) {
+	const reason = error instanceof Error ? error.message : error;
+
+	// Unsupported browser or codec, or a source over the total-pixel budget.
+	if ( isUnsupportedConversionError( error ) ) {
+		// Say why a large source got no companion video; SCRIPT_DEBUG only.
+		if ( isSizeLimitConversionError( error ) ) {
+			debug( `Skipping ${ source } to video conversion: ${ reason }` );
+		}
+		dispatch.cancelItem(
+			item.id,
+			new Error( `${ source } conversion unsupported` ),
+			true
+		);
+		return;
+	}
+
+	if ( isConversionTimeoutError( error ) ) {
+		debug(
+			`${ source } to video conversion timed out; keeping the image only: ${ reason }`
+		);
+		dispatch.cancelItem(
+			item.id,
+			new Error( `${ source } conversion timed out` ),
+			true
+		);
+		return;
+	}
+
+	// Real engine failure. Log the cause for debuggability.
+	// eslint-disable-next-line no-console
+	console.error(
+		`[video-conversion] ${ source } to video conversion failed:`,
+		error
+	);
+	dispatch.cancelItem(
+		item.id,
+		new UploadError( {
+			code,
+			message: `${ source } could not be converted to video`,
+			file: item.file,
+			cause: error instanceof Error ? error : undefined,
+		} ),
+		true
+	);
+}
+
+/**
  * Converts an animated GIF to a video file (MP4 or WebM).
  *
  * Runs inside a sideload item whose parent is the GIF's image attachment
@@ -1671,78 +1728,16 @@ export function transcodeGifItem(
 				],
 			} );
 		} catch ( error ) {
-			// An "Unsupported" outcome is a graceful skip, not a failure:
-			// the parent GIF attachment already exists and stays as-is, so
-			// we silently cancel this sideload (no companion video, no
-			// user-facing error). Uploading the original GIF here would
-			// create an `animated_video` meta entry pointing at the GIF
-			// itself — meaningless.
-			if ( isUnsupportedConversionError( error ) ) {
-				/*
-				 * A GIF skipped for exceeding the total-pixel budget is a
-				 * graceful outcome like any other unsupported conversion,
-				 * but worth a SCRIPT_DEBUG diagnostic so developers testing
-				 * large GIFs understand why no companion video was produced.
-				 */
-				if ( isSizeLimitConversionError( error ) ) {
-					debug(
-						`Skipping GIF to video conversion: ${
-							error instanceof Error ? error.message : error
-						}`
-					);
-				}
-				dispatch.cancelItem(
-					id,
-					new Error( 'Animated GIF conversion unsupported' ),
-					true
-				);
-				return;
-			}
-			/*
-			 * The conversion ran past the allowed time and was abandoned:
-			 * the GIF attachment stands alone, which is exactly what the
-			 * user uploaded. SCRIPT_DEBUG diagnostic only, no user-facing
-			 * error.
-			 */
-			if ( isConversionTimeoutError( error ) ) {
-				debug(
-					`GIF to video conversion timed out; keeping the original GIF only: ${
-						error instanceof Error ? error.message : error
-					}`
-				);
-				dispatch.cancelItem(
-					id,
-					new Error( 'Animated GIF conversion timed out' ),
-					true
-				);
-				return;
-			}
-			// Real engine failure. The parent GIF attachment is fine —
-			// the user just won't get a companion video. Log the cause
-			// for debuggability and silently cancel the sideload; we do
-			// not surface a "could not be converted to video" toast on
-			// what the user thinks of as an image upload.
-			// eslint-disable-next-line no-console
-			console.error(
-				'[video-conversion] GIF to video conversion failed:',
-				error
-			);
-			dispatch.cancelItem(
-				id,
-				new UploadError( {
-					code: ErrorCode.GIF_TRANSCODING_ERROR,
-					message: 'Animated GIF could not be converted to video',
-					file: item.file,
-					cause: error instanceof Error ? error : undefined,
-				} ),
-				true
+			cancelFailedVideoConversion(
+				dispatch,
+				item,
+				error,
+				'GIF',
+				ErrorCode.GIF_TRANSCODING_ERROR
 			);
 		}
 	};
 }
-
-type TranscodeHeicSequenceItemArgs =
-	OperationArgs[ OperationType.TranscodeHeicSequence ];
 
 /**
  * Converts a HEIC/HEIF image sequence to a video file (MP4 or WebM).
@@ -1752,17 +1747,12 @@ type TranscodeHeicSequenceItemArgs =
  * video as a companion of that attachment under the `animated_video` image
  * size; the still stays the primary attachment.
  *
- * Every failure is graceful. The still attachment already exists and is a
- * perfectly good photo of what the user uploaded, so a sequence that cannot
- * be re-encoded simply has no companion video — never a failed upload or a
- * user-facing error on what they think of as an image.
- *
  * @param id     Item ID.
  * @param [args] Transcode arguments including output format.
  */
 export function transcodeHeicSequenceItem(
 	id: QueueItemId,
-	args?: TranscodeHeicSequenceItemArgs
+	args?: TranscodeGifItemArgs
 ) {
 	return async ( { select, dispatch }: ThunkArgs ) => {
 		const item = select.getItem( id );
@@ -1770,13 +1760,11 @@ export function transcodeHeicSequenceItem(
 			return;
 		}
 
-		const outputFormat = args?.outputFormat ?? 'mp4';
-
 		try {
 			const file = await convertHeicSequenceToVideo(
 				item.id,
 				item.file,
-				`video/${ outputFormat }`,
+				`video/${ args?.outputFormat ?? 'mp4' }`,
 				{
 					timeout: args?.timeout,
 					maxTotalPixels: args?.maxTotalPixels,
@@ -1786,58 +1774,12 @@ export function transcodeHeicSequenceItem(
 			// Hand the video to the next Upload op as the sideload's payload.
 			dispatch.finishOperation( id, { file } );
 		} catch ( error ) {
-			if ( isUnsupportedConversionError( error ) ) {
-				/*
-				 * A sequence skipped for exceeding the total-pixel budget is a
-				 * graceful outcome like any other unsupported conversion, but
-				 * worth a SCRIPT_DEBUG diagnostic so developers testing long
-				 * Live Photos understand why no companion video was produced.
-				 */
-				if ( isSizeLimitConversionError( error ) ) {
-					debug(
-						`Skipping image sequence to video conversion: ${
-							error instanceof Error ? error.message : error
-						}`
-					);
-				}
-				dispatch.cancelItem(
-					id,
-					new Error( 'Image sequence conversion unsupported' ),
-					true
-				);
-				return;
-			}
-
-			if ( isConversionTimeoutError( error ) ) {
-				debug(
-					`Image sequence to video conversion timed out; keeping the still image only: ${
-						error instanceof Error ? error.message : error
-					}`
-				);
-				dispatch.cancelItem(
-					id,
-					new Error( 'Image sequence conversion timed out' ),
-					true
-				);
-				return;
-			}
-
-			// Real engine failure. Log the cause for debuggability and
-			// silently cancel the sideload.
-			// eslint-disable-next-line no-console
-			console.error(
-				'[video-conversion] Image sequence to video conversion failed:',
-				error
-			);
-			dispatch.cancelItem(
-				id,
-				new UploadError( {
-					code: ErrorCode.MEDIA_TRANSCODING_ERROR,
-					message: 'Image sequence could not be converted to video',
-					file: item.file,
-					cause: error instanceof Error ? error : undefined,
-				} ),
-				true
+			cancelFailedVideoConversion(
+				dispatch,
+				item,
+				error,
+				'Image sequence',
+				ErrorCode.MEDIA_TRANSCODING_ERROR
 			);
 		}
 	};
@@ -1944,12 +1886,7 @@ export function generateThumbnails( id: QueueItemId ) {
 					convert_format: false,
 				},
 				operations: [
-					[
-						OperationType.TranscodeHeicSequence,
-						{
-							outputFormat,
-						} as OperationArgs[ OperationType.TranscodeHeicSequence ],
-					],
+					[ OperationType.TranscodeHeicSequence, { outputFormat } ],
 					OperationType.Upload,
 				],
 			} );
