@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   Clear the command palette search when the palette closes, so it no longer shows the previous search after running a command ([#PR](https://github.com/WordPress/gutenberg/pull/PR)).
+-   Clear the command palette search when the palette closes, so it no longer shows the previous search after running a command ([#88417](https://github.com/WordPress/gutenberg/pull/88417)).
 
 ## 2.3.0 (2026-12-02)
 
