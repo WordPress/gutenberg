@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { keyboardReturn } from '@wordpress/icons';
 import URLInput from '../url-input';
 import type { URLPopoverLinkEditorProps } from './types';
@@ -25,7 +25,7 @@ export default function LinkEditor( {
 				onChange={ onChangeInputValue }
 				autocompleteRef={ autocompleteRef }
 			/>
-			<Button
+			<WCButton
 				icon={ keyboardReturn }
 				label={ __( 'Apply' ) }
 				type="submit"

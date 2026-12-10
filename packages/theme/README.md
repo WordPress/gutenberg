@@ -18,11 +18,11 @@ This README is the entry point for package consumers. It covers how to load desi
 
 ## Public API
 
-| Entrypoint                           | Supported use                                                                                                                                                         |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@wordpress/theme`                   | `ThemeProvider` and the generated token scale types, such as `PaddingSize` and `GapSize`. Derive provider props and callback types from the component as shown below. |
-| `@wordpress/theme/design-tokens.css` | Default semantic `--wpds-*` custom properties. Load once per document.                                                                                                |
-| `@wordpress/theme/design-tokens.js`  | Default token-name array, plus `tokens` metadata and `groups` named exports. Does not load styles.                                                                    |
+| Entrypoint                           | Supported use                                                                                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@wordpress/theme`                   | `ThemeProvider`, `DEFAULT_THEME_SETTINGS`, and the generated token scale types, such as `PaddingSize` and `GapSize`. Derive provider props and callback types from the component as shown below. |
+| `@wordpress/theme/design-tokens.css` | Default semantic `--wpds-*` custom properties. Load once per document.                                                                                                                           |
+| `@wordpress/theme/design-tokens.js`  | Default token-name array, plus `tokens` metadata and `groups` named exports. Does not load styles.                                                                                               |
 
 The `privateApis` export exists for temporary compatibility with older WordPress bundles. It is not a supported consumer API. Token source JSON, ramp builders, generated fallback maps, and other paths not listed in the package's `exports` are implementation details.
 
@@ -235,7 +235,7 @@ The background seed also sets the strength of the `--wpds-shadow-outer-*` tokens
 
 A shadow falls on whatever is painted behind an element on screen, but a CSS custom property takes its value from the element's parents in the markup. The shadow tokens can't detect what is behind an element, so they assume that the area behind a surface uses the neutral surface color of the provider the surface is rendered in. That holds when you paint that area with `--wpds-color-background-surface-neutral` from the same provider. Two layouts break the assumption, and the consumer has to handle both:
 
-- **A surface has its own `ThemeProvider` to change its own colors**, such as an inverted tooltip. Resolve the shadow token outside the inner provider, for example in a custom property on a wrapper element, and use that value for the surface's shadow.
+- **A surface has its own `ThemeProvider` to change its own colors**, such as a dark panel on a light page. Resolve the shadow token outside the inner provider, for example in a custom property on a wrapper element, and use that value for the surface's shadow.
 - **A floating layer is rendered inside one provider but appears over an area painted with a different provider's colors.** For example, a notice list rendered inside a dark sidebar can float over light content. Render the layer under the provider of the area it covers, or wrap it in a `ThemeProvider` with that area's background seed. The provider's wrapper element uses `display: contents`, so it doesn't change how the layer is positioned. It does regenerate the color tokens inside the layer, so check that the layer's own colors still look right. A layer that renders through a portal mounts outside any provider you wrap it in, so place its portal container under the provider of the area it covers instead.
 
 ### Nesting Providers
@@ -256,6 +256,33 @@ The provider can be used recursively to override or modify the theme for a speci
 ```
 
 The `ThemeProvider` redefines some of the design system tokens. Components consuming semantic design system tokens will automatically follow the chosen theme. Note that the tokens are defined and inherited using the CSS cascade, and therefore the DOM tree, not the React tree. This is very important when using React portals.
+
+### Resetting a setting to its default
+
+A nested provider inherits every setting that it omits, so omitting a setting can't restore its default. To reset a setting inside a provider that overrides it, pass its default value from `DEFAULT_THEME_SETTINGS`:
+
+```tsx
+import { DEFAULT_THEME_SETTINGS, ThemeProvider } from '@wordpress/theme';
+
+<ThemeProvider color={ { primary: '#a00', background: '#1e1e1e' } }>
+	{ /* dark UI with a red accent */ }
+	<ThemeProvider
+		color={ { background: DEFAULT_THEME_SETTINGS.color.background } }
+	>
+		{ /* default light background, still with the red accent */ }
+	</ThemeProvider>
+</ThemeProvider>;
+```
+
+`DEFAULT_THEME_SETTINGS` has the same shape as the provider settings: `color.primary`, `color.background`, `cursor.control`, and `cornerRadius`. Use it instead of a hard-coded color. A light seed such as `#fff` is not a substitute for the default background: the generated neutral surfaces would lose their contrast with each other. The object is frozen, because every script on the page shares it.
+
+`DEFAULT_THEME_SETTINGS` is a runtime API. WordPress 7.3 and Gutenberg 24.7 add it to the WordPress copy of the package (`wp.theme`). A script that uses `wp.theme` and supports older versions gets `undefined` there. Read it with optional chaining, and add a fallback value:
+
+```js
+const background = DEFAULT_THEME_SETTINGS?.color.background ?? '#fcfcfc';
+```
+
+Without the fallback, the setting is `undefined` and the provider inherits it from its parent. A script that bundles its own copy of `@wordpress/theme` always has the export. Bundling another package, such as `@wordpress/admin-ui`, does not bundle `@wordpress/theme`. Code in that package still uses `wp.theme` and needs the fallback.
 
 ### `isRoot` and the containing document
 

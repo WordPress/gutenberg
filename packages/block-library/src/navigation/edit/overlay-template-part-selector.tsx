@@ -3,7 +3,7 @@ import { useInstanceId } from '@wordpress/compose';
 import { useEntityRecords, store as coreStore } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
 import {
-	Button,
+	Button as WCButton,
 	FlexBlock,
 	FlexItem,
 	__experimentalHStack as HStack,
@@ -14,6 +14,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { plus } from '@wordpress/icons';
 import { SelectControl, Text } from '@wordpress/ui';
 import { createTemplatePartId } from '../../template-part/edit/utils/create-template-part-id';
+import { addUnavailableItem } from '../../utils/add-unavailable-item';
 import useCreateOverlayTemplatePart from './use-create-overlay';
 import DeletedOverlayWarning from './deleted-overlay-warning';
 import { NAVIGATION_OVERLAY_TEMPLATE_PART_AREA } from '../constants';
@@ -127,26 +128,11 @@ export default function OverlayTemplatePartSelector( {
 			}
 		);
 
-		// If an overlay is selected but not found in the list, add it as a "missing" option
-		if ( overlay && ! selectedTemplatePart ) {
-			templatePartOptions.unshift( {
-				label: sprintf(
-					/* translators: %s: Overlay slug. */
-					__( '%s (missing)' ),
-					overlay
-				),
-				value: overlay,
-			} );
-		}
-
-		return [ ...baseOptions, ...templatePartOptions ];
-	}, [
-		overlayTemplateParts,
-		hasResolved,
-		isResolving,
-		overlay,
-		selectedTemplatePart,
-	] );
+		return [
+			...baseOptions,
+			...addUnavailableItem( templatePartOptions, overlay ),
+		];
+	}, [ overlayTemplateParts, hasResolved, isResolving, overlay ] );
 
 	const handleSelectChange = ( value: string | null ) => {
 		setAttributes( {
@@ -280,7 +266,7 @@ export default function OverlayTemplatePartSelector( {
 			( overlayTemplateParts.length === 0 ||
 				( isCreating && overlayTemplateParts.length === 1 ) ) ? (
 				<>
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="secondary"
 						onClick={ handleCreateOverlay }
@@ -290,11 +276,11 @@ export default function OverlayTemplatePartSelector( {
 						className="wp-block-navigation__overlay-create-button-prominent"
 					>
 						{ __( 'Create overlay' ) }
-					</Button>
+					</WCButton>
 				</>
 			) : (
 				<>
-					<Button
+					<WCButton
 						size="small"
 						icon={ plus }
 						onClick={ handleCreateOverlay }
@@ -339,7 +325,7 @@ export default function OverlayTemplatePartSelector( {
 						</FlexBlock>
 						{ overlay && hasResolved && selectedTemplatePart && (
 							<FlexItem>
-								<Button
+								<WCButton
 									__next40pxDefaultSize
 									variant="secondary"
 									onClick={ handleEditClick }
@@ -350,7 +336,7 @@ export default function OverlayTemplatePartSelector( {
 									className="wp-block-navigation__overlay-edit-button"
 								>
 									{ __( 'Edit' ) }
-								</Button>
+								</WCButton>
 							</FlexItem>
 						) }
 					</HStack>

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createBlock, registerBlockType } from '@wordpress/blocks';
@@ -13,9 +13,16 @@ import {
 	initializeEditor,
 	selectBlock,
 } from '@wordpress/integration-tests/helpers/integration-test-editor';
-// @ts-expect-error Block Library does not provide public types yet.
 import { registerCoreBlocks } from '@wordpress/block-library';
 import { unlock } from '../../lock-unlock';
+import useGetMedia from '../use-get-media';
+import type { GalleryMedia } from '../types';
+
+// The attachment records never resolve in this environment, so a test that
+// needs the images' sizes provides them through this hook.
+vi.mock( import( '../use-get-media' ), () => ( { default: vi.fn() } ) );
+
+const NO_MEDIA: GalleryMedia[] = [];
 
 globalThis.wpVitest.mockMatchMedia();
 globalThis.wpVitest.mockResizeObserver();
@@ -37,8 +44,8 @@ const createGallery = ( attributes = {} ) =>
 		} ),
 	] );
 
-// The Gallery only offers its aspect ratio control when the theme or the
-// defaults provide ratios to choose from.
+// Ratios for the aspect ratio control. Without them only Original is offered,
+// so the control shows only for a saved ratio that isn't offered.
 const ASPECT_RATIO_SETTINGS = {
 	__experimentalFeatures: {
 		dimensions: {
@@ -114,6 +121,7 @@ async function setup( block: Block | Block[], settings?: object ) {
 
 describe( 'Gallery block', () => {
 	beforeEach( () => {
+		vi.mocked( useGetMedia ).mockReturnValue( NO_MEDIA );
 		registerCoreBlocks();
 		registerBlockType( VIEWPORT_STATE_INITIALIZER, {
 			apiVersion: 3,
@@ -257,6 +265,108 @@ describe( 'Gallery block', () => {
 				await screen.findByRole( 'option', { name: 'A → Z' } )
 			);
 			expect( orderBy ).toHaveTextContent( 'A → Z' );
+		} );
+	} );
+
+	describe( 'Resolution', () => {
+		test( 'shows the saved size as unavailable when none of the images has it', async () => {
+			// Small images, with only a thumbnail and the full size.
+			const sizes = {
+				thumbnail: { source_url: 'image-150x150.jpg' },
+				full: { source_url: 'image.jpg' },
+			};
+			vi.mocked( useGetMedia ).mockReturnValue( [
+				{ id: 1, media_details: { sizes } },
+				{ id: 2, media_details: { sizes } },
+			] );
+			await setup( createGallery() );
+			await selectBlock( 'Block: Gallery' );
+
+			// The Gallery keeps its default `large` size.
+			const resolution = await screen.findByRole( 'combobox', {
+				name: 'Resolution',
+			} );
+			expect( resolution ).toHaveTextContent( 'large (unavailable)' );
+			await userEvent.click( resolution );
+			expect(
+				await screen.findByRole( 'option', {
+					name: 'large (unavailable)',
+				} )
+			).toHaveAttribute( 'aria-disabled', 'true' );
+			expect(
+				await screen.findByRole( 'option', { name: 'Thumbnail' } )
+			).not.toHaveAttribute( 'aria-disabled' );
+		} );
+	} );
+
+	describe( 'Aspect ratio', () => {
+		test( 'shows a saved ratio the theme no longer offers as unavailable', async () => {
+			await setup(
+				createGallery( { aspectRatio: '4/3' } ),
+				ASPECT_RATIO_SETTINGS
+			);
+			await selectBlock( 'Block: Gallery' );
+
+			const aspectRatio = await screen.findByRole( 'combobox', {
+				name: 'Aspect ratio',
+			} );
+			expect( aspectRatio ).toHaveTextContent( '4/3 (unavailable)' );
+			await userEvent.click( aspectRatio );
+			expect(
+				await screen.findByRole( 'option', {
+					name: '4/3 (unavailable)',
+				} )
+			).toHaveAttribute( 'aria-disabled', 'true' );
+			expect(
+				await screen.findByRole( 'option', { name: 'Original' } )
+			).not.toHaveAttribute( 'aria-disabled' );
+		} );
+
+		test( 'keeps the control for a saved ratio when no ratios are offered', async () => {
+			// Without ratios from the theme or the defaults, only Original is
+			// offered.
+			await setup( createGallery( { aspectRatio: '4/3' } ) );
+			await selectBlock( 'Block: Gallery' );
+
+			expect(
+				await screen.findByRole( 'combobox', { name: 'Aspect ratio' } )
+			).toHaveTextContent( '4/3 (unavailable)' );
+		} );
+
+		test( 'keeps the control for a viewport override to Original when no ratios are offered', async () => {
+			await setup( [
+				createGallery( {
+					aspectRatio: '4/3',
+					layout: { type: 'grid' },
+				} ),
+				createBlock( VIEWPORT_STATE_INITIALIZER ),
+			] );
+			await selectBlock( 'Block: Gallery Grid' );
+
+			const aspectRatio = await screen.findByRole( 'combobox', {
+				name: 'Aspect ratio',
+			} );
+			await userEvent.click( aspectRatio );
+			await userEvent.click(
+				await screen.findByRole( 'option', { name: 'Original' } )
+			);
+
+			// Original is now the only item, but the override can still be
+			// reset to bring back the saved ratio.
+			expect(
+				screen.getByRole( 'combobox', { name: 'Aspect ratio' } )
+			).toHaveTextContent( 'Original' );
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Settings options' } )
+			);
+			await userEvent.click(
+				await screen.findByRole( 'menuitem', {
+					name: 'Aspect ratio, reset to default',
+				} )
+			);
+			expect(
+				await screen.findByRole( 'combobox', { name: 'Aspect ratio' } )
+			).toHaveTextContent( '4/3 (unavailable)' );
 		} );
 	} );
 

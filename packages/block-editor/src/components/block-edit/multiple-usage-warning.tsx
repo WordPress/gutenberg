@@ -1,5 +1,5 @@
 import { getBlockType } from '@wordpress/blocks';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as blockEditorStore } from '../../store';
@@ -17,22 +17,22 @@ export function MultipleUsageWarning( {
 	return (
 		<Warning
 			actions={ [
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					key="find-original"
 					variant="secondary"
 					onClick={ () => selectBlock( originalBlockClientId ) }
 				>
 					{ __( 'Find original' ) }
-				</Button>,
-				<Button
+				</WCButton>,
+				<WCButton
 					__next40pxDefaultSize
 					key="remove"
 					variant="secondary"
 					onClick={ () => onReplace( [] ) }
 				>
 					{ __( 'Remove' ) }
-				</Button>,
+				</WCButton>,
 			] }
 		>
 			<strong>{ blockType?.title }: </strong>

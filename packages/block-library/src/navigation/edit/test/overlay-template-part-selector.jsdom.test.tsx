@@ -337,6 +337,41 @@ describe( 'OverlayTemplatePartSelector', () => {
 
 			expect( select ).toHaveTextContent( 'My Overlay' );
 		} );
+
+		it( 'shows a deleted overlay as unavailable', async () => {
+			const user = userEvent.setup();
+
+			mockUseEntityRecords( {
+				records: [ templatePart1 ],
+				isResolving: false,
+				hasResolved: true,
+			} );
+
+			render(
+				<OverlayTemplatePartSelector
+					{ ...defaultProps }
+					overlay="deleted-overlay"
+				/>
+			);
+
+			const select = screen.getByRole( 'combobox', {
+				name: 'Overlay template',
+			} );
+			expect( select ).toHaveTextContent(
+				'deleted-overlay (unavailable)'
+			);
+
+			await user.click( select );
+
+			expect(
+				await screen.findByRole( 'option', {
+					name: 'deleted-overlay (unavailable)',
+				} )
+			).toHaveAttribute( 'aria-disabled', 'true' );
+			expect(
+				await screen.findByRole( 'option', { name: 'My Overlay' } )
+			).not.toHaveAttribute( 'aria-disabled' );
+		} );
 	} );
 
 	describe( 'Edit button', () => {

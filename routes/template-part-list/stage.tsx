@@ -14,7 +14,7 @@ import {
 	privateApis as coreDataPrivateApis,
 } from '@wordpress/core-data';
 import {
-	Button,
+	Button as WCButton,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
@@ -236,6 +236,7 @@ function TemplatePartListView( {
 		onActionPerformed: ( actionId: string, items: WpTemplatePart[] ) => {
 			// Clean up URL when delete actions are performed
 			if (
+				actionId === 'delete-post' ||
 				actionId === 'move-to-trash' ||
 				actionId === 'permanently-delete'
 			) {
@@ -278,13 +279,13 @@ function TemplatePartListView( {
 			actions={
 				labels?.add_new_item &&
 				canCreateRecord && (
-					<Button
+					<WCButton
 						variant="primary"
 						onClick={ () => setShowTemplatePartModal( true ) }
 						size="compact"
 					>
 						{ labels.add_new_item }
-					</Button>
+					</WCButton>
 				)
 			}
 			hasPadding={ false }

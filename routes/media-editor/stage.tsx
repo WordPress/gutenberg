@@ -62,7 +62,7 @@ interface SaveResult {
 
 interface FrameProps {
 	children: ReactNode;
-	isImage: boolean;
+	mediaType: string | null;
 	layout: 'wide' | 'narrow';
 	onKeyDown: ( event: KeyboardEvent< HTMLElement > ) => void;
 }
@@ -284,7 +284,7 @@ function MediaEditorRoute() {
 			onEditOriginal={ openAttachment }
 			renderFrame={ ( {
 				children,
-				isImage,
+				mediaType,
 				layout,
 				onKeyDown,
 			}: FrameProps ) => {
@@ -355,7 +355,7 @@ function MediaEditorRoute() {
 							<div className="media-editor-route__content">
 								{ children }
 							</div>
-							{ isNarrow && isImage && (
+							{ isNarrow && mediaType === 'image' && (
 								<div className="media-editor-route__toolbar">
 									<MediaEditor.HistoryActions />
 								</div>

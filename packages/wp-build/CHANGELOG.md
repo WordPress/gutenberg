@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.29.0 (2026-12-02)
+
 ### New Features
 
 -   Add a `--no-script-debug` flag that skips generating the unminified debug assets, for plugins that would rather not ship them. The generated registration code loads the minified files even when `SCRIPT_DEBUG` is enabled if the build has no unminified files ([#75396](https://github.com/WordPress/gutenberg/pull/75396)).
