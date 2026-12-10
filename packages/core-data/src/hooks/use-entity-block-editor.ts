@@ -17,6 +17,27 @@ import type {
 const EMPTY_ARRAY: Array< Block > = [];
 
 /**
+ * Whether two selections put the caret in the same place, in the same copy.
+ * Fields that don't say where the caret is, such as `initialPosition`, are
+ * left out: writing a selection that differs only in those would make the
+ * next edit's undo level hold a change of the selection alone, which an undo
+ * would then spend without changing anything the user can see.
+ *
+ * @param a A selection.
+ * @param b Another selection.
+ *
+ * @return Whether the caret is in the same place.
+ */
+function isSameCaret( a: unknown, b: unknown ): boolean {
+	const pick = ( selection: unknown ) => {
+		const { selectionStart, selectionEnd, controller } = ( selection ??
+			{} ) as Record< string, unknown >;
+		return { selectionStart, selectionEnd, controller };
+	};
+	return fastDeepEqual( pick( a ), pick( b ) );
+}
+
+/**
  * Hook that returns block content getters and setters for
  * the nearest provided entity of the specified type.
  *
@@ -80,7 +101,7 @@ export default function useEntityBlockEditor(
 					.getEntityRecordEdits( kind, name, id ) as
 					{ selection?: unknown } | undefined
 			 )?.selection;
-			if ( ! fastDeepEqual( current, selectionBefore ) ) {
+			if ( ! isSameCaret( current, selectionBefore ) ) {
 				editEntityRecord(
 					kind,
 					name,
