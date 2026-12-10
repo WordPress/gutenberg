@@ -68,8 +68,20 @@ type FieldSetValue = ( args: {
 } ) => Record< string, any >;
 
 /**
- * The values picked in a bulk edit form, by field id, in the order they were
- * last picked, with the `setValue` of their field.
+ * The latest value each field of a bulk edit form passed to its `setValue`
+ * (e.g. `'private'` for the status), as opposed to the edits that `setValue`
+ * returned for it. Each entry also keeps that `setValue`.
+ *
+ * Why keep them: `setValue` turns a picked value into edits, and for some
+ * fields those edits depend on the post (the status drops the date of a
+ * scheduled post and the password of a private one). A bulk edit shows no
+ * single post, so the edits the form computes can't be right for every post.
+ * On save, each pick is run through its `setValue` again against each post.
+ *
+ * Keyed by field id, so a field has one entry: its latest pick. Entries are
+ * ordered from the field picked first to the one picked last, because a later
+ * pick can override an earlier one (a date picked after the status replaces
+ * the date the status dropped). Picking a field again moves it to the end.
  */
 type PickedValues = Map< string, { value: unknown; setValue: FieldSetValue } >;
 
@@ -78,17 +90,19 @@ type PickedValues = Map< string, { value: unknown; setValue: FieldSetValue } >;
  * the field id, nested for a dotted id.
  */
 const setValueFromId =
-	( id: string ): FieldSetValue =>
-	( { value } ) => {
+	( id: string ) =>
+	( { value }: { value: any } ) => {
 		const path = id.split( '.' );
-		const edits: Record< string, any > = {};
-		let current = edits;
+		const result: any = {};
+		let current = result;
+
 		for ( const segment of path.slice( 0, -1 ) ) {
 			current[ segment ] = {};
 			current = current[ segment ];
 		}
-		current[ path[ path.length - 1 ] ] = value;
-		return edits;
+
+		current[ path.at( -1 )! ] = value;
+		return result;
 	};
 
 /*

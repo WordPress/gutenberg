@@ -30,36 +30,50 @@ type FieldSetValue = ( args: {
 } ) => Record< string, any >;
 
 /**
- * The values picked in a bulk edit form, by field id, in the order they were
- * last picked, with the `setValue` of their field.
+ * The latest value each field of a bulk edit form passed to its `setValue`
+ * (e.g. `'draft'` for the status), as opposed to the edits that `setValue`
+ * returned for it (e.g., `'draft'` for the status and `null` for date).
+ *
+ * Each entry is keyed by field id, and it maintains the picked value
+ * and the `setValue` function. Entries are ordered from the field picked first
+ * to the one picked last, because a later pick can override an earlier one
+ * (e.g. a date picked after the status replaces the date the status dropped).
+ * Picking a field again moves it to the end.
+ *
+ * Why keep them: `setValue` turns a picked value into edits. However, for some
+ * fields, those edits depend on other fields or have side-effects
+ * (e.g. updating the status also clears the date field if the previous status was `'scheduled'`).
+ * Because bulk mode edits multiple posts at once, the edits can't be computed once
+ * and applied to all posts. Instead, they need to be computed for each individual post on save.
  */
 type PickedValues = Map< string, { value: unknown; setValue: FieldSetValue } >;
 
 /*
- * DataForm's default `setValue`, for a field without its own: the value under
- * the field id, nested for a dotted id.
+ * Default `setValue` for a field without its own.
+ * @see packages/dataviews/src/field-types/utils/set-value-from-id.ts
  */
 const setValueFromId =
-	( id: string ): FieldSetValue =>
-	( { value } ) => {
+	( id: string ) =>
+	( { value }: { value: any } ) => {
 		const path = id.split( '.' );
-		const edits: Record< string, any > = {};
-		let current = edits;
+		const result: any = {};
+		let current = result;
+
 		for ( const segment of path.slice( 0, -1 ) ) {
 			current[ segment ] = {};
 			current = current[ segment ];
 		}
-		current[ path[ path.length - 1 ] ] = value;
-		return edits;
+
+		current[ path.at( -1 )! ] = value;
+		return result;
 	};
 
 /*
- * A bulk edit shows no post, so each field picks its value against the form's
- * own edits, and a field whose `setValue` depends on the post can't apply what
- * the value means for each one (the status field drops the date in the future
- * of a scheduled post and the password of a private one). Note every value
- * the form picks, so the save can run its field's `setValue` again against
- * each post.
+ * Wraps a field so that, in a bulk edit, every value picked for it is recorded
+ * in `pickedValues`, along with the field's `setValue`.
+ *
+ * The wrapped field behaves as before: the form still gets the same result
+ * from `setValue`.
  */
 function withPickedValue< F extends { id: string; setValue?: FieldSetValue } >(
 	field: F,
@@ -69,9 +83,7 @@ function withPickedValue< F extends { id: string; setValue?: FieldSetValue } >(
 	return {
 		...field,
 		setValue: ( args: { item: any; value: any } ) => {
-			// A field picked again moves last, so the picks replay in the
-			// order they were last made.
-			pickedValues.delete( field.id );
+			pickedValues.delete( field.id ); // re-picking the value moves it to the end
 			pickedValues.set( field.id, { value: args.value, setValue } );
 			return setValue( args );
 		},
@@ -79,9 +91,12 @@ function withPickedValue< F extends { id: string; setValue?: FieldSetValue } >(
 }
 
 /*
- * The edits a bulk edit makes to one post: the values picked in the form, in
- * order, each turned into edits by its field against the post as the earlier
- * picks leave it, as if the post had been edited alone.
+ * Computes the edits that a bulk edit applies to one post.
+ *
+ * The user picks values in the form. We replay those values in the order they
+ * were picked. For each value, the field creates its edits from the current
+ * state of the post, which includes the edits from the earlier values. The
+ * result is the same as if the user had edited this post alone.
  */
 function replayPickedValues(
 	pickedValues: PickedValues,
@@ -156,7 +171,6 @@ export function QuickEditModal( {
 
 	const fields = usePostFields( { postType } );
 
-	// In a bulk edit, note the values the form picks: see `withPickedValue`.
 	const formFields = useMemo(
 		() =>
 			isBulk
@@ -199,8 +213,6 @@ export function QuickEditModal( {
 		const post = await registry
 			.resolveSelect( coreDataStore )
 			.getEditedEntityRecord( 'postType', postType, id )
-			// Without the post there's nothing to replay the picks against,
-			// and its save reports the error.
 			.catch( () => undefined );
 		if ( ! post ) {
 			return localEdits;
@@ -209,6 +221,7 @@ export function QuickEditModal( {
 	};
 
 	const onSave = async () => {
+		// Compute every post's edits individually, then apply them.
 		const edits = await Promise.all( postId.map( getEditsFor ) );
 		postId.forEach( ( id, index ) => {
 			editEntityRecord( 'postType', postType, id, edits[ index ] );
