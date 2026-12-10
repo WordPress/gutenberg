@@ -130,11 +130,11 @@ function Editor( {
 	}, [ rail, canEditGlobalStyles ] );
 
 	// The Styles sidebar may still be the open one from before there was a
-	// rail; the document's settings take its place.
+	// rail; the block's settings take its place.
 	const { enableComplementaryArea } = useDispatch( interfaceStore );
 	useEffect( () => {
 		if ( rail && isGlobalStylesSidebarActive ) {
-			enableComplementaryArea( 'core', sidebars.document );
+			enableComplementaryArea( 'core', sidebars.block );
 		}
 	}, [ rail, isGlobalStylesSidebarActive, enableComplementaryArea ] );
 
@@ -162,13 +162,18 @@ function Editor( {
 					renderingMode={ renderingMode }
 					useSubRegistry={ false }
 				>
-					<EditorInterface { ...props } rail={ railWithStyles }>
+					<EditorInterface
+						{ ...props }
+						rail={ railWithStyles }
+						onActionPerformed={ onActionPerformed }
+					>
 						{ extraContent }
 					</EditorInterface>
 					{ children }
 					<Sidebar
 						onActionPerformed={ onActionPerformed }
 						extraPanels={ extraSidebarPanels }
+						isDocumentInRail={ !! rail }
 					/>
 					<NotesSidebar />
 					{ isBlockTheme && <GlobalStylesRenderer /> }

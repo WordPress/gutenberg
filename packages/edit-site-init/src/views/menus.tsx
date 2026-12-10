@@ -20,7 +20,7 @@ import styles from './list.module.scss';
 import { NAVIGATION_LIST_MODULE } from './manage';
 import { loadRouteStage } from './route-module';
 import { AddButton, AddModal, useCanCreate } from './add';
-import { Row, normalize } from './row';
+import { Row, normalize, useUnsavedIds } from './row';
 
 const { useLocation } = unlock( routePrivateApis );
 
@@ -54,6 +54,7 @@ const titleOf = ( record: MenuRecord ) =>
  * as a Navigation block that uses it.
  */
 export function MenusView() {
+	const unsavedIds = useUnsavedIds( NAVIGATION_POST_TYPE );
 	const { pathname } = useLocation();
 	const registry = useRegistry();
 	const [ search, setSearch ] = useState( '' );
@@ -197,7 +198,7 @@ export function MenusView() {
 					return (
 						<Row
 							key={ record.id }
-							icon={ navigation }
+							isUnsaved={ unsavedIds.has( String( record.id ) ) }
 							title={ title }
 							badge={
 								record.status === 'draft'

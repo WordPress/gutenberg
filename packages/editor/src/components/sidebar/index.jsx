@@ -15,7 +15,7 @@ import DataFormPostSummary from './dataform-post-summary';
 import PostRevisionSummary from './post-revision-summary';
 import PostTaxonomiesPanel from '../post-taxonomies/panel';
 import PostTransformPanel from '../post-transform-panel';
-import SidebarHeader from './header';
+import SidebarHeader, { SidebarTrail } from './header';
 import TemplateActionsPanel from '../template-actions-panel';
 import TemplateContentPanel from '../template-content-panel';
 import TemplatePartContentPanel from '../template-part-content-panel';
@@ -27,7 +27,18 @@ import { store as editorStore } from '../../store';
 
 const SIDEBAR_ACTIVE_BY_DEFAULT = true;
 
-function Sidebar( { extraPanels, onActionPerformed } ) {
+/**
+ * The editor's settings sidebar: the document's settings and the selected
+ * block's. With `isDocumentInRail`, a trail from the document to the block
+ * takes the place of the tabs.
+ *
+ * @param {Object}                         props                   Component props.
+ * @param {Array}                          props.extraPanels       More panels for the document.
+ * @param {( ...args: unknown[] ) => void} props.onActionPerformed Called after a document action.
+ * @param {boolean}                        props.isDocumentInRail  Whether the editor has the
+ *                                                                 site editor's columns.
+ */
+function Sidebar( { extraPanels, onActionPerformed, isDocumentInRail } ) {
 	useAutoSwitchEditorSidebars();
 
 	const { tabName, keyboardShortcut, isRevisionsMode } = useSelect(
@@ -75,9 +86,12 @@ function Sidebar( { extraPanels, onActionPerformed } ) {
 				<DataFormPostSummary onActionPerformed={ onActionPerformed } />
 				<PluginDocumentSettingPanel.Slot />
 				<TemplateContentPanel />
-				<TemplateActionsPanel />
+				{
+					// In a rail, the document's Design view has these.
+					! isDocumentInRail && <TemplateActionsPanel />
+				}
 				<TemplatePartContentPanel />
-				<PostTransformPanel />
+				{ ! isDocumentInRail && <PostTransformPanel /> }
 				<PostTaxonomiesPanel />
 				<PatternOverridesPanel />
 				{ extraPanels }
@@ -88,7 +102,7 @@ function Sidebar( { extraPanels, onActionPerformed } ) {
 	return (
 		<PluginSidebar
 			identifier={ tabName }
-			header={ <SidebarHeader /> }
+			header={ isDocumentInRail ? <SidebarTrail /> : <SidebarHeader /> }
 			closeLabel={ __( 'Close Settings' ) }
 			className="editor-sidebar__panel"
 			headerClassName="editor-sidebar__panel-tabs"

@@ -50,7 +50,12 @@ export function ScreenHeader( {
 	return (
 		<VStack spacing={ 0 }>
 			<View>
-				<Spacer marginBottom={ 0 } paddingX={ 4 } paddingY={ 3 }>
+				<Spacer
+					className="global-styles-ui-screen-header"
+					marginBottom={ 0 }
+					paddingX={ 4 }
+					paddingY={ 3 }
+				>
 					<VStack spacing={ 2 }>
 						<HStack spacing={ 2 } alignment="top">
 							{ onBack ? (

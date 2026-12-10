@@ -1174,6 +1174,78 @@ export const restoreRevision =
 	};
 
 /**
+ * Loads the revision shown in the revisions view, or the browser backup, into
+ * the editor as unsaved edits and leaves revisions mode. Nothing is saved:
+ * the restored content is kept by the next save, and can be undone like any
+ * other edit until then.
+ */
+export const loadRevisionAsEdits =
+	() =>
+	async ( { select, dispatch, registry }: EditorThunkArgs ) => {
+		let edits: RestorableFields & { blocks?: undefined };
+		let date: string | undefined;
+
+		if ( select.isViewingBrowserBackup() ) {
+			const backup = select.getBrowserBackup();
+			if ( ! backup ) {
+				return;
+			}
+			edits = {
+				blocks: undefined,
+				title: ( backup.title as { raw: string } ).raw,
+				content: ( backup.content as { raw: string } ).raw,
+				excerpt: ( backup.excerpt as { raw: string } ).raw,
+			};
+			registry
+				.dispatch( noticesStore )
+				.removeNotice( BROWSER_BACKUP_NOTICE_ID );
+		} else {
+			const revision = select.getCurrentRevision() as
+				PostRecord | undefined;
+			if ( ! revision ) {
+				return;
+			}
+			edits = {
+				blocks: undefined,
+				content: ( revision.content as { raw?: string } )?.raw,
+			};
+			if ( ( revision.title as { raw?: string } )?.raw !== undefined ) {
+				edits.title = ( revision.title as { raw?: string } ).raw;
+			}
+			if ( ( revision.excerpt as { raw?: string } )?.raw !== undefined ) {
+				edits.excerpt = ( revision.excerpt as { raw?: string } ).raw;
+			}
+			if ( revision.meta !== undefined ) {
+				edits.meta = revision.meta;
+			}
+			date = revision.date as string | undefined;
+		}
+
+		dispatch.setCurrentRevisionId( null );
+		dispatch.editPost( edits );
+
+		registry.dispatch( noticesStore ).createSuccessNotice(
+			date
+				? sprintf(
+						/* translators: %s: Date and time of the revision. */
+						__( 'Restored the revision from %s. Save to keep it.' ),
+						dateI18n( getDateSettings().formats.datetime, date )
+					)
+				: __( 'Restored the backup. Save to keep it.' ),
+			{
+				type: 'snackbar',
+				id: 'editor-revision-restored',
+				actions: [
+					{
+						label: __( 'Undo' ),
+						onClick: () => dispatch.undo(),
+					},
+				],
+			}
+		);
+	};
+
+/**
  * Select a note by its ID, or clear the selection.
  *
  * @param {undefined|number|'new'} noteId          The note ID to select, 'new' to open the new note form, or undefined to clear.

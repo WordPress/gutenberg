@@ -7,8 +7,11 @@ import { store as interfaceStore } from '@wordpress/interface';
 /**
  * This listener hook monitors for block selection and triggers the appropriate
  * sidebar state.
+ *
+ * @param {boolean} isEnabled Whether to switch. Off when the document's
+ *                            settings aren't in the sidebar.
  */
-function useAutoSwitchEditorSidebars() {
+function useAutoSwitchEditorSidebars( isEnabled = true ) {
 	const { hasBlockSelection } = useSelect( ( select ) => {
 		return {
 			hasBlockSelection:
@@ -21,6 +24,9 @@ function useAutoSwitchEditorSidebars() {
 	const { get: getPreference } = useSelect( preferencesStore );
 
 	useEffect( () => {
+		if ( ! isEnabled ) {
+			return;
+		}
 		const activeGeneralSidebar = getActiveComplementaryArea( 'core' );
 		const isEditorSidebarOpened = [
 			'edit-post/document',
@@ -36,6 +42,7 @@ function useAutoSwitchEditorSidebars() {
 			enableComplementaryArea( 'core', 'edit-post/document' );
 		}
 	}, [
+		isEnabled,
 		hasBlockSelection,
 		getActiveComplementaryArea,
 		enableComplementaryArea,

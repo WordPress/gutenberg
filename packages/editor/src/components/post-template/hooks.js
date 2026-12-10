@@ -167,7 +167,9 @@ export function usePostTemplatePanelMode() {
 		if ( ! isBlockTheme && isVisible ) {
 			return 'classic';
 		}
-		if ( isBlockTheme && !! getCurrentTemplateId() ) {
+		// Only what a visitor views has a template: not a template, a
+		// template part, a pattern or a menu.
+		if ( isBlockTheme && postType?.viewable && !! getCurrentTemplateId() ) {
 			return 'block-theme';
 		}
 		return null;

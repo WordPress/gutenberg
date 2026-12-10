@@ -195,7 +195,8 @@ function BlockCard( {
 					</Stack>
 					{ controls }
 				</Stack>
-				{ ! parentClientId && ! isChild && description && (
+				{ /* A blank description, as a variation may give, has nothing to show. */ }
+				{ ! parentClientId && ! isChild && !! description?.trim() && (
 					<Text className="block-editor-block-card__description">
 						{ description }
 					</Text>

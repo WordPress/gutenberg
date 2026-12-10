@@ -126,8 +126,10 @@ function VisualEditor( {
 	iframeProps,
 	contentRef,
 	className,
+	canAlwaysResize = false,
 } ) {
 	const isMobileViewport = useViewportMatch( 'small', '<' );
+	const isLargeViewport = useViewportMatch( 'medium' );
 	const {
 		renderingMode,
 		postContentAttributes,
@@ -226,7 +228,16 @@ function VisualEditor( {
 	const [ globalLayoutSettings ] = useSettings( 'layout' );
 
 	const [ containerSize, setContainerSize ] = useState();
+	// The canvas background where the editor sets it, for the iframe to match
+	// when it paints its own, such as when zoomed out.
+	const [ canvasBackground, setCanvasBackground ] = useState( '' );
 	const containerRef = useResizeObserver( ( entries ) => {
+		setCanvasBackground(
+			window
+				.getComputedStyle( entries[ 0 ].target )
+				.getPropertyValue( '--wp-editor-canvas-background' )
+				.trim()
+		);
 		const { width, height } = entries[ 0 ].contentRect;
 		setContainerSize( ( size ) =>
 			size?.width === width && size?.height === height
@@ -389,6 +400,15 @@ function VisualEditor( {
 		// When the canvas has an explicit width, always allow resizing.
 		hasCanvasWidth;
 
+	/*
+	 * With `canAlwaysResize`, any canvas can be dragged narrower, not only once
+	 * it has a width. At its full width it keeps its margin, and it can't be
+	 * dragged wider than that.
+	 */
+	const showResizeHandles =
+		enableResizing ||
+		( canAlwaysResize && ! isPreview && isLargeViewport && ! isZoomedOut );
+
 	const isNavigationPreview = postType === NAVIGATION_POST_TYPE && isPreview;
 
 	const [ paddingAppenderRef, paddingStyle ] = usePaddingAppender(
@@ -446,8 +466,21 @@ function VisualEditor( {
 				}}
 				${ paddingStyle ? paddingStyle : '' }
 				${
+					canvasBackground
+						? `html.block-editor-iframe__html{--wp-editor-canvas-background:${ canvasBackground };}`
+						: ''
+				}
+				${
 					enableResizing
 						? `.block-editor-iframe__html{background:var(--wp-editor-canvas-background);min-height:100vh;${ centerContentCSS }}.block-editor-iframe__body{width:100%;${ iframeBodyMinHeightCSS }}`
+						: ''
+				}${
+					// Where every canvas is a card, a focused entity's card is
+					// its content, centered in the canvas, not the whole canvas.
+					canAlwaysResize && enableResizing && isResizablePostType
+						? // The root's own overflow keeps the body's from passing to
+							// the frame, so the body clips its content to its corners.
+							`.block-editor-iframe__html{overflow:auto;}.block-editor-iframe__body{border-radius:var(--wpds-border-radius-lg);box-shadow:var(--wpds-shadow-outer-sm);overflow:clip;}`
 						: ''
 				}${
 					isNavigationPreview
@@ -462,11 +495,14 @@ function VisualEditor( {
 	}, [
 		styles,
 		enableResizing,
+		canAlwaysResize,
+		isResizablePostType,
 		centerContentCSS,
 		iframeBodyMinHeightCSS,
 		isNavigationPreview,
 		paddingStyle,
 		canvasMarginCSS,
+		canvasBackground,
 	] );
 
 	const typewriterRef = useTypewriter();
@@ -507,8 +543,12 @@ function VisualEditor( {
 		>
 			<SyncConnectionErrorModal />
 			<ResizableEditor
-				className={ clsx( { 'has-canvas-margin': hasCanvasMargin } ) }
-				enableResizing={ enableResizing }
+				className={ clsx( {
+					'has-canvas-margin': hasCanvasMargin,
+					'is-content-sized': isResizablePostType,
+				} ) }
+				enableResizing={ showResizeHandles }
+				showWidth={ canAlwaysResize }
 				width={
 					enableResizing && canvasWidth ? canvasWidth + 'px' : '100%'
 				}

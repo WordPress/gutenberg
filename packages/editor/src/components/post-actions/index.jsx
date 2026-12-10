@@ -12,7 +12,49 @@ import {
 import { unlock } from '../../lock-unlock';
 import { usePostActions } from './actions';
 
-export default function PostActions( { postType, postId, onActionPerformed } ) {
+/**
+ * A menu's items after the post's actions, in a group of their own.
+ *
+ * @param {Object}                                      props       Component props.
+ * @param {Array<{label: string, onClick: () => void}>} props.items The items.
+ * @return {React.ReactNode} The group, or nothing without items.
+ */
+function ExtraItems( { items } ) {
+	if ( ! items.length ) {
+		return null;
+	}
+	return (
+		<Menu.Group>
+			{ items.map( ( { label, onClick } ) => (
+				<Menu.Item key={ label } onClick={ onClick }>
+					<Menu.ItemLabel>{ label }</Menu.ItemLabel>
+				</Menu.Item>
+			) ) }
+		</Menu.Group>
+	);
+}
+
+/**
+ * A menu of the actions available for a post.
+ *
+ * @param {Object}                                      props                     Component props.
+ * @param {string}                                      props.postType            The post's type.
+ * @param {number|string}                               props.postId              The post's ID.
+ * @param {( ...args: unknown[] ) => void}              [props.onActionPerformed] Called after an action.
+ * @param {React.ReactElement}                          [props.trigger]           Opens the menu; a "more" button by default.
+ * @param {'start'|'center'|'end'}                      [props.align]             How the menu lines up with its trigger.
+ * @param {React.ReactNode}                             [props.fallback]          Shown instead of the menu when no actions apply; otherwise the trigger is disabled.
+ * @param {Array<{label: string, onClick: () => void}>} [props.extraItems]        More items, after the actions.
+ */
+export default function PostActions( {
+	postType,
+	postId,
+	onActionPerformed,
+	trigger,
+	align = 'end',
+	fallback,
+	extraItems = [],
+} ) {
 	const [ activeModalAction, setActiveModalAction ] = useState( null );
 
 	const { item, permissions } = useSelect(
@@ -46,29 +88,39 @@ export default function PostActions( { postType, postId, onActionPerformed } ) {
 		} );
 	}, [ allActions, itemWithPermissions ] );
 
+	const hasItems = actions.length > 0 || extraItems.length > 0;
+	if ( ! hasItems && fallback ) {
+		return fallback;
+	}
+
 	return (
 		<>
 			<Menu.Root>
 				<Menu.Trigger
-					disabled={ ! actions.length }
+					disabled={ ! hasItems }
 					render={
-						<Button
-							size="small"
-							icon={ moreVertical }
-							label={ __( 'Actions' ) }
-							accessibleWhenDisabled
-							className="editor-all-actions-button"
-						/>
+						trigger ?? (
+							<Button
+								size="small"
+								icon={ moreVertical }
+								label={ __( 'Actions' ) }
+								accessibleWhenDisabled
+								className="editor-all-actions-button"
+							/>
+						)
 					}
 				/>
 				<Menu.Popup
-					positioner={ <Menu.Positioner side="bottom" align="end" /> }
+					positioner={
+						<Menu.Positioner side="bottom" align={ align } />
+					}
 				>
 					<ActionsDropdownMenuGroup
 						actions={ actions }
 						items={ [ itemWithPermissions ] }
 						setActiveModalAction={ setActiveModalAction }
 					/>
+					<ExtraItems items={ extraItems } />
 				</Menu.Popup>
 			</Menu.Root>
 			{ !! activeModalAction && (
@@ -76,6 +128,124 @@ export default function PostActions( { postType, postId, onActionPerformed } ) {
 					action={ activeModalAction }
 					items={ [ itemWithPermissions ] }
 					closeModal={ () => setActiveModalAction( null ) }
+				/>
+			) }
+		</>
+	);
+}
+
+/**
+ * The actions for a post, as a menu group. It reads the post only once it is
+ * shown, so a list can offer every post's actions without loading each one.
+ *
+ * @param {Object}                                      props                   Component props.
+ * @param {string}                                      props.postType          The post type.
+ * @param {number}                                      props.postId            The post's id.
+ * @param {(actionId: string, items: Object[]) => void} props.onActionPerformed Called after an action.
+ * @param {(action: Object, items: Object[]) => void}   props.onModalAction     Called with an action that needs a dialog, and the items it acts on.
+ * @return {React.ReactNode} The menu group.
+ */
+function PostActionsMenuGroup( {
+	postType,
+	postId,
+	onActionPerformed,
+	onModalAction,
+} ) {
+	const { item, permissions } = useSelect(
+		( select ) => {
+			const { getEditedEntityRecord, getEntityRecordPermissions } =
+				unlock( select( coreStore ) );
+			return {
+				item: getEditedEntityRecord( 'postType', postType, postId ),
+				permissions: getEntityRecordPermissions(
+					'postType',
+					postType,
+					postId
+				),
+			};
+		},
+		[ postId, postType ]
+	);
+	const items = useMemo(
+		() => [ { ...item, permissions } ],
+		[ item, permissions ]
+	);
+	const allActions = usePostActions( { postType, onActionPerformed } );
+	const actions = useMemo(
+		() =>
+			allActions.filter(
+				( action ) =>
+					! action.isEligible || action.isEligible( items[ 0 ] )
+			),
+		[ allActions, items ]
+	);
+
+	if ( ! actions.length ) {
+		return null;
+	}
+
+	return (
+		<ActionsDropdownMenuGroup
+			actions={ actions }
+			items={ items }
+			setActiveModalAction={ ( action ) =>
+				onModalAction( action, items )
+			}
+		/>
+	);
+}
+
+/**
+ * A menu of a post's actions, for a row in a list. Unlike `PostActions`, it
+ * reads the post only while the menu is open.
+ *
+ * @param {Object}                                      props                     Component props.
+ * @param {string}                                      props.postType            The post type.
+ * @param {number}                                      [props.postId]            The post's id. Without one
+ *                                                                                the menu has only its
+ *                                                                                children.
+ * @param {(actionId: string, items: Object[]) => void} [props.onActionPerformed] Called after an action.
+ * @param {React.ReactNode}                             props.trigger             The button that opens it.
+ * @param {Array<{label: string, onClick: () => void}>} [props.extraItems]        More items, after the
+ *                                                                                actions. Given as data, since
+ *                                                                                a menu's items have to come
+ *                                                                                from its own copy of the
+ *                                                                                components.
+ * @return {React.ReactNode} The menu.
+ */
+export function PostActionsMenu( {
+	postType,
+	postId,
+	onActionPerformed,
+	trigger,
+	extraItems = [],
+} ) {
+	const [ activeModal, setActiveModal ] = useState( null );
+	return (
+		<>
+			<Menu.Root>
+				<Menu.Trigger render={ trigger } />
+				<Menu.Popup
+					positioner={ <Menu.Positioner side="bottom" align="end" /> }
+				>
+					{ !! postId && (
+						<PostActionsMenuGroup
+							postType={ postType }
+							postId={ postId }
+							onActionPerformed={ onActionPerformed }
+							onModalAction={ ( action, items ) =>
+								setActiveModal( { action, items } )
+							}
+						/>
+					) }
+					<ExtraItems items={ extraItems } />
+				</Menu.Popup>
+			</Menu.Root>
+			{ !! activeModal && (
+				<ActionModal
+					action={ activeModal.action }
+					items={ activeModal.items }
+					closeModal={ () => setActiveModal( null ) }
 				/>
 			) }
 		</>

@@ -1,6 +1,5 @@
 import type { ComponentType, KeyboardEvent, RefObject } from 'react';
 import clsx from 'clsx';
-import { useViewportMatch } from '@wordpress/compose';
 import { createContext } from '@wordpress/element';
 import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { closeSmall } from '@wordpress/icons';
@@ -13,6 +12,7 @@ import {
 	IconButton,
 	Text,
 	Tooltip,
+	VisuallyHidden,
 } from '@wordpress/ui';
 
 /**
@@ -27,6 +27,11 @@ export interface RailView {
 	 * Buttons of the view's own, shown in its panel's header.
 	 */
 	actions?: ComponentType;
+	/**
+	 * Whether the view leads with a title of its own, so its panel's
+	 * heading is only for assistive technology, and it has no header row.
+	 */
+	hasOwnTitle?: boolean;
 }
 
 /**
@@ -121,9 +126,14 @@ function RailButton( {
  * @param props.views        Views from the host.
  * @param props.openViewId   The view that is open.
  * @param props.onChangeView Opens a view by its id.
+ * @param props.showLabels   Whether to show each item's label under its icon.
  */
-export default function Rail( { views, openViewId, onChangeView }: RailProps ) {
-	const showLabels = useViewportMatch( 'wide' );
+export default function Rail( {
+	views,
+	openViewId,
+	onChangeView,
+	showLabels = false,
+}: RailProps & { showLabels?: boolean } ) {
 	return (
 		<div className={ clsx( 'editor-rail', { 'has-labels': showLabels } ) }>
 			{ views.map( ( view ) => (
@@ -145,14 +155,15 @@ export default function Rail( { views, openViewId, onChangeView }: RailProps ) {
  *
  * @param props         Component props.
  * @param props.view    The view to show.
- * @param props.onClose Closes the view.
+ * @param props.onClose Closes the view. Without it, the panel has no close
+ *                      button and Escape leaves it open.
  */
 export function RailViewPanel( {
 	view,
 	onClose,
 }: {
 	view: RailView;
-	onClose: () => void;
+	onClose?: () => void;
 } ) {
 	const ViewComponent = view.component;
 	const ViewActions = view.actions;
@@ -161,30 +172,46 @@ export function RailViewPanel( {
 		<div
 			className="editor-rail-panel"
 			onKeyDown={ ( event: KeyboardEvent ) => {
-				if ( event.key === 'Escape' && ! event.defaultPrevented ) {
+				if (
+					onClose &&
+					event.key === 'Escape' &&
+					! event.defaultPrevented
+				) {
 					event.preventDefault();
 					onClose();
 				}
 			} }
 		>
-			<div className="editor-rail-panel__header">
-				<Text variant="heading-md" render={ <h2 /> }>
+			{ view.hasOwnTitle && (
+				<VisuallyHidden render={ <h2 /> }>
 					{ view.label }
-				</Text>
+				</VisuallyHidden>
+			) }
+			<div
+				className="editor-rail-panel__header"
+				hidden={ view.hasOwnTitle && ! ViewActions && ! onClose }
+			>
+				{ ! view.hasOwnTitle && (
+					<Text variant="heading-md" render={ <h2 /> }>
+						{ view.label }
+					</Text>
+				) }
 				<div className="editor-rail-panel__header-actions">
 					{ ViewActions && <ViewActions /> }
-					<IconButton
-						icon={ closeSmall }
-						size="compact"
-						variant="minimal"
-						tone="neutral"
-						label={ sprintf(
-							/* translators: %s: Name of a view, such as Pages. */
-							__( 'Close %s' ),
-							view.label
-						) }
-						onClick={ onClose }
-					/>
+					{ onClose && (
+						<IconButton
+							icon={ closeSmall }
+							size="compact"
+							variant="minimal"
+							tone="neutral"
+							label={ sprintf(
+								/* translators: %s: Name of a view, such as Pages. */
+								__( 'Close %s' ),
+								view.label
+							) }
+							onClick={ onClose }
+						/>
+					) }
 				</div>
 			</div>
 			<div className="editor-rail-panel__content">

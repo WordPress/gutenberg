@@ -44,3 +44,82 @@ function gutenberg_unregister_view_post_revisions_entity_action() {
 	}
 }
 add_action( 'wp_entity_actions_api_init', 'gutenberg_unregister_view_post_revisions_entity_action' );
+
+/**
+ * Exposes search engine visibility through the settings endpoint, for the
+ * site settings in the extensible site editor.
+ *
+ * The settings endpoint already requires `manage_options` to read or change a
+ * setting, as Settings > Reading does. The schema limits the value to 0 or 1:
+ * core compares the option with the string '0', so it must never be stored
+ * empty.
+ */
+function gutenberg_extensible_site_editor_register_blog_public_setting() {
+	$registered = get_registered_settings();
+	if ( ! empty( $registered['blog_public']['show_in_rest'] ) ) {
+		return;
+	}
+
+	register_setting(
+		'reading',
+		'blog_public',
+		array(
+			'show_in_rest' => array(
+				'schema' => array(
+					'enum' => array( 0, 1 ),
+				),
+			),
+			'type'         => 'integer',
+			'label'        => __( 'Search engine visibility', 'gutenberg' ),
+			'description'  => __( 'Whether search engines may index the site: 1 to allow it, 0 to discourage it.', 'gutenberg' ),
+			'default'      => 1,
+		)
+	);
+}
+add_action( 'rest_api_init', 'gutenberg_extensible_site_editor_register_blog_public_setting', 11 );
+
+/**
+ * Labels the settings the extensible site editor edits, which core registers
+ * without one, so the review of unsaved changes names them. Also limits the
+ * site language to the installed languages, and lists them in the settings
+ * schema, so the editor can offer them as choices.
+ *
+ * An empty site language is English (United States), as Settings > General
+ * stores it.
+ *
+ * @param array  $args         The setting's arguments.
+ * @param array  $defaults     The default arguments.
+ * @param string $option_group The setting's group.
+ * @param string $option_name  The setting's option name.
+ * @return array The setting's arguments.
+ */
+function gutenberg_extensible_site_editor_setting_args( $args, $defaults, $option_group, $option_name ) {
+	if ( empty( $args['show_in_rest'] ) ) {
+		return $args;
+	}
+
+	$labels = array(
+		'posts_per_page'  => __( 'Posts per page', 'gutenberg' ),
+		'WPLANG'          => __( 'Site language', 'gutenberg' ),
+		'timezone_string' => __( 'Timezone', 'gutenberg' ),
+		'date_format'     => __( 'Date format', 'gutenberg' ),
+		'time_format'     => __( 'Time format', 'gutenberg' ),
+	);
+	if ( isset( $labels[ $option_name ] ) && empty( $args['label'] ) ) {
+		$args['label'] = $labels[ $option_name ];
+	}
+
+	if ( 'WPLANG' !== $option_name ) {
+		return $args;
+	}
+
+	$show_in_rest = is_array( $args['show_in_rest'] ) ? $args['show_in_rest'] : array();
+	$schema       = isset( $show_in_rest['schema'] ) && is_array( $show_in_rest['schema'] ) ? $show_in_rest['schema'] : array();
+
+	$schema['enum']         = array_values( array_unique( array_merge( array( '', 'en_US' ), get_available_languages() ) ) );
+	$show_in_rest['schema'] = $schema;
+	$args['show_in_rest']   = $show_in_rest;
+
+	return $args;
+}
+add_filter( 'register_setting_args', 'gutenberg_extensible_site_editor_setting_args', 10, 4 );

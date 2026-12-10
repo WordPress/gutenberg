@@ -8,6 +8,7 @@ import {
 	footer,
 	header,
 	navigationOverlay,
+	plus,
 	sidebar,
 	symbol,
 	symbolFilled,
@@ -20,6 +21,8 @@ import {
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Button,
 	EmptyState,
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	IconButton,
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Menu,
 	// eslint-disable-next-line @wordpress/use-recommended-components
@@ -35,8 +38,9 @@ import {
 	loadManageDrawer,
 } from './manage';
 import { loadRouteStage } from './route-module';
-import { Row, decodePath, normalize } from './row';
+import { Row, decodePath, normalize, useUnsavedIds } from './row';
 import { AddModal, useCanCreate } from './add';
+import { HeaderAction } from './header-action';
 
 const { useLocation } = unlock( routePrivateApis );
 
@@ -98,6 +102,52 @@ interface FooterOption {
 	// On a button of its own, when it's the only option.
 	buttonLabel: string;
 	prepare: () => void;
+}
+
+/**
+ * The "+" in the panel's header, which opens a menu of the record types to
+ * add, such as Template part and Pattern.
+ *
+ * @param props          Component props.
+ * @param props.options  The options, each opening a dialog.
+ * @param props.onSelect Called with the chosen option's id.
+ */
+function AddMenu( {
+	options,
+	onSelect,
+}: {
+	options: FooterOption[];
+	onSelect: ( id: Kind ) => void;
+} ) {
+	return (
+		<Menu.Root modal={ false }>
+			<Menu.Trigger
+				onPointerEnter={ () => options.forEach( ( o ) => o.prepare() ) }
+				onFocus={ () => options.forEach( ( o ) => o.prepare() ) }
+				render={
+					<IconButton
+						icon={ plus }
+						label={ __( 'Add' ) }
+						size="compact"
+						variant="minimal"
+						tone="neutral"
+					/>
+				}
+			/>
+			<Menu.Popup
+				positioner={ <Menu.Positioner side="bottom" align="end" /> }
+			>
+				{ options.map( ( option ) => (
+					<Menu.Item
+						key={ option.id }
+						onClick={ () => onSelect( option.id ) }
+					>
+						<Menu.ItemLabel>{ option.label }</Menu.ItemLabel>
+					</Menu.Item>
+				) ) }
+			</Menu.Popup>
+		</Menu.Root>
+	);
 }
 
 /**
@@ -163,6 +213,8 @@ function FooterMenu( {
  * template parts into an open template.
  */
 export function PatternsView() {
+	const unsavedPartIds = useUnsavedIds( TEMPLATE_PART_POST_TYPE );
+	const unsavedPatternIds = useUnsavedIds( PATTERN_POST_TYPE );
 	const { pathname } = useLocation();
 	const registry = useRegistry();
 	const [ managing, setManaging ] = useState< Kind | null >( null );
@@ -356,9 +408,12 @@ export function PatternsView() {
 						) }
 					</div>
 					{ partRows.length > 0 && (
-						<section aria-labelledby={ partsHeadingId }>
+						<section
+							className={ styles.group }
+							aria-labelledby={ partsHeadingId }
+						>
 							<Text
-								variant="heading-sm"
+								variant="body-md"
 								className={ styles[ 'group-heading' ] }
 								render={ <h3 id={ partsHeadingId } /> }
 							>
@@ -373,6 +428,9 @@ export function PatternsView() {
 									return (
 										<Row
 											key={ record.id }
+											isUnsaved={ unsavedPartIds.has(
+												String( record.id )
+											) }
 											icon={
 												AREA_ICONS[
 													record.area ?? ''
@@ -409,9 +467,12 @@ export function PatternsView() {
 						</section>
 					) }
 					{ patternRows.length > 0 && (
-						<section aria-labelledby={ patternsHeadingId }>
+						<section
+							className={ styles.group }
+							aria-labelledby={ patternsHeadingId }
+						>
 							<Text
-								variant="heading-sm"
+								variant="body-md"
 								className={ styles[ 'group-heading' ] }
 								render={ <h3 id={ patternsHeadingId } /> }
 							>
@@ -426,6 +487,9 @@ export function PatternsView() {
 									return (
 										<Row
 											key={ record.id }
+											isUnsaved={ unsavedPatternIds.has(
+												String( record.id )
+											) }
 											icon={ symbol }
 											title={ title }
 											badge={
@@ -466,27 +530,27 @@ export function PatternsView() {
 					) }
 				</>
 			) }
-			<div className={ styles.footer }>
-				{ addOptions.length === 1 && (
-					<Button
+			{ addOptions.length === 1 && (
+				<HeaderAction>
+					<IconButton
+						icon={ plus }
+						label={ addOptions[ 0 ].buttonLabel }
 						size="compact"
-						className={ styles.manage }
+						variant="minimal"
+						tone="neutral"
 						aria-haspopup="dialog"
 						onPointerEnter={ addOptions[ 0 ].prepare }
 						onFocus={ addOptions[ 0 ].prepare }
 						onClick={ () => setAdding( addOptions[ 0 ].id ) }
-					>
-						{ addOptions[ 0 ].buttonLabel }
-					</Button>
-				) }
-				{ addOptions.length > 1 && (
-					<FooterMenu
-						label={ __( 'Add…' ) }
-						variant="solid"
-						options={ addOptions }
-						onSelect={ setAdding }
 					/>
-				) }
+				</HeaderAction>
+			) }
+			{ addOptions.length > 1 && (
+				<HeaderAction>
+					<AddMenu options={ addOptions } onSelect={ setAdding } />
+				</HeaderAction>
+			) }
+			<div className={ styles.footer }>
 				{ manageOptions.length === 1 ? (
 					<Button
 						variant="outline"

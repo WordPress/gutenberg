@@ -6,7 +6,8 @@
 	gap: var(--wpds-dimension-gap-xs);
 	list-style: none;
 	margin: 0;
-	padding: var(--wpds-dimension-padding-md);
+	// The rows' edges line up with the view's title and search, 24px in.
+	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-2xl);
 
 	// wp-admin gives every list item a bottom margin; the list sets the gap.
 	> li {
@@ -20,14 +21,21 @@
 	--row-background: var(--wpds-color-background-interactive-neutral-weak);
 	--row-foreground: var(--wpds-color-foreground-interactive-neutral);
 
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: var(--wpds-dimension-gap-sm);
 	width: 100%;
-	min-height: 36px;
+	min-height: 32px;
 	box-sizing: border-box;
 	padding-block: 0;
-	padding-inline: calc((var(--level, 1) - 1) * 20px + var(--wpds-dimension-padding-sm)) var(--wpds-dimension-padding-sm);
+	// Each level indents by a step, as most rows have no icon to line up with.
+	padding-inline: calc((var(--level, 1) - 1) * var(--wpds-dimension-padding-lg) + var(--wpds-dimension-padding-sm)) var(--wpds-dimension-padding-sm);
+
+	// A larger target for touch.
+	@media (pointer: coarse) {
+		min-height: 40px;
+	}
 	border: 0;
 	border-radius: var(--wpds-border-radius-sm);
 	background: var(--row-background);
@@ -95,6 +103,15 @@
 	color: var(--wpds-color-foreground-content-neutral-weak);
 }
 
+// Marks a row whose record has changes that aren't saved, after its title.
+.unsaved {
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentColor;
+}
+
 .badge {
 	flex: none;
 	margin-inline-start: auto;
@@ -116,13 +133,80 @@
 	min-height: 100%;
 }
 
+// The column fades content at its edges as it scrolls. A view with a sticky
+// search or footer moves that fade inside them, so they stay crisp and the
+// content fades as it passes under them.
+:global(.editor-rail-panel__content):has(> .view > .search)::before,
+:global(.editor-rail-panel__content):has(> .view > .footer)::after {
+	display: none;
+}
+
+.search::after,
+.footer::before {
+	content: "";
+	position: absolute;
+	inset-inline: 0;
+	height: 24px;
+	pointer-events: none;
+	opacity: 0;
+}
+
+.search::after {
+	top: 100%;
+	background: linear-gradient(var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong)), transparent);
+}
+
+.footer::before {
+	bottom: 100%;
+	background: linear-gradient(transparent, var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong)));
+}
+
+@supports (animation-timeline: scroll()) {
+	.search::after {
+		animation-name: scroll-fade-in;
+		animation-timing-function: linear;
+		animation-fill-mode: both;
+		animation-timeline: scroll();
+		animation-range: 0 24px;
+	}
+
+	.footer::before {
+		animation-name: scroll-fade-out;
+		animation-timing-function: linear;
+		animation-fill-mode: both;
+		animation-timeline: scroll();
+		animation-range: calc(100% - 24px) 100%;
+	}
+}
+
+@keyframes scroll-fade-in {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes scroll-fade-out {
+	from {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 0;
+	}
+}
+
 .footer {
 	position: sticky;
 	bottom: 0;
 	margin-top: auto;
-	padding: var(--wpds-dimension-padding-lg);
-	border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
-	background: var(--wpds-color-background-surface-neutral-strong);
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
+	border-top: var(--wpds-border-width-xs) solid var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
+	// Matches the column it sits in, which the editor may change.
+	background: var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong));
 	// Add above Manage. Always a column, as an open menu puts its hidden
 	// focus guards beside its button.
 	display: flex;
@@ -139,17 +223,53 @@
 	position: sticky;
 	top: 0;
 	z-index: 1;
-	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-md) 0;
-	background: var(--wpds-color-background-surface-neutral-strong);
+	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-2xl) 0;
+	// Matches the column it sits in, which the editor may change.
+	background: var(--editor-column-background, var(--wpds-color-background-surface-neutral-strong));
 }
 
 .status:not(:empty) {
-	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-lg) 0;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl) 0;
 	color: var(--wpds-color-foreground-content-neutral-weak);
 }
 
 // A row with a control laid over its end. The link still spans the row, and
 // the row shows its hover state while the pointer is anywhere on it.
+// A row's place in a tree. Each line runs under the start of its parent's
+// title, a level's indent apart, and crosses the gap between rows. The stroke
+// is solid, so where lines meet they don't darken.
+.guides {
+	--guide-step: var(--wpds-dimension-padding-lg);
+	--guide-start: calc(var(--wpds-dimension-padding-sm) + var(--wpds-dimension-padding-xs));
+	--guide-gap: var(--wpds-dimension-gap-xs);
+	--guide-color: var(--wpds-color-stroke-surface-neutral);
+
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.guide-line,
+.guide-elbow {
+	position: absolute;
+	inset-inline-start: calc(var(--guide-start) + var(--guide-column) * var(--guide-step));
+	top: calc(-1 * var(--guide-gap));
+	border-inline-start: var(--wpds-border-width-xs) solid var(--guide-color);
+}
+
+.guide-line {
+	bottom: 0;
+}
+
+// From the parent's line into the row, ending just before its title.
+.guide-elbow {
+	height: calc(50% + var(--guide-gap));
+	width: calc(var(--guide-step) - 2 * var(--wpds-dimension-padding-xs));
+	box-sizing: border-box;
+	border-block-end: var(--wpds-border-width-xs) solid var(--guide-color);
+	border-end-start-radius: var(--wpds-border-radius-md);
+}
+
 .item {
 	// The selected row's surface is seeded with this (see `Row`).
 	--selected-seed: var(--wpds-color-background-interactive-neutral-strong);
@@ -182,18 +302,36 @@
 	&:has([aria-expanded="true"]) {
 		opacity: 1;
 	}
+
+	// Without hover, the control would never show, so it always does.
+	@media (hover: none) {
+		opacity: 1;
+	}
 }
 
 // A view that's a form, such as Identity, rather than a list.
 .form {
-	padding: var(--wpds-dimension-padding-lg);
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
 }
 
-// A heading over a group of rows, such as Template parts.
+// A group of rows, such as Template parts, set apart like the site's
+// settings and the block's tools panels: a stroke above it and a plain title.
+// The first group follows the search, so it needs no stroke of its own.
+.group {
+	margin-top: var(--wpds-dimension-padding-md);
+	border-top: var(--wpds-border-width-xs) solid var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
+
+	&:first-of-type {
+		margin-top: 0;
+		border-top: 0;
+	}
+}
+
 .group-heading {
 	margin: 0;
-	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-lg) 0;
-	color: var(--wpds-color-foreground-content-neutral-weak);
+	padding: var(--wpds-dimension-padding-xl) var(--wpds-dimension-padding-2xl) 0;
+	color: var(--wpds-color-foreground-content-neutral);
+	font-weight: var(--wpds-typography-font-weight-default);
 }
 
 // A row's hover preview. The preview scales its blocks to this width.
@@ -206,4 +344,10 @@
 .preview-content {
 	max-height: min(480px, 70vh);
 	overflow: hidden;
+}
+
+// The way to the admin's other settings, under the site's settings.
+.panel-footer {
+	border-top: var(--wpds-border-width-xs) solid var(--editor-column-stroke, var(--wpds-color-stroke-surface-neutral-weak));
+	padding: var(--wpds-dimension-padding-xl) var(--wpds-dimension-padding-2xl);
 }

@@ -3,7 +3,8 @@ import { useEffect, useState } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
-import { cog, home, page as pageIcon } from '@wordpress/icons';
+import { moreVertical } from '@wordpress/icons';
+import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { useNavigate, privateApis as routePrivateApis } from '@wordpress/route';
 import { unlock } from '@wordpress/routes-lock-unlock';
 import { store as bootStore } from '@wordpress/boot';
@@ -21,10 +22,18 @@ import {
 import styles from './list.module.scss';
 import { HomepageSettings } from './homepage-settings';
 import { Manage, POST_LIST_MODULE, loadManageDrawer } from './manage';
-import { Row, normalize } from './row';
+import { Row, canSearch, normalize, useUnsavedIds } from './row';
+import type { RowGuides } from './row';
 import { AddButton } from './add';
 
 const { useLocation } = unlock( routePrivateApis );
+const { PostActionsMenu, DiscardChangesDialog } = unlock( editorPrivateApis );
+
+const REMOVING_ACTIONS = [
+	'move-to-trash',
+	'permanently-delete',
+	'delete-post',
+];
 
 interface PageRecord {
 	id: number;
@@ -68,7 +77,8 @@ const pageIdFrom = ( path: string ) => {
  * whose parent isn't in the list sits at the top level.
  *
  * @param records The pages.
- * @return Each page with its depth, 1 at the top level.
+ * @return Each page with its depth, 1 at the top level, and the lines that
+ *         show where it sits in the tree.
  */
 function toRows( records: PageRecord[] ) {
 	const ids = new Set( records.map( ( { id } ) => id ) );
@@ -82,22 +92,31 @@ function toRows( records: PageRecord[] ) {
 		( a.menu_order ?? 0 ) - ( b.menu_order ?? 0 ) ||
 		titleOf( a ).localeCompare( titleOf( b ) );
 
-	const rows: { record: PageRecord; level: number }[] = [];
+	const rows: {
+		record: PageRecord;
+		level: number;
+		guides: RowGuides;
+	}[] = [];
 	const visited = new Set< number >();
-	const walk = ( parent: number, level: number ) => {
-		( children.get( parent ) ?? [] )
+	// `columns` says, for each ancestor's line to the left of the row's own,
+	// whether it carries on below the row.
+	const walk = ( parent: number, level: number, columns: boolean[] ) => {
+		const siblings = ( children.get( parent ) ?? [] )
 			.sort( byOrder )
-			.forEach( ( record ) => {
-				// Guards against a loop in the parents.
-				if ( visited.has( record.id ) ) {
-					return;
-				}
-				visited.add( record.id );
-				rows.push( { record, level } );
-				walk( record.id, level + 1 );
-			} );
+			// Guards against a loop in the parents.
+			.filter( ( record ) => ! visited.has( record.id ) );
+		siblings.forEach( ( record ) => visited.add( record.id ) );
+		siblings.forEach( ( record, index ) => {
+			const isLast = index === siblings.length - 1;
+			rows.push( { record, level, guides: { columns, isLast } } );
+			walk(
+				record.id,
+				level + 1,
+				level > 1 ? [ ...columns, ! isLast ] : columns
+			);
+		} );
 	};
-	walk( 0, 1 );
+	walk( 0, 1, [] );
 	return rows;
 }
 
@@ -109,11 +128,16 @@ function toRows( records: PageRecord[] ) {
  * is no page for it, so its row opens the homepage as the site draws it.
  */
 export function PagesView() {
+	const unsavedIds = useUnsavedIds( 'page' );
 	const { pathname } = useLocation();
 	const registry = useRegistry();
 	const navigate = useNavigate();
 	const [ isManaging, setIsManaging ] = useState( false );
 	const [ isEditingHomepage, setIsEditingHomepage ] = useState( false );
+	// The page whose unsaved changes are waiting to be discarded.
+	const [ discarding, setDiscarding ] = useState<
+		{ id: number; title: string } | undefined
+	>();
 	const [ search, setSearch ] = useState( '' );
 	/*
 	 * The row just selected, highlighted straight away rather than once the
@@ -232,18 +256,99 @@ export function PagesView() {
 
 	const rows = toRows( records ?? [] );
 
-	const homepageAction = canEditSettings ? (
-		<IconButton
-			icon={ cog }
-			size="small"
-			variant="minimal"
-			tone="neutral"
-			label={ __( 'Homepage settings' ) }
-			aria-haspopup="dialog"
-			aria-expanded={ isEditingHomepage }
-			onClick={ () => setIsEditingHomepage( true ) }
-		/>
-	) : undefined;
+	/*
+	 * Acting on a page from its row leaves the editor showing another page,
+	 * unless it's the one removed: then the homepage opens. A copy opens, so
+	 * it can be reached.
+	 */
+	const onActionPerformed = ( actionId: string, items: { id: number }[] ) => {
+		if ( REMOVING_ACTIONS.includes( actionId ) ) {
+			// The front page is open at the home route too.
+			const isOpen = ( id: number ) =>
+				id === openPageId || ( isOnHome && id === frontPageId );
+			if ( items.some( ( { id } ) => isOpen( id ) ) ) {
+				navigate( { to: '/' } );
+			}
+			return;
+		}
+		if ( actionId === 'duplicate-post' && items[ 0 ] ) {
+			const to = linkTo( items[ 0 ].id );
+			setPendingPath( to );
+			navigate( { to } );
+		}
+	};
+
+	/*
+	 * A row's menu, with the page's actions. The homepage's row also has its
+	 * settings. Reaching for the button loads the page's actions, so the menu
+	 * opens with them.
+	 */
+	const rowActions = ( id?: number, isHomepage = false ) => {
+		const isUnsaved = !! id && unsavedIds.has( String( id ) );
+		const prefetch = () => {
+			if ( ! id ) {
+				return;
+			}
+			const core = registry.resolveSelect( coreStore );
+			core.getEntityRecord( 'postType', 'page', id );
+			( unlock( core ) as any ).getEntityRecordPermissions(
+				'postType',
+				'page',
+				id
+			);
+		};
+		const hasHomepageSettings = isHomepage && canEditSettings;
+		if ( ! id && ! hasHomepageSettings ) {
+			return undefined;
+		}
+		return (
+			<PostActionsMenu
+				postType="page"
+				postId={ id }
+				onActionPerformed={ onActionPerformed }
+				trigger={
+					<IconButton
+						icon={ moreVertical }
+						size="small"
+						variant="minimal"
+						tone="neutral"
+						label={ __( 'Actions' ) }
+						onPointerEnter={ prefetch }
+						onFocus={ prefetch }
+					/>
+				}
+				extraItems={ [
+					...( hasHomepageSettings
+						? [
+								{
+									label: __( 'Homepage settings…' ),
+									onClick: () => setIsEditingHomepage( true ),
+								},
+							]
+						: [] ),
+					// Only a page with unsaved changes has any to discard.
+					...( isUnsaved
+						? [
+								{
+									label: __( 'Discard changes…' ),
+									onClick: () => {
+										const record = rows.find(
+											( row ) => row.record.id === id
+										)?.record;
+										setDiscarding( {
+											id,
+											title: record
+												? titleOf( record )
+												: __( '(no title)' ),
+										} );
+									},
+								},
+							]
+						: [] ),
+				] }
+			/>
+		);
+	};
 	// The front page comes first, like the homepage row it stands in for.
 	const frontRow = rows.find( ( { record } ) => record.id === frontPageId );
 
@@ -267,7 +372,9 @@ export function PagesView() {
 	const otherRows = rows
 		.filter( ( row ) => row !== frontRow )
 		.filter( ( { record } ) => matches( titleOf( record ) ) )
-		.map( ( row ) => ( isSearching ? { ...row, level: 1 } : row ) );
+		.map( ( row ) =>
+			isSearching ? { ...row, level: 1, guides: undefined } : row
+		);
 	const showNewPage =
 		!! newPage &&
 		! rows.some( ( { record } ) => record.id === newPage.id ) &&
@@ -277,15 +384,18 @@ export function PagesView() {
 
 	return (
 		<div className={ styles.view }>
-			<div className={ styles.search }>
-				<SearchInput
-					size="compact"
-					aria-label={ __( 'Search pages' ) }
-					placeholder={ __( 'Search pages' ) }
-					value={ search }
-					onValueChange={ ( value ) => setSearch( value ) }
-				/>
-			</div>
+			{ /* Every page, and the homepage's row when it isn't one. */ }
+			{ canSearch( rows.length + ( frontRow ? 0 : 1 ), search ) && (
+				<div className={ styles.search }>
+					<SearchInput
+						size="compact"
+						aria-label={ __( 'Search pages' ) }
+						placeholder={ __( 'Search pages' ) }
+						value={ search }
+						onValueChange={ ( value ) => setSearch( value ) }
+					/>
+				</div>
+			) }
 			{ /* Announces when nothing matches, as the list empties. */ }
 			<div role="status" className={ styles.status }>
 				{ ! hasResults && (
@@ -298,19 +408,20 @@ export function PagesView() {
 					// latest posts, or its page isn't one that can be listed. The
 					// row opens it as the home route draws it.
 					<Row
-						icon={ home }
 						title={ __( 'Homepage' ) }
 						meta={ showsPage ? undefined : __( 'Latest posts' ) }
 						isCurrent={ isOnHome }
 						to="/"
 						onSelect={ setPendingPath }
-						action={ homepageAction }
+						action={ rowActions( undefined, true ) }
 					/>
 				) }
 				{ frontRow && showFrontRow && (
 					<Row
-						icon={ home }
 						title={ titleOf( frontRow.record ) }
+						isUnsaved={ unsavedIds.has(
+							String( frontRow.record.id )
+						) }
 						meta={ __( 'Homepage' ) }
 						badge={
 							frontRow.record.status === 'draft'
@@ -323,26 +434,27 @@ export function PagesView() {
 						}
 						to={ linkTo( frontRow.record.id ) }
 						onSelect={ setPendingPath }
-						action={ homepageAction }
+						action={ rowActions( frontRow.record.id, true ) }
 					/>
 				) }
 				{ showNewPage && newPage && (
 					<Row
 						key={ `new-${ newPage.id }` }
-						icon={ pageIcon }
+						isUnsaved={ unsavedIds.has( String( newPage.id ) ) }
 						title={ newPage.title }
 						badge={ __( 'Draft' ) }
 						isCurrent
 						to={ linkTo( newPage.id ) }
 						onSelect={ setPendingPath }
+						action={ rowActions( newPage.id ) }
 					/>
 				) }
-				{ otherRows.map( ( { record, level } ) => {
+				{ otherRows.map( ( { record, level, guides } ) => {
 					const to = linkTo( record.id );
 					return (
 						<Row
 							key={ record.id }
-							icon={ pageIcon }
+							isUnsaved={ unsavedIds.has( String( record.id ) ) }
 							title={ titleOf( record ) }
 							meta={
 								record.id === postsPageId
@@ -355,9 +467,11 @@ export function PagesView() {
 									: undefined
 							}
 							level={ level }
+							guides={ guides }
 							isCurrent={ currentPath === to }
 							to={ to }
 							onSelect={ setPendingPath }
+							action={ rowActions( record.id ) }
 						/>
 					);
 				} ) }
@@ -388,6 +502,12 @@ export function PagesView() {
 				postType="page"
 				open={ isManaging }
 				onClose={ () => setIsManaging( false ) }
+			/>
+			<DiscardChangesDialog
+				postType="page"
+				postId={ discarding?.id }
+				title={ discarding?.title ?? '' }
+				onClose={ () => setDiscarding( undefined ) }
 			/>
 			{ canEditSettings && (
 				<HomepageSettings

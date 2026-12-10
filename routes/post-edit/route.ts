@@ -6,6 +6,13 @@ import { notFound } from '@wordpress/route';
 
 const TEMPLATE_POST_TYPES = [ 'wp_template', 'wp_template_part' ];
 
+// Post types that are edited on their own, with no layout around them.
+const POST_TYPES_EDITED_ON_THEIR_OWN = [
+	...TEMPLATE_POST_TYPES,
+	'wp_block',
+	'wp_navigation',
+];
+
 type PostEditParams = {
 	type: string;
 	'*'?: string;
@@ -87,6 +94,12 @@ export const route = {
 		return {
 			postType: params.type,
 			postId,
+			// The site editor always shows a page or a post in its layout, so
+			// the editor offers no way to hide the template. A template, part,
+			// pattern or menu is shown on its own, as before.
+			...( ! POST_TYPES_EDITED_ON_THEIR_OWN.includes( params.type ) && {
+				renderingMode: 'template-locked' as const,
+			} ),
 		};
 	},
 	async loader( context: {

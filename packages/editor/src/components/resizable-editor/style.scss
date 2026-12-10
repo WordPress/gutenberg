@@ -63,3 +63,33 @@
 		}
 	}
 }
+
+// The canvas's width, over the middle of its top edge while it's resized.
+.editor-resizable-editor__width {
+	position: absolute;
+	top: 0;
+	left: 50%;
+	z-index: 1;
+	transform: translate(-50%, -50%);
+	padding: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-sm);
+	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+	border-radius: var(--wpds-border-radius-md);
+	background-color: var(--wpds-color-background-surface-neutral-strong);
+	box-shadow: var(--wpds-shadow-outer-sm);
+	color: var(--wpds-color-foreground-content-neutral);
+	font-family: var(--wpds-typography-font-family-body);
+	font-size: var(--wpds-typography-font-size-sm);
+	font-variant-numeric: tabular-nums;
+	line-height: 1.4;
+	white-space: nowrap;
+	pointer-events: none;
+	opacity: 0;
+
+	@media (prefers-reduced-motion: no-preference) {
+		transition: opacity 0.15s ease-out;
+	}
+
+	&.is-shown {
+		opacity: 1;
+	}
+}

@@ -25,7 +25,7 @@ const baseView = {
 
 const DAY_IN_MILLISECONDS = 86400000;
 
-function getDisplayDate( value ) {
+export function getDisplayDate( value ) {
 	const dateNowInMs = getDate( null ).getTime();
 	const date = getDate( value ?? null );
 	return dateNowInMs - date.getTime() > DAY_IN_MILLISECONDS
@@ -33,12 +33,12 @@ function getDisplayDate( value ) {
 		: humanTimeDiff( date );
 }
 
-function isAutosaveRevision( item ) {
+export function isAutosaveRevision( item ) {
 	// Autosaves use the `{parent_id}-autosave-v1` slug, like Core's `wp_is_post_autosave()`.
 	return item.slug?.endsWith( '-autosave-v1' ) ?? false;
 }
 
-function RevisionBadges( { item } ) {
+export function RevisionBadges( { item } ) {
 	if ( ! isAutosaveRevision( item ) ) {
 		return null;
 	}

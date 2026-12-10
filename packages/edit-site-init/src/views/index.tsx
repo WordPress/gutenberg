@@ -1,12 +1,12 @@
 import { dispatch } from '@wordpress/data';
-import { __, _x } from '@wordpress/i18n';
-import { page, layout, navigation, siteLogo, symbol } from '@wordpress/icons';
+import { __ } from '@wordpress/i18n';
+import { cog, page, layout, navigation, symbol } from '@wordpress/icons';
 import { store as bootStore } from '@wordpress/boot';
 import { PagesView } from './pages';
 import { TemplatesView } from './templates';
 import { PatternsView } from './patterns';
 import { MenusView } from './menus';
-import { IdentityView } from './identity';
+import { SettingsView, refreshHomepageOnSave } from './settings';
 
 /**
  * Registers the site editor's views in the editor's rail. The editor adds the
@@ -39,12 +39,14 @@ export function registerViews() {
 			component: MenusView,
 		},
 		{
-			id: 'identity',
-			label: _x( 'Identity', 'site identity' ),
-			icon: siteLogo,
-			component: IdentityView,
+			id: 'settings',
+			label: __( 'Settings' ),
+			icon: cog,
+			component: SettingsView,
 		},
 	];
+
+	refreshHomepageOnSave();
 
 	views.forEach( ( { id, label, icon, component }, order ) => {
 		dispatch( bootStore ).registerView( {
