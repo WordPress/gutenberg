@@ -50,10 +50,6 @@ export function PropertiesSection( {
 
 	// Get all regular fields (non-locked), sorted alphabetically by label.
 	const regularFields = getHideableFields( view, fields );
-
-	if ( ! regularFields?.length ) {
-		return showEmpty ? <p>{ __( 'No properties available.' ) }</p> : null;
-	}
 	const titleField = fields.find( ( f ) => f.id === view.titleField );
 	const previewField = fields.find( ( f ) => f.id === view.mediaField );
 	const descriptionField = fields.find(
@@ -77,6 +73,10 @@ export function PropertiesSection( {
 		field: NormalizedField< any >;
 		isVisibleFlag: 'showTitle' | 'showMedia' | 'showDescription';
 	} >;
+
+	if ( ! regularFields.length && ! lockedFields.length ) {
+		return showEmpty ? <p>{ __( 'No properties available.' ) }</p> : null;
+	}
 	const visibleFieldIds = view.fields ?? [];
 	const visibleRegularFieldsCount = regularFields.filter( ( f ) =>
 		visibleFieldIds.includes( f.id )

@@ -7,7 +7,7 @@ import {
 	__experimentalToggleGroupControlOptionIcon as ToggleGroupControlOptionIcon,
 } from '@wordpress/components';
 import { __, _x, isRTL } from '@wordpress/i18n';
-import { memo, useContext, useMemo, useState } from '@wordpress/element';
+import { memo, useContext, useMemo, useRef } from '@wordpress/element';
 import { cog } from '@wordpress/icons';
 import warning from '@wordpress/warning';
 import {
@@ -24,7 +24,6 @@ import { VIEW_LAYOUTS } from '../dataviews-layouts';
 import type { View } from '../../types';
 import DataViewsContext from '../dataviews-context';
 import { PropertiesSection } from './properties-section';
-import { Filters } from '../dataviews-filters';
 
 function changeViewType(
 	type: View[ 'type' ],
@@ -72,27 +71,6 @@ function LayoutControl() {
 				}
 			} }
 		/>
-	);
-}
-
-function ViewFilters() {
-	const context = useContext( DataViewsContext );
-	const [ openedFilter, setOpenedFilter ] = useState< string | null >( null );
-	return (
-		<DataViewsContext.Provider
-			value={ {
-				...context,
-				openedFilter,
-				setOpenedFilter,
-				constrainFilterEditor: true,
-				onChangeView: ( view ) => {
-					context.onChangeView( view );
-					context.setIsShowingFilter( true );
-				},
-			} }
-		>
-			<Filters showEmpty />
-		</DataViewsContext.Provider>
 	);
 }
 
@@ -333,20 +311,15 @@ function ResetViewButton() {
 }
 
 export function DataviewsViewConfigDropdown() {
-	const { view, onReset, setOpenedFilter } = useContext( DataViewsContext );
+	const { view, onReset } = useContext( DataViewsContext );
+	// Start on the tabs, not on "Reset view", which comes first in the header.
+	const initialFocusRef = useRef< HTMLButtonElement >( null );
 	const activeLayout = VIEW_LAYOUTS.find(
 		( layout ) => layout.type === view.type
 	);
 	const isModified = typeof onReset === 'function';
 	return (
-		<Drawer.Root
-			swipeDirection={ isRTL() ? 'left' : 'right' }
-			onOpenChange={ ( isOpen ) => {
-				if ( isOpen ) {
-					setOpenedFilter( null );
-				}
-			} }
-		>
+		<Drawer.Root swipeDirection={ isRTL() ? 'left' : 'right' }>
 			<div className="dataviews-view-config__toggle-wrapper">
 				<Drawer.Trigger
 					render={
@@ -365,7 +338,11 @@ export function DataviewsViewConfigDropdown() {
 				) }
 			</div>
 			<SlotFillProvider>
-				<Drawer.Popup size="large" className="dataviews-view-config">
+				<Drawer.Popup
+					size="medium"
+					className="dataviews-view-config"
+					initialFocus={ initialFocusRef }
+				>
 					<Drawer.Header>
 						<Drawer.Title>{ __( 'View settings' ) }</Drawer.Title>
 						<Stack direction="row" gap="sm" align="center">
@@ -373,17 +350,17 @@ export function DataviewsViewConfigDropdown() {
 							<Drawer.CloseIconButton />
 						</Stack>
 					</Drawer.Header>
-					<Drawer.Content className="dataviews-view-config__content">
+					<Drawer.Content>
 						<Tabs.Root defaultValue="appearance">
 							<Tabs.List variant="minimal">
-								<Tabs.Tab value="appearance">
+								<Tabs.Tab
+									value="appearance"
+									ref={ initialFocusRef }
+								>
 									{ __( 'Appearance' ) }
 								</Tabs.Tab>
 								<Tabs.Tab value="properties">
 									{ __( 'Property visibility' ) }
-								</Tabs.Tab>
-								<Tabs.Tab value="filters">
-									{ __( 'Filters' ) }
 								</Tabs.Tab>
 							</Tabs.List>
 							<Tabs.Panel
@@ -414,12 +391,6 @@ export function DataviewsViewConfigDropdown() {
 									showLabel={ false }
 									showEmpty
 								/>
-							</Tabs.Panel>
-							<Tabs.Panel
-								value="filters"
-								className="dataviews-view-config__panel"
-							>
-								<ViewFilters />
 							</Tabs.Panel>
 						</Tabs.Root>
 						{ /* Keep legacy popovers inside the drawer's content boundary. */ }
