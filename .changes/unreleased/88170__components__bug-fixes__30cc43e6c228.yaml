@@ -1,0 +1,8 @@
+project: components
+kind: Bug Fixes
+body: >-
+    `Autocomplete`: Close the suggestions popover when focus moves outside it,
+    such as with the region navigation shortcut
+time: '2026-12-10T06:26:35.505Z'
+custom:
+    PR: '88170'

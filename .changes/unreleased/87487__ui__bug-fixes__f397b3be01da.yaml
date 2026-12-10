@@ -1,0 +1,8 @@
+project: ui
+kind: Bug Fixes
+body: >-
+    Form controls: Translate the "(Required)" and "(Optional)" label suffixes
+    together with the label, so translators can change their order and brackets
+time: '2026-12-10T06:26:38.400Z'
+custom:
+    PR: '87487'

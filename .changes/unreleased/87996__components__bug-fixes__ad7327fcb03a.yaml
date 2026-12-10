@@ -1,0 +1,8 @@
+project: components
+kind: Bug Fixes
+body: >-
+    `Snackbar`: Draw the focus ring inside the snackbar, so it keeps its contrast
+    over any background
+time: '2026-12-10T06:26:35.505Z'
+custom:
+    PR: '87996'
