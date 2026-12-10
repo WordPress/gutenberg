@@ -3,6 +3,7 @@ import type {
 	ComponentDetail,
 	ComponentProp,
 	ManifestComponent,
+	MigrationGuide,
 } from './types.ts';
 
 /**
@@ -50,11 +51,13 @@ function buildImportStatement( name: string, packageName: string ): string {
  * which components appear in the manifest is handled upstream via Storybook
  * tags, so this only needs to recognize package-shaped paths.
  *
- * @param storyPath - The story file path from the manifest.
+ * @param storyPath - The story file path from the manifest, if any.
  * @return The npm package name, or null for paths outside `packages/*`.
  */
-export function packageNameFromPath( storyPath: string ): string | null {
-	const match = storyPath.match( /\.\.\/packages\/([^/]+)\// );
+export function packageNameFromPath(
+	storyPath: string | undefined
+): string | null {
+	const match = storyPath?.match( /\.\.\/packages\/([^/]+)\// );
 	return match ? `@wordpress/${ match[ 1 ] }` : null;
 }
 
@@ -158,15 +161,19 @@ export function parseComponents(
  * itself, so in principle they should be identical across story files; in
  * practice one file may omit them, so we prefer any non-empty value found.
  *
- * @param components - The manifest components record.
- * @param name       - The component name to look up.
+ * @param components      - The manifest components record.
+ * @param name            - The component name to look up.
+ * @param migrationGuides - Migration guides to include when they migrate to
+ *                        the component.
  * @return The component detail, or null if not found.
  */
 export function parseComponentDetail(
 	components: Record< string, ManifestComponent >,
-	name: string
+	name: string,
+	migrationGuides: MigrationGuide[] = []
 ): ComponentDetail | null {
 	let detail: ComponentDetail | null = null;
+	const componentIds = new Set< string >();
 
 	for ( const component of Object.values( components ) ) {
 		const canonicalName = canonicalComponentName( component.name );
@@ -191,14 +198,23 @@ export function parseComponentDetail(
 				importStatement: buildImportStatement( canonicalName, pkg ),
 				props,
 				stories: [ ...stories ],
+				migrationGuides: [],
 			};
+			componentIds.add( component.id );
 		} else if ( detail.packageName === pkg ) {
+			componentIds.add( component.id );
 			detail.description ||= description;
 			if ( detail.props.length === 0 ) {
 				detail.props = props;
 			}
 			detail.stories.push( ...stories );
 		}
+	}
+
+	if ( detail ) {
+		detail.migrationGuides = migrationGuides.filter( ( guide ) =>
+			guide.targetIds.some( ( id ) => componentIds.has( id ) )
+		);
 	}
 
 	return detail;

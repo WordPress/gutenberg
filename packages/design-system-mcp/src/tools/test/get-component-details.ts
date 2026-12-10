@@ -19,6 +19,7 @@ function fakeDetail( name: string ): ComponentDetail {
 		importStatement: `import { ${ name } } from '@wordpress/ui';`,
 		props: [],
 		stories: [],
+		migrationGuides: [],
 	};
 }
 

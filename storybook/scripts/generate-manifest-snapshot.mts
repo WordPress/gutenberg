@@ -143,6 +143,13 @@ const componentsByName = new Map< string, CombinedComponent >();
 const missingDescriptions = new Set< string >();
 
 for ( const component of Object.values( components ) ) {
+	// An MDX document tagged for the manifest but attached to a story file
+	// that isn't, such as a migration guide, gets an entry with only its docs.
+	// That entry has no story file path and documents no component.
+	if ( ! component.path ) {
+		continue;
+	}
+
 	mergeNode( component, componentsByName, missingDescriptions );
 }
 

@@ -23,6 +23,18 @@
 				}
 			},
 			"stories": [ { "name": "Default", "snippet": "<Button />" } ]
+		},
+		"components-tag": {
+			"id": "components-tag",
+			"name": "components-tag",
+			"docs": {
+				"components-tag--migration-guide": {
+					"id": "components-tag--migration-guide",
+					"name": "Migration Guide",
+					"title": "Components/Tag",
+					"content": "<Meta of={ TagStories } name=\"Migration Guide\" tags={ [ 'manifest' ] } />\n\n# Tag migration guide\n\nMigrate from `Tag` to [`Badge`](?path=/docs/ui-badge--docs).\n"
+				}
+			}
 		}
 	}
 }

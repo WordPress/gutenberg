@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   `get_component_details` now includes the guides for migrating to the component from a legacy component, such as the `ToggleControl` migration guide in the `SwitchControl` details.
+
 ### Bug Fixes
 
 -   The server no longer advertises the `tools.listChanged` capability, because its list of tools never changes ([#88317](https://github.com/WordPress/gutenberg/pull/88317)).
