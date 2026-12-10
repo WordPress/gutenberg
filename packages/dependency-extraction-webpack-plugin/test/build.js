@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { globSync } from 'glob';
 import {
 	afterAll,
 	afterEach,
@@ -49,7 +48,8 @@ function getEmittedImports( outputDirectory ) {
 		].sort();
 
 	return Object.fromEntries(
-		globSync( '**/*.@(js|mjs)', { cwd: outputDirectory } )
+		fs
+			.globSync( '**/*.@(js|mjs)', { cwd: outputDirectory } )
 			.sort()
 			.map( ( file ) => {
 				const content = fs.readFileSync(
@@ -190,10 +190,11 @@ describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 					);
 				}
 
-				const assetFiles = globSync( '+(*.asset|assets).@(json|php)', {
-					cwd: outputDirectory,
-					absolute: true,
-				} ).sort();
+				const assetFiles = fs
+					.globSync( '+(*.asset|assets).@(json|php)', {
+						cwd: outputDirectory,
+					} )
+					.sort();
 
 				expect( assetFiles.length ).toBeGreaterThan( 0 );
 
@@ -202,7 +203,10 @@ describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 					const assetBasename = path.basename( assetFile );
 
 					expect(
-						fs.readFileSync( assetFile, 'utf-8' )
+						fs.readFileSync(
+							path.join( outputDirectory, assetFile ),
+							'utf-8'
+						)
 					).toMatchSnapshot(
 						`Asset file '${ assetBasename }' should match snapshot`
 					);
