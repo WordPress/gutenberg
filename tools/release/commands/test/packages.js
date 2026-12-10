@@ -2047,6 +2047,8 @@ describe( 'prepared release refs', () => {
 			'origin',
 			'refs/tags/@wordpress/a11y@4.51.1:refs/npm-release/wp-7.1/tags/@wordpress/a11y@4.51.1'
 		);
+		// The staging branch, then the same three pushes as other releases.
+		expect( git.raw ).toHaveBeenCalledTimes( 4 );
 		expect( console ).toHaveLogged();
 	} );
 
@@ -2071,6 +2073,8 @@ describe( 'prepared release refs', () => {
 				{ git }
 			);
 
+			// One tag batch, the release route refs and the commit marker.
+			expect( git.raw ).toHaveBeenCalledTimes( 3 );
 			for ( const call of git.raw.mock.calls ) {
 				expect(
 					call.some( ( arg ) => arg.includes( 'refs/heads/' ) )
