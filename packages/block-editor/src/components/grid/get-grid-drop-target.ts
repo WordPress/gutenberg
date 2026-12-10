@@ -1,4 +1,3 @@
-import { GridRect } from './utils';
 import {
 	clampPixelRect,
 	getGridPlacementFromPixelRect,
@@ -197,42 +196,4 @@ export function getLandingPixelRect(
 		} );
 	}
 	return getPixelRectFromGridRect( rect, columnTracks, tracks );
-}
-
-/**
- * Gets the cell at a point in a grid. A point in a gap is in the closest cell.
- *
- * @param options
- * @param options.x            Position in pixels, relative to the start of the first column track.
- * @param options.y            Position in pixels, relative to the start of the first row track.
- * @param options.columnTracks Column tracks, as returned by `getGridTracks`.
- * @param options.rowTracks    Row tracks, as returned by `getGridTracks`.
- *
- * @return The cell.
- */
-export function getGridCellAtPoint( {
-	x,
-	y,
-	columnTracks,
-	rowTracks,
-}: {
-	x: number;
-	y: number;
-	columnTracks: GridTrack[];
-	rowTracks: GridTrack[];
-} ): GridRect {
-	const getTrack = ( tracks: GridTrack[], position: number ) => {
-		const index = tracks.findIndex(
-			( track, i ) =>
-				position <=
-				( track.end + ( tracks[ i + 1 ]?.start ?? Infinity ) ) / 2
-		);
-		return index + 1;
-	};
-	return new GridRect( {
-		columnStart: getTrack( columnTracks, x ),
-		rowStart: getTrack( rowTracks, y ),
-		columnSpan: 1,
-		rowSpan: 1,
-	} );
 }
