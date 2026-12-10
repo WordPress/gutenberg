@@ -1029,7 +1029,7 @@ Edit the different global regions of your site, like the header, footer, sidebar
 -	**Name:** [core/template-part](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-template-part/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
 -	**Supports:** align, interactivity (clientNavigation), ~~html~~, ~~renaming~~, ~~reusable~~
--	**Attributes:** area, slug, tagName, theme
+-	**Attributes:** area, content, slug, tagName, theme
 
 ## Term Count
 
