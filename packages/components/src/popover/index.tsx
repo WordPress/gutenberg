@@ -246,20 +246,22 @@ const UnforwardedPopover = (
 						return;
 					}
 
-					const maxHeight = Math.max( 0, sizeProps.availableHeight );
-
 					// Reduce the height of the popover to the available space.
 					Object.assign( firstElementChild.style, {
-						maxHeight: `${ maxHeight }px`,
+						maxHeight: `${ Math.max(
+							0,
+							sizeProps.availableHeight
+						) }px`,
 						overflow: 'auto',
-						// Reserve space for classic (non-overlay) vertical
-						// scrollbars when overflowing so `width: min-content`
-						// does not trigger an unintended horizontal scrollbar.
-						scrollbarGutter:
-							firstElementChild.scrollHeight > maxHeight
-								? 'stable'
-								: '',
 					} );
+					// Reserve space for classic (non-overlay) vertical
+					// scrollbars when overflowing so `width: min-content`
+					// does not trigger an unintended horizontal scrollbar.
+					firstElementChild.style.scrollbarGutter =
+						firstElementChild.scrollHeight >
+						firstElementChild.clientHeight
+							? 'stable'
+							: '';
 				},
 			} ),
 		shift &&
