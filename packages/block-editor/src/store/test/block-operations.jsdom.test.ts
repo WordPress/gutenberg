@@ -240,7 +240,7 @@ describe( 'block operations', () => {
 		const result = Object.freeze( rest ) as State;
 		const wrapped = withBlockOperations( () => result );
 
-		const next = wrapped( state, { type: 'UNRELATED' } );
+		const next = wrapped( state, { type: 'UNRELATED' } as never );
 
 		expect( next ).not.toBe( result );
 		expect( next.blockOperationChanges ).toBe( blockOperationChanges );
@@ -251,7 +251,9 @@ describe( 'block operations', () => {
 		const state = initial();
 		const wrapped = withBlockOperations( ( current ) => current as State );
 
-		expect( wrapped( state, { type: 'UNRELATED' } ) ).toBe( state );
+		expect( wrapped( state, { type: 'UNRELATED' } as never ) ).toBe(
+			state
+		);
 	} );
 
 	it( 'requires state diffing when an operation batch exceeds the retained history', () => {

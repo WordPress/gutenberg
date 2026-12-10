@@ -1,5 +1,4 @@
 @use "@wordpress/base-styles/variables" as *;
-@use "../utils/theme-variables" as *;
 
 .border-control {
 	border: 0;
@@ -44,11 +43,11 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		border-start-start-radius: $radius-small;
-		border-end-start-radius: $radius-small;
+		border-start-start-radius: var(--wpds-border-radius-sm);
+		border-end-start-radius: var(--wpds-border-radius-sm);
 		border-start-end-radius: 0;
 		border-end-end-radius: 0;
-		border: $border-width solid $components-color-border;
+		border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-interactive-neutral);
 	}
 }
 

@@ -13,6 +13,7 @@ import {
 } from '../constants';
 import isValidRequiredForArray from './utils/is-valid-required-for-array';
 import isValidElements from './utils/is-valid-elements';
+import TruncatedValue from '../components/dataviews-truncated-value';
 
 function getValueFormatted< Item >( {
 	item,
@@ -27,7 +28,11 @@ function getValueFormatted< Item >( {
 }
 
 function render( { item, field }: DataViewRenderFieldProps< any > ) {
-	return getValueFormatted( { item, field } );
+	return (
+		<TruncatedValue>
+			{ getValueFormatted( { item, field } ) }
+		</TruncatedValue>
+	);
 }
 
 function isValidCustom< Item >( item: Item, field: NormalizedField< Item > ) {

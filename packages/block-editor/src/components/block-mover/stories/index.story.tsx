@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect } from '@wordpress/element';
-import { createBlock } from '@wordpress/blocks';
-// @ts-expect-error `@wordpress/block-library` does not expose type declarations for its entry point.
+import { createBlock, getBlockType } from '@wordpress/blocks';
 import { registerCoreBlocks } from '@wordpress/block-library';
 import { useDispatch } from '@wordpress/data';
 import { Toolbar } from '@wordpress/components';
@@ -10,7 +9,10 @@ import { ExperimentalBlockEditorProvider } from '../../provider';
 import { store as blockEditorStore } from '../../../store';
 
 // For the purpose of this story, we need to register the core blocks samples.
-registerCoreBlocks();
+// Another story may have registered them already.
+if ( ! getBlockType( 'core/paragraph' ) ) {
+	registerCoreBlocks();
+}
 const blocks = [
 	// vertical
 	createBlock( 'core/group', { layout: { type: 'flex' } }, [
@@ -47,10 +49,7 @@ const meta = {
 	],
 	argTypes: {
 		clientIds: {
-			control: {
-				// @ts-expect-error Bug: `none` is not a control type, `false` hides the control.
-				type: 'none',
-			},
+			control: false,
 			description: 'The client IDs of the blocks to move.',
 		},
 		hideDragHandle: {

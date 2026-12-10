@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { forwardRef } from '@wordpress/element';
@@ -68,7 +68,7 @@ function TabbedSidebar(
 				selectedTabId={ selectedTab }
 			>
 				<div className="block-editor-tabbed-sidebar__tablist-and-close-button">
-					<Button
+					<WCButton
 						className="block-editor-tabbed-sidebar__close-button"
 						icon={ closeSmall }
 						label={ closeButtonLabel }

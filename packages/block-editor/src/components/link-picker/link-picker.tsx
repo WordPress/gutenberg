@@ -1,6 +1,6 @@
 import {
 	BaseControl,
-	Button,
+	Button as WCButton,
 	Popover as WCPopover,
 	useBaseControlProps,
 } from '@wordpress/components';
@@ -61,7 +61,7 @@ export function LinkPicker( {
 	return (
 		<BaseControl { ...baseControlProps }>
 			<BaseControl.VisualLabel>{ label }</BaseControl.VisualLabel>
-			<Button
+			<WCButton
 				ref={ anchorRef }
 				onClick={ () => setIsOpen( ! isOpen ) }
 				aria-haspopup="dialog"
@@ -78,7 +78,7 @@ export function LinkPicker( {
 					image={ preview.image }
 					badges={ preview.badges }
 				/>
-			</Button>
+			</WCButton>
 			{ isOpen && (
 				<WCPopover
 					anchor={ anchorRef.current }

@@ -69,7 +69,6 @@ export default function useGlobalStylesRevisions( {
 				: undefined;
 			const _revisionsCount: number =
 				globalStyles?._links?.[ 'version-history' ]?.[ 0 ]?.count ?? 0;
-			// @ts-expect-error - getRevisions is not fully typed
 			const globalStylesRevisions: RawRevision[] = globalStylesId
 				? getRevisions(
 						'root',
