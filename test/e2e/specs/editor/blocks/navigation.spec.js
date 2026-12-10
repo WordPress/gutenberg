@@ -2935,6 +2935,56 @@ test.describe( 'Navigation block', () => {
 	} );
 } );
 
+test.describe( 'Navigation block submenu toggle styles', () => {
+	let postId;
+
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'emptytheme' );
+		const stylesPostId =
+			await requestUtils.getCurrentThemeGlobalStylesPostId();
+		await requestUtils.rest( {
+			method: 'POST',
+			path: `/wp/v2/global-styles/${ stylesPostId }`,
+			data: {
+				id: stylesPostId,
+				styles: {
+					blocks: {
+						'core/navigation': {
+							css: '& .wp-block-navigation-item__content { background-color: rgb(0, 0, 255); }',
+						},
+					},
+				},
+			},
+		} );
+		( { id: postId } = await requestUtils.createPost( {
+			title: 'Submenu toggle styles',
+			status: 'publish',
+			content:
+				'<!-- wp:navigation {"submenuVisibility":"click","overlayMenu":"never"} -->' +
+				'<!-- wp:navigation-submenu {"label":"About","url":"#"} -->' +
+				'<!-- wp:navigation-link {"label":"Team","url":"#"} /-->' +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- /wp:navigation -->',
+		} ) );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.resetThemeGlobalStyles();
+		await requestUtils.deleteAllPosts();
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
+	test( 'applies custom CSS to the click-to-open submenu toggle', async ( {
+		page,
+	} ) => {
+		await page.goto( `/?p=${ postId }` );
+
+		await expect(
+			page.getByRole( 'button', { name: 'About submenu' } )
+		).toHaveCSS( 'background-color', 'rgb(0, 0, 255)' );
+	} );
+} );
+
 class Navigation {
 	constructor( { page, pageUtils, editor } ) {
 		this.page = page;
