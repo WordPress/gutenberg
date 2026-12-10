@@ -1220,6 +1220,11 @@ describe( 'publishPackagesToNpm', () => {
 			).toBe( true );
 			expect(
 				commandFn.mock.calls.some( ( [ command ] ) =>
+					command.includes( '--npm-client-args=--legacy-peer-deps' )
+				)
+			).toBe( releaseType === 'next' );
+			expect(
+				commandFn.mock.calls.some( ( [ command ] ) =>
 					command.includes( '--build-metadata' )
 				)
 			).toBe( false );

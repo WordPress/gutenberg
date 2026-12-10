@@ -1759,6 +1759,10 @@ async function publishPackagesToNpm(
 				`next.v.${ timestamp }`,
 				'--no-private',
 				'--no-push',
+				// npm never matches a prerelease version against a plain range,
+				// so peer dependencies between packages (e.g. `>=10.0.0`) would
+				// fail the lockfile update that lerna runs after the bump.
+				'--npm-client-args=--legacy-peer-deps',
 				...( yesFlag ? [ yesFlag ] : [] ),
 			],
 			{
