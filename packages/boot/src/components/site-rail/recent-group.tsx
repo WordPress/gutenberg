@@ -1,3 +1,5 @@
+import type { ComponentProps } from 'react';
+import { forwardRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import {
 	layout,
@@ -15,17 +17,38 @@ import {
 	Tooltip,
 } from '@wordpress/ui';
 import { unlock } from '../../lock-unlock';
+import type { useRail } from '../rail';
 import { RailGroup, tooltipPositioner } from './items';
 import { useRecentDocuments } from './use-recent-documents';
 import styles from './style.module.scss';
 
 const { createLink } = unlock( routePrivateApis );
 
+type Rail = NonNullable< ReturnType< typeof useRail > >;
+
+/**
+ * The router marks a link to the open route as the current page. In the rail
+ * that mark means the document is being edited, which it isn't while a
+ * section is open, so the rail decides it.
+ */
+const DocumentLink = forwardRef<
+	HTMLAnchorElement,
+	ComponentProps< typeof ButtonLink > & { isSelected?: boolean }
+>( ( { isSelected, ...props }, ref ) => {
+	return (
+		<ButtonLink
+			{ ...props }
+			ref={ ref }
+			aria-current={ isSelected ? 'page' : undefined }
+		/>
+	);
+} );
+
 /**
  * A link that looks like the rail's buttons and opens a route in the editor,
  * without leaving the page.
  */
-const RouterButtonLink = createLink( ButtonLink );
+const RouterButtonLink = createLink( DocumentLink );
 
 const POST_TYPE_ICONS: Record< string, React.JSX.Element > = {
 	page,
@@ -37,11 +60,16 @@ const POST_TYPE_ICONS: Record< string, React.JSX.Element > = {
 };
 
 /**
- * The open document, then the ones most recently edited on the site, for
- * jumping back into them. Each opens in the editor.
+ * The documents that were edited, for going back to editing them. The open
+ * one is marked while it is being edited, and none is while a section is
+ * open: choosing one then closes the section and edits the document.
+ *
+ * @param props      Component props.
+ * @param props.rail The rail.
  */
-export default function RecentGroup() {
+export default function RecentGroup( { rail }: { rail: Rail } ) {
 	const documents = useRecentDocuments();
+	const isEditing = ! rail.openViewId;
 
 	if ( ! documents.length ) {
 		return null;
@@ -60,7 +88,12 @@ export default function RecentGroup() {
 								variant="minimal"
 								tone="neutral"
 								aria-label={ title }
-								aria-current={ isCurrent ? 'page' : undefined }
+								isSelected={ isCurrent && isEditing }
+								onClick={ () => {
+									if ( ! isEditing ) {
+										rail.onChangeView( null );
+									}
+								} }
 							/>
 						}
 					>

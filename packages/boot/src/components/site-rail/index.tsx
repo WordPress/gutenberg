@@ -26,7 +26,7 @@ type Rail = NonNullable< ReturnType< typeof useRail > >;
 function SectionsGroup( { rail }: { rail: Rail } ) {
 	const sections = useSections( rail.views );
 	return (
-		<RailGroup label={ __( 'Site editor' ) }>
+		<RailGroup label={ __( 'Site editor' ) } isLast>
 			{ sections.map( ( { id, label, icon } ) => (
 				<IconButton
 					key={ id }
@@ -48,9 +48,9 @@ function SectionsGroup( { rail }: { rail: Rail } ) {
 }
 
 /**
- * The rail at the start of the page: the site editor's sections, then the
- * documents edited most recently, which step aside while a section is open.
- * The way out to wp-admin is in the menu above it, in the admin bar.
+ * The rail at the start of the page: the documents that were edited at the
+ * top, for going back to editing one, and the site editor's sections at the
+ * bottom. The way out to wp-admin is in the menu above it, in the admin bar.
  *
  * @param props           Component props.
  * @param props.rail      The rail.
@@ -71,8 +71,8 @@ export default function SiteRail( {
 				className={ styles.rail }
 				ariaLabel={ __( 'Editor sections' ) }
 			>
+				<RecentGroup rail={ rail } />
 				{ hasEditor && <SectionsGroup rail={ rail } /> }
-				{ ! rail.openViewId && <RecentGroup /> }
 			</NavigableRegion>
 		</ThemeProvider>
 	);

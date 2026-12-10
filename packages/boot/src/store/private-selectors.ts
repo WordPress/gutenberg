@@ -9,3 +9,14 @@ import type { State } from './types';
 export function getOpenViewId( state: State ) {
 	return state.openViewId;
 }
+
+/**
+ * Returns the documents edited on this visit and, after them, the ones the
+ * site edited most recently before it.
+ *
+ * @param state Store state.
+ * @return The documents and whether the site's own have been added.
+ */
+export function getDocumentHistory( state: State ) {
+	return state.documentHistory;
+}

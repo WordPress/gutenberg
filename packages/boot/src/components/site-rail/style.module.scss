@@ -22,17 +22,14 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: var(--wpds-dimension-gap-xs);
 }
 
-// A dot between sections, as a quiet divider.
-.group + .group::before {
-	content: "";
-	width: variables.$grid-unit-05;
-	height: variables.$grid-unit-05;
-	margin-block: var(--wpds-dimension-gap-md);
-	border-radius: 50%;
-	background: var(--wpds-color-stroke-surface-neutral);
+// The documents sit at the top of the rail and the site editor's sections
+// at the bottom, with the rail's height between them.
+.group.is-last {
+	margin-block-start: auto;
+	// Kept apart from the documents when the window is too short for both.
+	padding-block-start: var(--wpds-dimension-gap-md);
 }
 
 // The site editor's menu holds the whole way around the site, so it is as

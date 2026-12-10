@@ -20,6 +20,7 @@ import { useRail } from '../rail';
 import SiteRail from '../site-rail';
 import { AdminBarMenu } from '../site-rail/menu';
 import { RailPanelContext } from '../site-rail/panel-context';
+import { DocumentHistoryTracker } from '../site-rail/use-recent-documents';
 import SavePanel from '../save-panel';
 import CanvasRenderer from '../canvas-renderer';
 import ErrorBoundary from '../error-boundary';
@@ -200,6 +201,7 @@ export default function Root() {
 									</div>
 								) }
 							{ rail && <AdminBarMenu /> }
+							{ rail && <DocumentHistoryTracker /> }
 							{ rail && isRailShown && (
 								<SiteRail
 									rail={ rail }

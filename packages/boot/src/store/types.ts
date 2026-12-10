@@ -235,6 +235,12 @@ export interface View {
 export interface State {
 	views: Record< string, View >;
 	/**
+	 * The documents edited on this visit, the latest to join first, after
+	 * the ones the site edited most recently before it. A document keeps
+	 * its place once it is listed.
+	 */
+	documentHistory: DocumentHistory;
+	/**
 	 * The rail view open in the panel beside it, if any.
 	 */
 	openViewId: string | null;
@@ -242,4 +248,21 @@ export interface State {
 	routes: Route[];
 	dashboardLink?: string;
 	entityLinks: Record< string, EntityLinks >;
+}
+
+/**
+ * A document, by what identifies its entity record.
+ */
+export interface DocumentReference {
+	postType: string;
+	id: string | number;
+}
+
+export interface DocumentHistory {
+	documents: DocumentReference[];
+	/**
+	 * Whether the documents the site edited most recently have been added.
+	 * They are read once, so the list doesn't reorder as documents are saved.
+	 */
+	isSeeded: boolean;
 }

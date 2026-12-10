@@ -1,8 +1,9 @@
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
+import type { DocumentReference } from '../../store/types';
 
 /**
- * How many documents the rail shows, the open one included.
+ * How many documents the rail shows.
  */
 export const MAX_DOCUMENTS = 5;
 
@@ -34,10 +35,16 @@ interface DocumentRecord {
 	wp_id?: number;
 }
 
-interface CurrentDocument {
-	postType: string;
-	id: string | number;
-	record: unknown;
+/**
+ * Returns what a document is listed under.
+ *
+ * @param document          The document.
+ * @param document.postType Its post type.
+ * @param document.id       Its id.
+ * @return The key.
+ */
+export function getDocumentKey( { postType, id }: DocumentReference ) {
+	return `${ postType }:${ id }`;
 }
 
 function titleOf( record: DocumentRecord ) {
@@ -51,49 +58,17 @@ function titleOf( record: DocumentRecord ) {
 }
 
 /**
- * Orders the documents the rail lists: the open one, then the most recently
- * modified of the rest.
+ * Picks the documents the site edited most recently, to start the rail's
+ * list from.
  *
- * @param args         Arguments.
- * @param args.records The records read for each post type, or anything else
- *                     while they load.
- * @param args.current The open document, if there is one.
- * @param args.getLink Returns the path a document is edited at, if it has one.
- * @return The documents, the open one first.
+ * @param records The records read for each post type, or anything else while
+ *                they load.
+ * @return The documents, the most recently modified first.
  */
-export function listRecentDocuments( {
-	records,
-	current,
-	getLink,
-}: {
-	records: Record< string, unknown >;
-	current?: CurrentDocument;
-	getLink: ( postType: string, id: string | number ) => string | undefined;
-} ): RecentDocument[] {
-	const currentKey = current
-		? `${ current.postType }:${ current.id }`
-		: undefined;
-
-	const toDocument = (
-		postType: string,
-		record: DocumentRecord,
-		id: string | number
-	): RecentDocument | undefined => {
-		const to = getLink( postType, id );
-		if ( ! to ) {
-			return undefined;
-		}
-		const key = `${ postType }:${ id }`;
-		return {
-			key,
-			postType,
-			title: titleOf( record ),
-			to,
-			isCurrent: key === currentKey,
-		};
-	};
-
-	const recent: { modified: string; document: RecentDocument }[] = [];
+export function listRecentlyModified(
+	records: Record< string, unknown >
+): DocumentReference[] {
+	const recent: { modified: string; document: DocumentReference }[] = [];
 	Object.entries( records ).forEach( ( [ postType, list ] ) => {
 		if ( ! Array.isArray( list ) ) {
 			return;
@@ -112,31 +87,62 @@ export function listRecentDocuments( {
 			) {
 				return;
 			}
-			const document = toDocument( postType, record, id );
-			if ( document && ! document.isCurrent ) {
-				recent.push( { modified, document } );
-			}
+			recent.push( { modified, document: { postType, id } } );
 		} );
 	} );
 
-	// The open document is listed once its record has loaded, so it never
-	// shows without its title.
-	const currentDocument =
-		current && current.record && typeof current.record === 'object'
-			? toDocument(
-					current.postType,
-					current.record as DocumentRecord,
-					current.id
-				)
-			: undefined;
-
-	return [
-		...( currentDocument ? [ currentDocument ] : [] ),
-		...recent
+	return (
+		recent
 			// Dates are ISO 8601 in the site's time zone, so they sort as
 			// text.
 			.sort( ( a, b ) => b.modified.localeCompare( a.modified ) )
-			.slice( 0, MAX_DOCUMENTS - ( currentDocument ? 1 : 0 ) )
-			.map( ( { document } ) => document ),
-	];
+			.slice( 0, MAX_DOCUMENTS )
+			.map( ( { document } ) => document )
+	);
+}
+
+/**
+ * Turns the history of edited documents into what the rail lists, in the
+ * history's order. A document whose record or link is missing, one that was
+ * deleted for example, is left out.
+ *
+ * @param args            Arguments.
+ * @param args.history    The edited documents, in the order they are kept.
+ * @param args.getRecord  Returns a document's record, if it is known.
+ * @param args.currentKey The key of the open document, if there is one.
+ * @param args.getLink    Returns the path a document is edited at, if it has
+ *                        one.
+ * @return The documents to list.
+ */
+export function listRecentDocuments( {
+	history,
+	getRecord,
+	currentKey,
+	getLink,
+}: {
+	history: DocumentReference[];
+	getRecord: ( document: DocumentReference ) => unknown;
+	currentKey?: string;
+	getLink: ( postType: string, id: string | number ) => string | undefined;
+} ): RecentDocument[] {
+	const documents: RecentDocument[] = [];
+	for ( const document of history ) {
+		if ( documents.length === MAX_DOCUMENTS ) {
+			break;
+		}
+		const record = getRecord( document );
+		const to = getLink( document.postType, document.id );
+		if ( ! record || typeof record !== 'object' || ! to ) {
+			continue;
+		}
+		const key = getDocumentKey( document );
+		documents.push( {
+			key,
+			postType: document.postType,
+			title: titleOf( record as DocumentRecord ),
+			to,
+			isCurrent: key === currentKey,
+		} );
+	}
+	return documents;
 }

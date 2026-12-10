@@ -17,9 +17,8 @@ export interface Section {
 const STYLES_SECTION_ID = 'styles';
 
 /**
- * The site editor's sections, in the order the rail and the menu list them:
- * the views the page registered, with Styles after the first of them, site
- * identity.
+ * The site editor's sections, in the order the rail lists them: Styles, then
+ * the views the page registered.
  *
  * @param views The views the page registered.
  * @return The sections.
@@ -52,12 +51,13 @@ export function useSections( views: Section[] ): Section[] {
 		if ( ! canEditGlobalStyles ) {
 			return views;
 		}
-		const sections = [ ...views ];
-		sections.splice( Math.min( 1, sections.length ), 0, {
-			id: STYLES_SECTION_ID,
-			label: __( 'Styles' ),
-			icon: stylesIcon,
-		} );
-		return sections;
+		return [
+			{
+				id: STYLES_SECTION_ID,
+				label: __( 'Styles' ),
+				icon: stylesIcon,
+			},
+			...views,
+		];
 	}, [ views, canEditGlobalStyles ] );
 }

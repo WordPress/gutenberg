@@ -1,5 +1,9 @@
 import type { EntityLinks, MenuItem, Route, View } from './types';
-import type { setOpenView } from './private-actions';
+import type {
+	recordEditedDocument,
+	seedDocumentHistory,
+	setOpenView,
+} from './private-actions';
 
 export function registerMenuItem( id: string, menuItem: MenuItem ) {
 	return {
@@ -66,4 +70,6 @@ export type Action =
 	| ReturnType< typeof registerRoute >
 	| ReturnType< typeof registerEntityLinks >
 	| ReturnType< typeof setDashboardLink >
-	| ReturnType< typeof setOpenView >;
+	| ReturnType< typeof setOpenView >
+	| ReturnType< typeof recordEditedDocument >
+	| ReturnType< typeof seedDocumentHistory >;
