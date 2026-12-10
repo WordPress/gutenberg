@@ -2,7 +2,7 @@ const fs = require( 'fs' );
 const inject = require( 'mdast-util-inject' );
 const formatter = require( './formatter' );
 const embed = require( './embed' );
-const { createProcessor, markGitHubAlerts } = require( './processor' );
+const { createProcessor } = require( './processor' );
 
 const markDeepHeadings = ( node ) => {
 	if ( node.type === 'heading' && node.depth > 6 ) {
@@ -13,7 +13,6 @@ const markDeepHeadings = ( node ) => {
 
 const appendOrEmbedContents = ( { options, newContents } ) => {
 	return function transform( targetAst, file, next ) {
-		markGitHubAlerts( targetAst, file.toString() );
 		if (
 			options.toSection &&
 			! inject( options.toSection, targetAst, newContents )
@@ -40,27 +39,12 @@ module.exports = ( options, processDir, doc, filteredIR, headingTitle ) => {
 	if ( options.toSection || options.toToken ) {
 		const currentReadmeFile = fs.readFileSync( options.output, 'utf8' );
 		const markdown = formatter( processDir, doc, filteredIR, null );
-		const newContents = createProcessor().parse( markdown );
-		markGitHubAlerts( newContents, markdown );
+		const parser = createProcessor();
+		const newContents = parser.runSync(
+			parser.parse( markdown ),
+			markdown
+		);
 		createProcessor()
-			.use( {
-				settings: {
-					handlers: {
-						// Preserve headings deeper than six as runs of hashes.
-						deepHeading( node, parent, state, info ) {
-							const heading = {
-								...node,
-								type: 'heading',
-								depth: 6,
-							};
-							return (
-								'#'.repeat( node.depth - 6 ) +
-								state.handle( heading, parent, state, info )
-							);
-						},
-					},
-				},
-			} )
 			.use( appendOrEmbedContents, { options, newContents } )
 			.process( currentReadmeFile, ( err, file ) => {
 				if ( err ) {
