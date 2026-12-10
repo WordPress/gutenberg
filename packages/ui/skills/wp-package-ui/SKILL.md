@@ -42,7 +42,7 @@ When the product needs its own component, build it by composing existing compone
 
 ## When a component lacks something
 
-If a feature or design is missing from the existing components, do not override the component's styles to get it. First check whether the latest version of `@wordpress/ui` already has the feature or component, in the package changelog or the latest release on npm. If it does, suggest updating the package. Then search the [WordPress/gutenberg issues](https://github.com/WordPress/gutenberg/issues) for an existing request for the feature. If there is none, offer to draft a feature request that describes the missing feature or design and what you tried, for the person to review and submit. See the [WordPress AI guidelines](https://make.wordpress.org/ai/handbook/ai-guidelines/).
+If a feature or design is missing from the existing components, do not override the component's styles to get it. First check whether the latest version of `@wordpress/ui` already has the feature or component, in the package changelog or the latest release on npm. If it does, suggest updating the package. Then search the [WordPress/gutenberg issues](https://github.com/WordPress/gutenberg/issues) for an existing request for the feature. If there is none, offer to draft a feature request that describes the missing feature or design and what you tried, for the person to review and submit. See the [WordPress AI guidelines](https://make.wordpress.org/ai/handbook/ai-guidelines/). Use the component as it is in the meantime.
 
 If a workaround for missing behavior or composition cannot wait, keep it temporary and add a code comment that links the issue, so it reads as deliberate and can be removed once the issue is fixed. Do not import from package-private paths.
 
