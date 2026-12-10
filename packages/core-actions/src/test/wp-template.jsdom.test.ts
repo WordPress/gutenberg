@@ -1,6 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import apiFetch from '@wordpress/api-fetch';
 import wpTemplate from '../wp_template';
 import type { TemplateWithStatus } from '../wp_template/set-templates-active';
+
+vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
 
 const template = (
 	overrides: Partial< TemplateWithStatus > = {}
@@ -20,6 +23,9 @@ const template = (
 } );
 
 function createRegistry( inactiveTemplates: string[] = [] ) {
+	vi.mocked( apiFetch ).mockResolvedValue( {
+		inactive_templates: inactiveTemplates,
+	} );
 	const saveEntityRecord = vi.fn().mockResolvedValue( {} );
 	const invalidateResolution = vi.fn();
 	const invalidateResolutionForStoreSelector = vi.fn();
@@ -34,11 +40,6 @@ function createRegistry( inactiveTemplates: string[] = [] ) {
 			getCachedResolvers: () => ( {
 				getEntityRecords: cachedEntityRecords,
 			} ),
-		} ),
-		resolveSelect: () => ( {
-			getEntityRecord: vi
-				.fn()
-				.mockResolvedValue( { inactive_templates: inactiveTemplates } ),
 		} ),
 		dispatch: () => ( {
 			saveEntityRecord,
@@ -59,6 +60,10 @@ function createRegistry( inactiveTemplates: string[] = [] ) {
 }
 
 describe( 'wp_template', () => {
+	beforeEach( () => {
+		vi.mocked( apiFetch ).mockReset();
+	} );
+
 	it( 'maps the id of each template action to its JavaScript parts', () => {
 		expect( Object.keys( wpTemplate ) ).toEqual( [
 			'deactivate-template',
@@ -106,6 +111,10 @@ describe( 'wp_template', () => {
 			onActionPerformed,
 		} );
 
+		// The list is read from the server, not from the store.
+		expect( apiFetch ).toHaveBeenCalledWith( {
+			path: '/wp/v2/settings?_fields=inactive_templates',
+		} );
 		expect( saveEntityRecord ).toHaveBeenCalledWith(
 			'root',
 			'site',

@@ -1,3 +1,4 @@
+import apiFetch from '@wordpress/api-fetch';
 import { store as coreStore } from '@wordpress/core-data';
 import type { DataRegistry } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
@@ -94,11 +95,15 @@ export async function setTemplatesActive(
 		.map( ( template ) => template.slug as string );
 
 	try {
-		const settings = ( await registry
-			.resolveSelect( coreStore )
-			.getEntityRecord( 'root', 'site' ) ) as
-			{ inactive_templates?: string[] } | undefined;
-		const current = settings?.inactive_templates ?? [];
+		// The list is read from the server rather than from the store, right
+		// before it is saved, so a change made meanwhile in another tab, or by
+		// another user, is kept.
+		const settings = await apiFetch< { inactive_templates?: unknown } >( {
+			path: '/wp/v2/settings?_fields=inactive_templates',
+		} );
+		const current = Array.isArray( settings?.inactive_templates )
+			? ( settings.inactive_templates as string[] )
+			: [];
 		const inactiveTemplates = isActive
 			? current.filter( ( slug ) => ! slugs.includes( slug ) )
 			: [ ...new Set( [ ...current, ...slugs ] ) ];
