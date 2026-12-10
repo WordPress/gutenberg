@@ -13,6 +13,7 @@ interface ColorVariationsProps {
 	gap?: number;
 	variations?: StyleVariation[];
 	showTitles?: boolean;
+	disabled?: boolean;
 }
 
 const propertiesToFilter = [ 'color' ];
@@ -22,6 +23,7 @@ export default function ColorVariations( {
 	gap = 2,
 	variations,
 	showTitles = false,
+	disabled = false,
 }: ColorVariationsProps ) {
 	const colorVariations = useCurrentMergeThemeStyleVariationsWithUserConfig(
 		propertiesToFilter,
@@ -45,6 +47,7 @@ export default function ColorVariations( {
 						properties={ propertiesToFilter }
 						showTooltip={ ! showTitles }
 						showTitle={ showTitles }
+						disabled={ disabled }
 					>
 						{ () => <StylesPreviewColors /> }
 					</Variation>

@@ -184,6 +184,62 @@ describe( 'ColorVariations', () => {
 		expect( screen.getByText( 'Warm' ) ).toBeVisible();
 		expect( screen.getByText( 'Default' ) ).toBeVisible();
 	} );
+
+	it( 'marks every card as disabled and takes it out of the Tab order when disabled', () => {
+		renderInRegistry(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+				variations={ [ warm, night ] }
+				disabled
+			/>
+		);
+
+		const cards = screen.getAllByRole( 'button' );
+
+		expect( cards ).toHaveLength( 3 );
+		for ( const card of cards ) {
+			expect( card ).toHaveAttribute( 'aria-disabled', 'true' );
+			expect( card ).toHaveAttribute( 'tabindex', '-1' );
+		}
+	} );
+
+	it( 'ignores clicks and Enter when disabled', () => {
+		const onChange = vi.fn();
+
+		renderInRegistry(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ onChange }
+				variations={ [ warm, night ] }
+				disabled
+			/>
+		);
+
+		const nightCard = screen.getByRole( 'button', { name: 'Night' } );
+		fireEvent.click( nightCard );
+		fireEvent.keyDown( nightCard, { key: 'Enter', keyCode: 13 } );
+
+		expect( onChange ).not.toHaveBeenCalled();
+	} );
+
+	it( 'still shows which card is selected when disabled', () => {
+		renderInRegistry(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+				variations={ [ warm, night ] }
+				disabled
+			/>
+		);
+
+		expect(
+			screen.getByRole( 'button', { name: 'Default' } )
+		).toHaveAttribute( 'aria-current', 'true' );
+	} );
 } );
 
 describe( 'TypographyVariations', () => {
@@ -215,5 +271,29 @@ describe( 'TypographyVariations', () => {
 			'var:preset|font-family|fira-code'
 		);
 		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
+	} );
+
+	it( 'marks every card as disabled and ignores clicks when disabled', () => {
+		const onChange = vi.fn();
+
+		renderInRegistry(
+			<TypographyVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ onChange }
+				variations={ [ code ] }
+				disabled
+			/>
+		);
+
+		for ( const card of screen.getAllByRole( 'button' ) ) {
+			expect( card ).toHaveAttribute( 'aria-disabled', 'true' );
+		}
+
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Fira Code and Manrope' } )
+		);
+
+		expect( onChange ).not.toHaveBeenCalled();
 	} );
 } );

@@ -41,6 +41,13 @@
 		outline-color: var(--wp-admin-theme-color);
 	}
 
+	// The previews show arbitrary colors, so dim the whole card instead of
+	// recoloring it. Ignoring the pointer also stops the hover outline.
+	&[aria-disabled="true"] {
+		opacity: 0.6;
+		pointer-events: none;
+	}
+
 	.global-styles-ui-variation-title {
 		display: block;
 		margin-top: $grid-unit-05;

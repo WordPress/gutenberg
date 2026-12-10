@@ -13,6 +13,7 @@ interface TypographyVariationsProps {
 	gap?: number;
 	variations?: StyleVariation[];
 	showTitles?: boolean;
+	disabled?: boolean;
 }
 
 const propertiesToFilter = [ 'typography' ];
@@ -22,6 +23,7 @@ export default function TypographyVariations( {
 	gap = 2,
 	variations,
 	showTitles = false,
+	disabled = false,
 }: TypographyVariationsProps ) {
 	const typographyVariations =
 		useCurrentMergeThemeStyleVariationsWithUserConfig(
@@ -51,6 +53,7 @@ export default function TypographyVariations( {
 								properties={ propertiesToFilter }
 								showTooltip={ ! showTitles }
 								showTitle={ showTitles }
+								disabled={ disabled }
 							>
 								{ () => (
 									<StylesPreviewTypography
