@@ -44,7 +44,6 @@ if ( result.status !== 0 ) {
 
 	// Maps `package@version` to the set of `"range" from location` items it fails.
 	const invalid = new Map();
-	const missing = new Set();
 	const visit = ( dependencies ) => {
 		for ( const [ name, node ] of Object.entries( dependencies ?? {} ) ) {
 			// npm joins items with ", " and writes each range as a JSON string.
@@ -62,38 +61,26 @@ if ( result.status !== 0 ) {
 				}
 				invalid.set( id, items );
 			}
-			// npm does not mark a missing optional dependency `missing`.
-			if ( node.missing ) {
-				for ( const problem of node.problems ?? [] ) {
-					if ( problem.startsWith( 'missing: ' ) ) {
-						missing.add( problem );
-					}
-				}
-			}
 			visit( node.dependencies );
 		}
 	};
 	visit( tree.dependencies );
 
-	const problems = [
-		...[ ...invalid ].map(
+	// npm's stderr names the range and dependent of a missing entry, but only
+	// the location of an invalid one.
+	if ( invalid.size > 0 ) {
+		const lines = [ ...invalid ].map(
 			( [ id, items ] ) =>
 				`${ id } invalid: ${ [ ...items ].join( ', ' ) }`
-		),
-		...missing,
-	];
+		);
+		console.error( `
+These package-lock.json entries are outside a range that a dependent
+requires. Each lists the ranges it fails and the package that requires each:
 
-	if ( problems.length === 0 ) {
-		console.error( '`npm ls --all --package-lock-only` failed.' );
-		process.exit( result.status ?? 1 );
+${ lines.join( '\n' ) }` );
 	}
 
 	console.error( `
-package-lock.json does not satisfy these dependencies. An invalid entry
-lists each range it fails and the package that requires that range:
-
-${ problems.join( '\n' ) }
-
 To fix, run \`npm update <package> --package-lock-only --ignore-scripts\` for
 each missing or invalid package, or for the package that requires it, until
 \`npm ls --all --package-lock-only\` succeeds.
