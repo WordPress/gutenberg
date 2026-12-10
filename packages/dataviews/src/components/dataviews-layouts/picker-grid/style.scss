@@ -71,7 +71,8 @@
 
 
 		// Strengthen the text on the selection background, as a selected table
-		// row does. Weak text falls below 4.5:1 there.
+		// row does. Weak text falls below 4.5:1 there. As in the table, a field
+		// whose render sets its own color keeps it.
 		&.is-selected {
 			color: var(--wpds-color-foreground-interactive-neutral-active);
 
