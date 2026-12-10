@@ -29,6 +29,11 @@ function gutenberg_initialize_experiments_settings() {
 					'label'       => __( 'Grid interactivity', 'gutenberg' ),
 					'description' => __( 'Enables enhancements to the Grid block that let you move and resize items in the editor canvas.', 'gutenberg' ),
 				),
+				array(
+					'id'          => 'gutenberg-pattern-overrides-inner-blocks',
+					'label'       => __( 'Group block overrides in synced patterns', 'gutenberg' ),
+					'description' => __( 'Lets a Group block in a synced pattern allow overrides, so that each instance of the pattern can have its own blocks inside that Group.', 'gutenberg' ),
+				),
 			),
 		),
 		array(

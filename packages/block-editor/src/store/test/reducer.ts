@@ -5384,6 +5384,87 @@ describe( 'state', () => {
 				);
 			} );
 
+			it( 'leaves the inner blocks of a Group whose inner blocks are pattern overrides editable', () => {
+				const { derivedBlockEditingModes } = dispatchActions(
+					[
+						{
+							type: 'INSERT_BLOCKS',
+							rootClientId: '',
+							blocks: [
+								partial< Block >( {
+									name: 'core/block',
+									clientId: 'shell-pattern',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+							],
+						},
+						{
+							type: 'SET_HAS_CONTROLLED_INNER_BLOCKS',
+							clientId: 'shell-pattern',
+							hasControlledInnerBlocks: true,
+						},
+						{
+							type: 'REPLACE_INNER_BLOCKS',
+							rootClientId: 'shell-pattern',
+							blocks: [
+								partial< Block >( {
+									name: 'core/paragraph',
+									clientId: 'shell-header',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+								partial< Block >( {
+									name: 'core/group',
+									clientId: 'shell-area',
+									attributes: {
+										metadata: {
+											name: 'Main',
+											bindings: {
+												__default: {
+													source: 'core/pattern-overrides',
+												},
+											},
+										},
+									},
+									innerBlocks: [
+										partial< Block >( {
+											name: 'core/group',
+											clientId: 'shell-area-group',
+											attributes: {},
+											innerBlocks: [
+												partial< Block >( {
+													name: 'core/paragraph',
+													clientId:
+														'shell-area-paragraph',
+													attributes: {},
+													innerBlocks: [],
+												} ),
+											],
+										} ),
+									],
+								} ),
+							],
+						},
+					],
+					testReducer,
+					initialState
+				);
+
+				expect( derivedBlockEditingModes?.get( 'shell-header' ) ).toBe(
+					'disabled'
+				);
+				expect( derivedBlockEditingModes?.get( 'shell-area' ) ).toBe(
+					'contentOnly'
+				);
+				expect(
+					derivedBlockEditingModes?.has( 'shell-area-group' )
+				).toBe( false );
+				expect(
+					derivedBlockEditingModes?.has( 'shell-area-paragraph' )
+				).toBe( false );
+			} );
+
 			it( 'removes block editing modes when synced patterns are removed', () => {
 				const { derivedBlockEditingModes } = dispatchActions(
 					[

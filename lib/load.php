@@ -278,6 +278,11 @@ if ( gutenberg_is_experiment_enabled( 'gutenberg-guidelines' ) ) {
 	require __DIR__ . '/experimental/knowledge/index.php';
 }
 
+// Group block overrides in synced patterns (only load when experiment is enabled).
+if ( gutenberg_is_experiment_enabled( 'gutenberg-pattern-overrides-inner-blocks' ) ) {
+	require __DIR__ . '/experimental/pattern-overrides-inner-blocks.php';
+}
+
 // Dashboard Widgets (only load when experiment is enabled).
 if ( gutenberg_is_experiment_enabled( 'gutenberg-dashboard-widgets' ) ) {
 	require __DIR__ . '/experimental/dashboard-widgets/load.php';
