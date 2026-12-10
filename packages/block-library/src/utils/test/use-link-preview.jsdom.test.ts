@@ -742,35 +742,20 @@ describe( 'useLinkPreview', () => {
 
 	describe( 'homepage badge for links bound to an entity', () => {
 		const homeUrl = 'https://example.com';
-		const frontPageId = 7;
-
-		function mockSite( site: Record< string, unknown > ) {
-			( useSelect as Mock ).mockImplementation( ( callback ) =>
-				callback( () => ( {
-					getEntityRecord: ( kind: string, name: string ) =>
-						kind === 'root' && name === '__unstableBase'
-							? site
-							: undefined,
-				} ) )
-			);
-		}
 
 		beforeEach( () => {
-			mockSite( {
-				home: homeUrl,
-				show_on_front: 'page',
-				page_on_front: frontPageId,
-			} );
+			( useSelect as Mock ).mockReturnValue( homeUrl );
 		} );
 
-		it( 'should show "Page" and "Draft", not "Homepage", for a draft page at its plain permalink', () => {
+		it( 'should show "Page" and "Draft", not "Homepage", for a draft page that is not the front page', () => {
 			const { result } = renderHook( () =>
 				useLinkPreview( {
 					url: `${ homeUrl }/?page_id=123`,
-					entityRecord: { id: 123, status: 'draft', title: 'Draft' },
+					entityRecord: { status: 'draft', title: 'Draft' },
 					type: 'page',
 					hasBinding: true,
 					isEntityAvailable: true,
+					isEntityHomepage: false,
 				} )
 			);
 
@@ -780,18 +765,15 @@ describe( 'useLinkPreview', () => {
 			] );
 		} );
 
-		it( 'should show "Homepage" for the page set as the front page', () => {
+		it( 'should show "Homepage" for the front page', () => {
 			const { result } = renderHook( () =>
 				useLinkPreview( {
-					url: `${ homeUrl }/`,
-					entityRecord: {
-						id: frontPageId,
-						status: 'publish',
-						title: 'Home',
-					},
+					url: `${ homeUrl }/sample-page/`,
+					entityRecord: { status: 'publish', title: 'Home' },
 					type: 'page',
 					hasBinding: true,
 					isEntityAvailable: true,
+					isEntityHomepage: true,
 				} )
 			);
 
@@ -801,51 +783,7 @@ describe( 'useLinkPreview', () => {
 			] );
 		} );
 
-		it( 'should not show "Homepage" when the front page shows the latest posts', () => {
-			mockSite( {
-				home: homeUrl,
-				show_on_front: 'posts',
-				// A stale value left over from an earlier static front page.
-				page_on_front: frontPageId,
-			} );
-
-			const { result } = renderHook( () =>
-				useLinkPreview( {
-					url: `${ homeUrl }/?page_id=${ frontPageId }`,
-					entityRecord: {
-						id: frontPageId,
-						status: 'draft',
-						title: 'Old home',
-					},
-					type: 'page',
-					hasBinding: true,
-					isEntityAvailable: true,
-				} )
-			);
-
-			expect( result.current.badges ).toEqual( [
-				{ label: 'Page', intent: 'none' },
-				{ label: 'Draft', intent: 'low' },
-			] );
-		} );
-
-		it( 'should not show "Homepage" for a term whose ID matches the front page', () => {
-			const { result } = renderHook( () =>
-				useLinkPreview( {
-					url: `${ homeUrl }/?cat=${ frontPageId }`,
-					entityRecord: { id: frontPageId, name: 'News' },
-					type: 'category',
-					hasBinding: true,
-					isEntityAvailable: true,
-				} )
-			);
-
-			expect( result.current.badges ).toEqual( [
-				{ label: 'Category', intent: 'none' },
-			] );
-		} );
-
-		it( 'should still use the URL for a link that is not bound to an entity', () => {
+		it( 'should use the URL when isEntityHomepage is not given', () => {
 			const { result } = renderHook( () =>
 				useLinkPreview( {
 					url: '/',

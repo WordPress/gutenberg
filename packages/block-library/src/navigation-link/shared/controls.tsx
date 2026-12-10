@@ -81,11 +81,15 @@ export function Controls( {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	// Use the entity binding hook for UI state (help text, link preview, etc.)
-	const { hasUrlBinding, isBoundEntityAvailable, entityRecord } =
-		useEntityBinding( {
-			clientId,
-			attributes,
-		} );
+	const {
+		hasUrlBinding,
+		isBoundEntityAvailable,
+		entityRecord,
+		isEntityHomepage,
+	} = useEntityBinding( {
+		clientId,
+		attributes,
+	} );
 
 	const [ isInvalid, isDraft ] = useIsInvalidLink(
 		attributes.kind,
@@ -138,6 +142,7 @@ export function Controls( {
 		type: attributes.type,
 		hasBinding: hasUrlBinding,
 		isEntityAvailable: isBoundEntityAvailable,
+		isEntityHomepage,
 	} );
 
 	return (

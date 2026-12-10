@@ -196,6 +196,7 @@ export interface LinkUIProps {
 		entityRecord?: NavigationLinkEntityRecord | null;
 		hasBinding?: boolean;
 		isEntityAvailable?: boolean;
+		isEntityHomepage?: boolean;
 	};
 	clientId: string;
 	allowedBlockNames?: string[];

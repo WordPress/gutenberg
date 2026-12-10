@@ -99,7 +99,7 @@ export function useEntityBinding( {
 		hasUrlBinding && metadata?.bindings?.url?.source === expectedSource;
 
 	// Check if the bound entity is available (not deleted) and return the entity record.
-	const { isBoundEntityAvailable, entityRecord } = useSelect(
+	const { isBoundEntityAvailable, entityRecord, isFrontPage } = useSelect(
 		( select ) => {
 			// First check: metadata/binding must exist
 			if ( ! hasCorrectBinding || ! id ) {
@@ -138,9 +138,22 @@ export function useEntityBinding( {
 			// If resolution has finished and entityRecord is undefined, the entity was deleted.
 			// Return true if entity exists, false if deleted.
 			const isAvailable = hasResolved ? record !== undefined : true;
+
+			// A bound page is the homepage only when it is the static front
+			// page. Its URL can't tell: a draft's plain permalink, such as
+			// `/?page_id=123`, has the same path as the site root.
+			const site = getEntityRecord( 'root', '__unstableBase' ) as
+				{ show_on_front?: string; page_on_front?: number } | undefined;
+
 			return {
 				isBoundEntityAvailable: isAvailable,
 				entityRecord: record || null,
+				isFrontPage: record
+					? isPostType &&
+						type === 'page' &&
+						site?.show_on_front === 'page' &&
+						Number( record.id ) === site.page_on_front
+					: undefined,
 			};
 		},
 		[ kind, type, id, hasCorrectBinding, blockEditingMode ]
@@ -182,6 +195,7 @@ export function useEntityBinding( {
 		hasUrlBinding: hasCorrectBinding,
 		isBoundEntityAvailable,
 		entityRecord,
+		isEntityHomepage: isFrontPage,
 		clearBinding,
 		createBinding,
 	};

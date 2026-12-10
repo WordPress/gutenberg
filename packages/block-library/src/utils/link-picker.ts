@@ -283,7 +283,6 @@ export function computeBadges( {
  * expose `title` as a `{ raw, rendered }` object; terms use a plain `name`.
  */
 export interface LinkPreviewEntityRecord {
-	id?: number | string | null;
 	title?: string | { raw?: string; rendered?: string };
 	name?: string;
 	status?: string;
@@ -325,6 +324,7 @@ function getEntityTitle( entityRecord?: LinkPreviewEntityRecord | null ) {
  * @param options.entityRecord      Entity record
  * @param options.hasBinding        Whether link has entity binding
  * @param options.isEntityAvailable Whether bound entity exists
+ * @param options.isEntityHomepage  Whether bound entity is the front page (undefined: the URL decides)
  * @return Preview data object with title, url, image, and badges
  */
 export function useLinkPreview( {
@@ -333,12 +333,14 @@ export function useLinkPreview( {
 	type,
 	hasBinding,
 	isEntityAvailable,
+	isEntityHomepage,
 }: {
 	url?: string | null;
 	entityRecord?: LinkPreviewEntityRecord | null;
 	type?: string | null;
 	hasBinding?: boolean;
 	isEntityAvailable?: boolean;
+	isEntityHomepage?: boolean;
 } ) {
 	// Get the WordPress homepage URL from settings
 	const homeUrl = useSelect( ( select ) => {
@@ -347,23 +349,6 @@ export function useLinkPreview( {
 			'__unstableBase'
 		)?.home;
 	}, [] );
-
-	// The page set as the static front page, if there is one.
-	const frontPageId = useSelect( ( select ) => {
-		const site = select( coreDataStore ).getEntityRecord< {
-			show_on_front?: string;
-			page_on_front?: number;
-		} >( 'root', '__unstableBase' );
-		return site?.show_on_front === 'page' ? site.page_on_front : undefined;
-	}, [] );
-
-	// A link bound to an entity is the homepage only when that entity is the
-	// front page. Its URL can't tell: a draft's plain permalink, such as
-	// `/?page_id=123`, has the same path as the site root.
-	const isEntityHomepage =
-		hasBinding && entityRecord?.id
-			? type === 'page' && Number( entityRecord.id ) === frontPageId
-			: undefined;
 
 	const title = getEntityTitle( entityRecord );
 
