@@ -393,7 +393,7 @@ add_menu_page( 'Title', 'Menu', 'capability', 'my-admin-page', 'my_plugin_my_adm
 
 **Preloading REST API data:**
 
-Both page modes preload REST API responses via `rest_preload_api_request()` and expose a filter so you can append page- or route-specific paths:
+Routes can declare their own preloaded REST paths via a `preload.php` file in the route directory (see [Route preloading (`preload.php`)](#route-preloading-preloadphp)). For page-wide preloads or third-party extensions adding paths to routes they do not own, both page modes also expose a filter:
 
 - `{prefix}_{page_slug}_preload_paths` (full-page mode)
 - `{prefix}_{page_slug}_wp_admin_preload_paths` (WP-Admin mode)
@@ -536,6 +536,7 @@ routes/
     inspector.tsx   # Optional sidebar component
     canvas.tsx      # Optional custom canvas component
     route.tsx       # Optional lifecycle hooks (beforeLoad, loader, canvas, title)
+    preload.php     # Optional server-side REST preload paths
 ```
 
 ### Route Configuration
@@ -634,6 +635,50 @@ export const route = {
 		// Return the page title
 		return __( 'Settings', 'my-plugin' );
 	},
+};
+```
+
+### Route preloading (`preload.php`)
+
+To preload REST API responses on the server for a specific route, add a `preload.php` file to the route directory. It is copied to `build/routes/{route-name}/preload.php` and evaluated when the incoming `$_GET['p']` path matches the route.
+
+Return an array of REST paths (each a string for `GET` or a `[ path, method ]` tuple) for static routes:
+
+```php
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+return array(
+	'/wp/v2/entity-fields?kind=postType&name=attachment',
+	array( '/wp/v2/settings', 'OPTIONS' ),
+);
+```
+
+For routes with dynamic parameters, return a callable receiving `$params` (the raw URL-decoded path parameters, with trailing splat `$` under `'*'`). Validate or encode parameter values before interpolating them into REST paths:
+
+```php
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+return static function ( $params ) {
+	$post_type = isset( $params['type'] ) ? sanitize_key( $params['type'] ) : '';
+	if ( '' === $post_type || ! post_type_exists( $post_type ) ) {
+		return array();
+	}
+
+	return array(
+		add_query_arg(
+			array(
+				'kind' => 'postType',
+				'name' => $post_type,
+			),
+			'/wp/v2/entity-fields'
+		),
+	);
 };
 ```
 

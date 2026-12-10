@@ -48,7 +48,8 @@ function {{PREFIX}}_register_page_routes( $page_routes, $register_function_name 
 
 	foreach ( $page_routes as $route ) {
 		$content_handle = null;
-		$route_handle = null;
+		$route_handle   = null;
+		$preload_file   = null;
 
 		// Register content module if exists
 		if ( $route['has_content'] ) {
@@ -94,9 +95,17 @@ function {{PREFIX}}_register_page_routes( $page_routes, $register_function_name 
 			}
 		}
 
+		// Locate route preload file if exists
+		if ( ! empty( $route['has_preload'] ) ) {
+			$candidate_preload = __DIR__ . "/routes/{$route['name']}/preload.php";
+			if ( file_exists( $candidate_preload ) ) {
+				$preload_file = $candidate_preload;
+			}
+		}
+
 		// Register route with page
 		if ( function_exists( $register_function_name ) ) {
-			call_user_func( $register_function_name, $route['path'], $content_handle, $route_handle );
+			call_user_func( $register_function_name, $route['path'], $content_handle, $route_handle, $preload_file );
 		}
 	}
 }

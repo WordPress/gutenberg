@@ -85,6 +85,7 @@ const ROUTE_EXTENSIONS = [
  * @property {boolean}     hasInspector Whether inspector file exists.
  * @property {boolean}     hasCanvas    Whether canvas file exists.
  * @property {boolean}     hasStyle     Whether style file exists.
+ * @property {boolean}     hasPreload   Whether preload.php file exists.
  * @property {string|null} stage        Stage file name, extension included.
  * @property {string|null} inspector    Inspector file name, extension included.
  * @property {string|null} canvas       Canvas file name, extension included.
@@ -104,6 +105,7 @@ export function getRouteFiles( routeDirectory ) {
 		hasInspector: false,
 		hasCanvas: false,
 		hasStyle: false,
+		hasPreload: false,
 		stage: null,
 		inspector: null,
 		canvas: null,
@@ -132,6 +134,10 @@ export function getRouteFiles( routeDirectory ) {
 
 	if ( entries.includes( 'route.scss' ) ) {
 		files.hasStyle = true;
+	}
+
+	if ( entries.includes( 'preload.php' ) ) {
+		files.hasPreload = true;
 	}
 
 	return files;

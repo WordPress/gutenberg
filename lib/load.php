@@ -177,12 +177,6 @@ if ( gutenberg_is_experiment_enabled( 'gutenberg-extensible-site-editor' ) ) {
 	require __DIR__ . '/experimental/theme-preview/load.php';
 }
 
-if (
-	gutenberg_is_experiment_enabled( 'gutenberg-extensible-site-editor' ) ||
-	gutenberg_is_experiment_enabled( 'gutenberg-media-editor' )
-) {
-	require __DIR__ . '/experimental/route-entity-fields-preload.php';
-}
 if ( gutenberg_is_experiment_enabled( 'gutenberg-media-editor' ) ) {
 	require __DIR__ . '/experimental/media-editor/load.php';
 }

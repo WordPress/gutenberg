@@ -1080,12 +1080,14 @@ async function generateRoutesRegistry( routes, replacements ) {
 		.map( ( route ) => {
 			const hasRouteStr = route.hasRoute ? 'true' : 'false';
 			const hasContentStr = route.hasContent ? 'true' : 'false';
+			const hasPreloadStr = route.hasPreload ? 'true' : 'false';
 			return `\tarray(
 		'name'        => '${ route.name }',
 		'path'        => '${ route.path }',
 		'page'        => '${ route.page }',
 		'has_route'   => ${ hasRouteStr },
 		'has_content' => ${ hasContentStr },
+		'has_preload' => ${ hasPreloadStr },
 	)`;
 		} )
 		.join( ',\n' );
@@ -1659,6 +1661,14 @@ async function buildRoute( routeName, { noScriptDebug = false } = {} ) {
 	await mkdir( outputDir, { recursive: true } );
 
 	const files = getRouteFiles( routeDir );
+
+	// Copy preload.php if it exists
+	if ( files.hasPreload ) {
+		await copyFile(
+			path.join( routeDir, 'preload.php' ),
+			path.join( outputDir, 'preload.php' )
+		);
+	}
 
 	// Build route.js if it exists
 	if ( files.hasRoute ) {
@@ -2526,6 +2536,7 @@ async function buildAll( baseUrlExpression, { noScriptDebug = false } = {} ) {
 					routeFiles.hasStage ||
 					routeFiles.hasInspector ||
 					routeFiles.hasCanvas,
+				hasPreload: routeFiles.hasPreload,
 			};
 		} );
 	} );
