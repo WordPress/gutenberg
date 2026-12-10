@@ -1,7 +1,7 @@
 import { getBlockType } from '@wordpress/blocks';
 import { useSelect, useDispatch } from '@wordpress/data';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalVStack as VStack,
 	__experimentalTruncate as Truncate,
 	Flex,
@@ -130,7 +130,7 @@ function BlockQuickNavigationItem( {
 		! isNestedListView;
 
 	return (
-		<Button
+		<WCButton
 			__next40pxDefaultSize
 			className="block-editor-block-quick-navigation__item"
 			isPressed={ isSelected }
@@ -165,6 +165,6 @@ function BlockQuickNavigationItem( {
 					</FlexItem>
 				) }
 			</Flex>
-		</Button>
+		</WCButton>
 	);
 }

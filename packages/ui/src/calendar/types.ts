@@ -3,64 +3,16 @@ import type * as React from 'react';
 import type { ComponentProps } from '../utils/types';
 
 /**
- * Represents the modifiers that match a specific day in the calendar.
- * @example
- *   const modifiers: Modifiers = {
- *   today: false, // the day is not today
- *   selected: true, // the day is selected
- *   disabled: false, // the day is not disabled
- *   outside: false, // the day is not outside the month
- *   focused: false, // the day is not focused
- *
- *   weekend: false // custom modifier example for matching a weekend
- *   booked: true // custom modifier example for matching a booked day
- *   available: false // custom modifier example for matching an available day
- *   };
+ * The modifiers of a day, keyed by name. A value is `true` when the modifier
+ * matches the day. Names include `selected`, `disabled`, `today`, `outside`,
+ * `focused` and `hidden`. In `RangeCalendar`, they also include `range_start`,
+ * `range_middle` and `range_end`.
  */
 export type Modifiers = Record< string, boolean >;
 
 /**
- * A value or a function that matches a specific day.
- * @example
- *   // will always match the day
- *   const booleanMatcher: Matcher = true;
- *
- *   // will match the today's date
- *   const dateMatcher: Matcher = new Date();
- *
- *   // will match the days in the array
- *   const arrayMatcher: Matcher = [
- *     new Date(2019, 1, 2),
- *     new Date(2019, 1, 4)
- *   ];
- *
- *   // will match days after the 2nd of February 2019
- *   const afterMatcher: DateAfter = { after: new Date(2019, 1, 2) };
- *
- *   // will match days before the 2nd of February 2019 }
- *   const beforeMatcher: DateBefore = { before: new Date(2019, 1, 2) };
- *
- *   // will match Sundays
- *   const dayOfWeekMatcher: DayOfWeek = {
- *     dayOfWeek: 0
- *   };
- *
- *   // will match the included days, except the two dates
- *   const intervalMatcher: DateInterval = {
- *     after: new Date(2019, 1, 2),
- *     before: new Date(2019, 1, 5)
- *   };
- *
- *   // will match the included days, including the two dates
- *   const rangeMatcher: DateRange = {
- *     from: new Date(2019, 1, 2),
- *     to: new Date(2019, 1, 5)
- *   };
- *
- *   // will match when the function return true
- *   const functionMatcher: Matcher = (day: Date) => {
- *     return day.getMonth() === 2; // match when month is March
- *   };
+ * A value or a function that matches a specific day. The "Disabling Days"
+ * section of the Calendar usage guidelines in Storybook shows every shape.
  */
 type Matcher =
 	| boolean
@@ -74,18 +26,12 @@ type Matcher =
 	| DayOfWeek;
 /**
  * Match a day falling after the specified date, with the date not included.
- * @example
- *   // Match days after the 2nd of February 2019
- *   const matcher: DateAfter = { after: new Date(2019, 1, 2) };
  */
 type DateAfter = {
 	after: Date;
 };
 /**
  * Match a day falling before the specified date, with the date not included.
- * @example
- *   // Match days before the 2nd of February 2019
- *   const matcher: DateBefore = { before: new Date(2019, 1, 2) };
  */
 type DateBefore = {
 	before: Date;
@@ -93,12 +39,6 @@ type DateBefore = {
 /**
  * An interval of dates. Differently from `DateRange`, the range ends here
  * are not included.
- * @example
- *   // Match the days between the 2nd and the 5th of February 2019
- *   const matcher: DateInterval = {
- *     after: new Date(2019, 1, 2),
- *     before: new Date(2019, 1, 5)
- *   };
  */
 type DateInterval = {
 	before: Date;
@@ -107,12 +47,6 @@ type DateInterval = {
 /**
  * A range of dates. The range can be open. Differently from
  * `DateInterval`, the range ends here are included.
- * @example
- *   // Match the days between the 2nd and the 5th of February 2019
- *   const matcher: DateRange = {
- *     from: new Date(2019, 1, 2),
- *     to: new Date(2019, 1, 5)
- *   };
  */
 export type DateRange = {
 	from: Date | undefined;
@@ -121,11 +55,6 @@ export type DateRange = {
 /**
  * Match dates being one of the specified days of the week (`0-6`, where `0` is
  * Sunday).
- * @example
- *   // Match Sundays
- *   const matcher: DayOfWeek = { dayOfWeek: 0 };
- *   // Match weekends
- *   const matcher: DayOfWeek = { dayOfWeek: [0, 6] };
  */
 type DayOfWeek = {
 	dayOfWeek: number | number[];
@@ -133,16 +62,6 @@ type DayOfWeek = {
 
 /**
  * Shared handler type for `onValueChange` callbacks.
- * @example
- *   const handleValueChange: OnValueChangeHandler<Date | null> = (
- *     value,
- *     triggerDate,
- *     modifiers,
- *     e
- *   ) => {
- *     console.log( "Value:", value );
- *     console.log( "Triggered by:", triggerDate );
- *   };
  * @template T - The value type.
  * @callback OnValueChangeHandler
  * @param {T}                                      value       - The new value after the event.
@@ -320,23 +239,6 @@ export interface BaseProps extends Omit<
 	 * When working with time zones, use the `TZDate` object from the
 	 * [`@date-fns/tz`](https://www.npmjs.com/package/@date-fns/tz) package
 	 * instead of the native `Date` object.
-	 * @example
-	 *   import { TZDate } from "@date-fns/tz";
-	 *   import { Calendar } from "@wordpress/ui";
-	 *
-	 *   export function WithTimeZone() {
-	 *     const timeZone = "America/New_York";
-	 *     const [ value, setValue ] = useState< Date | null >(
-	 *       new TZDate( 2024, 12, 10, timeZone ) // Use `TZDate` instead of `Date`
-	 *     );
-	 *     return (
-	 *       <Calendar
-	 *         timeZone={ timeZone }
-	 *         value={ value }
-	 *         onValueChange={ setValue }
-	 *     />
-	 *   );
-	 * }
 	 */
 	timeZone?: string;
 }

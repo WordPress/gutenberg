@@ -1,3 +1,4 @@
+@use "@wordpress/base-styles/variables" as *;
 @use "@wordpress/base-styles/z-index" as *;
 
 .block-editor-grid-visualizer__drop-preview-container {
@@ -12,4 +13,10 @@
 .block-editor-grid-visualizer__drop-preview {
 	background: var(--wp-admin-theme-color);
 	opacity: 0.2;
+}
+
+// Where the landing cells cover another block. Overlap is allowed, so this is
+// a warning tint rather than an error.
+.block-editor-grid-visualizer__drop-overlap {
+	background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--wp-admin-theme-color) 35%, transparent) 0 $grid-unit-05, transparent $grid-unit-05 $grid-unit-10);
 }
