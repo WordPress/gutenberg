@@ -22,8 +22,8 @@ test.describe( 'Post Featured Image', () => {
 
 	test.describe( 'first image fallback', () => {
 		const FIRST_IMAGE = 'https://example.org/first-image-in-content.jpg';
-		const loop = ( innerBlocks, postType = 'post' ) =>
-			`<!-- wp:query {"query":{"perPage":1,"postType":"${ postType }","inherit":false}} --><div class="wp-block-query"><!-- wp:post-template -->${ innerBlocks }<!-- /wp:post-template --></div><!-- /wp:query -->`;
+		const loop = ( innerBlocks ) =>
+			`<!-- wp:query {"query":{"perPage":1,"postType":"post","inherit":false}} --><div class="wp-block-query"><!-- wp:post-template -->${ innerBlocks }<!-- /wp:post-template --></div><!-- /wp:query -->`;
 
 		test.beforeAll( async ( { requestUtils } ) => {
 			await requestUtils.createPost( {
@@ -37,44 +37,42 @@ test.describe( 'Post Featured Image', () => {
 			await requestUtils.deleteAllPosts();
 		} );
 
-		test( 'is offered only in a Query Loop that does not show the post content', async ( {
+		test( 'is offered in a Query Loop and not outside one', async ( {
 			editor,
 			page,
 		} ) => {
 			await editor.setContent(
-				loop( '<!-- wp:post-featured-image /-->' ) +
+				'<!-- wp:post-featured-image /-->' +
 					loop(
 						'<!-- wp:post-featured-image /--><!-- wp:post-content /-->'
-					) +
-					loop(
-						'<!-- wp:post-featured-image /-->' +
-							loop( '<!-- wp:post-content /-->', 'page' )
 					)
 			);
 			await editor.openDocumentSettingsSidebar();
-			const featuredImages = editor.canvas.getByRole( 'document', {
-				name: 'Block: Featured Image',
-			} );
+			const featuredImage = { name: 'Block: Featured Image' };
+			const outsideLoop = editor.canvas
+				.getByRole( 'document', featuredImage )
+				.first();
+			const inLoop = editor.canvas
+				.getByRole( 'document', { name: 'Block: Query Loop' } )
+				.getByRole( 'document', featuredImage );
 			const toggle = page
 				.getByRole( 'region', { name: 'Editor settings' } )
 				.getByRole( 'checkbox', { name: 'Feature the first image' } );
+			const fallbackImage = editor.canvas
+				.locator(
+					`.wp-block-post-featured-image img[src="${ FIRST_IMAGE }"]`
+				)
+				.filter( { visible: true } );
 
-			await featuredImages.first().click();
+			await inLoop.click();
 			await toggle.click();
-			await expect(
-				editor.canvas
-					.locator(
-						`.wp-block-post-featured-image img[src="${ FIRST_IMAGE }"]`
-					)
-					.filter( { visible: true } )
-			).toHaveCount( 1 );
-
-			await featuredImages.nth( 1 ).click();
-			await expect( toggle ).toHaveCount( 0 );
-
-			// Post Content in a nested loop shows other posts.
-			await featuredImages.nth( 2 ).click();
+			await expect( fallbackImage ).toHaveCount( 1 );
+			await toggle.click();
+			await expect( fallbackImage ).toHaveCount( 0 );
 			await expect( toggle ).toHaveCount( 1 );
+
+			await outsideLoop.click();
+			await expect( toggle ).toHaveCount( 0 );
 		} );
 	} );
 } );

@@ -110,40 +110,11 @@ export default function PostFeaturedImageEdit( {
 		linkTarget,
 		useFirstImageFromPost,
 	} = attributes;
-	const loopShowsPostContent = useSelect(
-		( select ) => {
-			const {
-				getBlockParentsByBlockName,
-				getClientIdsOfDescendants,
-				getBlockName,
-			} = select( blockEditorStore );
-			const [ postTemplateId ] = getBlockParentsByBlockName(
-				clientId,
-				'core/post-template',
-				true
-			);
-			return (
-				!! postTemplateId &&
-				getClientIdsOfDescendants( postTemplateId ).some(
-					( id ) =>
-						getBlockName( id ) === 'core/post-content' &&
-						// A nested loop's Post Content shows other posts.
-						getBlockParentsByBlockName(
-							id,
-							'core/post-template',
-							true
-						)[ 0 ] === postTemplateId
-				)
-			);
-		},
-		[ clientId ]
-	);
-	// Offer the first image fallback only where the post content isn't on the
-	// page, since the fallback would show that image twice. Keep it while it is
-	// on, so it can be turned off.
+	// Outside a Query Loop the post content is usually on the page, so the
+	// fallback would show that image twice. Keep the toggle while it is on, so
+	// it can be turned off.
 	const canUseFirstImageFromPost =
-		( isDescendentOfQueryLoop && ! loopShowsPostContent ) ||
-		!! useFirstImageFromPost;
+		isDescendentOfQueryLoop || !! useFirstImageFromPost;
 	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >();
 
 	const [ storedFeaturedImage, setFeaturedImage ] = useEntityProp< number >(
