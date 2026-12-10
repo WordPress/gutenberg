@@ -10611,6 +10611,59 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that a feature selector prefixed with the block's own root class is
+	 * scoped to the custom state's element, not to a descendant of it.
+	 *
+	 * Core blocks prefix their feature selectors with their root class, e.g.
+	 * `.wp-block-navigation-link > .wp-block-navigation-item__content` as
+	 * proposed for Navigation Link in #83457. The custom state's selector
+	 * already matches the block's root element (the `<li>` carries both
+	 * `wp-block-navigation-link` and `current-menu-item`), so nesting the full
+	 * feature selector under it produces a selector that requires a second
+	 * Navigation Link inside the current one, and never matches the current
+	 * item's own link.
+	 */
+	public function test_block_custom_states_scope_root_prefixed_feature_selectors() {
+		$block_type         = WP_Block_Type_Registry::get_instance()->get_registered( 'core/navigation-link' );
+		$original_selectors = $block_type->selectors;
+
+		$block_type->selectors = array_merge(
+			$original_selectors,
+			array(
+				'color' => array(
+					'background' => '.wp-block-navigation-link > .wp-block-navigation-item__content',
+				),
+			)
+		);
+		$this->reset_blocks_metadata();
+
+		try {
+			$theme_json = new WP_Theme_JSON_Gutenberg(
+				array(
+					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'styles'  => array(
+						'blocks' => array(
+							'core/navigation-link' => array(
+								'-current' => array(
+									'color' => array(
+										'background' => 'red',
+									),
+								),
+							),
+						),
+					),
+				)
+			);
+
+			$expected = ':root :where(.wp-block-navigation .current-menu-item > .wp-block-navigation-item__content){background-color: red;}';
+			$this->assertSameCSS( $expected, $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) ) );
+		} finally {
+			$block_type->selectors = $original_selectors;
+			$this->reset_blocks_metadata();
+		}
+	}
+
+	/**
 	 * Test that non-whitelisted custom states are ignored, and that custom states
 	 * are ignored on blocks that do not declare support for them.
 	 */
