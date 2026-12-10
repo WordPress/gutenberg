@@ -18,6 +18,7 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 | `theme` | `string` | — | — |
 | `tagName` | `string` | — | — |
 | `area` | `string` | — | — |
+| `content` | `object` | — | — |
 
 ## Supports
 
