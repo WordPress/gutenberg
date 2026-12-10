@@ -8,9 +8,6 @@
 		"selector-class-pattern": {
 			"count": 2
 		},
-		"logical-css/require-logical-keywords": {
-			"count": 1
-		},
 		"logical-css/require-logical-properties": {
 			"count": 9
 		}
@@ -323,7 +320,7 @@
 	},
 	"packages/block-library/src/image/style.scss": {
 		"logical-css/require-logical-keywords": {
-			"count": 3
+			"count": 2
 		},
 		"logical-css/require-logical-properties": {
 			"count": 12
@@ -852,7 +849,7 @@
 	},
 	"packages/block-editor/src/components/block-lock/style.scss": {
 		"logical-css/require-logical-properties": {
-			"count": 5
+			"count": 4
 		}
 	},
 	"packages/block-editor/src/components/block-manager/style.scss": {
