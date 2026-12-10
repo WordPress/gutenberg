@@ -59,13 +59,11 @@
 		}
 
 		/*
-		 * Two rows: the label, and the description under it. The other
-		 * parts span both rows and center in them. In a narrow row, the
-		 * meta and the actions move to the third and fourth rows, under
-		 * the description. Rows that no part fills take no height.
-		 *
-		 * No column gap: an absent part would otherwise leave the space of
-		 * the track it did not fill. The parts carry their own spacing.
+		 * Three columns: the visual, the flow, and the chevron. The flow
+		 * holds the text (the label and the description) and the end (the
+		 * meta and the actions), and wraps the end under the label when the
+		 * two do not fit on one line. The row component places the parts in
+		 * these blocks.
 		 */
 		.row {
 			/* The radius of a corner that sits inside the border of a frame. */
@@ -77,24 +75,13 @@
 			--_wp-ui-item-radius-block-start: 0;
 			--_wp-ui-item-radius-block-end: 0;
 
-			/* The parts query the width of the row, to stack in a narrow row. */
-			container-type: inline-size;
 			position: relative;
 			/* Keeps the stacking of `.actions` above `.surface` inside the row. */
 			isolation: isolate;
 			display: grid;
-			/*
-			 * The meta takes at most a quarter of the row, so that a long
-			 * value wraps and leaves room for the label and the actions. In
-			 * a narrow row it can take up to 10ch, so that a short value,
-			 * such as a badge or a color, stays on one line.
-			 */
-			grid-template-columns: auto minmax(0, 1fr) fit-content(max(25%, 10ch)) auto auto;
-			/*
-			 * The first two rows share the minimum height. A label without a
-			 * description spans both, so it centers in it.
-			 */
-			grid-template-rows: repeat(2, minmax(calc(var(--_wp-ui-item-control-size) / 2), auto)) auto auto;
+			grid-template-columns: auto minmax(0, 1fr) auto;
+			/* A row with only a label is as tall as a control of its density. */
+			grid-template-rows: minmax(var(--_wp-ui-item-control-size), auto);
 			align-items: center;
 			padding-block: var(--_wp-ui-item-padding-block);
 			padding-inline: var(--_wp-ui-item-padding-inline);
@@ -167,7 +154,9 @@
 		}
 
 		.is-activatable,
-		.is-activatable > :is(.visual, .label, .description, .meta, .chevron) {
+		.is-activatable > :is(.visual, .chevron),
+		.is-activatable > .flow > .text > :is(.label, .description),
+		.is-activatable > .flow > .end > .meta {
 			@media not (prefers-reduced-motion) {
 				transition-property: background-color, color;
 				transition-duration: var(--wpds-motion-duration-sm);
@@ -180,7 +169,7 @@
 		 * opens is open. It drops its tint while a control in `.actions` is
 		 * hovered, so that the hover style of that control stays visible.
 		 */
-		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))),
+		.is-activatable:hover:not(:has(> .flow > .end > .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))),
 		.is-activatable:has(> .surface[data-popup-open]) {
 			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
 
@@ -221,7 +210,6 @@
 			--_gcd-span-display: inline-flex;
 
 			grid-column: 1;
-			grid-row: 1 / span 2;
 			display: inline-flex;
 			/* The value that the span defense gives it in an admin tree item. */
 			line-height: 1;
@@ -230,20 +218,25 @@
 			color: var(--wpds-color-foreground-content-neutral-weak);
 		}
 
+		/*
+		 * A block, and not the inline span of `Text`, so that the wrapping
+		 * of `Text`, which avoids a last line of one word, applies.
+		 */
 		.label {
+			--_gcd-span-display: block;
 			--_gcd-span-font-family: var(--_wp-ui-text-font-family);
 			--_gcd-span-font-size: var(--_wp-ui-text-font-size);
 			--_gcd-span-line-height: var(--_wp-ui-text-line-height);
 
-			grid-column: 2;
-			grid-row: 1;
+			display: block;
 		}
 
 		/*
 		 * The label and the meta of a link or button row are visible text
 		 * of a control.
 		 */
-		.is-activatable > :is(.label, .meta) {
+		.is-activatable > .flow > .text > .label,
+		.is-activatable > .flow > .end > .meta {
 			color: var(--wpds-color-foreground-interactive-neutral);
 		}
 
@@ -251,18 +244,23 @@
 		 * The other parts of a link or button row darken with the hover
 		 * tint, so the description keeps its contrast.
 		 */
-		.is-activatable > :is(.visual, .description, .chevron) {
+		.is-activatable > :is(.visual, .chevron),
+		.is-activatable > .flow > .text > .description {
 			color: var(--wpds-color-foreground-interactive-neutral-weak);
 		}
 
-		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.visual, .description, .chevron),
-		.is-activatable:has(> .surface[data-popup-open]) > :is(.visual, .description, .chevron) {
+		.is-activatable:hover:not(:has(> .flow > .end > .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.visual, .chevron),
+		.is-activatable:hover:not(:has(> .flow > .end > .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > .flow > .text > .description,
+		.is-activatable:has(> .surface[data-popup-open]) > :is(.visual, .chevron),
+		.is-activatable:has(> .surface[data-popup-open]) > .flow > .text > .description {
 			color: var(--wpds-color-foreground-interactive-neutral-weak-active);
 		}
 
 		/* Not in forced colors, where the label of a link keeps `LinkText`. */
-		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.label, .meta),
-		.is-activatable:has(> .surface[data-popup-open]) > :is(.label, .meta) {
+		.is-activatable:hover:not(:has(> .flow > .end > .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > .flow > .text > .label,
+		.is-activatable:hover:not(:has(> .flow > .end > .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > .flow > .end > .meta,
+		.is-activatable:has(> .surface[data-popup-open]) > .flow > .text > .label,
+		.is-activatable:has(> .surface[data-popup-open]) > .flow > .end > .meta {
 			@media not (forced-colors: active) {
 				color: var(--wpds-color-foreground-interactive-neutral-active);
 			}
@@ -272,13 +270,15 @@
 		 * The label of a link row is not inside the link, so forced colors
 		 * would otherwise give it the ordinary text color.
 		 */
-		.row:has(> .surface:any-link) > .label {
+		.row:has(> .surface:any-link) > .flow > .text > .label {
 			@media (forced-colors: active) {
 				color: LinkText;
 			}
 		}
 
-		.row:has(> .surface:is([data-disabled], :disabled)) > :is(.visual, .label, .description, .meta, .chevron) {
+		.row:has(> .surface:is([data-disabled], :disabled)) > :is(.visual, .chevron),
+		.row:has(> .surface:is([data-disabled], :disabled)) > .flow > .text > :is(.label, .description),
+		.row:has(> .surface:is([data-disabled], :disabled)) > .flow > .end > .meta {
 			color: var(--wpds-color-foreground-interactive-neutral-disabled);
 
 			/*
@@ -291,48 +291,60 @@
 		}
 
 		/*
-		 * Without a description the label takes both rows, as the parts
-		 * around it do, so that it centers against a taller part.
+		 * The text claims the width of its label, so the end stays beside
+		 * the label while the label fits on one line next to it. A label
+		 * longer than 20ch claims only 20ch, and wraps beside the end. In
+		 * browsers without `calc-size()`, a long label claims its full
+		 * width, and the end moves under it.
 		 */
-		.row:not(:has(> .description)) > .label {
-			grid-row: 1 / span 2;
+		.text {
+			flex: 1 1 auto;
+			min-width: 0;
+			/* The `ch` of the cap is that of the label. */
+			font-size: var(--wpds-typography-font-size-md);
+			width: calc-size(max-content, min(size, 20ch));
 		}
 
 		/*
-		 * A taller part splits its extra height between the two grid rows.
-		 * The label and the description hug the line between the rows, so
-		 * they stay together and center as one block.
-		 */
-		.row:has(> .description) > .label {
-			align-self: end;
-		}
-
-		/*
-		 * Padding, not a row gap or a margin. A row gap would push a label
-		 * without a description off center, and `Text` and the paragraph
-		 * defense both reset margins.
+		 * The description claims no width, so it never moves the end: it
+		 * wraps to the width that the label leaves. A block, so that the
+		 * wrapping of `Text` applies. Padding, not a margin: `Text` and the
+		 * paragraph defense both reset margins.
 		 */
 		.description {
-			grid-column: 2;
-			grid-row: 2;
-			align-self: start;
+			display: block;
+			contain: inline-size;
 			padding-block-start: var(--wpds-dimension-gap-xs);
 			color: var(--wpds-color-foreground-content-neutral-weak);
 		}
 
-		.meta {
-			grid-column: 3;
-			grid-row: 1 / span 2;
+		.flow {
+			grid-column: 2;
 			display: flex;
 			flex-wrap: wrap;
 			align-items: center;
-			justify-content: flex-end;
+			gap: var(--wpds-dimension-gap-sm) var(--_wp-ui-item-gap);
+			min-width: 0;
+		}
+
+		/*
+		 * The meta and the actions, kept together: beside the text, or on
+		 * their own line under the label. The actions move under the meta
+		 * only when the two do not fit on one line.
+		 */
+		.end {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--wpds-dimension-gap-sm) var(--_wp-ui-item-gap);
+			min-width: 0;
+		}
+
+		.meta {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
 			gap: var(--wpds-dimension-gap-xs);
-			/*
-			 * Padding and not a margin: the meta is a `Text`, which resets
-			 * its margin in the same layer.
-			 */
-			padding-inline-start: var(--_wp-ui-item-gap);
 		}
 
 		.chevron {
@@ -341,9 +353,7 @@
 			 * leave alone by default.
 			 */
 			forced-color-adjust: auto;
-			grid-column: 5;
-			/* Every row, so that it stays centered when the row stacks. */
-			grid-row: 1 / -1;
+			grid-column: 3;
 			margin-inline-start: var(--_wp-ui-item-gap);
 			color: var(--wpds-color-foreground-content-neutral-weak);
 		}
@@ -353,70 +363,20 @@
 			transform: scaleX(-1);
 		}
 
-		/*
-		 * Above the link or button of the row, so each control keeps its
-		 * target. Before the chevron, which stays at the end of the row.
-		 */
+		/* Above the link or button of the row, so each control keeps its target. */
 		.actions {
 			position: relative;
 			z-index: 2;
-			grid-column: 4;
-			grid-row: 1 / span 2;
 			display: flex;
+			flex-wrap: wrap;
 			align-items: center;
 			gap: var(--wpds-dimension-gap-sm);
-			margin-inline-start: var(--_wp-ui-item-gap);
 			/* The space between the controls belongs to the row. */
 			pointer-events: none;
 		}
 
 		.actions > * {
 			pointer-events: auto;
-		}
-
-		/*
-		 * A narrow row moves the meta and the actions under the label, so
-		 * the label keeps the width of the row. The width counts inside
-		 * the padding of the row. Compact rows stack at a smaller width,
-		 * so that rows in the block inspector stay on one line.
-		 *
-		 * Container queries do not accept custom properties. 320px matches
-		 * `--wpds-dimension-surface-width-sm`.
-		 */
-		@container (width < 320px) {
-			:is(.is-default > .listitem > .row, .row.is-default) > .meta {
-				grid-column: 2;
-				grid-row: 3;
-				justify-content: flex-start;
-				padding-inline-start: 0;
-				padding-block-start: var(--wpds-dimension-gap-sm);
-			}
-
-			:is(.is-default > .listitem > .row, .row.is-default) > .actions {
-				grid-column: 2;
-				grid-row: 4;
-				flex-wrap: wrap;
-				margin-inline-start: 0;
-				margin-block-start: var(--wpds-dimension-gap-sm);
-			}
-		}
-
-		@container (width < 200px) {
-			:is(.is-compact > .listitem > .row, .row.is-compact) > .meta {
-				grid-column: 2;
-				grid-row: 3;
-				justify-content: flex-start;
-				padding-inline-start: 0;
-				padding-block-start: var(--wpds-dimension-gap-sm);
-			}
-
-			:is(.is-compact > .listitem > .row, .row.is-compact) > .actions {
-				grid-column: 2;
-				grid-row: 4;
-				flex-wrap: wrap;
-				margin-inline-start: 0;
-				margin-block-start: var(--wpds-dimension-gap-sm);
-			}
 		}
 	}
 

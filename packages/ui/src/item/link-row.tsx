@@ -104,7 +104,7 @@ export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 						}
 					</span>
 				) }
-				{ children }
+				{ row.layout( children ) }
 				<Icon
 					icon={ opensInNewTab ? arrowUpRight : chevronRight }
 					className={ styles.chevron }

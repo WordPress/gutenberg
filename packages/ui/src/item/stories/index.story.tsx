@@ -318,9 +318,10 @@ export const WithOverflowMenu: Story = {
 };
 
 /**
- * In a narrow row, the meta and the actions move under the label, so the
- * label keeps the width of the row. A link row keeps its chevron, or its
- * new-tab arrow, at the end.
+ * When the meta and the actions do not fit beside the label, they move under
+ * it together, on one line. A small action, such as an icon button, stays
+ * beside the label. A link row keeps its chevron, or its new-tab arrow, at
+ * the end.
  */
 export const NarrowRows: Story = {
 	decorators: [
