@@ -45,7 +45,7 @@ const NPM_RELEASE_PREPARED_REF_PREFIX = 'refs/npm-release';
  * rejected with "Timed out validating the rule." Pushing the commit to a
  * long-lived staging branch first sends it in a single, ordinary branch push.
  */
-const NPM_RELEASE_STAGING_BRANCH_PREFIX = 'npm-releases';
+const NPM_RELEASE_STAGING_BRANCH_PREFIX = 'publish-npm-packages';
 
 class NpmReleaseVerificationPendingError extends Error {}
 
@@ -980,13 +980,10 @@ function getNpmReleasePreparedRefs( npmReleaseBranch ) {
  *
  * @param {string} npmReleaseBranch Npm release branch, e.g. `wp/7.1`.
  *
- * @return {string} Staging branch name, e.g. `npm-releases/wp-7.1`.
+ * @return {string} Staging branch name, e.g. `publish-npm-packages/wp/7.1`.
  */
 function getNpmReleaseStagingBranch( npmReleaseBranch ) {
-	return `${ NPM_RELEASE_STAGING_BRANCH_PREFIX }/${ npmReleaseBranch.replace(
-		/\//g,
-		'-'
-	) }`;
+	return `${ NPM_RELEASE_STAGING_BRANCH_PREFIX }/${ npmReleaseBranch }`;
 }
 
 /**
@@ -1010,7 +1007,7 @@ function getNpmReleasePreparedStateRecoveryInstructions( npmReleaseBranch ) {
  * success.
  *
  * WordPress `X.Y` releases first force-push the commit to the
- * `npm-releases/wp-X.Y` staging branch, the only ref this writes outside
+ * `publish-npm-packages/wp/X.Y` staging branch, the only ref this writes outside
  * `refs/npm-release`.
  *
  * @param {Object}   options                         Options.

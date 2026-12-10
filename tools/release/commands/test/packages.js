@@ -2012,7 +2012,7 @@ describe( 'prepared release refs', () => {
 
 	it( 'names the staging branch after the WordPress release branch', () => {
 		expect( getNpmReleaseStagingBranch( 'wp/7.1' ) ).toBe(
-			'npm-releases/wp-7.1'
+			'publish-npm-packages/wp/7.1'
 		);
 	} );
 
@@ -2037,7 +2037,7 @@ describe( 'prepared release refs', () => {
 			'--no-follow-tags',
 			'--force',
 			'origin',
-			'publish-sha:refs/heads/npm-releases/wp-7.1'
+			'publish-sha:refs/heads/publish-npm-packages/wp/7.1'
 		);
 		expect( git.raw ).toHaveBeenNthCalledWith(
 			2,
@@ -2113,7 +2113,9 @@ describe( 'prepared release refs', () => {
 			);
 
 			await expect(
-				fixture.remote.revparse( 'refs/heads/npm-releases/wp-7.1' )
+				fixture.remote.revparse(
+					'refs/heads/publish-npm-packages/wp/7.1'
+				)
 			).resolves.toBe( publishCommit );
 			await expect(
 				fixture.remote.raw(
