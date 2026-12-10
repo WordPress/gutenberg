@@ -154,6 +154,17 @@ describe( 'getHeicUnsupportedMessage', () => {
 		expect( message ).not.toContain( 'Linux' );
 	} );
 
+	it( 'does not name Safari for another browser whose user agent string includes "Safari"', () => {
+		// DuckDuckGo on macOS.
+		mockNavigator(
+			'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15 Ddg/26.0'
+		);
+
+		expect( getHeicUnsupportedMessage() ).toBe(
+			"This browser can't read HEIC photos, so we couldn't convert this one. Safari or Chrome usually can, or you can upload a JPEG instead."
+		);
+	} );
+
 	it( 'uses a generic phrase when the browser cannot be identified', () => {
 		mockNavigator( 'Some unknown agent' );
 

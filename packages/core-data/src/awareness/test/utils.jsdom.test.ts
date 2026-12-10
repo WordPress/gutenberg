@@ -229,6 +229,37 @@ describe( 'Awareness Utils', () => {
 			expect( collaboratorInfo.browserType ).toBe( 'Safari' );
 		} );
 
+		test( 'should detect Chrome on iOS, which includes "Safari" in its user agent string', () => {
+			mockUserAgent(
+				'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0.7499.92 Mobile/15E148 Safari/604.1'
+			);
+			const user = createMockUser();
+			const collaboratorInfo = generateCollaboratorInfo( user, 9 );
+
+			expect( collaboratorInfo.browserType ).toBe( 'Chrome' );
+		} );
+
+		test( 'should detect Firefox on iOS, which includes "Safari" in its user agent string', () => {
+			mockUserAgent(
+				'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/146.0 Mobile/15E148 Safari/604.1'
+			);
+			const user = createMockUser();
+			const collaboratorInfo = generateCollaboratorInfo( user, 9 );
+
+			expect( collaboratorInfo.browserType ).toBe( 'Firefox' );
+		} );
+
+		test( 'should not report another browser as Safari because its user agent string includes "Safari"', () => {
+			// DuckDuckGo on iOS.
+			mockUserAgent(
+				'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1 Ddg/26.0'
+			);
+			const user = createMockUser();
+			const collaboratorInfo = generateCollaboratorInfo( user, 9 );
+
+			expect( collaboratorInfo.browserType ).toBe( 'Unknown' );
+		} );
+
 		test( 'should detect Internet Explorer browser (MSIE)', () => {
 			mockUserAgent(
 				'Mozilla/5.0 (Windows NT 6.1; WOW64; Trident/7.0; SLCC2; .NET CLR 2.0.50727; MSIE 10.0; rv:11.0) like Gecko'

@@ -11,6 +11,10 @@ import { addFilter } from '@wordpress/hooks';
 import { useMemo, useEffect } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import {
+	privateApis as domPrivateApis,
+	type DOMPrivateApis,
+} from '@wordpress/dom';
+import {
 	getBlockSelector,
 	privateApis as globalStylesEnginePrivateApis,
 } from '@wordpress/global-styles-engine';
@@ -54,11 +58,7 @@ const EMPTY_ARRAY: never[] = [];
 // are changed. This browser check is later used to force a re-render of the block
 // element to ensure the duotone filter is updated. The check is included at the
 // root of this file as it only needs to be run once per page load.
-const isSafari =
-	window?.navigator.userAgent &&
-	window.navigator.userAgent.includes( 'Safari' ) &&
-	! window.navigator.userAgent.includes( 'Chrome' ) &&
-	! window.navigator.userAgent.includes( 'Chromium' );
+const isSafari = unlock< DOMPrivateApis >( domPrivateApis ).isSafari();
 
 extend( [ namesPlugin ] );
 

@@ -1,4 +1,11 @@
+import {
+	privateApis as domPrivateApis,
+	type DOMPrivateApis,
+} from '@wordpress/dom';
 import { __, sprintf } from '@wordpress/i18n';
+import { unlock } from './lock-unlock';
+
+const { isSafari } = unlock< DOMPrivateApis >( domPrivateApis );
 
 /**
  * Browser families that matter for HEIC decoding.
@@ -62,7 +69,7 @@ function detectBrowserFamily(): BrowserFamily {
 		return 'chromium';
 	}
 
-	if ( /Safari/i.test( userAgent ) ) {
+	if ( isSafari() ) {
 		return 'safari';
 	}
 

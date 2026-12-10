@@ -1,4 +1,11 @@
+import {
+	privateApis as domPrivateApis,
+	type DOMPrivateApis,
+} from '@wordpress/dom';
+import { unlock } from '../lock-unlock';
 import type { CollaboratorInfo } from './types';
+
+const { isSafari } = unlock< DOMPrivateApis >( domPrivateApis );
 
 /**
  * Get the browser name from the user agent.
@@ -8,19 +15,18 @@ function getBrowserName(): string {
 	const userAgent = window.navigator.userAgent;
 	let browserName = 'Unknown';
 
-	if ( userAgent.includes( 'Firefox' ) ) {
+	// Firefox and Chrome go by `FxiOS` and `CriOS` on iOS, where their user
+	// agent strings are otherwise the same as Safari's.
+	if ( userAgent.includes( 'Firefox' ) || userAgent.includes( 'FxiOS' ) ) {
 		browserName = 'Firefox';
 	} else if ( userAgent.includes( 'Edg' ) ) {
 		browserName = 'Microsoft Edge';
 	} else if (
-		userAgent.includes( 'Chrome' ) &&
+		( userAgent.includes( 'Chrome' ) || userAgent.includes( 'CriOS' ) ) &&
 		! userAgent.includes( 'Edg' )
 	) {
 		browserName = 'Chrome';
-	} else if (
-		userAgent.includes( 'Safari' ) &&
-		! userAgent.includes( 'Chrome' )
-	) {
+	} else if ( isSafari() ) {
 		browserName = 'Safari';
 	} else if (
 		userAgent.includes( 'MSIE' ) ||

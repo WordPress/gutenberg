@@ -6,6 +6,10 @@
 
 -   `focus.focusable.find` accepts a `Document` as its `context` in its type. The function already supported it ([#88086](https://github.com/WordPress/gutenberg/pull/88086)).
 
+### Internal
+
+-   Add a private `isSafari` helper that is true only in Safari, and not in the other browsers whose user agent string includes "Safari" ([#PRNUM](https://github.com/WordPress/gutenberg/pull/PRNUM)).
+
 ## 5.3.0 (2026-12-02)
 
 ### Internal
