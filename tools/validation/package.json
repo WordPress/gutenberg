@@ -50,7 +50,7 @@
 		"check-installed-deps": "node ./check-installed-deps.ts",
 		"check-block-library-frontend-styles": "node ./check-block-library-frontend-styles.ts",
 		"check-licenses": "node ./check-licenses.ts",
-		"check-private-apis": "node ./check-private-apis.mjs",
+		"check-private-apis": "node ./check-private-apis.ts",
 		"dependency-audit": "dependency-audit --collapse-root-cause \"../../packages/*\"",
 		"check-local-changes": "node ./check-local-changes.cts",
 		"check-peer-dependencies": "node ./check-peer-dependencies.ts",

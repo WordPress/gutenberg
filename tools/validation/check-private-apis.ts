@@ -21,8 +21,8 @@
  * list can only shrink.
  *
  * Usage:
- *   node tools/validation/check-private-apis.mjs                     # every bundled package
- *   node tools/validation/check-private-apis.mjs [package-name ...]  # specific packages
+ *   node tools/validation/check-private-apis.ts                     # every bundled package
+ *   node tools/validation/check-private-apis.ts [package-name ...]  # specific packages
  */
 
 import fs from 'node:fs';
@@ -309,7 +309,7 @@ async function main() {
 	} catch ( error ) {
 		console.error( error.message );
 		console.error(
-			'Usage: check-private-apis.mjs [package-name ...]   # default: every bundled package'
+			'Usage: check-private-apis.ts [package-name ...]   # default: every bundled package'
 		);
 		process.exit( 2 );
 	}
