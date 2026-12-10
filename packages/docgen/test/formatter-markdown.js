@@ -88,4 +88,50 @@ Ordered Lists:
 `
 		);
 	} );
+
+	it.each( [ '*', '-', '1.' ] )(
+		'nests %s list items in a tag description under the tag item',
+		( marker ) => {
+			const docs = formatter(
+				'/home/my-path',
+				'/home/my-path/docs-api.md',
+				[
+					{
+						path: '/home/my-path/docs-code.js',
+						description: 'My declaration example.',
+						tags: [
+							{
+								tag: 'param',
+								description: `Handle content as blocks or inline content.
+${ marker } 'AUTO': Decide based on the content passed.
+${ marker } 'INLINE': Always handle as inline content,
+and return string.`,
+								type: 'string',
+								name: 'mode',
+							},
+						],
+						name: 'myDeclaration',
+						lineStart: 1,
+						lineEnd: 2,
+					},
+				],
+				'API docs'
+			);
+			expect( docs ).toBe(
+				`# API docs
+
+## myDeclaration
+
+My declaration example.
+
+
+*Parameters*
+
+- *mode* \`string\`: Handle content as blocks or inline content.
+  ${ marker } 'AUTO': Decide based on the content passed.
+  ${ marker } 'INLINE': Always handle as inline content, and return string.
+`
+			);
+		}
+	);
 } );
