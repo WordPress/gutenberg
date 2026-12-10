@@ -1,8 +1,8 @@
 import { __ } from '@wordpress/i18n';
 import { forwardRef, useState } from '@wordpress/element';
 import {
-	Button,
-	Popover,
+	Button as WCButton,
+	Popover as WCPopover,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { chevronDown } from '@wordpress/icons';
@@ -64,7 +64,7 @@ const URLPopover = forwardRef< HTMLDivElement, URLPopoverProps >(
 		};
 
 		return (
-			<Popover
+			<WCPopover
 				ref={ ref }
 				role="dialog"
 				aria-modal="true"
@@ -73,14 +73,13 @@ const URLPopover = forwardRef< HTMLDivElement, URLPopoverProps >(
 				focusOnMount={ focusOnMount }
 				placement={ computedPlacement }
 				shift
-				variant="toolbar"
 				{ ...popoverProps }
 			>
 				<div className="block-editor-url-popover__input-container">
 					<div className="block-editor-url-popover__row">
 						{ children }
 						{ !! renderSettings && (
-							<Button
+							<WCButton
 								className="block-editor-url-popover__settings-toggle"
 								icon={ chevronDown }
 								label={ __( 'Link settings' ) }
@@ -101,7 +100,7 @@ const URLPopover = forwardRef< HTMLDivElement, URLPopoverProps >(
 						{ additionalControls }
 					</div>
 				) }
-			</Popover>
+			</WCPopover>
 		);
 	}
 ) as URLPopoverComponent;

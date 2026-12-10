@@ -1,7 +1,7 @@
 import {
 	BaseControl,
-	Button,
-	Popover,
+	Button as WCButton,
+	Popover as WCPopover,
 	useBaseControlProps,
 } from '@wordpress/components';
 import { VisuallyHidden } from '@wordpress/ui';
@@ -61,7 +61,7 @@ export function LinkPicker( {
 	return (
 		<BaseControl { ...baseControlProps }>
 			<BaseControl.VisualLabel>{ label }</BaseControl.VisualLabel>
-			<Button
+			<WCButton
 				ref={ anchorRef }
 				onClick={ () => setIsOpen( ! isOpen ) }
 				aria-haspopup="dialog"
@@ -78,9 +78,9 @@ export function LinkPicker( {
 					image={ preview.image }
 					badges={ preview.badges }
 				/>
-			</Button>
+			</WCButton>
 			{ isOpen && (
-				<Popover
+				<WCPopover
 					anchor={ anchorRef.current }
 					onClose={ () => setIsOpen( false ) }
 					placement="left-start"
@@ -112,7 +112,7 @@ export function LinkPicker( {
 							settings={ [] }
 						/>
 					</div>
-				</Popover>
+				</WCPopover>
 			) }
 		</BaseControl>
 	);

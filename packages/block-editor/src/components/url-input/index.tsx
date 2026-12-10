@@ -6,10 +6,10 @@ import { useEffect, useRef, useState } from '@wordpress/element';
 import { UP, DOWN, ENTER, TAB } from '@wordpress/keycodes';
 import {
 	BaseControl,
-	Button,
+	Button as WCButton,
 	__experimentalInputControl as WCInputControl,
 	Spinner as WCSpinner,
-	Popover,
+	Popover as WCPopover,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { useDebounce, useEvent, useInstanceId } from '@wordpress/compose';
@@ -26,7 +26,9 @@ import type {
 	URLInputSuggestionsListProps,
 } from './types';
 
-const { ValidatedInputControl } = unlock( componentsPrivateApis );
+const { ValidatedInputControl: WCValidatedInputControl } = unlock(
+	componentsPrivateApis
+);
 
 const noop = () => {};
 
@@ -464,7 +466,7 @@ function Control( {
 	}
 
 	const MaybeValidatedInputControl = isValidated
-		? ValidatedInputControl
+		? WCValidatedInputControl
 		: WCInputControl;
 
 	return (
@@ -541,7 +543,7 @@ function Suggestions( {
 	}
 
 	return (
-		<Popover placement="bottom" focusOnMount={ false }>
+		<WCPopover placement="bottom" focusOnMount={ false }>
 			<div
 				{ ...suggestionsListProps }
 				className={ clsx( 'block-editor-url-input__suggestions', {
@@ -549,7 +551,7 @@ function Suggestions( {
 				} ) }
 			>
 				{ suggestions.map( ( suggestion, index ) => (
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						{ ...buildSuggestionItemProps( suggestion, index ) }
 						key={ suggestion.id }
@@ -562,9 +564,9 @@ function Suggestions( {
 						onClick={ () => handleSuggestionClick( suggestion ) }
 					>
 						{ suggestion.title }
-					</Button>
+					</WCButton>
 				) ) }
 			</div>
-		</Popover>
+		</WCPopover>
 	);
 }

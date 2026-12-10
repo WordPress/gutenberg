@@ -60,6 +60,7 @@
 @use "./components/tabbed-sidebar/style.scss" as *;
 @use "./components/url-input/style.scss" as *;
 @use "./components/url-popover/style.scss" as *;
+@use "./components/warning/style.scss" as *;
 @use "./hooks/background.scss" as *;
 @use "./hooks/block-hooks.scss" as *;
 @use "./hooks/block-bindings.scss" as *;
@@ -70,7 +71,6 @@
 @use "./hooks/layout.scss" as *;
 @use "./hooks/spacing.scss" as *;
 @use "./hooks/typography.scss" as *;
-
 @use "./components/block-toolbar/style.scss" as *;
 @use "./components/inserter/style.scss" as *;
 @use "./components/spacing-sizes-control/style.scss" as *;
