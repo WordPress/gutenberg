@@ -1,0 +1,388 @@
+<?php
+/**
+ * PROTOTYPE backlink discovery for the experimental `core/backlinks` block.
+ *
+ * This is a bounded, replaceable data source for trying the block out. It is
+ * not a proposal for how Core should store links. It:
+ *
+ * - reads a post's own content once, when the post is saved, and records the
+ *   posts it links to in two post meta keys on that post;
+ * - answers "which posts link to X?" with one bounded WP_Query that only
+ *   returns public, published posts without a password.
+ *
+ * It never scans content while a page renders, and adds no tables. Removing it
+ * means deleting the two meta keys below.
+ *
+ * @package gutenberg
+ */
+
+/**
+ * Prototype store for backlinks, kept in post meta on the linking post.
+ */
+class Gutenberg_Backlinks_Prototype_Index {
+
+	/**
+	 * Meta key holding one row per post that the source post links to.
+	 */
+	const TARGET_META_KEY = '_wp_backlink_target';
+
+	/**
+	 * Meta key holding a map of linked post ID to the sentence that holds the link.
+	 */
+	const CONTEXT_META_KEY = '_wp_backlink_contexts';
+
+	/**
+	 * Elements whose text forms the passage a sentence is taken from.
+	 *
+	 * @var string[]
+	 */
+	const PASSAGE_TAGS = array( 'P', 'LI', 'DD', 'DT', 'TD', 'TH', 'FIGCAPTION', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'PRE' );
+
+	/**
+	 * The most characters of a sentence kept on each side of the link.
+	 */
+	const CONTEXT_SIDE_LENGTH = 140;
+
+	/**
+	 * Hooks the index into saving posts and the block into the index.
+	 */
+	public static function init() {
+		add_action( 'wp_after_insert_post', array( __CLASS__, 'index_post' ), 10, 2 );
+		add_filter( 'block_core_backlinks_items', array( __CLASS__, 'get_items' ), 10, 3 );
+	}
+
+	/**
+	 * Whether a post's links are recorded.
+	 *
+	 * Every status is indexed so that publishing a draft needs no extra work;
+	 * visibility is checked when the index is read.
+	 *
+	 * @param WP_Post $post Post.
+	 * @return bool
+	 */
+	public static function is_indexable( $post ) {
+		return $post instanceof WP_Post
+			&& ! wp_is_post_revision( $post )
+			&& ! wp_is_post_autosave( $post )
+			&& 'attachment' !== $post->post_type
+			&& is_post_type_viewable( $post->post_type );
+	}
+
+	/**
+	 * Records which posts a saved post links to, replacing what was there.
+	 *
+	 * @param int|WP_Post $post    Post ID or object.
+	 * @param WP_Post     $post_obj Optional. Post object, as passed by `wp_after_insert_post`.
+	 */
+	public static function index_post( $post, $post_obj = null ) {
+		$post = $post_obj instanceof WP_Post ? $post_obj : get_post( $post );
+		if ( ! self::is_indexable( $post ) ) {
+			return;
+		}
+
+		$links = self::extract_links( $post->post_content, $post->ID );
+
+		delete_post_meta( $post->ID, self::TARGET_META_KEY );
+		foreach ( array_keys( $links ) as $target_id ) {
+			add_post_meta( $post->ID, self::TARGET_META_KEY, (string) $target_id );
+		}
+
+		if ( empty( $links ) ) {
+			delete_post_meta( $post->ID, self::CONTEXT_META_KEY );
+		} else {
+			// Meta values are unslashed on save; slash them so backslashes in a sentence survive.
+			update_post_meta( $post->ID, self::CONTEXT_META_KEY, wp_slash( $links ) );
+		}
+	}
+
+	/**
+	 * Finds the posts on this site that some HTML links to.
+	 *
+	 * @param string $html      Post content.
+	 * @param int    $source_id The post the content belongs to; links to itself are ignored.
+	 * @return array<int,string> Map of linked post ID to the sentence around its first link.
+	 */
+	public static function extract_links( $html, $source_id = 0 ) {
+		$links = array();
+		foreach ( self::extract_anchors( $html ) as $anchor ) {
+			$target_id = self::resolve_target( $anchor['href'], $anchor['data_id'] );
+			if ( ! $target_id || $target_id === (int) $source_id || isset( $links[ $target_id ] ) ) {
+				continue;
+			}
+			$links[ $target_id ] = $anchor['context'];
+		}
+
+		return $links;
+	}
+
+	/**
+	 * Lists the links in some HTML with the sentence each one sits in.
+	 *
+	 * @param string $html HTML.
+	 * @return array[] Each with `href`, `data_id`, and `context`.
+	 */
+	public static function extract_anchors( $html ) {
+		$processor = new WP_HTML_Tag_Processor( $html );
+
+		// A stack of passages; index 0 collects text outside any passage element.
+		$passages = array(
+			array(
+				'text'  => '',
+				'links' => array(),
+			),
+		);
+		$open     = array();
+		$anchors  = array();
+
+		while ( $processor->next_token() ) {
+			$type = $processor->get_token_type();
+			$top  = count( $passages ) - 1;
+
+			if ( '#text' === $type ) {
+				$passages[ $top ]['text'] .= $processor->get_modifiable_text();
+				continue;
+			}
+			if ( '#tag' !== $type ) {
+				continue;
+			}
+
+			$tag    = $processor->get_tag();
+			$closer = $processor->is_tag_closer();
+
+			if ( in_array( $tag, self::PASSAGE_TAGS, true ) ) {
+				if ( ! $closer ) {
+					$passages[] = array(
+						'text'  => '',
+						'links' => array(),
+					);
+				} elseif ( $top > 0 ) {
+					$anchors = array_merge( $anchors, self::close_passage( array_pop( $passages ) ) );
+				}
+				continue;
+			}
+
+			if ( 'BR' === $tag ) {
+				$passages[ $top ]['text'] .= ' ';
+				continue;
+			}
+
+			if ( 'A' !== $tag ) {
+				continue;
+			}
+
+			if ( ! $closer ) {
+				$href = $processor->get_attribute( 'href' );
+				if ( ! is_string( $href ) || '' === trim( $href ) ) {
+					continue;
+				}
+				$data_id                     = $processor->get_attribute( 'data-id' );
+				$passages[ $top ]['links'][] = array(
+					'href'    => trim( $href ),
+					'data_id' => is_string( $data_id ) ? absint( $data_id ) : 0,
+					'start'   => strlen( $passages[ $top ]['text'] ),
+					'end'     => null,
+				);
+				$open[]                      = array( $top, count( $passages[ $top ]['links'] ) - 1 );
+			} elseif ( $open ) {
+				list( $level, $index ) = array_pop( $open );
+				if ( isset( $passages[ $level ]['links'][ $index ] ) ) {
+					$passages[ $level ]['links'][ $index ]['end'] = strlen( $passages[ $level ]['text'] );
+				}
+			}
+		}
+
+		// Flush anything left open, innermost first, then the root.
+		while ( $passages ) {
+			$anchors = array_merge( $anchors, self::close_passage( array_pop( $passages ) ) );
+		}
+
+		return $anchors;
+	}
+
+	/**
+	 * Turns a finished passage into anchors with their sentences.
+	 *
+	 * @param array $passage Passage with `text` and `links`.
+	 * @return array[]
+	 */
+	private static function close_passage( $passage ) {
+		$anchors = array();
+		foreach ( $passage['links'] as $link ) {
+			$end       = null === $link['end'] ? strlen( $passage['text'] ) : $link['end'];
+			$anchors[] = array(
+				'href'    => $link['href'],
+				'data_id' => $link['data_id'],
+				'context' => self::sentence_around( $passage['text'], $link['start'], $end ),
+			);
+		}
+
+		return $anchors;
+	}
+
+	/**
+	 * Cuts the sentence (or sentences) holding a span of text out of a passage.
+	 *
+	 * @param string $text  Passage text, decoded.
+	 * @param int    $start Byte offset where the link text starts.
+	 * @param int    $end   Byte offset where the link text ends.
+	 * @return string The sentence, whitespace collapsed, at most about 280 characters.
+	 */
+	public static function sentence_around( $text, $start, $end ) {
+		$sentence_start = 0;
+		$sentence_end   = strlen( $text );
+
+		// A sentence ends at ., !, ?, or … (plus closing quotes or brackets) followed by whitespace or the end.
+		if ( preg_match_all( '/[.!?\x{2026}]+["\'\x{201D}\x{2019})\]]*(?=\s|$)/u', $text, $matches, PREG_OFFSET_CAPTURE ) ) {
+			foreach ( $matches[0] as $match ) {
+				$boundary_end = $match[1] + strlen( $match[0] );
+				if ( $boundary_end <= $start ) {
+					$sentence_start = $boundary_end;
+				} elseif ( $boundary_end >= $end ) {
+					$sentence_end = $boundary_end;
+					break;
+				}
+			}
+		}
+
+		$before = self::collapse( substr( $text, $sentence_start, $start - $sentence_start ), 'left' );
+		$link   = self::collapse( substr( $text, $start, $end - $start ), 'both' );
+		$after  = self::collapse( substr( $text, $end, $sentence_end - $end ), 'right' );
+
+		// Long sentences keep the words nearest the link.
+		if ( mb_strlen( $before ) > self::CONTEXT_SIDE_LENGTH ) {
+			$cut    = mb_substr( $before, -self::CONTEXT_SIDE_LENGTH );
+			$before = "\u{2026} " . ltrim( (string) preg_replace( '/^\S*\s/u', '', $cut ) );
+		}
+		if ( mb_strlen( $after ) > self::CONTEXT_SIDE_LENGTH ) {
+			$cut   = mb_substr( $after, 0, self::CONTEXT_SIDE_LENGTH );
+			$after = rtrim( (string) preg_replace( '/\s\S*$/u', '', $cut ) ) . " \u{2026}";
+		}
+
+		return trim( $before . $link . $after );
+	}
+
+	/**
+	 * Collapses runs of whitespace, keeping a single space at the edges that touch the link.
+	 *
+	 * @param string $text Text.
+	 * @param string $side Which outer edge to trim: left, right, or both.
+	 * @return string
+	 */
+	private static function collapse( $text, $side ) {
+		$text = (string) preg_replace( '/\s+/u', ' ', $text );
+		if ( 'left' === $side ) {
+			return ltrim( $text );
+		}
+		if ( 'right' === $side ) {
+			return rtrim( $text );
+		}
+
+		return $text;
+	}
+
+	/**
+	 * Resolves a link to a post on this site.
+	 *
+	 * @param string $href    The link's href.
+	 * @param int    $data_id The link's data-id, set by the editor's link control.
+	 * @return int Post ID, or 0 when the link goes elsewhere.
+	 */
+	public static function resolve_target( $href, $data_id = 0 ) {
+		if ( str_starts_with( $href, '#' ) || str_starts_with( $href, 'mailto:' ) || str_starts_with( $href, 'tel:' ) ) {
+			return 0;
+		}
+
+		$href = html_entity_decode( $href, ENT_QUOTES );
+		$host = wp_parse_url( $href, PHP_URL_HOST );
+		if ( $host && strtolower( preg_replace( '/^www\./', '', $host ) ) !== strtolower( preg_replace( '/^www\./', '', (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) ) ) {
+			return 0;
+		}
+
+		$target_id = url_to_postid( $href );
+		if ( ! $target_id && $data_id && get_post( $data_id ) ) {
+			// url_to_postid() can't resolve every permalink; the editor's data-id is the fallback.
+			$target_id = $data_id;
+		}
+
+		return (int) $target_id;
+	}
+
+	/**
+	 * Supplies the block with the published posts that link to a post.
+	 *
+	 * @param array[]|null $items   Items from another discovery layer, if any.
+	 * @param int          $post_id The post being linked to.
+	 * @param int          $limit   The most items to return.
+	 * @return array[]|null
+	 */
+	public static function get_items( $items, $post_id, $limit ) {
+		if ( null !== $items ) {
+			return $items;
+		}
+
+		$query = new WP_Query(
+			array(
+				'post_type'              => array_values( array_diff( get_post_types( array( 'public' => true ) ), array( 'attachment' ) ) ),
+				'post_status'            => 'publish',
+				'has_password'           => false,
+				'post__not_in'           => array( (int) $post_id ),
+				'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded prototype lookup; see the architecture notes.
+					array(
+						'key'   => self::TARGET_META_KEY,
+						'value' => (string) (int) $post_id,
+					),
+				),
+				'posts_per_page'         => max( 1, (int) $limit ),
+				'orderby'                => 'date',
+				'order'                  => 'DESC',
+				'ignore_sticky_posts'    => true,
+				'no_found_rows'          => true,
+				'update_post_term_cache' => false,
+			)
+		);
+
+		$items = array();
+		foreach ( $query->posts as $source ) {
+			$contexts = get_post_meta( $source->ID, self::CONTEXT_META_KEY, true );
+			$items[]  = array(
+				'post_id' => $source->ID,
+				'context' => is_array( $contexts ) && isset( $contexts[ $post_id ] ) ? (string) $contexts[ $post_id ] : '',
+			);
+		}
+
+		return $items;
+	}
+
+	/**
+	 * Re-indexes every viewable post, a batch at a time. For tests and local fixtures.
+	 *
+	 * @param int $batch_size Posts per query.
+	 * @return int Number of posts indexed.
+	 */
+	public static function reindex_all( $batch_size = 100 ) {
+		$count = 0;
+		$page  = 1;
+		do {
+			$ids = get_posts(
+				array(
+					'post_type'      => array_values( array_diff( get_post_types( array( 'public' => true ) ), array( 'attachment' ) ) ),
+					'post_status'    => 'any',
+					'fields'         => 'ids',
+					'posts_per_page' => $batch_size,
+					'paged'          => $page,
+					'orderby'        => 'ID',
+					'order'          => 'ASC',
+				)
+			);
+			foreach ( $ids as $id ) {
+				self::index_post( $id );
+				++$count;
+			}
+			++$page;
+		} while ( count( $ids ) === $batch_size );
+
+		return $count;
+	}
+}
+
+Gutenberg_Backlinks_Prototype_Index::init();

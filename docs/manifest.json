@@ -552,6 +552,12 @@
 		"parent": "core-blocks-theme"
 	},
 	{
+		"title": "Backlinks",
+		"slug": "core-block-backlinks",
+		"markdown_source": "../packages/block-library/src/backlinks/README.md",
+		"parent": "core-blocks-theme"
+	},
+	{
 		"title": "Pattern",
 		"slug": "core-block-block",
 		"markdown_source": "../packages/block-library/src/block/README.md",

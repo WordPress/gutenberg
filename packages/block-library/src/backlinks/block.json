@@ -1,0 +1,66 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"__experimental": "pluginOnly",
+	"name": "core/backlinks",
+	"title": "Backlinks",
+	"category": "theme",
+	"description": "List the published posts and pages on this site that link to the current one, with the sentence that links here.",
+	"keywords": [ "linked from", "mentions", "references" ],
+	"textdomain": "default",
+	"attributes": {
+		"heading": {
+			"type": "string",
+			"role": "content"
+		},
+		"level": {
+			"type": "number",
+			"default": 2
+		},
+		"showContext": {
+			"type": "boolean",
+			"default": true
+		},
+		"postsToShow": {
+			"type": "number",
+			"default": 5,
+			"minimum": 1,
+			"maximum": 20
+		}
+	},
+	"usesContext": [ "postId", "postType" ],
+	"supports": {
+		"anchor": true,
+		"align": [ "wide", "full" ],
+		"html": false,
+		"color": {
+			"gradients": true,
+			"link": true,
+			"__experimentalDefaultControls": {
+				"background": true,
+				"text": true,
+				"link": true
+			}
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true,
+			"__experimentalFontStyle": true,
+			"__experimentalTextTransform": true,
+			"__experimentalTextDecoration": true,
+			"__experimentalLetterSpacing": true,
+			"__experimentalDefaultControls": {
+				"fontSize": true
+			}
+		},
+		"interactivity": {
+			"clientNavigation": true
+		}
+	}
+}
