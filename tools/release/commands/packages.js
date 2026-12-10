@@ -1009,6 +1009,10 @@ function getNpmReleasePreparedStateRecoveryInstructions( npmReleaseBranch ) {
  * them sees an empty release, skips publishing, pushes no tags, and reports
  * success.
  *
+ * WordPress `X.Y` releases first force-push the commit to the
+ * `npm-releases/wp-X.Y` staging branch, the only ref this writes outside
+ * `refs/npm-release`.
+ *
  * @param {Object}   options                         Options.
  * @param {string}   options.gitWorkingDirectoryPath Git working directory path.
  * @param {string}   options.npmReleaseBranch        Npm release branch.
