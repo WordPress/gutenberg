@@ -39,6 +39,13 @@ const NPM_RELEASE_TAG_PUSH_BATCH_SIZE = 25;
  * not on npm yet.
  */
 const NPM_RELEASE_PREPARED_REF_PREFIX = 'refs/npm-release';
+/*
+ * WordPress `X.Y` releases have no branch sync step, so without this the first
+ * push of the prepared commit is a batch of scratch tag refs, which GitHub has
+ * rejected with "Timed out validating the rule." Pushing the commit to a
+ * long-lived staging branch first sends it in a single, ordinary branch push.
+ */
+const NPM_RELEASE_STAGING_BRANCH_PREFIX = 'npm-releases';
 
 class NpmReleaseVerificationPendingError extends Error {}
 
@@ -965,6 +972,24 @@ function getNpmReleasePreparedRefs( npmReleaseBranch ) {
 }
 
 /**
+ * Builds the staging branch name for a WordPress `X.Y` release.
+ *
+ * The branch is kept between releases. Each release force-pushes its prepared
+ * commit there, which is the release branch tip plus the version commit, so
+ * after a completed release it matches the release branch.
+ *
+ * @param {string} npmReleaseBranch Npm release branch, e.g. `wp/7.1`.
+ *
+ * @return {string} Staging branch name, e.g. `npm-releases/wp-7.1`.
+ */
+function getNpmReleaseStagingBranch( npmReleaseBranch ) {
+	return `${ NPM_RELEASE_STAGING_BRANCH_PREFIX }/${ npmReleaseBranch.replace(
+		/\//g,
+		'-'
+	) }`;
+}
+
+/**
  * Returns safe inspection and cleanup guidance for a prepared release.
  *
  * @param {string} npmReleaseBranch Npm release branch.
@@ -1008,6 +1033,21 @@ async function pushNpmReleasePreparedCommit(
 	const { git = simpleGit( gitWorkingDirectoryPath ) } = deps;
 	const refs = getNpmReleasePreparedRefs( npmReleaseBranch );
 	log( '>> Persisting the prepared release state before publishing.' );
+	if ( releaseType === 'wp' ) {
+		const stagingBranch = getNpmReleaseStagingBranch( npmReleaseBranch );
+		log( `>> Pushing the prepared commit to "${ stagingBranch }".` );
+		/*
+		 * Force, because a release abandoned before finishing leaves a commit
+		 * here that the release branch never received.
+		 */
+		await git.raw(
+			'push',
+			'--no-follow-tags',
+			'--force',
+			'origin',
+			`${ publishCommit }:refs/heads/${ stagingBranch }`
+		);
+	}
 	for ( const packageTagChunk of chunk(
 		packageTags,
 		NPM_RELEASE_TAG_PUSH_BATCH_SIZE
@@ -2164,6 +2204,7 @@ module.exports = {
 	getNpmReleasePreparedPluginBranch,
 	getNpmReleasePreparedRefs,
 	getNpmReleasePreparedTagNames,
+	getNpmReleaseStagingBranch,
 	getNpmReleasePreparedState,
 	getNpmReleasePackages,
 	getNpmReleaseGitRecoveryCommands,

@@ -51,6 +51,8 @@ Prepared state is stored under a namespace for the target release branch:
 -   `next`: `refs/npm-release/wp-next/*`
 -   WordPress `X.Y`: `refs/npm-release/wp-X.Y/*`
 
+WordPress `X.Y` releases also push the prepared commit to the `npm-releases/wp-X.Y` branch before saving the rest of the prepared state. This branch is kept between releases, and cleanup never deletes it. After a completed release it points at the same commit as `wp/X.Y`. After an unfinished one it may hold a version commit that `wp/X.Y` never received, which the next release replaces.
+
 Inspect all prepared releases, or one target, without changing them:
 
 ```sh
