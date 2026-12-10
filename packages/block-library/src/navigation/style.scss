@@ -533,6 +533,8 @@ button.wp-block-navigation-item__content {
 .wp-block-navigation .wp-block-navigation-item.has-child[data-submenu-align="held"] > .wp-block-navigation__submenu-container.wp-block-navigation__submenu-container {
 	inset-inline-start: var(--navigation-submenu-inset, 0);
 	inset-inline-end: auto;
+	// The width is measured including borders.
+	box-sizing: border-box;
 	min-width: var(--navigation-submenu-width, 200px);
 	max-width: var(--navigation-submenu-width, none);
 }
