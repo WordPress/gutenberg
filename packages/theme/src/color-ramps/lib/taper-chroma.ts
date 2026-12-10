@@ -6,6 +6,7 @@ import {
 	type ColorSpace,
 	type PlainColorObject,
 } from 'colorjs.io/fn';
+import { compressChromaCapacity } from './art-direction.ts';
 
 export interface TaperChromaOptions {
 	gamut?: ColorSpace; // target gamut (default `sRGB`)
@@ -18,6 +19,7 @@ export interface TaperChromaOptions {
 	kLight?: number; // floor multiplier near lighter side (default 0.85)
 	kDark?: number; // floor multiplier near darker side (default 0.85)
 	preserveNearGrayTint?: boolean; // keep faint background tints close to the seed chroma
+	compressPaleChroma?: boolean; // soften the chroma capacity of pale colors
 }
 
 /**
@@ -48,7 +50,10 @@ export function taperChroma(
 export function createChromaTaper(
 	seed: PlainColorObject,
 	options: TaperChromaOptions = {}
-): ( lTarget: number ) => { l: number; c: number } | PlainColorObject {
+): (
+	lTarget: number,
+	hTarget?: number
+) => { l: number; c: number } | PlainColorObject {
 	const gamut = options.gamut ?? sRGB;
 	const alpha = options.alpha ?? 0.65; // 0.7-0.8 works well for accent surface
 	const carry = options.carry ?? 0.5;
@@ -89,11 +94,19 @@ export function createChromaTaper(
 		? cSeed * ( 1 + ( cSeed / 0.02 ) ** 2 )
 		: Infinity;
 
-	return ( lTarget ) => {
-		const cmaxTarget = getMaxChromaAtLH( clamp01( lTarget ), hSeed, gamut );
+	return ( lTarget, hTarget = hSeed ) => {
+		const cmaxTarget = getMaxChromaAtLH(
+			clamp01( lTarget ),
+			hTarget,
+			gamut
+		);
 
 		// Intended chroma from local capacity, tempered by seed vividness
-		const cIntendedBase = alpha * cmaxTarget;
+		const cIntendedBase =
+			alpha *
+			( options.compressPaleChroma
+				? compressChromaCapacity( cmaxTarget, lTarget )
+				: cmaxTarget );
 		const cWithCarry = options.preserveSeedSaturation
 			? Math.max( cIntendedBase * seedCarry, cmaxTarget * seedRelative )
 			: cIntendedBase * seedCarry;
