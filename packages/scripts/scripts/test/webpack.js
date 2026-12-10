@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import { rimrafSync } from 'rimraf';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const require = createRequire( import.meta.url );
 const resolveBin = require( 'resolve-bin' );
@@ -48,7 +47,7 @@ describe.each( [ 'build', 'start' ] )( '%s script', ( scriptName ) => {
 
 	afterEach( () => {
 		delete require.cache[ scriptPath ];
-		rimrafSync( workingDirectory );
+		fs.rmSync( workingDirectory, { recursive: true, force: true } );
 	} );
 
 	it( 'runs a non-executable webpack entry point and forwards arguments', () => {
