@@ -75,42 +75,33 @@ export default function PostTitleEdit( {
 	const blockEditingMode = useBlockEditingMode();
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
-	let titleElement = (
-		<TagName { ...blockProps }>{ placeholder || __( 'Title' ) }</TagName>
-	);
-
-	if ( postType && postId ) {
-		titleElement = userCanEdit ? (
-			<PlainText
-				tagName={ TagName }
-				placeholder={ __( '(no title)' ) }
-				value={ rawTitle }
-				onChange={ setTitle }
-				__experimentalVersion={ 2 }
-				disableLineBreaks
-				{ ...blockProps }
-			/>
-		) : (
-			<TagName
-				{ ...blockProps }
-				dangerouslySetInnerHTML={ {
-					__html: fullTitle?.rendered || __( '(no title)' ),
-				} }
-			/>
+	let titleElement;
+	if ( ! postType || ! postId ) {
+		const placeholderText = placeholder || __( 'Title' );
+		titleElement = (
+			<TagName { ...blockProps }>
+				{ isLink ? (
+					<a
+						href="#post-title-pseudo-link"
+						onClick={ ( event ) => event.preventDefault() }
+					>
+						{ placeholderText }
+					</a>
+				) : (
+					placeholderText
+				) }
+			</TagName>
 		);
-	}
-
-	if ( isLink && postType && postId ) {
-		titleElement = userCanEdit ? (
+	} else if ( userCanEdit ) {
+		titleElement = isLink ? (
 			<TagName { ...blockProps }>
 				<PlainText
 					tagName="a"
 					href={ link }
 					target={ linkTarget }
 					rel={ rel }
-					// @ts-expect-error `placeholder` is typed `string | undefined`, but trunk passes `null` when there is a title.
 					placeholder={
-						! rawTitle.length ? __( '(no title)' ) : null
+						! rawTitle.length ? __( '(no title)' ) : undefined
 					}
 					value={ rawTitle }
 					onChange={ setTitle }
@@ -126,17 +117,35 @@ export default function PostTitleEdit( {
 				/>
 			</TagName>
 		) : (
+			<PlainText
+				tagName={ TagName }
+				placeholder={ __( '(no title)' ) }
+				value={ rawTitle }
+				onChange={ setTitle }
+				__experimentalVersion={ 2 }
+				disableLineBreaks
+				{ ...blockProps }
+			/>
+		);
+	} else {
+		const renderedTitle = {
+			__html: fullTitle?.rendered || __( '(no title)' ),
+		};
+		titleElement = isLink ? (
 			<TagName { ...blockProps }>
 				<a
 					href={ link }
 					target={ linkTarget }
 					rel={ rel }
 					onClick={ ( event ) => event.preventDefault() }
-					dangerouslySetInnerHTML={ {
-						__html: fullTitle?.rendered || __( '(no title)' ),
-					} }
+					dangerouslySetInnerHTML={ renderedTitle }
 				/>
 			</TagName>
+		) : (
+			<TagName
+				{ ...blockProps }
+				dangerouslySetInnerHTML={ renderedTitle }
+			/>
 		);
 	}
 
