@@ -1325,7 +1325,11 @@ function block_core_navigation_add_directives_to_submenu( $tags, $block_attribut
 		$opened_by_click = $has_inline_submenus && $tags->has_class( 'current-menu-ancestor' ) ? 'true' : 'false';
 		$tags->set_attribute( 'data-wp-context', '{ "submenuOpenedBy": { "click": ' . $opened_by_click . ', "hover": false, "focus": false }, "type": "submenu", "modal": null, "previousFocus": null }' );
 		$tags->set_attribute( 'data-wp-watch', 'callbacks.initMenu' );
-		$tags->set_attribute( 'data-wp-on--focusout', 'actions.handleMenuFocusout' );
+		// Inline submenus stay open until toggled. Closing one when focus moves
+		// would shift the items below it, and a click on the next item could miss.
+		if ( ! $has_inline_submenus ) {
+			$tags->set_attribute( 'data-wp-on--focusout', 'actions.handleMenuFocusout' );
+		}
 		$tags->set_attribute( 'data-wp-on--keydown', 'actions.handleMenuKeydown' );
 
 		// This is a fix for Safari. Without it, Safari doesn't change the active

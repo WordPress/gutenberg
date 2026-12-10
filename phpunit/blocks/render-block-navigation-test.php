@@ -523,8 +523,9 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 * from the first one, and returns the initial state of each submenu.
 	 *
 	 * @param string $attributes JSON-encoded Navigation block attributes.
-	 * @return array[] For each submenu, whether it starts opened by click and
-	 *                 the `aria-expanded` value of its toggle.
+	 * @return array[] For each submenu, whether it starts opened by click, whether
+	 *                 it closes when focus leaves it, and the `aria-expanded`
+	 *                 value of its toggle.
 	 */
 	private function get_submenu_states_on_child_page( $attributes ) {
 		$page_id = self::factory()->post->create( array( 'post_type' => 'page' ) );
@@ -545,7 +546,8 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 				'class_name' => 'has-child',
 			)
 		) ) {
-			$context = json_decode( $processor->get_attribute( 'data-wp-context' ), true );
+			$context            = json_decode( $processor->get_attribute( 'data-wp-context' ), true );
+			$closes_on_focusout = null !== $processor->get_attribute( 'data-wp-on--focusout' );
 			$this->assertTrue(
 				$processor->next_tag(
 					array(
@@ -555,8 +557,9 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 				)
 			);
 			$states[] = array(
-				'opened_by_click' => $context['submenuOpenedBy']['click'],
-				'aria_expanded'   => $processor->get_attribute( 'aria-expanded' ),
+				'opened_by_click'    => $context['submenuOpenedBy']['click'],
+				'closes_on_focusout' => $closes_on_focusout,
+				'aria_expanded'      => $processor->get_attribute( 'aria-expanded' ),
 			);
 		}
 
@@ -572,16 +575,18 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 		$this->assertSame(
 			array(
 				array(
-					'opened_by_click' => true,
-					'aria_expanded'   => 'true',
+					'opened_by_click'    => true,
+					'closes_on_focusout' => false,
+					'aria_expanded'      => 'true',
 				),
 				array(
-					'opened_by_click' => false,
-					'aria_expanded'   => 'false',
+					'opened_by_click'    => false,
+					'closes_on_focusout' => false,
+					'aria_expanded'      => 'false',
 				),
 			),
 			$states,
-			'Only the inline submenu containing the current page should start open.'
+			'Only the inline submenu containing the current page should start open, and both should stay open when focus leaves them.'
 		);
 	}
 
@@ -594,16 +599,64 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 		$this->assertSame(
 			array(
 				array(
-					'opened_by_click' => false,
-					'aria_expanded'   => 'false',
+					'opened_by_click'    => false,
+					'closes_on_focusout' => true,
+					'aria_expanded'      => 'false',
 				),
 				array(
-					'opened_by_click' => false,
-					'aria_expanded'   => 'false',
+					'opened_by_click'    => false,
+					'closes_on_focusout' => true,
+					'aria_expanded'      => 'false',
 				),
 			),
 			$states,
 			'Dropdown submenus should start closed.'
+		);
+	}
+
+	/**
+	 * The server state that expands inline submenus is registered for every
+	 * interactive menu with submenus, so it must leave the others closed.
+	 *
+	 * @dataProvider data_non_inline_submenu_attributes
+	 *
+	 * @covers ::block_core_navigation_add_directives_to_submenu
+	 *
+	 * @param string $attributes JSON-encoded Navigation block attributes.
+	 */
+	public function test_non_inline_submenu_containing_current_page_starts_closed( $attributes ) {
+		$states = $this->get_submenu_states_on_child_page( $attributes );
+
+		$this->assertSame(
+			array(
+				array(
+					'opened_by_click'    => false,
+					'closes_on_focusout' => true,
+					'aria_expanded'      => 'false',
+				),
+				array(
+					'opened_by_click'    => false,
+					'closes_on_focusout' => true,
+					'aria_expanded'      => 'false',
+				),
+			),
+			$states,
+			'Submenus that are not inline should start closed and close when focus leaves them.'
+		);
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public function data_non_inline_submenu_attributes() {
+		return array(
+			'horizontal, hover'                 => array( '{"overlayMenu":"never"}' ),
+			'horizontal, click'                 => array( '{"overlayMenu":"never","submenuVisibility":"click"}' ),
+			'vertical, hover'                   => array( '{"overlayMenu":"never","layout":{"type":"flex","orientation":"vertical"}}' ),
+			'inline ignored for hover'          => array( '{"overlayMenu":"never","submenuDisplay":"inline","layout":{"type":"flex","orientation":"vertical"}}' ),
+			'inline ignored in horizontal menu' => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ),
 		);
 	}
 
