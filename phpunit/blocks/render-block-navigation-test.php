@@ -408,23 +408,28 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Tests that the main block class is only output on the outer wrapper.
+	 * Tests that the inner list does not repeat the wrapper's attributes.
 	 *
 	 * @see https://github.com/WordPress/gutenberg/issues/62690
 	 *
 	 * @covers ::gutenberg_render_block_core_navigation
 	 */
-	public function test_main_block_class_is_not_output_on_inner_list() {
-		$markup = do_blocks( '<!-- wp:navigation {"overlayMenu":"never","layout":{"type":"flex","justifyContent":"right"}} --><!-- wp:navigation-link {"label":"Home","url":"/","kind":"custom"} /--><!-- /wp:navigation -->' );
+	public function test_inner_list_does_not_repeat_wrapper_attributes() {
+		$markup = do_blocks( '<!-- wp:navigation {"overlayMenu":"never","textColor":"contrast","align":"wide","className":"custom-class","layout":{"type":"flex","justifyContent":"right"}} --><!-- wp:navigation-link {"label":"Home","url":"/","kind":"custom"} /--><!-- /wp:navigation -->' );
 
 		$processor = new WP_HTML_Tag_Processor( $markup );
 		$this->assertTrue( $processor->next_tag( 'nav' ) );
 		$this->assertTrue( $processor->has_class( 'wp-block-navigation' ), 'The outer wrapper should have the main block class.' );
+		$this->assertTrue( $processor->has_class( 'custom-class' ), 'The outer wrapper should have the custom class name.' );
+		$this->assertTrue( $processor->has_class( 'alignwide' ), 'The outer wrapper should have the alignment class.' );
 
 		$this->assertTrue( $processor->next_tag( 'ul' ) );
 		$this->assertTrue( $processor->has_class( 'wp-block-navigation__container' ), 'The inner list should keep its container class.' );
 		$this->assertTrue( $processor->has_class( 'items-justified-right' ), 'The inner list should keep its layout classes.' );
+		$this->assertTrue( $processor->has_class( 'has-contrast-color' ), 'The inner list should keep its color classes.' );
 		$this->assertFalse( $processor->has_class( 'wp-block-navigation' ), 'The inner list should not have the main block class.' );
+		$this->assertFalse( $processor->has_class( 'custom-class' ), 'The inner list should not have the custom class name.' );
+		$this->assertFalse( $processor->has_class( 'alignwide' ), 'The inner list should not have the alignment class.' );
 	}
 
 	/**
