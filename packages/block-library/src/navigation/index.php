@@ -289,7 +289,17 @@ class WP_Navigation_Block_Renderer {
 			)
 		);
 
-		$container_attributes = preg_replace('/(\s|\")(wp-block-navigation)(\s|\")/', '$1', $container_attributes);
+		/*
+		 * `get_block_wrapper_attributes()` adds the main block class, but it
+		 * belongs on the outer `nav` only. Outputting it on the inner list too
+		 * means any styles targeting the block are applied twice.
+		 *
+		 * See https://github.com/WordPress/gutenberg/issues/62690.
+		 */
+		$list_opener = new WP_HTML_Tag_Processor( sprintf( '<ul %s>', $container_attributes ) );
+		$list_opener->next_tag();
+		$list_opener->remove_class( 'wp-block-navigation' );
+		$list_opener = $list_opener->get_updated_html();
 
 		$inner_blocks_html = '';
 		$is_list_open      = false;
@@ -307,10 +317,7 @@ class WP_Navigation_Block_Renderer {
 
 			if ( $is_list_item && ! $is_list_open ) {
 				$is_list_open       = true;
-				$inner_blocks_html .= sprintf(
-					'<ul %1$s>',
-					$container_attributes
-				);
+				$inner_blocks_html .= $list_opener;
 			}
 
 			if ( ! $is_list_item && $is_list_open ) {
@@ -1703,7 +1710,8 @@ add_action( 'init', 'register_block_core_navigation' );
  * Navigation also uses layout classes on its outer wrapper to define custom
  * properties consumed by its inner containers. Viewport layout styles cannot
  * change those classes, so equivalent custom properties and a scoping class
- * are generated for each configured viewport layout.
+ * are generated for each configured viewport layout. The scoping class is only
+ * added to the outer wrapper: the inner containers inherit the custom properties.
  *
  * The inner lists are built with `get_block_wrapper_attributes()`, so they also
  * receive the generated `wp-custom-css-*` class. Remove it from those lists so
@@ -1775,9 +1783,7 @@ function block_core_navigation_add_support_classes_to_container( $block_content,
 	$layout_class = null;
 	if ( ! empty( $styles ) ) {
 		$layout_class = wp_unique_id( 'wp-block-navigation-' );
-		// The inner selector includes both Navigation classes so it overrides the
-		// default layout custom properties set by `.wp-block-navigation.items-*`.
-		$selector = ".wp-block-navigation.{$layout_class},.wp-block-navigation.wp-block-navigation__container.{$layout_class}";
+		$selector     = ".wp-block-navigation.{$layout_class}";
 		foreach ( $styles as &$style_rule ) {
 			$style_rule['selector'] = $selector;
 		}
@@ -1790,8 +1796,8 @@ function block_core_navigation_add_support_classes_to_container( $block_content,
 		);
 	}
 
-	if ( null === $state_class && null === $layout_class && null === $custom_css_class ) {
-		return $block_content;
+	if ( null === $state_class && null === $custom_css_class ) {
+		return $processor->get_updated_html();
 	}
 
 	while ( $processor->next_tag() ) {
@@ -1807,10 +1813,6 @@ function block_core_navigation_add_support_classes_to_container( $block_content,
 
 		if ( null !== $custom_css_class ) {
 			$processor->remove_class( $custom_css_class );
-		}
-
-		if ( null !== $layout_class ) {
-			$processor->add_class( $layout_class );
 		}
 
 		if ( null === $state_class ) {
