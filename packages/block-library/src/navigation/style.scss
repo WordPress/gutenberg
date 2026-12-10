@@ -502,68 +502,82 @@ button.wp-block-navigation-item__content {
 /**
  * Submenus near the edge of the viewport.
  *
- * The justification rules above pick the direction a submenu opens in. When
- * the first submenu of a top-level item would still run off the edge of the
- * viewport, the view script sets `data-submenu-direction` on that item to open
- * it the other way. When the submenus nested inside it would run off an edge
- * as flyouts, it sets `data-submenu-nested="down"` and they unfold downwards
- * inside their parent submenu instead, so the tree no longer grows sideways.
+ * While a menu fits, none of these rules apply, and the justification rules
+ * above decide which way submenus open. The view script sets these attributes
+ * only when part of a menu would run off the edge of the viewport:
  *
- * "start" and "end" follow the reading direction: in a left-to-right language
- * "start" opens leftwards, and these rules are flipped for right-to-left ones.
+ * - `data-submenu-align` on a top-level item lines its first submenu up with
+ *   the item's "start" or "end" edge instead, or "held" keeps it inside the
+ *   viewport when neither fits. `data-submenu-fly` then says which way the
+ *   nested submenus fly out.
+ * - `data-submenu-placement="inline"` on a nested submenu opens it in place,
+ *   inside the submenu above, like in the overlay menu, when flying out
+ *   beside its parent wouldn't fit.
+ *
+ * "start" and "end" follow the reading direction.
  */
-.wp-block-navigation .wp-block-navigation-item.has-child[data-submenu-direction="start"] > .wp-block-navigation__submenu-container.wp-block-navigation__submenu-container {
-	inset-inline-start: auto;
-	inset-inline-end: 0;
-
-	@include break-medium {
-		.wp-block-navigation__submenu-container {
-			inset-inline-start: auto;
-			inset-inline-end: 100%;
-		}
-	}
-}
-
-.wp-block-navigation .wp-block-navigation-item.has-child[data-submenu-direction="end"] > .wp-block-navigation__submenu-container.wp-block-navigation__submenu-container {
+.wp-block-navigation .wp-block-navigation-item.has-child[data-submenu-align="start"] > .wp-block-navigation__submenu-container.wp-block-navigation__submenu-container {
 	inset-inline-start: -1px; // Border width.
 	inset-inline-end: auto;
-
-	@include break-medium {
-		.wp-block-navigation__submenu-container {
-			inset-inline-start: 100%;
-			inset-inline-end: auto;
-		}
-	}
 }
 
-.wp-block-navigation.has-background .wp-block-navigation-item.has-child[data-submenu-direction="end"] > .wp-block-navigation__submenu-container.wp-block-navigation__submenu-container {
+.wp-block-navigation.has-background .wp-block-navigation-item.has-child[data-submenu-align="start"] > .wp-block-navigation__submenu-container.wp-block-navigation__submenu-container {
 	inset-inline-start: 0;
 }
 
-.wp-block-navigation .wp-block-navigation-item.has-child[data-submenu-nested="down"] > .wp-block-navigation__submenu-container {
-	// Let a nested submenu wrap onto its own line below its parent item.
-	.wp-block-navigation-item.has-child {
-		flex-wrap: wrap;
+.wp-block-navigation .wp-block-navigation-item.has-child[data-submenu-align="end"] > .wp-block-navigation__submenu-container.wp-block-navigation__submenu-container {
+	inset-inline-start: auto;
+	inset-inline-end: 0;
+}
+
+.wp-block-navigation .wp-block-navigation-item.has-child[data-submenu-align="held"] > .wp-block-navigation__submenu-container.wp-block-navigation__submenu-container {
+	inset-inline-start: var(--navigation-submenu-inset, 0);
+	inset-inline-end: auto;
+	min-width: var(--navigation-submenu-width, 200px);
+	max-width: var(--navigation-submenu-width, none);
+}
+
+@include break-medium {
+	.wp-block-navigation .wp-block-navigation-item.has-child[data-submenu-fly="end"] > .wp-block-navigation__submenu-container .wp-block-navigation__submenu-container.wp-block-navigation__submenu-container {
+		inset-inline-start: 100%;
+		inset-inline-end: auto;
 	}
 
-	.wp-block-navigation__submenu-container {
-		position: static;
-		flex-basis: 100%;
-		border: none;
-		// Has to be !important to override the inline instance style.
-		box-shadow: none !important;
-		padding-inline-start: 1em;
-
-		// The hover bridge to a flyout isn't needed for an inline submenu.
-		&::before {
-			display: none;
-		}
+	.wp-block-navigation .wp-block-navigation-item.has-child[data-submenu-fly="start"] > .wp-block-navigation__submenu-container .wp-block-navigation__submenu-container.wp-block-navigation__submenu-container {
+		inset-inline-start: auto;
+		inset-inline-end: 100%;
 	}
+}
 
-	// Point the indicators down rather than sideways.
-	.wp-block-navigation__submenu-icon svg {
-		transform: none;
+// Let an inline submenu wrap onto its own line below its parent item.
+.wp-block-navigation .wp-block-navigation-item.has-child:has(> .wp-block-navigation__submenu-container[data-submenu-placement="inline"]) {
+	flex-wrap: wrap;
+}
+
+// High specificity, to win over the rules that open a submenu.
+.wp-block-navigation.wp-block-navigation .wp-block-navigation-item.has-child > .wp-block-navigation__submenu-container.wp-block-navigation__submenu-container[data-submenu-placement="inline"] {
+	position: static;
+	flex-basis: 100%;
+	min-width: 0;
+	padding: 0;
+	padding-inline-start: 1em;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	// Has to be !important to override the inline instance style.
+	box-shadow: none !important;
+
+	// The hover bridge to a flyout isn't needed in place.
+	&::before {
+		display: none;
 	}
+}
+
+// The chevron of a parent item doesn't turn, so keep its underline while its
+// submenu is open in place, to show which item was opened.
+.wp-block-navigation .wp-block-navigation-item.has-child:not(.open-on-click):has(> .wp-block-navigation__submenu-container[data-submenu-placement="inline"]):is(:hover, :focus-within) > .wp-block-navigation-item__content,
+.wp-block-navigation .wp-block-navigation-item.has-child:has(> .wp-block-navigation__submenu-container[data-submenu-placement="inline"]) > .wp-block-navigation-submenu__toggle[aria-expanded="true"] {
+	text-decoration-line: underline;
 }
 
 // Default background and font color.
