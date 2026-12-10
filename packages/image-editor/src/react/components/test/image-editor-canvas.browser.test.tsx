@@ -46,6 +46,8 @@ function createController(): InternalImageEditorController {
 		minZoom: MIN_ZOOM,
 		maxZoom: MAX_ZOOM,
 		maxRotationOffset: MAX_ROTATION_OFFSET,
+		allowRotation: true,
+		allowFlip: true,
 		adjustCropRectForViewport: vi.fn(),
 	} as unknown as InternalImageEditorController;
 }
@@ -979,15 +981,12 @@ describe( 'ImageEditorCanvas', () => {
 		expect( rect.width ).toBeGreaterThanOrEqual( 0.5 - 1e-9 );
 	} );
 
-	it( 'ignores the rotate and flip keys when allowRotation and allowFlip are false', async () => {
+	it( 'ignores the rotate and flip keys when the controller disallows them', async () => {
 		const controller = createController();
+		controller.allowRotation = false;
+		controller.allowFlip = false;
 		await renderCanvas(
-			<ImageEditorCanvas
-				src="test.jpg"
-				controller={ controller }
-				allowRotation={ false }
-				allowFlip={ false }
-			/>
+			<ImageEditorCanvas src="test.jpg" controller={ controller } />
 		);
 
 		const canvas = screen.getByRole( 'group', { name: 'Crop area' } );

@@ -106,8 +106,6 @@ The canvas the person edits the image on. It fills its parent, so render it insi
 -   `showDimming`: dim the image outside the crop area. Defaults to `true`.
 -   `showDimensions`: show the crop size in pixels while resizing. Defaults to `true`.
 -   `freeformCrop`: show resize handles so the crop area can be resized and moved. Defaults to `true`. When `false`, the crop area is fixed and centred, and the image pans and zooms under it.
--   `allowRotation`: let the R key rotate the image a quarter turn. Defaults to `true`. The controller's rotation methods work either way.
--   `allowFlip`: let the H and V keys flip the image. Defaults to `true`. The controller's flip methods work either way.
 -   `focusOnMount`: focus the crop area when it mounts. Defaults to `false`.
 -   `disabled`: ignore all crop interaction, for example while saving, so the edit cannot change after saving starts. A gesture already in progress is cancelled. Defaults to `false`.
 -   `onImageLoaded( size )`: called with the image's natural size when the image loads.
@@ -116,11 +114,15 @@ The canvas the person edits the image on. It fills its parent, so render it insi
 -   `onGestureEnd()`: called when a drag, resize or pinch ends.
 -   `className`: an extra class for the container.
 
-### `useImageEditor( { state, onChange, minCropSize } )`
+### `useImageEditor( { state, onChange, allowRotation, allowFlip, minCropSize } )`
 
 React hook that returns the editor's controller. Pass the current state and a function that stores the next one. `onChange( nextState, { isEdit } )` gets `isEdit: false` for changes the person did not make, such as an image loading or the crop being refitted after a window resize, which usually should not get an undo entry.
 
-`minCropSize` is optional: the smallest crop in source pixels, as `{ width, height }`, measured like `getOutputSize`. The resize handles stop there, and so does zooming in, by any means. A minimum larger than the image is read as the image's size. A crop set with `setCropRect` or in a state you pass in is taken as given, and rotating can raise the zoom to keep the image covering the crop, so an editor with a minimum usually turns rotation off.
+The other options constrain the edit, so they live on the hook rather than the canvas; canvas props only change what is shown and how it is handled.
+
+`allowRotation` and `allowFlip` default to `true`. Off, the controller's rotation or flip methods and the R, H and V keys do nothing, and a rotation or flip in a state you pass in is cleared, so `getImageEdit` never returns one. Use them for an editor that only crops.
+
+`minCropSize` is optional: the smallest crop in source pixels, as `{ width, height }`, measured like `getOutputSize`. The resize handles stop there, and so does zooming in, by any means. A minimum larger than the image is read as the image's size. A crop set with `setCropRect` or in a state you pass in is taken as given, and rotating can raise the zoom to keep the image covering the crop, so an editor with a minimum usually sets `allowRotation: false`.
 
 The controller has:
 

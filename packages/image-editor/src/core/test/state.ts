@@ -3,6 +3,7 @@ import type { InternalImageEditorState, Size } from '../types';
 import { ABSOLUTE_MIN_ZOOM, DEFAULT_STATE, MAX_ZOOM } from '../constants';
 import {
 	areImageEditorStatesEqual,
+	clearDisallowedEdits,
 	imageEditorReducer,
 	enforceContainment,
 	isStateDirty,
@@ -660,6 +661,50 @@ describe( 'imageEditorReducer — minCropSize', () => {
 			payload: 5,
 		} );
 		expect( next.zoom ).toBe( 5 );
+	} );
+} );
+
+describe( 'imageEditorReducer — allowRotation and allowFlip', () => {
+	const off = { allowRotation: false, allowFlip: false };
+
+	it.each( [
+		{ type: 'SET_ROTATION', payload: 30 },
+		{ type: 'SNAP_ROTATE_90', payload: { direction: 1 } },
+		{ type: 'SET_FLIP', payload: { horizontal: true, vertical: false } },
+	] as const )( 'ignores $type when not allowed', ( action ) => {
+		const state = makeState();
+		expect( imageEditorReducer( state, action, off ) ).toBe( state );
+		expect( imageEditorReducer( state, action ) ).not.toBe( state );
+	} );
+
+	it( 'clearDisallowedEdits clears what is not allowed and keeps the rest', () => {
+		const state = makeState( {
+			rotation: 90,
+			flip: { horizontal: true, vertical: false },
+			cropRect: { x: 0.1, y: 0.1, width: 0.5, height: 0.5 },
+		} );
+		const cleared = clearDisallowedEdits( state, off );
+		expect( cleared.rotation ).toBe( 0 );
+		expect( cleared.baseRotation ).toBe( 0 );
+		expect( cleared.flip ).toEqual( {
+			horizontal: false,
+			vertical: false,
+		} );
+		expect( cleared.cropRect ).toEqual( state.cropRect );
+		expect( getOutputSize( cleared ) ).toEqual( {
+			width: 800,
+			height: 450,
+		} );
+
+		const onlyFlip = clearDisallowedEdits( state, { allowFlip: false } );
+		expect( onlyFlip.rotation ).toBe( 90 );
+		expect( onlyFlip.flip ).toEqual( {
+			horizontal: false,
+			vertical: false,
+		} );
+
+		const clean = makeState();
+		expect( clearDisallowedEdits( clean, off ) ).toBe( clean );
 	} );
 } );
 

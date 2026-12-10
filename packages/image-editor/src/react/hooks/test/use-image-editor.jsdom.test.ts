@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useRef, useState } from '@wordpress/element';
 import {
@@ -192,6 +192,68 @@ describe( 'useInternalImageEditor', () => {
 		expect( result.current.maxZoom ).toBeGreaterThanOrEqual(
 			result.current.minZoom
 		);
+	} );
+
+	it( 'does not rotate or flip when allowRotation and allowFlip are false', () => {
+		const { result } = renderHook( () =>
+			useInternalImageEditor( {
+				initialState: {
+					image: {
+						src: 'wide.jpg',
+						naturalWidth: 1600,
+						naturalHeight: 900,
+					},
+				},
+				allowRotation: false,
+				allowFlip: false,
+			} )
+		);
+		const before = result.current.state;
+
+		act( () => {
+			result.current.setRotation( 30 );
+			result.current.snapRotate90( 1 );
+			result.current.setFlip( { horizontal: true, vertical: false } );
+			result.current.toggleFlip( 'vertical' );
+		} );
+
+		expect( result.current.state ).toBe( before );
+		expect( result.current.allowRotation ).toBe( false );
+		expect( result.current.allowFlip ).toBe( false );
+		expect( getImageEdit( result.current.state ) ).toEqual( {} );
+	} );
+
+	it( 'clears a supplied rotation and flip when they are not allowed', () => {
+		const rotated = {
+			...createImageEditorState( {
+				image: {
+					src: 'wide.jpg',
+					naturalWidth: 1600,
+					naturalHeight: 900,
+				},
+			} ),
+			rotation: 90,
+			flip: { horizontal: true, vertical: false },
+		};
+		const onChange = vi.fn();
+		const { result } = renderHook( () =>
+			useInternalImageEditor( {
+				state: rotated,
+				onChange,
+				allowRotation: false,
+				allowFlip: false,
+			} )
+		);
+
+		expect( result.current.state.rotation ).toBe( 0 );
+		expect( result.current.state.flip ).toEqual( {
+			horizontal: false,
+			vertical: false,
+		} );
+		expect( getImageEdit( result.current.state ) ).toEqual( {} );
+		expect( onChange ).toHaveBeenCalledWith( result.current.state, {
+			isEdit: false,
+		} );
 	} );
 
 	it( 'leaves a panned image where it is when setZoom asks past the minimum crop size', () => {

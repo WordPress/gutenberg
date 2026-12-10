@@ -247,6 +247,43 @@ export function areImageEditorStatesEqual(
 export interface ImageEditorReducerOptions {
 	/** Smallest crop in source pixels, per axis. Caps the zoom. */
 	minCropSize?: Size;
+	/** Whether rotation actions apply. Defaults to true. */
+	allowRotation?: boolean;
+	/** Whether flip actions apply. Defaults to true. */
+	allowFlip?: boolean;
+}
+
+/**
+ * Clear a rotation or flip the options do not allow from a state the
+ * consumer supplied. The crop keeps its place in the view and containment
+ * refits the image under it. Returns the same object when nothing changes.
+ *
+ * @param state   The supplied state.
+ * @param options The limits in force.
+ * @return The state without the disallowed parts.
+ */
+export function clearDisallowedEdits(
+	state: InternalImageEditorState,
+	options?: ImageEditorReducerOptions
+): InternalImageEditorState {
+	const clearRotation =
+		options?.allowRotation === false && state.rotation !== 0;
+	const clearFlip =
+		options?.allowFlip === false &&
+		( state.flip.horizontal || state.flip.vertical );
+	if ( ! clearRotation && ! clearFlip ) {
+		return state;
+	}
+	return enforceContainment(
+		fitCropToLockedRatio( {
+			...state,
+			rotation: clearRotation ? 0 : state.rotation,
+			baseRotation: clearRotation ? 0 : state.baseRotation,
+			flip: clearFlip
+				? { horizontal: false, vertical: false }
+				: state.flip,
+		} )
+	);
 }
 
 function clampRequestedZoom(
@@ -456,6 +493,9 @@ export function imageEditorReducer(
 		}
 
 		case 'SET_ROTATION': {
+			if ( options?.allowRotation === false ) {
+				return state;
+			}
 			// Rotate the base pan around the crop-rect center by the
 			// delta from the base rotation. Deriving each tick from
 			// the fixed base — rather than compounding on the previous
@@ -482,6 +522,9 @@ export function imageEditorReducer(
 		}
 
 		case 'SNAP_ROTATE_90': {
+			if ( options?.allowRotation === false ) {
+				return state;
+			}
 			// 90° snap: the crop rect rotates 90° around its own center
 			// (width/height swap), and the pan rotates 90° around the
 			// pan-space origin. The combination keeps the same image
@@ -541,6 +584,9 @@ export function imageEditorReducer(
 		}
 
 		case 'SET_FLIP': {
+			if ( options?.allowFlip === false ) {
+				return state;
+			}
 			// Mirror the crop rect and pan so the same image content stays
 			// framed after a flip. Flip in the camera matrix is composed
 			// outside rotation (viewport-relative), so both `pan` and

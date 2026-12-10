@@ -628,6 +628,8 @@ const CropOnlyComponent = () => {
 	const controller = useImageEditor( {
 		state,
 		onChange: setState,
+		allowRotation: false,
+		allowFlip: false,
 		minCropSize: { width: CROP_ONLY_MINIMUM, height: CROP_ONLY_MINIMUM },
 	} );
 	const size = getOutputSize( state );
@@ -640,8 +642,6 @@ const CropOnlyComponent = () => {
 					controller={ controller }
 					showDimming
 					freeformCrop
-					allowRotation={ false }
-					allowFlip={ false }
 				/>
 			</div>
 			<div className={ styles.sliders }>
