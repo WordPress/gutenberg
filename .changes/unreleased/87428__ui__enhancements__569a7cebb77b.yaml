@@ -1,0 +1,6 @@
+project: ui
+kind: Enhancements
+body: '`Link`: Draw the underline of neutral links in the text color'
+time: '2026-12-10T06:26:38.400Z'
+custom:
+    PR: '87428'

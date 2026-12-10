@@ -1,0 +1,8 @@
+project: components
+kind: Bug Fixes
+body: >-
+    `AnglePickerControl`: Improve the indicator contrast on colored backgrounds
+    and in forced colors mode
+time: '2026-12-10T06:26:35.505Z'
+custom:
+    PR: '88045'

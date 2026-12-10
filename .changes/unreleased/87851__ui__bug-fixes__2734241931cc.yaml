@@ -1,0 +1,8 @@
+project: ui
+kind: Bug Fixes
+body: >-
+    `Menu`, `Popover`, `Combobox`, `Autocomplete`, `Select`: Close when focus
+    moves into an iframe, such as the editor canvas
+time: '2026-12-10T06:26:38.400Z'
+custom:
+    PR: '87851'

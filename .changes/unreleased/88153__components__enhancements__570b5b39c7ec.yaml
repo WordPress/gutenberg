@@ -1,0 +1,8 @@
+project: components
+kind: Enhancements
+body: >-
+    `PanelBody`: Type the `title` prop as `ReactNode`, which it already renders.
+    Pass only text or inline elements
+time: '2026-12-10T06:26:35.503Z'
+custom:
+    PR: '88153'

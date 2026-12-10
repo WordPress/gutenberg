@@ -1,0 +1,14 @@
+project: components
+kind: Enhancements
+body: >-
+    `Toolbar`: Use the same surface as the `Menu` popup — medium radius, neutral
+    surface stroke and background, and the shared elevation — with inset group
+    dividers instead of full-height borders. A `--wp-components-color-background`
+    override still sets the toolbar background. Dropdowns inside a toolbar use the
+    default popover rather than the high-contrast `toolbar` variant, so the editor
+    does not need the menu variant proposed in #83850. A standalone `ToolbarGroup`
+    gets the same surface, and a `Toolbar` nested in another one drops its own
+    surface and reads as a group
+time: '2026-12-10T06:26:35.505Z'
+custom:
+    PR: '84567'
