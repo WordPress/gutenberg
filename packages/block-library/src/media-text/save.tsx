@@ -49,7 +49,11 @@ export default function save( {
 	let mediaStyles = isImageFill
 		? imageFillStyles( mediaUrl, focalPoint )
 		: dimensionsProps.style;
-	if ( ! isImageFill && dimensionsProps.className && focalPoint ) {
+	// The media is cropped whenever it is aspect ratio aware, as the ratio can
+	// also come from Global Styles, so the focal point applies then too.
+	const isMediaAspectRatioAware =
+		!! isAspectRatioAware || !! dimensionsProps.className;
+	if ( ! isImageFill && isMediaAspectRatioAware && focalPoint ) {
 		mediaStyles = {
 			...dimensionsProps.style,
 			...imageFillStyles( mediaUrl, focalPoint ),
@@ -112,8 +116,7 @@ export default function save( {
 	// block that is given a ratio picks the class up too, so the ratio is never
 	// applied without the `object-fit` that goes with it.
 	const mediaClasses = clsx( 'wp-block-media-text__media', {
-		'is-aspect-ratio-aware':
-			isAspectRatioAware || !! dimensionsProps.className,
+		'is-aspect-ratio-aware': isMediaAspectRatioAware,
 	} );
 
 	if ( 'right' === mediaPosition ) {

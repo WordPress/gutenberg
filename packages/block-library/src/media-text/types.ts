@@ -95,6 +95,7 @@ export interface MediaContainerProps {
 	commitWidthChange: ( width: number ) => void;
 	focalPoint?: FocalPoint;
 	imageFill?: boolean;
+	isAspectRatioAware?: boolean;
 	isSelected: boolean;
 	isStackedOnMobile: boolean;
 	mediaAlt: string;

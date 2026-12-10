@@ -227,6 +227,9 @@ function MediaTextEdit( {
 	// off, so whichever was set last applies.
 	const hasAspectRatio = !! dimensionsProps.className;
 	const isImageFill = !! imageFill && ! hasAspectRatio;
+	// The media is cropped whenever it is aspect ratio aware, as the ratio can
+	// also come from Global Styles, so the focal point applies then too.
+	const isMediaAspectRatioAware = !! isAspectRatioAware || hasAspectRatio;
 
 	const [ featuredImage ] = useEntityProp(
 		'postType',
@@ -482,7 +485,7 @@ function MediaTextEdit( {
 					/>
 				</ToolsPanelItem>
 			) }
-			{ ( isImageFill || hasAspectRatio ) &&
+			{ ( isImageFill || isMediaAspectRatioAware ) &&
 				( mediaUrl || featuredImageURL ) &&
 				mediaType === 'image' && (
 					<ToolsPanelItem
@@ -616,8 +619,7 @@ function MediaTextEdit( {
 				{ mediaPosition === 'right' && <div { ...innerBlocksProps } /> }
 				<MediaContainer
 					className={ clsx( 'wp-block-media-text__media', {
-						'is-aspect-ratio-aware':
-							isAspectRatioAware || hasAspectRatio,
+						'is-aspect-ratio-aware': isMediaAspectRatioAware,
 					} ) }
 					onSelectMedia={ onSelectMedia }
 					onWidthChange={ onWidthChange }
@@ -629,6 +631,7 @@ function MediaTextEdit( {
 						dimensionsProps,
 						focalPoint,
 						imageFill: isImageFill,
+						isAspectRatioAware: isMediaAspectRatioAware,
 						isSelected,
 						isStackedOnMobile,
 						mediaAlt,

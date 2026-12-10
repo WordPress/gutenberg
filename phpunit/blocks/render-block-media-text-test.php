@@ -190,6 +190,43 @@ class Render_Block_MediaText_Test extends WP_UnitTestCase {
 		// The class must survive so the paired `object-fit` still applies.
 		$this->assertStringContainsString( 'is-aspect-ratio-aware', $rendered );
 	}
+
+	/**
+	 * Test that a focal point reaches the injected featured image when the
+	 * ratio can come from Global Styles, and only for blocks saved with the
+	 * aspect ratio support.
+	 */
+	public function test_render_block_core_media_text_featured_image_focal_point_without_block_aspect_ratio() {
+		$this->setup_query();
+
+		$content = '<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media is-aspect-ratio-aware"></figure><div class="wp-block-media-text__content"><p></p></div></div>';
+
+		$attributes = array(
+			'useFeaturedImage' => true,
+			'focalPoint'       => array(
+				'x' => 0.25,
+				'y' => 0.75,
+			),
+		);
+		$rendered   = gutenberg_render_block_core_media_text( $attributes, $content );
+		$this->assertStringContainsString( 'object-position:25% 75%', $rendered );
+		$this->assertStringNotContainsString( 'aspect-ratio:', $rendered );
+
+		// Without a focal point no empty style attribute is added.
+		unset( $attributes['focalPoint'] );
+		$rendered = gutenberg_render_block_core_media_text( $attributes, $content );
+		$this->assertStringNotContainsString( 'style=', $rendered );
+
+		// Older markup without the class is left alone.
+		$attributes['focalPoint'] = array(
+			'x' => 0.25,
+			'y' => 0.75,
+		);
+		$legacy_content           = '<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"></figure><div class="wp-block-media-text__content"><p></p></div></div>';
+		$rendered                 = gutenberg_render_block_core_media_text( $attributes, $legacy_content );
+		$this->assertStringNotContainsString( 'object-position', $rendered );
+	}
+
 	/**
 	 * Test that an aspect ratio set on the block reaches the injected featured image.
 	 */

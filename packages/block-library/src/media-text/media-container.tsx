@@ -136,6 +136,7 @@ function MediaContainer(
 		commitWidthChange,
 		focalPoint,
 		imageFill,
+		isAspectRatioAware,
 		isSelected,
 		isStackedOnMobile,
 		mediaAlt,
@@ -206,7 +207,7 @@ function MediaContainer(
 			: undefined;
 
 		let mediaStyles = imageFill ? imageFillStyle : dimensionsProps.style;
-		if ( ! imageFill && dimensionsProps.className && focalPoint ) {
+		if ( ! imageFill && isAspectRatioAware && focalPoint ) {
 			mediaStyles = {
 				...dimensionsProps.style,
 				...imageFillStyles( mediaUrl || featuredImageURL, focalPoint ),

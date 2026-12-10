@@ -127,6 +127,39 @@ test.describe( 'Media & Text aspect ratio', () => {
 			expect( content ).toContain( 'is-aspect-ratio-aware' );
 			expect( content ).toContain( 'aspect-ratio:16/9' );
 		} );
+
+		test( 'keeps the focal point without a ratio on the block', async ( {
+			admin,
+			editor,
+			page,
+		} ) => {
+			await admin.createNewPost();
+			await editor.insertBlock( {
+				name: 'core/media-text',
+				attributes: {
+					mediaType: 'image',
+					mediaUrl: IMAGE_SRC,
+					focalPoint: { x: 0.25, y: 0.75 },
+				},
+			} );
+
+			// A ratio from Global Styles crops the media too, so the focal
+			// point picker is offered.
+			await editor.openDocumentSettingsSidebar();
+			const settings = page.getByRole( 'region', {
+				name: 'Editor settings',
+			} );
+			await settings.getByRole( 'tab', { name: 'Settings' } ).click();
+			await expect(
+				settings.getByText( 'Focal point', { exact: true } ).first()
+			).toBeVisible();
+
+			const content = await editor.getEditedPostContent();
+
+			expect( content ).toContain( 'is-aspect-ratio-aware' );
+			expect( content ).toContain( 'object-position:25% 75%' );
+			expect( content ).not.toContain( 'aspect-ratio:' );
+		} );
 	} );
 
 	test.describe( 'front end', () => {

@@ -112,6 +112,8 @@ function render_block_core_media_text( $attributes, $content ) {
 		// The ID is only used to ensure that the correct figure tag is selected,
 		// and can now be removed.
 		$image_tag_processor->remove_attribute( 'id' );
+		// Only blocks saved with the aspect ratio support carry this class.
+		$is_aspect_ratio_aware = $image_tag_processor->has_class( 'is-aspect-ratio-aware' );
 		if ( $image_tag_processor->next_tag(
 			array(
 				'tag_name'   => 'img',
@@ -128,15 +130,20 @@ function render_block_core_media_text( $attributes, $content ) {
 			$image_tag_processor->set_attribute( 'alt', trim( strip_tags( get_post_meta( get_post_thumbnail_id(), '_wp_attachment_image_alt', true ) ) ) );
 			if ( $image_fill ) {
 				$image_tag_processor->set_attribute( 'style', 'object-position:' . $focal_point . ';' );
-			} elseif ( $has_aspect_ratio ) {
-				$declarations = 'aspect-ratio:' . $aspect_ratio . ';';
+			} elseif ( $has_aspect_ratio || $is_aspect_ratio_aware ) {
+				// The media is cropped whenever it is aspect ratio aware, as the
+				// ratio can also come from Global Styles, so the focal point
+				// applies then too.
+				$declarations = $has_aspect_ratio ? 'aspect-ratio:' . $aspect_ratio . ';' : '';
 				if ( $has_focal_point ) {
 					$declarations .= 'object-position:' . $focal_point . ';';
 				}
 				// Run the value through the same sanitization used for every other
 				// block inline style, so an unsafe value can't break out of the
 				// style attribute or inject additional markup.
-				$image_tag_processor->set_attribute( 'style', safecss_filter_attr( $declarations ) );
+				if ( '' !== $declarations ) {
+					$image_tag_processor->set_attribute( 'style', safecss_filter_attr( $declarations ) );
+				}
 			}
 
 			$content = $image_tag_processor->get_updated_html();
