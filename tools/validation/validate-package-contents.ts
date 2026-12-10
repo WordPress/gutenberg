@@ -85,10 +85,10 @@ const disallowedPaths = packedPaths.filter(
 );
 
 /**
- * @param {unknown} value Export map value.
- * @return {string[]} Concrete local export target paths.
+ * @param value Export map value.
+ * @return Concrete local export target paths.
  */
-function getLocalExportTargets( value ) {
+function getLocalExportTargets( value: unknown ): string[] {
 	if ( typeof value === 'string' ) {
 		return value.startsWith( './' ) && ! value.includes( '*' )
 			? [ value.slice( 2 ) ]
