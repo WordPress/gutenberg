@@ -208,7 +208,7 @@ describe( 'Interactivity API', () => {
 			expect( getNamespace() ).toBe( previousNamespace );
 		} );
 
-		it( 'hould handle captured errors within generator execution and resume correctly, maintaining scope and namespace', async () => {
+		it( 'should handle captured errors within generator execution and resume correctly, maintaining scope and namespace', async () => {
 			const steps: Array< { scope: any; namespace: string } > = [];
 			function* gen(): Generator< Promise< number >, number, number > {
 				let a: number;

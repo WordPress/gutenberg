@@ -3,7 +3,7 @@ import { useMergeRefs } from '@wordpress/compose';
 import { forwardRef, useEffect, useRef } from '@wordpress/element';
 import { Text } from '../text';
 import { useDrawerValidationContext } from './context';
-import styles from './style.module.css';
+import styles from './style.module.scss';
 import type { TitleProps } from './types';
 
 /**
@@ -15,14 +15,8 @@ import type { TitleProps } from './types';
  * visually hidden. The rendered element is linked to the popup via
  * `aria-labelledby`. Renders an `<h2>` by default.
  *
- * To visually hide the title while keeping it accessible, wrap it with
- * `VisuallyHidden` using the `render` prop:
- *
- * ```jsx
- * <VisuallyHidden render={ <Drawer.Title /> }>
- *   Accessible title text
- * </VisuallyHidden>
- * ```
+ * To visually hide the title while keeping it accessible, render
+ * `VisuallyHidden` with `<Drawer.Title />` as its `render` prop.
  */
 const Title = forwardRef< HTMLHeadingElement, TitleProps >(
 	function DrawerTitle( { children, ...props }, forwardedRef ) {

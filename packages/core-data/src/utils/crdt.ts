@@ -29,7 +29,7 @@ import type { WPSelection } from '../types';
 import {
 	getSelectionHistory,
 	getShiftedSelection,
-	updateSelectionHistory,
+	scheduleSelectionHistory,
 } from './crdt-selection';
 import {
 	asRichTextOffset,
@@ -279,15 +279,9 @@ export function applyPostChangesToCRDTDoc(
 
 	// Process changes that we don't want to persist to the CRDT document.
 	if ( changes.selection ) {
-		const selection = changes.selection;
-		// Persist selection changes at the end of the current event loop.
-		// This allows undo meta to be saved with the current selection before
-		// it is overwritten by the new selection from Gutenberg.
-		// Without this, selection history will already contain the latest
-		// selection (after this change) when the undo stack is saved.
-		setTimeout( () => {
-			updateSelectionHistory( ydoc, selection );
-		}, 0 );
+		// Record the new selection after undo metadata captures the old one,
+		// before a remote update can reconcile against the selection history.
+		scheduleSelectionHistory( ydoc, changes.selection );
 	}
 }
 
@@ -417,7 +411,9 @@ export function getPostChangesFromCRDTDoc(
 						ydoc.meta?.get( CRDT_DOC_META_PERSISTENCE_KEY ) &&
 						editedRecord.content
 					) {
-						const blocksJson = ymap.get( 'blocks' )?.toJSON() ?? [];
+						const blocksJson = deserializeBlockAttributes(
+							ymap.get( 'blocks' )?.toJSON() ?? []
+						);
 
 						// Missing and invalid blocks serialize back to the markup
 						// they were loaded from, so the content comparison below
@@ -430,8 +426,9 @@ export function getPostChangesFromCRDTDoc(
 						}
 
 						return (
-							__unstableSerializeAndClean( blocksJson ).trim() !==
-							getRawValue( editedRecord.content )
+							__unstableSerializeAndClean(
+								blocksJson as WPBlock[]
+							).trim() !== getRawValue( editedRecord.content )
 						);
 					}
 

@@ -1,6 +1,6 @@
 import { colord } from 'colord';
 import {
-	Button,
+	Button as WCButton,
 	ColorIndicator,
 	ColorPicker,
 	Dropdown,
@@ -32,7 +32,7 @@ const ColorPickerDropdown = ( {
 			className="dataviews-controls__color-picker-dropdown"
 			popoverProps={ { resize: false } }
 			renderToggle={ ( { onToggle } ) => (
-				<Button
+				<WCButton
 					onClick={ onToggle }
 					aria-label={ __( 'Open color picker' ) }
 					size="small"

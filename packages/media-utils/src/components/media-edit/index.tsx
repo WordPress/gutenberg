@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import {
-	Button,
+	Button as WCButton,
 	DropZone,
 	Icon as WCIcon,
 	Spinner as WCSpinner,
@@ -247,7 +247,7 @@ function MoveButtons( {
 	const isHorizontal = orientation === 'horizontal';
 	return (
 		<>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				icon={ isHorizontal ? chevronLeft : chevronUp }
 				label={ isHorizontal ? __( 'Move left' ) : __( 'Move up' ) }
@@ -260,7 +260,7 @@ function MoveButtons( {
 					moveItem( itemId, 'up' );
 				} }
 			/>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				icon={ isHorizontal ? chevronRight : chevronDown }
 				label={ isHorizontal ? __( 'Move right' ) : __( 'Move down' ) }
@@ -277,6 +277,13 @@ function MoveButtons( {
 	);
 }
 
+function isImage( attachment: MediaEditAttachment ) {
+	if ( attachment.mime_type ) {
+		return attachment.mime_type.startsWith( 'image' );
+	}
+	return 'media_type' in attachment && attachment.media_type === 'image';
+}
+
 function MediaPreview( {
 	attachment,
 	getPreviewUrl,
@@ -291,7 +298,7 @@ function MediaPreview( {
 			? getPreviewUrl( attachment as Attachment< 'view' > )
 			: attachment.source_url;
 	const mimeType = attachment.mime_type || '';
-	if ( mimeType.startsWith( 'image' ) ) {
+	if ( isImage( attachment ) ) {
 		return (
 			<img
 				className="media-edit__thumbnail"
@@ -360,8 +367,7 @@ function ExpandedMediaEditAttachments( {
 			} ) }
 		>
 			{ allItems?.map( ( attachment, index ) => {
-				const hasPreviewImage =
-					attachment.mime_type?.startsWith( 'image' );
+				const hasPreviewImage = isImage( attachment );
 				const isBlob = isBlobURL( attachment.source_url );
 				const attachmentNumericId = attachment.id as number;
 				return (
@@ -430,7 +436,7 @@ function ExpandedMediaEditAttachments( {
 											orientation="horizontal"
 										/>
 									) }
-									<Button
+									<WCButton
 										__next40pxDefaultSize
 										icon={ closeSmall }
 										label={ __( 'Remove' ) }
@@ -548,7 +554,7 @@ function CompactMediaEditAttachments( {
 													orientation="vertical"
 												/>
 											) }
-											<Button
+											<WCButton
 												__next40pxDefaultSize
 												icon={ closeSmall }
 												label={ __( 'Remove' ) }
