@@ -400,9 +400,7 @@ export function createWordpressExternalsPlugin(
 					);
 				}
 				parts.push( `'version' => '${ version }'` );
-				const assetContent = `<?php return array(${ parts.join(
-					', '
-				) });`;
+				const assetContent = `<?php\nif ( ! defined( 'ABSPATH' ) ) {\n\texit;\n}\n\nreturn array(${ parts.join( ', ' ) });\n`;
 
 				const outputDir =
 					outputOptions.dir ||
