@@ -139,6 +139,25 @@ class Navigation_Menu_Slugs_Experiment_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A slug the experiment ignores is never resolved, so a site's filters
+	 * are not asked about it either.
+	 */
+	public function test_slug_resolution_filter_does_not_run_while_the_experiment_is_off() {
+		$this->disable_experiments();
+
+		$filter = new MockAction();
+		add_filter( 'block_core_navigation_resolve_menu_by_slug', array( $filter, 'filter' ) );
+
+		try {
+			$this->get_resolved_link_labels( array( 'slug' => 'header' ) );
+		} finally {
+			remove_filter( 'block_core_navigation_resolve_menu_by_slug', array( $filter, 'filter' ) );
+		}
+
+		$this->assertSame( 0, $filter->get_call_count() );
+	}
+
+	/**
 	 * Without the experiment a slug only block renders the fallback, as a
 	 * block with no reference does, rather than an empty navigation.
 	 */

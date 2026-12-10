@@ -180,6 +180,47 @@ class Render_Block_Navigation_Slug_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @covers WP_Navigation_Block_Renderer::get_navigation_post_by_slug
+	 */
+	public function test_resolve_menu_by_slug_filter_can_remap_the_menu() {
+		$filter = static function ( $navigation_post, $slug ) {
+			if ( 'header' !== $slug ) {
+				return $navigation_post;
+			}
+
+			return get_post( self::$footer_menu_id );
+		};
+
+		add_filter( 'block_core_navigation_resolve_menu_by_slug', $filter, 10, 2 );
+
+		$labels = $this->get_resolved_link_labels( array( 'slug' => 'header' ) );
+
+		remove_filter( 'block_core_navigation_resolve_menu_by_slug', $filter, 10 );
+
+		$this->assertSame( array( 'Footer link' ), $labels );
+	}
+
+	/**
+	 * @covers WP_Navigation_Block_Renderer::get_navigation_post_by_slug
+	 */
+	public function test_resolve_menu_by_slug_filter_receives_the_requested_slug() {
+		$received = null;
+
+		$filter = static function ( $navigation_post, $slug ) use ( &$received ) {
+			$received = $slug;
+			return $navigation_post;
+		};
+
+		add_filter( 'block_core_navigation_resolve_menu_by_slug', $filter, 10, 2 );
+
+		$this->get_resolved_link_labels( array( 'slug' => 'Header' ) );
+
+		remove_filter( 'block_core_navigation_resolve_menu_by_slug', $filter, 10 );
+
+		$this->assertSame( 'header', $received );
+	}
+
+	/**
 	 * @covers WP_Navigation_Block_Renderer::get_navigation_name
 	 */
 	public function test_navigation_name_comes_from_the_slug_resolved_menu() {
@@ -337,6 +378,50 @@ class Render_Block_Navigation_Slug_Test extends WP_UnitTestCase {
 			'pending' => array( 'pending' ),
 			'private' => array( 'private' ),
 		);
+	}
+
+	/**
+	 * The filter is what a multilingual plugin maps a slug through, so it has
+	 * to run for a slug that matches nothing on its own.
+	 *
+	 * @covers WP_Navigation_Block_Renderer::get_navigation_post_by_slug
+	 */
+	public function test_resolve_menu_by_slug_filter_can_resolve_an_unmatched_slug() {
+		$filter = static function ( $navigation_post, $slug ) {
+			if ( 'primary' !== $slug ) {
+				return $navigation_post;
+			}
+
+			return get_post( self::$footer_menu_id );
+		};
+
+		add_filter( 'block_core_navigation_resolve_menu_by_slug', $filter, 10, 2 );
+
+		$labels = $this->get_resolved_link_labels( array( 'slug' => 'primary' ) );
+
+		remove_filter( 'block_core_navigation_resolve_menu_by_slug', $filter, 10 );
+
+		$this->assertSame( array( 'Footer link' ), $labels );
+	}
+
+	/**
+	 * A filter may also refuse a menu that would otherwise resolve, which is
+	 * how a slug is hidden from a language that has no menu for it.
+	 *
+	 * @covers WP_Navigation_Block_Renderer::get_navigation_post_by_slug
+	 */
+	public function test_resolve_menu_by_slug_filter_can_reject_the_matched_menu() {
+		$filter = static function () {
+			return null;
+		};
+
+		add_filter( 'block_core_navigation_resolve_menu_by_slug', $filter );
+
+		$labels = $this->get_resolved_link_labels( array( 'slug' => 'header' ) );
+
+		remove_filter( 'block_core_navigation_resolve_menu_by_slug', $filter );
+
+		$this->assertSame( array(), $labels );
 	}
 
 	/**

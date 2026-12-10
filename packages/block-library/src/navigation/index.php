@@ -426,7 +426,7 @@ class WP_Navigation_Block_Renderer {
 	 */
 	private static function get_navigation_post( $attributes ) {
 		if ( self::has_slug_reference( $attributes ) ) {
-			return self::get_navigation_post_by_slug( $attributes['slug'] );
+			return self::get_navigation_post_by_slug( $attributes['slug'], $attributes );
 		}
 
 		if ( array_key_exists( 'ref', $attributes ) ) {
@@ -441,17 +441,38 @@ class WP_Navigation_Block_Renderer {
 	 *
 	 * @since 7.3.0
 	 *
-	 * @param string $slug The requested navigation menu slug.
+	 * @param string $slug       The requested navigation menu slug.
+	 * @param array  $attributes The navigation block attributes.
 	 * @return WP_Post|null The resolved navigation post.
 	 */
-	private static function get_navigation_post_by_slug( $slug ) {
+	private static function get_navigation_post_by_slug( $slug, $attributes ) {
 		$slug = sanitize_title( $slug );
 
 		if ( empty( $slug ) ) {
 			return null;
 		}
 
-		return self::query_navigation_post_by_slug( $slug );
+		$navigation_post = self::query_navigation_post_by_slug( $slug );
+
+		/**
+		 * Filters the navigation post resolved from a navigation block slug.
+		 *
+		 * The saved slug is a portability contract. Filters may resolve the
+		 * requested slug to a different menu, for multilingual or other custom
+		 * setups, but should respect that contract where possible.
+		 *
+		 * @since 7.3.0
+		 *
+		 * @param WP_Post|null $navigation_post The resolved navigation post.
+		 * @param string       $slug            The requested navigation menu slug.
+		 * @param array        $attributes      The navigation block attributes.
+		 */
+		return apply_filters(
+			'block_core_navigation_resolve_menu_by_slug',
+			$navigation_post,
+			$slug,
+			$attributes
+		);
 	}
 
 	/**
