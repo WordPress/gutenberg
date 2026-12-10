@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `ColorVariations` and `TypographyVariations` accept a `variations` prop to offer given variations instead of the active theme's, and a `showTitles` prop to show each title under its preview.
+
 ### Bug Fixes
 
 -   Blocks & Elements: Keep the search field and filter button inside the screen when the page has no `border-box` reset ([#88138](https://github.com/WordPress/gutenberg/pull/88138)).
@@ -12,7 +16,6 @@
 
 -   Show the Transform panel on block screens for blocks that support a rotation ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
 -   Additional CSS: Add a Reset action to the Additional CSS screen and to the Advanced panel of each block screen, restoring the theme's default CSS ([#77670](https://github.com/WordPress/gutenberg/pull/77670)).
--   `ColorVariations` and `TypographyVariations` accept a `variations` prop to offer given variations instead of the active theme's, and a `showTitles` prop to show each title under its preview.
 
 ### Bug Fixes
 
