@@ -550,41 +550,40 @@ export default {
 			}
 		}
 
-		if ( shouldOutputGridRows && hasSameSizeCells ) {
-			// Every row gets the same height, the height of the tallest one, so
-			// that all the grid's cells are the same size. Rows added outside
-			// the row count match them.
+		if ( shouldOutputGridRows ) {
 			rules.push(
-				`grid-template-rows: repeat(${ rowCount }, minmax(1rem, 1fr))`,
-				'grid-auto-rows: minmax(1rem, 1fr)'
+				`grid-template-rows: repeat(${ rowCount }, minmax(1rem, 1fr))`
 			);
-			// The grid takes its height from its width, so that cells are
-			// close to square and content never makes them bigger. The gaps
-			// keep them from being exactly square.
-			//
-			// `--wp--style--grid-cells` tells the grid's children whether their
-			// cells have a fixed size, so that blocks can fill them. Blocks read
-			// it with a container style query in their own styles.
-			if ( hasCellsSizedByWidth ) {
-				rules.push(
-					`aspect-ratio: ${ columnCount } / ${ rowCount }`,
-					'min-height: 0',
-					'--wp--style--grid-cells: fixed'
-				);
-			} else if ( hasViewportOverrides && baseHasCellsSizedByWidth ) {
-				rules.push(
-					'aspect-ratio: auto',
-					'min-height: auto',
-					'--wp--style--grid-cells: auto'
-				);
+			if ( ! hasSameSizeCells ) {
+				// The aspect ratio gives empty rows a height, so cells are
+				// roughly square. Rows still grow if their content is taller.
+				rules.push( `aspect-ratio: ${ columnCount } / ${ rowCount }` );
+			} else {
+				// Rows added outside the row count match the others, so that
+				// all the grid's cells are the same size.
+				rules.push( 'grid-auto-rows: minmax(1rem, 1fr)' );
+				// The grid takes its height from its width, and content never
+				// makes its cells bigger. The gaps keep them from being
+				// exactly square.
+				//
+				// `--wp--style--grid-cells` tells the grid's children whether
+				// their cells have a fixed size, so that blocks can fill them.
+				// Blocks read it with a container style query in their own
+				// styles.
+				if ( hasCellsSizedByWidth ) {
+					rules.push(
+						`aspect-ratio: ${ columnCount } / ${ rowCount }`,
+						'min-height: 0',
+						'--wp--style--grid-cells: fixed'
+					);
+				} else if ( hasViewportOverrides && baseHasCellsSizedByWidth ) {
+					rules.push(
+						'aspect-ratio: auto',
+						'min-height: auto',
+						'--wp--style--grid-cells: auto'
+					);
+				}
 			}
-		} else if ( shouldOutputGridRows ) {
-			// The aspect ratio gives empty rows a height, so cells are roughly
-			// square. Rows still grow if their content is taller.
-			rules.push(
-				`grid-template-rows: repeat(${ rowCount }, minmax(1rem, 1fr))`,
-				`aspect-ratio: ${ columnCount } / ${ rowCount }`
-			);
 		}
 
 		if ( rules.length ) {

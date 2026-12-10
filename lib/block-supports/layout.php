@@ -1081,47 +1081,40 @@ function gutenberg_get_layout_style( $selector, $layout, $has_block_gap_support 
 			);
 		}
 
-		/*
-		 * Every row gets the same height, the height of the tallest one, so that all the
-		 * grid's cells are the same size. Rows added outside the row count match them.
-		 */
-		if ( $should_output_grid_rows && $has_same_size_cells ) {
+		if ( $should_output_grid_rows ) {
 			$grid_row_declarations = array(
 				'grid-template-rows' => 'repeat(' . $row_count . ', minmax(1rem, 1fr))',
-				'grid-auto-rows'     => 'minmax(1rem, 1fr)',
 			);
-			/*
-			 * The grid takes its height from its width, so that cells are close to square and
-			 * content never makes them bigger. The gaps keep them from being exactly square.
-			 *
-			 * `--wp--style--grid-cells` tells the grid's children whether their cells have a
-			 * fixed size, so that blocks can fill them. Blocks read it with a container style
-			 * query in their own styles.
-			 */
-			if ( $has_cells_sized_by_width ) {
-				$grid_row_declarations['aspect-ratio']            = $column_count . ' / ' . $row_count;
-				$grid_row_declarations['min-height']              = '0';
-				$grid_row_declarations['--wp--style--grid-cells'] = 'fixed';
-			} elseif ( null !== $viewport_overrides && $base_has_cells_sized_by_width ) {
-				$grid_row_declarations['aspect-ratio']            = 'auto';
-				$grid_row_declarations['min-height']              = 'auto';
-				$grid_row_declarations['--wp--style--grid-cells'] = 'auto';
-			}
-			$layout_styles[] = array(
-				'selector'     => $selector,
-				'declarations' => $grid_row_declarations,
-			);
-		} elseif ( $should_output_grid_rows ) {
-			$layout_styles[] = array(
-				'selector'     => $selector,
+			if ( ! $has_same_size_cells ) {
 				/*
 				 * The aspect ratio gives empty rows a height, so cells are roughly square.
 				 * Rows still grow if their content is taller.
 				 */
-				'declarations' => array(
-					'grid-template-rows' => 'repeat(' . $row_count . ', minmax(1rem, 1fr))',
-					'aspect-ratio'       => $column_count . ' / ' . $row_count,
-				),
+				$grid_row_declarations['aspect-ratio'] = $column_count . ' / ' . $row_count;
+			} else {
+				// Rows added outside the row count match the others, so that all the grid's cells are the same size.
+				$grid_row_declarations['grid-auto-rows'] = 'minmax(1rem, 1fr)';
+				/*
+				 * The grid takes its height from its width, and content never makes its cells
+				 * bigger. The gaps keep them from being exactly square.
+				 *
+				 * `--wp--style--grid-cells` tells the grid's children whether their cells have a
+				 * fixed size, so that blocks can fill them. Blocks read it with a container style
+				 * query in their own styles.
+				 */
+				if ( $has_cells_sized_by_width ) {
+					$grid_row_declarations['aspect-ratio']            = $column_count . ' / ' . $row_count;
+					$grid_row_declarations['min-height']              = '0';
+					$grid_row_declarations['--wp--style--grid-cells'] = 'fixed';
+				} elseif ( null !== $viewport_overrides && $base_has_cells_sized_by_width ) {
+					$grid_row_declarations['aspect-ratio']            = 'auto';
+					$grid_row_declarations['min-height']              = 'auto';
+					$grid_row_declarations['--wp--style--grid-cells'] = 'auto';
+				}
+			}
+			$layout_styles[] = array(
+				'selector'     => $selector,
+				'declarations' => $grid_row_declarations,
 			);
 		}
 
