@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	__experimentalConfirmDialog as ConfirmDialog,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
@@ -51,7 +51,7 @@ export default function PostSwitchToDraftButton() {
 
 	return (
 		<>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				className="editor-post-switch-to-draft"
 				onClick={ () => {
@@ -64,7 +64,7 @@ export default function PostSwitchToDraftButton() {
 				style={ { flexGrow: '1', justifyContent: 'center' } }
 			>
 				{ __( 'Switch to draft' ) }
-			</Button>
+			</WCButton>
 			<ConfirmDialog
 				isOpen={ showConfirmDialog }
 				onConfirm={ handleConfirm }

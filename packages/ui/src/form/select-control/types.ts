@@ -86,10 +86,6 @@ export type SelectControlProps = Omit<
 		 * custom props such as `onFocus` or `onBlur`, or custom children.
 		 * When omitted, the default trigger is used. Props on this element
 		 * override `size` and `placeholder`.
-		 *
-		 * ```jsx
-		 * trigger={ <SelectControl.Trigger>{ ( item ) => item.label }</SelectControl.Trigger> }
-		 * ```
 		 */
 		trigger?: React.ReactElement< SelectControlTriggerProps >;
 		/**

@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	Flex,
 	FlexItem,
 	Modal,
@@ -70,22 +70,22 @@ export default function BlockAllowedBlocksModal( {
 					expanded={ false }
 				>
 					<FlexItem>
-						<Button
+						<WCButton
 							variant="tertiary"
 							onClick={ onClose }
 							__next40pxDefaultSize
 						>
 							{ __( 'Cancel' ) }
-						</Button>
+						</WCButton>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							variant="primary"
 							type="submit"
 							__next40pxDefaultSize
 						>
 							{ __( 'Apply' ) }
-						</Button>
+						</WCButton>
 					</FlexItem>
 				</Flex>
 			</VStack>

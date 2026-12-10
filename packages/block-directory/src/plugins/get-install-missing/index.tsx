@@ -1,5 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { createBlock } from '@wordpress/blocks';
 import { RawHTML } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -42,14 +42,14 @@ const getInstallMissing: MissingHOC = ( OriginalComponent ) => ( props ) => {
 
 const ModifiedWarning = ( {
 	originalBlock,
+	clientId,
 	...props
 }: ModifiedWarningProps ) => {
-	const { originalName, originalUndelimitedContent, clientId } =
-		props.attributes;
+	const { originalName, originalUndelimitedContent } = props.attributes;
 	const { replaceBlock } = useDispatch( blockEditorStore );
 	const convertToHTML = () => {
 		replaceBlock(
-			props.clientId,
+			clientId,
 			createBlock( 'core/html', {}, [], [ originalUndelimitedContent ] )
 		);
 	};
@@ -62,10 +62,7 @@ const ModifiedWarning = ( {
 
 			return canInsertBlockType(
 				'core/html',
-				getBlockRootClientId(
-					// @ts-expect-error Bug: `clientId` is read from the attributes, where it is always `undefined`. It is a prop.
-					clientId
-				)
+				getBlockRootClientId( clientId )
 			);
 		},
 		[ clientId ]
@@ -83,7 +80,7 @@ const ModifiedWarning = ( {
 			key="install"
 			block={ originalBlock }
 			attributes={ props.attributes }
-			clientId={ props.clientId }
+			clientId={ clientId }
 		/>,
 	];
 
@@ -96,14 +93,14 @@ const ModifiedWarning = ( {
 			originalBlock.title || originalName
 		);
 		actions.push(
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				key="convert"
 				onClick={ convertToHTML }
 				variant="tertiary"
 			>
 				{ __( 'Keep as HTML' ) }
-			</Button>
+			</WCButton>
 		);
 	}
 
