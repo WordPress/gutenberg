@@ -217,6 +217,29 @@ describe( 'Markdown output', () => {
 		}
 	);
 
+	it( 'discards reference definitions from the replaced section', () => {
+		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
+		const doc = join( dir, 'README.md' );
+		writeFileSync( doc, '## API\n\n[old]: /old\n' );
+
+		const generate = () =>
+			markdown(
+				{ toSection: 'API', output: doc },
+				dir,
+				doc,
+				[ { name: 'a', description: 'See [old].', tags: [] } ],
+				null
+			);
+
+		generate();
+		const first = readFileSync( doc, 'utf8' );
+		expect( first ).toContain( 'See [old].' );
+		expect( first ).not.toContain( '[old]: /old' );
+
+		generate();
+		expect( readFileSync( doc, 'utf8' ) ).toBe( first );
+	} );
+
 	it( 'preserves seven hashes when replacing a level-six section', () => {
 		dir = mkdtempSync( join( tmpdir(), 'docgen-' ) );
 		const doc = join( dir, 'README.md' );
