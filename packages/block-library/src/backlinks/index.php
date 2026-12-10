@@ -172,7 +172,7 @@ function render_block_core_backlinks( $attributes, $content, $block ) {
 	}
 
 	return sprintf(
-		'<div %1$s>%2$s<ul class="wp-block-backlinks__list">%3$s</ul></div>',
+		'<div %1$s>%2$s<ul class="wp-block-backlinks__list" role="list">%3$s</ul></div>',
 		get_block_wrapper_attributes(),
 		$heading_markup,
 		$list_items

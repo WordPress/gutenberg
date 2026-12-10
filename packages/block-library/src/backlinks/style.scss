@@ -1,0 +1,22 @@
+// Keep the defaults light and low-specificity so themes and block supports win.
+.wp-block-backlinks {
+	box-sizing: border-box;
+}
+
+:where(.wp-block-backlinks__list) {
+	list-style: none;
+	margin-inline: 0;
+	padding-inline-start: 0;
+}
+
+:where(.wp-block-backlinks__item) {
+	overflow-wrap: break-word;
+}
+
+:where(.wp-block-backlinks__item + .wp-block-backlinks__item) {
+	margin-block-start: 1em;
+}
+
+:where(.wp-block-backlinks__context) {
+	margin-block: 0.25em 0;
+}
