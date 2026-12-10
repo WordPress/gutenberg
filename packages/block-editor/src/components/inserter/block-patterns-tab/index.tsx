@@ -1,5 +1,5 @@
 import { useState } from '@wordpress/element';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { Spinner } from '@wordpress/ui';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
@@ -52,14 +52,14 @@ function BlockPatternsTab( {
 				onInsert={ onInsert }
 				rootClientId={ rootClientId }
 				footer={
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						className="block-editor-inserter__patterns-explore-button"
 						onClick={ () => setShowPatternsExplorer( true ) }
 						variant="secondary"
 					>
 						{ __( 'Explore all patterns' ) }
-					</Button>
+					</WCButton>
 				}
 			/>
 			{ showPatternsExplorer && (
