@@ -19,11 +19,13 @@ ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_menu_items = array();
 /**
  * Register a route for the {{PAGE_SLUG}} page.
  *
- * @param string      $path           Route path (e.g., '/types/$type/edit/$id').
- * @param string|null $content_module Script module ID for content (stage/inspector).
- * @param string|null $route_module   Script module ID for route lifecycle hooks.
+ * @param string                             $path           Route path (e.g., '/types/$type/edit/$id').
+ * @param string|null                        $content_module Script module ID for content (stage/inspector).
+ * @param string|null                        $route_module   Script module ID for route lifecycle hooks.
+ * @param string|array|callable|null         $preload        Optional. Path to a PHP file returning preload paths (or a callable),
+ *                                                           an array of preload paths, or a callable receiving `$route_params`.
  */
-function {{PREFIX}}_register_{{PAGE_SLUG_UNDERSCORE}}_route( $path, $content_module = null, $route_module = null ) {
+function {{PREFIX}}_register_{{PAGE_SLUG_UNDERSCORE}}_route( $path, $content_module = null, $route_module = null, $preload = null ) {
 	global ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_routes;
 
 	$route = array( 'path' => $path );
@@ -32,6 +34,9 @@ function {{PREFIX}}_register_{{PAGE_SLUG_UNDERSCORE}}_route( $path, $content_mod
 	}
 	if ( ! empty( $route_module ) ) {
 		$route['route_module'] = $route_module;
+	}
+	if ( ! empty( $preload ) ) {
+		$route['preload'] = $preload;
 	}
 
 	${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_routes[] = $route;
@@ -105,6 +110,19 @@ function {{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_preload_data() {
 	$route_match   = {{PREFIX}}_match_route( $routes, $current_path );
 	$matched_route = $route_match ? $route_match['route'] : null;
 	$route_params  = $route_match ? $route_match['params'] : array();
+
+	if ( is_array( $matched_route ) && ! empty( $matched_route['preload'] ) ) {
+		$route_preload = $matched_route['preload'];
+		if ( is_string( $route_preload ) && file_exists( $route_preload ) ) {
+			$route_preload = require $route_preload;
+		}
+		if ( is_callable( $route_preload ) ) {
+			$route_preload = $route_preload( $route_params );
+		}
+		if ( is_array( $route_preload ) ) {
+			$preload_paths = array_merge( $preload_paths, $route_preload );
+		}
+	}
 
 	/**
 	 * Filters the REST API paths preloaded for this page.
@@ -199,14 +217,21 @@ function {{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_render_page() {
 		wp_register_script( '{{PAGE_SLUG}}-prerequisites', false, $asset['dependencies'], $asset['version'], true );
 
 		// Add inline script to initialize the app
-		$init_modules = {{INIT_MODULES_JSON}};
+		$init_modules  = {{INIT_MODULES_JSON}};
+		$client_routes = array_map(
+			static function ( $route ) {
+				unset( $route['preload'] );
+				return $route;
+			},
+			$routes
+		);
 		wp_add_inline_script(
 			'{{PAGE_SLUG}}-prerequisites',
 			sprintf(
 				'import("@wordpress/boot").then(mod => mod.init({mountId: "%s", menuItems: %s, routes: %s, initModules: %s, dashboardLink: "%s"}));',
 				'{{PAGE_SLUG}}-app',
 				wp_json_encode( $menu_items, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ),
-				wp_json_encode( $routes, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ),
+				wp_json_encode( $client_routes, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ),
 				wp_json_encode( $init_modules, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ),
 				esc_url( admin_url( '/' ) )
 			)
