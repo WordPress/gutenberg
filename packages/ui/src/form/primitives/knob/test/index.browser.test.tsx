@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import type { Locator } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import '@wordpress/theme/design-tokens.css';
-import { ThemeProvider } from '../../../../utils/theme-provider';
+import { ThemeProvider } from '@wordpress/theme';
 import { Knob } from '../index';
 import type { KnobProps } from '../types';
 
