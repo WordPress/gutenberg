@@ -120,12 +120,14 @@ function getReferencePairs( children ) {
 			ends.set( child.id, index );
 		} else if ( child.type === openType && ends.has( child.id ) ) {
 			const end = ends.get( child.id );
+			const closing = children[ end ];
 			const next = children[ end + 1 ];
-			// Keep adjacent labels together to preserve full reference syntax.
+			// A reference identifier is complete even if another bracket follows it.
 			if (
-				! children[ end ].followedByBracket ||
+				closing.isIdentifier ||
+				! closing.followedByBracket ||
 				( next?.position?.start.offset ===
-					children[ end ].position.end.offset &&
+					closing.position.end.offset &&
 					( pairs.has( end + 1 ) || linkTypes.has( next.type ) ) )
 			) {
 				pairs.set( index, end );
@@ -135,7 +137,7 @@ function getReferencePairs( children ) {
 	return pairs;
 }
 
-function preserveReferencePairs( node ) {
+function preserveReferencePairs( node, inLinkText = false ) {
 	if ( ! node.children ) {
 		return;
 	}
@@ -157,7 +159,7 @@ function preserveReferencePairs( node ) {
 				},
 			};
 			if ( reference.isLinkText ) {
-				preserveReferencePairs( reference );
+				preserveReferencePairs( reference, true );
 			} else {
 				reference.children = reference.children.map( ( content ) =>
 					content.type === openType || content.type === closeType
@@ -171,8 +173,11 @@ function preserveReferencePairs( node ) {
 			index = end;
 		} else if ( child.type === openType || child.type === closeType ) {
 			children.push( asText( child ) );
+		} else if ( inLinkText && child.type === 'link' && ! child.position ) {
+			// GFM generates positionless autolinks outside a resolved link label.
+			children.push( ...child.children );
 		} else {
-			preserveReferencePairs( child );
+			preserveReferencePairs( child, inLinkText );
 			children.push( child );
 		}
 	}
@@ -225,6 +230,7 @@ module.exports = function preserveUnresolvedReferences() {
 						value: ']',
 						id: token.id,
 						followedByBracket: token.followedByBracket,
+						isIdentifier: token.isIdentifier,
 					},
 					token
 				);
