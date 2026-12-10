@@ -9,14 +9,24 @@ import {
 	useState,
 } from '@wordpress/element';
 import warning from '@wordpress/warning';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import fullBleedStyles from '../utils/css/full-bleed.module.css';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
 import resetStyles from '../utils/css/resets.module.css';
 import styles from './style.module.css';
+import { arrange } from './arrange';
 import { GroupContext, RowContext } from './context';
 import type { RowContextValue, RowPart } from './context';
 import type { Density } from './types';
+
+/** The component names of the parts, for the warnings. */
+const PART_NAMES: Record< RowPart, string > = {
+	visual: 'Visual',
+	label: 'Label',
+	description: 'Description',
+	meta: 'Meta',
+	actions: 'Actions',
+};
 
 function join( ...ids: ( string | false | undefined )[] ) {
 	return ids.filter( Boolean ).join( ' ' ) || undefined;
@@ -70,8 +80,10 @@ export function useRow( {
 	const metaId = `${ id }-meta`;
 	const newTabNoticeId = `${ id }-new-tab`;
 
-	// In a ref, not in state: it only feeds the warning.
-	const mountedRef = useRef( { label: false } );
+	// In refs, not in state: they only feed the warnings. The parts that
+	// have mounted, and the parts that the row found among its children.
+	const mountedRef = useRef( new Set< RowPart >() );
+	const foundRef = useRef( new Set< RowPart >() );
 	// In state, because the control references them. The reference appears
 	// one render after they mount, so a control focused on mount, or
 	// rendered on the server without hydration, has no description until
@@ -84,25 +96,25 @@ export function useRow( {
 
 	const register = useCallback(
 		( part: RowPart ) => {
-			if ( part === 'description' || part === 'meta' ) {
-				// A static row references neither, so it skips the render.
-				if ( ! isActivatable ) {
-					return () => {};
-				}
+			const mounted = mountedRef.current;
+			mounted.add( part );
+			// A static row references neither, so it skips the render.
+			const isReferenced =
+				isActivatable && ( part === 'description' || part === 'meta' );
 
+			if ( isReferenced ) {
 				setParts( ( current ) => ( { ...current, [ part ]: true } ) );
-				return () =>
+			}
+
+			return () => {
+				mounted.delete( part );
+
+				if ( isReferenced ) {
 					setParts( ( current ) => ( {
 						...current,
 						[ part ]: false,
 					} ) );
-			}
-
-			const mounted = mountedRef.current;
-			mounted[ part ] = true;
-
-			return () => {
-				mounted[ part ] = false;
+				}
 			};
 		},
 		[ isActivatable ]
@@ -117,11 +129,21 @@ export function useRow( {
 			process.env.NODE_ENV !== 'production' &&
 			isActivatable &&
 			! hasExplicitName &&
-			! mountedRef.current.label
+			! mountedRef.current.has( 'label' )
 		) {
 			warning(
 				'Item: an <Item.LinkRow> or <Item.ButtonRow> needs an <Item.Label>. Without it the link or button of the row has no accessible name.'
 			);
+		}
+
+		if ( process.env.NODE_ENV !== 'production' ) {
+			for ( const part of mountedRef.current ) {
+				if ( ! foundRef.current.has( part ) ) {
+					warning(
+						`Item: render <Item.${ PART_NAMES[ part ] }> as a direct child of its row, or inside a fragment. Inside another component, the row cannot find it, so it is not laid out with the other parts.`
+					);
+				}
+			}
 		}
 	} );
 
@@ -201,5 +223,16 @@ export function useRow( {
 		);
 	}
 
-	return { className, labelling, newTabNoticeId, wrap };
+	/**
+	 * Lays out the children of the row. See `arrange`.
+	 *
+	 * @param children The children of the row.
+	 */
+	function layout( children: ReactNode ) {
+		const { content, found } = arrange( children );
+		foundRef.current = found;
+		return content;
+	}
+
+	return { className, labelling, layout, newTabNoticeId, wrap };
 }
