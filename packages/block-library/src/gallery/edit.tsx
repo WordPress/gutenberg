@@ -3,7 +3,7 @@ import {
 	MenuGroup,
 	MenuItem,
 	ToolbarDropdownMenu,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import {
 	store as blockEditorStore,
@@ -426,13 +426,13 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 					 * template part or pattern shown on a singular page.
 					 */ }
 					{ blockEditingMode === 'default' && (
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							onClick={ dynamic.enableDynamicMode }
 						>
 							{ getDynamicSource( ATTACHED_MEDIA )!.title }
-						</Button>
+						</WCButton>
 					) }
 				</MediaPlaceholder>
 			</div>
