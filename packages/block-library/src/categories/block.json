@@ -40,9 +40,19 @@
 			"type": "boolean",
 			"default": true
 		},
-		"listStyleType": {
+		"ordered": {
+			"type": "boolean",
+			"default": false
+		},
+		"type": {
 			"type": "string",
-			"enum": [ "none", "disc", "circle", "square" ]
+			"enum": [
+				"decimal",
+				"upper-alpha",
+				"lower-alpha",
+				"upper-roman",
+				"lower-roman"
+			]
 		}
 	},
 	"usesContext": [ "enhancedPagination" ],

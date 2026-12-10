@@ -23,7 +23,8 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 | `showEmpty` | `boolean` | `false` | — |
 | `label` | `string` | — | [Role](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#role): `content` |
 | `showLabel` | `boolean` | `true` | — |
-| `listStyleType` | `string` | — | [Enum](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#enum-validation): `none`, `disc`, `circle`, `square` |
+| `ordered` | `boolean` | `false` | — |
+| `type` | `string` | — | [Enum](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#enum-validation): `decimal`, `upper-alpha`, `lower-alpha`, `upper-roman`, `lower-roman` |
 
 ## Supports
 

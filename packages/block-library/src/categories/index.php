@@ -75,11 +75,16 @@ function render_block_core_categories( $attributes, $content, $block ) {
 	} else {
 		$args['show_option_none'] = $taxonomy->labels->no_terms;
 
-		$label_text      = '';
-		$wrapper_markup  = '<ul %1$s>%2$s</ul>';
-		$items_markup    = wp_list_categories( $args );
-		$type            = 'list';
-		$list_style_type = $attributes['listStyleType'] ?? '';
+		$list_tag       = empty( $attributes['ordered'] ) ? 'ul' : 'ol';
+		$label_text     = '';
+		$wrapper_markup = '<' . $list_tag . ' %1$s>%2$s</' . $list_tag . '>';
+		$items_markup   = wp_list_categories( $args );
+		$type           = 'list';
+
+		// Like the List block, only ordered lists take a numbering style, and decimal is the browser default.
+		if ( 'ol' === $list_tag ) {
+			$list_style_type = $attributes['type'] ?? '';
+		}
 
 		if ( ! empty( $block->context['enhancedPagination'] ) ) {
 			$p = new WP_HTML_Tag_Processor( $items_markup );
@@ -91,7 +96,7 @@ function render_block_core_categories( $attributes, $content, $block ) {
 	}
 
 	$attribute_array = array( 'class' => "wp-block-categories-{$type} wp-block-categories-taxonomy-{$attributes['taxonomy']}" );
-	if ( in_array( $list_style_type, array( 'none', 'disc', 'circle', 'square' ), true ) ) {
+	if ( in_array( $list_style_type, array( 'upper-alpha', 'lower-alpha', 'upper-roman', 'lower-roman' ), true ) ) {
 		$attribute_array['style'] = "list-style-type: {$list_style_type}";
 	}
 	$wrapper_attributes = get_block_wrapper_attributes( $attribute_array );

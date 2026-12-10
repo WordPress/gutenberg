@@ -69,30 +69,69 @@ class Tests_Blocks_Render_Categories extends WP_UnitTestCase {
 	/**
 	 * @covers ::gutenberg_render_block_core_categories
 	 */
-	public function test_list_style_type_is_added_to_list_wrapper() {
+	public function test_ordered_renders_ordered_list_with_numbering_style() {
 		$block = new WP_Block(
 			array(
 				'blockName' => 'core/categories',
 				'attrs'     => array(
-					'listStyleType' => 'square',
+					'ordered' => true,
+					'type'    => 'upper-roman',
 				),
 			)
 		);
 
 		$p = new WP_HTML_Tag_Processor( $block->render() );
-		$this->assertTrue( $p->next_tag( 'ul' ) );
-		$this->assertStringContainsString( 'list-style-type:square', str_replace( ' ', '', (string) $p->get_attribute( 'style' ) ) );
+		$this->assertTrue( $p->next_tag(), 'The block should render a wrapper element.' );
+		$this->assertSame( 'OL', $p->get_tag() );
+		$this->assertStringContainsString( 'list-style-type:upper-roman', str_replace( ' ', '', (string) $p->get_attribute( 'style' ) ) );
 	}
 
 	/**
 	 * @covers ::gutenberg_render_block_core_categories
 	 */
-	public function test_unknown_list_style_type_is_not_output() {
+	public function test_unordered_list_ignores_numbering_style() {
 		$block = new WP_Block(
 			array(
 				'blockName' => 'core/categories',
 				'attrs'     => array(
-					'listStyleType' => 'decimal; color: red',
+					'type' => 'upper-roman',
+				),
+			)
+		);
+
+		$p = new WP_HTML_Tag_Processor( $block->render() );
+		$this->assertTrue( $p->next_tag(), 'The block should render a wrapper element.' );
+		$this->assertSame( 'UL', $p->get_tag() );
+		$this->assertNull( $p->get_attribute( 'style' ) );
+	}
+
+	/**
+	 * @covers ::gutenberg_render_block_core_categories
+	 */
+	public function test_decimal_numbering_style_is_not_output() {
+		$block = new WP_Block(
+			array(
+				'blockName' => 'core/categories',
+				'attrs'     => array(
+					'ordered' => true,
+					'type'    => 'decimal',
+				),
+			)
+		);
+
+		$this->assertStringNotContainsString( 'list-style-type', $block->render() );
+	}
+
+	/**
+	 * @covers ::gutenberg_render_block_core_categories
+	 */
+	public function test_unknown_numbering_style_is_not_output() {
+		$block = new WP_Block(
+			array(
+				'blockName' => 'core/categories',
+				'attrs'     => array(
+					'ordered' => true,
+					'type'    => 'lower-roman; color: red',
 				),
 			)
 		);
@@ -106,17 +145,21 @@ class Tests_Blocks_Render_Categories extends WP_UnitTestCase {
 	/**
 	 * @covers ::gutenberg_render_block_core_categories
 	 */
-	public function test_list_style_type_is_ignored_for_dropdown() {
+	public function test_ordered_is_ignored_for_dropdown() {
 		$block = new WP_Block(
 			array(
 				'blockName' => 'core/categories',
 				'attrs'     => array(
 					'displayAsDropdown' => true,
-					'listStyleType'     => 'square',
+					'ordered'           => true,
+					'type'              => 'upper-roman',
 				),
 			)
 		);
 
-		$this->assertStringNotContainsString( 'list-style-type', $block->render() );
+		$output = $block->render();
+
+		$this->assertStringNotContainsString( '<ol', $output );
+		$this->assertStringNotContainsString( 'list-style-type', $output );
 	}
 }

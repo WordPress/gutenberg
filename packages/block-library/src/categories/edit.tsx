@@ -4,18 +4,26 @@ import {
 	Placeholder,
 	Spinner as WCSpinner,
 	ToggleControl,
+	ToolbarButton,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
 import {
+	BlockControls,
 	InspectorControls,
 	useBlockProps,
 	RichText,
 } from '@wordpress/block-editor';
 import { decodeEntities } from '@wordpress/html-entities';
-import { __, sprintf } from '@wordpress/i18n';
-import { pin } from '@wordpress/icons';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
+import {
+	formatListBullets,
+	formatListBulletsRTL,
+	formatListNumbered,
+	formatListNumberedRTL,
+	pin,
+} from '@wordpress/icons';
 import { useEntityRecords } from '@wordpress/core-data';
 import type { Taxonomy, Term } from '@wordpress/core-data';
 import { useDispatch } from '@wordpress/data';
@@ -24,6 +32,7 @@ import { store as noticeStore } from '@wordpress/notices';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import { addUnavailableItem } from '../utils/add-unavailable-item';
+import { LIST_STYLE_ITEMS } from '../list/ordered-list-settings';
 import type { CategoriesAttributes } from './types';
 
 export default function CategoriesEdit( {
@@ -35,7 +44,8 @@ export default function CategoriesEdit( {
 		showEmpty,
 		label,
 		showLabel,
-		listStyleType,
+		ordered,
+		type,
 		taxonomy: taxonomySlug,
 	},
 	setAttributes,
@@ -58,14 +68,6 @@ export default function CategoriesEdit( {
 		} ) ),
 		taxonomySlug
 	);
-
-	const listStyleItems = [
-		{ label: __( 'Default' ), value: '' },
-		{ label: __( 'None' ), value: 'none' },
-		{ label: __( 'Disc' ), value: 'disc' },
-		{ label: __( 'Circle' ), value: 'circle' },
-		{ label: __( 'Square' ), value: 'square' },
-	];
 
 	const taxonomy = allTaxonomies?.find( ( t ) => t.slug === taxonomySlug );
 
@@ -205,10 +207,12 @@ export default function CategoriesEdit( {
 		];
 	};
 
-	const TagName =
-		!! categories?.length && ! displayAsDropdown && ! isResolving
-			? 'ul'
-			: 'div';
+	const isList =
+		!! categories?.length && ! displayAsDropdown && ! isResolving;
+	let TagName: 'ul' | 'ol' | 'div' = 'div';
+	if ( isList ) {
+		TagName = ordered ? 'ol' : 'ul';
+	}
 
 	const classes = clsx(
 		className,
@@ -223,7 +227,9 @@ export default function CategoriesEdit( {
 
 	const blockProps = useBlockProps( {
 		className: classes,
-		style: listStyleType ? { listStyleType } : undefined,
+		style: {
+			listStyleType: ordered && type !== 'decimal' ? type : undefined,
+		},
 	} );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
@@ -241,7 +247,7 @@ export default function CategoriesEdit( {
 							showOnlyTopLevel: false,
 							showEmpty: false,
 							showLabel: true,
-							listStyleType: undefined,
+							type: undefined,
 						} );
 					} }
 					dropdownMenuProps={ dropdownMenuProps }
@@ -288,30 +294,27 @@ export default function CategoriesEdit( {
 							onChange={ toggleAttribute( 'displayAsDropdown' ) }
 						/>
 					</ToolsPanelItem>
-					{ ! displayAsDropdown && (
+					{ ! displayAsDropdown && ordered && (
 						<ToolsPanelItem
-							hasValue={ () => !! listStyleType }
+							hasValue={ () => !! type }
 							label={ __( 'List style' ) }
 							onDeselect={ () =>
-								setAttributes( { listStyleType: undefined } )
+								setAttributes( { type: undefined } )
 							}
 							isShownByDefault
 						>
 							<SelectControl
 								label={ __( 'List style' ) }
-								items={ listStyleItems }
+								items={ LIST_STYLE_ITEMS }
 								value={
-									listStyleItems.find(
-										( item ) =>
-											item.value ===
-											( listStyleType ?? '' )
-									) ?? listStyleItems[ 0 ]
+									LIST_STYLE_ITEMS.find(
+										( item ) => item.value === type
+									) ?? LIST_STYLE_ITEMS[ 0 ]
 								}
 								onValueChange={ ( item ) =>
 									item &&
 									setAttributes( {
-										listStyleType: ( item.value ||
-											undefined ) as CategoriesAttributes[ 'listStyleType' ],
+										type: item.value as CategoriesAttributes[ 'type' ],
 									} )
 								}
 							/>
@@ -398,6 +401,28 @@ export default function CategoriesEdit( {
 					) }
 				</ToolsPanel>
 			</InspectorControls>
+			{ ! displayAsDropdown && (
+				<BlockControls group="block">
+					<ToolbarButton
+						icon={
+							isRTL() ? formatListBulletsRTL : formatListBullets
+						}
+						title={ __( 'Unordered' ) }
+						description={ __( 'Convert to unordered list' ) }
+						isActive={ ! ordered }
+						onClick={ () => setAttributes( { ordered: false } ) }
+					/>
+					<ToolbarButton
+						icon={
+							isRTL() ? formatListNumberedRTL : formatListNumbered
+						}
+						title={ __( 'Ordered' ) }
+						description={ __( 'Convert to ordered list' ) }
+						isActive={ !! ordered }
+						onClick={ () => setAttributes( { ordered: true } ) }
+					/>
+				</BlockControls>
+			) }
 			{ isResolving && (
 				<Placeholder icon={ pin } label={ __( 'Terms' ) }>
 					<WCSpinner />
