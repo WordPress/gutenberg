@@ -7,7 +7,7 @@ import {
 	Menu,
 } from '@wordpress/ui';
 import { store as bootStore } from '../../store';
-import { getAdminBarItem } from './admin-bar';
+import { getAdminBarItem, getWordPressLogoItem } from './admin-bar';
 import { readAdminMenu, readWordPressLinks } from './admin-menu';
 import type { AdminMenuLink } from './admin-menu';
 import { MENU_TRIGGER_ID } from './constants';
@@ -101,9 +101,27 @@ export function SiteMenuPopup() {
  * The site editor's menu, opened from the button at the start of the admin
  * bar. The page prints a placeholder for the button there; this draws the
  * working one in its place.
+ *
+ * @param props           Component props.
+ * @param props.isEditing Whether the editor is on screen. The admin bar's
+ *                        WordPress logo steps aside while it is, since this
+ *                        menu holds the same links.
  */
-export function AdminBarMenu() {
+export function AdminBarMenu( { isEditing }: { isEditing: boolean } ) {
 	const item = useMemo( getAdminBarItem, [] );
+
+	// The logo is only put away when this menu is there to take its place.
+	const hasItem = !! item;
+	useLayoutEffect( () => {
+		const logo = getWordPressLogoItem();
+		if ( ! logo || ! hasItem || ! isEditing ) {
+			return;
+		}
+		logo.hidden = true;
+		return () => {
+			logo.hidden = false;
+		};
+	}, [ hasItem, isEditing ] );
 
 	// The placeholder gives way to the button drawn below.
 	useLayoutEffect( () => {

@@ -12,6 +12,16 @@ export function getAdminBarItem() {
 }
 
 /**
+ * Returns the admin bar's WordPress logo, which opens a menu of links about
+ * WordPress.
+ *
+ * @return The admin bar item, or `null` when the admin bar has none.
+ */
+export function getWordPressLogoItem() {
+	return document.getElementById( 'wp-admin-bar-wp-logo' );
+}
+
+/**
  * Returns the button that opens the site editor's menu, wherever it is.
  *
  * @return The button, if it is in the document.

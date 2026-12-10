@@ -200,7 +200,7 @@ export default function Root() {
 										<Sidebar />
 									</div>
 								) }
-							{ rail && <AdminBarMenu /> }
+							{ rail && <AdminBarMenu isEditing={ hasEditor } /> }
 							{ rail && <DocumentHistoryTracker /> }
 							{ rail && isRailShown && (
 								<SiteRail
