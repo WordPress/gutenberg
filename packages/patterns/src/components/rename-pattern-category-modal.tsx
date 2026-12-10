@@ -1,4 +1,4 @@
-import { Modal, Button, TextControl } from '@wordpress/components';
+import { Modal, Button as WCButton, TextControl } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import { store as coreStore } from '@wordpress/core-data';
 import type { Term } from '@wordpress/core-data';
@@ -161,14 +161,14 @@ export default function RenamePatternCategoryModal( {
 						) }
 					</Stack>
 					<Stack gap="sm" justify="end">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ onRequestClose }
 						>
 							{ __( 'Cancel' ) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							type="submit"
@@ -178,7 +178,7 @@ export default function RenamePatternCategoryModal( {
 							isBusy={ isSaving }
 						>
 							{ __( 'Save' ) }
-						</Button>
+						</WCButton>
 					</Stack>
 				</Stack>
 			</form>
