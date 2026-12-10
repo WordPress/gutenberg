@@ -137,12 +137,12 @@
 
 	&.is-vertical {
 		width: $border-width;
-		margin-left: -0.5px;
+		translate: -0.5px 0;
 	}
 
 	&.is-horizontal {
 		height: $border-width;
-		margin-top: -0.5px;
+		translate: 0 -0.5px;
 	}
 
 	// Short ticks at both ends of a guide between two blocks.
@@ -155,7 +155,7 @@
 
 	&.is-sibling.is-vertical::before,
 	&.is-sibling.is-vertical::after {
-		left: -2px;
+		inset-inline-start: -2px;
 		width: 5px;
 		height: $border-width;
 	}
@@ -176,18 +176,18 @@
 	}
 
 	&.is-sibling.is-horizontal::before {
-		left: 0;
+		inset-inline-start: 0;
 	}
 
 	&.is-sibling.is-horizontal::after {
-		right: 0;
+		inset-inline-end: 0;
 	}
 
 	&.is-container-center {
 		background: none;
 
 		&.is-vertical {
-			border-left: $border-width dashed var(--wp-admin-theme-color);
+			border-inline-start: $border-width dashed var(--wp-admin-theme-color);
 		}
 
 		&.is-horizontal {
@@ -199,7 +199,7 @@
 .block-editor-grid-visualizer__guide-label {
 	position: absolute;
 	top: $grid-unit-05;
-	left: $grid-unit-05;
+	inset-inline-start: $grid-unit-05;
 	padding: 0 $grid-unit-05;
 	border-radius: var(--wpds-border-radius-xs);
 	background: var(--wp-admin-theme-color);
