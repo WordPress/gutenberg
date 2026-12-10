@@ -85,15 +85,20 @@ function getScrollers( element: HTMLElement ): Element[] {
 	const document = element.ownerDocument;
 	const scrollers: Element[] = [];
 
+	// Up to the body, which scrolls on its own when the root element clips
+	// its overflow.
 	for (
 		let parent: HTMLElement | null = element;
-		parent && parent !== document.body;
+		parent && parent !== document.documentElement;
 		parent = parent.parentElement
 	) {
 		const { overflowY } = getComputedStyle( parent );
 		// Even when its content fits now: rows can arrive during the drag.
 		// Each frame checks how far a container can scroll.
-		if ( /auto|scroll|overlay/.test( overflowY ) ) {
+		if (
+			parent !== document.scrollingElement &&
+			/auto|scroll|overlay/.test( overflowY )
+		) {
 			scrollers.push( parent );
 		}
 	}
@@ -121,7 +126,7 @@ function getVisibleBounds( scroller: Element ) {
 
 	for (
 		let element: Element | null = scroller;
-		element && element !== document.body;
+		element && element !== document.documentElement;
 		element = element.parentElement
 	) {
 		if (
@@ -443,10 +448,21 @@ export function useReorderDrag( {
 				return true;
 			}
 
-			const ignore = wasDraggedRef.current || wasRejectedRef.current;
-			wasDraggedRef.current = false;
-			wasRejectedRef.current = false;
-			return ignore && detail !== 0;
+			if ( detail === 0 ) {
+				return false;
+			}
+
+			// One click for each: the click that ends the drag, and then the
+			// click of a press rejected on the same handle.
+			if ( wasDraggedRef.current ) {
+				wasDraggedRef.current = false;
+				return true;
+			}
+			if ( wasRejectedRef.current ) {
+				wasRejectedRef.current = false;
+				return true;
+			}
+			return false;
 		},
 		props: {
 			onPointerDown( event: PointerEvent< HTMLElement > ) {

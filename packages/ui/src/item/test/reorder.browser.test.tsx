@@ -736,6 +736,59 @@ describe( 'Item.ReorderHandle drag', () => {
 		expect( rowLabels() ).toEqual( [ 'Author', 'Title', 'Date' ] );
 	} );
 
+	it( 'opens no menu when another pointer lifts from the dragged handle after the drop', async () => {
+		await render( <SortableFields /> );
+		const items = screen.getAllByRole( 'listitem' );
+		const handle = screen.getByRole( 'button', { name: 'Reorder Date' } );
+
+		const end = await pressAndMove(
+			handle,
+			centerOf( items[ 1 ] ).y - centerOf( items[ 2 ] ).y - 4
+		);
+		const tap = centerOf( handle );
+		await touch( 'touchStart', tap.x, tap.y );
+		await mouse( 'mouseReleased', end.x, end.y );
+		await touch( 'touchEnd', tap.x, tap.y );
+		await nextFrames();
+
+		expect( rowLabels() ).toEqual( [ 'Title', 'Date', 'Author' ] );
+		expect( screen.queryByRole( 'menu' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'scrolls a body that scrolls on its own', async () => {
+		const { documentElement, body } = document;
+		documentElement.style.overflow = 'hidden';
+		Object.assign( body.style, {
+			height: '220px',
+			margin: '0',
+			overflow: 'auto',
+		} );
+
+		try {
+			const fields = Array.from(
+				{ length: 20 },
+				( _, index ) => `Field ${ index + 1 }`
+			);
+			await render( <SortableFields initialFields={ fields } /> );
+			const handle = screen.getByRole( 'button', {
+				name: 'Reorder Field 1',
+			} );
+			const start = centerOf( handle );
+			const bottom = body.getBoundingClientRect().bottom - 4;
+
+			await pressAndMove( handle, bottom - start.y );
+			await expect.poll( () => body.scrollTop ).toBeGreaterThan( 0 );
+			await mouse( 'mouseReleased', start.x, bottom );
+		} finally {
+			documentElement.style.overflow = '';
+			Object.assign( body.style, {
+				height: '',
+				margin: '',
+				overflow: '',
+			} );
+		}
+	} );
+
 	it( 'scrolls a container that a scrolling panel clips', async () => {
 		const fields = Array.from(
 			{ length: 10 },
