@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import yaml from 'js-yaml';
+import { load } from 'js-yaml';
 import semver from 'semver';
 import { loadChangieConfig } from './config.ts';
 
@@ -36,7 +36,7 @@ export function parseFragment(
 	const errors = [];
 	let parsed;
 	try {
-		parsed = yaml.safeLoad( content );
+		parsed = load( content );
 	} catch ( error ) {
 		return {
 			errors: [
