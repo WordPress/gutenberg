@@ -5,7 +5,10 @@ import type { BlockType } from '@wordpress/blocks';
 import { useInstanceId } from '@wordpress/compose';
 import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
-import { getResponsiveMediaQueries } from '@wordpress/global-styles-engine';
+import {
+	getResponsiveMediaQueries,
+	getViewportBreakpoints,
+} from '@wordpress/global-styles-engine';
 import { SelectControl } from '@wordpress/ui';
 import { useSettings } from '../components/use-settings';
 import InspectorControls from '../components/inspector-controls';
@@ -97,6 +100,25 @@ export function getPositionCSS( {
 }
 
 /**
+ * Returns the position set in a viewport state of a style object, if any.
+ *
+ * @param style    Style object.
+ * @param viewport Viewport state name, e.g. `@mobile`.
+ * @return The viewport state's position configuration.
+ */
+function getViewportPosition(
+	style: PositionBlockStyle | undefined,
+	viewport: string
+): PositionStyle | undefined {
+	return (
+		getStyleForState( style, {
+			viewport,
+			pseudo: DEFAULT_BLOCK_STYLE_STATE.pseudo,
+		} ) as PositionBlockStyle | undefined
+	 )?.position;
+}
+
+/**
  * Get calculated position CSS for responsive viewport states.
  *
  * Viewport states inherit any values they do not set from the default
@@ -116,12 +138,7 @@ export function getResponsivePositionCSS( {
 }: ResponsivePositionCSSOptions ): string {
 	return Object.entries( getResponsiveMediaQueries( viewportSettings ) )
 		.map( ( [ viewport, mediaQuery ] ) => {
-			const viewportPosition = (
-				getStyleForState( style, {
-					viewport,
-					pseudo: DEFAULT_BLOCK_STYLE_STATE.pseudo,
-				} ) as PositionBlockStyle | undefined
-			 )?.position;
+			const viewportPosition = getViewportPosition( style, viewport );
 
 			if ( ! viewportPosition ) {
 				return '';
@@ -153,6 +170,80 @@ export function getResponsivePositionCSS( {
 }
 
 /**
+ * Get CSS that makes a template part stick in place of its only child block.
+ *
+ * A sticky block can only stick within its parent. A template part wrapper has
+ * no height of its own, so when the block is its only child, the block has
+ * nowhere to move. This gives the template part the block's sticky position
+ * instead, in each viewport range where the block resolves to sticky. Template
+ * parts don't support position, so there's no rule of their own to conflict
+ * with.
+ *
+ * The template part selector has the same specificity as the block's own
+ * selector.
+ *
+ * @param props                  Component props.
+ * @param props.selector         Selector for the block.
+ * @param props.style            Style object.
+ * @param props.viewportSettings Viewport breakpoint settings.
+ * @return The generated CSS rules.
+ */
+export function getStickyTemplatePartPositionCSS( {
+	selector,
+	style,
+	viewportSettings,
+}: ResponsivePositionCSSOptions ): string {
+	// The block list appender is shown after the inner blocks while the template
+	// part block is selected, so also match when it's the only other child.
+	const templatePartSelector =
+		`:where(.wp-block-template-part):has(` +
+		`> ${ selector }:where(:only-child),` +
+		`> ${ selector }:where(:first-child) + :where(.block-list-appender:last-child)` +
+		`)`;
+	const mediaQueries = getResponsiveMediaQueries( viewportSettings );
+	const viewportPositions = Object.fromEntries(
+		Object.keys( mediaQueries )
+			.map( ( viewport ) => [
+				viewport,
+				getViewportPosition( style, viewport ),
+			] )
+			.filter( ( [ , position ] ) => !! position )
+	) as Record< string, PositionStyle >;
+
+	const getStickyCSS = ( position?: PositionStyle ) =>
+		position?.type === 'sticky'
+			? getPositionCSS( {
+					selector: templatePartSelector,
+					style: { position },
+				} )
+			: '';
+
+	if ( ! Object.keys( viewportPositions ).length ) {
+		return getStickyCSS( style?.position );
+	}
+
+	// Output a rule for each viewport range where the block is sticky, rather
+	// than a default rule plus resets. A reset would override a theme's own
+	// template part position in ranges where the block isn't sticky.
+	const breakpoints = getViewportBreakpoints( viewportSettings );
+	const desktopBreakpoint = breakpoints.tablet ?? breakpoints.mobile;
+	const ranges = {
+		...mediaQueries,
+		'@desktop': `@media (width > ${ desktopBreakpoint })`,
+	};
+
+	return Object.entries( ranges )
+		.map( ( [ viewport, mediaQuery ] ) => {
+			const position = viewportPositions[ viewport ]
+				? { ...style?.position, ...viewportPositions[ viewport ] }
+				: style?.position;
+			const css = getStickyCSS( position );
+			return css ? `${ mediaQuery }{${ css }}` : '';
+		} )
+		.join( '' );
+}
+
+/**
  * Returns the position types used across the default and responsive viewport
  * states of a style object.
  *
@@ -173,12 +264,7 @@ function getPositionTypes(
 
 	Object.keys( getResponsiveMediaQueries( viewportSettings ) ).forEach(
 		( viewport ) => {
-			const viewportPosition = (
-				getStyleForState( style, {
-					viewport,
-					pseudo: DEFAULT_BLOCK_STYLE_STATE.pseudo,
-				} ) as PositionBlockStyle | undefined
-			 )?.position;
+			const viewportPosition = getViewportPosition( style, viewport );
 			const type = viewportPosition
 				? { ...style?.position, ...viewportPosition }.type
 				: undefined;
@@ -504,6 +590,11 @@ function useBlockProps( {
 				style,
 			} ) || '',
 			getResponsivePositionCSS( {
+				selector: positionSelector,
+				style,
+				viewportSettings,
+			} ),
+			getStickyTemplatePartPositionCSS( {
 				selector: positionSelector,
 				style,
 				viewportSettings,

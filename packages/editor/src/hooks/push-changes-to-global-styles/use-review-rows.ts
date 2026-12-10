@@ -2,6 +2,7 @@ import { useMemo } from '@wordpress/element';
 import {
 	getValueFromVariable,
 	resolveStyle,
+	type GlobalStylesConfig,
 } from '@wordpress/global-styles-engine';
 import { getStyleLabel } from './style-labels';
 import {
@@ -11,7 +12,7 @@ import {
 	formatSpacingShorthand,
 	formatBlockGap,
 } from './format-style-value';
-import type { ChangeRow, GlobalStylesConfig, ReviewRow } from './types';
+import type { ChangeRow, ReviewRow } from './types';
 
 /**
  * Turns a raw style value into readable text, using the row's `format` hint so
