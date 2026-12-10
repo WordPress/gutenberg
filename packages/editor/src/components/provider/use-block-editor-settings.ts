@@ -74,6 +74,7 @@ function currentUserIdSelect( select: SelectFunction ) {
 
 const BLOCK_EDITOR_SETTINGS = [
 	'__experimentalBlockBindingsSupportedAttributes',
+	'__experimentalBlockSVGFilters',
 	'__experimentalBlockDirectory',
 	'__experimentalDiscussionSettings',
 	'__experimentalFeatures',

@@ -17,6 +17,7 @@ import './settings';
 import color from './color';
 import dimensions from './dimensions';
 import duotone from './duotone';
+import svgFilters from './svg-filters';
 import fontFamily from './font-family';
 import fontSize from './font-size';
 import textAlign from './text-align';
@@ -46,6 +47,7 @@ createBlockEditFilter(
 		style,
 		customCSS,
 		duotone,
+		svgFilters,
 		fitText,
 		position,
 		layout,
@@ -65,6 +67,7 @@ createBlockListBlockFilter( [
 	color,
 	dimensions,
 	duotone,
+	svgFilters,
 	fontFamily,
 	fontSize,
 	textShadow,

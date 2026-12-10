@@ -875,6 +875,20 @@ export interface ColorPreset {
  */
 export type DuotoneValue = string | string[];
 
+/**
+ * An SVG filter registered with `register_block_svg_filter()`.
+ */
+export interface BlockSVGFilter {
+	/** Namespaced filter name, e.g. `my-plugin/motion-blur`. */
+	name: string;
+	/** Name of the filter in the editor. */
+	label: string;
+	/** Markup inside the `filter` element. */
+	primitives: string;
+	/** Attributes of the `filter` element, such as its region. */
+	attributes?: Record< string, string >;
+}
+
 export interface DuotonePanelProps {
 	style?: PanelStyle;
 	setAttributes: ( attributes: Record< string, unknown > ) => void;
