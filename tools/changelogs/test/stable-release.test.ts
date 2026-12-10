@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import yaml from 'js-yaml';
+import { dump } from 'js-yaml';
 import { run as addFragment } from '../bin/add.mts';
 import { validateFragment } from '../lib/validate.ts';
 import { execChangie } from '../lib/release.ts';
@@ -29,7 +29,7 @@ describe( 'Stable Release fragments', () => {
 				);
 				fs.writeFileSync(
 					path.join( root, '.changie.yaml' ),
-					yaml.safeDump( {
+					dump( {
 						...config,
 						projects: config.projects.filter(
 							( project ) => project.key === 'ui'
@@ -49,7 +49,7 @@ describe( 'Stable Release fragments', () => {
 					: [ 'Stable Release' ] ) {
 					fs.writeFileSync(
 						path.join( unreleased, `${ kind }.yaml` ),
-						yaml.safeDump( {
+						dump( {
 							project: 'ui',
 							kind,
 							body: 'Prepare release.',
@@ -91,7 +91,7 @@ describe( 'Stable Release fragments', () => {
 		);
 		fs.writeFileSync(
 			path.join( tmpDir, '.changie.yaml' ),
-			yaml.safeDump( {
+			dump( {
 				...loadChangieConfig(
 					path.resolve( import.meta.dirname, '../../..' )
 				),
@@ -138,7 +138,7 @@ describe( 'Stable Release fragments', () => {
 		expect( errors ).toEqual( [] );
 		fs.writeFileSync(
 			path.join( tmpDir, '.changes', 'unreleased', 'breaking.yaml' ),
-			yaml.safeDump( {
+			dump( {
 				project: 'pre-pkg',
 				kind: 'Breaking Changes',
 				body: 'Update the API.',

@@ -2,7 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
 import { afterEach, describe, expect, it } from 'vitest';
-import yaml from 'js-yaml';
+import { dump } from 'js-yaml';
 import { validateAllFragments, validateFragment } from '../lib/validate.ts';
 import { loadUnreleasedFragments } from '../lib/preview.ts';
 import { run as addFragment } from '../bin/add.mts';
@@ -56,7 +56,7 @@ custom:
 			expect(
 				validateFragment(
 					'sample.yaml',
-					yaml.safeDump( {
+					dump( {
 						...validFragment,
 						body: `Fix alignment.\n${ heading }`,
 					} ),
@@ -73,7 +73,7 @@ custom:
 		expect(
 			validateFragment(
 				'sample.yaml',
-				yaml.safeDump( {
+				dump( {
 					...validFragment,
 					body: 'Fix alignment.\n\nDetails for consumers:\n    - Preserve spacing.\n    - Support the #123 selector.',
 				} ),
@@ -121,7 +121,7 @@ custom:
 			expect(
 				validateFragment(
 					'sample.yaml',
-					yaml.safeDump( { ...validFragment, custom: { PR: pr } } ),
+					dump( { ...validFragment, custom: { PR: pr } } ),
 					{},
 					repoRoot
 				)
@@ -137,7 +137,7 @@ custom:
 		expect(
 			validateFragment(
 				'sample.yaml',
-				yaml.safeDump( { ...validFragment, custom: { PR: pr } } ),
+				dump( { ...validFragment, custom: { PR: pr } } ),
 				{},
 				repoRoot
 			)
@@ -166,7 +166,7 @@ describe( 'shared fragment validation entry points', () => {
 				fs.mkdirSync( unreleased, { recursive: true } );
 				fs.writeFileSync(
 					path.join( unreleased, 'manual.yaml' ),
-					yaml.safeDump( { ...validFragment, body } )
+					dump( { ...validFragment, body } )
 				);
 			} else {
 				authoringStatus = addFragment(
@@ -307,11 +307,11 @@ describe( 'shared fragment validation entry points', () => {
 		fs.mkdirSync( unreleased, { recursive: true } );
 		fs.writeFileSync(
 			path.join( unreleased, 'older.yaml' ),
-			yaml.safeDump( validFragment )
+			dump( validFragment )
 		);
 		fs.writeFileSync(
 			path.join( unreleased, 'current.yaml' ),
-			yaml.safeDump( { ...validFragment, custom: { PR: '67890' } } )
+			dump( { ...validFragment, custom: { PR: '67890' } } )
 		);
 		expect(
 			validateAllFragments(
@@ -326,7 +326,7 @@ describe( 'shared fragment validation entry points', () => {
 		] );
 	} );
 
-	it.each( [ 'body: [', yaml.safeDump( { ...validFragment, custom: {} } ) ] )(
+	it.each( [ 'body: [', dump( { ...validFragment, custom: {} } ) ] )(
 		'reports invalid fragments in both CI validation and preview: %s',
 		( content ) => {
 			const root = fs.mkdtempSync(
@@ -362,7 +362,7 @@ describe( 'shared fragment validation entry points', () => {
 		directories.push( root );
 		fs.writeFileSync(
 			path.join( root, '.changie.yaml' ),
-			yaml.safeDump( {
+			dump( {
 				changesDir: '.changes',
 				unreleasedDir: 'unreleased',
 				projects: [ { key: 'components', label: 'Components' } ],

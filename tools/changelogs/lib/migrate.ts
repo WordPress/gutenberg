@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import yaml from 'js-yaml';
+import { dump, load } from 'js-yaml';
 import semver from 'semver';
 import { loadChangieConfig } from './config.ts';
 import {
@@ -201,7 +201,7 @@ function cleanPackageChangieFiles(
 		for ( const f of fragmentFiles ) {
 			const filePath = path.join( unreleasedDir, f );
 			try {
-				const parsed = yaml.safeLoad(
+				const parsed = load(
 					fs.readFileSync( filePath, 'utf8' )
 				) as any;
 				if ( parsed && parsed.project === packageName ) {
@@ -308,7 +308,7 @@ export function migratePackageToChangie(
 		operations.push( {
 			type: 'write-fragment',
 			path: path.join( unreleasedDir, filename ),
-			content: yaml.safeDump( fragmentData ),
+			content: dump( fragmentData ),
 		} );
 	}
 
