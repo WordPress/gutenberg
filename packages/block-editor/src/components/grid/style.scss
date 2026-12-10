@@ -19,18 +19,11 @@
 		&.is-dropping-allowed {
 			z-index: z-index(".block-editor-grid-visualizer.is-dropping-allowed");
 
-			.block-editor-grid-visualizer__drop-layer {
+			.block-editor-grid-visualizer__drop-zone {
 				pointer-events: all;
 			}
 		}
 	}
-}
-
-// The visualizer of a manual grid stays through drags over the block flow. Its
-// cell inserters let drags the grid can't take, such as files, through to the
-// canvas below.
-.block-editor-block-tools--is-dragging .block-editor-grid-visualizer.block-editor-grid-visualizer:not(.is-dropping-allowed) .block-editor-inserter * {
-	pointer-events: none;
 }
 
 .block-editor-grid-visualizer__grid {
@@ -43,22 +36,20 @@
 	position: relative;
 }
 
-// Covers the whole grid so that one drop zone can work out the landing cells
-// from the pointer position. It only takes pointer events while dragging.
-.block-editor-grid-visualizer__drop-layer {
+.block-editor-grid-visualizer__drop-zone {
 	position: absolute;
 	inset: 0;
-	z-index: 33;
 }
 
+// The alignment guides, in pixels relative to the grid's content box.
 .block-editor-grid-visualizer__drop-indicator {
 	position: absolute;
 	inset: 0;
-	z-index: 34;
+	pointer-events: none;
 }
 
+// A block placed freely, exactly where it would land.
 .block-editor-grid-visualizer__landing,
-.block-editor-grid-visualizer__overlap,
 .block-editor-grid-visualizer__guide {
 	position: absolute;
 }
@@ -69,23 +60,17 @@
 	background: color-mix(in srgb, var(--wp-admin-theme-color) 12%, transparent);
 }
 
-// Where the landing cells cover another block. Overlap is allowed, so this is
-// a warning tint rather than an error.
-.block-editor-grid-visualizer__overlap {
-	background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--wp-admin-theme-color) 35%, transparent) 0 $grid-unit-05, transparent $grid-unit-05 $grid-unit-10);
-}
-
 .block-editor-grid-visualizer__guide {
 	background: var(--wp-admin-theme-color);
 
 	&.is-vertical {
 		width: $border-width;
-		margin-left: -0.5px;
+		translate: -0.5px 0;
 	}
 
 	&.is-horizontal {
 		height: $border-width;
-		margin-top: -0.5px;
+		translate: 0 -0.5px;
 	}
 
 	// Short ticks at both ends of a guide between two blocks.
@@ -98,7 +83,7 @@
 
 	&.is-sibling.is-vertical::before,
 	&.is-sibling.is-vertical::after {
-		left: -2px;
+		inset-inline-start: -2px;
 		width: 5px;
 		height: $border-width;
 	}
@@ -119,18 +104,18 @@
 	}
 
 	&.is-sibling.is-horizontal::before {
-		left: 0;
+		inset-inline-start: 0;
 	}
 
 	&.is-sibling.is-horizontal::after {
-		right: 0;
+		inset-inline-end: 0;
 	}
 
 	&.is-container-center {
 		background: none;
 
 		&.is-vertical {
-			border-left: $border-width dashed var(--wp-admin-theme-color);
+			border-inline-start: $border-width dashed var(--wp-admin-theme-color);
 		}
 
 		&.is-horizontal {
@@ -142,7 +127,7 @@
 .block-editor-grid-visualizer__guide-label {
 	position: absolute;
 	top: $grid-unit-05;
-	left: $grid-unit-05;
+	inset-inline-start: $grid-unit-05;
 	padding: 0 $grid-unit-05;
 	border-radius: var(--wpds-border-radius-xs);
 	background: var(--wp-admin-theme-color);
@@ -152,6 +137,7 @@
 	line-height: $default-line-height;
 	white-space: nowrap;
 }
+
 
 .block-editor-grid-item-resizer {
 	// Specificity to override the z-index and pointer-events set by .components-popover.
@@ -201,8 +187,9 @@
 
 .block-editor-grid-row-resizer__label {
 	position: absolute;
-	left: 50%;
-	transform: translateX(-50%);
+	inset-inline: 0;
+	width: max-content;
+	margin-inline: auto;
 	padding: 2px $grid-unit-10;
 	border-radius: var(--wpds-border-radius-sm);
 	background: $gray-900;

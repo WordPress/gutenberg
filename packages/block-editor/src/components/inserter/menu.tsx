@@ -47,7 +47,7 @@ function InserterMenu(
 		__experimentalFilterValue = '',
 		shouldFocusBlock = true,
 		onPatternCategorySelection,
-		onClose,
+		onClose = NOOP,
 		__experimentalInitialTab,
 		__experimentalInitialCategory,
 	}: InserterMenuProps,
@@ -143,7 +143,6 @@ function InserterMenu(
 				_rootClientId
 			);
 			onSelect( blocks );
-			// @ts-expect-error Bug: this throws on mobile without `onClose`.
 			maybeCloseInserter();
 
 			// Check for focus loss due to filtering blocks by selected block type
@@ -158,8 +157,7 @@ function InserterMenu(
 							tab.ownerDocument.body
 					) {
 						// There has been a focus loss, so focus the first button in the block types tab
-						// @ts-expect-error Bug: the tab has no button when it shows no results.
-						tab.querySelector( 'button' ).focus();
+						tab.querySelector( 'button' )?.focus();
 					}
 				} );
 			}
@@ -186,7 +184,6 @@ function InserterMenu(
 			hideInsertionPoint();
 			onInsertBlocks( blocks, { patternName }, ...args );
 			onSelect();
-			// @ts-expect-error Bug: this throws on mobile without `onClose`.
 			maybeCloseInserter();
 		},
 		[ hideInsertionPoint, onInsertBlocks, maybeCloseInserter, onSelect ]
@@ -416,7 +413,6 @@ function InserterMenu(
 				<TabbedSidebar
 					ref={ tabsRef }
 					onSelect={ handleSetSelectedTab }
-					// @ts-expect-error Bug: the close button throws without `onClose`.
 					onClose={ onClose }
 					selectedTab={ selectedTab }
 					closeButtonLabel={ __( 'Close Block Inserter' ) }

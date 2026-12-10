@@ -1,8 +1,9 @@
-import type { CSSProperties, Ref, RefObject } from 'react';
+import type { CSSProperties, Ref } from 'react';
 import type { Layout } from '../../layouts/types';
 import type { AlignmentGuide } from './get-alignment-guides';
 import type { GridItemBox, GridPlacement } from './free-placement';
 import type { GridRect } from './utils';
+import type { ManualGridDrop } from './use-manual-grid-drop-target';
 import type { BlockStyleState, ChildLayoutBlockStyle } from '../../hooks/types';
 
 /**
@@ -155,6 +156,10 @@ export interface GridVisualizerGridProps {
 export interface GridVisualizerCellProps {
 	/** The color of the cell's lines. */
 	color: string;
+	/** The cell's column. */
+	column?: number;
+	/** The cell's row. */
+	row?: number;
 }
 
 /**
@@ -198,59 +203,48 @@ export interface GridItemMeasurements {
 }
 
 /**
- * The cells the blocks dragged over a manual grid would land in.
+ * What a manual grid shows while blocks are dragged over it.
  */
-export interface GridDropTarget {
-	/** Client ID of the first dragged block, or null for blocks from an inserter. */
-	srcClientId: string | null;
-	/** Whether the blocks are dragged from an inserter, not in the canvas. */
-	isInserterDrag: boolean;
-	/** The dragged blocks and their placements. Empty for blocks from an inserter. */
-	items: ( GridDropBlock & GridDropPlacement )[];
-	/** Client ID of the block the dragged blocks come from. */
-	sourceRootClientId: string | null;
-	/** The cells the first block would land in. */
-	landing: GridRect;
-	/** The block's exact place when it is placed freely, or null. */
-	placement: GridPlacement | null;
-	/** The first block's landing cells in pixels. */
-	landingPixelRect: GridPixelRect;
-	/** The landing cells of the other blocks of a selection, in pixels. */
-	otherLandingPixelRects: GridPixelRect[];
-	/** The parts of the landing cells other blocks take up, in pixels. */
-	overlaps: GridPixelRect[];
-	/** The alignment guides to show for the landing cells. */
+export interface GridDropPreview {
+	/** The cells each dragged block would land in. */
+	items: GridDropPlacement[];
+	/** The cells where the landing blocks would cover other blocks. */
+	overlaps: GridRect[];
+	/** The alignment guides for where the first block would land. */
 	guides: AlignmentGuide[];
-}
-
-export interface GridVisualizerDropLayerProps {
-	/** Client ID of the grid block. */
-	gridClientId: string;
-	/** The grid element in the canvas. */
-	gridElement: Element;
-	/** Grid info, from `getGridInfo`. */
-	gridInfo: GridInfo;
+	/**
+	 * Exactly where a block placed freely would land, with its rotation, in
+	 * pixels relative to the grid's content box, or null when blocks land by
+	 * their cells.
+	 */
+	landing: GridPixelRect | null;
 }
 
 /**
- * A move of a drag over a manual grid's drop layer, with what the drag's data
+ * Where a drag over a manual grid would drop.
+ */
+export interface GridDropTarget {
+	/** Where the dragged blocks land by their cells, or null for blocks from an inserter. */
+	drop: ManualGridDrop | null;
+	/** Whether the blocks are dragged from an inserter, not in the canvas. */
+	isInserterDrag: boolean;
+	/** The cells the first block would land in. */
+	landing: GridRect;
+	/** The first block's exact place when it is placed freely, or null. */
+	placement: GridPlacement | null;
+}
+
+/**
+ * A move of a drag over a manual grid's drop zone, with what the drag's data
  * said when it happened.
  */
-export interface GridDropLayerMove {
+export interface GridDropZoneMove {
 	clientX: number;
 	clientY: number;
 	/** Whether Shift was held, to snap a block placed freely. */
 	shiftKey: boolean;
-	/** Client ID of the dragged block, if it can be placed in the grid. */
-	srcClientId: string | null;
 	/** Whether the drag is of blocks from an inserter that the grid allows. */
 	isInserterDrag: boolean;
-}
-
-export interface GridDropIndicatorProps {
-	dropTarget: GridDropTarget;
-	/** Ref to the landing preview, which is moved without rendering. */
-	landingRef: RefObject< HTMLDivElement | null >;
 }
 
 /**
@@ -281,6 +275,8 @@ export interface ManualGridVisualizerProps {
 	gridClientId: string;
 	gridElement: Element;
 	gridInfo: GridInfo;
+	/** Whether blocks are being dragged. */
+	isDragging: boolean;
 	/** Whether a dragged block can land in the grid. */
 	isDroppingAllowed: boolean;
 }

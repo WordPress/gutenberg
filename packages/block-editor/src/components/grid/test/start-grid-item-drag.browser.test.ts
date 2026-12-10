@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	startGridItemDrag,
 	startGridItemPointerDrag,
@@ -9,9 +9,15 @@ import { blockDragOffsets } from '../../block-draggable/drag-offset';
 function setUp( { fromBody = false } = {} ) {
 	const blockElement = document.createElement( 'div' );
 	const handle = document.createElement( 'div' );
+	Object.assign( blockElement.style, {
+		position: 'fixed',
+		left: '100px',
+		top: '50px',
+		width: '200px',
+		height: '80px',
+		margin: '0',
+	} );
 	document.body.append( blockElement, handle );
-	blockElement.getBoundingClientRect = () =>
-		new window.DOMRect( 100, 50, 200, 80 );
 	const dataTransfer = {
 		clearData: vi.fn(),
 		setData: vi.fn(),
@@ -45,6 +51,10 @@ function setUp( { fromBody = false } = {} ) {
 }
 
 describe( 'startGridItemDrag', () => {
+	afterEach( () => {
+		document.body.replaceChildren();
+	} );
+
 	it( 'sets the dragged block as the drag data', () => {
 		const { dataTransfer } = setUp();
 		expect( dataTransfer.setData ).toHaveBeenCalledWith(
@@ -94,15 +104,15 @@ describe( 'startGridItemDrag', () => {
 } );
 
 describe( 'startGridItemPointerDrag', () => {
-	it( 'tells every listener which drop layer is under the touch', () => {
+	it( 'tells every listener which drop zone is under the touch', () => {
 		const blockElement = document.createElement( 'div' );
 		const handle = document.createElement( 'div' );
 		handle.setPointerCapture = vi.fn();
-		const dropLayer = document.createElement( 'div' );
-		dropLayer.className = 'block-editor-grid-visualizer__drop-layer';
-		const elementsFromPoint = vi.fn( () => [ handle, dropLayer ] );
+		const dropZone = document.createElement( 'div' );
+		dropZone.className = 'block-editor-grid-visualizer__drop-zone';
+		const elementsFromPoint = vi.fn( () => [ handle, dropZone ] );
 		document.elementsFromPoint = elementsFromPoint;
-		document.body.append( blockElement, handle, dropLayer );
+		document.body.append( blockElement, handle, dropZone );
 		const listeners = [ vi.fn(), vi.fn() ];
 		const unsubscribes = listeners.map( subscribeToGridItemPointerDrag );
 
@@ -131,7 +141,7 @@ describe( 'startGridItemPointerDrag', () => {
 				type: 'move',
 				clientX: 10,
 				clientY: 20,
-				dropLayer,
+				dropZone,
 			} );
 		}
 	} );

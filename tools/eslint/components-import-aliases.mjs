@@ -9,11 +9,13 @@ export default {
 	// wp-ui Autocomplete is not a replacement for wp-components Autocomplete, but we need to avoid name clashes.
 	Autocomplete: 'WCAutocomplete',
 	Badge: 'WCBadge',
+	Button: 'WCButton',
 	Card: 'WCCard',
 	CheckboxControl: 'WCCheckboxControl',
 	Icon: 'WCIcon',
 	IconButton: 'WCIconButton',
 	__experimentalInputControl: 'WCInputControl',
+	__experimentalItem: 'WCItem',
 	Menu: 'WCMenu',
 	Notice: 'WCNotice',
 	Popover: 'WCPopover',

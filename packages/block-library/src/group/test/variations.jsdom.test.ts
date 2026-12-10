@@ -28,6 +28,7 @@ function registerGroup( {
 		attributes: {
 			align: { type: 'string' },
 			layout: { type: 'object' },
+			tagName: { type: 'string' },
 		},
 		variations,
 		edit: () => null,

@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import type { ComponentProps, ComponentPropsWithoutRef } from 'react';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 
 interface GridItemHandleProps extends Omit<
 	ComponentPropsWithoutRef< 'button' >,
@@ -9,7 +9,7 @@ interface GridItemHandleProps extends Omit<
 	/** The handle's accessible name, also shown when hovering it. */
 	label: string;
 	/** The handle's icon, when it shows no other content. */
-	icon?: ComponentProps< typeof Button >[ 'icon' ];
+	icon?: ComponentProps< typeof WCButton >[ 'icon' ];
 }
 
 /**
@@ -28,7 +28,7 @@ export function GridItemHandle( {
 	...props
 }: GridItemHandleProps ) {
 	return (
-		<Button
+		<WCButton
 			{ ...props }
 			size="small"
 			icon={ icon }
@@ -37,6 +37,6 @@ export function GridItemHandle( {
 			tabIndex={ -1 }
 		>
 			{ children }
-		</Button>
+		</WCButton>
 	);
 }
