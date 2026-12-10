@@ -191,8 +191,10 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 
 	public function tear_down() {
 		WP_Block_Supports::$block_to_render = $this->original_block_supports;
-		if ( post_type_exists( 'gb_test_nav_arch' ) ) {
-			unregister_post_type( 'gb_test_nav_arch' );
+		foreach ( array( 'gb_test_nav_arch', 'gbnav-review' ) as $post_type ) {
+			if ( post_type_exists( $post_type ) ) {
+				unregister_post_type( $post_type );
+			}
 		}
 		if ( get_option( 'permalink_structure' ) !== $this->original_permalink_structure ) {
 			$this->set_permalink_structure( $this->original_permalink_structure );
@@ -901,6 +903,32 @@ class Block_Library_Navigation_Link_Test extends WP_UnitTestCase {
 				'type'  => 'gb_test_nav_cpt',
 				'kind'  => 'post-type_archive',
 				'url'   => 'https://old-domain.example/?post_type=gb_test_nav_cpt',
+			)
+		);
+		$this->assertStringContainsString( 'current-menu-item', $output );
+		$this->assertStringContainsString( 'aria-current="page"', $output );
+	}
+
+	/**
+	 * The editor replaces the first hyphen in a type with an underscore, so an archive link
+	 * for a post type registered as "gbnav-review" is stored with type "gbnav_review".
+	 */
+	public function test_current_menu_item_for_archive_link_to_hyphenated_post_type() {
+		register_post_type(
+			'gbnav-review',
+			array(
+				'public'      => true,
+				'has_archive' => true,
+			)
+		);
+
+		$this->go_to( get_post_type_archive_link( 'gbnav-review' ) );
+		$output = $this->render_nav_link(
+			array(
+				'label' => 'Reviews',
+				'type'  => 'gbnav_review',
+				'kind'  => 'post-type-archive',
+				'url'   => 'https://old-domain.example/?post_type=gbnav-review',
 			)
 		);
 		$this->assertStringContainsString( 'current-menu-item', $output );

@@ -107,9 +107,10 @@ function block_core_shared_navigation_item_is_active( $attributes ) {
 	 * Post type archive match - mirrors the classic menu's is_post_type_archive() check.
 	 * Matching on the stored post type rather than the URL means the link stays active
 	 * after a change of permalink structure, scheme or domain, all of which change the
-	 * archive URL without updating the URL saved in the block.
+	 * archive URL without updating the URL saved in the block. Post type slugs go through
+	 * the same hyphen replacement as taxonomy slugs, so check both forms.
 	 */
-	if ( $is_archive_link && '' !== $stored_type && is_post_type_archive( $stored_type ) ) {
+	if ( $is_archive_link && '' !== $stored_type && is_post_type_archive( array_unique( array( $stored_type, $hyphenated_type ) ) ) ) {
 		return true;
 	}
 
