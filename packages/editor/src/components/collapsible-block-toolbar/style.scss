@@ -58,6 +58,26 @@
 		}
 	}
 
+	// With text labels, separate the block lock button from the block
+	// switcher with the same hairline as the groups, pinned to the button.
+	.show-icon-labels & .block-editor-block-toolbar__block-controls .block-editor-block-lock-toolbar::before {
+		content: "";
+		position: absolute;
+		z-index: 1;
+		top: $grid-unit-05;
+		// Center it in the gap before the button, so it doesn't merge with
+		// the button border in high contrast mode.
+		inset-inline-start: -$grid-unit-05 + $border-width;
+		width: var(--wpds-border-width-xs);
+		height: var(--wpds-dimension-size-sm);
+		background-color: var(--wpds-color-stroke-surface-neutral-weak);
+		pointer-events: none;
+
+		@media ( forced-colors: active ) {
+			background-color: CanvasText;
+		}
+	}
+
 	.block-editor-block-mover {
 		// Match the height of other buttons in the header toolbar.
 		&.is-horizontal .block-editor-block-mover-button {

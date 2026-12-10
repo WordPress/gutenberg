@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { Button, Composite, Dropdown } from '@wordpress/components';
+import { Button as WCButton, Composite, Dropdown } from '@wordpress/components';
 import { SelectControl, Stack, Text } from '@wordpress/ui';
 import { useRef, useMemo } from '@wordpress/element';
 import { shadow as textShadowIcon, Icon, check, reset } from '@wordpress/icons';
@@ -188,7 +188,7 @@ function TextShadowControl( { textShadow, onChange }: TextShadowProps ) {
 									{ 'is-active': isActive }
 								) }
 								onClick={ () => onChange( value ) }
-								render={ <Button __next40pxDefaultSize /> }
+								render={ <WCButton __next40pxDefaultSize /> }
 							>
 								<span>{ label }</span>
 								<Icon icon={ check } />
@@ -198,7 +198,7 @@ function TextShadowControl( { textShadow, onChange }: TextShadowProps ) {
 				</Composite>
 			) }
 			<Stack direction="row" justify="flex-end">
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					variant="tertiary"
 					onClick={ () => onChange( undefined ) }
@@ -206,7 +206,7 @@ function TextShadowControl( { textShadow, onChange }: TextShadowProps ) {
 					accessibleWhenDisabled
 				>
 					{ __( 'Clear' ) }
-				</Button>
+				</WCButton>
 			</Stack>
 		</Stack>
 	);
@@ -222,7 +222,7 @@ function TextShadowToggle( {
 
 	return (
 		<>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				onClick={ onToggle }
 				className={ clsx(
@@ -241,9 +241,9 @@ function TextShadowToggle( {
 					<Icon icon={ textShadowIcon } size={ 24 } />
 					<span>{ __( 'Text shadow' ) }</span>
 				</Stack>
-			</Button>
+			</WCButton>
 			{ !! textShadow && (
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					size="small"
 					icon={ reset }

@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __, isRTL } from '@wordpress/i18n';
 import { chevronLeftSmall, chevronRightSmall } from '@wordpress/icons';
 import { useInstanceId, useFocusOnMount } from '@wordpress/compose';
@@ -15,7 +15,7 @@ import type { BackButtonProps, DialogWrapperProps } from '../types';
  */
 function BackButton( { className, onBack }: BackButtonProps ) {
 	return (
-		<Button
+		<WCButton
 			className={ className }
 			icon={ isRTL() ? chevronRightSmall : chevronLeftSmall }
 			onClick={ ( e: MouseEvent< HTMLButtonElement > ) => {
@@ -25,7 +25,7 @@ function BackButton( { className, onBack }: BackButtonProps ) {
 			size="small"
 		>
 			{ __( 'Back' ) }
-		</Button>
+		</WCButton>
 	);
 }
 
