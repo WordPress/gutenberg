@@ -113,8 +113,13 @@ try {
 		hiddenLockfile: hiddenStat.mtimeMs,
 	};
 } catch ( err ) {
-	const error = err as NodeJS.ErrnoException;
-	if ( error.code === 'ENOENT' && error.path === HIDDEN_LOCKFILE ) {
+	if (
+		err instanceof Error &&
+		'code' in err &&
+		err.code === 'ENOENT' &&
+		'path' in err &&
+		err.path === HIDDEN_LOCKFILE
+	) {
 		fail(
 			'node_modules is missing or incomplete.',
 			`\t${ path.relative( ROOT, HIDDEN_LOCKFILE ) } not found.`

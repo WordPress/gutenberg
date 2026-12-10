@@ -64,7 +64,7 @@ async function tryGit( fn: () => Promise< string >, errorContext: string ) {
 // Build a map of dependency name → first field it appears in. Membership is
 // what matters, so a name listed in multiple fields collapses to one entry.
 function depNames( pkg: PackageJson ) {
-	const result = new Map();
+	const result = new Map< string, ( typeof FIELDS )[ number ] >();
 	for ( const field of FIELDS ) {
 		for ( const name of Object.keys( pkg[ field ] || {} ) ) {
 			if ( ! result.has( name ) ) {
