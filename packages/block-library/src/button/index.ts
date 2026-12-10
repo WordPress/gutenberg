@@ -4,11 +4,12 @@ import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import deprecated from './deprecated';
 import edit from './edit';
-import metadata from './block.json';
+import blockJson from './block.json';
 import save from './save';
 import type { ButtonAttributes } from './types';
 
-const { name } = metadata;
+const metadata = blockJson as BlockModule< ButtonAttributes >[ 'metadata' ];
+const { name } = blockJson;
 
 export { metadata, name };
 
@@ -27,16 +28,16 @@ export const settings: BlockModule< ButtonAttributes >[ 'settings' ] = {
 		...a,
 		text: ( a.text || '' ) + ( text as string ),
 	} ),
-	__experimentalLabel( attributes, { context } ) {
+	label( attributes, { context } ) {
 		const { text } = attributes;
 
 		const customName = attributes?.metadata?.name;
-		const hasContent = ( text as string | undefined )?.trim().length! > 0;
+		const hasContent = !! text?.toString().trim();
 
 		// In the list view, use the block's text as the label.
 		// If the text is empty, fall back to the default label.
 		if ( context === 'list-view' && ( customName || hasContent ) ) {
-			return customName || ( text as string );
+			return customName || text;
 		}
 
 		if ( context === 'breadcrumb' && customName ) {
@@ -50,6 +51,6 @@ export const settings: BlockModule< ButtonAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata: metadata as BlockModule< ButtonAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );

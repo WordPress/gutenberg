@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Preferences modal: In a short window, the tabs scroll instead of overflowing the modal, so moving focus no longer scrolls the modal header out of view ([#88318](https://github.com/WordPress/gutenberg/pull/88318)).
+
 ## 5.3.0 (2026-12-02)
 
 ## 5.2.0 (2026-11-18)

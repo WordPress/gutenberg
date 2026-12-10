@@ -1,5 +1,5 @@
 import { Warning } from '@wordpress/block-editor';
-import { Button, Notice as WCNotice } from '@wordpress/components';
+import { Button as WCButton, Notice as WCNotice } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useState, createInterpolateElement } from '@wordpress/element';
 import type { DeletedNavigationWarningProps } from '../types';
@@ -21,7 +21,7 @@ function DeletedNavigationWarning( {
 		),
 		{
 			button: (
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					onClick={ handleButtonClick }
 					variant="link"
