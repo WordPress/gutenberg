@@ -56,9 +56,8 @@ jobs:
                   show-progress: ${{ runner.debug == '1' && 'true' || 'false' }}
                   persist-credentials: true
 
-            # `wp/X.Y` branches diverge far from trunk, so GitHub times out checking whether
-            # new refs pushed from them change workflow files. A token with `workflows: write`
-            # does not need that check.
+            # Pushes from `wp/X.Y` branches need a token with `workflows: write`, or GitHub's
+            # check for workflow file changes times out and rejects the push. See #88463.
             - name: Generate application token (for publishing WP major version)
               if: ${{ github.event.inputs.release_type == 'wp' && github.event.inputs.wp_version }}
               uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
