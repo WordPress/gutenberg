@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+-   `pasteHandler`: Drop `<img>` elements with a `data:` source in `INLINE` mode, instead of saving them as base64 in the post content ([#88389](https://github.com/WordPress/gutenberg/pull/88389)).
 -   `pasteHandler`: Return text instead of a Math block for a LaTeX formula in `INLINE` mode ([#87874](https://github.com/WordPress/gutenberg/pull/87874)).
 -   Fix incomplete `BlockConfiguration` and `BlockSupports` types ([#88154](https://github.com/WordPress/gutenberg/pull/88154)).
 
