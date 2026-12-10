@@ -4,6 +4,29 @@ const rawType = 'unresolvedReference';
 const leftBracket = '['.charCodeAt( 0 );
 const rightBracket = ']'.charCodeAt( 0 );
 
+function resolveLabel( events, start, end, context ) {
+	let span = events.slice( start, end );
+	for ( const construct of context.parser.constructs.insideSpan.null ) {
+		if ( construct.resolveAll ) {
+			span = construct.resolveAll( span, context );
+		}
+	}
+	const tail = events.slice( end );
+	events.length = start;
+	for ( const event of span.concat( tail ) ) {
+		events.push( event );
+	}
+}
+
+function isReferenceIdentifier( raw ) {
+	const identifier = raw.slice( 1, -1 );
+	return (
+		identifier.length <= 999 &&
+		/[^ \t\r\n]/.test( identifier ) &&
+		/^(?:\\[\s\S]|[^\\[\]])*$/.test( identifier )
+	);
+}
+
 const closeReference = {
 	name: closeType,
 	add: 'after',
@@ -56,6 +79,26 @@ const closeReference = {
 			[ 'enter', open, context ],
 			[ 'exit', open, context ]
 		);
+		const previous = events[ start - 1 ]?.[ 1 ];
+		if (
+			previous?.type === closeType &&
+			! previous.isIdentifier &&
+			previous.end.offset === opening.start.offset &&
+			opening.type === 'labelLink' &&
+			isReferenceIdentifier( open.raw )
+		) {
+			const label = events[ previous.openingIndex ][ 1 ];
+			label.isLinkText = true;
+			closing.isIdentifier = true;
+			// Each label resolves its own inline formatting.
+			resolveLabel( events, start + 2, events.length - 2, context );
+			resolveLabel(
+				events,
+				previous.openingIndex + 2,
+				start - 2,
+				context
+			);
+		}
 		return events;
 	},
 };
@@ -103,21 +146,28 @@ function preserveReferencePairs( node ) {
 		const child = node.children[ index ];
 		const end = pairs.get( index );
 		if ( end !== undefined ) {
-			children.push( {
+			const reference = {
 				type: rawType,
 				raw: child.raw,
-				children: node.children
-					.slice( index, end + 1 )
-					.map( ( content ) =>
-						content.type === openType || content.type === closeType
-							? asText( content )
-							: content
-					),
+				isLinkText: child.isLinkText,
+				children: node.children.slice( index + 1, end ),
 				position: {
 					start: child.position.start,
 					end: node.children[ end ].position.end,
 				},
-			} );
+			};
+			if ( reference.isLinkText ) {
+				preserveReferencePairs( reference );
+			} else {
+				reference.children = reference.children.map( ( content ) =>
+					content.type === openType || content.type === closeType
+						? asText( content )
+						: content
+				);
+			}
+			reference.children.unshift( asText( child ) );
+			reference.children.push( asText( node.children[ end ] ) );
+			children.push( reference );
 			index = end;
 		} else if ( child.type === openType || child.type === closeType ) {
 			children.push( asText( child ) );
@@ -129,7 +179,25 @@ function preserveReferencePairs( node ) {
 	node.children = children;
 }
 
-const writeRawReference = ( node ) => node.raw;
+const writeRawReference = ( node, parent, state, info ) => {
+	if ( ! node.isLinkText ) {
+		return node.raw;
+	}
+	const children = node.children.slice( 1, -1 );
+	const tracker = state.createTracker( info );
+	const opening = tracker.move( node.children[ 0 ].value );
+	const exit = state.enter( 'label' );
+	const label = state.containerPhrasing(
+		{ children },
+		{
+			...tracker.current(),
+			before: opening,
+			after: ']',
+		}
+	);
+	exit();
+	return opening + label + ']';
+};
 writeRawReference.peek = ( node ) => node.raw[ 0 ];
 
 module.exports = function preserveUnresolvedReferences() {
@@ -144,6 +212,7 @@ module.exports = function preserveUnresolvedReferences() {
 						type: openType,
 						value: token.value,
 						raw: token.raw,
+						isLinkText: token.isLinkText,
 						id: token.start.offset,
 					},
 					token
