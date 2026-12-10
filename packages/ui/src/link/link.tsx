@@ -7,6 +7,11 @@ import resetStyles from '../utils/css/resets.module.css';
 import focusStyles from '../utils/css/focus.module.scss';
 import styles from './style.module.css';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
+import {
+	getOpensInNewTab,
+	hasExplicitName,
+	useNewTabDescription,
+} from '../utils/new-tab';
 
 /**
  * A styled anchor element with support for semantic color tones and an
@@ -14,6 +19,11 @@ import defenseStyles from '../utils/css/global-css-defense.module.css';
  *
  * See the [Usage Guidelines](https://wordpress.github.io/gutenberg/?path=/docs/design-system-components-button-usage-guidelines--docs)
  * for when to use `Button`, `IconButton`, `Link`, or `ButtonLink`.
+ *
+ * Pass `target` and the `aria-*` naming props to `Link`, not to the `render`
+ * element, so that the link can tell whether to show the new-tab notice. A
+ * `render` function must forward the `aria-describedby` and `children` it
+ * receives.
  */
 export const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 	function UnforwardedLink(
@@ -25,12 +35,25 @@ export const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 			target,
 			render,
 			className,
+			'aria-describedby': ariaDescribedBy,
 			...props
 		},
 		ref
 	) {
-		const shouldShowNewTabIndicator =
-			openInNewTab || /^_blank$/i.test( target ?? '' );
+		const shouldShowNewTabIndicator = getOpensInNewTab(
+			target,
+			openInNewTab
+		);
+		const isNewTabDescribed =
+			shouldShowNewTabIndicator && hasExplicitName( props );
+		const newTabDescription = useNewTabDescription( {
+			isDescribed: isNewTabDescribed,
+			'aria-describedby': ariaDescribedBy,
+			'aria-description': ( props as { 'aria-description'?: string } )[
+				'aria-description'
+			],
+			title: props.title,
+		} );
 		const element = useRender( {
 			render,
 			defaultTagName: 'a',
@@ -49,6 +72,7 @@ export const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 					className
 				),
 				target: target ?? ( openInNewTab ? '_blank' : undefined ),
+				'aria-describedby': newTabDescription[ 'aria-describedby' ],
 				children: (
 					<>
 						{ shouldShowNewTabIndicator &&
@@ -62,6 +86,7 @@ export const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 						{ shouldShowNewTabIndicator && (
 							<span
 								className={ styles[ 'link-icon' ] }
+								aria-hidden={ isNewTabDescribed || undefined }
 								role="img"
 								aria-label={
 									/* translators: accessibility text */
@@ -69,6 +94,7 @@ export const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 								}
 							/>
 						) }
+						{ newTabDescription.notice }
 					</>
 				),
 			} ),

@@ -7,6 +7,11 @@ import warning from '@wordpress/warning';
 import { Icon } from '../icon';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
 import focusStyles from '../utils/css/focus.module.scss';
+import {
+	getOpensInNewTab,
+	hasExplicitName,
+	useNewTabDescription,
+} from '../utils/new-tab';
 import styles from './style.module.css';
 import { useRow } from './use-row';
 import type { LinkRowProps } from './types';
@@ -38,11 +43,8 @@ export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 		},
 		ref
 	) {
-		// An explicit target decides where the link opens, and so whether
-		// the row says that it opens in a new tab.
-		const resolvedTarget =
-			target ?? ( openInNewTab ? '_blank' : undefined );
-		const opensInNewTab = /^_blank$/i.test( resolvedTarget ?? '' );
+		const opensInNewTab = getOpensInNewTab( target, openInNewTab );
+		const isNewTabDescribed = opensInNewTab && hasExplicitName( props );
 		const linkRef = useRef< HTMLAnchorElement >( null );
 
 		// The rendered link, and not the props, tells whether there is a
@@ -68,6 +70,14 @@ export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 			// after the consumer props, so they need no separate handling.
 			aria: props,
 		} );
+		const newTabDescription = useNewTabDescription( {
+			isDescribed: isNewTabDescribed,
+			'aria-describedby': row.labelling[ 'aria-describedby' ],
+			'aria-description': ( props as { 'aria-description'?: string } )[
+				'aria-description'
+			],
+			title: props.title,
+		} );
 
 		const link = useRender( {
 			defaultTagName: 'a',
@@ -82,7 +92,8 @@ export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 				props,
 				row.labelling,
 				{
-					target: resolvedTarget,
+					'aria-describedby': newTabDescription[ 'aria-describedby' ],
+					target: target ?? ( openInNewTab ? '_blank' : undefined ),
 					className: clsx(
 						defenseStyles.a,
 						focusStyles[ 'outset-ring--focus-except-active' ],
@@ -95,7 +106,7 @@ export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 		return row.wrap(
 			<div className={ clsx( row.className, className ) } style={ style }>
 				{ link }
-				{ opensInNewTab && (
+				{ opensInNewTab && ! isNewTabDescribed && (
 					// Hidden, so that it is read only as part of the name
 					// of the link, which references it.
 					<span id={ row.newTabNoticeId } hidden>
@@ -105,6 +116,7 @@ export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 						}
 					</span>
 				) }
+				{ newTabDescription.notice }
 				{ children }
 				<Icon
 					icon={ opensInNewTab ? arrowUpRight : chevronRight }

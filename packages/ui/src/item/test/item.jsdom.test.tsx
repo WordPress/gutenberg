@@ -282,6 +282,20 @@ describe( 'Item', () => {
 		);
 	} );
 
+	it( 'lets openInNewTab decide for a named target, as Link does', () => {
+		render(
+			<Item.LinkRow href="/preview" openInNewTab target="wp-preview-1">
+				<Item.Label>Preview</Item.Label>
+			</Item.LinkRow>
+		);
+
+		expect(
+			screen.getByRole( 'link', {
+				name: 'Preview (opens in a new tab)',
+			} )
+		).toHaveAttribute( 'target', 'wp-preview-1' );
+	} );
+
 	it( 'keeps the row named when a part renders its own element with an id', () => {
 		render(
 			<Item.LinkRow href="/billing">
@@ -341,14 +355,16 @@ describe( 'Item', () => {
 				href="https://wordpress.org"
 				target="_blank"
 				aria-label="Open billing"
+				title="Invoices"
 			>
 				<Item.Label>Billing</Item.Label>
 			</Item.LinkRow>
 		);
 
+		// The notice keeps the description that `title` would give.
 		expect(
 			screen.getByRole( 'link', { name: 'Open billing' } )
-		).toHaveAccessibleDescription( '(opens in a new tab)' );
+		).toHaveAccessibleDescription( 'Invoices (opens in a new tab)' );
 	} );
 
 	it( 'renders a row in a portal as a standalone row, not as an item of the outer group', () => {
