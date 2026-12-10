@@ -64,11 +64,11 @@ export interface InternalImageEditorController extends ImageEditorSetters {
 	maxZoom: number;
 	/** How far fine rotation goes either way of a quarter turn, in degrees. */
 	maxRotationOffset: number;
-	/** Smallest crop in source pixels, per axis, for the canvas's resize floor. */
+	/** The smallest crop allowed, in source pixels. The canvas reads it for the resize floor. */
 	minCropSize?: Size;
-	/** Whether the editor rotates, for the canvas's keys. */
+	/** Whether the image can be rotated. The canvas reads it for the R key. */
 	allowRotation: boolean;
-	/** Whether the editor flips, for the canvas's keys. */
+	/** Whether the image can be flipped. The canvas reads it for the H and V keys. */
 	allowFlip: boolean;
 	/**
 	 * Called by `ImageEditorCanvas` when the viewport changes (window or canvas
@@ -468,18 +468,20 @@ export interface ImageEditorOptions {
 		details: { isEdit: boolean }
 	) => void;
 	/**
-	 * Smallest crop in source pixels, per axis. Resize handles and zoom
-	 * hold to it; a crop set from code is taken as given.
+	 * The smallest crop allowed, in source pixels. Resize handles and zoom
+	 * cannot go below it. A crop set from code is not checked against it.
 	 */
 	minCropSize?: Size;
 	/**
-	 * Whether the editor rotates. Defaults to `true`. Off, the rotation
-	 * methods and keys do nothing and a supplied rotation is cleared.
+	 * Whether the image can be rotated. Defaults to `true`. When `false`,
+	 * the rotation methods and the R key do nothing, and a rotation in a
+	 * supplied state is cleared.
 	 */
 	allowRotation?: boolean;
 	/**
-	 * Whether the editor flips. Defaults to `true`. Off, the flip methods
-	 * and keys do nothing and a supplied flip is cleared.
+	 * Whether the image can be flipped. Defaults to `true`. When `false`,
+	 * the flip methods and the H and V keys do nothing, and a flip in a
+	 * supplied state is cleared.
 	 */
 	allowFlip?: boolean;
 }

@@ -245,11 +245,11 @@ export function areImageEditorStatesEqual(
 
 /** Limits the reducer applies on top of the state's own. */
 export interface ImageEditorReducerOptions {
-	/** Smallest crop in source pixels, per axis. Caps the zoom. */
+	/** The smallest crop allowed, in source pixels. Caps the zoom. */
 	minCropSize?: Size;
-	/** Whether rotation actions apply. Defaults to true. */
+	/** Whether rotation actions change the state. Defaults to true. */
 	allowRotation?: boolean;
-	/** Whether flip actions apply. Defaults to true. */
+	/** Whether flip actions change the state. Defaults to true. */
 	allowFlip?: boolean;
 }
 
