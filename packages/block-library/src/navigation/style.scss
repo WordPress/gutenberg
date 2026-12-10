@@ -499,6 +499,73 @@ button.wp-block-navigation-item__content {
 	}
 }
 
+/**
+ * Submenus near the edge of the viewport.
+ *
+ * The justification rules above pick the direction a submenu opens in. When
+ * the first submenu of a top-level item would still run off the edge of the
+ * viewport, the view script sets `data-submenu-direction` on that item to open
+ * it the other way. When the submenus nested inside it would run off an edge
+ * as flyouts, it sets `data-submenu-nested="down"` and they unfold downwards
+ * inside their parent submenu instead, so the tree no longer grows sideways.
+ *
+ * "start" and "end" follow the reading direction: in a left-to-right language
+ * "start" opens leftwards, and these rules are flipped for right-to-left ones.
+ */
+.wp-block-navigation .wp-block-navigation-item.has-child[data-submenu-direction="start"] > .wp-block-navigation__submenu-container.wp-block-navigation__submenu-container {
+	inset-inline-start: auto;
+	inset-inline-end: 0;
+
+	@include break-medium {
+		.wp-block-navigation__submenu-container {
+			inset-inline-start: auto;
+			inset-inline-end: 100%;
+		}
+	}
+}
+
+.wp-block-navigation .wp-block-navigation-item.has-child[data-submenu-direction="end"] > .wp-block-navigation__submenu-container.wp-block-navigation__submenu-container {
+	inset-inline-start: -1px; // Border width.
+	inset-inline-end: auto;
+
+	@include break-medium {
+		.wp-block-navigation__submenu-container {
+			inset-inline-start: 100%;
+			inset-inline-end: auto;
+		}
+	}
+}
+
+.wp-block-navigation.has-background .wp-block-navigation-item.has-child[data-submenu-direction="end"] > .wp-block-navigation__submenu-container.wp-block-navigation__submenu-container {
+	inset-inline-start: 0;
+}
+
+.wp-block-navigation .wp-block-navigation-item.has-child[data-submenu-nested="down"] > .wp-block-navigation__submenu-container {
+	// Let a nested submenu wrap onto its own line below its parent item.
+	.wp-block-navigation-item.has-child {
+		flex-wrap: wrap;
+	}
+
+	.wp-block-navigation__submenu-container {
+		position: static;
+		flex-basis: 100%;
+		border: none;
+		// Has to be !important to override the inline instance style.
+		box-shadow: none !important;
+		padding-inline-start: 1em;
+
+		// The hover bridge to a flyout isn't needed for an inline submenu.
+		&::before {
+			display: none;
+		}
+	}
+
+	// Point the indicators down rather than sideways.
+	.wp-block-navigation__submenu-icon svg {
+		transform: none;
+	}
+}
+
 // Default background and font color.
 .wp-block-navigation:not(.has-background) .wp-block-navigation__submenu-container {
 	// Set a background color for submenus so that they're not transparent.

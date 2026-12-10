@@ -44,6 +44,146 @@ function getFocusableElements( ref: HTMLElement ): HTMLElement[] {
 	} );
 }
 
+const SUBMENU_SELECTOR = '.wp-block-navigation__submenu-container';
+
+/**
+ * Returns how far a set of boxes runs past the left and right edges of the
+ * viewport, added together.
+ *
+ * @param rects The boxes to measure.
+ * @return The overflow in pixels, or 0 when every box fits.
+ */
+function getViewportOverflow( rects: DOMRect[] ): number {
+	// `clientWidth` rather than `innerWidth`, which counts the scrollbar.
+	const viewportWidth = document.documentElement.clientWidth;
+	let left = Infinity;
+	let right = -Infinity;
+	rects.forEach( ( rect ) => {
+		left = Math.min( left, rect.left );
+		right = Math.max( right, rect.right );
+	} );
+	return Math.max( 0, -left ) + Math.max( 0, right - viewportWidth );
+}
+
+/**
+ * Keeps the submenus of a top-level item inside the viewport.
+ *
+ * The justification of the navigation block still decides which way the first
+ * submenu opens. Only when that submenu would run off the edge of the
+ * viewport is it opened the other way. If the submenus nested inside it would
+ * then run off an edge as flyouts, they unfold downwards inside their parent
+ * submenu instead.
+ *
+ * @param item The top-level `has-child` item that owns the submenus.
+ */
+function updateSubmenuLayout( item: HTMLElement ) {
+	// Inside an open overlay, and with "always open" submenus, every level is
+	// already laid out in flow.
+	if (
+		item.classList.contains( 'open-always' ) ||
+		item.closest(
+			'.wp-block-navigation__responsive-container.is-menu-open'
+		)
+	) {
+		return;
+	}
+
+	const firstLevel = item.querySelector< HTMLElement >(
+		`:scope > ${ SUBMENU_SELECTOR }`
+	);
+	if ( ! firstLevel ) {
+		return;
+	}
+	const nested = Array.from(
+		firstLevel.querySelectorAll< HTMLElement >( SUBMENU_SELECTOR )
+	);
+	const containers = [ firstLevel, ...nested ];
+
+	// The `min-width` the stylesheet, or the theme, gives an open submenu.
+	const { minWidth } = window.getComputedStyle( firstLevel );
+
+	// Closed submenus collapse to nothing, so give every level its open size
+	// while measuring. This all happens in one synchronous block, so nothing
+	// is painted in between.
+	const previousStyles = containers.map( ( el ) =>
+		el.getAttribute( 'style' )
+	);
+
+	try {
+		containers.forEach( ( el ) => {
+			el.style.setProperty( 'visibility', 'hidden', 'important' );
+			el.style.setProperty( 'width', 'auto', 'important' );
+			el.style.setProperty( 'height', 'auto', 'important' );
+			el.style.setProperty( 'overflow', 'visible', 'important' );
+			el.style.setProperty( 'min-width', minWidth, 'important' );
+		} );
+
+		// Start from the direction the justification gives.
+		delete item.dataset.submenuDirection;
+		delete item.dataset.submenuNested;
+
+		const measureFirstLevel = () =>
+			getViewportOverflow( [ firstLevel.getBoundingClientRect() ] );
+
+		const defaultOverflow = measureFirstLevel();
+		if ( defaultOverflow > 0 ) {
+			const overflows = ( [ 'start', 'end' ] as const ).map(
+				( direction ) => {
+					item.dataset.submenuDirection = direction;
+					return { direction, overflow: measureFirstLevel() };
+				}
+			);
+			const best = overflows.reduce( ( a, b ) =>
+				b.overflow < a.overflow ? b : a
+			);
+			if ( best.overflow < defaultOverflow ) {
+				item.dataset.submenuDirection = best.direction;
+			} else {
+				delete item.dataset.submenuDirection;
+			}
+		}
+
+		// Every nested level is measured, not just the branch being opened, so
+		// the answer holds whichever branch is opened next.
+		if (
+			nested.length &&
+			getViewportOverflow(
+				containers.map( ( el ) => el.getBoundingClientRect() )
+			) > 0
+		) {
+			item.dataset.submenuNested = 'down';
+		}
+	} finally {
+		// Restore the styles even if measuring threw, or the submenus would
+		// stay hidden.
+		containers.forEach( ( el, index ) => {
+			const previous = previousStyles[ index ];
+			if ( previous === null ) {
+				el.removeAttribute( 'style' );
+			} else {
+				el.setAttribute( 'style', previous );
+			}
+		} );
+	}
+}
+
+// Top-level items whose submenus are open, so they can be measured again when
+// the viewport is resized.
+const openSubmenuItems = new Set< HTMLElement >();
+let resizeTimeout: ReturnType< typeof setTimeout > | undefined;
+window.addEventListener( 'resize', () => {
+	clearTimeout( resizeTimeout );
+	resizeTimeout = setTimeout( () => {
+		openSubmenuItems.forEach( ( item ) => {
+			if ( item.isConnected ) {
+				updateSubmenuLayout( item );
+			} else {
+				openSubmenuItems.delete( item );
+			}
+		} );
+	}, 100 );
+} );
+
 // This is a fix for Safari in iOS/iPadOS. Without it, Safari doesn't focus out
 // when the user taps in the body. It can be removed once we add an overlay to
 // capture the clicks, instead of relying on the focusout event.
@@ -346,6 +486,29 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 					const focusableElements = getFocusableElements( ref! );
 					focusableElements?.[ 0 ]?.focus();
 				}
+			},
+			updateSubmenuLayout() {
+				const { type } = getContext< NavigationViewContext >();
+				const { ref } = getElement();
+				if ( type !== 'submenu' || ! ref ) {
+					return;
+				}
+
+				// Only top-level items are measured: the measurement spans
+				// every level nested below them.
+				if (
+					ref.parentElement?.closest( '.wp-block-navigation-item' )
+				) {
+					return;
+				}
+
+				if ( ! state.isMenuOpen ) {
+					openSubmenuItems.delete( ref );
+					return;
+				}
+
+				openSubmenuItems.add( ref );
+				updateSubmenuLayout( ref );
 			},
 		},
 	},
