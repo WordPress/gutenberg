@@ -166,6 +166,31 @@
 	gap: var(--wpds-dimension-gap-xs);
 }
 
+// The Styles view's screens share the column's 24px inset: their headers,
+// bodies and the cards of the root and Browse styles screens, which are 16px
+// in elsewhere. The Blocks
+// list's rows sit at the inset, like the rows of the column's other views.
+// Tools panels are already 24px in.
+.editor-left-column .editor-global-styles-sidebar {
+	.global-styles-ui-screen-header,
+	.global-styles-ui-screen-body,
+	.global-styles-ui-screen-root .components-card__body,
+	.global-styles-ui-screen-style-variations .components-card__body,
+	.global-styles-ui-block-types-filter,
+	.global-styles-ui-block-types-group__title {
+		padding-inline: var(--wpds-dimension-padding-2xl);
+	}
+
+	// Its search field and filter button share the row with the padding.
+	.global-styles-ui-block-types-filter {
+		box-sizing: border-box;
+	}
+
+	.global-styles-ui-block-types-item-list:not(.global-styles-ui-element-block-overrides__list) {
+		margin-inline: var(--wpds-dimension-padding-2xl);
+	}
+}
+
 // List View's rows, like the rows of the site's views, sit 24px in from the
 // column's edges, below a little room.
 .editor-left-column .editor-list-view-sidebar__list-view-panel-content {
