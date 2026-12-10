@@ -6,6 +6,12 @@
 const path = require( 'path' );
 const { spawnSync } = require( 'child_process' );
 
+type TreeNode = {
+	version?: string;
+	invalid?: string;
+	dependencies?: Record< string, TreeNode >;
+};
+
 const npmExecPath = process.env.npm_execpath;
 const result = spawnSync(
 	npmExecPath ? process.execPath : 'npm',
@@ -32,19 +38,19 @@ if ( result.error ) {
 }
 
 if ( result.status !== 0 ) {
-	let tree;
+	let tree: TreeNode;
 	try {
 		tree = JSON.parse( result.stdout );
 	} catch ( error ) {
 		console.error(
-			`Could not parse the output of \`npm ls --all --package-lock-only --json\`: ${ error.message }`
+			`Could not parse the output of \`npm ls --all --package-lock-only --json\`: ${ ( error as Error ).message }`
 		);
 		process.exit( result.status ?? 1 );
 	}
 
 	// Maps `package@version` to the set of `"range" from location` items it fails.
-	const invalid = new Map();
-	const visit = ( dependencies ) => {
+	const invalid = new Map< string, Set< string > >();
+	const visit = ( dependencies: TreeNode[ 'dependencies' ] ) => {
 		for ( const [ name, node ] of Object.entries( dependencies ?? {} ) ) {
 			// npm joins items with ", " and writes each range as a JSON string.
 			if ( typeof node.invalid === 'string' ) {
