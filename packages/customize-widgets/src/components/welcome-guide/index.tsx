@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { Button, ExternalLink } from '@wordpress/components';
+import { Button as WCButton, ExternalLink } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { store as preferencesStore } from '@wordpress/preferences';
 import type { WelcomeGuideProps } from './types';
@@ -40,7 +40,7 @@ export default function WelcomeGuide( { sidebar }: WelcomeGuideProps ) {
 							'You can now add any block to your site’s widget areas. Don’t worry, all of your favorite widgets still work flawlessly.'
 						) }
 			</p>
-			<Button
+			<WCButton
 				size="compact"
 				variant="primary"
 				onClick={ () =>
@@ -52,7 +52,7 @@ export default function WelcomeGuide( { sidebar }: WelcomeGuideProps ) {
 				}
 			>
 				{ __( 'Got it' ) }
-			</Button>
+			</WCButton>
 			<hr className="customize-widgets-welcome-guide__separator" />
 			{ ! isEntirelyBlockWidgets && (
 				<p className="customize-widgets-welcome-guide__more-info">

@@ -1,4 +1,4 @@
-import { Button, Modal, TextControl } from '@wordpress/components';
+import { Button as WCButton, Modal, TextControl } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import { store as coreStore } from '@wordpress/core-data';
 import type { Block as PatternRecord } from '@wordpress/core-data';
@@ -102,20 +102,20 @@ export default function RenamePatternModal( {
 						required
 					/>
 					<Stack gap="sm" justify="end">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ onRequestClose }
 						>
 							{ __( 'Cancel' ) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							type="submit"
 						>
 							{ __( 'Save' ) }
-						</Button>
+						</WCButton>
 					</Stack>
 				</Stack>
 			</form>
