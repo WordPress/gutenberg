@@ -7,7 +7,7 @@ import {
 	ToolbarGroup,
 	ToolbarButton,
 	Dropdown,
-	Button,
+	Button as WCButton,
 	TextControl,
 	ToggleControl,
 	__experimentalGrid as Grid,
@@ -22,7 +22,12 @@ import {
 } from '@wordpress/block-editor';
 import { upload, media } from '@wordpress/icons';
 import { useSelect } from '@wordpress/data';
-import { useState, useRef, useEffect } from '@wordpress/element';
+import {
+	createInterpolateElement,
+	useState,
+	useRef,
+	useEffect,
+} from '@wordpress/element';
 import { getFilename } from '@wordpress/url';
 import type { ChangeEvent } from 'react';
 import type {
@@ -65,7 +70,7 @@ function TrackList( { tracks, onEditPress }: TrackListProps ) {
 					{ track.default && (
 						<Badge intent="none">{ __( 'Default' ) }</Badge>
 					) }
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ () => onEditPress( index ) }
@@ -76,7 +81,7 @@ function TrackList( { tracks, onEditPress }: TrackListProps ) {
 						) }
 					>
 						{ __( 'Edit' ) }
-					</Button>
+					</WCButton>
 				</HStack>
 			</HStack>
 		);
@@ -115,7 +120,11 @@ function SingleTrackEditor( {
 				{ __( 'Edit track' ) }
 			</span>
 			<span>
-				{ __( 'File' ) }: <b>{ fileName }</b>
+				{ createInterpolateElement(
+					/* translators: <Filename /> is the name of the text track file. */
+					__( 'File: <Filename />' ),
+					{ Filename: <b>{ fileName }</b> }
+				) }
 			</span>
 			<Grid columns={ 2 } gap={ 4 }>
 				<TextControl
@@ -171,15 +180,15 @@ function SingleTrackEditor( {
 					}
 				/>
 				<HStack className="block-library-video-tracks-editor__single-track-editor-buttons-container">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						isDestructive
 						variant="link"
 						onClick={ onRemove }
 					>
 						{ __( 'Remove track' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ () => {
@@ -188,7 +197,7 @@ function SingleTrackEditor( {
 						} }
 					>
 						{ __( 'Apply' ) }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 		</VStack>

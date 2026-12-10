@@ -56,7 +56,7 @@ $block-inserter-tabs-height: 44px;
 	.components-popover__content {
 		border: none;
 		outline: none;
-		box-shadow: $elevation-x-small;
+		box-shadow: var(--wpds-shadow-outer-xs);
 
 		.block-editor-inserter__quick-inserter > * {
 			border-left: $border-width solid var(--wpds-color-stroke-surface-neutral);
@@ -252,6 +252,19 @@ $block-inserter-tabs-height: 44px;
 	margin-bottom: $grid-unit-10;
 }
 
+.block-editor-inserter__category-panel-container {
+	@include break-medium {
+		left: $secondary-sidebar-width;
+		width: $sidebar-width;
+		position: absolute;
+		top: -$border-width;
+		height: calc(100% + #{$border-width});
+		// Clip the sliding panel at the inserter's edge. Unlike `hidden`,
+		// `clip` doesn't let the browser scroll the panel into view mid-slide.
+		overflow: clip;
+	}
+}
+
 .block-editor-inserter__category-panel {
 	outline: 1px solid transparent; // Shown for Windows 10 High Contrast mode.
 	display: flex;
@@ -259,13 +272,11 @@ $block-inserter-tabs-height: 44px;
 	padding: 0 $grid-unit-20;
 
 	@include break-medium {
+		// Keep the outline inside the container, which clips the panel.
+		outline-offset: -$border-width;
 		border-left: $border-width solid var(--wpds-color-stroke-surface-neutral);
 		padding: 0;
-		left: $secondary-sidebar-width;
-		width: $sidebar-width;
-		position: absolute;
-		top: -$border-width;
-		height: calc(100% + #{$border-width});
+		height: 100%;
 		background: var(--wpds-color-background-surface-neutral-weak);
 		border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
 

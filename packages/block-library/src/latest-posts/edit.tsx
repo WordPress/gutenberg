@@ -202,12 +202,6 @@ function Controls( {
 				? categorySuggestions[ token ]
 				: token;
 		} );
-		// We do nothing if the category is not selected
-		// from suggestions.
-		// @ts-expect-error Bug: lookups give `undefined`, not `null`, and the check above already returns for those.
-		if ( allCategories.includes( null ) ) {
-			return;
-		}
 		setAttributes( {
 			categories: allCategories as LatestPostsCategory[],
 		} );
@@ -598,6 +592,7 @@ export default function LatestPostsEdit( {
 					per_page: postsToShow,
 					_embed: 'author,wp:featuredmedia',
 					ignore_sticky: true,
+					excerpt_length: MAX_EXCERPT_LENGTH + 1,
 				} ).filter( ( [ , value ] ) => typeof value !== 'undefined' )
 			);
 

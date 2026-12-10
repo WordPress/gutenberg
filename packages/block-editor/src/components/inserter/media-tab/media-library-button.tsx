@@ -1,17 +1,11 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import UntypedMediaUpload from '../../media-upload';
 import MediaUploadCheck from '../../media-upload/check';
 
 // `media-upload` exports a placeholder behind `withFilters`, so its real
 // props arrive from whatever replaces it and TypeScript infers none.
 // TODO: drop this once the component declares its own props.
-const MediaUpload = UntypedMediaUpload as unknown as React.ComponentType< {
-	multiple?: boolean | string;
-	onSelect?: ( media: unknown ) => void;
-	allowedTypes?: string[];
-	title?: string;
-	render: ( props: { open: () => void } ) => React.ReactElement;
-} >;
+const MediaUpload = UntypedMediaUpload;
 
 /**
  * The Media tab's footer action: a button that opens the Media Library.
@@ -48,7 +42,7 @@ export default function MediaLibraryButton( {
 				allowedTypes={ allowedTypes }
 				title={ title }
 				render={ ( { open }: { open: () => void } ) => (
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						className="block-editor-inserter__media-library-button"
 						data-unstable-ignore-focus-outside-for-relatedtarget=".media-modal"
@@ -67,7 +61,7 @@ export default function MediaLibraryButton( {
 						variant="secondary"
 					>
 						{ label }
-					</Button>
+					</WCButton>
 				) }
 			/>
 		</MediaUploadCheck>

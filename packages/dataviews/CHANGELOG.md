@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   DataForm: Add a `descriptionVisibility` option to the `card` layout. Set it to `'always'` to show the card's description in its header, so it stays visible while the card is collapsed ([#87813](https://github.com/WordPress/gutenberg/pull/87813)).
+-   DataViews: Wrap long values in table columns and clamp them to three lines, with a "Show more" button that shows the rest in place. Long values no longer run into the next columns. Fields with their own `render` keep control of how their value fits ([#87097](https://github.com/WordPress/gutenberg/pull/87097)).
+
+### Bug Fixes
+
+-   DataForm: Translate the "(Required)" and "(Optional)" suffixes of date and date time field labels together with the label, so translators can change their order ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+-   List layout: Include the description field in each item's accessible description, before the other fields, so screen readers announce it too ([#87234](https://github.com/WordPress/gutenberg/pull/87234)).
+-   Table layout: When the title isn't shown, name clickable media after the item's title, or "Navigate to item" if there's none, like the grid layout does ([#87233](https://github.com/WordPress/gutenberg/pull/87233)).
+
+### Internal
+
+-   Remove the unused `uuid` dependency ([#87981](https://github.com/WordPress/gutenberg/pull/87981)).
+-   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+
 ## 22.2.0 (2026-12-02)
 
 ### Enhancements

@@ -46,6 +46,18 @@ const RADIUS_VARIABLE_REPLACEMENTS = {
 	'block-ui': 'var(--wpds-border-radius-sm)',
 };
 
+const ELEVATION_VARIABLE =
+	/\$(?:elevation[-_](x[-_]small|small|medium|large)|shadow[-_](popover|modal))(?![\w-])/;
+
+const ELEVATION_VARIABLE_REPLACEMENTS = {
+	'x-small': 'var(--wpds-shadow-outer-xs)',
+	small: 'var(--wpds-shadow-outer-sm)',
+	medium: 'var(--wpds-shadow-outer-md)',
+	large: 'var(--wpds-shadow-outer-lg)',
+	popover: 'var(--wpds-shadow-outer-xs)',
+	modal: 'var(--wpds-shadow-outer-lg)',
+};
+
 // System colors that Chromium does not map to the forced colors palette.
 // Matches the keyword only: the prefix skips over quoted strings and whole
 // `url()` arguments, and the lookarounds reject longer identifiers.
@@ -73,6 +85,7 @@ module.exports = {
 					`/${ FONT_SIZE_VARIABLE.source }/`,
 					`/${ FONT_LINE_HEIGHT_VARIABLE.source }/`,
 					`/${ RADIUS_VARIABLE.source }/`,
+					`/${ ELEVATION_VARIABLE.source }/`,
 					`/${ SELECTED_ITEM_SYSTEM_COLOR.source }/i`,
 				],
 				cursor: [ 'pointer' ],
@@ -133,8 +146,69 @@ module.exports = {
 						const size = radius.replace( /_/g, '-' );
 						return `Avoid using the \`$radius-${ size }\` Sass variable. Use \`${ RADIUS_VARIABLE_REPLACEMENTS[ size ] }\` instead.`;
 					}
+					const elevationMatch = value.match( ELEVATION_VARIABLE );
+					if ( elevationMatch ) {
+						const [ , elevation, alias ] = elevationMatch;
+						const size = elevation?.replace( /_/g, '-' );
+						const variable = size
+							? `$elevation-${ size }`
+							: `$shadow-${ alias }`;
+						return `Avoid using the \`${ variable }\` Sass variable. Use \`${ ELEVATION_VARIABLE_REPLACEMENTS[ size ?? alias ] }\` instead. The token assumes that the surface floats over the background of the \`ThemeProvider\` it renders in. If it doesn't, see https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/README.md#shadows.`;
+					}
 					return `Avoid using "${ value }" in "${ property }". --wp-components-color-* variables are being removed from the components package.`;
 				},
+			},
+		],
+		'declaration-property-max-values': {
+			// Prevents left/right values with shorthand property names (unclear for RTL)
+			margin: 3,
+			padding: 3,
+			'border-width': 3,
+			'border-color': 3,
+			'border-style': 3,
+			'border-radius': 3,
+			inset: 3,
+		},
+		'logical-css/require-logical-keywords': [
+			true,
+			{
+				// Logical values for these aren't widely supported yet.
+				// Matches the plugin's recommended config.
+				ignore: [ 'caption-side', 'offset-anchor', 'offset-position' ],
+			},
+		],
+		'logical-css/require-logical-properties': [
+			true,
+			{
+				ignore: [
+					// Doesn't affect RTL styles
+					'border-bottom',
+					'border-bottom-color',
+					'border-bottom-style',
+					'border-bottom-width',
+					'border-top',
+					'border-top-color',
+					'border-top-style',
+					'border-top-width',
+					'width',
+					'min-width',
+					'max-width',
+					'height',
+					'min-height',
+					'max-height',
+					'margin-top',
+					'margin-bottom',
+					'overflow-x',
+					'overflow-y',
+					'padding-top',
+					'padding-bottom',
+					'scroll-margin-top',
+					'scroll-margin-bottom',
+					'scroll-padding-top',
+					'scroll-padding-bottom',
+					'top',
+					'bottom',
+				],
 			},
 		],
 		'font-weight-notation': 'numeric',
@@ -175,57 +249,11 @@ module.exports = {
 				'**/*.module.{css,scss}',
 				// Can be removed when all `routes/` stylesheets are converted to CSS modules.
 				'routes/**/*.{css,scss}',
-				'packages/dataviews/**/*.scss',
 			],
 			rules: {
 				'function-no-unknown': [
 					true,
 					{ ignoreFunctions: CSS_BASELINE_2024_FUNCTIONS },
-				],
-				'declaration-property-max-values': {
-					// Prevents left/right values with shorthand property names (unclear for RTL)
-					margin: 3,
-					padding: 3,
-					'border-width': 3,
-					'border-color': 3,
-					'border-style': 3,
-					'border-radius': 3,
-					inset: 3,
-				},
-				'logical-css/require-logical-keywords': [ true ],
-				'logical-css/require-logical-properties': [
-					true,
-					{
-						ignore: [
-							// Doesn't affect RTL styles
-							'border-bottom',
-							'border-bottom-color',
-							'border-bottom-style',
-							'border-bottom-width',
-							'border-top',
-							'border-top-color',
-							'border-top-style',
-							'border-top-width',
-							'width',
-							'min-width',
-							'max-width',
-							'height',
-							'min-height',
-							'max-height',
-							'margin-top',
-							'margin-bottom',
-							'overflow-x',
-							'overflow-y',
-							'padding-top',
-							'padding-bottom',
-							'scroll-margin-top',
-							'scroll-margin-bottom',
-							'scroll-padding-top',
-							'scroll-padding-bottom',
-							'top',
-							'bottom',
-						],
-					},
 				],
 				'property-no-unknown': [
 					true,
@@ -249,11 +277,7 @@ module.exports = {
 		},
 		{
 			// SCSS-only: use the Sass-aware `function-no-unknown` variant.
-			files: [
-				'**/*.module.scss',
-				'routes/**/*.scss',
-				'packages/dataviews/**/*.scss',
-			],
+			files: [ '**/*.module.scss', 'routes/**/*.scss' ],
 			rules: {
 				'function-no-unknown': null,
 				'scss/function-no-unknown': [
