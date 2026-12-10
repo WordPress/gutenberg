@@ -460,11 +460,11 @@ for ( const name of [ 'example.test.js', 'example.spec.ts' ] ) {
 		{ cwd: consumer, env, encoding: 'utf8', timeout: 30_000 }
 	);
 	assert.equal( result.status, 1, result.stderr );
-	const rules = JSON.parse( result.stdout )[ 0 ]
-		.messages.map( ( { ruleId }: LintMessage ) => ruleId )
-		.filter( ( rule: LintMessage[ 'ruleId' ] ) =>
-			rule?.startsWith( 'vitest/' )
-		);
+	const [ { messages } ]: Array< { messages: Array< LintMessage > } > =
+		JSON.parse( result.stdout );
+	const rules = messages
+		.map( ( { ruleId } ) => ruleId )
+		.filter( ( rule ) => rule?.startsWith( 'vitest/' ) );
 	assert.ok( rules.includes( 'vitest/no-focused-tests' ) );
 	if ( ! values[ 'eslint-plugin' ] ) {
 		assert.deepEqual( rules, [
@@ -480,9 +480,10 @@ write(
 const config = require('@wordpress/eslint-plugin/eslintrc').configs['test-unit'];
 new LegacyESLint({ useEslintrc: false, overrideConfig: config }).lintText(${ JSON.stringify( lintSource ) }).then(results => console.log(JSON.stringify(results[0].messages)));`
 );
-const legacyRules = JSON.parse(
+const legacyMessages: Array< LintMessage > = JSON.parse(
 	run( values.node, [ 'lint-legacy.cjs' ] ).split( '\n' )[ 0 ]
-).map( ( { ruleId }: LintMessage ) => ruleId );
+);
+const legacyRules = legacyMessages.map( ( { ruleId } ) => ruleId );
 assert.ok( legacyRules.includes( '@vitest/no-focused-tests' ) );
 if ( ! values[ 'eslint-plugin' ] ) {
 	assert.deepEqual( legacyRules, [
