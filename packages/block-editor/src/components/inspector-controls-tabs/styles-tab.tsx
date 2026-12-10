@@ -139,7 +139,13 @@ const StylesTab = ( {
 						label={ __( 'Background' ) }
 						className="background-block-support-panel__inner-wrapper"
 					/>
-					<InspectorControls.Slot group="filter" />
+					<InspectorControls.Slot
+						group="filter"
+						label={ _x(
+							'Filters',
+							'Name for applying graphical effects'
+						) }
+					/>
 					<InspectorControls.Slot
 						group="layout"
 						label={ __( 'Layout' ) }

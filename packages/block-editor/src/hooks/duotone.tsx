@@ -8,7 +8,7 @@ import {
 import type { BlockType } from '@wordpress/blocks';
 import { useInstanceId } from '@wordpress/compose';
 import { addFilter } from '@wordpress/hooks';
-import { useMemo, useEffect } from '@wordpress/element';
+import { useCallback, useMemo, useEffect } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import {
 	getBlockSelector,
@@ -42,6 +42,8 @@ import type {
 	DuotonePreset,
 	DuotoneStylesOptions,
 	DuotoneValue,
+	ResetAllFilter,
+	StyleInspectorControlProps,
 } from './types';
 import type { PanelStyle } from '../components/global-styles/types';
 
@@ -118,6 +120,49 @@ export function getDuotonePresetFromColors(
 	return preset ? `var:preset|duotone|${ preset.slug }` : undefined;
 }
 
+/**
+ * Puts the Duotone control in the block inspector's Filters panel, so it
+ * shares the panel with any other filter control.
+ *
+ * @param props                Component props.
+ * @param props.children       The Duotone control.
+ * @param props.resetAllFilter Clears Duotone from the panel's styles.
+ */
+function DuotoneInspectorControl( {
+	children,
+	resetAllFilter,
+}: StyleInspectorControlProps ) {
+	const attributesResetAllFilter = useCallback(
+		( attributes: { style?: PanelStyle } ) => {
+			const existingStyle = attributes.style;
+			const updatedValue = resetAllFilter( {
+				filter: { duotone: existingStyle?.color?.duotone },
+			} );
+			return {
+				...attributes,
+				style: {
+					...existingStyle,
+					color: {
+						...existingStyle?.color,
+						duotone: updatedValue?.filter?.duotone,
+					},
+				},
+			};
+		},
+		[ resetAllFilter ]
+	);
+
+	return (
+		<InspectorControls
+			group="filter"
+			// The filter reads the style attribute.
+			resetAllFilter={ attributesResetAllFilter as ResetAllFilter }
+		>
+			{ children }
+		</InspectorControls>
+	);
+}
+
 function DuotonePanelPure( {
 	style,
 	setAttributes,
@@ -172,31 +217,32 @@ function DuotonePanelPure( {
 
 	return (
 		<>
-			<InspectorControls group="filter">
-				<StylesFiltersPanel
-					// The raw value, not the resolved colors. The panel
-					// decodes it for display, but needs the preset reference
-					// to know which preset is applied: two presets can hold
-					// the same pair of colors, and resolving first throws the
-					// slug away.
-					value={ {
-						filter: { duotone: duotoneStyle },
-					} }
-					onChange={ ( newDuotone: PanelStyle ) => {
-						const newStyle = {
-							...style,
-							color: {
-								...newDuotone?.filter,
-							},
-						};
-						setAttributes( {
-							style: cleanEmptyObject( newStyle ),
-						} );
-					} }
-					settings={ settings }
-					inheritedValue={ inheritedValue }
-				/>
-			</InspectorControls>
+			<StylesFiltersPanel
+				as={ DuotoneInspectorControl }
+				panelId={ clientId }
+				// The raw value, not the resolved colors. The panel decodes it
+				// for display, but needs the preset reference to know which
+				// preset is applied: two presets can hold the same pair of
+				// colors, and resolving first throws the slug away.
+				value={ {
+					filter: { duotone: duotoneStyle },
+				} }
+				onChange={ ( newValue: PanelStyle ) => {
+					// Keep the block's other colors, such as its text color.
+					const newStyle = {
+						...style,
+						color: {
+							...style?.color,
+							duotone: newValue?.filter?.duotone,
+						},
+					};
+					setAttributes( {
+						style: cleanEmptyObject( newStyle ),
+					} );
+				} }
+				settings={ settings }
+				inheritedValue={ inheritedValue }
+			/>
 			<BlockControls group="block" __experimentalShareWithChildBlocks>
 				<DuotoneControl
 					duotonePalette={ duotonePalette }
