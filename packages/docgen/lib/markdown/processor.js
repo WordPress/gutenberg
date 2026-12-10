@@ -4,9 +4,9 @@ const remarkGfm = require( 'remark-gfm' ).default;
 const githubAlertMarker =
 	/^>[ \t]*\[!(?:NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(?=\r|\n|$)/i;
 
-const markGitHubAlerts = ( tree, markdown ) => {
+const remarkGitHubAlerts = () => ( tree, file ) => {
 	// Remark positions exclude the leading BOM.
-	const source = markdown.replace( /^\uFEFF/, '' );
+	const source = String( file ).replace( /^\uFEFF/, '' );
 	for ( const node of tree.children ) {
 		if (
 			node.type !== 'blockquote' ||
@@ -27,9 +27,6 @@ const markGitHubAlerts = ( tree, markdown ) => {
 		}
 	}
 };
-
-const remarkGitHubAlerts = () => ( tree, file ) =>
-	markGitHubAlerts( tree, String( file ) );
 
 const settings = {
 	bullet: '-',
