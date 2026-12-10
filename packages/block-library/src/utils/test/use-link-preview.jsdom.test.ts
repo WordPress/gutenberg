@@ -222,6 +222,8 @@ describe( 'isHomepage', () => {
 	);
 
 	test.each( [
+		[ '#top', homeUrl ],
+		[ '?some=param', homeUrl ],
 		[ '/#top', homeUrl ],
 		[ '/?some=param', homeUrl ],
 		[ `https://${ host }/#top`, homeUrl ],
