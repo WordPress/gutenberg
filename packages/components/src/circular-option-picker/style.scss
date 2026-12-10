@@ -109,9 +109,12 @@ $color-palette-circle-spacing: 12px;
 
 	// The swatch color is the content of this control, so preserve it in
 	// forced colors mode. Otherwise the `box-shadow` that paints it is removed
-	// and every option renders as the same empty circle.
+	// and every option renders as the same empty circle. Opting out also keeps
+	// the admin theme color on the focus ring, so give it a system color that
+	// contrasts with the `Canvas` around the option.
 	@media (forced-colors: active) {
 		forced-color-adjust: none;
+		--focus-color: CanvasText;
 	}
 
 	// The pressed Button overrides inline colors with `!important` in forced
