@@ -35,7 +35,9 @@ export function canChangeTemplateStatus( item: TemplateWithStatus ) {
  * Requests the templates again, so their `is_active` field follows the
  * setting. It goes through the cached template queries one by one, which
  * belong to the lists and editors showing templates, rather than through
- * every query of the store.
+ * every query of the store. The template lookups, which the editors use to
+ * find the template rendering a post or the homepage, are all requested
+ * again: any of them can resolve to another template now.
  *
  * @param registry The data registry.
  */
@@ -62,6 +64,9 @@ function invalidateTemplateResolutions( registry: DataRegistry ) {
 			}
 		} );
 	}
+	registry
+		.dispatch( coreStore )
+		.invalidateResolutionForStoreSelector( 'getDefaultTemplateId' );
 }
 
 /**
@@ -132,9 +137,7 @@ export async function setTemplatesActive(
 				)
 			: sprintf(
 					// translators: %s: The title of the template.
-					__(
-						'"%s" deactivated. The next template of the hierarchy is used instead.'
-					),
+					__( '"%s" deactivated.' ),
 					getItemTitle( templates[ 0 ] )
 				);
 	} else {

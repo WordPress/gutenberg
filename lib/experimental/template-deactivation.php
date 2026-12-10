@@ -139,6 +139,29 @@ function gutenberg_update_inactive_templates_option( $value, $old_value ) {
 add_filter( 'pre_update_option_' . GUTENBERG_INACTIVE_TEMPLATES_OPTION, 'gutenberg_update_inactive_templates_option', 10, 2 );
 
 /**
+ * Clears the theme mod of the active theme when the `inactive_templates`
+ * setting is set to `null` through the REST API, so every template is active
+ * again.
+ *
+ * The settings route deletes the option for `null`, but delete_option() does
+ * nothing for an option that is not in the options table, which this one
+ * never is.
+ *
+ * @param bool   $updated Whether the setting was updated already.
+ * @param string $name    The name of the setting.
+ * @param mixed  $value   The new value.
+ * @return bool Whether the setting was updated.
+ */
+function gutenberg_reset_inactive_templates_setting( $updated, $name, $value ) {
+	if ( $updated || GUTENBERG_INACTIVE_TEMPLATES_OPTION !== $name || null !== $value ) {
+		return $updated;
+	}
+	remove_theme_mod( GUTENBERG_INACTIVE_TEMPLATES_OPTION );
+	return true;
+}
+add_filter( 'rest_pre_update_setting', 'gutenberg_reset_inactive_templates_setting', 10, 3 );
+
+/**
  * Removes the inactive templates from the templates found for a list of slugs.
  *
  * WordPress looks templates up by slug, with the `slug__in` query argument,

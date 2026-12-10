@@ -22,6 +22,7 @@ const template = (
 function createRegistry( inactiveTemplates: string[] = [] ) {
 	const saveEntityRecord = vi.fn().mockResolvedValue( {} );
 	const invalidateResolution = vi.fn();
+	const invalidateResolutionForStoreSelector = vi.fn();
 	const createSuccessNotice = vi.fn();
 	const createErrorNotice = vi.fn();
 	const cachedEntityRecords = new Map< unknown[], unknown >( [
@@ -42,6 +43,7 @@ function createRegistry( inactiveTemplates: string[] = [] ) {
 		dispatch: () => ( {
 			saveEntityRecord,
 			invalidateResolution,
+			invalidateResolutionForStoreSelector,
 			createSuccessNotice,
 			createErrorNotice,
 		} ),
@@ -50,6 +52,7 @@ function createRegistry( inactiveTemplates: string[] = [] ) {
 		registry,
 		saveEntityRecord,
 		invalidateResolution,
+		invalidateResolutionForStoreSelector,
 		createSuccessNotice,
 		createErrorNotice,
 	};
@@ -89,8 +92,12 @@ describe( 'wp_template', () => {
 	} );
 
 	it( 'adds the slugs of the deactivated templates to the setting', async () => {
-		const { registry, saveEntityRecord, invalidateResolution } =
-			createRegistry( [ 'home' ] );
+		const {
+			registry,
+			saveEntityRecord,
+			invalidateResolution,
+			invalidateResolutionForStoreSelector,
+		} = createRegistry( [ 'home' ] );
 		const onActionPerformed = vi.fn();
 		const items = [ template() ];
 
@@ -110,6 +117,10 @@ describe( 'wp_template', () => {
 		expect( invalidateResolution ).toHaveBeenCalledWith(
 			'getEntityRecords',
 			[ 'postType', 'wp_template', { per_page: -1 } ]
+		);
+		// The template rendering a post or the homepage may have changed.
+		expect( invalidateResolutionForStoreSelector ).toHaveBeenCalledWith(
+			'getDefaultTemplateId'
 		);
 		expect( onActionPerformed ).toHaveBeenCalledWith( items );
 	} );

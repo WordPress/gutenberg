@@ -9,6 +9,7 @@
  * @covers ::gutenberg_is_template_active
  * @covers ::gutenberg_get_inactive_templates_option
  * @covers ::gutenberg_update_inactive_templates_option
+ * @covers ::gutenberg_reset_inactive_templates_setting
  * @covers ::gutenberg_filter_inactive_templates
  * @covers ::gutenberg_register_template_is_active_rest_field
  * @covers ::gutenberg_register_template_deactivation_entity_actions
@@ -41,6 +42,7 @@ class Tests_Template_Deactivation extends WP_UnitTestCase {
 		array( 'init', 'gutenberg_register_inactive_templates_setting', 10, 1 ),
 		array( 'pre_option_inactive_templates', 'gutenberg_get_inactive_templates_option', 10, 1 ),
 		array( 'pre_update_option_inactive_templates', 'gutenberg_update_inactive_templates_option', 10, 2 ),
+		array( 'rest_pre_update_setting', 'gutenberg_reset_inactive_templates_setting', 10, 3 ),
 		array( 'get_block_templates', 'gutenberg_filter_inactive_templates', 10, 3 ),
 		array( 'rest_api_init', 'gutenberg_register_template_is_active_rest_field', 10, 1 ),
 		array( 'wp_entity_fields_api_init', 'gutenberg_register_template_is_active_entity_field', 10, 1 ),
@@ -136,7 +138,25 @@ class Tests_Template_Deactivation extends WP_UnitTestCase {
 
 		$this->assertSame( array( 'page-home' ), get_theme_mod( 'inactive_templates' ) );
 		$this->assertSame( array( 'page-home' ), get_option( 'inactive_templates' ) );
-		$this->assertFalse( wp_cache_get( 'inactive_templates', 'options' ), 'The option itself should not be written.' );
+		global $wpdb;
+		$this->assertNull(
+			$wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM $wpdb->options WHERE option_name = %s", 'inactive_templates' ) ),
+			'The option itself should not be written.'
+		);
+	}
+
+	public function test_null_through_the_rest_api_activates_every_template() {
+		wp_set_current_user( self::$admin_id );
+		update_option( 'inactive_templates', array( 'page-home' ) );
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/settings' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body( wp_json_encode( array( 'inactive_templates' => null ) ) );
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array(), $response->get_data()['inactive_templates'] );
+		$this->assertSame( 'page-home', $this->resolve( array( 'page-home', 'index' ) ) );
 	}
 
 	public function test_inactive_templates_follow_the_theme() {
