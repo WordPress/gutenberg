@@ -16,8 +16,11 @@ export default {
 	// which include this package's.
 	id: 'editsite-variation-pickers',
 	title: 'Editor/Global Styles/Variation Pickers',
-	args: { showTitles: true },
-	argTypes: { showTitles: { control: 'boolean' } },
+	args: { showTitles: true, disabled: false },
+	argTypes: {
+		showTitles: { control: 'boolean' },
+		disabled: { control: 'boolean' },
+	},
 };
 
 const palette = ( name: string, colors: string[] ) =>
@@ -176,18 +179,24 @@ function Readout( { value }: { value: GlobalStylesConfig } ) {
 	);
 }
 
+// The controls every story takes.
+interface Controls {
+	showTitles: boolean;
+	disabled: boolean;
+}
+
 function Demo( {
 	Picker,
 	initialValue,
 	variations,
 	showTitles,
+	disabled,
 	title,
-}: {
+}: Controls & {
 	// Both pickers take the same props.
 	Picker: React.ComponentType< ColorVariationsProps >;
 	initialValue: GlobalStylesConfig;
 	variations: StyleVariation[];
-	showTitles: boolean;
 	title: string;
 } ) {
 	const [ value, setValue ] = useState( initialValue );
@@ -199,6 +208,7 @@ function Demo( {
 				onChange={ setValue }
 				variations={ variations }
 				showTitles={ showTitles }
+				disabled={ disabled }
 				title={ title }
 			/>
 			<Readout value={ value } />
@@ -206,36 +216,32 @@ function Demo( {
 	);
 }
 
-export const AgentColors = ( { showTitles }: { showTitles: boolean } ) => (
+export const AgentColors = ( controls: Controls ) => (
 	<Demo
+		{ ...controls }
 		Picker={ ColorVariations }
 		initialValue={ UNCUSTOMIZED }
 		variations={ AGENT_PALETTES }
-		showTitles={ showTitles }
 		title="Suggested palettes"
 	/>
 );
 
-export const AgentFonts = ( { showTitles }: { showTitles: boolean } ) => (
+export const AgentFonts = ( controls: Controls ) => (
 	<Demo
+		{ ...controls }
 		Picker={ TypographyVariations }
 		initialValue={ UNCUSTOMIZED }
 		variations={ AGENT_PAIRINGS }
-		showTitles={ showTitles }
 		title="Suggested fonts"
 	/>
 );
 
-export const CustomizedSiteColors = ( {
-	showTitles,
-}: {
-	showTitles: boolean;
-} ) => (
+export const CustomizedSiteColors = ( controls: Controls ) => (
 	<Demo
+		{ ...controls }
 		Picker={ ColorVariations }
 		initialValue={ CUSTOMIZED }
 		variations={ AGENT_PALETTES }
-		showTitles={ showTitles }
 		title="Suggested palettes"
 	/>
 );
