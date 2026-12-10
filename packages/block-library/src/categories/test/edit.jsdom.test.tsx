@@ -350,7 +350,7 @@ describe( 'Categories list type', () => {
 
 		const list = screen.getByRole( 'list' );
 		expect( list.tagName ).toBe( 'OL' );
-		expect( list ).toHaveStyle( { listStyleType: 'upper-roman' } );
+		expect( list.style.listStyleType ).toBe( 'upper-roman' );
 		expect(
 			screen.getByRole( 'button', { name: 'Ordered' } )
 		).toHaveAttribute( 'aria-pressed', 'true' );
