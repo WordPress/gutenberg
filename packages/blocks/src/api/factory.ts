@@ -1,5 +1,5 @@
 import { v4 as uuid } from 'uuid';
-import { createHooks, applyFilters } from '@wordpress/hooks';
+import { applyFilters } from '@wordpress/hooks';
 import deprecated from '@wordpress/deprecated';
 import warning from '@wordpress/warning';
 import {
@@ -460,24 +460,12 @@ export function findTransform< T extends BlockTransform >(
 	transforms: T[],
 	predicate: ( transform: T ) => boolean
 ): T | null {
-	// The hooks library already has built-in mechanisms for managing priority
-	// queue, so leverage via locally-defined instance.
-	const hooks = createHooks();
-
-	for ( let i = 0; i < transforms.length; i++ ) {
-		const candidate = transforms[ i ];
-		if ( predicate( candidate ) ) {
-			hooks.addFilter(
-				'transform',
-				'transform/' + i.toString(),
-				( result ) => ( result ? result : candidate ),
-				candidate.priority
-			);
-		}
-	}
-
-	// Filter name is arbitrarily chosen but consistent with above aggregation.
-	return hooks.applyFilters( 'transform', null ) as T | null;
+	// `priority` has the same meaning as in WP hooks: lower runs earlier, default is 10.
+	const priority = ( t: T ) => t.priority ?? 10;
+	const candidates = transforms
+		.filter( ( t ) => predicate( t ) )
+		.toSorted( ( t1, t2 ) => priority( t1 ) - priority( t2 ) );
+	return candidates.length > 0 ? candidates[ 0 ] : null;
 }
 
 /**
@@ -531,13 +519,14 @@ function maybeCheckTransformIsMatch(
 	if ( typeof transform.isMatch !== 'function' ) {
 		return true;
 	}
+	if ( transform.isMultiBlock ) {
+		return transform.isMatch(
+			blocks.map( ( block ) => block.attributes ),
+			blocks
+		);
+	}
 	const sourceBlock = blocks[ 0 ];
-	const attributes = transform.isMultiBlock
-		? blocks.map( ( block ) => block.attributes )
-		: sourceBlock.attributes;
-	const block = transform.isMultiBlock ? blocks : sourceBlock;
-
-	return transform.isMatch( attributes, block );
+	return transform.isMatch( sourceBlock.attributes, sourceBlock );
 }
 
 /**

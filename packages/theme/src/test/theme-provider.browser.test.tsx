@@ -5,8 +5,12 @@ import { render } from 'vitest-browser-react';
 import { ThemeProvider } from '../theme-provider';
 import type { ThemeProviderColorWarning } from '../theme-provider-color-warnings';
 import styles from '../style.module.css';
+import { getContrast } from '../color-ramps/lib/color-utils';
+import {
+	SEMANTIC_FOCUS_CONTRAST_PAIRS,
+	getSemanticColorCustomProperty,
+} from '../semantic-color-contrast-pairs';
 // Browser Mode verifies the generated design-token stylesheet itself.
-// eslint-disable-next-line @wordpress/no-non-module-stylesheet-imports
 import '../../prebuilt/css/design-tokens.css';
 
 // The "strong" brand background resolves to the `color.primary` seed itself, and
@@ -18,7 +22,7 @@ const BRAND_BG = '--wpds-color-background-interactive-brand-strong';
 const SURFACE_BG = '--wpds-color-background-surface-neutral';
 const CURSOR_CONTROL = '--wpds-cursor-control';
 const BORDER_RADIUS_SM = '--wpds-border-radius-sm';
-const PRIMARY = '#1e90ff';
+const PRIMARY = '#007cba';
 const OTHER_PRIMARY = '#8e44ad';
 const BACKGROUND = '#f8f8f8';
 const FORMER_WARNING_PRIMARY = '#608010';
@@ -91,6 +95,27 @@ describe( 'ThemeProvider', () => {
 		expect( readProp( provider, SURFACE_BG ) ).toBe( BACKGROUND );
 	} );
 
+	it( 'keeps legacy accent text readable when the brand fill moves away from the seed', async () => {
+		await render(
+			<ThemeProvider
+				color={ { primary: DEFAULT_PRIMARY, background: '#1e1e1e' } }
+			>
+				<span>Legacy accent</span>
+			</ThemeProvider>
+		);
+
+		const child = screen.getByText( 'Legacy accent' );
+		const accent = readProp( child, '--wp-components-color-accent' );
+		expect( accent ).toBe( DEFAULT_PRIMARY );
+		expect( readProp( child, BRAND_BG ) ).not.toBe( accent );
+		expect(
+			getContrast(
+				accent,
+				readProp( child, '--wp-components-color-accent-inverted' )
+			)
+		).toBeGreaterThanOrEqual( 4.5 );
+	} );
+
 	it( 'does not define color tokens if neither customized nor inherited', async () => {
 		await render(
 			<ThemeProvider>
@@ -114,7 +139,7 @@ describe( 'ThemeProvider', () => {
 		expect( onColorWarnings ).not.toHaveBeenCalled();
 	} );
 
-	it( 'does not report warnings for accessible active fill pairs', async () => {
+	it( 'keeps brand highlights visible against their neutral and brand surfaces', async () => {
 		const onColorWarnings =
 			vi.fn<
 				( warnings: readonly ThemeProviderColorWarning[] ) => void
@@ -126,10 +151,29 @@ describe( 'ThemeProvider', () => {
 					background: FORMER_WARNING_BACKGROUND,
 				} }
 				onColorWarnings={ onColorWarnings }
-			/>
+			>
+				<button>Focus contrast sample</button>
+			</ThemeProvider>
 		);
 
 		expect( onColorWarnings ).toHaveBeenCalledWith( [] );
+		const sample = screen.getByRole( 'button', {
+			name: 'Focus contrast sample',
+		} );
+		for ( const pair of SEMANTIC_FOCUS_CONTRAST_PAIRS ) {
+			expect(
+				getContrast(
+					readProp(
+						sample,
+						getSemanticColorCustomProperty( pair.background )
+					),
+					readProp(
+						sample,
+						getSemanticColorCustomProperty( pair.foreground )
+					)
+				)
+			).toBeGreaterThanOrEqual( 3 );
+		}
 
 		onColorWarnings.mockClear();
 		await rerender(
@@ -262,6 +306,43 @@ describe( 'ThemeProvider', () => {
 			);
 		} );
 
+		it.each( [ '#123456', ' ' ] )(
+			'restores the previous document-root value "%s" and priority on unmount',
+			async ( value ) => {
+				const root = document.documentElement;
+				root.style.setProperty( BRAND_BG, value, 'important' );
+				let unmount: undefined | ( () => void );
+
+				try {
+					( { unmount } = await render(
+						<ThemeProvider isRoot color={ { primary: PRIMARY } }>
+							<div>x</div>
+						</ThemeProvider>
+					) );
+
+					expect( root.style.getPropertyValue( BRAND_BG ) ).toBe(
+						PRIMARY
+					);
+					expect( root.style.getPropertyPriority( BRAND_BG ) ).toBe(
+						''
+					);
+
+					await unmount();
+					unmount = undefined;
+
+					expect( root.style.getPropertyValue( BRAND_BG ) ).toBe(
+						value.trim()
+					);
+					expect( root.style.getPropertyPriority( BRAND_BG ) ).toBe(
+						'important'
+					);
+				} finally {
+					await unmount?.();
+					root.style.removeProperty( BRAND_BG );
+				}
+			}
+		);
+
 		it( "forwards tokens to the wrapper's own document, not the top document", async () => {
 			const iframe = document.createElement( 'iframe' );
 			document.body.appendChild( iframe );
@@ -308,10 +389,6 @@ describe( 'ThemeProvider', () => {
 		} );
 
 		it( 'warns when multiple root providers share a document', async () => {
-			const warn = vi
-				.spyOn( console, 'warn' )
-				.mockImplementation( () => {} );
-
 			// Competing root providers intentionally conflict. Keep their document
 			// separate so their cleanup order cannot change later tests' tokens.
 			const iframe = document.createElement( 'iframe' );
@@ -338,30 +415,23 @@ describe( 'ThemeProvider', () => {
 					{ container }
 				) );
 
-				expect( warn ).toHaveBeenCalledWith(
+				expect( console ).toHaveWarnedWith(
 					expect.stringContaining( 'More than one root provider' )
 				);
 			} finally {
 				await unmount?.();
 				iframe.remove();
-				warn.mockRestore();
 			}
 		} );
 
 		it( 'does not warn for a single root provider', async () => {
-			const warn = vi
-				.spyOn( console, 'warn' )
-				.mockImplementation( () => {} );
-
 			await render(
 				<ThemeProvider isRoot color={ { primary: PRIMARY } }>
 					<div>x</div>
 				</ThemeProvider>
 			);
 
-			expect( warn ).not.toHaveBeenCalled();
-
-			warn.mockRestore();
+			expect( console ).not.toHaveWarned();
 		} );
 		describe( 'cornerRadius forwarding', () => {
 			it( 'forwards the preset attributes and tokens to the document root when isRoot is set', async () => {

@@ -126,11 +126,12 @@ Block breadcrumb component, displaying the hierarchy of the current block select
 _Parameters_
 
 - _props_ `Object`: Component props.
-- _props.rootLabelText_ `string`: Translated label for the root element of the breadcrumb trail.
+- _props.rootLabelText_ `[string]`: Translated label for the root element of the breadcrumb trail.
+- _props.className_ `[string]`: Additional class name for the breadcrumb navigation.
 
 _Returns_
 
-- `Element`: Block Breadcrumb.
+- `React.JSX.Element`: Block Breadcrumb.
 
 ### BlockCanvas
 
@@ -272,9 +273,17 @@ _Returns_
 
 - `Element`: Element.
 
+### BlockStyle
+
+A block's `style` attribute, or a part of it.
+
 ### BlockStyles
 
 Undocumented declaration.
+
+### BlockStyleState
+
+The viewport and pseudo state whose styles a block's controls edit.
 
 ### BlockTitle
 
@@ -312,7 +321,7 @@ _Parameters_
 
 - _props_ `Object`: Components props.
 - _props.hideDragHandle_ `boolean`: Show or hide the Drag Handle for drag and drop functionality.
-- _props.variant_ `string`: Style variant of the toolbar, also passed to the Dropdowns rendered from Block Toolbar Buttons.
+- _props.variant_ `string`: Style variant of the toolbar: `toolbar` for the floating surface, `unstyled` for a flat bar.
 
 ### BlockTools
 
@@ -416,7 +425,7 @@ _Parameters_
 - _props_ `Object`:
 - _props.label_ `?string`: A label for the control.
 - _props.onChange_ `( value: string ) => void`: Called when the dimension value changes.
-- _props.value_ `string`: The current dimension value.
+- _props.value_ `string|number`: The current dimension value.
 - _props.placeholder_ `?string`: Placeholder text for the custom-value input.
 - _props.className_ `?string`: Additional CSS class on the wrapping fieldset.
 - _props.dimensionSizes_ `?Object`: Optional dimension size presets. Falls back to settings from the store.
@@ -430,6 +439,18 @@ _Returns_
 _Related_
 
 - <https://github.com/WordPress/gutenberg/blob/HEAD/packages/block-editor/src/components/font-sizes/README.md>
+
+### getBackgroundClassesAndStyles
+
+Provides the CSS class names and inline styles for a block's background support attributes.
+
+_Parameters_
+
+- _attributes_ `Object`: Block attributes.
+
+_Returns_
+
+- `Object`: Background block support derived CSS classes & styles.
 
 ### getColorClassName
 
@@ -618,6 +639,38 @@ _Returns_
 
 - `string | undefined`: CSS var string for given spacing preset value.
 
+### getStyleForState
+
+Returns the style object for the selected block style state.
+
+_Usage_
+
+```js
+const state = { viewport: '@mobile' };
+const stateStyle = getStyleForState( attributes.style, state ) || {};
+```
+
+_Parameters_
+
+- _style_ `Object`: The block style object.
+- _selectedState_ `Object`: Selected block style state.
+
+_Returns_
+
+- `Object`: The style object for the selected state, if found.
+
+### getTransformClassesAndStyles
+
+Provides the class name and inline styles for a block's transform support attributes.
+
+_Parameters_
+
+- _attributes_ `StyleAttributes`: Block attributes.
+
+_Returns_
+
+- Transform block support derived class name and inline styles.
+
 ### getTypographyClassesAndStyles
 
 Provides the CSS class names and inline styles for a block's typography support attributes.
@@ -637,11 +690,11 @@ Dropdown for selecting a heading level (1 through 6) or paragraph (0).
 
 _Parameters_
 
-- _props_ `WPHeadingLevelDropdownProps`: Component props.
+- _props_ `HeadingLevelDropdownProps`: Component props.
 
 _Returns_
 
-- `ComponentType`: The toolbar.
+- `ReactElement`: The toolbar.
 
 ### HeightControl
 
@@ -658,7 +711,7 @@ _Parameters_
 - _props_ `Object`:
 - _props.label_ `?string`: A label for the control.
 - _props.onChange_ `( value: string ) => void`: Called when the height changes.
-- _props.value_ `string`: The current height value.
+- _props.value_ `string|number`: The current height value.
 
 _Returns_
 
@@ -757,7 +810,7 @@ Pre-populate the search input with a default value:
 
 _Parameters_
 
-- _props_ `WPLinkControlProps`: Component props.
+- _props_ `LinkControlProps`: Component props.
 
 ### MediaPlaceholder
 
@@ -782,6 +835,14 @@ _Related_
 _Related_
 
 - <https://github.com/WordPress/gutenberg/blob/HEAD/packages/block-editor/src/components/media-upload/README.md>
+
+### MediaUploadFunction
+
+A media upload function, flagged when it is the provider's interceptor.
+
+### MediaUploadOptions
+
+Parameters of the media upload function.
 
 ### MultiSelectScrollIntoView
 
@@ -851,7 +912,7 @@ _Returns_
 
 ### privateApis
 
-Private @wordpress/block-editor APIs.
+Private `@wordpress/block-editor` APIs.
 
 ### RecursionProvider
 
@@ -883,6 +944,33 @@ Undocumented declaration.
 ### RichTextToolbarButton
 
 Undocumented declaration.
+
+### setStyleForState
+
+Returns a style object with the selected block style state updated.
+
+_Usage_
+
+```js
+const state = { viewport: '@mobile' };
+const stateStyle = getStyleForState( attributes.style, state ) || {};
+setAttributes( {
+	style: setStyleForState( attributes.style, state, {
+		...stateStyle,
+		dimensions: { ...stateStyle.dimensions, minHeight: '50vh' },
+	} ),
+} );
+```
+
+_Parameters_
+
+- _style_ `Object`: The block style object.
+- _selectedState_ `Object`: Selected block style state.
+- _newStyle_ `Object`: New style for the selected state.
+
+_Returns_
+
+- `Object`: The updated style object.
 
 ### SETTINGS_DEFAULTS
 
@@ -986,6 +1074,20 @@ _Related_
 
 - <https://github.com/WordPress/gutenberg/blob/HEAD/packages/block-editor/src/components/url-popover/README.md>
 
+### useBackgroundProps
+
+Derives the background related props for a block from its background block support attributes.
+
+Prefer this in edit components so editor settings can be resolved later without a new API.
+
+_Parameters_
+
+- _attributes_ `Object`: Block attributes.
+
+_Returns_
+
+- `Object`: ClassName & style props from background block support.
+
 ### useBlockBindingsUtils
 
 Retrieves the existing utils needed to update the block `bindings` metadata. They can be used to create, modify, or remove connections from the existing block attributes.
@@ -1030,7 +1132,7 @@ _Parameters_
 
 _Returns_
 
-- `?WPBlockBindingsUtils`: Object containing the block bindings utils.
+- `?BlockBindingsUtils`: Object containing the block bindings utils.
 
 _Changelog_
 
@@ -1052,7 +1154,7 @@ _Parameters_
 
 _Returns_
 
-- `?WPBlockDisplayInformation`: Block's display information, or `null` when the block or its type not found.
+- `?BlockDisplayInformation`: Block's display information, or `null` when the block or its type not found.
 
 ### useBlockEditContext
 

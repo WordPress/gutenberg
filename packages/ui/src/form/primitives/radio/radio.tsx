@@ -7,26 +7,26 @@ import styles from './style.module.css';
 import type { RadioProps } from './types';
 
 /**
- * A low-level radio button primitive.
+ * A low-level radio button primitive. Prefer `RadioGroupControl` for standard
+ * labeled radio groups.
  *
- * Must be rendered inside a RadioGroup.
+ * Must be rendered inside a `RadioGroup`.
  */
-export const Radio = forwardRef< HTMLSpanElement, RadioProps >( function Radio(
-	{ className, ...props },
-	ref
-) {
-	return (
-		<_Radio.Root
-			ref={ ref }
-			className={ clsx(
-				resetStyles[ 'box-sizing' ],
-				focusStyles[ 'outset-ring--focus' ],
-				styles.root,
-				className
-			) }
-			{ ...props }
-		>
-			<_Radio.Indicator className={ styles.indicator } />
-		</_Radio.Root>
-	);
-} );
+export const Radio = forwardRef< HTMLSpanElement, RadioProps >(
+	function UnforwardedRadio( { className, ...props }, ref ) {
+		return (
+			<_Radio.Root
+				ref={ ref }
+				className={ clsx(
+					resetStyles[ 'box-sizing' ],
+					focusStyles[ 'outset-ring--focus' ],
+					styles.root,
+					className
+				) }
+				{ ...props }
+			>
+				<_Radio.Indicator className={ styles.indicator } />
+			</_Radio.Root>
+		);
+	}
+);

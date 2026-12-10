@@ -1,6 +1,6 @@
 import { Meta } from '@storybook/addon-docs/blocks';
 
-<Meta title="Design System/Components/Calendar/Usage Guidelines" />
+<Meta id="design-system-components-calendar-usage-guidelines" title="Components/@wordpress-ui/Calendar/Usage Guidelines" />
 
 # Calendar
 
@@ -17,6 +17,14 @@ Changing the role can affect screen-reader keyboard navigation. Only override it
 When using `application`, include the current month in any custom `aria-label` or `aria-labelledby`.
 
 ## Usage
+
+### Sizing
+
+Both calendars fill their container width without a maximum. Each month has a minimum width of seven day cells, or 224px with the default tokens. Days grow horizontally and keep their height. Constrain the container width when you need a compact calendar.
+
+Use a `width: fit-content` wrapper to keep months at their minimum width when enough space is available to show them on one row.
+
+Multiple months share the available width equally on each row. Months wrap when another minimum-width month and the gap do not fit. Months on an incomplete last row expand to fill that row. Below the minimum width, the calendar overflows; the parent decides whether to scroll or clip it through its `overflow` style.
 
 ### Uncontrolled Mode
 
@@ -49,6 +57,26 @@ const MyControlledCalendar = () => {
 ```
 
 The displayed month is a separate piece of state, controlled the same way through `month` / `defaultMonth` and `onMonthChange`.
+
+### Change Events
+
+`onValueChange` receives four arguments: the new value, the day that triggered the change, that day's modifiers, and the mouse or keyboard event.
+
+The modifiers object maps modifier names to booleans. Names include `selected`, `disabled`, `today`, `outside`, `focused`, and `hidden`. In `RangeCalendar`, they also include `range_start`, `range_middle`, and `range_end`.
+
+```jsx
+import { Calendar } from '@wordpress/ui';
+
+const MyCalendar = () => (
+	<Calendar
+		onValueChange={ ( value, triggerDate, modifiers, event ) => {
+			if ( modifiers.today ) {
+				console.log( 'Today was selected.' );
+			}
+		} }
+	/>
+);
+```
 
 ### Range Selection
 

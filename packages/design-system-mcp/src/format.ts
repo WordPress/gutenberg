@@ -1,25 +1,4 @@
-import type { Component, ComponentDetail } from './types.ts';
-
-/**
- * Format a component's name, package, and description as markdown.
- *
- * @param component    - The component to format.
- * @param headingLevel - The heading level for the component name.
- * @return Markdown lines.
- */
-function formatComponentSummary(
-	component: Component,
-	headingLevel: number
-): string[] {
-	const heading = '#'.repeat( headingLevel );
-	const lines = [ `${ heading } ${ component.name }` ];
-
-	if ( component.description ) {
-		lines.push( '', component.description );
-	}
-
-	return lines;
-}
+import type { Component, ComponentDetail, Pattern } from './types.ts';
 
 /**
  * Format the component list as markdown.
@@ -31,7 +10,13 @@ export function formatComponents( components: Component[] ): string {
 	const lines = [ '# WordPress Design System Components' ];
 
 	for ( const component of components ) {
-		lines.push( '', ...formatComponentSummary( component, 2 ) );
+		// Descriptions can continue with usage notes and code examples. Only
+		// the first paragraph is short enough to summarize the component.
+		const description = component.description.split( /\n\s*\n/, 1 )[ 0 ];
+		lines.push( '', `## ${ component.name }` );
+		if ( description ) {
+			lines.push( '', description );
+		}
 	}
 
 	return lines.join( '\n' );
@@ -44,9 +29,15 @@ export function formatComponents( components: Component[] ): string {
  * @return Formatted markdown.
  */
 export function formatComponentDetail( detail: ComponentDetail ): string {
-	const lines = formatComponentSummary( detail, 1 );
+	const lines = [
+		`# ${ detail.name }`,
+		'',
+		`**Package:** \`${ detail.packageName }\``,
+	];
 
-	lines.push( '', `**Package:** \`${ detail.packageName }\`` );
+	if ( detail.description ) {
+		lines.push( '', detail.description );
+	}
 
 	if ( detail.importStatement ) {
 		lines.push(
@@ -80,11 +71,41 @@ export function formatComponentDetail( detail: ComponentDetail ): string {
 		lines.push( '', '## Examples', '' );
 		for ( const story of detail.stories ) {
 			lines.push( `### ${ story.name }` );
+			if ( story.description ) {
+				lines.push( '', story.description );
+			}
 			if ( story.snippet ) {
 				lines.push( '', '```tsx', story.snippet, '```' );
 			}
 			lines.push( '' );
 		}
+	}
+
+	return lines.join( '\n' );
+}
+
+/**
+ * Format the pattern list as markdown.
+ *
+ * @param patterns - The patterns to format.
+ * @return Formatted markdown.
+ */
+export function formatPatterns( patterns: Pattern[] ): string {
+	const lines = [
+		'# WordPress Design System Patterns',
+		'',
+		'Call `get_pattern_details` with a slug for the full guidance.',
+	];
+
+	for ( const pattern of patterns ) {
+		lines.push(
+			'',
+			`## ${ pattern.title }`,
+			'',
+			`**Slug:** \`${ pattern.slug }\``,
+			'',
+			pattern.description
+		);
 	}
 
 	return lines.join( '\n' );

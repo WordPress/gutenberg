@@ -394,9 +394,6 @@ describe( 'API functions', () => {
 		} );
 
 		it( 'should handle errors in client ability execution', async () => {
-			const consoleErrorSpy = vi
-				.spyOn( console, 'error' )
-				.mockImplementation( () => {} );
 			const executionError = new Error( 'Execution failed' );
 			const mockCallback = vi.fn().mockRejectedValue( executionError );
 
@@ -420,18 +417,13 @@ describe( 'API functions', () => {
 				executeAbility( 'test/client-ability', {} )
 			).rejects.toThrow( 'Execution failed' );
 
-			expect( consoleErrorSpy ).toHaveBeenCalledWith(
+			expect( console ).toHaveErroredWith(
 				'Error executing ability test/client-ability:',
 				executionError
 			);
-
-			consoleErrorSpy.mockRestore();
 		} );
 
 		it( 'should handle errors in server ability execution', async () => {
-			const consoleErrorSpy = vi
-				.spyOn( console, 'error' )
-				.mockImplementation( () => {} );
 			const serverError = new Error( 'Server execution failed' );
 			const mockServerCallback = vi.fn().mockRejectedValue( serverError );
 
@@ -455,12 +447,10 @@ describe( 'API functions', () => {
 				executeAbility( 'test/server-ability', {} )
 			).rejects.toThrow( 'Server execution failed' );
 
-			expect( consoleErrorSpy ).toHaveBeenCalledWith(
+			expect( console ).toHaveErroredWith(
 				'Error executing ability test/server-ability:',
 				serverError
 			);
-
-			consoleErrorSpy.mockRestore();
 		} );
 
 		it( 'should execute ability without callback as server ability', async () => {
@@ -522,8 +512,53 @@ describe( 'API functions', () => {
 
 			await expect(
 				executeAbility( 'test/client-ability', {} )
-			).rejects.toThrow( 'invalid output' );
+			).rejects.toMatchObject( {
+				code: 'ability_output_schema_mismatch',
+				message:
+					'Ability "test/client-ability" ran, but its result failed validation. The requested action may already have taken effect. Check the outcome before retrying. Reason: result is a required property of output.',
+			} );
 		} );
+
+		it.each( [
+			[
+				true,
+				'Ability "test/client-ability" returned a result that failed validation. Reason: output is not of type string.',
+			],
+			[
+				false,
+				'Ability "test/client-ability" ran, but its result failed validation. The requested action may already have taken effect. Check the outcome before retrying. Reason: output is not of type string.',
+			],
+			[
+				undefined,
+				'Ability "test/client-ability" ran, but its result failed validation. The requested action may already have taken effect. Check the outcome before retrying. Reason: output is not of type string.',
+			],
+		] )(
+			'should explain output validation errors when readonly is %s',
+			async ( readonly, expectedMessage ) => {
+				const mockAbility: Ability = {
+					name: 'test/client-ability',
+					label: 'Client Ability',
+					description: 'Test client ability',
+					category: 'test-category',
+					output_schema: { type: 'string' },
+					callback: vi.fn().mockResolvedValue( 42 ),
+					meta: {
+						annotations: { clientRegistered: true, readonly },
+					},
+				};
+
+				mockSelect( {
+					getAbility: vi.fn().mockReturnValue( mockAbility ),
+				} );
+
+				await expect(
+					executeAbility( 'test/client-ability' )
+				).rejects.toMatchObject( {
+					code: 'ability_output_schema_mismatch',
+					message: expectedMessage,
+				} );
+			}
+		);
 	} );
 
 	describe( 'getAbilityCategories', () => {

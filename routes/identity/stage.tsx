@@ -4,11 +4,15 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { DataForm, type Field } from '@wordpress/dataviews';
 import { useViewConfig } from '@wordpress/views';
-import { MediaEdit } from '@wordpress/fields';
+import { privateApis as mediaUtilsPrivateApis } from '@wordpress/media-utils';
 import { loadEditorAssets } from '@wordpress/lazy-editor';
 import { useEffect, useState } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
+import { inertValue } from '@wordpress/react-inert-value';
+import { unlock } from '@wordpress/routes-lock-unlock';
 import styles from './style.module.scss';
+
+const { MediaEdit } = unlock( mediaUtilsPrivateApis );
 
 type SiteSettings = {
 	title?: string;
@@ -44,8 +48,7 @@ function MediaEditWithEditorAssets( props: any ) {
 		<div
 			aria-busy={ ! isReady || undefined }
 			style={ ! isReady ? { opacity: 0.6 } : undefined }
-			// @ts-expect-error inert not typed properly
-			inert={ ! isReady ? 'true' : undefined }
+			inert={ inertValue( ! isReady ) }
 		>
 			<MediaEdit { ...props } />
 		</div>

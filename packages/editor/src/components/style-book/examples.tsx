@@ -42,14 +42,14 @@ function getColorExamples( colors: MultiOriginPalettes ): BlockExample[] {
 			if ( group.type === 'duotones' ) {
 				example.content = (
 					<DuotoneExamples
-						duotones={ paletteFiltered[ group.type ] }
+						duotones={ paletteFiltered[ group.type ]! }
 					/>
 				);
 				examples.push( example );
 			} else {
 				example.content = (
 					<ColorExamples
-						colors={ paletteFiltered[ group.type ] }
+						colors={ paletteFiltered[ group.type ]! }
 						type={ group.type }
 					/>
 				);
@@ -86,7 +86,7 @@ function getOverviewBlockExamples(
 			category: 'overview',
 			content: (
 				<ColorExamples
-					colors={ themePalette.colors }
+					colors={ themePalette.colors! }
 					type="colors"
 					templateColumns="repeat(auto-fill, minmax( 200px, 1fr ))"
 					itemHeight="32px"
@@ -114,7 +114,7 @@ function getOverviewBlockExamples(
 	if ( getBlockType( 'core/paragraph' ) ) {
 		const firstParagraphBlock = createBlock( 'core/paragraph', {
 			content: __(
-				`A paragraph in a website refers to a distinct block of text that is used to present and organize information. It is a fundamental unit of content in web design and is typically composed of a group of related sentences or thoughts focused on a particular topic or idea. Paragraphs play a crucial role in improving the readability and user experience of a website. They break down the text into smaller, manageable chunks, allowing readers to scan the content more easily.`
+				`A paragraph in a website refers to a distinct block of text that is used to present and organize information. It is a fundamental unit of content in web design, typically composed of related sentences focused on a single idea. Paragraphs play a crucial role in improving the readability and user experience of a website. They break down the text into smaller, manageable chunks, <a href="#">including styled links</a>, allowing readers to scan the content more easily.`
 			),
 		} );
 		const secondParagraphBlock = createBlock( 'core/paragraph', {
@@ -224,10 +224,18 @@ export function getExamples( colors: MultiOriginPalettes ): BlockExample[] {
 				},
 			} ),
 		} ) );
+	const colorExamples = getColorExamples( colors );
+
+	const overviewBlockExamples = getOverviewBlockExamples( colors );
+
 	const isHeadingBlockRegistered = !! getBlockType( 'core/heading' );
 
 	if ( ! isHeadingBlockRegistered ) {
-		return nonHeadingBlockExamples;
+		return [
+			...colorExamples,
+			...nonHeadingBlockExamples,
+			...overviewBlockExamples,
+		];
 	}
 
 	// Use our own example for the Heading block so that we can show multiple
@@ -247,9 +255,6 @@ export function getExamples( colors: MultiOriginPalettes ): BlockExample[] {
 			} );
 		} ),
 	};
-	const colorExamples = getColorExamples( colors );
-
-	const overviewBlockExamples = getOverviewBlockExamples( colors );
 
 	return [
 		headingsExample,

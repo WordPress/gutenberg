@@ -1,12 +1,16 @@
 import { colord } from 'colord';
 import {
-	Button,
+	Button as WCButton,
 	ColorIndicator,
 	ColorPicker,
 	Dropdown,
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
 } from '@wordpress/components';
-import { InputLayout, ValidatedInputControl } from '@wordpress/ui';
+import {
+	InputLayout,
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	ValidatedInputControl,
+} from '@wordpress/ui';
 import { useCallback } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import type { DataFormControlProps } from '../../types';
@@ -28,7 +32,7 @@ const ColorPickerDropdown = ( {
 			className="dataviews-controls__color-picker-dropdown"
 			popoverProps={ { resize: false } }
 			renderToggle={ ( { onToggle } ) => (
-				<Button
+				<WCButton
 					onClick={ onToggle }
 					aria-label={ __( 'Open color picker' ) }
 					size="small"

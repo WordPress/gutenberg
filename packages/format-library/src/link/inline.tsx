@@ -1,7 +1,7 @@
 import { useMemo, createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { speak } from '@wordpress/a11y';
-import { Popover } from '@wordpress/components';
+import { Popover as WCPopover } from '@wordpress/components';
 import { prependHTTPS } from '@wordpress/url';
 import {
 	create,
@@ -14,22 +14,45 @@ import {
 	split,
 	concat,
 	useAnchor,
+	getActiveFormat,
 } from '@wordpress/rich-text';
 import {
 	LinkControl,
 	store as blockEditorStore,
-	// @ts-expect-error Block Editor not fully typed yet.
 } from '@wordpress/block-editor';
 import { useDispatch, useSelect } from '@wordpress/data';
 import type { RichTextValue } from '@wordpress/rich-text';
-import { createLinkFormat, isValidHref, getFormatBoundary } from './utils';
+import {
+	createLinkFormat,
+	isValidHref,
+	getFormatBoundary,
+	hasNofollow,
+} from './utils';
+import type { LinkFormatAttributes } from './utils';
 import { link as settings } from './index';
 import CSSClassesSettingComponent from './css-classes-setting';
-import type {
-	InlineLinkUIProps,
-	LinkValue,
-	CSSClassesSettingProps,
-} from '../types';
+import type { CSSClassesSettingProps } from './css-classes-setting';
+
+interface LinkValue {
+	url?: string | null;
+	type?: string;
+	id?: string | number;
+	opensInNewTab?: boolean;
+	nofollow?: boolean;
+	title?: string;
+	cssClasses?: string;
+}
+
+interface InlineLinkUIProps {
+	isActive: boolean;
+	activeAttributes: LinkFormatAttributes;
+	value: RichTextValue;
+	onChange: ( newValue: RichTextValue ) => void;
+	onFocusOutside: () => void;
+	stopAddingLink: () => void;
+	contentRef: React.RefObject< HTMLElement >;
+	focusOnMount?: 'firstElement' | false;
+}
 
 const LINK_SETTINGS = [
 	...LinkControl.DEFAULT_LINK_SETTINGS,
@@ -42,12 +65,13 @@ const LINK_SETTINGS = [
 		title: __( 'Additional CSS class(es)' ),
 		render: (
 			setting: CSSClassesSettingProps[ 'setting' ],
-			value: CSSClassesSettingProps[ 'value' ],
+			value: Record< string, unknown > | undefined,
 			onChange: CSSClassesSettingProps[ 'onChange' ]
 		) => (
 			<CSSClassesSettingComponent
 				setting={ setting }
-				value={ value }
+				// The link format holds its CSS classes as a string.
+				value={ value as CSSClassesSettingProps[ 'value' ] }
 				onChange={ onChange }
 			/>
 		),
@@ -65,6 +89,7 @@ function InlineLinkUI( {
 	focusOnMount,
 }: InlineLinkUIProps ) {
 	const richLinkTextValue = getRichTextValueFromSelection( value, isActive );
+	const currentFormat = getActiveFormat( value, 'core/link' );
 
 	// Get the text content minus any HTML tags.
 	const richTextText = richLinkTextValue.text;
@@ -92,7 +117,7 @@ function InlineLinkUI( {
 			type: activeAttributes.type,
 			id: activeAttributes.id,
 			opensInNewTab: activeAttributes.target === '_blank',
-			nofollow: activeAttributes.rel?.includes( 'nofollow' ),
+			nofollow: hasNofollow( activeAttributes.rel ),
 			title: richTextText,
 			cssClasses: activeAttributes.class,
 		} ),
@@ -125,45 +150,54 @@ function InlineLinkUI( {
 		};
 
 		const newUrl = prependHTTPS( nextValue?.url ?? '' );
-		const linkFormat = createLinkFormat( {
-			url: newUrl,
-			type: nextValue.type,
-			id:
-				nextValue.id !== undefined && nextValue.id !== null
-					? String( nextValue.id )
-					: undefined,
-			opensInNewWindow: nextValue.opensInNewTab,
-			nofollow: nextValue.nofollow,
-			cssClasses: nextValue.cssClasses,
-		} );
+		const linkFormat = createLinkFormat(
+			{
+				url: newUrl,
+				type: nextValue.type,
+				id:
+					nextValue.id !== undefined && nextValue.id !== null
+						? String( nextValue.id )
+						: undefined,
+				opensInNewWindow: nextValue.opensInNewTab,
+				nofollow: nextValue.nofollow,
+				cssClasses: nextValue.cssClasses,
+			},
+			currentFormat
+		);
 
 		const newText = nextValue.title || newUrl;
 
 		// Scenario: we have any active text selection or an active format.
 		let newValue: RichTextValue;
-		if ( isCollapsed( value ) && ! isActive ) {
+		if ( isCollapsed( value ) && value.start !== undefined && ! isActive ) {
 			// Scenario: we don't have any actively selected text or formats.
 			const inserted = insert( value, newText );
+			const endOffset = value.start + newText.length;
 
 			newValue = applyFormat(
 				inserted,
 				linkFormat,
 				value.start,
-				value.start + newText.length
+				endOffset
 			);
 
-			onChange( newValue );
+			// Keep the caret outside both the new link and any link right after it.
+			onChange( {
+				...newValue,
+				activeFormats: [],
+			} );
 
 			// Close the Link UI.
 			stopAddingLink();
 
 			// Move the selection to the end of the inserted link outside of the format boundary
 			// so the user can continue typing after the link.
-			selectionChange( {
-				clientId: selectionStart.clientId,
-				identifier: selectionStart.attributeKey,
-				start: value.start + newText.length + 1,
-			} );
+			selectionChange(
+				selectionStart.clientId!,
+				selectionStart.attributeKey,
+				endOffset,
+				endOffset
+			);
 
 			return;
 		} else if ( newText === richTextText ) {
@@ -265,23 +299,23 @@ function InlineLinkUI( {
 		}
 	}
 
-	/*
-	 * `isActive` is not part of `WPFormat`, but `useAnchor` reads it
-	 * dynamically. Hoisting the object out of the call avoids excess property
-	 * checking, which only applies to object literals passed inline.
-	 */
-	const anchorSettings = { ...settings, isActive };
 	const popoverAnchor = useAnchor( {
 		// eslint-disable-next-line react-hooks/refs
 		editableContentElement: contentRef.current,
-		settings: anchorSettings,
+		settings: { ...settings, isActive },
 	} );
 
 	async function handleCreate( pageTitle: string ) {
-		const page = await createPageEntity( {
+		// The suggestion is offered only with the setting.
+		const page = await createPageEntity!( {
 			title: pageTitle,
 			status: 'draft',
 		} );
+
+		if ( ! page ) {
+			// Let useCreatePage fall back to its localized creation error.
+			throw new Error();
+		}
 
 		return {
 			id: page.id,
@@ -304,7 +338,7 @@ function InlineLinkUI( {
 	}
 
 	return (
-		<Popover
+		<WCPopover
 			anchor={ popoverAnchor }
 			animate={ false }
 			onClose={ stopAddingLink }
@@ -335,7 +369,7 @@ function InlineLinkUI( {
 					},
 				} }
 			/>
-		</Popover>
+		</WCPopover>
 	);
 }
 
