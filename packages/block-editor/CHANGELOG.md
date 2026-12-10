@@ -11,9 +11,11 @@
 
 -   Block drag chip and canvas stop hint: Use the theme's surface, text, and stroke colors instead of fixed dark colors ([#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 -   Block toolbar: Paint the floating toolbar and parent selector with the `Menu` popup surface, and separate groups with inset hairlines. The docked toolbar stays a flat bar. Toolbar popovers, including the link popover, no longer opt into the high-contrast `toolbar` variant. This is the alternative to the menu variant proposed in #83850 ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
+-   Position: A template part whose only child block is sticky now sticks in place of that block, including in viewport states ([#88328](https://github.com/WordPress/gutenberg/pull/88328)).
 
 ### Bug Fixes
 
+-   Distraction free: Hide the inserter beside a selected empty paragraph when `isDistractionFree` is on ([#86473](https://github.com/WordPress/gutenberg/pull/86473)).
 -   Block List: Clear the queue of block visibility reports after each update, so it no longer grows and slows each update down for the whole editing session, or replays old reports over a value set directly with `setBlockVisibility` ([#88355](https://github.com/WordPress/gutenberg/pull/88355)).
 -   Inserter: Pass `undefined` instead of an empty array to `onSelectOrClose` when `QuickInserter` selects no blocks ([#88299](https://github.com/WordPress/gutenberg/pull/88299)).
 -   Color block support: A block transform no longer copies a gradient onto a block that already has a background color, or a background color onto a block that already has a gradient. Before, a Cover block with a gradient that was changed to the Group block inside it gave that Group both colors ([#88112](https://github.com/WordPress/gutenberg/pull/88112)).
@@ -31,6 +33,8 @@
 -   Typography panel: Changing the font family no longer saves the inherited font weight and style ([#88224](https://github.com/WordPress/gutenberg/pull/88224)).
 -   Manage allowed blocks modal: Keep the focused block visible below the sticky category title and above the actions. In a short window, the actions scroll with the list instead ([#88318](https://github.com/WordPress/gutenberg/pull/88318)).
 -   Layout: Avoid throwing when updating nested block settings or reading available alignments for an unknown layout type ([#88263](https://github.com/WordPress/gutenberg/pull/88263)).
+-   Inserter: Guard missing `onClose` and empty blocks tab focus in `InserterMenu`, preventing throws such as in the Customizer widget inserter when inserting on small screens or closing the inserter ([#88345](https://github.com/WordPress/gutenberg/pull/88345)).
+-   Media inserter: Upload external audio and video items using `src` instead of reading `undefined` `url`, and avoid throwing when an upload error calls `onFileChange( [] )` before `onError` ([#88343](https://github.com/WordPress/gutenberg/pull/88343)).
 
 ### Internal
 

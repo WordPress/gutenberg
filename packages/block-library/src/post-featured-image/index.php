@@ -76,7 +76,7 @@ function render_block_core_post_featured_image( $attributes, $content, $block ) 
 	$featured_image = get_the_post_thumbnail( $post_ID, $size_slug, $attr );
 
 	// Get the first image from the post.
-	if ( $attributes['useFirstImageFromPost'] && ! $featured_image ) {
+	if ( $attributes['useFirstImageFromPost'] && ! $featured_image && ! post_password_required( $post_ID ) ) {
 		$content_post = get_post( $post_ID );
 		$content      = $content_post->post_content;
 		$processor    = new WP_HTML_Tag_Processor( $content );

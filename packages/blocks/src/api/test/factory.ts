@@ -1480,7 +1480,6 @@ describe( 'block factory', () => {
 						partial< BlockTransform >( {
 							type: 'block',
 							blocks: [ 'core/updated-text-block' ],
-							// @ts-expect-error BlockBlockTransform does not narrow on isMultiBlock.
 							isMatch: ( { matches }: { matches?: boolean } ) =>
 								matches === true,
 							// @ts-expect-error The fixture types attributes narrower than Record< string, unknown >.
@@ -1530,7 +1529,6 @@ describe( 'block factory', () => {
 						partial< BlockTransform >( {
 							type: 'block',
 							blocks: [ 'core/updated-text-block' ],
-							// @ts-expect-error BlockBlockTransform does not narrow on isMultiBlock.
 							isMatch: ( { matches }: { matches?: boolean } ) =>
 								matches === true,
 							// @ts-expect-error The fixture types attributes narrower than Record< string, unknown >.
@@ -1852,7 +1850,6 @@ describe( 'block factory', () => {
 						partial< BlockTransform >( {
 							type: 'block',
 							blocks: [ 'core/columns-block' ],
-							// @ts-expect-error BlockBlockTransform does not narrow on isMultiBlock.
 							transform(
 								attributes: Record< string, unknown >,
 								innerBlocks: Block[]
@@ -1911,7 +1908,6 @@ describe( 'block factory', () => {
 							type: 'block',
 							blocks: [ 'core/columns-block' ],
 							isMultiBlock: true,
-							// @ts-expect-error BlockBlockTransform does not narrow on isMultiBlock.
 							transform(
 								blocksAttributes: Array<
 									Record< string, unknown >
@@ -1994,7 +1990,6 @@ describe( 'block factory', () => {
 							type: 'block',
 							blocks: [ '*' ],
 							isMultiBlock: true,
-							// @ts-expect-error BlockBlockTransform does not narrow on isMultiBlock.
 							__experimentalConvert( blocks: Block[] ) {
 								const groupInnerBlocks = blocks.map(
 									( { name, attributes, innerBlocks } ) => {
@@ -2074,7 +2069,6 @@ describe( 'block factory', () => {
 							type: 'block',
 							blocks: [ '*' ],
 							isMultiBlock: true,
-							// @ts-expect-error BlockBlockTransform does not narrow on isMultiBlock.
 							__experimentalConvert: convertSpy,
 							transform: transformSpy,
 						} ),
@@ -2139,7 +2133,6 @@ describe( 'block factory', () => {
 							type: 'block',
 							blocks: [ 'core/text-block' ],
 							isMultiBlock: true,
-							// @ts-expect-error BlockBlockTransform does not narrow on isMultiBlock.
 							__experimentalConvert: convertSpy,
 							transform: transformSpy,
 						} ),
@@ -2201,7 +2194,6 @@ describe( 'block factory', () => {
 							type: 'block',
 							blocks: [ 'core/image-block' ],
 							isMultiBlock: true,
-							// @ts-expect-error BlockBlockTransform does not narrow on isMultiBlock.
 							__experimentalConvert: convertSpy,
 							transform: transformSpy,
 						} ),
@@ -2263,7 +2255,6 @@ describe( 'block factory', () => {
 							type: 'block',
 							blocks: [ '*' ],
 							isMultiBlock: true,
-							// @ts-expect-error BlockBlockTransform does not narrow on isMultiBlock.
 							__experimentalConvert: convertSpy,
 							transform: transformSpy,
 						} ),
