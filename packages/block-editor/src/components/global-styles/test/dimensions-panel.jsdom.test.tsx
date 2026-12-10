@@ -178,6 +178,12 @@ const getPaddingSliders = () =>
 		/padding/i.test( s.getAttribute( 'aria-label' ) || '' )
 	);
 
+function getSelectedUnits() {
+	return screen
+		.getAllByRole( 'combobox', { name: /select unit/i } )
+		.map( ( select ) => ( select as HTMLSelectElement ).value );
+}
+
 describe( 'DimensionsPanel — viewport grid placement', () => {
 	it.each( [
 		{
@@ -555,7 +561,7 @@ describe( 'DimensionsPanel — per-control placeholder pattern', () => {
 	} );
 
 	describe( 'block spacing (single-input gap path)', () => {
-		it( 'renders an inherited blockGap as placeholder when `value` is empty', () => {
+		it( 'renders an inherited blockGap as the control value when `value` is empty', () => {
 			renderPanel( {
 				value: {},
 				inheritedValue: { spacing: { blockGap: '1.5rem' } },
@@ -563,11 +569,29 @@ describe( 'DimensionsPanel — per-control placeholder pattern', () => {
 			} );
 
 			const gapInput = screen.getByLabelText( /block spacing/i );
-			expect( gapInput ).toHaveValue( null );
-			expect( gapInput ).toHaveAttribute( 'placeholder', '1.5rem' );
+			// The inherited value is rendered as the control value so the
+			// unit selector picks up `rem`, with only the number as the
+			// placeholder.
+			expect( gapInput ).toHaveValue( 1.5 );
+			expect( gapInput ).toHaveAttribute( 'placeholder', '1.5' );
+			// No other control inherits `rem`, so a unit selector showing it
+			// can only be the one paired with this input.
+			expect( getSelectedUnits() ).toContain( 'rem' );
 		} );
 
-		it( 'renders the vertical blockGap as a placeholder when the inherited value has an axial shape', () => {
+		it( 'does not call `onChange` on mount of an at-rest blockGap', () => {
+			const onChange = vi.fn();
+			renderPanel( {
+				value: {},
+				inheritedValue: { spacing: { blockGap: '1.5rem' } },
+				settings: baseSettings,
+				onChange,
+			} );
+
+			expect( onChange ).not.toHaveBeenCalled();
+		} );
+
+		it( 'renders the vertical blockGap when the inherited value has an axial shape', () => {
 			renderPanel( {
 				value: {},
 				inheritedValue: {
@@ -577,7 +601,8 @@ describe( 'DimensionsPanel — per-control placeholder pattern', () => {
 			} );
 
 			const gapInput = screen.getByLabelText( /block spacing/i );
-			expect( gapInput ).toHaveAttribute( 'placeholder', '1rem' );
+			expect( gapInput ).toHaveValue( 1 );
+			expect( gapInput ).toHaveAttribute( 'placeholder', '1' );
 		} );
 
 		it( 'renders the vertical blockGap when a local axial value is shown in a single input', () => {
@@ -739,7 +764,7 @@ describe( 'DimensionsPanel — per-control placeholder pattern', () => {
 		} );
 	} );
 
-	// The min-dimension DimensionControls (minHeight, minWidth) use the
+	// The DimensionControls (minHeight, minWidth, height, width) use the
 	// local-then-inherited pattern: the inherited value is rendered as the
 	// control's value (so the unit parses from it) and marked at-rest, rather
 	// than shown as a placeholder. It is only committed to local on user
@@ -758,6 +783,20 @@ describe( 'DimensionsPanel — per-control placeholder pattern', () => {
 			label: /minimum width/i,
 			inherited: '200px',
 			expected: 200,
+		},
+		{
+			name: 'height',
+			leaf: 'height',
+			label: /^height$/i,
+			inherited: '480px',
+			expected: 480,
+		},
+		{
+			name: 'width',
+			leaf: 'width',
+			label: /^width$/i,
+			inherited: '640px',
+			expected: 640,
 		},
 	] )(
 		'DimensionControl ($name)',
@@ -784,20 +823,32 @@ describe( 'DimensionsPanel — per-control placeholder pattern', () => {
 		}
 	);
 
-	// The plain `width` DimensionControl still uses the native-placeholder
-	// pattern for its inherited value.
 	describe( 'DimensionControl (width)', () => {
-		it( 'renders an inherited value as placeholder when `value` is empty', () => {
+		it( 'selects the inherited unit instead of the default px unit', () => {
 			renderPanel( {
 				value: {},
-				inheritedValue: { dimensions: { width: '640px' } },
+				inheritedValue: { dimensions: { width: '1em' } },
 				settings: settingsWithDimensions,
 			} );
 
 			const input = getDimensionInput( /^width$/i );
-			expect( input ).toBeDefined();
-			expect( input ).toHaveValue( null );
-			expect( input ).toHaveAttribute( 'placeholder', '640px' );
+			expect( input ).toHaveValue( 1 );
+			expect( input ).toHaveAttribute( 'placeholder', '1' );
+			// No other control inherits `em`, so a unit selector showing it
+			// can only be the one paired with this input.
+			expect( getSelectedUnits() ).toContain( 'em' );
+		} );
+
+		it( 'does not call `onChange` on mount of an at-rest width', () => {
+			const onChange = vi.fn();
+			renderPanel( {
+				value: {},
+				inheritedValue: { dimensions: { width: '1em' } },
+				settings: settingsWithDimensions,
+				onChange,
+			} );
+
+			expect( onChange ).not.toHaveBeenCalled();
 		} );
 	} );
 

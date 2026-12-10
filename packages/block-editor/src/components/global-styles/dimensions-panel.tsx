@@ -1008,10 +1008,22 @@ export default function DimensionsPanel( {
 								min={ 0 }
 								onChange={ setGapValue }
 								units={ units }
-								value={ localGapForSingleInput ?? undefined }
+								// Local-then-inherited: render the inherited value as the
+								// control's value at rest so the unit parses from it
+								// rather than the value string sitting behind a default
+								// px unit. It is only written to local on user change.
+								value={
+									localGapForSingleInput ??
+									( isGapPlaceholder
+										? inheritedGapForSingleInput
+										: undefined )
+								}
 								placeholder={
 									isGapPlaceholder
-										? inheritedGapForSingleInput
+										? // The input renders the number as is.
+											( getNumericPlaceholder(
+												inheritedGapForSingleInput
+											) as unknown as string )
 										: undefined
 								}
 							/>
@@ -1123,11 +1135,18 @@ export default function DimensionsPanel( {
 				>
 					<DimensionControl
 						label={ __( 'Height' ) }
-						value={ localHeightValue }
+						// Local-then-inherited: render the inherited value as the
+						// control's value at rest so the unit parses from it
+						// rather than the value string sitting behind a default
+						// px unit. It is only written to local on user change.
+						value={ localHeightValue ?? inheritedHeightValue }
 						onChange={ setHeightValue }
 						placeholder={
 							isHeightPlaceholder
-								? inheritedHeightValue
+								? // The input renders the number as is.
+									( getNumericPlaceholder(
+										inheritedHeightValue
+									) as unknown as string )
 								: undefined
 						}
 						dimensionSizes={ dimensions?.dimensionSizes }
@@ -1146,10 +1165,19 @@ export default function DimensionsPanel( {
 				>
 					<DimensionControl
 						label={ __( 'Width' ) }
-						value={ localWidthValue }
+						// Local-then-inherited: render the inherited value as the
+						// control's value at rest so the unit parses from it
+						// rather than the value string sitting behind a default
+						// px unit. It is only written to local on user change.
+						value={ localWidthValue ?? inheritedWidthValue }
 						onChange={ setWidthValue }
 						placeholder={
-							isWidthPlaceholder ? inheritedWidthValue : undefined
+							isWidthPlaceholder
+								? // The input renders the number as is.
+									( getNumericPlaceholder(
+										inheritedWidthValue
+									) as unknown as string )
+								: undefined
 						}
 						dimensionSizes={ dimensions?.dimensionSizes }
 					/>
