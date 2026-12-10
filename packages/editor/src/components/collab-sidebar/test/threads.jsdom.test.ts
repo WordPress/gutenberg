@@ -102,11 +102,13 @@ describe( 'materializeNoteThreads', () => {
 		const { rootThreads } = materializeNoteThreads( [
 			{
 				...comment( 1 ),
-				meta: { _wp_note_anchor: 'core/button' },
+				meta: { _wp_note_style_book_anchor: 'core/button' },
 			},
 		] );
 
-		expect( rootThreads[ 0 ].meta._wp_note_anchor ).toBe( 'core/button' );
+		expect( rootThreads[ 0 ].meta._wp_note_style_book_anchor ).toBe(
+			'core/button'
+		);
 	} );
 
 	it( 'builds each thread with the given callback', () => {

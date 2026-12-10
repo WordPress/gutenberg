@@ -5,7 +5,7 @@ import type { BlockExample } from '../types';
 /**
  * Comment meta key holding the Style Book example a note was left on.
  */
-export const NOTE_ANCHOR_META = '_wp_note_anchor';
+export const NOTE_ANCHOR_META = '_wp_note_style_book_anchor';
 
 /**
  * Bucket for notes whose anchor no longer matches a rendered example - a

@@ -343,7 +343,7 @@ test.describe( 'Style Book notes', () => {
 					type: 'note',
 					status: 'hold',
 					content: `Note on ${ anchor }.`,
-					meta: { _wp_note_anchor: anchor },
+					meta: { _wp_note_style_book_anchor: anchor },
 				},
 			} );
 		}
@@ -411,7 +411,9 @@ test.describe( 'Style Book notes', () => {
 
 		expect( notes ).toHaveLength( 1 );
 		expect( notes[ 0 ].post ).toBe( globalStylesId );
-		expect( notes[ 0 ].meta._wp_note_anchor ).toBe( 'core/heading' );
+		expect( notes[ 0 ].meta._wp_note_style_book_anchor ).toBe(
+			'core/heading'
+		);
 	} );
 
 	test( 'persists notes across a reload and scrolls to the anchored example', async ( {

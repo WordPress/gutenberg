@@ -14,7 +14,7 @@
  *    same record the Styles UI already edits. That makes Style Book notes
  *    theme-specific, since core keeps one such post per theme, which matches
  *    the fact that the styles being reviewed are themselves theme-specific.
- * 2. Anchoring: each note carries a `_wp_note_anchor` comment meta holding the
+ * 2. Anchoring: each note carries a `_wp_note_style_book_anchor` comment meta holding the
  *    Style Book example name it was left on (`core/button`, `typography`,
  *    `theme-colors`, ...). Those names are deterministic and stable across
  *    sessions, users and reloads, unlike block client ids.
@@ -71,15 +71,15 @@ add_action( 'init', 'gutenberg_add_global_styles_notes_support', 20 );
  * including the `edit_comment` auth callback. Core equivalent for WordPress
  * 7.3: register this alongside `_wp_note_status` in that function.
  */
-function gutenberg_register_note_anchor_meta(): void {
+function gutenberg_register_style_book_note_anchor_meta(): void {
 	// Core (7.3+) already registered it.
-	if ( registered_meta_key_exists( 'comment', '_wp_note_anchor' ) ) {
+	if ( registered_meta_key_exists( 'comment', '_wp_note_style_book_anchor' ) ) {
 		return;
 	}
 
 	register_meta(
 		'comment',
-		'_wp_note_anchor',
+		'_wp_note_style_book_anchor',
 		array(
 			'type'              => 'string',
 			'description'       => __( 'Style Book section the note is anchored to.', 'gutenberg' ),
@@ -97,4 +97,4 @@ function gutenberg_register_note_anchor_meta(): void {
 		)
 	);
 }
-add_action( 'init', 'gutenberg_register_note_anchor_meta' );
+add_action( 'init', 'gutenberg_register_style_book_note_anchor_meta' );

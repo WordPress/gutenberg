@@ -14,7 +14,7 @@ class Tests_Global_Styles_Notes extends WP_Test_REST_TestCase {
 	/**
 	 * The Style Book note anchor meta key.
 	 */
-	const ANCHOR_META = '_wp_note_anchor';
+	const ANCHOR_META = '_wp_note_style_book_anchor';
 
 	/**
 	 * Administrator user id; has `edit_theme_options`.
@@ -69,7 +69,7 @@ class Tests_Global_Styles_Notes extends WP_Test_REST_TestCase {
 		parent::set_up();
 
 		wp_create_initial_comment_meta();
-		gutenberg_register_note_anchor_meta();
+		gutenberg_register_style_book_note_anchor_meta();
 		gutenberg_add_global_styles_notes_support();
 	}
 
@@ -182,7 +182,7 @@ class Tests_Global_Styles_Notes extends WP_Test_REST_TestCase {
 	public function test_anchor_meta_registration_is_idempotent(): void {
 		$before = get_registered_meta_keys( 'comment' )[ self::ANCHOR_META ];
 
-		gutenberg_register_note_anchor_meta();
+		gutenberg_register_style_book_note_anchor_meta();
 
 		$this->assertSame( $before, get_registered_meta_keys( 'comment' )[ self::ANCHOR_META ] );
 	}

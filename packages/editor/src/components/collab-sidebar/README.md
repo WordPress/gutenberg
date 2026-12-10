@@ -158,7 +158,7 @@ Notes also work in the Style Book, in `../style-book/notes/`. The surface differ
 
 **There is no edited post.** The Style Book is opened from the styles canvas, where the editor is editing a template. Notes are stored against the current theme's user `wp_global_styles` post instead - the record the Styles UI already edits - which makes them theme-specific, since core keeps one per theme. `useNoteActions` takes a `postId` for this. Passing one also turns off the block-attribute wiring, which is not merely unnecessary there but harmful: the canvas usually has a block selected, and `metadata.noteId` would land on it.
 
-**There are no persisted blocks.** Style Book examples are generated on every render and get fresh client ids, so `metadata.noteId` cannot anchor anything. Each note instead carries a `_wp_note_anchor` comment meta holding the example's name - `core/button`, `typography`, `theme-colors` - which is deterministic and stable across sessions and reloads. The server side is in `lib/compat/wordpress-7.3/global-styles-notes.php`.
+**There are no persisted blocks.** Style Book examples are generated on every render and get fresh client ids, so `metadata.noteId` cannot anchor anything. Each note instead carries a `_wp_note_style_book_anchor` comment meta holding the example's name - `core/button`, `typography`, `theme-colors` - which is deterministic and stable across sessions and reloads. The server side is in `lib/compat/wordpress-7.3/global-styles-notes.php`.
 
 What is shared: `NoteThread` and the note/reply/form components, `useNoteActions`, and the thread-materialization helpers in `utils/threads`. What is not: the thread list, because the post editor's keeps note selection in step with block selection and spotlights the anchored block.
 
