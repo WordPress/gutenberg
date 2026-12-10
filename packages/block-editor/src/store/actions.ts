@@ -103,22 +103,25 @@ export const validateBlocksToTemplate =
  * Returns an action object used in signalling that selection state should be
  * reset to the specified selection.
  *
- * @param {WPBlockSelection} selectionStart  The selection start.
- * @param {WPBlockSelection} selectionEnd    The selection end.
- * @param {0|-1|null}        initialPosition Initial block position.
+ * @param {WPBlockSelection} selectionStart     The selection start.
+ * @param {WPBlockSelection} selectionEnd       The selection end.
+ * @param {0|-1|null}        initialPosition    Initial block position.
+ * @param {string[]}         selectionClientIds Selected block client IDs, omitted for text and range selections.
  *
  * @return {Object} Action object.
  */
 export function resetSelection(
 	selectionStart: BlockSelection,
 	selectionEnd: BlockSelection,
-	initialPosition?: InitialPosition
+	initialPosition?: InitialPosition,
+	selectionClientIds?: string[]
 ) {
 	return {
 		type: 'RESET_SELECTION',
 		selectionStart,
 		selectionEnd,
 		initialPosition,
+		...( selectionClientIds ? { selectionClientIds } : {} ),
 	};
 }
 

@@ -1599,6 +1599,15 @@ export function selection(
 	action: Action
 ) {
 	switch ( action.type ) {
+		case 'MULTI_SELECT_CLIENT_IDS':
+			const nextPerBlockSelection = {
+				selectionStart: action.selectionStart,
+				selectionEnd: action.selectionEnd,
+				selectionClientIds: action.clientIds,
+			};
+			return fastDeepEqual( state, nextPerBlockSelection )
+				? state
+				: nextPerBlockSelection;
 		case 'SELECTION_CHANGE':
 			if ( action.clientId ) {
 				return {
@@ -1624,6 +1633,9 @@ export function selection(
 			return {
 				selectionStart,
 				selectionEnd,
+				...( action.selectionClientIds
+					? { selectionClientIds: action.selectionClientIds }
+					: {} ),
 			};
 		case 'MULTI_SELECT':
 			const nextSelection = {
@@ -1640,6 +1652,11 @@ export function selection(
 
 			return nextSelection;
 		case 'RESET_BLOCKS':
+			if ( state.selectionClientIds ) {
+				// Keep the selected client IDs for withOrderedBlockSelection to check against
+				// the updated blocks, including blocks nested inside action.blocks.
+				return state;
+			}
 			const startClientId = state?.selectionStart?.clientId;
 			const endClientId = state?.selectionEnd?.clientId;
 
@@ -1665,6 +1682,50 @@ export function selection(
 					selectionEnd: state.selectionStart,
 				};
 			}
+			break;
+		case 'REMOVE_BLOCKS':
+			if ( state.selectionClientIds ) {
+				// withOrderedBlockSelection removes client IDs for deleted blocks, including
+				// blocks deleted along with their parent.
+				return state;
+			}
+			break;
+		case 'REPLACE_BLOCKS':
+			if ( ! state.selectionClientIds ) {
+				break;
+			}
+			// Select the replacement blocks in place of the replaced blocks.
+			// withOrderedBlockSelection can remove deleted IDs, but cannot determine
+			// which new blocks replace selected blocks from the updated tree alone.
+			if (
+				! action.clientIds.some( ( id ) =>
+					state.selectionClientIds!.includes( id )
+				)
+			) {
+				return state;
+			}
+			return {
+				...state,
+				selectionClientIds: [
+					...state.selectionClientIds.filter(
+						( id ) => ! action.clientIds.includes( id )
+					),
+					...action.blocks.map( ( block ) => block.clientId ),
+				],
+			};
+		case 'SELECT_BLOCK':
+			if ( state.selectionClientIds ) {
+				// Selecting one block clears selectionClientIds even when
+				// selectionStart and selectionEnd already refer to that block.
+				return {
+					selectionStart: selectionHelper(
+						state.selectionStart,
+						action
+					),
+					selectionEnd: selectionHelper( state.selectionEnd, action ),
+				};
+			}
+			break;
 	}
 
 	const selectionStart = selectionHelper( state.selectionStart, action );
@@ -1828,6 +1889,7 @@ export function initialPosition(
 	} else if (
 		[
 			'MULTI_SELECT',
+			'MULTI_SELECT_CLIENT_IDS',
 			'SELECT_BLOCK',
 			'RESET_SELECTION',
 			'INSERT_BLOCKS',
@@ -3505,7 +3567,73 @@ function withAutomaticChangeReset( reducer: Reducer< State > ) {
 	};
 }
 
+/**
+ * Higher-order reducer that updates selectionClientIds after block or selection changes.
+ * Removes IDs for missing blocks and descendants of selected blocks and sorts IDs
+ * in document order.
+ *
+ * @param reducer Original state reducer.
+ * @return Reducer that also updates the selected client IDs and selection start/end.
+ */
+function withOrderedBlockSelection(
+	reducer: Reducer< State >
+): Reducer< State > {
+	return ( state, action ) => {
+		const nextState = reducer( state, action );
+		const current = nextState.selection;
+		if (
+			! current.selectionClientIds ||
+			( state?.blocks.order === nextState.blocks.order &&
+				state.selection === current )
+		) {
+			return nextState;
+		}
+		const uniqueIds = new Set( current.selectionClientIds );
+		const orderedIds: string[] = [];
+		const collectSelectedClientIds = ( rootClientId: string ) => {
+			for ( const id of nextState.blocks.order.get( rootClientId ) ??
+				[] ) {
+				if ( uniqueIds.has( id ) ) {
+					orderedIds.push( id );
+				} else {
+					collectSelectedClientIds( id );
+				}
+			}
+		};
+		collectSelectedClientIds( '' );
+		const selectionStart = {
+			clientId: orderedIds.includes( current.selectionStart.clientId! )
+				? current.selectionStart.clientId
+				: orderedIds[ 0 ],
+		};
+		const selectionEnd = {
+			clientId: orderedIds.includes( current.selectionEnd.clientId! )
+				? current.selectionEnd.clientId
+				: orderedIds[ orderedIds.length - 1 ],
+		};
+		const nextSelection =
+			orderedIds.length > 1
+				? {
+						selectionStart,
+						selectionEnd,
+						selectionClientIds: orderedIds,
+					}
+				: {
+						selectionStart: orderedIds.length
+							? { clientId: orderedIds[ 0 ] }
+							: {},
+						selectionEnd: orderedIds.length
+							? { clientId: orderedIds[ 0 ] }
+							: {},
+					};
+		return fastDeepEqual( current, nextSelection )
+			? nextState
+			: { ...nextState, selection: nextSelection };
+	};
+}
+
 export default pipe(
 	withDerivedBlockEditingModes,
+	withOrderedBlockSelection,
 	withAutomaticChangeReset
 )( combinedReducers ) as Reducer< State >;
