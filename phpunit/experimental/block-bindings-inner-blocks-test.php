@@ -665,21 +665,31 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<iframe class="test-embed" src="https://example.org/embed/two"></iframe>', $output );
 	}
 
-	public function test_bindings_inside_render_block_filter_with_the_default_priority_are_ignored() {
+	/**
+	 * @dataProvider data_render_block_hooks
+	 */
+	public function test_bindings_inside_render_block_filter_with_the_default_priority_are_ignored( $hook ) {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
-		$filter      = function ( $block_content, $parsed_block ) use ( &$filter ) {
+		$filter      = function ( $block_content, $parsed_block ) use ( &$filter, $hook ) {
 			if ( 'core/group' === $parsed_block['blockName'] ) {
-				remove_filter( 'render_block', $filter, 10 );
+				remove_filter( $hook, $filter, 10 );
 				$block_content .= do_blocks( $this->bound_group_markup( array(), 'Filter own' ) );
 			}
 			return $block_content;
 		};
-		add_filter( 'render_block', $filter, 10, 2 );
+		add_filter( $hook, $filter, 10, 2 );
 		$output = $this->render_group();
 
 		$this->assertStringContainsString( '>Filter own</p>', $output );
 		$this->assertSame( 1, substr_count( $output, '>One</p>' ) );
 		$this->assertStringContainsString( '>One</p>', $this->render_group() );
+	}
+
+	public function data_render_block_hooks() {
+		return array(
+			'render_block'            => array( 'render_block' ),
+			'render_block_core/group' => array( 'render_block_core/group' ),
+		);
 	}
 
 	public function test_inner_blocks_support_is_not_duplicated() {

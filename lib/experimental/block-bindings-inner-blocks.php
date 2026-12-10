@@ -82,8 +82,9 @@ function gutenberg_block_bindings_is_inner_blocks_value( $value ) {
 }
 
 /**
- * Stops tracking a bound block, and the ones rendering inside it, once it has
- * rendered. A block that throws stays tracked for the rest of the page load.
+ * Stops tracking a bound block, and the ones rendering inside it, once its
+ * render filters have run. A block that throws stays tracked for the rest of
+ * the page load.
  *
  * @since 7.3.0
  *
@@ -104,7 +105,6 @@ function gutenberg_block_bindings_forget_rendered_inner_blocks( $block_content, 
 	}
 	return $block_content;
 }
-add_filter( 'render_block', 'gutenberg_block_bindings_forget_rendered_inner_blocks', PHP_INT_MAX, 3 );
 
 /**
  * Parses the inner blocks a source supplies.
@@ -251,6 +251,7 @@ function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $s
 		'bound_block' => $block_instance,
 		'source_call' => $source_call,
 	);
+	add_filter( 'render_block_' . $block_instance->name, 'gutenberg_block_bindings_forget_rendered_inner_blocks', PHP_INT_MAX, 3 );
 
 	return null;
 }
