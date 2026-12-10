@@ -370,6 +370,8 @@ function gutenberg_enqueue_stored_styles( $options = array() ) {
  * This function is called from a script during the plugin build process, so it
  * should not call any WordPress PHP functions.
  *
+ * The scripts are registered in the footer group, where Core also registers them.
+ *
  * @since 13.0
  *
  * @param WP_Scripts $scripts WP_Scripts instance.
@@ -378,10 +380,22 @@ function gutenberg_register_vendor_scripts( $scripts ) {
 	$extension   = SCRIPT_DEBUG ? '.js' : '.min.js';
 	$vendors_dir = gutenberg_dir_path() . 'build/scripts/vendors/';
 
+	// The polyfill the plugin scripts are built expecting to be there.
+	$polyfill_asset_file = $vendors_dir . 'polyfill.min.asset.php';
+	$polyfill_asset      = file_exists( $polyfill_asset_file ) ? require $polyfill_asset_file : array();
+
+	gutenberg_override_script(
+		$scripts,
+		'wp-polyfill',
+		gutenberg_url( 'build/scripts/vendors/polyfill' . $extension ),
+		$polyfill_asset['dependencies'] ?? array(),
+		$polyfill_asset['version'] ?? '0',
+		true
+	);
+
 	// When the React 19 experiment is enabled, register React 19 vendor
 	// scripts under the `react`, `react-dom`, and `react-jsx-runtime` handles.
-	$use_react_19 = gutenberg_is_experiment_enabled( 'gutenberg-react-19' );
-
+	$use_react_19   = gutenberg_is_experiment_enabled( 'gutenberg-react-19' );
 	$vendor_handles = array( 'react', 'react-dom', 'react-jsx-runtime' );
 
 	foreach ( $vendor_handles as $handle ) {
@@ -396,7 +410,8 @@ function gutenberg_register_vendor_scripts( $scripts ) {
 			$handle,
 			gutenberg_url( 'build/scripts/vendors/' . $source . $extension ),
 			$dependencies,
-			$version
+			$version,
+			true
 		);
 	}
 

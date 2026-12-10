@@ -202,6 +202,8 @@ async function bundleVendorScript( config ) {
 				name: global,
 				exports: 'default',
 				minify,
+				// Only bundlers read the annotations, and this is a final asset.
+				comments: { annotation: false },
 			},
 		} );
 
