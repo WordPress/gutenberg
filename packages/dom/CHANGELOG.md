@@ -8,7 +8,7 @@
 
 ### Internal
 
--   Add a private `isSafari` helper that is true only in Safari, and not in the other browsers whose user agent string includes "Safari" ([#PRNUM](https://github.com/WordPress/gutenberg/pull/PRNUM)).
+-   Add a private `isSafari` helper that is true only in Safari, and not in the other browsers whose user agent string includes "Safari" ([#88444](https://github.com/WordPress/gutenberg/pull/88444)).
 
 ## 5.3.0 (2026-12-02)
 
