@@ -2,6 +2,20 @@ import { describe, expect, it } from 'vitest';
 import formatter from '../lib/markdown/formatter';
 
 describe( 'Formatter', () => {
+	it.each( [
+		[ 'See [https://example.com].', 'See [https://example.com].' ],
+		[
+			'> [!NOTE]\n> See https&#58;//example.com for inter-\n> national news.',
+			'> [!NOTE]\n> See <https://example.com> for international news.',
+		],
+	] )( 'formats autolinks in %s', ( description, expected ) => {
+		const docs = formatter( '', '', [
+			{ name: 'example', description, tags: [] },
+		] );
+
+		expect( docs.trim() ).toBe( '# example\n\n' + expected );
+	} );
+
 	it( 'returns markdown', () => {
 		const rootDir = '/home/my-path';
 		const docPath = '/home/my-path/docs';

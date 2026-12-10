@@ -65,19 +65,21 @@ const formatDeprecated = ( tags, docs ) => {
 	}
 };
 
-const normalizeDescription = ( node, alertLine ) => {
+const normalizeDescription = ( node, alertLineBreak ) => {
 	if ( node.type === 'githubAlert' ) {
-		alertLine = node.position.start.line;
+		alertLineBreak = node.children[ 0 ].children.find(
+			( child ) =>
+				child.type === 'break' ||
+				( child.type === 'text' && child.value.includes( '\n' ) )
+		);
 	}
 	node.children?.forEach( ( child ) =>
-		normalizeDescription( child, alertLine )
+		normalizeDescription( child, alertLineBreak )
 	);
 	if ( node.type === 'text' && node.value ) {
 		// Keep the alert marker on its own line.
 		const bodyStart =
-			node.position.start.line === alertLine
-				? node.value.indexOf( '\n' ) + 1
-				: 0;
+			node === alertLineBreak ? node.value.indexOf( '\n' ) + 1 : 0;
 		// Replace line breaks with spaces and remove line-ending hyphens.
 		node.value =
 			node.value.slice( 0, bodyStart ) +
