@@ -1,6 +1,5 @@
 import clsx from 'clsx';
-import fastDeepEqual from 'fast-deep-equal/es6/index.js';
-import type { ForwardedRef, RefObject } from 'react';
+import type { ForwardedRef } from 'react';
 import type { Block } from '@wordpress/blocks';
 import {
 	useState,
@@ -37,12 +36,9 @@ import { getRotatedBoundingRect } from '../../utils/rotation';
 import { useInserterDragBlockNames } from './use-inserter-drag-block-names';
 import { parseDropEvent } from '../use-on-block-drop';
 import {
-	getFreeGridDropTarget,
 	getGridCellAtPoint,
 	getLandingPixelRect,
 } from './get-grid-drop-target';
-import { getGridPlacementFromPixelRect } from './free-placement';
-import type { GridPlacement } from './free-placement';
 import { subscribeToGridItemPointerDrag } from './start-grid-item-drag';
 import type { GridItemPointerDragEvent } from './start-grid-item-drag';
 import { getAlignmentGuides } from './get-alignment-guides';
@@ -55,6 +51,7 @@ import {
 	getInsertionSize,
 } from './get-inserted-block-rect';
 import { useManualGridDropTarget } from './use-manual-grid-drop-target';
+import type { ManualGridDrop } from './use-manual-grid-drop-target';
 import { store as blockEditorStore } from '../../store';
 import { useGetNumberOfBlocksBeforeCell } from './use-get-number-of-blocks-before-cell';
 import ButtonBlockAppender from '../button-block-appender';
@@ -63,15 +60,11 @@ import { hasViewportBlockStyleState } from '../../hooks/block-style-state';
 import { useUpdateGridChildLayout } from './use-update-grid-child-layout';
 import type {
 	AutoGridVisualizerProps,
-	GridDropPlacement,
 	GridDropPreview,
-	GridDropTarget,
-	GridDropZoneMove,
 	GridInfo,
 	GridItemAttributes,
 	GridItemMeasurements,
 	GridMarquee,
-	GridPixelRect,
 	GridMarqueeDrag,
 	GridVisualizerAppenderProps,
 	GridVisualizerCellProps,
@@ -315,14 +308,12 @@ function ManualGridVisualizer( {
 	const [ dropPreview, setDropPreview ] = useState< GridDropPreview | null >(
 		null
 	);
-	const landingRef = useRef< HTMLDivElement >( null );
 	const dropZoneRef = useGridVisualizerDropZone(
 		gridClientId,
 		gridElement,
 		gridInfo,
 		isDragging,
-		setDropPreview,
-		landingRef
+		setDropPreview
 	);
 
 	const placements = useSelect(
@@ -447,15 +438,9 @@ function ManualGridVisualizer( {
 				className="block-editor-grid-visualizer__drop-zone"
 				ref={ dropZoneRef }
 			/>
-			{ isDragging &&
-				dropPreview &&
-				( !! dropPreview.guides.length || dropPreview.landing ) && (
-					<GridDropIndicator
-						guides={ dropPreview.guides }
-						landing={ dropPreview.landing }
-						landingRef={ landingRef }
-					/>
-				) }
+			{ isDragging && !! dropPreview?.guides.length && (
+				<GridAlignmentGuides guides={ dropPreview.guides } />
+			) }
 			{ isDragging &&
 				dropPreview &&
 				createPortal(
@@ -523,36 +508,18 @@ function GridVisualizerCell( {
 }
 
 /**
- * The alignment guides for where dragged blocks would land and, for a block
- * placed freely, exactly where it lands, in pixels relative to the grid's
- * content box.
+ * Alignment guides for the cells dragged blocks would land in, in pixels
+ * relative to the grid's content box.
  *
  * @param props
- * @param props.guides     The guides to show.
- * @param props.landing    Where a block placed freely lands, or null.
- * @param props.landingRef Ref to the landing, which is moved without rendering.
+ * @param props.guides The guides to show.
  */
-function GridDropIndicator( {
-	guides,
-	landing,
-	landingRef,
-}: {
-	guides: AlignmentGuide[];
-	landing: GridPixelRect | null;
-	landingRef: RefObject< HTMLDivElement | null >;
-} ) {
+function GridAlignmentGuides( { guides }: { guides: AlignmentGuide[] } ) {
 	return (
 		<div
 			className="block-editor-grid-visualizer__drop-indicator"
 			aria-hidden="true"
 		>
-			{ landing && (
-				<div
-					ref={ landingRef }
-					className="block-editor-grid-visualizer__landing"
-					style={ getPixelRectStyle( landing ) }
-				/>
-			) }
 			{ guides.map( ( guide, index ) => (
 				<div
 					key={ index }
@@ -593,20 +560,15 @@ function GridDropIndicator( {
  * @param landing          The cells the first block would land in.
  * @param draggedClientIds The dragged blocks, which aren't guides.
  * @param measurements     The grid's blocks, measured in the canvas.
- * @param landingPixelRect Exactly where a block placed freely lands, instead
- *                         of its cells.
  * @return The guides, or none if the landing cells can't be measured.
  */
 function getDropGuides(
 	landing: GridRect,
 	draggedClientIds: Set< string >,
-	measurements: GridItemMeasurements,
-	landingPixelRect?: GridPixelRect
+	measurements: GridItemMeasurements
 ): AlignmentGuide[] {
 	const { columnTracks, rowTracks, siblings } = measurements;
-	const target =
-		landingPixelRect ??
-		getLandingPixelRect( landing, columnTracks, rowTracks );
+	const target = getLandingPixelRect( landing, columnTracks, rowTracks );
 	if ( ! target || ! columnTracks.length || ! rowTracks.length ) {
 		return [];
 	}
@@ -622,30 +584,6 @@ function getDropGuides(
 			bottom: rowTracks[ rowTracks.length - 1 ].end,
 		},
 	} );
-}
-
-function getPixelRectStyle( rect: GridPixelRect ) {
-	return {
-		left: rect.left,
-		top: rect.top,
-		width: rect.right - rect.left,
-		height: rect.bottom - rect.top,
-	};
-}
-
-/**
- * Moves an element to a rectangle in pixels, as `getPixelRectStyle` places it
- * when it renders.
- *
- * @param element The element.
- * @param rect    The rectangle.
- */
-function setPixelRectStyle( element: HTMLElement, rect: GridPixelRect ) {
-	const { left, top, width, height } = getPixelRectStyle( rect );
-	element.style.left = `${ left }px`;
-	element.style.top = `${ top }px`;
-	element.style.width = `${ width }px`;
-	element.style.height = `${ height }px`;
 }
 
 function getGridAreaStyle( rect: GridRect ) {
@@ -813,18 +751,11 @@ function getDropOverlaps(
  * other blocks, and the alignment guides for where they would land. Blocks
  * dragged from an inserter land in the cell under the pointer.
  *
- * Where the grid's cells have a fixed size, a single block is placed freely:
- * it lands exactly where it is let go, and Shift snaps its corner to the grid
- * lines. It lands somewhere new on almost every move, so the pointer is
- * followed once per animation frame, and while the cells, overlaps and guides
- * shown stay the same, only the landing is moved, without rendering.
- *
  * @param gridClientId   Client ID of the grid block.
  * @param gridElement    The grid element in the canvas.
  * @param gridInfo       Grid info, from `getGridInfo`.
  * @param isDragging     Whether blocks are being dragged.
  * @param setDropPreview Called with the drop preview, or null.
- * @param landingRef     Ref to the landing of a block placed freely.
  * @return Ref for the drop zone element.
  */
 function useGridVisualizerDropZone(
@@ -832,15 +763,13 @@ function useGridVisualizerDropZone(
 	gridElement: Element,
 	gridInfo: GridInfo,
 	isDragging: boolean,
-	setDropPreview: ( preview: GridDropPreview | null ) => void,
-	landingRef: RefObject< HTMLDivElement | null >
+	setDropPreview: ( preview: GridDropPreview | null ) => void
 ) {
 	const dropZoneElementRef = useRef< HTMLDivElement >( null );
-	const lastTargetRef = useRef< GridDropTarget | null >( null );
-	const lastPreviewRef = useRef< GridDropPreview | null >( null );
-	// The latest move over the grid, handled in the next animation frame.
-	const pendingMoveRef = useRef< GridDropZoneMove | null >( null );
-	const frameRef = useRef< number | null >( null );
+	const lastDropRef = useRef< ManualGridDrop | null >( null );
+	// Blocks dragged from an inserter aren't blocks yet, so only the cells the
+	// first one would land in are known.
+	const lastInserterLandingRef = useRef< GridRect | null >( null );
 	// The grid's blocks, measured when the drag reaches it. Blocks don't move
 	// until the drop, so they are measured again only when the grid resizes.
 	const measurementsRef = useRef< {
@@ -864,22 +793,10 @@ function useGridVisualizerDropZone(
 			gridInfo,
 			isDragging
 		);
-
-	function cancelPendingMove() {
-		pendingMoveRef.current = null;
-		if ( frameRef.current !== null ) {
-			window.cancelAnimationFrame( frameRef.current );
-			frameRef.current = null;
-		}
-	}
-
-	useEffect( () => cancelPendingMove, [] );
-
 	useEffect( () => {
 		if ( ! isDragging ) {
-			cancelPendingMove();
-			lastTargetRef.current = null;
-			lastPreviewRef.current = null;
+			lastDropRef.current = null;
+			lastInserterLandingRef.current = null;
 			measurementsRef.current = null;
 			setDropPreview( null );
 		}
@@ -901,9 +818,8 @@ function useGridVisualizerDropZone(
 	}
 
 	function clearPreview() {
-		cancelPendingMove();
-		lastTargetRef.current = null;
-		lastPreviewRef.current = null;
+		lastDropRef.current = null;
+		lastInserterLandingRef.current = null;
 		clearDrop();
 		setDropPreview( null );
 	}
@@ -928,298 +844,143 @@ function useGridVisualizerDropZone(
 	}
 
 	/**
-	 * Gets a move over the grid from a drag event, or a touch drag's position.
-	 * The drag's data can only be read while its event is handled, so what
-	 * it says is read here.
+	 * Gets the cells blocks dragged from an inserter would land in: the cell
+	 * under the pointer, with the size of a block inserted into the grid, as
+	 * blocks inserted any other way get.
 	 *
-	 * @param event A drag event, or a touch drag's position.
+	 * @param event    A drag event.
+	 * @param dropZone The drop zone.
 	 *
-	 * @return The move.
+	 * @return The landing cells, or undefined if the drag isn't over a cell.
 	 */
-	function getMove(
-		// A touch drag has no modifier keys and no drag data.
-		event: Pick< DragEvent, 'clientX' | 'clientY' > &
-			Partial< Pick< DragEvent, 'shiftKey' | 'dataTransfer' > >
-	): GridDropZoneMove {
-		return {
-			clientX: event.clientX,
-			clientY: event.clientY,
-			shiftKey: !! event.shiftKey,
-			isInserterDrag: isInserterDragToGrid( event ),
-		};
-	}
-
-	/**
-	 * Handles a move over the grid in the next animation frame, where the
-	 * layout read for it doesn't follow a write. Later moves in the same
-	 * frame replace it.
-	 *
-	 * @param move The move.
-	 */
-	function scheduleMove( move: GridDropZoneMove ) {
-		// The first move over the grid shows where the blocks would land
-		// without waiting for the pointer to move on.
-		if ( ! lastTargetRef.current ) {
-			cancelPendingMove();
-			highlightDrop( move );
+	function getInserterLanding(
+		event: Pick< DragEvent, 'clientX' | 'clientY' >,
+		dropZone: HTMLElement
+	) {
+		const point = getDropPoint( event, dropZone );
+		if ( ! point ) {
 			return;
 		}
-		pendingMoveRef.current = move;
-		if ( frameRef.current === null ) {
-			frameRef.current = window.requestAnimationFrame( flushPendingMove );
-		}
-	}
-
-	/**
-	 * Handles the move waiting for an animation frame now, so that a drop
-	 * lands where the pointer last was.
-	 */
-	function flushPendingMove() {
-		const move = pendingMoveRef.current;
-		cancelPendingMove();
-		if ( move ) {
-			highlightDrop( move );
-		}
-	}
-
-	/**
-	 * Works out where a single block, or the block from an inserter, lands
-	 * when it is placed freely in cells of a fixed size. The block is measured
-	 * by the area it takes up in the grid, without its rotation, and keeps the
-	 * point where it was grabbed under the pointer. A block whose grab point
-	 * isn't known is centered on it.
-	 *
-	 * @param point        Where the drag is over the drop zone.
-	 * @param dropZone     The drop zone.
-	 * @param measurements The grid, measured in the canvas.
-	 * @param size         The cells the block spans, for its default size.
-	 * @param size.columns Columns the block spans.
-	 * @param size.rows    Rows the block spans.
-	 * @param angle        The block's rotation in degrees.
-	 * @param snap         Whether to snap the block's corner to the grid lines.
-	 *
-	 * @return Where the block lands, as a place in the grid and in pixels.
-	 */
-	function getFreeDropTarget(
-		point: NonNullable< ReturnType< typeof getDropPoint > >,
-		dropZone: HTMLElement,
-		measurements: GridItemMeasurements,
-		size: { columns: number; rows: number },
-		angle: number,
-		snap: boolean
-	) {
-		const { columnTracks, rowTracks, src } = measurements;
-		const srcPixelRect = src?.pixelRect;
-		const width = srcPixelRect
-			? srcPixelRect.right - srcPixelRect.left
-			: undefined;
-		const hasCorner =
-			point.hasDragOffset &&
-			( ! point.isRightToLeft || width !== undefined );
-		return getFreeGridDropTarget( {
-			// The position is of the block's leading top corner, or of the
-			// pointer.
-			x: point.isRightToLeft
-				? dropZone.offsetWidth - point.inlineStart
-				: point.inlineStart,
-			y: point.top,
-			...( hasCorner && {
-				grabX: point.isRightToLeft ? width : 0,
-				grabY: 0,
-			} ),
+		const { columnTracks, rowTracks } = getMeasurements( null );
+		const { columnSpan, rowSpan } = getInsertionSize( {
 			columnTracks,
 			rowTracks,
-			columnSpan: size.columns,
-			rowSpan: size.rows,
-			width,
-			height: srcPixelRect
-				? srcPixelRect.bottom - srcPixelRect.top
-				: undefined,
-			angle,
-			snap,
+		} );
+		const fittedColumnSpan = Math.min( columnSpan, gridInfo.numColumns );
+		return new GridRect( {
+			columnStart: Math.min(
+				point.column,
+				gridInfo.numColumns - fittedColumnSpan + 1
+			),
+			rowStart: point.row,
+			columnSpan: fittedColumnSpan,
+			rowSpan,
 		} );
 	}
 
-	function highlightDrop( move: GridDropZoneMove ) {
+	function highlightDrop(
+		// A touch drag has no drag data.
+		event: Pick< DragEvent, 'clientX' | 'clientY' > &
+			Partial< Pick< DragEvent, 'dataTransfer' > >
+	) {
 		const dropZone = dropZoneElementRef.current;
-		const drop = dropZone ? getDrop( move, dropZone ) : undefined;
-		const point = dropZone ? getDropPoint( move, dropZone ) : undefined;
-		if ( ! dropZone || ! point || ( ! drop && ! move.isInserterDrag ) ) {
-			clearPreview();
-			return;
-		}
-		// Blocks from an inserter aren't blocks yet, so only where the first
-		// one lands is known.
-		const items = drop?.items ?? [];
-		const srcClientId = items[ 0 ]?.clientId ?? null;
-		const measurements = getMeasurements( srcClientId );
-		const { columnTracks, rowTracks, src, hasFixedCells } = measurements;
-		if ( ! columnTracks.length || ! rowTracks.length ) {
-			clearPreview();
-			return;
-		}
-		// The blocks of a selection land by their cells.
-		const isSelection = items.length > 1;
-		const angle = isSelection ? 0 : ( src?.angle ?? 0 );
-		// Blocks from an inserter get the size of a block inserted into the
-		// grid, as do blocks inserted any other way.
-		const { columnSpan = 1, rowSpan = 1 } =
-			items[ 0 ]?.rect ?? getInsertionSize( { columnTracks, rowTracks } );
-		// Touch drags have no Shift, so they are never snapped.
-		const freeTarget =
-			hasFixedCells && ! isSelection
-				? getFreeDropTarget(
-						point,
-						dropZone,
-						measurements,
-						{ columns: columnSpan, rows: rowSpan },
-						angle,
-						move.shiftKey
-					)
-				: null;
-		const placement = freeTarget?.placement ?? null;
-		let landing: GridRect;
-		if ( placement ) {
-			landing = new GridRect( placement );
-		} else if ( items.length ) {
-			landing = items[ 0 ].rect;
-		} else {
-			// Blocks from an inserter land in the cell under the pointer.
-			const fittedColumnSpan = Math.min(
-				columnSpan,
-				gridInfo.numColumns
+		const drop = dropZone ? getDrop( event, dropZone ) : undefined;
+		if ( drop ) {
+			// The same drop is returned until the blocks would land elsewhere.
+			if ( lastDropRef.current === drop ) {
+				return;
+			}
+			lastDropRef.current = drop;
+			lastInserterLandingRef.current = null;
+			const measurements = getMeasurements( drop.items[ 0 ].clientId );
+			const draggedClientIds = new Set(
+				drop.items.map( ( { clientId } ) => clientId )
 			);
-			landing = new GridRect( {
-				columnStart: Math.min(
-					point.column,
-					gridInfo.numColumns - fittedColumnSpan + 1
+			// A block lands by the cells it takes up without its rotation,
+			// but the cells shown are the ones it reaches with its rotation,
+			// around the same center. The blocks of a selection are shown by
+			// their cells.
+			const shownItems =
+				drop.items.length === 1
+					? [
+							{
+								clientId: drop.items[ 0 ].clientId,
+								rect: getRotatedFootprint(
+									drop.items[ 0 ].rect,
+									measurements
+								),
+							},
+						]
+					: drop.items;
+			const shownRects = shownItems.map( ( { rect } ) => rect );
+			setDropPreview( {
+				items: shownItems,
+				overlaps: getDropOverlaps(
+					shownRects,
+					draggedClientIds,
+					measurements
 				),
-				rowStart: point.row,
-				columnSpan: fittedColumnSpan,
-				rowSpan,
+				guides: getDropGuides(
+					shownRects[ 0 ],
+					draggedClientIds,
+					measurements
+				),
 			} );
+			return;
 		}
-
-		const lastTarget = lastTargetRef.current;
-		// The same drop is returned until the blocks would land elsewhere.
+		const landing =
+			dropZone && isInserterDragToGrid( event )
+				? getInserterLanding( event, dropZone )
+				: undefined;
+		if ( ! landing ) {
+			clearPreview();
+			return;
+		}
+		const lastLanding = lastInserterLandingRef.current;
 		if (
-			lastTarget &&
-			lastTarget.drop === ( drop ?? null ) &&
-			lastTarget.isInserterDrag === ! drop &&
-			fastDeepEqual( lastTarget.landing, landing ) &&
-			fastDeepEqual( lastTarget.placement, placement )
+			lastLanding &&
+			lastLanding.columnStart === landing.columnStart &&
+			lastLanding.rowStart === landing.rowStart &&
+			lastLanding.columnSpan === landing.columnSpan &&
+			lastLanding.rowSpan === landing.rowSpan
 		) {
 			return;
 		}
-		lastTargetRef.current = {
-			drop: drop ?? null,
-			isInserterDrag: ! drop,
-			landing,
-			placement,
-		};
-
-		// A block lands by the cells it takes up without its rotation, but
-		// the cells shown are the ones it reaches with its rotation, around
-		// the same center. A block placed freely shows exactly where it
-		// lands, with its rotation, and the cells shown are the ones that
-		// contain that. The blocks of a selection are shown by their cells.
-		const draggedClientIds = new Set(
-			items.map( ( { clientId } ) => clientId )
-		);
-		const firstClientId = srcClientId ?? 'inserter';
-		let shownItems: GridDropPlacement[];
-		let freeLanding: GridPixelRect | null = null;
-		if ( freeTarget ) {
-			freeLanding = getRotatedBoundingRect( freeTarget.pixelRect, angle );
-			shownItems = [
-				{
-					clientId: firstClientId,
-					rect: new GridRect(
-						getGridPlacementFromPixelRect(
-							freeLanding,
-							columnTracks,
-							rowTracks
-						)
-					),
-				},
-			];
-		} else if ( isSelection ) {
-			shownItems = items.map( ( { clientId, rect } ) => ( {
-				clientId,
-				rect,
-			} ) );
-		} else {
-			shownItems = [
-				{
-					clientId: firstClientId,
-					rect: getRotatedFootprint( landing, measurements ),
-				},
-			];
-		}
-		const shownRects = shownItems.map( ( { rect } ) => rect );
-		const preview: GridDropPreview = {
-			items: shownItems,
+		lastDropRef.current = null;
+		lastInserterLandingRef.current = landing;
+		const measurements = getMeasurements( null );
+		const draggedClientIds = new Set< string >();
+		setDropPreview( {
+			items: [ { clientId: 'inserter', rect: landing } ],
 			overlaps: getDropOverlaps(
-				shownRects,
+				[ landing ],
 				draggedClientIds,
 				measurements
 			),
-			guides: getDropGuides(
-				shownRects[ 0 ],
-				draggedClientIds,
-				measurements,
-				freeLanding ?? undefined
-			),
-			landing: freeLanding,
-		};
-		const lastPreview = lastPreviewRef.current;
-		lastPreviewRef.current = preview;
-		// Only a change to what is shown besides the landing's position needs
-		// a render.
-		if (
-			freeLanding &&
-			lastPreview?.landing &&
-			landingRef.current &&
-			fastDeepEqual( lastPreview.items, preview.items ) &&
-			fastDeepEqual( lastPreview.overlaps, preview.overlaps ) &&
-			fastDeepEqual( lastPreview.guides, preview.guides )
-		) {
-			setPixelRectStyle( landingRef.current, freeLanding );
-			return;
-		}
-		setDropPreview( preview );
+			guides: getDropGuides( landing, draggedClientIds, measurements ),
+		} );
 	}
 
 	/**
-	 * Drops the dragged blocks where they were last shown to land.
+	 * Drops the dragged blocks where they would land.
 	 *
 	 * @param event The `drop` event, which a touch drag from a drag handle
 	 *              doesn't have.
 	 */
 	function dropOnTarget( event?: DragEvent ) {
-		flushPendingMove();
-		const target = lastTargetRef.current;
+		const dropZone = dropZoneElementRef.current;
+		// A touch drag drops where it was last shown to land.
+		const drop =
+			event && dropZone
+				? getDrop( event, dropZone )
+				: lastDropRef.current;
+		const inserterLanding = lastInserterLandingRef.current;
 		clearPreview();
-		if ( ! target ) {
-			return;
-		}
-		const { drop, landing, placement } = target;
 		if ( drop ) {
-			// A block placed freely gets its whole place, and loses any box
-			// it had when it fills its cells.
-			commitDrop(
-				placement
-					? drop.items.map( ( item ) => ( {
-							...item,
-							rect: landing,
-							layout: { ...placement, box: placement.box },
-						} ) )
-					: drop.items,
-				drop.sourceRootClientId
-			);
+			commitDrop( drop.items, drop.sourceRootClientId );
 			return;
 		}
-		if ( ! event ) {
+		if ( ! inserterLanding || ! event ) {
 			return;
 		}
 		// The blocks dragged from an inserter are in the drop's data.
@@ -1233,25 +994,19 @@ function useGridVisualizerDropZone(
 				gridClientId
 			)
 		) {
-			insertInserterBlocks( blocks, landing, placement );
+			insertInserterBlocks( blocks, inserterLanding );
 		}
 	}
 
 	/**
 	 * Inserts blocks dragged from an inserter where they were dropped. The
-	 * first block takes the landing cells, or its exact place when it was
-	 * placed freely, and any others, such as the rest of a pattern, go one
-	 * after the other next to it.
+	 * first block takes the landing cells, and any others, such as the rest
+	 * of a pattern, go one after the other next to it.
 	 *
-	 * @param blocks    The dragged blocks.
-	 * @param landing   The cells the first block lands in.
-	 * @param placement The first block's place, when placed freely.
+	 * @param blocks  The dragged blocks.
+	 * @param landing The cells the first block lands in.
 	 */
-	function insertInserterBlocks(
-		blocks: Block[],
-		landing: GridRect,
-		placement: GridPlacement | null
-	) {
+	function insertInserterBlocks( blocks: Block[], landing: GridRect ) {
 		const occupiedRects = getBlockOrder( gridClientId ).flatMap(
 			( clientId ) => {
 				const {
@@ -1304,14 +1059,6 @@ function useGridVisualizerDropZone(
 		);
 		blocksToInsert.forEach( ( block, index ) => {
 			__unstableMarkNextChangeAsNotPersistent();
-			if ( index === 0 && placement ) {
-				updateGridChildLayout(
-					block.clientId,
-					{ ...placement, box: placement.box },
-					gridClientId
-				);
-				return;
-			}
 			updateGridChildLayout(
 				block.clientId,
 				( style, selectedState, gridAttributes ) =>
@@ -1331,8 +1078,8 @@ function useGridVisualizerDropZone(
 	}
 
 	const dropZoneRef = useDropZone( {
-		onDragEnter: ( event ) => scheduleMove( getMove( event ) ),
-		onDragOver: ( event ) => scheduleMove( getMove( event ) ),
+		onDragEnter: highlightDrop,
+		onDragOver: highlightDrop,
 		onDragLeave: clearPreview,
 		onDragEnd: clearPreview,
 		onDrop: dropOnTarget,
@@ -1347,7 +1094,7 @@ function useGridVisualizerDropZone(
 				!! dropZoneElementRef.current &&
 				dropZone === dropZoneElementRef.current;
 			if ( type === 'move' && isOverDropZone ) {
-				scheduleMove( getMove( { clientX, clientY } ) );
+				highlightDrop( { clientX, clientY } );
 			} else if ( type === 'drop' && isOverDropZone ) {
 				dropOnTarget();
 			} else {

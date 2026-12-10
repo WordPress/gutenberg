@@ -1,9 +1,7 @@
 import type { CSSProperties, ReactNode, Ref } from 'react';
 import type { Layout } from '../../layouts/types';
 import type { AlignmentGuide } from './get-alignment-guides';
-import type { GridItemBox, GridPlacement } from './free-placement';
 import type { GridRect } from './utils';
-import type { ManualGridDrop } from './use-manual-grid-drop-target';
 import type { BlockStyleState, ChildLayoutBlockStyle } from '../../hooks/types';
 
 /**
@@ -14,8 +12,6 @@ export interface GridItemLayout {
 	rowStart?: number | null;
 	columnSpan?: number;
 	rowSpan?: number;
-	/** Where a block placed freely in a manual grid is inside its cells. */
-	box?: GridItemBox;
 	[ key: string ]: unknown;
 }
 
@@ -264,8 +260,6 @@ export interface GridItemMeasurements {
 	 * it isn't in the grid.
 	 */
 	src: { pixelRect: GridPixelRect; rect: GridRect; angle: number } | null;
-	/** Whether the grid's cells have a fixed size. */
-	hasFixedCells: boolean;
 }
 
 /**
@@ -278,39 +272,6 @@ export interface GridDropPreview {
 	overlaps: GridRect[];
 	/** The alignment guides for where the first block would land. */
 	guides: AlignmentGuide[];
-	/**
-	 * Exactly where a block placed freely would land, with its rotation, in
-	 * pixels relative to the grid's content box, or null when blocks land by
-	 * their cells.
-	 */
-	landing: GridPixelRect | null;
-}
-
-/**
- * Where a drag over a manual grid would drop.
- */
-export interface GridDropTarget {
-	/** Where the dragged blocks land by their cells, or null for blocks from an inserter. */
-	drop: ManualGridDrop | null;
-	/** Whether the blocks are dragged from an inserter, not in the canvas. */
-	isInserterDrag: boolean;
-	/** The cells the first block would land in. */
-	landing: GridRect;
-	/** The first block's exact place when it is placed freely, or null. */
-	placement: GridPlacement | null;
-}
-
-/**
- * A move of a drag over a manual grid's drop zone, with what the drag's data
- * said when it happened.
- */
-export interface GridDropZoneMove {
-	clientX: number;
-	clientY: number;
-	/** Whether Shift was held, to snap a block placed freely. */
-	shiftKey: boolean;
-	/** Whether the drag is of blocks from an inserter that the grid allows. */
-	isInserterDrag: boolean;
 }
 
 /**
@@ -325,11 +286,6 @@ export interface GridDropBlock {
 export interface GridDropPlacement {
 	clientId: string;
 	rect: GridRect;
-	/**
-	 * The block's layout when it is placed freely in its cells. Defaults to
-	 * the cells' position and spans.
-	 */
-	layout?: GridItemLayout;
 }
 
 export interface AutoGridVisualizerProps {

@@ -142,13 +142,7 @@ export function useManualGridDrop( gridClientId: string, numColumns: number ) {
 			// A dragged block has a selected style state.
 			isUnstackingEdit( selectedState!, gridAttributes )
 		);
-		for ( const {
-			clientId,
-			attributes,
-			selectedState,
-			rect,
-			layout,
-		} of items ) {
+		for ( const { clientId, attributes, selectedState, rect } of items ) {
 			// Each block's change builds on the ones before it, which can
 			// have unstacked or grown the grid.
 			Object.assign(
@@ -159,7 +153,7 @@ export function useManualGridDrop( gridClientId: string, numColumns: number ) {
 						( isPlainObject( attributes.style )
 							? attributes.style
 							: undefined ) ) as GridBlockStyle | undefined,
-					change: layout ?? {
+					change: {
 						columnStart: rect.columnStart,
 						rowStart: rect.rowStart,
 						columnSpan: rect.columnSpan,

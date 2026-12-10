@@ -15,9 +15,6 @@ import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { useSettings } from '../use-settings';
 import { useUpdateGridChildLayout } from '../grid/use-update-grid-child-layout';
-import { getGridItemBox } from '../grid/free-placement';
-import { hasViewportBlockStyleState } from '../../hooks/block-style-state';
-import type { GridItemAttributes } from '../grid/types';
 import type {
 	ChildLayout,
 	ChildLayoutControlProps,
@@ -317,41 +314,9 @@ function GridControls( {
 				: null,
 		[ rootClientId ]
 	);
-	// In a viewport state, the control shows that viewport's own layout. A
-	// block placed freely keeps the box of the place it has there, which can
-	// be its default place.
-	const defaultPlaceBox = useSelect(
-		( select ) => {
-			const { getBlockAttributes, getSelectedBlockStyleState } =
-				select( blockEditorStore );
-			if (
-				// The viewport is the same for every block.
-				! hasViewportBlockStyleState(
-					getSelectedBlockStyleState( panelId )
-				)
-			) {
-				return undefined;
-			}
-			return getGridItemBox(
-				// The block's style attribute is an object when set.
-				( getBlockAttributes( panelId ) as GridItemAttributes | null )
-					?.style?.layout,
-				childLayout
-			);
-		},
-		[ panelId, childLayout ]
-	);
 	const isStackedOnMobile = !! stackedLayouts;
-	// A block placed freely in a manual grid has a box inside its cells.
-	// Moving it by whole cells keeps its box, so it keeps its shape, while
-	// typing a span snaps it to the cells, so its box goes.
-	const {
-		columnStart,
-		rowStart,
-		columnSpan,
-		rowSpan,
-		box = defaultPlaceBox,
-	} = stackedLayouts?.children[ panelId ] ?? {
+	const { columnStart, rowStart, columnSpan, rowSpan } = stackedLayouts
+		?.children[ panelId ] ?? {
 		...inheritedValue,
 		...childLayout,
 	};
@@ -381,14 +346,12 @@ function GridControls( {
 		onChangeLayout( {
 			columnStart: undefined,
 			rowStart: undefined,
-			box: undefined,
 		} );
 	};
 	const resetGridSpans = () => {
 		onChangeLayout( {
 			columnSpan: undefined,
 			rowSpan: undefined,
-			box: undefined,
 		} );
 	};
 
@@ -436,7 +399,6 @@ function GridControls( {
 
 							onChangeLayout( {
 								columnSpan: constrainedValue,
-								box: undefined,
 							} );
 						} }
 						value={
@@ -461,7 +423,6 @@ function GridControls( {
 
 							onChangeLayout( {
 								rowSpan: constrainedValue,
-								box: undefined,
 							} );
 						} }
 						value={
@@ -508,7 +469,6 @@ function GridControls( {
 							);
 							onChangeLayout( {
 								columnStart: newColumnStart,
-								box,
 							} );
 							if (
 								isManualPlacement &&
@@ -552,7 +512,6 @@ function GridControls( {
 							);
 							onChangeLayout( {
 								rowStart: newRowStart,
-								box,
 							} );
 							if (
 								isManualPlacement &&
