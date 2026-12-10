@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for the prototype backlink index used by the experimental core/backlinks block.
+ * Tests for the backlinks prototype: the save-time index, the Query Loop "Links to this post" filter, and the Backlink Context block.
  *
  * @package gutenberg
  */
@@ -107,7 +107,40 @@ class Gutenberg_Backlinks_Prototype_Index_Test extends WP_UnitTestCase {
 		$this->assertSame( '', get_post_meta( $source_id, Gutenberg_Backlinks_Prototype_Index::CONTEXT_META_KEY, true ) );
 	}
 
-	public function test_get_items_returns_only_public_published_sources() {
+	/**
+	 * Runs a "Links to this post" Query Loop query while viewing a post.
+	 *
+	 * @param int   $viewing Post being viewed.
+	 * @param array $query   Extra `query` attributes.
+	 * @return int[] Post IDs the Query Loop would show.
+	 */
+	private function query_loop_ids( $viewing, $query = array() ) {
+		$this->go_to( get_permalink( $viewing ) );
+		$block = new WP_Block(
+			array(
+				'blockName'    => 'core/post-template',
+				'attrs'        => array(),
+				'innerBlocks'  => array(),
+				'innerHTML'    => '',
+				'innerContent' => array(),
+			),
+			array(
+				'query' => array_merge(
+					array(
+						'perPage'        => 10,
+						'postType'       => 'post',
+						'inherit'        => false,
+						'linksToCurrent' => true,
+					),
+					$query
+				),
+			)
+		);
+		$posts = new WP_Query( array_merge( build_query_vars_from_query_block( $block, 1 ), array( 'fields' => 'ids' ) ) );
+		return array_map( 'intval', $posts->posts );
+	}
+
+	public function test_query_loop_filter_shows_only_public_published_sources() {
 		$content   = '<p>Read ' . $this->link( 'the target' ) . ' today.</p>';
 		$published = self::factory()->post->create(
 			array(
@@ -137,21 +170,13 @@ class Gutenberg_Backlinks_Prototype_Index_Test extends WP_UnitTestCase {
 			)
 		);
 		wp_trash_post( $trashed );
+		self::factory()->post->create( array( 'post_status' => 'publish' ) );
 
-		$items = Gutenberg_Backlinks_Prototype_Index::get_items( null, self::$target_id, 10 );
-
-		$this->assertSame(
-			array(
-				array(
-					'post_id' => $published,
-					'context' => 'Read the target today.',
-				),
-			),
-			$items
-		);
+		$this->assertSame( array( $published ), $this->query_loop_ids( self::$target_id ) );
+		$this->assertSame( 'Read the target today.', Gutenberg_Backlinks_Prototype_Index::get_context( $published, self::$target_id ) );
 	}
 
-	public function test_get_items_respects_the_limit() {
+	public function test_query_loop_filter_respects_items_per_page() {
 		self::factory()->post->create_many(
 			3,
 			array(
@@ -160,16 +185,136 @@ class Gutenberg_Backlinks_Prototype_Index_Test extends WP_UnitTestCase {
 			)
 		);
 
-		$this->assertCount( 2, Gutenberg_Backlinks_Prototype_Index::get_items( null, self::$target_id, 2 ) );
+		$this->assertCount( 2, $this->query_loop_ids( self::$target_id, array( 'perPage' => 2 ) ) );
 	}
 
-	public function test_get_items_leaves_other_discovery_layers_alone() {
-		$items = array(
+	public function test_query_loop_filter_is_off_unless_set() {
+		$other = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+
+		$this->assertContains( $other, $this->query_loop_ids( self::$target_id, array( 'linksToCurrent' => null ) ) );
+	}
+
+	public function test_query_loop_filter_shows_nothing_off_singular_views() {
+		self::factory()->post->create(
 			array(
-				'post_id' => 1,
-				'context' => '',
-			),
+				'post_status'  => 'publish',
+				'post_content' => '<p>See ' . $this->link( 'target' ) . '.</p>',
+			)
 		);
-		$this->assertSame( $items, Gutenberg_Backlinks_Prototype_Index::get_items( $items, self::$target_id, 5 ) );
+		$this->go_to( home_url( '/' ) );
+		$block = new WP_Block(
+			array(
+				'blockName'    => 'core/post-template',
+				'attrs'        => array(),
+				'innerBlocks'  => array(),
+				'innerHTML'    => '',
+				'innerContent' => array(),
+			),
+			array(
+				'query' => array(
+					'postType'       => 'post',
+					'inherit'        => false,
+					'linksToCurrent' => true,
+				),
+			)
+		);
+
+		$this->assertSame( array(), ( new WP_Query( build_query_vars_from_query_block( $block, 1 ) ) )->posts );
+	}
+
+	public function test_query_loop_prints_nothing_when_no_posts_link_here() {
+		$markup = '<!-- wp:query {"query":{"perPage":5,"postType":"post","inherit":false,"linksToCurrent":true}} --><div class="wp-block-query"><!-- wp:heading --><h2 class="wp-block-heading">Linked from</h2><!-- /wp:heading --><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->';
+		$lonely = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		self::factory()->post->create(
+			array(
+				'post_status'  => 'publish',
+				'post_title'   => 'Linking post',
+				'post_content' => '<p>See ' . $this->link( 'target' ) . '.</p>',
+			)
+		);
+
+		$this->go_to( get_permalink( $lonely ) );
+		$this->assertSame( '', trim( do_blocks( $markup ) ) );
+
+		$this->go_to( get_permalink( self::$target_id ) );
+		$html = do_blocks( $markup );
+		$this->assertStringContainsString( 'Linked from', $html );
+		$this->assertStringContainsString( 'Linking post', $html );
+	}
+
+	public function test_rest_backlinks_to_parameter_narrows_the_collection() {
+		$source = self::factory()->post->create(
+			array(
+				'post_status'  => 'publish',
+				'post_content' => '<p>See ' . $this->link( 'target' ) . '.</p>',
+			)
+		);
+		self::factory()->post->create( array( 'post_status' => 'publish' ) );
+
+		$request = new WP_REST_Request( 'GET', '/wp/v2/posts' );
+		$request->set_param( 'backlinks_to', self::$target_id );
+		$data = rest_get_server()->dispatch( $request )->get_data();
+
+		$this->assertSame( array( $source ), wp_list_pluck( $data, 'id' ) );
+	}
+
+	/**
+	 * Renders a Backlink Context block for a source post while viewing a target.
+	 *
+	 * @param int   $source_id  Post in the Query Loop.
+	 * @param array $attributes Block attributes.
+	 * @return string
+	 */
+	private function render_context( $source_id, $attributes = array() ) {
+		$this->go_to( get_permalink( self::$target_id ) );
+		$block = new WP_Block(
+			array(
+				'blockName'    => 'core/backlink-context',
+				'attrs'        => $attributes,
+				'innerBlocks'  => array(),
+				'innerHTML'    => '',
+				'innerContent' => array(),
+			),
+			array(
+				'postId'   => $source_id,
+				'postType' => 'post',
+			)
+		);
+		return $block->render();
+	}
+
+	public function test_backlink_context_renders_the_sentence() {
+		$source = self::factory()->post->create(
+			array(
+				'post_status'  => 'publish',
+				'post_content' => '<p>Before. I liked ' . $this->link( 'this post' ) . ' a lot. After.</p>',
+			)
+		);
+
+		$html = $this->render_context( $source );
+		$this->assertSame( '<p class="wp-block-backlink-context">I liked this post a lot.</p>', $html );
+
+		$linked = $this->render_context( $source, array( 'isLink' => true ) );
+		$this->assertStringContainsString( '<a href="' . esc_url( get_permalink( $source ) ) . '">I liked this post a lot.</a>', $linked );
+	}
+
+	public function test_backlink_context_escapes_the_sentence() {
+		$source = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		$filter = static function () {
+			return '<script>alert(1)</script> & more';
+		};
+		add_filter( 'block_core_backlink_context', $filter );
+		$html = $this->render_context( $source );
+		remove_filter( 'block_core_backlink_context', $filter );
+
+		$this->assertStringNotContainsString( '<script>', $html );
+		$this->assertStringContainsString( '&lt;script&gt;alert(1)&lt;/script&gt; &amp; more', $html );
+	}
+
+	public function test_backlink_context_prints_nothing_without_a_sentence() {
+		$source = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+
+		$this->assertSame( '', $this->render_context( $source ) );
+		$this->assertSame( '', $this->render_context( self::$target_id ) );
 	}
 }

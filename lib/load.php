@@ -166,8 +166,10 @@ require __DIR__ . '/experimental/blocks.php';
 require __DIR__ . '/experimental/navigation-theme-opt-in.php';
 require __DIR__ . '/experimental/kses.php';
 require __DIR__ . '/experimental/script-modules.php';
-// Prototype discovery for the experimental core/backlinks block. Replaceable; see the class docblock.
+// Backlinks prototype: save-time link index (replaceable; see the class docblock), the Query Loop
+// "Links to this post" filter, and example patterns.
 require __DIR__ . '/experimental/backlinks/class-gutenberg-backlinks-prototype-index.php';
+require __DIR__ . '/experimental/backlinks/query-loop.php';
 require __DIR__ . '/experimental/backlinks/block-patterns.php';
 require __DIR__ . '/experimental/pages/site-editor.php';
 require __DIR__ . '/experimental/collaboration/meta-box-rtc-compat.php';

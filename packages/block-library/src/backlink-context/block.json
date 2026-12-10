@@ -2,43 +2,23 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"__experimental": "pluginOnly",
-	"name": "core/backlinks",
-	"title": "Backlinks",
+	"name": "core/backlink-context",
+	"title": "Backlink Context",
 	"category": "theme",
-	"description": "List the published posts and pages on this site that link to the current one, with the sentence that links here.",
-	"keywords": [ "linked from", "mentions", "references" ],
+	"parent": [ "core/post-template" ],
+	"description": "Show the sentence in this post that links to the page being viewed. Use it inside a Query Loop filtered to posts that link here.",
+	"keywords": [ "backlinks", "linked from", "mentions", "quote" ],
 	"textdomain": "default",
 	"attributes": {
-		"heading": {
-			"type": "string",
-			"role": "content"
-		},
-		"level": {
-			"type": "number",
-			"default": 2
-		},
-		"showContext": {
+		"isLink": {
 			"type": "boolean",
-			"default": true
-		},
-		"postsToShow": {
-			"type": "number",
-			"default": 5,
-			"minimum": 1,
-			"maximum": 20
+			"default": false
 		}
 	},
-	"usesContext": [ "postId", "postType" ],
+	"usesContext": [ "postId", "postType", "queryId" ],
 	"supports": {
 		"anchor": true,
-		"align": [ "wide", "full" ],
 		"html": false,
-		"__experimentalBorder": {
-			"color": true,
-			"radius": true,
-			"style": true,
-			"width": true
-		},
 		"color": {
 			"gradients": true,
 			"link": true,
@@ -68,6 +48,5 @@
 		"interactivity": {
 			"clientNavigation": true
 		}
-	},
-	"style": "wp-block-backlinks"
+	}
 }

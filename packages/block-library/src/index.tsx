@@ -23,7 +23,7 @@ import * as accordionHeading from './accordion-heading';
 import * as accordionPanel from './accordion-panel';
 import * as archives from './archives';
 import * as avatar from './avatar';
-import * as backlinks from './backlinks';
+import * as backlinkContext from './backlink-context';
 import * as audio from './audio';
 import * as breadcrumbs from './breadcrumbs';
 import * as button from './button';
@@ -252,7 +252,7 @@ const getAllBlocks = () => {
 		commentsPaginationPrevious,
 		postCommentsForm,
 		tableOfContents,
-		backlinks,
+		backlinkContext,
 		homeLink,
 		icon,
 		logInOut,

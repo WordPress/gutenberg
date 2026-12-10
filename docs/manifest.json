@@ -552,9 +552,9 @@
 		"parent": "core-blocks-theme"
 	},
 	{
-		"title": "Backlinks",
-		"slug": "core-block-backlinks",
-		"markdown_source": "../packages/block-library/src/backlinks/README.md",
+		"title": "Backlink Context",
+		"slug": "core-block-backlink-context",
+		"markdown_source": "../packages/block-library/src/backlink-context/README.md",
 		"parent": "core-blocks-theme"
 	},
 	{

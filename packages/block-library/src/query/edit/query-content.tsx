@@ -121,6 +121,15 @@ export default function QueryContent( {
 		) {
 			newQuery.excludeCurrent = null;
 		}
+		// Same for the "Links to this post" filter, which also needs a singular
+		// template.
+		if (
+			! shouldExcludeCurrentPost &&
+			query.linksToCurrent !== undefined &&
+			query.linksToCurrent !== null
+		) {
+			newQuery.linksToCurrent = null;
+		}
 		if ( !! Object.keys( newQuery ).length ) {
 			__unstableMarkNextChangeAsNotPersistent();
 			updateQuery( newQuery );
@@ -128,6 +137,7 @@ export default function QueryContent( {
 	}, [
 		query.perPage,
 		query.excludeCurrent,
+		query.linksToCurrent,
 		inherit,
 		postsPerPage,
 		shouldExcludeCurrentPost,

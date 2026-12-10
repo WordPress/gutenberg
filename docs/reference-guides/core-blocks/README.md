@@ -86,15 +86,16 @@ Add a user’s avatar.
 -	**Supports:** align, anchor, color (~~background~~, ~~text~~), filter (duotone), interactivity (clientNavigation), shadow, spacing (margin, padding), ~~alignWide~~, ~~html~~
 -	**Attributes:** isLink, linkTarget, size, userId
 
-## Backlinks
+## Backlink Context
 
-List the published posts and pages on this site that link to the current one, with the sentence that links here.
+Show the sentence in this post that links to the page being viewed. Use it inside a Query Loop filtered to posts that link here.
 
--	**Name:** [core/backlinks](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-backlinks/)
+-	**Name:** [core/backlink-context](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-backlink-context/)
 -	**Experimental:** pluginOnly
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
--	**Supports:** align (full, wide), anchor, color (background, gradients, link, text), interactivity (clientNavigation), spacing (margin, padding), typography (fontSize, lineHeight), ~~html~~
--	**Attributes:** heading, level, postsToShow, showContext
+-	**Parent:** core/post-template
+-	**Supports:** anchor, color (background, gradients, link, text), interactivity (clientNavigation), spacing (margin, padding), typography (fontSize, lineHeight), ~~html~~
+-	**Attributes:** isLink
 
 ## Pattern
 

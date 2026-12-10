@@ -48,7 +48,7 @@ class Gutenberg_Backlinks_Prototype_Index {
 	 */
 	public static function init() {
 		add_action( 'wp_after_insert_post', array( __CLASS__, 'index_post' ), 10, 2 );
-		add_filter( 'block_core_backlinks_items', array( __CLASS__, 'get_items' ), 10, 3 );
+		add_filter( 'block_core_backlink_context', array( __CLASS__, 'filter_context' ), 10, 3 );
 	}
 
 	/**
@@ -308,49 +308,58 @@ class Gutenberg_Backlinks_Prototype_Index {
 	}
 
 	/**
-	 * Supplies the block with the published posts that link to a post.
+	 * Narrows a set of query vars to the public posts that link to a target.
 	 *
-	 * @param array[]|null $items   Items from another discovery layer, if any.
-	 * @param int          $post_id The post being linked to.
-	 * @param int          $limit   The most items to return.
-	 * @return array[]|null
+	 * Used by the Query Loop "Links to this post" filter and its REST preview.
+	 * The query itself keeps its own post type, status, order, and paging.
+	 *
+	 * @param array $query     WP_Query vars.
+	 * @param int   $target_id The post being linked to.
+	 * @return array The narrowed query vars.
 	 */
-	public static function get_items( $items, $post_id, $limit ) {
-		if ( null !== $items ) {
-			return $items;
+	public static function narrow_query_to_sources( $query, $target_id ) {
+		$target_id = (int) $target_id;
+		if ( ! $target_id ) {
+			// No current post to link to, so nothing can match.
+			$query['post__in'] = array( 0 );
+			return $query;
 		}
 
-		$query = new WP_Query(
-			array(
-				'post_type'              => array_values( array_diff( get_post_types( array( 'public' => true ) ), array( 'attachment' ) ) ),
-				'post_status'            => 'publish',
-				'has_password'           => false,
-				'post__not_in'           => array( (int) $post_id ),
-				'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded prototype lookup; see the architecture notes.
-					array(
-						'key'   => self::TARGET_META_KEY,
-						'value' => (string) (int) $post_id,
-					),
-				),
-				'posts_per_page'         => max( 1, (int) $limit ),
-				'orderby'                => 'date',
-				'order'                  => 'DESC',
-				'ignore_sticky_posts'    => true,
-				'no_found_rows'          => true,
-				'update_post_term_cache' => false,
-			)
+		$query['meta_query']   = isset( $query['meta_query'] ) && is_array( $query['meta_query'] ) ? $query['meta_query'] : array(); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded prototype lookup; see the architecture notes.
+		$query['meta_query'][] = array(
+			'key'   => self::TARGET_META_KEY,
+			'value' => (string) $target_id,
 		);
 
-		$items = array();
-		foreach ( $query->posts as $source ) {
-			$contexts = get_post_meta( $source->ID, self::CONTEXT_META_KEY, true );
-			$items[]  = array(
-				'post_id' => $source->ID,
-				'context' => is_array( $contexts ) && isset( $contexts[ $post_id ] ) ? (string) $contexts[ $post_id ] : '',
-			);
-		}
+		$query['post__not_in']   = isset( $query['post__not_in'] ) ? (array) $query['post__not_in'] : array();
+		$query['post__not_in'][] = $target_id;
+		$query['has_password']   = false;
 
-		return $items;
+		return $query;
+	}
+
+	/**
+	 * Returns the sentence in a source post that links to a target post.
+	 *
+	 * @param int $source_id The linking post.
+	 * @param int $target_id The post it links to.
+	 * @return string The sentence, or an empty string.
+	 */
+	public static function get_context( $source_id, $target_id ) {
+		$contexts = get_post_meta( (int) $source_id, self::CONTEXT_META_KEY, true );
+		return is_array( $contexts ) && isset( $contexts[ (int) $target_id ] ) ? (string) $contexts[ (int) $target_id ] : '';
+	}
+
+	/**
+	 * Supplies the Backlink Context block with its sentence.
+	 *
+	 * @param string $context   A sentence from another source, if any.
+	 * @param int    $source_id The linking post.
+	 * @param int    $target_id The post it links to.
+	 * @return string
+	 */
+	public static function filter_context( $context, $source_id, $target_id ) {
+		return '' !== $context ? $context : self::get_context( $source_id, $target_id );
 	}
 
 	/**
