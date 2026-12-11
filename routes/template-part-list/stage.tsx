@@ -14,7 +14,7 @@ import {
 	privateApis as coreDataPrivateApis,
 } from '@wordpress/core-data';
 import {
-	Button,
+	Button as WCButton,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
@@ -279,13 +279,13 @@ function TemplatePartListView( {
 			actions={
 				labels?.add_new_item &&
 				canCreateRecord && (
-					<Button
+					<WCButton
 						variant="primary"
 						onClick={ () => setShowTemplatePartModal( true ) }
 						size="compact"
 					>
 						{ labels.add_new_item }
-					</Button>
+					</WCButton>
 				)
 			}
 			hasPadding={ false }

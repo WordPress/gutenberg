@@ -2,8 +2,14 @@
 
 ## Unreleased
 
+### New Features
+
+-   `Item`: Add `Item.Group`, `Item.LinkRow`, `Item.ButtonRow`, `Item.ContentRow` and their parts, for lists of items and settings ([#86676](https://github.com/WordPress/gutenberg/pull/86676), [#88382](https://github.com/WordPress/gutenberg/pull/88382)).
+
 ### Enhancements
 
+-   `Link`: Draw the underline of neutral links in the text color ([#87428](https://github.com/WordPress/gutenberg/pull/87428)).
+-   `Tooltip`: Show a light background and dark text when rendered in a dark theme, instead of always using a fixed dark theme. Content inside `Tooltip.Popup` now inherits `--wpds-color-*` values from the theme at the portal container (the root theme by default) ([#87817](https://github.com/WordPress/gutenberg/pull/87817)).
 -   `Tooltip`: Use the surface, text, and stroke colors of the theme at the portal container (the root theme by default), like `Popover`, instead of a fixed dark theme. The popup now has a stroke, and content inside `Tooltip.Popup` inherits `--wpds-color-*` values from that theme ([#87817](https://github.com/WordPress/gutenberg/pull/87817), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 
 ### Bug Fixes
@@ -20,6 +26,7 @@
 ### Documentation
 
 -   `Avatar`: Document the dimension token of each `size`, and how to compute the outer footprint from it ([#87892](https://github.com/WordPress/gutenberg/pull/87892)).
+-   `CollapsibleCard.HeaderDescription`: Allow one line that says what the section is for, in addition to a short status or value ([#87813](https://github.com/WordPress/gutenberg/pull/87813)).
 
 ## 0.28.0 (2026-12-02)
 

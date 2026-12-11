@@ -1,7 +1,7 @@
 import { useRegistry, useSelect } from '@wordpress/data';
 import { useState, useMemo } from '@wordpress/element';
 import { __, sprintf, _x } from '@wordpress/i18n';
-import { Button, Modal } from '@wordpress/components';
+import { Button as WCButton, Modal } from '@wordpress/components';
 import { moreVertical } from '@wordpress/icons';
 import { store as coreStore } from '@wordpress/core-data';
 import { kebabCase } from '@wordpress/kebab-case';
@@ -68,7 +68,7 @@ export default function PostActions< Item = any >( {
 				<Menu.Trigger
 					disabled={ ! actions.length }
 					render={
-						<Button
+						<WCButton
 							size="small"
 							icon={ moreVertical }
 							label={ __( 'Actions' ) }
@@ -125,7 +125,10 @@ function DropdownMenuItemTrigger( {
 				)
 			: label;
 	return (
-		<Menu.Item onClick={ onClick }>
+		<Menu.Item
+			onClick={ onClick }
+			aria-haspopup={ 'RenderModal' in action ? 'dialog' : undefined }
+		>
 			<Menu.ItemLabel>{ menuLabel }</Menu.ItemLabel>
 		</Menu.Item>
 	);
@@ -142,10 +145,13 @@ export function ActionModal( {
 } ) {
 	const label =
 		typeof action.label === 'string' ? action.label : action.label( items );
+	const modalHeader =
+		typeof action.modalHeader === 'function'
+			? action.modalHeader( items )
+			: action.modalHeader;
 	return (
 		<Modal
-			// @ts-expect-error Bug: `modalHeader` can be a function, which DataViews calls with the items.
-			title={ action.modalHeader || label }
+			title={ modalHeader || label }
 			__experimentalHideHeader={ !! action.hideModalHeader }
 			onRequestClose={ closeModal ?? ( () => {} ) }
 			focusOnMount="firstContentElement"

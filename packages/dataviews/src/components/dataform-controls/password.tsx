@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { InputLayout } from '@wordpress/ui';
 import { useCallback, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -33,7 +33,7 @@ export default function Password< Item >( {
 				type: isVisible ? 'text' : 'password',
 				suffix: (
 					<InputLayout.Slot padding="minimal">
-						<Button
+						<WCButton
 							icon={ isVisible ? unseen : seen }
 							onClick={ toggleVisibility }
 							size="small"
