@@ -348,10 +348,11 @@ describe( 'ImageSizeControl', () => {
 
 			await user.tab();
 			await user.keyboard( '{Enter}' );
-			await screen.findByRole( 'option', {
-				name: 'Large',
+			const selectedOption = await screen.findByRole( 'option', {
+				name: 'Medium',
 				exact: true,
 			} as ByRoleOptions );
+			await waitFor( () => expect( selectedOption ).toHaveFocus() );
 			await user.keyboard( '{ArrowDown}{Enter}' );
 
 			expect( mockOnChangeImage ).toHaveBeenCalledTimes( 1 );

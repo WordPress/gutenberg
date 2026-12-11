@@ -5,10 +5,10 @@ import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { readNpmPackResult } from './read-npm-pack-result.mjs';
+import { readNpmPackResult } from './read-npm-pack-result.ts';
 
 const usage =
-	'Usage: node tools/validation/validate-package-contents.mjs <package-directory> [--disallow-path <path>]';
+	'Usage: node tools/validation/validate-package-contents.ts <package-directory> [--disallow-path <path>]';
 let packagePath;
 let configuredDisallowedPath;
 
@@ -85,10 +85,10 @@ const disallowedPaths = packedPaths.filter(
 );
 
 /**
- * @param {unknown} value Export map value.
- * @return {string[]} Concrete local export target paths.
+ * @param value Export map value.
+ * @return Concrete local export target paths.
  */
-function getLocalExportTargets( value ) {
+function getLocalExportTargets( value: unknown ): string[] {
 	if ( typeof value === 'string' ) {
 		return value.startsWith( './' ) && ! value.includes( '*' )
 			? [ value.slice( 2 ) ]

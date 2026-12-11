@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { readNpmPackResult } from './read-npm-pack-result.mjs';
+import { readNpmPackResult } from './read-npm-pack-result.ts';
 
 const result = {
 	name: 'test-package',
