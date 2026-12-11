@@ -171,14 +171,18 @@ function BlockPopoverInbetween( {
 							0,
 							Math.min( gapHeight, nextRect.top - gapTop )
 						);
-						// Match `$button-size-small` so the popover cannot
-						// cover the first block or the block toolbar.
+						// Match `$button-size-small`, but never taller than the
+						// gap — a 24px popover on a short/zero gap overlaps the
+						// first block and steals WebKit pointer events
+						// (shift+click, drag-handle hover).
 						const buttonSize = 24;
+						const popoverSize = Math.min( buttonSize, gapHeight );
 						top =
-							gapTop + Math.max( 0, gapHeight - buttonSize ) / 2;
-						left = left + Math.max( 0, width - buttonSize ) / 2;
-						width = buttonSize;
-						height = buttonSize;
+							gapTop +
+							Math.max( 0, gapHeight - popoverSize ) / 2;
+						left = left + Math.max( 0, width - popoverSize ) / 2;
+						width = popoverSize;
+						height = popoverSize;
 					}
 				} else {
 					top = previousRect ? previousRect.top : nextRect!.top;
