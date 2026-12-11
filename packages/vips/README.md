@@ -63,7 +63,7 @@ _Parameters_
 
 Applies a list of edits (flip, rotate, crop) to an image.
 
-Mirrors what `WP_REST_Attachments_Controller::edit_media_item()` does on the server: any pending EXIF orientation is applied first, so the edits run in the upright frame the user previewed, then the modifiers are applied in order. The full-size result keeps its metadata (EXIF, ICC profile) and, for UltraHDR JPEGs, its gain map, which is transformed in step with the base image.
+Mirrors what `WP_REST_Attachments_Controller::edit_media_item()` does on the server: any pending EXIF orientation is applied first, so the edits run in the upright frame the user previewed, then the modifiers are applied in order. The full-size result keeps its metadata (EXIF, ICC profile), except the now stale EXIF thumbnail, and, for UltraHDR JPEGs, its gain map, which is transformed in step with the base image.
 
 Only the first frame of an animated image is edited, as core's GD editor does.
 
@@ -209,7 +209,7 @@ _Parameters_
 
 Applies a list of edits (flip, rotate, crop) to an image.
 
-Mirrors what `WP_REST_Attachments_Controller::edit_media_item()` does on the server: any pending EXIF orientation is applied first, so the edits run in the upright frame the user previewed, then the modifiers are applied in order. The full-size result keeps its metadata (EXIF, ICC profile) and, for UltraHDR JPEGs, its gain map, which is transformed in step with the base image.
+Mirrors what `WP_REST_Attachments_Controller::edit_media_item()` does on the server: any pending EXIF orientation is applied first, so the edits run in the upright frame the user previewed, then the modifiers are applied in order. The full-size result keeps its metadata (EXIF, ICC profile), except the now stale EXIF thumbnail, and, for UltraHDR JPEGs, its gain map, which is transformed in step with the base image.
 
 Only the first frame of an animated image is edited, as core's GD editor does.
 

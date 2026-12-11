@@ -1384,7 +1384,7 @@ function getModifierOperation(
  * the server: any pending EXIF orientation is applied first, so the edits
  * run in the upright frame the user previewed, then the modifiers are
  * applied in order. The full-size result keeps its metadata (EXIF, ICC
- * profile) and, for UltraHDR JPEGs, its gain map, which is transformed in
+ * profile), except the now stale EXIF thumbnail, and, for UltraHDR JPEGs, its gain map, which is transformed in
  * step with the base image.
  *
  * Only the first frame of an animated image is edited, as core's GD
@@ -1448,6 +1448,11 @@ export async function editImage(
 		// through from the source. Otherwise a later consumer that
 		// auto-rotates from EXIF would apply the rotation a second time.
 		image.remove( 'orientation' );
+
+		// The embedded EXIF thumbnail still shows the unedited image,
+		// including anything a crop removed, so drop it. The rest of the
+		// EXIF, the ICC profile and any gain map are kept.
+		image.remove( 'jpeg-thumbnail-data' );
 
 		const saveOptions = buildSaveOptions( {
 			type,

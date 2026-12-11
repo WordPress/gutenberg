@@ -286,7 +286,10 @@ describe( 'editImage', () => {
 
 		// Upright frame is 50x100, so a 50% height crop is 50 pixels.
 		expect( mockState.calls ).toEqual( [ 'rot90', 'crop(0,0,50,50)' ] );
-		expect( mockState.removed ).toEqual( [ 'orientation' ] );
+		expect( mockState.removed ).toEqual( [
+			'orientation',
+			'jpeg-thumbnail-data',
+		] );
 	} );
 
 	it( 'transforms the gain map of an UltraHDR image in step with the base image', async () => {

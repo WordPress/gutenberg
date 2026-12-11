@@ -182,6 +182,37 @@ describe( 'editImage with real images', () => {
 		image.delete();
 	} );
 
+	it( 'drops the EXIF thumbnail, which still shows what a crop removed', async () => {
+		const source = vips.Image.newFromBuffer( redBlue ).copy();
+		source.setString( 'exif-ifd0-Artist', 'Photographer' );
+		source.setBlob(
+			'jpeg-thumbnail-data',
+			vips.Image.black( 16, 8 ).writeToBuffer( '.jpg' )
+		);
+		const withThumbnail = toArrayBuffer(
+			source.writeToBuffer( '.jpg', { keep: 'all' } ) as Uint8Array
+		);
+		source.delete();
+		const check = vips.Image.newFromBuffer( withThumbnail );
+		expect( check.getTypeof( 'jpeg-thumbnail-data' ) ).not.toBe( 0 );
+		check.delete();
+
+		const result = await editImage( 'item', withThumbnail, 'image/jpeg', [
+			{
+				type: 'crop',
+				args: { left: 0, top: 0, width: 50, height: 100 },
+			},
+		] );
+
+		const image = decode( result );
+		expect( image.getTypeof( 'jpeg-thumbnail-data' ) ).toBe( 0 );
+		// The rest of the EXIF is kept.
+		expect( image.getString( 'exif-ifd0-Artist' ) ).toContain(
+			'Photographer'
+		);
+		image.delete();
+	} );
+
 	it( 'keeps an UltraHDR gain map, transformed in step with the base image', async () => {
 		const source = vips.Image.newFromBuffer(
 			loadFixture( 'ultrahdr.jpg' )
