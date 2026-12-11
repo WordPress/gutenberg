@@ -44,7 +44,7 @@ export default function PostActions< Item = any >( {
 	postType?: string;
 	postId?: string | number;
 	onActionPerformed?: OnActionPerformed< Item >;
-	icon?: ComponentProps< typeof Button >[ 'icon' ];
+	icon?: ComponentProps< typeof WCButton >[ 'icon' ];
 	label?: string;
 	align?: 'start' | 'center' | 'end';
 	className?: string;
