@@ -1,10 +1,7 @@
-/* eslint-disable @wordpress/i18n-text-domain, @wordpress/i18n-translator-comments */
-
-/**
- * WordPress dependencies
- */
-import { __, _x, _n, _nx } from '@wordpress/i18n';
+/* eslint-disable @wordpress/i18n-plural-placeholder */
+import { describe, expect, test } from 'vitest';
 import { addFilter } from '@wordpress/hooks';
+import { __, _x, _n, _nx } from '@wordpress/i18n';
 
 describe( 'i18n filters', () => {
 	test( 'Default i18n functions call filters', () => {
@@ -43,4 +40,4 @@ describe( 'i18n filters', () => {
 	} );
 } );
 
-/* eslint-enable @wordpress/i18n-text-domain, @wordpress/i18n-translator-comments */
+/* eslint-enable @wordpress/i18n-plural-placeholder */

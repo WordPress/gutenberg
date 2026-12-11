@@ -8,7 +8,8 @@
 	"textdomain": "default",
 	"attributes": {
 		"url": {
-			"type": "string"
+			"type": "string",
+			"role": "content"
 		},
 		"useFeaturedImage": {
 			"type": "boolean",
@@ -49,12 +50,6 @@
 		"focalPoint": {
 			"type": "object"
 		},
-		"minHeight": {
-			"type": "number"
-		},
-		"minHeightUnit": {
-			"type": "string"
-		},
 		"gradient": {
 			"type": "string"
 		},
@@ -67,9 +62,6 @@
 		"isDark": {
 			"type": "boolean",
 			"default": true
-		},
-		"allowedBlocks": {
-			"type": "array"
 		},
 		"templateLock": {
 			"type": [ "string", "boolean" ],
@@ -87,10 +79,22 @@
 			"source": "attribute",
 			"selector": "video",
 			"attribute": "poster"
+		},
+		"allowedVideoProviders": {
+			"type": "array",
+			"default": [
+				"youtube",
+				"vimeo",
+				"videopress",
+				"animoto",
+				"tiktok",
+				"wordpress-tv"
+			]
 		}
 	},
 	"usesContext": [ "postId", "postType" ],
 	"supports": {
+		"__experimentalOnEnter": true,
 		"anchor": true,
 		"align": true,
 		"html": false,
@@ -119,12 +123,19 @@
 		"color": {
 			"heading": true,
 			"text": true,
+			"link": true,
+			"button": true,
 			"background": false,
 			"__experimentalSkipSerialization": [ "gradients" ],
 			"enableContrastChecker": false
 		},
 		"dimensions": {
-			"aspectRatio": true
+			"aspectRatio": true,
+			"minHeight": true,
+			"minWidth": true,
+			"__experimentalDefaultControls": {
+				"minHeight": true
+			}
 		},
 		"typography": {
 			"fontSize": true,
@@ -143,15 +154,17 @@
 			"allowJustification": false
 		},
 		"interactivity": {
-			"clientNavigation": true
+			"clientNavigation": true,
+			"interactive": true
 		},
 		"filter": {
 			"duotone": true
-		}
+		},
+		"allowedBlocks": true
 	},
 	"selectors": {
 		"filter": {
-			"duotone": ".wp-block-cover > .wp-block-cover__image-background, .wp-block-cover > .wp-block-cover__video-background"
+			"duotone": ".wp-block-cover > .wp-block-cover__image-background, .wp-block-cover > picture > .wp-block-cover__image-background, .wp-block-cover > .wp-block-cover__video-background"
 		}
 	},
 	"editorStyle": "wp-block-cover-editor",

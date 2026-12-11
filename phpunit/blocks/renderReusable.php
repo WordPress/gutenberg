@@ -47,7 +47,7 @@ class Test_Blocks_RenderReusable extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @see https://github.com/WordPress/gutenberg/issues/70391
+	 * @link https://github.com/WordPress/gutenberg/issues/70391
 	 */
 	public function test_render_respects_custom_context() {
 		$synced_pattern_block_instance = new WP_Block(
@@ -63,6 +63,6 @@ class Test_Blocks_RenderReusable extends WP_UnitTestCase {
 		);
 
 		$output = $synced_pattern_block_instance->render();
-		$this->assertSame( '<p>Custom content set from block context</p>', $output );
+		$this->assertSame( '<p class="wp-block-paragraph">Custom content set from block context</p>', $output );
 	}
 }
