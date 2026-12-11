@@ -136,11 +136,15 @@ export function useUploadMediaFromBlobURL(
 		}
 
 		const { url, allowedTypes } = args;
-		const { mediaUpload } = getSettings() as {
+		const { mediaUpload, isPreviewMode } = getSettings() as {
 			mediaUpload?: MediaUploadFunction;
+			isPreviewMode?: boolean;
 		};
 
-		if ( ! mediaUpload ) {
+		// A preview, such as the other posts of a Post Template, renders a
+		// copy of the block that only displays it. Leave the upload to the
+		// editable block, or the same file is uploaded once for each copy.
+		if ( ! mediaUpload || isPreviewMode ) {
 			return;
 		}
 
