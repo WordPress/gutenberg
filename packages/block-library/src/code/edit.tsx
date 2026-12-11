@@ -24,6 +24,7 @@ export default function CodeEdit( {
 				placeholder={ __( 'Write code…' ) }
 				aria-label={ __( 'Code' ) }
 				preserveWhiteSpace
+				allowedFormats={ [] }
 				__unstablePastePlainText
 				__unstableOnSplitAtDoubleLineEnd={
 					insertBlocksAfter
