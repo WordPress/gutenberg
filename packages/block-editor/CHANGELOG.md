@@ -15,6 +15,7 @@
 
 ### Bug Fixes
 
+-   Distraction free: Hide the inserter beside a selected empty paragraph when `isDistractionFree` is on ([#86473](https://github.com/WordPress/gutenberg/pull/86473)).
 -   Block List: Clear the queue of block visibility reports after each update, so it no longer grows and slows each update down for the whole editing session, or replays old reports over a value set directly with `setBlockVisibility` ([#88355](https://github.com/WordPress/gutenberg/pull/88355)).
 -   Inserter: Pass `undefined` instead of an empty array to `onSelectOrClose` when `QuickInserter` selects no blocks ([#88299](https://github.com/WordPress/gutenberg/pull/88299)).
 -   Inserter: The pattern category panel slides out from behind the inserter, instead of over the category list or, in right-to-left languages, from its outer edge ([#87914](https://github.com/WordPress/gutenberg/pull/87914)).
@@ -31,6 +32,7 @@
 -   Typography panel: Changing the font family no longer saves the inherited font weight and style ([#88224](https://github.com/WordPress/gutenberg/pull/88224)).
 -   Manage allowed blocks modal: Keep the focused block visible below the sticky category title and above the actions. In a short window, the actions scroll with the list instead ([#88318](https://github.com/WordPress/gutenberg/pull/88318)).
 -   Layout: Avoid throwing when updating nested block settings or reading available alignments for an unknown layout type ([#88263](https://github.com/WordPress/gutenberg/pull/88263)).
+-   Inserter: Guard missing `onClose` and empty blocks tab focus in `InserterMenu`, preventing throws such as in the Customizer widget inserter when inserting on small screens or closing the inserter ([#88345](https://github.com/WordPress/gutenberg/pull/88345)).
 -   Media inserter: Upload external audio and video items using `src` instead of reading `undefined` `url`, and avoid throwing when an upload error calls `onFileChange( [] )` before `onError` ([#88343](https://github.com/WordPress/gutenberg/pull/88343)).
 
 ### Internal

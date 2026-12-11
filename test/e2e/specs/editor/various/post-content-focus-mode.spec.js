@@ -24,6 +24,7 @@ test.describe( 'Post Content focus mode', () => {
 		await requestUtils.resetPreferences();
 		await requestUtils.deleteAllPosts();
 		await requestUtils.deleteAllBlocks();
+		await requestUtils.deleteAllTemplates( 'wp_template_part' );
 	} );
 
 	test( 'inserts blocks into Post Content from different selection states', async ( {
@@ -782,6 +783,65 @@ test.describe( 'Post Content focus mode', () => {
 				await page.evaluate( () => window.__selectionsInNestedInstance )
 			).toEqual( [] );
 		} );
+	} );
+
+	test( 'preserves post URL when editing a template part in focus mode and reloading', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Post content before template part edit' },
+		} );
+		await editor.saveDraft();
+
+		const postUrl = page.url();
+		expect( postUrl ).toMatch( /post=\d+/ );
+
+		await postContentFocusMode.enableShowTemplate();
+
+		const headerTemplatePart = editor.canvas.getByRole( 'document', {
+			name: 'Block: header',
+		} );
+		await editor.selectBlocks( headerTemplatePart );
+		await editor.clickBlockToolbarButton( 'Edit original' );
+
+		await expect(
+			page
+				.getByRole( 'region', { name: 'Editor top bar' } )
+				.getByRole( 'button', { name: 'Back', exact: true } )
+		).toBeVisible();
+
+		// Edit and save the template part so it gets a database wp_id.
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Edited header' },
+		} );
+		await page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: 'Save', exact: true } )
+			.click();
+		await expect
+			.poll( () =>
+				page.evaluate(
+					() =>
+						window.wp.data.select( 'core/editor' ).getCurrentPost()
+							?.wp_id
+				)
+			)
+			.toBeTruthy();
+
+		expect( page.url() ).toBe( postUrl );
+
+		await page.reload();
+		await postContentFocusMode.waitForPostContentVisible();
+		await expect(
+			editor.canvas.getByText( 'Post content before template part edit' )
+		).toBeVisible();
+		expect( page.url() ).toBe( postUrl );
 	} );
 } );
 
