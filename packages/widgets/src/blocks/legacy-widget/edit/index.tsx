@@ -10,12 +10,12 @@ import {
 	FlexBlock,
 	Spinner as WCSpinner,
 	Placeholder,
-	__experimentalText as Text,
 } from '@wordpress/components';
 import { brush as brushIcon } from '@wordpress/icons';
 import { __ } from '@wordpress/i18n';
 import { useState, useCallback } from '@wordpress/element';
 import { useEntityRecord } from '@wordpress/core-data';
+import { Spinner, Stack, Text } from '@wordpress/ui';
 import type { BlockEditProps } from '@wordpress/blocks';
 import type { LegacyWidgetAttributes } from '../types';
 import WidgetTypeSelector from './widget-type-selector';
@@ -177,13 +177,10 @@ function NotEmpty( {
 				<>
 					{ hasPreview === null && mode === 'preview' && (
 						<Placeholder>
-							<WCSpinner />
-							<Text
-								variant="muted"
-								className="wp-block-legacy-widget__preview-loading"
-							>
-								{ __( 'Loading preview…' ) }
-							</Text>
+							<Stack align="center" gap="sm">
+								<Spinner />
+								<Text>{ __( 'Loading preview…' ) }</Text>
+							</Stack>
 						</Placeholder>
 					) }
 					{ hasPreview === true && (
