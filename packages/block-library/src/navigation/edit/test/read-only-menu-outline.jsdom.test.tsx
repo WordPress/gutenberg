@@ -10,10 +10,11 @@ const pageList = `<ul class="wp-block-page-list"><li class="wp-block-pages-list_
 describe( 'getMenuOutline', () => {
 	it( 'returns the items of the menu, with submenu items nested', () => {
 		expect( getMenuOutline( navigationLinks ) ).toEqual( [
-			{ label: 'Home', children: [] },
+			{ label: 'Home', url: '/', children: [] },
 			{
 				label: 'About',
-				children: [ { label: 'Team', children: [] } ],
+				url: '/about',
+				children: [ { label: 'Team', url: '/team', children: [] } ],
 			},
 		] );
 	} );
@@ -22,7 +23,8 @@ describe( 'getMenuOutline', () => {
 		expect( getMenuOutline( pageList ) ).toEqual( [
 			{
 				label: 'Services',
-				children: [ { label: 'Design', children: [] } ],
+				url: '/services',
+				children: [ { label: 'Design', url: '/design', children: [] } ],
 			},
 		] );
 	} );
@@ -33,7 +35,9 @@ describe( 'getMenuOutline', () => {
 		expect( getMenuOutline( html ) ).toEqual( [
 			{
 				label: 'More',
-				children: [ { label: 'Contact', children: [] } ],
+				children: [
+					{ label: 'Contact', url: '/contact', children: [] },
+				],
 			},
 		] );
 	} );
@@ -42,7 +46,7 @@ describe( 'getMenuOutline', () => {
 		const html = `<p class="wp-block-site-title"><a href="/">My Site</a></p><form role="search" class="wp-block-search"><label for="s">Search</label><input id="s" type="search" /><button type="submit">Search</button></form>`;
 
 		expect( getMenuOutline( html ) ).toEqual( [
-			{ label: 'My Site', children: [] },
+			{ label: 'My Site', url: '/', children: [] },
 			{ label: 'Search', children: [] },
 		] );
 	} );
@@ -75,6 +79,15 @@ describe( 'ReadOnlyMenuOutline', () => {
 			within( submenu ).queryByText( 'Home' )
 		).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'shows where each menu item links to', () => {
+		render(
+			<ReadOnlyMenuOutline content={ navigationLinks } menuTitle="Main" />
+		);
+
+		expect( screen.getByText( '/about' ) ).toBeVisible();
+		expect( screen.getByText( '/team' ) ).toBeVisible();
 	} );
 
 	it( 'renders nothing for an empty menu', () => {

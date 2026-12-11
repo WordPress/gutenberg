@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useServerSideRender } from '@wordpress/server-side-render';
 import ReadOnlyNavigationInnerBlocks, {
 	getMenuItemsHtml,
@@ -11,7 +12,7 @@ vi.mock( import( '@wordpress/server-side-render' ), () => ( {
 
 const mockUseServerSideRender = vi.mocked( useServerSideRender );
 
-const renderedNavigation = `<nav class="wp-block-navigation" aria-label="Main"><ul class="wp-block-navigation__container"><li class="wp-block-navigation-item"><a href="/">Home</a></li><li class="wp-block-navigation-item"><a href="/about">About</a></li></ul><form role="search" class="wp-block-search"><label for="s">Search</label><input id="s" type="search" /></form></nav>`;
+const renderedNavigation = `<nav class="wp-block-navigation" aria-label="Main"><ul class="wp-block-navigation__container"><li class="wp-block-navigation-item"><a href="/">Home</a></li><li class="wp-block-navigation-item has-child"><a href="/about">About</a><button aria-label="About submenu" class="wp-block-navigation-submenu__toggle" aria-expanded="false"></button><ul class="wp-block-navigation__submenu-container"><li class="wp-block-navigation-item"><a href="/about/team">Team</a></li></ul></li></ul><form role="search" class="wp-block-search"><label for="s">Search</label><input id="s" type="search" /></form></nav>`;
 
 describe( 'getMenuItemsHtml', () => {
 	it( 'returns the content of the nav element', () => {
@@ -50,8 +51,8 @@ describe( 'ReadOnlyNavigationInnerBlocks', () => {
 			attributes: { ref: 1, overlayMenu: 'never' },
 		} );
 		expect( screen.queryByRole( 'navigation' ) ).not.toBeInTheDocument();
-		const list = screen.getByRole( 'list' );
-		expect( within( list ).getAllByRole( 'listitem' ) ).toHaveLength( 2 );
+		const [ list ] = screen.getAllByRole( 'list' );
+		expect( within( list ).getAllByRole( 'listitem' ) ).toHaveLength( 3 );
 		expect( screen.getByRole( 'search' ) ).toBeInTheDocument();
 	} );
 
@@ -68,7 +69,7 @@ describe( 'ReadOnlyNavigationInnerBlocks', () => {
 		).not.toHaveAttribute( 'onclick' );
 	} );
 
-	it( 'makes links and form fields inert', async () => {
+	it( 'keeps the menu available to assistive technology', () => {
 		mockUseServerSideRender.mockReturnValue( {
 			status: 'success',
 			content: renderedNavigation,
@@ -76,12 +77,88 @@ describe( 'ReadOnlyNavigationInnerBlocks', () => {
 
 		render( <ReadOnlyNavigationInnerBlocks attributes={ { ref: 1 } } /> );
 
-		// Inert applies to the top-level elements, and so to every link
-		// and form field inside them.
-		await waitFor( () => {
-			expect( screen.getByRole( 'list' ) ).toHaveAttribute( 'inert' );
+		screen
+			.getAllByRole( 'list' )
+			.forEach( ( list ) =>
+				expect( list ).not.toHaveAttribute( 'inert' )
+			);
+		expect( screen.getByRole( 'search' ) ).not.toHaveAttribute( 'inert' );
+		// Closed submenus are hidden with CSS, which jsdom doesn't load, so
+		// this checks that nothing else hides them.
+		expect( screen.getByRole( 'link', { name: 'Team' } ) ).toBeVisible();
+	} );
+
+	it( 'shows where each link goes, but marks it as unavailable', () => {
+		mockUseServerSideRender.mockReturnValue( {
+			status: 'success',
+			content: renderedNavigation,
 		} );
-		expect( screen.getByRole( 'search' ) ).toHaveAttribute( 'inert' );
+
+		render( <ReadOnlyNavigationInnerBlocks attributes={ { ref: 1 } } /> );
+
+		const link = screen.getByRole( 'link', { name: 'About' } );
+		expect( link ).toHaveAttribute( 'href', '/about' );
+		expect( link ).toHaveAccessibleDescription( '/about' );
+		expect( link ).toHaveAttribute( 'aria-disabled', 'true' );
+		expect( link ).toHaveAttribute( 'tabindex', '-1' );
+	} );
+
+	it( 'disables buttons and form fields', () => {
+		mockUseServerSideRender.mockReturnValue( {
+			status: 'success',
+			content: renderedNavigation,
+		} );
+
+		render( <ReadOnlyNavigationInnerBlocks attributes={ { ref: 1 } } /> );
+
+		expect(
+			screen.getByRole( 'button', { name: 'About submenu' } )
+		).toBeDisabled();
+		expect( screen.getByRole( 'searchbox' ) ).toBeDisabled();
+	} );
+
+	it( 'leaves the menu out of the tab order', async () => {
+		const user = userEvent.setup();
+		mockUseServerSideRender.mockReturnValue( {
+			status: 'success',
+			content: renderedNavigation,
+		} );
+
+		render(
+			<>
+				<button>Before</button>
+				<ReadOnlyNavigationInnerBlocks attributes={ { ref: 1 } } />
+				<button>After</button>
+			</>
+		);
+
+		await user.click( screen.getByRole( 'button', { name: 'Before' } ) );
+		await user.tab();
+
+		expect( screen.getByRole( 'button', { name: 'After' } ) ).toHaveFocus();
+	} );
+
+	it( 'stops links from navigating, but lets the block be selected', () => {
+		const onClick = vi.fn();
+		mockUseServerSideRender.mockReturnValue( {
+			status: 'success',
+			content: renderedNavigation,
+		} );
+
+		render(
+			<div onClick={ onClick } role="presentation">
+				<ReadOnlyNavigationInnerBlocks attributes={ { ref: 1 } } />
+			</div>
+		);
+
+		// `fireEvent` returns `false` when the default action was prevented.
+		expect(
+			fireEvent.click( screen.getByRole( 'link', { name: 'Home' } ) )
+		).toBe( false );
+		expect( onClick ).toHaveBeenCalledTimes( 1 );
+		expect( fireEvent.submit( screen.getByRole( 'search' ) ) ).toBe(
+			false
+		);
 	} );
 
 	it( 'keeps the last preview while a new one loads', () => {
