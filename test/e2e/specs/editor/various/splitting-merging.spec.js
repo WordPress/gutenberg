@@ -381,6 +381,52 @@ test.describe( 'splitting and merging blocks (@firefox, @webkit)', () => {
 		] );
 	} );
 
+	test( 'should not remove a table on forward delete at the end of a group', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/group',
+			innerBlocks: [
+				{ name: 'core/paragraph', attributes: { content: 'Group' } },
+			],
+		} );
+		await editor.insertBlock( {
+			name: 'core/table',
+			attributes: {
+				body: [
+					{
+						cells: [
+							{ content: 'Monday', tag: 'td' },
+							{ content: '9-17', tag: 'td' },
+						],
+					},
+				],
+			},
+		} );
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.focus();
+		await page.keyboard.press( 'End' );
+		await page.keyboard.press( 'Delete' );
+
+		// The table keeps its content in its rows, not in content
+		// attributes, so it must not be treated as an empty block.
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/group',
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Group' },
+					},
+				],
+			},
+			{ name: 'core/table' },
+		] );
+	} );
+
 	test( 'should remove empty paragraph block on backspace', async ( {
 		editor,
 		page,
