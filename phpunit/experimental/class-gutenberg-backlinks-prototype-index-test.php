@@ -242,6 +242,23 @@ class Gutenberg_Backlinks_Prototype_Index_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Linking post', $html );
 	}
 
+	public function test_untitled_sources_show_their_opening_words_in_the_loop_only() {
+		$markup = '<!-- wp:query {"query":{"perPage":5,"postType":"post","inherit":false,"linksToCurrent":true}} --><div class="wp-block-query"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->';
+		$note   = $this->linking_post(
+			array(
+				'post_title'   => '',
+				'post_content' => '<!-- wp:paragraph --><p>One two three four five six seven eight nine ten, and <a href="' . get_permalink( self::$target_id ) . '">the target</a>.</p><!-- /wp:paragraph -->',
+			)
+		);
+
+		$this->go_to( get_permalink( self::$target_id ) );
+		$html = do_blocks( $markup );
+		$this->assertStringContainsString( 'One two three four five six…', $html );
+
+		// Outside the loop, the post is still untitled.
+		$this->assertSame( '', get_the_title( $note ) );
+	}
+
 	public function test_rest_backlinks_to_parameter_narrows_the_collection() {
 		$source = self::factory()->post->create(
 			array(

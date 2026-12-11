@@ -166,18 +166,18 @@ function gutenberg_register_backlinks_block_patterns() {
 	register_block_pattern(
 		'core/backlinks-inline',
 		array(
-			'title'       => __( 'Mentioned in: one line', 'gutenberg' ),
-			'description' => _x( 'The titles of posts that link here, side by side on a wrapping line. Fits under a post byline. Untitled posts are skipped.', 'Block pattern description', 'gutenberg' ),
-			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 8 ) . ',"metadata":{"name":"' . $mentioned_in . '"},"style":{"spacing":{"blockGap":"var:preset|spacing|20"}},"fontSize":"small"} -->
-<div class="wp-block-query has-small-font-size"><!-- wp:group {"style":{"spacing":{"blockGap":"var:preset|spacing|20"}},"layout":{"type":"flex","flexWrap":"nowrap","verticalAlignment":"top"}} -->
-<div class="wp-block-group"><!-- wp:paragraph {"style":{"layout":{"selfStretch":"fixedNoShrink","flexSize":"max-content"}}} -->
-<p>' . $mentioned_in . ':</p>
+			'title'       => __( 'Mentioned in: links in a row', 'gutenberg' ),
+			'description' => _x( 'The posts that link here as small outlined links in a wrapping row. Fits under a post byline.', 'Block pattern description', 'gutenberg' ),
+			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 8 ) . ',"metadata":{"name":"' . $mentioned_in . '"},"style":{"spacing":{"margin":{"top":"var:preset|spacing|50"},"blockGap":"var:preset|spacing|20"}}} -->
+<div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--50)"><!-- wp:paragraph {"fontSize":"small"} -->
+<p class="has-small-font-size">' . $mentioned_in . '</p>
 <!-- /wp:paragraph -->
 
-<!-- wp:post-template {"layout":{"type":"flex","flexWrap":"wrap","verticalAlignment":"center"},"style":{"spacing":{"blockGap":"var:preset|spacing|20"},"layout":{"selfStretch":"fill","flexSize":null}}} -->
-<!-- wp:post-title {"level":0,"isLink":true,"fontSize":"small"} /-->
+<!-- wp:post-template {"style":{"spacing":{"blockGap":"var:preset|spacing|20"}},"layout":{"type":"flex","flexWrap":"wrap","verticalAlignment":"center"}} -->
+<!-- wp:group {"style":{"border":{"width":"1px","style":"solid","radius":"100px"},"spacing":{"padding":{"top":"var:preset|spacing|10","bottom":"var:preset|spacing|10","left":"var:preset|spacing|30","right":"var:preset|spacing|30"}}},"layout":{"type":"constrained"}} -->
+<div class="wp-block-group" style="border-style:solid;border-width:1px;border-radius:100px;padding-top:var(--wp--preset--spacing--10);padding-right:var(--wp--preset--spacing--30);padding-bottom:var(--wp--preset--spacing--10);padding-left:var(--wp--preset--spacing--30)"><!-- wp:post-title {"level":0,"isLink":true,"fontSize":"small"} /--></div>
+<!-- /wp:group -->
 <!-- /wp:post-template --></div>
-<!-- /wp:group --></div>
 <!-- /wp:query -->',
 			'categories'  => array( 'query' ),
 			'blockTypes'  => array( 'core/query' ),

@@ -127,3 +127,63 @@ function gutenberg_backlinks_rest_query( $args, $request ) {
 	}
 	return Gutenberg_Backlinks_Prototype_Index::narrow_query_to_sources( $args, (int) $request['backlinks_to'] );
 }
+
+/**
+ * Gives untitled posts a readable title inside a "Links to this post" Query Loop.
+ *
+ * Short notes often have no title, and the Post Title block prints nothing for
+ * them, which leaves a gap in title-led layouts. While one of these loops
+ * renders, an untitled post shows the opening words of its content instead, or
+ * its date when it has no text. Everywhere else, titles are left alone.
+ *
+ * @param string|null $pre_render   Content to short-circuit rendering with.
+ * @param array       $parsed_block The block being rendered.
+ * @return string|null
+ */
+function gutenberg_backlinks_start_title_fallback( $pre_render, $parsed_block ) {
+	if ( null === $pre_render && 'core/query' === $parsed_block['blockName'] && gutenberg_backlinks_query_links_to_current( isset( $parsed_block['attrs']['query'] ) ? $parsed_block['attrs']['query'] : array() ) ) {
+		add_filter( 'the_title', 'gutenberg_backlinks_untitled_fallback', 10, 2 );
+	}
+	return $pre_render;
+}
+// After the empty-state check, so a skipped loop never adds the filter.
+add_filter( 'pre_render_block', 'gutenberg_backlinks_start_title_fallback', 30, 2 );
+
+/**
+ * Returns a stand-in title for a post that has none.
+ *
+ * @param string $title   The post title.
+ * @param int    $post_id The post ID.
+ * @return string
+ */
+function gutenberg_backlinks_untitled_fallback( $title, $post_id = 0 ) {
+	if ( '' !== trim( (string) $title ) || ! $post_id ) {
+		return $title;
+	}
+
+	$post = get_post( $post_id );
+	if ( ! $post ) {
+		return $title;
+	}
+
+	$text = trim( wp_strip_all_tags( excerpt_remove_blocks( strip_shortcodes( $post->post_content ) ) ) );
+	if ( '' !== $text ) {
+		/* translators: Ending for an untitled post's opening words when they're cut short. */
+		return esc_html( wp_trim_words( $text, 6, _x( '…', 'untitled post opening words', 'gutenberg' ) ) );
+	}
+
+	/* translators: %s: The post's date. */
+	return esc_html( sprintf( __( 'Note from %s', 'gutenberg' ), get_the_date( '', $post ) ) );
+}
+
+/**
+ * Removes the stand-in title filter once a Query Loop has rendered.
+ *
+ * @param string $content The rendered block.
+ * @return string
+ */
+function gutenberg_backlinks_stop_title_fallback( $content ) {
+	remove_filter( 'the_title', 'gutenberg_backlinks_untitled_fallback', 10 );
+	return $content;
+}
+add_filter( 'render_block_core/query', 'gutenberg_backlinks_stop_title_fallback' );
