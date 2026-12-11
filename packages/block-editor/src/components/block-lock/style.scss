@@ -29,7 +29,7 @@
 	padding: $grid-unit-15 0;
 
 	.components-checkbox-control__label {
-		font-weight: 600;
+		font-weight: var(--wpds-typography-font-weight-emphasis);
 	}
 }
 
@@ -44,12 +44,12 @@
 	.block-editor-block-lock-modal__lock-icon {
 		flex-shrink: 0;
 		margin-right: $grid-unit-15;
-		fill: $gray-900;
+		color: $gray-900;
 	}
 
 	&:hover {
 		background-color: $gray-100;
-		border-radius: $radius-small;
+		border-radius: var(--wpds-border-radius-sm);
 	}
 }
 
@@ -75,7 +75,6 @@
 
 .show-icon-labels {
 	.block-editor-block-toolbar__block-controls .block-editor-block-lock-toolbar {
-		border-left: 1px solid $gray-900;
 		margin-left: $grid-unit-15 * 0.5 !important;
 		margin-right: -$grid-unit-15 * 0.5;
 	}

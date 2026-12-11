@@ -1,7 +1,7 @@
 const { hasTruthyJsxAttribute } = require( '../utils' );
 
 /**
- * Enforces that specific components from @wordpress/components include the
+ * Enforces that specific components from `@wordpress/components` include the
  * `__next40pxDefaultSize` prop.
  *
  * @type {import('eslint').Rule.RuleModule}
@@ -15,7 +15,6 @@ const COMPONENTS_REQUIRING_40PX = new Set( [
 	'Button',
 	'ClipboardButton',
 	'IconButton',
-	'InputControl',
 ] );
 
 module.exports = {

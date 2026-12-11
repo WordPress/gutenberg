@@ -43,6 +43,10 @@
 			"selector": "figcaption",
 			"role": "content"
 		},
+		"captionPosition": {
+			"type": "string",
+			"enum": [ "overlay", "outside" ]
+		},
 		"lightbox": {
 			"type": "object",
 			"enabled": {
@@ -128,6 +132,7 @@
 		"__experimentalBorder": {
 			"color": true,
 			"radius": true,
+			"style": true,
 			"width": true,
 			"__experimentalSkipSerialization": true,
 			"__experimentalDefaultControls": {
@@ -138,10 +143,16 @@
 		},
 		"shadow": {
 			"__experimentalSkipSerialization": true
+		},
+		"transform": {
+			"rotate": true,
+			"translate": true,
+			"scale": true,
+			"fitContent": true
 		}
 	},
 	"selectors": {
-		"dimensions": ".wp-block-image img",
+		"dimensions": ".wp-block-image img, .wp-block-image .components-placeholder",
 		"border": ".wp-block-image img, .wp-block-image .wp-block-image__crop-area, .wp-block-image .components-placeholder",
 		"shadow": ".wp-block-image img, .wp-block-image .wp-block-image__crop-area, .wp-block-image .components-placeholder",
 		"filter": {

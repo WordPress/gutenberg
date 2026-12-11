@@ -1,6 +1,3 @@
-/**
- * WordPress dependencies
- */
 import { useState, useMemo, useEffect } from '@wordpress/element';
 import {
 	trash,
@@ -15,12 +12,11 @@ import {
 	pin,
 	link,
 } from '@wordpress/icons';
-import { Button, __experimentalText as WCText } from '@wordpress/components';
+import {
+	Button as WCButton,
+	__experimentalText as WCText,
+} from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
-
-/**
- * Internal dependencies
- */
 import DataViews from '../index';
 import { LAYOUT_ACTIVITY } from '../../constants';
 import filterSortAndPaginate from '../../utils/filter-sort-and-paginate';
@@ -516,7 +512,7 @@ export const orderEventFields: Field< OrderEvent >[] = [
 export const orderEventActions: Action< OrderEvent >[] = [
 	{
 		id: 'view-note',
-		label: 'View Item',
+		label: 'View',
 		isPrimary: true,
 		icon: link,
 		isEligible: ( item ) => item.type === 'note',
@@ -530,8 +526,7 @@ export const orderEventActions: Action< OrderEvent >[] = [
 	},
 	{
 		id: 'delete-note',
-		label: 'Delete Note',
-		isPrimary: false,
+		label: 'Delete',
 		icon: trash,
 		isEligible: ( item ) => item.type === 'note',
 		modalHeader: ( items ) =>
@@ -557,20 +552,20 @@ export const orderEventActions: Action< OrderEvent >[] = [
 				<Stack direction="column" gap="xl">
 					<WCText>{ label }</WCText>
 					<Stack direction="row" gap="sm" justify="right">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ closeModal }
 						>
 							Cancel
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							onClick={ onSubmit }
 						>
 							Delete
-						</Button>
+						</WCButton>
 					</Stack>
 				</Stack>
 			);
@@ -615,7 +610,7 @@ const LayoutActivityComponent = ( {
 					field: 'date',
 					direction: 'asc',
 					showLabel: groupByLabel,
-			  }
+				}
 			: undefined,
 	} );
 	useEffect( () => {
@@ -627,7 +622,7 @@ const LayoutActivityComponent = ( {
 							field: 'date',
 							direction: 'asc',
 							showLabel: groupByLabel,
-					  }
+						}
 					: undefined,
 				showMedia,
 			};

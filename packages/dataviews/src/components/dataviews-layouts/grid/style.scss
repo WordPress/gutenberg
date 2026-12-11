@@ -1,8 +1,12 @@
+@use "@wordpress/base-styles/mixins" as *;
 @use "../utils/grid-items.scss" as *;
 @use "../../../dataviews/style" as *;
 
 .dataviews-view-grid {
-	padding: 0 var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-2xl);
+	// Room above the first row for the selection background of its cards and
+	// the focus ring around it, which the scroll container would clip
+	// otherwise.
+	padding: calc(var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus)) var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-2xl);
 	display: flex;
 	flex-direction: column;
 	gap: var(--wpds-dimension-gap-xl);
@@ -32,26 +36,6 @@
 	.dataviews-view-grid__row {
 		display: grid;
 		gap: var(--wpds-dimension-gap-xl);
-
-		.dataviews-view-grid__row__gridcell {
-			border-radius: var(--wpds-border-radius-md);
-			position: relative;
-
-			&[data-focus-visible]::after {
-				content: "";
-				position: absolute;
-				top: 0;
-				left: 0;
-				width: 100%;
-				height: 100%;
-				box-shadow: inset 0 0 0 var(--wp-admin-border-width-focus) var(--wpds-color-stroke-focus);
-				border-radius: var(--wpds-border-radius-md);
-				pointer-events: none;
-
-				// Windows High Contrast mode will show this outline, but not the box-shadow.
-				outline: 2px solid transparent;
-			}
-		}
 	}
 }
 
@@ -59,13 +43,59 @@
 .dataviews-view-grid-infinite-scroll {
 
 	.dataviews-view-grid__card {
+		// How far the selection background reaches past the card. It keeps the
+		// content in place, and leaves a gap between selected neighbors.
+		--dataviews-view-grid-card-selection-outset: var(--wpds-dimension-padding-sm);
 		height: 100%;
 		justify-content: flex-start;
 		position: relative;
 		isolation: isolate;
+		// Keep the selection background and the focus ring in view when
+		// keyboard navigation scrolls the card into view, below the sticky
+		// bulk toolbar when there is one.
+		scroll-margin-block: calc(var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus));
+		scroll-margin-top: calc(var(--dataviews-view-grid-sticky-offset, 0px) + var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus));
+		border-radius: var(--wpds-border-radius-md);
+
+		// The outline replaces the browser's default focus ring. Cards in the
+		// infinite-scroll feed don't get `data-focus-visible`.
+		&:is([data-focus-visible], :focus-visible) {
+			@include outset-ring__focus();
+		}
+
+		// Draw the focus ring one focus width past the selection background,
+		// and one `xs` width past the forced-colors selection outline, which
+		// the compact background is too narrow to contain.
+		&.is-selected:is([data-focus-visible], :focus-visible) {
+			outline-offset: max(var(--dataviews-view-grid-card-selection-outset) + var(--wpds-border-width-focus), 2 * var(--wpds-border-width-focus) + 3 * var(--wpds-border-width-xs));
+		}
+
+		// Show selection as a background behind the whole card, like a
+		// selected table row. The checkbox carries the contrast.
+		&::before {
+			content: "";
+			position: absolute;
+			inset: calc(-1 * var(--dataviews-view-grid-card-selection-outset));
+			z-index: -1;
+			// Concentric with the rounded corners of the preview, and square
+			// when they are: the `min()` drops the outset for a zero radius.
+			border-radius: calc(var(--wpds-border-radius-md) + min(1000 * var(--wpds-border-radius-md), var(--dataviews-view-grid-card-selection-outset)));
+			// A modifier click on the card selects it, so a click on the edge
+			// of its selection background does too.
+		}
+
+		&.is-selected::before {
+			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
+			// Forced colors drop the background but draw the transparent
+			// outline as a ring. It sits one `xs` width past the focus ring of
+			// the preview, and the card's focus ring sits past it.
+			outline: var(--wpds-border-width-xs) solid transparent;
+			outline-offset: calc(2 * var(--wpds-border-width-focus) + var(--wpds-border-width-xs) - var(--dataviews-view-grid-card-selection-outset));
+		}
 
 		.dataviews-view-grid__title-actions {
-			padding: var(--wpds-dimension-padding-sm) 0 var(--wpds-dimension-padding-xs);
+			// The stack gap spaces the title from the content below it.
+			padding-top: var(--wpds-dimension-padding-sm);
 		}
 
 		.dataviews-view-grid__title-field {
@@ -74,30 +104,45 @@
 			align-content: center;
 			text-align: start;
 
+			&:not(.dataviews-title-field--clickable) {
+				@include dataviews-focus-ring-room;
+			}
+
 			&--clickable {
 				width: fit-content;
 			}
 		}
 
 
+		// Strengthen the text on the selection background, as a selected table
+		// row does, with the active pair of each foreground token. Weak text
+		// falls below 4.5:1 there. As in the table, a field whose render sets
+		// its own color keeps it.
 		&.is-selected {
-			.dataviews-view-grid__fields .dataviews-view-grid__field .dataviews-view-grid__field-value {
-				color: var(--wpds-color-foreground-content-neutral);
+			color: var(--wpds-color-foreground-interactive-neutral-active);
+
+			.dataviews-view-grid__fields .dataviews-view-grid__field .dataviews-view-grid__field-name {
+				color: var(--wpds-color-foreground-interactive-neutral-weak-active);
 			}
 		}
-		&.is-selected .dataviews-view-grid__media::after {
-			box-shadow:
-				inset 0 0 0 var(--wpds-border-width-xs) var(--wpds-color-stroke-interactive-brand),
-				inset 0 0 0 var(--wpds-border-width-sm) var(--wpds-color-background-surface-neutral-strong);
-		}
-		.dataviews-view-grid__media:focus::after {
-			box-shadow: inset 0 0 0 var(--wp-admin-border-width-focus) var(--wpds-color-stroke-focus);
+		.dataviews-view-grid__media:focus {
+			@include outset-ring__focus();
+			// Defend against the focus ring from WordPress common.css on `a:focus`,
+			// for links rendered by `renderItemLink`.
+			box-shadow: none;
 		}
 	}
 
+	&.has-compact-density .dataviews-view-grid__card {
+		--dataviews-view-grid-card-selection-outset: var(--wpds-dimension-padding-xs);
+	}
+
 	.dataviews-view-grid__media {
+		// Keep the selection background in view when focus scrolls the preview
+		// into view. It reaches past the focus ring of the preview.
+		scroll-margin-block: var(--wpds-dimension-padding-sm);
 		width: 100%;
-		aspect-ratio: 1/1;
+		aspect-ratio: var(--wp-dataviews-media-aspect-ratio, 1/1);
 		background-color: var(--wpds-color-background-surface-neutral-strong);
 		border-radius: var(--wpds-border-radius-md);
 		overflow: hidden;
@@ -117,7 +162,7 @@
 			content: "";
 			position: absolute;
 			top: 0;
-			left: 0;
+			inset-inline-start: 0;
 			width: 100%;
 			height: 100%;
 			box-shadow: inset 0 0 0 var(--wpds-border-width-xs) rgba(0, 0, 0, 0.1);
@@ -135,13 +180,26 @@
 		}
 	}
 
+	// Fitting the whole media inside the box letterboxes it, so the box needs
+	// a background of its own for the item to still read as a unit. Only
+	// applied to `contain`: under `cover` the media covers the box, and a grey
+	// would only show through transparent images and while previews load.
+	&.has-media-fit-contain .dataviews-view-grid__media {
+		background-color: var(--wpds-color-background-surface-neutral);
+
+		img {
+			object-fit: contain;
+		}
+	}
+
 	.dataviews-view-grid__fields {
 		position: relative;
 		font-size: 12px;
 		line-height: 16px;
 
-		&:not(:empty) {
-			padding: 0 0 var(--wpds-dimension-padding-md);
+		// Without values, add no spacing to the bottom of the card.
+		&:not(:has(.dataviews-view-grid__field-value:not(:empty))) {
+			display: none;
 		}
 
 		.dataviews-view-grid__field-value:not(:empty) {
@@ -158,11 +216,16 @@
 
 		.dataviews-view-grid__field {
 			min-height: var(--wpds-dimension-size-sm);
-			align-items: center;
+			// Keep the label on the first line of a value that wraps.
+			align-items: flex-start;
 
 			.dataviews-view-grid__field-name {
 				width: 35%;
-				color: var(--wpds-color-foreground-content-neutral-weak);
+				// At least one row tall, with its content centred, so the label
+				// lines up with the value's first line.
+				min-height: var(--wpds-dimension-size-sm);
+				align-content: center;
+				color: var(--wpds-color-foreground-interactive-neutral-weak);
 				overflow: hidden;
 				text-overflow: ellipsis;
 				white-space: nowrap;
@@ -182,7 +245,14 @@
 	}
 
 	.dataviews-view-grid__badge-fields {
-		&:not(:empty) {
+		// Without a badge to show, add no spacing to the bottom of the card.
+		&:not(:has(> .dataviews-view-grid__field-value > :not(:empty))) {
+			display: none;
+		}
+
+		// Space the badges from field values below them, but not from the
+		// bottom of the card.
+		&:has(+ .dataviews-view-grid__fields .dataviews-view-grid__field-value:not(:empty)) {
 			padding-bottom: var(--wpds-dimension-padding-md);
 		}
 	}
@@ -193,17 +263,21 @@
 }
 
 .dataviews-view-grid__field-value:empty,
-.dataviews-view-grid__field:empty {
+.dataviews-view-grid__field:empty,
+.dataviews-view-grid__badge-fields .dataviews-view-grid__field-value:has(> :only-child:empty) {
 	display: none;
 }
 
 .dataviews-view-grid__card .dataviews-selection-checkbox {
 	position: absolute;
 	top: -9999em;
-	left: var(--wpds-dimension-padding-sm);
+	inset-inline-start: var(--wpds-dimension-padding-sm);
 	// Ensure selection checkbox stays above the preview field.
 	z-index: 1;
 	opacity: 0;
+	// The preview can be any color, including the checkbox's own background
+	// or border. A ring in the surface color sets it apart from the preview.
+	box-shadow: 0 0 0 var(--wpds-border-width-sm) var(--wpds-color-background-surface-neutral-strong);
 
 	@media not (prefers-reduced-motion) {
 		transition: opacity 0.1s linear;
@@ -228,7 +302,7 @@
 	z-index: 1;
 	top: var(--wpds-dimension-padding-xs);
 	opacity: 0;
-	right: var(--wpds-dimension-padding-xs);
+	inset-inline-end: var(--wpds-dimension-padding-xs);
 
 	.dataviews-all-actions-button {
 		background-color: var(--wpds-color-background-surface-neutral-strong);
@@ -257,9 +331,30 @@
 
 .dataviews-view-grid__group-header {
 	font-size: var(--wpds-typography-font-size-lg);
-	font-weight: var(--wpds-typography-font-weight-medium);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
 	color: var(--wpds-color-foreground-content-neutral);
-	margin: 0 0 var(--wpds-dimension-gap-sm) 0;
+	margin: 0 0 var(--wpds-dimension-gap-sm);
 	padding: 0 var(--wpds-dimension-padding-2xl);
 	container-type: inline-size;
+}
+.dataviews-view-grid__bulk-actions-header {
+	position: sticky;
+	top: 0;
+	inset-inline-start: 0;
+	z-index: 2;
+	flex-shrink: 0;
+	margin-bottom: var(--wpds-dimension-gap-lg);
+}
+
+.dataviews-view-grid__bulk-actions-header ~ * {
+	// The height of the sticky bulk toolbar, which focused items and their
+	// controls scroll below.
+	--dataviews-view-grid-sticky-offset: 52px;
+
+	:focus {
+		// Keep focused controls below the sticky bulk toolbar, with the
+		// selection background of their card. The checkbox sits one padding
+		// inside the card, and the background reaches one padding past it.
+		scroll-margin-top: calc(var(--dataviews-view-grid-sticky-offset) + 2 * var(--wpds-dimension-padding-sm));
+	}
 }

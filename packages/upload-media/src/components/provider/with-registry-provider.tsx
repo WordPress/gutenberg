@@ -1,13 +1,6 @@
-/**
- * WordPress dependencies
- */
 import { useState } from '@wordpress/element';
 import { useRegistry, createRegistry, RegistryProvider } from '@wordpress/data';
 import { createHigherOrderComponent } from '@wordpress/compose';
-
-/**
- * Internal dependencies
- */
 import { storeConfig } from '../../store';
 import { STORE_NAME as mediaUploadStoreName } from '../../store/constants';
 
@@ -33,7 +26,7 @@ function getSubRegistry(
 const withRegistryProvider = createHigherOrderComponent(
 	( WrappedComponent ) =>
 		( { useSubRegistry = true, ...props } ) => {
-			const registry = useRegistry() as unknown as WPDataRegistry;
+			const registry = useRegistry();
 			const [ subRegistries ] = useState<
 				WeakMap< WPDataRegistry, WPDataRegistry >
 			>( () => new WeakMap() );
