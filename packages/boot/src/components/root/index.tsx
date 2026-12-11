@@ -20,6 +20,7 @@ import { useRail } from '../rail';
 import SiteRail from '../site-rail';
 import { AdminBarMenu } from '../site-rail/menu';
 import { AdminBarTheme } from '../site-rail/admin-bar-theme';
+import { isDocumentEditor } from '../site-rail/constants';
 import { RailPanelContext } from '../site-rail/panel-context';
 import { DocumentHistoryTracker } from '../site-rail/use-recent-documents';
 import SavePanel from '../save-panel';
@@ -214,7 +215,9 @@ export default function Root() {
 							{ rail && isRailShown && (
 								<SiteRail
 									rail={ rail }
-									hasSections={ hasEditor }
+									hasSections={
+										hasEditor && ! isDocumentEditor()
+									}
 									isFramed={ isRailPanelShown }
 								/>
 							) }
