@@ -230,7 +230,7 @@
 
 .wp-lightbox-container {
 	position: relative;
-	display: flex;
+	display: var(--wp--image-caption-display, flex);
 	flex-direction: column;
 
 	img {
