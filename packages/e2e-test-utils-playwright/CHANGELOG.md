@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   `RequestUtils`: `createNavigationMenu()` accepts a `slug`, and `NavigationMenu` carries the slug the menu was stored with ([#86944](https://github.com/WordPress/gutenberg/pull/86944)).
+-   `Editor.setPreferences()`: Accept the `core` scope, so preferences stored there can be set ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
 
 ## 3.4.0 (2026-12-02)
 
