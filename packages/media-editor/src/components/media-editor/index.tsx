@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import {
-	Button,
+	Button as WCButton,
 	DropdownMenu,
 	MenuGroup,
 	MenuItem,
@@ -336,7 +336,7 @@ function PanelToggle() {
 	// sidebar rather than naming a panel: reopening returns to whichever tab
 	// was last showing, and the tab strip inside switches between them.
 	return (
-		<Button
+		<WCButton
 			size="compact"
 			icon={ drawerRight }
 			label={ __( 'Media settings' ) }
@@ -521,7 +521,7 @@ function HeaderActions( { showCloseButton = false }: HeaderActionsProps ) {
 			<PanelToggle />
 			<MoreMenu />
 			{ showCloseButton && (
-				<Button
+				<WCButton
 					size="compact"
 					icon={ close }
 					label={ __( 'Close' ) }
@@ -589,7 +589,7 @@ function HistoryActions() {
 			align="center"
 			gap="sm"
 		>
-			<Button
+			<WCButton
 				size="compact"
 				icon={ undo }
 				label={ __( 'Undo' ) }
@@ -599,7 +599,7 @@ function HistoryActions() {
 				accessibleWhenDisabled
 				onClick={ handleUndo }
 			/>
-			<Button
+			<WCButton
 				size="compact"
 				icon={ redo }
 				label={ __( 'Redo' ) }
@@ -682,7 +682,7 @@ function SaveActions( { size = 'default' }: SaveActionsProps ) {
 			align="center"
 			gap="sm"
 		>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				size={ size }
 				variant="tertiary"
@@ -691,8 +691,8 @@ function SaveActions( { size = 'default' }: SaveActionsProps ) {
 				accessibleWhenDisabled
 			>
 				{ __( 'Cancel' ) }
-			</Button>
-			<Button
+			</WCButton>
+			<WCButton
 				__next40pxDefaultSize
 				size={ size }
 				variant="primary"
@@ -702,7 +702,7 @@ function SaveActions( { size = 'default' }: SaveActionsProps ) {
 				accessibleWhenDisabled
 			>
 				{ __( 'Save' ) }
-			</Button>
+			</WCButton>
 		</Stack>
 	);
 }

@@ -175,6 +175,58 @@ test.describe( 'Style Revisions', () => {
 		).toBeVisible();
 	} );
 
+	for ( const [ startingScreen, visitStartingScreen ] of [
+		[ 'the site editor', ( admin ) => admin.visitSiteEditor() ],
+		[ 'the Dashboard', ( admin ) => admin.visitAdminPage( 'index.php' ) ],
+	] ) {
+		test( `should open in the Styles panel from the command palette in ${ startingScreen }`, async ( {
+			admin,
+			page,
+			pageUtils,
+		} ) => {
+			await visitStartingScreen( admin );
+			await pageUtils.pressKeys( 'primary+k' );
+			await page.keyboard.type( 'style revisions' );
+			await page
+				.getByRole( 'option', { name: 'Open style revisions' } )
+				.click();
+
+			// The editor shows the same list in its own sidebar, so check
+			// where it is.
+			await expect(
+				page
+					.getByRole( 'region', { name: 'Styles' } )
+					.getByLabel( 'Global styles revisions list' )
+			).toBeVisible();
+			await expect( page ).not.toHaveURL( /canvas=edit/ );
+		} );
+	}
+
+	test( 'should open in the editor sidebar from the command palette in the editor', async ( {
+		page,
+		pageUtils,
+	} ) => {
+		test.skip(
+			isSiteEditorV2,
+			'Only the v1 site editor opens revisions in its editor sidebar.'
+		);
+
+		await pageUtils.pressKeys( 'primary+k' );
+		await page.keyboard.type( 'style revisions' );
+		const option = page.getByRole( 'option', {
+			name: 'Open style revisions',
+		} );
+		await expect( option ).toHaveCount( 1 );
+		await option.click();
+
+		await expect(
+			page
+				.getByRole( 'region', { name: 'Editor settings' } )
+				.getByLabel( 'Global styles revisions list' )
+		).toBeVisible();
+		await expect( page ).toHaveURL( /canvas=edit/ );
+	} );
+
 	test( 'should access from the site editor sidebar with a static front page', async ( {
 		admin,
 		editor,
@@ -576,6 +628,44 @@ test.describe( 'Style Revisions', () => {
 			.nth( 1 )
 			.click();
 		await expect( styleBookBody ).toHaveCSS(
+			'background-color',
+			'rgb(0, 0, 255)'
+		);
+	} );
+
+	test( 'should keep previewing the selected revision after a reload', async ( {
+		admin,
+		page,
+	} ) => {
+		await admin.visitSiteEditor();
+		if ( isSiteEditorV2 ) {
+			await page.getByRole( 'link', { name: 'Styles' } ).click();
+		} else {
+			await page
+				.getByRole( 'region', { name: 'Navigation' } )
+				.getByRole( 'button', { name: 'Styles' } )
+				.click();
+		}
+		await page
+			.getByRole( 'region', { name: 'Styles' } )
+			.getByRole( 'button', { name: 'Revisions', exact: true } )
+			.click();
+		// The tests above leave a blue background revision second in the
+		// list, behind the current red one.
+		await page
+			.getByRole( 'option', { name: /^Changes saved by / } )
+			.nth( 1 )
+			.click();
+		const revisionBody = page
+			.frameLocator( '[name="revisions"]' )
+			.locator( 'body' );
+		await expect( revisionBody ).toHaveCSS(
+			'background-color',
+			'rgb(0, 0, 255)'
+		);
+
+		await page.reload();
+		await expect( revisionBody ).toHaveCSS(
 			'background-color',
 			'rgb(0, 0, 255)'
 		);

@@ -6,9 +6,12 @@
 
 -   Add the top-level `types` field to `package.json`, pointing to the TypeScript type declarations (`build-types`) ([#88107](https://github.com/WordPress/gutenberg/pull/88107)).
 -   The preview frame and the content areas use the `--wpds-shadow-outer-*` design tokens, so their shadows are easier to see on darker admin color schemes ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
+-   Command palette: outside the editor, "Open style revisions" now comes from `@wordpress/core-commands` and opens revisions in the Styles panel. Inside the editor it still opens them in the editor's Styles sidebar ([#88231](https://github.com/WordPress/gutenberg/pull/88231)).
 
 ### Bug Fixes
 
+-   Sidebar: Keep the focused item visible while moving through a long list with the keyboard ([#88033](https://github.com/WordPress/gutenberg/pull/88033)).
+-   Add Template modal: Pass `{ search }` to `queryArgs` and use the REST `orderby` query parameter ([#88189](https://github.com/WordPress/gutenberg/pull/88189)).
 -   Sidebar: Provide a default `{ get, navigate }` object for `SidebarNavigationContext` instead of a function ([#88148](https://github.com/WordPress/gutenberg/pull/88148)).
 -   Layout: Reset `transform` with an empty string instead of `undefined` before measuring the moving animation destination ([#88127](https://github.com/WordPress/gutenberg/pull/88127)).
 -   Snackbars use the content colors, so their focus ring stays readable over light content ([#87818](https://github.com/WordPress/gutenberg/pull/87818), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).

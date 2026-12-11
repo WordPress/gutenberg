@@ -7,7 +7,7 @@ import {
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import {
-	Button,
+	Button as WCButton,
 	Placeholder,
 	ToolbarGroup,
 	ToolbarButton,
@@ -67,13 +67,13 @@ export default function FreeformEdit( {
 							'Use the classic editor to add content.'
 						) }
 					>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							onClick={ () => setOpen( true ) }
 						>
 							{ __( 'Edit contents' ) }
-						</Button>
+						</WCButton>
 					</Placeholder>
 				) }
 				{ isOpen && (

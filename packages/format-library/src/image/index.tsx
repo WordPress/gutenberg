@@ -1,6 +1,6 @@
 import {
 	Popover as WCPopover,
-	Button,
+	Button as WCButton,
 	__experimentalNumberControl as NumberControl,
 	TextareaControl as WCTextareaControl,
 } from '@wordpress/components';
@@ -165,7 +165,7 @@ function InlineUI( {
 						}
 					/>
 					<Stack justify="right">
-						<Button
+						<WCButton
 							disabled={ ! hasChanged }
 							accessibleWhenDisabled
 							variant="primary"
@@ -173,7 +173,7 @@ function InlineUI( {
 							size="compact"
 						>
 							{ __( 'Apply' ) }
-						</Button>
+						</WCButton>
 					</Stack>
 				</Stack>
 			</form>
