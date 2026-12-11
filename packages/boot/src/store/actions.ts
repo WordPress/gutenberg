@@ -1,5 +1,6 @@
 import type { EntityLinks, MenuItem, Route, View } from './types';
 import type {
+	listDocumentFirst,
 	recordEditedDocument,
 	seedDocumentHistory,
 	setOpenView,
@@ -72,4 +73,5 @@ export type Action =
 	| ReturnType< typeof setDashboardLink >
 	| ReturnType< typeof setOpenView >
 	| ReturnType< typeof recordEditedDocument >
+	| ReturnType< typeof listDocumentFirst >
 	| ReturnType< typeof seedDocumentHistory >;

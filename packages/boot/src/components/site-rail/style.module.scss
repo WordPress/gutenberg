@@ -78,3 +78,22 @@
 		color: HighlightText;
 	}
 }
+
+// The documents to open, searched from the rail.
+.document-picker {
+	box-sizing: border-box;
+	width: var(--wpds-dimension-surface-width-sm);
+	max-width: calc(100vw - #{variables.$grid-unit-60});
+}
+
+.document-picker-results {
+	margin-block-start: var(--wpds-dimension-gap-sm);
+}
+
+// The list scrolls on its own, with its scrollbar at the popover's edge.
+.document-picker-list {
+	max-height: min(360px, 50vh);
+	scrollbar-gutter: stable;
+	margin-inline-end: calc(-1 * var(--wpds-dimension-padding-lg));
+	padding-inline-end: var(--wpds-dimension-padding-lg);
+}

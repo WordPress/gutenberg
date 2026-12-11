@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { reducer } from '../reducer';
 import {
+	listDocumentFirst,
 	recordEditedDocument,
 	seedDocumentHistory,
 	setOpenView,
@@ -63,6 +64,27 @@ describe( 'reducer', () => {
 				recordEditedDocument( { postType: 'page', id: '1' } )
 			);
 			expect( historyOf( state ) ).toEqual( [ about ] );
+		} );
+
+		it( 'moves a document chosen to be opened to the front', () => {
+			const state = [ about, contact, header ].reduce(
+				( current, document ) =>
+					reducer( current, recordEditedDocument( document ) ),
+				initialState
+			);
+			expect(
+				historyOf(
+					reducer(
+						state,
+						listDocumentFirst( { postType: 'page', id: '1' } )
+					)
+				)
+			).toEqual( [ { postType: 'page', id: '1' }, header, contact ] );
+			expect(
+				historyOf(
+					reducer( initialState, listDocumentFirst( contact ) )
+				)
+			).toEqual( [ contact ] );
 		} );
 
 		it( "adds the site's documents after the ones edited on this visit", () => {

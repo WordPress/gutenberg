@@ -1,15 +1,20 @@
 import type { Action } from './actions';
 import type { DocumentReference, State } from './types';
 
+function isSameDocument( a: DocumentReference, b: DocumentReference ) {
+	return (
+		a.postType === b.postType &&
+		// A post's id is a number in one place and text in another.
+		String( a.id ) === String( b.id )
+	);
+}
+
 function hasDocument(
 	documents: DocumentReference[],
-	{ postType, id }: DocumentReference
+	reference: DocumentReference
 ) {
-	return documents.some(
-		( document ) =>
-			document.postType === postType &&
-			// A post's id is a number in one place and text in another.
-			String( document.id ) === String( id )
+	return documents.some( ( document ) =>
+		isSameDocument( document, reference )
 	);
 }
 
@@ -81,6 +86,21 @@ export function reducer( state: State = initialState, action: Action ): State {
 				},
 			};
 		}
+
+		case 'LIST_DOCUMENT_FIRST':
+			return {
+				...state,
+				documentHistory: {
+					...state.documentHistory,
+					documents: [
+						action.document,
+						...state.documentHistory.documents.filter(
+							( document ) =>
+								! isSameDocument( document, action.document )
+						),
+					],
+				},
+			};
 
 		case 'SEED_DOCUMENT_HISTORY': {
 			if ( state.documentHistory.isSeeded ) {

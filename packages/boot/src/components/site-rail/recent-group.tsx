@@ -19,6 +19,7 @@ import {
 import { unlock } from '../../lock-unlock';
 import type { useRail } from '../rail';
 import { RailGroup, tooltipPositioner } from './items';
+import OpenDocument from './open-document';
 import { useRecentDocuments } from './use-recent-documents';
 import styles from './style.module.scss';
 
@@ -60,9 +61,10 @@ const POST_TYPE_ICONS: Record< string, React.JSX.Element > = {
 };
 
 /**
- * The documents that were edited, for going back to editing them. The open
- * one is marked while it is being edited, and none is while a section is
- * open: choosing one then closes the section and edits the document.
+ * The documents that were edited, for going back to editing them, and after
+ * them a button that opens any other. The open one is marked while it is
+ * being edited, and none is while a section is open: choosing one then
+ * closes the section and edits the document.
  *
  * @param props      Component props.
  * @param props.rail The rail.
@@ -71,12 +73,8 @@ export default function RecentGroup( { rail }: { rail: Rail } ) {
 	const documents = useRecentDocuments();
 	const isEditing = ! rail.openViewId;
 
-	if ( ! documents.length ) {
-		return null;
-	}
-
 	return (
-		<RailGroup label={ __( 'Recently edited' ) }>
+		<RailGroup label={ __( 'Documents' ) }>
 			{ documents.map( ( { key, postType, title, to, isCurrent } ) => (
 				<Tooltip.Root key={ key }>
 					<Tooltip.Trigger
@@ -106,6 +104,7 @@ export default function RecentGroup( { rail }: { rail: Rail } ) {
 					</Tooltip.Popup>
 				</Tooltip.Root>
 			) ) }
+			<OpenDocument rail={ rail } documents={ documents } />
 		</RailGroup>
 	);
 }

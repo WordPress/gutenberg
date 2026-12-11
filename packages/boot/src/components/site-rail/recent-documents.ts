@@ -28,7 +28,7 @@ export interface RecentDocument {
  * A record as the REST API returns it. It comes from the server, and for
  * templates from the theme's files, so no field is taken for granted.
  */
-interface DocumentRecord {
+export interface DocumentRecord {
 	id?: string | number;
 	title?: { rendered?: string; raw?: string } | string;
 	modified?: string;
@@ -47,7 +47,13 @@ export function getDocumentKey( { postType, id }: DocumentReference ) {
 	return `${ postType }:${ id }`;
 }
 
-function titleOf( record: DocumentRecord ) {
+/**
+ * Returns a document's title, as text.
+ *
+ * @param record The document's record.
+ * @return The title, or a stand-in when it has none.
+ */
+export function titleOf( record: DocumentRecord ) {
 	const title = record.title;
 	const text =
 		typeof title === 'string' ? title : title?.rendered || title?.raw;
