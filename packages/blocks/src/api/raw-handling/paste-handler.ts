@@ -14,6 +14,7 @@ import msListIgnore from './ms-list-ignore';
 import msCommentRemover from './ms-comment-remover';
 import listReducer from './list-reducer';
 import imageCorrector from './image-corrector';
+import dataImageRemover from './data-image-remover';
 import blockquoteNormaliser from './blockquote-normaliser';
 import divNormaliser from './div-normaliser';
 import figureContentReducer from './figure-content-reducer';
@@ -50,6 +51,9 @@ function filterInlineHTML( HTML: string ): string {
 		msCommentRemover,
 		phrasingContentReducer,
 		commentRemover,
+		// Inline paste has no upload step, so a `data:` image would be
+		// saved as base64 in the post content. Drop it instead.
+		dataImageRemover,
 	] );
 	HTML = removeInvalidHTML(
 		HTML,
