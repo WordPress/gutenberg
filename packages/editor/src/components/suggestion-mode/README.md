@@ -8,8 +8,8 @@ The feature is an experiment, and nothing here is a public API.
 
 | File | Role |
 |------|------|
-| `index.ts`                  | Barrel that re-exports the subsystem's public surface. |
-| `gate.ts`                   | `isSuggestionModeEnabled()` / `useCanSuggest`: the single feature-gating predicate for the Suggestion mode experiment. |
+| `index.ts`                  | Barrel the rest of the editor imports the subsystem through. |
+| `gate.ts`                   | The feature gate: `isSuggestionModeEnabled()` (the experiment), `hasNotesSupport` (the post type supports notes), `useCanSuggest` (both, for the Mode menu and the shortcuts) and `isSuggestIntentAvailable` (the store's refusal of Suggesting). |
 | `suggestion-session.tsx`    | `SuggestionSessionProvider`, `useSuggestionSession`. Session coordination only: bypass tokens, handler slots, write queue, deferred insertions, undo adoption, structural capture records. |
 | `marker.ts`                 | The `metadata.suggestion` marker: `readSuggestionMarker`, `proposedAttributes`, `withProposedAttributes` (fold an edit into a proposal), `withoutProposedAttributes`, `mergeProposedAttributes` (merge for render). |
 | `suggestion-write-queue.ts` | Per-block serial queue shared by the format keyboard and the content reconciler, so their note-then-marker flights can't interleave on one block. |
@@ -19,10 +19,11 @@ The feature is an experiment, and nothing here is a public API.
 | `block-tree-version.ts`     | A cheap "has any block changed?" signal from the identity of the store's block tree. |
 | `block-ownership.ts`        | Which blocks in the canvas the current post owns, and the notice for a declined edit to one it does not: the children of a synced pattern, template part or navigation menu, and the template around Post Content. |
 | `provider.ts`               | `useSuggestionsProvider`: the `createSuggestion` / `updateSuggestion` / `deleteSuggestion` / `applySuggestion` / `rejectSuggestion` API, a thin composition of the two hooks below. |
-| `suggestion-store.ts`       | `SuggestionStore`: the note writes of the submission and decision hooks (the comment, `_wp_suggestion`, `_wp_suggestion_status`). Meant as the swap point for another storage backend; the note collector and many readers still use the comment entity directly. |
+| `suggestion-store.ts`       | `SuggestionStore`: the note writes of the submission and decision hooks (the comment, `_wp_suggestion`, `_wp_suggestion_status`). The swap point for another storage backend: nothing else in the editor reads a suggestion's comment or its meta, and a lint rule holds that line. |
 | `use-suggestion-submission.ts` | Create, update and delete: builds the payload, saves the note through the store, and links the block to it. |
 | `use-suggestion-decisions.ts` | Accept and Reject: the provisional status write, the conflict check, the content change, and the rollback when either half fails. |
 | `apply-refusal.ts` | `getAttributeApplyRefusal`: why an accept is refused before anything is decided (the proposal left the block or differs from the note, another block type, a value the block type does not declare or that is unsafe to save). |
+| `decision-snapshot.ts`      | Copies a suggestion's text into its payload as it is decided (`decidedText`, `decidedDeletedText`, a structural op's `excerpt`), since the decision removes the marker or block the summary would read it from. |
 | `decision-state.ts`         | Per-registry record of the decisions made this session, read by the interceptor and the undo guard. |
 | `operations/`               | Pure functions over payloads and attributes: `payload.ts` (`SCHEMA_VERSION`, `PAYLOAD_MAX_BYTES`, `parseSuggestionPayload`), `attributes.ts` (`operationsFromMarker`, `applyOperations`, `hasAttributeConflict`, the wrapper-aware equality check), `locate.ts`, `plan.ts`, `structural-apply.ts`, `structural-reject.ts`. |
 | `auto-save.ts`              | Debounced persistence of marked blocks as note comments. |
@@ -34,6 +35,7 @@ The feature is an experiment, and nothing here is a public API.
 | `suggestion-addition-keyboard.ts` | `beforeinput`/`paste`-capture handler turning typing, type-over, and single-line paste into `add` markers (and the `del` half of a type-over). |
 | `suggestion-format-keyboard.ts` | Singleton owning the write side of `format` markers: opens the note (with `delta`, `beforeHTML` and `afterHTML`) and writes the reformatted run wrapped in one marker, or writes the change straight into the author's own addition. |
 | `suggestion-content-reconciler.ts` | Singleton executing marker plans for `onChange`-only text edits (IME commit, autocorrect, drag-drop). |
+| `caret-formats.ts`          | The formats active at the caret, published by the marker formats' `edit` for the addition keyboard, so typed text takes them on, and put back after each write. |
 | `keyboard-target.ts`        | Shared DOM-target guards (`isEventTargetSelectedRichText`, `getCandidateDocuments`) keeping the capture keyboards off sidebar/plugin editables. |
 | `grapheme-boundaries.ts`    | Grapheme-safe range stepping for collapsed deletes (surrogate pairs, ZWJ sequences, combining marks). |
 | `run-anchor.ts`             | `rebaseRunAnchor`: maps a keyboard run's offsets, read when its first keystroke opened the note, onto the attribute's text when the note id resolves, so the deferred write lands by content rather than at the caret. |
@@ -42,7 +44,7 @@ The feature is an experiment, and nothing here is a public API.
 | `suggestion-note-gc.ts`     | `SuggestionNoteGC`: trashes the current user's own pending note whose anchor disappeared (undo, deleting the marked text while Editing), after reading the note fresh from the server, restores it when the anchor comes back, and spares notes with replies. Reopens a note this session decided when undo brings its marker back, and decides it again (provisionally) when redo lands the decision again. |
 | `suggestion-decision-refresh.ts` | `SuggestionDecisionRefresh`: reads the notes again after a successful post save while a provisional decision is listed, so the sidebar shows the final status the save pass wrote. |
 | `anchor-index.ts`           | Where each suggestion note is anchored in the loaded content, shared by the note collector and the sidebar (`useSuggestionAnchorPresent`). |
-| `suggestion-status.ts`      | `_wp_suggestion_status` values and predicates (`getSuggestionStatus`, `isProvisionalStatus`, `getDecision`). |
+| `suggestion-status.ts`      | `_wp_suggestion_status` values and predicates (`isPendingStatus`, `isProvisionalStatus`, `isFinalStatus`, `getDecision`, `getProvisionalStatus`). |
 | `suggestion-undo-guard.ts`  | Suggestion-aware undo/redo: undoing right after a suggestion withdraws it rather than capturing the undo as a new suggestion. Records every redo, in any intent, so the note collector can tell a redone decision from a withdrawal. |
 | `clipboard-strip.ts`        | Keeps suggestion state off the clipboard: inline markers, `metadata.suggestion` and note links are stripped from copied and cut content. |
 | `multi-block-format-notice.ts` | Explains why a format shortcut does nothing across a multi-block selection in Suggestion mode. |
