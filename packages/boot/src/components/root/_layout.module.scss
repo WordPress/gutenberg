@@ -21,7 +21,8 @@
 	}
 
 	@include mixins.break-medium {
-		min-height: calc(100vh - #{variables.$admin-bar-height});
+		// A page can give the admin bar a height of its own.
+		min-height: calc(100vh - var(--wp-admin--admin-bar--height, #{variables.$admin-bar-height}));
 
 		body:has(.layout.has-full-canvas) & {
 			min-height: 100vh;

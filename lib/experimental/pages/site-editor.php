@@ -144,16 +144,6 @@ function gutenberg_site_editor_enable_admin_bar() {
 	cursor: pointer;
 }
 
-@media screen and (min-width: 783px) {
-	/* As wide as the rail below it, with the icon over the rail's icons. */
-	#wpadminbar #wp-admin-bar-site-editor-rail-toggle > .ab-item {
-		display: flex;
-		justify-content: center;
-		box-sizing: border-box;
-		width: 48px;
-		padding: 0;
-	}
-}
 
 @media screen and (max-width: 782px) {
 	#wpadminbar li#wp-admin-bar-site-editor-rail-toggle {
@@ -235,13 +225,8 @@ body.site-editor-v2 #wpadminbar #wp-toolbar .ab-item[tabindex="0"]:focus {
 /* The menus that open from the bar: a raised surface of the same chrome. */
 body.site-editor-v2 #wpadminbar #wp-toolbar .menupop .ab-sub-wrapper {
 	background: var(--wpds-color-background-surface-neutral-strong);
-	border-radius: 0 0 var(--wpds-border-radius-md) var(--wpds-border-radius-md);
-	box-shadow: var(--wpds-shadow-outer-md);
-}
-
-/* A menu that opens beside another one has every corner free. */
-body.site-editor-v2 #wpadminbar #wp-toolbar .menupop .menupop .ab-sub-wrapper {
 	border-radius: var(--wpds-border-radius-md);
+	box-shadow: var(--wpds-shadow-outer-md);
 }
 
 body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul.ab-sub-secondary,
@@ -308,6 +293,66 @@ body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks a:hover span#ab-updates 
 	body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li:focus-within {
 		outline: 2px solid;
 		outline-offset: -6px;
+	}
+}
+
+/*
+ * On a screen with room for the rail, the admin bar's actions match the
+ * rail's: buttons of the same size, as far apart, and as far from the edge.
+ * The bar is as tall as the rail is wide, so the two frame the editor alike.
+ */
+@media screen and (min-width: 783px) {
+	html {
+		--wp-admin--admin-bar--height: calc(var(--wpds-dimension-size-md) + 2 * var(--wpds-dimension-padding-sm));
+	}
+
+	body.site-editor-v2 #wpadminbar {
+		height: var(--wp-admin--admin-bar--height);
+	}
+
+	body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li {
+		margin-block: var(--wpds-dimension-padding-sm);
+		margin-inline: 0 var(--wpds-dimension-gap-xs);
+		border-radius: var(--wpds-border-radius-sm);
+	}
+
+	body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li > .ab-item {
+		height: var(--wpds-dimension-size-md);
+		padding-inline: var(--wpds-dimension-padding-sm);
+		border-radius: var(--wpds-border-radius-sm);
+	}
+
+	/* The actions at the end stop as far from the edge as the rail's do. */
+	body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-secondary {
+		margin-inline-end: calc(var(--wpds-dimension-padding-sm) - var(--wpds-dimension-gap-xs));
+	}
+
+	/* The menu button is square, over the rail's buttons. */
+	body.site-editor-v2 #wpadminbar #wp-toolbar #wp-admin-bar-site-editor-rail-toggle {
+		margin-inline: var(--wpds-dimension-padding-sm);
+	}
+
+	body.site-editor-v2 #wpadminbar #wp-toolbar #wp-admin-bar-site-editor-rail-toggle > .ab-item {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-sizing: border-box;
+		width: var(--wpds-dimension-size-md);
+		padding: 0;
+	}
+
+	/* A menu opens a little below its button, with room to reach it. */
+	body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > .menupop > .ab-sub-wrapper {
+		margin-top: var(--wpds-dimension-gap-xs);
+	}
+
+	body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > .menupop > .ab-sub-wrapper::before {
+		content: "";
+		position: absolute;
+		bottom: 100%;
+		left: 0;
+		right: 0;
+		height: var(--wpds-dimension-gap-xs);
 	}
 }
 
