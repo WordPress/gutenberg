@@ -1,12 +1,20 @@
+export interface NpmPackResult {
+	filename: string;
+	files: { path: string }[];
+}
+
 /**
  * Reads the single package result from `npm pack --json` output.
  *
- * @param {string} stdout      The `npm pack --json` stdout.
- * @param {string} packageName Package name for error messages.
+ * @param stdout      The `npm pack --json` stdout.
+ * @param packageName Package name for error messages.
  *
- * @return {Object} The pack result for the package.
+ * @return The pack result for the package.
  */
-export function readNpmPackResult( stdout, packageName ) {
+export function readNpmPackResult(
+	stdout: string,
+	packageName: string
+): NpmPackResult {
 	let output;
 	try {
 		output = JSON.parse( stdout );
