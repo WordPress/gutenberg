@@ -128,7 +128,7 @@ Configure editing permissions and crop limits on the hook. Use `ImageEditorCanva
 -   `allowFlip`: defaults to `true`. When `false`, disables `setFlip`, `toggleFlip` and the H and V keys, and clears flips from supplied state.
 -   `minCropSize`: optional `{ width, height }` in source pixels, measured as in `getOutputSize`. Limits crop resizing and zooming through the canvas or `setZoom`. The controller's `maxZoom` reflects this limit. The minimum is capped at the largest crop that fits the image and any locked aspect ratio.
 
-`minCropSize` does not validate supplied state or crops set with `setCropRect`. Rotation can also increase zoom to keep the image covering the crop, reducing the output below the minimum. If your application requires a minimum output size, check `getOutputSize` before saving.
+`minCropSize` does not validate supplied state, crops set with `setCropRect` or the crop that `setAspectRatio` selects. Rotation can also increase zoom to keep the image covering the crop, reducing the output below the minimum. If your application requires a minimum output size, check `getOutputSize` before saving.
 
 Set rotation and flip permissions when the editor mounts. Clearing an existing transform can change which part of the image is selected. The corrected state is reported through `onChange` with `isEdit: false`; `reset()` also respects these permissions. Changing permissions after editing may leave `isDirty` true until reset.
 
