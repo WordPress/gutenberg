@@ -2,7 +2,7 @@ import { __ } from '@wordpress/i18n';
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import clsx from 'clsx';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { Text } from '@wordpress/ui';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
@@ -184,7 +184,7 @@ export default function SectionIsolationBar( {
 			</div>
 			<div className="editor-section-isolation-bar__actions">
 				{ shown.isDirty && (
-					<Button
+					<WCButton
 						size="compact"
 						variant="tertiary"
 						onClick={ cancel }
@@ -192,15 +192,15 @@ export default function SectionIsolationBar( {
 						accessibleWhenDisabled
 					>
 						{ __( 'Cancel' ) }
-					</Button>
+					</WCButton>
 				) }
-				<Button
+				<WCButton
 					size="compact"
 					variant={ shown.isDirty ? 'primary' : 'secondary' }
 					onClick={ () => stopEditingContentOnlySection() }
 				>
 					{ __( 'Done' ) }
-				</Button>
+				</WCButton>
 			</div>
 		</div>
 	);
