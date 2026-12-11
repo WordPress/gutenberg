@@ -188,6 +188,23 @@ describe( 'actions', () => {
 			);
 		} );
 
+		it( 'queues an original over the upload limit, since the edit may fit', () => {
+			unlock( registry.dispatch( uploadStore ) ).updateSettings( {
+				maxUploadFileSize: 1,
+			} );
+			const onError = vi.fn();
+			registry.dispatch( uploadStore ).addEditedImage( {
+				file: jpegFile,
+				modifiers,
+				onError,
+			} );
+
+			expect( onError ).not.toHaveBeenCalled();
+			expect( registry.select( uploadStore ).getItems() ).toHaveLength(
+				1
+			);
+		} );
+
 		it( 'rejects files that are not images', () => {
 			const onError = vi.fn();
 			registry.dispatch( uploadStore ).addEditedImage( {

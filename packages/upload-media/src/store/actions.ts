@@ -187,7 +187,8 @@ export function addEditedImage( {
 				file,
 				select.getSettings().allowedMimeTypes
 			);
-			validateFileSize( file, select.getSettings().maxUploadFileSize );
+			// The upload limit is checked against the edited file instead.
+			validateFileSize( file );
 		} catch ( error: unknown ) {
 			onError?.( error as Error );
 			return;

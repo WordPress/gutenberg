@@ -1777,6 +1777,67 @@ describe( 'private actions', () => {
 			expect( dispatch.cancelItem ).not.toHaveBeenCalled();
 		} );
 
+		it( 'checks the upload limit against the edited file, not the original', async () => {
+			// The original (7 bytes) is over the limit; the edit (2 bytes) is not.
+			const edited = new ImageFile(
+				new File( [ 'ok' ], 'photo-edited.jpg', {
+					type: 'image/jpeg',
+				} ),
+				200,
+				300
+			);
+			vi.mocked( vipsEditImage ).mockResolvedValue( edited );
+			const dispatch = createDispatch();
+
+			await editImageItem( 'item-1', { modifiers } )( {
+				select: {
+					getItem: () => ( { id: 'item-1', file } ),
+					getSettings: () => ( { maxUploadFileSize: 4 } ),
+				},
+				dispatch,
+			} as unknown as ThunkArgs );
+
+			expect( dispatch.cancelItem ).not.toHaveBeenCalled();
+			expect( dispatch.finishOperation ).toHaveBeenCalledWith(
+				'item-1',
+				expect.objectContaining( { file: edited } )
+			);
+		} );
+
+		it( 'cancels the item with an edit error when the edited file is over the upload limit', async () => {
+			// The `/edit` endpoint is not bound by the upload limit, so the
+			// edit error lets the caller hand the edit to the server.
+			const edited = new ImageFile(
+				new File( [ 'too large' ], 'photo-edited.jpg', {
+					type: 'image/jpeg',
+				} ),
+				200,
+				300
+			);
+			vi.mocked( vipsEditImage ).mockResolvedValue( edited );
+			const dispatch = createDispatch();
+
+			await editImageItem( 'item-1', { modifiers } )( {
+				select: {
+					getItem: () => ( { id: 'item-1', file } ),
+					getSettings: () => ( { maxUploadFileSize: 4 } ),
+				},
+				dispatch,
+			} as unknown as ThunkArgs );
+
+			expect( dispatch.finishOperation ).not.toHaveBeenCalled();
+			expect( dispatch.cancelItem ).toHaveBeenCalledWith(
+				'item-1',
+				expect.objectContaining( {
+					code: ErrorCode.IMAGE_EDIT_ERROR,
+					file,
+					cause: expect.objectContaining( {
+						code: ErrorCode.SIZE_ABOVE_LIMIT,
+					} ),
+				} )
+			);
+		} );
+
 		it( 'passes the file through when there is nothing to apply', async () => {
 			const dispatch = createDispatch();
 

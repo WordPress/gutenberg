@@ -27,6 +27,7 @@ import { CLIENT_SIDE_SUPPORTED_MIME_TYPES, HEIC_MIME_TYPES } from './constants';
 import { StubFile } from '../stub-file';
 import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
 import { getIncompleteUploadMessage } from '../error-messages';
+import { validateFileSize } from '../validate-file-size';
 import { debug, measure } from './utils/debug-logger';
 import {
 	vipsEditImage,
@@ -1428,6 +1429,30 @@ export function editImageItem( id: QueueItemId, args?: EditImageItemArgs ) {
 					[ 'File name', item.file.name ],
 				],
 			} );
+
+			// The upload limit applies to the edited file, which a crop can
+			// make far smaller than the original. One still over the limit
+			// is left to the `/edit` endpoint, which edits on the server.
+			try {
+				validateFileSize(
+					file,
+					select.getSettings().maxUploadFileSize
+				);
+			} catch ( sizeError ) {
+				dispatch.cancelItem(
+					id,
+					new UploadError( {
+						code: ErrorCode.IMAGE_EDIT_ERROR,
+						message: __(
+							'The edited image exceeds the maximum upload size for this site.'
+						),
+						file: item.file,
+						cause:
+							sizeError instanceof Error ? sizeError : undefined,
+					} )
+				);
+				return;
+			}
 
 			const blobUrl = createBlobURL( file );
 			dispatch< CacheBlobUrlAction >( {
