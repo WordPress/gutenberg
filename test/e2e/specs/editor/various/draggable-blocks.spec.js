@@ -1264,13 +1264,19 @@ test.describe( 'Draggable text (@firefox, @webkit)', () => {
 		await admin.createNewPost();
 	} );
 
-	// Returns the page coordinates of a text offset in a paragraph.
+	// Returns the page coordinates of a text offset in a paragraph: a point
+	// in the left quarter of the next character, not on its edge, which
+	// Firefox rounds outside the paragraph when it falls on half a pixel.
 	async function pointAt( page, paragraph, offset ) {
 		const point = await paragraph.evaluate( ( node, textOffset ) => {
 			const range = node.ownerDocument.createRange();
 			range.setStart( node.firstChild, textOffset );
+			range.setEnd( node.firstChild, textOffset + 1 );
 			const rect = range.getBoundingClientRect();
-			return { x: rect.left, y: rect.top + rect.height / 2 };
+			return {
+				x: rect.left + rect.width / 4,
+				y: rect.top + rect.height / 2,
+			};
 		}, offset );
 		const frameBox = await page
 			.locator( '[name="editor-canvas"]' )
