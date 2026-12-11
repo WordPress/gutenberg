@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
+import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import {
 	cpSync,
 	mkdirSync,
@@ -16,6 +17,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { packWorkspacePackage } from './pack-workspace-package.ts';
+
+type LintMessage = { ruleId: string | null };
 
 const { values } = parseArgs( {
 	options: {
@@ -34,7 +37,7 @@ const root = path.resolve(
 const directory = mkdtempSync( path.join( tmpdir(), 'wp-vitest-consumer-' ) );
 const consumer = path.join( directory, 'consumer' );
 mkdirSync( consumer );
-const env = {
+const env: NodeJS.ProcessEnv = {
 	...process.env,
 	PATH:
 		values.node === process.execPath
@@ -56,7 +59,7 @@ for ( const key of Object.keys( env ) ) {
 	}
 }
 
-function execute( command, args, cwd ) {
+function execute( command: string, args: string[], cwd: string ) {
 	const result = spawnSync( command, args, {
 		cwd,
 		env,
@@ -75,14 +78,14 @@ function execute( command, args, cwd ) {
 	);
 	return result;
 }
-function run( command, args, cwd = consumer ) {
+function run( command: string, args: string[], cwd = consumer ) {
 	const result = execute( command, args, cwd );
 	return result.stdout + result.stderr;
 }
-function write( name, content ) {
+function write( name: string, content: string | Buffer ) {
 	writeFileSync( path.join( consumer, name ), content );
 }
-function pack( name ) {
+function pack( name: string ) {
 	const tarball = packWorkspacePackage(
 		path.join( root, 'packages', name ),
 		directory,
@@ -167,7 +170,7 @@ const wpScripts = path.join(
 	consumer,
 	'node_modules/@wordpress/scripts/bin/wp-scripts.js'
 );
-const command = ( ...args ) =>
+const command = ( ...args: string[] ) =>
 	run( values.node, [ wpScripts, 'test-unit-js', ...args ] );
 for ( const name of [ 'node.test.mjs', 'dom.test.jsx', 'browser.test.jsx' ] ) {
 	write( name, readFileSync( path.join( fixtureRoot, `${ name }.txt` ) ) );
@@ -193,16 +196,23 @@ assert.match(
 	command( '--inspect=127.0.0.1:0', '--no-file-parallelism' ),
 	/1 passed/
 );
-function stop( child ) {
+function stop( child: ChildProcessWithoutNullStreams ) {
 	if ( process.platform === 'win32' ) {
 		child.kill();
 	} else {
-		process.kill( -child.pid, 'SIGTERM' );
+		process.kill( -child.pid!, 'SIGTERM' );
 	}
 }
 
 // Verify the inspector actually pauses the worker, then resume it through CDP.
-async function observe( args, pattern, onMatch ) {
+async function observe(
+	args: string[],
+	pattern: RegExp,
+	onMatch: (
+		child: ChildProcessWithoutNullStreams,
+		output: string
+	) => Promise< void >
+) {
 	const child = spawn( values.node, [ wpScripts, 'test-unit-js', ...args ], {
 		cwd: consumer,
 		env,
@@ -211,12 +221,12 @@ async function observe( args, pattern, onMatch ) {
 	} );
 	let output = '';
 	let handled = false;
-	const completed = new Promise( ( resolve, reject ) => {
+	const completed = new Promise< string >( ( resolve, reject ) => {
 		const timeout = setTimeout( () => {
 			stop( child );
 			reject( new Error( `Timed out: ${ output }` ) );
 		}, 30_000 );
-		const read = async ( data ) => {
+		const read = async ( data: Buffer ) => {
 			output += data.toString();
 			if ( ! handled && pattern.test( output ) ) {
 				handled = true;
@@ -243,7 +253,7 @@ async function observe( args, pattern, onMatch ) {
 	return completed;
 }
 await observe( [ '--watch' ], /Waiting for file changes/, async ( child ) => {
-	await new Promise( ( resolve ) => {
+	await new Promise< void >( ( resolve ) => {
 		let rerunOutput = '';
 		child.stdout.on( 'data', ( data ) => {
 			rerunOutput += data.toString();
@@ -265,7 +275,7 @@ await observe(
 	async ( child, output ) => {
 		assert.doesNotMatch( output, /1 passed/ );
 		const socket = new WebSocket(
-			output.match( /ws:\/\/127\.0\.0\.1:\d+\/[^\s]+/ )[ 0 ]
+			output.match( /ws:\/\/127\.0\.0\.1:\d+\/[^\s]+/ )![ 0 ]
 		);
 		await new Promise( ( resolve, reject ) => {
 			socket.addEventListener( 'open', resolve, { once: true } );
@@ -296,7 +306,7 @@ writeFileSync(
 assert.match( command( '--update' ), /updated/ );
 rmSync( path.join( consumer, 'snapshot.test.mjs' ) );
 rmSync( snapshot );
-const config = ( marker ) =>
+const config = ( marker: string ) =>
 	`import { defineConfig } from 'vitest/config';\nexport default defineConfig({ define: { CONFIG_MARKER: ${ JSON.stringify(
 		JSON.stringify( marker )
 	) } }, test: { environment: 'node', globals: false } });\n`;
@@ -450,8 +460,10 @@ for ( const name of [ 'example.test.js', 'example.spec.ts' ] ) {
 		{ cwd: consumer, env, encoding: 'utf8', timeout: 30_000 }
 	);
 	assert.equal( result.status, 1, result.stderr );
-	const rules = JSON.parse( result.stdout )[ 0 ]
-		.messages.map( ( { ruleId } ) => ruleId )
+	const [ { messages } ]: Array< { messages: Array< LintMessage > } > =
+		JSON.parse( result.stdout );
+	const rules = messages
+		.map( ( { ruleId } ) => ruleId )
 		.filter( ( rule ) => rule?.startsWith( 'vitest/' ) );
 	assert.ok( rules.includes( 'vitest/no-focused-tests' ) );
 	if ( ! values[ 'eslint-plugin' ] ) {
@@ -468,9 +480,10 @@ write(
 const config = require('@wordpress/eslint-plugin/eslintrc').configs['test-unit'];
 new LegacyESLint({ useEslintrc: false, overrideConfig: config }).lintText(${ JSON.stringify( lintSource ) }).then(results => console.log(JSON.stringify(results[0].messages)));`
 );
-const legacyRules = JSON.parse(
+const legacyMessages: Array< LintMessage > = JSON.parse(
 	run( values.node, [ 'lint-legacy.cjs' ] ).split( '\n' )[ 0 ]
-).map( ( { ruleId } ) => ruleId );
+);
+const legacyRules = legacyMessages.map( ( { ruleId } ) => ruleId );
 assert.ok( legacyRules.includes( '@vitest/no-focused-tests' ) );
 if ( ! values[ 'eslint-plugin' ] ) {
 	assert.deepEqual( legacyRules, [

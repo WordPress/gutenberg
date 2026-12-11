@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState, useCallback, useEffect, useRef } from '@wordpress/element';
 import {
-	Button,
+	Button as WCButton,
 	RangeControl,
 	ToggleControl,
 	Flex,
@@ -303,28 +303,28 @@ const WithControlsComponent = () => {
 			<div className={ styles.toolbar }>
 				<Flex align="center" gap={ 2 } wrap>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							icon={ cloudUpload }
 							onClick={ openFilePicker }
 						>
 							Upload
-						</Button>
+						</WCButton>
 					</FlexItem>
 					{ isCustom && (
 						<FlexItem>
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								variant="tertiary"
 								onClick={ resetToSample }
 							>
 								Use sample
-							</Button>
+							</WCButton>
 						</FlexItem>
 					) }
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ rotateLeft }
@@ -334,7 +334,7 @@ const WithControlsComponent = () => {
 						/>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ rotateRight }
@@ -344,7 +344,7 @@ const WithControlsComponent = () => {
 						/>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ flipHorizontal }
@@ -355,7 +355,7 @@ const WithControlsComponent = () => {
 						/>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ flipVertical }
@@ -408,7 +408,7 @@ const WithControlsComponent = () => {
 					</FlexItem>
 					<FlexItem isBlock />
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							icon={ resetIcon }
@@ -417,7 +417,7 @@ const WithControlsComponent = () => {
 							onClick={ handleReset }
 						>
 							Reset
-						</Button>
+						</WCButton>
 					</FlexItem>
 				</Flex>
 				<div className={ styles.sliders }>
@@ -564,27 +564,27 @@ const ApplyAnEditComponent = () => {
 					rows={ 3 }
 				/>
 				<Stack direction="row" gap="sm" align="center" wrap="wrap">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ apply }
 					>
 						Apply
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="secondary"
 						onClick={ () => setText( formatEdit( state ) ) }
 					>
 						Copy the current edit
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="secondary"
 						onClick={ () => controller.reset() }
 					>
 						Reset
-					</Button>
+					</WCButton>
 					<SwitchControl
 						label="Lock the crop to a square"
 						checked={ state.aspectRatio === 1 }
@@ -841,28 +841,28 @@ const DebugComponent = () => {
 			<div className={ styles.toolbar }>
 				<Flex align="center" gap={ 2 } wrap>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							icon={ cloudUpload }
 							onClick={ openFilePicker }
 						>
 							Upload
-						</Button>
+						</WCButton>
 					</FlexItem>
 					{ isCustom && (
 						<FlexItem>
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								variant="tertiary"
 								onClick={ resetToSample }
 							>
 								Use sample
-							</Button>
+							</WCButton>
 						</FlexItem>
 					) }
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ rotateLeft }
@@ -872,7 +872,7 @@ const DebugComponent = () => {
 						/>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ rotateRight }
@@ -882,7 +882,7 @@ const DebugComponent = () => {
 						/>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ flipHorizontal }
@@ -893,7 +893,7 @@ const DebugComponent = () => {
 						/>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							icon={ flipVertical }
@@ -912,7 +912,7 @@ const DebugComponent = () => {
 					</FlexItem>
 					<FlexItem isBlock />
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							icon={ resetIcon }
@@ -921,7 +921,7 @@ const DebugComponent = () => {
 							onClick={ () => reset() }
 						>
 							Reset
-						</Button>
+						</WCButton>
 					</FlexItem>
 					<FlexItem>
 						<SelectControl
@@ -941,7 +941,7 @@ const DebugComponent = () => {
 						/>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							icon={ downloadIcon }
@@ -962,7 +962,7 @@ const DebugComponent = () => {
 							} }
 						>
 							Download
-						</Button>
+						</WCButton>
 					</FlexItem>
 				</Flex>
 				<div className={ styles.sliders }>

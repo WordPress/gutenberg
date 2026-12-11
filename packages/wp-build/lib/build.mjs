@@ -77,6 +77,8 @@ const BUILD_DIR = path.join( ROOT_DIR, 'build' );
  */
 const LOADER_CONFIG = { '.svg': 'dataurl' };
 const ASSET_EXTENSIONS = 'json';
+const STYLESHEET_PATTERN = /\.(css|scss)$/;
+const CSS_MODULE_PATTERN = /\.module\.(css|scss)$/;
 const IGNORE_PATTERNS = [
 	'**/benchmark/**',
 	'**/{__mocks__,__tests__,test}/**',
@@ -268,14 +270,14 @@ function createStyleBundlingPlugins( workingDir ) {
 		styleRuntimeAliasPlugin(),
 		// Handle CSS modules (.module.css and .module.scss)
 		sassPlugin( {
-			filter: /\.module\.(css|scss)$/,
+			filter: CSS_MODULE_PATTERN,
 			transform: compileInlineStyle( { cssModules: true } ),
 			...sassOptions,
 		} ),
 		// Handle regular CSS/SCSS files
 		// Note: .module.css and .module.scss already handled by plugin above
 		sassPlugin( {
-			filter: /\.(css|scss)$/,
+			filter: STYLESHEET_PATTERN,
 			transform: compileInlineStyle(),
 			...sassOptions,
 		} ),
@@ -1232,6 +1234,15 @@ async function transpilePackage( packageName ) {
 		absolute: true,
 	} );
 
+	const cssModuleFiles = await glob( 'src/**/*.module.{css,scss}', {
+		cwd: packageDir,
+		ignore: IGNORE_PATTERNS,
+		absolute: true,
+	} );
+	const emittedCssModuleFiles = new Set(
+		cssModuleFiles.map( ( file ) => path.normalize( file ) )
+	);
+
 	const assetFiles = await glob( `src/**/*.${ ASSET_EXTENSIONS }`, {
 		cwd: packageDir,
 		ignore: IGNORE_PATTERNS,
@@ -1252,7 +1263,13 @@ async function transpilePackage( packageName ) {
 
 	/*
 	 * Keeps imports external so each source file is transpiled on its own,
-	 * except for styles and SVGs, which are processed and inlined.
+	 * except for SVGs and most styles, which are processed and inlined.
+	 *
+	 * A CSS module in `src` is built to its own file, so that the files sharing
+	 * it import it instead of each inlining a copy. Other stylesheets are
+	 * inlined: a CSS module outside of `src` has no file of its own, and other
+	 * stylesheets are imported only for their side effects, which a bundler
+	 * may drop from a package that declares `"sideEffects": false`.
 	 */
 	const externalizeJsImportsPlugin = {
 		name: 'externalize-js-imports',
@@ -1262,8 +1279,13 @@ async function transpilePackage( packageName ) {
 				return null;
 			}
 
-			// Let CSS/SCSS files be processed by the style plugin
-			if ( source.match( /\.(css|scss)$/ ) ) {
+			if (
+				STYLESHEET_PATTERN.test( source ) &&
+				! (
+					source.startsWith( '.' ) &&
+					CSS_MODULE_PATTERN.test( source )
+				)
+			) {
 				return null;
 			}
 
@@ -1292,6 +1314,13 @@ async function transpilePackage( packageName ) {
 					relativePath = './' + relativePath;
 				}
 
+				if (
+					CSS_MODULE_PATTERN.test( source ) &&
+					! emittedCssModuleFiles.has( path.normalize( resolved.id ) )
+				) {
+					return null;
+				}
+
 				return {
 					id: relativePath,
 					external: true,
@@ -1318,18 +1347,31 @@ async function transpilePackage( packageName ) {
 	 * Name each entry after its path in `src`, so the output mirrors it. Each
 	 * file is built on its own, so the modules it bundles (styles, the style
 	 * runtime, SVGs) are inlined into it instead of moved to shared chunks,
-	 * which would also reorder their side effects.
+	 * which would also reorder their side effects. A CSS module keeps its
+	 * extension in the name, so that it cannot conflict with a script of the
+	 * same base name.
 	 */
-	const entryPoints = srcFiles.map( ( file ) => ( {
-		[ normalizePath( path.relative( srcDir, file ) ).replace(
-			/\.[^./]+$/,
-			''
-		) ]: file,
-	} ) );
+	const entryPoints = [
+		...srcFiles.map( ( file ) => ( {
+			[ normalizePath( path.relative( srcDir, file ) ).replace(
+				/\.[^./]+$/,
+				''
+			) ]: file,
+		} ) ),
+		...cssModuleFiles.map( ( file ) => ( {
+			[ normalizePath( path.relative( srcDir, file ) ) ]: file,
+		} ) ),
+	];
 
 	// Make sure that file extension is always `.mjs` or `.cjs`.
-	const replaceExtension = ( extension ) => ( id ) =>
-		id.startsWith( '.' ) ? id.replace( /\.[cm]?[jt]sx?$/, extension ) : id;
+	const replaceExtension = ( extension ) => ( id ) => {
+		if ( ! id.startsWith( '.' ) ) {
+			return id;
+		}
+		return CSS_MODULE_PATTERN.test( id )
+			? id + extension
+			: id.replace( /\.[cm]?[jt]sx?$/, extension );
+	};
 
 	if ( packageJson.main ) {
 		for ( const input of entryPoints ) {
