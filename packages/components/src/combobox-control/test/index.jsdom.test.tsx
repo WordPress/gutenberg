@@ -286,6 +286,101 @@ describe( 'ComboboxControl Escape key', () => {
 	} );
 } );
 
+describe( 'ComboboxControl Enter key', () => {
+	it( 'does not select a suggestion when no option matches the input', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		render(
+			<ComboboxControl
+				options={ timezones }
+				label={ defaultLabelText }
+				onChange={ onChange }
+			/>
+		);
+		const input = getInput( defaultLabelText );
+
+		await user.type( input, 'Greenwich' );
+		expect( getAllOptions() ).toHaveLength( 1 );
+
+		await user.type( input, 'x' );
+		expect( screen.queryAllByRole( 'option' ) ).toHaveLength( 0 );
+
+		await user.keyboard( '{Enter}' );
+		expect( onChange ).not.toHaveBeenCalled();
+		expect( input ).toHaveValue( 'Greenwichx' );
+	} );
+
+	it( 'does not submit a parent form when no option matches the input', async () => {
+		const user = userEvent.setup();
+		const onSubmit = vi.fn( ( event: { preventDefault: () => void } ) =>
+			event.preventDefault()
+		);
+		const onChange = vi.fn();
+		render(
+			<form onSubmit={ onSubmit }>
+				<ComboboxControl
+					options={ timezones }
+					label={ defaultLabelText }
+					onChange={ onChange }
+				/>
+				<button type="submit">Submit</button>
+			</form>
+		);
+		const input = getInput( defaultLabelText );
+
+		await user.type( input, 'Greenwichx' );
+		expect( screen.queryAllByRole( 'option' ) ).toHaveLength( 0 );
+
+		await user.keyboard( '{Enter}' );
+		expect( onSubmit ).not.toHaveBeenCalled();
+		expect( onChange ).not.toHaveBeenCalled();
+		expect( input ).toHaveValue( 'Greenwichx' );
+	} );
+
+	it( 'does not select a suggestion after Escape closes the list', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		render(
+			<ComboboxControl
+				options={ timezones }
+				label={ defaultLabelText }
+				onChange={ onChange }
+			/>
+		);
+		const input = getInput( defaultLabelText );
+
+		await user.type( input, 'Gre' );
+		await user.keyboard( '{Escape}' );
+		expect( input ).toHaveAttribute( 'aria-expanded', 'false' );
+
+		await user.keyboard( '{Enter}' );
+		expect( onChange ).not.toHaveBeenCalled();
+		expect( input ).toHaveValue( '' );
+	} );
+
+	it( 'does not select a suggestion when the list has not opened', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+		render(
+			<ComboboxControl
+				options={ timezones }
+				label={ defaultLabelText }
+				onChange={ onChange }
+				expandOnFocus={ false }
+			/>
+		);
+		const input = getInput( defaultLabelText );
+
+		await user.tab();
+		expect( input ).toHaveFocus();
+		expect( input ).toHaveAttribute( 'aria-expanded', 'false' );
+
+		await user.keyboard( '{Enter}' );
+		expect( onChange ).not.toHaveBeenCalled();
+		expect( input ).toHaveValue( '' );
+	} );
+} );
+
 describe.each( [
 	[ 'uncontrolled', ComboboxControl ],
 	[ 'controlled', ControlledComboboxControl ],

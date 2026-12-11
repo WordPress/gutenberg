@@ -193,8 +193,25 @@ function ComboboxControl( props: ComboboxControlProps ) {
 
 			switch ( event.code ) {
 				case 'Enter':
-					if ( selectedSuggestion ) {
+					// Only select a suggestion that the list shows. The effect
+					// that keeps `selectedSuggestion` in sync also runs while
+					// the list is closed (after Escape, or before it opens when
+					// `expandOnFocus` is false) or loading, and with no
+					// matching option it keeps the one highlighted for earlier
+					// input. In each case the user cannot see the option.
+					if (
+						isExpanded &&
+						! isLoading &&
+						selectedSuggestion &&
+						getIndexOfMatchingSuggestion(
+							selectedSuggestion,
+							matchingSuggestions
+						) !== -1
+					) {
 						onSuggestionSelected( selectedSuggestion );
+						preventDefault = true;
+					} else if ( isExpanded ) {
+						// Do not submit a parent form while the list is open.
 						preventDefault = true;
 					}
 					break;
