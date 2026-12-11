@@ -140,7 +140,9 @@ export default function PostTitleEdit( {
 		const renderedTitle = {
 			__html:
 				fullTitle?.rendered ||
-				( query?.linksToCurrent && backlinksTitle ) ||
+				( query?.linksToCurrent &&
+					! query?.inherit &&
+					backlinksTitle ) ||
 				__( '(no title)' ),
 		};
 		titleElement = isLink ? (

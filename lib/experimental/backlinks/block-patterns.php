@@ -10,6 +10,17 @@
  */
 
 /**
+ * Encodes a string for a block comment's attribute JSON, the way the editor
+ * serializes attributes.
+ *
+ * @param string $text Text.
+ * @return string A quoted JSON string.
+ */
+function gutenberg_backlinks_pattern_json_string( $text ) {
+	return wp_json_encode( $text, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+}
+
+/**
  * Returns the `query` attribute for a "Links to this post" Query Loop.
  *
  * @param int $per_page Posts to show.
@@ -56,13 +67,16 @@ function gutenberg_register_backlinks_block_patterns() {
 
 	$linked_from  = esc_html__( 'Linked from', 'gutenberg' );
 	$mentioned_in = esc_html__( 'Mentioned in', 'gutenberg' );
+	// Layer names go inside the block comment's JSON, so they're JSON-encoded, not HTML-escaped.
+	$linked_from_name  = gutenberg_backlinks_pattern_json_string( __( 'Linked from', 'gutenberg' ) );
+	$mentioned_in_name = gutenberg_backlinks_pattern_json_string( __( 'Mentioned in', 'gutenberg' ) );
 
 	register_block_pattern(
 		'core/backlinks-list',
 		array(
 			'title'       => __( 'Linked from: list', 'gutenberg' ),
 			'description' => _x( 'The posts that link here, each with its title, the sentence that links here, and its date.', 'Block pattern description', 'gutenberg' ),
-			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 5 ) . ',"metadata":{"name":"' . $linked_from . '"},"style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
+			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 5 ) . ',"metadata":{"name":' . $linked_from_name . '},"style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
 <div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading {"fontSize":"large"} -->
 <h2 class="wp-block-heading has-large-font-size">' . $linked_from . '</h2>
 <!-- /wp:heading -->
@@ -88,7 +102,7 @@ function gutenberg_register_backlinks_block_patterns() {
 		array(
 			'title'       => __( 'Linked from: cards with images', 'gutenberg' ),
 			'description' => _x( 'A grid of the posts that link here, with featured images.', 'Block pattern description', 'gutenberg' ),
-			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 6 ) . ',"metadata":{"name":"' . $linked_from . '"},"align":"wide","style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
+			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 6 ) . ',"metadata":{"name":' . $linked_from_name . '},"align":"wide","style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
 <div class="wp-block-query alignwide" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading {"fontSize":"large"} -->
 <h2 class="wp-block-heading has-large-font-size">' . $linked_from . '</h2>
 <!-- /wp:heading -->
@@ -114,7 +128,7 @@ function gutenberg_register_backlinks_block_patterns() {
 		array(
 			'title'       => __( 'Linked from: sentences first', 'gutenberg' ),
 			'description' => _x( 'Each linking sentence, set large and linked to its post. Works well for notes without titles.', 'Block pattern description', 'gutenberg' ),
-			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 5 ) . ',"metadata":{"name":"' . $linked_from . '"},"style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
+			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 5 ) . ',"metadata":{"name":' . $linked_from_name . '},"style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
 <div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading {"fontSize":"large"} -->
 <h2 class="wp-block-heading has-large-font-size">' . $linked_from . '</h2>
 <!-- /wp:heading -->
@@ -138,7 +152,7 @@ function gutenberg_register_backlinks_block_patterns() {
 		array(
 			'title'       => __( 'Linked from: media list', 'gutenberg' ),
 			'description' => _x( 'Each post that links here as a row, with a small image beside its title and sentence.', 'Block pattern description', 'gutenberg' ),
-			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 5 ) . ',"metadata":{"name":"' . $linked_from . '"},"style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
+			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 5 ) . ',"metadata":{"name":' . $linked_from_name . '},"style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
 <div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading {"fontSize":"large"} -->
 <h2 class="wp-block-heading has-large-font-size">' . $linked_from . '</h2>
 <!-- /wp:heading -->
@@ -168,7 +182,7 @@ function gutenberg_register_backlinks_block_patterns() {
 		array(
 			'title'       => __( 'Mentioned in: links in a row', 'gutenberg' ),
 			'description' => _x( 'The posts that link here as small outlined links in a wrapping row. Fits under a post byline.', 'Block pattern description', 'gutenberg' ),
-			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 8 ) . ',"metadata":{"name":"' . $mentioned_in . '"},"style":{"spacing":{"margin":{"top":"var:preset|spacing|50"},"blockGap":"var:preset|spacing|20"}}} -->
+			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 8 ) . ',"metadata":{"name":' . $mentioned_in_name . '},"style":{"spacing":{"margin":{"top":"var:preset|spacing|50"},"blockGap":"var:preset|spacing|20"}}} -->
 <div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--50)"><!-- wp:paragraph {"fontSize":"small"} -->
 <p class="has-small-font-size">' . $mentioned_in . '</p>
 <!-- /wp:paragraph -->
@@ -190,7 +204,7 @@ function gutenberg_register_backlinks_block_patterns() {
 		array(
 			'title'       => __( 'Mentioned in: titles only', 'gutenberg' ),
 			'description' => _x( 'A compact list of the posts that link here, with titles and dates.', 'Block pattern description', 'gutenberg' ),
-			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 10 ) . ',"metadata":{"name":"' . $mentioned_in . '"},"style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
+			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 10 ) . ',"metadata":{"name":' . $mentioned_in_name . '},"style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
 <div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading {"fontSize":"large"} -->
 <h2 class="wp-block-heading has-large-font-size">' . $mentioned_in . '</h2>
 <!-- /wp:heading -->

@@ -219,10 +219,11 @@ export default function QueryInspectorControls(
 		shouldExcludeCurrentPost &&
 		isControlAllowed( allowedControls, 'excludeCurrent' );
 	// Unlike "Exclude current", the post types needn't match: posts can link
-	// to a page. Stays visible while it's on, so it can always be turned off.
+	// to a page. Stays visible while it's on, even with the experiment off, so
+	// it can always be turned off.
 	const showLinksToCurrentControl =
-		window.__experimentalBacklinks &&
-		( ( isSingular && ! inherit ) || !! linksToCurrent ) &&
+		( ( window.__experimentalBacklinks && isSingular && ! inherit ) ||
+			!! linksToCurrent ) &&
 		isControlAllowed( allowedControls, 'linksToCurrent' );
 	const postTypeSingularName = useSelect(
 		( select ) =>

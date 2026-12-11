@@ -660,4 +660,127 @@ class Gutenberg_Backlinks_Prototype_Index_Test extends WP_UnitTestCase {
 		$this->go_to( get_permalink( self::$target_id ) );
 		$this->assertSame( '', trim( do_blocks( $markup ) ) );
 	}
+
+	public function test_unrelated_sticky_posts_stay_out() {
+		$source = $this->linking_post();
+		$sticky = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		stick_post( $sticky );
+
+		$this->assertSame( array( $source ), $this->query_loop_ids( self::$target_id, array( 'sticky' => '' ) ) );
+		unstick_post( $sticky );
+	}
+
+	public function test_an_or_meta_query_from_another_filter_cannot_loosen_the_narrowing() {
+		$source    = $this->linking_post();
+		$unrelated = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		add_post_meta( $unrelated, 'featured', '1' );
+
+		$vars = Gutenberg_Backlinks_Prototype_Index::narrow_query_to_sources(
+			array(
+				'post_type'  => 'post',
+				'fields'     => 'ids',
+				'meta_query' => array(
+					'relation' => 'OR',
+					array(
+						'key'   => 'featured',
+						'value' => '1',
+					),
+					array(
+						'key'     => 'other',
+						'compare' => 'EXISTS',
+					),
+				),
+			),
+			self::$target_id
+		);
+		$this->assertSame( array(), ( new WP_Query( $vars ) )->posts );
+
+		delete_post_meta( $unrelated, 'featured' );
+		add_post_meta( $source, 'featured', '1' );
+		$this->assertSame( array( $source ), ( new WP_Query( $vars ) )->posts );
+	}
+
+	public function test_sentences_end_at_cjk_full_stops() {
+		$html = '<p>最初の文です。この' . $this->link( 'ノート' ) . 'を読んでください。最後の文です。</p>';
+		$this->assertSame( 'このノートを読んでください。', Gutenberg_Backlinks_Prototype_Index::extract_anchors( $html )[0]['context'] );
+	}
+
+	public function test_saves_that_leave_the_content_alone_skip_indexing() {
+		$source = $this->linking_post();
+		// Change the stored sentence by hand; a save that leaves the content alone must keep it.
+		update_post_meta( $source, Gutenberg_Backlinks_Prototype_Index::CONTEXT_META_KEY, array( self::$target_id => 'kept' ) );
+
+		wp_update_post(
+			array(
+				'ID'         => $source,
+				'post_title' => 'Renamed',
+			)
+		);
+		$this->assertSame( 'kept', Gutenberg_Backlinks_Prototype_Index::get_context( $source, self::$target_id ) );
+
+		wp_update_post(
+			array(
+				'ID'           => $source,
+				'post_content' => '<p>New words about ' . $this->link( 'the target' ) . '.</p>',
+			)
+		);
+		$this->assertSame( 'New words about the target.', Gutenberg_Backlinks_Prototype_Index::get_context( $source, self::$target_id ) );
+	}
+
+	public function test_deleting_a_synced_pattern_drops_its_links() {
+		$pattern = self::factory()->post->create(
+			array(
+				'post_type'    => 'wp_block',
+				'post_status'  => 'publish',
+				'post_content' => '<p>Pattern links to ' . $this->link( 'the target' ) . '.</p>',
+			)
+		);
+		$source  = $this->linking_post( array( 'post_content' => '<!-- wp:block {"ref":' . $pattern . '} /-->' ) );
+		$this->assertSame( array( $source ), $this->query_loop_ids( self::$target_id ) );
+
+		wp_delete_post( $pattern, true );
+		$this->assertSame( array(), $this->query_loop_ids( self::$target_id ) );
+	}
+
+	public function test_turning_the_experiment_on_restarts_the_backfill() {
+		update_option( Gutenberg_Backlinks_Prototype_Index::BACKFILL_OPTION, 'done' );
+		gutenberg_backlinks_restart_backfill( array( 'gutenberg-backlinks' => 1 ), array( 'gutenberg-backlinks' => 1 ) );
+		$this->assertSame( 'done', get_option( Gutenberg_Backlinks_Prototype_Index::BACKFILL_OPTION ) );
+
+		gutenberg_backlinks_restart_backfill( array(), array( 'gutenberg-backlinks' => 1 ) );
+		$this->assertFalse( get_option( Gutenberg_Backlinks_Prototype_Index::BACKFILL_OPTION ) );
+	}
+
+	public function test_a_no_results_block_shows_when_nothing_links_here() {
+		$markup = '<!-- wp:query {"query":{"perPage":5,"postType":"post","inherit":false,"linksToCurrent":true}} --><div class="wp-block-query"><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --><!-- wp:query-no-results --><!-- wp:paragraph --><p>Nothing links here yet.</p><!-- /wp:paragraph --><!-- /wp:query-no-results --></div><!-- /wp:query -->';
+
+		$this->go_to( get_permalink( self::$target_id ) );
+		$this->assertStringContainsString( 'Nothing links here yet.', do_blocks( $markup ) );
+	}
+
+	public function test_pattern_layer_names_stay_valid_json() {
+		$text = 'Tom\'s "notes" \\ & <more>';
+		$json = gutenberg_backlinks_pattern_json_string( $text );
+		$this->assertSame( $text, json_decode( $json ) );
+		$this->assertStringNotContainsString( '--', $json );
+
+		$checked = 0;
+		foreach ( WP_Block_Patterns_Registry::get_instance()->get_all_registered() as $pattern ) {
+			if ( str_starts_with( $pattern['name'], 'core/backlinks' ) ) {
+				$block = parse_blocks( $pattern['content'] )[0];
+				$this->assertSame( 'core/query', $block['blockName'], $pattern['name'] );
+				$this->assertNotEmpty( $block['attrs']['metadata']['name'], $pattern['name'] );
+				++$checked;
+			}
+		}
+		$this->assertSame( 6, $checked );
+	}
+
+	public function test_saved_loops_print_nothing_while_the_experiment_is_off() {
+		$block = parse_blocks( '<!-- wp:query {"query":{"postType":"post","inherit":false,"linksToCurrent":true}} --><div class="wp-block-query"></div><!-- /wp:query -->' )[0];
+		$this->assertSame( '', gutenberg_backlinks_hide_while_off( null, $block ) );
+
+		$block['attrs']['query']['linksToCurrent'] = false;
+		$this->assertNull( gutenberg_backlinks_hide_while_off( null, $block ) );
+	}
 }

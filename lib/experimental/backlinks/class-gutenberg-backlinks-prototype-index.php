@@ -48,7 +48,8 @@ class Gutenberg_Backlinks_Prototype_Index {
 	 * Hooks the index into saving posts and the block into the index.
 	 */
 	public static function init() {
-		add_action( 'wp_after_insert_post', array( __CLASS__, 'index_post' ), 10, 2 );
+		add_action( 'wp_after_insert_post', array( __CLASS__, 'index_post' ), 10, 4 );
+		add_action( 'deleted_post', array( __CLASS__, 'index_users_of_deleted_pattern' ), 10, 2 );
 		add_filter( 'block_core_backlink_context', array( __CLASS__, 'filter_context' ), 10, 3 );
 		add_action( self::REINDEX_HOOK, array( __CLASS__, 'reindex_posts' ) );
 		add_action( self::BACKFILL_HOOK, array( __CLASS__, 'backfill' ) );
@@ -75,16 +76,32 @@ class Gutenberg_Backlinks_Prototype_Index {
 	/**
 	 * Records which posts a saved post links to, replacing what was there.
 	 *
-	 * @param int|WP_Post $post    Post ID or object.
-	 * @param WP_Post     $post_obj Optional. Post object, as passed by `wp_after_insert_post`.
+	 * Skips the work when a save leaves the content as it was (a status
+	 * change, a scheduled publish, a quick edit) and the post is already indexed.
+	 *
+	 * @param int|WP_Post  $post        Post ID or object.
+	 * @param WP_Post      $post_obj    Optional. Post object, as passed by `wp_after_insert_post`.
+	 * @param bool         $update      Optional. Whether this is an update, as passed by `wp_after_insert_post`.
+	 * @param WP_Post|null $post_before Optional. The post before the save, as passed by `wp_after_insert_post`.
 	 */
-	public static function index_post( $post, $post_obj = null ) {
+	public static function index_post( $post, $post_obj = null, $update = false, $post_before = null ) {
 		$post = $post_obj instanceof WP_Post ? $post_obj : get_post( $post );
-		if ( $post instanceof WP_Post && 'wp_block' === $post->post_type && ! wp_is_post_revision( $post ) ) {
-			self::index_pattern_users( $post->ID );
+		if ( ! $post instanceof WP_Post || wp_is_post_revision( $post ) ) {
+			return;
+		}
+		$unchanged = $post_before instanceof WP_Post && $post_before->post_content === $post->post_content;
+
+		if ( 'wp_block' === $post->post_type ) {
+			// A pattern's users only change when its content or whether it's published does.
+			if ( ! $unchanged || $post_before->post_status !== $post->post_status ) {
+				self::index_pattern_users( $post->ID );
+			}
 			return;
 		}
 		if ( ! self::is_indexable( $post ) ) {
+			return;
+		}
+		if ( $unchanged && metadata_exists( 'post', $post->ID, self::CONTEXT_META_KEY ) ) {
 			return;
 		}
 
@@ -203,6 +220,22 @@ class Gutenberg_Backlinks_Prototype_Index {
 	}
 
 	/**
+	 * Re-indexes the posts that used a synced pattern once it's deleted, so
+	 * its links stop counting.
+	 *
+	 * @param int     $post_id The deleted post.
+	 * @param WP_Post $post    The deleted post object.
+	 */
+	public static function index_users_of_deleted_pattern( $post_id, $post ) {
+		if ( $post instanceof WP_Post && 'wp_block' === $post->post_type ) {
+			// `deleted_post` fires before core clears the cache, so clear it now or
+			// the re-index would still find the pattern.
+			clean_post_cache( $post );
+			self::index_pattern_users( (int) $post_id );
+		}
+	}
+
+	/**
 	 * Re-indexes a list of posts. Also the WP-Cron callback for queued batches.
 	 *
 	 * @param int[] $ids Post IDs.
@@ -217,6 +250,7 @@ class Gutenberg_Backlinks_Prototype_Index {
 	 * Queues indexing of the posts saved before the index existed, once.
 	 */
 	public static function maybe_schedule_backfill() {
+		// The 'done' value is autoloaded, so finished sites pay nothing here.
 		if ( 'done' !== get_option( self::BACKFILL_OPTION ) && ! wp_next_scheduled( self::BACKFILL_HOOK ) ) {
 			wp_schedule_single_event( time(), self::BACKFILL_HOOK );
 		}
@@ -243,7 +277,7 @@ class Gutenberg_Backlinks_Prototype_Index {
 		self::reindex_posts( $ids );
 
 		if ( count( $ids ) < $batch_size ) {
-			update_option( self::BACKFILL_OPTION, 'done', false );
+			update_option( self::BACKFILL_OPTION, 'done', true );
 			return;
 		}
 		update_option( self::BACKFILL_OPTION, (int) end( $ids ), false );
@@ -258,9 +292,15 @@ class Gutenberg_Backlinks_Prototype_Index {
 	 * @return array<int,string> Map of linked post ID to the sentence around its first link.
 	 */
 	public static function extract_links( $html, $source_id = 0 ) {
-		$links = array();
+		$links    = array();
+		$resolved = array();
 		foreach ( self::extract_anchors( $html ) as $anchor ) {
-			$target_id = self::resolve_target( $anchor['href'], $anchor['data_id'], $anchor['data_type'] );
+			// Resolving walks the rewrite rules, so many links to the same page resolve once.
+			$key = $anchor['href'] . '|' . $anchor['data_id'] . '|' . $anchor['data_type'];
+			if ( ! isset( $resolved[ $key ] ) ) {
+				$resolved[ $key ] = self::resolve_target( $anchor['href'], $anchor['data_id'], $anchor['data_type'] );
+			}
+			$target_id = $resolved[ $key ];
 			if ( ! $target_id || $target_id === (int) $source_id || isset( $links[ $target_id ] ) ) {
 				continue;
 			}
@@ -389,8 +429,10 @@ class Gutenberg_Backlinks_Prototype_Index {
 		$sentence_start = 0;
 		$sentence_end   = strlen( $text );
 
-		// A sentence ends at ., !, ?, or … (plus closing quotes or brackets) followed by whitespace or the end.
-		if ( preg_match_all( '/[.!?\x{2026}]+["\'\x{201D}\x{2019})\]]*(?=\s|$)/u', $text, $matches, PREG_OFFSET_CAPTURE ) ) {
+		// A sentence ends at ., !, ?, or … (plus closing quotes or brackets) followed by whitespace or
+		// the end, or at a full stop from a script that doesn't put spaces between sentences:
+		// 。！？ (CJK), ؟ (Arabic), and । ॥ (Devanagari).
+		if ( preg_match_all( '/[.!?\x{2026}]+["\'\x{201D}\x{2019})\]]*(?=\s|$)|[\x{3002}\x{FF01}\x{FF1F}\x{061F}\x{0964}\x{0965}]+["\'\x{201D}\x{2019}\x{300D}\x{300F})\]\x{FF09}]*/u', $text, $matches, PREG_OFFSET_CAPTURE ) ) {
 			foreach ( $matches[0] as $match ) {
 				$boundary_end = $match[1] + strlen( $match[0] );
 				if ( $boundary_end <= $start ) {
@@ -485,11 +527,20 @@ class Gutenberg_Backlinks_Prototype_Index {
 			return $query;
 		}
 
-		$query['meta_query']   = isset( $query['meta_query'] ) && is_array( $query['meta_query'] ) ? $query['meta_query'] : array(); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded prototype lookup; see the architecture notes.
-		$query['meta_query'][] = array(
+		$clause = array(
 			'key'   => self::TARGET_META_KEY,
 			'value' => (string) $target_id,
 		);
+		// Wrap any existing clauses, so an 'OR' relation from another filter can't loosen the narrowing.
+		$query['meta_query'] = ! empty( $query['meta_query'] ) && is_array( $query['meta_query'] ) // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Bounded prototype lookup; see the architecture notes.
+			? array(
+				'relation' => 'AND',
+				$query['meta_query'],
+				$clause,
+			)
+			: array( $clause );
+		// Sticky posts are fetched apart from the meta query, so keep them out.
+		$query['ignore_sticky_posts'] = true;
 
 		$query['post__not_in']   = isset( $query['post__not_in'] ) ? (array) $query['post__not_in'] : array();
 		$query['post__not_in'][] = $target_id;

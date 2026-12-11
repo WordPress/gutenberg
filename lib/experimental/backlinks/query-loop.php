@@ -10,16 +10,6 @@
  */
 
 /**
- * Whether a Query block's query asks for posts that link to the current post.
- *
- * @param array $query The Query block's `query` attribute or context.
- * @return bool
- */
-function gutenberg_backlinks_query_links_to_current( $query ) {
-	return is_array( $query ) && ! empty( $query['linksToCurrent'] ) && empty( $query['inherit'] );
-}
-
-/**
  * Narrows the Query Loop to posts that link to the current post.
  *
  * @param array    $query Query vars.
@@ -51,7 +41,8 @@ function gutenberg_backlinks_skip_empty_query( $pre_render, $parsed_block ) {
 	}
 
 	$query = isset( $parsed_block['attrs']['query'] ) ? $parsed_block['attrs']['query'] : array();
-	if ( ! gutenberg_backlinks_query_links_to_current( $query ) ) {
+	if ( ! gutenberg_backlinks_query_links_to_current( $query ) || gutenberg_backlinks_has_no_results_block( $parsed_block ) ) {
+		// A "No results" block inside the loop is the author's own empty state, so let it show.
 		return $pre_render;
 	}
 
@@ -75,6 +66,21 @@ function gutenberg_backlinks_skip_empty_query( $pre_render, $parsed_block ) {
 
 	return ( new WP_Query( $vars ) )->have_posts() ? $pre_render : '';
 }
+/**
+ * Whether a block holds a Query No Results block.
+ *
+ * @param array $parsed_block A parsed block.
+ * @return bool
+ */
+function gutenberg_backlinks_has_no_results_block( $parsed_block ) {
+	foreach ( $parsed_block['innerBlocks'] as $inner ) {
+		if ( 'core/query-no-results' === $inner['blockName'] || gutenberg_backlinks_has_no_results_block( $inner ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
 // Runs after priority 10 because `_gutenberg_add_block_level_preset_styles()`
 // returns null there whatever it's given, which would undo a short-circuit.
 add_filter( 'pre_render_block', 'gutenberg_backlinks_skip_empty_query', 20, 2 );
@@ -180,8 +186,13 @@ function gutenberg_backlinks_untitled_fallback( $title, $post_id = 0 ) {
 		return $title;
 	}
 
-	$post = get_post( $post_id );
-	return $post ? gutenberg_backlinks_untitled_text( $post ) : $title;
+	// `the_title` runs several times per post in a loop, so work each one out once.
+	static $titles = array();
+	if ( ! isset( $titles[ $post_id ] ) ) {
+		$post               = get_post( $post_id );
+		$titles[ $post_id ] = $post ? esc_html( gutenberg_backlinks_untitled_text( $post ) ) : '';
+	}
+	return '' !== $titles[ $post_id ] ? $titles[ $post_id ] : $title;
 }
 
 /**

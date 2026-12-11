@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Query Loop: Add an experimental "Links to this post" filter (`query.linksToCurrent`), a Backlink Context block that shows the sentence holding the link, and Post Title support for stand-in titles of untitled posts in those loops. Behind the Backlinks experiment.
 -   Post Featured Image: Add a "Feature the first image" toggle for the `useFirstImageFromPost` attribute, offered in Query Loops ([#76817](https://github.com/WordPress/gutenberg/pull/76817)).
 -   Add TypeScript types for single-block imports from `build-module` by mapping each `.mjs` file to its declaration in `build-types` ([#88084](https://github.com/WordPress/gutenberg/pull/88084)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).

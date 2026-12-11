@@ -224,7 +224,8 @@ export default function PostTemplateEdit( {
 
 			// Preview the "Links to this post" filter when editing a post. In a
 			// template there's no current post, so show the unfiltered query.
-			if ( linksToCurrent && postId ) {
+			// An inherited query ignores the filter on the front end, so do the same here.
+			if ( linksToCurrent && ! inherit && postId ) {
 				query.backlinks_to = postId;
 			}
 
