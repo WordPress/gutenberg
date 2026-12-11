@@ -9,6 +9,7 @@ const logger = require( '../../lib/logger' );
 let {
 	backportCommitsToBranch,
 	deleteNpmReleasePreparedCommit,
+	fetchLastReleaseTags,
 	finalizePreparedNpmRelease,
 	getNpmReleasePackages,
 	getNpmReleaseGitRecoveryCommands,
@@ -39,6 +40,7 @@ beforeAll( () => {
 	( {
 		backportCommitsToBranch,
 		deleteNpmReleasePreparedCommit,
+		fetchLastReleaseTags,
 		finalizePreparedNpmRelease,
 		getNpmReleasePackages,
 		getNpmReleaseGitRecoveryCommands,
@@ -423,6 +425,107 @@ describe( 'getRemoteBranchSha', () => {
 			'origin',
 			'refs/heads/wp/latest'
 		);
+	} );
+} );
+
+describe( 'fetchLastReleaseTags', () => {
+	/*
+	 * The remote's first-parent history is `old` <- `release` <- `fix` <-
+	 * `merge side`, where the merge adds the `side` commit, a child of
+	 * `release`. `old`, `release` and `side` are tagged.
+	 */
+	async function createTaggedRemote() {
+		const root = await mkdtemp( join( tmpdir(), 'npm-release-tags-' ) );
+		const remotePath = join( root, 'remote.git' );
+		const sourcePath = join( root, 'source' );
+		await mkdir( remotePath );
+		await mkdir( sourcePath );
+		await simpleGit( remotePath ).init( true );
+		const source = simpleGit( sourcePath );
+		await source.init();
+		await source.addConfig( 'user.name', 'Release test' );
+		await source.addConfig( 'user.email', 'release-test@example.com' );
+		await source.addRemote( 'origin', remotePath );
+		const commit = async ( message ) => {
+			await writeFile( join( sourcePath, `${ message }.txt` ), message );
+			await source.add( `${ message }.txt` );
+			await source.commit( message );
+		};
+		const tag = ( tagName ) =>
+			source.raw( 'tag', '-a', tagName, '-m', tagName );
+
+		await commit( 'old' );
+		await source.raw( 'branch', '-M', 'main' );
+		await tag( '@wordpress/a11y@1.0.0' );
+		await commit( 'release' );
+		await tag( '@wordpress/a11y@1.0.1' );
+		await tag( '@wordpress/hooks@2.0.1' );
+		await source.raw( 'tag', '@wordpress/i18n@3.0.1' );
+		await source.raw( 'checkout', '-b', 'side' );
+		await commit( 'side' );
+		await tag( '@wordpress/a11y@9.0.0' );
+		await source.raw( 'checkout', 'main' );
+		await commit( 'fix' );
+		await source.raw( 'merge', '--no-ff', '-m', 'merge side', 'side' );
+		await source.raw( 'push', '--tags', 'origin', 'main' );
+
+		return {
+			cleanup: () => rm( root, { recursive: true, force: true } ),
+			async clone( depth ) {
+				const clonePath = join( root, `clone-${ depth }` );
+				await simpleGit( root ).clone(
+					`file://${ remotePath }`,
+					clonePath,
+					[ `--depth=${ depth }`, '--no-tags' ]
+				);
+				return simpleGit( clonePath );
+			},
+		};
+	}
+
+	it( 'fetches the tags of the newest release commit on the first-parent history', async () => {
+		const remote = await createTaggedRemote();
+		try {
+			// Depth 3 includes `merge side`, `fix`, `side` and `release`.
+			const git = await remote.clone( 3 );
+			const releaseTags = [
+				'@wordpress/a11y@1.0.1',
+				'@wordpress/hooks@2.0.1',
+				'@wordpress/i18n@3.0.1',
+			];
+
+			await expect(
+				fetchLastReleaseTags( undefined, { git } )
+			).resolves.toEqual( releaseTags );
+			expect( ( await git.raw( 'tag' ) ).trim().split( '\n' ) ).toEqual(
+				releaseTags
+			);
+			expect(
+				await git.raw( 'describe', '--long', '--first-parent' )
+			).toMatch( /^@wordpress\/(a11y@1\.0\.1|hooks@2\.0\.1)-2-g/ );
+			// The shallow history keeps its depth.
+			expect(
+				( await git.raw( 'rev-list', '--count', 'HEAD' ) ).trim()
+			).toBe( '4' );
+			expect( console ).toHaveLogged();
+		} finally {
+			await remote.cleanup();
+		}
+	} );
+
+	it( 'fetches no tags when the first-parent history has no release commit', async () => {
+		const remote = await createTaggedRemote();
+		try {
+			const git = await remote.clone( 1 );
+
+			await expect(
+				fetchLastReleaseTags( undefined, { git } )
+			).resolves.toEqual( [] );
+			expect( await git.raw( 'tag' ) ).toBe( '' );
+			expect( console ).toHaveLogged();
+		} finally {
+			await remote.cleanup();
+		}
 	} );
 } );
 

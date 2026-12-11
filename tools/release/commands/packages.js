@@ -92,22 +92,79 @@ async function checkoutNpmReleaseBranch( {
 	npmReleaseBranch,
 } ) {
 	/*
-	 * Create the release branch.
-	 *
-	 * Note that we are grabbing an arbitrary depth of commits (999) during the fetch.
-	 * When Lerna attempts to determine if a package needs an update, it looks at
-	 * `git` history to find the commit created during the previous npm publishing.
-	 * Lerna assumes that all packages need publishing if it can't access
-	 * the necessary information.
+	 * Lerna versions the packages changed since the release tag that
+	 * `git describe --first-parent` finds from HEAD, and every package when it
+	 * finds none. The fetch depth of 999 commits is meant to include the
+	 * previous release commit, and `fetchLastReleaseTags()` fetches its tags.
 	 */
 	await simpleGit( gitWorkingDirectoryPath )
 		.fetch( 'origin', npmReleaseBranch, [ '--depth=999' ] )
 		.checkout( npmReleaseBranch );
+	await fetchLastReleaseTags( gitWorkingDirectoryPath );
 	log(
 		'>> The local npm release branch ' +
 			formats.success( npmReleaseBranch ) +
 			' has been successfully checked out.'
 	);
+}
+
+/**
+ * Fetches the package tags of the newest release commit in the first-parent
+ * history of HEAD. The checkout already has that commit, so the fetch
+ * transfers only the tag objects.
+ *
+ * @param {string} gitWorkingDirectoryPath Git working directory path.
+ * @param {Object} deps                    Dependencies.
+ * @param {Object} deps.git                Git client.
+ *
+ * @return {Promise<string[]>} Names of the fetched tags.
+ */
+async function fetchLastReleaseTags(
+	gitWorkingDirectoryPath,
+	{ git = simpleGit( gitWorkingDirectoryPath ) } = {}
+) {
+	const remoteTags = await git.raw(
+		'ls-remote',
+		'--tags',
+		'origin',
+		'refs/tags/@wordpress/*'
+	);
+	// A peeled `^{}` line gives the commit of an annotated tag.
+	const tagCommits = new Map();
+	for ( const line of remoteTags.split( '\n' ) ) {
+		const [ sha, ref = '' ] = line.split( '\t' );
+		const match = ref.match( /^refs\/tags\/(.+?)(\^\{\})?$/ );
+		if ( match && ( match[ 2 ] || ! tagCommits.has( match[ 1 ] ) ) ) {
+			tagCommits.set( match[ 1 ], sha );
+		}
+	}
+	const taggedCommits = new Set( tagCommits.values() );
+
+	const history = await git.raw( 'rev-list', '--first-parent', 'HEAD' );
+	const releaseCommit = history
+		.split( '\n' )
+		.find( ( sha ) => taggedCommits.has( sha ) );
+	if ( ! releaseCommit ) {
+		log(
+			'>> No release tag found in the fetched history of the npm release branch.'
+		);
+		return [];
+	}
+
+	const tagNames = [ ...tagCommits ]
+		.filter( ( [ , sha ] ) => sha === releaseCommit )
+		.map( ( [ tagName ] ) => tagName )
+		.sort();
+	await git.raw(
+		'fetch',
+		'--no-tags',
+		'origin',
+		...tagNames.map( getTagRefspec )
+	);
+	log(
+		`>> Fetched ${ tagNames.length } release tags of commit ${ releaseCommit }.`
+	);
+	return tagNames;
 }
 
 /**
@@ -2200,6 +2257,7 @@ async function publishNpmNext( options ) {
 module.exports = {
 	backportCommitsToBranch,
 	deleteNpmReleasePreparedCommit,
+	fetchLastReleaseTags,
 	finalizePreparedNpmRelease,
 	getNpmReleasePreparedCommit,
 	getNpmReleasePreparedPluginBranch,
