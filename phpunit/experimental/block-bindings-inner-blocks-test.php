@@ -424,6 +424,35 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringContainsString( '>One</p>', $this->render_group() );
 	}
 
+	public function test_rendering_the_same_block_again_without_a_value_keeps_its_own_inner_blocks() {
+		$block = new WP_Block( parse_blocks( $this->bound_group_markup( array(), 'Default' ) )[0] );
+
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$this->assertStringContainsString( '>One</p>', $block->render() );
+
+		$this->value = null;
+		$output      = $block->render();
+		$this->assertStringContainsString( '>Default</p>', $output );
+		$this->assertStringNotContainsString( 'One', $output );
+
+		$this->value = '<!-- wp:paragraph --><p>Two</p><!-- /wp:paragraph -->';
+		$this->assertStringContainsString( '>Two</p>', $block->render() );
+	}
+
+	public function test_other_changes_to_the_parsed_block_during_the_render_are_kept() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$block       = new WP_Block( parse_blocks( $this->bound_group_markup( array(), 'Default' ) )[0] );
+		$mark        = static function ( $block_content, $parsed_block, $instance ) {
+			$instance->parsed_block['attrs']['marked'] = true;
+			return $block_content;
+		};
+		add_filter( 'render_block', $mark, 10, 3 );
+		$block->render();
+
+		$this->assertTrue( $block->parsed_block['attrs']['marked'] );
+		$this->assertStringContainsString( '>Default</p>', $block->parsed_block['innerBlocks'][0]['innerHTML'] );
+	}
+
 	public function test_blocks_that_stop_rendering_inside_a_bound_block_are_forgotten_with_it() {
 		$this->register_throwing_block();
 		register_block_type(
