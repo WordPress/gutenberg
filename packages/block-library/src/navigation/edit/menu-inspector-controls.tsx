@@ -15,6 +15,7 @@ import useNavigationMenu from '../use-navigation-menu';
 import LeafMoreMenu from './leaf-more-menu';
 import { NavigationLinkUI } from './navigation-link-ui';
 import NavigationListViewHeader from './navigation-list-view-header';
+import ReadOnlyMenuOutline from './read-only-menu-outline';
 import type {
 	MainContentProps,
 	MenuInspectorControlsProps,
@@ -71,13 +72,19 @@ const MainContent = ( {
 
 	if ( isNavigationMenuReadOnly ) {
 		return (
-			<Notice.Root intent="info">
-				<Notice.Description>
-					{ __(
-						'You can view this Menu, but you do not have permission to edit it.'
-					) }
-				</Notice.Description>
-			</Notice.Root>
+			<>
+				<Notice.Root intent="info">
+					<Notice.Description>
+						{ __(
+							'You can view this Menu, but you do not have permission to edit it.'
+						) }
+					</Notice.Description>
+				</Notice.Root>
+				<ReadOnlyMenuOutline
+					content={ navigationMenu?.content as string | undefined }
+					menuTitle={ navigationMenu?.title }
+				/>
+			</>
 		);
 	}
 
