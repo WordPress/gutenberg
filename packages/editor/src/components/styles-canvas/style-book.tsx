@@ -1,5 +1,5 @@
 import { useMemo, forwardRef } from '@wordpress/element';
-import type { ForwardedRef } from 'react';
+import type { ForwardedRef, ReactNode } from 'react';
 import { useGlobalStylesRevisions } from '@wordpress/global-styles-ui';
 import type { GlobalStylesConfig } from '@wordpress/global-styles-engine';
 import StyleBook from '../style-book';
@@ -11,17 +11,20 @@ function StyleBookWithNavigation( {
 	onPathChange,
 	userConfig,
 	forwardedRef,
+	headerActions,
 }: {
 	path?: string;
 	onPathChange?: ( path: string ) => void;
 	userConfig?: GlobalStylesConfig;
 	forwardedRef?: ForwardedRef< HTMLDivElement >;
+	headerActions?: ReactNode;
 } ) {
 	return (
 		<StyleBook
 			ref={ forwardedRef }
 			path={ path }
 			userConfig={ userConfig }
+			headerActions={ headerActions }
 			isSelected={ ( blockName ) =>
 				// Match '/blocks/core%2Fbutton' and
 				// '/blocks/core%2Fbutton/typography', but not
@@ -58,10 +61,12 @@ function StylesCanvasRevisionStyleBook( {
 	path,
 	onPathChange,
 	forwardedRef,
+	headerActions,
 }: {
 	path?: string;
 	onPathChange?: ( path: string ) => void;
 	forwardedRef?: ForwardedRef< HTMLDivElement >;
+	headerActions?: ReactNode;
 } ) {
 	const { user: userConfig } = useGlobalStyles();
 	const { revisions, isLoading } = useGlobalStylesRevisions();
@@ -81,7 +86,7 @@ function StylesCanvasRevisionStyleBook( {
 	}, [ revisionId, revisions ] );
 
 	if ( isLoading ) {
-		return null;
+		return headerActions;
 	}
 
 	return (
@@ -90,6 +95,7 @@ function StylesCanvasRevisionStyleBook( {
 			path={ path }
 			onPathChange={ onPathChange }
 			userConfig={ selectedRevision || userConfig }
+			headerActions={ headerActions }
 		/>
 	);
 }
@@ -98,19 +104,22 @@ function StylesCanvasRevisionStyleBook( {
  * Style Book content component for global styles.
  * Provides the business logic for StyleBook behavior in the global styles context.
  *
- * @param props              Component props.
- * @param props.path         Current path in global styles.
- * @param props.onPathChange Callback when the path changes.
- * @param ref                Ref to the Style Book component.
+ * @param props               Component props.
+ * @param props.path          Current path in global styles.
+ * @param props.onPathChange  Callback when the path changes.
+ * @param props.headerActions Actions following the tabs.
+ * @param ref                 Ref to the Style Book component.
  * @return The Style Book component.
  */
 function StylesCanvasStyleBook(
 	{
 		path,
 		onPathChange,
+		headerActions,
 	}: {
 		path?: string;
 		onPathChange?: ( path: string ) => void;
+		headerActions?: ReactNode;
 	},
 	ref: ForwardedRef< HTMLDivElement >
 ) {
@@ -120,6 +129,7 @@ function StylesCanvasStyleBook(
 				forwardedRef={ ref }
 				path={ path }
 				onPathChange={ onPathChange }
+				headerActions={ headerActions }
 			/>
 		);
 	}
@@ -129,6 +139,7 @@ function StylesCanvasStyleBook(
 			forwardedRef={ ref }
 			path={ path }
 			onPathChange={ onPathChange }
+			headerActions={ headerActions }
 		/>
 	);
 }
