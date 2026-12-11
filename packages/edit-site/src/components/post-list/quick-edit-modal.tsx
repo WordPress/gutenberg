@@ -40,7 +40,7 @@ export function QuickEditModal( {
 	postId,
 	closeModal,
 	onSave: onSaved,
-	quickEditForm,
+	quickEditForm: form,
 }: QuickEditModalProps ) {
 	const isBulk = postId.length > 1;
 
@@ -151,11 +151,11 @@ export function QuickEditModal( {
 				/>
 			</div>
 			<div className="dataviews-action-modal__quick-edit-content">
-				{ hasFinishedResolution && quickEditForm && (
+				{ hasFinishedResolution && form && (
 					<DataForm
 						data={ { ...record, ...localEdits } }
 						fields={ fields }
-						form={ quickEditForm }
+						form={ form }
 						onChange={ onChange }
 					/>
 				) }
