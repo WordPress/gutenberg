@@ -32,6 +32,7 @@
 
 ### Internal
 
+-   Move the component migration guides to Markdown files in the `docs` folder, which is now included in the npm package.
 -   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
 -   `ItemGroup`: Mark the deprecated `marquee` selector, which only raises specificity, as intentional for the `selector-no-deprecated` rule in Stylelint 18 ([#87149](https://github.com/WordPress/gutenberg/pull/87149)).
 
