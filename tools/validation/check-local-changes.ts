@@ -1,8 +1,8 @@
-const { simpleGit } = require( 'simple-git' );
+import { simpleGit } from 'simple-git';
 
 simpleGit()
 	.diff( [ '-U0' ] )
-	.then( ( diff ) => {
+	.then( ( diff: string ) => {
 		// npm will introduce changes to a `package-lock.json` file for optional
 		// dependencies varying on environment. If the only changes are the
 		// addition of an "optional" flag in `package-lock.json` file from
@@ -53,7 +53,7 @@ Run these commands in your local environment and commit the resulting changes to
 			process.exitCode = 1;
 		}
 	} )
-	.catch( ( error ) => {
+	.catch( ( error: Error ) => {
 		console.error(
 			'Checking local changes failed!\n\n' + error.toString() + '\n'
 		);

@@ -41,8 +41,6 @@ const CommentsFormPlaceholder = () => {
 							'wp-block-button__link',
 							__experimentalGetElementClassName( 'button' )
 						) }
-						// @ts-expect-error `label` is not an `input` attribute.
-						label={ __( 'Post Comment' ) }
 						value={ __( 'Post Comment' ) }
 						aria-disabled="true"
 					/>

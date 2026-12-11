@@ -274,11 +274,6 @@
 			"count": 5
 		}
 	},
-	"packages/block-library/src/gallery/style.scss": {
-		"logical-css/require-logical-properties": {
-			"count": 2
-		}
-	},
 	"packages/block-library/src/icon/editor.scss": {
 		"logical-css/require-logical-properties": {
 			"count": 1

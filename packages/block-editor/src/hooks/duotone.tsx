@@ -229,8 +229,6 @@ function DuotonePanelPure( {
 							style: cleanEmptyObject( newStyle ),
 						} );
 					} }
-					// @ts-expect-error `DuotoneControl` ignores `settings`.
-					settings={ settings }
 				/>
 			</BlockControls>
 		</>

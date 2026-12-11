@@ -6,8 +6,131 @@
  */
 
 /**
- * Renders the `core/image` block on the server,
- * adding a data-id attribute to the element if core/gallery has added on pre-render.
+ * Applies the Image's caption position at render time.
+ *
+ * @since 7.2.0
+ *
+ * @param array  $attributes       The block attributes.
+ * @param string $content          The rendered Image block.
+ * @param bool   $can_size_caption Whether the overlay can use the Image dimensions.
+ * @return string The Image block with its caption position styles.
+ */
+function block_core_image_render_caption_position( $attributes, $content, $can_size_caption ) {
+	$base_position = $attributes['captionPosition'] ?? null;
+	$style         = is_array( $attributes['style'] ?? null ) ? $attributes['style'] : array();
+	$mobile_style  = $style['@mobile'] ?? null;
+	$tablet_style  = $style['@tablet'] ?? null;
+	if (
+		null === $base_position &&
+		! ( is_array( $mobile_style ) && isset( $mobile_style['captionPosition'] ) ) &&
+		! ( is_array( $tablet_style ) && isset( $tablet_style['captionPosition'] ) )
+	) {
+		return $content;
+	}
+
+	if ( false === stripos( $content, '<figcaption' ) ) {
+		return $content;
+	}
+
+	$processor = new WP_HTML_Tag_Processor( $content );
+	if ( ! $processor->next_tag( 'FIGURE' ) ) {
+		return $content;
+	}
+	$can_size_caption = $can_size_caption && ! $processor->has_class( 'has-custom-border' ) && ! $processor->has_class( 'is-style-rounded' );
+	$width            = $attributes['width'] ?? null;
+	$height           = $attributes['height'] ?? null;
+	$size_slug        = $attributes['sizeSlug'] ?? null;
+	$has_size_slug    = is_string( $size_slug ) && '' !== $size_slug;
+
+	$get_caption_position_styles = static function ( $position, $width, $height ) use ( $can_size_caption, $has_size_slug ) {
+		if ( 'overlay' !== $position && 'outside' !== $position ) {
+			return array();
+		}
+
+		$declarations = array( '--wp--image-caption-position' => $position );
+		if ( 'overlay' === $position ) {
+			$declarations['position'] = 'relative';
+		}
+		if ( 'overlay' !== $position || ! $can_size_caption ) {
+			return $declarations;
+		}
+		$uses_resolution_width = $has_size_slug && in_array( $width, array( null, '', 'auto' ), true );
+		if ( is_string( $width ) && preg_match( '/^(?:\d*\.)?\d+px$/D', $width ) ) {
+			$declarations['--wp--image-caption-width'] = $width;
+		} elseif ( $uses_resolution_width || ( is_string( $height ) && preg_match( '/^(?:\d*\.)?\d+px$/D', $height ) ) ) {
+			$declarations['--wp--image-caption-display'] = 'grid';
+		}
+		return $declarations;
+	};
+
+	$base_styles     = $get_caption_position_styles( $base_position, $width, $height );
+	$viewport_styles = array();
+	if ( is_array( $mobile_style ) || is_array( $tablet_style ) ) {
+		$viewport_settings = wp_get_global_settings( array( 'viewport' ) );
+		$media_queries     = array();
+		if ( function_exists( 'wp_get_viewport_media_queries' ) ) {
+			$media_queries = wp_get_viewport_media_queries( $viewport_settings );
+		} elseif ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN ) {
+			$media_queries = gutenberg_get_viewport_media_queries( $viewport_settings );
+		}
+
+		$defaults = array(
+			'--wp--image-caption-width'   => 'initial',
+			'--wp--image-caption-display' => 'initial',
+		);
+		foreach ( $media_queries as $viewport => $media_query ) {
+			$viewport_style = $style[ $viewport ] ?? null;
+			if ( ! is_array( $viewport_style ) ) {
+				continue;
+			}
+
+			$position     = $viewport_style['captionPosition'] ?? null;
+			$dimensions   = is_array( $viewport_style['dimensions'] ?? null ) ? $viewport_style['dimensions'] : array();
+			$declarations = $get_caption_position_styles(
+				in_array( $position, array( 'overlay', 'outside' ), true ) ? $position : $base_position,
+				$dimensions['width'] ?? $width,
+				$dimensions['height'] ?? $height
+			);
+			$overrides    = array_diff_assoc( $declarations + $defaults, $base_styles + $defaults );
+			if ( $overrides ) {
+				$viewport_styles[ $media_query ] = $overrides;
+			}
+		}
+	}
+
+	if ( $base_styles ) {
+		$declarations = new WP_Style_Engine_CSS_Declarations( $base_styles );
+		$inline_style = $processor->get_attribute( 'style' );
+		$processor->set_attribute(
+			'style',
+			$declarations->get_declarations_string() . ( is_string( $inline_style ) ? $inline_style : '' )
+		);
+	}
+
+	if ( $viewport_styles ) {
+		$style_id = wp_unique_id( 'image-caption-' );
+		$processor->set_attribute( 'data-image-caption-id', $style_id );
+		$rules = array();
+		foreach ( $viewport_styles as $media_query => $declarations ) {
+			foreach ( $declarations as $property => $value ) {
+				if ( 'position' !== $property ) {
+					$declarations[ $property ] = $value . ' !important';
+				}
+			}
+			$rules[] = array(
+				'selector'     => "figure[data-image-caption-id=\"{$style_id}\"]",
+				'declarations' => $declarations,
+				'rules_group'  => $media_query,
+			);
+		}
+		wp_style_engine_get_stylesheet_from_css_rules( $rules, array( 'context' => 'block-supports' ) );
+	}
+
+	return $processor->get_updated_html();
+}
+
+/**
+ * Renders the `core/image` block on the server.
  *
  * @since 5.9.0
  *
@@ -15,7 +138,7 @@
  * @param string   $content    The block content.
  * @param WP_Block $block      The block object.
  *
- * @return string The block content with the data-id attribute added.
+ * @return string The rendered block content.
  */
 function render_block_core_image( $attributes, $content, $block ) {
 	if ( false === stripos( $content, '<img' ) ) {
@@ -127,9 +250,12 @@ function render_block_core_image( $attributes, $content, $block ) {
 
 	$output = $processor->get_updated_html();
 	if ( ! empty( $figcaption_span ) ) {
-		return substr( $output, 0, $figcaption_span->start ) . substr( $output, $figcaption_span->start + $figcaption_span->length );
+		$output = substr( $output, 0, $figcaption_span->start ) . substr( $output, $figcaption_span->start + $figcaption_span->length );
 	}
-	return $output;
+	// Gallery items and wide or full alignments get their width from the layout.
+	$can_size_caption = ! isset( $block->context['imageCrop'] ) && ! in_array( $attributes['align'] ?? null, array( 'wide', 'full' ), true );
+
+	return block_core_image_render_caption_position( $attributes, $output, $can_size_caption );
 }
 
 /**

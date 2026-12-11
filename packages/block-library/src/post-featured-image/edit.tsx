@@ -234,6 +234,11 @@ export default function PostFeaturedImageEdit( {
 			<Placeholder
 				className={ clsx(
 					'block-editor-media-placeholder',
+					{
+						// Width alone doesn't set a height, so it keeps the default min-height.
+						'has-custom-size':
+							hasDimensionValue( height ) || !! aspectRatioStyle,
+					},
 					borderProps.className
 				) }
 				withIllustration
