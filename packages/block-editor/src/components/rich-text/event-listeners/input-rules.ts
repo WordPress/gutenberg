@@ -154,8 +154,10 @@ const inputRules: RichTextEventListener = ( props ) => ( element ) => {
 		}
 
 		const transformed = formatTypes.reduce(
-			( accumulator, { __unstableInputRule } ) => {
-				if ( __unstableInputRule ) {
+			( accumulator, { __unstableInputRule, tagName } ) => {
+				// Don't wrap text in the field's own element, such as inline
+				// code in the Code block's `code` field.
+				if ( __unstableInputRule && tagName !== element.localName ) {
 					accumulator = __unstableInputRule( accumulator );
 				}
 
