@@ -4,7 +4,7 @@
 	"name": "core/post-author-biography",
 	"title": "Author Biography",
 	"category": "theme",
-	"description": "Display the author biography.",
+	"description": "The author biography.",
 	"textdomain": "default",
 	"usesContext": [ "postType", "postId" ],
 	"example": {

@@ -4,7 +4,7 @@
 	"name": "core/navigation-overlay-close",
 	"title": "Navigation Overlay Close",
 	"category": "design",
-	"description": "Add a customizable button to close overlays.",
+	"description": "A customizable button to close overlays.",
 	"keywords": [ "close", "overlay", "navigation", "menu" ],
 	"textdomain": "default",
 	"attributes": {

@@ -51,7 +51,7 @@ Wrap the heading and panel in one unit.
 
 ## Accordion Panel
 
-Add the content that is hidden or revealed beneath the heading.
+Contain the hidden or revealed content beneath the heading.
 
 -	**Name:** [core/accordion-panel](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/core-block-accordion-panel/)
 -	**Category:** [design](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/)
@@ -125,7 +125,7 @@ Prompt visitors to take action with a group of button-style links.
 
 ## Calendar
 
-Display a calendar of your site’s posts.
+A calendar of your site’s posts.
 
 -	**Name:** [core/calendar](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-widgets/core-block-calendar/)
 -	**Category:** [widgets](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-widgets/)
@@ -152,7 +152,7 @@ Display code snippets that respect your spacing and tabs.
 
 ## Column
 
-Add a single column within a columns block.
+A single column within a columns block.
 
 -	**Name:** [core/column](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/core-block-column/)
 -	**Category:** [design](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/)
@@ -231,7 +231,7 @@ Display a link to reply to a comment.
 
 ## Comment Template
 
-Define the block elements used to display a comment, like the title, date, author, avatar and more.
+Contain the block elements used to display a comment, like the title, date, author, avatar and more.
 
 -	**Name:** [core/comment-template](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/core-block-comment-template/)
 -	**Category:** [design](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/)
@@ -240,7 +240,7 @@ Define the block elements used to display a comment, like the title, date, autho
 
 ## Comments
 
-Display post comments using different visual configurations.
+An advanced block that allows displaying post comments using different visual configurations.
 
 -	**Name:** [core/comments](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-comments/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
@@ -435,7 +435,7 @@ Display a list of your most recent posts.
 
 ## List
 
-Create a bulleted or numbered list.
+An organized collection of items displayed in a specific order.
 
 -	**Name:** [core/list](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-text/core-block-list/)
 -	**Category:** [text](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-text/)
@@ -445,7 +445,7 @@ Create a bulleted or numbered list.
 
 ## List Item
 
-Add an individual item within a list.
+An individual item within a list.
 
 -	**Name:** [core/list-item](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-text/core-block-list-item/)
 -	**Category:** [text](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-text/)
@@ -492,7 +492,7 @@ Your site doesn’t include support for this block.
 
 ## More
 
-Mark the end of the excerpt shown on blog and archive pages. Where a theme shows the full content instead, visitors get a “Read more” link to the rest of the post.
+Content before this block is shown in the excerpt on blog and archive pages. Where a theme shows the full content instead, visitors get a “Read more” link to the rest of the post.
 
 -	**Name:** [core/more](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/core-block-more/)
 -	**Category:** [design](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/)
@@ -501,7 +501,7 @@ Mark the end of the excerpt shown on blog and archive pages. Where a theme shows
 
 ## Navigation
 
-Add a collection of blocks that allow visitors to get around your site.
+A collection of blocks that allow visitors to get around your site.
 
 -	**Name:** [core/navigation](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-navigation/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
@@ -522,7 +522,7 @@ Add a page, link, or another item to your navigation.
 
 ## Navigation Overlay Close
 
-Add a customizable button to close overlays.
+A customizable button to close overlays.
 
 -	**Name:** [core/navigation-overlay-close](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/core-block-navigation-overlay-close/)
 -	**Category:** [design](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/)
@@ -598,7 +598,7 @@ Embed a simple playlist.
 
 ## Playlist track
 
-Add a track to a playlist.
+Playlist track.
 
 -	**Name:** [core/playlist-track](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-media/core-block-playlist-track/)
 -	**Category:** [media](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-media/)
@@ -617,7 +617,7 @@ This block is deprecated. Please use the Avatar block, the Author Name block, an
 
 ## Author Biography
 
-Display the author biography.
+The author biography.
 
 -	**Name:** [core/post-author-biography](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-post-author-biography/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
@@ -625,7 +625,7 @@ Display the author biography.
 
 ## Author Name
 
-Display the author name.
+The author name.
 
 -	**Name:** [core/post-author-name](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-post-author-name/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
@@ -714,7 +714,7 @@ Display the next or previous post link that is adjacent to the current post.
 
 ## Post Template
 
-Define the block elements used to render a post, like the title, date, featured image, content or excerpt, and more.
+Contain the block elements used to render a post, like the title, date, featured image, content or excerpt, and more.
 
 -	**Name:** [core/post-template](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-post-template/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
@@ -723,7 +723,7 @@ Define the block elements used to render a post, like the title, date, featured 
 
 ## Post Terms
 
-Display a post's terms.
+Post terms.
 
 -	**Name:** [core/post-terms](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-post-terms/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
@@ -768,7 +768,7 @@ Give special visual emphasis to a quote from your text.
 
 ## Query Loop
 
-Display a list of posts based on different query parameters and visual configurations.
+An advanced block that allows displaying post types based on different query parameters and visual configurations.
 
 -	**Name:** [core/query](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-query/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
@@ -777,7 +777,7 @@ Display a list of posts based on different query parameters and visual configura
 
 ## No Results
 
-Define the block elements used to render content when no query results are found.
+Contain the block elements used to render content when no query results are found.
 
 -	**Name:** [core/query-no-results](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-query-no-results/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
@@ -966,7 +966,7 @@ Display the tab buttons for a tabbed interface.
 
 ## Tab Panel
 
-Add content for a tab in a tabbed interface.
+Content for a tab in a tabbed interface.
 
 -	**Name:** [core/tab-panel](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/core-block-tab-panel/)
 -	**Category:** [design](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/)
@@ -976,7 +976,7 @@ Add content for a tab in a tabbed interface.
 
 ## Tab Panels
 
-Group tab panel content in a tabbed interface.
+Container for tab panel content in a tabbed interface.
 
 -	**Name:** [core/tab-panels](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/core-block-tab-panels/)
 -	**Category:** [design](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/)
@@ -1015,7 +1015,7 @@ Display content in a tabbed interface to help users navigate detailed content wi
 
 ## Tag Cloud
 
-Display a cloud of popular keywords, each sized by how often it appears.
+A cloud of popular keywords, each sized by how often it appears.
 
 -	**Name:** [core/tag-cloud](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-widgets/core-block-tag-cloud/)
 -	**Category:** [widgets](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-widgets/)
@@ -1059,7 +1059,7 @@ Display the name of a taxonomy term.
 
 ## Term Template
 
-Define the block elements used to render a taxonomy term, like the name, description, and more.
+Contain the block elements used to render a taxonomy term, like the name, description, and more.
 
 -	**Name:** [core/term-template](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-term-template/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
@@ -1068,7 +1068,7 @@ Define the block elements used to render a taxonomy term, like the name, descrip
 
 ## Terms Query
 
-Display taxonomy terms based on different query parameters and visual configurations.
+An advanced block that allows displaying taxonomy terms based on different query parameters and visual configurations.
 
 -	**Name:** [core/terms-query](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-terms-query/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)

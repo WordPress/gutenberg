@@ -5,7 +5,7 @@
 	"title": "Comment Template",
 	"category": "design",
 	"parent": [ "core/comments" ],
-	"description": "Define the block elements used to display a comment, like the title, date, author, avatar and more.",
+	"description": "Contain the block elements used to display a comment, like the title, date, author, avatar and more.",
 	"textdomain": "default",
 	"usesContext": [ "postId" ],
 	"supports": {

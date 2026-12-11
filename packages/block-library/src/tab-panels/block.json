@@ -3,7 +3,7 @@
 	"apiVersion": 3,
 	"name": "core/tab-panels",
 	"title": "Tab Panels",
-	"description": "Group tab panel content in a tabbed interface.",
+	"description": "Container for tab panel content in a tabbed interface.",
 	"category": "design",
 	"textdomain": "default",
 	"parent": [ "core/tabs" ],

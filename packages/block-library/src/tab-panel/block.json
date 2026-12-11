@@ -3,7 +3,7 @@
 	"apiVersion": 3,
 	"name": "core/tab-panel",
 	"title": "Tab Panel",
-	"description": "Add content for a tab in a tabbed interface.",
+	"description": "Content for a tab in a tabbed interface.",
 	"category": "design",
 	"textdomain": "default",
 	"attributes": {
