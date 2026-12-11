@@ -4,7 +4,7 @@
 	"name": "core/term-count",
 	"title": "Term Count",
 	"category": "theme",
-	"description": "Displays the post count of a taxonomy term.",
+	"description": "Display the post count of a taxonomy term.",
 	"textdomain": "default",
 	"usesContext": [ "termId", "taxonomy", "termData" ],
 	"attributes": {
