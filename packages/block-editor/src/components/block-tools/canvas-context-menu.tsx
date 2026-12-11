@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { useCallback, useState } from '@wordpress/element';
+import { useCallback, useRef, useState } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { BlockSettingsDropdown } from '../block-settings-menu/block-settings-dropdown';
 import { store as blockEditorStore } from '../../store';
@@ -7,9 +7,16 @@ import { unlock } from '../../lock-unlock';
 
 /**
  * Elements whose own context menu carries actions the block Options menu has
- * no equivalent for, such as saving or opening the file.
+ * no equivalent for: fields keep paste, links keep opening and copying the
+ * address, and media keeps saving and opening the file.
  */
-const MEDIA_SELECTOR = 'img, video, audio, object, embed';
+const NATIVE_MENU_SELECTOR =
+	'input, textarea, select, a[href], img, video, audio, object, embed';
+
+/**
+ * Editable text, such as a paragraph or a caption.
+ */
+const EDITABLE_SELECTOR = '[contenteditable]:not([contenteditable="false"])';
 
 /**
  * The right-click a menu is open for.
@@ -44,6 +51,48 @@ function getCursorAnchor( event: MouseEvent, target: Element ) {
 }
 
 /**
+ * Whether an editable text has no text in it. An empty rich text still holds
+ * a zero width no-break space, which gives the caret a line to sit on.
+ *
+ * @param editable The editable text.
+ */
+function isEmpty( editable: Element ) {
+	return ! editable.textContent?.replace( /\ufeff/g, '' );
+}
+
+/**
+ * Whether a click lands on the words of an editable text, rather than on the
+ * padding around them or the empty end of a line.
+ *
+ * The rectangles of a range over the text are its line boxes, which are only
+ * as tall as the font, so each is stretched to the line height to leave no
+ * gap between the lines of a paragraph.
+ *
+ * @param event    The click, in the coordinates of the editable's document.
+ * @param editable The editable text.
+ */
+function isOnText( event: MouseEvent, editable: Element ) {
+	const range = editable.ownerDocument.createRange();
+	range.selectNodeContents( editable );
+	const lineHeight = parseFloat(
+		editable.ownerDocument.defaultView?.getComputedStyle( editable )
+			.lineHeight ?? ''
+	);
+
+	return Array.from( range.getClientRects() ).some( ( rect ) => {
+		const leading = Number.isNaN( lineHeight )
+			? 0
+			: Math.max( 0, ( lineHeight - rect.height ) / 2 );
+		return (
+			event.clientX >= rect.left &&
+			event.clientX <= rect.right &&
+			event.clientY >= rect.top - leading &&
+			event.clientY <= rect.bottom + leading
+		);
+	} );
+}
+
+/**
  * Opens the block Options menu where a block in the canvas is right-clicked,
  * as right-clicking a List View row does.
  */
@@ -67,16 +116,29 @@ export function useCanvasContextMenu() {
 	} = unlock( useSelect( blockEditorStore ) );
 	const { selectBlock } = useDispatch( blockEditorStore );
 
-	// What a right-click on this target means, for the two handlers that have
-	// to agree on it.
+	// The blocks holding the caret or a text selection when the secondary
+	// button went down. The click itself moves the caret, so by the time the
+	// menu is asked for, the store may already describe the click instead.
+	const editedClientIdsRef = useRef< string[] | null >( null );
+
+	const getEditedClientIds = useCallback(
+		() =>
+			[ getSelectionStart(), getSelectionEnd() ]
+				.filter( ( end ) => end.attributeKey !== undefined )
+				.map( ( end ) => end.clientId ),
+		[ getSelectionEnd, getSelectionStart ]
+	);
+
+	// What a right-click means, for the two handlers that have to agree on it.
 	const resolve = useCallback(
-		( target: Element ) => {
+		( event: MouseEvent ) => {
 			if ( ! allowRightClickOverrides || isZoomOut ) {
 				return undefined;
 			}
 
-			const clientId =
-				target.closest< HTMLElement >( '[data-block]' )?.dataset.block;
+			const target = event.target as Element;
+			const block = target.closest< HTMLElement >( '[data-block]' );
+			const clientId = block?.dataset.block;
 
 			if (
 				! clientId ||
@@ -100,17 +162,34 @@ export function useCanvasContextMenu() {
 				getSelectionStart().attributeKey === undefined &&
 				getSelectionEnd().attributeKey === undefined;
 
-			// Leave the browser's own menu in place wherever it carries editing
-			// controls the Options menu cannot replace: text keeps cut, paste,
-			// spelling and dictation, and media keeps saving and opening the
-			// file. Blocks selected as blocks are not being edited as text, so
-			// the browser's menu has nothing to add to them.
-			if (
-				! isWithinBlockSelection &&
-				( target.closest( '[contenteditable="true"]' ) ||
-					target.closest( MEDIA_SELECTOR ) )
-			) {
+			// Blocks selected as blocks are not being edited as text, so the
+			// browser's menu has nothing to add to them.
+			if ( isWithinBlockSelection ) {
+				return { clientId, selectedClientIds, isWithinBlockSelection };
+			}
+
+			// Leave the browser's own menu in place wherever it carries
+			// controls the Options menu cannot replace.
+			if ( target.closest( NATIVE_MENU_SELECTOR ) ) {
 				return undefined;
+			}
+
+			// Text keeps cut, copy, paste, spelling and dictation where they
+			// apply: in the block being typed in or selected, in an empty block
+			// waiting to be pasted into, and on the words themselves. Around
+			// the words, the block's own menu is the useful one.
+			const editable = target.closest( EDITABLE_SELECTOR );
+			if ( editable ) {
+				const editedClientIds =
+					editedClientIdsRef.current ?? getEditedClientIds();
+				if (
+					! block.contains( editable ) ||
+					editedClientIds.includes( clientId ) ||
+					isEmpty( editable ) ||
+					isOnText( event, editable )
+				) {
+					return undefined;
+				}
 			}
 
 			return { clientId, selectedClientIds, isWithinBlockSelection };
@@ -119,6 +198,7 @@ export function useCanvasContextMenu() {
 			allowRightClickOverrides,
 			canEditBlock,
 			getBlockEditingMode,
+			getEditedClientIds,
 			getSelectedBlockClientIds,
 			getSelectionEnd,
 			getSelectionStart,
@@ -128,6 +208,9 @@ export function useCanvasContextMenu() {
 
 	const onMouseDown = useCallback(
 		( event: MouseEvent ) => {
+			editedClientIdsRef.current =
+				event.button === 2 ? getEditedClientIds() : null;
+
 			// The secondary button places the caret too, which would collapse
 			// a selection of blocks to the clicked one while its own menu is
 			// opening. Preventing that default keeps the selection the menu
@@ -136,12 +219,12 @@ export function useCanvasContextMenu() {
 			// right-click still places the caret for the browser's own menu.
 			if (
 				event.button === 2 &&
-				resolve( event.target as Element )?.isWithinBlockSelection
+				resolve( event )?.isWithinBlockSelection
 			) {
 				event.preventDefault();
 			}
 		},
-		[ resolve ]
+		[ getEditedClientIds, resolve ]
 	);
 
 	const onContextMenu = useCallback(
@@ -151,7 +234,8 @@ export function useCanvasContextMenu() {
 			}
 
 			const target = event.target as Element;
-			const resolved = resolve( target );
+			const resolved = resolve( event );
+			editedClientIdsRef.current = null;
 
 			if ( ! resolved ) {
 				return;

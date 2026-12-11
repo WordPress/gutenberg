@@ -1,8 +1,35 @@
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
+
+type CanvasWindow = Window & { lastContextMenuPrevented?: boolean };
+
+/**
+ * Whether the last right-click in the canvas had its default suppressed, once
+ * every handler had seen it. A right-click left to the browser was not.
+ *
+ * @param editor The editor.
+ */
+function wasContextMenuPrevented( editor: Editor ) {
+	return editor.canvas
+		.locator( 'body' )
+		.evaluate(
+			( body ) =>
+				( body.ownerDocument.defaultView as CanvasWindow )
+					.lastContextMenuPrevented
+		);
+}
 
 test.describe( 'block context menu', () => {
-	test.beforeEach( async ( { admin } ) => {
+	test.beforeEach( async ( { admin, editor } ) => {
 		await admin.createNewPost();
+		// Records whether each right-click had its default suppressed, once
+		// every handler has seen it.
+		await editor.canvas.locator( 'body' ).evaluate( ( body ) => {
+			const view = body.ownerDocument.defaultView as CanvasWindow;
+			view.addEventListener( 'contextmenu', ( event ) => {
+				view.lastContextMenuPrevented = event.defaultPrevented;
+			} );
+		} );
 	} );
 
 	test( 'opens the options of the block that was right-clicked', async ( {
@@ -52,11 +79,139 @@ test.describe( 'block context menu', () => {
 			name: 'core/paragraph',
 			attributes: { content: 'A paragraph' },
 		} );
+		await page.evaluate( () =>
+			window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock()
+		);
 
+		// On the words themselves.
 		await editor.canvas
 			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.click( { button: 'right', position: { x: 10, y: 10 } } );
+
+		await expect
+			.poll( () => wasContextMenuPrevented( editor ) )
+			.toBe( false );
+		await expect(
+			page.getByRole( 'menu', { name: 'Options' } )
+		).toBeHidden();
+	} );
+
+	test( 'opens the options of a text block right-clicked beside its words', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Short' },
+		} );
+		await page.evaluate( () =>
+			window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock()
+		);
+
+		const paragraph = editor.canvas.getByRole( 'document', {
+			name: 'Block: Paragraph',
+		} );
+		const box = await paragraph.boundingBox();
+		// The empty end of the line.
+		await paragraph.click( {
+			button: 'right',
+			position: { x: box!.width - 20, y: 10 },
+		} );
+
+		const menu = page.getByRole( 'menu', { name: 'Options' } );
+		await expect( menu ).toBeVisible();
+		await menu.getByRole( 'menuitem', { name: 'Duplicate' } ).click();
+
+		await expect
+			.poll( () => editor.getBlocks() )
+			.toMatchObject( [
+				{ name: 'core/paragraph' },
+				{ name: 'core/paragraph' },
+			] );
+	} );
+
+	test( 'leaves the browser its own menu in the text block being typed in', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Short' },
+		} );
+
+		const paragraph = editor.canvas.getByRole( 'document', {
+			name: 'Block: Paragraph',
+		} );
+		await paragraph.click( { position: { x: 10, y: 10 } } );
+		const box = await paragraph.boundingBox();
+		await paragraph.click( {
+			button: 'right',
+			position: { x: box!.width - 20, y: 10 },
+		} );
+
+		await expect
+			.poll( () => wasContextMenuPrevented( editor ) )
+			.toBe( false );
+		await expect(
+			page.getByRole( 'menu', { name: 'Options' } )
+		).toBeHidden();
+	} );
+
+	test( 'leaves the browser its own menu in an empty text block', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await page.evaluate( () =>
+			window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock()
+		);
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Empty block' } )
 			.click( { button: 'right' } );
 
+		await expect
+			.poll( () => wasContextMenuPrevented( editor ) )
+			.toBe( false );
+		await expect(
+			page.getByRole( 'menu', { name: 'Options' } )
+		).toBeHidden();
+	} );
+
+	test( 'leaves the browser its own menu for a form field', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/search' } );
+
+		await editor.canvas
+			.getByRole( 'searchbox', { name: 'Optional placeholder text' } )
+			.click( { button: 'right' } );
+
+		await expect
+			.poll( () => wasContextMenuPrevented( editor ) )
+			.toBe( false );
+		await expect(
+			page.getByRole( 'menu', { name: 'Options' } )
+		).toBeHidden();
+	} );
+
+	test( 'leaves the browser its own menu for a link', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/loginout' } );
+		await page.evaluate( () =>
+			window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock()
+		);
+
+		await editor.canvas
+			.getByRole( 'link', { name: 'Log out' } )
+			.click( { button: 'right' } );
+
+		await expect
+			.poll( () => wasContextMenuPrevented( editor ) )
+			.toBe( false );
 		await expect(
 			page.getByRole( 'menu', { name: 'Options' } )
 		).toBeHidden();
@@ -79,6 +234,9 @@ test.describe( 'block context menu', () => {
 			.getByRole( 'img', { name: 'Mountain' } )
 			.click( { button: 'right' } );
 
+		await expect
+			.poll( () => wasContextMenuPrevented( editor ) )
+			.toBe( false );
 		await expect(
 			page.getByRole( 'menu', { name: 'Options' } )
 		).toBeHidden();
@@ -127,6 +285,9 @@ test.describe( 'block context menu', () => {
 			.last()
 			.click( { button: 'right', position: { x: 60, y: 10 } } );
 
+		await expect
+			.poll( () => wasContextMenuPrevented( editor ) )
+			.toBe( false );
 		await expect(
 			page.getByRole( 'menu', { name: 'Options' } )
 		).toBeHidden();
@@ -187,6 +348,9 @@ test.describe( 'block context menu', () => {
 			.locator( '[data-type="core/separator"]' )
 			.click( { button: 'right' } );
 
+		await expect
+			.poll( () => wasContextMenuPrevented( editor ) )
+			.toBe( false );
 		await expect(
 			page.getByRole( 'menu', { name: 'Options' } )
 		).toBeHidden();
