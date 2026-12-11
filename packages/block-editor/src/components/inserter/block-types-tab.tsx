@@ -133,11 +133,7 @@ export function BlockTypesTabPanel( {
 			} ) }
 
 			{ didRenderAllCategories && uncategorizedItems.length > 0 && (
-				<InserterPanel
-					// @ts-expect-error The panel ignores `className`.
-					className="block-editor-inserter__uncategorized-blocks-panel"
-					title={ __( 'Uncategorized' ) }
-				>
+				<InserterPanel title={ __( 'Uncategorized' ) }>
 					<BlockTypesList
 						items={ uncategorizedItems }
 						onSelect={ onSelectItem }
