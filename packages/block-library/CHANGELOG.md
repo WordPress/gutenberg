@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Gallery: Add a "Fill last row" setting to keep images in an incomplete last row at their column width ([#88490](https://github.com/WordPress/gutenberg/pull/88490)).
 -   Post Featured Image: Add a "Feature the first image" toggle for the `useFirstImageFromPost` attribute, offered in Query Loops ([#76817](https://github.com/WordPress/gutenberg/pull/76817)).
 -   Add TypeScript types for single-block imports from `build-module` by mapping each `.mjs` file to its declaration in `build-types` ([#88084](https://github.com/WordPress/gutenberg/pull/88084)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
