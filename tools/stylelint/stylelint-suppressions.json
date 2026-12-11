@@ -931,7 +931,7 @@
 	},
 	"packages/block-editor/src/components/grid/style.scss": {
 		"logical-css/require-logical-properties": {
-			"count": 11
+			"count": 9
 		}
 	},
 	"packages/block-editor/src/components/iframe/content.scss": {

@@ -140,6 +140,7 @@ export interface GridVisualizerCellProps {
 	children?: ReactNode;
 	column?: number;
 	row?: number;
+	isInsertable?: boolean;
 }
 
 /**
@@ -148,8 +149,11 @@ export interface GridVisualizerCellProps {
 export interface GridVisualizerCellPosition {
 	column: number;
 	row: number;
+	columnSpan?: number;
+	rowSpan?: number;
 	gridClientId: string;
 	gridInfo: GridInfo;
+	onInsert?: () => void;
 }
 
 /**
@@ -175,4 +179,5 @@ export interface ManualGridVisualizerProps extends AutoGridVisualizerProps {
 	gridClientId: string;
 	gridElement: Element;
 	isDragging: boolean;
+	contentRef: Ref< HTMLDivElement >;
 }

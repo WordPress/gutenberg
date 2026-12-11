@@ -7,6 +7,7 @@ import {
 	useMemo,
 	useContext,
 	useRef,
+	useCallback,
 	createPortal,
 } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
@@ -20,10 +21,12 @@ import {
 	getGridItemRect,
 	getGridTracks,
 	getClosestTrack,
+	getTrackAtPosition,
 } from './utils';
 import { store as blockEditorStore } from '../../store';
 import { useGetNumberOfBlocksBeforeCell } from './use-get-number-of-blocks-before-cell';
 import { useManualGridDrop } from './use-manual-grid-drop';
+import { useGridAreaSelection } from './use-grid-area-selection';
 import ButtonBlockAppender from '../button-block-appender';
 import { unlock } from '../../lock-unlock';
 import { BlockRefs } from '../provider/block-refs-provider';
@@ -177,26 +180,27 @@ const GridVisualizerGrid = forwardRef(
 						: '__unstable-block-tools-after'
 				}
 			>
-				<div
-					ref={ ref }
-					className="block-editor-grid-visualizer__grid"
-					style={ gridInfo.style }
-				>
-					{ isManualGrid ? (
-						<ManualGridVisualizer
-							gridClientId={ gridClientId }
-							gridElement={ gridElement }
-							gridInfo={ gridInfo }
-							childGridRect={ childGridRect }
-							isDragging={ isDragging }
-						/>
-					) : (
+				{ isManualGrid ? (
+					<ManualGridVisualizer
+						gridClientId={ gridClientId }
+						gridElement={ gridElement }
+						gridInfo={ gridInfo }
+						childGridRect={ childGridRect }
+						isDragging={ isDragging }
+						contentRef={ ref }
+					/>
+				) : (
+					<div
+						ref={ ref }
+						className="block-editor-grid-visualizer__grid"
+						style={ gridInfo.style }
+					>
 						<AutoGridVisualizer
 							gridInfo={ gridInfo }
 							childGridRect={ childGridRect }
 						/>
-					) }
-				</div>
+					</div>
+				) }
 			</BlockPopoverCover>
 		);
 	}
@@ -231,7 +235,17 @@ function ManualGridVisualizer( {
 	gridInfo,
 	childGridRect,
 	isDragging,
+	contentRef,
 }: ManualGridVisualizerProps ) {
+	const { area, clearArea, startSelection, gridHandlers } =
+		useGridAreaSelection( gridElement.ownerDocument );
+	const selectedRect = area && ! area.isSelecting ? area.rect : null;
+	useEffect( () => {
+		if ( isDragging ) {
+			clearArea();
+		}
+	}, [ isDragging, clearArea ] );
+
 	const [ highlightedItems, setHighlightedItems ] = useState<
 		GridDropPlacement[] | null
 	>( null );
@@ -285,6 +299,17 @@ function ManualGridVisualizer( {
 		return rects;
 	}, [ gridItemStyles ] );
 
+	const canSelectCell = useCallback(
+		( column: number, row: number ) =>
+			occupiedRects !== null &&
+			( selectedRect?.contains( column, row ) ||
+				childGridRect?.contains( column, row ) ||
+				! occupiedRects.some( ( rect ) =>
+					rect.contains( column, row )
+				) ),
+		[ occupiedRects, childGridRect, selectedRect ]
+	);
+
 	// The cell controls don't change when only the drop preview moves.
 	const cells = useMemo(
 		() =>
@@ -296,16 +321,14 @@ function ManualGridVisualizer( {
 						row
 					);
 					const showAppender =
-						occupiedRects !== null &&
-						( isChildGridCell ||
-							! occupiedRects.some( ( rect ) =>
-								rect.contains( column, row )
-							) );
+						canSelectCell( column, row ) &&
+						! selectedRect?.contains( column, row );
 					return (
 						<GridVisualizerCell
 							key={ `${ row }-${ column }` }
 							column={ column }
 							row={ row }
+							isInsertable={ showAppender }
 							color={
 								isChildGridCell
 									? 'transparent'
@@ -324,12 +347,44 @@ function ManualGridVisualizer( {
 					);
 				} )
 			),
-		[ gridInfo, childGridRect, occupiedRects, gridClientId ]
+		[ gridInfo, childGridRect, canSelectCell, gridClientId, selectedRect ]
 	);
 
 	return (
-		<>
+		<div
+			ref={ contentRef }
+			className="block-editor-grid-visualizer__grid"
+			style={ gridInfo.style }
+			onPointerDownCapture={ ( event ) =>
+				startSelection( event, canSelectCell )
+			}
+			{ ...gridHandlers }
+		>
 			{ cells }
+			{ area && ! isDragging && (
+				<div
+					className={ clsx(
+						'block-editor-grid-visualizer__cell block-editor-grid-visualizer__selection',
+						{ 'is-insertable': selectedRect }
+					) }
+					style={ {
+						gridColumn: `${ area.rect.columnStart } / span ${ area.rect.columnSpan }`,
+						gridRow: `${ area.rect.rowStart } / span ${ area.rect.rowSpan }`,
+					} }
+				>
+					{ selectedRect && (
+						<GridVisualizerAppender
+							column={ selectedRect.columnStart }
+							row={ selectedRect.rowStart }
+							columnSpan={ selectedRect.columnSpan }
+							rowSpan={ selectedRect.rowSpan }
+							gridClientId={ gridClientId }
+							gridInfo={ gridInfo }
+							onInsert={ clearArea }
+						/>
+					) }
+				</div>
+			) }
 			<div
 				className="block-editor-grid-visualizer__drop-zone"
 				ref={ dropZoneRef }
@@ -355,7 +410,7 @@ function ManualGridVisualizer( {
 					</div>,
 					gridElement
 				) }
-		</>
+		</div>
 	);
 }
 
@@ -364,10 +419,13 @@ function GridVisualizerCell( {
 	column,
 	row,
 	children,
+	isInsertable,
 }: GridVisualizerCellProps ) {
 	return (
 		<div
-			className="block-editor-grid-visualizer__cell"
+			className={ clsx( 'block-editor-grid-visualizer__cell', {
+				'is-insertable': isInsertable,
+			} ) }
 			style={ {
 				gridColumn: column,
 				gridRow: row,
@@ -521,13 +579,7 @@ function useGridVisualizerDropZone(
 		const getTrack = ( tracks: GridTrack[], position: number ) =>
 			dragOffset
 				? getClosestTrack( tracks, position ) + 1
-				: tracks.findIndex(
-						( track, index ) =>
-							position <=
-							( track.end +
-								( tracks[ index + 1 ]?.start ?? Infinity ) ) /
-								2
-					) + 1;
+				: getTrackAtPosition( tracks, position );
 		const column = getTrack( columns, left );
 		const row = getTrack( rows, top );
 		if ( ! column || ! row ) {
@@ -661,11 +713,18 @@ function useGridVisualizerDropZone(
 	} );
 }
 
+function focusGridAreaAppender( button: HTMLButtonElement | null ) {
+	button?.focus( { preventScroll: true } );
+}
+
 function GridVisualizerAppender( {
 	column,
 	row,
+	columnSpan,
+	rowSpan,
 	gridClientId,
 	gridInfo,
+	onInsert,
 }: GridVisualizerCellPosition ) {
 	const {
 		updateBlockAttributes,
@@ -680,6 +739,7 @@ function GridVisualizerAppender( {
 
 	return (
 		<ButtonBlockAppender
+			ref={ onInsert && focusGridAreaAppender }
 			rootClientId={ gridClientId }
 			className="block-editor-grid-visualizer__appender"
 			// @ts-expect-error The appender ignores `style`.
@@ -695,6 +755,8 @@ function GridVisualizerAppender( {
 						layout: {
 							columnStart: column,
 							rowStart: row,
+							...( columnSpan !== undefined && { columnSpan } ),
+							...( rowSpan !== undefined && { rowSpan } ),
 						},
 					},
 				} );
@@ -705,6 +767,7 @@ function GridVisualizerAppender( {
 					gridClientId,
 					getNumberOfBlocksBeforeCell( column, row )
 				);
+				onInsert?.();
 			} }
 		/>
 	);
