@@ -90,9 +90,12 @@ export default function isEdge(
 	contentRange.selectNodeContents( container );
 
 	if ( isVerticalWritingMode ) {
-		const isVerticalRL = writingMode.endsWith( '-rl' );
-		const checkLeft =
-			onlyVertical && isVerticalRL ? ! isReverse : isReverse;
+		const isReverseDir = isRTL( container ) ? ! isReverse : isReverse;
+		const isVerticalRL = writingMode === 'vertical-rl';
+		let checkLeft = isReverseDir;
+		if ( onlyVertical ) {
+			checkLeft = isVerticalRL ? ! isReverse : isReverse;
+		}
 		const hasLineBeyond = Array.from( contentRange.getClientRects() ).some(
 			( rect ) =>
 				rect.width > 0 &&
@@ -109,7 +112,6 @@ export default function isEdge(
 			return true;
 		}
 
-		const isReverseDir = isRTL( container ) ? ! isReverse : isReverse;
 		const containerRect = container.getBoundingClientRect();
 		const x = isReverse ? rangeRect.left + 1 : rangeRect.right - 1;
 		const y = isReverseDir
