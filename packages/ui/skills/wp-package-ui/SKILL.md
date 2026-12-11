@@ -17,7 +17,7 @@ Identify the behavior you are building and find a similar implementation in the 
 
 -   Do not hand-roll a component that `@wordpress/ui` or `@wordpress/components` already provides, such as a card, badge, notice, tooltip, popover, dialog or tabs. Check the recommended component first.
 -   Prefer a recommended `@wordpress/ui` or `@wordpress/components` component over a similar one from an application or plugin component library.
--   Do not write hand-rolled CSS for layouts and elements that `Stack`, `Text` and `Link` can easily provide. Use `Stack` instead of `display: flex` or grid with gap or margin, `Text` instead of a paragraph, heading or span with custom font styles, and `Link` instead of a styled anchor. Reach for custom CSS only for sizing and layout that these primitives do not cover.
+-   Do not write hand-rolled CSS for layouts and elements that `Stack`, `Text` and `Link` can easily provide. Use `Stack` instead of `display: flex` with gap or margin (it is a flex layout, so keep CSS grid for layouts that are real grids), `Text` instead of a paragraph, heading or span with custom font styles, and `Link` instead of a styled anchor. Reach for custom CSS only for sizing and layout that these primitives do not cover.
 -   Choose the component by its documented purpose, not only by the props it accepts.
 
 ## Create product-specific components
