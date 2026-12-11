@@ -6,15 +6,17 @@ import { FieldsetContext } from './context';
 import type { FieldsetRootProps } from './types';
 
 /**
- * A low-level component that associates an accessible legend and description with
- * a group of multiple form control elements.
- *
- * To label a single form control element, use the `Field` component instead.
+ * A low-level component that associates an accessible legend and description
+ * with a group of multiple form control elements. To label a single form
+ * control element, use the `Field` component instead.
  */
 export const FieldsetRoot = forwardRef<
 	HTMLFieldSetElement,
 	FieldsetRootProps
->( function FieldsetRoot( { className, children, ...restProps }, ref ) {
+>( function UnforwardedFieldsetRoot(
+	{ className, children, ...restProps },
+	ref
+) {
 	const [ descriptionId, setDescriptionId ] = useState< string >();
 
 	const contextValue = useMemo(

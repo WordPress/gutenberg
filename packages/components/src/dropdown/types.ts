@@ -11,6 +11,10 @@ type CallbackProps = {
 
 export type DropdownContentWrapperProps = {
 	/**
+	 * The content to render inside the wrapper.
+	 */
+	children?: ReactNode;
+	/**
 	 * Amount of padding to apply on the dropdown content.
 	 *
 	 * @default 'small'
@@ -118,8 +122,8 @@ export type DropdownProps = {
 
 export type DropdownInternalContext = {
 	/**
-	 * This variant can be used to change the appearance of the component in
-	 * specific contexts, ie. when rendered inside the `Toolbar` component.
+	 * Passed to the popover's `variant`. The `toolbar` value is deprecated
+	 * and has no effect.
 	 */
 	variant?: 'toolbar';
 };

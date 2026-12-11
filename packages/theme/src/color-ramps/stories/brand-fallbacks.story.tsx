@@ -52,13 +52,14 @@ const meta: Meta< typeof Verifier > = {
 				type: 'color',
 				presetColors: [
 					'#3858e9', // modern
-					'#0085ba', // light
-					'#096484', // blue
-					'#46403c', // coffee
-					'#523f6d', // ectoplasm
-					'#e14d43', // midnight
-					'#627c83', // ocean
-					'#dd823b', // sunrise
+					'#006daa', // fresh
+					'#007cba', // light
+					'#437aa8', // blue
+					'#916745', // coffee
+					'#606e00', // ectoplasm
+					'#bf332b', // midnight
+					'#567958', // ocean
+					'#ad631e', // sunrise
 				],
 			},
 		},

@@ -1,6 +1,3 @@
-/**
- * External dependencies
- */
 import type * as Ariakit from '@ariakit/react';
 
 export interface ContextProps {
@@ -8,10 +5,6 @@ export interface ContextProps {
 	 * The ariakit store shared across all Menu subcomponents.
 	 */
 	store: Ariakit.MenuStore;
-	/**
-	 * The variant used by the underlying menu popover.
-	 */
-	variant?: 'toolbar';
 }
 
 export interface Props {

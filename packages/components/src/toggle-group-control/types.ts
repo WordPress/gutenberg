@@ -1,13 +1,6 @@
-/**
- * External dependencies
- */
-import type { ReactNode } from 'react';
-
-/**
- * Internal dependencies
- */
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import type { Tooltip } from '@wordpress/ui';
 import type { BaseControlProps } from '../base-control/types';
-import type { TooltipProps } from '../tooltip/types';
 
 export type ToggleGroupControlOptionBaseProps = {
 	children: ReactNode;
@@ -19,6 +12,12 @@ export type ToggleGroupControlOptionBaseProps = {
 	isIcon?: boolean;
 	value: string | number;
 	/**
+	 * Whether this option is unselectable.
+	 *
+	 * @default false
+	 */
+	disabled?: boolean;
+	/**
 	 * Whether to display a Tooltip for the control option. If set to `true`, the tooltip will
 	 * show the aria-label or the label prop text.
 	 *
@@ -29,7 +28,7 @@ export type ToggleGroupControlOptionBaseProps = {
 
 export type ToggleGroupControlOptionIconProps = Pick<
 	ToggleGroupControlOptionBaseProps,
-	'value'
+	'value' | 'disabled'
 > & {
 	/**
 	 * Icon displayed as the content of the option. Usually one of the icons from
@@ -44,7 +43,7 @@ export type ToggleGroupControlOptionIconProps = Pick<
 
 export type ToggleGroupControlOptionProps = Pick<
 	ToggleGroupControlOptionBaseProps,
-	'value' | 'showTooltip'
+	'value' | 'showTooltip' | 'disabled'
 > & {
 	/**
 	 * Label for the option. If needed, the `aria-label` prop can be used in addition
@@ -57,7 +56,10 @@ export type WithToolTipProps = {
 	/**
 	 * React children
 	 */
-	children: TooltipProps[ 'children' ];
+	children: Extract<
+		ComponentProps< typeof Tooltip.Trigger >[ 'render' ],
+		ReactElement
+	>;
 	/**
 	 * Label for the Tooltip component.
 	 */
@@ -117,6 +119,12 @@ export type ToggleGroupControlProps = Pick<
 	 */
 	children: ReactNode;
 	/**
+	 * Whether the control is disabled.
+	 *
+	 * @default false
+	 */
+	disabled?: boolean;
+	/**
 	 * The size variant of the control.
 	 *
 	 * @deprecated This prop no longer has any effect.
@@ -140,10 +148,11 @@ export type ToggleGroupControlContextProps = {
 	value: ToggleGroupControlProps[ 'value' ];
 	setValue: ( newValue: string | number | undefined ) => void;
 	setSelectedElement: ( element: HTMLElement | undefined ) => void;
+	disabled: boolean;
 };
 
 export type ToggleGroupControlMainControlProps = Pick<
 	ToggleGroupControlProps,
-	'children' | 'isAdaptiveWidth' | 'label' | 'onChange' | 'value'
+	'children' | 'isAdaptiveWidth' | 'label' | 'onChange' | 'value' | 'disabled'
 > &
 	Pick< ToggleGroupControlContextProps, 'setSelectedElement' >;

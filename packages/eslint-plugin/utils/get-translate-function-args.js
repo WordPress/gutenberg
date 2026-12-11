@@ -2,11 +2,13 @@
  * Given a function name and array of argument Node values,
  * returns all arguments except for text domain and number arguments.
  *
- * @param {string}        functionName   Function name.
- * @param {espree.Node[]} args           Espree argument Node objects.
- * @param {boolean}       includeContext Whether to include the context argument or not.
+ * @typedef {import('estree').CallExpression['arguments'][number]} Argument
  *
- * @return {espree.Node[]} Translate function arguments.
+ * @param {string}     functionName   Function name.
+ * @param {Argument[]} args           Argument nodes.
+ * @param {boolean}    includeContext Whether to include the context argument or not.
+ *
+ * @return {Array<Argument | undefined>} Translate function arguments.
  */
 function getTranslateFunctionArgs( functionName, args, includeContext = true ) {
 	switch ( functionName ) {
