@@ -16,10 +16,19 @@
  * @return string The Image block with its caption position styles.
  */
 function block_core_image_render_caption_position( $attributes, $content, $can_size_caption ) {
-	$base_position       = $attributes['captionPosition'] ?? null;
-	$style               = $attributes['style'] ?? null;
-	$has_viewport_styles = is_array( $style ) && ( isset( $style['@mobile'] ) || isset( $style['@tablet'] ) );
-	if ( null === $base_position && ! $has_viewport_styles ) {
+	$base_position = $attributes['captionPosition'] ?? null;
+	$style         = is_array( $attributes['style'] ?? null ) ? $attributes['style'] : array();
+	$mobile_style  = $style['@mobile'] ?? null;
+	$tablet_style  = $style['@tablet'] ?? null;
+	if (
+		null === $base_position &&
+		! ( is_array( $mobile_style ) && isset( $mobile_style['captionPosition'] ) ) &&
+		! ( is_array( $tablet_style ) && isset( $tablet_style['captionPosition'] ) )
+	) {
+		return $content;
+	}
+
+	if ( false === stripos( $content, '<figcaption' ) ) {
 		return $content;
 	}
 
@@ -56,7 +65,7 @@ function block_core_image_render_caption_position( $attributes, $content, $can_s
 
 	$base_styles     = $get_caption_position_styles( $base_position, $width, $height );
 	$viewport_styles = array();
-	if ( $has_viewport_styles ) {
+	if ( is_array( $mobile_style ) || is_array( $tablet_style ) ) {
 		$viewport_settings = wp_get_global_settings( array( 'viewport' ) );
 		$media_queries     = array();
 		if ( function_exists( 'wp_get_viewport_media_queries' ) ) {
