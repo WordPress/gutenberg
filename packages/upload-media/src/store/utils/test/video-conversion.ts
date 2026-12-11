@@ -15,7 +15,7 @@ describe( 'isUnsupportedConversionError', () => {
 	it.each( [
 		'Unsupported: WebCodecs unavailable',
 		'Unsupported: encoder codec not supported',
-		'Unsupported: GIF exceeds maximum conversion size (5000x5000 x 100 frames = 2500000000 pixels; limit is 300000000)',
+		'Unsupported: exceeds maximum conversion size (GIF is 5000x5000 x 100 frames = 2500000000 pixels; limit is 300000000)',
 	] )( 'recognizes graceful outcome: %s', ( message ) => {
 		expect( isUnsupportedConversionError( new Error( message ) ) ).toBe(
 			true
@@ -42,7 +42,7 @@ describe( 'isSizeLimitConversionError', () => {
 		// total-pixel budget is exceeded; duplicated here because the worker
 		// boundary only carries the message string.
 		const error = new Error(
-			'Unsupported: GIF exceeds maximum conversion size (5000x5000 x 100 frames = 2500000000 pixels; limit is 300000000)'
+			'Unsupported: exceeds maximum conversion size (GIF is 5000x5000 x 100 frames = 2500000000 pixels; limit is 300000000)'
 		);
 		expect( isSizeLimitConversionError( error ) ).toBe( true );
 		// A size-limit skip is also a graceful "unsupported" outcome.
@@ -63,7 +63,7 @@ describe( 'isConversionTimeoutError', () => {
 	it( 'recognizes the timeout error thrown by convertGifToVideo', () => {
 		expect(
 			isConversionTimeoutError(
-				new Error( 'GIF to video conversion timed out after 30000ms' )
+				new Error( 'Video conversion timed out after 30000ms' )
 			)
 		).toBe( true );
 	} );
@@ -238,7 +238,7 @@ describe( 'convertGifToVideo timeout', () => {
 
 		// The exact message is the isConversionTimeoutError contract.
 		await expect( promise ).rejects.toThrow(
-			'GIF to video conversion timed out after 30000ms'
+			'Video conversion timed out after 30000ms'
 		);
 		// The worker-side operation was cancelled so it stops churning at
 		// its next async boundary.

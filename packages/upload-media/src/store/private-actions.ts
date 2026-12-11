@@ -13,17 +13,26 @@ import {
 } from '../utils';
 import {
 	canvasConvertToJpeg,
+	convertHeicSequenceToStillJpeg,
 	HeicUnsupportedError,
 	type JpegEncoder,
 } from '../canvas-utils';
 import { getHeicUnsupportedMessage } from '../heic-support';
-import { getUnappliedExifOrientation } from '../heic-parser';
+import {
+	getUnappliedExifOrientation,
+	isHeicSequence,
+	parseHeicSequence,
+} from '../heic-parser';
 import {
 	isClientSideMediaSupported,
 	exceedsClientProcessingMemory,
 } from '../feature-detection';
 import { getImageDimensions } from '../get-image-dimensions';
-import { CLIENT_SIDE_SUPPORTED_MIME_TYPES, HEIC_MIME_TYPES } from './constants';
+import {
+	CLIENT_SIDE_SUPPORTED_MIME_TYPES,
+	HEIC_MIME_TYPES,
+	HEIC_SEQUENCE_MIME_TYPES,
+} from './constants';
 import { StubFile } from '../stub-file';
 import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
 import { getIncompleteUploadMessage } from '../error-messages';
@@ -40,6 +49,7 @@ import {
 } from './utils';
 import {
 	convertGifToVideo,
+	convertHeicSequenceToVideo,
 	isConversionTimeoutError,
 	isSizeLimitConversionError,
 	isUnsupportedConversionError,
@@ -76,7 +86,12 @@ import type {
 	UpdateProgressAction,
 	UpdateSettingsAction,
 } from './types';
-import { ItemStatus, OperationType, Type } from './types';
+import {
+	isVideoProcessingOperation,
+	ItemStatus,
+	OperationType,
+	Type,
+} from './types';
 import type { cancelItem, executeRetry } from './actions';
 import { clearRetryTimer } from './utils/retry';
 
@@ -107,6 +122,7 @@ type ActionCreators = {
 	rotateItem: typeof rotateItem;
 	transcodeImageItem: typeof transcodeImageItem;
 	transcodeGifItem: typeof transcodeGifItem;
+	transcodeHeicSequenceItem: typeof transcodeHeicSequenceItem;
 	generateThumbnails: typeof generateThumbnails;
 	finalizeItem: typeof finalizeItem;
 	updateItemProgress: typeof updateItemProgress;
@@ -366,10 +382,10 @@ export function processItem( id: QueueItemId ) {
 		}
 
 		/*
-		 * GIF-to-video conversion is memory-intensive (WebCodecs encode).
+		 * Video conversion is memory-intensive (WebCodecs encode).
 		 * Limit to 1 concurrent transcoding operation.
 		 */
-		if ( operation === OperationType.TranscodeGif ) {
+		if ( isVideoProcessingOperation( operation ) ) {
 			const activeCount = select.getActiveVideoProcessingCount();
 			if ( activeCount >= 1 ) {
 				return;
@@ -381,7 +397,7 @@ export function processItem( id: QueueItemId ) {
 			// display it.  The scaled JPEG sideload will call onChange
 			// with a usable URL once the client-side conversion completes.
 			const isHeicUrl =
-				attachment.url && /\.hei[cf]$/i.test( attachment.url );
+				attachment.url && /\.hei[cf]s?$/i.test( attachment.url );
 			if ( ! isHeicUrl ) {
 				onChange?.( [ attachment ] );
 			}
@@ -497,6 +513,13 @@ export function processItem( id: QueueItemId ) {
 				dispatch.transcodeGifItem(
 					item.id,
 					operationArgs as OperationArgs[ OperationType.TranscodeGif ]
+				);
+				break;
+
+			case OperationType.TranscodeHeicSequence:
+				dispatch.transcodeHeicSequenceItem(
+					item.id,
+					operationArgs as OperationArgs[ OperationType.TranscodeHeicSequence ]
 				);
 				break;
 
@@ -664,7 +687,7 @@ export function finishOperation(
 		 * If a video processing operation just finished, there may be items
 		 * waiting due to the video processing concurrency limit.
 		 */
-		if ( previousOperation === OperationType.TranscodeGif ) {
+		if ( isVideoProcessingOperation( previousOperation ) ) {
 			const pendingItems = select.getPendingVideoProcessing();
 			for ( const pendingItem of pendingItems ) {
 				dispatch.processItem( pendingItem.id );
@@ -752,6 +775,43 @@ export async function getTranscodeImageOperation(
 			interlaced,
 		},
 	];
+}
+
+/**
+ * Decodes the still frame of a HEIC/HEIF image sequence to a JPEG.
+ *
+ * @param buffer   Sequence file contents.
+ * @param fileName Sequence file name; the JPEG keeps its basename.
+ * @param quality  JPEG quality (0-1).
+ * @return The still, or undefined when the browser cannot decode the sequence
+ *         or it has a single frame, and so no motion to convert.
+ */
+async function decodeHeicSequenceStill(
+	buffer: ArrayBuffer,
+	fileName: string,
+	quality: number
+): Promise< File | undefined > {
+	if (
+		typeof VideoDecoder === 'undefined' ||
+		typeof VideoEncoder === 'undefined'
+	) {
+		return undefined;
+	}
+
+	const sequence = parseHeicSequence( buffer );
+	if ( sequence.samples.length < 2 ) {
+		return undefined;
+	}
+
+	const { supported } = await VideoDecoder.isConfigSupported( {
+		codec: sequence.codecString,
+		description: sequence.description,
+		codedWidth: sequence.codedWidth,
+		codedHeight: sequence.codedHeight,
+	} );
+	return supported
+		? convertHeicSequenceToStillJpeg( sequence, fileName, quality )
+		: undefined;
 }
 
 /**
@@ -847,6 +907,80 @@ export function prepareItem( id: QueueItemId ) {
 					} );
 					return;
 				}
+			}
+		}
+
+		/*
+		 * HEIC/HEIF image sequence (Apple Live Photo, Android burst) → still
+		 * image + companion video. These multi-frame HEVC sequences cannot be
+		 * decoded server-side at all (GD/Imagick read only one frame), so the
+		 * motion is only preserved if the browser re-encodes it.
+		 *
+		 * The still frame uploads through the normal image pipeline, exactly
+		 * as an animated GIF does, so the attachment stays an image and the
+		 * block starts as a valid core/image. The converted video is sideloaded
+		 * as a companion of that same attachment after upload (see
+		 * generateThumbnails), and the editor swaps the block to a Live photo
+		 * Video block playing it.
+		 *
+		 * The file type cannot be trusted for detection: exported Live Photos
+		 * routinely arrive as `.heic`/`image/heic` while carrying a movie
+		 * track, so any HEIC is sniffed for sequence structure.
+		 */
+		if (
+			HEIC_SEQUENCE_MIME_TYPES.includes( file.type ) ||
+			HEIC_MIME_TYPES.includes( file.type )
+		) {
+			const buffer = await file.arrayBuffer();
+			if ( isHeicSequence( buffer ) ) {
+				/*
+				 * Without a still (no WebCodecs, no platform HEVC codec, a
+				 * demux or decode failure, or a single frame with no motion)
+				 * the original uploads untouched. WordPress stores it and
+				 * relabels it as an ordinary still `.heic`, the same outcome
+				 * as uploading the file outside the editor.
+				 */
+				const still = await decodeHeicSequenceStill(
+					buffer,
+					file.name,
+					settings.imageQuality ?? DEFAULT_OUTPUT_QUALITY
+				).catch( () => undefined );
+
+				operations.push( OperationType.Upload );
+				if ( still ) {
+					operations.push(
+						OperationType.ThumbnailGeneration,
+						OperationType.Finalize
+					);
+				}
+				dispatch< AddOperationsAction >( {
+					type: Type.AddOperations,
+					id,
+					operations,
+				} );
+
+				dispatch.finishOperation( id, {
+					/*
+					 * Keep the original sequence twice over:
+					 * `heicSequenceFile` so generateThumbnails can transcode
+					 * and sideload the companion video, and
+					 * `originalHeicFile` so the user's own file is preserved
+					 * as the attachment's `source_original`.
+					 */
+					...( still && {
+						file: still,
+						sourceFile: still,
+						heicSequenceFile: file,
+						originalHeicFile: file,
+					} ),
+					additionalData: {
+						...item.additionalData,
+						generate_sub_sizes:
+							! still || ! isClientSideMediaSupported(),
+						convert_format: true,
+					},
+				} );
+				return;
 			}
 		}
 
@@ -1447,6 +1581,74 @@ export function transcodeImageItem(
 type TranscodeGifItemArgs = OperationArgs[ OperationType.TranscodeGif ];
 
 /**
+ * Silently cancels a companion video sideload whose conversion did not
+ * produce a video.
+ *
+ * The parent attachment (the GIF, or a sequence's still frame) already exists
+ * and is what the user uploaded, so a missing companion is never a
+ * user-facing error on what they think of as an image upload. Uploading the
+ * source instead would record an `animated_video` that is not a video.
+ *
+ * @param dispatch Store dispatch.
+ * @param item     Sideload item being converted.
+ * @param error    Rejection from the conversion.
+ * @param source   What was being converted, for diagnostics.
+ * @param code     Error code recorded for an engine failure.
+ */
+function cancelFailedVideoConversion(
+	dispatch: ThunkArgs[ 'dispatch' ],
+	item: QueueItem,
+	error: unknown,
+	source: 'GIF' | 'Image sequence',
+	code: ErrorCode
+) {
+	const reason = error instanceof Error ? error.message : error;
+
+	// Unsupported browser or codec, or a source over the total-pixel budget.
+	if ( isUnsupportedConversionError( error ) ) {
+		// Say why a large source got no companion video; SCRIPT_DEBUG only.
+		if ( isSizeLimitConversionError( error ) ) {
+			debug( `Skipping ${ source } to video conversion: ${ reason }` );
+		}
+		dispatch.cancelItem(
+			item.id,
+			new Error( `${ source } conversion unsupported` ),
+			true
+		);
+		return;
+	}
+
+	if ( isConversionTimeoutError( error ) ) {
+		debug(
+			`${ source } to video conversion timed out; keeping the image only: ${ reason }`
+		);
+		dispatch.cancelItem(
+			item.id,
+			new Error( `${ source } conversion timed out` ),
+			true
+		);
+		return;
+	}
+
+	// Real engine failure. Log the cause for debuggability.
+	// eslint-disable-next-line no-console
+	console.error(
+		`[video-conversion] ${ source } to video conversion failed:`,
+		error
+	);
+	dispatch.cancelItem(
+		item.id,
+		new UploadError( {
+			code,
+			message: `${ source } could not be converted to video`,
+			file: item.file,
+			cause: error instanceof Error ? error : undefined,
+		} ),
+		true
+	);
+}
+
+/**
  * Converts an animated GIF to a video file (MP4 or WebM).
  *
  * Runs inside a sideload item whose parent is the GIF's image attachment
@@ -1526,71 +1728,58 @@ export function transcodeGifItem(
 				],
 			} );
 		} catch ( error ) {
-			// An "Unsupported" outcome is a graceful skip, not a failure:
-			// the parent GIF attachment already exists and stays as-is, so
-			// we silently cancel this sideload (no companion video, no
-			// user-facing error). Uploading the original GIF here would
-			// create an `animated_video` meta entry pointing at the GIF
-			// itself — meaningless.
-			if ( isUnsupportedConversionError( error ) ) {
-				/*
-				 * A GIF skipped for exceeding the total-pixel budget is a
-				 * graceful outcome like any other unsupported conversion,
-				 * but worth a SCRIPT_DEBUG diagnostic so developers testing
-				 * large GIFs understand why no companion video was produced.
-				 */
-				if ( isSizeLimitConversionError( error ) ) {
-					debug(
-						`Skipping GIF to video conversion: ${
-							error instanceof Error ? error.message : error
-						}`
-					);
-				}
-				dispatch.cancelItem(
-					id,
-					new Error( 'Animated GIF conversion unsupported' ),
-					true
-				);
-				return;
-			}
-			/*
-			 * The conversion ran past the allowed time and was abandoned:
-			 * the GIF attachment stands alone, which is exactly what the
-			 * user uploaded. SCRIPT_DEBUG diagnostic only, no user-facing
-			 * error.
-			 */
-			if ( isConversionTimeoutError( error ) ) {
-				debug(
-					`GIF to video conversion timed out; keeping the original GIF only: ${
-						error instanceof Error ? error.message : error
-					}`
-				);
-				dispatch.cancelItem(
-					id,
-					new Error( 'Animated GIF conversion timed out' ),
-					true
-				);
-				return;
-			}
-			// Real engine failure. The parent GIF attachment is fine —
-			// the user just won't get a companion video. Log the cause
-			// for debuggability and silently cancel the sideload; we do
-			// not surface a "could not be converted to video" toast on
-			// what the user thinks of as an image upload.
-			// eslint-disable-next-line no-console
-			console.error(
-				'[video-conversion] GIF to video conversion failed:',
-				error
+			cancelFailedVideoConversion(
+				dispatch,
+				item,
+				error,
+				'GIF',
+				ErrorCode.GIF_TRANSCODING_ERROR
 			);
-			dispatch.cancelItem(
-				id,
-				new UploadError( {
-					code: ErrorCode.GIF_TRANSCODING_ERROR,
-					message: 'Animated GIF could not be converted to video',
-					file: item.file,
-					cause: error instanceof Error ? error : undefined,
-				} ),
-				true
+		}
+	};
+}
+
+/**
+ * Converts a HEIC/HEIF image sequence to a video file (MP4 or WebM).
+ *
+ * Runs inside a sideload item whose parent is the sequence's still image
+ * attachment (see generateThumbnails). The next Upload op then sideloads the
+ * video as a companion of that attachment under the `animated_video` image
+ * size; the still stays the primary attachment.
+ *
+ * @param id     Item ID.
+ * @param [args] Transcode arguments including output format.
+ */
+export function transcodeHeicSequenceItem(
+	id: QueueItemId,
+	args?: TranscodeGifItemArgs
+) {
+	return async ( { select, dispatch }: ThunkArgs ) => {
+		const item = select.getItem( id );
+		if ( ! item ) {
+			return;
+		}
+
+		try {
+			const file = await convertHeicSequenceToVideo(
+				item.id,
+				item.file,
+				`video/${ args?.outputFormat ?? 'mp4' }`,
+				{
+					timeout: args?.timeout,
+					maxTotalPixels: args?.maxTotalPixels,
+				}
+			);
+
+			// Hand the video to the next Upload op as the sideload's payload.
+			dispatch.finishOperation( id, { file } );
+		} catch ( error ) {
+			cancelFailedVideoConversion(
+				dispatch,
+				item,
+				error,
+				'Image sequence',
+				ErrorCode.MEDIA_TRANSCODING_ERROR
 			);
 		}
 	};
@@ -1676,6 +1865,31 @@ export function generateThumbnails( id: QueueItemId ) {
 			 * transcodeGifItem), so a failed conversion leaves no orphaned
 			 * poster.
 			 */
+		}
+
+		// HEIC/HEIF image sequence: re-encode the original to a video and
+		// sideload it as a companion of the still attachment, exactly like the
+		// animated GIF flow above. No separate poster companion is needed —
+		// the uploaded still is itself the first frame of the sequence, so the
+		// editor uses it as the video's poster.
+		if ( item.heicSequenceFile && attachment.id ) {
+			const outputFormat =
+				settings.videoOutputFormat === 'video/webm' ? 'webm' : 'mp4';
+
+			dispatch.addSideloadItem( {
+				file: item.heicSequenceFile,
+				batchId: uuidv4(),
+				parentId: item.id,
+				additionalData: {
+					post: attachment.id,
+					image_size: 'animated_video',
+					convert_format: false,
+				},
+				operations: [
+					[ OperationType.TranscodeHeicSequence, { outputFormat } ],
+					OperationType.Upload,
+				],
+			} );
 		}
 
 		// Determine the EXIF orientation. For JPEG/TIFF the server reads it and
