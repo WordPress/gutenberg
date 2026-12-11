@@ -227,46 +227,30 @@ export function getDropTargetPosition(
  * @param getBlockType
  * @param allowedBlocks
  * @param draggedBlockNames
- * @param targetBlockName
  * @return Whether the dragged blocks can be dropped on the target.
  */
 export function isDropTargetValid(
 	getBlockType: ( name: string ) => DropTargetBlockType | null | undefined,
 	allowedBlocks: Array< { name: string } | string > | null | undefined,
-	draggedBlockNames: string[],
-	targetBlockName: string | null
+	draggedBlockNames: string[]
 ): boolean {
-	// At root level allowedBlocks is undefined and all blocks are allowed.
-	// Otherwise, check if all dragged blocks are allowed.
-	let areBlocksAllowed = true;
-	if ( allowedBlocks ) {
-		// A string entry has no `name`, so it never matches.
-		const allowedBlockNames = (
-			allowedBlocks as Array< { name?: string } >
-		 )?.map( ( { name } ) => name );
-
-		areBlocksAllowed = draggedBlockNames.every( ( name ) =>
-			allowedBlockNames?.includes( name )
+	// At root level allowedBlocks is undefined, and only blocks that don't
+	// need a parent are allowed.
+	if ( ! allowedBlocks ) {
+		return draggedBlockNames.every(
+			( name ) => ! getBlockType( name )?.parent?.length
 		);
 	}
 
-	// Work out if dragged blocks have an allowed parent and if so
-	// check target block matches the allowed parent.
-	const draggedBlockTypes = draggedBlockNames.map( ( name ) =>
-		getBlockType( name )
+	// Elsewhere allowedBlocks comes from `canInsertBlockType`, which already
+	// checks each block's `parent` and `ancestor`.
+	// A string entry has no `name`, so it never matches.
+	const allowedBlockNames = (
+		allowedBlocks as Array< { name?: string } >
+	 ).map( ( { name } ) => name );
+	return draggedBlockNames.every( ( name ) =>
+		allowedBlockNames.includes( name )
 	);
-	const targetMatchesDraggedBlockParents = draggedBlockTypes.every(
-		( block ) => {
-			const [ allowedParentName ] = block?.parent || [];
-			if ( ! allowedParentName ) {
-				return true;
-			}
-
-			return allowedParentName === targetBlockName;
-		}
-	);
-
-	return areBlocksAllowed && targetMatchesDraggedBlockParents;
 }
 
 /**
@@ -324,7 +308,6 @@ export default function useBlockDropZone( {
 		getBlockListSettings,
 		getBlocks,
 		getBlockIndex,
-		getBlockName,
 		getDraggedBlockClientIds,
 		getBlockNamesByClientId,
 		getAllowedBlocks,
@@ -378,7 +361,6 @@ export default function useBlockDropZone( {
 				}
 
 				const allowedBlocks = getAllowedBlocks( targetRootClientId );
-				const targetBlockName = getBlockName( targetRootClientId );
 
 				const draggedBlockNames = getBlockNamesByClientId(
 					draggedBlockClientIds
@@ -386,8 +368,7 @@ export default function useBlockDropZone( {
 				const isBlockDroppingAllowed = isDropTargetValid(
 					getBlockType,
 					allowedBlocks,
-					draggedBlockNames,
-					targetBlockName
+					draggedBlockNames
 				);
 
 				// The before/after operations insert into the parent block
@@ -397,8 +378,7 @@ export default function useBlockDropZone( {
 					isDropTargetValid(
 						getBlockType,
 						getAllowedBlocks( parentBlockClientId ),
-						draggedBlockNames,
-						getBlockName( parentBlockClientId )
+						draggedBlockNames
 					);
 
 				if ( ! isBlockDroppingAllowed && ! isParentDropTargetValid ) {
@@ -570,7 +550,6 @@ export default function useBlockDropZone( {
 				targetRootClientId,
 				getBlockParents,
 				getAllowedBlocks,
-				getBlockName,
 				getBlockNamesByClientId,
 				getBlockType,
 				dropZoneElement,

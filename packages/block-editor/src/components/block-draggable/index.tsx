@@ -105,41 +105,23 @@ const BlockDraggable = ( {
 				.closest( '[data-block]' )!
 				.getAttribute( 'data-block' )!;
 
-			const allowedBlocks = getAllowedBlocks( targetClientId );
-			const targetBlockName = getBlockNamesByClientId( [
-				targetClientId,
-			] )[ 0 ];
-
 			/*
 			 * Check if the target is valid to drop in.
 			 * If the target's allowedBlocks is an empty array,
 			 * it isn't a container block, in which case we check
 			 * its parent's validity instead.
 			 */
-			let dropTargetValid;
+			let allowedBlocks = getAllowedBlocks( targetClientId );
 			if ( allowedBlocks?.length === 0 ) {
-				const targetRootClientId =
-					getBlockRootClientId( targetClientId );
-				const targetRootBlockName = getBlockNamesByClientId( [
-					// The target block is in the editor, so it has a root.
-					targetRootClientId!,
-				] )[ 0 ];
-				const rootAllowedBlocks =
-					getAllowedBlocks( targetRootClientId );
-				dropTargetValid = isDropTargetValid(
-					getBlockType,
-					rootAllowedBlocks,
-					draggedBlockNames,
-					targetRootBlockName
-				);
-			} else {
-				dropTargetValid = isDropTargetValid(
-					getBlockType,
-					allowedBlocks,
-					draggedBlockNames,
-					targetBlockName
+				allowedBlocks = getAllowedBlocks(
+					getBlockRootClientId( targetClientId )
 				);
 			}
+			const dropTargetValid = isDropTargetValid(
+				getBlockType,
+				allowedBlocks,
+				draggedBlockNames
+			);
 
 			/*
 			 * Update the body class to reflect if drop target is valid.
