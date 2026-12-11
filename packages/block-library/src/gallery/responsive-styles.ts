@@ -1,6 +1,6 @@
+import { isValidImageCaptionPosition } from '../utils/image-caption-position';
 import { MAX_COLUMNS } from './constants';
 import type {
-	GalleryCaptionPosition,
 	GalleryStyle,
 	GalleryViewportStyle,
 	GetUpdatedGalleryStyleOptions,
@@ -16,12 +16,6 @@ export function isValidGalleryColumns( value: unknown ): value is number {
 		( value as number ) >= 1 &&
 		( value as number ) <= MAX_COLUMNS
 	);
-}
-
-export function isValidGalleryCaptionPosition(
-	value: unknown
-): value is GalleryCaptionPosition {
-	return value === 'overlay' || value === 'outside';
 }
 
 /*
@@ -54,7 +48,7 @@ export function isValidGalleryAspectRatio( value: unknown ): value is string {
  * @return Gallery viewport styles, or an empty object when unavailable.
  */
 export function getViewportGalleryStyle(
-	style: GalleryStyle | undefined,
+	style: unknown,
 	viewport: string
 ): GalleryViewportStyle {
 	if ( ! isObject( style ) || ! isObject( style[ viewport ] ) ) {
@@ -227,7 +221,7 @@ export function getGalleryResponsiveCSS(
 			}
 
 			if (
-				isValidGalleryCaptionPosition( viewportStyle.captionPosition )
+				isValidImageCaptionPosition( viewportStyle.captionPosition )
 			) {
 				// Viewport rules override the inline desktop position.
 				css += `${ getGallerySelector( selector ) }{--wp--gallery-caption-position:${ viewportStyle.captionPosition } !important;}`;

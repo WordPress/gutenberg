@@ -19,6 +19,11 @@ import { defaultColumnsNumber, getAspectRatioAttributes } from './shared';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import { addUnavailableItem } from '../utils/add-unavailable-item';
 import {
+	getGalleryCaptionPosition,
+	isValidImageCaptionPosition,
+} from '../utils/image-caption-position';
+import { ImageCaptionPositionControl } from '../utils/image-caption-position-control';
+import {
 	getUpdatedLinkTargetSettings,
 	getImageSizeAttributes,
 } from '../image/utils';
@@ -34,7 +39,6 @@ import { hasSortableImages, sortImageBlocks } from './order-images';
 import {
 	getViewportGalleryStyle,
 	getUpdatedGalleryStyle,
-	isValidGalleryCaptionPosition,
 	isValidGalleryColumns,
 } from './responsive-styles';
 import type {
@@ -43,11 +47,6 @@ import type {
 	GalleryImageBlockAttributes,
 	GalleryMedia,
 } from './types';
-
-const CAPTION_POSITION_OPTIONS = [
-	{ label: _x( 'Overlay', 'Image caption position' ), value: 'overlay' },
-	{ label: __( 'Outside image' ), value: 'outside' },
-];
 
 const NAVIGATION_BUTTON_TYPE_OPTIONS = [
 	{
@@ -200,9 +199,8 @@ export default function GalleryControls( {
 	const baseColumns = isValidGalleryColumns( columns ) ? columns : undefined;
 	const baseImageCrop = typeof imageCrop === 'boolean' ? imageCrop : true;
 	// Use the implicit Overlay position for display and viewport comparisons.
-	const baseCaptionPosition =
-		captionPosition === 'outside' ? 'outside' : 'overlay';
-	const viewportCaptionPosition = isValidGalleryCaptionPosition(
+	const baseCaptionPosition = getGalleryCaptionPosition( captionPosition );
+	const viewportCaptionPosition = isValidImageCaptionPosition(
 		viewportStyle.captionPosition
 	)
 		? viewportStyle.captionPosition
@@ -675,26 +673,12 @@ export default function GalleryControls( {
 					setGallerySettings( { captionPosition: undefined } )
 				}
 			>
-				<ToggleGroupControl
-					label={ __( 'Image caption position' ) }
+				<ImageCaptionPositionControl
 					value={ activeCaptionPosition }
-					onChange={ ( value ) => {
-						if ( isValidGalleryCaptionPosition( value ) ) {
-							setGallerySettings( {
-								captionPosition: value,
-							} );
-						}
-					} }
-					isBlock
-				>
-					{ CAPTION_POSITION_OPTIONS.map( ( { label, value } ) => (
-						<ToggleGroupControlOption
-							key={ value }
-							value={ value }
-							label={ label }
-						/>
-					) ) }
-				</ToggleGroupControl>
+					onChange={ ( value ) =>
+						setGallerySettings( { captionPosition: value } )
+					}
+				/>
 			</ToolsPanelItem>
 			{ ! isViewportStyleState &&
 				lightboxSetting?.allowEditing &&
