@@ -12,6 +12,55 @@ const createPages = async ( requestUtils ) => {
 	} );
 };
 
+const getPage = ( requestUtils, id ) =>
+	requestUtils.rest( {
+		path: `/wp/v2/pages/${ id }`,
+		params: { context: 'edit' },
+	} );
+
+const getModal = ( page ) =>
+	page.locator( '.dataviews-action-modal__quick-edit' );
+
+const openField = async ( page, label ) => {
+	const editButton = getModal( page ).getByRole( 'button', {
+		name: `Edit ${ label }`,
+	} );
+	await editButton.locator( '..' ).hover();
+	await editButton.click();
+};
+
+const pickStatus = async ( page, status ) => {
+	await openField( page, 'Status' );
+	await page.getByRole( 'radio', { name: status } ).click();
+	await page.keyboard.press( 'Escape' );
+};
+
+const pickDiscussion = async ( page, label ) => {
+	await openField( page, 'Discussion' );
+	await page.getByLabel( label, { exact: true } ).check();
+	await page.keyboard.press( 'Escape' );
+};
+
+const save = async ( page ) => {
+	await getModal( page ).getByRole( 'button', { name: 'Done' } ).click();
+	await expect( getModal( page ) ).toBeHidden();
+};
+
+const openBulkEdit = async ( page, titles ) => {
+	// The extensible site editor keeps the selection in the URL, so
+	// a checkbox only flips once the route has re-rendered.
+	for ( const title of titles ) {
+		const checkbox = page.getByRole( 'checkbox', {
+			name: `Select ${ title }`,
+		} );
+		await checkbox.click();
+		await expect( checkbox ).toBeChecked();
+	}
+	await page
+		.getByRole( 'button', { name: 'Bulk edit', exact: true } )
+		.click();
+};
+
 test.describe( 'Page List', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		// Activate a theme with permissions to access the site editor.
@@ -771,51 +820,6 @@ test.describe( 'Page List', () => {
 			await createPages( requestUtils );
 		} );
 
-		const getPage = ( requestUtils, id ) =>
-			requestUtils.rest( {
-				path: `/wp/v2/pages/${ id }`,
-				params: { context: 'edit' },
-			} );
-
-		const getModal = ( page ) =>
-			page.locator( '.dataviews-action-modal__quick-edit' );
-
-		const openField = async ( page, label ) => {
-			const editButton = getModal( page ).getByRole( 'button', {
-				name: `Edit ${ label }`,
-			} );
-			await editButton.locator( '..' ).hover();
-			await editButton.click();
-		};
-
-		const pickStatus = async ( page, status ) => {
-			await openField( page, 'Status' );
-			await page.getByRole( 'radio', { name: status } ).click();
-			await page.keyboard.press( 'Escape' );
-		};
-
-		const save = async ( page ) => {
-			await getModal( page )
-				.getByRole( 'button', { name: 'Done' } )
-				.click();
-			await expect( getModal( page ) ).toBeHidden();
-		};
-
-		const openBulkEdit = async ( page, titles ) => {
-			// The extensible site editor keeps the selection in the URL, so
-			// a checkbox only flips once the route has re-rendered.
-			for ( const title of titles ) {
-				const checkbox = page.getByRole( 'checkbox', {
-					name: `Select ${ title }`,
-				} );
-				await checkbox.click();
-				await expect( checkbox ).toBeChecked();
-			}
-			await page
-				.getByRole( 'button', { name: 'Bulk edit', exact: true } )
-				.click();
-		};
-
 		test( 'drops the future date of a scheduled page that becomes a draft', async ( {
 			page,
 			requestUtils,
@@ -892,6 +896,139 @@ test.describe( 'Page List', () => {
 			for ( const saved of [ savedScheduled, savedPassword ] ) {
 				expect( saved.status ).toBe( 'draft' );
 				expect( saved.date ).toBe( '2030-05-01T09:30:00' );
+			}
+		} );
+
+		test( 'keeps a date picked after the status when the same status is picked again', async ( {
+			page,
+			requestUtils,
+		} ) => {
+			await openBulkEdit( page, [ 'Scheduled Page', 'Password Page' ] );
+			await pickStatus( page, 'Draft' );
+			await openField( page, 'Date' );
+			await setPublishDate( page, {
+				year: 2030,
+				month: 5,
+				day: 1,
+				hours: 9,
+				minutes: 30,
+			} );
+			await page.keyboard.press( 'Escape' );
+			// Picking the status the form already has changes nothing, so it
+			// must not replay after the date and drop it again.
+			await pickStatus( page, 'Draft' );
+			await save( page );
+
+			const [ savedScheduled, savedPassword ] = await Promise.all( [
+				getPage( requestUtils, scheduledPage.id ),
+				getPage( requestUtils, passwordPage.id ),
+			] );
+			for ( const saved of [ savedScheduled, savedPassword ] ) {
+				expect( saved.status ).toBe( 'draft' );
+				expect( saved.date ).toBe( '2030-05-01T09:30:00' );
+			}
+		} );
+	} );
+
+	test.describe( 'Bulk Quick Edit Save', () => {
+		let pages;
+
+		test.beforeEach( async ( { admin, page, requestUtils } ) => {
+			await requestUtils.deleteAllPages();
+			pages = [];
+			for ( const title of [ 'Bulk One', 'Bulk Two' ] ) {
+				pages.push(
+					await requestUtils.createPage( {
+						title,
+						status: 'publish',
+						comment_status: 'closed',
+					} )
+				);
+			}
+			await admin.visitSiteEditor( { postType: 'page' } );
+			await page.getByRole( 'button', { name: 'Layout' } ).click();
+			await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
+			await openBulkEdit( page, [ 'Bulk One', 'Bulk Two' ] );
+		} );
+
+		test.afterAll( async ( { requestUtils } ) => {
+			await requestUtils.deleteAllPages();
+			await createPages( requestUtils );
+		} );
+
+		const getSaved = ( requestUtils ) =>
+			Promise.all(
+				pages.map( ( { id } ) => getPage( requestUtils, id ) )
+			);
+
+		test( 'applies a single picked field to every page', async ( {
+			page,
+			requestUtils,
+		} ) => {
+			await pickStatus( page, 'Draft' );
+			await save( page );
+
+			for ( const saved of await getSaved( requestUtils ) ) {
+				expect( saved.status ).toBe( 'draft' );
+				// A field that wasn't picked stays as it was.
+				expect( saved.comment_status ).toBe( 'closed' );
+			}
+		} );
+
+		test( 'applies several picked fields to every page', async ( {
+			page,
+			requestUtils,
+		} ) => {
+			await pickStatus( page, 'Pending Review' );
+			await pickDiscussion( page, 'Open' );
+			await save( page );
+
+			for ( const saved of await getSaved( requestUtils ) ) {
+				expect( saved.status ).toBe( 'pending' );
+				expect( saved.comment_status ).toBe( 'open' );
+			}
+		} );
+
+		test( 'applies the last value picked for a field', async ( {
+			page,
+			requestUtils,
+		} ) => {
+			await pickStatus( page, 'Draft' );
+			await pickStatus( page, 'Private' );
+			await save( page );
+
+			for ( const saved of await getSaved( requestUtils ) ) {
+				expect( saved.status ).toBe( 'private' );
+			}
+		} );
+
+		test( 'changes nothing when no value is picked', async ( {
+			page,
+			requestUtils,
+		} ) => {
+			// Opening a field without picking a value is not an edit.
+			await openField( page, 'Status' );
+			await page.keyboard.press( 'Escape' );
+			await save( page );
+
+			for ( const saved of await getSaved( requestUtils ) ) {
+				expect( saved.status ).toBe( 'publish' );
+				expect( saved.comment_status ).toBe( 'closed' );
+			}
+		} );
+
+		test( 'discards the picks of a cancelled bulk edit', async ( {
+			page,
+			requestUtils,
+		} ) => {
+			await pickStatus( page, 'Draft' );
+			await getModal( page )
+				.getByRole( 'button', { name: 'Cancel' } )
+				.click();
+			await expect( getModal( page ) ).toBeHidden();
+
+			for ( const saved of await getSaved( requestUtils ) ) {
+				expect( saved.status ).toBe( 'publish' );
 			}
 		} );
 	} );
