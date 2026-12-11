@@ -115,4 +115,53 @@ describe( 'Separator block edit method', () => {
 			style: undefined,
 		} );
 	} );
+
+	test( 'should show a custom gradient as the line', () => {
+		const props = {
+			...defaultProps,
+			attributes: {
+				...defaultAttributes,
+				style: { color: { gradient: 'linear-gradient(red, blue)' } },
+			},
+		};
+		render( <SeparatorEdit { ...props } /> );
+		expect( useBlockProps ).toHaveBeenCalledWith( {
+			className: 'has-alpha-channel-opacity has-background',
+			style: {
+				backgroundImage: 'linear-gradient(red, blue)',
+				borderColor: 'transparent',
+			},
+		} );
+	} );
+
+	test.each( [
+		[ 'preset', { gradient: 'vivid-cyan-blue-to-vivid-purple' } ],
+		[
+			'custom',
+			{ style: { color: { gradient: 'linear-gradient(red, blue)' } } },
+		],
+	] )(
+		'should drop the deprecated css opacity when a %s gradient is added',
+		( _type, gradientAttributes ) => {
+			const setAttributes = vi.fn();
+			const props = {
+				...defaultProps,
+				setAttributes,
+				attributes: { ...defaultAttributes, opacity: 'css' },
+			};
+			const { rerender } = render( <SeparatorEdit { ...props } /> );
+			rerender(
+				<SeparatorEdit
+					{ ...props }
+					attributes={ {
+						...props.attributes,
+						...gradientAttributes,
+					} }
+				/>
+			);
+			expect( setAttributes ).toHaveBeenCalledWith( {
+				opacity: 'alpha-channel',
+			} );
+		}
+	);
 } );
