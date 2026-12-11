@@ -5,7 +5,7 @@
 	"title": "Playlist track",
 	"category": "media",
 	"parent": [ "core/playlist" ],
-	"description": "Playlist track.",
+	"description": "Add a track to a playlist.",
 	"keywords": [ "music", "sound" ],
 	"textdomain": "default",
 	"usesContext": [ "showArtists", "showImages" ],
