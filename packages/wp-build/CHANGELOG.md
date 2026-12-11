@@ -10,6 +10,10 @@
 
 -   Format the generated style, script and script module registries (`build/styles/registry.php`, `build/scripts/registry.php` and `build/modules/registry.php`) to follow the WordPress Coding Standards: align the `=>` operators and add spaces inside non-empty `array()` literals, so WordPress Core can copy them without PHPCS errors ([#86766](https://github.com/WordPress/gutenberg/pull/86766)).
 
+### Internal
+
+-   The WordPress externals plugin is now published separately as `@wordpress/dependency-extraction-rolldown-plugin`, so a Rolldown build that does not use `wp-build` can extract WordPress script dependencies too. The build behavior is unchanged ([#88202](https://github.com/WordPress/gutenberg/pull/88202)).
+
 ## 0.29.0 (2026-12-02)
 
 ### New Features

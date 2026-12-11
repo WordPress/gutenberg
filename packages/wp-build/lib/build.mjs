@@ -13,6 +13,9 @@ import cssnano from 'cssnano';
 import { camelCase } from 'change-case';
 import { NodePackageImporter } from 'sass-embedded';
 import createDsTokenFallbacksPlugin from '@wordpress/theme-build-tools/vite-plugins/vite-ds-token-fallbacks';
+import wordPressExternals, {
+	namespaceHandler,
+} from '@wordpress/dependency-extraction-rolldown-plugin';
 import {
 	groupByDepth,
 	findScriptsToRebundle,
@@ -30,7 +33,6 @@ import { copyPackageFile, getCopyFiles } from './copy-files.mjs';
 import { inferStyleDependencies } from './style-dependencies.mjs';
 import { getBrowserslistQueries } from './browserslist.mjs';
 import { getSourceFileGlob, isTestSourceFile } from './source-files.mjs';
-import { createWordpressExternalsPlugin } from './wordpress-externals-plugin.mjs';
 import { translatorCommentsPlugin } from './translator-comments-plugin.mjs';
 import {
 	getAllRoutes,
@@ -172,14 +174,43 @@ const getDefine = ( scriptDebug ) => ( {
 } );
 
 /**
- * Initialize WordPress externals plugin with custom namespace configuration.
+ * Handlers for the namespaces the `wpPlugin` configuration externalizes, on top
+ * of the `@wordpress/*` namespace the externals plugin knows itself.
+ *
+ * The plugin's own namespace leads the configured ones, unless its packages are
+ * not exposed on a global, in which case imports of them are bundled instead.
  */
-const wordpressExternalsPlugin = createWordpressExternalsPlugin(
-	PACKAGE_NAMESPACE,
-	SCRIPT_GLOBAL,
-	EXTERNAL_NAMESPACES,
-	HANDLE_PREFIX
-);
+const EXTERNAL_NAMESPACE_HANDLERS = [
+	...( PACKAGE_NAMESPACE && SCRIPT_GLOBAL !== false
+		? [
+				namespaceHandler( PACKAGE_NAMESPACE, {
+					global: SCRIPT_GLOBAL,
+					handlePrefix: HANDLE_PREFIX,
+				} ),
+			]
+		: [] ),
+	...Object.entries( EXTERNAL_NAMESPACES ).map(
+		( [ namespace, { global, handlePrefix } ] ) =>
+			namespaceHandler( namespace, { global, handlePrefix } )
+	),
+];
+
+/**
+ * Externalize an import of a configured namespace, which every WordPress
+ * externals plugin instance consults before its own defaults.
+ *
+ * @type {import('@wordpress/dependency-extraction-rolldown-plugin').HandleRequest}
+ */
+const handleExternalRequest = async ( specifier, context ) => {
+	for ( const handler of EXTERNAL_NAMESPACE_HANDLERS ) {
+		const external = await handler( specifier, context );
+		if ( external !== undefined ) {
+			return external;
+		}
+	}
+
+	return undefined;
+};
 
 const styleRuntimeRequire = createNodeRequire( import.meta.url );
 const STYLE_RUNTIME_PACKAGE_NAME = '@wordpress/style-runtime';
@@ -622,12 +653,12 @@ async function bundlePackage( packageName, options = {} ) {
 				resolve: { conditionNames: defaultConditions },
 				plugins: [
 					...baseBundlePlugins,
-					wordpressExternalsPlugin(
-						'index.min',
-						'iife',
-						packageJson.wpScriptExtraDependencies || [],
-						true // Generate asset file for minified build
-					),
+					wordPressExternals( {
+						handleRequest: handleExternalRequest,
+						extraDependencies:
+							packageJson.wpScriptExtraDependencies || [],
+						generateAssetFile: true, // Generate asset file for minified build
+					} ),
 				],
 				output: {
 					...baseOutput,
@@ -649,12 +680,12 @@ async function bundlePackage( packageName, options = {} ) {
 					resolve: { conditionNames: developmentConditions },
 					plugins: [
 						...baseBundlePlugins,
-						wordpressExternalsPlugin(
-							'index.min',
-							'iife',
-							packageJson.wpScriptExtraDependencies || [],
-							false // Skip asset file for non-minified build
-						),
+						wordPressExternals( {
+							handleRequest: handleExternalRequest,
+							extraDependencies:
+								packageJson.wpScriptExtraDependencies || [],
+							generateAssetFile: false, // Skip asset file for non-minified build
+						} ),
 					],
 					output: {
 						...baseOutput,
@@ -691,7 +722,6 @@ async function bundlePackage( packageName, options = {} ) {
 					? 'index'
 					: exportName.replace( /^\.\//, '' );
 			const entryPoint = path.join( packageDir, exportPath );
-			const baseFileName = path.basename( fileName );
 
 			// Skip non-minified build and sourcemaps for WASM-inlined workers
 			// (e.g., vips). These are mostly base64-encoded WASM with no
@@ -716,12 +746,10 @@ async function bundlePackage( packageName, options = {} ) {
 					resolve: { conditionNames: defaultConditions },
 					plugins: [
 						styleRuntimeAliasPlugin(),
-						wordpressExternalsPlugin(
-							`${ baseFileName }.min`,
-							'esm',
-							[],
-							true // Generate asset file for minified build
-						),
+						wordPressExternals( {
+							handleRequest: handleExternalRequest,
+							generateAssetFile: true, // Generate asset file for minified build
+						} ),
 					],
 					output: {
 						file: path.join(
@@ -751,12 +779,10 @@ async function bundlePackage( packageName, options = {} ) {
 						resolve: { conditionNames: developmentConditions },
 						plugins: [
 							styleRuntimeAliasPlugin(),
-							wordpressExternalsPlugin(
-								`${ baseFileName }.min`,
-								'esm',
-								[],
-								false // Skip asset file for non-minified build
-							),
+							wordPressExternals( {
+								handleRequest: handleExternalRequest,
+								generateAssetFile: false, // Skip asset file for non-minified build
+							} ),
 						],
 						output: {
 							file: path.join(
@@ -1664,12 +1690,10 @@ async function buildRoute( routeName, { noScriptDebug = false } = {} ) {
 					resolve: { conditionNames: defaultConditions },
 					plugins: [
 						styleRuntimeAliasPlugin(),
-						wordpressExternalsPlugin(
-							'route.min',
-							'esm',
-							[],
-							true // Generate asset file for minified build
-						),
+						wordPressExternals( {
+							handleRequest: handleExternalRequest,
+							generateAssetFile: true, // Generate asset file for minified build
+						} ),
 					],
 					output: {
 						file: path.join( outputDir, 'route.min.js' ),
@@ -1695,12 +1719,10 @@ async function buildRoute( routeName, { noScriptDebug = false } = {} ) {
 						plugins: [
 							translatorCommentsPlugin(),
 							styleRuntimeAliasPlugin(),
-							wordpressExternalsPlugin(
-								'route.min',
-								'esm',
-								[],
-								false // Skip asset file for non-minified build
-							),
+							wordPressExternals( {
+								handleRequest: handleExternalRequest,
+								generateAssetFile: false, // Skip asset file for non-minified build
+							} ),
 						],
 						output: {
 							file: path.join( outputDir, 'route.js' ),
@@ -1738,12 +1760,10 @@ async function buildRoute( routeName, { noScriptDebug = false } = {} ) {
 				resolve: { conditionNames: defaultConditions },
 				plugins: [
 					...createStyleBundlingPlugins( routeDir ),
-					wordpressExternalsPlugin(
-						'content.min',
-						'esm',
-						[],
-						true // Generate asset file for minified build
-					),
+					wordPressExternals( {
+						handleRequest: handleExternalRequest,
+						generateAssetFile: true, // Generate asset file for minified build
+					} ),
 				],
 				output: {
 					file: path.join( outputDir, 'content.min.js' ),
@@ -1769,12 +1789,10 @@ async function buildRoute( routeName, { noScriptDebug = false } = {} ) {
 					plugins: [
 						translatorCommentsPlugin(),
 						...createStyleBundlingPlugins( routeDir ),
-						wordpressExternalsPlugin(
-							'content.min',
-							'esm',
-							[],
-							false // Skip asset file for non-minified build
-						),
+						wordPressExternals( {
+							handleRequest: handleExternalRequest,
+							generateAssetFile: false, // Skip asset file for non-minified build
+						} ),
 					],
 					output: {
 						file: path.join( outputDir, 'content.js' ),
@@ -1879,12 +1897,10 @@ async function buildWidget( widgetName, { noScriptDebug = false } = {} ) {
 					resolve: { conditionNames: defaultConditions },
 					plugins: [
 						...createStyleBundlingPlugins( widgetDir ),
-						wordpressExternalsPlugin(
-							'render.min',
-							'esm',
-							[],
-							true // Generate asset file for minified build
-						),
+						wordPressExternals( {
+							handleRequest: handleExternalRequest,
+							generateAssetFile: true, // Generate asset file for minified build
+						} ),
 					],
 					output: {
 						file: path.join( outputDir, 'render.min.js' ),
@@ -1910,12 +1926,10 @@ async function buildWidget( widgetName, { noScriptDebug = false } = {} ) {
 						plugins: [
 							translatorCommentsPlugin(),
 							...createStyleBundlingPlugins( widgetDir ),
-							wordpressExternalsPlugin(
-								'render.min',
-								'esm',
-								[],
-								false // Skip asset file for non-minified build
-							),
+							wordPressExternals( {
+								handleRequest: handleExternalRequest,
+								generateAssetFile: false, // Skip asset file for non-minified build
+							} ),
 						],
 						output: {
 							file: path.join( outputDir, 'render.js' ),
@@ -1953,12 +1967,10 @@ async function buildWidget( widgetName, { noScriptDebug = false } = {} ) {
 					resolve: { conditionNames: defaultConditions },
 					plugins: [
 						styleRuntimeAliasPlugin(),
-						wordpressExternalsPlugin(
-							'widget.min',
-							'esm',
-							[],
-							true // Generate asset file for minified build
-						),
+						wordPressExternals( {
+							handleRequest: handleExternalRequest,
+							generateAssetFile: true, // Generate asset file for minified build
+						} ),
 					],
 					output: {
 						file: path.join( outputDir, 'widget.min.js' ),
@@ -1984,12 +1996,10 @@ async function buildWidget( widgetName, { noScriptDebug = false } = {} ) {
 						plugins: [
 							translatorCommentsPlugin(),
 							styleRuntimeAliasPlugin(),
-							wordpressExternalsPlugin(
-								'widget.min',
-								'esm',
-								[],
-								false // Skip asset file for non-minified build
-							),
+							wordPressExternals( {
+								handleRequest: handleExternalRequest,
+								generateAssetFile: false, // Skip asset file for non-minified build
+							} ),
 						],
 						output: {
 							file: path.join( outputDir, 'widget.js' ),

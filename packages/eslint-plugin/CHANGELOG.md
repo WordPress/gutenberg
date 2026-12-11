@@ -14,6 +14,7 @@
 ### Enhancements
 
 -   `use-recommended-components`: Allow `Item` from `@wordpress/ui` with the `allowUseWithCaution` option ([#86676](https://github.com/WordPress/gutenberg/pull/86676)).
+-   `use-recommended-components`: Add `Knob` from `@wordpress/ui` as use with caution ([#86890](https://github.com/WordPress/gutenberg/pull/86890)).
 
 ### Bug Fixes
 

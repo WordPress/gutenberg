@@ -8,7 +8,7 @@ const wpExternals = {
 			( args ) => {
 				// Don't bundle WordPress singleton packages. Keep the list in
 				// sync with `SINGLETONS` in
-				// `tools/validation/check-private-apis.mjs`.
+				// `tools/validation/check-private-apis.ts`.
 				return { path: args.path, external: true };
 			}
 		);

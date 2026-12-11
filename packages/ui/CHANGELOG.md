@@ -5,6 +5,7 @@
 ### New Features
 
 -   `Item`: Add `Item.Group`, `Item.LinkRow`, `Item.ButtonRow`, `Item.ContentRow` and their parts, for lists of items and settings ([#86676](https://github.com/WordPress/gutenberg/pull/86676), [#88382](https://github.com/WordPress/gutenberg/pull/88382)).
+-   Add `Knob`, a pointer-only dial that shows and sets an angle beside an input that edits the same value ([#86890](https://github.com/WordPress/gutenberg/pull/86890)).
 
 ### Enhancements
 
@@ -22,6 +23,7 @@
 
 -   Remove the `@wordpress/private-apis` dependency and the `ThemeProvider` compatibility fallback, which no component uses anymore ([#87837](https://github.com/WordPress/gutenberg/pull/87837)).
 -   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+-   `Tabs`: Re-indent a multi-line selector for `@stylistic/stylelint-plugin` 6 ([#87149](https://github.com/WordPress/gutenberg/pull/87149)).
 
 ### Documentation
 
