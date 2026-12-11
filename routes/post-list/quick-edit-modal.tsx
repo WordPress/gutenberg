@@ -1,8 +1,9 @@
 import { __ } from '@wordpress/i18n';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
+import type { Post } from '@wordpress/core-data';
 import { DataForm } from '@wordpress/dataviews';
-import type { Form } from '@wordpress/dataviews';
+import type { Field, Form } from '@wordpress/dataviews';
 import {
 	Button as WCButton,
 	Modal,
@@ -78,16 +79,14 @@ export function QuickEditModal( {
 	postId,
 	closeModal,
 	onSave: onSaved,
-	quickEditForm,
+	quickEditForm: form,
 }: QuickEditModalProps ) {
 	const isBulk = postId.length > 1;
 
 	const [ modalElement, setModalElement ] = useState< HTMLDivElement | null >(
 		null
 	);
-	const [ localEdits, setLocalEdits ] = useState< Record< string, any > >(
-		{}
-	);
+	const [ localEdits, setLocalEdits ] = useState< Partial< Post > >( {} );
 	const { record, hasFinishedResolution } = useSelect(
 		( select ) => {
 			const store = select( coreDataStore );
@@ -120,44 +119,20 @@ export function QuickEditModal( {
 	const _fields = usePostFields( { postType } );
 	const fields = useMemo(
 		() =>
-			_fields?.map( ( field: any ) => {
-				if ( field.id === 'featured_media' && field.Edit ) {
-					return {
-						...field,
-						Edit: withEditorAssets( field.Edit ),
-					};
-				}
-
-				return field;
+			( isBulk
+				? _fields?.filter( ( field: Field< Post > ) =>
+						fieldsWithBulkEditSupport.includes( field.id )
+					)
+				: _fields
+			)?.map( ( field: Field< Post > ) => {
+				const withAssets =
+					field.id === 'featured_media' && field.Edit
+						? { ...field, Edit: withEditorAssets( field.Edit ) }
+						: field;
+				return withPickedValue( withAssets, pickedValues.current );
 			} ),
-		[ _fields ]
+		[ _fields, isBulk ]
 	);
-
-	// Note the values the form picks: see `withPickedValue`.
-	const formFields = useMemo(
-		() =>
-			fields?.map( ( field: any ) =>
-				withPickedValue( field, pickedValues.current )
-			),
-		[ fields ]
-	);
-
-	const form = useMemo( (): Form => {
-		if ( ! quickEditForm ) {
-			return { layout: { type: 'panel' }, fields: [] };
-		}
-		if ( ! isBulk ) {
-			return quickEditForm;
-		}
-		return {
-			...quickEditForm,
-			fields: ( quickEditForm.fields ?? [] ).filter( ( field ) =>
-				fieldsWithBulkEditSupport.includes(
-					typeof field === 'string' ? field : field.id
-				)
-			),
-		};
-	}, [ isBulk, quickEditForm ] );
 
 	const onChange = ( edits: Record< string, any > ) => {
 		setLocalEdits( ( prev ) => ( { ...prev, ...edits } ) );
@@ -181,6 +156,7 @@ export function QuickEditModal( {
 	};
 
 	const onSave = async () => {
+		// Compute every post's edits individually, then apply them.
 		const edits = await Promise.all( postId.map( getEditsFor ) );
 		postId.forEach( ( id, index ) => {
 			editEntityRecord( 'postType', postType, id, edits[ index ] );
@@ -212,10 +188,10 @@ export function QuickEditModal( {
 				/>
 			</div>
 			<div className="dataviews-action-modal__quick-edit-content">
-				{ hasFinishedResolution && (
+				{ hasFinishedResolution && form && (
 					<DataForm
 						data={ { ...record, ...localEdits } }
-						fields={ formFields }
+						fields={ fields }
 						form={ form }
 						onChange={ onChange }
 					/>
