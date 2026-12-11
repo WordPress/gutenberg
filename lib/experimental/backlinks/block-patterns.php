@@ -63,8 +63,8 @@ function gutenberg_register_backlinks_block_patterns() {
 			'title'       => __( 'Linked from: list', 'gutenberg' ),
 			'description' => _x( 'The posts that link here, each with its title, the sentence that links here, and its date.', 'Block pattern description', 'gutenberg' ),
 			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 5 ) . ',"metadata":{"name":"' . $linked_from . '"},"style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
-<div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading -->
-<h2 class="wp-block-heading">' . $linked_from . '</h2>
+<div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading {"fontSize":"large"} -->
+<h2 class="wp-block-heading has-large-font-size">' . $linked_from . '</h2>
 <!-- /wp:heading -->
 
 <!-- wp:post-template {"style":{"spacing":{"blockGap":"var:preset|spacing|40"}}} -->
@@ -89,8 +89,8 @@ function gutenberg_register_backlinks_block_patterns() {
 			'title'       => __( 'Linked from: cards with images', 'gutenberg' ),
 			'description' => _x( 'A grid of the posts that link here, with featured images.', 'Block pattern description', 'gutenberg' ),
 			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 6 ) . ',"metadata":{"name":"' . $linked_from . '"},"align":"wide","style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
-<div class="wp-block-query alignwide" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading -->
-<h2 class="wp-block-heading">' . $linked_from . '</h2>
+<div class="wp-block-query alignwide" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading {"fontSize":"large"} -->
+<h2 class="wp-block-heading has-large-font-size">' . $linked_from . '</h2>
 <!-- /wp:heading -->
 
 <!-- wp:post-template {"style":{"spacing":{"blockGap":"var:preset|spacing|40"}},"layout":{"type":"grid","columnCount":3}} -->
@@ -115,13 +115,13 @@ function gutenberg_register_backlinks_block_patterns() {
 			'title'       => __( 'Linked from: sentences first', 'gutenberg' ),
 			'description' => _x( 'Each linking sentence, set large and linked to its post. Works well for notes without titles.', 'Block pattern description', 'gutenberg' ),
 			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 5 ) . ',"metadata":{"name":"' . $linked_from . '"},"style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
-<div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading {"fontSize":"medium"} -->
-<h2 class="wp-block-heading has-medium-font-size">' . $linked_from . '</h2>
+<div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading {"fontSize":"large"} -->
+<h2 class="wp-block-heading has-large-font-size">' . $linked_from . '</h2>
 <!-- /wp:heading -->
 
 <!-- wp:post-template {"style":{"spacing":{"blockGap":"var:preset|spacing|50"}}} -->
-<!-- wp:group {"style":{"border":{"left":{"width":"2px","style":"solid"}},"spacing":{"padding":{"left":"var:preset|spacing|40"},"blockGap":"var:preset|spacing|20"}},"layout":{"type":"flex","orientation":"vertical"}} -->
-<div class="wp-block-group" style="border-left-style:solid;border-left-width:2px;padding-left:var(--wp--preset--spacing--40)"><!-- wp:backlink-context {"isLink":true,"fontSize":"large"} /-->
+<!-- wp:group {"style":{"border":{"top":{"width":"1px","style":"solid"}},"spacing":{"padding":{"top":"var:preset|spacing|40"},"blockGap":"var:preset|spacing|20"}},"layout":{"type":"flex","orientation":"vertical"}} -->
+<div class="wp-block-group" style="border-top-style:solid;border-top-width:1px;padding-top:var(--wp--preset--spacing--40)"><!-- wp:backlink-context {"isLink":true,"fontSize":"large"} /-->
 
 <!-- wp:post-date {"fontSize":"small"} /--></div>
 <!-- /wp:group -->
@@ -139,13 +139,13 @@ function gutenberg_register_backlinks_block_patterns() {
 			'title'       => __( 'Linked from: media list', 'gutenberg' ),
 			'description' => _x( 'Each post that links here as a row, with a small image beside its title and sentence.', 'Block pattern description', 'gutenberg' ),
 			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 5 ) . ',"metadata":{"name":"' . $linked_from . '"},"style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
-<div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading -->
-<h2 class="wp-block-heading">' . $linked_from . '</h2>
+<div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading {"fontSize":"large"} -->
+<h2 class="wp-block-heading has-large-font-size">' . $linked_from . '</h2>
 <!-- /wp:heading -->
 
 <!-- wp:post-template {"style":{"spacing":{"blockGap":"var:preset|spacing|40"}}} -->
-<!-- wp:group {"style":{"spacing":{"blockGap":"var:preset|spacing|40"}},"layout":{"type":"flex","flexWrap":"nowrap","verticalAlignment":"top"}} -->
-<div class="wp-block-group"><!-- wp:post-featured-image {"isLink":true,"aspectRatio":"1","width":"96px","height":"96px","style":{"layout":{"selfStretch":"fixed","flexSize":"96px"}}} /-->
+<!-- wp:group {"style":{"spacing":{"blockGap":"var:preset|spacing|40"}},"layout":{"type":"flex","flexWrap":"nowrap","verticalAlignment":"center"}} -->
+<div class="wp-block-group"><!-- wp:post-featured-image {"isLink":true,"aspectRatio":"1","width":"96px","height":"96px","style":{"layout":{"selfStretch":"fixedNoShrink","flexSize":"96px"}}} /-->
 
 <!-- wp:group {"style":{"spacing":{"blockGap":"var:preset|spacing|20"}},"layout":{"type":"flex","orientation":"vertical"}} -->
 <div class="wp-block-group"><!-- wp:post-title {"level":3,"isLink":true,"fontSize":"medium"} /-->
@@ -169,13 +169,15 @@ function gutenberg_register_backlinks_block_patterns() {
 			'title'       => __( 'Mentioned in: one line', 'gutenberg' ),
 			'description' => _x( 'The titles of posts that link here, side by side on a wrapping line. Fits under a post byline. Untitled posts are skipped.', 'Block pattern description', 'gutenberg' ),
 			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 8 ) . ',"metadata":{"name":"' . $mentioned_in . '"},"style":{"spacing":{"blockGap":"var:preset|spacing|20"}},"fontSize":"small"} -->
-<div class="wp-block-query has-small-font-size"><!-- wp:paragraph -->
+<div class="wp-block-query has-small-font-size"><!-- wp:group {"style":{"spacing":{"blockGap":"var:preset|spacing|20"}},"layout":{"type":"flex","flexWrap":"nowrap","verticalAlignment":"top"}} -->
+<div class="wp-block-group"><!-- wp:paragraph {"style":{"layout":{"selfStretch":"fixedNoShrink","flexSize":"max-content"}}} -->
 <p>' . $mentioned_in . ':</p>
 <!-- /wp:paragraph -->
 
-<!-- wp:post-template {"layout":{"type":"flex","flexWrap":"wrap"},"style":{"spacing":{"blockGap":"var:preset|spacing|20"}}} -->
+<!-- wp:post-template {"layout":{"type":"flex","flexWrap":"wrap","verticalAlignment":"center"},"style":{"spacing":{"blockGap":"var:preset|spacing|20"},"layout":{"selfStretch":"fill","flexSize":null}}} -->
 <!-- wp:post-title {"level":0,"isLink":true,"fontSize":"small"} /-->
 <!-- /wp:post-template --></div>
+<!-- /wp:group --></div>
 <!-- /wp:query -->',
 			'categories'  => array( 'query' ),
 			'blockTypes'  => array( 'core/query' ),
@@ -189,12 +191,12 @@ function gutenberg_register_backlinks_block_patterns() {
 			'title'       => __( 'Mentioned in: titles only', 'gutenberg' ),
 			'description' => _x( 'A compact list of the posts that link here, with titles and dates.', 'Block pattern description', 'gutenberg' ),
 			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 10 ) . ',"metadata":{"name":"' . $mentioned_in . '"},"style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
-<div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading {"level":3,"fontSize":"medium"} -->
-<h3 class="wp-block-heading has-medium-font-size">' . $mentioned_in . '</h3>
+<div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading {"fontSize":"large"} -->
+<h2 class="wp-block-heading has-large-font-size">' . $mentioned_in . '</h2>
 <!-- /wp:heading -->
 
 <!-- wp:post-template {"style":{"spacing":{"blockGap":"var:preset|spacing|20"}}} -->
-<!-- wp:group {"style":{"spacing":{"blockGap":"var:preset|spacing|30"}},"layout":{"type":"flex","flexWrap":"wrap","verticalAlignment":"bottom"}} -->
+<!-- wp:group {"style":{"spacing":{"blockGap":"var:preset|spacing|30"}},"layout":{"type":"flex","flexWrap":"wrap","verticalAlignment":"center"}} -->
 <div class="wp-block-group"><!-- wp:post-title {"level":0,"isLink":true,"fontSize":"medium"} /-->
 
 <!-- wp:post-date {"isLink":true,"fontSize":"small"} /--></div>
