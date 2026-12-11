@@ -120,12 +120,14 @@ const LinkControlSearchInput = forwardRef<
 				allowDirectEntry ||
 				( suggestion && Object.keys( suggestion ).length >= 1 )
 			) {
-				// Strip out id, url, kind, and type from the current link to prevent
-				// entity metadata from persisting when switching to a different link type.
-				// For example, when changing from an entity link (kind: 'post-type', type: 'page')
-				// to a custom URL (type: 'link', no kind), we need to ensure the old 'kind'
-				// doesn't carry over. We do want to preserve other properties like title, though.
-				const { id, url, kind, type, ...restLinkProps } =
+				// Strip out id, url, kind, type, and title from the current link to
+				// prevent the previous link's metadata from persisting when switching
+				// to a different link. For example, when changing from an entity link
+				// (kind: 'post-type', type: 'page') to a custom URL (type: 'link', no
+				// kind), we need to ensure the old 'kind' doesn't carry over. The title
+				// describes the link that is being replaced, so it goes with it;
+				// LinkControl reapplies a title of its own where it has one.
+				const { id, url, kind, type, title, ...restLinkProps } =
 					currentLink ?? {};
 				onSelect(
 					// Some direct entries don't have types or IDs, and we still need to clear the previous ones.
