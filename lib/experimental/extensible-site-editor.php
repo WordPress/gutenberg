@@ -29,18 +29,16 @@ function gutenberg_redirect_to_extensible_site_editor() {
 add_action( 'admin_menu', 'gutenberg_redirect_to_extensible_site_editor', 100 );
 
 /**
- * Returns the URL of the extensible site editor opened as the editor of one
- * document, as wp-admin's own editor is: without the site editor's sections.
+ * Returns the URL of a route of the extensible site editor.
  *
  * @param string $path The route to open, such as `/types/post/edit/1`.
  * @return string The URL.
  */
-function gutenberg_get_extensible_document_editor_url( $path ) {
+function gutenberg_get_extensible_site_editor_url( $path ) {
 	return add_query_arg(
 		array(
-			'page'   => 'site-editor-v2',
-			'editor' => 'post',
-			'p'      => rawurlencode( $path ),
+			'page' => 'site-editor-v2',
+			'p'    => rawurlencode( $path ),
 		),
 		admin_url( 'admin.php' )
 	);
@@ -93,7 +91,7 @@ function gutenberg_redirect_post_editor_to_extensible_site_editor() {
 	}
 
 	wp_safe_redirect(
-		gutenberg_get_extensible_document_editor_url( '/types/' . $post->post_type . '/edit/' . $post_id )
+		gutenberg_get_extensible_site_editor_url( '/types/' . $post->post_type . '/edit/' . $post_id )
 	);
 	exit;
 }
@@ -118,7 +116,7 @@ function gutenberg_redirect_new_post_to_extensible_site_editor() {
 	}
 
 	wp_safe_redirect(
-		gutenberg_get_extensible_document_editor_url( '/types/' . $post_type . '/new' )
+		gutenberg_get_extensible_site_editor_url( '/types/' . $post_type . '/new' )
 	);
 	exit;
 }

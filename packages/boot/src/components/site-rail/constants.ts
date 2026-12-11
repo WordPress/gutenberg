@@ -18,16 +18,3 @@ export const MENU_TRIGGER_ID = 'boot-site-rail-menu';
 export function getViewItemId( viewId: string ) {
 	return `boot-site-rail-view-${ viewId }`;
 }
-
-/**
- * Whether the page was opened to edit one document, as wp-admin's editor
- * is, and not to edit the site. The address says so, and keeps saying so as
- * documents are opened, so the answer lasts for the visit.
- *
- * @return Whether it was.
- */
-export function isDocumentEditor() {
-	return (
-		new URLSearchParams( window.location.search ).get( 'editor' ) === 'post'
-	);
-}

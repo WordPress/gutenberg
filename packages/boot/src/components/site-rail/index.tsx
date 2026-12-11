@@ -60,7 +60,7 @@ function SectionsGroup( { rail }: { rail: Rail } ) {
  * @param props.rail        The rail.
  * @param props.hasSections Whether the rail lists the site editor's
  *                          sections: the page shows the editor, which is
- *                          where they open, and was opened to edit the site.
+ *                          where they open.
  * @param props.isFramed    Whether a section is open, framed by the chrome.
  */
 export default function SiteRail( {
