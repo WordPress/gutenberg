@@ -41,17 +41,15 @@ function isDefined< T >( item: T | undefined ): item is T {
 
 export function PropertiesSection( {
 	showLabel = true,
+	showEmpty = false,
 }: {
 	showLabel?: boolean;
+	showEmpty?: boolean;
 } ) {
 	const { view, fields, onChangeView } = useContext( DataViewsContext );
 
 	// Get all regular fields (non-locked), sorted alphabetically by label.
 	const regularFields = getHideableFields( view, fields );
-
-	if ( ! regularFields?.length ) {
-		return null;
-	}
 	const titleField = fields.find( ( f ) => f.id === view.titleField );
 	const previewField = fields.find( ( f ) => f.id === view.mediaField );
 	const descriptionField = fields.find(
@@ -75,6 +73,10 @@ export function PropertiesSection( {
 		field: NormalizedField< any >;
 		isVisibleFlag: 'showTitle' | 'showMedia' | 'showDescription';
 	} >;
+
+	if ( ! regularFields.length && ! lockedFields.length ) {
+		return showEmpty ? <p>{ __( 'No properties available.' ) }</p> : null;
+	}
 	const visibleFieldIds = view.fields ?? [];
 	const visibleRegularFieldsCount = regularFields.filter( ( f ) =>
 		visibleFieldIds.includes( f.id )
