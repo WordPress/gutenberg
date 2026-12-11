@@ -1,3 +1,4 @@
+import fastDeepEqual from 'fast-deep-equal/es6/index.js';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { Button as WCButton } from '@wordpress/components';
 import { store as interfaceStore } from '@wordpress/interface';
@@ -9,8 +10,69 @@ import MoreMenu from '../more-menu';
 import PostPreviewButton from '../post-preview-button';
 import RevisionsSlider from './revisions-slider';
 import { store as editorStore } from '../../store';
+import type { RestorableFields } from '../../store/types';
 import { sidebars } from '../sidebar/constants';
 import { unlock } from '../../lock-unlock';
+
+// Matches `POST_META_KEY_FOR_CRDT_DOC_PERSISTENCE` in @wordpress/core-data.
+const CRDT_DOCUMENT_META_KEY = '_crdt_document';
+
+interface RestorableRevision {
+	content?: { raw?: string };
+	title?: { raw?: string };
+	excerpt?: { raw?: string };
+	meta?: Record< string, unknown >;
+}
+
+/**
+ * Whether restoring a revision would change the saved post.
+ *
+ * Compares fields rather than revision IDs, because an autosave is the post's
+ * latest revision while it exists.
+ *
+ * @param revision The revision being previewed.
+ * @param post     The saved post, with raw attribute values.
+ * @return Whether restoring the revision would change the post.
+ */
+export function hasChangesToRestore(
+	revision: RestorableRevision | null | undefined,
+	post: RestorableFields
+): boolean {
+	if ( ! revision ) {
+		return false;
+	}
+
+	if ( revision.content?.raw !== post.content ) {
+		return true;
+	}
+
+	if (
+		revision.title?.raw !== undefined &&
+		revision.title.raw !== post.title
+	) {
+		return true;
+	}
+
+	if (
+		revision.excerpt?.raw !== undefined &&
+		revision.excerpt.raw !== post.excerpt
+	) {
+		return true;
+	}
+
+	// Compare the keys the revision carries. The collaborative editing document
+	// is not revisioned and comes back empty on every revision, so it is skipped.
+	const { meta } = revision;
+	if ( meta ) {
+		return Object.keys( meta ).some(
+			( key ) =>
+				key !== CRDT_DOCUMENT_META_KEY &&
+				! fastDeepEqual( meta[ key ], post.meta?.[ key ] )
+		);
+	}
+
+	return false;
+}
 
 /**
  * Header component for revisions preview mode.
@@ -31,13 +93,34 @@ function RevisionsHeader( {
 		currentRevisionId,
 		isViewingBrowserBackup,
 		browserBackupDate,
+		canRestore,
 		sidebarIsOpened,
 	} = useSelect( ( select ) => {
 		const editor = unlock( select( editorStore ) );
+		const { getCurrentPostAttribute, isEditedPostDirty } =
+			select( editorStore );
+		const revisionId = editor.getCurrentRevisionId();
+		const viewingBackup = editor.isViewingBrowserBackup();
 		return {
-			currentRevisionId: editor.getCurrentRevisionId(),
-			isViewingBrowserBackup: editor.isViewingBrowserBackup(),
+			currentRevisionId: revisionId,
+			isViewingBrowserBackup: viewingBackup,
 			browserBackupDate: editor.getBrowserBackup()?.date,
+			canRestore:
+				viewingBackup ||
+				( !! revisionId &&
+					// Restoring replaces unsaved edits too.
+					( isEditedPostDirty() ||
+						hasChangesToRestore( editor.getCurrentRevision(), {
+							content: getCurrentPostAttribute(
+								'content'
+							) as string,
+							title: getCurrentPostAttribute( 'title' ) as string,
+							excerpt: getCurrentPostAttribute(
+								'excerpt'
+							) as string,
+							meta: getCurrentPostAttribute( 'meta' ) as
+								Record< string, unknown > | undefined,
+						} ) ) ),
 			sidebarIsOpened:
 				!! select( interfaceStore ).getActiveComplementaryArea(
 					'core'
@@ -50,8 +133,6 @@ function RevisionsHeader( {
 
 	const { enableComplementaryArea, disableComplementaryArea } =
 		useDispatch( interfaceStore );
-
-	const canRestore = !! currentRevisionId || isViewingBrowserBackup;
 
 	const handleRestore = () => {
 		if ( isViewingBrowserBackup ) {
