@@ -21,10 +21,8 @@ import {
 } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
-import {
-	ToggleControl,
-	__experimentalToolsPanelItem as ToolsPanelItem,
-} from '@wordpress/components';
+import { __experimentalToolsPanelItem as ToolsPanelItem } from '@wordpress/components';
+import { SwitchControl } from '@wordpress/ui';
 import { useCanEditEntity } from '../utils/hooks';
 import { unlock } from '../lock-unlock';
 import type { PostContentAttributes, PostContentBlockContext } from './types';
@@ -51,8 +49,7 @@ function DropCapControl( {
 	const [ isDropCapFeatureEnabled ] = useSettings( 'typography.dropCap' );
 	const hasSelectedStyleState = useSelect(
 		( select ) => {
-			const { hasSelectedStyleState: hasSelectedBlockStyleState } =
-				unlock( select( blockEditorStore ) );
+			const { hasSelectedBlockStyleState } = select( blockEditorStore );
 
 			return hasSelectedBlockStyleState( clientId );
 		},
@@ -91,11 +88,13 @@ function DropCapControl( {
 				resetAllFilter={ () => ( { dropCap: false } ) }
 				panelId={ clientId }
 			>
-				<ToggleControl
+				<SwitchControl
 					label={ __( 'Drop cap' ) }
 					checked={ !! dropCap }
-					onChange={ () => setAttributes( { dropCap: ! dropCap } ) }
-					help={ helpText }
+					onCheckedChange={ ( checked ) =>
+						setAttributes( { dropCap: checked } )
+					}
+					description={ helpText }
 					disabled={ hasDropCapDisabled( textAlign ) }
 				/>
 			</ToolsPanelItem>
@@ -329,6 +328,7 @@ function RecursionError() {
  * @param props.attributes      Block attributes.
  * @param props.setAttributes   Function to set block attributes.
  * @param props.name            Block name.
+ * @param props.isSelected      Whether the block is selected.
  *
  * @return The control group.
  */
@@ -339,6 +339,7 @@ function PostContentEditControls( {
 	attributes,
 	setAttributes,
 	name,
+	isSelected,
 }: {
 	tagName: string;
 	onSelectTagName: ( value: string ) => void;
@@ -346,6 +347,7 @@ function PostContentEditControls( {
 	attributes: PostContentAttributes;
 	setAttributes: ( attributes: Partial< PostContentAttributes > ) => void;
 	name: string;
+	isSelected: boolean;
 } ) {
 	return (
 		<>
@@ -362,12 +364,14 @@ function PostContentEditControls( {
 					] }
 				/>
 			</InspectorControls>
-			<DropCapControl
-				clientId={ clientId }
-				attributes={ attributes }
-				setAttributes={ setAttributes }
-				name={ name }
-			/>
+			{ isSelected && (
+				<DropCapControl
+					clientId={ clientId }
+					attributes={ attributes }
+					setAttributes={ setAttributes }
+					name={ name }
+				/>
+			) }
 		</>
 	);
 }
@@ -377,6 +381,7 @@ export default function PostContentEdit( {
 	attributes,
 	setAttributes,
 	clientId,
+	isSelected,
 	__unstableLayoutClassNames: layoutClassNames,
 	__unstableParentLayout: parentLayout,
 	name,
@@ -407,6 +412,7 @@ export default function PostContentEdit( {
 				attributes={ attributes }
 				setAttributes={ setAttributes }
 				name={ name }
+				isSelected={ isSelected }
 			/>
 			<RecursionProvider uniqueId={ contextPostId }>
 				{ contextPostId && contextPostType ? (

@@ -824,11 +824,6 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/post-content/edit.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
 	"packages/block-library/src/post-date/edit.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
