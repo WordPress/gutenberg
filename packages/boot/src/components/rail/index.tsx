@@ -5,6 +5,10 @@ import { store as bootStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { getMenuTrigger } from '../site-rail/admin-bar';
 import { getViewItemId } from '../site-rail/constants';
+import {
+	STYLES_SECTION_ID,
+	useCanEditGlobalStyles,
+} from '../site-rail/use-sections';
 
 /**
  * The rail: the site editor's sections registered for it, and which of them
@@ -27,14 +31,19 @@ export function useRail() {
 		};
 	}, [] );
 	const { setOpenView } = unlock( useDispatch( bootStore ) );
+	const canEditGlobalStyles = useCanEditGlobalStyles();
 
 	return useMemo( () => {
 		if ( ! views.length ) {
 			return undefined;
 		}
 		// Distraction-free mode hides the admin bar, and with it the rail
-		// and the section it had open.
-		const shownViewId = isDistractionFree ? null : openViewId;
+		// and the section it had open. Styles opens with the page, before it
+		// is known whether the site has any: it closes if it has none.
+		const isUnavailable =
+			openViewId === STYLES_SECTION_ID && canEditGlobalStyles === false;
+		const shownViewId =
+			isDistractionFree || isUnavailable ? null : openViewId;
 		return {
 			views,
 			/**
@@ -61,5 +70,11 @@ export function useRail() {
 			onBack: () => window.history.back(),
 			onForward: () => window.history.forward(),
 		};
-	}, [ views, openViewId, isDistractionFree, setOpenView ] );
+	}, [
+		views,
+		openViewId,
+		isDistractionFree,
+		canEditGlobalStyles,
+		setOpenView,
+	] );
 }

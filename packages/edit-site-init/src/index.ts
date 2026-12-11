@@ -11,6 +11,7 @@ import {
 import { dispatch } from '@wordpress/data';
 import { store as bootStore } from '@wordpress/boot';
 import { store as preferencesStore } from '@wordpress/preferences';
+import { unlock } from '@wordpress/routes-lock-unlock';
 import { registerViews } from './views';
 
 /**
@@ -60,6 +61,19 @@ export async function init() {
 	} );
 
 	registerViews();
+
+	/*
+	 * The site editor opens on the site's styles, beside the homepage. A
+	 * link to anything else opens that instead, and a small screen has no
+	 * room for both.
+	 */
+	const path = new URLSearchParams( window.location.search ).get( 'p' );
+	if (
+		( ! path || path === '/' ) &&
+		window.matchMedia( '(min-width: 782px)' ).matches
+	) {
+		unlock( dispatch( bootStore ) ).setOpenView( 'styles' );
+	}
 
 	// Read without a fallback where they are used, so they are off unless seeded.
 	dispatch( preferencesStore ).setDefaults( 'core', {
