@@ -56,7 +56,7 @@
 		"check-peer-dependencies": "node ./check-peer-dependencies.ts",
 		"check-peer-version-ranges": "node ./check-peer-version-ranges.ts",
 		"check-root-dependencies": "node ./check-root-dependencies.ts",
-		"test-create-block": "node ./test-create-block.mjs",
+		"test-create-block": "node ./test-create-block.ts",
 		"validate-package-lock": "node ./validate-package-lock.cjs",
 		"validate-tsconfig": "node ./validate-tsconfig.mjs",
 		"validate-changelogs": "node ./validate-changelogs.ts",
