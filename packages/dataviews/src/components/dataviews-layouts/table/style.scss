@@ -249,7 +249,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 			min-height: 0;
 		}
 	}
-	.dataviews-view-table-header-button {
+	thead .dataviews-view-table-header-button {
 		padding: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-sm);
 		font-size: 11px;
 		text-transform: uppercase;
