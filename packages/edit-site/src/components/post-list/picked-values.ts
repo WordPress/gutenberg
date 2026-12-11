@@ -6,7 +6,7 @@ type FieldSetValue = ( args: {
 type FieldGetValue = ( args: { item: any } ) => any;
 
 /**
- * The latest value each field of a bulk edit form passed to its `setValue`
+ * The latest value each field of a quick edit form passed to its `setValue`
  * (e.g. `'draft'` for the status), as opposed to the edits that `setValue`
  * returned for it (e.g., `'draft'` for the status and `null` for date).
  *
@@ -19,7 +19,7 @@ type FieldGetValue = ( args: { item: any } ) => any;
  * Why keep them: `setValue` turns a picked value into edits. However, for some
  * fields, those edits depend on other fields or have side-effects
  * (e.g. updating the status also clears the date field if the previous status was `'scheduled'`).
- * Because bulk mode edits multiple posts at once, the edits can't be computed once
+ * Because a quick edit can target multiple posts at once, the edits can't be computed once
  * and applied to all posts. Instead, they need to be computed for each individual post on save.
  */
 export type PickedValues = Map<
@@ -69,7 +69,7 @@ const getValueFromId =
 	};
 
 /*
- * Wraps a field so that, in a bulk edit, every value picked for it is recorded
+ * Wraps a field so that every value picked for it is recorded
  * in `pickedValues`, along with the field's `setValue`.
  *
  * The wrapped field behaves as before: the form still gets the same result
@@ -101,7 +101,7 @@ export function withPickedValue<
 }
 
 /*
- * Computes the edits that a bulk edit applies to one post.
+ * Computes the edits that a quick edit applies to one post.
  *
  * The user picks values in the form. We replay those values in the order they
  * were picked. For each value, the field creates its edits from the current

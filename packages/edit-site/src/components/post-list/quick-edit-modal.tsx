@@ -83,34 +83,19 @@ export function QuickEditModal( {
 	const registry = useRegistry();
 	const pickedValues = useRef< PickedValues >( new Map() );
 
-	const fields = usePostFields( { postType } );
-
-	const formFields = useMemo(
+	const _fields = usePostFields( { postType } );
+	const fields = useMemo(
 		() =>
-			isBulk
-				? fields?.map( ( field: Field< Post > ) =>
-						withPickedValue( field, pickedValues.current )
+			( isBulk
+				? _fields?.filter( ( field: Field< Post > ) =>
+						fieldsWithBulkEditSupport.includes( field.id )
 					)
-				: fields,
-		[ fields, isBulk ]
-	);
-
-	const form = useMemo( (): Form => {
-		if ( ! quickEditForm ) {
-			return { layout: { type: 'panel' }, fields: [] };
-		}
-		if ( ! isBulk ) {
-			return quickEditForm;
-		}
-		return {
-			...quickEditForm,
-			fields: ( quickEditForm.fields ?? [] ).filter( ( field ) =>
-				fieldsWithBulkEditSupport.includes(
-					typeof field === 'string' ? field : field.id
-				)
+				: _fields
+			)?.map( ( field: Field< Post > ) =>
+				withPickedValue( field, pickedValues.current )
 			),
-		};
-	}, [ isBulk, quickEditForm ] );
+		[ _fields, isBulk ]
+	);
 
 	const onChange = ( edits: Record< string, any > ) => {
 		setLocalEdits( ( prev ) => ( { ...prev, ...edits } ) );
@@ -121,12 +106,11 @@ export function QuickEditModal( {
 	}, [ postId ] );
 
 	const getEditsFor = async ( id: string ) => {
-		if ( ! isBulk ) {
-			return localEdits;
-		}
 		const post = await registry
 			.resolveSelect( coreDataStore )
 			.getEditedEntityRecord( 'postType', postType, id )
+			// Without the post there's nothing to replay the picks against,
+			// and its save reports the error.
 			.catch( () => undefined );
 		if ( ! post ) {
 			return localEdits;
@@ -141,15 +125,11 @@ export function QuickEditModal( {
 			editEntityRecord( 'postType', postType, id, edits[ index ] );
 		} );
 
-		if ( isBulk ) {
-			await Promise.allSettled(
-				postId.map( ( id ) =>
-					saveEditedEntityRecord( 'postType', postType, id )
-				)
-			);
-		} else {
-			await saveEditedEntityRecord( 'postType', postType, postId[ 0 ] );
-		}
+		await Promise.allSettled(
+			postId.map( ( id ) =>
+				saveEditedEntityRecord( 'postType', postType, id )
+			)
+		);
 		onSaved?.();
 		closeModal?.();
 	};
@@ -171,11 +151,11 @@ export function QuickEditModal( {
 				/>
 			</div>
 			<div className="dataviews-action-modal__quick-edit-content">
-				{ hasFinishedResolution && (
+				{ hasFinishedResolution && quickEditForm && (
 					<DataForm
 						data={ { ...record, ...localEdits } }
-						fields={ formFields }
-						form={ form }
+						fields={ fields }
+						form={ quickEditForm }
 						onChange={ onChange }
 					/>
 				) }
