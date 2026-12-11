@@ -2,6 +2,7 @@ export { useSettingsForBlockElement } from './hooks';
 export {
 	getBlockElementLayers,
 	getBlockTypesForElement,
+	useResolvedStyle,
 } from './inherited-value-context';
 export {
 	ToolsPanelPopoverPropsContext,

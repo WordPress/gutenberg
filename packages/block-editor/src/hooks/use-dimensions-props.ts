@@ -1,4 +1,5 @@
 import { getInlineStyles } from './style';
+import { isExplicitAspectRatio } from './dimensions';
 import type { StyleAttributes } from './types';
 import type { PanelStyle } from '../components/global-styles/types';
 
@@ -22,7 +23,9 @@ export function getDimensionsClassesAndStyles( attributes: StyleAttributes ) {
 	const styleProp = getInlineStyles( { dimensions: dimensionsStyles } );
 
 	return {
-		className: dimensionsStyles.aspectRatio
+		// Matches the dimensions support: `auto` is the default, not an
+		// explicit ratio, so it does not get the class.
+		className: isExplicitAspectRatio( dimensionsStyles.aspectRatio )
 			? 'has-aspect-ratio'
 			: undefined,
 		style: styleProp,
