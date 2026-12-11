@@ -131,6 +131,69 @@ test.describe( 'Sidebar', () => {
 		await expect( activeTab ).toBeFocused();
 	} );
 
+	for ( const viewport of [ 'large', 'small' ] ) {
+		test( `should move focus into the sidebar when the Settings button opens it (${ viewport } viewport)`, async ( {
+			page,
+			pageUtils,
+		} ) => {
+			await pageUtils.setBrowserViewport( viewport );
+			const settingsButton = page
+				.getByRole( 'region', { name: 'Editor top bar' } )
+				.getByRole( 'button', { name: 'Settings', exact: true } );
+			const sidebar = page.getByRole( 'region', {
+				name: 'Editor settings',
+			} );
+
+			// The sidebar starts open on large viewports only.
+			await expect( settingsButton ).toHaveAttribute(
+				'aria-expanded',
+				viewport === 'large' ? 'true' : 'false'
+			);
+			if ( viewport === 'large' ) {
+				await settingsButton.click();
+			}
+			await expect( settingsButton ).toHaveAttribute(
+				'aria-expanded',
+				'false'
+			);
+
+			await settingsButton.focus();
+			await page.keyboard.press( 'Enter' );
+
+			const activeTab = sidebar.getByRole( 'tab', { selected: true } );
+			await expect( activeTab ).toHaveText( 'Post' );
+			await expect( activeTab ).toBeFocused();
+		} );
+	}
+
+	test( 'should leave focus in place when the keyboard shortcut opens the sidebar', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await pageUtils.setBrowserViewport( 'large' );
+		const settingsButton = page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: 'Settings', exact: true } );
+		const title = editor.canvas.getByRole( 'textbox', {
+			name: 'Add title',
+		} );
+
+		await title.click();
+		await pageUtils.pressKeys( 'primaryShift+,' );
+		await expect( settingsButton ).toHaveAttribute(
+			'aria-expanded',
+			'false'
+		);
+
+		await pageUtils.pressKeys( 'primaryShift+,' );
+		await expect( settingsButton ).toHaveAttribute(
+			'aria-expanded',
+			'true'
+		);
+		await expect( title ).toBeFocused();
+	} );
+
 	test( 'should be possible to programmatically remove Document Settings panels', async ( {
 		page,
 	} ) => {

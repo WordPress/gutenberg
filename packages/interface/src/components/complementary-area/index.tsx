@@ -9,6 +9,7 @@ import {
 	__unstableAnimatePresence as AnimatePresence,
 } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
+import { focus } from '@wordpress/dom';
 import { __ } from '@wordpress/i18n';
 import { check, starEmpty, starFilled } from '@wordpress/icons';
 import {
@@ -22,6 +23,7 @@ import { store as viewportStore } from '@wordpress/viewport';
 import { store as preferencesStore } from '@wordpress/preferences';
 import {
 	useReducedMotion,
+	useRefEffect,
 	useViewportMatch,
 	usePrevious,
 } from '@wordpress/compose';
@@ -114,11 +116,52 @@ function ComplementaryAreaFill( {
 		ease: [ 0.6, 0, 0.4, 1 ],
 	};
 
+	// When the area opens from a button that controls it, such as its toggle
+	// in the header, that button still has focus. Move focus into the area,
+	// so keyboard users don't have to tab through the rest of the editor to
+	// reach it. Opening it any other way, such as with a keyboard shortcut,
+	// leaves focus where it is.
+	const focusOnOpenRef = useRefEffect< HTMLDivElement >(
+		( node ) => {
+			const { ownerDocument } = node;
+			const toggle = ownerDocument.activeElement;
+			if (
+				! id ||
+				! toggle ||
+				node.contains( toggle ) ||
+				toggle.getAttribute( 'aria-controls' ) !== id
+			) {
+				return;
+			}
+			// Wait a frame, so that composite widgets in the area, such as
+			// tabs, have set which of their items is tabbable.
+			const frame = ownerDocument.defaultView?.requestAnimationFrame(
+				() => {
+					// Leave focus alone if it has moved on in the meantime.
+					if ( ownerDocument.activeElement !== toggle ) {
+						return;
+					}
+					// The area slides open, so don't let focusing scroll it.
+					focus.tabbable
+						.find( node )[ 0 ]
+						?.focus( { preventScroll: true } );
+				}
+			);
+			return () => {
+				if ( frame !== undefined ) {
+					ownerDocument.defaultView?.cancelAnimationFrame( frame );
+				}
+			};
+		},
+		[ id ]
+	);
+
 	return (
 		<Fill name={ `ComplementaryArea/${ scope }` }>
 			<AnimatePresence initial={ false } custom={ transition }>
 				{ isActive && (
 					<motion.div
+						ref={ focusOnOpenRef }
 						variants={ variants }
 						initial="closed"
 						animate="open"
