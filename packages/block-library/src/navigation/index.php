@@ -1739,7 +1739,7 @@ function block_core_navigation_from_block_get_term_ids( $block ) {
 		$kind = $block->attributes['kind'] ?? null;
 		$type = $block->attributes['type'] ?? null;
 		$id   = $block->attributes['id'] ?? null;
-		if ( is_numeric( $id ) && ( 'taxonomy' === $kind || in_array( $type, array( 'category', 'tag' ), true ) ) ) {
+		if ( is_numeric( $id ) && ( 'taxonomy' === $kind || ( empty( $kind ) && in_array( $type, array( 'category', 'tag' ), true ) ) ) ) {
 			$term_ids[] = (int) $id;
 		}
 	}

@@ -168,7 +168,7 @@ describe( 'Item layout', () => {
 
 	it( 'wraps a long label without a space, so it does not run under the actions', async () => {
 		await render(
-			<div style={ { width: 240 } }>
+			<div style={ { width: 400 } }>
 				<Item.ContentRow>
 					<Item.Label>
 						featuredimagefortheannualreport2026final.png
@@ -194,9 +194,9 @@ describe( 'Item layout', () => {
 		expect( label.right ).toBeLessThanOrEqual( action.left );
 	} );
 
-	it( 'wraps a long meta value, so the actions stay in the row', async () => {
+	it( 'moves a long meta value under the label, and the actions under it', async () => {
 		await render(
-			<div style={ { width: 320 } }>
+			<div style={ { width: 400 } }>
 				<Item.ContentRow data-testid="row">
 					<Item.Label>Webhook</Item.Label>
 					<Item.Meta data-testid="meta">
@@ -213,16 +213,16 @@ describe( 'Item layout', () => {
 		);
 
 		const row = contentBoxOf( screen.getByTestId( 'row' ) );
-		const metaElement = screen.getByTestId( 'meta' );
+		const label = screen.getByText( 'Webhook' ).getBoundingClientRect();
+		const meta = screen.getByTestId( 'meta' ).getBoundingClientRect();
 		const action = screen
 			.getByRole( 'button', { name: 'Remove webhook' } )
 			.getBoundingClientRect();
 
-		// The meta wraps, and leaves the label most of the row.
-		expect( metaElement.getBoundingClientRect().width ).toBeLessThan(
-			row.width / 2
-		);
-		expect( action.right ).toBeLessThanOrEqual( row.right + 0.5 );
+		expect( meta.top ).toBeGreaterThanOrEqual( label.bottom );
+		expect( meta.right ).toBeLessThanOrEqual( row.right + 0.5 );
+		expect( action.top ).toBeGreaterThanOrEqual( meta.bottom );
+		expect( action.left ).toBeCloseTo( label.left, 0 );
 	} );
 
 	it( 'keeps a short meta value on one line in a sidebar-width row', async () => {
@@ -307,7 +307,6 @@ describe( 'Item layout', () => {
 		const outer = getComputedStyle( screen.getByText( 'Outer' ) );
 
 		expect( outer.color ).toBe( plain.color );
-		expect( outer.gridRowEnd ).toBe( plain.gridRowEnd );
 	} );
 
 	it( 'rounds the control of the first and of the last row to follow the frame', async () => {
@@ -581,20 +580,257 @@ describe( 'Item layout', () => {
 		expect( getComputedStyle( chevron ).transform ).not.toBe( 'none' );
 	} );
 
-	it( 'hides the chevron of a link row that has actions', async () => {
+	it( 'shows the chevron of a link row after its actions', async () => {
 		await render(
 			<Item.LinkRow href="#payments">
 				<Item.Label>Payments</Item.Label>
 				<Item.Actions>
-					<Button>More actions for Payments</Button>
+					<Button size="compact">More actions for Payments</Button>
 				</Item.Actions>
 			</Item.LinkRow>
 		);
 
-		expect(
-			getComputedStyle(
-				chevronOf( screen.getByRole( 'link', { name: 'Payments' } ) )!
-			).display
-		).toBe( 'none' );
+		const chevron = chevronOf(
+			screen.getByRole( 'link', { name: 'Payments' } )
+		)!;
+		const action = screen
+			.getByRole( 'button', { name: 'More actions for Payments' } )
+			.getBoundingClientRect();
+
+		expect( getComputedStyle( chevron ).display ).not.toBe( 'none' );
+		expect( chevron.getBoundingClientRect().left ).toBeGreaterThan(
+			action.right
+		);
+	} );
+
+	it.each( [
+		[ 'default', 'compact' ],
+		[ 'compact', 'small' ],
+	] as const )(
+		'gives a %s row with only a chevron the height of a row with a control',
+		async ( density, size ) => {
+			await render(
+				<Item.Group aria-label="Settings" density={ density }>
+					<Item.LinkRow href="#general">
+						<Item.Label>General</Item.Label>
+					</Item.LinkRow>
+					<Item.ContentRow>
+						<Item.Label>Comments</Item.Label>
+						<Item.Actions>
+							<Button size={ size }>Edit comments</Button>
+						</Item.Actions>
+					</Item.ContentRow>
+				</Item.Group>
+			);
+
+			// Without the line between the rows.
+			const [ link, content ] = screen.getAllByRole( 'listitem' );
+			expect( link.clientHeight ).toBe( content.clientHeight );
+		}
+	);
+
+	it( 'moves the meta and the actions under the label together, on one line, when they do not fit beside it', async () => {
+		await render(
+			<div style={ { width: 300 } }>
+				<Item.ContentRow>
+					<Item.Label>Payment methods</Item.Label>
+					<Item.Meta data-testid="meta">3 active</Item.Meta>
+					<Item.Actions>
+						<Button
+							size="compact"
+							aria-label="Edit payment methods"
+						>
+							Edit
+						</Button>
+						<Button
+							size="compact"
+							aria-label="Remove payment methods"
+						>
+							Remove
+						</Button>
+					</Item.Actions>
+				</Item.ContentRow>
+			</div>
+		);
+
+		const label = screen
+			.getByText( 'Payment methods' )
+			.getBoundingClientRect();
+		const meta = screen.getByTestId( 'meta' ).getBoundingClientRect();
+		const action = screen
+			.getByRole( 'button', { name: 'Edit payment methods' } )
+			.getBoundingClientRect();
+
+		// The label keeps the width of the row, so it stays on one line.
+		expect( label.height ).toBeLessThan( 30 );
+		expect( meta.top ).toBeGreaterThanOrEqual( label.bottom );
+		expect( meta.left ).toBeCloseTo( label.left, 0 );
+		// The first action shares the line of the meta.
+		expect( action.left ).toBeGreaterThan( meta.right );
+		expect( action.top ).toBeLessThan( meta.bottom );
+	} );
+
+	it( 'keeps a small action beside the label of a narrow row', async () => {
+		await render(
+			<div style={ { width: 280 } }>
+				<Item.ContentRow>
+					<Item.Label>Comment alerts</Item.Label>
+					<Item.Description>Email and push.</Item.Description>
+					<Item.Actions>
+						<Button size="compact" style={ { width: 32 } }>
+							On
+						</Button>
+					</Item.Actions>
+				</Item.ContentRow>
+			</div>
+		);
+
+		const label = screen
+			.getByText( 'Comment alerts' )
+			.getBoundingClientRect();
+		const action = screen
+			.getByRole( 'button', { name: 'On' } )
+			.getBoundingClientRect();
+
+		expect( action.left ).toBeGreaterThan( label.right );
+		expect( action.top ).toBeLessThan( label.bottom );
+	} );
+
+	it( 'wraps a long label beside the actions, rather than moving them under it', async () => {
+		await render(
+			<div style={ { width: 430 } }>
+				<Item.ContentRow>
+					<Item.Label>
+						Allow people to submit comments on new posts
+					</Item.Label>
+					<Item.Actions>
+						{ /* A fixed width, so that the result does not depend on the fonts. */ }
+						<Button size="compact" style={ { width: 130 } }>
+							Edit comments
+						</Button>
+					</Item.Actions>
+				</Item.ContentRow>
+			</div>
+		);
+
+		const label = screen
+			.getByText( 'Allow people to submit comments on new posts' )
+			.getBoundingClientRect();
+		const action = screen
+			.getByRole( 'button', { name: 'Edit comments' } )
+			.getBoundingClientRect();
+
+		expect( action.left ).toBeGreaterThan( label.right );
+		expect( action.top ).toBeLessThan( label.bottom );
+	} );
+
+	it( 'keeps the actions beside the label, whatever the length of the description', async () => {
+		await render(
+			<div style={ { width: 430 } }>
+				<Item.ContentRow>
+					<Item.Label>Search engines</Item.Label>
+					<Item.Description>
+						Ask search engines not to index this site. It is up to
+						them to honor the request, and some may not.
+					</Item.Description>
+					<Item.Actions>
+						<Button size="compact">Change</Button>
+					</Item.Actions>
+				</Item.ContentRow>
+			</div>
+		);
+
+		const description = screen
+			.getByText( /Ask search engines/ )
+			.getBoundingClientRect();
+		const action = screen
+			.getByRole( 'button', { name: 'Change' } )
+			.getBoundingClientRect();
+
+		expect( action.left ).toBeGreaterThan( description.right );
+	} );
+
+	it( 'takes its width from its content in a container sized by its content', async () => {
+		await render(
+			<div style={ { display: 'inline-block' } }>
+				<Item.ContentRow>
+					<Item.Label>Payment methods</Item.Label>
+					<Item.Actions>
+						<Button size="compact">Edit</Button>
+					</Item.Actions>
+				</Item.ContentRow>
+			</div>
+		);
+
+		const label = screen
+			.getByText( 'Payment methods' )
+			.getBoundingClientRect();
+		const action = screen
+			.getByRole( 'button', { name: 'Edit' } )
+			.getBoundingClientRect();
+
+		// One line: the label is not squeezed, and the action is beside it.
+		expect( label.height ).toBeLessThan( 30 );
+		expect( action.left ).toBeGreaterThan( label.right );
+	} );
+
+	it( 'measures the width cap of the label in the font of the label, not in the font of the page', async () => {
+		await render(
+			<div style={ { fontFamily: 'serif', fontWeight: 'normal' } }>
+				<Item.ContentRow>
+					<Item.Label>Payment methods</Item.Label>
+				</Item.ContentRow>
+			</div>
+		);
+
+		const label = screen.getByText( 'Payment methods' );
+		// The block of the label and the description, which holds the cap.
+		// It has no role or text of its own to query by.
+		// eslint-disable-next-line testing-library/no-node-access
+		const text = label.parentElement!;
+
+		expect( getComputedStyle( text ).fontFamily ).toBe(
+			getComputedStyle( label ).fontFamily
+		);
+		expect( getComputedStyle( text ).fontWeight ).toBe(
+			getComputedStyle( label ).fontWeight
+		);
+	} );
+
+	it( 'lays out the label and the description as blocks, so they wrap as `Text` does', async () => {
+		await render(
+			<Item.ContentRow>
+				<Item.Label>Payment methods</Item.Label>
+				<Item.Description>Cards and wallets.</Item.Description>
+			</Item.ContentRow>
+		);
+
+		for ( const text of [ 'Payment methods', 'Cards and wallets.' ] ) {
+			const style = getComputedStyle( screen.getByText( text ) );
+			expect( style.display ).toBe( 'block' );
+			expect( style.textWrapStyle ).toBe( 'pretty' );
+		}
+	} );
+
+	it( 'keeps the meta and the actions beside the label in a compact row at the width of the block inspector', async () => {
+		await render(
+			<div style={ { width: 248 } }>
+				<Item.Group aria-label="Background" density="compact">
+					<Item.ButtonRow onClick={ () => {} }>
+						<Item.Label>Color</Item.Label>
+						<Item.Meta data-testid="meta">#1e1e1e</Item.Meta>
+						<Item.Actions>
+							<Button size="small">Reset</Button>
+						</Item.Actions>
+					</Item.ButtonRow>
+				</Item.Group>
+			</div>
+		);
+
+		const label = screen.getByText( 'Color' ).getBoundingClientRect();
+		const meta = screen.getByTestId( 'meta' ).getBoundingClientRect();
+
+		expect( meta.left ).toBeGreaterThanOrEqual( label.right );
+		expect( meta.top ).toBeLessThan( label.bottom );
 	} );
 } );

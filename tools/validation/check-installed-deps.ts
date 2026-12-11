@@ -16,6 +16,20 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
+type LockfileEntry = {
+	name?: string;
+	version?: string;
+	resolved?: string;
+	integrity?: string;
+	link?: boolean;
+	optional?: boolean;
+	extraneous?: boolean;
+};
+
+type Lockfile = {
+	packages?: Record< string, LockfileEntry >;
+};
+
 const __dirname = path.dirname( fileURLToPath( import.meta.url ) );
 const ROOT = path.resolve( __dirname, '../..' );
 const LOCKFILE = path.join( ROOT, 'package-lock.json' );
@@ -29,7 +43,7 @@ const STORE = path.join( ROOT, 'node_modules', '.store' );
 
 const verbose = process.argv.includes( '--verbose' );
 
-function fail( summary, details = '' ) {
+function fail( summary: string, details = '' ) {
 	let msg = `\n   ⚠️  Dependencies are out of sync: ${ summary }`;
 	if ( verbose && details ) {
 		msg += os.EOL + details;
@@ -42,7 +56,7 @@ function fail( summary, details = '' ) {
  * Read the configured install strategy. npm resolves it across every .npmrc,
  * the environment and the command line, so ask npm rather than parse a file.
  *
- * @return {string} The configured strategy.
+ * @return The configured strategy.
  */
 function configuredStrategy() {
 	// Set for anything npm runs, which is how this check is invoked.
@@ -99,7 +113,13 @@ try {
 		hiddenLockfile: hiddenStat.mtimeMs,
 	};
 } catch ( err ) {
-	if ( err.code === 'ENOENT' && err.path === HIDDEN_LOCKFILE ) {
+	if (
+		err instanceof Error &&
+		'code' in err &&
+		err.code === 'ENOENT' &&
+		'path' in err &&
+		err.path === HIDDEN_LOCKFILE
+	) {
 		fail(
 			'node_modules is missing or incomplete.',
 			`\t${ path.relative( ROOT, HIDDEN_LOCKFILE ) } not found.`
@@ -128,15 +148,15 @@ if ( needsCheck ) {
 		fs.promises.readFile( LOCKFILE, 'utf8' ),
 		fs.promises.readFile( HIDDEN_LOCKFILE, 'utf8' ),
 	] );
-	const lock = JSON.parse( lockText );
-	const hidden = JSON.parse( hiddenText );
+	const lock = JSON.parse( lockText ) as Lockfile;
+	const hidden = JSON.parse( hiddenText ) as Lockfile;
 
 	const lockPkgs = lock.packages || {};
 	const hiddenPkgs = hidden.packages || {};
 
 	// The package name is the path segment after the final `node_modules/`.
 	const NM = 'node_modules/';
-	const packageName = ( pkgPath ) => {
+	const packageName = ( pkgPath: string ) => {
 		const i = pkgPath.lastIndexOf( NM );
 		return i === -1 ? pkgPath : pkgPath.slice( i + NM.length );
 	};
