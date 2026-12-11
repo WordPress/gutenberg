@@ -29,6 +29,8 @@ type FieldSetValue = ( args: {
 	value: any;
 } ) => Record< string, any >;
 
+type FieldGetValue = ( args: { item: any } ) => any;
+
 /**
  * The latest value each field of a bulk edit form passed to its `setValue`
  * (e.g. `'draft'` for the status), as opposed to the edits that `setValue`
@@ -69,22 +71,53 @@ const setValueFromId =
 	};
 
 /*
+ * Default `getValue` for a field without its own.
+ * @see packages/dataviews/src/field-types/utils/get-value-from-id.ts
+ */
+const getValueFromId =
+	( id: string ): FieldGetValue =>
+	( { item } ) => {
+		let value = item;
+		for ( const segment of id.split( '.' ) ) {
+			if (
+				value === null ||
+				value === undefined ||
+				! Object.prototype.hasOwnProperty.call( value, segment )
+			) {
+				return undefined;
+			}
+			value = value[ segment ];
+		}
+		return value;
+	};
+
+/*
  * Wraps a field so that, in a bulk edit, every value picked for it is recorded
  * in `pickedValues`, along with the field's `setValue`.
  *
  * The wrapped field behaves as before: the form still gets the same result
  * from `setValue`.
+ *
+ * A call that passes the value the item already has isn't a pick, so it isn't
+ * recorded. DataForm's validation makes such calls: it runs `setValue` with the
+ * field's current value to build the item a custom validator checks.
  */
-function withPickedValue< F extends { id: string; setValue?: FieldSetValue } >(
-	field: F,
-	pickedValues: PickedValues
-): F {
+function withPickedValue<
+	F extends {
+		id: string;
+		setValue?: FieldSetValue;
+		getValue?: FieldGetValue;
+	},
+>( field: F, pickedValues: PickedValues ): F {
 	const setValue = field.setValue ?? setValueFromId( field.id );
+	const getValue = field.getValue ?? getValueFromId( field.id );
 	return {
 		...field,
 		setValue: ( args: { item: any; value: any } ) => {
-			pickedValues.delete( field.id ); // re-picking the value moves it to the end
-			pickedValues.set( field.id, { value: args.value, setValue } );
+			if ( ! Object.is( args.value, getValue( { item: args.item } ) ) ) {
+				pickedValues.delete( field.id ); // re-picking the value moves it to the end
+				pickedValues.set( field.id, { value: args.value, setValue } );
+			}
 			return setValue( args );
 		},
 	};
