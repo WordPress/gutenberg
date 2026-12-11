@@ -371,6 +371,8 @@ An edit whose range overlaps an existing suggestion marker is checked against th
 
 Deleting a selection that crosses only the author's own `add` and `del` markers (`deleteAcrossOwnMarkers`) removes the additions, keeps the deletions, and marks any original text left between them as one new deletion. That includes a selection of a block's whole text, which rich text removes on `keydown` rather than through `beforeinput`, so the deletion keyboard takes that keystroke first.
 
+Inside a block the author is proposing (their own `pending-insert` block, a block nested in one, or a deferred empty block), typing, deleting and cutting run natively: the text is part of the proposed block, so the block stays one Insert block note with no inline markers in it.
+
 ### Post-level fields
 
 Post-level fields are not blocks, so nothing in the content can carry a marker for them. Suggestion mode never lets one change the saved post while suggesting: every post-level field is **locked**, and only content reaches the post.
@@ -620,7 +622,7 @@ getSuggestionNote( record ) → SuggestionNote
 - **`reopenNote` covers both ways back**: from a decision an undo walked back, and from the trash when a redo brings a withdrawn suggestion's anchor back.
 - **`fetchServerState` skips the loaded copy.** The note collector asks it before trashing a withdrawn note, since a reply written in another session never reaches this one's list.
 
-The comment-meta implementation keeps the payload in `_wp_suggestion` and the status in `_wp_suggestion_status`. It is the only code in the editor package that names either meta key, calls the comment entity for a suggestion, or requests `/wp/v2/comments`. A lint rule holds that line: `no-restricted-syntax` in `tools/eslint/config.mjs` fails on a `_wp_suggestion` key anywhere else in `packages/editor/src`, and on a `'root', 'comment'` entity call or a comments path in `suggestion-mode/` and `collab-sidebar/`. The notes sidebar's own reads and writes of notes (`collab-sidebar/hooks.js`, `collab-sidebar/reactions/`) are exempt; reopening a suggestion from the sidebar still goes through `reopenNote`. Tests are exempt too, since their fixtures are comment records.
+The comment-meta implementation keeps the payload in `_wp_suggestion` and the status in `_wp_suggestion_status`. It is the only code in the editor package that names either meta key, calls the comment entity for a suggestion, or requests `/wp/v2/comments`. A lint rule holds that line: `no-restricted-syntax` in `tools/eslint/config.mjs` fails on a `_wp_suggestion` key anywhere else in `packages/editor/src`, and on a `'root', 'comment'` entity call or a comments path in `suggestion-mode/` and `collab-sidebar/`. The notes sidebar's own reads and writes of notes (`collab-sidebar/hooks.ts`, `collab-sidebar/reactions/`) are exempt; reopening a suggestion from the sidebar still goes through `reopenNote`. Tests are exempt too, since their fixtures are comment records.
 
 ## Accept / Reject
 
