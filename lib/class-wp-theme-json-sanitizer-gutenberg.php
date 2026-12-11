@@ -338,7 +338,7 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 	}
 
 	/**
-	 * Removes and reports preset items that are not objects, and preset items whose slug is not scalar.
+	 * Removes and reports preset items that are not objects, and preset items whose slug is not a string or number.
 	 *
 	 * VALID_SETTINGS does not type preset items, but the code that reads them expects `$preset['slug']` to be a string.
 	 *
@@ -347,7 +347,7 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 	 * @param array       $items  Preset items.
 	 * @param array       $path   Path of the preset list within `settings`, used in diagnostics.
 	 * @param string|null $origin Optional. Origin key the items sit under, when the list is keyed by origin. Default null.
-	 * @return array The valid items, re-indexed.
+	 * @return array The valid items, renumbered from 0.
 	 */
 	private static function remove_invalid_preset_items( $items, $path, $origin = null ) {
 		$valid = array();
@@ -494,7 +494,7 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 	 *                 - `code`    string  Stable identifier. One of the codes in `get_diagnostic_message()`.
 	 *                 - `path`    array   Keys from the root of the structure to the value.
 	 *                 - `message` string  Translated display text. Never branch on this text.
-	 *                 `path` and `message` contain keys from the structure verbatim. Escape them before output.
+	 *                 `path` and `message` contain keys from the structure unchanged. Escape them before output.
 	 */
 	public static function collect( callable $callback ) {
 		$previous          = self::$diagnostics;
@@ -525,7 +525,7 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 	 *
 	 * @param array[] $diagnostics Diagnostics from `collect()`.
 	 * @param array   $theme_json  The structure passed to `gutenberg_validate_theme_json()`, before migration.
-	 * @return array[] The diagnostics, re-indexed.
+	 * @return array[] The diagnostics, renumbered from 0.
 	 */
 	public static function restore_shared_variation_paths( $diagnostics, $theme_json ) {
 		if ( empty( $theme_json['styles']['variations'] ) || ! is_array( $theme_json['styles']['variations'] ) ) {
@@ -657,8 +657,8 @@ class WP_Theme_JSON_Sanitizer_Gutenberg {
 	 * Reports and removes block names and block style variation names that are not registered.
 	 *
 	 * The schema only contains registered names. Without this step, `remove_keys_not_in_schema()`
-	 * would report an unregistered name as an unknown key. This method removes the same keys and
-	 * the same emptied containers as `remove_keys_not_in_schema()` would, so the sanitized output
+	 * would report an unregistered name as an unknown key. This method removes the same keys, and
+	 * the same objects left empty, as `remove_keys_not_in_schema()` would, so the sanitized output
 	 * does not change. Numeric lists are skipped because `remove_keys_not_in_schema()` keeps them as they are.
 	 *
 	 * @since 7.3.0

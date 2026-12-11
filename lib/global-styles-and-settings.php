@@ -424,7 +424,7 @@ function gutenberg_get_theme_directory_pattern_slugs() {
  *
  * Runs the same steps as constructing a `WP_Theme_JSON_Gutenberg` object and returns the
  * diagnostics those steps recorded. An empty list means WordPress keeps the structure as given.
- * A kept value is not checked further: only leaves with a type marker in the schema are type-checked.
+ * A kept value is not type-checked unless the schema has a type marker for it.
  *
  * Paths refer to the structure after migration to the latest schema version. The result depends
  * on the blocks and block styles registered at the time of the call.

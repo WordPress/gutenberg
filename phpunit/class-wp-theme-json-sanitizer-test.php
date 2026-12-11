@@ -16,14 +16,14 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 	 */
 	public function data_dropped_values_are_reported() {
 		return array(
-			'unknown top-level key'                    => array(
+			'unknown top-level key'                      => array(
 				array(
 					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'stylez'  => array(),
 				),
 				array( 'theme_json_unknown_key', array( 'stylez' ) ),
 			),
-			'unknown setting key'                      => array(
+			'unknown setting key'                        => array(
 				array(
 					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'settings' => array(
@@ -35,7 +35,7 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				array( 'theme_json_unknown_key', array( 'settings', 'color', 'invention' ) ),
 			),
-			'unknown style key'                        => array(
+			'unknown style key'                          => array(
 				array(
 					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'styles'  => array(
@@ -47,7 +47,7 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				array( 'theme_json_unknown_key', array( 'styles', 'typography', 'fontSizes' ) ),
 			),
-			'unregistered block in settings'           => array(
+			'unregistered block in settings'             => array(
 				array(
 					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'settings' => array(
@@ -58,7 +58,7 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				array( 'theme_json_unregistered_block', array( 'settings', 'blocks', 'core/not-a-block' ) ),
 			),
-			'unregistered block in styles'             => array(
+			'unregistered block in styles'               => array(
 				array(
 					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'styles'  => array(
@@ -69,7 +69,7 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				array( 'theme_json_unregistered_block', array( 'styles', 'blocks', 'core/not-a-block' ) ),
 			),
-			'unregistered block style variation'       => array(
+			'unregistered block style variation'         => array(
 				array(
 					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'styles'  => array(
@@ -84,7 +84,7 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				array( 'theme_json_unregistered_variation', array( 'styles', 'blocks', 'core/button', 'variations', 'not-a-variation' ) ),
 			),
-			'unregistered shared style variation'      => array(
+			'unregistered shared style variation'        => array(
 				array(
 					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'styles'  => array(
@@ -128,7 +128,7 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				array( 'theme_json_expected_object', array( 'styles', 'blocks', 'core/button', 'variations', 'outline', 'color' ) ),
 			),
-			'block style variation value that is null' => array(
+			'block style variation value that is null'   => array(
 				array(
 					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'styles'  => array(
@@ -140,35 +140,35 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				array( 'theme_json_expected_object', array( 'styles', 'blocks', 'core/button', 'variations', 'outline', 'color' ) ),
 			),
-			'scalar where an object is expected'       => array(
+			'string where an object is expected'         => array(
 				array(
 					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'styles'  => array( 'color' => 'red' ),
 				),
 				array( 'theme_json_expected_object', array( 'styles', 'color' ) ),
 			),
-			'non-boolean for a boolean setting'        => array(
+			'non-boolean for a boolean setting'          => array(
 				array(
 					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'settings' => array( 'lightbox' => array( 'enabled' => 'yes' ) ),
 				),
 				array( 'theme_json_expected_boolean', array( 'settings', 'lightbox', 'enabled' ) ),
 			),
-			'styles subtree that is not an object'     => array(
+			'styles that is not an object'               => array(
 				array(
 					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'styles'  => 'none',
 				),
 				array( 'theme_json_expected_object', array( 'styles' ) ),
 			),
-			'preset item that is not an object'        => array(
+			'preset item that is not an object'          => array(
 				array(
 					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'settings' => array( 'color' => array( 'palette' => array( 'red' ) ) ),
 				),
 				array( 'theme_json_expected_object', array( 'settings', 'color', 'palette', 0 ) ),
 			),
-			'preset slug that is not scalar'           => array(
+			'preset slug that is not a string or number' => array(
 				array(
 					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'settings' => array(
@@ -196,21 +196,21 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				array( 'theme_json_expected_object', array( 'settings', 'blocks', 'core/paragraph', 'color', 'palette', 'custom', 0 ) ),
 			),
-			'viewport breakpoint replaced by defaults' => array(
+			'viewport breakpoint replaced by defaults'   => array(
 				array(
 					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'settings' => array( 'viewport' => array( 'mobile' => '50%' ) ),
 				),
 				array( 'theme_json_invalid_viewport', array( 'settings', 'viewport' ) ),
 			),
-			'viewport that is not an object'           => array(
+			'viewport that is not an object'             => array(
 				array(
 					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'settings' => array( 'viewport' => '480px' ),
 				),
 				array( 'theme_json_expected_object', array( 'settings', 'viewport' ) ),
 			),
-			'viewport with an unknown breakpoint'      => array(
+			'viewport with an unknown breakpoint'        => array(
 				array(
 					'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
 					'settings' => array(
