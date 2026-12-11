@@ -4,7 +4,7 @@ import { cloneBlock } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import type { Field } from '@wordpress/dataviews';
 import { symbol } from '@wordpress/icons';
-import { Icon, Stack, VisuallyHidden } from '@wordpress/ui';
+import { Icon, Stack, Tooltip, VisuallyHidden } from '@wordpress/ui';
 import BlockPreview from '../../block-preview';
 import InserterDraggableBlocks from '../../inserter-draggable-blocks';
 import { INSERTER_PATTERN_TYPES, INSERTER_SYNC_TYPES } from './utils';
@@ -41,10 +41,12 @@ function PatternPreview( {
 	pattern,
 	category,
 	isDraggable,
+	showTitleAsTooltip,
 }: {
 	pattern: BlockPattern;
 	category?: string;
 	isDraggable: boolean;
+	showTitleAsTooltip?: boolean;
 } ) {
 	const draggedBlocks = useMemo(
 		() => getBlocksForCategory( pattern.blocks, category ),
@@ -59,28 +61,43 @@ function PatternPreview( {
 			blocks={ draggedBlocks }
 			pattern={ pattern }
 		>
-			{ ( { draggable, onDragStart, onDragEnd } ) => (
-				<div
-					className="block-editor-inserter__patterns-grid__preview"
-					draggable={ draggable }
-					onDragStart={ onDragStart }
-					onDragEnd={ onDragEnd }
-				>
-					<BlockPreview.Async
-						placeholder={
-							<div className="block-editor-inserter__patterns-grid__placeholder" />
-						}
+			{ ( { draggable, onDragStart, onDragEnd } ) => {
+				const preview = (
+					<div
+						className="block-editor-inserter__patterns-grid__preview"
+						draggable={ draggable }
+						onDragStart={ onDragStart }
+						onDragEnd={ onDragEnd }
 					>
-						<BlockPreview
-							blocks={ pattern.blocks }
-							// The pattern registry leaves the width untyped.
-							viewportWidth={
-								pattern.viewportWidth as number | undefined
+						<BlockPreview.Async
+							placeholder={
+								<div className="block-editor-inserter__patterns-grid__placeholder" />
 							}
-						/>
-					</BlockPreview.Async>
-				</div>
-			) }
+						>
+							<BlockPreview
+								blocks={ pattern.blocks }
+								// The pattern registry leaves the width untyped.
+								viewportWidth={
+									pattern.viewportWidth as number | undefined
+								}
+							/>
+						</BlockPreview.Async>
+					</div>
+				);
+				if ( ! showTitleAsTooltip ) {
+					return preview;
+				}
+				// Where the name is not under the preview, pointing at the
+				// preview shows it, as in the list this grid replaces.
+				return (
+					<Tooltip.Root>
+						<Tooltip.Trigger render={ preview } />
+						<Tooltip.Popup>
+							{ pattern.title ?? pattern.name }
+						</Tooltip.Popup>
+					</Tooltip.Root>
+				);
+			} }
 		</InserterDraggableBlocks>
 	);
 }
@@ -119,19 +136,24 @@ function PatternTitle( { pattern }: { pattern: BlockPattern } ) {
  * explorer show the same card.
  *
  * @param options
- * @param options.getCategory Returns the name of the category a pattern is
- *                            listed under, which its blocks keep when they are
- *                            dragged onto the canvas.
- * @param options.isDraggable Whether the preview can be dragged onto the
- *                            canvas.
+ * @param options.getCategory        Returns the name of the category a pattern
+ *                                   is listed under, which its blocks keep
+ *                                   when they are dragged onto the canvas.
+ * @param options.isDraggable        Whether the preview can be dragged onto
+ *                                   the canvas.
+ * @param options.showTitleAsTooltip Whether pointing at the preview shows the
+ *                                   name of the pattern, for a view that
+ *                                   leaves the name out of the card.
  * @return The fields.
  */
 export function getPatternCardFields( {
 	getCategory,
 	isDraggable,
+	showTitleAsTooltip = false,
 }: {
 	getCategory: ( pattern: BlockPattern ) => string | undefined;
 	isDraggable: boolean;
+	showTitleAsTooltip?: boolean;
 } ): Field< BlockPattern >[] {
 	return [
 		{
@@ -143,12 +165,14 @@ export function getPatternCardFields( {
 					pattern={ item }
 					category={ getCategory( item ) }
 					isDraggable={ isDraggable }
+					showTitleAsTooltip={ showTitleAsTooltip }
 				/>
 			),
 			enableSorting: false,
 		},
 		{
-			// Shown under the preview, and the name of the card.
+			// The name of the card, shown under the preview where the view
+			// shows titles.
 			id: 'title',
 			label: __( 'Title' ),
 			type: 'text',

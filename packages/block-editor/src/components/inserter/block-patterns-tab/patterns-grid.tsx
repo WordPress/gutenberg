@@ -243,7 +243,10 @@ export default function PatternsGrid( {
 			titleField: 'title',
 			mediaField: 'preview',
 			descriptionField: 'description',
-			showTitle: true,
+			// The tab has little room, so the name of a pattern is a tooltip
+			// of its preview, as in the list this grid replaces. The card
+			// still takes its name from the title.
+			showTitle: false,
 			showMedia: true,
 			showDescription: true,
 			layout: GRID_LAYOUT,
@@ -264,6 +267,7 @@ export default function PatternsGrid( {
 			...getPatternCardFields( {
 				getCategory: ( pattern ) => getListedCategory( pattern ).name,
 				isDraggable: true,
+				showTitleAsTooltip: true,
 			} ),
 			{
 				// What the patterns are grouped by. A group is named after
