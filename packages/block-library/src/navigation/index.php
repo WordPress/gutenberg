@@ -579,11 +579,11 @@ class WP_Navigation_Block_Renderer {
 		 * Allows modification of a navigation block menu items.
 		 *
 		 * @since 6.1.0
-		 * @since 7.1.0 The `$attributes` and `$block` parameters were added.
+		 * @since 7.3.0 The `$attributes` and `$block` parameters were added.
 		 *
 		 * @param \WP_Block_List $inner_blocks The navigation inner blocks.
 		 * @param array          $attributes   The block attributes, including the menu `ref` when set.
-		 * @param \WP_Block      $block        The parsed block instance.
+		 * @param \WP_Block      $block        The Navigation block instance.
 		 */
 		$inner_blocks = apply_filters(
 			'block_core_navigation_render_inner_blocks',
