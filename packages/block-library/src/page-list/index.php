@@ -135,7 +135,9 @@ function block_core_page_list_build_css_colors( $attributes, $context ) {
  * @param boolean $is_nested                Whether the submenu is nested or not.
  * @param array   $active_page_ancestor_ids An array of ancestor ids for active page.
  * @param array   $colors                   Color information for overlay styles.
- * @param integer $depth                    The nesting depth.
+ * @param integer $depth                    Unused since the overlay colors moved to the submenu
+ *                                          container. Kept for backward compatibility, as this
+ *                                          function's signature is public since WP 5.8.
  *
  * @return string List markup.
  */
