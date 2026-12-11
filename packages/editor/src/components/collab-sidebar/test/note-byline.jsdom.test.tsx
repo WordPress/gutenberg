@@ -49,20 +49,26 @@ describe( 'NoteByline', () => {
 		).toBeVisible();
 	} );
 
-	// Replies are tree items named from their content.
-	it( 'keeps the full date out of the name of a tree item around it', () => {
+	// A root note's byline is its thread's disclosure toggle.
+	it( 'keeps the date out of the tab order inside a button', async () => {
+		const user = userEvent.setup();
 		render(
-			<div role="treeitem" aria-selected="false">
+			<button type="button">
 				<NoteByline
 					avatar={ undefined }
 					name="Jane Doe"
 					date="2020-01-02T15:04:00"
 					userId={ 1 }
+					isDateFocusable={ false }
 				/>
-			</div>
+			</button>
 		);
 
-		expect( screen.getByRole( 'treeitem' ) ).not.toHaveAccessibleName(
+		await user.tab();
+		expect( screen.getByRole( 'button' ) ).toHaveFocus();
+		await user.tab();
+		expect( screen.getByRole( 'button' ) ).not.toHaveFocus();
+		expect( screen.getByRole( 'button' ) ).not.toHaveAccessibleName(
 			/3:04/
 		);
 	} );

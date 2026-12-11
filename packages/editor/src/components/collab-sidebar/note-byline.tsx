@@ -21,11 +21,16 @@ export function NoteByline( {
 	name,
 	date,
 	userId,
+	isDateFocusable = true,
 }: {
 	avatar?: string;
 	name?: string;
 	date?: string | null;
 	userId?: number;
+	/**
+	 * False when the byline sits inside a button, which can't hold a focusable date.
+	 */
+	isDateFocusable?: boolean;
 } ) {
 	const hasAuthor = !! userId;
 	const fullDateId = useInstanceId( NoteByline, 'note-full-date' );
@@ -98,6 +103,8 @@ export function NoteByline( {
 			<Stack
 				direction="column"
 				className="editor-collab-sidebar-panel__user-info"
+				// Phrasing content: the byline can sit inside a button.
+				render={ <span /> }
 			>
 				<span className="editor-collab-sidebar-panel__user-name">
 					{ displayName }
@@ -111,9 +118,15 @@ export function NoteByline( {
 										dateTime={ commentDateTime }
 										className="editor-collab-sidebar-panel__user-time"
 										// Let keyboard users focus the date to open its full-date tooltip.
-										tabIndex={ 0 }
+										tabIndex={
+											isDateFocusable ? 0 : undefined
+										}
 										// The tooltip is visual only, so screen readers get the full date as a description.
-										aria-describedby={ fullDateId }
+										aria-describedby={
+											isDateFocusable
+												? fullDateId
+												: undefined
+										}
 									>
 										{ commentDateText }
 									</time>
@@ -122,9 +135,11 @@ export function NoteByline( {
 							<Tooltip.Popup>{ tooltipText }</Tooltip.Popup>
 						</Tooltip.Root>
 						{ /* Hidden, so only the description reads it, not a reply's name. */ }
-						<span id={ fullDateId } hidden>
-							{ tooltipText }
-						</span>
+						{ isDateFocusable && (
+							<span id={ fullDateId } hidden>
+								{ tooltipText }
+							</span>
+						) }
 					</>
 				) }
 			</Stack>

@@ -7,15 +7,34 @@ import type { ThreadRecord } from './hooks';
 interface NoteCardProps extends ComponentPropsWithoutRef< typeof Stack > {
 	note?: Partial< ThreadRecord >;
 	actions?: ReactNode;
+	/**
+	 * Makes the byline a button, for the thread's disclosure toggle.
+	 */
+	toggleProps?: ComponentPropsWithoutRef< 'button' >;
+	/**
+	 * Rendered right after the toggle.
+	 */
+	afterToggle?: ReactNode;
 }
 
 export function NoteCard( {
 	note,
 	actions,
+	toggleProps,
+	afterToggle,
 	className,
 	children,
 	...props
 }: NoteCardProps ) {
+	const byline = (
+		<NoteByline
+			avatar={ note?.author_avatar_urls?.[ 48 ] }
+			name={ note?.author_name }
+			date={ note?.date }
+			userId={ note?.author }
+			isDateFocusable={ ! toggleProps }
+		/>
+	);
 	return (
 		<Stack
 			direction="column"
@@ -24,12 +43,18 @@ export function NoteCard( {
 			{ ...props }
 		>
 			<Stack direction="row" align="center" justify="flex-start" gap="md">
-				<NoteByline
-					avatar={ note?.author_avatar_urls?.[ 48 ] }
-					name={ note?.author_name }
-					date={ note?.date }
-					userId={ note?.author }
-				/>
+				{ toggleProps ? (
+					<button
+						type="button"
+						className="editor-collab-sidebar-panel__thread-toggle"
+						{ ...toggleProps }
+					>
+						{ byline }
+					</button>
+				) : (
+					byline
+				) }
+				{ afterToggle }
 				{ actions && (
 					<Stack
 						direction="row"
