@@ -261,6 +261,46 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 		$this->assertSame( $not_collecting, $while_collecting );
 	}
 
+	public function test_unregistered_variation_beside_a_numeric_key_is_reported_without_changing_the_output() {
+		$theme_json          = array(
+			'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+			'styles'  => array(
+				'blocks' => array(
+					'core/button' => array(
+						'variations' => array( 'not-a-variation' => array() ),
+						0            => 123,
+					),
+				),
+			),
+		);
+		$valid_block_names   = array( 'core/button' );
+		$valid_element_names = array_keys( WP_Theme_JSON_Gutenberg::ELEMENTS );
+		$valid_variations    = array( 'core/button' => array( 'outline' ) );
+		$while_collecting    = null;
+
+		$not_collecting = WP_Theme_JSON_Sanitizer_Gutenberg::sanitize( $theme_json, $valid_block_names, $valid_element_names, $valid_variations );
+		$diagnostics    = WP_Theme_JSON_Sanitizer_Gutenberg::collect(
+			static function () use ( &$while_collecting, $theme_json, $valid_block_names, $valid_element_names, $valid_variations ) {
+				$while_collecting = WP_Theme_JSON_Sanitizer_Gutenberg::sanitize( $theme_json, $valid_block_names, $valid_element_names, $valid_variations );
+			}
+		);
+
+		$this->assertSame( array( 'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA ), $not_collecting );
+		$this->assertSame( $not_collecting, $while_collecting );
+		$this->assertSame(
+			array(
+				array( 'theme_json_unregistered_variation', array( 'styles', 'blocks', 'core/button', 'variations', 'not-a-variation' ) ),
+				array( 'theme_json_unknown_key', array( 'styles', 'blocks', 'core/button', 0 ) ),
+			),
+			array_map(
+				static function ( $diagnostic ) {
+					return array( $diagnostic['code'], $diagnostic['path'] );
+				},
+				$diagnostics
+			)
+		);
+	}
+
 	public function test_nothing_is_collected_outside_collect() {
 		$outside = WP_Theme_JSON_Sanitizer_Gutenberg::sanitize( array( 'invention' => true ), array(), array(), array() );
 		$inside  = WP_Theme_JSON_Sanitizer_Gutenberg::collect( static function () {} );
