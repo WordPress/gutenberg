@@ -165,6 +165,7 @@ export function useGridAreaSelection( canvasDocument: Document ) {
 		const documents = frame
 			? [ editorDocument, canvasDocument ]
 			: [ editorDocument ];
+		let pendingRelease: PointerPosition | undefined;
 		// The browser can release capture and deliver the remaining events
 		// inside the canvas iframe even after the drag started in the editor.
 		function trackPointer( nativeEvent: globalThis.PointerEvent ) {
@@ -174,8 +175,7 @@ export function useGridAreaSelection( canvasDocument: Document ) {
 			const isSelecting = nativeEvent.type === 'pointermove';
 			if (
 				nativeEvent.type === 'pointercancel' ||
-				nativeEvent.type === 'pointerdown' ||
-				( isSelecting && nativeEvent.buttons === 0 )
+				nativeEvent.type === 'pointerdown'
 			) {
 				clearArea();
 				return;
@@ -185,6 +185,31 @@ export function useGridAreaSelection( canvasDocument: Document ) {
 			const point = isInCanvas
 				? getPointerInEditor( nativeEvent, frame )
 				: nativeEvent;
+			if ( isSelecting && nativeEvent.buttons === 0 ) {
+				if ( ! pendingRelease ) {
+					// Give a queued pointerup the chance to supply the exact
+					// endpoint. An unpressed move can also signal a release
+					// that happened outside both documents.
+					editorDocument.defaultView!.requestAnimationFrame( () => {
+						if ( controller.signal.aborted || ! pendingRelease ) {
+							return;
+						}
+						if ( suppressClickRef.current ) {
+							updateSelection(
+								grid,
+								pendingRelease,
+								false,
+								false
+							);
+						} else {
+							stopSelection();
+						}
+					} );
+				}
+				pendingRelease = point;
+				return;
+			}
+			pendingRelease = undefined;
 			updateSelection( grid, point, isSelecting, ! isInCanvas );
 		}
 		const options = { capture: true, signal: controller.signal };
