@@ -13,6 +13,15 @@
 // Size of burger and close icons.
 $navigation-icon-size: 24px;
 
+// A Navigation block can hold another one, e.g. in a custom overlay template
+// part. A submenu item follows the settings of its nearest Navigation block,
+// so these guards keep an outer menu's settings from reaching an inner one's
+// items. They add no specificity.
+// The item's nearest menu unfolds submenus inline.
+$navigation-in-own-inline-menu: ":where(:not(.has-inline-submenus .wp-block-navigation:not(.has-inline-submenus) *))";
+// The item's nearest menu is horizontal.
+$navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-vertical) .wp-block-navigation.is-vertical *))";
+
 // Lays submenus out as part of the menu rather than as flyouts.
 // Include it from the menu item that holds the submenu.
 @mixin inline-submenu {
@@ -183,41 +192,14 @@ $navigation-icon-size: 24px;
 			text-align: initial;
 		}
 
-		// Inline submenus push the items after them down. A Navigation block
-		// nested in this one, as in a custom overlay, follows its own setting.
-		&.has-inline-submenus .has-child:not(.has-inline-submenus .wp-block-navigation:not(.has-inline-submenus) *) {
-			@include inline-submenu;
-			flex-wrap: wrap;
-			// Keep the label in place when an open submenu widens the item.
+		// An open inline submenu widens its item, so keep the label in place.
+		&.has-inline-submenus .has-child#{$navigation-in-own-inline-menu} {
 			justify-content: var(--navigation-layout-align, initial);
 
+			// Unlike a flyout panel (see above), an inline submenu is part of
+			// the same stack, so it follows the menu's alignment.
 			> .wp-block-navigation__submenu-container {
-				// The flyout minimum width would overflow a narrow column.
-				min-width: 0;
 				text-align: inherit;
-			}
-
-			// Space a submenu from its parent like the items around it. A margin
-			// on the first item takes no space while the submenu is closed.
-			> .wp-block-navigation__submenu-container > :first-child {
-				margin-block-start: var(--wp--style--block-gap, 2em);
-			}
-
-			// Keep room for the arrow, which overlaps the end of the toggle.
-			.wp-block-navigation__submenu-container .wp-block-navigation-submenu__toggle {
-				padding-inline-end: 0.6em + 0.25em;
-			}
-
-			// Nested submenus unfold downwards, so their arrow points down.
-			.wp-block-navigation__submenu-icon svg {
-				transform: none;
-			}
-
-			.wp-block-navigation-submenu__toggle[aria-expanded="true"] {
-				+ .wp-block-navigation__submenu-icon > svg,
-				> svg {
-					transform: rotate(180deg);
-				}
 			}
 		}
 	}
@@ -386,6 +368,94 @@ $navigation-icon-size: 24px;
 		> .wp-block-navigation__submenu-container {
 			@include show-submenu;
 		}
+	}
+}
+
+// Inline submenus unfold within the menu and push the items after them out
+// of the way, instead of floating over them. These rules come after the
+// dropdown styles above so that they win over them.
+.wp-block-navigation.has-inline-submenus .has-child#{$navigation-in-own-inline-menu} {
+	@include inline-submenu;
+	flex-wrap: wrap;
+
+	// Only an open submenu joins the flow, so a closed one takes no space.
+	> .wp-block-navigation__submenu-container {
+		position: absolute;
+	}
+
+	.wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
+		position: static;
+		// The flyout minimum width would overflow a narrow column, and would
+		// move the items after a horizontal menu's column further than needed.
+		min-width: 0;
+	}
+
+	// Space a submenu from its parent like the items around it.
+	> .wp-block-navigation__submenu-container > :first-child {
+		margin-block-start: var(--wp--style--block-gap, 2em);
+	}
+
+	// Keep room for the arrow, which overlaps the end of the toggle.
+	.wp-block-navigation__submenu-container .wp-block-navigation-submenu__toggle {
+		padding-inline-end: 0.6em + 0.25em;
+	}
+
+	// Nested submenus unfold downwards, so their arrow points down.
+	.wp-block-navigation__submenu-icon svg {
+		transform: none;
+	}
+
+	.wp-block-navigation-submenu__toggle[aria-expanded="true"] {
+		+ .wp-block-navigation__submenu-icon > svg,
+		> svg {
+			transform: rotate(180deg);
+		}
+	}
+}
+
+// In a horizontal menu, a submenu that unfolds inline becomes a column under
+// its parent item. With "Always", every column shows at once, like a site map.
+// The default overlay menu shows submenus its own way, so these rules skip it.
+$navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-overlay) *):is(.has-inline-submenus *#{$navigation-in-own-inline-menu}, .open-always)#{$navigation-in-own-horizontal-menu}";
+
+.wp-block-navigation:not(.is-vertical) {
+	// While a column is open, line the items up by their labels, so the column
+	// doesn't move the other labels down. While every submenu is closed, the
+	// items stay centred, e.g. next to a Site Logo. The low specificity lets
+	// the overlay menu win.
+	&:is(.has-inline-submenus, :has(.open-always)) :where(.wp-block-navigation__container, .wp-block-page-list):where(:has(> .open-always, > .has-child > .wp-block-navigation-submenu__toggle[aria-expanded="true"]))#{$navigation-in-own-horizontal-menu} {
+		align-items: baseline;
+	}
+
+	#{$navigation-column-item} {
+		// A grid puts the label and arrow on the first row and the column
+		// under them, and sizes the item to the widest of the two. A wrapping
+		// flex row doesn't size the item to the column reliably.
+		display: grid;
+		grid-template-columns: auto 1fr;
+		align-items: center;
+		column-gap: 0;
+
+		> .wp-block-navigation__submenu-container {
+			grid-column: 1 / -1;
+			padding-inline-end: 0;
+
+			// Line the items up with their parent's label, whatever the
+			// menu's justification.
+			> .wp-block-navigation-item {
+				justify-content: flex-start;
+
+				> .wp-block-navigation-item__content {
+					padding-inline-start: 0;
+				}
+			}
+		}
+	}
+
+	// The first level of a column starts right under its parent's label, and
+	// nested levels keep their indent.
+	:is(.wp-block-navigation__container, .wp-block-page-list) > #{$navigation-column-item} > .wp-block-navigation__submenu-container {
+		padding-inline-start: 0;
 	}
 }
 
