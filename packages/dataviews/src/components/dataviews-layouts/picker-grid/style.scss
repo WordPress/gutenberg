@@ -1,0 +1,267 @@
+@use "@wordpress/base-styles/mixins" as *;
+@use "../utils/grid-items.scss" as *;
+
+.dataviews-view-picker-grid {
+	// When grouped, the density class is on the parent Composite,
+	// and the gap is on child .dataviews-view-grid-items elements.
+	&.has-compact-density .dataviews-view-grid-items {
+		gap: var(--wpds-dimension-gap-lg);
+	}
+
+	&.has-comfortable-density .dataviews-view-grid-items {
+		gap: var(--wpds-dimension-gap-2xl);
+	}
+
+	&.has-compact-density .dataviews-view-picker-grid__card {
+		--dataviews-view-picker-grid-card-selection-outset: var(--wpds-dimension-padding-xs);
+	}
+
+	.dataviews-view-picker-grid__card {
+		// How far the selection background reaches past the card. It keeps the
+		// content in place, and leaves a gap between selected neighbors.
+		--dataviews-view-picker-grid-card-selection-outset: var(--wpds-dimension-padding-sm);
+		// Keep the selection background and the focus ring in view when
+		// keyboard navigation scrolls the card into view.
+		scroll-margin-block: calc(var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus));
+		height: 100%;
+		justify-content: flex-start;
+		position: relative;
+		isolation: isolate;
+		// Round the focus ring like the preview.
+		border-radius: var(--wpds-border-radius-md);
+
+		// Show selection as a background behind the whole card, like a
+		// selected table row. The checkbox carries the contrast.
+		&::before {
+			content: "";
+			position: absolute;
+			inset: calc(-1 * var(--dataviews-view-picker-grid-card-selection-outset));
+			z-index: -1;
+			// Concentric with the rounded corners of the preview, and square
+			// when they are: the `min()` drops the outset for a zero radius.
+			border-radius: calc(var(--wpds-border-radius-md) + min(1000 * var(--wpds-border-radius-md), var(--dataviews-view-picker-grid-card-selection-outset)));
+			// The card selects on click, so the edge of its selection
+			// background does too, and keeps doing so once deselected.
+		}
+
+		&.is-selected::before {
+			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
+			// Forced colors drop the background but draw the transparent
+			// outline as a ring, inset to leave a gap before the card's focus
+			// ring.
+			outline: var(--wpds-border-width-xs) solid transparent;
+			outline-offset: calc(-2 * var(--wpds-border-width-xs));
+		}
+
+		.dataviews-view-picker-grid__title-actions {
+			// The stack gap spaces the title from the content below it.
+			padding-top: var(--wpds-dimension-padding-sm);
+		}
+
+		.dataviews-view-picker-grid__title-field {
+			min-height: var(--wpds-dimension-size-sm); // TODO: Preserve layout when there is no ellipsis button
+			overflow: hidden;
+			align-content: center;
+			text-align: start;
+
+			&--clickable {
+				width: fit-content;
+			}
+		}
+
+
+		// Strengthen the text on the selection background, as a selected table
+		// row does, with the active pair of each foreground token. Weak text
+		// falls below 4.5:1 there. As in the table, a field whose render sets
+		// its own color keeps it.
+		&.is-selected {
+			color: var(--wpds-color-foreground-interactive-neutral-active);
+
+			.dataviews-view-picker-grid__fields .dataviews-view-picker-grid__field .dataviews-view-picker-grid__field-name {
+				color: var(--wpds-color-foreground-interactive-neutral-weak-active);
+			}
+		}
+	}
+
+	&:focus-visible {
+		// Only show one focus outline at a time. When focus is on a child element,
+		// hide the grid's own focus outline.
+		&[aria-activedescendant] {
+			outline: none;
+		}
+
+		[data-active-item="true"] {
+			@include outset-ring__focus();
+
+			// Draw the focus ring one focus width past the selection
+			// background.
+			&.is-selected {
+				outline-offset: calc(var(--dataviews-view-picker-grid-card-selection-outset) + var(--wpds-border-width-focus));
+			}
+		}
+	}
+
+	.dataviews-selection-checkbox {
+		// Always show the checkbox in picker mode.
+		top: var(--wpds-dimension-padding-sm) !important;
+
+		// The card owns selection in picker mode.
+		pointer-events: none;
+	}
+
+	.dataviews-view-picker-grid__media {
+		width: 100%;
+		aspect-ratio: 1/1;
+		min-height: 0;
+		background-color: var(--wpds-color-background-surface-neutral-strong);
+		border-radius: var(--wpds-border-radius-md);
+		// Clip the preview to the rounded corners, as the grid layout does.
+		// The selection checkbox is a sibling, so it isn't affected.
+		overflow: hidden;
+		position: relative;
+
+		// Match the placeholder of the grid layout.
+		&.dataviews-view-picker-grid__media--placeholder {
+			aspect-ratio: 3/1;
+		}
+
+		.dataviews-view-picker-grid__media-placeholder {
+			display: block;
+			width: 100%;
+			height: 100%;
+			background: var(--wpds-color-background-surface-neutral);
+		}
+
+		img {
+			object-fit: cover;
+			width: 100%;
+			height: 100%;
+		}
+
+		&::after {
+			content: "";
+			position: absolute;
+			top: 0;
+			inset-inline-start: 0;
+			width: 100%;
+			height: 100%;
+			box-shadow: inset 0 0 0 var(--wpds-border-width-xs) rgba(0, 0, 0, 0.1);
+			border-radius: var(--wpds-border-radius-md);
+			pointer-events: none;
+		}
+	}
+
+	// Keep in sync with the grid layout, which letterboxes fitted previews
+	// against the same background so each item still reads as a unit.
+	&.has-media-fit-contain .dataviews-view-picker-grid__media {
+		background-color: var(--wpds-color-background-surface-neutral);
+
+		img {
+			object-fit: contain;
+		}
+	}
+
+	.dataviews-view-picker-grid__fields {
+		position: relative;
+		font-size: 12px;
+		line-height: 16px;
+
+		// Without values, add no spacing to the bottom of the card.
+		&:not(:has(.dataviews-view-picker-grid__field-value:not(:empty))) {
+			display: none;
+		}
+
+		.dataviews-view-picker-grid__field-value:not(:empty) {
+			min-height: var(--wpds-dimension-size-sm);
+			line-height: var(--wpds-typography-line-height-sm);
+			// Top half of the slack between the row height and the line box,
+			// optically centering a single line within the row.
+			padding-top:
+				calc((
+					var(--wpds-dimension-size-sm) -
+					var(--wpds-typography-line-height-sm)
+				) / 2);
+		}
+
+		.dataviews-view-picker-grid__field {
+			min-height: var(--wpds-dimension-size-sm);
+			// Keep the label on the first line of a value that wraps.
+			align-items: flex-start;
+
+			.dataviews-view-picker-grid__field-name {
+				width: 35%;
+				// At least one row tall, with its content centred, so the label
+				// lines up with the value's first line.
+				min-height: var(--wpds-dimension-size-sm);
+				align-content: center;
+				color: var(--wpds-color-foreground-interactive-neutral-weak);
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+
+			.dataviews-view-picker-grid__field-value {
+				width: 65%;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+
+			&:not(:has(.dataviews-view-picker-grid__field-value:not(:empty))) {
+				display: none;
+			}
+		}
+	}
+
+	.dataviews-view-picker-grid__badge-fields {
+		// Without a badge to show, add no spacing to the bottom of the card.
+		&:not(:has(> .dataviews-view-picker-grid__field-value > :not(:empty))) {
+			display: none;
+		}
+
+		// Space the badges from field values below them, but not from the
+		// bottom of the card.
+		&:has(+ .dataviews-view-picker-grid__fields .dataviews-view-picker-grid__field-value:not(:empty)) {
+			padding-bottom: var(--wpds-dimension-padding-md);
+		}
+	}
+}
+
+.dataviews-view-picker-grid__field-value:empty,
+.dataviews-view-picker-grid__field:empty,
+.dataviews-view-picker-grid__badge-fields .dataviews-view-picker-grid__field-value:has(> :only-child:empty) {
+	display: none;
+}
+
+.dataviews-view-picker-grid__card .dataviews-selection-checkbox {
+	position: absolute;
+	top: -9999em;
+	inset-inline-start: var(--wpds-dimension-padding-sm);
+	// Ensure selection checkbox stays above the preview field.
+	z-index: 1;
+	// Set the checkbox apart from previews of any color, as the grid does.
+	box-shadow: 0 0 0 var(--wpds-border-width-sm) var(--wpds-color-background-surface-neutral-strong);
+
+	@media (hover: none) {
+		// Show checkboxes on devices that do not support hover.
+		top: var(--wpds-dimension-padding-sm);
+	}
+}
+
+.dataviews-view-picker-grid__card:hover .dataviews-selection-checkbox,
+.dataviews-view-picker-grid__card:focus-within .dataviews-selection-checkbox,
+.dataviews-view-picker-grid__card.is-selected .dataviews-selection-checkbox {
+	top: var(--wpds-dimension-padding-sm);
+}
+
+.dataviews-view-picker-grid__media--clickable {
+	cursor: var(--wpds-cursor-control);
+}
+
+.dataviews-view-picker-grid-group__header {
+	font-size: var(--wpds-typography-font-size-lg);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	color: var(--wpds-color-foreground-content-neutral);
+	margin: 0 0 var(--wpds-dimension-gap-sm);
+	padding: 0 48px;
+}

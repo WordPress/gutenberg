@@ -1,53 +1,27 @@
-/**
- * WordPress dependencies
- */
-import { store as coreStore } from '@wordpress/core-data';
-import type { Action } from '@wordpress/dataviews';
+import type { Field } from '@wordpress/dataviews';
 import { doAction } from '@wordpress/hooks';
-
-/**
- * Internal dependencies
- */
-import deletePost from '../actions/delete-post';
-import duplicatePattern from '../actions/duplicate-pattern';
-import duplicateTemplatePart from '../actions/duplicate-template-part';
-import exportPattern from '../actions/export-pattern';
-import resetPost from '../actions/reset-post';
-import trashPost from '../actions/trash-post';
-import permanentlyDeletePost from '../actions/permanently-delete-post';
-import renamePost from '../actions/rename-post';
-import reorderPage from '../actions/reorder-page';
-import restorePost from '../actions/restore-post';
-import type { PostType } from '../types';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
-import duplicatePost from '../actions/duplicate-post';
-import viewPostRevisions from '../actions/view-post-revisions';
-import viewPost from '../actions/view-post';
 
-export function registerEntityAction< Item >(
+/**
+ * Receives the fields of an entity, as the `getEntityFields` resolver
+ * resolves them from the server.
+ *
+ * @param kind   Entity kind.
+ * @param name   Entity name.
+ * @param fields The fields.
+ * @return Action object.
+ */
+export function receiveEntityFields< Item >(
 	kind: string,
 	name: string,
-	config: Action< Item >
+	fields: Field< Item >[]
 ) {
 	return {
-		type: 'REGISTER_ENTITY_ACTION' as const,
+		type: 'RECEIVE_ENTITY_FIELDS' as const,
 		kind,
 		name,
-		config,
-	};
-}
-
-export function unregisterEntityAction(
-	kind: string,
-	name: string,
-	actionId: string
-) {
-	return {
-		type: 'UNREGISTER_ENTITY_ACTION' as const,
-		kind,
-		name,
-		actionId,
+		fields,
 	};
 }
 
@@ -59,9 +33,18 @@ export function setIsReady( kind: string, name: string ) {
 	};
 }
 
-export const registerPostTypeActions =
+/**
+ * Fires the `core.registerPostTypeSchema` hook once for each post type.
+ *
+ * The fields and the actions of a post type come from the server, so there
+ * is nothing left to register here. The hook still fires for the code that
+ * listens to it.
+ *
+ * @param postType The post type.
+ */
+export const registerPostTypeSchema =
 	( postType: string ) =>
-	async ( { registry }: { registry: any } ) => {
+	( { registry }: { registry: any } ) => {
 		const isReady = unlock( registry.select( editorStore ) ).isEntityReady(
 			'postType',
 			postType
@@ -75,65 +58,5 @@ export const registerPostTypeActions =
 			postType
 		);
 
-		const postTypeConfig = ( await registry
-			.resolveSelect( coreStore )
-			.getPostType( postType ) ) as PostType;
-
-		const canCreate = await registry
-			.resolveSelect( coreStore )
-			.canUser( 'create', {
-				kind: 'postType',
-				name: postType,
-			} );
-		const currentTheme = await registry
-			.resolveSelect( coreStore )
-			.getCurrentTheme();
-
-		const actions = [
-			postTypeConfig.viewable ? viewPost : undefined,
-			!! postTypeConfig?.supports?.revisions
-				? viewPostRevisions
-				: undefined,
-			// @ts-ignore
-			globalThis.IS_GUTENBERG_PLUGIN
-				? ! [ 'wp_template', 'wp_block', 'wp_template_part' ].includes(
-						postTypeConfig.slug
-				  ) &&
-				  canCreate &&
-				  duplicatePost
-				: undefined,
-			postTypeConfig.slug === 'wp_template_part' &&
-			canCreate &&
-			currentTheme?.is_block_theme
-				? duplicateTemplatePart
-				: undefined,
-			canCreate && postTypeConfig.slug === 'wp_block'
-				? duplicatePattern
-				: undefined,
-			postTypeConfig.supports?.title ? renamePost : undefined,
-			postTypeConfig?.supports?.[ 'page-attributes' ]
-				? reorderPage
-				: undefined,
-			postTypeConfig.slug === 'wp_block' ? exportPattern : undefined,
-			resetPost,
-			restorePost,
-			deletePost,
-			trashPost,
-			permanentlyDeletePost,
-		];
-
-		registry.batch( () => {
-			actions.forEach( ( action ) => {
-				if ( ! action ) {
-					return;
-				}
-				unlock( registry.dispatch( editorStore ) ).registerEntityAction(
-					'postType',
-					postType,
-					action
-				);
-			} );
-		} );
-
-		doAction( 'core.registerPostTypeActions', postType );
+		doAction( 'core.registerPostTypeSchema', postType );
 	};

@@ -1,109 +1,101 @@
-/**
- * External dependencies
- */
-import type { ChangeEvent } from 'react';
-
-/**
- * WordPress dependencies
- */
 import {
-	Button,
-	Popover,
+	Button as WCButton,
+	__experimentalDropdownContentWrapper as DropdownContentWrapper,
+	Dropdown,
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 	__experimentalToggleGroupControlOptionIcon as ToggleGroupControlOptionIcon,
-	SelectControl,
-	__experimentalItemGroup as ItemGroup,
-	__experimentalItem as Item,
-	__experimentalGrid as Grid,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
 	__experimentalHeading as Heading,
-	__experimentalText as Text,
-	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { __, _x } from '@wordpress/i18n';
-import { memo, useContext, useState, useMemo } from '@wordpress/element';
-import { cog, seen, unseen } from '@wordpress/icons';
+import { memo, useContext, useMemo } from '@wordpress/element';
+import { cog } from '@wordpress/icons';
 import warning from '@wordpress/warning';
-
-/**
- * Internal dependencies
- */
+import { useInstanceId } from '@wordpress/compose';
 import {
-	SORTING_DIRECTIONS,
-	LAYOUT_GRID,
-	sortIcons,
-	sortLabels,
-} from '../../constants';
-import { VIEW_LAYOUTS, getMandatoryFields } from '../../dataviews-layouts';
-import type { SupportedLayouts } from '../../types';
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
+	Menu,
+	SelectControl,
+	Stack,
+} from '@wordpress/ui';
+import { SORTING_DIRECTIONS, sortIcons, sortLabels } from '../../constants';
+import { VIEW_LAYOUTS } from '../dataviews-layouts';
+import type { View } from '../../types';
 import DataViewsContext from '../dataviews-context';
-import { unlock } from '../../lock-unlock';
-import DensityPicker from '../../dataviews-layouts/grid/density-picker';
+import { PropertiesSection } from './properties-section';
 
-const {
-	DropdownMenuV2: DropdownMenu,
-	DropdownMenuRadioItemV2: DropdownMenuRadioItem,
-	DropdownMenuItemLabelV2: DropdownMenuItemLabel,
-} = unlock( componentsPrivateApis );
+const DATAVIEWS_CONFIG_POPOVER_PROPS = {
+	className: 'dataviews-config__popover',
+	placement: 'bottom-end',
+	offset: 9,
+} as const;
 
-interface ViewTypeMenuProps {
-	defaultLayouts?: SupportedLayouts;
-}
-
-function ViewTypeMenu( {
-	defaultLayouts = { list: {}, grid: {}, table: {} },
-}: ViewTypeMenuProps ) {
-	const { view, onChangeView } = useContext( DataViewsContext );
+export function ViewTypeMenu() {
+	const { view, onChangeView, defaultLayouts } =
+		useContext( DataViewsContext );
 	const availableLayouts = Object.keys( defaultLayouts );
 	if ( availableLayouts.length <= 1 ) {
 		return null;
 	}
 	const activeView = VIEW_LAYOUTS.find( ( v ) => view.type === v.type );
 	return (
-		<DropdownMenu
-			trigger={
-				<Button
-					size="compact"
-					icon={ activeView?.icon }
-					label={ __( 'Layout' ) }
-				/>
-			}
-		>
-			{ availableLayouts.map( ( layout ) => {
-				const config = VIEW_LAYOUTS.find( ( v ) => v.type === layout );
-				if ( ! config ) {
-					return null;
+		<Menu.Root>
+			<Menu.Trigger
+				render={
+					<WCButton
+						size="compact"
+						icon={ activeView?.icon }
+						label={ __( 'Layout' ) }
+					/>
 				}
-				return (
-					<DropdownMenuRadioItem
-						key={ layout }
-						value={ layout }
-						name="view-actions-available-view"
-						checked={ layout === view.type }
-						hideOnClick
-						onChange={ ( e: ChangeEvent< HTMLInputElement > ) => {
-							switch ( e.target.value ) {
-								case 'list':
-								case 'grid':
-								case 'table':
-									return onChangeView( {
-										...view,
-										type: e.target.value,
-										...defaultLayouts[ e.target.value ],
-									} );
-							}
-							warning( 'Invalid dataview' );
-						} }
-					>
-						<DropdownMenuItemLabel>
-							{ config.label }
-						</DropdownMenuItemLabel>
-					</DropdownMenuRadioItem>
-				);
-			} ) }
-		</DropdownMenu>
+			/>
+			<Menu.Popup>
+				<Menu.RadioGroup
+					value={ view.type }
+					onValueChange={ ( value: string ) => {
+						switch ( value ) {
+							case 'list':
+							case 'grid':
+							case 'table':
+							case 'pickerGrid':
+							case 'pickerTable':
+							case 'pickerActivity':
+							case 'activity':
+								const viewWithoutLayout = { ...view };
+								if ( 'layout' in viewWithoutLayout ) {
+									delete viewWithoutLayout.layout;
+								}
+								return onChangeView( {
+									...viewWithoutLayout,
+									type: value,
+									...defaultLayouts[ value ],
+								} as View );
+						}
+						warning( 'Invalid dataview' );
+					} }
+				>
+					{ availableLayouts.map( ( layout ) => {
+						const config = VIEW_LAYOUTS.find(
+							( v ) => v.type === layout
+						);
+						if ( ! config ) {
+							return null;
+						}
+						return (
+							<Menu.RadioItem
+								key={ layout }
+								value={ layout }
+								closeOnClick
+							>
+								<Menu.ItemLabel>
+									{ config.label }
+								</Menu.ItemLabel>
+							</Menu.RadioItem>
+						);
+					} ) }
+				</Menu.RadioGroup>
+			</Menu.Popup>
+		</Menu.Root>
 	);
 }
 
@@ -120,21 +112,34 @@ function SortFieldControl() {
 			};
 		} );
 	}, [ fields ] );
+	const selectedSortItem =
+		orderOptions.find( ( item ) => item.value === view.sort?.field ) ??
+		orderOptions[ 0 ];
+
+	if ( ! selectedSortItem ) {
+		return null;
+	}
 
 	return (
 		<SelectControl
-			__nextHasNoMarginBottom
-			__next40pxDefaultSize
 			label={ __( 'Sort by' ) }
-			value={ view.sort?.field }
-			options={ orderOptions }
-			onChange={ ( value: string ) => {
+			value={ selectedSortItem }
+			items={ orderOptions }
+			onValueChange={ ( item ) => {
+				if (
+					! item ||
+					item.value === null ||
+					item.value === selectedSortItem.value
+				) {
+					return;
+				}
 				onChangeView( {
 					...view,
 					sort: {
 						direction: view?.sort?.direction || 'desc',
-						field: value,
+						field: item.value,
 					},
+					showLevels: false,
 				} );
 			} }
 		/>
@@ -143,6 +148,14 @@ function SortFieldControl() {
 
 function SortDirectionControl() {
 	const { view, fields, onChangeView } = useContext( DataViewsContext );
+
+	const sortableFields = fields.filter(
+		( field ) => field.enableSorting !== false
+	);
+	if ( sortableFields.length === 0 ) {
+		return null;
+	}
+
 	let value = view.sort?.direction;
 	if ( ! value && view.sort?.field ) {
 		value = 'desc';
@@ -150,8 +163,6 @@ function SortDirectionControl() {
 	return (
 		<ToggleGroupControl
 			className="dataviews-view-config__sort-direction"
-			__nextHasNoMarginBottom
-			__next40pxDefaultSize
 			isBlock
 			label={ __( 'Order' ) }
 			value={ value }
@@ -169,6 +180,7 @@ function SortDirectionControl() {
 								)?.id ||
 								'',
 						},
+						showLevels: false,
 					} );
 					return;
 				}
@@ -189,13 +201,21 @@ function SortDirectionControl() {
 	);
 }
 
-const PAGE_SIZE_VALUES = [ 10, 20, 50, 100 ];
 function ItemsPerPageControl() {
-	const { view, onChangeView } = useContext( DataViewsContext );
+	const { view, config, onChangeView } = useContext( DataViewsContext );
+	const { infiniteScrollEnabled } = view;
+	if (
+		! config ||
+		! config.perPageSizes ||
+		config.perPageSizes.length < 2 ||
+		config.perPageSizes.length > 6 ||
+		infiniteScrollEnabled
+	) {
+		return null;
+	}
+
 	return (
 		<ToggleGroupControl
-			__nextHasNoMarginBottom
-			__next40pxDefaultSize
 			isBlock
 			label={ __( 'Items per page' ) }
 			value={ view.perPage || 10 }
@@ -213,7 +233,7 @@ function ItemsPerPageControl() {
 				} );
 			} }
 		>
-			{ PAGE_SIZE_VALUES.map( ( value ) => {
+			{ config.perPageSizes.map( ( value ) => {
 				return (
 					<ToggleGroupControlOption
 						key={ value }
@@ -226,158 +246,122 @@ function ItemsPerPageControl() {
 	);
 }
 
-function FieldControl() {
-	const { view, fields, onChangeView } = useContext( DataViewsContext );
-	const mandatoryFields = getMandatoryFields( view );
-	const hidableFields = fields.filter(
-		( field ) =>
-			field.enableHiding !== false &&
-			! mandatoryFields.includes( field.id )
-	);
-	const viewFields = view.fields || fields.map( ( field ) => field.id );
-	if ( ! hidableFields?.length ) {
+function ResetViewButton() {
+	const { onReset } = useContext( DataViewsContext );
+
+	// Don't render if no persistence support (onReset is undefined)
+	if ( onReset === undefined ) {
 		return null;
 	}
+
+	const isDisabled = onReset === false;
+
 	return (
-		<ItemGroup isBordered isSeparated>
-			{ hidableFields?.map( ( field ) => {
-				const isVisible = viewFields.includes( field.id );
+		<WCButton
+			variant="tertiary"
+			size="compact"
+			disabled={ isDisabled }
+			accessibleWhenDisabled
+			className="dataviews-view-config__reset-button"
+			onClick={ () => {
+				if ( typeof onReset === 'function' ) {
+					onReset();
+				}
+			} }
+		>
+			{ __( 'Reset view' ) }
+		</WCButton>
+	);
+}
+
+export function DataviewsViewConfigDropdown() {
+	const { view, onReset } = useContext( DataViewsContext );
+	const popoverId = useInstanceId(
+		_DataViewsViewConfig,
+		'dataviews-view-config-dropdown'
+	);
+	const activeLayout = VIEW_LAYOUTS.find(
+		( layout ) => layout.type === view.type
+	);
+	const isModified = typeof onReset === 'function';
+	return (
+		<Dropdown
+			expandOnMobile
+			popoverProps={ {
+				...DATAVIEWS_CONFIG_POPOVER_PROPS,
+				id: popoverId,
+			} }
+			renderToggle={ ( { onToggle, isOpen } ) => {
 				return (
-					<Item key={ field.id }>
-						<HStack expanded>
-							<span>{ field.label }</span>
-							<Button
-								size="compact"
-								onClick={ () =>
-									onChangeView( {
-										...view,
-										fields: isVisible
-											? viewFields.filter(
-													( id ) => id !== field.id
-											  )
-											: [ ...viewFields, field.id ],
-									} )
-								}
-								icon={ isVisible ? seen : unseen }
-								label={
-									isVisible
-										? __( 'Hide field' )
-										: __( 'Show field' )
-								}
-							/>
-						</HStack>
-					</Item>
+					<div className="dataviews-view-config__toggle-wrapper">
+						<WCButton
+							size="compact"
+							icon={ cog }
+							label={ _x(
+								'View options',
+								'View is used as a noun'
+							) }
+							onClick={ onToggle }
+							aria-expanded={ isOpen ? 'true' : 'false' }
+							aria-controls={ popoverId }
+						/>
+						{ isModified && (
+							<span className="dataviews-view-config__modified-indicator" />
+						) }
+					</div>
 				);
-			} ) }
-		</ItemGroup>
-	);
-}
-
-function SettingsSection( {
-	title,
-	description,
-	children,
-}: {
-	title: string;
-	description?: string;
-	children: React.ReactNode;
-} ) {
-	return (
-		<Grid columns={ 12 } className="dataviews-settings-section" gap={ 4 }>
-			<div className="dataviews-settings-section__sidebar">
-				<Heading
-					level={ 2 }
-					className="dataviews-settings-section__title"
+			} }
+			renderContent={ () => (
+				<DropdownContentWrapper
+					paddingSize="medium"
+					className="dataviews-config__popover-content-wrapper"
 				>
-					{ title }
-				</Heading>
-				{ description && (
-					<Text
-						variant="muted"
-						className="dataviews-settings-section__description"
+					<Stack
+						direction="column"
+						className="dataviews-view-config"
+						gap="xl"
 					>
-						{ description }
-					</Text>
-				) }
-			</div>
-			<Grid
-				columns={ 8 }
-				gap={ 4 }
-				className="dataviews-settings-section__content"
-			>
-				{ children }
-			</Grid>
-		</Grid>
+						<Stack
+							direction="row"
+							justify="space-between"
+							align="center"
+							className="dataviews-view-config__header"
+						>
+							<Heading
+								level={ 2 }
+								className="dataviews-settings-section__title"
+							>
+								{ __( 'Appearance' ) }
+							</Heading>
+							<ResetViewButton />
+						</Stack>
+						<Stack direction="column" gap="lg">
+							<Stack
+								direction="row"
+								gap="sm"
+								className="dataviews-view-config__sort-controls"
+							>
+								<SortFieldControl />
+								<SortDirectionControl />
+							</Stack>
+							{ !! activeLayout?.viewConfigOptions && (
+								<activeLayout.viewConfigOptions />
+							) }
+							<ItemsPerPageControl />
+							<PropertiesSection />
+						</Stack>
+					</Stack>
+				</DropdownContentWrapper>
+			) }
+		/>
 	);
 }
 
-function DataviewsViewConfigContent( {
-	density,
-	setDensity,
-}: {
-	density: number;
-	setDensity: React.Dispatch< React.SetStateAction< number > >;
-} ) {
-	const { view } = useContext( DataViewsContext );
-	return (
-		<VStack className="dataviews-view-config" spacing={ 6 }>
-			<SettingsSection title={ __( 'Appearance' ) }>
-				<HStack expanded className="is-divided-in-two">
-					<SortFieldControl />
-					<SortDirectionControl />
-				</HStack>
-				{ view.type === LAYOUT_GRID && (
-					<DensityPicker
-						density={ density }
-						setDensity={ setDensity }
-					/>
-				) }
-				<ItemsPerPageControl />
-			</SettingsSection>
-			<SettingsSection title={ __( 'Properties' ) }>
-				<FieldControl />
-			</SettingsSection>
-		</VStack>
-	);
-}
-
-function _DataViewsViewConfig( {
-	density,
-	setDensity,
-	defaultLayouts = { list: {}, grid: {}, table: {} },
-}: {
-	density: number;
-	setDensity: React.Dispatch< React.SetStateAction< number > >;
-	defaultLayouts?: SupportedLayouts;
-} ) {
-	const [ isShowingViewPopover, setIsShowingViewPopover ] =
-		useState< boolean >( false );
-
+function _DataViewsViewConfig() {
 	return (
 		<>
-			<ViewTypeMenu defaultLayouts={ defaultLayouts } />
-			<div>
-				<Button
-					size="compact"
-					icon={ cog }
-					label={ _x( 'View options', 'View is used as a noun' ) }
-					onClick={ () => setIsShowingViewPopover( true ) }
-				/>
-				{ isShowingViewPopover && (
-					<Popover
-						placement="bottom-end"
-						onClose={ () => {
-							setIsShowingViewPopover( false );
-						} }
-						focusOnMount
-					>
-						<DataviewsViewConfigContent
-							density={ density }
-							setDensity={ setDensity }
-						/>
-					</Popover>
-				) }
-			</div>
+			<ViewTypeMenu />
+			<DataviewsViewConfigDropdown />
 		</>
 	);
 }

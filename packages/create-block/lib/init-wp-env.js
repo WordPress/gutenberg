@@ -1,30 +1,22 @@
-/**
- * External dependencies
- */
-const { command } = require( 'execa' );
 const { join } = require( 'path' );
 const { writeFile } = require( 'fs' ).promises;
-
-/**
- * Internal dependencies
- */
 const { info } = require( './log' );
+const runNpm = require( './run-npm' );
 
-module.exports = async ( { slug } ) => {
-	const cwd = join( process.cwd(), slug );
-
+module.exports = async ( { rootDirectory } ) => {
 	info( '' );
 	info(
 		'Installing `@wordpress/env` package. It might take a couple of minutes...'
 	);
-	await command( 'npm install @wordpress/env --save-dev', {
-		cwd,
-	} );
+	await runNpm(
+		[ 'install', '@wordpress/env', '--save-dev' ],
+		rootDirectory
+	);
 
 	info( '' );
 	info( 'Configuring `@wordpress/env`...' );
 	await writeFile(
-		join( cwd, '.wp-env.json' ),
+		join( rootDirectory, '.wp-env.json' ),
 		JSON.stringify(
 			{
 				core: 'WordPress/WordPress',

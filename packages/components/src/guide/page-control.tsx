@@ -1,11 +1,4 @@
-/**
- * WordPress dependencies
- */
 import { __, sprintf } from '@wordpress/i18n';
-
-/**
- * Internal dependencies
- */
 import Button from '../button';
 import { PageControlIcon } from './icons';
 import type { PageControlProps } from './types';
@@ -27,10 +20,11 @@ export default function PageControl( {
 					aria-current={ page === currentPage ? 'step' : undefined }
 				>
 					<Button
+						size="small"
 						key={ page }
 						icon={ <PageControlIcon /> }
 						aria-label={ sprintf(
-							/* translators: 1: current page number 2: total number of pages */
+							/* translators: 1: current page number. 2: total number of pages. */
 							__( 'Page %1$d of %2$d' ),
 							page + 1,
 							numberOfPages

@@ -1,19 +1,14 @@
-/**
- * External dependencies
- */
-import { signal, type Signal } from '@preact/signals';
-
-/**
- * Internal dependencies
- */
+import { batch, signal, type Signal } from '@preact/signals';
 import {
 	createProxy,
 	getProxyFromObject,
 	getNamespaceFromProxy,
 	shouldProxy,
+	getObjectFromProxy,
 } from './registry';
 import { PropSignal } from './signals';
 import { setNamespace, resetNamespace } from '../namespaces';
+import { isPlainObject, isReservedKey } from '../utils';
 
 /**
  * Set of built-in symbols.
@@ -32,6 +27,17 @@ const proxyToProps: WeakMap<
 	object,
 	Map< string | symbol, PropSignal >
 > = new WeakMap();
+
+/**
+ *  Checks whether a {@link PropSignal | `PropSignal`} instance exists for the
+ *  given property in the passed proxy.
+ *
+ * @param proxy Proxy of a state object or array.
+ * @param key   The property key.
+ * @return `true` when it exists; false otherwise.
+ */
+export const hasPropSignal = ( proxy: object, key: string ) =>
+	proxyToProps.has( proxy ) && proxyToProps.get( proxy )!.has( key );
 
 /**
  * Returns the {@link PropSignal | `PropSignal`} instance associated with the
@@ -85,6 +91,8 @@ const objToIterable = new WeakMap< object, Signal< number > >();
  */
 let peeking = false;
 
+export const PENDING_GETTER = Symbol( 'PENDING_GETTER' );
+
 /**
  * Handlers for reactive objects and arrays in the state.
  */
@@ -98,7 +106,8 @@ const stateHandlers: ProxyHandler< object > = {
 		 */
 		if (
 			peeking ||
-			( ! target.hasOwnProperty( key ) && key in target ) ||
+			( ! Object.prototype.hasOwnProperty.call( target, key ) &&
+				key in target ) ||
 			( typeof key === 'symbol' && wellKnownSymbols.has( key ) )
 		) {
 			return Reflect.get( target, key, receiver );
@@ -108,6 +117,10 @@ const stateHandlers: ProxyHandler< object > = {
 		const desc = Object.getOwnPropertyDescriptor( target, key );
 		const prop = getPropSignal( receiver, key, desc );
 		const result = prop.getComputed().value;
+
+		if ( result === PENDING_GETTER ) {
+			throw PENDING_GETTER;
+		}
 
 		/*
 		 * Check if the property is a synchronous function. If it is, set the
@@ -152,7 +165,7 @@ const stateHandlers: ProxyHandler< object > = {
 		const result = Reflect.defineProperty( target, key, desc );
 
 		if ( result ) {
-			const receiver = getProxyFromObject( target );
+			const receiver = getProxyFromObject( target )!;
 			const prop = getPropSignal( receiver, key );
 			const { get, value } = desc;
 			if ( get ) {
@@ -189,7 +202,7 @@ const stateHandlers: ProxyHandler< object > = {
 		const result = Reflect.deleteProperty( target, key );
 
 		if ( result ) {
-			const prop = getPropSignal( getProxyFromObject( target ), key );
+			const prop = getPropSignal( getProxyFromObject( target )!, key );
 			prop.setValue( undefined );
 
 			if ( objToIterable.has( target ) ) {
@@ -228,7 +241,9 @@ const stateHandlers: ProxyHandler< object > = {
 export const proxifyState = < T extends object >(
 	namespace: string,
 	obj: T
-): T => createProxy( namespace, obj, stateHandlers ) as T;
+): T => {
+	return createProxy( namespace, obj, stateHandlers ) as T;
+};
 
 /**
  * Reads the value of the specified property without subscribing to it.
@@ -248,3 +263,128 @@ export const peek = < T extends object, K extends keyof T >(
 		peeking = false;
 	}
 };
+
+/**
+ * Internal recursive implementation for {@link deepMerge | `deepMerge`}.
+ *
+ * @param target   The target object.
+ * @param source   The source object containing new values and props.
+ * @param override Whether existing props should be overwritten or not (`true`
+ *                 by default).
+ */
+const deepMergeRecursive = (
+	target: any,
+	source: any,
+	override: boolean = true
+) => {
+	// If target is not a plain object and the source is, we don't need to merge
+	// them because the source will be used as the new value of the target.
+	if ( ! ( isPlainObject( target ) && isPlainObject( source ) ) ) {
+		return;
+	}
+
+	let hasNewKeys = false;
+
+	for ( const key in source ) {
+		// Assigning `__proto__` would replace the prototype of `target`.
+		if ( isReservedKey( key ) ) {
+			continue;
+		}
+
+		const isNew = ! ( key in target );
+		hasNewKeys = hasNewKeys || isNew;
+
+		const desc = Object.getOwnPropertyDescriptor( source, key )!;
+		const proxy = getProxyFromObject( target );
+		const propSignal =
+			!! proxy &&
+			hasPropSignal( proxy, key ) &&
+			getPropSignal( proxy, key );
+
+		// Handle getters and setters
+		if (
+			typeof desc.get === 'function' ||
+			typeof desc.set === 'function'
+		) {
+			if ( override || isNew ) {
+				// Because we are setting a getter or setter, we need to use
+				// Object.defineProperty to define the property on the target object.
+				Object.defineProperty( target, key, {
+					...desc,
+					configurable: true,
+					enumerable: true,
+				} );
+				// Update the getter in the property signal if it exists
+				if ( desc.get && propSignal ) {
+					propSignal.setPendingGetter( desc.get );
+				}
+			}
+
+			// Handle nested objects
+		} else if ( isPlainObject( source[ key ] ) ) {
+			const targetValue = Object.getOwnPropertyDescriptor(
+				target,
+				key
+			)?.value;
+			if ( isNew || ( override && ! isPlainObject( targetValue ) ) ) {
+				// Create a new object if the property is new or needs to be overridden
+				target[ key ] = {};
+				if ( propSignal ) {
+					// Create a new proxified state for the nested object
+					const ns = getNamespaceFromProxy( proxy );
+					propSignal.setValue(
+						proxifyState( ns, target[ key ] as Object )
+					);
+				}
+				deepMergeRecursive( target[ key ], source[ key ], override );
+			}
+			// Both target and source are plain objects, merge them recursively
+			else if ( isPlainObject( targetValue ) ) {
+				deepMergeRecursive( target[ key ], source[ key ], override );
+			}
+
+			// Handle primitive values and non-plain objects
+		} else if ( override || isNew ) {
+			Object.defineProperty( target, key, desc );
+			if ( propSignal ) {
+				const { value } = desc;
+				const ns = getNamespaceFromProxy( proxy );
+				// Proxify the value if necessary before setting it in the signal
+				propSignal.setValue(
+					shouldProxy( value ) ? proxifyState( ns, value ) : value
+				);
+			}
+		}
+	}
+
+	if ( hasNewKeys && objToIterable.has( target ) ) {
+		objToIterable.get( target )!.value++;
+	}
+};
+
+/**
+ * Recursively updates prop values inside the passed `target` and nested plain
+ * objects, using the values present in `source`. References to plain objects
+ * are kept, only updating props containing primitives or arrays. Arrays are
+ * replaced instead of merged or concatenated.
+ *
+ * If the `override` parameter is set to `false`, then all values in `target`
+ * are preserved, and only new properties from `source` are added.
+ *
+ * @param target   The target object.
+ * @param source   The source object containing new values and props.
+ * @param override Whether existing props should be overwritten or not (`true`
+ *                 by default).
+ */
+export const deepMerge = (
+	target: any,
+	source: any,
+	override: boolean = true
+) =>
+	batch( () =>
+		deepMergeRecursive(
+			getObjectFromProxy( target ) || target,
+			source,
+			override
+		)
+	);

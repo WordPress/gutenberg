@@ -1,9 +1,12 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Keep styles on block transforms', () => {
+	// The presets picked below are the active theme's, and not every spec that
+	// switches theme switches back.
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
 	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
 	} );
@@ -14,21 +17,33 @@ test.describe( 'Keep styles on block transforms', () => {
 	} ) => {
 		await editor.openDocumentSettingsSidebar();
 		await editor.canvas
-			.locator( 'role=button[name="Add default block"i]' )
+			.locator( 'role=document[name="Add default block"i]' )
 			.click();
 		await page.keyboard.type( '## Heading' );
-		await page.click( 'role=button[name="Color Text styles"i]' );
-		await page.click( 'role=option[name="Color: Luminous vivid orange"i]' );
 
-		await page.click( 'role=button[name="Heading"i]' );
-		await page.click( 'role=menuitem[name="Paragraph"i]' );
+		// Text color now lives in the Typography panel.
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.locator( '.components-tools-panel' )
+			.filter( {
+				has: page.getByRole( 'heading', { name: 'Typography' } ),
+			} )
+			.getByRole( 'button', { name: 'Color', exact: true } )
+			.click();
+		await page.getByRole( 'option', { name: 'Orange' } ).click();
+
+		await page
+			.getByRole( 'toolbar', { name: 'Block tools' } )
+			.getByRole( 'button', { name: 'Heading 2' } )
+			.click();
+		await page.getByRole( 'menuitem', { name: 'Paragraph' } ).click();
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{
 				name: 'core/paragraph',
 				attributes: {
 					content: 'Heading',
-					textColor: 'luminous-vivid-orange',
+					textColor: 'orange',
 				},
 			},
 		] );
@@ -41,7 +56,7 @@ test.describe( 'Keep styles on block transforms', () => {
 	} ) => {
 		await editor.openDocumentSettingsSidebar();
 		await editor.canvas
-			.locator( 'role=button[name="Add default block"i]' )
+			.locator( 'role=document[name="Add default block"i]' )
 			.click();
 		await page.keyboard.type( 'Line 1 to be made large' );
 		await page.keyboard.press( 'Enter' );
@@ -50,9 +65,17 @@ test.describe( 'Keep styles on block transforms', () => {
 		await page.keyboard.type( 'Line 3 to be made large' );
 		await pageUtils.pressKeys( 'shift+ArrowUp' );
 		await pageUtils.pressKeys( 'shift+ArrowUp' );
-		await page.click( 'role=radio[name="Large"i]' );
-		await page.click( 'role=button[name="Multiple blocks selected"i]' );
-		await page.click( 'role=menuitem[name="Heading"i]' );
+		// The active theme defines more than five sizes, so the picker
+		// renders a select rather than a toggle group.
+		await page
+			.getByRole( 'group', { name: 'Font size' } )
+			.getByRole( 'combobox', { name: 'Font size' } )
+			.click();
+		await page.getByRole( 'option', { name: /^Large/ } ).click();
+		await page
+			.getByRole( 'button', { name: 'Multiple blocks selected' } )
+			.click();
+		await page.getByRole( 'menuitem', { name: 'Heading' } ).click();
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{
@@ -76,13 +99,19 @@ test.describe( 'Keep styles on block transforms', () => {
 	} ) => {
 		await editor.openDocumentSettingsSidebar();
 		await editor.canvas
-			.locator( 'role=button[name="Add default block"i]' )
+			.locator( 'role=document[name="Add default block"i]' )
 			.click();
 		await page.keyboard.type( 'Line 1 to be made large' );
-		await page.click( 'role=radio[name="Large"i]' );
+		// The active theme defines more than five sizes, so the picker
+		// renders a select rather than a toggle group.
+		await page
+			.getByRole( 'group', { name: 'Font size' } )
+			.getByRole( 'combobox', { name: 'Font size' } )
+			.click();
+		await page.getByRole( 'option', { name: /^Large/ } ).click();
 		await editor.showBlockToolbar();
-		await page.click( 'role=button[name="Paragraph"i]' );
-		await page.click( 'role=menuitem[name="Group"i]' );
+		await page.getByRole( 'button', { name: 'Paragraph' } ).click();
+		await page.getByRole( 'menuitem', { name: 'Group' } ).click();
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{

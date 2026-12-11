@@ -1,34 +1,21 @@
-/**
- * External dependencies
- */
-const { command } = require( 'execa' );
-const { join } = require( 'path' );
-
-/**
- * Internal dependencies
- */
 const { info } = require( './log' );
+const runNpm = require( './run-npm' );
 
-module.exports = async ( { slug } ) => {
-	const cwd = join( process.cwd(), slug );
-
+module.exports = async ( { rootDirectory } ) => {
 	info( '' );
 	info(
 		'Installing `@wordpress/scripts` package. It might take a couple of minutes...'
 	);
-	await command( 'npm install @wordpress/scripts@27 --save-dev', {
-		cwd,
-	} );
+	await runNpm(
+		[ 'install', '@wordpress/scripts', '--save-dev' ],
+		rootDirectory
+	);
 
 	info( '' );
 	info( 'Formatting JavaScript files.' );
-	await command( 'npm run format', {
-		cwd,
-	} );
+	await runNpm( [ 'run', 'format' ], rootDirectory );
 
 	info( '' );
-	info( 'Compiling block.' );
-	await command( 'npm run build', {
-		cwd,
-	} );
+	info( 'Compiling block and generating blocks manifest.' );
+	await runNpm( [ 'run', 'build' ], rootDirectory );
 };

@@ -1,14 +1,7 @@
-/**
- * External dependencies
- */
 const path = require( 'path' );
 const webpack = require( 'webpack' );
 const json2php = require( 'json2php' );
 const { createHash } = webpack.util;
-
-/**
- * Internal dependencies
- */
 const {
 	defaultRequestToExternal,
 	defaultRequestToExternalModule,
@@ -19,6 +12,13 @@ const { RawSource } = webpack.sources;
 const { AsyncDependenciesBlock } = webpack;
 
 const defaultExternalizedReportFileName = 'externalized-dependencies.json';
+
+/**
+ * Lazily instantiated shared PHP printer.
+ *
+ * @type {undefined | ( ( data: unknown ) => string )}
+ */
+let phpPrinter;
 
 class DependencyExtractionWebpackPlugin {
 	constructor( options ) {
@@ -56,6 +56,48 @@ class DependencyExtractionWebpackPlugin {
 	}
 
 	/**
+	 * Map a request to the external that the plugin externalizes it to.
+	 *
+	 * @param {string} request Requested module.
+	 * @return {string|string[]|undefined} The external, or `undefined` when the
+	 *   plugin does not externalize the request.
+	 * @throws {Error} When the request can't be used, like a WordPress script in a script module.
+	 */
+	mapRequestToExternal( request ) {
+		let externalRequest;
+
+		// Handle via options.requestToExternal(Module)  first.
+		if ( this.useModules ) {
+			if ( typeof this.options.requestToExternalModule === 'function' ) {
+				externalRequest =
+					this.options.requestToExternalModule( request );
+
+				// requestToExternalModule allows a boolean shorthand
+				if ( externalRequest === false ) {
+					externalRequest = undefined;
+				}
+				if ( externalRequest === true ) {
+					externalRequest = request;
+				}
+			}
+		} else if ( typeof this.options.requestToExternal === 'function' ) {
+			externalRequest = this.options.requestToExternal( request );
+		}
+
+		// Cascade to default if unhandled and enabled.
+		if (
+			typeof externalRequest === 'undefined' &&
+			this.options.useDefaults
+		) {
+			externalRequest = this.useModules
+				? defaultRequestToExternalModule( request )
+				: defaultRequestToExternal( request );
+		}
+
+		return externalRequest;
+	}
+
+	/**
 	 * @param {webpack.ExternalItemFunctionData}                             data
 	 * @param { ( err?: null | Error, result?: string | string[] ) => void } callback
 	 */
@@ -63,35 +105,7 @@ class DependencyExtractionWebpackPlugin {
 		let externalRequest;
 
 		try {
-			// Handle via options.requestToExternal(Module)  first.
-			if ( this.useModules ) {
-				if (
-					typeof this.options.requestToExternalModule === 'function'
-				) {
-					externalRequest =
-						this.options.requestToExternalModule( request );
-
-					// requestToExternalModule allows a boolean shorthand
-					if ( externalRequest === false ) {
-						externalRequest = undefined;
-					}
-					if ( externalRequest === true ) {
-						externalRequest = request;
-					}
-				}
-			} else if ( typeof this.options.requestToExternal === 'function' ) {
-				externalRequest = this.options.requestToExternal( request );
-			}
-
-			// Cascade to default if unhandled and enabled.
-			if (
-				typeof externalRequest === 'undefined' &&
-				this.options.useDefaults
-			) {
-				externalRequest = this.useModules
-					? defaultRequestToExternalModule( request )
-					: defaultRequestToExternal( request );
-			}
+			externalRequest = this.mapRequestToExternal( request );
 		} catch ( err ) {
 			return callback( err );
 		}
@@ -103,6 +117,63 @@ class DependencyExtractionWebpackPlugin {
 		}
 
 		return callback();
+	}
+
+	/**
+	 * Keep each `import()` of an externalized request in a module apart from
+	 * the module's static imports of the same request.
+	 *
+	 * Webpack externalizes the dependencies of one module that share a
+	 * resource identifier together, with the kind of the first one, so a
+	 * static import and an `import()` of one request would get one kind.
+	 * Giving the `import()` its own resource identifier makes webpack
+	 * externalize it on its own, with the dynamic kind. The dependency keeps
+	 * that identifier when a rebuild reuses the module from the memory cache.
+	 *
+	 * A `webpackMode: "weak"` `import()` stays with the static imports: on its
+	 * own, it would point to an external that no chunk loads, so it would
+	 * always reject. Grouped, it comes first, so the group, the file's static
+	 * imports of the request included, gets the dynamic kind.
+	 *
+	 * @param {webpack.Module} module Module whose dependencies webpack is about to resolve.
+	 */
+	separateDynamicImports( module ) {
+		const blocks = [ module ];
+		while ( blocks.length ) {
+			const block = blocks.pop();
+			blocks.push( ...block.blocks );
+
+			for ( const dependency of block.dependencies ) {
+				// Webpack types the dependency of an `import()` of a string as
+				// `import()`, or as `import() eager` in eager mode, where the
+				// module holds it instead of an async block.
+				if (
+					! [ 'import()', 'import() eager' ].includes(
+						dependency.type
+					) ||
+					! this.isExternalized( dependency.request )
+				) {
+					continue;
+				}
+
+				const resourceIdentifier = dependency.getResourceIdentifier();
+				dependency.getResourceIdentifier = () =>
+					`${ resourceIdentifier }|import()`;
+			}
+		}
+	}
+
+	/**
+	 * @param {string} request Requested module.
+	 * @return {boolean} Whether the plugin externalizes the request.
+	 */
+	isExternalized( request ) {
+		try {
+			return Boolean( this.mapRequestToExternal( request ) );
+		} catch {
+			// Webpack reports the error when it resolves the request.
+			return false;
+		}
 	}
 
 	/**
@@ -136,12 +207,18 @@ class DependencyExtractionWebpackPlugin {
 	 */
 	stringify( asset ) {
 		if ( this.options.outputFormat === 'php' ) {
-			return `<?php return ${ json2php(
+			if ( ! phpPrinter ) {
+				phpPrinter = json2php.make( {
+					linebreak: '\n',
+					indent: '\t',
+				} );
+			}
+			return `<?php return ${ phpPrinter(
 				JSON.parse( JSON.stringify( asset ) )
 			) };\n`;
 		}
 
-		return JSON.stringify( asset );
+		return JSON.stringify( asset, null, '\t' );
 	}
 
 	/** @type {webpack.WebpackPluginInstance['apply']} */
@@ -150,10 +227,15 @@ class DependencyExtractionWebpackPlugin {
 
 		/**
 		 * Offload externalization work to the ExternalsPlugin.
+		 *
+		 * Script modules use the `module-import` type, so a static `import`
+		 * declaration of an external stays static and an `import()` of it stays
+		 * dynamic (see `separateDynamicImports` for a file that has both).
+		 *
 		 * @type {webpack.ExternalsPlugin}
 		 */
 		this.externalsPlugin = new webpack.ExternalsPlugin(
-			this.useModules ? 'import' : 'window',
+			this.useModules ? 'module-import' : 'window',
 			this.externalizeWpDeps.bind( this )
 		);
 
@@ -162,6 +244,23 @@ class DependencyExtractionWebpackPlugin {
 		compiler.hooks.thisCompilation.tap(
 			this.constructor.name,
 			( compilation ) => {
+				if ( this.useModules ) {
+					// Runs after webpack parses a module and before it resolves
+					// the module's dependencies.
+					compilation.hooks.succeedModule.tap(
+						this.constructor.name,
+						( module ) => this.separateDynamicImports( module )
+					);
+				}
+
+				compilation.hooks.processAssets.tap(
+					{
+						name: this.constructor.name,
+						stage: compiler.webpack.Compilation
+							.PROCESS_ASSETS_STAGE_OPTIMIZE_COMPATIBILITY,
+					},
+					() => this.checkForMagicComments( compilation )
+				);
 				compilation.hooks.processAssets.tap(
 					{
 						name: this.constructor.name,
@@ -172,6 +271,60 @@ class DependencyExtractionWebpackPlugin {
 				);
 			}
 		);
+	}
+
+	/**
+	 * Check for magic comments before minification, so minification doesn't have to preserve them.
+	 * @param {webpack.Compilation} compilation
+	 */
+	checkForMagicComments( compilation ) {
+		// Accumulate all entrypoint chunks, some of them shared
+		const entrypointChunks = new Set();
+		for ( const entrypoint of compilation.entrypoints.values() ) {
+			for ( const chunk of entrypoint.chunks ) {
+				entrypointChunks.add( chunk );
+			}
+		}
+
+		// Process each entrypoint chunk independently
+		for ( const chunk of entrypointChunks ) {
+			const chunkFiles = Array.from( chunk.files );
+
+			const jsExtensionRegExp = this.useModules ? /\.m?js$/i : /\.js$/i;
+
+			const chunkJSFile = chunkFiles.find( ( f ) =>
+				jsExtensionRegExp.test( f )
+			);
+			if ( ! chunkJSFile ) {
+				// There's no JS file in this chunk, no work for us. Typically a `style.css` from cache group.
+				continue;
+			}
+
+			// Prepare to look for magic comments, in order to decide whether
+			// `wp-polyfill` is needed.
+			const processContentsForMagicComments = ( content ) => {
+				const magicComments = [];
+
+				if ( content.includes( '/* wp:polyfill */' ) ) {
+					magicComments.push( 'wp-polyfill' );
+				}
+
+				return magicComments;
+			};
+
+			// Go through the assets to process the sources.
+			// This allows us to look for magic comments.
+			chunkFiles.sort().forEach( ( filename ) => {
+				const asset = compilation.getAsset( filename );
+				const content = asset.source.buffer();
+
+				const wpMagicComments =
+					processContentsForMagicComments( content );
+				compilation.updateAsset( filename, ( v ) => v, {
+					wpMagicComments,
+				} );
+			} );
+		}
 	}
 
 	/** @param {webpack.Compilation} compilation */
@@ -201,19 +354,47 @@ class DependencyExtractionWebpackPlugin {
 
 		const combinedAssetsData = {};
 
+		const jsExtensionRegExp = this.useModules ? /\.m?js$/i : /\.js$/i;
+
 		// Accumulate all entrypoint chunks, some of them shared
 		const entrypointChunks = new Set();
+
+		/**
+		 * Track the files of each entrypoint's JS-less chunks, typically styles
+		 * extracted by a `style.css` cache group. Those chunks don't get an
+		 * asset file of their own, but their content must contribute to the
+		 * version hash of the entrypoint's entry chunk so that style-only
+		 * changes still produce a new version.
+		 *
+		 * @type {Map<webpack.Chunk, Set<string>>}
+		 */
+		const styleFilesByEntryChunk = new Map();
 		for ( const entrypoint of compilation.entrypoints.values() ) {
+			const entryChunk = entrypoint.getEntrypointChunk();
 			for ( const chunk of entrypoint.chunks ) {
 				entrypointChunks.add( chunk );
+
+				if (
+					chunk === entryChunk ||
+					Array.from( chunk.files ).some( ( f ) =>
+						jsExtensionRegExp.test( f )
+					)
+				) {
+					continue;
+				}
+
+				const styleFiles =
+					styleFilesByEntryChunk.get( entryChunk ) ?? new Set();
+				for ( const file of chunk.files ) {
+					styleFiles.add( file );
+				}
+				styleFilesByEntryChunk.set( entryChunk, styleFiles );
 			}
 		}
 
 		// Process each entrypoint chunk independently
 		for ( const chunk of entrypointChunks ) {
 			const chunkFiles = Array.from( chunk.files );
-
-			const jsExtensionRegExp = this.useModules ? /\.m?js$/i : /\.js$/i;
 
 			const chunkJSFile = chunkFiles.find( ( f ) =>
 				jsExtensionRegExp.test( f )
@@ -234,12 +415,17 @@ class DependencyExtractionWebpackPlugin {
 
 			/**
 			 * @param {webpack.Module} m
+			 * @param {boolean}        [fromAsyncChunk] Module was found in an
+			 *                                          async chunk of the entry.
 			 */
-			const processModule = ( m ) => {
+			const processModule = ( m, fromAsyncChunk ) => {
 				const { userRequest } = m;
 				if ( this.externalizedDeps.has( userRequest ) ) {
 					if ( this.useModules ) {
+						// Externals in an async chunk are reached via a dynamic
+						// import by definition.
 						const isStatic =
+							! fromAsyncChunk &&
 							DependencyExtractionWebpackPlugin.hasStaticDependencyPathToRoot(
 								compilation,
 								m
@@ -256,20 +442,53 @@ class DependencyExtractionWebpackPlugin {
 				}
 			};
 
-			// Search for externalized modules in all chunks.
-			for ( const chunkModule of compilation.chunkGraph.getChunkModulesIterable(
-				chunk
-			) ) {
-				processModule( chunkModule );
-				// Loop through submodules of ConcatenatedModule.
-				if ( chunkModule.modules ) {
-					for ( const concatModule of chunkModule.modules ) {
-						processModule( concatModule );
+			/**
+			 * @param {webpack.Chunk} searchChunk
+			 * @param {boolean}       [fromAsyncChunk]
+			 */
+			const processChunkModules = ( searchChunk, fromAsyncChunk ) => {
+				for ( const chunkModule of compilation.chunkGraph.getChunkModulesIterable(
+					searchChunk
+				) ) {
+					processModule( chunkModule, fromAsyncChunk );
+					// Loop through submodules of ConcatenatedModule.
+					if ( chunkModule.modules ) {
+						for ( const concatModule of chunkModule.modules ) {
+							processModule( concatModule, fromAsyncChunk );
+						}
 					}
+				}
+			};
+
+			processChunkModules( chunk );
+
+			/*
+			 * Also search the entry's async chunks: webpack can code-split a
+			 * dynamically imported external into its own chunk.
+			 */
+			for ( const group of chunk.groupsIterable ) {
+				if (
+					typeof group.getEntrypointChunk !== 'function' ||
+					group.getEntrypointChunk() !== chunk
+				) {
+					continue;
+				}
+				const seenGroups = new Set();
+				const groupQueue = [ ...group.getChildren() ];
+				while ( groupQueue.length ) {
+					const childGroup = groupQueue.pop();
+					if ( seenGroups.has( childGroup ) ) {
+						continue;
+					}
+					seenGroups.add( childGroup );
+					for ( const asyncChunk of childGroup.chunks ) {
+						processChunkModules( asyncChunk, true );
+					}
+					groupQueue.push( ...childGroup.getChildren() );
 				}
 			}
 
-			// Go through the assets and hash the sources. We can't just use
+			// Prepare to hash the sources. We can't just use
 			// `chunk.contentHash` because that's not updated when
 			// assets are minified. In practice the hash is updated by
 			// `RealContentHashPlugin` after minification, but it only modifies
@@ -278,12 +497,45 @@ class DependencyExtractionWebpackPlugin {
 			const { hashFunction, hashDigest, hashDigestLength } =
 				compilation.outputOptions;
 
-			const contentHash = chunkFiles
-				.sort()
-				.reduce( ( hash, filename ) => {
-					const asset = compilation.getAsset( filename );
-					return hash.update( asset.source.buffer() );
-				}, createHash( hashFunction ) )
+			const hashBuilder = createHash( hashFunction );
+
+			const processContentsForHash = ( content ) => {
+				hashBuilder.update( content );
+			};
+
+			// Prepare to look for magic comments, in order to decide whether
+			// `wp-polyfill` is needed.
+			const handleMagicComments = ( info ) => {
+				if ( ! info ) {
+					return;
+				}
+				if ( info.includes( 'wp-polyfill' ) ) {
+					chunkStaticDeps.add( 'wp-polyfill' );
+				}
+			};
+
+			// Include the files of the entrypoint's JS-less sibling chunks,
+			// typically extracted styles, in the version hash so that
+			// style-only changes still produce a new version.
+			const filesToHash = [
+				...new Set( [
+					...chunkFiles,
+					...( styleFilesByEntryChunk.get( chunk ) ?? [] ),
+				] ),
+			];
+
+			// Go through the assets to process the sources.
+			// This allows us to generate hashes, as well as look for magic comments.
+			filesToHash.sort().forEach( ( filename ) => {
+				const asset = compilation.getAsset( filename );
+				const content = asset.source.buffer();
+
+				processContentsForHash( content );
+				handleMagicComments( asset.info.wpMagicComments );
+			} );
+
+			// Finalise hash.
+			const contentHash = hashBuilder
 				.digest( hashDigest )
 				.slice( 0, hashDigestLength );
 
@@ -292,6 +544,8 @@ class DependencyExtractionWebpackPlugin {
 					// Sort these so we can produce a stable, stringified representation.
 					...Array.from( chunkStaticDeps ).sort(),
 					...Array.from( chunkDynamicDeps )
+						// A static occurrence of a script module wins.
+						.filter( ( id ) => ! chunkStaticDeps.has( id ) )
 						.sort()
 						.map( ( id ) => ( { id, import: 'dynamic' } ) ),
 				],
@@ -300,6 +554,16 @@ class DependencyExtractionWebpackPlugin {
 
 			if ( this.useModules ) {
 				assetData.type = 'module';
+			}
+
+			if ( compilation.options?.optimization?.runtimeChunk !== false ) {
+				// Sets the script handle for the shared runtime file so WordPress registers it only once when using the asset file.
+				assetData.handle =
+					compilation.name +
+					'-' +
+					chunkJSFile
+						.replace( /\\/g, '/' )
+						.replace( jsExtensionRegExp, '' );
 			}
 
 			if ( combineAssets ) {
@@ -349,6 +613,9 @@ class DependencyExtractionWebpackPlugin {
 		}
 	}
 
+	static #staticDepsCurrent = new WeakSet();
+	static #staticDepsCache = new WeakMap();
+
 	/**
 	 * Can we trace a line of static dependencies from an entry to a module
 	 *
@@ -358,6 +625,20 @@ class DependencyExtractionWebpackPlugin {
 	 * @return {boolean} True if there is a static import path to the root
 	 */
 	static hasStaticDependencyPathToRoot( compilation, block ) {
+		if ( DependencyExtractionWebpackPlugin.#staticDepsCache.has( block ) ) {
+			return DependencyExtractionWebpackPlugin.#staticDepsCache.get(
+				block
+			);
+		}
+
+		if (
+			DependencyExtractionWebpackPlugin.#staticDepsCurrent.has( block )
+		) {
+			return false;
+		}
+
+		DependencyExtractionWebpackPlugin.#staticDepsCurrent.add( block );
+
 		const incomingConnections = [
 			...compilation.moduleGraph.getIncomingConnections( block ),
 		].filter(
@@ -371,6 +652,13 @@ class DependencyExtractionWebpackPlugin {
 		// If we don't have non-entry, non-library incoming connections,
 		// we've reached a root of
 		if ( ! incomingConnections.length ) {
+			DependencyExtractionWebpackPlugin.#staticDepsCache.set(
+				block,
+				true
+			);
+			DependencyExtractionWebpackPlugin.#staticDepsCurrent.delete(
+				block
+			);
 			return true;
 		}
 
@@ -389,16 +677,28 @@ class DependencyExtractionWebpackPlugin {
 
 		// All the dependencies were Async, the module was reached via a dynamic import
 		if ( ! staticDependentModules.length ) {
+			DependencyExtractionWebpackPlugin.#staticDepsCache.set(
+				block,
+				false
+			);
+			DependencyExtractionWebpackPlugin.#staticDepsCurrent.delete(
+				block
+			);
 			return false;
 		}
 
 		// Continue to explore any static dependencies
-		return staticDependentModules.some( ( parentStaticDependentModule ) =>
-			DependencyExtractionWebpackPlugin.hasStaticDependencyPathToRoot(
-				compilation,
-				parentStaticDependentModule
-			)
+		const result = staticDependentModules.some(
+			( parentStaticDependentModule ) =>
+				DependencyExtractionWebpackPlugin.hasStaticDependencyPathToRoot(
+					compilation,
+					parentStaticDependentModule
+				)
 		);
+
+		DependencyExtractionWebpackPlugin.#staticDepsCache.set( block, result );
+		DependencyExtractionWebpackPlugin.#staticDepsCurrent.delete( block );
+		return result;
 	}
 }
 
