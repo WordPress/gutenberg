@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-	replayPickedValues,
+	getEditsFromPickedValues,
 	withPickedValue,
 	type PickedValues,
 } from '../picked-values';
@@ -137,7 +137,7 @@ describe( 'withPickedValue', () => {
 	} );
 } );
 
-describe( 'replayPickedValues', () => {
+describe( 'getEditsFromPickedValues', () => {
 	const pick = ( ...fields: Array< [ any, unknown ] > ) => {
 		const pickedValues: PickedValues = new Map();
 		fields.forEach( ( [ field, value ] ) =>
@@ -150,19 +150,19 @@ describe( 'replayPickedValues', () => {
 	};
 
 	it( 'returns no edits when nothing was picked', () => {
-		expect( replayPickedValues( new Map(), { status: 'draft' } ) ).toEqual(
-			{}
-		);
+		expect(
+			getEditsFromPickedValues( new Map(), { status: 'draft' } )
+		).toEqual( {} );
 	} );
 
 	it( 'computes the edits of a pick against each post', () => {
 		const pickedValues = pick( [ statusField, 'draft' ] );
 
 		expect(
-			replayPickedValues( pickedValues, { status: 'future' } )
+			getEditsFromPickedValues( pickedValues, { status: 'future' } )
 		).toEqual( { status: 'draft', date: null } );
 		expect(
-			replayPickedValues( pickedValues, { status: 'publish' } )
+			getEditsFromPickedValues( pickedValues, { status: 'publish' } )
 		).toEqual( { status: 'draft' } );
 	} );
 
@@ -173,7 +173,7 @@ describe( 'replayPickedValues', () => {
 		);
 
 		expect(
-			replayPickedValues( pickedValues, { status: 'future' } )
+			getEditsFromPickedValues( pickedValues, { status: 'future' } )
 		).toEqual( { status: 'draft', date: '2030-05-01T09:30:00' } );
 	} );
 
@@ -186,7 +186,7 @@ describe( 'replayPickedValues', () => {
 
 		expect( [ ...pickedValues.keys() ] ).toEqual( [ 'date', 'status' ] );
 		expect(
-			replayPickedValues( pickedValues, { status: 'publish' } )
+			getEditsFromPickedValues( pickedValues, { status: 'publish' } )
 		).toEqual( { status: 'private', date: '2030-05-01T09:30:00' } );
 	} );
 } );
@@ -230,7 +230,7 @@ describe( 'a bulk edit compared to editing each post alone', () => {
 				} ),
 			};
 		}
-		return replayPickedValues( pickedValues, post );
+		return getEditsFromPickedValues( pickedValues, post );
 	};
 
 	const scheduled = { status: 'future', date: '2099-01-01T10:00:00' };
