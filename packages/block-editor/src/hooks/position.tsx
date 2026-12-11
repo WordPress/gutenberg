@@ -4,6 +4,7 @@ import { getBlockSupport, hasBlockSupport } from '@wordpress/blocks';
 import type { BlockType } from '@wordpress/blocks';
 import {
 	BoxControl,
+	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalUseCustomUnits as useCustomUnits,
 } from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
@@ -542,6 +543,19 @@ export function PositionPanelPure( {
 		? options.find( ( option ) => option.value === value ) || DEFAULT_OPTION
 		: DEFAULT_OPTION;
 
+	const offset = getPositionSides( {
+		...style?.position,
+		...stateStyle?.position,
+	} );
+	// A viewport state goes back to the default viewport's offset. Otherwise
+	// reset to a `top` of `0px`, as the block needs one to keep sticking.
+	const resetOffset = getPositionSides(
+		isViewportState &&
+			VALID_POSITION_TYPES.includes( style?.position?.type )
+			? style?.position
+			: { top: '0px' }
+	);
+
 	const onChangeOffset = ( next: PositionStyle ) => {
 		if ( ! isViewportState ) {
 			setAttributes( {
@@ -593,20 +607,32 @@ export function PositionPanelPure( {
 						);
 					} }
 				/>
-				{ value === STICKY_OPTION.value && (
-					<BoxControl
-						label={ __( 'Sticky offset' ) }
-						values={ getPositionSides( {
-							...style?.position,
-							...stateStyle?.position,
-						} ) }
-						// Without a `top` value the block would stop sticking.
-						resetValues={ getPositionSides(
-							isViewportState ? style?.position : { top: '0px' }
-						) }
-						onChange={ onChangeOffset }
-						units={ units }
-					/>
+				{ VALID_POSITION_TYPES.includes( value ) && (
+					<ToolsPanelItem
+						label={ __( 'Position offset' ) }
+						hasValue={ () =>
+							POSITION_SIDES.some(
+								( side ) =>
+									offset[ side ] !== resetOffset[ side ]
+							)
+						}
+						onDeselect={ () => onChangeOffset( resetOffset ) }
+					>
+						<BoxControl
+							label={ __( 'Position offset' ) }
+							values={ offset }
+							onChange={ onChangeOffset }
+							units={ units }
+							allowReset={ false }
+							// The left and right offsets of a sticky block only
+							// apply when scrolling horizontally.
+							sides={
+								value === STICKY_OPTION.value
+									? [ 'top', 'bottom' ]
+									: undefined
+							}
+						/>
+					</ToolsPanelItem>
 				) }
 			</Stack>
 		</InspectorControls>
