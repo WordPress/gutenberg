@@ -80,6 +80,12 @@ jobs:
         needs: route
         if: ${{ needs.route.outputs.reviewers != '[]' }}
         runs-on: 'ubuntu-slim'
+        # The environment only allows app key to be used by workflows in trunk.
+        environment:
+            name: Review Routing
+            # Without `deployment: false`, each run would add a deployment to
+            # the environment's history.
+            deployment: false
         permissions: {}
         timeout-minutes: 5
         steps:
