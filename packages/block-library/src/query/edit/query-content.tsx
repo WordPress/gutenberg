@@ -121,15 +121,10 @@ export default function QueryContent( {
 		) {
 			newQuery.excludeCurrent = null;
 		}
-		// Same for the "Links to this post" filter, which also needs a singular
-		// template.
-		if (
-			! shouldExcludeCurrentPost &&
-			query.linksToCurrent !== undefined &&
-			query.linksToCurrent !== null
-		) {
-			newQuery.linksToCurrent = null;
-		}
+		// The "Links to this post" filter is never cleared here. The editor can't
+		// always tell that a template is singular (a theme's `singular.html`,
+		// for one), and clearing it there would silently drop the setting. On
+		// the front end it has no effect outside singular views anyway.
 		if ( !! Object.keys( newQuery ).length ) {
 			__unstableMarkNextChangeAsNotPersistent();
 			updateQuery( newQuery );
@@ -137,7 +132,6 @@ export default function QueryContent( {
 	}, [
 		query.perPage,
 		query.excludeCurrent,
-		query.linksToCurrent,
 		inherit,
 		postsPerPage,
 		shouldExcludeCurrentPost,

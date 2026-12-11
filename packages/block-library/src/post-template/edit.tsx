@@ -223,9 +223,10 @@ export default function PostTemplateEdit( {
 			}
 
 			// Preview the "Links to this post" filter when editing a post. In a
-			// template there's no current post, so show the unfiltered query.
-			if ( linksToCurrent && postId ) {
-				query.backlinks_to = postId;
+			// template there's no current post, so `0` keeps the query
+			// unfiltered while still asking for stand-in titles for untitled posts.
+			if ( linksToCurrent ) {
+				query.backlinks_to = postId || 0;
 			}
 
 			/*

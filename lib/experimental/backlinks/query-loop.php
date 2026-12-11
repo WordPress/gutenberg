@@ -107,9 +107,9 @@ add_action( 'rest_api_init', 'gutenberg_backlinks_register_rest_param' );
  */
 function gutenberg_backlinks_rest_collection_params( $params ) {
 	$params['backlinks_to'] = array(
-		'description' => __( 'Limit results to posts that link to this post ID.', 'gutenberg' ),
+		'description' => __( 'Limit results to posts that link to this post ID. 0 previews a "Links to this post" loop in a template, where there is no current post, without narrowing it.', 'gutenberg' ),
 		'type'        => 'integer',
-		'minimum'     => 1,
+		'minimum'     => 0,
 	);
 	return $params;
 }
@@ -122,7 +122,15 @@ function gutenberg_backlinks_rest_collection_params( $params ) {
  * @return array
  */
 function gutenberg_backlinks_rest_query( $args, $request ) {
-	if ( empty( $request['backlinks_to'] ) ) {
+	if ( ! isset( $request['backlinks_to'] ) ) {
+		return $args;
+	}
+
+	// The editor's Post Title block shows `title.rendered`, so untitled posts
+	// get the same stand-in title in the editor preview as on the front end.
+	add_filter( 'the_title', 'gutenberg_backlinks_untitled_fallback', 10, 2 );
+
+	if ( ! $request['backlinks_to'] ) {
 		return $args;
 	}
 	return Gutenberg_Backlinks_Prototype_Index::narrow_query_to_sources( $args, (int) $request['backlinks_to'] );

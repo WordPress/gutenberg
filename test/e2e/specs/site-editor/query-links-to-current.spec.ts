@@ -20,22 +20,26 @@ test.describe( 'Query Loop: Links to this post', () => {
 		target = await requestUtils.createPost( {
 			title: 'Backlinks target',
 			status: 'publish',
+			date_gmt: new Date().toISOString(),
 		} );
 		const linkTo = ( text: string ) =>
 			`<!-- wp:paragraph --><p>First sentence. I keep returning to <a href="${ target.link }">${ text }</a> every week. Last sentence.</p><!-- /wp:paragraph -->`;
 		linking = await requestUtils.createPost( {
 			title: 'A linking essay',
 			status: 'publish',
+			date_gmt: new Date().toISOString(),
 			content: linkTo( 'the target post' ),
 		} );
 		await requestUtils.createPost( {
 			title: 'A linking draft',
 			status: 'draft',
+			date_gmt: new Date().toISOString(),
 			content: linkTo( 'the draft link' ),
 		} );
 		unrelated = await requestUtils.createPost( {
 			title: 'An unrelated post',
 			status: 'publish',
+			date_gmt: new Date().toISOString(),
 			content:
 				'<!-- wp:paragraph --><p>No links.</p><!-- /wp:paragraph -->',
 		} );

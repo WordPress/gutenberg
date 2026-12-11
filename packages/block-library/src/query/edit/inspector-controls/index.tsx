@@ -218,9 +218,10 @@ export default function QueryInspectorControls(
 	const showExcludeCurrentControl =
 		shouldExcludeCurrentPost &&
 		isControlAllowed( allowedControls, 'excludeCurrent' );
-	// Uses the same "singular template" condition as "Exclude current".
+	// Unlike "Exclude current", the post types needn't match: posts can link
+	// to a page. Stays visible while it's on, so it can always be turned off.
 	const showLinksToCurrentControl =
-		shouldExcludeCurrentPost &&
+		( ( isSingular && ! inherit ) || !! linksToCurrent ) &&
 		isControlAllowed( allowedControls, 'linksToCurrent' );
 	const postTypeSingularName = useSelect(
 		( select ) =>
@@ -581,12 +582,8 @@ export default function QueryInspectorControls(
 						>
 							<ToggleControl
 								label={ __( 'Only posts that link here' ) }
-								help={ sprintf(
-									/* translators: %s: the post type singular name */
-									__(
-										'Show only published posts that link to the current %s. Shows nothing when none do. While editing a template, the preview shows recent posts.'
-									),
-									postTypeSingularName!
+								help={ __(
+									'Show only published posts that link to the post or page being viewed. Shows nothing when none do. While editing a template, the preview shows recent posts.'
 								) }
 								checked={ !! linksToCurrent }
 								onChange={ ( value ) => {

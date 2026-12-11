@@ -259,6 +259,39 @@ class Gutenberg_Backlinks_Prototype_Index_Test extends WP_UnitTestCase {
 		$this->assertSame( '', get_the_title( $note ) );
 	}
 
+	/**
+	 * Starts each test with a fresh REST server.
+	 *
+	 * The backlinks REST filters are added on `rest_api_init`, and the test
+	 * framework removes filters between tests, so a server left over from an
+	 * earlier test would no longer narrow the collection.
+	 */
+	public function tear_down() {
+		$GLOBALS['wp_rest_server'] = null;
+		parent::tear_down();
+	}
+
+	public function test_rest_preview_gives_untitled_posts_a_stand_in_title() {
+		$note = $this->linking_post(
+			array(
+				'post_title'   => '',
+				'post_content' => '<!-- wp:paragraph --><p>Short note about <a href="' . get_permalink( self::$target_id ) . '">the target</a>.</p><!-- /wp:paragraph -->',
+			)
+		);
+
+		foreach ( array( self::$target_id, 0 ) as $backlinks_to ) {
+			$request = new WP_REST_Request( 'GET', '/wp/v2/posts' );
+			$request->set_param( 'backlinks_to', $backlinks_to );
+			$titles = wp_list_pluck( wp_list_pluck( rest_get_server()->dispatch( $request )->get_data(), 'title', 'id' ), 'rendered' );
+			remove_filter( 'the_title', 'gutenberg_backlinks_untitled_fallback', 10 );
+			$this->assertSame( 'Short note about the target.', $titles[ $note ], "backlinks_to={$backlinks_to}" );
+		}
+
+		// Without the parameter, the REST API leaves the title empty.
+		$titles = wp_list_pluck( wp_list_pluck( rest_get_server()->dispatch( new WP_REST_Request( 'GET', '/wp/v2/posts' ) )->get_data(), 'title', 'id' ), 'rendered' );
+		$this->assertSame( '', $titles[ $note ] );
+	}
+
 	public function test_rest_backlinks_to_parameter_narrows_the_collection() {
 		$source = self::factory()->post->create(
 			array(
