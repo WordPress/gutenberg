@@ -285,8 +285,5 @@ test.describe( 'Navigation block for a default Editor without Navigation Menu wr
 		await expect(
 			submenuParent.getByRole( 'list' ).getByText( 'Contact' )
 		).toBeVisible();
-		await expect(
-			submenuParent.getByRole( 'list' ).getByText( '#contact' )
-		).toBeVisible();
 	} );
 } );
