@@ -177,7 +177,9 @@ function BlockPopoverInbetween( {
 						// (shift+click, drag-handle hover).
 						const buttonSize = 24;
 						const popoverSize = Math.min( buttonSize, gapHeight );
-						top = gapTop + Math.max( 0, gapHeight - popoverSize ) / 2;
+						top =
+							gapTop +
+							Math.max( 0, gapHeight - popoverSize ) / 2;
 						left = left + Math.max( 0, width - popoverSize ) / 2;
 						width = popoverSize;
 						height = popoverSize;
