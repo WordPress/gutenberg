@@ -50,6 +50,13 @@ export const MEDIA_EDITOR_NOTICES_CONTEXT = 'media-editor';
 
 type PendingMetadataEdits = Record< string, unknown > | undefined;
 
+/**
+ * Where a save puts the edited image. `copy` creates a new attachment (core's
+ * `/edit`); `replace` keeps this attachment and swaps its file, as the classic
+ * Edit Media screen does.
+ */
+export type MediaEditorSaveMode = 'copy' | 'replace';
+
 export interface MediaEditorSaveResult {
 	id: number;
 	url?: string;
@@ -66,12 +73,18 @@ interface UseSaveMediaEditorArgs {
 	isImage: boolean;
 	media?: Media | null;
 	onSaved?: ( result: MediaEditorSaveResult ) => void;
+	/** @default 'copy' */
+	saveMode?: MediaEditorSaveMode;
 	/**
-	 * When another attachment has replaced the edited one (today, the original
-	 * via "Restore original image"), the save targets the replacement:
-	 * - with no fresh crop, the block is repointed at the replacement and any
-	 *   changed details are saved there (no `/edit`);
-	 * - with a fresh crop, `/edit` runs against the replacement's id and url.
+	 * When another image has replaced the edited one via "Restore original",
+	 * the save targets the replacement. In `copy` mode that is the edit root,
+	 * another attachment:
+	 * - with no fresh crop, the block is repointed at it and any changed
+	 *   details are saved there (no `/edit`);
+	 * - with a fresh crop, `/edit` runs against its id and url.
+	 * In `replace` mode it is this attachment's backed-up original file:
+	 * - with no fresh crop, its bytes are sent back as the attachment's file;
+	 * - with a fresh crop, `/edit` crops from it.
 	 */
 	replacementSource?: {
 		id: number;
@@ -112,7 +125,8 @@ function getCropModifiers( session: MediaEditorSession ): Modifier[] {
 
 function getMetadataEdits(
 	pendingEdits: PendingMetadataEdits,
-	media?: Media | null
+	media: Media | null | undefined,
+	saveMode: MediaEditorSaveMode
 ): Record< string, unknown > {
 	const metadataEdits: Record< string, unknown > = {};
 	for ( const key of METADATA_EDIT_KEYS ) {
@@ -120,14 +134,51 @@ function getMetadataEdits(
 			metadataEdits[ key ] = pendingEdits[ key ];
 		}
 	}
-	// The `/edit` endpoint creates a new attachment for the crop and doesn't
+	// In copy mode `/edit` creates a new attachment for the crop and doesn't
 	// inherit `post_parent` from the source (unlike title/caption/etc.), so
 	// carry the existing value across when the user hasn't explicitly edited
 	// it. Use a defined-check so an explicit `0` (unattached) is preserved.
-	if ( ! ( 'post' in metadataEdits ) && media?.post !== undefined ) {
+	// In replace mode the attachment keeps its own.
+	if (
+		saveMode === 'copy' &&
+		! ( 'post' in metadataEdits ) &&
+		media?.post !== undefined
+	) {
 		metadataEdits.post = media.post;
 	}
 	return metadataEdits;
+}
+
+/**
+ * Sends a file's bytes back as the attachment's own file, the in-place
+ * equivalent of "Restore original": the same raw-body request as creating an
+ * attachment, on the item route.
+ *
+ * @param id  The attachment to replace the file of.
+ * @param url URL of the file to send back, the backed-up original.
+ * @return The updated attachment, in the edit context.
+ */
+async function replaceAttachmentFile(
+	id: number,
+	url: string
+): Promise< Media > {
+	const response = await window.fetch( url, { cache: 'no-store' } );
+	if ( ! response.ok ) {
+		throw new Error( __( 'The original image could not be loaded.' ) );
+	}
+	const blob = await response.blob();
+	const filename = new URL( url, window.location.href ).pathname
+		.split( '/' )
+		.pop();
+	return ( await apiFetch( {
+		path: `/wp/v2/media/${ id }`,
+		method: 'PUT',
+		body: blob,
+		headers: {
+			'Content-Type': blob.type,
+			'Content-Disposition': `attachment; filename=${ filename }`,
+		},
+	} ) ) as Media;
 }
 
 export function useSaveMediaEditor( {
@@ -136,6 +187,7 @@ export function useSaveMediaEditor( {
 	isImage,
 	media,
 	onSaved,
+	saveMode = 'copy',
 	replacementSource,
 }: UseSaveMediaEditorArgs ): UseSaveMediaEditorReturn {
 	const registry = useRegistry();
@@ -180,7 +232,8 @@ export function useSaveMediaEditor( {
 					) as PendingMetadataEdits;
 				const metadataEdits = getMetadataEdits(
 					pendingEdits,
-					targetMedia
+					targetMedia,
+					saveMode
 				);
 
 				saved = ( await apiFetch( {
@@ -189,6 +242,11 @@ export function useSaveMediaEditor( {
 					data: {
 						src: targetUrl,
 						modifiers,
+						// Core's default; left out so copy requests are
+						// unchanged.
+						...( saveMode === 'replace'
+							? { mode: 'replace' }
+							: {} ),
 						...metadataEdits,
 					},
 				} ) ) as Media;
@@ -201,6 +259,44 @@ export function useSaveMediaEditor( {
 						undefined,
 						true
 					);
+					// The request carried the pending details, whichever
+					// attachment it saved them to.
+					clearEntityRecordEdits(
+						'postType',
+						'attachment',
+						targetId
+					);
+				}
+			} else if ( replacementSource && saveMode === 'replace' ) {
+				// Restoring the backed-up original with no crop: send its
+				// bytes back as this attachment's file, then save any changed
+				// details separately, since a raw body carries no fields.
+				saved = await replaceAttachmentFile(
+					targetId,
+					replacementSource.url ?? ''
+				);
+				receiveEntityRecords(
+					'postType',
+					'attachment',
+					saved,
+					undefined,
+					true
+				);
+				if (
+					registry
+						.select( coreStore )
+						.hasEditsForEntityRecord(
+							'postType',
+							'attachment',
+							targetId
+						)
+				) {
+					saved = ( await saveEditedEntityRecord(
+						'postType',
+						'attachment',
+						targetId,
+						{ throwOnError: true }
+					) ) as Media | undefined;
 				}
 			} else if (
 				replacementSource &&
@@ -225,10 +321,6 @@ export function useSaveMediaEditor( {
 			}
 
 			const next = ( saved ?? targetMedia ) as Media | null;
-
-			if ( next && next.id !== targetId ) {
-				clearEntityRecordEdits( 'postType', 'attachment', targetId );
-			}
 
 			if ( next && next.id ) {
 				if ( next.id === id ) {
@@ -279,6 +371,7 @@ export function useSaveMediaEditor( {
 		removeAllNotices,
 		replacementSource,
 		saveEditedEntityRecord,
+		saveMode,
 		session,
 	] );
 

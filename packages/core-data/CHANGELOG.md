@@ -6,6 +6,7 @@
 
 -   Add `is_block_theme` to the `Theme` entity type. The REST API already returns it ([#88080](https://github.com/WordPress/gutenberg/pull/88080)).
 -   `useEntityRecord`: Make the `recordId` argument optional for keyless entities, such as `root/site` ([#88262](https://github.com/WordPress/gutenberg/pull/88262)).
+-   Add the root-level `backup_original` field to the `Attachment` entity type: the original full-size image that the first in-place edit backed up (`source_url`, `width`, `height`), or `null`; exposed in the `edit` context by the Gutenberg media editor experiment.
 
 ### Bug Fixes
 

@@ -212,6 +212,20 @@ declare module './base-entity-records' {
 			 */
 			edit_root: ContextualField< number, 'edit', C >;
 			/**
+			 * The original full-size image that the first in-place edit backed
+			 * up, or null when there is none or the attachment is serving it
+			 * again.
+			 */
+			backup_original: ContextualField<
+				{
+					source_url: string;
+					width: number;
+					height: number;
+				} | null,
+				'edit',
+				C
+			>;
+			/**
 			 * URL to the original attachment file.
 			 */
 			source_url: string;
