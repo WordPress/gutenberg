@@ -102,9 +102,11 @@ function gutenberg_block_bindings_forget_rendered_inner_blocks( $block_content, 
 	global $gutenberg_block_bindings_rendering_inner_blocks;
 	foreach ( (array) $gutenberg_block_bindings_rendering_inner_blocks as $index => $rendering ) {
 		if ( $rendering['bound_block'] === $instance ) {
-			foreach ( $rendering['own_inner_blocks'] as $property => $own_value ) {
-				$instance->$property = $own_value;
-			}
+			$own                     = $rendering['own_inner_blocks'];
+			$instance->parsed_block  = array_merge( $instance->parsed_block, $own['parsed_block'] );
+			$instance->inner_blocks  = $own['inner_blocks'];
+			$instance->inner_content = $own['inner_content'];
+			$instance->inner_html    = $own['inner_html'];
 			$gutenberg_block_bindings_rendering_inner_blocks = array_slice( $gutenberg_block_bindings_rendering_inner_blocks, 0, $index );
 			break;
 		}
@@ -246,7 +248,7 @@ function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $s
 	}
 
 	$own_inner_blocks = array(
-		'parsed_block'  => $block_instance->parsed_block,
+		'parsed_block'  => array_intersect_key( $block_instance->parsed_block, array_flip( array( 'innerBlocks', 'innerContent', 'innerHTML' ) ) ),
 		'inner_blocks'  => $block_instance->inner_blocks,
 		'inner_content' => $block_instance->inner_content,
 		'inner_html'    => $block_instance->inner_html,
