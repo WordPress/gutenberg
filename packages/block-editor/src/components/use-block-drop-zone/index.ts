@@ -27,7 +27,6 @@ import type {
 	BlockDropZoneConfig,
 	BlockListOrientation,
 	DropTargetBlockData,
-	DropTargetBlockType,
 	DropTargetPosition,
 	DropTargetPositionOptions,
 	DropTargetSide,
@@ -223,37 +222,6 @@ export function getDropTargetPosition(
 }
 
 /**
- * Check if the dragged blocks can be dropped on the target.
- * @param getBlockType
- * @param allowedBlocks
- * @param draggedBlockNames
- * @return Whether the dragged blocks can be dropped on the target.
- */
-export function isDropTargetValid(
-	getBlockType: ( name: string ) => DropTargetBlockType | null | undefined,
-	allowedBlocks: Array< { name: string } | string > | null | undefined,
-	draggedBlockNames: string[]
-): boolean {
-	// At root level allowedBlocks is undefined, and only blocks that don't
-	// need a parent are allowed.
-	if ( ! allowedBlocks ) {
-		return draggedBlockNames.every(
-			( name ) => ! getBlockType( name )?.parent?.length
-		);
-	}
-
-	// Elsewhere allowedBlocks comes from `canInsertBlockType`, which already
-	// checks each block's `parent` and `ancestor`.
-	// A string entry has no `name`, so it never matches.
-	const allowedBlockNames = (
-		allowedBlocks as Array< { name?: string } >
-	 ).map( ( { name } ) => name );
-	return draggedBlockNames.every( ( name ) =>
-		allowedBlockNames.includes( name )
-	);
-}
-
-/**
  * Checks if the given element is an insertion point.
  *
  * @param targetToCheck - The element to check.
@@ -301,16 +269,16 @@ export default function useBlockDropZone( {
 		operation: 'insert',
 	} );
 
-	const { getBlockType, getBlockVariations, getGroupingBlockName } =
+	const { getBlockVariations, getGroupingBlockName } =
 		useSelect( blocksStore );
 	const {
 		canInsertBlockType,
+		canInsertBlocks,
 		getBlockListSettings,
 		getBlocks,
 		getBlockIndex,
 		getDraggedBlockClientIds,
 		getBlockNamesByClientId,
-		getAllowedBlocks,
 		isDragging,
 		isGroupable,
 		isZoomOut,
@@ -360,25 +328,20 @@ export default function useBlockDropZone( {
 					return;
 				}
 
-				const allowedBlocks = getAllowedBlocks( targetRootClientId );
-
-				const draggedBlockNames = getBlockNamesByClientId(
-					draggedBlockClientIds
-				);
-				const isBlockDroppingAllowed = isDropTargetValid(
-					getBlockType,
-					allowedBlocks,
-					draggedBlockNames
+				// Ask the same selector the move does, so the indicator only
+				// shows where the drop works.
+				const isBlockDroppingAllowed = canInsertBlocks(
+					draggedBlockClientIds,
+					targetRootClientId
 				);
 
 				// The before/after operations insert into the parent block
 				// list, not the target's own.
 				const isParentDropTargetValid =
 					!! dropZoneElement &&
-					isDropTargetValid(
-						getBlockType,
-						getAllowedBlocks( parentBlockClientId ),
-						draggedBlockNames
+					canInsertBlocks(
+						draggedBlockClientIds,
+						parentBlockClientId
 					);
 
 				if ( ! isBlockDroppingAllowed && ! isParentDropTargetValid ) {
@@ -482,6 +445,9 @@ export default function useBlockDropZone( {
 
 				if ( operation === 'group' ) {
 					const targetBlock = blocks[ targetIndex ];
+					const draggedBlockNames = getBlockNamesByClientId(
+						draggedBlockClientIds
+					);
 					const areAllImages = [
 						targetBlock.name,
 						...draggedBlockNames,
@@ -549,9 +515,8 @@ export default function useBlockDropZone( {
 				getDraggedBlockClientIds,
 				targetRootClientId,
 				getBlockParents,
-				getAllowedBlocks,
+				canInsertBlocks,
 				getBlockNamesByClientId,
-				getBlockType,
 				dropZoneElement,
 				parentBlockClientId,
 				getSectionRootClientId,

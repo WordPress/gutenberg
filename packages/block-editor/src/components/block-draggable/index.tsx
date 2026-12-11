@@ -7,7 +7,6 @@ import BlockDraggableChip from './draggable-chip';
 import useScrollWhenDragging from './use-scroll-when-dragging';
 import { store as blockEditorStore } from '../../store';
 import { useBlockElement } from '../block-list/use-block-props/use-block-refs';
-import { isDropTargetValid } from '../use-block-drop-zone';
 import type { BlockDraggableProps } from './types';
 
 const BlockDraggable = ( {
@@ -21,13 +20,7 @@ const BlockDraggable = ( {
 	fadeWhenDisabled = false,
 	dragComponent,
 }: BlockDraggableProps ) => {
-	const {
-		srcRootClientId,
-		isDraggable,
-		icon,
-		visibleInserter,
-		getBlockType,
-	} = useSelect(
+	const { srcRootClientId, isDraggable, icon, visibleInserter } = useSelect(
 		( select ) => {
 			const {
 				canMoveBlocks,
@@ -51,7 +44,6 @@ const BlockDraggable = ( {
 				isDraggable: canMoveBlocks( clientIds ),
 				icon: variation?.icon || _getBlockType( blockName )?.icon,
 				visibleInserter: isBlockInsertionPointVisible(),
-				getBlockType: _getBlockType,
 			};
 		},
 		[ clientIds ]
@@ -61,7 +53,7 @@ const BlockDraggable = ( {
 	const [ startScrolling, scrollOnDragOver, stopScrolling ] =
 		useScrollWhenDragging();
 
-	const { getAllowedBlocks, getBlockNamesByClientId, getBlockRootClientId } =
+	const { canInsertBlocks, getAllowedBlocks, getBlockRootClientId } =
 		useSelect( blockEditorStore );
 
 	const { startDraggingBlocks, stopDraggingBlocks } =
@@ -99,7 +91,6 @@ const BlockDraggable = ( {
 			) {
 				return;
 			}
-			const draggedBlockNames = getBlockNamesByClientId( clientIds );
 			// The block wrapper carries its client ID.
 			const targetClientId = ( ( event as Event ).target as Element )
 				.closest( '[data-block]' )!
@@ -111,16 +102,11 @@ const BlockDraggable = ( {
 			 * it isn't a container block, in which case we check
 			 * its parent's validity instead.
 			 */
-			let allowedBlocks = getAllowedBlocks( targetClientId );
-			if ( allowedBlocks?.length === 0 ) {
-				allowedBlocks = getAllowedBlocks(
-					getBlockRootClientId( targetClientId )
-				);
-			}
-			const dropTargetValid = isDropTargetValid(
-				getBlockType,
-				allowedBlocks,
-				draggedBlockNames
+			const dropTargetValid = canInsertBlocks(
+				clientIds,
+				getAllowedBlocks( targetClientId )?.length === 0
+					? getBlockRootClientId( targetClientId )
+					: targetClientId
 			);
 
 			/*
@@ -150,10 +136,9 @@ const BlockDraggable = ( {
 		clientIds,
 		editorRoot,
 		fadeWhenDisabled,
+		canInsertBlocks,
 		getAllowedBlocks,
-		getBlockNamesByClientId,
 		getBlockRootClientId,
-		getBlockType,
 		visibleInserter,
 	] );
 

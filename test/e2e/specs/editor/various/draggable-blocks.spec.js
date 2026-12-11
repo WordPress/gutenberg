@@ -531,7 +531,7 @@ test.describe( 'Draggable block (@firefox, @webkit)', () => {
 		await editor.showBlockToolbar();
 
 		const dragHandle = page
-			.getByRole( 'toolbar', { name: 'Block tools' } )
+			.getByRole( 'toolbar', { name: 'Block tools', exact: true } )
 			.getByRole( 'button', { name: 'Drag', exact: true } );
 		await dragHandle.hover();
 		await page.mouse.down();
@@ -572,6 +572,70 @@ test.describe( 'Draggable block (@firefox, @webkit)', () => {
 							{ attributes: { label: 'Alpha' } },
 						],
 					},
+				],
+			},
+		] );
+	} );
+
+	test( 'shows no drop indicator outside a block’s ancestor', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Top' },
+		} );
+		// The toolbar covers the block above the selected one.
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Middle' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/query',
+			innerBlocks: [
+				{ name: 'core/post-template' },
+				{ name: 'core/query-pagination' },
+			],
+		} );
+		await editor.selectBlocks(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Pagination',
+				exact: true,
+			} )
+		);
+		await editor.showBlockToolbar();
+
+		const dragHandle = page
+			.getByRole( 'toolbar', { name: 'Block tools', exact: true } )
+			.getByRole( 'button', { name: 'Drag', exact: true } );
+		await dragHandle.hover();
+		await page.mouse.down();
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
+
+		// Pagination needs a Query ancestor, so it can't go to the top level.
+		const topBox = await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph', exact: true } )
+			.first()
+			.boundingBox();
+		await dragTo( page, topBox.x + 20, topBox.y + 1 );
+
+		await expect( page.locator( 'body' ) ).toContainClass(
+			'block-draggable-invalid-drag-token'
+		);
+		await expect(
+			page.locator( 'data-testid=block-list-insertion-point-indicator' )
+		).toBeHidden();
+
+		await page.mouse.up();
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph' },
+			{ name: 'core/paragraph' },
+			{
+				name: 'core/query',
+				innerBlocks: [
+					{ name: 'core/post-template' },
+					{ name: 'core/query-pagination' },
 				],
 			},
 		] );

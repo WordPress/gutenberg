@@ -79,10 +79,3 @@ export interface BlockDropZoneConfig {
 	onBlocksDrop?: OnBlocksDrop;
 	isDisabled?: boolean;
 }
-
-/**
- * A block type, as far as checking its allowed parent goes.
- */
-export interface DropTargetBlockType {
-	parent?: string[];
-}
