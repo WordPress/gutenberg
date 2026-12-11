@@ -1298,7 +1298,7 @@ export interface TypographyProps {
 	 *
 	 * (default) false
 	 */
-	direction: boolean;
+	direction?: boolean;
 }
 
 /**

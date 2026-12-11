@@ -120,15 +120,12 @@ const transforms = {
 		...[ 'core/paragraph', 'core/heading' ].map( ( block ) => ( {
 			type: 'block',
 			blocks: [ block ],
-			transform: (
-				_attributes: ListAttributes,
-				childBlocks: Block[]
-			) => {
+			transform: ( attributes: ListAttributes, childBlocks: Block[] ) => {
 				return getListContentFlat( childBlocks ).map(
 					( { content, direction } ) =>
 						createBlock( block, {
 							content,
-							direction,
+							direction: direction ?? attributes.direction,
 						} )
 				);
 			},

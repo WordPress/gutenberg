@@ -9,6 +9,7 @@ export interface ListAttributes extends StyledBlockAttributes {
 	reversed?: boolean;
 	placeholder?: string;
 	anchor?: string;
+	direction?: string;
 }
 
 export interface OrderedListSettingsProps {

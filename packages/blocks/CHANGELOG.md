@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `direction` to the `TypographyProps` block supports type ([#86510](https://github.com/WordPress/gutenberg/pull/86510)).
+
 ### Deprecations
 
 -   Stabilise the `__experimentalLabel` block type property as `label`. `__experimentalLabel` keeps working but is deprecated ([#75417](https://github.com/WordPress/gutenberg/pull/75417)).

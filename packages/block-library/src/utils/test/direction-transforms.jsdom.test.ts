@@ -60,4 +60,20 @@ describe( 'direction across transforms', () => {
 			paragraphs.map( ( block ) => block.attributes.direction )
 		).toEqual( [ 'rtl', undefined ] );
 	} );
+
+	it( 'keeps the list direction on paragraphs from items without one', () => {
+		const paragraphs = switchToBlockType(
+			createBlock( 'core/list', { direction: 'rtl' }, [
+				createBlock( 'core/list-item', { content: 'One' } ),
+				createBlock( 'core/list-item', {
+					content: 'Two',
+					direction: 'ltr',
+				} ),
+			] ),
+			'core/paragraph'
+		)!;
+		expect(
+			paragraphs.map( ( block ) => block.attributes.direction )
+		).toEqual( [ 'rtl', 'ltr' ] );
+	} );
 } );
