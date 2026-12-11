@@ -13,7 +13,12 @@ import {
 	store as coreStore,
 } from '@wordpress/core-data';
 import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
-import { Modal, DropZone, FormFileUpload, Button } from '@wordpress/components';
+import {
+	Modal,
+	DropZone,
+	FormFileUpload,
+	Button as WCButton,
+} from '@wordpress/components';
 import { upload as uploadIcon } from '@wordpress/icons';
 import { DataViewsPicker } from '@wordpress/dataviews';
 import type {
@@ -46,6 +51,7 @@ import { uploadMedia } from '../../utils/upload-media';
 import { unlock } from '../../lock-unlock';
 import { UploadStatusPopover } from './upload-status-popover';
 import { useInvalidateAttachmentResolutions } from './use-invalidate-attachment-resolutions';
+import { getTaxonomyQueryArgs } from './taxonomy-query';
 import { useUploadStatus } from './use-upload-status';
 
 const { useEntityRecordsWithPermissions } = unlock( coreDataPrivateApis );
@@ -222,6 +228,14 @@ interface MediaUploadModalProps {
 	 * template" — falling back to a generic label when it is absent.
 	 */
 	postType?: string;
+
+	/**
+	 * Fields registered for attachments, such as a plugin's, shown alongside
+	 * the modal's own and available as columns and filters. A field with the
+	 * ID of one of the modal's own is left out: those carry behavior specific
+	 * to the modal, such as the "Attached to" options for the current post.
+	 */
+	fields?: Field< RestAttachment >[];
 }
 
 /**
@@ -245,6 +259,7 @@ interface MediaUploadModalProps {
  * @param props.searchLabel   Label for search input
  * @param props.postId        ID of the post the modal was opened from
  * @param props.postType      Slug of that post's type
+ * @param props.fields        Fields registered for attachments
  * @return JSX element or null
  */
 export function MediaUploadModal( {
@@ -262,6 +277,7 @@ export function MediaUploadModal( {
 	searchLabel = __( 'Search media' ),
 	postId,
 	postType,
+	fields: registeredFields,
 }: MediaUploadModalProps ) {
 	// The "uploaded to this post" option resolves to this ID, and the media query
 	// has no use for anything else — a template's entity ID, for instance, is a
@@ -280,6 +296,15 @@ export function MediaUploadModal( {
 				: undefined,
 		[ attachedToPostId, postType ]
 	);
+
+	// The attachment taxonomies, so that a filter on a taxonomy field reaches
+	// the query. Only requested when attachments have taxonomies at all.
+	const taxonomies = useSelect( ( select ) => {
+		const { getPostType, getTaxonomies } = select( coreStore );
+		return getPostType( 'attachment' )?.taxonomies?.length
+			? getTaxonomies( { type: 'attachment' } )
+			: undefined;
+	}, [] );
 
 	const [ selection, setSelection ] = useState< string[] >( () =>
 		getSelectionFromValue( value )
@@ -451,9 +476,10 @@ export function MediaUploadModal( {
 			orderby: view.sort?.field,
 			search: view.search,
 			_embed: 'author,wp:attached-to',
+			...getTaxonomyQueryArgs( view.filters, taxonomies ?? [] ),
 			...filters,
 		};
-	}, [ view, allowedTypes, attachedToPostId ] );
+	}, [ view, allowedTypes, attachedToPostId, taxonomies ] );
 
 	// Per-batch completion handler: auto-select uploaded items and refresh the grid.
 	const handleBatchComplete = useCallback(
@@ -508,7 +534,7 @@ export function MediaUploadModal( {
 		totalPages,
 	} = useEntityRecordsWithPermissions( 'postType', 'attachment', queryArgs );
 
-	const fields: Field< RestAttachment >[] = useMemo(
+	const ownFields: Field< RestAttachment >[] = useMemo(
 		() => [
 			// Media field definitions from @wordpress/media-fields
 			// Cast is safe because RestAttachment has the same properties as Attachment
@@ -562,6 +588,17 @@ export function MediaUploadModal( {
 		],
 		[ attachedToPostId, uploadedToLabel ]
 	);
+
+	const fields = useMemo( () => {
+		if ( ! registeredFields?.length ) {
+			return ownFields;
+		}
+		const ownIds = new Set( ownFields.map( ( { id } ) => id ) );
+		return [
+			...ownFields,
+			...registeredFields.filter( ( { id } ) => ! ownIds.has( id ) ),
+		];
+	}, [ ownFields, registeredFields ] );
 
 	const actions: ActionButton< RestAttachment >[] = useMemo(
 		() => [
@@ -722,13 +759,13 @@ export function MediaUploadModal( {
 					multiple
 					onChange={ handleFileSelect }
 					render={ ( { openFileDialog } ) => (
-						<Button
+						<WCButton
 							onClick={ openFileDialog }
 							icon={ uploadIcon }
 							__next40pxDefaultSize
 						>
 							{ __( 'Upload media' ) }
-						</Button>
+						</WCButton>
 					) }
 				/>
 			}

@@ -74,8 +74,9 @@ function DirectionEdit( {
 	}
 
 	// A block may define its own `direction` attribute with fewer values.
-	const allowedDirections: string[] =
-		getBlockType( name )?.attributes?.direction?.enum ?? DIRECTIONS;
+	const allowedDirections =
+		( getBlockType( name )?.attributes?.direction?.enum as
+			string[] | undefined ) ?? DIRECTIONS;
 	const options = [
 		{
 			value: 'ltr',

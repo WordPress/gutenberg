@@ -30,13 +30,13 @@ describe( 'direction across transforms', () => {
 				direction: 'rtl',
 			} ),
 			'core/heading'
-		);
+		)!;
 		expect( newHeading.attributes.direction ).toBe( 'rtl' );
 
 		const [ newParagraph ] = switchToBlockType(
 			newHeading,
 			'core/paragraph'
-		);
+		)!;
 		expect( newParagraph.attributes.direction ).toBe( 'rtl' );
 	} );
 
@@ -50,12 +50,12 @@ describe( 'direction across transforms', () => {
 				createBlock( 'core/paragraph', { content: 'Two' } ),
 			],
 			'core/list'
-		);
+		)!;
 		expect(
 			newList.innerBlocks.map( ( item ) => item.attributes.direction )
 		).toEqual( [ 'rtl', undefined ] );
 
-		const paragraphs = switchToBlockType( newList, 'core/paragraph' );
+		const paragraphs = switchToBlockType( newList, 'core/paragraph' )!;
 		expect(
 			paragraphs.map( ( block ) => block.attributes.direction )
 		).toEqual( [ 'rtl', undefined ] );
