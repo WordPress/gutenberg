@@ -1,20 +1,9 @@
-/**
- * External dependencies
- */
 import clsx from 'clsx';
-
-/**
- * WordPress dependencies
- */
 import { __ } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
 import { upload, Icon } from '@wordpress/icons';
 import { getFilesFromDataTransfer } from '@wordpress/dom';
 import { __experimentalUseDropZone as useDropZone } from '@wordpress/compose';
-
-/**
- * Internal dependencies
- */
 import type { DropZoneProps } from './types';
 import type { WordPressComponentProps } from '../context';
 
@@ -84,19 +73,24 @@ export function DropZoneComponent( {
 				return;
 			}
 
-			/**
-			 * From Windows Chrome 96, the `event.dataTransfer` returns both file object and HTML.
-			 * The order of the checks is important to recognize the HTML drop.
-			 */
-			if ( event.dataTransfer.types.includes( 'text/html' ) ) {
-				setIsActive( !! onHTMLDrop );
-			} else if (
+			const hasHTML = event.dataTransfer.types.includes( 'text/html' );
+			const hasFiles =
 				// Check for the types because sometimes the files themselves
 				// are only available on drop.
 				event.dataTransfer.types.includes( 'Files' ) ||
-				getFilesFromDataTransfer( event.dataTransfer ).length > 0
-			) {
+				getFilesFromDataTransfer( event.dataTransfer ).length > 0;
+
+			/**
+			 * From Windows Chrome 96, the `event.dataTransfer` returns both file object and HTML.
+			 * Match the order of the checks in `onDrop`: HTML goes to `onHTMLDrop` if it's set,
+			 * and files go to `onFilesDrop` otherwise.
+			 */
+			if ( hasHTML && onHTMLDrop ) {
+				setIsActive( true );
+			} else if ( hasFiles ) {
 				setIsActive( !! onFilesDrop );
+			} else if ( hasHTML ) {
+				setIsActive( false );
 			} else {
 				setIsActive( !! onDrop && isEligible( event.dataTransfer ) );
 			}

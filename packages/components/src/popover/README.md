@@ -128,7 +128,7 @@ Show the popover fullscreen on mobile viewports.
 
 Specifies whether the popover should flip across its axis if there isn't space for it in the normal placement.
 
-When the using a 'top' placement, the popover will switch to a 'bottom' placement. When using a 'left' placement, the popover will switch to a `right' placement.
+When using a 'top' placement, the popover will switch to a 'bottom' placement. When using a 'left' placement, the popover will switch to a 'right' placement.
 
 The popover will retain its alignment of 'start' or 'end' when flipping.
 
@@ -170,9 +170,7 @@ Used to customize the header text shown when the popover is toggled to fullscree
 
 ### `isAlternate`: `boolean`
 
-_Note: this prop is deprecated. Please use the `variant` prop with the `'toolbar'` values instead._
-
-Used to enable a different visual style for the popover.
+_Note: this prop is deprecated and has no effect._
 
 -   Required: No
 
@@ -183,9 +181,9 @@ Used to show/hide the arrow that points at the popover's anchor.
 -   Required: No
 -   Default: `true`
 
-### `offset`: `number`
+### `offset`: `number | { mainAxis?: number; crossAxis?: number }`
 
-The distance (in px) between the anchor and the popover.
+The distance (in px) between the anchor and the popover. A number displaces the popover along its main axis; pass an object to also displace it along its cross axis.
 
 -   Required: No
 
@@ -243,6 +241,6 @@ Specifies the popover's style.
 
 Leave undefined for the default style. Possible values are:
 -   `unstyled`:  The popover is essentially without any visible style, it has no background, border, outline or drop shadow, but the popover contents are still displayed.
--   `toolbar`: A style that has no elevation, but a high contrast with other elements. This matches the style of the [`Toolbar` component](/packages/components/toolbar/README.md).
+-   `toolbar`: Deprecated. It has no effect, and the popover uses the default style.
 <!-- Break into two separate lists using an HTML comment -->
 -   Required: No

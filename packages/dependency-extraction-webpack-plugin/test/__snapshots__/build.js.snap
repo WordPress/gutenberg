@@ -1,385 +1,1078 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`combine-assets\` should produce expected output: Asset file 'assets.php' should match snapshot 1`] = `
-"<?php return array('fileA.mjs' => array('dependencies' => array('@wordpress/blob', 'lodash'), 'version' => '4ab8cc4b6b7619053443', 'type' => 'module'), 'fileB.mjs' => array('dependencies' => array('@wordpress/token-list'), 'version' => '5c4197fd48811f25807f', 'type' => 'module'));
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`combine-assets\` > should produce expected output > Asset file 'assets.php' should match snapshot 1`] = `
+"<?php return array(
+	'fileA.mjs' => array(
+		'dependencies' => array(
+			'@wordpress/blob',
+			'lodash'
+		),
+		'version' => '7eff34617328511782d2',
+		'type' => 'module'
+	),
+	'fileB.mjs' => array(
+		'dependencies' => array(
+			'@wordpress/token-list'
+		),
+		'version' => '973c1e1bcd51b7984157',
+		'type' => 'module'
+	)
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`combine-assets\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`combine-assets\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
-    "externalType": "import",
+    "externalType": "module-import",
     "request": "@wordpress/blob",
     "userRequest": "@wordpress/blob",
   },
   {
-    "externalType": "import",
+    "externalType": "module-import",
     "request": "@wordpress/token-list",
     "userRequest": "@wordpress/token-list",
   },
   {
-    "externalType": "import",
+    "externalType": "module-import",
     "request": "lodash",
     "userRequest": "lodash",
   },
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`cyclic-dependency-graph\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('@wordpress/interactivity'), 'version' => '1e02dcb4017382a2799f', 'type' => 'module');
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`cyclic-dependency-graph\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/interactivity'
+	),
+	'version' => '3432e19e5eaf6d6f4b77',
+	'type' => 'module'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`cyclic-dependency-graph\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`cyclic-dependency-graph\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
-    "externalType": "module",
+    "externalType": "module-import",
     "request": "@wordpress/interactivity",
     "userRequest": "@wordpress/interactivity",
   },
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`cyclic-dynamic-dependency-graph\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array(array('id' => '@wordpress/interactivity', 'import' => 'dynamic')), 'version' => '3ca651be783423315165', 'type' => 'module');
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`cyclic-dynamic-dependency-graph\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		array(
+			'id' => '@wordpress/interactivity',
+			'import' => 'dynamic'
+		)
+	),
+	'version' => 'da8027509a599765e92e',
+	'type' => 'module'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`cyclic-dynamic-dependency-graph\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`cyclic-dynamic-dependency-graph\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
-    "externalType": "module",
+    "externalType": "module-import",
     "request": "@wordpress/interactivity",
     "userRequest": "@wordpress/interactivity",
   },
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`cyclic-external-deps\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array(array('id' => '@wordpress/interactivity', 'import' => 'dynamic')), 'version' => '095eb9129a2ad858900d', 'type' => 'module');
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`cyclic-external-deps\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		array(
+			'id' => '@wordpress/interactivity',
+			'import' => 'dynamic'
+		)
+	),
+	'version' => '65d060225529cfdd95f5',
+	'type' => 'module'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`cyclic-external-deps\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`cyclic-external-deps\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
-    "externalType": "module",
+    "externalType": "module-import",
     "request": "@wordpress/interactivity",
     "userRequest": "@wordpress/interactivity",
   },
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`dynamic-import\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array(array('id' => '@wordpress/blob', 'import' => 'dynamic')), 'version' => 'fbb215dc4902543bce35', 'type' => 'module');
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`dynamic-import\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		array(
+			'id' => '@wordpress/blob',
+			'import' => 'dynamic'
+		)
+	),
+	'version' => 'f2e6640468a84cdc4998',
+	'type' => 'module'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`dynamic-import\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`dynamic-import\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
-    "externalType": "import",
+    "externalType": "module-import",
     "request": "@wordpress/blob",
     "userRequest": "@wordpress/blob",
   },
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`error\` should produce expected output 1`] = `
-"ERROR in ./index.js 5:0-23
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`error\` > should produce expected output 1`] = `
+"ERROR in ./index.js 1:0-23
 Module not found: Error: Attempted to use WordPress script in a module: jquery, which is not supported yet.
 
-ERROR in ./index.js 6:23-55
+ERROR in ./index.js 3:23-55
 Module not found: Error: Attempted to use WordPress script in a module: @wordpress/api-fetch, which is not supported yet.
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`function-output-filename\` should produce expected output: Asset file 'chunk--main--main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('@wordpress/blob', 'lodash'), 'version' => 'e325da3aa7dbb0c0c151', 'type' => 'module');
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`function-output-filename\` > should produce expected output > Asset file 'chunk--main--main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/blob',
+		'lodash'
+	),
+	'version' => 'e1af539043c7b15bb0d6',
+	'type' => 'module'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`function-output-filename\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`function-output-filename\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
-    "externalType": "import",
+    "externalType": "module-import",
     "request": "@wordpress/blob",
     "userRequest": "@wordpress/blob",
   },
   {
-    "externalType": "import",
+    "externalType": "module-import",
     "request": "lodash",
     "userRequest": "lodash",
   },
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`has-extension-suffix\` should produce expected output: Asset file 'index.min.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('@wordpress/blob', 'lodash'), 'version' => '8308f1ac78c21f09c721', 'type' => 'module');
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`has-extension-suffix\` > should produce expected output > Asset file 'index.min.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/blob',
+		'lodash'
+	),
+	'version' => '409ace9b7131261ac392',
+	'type' => 'module'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`has-extension-suffix\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`has-extension-suffix\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
-    "externalType": "import",
+    "externalType": "module-import",
     "request": "@wordpress/blob",
     "userRequest": "@wordpress/blob",
   },
   {
-    "externalType": "import",
+    "externalType": "module-import",
     "request": "lodash",
     "userRequest": "lodash",
   },
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`module-renames\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('renamed--@my/module', 'renamed--other-module'), 'version' => '91070a8471d11e83a5f6', 'type' => 'module');
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`module-renames\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'renamed--@my/module',
+		'renamed--other-module'
+	),
+	'version' => '373c8b2e6dde089cd84a',
+	'type' => 'module'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`module-renames\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`module-renames\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
-    "externalType": "import",
+    "externalType": "module-import",
     "request": "renamed--@my/module",
     "userRequest": "@my/module",
   },
   {
-    "externalType": "import",
+    "externalType": "module-import",
     "request": "renamed--other-module",
     "userRequest": "other-module",
   },
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`no-default\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array(), 'version' => 'fcac76462c8a830d8d92', 'type' => 'module');
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`nested-dynamic-import\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		array(
+			'id' => '@wordpress/interactivity',
+			'import' => 'dynamic'
+		)
+	),
+	'version' => '3fcb9b25d95448d36ac5',
+	'type' => 'module'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`no-default\` should produce expected output: External modules should match snapshot 1`] = `[]`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`no-deps\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array(), 'version' => 'e37fbd452a6188261d74', 'type' => 'module');
-"
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`no-deps\` should produce expected output: External modules should match snapshot 1`] = `[]`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`option-function-output-filename\` should produce expected output: Asset file 'chunk--main--main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('@wordpress/blob', 'lodash'), 'version' => 'e325da3aa7dbb0c0c151', 'type' => 'module');
-"
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`option-function-output-filename\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`nested-dynamic-import\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
-    "externalType": "import",
-    "request": "@wordpress/blob",
-    "userRequest": "@wordpress/blob",
-  },
-  {
-    "externalType": "import",
-    "request": "lodash",
-    "userRequest": "lodash",
-  },
-]
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`option-output-filename\` should produce expected output: Asset file 'main-foo.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('@wordpress/blob', 'lodash'), 'version' => 'e325da3aa7dbb0c0c151', 'type' => 'module');
-"
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`option-output-filename\` should produce expected output: External modules should match snapshot 1`] = `
-[
-  {
-    "externalType": "import",
-    "request": "@wordpress/blob",
-    "userRequest": "@wordpress/blob",
-  },
-  {
-    "externalType": "import",
-    "request": "lodash",
-    "userRequest": "lodash",
-  },
-]
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`output-format-json\` should produce expected output: Asset file 'main.asset.json' should match snapshot 1`] = `"{"dependencies":["lodash"],"version":"4e62c01516f9dab8041f","type":"module"}"`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`output-format-json\` should produce expected output: External modules should match snapshot 1`] = `
-[
-  {
-    "externalType": "import",
-    "request": "lodash",
-    "userRequest": "lodash",
-  },
-]
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`overrides\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('@wordpress/blob', '@wordpress/url', 'rxjs', 'rxjs/operators'), 'version' => '259fc706528651fc00c1', 'type' => 'module');
-"
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`overrides\` should produce expected output: External modules should match snapshot 1`] = `
-[
-  {
-    "externalType": "import",
-    "request": "@wordpress/blob",
-    "userRequest": "@wordpress/blob",
-  },
-  {
-    "externalType": "import",
-    "request": "@wordpress/url",
-    "userRequest": "@wordpress/url",
-  },
-  {
-    "externalType": "import",
-    "request": "rxjs",
-    "userRequest": "rxjs",
-  },
-  {
-    "externalType": "import",
-    "request": "rxjs/operators",
-    "userRequest": "rxjs/operators",
-  },
-]
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`polyfill-magic-comment\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('wp-polyfill'), 'version' => '9725ab782f6b09598d3d', 'type' => 'module');
-"
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`polyfill-magic-comment\` should produce expected output: External modules should match snapshot 1`] = `[]`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`polyfill-magic-comment-minified\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('wp-polyfill'), 'version' => '31d6cfe0d16ae931b73c', 'type' => 'module');
-"
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`polyfill-magic-comment-minified\` should produce expected output: External modules should match snapshot 1`] = `[]`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`runtime-chunk-single\` should produce expected output: Asset file 'a.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('@wordpress/blob'), 'version' => 'ab7fa97b1381e41e0f70', 'type' => 'module', 'handle' => 'runtime-chunk-single-modules-a');
-"
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`runtime-chunk-single\` should produce expected output: Asset file 'b.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('@wordpress/blob', 'lodash'), 'version' => '498fd24026d68fa84ba9', 'type' => 'module', 'handle' => 'runtime-chunk-single-modules-b');
-"
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`runtime-chunk-single\` should produce expected output: Asset file 'runtime.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array(), 'version' => '5ac0d6987a8e7fe809a3', 'type' => 'module', 'handle' => 'runtime-chunk-single-modules-runtime');
-"
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`runtime-chunk-single\` should produce expected output: External modules should match snapshot 1`] = `
-[
-  {
-    "externalType": "import",
-    "request": "@wordpress/blob",
-    "userRequest": "@wordpress/blob",
-  },
-  {
-    "externalType": "import",
-    "request": "lodash",
-    "userRequest": "lodash",
-  },
-]
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`style-imports\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('@wordpress/blob', 'lodash'), 'version' => '22d18a3461df47fbaa79', 'type' => 'module');
-"
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`style-imports\` should produce expected output: External modules should match snapshot 1`] = `
-[
-  {
-    "externalType": "import",
-    "request": "@wordpress/blob",
-    "userRequest": "@wordpress/blob",
-  },
-  {
-    "externalType": "import",
-    "request": "lodash",
-    "userRequest": "lodash",
-  },
-]
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`wordpress\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('@wordpress/blob', 'lodash'), 'version' => 'e325da3aa7dbb0c0c151', 'type' => 'module');
-"
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`wordpress\` should produce expected output: External modules should match snapshot 1`] = `
-[
-  {
-    "externalType": "import",
-    "request": "@wordpress/blob",
-    "userRequest": "@wordpress/blob",
-  },
-  {
-    "externalType": "import",
-    "request": "lodash",
-    "userRequest": "lodash",
-  },
-]
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`wordpress-interactivity\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('lodash', array('id' => '@wordpress/interactivity', 'import' => 'dynamic')), 'version' => '363140026eaa9abcaf33', 'type' => 'module');
-"
-`;
-
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`wordpress-interactivity\` should produce expected output: External modules should match snapshot 1`] = `
-[
-  {
-    "externalType": "import",
-    "request": "lodash",
-    "userRequest": "lodash",
-  },
-  {
-    "externalType": "module",
+    "externalType": "module-import",
     "request": "@wordpress/interactivity",
     "userRequest": "@wordpress/interactivity",
   },
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`wordpress-require\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('@wordpress/blob', 'lodash'), 'version' => 'ee5a6866beeb5643397c', 'type' => 'module');
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`no-default\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		
+	),
+	'version' => 'e92a9548b4a6bd2acd81',
+	'type' => 'module'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin modules Webpack \`wordpress-require\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`no-default\` > should produce expected output > External modules should match snapshot 1`] = `[]`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`no-deps\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		
+	),
+	'version' => '47abc9f11d44c8d2ea89',
+	'type' => 'module'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`no-deps\` > should produce expected output > External modules should match snapshot 1`] = `[]`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`option-function-output-filename\` > should produce expected output > Asset file 'chunk--main--main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/blob',
+		'lodash'
+	),
+	'version' => 'e1af539043c7b15bb0d6',
+	'type' => 'module'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`option-function-output-filename\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
-    "externalType": "import",
+    "externalType": "module-import",
     "request": "@wordpress/blob",
     "userRequest": "@wordpress/blob",
   },
   {
-    "externalType": "import",
+    "externalType": "module-import",
     "request": "lodash",
     "userRequest": "lodash",
   },
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`combine-assets\` should produce expected output: Asset file 'assets.php' should match snapshot 1`] = `
-"<?php return array('fileA.js' => array('dependencies' => array('lodash', 'wp-blob'), 'version' => 'e1840d27f0719ffa42d3'), 'fileB.js' => array('dependencies' => array('wp-token-list'), 'version' => '1e60e007d6496c9b46cf'));
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`option-output-filename\` > should produce expected output > Asset file 'main-foo.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/blob',
+		'lodash'
+	),
+	'version' => 'e1af539043c7b15bb0d6',
+	'type' => 'module'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`combine-assets\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`option-output-filename\` > should produce expected output > External modules should match snapshot 1`] = `
+[
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/blob",
+    "userRequest": "@wordpress/blob",
+  },
+  {
+    "externalType": "module-import",
+    "request": "lodash",
+    "userRequest": "lodash",
+  },
+]
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`output-format-json\` > should produce expected output > Asset file 'main.asset.json' should match snapshot 1`] = `
+"{
+	"dependencies": [
+		"lodash"
+	],
+	"version": "b88f38b51529fefd78ea",
+	"type": "module"
+}"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`output-format-json\` > should produce expected output > External modules should match snapshot 1`] = `
+[
+  {
+    "externalType": "module-import",
+    "request": "lodash",
+    "userRequest": "lodash",
+  },
+]
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`overrides\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/blob',
+		'@wordpress/url',
+		'rxjs',
+		'rxjs/operators'
+	),
+	'version' => '7b784cc8ae9ba073abe6',
+	'type' => 'module'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`overrides\` > should produce expected output > External modules should match snapshot 1`] = `
+[
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/blob",
+    "userRequest": "@wordpress/blob",
+  },
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/url",
+    "userRequest": "@wordpress/url",
+  },
+  {
+    "externalType": "module-import",
+    "request": "rxjs",
+    "userRequest": "rxjs",
+  },
+  {
+    "externalType": "module-import",
+    "request": "rxjs/operators",
+    "userRequest": "rxjs/operators",
+  },
+]
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`polyfill-magic-comment\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-polyfill'
+	),
+	'version' => 'ce3c6b76208e3e42fe21',
+	'type' => 'module'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`polyfill-magic-comment\` > should produce expected output > External modules should match snapshot 1`] = `[]`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`polyfill-magic-comment-minified\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-polyfill'
+	),
+	'version' => '31d6cfe0d16ae931b73c',
+	'type' => 'module'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`polyfill-magic-comment-minified\` > should produce expected output > External modules should match snapshot 1`] = `[]`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`runtime-chunk-single\` > should produce expected output > Asset file 'a.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/blob'
+	),
+	'version' => '547479763ef3cc9c5b3f',
+	'type' => 'module',
+	'handle' => 'runtime-chunk-single-modules-a'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`runtime-chunk-single\` > should produce expected output > Asset file 'b.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/blob',
+		'lodash'
+	),
+	'version' => '123d6a6e989037833f6c',
+	'type' => 'module',
+	'handle' => 'runtime-chunk-single-modules-b'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`runtime-chunk-single\` > should produce expected output > Asset file 'runtime.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		
+	),
+	'version' => '06eb23ece3c1ab5f957a',
+	'type' => 'module',
+	'handle' => 'runtime-chunk-single-modules-runtime'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`runtime-chunk-single\` > should produce expected output > External modules should match snapshot 1`] = `
+[
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/blob",
+    "userRequest": "@wordpress/blob",
+  },
+  {
+    "externalType": "module-import",
+    "request": "lodash",
+    "userRequest": "lodash",
+  },
+]
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`style-cache-group\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/blob'
+	),
+	'version' => 'c66c1495b04909af8337',
+	'type' => 'module'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`style-cache-group\` > should produce expected output > External modules should match snapshot 1`] = `
+[
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/blob",
+    "userRequest": "@wordpress/blob",
+  },
+]
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`style-imports\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/blob',
+		'lodash'
+	),
+	'version' => 'fc6bbfd4f4f314fc5b91',
+	'type' => 'module'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`style-imports\` > should produce expected output > External modules should match snapshot 1`] = `
+[
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/blob",
+    "userRequest": "@wordpress/blob",
+  },
+  {
+    "externalType": "module-import",
+    "request": "lodash",
+    "userRequest": "lodash",
+  },
+]
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`wordpress\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/blob',
+		'lodash'
+	),
+	'version' => 'e1af539043c7b15bb0d6',
+	'type' => 'module'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`wordpress\` > should produce expected output > External modules should match snapshot 1`] = `
+[
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/blob",
+    "userRequest": "@wordpress/blob",
+  },
+  {
+    "externalType": "module-import",
+    "request": "lodash",
+    "userRequest": "lodash",
+  },
+]
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`wordpress-interactivity\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'lodash',
+		array(
+			'id' => '@wordpress/interactivity',
+			'import' => 'dynamic'
+		)
+	),
+	'version' => '06e112f232d0d7385044',
+	'type' => 'module'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`wordpress-interactivity\` > should produce expected output > External modules should match snapshot 1`] = `
+[
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/interactivity",
+    "userRequest": "@wordpress/interactivity",
+  },
+  {
+    "externalType": "module-import",
+    "request": "lodash",
+    "userRequest": "lodash",
+  },
+]
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`wordpress-require\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/blob',
+		'lodash'
+	),
+	'version' => '7c3ee7ef53a2ce355708',
+	'type' => 'module'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`wordpress-require\` > should produce expected output > External modules should match snapshot 1`] = `
+[
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/blob",
+    "userRequest": "@wordpress/blob",
+  },
+  {
+    "externalType": "module-import",
+    "request": "lodash",
+    "userRequest": "lodash",
+  },
+]
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`wordpress-script-modules\` > should produce expected output > Asset file 'both-kinds.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/a11y'
+	),
+	'version' => '5aec48e840a9ed83ef2f',
+	'type' => 'module'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`wordpress-script-modules\` > should produce expected output > Asset file 'both-kinds-split.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/a11y'
+	),
+	'version' => '459f95ddfe8ec010458f',
+	'type' => 'module'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`wordpress-script-modules\` > should produce expected output > Asset file 'dynamic.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		array(
+			'id' => '@wordpress/a11y',
+			'import' => 'dynamic'
+		),
+		array(
+			'id' => '@wordpress/interactivity',
+			'import' => 'dynamic'
+		),
+		array(
+			'id' => '@wordpress/interactivity-router',
+			'import' => 'dynamic'
+		)
+	),
+	'version' => 'd341ba7ca1a44a5cf85a',
+	'type' => 'module'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`wordpress-script-modules\` > should produce expected output > Asset file 'static.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/a11y',
+		'@wordpress/interactivity',
+		'@wordpress/interactivity-router'
+	),
+	'version' => '5025370194ea97be933a',
+	'type' => 'module'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`wordpress-script-modules\` > should produce expected output > External modules should match snapshot 1`] = `
+[
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/a11y",
+    "userRequest": "@wordpress/a11y",
+  },
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/interactivity",
+    "userRequest": "@wordpress/interactivity",
+  },
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/interactivity-router",
+    "userRequest": "@wordpress/interactivity-router",
+  },
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/a11y",
+    "userRequest": "@wordpress/a11y",
+  },
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/interactivity",
+    "userRequest": "@wordpress/interactivity",
+  },
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/interactivity-router",
+    "userRequest": "@wordpress/interactivity-router",
+  },
+]
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`wordpress-script-modules-eager\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'@wordpress/a11y'
+	),
+	'version' => 'a61fcddbcf32f703c0f3',
+	'type' => 'module'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules > Webpack \`wordpress-script-modules-eager\` > should produce expected output > External modules should match snapshot 1`] = `
+[
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/a11y",
+    "userRequest": "@wordpress/a11y",
+  },
+  {
+    "externalType": "module-import",
+    "request": "@wordpress/a11y",
+    "userRequest": "@wordpress/a11y",
+  },
+]
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`combine-assets\` > should keep the kind of each import of an external 1`] = `
+{
+  "fileA.mjs": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/blob",
+      "lodash",
+    ],
+  },
+  "fileB.mjs": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/token-list",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`cyclic-dependency-graph\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/interactivity",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`cyclic-dynamic-dependency-graph\` > should keep the kind of each import of an external 1`] = `
+{
+  "a_js.mjs": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/interactivity",
+    ],
+  },
+  "main.mjs": {
+    "dynamic": [
+      "./a_js.mjs",
+    ],
+    "static": [],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`cyclic-external-deps\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/interactivity",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`dynamic-import\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [
+      "./util_js.mjs",
+    ],
+    "static": [],
+  },
+  "util_js.mjs": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/blob",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`function-output-filename\` > should keep the kind of each import of an external 1`] = `
+{
+  "chunk--main--main.js": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/blob",
+      "lodash",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`has-extension-suffix\` > should keep the kind of each import of an external 1`] = `
+{
+  "index.min.js": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/blob",
+      "lodash",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`module-renames\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [],
+    "static": [
+      "renamed--@my/module",
+      "renamed--other-module",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`nested-dynamic-import\` > should keep the kind of each import of an external 1`] = `
+{
+  "level-one_js.mjs": {
+    "dynamic": [],
+    "static": [],
+  },
+  "main.mjs": {
+    "dynamic": [
+      "./level-one_js.mjs",
+      "@wordpress/interactivity",
+    ],
+    "static": [],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`no-default\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [],
+    "static": [],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`no-deps\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [],
+    "static": [],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`option-function-output-filename\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/blob",
+      "lodash",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`option-output-filename\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/blob",
+      "lodash",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`output-format-json\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [],
+    "static": [
+      "lodash",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`overrides\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/blob",
+      "@wordpress/url",
+      "rxjs",
+      "rxjs/operators",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`polyfill-magic-comment\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [],
+    "static": [],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`polyfill-magic-comment-minified\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [],
+    "static": [],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`runtime-chunk-single\` > should keep the kind of each import of an external 1`] = `
+{
+  "a.mjs": {
+    "dynamic": [],
+    "static": [],
+  },
+  "b.mjs": {
+    "dynamic": [],
+    "static": [],
+  },
+  "runtime.mjs": {
+    "dynamic": [],
+    "static": [],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`style-cache-group\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/blob",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`style-imports\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/blob",
+      "lodash",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`wordpress\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/blob",
+      "lodash",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`wordpress-interactivity\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [
+      "@wordpress/interactivity",
+    ],
+    "static": [
+      "lodash",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`wordpress-require\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/blob",
+      "lodash",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`wordpress-script-modules\` > should keep the kind of each import of an external 1`] = `
+{
+  "both-kinds-split.mjs": {
+    "dynamic": [
+      "@wordpress/a11y",
+    ],
+    "static": [
+      "@wordpress/a11y",
+    ],
+  },
+  "both-kinds.mjs": {
+    "dynamic": [
+      "@wordpress/a11y",
+    ],
+    "static": [
+      "@wordpress/a11y",
+    ],
+  },
+  "dynamic.mjs": {
+    "dynamic": [
+      "@wordpress/a11y",
+      "@wordpress/interactivity",
+      "@wordpress/interactivity-router",
+    ],
+    "static": [],
+  },
+  "static.mjs": {
+    "dynamic": [],
+    "static": [
+      "@wordpress/a11y",
+      "@wordpress/interactivity",
+      "@wordpress/interactivity-router",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin modules emitted imports > Webpack \`wordpress-script-modules-eager\` > should keep the kind of each import of an external 1`] = `
+{
+  "main.mjs": {
+    "dynamic": [
+      "@wordpress/a11y",
+    ],
+    "static": [
+      "@wordpress/a11y",
+    ],
+  },
+}
+`;
+
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`combine-assets\` > should produce expected output > Asset file 'assets.php' should match snapshot 1`] = `
+"<?php return array(
+	'fileA.js' => array(
+		'dependencies' => array(
+			'lodash',
+			'wp-blob'
+		),
+		'version' => '09504998b440d7f5861d'
+	),
+	'fileB.js' => array(
+		'dependencies' => array(
+			'wp-token-list'
+		),
+		'version' => 'dc31de0b2bd54808365a'
+	)
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`combine-assets\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -405,12 +1098,17 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`combine-assets\` sh
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`cyclic-dependency-graph\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('wp-interactivity'), 'version' => '82601013091064d44360');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`cyclic-dependency-graph\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-interactivity'
+	),
+	'version' => '2f1a57170044bbe4b31e'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`cyclic-dependency-graph\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`cyclic-dependency-graph\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -423,12 +1121,17 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`cyclic-dependency-g
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`cyclic-dynamic-dependency-graph\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('wp-interactivity'), 'version' => '162f4d352c99e6c37be1');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`cyclic-dynamic-dependency-graph\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-interactivity'
+	),
+	'version' => 'ca11d0bf855ab592ac36'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`cyclic-dynamic-dependency-graph\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`cyclic-dynamic-dependency-graph\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -441,12 +1144,17 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`cyclic-dynamic-depe
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`cyclic-external-deps\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('wp-interactivity'), 'version' => '4c336c2cbbbff439b43e');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`cyclic-external-deps\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-interactivity'
+	),
+	'version' => '34137dbaccc3b6e9106e'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`cyclic-external-deps\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`cyclic-external-deps\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -459,12 +1167,17 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`cyclic-external-dep
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`dynamic-import\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('wp-blob'), 'version' => '29070464c1c503708675');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`dynamic-import\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-blob'
+	),
+	'version' => 'b5b0369ff43e45de9a31'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`dynamic-import\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`dynamic-import\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -477,18 +1190,24 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`dynamic-import\` sh
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`error\` should produce expected output 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`error\` > should produce expected output 1`] = `
 "ERROR in main
 Module not found: Error: Ensure error in script build.
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`function-output-filename\` should produce expected output: Asset file 'chunk--main--main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('lodash', 'wp-blob'), 'version' => '0633d70f7567175ad0d5');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`function-output-filename\` > should produce expected output > Asset file 'chunk--main--main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'lodash',
+		'wp-blob'
+	),
+	'version' => 'e47c17efde0e9efa1d41'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`function-output-filename\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`function-output-filename\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -506,12 +1225,18 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`function-output-fil
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`has-extension-suffix\` should produce expected output: Asset file 'index.min.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('lodash', 'wp-blob'), 'version' => '91d6fc79d8288f1bd30f');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`has-extension-suffix\` > should produce expected output > Asset file 'index.min.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'lodash',
+		'wp-blob'
+	),
+	'version' => 'd4f650de95657219702b'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`has-extension-suffix\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`has-extension-suffix\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -529,12 +1254,18 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`has-extension-suffi
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`module-renames\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('renamed--@my/module', 'renamed--other-module'), 'version' => '728ec64636a1f078764f');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`module-renames\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'renamed--@my/module',
+		'renamed--other-module'
+	),
+	'version' => '556545d20d0075ed699f'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`module-renames\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`module-renames\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -555,26 +1286,65 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`module-renames\` sh
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`no-default\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array(), 'version' => 'be8b28b738de0d6b883a');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`nested-dynamic-import\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-interactivity'
+	),
+	'version' => '08ac1b57d8e3301bd45e'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`no-default\` should produce expected output: External modules should match snapshot 1`] = `[]`;
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`nested-dynamic-import\` > should produce expected output > External modules should match snapshot 1`] = `
+[
+  {
+    "externalType": "window",
+    "request": [
+      "wp",
+      "interactivity",
+    ],
+    "userRequest": "@wordpress/interactivity",
+  },
+]
+`;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`no-deps\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array(), 'version' => 'b922a4320dd8b7a352f4');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`no-default\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		
+	),
+	'version' => '9c20c9bd8e5f5841767b'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`no-deps\` should produce expected output: External modules should match snapshot 1`] = `[]`;
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`no-default\` > should produce expected output > External modules should match snapshot 1`] = `[]`;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`option-function-output-filename\` should produce expected output: Asset file 'chunk--main--main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('lodash', 'wp-blob'), 'version' => '0633d70f7567175ad0d5');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`no-deps\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		
+	),
+	'version' => 'b922a4320dd8b7a352f4'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`option-function-output-filename\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`no-deps\` > should produce expected output > External modules should match snapshot 1`] = `[]`;
+
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`option-function-output-filename\` > should produce expected output > Asset file 'chunk--main--main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'lodash',
+		'wp-blob'
+	),
+	'version' => 'e47c17efde0e9efa1d41'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`option-function-output-filename\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -592,12 +1362,18 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`option-function-out
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`option-output-filename\` should produce expected output: Asset file 'main-foo.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('lodash', 'wp-blob'), 'version' => '0633d70f7567175ad0d5');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`option-output-filename\` > should produce expected output > Asset file 'main-foo.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'lodash',
+		'wp-blob'
+	),
+	'version' => 'e47c17efde0e9efa1d41'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`option-output-filename\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`option-output-filename\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -615,9 +1391,16 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`option-output-filen
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`output-format-json\` should produce expected output: Asset file 'main.asset.json' should match snapshot 1`] = `"{"dependencies":["lodash"],"version":"b36983b739da7af0ccd4"}"`;
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`output-format-json\` > should produce expected output > Asset file 'main.asset.json' should match snapshot 1`] = `
+"{
+	"dependencies": [
+		"lodash"
+	],
+	"version": "1eb19273417cb6fc62c1"
+}"
+`;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`output-format-json\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`output-format-json\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -627,12 +1410,19 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`output-format-json\
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`overrides\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('wp-blob', 'wp-script-handle-for-rxjs', 'wp-url'), 'version' => '35e570db18559a76b3e6');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`overrides\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-blob',
+		'wp-script-handle-for-rxjs',
+		'wp-url'
+	),
+	'version' => '96b889b779d0e972229e'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`overrides\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`overrides\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -666,36 +1456,65 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`overrides\` should 
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`polyfill-magic-comment\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('wp-polyfill'), 'version' => '48f720dd907eea75c1fd');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`polyfill-magic-comment\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-polyfill'
+	),
+	'version' => '48f720dd907eea75c1fd'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`polyfill-magic-comment\` should produce expected output: External modules should match snapshot 1`] = `[]`;
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`polyfill-magic-comment\` > should produce expected output > External modules should match snapshot 1`] = `[]`;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`polyfill-magic-comment-minified\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('wp-polyfill'), 'version' => '31d6cfe0d16ae931b73c');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`polyfill-magic-comment-minified\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-polyfill'
+	),
+	'version' => '31d6cfe0d16ae931b73c'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`polyfill-magic-comment-minified\` should produce expected output: External modules should match snapshot 1`] = `[]`;
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`polyfill-magic-comment-minified\` > should produce expected output > External modules should match snapshot 1`] = `[]`;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`runtime-chunk-single\` should produce expected output: Asset file 'a.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('wp-blob'), 'version' => 'd091f1cbbf7603d6e12c', 'handle' => 'runtime-chunk-single-scripts-a');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`runtime-chunk-single\` > should produce expected output > Asset file 'a.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-blob'
+	),
+	'version' => 'c4233136b50b85f54397',
+	'handle' => 'runtime-chunk-single-scripts-a'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`runtime-chunk-single\` should produce expected output: Asset file 'b.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('lodash', 'wp-blob'), 'version' => '845bc6d4ffbdb9419ebd', 'handle' => 'runtime-chunk-single-scripts-b');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`runtime-chunk-single\` > should produce expected output > Asset file 'b.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'lodash',
+		'wp-blob'
+	),
+	'version' => '47dc3725258841aebdf0',
+	'handle' => 'runtime-chunk-single-scripts-b'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`runtime-chunk-single\` should produce expected output: Asset file 'runtime.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array(), 'version' => '717eb779e609d175a7dd', 'handle' => 'runtime-chunk-single-scripts-runtime');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`runtime-chunk-single\` > should produce expected output > Asset file 'runtime.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		
+	),
+	'version' => '75a75bd03c2bec2dbf4f',
+	'handle' => 'runtime-chunk-single-scripts-runtime'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`runtime-chunk-single\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`runtime-chunk-single\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -713,12 +1532,41 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`runtime-chunk-singl
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`style-imports\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('lodash', 'wp-blob'), 'version' => '041fb611b5192ffe83f9');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`style-cache-group\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-blob'
+	),
+	'version' => '497ef38d9beef8e874bb'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`style-imports\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`style-cache-group\` > should produce expected output > External modules should match snapshot 1`] = `
+[
+  {
+    "externalType": "window",
+    "request": [
+      "wp",
+      "blob",
+    ],
+    "userRequest": "@wordpress/blob",
+  },
+]
+`;
+
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`style-imports\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'lodash',
+		'wp-blob'
+	),
+	'version' => '01aed64eaec11c2d6896'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`style-imports\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -736,12 +1584,18 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`style-imports\` sho
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`wordpress\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('lodash', 'wp-blob'), 'version' => '0633d70f7567175ad0d5');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`wordpress\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'lodash',
+		'wp-blob'
+	),
+	'version' => 'e47c17efde0e9efa1d41'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`wordpress\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`wordpress\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -759,12 +1613,18 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`wordpress\` should 
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`wordpress-interactivity\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('lodash', 'wp-interactivity'), 'version' => 'b16015e38aea0509f75f');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`wordpress-interactivity\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'lodash',
+		'wp-interactivity'
+	),
+	'version' => '234896667c155befffe2'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`wordpress-interactivity\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`wordpress-interactivity\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -782,12 +1642,18 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`wordpress-interacti
 ]
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`wordpress-require\` should produce expected output: Asset file 'main.asset.php' should match snapshot 1`] = `
-"<?php return array('dependencies' => array('lodash', 'wp-blob'), 'version' => '7087050d1490e856fec8');
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`wordpress-require\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'lodash',
+		'wp-blob'
+	),
+	'version' => '21cb4044c3c0bc8f09f8'
+);
 "
 `;
 
-exports[`DependencyExtractionWebpackPlugin scripts Webpack \`wordpress-require\` should produce expected output: External modules should match snapshot 1`] = `
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`wordpress-require\` > should produce expected output > External modules should match snapshot 1`] = `
 [
   {
     "externalType": "window",
@@ -801,6 +1667,102 @@ exports[`DependencyExtractionWebpackPlugin scripts Webpack \`wordpress-require\`
       "blob",
     ],
     "userRequest": "@wordpress/blob",
+  },
+]
+`;
+
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`wordpress-script-modules\` > should produce expected output > Asset file 'both-kinds.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-a11y'
+	),
+	'version' => 'eec39a5174acfc781251'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`wordpress-script-modules\` > should produce expected output > Asset file 'both-kinds-split.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-a11y'
+	),
+	'version' => 'fdbb65633273fe53f799'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`wordpress-script-modules\` > should produce expected output > Asset file 'dynamic.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-a11y',
+		'wp-interactivity',
+		'wp-interactivity-router'
+	),
+	'version' => 'a32f1abc0cf670a4d0f5'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`wordpress-script-modules\` > should produce expected output > Asset file 'static.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-a11y',
+		'wp-interactivity',
+		'wp-interactivity-router'
+	),
+	'version' => 'eab49dbefc633236009b'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`wordpress-script-modules\` > should produce expected output > External modules should match snapshot 1`] = `
+[
+  {
+    "externalType": "window",
+    "request": [
+      "wp",
+      "a11y",
+    ],
+    "userRequest": "@wordpress/a11y",
+  },
+  {
+    "externalType": "window",
+    "request": [
+      "wp",
+      "interactivity",
+    ],
+    "userRequest": "@wordpress/interactivity",
+  },
+  {
+    "externalType": "window",
+    "request": [
+      "wp",
+      "interactivityRouter",
+    ],
+    "userRequest": "@wordpress/interactivity-router",
+  },
+]
+`;
+
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`wordpress-script-modules-eager\` > should produce expected output > Asset file 'main.asset.php' should match snapshot 1`] = `
+"<?php return array(
+	'dependencies' => array(
+		'wp-a11y'
+	),
+	'version' => '73fdfd5f16ac27ad0c7c'
+);
+"
+`;
+
+exports[`DependencyExtractionWebpackPlugin scripts > Webpack \`wordpress-script-modules-eager\` > should produce expected output > External modules should match snapshot 1`] = `
+[
+  {
+    "externalType": "window",
+    "request": [
+      "wp",
+      "a11y",
+    ],
+    "userRequest": "@wordpress/a11y",
   },
 ]
 `;

@@ -1,13 +1,6 @@
-/**
- * External dependencies
- */
 const { confirm, select } = require( '@inquirer/prompts' );
 const { capitalCase } = require( 'change-case' );
 const program = require( 'commander' );
-
-/**
- * Internal dependencies
- */
 const checkSystemRequirements = require( './check-system-requirements' );
 const CLIError = require( './cli-error' );
 const log = require( './log' );
@@ -18,6 +11,21 @@ const {
 	getProjectTemplate,
 	runPrompts,
 } = require( './templates' );
+
+/**
+ * Throws when TypeScript is requested for a template that does not opt in.
+ * A template opts in by setting `typescript` in its default values.
+ *
+ * @param {Object}  defaultValues The template's default values.
+ * @param {boolean} typescript    The value of the `--typescript` option.
+ */
+function checkTypeScriptSupport( defaultValues, typescript ) {
+	if ( typescript && defaultValues.typescript === undefined ) {
+		throw new CLIError(
+			'The "--typescript" option was selected. This template does not support TypeScript!'
+		);
+	}
+}
 
 const commandName = `wp-create-block`;
 program
@@ -63,6 +71,14 @@ program
 		'disable integration with `@wordpress/scripts` package'
 	)
 	.option( '--wp-env', 'enable integration with `@wordpress/env` package' )
+	.option(
+		'--typescript',
+		'scaffold TypeScript source files, when the template supports it'
+	)
+	.option(
+		'--no-typescript',
+		'scaffold JavaScript source files, when the template supports it'
+	)
 	.option( '--textdomain <value>', 'text domain for internationalization' )
 	.action(
 		async (
@@ -76,6 +92,7 @@ program
 				title,
 				wpScripts,
 				wpEnv,
+				typescript,
 				variant,
 				targetDir,
 				textdomain,
@@ -111,22 +128,27 @@ program
 						title,
 						wpScripts,
 						wpEnv,
+						typescript,
 						targetDir,
 						textdomain,
 					} ).filter( ( [ , value ] ) => value !== undefined )
 				);
 
 				if ( slug ) {
+					// Documented fallback: no variant means the first one.
+					variant = variant ?? availableVariants[ 0 ];
 					const defaultValues = getDefaultValues(
 						projectTemplate,
 						variant
 					);
+					checkTypeScriptSupport( defaultValues, typescript );
 					const answers = {
 						...defaultValues,
 						slug,
 						// Transforms slug to title as a fallback.
 						title: capitalCase( slug ),
 						...optionsValues,
+						variant,
 					};
 					await scaffold( projectTemplate, answers );
 				} else {
@@ -146,11 +168,13 @@ program
 							} ) ),
 						} );
 					}
+					variant = variant ?? availableVariants[ 0 ];
 
 					const defaultValues = getDefaultValues(
 						projectTemplate,
 						variant
 					);
+					checkTypeScriptSupport( defaultValues, typescript );
 
 					const blockAnswers = await runPrompts(
 						projectTemplate,
@@ -162,6 +186,8 @@ program
 							'dashicon',
 							'category',
 							! plugin && ! textdomain && 'textdomain',
+							defaultValues.typescript !== undefined &&
+								'typescript',
 						].filter( Boolean ),
 						variant,
 						optionsValues
@@ -187,7 +213,7 @@ program
 									],
 									variant,
 									optionsValues
-							  )
+								)
 							: {};
 
 					await scaffold( projectTemplate, {
@@ -222,5 +248,6 @@ program
 		log.info(
 			`  $ ${ commandName } todo-list --no-plugin --textdomain=my-plugin`
 		);
+		log.info( `  $ ${ commandName } todo-list --typescript` );
 	} )
 	.parse( process.argv );

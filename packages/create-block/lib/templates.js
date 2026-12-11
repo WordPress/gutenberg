@@ -1,23 +1,15 @@
-/**
- * External dependencies
- */
-const inquirer = require( '@inquirer/prompts' );
-const { command } = require( 'execa' );
-const glob = require( 'fast-glob' );
-const { resolve } = require( 'path' );
 const { existsSync } = require( 'fs' );
 const { mkdtemp, readFile } = require( 'fs' ).promises;
-const npmPackageArg = require( 'npm-package-arg' );
 const { tmpdir } = require( 'os' );
-const { join } = require( 'path' );
+const { join, resolve } = require( 'path' );
+const inquirer = require( '@inquirer/prompts' );
+const glob = require( 'fast-glob' );
+const npmPackageArg = require( 'npm-package-arg' );
 const rimraf = require( 'rimraf' ).sync;
-
-/**
- * Internal dependencies
- */
 const CLIError = require( './cli-error' );
 const { info } = require( './log' );
 const prompts = require( './prompts' );
+const runNpm = require( './run-npm' );
 
 const predefinedPluginTemplates = {
 	es5: {
@@ -59,7 +51,13 @@ const predefinedPluginTemplates = {
 			},
 			viewScript: 'file:./view.js',
 			example: {},
+			typescript: false,
 			folderName: './src/$slug',
+			npmDependencies: [
+				'@wordpress/block-editor',
+				'@wordpress/blocks',
+				'@wordpress/i18n',
+			],
 		},
 		variants: {
 			static: {},
@@ -113,8 +111,8 @@ const getOutputAssets = async ( outputAssetsPath ) => {
 
 const externalTemplateExists = async ( templateName ) => {
 	try {
-		await command( `npm view ${ templateName }` );
-	} catch ( error ) {
+		await runNpm( [ 'view', templateName ] );
+	} catch {
 		return false;
 	}
 	return true;
@@ -148,6 +146,49 @@ const configToTemplate = async ( {
 			blockTemplatesPath || join( __dirname, 'templates', 'block' );
 	}
 
+	// Process variant-specific template paths
+	const variantTemplates = {};
+	for ( const [ variantName, variantConfig ] of Object.entries( variants ) ) {
+		if ( ! variantConfig ) {
+			continue;
+		}
+
+		const variantPluginTemplatesPath = variantConfig.pluginTemplatesPath;
+		const variantBlockTemplatesPath = variantConfig.blockTemplatesPath;
+		const variantAssetsPath = variantConfig.assetsPath;
+
+		let pluginOutputTemplates = null;
+		if ( variantPluginTemplatesPath === null ) {
+			pluginOutputTemplates = {};
+		} else if ( variantPluginTemplatesPath ) {
+			pluginOutputTemplates = await getOutputTemplates(
+				variantPluginTemplatesPath
+			);
+		}
+
+		let blockOutputTemplates = null;
+		if ( variantBlockTemplatesPath === null ) {
+			blockOutputTemplates = {};
+		} else if ( variantBlockTemplatesPath ) {
+			blockOutputTemplates = await getOutputTemplates(
+				variantBlockTemplatesPath
+			);
+		}
+
+		let outputAssets = null;
+		if ( variantAssetsPath === null ) {
+			outputAssets = {};
+		} else if ( variantAssetsPath ) {
+			outputAssets = await getOutputAssets( variantAssetsPath );
+		}
+
+		variantTemplates[ variantName ] = {
+			pluginOutputTemplates,
+			blockOutputTemplates,
+			outputAssets,
+		};
+	}
+
 	return {
 		blockOutputTemplates: blockTemplatesPath
 			? await getOutputTemplates( blockTemplatesPath )
@@ -156,6 +197,7 @@ const configToTemplate = async ( {
 		outputAssets: assetsPath ? await getOutputAssets( assetsPath ) : {},
 		defaultValues,
 		variants,
+		variantTemplates,
 	};
 };
 
@@ -199,9 +241,7 @@ const getProjectTemplate = async ( templateName ) => {
 
 		tempCwd = await mkdtemp( join( tmpdir(), 'wp-create-block-' ) );
 
-		await command( `npm install ${ templateName } --no-save`, {
-			cwd: tempCwd,
-		} );
+		await runNpm( [ 'install', templateName, '--no-save' ], tempCwd );
 
 		const { name } = npmPackageArg( templateName );
 		return await configToTemplate(
@@ -237,9 +277,9 @@ const getDefaultValues = ( projectTemplate, variant ) => {
 		license: 'GPL-2.0-or-later',
 		licenseURI: 'https://www.gnu.org/licenses/gpl-2.0.html',
 		version: '0.1.0',
-		requiresAtLeast: '6.7',
+		requiresAtLeast: '6.8',
 		requiresPHP: '7.4',
-		testedUpTo: '6.7',
+		testedUpTo: '6.8',
 		wpScripts: true,
 		customScripts: {},
 		wpEnv: false,
@@ -299,4 +339,6 @@ module.exports = {
 	getDefaultValues,
 	getProjectTemplate,
 	runPrompts,
+	getOutputTemplates,
+	getOutputAssets,
 };
