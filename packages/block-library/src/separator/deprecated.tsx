@@ -1,5 +1,9 @@
 import clsx from 'clsx';
-import { getColorClassName, useBlockProps } from '@wordpress/block-editor';
+import {
+	getColorClassName,
+	useBlockProps,
+	__experimentalGetColorClassesAndStyles as getColorClassesAndStyles,
+} from '@wordpress/block-editor';
 import type { BlockDeprecation } from '@wordpress/blocks';
 import type {
 	DeprecatedSeparatorAttributes,
@@ -55,4 +59,70 @@ const v1: BlockDeprecation<
 	},
 };
 
-export default [ v1 ];
+// Custom gradients were not saved to the markup.
+const v2: BlockDeprecation< SeparatorAttributes > = {
+	attributes: {
+		opacity: {
+			type: 'string',
+			default: 'alpha-channel',
+		},
+		tagName: {
+			type: 'string',
+			enum: [ 'hr', 'div' ],
+			default: 'hr',
+		},
+	},
+	supports: {
+		anchor: true,
+		align: [ 'center', 'wide', 'full' ],
+		color: {
+			enableContrastChecker: false,
+			__experimentalSkipSerialization: true,
+			gradients: true,
+			background: true,
+			text: false,
+		},
+		spacing: {
+			margin: [ 'top', 'bottom' ],
+		},
+	},
+	save( { attributes } ) {
+		const { backgroundColor, style, opacity, tagName } = attributes;
+		const Tag = tagName as 'hr' | 'div';
+		const customColor = (
+			style as { color?: { background?: string } } | undefined
+		 )?.color?.background;
+		const colorProps = getColorClassesAndStyles(
+			attributes as Parameters< typeof getColorClassesAndStyles >[ 0 ]
+		);
+		const colorClass = getColorClassName(
+			'color',
+			backgroundColor as string | undefined
+		);
+
+		const className = clsx(
+			{
+				'has-text-color': backgroundColor || customColor,
+				[ colorClass! ]: colorClass,
+				'has-css-opacity': opacity === 'css',
+				'has-alpha-channel-opacity': opacity === 'alpha-channel',
+			},
+			colorProps.className
+		);
+
+		const styles = {
+			backgroundColor: colorProps?.style?.backgroundColor,
+			color: colorClass ? undefined : customColor,
+		};
+		return (
+			<Tag
+				{ ...useBlockProps.save( {
+					className,
+					style: styles,
+				} ) }
+			/>
+		);
+	},
+};
+
+export default [ v2, v1 ];
