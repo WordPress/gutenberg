@@ -4335,11 +4335,6 @@
 			"count": 1
 		}
 	},
-	"tools/validation/check-private-apis.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"tools/validation/test-create-block.mjs": {
 		"gutenberg/use-typescript": {
 			"count": 1
