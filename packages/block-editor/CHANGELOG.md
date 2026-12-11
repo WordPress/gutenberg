@@ -34,6 +34,7 @@
 -   Layout: Avoid throwing when updating nested block settings or reading available alignments for an unknown layout type ([#88263](https://github.com/WordPress/gutenberg/pull/88263)).
 -   Inserter: Guard missing `onClose` and empty blocks tab focus in `InserterMenu`, preventing throws such as in the Customizer widget inserter when inserting on small screens or closing the inserter ([#88345](https://github.com/WordPress/gutenberg/pull/88345)).
 -   Media inserter: Upload external audio and video items using `src` instead of reading `undefined` `url`, and avoid throwing when an upload error calls `onFileChange( [] )` before `onError` ([#88343](https://github.com/WordPress/gutenberg/pull/88343)).
+-   `usePopoverScroll`: Prevent the default action on the wheel events it forwards into the canvas. Block popovers render outside the canvas iframe, in a document with no room to scroll, so the browser would start a mousewheel transaction against a target it could never scroll and drop subsequent wheel events until the pointer moved. Scrolling with the pointer over the in-between block inserter froze for several seconds as a result ([#81415](https://github.com/WordPress/gutenberg/pull/81415)).
 
 ### Internal
 
