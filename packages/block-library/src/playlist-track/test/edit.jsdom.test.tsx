@@ -92,7 +92,8 @@ vi.mock( import( '@wordpress/notices' ), () => ( {
 	store: 'core/notices' as never,
 } ) );
 
-vi.mock( import( '../../utils/hooks' ), () => ( {
+vi.mock( import( '../../utils/hooks' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
 	useUploadMediaFromBlobURL: vi.fn(),
 } ) );
 
