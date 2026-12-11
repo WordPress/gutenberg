@@ -1407,10 +1407,12 @@ function block_core_navigation_add_directives_to_submenu( $tags, $block_attribut
  * Adds the directives of the Row submenu display to the submenus of a
  * navigation block, after the other submenu directives.
  *
- * Each menu list keeps track of its open row, so that only one row per level
+ * Each menu level keeps track of its open row, so that only one row per level
  * shows at a time, and each submenu item gets an ID to tell whether it is the
- * open row of its list. Navigation blocks nested in this one keep their own
- * settings, so their markup is left as it is.
+ * open row of its level. A Page List in a menu list renders as a list of its
+ * own, but its items are on the same level, so they share the menu list's
+ * open row. Navigation blocks nested in this one keep their own settings, so
+ * their markup is left as it is.
  *
  * @since 7.3.0
  *
@@ -1422,7 +1424,10 @@ function block_core_navigation_add_submenu_row_directives( $html ) {
 	$tags = new WP_HTML_Tag_Processor( $html );
 	// How deep the processor is in Navigation blocks nested in this one.
 	$nested_depth = 0;
-	// For each list the processor is in, whether a row of it starts open.
+	// For each menu level, whether a row of it starts open.
+	$levels = array();
+	// For each list the processor is in, its menu level, or null when it is
+	// not a menu list.
 	$lists = array();
 
 	while ( $tags->next_tag( array( 'tag_closers' => 'visit' ) ) ) {
@@ -1442,15 +1447,23 @@ function block_core_navigation_add_submenu_row_directives( $html ) {
 				array_pop( $lists );
 				continue;
 			}
-			$lists[] = false;
-			// Only menu lists, not the lists of other blocks in the menu.
-			if (
+			$parent_level = empty( $lists ) ? null : end( $lists );
+			if ( $tags->has_class( 'wp-block-page-list' ) && null !== $parent_level ) {
+				// A Page List's items share the level of the menu list it is
+				// in, and its items inherit that list's open row.
+				$lists[] = $parent_level;
+			} elseif (
+				// Only menu lists, not the lists of other blocks in the menu.
 				$tags->has_class( 'wp-block-navigation__container' ) ||
 				$tags->has_class( 'wp-block-page-list' ) ||
 				$tags->has_class( 'wp-block-navigation__submenu-container' )
 			) {
+				$levels[] = false;
+				$lists[]  = count( $levels ) - 1;
 				$tags->set_attribute( 'data-wp-interactive', 'core/navigation' );
 				$tags->set_attribute( 'data-wp-context', '{ "openRow": null }' );
+			} else {
+				$lists[] = null;
 			}
 			continue;
 		}
@@ -1463,22 +1476,22 @@ function block_core_navigation_add_submenu_row_directives( $html ) {
 			continue;
 		}
 
-		// A row needs an ID to tell whether it is the open row of its list.
+		// A row needs an ID to tell whether it is the open row of its level.
 		$context['rowId'] = wp_unique_id( 'submenu-row-' );
-		// Only one row of a list shows at a time, so when two submenus of one
-		// list contain the current page, only the first starts open.
-		$list = count( $lists ) - 1;
-		if ( $list >= 0 && ! empty( $context['submenuOpenedBy']['click'] ) ) {
-			if ( $lists[ $list ] ) {
+		// Only one row of a level shows at a time, so when two submenus of
+		// one level contain the current page, only the first starts open.
+		$level = empty( $lists ) ? null : end( $lists );
+		if ( null !== $level && ! empty( $context['submenuOpenedBy']['click'] ) ) {
+			if ( $levels[ $level ] ) {
 				$context['submenuOpenedBy']['click'] = false;
 			}
-			$lists[ $list ] = true;
+			$levels[ $level ] = true;
 		}
 		$tags->set_attribute( 'data-wp-context', wp_json_encode( $context ) );
 		// A row needs to know how much room it has in its list, already
 		// before it opens, so it never widens its item.
 		$tags->set_attribute( 'data-wp-init---submenu-row', 'callbacks.fitSubmenuRow' );
-		// Opening a row hides the open row of the same list, which then
+		// Opening a row hides the open row of the same level, which then
 		// closes.
 		$tags->set_attribute( 'data-wp-watch---replaced-row', 'callbacks.closeReplacedRow' );
 	}

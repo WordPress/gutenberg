@@ -640,8 +640,10 @@ function Navigation( {
 	// Only horizontal menus lay submenus out as rows. A vertical menu with the
 	// Row display unfolds its submenus inline instead, as the server does.
 	const isVertical = orientation === 'vertical';
-	const effectiveSubmenuDisplay =
-		isVertical && submenuDisplay === 'row' ? 'inline' : submenuDisplay;
+	// Rows work in horizontal menus only. A vertical menu shows its submenus
+	// inline, but keeps the Row display for when it turns horizontal again.
+	const isKeepingRows = isVertical && submenuDisplay === 'row';
+	const effectiveSubmenuDisplay = isKeepingRows ? 'inline' : submenuDisplay;
 	const hasSubmenuRows =
 		submenuVisibility === 'click' && effectiveSubmenuDisplay === 'row';
 	const submenuRowsRef = useSubmenuRows( hasSubmenuRows );
@@ -932,10 +934,9 @@ function Navigation( {
 												// The Row display is kept, so
 												// that it comes back if the
 												// menu turns horizontal again.
-												isVertical &&
-												submenuDisplay === 'row'
+												isKeepingRows
 													? __(
-															'Rows work in horizontal menus only, so this menu shows its submenus inline.'
+															'Rows work in horizontal menus only, so this menu shows its submenus inline. Select Inline to keep them inline in a horizontal menu too.'
 														)
 													: undefined
 											}
@@ -947,6 +948,20 @@ function Navigation( {
 											/>
 											<ToggleGroupControlOption
 												value="inline"
+												// Inline already shows as
+												// selected while rows are kept,
+												// so selecting it doesn't
+												// change the value. Save it
+												// here instead.
+												onClick={
+													isKeepingRows
+														? () =>
+																setAttributes( {
+																	submenuDisplay:
+																		'inline',
+																} )
+														: undefined
+												}
 												label={ __( 'Inline' ) }
 											/>
 											{ ! isVertical && (

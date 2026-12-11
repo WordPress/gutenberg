@@ -856,6 +856,15 @@ test.describe( 'Navigation block - Row submenu display', () => {
 		await expect(
 			navigation.getByRole( 'link', { name: 'Printed textiles' } )
 		).toBeVisible();
+		// The row moves back once the view script has measured it, which can
+		// take a frame after it shows.
+		await expect
+			.poll(
+				async () =>
+					( await getBox( 'Handmade ceramics' ) ).x <
+					( await getBox( 'Shop' ) ).x
+			)
+			.toBe( true );
 
 		const shopBox = await getBox( 'Shop' );
 		const ceramicsBox = await getBox( 'Handmade ceramics' );
@@ -919,7 +928,7 @@ test.describe( 'Navigation block - Row submenu display', () => {
 		).toBeChecked();
 		await expect(
 			settingsPanel.getByText(
-				'Rows work in horizontal menus only, so this menu shows its submenus inline.'
+				'Rows work in horizontal menus only, so this menu shows its submenus inline. Select Inline to keep them inline in a horizontal menu too.'
 			)
 		).toBeVisible();
 		await expect(
@@ -928,5 +937,19 @@ test.describe( 'Navigation block - Row submenu display', () => {
 		expect(
 			( await editor.getBlocks() )[ 0 ].attributes.submenuDisplay
 		).toBe( 'row' );
+
+		// Selecting Inline, though it already shows as selected, stops using
+		// rows.
+		await submenuDisplayGroup
+			.getByRole( 'radio', { name: 'Inline' } )
+			.click();
+		await expect
+			.poll( async () => ( await editor.getBlocks() )[ 0 ].attributes )
+			.toMatchObject( { submenuDisplay: 'inline' } );
+		await expect(
+			settingsPanel.getByText( 'Rows work in horizontal menus only', {
+				exact: false,
+			} )
+		).toBeHidden();
 	} );
 } );

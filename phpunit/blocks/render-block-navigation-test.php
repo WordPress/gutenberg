@@ -676,6 +676,29 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::gutenberg_block_core_navigation_add_submenu_row_directives
+	 */
+	public function test_submenu_rows_of_a_page_list_share_the_level_of_its_menu_list() {
+		$open   = '{"submenuOpenedBy":{"click":true,"hover":false,"focus":false},"type":"submenu"}';
+		$markup = gutenberg_block_core_navigation_add_submenu_row_directives(
+			'<ul class="wp-block-navigation__container">' .
+			"<li class=\"has-child link\" data-wp-context='$open'></li>" .
+			'<ul class="wp-block-page-list">' .
+			"<li class=\"has-child page\" data-wp-context='$open'></li>" .
+			'</ul>' .
+			'</ul>'
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-page-list' ) ) );
+		$this->assertNull( $processor->get_attribute( 'data-wp-context' ), 'A Page List in a menu list should share the open row of the menu list.' );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'page' ) ) );
+		$context = json_decode( $processor->get_attribute( 'data-wp-context' ), true );
+		$this->assertArrayHasKey( 'rowId', $context, 'A Page List item should get a row ID.' );
+		$this->assertFalse( $context['submenuOpenedBy']['click'], 'Only the first row of a menu level should start open, across the Page List too.' );
+	}
+
+	/**
 	 * @covers ::gutenberg_block_core_navigation_add_directives_to_submenu
 	 */
 	public function test_submenu_directives_skip_items_of_nested_menus() {

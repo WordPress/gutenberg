@@ -17,7 +17,14 @@
  * @return A function that stops keeping the row fitted.
  */
 export function observeSubmenuRow( item: HTMLElement ): () => void {
-	const list = item.parentElement;
+	// A Page List in a menu list is on the same level as the menu list's own
+	// items, so its rows have the room of the menu list.
+	const parentList = item.parentElement;
+	const list = parentList?.matches(
+		':is(.wp-block-navigation__container, .wp-block-navigation__submenu-container) > .wp-block-page-list'
+	)
+		? parentList.parentElement
+		: parentList;
 	const row = Array.from( item.children ).find( ( child ) =>
 		child.classList.contains( 'wp-block-navigation__submenu-container' )
 	);
