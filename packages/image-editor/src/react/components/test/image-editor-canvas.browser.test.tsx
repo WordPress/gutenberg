@@ -950,6 +950,35 @@ describe( 'ImageEditorCanvas', () => {
 		}
 	} );
 
+	it( 'does not grow a crop zoomed in under the built-in minimum', async () => {
+		// At zoom 8 the view shows 12.5 pixels of the 100 pixel image, under
+		// the 16 pixel floor. Shrinking must not widen the crop to 16.
+		const controller = createController();
+		controller.state = {
+			...controller.state,
+			image: { src: 'small.png', naturalWidth: 100, naturalHeight: 100 },
+			zoom: 8,
+			baseZoom: 8,
+		};
+		await renderCanvas(
+			<ImageEditorCanvas
+				src="small.png"
+				controller={ controller }
+				freeformCrop
+			/>
+		);
+
+		const handle = await screen.findByRole( 'button', {
+			name: 'Resize from right edge',
+		} );
+		( controller.setCropRect as Mock ).mockClear();
+		handle.focus();
+		await userEvent.keyboard( '{ArrowLeft}' );
+
+		const rect = ( controller.setCropRect as Mock ).mock.calls[ 0 ][ 0 ];
+		expect( rect.width ).toBeLessThanOrEqual( 1 + 1e-6 );
+	} );
+
 	it( 'does not snap a crop below the controller minimum crop size', async () => {
 		// A 100.2 pixel wide crop from x 20.6 on a 200 by 100 image, with a
 		// 100 pixel minimum. One step inward from the left edge clamps the

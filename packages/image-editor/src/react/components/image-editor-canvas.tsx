@@ -450,15 +450,23 @@ function ImageEditorCanvasInner(
 						),
 					}
 				: bbox;
+		// The built-in minimum stops at the pixels in view, so resizing a crop
+		// zoomed in past it does not grow the crop.
+		const builtInMinWidth = Math.min( minPixels, bbox.width / state.zoom );
+		const builtInMinHeight = Math.min(
+			minPixels,
+			bbox.height / state.zoom
+		);
 		const minWidth = Math.min(
-			Math.max( minPixels, consumerMinWidth ),
+			Math.max( builtInMinWidth, consumerMinWidth ),
 			largest.width
 		);
 		const minHeight = Math.min(
-			Math.max( minPixels, consumerMinHeight ),
+			Math.max( builtInMinHeight, consumerMinHeight ),
 			largest.height
 		);
-		// Zoomed in, the floor can exceed the view, as the crop itself can.
+		// Zoomed in, a `minCropSize` minimum can exceed the view, as the crop
+		// itself can.
 		return {
 			width: ( minWidth * state.zoom ) / bbox.width,
 			height: ( minHeight * state.zoom ) / bbox.height,
