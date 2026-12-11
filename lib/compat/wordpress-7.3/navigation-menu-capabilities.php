@@ -53,7 +53,7 @@ function gutenberg_get_wp_navigation_menu_capability_names() {
  * already moved any relevant `wp_navigation` primitive capability away from
  * Core's `edit_theme_options` mapping, Gutenberg leaves the mapping alone.
  *
- * @param array $args Post type registration arguments.
+ * @param array<string, mixed> $args Post type registration arguments.
  * @return bool Whether Gutenberg should replace the capability mapping.
  */
 function gutenberg_should_override_wp_navigation_post_type_capabilities( $args ) {
@@ -83,9 +83,9 @@ function gutenberg_should_override_wp_navigation_post_type_capabilities( $args )
 /**
  * Maps the `wp_navigation` post type to the block Navigation Menu capabilities.
  *
- * @param array  $args      Post type registration arguments.
- * @param string $post_type Post type name.
- * @return array Filtered post type registration arguments.
+ * @param array<string, mixed> $args      Post type registration arguments.
+ * @param string               $post_type Post type name.
+ * @return array<string, mixed> Filtered post type registration arguments.
  */
 function gutenberg_filter_wp_navigation_post_type_args( $args, $post_type ) {
 	if ( 'wp_navigation' !== $post_type ) {
@@ -96,6 +96,11 @@ function gutenberg_filter_wp_navigation_post_type_args( $args, $post_type ) {
 		return $args;
 	}
 
+	// The override check above only passes when the capabilities are an array.
+	$capabilities = isset( $args['capabilities'] ) && is_array( $args['capabilities'] )
+		? $args['capabilities']
+		: array();
+
 	$args['map_meta_cap'] = true;
 	/*
 	 * Core migration: replace the capabilities array on the
@@ -103,7 +108,7 @@ function gutenberg_filter_wp_navigation_post_type_args( $args, $post_type ) {
 	 * inside create_initial_post_types().
 	 */
 	$args['capabilities'] = array_merge(
-		$args['capabilities'],
+		$capabilities,
 		gutenberg_get_wp_navigation_post_type_capabilities()
 	);
 

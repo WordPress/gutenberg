@@ -40,8 +40,8 @@ class Gutenberg_REST_Navigation_Fallback_Controller_7_3 extends WP_REST_Navigati
 		 * or posts, can then get a fallback menu.
 		 */
 		if (
-			! current_user_can( $post_type->cap->create_posts ) ||
-			! current_user_can( $post_type->cap->publish_posts )
+			! $this->current_user_can_for_post_type( $post_type, 'create_posts' ) ||
+			! $this->current_user_can_for_post_type( $post_type, 'publish_posts' )
 		) {
 			return new WP_Error(
 				'rest_cannot_create',
@@ -50,7 +50,7 @@ class Gutenberg_REST_Navigation_Fallback_Controller_7_3 extends WP_REST_Navigati
 			);
 		}
 
-		if ( 'edit' === $request['context'] && ! current_user_can( $post_type->cap->edit_posts ) ) {
+		if ( 'edit' === $request['context'] && ! $this->current_user_can_for_post_type( $post_type, 'edit_posts' ) ) {
 			return new WP_Error(
 				'rest_forbidden_context',
 				__( 'Sorry, you are not allowed to edit Navigation Menus as this user.', 'gutenberg' ),
@@ -59,5 +59,25 @@ class Gutenberg_REST_Navigation_Fallback_Controller_7_3 extends WP_REST_Navigati
 		}
 
 		return true;
+	}
+
+	/**
+	 * Checks whether the current user has one of a post type's capabilities.
+	 *
+	 * @param WP_Post_Type|null $post_type  Post type object, or null if the post type isn't registered.
+	 * @param string            $capability Post type capability name, such as `create_posts`.
+	 * @return bool Whether the current user has the capability the post type maps it to.
+	 */
+	private function current_user_can_for_post_type( $post_type, $capability ) {
+		if ( ! $post_type instanceof WP_Post_Type ) {
+			return false;
+		}
+
+		$mapped_capability = $post_type->cap->$capability ?? null;
+		if ( ! is_string( $mapped_capability ) ) {
+			return false;
+		}
+
+		return current_user_can( $mapped_capability );
 	}
 }

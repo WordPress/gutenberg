@@ -78,6 +78,8 @@ add_action( 'rest_api_init', 'gutenberg_register_excerpt_length_collection_param
  * 7.3 controller's handler is registered first and serves the route.
  *
  * @see Gutenberg_REST_Navigation_Fallback_Controller_7_3
+ *
+ * @return void
  */
 function gutenberg_register_navigation_fallback_controller_endpoints_7_3() {
 	$navigation_fallback_controller = new Gutenberg_REST_Navigation_Fallback_Controller_7_3();
