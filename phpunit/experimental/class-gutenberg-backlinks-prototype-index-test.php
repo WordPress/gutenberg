@@ -317,4 +317,217 @@ class Gutenberg_Backlinks_Prototype_Index_Test extends WP_UnitTestCase {
 		$this->assertSame( '', $this->render_context( $source ) );
 		$this->assertSame( '', $this->render_context( self::$target_id ) );
 	}
+	/**
+	 * Creates a published post that links to the target.
+	 *
+	 * @param array $args Extra post args.
+	 * @return int Post ID.
+	 */
+	private function linking_post( $args = array() ) {
+		return self::factory()->post->create(
+			array_merge(
+				array(
+					'post_status'  => 'publish',
+					'post_content' => '<p>See ' . $this->link( 'the target' ) . '.</p>',
+				),
+				$args
+			)
+		);
+	}
+
+	public function test_query_loop_filter_hides_private_sources_from_admins() {
+		$published = $this->linking_post();
+		$this->linking_post( array( 'post_status' => 'private' ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$this->assertSame( array( $published ), $this->query_loop_ids( self::$target_id ) );
+	}
+
+	public function test_query_loop_filter_ignores_unrelated_sticky_posts() {
+		$published = $this->linking_post();
+		$sticky    = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		stick_post( $sticky );
+
+		$this->assertSame( array( $published ), $this->query_loop_ids( self::$target_id ) );
+		$this->assertSame( array( $published ), $this->query_loop_ids( self::$target_id, array( 'sticky' => '' ) ) );
+	}
+
+	public function test_query_loop_filter_pages_through_results() {
+		$ids = array();
+		for ( $i = 0; $i < 3; $i++ ) {
+			$ids[] = $this->linking_post( array( 'post_date' => '2026-01-0' . ( $i + 1 ) . ' 10:00:00' ) );
+		}
+		$this->go_to( get_permalink( self::$target_id ) );
+		$block    = new WP_Block(
+			array(
+				'blockName'    => 'core/post-template',
+				'attrs'        => array(),
+				'innerBlocks'  => array(),
+				'innerHTML'    => '',
+				'innerContent' => array(),
+			),
+			array(
+				'query' => array(
+					'perPage'        => 2,
+					'postType'       => 'post',
+					'inherit'        => false,
+					'linksToCurrent' => true,
+				),
+			)
+		);
+		$page_two = new WP_Query( array_merge( build_query_vars_from_query_block( $block, 2 ), array( 'fields' => 'ids' ) ) );
+
+		$this->assertSame( array( $ids[0] ), array_map( 'intval', $page_two->posts ) );
+		$this->assertSame( 3, (int) $page_two->found_posts );
+	}
+
+	public function test_query_loop_filter_works_for_pages() {
+		$page = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_content' => '<p>Our ' . $this->link( 'latest post' ) . '.</p>',
+			)
+		);
+		$this->linking_post();
+
+		$this->assertSame( array( $page ), $this->query_loop_ids( self::$target_id, array( 'postType' => 'page' ) ) );
+	}
+
+	public function test_scheduled_post_appears_once_published() {
+		$future = $this->linking_post(
+			array(
+				'post_status' => 'future',
+				'post_date'   => gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS ),
+			)
+		);
+		$this->assertSame( array(), $this->query_loop_ids( self::$target_id ) );
+
+		wp_publish_post( $future );
+		$this->assertSame( array( $future ), $this->query_loop_ids( self::$target_id ) );
+	}
+
+	public function test_trashed_post_returns_when_restored() {
+		$source = $this->linking_post();
+		wp_trash_post( $source );
+		$this->assertSame( array(), $this->query_loop_ids( self::$target_id ) );
+
+		wp_untrash_post( $source );
+		wp_publish_post( $source );
+		$this->assertSame( array( $source ), $this->query_loop_ids( self::$target_id ) );
+	}
+
+	public function test_autosaves_do_not_change_the_index() {
+		$source = $this->linking_post();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		_wp_put_post_revision(
+			array(
+				'ID'           => $source,
+				'post_title'   => 'Draft change',
+				'post_content' => '<p>No link here.</p>',
+				'post_type'    => 'post',
+			),
+			true
+		);
+
+		$this->assertSame( array( $source ), $this->query_loop_ids( self::$target_id ) );
+	}
+
+	public function test_restoring_a_revision_reindexes_links() {
+		$source = $this->linking_post();
+		// Save once so a revision with the link exists, then remove the link.
+		wp_update_post(
+			array(
+				'ID'         => $source,
+				'post_title' => 'Edited',
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'           => $source,
+				'post_content' => '<p>No link now.</p>',
+			)
+		);
+		$this->assertSame( array(), $this->query_loop_ids( self::$target_id ) );
+
+		foreach ( wp_get_post_revisions( $source ) as $revision ) {
+			if ( str_contains( $revision->post_content, 'the target' ) ) {
+				wp_restore_post_revision( $revision->ID );
+				break;
+			}
+		}
+		$this->assertSame( array( $source ), $this->query_loop_ids( self::$target_id ) );
+	}
+
+	/**
+	 * @dataProvider data_link_forms
+	 *
+	 * @param callable $href Returns the href for a target ID.
+	 */
+	public function test_link_forms_resolve_to_the_target( $href ) {
+		$html  = '<p>See <a href="' . esc_attr( $href( self::$target_id ) ) . '">this</a>.</p>';
+		$links = Gutenberg_Backlinks_Prototype_Index::extract_links( $html );
+
+		$this->assertArrayHasKey( self::$target_id, $links );
+	}
+
+	public function data_link_forms() {
+		return array(
+			'permalink with anchor'    => array(
+				static function ( $id ) {
+					return get_permalink( $id ) . '#section';
+				},
+			),
+			'permalink with query arg' => array(
+				static function ( $id ) {
+					return add_query_arg( 'utm_source', 'x', get_permalink( $id ) );
+				},
+			),
+			'relative plain permalink' => array(
+				static function ( $id ) {
+					return '/?p=' . $id;
+				},
+			),
+			'www host'                 => array(
+				static function ( $id ) {
+					return str_replace( '://', '://www.', get_permalink( $id ) );
+				},
+			),
+		);
+	}
+
+	public function test_editor_data_id_resolves_links_url_to_postid_cannot() {
+		$html = '<p>See <a href="' . esc_url( home_url( '/renamed-slug/' ) ) . '" data-id="' . self::$target_id . '">this</a>.</p>';
+
+		$this->assertArrayHasKey( self::$target_id, Gutenberg_Backlinks_Prototype_Index::extract_links( $html ) );
+	}
+
+	public function test_links_elsewhere_are_ignored() {
+		$html = '<p><a href="https://example.org/?p=' . self::$target_id . '">x</a> <a href="mailto:a@example.org">y</a> <a href="#top">z</a> <a href="">empty</a></p>';
+
+		$this->assertSame( array(), Gutenberg_Backlinks_Prototype_Index::extract_links( $html ) );
+	}
+
+	public function test_links_inside_synced_patterns_are_indexed() {
+		$pattern = self::factory()->post->create(
+			array(
+				'post_type'    => 'wp_block',
+				'post_status'  => 'publish',
+				'post_content' => '<!-- wp:paragraph --><p>Pattern links to ' . $this->link( 'the target' ) . '.</p><!-- /wp:paragraph -->',
+			)
+		);
+		$source  = $this->linking_post( array( 'post_content' => '<!-- wp:block {"ref":' . $pattern . '} /-->' ) );
+
+		$this->assertSame( array( $source ), $this->query_loop_ids( self::$target_id ) );
+		$this->assertSame( 'Pattern links to the target.', Gutenberg_Backlinks_Prototype_Index::get_context( $source, self::$target_id ) );
+
+		// Editing the pattern re-indexes the posts that use it.
+		wp_update_post(
+			array(
+				'ID'           => $pattern,
+				'post_content' => '<!-- wp:paragraph --><p>No link.</p><!-- /wp:paragraph -->',
+			)
+		);
+		$this->assertSame( array(), $this->query_loop_ids( self::$target_id ) );
+	}
 }

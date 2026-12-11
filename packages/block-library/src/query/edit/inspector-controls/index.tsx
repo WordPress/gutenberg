@@ -584,7 +584,7 @@ export default function QueryInspectorControls(
 								help={ sprintf(
 									/* translators: %s: the post type singular name */
 									__(
-										'Show only published posts that link to the current %s. Shows nothing when none do.'
+										'Show only published posts that link to the current %s. Shows nothing when none do. While editing a template, the preview shows recent posts.'
 									),
 									postTypeSingularName!
 								) }

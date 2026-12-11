@@ -1,6 +1,7 @@
 <?php
 /**
- * PROTOTYPE backlink discovery for the experimental `core/backlinks` block.
+ * PROTOTYPE backlink discovery for the Query Loop "Links to this post" filter
+ * and the experimental `core/backlink-context` block.
  *
  * This is a bounded, replaceable data source for trying the block out. It is
  * not a proposal for how Core should store links. It:
@@ -76,11 +77,15 @@ class Gutenberg_Backlinks_Prototype_Index {
 	 */
 	public static function index_post( $post, $post_obj = null ) {
 		$post = $post_obj instanceof WP_Post ? $post_obj : get_post( $post );
+		if ( $post instanceof WP_Post && 'wp_block' === $post->post_type && ! wp_is_post_revision( $post ) ) {
+			self::index_pattern_users( $post->ID );
+			return;
+		}
 		if ( ! self::is_indexable( $post ) ) {
 			return;
 		}
 
-		$links = self::extract_links( $post->post_content, $post->ID );
+		$links = self::extract_links( self::expand_synced_patterns( $post->post_content ), $post->ID );
 
 		delete_post_meta( $post->ID, self::TARGET_META_KEY );
 		foreach ( array_keys( $links ) as $target_id ) {
@@ -92,6 +97,63 @@ class Gutenberg_Backlinks_Prototype_Index {
 		} else {
 			// Meta values are unslashed on save; slash them so backslashes in a sentence survive.
 			update_post_meta( $post->ID, self::CONTEXT_META_KEY, wp_slash( $links ) );
+		}
+	}
+
+	/**
+	 * The most posts re-indexed when a synced pattern changes. Above this, run
+	 * a full re-index; a production store would queue the work instead.
+	 */
+	const PATTERN_USERS_LIMIT = 200;
+
+	/**
+	 * Appends the content of the synced patterns a post uses, so links inside
+	 * them count as links from the post.
+	 *
+	 * @param string $content Post content.
+	 * @param int    $depth   Nesting depth, to stop pattern loops.
+	 * @return string
+	 */
+	public static function expand_synced_patterns( $content, $depth = 0 ) {
+		if ( $depth > 2 || ! str_contains( $content, '<!-- wp:block ' ) ) {
+			return $content;
+		}
+
+		$refs  = array();
+		$stack = parse_blocks( $content );
+		while ( $stack ) {
+			$block = array_pop( $stack );
+			if ( 'core/block' === $block['blockName'] && ! empty( $block['attrs']['ref'] ) ) {
+				$refs[] = (int) $block['attrs']['ref'];
+			}
+			foreach ( $block['innerBlocks'] as $inner ) {
+				$stack[] = $inner;
+			}
+		}
+
+		foreach ( array_unique( $refs ) as $ref ) {
+			$pattern = get_post( $ref );
+			if ( $pattern && 'wp_block' === $pattern->post_type && 'publish' === $pattern->post_status ) {
+				$content .= "\n" . self::expand_synced_patterns( $pattern->post_content, $depth + 1 );
+			}
+		}
+
+		return $content;
+	}
+
+	/**
+	 * Re-indexes the posts that use a synced pattern, after the pattern changes.
+	 *
+	 * @param int $pattern_id The `wp_block` post.
+	 */
+	public static function index_pattern_users( $pattern_id ) {
+		global $wpdb;
+
+		$like = '%' . $wpdb->esc_like( '<!-- wp:block {"ref":' . (int) $pattern_id ) . '%';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Save-time lookup, bounded by PATTERN_USERS_LIMIT.
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type NOT IN ('revision','wp_block') AND post_content LIKE %s LIMIT %d", $like, self::PATTERN_USERS_LIMIT ) );
+		foreach ( $ids as $id ) {
+			self::index_post( (int) $id );
 		}
 	}
 
@@ -334,6 +396,9 @@ class Gutenberg_Backlinks_Prototype_Index {
 		$query['post__not_in']   = isset( $query['post__not_in'] ) ? (array) $query['post__not_in'] : array();
 		$query['post__not_in'][] = $target_id;
 		$query['has_password']   = false;
+		// The Query Loop sets no status, so WP_Query would add private posts
+		// for users who can read them. Backlinks only ever list public posts.
+		$query['post_status'] = 'publish';
 
 		return $query;
 	}
