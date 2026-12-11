@@ -557,6 +557,10 @@ button.wp-block-navigation-item__content {
 // Sticky and fixed blocks get `z-index: 10` from the position block support.
 // While a submenu or the overlay menu is open inside one, lift it above the
 // others, so that a later sticky block doesn't cover the menu.
+//
+// Limit: the class is present at every width, and `11` overwrites whatever
+// z-index is actually set (mobile-only sticky, or a theme value like `100`).
+// See discussion in https://github.com/WordPress/gutenberg/pull/87262.
 :is(.is-position-sticky, .is-position-fixed):has(
 	.wp-block-navigation .has-child:hover,
 	.wp-block-navigation .has-child:focus-within,
