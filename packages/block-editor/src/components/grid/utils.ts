@@ -299,6 +299,24 @@ export function getClosestTrack(
 }
 
 /**
+ * Gets the 1-based track index at a position, splitting gaps at their centre.
+ * Positions beyond the grid resolve to the nearest outer track.
+ *
+ * @param tracks   The grid tracks along one axis.
+ * @param position The distance from the start of the grid along that axis.
+ * @return The track index, or zero when there are no tracks.
+ */
+export function getTrackAtPosition( tracks: GridTrack[], position: number ) {
+	return (
+		tracks.findIndex(
+			( track, index ) =>
+				position <=
+				( track.end + ( tracks[ index + 1 ]?.start ?? Infinity ) ) / 2
+		) + 1
+	);
+}
+
+/**
  * Gets the position in pixels of the track range covered by the given start
  * and end positions, as 1-based inclusive track indexes. Unlike
  * `getClosestTrack`, it includes every track the range overlaps.
