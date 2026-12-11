@@ -13,6 +13,7 @@
 ### Bug Fixes
 
 -   `test-e2e`: Find tests in the project's `specs` folder when no Playwright config is provided ([#87484](https://github.com/WordPress/gutenberg/pull/87484)).
+-   `build` and `start`: Run webpack with Node.js so its entry point can be loaded from Yarn Plug'n'Play archives ([#85511](https://github.com/WordPress/gutenberg/pull/85511)).
 
 ## 37.3.0 (2026-12-02)
 
