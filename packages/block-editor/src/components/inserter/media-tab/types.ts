@@ -68,6 +68,6 @@ export interface MediaCategoryPanelProps {
 	/** The name of the source being browsed. */
 	source?: string;
 	onChangeSource?: ( source: string ) => void;
-	/** Rendered beneath the pager. */
+	/** Rendered at the end of the tab. */
 	footer?: import( 'react' ).ReactNode;
 }

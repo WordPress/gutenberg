@@ -106,7 +106,9 @@ function PatternTitle( { pattern }: { pattern: BlockPattern } ) {
 					className="block-editor-inserter__patterns-grid__synced-icon"
 				/>
 			) }
-			<span>{ pattern.title ?? pattern.name }</span>
+			<span className="block-editor-inserter__patterns-grid__title-text">
+				{ pattern.title ?? pattern.name }
+			</span>
 		</Stack>
 	);
 }

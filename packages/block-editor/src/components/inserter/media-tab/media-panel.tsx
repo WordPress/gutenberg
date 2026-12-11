@@ -1,9 +1,14 @@
 import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
 import { Spinner as WCSpinner } from '@wordpress/components';
-import { useCallback, useMemo, useRef, useState } from '@wordpress/element';
+import {
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { usePrevious } from '@wordpress/compose';
-import { getScrollContainer } from '@wordpress/dom';
 import MediaGrid from './media-grid';
 import { useMediaResults } from './hooks';
 import { useMediaInsert } from './use-media-insert';
@@ -12,35 +17,12 @@ import MediaLibraryButton from './media-library-button';
 import InsertExternalImageModal from './insert-external-image-modal';
 import { getBlockAndPreviewFromMedia, getItemId } from './utils';
 import InserterNoResults from '../no-results';
+import useListEnd from '../hooks/use-list-end';
 import type { MediaCategoryPanelProps, MediaItem } from './types';
 
-// Items per page by window height: a taller window loads more per page.
-//
-// The steps date from the two-column grid, where each one was sized so that a
-// page filled the window without scrolling. The grid is a single column now,
-// so a page is taller than the window and scrolls inside the panel, and the
-// steps are only a scale. The largest entry is the tallest window worth
-// planning for, not an API limit.
-// TODO: settle the page size for the single column.
-const MIN_ITEMS_PER_PAGE = 8;
-const ITEMS_PER_PAGE_BY_WINDOW_HEIGHT = [
-	[ 2060, 20 ],
-	[ 1890, 18 ],
-	[ 1720, 16 ],
-	[ 1550, 14 ],
-	[ 1390, 12 ],
-	[ 1220, 10 ],
-];
-
-function getItemsPerPage() {
-	if ( typeof window === 'undefined' ) {
-		return MIN_ITEMS_PER_PAGE;
-	}
-	const band = ITEMS_PER_PAGE_BY_WINDOW_HEIGHT.find(
-		( [ height ] ) => window.innerHeight >= height
-	);
-	return band?.[ 1 ] ?? MIN_ITEMS_PER_PAGE;
-}
+// How many items the list starts with, and how many more it takes each time
+// its end comes close: there are no pages, the list goes on as it is scrolled.
+const ITEMS_PER_BATCH = 20;
 
 // The attach flow is image-only, so the picker is constrained to images.
 const ATTACH_ALLOWED_TYPES = [ 'image' ];
@@ -61,12 +43,14 @@ export function MediaCategoryPanel( {
 	footer,
 }: MediaCategoryPanelProps ) {
 	const panelRef = useRef< HTMLDivElement >( null );
+	// The list is endless: it starts with its first items and takes the
+	// next page as its end is scrolled close. This is the last page asked
+	// for.
 	const [ page, setPage ] = useState( 1 );
-	const [ perPage, setPerPage ] = useState( getItemsPerPage );
-	// Reset paging whenever the source category or the search term changes.
-	// Adjusting state during render (rather than in an effect) keeps the query
-	// on page 1 for the very next fetch, avoiding a wasted request for the
-	// previous page. Mirrors `usePatternsPaging`.
+	// Start again from the first items whenever the source category or the
+	// search term changes. Adjusting state during render (rather than in an
+	// effect) keeps the query on page 1 for the very next fetch, avoiding a
+	// wasted request for a later page.
 	const previousCategory = usePrevious( category.name );
 	const previousSearch = usePrevious( search );
 	if (
@@ -75,46 +59,52 @@ export function MediaCategoryPanel( {
 	) {
 		setPage( 1 );
 	}
-	// Only taken again on a source change, so a resize doesn't move the items
-	// under the reader. `previousCategory` is still the old name on the
-	// re-render this triggers, so the value comparison is what ends it.
-	if ( previousCategory !== category.name ) {
-		const nextPerPage = getItemsPerPage();
-		if ( nextPerPage !== perPage ) {
-			setPerPage( nextPerPage );
-		}
-	}
 	const query = useMemo(
 		() => ( {
-			per_page: perPage,
+			per_page: ITEMS_PER_BATCH,
 			page,
 			search,
 		} ),
-		[ perPage, page, search ]
+		[ page, search ]
 	);
 	const { actions, attach, handleAttach, refreshKey } = useAttachmentActions(
 		{ category, query }
 	);
-	const { mediaList, isLoading, isSwitchingSource, totalItems, totalPages } =
-		useMediaResults( category, query, refreshKey );
-	const numPages = totalPages || 1;
-	// If the current set shrinks below the active page (e.g. detaching images
-	// empties the last page), clamp back into range so the grid isn't left blank
-	// on a page that no longer exists.
-	if ( typeof totalPages === 'number' && page > numPages ) {
-		setPage( numPages );
+	const {
+		mediaList,
+		isLoading,
+		isLoadingMore,
+		isSwitchingSource,
+		totalItems,
+		totalPages,
+	} = useMediaResults( category, query, refreshKey );
+	// If the list shrinks below the pages asked for (e.g. detaching the
+	// images of its last page), step back into range.
+	if ( typeof totalPages === 'number' && page > ( totalPages || 1 ) ) {
+		setPage( totalPages || 1 );
 	}
-	const changePage = useCallback( ( nextPage: number ) => {
-		// Start the new page from the top rather than wherever the previous
-		// one was scrolled to. The media scrolls inside the panel, in
-		// whichever element around the grid does the scrolling. `scrollTo` is
-		// guarded because jsdom leaves it undefined.
-		const grid = panelRef.current?.querySelector< HTMLElement >(
-			'.block-editor-inserter__media-grid'
-		);
-		getScrollContainer( grid ?? panelRef.current )?.scrollTo?.( 0, 0 );
-		setPage( nextPage );
+	// A source that reports no totals has a single batch of items.
+	const hasMoreItems = typeof totalPages === 'number' && page < totalPages;
+	// The end of the list can be reported again before the next page is asked
+	// for, and the list takes one page at a time.
+	const isAskingForMoreRef = useRef( false );
+	useEffect( () => {
+		if ( ! isLoading ) {
+			isAskingForMoreRef.current = false;
+		}
+	}, [ isLoading ] );
+	const loadMoreItems = useCallback( () => {
+		if ( ! isAskingForMoreRef.current ) {
+			isAskingForMoreRef.current = true;
+			setPage( ( current ) => current + 1 );
+		}
 	}, [] );
+	useListEnd(
+		panelRef,
+		hasMoreItems && ! isLoading && ! isSwitchingSource,
+		loadMoreItems,
+		mediaList.length
+	);
 	// Inserting lives here alongside attach and detach, so every operation on
 	// the panel's media — and every notice one raises — comes from one place.
 	const {
@@ -150,15 +140,15 @@ export function MediaCategoryPanel( {
 				// The items match `MediaItem`, as its definition explains.
 				mediaList={ mediaList as MediaItem[] }
 				// While loading, `DataViews` goes on showing the items it
-				// already has. After a source change those belong to the
-				// previous source, so tell it nothing is loading and let the
-				// placeholder below cover the source switch.
-				isLoading={ isLoading && ! isSwitchingSource }
+				// already has, dimmed. After a source change those belong to
+				// the previous source, so tell it nothing is loading and let
+				// the placeholder below cover the source switch. The next
+				// page of the list leaves the items as they are, too.
+				isLoading={
+					isLoading && ! isSwitchingSource && ! isLoadingMore
+				}
+				isLoadingMore={ isLoadingMore }
 				totalItems={ totalItems }
-				totalPages={ totalPages }
-				page={ page }
-				perPage={ perPage }
-				onChangePage={ changePage }
 				search={ search }
 				onChangeSearch={ onChangeSearch }
 				onClickItem={ handleClickItem }

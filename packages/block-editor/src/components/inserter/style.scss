@@ -428,7 +428,7 @@ $block-inserter-tabs-height: 44px;
 	}
 }
 
-// Roughly the search field, the filters, one card and the pager. Above this
+// Roughly the search field, the filters, one card and the footer. Above this
 // the panel fills the tab and the results scroll internally; below it the
 // panel keeps this height and the tab panel scrolls instead, rather than
 // everything collapsing.
@@ -438,9 +438,9 @@ $media-grid-loading-min-height: 500px;
 .block-editor-inserter__media-panel {
 	display: flex;
 	flex-direction: column;
-	// A page of media or patterns, in a single column, is taller than the
-	// sidebar. The panel takes the height of the tab and the results scroll
-	// inside it, so the search, the filters and the footer stay in place.
+	// A page of media or patterns can be taller than the sidebar. The panel
+	// takes the height of the tab and the results scroll inside it, so the
+	// search, the filters and the footer stay in place.
 	flex: 1 1 0;
 	min-height: $media-panel-min-height;
 
@@ -516,15 +516,17 @@ $media-grid-loading-min-height: 500px;
 		flex-shrink: 0;
 		border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
 		// Even all round, so the button is clear by the same amount top and
-		// bottom whether or not the pager is above it. Matches the 16px the
-		// "Explore all patterns" button has in the Patterns tab.
+		// bottom. Matches the 16px the "Explore all patterns" button has in
+		// the Patterns tab.
 		padding: $grid-unit-20;
 	}
 
-	.block-editor-inserter__media-grid__range {
-		color: var(--wpds-color-foreground-content-neutral-weak);
-		font-size: $helptext-font-size;
-		white-space: nowrap;
+	// Shown under the list while its next items are on their way.
+	.block-editor-inserter__media-grid__loading-more {
+		display: flex;
+		flex-shrink: 0;
+		justify-content: center;
+		padding: $grid-unit-10 0;
 	}
 
 	.block-editor-inserter__media-grid__preview {
@@ -593,6 +595,16 @@ $media-grid-loading-min-height: 500px;
 .block-editor-block-patterns-explorer__content {
 	.block-editor-inserter__patterns-grid__preview {
 		width: 100%;
+	}
+
+	// A name too long for its card ends in an ellipsis. The name is in a row
+	// with the synced icon, where the ellipsis of the card's title doesn't
+	// reach it.
+	.block-editor-inserter__patterns-grid__title-text {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	// The synced icon keeps its size beside a long name, and takes the

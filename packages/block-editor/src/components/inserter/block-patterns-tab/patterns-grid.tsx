@@ -23,8 +23,10 @@ import {
 import useEndlessList from './use-endless-list';
 import {
 	getCategoriesBySource,
+	getCategoriesWithPatterns,
 	getMainCategory,
 	getPatternSourceOptions,
+	isPatternInCategory,
 	isPatternInSource,
 	isSiteSource,
 	sortByMainCategory,
@@ -51,11 +53,14 @@ type PatternsGridProps = {
 // scrolled.
 const PATTERNS_PER_BATCH = 20;
 
-// Wider than half the sidebar, so the grid has a single column of previews.
-const GRID_LAYOUT = { previewSize: 230 } as const;
+// A 120px minimum gives two columns of previews at the inserter's width, as
+// in the Media tab (the grid derives its column count from the container
+// width and this size).
+const GRID_LAYOUT = { previewSize: 120 } as const;
 const DEFAULT_LAYOUTS = { grid: { layout: GRID_LAYOUT } };
 
-// The patterns are in groups, one per category, that can be collapsed.
+// The patterns are in groups, one per category, that can be collapsed. With a
+// category selected there are no groups: its header would repeat the filter.
 const GROUP_BY = {
 	field: 'category',
 	direction: 'asc',
@@ -70,8 +75,9 @@ const getFilterValue = ( filters: Filters | undefined, field: string ) =>
 
 /**
  * The Patterns tab body, as one DataViews view: the search, the filters as
- * chips that are always shown, and the patterns in a single column, in one
- * group per category that can be collapsed. The Media tab is the same view
+ * chips that are always shown, and the patterns in two columns, in one group
+ * per category that can be collapsed. A category selected in the filters
+ * leaves its patterns alone, without groups. The Media tab is the same view
  * without groups, so the two tabs browse alike.
  *
  * Everything shown is what is registered: the patterns and the categories that
@@ -92,6 +98,9 @@ export default function PatternsGrid( {
 		string | undefined
 	>( INSERTER_PATTERN_TYPES.theme );
 	const [ selectedType, setSelectedType ] = useState< string >();
+	// Without a category, the patterns of every category show: it is the
+	// "All" of the list of categories this filter stands for.
+	const [ selectedCategory, setSelectedCategory ] = useState< string >();
 
 	const [ allPatterns, , onClickPattern ] = usePatternsState(
 		onInsert,
@@ -121,19 +130,64 @@ export default function PatternsGrid( {
 	const hasTypes = isSiteSource( source );
 	const syncStatus = hasTypes ? selectedType : undefined;
 
+	const sourcePatterns = useMemo(
+		() =>
+			allPatterns.filter( ( pattern: BlockPattern ) =>
+				isPatternInSource(
+					pattern,
+					source ?? 'all',
+					syncStatus ?? 'all'
+				)
+			),
+		[ allPatterns, source, syncStatus ]
+	);
+
+	// The categories to choose from are the ones the list of categories had:
+	// those with patterns, "Uncategorized" included. Only the ones that the
+	// source fills are offered, so that choosing a category never leads to an
+	// empty list. The site's own patterns are a source here, so the category
+	// that stood for them isn't offered again.
+	const availableCategories = useMemo(
+		() => getCategoriesWithPatterns( sourcePatterns, categories ),
+		[ sourcePatterns, categories ]
+	);
+	const categoryOptions = useMemo(
+		() =>
+			availableCategories.map( ( { name, label } ) => ( {
+				value: name,
+				label,
+			} ) ),
+		[ availableCategories ]
+	);
+	const category = availableCategories.find(
+		( { name } ) => name === selectedCategory
+	);
+
+	// The category a pattern is listed under, which names its group. With a
+	// category selected it is that one for every pattern: a pattern that is
+	// in several categories would count as of another one otherwise.
+	const getListedCategory = useCallback(
+		( pattern: BlockPattern ) =>
+			category ?? getMainCategory( pattern, categories ),
+		[ category, categories ]
+	);
+
 	// The view only shows what it is given: the filtering keeps the rules and
 	// the search ranking the inserter already had for patterns. The matches
 	// are listed category by category, with no pages, which would split the
 	// groups.
 	const patterns = useMemo( () => {
-		const inSource = allPatterns.filter( ( pattern: BlockPattern ) =>
-			isPatternInSource( pattern, source ?? 'all', syncStatus ?? 'all' )
+		if ( ! category ) {
+			return sortByMainCategory(
+				search ? searchItems( sourcePatterns, search ) : sourcePatterns,
+				categories
+			);
+		}
+		const inCategory = sourcePatterns.filter( ( pattern ) =>
+			isPatternInCategory( pattern, category.name, categories )
 		);
-		return sortByMainCategory(
-			search ? searchItems( inSource, search ) : inSource,
-			categories
-		);
-	}, [ allPatterns, source, syncStatus, categories, search ] );
+		return search ? searchItems( inCategory, search ) : inCategory;
+	}, [ sourcePatterns, category, categories, search ] );
 
 	// The list is endless: it starts with the first patterns and takes more
 	// as its end is scrolled close. It starts again whenever the results
@@ -142,7 +196,7 @@ export default function PatternsGrid( {
 		patterns,
 		panelRef,
 		PATTERNS_PER_BATCH,
-		[ source, syncStatus, search ].join( '|' )
+		[ source, syncStatus, category?.name, search ].join( '|' )
 	);
 
 	const paginationInfo = useMemo(
@@ -166,6 +220,15 @@ export default function PatternsGrid( {
 							},
 						]
 					: [] ),
+				...( category
+					? [
+							{
+								field: 'categoryName',
+								operator: 'is' as const,
+								value: category.name,
+							},
+						]
+					: [] ),
 				...( syncStatus
 					? [
 							{
@@ -184,16 +247,22 @@ export default function PatternsGrid( {
 			showMedia: true,
 			showDescription: true,
 			layout: GRID_LAYOUT,
-			groupBy: GROUP_BY,
+			groupBy: category ? undefined : GROUP_BY,
 		} ),
-		[ visiblePatterns.length, search, hasSources, source, syncStatus ]
+		[
+			visiblePatterns.length,
+			search,
+			hasSources,
+			source,
+			category,
+			syncStatus,
+		]
 	);
 
 	const fields: Field< BlockPattern >[] = useMemo(
 		() => [
 			...getPatternCardFields( {
-				getCategory: ( pattern ) =>
-					getMainCategory( pattern, categories ).name,
+				getCategory: ( pattern ) => getListedCategory( pattern ).name,
 				isDraggable: true,
 			} ),
 			{
@@ -203,15 +272,14 @@ export default function PatternsGrid( {
 				id: 'category',
 				label: __( 'Category' ),
 				type: 'text',
-				getValue: ( { item } ) =>
-					getMainCategory( item, categories ).label,
+				getValue: ( { item } ) => getListedCategory( item ).label,
 				enableSorting: false,
 				enableGlobalSearch: false,
 				filterBy: false,
 			},
-			// The source and the type are primary filters: their chips are
-			// always shown, so no filter toggle is needed. The filtering
-			// itself happens above.
+			// The source, the category and the type are primary filters:
+			// their chips are always shown, in this order, so no filter
+			// toggle is needed. The filtering itself happens above.
 			{
 				id: 'source',
 				label: __( 'Source' ),
@@ -224,9 +292,22 @@ export default function PatternsGrid( {
 				enableSorting: false,
 				enableGlobalSearch: false,
 			},
+			{
+				// A field of its own, apart from the one the patterns are
+				// grouped by: a filter chooses a category by its name, and a
+				// group is named after its label.
+				id: 'categoryName',
+				label: __( 'Category' ),
+				type: 'text',
+				getValue: ( { item } ) => getListedCategory( item ).name,
+				elements: categoryOptions,
+				filterBy: { operators: [ 'is' ], isPrimary: true },
+				enableSorting: false,
+				enableGlobalSearch: false,
+			},
 			getPatternTypeField( hasTypes ),
 		],
-		[ categories, sources, hasSources, hasTypes ]
+		[ getListedCategory, sources, hasSources, categoryOptions, hasTypes ]
 	);
 
 	// Tell screen readers how many patterns a search finds, as the search
@@ -247,8 +328,8 @@ export default function PatternsGrid( {
 	}, [ search, resultCount, debouncedSpeak ] );
 
 	// The filters are the only part of the view that changes: the search is a
-	// control of the tab, and there is a single page. Resetting the source
-	// from its chip shows the patterns of every source.
+	// control of the tab, and there is a single page. Resetting the source or
+	// the category from its chip shows the patterns of every one of them.
 	const onChangeView = useCallback(
 		( nextView: View ) => {
 			if ( hasSources ) {
@@ -256,6 +337,9 @@ export default function PatternsGrid( {
 					getFilterValue( nextView.filters, 'source' )
 				);
 			}
+			setSelectedCategory(
+				getFilterValue( nextView.filters, 'categoryName' )
+			);
 			setSelectedType( getFilterValue( nextView.filters, 'syncStatus' ) );
 		},
 		[ hasSources ]
@@ -274,15 +358,15 @@ export default function PatternsGrid( {
 				paginationInfo={ paginationInfo }
 				defaultLayouts={ DEFAULT_LAYOUTS }
 				getItemId={ ( pattern ) => pattern.name }
-				onClickItem={ ( pattern ) =>
+				onClickItem={ ( pattern ) => {
 					onClickPattern(
 						pattern,
 						getBlocksForCategory(
 							pattern.blocks,
-							getMainCategory( pattern, categories ).name
+							getListedCategory( pattern ).name
 						)
-					)
-				}
+					);
+				} }
 				empty={ <InserterNoResults /> }
 			>
 				<div className="block-editor-inserter__media-grid__search">

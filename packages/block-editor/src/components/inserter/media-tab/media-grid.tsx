@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useCallback, useMemo } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { DataViews } from '@wordpress/dataviews';
 import type { Action, Field, View } from '@wordpress/dataviews';
 import { Spinner as WCSpinner } from '@wordpress/components';
@@ -13,13 +13,16 @@ import type { MediaItem, MediaSource, MediaType } from './types';
 type MediaGridProps = {
 	// Results.
 	/**
-	 * The items for the current page. Empty until the requested source
-	 * resolves, so the previous source's items never show under a new tab.
+	 * The items listed so far. Empty until the requested source resolves, so
+	 * the previous source's items never show under a new tab.
 	 */
 	mediaList: MediaItem[];
 	isLoading: boolean;
+	/**
+	 * Whether more items are on their way to the end of the list.
+	 */
+	isLoadingMore?: boolean;
 	totalItems?: number;
-	totalPages?: number;
 
 	// Search row.
 	search: string;
@@ -60,24 +63,17 @@ type MediaGridProps = {
 	 */
 	empty: ReactNode;
 
-	// Footer.
-	page: number;
 	/**
-	 * Items per page, as requested from the source by the panel.
-	 */
-	perPage: number;
-	onChangePage: ( page: number ) => void;
-	/**
-	 * Rendered beneath the pager (e.g. the attach button).
+	 * Rendered at the end of the tab (e.g. the attach button).
 	 */
 	footer?: ReactNode;
 };
 
-// Wider than half the sidebar, so the grid has a single column, as in the
+// A 120px minimum gives two columns at the inserter's width, as in the
 // Patterns tab (the grid derives its column count from the container width
 // and this size).
 const GRID_LAYOUT = {
-	previewSize: 230,
+	previewSize: 120,
 	density: 'compact',
 	mediaFit: 'contain',
 } as const;
@@ -126,47 +122,18 @@ function MediaGridPreview( {
 }
 
 /**
- * Which items of the whole set this page holds, so "Page 3 of 42" is never
- * the only wayfinding.
- *
- * Derived from the page rather than from the items in hand, which are cleared
- * while the next page loads. The last page is clamped to the total.
- */
-function getItemRange( {
-	page,
-	perPage,
-	totalItems,
-}: {
-	page: number;
-	perPage: number;
-	totalItems: number;
-} ) {
-	if ( ! totalItems ) {
-		return undefined;
-	}
-	const start = ( page - 1 ) * perPage + 1;
-	return sprintf(
-		/* translators: 1: The first item shown on the page. 2: The last item shown on the page. 3: The total number of items. */
-		__( '%1$d–%2$d of %3$d' ),
-		start,
-		Math.min( page * perPage, totalItems ),
-		totalItems
-	);
-}
-
-/**
  * The media panel body, as one DataViews view: the search, the filters (the
- * media type and the source) as chips that are always shown, the items in a
- * single column and a pager below. It is composed from the DataViews
- * sub-components, so the view config, layout switcher and bulk toolbar are
- * left out. The Patterns tab is the same view with groups, so the two tabs
- * browse alike.
+ * media type and the source) as chips that are always shown, and the items in
+ * two columns. There are no pages: the panel adds items to the list as it is
+ * scrolled. It is composed from the DataViews sub-components, so the view
+ * config, layout switcher and bulk toolbar are left out. The Patterns tab is
+ * the same view with groups, so the two tabs browse alike.
  */
 export default function MediaGrid( {
 	mediaList,
 	isLoading,
+	isLoadingMore,
 	totalItems,
-	totalPages,
 	search,
 	onChangeSearch,
 	searchLabel,
@@ -180,9 +147,6 @@ export default function MediaGrid( {
 	insertingId,
 	actions,
 	empty,
-	page,
-	perPage,
-	onChangePage,
 	footer,
 }: MediaGridProps ) {
 	const hasMediaTypes = !! mediaTypes && mediaTypes.length > 1;
@@ -264,8 +228,9 @@ export default function MediaGrid( {
 	const view: View = useMemo(
 		() => ( {
 			type: 'grid',
-			page,
-			perPage,
+			// A single page that holds the whole list.
+			page: 1,
+			perPage: Math.max( 1, mediaList.length ),
 			search,
 			fields: [],
 			titleField: 'title',
@@ -294,12 +259,19 @@ export default function MediaGrid( {
 					: [] ),
 			],
 		} ),
-		[ page, perPage, search, hasMediaTypes, mediaType, hasSources, source ]
+		[
+			mediaList.length,
+			search,
+			hasMediaTypes,
+			mediaType,
+			hasSources,
+			source,
+		]
 	);
 
-	// The tab and the panel own the media type, the source and the page, so
-	// changes are forwarded to them rather than stored here. Search comes in
-	// through `MediaSearch`, not the view.
+	// The tab owns the media type and the source, so changes are forwarded
+	// to it rather than stored here. Search comes in through `MediaSearch`,
+	// not the view.
 	//
 	// Both filters always have a value: each source is fetched on its own, so
 	// there is no list of every source or of every type. Resetting a filter
@@ -324,10 +296,6 @@ export default function MediaGrid( {
 					onChangeSource?.( nextSource );
 				}
 			}
-			const nextPage = nextView.page ?? 1;
-			if ( nextPage !== page ) {
-				onChangePage( nextPage );
-			}
 		},
 		[
 			hasMediaTypes,
@@ -338,25 +306,16 @@ export default function MediaGrid( {
 			sourceOptions,
 			source,
 			onChangeSource,
-			page,
-			onChangePage,
 		]
 	);
 
 	const paginationInfo = useMemo(
 		() => ( {
-			totalItems: totalItems ?? 0,
-			totalPages: totalPages ?? 1,
+			totalItems: totalItems ?? mediaList.length,
+			totalPages: 1,
 		} ),
-		[ totalItems, totalPages ]
+		[ totalItems, mediaList.length ]
 	);
-	const showPagination = paginationInfo.totalPages > 1;
-	const hasFooter = showPagination || !! footer;
-	const itemRange = getItemRange( {
-		page,
-		perPage,
-		totalItems: paginationInfo.totalItems,
-	} );
 
 	return (
 		<DataViews
@@ -381,25 +340,16 @@ export default function MediaGrid( {
 			</div>
 			<DataViews.Filters showReset={ false } />
 			<DataViews.Layout className="block-editor-inserter__media-grid" />
-			{ hasFooter && (
+			{ isLoadingMore && (
+				<div className="block-editor-inserter__media-grid__loading-more">
+					<WCSpinner />
+				</div>
+			) }
+			{ !! footer && (
 				<Stack
 					direction="column"
-					gap="lg"
 					className="block-editor-inserter__media-grid__footer"
 				>
-					{ showPagination && (
-						<Stack
-							direction="row"
-							justify="space-between"
-							align="center"
-							gap="sm"
-						>
-							<span className="block-editor-inserter__media-grid__range">
-								{ itemRange }
-							</span>
-							<DataViews.Pagination />
-						</Stack>
-					) }
 					{ footer }
 				</Stack>
 			) }
