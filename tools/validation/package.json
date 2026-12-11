@@ -49,10 +49,10 @@
 	"scripts": {
 		"check-installed-deps": "node ./check-installed-deps.mjs",
 		"check-block-library-frontend-styles": "node ./check-block-library-frontend-styles.ts",
-		"check-licenses": "node ./check-licenses.mjs",
+		"check-licenses": "node ./check-licenses.ts",
 		"check-private-apis": "node ./check-private-apis.mjs",
 		"dependency-audit": "dependency-audit --collapse-root-cause \"../../packages/*\"",
-		"check-local-changes": "node ./check-local-changes.cjs",
+		"check-local-changes": "node ./check-local-changes.cts",
 		"check-peer-dependencies": "node ./check-peer-dependencies.ts",
 		"check-peer-version-ranges": "node ./check-peer-version-ranges.ts",
 		"check-root-dependencies": "node ./check-root-dependencies.mjs",
