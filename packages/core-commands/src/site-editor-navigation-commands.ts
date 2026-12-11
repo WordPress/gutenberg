@@ -476,8 +476,8 @@ const getGlobalStylesOpenCssCommands = () =>
 			return [
 				{
 					name: 'core/open-styles-css',
-					label: __( 'Open Additional CSS' ),
-					keywords: [ __( 'Custom CSS' ) ],
+					label: __( 'Open additional CSS' ),
+					keywords: [ __( 'custom CSS' ) ],
 					category: 'view',
 					callback: ( { close } ) => {
 						close();

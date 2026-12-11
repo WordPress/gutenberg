@@ -67,7 +67,7 @@ test.describe( 'Site editor command palette @site-editor-v1-only', () => {
 		await pageUtils.pressKeys( 'primary+k' );
 		await page.keyboard.type( 'Additional CSS' );
 		await page
-			.getByRole( 'option', { name: 'Open Additional CSS' } )
+			.getByRole( 'option', { name: 'Open additional CSS' } )
 			.click();
 		await expect( page.getByLabel( 'Additional CSS' ) ).toBeVisible();
 
@@ -75,7 +75,7 @@ test.describe( 'Site editor command palette @site-editor-v1-only', () => {
 		await pageUtils.pressKeys( 'primary+k' );
 		await page.keyboard.type( 'custom CSS' );
 		await page
-			.getByRole( 'option', { name: 'Open Additional CSS' } )
+			.getByRole( 'option', { name: 'Open additional CSS' } )
 			.click();
 		await expect( page.getByLabel( 'Additional CSS' ) ).toBeVisible();
 	} );
