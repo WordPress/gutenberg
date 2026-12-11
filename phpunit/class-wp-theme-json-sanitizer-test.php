@@ -10,9 +10,7 @@
 class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 
 	/**
-	 * Structures with exactly one value that sanitization drops or coerces, paired with the diagnostic it should produce.
-	 *
-	 * Each case keeps everything else valid, so the diagnostic list has a single, order-independent entry.
+	 * Structures with exactly one invalid value, each paired with the diagnostic that value produces.
 	 *
 	 * @return array[]
 	 */
@@ -360,8 +358,8 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The test theme fixtures. Some reference blocks and block style variations that only
-	 * specific tests register, so those two diagnostics are expected here.
+	 * The block theme fixtures. Some fixtures use blocks and block style variations that only
+	 * specific tests register, so those two diagnostic codes are allowed.
 	 *
 	 * @return array[]
 	 */
@@ -387,5 +385,124 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 		$codes = array_column( gutenberg_validate_theme_json( $theme_json ), 'code' );
 
 		$this->assertSame( array(), array_diff( $codes, array( 'theme_json_unregistered_block', 'theme_json_unregistered_variation' ) ) );
+	}
+
+	/**
+	 * Sanitizes a structure with the core/image block registered and returns its `settings`.
+	 *
+	 * @param array $theme_json Structure to sanitize.
+	 * @return array The sanitized `settings`, or an empty array.
+	 */
+	private function sanitize_settings( $theme_json ) {
+		$sanitized = WP_Theme_JSON_Sanitizer_Gutenberg::sanitize( $theme_json, array( 'core/image' ), array_keys( WP_Theme_JSON_Gutenberg::ELEMENTS ), array() );
+
+		return $sanitized['settings'] ?? array();
+	}
+
+	/**
+	 * @covers WP_Theme_JSON_Sanitizer_Gutenberg::remove_keys_not_in_schema
+	 */
+	public function test_sanitize_preserves_boolean_values_when_schema_expects_boolean() {
+		$settings = $this->sanitize_settings(
+			array(
+				'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'settings' => array(
+					'lightbox' => array(
+						'enabled'      => true,
+						'allowEditing' => false,
+					),
+				),
+			)
+		);
+
+		$this->assertTrue( $settings['lightbox']['enabled'] );
+		$this->assertFalse( $settings['lightbox']['allowEditing'] );
+	}
+
+	/**
+	 * @covers WP_Theme_JSON_Sanitizer_Gutenberg::remove_keys_not_in_schema
+	 */
+	public function test_sanitize_removes_non_boolean_values_when_schema_expects_boolean() {
+		$settings = $this->sanitize_settings(
+			array(
+				'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'settings' => array(
+					'lightbox' => array(
+						'enabled'      => 'not-a-boolean',
+						'allowEditing' => 123,
+					),
+				),
+			)
+		);
+
+		$this->assertArrayNotHasKey( 'enabled', $settings['lightbox'] ?? array() );
+		$this->assertArrayNotHasKey( 'allowEditing', $settings['lightbox'] ?? array() );
+	}
+
+	/**
+	 * @covers WP_Theme_JSON_Sanitizer_Gutenberg::remove_keys_not_in_schema
+	 */
+	public function test_sanitize_preserves_boolean_values_in_block_settings() {
+		$settings = $this->sanitize_settings(
+			array(
+				'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'settings' => array(
+					'blocks' => array(
+						'core/image' => array(
+							'lightbox' => array(
+								'enabled'      => true,
+								'allowEditing' => false,
+							),
+						),
+					),
+				),
+			)
+		);
+
+		$this->assertTrue( $settings['blocks']['core/image']['lightbox']['enabled'] );
+		$this->assertFalse( $settings['blocks']['core/image']['lightbox']['allowEditing'] );
+	}
+
+	/**
+	 * @covers WP_Theme_JSON_Sanitizer_Gutenberg::remove_keys_not_in_schema
+	 */
+	public function test_sanitize_removes_non_boolean_values_in_block_settings() {
+		$settings = $this->sanitize_settings(
+			array(
+				'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'settings' => array(
+					'blocks' => array(
+						'core/image' => array(
+							'lightbox' => array(
+								'enabled'      => 'string-value',
+								'allowEditing' => array( 'not', 'a', 'boolean' ),
+							),
+						),
+					),
+				),
+			)
+		);
+
+		$lightbox = $settings['blocks']['core/image']['lightbox'] ?? array();
+		$this->assertArrayNotHasKey( 'enabled', $lightbox );
+		$this->assertArrayNotHasKey( 'allowEditing', $lightbox );
+	}
+
+	/**
+	 * @covers WP_Theme_JSON_Sanitizer_Gutenberg::remove_keys_not_in_schema
+	 */
+	public function test_sanitize_keeps_any_type_where_the_schema_has_no_type_marker() {
+		$settings = $this->sanitize_settings(
+			array(
+				'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'settings' => array(
+					'appearanceTools' => 'string-value',
+					'custom'          => array( 'nested' => 'value' ),
+				),
+			)
+		);
+
+		$this->assertSame( 'string-value', $settings['appearanceTools'] );
+		$this->assertSame( array( 'nested' => 'value' ), $settings['custom'] );
 	}
 }

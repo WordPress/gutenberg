@@ -420,20 +420,14 @@ function gutenberg_get_theme_directory_pattern_slugs() {
 }
 
 /**
- * Reports what WordPress would drop or coerce when reading a theme.json structure.
+ * Reports what WordPress drops or replaces when it reads a theme.json structure.
  *
- * Runs the same migration, block style variation unwrapping and sanitization as constructing
- * a theme.json object, and returns what those steps removed or replaced instead of the object.
- * An empty list means the structure is kept as given. It does not mean every value renders,
- * and it says nothing about CSS values beyond their shape.
+ * Runs the same steps as constructing a `WP_Theme_JSON_Gutenberg` object and returns the
+ * diagnostics those steps recorded. An empty list means WordPress keeps the structure as given.
+ * A kept value is not checked further: only leaves with a type marker in the schema are type-checked.
  *
- * Paths point into the structure after migration, so a version 1 or 2 file is reported with
- * its migrated key names. The result depends on the blocks and block styles registered at the
- * time of the call.
- *
- * The shape of each diagnostic is not final. `code` and `path` are the keys to rely on, and
- * `message` is display text. This function stays in the plugin until the shape has been
- * exercised by real callers.
+ * Paths refer to the structure after migration to the latest schema version. The result depends
+ * on the blocks and block styles registered at the time of the call.
  *
  * @since 7.3.0
  *
@@ -441,11 +435,10 @@ function gutenberg_get_theme_directory_pattern_slugs() {
  * @param array  $args {
  *     Optional. Validation arguments.
  *
- *     @type string $origin What source of data the structure represents. One of 'blocks',
- *                          'default', 'theme', or 'custom'. Default 'theme'.
+ *     @type string $origin Source of the structure. One of 'blocks', 'default', 'theme', or 'custom'. Default 'theme'.
  * }
- * @return array[] Diagnostics, each with `code`, `path` and `message` keys. See
- *                 {@see WP_Theme_JSON_Sanitizer_Gutenberg::collect()} for each key.
+ * @return array[] Diagnostics, each with `code`, `path` and `message` keys.
+ *                 See {@see WP_Theme_JSON_Sanitizer_Gutenberg::collect()}.
  */
 function gutenberg_validate_theme_json( $theme_json, $args = array() ) {
 	$args = wp_parse_args( $args, array( 'origin' => 'theme' ) );
