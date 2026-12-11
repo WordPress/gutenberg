@@ -1,6 +1,10 @@
 import { useCallback, useMemo, useState } from '@wordpress/element';
-import { Button } from '@wordpress/components';
-import { Stack, ValidatedInputControl } from '@wordpress/ui';
+import { Button as WCButton } from '@wordpress/components';
+import {
+	Stack,
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	ValidatedInputControl,
+} from '@wordpress/ui';
 import DataForm from '../index';
 import useFormValidity from '../../hooks/use-form-validity';
 import type {
@@ -1099,14 +1103,14 @@ const ValidationComponent = ( {
 						} ) )
 					}
 				/>
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					accessibleWhenDisabled
 					disabled={ ! isValid }
 					variant="primary"
 				>
 					Submit
-				</Button>
+				</WCButton>
 			</Stack>
 		</form>
 	);

@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `speak()` now announces text in angle brackets that isn't an HTML tag, such as `<draft>` in `report <draft>.pdf`. It removes a tag only when the tag is self-closing, when the message has both its opening and its closing tag, or when it is a void element such as `<br>`. HTML that omits a closing tag, such as `<p>One<p>Two`, is now announced with its tags ([#87916](https://github.com/WordPress/gutenberg/pull/87916)).
+
+## 5.3.0 (2026-12-02)
+
+## 5.2.0 (2026-11-18)
+
+## 5.1.0 (2026-11-04)
+
+## 5.0.0 (2026-10-20)
+
+### Breaking Changes
+
+-   Remove `prefersReducedMotion`, added in 4.57.0. The reduce motion preference is not specific to accessibility, so it is no longer part of this package. The block library keeps it as a private helper instead ([#84297](https://github.com/WordPress/gutenberg/pull/84297)).
+-   Raise the minimum required Node.js version to `>=22.13.0`, for stable `require(esm)` support ([#84313](https://github.com/WordPress/gutenberg/pull/84313)).
+
+## 4.57.0 (2026-10-07)
+
 ### New Features
 
 -   Add `prefersReducedMotion`, which reports whether the user has asked their operating system to reduce motion. It is the counterpart to the `useReducedMotion` hook in `@wordpress/compose`, for code that runs outside React such as block view scripts ([#83452](https://github.com/WordPress/gutenberg/pull/83452)).

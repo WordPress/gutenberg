@@ -2,9 +2,71 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+-   `lint-style`: Update Stylelint to 18 and the default config to the matching `@wordpress/stylelint-config`. The default config enables new rules, and SCSS files are now checked by the `@stylistic/scss/*` rules, so `@stylistic/*` overrides and `stylelint-disable` comments for SCSS need the new names. Stylelint 18 also parses command-line arguments more strictly: attach the value of `--fix` with `=` (`--fix=lax`), separate the value of a short flag with a space (`-c file`, not `-c=file`), use kebab-case flags, use `--no-cache` instead of `--cache=false`, and use full flag names instead of short aliases such as `--aei`. Stylelint now expands file globs with tinyglobby instead of globby, so `--globby-options` accepts only `braceExpansion`, `caseSensitiveMatch`, `dot`, `extglob`, `followSymbolicLinks` and `ignore`: instead of its `cwd`, run `lint-style` from that folder, and instead of its `gitignore`, use `--ignore-path`. See the [Stylelint 18 migration guide](https://stylelint.io/migration-guide/to-18) ([#87149](https://github.com/WordPress/gutenberg/pull/87149)).
+
+### Enhancements
+
+-   Allow passing a custom output path to the `--blocks-manifest` flag of the `build` and `start` commands, e.g. `--blocks-manifest=dist/blocks-manifest.php` ([#83876](https://github.com/WordPress/gutenberg/pull/83876)).
+
+### Bug Fixes
+
+-   `test-e2e`: Find tests in the project's `specs` folder when no Playwright config is provided ([#87484](https://github.com/WordPress/gutenberg/pull/87484)).
+
+## 37.3.0 (2026-12-02)
+
+### Bug Fixes
+
+-   `check-licenses`: Accept the `PSF-2.0` license outside GPL-2.0-only mode, as `Python-2.0` already is. `argparse` 3, which Stylelint 18 depends on through `cosmiconfig` 10 and `js-yaml` 5, uses it ([#87151](https://github.com/WordPress/gutenberg/pull/87151)).
+
+### Internal
+
+-   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
+-   Update `copy-webpack-plugin` to `^14.0.0` to pull in a patched `serialize-javascript` release ([#87479](https://github.com/WordPress/gutenberg/pull/87479)).
+
+## 37.2.0 (2026-11-18)
+
+### Bug Fixes
+
+-   Require PostCSS `^8.5.33` for CSS parser fixes and source-map file-loading protections ([#86899](https://github.com/WordPress/gutenberg/pull/86899)).
+-   `start --hot`: Name the script and script module webpack configurations, so the dev client can tell the two compilations apart. Without the names, `--experimental-modules` reloaded the editor in a loop instead of applying Fast Refresh, and the generated asset files registered handles prefixed with `undefined-` ([#86031](https://github.com/WordPress/gutenberg/pull/86031)).
+
+### Internal
+
+-   Update the Vitest development dependency to 5.1.0 ([#86509](https://github.com/WordPress/gutenberg/pull/86509)).
+
+## 37.1.0 (2026-11-04)
+
+### Internal
+
+-   Update the Vitest development dependency to 5.0.5 ([#86173](https://github.com/WordPress/gutenberg/pull/86173)).
+
+## 37.0.0 (2026-10-20)
+
+### Breaking Changes
+
+-   Update the bundled `webpack-dev-server` from `^5.2.1` to `^6.0.0` and `@pmmmwh/react-refresh-webpack-plugin` from `^0.5.11` to `^0.6.3`. Custom `devServer` configs need migrating: SockJS is removed, so drop `webSocketServer: 'sockjs'` and `client.webSocketTransport: 'sockjs'` to use the default `ws`; the proxy `bypass` option is removed in favor of `http-proxy-middleware`'s `context` or `router`; custom middleware runs on Express 5; and `getFilenameFromUrl()` is now asynchronous. See the [webpack-dev-server 6.0.0 release notes](https://github.com/webpack/webpack-dev-server/releases/tag/v6.0.0) ([#84674](https://github.com/WordPress/gutenberg/pull/84674)).
+
+### Enhancements
+
+-   `test-e2e` and `test-playwright`: Add a `--wp-env-config` option for the custom config file that the environment for the tests is started from with `wp-env --config`, such as `.wp-env.test.json`. When `WP_BASE_URL` is not set, the tests run on the port from that file merged with its override file, such as `.wp-env.test.override.json`, and any `WP_ENV_*` environment variables ([#84654](https://github.com/WordPress/gutenberg/pull/84654)).
+
+### Bug Fixes
+
+-   `test-e2e` and `test-playwright`: When `WP_BASE_URL` is not set and the `wp-env` config disables the tests environment with `"testsEnvironment": false`, run the tests on the port of the development environment instead of falling back to `http://localhost:8889`, which may belong to another project's environment ([#84654](https://github.com/WordPress/gutenberg/pull/84654)).
+
+## 36.1.0 (2026-10-07)
+
+### Enhancements
+
+-   `lint-js`: Allow unit-test titles passed through variables ([#83995](https://github.com/WordPress/gutenberg/pull/83995)).
+
 ### Bug Fixes
 
 -   Add the `stylelint-scss` dependency, a peer of `@wordpress/stylelint-config` ([#83765](https://github.com/WordPress/gutenberg/pull/83765)).
+-   `build`, `start` and `lint-pkg-json`: Resolve the default browserslist and npm-package-json-lint configs when dependencies are not hoisted to the project root (npm `install-strategy=linked`, pnpm). `lint-pkg-json` now defaults to `config/npmpackagejsonlint.js`; `config/npmpackagejsonlint.json` stays for projects that reference it ([#83902](https://github.com/WordPress/gutenberg/pull/83902)).
+-   `lint-js`, `lint-style` and `lint-md-docs`: a file passed right after `--fix` is now treated as a file instead of that flag's value, so only the listed files get processed. Same for `--require-pragma` in `format` ([#83521](https://github.com/WordPress/gutenberg/pull/83521)).
 
 ## 36.0.0 (2026-09-23)
 

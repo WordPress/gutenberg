@@ -1,7 +1,14 @@
 import fastDeepEqual from 'fast-deep-equal/es6/index.js';
 import { dispatch, resolveSelect, select } from '@wordpress/data';
 import {
-	privateApis as syncPrivateApis,
+	ConnectionErrorCode,
+	createSyncManager,
+	Delta,
+	CRDT_DOC_META_PERSISTENCE_KEY,
+	CRDT_RECORD_MAP_KEY,
+	LOCAL_EDITOR_ORIGIN,
+	LOCAL_UNDO_IGNORED_ORIGIN,
+	retrySyncConnection,
 	type ConnectionStatus,
 	type ObjectID,
 	type SyncConfig,
@@ -28,17 +35,6 @@ import {
 } from './utils/crdt';
 import { restoreSelection, getSelectionHistory } from './utils/crdt-selection';
 import { saveCRDTDoc } from './utils/save-crdt-doc';
-
-const {
-	ConnectionErrorCode,
-	createSyncManager,
-	Delta,
-	CRDT_DOC_META_PERSISTENCE_KEY,
-	CRDT_RECORD_MAP_KEY,
-	LOCAL_EDITOR_ORIGIN,
-	LOCAL_UNDO_IGNORED_ORIGIN,
-	retrySyncConnection,
-} = unlock( syncPrivateApis );
 
 export {
 	ConnectionErrorCode,
@@ -251,6 +247,21 @@ export function createDefaultEntitySyncManager(
 			return Boolean( getSyncManager() && getSyncConfig( kind, name ) );
 		},
 
+		isLoaded( kind, name, recordId ) {
+			// Nothing is loaded before a sync manager exists, so do not
+			// create one just to answer.
+			if ( ! hasSyncManager() ) {
+				return false;
+			}
+
+			return Boolean(
+				getSyncManager()?.isLoaded(
+					`${ kind }/${ name }`,
+					toObjectId( recordId )
+				)
+			);
+		},
+
 		load( kind, name, recordId, record, handlers ) {
 			const syncConfig = getSyncConfig( kind, name );
 			const manager = getSyncManager();
@@ -350,10 +361,33 @@ export function createDefaultEntitySyncManager(
 			}
 		},
 
-		// A getter, so the value is read when core-data asks: the undo
-		// manager only exists once a synced entity is loaded.
-		get undoManager() {
-			return getSyncManager()?.undoManager;
+		// A getter, so the value is read when core-data asks. There is no
+		// history before a sync manager exists, and asking must not create
+		// one.
+		get undoHistory() {
+			if ( ! hasSyncManager() ) {
+				return undefined;
+			}
+
+			const undoManager = getSyncManager()?.undoManager;
+			if ( ! undoManager ) {
+				return undefined;
+			}
+
+			return {
+				undo: ( kind, name, recordId ) =>
+					undoManager.undo(
+						`${ kind }/${ name }`,
+						toObjectId( recordId )
+					),
+				redo: ( kind, name, recordId ) =>
+					undoManager.redo(
+						`${ kind }/${ name }`,
+						toObjectId( recordId )
+					),
+				stopCapturing: () => undoManager.stopCapturing(),
+				clearRedo: () => undoManager.clearRedo(),
+			};
 		},
 	};
 }
@@ -400,39 +434,52 @@ async function beforeSave(
 		);
 	}
 
+	const syncEdits: EntitySyncRecord = {};
+
 	if ( isAutosave ) {
 		// Capture the CRDT snapshot in the same tick as the payload so it
 		// describes exactly the content being autosaved.
 		const snapshot = manager.getEntitySnapshot( objectType, objectId );
 
-		return snapshot
-			? { [ CRDT_AUTOSAVE_SNAPSHOT_KEY ]: snapshot }
-			: undefined;
+		if ( snapshot ) {
+			syncEdits[ CRDT_AUTOSAVE_SNAPSHOT_KEY ] = snapshot;
+		}
 	}
 
-	// Add meta for the persisted CRDT document during real post saves so the
-	// saved post and CRDT snapshot are committed in the same request. We don't
-	// want a post save to fail but a CRDT update to succeed or vice versa.
-	// CRDT repair uses /wp-sync/v1/save to avoid post-save side effects.
-	if ( 'postType' !== kind || ! persistedRecord ) {
+	// Send the persisted CRDT document in `meta` with every request that
+	// writes the parent post, so the post content and the document are
+	// committed together. We don't want a post save to fail but a CRDT update
+	// to succeed or vice versa. CRDT repair uses /wp-sync/v1/save to avoid
+	// post-save side effects.
+	//
+	// A regular save always writes the parent post. An autosave only does so
+	// when it promotes an auto-draft to a draft. Later autosaves only create
+	// revisions. Without the document in that first autosave, a post that is
+	// never saved manually would have parent content but no persisted
+	// document. A peer loading such a post builds a new document from the
+	// parent content, and that document can replace the live one on sync.
+	const writesParentPost =
+		! isAutosave || 'auto-draft' === persistedRecord?.status;
+
+	if ( 'postType' === kind && persistedRecord && writesParentPost ) {
+		const serializedDoc = await manager.createPersistedCRDTDoc(
+			objectType,
+			objectId
+		);
+
+		if ( serializedDoc ) {
+			syncEdits.meta = {
+				...( edits.meta as EntitySyncRecord | undefined ),
+				[ POST_META_KEY_FOR_CRDT_DOC_PERSISTENCE ]: serializedDoc,
+			};
+		}
+	}
+
+	if ( 0 === Object.keys( syncEdits ).length ) {
 		return;
 	}
 
-	const serializedDoc = await manager.createPersistedCRDTDoc(
-		objectType,
-		toObjectId( persistedRecord.id as EntitySyncRecordId )
-	);
-
-	if ( ! serializedDoc ) {
-		return;
-	}
-
-	return {
-		meta: {
-			...( edits.meta as EntitySyncRecord | undefined ),
-			[ POST_META_KEY_FOR_CRDT_DOC_PERSISTENCE ]: serializedDoc,
-		},
-	};
+	return syncEdits;
 }
 
 function createRecordHandlers(
@@ -447,7 +494,7 @@ function createRecordHandlers(
 		editRecord: handlers.editRecord,
 		getEditedRecord: handlers.getEditedRecord,
 		refetchRecord: handlers.refetchRecord,
-		onUndoStackChange: handlers.onUndoStackChange,
+		onUndoLevelOpened: handlers.onUndoLevelOpened,
 
 		// Handle sync connection status changes.
 		onStatusChange: ( status: ConnectionStatus | null ) => {

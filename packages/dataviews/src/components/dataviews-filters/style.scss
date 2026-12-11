@@ -31,6 +31,19 @@
 		border-radius: var(--wpds-border-radius-md);
 	}
 
+	// A custom field control can be wider than the default ones: let the
+	// popover grow to the control's narrowest width, rather than overflow.
+	// Text that wraps or truncates (help text, the filter name) doesn't count.
+	.components-popover__content:has(.dataviews-filters__user-input-widget) {
+		width: min-content;
+		min-width: 230px;
+		max-width: none;
+
+		.dataviews-filters__summary-operators-container {
+			contain: inline-size;
+		}
+	}
+
 	&.components-dropdown__content {
 		.components-popover__content {
 			padding: 0;
@@ -44,7 +57,7 @@
 	&:has(+ .dataviews-filters__search-widget-listbox),
 	&:has(+ .dataviews-filters__search-widget-no-elements),
 	&:has(+ .dataviews-filters__user-input-widget) {
-		border-bottom: 1px solid var(--wpds-color-stroke-surface-neutral);
+		border-bottom: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 	}
 
 	&:empty {
@@ -61,15 +74,26 @@
 	}
 
 	.dataviews-filters__summary-operators-filter-select {
-		width: 100%;
 		min-width: 0;
-		white-space: nowrap;
 	}
+}
+
+.dataviews-filters__summary {
+	width: fit-content;
+	max-width: 100%;
+}
+
+// The `Dropdown` wrapper around each chip is a flex item of the row above, and
+// has to shrink for the chip to truncate.
+.dataviews-filters__summary-chip-dropdown {
+	min-width: 0;
 }
 
 .dataviews-filters__summary-chip-container {
 	position: relative;
-	white-space: pre-wrap;
+	// Not `nowrap`: the space that ends the filter name ("Status includes: ")
+	// is a trailing space, which only `pre` preserves.
+	white-space: pre;
 
 	.dataviews-filters__summary-chip {
 		border-radius: var(--wpds-border-radius-lg);
@@ -88,13 +112,13 @@
 		}
 
 		&.has-reset {
-			padding-inline-end: calc(var(--wpds-dimension-size-sm) + var(--wpds-dimension-padding-xs));
+			padding-inline-end: calc(var(--wpds-dimension-size-sm) + var(--wpds-dimension-padding-sm));
 		}
 
 		&:hover:not(&.is-not-clickable),
 		&:focus-visible,
 		&[aria-expanded="true"] {
-			color: var(--wpds-color-foreground-interactive-neutral);
+			color: var(--wpds-color-foreground-interactive-neutral-active);
 			border-color: var(--wpds-color-stroke-interactive-neutral-active);
 			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
 		}
@@ -113,14 +137,16 @@
 		}
 
 		&:focus-visible {
-			outline: none;
-			box-shadow:
-				0 0 0 var(--wpds-border-width-focus)
-				var(--wpds-color-stroke-focus);
+			@include outset-ring__focus();
 		}
 
-		.dataviews-filters-__summary-filter-text-name {
+		.dataviews-filters__summary-filter-text-name {
 			font-weight: var(--wpds-typography-font-weight-emphasis);
+		}
+
+		.dataviews-filters__summary-filter-text-value {
+			overflow: hidden;
+			text-overflow: ellipsis;
 		}
 	}
 
@@ -131,41 +157,44 @@
 		border: 0;
 		padding: 0;
 		position: absolute;
-		right: var(--wpds-dimension-padding-xs);
+		inset-inline-end: var(--wpds-dimension-padding-xs);
 		top: 50%;
 		transform: translateY(-50%);
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		background: transparent;
+		color: var(--wpds-color-foreground-interactive-neutral);
 		cursor: var(--wpds-cursor-control);
-
-		svg {
-			color: var(--wpds-color-foreground-interactive-neutral);
-		}
 
 		&:hover,
 		&:focus {
+			color: var(--wpds-color-foreground-interactive-neutral-active);
 			background: var(--wpds-color-background-interactive-neutral-weak-active);
-			svg {
-				color: var(--wpds-color-foreground-interactive-neutral-active);
-			}
 		}
 
 		&.has-values {
-			svg {
-				color: var(--wpds-color-foreground-interactive-brand);
-			}
-			&:hover {
+			color: var(--wpds-color-foreground-interactive-brand);
+
+			&:hover,
+			&:focus {
+				color: var(--wpds-color-foreground-interactive-brand-active);
 				background: var(--wpds-color-background-interactive-brand-weak-active);
 			}
 		}
 
 		&:focus-visible {
-			outline: none;
-			box-shadow:
-				0 0 0 var(--wpds-border-width-focus)
-				var(--wpds-color-stroke-focus);
+			@include outset-ring__focus();
+		}
+	}
+
+	// The remove icon follows the state of the chip, like the icon and the
+	// label of a `Button` from `@wordpress/ui`.
+	.dataviews-filters__summary-chip:is(:hover:not(.is-not-clickable), :focus-visible, [aria-expanded="true"]) ~ .dataviews-filters__summary-chip-remove {
+		color: var(--wpds-color-foreground-interactive-neutral-active);
+
+		&.has-values {
+			color: var(--wpds-color-foreground-interactive-brand-active);
 		}
 	}
 }
@@ -174,7 +203,7 @@
 	max-height: 184px;
 	padding: var(--wpds-dimension-padding-xs);
 	overflow: auto;
-	border-top: 1px solid var(--wpds-color-stroke-surface-neutral);
+	border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 
 	.dataviews-filters__search-widget-filter-combobox-item-value {
 		[data-user-value] {
@@ -188,14 +217,29 @@
 	overflow: auto;
 }
 
+.dataviews-filters__selection-indicator {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: var(--wpds-dimension-size-2xs);
+	pointer-events: none;
+
+	&:not(.is-selected) {
+		opacity: 0;
+	}
+}
+
+// Mirrors the items of `Select` and `Menu` in `@wordpress/ui`.
 .dataviews-filters__search-widget-listitem {
 	display: flex;
 	align-items: center;
-	gap: var(--wpds-dimension-gap-md);
+	gap: var(--wpds-dimension-gap-xs);
 	border-radius: var(--wpds-border-radius-sm);
 	box-sizing: border-box;
-	padding: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-md);
-	cursor: default;
+	padding-block: var(--wpds-dimension-padding-xs);
+	padding-inline: calc(var(--wpds-dimension-padding-sm) - var(--wpds-dimension-padding-xs)) var(--wpds-dimension-padding-sm);
+	cursor: var(--wpds-cursor-control);
 	min-height: var(--wpds-dimension-size-md);
 	@include body-medium();
 	color: var(--wpds-color-foreground-interactive-neutral);
@@ -207,31 +251,18 @@
 	&:hover,
 	&[data-active-item],
 	&:focus {
-		background-color: var(--wpds-color-background-interactive-brand-weak-active);
-		color: var(--wpds-color-foreground-interactive-neutral-active);
-
-		.dataviews-filters__search-widget-listitem-single-selection {
-			border-color: var(--wpds-color-stroke-interactive-brand-active);
-			background: var(--wpds-color-background-surface-neutral-strong);
-			&.is-selected {
-				border-color: var(--wpds-color-stroke-interactive-brand-active);
-				background: var(--wpds-color-background-interactive-brand-strong-active);
-			}
-		}
-
-		.dataviews-filters__search-widget-listitem-multi-selection {
-			/* stylelint-disable-next-line plugin-wpds/no-token-fallback-values -- Preserve custom background theming with older @wordpress/theme runtimes that do not set this token. */
-			background-color: var(--wpds-color-background-interactive-neutral, var(--wpds-color-background-surface-neutral-strong));
-			border-color: var(--wpds-color-stroke-interactive-brand-active);
-
-			&.is-selected {
-				border-color: var(--wpds-color-stroke-interactive-brand-active);
-				background: var(--wpds-color-background-interactive-brand-strong-active);
-			}
-		}
+		background-color: var(--wpds-color-background-interactive-brand-strong-active);
+		color: var(--wpds-color-foreground-interactive-brand-strong-active);
+		outline: none;
 
 		.dataviews-filters__search-widget-listitem-description {
-			color: var(--wpds-color-foreground-interactive-neutral-weak-active);
+			color: inherit;
+		}
+
+		@media (forced-colors: active) {
+			forced-color-adjust: none;
+			background-color: Highlight;
+			color: HighlightText;
 		}
 	}
 
@@ -250,79 +281,6 @@
 		line-height: 16px;
 		color: var(--wpds-color-foreground-interactive-neutral-weak);
 	}
-
-	.dataviews-filters__search-widget-listitem-single-selection {
-		@include radio-control;
-		margin: 0;
-		padding: 0;
-
-		&.is-selected {
-			background: var(--wpds-color-background-interactive-brand-strong);
-			border-color: var(--wpds-color-stroke-interactive-brand);
-
-			&::before {
-				content: "";
-				border-radius: 50%;
-				box-sizing: inherit;
-				width: vars.$radio-input-size * 0.5;
-				height: vars.$radio-input-size * 0.5;
-				position: absolute;
-				top: 50%;
-				left: 50%;
-				transform: translate(-50%, -50%);
-				margin: 0;
-				background-color: var(--wpds-color-foreground-interactive-brand-strong);
-
-				// This border serves as a background color in Windows High Contrast mode.
-				border: 4px solid var(--wpds-color-foreground-interactive-brand-strong);
-
-			}
-		}
-	}
-
-	.dataviews-filters__search-widget-listitem-multi-selection {
-		--checkbox-size: 24px; // Width & height for small viewports.
-		flex-shrink: 0;
-
-		@include checkbox-control;
-		position: relative;
-		/* stylelint-disable-next-line plugin-wpds/no-token-fallback-values -- Preserve custom background theming with older @wordpress/theme runtimes that do not set this token. */
-		background: var(--wpds-color-background-interactive-neutral, var(--wpds-color-background-surface-neutral-strong));
-		color: var(--wpds-color-foreground-content-neutral);
-		margin: 0;
-		padding: 0;
-		width: var(--checkbox-size);
-		height: var(--checkbox-size);
-
-		@include break-small() {
-			--checkbox-size: 16px;
-		}
-
-		@media not (prefers-reduced-motion) {
-			transition: 0.1s border-color ease-in-out;
-		}
-
-		&.is-selected {
-			background: var(--wpds-color-background-interactive-brand-strong);
-			border-color: var(--wpds-color-stroke-interactive-brand);
-
-			svg {
-				--checkmark-size: var(--checkbox-size);
-
-				color: var(--wpds-color-foreground-interactive-neutral-strong);
-				position: absolute;
-				left: 50%;
-				top: 50%;
-				transform: translate(-50%, -50%);
-				width: var(--checkmark-size);
-				height: var(--checkmark-size);
-
-				@include break-small() {
-					--checkmark-size: calc(var(--checkbox-size) + 4px);
-				}
-			}
-		}
-	}
 }
 
 .dataviews-filters__search-widget-filter-combobox__wrapper {
@@ -332,13 +290,13 @@
 	.dataviews-filters__search-widget-filter-combobox__input {
 		@include input-control;
 		display: block;
-		padding: 0 var(--wpds-dimension-padding-sm) 0 var(--wpds-dimension-size-md);
+		padding-block: 0;
+		padding-inline: var(--wpds-dimension-size-md) var(--wpds-dimension-padding-sm);
 		width: 100%;
 		height: var(--wpds-dimension-size-md);
 
 		// Unset inherited values.
-		margin-left: 0;
-		margin-right: 0;
+		margin-inline: 0;
 
 		/* Fonts smaller than 16px causes mobile safari to zoom. */
 		font-size: vars.$mobile-text-min-font-size;
@@ -386,7 +344,7 @@
 .dataviews-filters-toggle__count {
 	position: absolute;
 	top: 0;
-	right: 0;
+	inset-inline-end: 0;
 	transform: translate(50%, -50%);
 	background: var(--wpds-color-background-interactive-brand-strong);
 	height: var(--wpds-dimension-size-2xs);
@@ -397,7 +355,7 @@
 	border-radius: var(--wpds-border-radius-lg);
 	font-size: 11px;
 	outline: var(--wpds-border-width-focus) solid var(--wpds-color-background-surface-neutral-strong);
-	color: var(--wpds-color-foreground-interactive-neutral-strong);
+	color: var(--wpds-color-foreground-interactive-brand-strong);
 	box-sizing: border-box;
 }
 
@@ -405,7 +363,7 @@
 	padding: var(--wpds-dimension-padding-lg);
 
 	.components-input-control__prefix {
-		padding-left: var(--wpds-dimension-padding-sm);
+		padding-inline-start: var(--wpds-dimension-padding-sm);
 	}
 }
 

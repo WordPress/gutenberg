@@ -7,6 +7,8 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { lock } from '../../../lock-unlock';
 import PreviewDropdown from '../';
 
+const setResponsiveEditing = vi.fn();
+
 vi.mock( import( '@wordpress/compose' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
 	useViewportMatch: vi.fn< typeof useViewportMatch >(),
@@ -27,9 +29,56 @@ beforeEach( () => {
 	lock( actions, {
 		setDeviceType: vi.fn(),
 		resetZoomLevel: vi.fn(),
+		setResponsiveEditing,
+		setStyleStateViewport: vi.fn(),
 	} );
 	vi.mocked( useDispatch ).mockReturnValue( actions );
 } );
+
+it.each( [
+	{ initial: false, expected: true },
+	{ initial: true, expected: false },
+] )(
+	'toggles responsive styles on Desktop from $initial to $expected',
+	async ( { initial, expected } ) => {
+		setResponsiveEditing.mockClear();
+		vi.mocked( useSelect ).mockReturnValue( {
+			deviceType: 'Desktop',
+			hasMobileViewport: true,
+			hasTabletViewport: true,
+			isResponsiveEditing: initial,
+			isResponsiveEditingEnabled: true,
+		} );
+		await render( <Preview disabled={ false } /> );
+		const trigger = page.getByRole( 'button', {
+			name: 'View',
+			exact: true,
+		} );
+		await userEvent.tab();
+		await expect.element( trigger ).toHaveFocus();
+		await userEvent.keyboard( '{ArrowDown}' );
+		await expect
+			.element( page.getByRole( 'menuitemradio', { name: 'Desktop' } ) )
+			.toHaveFocus();
+		const option = page.getByRole( 'menuitemcheckbox', {
+			name: 'Responsive styles',
+		} );
+		await expect
+			.element( option )
+			.toHaveAttribute( 'aria-checked', String( initial ) );
+		await userEvent.keyboard( '{ArrowDown}{ArrowDown}{ArrowDown}' );
+		await expect.element( option ).toHaveFocus();
+		await userEvent.keyboard( '{Enter}' );
+		expect( setResponsiveEditing ).toHaveBeenCalledExactlyOnceWith(
+			expected
+		);
+		await expect
+			.element( option )
+			.toHaveAccessibleDescription(
+				'On Desktop, style changes apply to all viewports.'
+			);
+	}
+);
 
 function Preview( { disabled }: { disabled: boolean } ) {
 	return (
@@ -57,4 +106,29 @@ it( 'closes the View menu when it becomes unavailable and keeps its trigger focu
 	await expect.element( page.getByRole( 'menu' ) ).toBeVisible();
 	await userEvent.keyboard( '{Escape}' );
 	await expect.element( page.getByRole( 'menu' ) ).not.toBeInTheDocument();
+} );
+
+it( 'shows the responsive editing cue only on viewport-specific breakpoints', async () => {
+	const selection = {
+		deviceType: 'Tablet',
+		hasMobileViewport: true,
+		hasTabletViewport: true,
+		isResponsiveEditing: true,
+		isResponsiveEditingEnabled: true,
+	};
+	vi.mocked( useSelect ).mockReturnValue( selection );
+	const screen = await render( <Preview disabled={ false } /> );
+	const trigger = page.getByRole( 'button', { name: 'View', exact: true } );
+	await expect.element( trigger ).toHaveClass( 'is-responsive-editing' );
+
+	vi.mocked( useSelect ).mockReturnValue( {
+		...selection,
+		deviceType: 'Desktop',
+	} );
+	await screen.rerender( <Preview disabled={ false } /> );
+	await expect.element( trigger ).not.toHaveClass( 'is-responsive-editing' );
+
+	vi.mocked( useSelect ).mockReturnValue( selection );
+	await screen.rerender( <Preview disabled={ false } /> );
+	await expect.element( trigger ).toHaveClass( 'is-responsive-editing' );
 } );

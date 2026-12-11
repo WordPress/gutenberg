@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import {
-	Button,
+	Button as WCButton,
 	Modal,
 	__experimentalGrid as Grid,
 	__experimentalText as WCText,
@@ -96,7 +96,7 @@ function TemplateListItem( {
 	onClick,
 }: TemplateListItemProps ) {
 	return (
-		<Button
+		<WCButton
 			__next40pxDefaultSize
 			className={ className }
 			onClick={ onClick }
@@ -124,7 +124,7 @@ function TemplateListItem( {
 					<Text variant="body-sm">{ description }</Text>
 				) }
 			</Stack>
-		</Button>
+		</WCButton>
 	);
 }
 
@@ -204,7 +204,8 @@ function NewTemplateModal( { onClose }: NewTemplateModalProps ) {
 			// Navigate to the created template editor.
 			navigate( {
 				to: `/types/wp_template/edit/${ encodeURIComponent(
-					String( newTemplate.id )
+					// A registered post type saved with `throwOnError` returns the record.
+					String( newTemplate!.id )
 				) }`,
 			} );
 
@@ -215,8 +216,13 @@ function NewTemplateModal( { onClose }: NewTemplateModalProps ) {
 				sprintf(
 					// translators: %s: Title of the created post or template, e.g: "Hello world".
 					__( '"%s" successfully created.' ),
-					decodeEntities( newTemplate.title?.rendered || title ) ||
-						__( '(no title)' )
+					decodeEntities(
+						// A registered post type saved with `throwOnError` returns the record.
+						(
+							newTemplate!.title as
+								{ rendered?: string } | undefined
+						 )?.rendered || title
+					) || __( '(no title)' )
 				),
 				{
 					type: 'snackbar',
@@ -356,14 +362,14 @@ function NewTemplate() {
 
 	return (
 		<>
-			<Button
+			<WCButton
 				variant="primary"
 				onClick={ () => setShowModal( true ) }
 				label={ postType.labels.add_new_item }
 				size="compact"
 			>
 				{ postType.labels.add_new_item }
-			</Button>
+			</WCButton>
 			{ showModal && (
 				<NewTemplateModal onClose={ () => setShowModal( false ) } />
 			) }

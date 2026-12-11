@@ -18,7 +18,7 @@ $ npm start
 
 The `slug` provided (`todo-list` in the example) defines the folder name for the scaffolded plugin and the internal block name. The WordPress plugin generated must [be installed manually](https://wordpress.org/documentation/article/manage-plugins/#manual-plugin-installation-1).
 
-_(requires `node` version `20.10.0` or above)_
+_(requires `node` version `>=22.13.0`)_
 
 > [Watch a video introduction to create-block on Learn.wordpress.org](https://learn.wordpress.org/tutorial/using-the-create-block-tool/)
 
@@ -80,6 +80,8 @@ The rest of the configuration is set to all default values unless overridden wit
 --wp-scripts                 enable integration with `@wordpress/scripts` package
 --no-wp-scripts              disable integration with `@wordpress/scripts` package
 --wp-env                     enable integration with `@wordpress/env` package
+--typescript                 scaffold TypeScript source files, when the template supports it
+--no-typescript              scaffold JavaScript source files, when the template supports it
 --textdomain <value>         text domain for internationalization
 -h, --help                   output usage information
 ```
@@ -120,6 +122,14 @@ With this argument, the `create-block` package will add to the generated plugin 
 
 ```bash
 $ npx @wordpress/create-block@latest --wp-env
+```
+
+#### `--typescript`
+
+With this argument, the `create-block` package scaffolds the block source files in TypeScript. It also adds a `tsconfig.json` file, the `typescript` and `@types/react` packages, and a `typecheck` script to the generated plugin. The built-in `standard` template supports it, and external templates can opt in.
+
+```bash
+$ npx @wordpress/create-block@latest --typescript
 ```
 
 #### `--textdomain`

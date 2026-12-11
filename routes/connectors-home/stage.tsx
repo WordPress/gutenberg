@@ -1,6 +1,6 @@
 import { Page } from '@wordpress/admin-ui';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalHeading as Heading,
 	__experimentalText as WCText,
 	__experimentalVStack as VStack,
@@ -13,7 +13,6 @@ import { useSelect } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { store as coreStore } from '@wordpress/core-data';
-// eslint-disable-next-line @wordpress/use-recommended-components
 import { Notice } from '@wordpress/ui';
 import { unlock } from '@wordpress/routes-lock-unlock';
 import './style.scss';
@@ -134,13 +133,13 @@ function ConnectorsPage() {
 								) }
 							</WCText>
 						</VStack>
-						<Button
+						<WCButton
 							variant="secondary"
 							href="plugin-install.php"
 							__next40pxDefaultSize
 						>
 							{ __( 'Learn more' ) }
-						</Button>
+						</WCButton>
 					</VStack>
 				) : (
 					<VStack spacing={ 3 }>

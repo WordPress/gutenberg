@@ -7,7 +7,6 @@ import Icon from '../../icon';
 import Button from '../../button';
 import Modal from '../../modal';
 import { createSlotFill, Provider as SlotFillProvider } from '../../slot-fill';
-import { ContextSystemProvider } from '../../context';
 import type { Props } from '../types';
 
 const meta: Meta< typeof Menu > = {
@@ -20,7 +19,6 @@ const meta: Meta< typeof Menu > = {
 		Group: Menu.Group,
 		GroupLabel: Menu.GroupLabel,
 		Separator: Menu.Separator,
-		// @ts-expect-error - See https://github.com/storybookjs/storybook/issues/23170
 		Context: Menu.Context,
 		RadioItem: Menu.RadioItem,
 		ItemLabel: Menu.ItemLabel,
@@ -513,52 +511,6 @@ export const WithSlotFill: StoryObj< typeof Menu > = {
 			</SlotFillProvider>
 		);
 	},
-
-	args: {
-		...Default.args,
-	},
-};
-
-const toolbarVariantContextValue = {
-	Menu: {
-		variant: 'toolbar',
-	},
-};
-
-export const ToolbarVariant: StoryObj< typeof Menu > = {
-	render: ( props: Props ) => (
-		// TODO: add toolbar
-		<ContextSystemProvider value={ toolbarVariantContextValue }>
-			<Menu { ...props }>
-				<Menu.TriggerButton
-					render={
-						<Button __next40pxDefaultSize variant="secondary" />
-					}
-				>
-					Open menu
-				</Menu.TriggerButton>
-				<Menu.Popover>
-					<Menu.Item>
-						<Menu.ItemLabel>Level 1 item</Menu.ItemLabel>
-					</Menu.Item>
-					<Menu.Item>
-						<Menu.ItemLabel>Level 1 item</Menu.ItemLabel>
-					</Menu.Item>
-					<Menu.Separator />
-					<Menu>
-						<Menu.SubmenuTriggerItem>
-							<Menu.ItemLabel>Submenu trigger</Menu.ItemLabel>
-						</Menu.SubmenuTriggerItem>
-						<Menu.Popover>
-							<Menu.Item>
-								<Menu.ItemLabel>Level 2 item</Menu.ItemLabel>
-							</Menu.Item>
-						</Menu.Popover>
-					</Menu>
-				</Menu.Popover>
-			</Menu>
-		</ContextSystemProvider>
-	),
 
 	args: {
 		...Default.args,

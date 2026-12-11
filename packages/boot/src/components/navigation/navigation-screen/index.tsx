@@ -3,7 +3,7 @@ import {
 	__experimentalHeading as Heading,
 	__unstableMotion as motion,
 	__unstableAnimatePresence as AnimatePresence,
-	Button,
+	Button as WCButton,
 	__experimentalHStack as HStack,
 } from '@wordpress/components';
 import { isRTL, __ } from '@wordpress/i18n';
@@ -14,7 +14,7 @@ import styles from './style.module.scss';
 const ANIMATION_DURATION = 0.3;
 const slideVariants = {
 	initial: ( direction: 'forward' | 'backward' ) => ( {
-		x: direction === 'forward' ? 100 : -100,
+		x: ( direction === 'forward' ? 100 : -100 ) * ( isRTL() ? -1 : 1 ),
 		opacity: 0,
 	} ),
 	animate: {
@@ -22,7 +22,7 @@ const slideVariants = {
 		opacity: 1,
 	},
 	exit: ( direction: 'forward' | 'backward' ) => ( {
-		x: direction === 'forward' ? 100 : -100,
+		x: ( direction === 'forward' ? 100 : -100 ) * ( isRTL() ? -1 : 1 ),
 		opacity: 0,
 	} ),
 };
@@ -96,7 +96,7 @@ export default function NavigationScreen( {
 				>
 					<HStack spacing={ 2 } className={ styles[ 'title-icon' ] }>
 						{ ! isRoot && (
-							<Button
+							<WCButton
 								ref={ backButtonRef }
 								icon={ icon }
 								onClick={ handleBackClick }
