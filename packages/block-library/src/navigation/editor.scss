@@ -108,19 +108,6 @@
 	visibility: visible;
 }
 
-// The preview can't open submenus on click, so open them on hover instead,
-// as for other submenus, while the block is selected.
-@media (hover: hover) {
-	.wp-block-navigation.is-selected .wp-block-navigation__read-only-items .has-child.open-on-click:hover > .wp-block-navigation__submenu-container {
-		visibility: visible;
-		overflow: visible;
-		opacity: 1;
-		width: auto;
-		height: auto;
-		min-width: 200px;
-	}
-}
-
 // IE fix for submenu visibility on parent focus.
 .is-editing > .wp-block-navigation__container {
 	visibility: visible;
@@ -682,13 +669,6 @@ body.editor-styles-wrapper .wp-block-navigation__responsive-container.is-menu-op
 		padding-top: $grid-unit-05;
 		padding-bottom: $grid-unit-05;
 	}
-}
-
-.wp-block-navigation__read-only-menu-outline-url {
-	display: block;
-	color: $gray-700;
-	font-size: $helptext-font-size;
-	overflow-wrap: anywhere;
 }
 
 .editor-sidebar__panel .wp-block-navigation__submenu-header {
