@@ -27,9 +27,9 @@
 }
 
 // While a section is open the rail is part of the chrome that frames the
-// section and the editor, so it has the chrome's background and no edge.
+// section and the editor. Its tokens are then the chrome's, so its
+// background is the chrome's gray, and it has no edge.
 .rail.is-on-chrome {
-	background: var(--wpds-color-background-surface-neutral-weak);
 	border-inline-end-color: transparent;
 }
 

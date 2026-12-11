@@ -1,6 +1,15 @@
 import { MENU_TRIGGER_ID } from './constants';
 
 /**
+ * Returns the admin bar, which is server-rendered above the application.
+ *
+ * @return The admin bar, or `null` when the page has none.
+ */
+export function getAdminBar() {
+	return document.getElementById( 'wpadminbar' );
+}
+
+/**
  * The page prints a place for the site editor's menu button in the admin
  * bar, at its start. The admin bar is server-rendered, so the place is found
  * in the document rather than rendered here.

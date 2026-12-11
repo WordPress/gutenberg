@@ -19,6 +19,7 @@ import Sidebar from '../sidebar';
 import { useRail } from '../rail';
 import SiteRail from '../site-rail';
 import { AdminBarMenu } from '../site-rail/menu';
+import { AdminBarTheme } from '../site-rail/admin-bar-theme';
 import { RailPanelContext } from '../site-rail/panel-context';
 import { DocumentHistoryTracker } from '../site-rail/use-recent-documents';
 import SavePanel from '../save-panel';
@@ -31,6 +32,7 @@ import { unlock } from '../../lock-unlock';
 import type { CanvasData } from '../../store/types';
 import useSyncBodyBackground from './use-sync-body-background';
 import { CONTENT_COLOR } from './content-color';
+import { getChromeBackground } from './chrome-color';
 import styles from './style.module.scss';
 
 const { useLocation, useMatches, Outlet } = unlock( routePrivateApis );
@@ -75,6 +77,15 @@ export default function Root() {
 	}, [ location.pathname, isMobileViewport ] );
 
 	const themeColors = useMemo( getAdminThemeColors, [] );
+	// A page with a rail has chrome of the design system's gray, whatever
+	// the admin color scheme, which still gives the chrome its accent.
+	const chromeColors = useMemo(
+		() =>
+			hasRail
+				? { ...themeColors, background: getChromeBackground() }
+				: themeColors,
+		[ hasRail, themeColors ]
+	);
 
 	const layoutRef = useSyncBodyBackground();
 	useRouteFocus( layoutRef );
@@ -87,7 +98,8 @@ export default function Root() {
 					isRoot
 					color={ { ...themeColors, background: '#f8f8f8' } }
 				>
-					<ThemeProvider color={ themeColors }>
+					<ThemeProvider color={ chromeColors }>
+						{ hasRail && <AdminBarTheme color={ chromeColors } /> }
 						<div
 							ref={ layoutRef }
 							className={ clsx( styles.layout, {

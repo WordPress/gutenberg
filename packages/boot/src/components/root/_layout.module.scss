@@ -277,6 +277,9 @@
 // comes next, so the canvas starts after both.
 .layout.has-site-rail {
 	--wp-boot-rail-width: #{variables.$grid-unit-60};
+	// A page with a rail has chrome of the design system's gray: the
+	// neutral surface of the tokens generated for it.
+	background: var(--wpds-color-background-surface-neutral);
 }
 
 // While a section is open, the page's chrome shows around the section's
