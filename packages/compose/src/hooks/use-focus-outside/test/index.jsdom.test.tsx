@@ -15,6 +15,11 @@ const FocusOutsideComponent = ( {
 		<div { ...useFocusOutside( callback ) }>
 			<input type="text" />
 			<button>Button inside the wrapper</button>
+			<input
+				type="checkbox"
+				// As form controls do for browsers that do not focus them on click.
+				onClick={ ( event ) => event.currentTarget.focus() }
+			/>
 			<iframe title="test-iframe">
 				<button>Inside the iframe</button>
 			</iframe>
@@ -129,6 +134,27 @@ describe( 'useFocusOutside', () => {
 		// No mousedown, so the blur check is queued.
 		insideButton.focus();
 		fireEvent.mouseUp( insideButton );
+
+		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+		expect( mockOnFocusOutside ).not.toHaveBeenCalled();
+	} );
+
+	it( 'should not call handler if a click inside the component restores focus', async () => {
+		const mockOnFocusOutside = vi.fn();
+
+		render(
+			<FocusOutsideComponent onFocusOutside={ mockOnFocusOutside } />
+		);
+
+		const textbox = screen.getByRole( 'textbox' );
+		textbox.focus();
+
+		// The press blurs the textbox without focusing the checkbox.
+		const checkbox = screen.getByRole( 'checkbox' );
+		fireEvent.mouseDown( checkbox );
+		textbox.blur();
+		fireEvent.mouseUp( checkbox );
+		fireEvent.click( checkbox );
 
 		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 		expect( mockOnFocusOutside ).not.toHaveBeenCalled();

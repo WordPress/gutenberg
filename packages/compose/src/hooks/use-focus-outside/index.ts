@@ -75,15 +75,15 @@ export default function useFocusOutside(
 
 	const blurCheckTimeoutIdRef = useRef< number >( undefined );
 
-	const removeReleaseListenerRef = useRef< () => void >( undefined );
+	const removeClickListenerRef = useRef< () => void >( undefined );
 
 	/**
 	 * Cancel a blur check timeout.
 	 */
 	const cancelBlurCheck = useCallback( () => {
 		clearTimeout( blurCheckTimeoutIdRef.current );
-		removeReleaseListenerRef.current?.();
-		removeReleaseListenerRef.current = undefined;
+		removeClickListenerRef.current?.();
+		removeClickListenerRef.current = undefined;
 	}, [] );
 
 	// Cancel a blur check if the callback or ref is no longer provided.
@@ -111,6 +111,9 @@ export default function useFocusOutside(
 
 		if ( isInteractionEnd ) {
 			preventBlurCheckRef.current = false;
+			// A release inside leaves the blur check to the timeout.
+			removeClickListenerRef.current?.();
+			removeClickListenerRef.current = undefined;
 		} else if ( isFocusNormalizedButton( target ) ) {
 			preventBlurCheckRef.current = true;
 		}
@@ -120,9 +123,9 @@ export default function useFocusOutside(
 	 * A callback triggered when a blur event occurs on the element the handler
 	 * is bound to.
 	 *
-	 * Calls the `onFocusOutside` callback in an immediate timeout, or on mouse
-	 * release if sooner, if focus has moved outside the bound element and is
-	 * still within the document.
+	 * Calls the `onFocusOutside` callback in an immediate timeout, or ahead of
+	 * a click outside if sooner, if focus has moved outside the bound element
+	 * and is still within the document.
 	 */
 	const queueBlurCheck: React.FocusEventHandler = useCallback(
 		( event ) => {
@@ -173,12 +176,12 @@ export default function useFocusOutside(
 			cancelBlurCheck();
 			blurCheckTimeoutIdRef.current = setTimeout( runBlurCheck, 0 );
 
-			// A quick click releases before the timeout, so also check on release.
+			// A quick click lands before the timeout, so also check ahead of it.
 			const { ownerDocument } = event.target;
-			ownerDocument.addEventListener( 'mouseup', runBlurCheck, true );
-			removeReleaseListenerRef.current = () =>
+			ownerDocument.addEventListener( 'click', runBlurCheck, true );
+			removeClickListenerRef.current = () =>
 				ownerDocument.removeEventListener(
-					'mouseup',
+					'click',
 					runBlurCheck,
 					true
 				);
