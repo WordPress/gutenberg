@@ -1355,6 +1355,65 @@ test.describe( 'Pattern Overrides', () => {
 		);
 	} );
 
+	// Regression test for https://github.com/WordPress/gutenberg/issues/64716.
+	test( 'image lightbox shows the overridden image', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const { id: originalImageId, source_url: originalImageSrc } =
+			await requestUtils.uploadMedia(
+				'./assets/10x10_e2e_test_image_z9T8jK.png'
+			);
+		const { id: overrideImageId, source_url: overrideImageSrc } =
+			await requestUtils.uploadMedia(
+				'./assets/1024x768_e2e_test_image_size.jpeg'
+			);
+		const overrideName = 'test';
+
+		const { id } = await requestUtils.createBlock( {
+			title: 'Pattern',
+			content: `<!-- wp:image {"lightbox":{"enabled":true},"id":${ originalImageId },"sizeSlug":"full","linkDestination":"none","metadata":{"bindings":{"__default":{"source":"core/pattern-overrides"}},"name":"${ overrideName }"}} -->
+<figure class="wp-block-image size-full"><img src="${ originalImageSrc }" alt="" class="wp-image-${ originalImageId }"/></figure>
+<!-- /wp:image -->`,
+			status: 'publish',
+		} );
+
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/block',
+			attributes: {
+				ref: id,
+				content: {
+					[ overrideName ]: {
+						id: overrideImageId,
+						url: overrideImageSrc,
+					},
+				},
+			},
+		} );
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+		const enlargeButton = page.getByRole( 'button', {
+			name: 'Enlarge',
+			exact: true,
+		} );
+		await expect(
+			page.locator( '.wp-lightbox-container img' )
+		).toHaveAttribute( 'src', overrideImageSrc );
+
+		await enlargeButton.focus();
+		await page.keyboard.press( 'Enter' );
+
+		await expect(
+			page.locator(
+				'.wp-lightbox-overlay img[data-wp-bind--src="state.enlargedSrc"]'
+			)
+		).toHaveAttribute( 'src', overrideImageSrc );
+	} );
+
 	test( 'blocks with the same name should be synced', async ( {
 		page,
 		admin,
