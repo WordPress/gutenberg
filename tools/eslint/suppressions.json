@@ -1578,11 +1578,6 @@
 			"count": 2
 		}
 	},
-	"packages/edit-site/src/components/post-list/quick-edit-modal.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
 	"packages/edit-site/src/components/resizable-frame/index.tsx": {
 		"react-hooks/refs": {
 			"count": 4
@@ -2478,11 +2473,6 @@
 		"@wordpress/no-non-module-stylesheet-imports": {
 			"count": 1
 		},
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
-	"routes/post-list/quick-edit-modal.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
 		}

@@ -126,6 +126,7 @@
 		{ "path": "routes/post" },
 		{ "path": "routes/post-edit" },
 		{ "path": "routes/post-list" },
+		{ "path": "routes/post-list/tsconfig.test.json" },
 		{ "path": "routes/post-new" },
 		{ "path": "routes/site-health" },
 		{ "path": "routes/styles" },

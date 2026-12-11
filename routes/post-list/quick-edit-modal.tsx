@@ -7,7 +7,6 @@ import {
 	Button as WCButton,
 	Modal,
 	Popover as WCPopover,
-	__experimentalHStack as HStack,
 } from '@wordpress/components';
 import {
 	createPortal,
@@ -20,6 +19,7 @@ import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { loadEditorAssets } from '@wordpress/lazy-editor';
 import { inertValue } from '@wordpress/react-inert-value';
 import { unlock } from '@wordpress/routes-lock-unlock';
+import { Stack } from '@wordpress/ui';
 import { withPickedValue, getEditsFromPickedValues } from './picked-values';
 import type { PickedValues } from './picked-values';
 
@@ -221,7 +221,12 @@ export function QuickEditModal( {
 					/>
 				) }
 			</div>
-			<HStack className="dataviews-action-modal__quick-edit-footer">
+			<Stack
+				direction="row"
+				align="center"
+				gap="sm"
+				className="dataviews-action-modal__quick-edit-footer"
+			>
 				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
@@ -236,7 +241,7 @@ export function QuickEditModal( {
 				>
 					{ __( 'Done' ) }
 				</WCButton>
-			</HStack>
+			</Stack>
 			{ modalElement &&
 				// Keep popovers inside modal isolation but outside the clipped frame.
 				createPortal( <WCPopover.Slot />, modalElement ) }
