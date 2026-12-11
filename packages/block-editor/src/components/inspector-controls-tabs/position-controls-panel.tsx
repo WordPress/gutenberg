@@ -6,7 +6,7 @@ import {
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import InspectorControlsGroups from '../inspector-controls/groups';
-import { default as InspectorControls } from '../inspector-controls';
+import BlockSupportSlotContainer from '../inspector-controls/block-support-slot-container';
 import { store as blockEditorStore } from '../../store';
 import { useToolsPanelDropdownMenuProps } from '../global-styles/utils';
 import { cleanEmptyObject } from '../../hooks/utils';
@@ -150,7 +150,10 @@ const PositionControlsPanel = () => {
 				hasValue={ () => hasPositionAttribute }
 				onDeselect={ resetPosition }
 			>
-				<InspectorControls.Slot group="position" />
+				{ /* Forwards the panel context, so fills can add panel items. */ }
+				<BlockSupportSlotContainer
+					Slot={ InspectorControlsGroups.position.Slot }
+				/>
 			</ToolsPanelItem>
 		</ToolsPanel>
 	);
