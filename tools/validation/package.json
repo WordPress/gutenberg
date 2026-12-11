@@ -47,6 +47,7 @@
 		"access": "public"
 	},
 	"scripts": {
+		"check-doc-image-hosting": "node ./check-doc-image-hosting.mjs",
 		"check-installed-deps": "node ./check-installed-deps.mjs",
 		"check-block-library-frontend-styles": "node ./check-block-library-frontend-styles.ts",
 		"check-licenses": "node ./check-licenses.mjs",
