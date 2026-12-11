@@ -5,11 +5,22 @@
 ### Enhancements
 
 -   Apply crop, rotate and flip edits in the browser with client-side media processing when it is available, uploading the result through the upload queue so an UltraHDR gain map survives the edit, and fall back to the REST `media/<id>/edit` endpoint otherwise. An original the attachment record shows to be past the client memory budget goes straight to the server without being downloaded ([#82362](https://github.com/WordPress/gutenberg/pull/82362)).
+-   `MediaEditor.MoreMenu`: Add `aria-haspopup="dialog"` to the menu items of actions that open a modal (`RenderModal`) ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
+
+## 0.24.0 (2026-12-02)
+
+### Enhancements
+
+-   `MediaEditor` builds its sidebar tabs from mounted `MediaEditorPanel` components and mounts plugins registered with `registerPlugin` in the `media-editor` scope inside the editor's session provider. Core's Crop and Details are two such panels. A panel's content renders in the panel's own React tree, a panel that throws keeps the failure inside its tab, and common mistakes warn in development ([#84664](https://github.com/WordPress/gutenberg/pull/84664)).
 
 ### Bug Fixes
 
 -   `MediaEditor`: Ignore keyboard shortcuts and Escape-to-close handling during IME composition ([#87354](https://github.com/WordPress/gutenberg/pull/87354)).
 -   Expose readable text for shortcut keycaps, including arrow groups and the Plus and Minus zoom keys ([#85490](https://github.com/WordPress/gutenberg/pull/85490)).
+
+### Internal
+
+-   Add `@wordpress/plugins`, `@wordpress/react-inert-value` and `@wordpress/warning` as dependencies ([#84664](https://github.com/WordPress/gutenberg/pull/84664)).
 
 ## 0.23.0 (2026-11-18)
 
