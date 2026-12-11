@@ -1,0 +1,20 @@
+[
+	{
+		"name": "core/override",
+		"isValid": true,
+		"attributes": {
+			"name": "Main"
+		},
+		"innerBlocks": [
+			{
+				"name": "core/paragraph",
+				"isValid": true,
+				"attributes": {
+					"content": "Instance content",
+					"dropCap": false
+				},
+				"innerBlocks": []
+			}
+		]
+	}
+]

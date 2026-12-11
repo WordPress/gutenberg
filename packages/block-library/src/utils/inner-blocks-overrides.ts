@@ -1,4 +1,4 @@
-import { parse, serialize } from '@wordpress/blocks';
+import { createBlock, parse, serialize } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 
 type Overrides = Record< string, Record< string, unknown > | undefined >;
@@ -142,4 +142,53 @@ export function updateInnerBlocksOverrides(
 		}
 	}
 	return Object.keys( nextContent ).length ? nextContent : undefined;
+}
+
+const OVERRIDE_BLOCK_NAME = 'core/override';
+
+/**
+ * Returns whether a Template Part block's inner blocks hold Override blocks,
+ * as they do in a template that overrides a Group of the template part.
+ *
+ * @param innerBlocks The Template Part block's parsed inner blocks.
+ * @return Whether there are Override blocks.
+ */
+export function hasOverrideBlocks( innerBlocks: Block[] ): boolean {
+	return innerBlocks.some( ( block ) => block.name === OVERRIDE_BLOCK_NAME );
+}
+
+/**
+ * Returns the overrides held by the Override blocks inside a Template Part
+ * block, keyed by the name of the Group each one overrides.
+ *
+ * @param innerBlocks The Template Part block's parsed inner blocks.
+ * @return The overrides, as the Template Part block's `content` attribute.
+ */
+export function getOverridesFromOverrideBlocks(
+	innerBlocks: Block[]
+): Overrides | undefined {
+	const content: Overrides = {};
+	for ( const block of innerBlocks ) {
+		const name = ( block.attributes as { name?: unknown } ).name;
+		if ( block.name === OVERRIDE_BLOCK_NAME && typeof name === 'string' ) {
+			content[ name ] = { innerBlocks: serialize( block.innerBlocks ) };
+		}
+	}
+	return Object.keys( content ).length ? content : undefined;
+}
+
+/**
+ * Returns Override blocks for the overrides in a Template Part block's
+ * `content` attribute, so they can be saved as its inner blocks.
+ *
+ * @param content The Template Part block's `content` attribute.
+ * @return One Override block for each Group whose inner blocks are overridden.
+ */
+export function createOverrideBlocks(
+	content: Overrides | undefined
+): Block[] {
+	return Object.entries( getInnerBlocksOverrides( content ) ).map(
+		( [ name, markup ] ) =>
+			createBlock( OVERRIDE_BLOCK_NAME, { name }, parse( markup ) )
+	);
 }

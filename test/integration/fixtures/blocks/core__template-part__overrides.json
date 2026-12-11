@@ -1,0 +1,16 @@
+[
+	{
+		"name": "core/template-part",
+		"isValid": true,
+		"attributes": {
+			"slug": "shell",
+			"theme": "twentytwentyfive",
+			"content": {
+				"Main": {
+					"innerBlocks": "<!-- wp:paragraph -->\n<p>Instance content</p>\n<!-- /wp:paragraph -->"
+				}
+			}
+		},
+		"innerBlocks": []
+	}
+]

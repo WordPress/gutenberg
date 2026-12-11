@@ -1,0 +1,19 @@
+[
+	{
+		"blockName": "core/override",
+		"attrs": {
+			"name": "Main"
+		},
+		"innerBlocks": [
+			{
+				"blockName": "core/paragraph",
+				"attrs": {},
+				"innerBlocks": [],
+				"innerHTML": "\n<p>Instance content</p>\n",
+				"innerContent": [ "\n<p>Instance content</p>\n" ]
+			}
+		],
+		"innerHTML": "\n\n",
+		"innerContent": [ "\n", null, "\n" ]
+	}
+]

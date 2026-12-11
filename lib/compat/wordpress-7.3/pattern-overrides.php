@@ -11,14 +11,14 @@
  *
  * A Group in a synced pattern or template part can be given a name and the
  * pattern overrides binding, like any block that supports overrides. Its
- * override is the serialized markup of its inner blocks, stored in the Pattern
- * or Template Part block's `content` attribute under the Group's name, as
- * `innerBlocks`.
+ * override is its new inner blocks, under the Group's name, as `innerBlocks`:
+ * serialized markup from a Pattern block's `content` attribute, or parsed
+ * blocks from the Override blocks inside a Template Part block.
  *
  * @since 7.3.0
  *
  * @param array $blocks    The parsed blocks of the pattern or template part.
- * @param array $overrides The Pattern or Template Part block's `content` attribute.
+ * @param array $overrides The overrides, keyed by Group name.
  * @return array The parsed blocks with the overrides applied.
  */
 function gutenberg_apply_pattern_overrides_to_inner_blocks( $blocks, $overrides ) {
@@ -34,9 +34,12 @@ function gutenberg_apply_pattern_overrides_to_inner_blocks( $blocks, $overrides 
 			'core/pattern-overrides' === $bindings['__default']['source'];
 
 		if ( $is_area ) {
-			if ( isset( $overrides[ $name ]['innerBlocks'] ) && is_string( $overrides[ $name ]['innerBlocks'] ) ) {
-				$inner_blocks_content = $wp_embed->autoembed( $wp_embed->run_shortcode( $overrides[ $name ]['innerBlocks'] ) );
+			$override = $overrides[ $name ]['innerBlocks'] ?? null;
+			if ( is_string( $override ) ) {
+				$inner_blocks_content = $wp_embed->autoembed( $wp_embed->run_shortcode( $override ) );
 				$blocks[ $index ]     = gutenberg_replace_parsed_block_inner_blocks( $block, parse_blocks( $inner_blocks_content ) );
+			} elseif ( is_array( $override ) ) {
+				$blocks[ $index ] = gutenberg_replace_parsed_block_inner_blocks( $block, $override );
 			}
 			// The override replaces the area's inner blocks, so they aren't
 			// searched for other areas.
