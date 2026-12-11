@@ -257,6 +257,29 @@ describe( 'Cover block', () => {
 				);
 			} );
 
+			test( 'samples the color of an image upload preview', async () => {
+				await setup( undefined, {
+					...defaultSettings,
+					// Leave the upload pending, so only the preview is shown.
+					mediaUpload: vi.fn(),
+				} );
+
+				const fileInput = screen
+					.getByLabelText( 'Block: Cover' )
+					// eslint-disable-next-line testing-library/no-node-access
+					.querySelector< HTMLInputElement >( 'input[type="file"]' )!;
+				await userEvent.upload(
+					fileInput,
+					new File( [ 'image' ], 'photo.png', { type: 'image/png' } )
+				);
+
+				await waitFor( () =>
+					expect( getMediaColor ).toHaveBeenCalledWith(
+						expect.stringMatching( /^blob:/ )
+					)
+				);
+			} );
+
 			test( 'sets a video background from a URL inserted in the placeholder', async () => {
 				await setup();
 

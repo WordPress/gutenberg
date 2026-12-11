@@ -326,9 +326,10 @@ function CoverEdit( {
 
 	const onSelectMedia = async ( newMedia: CoverMedia ) => {
 		const changeCount = ++mediaChangeCountRef.current;
-		const isImage = [ newMedia?.type, newMedia?.media_type ].includes(
-			IMAGE_BACKGROUND_TYPE
-		);
+		// This also sets the type of a blob URL, such as an upload preview.
+		const mediaAttributes = attributesFromMedia( newMedia );
+		const isImage =
+			mediaAttributes?.backgroundType === IMAGE_BACKGROUND_TYPE;
 
 		const averageBackgroundColor = await getMediaColor(
 			isImage ? newMedia?.url : undefined
@@ -338,8 +339,6 @@ function CoverEdit( {
 		if ( changeCount !== mediaChangeCountRef.current ) {
 			return;
 		}
-
-		const mediaAttributes = attributesFromMedia( newMedia );
 
 		// Read latest values to avoid stale closures.
 		const { attributes: currentAttrs, overlayColor: currentOverlay } =
