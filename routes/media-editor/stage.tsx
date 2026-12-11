@@ -276,6 +276,11 @@ function MediaEditorRoute() {
 			fields={ fields }
 			form={ form }
 			onClose={ () => navigateBack() }
+			// The route edits the item itself, so saves keep its id. Edits to
+			// an attachment's own metadata and a crop both land here; the
+			// id only changes when the id in the URL is a copy whose root
+			// the user opened via "Edit original".
+			saveMode="replace"
 			onSaved={ ( { id: savedId }: SaveResult ) => {
 				if ( savedId !== attachmentId ) {
 					openAttachment( savedId );
