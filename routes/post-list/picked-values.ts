@@ -108,7 +108,7 @@ export function withPickedValue<
  * order, each turned into edits by its field against the post as the earlier
  * picks leave it, as if the post had been edited alone.
  */
-export function replayPickedValues(
+export function getEditsFromPickedValues(
 	pickedValues: PickedValues,
 	post: Record< string, any >
 ) {

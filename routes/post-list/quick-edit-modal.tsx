@@ -20,7 +20,7 @@ import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { loadEditorAssets } from '@wordpress/lazy-editor';
 import { inertValue } from '@wordpress/react-inert-value';
 import { unlock } from '@wordpress/routes-lock-unlock';
-import { withPickedValue, replayPickedValues } from './picked-values';
+import { withPickedValue, getEditsFromPickedValues } from './picked-values';
 import type { PickedValues } from './picked-values';
 
 const { usePostFields, PostCardPanel } = unlock( editorPrivateApis );
@@ -182,7 +182,7 @@ export function QuickEditModal( {
 		if ( ! post ) {
 			return localEdits;
 		}
-		return replayPickedValues( pickedValues.current, post );
+		return getEditsFromPickedValues( pickedValues.current, post );
 	};
 
 	const onSave = async () => {

@@ -108,7 +108,7 @@ export function withPickedValue<
  * state of the post, which includes the edits from the earlier values. The
  * result is the same as if the user had edited this post alone.
  */
-export function replayPickedValues(
+export function getEditsFromPickedValues(
 	pickedValues: PickedValues,
 	post: Record< string, any >
 ) {
