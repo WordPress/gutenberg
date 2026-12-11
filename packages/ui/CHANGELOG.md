@@ -18,6 +18,7 @@
 -   Form controls: Translate the "(Required)" and "(Optional)" label suffixes together with the label, so translators can change their order and brackets ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
 -   `Menu`, `Popover`, `Combobox`, `Autocomplete`, `Select`: Close when focus moves into an iframe, such as the editor canvas ([#87851](https://github.com/WordPress/gutenberg/pull/87851)).
 -   `Tooltip`: Wrap long words and limit the popup width to the extra small surface width (240px by default) and to the space left in the viewport, so a long label such as a filename no longer widens the page ([#87918](https://github.com/WordPress/gutenberg/pull/87918)).
+-   `Dialog`, `Drawer`, `AlertDialog`: Round the corners of the scroll area where it meets the popup, so the popup no longer clips the square corners of its focus outline ([#87210](https://github.com/WordPress/gutenberg/pull/87210)).
 
 ### Internal
 
