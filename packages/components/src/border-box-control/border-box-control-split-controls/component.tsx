@@ -1,4 +1,4 @@
-import { __ } from '@wordpress/i18n';
+import { __, isRTL } from '@wordpress/i18n';
 import { useMemo, useState } from '@wordpress/element';
 import { useMergeRefs } from '@wordpress/compose';
 import BorderBoxControlVisualizer from '../border-box-control-visualizer';
@@ -59,6 +59,33 @@ const BorderBoxControlSplitControls = (
 		__experimentalIsRenderedInSidebar,
 	};
 
+	// The border values are physical sides, so the left control must stay on
+	// the left of the box in RTL, where the grid places the first column on the
+	// right.
+	const rtl = isRTL();
+	const leftControl = (
+		<BorderControl
+			className={ rtl ? rightAlignedClassName : undefined }
+			hideLabelFromVision
+			label={ __( 'Left border' ) }
+			onChange={ ( newBorder ) => onChange( newBorder, 'left' ) }
+			__unstablePopoverProps={ popoverProps }
+			value={ value?.left }
+			{ ...sharedBorderControlProps }
+		/>
+	);
+	const rightControl = (
+		<BorderControl
+			className={ rtl ? undefined : rightAlignedClassName }
+			hideLabelFromVision
+			label={ __( 'Right border' ) }
+			onChange={ ( newBorder ) => onChange( newBorder, 'right' ) }
+			__unstablePopoverProps={ popoverProps }
+			value={ value?.right }
+			{ ...sharedBorderControlProps }
+		/>
+	);
+
 	const mergedRef = useMergeRefs( [ setPopoverAnchor, forwardedRef ] );
 
 	return (
@@ -74,23 +101,8 @@ const BorderBoxControlSplitControls = (
 				value={ value?.top }
 				{ ...sharedBorderControlProps }
 			/>
-			<BorderControl
-				hideLabelFromVision
-				label={ __( 'Left border' ) }
-				onChange={ ( newBorder ) => onChange( newBorder, 'left' ) }
-				__unstablePopoverProps={ popoverProps }
-				value={ value?.left }
-				{ ...sharedBorderControlProps }
-			/>
-			<BorderControl
-				className={ rightAlignedClassName }
-				hideLabelFromVision
-				label={ __( 'Right border' ) }
-				onChange={ ( newBorder ) => onChange( newBorder, 'right' ) }
-				__unstablePopoverProps={ popoverProps }
-				value={ value?.right }
-				{ ...sharedBorderControlProps }
-			/>
+			{ rtl ? rightControl : leftControl }
+			{ rtl ? leftControl : rightControl }
 			<BorderControl
 				className={ centeredClassName }
 				hideLabelFromVision
