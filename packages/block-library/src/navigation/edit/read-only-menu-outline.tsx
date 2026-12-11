@@ -4,6 +4,8 @@ import { __, sprintf } from '@wordpress/i18n';
 export interface MenuOutlineItem {
 	/** The text of the menu item. */
 	label: string;
+	/** Where the menu item links to, if it is a link. */
+	url?: string;
 	/** The items nested under the menu item, such as those of a submenu. */
 	children: MenuOutlineItem[];
 }
@@ -37,6 +39,38 @@ function getItemLabel( element: Element ) {
 	return isListItem ? '' : ( element.textContent?.trim() ?? '' );
 }
 
+/**
+ * Returns where a menu item links to, without the links of the items nested
+ * under it.
+ *
+ * @param element The element of the menu item.
+ * @return The URL of the menu item, if it is a link.
+ */
+function getItemUrl( element: Element ) {
+	const isListItem = element.tagName === 'LI';
+	const link = Array.from( element.querySelectorAll( 'a[href]' ) ).find(
+		( node ) => ! isListItem || node.closest( 'li' ) === element
+	);
+	return link?.getAttribute( 'href' ) || undefined;
+}
+
+/**
+ * Returns a menu item, leaving out its URL when it isn't a link.
+ *
+ * @param element  The element of the menu item.
+ * @param label    The text of the menu item.
+ * @param children The items nested under the menu item.
+ * @return The menu item.
+ */
+function getItem(
+	element: Element,
+	label: string,
+	children: MenuOutlineItem[]
+): MenuOutlineItem {
+	const url = getItemUrl( element );
+	return url ? { label, url, children } : { label, children };
+}
+
 function getItems( parent: Element, isTopLevel: boolean ): MenuOutlineItem[] {
 	const items: MenuOutlineItem[] = [];
 
@@ -45,10 +79,9 @@ function getItems( parent: Element, isTopLevel: boolean ): MenuOutlineItem[] {
 			const label = getItemLabel( child );
 			const children = getItems( child, false );
 			if ( label || children.length ) {
-				items.push( {
-					label: label || __( '(no label)' ),
-					children,
-				} );
+				items.push(
+					getItem( child, label || __( '(no label)' ), children )
+				);
 			}
 		} else if ( child.querySelector( 'li' ) ) {
 			// A list, or a wrapper around one.
@@ -57,7 +90,7 @@ function getItems( parent: Element, isTopLevel: boolean ): MenuOutlineItem[] {
 			// A block that isn't a list item, such as Site Title or Search.
 			const label = getItemLabel( child );
 			if ( label ) {
-				items.push( { label, children: [] } );
+				items.push( getItem( child, label, [] ) );
 			}
 		}
 	}
@@ -67,8 +100,8 @@ function getItems( parent: Element, isTopLevel: boolean ): MenuOutlineItem[] {
 
 /**
  * Returns the structure of a Navigation Menu from its rendered content: the
- * text of each menu item, with the items of submenus nested under their
- * parent.
+ * text of each menu item and where it links to, with the items of submenus
+ * nested under their parent.
  *
  * @param content The rendered content of the Navigation Menu.
  * @return The menu items.
@@ -87,9 +120,14 @@ function MenuOutlineList( {
 }: { items: MenuOutlineItem[] } & React.ComponentProps< 'ul' > ) {
 	return (
 		<ul { ...props }>
-			{ items.map( ( { label, children }, index ) => (
+			{ items.map( ( { label, url, children }, index ) => (
 				<li key={ index }>
 					{ label }
+					{ url && (
+						<span className="wp-block-navigation__read-only-menu-outline-url">
+							{ url }
+						</span>
+					) }
 					{ children.length > 0 && (
 						<MenuOutlineList items={ children } />
 					) }
@@ -108,9 +146,9 @@ interface ReadOnlyMenuOutlineProps {
 
 /**
  * Lists the items of a Navigation Menu that the user cannot edit, including
- * the items of its submenus. The preview of the menu in the canvas is inert,
- * so it can't open submenus and isn't exposed to assistive technology. This
- * list makes the whole menu available to every user.
+ * the items of its submenus and where each item links to. It shows the whole
+ * menu at once, which the preview in the canvas only does as submenus are
+ * opened.
  *
  * @param props           Component props.
  * @param props.content   The rendered content of the Navigation Menu.
