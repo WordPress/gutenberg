@@ -10,26 +10,25 @@
 	align-items: center;
 	padding-block: var(--wpds-dimension-padding-sm);
 	overflow-y: auto;
-	background: var(--wpds-color-background-surface-neutral);
+	// The rail is part of the page's chrome, on its backdrop.
+	background: var(--wpds-color-background-surface-neutral-weak);
 	color: var(--wpds-color-foreground-content-neutral);
+	// An edge sets it apart from the editor beside it.
 	border-inline-end: variables.$border-width solid var(--wpds-color-stroke-surface-neutral);
 	// The canvas is fixed in place, and starts after the rail.
 	position: relative;
 	z-index: 2;
-	// The rail changes colors in step with the section's panel opening.
-	transition-property: background-color, border-color, color;
-	transition-duration: var(--wp-boot-rail-panel-duration);
-	transition-timing-function: var(--wp-boot-rail-panel-easing);
+	// The edge goes in step with the section's panel opening.
+	transition: border-color var(--wp-boot-rail-panel-duration) var(--wp-boot-rail-panel-easing);
 
 	@media (prefers-reduced-motion: reduce) {
 		transition: none;
 	}
 }
 
-// While a section is open the rail is part of the chrome that frames the
-// section and the editor. Its tokens are then the chrome's, so its
-// background is the chrome's gray, and it has no edge.
-.rail.is-on-chrome {
+// While a section is open the chrome frames the section and the editor,
+// which are cards with edges of their own, so the rail has none.
+.rail.is-framed {
 	border-inline-end-color: transparent;
 }
 

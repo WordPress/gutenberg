@@ -166,140 +166,146 @@ function gutenberg_site_editor_enable_admin_bar() {
 }
 
 /*
- * The admin bar is drawn with the design system's tokens. The site editor
- * gives it the tokens generated for its chrome, and marks it once it has,
- * so that the bar keeps its own colors until then.
+ * The admin bar is drawn with the design system's tokens, as part of the
+ * site editor's light chrome. It has the tokens of the default theme from
+ * the start, and the site editor then gives it the ones generated for the
+ * chrome, which differ in the accent of the admin color scheme.
  *
- * Each rule names the toolbar inside the bar as well, to come ahead of the
- * admin bar's stylesheet and the admin color scheme's.
+ * Each rule names the page's body, and the toolbar inside the bar, to come
+ * ahead of the admin bar's stylesheet and the admin color scheme's.
  */
-#wpadminbar.has-wpds-tokens {
-	background: var(--wpds-color-background-surface-neutral);
+body.site-editor-v2 #wpadminbar {
+	background: var(--wpds-color-background-surface-neutral-weak);
 	color: var(--wpds-color-foreground-content-neutral);
 }
 
 /* Icons are drawn with a font of their own. */
-#wpadminbar.has-wpds-tokens #wp-toolbar *:not(.ab-icon, .wp-admin-bar-arrow, .dashicons, .noticon) {
+body.site-editor-v2 #wpadminbar #wp-toolbar *:not(.ab-icon, .wp-admin-bar-arrow, .dashicons, .noticon) {
 	font-family: var(--wpds-typography-font-family-body);
 	font-size: var(--wpds-typography-font-size-md);
 }
 
-#wpadminbar.has-wpds-tokens #wp-toolbar .ab-empty-item,
-#wpadminbar.has-wpds-tokens #wp-toolbar a.ab-item,
-#wpadminbar.has-wpds-tokens #wp-toolbar span.ab-label,
-#wpadminbar.has-wpds-tokens #wp-toolbar span.noticon,
-#wpadminbar.has-wpds-tokens #wp-toolbar .ab-icon,
-#wpadminbar.has-wpds-tokens #wp-toolbar .ab-item::before,
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks li .blavatar {
+body.site-editor-v2 #wpadminbar #wp-toolbar .ab-empty-item,
+body.site-editor-v2 #wpadminbar #wp-toolbar a.ab-item,
+body.site-editor-v2 #wpadminbar #wp-toolbar span.ab-label,
+body.site-editor-v2 #wpadminbar #wp-toolbar span.noticon,
+body.site-editor-v2 #wpadminbar #wp-toolbar .ab-icon,
+body.site-editor-v2 #wpadminbar #wp-toolbar .ab-item::before,
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks li .blavatar {
 	color: var(--wpds-color-foreground-interactive-neutral);
 }
 
+/* The shortcut beside the search icon is part of its label. */
+body.site-editor-v2 #wpadminbar #wp-toolbar kbd {
+	color: inherit;
+}
+
 /* A top-level item that is pointed at, focused, or has its menu open. */
-#wpadminbar.has-wpds-tokens #wp-toolbar .ab-top-menu > li:hover,
-#wpadminbar.has-wpds-tokens #wp-toolbar .ab-top-menu > li.hover,
-#wpadminbar.has-wpds-tokens #wp-toolbar .ab-top-menu > li:focus-within {
+body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li:hover,
+body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li.hover,
+body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li:focus-within {
 	background: var(--wpds-color-background-interactive-neutral-weak-active);
 }
 
-#wpadminbar.has-wpds-tokens #wp-toolbar .ab-top-menu > li:hover > .ab-item,
-#wpadminbar.has-wpds-tokens #wp-toolbar .ab-top-menu > li.hover > .ab-item,
-#wpadminbar.has-wpds-tokens #wp-toolbar .ab-top-menu > li > .ab-item:focus,
-#wpadminbar.has-wpds-tokens #wp-toolbar li:hover span.ab-label,
-#wpadminbar.has-wpds-tokens #wp-toolbar li.hover span.ab-label,
-#wpadminbar.has-wpds-tokens #wp-toolbar :focus span.ab-label,
-#wpadminbar.has-wpds-tokens #wp-toolbar li:hover .ab-icon,
-#wpadminbar.has-wpds-tokens #wp-toolbar li.hover .ab-icon,
-#wpadminbar.has-wpds-tokens #wp-toolbar li:hover .ab-item::before,
-#wpadminbar.has-wpds-tokens #wp-toolbar li.hover .ab-item::before,
-#wpadminbar.has-wpds-tokens #wp-toolbar li a:focus .ab-icon,
-#wpadminbar.has-wpds-tokens #wp-toolbar li .ab-item:focus .ab-icon,
-#wpadminbar.has-wpds-tokens #wp-toolbar li .ab-item:focus::before,
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks li a:hover .blavatar,
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks li a:focus .blavatar {
+body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li:hover > .ab-item,
+body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li.hover > .ab-item,
+body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li > .ab-item:focus,
+body.site-editor-v2 #wpadminbar #wp-toolbar li:hover span.ab-label,
+body.site-editor-v2 #wpadminbar #wp-toolbar li.hover span.ab-label,
+body.site-editor-v2 #wpadminbar #wp-toolbar :focus span.ab-label,
+body.site-editor-v2 #wpadminbar #wp-toolbar li:hover .ab-icon,
+body.site-editor-v2 #wpadminbar #wp-toolbar li.hover .ab-icon,
+body.site-editor-v2 #wpadminbar #wp-toolbar li:hover .ab-item::before,
+body.site-editor-v2 #wpadminbar #wp-toolbar li.hover .ab-item::before,
+body.site-editor-v2 #wpadminbar #wp-toolbar li a:focus .ab-icon,
+body.site-editor-v2 #wpadminbar #wp-toolbar li .ab-item:focus .ab-icon,
+body.site-editor-v2 #wpadminbar #wp-toolbar li .ab-item:focus::before,
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks li a:hover .blavatar,
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks li a:focus .blavatar {
 	color: var(--wpds-color-foreground-interactive-neutral-active);
 }
 
-#wpadminbar.has-wpds-tokens #wp-toolbar a:focus,
-#wpadminbar.has-wpds-tokens #wp-toolbar .ab-item[tabindex="0"]:focus {
+body.site-editor-v2 #wpadminbar #wp-toolbar a:focus,
+body.site-editor-v2 #wpadminbar #wp-toolbar .ab-item[tabindex="0"]:focus {
 	outline: var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus);
 	outline-offset: calc(-1 * var(--wpds-dimension-padding-xs));
 	border-radius: var(--wpds-border-radius-sm);
 }
 
 /* The menus that open from the bar: a raised surface of the same chrome. */
-#wpadminbar.has-wpds-tokens #wp-toolbar .menupop .ab-sub-wrapper {
+body.site-editor-v2 #wpadminbar #wp-toolbar .menupop .ab-sub-wrapper {
 	background: var(--wpds-color-background-surface-neutral-strong);
 	border-radius: 0 0 var(--wpds-border-radius-md) var(--wpds-border-radius-md);
 	box-shadow: var(--wpds-shadow-outer-md);
 }
 
 /* A menu that opens beside another one has every corner free. */
-#wpadminbar.has-wpds-tokens #wp-toolbar .menupop .menupop .ab-sub-wrapper {
+body.site-editor-v2 #wpadminbar #wp-toolbar .menupop .menupop .ab-sub-wrapper {
 	border-radius: var(--wpds-border-radius-md);
 }
 
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks .menupop ul.ab-sub-secondary,
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul.ab-sub-secondary,
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
 	background: none;
 }
 
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks .menupop ul.ab-sub-secondary {
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul.ab-sub-secondary {
 	border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 }
 
-#wpadminbar.has-wpds-tokens #wp-toolbar .ab-submenu .ab-item,
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks .menupop ul li a,
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks .menupop ul li a strong {
+body.site-editor-v2 #wpadminbar #wp-toolbar .ab-submenu .ab-item,
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li a,
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li a strong {
 	color: var(--wpds-color-foreground-interactive-neutral);
 }
 
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks .menupop ul li a:hover,
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks .menupop ul li a:focus,
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks .menupop ul li div[tabindex]:hover,
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks .menupop ul li div[tabindex]:focus,
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks .ab-sub-wrapper .menupop.hover > a {
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li a:hover,
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li a:focus,
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li div[tabindex]:hover,
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li div[tabindex]:focus,
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .ab-sub-wrapper .menupop.hover > a {
 	background: var(--wpds-color-background-interactive-neutral-weak-active);
 	color: var(--wpds-color-foreground-interactive-neutral-active);
 }
 
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks .menupop ul li a:hover strong,
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks .menupop ul li a:focus strong {
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li a:hover strong,
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li a:focus strong {
 	color: var(--wpds-color-foreground-interactive-neutral-active);
 }
 
 /* The name and role in the account menu are text, not something to choose. */
-#wpadminbar.has-wpds-tokens #wp-toolbar #wp-admin-bar-user-info .display-name {
+body.site-editor-v2 #wpadminbar #wp-toolbar #wp-admin-bar-user-info .display-name {
 	color: var(--wpds-color-foreground-content-neutral);
 	font-weight: var(--wpds-typography-font-weight-emphasis);
 }
 
-#wpadminbar.has-wpds-tokens #wp-toolbar #wp-admin-bar-user-info .username,
-#wpadminbar.has-wpds-tokens #wp-toolbar #wp-admin-bar-user-info .display-name.edit-profile {
+body.site-editor-v2 #wpadminbar #wp-toolbar #wp-admin-bar-user-info .username,
+body.site-editor-v2 #wpadminbar #wp-toolbar #wp-admin-bar-user-info .display-name.edit-profile {
 	color: var(--wpds-color-foreground-content-neutral-weak);
 	font-weight: var(--wpds-typography-font-weight-default);
 }
 
-#wpadminbar.has-wpds-tokens #wp-toolbar #wp-admin-bar-my-account.with-avatar > .ab-empty-item img,
-#wpadminbar.has-wpds-tokens #wp-toolbar #wp-admin-bar-my-account.with-avatar > a img {
+body.site-editor-v2 #wpadminbar #wp-toolbar #wp-admin-bar-my-account.with-avatar > .ab-empty-item img,
+body.site-editor-v2 #wpadminbar #wp-toolbar #wp-admin-bar-my-account.with-avatar > a img {
 	border-color: var(--wpds-color-stroke-surface-neutral);
 	background: var(--wpds-color-background-surface-neutral-strong);
 }
 
 /* The count of updates, as a badge. */
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks a span#ab-updates {
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks a span#ab-updates {
 	background: var(--wpds-color-background-interactive-neutral-strong);
 	color: var(--wpds-color-foreground-interactive-neutral-strong);
 }
 
-#wpadminbar.has-wpds-tokens #wp-toolbar .quicklinks a:hover span#ab-updates {
+body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks a:hover span#ab-updates {
 	background: var(--wpds-color-background-interactive-neutral-strong-active);
 	color: var(--wpds-color-foreground-interactive-neutral-strong-active);
 }
 
 @media (forced-colors: active) {
-	#wpadminbar.has-wpds-tokens #wp-toolbar .ab-top-menu > li:hover,
-	#wpadminbar.has-wpds-tokens #wp-toolbar .ab-top-menu > li.hover,
-	#wpadminbar.has-wpds-tokens #wp-toolbar .ab-top-menu > li:focus-within {
+	body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li:hover,
+	body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li.hover,
+	body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li:focus-within {
 		outline: 2px solid;
 		outline-offset: -6px;
 	}

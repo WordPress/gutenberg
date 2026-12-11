@@ -32,7 +32,6 @@ import { unlock } from '../../lock-unlock';
 import type { CanvasData } from '../../store/types';
 import useSyncBodyBackground from './use-sync-body-background';
 import { CONTENT_COLOR } from './content-color';
-import { getChromeBackground } from './chrome-color';
 import styles from './style.module.scss';
 
 const { useLocation, useMatches, Outlet } = unlock( routePrivateApis );
@@ -77,13 +76,11 @@ export default function Root() {
 	}, [ location.pathname, isMobileViewport ] );
 
 	const themeColors = useMemo( getAdminThemeColors, [] );
-	// A page with a rail has chrome of the design system's gray, whatever
-	// the admin color scheme, which still gives the chrome its accent.
+	// A page with a rail has light chrome: the backdrop of the content's
+	// own theme, whatever the admin color scheme, which still gives it its
+	// accent. The rail and the admin bar sit on it.
 	const chromeColors = useMemo(
-		() =>
-			hasRail
-				? { ...themeColors, background: getChromeBackground() }
-				: themeColors,
+		() => ( hasRail ? { ...themeColors, ...CONTENT_COLOR } : themeColors ),
 		[ hasRail, themeColors ]
 	);
 
@@ -217,8 +214,8 @@ export default function Root() {
 							{ rail && isRailShown && (
 								<SiteRail
 									rail={ rail }
-									hasEditor={ hasEditor }
-									isOnChrome={ isRailPanelShown }
+									hasSections={ hasEditor }
+									isFramed={ isRailPanelShown }
 								/>
 							) }
 							{ rail && (

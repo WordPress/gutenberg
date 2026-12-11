@@ -277,9 +277,6 @@
 // comes next, so the canvas starts after both.
 .layout.has-site-rail {
 	--wp-boot-rail-width: #{variables.$grid-unit-60};
-	// A page with a rail has chrome of the design system's gray: the
-	// neutral surface of the tokens generated for it.
-	background: var(--wpds-color-background-surface-neutral);
 }
 
 // While a section is open, the page's chrome shows around the section's
@@ -301,6 +298,15 @@
 	width: auto;
 	height: auto;
 	border-radius: var(--wp-boot-chrome-radius, 0);
+}
+
+// On the chrome, the editor is a card: an edge and a slight lift set it
+// apart from the backdrop.
+.layout.has-rail-panel .canvas {
+	@include mixins.break-medium {
+		outline: variables.$border-width solid var(--wpds-color-stroke-surface-neutral-weak);
+		box-shadow: var(--wpds-shadow-outer-xs);
+	}
 }
 
 // The editor gives way to a section's panel, and takes the room back, in
@@ -365,6 +371,9 @@
 		.layout.has-rail-panel & {
 			width: variables.$secondary-sidebar-width;
 			visibility: visible;
+			// A card on the chrome, as the editor beside it is.
+			outline: variables.$border-width solid var(--wpds-color-stroke-surface-neutral-weak);
+			box-shadow: var(--wpds-shadow-outer-xs);
 			transition: width var(--wp-boot-rail-panel-duration) var(--wp-boot-rail-panel-easing);
 		}
 
