@@ -11,6 +11,7 @@
 -   Snackbars use the content colors, so their focus ring stays readable over light content ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
 -   Keep admin routes available when the site-data prefetch fails ([#86185](https://github.com/WordPress/gutenberg/pull/86185)).
 -   Portaled UI, such as modals, popovers, and dropdown menus, uses the colors of the content area, as in the Site Editor ([#87839](https://github.com/WordPress/gutenberg/pull/87839)).
+-   Only announce the route title when the path changes, so it no longer cuts off notices on the same screen, such as the one confirming that an item was moved to the trash ([#87221](https://github.com/WordPress/gutenberg/pull/87221)).
 
 ## 0.28.0 (2026-12-02)
 
