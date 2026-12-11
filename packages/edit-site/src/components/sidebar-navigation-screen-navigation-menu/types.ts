@@ -7,11 +7,14 @@ export interface DeleteConfirmDialogProps {
 }
 
 export interface NavigationMenuEdits {
-	title: string;
+	title?: string;
+	slug?: string;
 }
 
 export interface RenameModalProps {
+	menuId?: number;
 	menuTitle: string;
+	menuSlug?: string;
 	onClose: () => void;
 	onSave: ( edits: NavigationMenuEdits ) => void;
 }
@@ -22,6 +25,7 @@ export interface ScreenNavigationMoreMenuProps {
 	onDuplicate: () => void;
 	menuTitle: RenameModalProps[ 'menuTitle' ];
 	menuId?: number;
+	menuSlug?: RenameModalProps[ 'menuSlug' ];
 }
 
 export interface SidebarNavigationScreenNavigationMenuProps {
