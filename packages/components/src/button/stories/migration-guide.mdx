@@ -87,6 +87,8 @@ The new `small` size uses the same font size as the other sizes. The legacy `sma
 
 Replace the `icon` prop with a `Button.Icon` child. To show the icon after the text, put `Button.Icon` after the text. This replaces `iconPosition="right"`.
 
+The `icon` prop on `Button.Icon` and `IconButton` requires an SVG React element, such as those exported by `@wordpress/icons`. Unlike the legacy `Button`, these components do not accept Dashicon name strings or component functions; replace those values with SVG elements before migrating.
+
 Before:
 
 ```jsx
