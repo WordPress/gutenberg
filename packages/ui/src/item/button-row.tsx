@@ -1,0 +1,59 @@
+import clsx from 'clsx';
+import { forwardRef } from '@wordpress/element';
+import { Button } from '../button';
+import defenseStyles from '../utils/css/global-css-defense.module.css';
+import styles from './style.module.css';
+import { useRow } from './use-row';
+import type { ButtonRowProps } from './types';
+
+/**
+ * A row that runs a command, opens a popup, or opens a view in place. The
+ * whole row is the button. Controls in `Item.Actions` sit beside the
+ * button, not inside it.
+ *
+ * `className` and `style` go to the row. Everything else, including `ref`
+ * and `render`, goes to the button.
+ */
+export const ButtonRow = forwardRef< HTMLButtonElement, ButtonRowProps >(
+	function ItemButtonRow(
+		{
+			children,
+			className,
+			density,
+			style,
+			// Dropped for JavaScript callers too: the row has no pressed style.
+			'aria-pressed': ariaPressed,
+			...props
+		},
+		ref
+	) {
+		const row = useRow( {
+			isActivatable: true,
+			density,
+			// The row reads the naming props, and its labelling is applied
+			// after the consumer props, so they need no separate handling.
+			aria: props,
+		} );
+
+		return row.wrap(
+			<div className={ clsx( row.className, className ) } style={ style }>
+				<Button
+					ref={ ref }
+					variant="unstyled"
+					{ ...props }
+					{ ...row.labelling }
+					className={ clsx(
+						// The button can render as another element, such as
+						// a `div`, which the admin styles strip of its outline.
+						defenseStyles.div,
+						styles.surface,
+						styles[ 'is-button' ]
+					) }
+				/>
+				{ children }
+			</div>
+		);
+	}
+);
+
+ButtonRow.displayName = 'Item.ButtonRow';

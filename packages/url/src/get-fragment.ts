@@ -11,9 +11,10 @@
  *
  * @return The fragment part of the URL.
  */
-export function getFragment( url: string ): string | void {
+export function getFragment( url: string ): string | undefined {
 	const matches = /^\S+?(#[^\s\?]*)/.exec( url );
 	if ( matches ) {
 		return matches[ 1 ];
 	}
+	return undefined;
 }

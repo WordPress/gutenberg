@@ -128,7 +128,7 @@
 		width: calc(100% - #{$canvas-padding});
 
 		.edit-site-resizable-frame__inner-content {
-			box-shadow: $elevation-x-small;
+			box-shadow: var(--wpds-shadow-outer-xs);
 			// This ensure the radius work properly.
 			overflow: hidden;
 
@@ -141,7 +141,7 @@
 			}
 
 			&:hover {
-				box-shadow: $elevation-large;
+				box-shadow: var(--wpds-shadow-outer-lg);
 			}
 		}
 	}
@@ -153,7 +153,7 @@
 	}
 }
 
-// This shouldn't be necessary (we should have a way to say that a skeletton is relative
+// This shouldn't be necessary (we should have a way to say that a skeleton is relative
 .edit-site-layout__mobile .interface-interface-skeleton,
 .edit-site-layout__canvas .interface-interface-skeleton,
 .edit-site-template-pages-preview .interface-interface-skeleton {
@@ -177,61 +177,6 @@ html.canvas-mode-edit-transition::view-transition-group(toggle) {
 	}
 }
 
-.edit-site-layout.is-full-canvas .edit-site-layout__sidebar-region .edit-site-layout__view-mode-toggle {
-	display: none;
-}
-
-.edit-site-layout__view-mode-toggle.components-button {
-	view-transition-name: toggle;
-	position: relative;
-	color: var(--wpds-color-foreground-interactive-neutral);
-	height: $header-height;
-	width: $header-height;
-	overflow: hidden;
-	padding: 0;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	background: var(--wpds-color-background-surface-neutral-weak);
-	border-radius: 0;
-
-	&:hover,
-	&:active {
-		color: var(--wpds-color-foreground-interactive-neutral-active);
-	}
-
-	&:focus-visible,
-	&:focus {
-		box-shadow: 0 0 0 3px #1e1e1e, 0 0 0 6px var(--wp-admin-theme-color);
-		outline: 4px solid #0000;
-		outline-offset: 4px;
-	}
-
-	&::before {
-		content: "";
-		display: block;
-		position: absolute;
-		top: $grid-unit-10 + $border-width;
-		right: $grid-unit-10 + $border-width;
-		bottom: $grid-unit-10 + $border-width;
-		left: $grid-unit-20 + $border-width;
-		border-radius: $radius-medium;
-		box-shadow: none;
-
-		@media not (prefers-reduced-motion) {
-			transition: box-shadow 0.1s ease;
-		}
-	}
-
-	.edit-site-layout__view-mode-toggle-icon {
-		display: flex;
-		height: $header-height;
-		width: $header-height;
-		justify-content: center;
-		align-items: center;
-	}
-}
-
 .edit-site-layout__actions {
 	z-index: z-index(".edit-site-layout__actions");
 	position: fixed !important; // Need to override the default relative positioning
@@ -249,11 +194,10 @@ html.canvas-mode-edit-transition::view-transition-group(toggle) {
 		bottom: 0;
 	}
 
+	// Keep the open save panel visible when the document loses focus.
 	&.is-entity-save-view-open {
-		&:focus,
-		&:focus-within {
-			top: var(--wp-admin--admin-bar--height, 0);
-		}
+		top: var(--wp-admin--admin-bar--height, 0);
+		bottom: 0;
 	}
 
 	@include break-medium {
@@ -267,7 +211,7 @@ html.canvas-mode-edit-transition::view-transition-group(toggle) {
 	flex-grow: 1;
 	margin: 0;
 	overflow: hidden;
-	box-shadow: $elevation-x-small;
+	box-shadow: var(--wpds-shadow-outer-xs);
 	@include break-medium() {
 		border-radius: var(--wpds-border-radius-xl);
 		margin: $canvas-padding $canvas-padding $canvas-padding 0;

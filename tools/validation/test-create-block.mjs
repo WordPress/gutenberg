@@ -2,17 +2,28 @@
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import chalk from 'chalk';
 
 const __dirname = path.dirname( fileURLToPath( import.meta.url ) );
 const ROOT = path.resolve( __dirname, '../..' );
+const require = createRequire( import.meta.url );
 
 const ES5_BLOCK = path.join( ROOT, 'example-static-es5' );
 const STATIC_BLOCK = path.join( ROOT, 'example-static' );
+/*
+ * Scaffolded inside this workspace, so `tsc` resolves `@wordpress/*` types to
+ * the local packages declared in its `devDependencies`.
+ */
+const TYPESCRIPT_BLOCK = path.join( __dirname, 'example-typescript' );
 
-// `npm` is a `.cmd` shim on Windows that only resolves through the shell.
+/*
+ * `npm` is a `.cmd` shim on Windows that only resolves through the shell. Only
+ * pass this to `npm`: under a shell, a `process.execPath` containing spaces
+ * (e.g. `C:\Program Files\nodejs\node.exe`) would be split into two arguments.
+ */
 const NEEDS_SHELL = process.platform === 'win32';
 
 /**
@@ -44,7 +55,6 @@ function fail( message ) {
 function run( command, args, options = {} ) {
 	const result = spawnSync( command, args, {
 		stdio: 'inherit',
-		shell: NEEDS_SHELL,
 		...options,
 	} );
 	if ( result.error ) {
@@ -56,23 +66,72 @@ function run( command, args, options = {} ) {
 }
 
 /**
- * Execute a command via `npm exec` and exit on failure.
+ * Resolve a bin via module resolution rather than a `node_modules/.bin` path,
+ * whose location depends on the install layout.
  *
- * @param {string}   bin     Binary to execute (must be in `devDependencies`).
+ * @param {string} pkg     Package declaring the bin.
+ * @param {string} binName Bin entry name.
+ * @return {string} Absolute path to the bin script.
+ */
+function resolveBin( pkg, binName ) {
+	const packageJsonPath = require.resolve( `${ pkg }/package.json` );
+	const { bin } = require( packageJsonPath );
+	return path.resolve(
+		path.dirname( packageJsonPath ),
+		typeof bin === 'string' ? bin : bin[ binName ]
+	);
+}
+
+const WP_CREATE_BLOCK = resolveBin(
+	'@wordpress/create-block',
+	'wp-create-block'
+);
+const WP_SCRIPTS = resolveBin( '@wordpress/scripts', 'wp-scripts' );
+
+/**
+ * Execute `wp-create-block` and exit on failure.
+ *
  * @param {string[]} args    Command arguments.
  * @param {Object}   options Spawn options.
  */
-function npmExec( bin, args, options = {} ) {
-	run( 'npm', [ 'exec', '--no', '--', bin, ...args ], options );
+function wpCreateBlock( args, options = {} ) {
+	run( process.execPath, [ WP_CREATE_BLOCK, ...args ], options );
 }
 
 /**
- * Execute a `wp-scripts` command inside the static block directory.
+ * Execute a `wp-scripts` command inside a block directory.
  *
+ * @param {string}    cwd  Block directory.
  * @param {...string} args Command arguments forwarded to `wp-scripts`.
  */
-function wpScripts( ...args ) {
-	npmExec( 'wp-scripts', args, { cwd: STATIC_BLOCK } );
+function wpScripts( cwd, ...args ) {
+	run( process.execPath, [ WP_SCRIPTS, ...args ], { cwd } );
+}
+
+/*
+ * Write an ESLint flat config that extends wp-scripts' default config but
+ * uses the monorepo's custom import resolver. Local @wordpress/* packages
+ * export paths pointing to built files (build-module/), but we haven't run
+ * a build. The custom resolver maps these to source files (src/) instead.
+ *
+ * @param {string} cwd Block directory.
+ */
+function writeESLintConfig( cwd ) {
+	const resolverPath = path.join( ROOT, 'tools/eslint/import-resolver.cjs' );
+	fs.writeFileSync(
+		path.join( cwd, 'eslint.config.cjs' ),
+		`const defaultConfig = require( '@wordpress/scripts/config/eslint.config.cjs' );
+
+module.exports = [
+	...defaultConfig,
+	{
+		settings: {
+			'import/resolver': ${ JSON.stringify( resolverPath ) },
+		},
+	},
+];
+`
+	);
 }
 
 /**
@@ -122,11 +181,26 @@ function expectFileCount( dir, label, maxDepth, expected ) {
 }
 
 /**
+ * Assert that the given files exist in a directory.
+ *
+ * @param {string}   dir   Directory to look in.
+ * @param {string[]} files File paths relative to `dir`.
+ */
+function expectFiles( dir, files ) {
+	for ( const file of files ) {
+		if ( ! fs.existsSync( path.join( dir, file ) ) ) {
+			fail( `Expected ${ file } in ${ dir }.` );
+		}
+	}
+}
+
+/**
  * Clean up generated test blocks.
  */
 function cleanup() {
 	fs.rmSync( ES5_BLOCK, { recursive: true, force: true } );
 	fs.rmSync( STATIC_BLOCK, { recursive: true, force: true } );
+	fs.rmSync( TYPESCRIPT_BLOCK, { recursive: true, force: true } );
 }
 
 process.on( 'exit', cleanup );
@@ -135,7 +209,7 @@ process.on( 'SIGTERM', () => process.exit( 1 ) );
 
 // First test block.
 status( 'Scaffolding Example Static (ES5) block...' );
-npmExec( 'wp-create-block', [ 'example-static-es5', '-t', 'es5' ], {
+wpCreateBlock( [ 'example-static-es5', '-t', 'es5' ], {
 	cwd: ROOT,
 } );
 
@@ -144,7 +218,7 @@ expectFileCount( ES5_BLOCK, 'the project root', 1, 8 );
 
 // Second test block.
 status( 'Scaffolding Example Static block...' );
-npmExec( 'wp-create-block', [ 'example-static', '--no-wp-scripts' ], {
+wpCreateBlock( [ 'example-static', '--no-wp-scripts' ], {
 	cwd: ROOT,
 } );
 
@@ -157,34 +231,13 @@ expectFileCount(
 	7
 );
 
-/*
- * Write an ESLint flat config that extends wp-scripts' default config but
- * uses the monorepo's custom import resolver. Local @wordpress/* packages
- * export paths pointing to built files (build-module/), but we haven't run
- * a build. The custom resolver maps these to source files (src/) instead.
- */
-fs.writeFileSync(
-	path.join( STATIC_BLOCK, 'eslint.config.cjs' ),
-	`const defaultConfig = require( '@wordpress/scripts/config/eslint.config.cjs' );
-
-module.exports = [
-	...defaultConfig,
-	{
-		settings: {
-			'import/resolver': require.resolve(
-				'../tools/eslint/import-resolver.cjs'
-			),
-		},
-	},
-];
-`
-);
+writeESLintConfig( STATIC_BLOCK );
 
 status( 'Formatting files...' );
-wpScripts( 'format' );
+wpScripts( STATIC_BLOCK, 'format' );
 
 status( 'Building block...' );
-wpScripts( 'build' );
+wpScripts( STATIC_BLOCK, 'build' );
 
 status( 'Verifying build...' );
 expectFileCount(
@@ -195,14 +248,113 @@ expectFileCount(
 );
 
 status( 'Linting CSS files...' );
-wpScripts( 'lint-style' );
+wpScripts( STATIC_BLOCK, 'lint-style' );
 
 // Ensure monorepo prelint:js scripts have run (e.g., build design tokens for ESLint).
 status( 'Running prelint:js...' );
-run( 'npm', [ 'run', 'prelint:js' ], { cwd: ROOT } );
+run( 'npm', [ 'run', 'prelint:js' ], { cwd: ROOT, shell: NEEDS_SHELL } );
 
 status( 'Linting JavaScript files...' );
-wpScripts( 'lint-js' );
+wpScripts( STATIC_BLOCK, 'lint-js' );
 
 status( 'Creating a plugin zip file...' );
-wpScripts( 'plugin-zip' );
+wpScripts( STATIC_BLOCK, 'plugin-zip' );
+
+// Third test block.
+status( 'Scaffolding Example TypeScript block...' );
+wpCreateBlock( [ 'example-typescript', '--typescript', '--no-wp-scripts' ], {
+	cwd: __dirname,
+} );
+
+status( 'Verifying project...' );
+expectFileCount( TYPESCRIPT_BLOCK, 'the project root', 1, 6 );
+expectFileCount(
+	path.join( TYPESCRIPT_BLOCK, 'src' ),
+	'the `src` directory',
+	2,
+	8
+);
+const TYPESCRIPT_SOURCES = [
+	'src/style-imports.d.ts',
+	'src/example-typescript/index.ts',
+	'src/example-typescript/edit.tsx',
+	'src/example-typescript/save.tsx',
+	'src/example-typescript/view.ts',
+];
+expectFiles( TYPESCRIPT_BLOCK, [ 'tsconfig.json', ...TYPESCRIPT_SOURCES ] );
+
+const { scripts, devDependencies } = JSON.parse(
+	fs.readFileSync( path.join( TYPESCRIPT_BLOCK, 'package.json' ), 'utf8' )
+);
+if (
+	scripts?.typecheck !== 'tsc' ||
+	! devDependencies?.typescript ||
+	! devDependencies?.[ '@types/react' ]
+) {
+	fail(
+		'Expected the `typecheck` script and the `typescript` and `@types/react` dev dependencies in package.json.'
+	);
+}
+
+writeESLintConfig( TYPESCRIPT_BLOCK );
+
+status( 'Formatting files...' );
+wpScripts( TYPESCRIPT_BLOCK, 'format' );
+
+status( 'Building block...' );
+wpScripts( TYPESCRIPT_BLOCK, 'build' );
+
+status( 'Verifying build...' );
+expectFileCount(
+	path.join( TYPESCRIPT_BLOCK, 'build' ),
+	'the `build` directory',
+	2,
+	9
+);
+
+status( 'Linting TypeScript files...' );
+wpScripts( TYPESCRIPT_BLOCK, 'lint-js' );
+
+// Type checking needs the declarations of the packages the block imports.
+status( 'Building types of the imported packages...' );
+run(
+	'npm',
+	[
+		'run',
+		'typecheck',
+		'--',
+		'packages/blocks/tsconfig.build.json',
+		'packages/block-editor/tsconfig.build.json',
+		'packages/i18n/tsconfig.build.json',
+		'--noCheck',
+	],
+	{ cwd: ROOT, shell: NEEDS_SHELL }
+);
+
+/*
+ * `npm run` puts the `tsc` bin of this workspace on the `PATH`, as the block
+ * has no `node_modules` of its own.
+ */
+status( 'Verifying the files that tsc checks...' );
+const listed = spawnSync(
+	'npm',
+	[ 'run', 'typecheck', '--silent', '--', '--listFilesOnly' ],
+	{ cwd: TYPESCRIPT_BLOCK, encoding: 'utf8', shell: NEEDS_SHELL }
+);
+if ( listed.status !== 0 ) {
+	fail( `Failed to list the files that tsc checks:\n${ listed.stderr }` );
+}
+const checkedFiles = new Set(
+	listed.stdout.split( /\r?\n/ ).map( ( file ) => path.resolve( file ) )
+);
+for ( const file of TYPESCRIPT_SOURCES ) {
+	if ( ! checkedFiles.has( path.join( TYPESCRIPT_BLOCK, file ) ) ) {
+		fail( `Expected tsc to check ${ file }.` );
+	}
+}
+
+status( 'Type checking TypeScript files...' );
+run( 'npm', [ 'run', 'typecheck' ], {
+	cwd: TYPESCRIPT_BLOCK,
+	shell: NEEDS_SHELL,
+} );
