@@ -6,8 +6,8 @@ import {
 } from '../picked-values';
 
 /*
- * Mimics the post fields: the status drops the date of a scheduled post, and
- * the date has no side effects.
+ * Mimics the post fields (packages/core-fields/src/post_type_supports): the
+ * status drops the date of a scheduled post, and the date has no side effects.
  */
 const statusField = {
 	id: 'status',
@@ -18,7 +18,10 @@ const statusField = {
 			: {} ),
 	} ),
 };
-const dateField = { id: 'date' };
+const dateField = {
+	id: 'date',
+	setValue: ( { value }: { value: any } ) => ( { date: value ?? null } ),
+};
 
 describe( 'withPickedValue', () => {
 	it( 'returns what the field `setValue` returns', () => {
@@ -185,5 +188,98 @@ describe( 'replayPickedValues', () => {
 		expect(
 			replayPickedValues( pickedValues, { status: 'publish' } )
 		).toEqual( { status: 'private', date: '2030-05-01T09:30:00' } );
+	} );
+} );
+
+/*
+ * A bulk edit should save to each post what editing that post alone would.
+ * Editing a post alone is DataForm on that post: each pick runs the field's
+ * `setValue` against the post plus the edits so far, and merges the result.
+ */
+describe( 'a bulk edit compared to editing each post alone', () => {
+	const fields: Record< string, any > = {
+		status: statusField,
+		date: dateField,
+	};
+	type Pick = [ 'status' | 'date', string ];
+
+	const editAlone = ( post: Record< string, any >, picks: Pick[] ) => {
+		let edits: Record< string, any > = {};
+		for ( const [ id, value ] of picks ) {
+			edits = {
+				...edits,
+				...fields[ id ].setValue( {
+					item: { ...post, ...edits },
+					value,
+				} ),
+			};
+		}
+		return edits;
+	};
+
+	// A bulk edit's form has no post: it shows the edits so far, and nothing else.
+	const editInBulk = ( post: Record< string, any >, picks: Pick[] ) => {
+		const pickedValues: PickedValues = new Map();
+		let formEdits: Record< string, any > = {};
+		for ( const [ id, value ] of picks ) {
+			formEdits = {
+				...formEdits,
+				...withPickedValue( fields[ id ], pickedValues ).setValue( {
+					item: formEdits,
+					value,
+				} ),
+			};
+		}
+		return replayPickedValues( pickedValues, post );
+	};
+
+	const scheduled = { status: 'future', date: '2099-01-01T10:00:00' };
+	const picked = '2030-05-01T09:30:00';
+
+	it.each( [
+		[ 'a status', [ [ 'status', 'draft' ] ] ],
+		[
+			'a status, then a date',
+			[
+				[ 'status', 'draft' ],
+				[ 'date', picked ],
+			],
+		],
+		[
+			'a date, then a status',
+			[
+				[ 'date', picked ],
+				[ 'status', 'draft' ],
+			],
+		],
+	] as Array< [ string, Pick[] ] > )(
+		'saves the same as editing alone after picking %s',
+		( _name, picks ) => {
+			expect( editInBulk( scheduled, picks ) ).toEqual(
+				editAlone( scheduled, picks )
+			);
+		}
+	);
+
+	// Known bug: the queue keeps one pick per field, so the first status is
+	// lost and the last one replays against the original, scheduled, post. It
+	// drops the date that editing alone keeps.
+	it( 'saves the same as editing alone after picking a status, a date, then another status', () => {
+		const picks: Pick[] = [
+			[ 'status', 'draft' ],
+			[ 'date', picked ],
+			[ 'status', 'private' ],
+		];
+
+		// Alone: the draft status has dropped the scheduled date and the date
+		// picked after it is kept, because the post isn't scheduled any more
+		// when the private status is picked.
+		expect( editAlone( scheduled, picks ) ).toEqual( {
+			status: 'private',
+			date: picked,
+		} );
+		expect( editInBulk( scheduled, picks ) ).toEqual(
+			editAlone( scheduled, picks )
+		);
 	} );
 } );
