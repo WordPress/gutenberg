@@ -7,15 +7,15 @@ export default {
 	extends: [ './stylistic.js', './scss.js' ].map( ( m ) =>
 		fileURLToPath( import.meta.resolve( m ) )
 	),
-	/*
-	 * `@stylistic/stylelint-plugin` checks SCSS only with the rules in its `scss` namespace, so the stylistic rules are configured again as `@stylistic/scss/*`. The SCSS preset parses every file with `postcss-scss`, plain CSS included, so these copies check all of them. The `@stylistic/*` rules inherited from the Stylistic preset are turned off. They don't read files parsed with `postcss-scss`, and one left on would report that once per file as soon as its `@stylistic/scss/*` copy is turned off.
-	 */
 	rules: {
+		// Inherited `@stylistic/*` rules skip files parsed with `postcss-scss`, and
+		// would report that once per file if their `scss/` copy were turned off.
 		...defineStylistic( {
 			rules: Object.fromEntries(
 				Object.keys( stylisticRules ).map( ( name ) => [ name, null ] )
 			),
 		} ),
+		// `./scss.js` parses CSS with `postcss-scss` too, so these check all files.
 		...defineStylistic( {
 			syntax: 'scss',
 			rules: {
