@@ -95,6 +95,19 @@ function gutenberg_backlinks_register_rest_param() {
 		}
 		add_filter( "rest_{$post_type}_collection_params", 'gutenberg_backlinks_rest_collection_params' );
 		add_filter( "rest_{$post_type}_query", 'gutenberg_backlinks_rest_query', 10, 2 );
+		register_rest_field(
+			$post_type,
+			'backlinks_title',
+			array(
+				'get_callback' => 'gutenberg_backlinks_rest_title_field',
+				'schema'       => array(
+					'description' => __( 'For an untitled post, the stand-in title a "Links to this post" Query Loop shows. Null when the post has a title.', 'gutenberg' ),
+					'type'        => array( 'string', 'null' ),
+					'context'     => array( 'view', 'edit', 'embed' ),
+					'readonly'    => true,
+				),
+			)
+		);
 	}
 }
 add_action( 'rest_api_init', 'gutenberg_backlinks_register_rest_param' );
@@ -107,9 +120,9 @@ add_action( 'rest_api_init', 'gutenberg_backlinks_register_rest_param' );
  */
 function gutenberg_backlinks_rest_collection_params( $params ) {
 	$params['backlinks_to'] = array(
-		'description' => __( 'Limit results to posts that link to this post ID. 0 previews a "Links to this post" loop in a template, where there is no current post, without narrowing it.', 'gutenberg' ),
+		'description' => __( 'Limit results to posts that link to this post ID.', 'gutenberg' ),
 		'type'        => 'integer',
-		'minimum'     => 0,
+		'minimum'     => 1,
 	);
 	return $params;
 }
@@ -122,15 +135,7 @@ function gutenberg_backlinks_rest_collection_params( $params ) {
  * @return array
  */
 function gutenberg_backlinks_rest_query( $args, $request ) {
-	if ( ! isset( $request['backlinks_to'] ) ) {
-		return $args;
-	}
-
-	// The editor's Post Title block shows `title.rendered`, so untitled posts
-	// get the same stand-in title in the editor preview as on the front end.
-	add_filter( 'the_title', 'gutenberg_backlinks_untitled_fallback', 10, 2 );
-
-	if ( ! $request['backlinks_to'] ) {
+	if ( empty( $request['backlinks_to'] ) ) {
 		return $args;
 	}
 	return Gutenberg_Backlinks_Prototype_Index::narrow_query_to_sources( $args, (int) $request['backlinks_to'] );
@@ -170,10 +175,34 @@ function gutenberg_backlinks_untitled_fallback( $title, $post_id = 0 ) {
 	}
 
 	$post = get_post( $post_id );
-	if ( ! $post ) {
-		return $title;
-	}
+	return $post ? gutenberg_backlinks_untitled_text( $post ) : $title;
+}
 
+/**
+ * Returns the `backlinks_title` REST field.
+ *
+ * It's a separate field, not a change to `title`, so the editor's Post Title
+ * block can show it inside "Links to this post" loops only, and every other
+ * Query Loop keeps showing the real (empty) title.
+ *
+ * @param array $data Prepared post data.
+ * @return string|null
+ */
+function gutenberg_backlinks_rest_title_field( $data ) {
+	$post = get_post( $data['id'] );
+	if ( ! $post || '' !== trim( $post->post_title ) ) {
+		return null;
+	}
+	return gutenberg_backlinks_untitled_text( $post );
+}
+
+/**
+ * Returns the escaped stand-in title for an untitled post.
+ *
+ * @param WP_Post $post The post.
+ * @return string
+ */
+function gutenberg_backlinks_untitled_text( $post ) {
 	$text = trim( wp_strip_all_tags( excerpt_remove_blocks( strip_shortcodes( $post->post_content ) ) ) );
 	if ( '' !== $text ) {
 		/* translators: Ending for an untitled post's opening words when they're cut short. */

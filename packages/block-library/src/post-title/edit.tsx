@@ -34,7 +34,7 @@ export default function PostTitleEdit( {
 		fitText,
 	},
 	setAttributes,
-	context: { postType, postId, queryId },
+	context: { postType, postId, queryId, query },
 }: BlockEditProps< PostTitleAttributes > & {
 	context: PostTitleBlockContext;
 } ) {
@@ -65,6 +65,15 @@ export default function PostTitleEdit( {
 		string,
 		{ rendered?: string }
 	>( 'postType', postType!, 'title', postId );
+	// Inside a "Links to this post" Query Loop, an untitled post shows a
+	// stand-in title. It comes from its own REST field, so other Query Loops
+	// keep showing the real, empty title.
+	const [ backlinksTitle ] = useEntityProp< string | null >(
+		'postType',
+		postType!,
+		'backlinks_title',
+		postId
+	);
 	const [ link ] = useEntityProp< string >(
 		'postType',
 		postType!,
@@ -129,7 +138,10 @@ export default function PostTitleEdit( {
 		);
 	} else {
 		const renderedTitle = {
-			__html: fullTitle?.rendered || __( '(no title)' ),
+			__html:
+				fullTitle?.rendered ||
+				( query?.linksToCurrent && backlinksTitle ) ||
+				__( '(no title)' ),
 		};
 		titleElement = isLink ? (
 			<TagName { ...blockProps }>
