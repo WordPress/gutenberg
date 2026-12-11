@@ -320,7 +320,25 @@ function gutenberg_sanitize_block_gap_value( $gap_value ) {
 		return $gap_value;
 	}
 
-	return $gap_value && preg_match( '%[\\\(&=}]|/\*%', $gap_value ) ? null : $gap_value;
+	/*
+	 * Allow the CSS math functions that `safecss_filter_attr()` permits, so
+	 * values like `clamp()` work the same as they do for padding and margin.
+	 * Removing them first keeps their contents out of the check below.
+	 */
+	$value_without_functions = preg_replace(
+		'/\b(?:calc|min|max|clamp)(\((?:[^()]|(?1))*\))/',
+		'',
+		$gap_value
+	);
+
+	// A PCRE failure leaves nothing to check, so reject the value.
+	if ( null === $value_without_functions ) {
+		return null;
+	}
+
+	// Reject anything that could break out of the declaration, including
+	// comments left outside the functions.
+	return preg_match( '%[\\\(&=};]|/\*%', $value_without_functions ) ? null : $gap_value;
 }
 
 /**
