@@ -4335,17 +4335,7 @@
 			"count": 1
 		}
 	},
-	"tools/validation/check-installed-deps.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"tools/validation/check-private-apis.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"tools/validation/check-root-dependencies.mjs": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
