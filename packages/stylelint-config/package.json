@@ -41,7 +41,7 @@
 		"./package.json": "./package.json"
 	},
 	"dependencies": {
-		"@stylistic/stylelint-plugin": "^6.0.1",
+		"@stylistic/stylelint-plugin": "^6.0.2",
 		"@wordpress/theme-build-tools": "file:../theme-build-tools",
 		"stylelint-config-recommended": "^19.1.0",
 		"stylelint-config-recommended-scss": "^18.0.0"
