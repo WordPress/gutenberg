@@ -125,7 +125,6 @@ const PlaylistTrackEdit = ( {
 			return;
 		}
 
-		// @ts-expect-error Bug: `getTrackAttributes` falls back to the URL for `id`, which `block.json` types as a number.
 		setAttributes( {
 			blob: undefined,
 			...getTrackAttributes( media ),
@@ -206,7 +205,6 @@ const PlaylistTrackEdit = ( {
 						mediaURL={ src }
 						allowedTypes={ ALLOWED_MEDIA_TYPES }
 						onError={ onUploadError }
-						variant="toolbar"
 					/>
 				</BlockControls>
 			) }
@@ -244,10 +242,7 @@ const PlaylistTrackEdit = ( {
 							<MediaControl
 								mediaUrl={ image }
 								filename={
-									image
-										? ( getFilename( image ) as
-												string | undefined )
-										: undefined
+									image ? getFilename( image ) : undefined
 								}
 								allowedTypes={ TRACK_IMAGE_ALLOWED_MEDIA_TYPES }
 								onSelect={ onSelectTrackImage }

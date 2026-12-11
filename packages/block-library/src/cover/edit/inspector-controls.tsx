@@ -1,5 +1,6 @@
 import {
 	FocalPointPicker,
+	MenuItem,
 	RangeControl,
 	TextareaControl as WCTextareaControl,
 	ToggleControl,
@@ -20,6 +21,7 @@ import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { getFilename } from '@wordpress/url';
 import { Link } from '@wordpress/ui';
+import { link } from '@wordpress/icons';
 import { ALLOWED_MEDIA_TYPES, mediaPosition } from '../shared';
 import { unlock } from '../../lock-unlock';
 import { useToolsPanelDropdownMenuProps } from '../../utils/hooks';
@@ -47,6 +49,7 @@ export default function CoverInspectorControls( {
 	toggleUseFeaturedImage,
 	updateDimRatio,
 	onClearMedia,
+	onOpenEmbedUrlInput,
 	featuredImage,
 	isSelected,
 }: CoverInspectorControlsProps ) {
@@ -185,10 +188,10 @@ export default function CoverInspectorControls( {
 						mediaUrl={ url }
 						mediaType={ isImageBackground ? 'image' : 'video' }
 						filename={
-							( ( image as CoverMedia | null )?.media_details
-								?.sizes?.full?.file ||
-								( image as CoverMedia | null )?.slug ||
-								getFilename( url! ) ) as string | undefined
+							( image as CoverMedia | null )?.media_details?.sizes
+								?.full?.file ||
+							( image as CoverMedia | null )?.slug ||
+							getFilename( url )
 						}
 						allowedTypes={ ALLOWED_MEDIA_TYPES }
 						onSelect={ onSelectMedia }
@@ -197,7 +200,21 @@ export default function CoverInspectorControls( {
 						useFeaturedImage={ useFeaturedImage }
 						onToggleFeaturedImage={ toggleUseFeaturedImage }
 						emptyLabel={ __( 'Add media' ) }
-					/>
+					>
+						{ ( { onClose } ) =>
+							onOpenEmbedUrlInput ? (
+								<MenuItem
+									icon={ link }
+									onClick={ () => {
+										onOpenEmbedUrlInput();
+										onClose();
+									} }
+								>
+									{ __( 'Embed video from URL' ) }
+								</MenuItem>
+							) : null
+						}
+					</MediaControl>
 				</ToolsPanelItem>
 			</ToolsPanel>
 		</InspectorControls>

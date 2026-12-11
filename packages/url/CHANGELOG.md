@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `getAuthority`, `getFilename`, `getFragment`, `getPath`, `getProtocol`, `getQueryString`: Type the return value as `string | undefined` instead of `string | void`. `getFilename` also accepts an `undefined` URL ([#87875](https://github.com/WordPress/gutenberg/pull/87875)).
+
+### Bug Fixes
+
+-   `prependHTTP`, `prependHTTPS`: Don't prepend a protocol to a URL whose scheme contains digits, `+` or `-`, such as `chrome-extension://` or `web+demo://` ([#85515](https://github.com/WordPress/gutenberg/pull/85515)).
+
 ## 5.3.0 (2026-12-02)
 
 ## 5.2.0 (2026-11-18)

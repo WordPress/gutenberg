@@ -1,5 +1,6 @@
 import type { Meta } from '@storybook/react-vite';
 import { registerCoreBlocks } from '@wordpress/block-library';
+import { getBlockType } from '@wordpress/blocks';
 import BlockLibrary from '../library';
 import { ExperimentalBlockEditorProvider } from '../../provider';
 import { patternCategories, patterns, reusableBlocks } from './utils/fixtures';
@@ -11,7 +12,10 @@ export default {
 } satisfies Meta;
 
 // For the purpose of this story, we need to register the core blocks samples.
-registerCoreBlocks();
+// Another story may have registered them already.
+if ( ! getBlockType( 'core/paragraph' ) ) {
+	registerCoreBlocks();
+}
 
 const wrapperStyle = {
 	margin: '24px',

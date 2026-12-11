@@ -37,8 +37,8 @@ export function getNotificationArgumentsForSaveSuccess(
 	}
 
 	const publishStatus = [ 'publish', 'private', 'future' ];
-	const isPublished = publishStatus.includes( previousPost.status );
-	const willPublish = publishStatus.includes( post.status );
+	const isPublished = publishStatus.includes( previousPost.status! );
+	const willPublish = publishStatus.includes( post.status! );
 	const willTrash =
 		post.status === 'trash' && previousPost.status !== 'trash';
 
@@ -71,7 +71,7 @@ export function getNotificationArgumentsForSaveSuccess(
 				private: postType.labels.item_published_privately,
 				future: postType.labels.item_scheduled,
 			} as Record< string, string >
-		 )[ post.status ];
+		 )[ post.status! ];
 	} else {
 		// Generic fallback notice.
 		noticeMessage = postType.labels.item_updated;
@@ -112,7 +112,7 @@ export function getNotificationArgumentsForSaveFail( data: SaveFailData ) {
 	}
 
 	const publishStatus = [ 'publish', 'private', 'future' ];
-	const isPublished = publishStatus.indexOf( post.status ) !== -1;
+	const isPublished = publishStatus.indexOf( post.status! ) !== -1;
 	const id = options?.isAutosave ? 'editor-autosave' : 'editor-save';
 
 	if ( error.code === 'offline_error' ) {
