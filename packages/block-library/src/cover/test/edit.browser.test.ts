@@ -228,7 +228,7 @@ describe( 'Cover block', () => {
 							.getNotices()
 							.map( ( notice ) => notice.content )
 					).toContain(
-						'Videos from this provider can’t be used as a background for this block. Try a link to a video file, or a video from another provider.'
+						'Videos from this provider can’t be used as a background for this block. Try a link to a video file instead.'
 					)
 				);
 				expect(

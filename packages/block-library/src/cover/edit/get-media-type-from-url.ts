@@ -1,3 +1,4 @@
+import { getFilename } from '@wordpress/url';
 import { IMAGE_BACKGROUND_TYPE, VIDEO_BACKGROUND_TYPE } from '../shared';
 
 const IMAGE_EXTENSIONS: string[] = [
@@ -29,30 +30,18 @@ const VIDEO_EXTENSIONS: string[] = [
 
 /**
  * Reads the lowercased file extension of a URL, ignoring any query string and
- * fragment. Relative paths are supported, as the URL field accepts them.
+ * fragment.
  *
  * @param url The URL to read.
  *
  * @return The extension, or an empty string when the URL has none.
  */
 function getExtension( url: string ): string {
-	let pathname: string;
+	const filename = getFilename( url ) ?? '';
+	const lastDot = filename.lastIndexOf( '.' );
 
-	try {
-		( { pathname } = new URL( url, window.location.href ) );
-	} catch {
-		// Not parseable as a URL, so strip the query and fragment by hand.
-		pathname = url.split( /[?#]/ )[ 0 ];
-	}
-
-	const lastDot = pathname.lastIndexOf( '.' );
-	const lastSlash = pathname.lastIndexOf( '/' );
-
-	// The dot has to follow the last slash, and cannot be the character right
-	// after it, which would make it a dotfile rather than an extension.
-	return lastDot > lastSlash + 1
-		? pathname.slice( lastDot + 1 ).toLowerCase()
-		: '';
+	// A leading dot makes a dotfile rather than an extension.
+	return lastDot > 0 ? filename.slice( lastDot + 1 ).toLowerCase() : '';
 }
 
 /**
@@ -79,9 +68,7 @@ function canLoadAsImage( url: string ): Promise< boolean > {
  * loaded in an image element: that isn't subject to CORS — it is how the block
  * renders the background anyway — so it also works for media served without
  * CORS headers, and the browser caches the response for the render that
- * follows. Anything that doesn't load as an image is treated as a video, which
- * is the same assumption `attributesFromMedia` makes for media of an unknown
- * type.
+ * follows.
  *
  * @param url The URL of the media.
  *
