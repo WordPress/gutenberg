@@ -228,6 +228,35 @@ describe( 'Cover block', () => {
 				).not.toBeInTheDocument();
 			} );
 
+			test( 'keeps a background chosen while an earlier image color was sampled', async () => {
+				let resolveColor: ( color: string ) => void = () => {};
+				vi.mocked( getMediaColor ).mockReturnValueOnce(
+					new Promise( ( resolve ) => {
+						resolveColor = resolve;
+					} )
+				);
+				await setup();
+
+				// The image waits on its color, the video doesn't need one.
+				await insertFromURL( 'https://example.com/photo.jpg' );
+				await insertFromURL( 'https://example.com/clip.mp4' );
+
+				const cover = screen.getByLabelText( 'Block: Cover' );
+				await waitFor( () =>
+					expect( cover ).toHaveAttribute(
+						'data-url',
+						'https://example.com/clip.mp4'
+					)
+				);
+
+				await act( async () => resolveColor( '#ffffff' ) );
+
+				expect( cover ).toHaveAttribute(
+					'data-url',
+					'https://example.com/clip.mp4'
+				);
+			} );
+
 			test( 'sets a video background from a URL inserted in the placeholder', async () => {
 				await setup();
 

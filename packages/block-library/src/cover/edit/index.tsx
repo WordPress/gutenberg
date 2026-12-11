@@ -325,8 +325,7 @@ function CoverEdit( {
 	const mediaChangeCountRef = useRef( 0 );
 
 	const onSelectMedia = async ( newMedia: CoverMedia ) => {
-		mediaChangeCountRef.current++;
-		const mediaAttributes = attributesFromMedia( newMedia );
+		const changeCount = ++mediaChangeCountRef.current;
 		const isImage = [ newMedia?.type, newMedia?.media_type ].includes(
 			IMAGE_BACKGROUND_TYPE
 		);
@@ -334,6 +333,13 @@ function CoverEdit( {
 		const averageBackgroundColor = await getMediaColor(
 			isImage ? newMedia?.url : undefined
 		);
+
+		// Don't overwrite a background chosen while the color was sampled.
+		if ( changeCount !== mediaChangeCountRef.current ) {
+			return;
+		}
+
+		const mediaAttributes = attributesFromMedia( newMedia );
 
 		// Read latest values to avoid stale closures.
 		const { attributes: currentAttrs, overlayColor: currentOverlay } =
@@ -791,11 +797,17 @@ function CoverEdit( {
 		!! openMediaEditorModal;
 
 	const toggleUseFeaturedImage = async () => {
+		const changeCount = ++mediaChangeCountRef.current;
 		const newUseFeaturedImage = ! useFeaturedImage;
 
 		const averageBackgroundColor = newUseFeaturedImage
 			? await getMediaColor( mediaUrl )
 			: DEFAULT_BACKGROUND_COLOR;
+
+		// Don't overwrite a background chosen while the color was sampled.
+		if ( changeCount !== mediaChangeCountRef.current ) {
+			return;
+		}
 
 		// Read latest values after await to avoid stale closures.
 		const { attributes: currentAttrs, overlayColor: currentOverlay } =
