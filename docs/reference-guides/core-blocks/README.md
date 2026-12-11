@@ -93,7 +93,7 @@ Show the sentence in this post that links to the page being viewed. Use it insid
 -	**Name:** [core/backlink-context](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-backlink-context/)
 -	**Experimental:** pluginOnly
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
--	**Parent:** core/post-template
+-	**Ancestor:** core/post-template
 -	**Supports:** anchor, color (background, gradients, link, text), interactivity (clientNavigation), spacing (margin, padding), typography (fontSize, lineHeight), ~~html~~
 -	**Attributes:** isLink
 

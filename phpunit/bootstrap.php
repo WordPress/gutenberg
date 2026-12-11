@@ -89,6 +89,7 @@ $GLOBALS['wp_tests_options'] = array(
 		'gutenberg-widget-experiments'      => '1',
 		'gutenberg-full-site-editing'       => 1,
 		'gutenberg-block-experiments'       => 1,
+		'gutenberg-backlinks'               => 1,
 		'gutenberg-media-processing'        => 1,
 		'gutenberg-guidelines'              => 1,
 		'gutenberg-dashboard-widgets'       => 1,

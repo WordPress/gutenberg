@@ -13,7 +13,7 @@ Show the sentence in this post that links to the page being viewed. Use it insid
 
 ## Block Relationships
 
-**[Parent](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-metadata/#parent) blocks (direct):**
+**[Ancestor](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-metadata/#ancestor) blocks:**
 - [`core/post-template`](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-post-template/)
 
 ## Attributes

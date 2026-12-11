@@ -50,6 +50,9 @@ class Gutenberg_Backlinks_Prototype_Index {
 	public static function init() {
 		add_action( 'wp_after_insert_post', array( __CLASS__, 'index_post' ), 10, 2 );
 		add_filter( 'block_core_backlink_context', array( __CLASS__, 'filter_context' ), 10, 3 );
+		add_action( self::REINDEX_HOOK, array( __CLASS__, 'reindex_posts' ) );
+		add_action( self::BACKFILL_HOOK, array( __CLASS__, 'backfill' ) );
+		add_action( 'init', array( __CLASS__, 'maybe_schedule_backfill' ) );
 	}
 
 	/**
@@ -101,10 +104,25 @@ class Gutenberg_Backlinks_Prototype_Index {
 	}
 
 	/**
-	 * The most posts re-indexed when a synced pattern changes. Above this, run
-	 * a full re-index; a production store would queue the work instead.
+	 * The most posts re-indexed during the request that saves a synced pattern.
+	 * The rest are re-indexed in the background by WP-Cron, in batches this size.
 	 */
-	const PATTERN_USERS_LIMIT = 200;
+	const PATTERN_USERS_BATCH = 100;
+
+	/**
+	 * WP-Cron hook that re-indexes a list of posts.
+	 */
+	const REINDEX_HOOK = 'gutenberg_backlinks_reindex_posts';
+
+	/**
+	 * WP-Cron hook that indexes posts saved before the index existed.
+	 */
+	const BACKFILL_HOOK = 'gutenberg_backlinks_backfill';
+
+	/**
+	 * Option holding the highest post ID the backfill has reached, or `done`.
+	 */
+	const BACKFILL_OPTION = 'gutenberg_backlinks_backfill_cursor';
 
 	/**
 	 * Appends the content of the synced patterns a post uses, so links inside
@@ -144,17 +162,92 @@ class Gutenberg_Backlinks_Prototype_Index {
 	/**
 	 * Re-indexes the posts that use a synced pattern, after the pattern changes.
 	 *
+	 * The first batch runs now; the rest are queued for WP-Cron, so a pattern
+	 * used on thousands of posts can't slow down the save. Patterns that use
+	 * this pattern pass the change on to their own users.
+	 *
 	 * @param int $pattern_id The `wp_block` post.
+	 * @param int $depth      Nesting depth, matching `expand_synced_patterns()`.
 	 */
-	public static function index_pattern_users( $pattern_id ) {
+	public static function index_pattern_users( $pattern_id, $depth = 0 ) {
 		global $wpdb;
 
-		$like = '%' . $wpdb->esc_like( '<!-- wp:block {"ref":' . (int) $pattern_id ) . '%';
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Save-time lookup, bounded by PATTERN_USERS_LIMIT.
-		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type NOT IN ('revision','wp_block') AND post_content LIKE %s LIMIT %d", $like, self::PATTERN_USERS_LIMIT ) );
-		foreach ( $ids as $id ) {
+		if ( $depth > 2 ) {
+			return;
+		}
+
+		// Match the whole ID: `{"ref":12}` or `{"ref":12,…`, but not `{"ref":123}`.
+		$ref = '<!-- wp:block {"ref":' . (int) $pattern_id;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Save-time lookup; no API searches post_content for block attributes.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT ID, post_type FROM {$wpdb->posts} WHERE post_type <> 'revision' AND ( post_content LIKE %s OR post_content LIKE %s ) ORDER BY ID",
+				'%' . $wpdb->esc_like( $ref . '}' ) . '%',
+				'%' . $wpdb->esc_like( $ref . ',' ) . '%'
+			)
+		);
+
+		$ids = array();
+		foreach ( $rows as $row ) {
+			if ( 'wp_block' === $row->post_type ) {
+				self::index_pattern_users( (int) $row->ID, $depth + 1 );
+			} else {
+				$ids[] = (int) $row->ID;
+			}
+		}
+
+		self::reindex_posts( array_slice( $ids, 0, self::PATTERN_USERS_BATCH ) );
+		foreach ( array_chunk( array_slice( $ids, self::PATTERN_USERS_BATCH ), self::PATTERN_USERS_BATCH ) as $batch ) {
+			wp_schedule_single_event( time(), self::REINDEX_HOOK, array( $batch ) );
+		}
+	}
+
+	/**
+	 * Re-indexes a list of posts. Also the WP-Cron callback for queued batches.
+	 *
+	 * @param int[] $ids Post IDs.
+	 */
+	public static function reindex_posts( $ids ) {
+		foreach ( (array) $ids as $id ) {
 			self::index_post( (int) $id );
 		}
+	}
+
+	/**
+	 * Queues indexing of the posts saved before the index existed, once.
+	 */
+	public static function maybe_schedule_backfill() {
+		if ( 'done' !== get_option( self::BACKFILL_OPTION ) && ! wp_next_scheduled( self::BACKFILL_HOOK ) ) {
+			wp_schedule_single_event( time(), self::BACKFILL_HOOK );
+		}
+	}
+
+	/**
+	 * Indexes the next batch of existing posts, oldest first, and queues the
+	 * batch after it until every post is done. The WP-Cron callback for the backfill.
+	 *
+	 * @param int $batch_size Posts per run.
+	 */
+	public static function backfill( $batch_size = 100 ) {
+		$cursor = get_option( self::BACKFILL_OPTION, 0 );
+		if ( 'done' === $cursor ) {
+			return;
+		}
+
+		global $wpdb;
+		$types = array_values( array_diff( get_post_types( array( 'public' => true ) ), array( 'attachment' ) ) );
+		$in    = implode( ',', array_fill( 0, count( $types ), '%s' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Keyset paging by ID; the IN () placeholders are built above.
+		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE ID > %d AND post_type IN ($in) ORDER BY ID LIMIT %d", array_merge( array( (int) $cursor ), $types, array( $batch_size ) ) ) );
+
+		self::reindex_posts( $ids );
+
+		if ( count( $ids ) < $batch_size ) {
+			update_option( self::BACKFILL_OPTION, 'done', false );
+			return;
+		}
+		update_option( self::BACKFILL_OPTION, (int) end( $ids ), false );
+		wp_schedule_single_event( time(), self::BACKFILL_HOOK );
 	}
 
 	/**
@@ -167,7 +260,7 @@ class Gutenberg_Backlinks_Prototype_Index {
 	public static function extract_links( $html, $source_id = 0 ) {
 		$links = array();
 		foreach ( self::extract_anchors( $html ) as $anchor ) {
-			$target_id = self::resolve_target( $anchor['href'], $anchor['data_id'] );
+			$target_id = self::resolve_target( $anchor['href'], $anchor['data_id'], $anchor['data_type'] );
 			if ( ! $target_id || $target_id === (int) $source_id || isset( $links[ $target_id ] ) ) {
 				continue;
 			}
@@ -238,11 +331,13 @@ class Gutenberg_Backlinks_Prototype_Index {
 					continue;
 				}
 				$data_id                     = $processor->get_attribute( 'data-id' );
+				$data_type                   = $processor->get_attribute( 'data-type' );
 				$passages[ $top ]['links'][] = array(
-					'href'    => trim( $href ),
-					'data_id' => is_string( $data_id ) ? absint( $data_id ) : 0,
-					'start'   => strlen( $passages[ $top ]['text'] ),
-					'end'     => null,
+					'href'      => trim( $href ),
+					'data_id'   => is_string( $data_id ) ? absint( $data_id ) : 0,
+					'data_type' => is_string( $data_type ) ? sanitize_key( $data_type ) : '',
+					'start'     => strlen( $passages[ $top ]['text'] ),
+					'end'       => null,
 				);
 				$open[]                      = array( $top, count( $passages[ $top ]['links'] ) - 1 );
 			} elseif ( $open ) {
@@ -272,9 +367,10 @@ class Gutenberg_Backlinks_Prototype_Index {
 		foreach ( $passage['links'] as $link ) {
 			$end       = null === $link['end'] ? strlen( $passage['text'] ) : $link['end'];
 			$anchors[] = array(
-				'href'    => $link['href'],
-				'data_id' => $link['data_id'],
-				'context' => self::sentence_around( $passage['text'], $link['start'], $end ),
+				'href'      => $link['href'],
+				'data_id'   => $link['data_id'],
+				'data_type' => $link['data_type'],
+				'context'   => self::sentence_around( $passage['text'], $link['start'], $end ),
 			);
 		}
 
@@ -346,10 +442,12 @@ class Gutenberg_Backlinks_Prototype_Index {
 	 * Resolves a link to a post on this site.
 	 *
 	 * @param string $href    The link's href.
-	 * @param int    $data_id The link's data-id, set by the editor's link control.
+	 * @param int    $data_id   The link's data-id, set by the editor's link control.
+	 * @param string $data_type The link's data-type. For links to a category or
+	 *                          tag, data-id is a term ID, not a post ID.
 	 * @return int Post ID, or 0 when the link goes elsewhere.
 	 */
-	public static function resolve_target( $href, $data_id = 0 ) {
+	public static function resolve_target( $href, $data_id = 0, $data_type = '' ) {
 		if ( str_starts_with( $href, '#' ) || str_starts_with( $href, 'mailto:' ) || str_starts_with( $href, 'tel:' ) ) {
 			return 0;
 		}
@@ -361,7 +459,7 @@ class Gutenberg_Backlinks_Prototype_Index {
 		}
 
 		$target_id = url_to_postid( $href );
-		if ( ! $target_id && $data_id && get_post( $data_id ) ) {
+		if ( ! $target_id && $data_id && get_post( $data_id ) && ( ! $data_type || get_post_type( $data_id ) === $data_type ) ) {
 			// url_to_postid() can't resolve every permalink; the editor's data-id is the fallback.
 			$target_id = $data_id;
 		}

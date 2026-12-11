@@ -578,4 +578,86 @@ class Gutenberg_Backlinks_Prototype_Index_Test extends WP_UnitTestCase {
 		);
 		$this->assertSame( array(), $this->query_loop_ids( self::$target_id ) );
 	}
+
+	public function test_term_links_with_a_data_id_are_not_read_as_post_links() {
+		$unrelated = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		$category  = self::factory()->category->create();
+		$href      = esc_url( get_category_link( $category ) );
+
+		$this->assertSame( 0, Gutenberg_Backlinks_Prototype_Index::resolve_target( $href, $unrelated, 'category' ) );
+		$this->assertSame( $unrelated, Gutenberg_Backlinks_Prototype_Index::resolve_target( home_url( '/no-such-page/' ), $unrelated, 'post' ) );
+	}
+
+	public function test_password_protected_text_never_leaks() {
+		$protected = $this->linking_post(
+			array(
+				'post_title'    => '',
+				'post_password' => 'secret',
+				'post_content'  => '<p>Draft pricing for Acme, see ' . $this->link( 'the target' ) . '.</p>',
+			)
+		);
+
+		// Not in the REST stand-in title.
+		$request = new WP_REST_Request( 'GET', '/wp/v2/posts/' . $protected );
+		$this->assertNull( rest_get_server()->dispatch( $request )->get_data()['backlinks_title'] );
+
+		// Not in a Backlink Context block placed in an ordinary Query Loop.
+		$this->assertSame( '', $this->render_context( $protected ) );
+	}
+
+	public function test_pattern_changes_reach_every_user_and_only_its_users() {
+		$pattern = self::factory()->post->create(
+			array(
+				'post_type'    => 'wp_block',
+				'post_status'  => 'publish',
+				'post_content' => '<p>No link yet.</p>',
+			)
+		);
+		// A post using a pattern whose ID merely starts with this one's.
+		$other_ref = $pattern * 10 + 1;
+		$lookalike = $this->linking_post( array( 'post_content' => '<!-- wp:block {"ref":' . $other_ref . '} /-->' ) );
+		$users     = array();
+		for ( $i = 0; $i < Gutenberg_Backlinks_Prototype_Index::PATTERN_USERS_BATCH + 3; $i++ ) {
+			$users[] = $this->linking_post( array( 'post_content' => '<!-- wp:block {"ref":' . $pattern . ',"className":"x"} /-->' ) );
+		}
+
+		wp_update_post(
+			array(
+				'ID'           => $pattern,
+				'post_content' => '<p>Now it links to ' . $this->link( 'the target' ) . '.</p>',
+			)
+		);
+
+		// The first batch is indexed now, the rest are queued.
+		$this->assertCount( Gutenberg_Backlinks_Prototype_Index::PATTERN_USERS_BATCH, $this->query_loop_ids( self::$target_id, array( 'perPage' => 500 ) ) );
+		$event = wp_get_scheduled_event( Gutenberg_Backlinks_Prototype_Index::REINDEX_HOOK, array( array_slice( $users, Gutenberg_Backlinks_Prototype_Index::PATTERN_USERS_BATCH ) ) );
+		$this->assertNotFalse( $event );
+
+		Gutenberg_Backlinks_Prototype_Index::reindex_posts( $event->args[0] );
+		$found = $this->query_loop_ids( self::$target_id, array( 'perPage' => 500 ) );
+		sort( $found );
+		$this->assertSame( $users, $found );
+		$this->assertNotContains( $lookalike, $found );
+	}
+
+	public function test_backfill_indexes_posts_saved_before_the_index() {
+		$source = $this->linking_post();
+		delete_post_meta( $source, Gutenberg_Backlinks_Prototype_Index::TARGET_META_KEY );
+		delete_post_meta( $source, Gutenberg_Backlinks_Prototype_Index::CONTEXT_META_KEY );
+		delete_option( Gutenberg_Backlinks_Prototype_Index::BACKFILL_OPTION );
+		$this->assertSame( array(), $this->query_loop_ids( self::$target_id ) );
+
+		Gutenberg_Backlinks_Prototype_Index::backfill( 1000 );
+
+		$this->assertSame( array( $source ), $this->query_loop_ids( self::$target_id ) );
+		$this->assertSame( 'done', get_option( Gutenberg_Backlinks_Prototype_Index::BACKFILL_OPTION ) );
+	}
+
+	public function test_query_loop_offset_past_the_results_prints_nothing() {
+		$this->linking_post( array( 'post_title' => 'Only linking post' ) );
+		$markup = '<!-- wp:query {"query":{"perPage":5,"offset":3,"postType":"post","inherit":false,"linksToCurrent":true}} --><div class="wp-block-query"><!-- wp:heading --><h2 class="wp-block-heading">Linked from</h2><!-- /wp:heading --><!-- wp:post-template --><!-- wp:post-title /--><!-- /wp:post-template --></div><!-- /wp:query -->';
+
+		$this->go_to( get_permalink( self::$target_id ) );
+		$this->assertSame( '', trim( do_blocks( $markup ) ) );
+	}
 }

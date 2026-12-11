@@ -6,6 +6,7 @@ test.describe( 'Query Loop: Links to this post', () => {
 	let target: CreatedPost, linking: CreatedPost, unrelated: CreatedPost;
 
 	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.setGutenbergExperiments( [ 'gutenberg-backlinks' ] );
 		await requestUtils.activateTheme( 'emptytheme' );
 		await Promise.all( [
 			requestUtils.deleteAllPosts(),
@@ -51,6 +52,7 @@ test.describe( 'Query Loop: Links to this post', () => {
 			requestUtils.deleteAllTemplates( 'wp_template' ),
 		] );
 		await requestUtils.activateTheme( 'twentytwentyone' );
+		await requestUtils.setGutenbergExperiments( [] );
 	} );
 
 	test( 'lists the posts that link to the current post', async ( {

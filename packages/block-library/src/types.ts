@@ -10,6 +10,7 @@ export interface CoreBlockModule {
 declare global {
 	interface Window {
 		__experimentalEnableBlockExperiments?: boolean;
+		__experimentalBacklinks?: boolean;
 		__unstableAutoRegisterBlocks?: string[];
 	}
 }

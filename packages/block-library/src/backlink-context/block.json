@@ -5,7 +5,7 @@
 	"name": "core/backlink-context",
 	"title": "Backlink Context",
 	"category": "theme",
-	"parent": [ "core/post-template" ],
+	"ancestor": [ "core/post-template" ],
 	"description": "Show the sentence in this post that links to the page being viewed. Use it inside a Query Loop filtered to posts that link here.",
 	"keywords": [ "backlinks", "linked from", "mentions", "quote" ],
 	"textdomain": "default",

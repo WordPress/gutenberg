@@ -56,7 +56,7 @@ function gutenberg_backlinks_skip_empty_query( $pre_render, $parsed_block ) {
 	}
 
 	// Build the same query the Post Template block will run, then ask for a single ID.
-	$stub                   = new WP_Block(
+	$stub = new WP_Block(
 		array(
 			'blockName'    => 'core/post-template',
 			'attrs'        => array(),
@@ -66,9 +66,10 @@ function gutenberg_backlinks_skip_empty_query( $pre_render, $parsed_block ) {
 		),
 		array( 'query' => $query )
 	);
-	$vars                   = build_query_vars_from_query_block( $stub, 1 );
+	$vars = build_query_vars_from_query_block( $stub, 1 );
+	// Keep the block's own offset: with offset 3 and two linking posts, the
+	// real loop is empty too.
 	$vars['posts_per_page'] = 1;
-	$vars['offset']         = 0;
 	$vars['fields']         = 'ids';
 	$vars['no_found_rows']  = true;
 
@@ -149,18 +150,23 @@ function gutenberg_backlinks_rest_query( $args, $request ) {
  * renders, an untitled post shows the opening words of its content instead, or
  * its date when it has no text. Everywhere else, titles are left alone.
  *
- * @param string|null $pre_render   Content to short-circuit rendering with.
- * @param array       $parsed_block The block being rendered.
- * @return string|null
+ * Starts on `render_block_data`, which only runs for a block that actually
+ * renders (a `pre_render_block` short-circuit skips it), and counts open loops
+ * so a nested Query block can't switch it off early.
+ *
+ * @param array $parsed_block The block about to render.
+ * @return array
  */
-function gutenberg_backlinks_start_title_fallback( $pre_render, $parsed_block ) {
-	if ( null === $pre_render && 'core/query' === $parsed_block['blockName'] && gutenberg_backlinks_query_links_to_current( isset( $parsed_block['attrs']['query'] ) ? $parsed_block['attrs']['query'] : array() ) ) {
+function gutenberg_backlinks_start_title_fallback( $parsed_block ) {
+	global $gutenberg_backlinks_open_loops;
+
+	if ( 'core/query' === $parsed_block['blockName'] && gutenberg_backlinks_query_links_to_current( isset( $parsed_block['attrs']['query'] ) ? $parsed_block['attrs']['query'] : array() ) ) {
+		$gutenberg_backlinks_open_loops = (int) $gutenberg_backlinks_open_loops + 1;
 		add_filter( 'the_title', 'gutenberg_backlinks_untitled_fallback', 10, 2 );
 	}
-	return $pre_render;
+	return $parsed_block;
 }
-// After the empty-state check, so a skipped loop never adds the filter.
-add_filter( 'pre_render_block', 'gutenberg_backlinks_start_title_fallback', 30, 2 );
+add_filter( 'render_block_data', 'gutenberg_backlinks_start_title_fallback' );
 
 /**
  * Returns a stand-in title for a post that has none.
@@ -190,37 +196,63 @@ function gutenberg_backlinks_untitled_fallback( $title, $post_id = 0 ) {
  */
 function gutenberg_backlinks_rest_title_field( $data ) {
 	$post = get_post( $data['id'] );
-	if ( ! $post || '' !== trim( $post->post_title ) ) {
+	if ( ! $post || '' !== trim( $post->post_title ) || ! gutenberg_backlinks_can_show_text( $post ) ) {
 		return null;
 	}
-	return gutenberg_backlinks_untitled_text( $post );
+	return esc_html( gutenberg_backlinks_untitled_text( $post ) );
 }
 
 /**
- * Returns the escaped stand-in title for an untitled post.
+ * Whether the current visitor may read a post's text: it isn't behind a
+ * password, and it's public or they can read it.
+ *
+ * @param WP_Post $post The post.
+ * @return bool
+ */
+function gutenberg_backlinks_can_show_text( $post ) {
+	if ( post_password_required( $post ) ) {
+		return false;
+	}
+	return is_post_publicly_viewable( $post ) || current_user_can( 'read_post', $post->ID );
+}
+
+/**
+ * Returns the stand-in title for an untitled post, as plain text.
+ *
+ * Callers escape it for their context. A password-protected post's text is
+ * never used; it gets the date form instead.
  *
  * @param WP_Post $post The post.
  * @return string
  */
 function gutenberg_backlinks_untitled_text( $post ) {
-	$text = trim( wp_strip_all_tags( excerpt_remove_blocks( strip_shortcodes( $post->post_content ) ) ) );
+	$text = gutenberg_backlinks_can_show_text( $post ) ? trim( wp_strip_all_tags( excerpt_remove_blocks( strip_shortcodes( $post->post_content ) ) ) ) : '';
 	if ( '' !== $text ) {
 		/* translators: Ending for an untitled post's opening words when they're cut short. */
-		return esc_html( wp_trim_words( $text, 6, _x( '…', 'untitled post opening words', 'gutenberg' ) ) );
+		return wp_trim_words( $text, 6, _x( '…', 'untitled post opening words', 'gutenberg' ) );
 	}
 
 	/* translators: %s: The post's date. */
-	return esc_html( sprintf( __( 'Note from %s', 'gutenberg' ), get_the_date( '', $post ) ) );
+	return sprintf( __( 'Note from %s', 'gutenberg' ), get_the_date( '', $post ) );
 }
 
 /**
- * Removes the stand-in title filter once a Query Loop has rendered.
+ * Removes the stand-in title filter once the outermost "Links to this post"
+ * Query Loop has rendered.
  *
- * @param string $content The rendered block.
+ * @param string $content      The rendered block.
+ * @param array  $parsed_block The block that rendered.
  * @return string
  */
-function gutenberg_backlinks_stop_title_fallback( $content ) {
-	remove_filter( 'the_title', 'gutenberg_backlinks_untitled_fallback', 10 );
+function gutenberg_backlinks_stop_title_fallback( $content, $parsed_block ) {
+	global $gutenberg_backlinks_open_loops;
+
+	if ( $gutenberg_backlinks_open_loops > 0 && gutenberg_backlinks_query_links_to_current( isset( $parsed_block['attrs']['query'] ) ? $parsed_block['attrs']['query'] : array() ) ) {
+		--$gutenberg_backlinks_open_loops;
+		if ( 0 === $gutenberg_backlinks_open_loops ) {
+			remove_filter( 'the_title', 'gutenberg_backlinks_untitled_fallback', 10 );
+		}
+	}
 	return $content;
 }
-add_filter( 'render_block_core/query', 'gutenberg_backlinks_stop_title_fallback' );
+add_filter( 'render_block_core/query', 'gutenberg_backlinks_stop_title_fallback', 10, 2 );

@@ -29,6 +29,13 @@ function render_block_core_backlink_context( $attributes, $content, $block ) {
 		return '';
 	}
 
+	// The block can sit in any Query Loop, so don't quote a post the visitor
+	// couldn't read.
+	$source = get_post( $source_id );
+	if ( ! $source || post_password_required( $source ) || ( ! is_post_publicly_viewable( $source ) && ! current_user_can( 'read_post', $source_id ) ) ) {
+		return '';
+	}
+
 	/**
 	 * Filters the sentence in a source post that links to a target post.
 	 *

@@ -14,6 +14,11 @@ export const settings: BlockModule< BacklinkContextAttributes >[ 'settings' ] =
 	{
 		icon,
 		edit,
+		supports: {
+			...metadata.supports,
+			// Behind the Backlinks experiment. Existing blocks still render.
+			inserter: !! window.__experimentalBacklinks,
+		},
 	};
 
 export const init = () => initBlock( { name, metadata, settings } );
