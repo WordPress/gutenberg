@@ -1,8 +1,8 @@
 import {
-	Button,
+	Button as WCButton,
 	ComboboxControl,
 	Modal,
-	Notice,
+	Notice as WCNotice,
 	TextControl,
 	TextareaControl as WCTextareaControl,
 	__experimentalHStack as HStack,
@@ -46,7 +46,7 @@ export default function BlockGuidelineModal( {
 	const isEditing = !! initialBlock;
 
 	const currentGuideline = selectedBlock
-		? bySlug[ blockSlug( selectedBlock ) ]?.content ?? ''
+		? ( bySlug[ blockSlug( selectedBlock ) ]?.content ?? '' )
 		: '';
 	const [ guidelineText, setGuidelineText ] = useState( currentGuideline );
 
@@ -158,13 +158,16 @@ export default function BlockGuidelineModal( {
 					rows={ 6 }
 				/>
 				{ error && (
-					<Notice status="error" onRemove={ () => setError( null ) }>
+					<WCNotice
+						status="error"
+						onRemove={ () => setError( null ) }
+					>
 						{ sprintf(
 							/* translators: %s: Error message. */
 							__( 'Error: %s' ),
 							error
 						) }
-					</Notice>
+					</WCNotice>
 				) }
 				<HStack
 					justify="flex-end"
@@ -172,7 +175,7 @@ export default function BlockGuidelineModal( {
 					className="block-guideline-modal__actions"
 				>
 					{ isEditing && (
-						<Button
+						<WCButton
 							variant="tertiary"
 							isDestructive
 							onClick={ () => setShowRemoveConfirmation( true ) }
@@ -182,9 +185,9 @@ export default function BlockGuidelineModal( {
 							__next40pxDefaultSize
 						>
 							{ __( 'Remove' ) }
-						</Button>
+						</WCButton>
 					) }
-					<Button
+					<WCButton
 						variant="primary"
 						onClick={ () => handleSave( guidelineText ) }
 						disabled={ ! canSubmit || isSaving }
@@ -193,7 +196,7 @@ export default function BlockGuidelineModal( {
 						__next40pxDefaultSize
 					>
 						{ submitButtonLabel }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 			<ConfirmDialog

@@ -11,6 +11,7 @@ import {
 import memoize from 'memize';
 import { useMemo, useContext } from '@wordpress/element';
 import { ThemeContext } from './context.ts';
+import { DEFAULT_THEME_SETTINGS } from './default-theme-settings.ts';
 import colorTokens from './prebuilt/ts/color-tokens.ts';
 import {
 	buildBgRamp,
@@ -18,7 +19,10 @@ import {
 	DEFAULT_SEED_COLORS,
 	type RampResult,
 } from './color-ramps/index.ts';
-import { getColorString } from './color-ramps/lib/color-utils.ts';
+import { getColorString, getContrast } from './color-ramps/lib/color-utils.ts';
+import { MINIMUM_TEXT_CONTRAST } from './semantic-color-contrast-pairs.ts';
+import { shadowTokensCSS } from './shadow.ts';
+import { DEFAULT_RAMPS } from './color-ramps/lib/default-ramps.ts';
 import type { ThemeProviderProps } from './types.ts';
 import {
 	collectThemeProviderColorWarnings,
@@ -32,6 +36,31 @@ type Entry = [ string, string ];
 // Without memoizing background ramps, accent ramp memoization would not work at all.
 const getCachedBgRamp = memoize( buildBgRamp, { maxSize: 10 } );
 const getCachedAccentRamp = memoize( buildAccentRamp, { maxSize: 10 } );
+
+/*
+ * Building a ramp is costly, and the ramps of the default seeds are prebuilt,
+ * so use them when a seed is the default: with the default background, and
+ * the default admin color scheme, no ramp is built at all.
+ */
+function getBgRamp( seed: string ): RampResult {
+	return seed === DEFAULT_SEED_COLORS.background
+		? DEFAULT_RAMPS.background
+		: getCachedBgRamp( seed );
+}
+
+function getAccentRamp(
+	rampName: Exclude< ThemeProviderColorRampName, 'background' >,
+	seed: string,
+	bgRamp: RampResult
+): RampResult {
+	if (
+		bgRamp === DEFAULT_RAMPS.background &&
+		seed === DEFAULT_SEED_COLORS[ rampName ]
+	) {
+		return DEFAULT_RAMPS[ rampName ];
+	}
+	return getCachedAccentRamp( rampName, seed, bgRamp );
+}
 
 const legacyWpComponentsOverridesCSS: Entry[] = [
 	[ '--wp-components-color-accent', 'var(--wp-admin-theme-color)' ],
@@ -151,20 +180,35 @@ function colorTokensCSS(
 
 function generateStyles( {
 	primary,
+	surface,
 	colorEntries,
 }: {
 	primary: string;
+	surface: string;
 	colorEntries: Entry[];
 } ): CSSProperties {
-	return Object.fromEntries(
+	const styles = Object.fromEntries(
 		[
 			// Semantic color tokens
 			colorEntries,
+			// Shadow tokens, whose shadow opacity follows the surface they fall on
+			shadowTokensCSS( surface ),
 			// Legacy overrides
 			legacyWpAdminThemeOverridesCSS( primary ),
 			legacyWpComponentsOverridesCSS,
 		].flat()
 	);
+	// The legacy accent keeps the seed even when the semantic brand fill moves.
+	// Prefer white: the darker legacy accent states only increase its contrast.
+	const accent = styles[ '--wp-admin-theme-color' ];
+	const onFill = styles[ '--wpds-color-foreground-interactive-brand-strong' ];
+	if ( getContrast( accent, onFill ) < MINIMUM_TEXT_CONTRAST ) {
+		styles[ '--wp-components-color-accent-inverted' ] =
+			getContrast( accent, '#fff' ) >= MINIMUM_TEXT_CONTRAST
+				? '#fff'
+				: '#000';
+	}
+	return styles;
 }
 
 function generateThemeProviderColors(
@@ -183,7 +227,7 @@ function generateThemeProviderColors(
 		ThemeProviderColorRampName,
 		RampResult
 	>();
-	const bgRamp = getCachedBgRamp( seeds.background );
+	const bgRamp = getBgRamp( seeds.background );
 
 	for ( const [ rawRampName, seed ] of Object.entries( seeds ) ) {
 		const rampName = rawRampName as ThemeProviderColorRampName;
@@ -191,7 +235,7 @@ function generateThemeProviderColors(
 			rampName,
 			rampName === 'background'
 				? bgRamp
-				: getCachedAccentRamp( seed, bgRamp )
+				: getAccentRamp( rampName, seed, bgRamp )
 		);
 	}
 	const colorEntries = colorTokensCSS( computedColorRamps );
@@ -199,6 +243,9 @@ function generateThemeProviderColors(
 	return {
 		styles: generateStyles( {
 			primary: seeds.primary,
+			// The ramp can move the neutral surface color away from the seed,
+			// so scale the shadows for that color.
+			surface: bgRamp.ramp.surface2,
 			colorEntries,
 		} ),
 		warnings: collectThemeProviderColorWarnings(
@@ -235,18 +282,20 @@ export function useThemeProviderStyles( {
 	// - otherwise, if a parent instance exists, use its inherited value or default;
 	// - otherwise, omit.
 	const primary = hasColor
-		? color.primary ??
-		  inheritedSettings.color?.primary ??
-		  DEFAULT_SEED_COLORS.primary
+		? ( color.primary ??
+			inheritedSettings.color?.primary ??
+			DEFAULT_SEED_COLORS.primary )
 		: undefined;
 	const background = hasColor
-		? color.background ??
-		  inheritedSettings.color?.background ??
-		  DEFAULT_SEED_COLORS.background
+		? ( color.background ??
+			inheritedSettings.color?.background ??
+			DEFAULT_SEED_COLORS.background )
 		: undefined;
 	const cursorControl = cursor?.control ?? inheritedSettings.cursor?.control;
 	const cornerRadiusPreset =
-		cornerRadius ?? inheritedSettings.cornerRadius ?? 'subtle';
+		cornerRadius ??
+		inheritedSettings.cornerRadius ??
+		DEFAULT_THEME_SETTINGS.cornerRadius;
 
 	const resolvedSettings = useMemo(
 		() => ( {

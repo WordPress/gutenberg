@@ -33,9 +33,18 @@ const meta: Meta< typeof ColorGen > = {
 		},
 	},
 	parameters: {
-		// FIXME: Color scale sample text fails color-contrast.
-		// See: https://github.com/WordPress/gutenberg/issues/81596
-		a11y: { test: 'todo' },
+		a11y: {
+			config: {
+				rules: [
+					{
+						id: 'color-contrast',
+						// These samples demonstrate generated contrast, including failures.
+						// Keep contrast checks enabled for all other story content.
+						selector: ':not([data-color-contrast-sample])',
+					},
+				],
+			},
+		},
 		controls: { expanded: true },
 		docs: { canvas: { sourceState: 'shown' } },
 	},
@@ -87,7 +96,7 @@ function buildDisplayedRamps( {
 				name: 'bgFill1',
 				value,
 			},
-			ramp: buildAccentRamp( value, bgRamp ).ramp,
+			ramp: buildAccentRamp( name, value, bgRamp ).ramp,
 		} );
 	}
 
@@ -116,7 +125,7 @@ function ColorScaleCombination( {
 					ramp.name === 'background' ||
 					ramp.name === 'primary' ||
 					hasColorWarningForRamp( warnings ?? [], ramp.name )
-		  );
+			);
 
 	return (
 		<article
@@ -126,6 +135,8 @@ function ColorScaleCombination( {
 				gap: '1rem',
 				padding: '1rem',
 				border: '1px solid #dcdcde',
+				backgroundColor: '#fff',
+				color: '#1e1e1e',
 			} }
 		>
 			<ThemeProvider
@@ -139,8 +150,14 @@ function ColorScaleCombination( {
 					Background seed: <code>{ background }</code>.
 				</p>
 			</header>
-			<RampTable ramps={ ramps } warnings={ warnings } />
-			<ColorWarningDetails warnings={ warnings } />
+			<p>
+				Text samples show foreground colors on their corresponding
+				backgrounds. Hover over a sample for its step and color value,
+				or expand Color values below the ramps. Color pairs may not meet
+				text contrast requirements.
+			</p>
+			<RampTable label={ label } ramps={ ramps } warnings={ warnings } />
+			<ColorWarningDetails label={ label } warnings={ warnings } />
 		</article>
 	);
 }
@@ -175,15 +192,15 @@ const SAMPLE_COMBINATIONS = [
 		primary: '#3858e9',
 	},
 	{
-		label: 'Tooltip dark',
-		source: 'Tooltip and WordPress dark admin scheme',
+		label: 'Admin dark',
+		source: 'WordPress dark admin scheme',
 		background: '#1e1e1e',
 		primary: '#3858e9',
 	},
 	{
 		label: 'Modern admin dark',
 		source: 'WordPress admin',
-		background: '#222524',
+		background: '#121514',
 		primary: '#3858e9',
 	},
 	{
@@ -201,8 +218,8 @@ const SAMPLE_COMBINATIONS = [
 	{
 		label: 'Fresh',
 		source: 'WordPress admin scheme',
-		background: '#25292b',
-		primary: '#3858e9',
+		background: '#121618',
+		primary: '#006daa',
 	},
 	{
 		label: 'Light',
@@ -213,7 +230,7 @@ const SAMPLE_COMBINATIONS = [
 	{
 		label: 'Blue',
 		source: 'WordPress admin scheme',
-		background: '#3876a8',
+		background: '#24567e',
 		primary: '#437aa8',
 	},
 	{
@@ -225,8 +242,8 @@ const SAMPLE_COMBINATIONS = [
 	{
 		label: 'Ectoplasm',
 		source: 'WordPress admin scheme',
-		background: '#4f386e',
-		primary: '#646c3e',
+		background: '#544769',
+		primary: '#606e00',
 	},
 	{
 		label: 'Ocean',
@@ -237,13 +254,13 @@ const SAMPLE_COMBINATIONS = [
 	{
 		label: 'Midnight',
 		source: 'WordPress admin scheme',
-		background: '#3d4042',
-		primary: '#cf4339',
+		background: '#111416',
+		primary: '#bf332b',
 	},
 	{
 		label: 'Sunrise',
 		source: 'WordPress admin scheme',
-		background: '#cc4541',
+		background: '#933330',
 		primary: '#ad631e',
 	},
 ] as const satisfies readonly Combination[];

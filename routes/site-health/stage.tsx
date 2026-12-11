@@ -320,8 +320,8 @@ function SiteHealthPage() {
 					 * `normalizeFields` wraps it over `getValue`.
 					 */
 					const delta =
-						STATUS_ORDER[ a as unknown as HealthCheckStatus ] -
-						STATUS_ORDER[ b as unknown as HealthCheckStatus ];
+						STATUS_ORDER[ a as HealthCheckStatus ] -
+						STATUS_ORDER[ b as HealthCheckStatus ];
 					return direction === 'asc' ? delta : -delta;
 				},
 			},
@@ -382,7 +382,7 @@ function SiteHealthPage() {
 										'The site health checks could not run: %s'
 									),
 									errorMessage
-							  )
+								)
 							: __( 'The site health checks could not run.' ) }
 					</Text>
 					<Text render={ <p /> }>

@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback, useRef } from '@wordpress/element';
 import { __, sprintf, _n } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	Icon as WCIcon,
-	Notice,
-	Popover,
-	Spinner,
+	Notice as WCNotice,
+	Popover as WCPopover,
+	Spinner as WCSpinner,
 } from '@wordpress/components';
 import { check, chevronDown } from '@wordpress/icons';
 
@@ -83,8 +83,8 @@ export function UploadStatusPopover( {
 
 	return (
 		<div className="media-upload-modal__upload-status">
-			{ isUploading && <Spinner /> }
-			<Button
+			{ isUploading && <WCSpinner /> }
+			<WCButton
 				className="media-upload-modal__upload-status__trigger"
 				size="compact"
 				icon={ chevronDown }
@@ -94,9 +94,9 @@ export function UploadStatusPopover( {
 				ref={ triggerRef }
 			>
 				{ buttonLabel }
-			</Button>
+			</WCButton>
 			{ isOpen && (
-				<Popover
+				<WCPopover
 					className="media-upload-modal__upload-status__popover"
 					placement="top-start"
 					offset={ 8 }
@@ -124,7 +124,7 @@ export function UploadStatusPopover( {
 								key={ file.id }
 								className="media-upload-modal__upload-status__item"
 							>
-								{ file.status === 'uploading' && <Spinner /> }
+								{ file.status === 'uploading' && <WCSpinner /> }
 								{ file.status === 'uploaded' && (
 									<WCIcon icon={ check } size={ 16 } />
 								) }
@@ -138,7 +138,7 @@ export function UploadStatusPopover( {
 									</span>
 								) }
 								{ file.status === 'error' && (
-									<Notice
+									<WCNotice
 										status="error"
 										isDismissible={ !! onDismissError }
 										onRemove={ () =>
@@ -146,12 +146,12 @@ export function UploadStatusPopover( {
 										}
 									>
 										{ file.name }: { file.error }
-									</Notice>
+									</WCNotice>
 								) }
 							</li>
 						) ) }
 					</ul>
-				</Popover>
+				</WCPopover>
 			) }
 		</div>
 	);

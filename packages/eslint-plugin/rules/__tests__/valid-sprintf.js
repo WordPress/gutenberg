@@ -1,9 +1,12 @@
-import { RuleTester } from 'eslint';
+import { describe, it } from 'vitest';
+import configureRuleTester from '../../test-utils/configure-rule-tester';
 import rule from '../valid-sprintf';
+
+const RuleTester = configureRuleTester( { describe, it } );
 
 const ruleTester = new RuleTester( {
 	languageOptions: {
-		ecmaVersion: 6,
+		ecmaVersion: 2020,
 	},
 } );
 
@@ -48,6 +51,48 @@ sprintf(
 		},
 		{
 			code: `i18n.sprintf( '%s', 'substitute' )`,
+		},
+		{
+			code: `sprintf( '%1$s, %2$s and %1$s', 'foo', 'bar' )`,
+		},
+		{
+			code: `sprintf( __( '%1$s and %2$s' ), [ 'foo', 'bar' ] )`,
+		},
+		{
+			code: `sprintf( __( '%1$s and %2$s' ), values )`,
+		},
+		{
+			code: `sprintf( __( '%1$s and %2$s' ), props.values )`,
+		},
+		{
+			code: `sprintf( __( '%1$s and %2$s' ), props?.values )`,
+		},
+		{
+			code: `sprintf( __( '%1$s and %2$s' ), ...values )`,
+		},
+		{
+			code: `sprintf( _n( '%d item', plural, n ), n )`,
+		},
+		{
+			code: `sprintf( '%%%s', a )`,
+		},
+		{
+			code: `sprintf( __( 'Progress: %%%d' ), a )`,
+		},
+		{
+			code: `sprintf( _n( '%1$d block in %2$s', 'In %2$s: %1$d blocks', count ), count, site )`,
+		},
+		{
+			code: `sprintf( __( '%s' ), value )`,
+		},
+		{
+			code: `sprintf( '%(first)s and %(second)s', { first, second } )`,
+		},
+		{
+			code: `sprintf( '%.*f', 2, 3.14159 )`,
+		},
+		{
+			code: `sprintf( '100%% of %s', 'foo' )`,
 		},
 		{
 			code: `i18n.sprintf( i18n.__( '%s' ), 'substitute' )`,
@@ -111,6 +156,81 @@ sprintf(
 			errors: [ { messageId: 'placeholderMismatch' } ],
 		},
 		{
+			code: `sprintf( '%1$s %s', 'foo', 'bar' )`,
+			errors: [ { messageId: 'noOrderedPlaceholders' } ],
+		},
+		{
+			code: `sprintf( __( '%1$s and %2$s' ), 'foo' )`,
+			errors: [
+				{
+					messageId: 'argumentCountMismatch',
+					data: { expected: 2, actual: 1 },
+				},
+			],
+		},
+		{
+			code: `sprintf( __( '%1$s and %2$s' ), 'foo', 'bar', 'baz' )`,
+			errors: [
+				{
+					messageId: 'argumentCountMismatch',
+					data: { expected: 2, actual: 3 },
+				},
+			],
+		},
+		{
+			code: `sprintf( '%3$s', 'foo', 'bar' )`,
+			errors: [
+				{
+					messageId: 'argumentCountMismatch',
+					data: { expected: 3, actual: 2 },
+				},
+			],
+		},
+		{
+			code: `sprintf( '%1$s %s', 'foo' )`,
+			errors: [ { messageId: 'noOrderedPlaceholders' } ],
+		},
+		{
+			code: `sprintf( _n( '%1$d block', '%1$d blocks', count ), count, total )`,
+			errors: [
+				{
+					messageId: 'argumentCountMismatch',
+					data: { expected: 1, actual: 2 },
+				},
+			],
+		},
+		{
+			code: `sprintf( __( '%1$s and %2$s' ), [ 'foo' ] )`,
+			errors: [
+				{
+					messageId: 'argumentCountMismatch',
+					data: { expected: 2, actual: 1 },
+				},
+			],
+		},
+		{
+			code: `sprintf( __( '%.*f' ), 2 )`,
+			errors: [
+				{
+					messageId: 'argumentCountMismatch',
+					data: { expected: 2, actual: 1 },
+				},
+			],
+		},
+		{
+			code: `sprintf( __( '%1$s of %2$s' ), String( total ) )`,
+			errors: [
+				{
+					messageId: 'argumentCountMismatch',
+					data: { expected: 2, actual: 1 },
+				},
+			],
+		},
+		{
+			code: `sprintf( 'Save 20% %s', a )`,
+			errors: [ { messageId: 'noPlaceholders' } ],
+		},
+		{
 			code: `
 sprintf(
 	/* translators: 1: number of blocks. 2: average rating. */
@@ -123,6 +243,23 @@ sprintf(
 	authorBlockRating
 );`,
 			errors: [ { messageId: 'noOrderedPlaceholders' } ],
+		},
+		{
+			code: `sprintf( '%s %s', a, b )`,
+			errors: [ { messageId: 'noOrderedPlaceholders' } ],
+		},
+		{
+			code: `sprintf( _n( '%s block', '%d blocks', count ), count )`,
+			errors: [
+				{
+					messageId: 'pluralPlaceholderMismatch',
+					data: { singular: '%s', plural: '%d' },
+				},
+			],
+		},
+		{
+			code: `sprintf( _nx( '%1$d block in %2$s', '%1$d blocks in %3$s', count, 'context' ), count, site )`,
+			errors: [ { messageId: 'pluralPlaceholderMismatch' } ],
 		},
 		{
 			code: `i18n.sprintf()`,

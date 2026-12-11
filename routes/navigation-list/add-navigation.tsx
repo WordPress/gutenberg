@@ -5,7 +5,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import { store as noticesStore } from '@wordpress/notices';
 import { useDispatch } from '@wordpress/data';
 import {
-	Button,
+	Button as WCButton,
 	Modal,
 	TextControl,
 	__experimentalVStack as VStack,
@@ -59,7 +59,8 @@ export const AddNavigationModal = ( {
 				// Navigate to the newly created navigation menu
 				navigate( {
 					to: `/navigation/edit/${ encodeURIComponent(
-						savedRecord.id
+						// Saved navigation menus have a numeric ID.
+						savedRecord.id as number
 					) }`,
 				} );
 			}
@@ -105,7 +106,7 @@ export const AddNavigationModal = ( {
 						disabled={ isBusy }
 					/>
 					<HStack justify="right" spacing={ 2 }>
-						<Button
+						<WCButton
 							variant="tertiary"
 							onClick={ closeModal }
 							disabled={ isBusy }
@@ -113,8 +114,8 @@ export const AddNavigationModal = ( {
 							__next40pxDefaultSize
 						>
 							{ __( 'Cancel' ) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							variant="primary"
 							type="submit"
 							aria-busy={ isBusy }
@@ -123,7 +124,7 @@ export const AddNavigationModal = ( {
 							__next40pxDefaultSize
 						>
 							{ __( 'Create Menu' ) }
-						</Button>
+						</WCButton>
 					</HStack>
 				</VStack>
 			</form>
