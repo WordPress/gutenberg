@@ -272,15 +272,39 @@ describe( 'useInternalImageEditor', () => {
 		}
 	} );
 
-	it( 'clears a supplied rotation and flip when they are not allowed', () => {
+	it( 'does not report a change when only internal base values are added', () => {
+		const state = {
+			image: { src: 'wide.jpg', naturalWidth: 1600, naturalHeight: 900 },
+			pan: { x: 0, y: 0 },
+			zoom: 1,
+			rotation: 0,
+			flip: { horizontal: false, vertical: false },
+			cropRect: { x: 0, y: 0, width: 1, height: 1 },
+		};
+		const onChange = vi.fn();
+		const { result, rerender } = renderHook( () =>
+			useInternalImageEditor( { state, onChange } )
+		);
+
+		expect( result.current.state ).toMatchObject( state );
+		expect( onChange ).not.toHaveBeenCalled();
+
+		rerender();
+		expect( onChange ).not.toHaveBeenCalled();
+
+		act( () => result.current.setZoom( 2 ) );
+		expect( onChange ).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining( { zoom: 2 } ),
+			{ isEdit: true }
+		);
+	} );
+
+	it( 'reports a supplied rotation and flip being cleared even when base values are missing', () => {
 		const rotated = {
-			...createImageEditorState( {
-				image: {
-					src: 'wide.jpg',
-					naturalWidth: 1600,
-					naturalHeight: 900,
-				},
-			} ),
+			image: { src: 'wide.jpg', naturalWidth: 1600, naturalHeight: 900 },
+			pan: { x: 0, y: 0 },
+			zoom: 1,
+			cropRect: { x: 0, y: 0, width: 1, height: 1 },
 			rotation: 90,
 			flip: { horizontal: true, vertical: false },
 		};

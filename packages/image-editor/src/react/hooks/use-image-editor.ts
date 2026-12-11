@@ -205,21 +205,21 @@ export function useInternalImageEditor(
 	// A state the consumer passes back is usually one the editor handed
 	// out, which carries the values the editor keeps for itself. One built
 	// by hand does not, so fill them in rather than read them as undefined.
-	// A rotation or flip the options do not allow is cleared the same way
-	// a crop off the locked ratio is refitted below.
 	const suppliedState = isControlled
-		? clearDisallowedEdits(
-				withBaseValues( controlledState ),
-				reducerOptions
-			)
+		? withBaseValues( controlledState )
 		: ownState;
+	// Keep the supplied state above as the comparison point: adding internal
+	// base values alone must not notify the consumer of a change.
+	const allowedState = isControlled
+		? clearDisallowedEdits( suppliedState, reducerOptions )
+		: suppliedState;
 	const state =
-		isControlled && fitCropToLockedRatio( suppliedState ) !== suppliedState
-			? imageEditorReducer( suppliedState, {
+		isControlled && fitCropToLockedRatio( allowedState ) !== allowedState
+			? imageEditorReducer( allowedState, {
 					type: 'SET_CROP_RECT',
-					payload: suppliedState.cropRect,
+					payload: allowedState.cropRect,
 				} )
-			: suppliedState;
+			: allowedState;
 
 	// The clean state `isDirty` compares against and `reset` returns to.
 	// It starts as the consumer's starting state, and follows the changes
@@ -243,10 +243,10 @@ export function useInternalImageEditor(
 	useLayoutEffect( () => {
 		onChangeRef.current = onChange;
 	}, [ onChange ] );
-	// Correct a supplied crop before it can be read or edited. Send the
+	// Correct a supplied edit before it can be read or edited. Send the
 	// correction back to the consumer without adding an undo entry.
 	useLayoutEffect( () => {
-		if ( ! isControlled || state === controlledState ) {
+		if ( ! isControlled || state === suppliedState ) {
 			return;
 		}
 		if ( ! hasEditedRef.current ) {
@@ -255,7 +255,7 @@ export function useInternalImageEditor(
 			);
 		}
 		onChangeRef.current?.( state, { isEdit: false } );
-	}, [ isControlled, state, controlledState ] );
+	}, [ isControlled, state, suppliedState ] );
 
 	const apply = useCallback(
 		( action: ImageEditorAction, isEdit = true ) => {
