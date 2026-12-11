@@ -19,6 +19,7 @@
 
 -   Remove the unused `uuid` dependency ([#87981](https://github.com/WordPress/gutenberg/pull/87981)).
 -   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+-   Re-indent a multi-line selector in the validated form controls styles for `@stylistic/stylelint-plugin` 6 ([#87149](https://github.com/WordPress/gutenberg/pull/87149)).
 
 ## 22.2.0 (2026-12-02)
 
