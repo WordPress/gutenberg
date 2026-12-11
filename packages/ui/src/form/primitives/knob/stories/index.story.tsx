@@ -76,16 +76,17 @@ export const Disabled: Story = {
 };
 
 const UNITS = [
-	{ value: 'deg', label: 'deg', perTurn: 360 },
-	{ value: 'grad', label: 'grad', perTurn: 400 },
-	{ value: 'rad', label: 'rad', perTurn: 2 * Math.PI },
-	{ value: 'turn', label: 'turn', perTurn: 1 },
+	{ value: 'deg', label: 'deg', perTurn: 360, step: 1 },
+	{ value: 'grad', label: 'grad', perTurn: 400, step: 1 },
+	{ value: 'rad', label: 'rad', perTurn: 2 * Math.PI, step: 0.01 },
+	{ value: 'turn', label: 'turn', perTurn: 1, step: 0.01 },
 ];
 
 /**
  * The dial works in degrees. The consumer converts to and from the unit the
  * field shows, and keeps the angle in degrees so that switching units does
- * not round it.
+ * not round it. Each unit has its own `step`, so the arrow keys move the
+ * angle by a visible amount.
  */
 export const WithUnits: Story = {
 	parameters: { controls: { disable: true } },
@@ -101,7 +102,7 @@ export const WithUnits: Story = {
 				<InputControl
 					label="Rotation"
 					type="number"
-					step="any"
+					step={ unit.step }
 					value={ draft ?? shown }
 					onChange={ ( { currentTarget } ) => {
 						setDraft( currentTarget.value );
