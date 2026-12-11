@@ -22,9 +22,6 @@ async function openRowActions( page: Page, title: string ) {
 
 test.describe( 'Template deactivation', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
-		await requestUtils.setGutenbergExperiments( [
-			'gutenberg-template-deactivation',
-		] );
 		await requestUtils.activateTheme( 'emptytheme' );
 		await requestUtils.deleteAllTemplates( 'wp_template' );
 		await requestUtils.updateSiteSettings( { show_on_front: 'posts' } );
@@ -48,7 +45,7 @@ test.describe( 'Template deactivation', () => {
 	test.afterEach( async ( { requestUtils } ) => {
 		await requestUtils.rest( {
 			method: 'POST',
-			path: '/gutenberg/v1/inactive-templates',
+			path: '/wp/v2/inactive-templates',
 			data: { slugs: [ 'front-page', 'tag' ], active: true },
 		} );
 		await requestUtils.deleteAllTemplates( 'wp_template' );
@@ -58,7 +55,6 @@ test.describe( 'Template deactivation', () => {
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
-		await requestUtils.setGutenbergExperiments( [] );
 		await requestUtils.activateTheme( 'twentytwentyone' );
 	} );
 
@@ -90,6 +86,26 @@ test.describe( 'Template deactivation', () => {
 		await expect(
 			page.getByRole( 'button', { name: 'Dismiss this notice' } )
 		).toContainText( '1 template deactivated.' );
+
+		// The template is marked inactive, and listed in a view of its own.
+		await expect(
+			page.getByRole( 'row', { name: /Tag Archives/ } )
+		).toContainText( 'Inactive' );
+		await page
+			.getByRole( 'region', { name: 'Navigation' } )
+			.getByRole( 'button', { name: 'Inactive templates', exact: true } )
+			.or(
+				page.getByRole( 'tab', {
+					name: 'Inactive templates',
+					exact: true,
+				} )
+			)
+			.first()
+			.click();
+		await expect(
+			page.getByRole( 'row', { name: /Tag Archives/ } )
+		).toBeVisible();
+		await expect( page.getByRole( 'row', { name: /Index/ } ) ).toBeHidden();
 
 		// The template hierarchy skips it: Index renders the archive.
 		await page.goto( tagArchive );

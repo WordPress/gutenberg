@@ -7,7 +7,9 @@
  * of the inactive templates are stored per theme, in a theme mod. `index` is
  * always active.
  *
- * Behind the `gutenberg-template-deactivation` experiment.
+ * The "Deactivate" and "Activate" actions are in packages/core-actions, and
+ * the `is_active` field, which shows an "Inactive" badge, in
+ * packages/core-fields.
  *
  * @see https://github.com/WordPress/gutenberg/issues/45711
  *
@@ -73,7 +75,7 @@ function gutenberg_register_template_deactivation_rest_api() {
 	);
 
 	register_rest_route(
-		'gutenberg/v1',
+		'wp/v2',
 		'/inactive-templates',
 		array(
 			'methods'             => WP_REST_Server::CREATABLE,
@@ -107,64 +109,37 @@ function gutenberg_register_template_deactivation_rest_api() {
 add_action( 'rest_api_init', 'gutenberg_register_template_deactivation_rest_api' );
 
 /**
- * Registers the read-only Status field of templates. Its value is the
- * `is_active` REST field.
+ * Lists the inactive templates in a view of their own, in the sidebar of the
+ * templates list, and shows the `is_active` field, an "Inactive" badge, in
+ * the default view.
+ *
+ * @param Gutenberg_View_Config_Data $data The view configuration of templates.
+ * @return Gutenberg_View_Config_Data The updated view configuration.
  */
-function gutenberg_register_template_is_active_entity_field() {
-	wp_register_entity_fields(
-		'gutenberg',
-		'postType',
-		'wp_template',
+function gutenberg_add_inactive_templates_to_wp_template_view_config( $data ) {
+	return $data->merge(
 		array(
-			array(
-				'id'            => 'is_active',
-				'type'          => 'boolean',
-				'label'         => __( 'Status', 'gutenberg' ),
-				'readOnly'      => true,
-				'enableSorting' => false,
-				'elements'      => array(
-					array(
-						'value' => true,
-						'label' => __( 'Active', 'gutenberg' ),
-					),
-					array(
-						'value' => false,
-						'label' => __( 'Inactive', 'gutenberg' ),
+			'default_view' => array(
+				'fields' => array( 'is_active' ),
+			),
+			'view_list'    => array(
+				array(
+					'title' => __( 'Inactive templates', 'gutenberg' ),
+					'slug'  => 'inactive',
+					'view'  => array(
+						'filters' => array(
+							array(
+								'field'    => 'is_active',
+								'operator' => 'is',
+								'value'    => false,
+								'isLocked' => true,
+							),
+						),
 					),
 				),
-				'filterBy'      => array( 'operators' => array( 'is' ) ),
-			),
-		)
-	);
-}
-add_action( 'wp_entity_fields_api_init', 'gutenberg_register_template_is_active_entity_field' );
-
-/**
- * Registers the "Deactivate" and "Activate" actions of templates, on block
- * themes. Their JavaScript is in `@wordpress/core-actions/wp_template`.
- */
-function gutenberg_register_template_deactivation_entity_actions() {
-	if ( ! wp_is_block_theme() || ! current_user_can( 'edit_theme_options' ) ) {
-		return;
-	}
-
-	wp_register_entity_actions(
-		'gutenberg',
-		'postType',
-		'wp_template',
-		array(
-			array(
-				'id'           => 'deactivate-template',
-				'label'        => __( 'Deactivate', 'gutenberg' ),
-				'supportsBulk' => true,
-			),
-			array(
-				'id'           => 'activate-template',
-				'label'        => __( 'Activate', 'gutenberg' ),
-				'supportsBulk' => true,
 			),
 		),
-		'@wordpress/core-actions/wp_template'
+		1
 	);
 }
-add_action( 'wp_entity_actions_api_init', 'gutenberg_register_template_deactivation_entity_actions' );
+add_filter( 'get_entity_view_config_posttype_wp_template', 'gutenberg_add_inactive_templates_to_wp_template_view_config', 7 );

@@ -7,6 +7,7 @@ describe( 'wp_template', () => {
 			'author',
 			'description',
 			'description_readonly',
+			'is_active',
 			'posts_page_title',
 			'posts_per_page',
 			'default_comment_status',

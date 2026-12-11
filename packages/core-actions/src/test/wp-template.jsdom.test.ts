@@ -55,8 +55,8 @@ describe( 'wp_template', () => {
 	} );
 
 	it( 'offers each action for the templates it applies to', () => {
-		const deactivate = wpTemplate[ 'deactivate-template' ].isEligible;
-		const activate = wpTemplate[ 'activate-template' ].isEligible;
+		const deactivate = wpTemplate[ 'deactivate-template' ].isEligible!;
+		const activate = wpTemplate[ 'activate-template' ].isEligible!;
 
 		expect( deactivate( template() ) ).toBe( true );
 		expect( activate( template() ) ).toBe( false );
@@ -76,13 +76,13 @@ describe( 'wp_template', () => {
 		const onActionPerformed = vi.fn();
 		const items = [ template() ];
 
-		await wpTemplate[ 'deactivate-template' ].callback( items, {
+		await ( wpTemplate[ 'deactivate-template' ] as any ).callback( items, {
 			registry,
 			onActionPerformed,
 		} );
 
 		expect( apiFetch ).toHaveBeenCalledWith( {
-			path: '/gutenberg/v1/inactive-templates',
+			path: '/wp/v2/inactive-templates',
 			method: 'POST',
 			data: { slugs: [ 'front-page' ], active: false },
 		} );
@@ -109,7 +109,7 @@ describe( 'wp_template', () => {
 		const { registry, dispatch } = createRegistry();
 		const onActionPerformed = vi.fn();
 
-		await wpTemplate[ 'activate-template' ].callback(
+		await ( wpTemplate[ 'activate-template' ] as any ).callback(
 			[ template( { is_active: false } ) ],
 			{ registry, onActionPerformed }
 		);

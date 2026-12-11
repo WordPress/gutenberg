@@ -7,7 +7,7 @@
  * @covers ::gutenberg_get_inactive_templates
  * @covers ::gutenberg_filter_inactive_templates
  * @covers ::gutenberg_register_template_deactivation_rest_api
- * @covers ::gutenberg_register_template_deactivation_entity_actions
+ * @covers ::gutenberg_add_inactive_templates_to_wp_template_view_config
  */
 class Tests_Template_Deactivation extends WP_UnitTestCase {
 
@@ -25,22 +25,7 @@ class Tests_Template_Deactivation extends WP_UnitTestCase {
 	 */
 	protected static $editor_id;
 
-	/**
-	 * The hooks of the experiment, added for the tests of this class only.
-	 *
-	 * @var array[]
-	 */
-	private static $hooks = array(
-		array( 'get_block_templates', 'gutenberg_filter_inactive_templates', 10, 3 ),
-		array( 'rest_api_init', 'gutenberg_register_template_deactivation_rest_api', 10, 1 ),
-		array( 'wp_entity_fields_api_init', 'gutenberg_register_template_is_active_entity_field', 10, 1 ),
-		array( 'wp_entity_actions_api_init', 'gutenberg_register_template_deactivation_entity_actions', 10, 1 ),
-	);
-
 	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
-		if ( ! function_exists( 'gutenberg_get_inactive_templates' ) ) {
-			require_once dirname( __DIR__, 2 ) . '/lib/experimental/template-deactivation.php';
-		}
 		self::$admin_id  = $factory->user->create( array( 'role' => 'administrator' ) );
 		self::$editor_id = $factory->user->create( array( 'role' => 'editor' ) );
 	}
@@ -48,29 +33,16 @@ class Tests_Template_Deactivation extends WP_UnitTestCase {
 	public static function wpTearDownAfterClass() {
 		self::delete_user( self::$admin_id );
 		self::delete_user( self::$editor_id );
-		self::toggle_hooks( false );
-	}
-
-	private static function toggle_hooks( $add ) {
-		foreach ( self::$hooks as list( $hook, $callback, $priority, $accepted_args ) ) {
-			if ( $add ) {
-				add_filter( $hook, $callback, $priority, $accepted_args );
-			} else {
-				remove_filter( $hook, $callback, $priority );
-			}
-		}
 	}
 
 	public function set_up() {
 		parent::set_up();
-		self::toggle_hooks( true );
 		$GLOBALS['wp_rest_server'] = null;
 		switch_theme( 'block-theme' );
 	}
 
 	public function tear_down() {
 		remove_theme_mod( 'inactive_templates' );
-		self::toggle_hooks( false );
 		self::reset_actions_registry();
 		$GLOBALS['wp_rest_server'] = null;
 		parent::tear_down();
@@ -94,7 +66,7 @@ class Tests_Template_Deactivation extends WP_UnitTestCase {
 	}
 
 	private function set_active( $slugs, $active ) {
-		$request = new WP_REST_Request( 'POST', '/gutenberg/v1/inactive-templates' );
+		$request = new WP_REST_Request( 'POST', '/wp/v2/inactive-templates' );
 		$request->set_body_params(
 			array(
 				'slugs'  => $slugs,
@@ -176,5 +148,18 @@ class Tests_Template_Deactivation extends WP_UnitTestCase {
 			$ids = array_column( wp_get_registered_entity_actions( 'postType', 'wp_template' ), 'id' );
 			$this->assertSame( $expected, in_array( 'deactivate-template', $ids, true ) );
 		}
+	}
+
+	public function test_view_config_shows_the_status_and_an_inactive_view() {
+		wp_set_current_user( self::$admin_id );
+
+		$request = new WP_REST_Request( 'GET', '/wp/v2/view-config' );
+		$request->set_param( 'kind', 'postType' );
+		$request->set_param( 'name', 'wp_template' );
+		$data = rest_get_server()->dispatch( $request )->get_data();
+
+		$this->assertContains( 'is_active', $data['default_view']['fields'] );
+		$views = array_column( $data['view_list'], null, 'slug' );
+		$this->assertFalse( $views['inactive']['view']['filters'][0]['value'] );
 	}
 }

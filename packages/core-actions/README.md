@@ -12,7 +12,7 @@ The actions of this package live in folders of `src`, one per collection:
 -   `page`: the actions pages have on top of the defaults (`set-as-homepage` and `set-as-posts-page`).
 -   `wp_block`: the actions patterns have on top of the defaults (`duplicate-pattern` and `export-pattern`).
 -   `wp_template_part`: the actions template parts have on top of the defaults (`duplicate-template-part`).
--   `wp_template`: the actions deactivating and activating templates (`deactivate-template` and `activate-template`). WordPress does not register them: the Gutenberg plugin does, while its "Deactivate theme templates" experiment is enabled, so they are in the module file rather than in folders of their own.
+-   `wp_template`: the actions templates have on top of the defaults (`deactivate-template` and `activate-template`).
 
 Each action has a folder named after its id, with the data of the action in `action.php` and its JavaScript parts in `action.tsx`. The `index.ts` of each collection is its script module, whose default export maps the id of each action to its JavaScript parts.
 
@@ -27,6 +27,7 @@ Each action has a folder named after its id, with the data of the action in `act
 -   `order-pages`, for the post types supporting `page-attributes`.
 -   `export-pattern`, for patterns.
 -   `restore`, `reset-post`, `delete-post`, `move-to-trash`, and `permanently-delete`, for every post type. Each one checks which posts it applies to.
+-   `deactivate-template` and `activate-template`, for templates, when the user can edit them and the theme is a block theme. Each one applies to the templates whose `is_active` REST field it changes: an inactive template is skipped by the template hierarchy.
 -   `set-as-homepage` and `set-as-posts-page`, for pages, when the user can manage the site options and the theme has no `front-page` template. Each one applies to the pages whose REST response has its link, `wp:action-set-homepage` or `wp:action-set-posts-page`, which the server adds to the published pages that are neither the homepage nor the posts page.
 
 The actions are registered in that order, which is the order they are shown in, for the current user: the actions depending on what the user can do are only registered for the users who can. The Gutenberg plugin copies the PHP files into its build, with its `gutenberg_` prefix.
