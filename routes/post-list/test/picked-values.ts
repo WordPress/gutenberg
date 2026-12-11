@@ -20,7 +20,9 @@ const statusField = {
 };
 const dateField = {
 	id: 'date',
-	setValue: ( { value }: { value: any } ) => ( { date: value ?? null } ),
+	setValue: ( { value }: { item: any; value: any } ) => ( {
+		date: value ?? null,
+	} ),
 };
 
 describe( 'withPickedValue', () => {
@@ -122,7 +124,7 @@ describe( 'withPickedValue', () => {
 			{
 				id: 'comments',
 				getValue: ( { item }: { item: any } ) => item.comment_status,
-				setValue: ( { value }: { value: any } ) => ( {
+				setValue: ( { value }: { item: any; value: any } ) => ( {
 					comment_status: value,
 				} ),
 			},
