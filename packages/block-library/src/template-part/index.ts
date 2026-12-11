@@ -9,7 +9,9 @@ import { decodeEntities } from '@wordpress/html-entities';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import blockJson from './block.json';
+import deprecated from './deprecated';
 import edit from './edit';
+import save from './save';
 import { enhanceTemplatePartVariations } from './variations';
 import type { TemplatePartAttributes } from './types';
 
@@ -42,6 +44,8 @@ export const settings: BlockModule< TemplatePartAttributes >[ 'settings' ] = {
 		);
 	},
 	edit,
+	save,
+	deprecated,
 };
 
 export const init = () => {

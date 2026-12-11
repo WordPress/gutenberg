@@ -12,11 +12,13 @@
  *
  * @global WP_Embed $wp_embed WordPress Embed object.
  *
- * @param array $attributes The block attributes.
+ * @param array         $attributes    The block attributes.
+ * @param string        $block_content Unused. The Override blocks inside this block aren't rendered on their own.
+ * @param WP_Block|null $block         The block instance.
  *
  * @return string The render.
  */
-function render_block_core_template_part( $attributes ) {
+function render_block_core_template_part( $attributes, $block_content = '', $block = null ) {
 	static $seen_ids = array();
 
 	$template_part_id = null;
@@ -163,9 +165,19 @@ function render_block_core_template_part( $attributes ) {
 	}
 
 	// A Group in the template part can have its inner blocks overridden by
-	// this block, stored in its `content` attribute under the Group's name.
-	if ( ! empty( $attributes['content'] ) && is_array( $attributes['content'] ) ) {
-		$content = serialize_blocks( wp_apply_pattern_overrides_to_inner_blocks( parse_blocks( $content ), $attributes['content'] ) );
+	// this block. Each override is an Override block inside this block, named
+	// after the Group, holding the Group's new inner blocks.
+	$overrides = array();
+	if ( $block instanceof WP_Block && ! empty( $block->parsed_block['innerBlocks'] ) ) {
+		foreach ( $block->parsed_block['innerBlocks'] as $inner_block ) {
+			$name = $inner_block['attrs']['name'] ?? null;
+			if ( 'core/override' === $inner_block['blockName'] && is_string( $name ) ) {
+				$overrides[ $name ] = array( 'innerBlocks' => $inner_block['innerBlocks'] );
+			}
+		}
+	}
+	if ( $overrides ) {
+		$content = serialize_blocks( wp_apply_pattern_overrides_to_inner_blocks( parse_blocks( $content ), $overrides ) );
 	}
 
 	// Run through the actions that are typically taken on the_content.
@@ -313,6 +325,7 @@ function register_block_core_template_part() {
 		array(
 			'render_callback'    => 'render_block_core_template_part',
 			'variation_callback' => 'build_template_part_block_variations',
+			'skip_inner_blocks'  => true,
 		)
 	);
 }

@@ -8,7 +8,10 @@ import {
 import { createElement } from '@wordpress/element';
 import {
 	applyInnerBlocksOverrides,
+	createOverrideBlocks,
 	getInnerBlocksOverrides,
+	getOverridesFromOverrideBlocks,
+	hasOverrideBlocks,
 	getSerializedOverrideAreas,
 	isInnerBlocksOverrideArea,
 	updateInnerBlocksOverrides,
@@ -42,6 +45,13 @@ describe( 'inner blocks overrides', () => {
 					dangerouslySetInnerHTML: { __html: attributes.content },
 				} ),
 		} );
+		registerBlockType( 'core/override', {
+			apiVersion: 3,
+			title: 'Override',
+			category: 'theme',
+			attributes: { name: { type: 'string' } },
+			save: () => createElement( 'div', getInnerBlocksProps() ),
+		} );
 		registerBlockType( 'core/group', {
 			apiVersion: 3,
 			title: 'Group',
@@ -54,6 +64,7 @@ describe( 'inner blocks overrides', () => {
 	afterAll( () => {
 		unregisterBlockType( 'core/paragraph' );
 		unregisterBlockType( 'core/group' );
+		unregisterBlockType( 'core/override' );
 	} );
 
 	it( 'recognizes a Group with the pattern overrides binding', () => {
@@ -117,5 +128,41 @@ describe( 'inner blocks overrides', () => {
 				original
 			)
 		).toBeUndefined();
+	} );
+
+	it( 'reads the Override blocks of a Template Part block', () => {
+		const overrideBlocks = [
+			createBlock( 'core/override', { name: 'Main' }, [
+				createBlock( 'core/paragraph', {
+					content: 'Instance content',
+				} ),
+			] ),
+		];
+
+		expect( hasOverrideBlocks( overrideBlocks ) ).toBe( true );
+		expect( hasOverrideBlocks( createPatternBlocks() ) ).toBe( false );
+		expect(
+			getOverridesFromOverrideBlocks( overrideBlocks )?.Main?.innerBlocks
+		).toEqual( expect.stringContaining( 'Instance content' ) );
+		expect( getOverridesFromOverrideBlocks( [] ) ).toBeUndefined();
+	} );
+
+	it( 'creates Override blocks from the overrides', () => {
+		const content = getOverridesFromOverrideBlocks( [
+			createBlock( 'core/override', { name: 'Main' }, [
+				createBlock( 'core/paragraph', {
+					content: 'Instance content',
+				} ),
+			] ),
+		] );
+		const [ overrideBlock, ...rest ] = createOverrideBlocks( content );
+
+		expect( rest ).toHaveLength( 0 );
+		expect( overrideBlock.name ).toBe( 'core/override' );
+		expect( overrideBlock.attributes.name ).toBe( 'Main' );
+		expect( overrideBlock.innerBlocks[ 0 ].attributes.content ).toBe(
+			'Instance content'
+		);
+		expect( createOverrideBlocks( undefined ) ).toEqual( [] );
 	} );
 } );
