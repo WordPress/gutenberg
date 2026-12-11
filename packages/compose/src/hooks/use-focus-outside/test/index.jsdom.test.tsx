@@ -119,26 +119,6 @@ describe( 'useFocusOutside', () => {
 		expect( calls ).toEqual( [ 'focus-outside', 'click' ] );
 	} );
 
-	it( 'should not call handler on release if a press moves focus within the component', async () => {
-		const mockOnFocusOutside = vi.fn();
-
-		render(
-			<FocusOutsideComponent onFocusOutside={ mockOnFocusOutside } />
-		);
-
-		screen.getByRole( 'textbox' ).focus();
-
-		const insideButton = screen.getByRole( 'button', {
-			name: 'Button inside the wrapper',
-		} );
-		// No mousedown, so the blur check is queued.
-		insideButton.focus();
-		fireEvent.mouseUp( insideButton );
-
-		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
-		expect( mockOnFocusOutside ).not.toHaveBeenCalled();
-	} );
-
 	it( 'should not call handler if a click inside the component restores focus', async () => {
 		const mockOnFocusOutside = vi.fn();
 

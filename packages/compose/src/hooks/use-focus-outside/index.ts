@@ -75,15 +75,14 @@ export default function useFocusOutside(
 
 	const blurCheckTimeoutIdRef = useRef< number >( undefined );
 
-	const removeClickListenerRef = useRef< () => void >( undefined );
+	const clickListenerAbortRef = useRef< AbortController >( undefined );
 
 	/**
 	 * Cancel a blur check timeout.
 	 */
 	const cancelBlurCheck = useCallback( () => {
 		clearTimeout( blurCheckTimeoutIdRef.current );
-		removeClickListenerRef.current?.();
-		removeClickListenerRef.current = undefined;
+		clickListenerAbortRef.current?.abort();
 	}, [] );
 
 	// Cancel a blur check if the callback or ref is no longer provided.
@@ -112,8 +111,7 @@ export default function useFocusOutside(
 		if ( isInteractionEnd ) {
 			preventBlurCheckRef.current = false;
 			// A release inside leaves the blur check to the timeout.
-			removeClickListenerRef.current?.();
-			removeClickListenerRef.current = undefined;
+			clickListenerAbortRef.current?.abort();
 		} else if ( isFocusNormalizedButton( target ) ) {
 			preventBlurCheckRef.current = true;
 		}
@@ -127,67 +125,63 @@ export default function useFocusOutside(
 	 * a click outside if sooner, if focus has moved outside the bound element
 	 * and is still within the document.
 	 */
-	const queueBlurCheck: React.FocusEventHandler = useCallback(
-		( event ) => {
-			// React does not allow using an event reference asynchronously
-			// due to recycling behavior, except when explicitly persisted.
-			event.persist();
+	const queueBlurCheck: React.FocusEventHandler = useCallback( ( event ) => {
+		// React does not allow using an event reference asynchronously
+		// due to recycling behavior, except when explicitly persisted.
+		event.persist();
 
-			// Skip blur check if clicking button. See `normalizeButtonFocus`.
-			if ( preventBlurCheckRef.current ) {
+		// Skip blur check if clicking button. See `normalizeButtonFocus`.
+		if ( preventBlurCheckRef.current ) {
+			return;
+		}
+
+		// The usage of this attribute should be avoided. The only use case
+		// would be when we load modals that are not React components and
+		// therefore don't exist in the React tree. An example is opening
+		// the Media Library modal from another dialog.
+		// This attribute should contain a selector of the related target
+		// we want to ignore, because we still need to trigger the blur event
+		// on all other cases.
+		const ignoreForRelatedTarget = event.target.getAttribute(
+			'data-unstable-ignore-focus-outside-for-relatedtarget'
+		);
+		if (
+			ignoreForRelatedTarget &&
+			event.relatedTarget?.closest( ignoreForRelatedTarget )
+		) {
+			return;
+		}
+
+		const runBlurCheck = () => {
+			clearTimeout( blurCheckTimeoutIdRef.current );
+			clickListenerAbortRef.current?.abort();
+
+			// If document is not focused then focus should remain
+			// inside the wrapped component and therefore we cancel
+			// this blur event thereby leaving focus in place.
+			// https://developer.mozilla.org/en-US/docs/Web/API/Document/hasFocus.
+			if ( ! document.hasFocus() ) {
+				event.preventDefault();
 				return;
 			}
 
-			// The usage of this attribute should be avoided. The only use case
-			// would be when we load modals that are not React components and
-			// therefore don't exist in the React tree. An example is opening
-			// the Media Library modal from another dialog.
-			// This attribute should contain a selector of the related target
-			// we want to ignore, because we still need to trigger the blur event
-			// on all other cases.
-			const ignoreForRelatedTarget = event.target.getAttribute(
-				'data-unstable-ignore-focus-outside-for-relatedtarget'
-			);
-			if (
-				ignoreForRelatedTarget &&
-				event.relatedTarget?.closest( ignoreForRelatedTarget )
-			) {
-				return;
+			if ( 'function' === typeof currentOnFocusOutsideRef.current ) {
+				currentOnFocusOutsideRef.current( event );
 			}
+		};
 
-			const runBlurCheck = () => {
-				cancelBlurCheck();
+		// Keep only the latest blur check so a subsequent focus event can cancel it.
+		clearTimeout( blurCheckTimeoutIdRef.current );
+		clickListenerAbortRef.current?.abort();
+		blurCheckTimeoutIdRef.current = setTimeout( runBlurCheck, 0 );
 
-				// If document is not focused then focus should remain
-				// inside the wrapped component and therefore we cancel
-				// this blur event thereby leaving focus in place.
-				// https://developer.mozilla.org/en-US/docs/Web/API/Document/hasFocus.
-				if ( ! document.hasFocus() ) {
-					event.preventDefault();
-					return;
-				}
-
-				if ( 'function' === typeof currentOnFocusOutsideRef.current ) {
-					currentOnFocusOutsideRef.current( event );
-				}
-			};
-
-			// Keep only the latest blur check so a subsequent focus event can cancel it.
-			cancelBlurCheck();
-			blurCheckTimeoutIdRef.current = setTimeout( runBlurCheck, 0 );
-
-			// A quick click lands before the timeout, so also check ahead of it.
-			const { ownerDocument } = event.target;
-			ownerDocument.addEventListener( 'click', runBlurCheck, true );
-			removeClickListenerRef.current = () =>
-				ownerDocument.removeEventListener(
-					'click',
-					runBlurCheck,
-					true
-				);
-		},
-		[ cancelBlurCheck ]
-	);
+		// A quick click lands before the timeout, so also check ahead of it.
+		clickListenerAbortRef.current = new AbortController();
+		event.target.ownerDocument.addEventListener( 'click', runBlurCheck, {
+			capture: true,
+			signal: clickListenerAbortRef.current.signal,
+		} );
+	}, [] );
 
 	return {
 		onFocus: cancelBlurCheck,
