@@ -1415,6 +1415,46 @@ test.describe( 'Links', () => {
 		await expect( urlInput ).toBeFocused();
 	} );
 
+	test( 'shows why creating a page failed', async ( {
+		context,
+		page,
+		editor,
+		pageUtils,
+		LinkUtils,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block', exact: true } )
+			.click();
+		await page.keyboard.type( 'Link text' );
+		await pageUtils.pressKeys( 'primary+a' );
+		await pageUtils.pressKeys( 'primary+k' );
+		await expect(
+			page.getByRole( 'combobox', {
+				name: 'Search or type URL',
+				exact: true,
+			} )
+		).toBeFocused();
+		await page.keyboard.type( 'New page' );
+
+		const createPage = page.getByRole( 'option', {
+			name: 'Create page: New page',
+			exact: true,
+		} );
+		await expect( createPage ).toBeVisible();
+
+		await context.setOffline( true );
+		await page.keyboard.press( 'ArrowDown' );
+		await expect( createPage ).toHaveAttribute( 'aria-selected', 'true' );
+		await page.keyboard.press( 'Enter' );
+
+		await expect(
+			LinkUtils.getLinkPopover().getByText(
+				'Unable to connect. Please check your Internet connection.',
+				{ exact: true }
+			)
+		).toBeVisible();
+	} );
+
 	test( 'does not fire search requests while an IME composition is in progress', async ( {
 		page,
 		editor,
