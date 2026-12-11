@@ -6,7 +6,7 @@ type FieldSetValue = ( args: {
 type FieldGetValue = ( args: { item: any } ) => any;
 
 /**
- * The latest value each field of a bulk edit form passed to its `setValue`
+ * The latest value each field of a quick edit form passed to its `setValue`
  * (e.g. `'private'` for the status), as opposed to the edits that `setValue`
  * returned for it. Each entry also keeps that `setValue`.
  *
@@ -69,7 +69,7 @@ const getValueFromId =
 	};
 
 /*
- * A bulk edit shows no post, so each field picks its value against the form's
+ * A bulk edit shows no post (and a single edit is replayed the same way), so each field picks its value against the form's
  * own edits, and a field whose `setValue` depends on the post can't apply what
  * the value means for each one (the status field drops the date in the future
  * of a scheduled post and the password of a private one). Note every value
@@ -104,7 +104,7 @@ export function withPickedValue<
 }
 
 /*
- * The edits a bulk edit makes to one post: the values picked in the form, in
+ * The edits a quick edit makes to one post: the values picked in the form, in
  * order, each turned into edits by its field against the post as the earlier
  * picks leave it, as if the post had been edited alone.
  */

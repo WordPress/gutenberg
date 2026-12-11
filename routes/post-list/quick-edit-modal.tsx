@@ -133,15 +133,13 @@ export function QuickEditModal( {
 		[ _fields ]
 	);
 
-	// In a bulk edit, note the values the form picks: see `withPickedValue`.
+	// Note the values the form picks: see `withPickedValue`.
 	const formFields = useMemo(
 		() =>
-			isBulk
-				? fields?.map( ( field: any ) =>
-						withPickedValue( field, pickedValues.current )
-					)
-				: fields,
-		[ fields, isBulk ]
+			fields?.map( ( field: any ) =>
+				withPickedValue( field, pickedValues.current )
+			),
+		[ fields ]
 	);
 
 	const form = useMemo( (): Form => {
@@ -170,9 +168,6 @@ export function QuickEditModal( {
 	}, [ postId ] );
 
 	const getEditsFor = async ( id: string ) => {
-		if ( ! isBulk ) {
-			return localEdits;
-		}
 		const post = await registry
 			.resolveSelect( coreDataStore )
 			.getEditedEntityRecord( 'postType', postType, id )
@@ -191,15 +186,11 @@ export function QuickEditModal( {
 			editEntityRecord( 'postType', postType, id, edits[ index ] );
 		} );
 
-		if ( isBulk ) {
-			await Promise.allSettled(
-				postId.map( ( id ) =>
-					saveEditedEntityRecord( 'postType', postType, id )
-				)
-			);
-		} else {
-			await saveEditedEntityRecord( 'postType', postType, postId[ 0 ] );
-		}
+		await Promise.allSettled(
+			postId.map( ( id ) =>
+				saveEditedEntityRecord( 'postType', postType, id )
+			)
+		);
 		onSaved?.();
 		closeModal?.();
 	};
