@@ -19,7 +19,7 @@ const meta: Meta< typeof Knob > = {
 		componentStatus: {
 			status: 'use-with-caution',
 			whereUsed: 'global',
-			notes: 'Use only beside an input that edits the same value. The dial responds to the pointer only.',
+			notes: 'Pointer-only by design: always pair it with an input that edits the same value (see the usage guidelines). Before it becomes recommended, it needs use in real controls, such as gradient angles and block rotation, and a decision on a compact size and on ranges that count turns.',
 		},
 	},
 };

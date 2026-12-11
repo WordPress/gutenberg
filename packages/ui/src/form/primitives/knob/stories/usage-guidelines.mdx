@@ -21,6 +21,7 @@ The input owns the value and its label. Pass the same value to the knob, and upd
 -   Label the input. The knob needs no label of its own.
 -   Give `name` to the input only, so that a form submits the number the user sees.
 -   Pass `disabled` to both controls. The knob does not read the disabled state of a surrounding `fieldset` or `Field.Root`.
+-   Use an input of the default size. The knob is as tall as a default-size input, and it has no `size` prop.
 
 ## Value
 
@@ -37,10 +38,14 @@ The knob works in degrees only. To show radians, turns, or other units, convert 
 
 <Canvas of={ KnobStories.WithUnits } />
 
-## Not supported
+## Limitations
 
-The knob deliberately leaves out the following, at least for now:
+By design, the knob does not support:
 
 -   Use on its own, without an input.
--   Keyboard and screen reader interaction on the knob itself.
+-   Keyboard and screen reader interaction on the knob itself. The input provides both.
+
+The knob does not support the following yet. They may come later, if real controls need them:
+
+-   A compact size, to pair with a compact input.
 -   A range with a start and an end, such as a volume knob, or counting turns past 360°.
