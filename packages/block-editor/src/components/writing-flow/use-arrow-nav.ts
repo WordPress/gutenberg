@@ -367,6 +367,38 @@ export default function useArrowNav() {
 			const isReverseDir = isRTL( target ) ? ! isReverse : isReverse;
 			const { keepCaretInsideBlock } = getSettings();
 
+			if (
+				keepCaretInsideBlock &&
+				! hasModifier &&
+				! event.isComposing &&
+				event.target === node &&
+				target !== node &&
+				node.isContentEditable &&
+				target.isContentEditable &&
+				defaultView!.getSelection()!.isCollapsed &&
+				( isVertical
+					? isVerticalEdge( target, isReverse )
+					: isHorizontalEdge( target, isReverseDir ) )
+			) {
+				const closestTabbable = getClosestTabbable(
+					target,
+					isVertical ? isReverse : isReverseDir,
+					node,
+					isVertical
+				);
+
+				// With a shared editing host, skipping block navigation does
+				// not stop the browser from moving the caret into another block.
+				if (
+					! closestTabbable ||
+					! isInSameBlock( target, closestTabbable )
+				) {
+					event.preventDefault();
+				}
+
+				return;
+			}
+
 			if ( shiftKey ) {
 				if ( isNavEdge( target, isReverse ) ) {
 					if ( isClosestTabbableABlock( target, isReverse ) ) {
