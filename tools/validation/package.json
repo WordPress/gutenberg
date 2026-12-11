@@ -21,7 +21,7 @@
 	},
 	"type": "module",
 	"bin": {
-		"wp-validate-package-contents": "./validate-package-contents.mjs"
+		"wp-validate-package-contents": "./validate-package-contents.ts"
 	},
 	"devDependencies": {
 		"@mawesome/dependency-audit": "^0.4.6",

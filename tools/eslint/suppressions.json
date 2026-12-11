@@ -4350,32 +4350,12 @@
 			"count": 1
 		}
 	},
-	"tools/validation/read-npm-pack-result.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"tools/validation/read-npm-pack-result.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"tools/validation/test-create-block.mjs": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
 	"tools/validation/test-vitest-consumers.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"tools/validation/validate-package-contents.mjs": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"tools/validation/validate-package-contents.test.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
