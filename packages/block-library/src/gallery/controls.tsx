@@ -7,6 +7,7 @@ import {
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 } from '@wordpress/components';
 import {
+	privateApis as blockEditorPrivateApis,
 	store as blockEditorStore,
 	useSettings,
 } from '@wordpress/block-editor';
@@ -20,6 +21,7 @@ import {
 	getAspectRatioAttributes,
 	isGalleryFlexLayout,
 } from './shared';
+import { unlock } from '../lock-unlock';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import { addUnavailableItem } from '../utils/add-unavailable-item';
 import {
@@ -46,6 +48,8 @@ import type {
 	GalleryImageBlockAttributes,
 	GalleryMedia,
 } from './types';
+
+const { findAspectRatioOption } = unlock( blockEditorPrivateApis );
 
 const NAVIGATION_BUTTON_TYPE_OPTIONS = [
 	{
@@ -181,11 +185,18 @@ export default function GalleryControls( {
 	const activeAspectRatio = hasViewportAspectRatio
 		? viewportStyle.aspectRatio
 		: baseAspectRatio;
+	// The saved ratio is free-form CSS, so one written another way, such as
+	// '1/1', is shown as the option with the same ratio, such as Square ('1').
+	const aspectRatioOption = findAspectRatioOption(
+		activeAspectRatio,
+		aspectRatioOptions
+	);
+	const selectedAspectRatio = aspectRatioOption?.value ?? activeAspectRatio;
 	// A saved ratio the theme no longer offers, such as after a theme switch,
 	// is listed as unavailable and keeps the control shown.
 	const aspectRatioItems = addUnavailableItem(
 		aspectRatioOptions,
-		activeAspectRatio
+		selectedAspectRatio
 	);
 
 	// Hide aspect ratio for multi-selection because it doesn't work across multiple blocks.
@@ -406,8 +417,9 @@ export default function GalleryControls( {
 		}
 
 		const noticeValue = value ?? baseAspectRatio;
-		const aspectRatioText = aspectRatioOptions.find(
-			( option ) => option.value === noticeValue
+		const aspectRatioText = findAspectRatioOption(
+			noticeValue,
+			aspectRatioOptions
 		);
 		const noticeText = isViewportStyleState
 			? sprintf(
@@ -617,12 +629,12 @@ export default function GalleryControls( {
 						) }
 						value={
 							aspectRatioItems.find(
-								( item ) => item.value === activeAspectRatio
+								( item ) => item.value === selectedAspectRatio
 							) ?? null
 						}
 						items={ aspectRatioItems }
 						onValueChange={ ( item ) => {
-							if ( item && item.value !== activeAspectRatio ) {
+							if ( item && item.value !== selectedAspectRatio ) {
 								setAspectRatio( item.value as string );
 							}
 						} }

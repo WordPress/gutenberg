@@ -333,6 +333,26 @@ describe( 'Gallery block', () => {
 			).toHaveTextContent( '4/3 (unavailable)' );
 		} );
 
+		test( 'shows a saved ratio written another way as the option with the same ratio', async () => {
+			await setup(
+				createGallery( { aspectRatio: '1/1' } ),
+				ASPECT_RATIO_SETTINGS
+			);
+			await selectBlock( 'Block: Gallery' );
+
+			const aspectRatio = await screen.findByRole( 'combobox', {
+				name: 'Aspect ratio',
+			} );
+			expect( aspectRatio ).toHaveTextContent( 'Square - 1:1' );
+			await userEvent.click( aspectRatio );
+			expect(
+				await screen.findByRole( 'option', { name: 'Original' } )
+			).toBeInTheDocument();
+			expect(
+				screen.queryByRole( 'option', { name: '1/1 (unavailable)' } )
+			).not.toBeInTheDocument();
+		} );
+
 		test( 'keeps the control for a viewport override to Original when no ratios are offered', async () => {
 			await setup( [
 				createGallery( {

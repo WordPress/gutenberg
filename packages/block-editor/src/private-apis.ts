@@ -30,6 +30,7 @@ import {
 	useZoomOut,
 } from './hooks';
 import DimensionsTool from './components/dimensions-tool';
+import { findAspectRatioOption } from './components/dimensions-tool/utils';
 import ResolutionTool from './components/resolution-tool';
 import TextAlignmentControl from './components/text-alignment-control';
 import { usesContextKey } from './components/rich-text/format-edit';
@@ -115,6 +116,7 @@ lock( privateApis, {
 	useLayoutClasses,
 	useLayoutStyles,
 	DimensionsTool,
+	findAspectRatioOption,
 	ResolutionTool,
 	TabbedSidebar,
 	TextAlignmentControl,
