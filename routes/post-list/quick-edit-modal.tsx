@@ -67,6 +67,8 @@ type FieldSetValue = ( args: {
 	value: any;
 } ) => Record< string, any >;
 
+type FieldGetValue = ( args: { item: any } ) => any;
+
 /**
  * The latest value each field of a bulk edit form passed to its `setValue`
  * (e.g. `'private'` for the status), as opposed to the edits that `setValue`
@@ -106,25 +108,57 @@ const setValueFromId =
 	};
 
 /*
+ * DataForm's default `getValue`, for a field without its own: the value under
+ * the field id, read through a dotted id, or `undefined` if any segment is
+ * missing.
+ */
+const getValueFromId =
+	( id: string ): FieldGetValue =>
+	( { item } ) => {
+		let value = item;
+		for ( const segment of id.split( '.' ) ) {
+			if (
+				value === null ||
+				value === undefined ||
+				! Object.prototype.hasOwnProperty.call( value, segment )
+			) {
+				return undefined;
+			}
+			value = value[ segment ];
+		}
+		return value;
+	};
+
+/*
  * A bulk edit shows no post, so each field picks its value against the form's
  * own edits, and a field whose `setValue` depends on the post can't apply what
  * the value means for each one (the status field drops the date in the future
  * of a scheduled post and the password of a private one). Note every value
  * the form picks, so the save can run its field's `setValue` again against
  * each post.
+ *
+ * A call that passes the value the item already has isn't a pick, so it isn't
+ * noted. DataForm's validation makes such calls: it runs `setValue` with the
+ * field's current value to build the item a custom validator checks.
  */
-function withPickedValue< F extends { id: string; setValue?: FieldSetValue } >(
-	field: F,
-	pickedValues: PickedValues
-): F {
+function withPickedValue<
+	F extends {
+		id: string;
+		setValue?: FieldSetValue;
+		getValue?: FieldGetValue;
+	},
+>( field: F, pickedValues: PickedValues ): F {
 	const setValue = field.setValue ?? setValueFromId( field.id );
+	const getValue = field.getValue ?? getValueFromId( field.id );
 	return {
 		...field,
 		setValue: ( args: { item: any; value: any } ) => {
-			// A field picked again moves last, so the picks replay in the
-			// order they were last made.
-			pickedValues.delete( field.id );
-			pickedValues.set( field.id, { value: args.value, setValue } );
+			if ( ! Object.is( args.value, getValue( { item: args.item } ) ) ) {
+				// A field picked again moves last, so the picks replay in the
+				// order they were last made.
+				pickedValues.delete( field.id );
+				pickedValues.set( field.id, { value: args.value, setValue } );
+			}
 			return setValue( args );
 		},
 	};
