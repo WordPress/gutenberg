@@ -9,6 +9,7 @@ import type {
 	NavigationViewStore,
 	NavigationViewTrigger,
 } from './types';
+import { observeSubmenuRow } from './submenu-row';
 
 const focusableSelectors = [
 	'a[href]',
@@ -52,6 +53,17 @@ document.addEventListener( 'click', () => {} );
 // Extra time on top of the overlay's animation duration, in case
 // `animationend` never fires, e.g. when a theme overrides the animation.
 const FADE_OUT_BUFFER_MS = 100;
+
+/**
+ * Checks whether a submenu is a row of the Row submenu display that another
+ * row of the same list has replaced, so it is hidden even if it is still open.
+ *
+ * @param ctx The submenu context.
+ * @return Whether the row is hidden.
+ */
+function isHiddenRow( ctx: NavigationViewContext ): boolean {
+	return !! ctx.rowId && !! ctx.openRow && ctx.openRow !== ctx.rowId;
+}
 
 function prefersReducedMotion() {
 	return window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
@@ -147,7 +159,10 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				// If it's in a default overlay, it is forced opened via CSS.
 				// Because default overlays always force submenus open, we return true
 				// if the default overlay is open.
-				return isDefaultOverlayOpen || state.isMenuOpen;
+				return (
+					isDefaultOverlayOpen ||
+					( state.isMenuOpen && ! isHiddenRow( ctx ) )
+				);
 			},
 		},
 		actions: {
@@ -202,6 +217,11 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				} else {
 					ctx.previousFocus = ref;
 					actions.openMenu( 'click' );
+					if ( ctx.rowId ) {
+						// Sets the open row of the list this row is in, which
+						// hides the row that was open there before.
+						ctx.openRow = ctx.rowId;
+					}
 				}
 			},
 			handleMenuKeydown: withSyncEvent( ( event: KeyboardEvent ) => {
@@ -339,6 +359,22 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 					ctx.lastFocusableElement =
 						focusableElements[ focusableElements.length - 1 ];
 				}
+			},
+			closeReplacedRow() {
+				// A row that another row of its list replaced closes, so its
+				// state matches what shows. Until then, `isHiddenRow` keeps
+				// it from showing.
+				if (
+					isHiddenRow( getContext< NavigationViewContext >() ) &&
+					state.isMenuOpen
+				) {
+					actions.closeMenu( 'click' );
+					actions.closeMenu( 'focus' );
+					actions.closeMenu( 'hover' );
+				}
+			},
+			fitSubmenuRow() {
+				return observeSubmenuRow( getElement().ref! );
 			},
 			focusFirstElement() {
 				const { ref } = getElement();

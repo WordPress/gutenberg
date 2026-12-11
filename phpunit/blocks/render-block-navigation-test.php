@@ -514,6 +514,14 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	/**
 	 * @covers WP_Navigation_Block_Renderer_Gutenberg::get_layout_class
 	 */
+	public function test_row_display_unfolds_submenus_inline() {
+		$this->assertTrue( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"click"}' ) );
+		$this->assertTrue( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ) );
+	}
+
+	/**
+	 * @covers WP_Navigation_Block_Renderer_Gutenberg::get_layout_class
+	 */
 	public function test_inline_submenus_class_not_added_for_always() {
 		$this->assertFalse( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"always"}' ) );
 	}
@@ -523,6 +531,187 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 */
 	public function test_inline_submenus_class_not_added_by_default() {
 		$this->assertFalse( $this->has_inline_submenus_class( '{"overlayMenu":"never","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ) );
+	}
+
+	/**
+	 * Renders a Navigation block with a submenu and a list from another block,
+	 * and returns what the Row submenu display added to its markup.
+	 *
+	 * @param string $attributes JSON-encoded Navigation block attributes.
+	 * @return array Whether the menu has the rows class, whether the menu
+	 *               list, the submenu list and the other list have a row
+	 *               context, and whether the submenu item has a row ID and
+	 *               the row watches.
+	 */
+	private function get_submenu_rows_markup( $attributes ) {
+		$markup = do_blocks( '<!-- wp:navigation ' . $attributes . ' --><!-- wp:navigation-submenu {"label":"About","url":"/about","kind":"custom"} --><!-- wp:navigation-link {"label":"Team","url":"/team","kind":"custom"} /--><!-- /wp:navigation-submenu --><!-- wp:html --><ul class="other-list"><li>Other</li></ul><!-- /wp:html --><!-- /wp:navigation -->' );
+
+		$result    = array();
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $processor->next_tag( 'NAV' ) );
+		$result['rows_class'] = (bool) $processor->has_class( 'has-submenu-rows' );
+		while ( $processor->next_tag( 'UL' ) ) {
+			$has_row_context = '{ "openRow": null }' === $processor->get_attribute( 'data-wp-context' );
+			if ( $processor->has_class( 'wp-block-navigation__container' ) ) {
+				$result['menu_list'] = $has_row_context;
+			} elseif ( $processor->has_class( 'wp-block-navigation__submenu-container' ) ) {
+				$result['submenu_list'] = $has_row_context;
+			} elseif ( $processor->has_class( 'other-list' ) ) {
+				$result['other_list'] = $has_row_context;
+			}
+		}
+
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'has-child' ) ) );
+		$result['row_id']      = str_contains( (string) $processor->get_attribute( 'data-wp-context' ), '"rowId"' );
+		$result['row_watches'] = null !== $processor->get_attribute( 'data-wp-init---submenu-row' ) &&
+			null !== $processor->get_attribute( 'data-wp-watch---replaced-row' );
+
+		return $result;
+	}
+
+	/**
+	 * @covers ::gutenberg_block_core_navigation_add_submenu_row_directives
+	 */
+	public function test_submenu_rows_add_row_directives_to_menu_lists_only() {
+		$this->assertSame(
+			array(
+				'rows_class'   => true,
+				'menu_list'    => true,
+				'submenu_list' => true,
+				'other_list'   => false,
+				'row_id'       => true,
+				'row_watches'  => true,
+			),
+			$this->get_submenu_rows_markup( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"click"}' )
+		);
+	}
+
+	/**
+	 * @dataProvider data_submenu_rows_not_applied
+	 *
+	 * @covers ::gutenberg_block_core_navigation_add_submenu_row_directives
+	 *
+	 * @param string $attributes JSON-encoded Navigation block attributes.
+	 */
+	public function test_submenu_rows_not_applied( $attributes ) {
+		$this->assertSame(
+			array(
+				'rows_class'   => false,
+				'menu_list'    => false,
+				'submenu_list' => false,
+				'other_list'   => false,
+				'row_id'       => false,
+				'row_watches'  => false,
+			),
+			$this->get_submenu_rows_markup( $attributes )
+		);
+	}
+
+	/**
+	 * Data provider for test_submenu_rows_not_applied.
+	 *
+	 * @return array[]
+	 */
+	public function data_submenu_rows_not_applied() {
+		return array(
+			'inline display'   => array( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click"}' ),
+			'dropdown display' => array( '{"overlayMenu":"never","submenuVisibility":"click"}' ),
+			'vertical menu'    => array( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' ),
+			'always visible'   => array( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"always"}' ),
+			'hover visible'    => array( '{"overlayMenu":"never","submenuDisplay":"row","submenuVisibility":"hover"}' ),
+		);
+	}
+
+	/**
+	 * @covers ::gutenberg_block_core_navigation_add_submenu_row_directives
+	 */
+	public function test_submenu_rows_open_one_row_per_list_and_skip_nested_menus() {
+		$open   = '{"submenuOpenedBy":{"click":true,"hover":false,"focus":false},"type":"submenu"}';
+		$markup = gutenberg_block_core_navigation_add_submenu_row_directives(
+			'<ul class="wp-block-navigation__container">' .
+			"<li class=\"has-child first\" data-wp-context='$open'><ul class=\"wp-block-navigation__submenu-container\"><li class=\"has-child inner\" data-wp-context='$open'></li></ul></li>" .
+			"<li class=\"has-child second\" data-wp-context='$open'></li>" .
+			'</ul>' .
+			'<nav class="wp-block-navigation"><ul class="wp-block-navigation__container nested-list">' .
+			"<li class=\"has-child nested\" data-wp-context='$open'></li>" .
+			'</ul></nav>'
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		$items     = array();
+		while ( $processor->next_tag( 'LI' ) ) {
+			$context = json_decode( $processor->get_attribute( 'data-wp-context' ), true );
+			$items[] = array(
+				'opened_by_click' => $context['submenuOpenedBy']['click'],
+				'row_id'          => isset( $context['rowId'] ),
+			);
+		}
+		$this->assertSame(
+			array(
+				array(
+					'opened_by_click' => true,
+					'row_id'          => true,
+				),
+				array(
+					'opened_by_click' => true,
+					'row_id'          => true,
+				),
+				array(
+					'opened_by_click' => false,
+					'row_id'          => true,
+				),
+				array(
+					'opened_by_click' => true,
+					'row_id'          => false,
+				),
+			),
+			$items,
+			'Only the first row of each list should start open, and a nested menu should keep its items as they are.'
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'nested-list' ) ) );
+		$this->assertNull( $processor->get_attribute( 'data-wp-context' ), 'A nested menu list should get no row context.' );
+	}
+
+	/**
+	 * @covers ::gutenberg_block_core_navigation_add_submenu_row_directives
+	 */
+	public function test_submenu_rows_of_a_page_list_share_the_level_of_its_menu_list() {
+		$open   = '{"submenuOpenedBy":{"click":true,"hover":false,"focus":false},"type":"submenu"}';
+		$markup = gutenberg_block_core_navigation_add_submenu_row_directives(
+			'<ul class="wp-block-navigation__container">' .
+			"<li class=\"has-child link\" data-wp-context='$open'></li>" .
+			'<ul class="wp-block-page-list">' .
+			"<li class=\"has-child page\" data-wp-context='$open'></li>" .
+			'</ul>' .
+			'</ul>'
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-page-list' ) ) );
+		$this->assertNull( $processor->get_attribute( 'data-wp-context' ), 'A Page List in a menu list should share the open row of the menu list.' );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'page' ) ) );
+		$context = json_decode( $processor->get_attribute( 'data-wp-context' ), true );
+		$this->assertArrayHasKey( 'rowId', $context, 'A Page List item should get a row ID.' );
+		$this->assertFalse( $context['submenuOpenedBy']['click'], 'Only the first row of a menu level should start open, across the Page List too.' );
+	}
+
+	/**
+	 * @covers ::gutenberg_block_core_navigation_add_directives_to_submenu
+	 */
+	public function test_submenu_directives_skip_items_of_nested_menus() {
+		$nested_context = '{"submenuOpenedBy":{"click":false,"hover":false,"focus":false},"type":"submenu"}';
+		$markup         = gutenberg_block_core_navigation_add_directives_to_submenu(
+			new WP_HTML_Tag_Processor( "<ul><li class=\"has-child\" data-wp-interactive=\"core/navigation\" data-wp-context='$nested_context'></li></ul>" ),
+			array( 'submenuVisibility' => 'hover' )
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $processor->next_tag( 'LI' ) );
+		$this->assertSame( $nested_context, $processor->get_attribute( 'data-wp-context' ), 'A nested menu item should keep its own context.' );
+		$this->assertNull( $processor->get_attribute( 'data-wp-on--pointerenter' ), 'A nested menu item should get no directives from the outer menu.' );
 	}
 
 	/**

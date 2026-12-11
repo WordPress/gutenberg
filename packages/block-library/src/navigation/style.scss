@@ -19,6 +19,8 @@ $navigation-icon-size: 24px;
 // items. They add no specificity.
 // The item's nearest menu unfolds submenus inline.
 $navigation-in-own-inline-menu: ":where(:not(.has-inline-submenus .wp-block-navigation:not(.has-inline-submenus) *))";
+// The item's nearest menu lays submenus out as rows.
+$navigation-in-own-row-menu: ":where(:not(.has-submenu-rows .wp-block-navigation:not(.has-submenu-rows) *))";
 // The item's nearest menu is horizontal.
 $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-vertical) .wp-block-navigation.is-vertical *))";
 
@@ -455,6 +457,27 @@ $navigation-column-item: ".has-child:not(.is-menu-open:not(.disable-default-over
 	// The first level of a column starts right under its parent's label, and
 	// nested levels keep their indent.
 	:is(.wp-block-navigation__container, .wp-block-page-list) > #{$navigation-column-item} > .wp-block-navigation__submenu-container {
+		padding-inline-start: 0;
+	}
+
+	// The Row submenu display lays each open submenu out as a row under its
+	// parent item, instead of a column. A row is at most as wide as the list
+	// it opens in, and starts as far back as it needs to end within it, which
+	// the view script measures. It wraps when it runs out of room. Opening one
+	// only pushes the content below down.
+	&.has-submenu-rows #{$navigation-column-item}#{$navigation-in-own-row-menu} .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: baseline;
+		column-gap: var(--wp--style--block-gap, 2em);
+		row-gap: 0.5em;
+		width: max-content;
+		max-width: var(--navigation-submenu-row-space, none);
+		margin-inline-start: calc(-1 * var(--navigation-submenu-row-shift, 0px));
+		// Take no width from the parent item, so the items after it stay in
+		// place.
+		margin-inline-end: calc(-1 * var(--navigation-submenu-row-space, 0px));
+		// Nested rows start under their parent's label too.
 		padding-inline-start: 0;
 	}
 }

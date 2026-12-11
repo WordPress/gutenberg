@@ -716,3 +716,240 @@ test.describe( 'Navigation block - Submenu Display', () => {
 			} );
 	} );
 } );
+
+test.describe( 'Navigation block - Row submenu display', () => {
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.deleteAllMenus();
+		// The posts these tests view would show up in later tests' link
+		// search results.
+		await requestUtils.deleteAllPosts();
+	} );
+
+	test( 'Opens a submenu as a row under its parent, one row at a time', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Test Menu with Submenu Rows',
+			content:
+				'<!-- wp:navigation-submenu {"label":"About","url":"#about"} -->' +
+				'<!-- wp:navigation-link {"label":"Our wonderful team","url":"#team"} /-->' +
+				'<!-- wp:navigation-link {"label":"Studio visits","url":"#visits"} /-->' +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- wp:navigation-submenu {"label":"Shop","url":"#shop"} -->' +
+				'<!-- wp:navigation-link {"label":"Ceramics","url":"#ceramics"} /-->' +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- wp:navigation-link {"label":"Blog","url":"#blog"} /-->',
+		} );
+		const post = await requestUtils.createPost( {
+			status: 'publish',
+			content:
+				`<!-- wp:navigation ${ JSON.stringify( {
+					ref: menu.id,
+					overlayMenu: 'never',
+					submenuVisibility: 'click',
+					submenuDisplay: 'row',
+				} ) } /-->` +
+				'<!-- wp:paragraph --><p>After the menu</p><!-- /wp:paragraph -->',
+		} );
+		await page.goto( `/?p=${ post.id }` );
+
+		const navigation = page.getByRole( 'navigation' );
+		const getBox = ( text ) =>
+			navigation.getByText( text, { exact: true } ).boundingBox();
+		const paragraph = page.getByText( 'After the menu' );
+		const closedBlogBox = await getBox( 'Blog' );
+		const closedParagraphTop = ( await paragraph.boundingBox() ).y;
+		const aboutToggle = navigation.getByRole( 'button', {
+			name: 'About submenu',
+		} );
+
+		await test.step( 'A row opens under its parent and leaves the other items in place', async () => {
+			await aboutToggle.click();
+			await expect(
+				navigation.getByRole( 'link', { name: 'Studio visits' } )
+			).toBeVisible();
+
+			const aboutBox = await getBox( 'About' );
+			const teamBox = await getBox( 'Our wonderful team' );
+			const visitsBox = await getBox( 'Studio visits' );
+			const blogBox = await getBox( 'Blog' );
+
+			expect( teamBox.x ).toBeCloseTo( aboutBox.x, 0 );
+			expect( teamBox.y ).toBeGreaterThanOrEqual(
+				aboutBox.y + aboutBox.height
+			);
+			// The submenu's items sit side by side.
+			expect( visitsBox.y ).toBeCloseTo( teamBox.y, 0 );
+			expect( visitsBox.x ).toBeGreaterThan( teamBox.x + teamBox.width );
+			// Opening the row doesn't move the other items.
+			expect( blogBox.x ).toBeCloseTo( closedBlogBox.x, 0 );
+			expect( blogBox.y ).toBeCloseTo( closedBlogBox.y, 0 );
+			expect( ( await paragraph.boundingBox() ).y ).toBeGreaterThan(
+				closedParagraphTop
+			);
+		} );
+
+		await test.step( 'Opening another row of the same level closes the first one', async () => {
+			await navigation
+				.getByRole( 'button', { name: 'Shop submenu' } )
+				.click();
+
+			await expect(
+				navigation.getByRole( 'link', { name: 'Ceramics' } )
+			).toBeVisible();
+			await expect(
+				navigation.getByRole( 'link', { name: 'Our wonderful team' } )
+			).toBeHidden();
+			await expect( aboutToggle ).toHaveAttribute(
+				'aria-expanded',
+				'false'
+			);
+			expect( ( await getBox( 'Ceramics' ) ).x ).toBeCloseTo(
+				( await getBox( 'Shop' ) ).x,
+				0
+			);
+		} );
+
+		await test.step( 'The first row opens again with one click', async () => {
+			await aboutToggle.click();
+			await expect(
+				navigation.getByRole( 'link', { name: 'Our wonderful team' } )
+			).toBeVisible();
+			await expect(
+				navigation.getByRole( 'link', { name: 'Ceramics' } )
+			).toBeHidden();
+		} );
+	} );
+
+	test( 'A row under the last item of a menu justified right starts further back to fit', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Test Menu with a Row under its Last Item',
+			content:
+				'<!-- wp:navigation-link {"label":"Blog","url":"#blog"} /-->' +
+				'<!-- wp:navigation-submenu {"label":"Shop","url":"#shop"} -->' +
+				'<!-- wp:navigation-link {"label":"Handmade ceramics","url":"#ceramics"} /-->' +
+				'<!-- wp:navigation-link {"label":"Printed textiles","url":"#textiles"} /-->' +
+				'<!-- /wp:navigation-submenu -->',
+		} );
+		const post = await requestUtils.createPost( {
+			status: 'publish',
+			content: `<!-- wp:navigation ${ JSON.stringify( {
+				ref: menu.id,
+				overlayMenu: 'never',
+				submenuVisibility: 'click',
+				submenuDisplay: 'row',
+				layout: { type: 'flex', justifyContent: 'right' },
+			} ) } /-->`,
+		} );
+		await page.goto( `/?p=${ post.id }` );
+
+		const navigation = page.getByRole( 'navigation' );
+		const getBox = ( text ) =>
+			navigation.getByText( text, { exact: true } ).boundingBox();
+		await navigation
+			.getByRole( 'button', { name: 'Shop submenu' } )
+			.click();
+		await expect(
+			navigation.getByRole( 'link', { name: 'Printed textiles' } )
+		).toBeVisible();
+		// The row moves back once the view script has measured it, which can
+		// take a frame after it shows.
+		await expect
+			.poll(
+				async () =>
+					( await getBox( 'Handmade ceramics' ) ).x <
+					( await getBox( 'Shop' ) ).x
+			)
+			.toBe( true );
+
+		const shopBox = await getBox( 'Shop' );
+		const ceramicsBox = await getBox( 'Handmade ceramics' );
+		const textilesBox = await getBox( 'Printed textiles' );
+		const listBox = await navigation
+			.getByRole( 'list' )
+			.first()
+			.boundingBox();
+
+		// The row's items still sit side by side, instead of stacking under
+		// the label.
+		expect( textilesBox.y ).toBeCloseTo( ceramicsBox.y, 0 );
+		expect( ceramicsBox.x ).toBeLessThan( shopBox.x );
+		expect( textilesBox.x + textilesBox.width ).toBeLessThanOrEqual(
+			listBox.x + listBox.width + 1
+		);
+	} );
+
+	test( 'Only horizontal menus offer the Row display', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		await admin.createNewPost();
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Test Menu for the Row Setting',
+			content:
+				'<!-- wp:navigation-submenu {"label":"About"} -->' +
+				'<!-- wp:navigation-link {"label":"Team","url":"#"} /-->' +
+				'<!-- /wp:navigation-submenu -->',
+		} );
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: { ref: menu.id, submenuVisibility: 'click' },
+		} );
+		await editor.openDocumentSettingsSidebar();
+
+		const settingsPanel = await getSettingsPanel( page );
+		const submenuDisplayGroup = settingsPanel.getByRole( 'radiogroup', {
+			name: 'Submenu Display',
+		} );
+		await submenuDisplayGroup.getByRole( 'radio', { name: 'Row' } ).click();
+		await expect
+			.poll( async () => ( await editor.getBlocks() )[ 0 ].attributes )
+			.toMatchObject( { submenuDisplay: 'row' } );
+		await expect(
+			editor.canvas.locator( '.wp-block-navigation.has-submenu-rows' )
+		).toBeVisible();
+
+		await setNavigationOrientationToVertical( page );
+		await getSettingsPanel( page );
+
+		// A vertical menu shows its submenus inline, and keeps the Row display
+		// for when it turns horizontal again.
+		await expect(
+			submenuDisplayGroup.getByRole( 'radio', { name: 'Row' } )
+		).toBeHidden();
+		await expect(
+			submenuDisplayGroup.getByRole( 'radio', { name: 'Inline' } )
+		).toBeChecked();
+		await expect(
+			settingsPanel.getByText(
+				'Rows work in horizontal menus only, so this menu shows its submenus inline. Select Inline to keep them inline in a horizontal menu too.'
+			)
+		).toBeVisible();
+		await expect(
+			editor.canvas.locator( '.wp-block-navigation.has-submenu-rows' )
+		).toHaveCount( 0 );
+		expect(
+			( await editor.getBlocks() )[ 0 ].attributes.submenuDisplay
+		).toBe( 'row' );
+
+		// Selecting Inline, though it already shows as selected, stops using
+		// rows.
+		await submenuDisplayGroup
+			.getByRole( 'radio', { name: 'Inline' } )
+			.click();
+		await expect
+			.poll( async () => ( await editor.getBlocks() )[ 0 ].attributes )
+			.toMatchObject( { submenuDisplay: 'inline' } );
+		await expect(
+			settingsPanel.getByText( 'Rows work in horizontal menus only', {
+				exact: false,
+			} )
+		).toBeHidden();
+	} );
+} );
