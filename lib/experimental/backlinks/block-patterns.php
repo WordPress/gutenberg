@@ -134,6 +134,56 @@ function gutenberg_register_backlinks_block_patterns() {
 	);
 
 	register_block_pattern(
+		'core/backlinks-media',
+		array(
+			'title'       => __( 'Linked from: media list', 'gutenberg' ),
+			'description' => _x( 'Each post that links here as a row, with a small image beside its title and sentence.', 'Block pattern description', 'gutenberg' ),
+			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 5 ) . ',"metadata":{"name":"' . $linked_from . '"},"style":{"spacing":{"margin":{"top":"var:preset|spacing|60"}}}} -->
+<div class="wp-block-query" style="margin-top:var(--wp--preset--spacing--60)"><!-- wp:heading -->
+<h2 class="wp-block-heading">' . $linked_from . '</h2>
+<!-- /wp:heading -->
+
+<!-- wp:post-template {"style":{"spacing":{"blockGap":"var:preset|spacing|40"}}} -->
+<!-- wp:group {"style":{"spacing":{"blockGap":"var:preset|spacing|40"}},"layout":{"type":"flex","flexWrap":"nowrap","verticalAlignment":"top"}} -->
+<div class="wp-block-group"><!-- wp:post-featured-image {"isLink":true,"aspectRatio":"1","width":"96px","height":"96px","style":{"layout":{"selfStretch":"fixed","flexSize":"96px"}}} /-->
+
+<!-- wp:group {"style":{"spacing":{"blockGap":"var:preset|spacing|20"}},"layout":{"type":"flex","orientation":"vertical"}} -->
+<div class="wp-block-group"><!-- wp:post-title {"level":3,"isLink":true,"fontSize":"medium"} /-->
+
+<!-- wp:backlink-context {"fontSize":"small"} /-->
+
+<!-- wp:post-date {"isLink":true,"fontSize":"small"} /--></div>
+<!-- /wp:group --></div>
+<!-- /wp:group -->
+<!-- /wp:post-template --></div>
+<!-- /wp:query -->',
+			'categories'  => array( 'query' ),
+			'blockTypes'  => array( 'core/query' ),
+			'source'      => 'core',
+		)
+	);
+
+	register_block_pattern(
+		'core/backlinks-inline',
+		array(
+			'title'       => __( 'Mentioned in: one line', 'gutenberg' ),
+			'description' => _x( 'The titles of posts that link here, side by side on a wrapping line. Fits under a post byline. Untitled posts are skipped.', 'Block pattern description', 'gutenberg' ),
+			'content'     => '<!-- wp:query {"query":' . gutenberg_backlinks_pattern_query( 8 ) . ',"metadata":{"name":"' . $mentioned_in . '"},"style":{"spacing":{"blockGap":"var:preset|spacing|20"}},"fontSize":"small"} -->
+<div class="wp-block-query has-small-font-size"><!-- wp:paragraph -->
+<p>' . $mentioned_in . ':</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:post-template {"layout":{"type":"flex","flexWrap":"wrap"},"style":{"spacing":{"blockGap":"var:preset|spacing|20"}}} -->
+<!-- wp:post-title {"level":0,"isLink":true,"fontSize":"small"} /-->
+<!-- /wp:post-template --></div>
+<!-- /wp:query -->',
+			'categories'  => array( 'query' ),
+			'blockTypes'  => array( 'core/query' ),
+			'source'      => 'core',
+		)
+	);
+
+	register_block_pattern(
 		'core/backlinks-titles',
 		array(
 			'title'       => __( 'Mentioned in: titles only', 'gutenberg' ),
