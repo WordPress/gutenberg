@@ -325,6 +325,7 @@ $navigation-icon-size: 24px;
 		.wp-block-navigation__submenu-container {
 			padding-left: var(--wp--style--block-gap, 2em);
 			padding-right: var(--wp--style--block-gap, 2em);
+			z-index: auto;
 
 			// Padding reset
 			.wp-block-navigation-item__content {
