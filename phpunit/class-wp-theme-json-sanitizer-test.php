@@ -128,36 +128,6 @@ class WP_Theme_JSON_Sanitizer_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				array( 'theme_json_expected_object', array( 'styles', 'blocks', 'core/button', 'variations', 'outline', 'color' ) ),
 			),
-			'blocks that is not an object, replaced by a shared style variation' => array(
-				array(
-					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
-					'styles'  => array(
-						'blocks'     => 'bad',
-						'variations' => array( 'outline' => array( 'color' => array( 'text' => 'red' ) ) ),
-					),
-				),
-				array( 'theme_json_expected_object', array( 'styles', 'blocks' ) ),
-			),
-			'block that is not an object, replaced by a shared style variation' => array(
-				array(
-					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
-					'styles'  => array(
-						'blocks'     => array( 'core/button' => 'bad' ),
-						'variations' => array( 'outline' => array( 'color' => array( 'text' => 'red' ) ) ),
-					),
-				),
-				array( 'theme_json_expected_object', array( 'styles', 'blocks', 'core/button' ) ),
-			),
-			'block variations that is not an object, replaced by a shared style variation' => array(
-				array(
-					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
-					'styles'  => array(
-						'blocks'     => array( 'core/button' => array( 'variations' => 'bad' ) ),
-						'variations' => array( 'outline' => array( 'color' => array( 'text' => 'red' ) ) ),
-					),
-				),
-				array( 'theme_json_expected_object', array( 'styles', 'blocks', 'core/button', 'variations' ) ),
-			),
 			'block style variation value that is null'   => array(
 				array(
 					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
