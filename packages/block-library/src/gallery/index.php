@@ -211,6 +211,15 @@ function block_core_gallery_get_responsive_flex_style_rules( $selector, $viewpor
 		);
 	}
 
+	$fill_last_row = $viewport_style['fillLastRow'] ?? null;
+	if ( is_bool( $fill_last_row ) ) {
+		$rules[] = array(
+			'selector'     => $image_selector,
+			'declarations' => array( 'flex-grow' => $fill_last_row ? '1 !important' : '0 !important' ),
+			'rules_group'  => $media_query,
+		);
+	}
+
 	$image_crop = $viewport_style['imageCrop'] ?? null;
 	if ( ! is_bool( $image_crop ) ) {
 		return $rules;
@@ -650,6 +659,15 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 					'--wp--style--unstable-gallery-gap' => $gap_column,
 				),
 			);
+
+			// Keep images in an incomplete last row at their column width,
+			// rather than stretching them to fill the row.
+			if ( false === ( $attributes['fillLastRow'] ?? true ) ) {
+				$gallery_styles[] = array(
+					'selector'     => ".{$unique_gallery_classname}.wp-block-gallery.has-nested-images:where(.is-layout-flex) figure.wp-block-image:not(#individual-image)",
+					'declarations' => array( 'flex-grow' => '0' ),
+				);
+			}
 		}
 
 		foreach ( $responsive_media_queries as $breakpoint => $media_query ) {
