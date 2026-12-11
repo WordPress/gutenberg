@@ -10,11 +10,19 @@ import MoreMenu from '../more-menu';
 import PostPreviewButton from '../post-preview-button';
 import RevisionsSlider from './revisions-slider';
 import { store as editorStore } from '../../store';
+import type { RestorableFields } from '../../store/types';
 import { sidebars } from '../sidebar/constants';
 import { unlock } from '../../lock-unlock';
 
 // Matches `POST_META_KEY_FOR_CRDT_DOC_PERSISTENCE` in @wordpress/core-data.
 const CRDT_DOCUMENT_META_KEY = '_crdt_document';
+
+interface RestorableRevision {
+	content?: { raw?: string };
+	title?: { raw?: string };
+	excerpt?: { raw?: string };
+	meta?: Record< string, unknown >;
+}
 
 /**
  * Whether restoring a revision would change the saved post.
@@ -22,11 +30,14 @@ const CRDT_DOCUMENT_META_KEY = '_crdt_document';
  * Compares fields rather than revision IDs, because an autosave is the post's
  * latest revision while it exists.
  *
- * @param {?Object} revision The revision being previewed.
- * @param {Object}  post     The saved post, with raw attribute values.
- * @return {boolean} Whether restoring the revision would change the post.
+ * @param revision The revision being previewed.
+ * @param post     The saved post, with raw attribute values.
+ * @return Whether restoring the revision would change the post.
  */
-export function hasChangesToRestore( revision, post ) {
+export function hasChangesToRestore(
+	revision: RestorableRevision | null | undefined,
+	post: RestorableFields
+): boolean {
 	if ( ! revision ) {
 		return false;
 	}
@@ -51,11 +62,12 @@ export function hasChangesToRestore( revision, post ) {
 
 	// Compare the keys the revision carries. The collaborative editing document
 	// is not revisioned and comes back empty on every revision, so it is skipped.
-	if ( revision.meta ) {
-		return Object.keys( revision.meta ).some(
+	const { meta } = revision;
+	if ( meta ) {
+		return Object.keys( meta ).some(
 			( key ) =>
 				key !== CRDT_DOCUMENT_META_KEY &&
-				! fastDeepEqual( revision.meta[ key ], post.meta?.[ key ] )
+				! fastDeepEqual( meta[ key ], post.meta?.[ key ] )
 		);
 	}
 
@@ -99,10 +111,15 @@ function RevisionsHeader( {
 					// Restoring replaces unsaved edits too.
 					( isEditedPostDirty() ||
 						hasChangesToRestore( editor.getCurrentRevision(), {
-							content: getCurrentPostAttribute( 'content' ),
-							title: getCurrentPostAttribute( 'title' ),
-							excerpt: getCurrentPostAttribute( 'excerpt' ),
-							meta: getCurrentPostAttribute( 'meta' ),
+							content: getCurrentPostAttribute(
+								'content'
+							) as string,
+							title: getCurrentPostAttribute( 'title' ) as string,
+							excerpt: getCurrentPostAttribute(
+								'excerpt'
+							) as string,
+							meta: getCurrentPostAttribute( 'meta' ) as
+								Record< string, unknown > | undefined,
 						} ) ) ),
 			sidebarIsOpened:
 				!! select( interfaceStore ).getActiveComplementaryArea(
