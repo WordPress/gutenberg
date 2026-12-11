@@ -38,7 +38,7 @@ When the product needs its own component, build it by composing existing compone
 -   Do not heavily override a component's styles. If an override only reproduces old visuals or stacks on another override, ask whether it is needed or whether the shared component should change.
 -   Do not target internal class names, such as `.components-button` or `.components-popover__content`, or private class names and markup. They are not stable. Use documented props, styling hooks or composition.
 -   If a component looks wrong, suspect a CSS reset or a specificity conflict in your project before accepting a local workaround.
--   For colors, spacing, radii, typography and motion in your own styles, use `--wpds-*` design tokens from `@wordpress/theme`.
+-   For colors, spacing, radii, shadows, typography, and motion in your own styles, use `--wpds-*` design tokens from `@wordpress/theme`.
 
 ## When a component lacks something
 
