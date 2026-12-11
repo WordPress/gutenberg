@@ -38,6 +38,7 @@ import type { BlockEditProps } from '@wordpress/blocks';
 import { isBlobURL } from '@wordpress/blob';
 import type { ComponentType, RefObject } from 'react';
 import { store as noticesStore } from '@wordpress/notices';
+import { getProtocol, prependHTTPS } from '@wordpress/url';
 import {
 	attributesFromMedia,
 	IMAGE_BACKGROUND_TYPE,
@@ -319,7 +320,12 @@ function CoverEdit( {
 		);
 	};
 
+	// Counts background changes, so that a URL still being probed for its media
+	// type can tell whether the background was changed while it waited.
+	const mediaChangeCountRef = useRef( 0 );
+
 	const onSelectMedia = async ( newMedia: CoverMedia ) => {
+		mediaChangeCountRef.current++;
 		const mediaAttributes = attributesFromMedia( newMedia );
 		const isImage = [ newMedia?.type, newMedia?.media_type ].includes(
 			IMAGE_BACKGROUND_TYPE
@@ -399,7 +405,14 @@ function CoverEdit( {
 		} );
 	};
 
-	const onSelectURL = async ( newURL: string ) => {
+	const onSelectURL = async ( enteredURL: string ) => {
+		// Like the Image and Video blocks, treat a URL without a protocol,
+		// such as `example.com/photo.jpg`, as HTTPS. Relative paths are kept.
+		const trimmedURL = enteredURL.trim();
+		const newURL = getProtocol( trimmedURL )
+			? trimmedURL
+			: prependHTTPS( trimmedURL );
+
 		if ( ! newURL || newURL === url ) {
 			return;
 		}
@@ -422,13 +435,19 @@ function CoverEdit( {
 			return;
 		}
 
-		await onSelectMedia( {
-			url: newURL,
-			type: await getMediaTypeFromUrl( newURL ),
-		} );
+		const changeCount = ++mediaChangeCountRef.current;
+		const type = await getMediaTypeFromUrl( newURL );
+
+		// Don't overwrite a background chosen while the URL was being probed.
+		if ( changeCount !== mediaChangeCountRef.current ) {
+			return;
+		}
+
+		await onSelectMedia( { url: newURL, type } );
 	};
 
 	const onClearMedia = () => {
+		mediaChangeCountRef.current++;
 		let newOverlayColor = overlayColor.color;
 
 		// Skip for embeds, which never auto-assign an overlay color; otherwise
@@ -511,6 +530,7 @@ function CoverEdit( {
 	};
 
 	const onSelectEmbedUrl = ( embedUrl: string ) => {
+		mediaChangeCountRef.current++;
 		// Only set a new dimRatio if there was no previous media selected
 		// to avoid resetting to 50 if it has been explicitly set to 100.
 		const newDimRatio =

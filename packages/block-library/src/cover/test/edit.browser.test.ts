@@ -33,8 +33,10 @@ import '../../../../block-editor/src/components/block-popover/style.scss';
 import '../../../../components/src/popover/style.scss';
 import { unlock } from '../../lock-unlock';
 import { getMediaColor } from '../edit/color-utils';
+import getMediaTypeFromUrl from '../edit/get-media-type-from-url';
 
 vi.mock( import( '../edit/color-utils' ), { spy: true } );
+vi.mock( import( '../edit/get-media-type-from-url' ), { spy: true } );
 
 const {
 	ExperimentalBlockCanvas: BlockCanvas,
@@ -110,10 +112,10 @@ async function insertFromURL( url: string ) {
 	await activateWithKeyboard(
 		screen.getByRole( 'button', { name: 'Insert from URL' } )
 	);
-	await userEvent.type(
-		await screen.findByRole( 'textbox', { name: 'URL' } ),
-		url
-	);
+	const input = await screen.findByRole( 'textbox', { name: 'URL' } );
+	// The field keeps its value while the block has no background.
+	await userEvent.clear( input );
+	await userEvent.type( input, url );
 	await userEvent.click( screen.getByRole( 'button', { name: 'Apply' } ) );
 }
 
@@ -174,6 +176,56 @@ describe( 'Cover block', () => {
 					// eslint-disable-next-line testing-library/no-node-access
 					cover.querySelector( '.wp-block-cover__image-background' )
 				).toHaveAttribute( 'src', 'https://example.com/photo.jpg' );
+			} );
+
+			test( 'treats a URL without a protocol as HTTPS', async () => {
+				await setup();
+
+				await insertFromURL( '  example.com/photo.jpg ' );
+
+				await waitFor( () =>
+					expect(
+						screen.getByLabelText( 'Block: Cover' )
+					).toHaveAttribute(
+						'data-url',
+						'https://example.com/photo.jpg'
+					)
+				);
+			} );
+
+			test( 'keeps a background chosen while an earlier URL was being probed', async () => {
+				let resolveProbe: (
+					type: 'image' | 'video'
+				) => void = () => {};
+				vi.mocked( getMediaTypeFromUrl ).mockReturnValueOnce(
+					new Promise( ( resolve ) => {
+						resolveProbe = resolve;
+					} )
+				);
+				await setup();
+
+				// The first URL has no extension, so it waits on the probe.
+				await insertFromURL( 'https://example.com/slow-media' );
+				await insertFromURL( 'https://example.com/photo.jpg' );
+
+				const cover = screen.getByLabelText( 'Block: Cover' );
+				await waitFor( () =>
+					expect( cover ).toHaveAttribute(
+						'data-url',
+						'https://example.com/photo.jpg'
+					)
+				);
+
+				await act( async () => resolveProbe( 'video' ) );
+
+				expect( cover ).toHaveAttribute(
+					'data-url',
+					'https://example.com/photo.jpg'
+				);
+				expect(
+					// eslint-disable-next-line testing-library/no-node-access
+					cover.querySelector( 'video' )
+				).not.toBeInTheDocument();
 			} );
 
 			test( 'sets a video background from a URL inserted in the placeholder', async () => {
