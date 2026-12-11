@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `Notice` & `NoticeOptions`: Allow `ReactNode` for the `icon` property ([#88506](https://github.com/WordPress/gutenberg/pull/88506)).
+
 ## 6.3.0 (2026-12-02)
 
 ## 6.2.0 (2026-11-18)
