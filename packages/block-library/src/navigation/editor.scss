@@ -632,28 +632,6 @@ body.editor-styles-wrapper .wp-block-navigation__responsive-container.is-menu-op
 	margin-left: 24px;
 }
 
-// The items of a menu that the user can view but not edit.
-.wp-block-navigation__read-only-menu-outline {
-	margin: $grid-unit-15 0 0;
-
-	&,
-	ul {
-		padding: 0;
-		list-style: none;
-	}
-
-	ul {
-		margin: 0;
-		padding-inline-start: $grid-unit-20;
-	}
-
-	li {
-		margin: 0;
-		padding-top: $grid-unit-05;
-		padding-bottom: $grid-unit-05;
-	}
-}
-
 .editor-sidebar__panel .wp-block-navigation__submenu-header {
 	margin-top: 0;
 	margin-bottom: 0;
