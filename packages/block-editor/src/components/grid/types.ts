@@ -11,6 +11,10 @@ export interface GridItemLayout {
 	rowStart?: number | null;
 	columnSpan?: number;
 	rowSpan?: number;
+	/** Whether the spans were chosen by drawing an insertion area. */
+	isFixedSize?: boolean;
+	/** Width of the grid when the insertion area was chosen, in CSS pixels. */
+	gridWidthAtInsertion?: number;
 	[ key: string ]: unknown;
 }
 
@@ -153,6 +157,7 @@ export interface GridVisualizerCellPosition {
 	rowSpan?: number;
 	gridClientId: string;
 	gridInfo: GridInfo;
+	gridElement?: Element;
 	onInsert?: () => void;
 }
 
