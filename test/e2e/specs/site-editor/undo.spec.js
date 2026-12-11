@@ -180,6 +180,88 @@ test.describe( 'undo in a container duplicated from one entity', () => {
 	} );
 } );
 
+// Opens the index template and inserts Part A and Part B at its end. Extra
+// attributes for Part B, such as a tag name, let a test tell it apart.
+async function insertParts( { admin, editor }, partBAttributes = {} ) {
+	await admin.visitSiteEditor( {
+		postId: 'emptytheme//index',
+		postType: 'wp_template',
+		canvas: 'edit',
+	} );
+
+	for ( const slug of [ 'part-a', 'part-b' ] ) {
+		await editor.insertBlock( {
+			name: 'core/template-part',
+			attributes: {
+				slug,
+				theme: 'emptytheme',
+				...( slug === 'part-b' && partBAttributes ),
+			},
+		} );
+	}
+
+	await expect( editor.canvas.getByText( 'Part B text' ) ).toBeVisible();
+}
+
+// Pins the race between a container's async render and an undo. Lets a test
+// keep the browser from running idle callbacks, which is when blocks rendered
+// in async mode catch up with store changes, and keeps a Template Part
+// rendered as an aside counted as off the canvas viewport. Must run before the
+// page loads.
+async function pinAsideOffScreen( page ) {
+	await page.addInitScript( () => {
+		const requestIdleCallback = window.requestIdleCallback;
+		let heldCallbacks = null;
+		window.requestIdleCallback = ( ...args ) => {
+			if ( heldCallbacks ) {
+				heldCallbacks.push( args );
+				return 0;
+			}
+			return requestIdleCallback( ...args );
+		};
+		// Resolves once the idle callbacks scheduled before the hold have
+		// run, so that none of them runs later.
+		window.holdIdleCallbacks = () => {
+			heldCallbacks ??= [];
+			return new Promise( ( resolve ) =>
+				requestIdleCallback( () => resolve() )
+			);
+		};
+		window.releaseIdleCallbacks = () => {
+			const callbacks = heldCallbacks ?? [];
+			heldCallbacks = null;
+			callbacks.forEach( ( args ) => requestIdleCallback( ...args ) );
+		};
+
+		// Keeps the Template Part rendered as an aside, Part B, counted
+		// as off the canvas viewport from its first report: the block
+		// list's IntersectionObserver reports it as not intersecting,
+		// whatever the scroll position.
+		const NativeObserver = window.IntersectionObserver;
+		window.IntersectionObserver = class extends NativeObserver {
+			constructor( callback, options ) {
+				super(
+					( entries, observer ) =>
+						callback(
+							entries.map( ( entry ) =>
+								entry.target.matches?.(
+									'aside[data-type="core/template-part"]'
+								)
+									? {
+											target: entry.target,
+											isIntersecting: false,
+										}
+									: entry
+							),
+							observer
+						),
+					options
+				);
+			}
+		};
+	} );
+}
+
 // Two Template Parts backed by different entities are two inner block
 // controllers. An undo that reverts an edit in one of them while the caret sits
 // in the other should bring the caret back to the reverted block, the way it
@@ -197,61 +279,7 @@ test.describe( 'undo across containers of different entities', () => {
 		await requestUtils.activateTheme( 'emptytheme' );
 	} );
 
-	test.beforeEach( async ( { admin, editor, page, requestUtils } ) => {
-		// Lets a test keep the browser from running idle callbacks, which is
-		// when blocks rendered in async mode catch up with store changes.
-		await page.addInitScript( () => {
-			const requestIdleCallback = window.requestIdleCallback;
-			let heldCallbacks = null;
-			window.requestIdleCallback = ( ...args ) => {
-				if ( heldCallbacks ) {
-					heldCallbacks.push( args );
-					return 0;
-				}
-				return requestIdleCallback( ...args );
-			};
-			// Resolves once the idle callbacks scheduled before the hold have
-			// run, so that none of them runs later.
-			window.holdIdleCallbacks = () => {
-				heldCallbacks ??= [];
-				return new Promise( ( resolve ) =>
-					requestIdleCallback( () => resolve() )
-				);
-			};
-			window.releaseIdleCallbacks = () => {
-				const callbacks = heldCallbacks ?? [];
-				heldCallbacks = null;
-				callbacks.forEach( ( args ) => requestIdleCallback( ...args ) );
-			};
-
-			// Keeps the Template Part rendered as an aside, Part B, counted
-			// as off the canvas viewport from its first report: the block
-			// list's IntersectionObserver reports it as not intersecting,
-			// whatever the scroll position.
-			const NativeObserver = window.IntersectionObserver;
-			window.IntersectionObserver = class extends NativeObserver {
-				constructor( callback, options ) {
-					super(
-						( entries, observer ) =>
-							callback(
-								entries.map( ( entry ) =>
-									entry.target.matches?.(
-										'aside[data-type="core/template-part"]'
-									)
-										? {
-												target: entry.target,
-												isIntersecting: false,
-											}
-										: entry
-								),
-								observer
-							),
-						options
-					);
-				}
-			};
-		} );
-
+	test.beforeEach( async ( { requestUtils } ) => {
 		for ( const part of [ 'A', 'B' ] ) {
 			await requestUtils.createTemplate( 'wp_template_part', {
 				slug: `part-${ part.toLowerCase() }`,
@@ -259,26 +287,6 @@ test.describe( 'undo across containers of different entities', () => {
 				content: `<!-- wp:paragraph --><p>Part ${ part } text</p><!-- /wp:paragraph -->`,
 			} );
 		}
-
-		await admin.visitSiteEditor( {
-			postId: 'emptytheme//index',
-			postType: 'wp_template',
-			canvas: 'edit',
-		} );
-
-		for ( const slug of [ 'part-a', 'part-b' ] ) {
-			await editor.insertBlock( {
-				name: 'core/template-part',
-				attributes: {
-					slug,
-					theme: 'emptytheme',
-					// Lets the test observer tell Part B apart.
-					...( slug === 'part-b' && { tagName: 'aside' } ),
-				},
-			} );
-		}
-
-		await expect( editor.canvas.getByText( 'Part B text' ) ).toBeVisible();
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
@@ -287,10 +295,13 @@ test.describe( 'undo across containers of different entities', () => {
 	} );
 
 	test.fixme( 'returns the caret to the reverted container', async ( {
+		admin,
 		editor,
 		page,
 		pageUtils,
 	} ) => {
+		await insertParts( { admin, editor } );
+
 		const partA = editor.canvas.getByText( 'Part A text' );
 		const partB = editor.canvas.getByText( 'Part B text' );
 
@@ -365,10 +376,14 @@ test.describe( 'undo across containers of different entities', () => {
 	} );
 
 	test( 'undoes typing in each container in the reverse order', async ( {
+		admin,
 		editor,
 		page,
 		pageUtils,
 	} ) => {
+		await pinAsideOffScreen( page );
+		await insertParts( { admin, editor }, { tagName: 'aside' } );
+
 		const containerTexts = () =>
 			page.evaluate( () => {
 				const { getBlocksByName, getBlockOrder, getBlockAttributes } =

@@ -19,6 +19,7 @@ let {
 	prepareNpmRelease,
 	getNpmReleasePreparedRefs,
 	getNpmReleasePreparedPluginBranch,
+	getNpmReleaseStagingBranch,
 	getNpmReleasePreparedState,
 	isNpmReleaseGitMetadataPublished,
 	publishPackagesToNpm,
@@ -48,6 +49,7 @@ beforeAll( () => {
 		prepareNpmRelease,
 		getNpmReleasePreparedRefs,
 		getNpmReleasePreparedPluginBranch,
+		getNpmReleaseStagingBranch,
 		getNpmReleasePreparedState,
 		isNpmReleaseGitMetadataPublished,
 		publishPackagesToNpm,
@@ -2006,6 +2008,126 @@ describe( 'prepared release refs', () => {
 			'publish-sha:refs/npm-release/wp-latest/commit'
 		);
 		expect( console ).toHaveLogged();
+	} );
+
+	it( 'names the staging branch after the WordPress release branch', () => {
+		expect( getNpmReleaseStagingBranch( 'wp/7.1' ) ).toBe(
+			'publish-npm-packages/wp/7.1'
+		);
+	} );
+
+	it( 'pushes a WordPress release commit to its staging branch before any scratch ref', async () => {
+		const git = { raw: vi.fn().mockResolvedValue( '' ) };
+
+		await pushNpmReleasePreparedCommit(
+			{
+				gitWorkingDirectoryPath: '/repo',
+				npmReleaseBranch: 'wp/7.1',
+				packageTags: [ '@wordpress/a11y@4.51.1' ],
+				pluginReleaseBranch: null,
+				publishCommit: 'publish-sha',
+				releaseType: 'wp',
+			},
+			{ git }
+		);
+
+		expect( git.raw ).toHaveBeenNthCalledWith(
+			1,
+			'push',
+			'--no-follow-tags',
+			'--force',
+			'origin',
+			'publish-sha:refs/heads/publish-npm-packages/wp/7.1'
+		);
+		expect( git.raw ).toHaveBeenNthCalledWith(
+			2,
+			'push',
+			'--no-follow-tags',
+			'--force',
+			'origin',
+			'refs/tags/@wordpress/a11y@4.51.1:refs/npm-release/wp-7.1/tags/@wordpress/a11y@4.51.1'
+		);
+		// The staging branch, then the same three pushes as other releases.
+		expect( git.raw ).toHaveBeenCalledTimes( 4 );
+		expect( console ).toHaveLogged();
+	} );
+
+	it.each( [
+		[ 'latest', 'wp/latest', 'release/23.9' ],
+		[ 'bugfix', 'wp/latest', null ],
+		[ 'next', 'wp/next', 'trunk' ],
+	] )(
+		'does not push a staging branch for %s releases',
+		async ( releaseType, npmReleaseBranch, pluginReleaseBranch ) => {
+			const git = { raw: vi.fn().mockResolvedValue( '' ) };
+
+			await pushNpmReleasePreparedCommit(
+				{
+					gitWorkingDirectoryPath: '/repo',
+					npmReleaseBranch,
+					packageTags: [ 'tag-0' ],
+					pluginReleaseBranch,
+					publishCommit: 'publish-sha',
+					releaseType,
+				},
+				{ git }
+			);
+
+			// One tag batch, the release route refs and the commit marker.
+			expect( git.raw ).toHaveBeenCalledTimes( 3 );
+			for ( const call of git.raw.mock.calls ) {
+				expect(
+					call.some( ( arg ) => arg.includes( 'refs/heads/' ) )
+				).toBe( false );
+			}
+			expect( console ).toHaveLogged();
+		}
+	);
+
+	it( 'keeps the staging branch when the prepared state is cleaned up', async () => {
+		const fixture = await createGitFixture();
+		try {
+			await fixture.git.raw(
+				'tag',
+				'-a',
+				'@wordpress/a11y@4.51.1',
+				'-m',
+				'Package release'
+			);
+			const publishCommit = await fixture.git.revparse( 'HEAD' );
+			await pushNpmReleasePreparedCommit(
+				{
+					gitWorkingDirectoryPath: fixture.repositoryPath,
+					npmReleaseBranch: 'wp/7.1',
+					packageTags: [ '@wordpress/a11y@4.51.1' ],
+					pluginReleaseBranch: null,
+					publishCommit,
+					releaseType: 'wp',
+				},
+				{ git: fixture.git }
+			);
+			await deleteNpmReleasePreparedCommit(
+				fixture.repositoryPath,
+				'wp/7.1',
+				{ git: fixture.git }
+			);
+
+			await expect(
+				fixture.remote.revparse(
+					'refs/heads/publish-npm-packages/wp/7.1'
+				)
+			).resolves.toBe( publishCommit );
+			await expect(
+				fixture.remote.raw(
+					'for-each-ref',
+					'--format=%(refname)',
+					'refs/npm-release'
+				)
+			).resolves.toBe( '' );
+			expect( console ).toHaveLogged();
+		} finally {
+			await fixture.cleanup();
+		}
 	} );
 
 	it( 'restores the prepared package tags before resuming a release', async () => {

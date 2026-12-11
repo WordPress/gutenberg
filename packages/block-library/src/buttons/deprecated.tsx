@@ -78,8 +78,8 @@ const deprecated: BlockDeprecation< ButtonsAttributes >[] = [
 			);
 		},
 	},
-	// @ts-expect-error Deprecation omits `attributes`.
 	{
+		attributes: {},
 		supports: {
 			align: [ 'center', 'left', 'right' ],
 			anchor: true,
