@@ -13,7 +13,7 @@ While similar in scope to `@wordpress/components`, there are a few key differenc
 
 `@wordpress/theme`, `@wordpress/ui`, and `@wordpress/icons` form the foundational layer of the Design System. Higher-level compositional packages, including `@wordpress/dataviews` and `@wordpress/admin-ui`, build common solutions from those foundations. See the [Design System introduction](https://github.com/WordPress/gutenberg/blob/trunk/storybook/stories/design-system/introduction.mdx).
 
-Some components in `@wordpress/components` are still the recommended choice. The [`use-recommended-components` rule](https://github.com/WordPress/gutenberg/blob/trunk/packages/eslint-plugin/docs/rules/use-recommended-components.md) tells you which component to use.
+Some components in `@wordpress/components` are still the recommended choice. The [`use-recommended-components` ESLint rule](https://github.com/WordPress/gutenberg/blob/trunk/packages/eslint-plugin/docs/rules/use-recommended-components.md) tells you which component to use.
 
 This is a companion to the `@wordpress/theme` package that provides:
 
