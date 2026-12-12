@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Render the Hover style state for Group blocks in Global Styles ([#88152](https://github.com/WordPress/gutenberg/pull/88152)).
+
 ## 2.3.0 (2026-12-02)
 
 ### New Features
