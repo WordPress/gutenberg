@@ -9,6 +9,7 @@
 ### Bug Fixes
 
 -   `prependHTTP`, `prependHTTPS`: Don't prepend a protocol to a URL whose scheme contains digits, `+` or `-`, such as `chrome-extension://` or `web+demo://` ([#85515](https://github.com/WordPress/gutenberg/pull/85515)).
+-   `getQueryArgs`: Don't throw when a key is used both as a plain value and with brackets, such as `a=1&a[b]=2`. The later key wins, as in PHP. This also fixes `getQueryArg`, `hasQueryArg`, `addQueryArgs` and `removeQueryArgs` ([#88499](https://github.com/WordPress/gutenberg/pull/88499)).
 
 ## 5.3.0 (2026-12-02)
 
