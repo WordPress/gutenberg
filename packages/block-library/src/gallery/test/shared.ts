@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { getImageAttributes, isGalleryFlexLayout } from '../shared';
+import type { Block } from '@wordpress/blocks';
+import {
+	getImageAttributes,
+	isGalleryFlexLayout,
+	isImageBlock,
+	keepUnchosenBlocks,
+} from '../shared';
 import type { GalleryAttributes } from '../types';
 
 const MEDIA = {
@@ -70,5 +76,65 @@ describe( 'getImageAttributes', () => {
 			caption: 'Own caption',
 			alt: 'Own alt',
 		} );
+	} );
+} );
+
+describe( 'keepUnchosenBlocks', () => {
+	const block = ( name: string, clientId: string ) =>
+		( {
+			name,
+			clientId,
+			attributes: {},
+			innerBlocks: [],
+		} ) as unknown as Block;
+	const image1 = block( 'core/image', 'image-1' );
+	const video = block( 'core/video', 'video' );
+	const image2 = block( 'core/image', 'image-2' );
+	const image3 = block( 'core/image', 'image-3' );
+	const ids = ( blocks: Block[] ) => blocks.map( ( b ) => b.clientId );
+
+	it( 'puts a block the media library cannot show back in its place', () => {
+		expect(
+			ids(
+				keepUnchosenBlocks(
+					[ image1, image2, image3 ],
+					[ image1, video, image2 ],
+					isImageBlock
+				)
+			)
+		).toEqual( [ 'image-1', 'video', 'image-2', 'image-3' ] );
+	} );
+
+	it( 'puts it after the nearest block before it that is still there, or first', () => {
+		expect(
+			ids(
+				keepUnchosenBlocks(
+					[ image2 ],
+					[ image1, video, image2 ],
+					isImageBlock
+				)
+			)
+		).toEqual( [ 'video', 'image-2' ] );
+		expect(
+			ids(
+				keepUnchosenBlocks(
+					[ image2, image1 ],
+					[ image1, image3, video ],
+					isImageBlock
+				)
+			)
+		).toEqual( [ 'image-2', 'image-1', 'video' ] );
+	} );
+
+	it( 'leaves the choice alone when every block can be chosen', () => {
+		expect(
+			ids(
+				keepUnchosenBlocks(
+					[ image2 ],
+					[ image1, image2 ],
+					isImageBlock
+				)
+			)
+		).toEqual( [ 'image-2' ] );
 	} );
 } );

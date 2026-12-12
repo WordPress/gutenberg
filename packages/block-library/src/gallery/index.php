@@ -169,7 +169,7 @@ function block_core_gallery_get_responsive_aspect_ratio_style_rules( $selector, 
 
 	return array(
 		array(
-			'selector'     => "{$selector}.wp-block-gallery.has-nested-images figure.wp-block-image:not(#individual-image) img",
+			'selector'     => "{$selector}.wp-block-gallery.has-nested-images figure:is(.wp-block-image, .wp-block-video):not(#individual-image) :is(img, video)",
 			'declarations' => $declarations,
 			'rules_group'  => $media_query,
 		),
@@ -191,9 +191,10 @@ function block_core_gallery_get_responsive_flex_style_rules( $selector, $viewpor
 		return array();
 	}
 
+	// The selectors are for the gallery's items: its Image and Video blocks.
 	$rules            = array();
 	$gallery_selector = "{$selector}.wp-block-gallery.has-nested-images:where(.is-layout-flex)";
-	$image_selector   = "{$gallery_selector} figure.wp-block-image:not(#individual-image)";
+	$image_selector   = "{$gallery_selector} figure:is(.wp-block-image, .wp-block-video):not(#individual-image)";
 	$columns          = $viewport_style['columns'] ?? null;
 
 	if ( is_int( $columns ) && $columns >= 1 && $columns <= 8 ) {
@@ -241,7 +242,7 @@ function block_core_gallery_get_responsive_flex_style_rules( $selector, $viewpor
 		'rules_group'  => $media_query,
 	);
 	$rules[] = array(
-		'selector'     => "{$image_selector} a,{$image_selector} img",
+		'selector'     => "{$image_selector} a,{$image_selector} img,{$image_selector} video",
 		'declarations' => $image_crop
 			? array(
 				'width'      => '100% !important',
@@ -257,6 +258,14 @@ function block_core_gallery_get_responsive_flex_style_rules( $selector, $viewpor
 			),
 		'rules_group'  => $media_query,
 	);
+	if ( ! $image_crop ) {
+		// Not cropped, a video fills its item's width, as images do at their own size.
+		$rules[] = array(
+			'selector'     => "{$image_selector} video",
+			'declarations' => array( 'width' => '100% !important' ),
+			'rules_group'  => $media_query,
+		);
+	}
 
 	return $rules;
 }

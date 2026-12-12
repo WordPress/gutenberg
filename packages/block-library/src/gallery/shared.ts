@@ -1,3 +1,4 @@
+import type { Block } from '@wordpress/blocks';
 import { getUpdatedLinkTargetSettings } from '../image/utils';
 import { getHrefAndDestination } from './utils';
 import type {
@@ -117,4 +118,56 @@ export function getImageAttributes(
 		alt: attributes.alt || media!.alt_text,
 		...getAspectRatioAttributes( gallery.aspectRatio ),
 	};
+}
+
+/**
+ * Whether a gallery's inner block is an Image block. The gallery's image
+ * settings (link, size, aspect ratio, lightbox) apply to its Image blocks
+ * only.
+ *
+ * @param block The inner block.
+ */
+export function isImageBlock( block: Pick< Block, 'name' > ): boolean {
+	return block.name === 'core/image';
+}
+
+/**
+ * The gallery's inner blocks after a choice in the media library, with the
+ * blocks the media library can't show put back. The media library hands back
+ * only what it shows, so a block it can't show would otherwise be removed.
+ * Each goes back after the nearest block before it that is still in the
+ * gallery, or first.
+ *
+ * @param chosen      The inner blocks from the media library's choice, in order.
+ * @param previous    The inner blocks before the choice.
+ * @param canBeChosen Whether the media library shows a block's media.
+ *
+ * @return The inner blocks.
+ */
+export function keepUnchosenBlocks< T extends Block >(
+	chosen: T[],
+	previous: T[],
+	canBeChosen: ( block: T ) => boolean
+): T[] {
+	const blocks = [ ...chosen ];
+
+	previous.forEach( ( block, index ) => {
+		if ( canBeChosen( block ) ) {
+			return;
+		}
+
+		let position = 0;
+		for ( let i = index - 1; i >= 0; i-- ) {
+			const before = blocks.findIndex(
+				( { clientId } ) => clientId === previous[ i ].clientId
+			);
+			if ( before >= 0 ) {
+				position = before + 1;
+				break;
+			}
+		}
+		blocks.splice( position, 0, block );
+	} );
+
+	return blocks;
 }

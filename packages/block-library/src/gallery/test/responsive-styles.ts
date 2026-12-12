@@ -113,6 +113,22 @@ describe( 'Gallery responsive styles', () => {
 		}
 	);
 
+	it( 'applies the viewport columns and crop to videos as to images', () => {
+		const css = getGalleryResponsiveCSS(
+			'#block-test',
+			{ '@mobile': { columns: 2, imageCrop: false } },
+			MEDIA_QUERIES
+		);
+
+		expect( css ).toContain(
+			'figure:is(.wp-block-image, .wp-block-video):not(#individual-image){width:calc('
+		);
+		// Not cropped, a video fills its item's width.
+		expect( css ).toContain(
+			'figure:is(.wp-block-image, .wp-block-video):not(#individual-image) video{width:100% !important;}'
+		);
+	} );
+
 	it( 'removes a viewport aspect ratio that matches the base value', () => {
 		expect(
 			getUpdatedGalleryStyle( {

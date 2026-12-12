@@ -31,7 +31,9 @@ test.describe( 'Parent selector inserter', () => {
 			.click();
 
 		await editor.showBlockToolbar();
-		await page.locator( 'role=button[name="Add image"]' ).click();
+		// A gallery allows images and videos, so the button is "Add block",
+		// and it adds the gallery's default block, an image, directly.
+		await page.locator( 'role=button[name="Add block"]' ).click();
 
 		// The new empty image lands between the two, selected, showing its
 		// media placeholder.

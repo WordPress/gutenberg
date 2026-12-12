@@ -15,7 +15,11 @@ import { __, _x, sprintf } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import type { Block } from '@wordpress/blocks';
-import { defaultColumnsNumber, getAspectRatioAttributes } from './shared';
+import {
+	defaultColumnsNumber,
+	getAspectRatioAttributes,
+	isImageBlock,
+} from './shared';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import { addUnavailableItem } from '../utils/add-unavailable-item';
 import {
@@ -244,15 +248,17 @@ export default function GalleryControls( {
 	if ( isDynamic ) {
 		hasLightboxImages = linkTo === LINK_DESTINATION_LIGHTBOX;
 	} else if ( lightboxSetting?.enabled ) {
-		hasLightboxImages = innerBlockImages.some(
-			( block ) =>
-				block.attributes?.lightbox?.enabled === undefined ||
-				block.attributes?.lightbox?.enabled === true
-		);
+		hasLightboxImages = innerBlockImages
+			.filter( isImageBlock )
+			.some(
+				( block ) =>
+					block.attributes?.lightbox?.enabled === undefined ||
+					block.attributes?.lightbox?.enabled === true
+			);
 	} else {
-		hasLightboxImages = innerBlockImages.some(
-			( block ) => block.attributes.lightbox?.enabled
-		);
+		hasLightboxImages = innerBlockImages
+			.filter( isImageBlock )
+			.some( ( block ) => block.attributes.lightbox?.enabled );
 	}
 
 	const canSortImages = hasSortableImages( innerBlockImages, mediaById );

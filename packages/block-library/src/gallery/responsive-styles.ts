@@ -126,10 +126,11 @@ function getFlexGallerySelector( selector: string ): string {
 	return `${ getGallerySelector( selector ) }:where(.is-layout-flex)`;
 }
 
+// The gallery's items: its Image blocks and its Video blocks.
 function getImageSelector( selector: string ): string {
 	return `${ getFlexGallerySelector(
 		selector
-	) } figure.wp-block-image:not(#individual-image)`;
+	) } figure:is(.wp-block-image, .wp-block-video):not(#individual-image)`;
 }
 
 function getColumnsCSS( selector: string, columns: number ): string {
@@ -149,19 +150,21 @@ function getImageCropCSS( selector: string, imageCrop: boolean ): string {
 	const imageSelector = getImageSelector( selector );
 	const wrapperSelector = `${ imageSelector } > div:not(.components-drop-zone)`;
 	const linkSelector = `${ imageSelector } > a`;
-	const mediaSelector = `${ imageSelector } a,${ imageSelector } img`;
+	const mediaSelector = `${ imageSelector } a,${ imageSelector } img,${ imageSelector } video`;
+	const videoSelector = `${ imageSelector } video`;
 
 	if ( imageCrop ) {
 		return `${ imageSelector }{align-self:inherit !important;margin-bottom:0 !important;}${ wrapperSelector },${ linkSelector }{display:flex !important;}${ mediaSelector }{width:100% !important;flex:var(--wp--gallery-image-crop-flex, 1 0 0%) !important;height:var(--wp--gallery-image-crop-height, 100%) !important;object-fit:cover !important;}`;
 	}
 
-	return `${ imageSelector }{align-self:auto !important;margin-top:0 !important;margin-bottom:auto !important;}${ wrapperSelector }{display:block !important;}${ linkSelector }{display:inline-block !important;}${ mediaSelector }{width:auto !important;flex:0 1 auto !important;height:auto !important;object-fit:fill !important;}`;
+	// Not cropped, a video fills its item's width, as images do at their own size.
+	return `${ imageSelector }{align-self:auto !important;margin-top:0 !important;margin-bottom:auto !important;}${ wrapperSelector }{display:block !important;}${ linkSelector }{display:inline-block !important;}${ mediaSelector }{width:auto !important;flex:0 1 auto !important;height:auto !important;object-fit:fill !important;}${ videoSelector }{width:100% !important;}`;
 }
 
 function getAspectRatioCSS( selector: string, aspectRatio: string ): string {
 	const imageSelector = `${ getGallerySelector(
 		selector
-	) } figure.wp-block-image:not(#individual-image) img`;
+	) } figure:is(.wp-block-image, .wp-block-video):not(#individual-image) :is(img, video)`;
 	const ratio = aspectRatio.trim();
 
 	if ( ratio === 'auto' ) {

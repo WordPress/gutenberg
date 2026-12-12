@@ -5,7 +5,7 @@
 	"title": "Gallery",
 	"category": "media",
 	"usesContext": [ "galleryId", "postId", "postType" ],
-	"allowedBlocks": [ "core/image" ],
+	"allowedBlocks": [ "core/image", "core/video" ],
 	"description": "Display multiple images in a rich gallery.",
 	"keywords": [ "images", "photos" ],
 	"textdomain": "default",
