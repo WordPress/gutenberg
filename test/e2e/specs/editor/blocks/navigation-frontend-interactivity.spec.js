@@ -316,6 +316,54 @@ test.describe( 'Navigation block - Frontend interactivity', () => {
 			await expect( submenuLink ).toBeHidden();
 		} );
 
+		test( 'submenus in a custom overlay follow its Submenu Display setting, not that of the menu opening it', async ( {
+			page,
+			requestUtils,
+		} ) => {
+			const overlayMenu = await requestUtils.createNavigationMenu( {
+				title: 'Overlay menu',
+				content: submenuMenuContent,
+			} );
+			const headerMenu = await requestUtils.createNavigationMenu( {
+				title: 'Header menu',
+				content: `
+					<!-- wp:navigation-link {"label":"Header Item","type":"custom","url":"http://www.wordpress.org/"} /-->
+					`,
+			} );
+
+			// The overlay's menu keeps the default Dropdown display, while the
+			// header menu around it is set to Inline.
+			await requestUtils.createTemplate( 'wp_template_part', {
+				slug: 'navigation-overlay',
+				title: 'Navigation Overlay',
+				area: 'navigation-overlay',
+				content: `
+					<!-- wp:navigation-overlay-close /-->
+					<!-- wp:navigation {"ref":${ overlayMenu.id },"submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}} /-->
+					`,
+			} );
+			await requestUtils.createTemplate( 'wp_template_part', {
+				slug: 'header',
+				title: 'Header',
+				content: `<!-- wp:navigation {"ref":${ headerMenu.id },"overlayMenu":"always","overlay":"navigation-overlay","submenuVisibility":"click","submenuDisplay":"inline","layout":{"type":"flex","orientation":"vertical"}} /-->`,
+			} );
+
+			await page.goto( '/' );
+
+			await page.getByRole( 'button', { name: 'Open menu' } ).click();
+			await page.getByRole( 'button', { name: 'Submenu' } ).click();
+			await expect(
+				page.getByRole( 'link', { name: 'Submenu Link' } )
+			).toBeVisible();
+
+			// A dropdown floats over the menu; an inline submenu is static.
+			await expect(
+				page.locator(
+					'.wp-block-navigation__overlay-container .wp-block-navigation__submenu-container'
+				)
+			).toHaveCSS( 'position', 'absolute' );
+		} );
+
 		test( 'submenus report themselves as expanded with the default overlay', async ( {
 			page,
 			requestUtils,

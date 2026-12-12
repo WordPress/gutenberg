@@ -41,6 +41,23 @@ function block_core_navigation_get_submenu_visibility( $attributes ) {
 }
 
 /**
+ * Checks whether the submenus of a Navigation block unfold inline.
+ *
+ * Only submenus that open on click can unfold inline, and only in a vertical menu.
+ *
+ * @since 7.3.0
+ *
+ * @param array $attributes Navigation block attributes.
+ * @return bool Whether submenus unfold inline.
+ */
+function block_core_navigation_has_inline_submenus( $attributes ) {
+	return isset( $attributes['layout']['orientation'], $attributes['submenuDisplay'] ) &&
+		'vertical' === $attributes['layout']['orientation'] &&
+		'inline' === $attributes['submenuDisplay'] &&
+		'click' === block_core_navigation_get_submenu_visibility( $attributes );
+}
+
+/**
  * Returns the custom properties used by the Navigation block for a layout.
  *
  * @since 7.1.0
@@ -325,6 +342,18 @@ class WP_Navigation_Block_Renderer {
 
 		// Add directives to the submenu if needed.
 		if ( $has_submenus && $is_interactive ) {
+			// Mirrors the client state, so a submenu that starts open is
+			// already expanded in the server-rendered markup.
+			wp_interactivity_state(
+				'core/navigation',
+				array(
+					'isSubmenuOpen' => static function () {
+						$context = wp_interactivity_get_context();
+						return in_array( true, $context['submenuOpenedBy'] ?? array(), true );
+					},
+				)
+			);
+
 			$tags              = new WP_HTML_Tag_Processor( $inner_blocks_html );
 			$inner_blocks_html = block_core_navigation_add_directives_to_submenu( $tags, $attributes );
 		}
@@ -658,6 +687,10 @@ class WP_Navigation_Block_Renderer {
 		}
 		if ( isset( $attributes['layout']['orientation'] ) && 'vertical' === $attributes['layout']['orientation'] ) {
 			$layout_class .= ' is-vertical';
+
+			if ( block_core_navigation_has_inline_submenus( $attributes ) ) {
+				$layout_class .= ' has-inline-submenus';
+			}
 		}
 
 		if ( isset( $attributes['layout']['flexWrap'] ) && 'nowrap' === $attributes['layout']['flexWrap'] ) {
@@ -1277,6 +1310,8 @@ function block_core_navigation_set_overlay_image_fetch_priority( string $overlay
  * @return string Submenu markup with the directives injected.
  */
 function block_core_navigation_add_directives_to_submenu( $tags, $block_attributes ) {
+	$has_inline_submenus = block_core_navigation_has_inline_submenus( $block_attributes );
+
 	while ( $tags->next_tag(
 		array(
 			'tag_name'   => 'LI',
@@ -1285,9 +1320,16 @@ function block_core_navigation_add_directives_to_submenu( $tags, $block_attribut
 	) ) {
 		// Add directives to the parent `<li>`.
 		$tags->set_attribute( 'data-wp-interactive', 'core/navigation' );
-		$tags->set_attribute( 'data-wp-context', '{ "submenuOpenedBy": { "click": false, "hover": false, "focus": false }, "type": "submenu", "modal": null, "previousFocus": null }' );
+		// An inline submenu that contains the current page starts open, so
+		// visitors can see where they are and reach its sibling pages.
+		$opened_by_click = $has_inline_submenus && $tags->has_class( 'current-menu-ancestor' ) ? 'true' : 'false';
+		$tags->set_attribute( 'data-wp-context', '{ "submenuOpenedBy": { "click": ' . $opened_by_click . ', "hover": false, "focus": false }, "type": "submenu", "modal": null, "previousFocus": null }' );
 		$tags->set_attribute( 'data-wp-watch', 'callbacks.initMenu' );
-		$tags->set_attribute( 'data-wp-on--focusout', 'actions.handleMenuFocusout' );
+		// Inline submenus stay open until toggled. Closing one when focus moves
+		// would shift the items below it, and a click on the next item could miss.
+		if ( ! $has_inline_submenus ) {
+			$tags->set_attribute( 'data-wp-on--focusout', 'actions.handleMenuFocusout' );
+		}
 		$tags->set_attribute( 'data-wp-on--keydown', 'actions.handleMenuKeydown' );
 
 		// This is a fix for Safari. Without it, Safari doesn't change the active

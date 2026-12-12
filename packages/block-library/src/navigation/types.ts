@@ -248,6 +248,7 @@ export interface NavigationMenuBlockAttributes {
 	rgbBackgroundColor?: string;
 	showSubmenuIcon?: boolean;
 	submenuVisibility?: string;
+	submenuDisplay?: string;
 	overlayMenu?: string;
 	overlay?: string;
 	icon?: string;
