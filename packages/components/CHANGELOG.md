@@ -28,10 +28,16 @@
 -   `Snackbar`: Wrap long words, so a long message such as a filename no longer widens the page ([#87995](https://github.com/WordPress/gutenberg/pull/87995)).
 -   `Autocomplete`: Close the suggestions popover when focus moves outside it, such as with the region navigation shortcut ([#88170](https://github.com/WordPress/gutenberg/pull/88170)).
 -   `GradientPicker`, `CustomGradientPicker`: Keep focus on a control point that the arrow keys move past another control point ([#86780](https://github.com/WordPress/gutenberg/pull/86780)).
+-   `AnglePickerControl`: Improve the indicator contrast on colored backgrounds and in forced colors mode ([#88045](https://github.com/WordPress/gutenberg/pull/88045)).
 
 ### Internal
 
 -   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+-   `ItemGroup`: Mark the deprecated `marquee` selector, which only raises specificity, as intentional for the `selector-no-deprecated` rule in Stylelint 18 ([#87149](https://github.com/WordPress/gutenberg/pull/87149)).
+
+### Documentation
+
+-   Fix links in the `ComboboxControl` and `ConfirmDialog` descriptions and in the contribution guide that did not open in Storybook ([#88314](https://github.com/WordPress/gutenberg/pull/88314)).
 
 ## 45.1.0 (2026-12-02)
 

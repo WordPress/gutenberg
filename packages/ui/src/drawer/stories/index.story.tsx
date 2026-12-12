@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useId, useState } from '@wordpress/element';
 import type { ComponentProps } from 'react';
 import { Stack } from '../../stack';
+import { VisuallyHidden } from '../../visually-hidden';
 import * as Drawer from '../index';
 
 const meta: Meta< typeof Drawer.Root > = {
@@ -54,6 +55,40 @@ export const _Default: Story = {
 				<Drawer.Content>
 					<Drawer.Description>
 						Browse through the available sections below.
+					</Drawer.Description>
+				</Drawer.Content>
+				<Drawer.Footer>
+					<Drawer.Action>Done</Drawer.Action>
+				</Drawer.Footer>
+			</Drawer.Popup>,
+		],
+	},
+};
+
+/**
+ * A drawer with a visually hidden title. The title stays in the DOM and
+ * still labels the drawer through `aria-labelledby`, but sighted users do
+ * not see it.
+ *
+ * Render `VisuallyHidden` with `<Drawer.Title />` as its `render` prop, so
+ * that `Drawer.Title` keeps its `<h2>` element.
+ */
+export const WithVisuallyHiddenTitle: Story = {
+	args: {
+		children: [
+			<Drawer.Trigger key="trigger">Open Drawer</Drawer.Trigger>,
+			<Drawer.Popup key="popup">
+				<Drawer.Header>
+					<VisuallyHidden render={ <Drawer.Title /> }>
+						Navigation
+					</VisuallyHidden>
+					<Drawer.CloseIconButton />
+				</Drawer.Header>
+				<Drawer.Content>
+					<Drawer.Description>
+						This drawer has a visually hidden title. Inspect the DOM
+						or use a screen reader to check that the heading is
+						present.
 					</Drawer.Description>
 				</Drawer.Content>
 				<Drawer.Footer>
