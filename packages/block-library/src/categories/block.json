@@ -39,6 +39,20 @@
 		"showLabel": {
 			"type": "boolean",
 			"default": true
+		},
+		"ordered": {
+			"type": "boolean",
+			"default": false
+		},
+		"type": {
+			"type": "string",
+			"enum": [
+				"decimal",
+				"upper-alpha",
+				"lower-alpha",
+				"upper-roman",
+				"lower-roman"
+			]
 		}
 	},
 	"usesContext": [ "enhancedPagination" ],

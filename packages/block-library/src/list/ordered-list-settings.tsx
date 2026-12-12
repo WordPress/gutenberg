@@ -10,7 +10,7 @@ import { SelectControl } from '@wordpress/ui';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import type { OrderedListSettingsProps } from './types';
 
-const LIST_STYLE_ITEMS = [
+export const LIST_STYLE_ITEMS = [
 	{
 		label: __( 'Numbers' ),
 		value: 'decimal',
