@@ -40,6 +40,7 @@
 -   `BlockConfiguration`: Allow `getEditWrapperProps` to return `undefined` ([#87654](https://github.com/WordPress/gutenberg/pull/87654)).
 -   `BlockEditProps`: Add optional `toggleSelection` prop ([#87682](https://github.com/WordPress/gutenberg/pull/87682)).
 -   Paste handling: remove Microsoft Word comments and their markers from pasted content ([#86812](https://github.com/WordPress/gutenberg/pull/86812)).
+-   Legacy block attributes are now converted to their block support equivalents in templates and legacy content: text alignment to `style.typography.textAlign`, Button width to `style.dimensions.width`, Button border radius to `style.border.radius`, Buttons and Navigation justification and orientation to the flex layout, and Latest Posts `postLayout` and `columns` to the grid layout ([#86573](https://github.com/WordPress/gutenberg/issues/86573)).
 
 ### Internal
 
