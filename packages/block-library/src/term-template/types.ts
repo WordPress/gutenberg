@@ -44,6 +44,14 @@ export interface TermTemplateBlockContext {
 		 * IDs of the terms to show.
 		 */
 		include?: number[];
+		/**
+		 * Whether to show the terms of the current taxonomy archive.
+		 */
+		inherit?: boolean;
+		/**
+		 * Extra query args added by extenders, passed to the REST API in the editor.
+		 */
+		[ key: string ]: unknown;
 	};
 }
 
