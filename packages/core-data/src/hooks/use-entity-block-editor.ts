@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from '@wordpress/element';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { parse, __unstableSerializeAndClean } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
+import fastDeepEqual from 'fast-deep-equal/es6/index.js';
 import { store as coreStore } from '../';
 import useEntityId from './use-entity-id';
 import { updateFootnotesFromMeta } from '../footnotes';
@@ -14,6 +15,27 @@ import type {
 } from './types';
 
 const EMPTY_ARRAY: Array< Block > = [];
+
+/**
+ * Whether two selections put the caret in the same place, in the same copy.
+ * Fields that don't say where the caret is, such as `initialPosition`, are
+ * left out: writing a selection that differs only in those would make the
+ * next edit's undo level hold a change of the selection alone, which an undo
+ * would then spend without changing anything the user can see.
+ *
+ * @param a A selection.
+ * @param b Another selection.
+ *
+ * @return Whether the caret is in the same place.
+ */
+function isSameCaret( a: unknown, b: unknown ): boolean {
+	const pick = ( selection: unknown ) => {
+		const { selectionStart, selectionEnd, controller } = ( selection ??
+			{} ) as Record< string, unknown >;
+		return { selectionStart, selectionEnd, controller };
+	};
+	return fastDeepEqual( pick( a ), pick( b ) );
+}
 
 /**
  * Hook that returns block content getters and setters for
@@ -62,6 +84,35 @@ export default function useEntityBlockEditor(
 	);
 	const { __unstableCreateUndoLevel, editEntityRecord } =
 		useDispatch( coreStore );
+	const registry = useRegistry();
+
+	// The undo level of an edit records the entity's selection before the
+	// edit as where an undo puts it back. A selection that moved since the
+	// last edit to this entity, such as a click into another block, is set
+	// first without an undo level, so the level records where it really was.
+	const setSelectionBefore = useCallback(
+		( selectionBefore: unknown ) => {
+			if ( ! id || selectionBefore === undefined ) {
+				return;
+			}
+			const current = (
+				registry
+					.select( coreStore )
+					.getEntityRecordEdits( kind, name, id ) as
+					{ selection?: unknown } | undefined
+			 )?.selection;
+			if ( ! isSameCaret( current, selectionBefore ) ) {
+				editEntityRecord(
+					kind,
+					name,
+					id,
+					{ selection: selectionBefore },
+					{ undoIgnore: true }
+				);
+			}
+		},
+		[ registry, kind, name, id, editEntityRecord ]
+	);
 
 	const blocks = useMemo( () => {
 		if ( ! id ) {
@@ -99,7 +150,8 @@ export default function useEntityBlockEditor(
 			if ( noChange ) {
 				return __unstableCreateUndoLevel();
 			}
-			const { selection, ...rest } = options;
+			const { selection, selectionBefore, ...rest } = options;
+			setSelectionBefore( selectionBefore );
 
 			// We create a new function here on every persistent edit
 			// to make sure the edit makes the post dirty and creates
@@ -127,6 +179,7 @@ export default function useEntityBlockEditor(
 			meta,
 			__unstableCreateUndoLevel,
 			editEntityRecord,
+			setSelectionBefore,
 		]
 	);
 
@@ -135,7 +188,8 @@ export default function useEntityBlockEditor(
 			newBlocks: Array< Block >,
 			options: EntityBlockEditorChangeOptions
 		) => {
-			const { selection, ...rest } = options;
+			const { selection, selectionBefore, ...rest } = options;
+			setSelectionBefore( selectionBefore );
 			const edits = {
 				selection,
 				...updateFootnotesFromMeta( newBlocks, meta ),
@@ -146,7 +200,7 @@ export default function useEntityBlockEditor(
 				...rest,
 			} );
 		},
-		[ kind, name, id, meta, editEntityRecord ]
+		[ kind, name, id, meta, editEntityRecord, setSelectionBefore ]
 	);
 
 	return [ blocks, onInput, onChange ];

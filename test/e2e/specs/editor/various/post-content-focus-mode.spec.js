@@ -783,6 +783,309 @@ test.describe( 'Post Content focus mode', () => {
 				await page.evaluate( () => window.__selectionsInNestedInstance )
 			).toEqual( [] );
 		} );
+
+		test( 'undo returns the caret to the instance that was typed in', async ( {
+			admin,
+			editor,
+			page,
+			pageUtils,
+			postContentFocusMode,
+			requestUtils,
+		} ) => {
+			// A saved paragraph, so no undo level can remove it.
+			const { id } = await requestUtils.createPost( {
+				content:
+					'<!-- wp:paragraph --><p>Shared</p><!-- /wp:paragraph -->',
+			} );
+			await admin.editPost( id );
+			await postContentFocusMode.enableShowTemplate();
+			await postContentFocusMode.waitForPostContentVisible();
+
+			// Which instance holds the selection: the Post Content at the
+			// template root, or the one nested inside the template part.
+			const getSelectedInstance = () =>
+				page.evaluate( () => {
+					const {
+						getSelectedBlockClientId,
+						getBlockParents,
+						getBlockName,
+					} = window.wp.data.select( 'core/block-editor' );
+					const selected = getSelectedBlockClientId();
+					if ( ! selected ) {
+						return null;
+					}
+					const parents =
+						getBlockParents( selected ).map( getBlockName );
+					if ( ! parents.includes( 'core/post-content' ) ) {
+						return null;
+					}
+					return parents.includes( 'core/template-part' )
+						? 'nested'
+						: 'root';
+				} );
+			const getInstanceParagraph = ( instance ) =>
+				page.evaluate( ( nested ) => {
+					const {
+						getBlocksByName,
+						getBlockOrder,
+						getBlockParents,
+						getBlockName,
+					} = window.wp.data.select( 'core/block-editor' );
+					const postContent = getBlocksByName(
+						'core/post-content'
+					).find(
+						( clientId ) =>
+							getBlockParents( clientId ).some(
+								( parent ) =>
+									getBlockName( parent ) ===
+									'core/template-part'
+							) === nested
+					);
+					return getBlockOrder( postContent )[ 0 ];
+				}, instance === 'nested' );
+
+			// Type in the instance at the template root.
+			await page.evaluate( () => {
+				window.wp.data
+					.dispatch( 'core/block-editor' )
+					.clearSelectedBlock();
+			} );
+			await editor.canvas
+				.locator(
+					`[data-block="${ await getInstanceParagraph( 'root' ) }"]`
+				)
+				.click();
+			await page.keyboard.press( 'End' );
+			await page.keyboard.type( ' edited' );
+			await expect(
+				editor.canvas.getByText( 'Shared edited' )
+			).toHaveCount( 2 );
+
+			// Move the caret into the nested instance, then undo.
+			await page.evaluate( () => {
+				window.wp.data
+					.dispatch( 'core/block-editor' )
+					.clearSelectedBlock();
+			} );
+			await editor.canvas
+				.locator(
+					`[data-block="${ await getInstanceParagraph( 'nested' ) }"]`
+				)
+				.click();
+			await expect.poll( getSelectedInstance ).toBe( 'nested' );
+
+			await pageUtils.pressKeys( 'primary+z' );
+			await expect(
+				editor.canvas.getByText( 'Shared', { exact: true } )
+			).toHaveCount( 2 );
+
+			// The caret returns to where the undone typing was.
+			await expect.poll( getSelectedInstance ).toBe( 'root' );
+		} );
+
+		// Undo puts the caret where the undone edit started, and redo where
+		// the redone edit ended, in the instance it was made in. The value
+		// between two edits is both where the first ended and where the
+		// second started, and the two edits can be in different instances.
+		for ( const [ secondInstance, description ] of [
+			[ 'root', 'in the same instance' ],
+			[ 'nested', 'in the other instance' ],
+		] ) {
+			test( `redo puts the caret where the redone edit ended when the next edit was ${ description }`, async ( {
+				admin,
+				editor,
+				page,
+				pageUtils,
+				postContentFocusMode,
+				requestUtils,
+			} ) => {
+				// Saved paragraphs, so no undo level can remove them.
+				const { id } = await requestUtils.createPost( {
+					content:
+						'<!-- wp:paragraph --><p>First</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second</p><!-- /wp:paragraph -->',
+				} );
+				await admin.editPost( id );
+				await postContentFocusMode.enableShowTemplate();
+				await postContentFocusMode.waitForPostContentVisible();
+
+				// The paragraph at `index` in one of the two instances.
+				const getParagraph = ( instance, index ) =>
+					page.evaluate(
+						( [ nested, i ] ) => {
+							const {
+								getBlocksByName,
+								getBlockOrder,
+								getBlockParents,
+								getBlockName,
+							} = window.wp.data.select( 'core/block-editor' );
+							const postContent = getBlocksByName(
+								'core/post-content'
+							).find(
+								( clientId ) =>
+									getBlockParents( clientId ).some(
+										( parent ) =>
+											getBlockName( parent ) ===
+											'core/template-part'
+									) === nested
+							);
+							return getBlockOrder( postContent )[ i ];
+						},
+						[ instance === 'nested', index ]
+					);
+				// Where the caret is: its instance, paragraph and offset.
+				const getCaret = () =>
+					page.evaluate( () => {
+						const {
+							getSelectionStart,
+							getBlockParents,
+							getBlockName,
+							getBlockIndex,
+						} = window.wp.data.select( 'core/block-editor' );
+						const { clientId, offset } = getSelectionStart();
+						if ( ! clientId ) {
+							return null;
+						}
+						const parents =
+							getBlockParents( clientId ).map( getBlockName );
+						return {
+							instance: parents.includes( 'core/template-part' )
+								? 'nested'
+								: 'root',
+							index: getBlockIndex( clientId ),
+							offset,
+						};
+					} );
+				const typeAtEnd = async ( instance, index, text ) => {
+					await page.evaluate( () => {
+						window.wp.data
+							.dispatch( 'core/block-editor' )
+							.clearSelectedBlock();
+					} );
+					await editor.canvas
+						.locator(
+							`[data-block="${ await getParagraph(
+								instance,
+								index
+							) }"]`
+						)
+						.click();
+					await page.keyboard.press( 'End' );
+					await page.keyboard.type( text );
+				};
+
+				await typeAtEnd( 'root', 0, ' one' );
+				await expect(
+					editor.canvas.getByText( 'First one' )
+				).toHaveCount( 2 );
+				await typeAtEnd( secondInstance, 1, ' two' );
+				await expect(
+					editor.canvas.getByText( 'Second two' )
+				).toHaveCount( 2 );
+
+				// Each undo puts the caret where its edit started.
+				await pageUtils.pressKeys( 'primary+z' );
+				await expect(
+					editor.canvas.getByText( 'Second', { exact: true } )
+				).toHaveCount( 2 );
+				await expect.poll( getCaret ).toEqual( {
+					instance: secondInstance,
+					index: 1,
+					offset: 6,
+				} );
+				await pageUtils.pressKeys( 'primary+z' );
+				await expect(
+					editor.canvas.getByText( 'First', { exact: true } )
+				).toHaveCount( 2 );
+				await expect
+					.poll( getCaret )
+					.toEqual( { instance: 'root', index: 0, offset: 5 } );
+
+				// A redo puts it where the redone edit ended.
+				await pageUtils.pressKeys( 'primary+shift+z' );
+				await expect(
+					editor.canvas.getByText( 'First one' )
+				).toHaveCount( 2 );
+				await expect
+					.poll( getCaret )
+					.toEqual( { instance: 'root', index: 0, offset: 9 } );
+			} );
+		}
+	} );
+
+	// A block that features another post renders that post's Post Content,
+	// which is an inner block controller of the same type as the current
+	// post's, but of another entity. A caret in it must not stop an undo in
+	// the current post's Post Content from moving the caret back.
+	test.describe( 'post content of another post', () => {
+		let otherPostId;
+
+		test.beforeAll( async ( { requestUtils } ) => {
+			await requestUtils.activateTheme( 'emptytheme' );
+			await requestUtils.activatePlugin( 'gutenberg-test-block-context' );
+			( { id: otherPostId } = await requestUtils.createPost( {
+				title: 'Other post',
+				status: 'publish',
+				content:
+					'<!-- wp:paragraph --><p>Other post content</p><!-- /wp:paragraph -->',
+			} ) );
+			await requestUtils.createTemplate( 'wp_template', {
+				slug: 'singular',
+				title: 'Singular',
+				content: [
+					'<!-- wp:template-part {"slug":"header","tagName":"header","theme":"emptytheme"} /-->',
+					'<!-- wp:post-content {"layout":{"inherit":true}} /-->',
+					`<!-- wp:gutenberg/test-post-context-provider {"postId":${ otherPostId },"postType":"post"} -->`,
+					'<!-- wp:post-content {"layout":{"inherit":true}} /-->',
+					'<!-- /wp:gutenberg/test-post-context-provider -->',
+				].join( '\n' ),
+			} );
+		} );
+
+		test.afterAll( async ( { requestUtils } ) => {
+			await requestUtils.deleteAllTemplates( 'wp_template' );
+			await requestUtils.deleteAllTemplates( 'wp_template_part' );
+			await requestUtils.deleteAllPosts();
+			await requestUtils.deactivatePlugin(
+				'gutenberg-test-block-context'
+			);
+		} );
+
+		test( 'undo moves the caret back into Post Content from the Post Content of another post', async ( {
+			admin,
+			editor,
+			page,
+			pageUtils,
+			postContentFocusMode,
+			requestUtils,
+		} ) => {
+			// A saved paragraph, so no undo level can remove it.
+			const { id } = await requestUtils.createPost( {
+				content:
+					'<!-- wp:paragraph --><p>Initial content</p><!-- /wp:paragraph -->',
+			} );
+			await admin.editPost( id );
+			await postContentFocusMode.enableShowTemplate();
+
+			const edited = editor.canvas.getByText( 'Initial content' );
+			await edited.click();
+			await page.keyboard.press( 'End' );
+			await postContentFocusMode.waitForPostContentVisible();
+			await page.keyboard.type( '-a' );
+			await expect( edited ).toHaveText( 'Initial content-a' );
+
+			// Move the caret into the other post's content.
+			await editor.canvas.getByText( 'Other post content' ).click();
+			await expect
+				.poll( () => postContentFocusMode.getSelectedBlockContent() )
+				.toBe( 'Other post content' );
+
+			await pageUtils.pressKeys( 'primary+z' );
+			await expect( edited ).toHaveText( 'Initial content' );
+
+			expect( await postContentFocusMode.getSelectedBlockContent() ).toBe(
+				'Initial content'
+			);
+		} );
 	} );
 
 	test( 'preserves post URL when editing a template part in focus mode and reloading', async ( {
@@ -933,10 +1236,26 @@ class PostContentFocusMode {
 	}
 
 	/**
-	 * Waits until the canvas counts every Post Content as visible, which it
-	 * reports a moment after rendering. Until then, a Post Content is neither
-	 * selected nor visible, so it reads the post asynchronously. When typing
-	 * is quickly undone, it then misses both edits: its blocks keep the typing
+	 * Returns the text content of the selected block.
+	 *
+	 * @return {Promise<string|null>} The selected block's content, or null.
+	 */
+	async getSelectedBlockContent() {
+		return await this.page.evaluate( () => {
+			const { getSelectedBlockClientId, getBlockAttributes } =
+				window.wp.data.select( 'core/block-editor' );
+			const clientId = getSelectedBlockClientId();
+			return clientId
+				? ( getBlockAttributes( clientId ).content?.toString() ?? null )
+				: null;
+		} );
+	}
+
+	/**
+	 * Waits until the canvas counts every Post Content as visible, which it reports
+	 * a moment after rendering. Until then, Post Content is neither selected
+	 * nor visible, so it reads the post asynchronously. When typing is
+	 * quickly undone, it then misses both edits: its blocks keep the typing
 	 * while the post no longer has it.
 	 */
 	async waitForPostContentVisible() {
