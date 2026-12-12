@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Widget header: attributes with `relevance: 'medium'` always sit in the header dropdown, joined by the `'high'` ones while those do not fit inline. The settings trigger shows only when some attribute is neither ([#88413](https://github.com/WordPress/gutenberg/pull/88413)).
 -   The widget toolbar and the widget tile in edit mode use the `--wpds-shadow-outer-xs` design token, so their shadow follows the background of the surrounding `ThemeProvider` ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
 
 ### Bug Fixes

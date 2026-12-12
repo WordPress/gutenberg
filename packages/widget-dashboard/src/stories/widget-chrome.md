@@ -15,7 +15,7 @@ The chrome reads the widget type and materializes each field in one of three are
 
 ![One widget type materialized as a tile of three areas: the header takes the identity, the high-relevance attributes, and the low-relevance actions; the content takes the render module fed with the attribute values; the footer takes the promoted actions.](./assets/tile-anatomy.svg)
 
-The header takes the identity (`icon`, `title`, `help`), the high-relevance `attributes` inline plus the settings trigger for the full schema, and the low-relevance `actions` in the More menu. The content belongs to the render module, fed the attribute values. The footer takes the promoted `actions`. Both surfaces also take the actions the mounted instance declares through `useWidgetActions`.
+The header takes the identity (`icon`, `title`, `help`), the high-relevance `attributes` inline, the medium-relevance ones in a dropdown, plus the settings trigger for the full schema, and the low-relevance `actions` in the More menu. The content belongs to the render module, fed the attribute values. The footer takes the promoted `actions`. Both surfaces also take the actions the mounted instance declares through `useWidgetActions`.
 
 Wherever a link action lands, one rule applies: a target the host recognizes as one of its own routes mounts the host router's link and navigates client-side; every other link, and any `download` or `openInNewTab`, keeps the plain anchor.
 
@@ -38,7 +38,7 @@ The header is a single row of three sections.
 The sections are semantic. A control belongs to a section by its nature, not by how it renders.
 
 -   **Identity.** The widget's icon, title, and help. It names the tile, and its title truncates rather than wrapping when the row runs short.
--   **Attributes.** The widget's high-relevance attributes: quick in-place editing or a dropdown button when there isn't enough space.
+-   **Attributes.** The widget's high-relevance attributes: quick in-place editing or a dropdown button when there isn't enough space. Medium-relevance attributes always sit in that dropdown.
 -   **More.** The widget's low-relevance actions, gathered in a menu on the trailing edge.
 
 ### Fitting the row
