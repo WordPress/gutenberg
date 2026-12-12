@@ -33,6 +33,7 @@
 -   Post Title: Show the title as a link in the editor when "Make title a link" is on and there is no post to show, such as in the template editor, so link colors and hover styles match the front end ([#88296](https://github.com/WordPress/gutenberg/pull/88296)).
 -   List, Pullquote: Keep the HTML anchor of the first block when transforming Paragraph or Heading blocks into a List, or Paragraph blocks into a Pullquote ([#87842](https://github.com/WordPress/gutenberg/pull/87842)).
 -   Tabs: Apply the block's italic font style to the tab labels, not only to the panel content ([#87804](https://github.com/WordPress/gutenberg/pull/87804)).
+-   Embed: Fix image embed alignment behavior to match with image block ([#87882](https://github.com/WordPress/gutenberg/pull/87882)).
 -   Tabs: Give each copy of an anchored Tabs block rendered more than once on a page, such as a synced pattern used twice, its own tab and panel IDs, so the second copy shows its panels ([#86376](https://github.com/WordPress/gutenberg/pull/86376)).
 -   Image: In right-to-left languages with classic themes, keep the editor margin of left- and right-aligned images on the side facing the text, matching the front end ([#87965](https://github.com/WordPress/gutenberg/pull/87965)).
 -   Cover: Apply the duotone filter to a background image wrapped in a `picture` element, as image optimization plugins do ([#86067](https://github.com/WordPress/gutenberg/pull/86067)).

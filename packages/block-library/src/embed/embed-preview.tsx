@@ -4,7 +4,7 @@ import { Placeholder, SandBox } from '@wordpress/components';
 import { BlockIcon } from '@wordpress/block-editor';
 import { useState } from '@wordpress/element';
 import { getAuthority } from '@wordpress/url';
-import { getPhotoHtml } from './util';
+import { getPhotoPreview } from './util';
 import WpEmbedPreview from './wp-embed-preview';
 import type { EmbedPreviewProps } from './types';
 
@@ -36,9 +36,7 @@ export default function EmbedPreview( {
 		setInteractive( true );
 	};
 
-	const { scripts } = preview;
-
-	const html = 'photo' === type ? getPhotoHtml( preview ) : preview.html;
+	const { html, scripts } = preview;
 	// The preview renders for a submitted URL. Without one, or without an
 	// authority, the message reads "undefined", as it did before.
 	const embedSourceUrl = getAuthority( url as string ) as string;
@@ -62,19 +60,25 @@ export default function EmbedPreview( {
 			<WpEmbedPreview html={ html } />
 		) : (
 			<div className="wp-block-embed__wrapper">
-				<SandBox
-					allowSameOrigin
-					html={ html }
-					scripts={ scripts }
-					title={ iframeTitle }
-					type={ sandboxClassnames }
-					onFocus={ hideOverlay }
-				/>
-				{ ! interactive && (
-					<div
-						className="block-library-embed__interactive-overlay"
-						onMouseUp={ hideOverlay }
-					/>
+				{ 'photo' === type ? (
+					getPhotoPreview( preview )
+				) : (
+					<>
+						<SandBox
+							allowSameOrigin
+							html={ html }
+							scripts={ scripts }
+							title={ iframeTitle }
+							type={ sandboxClassnames }
+							onFocus={ hideOverlay }
+						/>
+						{ ! interactive && (
+							<div
+								className="block-library-embed__interactive-overlay"
+								onMouseUp={ hideOverlay }
+							/>
+						) }
+					</>
 				) }
 			</div>
 		);

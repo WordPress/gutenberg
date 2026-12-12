@@ -39,7 +39,11 @@ export interface EmbedPreviewData {
 	provider_name?: string;
 	scripts?: string[];
 	url?: string;
+	width?: number | string;
+	height?: number | string;
 	thumbnail_url?: string;
+	thumbnail_width?: number | string;
+	thumbnail_height?: number | string;
 	title?: string;
 }
 

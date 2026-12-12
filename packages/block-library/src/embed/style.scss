@@ -48,6 +48,43 @@
 	iframe {
 		max-width: 100%;
 	}
+
+	// Center content narrower than the embed.
+	&.aligncenter {
+		text-align: center;
+	}
+}
+
+// Size and align photo embeds like images.
+.wp-block-embed.is-type-photo {
+	img {
+		height: auto;
+		max-width: 100%;
+		vertical-align: bottom;
+	}
+
+	&.alignleft,
+	&.alignright,
+	&.aligncenter {
+		display: table;
+		// Fit the photo, not the width other floated embeds get.
+		width: auto;
+		max-width: none;
+
+		.wp-block-embed__wrapper {
+			min-width: 0;
+		}
+
+		> figcaption {
+			display: table-caption;
+			caption-side: bottom;
+		}
+	}
+
+	&.alignwide img,
+	&.alignfull img {
+		width: 100%;
+	}
 }
 
 .wp-block-embed__wrapper {
