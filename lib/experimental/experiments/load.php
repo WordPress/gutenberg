@@ -37,8 +37,8 @@ function gutenberg_initialize_experiments_settings() {
 			'items' => array(
 				array(
 					'id'          => 'gutenberg-media-editor',
-					'label'       => __( 'Media Editor (Route)', 'gutenberg' ),
-					'description' => __( 'Replaces the core Edit Media screen with a dedicated route-based media editor for editing media items (metadata and content).', 'gutenberg' ),
+					'label'       => __( 'Media Editor', 'gutenberg' ),
+					'description' => __( 'Replaces the core Edit Media screen with a dedicated media editor for editing media items (metadata and content), and opens it as a modal over the Media Library grid.', 'gutenberg' ),
 				),
 				array(
 					'id'          => 'gutenberg-dataviews-media-modal',
