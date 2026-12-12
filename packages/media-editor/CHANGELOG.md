@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Apply crop, rotate and flip edits in the browser with client-side media processing when it is available, uploading the result through the upload queue so an UltraHDR gain map survives the edit, and fall back to the REST `media/<id>/edit` endpoint otherwise. An original the attachment record shows to be past the client memory budget goes straight to the server without being downloaded ([#82362](https://github.com/WordPress/gutenberg/pull/82362)).
 -   `MediaEditor.MoreMenu`: Add `aria-haspopup="dialog"` to the menu items of actions that open a modal (`RenderModal`) ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
 
 ## 0.24.0 (2026-12-02)

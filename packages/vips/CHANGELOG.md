@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `editImage`, which applies the REST `media/<id>/edit` endpoint's flip, rotate and crop modifiers to an image. Any pending EXIF orientation is applied first, and an UltraHDR gain map is transformed in step with the base image instead of being dropped. The EXIF thumbnail, which would still show the unedited image, is removed ([#82362](https://github.com/WordPress/gutenberg/pull/82362)).
+
 ### Bug Fixes
 
 -   Update `wasm-vips` to 0.0.20, which fixes excessive memory growth in its allocator when processing many images ([#87936](https://github.com/WordPress/gutenberg/pull/87936)).
