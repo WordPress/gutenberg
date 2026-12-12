@@ -1,8 +1,16 @@
 export interface ManifestComponent {
 	id: string;
 	name: string;
-	path: string;
+	/**
+	 * The story file path. Missing from the entry Storybook creates for an MDX
+	 * document attached to a story file that is not in the manifest itself.
+	 */
+	path?: string;
 	description?: string;
+	/**
+	 * MDX documents attached to the story file, keyed by docs ID.
+	 */
+	docs?: Record< string, ManifestDoc >;
 	stories?: Array< {
 		name: string;
 		snippet?: string;
@@ -49,6 +57,23 @@ export interface ComponentDetail {
 		snippet?: string;
 		description?: string;
 	} >;
+	migrationGuides: MigrationGuide[];
+}
+
+export interface MigrationGuide {
+	/**
+	 * The Storybook docs ID, e.g. `components-checkboxcontrol--migration-guide`.
+	 */
+	id: string;
+	/**
+	 * The guide's markdown, starting at its `#` heading.
+	 */
+	content: string;
+	/**
+	 * Storybook component IDs of the components the guide migrates to, e.g.
+	 * `design-system-components-form-checkboxcontrol`.
+	 */
+	targetIds: string[];
 }
 
 export interface ManifestDoc {
