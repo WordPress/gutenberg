@@ -475,8 +475,6 @@ export default function BackgroundImagePanel( {
 						onChange={ onChange }
 						settings={ settings }
 						inheritedValue={ inheritedValue }
-						// @ts-expect-error BackgroundImageControl takes no default controls.
-						defaultControls={ defaultControls }
 						defaultValues={ defaultValues }
 					/>
 				</ToolsPanelItem>
