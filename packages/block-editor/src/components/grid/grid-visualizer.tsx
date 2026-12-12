@@ -37,6 +37,7 @@ import {
 } from './get-grid-drop-target';
 import { getAlignmentGuides } from './get-alignment-guides';
 import type { AlignmentGuide } from './get-alignment-guides';
+import type { GridBlockStyle, GridStyleLayout } from './mobile-stacking';
 import { getInsertedChildLayoutStyle } from './get-inserted-child-layout-style';
 import { getMinimumInsertionRect } from './get-minimum-insertion-rect';
 import {
@@ -49,8 +50,8 @@ import { store as blockEditorStore } from '../../store';
 import { useGetNumberOfBlocksBeforeCell } from './use-get-number-of-blocks-before-cell';
 import ButtonBlockAppender from '../button-block-appender';
 import { unlock } from '../../lock-unlock';
-import type { BlockStyle } from '../../hooks/types';
-import type { Layout } from '../../layouts/types';
+import { hasViewportBlockStyleState } from '../../hooks/block-style-state';
+import { useUpdateGridChildLayout } from './use-update-grid-child-layout';
 import type {
 	AutoGridVisualizerProps,
 	GridDropPreview,
@@ -304,33 +305,59 @@ function ManualGridVisualizer( {
 		setDropPreview
 	);
 
-	const gridItemStyles = useSelect(
+	const placements = useSelect(
 		( select ) => {
 			// Only the inserters need to know which cells are occupied.
 			if ( isDragging ) {
 				return null;
 			}
-			const { getBlockOrder, getBlockStyles } = unlock(
-				select( blockEditorStore )
-			);
-			const blockOrder = getBlockOrder( gridClientId );
-			return getBlockStyles( blockOrder );
+			const {
+				getBlockOrder,
+				getBlockStyles,
+				getSelectedBlockStyleState,
+				getStackedGridLayouts,
+			} = unlock( select( blockEditorStore ) );
+			return {
+				gridItemStyles: getBlockStyles( getBlockOrder( gridClientId ) ),
+				// The viewport is the same for every block.
+				viewport: getSelectedBlockStyleState( gridClientId )?.viewport,
+				stackedLayouts: getStackedGridLayouts( gridClientId ),
+			};
 		},
 		[ gridClientId, isDragging ]
 	);
 	const occupiedRects = useMemo( () => {
-		if ( ! gridItemStyles ) {
+		if ( ! placements ) {
 			return null;
 		}
+		const { gridItemStyles, viewport, stackedLayouts } = placements;
+		// Use the placement shown in the selected viewport: the stack when
+		// the grid is stacked on mobile, otherwise any viewport overrides.
+		let layouts: GridStyleLayout[];
+		if ( stackedLayouts ) {
+			layouts = Object.values( stackedLayouts.children );
+		} else {
+			// The style attribute, and the viewport states in it, are objects
+			// when set.
+			const styles = Object.values( gridItemStyles ) as Array<
+				GridBlockStyle | undefined
+			>;
+			layouts = styles.map( ( style ) => ( {
+				...style?.layout,
+				...( hasViewportBlockStyleState( { viewport } )
+					? ( style?.[ viewport ] as GridBlockStyle | undefined )
+							?.layout
+					: undefined ),
+			} ) );
+		}
 		const rects: GridRect[] = [];
-		for ( const style of Object.values( gridItemStyles ) ) {
+		for ( const layout of layouts ) {
 			const {
 				columnStart,
 				rowStart,
 				columnSpan = 1,
 				rowSpan = 1,
-				// The style attribute is an object when set.
-			} = ( style as GridItemAttributes[ 'style' ] )?.layout ?? {};
+			} = layout;
 			if ( ! columnStart || ! rowStart ) {
 				continue;
 			}
@@ -344,7 +371,7 @@ function ManualGridVisualizer( {
 			);
 		}
 		return rects;
-	}, [ gridItemStyles ] );
+	}, [ placements ] );
 
 	// The cell controls don't change when only the drop preview moves.
 	const cells = useMemo(
@@ -707,9 +734,10 @@ function useGridVisualizerDropZone(
 		measurements: GridItemMeasurements;
 	} | null >( null );
 	const blockEditorSelectors = useSelect( blockEditorStore );
-	const { getBlockAttributes, getBlockOrder, getSelectedBlockStyleState } =
-		blockEditorSelectors;
-	const { insertBlocks } = useDispatch( blockEditorStore );
+	const { getBlockAttributes, getBlockOrder } = blockEditorSelectors;
+	const { insertBlocks, __unstableMarkNextChangeAsNotPersistent } =
+		useDispatch( blockEditorStore );
+	const updateGridChildLayout = useUpdateGridChildLayout();
 	const getNumberOfBlocksBeforeCell = useGetNumberOfBlocksBeforeCell(
 		gridClientId,
 		gridInfo.numColumns
@@ -871,10 +899,6 @@ function useGridVisualizerDropZone(
 	 * @param landing The cells the first block lands in.
 	 */
 	function insertInserterBlocks( blocks: Block[], landing: GridRect ) {
-		// The grid block exists, with its layout attribute.
-		const gridLayout =
-			( getBlockAttributes( gridClientId ) as { layout?: Layout } | null )
-				?.layout ?? {};
 		const occupiedRects = getBlockOrder( gridClientId ).flatMap(
 			( clientId ) => {
 				const {
@@ -897,11 +921,8 @@ function useGridVisualizerDropZone(
 					: [];
 			}
 		);
-		// The blocks aren't selected yet. Inserting only reads the state's
-		// viewport, which is the same for every block.
-		const selectedState = getSelectedBlockStyleState( gridClientId );
 		let reference: GridRect | null = null;
-		const blocksToInsert = blocks.map( ( block ) => {
+		const rects = blocks.map( () => {
 			const rect: GridRect = reference
 				? getInsertedBlockRect( {
 						placement: 'after',
@@ -917,23 +938,9 @@ function useGridVisualizerDropZone(
 				: landing;
 			occupiedRects.push( rect );
 			reference = rect;
-			const clone = cloneBlock( block );
-			return {
-				...clone,
-				attributes: {
-					...clone.attributes,
-					// Rows are added for blocks below the grid, instead
-					// of moving them into it.
-					style: getInsertedChildLayoutStyle(
-						// Style attributes are not validated against a schema.
-						clone.attributes.style as BlockStyle | undefined,
-						rect,
-						selectedState,
-						{ ...gridLayout, rowCount: undefined }
-					),
-				},
-			};
+			return rect;
 		} );
+		const blocksToInsert = blocks.map( ( block ) => cloneBlock( block ) );
 		insertBlocks(
 			blocksToInsert,
 			getNumberOfBlocksBeforeCell(
@@ -942,6 +949,24 @@ function useGridVisualizerDropZone(
 			),
 			gridClientId
 		);
+		blocksToInsert.forEach( ( block, index ) => {
+			__unstableMarkNextChangeAsNotPersistent();
+			updateGridChildLayout(
+				block.clientId,
+				( style, selectedState, gridAttributes ) =>
+					// The style places the block, so it is set, with the
+					// placement in its layout.
+					getInsertedChildLayoutStyle(
+						style,
+						rects[ index ],
+						selectedState,
+						// Rows are added for blocks below the grid, instead
+						// of moving them into it.
+						{ ...gridAttributes?.layout, rowCount: undefined }
+					) as GridBlockStyle,
+				gridClientId
+			);
+		} );
 	}
 
 	const dropZoneRef = useDropZone( {
@@ -1021,13 +1046,9 @@ function GridVisualizerAppender( {
 	onClose,
 }: GridVisualizerAppenderProps ) {
 	const appenderRef = useRef< HTMLButtonElement >( null );
-	const { getBlockAttributes, getSelectedBlockStyleState } =
-		useSelect( blockEditorStore );
-	const {
-		updateBlockAttributes,
-		moveBlocksToPosition,
-		__unstableMarkNextChangeAsNotPersistent,
-	} = useDispatch( blockEditorStore );
+	const { moveBlocksToPosition, __unstableMarkNextChangeAsNotPersistent } =
+		useDispatch( blockEditorStore );
+	const updateGridChildLayout = useUpdateGridChildLayout();
 
 	const getNumberOfBlocksBeforeCell = useGetNumberOfBlocksBeforeCell(
 		gridClientId,
@@ -1071,26 +1092,19 @@ function GridVisualizerAppender( {
 				// The block was inserted.
 				const insertedBlock = block;
 				function placeBlock( rect: GridRect ) {
-					updateBlockAttributes( insertedBlock.clientId, {
-						style: getInsertedChildLayoutStyle(
-							// The inserted block exists.
-							(
-								getBlockAttributes(
-									insertedBlock.clientId
-								) as GridItemAttributes | null
-							 )?.style,
-							rect,
-							getSelectedBlockStyleState(
-								insertedBlock.clientId
-							),
-							// The grid block exists, with its layout attribute.
-							(
-								getBlockAttributes( gridClientId ) as {
-									layout?: Layout;
-								} | null
-							 )?.layout
-						),
-					} );
+					updateGridChildLayout(
+						insertedBlock.clientId,
+						( style, selectedState, gridAttributes ) =>
+							// The style places the block, so it is set, with
+							// the placement in its layout.
+							getInsertedChildLayoutStyle(
+								style,
+								rect,
+								selectedState,
+								gridAttributes?.layout
+							) as GridBlockStyle,
+						gridClientId
+					);
 					__unstableMarkNextChangeAsNotPersistent();
 					moveBlocksToPosition(
 						[ insertedBlock.clientId ],
