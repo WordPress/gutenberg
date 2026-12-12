@@ -47,6 +47,8 @@ class Render_Block_Navigation_Submenu_Test extends WP_UnitTestCase {
 
 	public function tear_down() {
 		WP_Block_Supports::$block_to_render = $this->original_block_supports;
+		// Block visibility adds its CSS rules to the style engine store.
+		WP_Style_Engine_CSS_Rules_Store_Gutenberg::remove_all_stores();
 		parent::tear_down();
 	}
 
@@ -301,5 +303,83 @@ class Render_Block_Navigation_Submenu_Test extends WP_UnitTestCase {
 			)
 		);
 		$this->assertSame( 'box-shadow:var(--wp--preset--shadow--natural)', $tags->get_attribute( 'style' ) );
+	}
+
+	/**
+	 * Test that Login/out is wrapped in a list item, so the submenu stays a
+	 * valid list, while a Navigation Link keeps its own list item.
+	 *
+	 * @covers ::gutenberg_render_block_core_navigation_submenu
+	 */
+	public function test_should_wrap_loginout_in_a_list_item() {
+		$html = do_blocks(
+			'<!-- wp:navigation-submenu {"label":"Submenu"} -->
+			<!-- wp:navigation-link {"label":"Link","url":"https://example.com"} /-->
+			<!-- wp:loginout /-->
+			<!-- /wp:navigation-submenu -->'
+		);
+
+		$tags = new WP_HTML_Tag_Processor( $html );
+		$tags->next_tag( array( 'class_name' => 'wp-block-navigation__submenu-container' ) );
+
+		$tags->next_tag();
+		$this->assertTrue( $tags->has_class( 'wp-block-navigation-link' ), 'The Navigation Link should not be wrapped in another list item.' );
+
+		$tags->next_tag( 'li' );
+		$this->assertSame( 'wp-block-navigation-item', $tags->get_attribute( 'class' ), 'Login/out should be wrapped in a list item.' );
+
+		$tags->next_tag();
+		$this->assertTrue( $tags->has_class( 'wp-block-loginout' ), 'The list item should contain the Login/out block.' );
+	}
+
+	/**
+	 * Test that blocks added to the `block_core_navigation_listable_blocks`
+	 * filter are wrapped in a list item inside a submenu too.
+	 *
+	 * @covers ::gutenberg_render_block_core_navigation_submenu
+	 */
+	public function test_should_wrap_blocks_added_through_the_listable_blocks_filter() {
+		add_filter(
+			'block_core_navigation_listable_blocks',
+			static function ( $blocks ) {
+				$blocks[] = 'core/paragraph';
+				return $blocks;
+			}
+		);
+
+		$html = do_blocks(
+			'<!-- wp:navigation-submenu {"label":"Submenu"} -->
+			<!-- wp:paragraph --><p>Hello</p><!-- /wp:paragraph -->
+			<!-- /wp:navigation-submenu -->'
+		);
+
+		$tags = new WP_HTML_Tag_Processor( $html );
+		$tags->next_tag( array( 'class_name' => 'wp-block-navigation__submenu-container' ) );
+
+		$tags->next_tag();
+		$this->assertSame( 'wp-block-navigation-item', $tags->get_attribute( 'class' ), 'The paragraph should be wrapped in a list item.' );
+
+		$tags->next_tag();
+		$this->assertSame( 'P', $tags->get_tag(), 'The list item should contain the paragraph.' );
+	}
+
+	/**
+	 * Test that a block hidden on a viewport hides its list item too, so it
+	 * doesn't leave an empty list item in the submenu.
+	 *
+	 * @covers ::gutenberg_render_block_core_navigation_submenu
+	 */
+	public function test_should_add_block_visibility_classes_to_the_list_item() {
+		$html = do_blocks(
+			'<!-- wp:navigation-submenu {"label":"Submenu"} -->
+			<!-- wp:loginout {"metadata":{"blockVisibility":{"viewport":{"mobile":false}}}} /-->
+			<!-- /wp:navigation-submenu -->'
+		);
+
+		$tags = new WP_HTML_Tag_Processor( $html );
+		$tags->next_tag( array( 'class_name' => 'wp-block-navigation__submenu-container' ) );
+
+		$tags->next_tag();
+		$this->assertSame( 'wp-block-navigation-item wp-block-hidden-mobile', $tags->get_attribute( 'class' ), 'The list item should be hidden on mobile, like the block.' );
 	}
 }
