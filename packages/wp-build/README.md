@@ -489,6 +489,26 @@ const Example = () => <img src={ logo } alt="" />;
 
 Because the SVG travels with the JavaScript, it works in bundles and in transpiled packages (`build/`, `build-module/`) without a public path or an extra file to ship. Other image formats are not supported yet.
 
+## Dynamic imports
+
+Each script and script module is built into a single file, without separate chunks. A dynamic `import()` of a file in the same package is bundled into that file, so its code loads with the rest of the package, not on demand:
+
+```js
+// `heavy.js` is bundled into this package's file.
+const { run } = await import( './heavy.js' );
+```
+
+To load code in a script module only when it is needed, move it into its own package with `wpScriptModuleExports` and import it by its script module ID. Dynamic imports of script modules from the `@wordpress` namespace, `wpPlugin.packageNamespace` and `wpPlugin.externalNamespaces` are kept as `import()` calls, and the `.asset.php` file lists them as dynamic module dependencies, so WordPress adds them to the import map without preloading them:
+
+```js
+// Loads the `@my-plugin/heavy` script module the first time this runs.
+const { run } = await import( '@my-plugin/heavy' );
+```
+
+Each package loaded this way is a separate script module, with its own ID and its own registration in the generated PHP. Code shared by more than one of these packages is bundled into each of them, unless it is moved into a script module package too.
+
+The registration code generated for classic scripts does not pass module dependencies to WordPress yet, so this applies to script modules (see [#75196](https://github.com/WordPress/gutenberg/issues/75196)).
+
 ## Output Structure
 
 The built tool generates several files in the `build/` directory, but the primary output is the PHP registration file.
