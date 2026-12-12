@@ -290,7 +290,7 @@ class BlocksManifestPlugin {
 							`--output=${ resolve(
 								process.env.WP_BLOCKS_MANIFEST_OUTPUT
 							) }`,
-					  ]
+						]
 					: [];
 				try {
 					await promisify( execFile )( process.execPath, [
