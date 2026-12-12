@@ -27,6 +27,21 @@ import {
 	terminateVideoConversionWorker,
 } from '../utils/video-conversion';
 import { canvasConvertToJpeg, HeicUnsupportedError } from '../../canvas-utils';
+import { detectClientSideMediaSupportAsync } from '../../feature-detection';
+
+// Mock feature detection so prepareItem's client-side support gate can be
+// driven per test. Defaults to supported, matching a browser where the
+// block editor would have enabled the pipeline. The memory gate stays
+// real: prepareItem's large-image routing depends on it.
+vi.mock( import( '../../feature-detection' ), async ( importOriginal ) => {
+	const actual = await importOriginal();
+	return {
+		...actual,
+		detectClientSideMediaSupportAsync: vi.fn( async () => ( {
+			supported: true,
+		} ) ),
+	};
+} );
 
 // Mock @wordpress/blob
 vi.mock( import( '@wordpress/blob' ), () => ( {
@@ -867,6 +882,127 @@ describe( 'private actions', () => {
 				expect.objectContaining( {
 					code: ErrorCode.IMAGE_TRANSCODING_ERROR,
 					cause,
+				} )
+			);
+		} );
+	} );
+
+	describe( 'prepareItem when client-side processing is unsupported', () => {
+		// Entry points other than the block editor (for example the Media
+		// Library) queue items without running feature detection first,
+		// so prepareItem probes itself. When the probe fails — a CSP
+		// whose `connect-src` blocks `blob:` fetches, say — the item
+		// must fall back to server-side processing.
+		async function runPrepareItem( file: File ) {
+			const item = { id: 'item-id', file, additionalData: {} };
+
+			let dispatchedOperations: unknown[] | undefined;
+			const dispatch = ( action: {
+				type?: string;
+				operations?: unknown[];
+			} ) => {
+				if ( action?.type === 'ADD_OPERATIONS' ) {
+					dispatchedOperations = action.operations;
+				}
+			};
+			dispatch.cancelItem = vi.fn();
+			dispatch.finishOperation = vi.fn();
+
+			const select = {
+				getItem: () => item,
+				getSettings: () => ( {} ),
+			};
+
+			await prepareItem( 'item-id' )( {
+				select,
+				dispatch,
+			} as unknown as ThunkArgs );
+
+			return { operations: dispatchedOperations!, dispatch };
+		}
+
+		beforeEach( () => {
+			vi.mocked( detectClientSideMediaSupportAsync ).mockResolvedValue( {
+				supported: false,
+				reason: 'CSP connect-src blocks blob: fetches.',
+			} );
+		} );
+
+		afterEach( () => {
+			vi.mocked( detectClientSideMediaSupportAsync ).mockResolvedValue( {
+				supported: true,
+			} );
+		} );
+
+		it( 'routes a vips-supported image to server-side processing', async () => {
+			const file = new File( [ 'data' ], 'photo.jpg', {
+				type: 'image/jpeg',
+			} );
+
+			const { operations, dispatch } = await runPrepareItem( file );
+
+			expect( operations ).toEqual( [ OperationType.Upload ] );
+			expect( dispatch.finishOperation ).toHaveBeenCalledWith(
+				'item-id',
+				expect.objectContaining( {
+					additionalData: expect.objectContaining( {
+						generate_sub_sizes: true,
+						convert_format: true,
+					} ),
+				} )
+			);
+		} );
+
+		it( 'does not schedule GIF to video conversion', async () => {
+			const globals = global as Record< string, unknown >;
+			globals.ImageDecoder = function () {};
+			globals.VideoEncoder = function () {};
+			try {
+				const file = new File( [ 'data' ], 'animation.gif', {
+					type: 'image/gif',
+				} );
+
+				const { operations, dispatch } = await runPrepareItem( file );
+
+				expect( operations ).toEqual( [ OperationType.Upload ] );
+				expect( dispatch.finishOperation ).not.toHaveBeenCalledWith(
+					'item-id',
+					expect.objectContaining( {
+						animatedGifFile: expect.anything(),
+					} )
+				);
+			} finally {
+				delete globals.ImageDecoder;
+				delete globals.VideoEncoder;
+			}
+		} );
+
+		it( 'still converts HEIC via canvas without the vips encoder', async () => {
+			const jpegFile = new File( [ 'jpeg' ], 'IMG_1982.jpg', {
+				type: 'image/jpeg',
+			} );
+			vi.mocked( canvasConvertToJpeg ).mockResolvedValue( jpegFile );
+			const file = new File( [ 'data' ], 'IMG_1982.heic', {
+				type: 'image/heic',
+			} );
+
+			const { dispatch } = await runPrepareItem( file );
+
+			// Canvas conversion runs, but with no vips encoder: encoding
+			// through vips is what the blocked CSP would break.
+			expect( canvasConvertToJpeg ).toHaveBeenCalledWith(
+				expect.anything(),
+				expect.anything(),
+				undefined
+			);
+			expect( dispatch.cancelItem ).not.toHaveBeenCalled();
+			expect( dispatch.finishOperation ).toHaveBeenCalledWith(
+				'item-id',
+				expect.objectContaining( {
+					file: jpegFile,
+					additionalData: expect.objectContaining( {
+						generate_sub_sizes: true,
+					} ),
 				} )
 			);
 		} );

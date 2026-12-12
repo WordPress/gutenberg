@@ -19,6 +19,15 @@ function recordRequests( page ) {
 			return;
 		}
 		const urlObject = new URL( request.url() );
+		// Client-side media's CSP probe fetches a `blob:` URL during
+		// editor startup. It is not REST traffic and its UUID path is
+		// not stable, so it carries no signal for these assertions.
+		if (
+			urlObject.protocol !== 'http:' &&
+			urlObject.protocol !== 'https:'
+		) {
+			return;
+		}
 		const restRoute =
 			urlObject.searchParams.get( 'rest_route' ) ??
 			urlObject.pathname.replace( /^\/wp-json/, '' );

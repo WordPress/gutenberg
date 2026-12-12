@@ -1,11 +1,11 @@
 import { useDispatch } from '@wordpress/data';
-import { useEffect, useMemo, useRef } from '@wordpress/element';
+import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { SlotFillProvider } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import {
 	MediaUploadProvider,
 	store as uploadStore,
-	detectClientSideMediaSupport,
+	detectClientSideMediaSupportAsync,
 	isHeicCanvasSupported,
 	isHeicFile,
 } from '@wordpress/upload-media';
@@ -36,17 +36,6 @@ const noop = () => {};
  * Flag to track if we've already logged the fallback message.
  */
 let hasLoggedFallback = false;
-
-/**
- * Cached result of whether client-side media processing should be enabled.
- * This is computed once per session for efficiency and stability.
- */
-let isClientSideMediaEnabledCache: boolean | null = null;
-
-/**
- * Cached result of whether HEIC-only canvas processing should be enabled.
- */
-let isHeicCanvasEnabledCache: boolean | null = null;
 
 /**
  * Refuses a batch of more than one file on behalf of a caller that only takes
@@ -81,46 +70,58 @@ function refuseExtraFiles(
  *
  * Returns true only if:
  * 1. The client-side media processing flag is enabled
- * 2. The browser supports WebAssembly, SharedArrayBuffer, cross-origin isolation, and CSP allows blob workers
+ * 2. The browser supports WebAssembly, SharedArrayBuffer, cross-origin
+ *    isolation, and CSP allows both blob workers (`worker-src`) and fetching
+ *    the inlined WASM binaries from blob URLs (`connect-src`)
  *
- * The result is cached for the session to ensure stability during React renders.
+ * The `connect-src` probe is asynchronous, so this starts disabled and
+ * uploads use the server-side path until detection resolves. That keeps a
+ * restrictive CSP from sending uploads into a WASM load that is guaranteed
+ * to fail.
  *
  * @return Whether client-side media processing should be enabled.
  */
-function shouldEnableClientSideMediaProcessing(): boolean {
-	// Return cached result if available.
-	if ( isClientSideMediaEnabledCache !== null ) {
-		return isClientSideMediaEnabledCache;
-	}
+function useClientSideMediaProcessingEnabled(): boolean {
+	const [ isEnabled, setIsEnabled ] = useState( false );
 
-	// Check if the client-side media processing flag is enabled first.
-	if ( ! window.__clientSideMediaProcessing ) {
-		isClientSideMediaEnabledCache = false;
-		return false;
-	}
-
-	// Safety check in case the import is unavailable.
-	if ( typeof detectClientSideMediaSupport !== 'function' ) {
-		isClientSideMediaEnabledCache = false;
-		return false;
-	}
-
-	const detection = detectClientSideMediaSupport();
-	if ( ! detection || ! detection.supported ) {
-		// Only log once per session to avoid console spam.
-		if ( ! hasLoggedFallback ) {
-			// eslint-disable-next-line no-console
-			console.info(
-				`Client-side media processing unavailable: ${ detection.reason }. Using server-side processing.`
-			);
-			hasLoggedFallback = true;
+	useEffect( () => {
+		if (
+			! window.__clientSideMediaProcessing ||
+			typeof detectClientSideMediaSupportAsync !== 'function'
+		) {
+			return;
 		}
-		isClientSideMediaEnabledCache = false;
-		return false;
-	}
 
-	isClientSideMediaEnabledCache = true;
-	return true;
+		let isCancelled = false;
+		detectClientSideMediaSupportAsync()
+			.then( ( detection ) => {
+				if ( isCancelled ) {
+					return;
+				}
+				if ( ! detection || ! detection.supported ) {
+					// Only log once per session to avoid console spam.
+					if ( ! hasLoggedFallback ) {
+						// eslint-disable-next-line no-console
+						console.info(
+							`Client-side media processing unavailable: ${ detection?.reason }. Using server-side processing.`
+						);
+						hasLoggedFallback = true;
+					}
+					return;
+				}
+				setIsEnabled( true );
+			} )
+			.catch( () => {
+				// Detection failures leave client-side processing disabled,
+				// so uploads keep using the server-side path.
+			} );
+
+		return () => {
+			isCancelled = true;
+		};
+	}, [] );
+
+	return isEnabled;
 }
 
 /**
@@ -131,34 +132,24 @@ function shouldEnableClientSideMediaProcessing(): boolean {
  * 2. The server has set the __clientSideMediaProcessing flag
  * 3. The browser supports createImageBitmap + OffscreenCanvas (e.g. Safari)
  *
+ * @param isClientSideMediaEnabled Whether full client-side processing is enabled.
  * @return Whether HEIC-only canvas processing should be enabled.
  */
-function shouldEnableHeicCanvasProcessing(): boolean {
-	if ( isHeicCanvasEnabledCache !== null ) {
-		return isHeicCanvasEnabledCache;
-	}
-
+function shouldEnableHeicCanvasProcessing(
+	isClientSideMediaEnabled: boolean
+): boolean {
 	// If full client-side processing is enabled, it already handles HEIC.
-	if ( shouldEnableClientSideMediaProcessing() ) {
-		isHeicCanvasEnabledCache = false;
+	if ( isClientSideMediaEnabled ) {
 		return false;
 	}
 
 	if ( ! window.__clientSideMediaProcessing ) {
-		isHeicCanvasEnabledCache = false;
 		return false;
 	}
 
-	if (
-		typeof isHeicCanvasSupported !== 'function' ||
-		! isHeicCanvasSupported()
-	) {
-		isHeicCanvasEnabledCache = false;
-		return false;
-	}
-
-	isHeicCanvasEnabledCache = true;
-	return true;
+	return (
+		typeof isHeicCanvasSupported === 'function' && isHeicCanvasSupported()
+	);
 }
 
 /**
@@ -341,9 +332,10 @@ export const ExperimentalBlockEditorProvider = withRegistryProvider(
 
 		const mediaUploadSettings = useMediaUploadSettings( _settings );
 
-		const isClientSideMediaEnabled =
-			shouldEnableClientSideMediaProcessing();
-		const isHeicCanvasEnabled = shouldEnableHeicCanvasProcessing();
+		const isClientSideMediaEnabled = useClientSideMediaProcessingEnabled();
+		const isHeicCanvasEnabled = shouldEnableHeicCanvasProcessing(
+			isClientSideMediaEnabled
+		);
 		const useUploadMediaPipeline =
 			isClientSideMediaEnabled || isHeicCanvasEnabled;
 

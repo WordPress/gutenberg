@@ -30,7 +30,7 @@ In addition to a supported browser, these APIs must be available:
 -   **WebAssembly** — required for wasm-vips.
 -   **SharedArrayBuffer** — required for WASM threading (implies cross-origin isolation via DIP is active).
 -   **Web Worker** — required for the off-main-thread vips worker.
--   **CSP allows `blob:` workers** — the `worker-src` directive must include `blob:` (see [Content Security Policy requirements](#content-security-policy-csp-requirements)).
+-   **CSP allows `blob:` workers and fetches** — the `worker-src` and `connect-src` directives must include `blob:` (see [Content Security Policy requirements](#content-security-policy-csp-requirements)).
 
 ### Device and network
 
@@ -309,13 +309,13 @@ Client-side media processing requires `SharedArrayBuffer` for WASM threading. Wo
 
 ### Content Security Policy (CSP) requirements
 
-If your site or plugin sets a Content Security Policy, the `worker-src` directive must include `blob:` to allow inline worker creation:
+If your site or plugin sets a Content Security Policy, the `worker-src` directive must include `blob:` to allow inline worker creation, and the `connect-src` directive must include `blob:` so the worker can fetch the inlined WASM binaries from `blob:` URLs:
 
 ```
-Content-Security-Policy: worker-src 'self' blob:;
+Content-Security-Policy: worker-src 'self' blob:; connect-src 'self' blob:;
 ```
 
-Without this, the WASM processing worker cannot be created and client-side processing will fall back to server-side.
+Without `worker-src blob:`, the WASM processing worker cannot be created. Without `connect-src blob:`, the worker is created but the WASM load is blocked. In both cases client-side processing falls back to server-side processing.
 
 ### Checking isolation status
 
@@ -368,6 +368,7 @@ The endpoint checks that the uploaded file's dimensions are appropriate for the 
 | Client-side processing not activating | Browser lacks Document-Isolation-Policy support | Client-side processing requires Chrome/Edge 137+. Check `window.crossOriginIsolated` in the browser console. |
 | Client-side processing not activating on Chrome 137+ | `Document-Isolation-Policy` header not sent | Verify you're editing a post or page (the header is skipped on admin pages with an `action` other than `edit`). Some third-party page builders may suppress the header. |
 | CSP blocks worker creation | `worker-src` directive too restrictive | Add `blob:` to the `worker-src` CSP directive: `worker-src 'self' blob:` |
+| Every upload fails with "image transcoding error" / "may be corrupted" | `connect-src` directive does not include `blob:`, so the worker cannot fetch the WASM binaries | Check the browser console for `connect-src` violations, then add `blob:` to the `connect-src` CSP directive: `connect-src 'self' blob:` |
 | Processing falls back on capable browser | Feature disabled server-side | Check that `wp_client_side_media_processing_enabled` filter is not returning `false`. |
 | Large images cause browser to slow down | Insufficient device memory | Devices with ≤ 2 GB RAM are automatically excluded. Consider reducing the big image size threshold for your site. |
 | Feature disabled on a low-spec laptop | Below 2 CPU cores or 2 GB RAM | These thresholds protect underpowered devices from out-of-memory crashes and are not configurable. Affected devices fall back to server-side processing. |
