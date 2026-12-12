@@ -1,16 +1,19 @@
 import clsx from 'clsx';
-import type { Dispatch, ForwardedRef, SetStateAction } from 'react';
+import type { ForwardedRef } from 'react';
 import {
 	useState,
 	useEffect,
 	forwardRef,
 	useMemo,
-	useContext,
 	useRef,
 	createPortal,
 } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { __experimentalUseDropZone as useDropZone } from '@wordpress/compose';
+import type { CurriedSelectorsOf } from '@wordpress/data';
+import {
+	__experimentalUseDropZone as useDropZone,
+	useMergeRefs,
+} from '@wordpress/compose';
 import { useBlockElement } from '../block-list/use-block-props/use-block-refs';
 import BlockPopoverCover from '../block-popover/cover';
 import {
@@ -18,35 +21,20 @@ import {
 	GridRect,
 	getGridInfo,
 	getGridItemRect,
-	getGridTracks,
-	getClosestTrack,
+	getGridItemMeasurements,
 } from './utils';
+import { useManualGridDropTarget } from './use-manual-grid-drop-target';
+import type { ManualGridDrop } from './use-manual-grid-drop-target';
 import { store as blockEditorStore } from '../../store';
 import { useGetNumberOfBlocksBeforeCell } from './use-get-number-of-blocks-before-cell';
-import { useManualGridDrop } from './use-manual-grid-drop';
 import ButtonBlockAppender from '../button-block-appender';
 import { unlock } from '../../lock-unlock';
-import { BlockRefs } from '../provider/block-refs-provider';
-import { blockDragOffsets } from '../block-draggable/drag-offset';
-import {
-	getManualGridDropRects,
-	getManualGridDropSpans,
-	getManualGridDropTrackSizes,
-} from './manual-grid-drop';
-import type { GridDropSpans, GridDropTrackSizes } from './manual-grid-drop';
-import {
-	DEFAULT_BLOCK_STYLE_STATE,
-	getStyleForState,
-} from '../../hooks/block-style-state';
-import { isPlainObject } from '../../utils/object';
-import { getLayoutFrame, getLayoutRect, toLayoutPoint } from '../../utils/dom';
 import type {
 	AutoGridVisualizerProps,
-	GridDropBlock,
-	GridDropPlacement,
+	GridDropPreview,
 	GridInfo,
 	GridItemAttributes,
-	GridTrack,
+	GridItemMeasurements,
 	GridVisualizerCellProps,
 	GridVisualizerCellPosition,
 	GridVisualizerGridProps,
@@ -115,6 +103,17 @@ const GridVisualizerGrid = forwardRef(
 			( select ) => select( blockEditorStore ).isDraggingBlocks(),
 			[]
 		);
+		// The drop zone only takes the drags it can place, so that others fall
+		// through to the block flow.
+		const isDroppingAllowed = useSelect(
+			( select ) =>
+				isDragging &&
+				!! getBlockToPlaceInGrid(
+					select( blockEditorStore ),
+					gridClientId
+				),
+			[ isDragging, gridClientId ]
+		);
 
 		// Get the element for the child grid block so we can
 		// compute its position and hide overlapping visualizer cells.
@@ -167,7 +166,7 @@ const GridVisualizerGrid = forwardRef(
 			<BlockPopoverCover
 				{ ...( isManualGrid && { anchor } ) }
 				className={ clsx( 'block-editor-grid-visualizer', {
-					'is-dropping-allowed': isDragging,
+					'is-dropping-allowed': isDroppingAllowed,
 					'is-manual-grid': isManualGrid,
 				} ) }
 				clientId={ gridClientId }
@@ -232,15 +231,15 @@ function ManualGridVisualizer( {
 	childGridRect,
 	isDragging,
 }: ManualGridVisualizerProps ) {
-	const [ highlightedItems, setHighlightedItems ] = useState<
-		GridDropPlacement[] | null
-	>( null );
+	const [ dropPreview, setDropPreview ] = useState< GridDropPreview | null >(
+		null
+	);
 	const dropZoneRef = useGridVisualizerDropZone(
 		gridClientId,
 		gridElement,
 		gridInfo,
 		isDragging,
-		setHighlightedItems
+		setDropPreview
 	);
 
 	const gridItemStyles = useSelect(
@@ -335,21 +334,25 @@ function ManualGridVisualizer( {
 				ref={ dropZoneRef }
 			/>
 			{ isDragging &&
-				highlightedItems &&
+				dropPreview &&
 				createPortal(
 					<div
 						className="block-editor-grid-visualizer__drop-preview-container"
 						aria-hidden="true"
 						style={ { ...gridInfo.style, inset: 0 } }
 					>
-						{ highlightedItems.map( ( { clientId, rect } ) => (
+						{ dropPreview.items.map( ( { clientId, rect } ) => (
 							<div
 								key={ clientId }
 								className="block-editor-grid-visualizer__drop-preview"
-								style={ {
-									gridColumn: `${ rect.columnStart } / span ${ rect.columnSpan }`,
-									gridRow: `${ rect.rowStart } / span ${ rect.rowSpan }`,
-								} }
+								style={ getGridAreaStyle( rect ) }
+							/>
+						) ) }
+						{ dropPreview.overlaps.map( ( rect, index ) => (
+							<div
+								key={ `overlap-${ index }` }
+								className="block-editor-grid-visualizer__drop-overlap"
+								style={ getGridAreaStyle( rect ) }
 							/>
 						) ) }
 					</div>,
@@ -380,285 +383,213 @@ function GridVisualizerCell( {
 	);
 }
 
+function getGridAreaStyle( rect: GridRect ) {
+	return {
+		gridColumn: `${ rect.columnStart } / span ${ rect.columnSpan }`,
+		gridRow: `${ rect.rowStart } / span ${ rect.rowSpan }`,
+	};
+}
+
+/**
+ * Gets the first of the blocks being dragged, if they can be placed in the
+ * grid's cells.
+ *
+ * Blocks that can't be moved into the grid leave the grid's drop zone inert,
+ * so they fall through to the block flow's drop zones.
+ *
+ * @param selectors    Block editor store selectors.
+ * @param gridClientId Client ID of the grid block.
+ *
+ * @return The client ID of the first dragged block, or null.
+ */
+function getBlockToPlaceInGrid(
+	selectors: CurriedSelectorsOf< typeof blockEditorStore >,
+	gridClientId: string
+): string | null {
+	const {
+		getDraggedBlockClientIds,
+		getBlockParents,
+		getBlockRootClientId,
+		canMoveBlocks,
+		canRemoveBlocks,
+		canInsertBlocks,
+	} = selectors;
+	const clientIds = getDraggedBlockClientIds();
+	const [ clientId ] = clientIds;
+	if ( ! clientId ) {
+		return null;
+	}
+	// A grid can't be dropped into itself or into a grid inside it.
+	const targetParents = [ gridClientId, ...getBlockParents( gridClientId ) ];
+	if ( clientIds.some( ( id ) => targetParents.includes( id ) ) ) {
+		return null;
+	}
+	// The same checks as the drop itself, so that the drop zone only takes
+	// drags it can place.
+	if (
+		! canMoveBlocks( clientIds ) ||
+		! canInsertBlocks( clientIds, gridClientId )
+	) {
+		return null;
+	}
+	const sourceRootClientId = getBlockRootClientId( clientId );
+	if (
+		clientIds.some(
+			( id ) => getBlockRootClientId( id ) !== sourceRootClientId
+		) ||
+		( sourceRootClientId !== gridClientId &&
+			! canRemoveBlocks( clientIds ) )
+	) {
+		return null;
+	}
+	return clientId;
+}
+
+/**
+ * Gets the cells where dropped blocks would cover other blocks in the grid.
+ *
+ * @param drop         Where the dragged blocks would land.
+ * @param measurements The grid's blocks, measured in the canvas.
+ * @return The cells both a landing block and another block take up.
+ */
+function getDropOverlaps(
+	drop: ManualGridDrop,
+	measurements: GridItemMeasurements
+): GridRect[] {
+	const draggedClientIds = new Set(
+		drop.items.map( ( { clientId } ) => clientId )
+	);
+	return measurements.siblings
+		.filter( ( { clientId } ) => ! draggedClientIds.has( clientId ) )
+		.flatMap( ( sibling ) =>
+			drop.items
+				.filter( ( { rect } ) => sibling.rect.intersectsRect( rect ) )
+				.map(
+					( { rect } ) =>
+						new GridRect( {
+							columnStart: Math.max(
+								sibling.rect.columnStart,
+								rect.columnStart
+							),
+							columnEnd: Math.min(
+								sibling.rect.columnEnd,
+								rect.columnEnd
+							),
+							rowStart: Math.max(
+								sibling.rect.rowStart,
+								rect.rowStart
+							),
+							rowEnd: Math.min(
+								sibling.rect.rowEnd,
+								rect.rowEnd
+							),
+						} )
+				)
+		);
+}
+
+/**
+ * A drop zone covering the whole grid. While blocks are dragged over it, it
+ * previews the cells they would land in and the cells where they would cover
+ * other blocks.
+ *
+ * @param gridClientId   Client ID of the grid block.
+ * @param gridElement    The grid element in the canvas.
+ * @param gridInfo       Grid info, from `getGridInfo`.
+ * @param isDragging     Whether blocks are being dragged.
+ * @param setDropPreview Called with the drop preview, or null.
+ * @return Ref for the drop zone element.
+ */
 function useGridVisualizerDropZone(
 	gridClientId: string,
 	gridElement: Element,
 	gridInfo: GridInfo,
 	isDragging: boolean,
-	setHighlightedItems: Dispatch<
-		SetStateAction< GridDropPlacement[] | null >
-	>
+	setDropPreview: ( preview: GridDropPreview | null ) => void
 ) {
-	const { refsMap } = useContext( BlockRefs );
-	const tracksRef = useRef< {
+	const dropZoneElementRef = useRef< HTMLDivElement >( null );
+	const lastDropRef = useRef< ManualGridDrop | null >( null );
+	// The grid's blocks, measured when the drag reaches it. Blocks don't move
+	// until the drop, so they are measured again only when the grid resizes.
+	const measurementsRef = useRef< {
+		srcClientId: string;
 		gridInfo: GridInfo;
-		columns: GridTrack[];
-		rows: GridTrack[];
-		isRightToLeft: boolean;
+		measurements: GridItemMeasurements;
 	} | null >( null );
-	const {
-		getBlockAttributes,
-		getBlockRootClientId,
-		canInsertBlocks,
-		canMoveBlocks,
-		canRemoveBlocks,
-		getBlockParents,
-		getDraggedBlockClientIds,
-		getSelectedBlockStyleState,
-	} = unlock( useSelect( blockEditorStore ) );
-	const dropCacheRef = useRef< {
-		clientIds: string[];
-		gridElement: Element;
-		gridInfo: GridInfo;
-		trackSizes?: GridDropTrackSizes | null;
-		blocks: Map<
-			string,
-			GridDropBlock & {
-				layout: Record< string, unknown >;
-				spans: GridDropSpans;
-			}
-		>;
-		preview?: {
-			items: ( GridDropBlock & GridDropPlacement )[];
-			sourceRootClientId: string | null;
-			preserveRelativePositions: boolean;
-			column: number;
-			row: number;
-		};
-	} | null >( null );
-	const commitDrop = useManualGridDrop( gridClientId, gridInfo.numColumns );
+	const { getDrop, clearDrop, commitDrop } = useManualGridDropTarget(
+		gridClientId,
+		gridElement,
+		gridInfo,
+		isDragging
+	);
 	useEffect( () => {
 		if ( ! isDragging ) {
-			dropCacheRef.current = null;
-			setHighlightedItems( null );
+			lastDropRef.current = null;
+			measurementsRef.current = null;
+			setDropPreview( null );
 		}
-	}, [ isDragging, setHighlightedItems ] );
+	}, [ isDragging, setDropPreview ] );
 
-	function getDrop( event: DragEvent ) {
-		const clientIds: string[] = getDraggedBlockClientIds();
-		const [ srcClientId ] = clientIds;
-		const targetParents = [
-			gridClientId,
-			...getBlockParents( gridClientId ),
-		];
+	function getMeasurements( srcClientId: string ) {
+		const cached = measurementsRef.current;
 		if (
-			! srcClientId ||
-			clientIds.some( ( clientId ) =>
-				targetParents.includes( clientId )
-			) ||
-			! canMoveBlocks( clientIds ) ||
-			! canInsertBlocks( clientIds, gridClientId )
+			cached?.srcClientId === srcClientId &&
+			cached.gridInfo === gridInfo
 		) {
-			return;
+			return cached.measurements;
 		}
-		const sourceRootClientId = getBlockRootClientId( srcClientId );
-		if (
-			clientIds.some(
-				( clientId ) =>
-					getBlockRootClientId( clientId ) !== sourceRootClientId
-			) ||
-			( sourceRootClientId !== gridClientId &&
-				! canRemoveBlocks( clientIds ) )
-		) {
-			return;
-		}
-		const sourceLayout = sourceRootClientId
-			? getBlockAttributes( sourceRootClientId )?.layout
-			: undefined;
-		const preserveRelativePositions =
-			sourceRootClientId === gridClientId ||
-			( isPlainObject( sourceLayout ) &&
-				sourceLayout.type === 'grid' &&
-				sourceLayout.isManualPlacement === true );
-		// One continuous surface includes the gutters between cells.
-		const dropZone = event.currentTarget as HTMLElement;
-		const grid = dropZone.parentElement!;
-		if ( tracksRef.current?.gridInfo !== gridInfo ) {
-			tracksRef.current = {
-				gridInfo,
-				columns: getGridTracks( grid, 'column' ),
-				rows: getGridTracks( grid, 'row' ),
-				isRightToLeft:
-					grid.ownerDocument.defaultView!.getComputedStyle( grid )
-						.direction === 'rtl',
-			};
-		}
-		const { columns, rows, isRightToLeft } = tracksRef.current;
-		let { clientX, clientY } = event;
-		const blockElement = refsMap.get( srcClientId );
-		const dragOffset = blockElement
-			? blockDragOffsets.get( blockElement )
-			: undefined;
-		if ( dragOffset && blockElement ) {
-			const corner = isRightToLeft ? 'topRight' : 'topLeft';
-			let { x, y } = dragOffset[ corner ];
-			const frame = blockElement.ownerDocument.defaultView
-				?.frameElement as HTMLElement | null;
-			if ( frame && frame.ownerDocument === dropZone.ownerDocument ) {
-				const frameBounds = frame.getBoundingClientRect();
-				x *= frameBounds.width / frame.offsetWidth;
-				y *= frameBounds.height / frame.offsetHeight;
-			}
-			clientX -= x;
-			clientY -= y;
-		}
-		// Measure the pointer or dragged corner in the overlay's grid axes.
-		const layoutFrame = getLayoutFrame( grid );
-		const bounds = getLayoutRect( dropZone, layoutFrame );
-		if ( ! bounds.width || ! bounds.height ) {
-			return;
-		}
-		const { x, y } = toLayoutPoint( layoutFrame, clientX, clientY );
-		const left =
-			( ( isRightToLeft ? bounds.right - x : x - bounds.left ) *
-				dropZone.offsetWidth ) /
-			bounds.width;
-		const top =
-			( ( y - bounds.top ) * dropZone.offsetHeight ) / bounds.height;
-		// Snap the visual's leading edge, retaining the point where the block
-		// was grabbed. Larger blocks then switch halfway between cell starts
-		// when moving left or up, just as single-cell blocks do.
-		const getTrack = ( tracks: GridTrack[], position: number ) =>
-			dragOffset
-				? getClosestTrack( tracks, position ) + 1
-				: tracks.findIndex(
-						( track, index ) =>
-							position <=
-							( track.end +
-								( tracks[ index + 1 ]?.start ?? Infinity ) ) /
-								2
-					) + 1;
-		const column = getTrack( columns, left );
-		const row = getTrack( rows, top );
-		if ( ! column || ! row ) {
-			return;
-		}
-		if (
-			dropCacheRef.current?.clientIds !== clientIds ||
-			dropCacheRef.current.gridElement !== gridElement ||
-			dropCacheRef.current.gridInfo !== gridInfo
-		) {
-			dropCacheRef.current = {
-				clientIds,
-				gridElement,
-				gridInfo,
-				blocks: new Map(),
-			};
-		}
-		const cache = dropCacheRef.current;
-		for ( const clientId of clientIds ) {
-			const attributes = getBlockAttributes( clientId );
-			if ( ! attributes ) {
-				return;
-			}
-			const selectedState = getSelectedBlockStyleState( clientId );
-			const cachedBlock = cache.blocks.get( clientId );
-			if (
-				cachedBlock &&
-				cachedBlock.attributes === attributes &&
-				cachedBlock.selectedState?.viewport ===
-					selectedState?.viewport &&
-				cachedBlock.selectedState?.pseudo === selectedState?.pseudo
-			) {
-				continue;
-			}
-			const style = isPlainObject( attributes.style )
-				? attributes.style
-				: undefined;
-			const stateStyle = getStyleForState( style, {
-				...selectedState,
-				pseudo: DEFAULT_BLOCK_STYLE_STATE.pseudo,
-			} );
-			const layout = {
-				...( isPlainObject( style?.layout ) ? style.layout : {} ),
-				...( isPlainObject( stateStyle?.layout )
-					? stateStyle.layout
-					: {} ),
-			};
-			const element = refsMap.get( clientId );
-			// Items already in this grid retain their size, including user overrides.
-			const incomingElement =
-				element?.parentElement === gridElement ? undefined : element;
-			if ( incomingElement && cache.trackSizes === undefined ) {
-				cache.trackSizes = getManualGridDropTrackSizes( gridElement );
-			}
-			cache.blocks.set( clientId, {
-				clientId,
-				attributes,
-				selectedState,
-				layout,
-				spans: getManualGridDropSpans(
-					incomingElement,
-					layout,
-					gridInfo.numColumns,
-					cache.trackSizes
-				),
-			} );
-			cache.preview = undefined;
-		}
-		const previousDrop = cache.preview;
-		if (
-			previousDrop &&
-			previousDrop.sourceRootClientId === sourceRootClientId &&
-			previousDrop.preserveRelativePositions ===
-				preserveRelativePositions &&
-			previousDrop.column === column &&
-			previousDrop.row === row
-		) {
-			return previousDrop;
-		}
-		const blocks = clientIds.map( ( clientId ) =>
-			cache.blocks.get( clientId )!
+		const measurements = getGridItemMeasurements(
+			gridElement,
+			srcClientId
 		);
-		const rects = getManualGridDropRects(
-			blocks,
-			column,
-			row,
-			gridInfo.numColumns,
-			preserveRelativePositions
-		);
-		cache.preview = {
-			items: blocks.map(
-				( { clientId, attributes, selectedState }, index ) => ( {
-					clientId,
-					attributes,
-					selectedState,
-					rect: rects[ index ],
-				} )
-			),
-			sourceRootClientId,
-			preserveRelativePositions,
-			column,
-			row,
-		};
-		return cache.preview;
+		measurementsRef.current = { srcClientId, gridInfo, measurements };
+		return measurements;
+	}
+
+	function clearPreview() {
+		lastDropRef.current = null;
+		clearDrop();
+		setDropPreview( null );
 	}
 
 	function highlightDrop( event: DragEvent ) {
-		setHighlightedItems( getDrop( event )?.items ?? null );
-	}
-
-	function clearHighlight() {
-		setHighlightedItems( null );
-		if ( dropCacheRef.current ) {
-			dropCacheRef.current.preview = undefined;
+		const dropZone = dropZoneElementRef.current;
+		const drop = dropZone ? getDrop( event, dropZone ) : undefined;
+		if ( ! drop ) {
+			clearPreview();
+			return;
 		}
+		// The same drop is returned until the blocks would land elsewhere.
+		if ( lastDropRef.current === drop ) {
+			return;
+		}
+		lastDropRef.current = drop;
+		setDropPreview( {
+			items: drop.items,
+			overlaps: getDropOverlaps(
+				drop,
+				getMeasurements( drop.items[ 0 ].clientId )
+			),
+		} );
 	}
 
-	return useDropZone( {
+	const dropZoneRef = useDropZone( {
 		onDragEnter: highlightDrop,
 		onDragOver: highlightDrop,
-		onDragLeave: clearHighlight,
-		onDragEnd: clearHighlight,
+		onDragLeave: clearPreview,
+		onDragEnd: clearPreview,
 		onDrop( event ) {
-			const drop = getDrop( event );
-			setHighlightedItems( null );
+			const dropZone = dropZoneElementRef.current;
+			const drop = dropZone ? getDrop( event, dropZone ) : undefined;
+			clearPreview();
 			if ( ! drop ) {
 				return;
 			}
 			commitDrop( drop.items, drop.sourceRootClientId );
 		},
 	} );
+
+	return useMergeRefs( [ dropZoneElementRef, dropZoneRef ] );
 }
 
 function GridVisualizerAppender( {
