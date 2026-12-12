@@ -113,7 +113,15 @@ export function pasteHandler( {
 		// Check plain text if there is no HTML.
 		const content = HTML ? HTML : plainText;
 
-		if ( content.indexOf( '<!-- wp:' ) !== -1 ) {
+		// Block delimiters in Markdown code fences are text, not blocks.
+		if (
+			content
+				.replace(
+					/^ {0,3}(`{3,}|~{3,})[\s\S]*?(^ {0,3}\1|$(?![\s\S]))/gm,
+					''
+				)
+				.indexOf( '<!-- wp:' ) !== -1
+		) {
 			const parseResult = parse( content );
 			const isSingleFreeFormBlock =
 				parseResult.length === 1 &&
