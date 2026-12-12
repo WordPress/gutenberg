@@ -690,7 +690,16 @@ export const autosave =
  */
 export const __unstableSaveForPreview =
 	( { forceIsAutosaveable }: { forceIsAutosaveable?: boolean } = {} ) =>
-	async ( { select, dispatch }: EditorThunkArgs ) => {
+	async ( { select, dispatch, registry }: EditorThunkArgs ) => {
+		// A post isn't autosaveable until its autosaves have loaded. If they
+		// fail to load, the preview goes on without them.
+		await registry
+			.resolveSelect( coreStore )
+			.getAutosaves(
+				select.getCurrentPostType() as string,
+				select.getCurrentPostId() as string | number
+			)
+			.catch( () => {} );
 		if (
 			( forceIsAutosaveable || select.isEditedPostAutosaveable() ) &&
 			! select.isPostLocked()
