@@ -4,7 +4,7 @@ import { useInstanceId, useMergeRefs, useRefEffect } from '@wordpress/compose';
 import { isShallowEqual } from '@wordpress/is-shallow-equal';
 import { __experimentalTreeGrid as TreeGrid } from '@wordpress/components';
 import { VisuallyHidden } from '@wordpress/ui';
-import { AsyncModeProvider, useSelect } from '@wordpress/data';
+import { AsyncModeProvider, useDispatch, useSelect } from '@wordpress/data';
 import deprecated from '@wordpress/deprecated';
 import {
 	useCallback,
@@ -30,6 +30,7 @@ import useListViewDropZone from './use-list-view-drop-zone';
 import useListViewExpandSelectedItem from './use-list-view-expand-selected-item';
 import useListViewWindow from './use-list-view-window';
 import { store as blockEditorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 import { BlockSettingsDropdown } from '../block-settings-menu/block-settings-dropdown';
 import { BLOCK_LIST_ITEM_HEIGHT, focusListItem } from './utils';
 import useClipboardHandler from './use-clipboard-handler';
@@ -129,8 +130,15 @@ function ListViewComponent(
 		useListViewClientIds( { blocks, rootClientId } );
 	const blockIndexes = useListViewBlockIndexes( clientIdsTree );
 
-	const { getBlock, getSelectedBlockClientIds } =
-		useSelect( blockEditorStore );
+	const {
+		getBlock,
+		getSelectedBlockClientId,
+		getSelectedBlockClientIds,
+		isListViewContentPanelOpen,
+	} = unlock( useSelect( blockEditorStore ) );
+	const { closeListViewContentPanel } = unlock(
+		useDispatch( blockEditorStore )
+	);
 
 	const { updateBlockSelection } = useBlockSelection();
 
@@ -144,6 +152,8 @@ function ListViewComponent(
 		firstSelectedBlockClientId: selectedClientIds[ 0 ],
 		updateExpansion,
 	} );
+	const pressedOpenPanelClientIdRef = useRef< string | null >( null );
+
 	const selectEditorBlock: ListViewSelectBlock = useCallback(
 		( event, blockClientId, focusPosition ) => {
 			// Deselecting passes no client ID, which the store ignores.
@@ -158,8 +168,20 @@ function ListViewComponent(
 				// `getBlock` returns `null` without a client ID.
 				onSelect( getBlock( blockClientId as string ) );
 			}
+			if (
+				event?.detail &&
+				blockClientId === pressedOpenPanelClientIdRef.current
+			) {
+				closeListViewContentPanel();
+			}
 		},
-		[ setSelectedTreeId, updateBlockSelection, onSelect, getBlock ]
+		[
+			setSelectedTreeId,
+			updateBlockSelection,
+			onSelect,
+			getBlock,
+			closeListViewContentPanel,
+		]
 	);
 
 	const { ref: dropZoneRef, target: blockDropTarget } = useListViewDropZone( {
@@ -379,6 +401,12 @@ function ListViewComponent(
 				} ) }
 				aria-label={ __( 'Block navigation structure' ) }
 				ref={ treeGridRef }
+				onMouseDownCapture={ () => {
+					pressedOpenPanelClientIdRef.current =
+						isListViewContentPanelOpen()
+							? getSelectedBlockClientId()
+							: null;
+				} }
 				onCollapseRow={ collapseRow }
 				onExpandRow={ expandRow }
 				onFocusRow={ focusRow }
