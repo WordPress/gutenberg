@@ -113,12 +113,20 @@ if ( class_exists( 'WP_REST_Controller' ) ) {
 	// WordPress 7.3 compat.
 	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-rest-view-config-controller-7-3.php';
 	require __DIR__ . '/compat/wordpress-7.3/rest-api.php';
-	// The suggestion meta registration and REST controller are always loaded:
-	// both are inert without suggestion data, which only the experiment-gated
-	// editor UI creates. The user-facing feature is gated in JS.
+	// Suggestion mode is always loaded and gates itself on the
+	// `gutenberg-suggestion-mode` experiment: without it REST refuses
+	// suggestion writes and the save pass does not run. The render filters
+	// are not gated, so a proposal already in a post's content stays hidden
+	// from visitors whatever the experiment says.
 	require __DIR__ . '/compat/wordpress-7.3/block-suggestions.php';
 	// Extends the 7.2 comment controller, so it loads after it.
 	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-rest-comment-controller-7-3.php';
+	require __DIR__ . '/compat/wordpress-7.3/suggestion-status.php';
+	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-suggestion-marker-processor.php';
+	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-suggestion-block-scanner.php';
+	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-suggestion-content.php';
+	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-suggestion-reconciler.php';
+	require __DIR__ . '/compat/wordpress-7.3/suggestion-reconciliation.php';
 
 	// Real-time collaboration.
 	require __DIR__ . '/experimental/collaboration/class-gutenberg-rest-autosaves-controller.php';

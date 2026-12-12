@@ -14,9 +14,20 @@ import PostTrash from '../post-trash';
 import { usePostTemplatePanelMode } from '../post-template/hooks';
 import { useFields } from '../../dataviews/fields-loader';
 import revisionsField from '../../dataviews/fields/revisions';
+import {
+	EDITOR_INTENT_SUGGEST,
+	SUGGEST_LOCKED_POST_FIELDS,
+} from '../../store/constants';
+import { unlock } from '../../lock-unlock';
 import readingSettingsField from '../../dataviews/fields/reading-settings';
 
 const EMPTY_FORM: Form = { layout: { type: 'panel' }, fields: [] };
+
+/**
+ * Summary fields that stay editable while suggesting: the ones that do not
+ * edit the post at all.
+ */
+const SUGGEST_EDITABLE_FIELDS = [ 'post-content-info' ];
 const VIEW_CONFIG_FIELDS = [ 'form' ];
 
 /**
@@ -197,26 +208,34 @@ export default function DataFormPostSummary( {
 }: {
 	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
 } ) {
-	const { postType, postId, isPostStatusRemoved, availableTemplates } =
-		useSelect( ( select ) => {
-			const {
-				getCurrentPostType,
-				getCurrentPostId,
-				isEditorPanelRemoved,
-				getEditorSettings,
-			} = select( editorStore );
-			const _availableTemplates = select(
-				coreDataStore
-			).getCurrentTheme()?.is_block_theme
-				? null
-				: ( getEditorSettings().availableTemplates ?? null );
-			return {
-				postType: getCurrentPostType(),
-				postId: getCurrentPostId(),
-				isPostStatusRemoved: isEditorPanelRemoved( 'post-status' ),
-				availableTemplates: _availableTemplates,
-			};
-		}, [] );
+	const {
+		postType,
+		postId,
+		isPostStatusRemoved,
+		availableTemplates,
+		isSuggesting,
+	} = useSelect( ( select ) => {
+		const {
+			getCurrentPostType,
+			getCurrentPostId,
+			isEditorPanelRemoved,
+			getEditorSettings,
+		} = select( editorStore );
+		const _availableTemplates = select( coreDataStore ).getCurrentTheme()
+			?.is_block_theme
+			? null
+			: ( getEditorSettings().availableTemplates ?? null );
+		return {
+			postType: getCurrentPostType(),
+			postId: getCurrentPostId(),
+			isPostStatusRemoved: isEditorPanelRemoved( 'post-status' ),
+			availableTemplates: _availableTemplates,
+			// `getEditorIntent` is private while Suggestion mode is experimental.
+			isSuggesting:
+				unlock( select( editorStore ) ).getEditorIntent() ===
+				EDITOR_INTENT_SUGGEST,
+		};
+	}, [] );
 	const { form: formConfig } = useViewConfig( {
 		kind: 'postType',
 		name: postType!,
@@ -289,6 +308,7 @@ export default function DataFormPostSummary( {
 	}, [ record, entityRecords, availableTemplates ] );
 
 	const { editEntityRecord } = useDispatch( coreDataStore );
+	const { editPost } = useDispatch( editorStore );
 	const registry = useRegistry();
 
 	// Map of namespaced field id to the namespace key its entity is merged under.
@@ -317,11 +337,29 @@ export default function DataFormPostSummary( {
 				?.map( ( field ) => {
 					const namespace = fieldNamespaces[ field.id ];
 					if ( namespace ) {
-						return bindFieldToNamespace(
+						const bound = bindFieldToNamespace(
 							field,
 							namespace,
 							ENTITIES[ postType! ]?.[ namespace ]?.isVisible
 						);
+						// Site settings (and the posts page title) are not
+						// part of the post, so a suggestion cannot propose
+						// them. See issue #73411.
+						return isSuggesting
+							? { ...bound, readOnly: true }
+							: bound;
+					}
+					/*
+					 * Every other post setting is read-only while suggesting:
+					 * the store refuses the edit, so the form should not offer
+					 * one. That includes the status, an editorial decision a
+					 * suggestion cannot hold as pending. See issue #73411.
+					 */
+					if (
+						isSuggesting &&
+						! SUGGEST_EDITABLE_FIELDS.includes( field.id )
+					) {
+						return { ...field, readOnly: true };
 					}
 					if ( field.id === 'template' ) {
 						// `usePostTemplatePanelMode` is reused in the Post Template panel to match
@@ -370,6 +408,7 @@ export default function DataFormPostSummary( {
 			availableTemplates,
 			fieldNamespaces,
 			postType,
+			isSuggesting,
 		]
 	);
 
@@ -399,6 +438,38 @@ export default function DataFormPostSummary( {
 		}
 
 		if ( ! Object.keys( baseEdits ).length ) {
+			return;
+		}
+
+		/*
+		 * `readOnly` on the status field keeps the control from offering the
+		 * change; this keeps a form that doesn't go through that control - a
+		 * different layout, a plugin-supplied field config - from reaching
+		 * `editPost`, which would announce a refusal for an edit nobody made
+		 * by hand. The whole call is dropped rather than the one key, because
+		 * the co-dependent `date` and `password` edits that come with it are
+		 * derived from the status.
+		 */
+		if (
+			isSuggesting &&
+			SUGGEST_LOCKED_POST_FIELDS.some(
+				( key ) =>
+					key in baseEdits &&
+					baseEdits[ key ] !==
+						( record as Record< string, unknown > | undefined )?.[
+							key
+						]
+			)
+		) {
+			return;
+		}
+
+		/*
+		 * While suggesting, the post's own edits go through `editPost`, which
+		 * refuses them with a notice.
+		 */
+		if ( isSuggesting ) {
+			editPost( baseEdits );
 			return;
 		}
 

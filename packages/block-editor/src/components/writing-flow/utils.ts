@@ -13,8 +13,33 @@ import type { Block } from '@wordpress/blocks';
 import type { DataRegistry } from '@wordpress/data';
 import type { ClipboardEvent as ReactClipboardEvent } from 'react';
 import { store as blockEditorStore } from '../../store';
+import { prepareCopiedBlocksKey } from '../../store/private-keys';
 
 export const requiresWrapperOnCopy = Symbol( 'requiresWrapperOnCopy' );
+
+/**
+ * Serialize blocks for the clipboard. Every way of copying whole blocks goes
+ * through here, so the private `prepareCopiedBlocksKey` setting is the last
+ * chance for the host editor to keep document-scoped data off the clipboard.
+ * Anything that identifies a block by an id that is only meaningful inside
+ * this post - a note id, a suggestion marker - is meaningless (and actively
+ * misleading) once the blocks are pasted somewhere else, and the clipboard
+ * is the one path out of the editor that cannot be intercepted at the far
+ * end.
+ *
+ * @param blocks   Blocks being copied.
+ * @param settings The block editor settings.
+ * @return The serialized blocks.
+ */
+export function serializeCopiedBlocks(
+	blocks: Block[],
+	settings?: Record< string | symbol, any >
+): string {
+	const prepare = settings?.[ prepareCopiedBlocksKey ];
+	return serialize(
+		typeof prepare === 'function' ? prepare( blocks ) : blocks
+	);
+}
 
 /**
  * Sets the clipboard data for the provided blocks, with both HTML and plain
@@ -29,7 +54,7 @@ export function setClipboardBlocks(
 	blocks: Block[],
 	registry: DataRegistry
 ) {
-	let _blocks: Block | Block[] = blocks;
+	let _blocks: Block[] = blocks;
 
 	const [ firstBlock ] = blocks;
 
@@ -53,16 +78,21 @@ export function setClipboardBlocks(
 
 			if ( wrapperBlockName ) {
 				// A named wrapper block exists, so it has attributes.
-				_blocks = createBlock(
-					wrapperBlockName,
-					getBlockAttributes( wrapperBlockClientId! )!,
-					_blocks
-				);
+				_blocks = [
+					createBlock(
+						wrapperBlockName,
+						getBlockAttributes( wrapperBlockClientId! )!,
+						_blocks
+					),
+				];
 			}
 		}
 	}
 
-	const serialized = serialize( _blocks );
+	const serialized = serializeCopiedBlocks(
+		_blocks,
+		registry.select( blockEditorStore ).getSettings()
+	);
 
 	// Copy and cut events carry clipboard data.
 	event.clipboardData!.setData( 'text/plain', toPlainText( serialized ) );
