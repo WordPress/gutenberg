@@ -75,11 +75,14 @@ export default function useFocusOutside(
 
 	const blurCheckTimeoutIdRef = useRef< number >( undefined );
 
+	const clickListenerAbortRef = useRef< AbortController >( undefined );
+
 	/**
 	 * Cancel a blur check timeout.
 	 */
 	const cancelBlurCheck = useCallback( () => {
 		clearTimeout( blurCheckTimeoutIdRef.current );
+		clickListenerAbortRef.current?.abort();
 	}, [] );
 
 	// Cancel a blur check if the callback or ref is no longer provided.
@@ -107,6 +110,8 @@ export default function useFocusOutside(
 
 		if ( isInteractionEnd ) {
 			preventBlurCheckRef.current = false;
+			// A release inside leaves the blur check to the timeout.
+			clickListenerAbortRef.current?.abort();
 		} else if ( isFocusNormalizedButton( target ) ) {
 			preventBlurCheckRef.current = true;
 		}
@@ -116,8 +121,9 @@ export default function useFocusOutside(
 	 * A callback triggered when a blur event occurs on the element the handler
 	 * is bound to.
 	 *
-	 * Calls the `onFocusOutside` callback in an immediate timeout if focus has
-	 * move outside the bound element and is still within the document.
+	 * Calls the `onFocusOutside` callback in an immediate timeout, or ahead of
+	 * a click outside if sooner, if focus has moved outside the bound element
+	 * and is still within the document.
 	 */
 	const queueBlurCheck: React.FocusEventHandler = useCallback( ( event ) => {
 		// React does not allow using an event reference asynchronously
@@ -146,9 +152,10 @@ export default function useFocusOutside(
 			return;
 		}
 
-		// Keep only the latest blur check so a subsequent focus event can cancel it.
-		clearTimeout( blurCheckTimeoutIdRef.current );
-		blurCheckTimeoutIdRef.current = setTimeout( () => {
+		const runBlurCheck = () => {
+			clearTimeout( blurCheckTimeoutIdRef.current );
+			clickListenerAbortRef.current?.abort();
+
 			// If document is not focused then focus should remain
 			// inside the wrapped component and therefore we cancel
 			// this blur event thereby leaving focus in place.
@@ -161,7 +168,19 @@ export default function useFocusOutside(
 			if ( 'function' === typeof currentOnFocusOutsideRef.current ) {
 				currentOnFocusOutsideRef.current( event );
 			}
-		}, 0 );
+		};
+
+		// Keep only the latest blur check so a subsequent focus event can cancel it.
+		clearTimeout( blurCheckTimeoutIdRef.current );
+		clickListenerAbortRef.current?.abort();
+		blurCheckTimeoutIdRef.current = setTimeout( runBlurCheck, 0 );
+
+		// A quick click lands before the timeout, so also check ahead of it.
+		clickListenerAbortRef.current = new AbortController();
+		event.target.ownerDocument.addEventListener( 'click', runBlurCheck, {
+			capture: true,
+			signal: clickListenerAbortRef.current.signal,
+		} );
 	}, [] );
 
 	return {
