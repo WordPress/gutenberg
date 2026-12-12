@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   The HEIC conversion error no longer names Safari when the browser is another one whose user agent string includes "Safari", such as DuckDuckGo ([#88444](https://github.com/WordPress/gutenberg/pull/88444)).
+
 ## 0.46.0 (2026-12-02)
 
 ### Bug Fixes

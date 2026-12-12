@@ -50,11 +50,15 @@ const { getDuotoneFilter, getDuotoneStylesheet, getDuotoneUnsetStylesheet } =
 
 const EMPTY_ARRAY: never[] = [];
 
-// Safari does not always update the duotone filter when the duotone colors
+// WebKit does not always update the duotone filter when the duotone colors
 // are changed. This browser check is later used to force a re-render of the block
 // element to ensure the duotone filter is updated. The check is included at the
 // root of this file as it only needs to be run once per page load.
-const isSafari =
+//
+// It matches every browser built on WebKit, such as Chrome and Firefox on iOS,
+// and not only Safari, because the bug is in the engine. That is why it does
+// not use the `isSafari` helper of `@wordpress/dom`.
+const isWebKit =
 	window?.navigator.userAgent &&
 	window.navigator.userAgent.includes( 'Safari' ) &&
 	! window.navigator.userAgent.includes( 'Chrome' ) &&
@@ -358,7 +362,7 @@ function useDuotoneStyles( {
 		// repainted by the browser to ensure any changes are reflected
 		// visually. This logic matches that used on the site frontend in
 		// `block-supports/duotone.php`.
-		if ( blockElement && isSafari ) {
+		if ( blockElement && isWebKit ) {
 			const display = blockElement.style.display;
 			// Switch to `inline-block` to force a repaint. In the editor,
 			// `inline-block` is used instead of `none` to ensure that scroll
