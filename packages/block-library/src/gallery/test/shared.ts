@@ -71,4 +71,32 @@ describe( 'getImageAttributes', () => {
 			alt: 'Own alt',
 		} );
 	} );
+
+	it( 'keeps the lightbox of an image that gets its attachment in a lightbox gallery', () => {
+		const attributes = getImageAttributes(
+			{ ...GALLERY, linkTo: 'lightbox' },
+			{
+				id: 1,
+				caption: '',
+				linkDestination: 'none',
+				lightbox: { enabled: true },
+			},
+			MEDIA
+		);
+		expect( attributes ).toMatchObject( {
+			href: undefined,
+			linkDestination: 'none',
+			lightbox: { enabled: true },
+		} );
+	} );
+
+	it( 'keeps the own link destination of an image in a gallery that does not link to the lightbox', () => {
+		expect(
+			getImageAttributes(
+				GALLERY,
+				{ id: 1, caption: '', linkDestination: 'none' },
+				MEDIA
+			)
+		).toMatchObject( { href: undefined, linkDestination: 'none' } );
+	} );
 } );
