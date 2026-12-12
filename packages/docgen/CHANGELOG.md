@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Render list items in a tag description as a list nested under the tag's item ([#88419](https://github.com/WordPress/gutenberg/pull/88419)).
+
 ## 4.2.0 (2026-12-02)
 
 ### Internal
