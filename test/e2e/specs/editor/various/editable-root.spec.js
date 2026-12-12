@@ -145,6 +145,53 @@ test.describe( 'Inserting a block from outside the canvas (@firefox, @webkit)', 
 			{ name: 'core/paragraph', attributes: { content: 'b' } },
 		] );
 	} );
+
+	test( 'keeps focus outside the canvas when the block with the caret is selected again', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'a' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'b' },
+		} );
+		await page.keyboard.press( 'ArrowUp' );
+		await expect(
+			editor.canvas.getByRole( 'textbox', { name: 'Editor canvas' } )
+		).toBeFocused();
+
+		const options = page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: 'Options' } );
+		await options.focus();
+
+		// Select the block without a caret position, as a notes thread does,
+		// then with one. The block already holds the caret, so neither takes
+		// focus from the control.
+		const renderAndRunEffects = () =>
+			page.evaluate(
+				() =>
+					new Promise( ( resolve ) =>
+						window.requestAnimationFrame( () =>
+							setTimeout( resolve )
+						)
+					)
+			);
+		for ( const initialPosition of [ null, 0 ] ) {
+			await page.evaluate( ( position ) => {
+				const { select, dispatch } = window.wp.data;
+				dispatch( 'core/block-editor' ).selectBlock(
+					select( 'core/block-editor' ).getSelectedBlockClientId(),
+					position
+				);
+			}, initialPosition );
+			await renderAndRunEffects();
+		}
+		await expect( options ).toBeFocused();
+	} );
 } );
 
 test.describe( 'Click into a block edited on its own element (@firefox, @webkit)', () => {
