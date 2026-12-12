@@ -259,6 +259,7 @@ require __DIR__ . '/block-supports/block-visibility.php';
 require __DIR__ . '/block-supports/custom-css.php';
 require __DIR__ . '/block-supports/transform.php';
 require __DIR__ . '/block-supports/states.php';
+require __DIR__ . '/block-supports/wrapper-attributes.php';
 
 // Client-side media processing.
 require_once __DIR__ . '/media/load.php';
