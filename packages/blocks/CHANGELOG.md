@@ -11,7 +11,7 @@
 
 -   `pasteHandler`: Return text instead of a Math block for a LaTeX formula in `INLINE` mode ([#87874](https://github.com/WordPress/gutenberg/pull/87874)).
 -   `pasteHandler`: Unwrap links that have no `href` and no `id` left, such as the bookmarks Word wraps around headings ([#88325](https://github.com/WordPress/gutenberg/pull/88325)).
--   `pasteHandler`: Convert pasted Markdown that contains block markup. Block markup in a code fence stays code, and other blocks are kept ([#88522](https://github.com/WordPress/gutenberg/pull/88522)).
+-   `pasteHandler`: Parse pasted plain text as blocks only if it starts with a block, so Markdown that shows block markup in a code fence is converted ([#88522](https://github.com/WordPress/gutenberg/pull/88522)).
 -   Fix incomplete `BlockConfiguration` and `BlockSupports` types ([#88154](https://github.com/WordPress/gutenberg/pull/88154)).
 -   Allow the `label` and `__experimentalLabel` callback types to return `RichTextData` ([#88278](https://github.com/WordPress/gutenberg/pull/88278), [#88295](https://github.com/WordPress/gutenberg/pull/88295)).
 -   `BlockDeprecation`: Allow `migrate` callbacks to return `undefined` to retain parsed attributes unchanged ([#88364](https://github.com/WordPress/gutenberg/pull/88364)).
