@@ -16,7 +16,11 @@ import { useEffect, useRef, useState } from '@wordpress/element';
  */
 export function useCloseOnFrameFocus<
 	TActions extends { close: () => void },
-	TDetails extends { isCanceled: boolean },
+	TDetails extends {
+		event: Event;
+		isCanceled: boolean;
+		trigger: Element | undefined;
+	},
 >( {
 	actionsRef,
 	defaultOpen,
@@ -30,6 +34,7 @@ export function useCloseOnFrameFocus<
 } ) {
 	const ownActionsRef = useRef< TActions | null >( null );
 	const resolvedActionsRef = actionsRef ?? ownActionsRef;
+	const openerRef = useRef< Element | null >( null );
 	const [ uncontrolledOpen, setUncontrolledOpen ] = useState(
 		defaultOpen ?? false
 	);
@@ -39,15 +44,28 @@ export function useCloseOnFrameFocus<
 		if ( ! isOpen ) {
 			return;
 		}
+		let timeout: ReturnType< typeof setTimeout >;
 		// The window blurs while its document keeps focus only when focus
 		// moves into a child frame, not when the user leaves the window.
 		function closeOnFrameFocus() {
-			if ( document.hasFocus() ) {
-				resolvedActionsRef.current?.close();
+			if ( ! document.hasFocus() ) {
+				return;
 			}
+			// The frame's active element is only set after the blur.
+			timeout = setTimeout( () => {
+				const opener = openerRef.current;
+				if (
+					! opener?.contains( opener.ownerDocument.activeElement )
+				) {
+					resolvedActionsRef.current?.close();
+				}
+			} );
 		}
 		window.addEventListener( 'blur', closeOnFrameFocus );
-		return () => window.removeEventListener( 'blur', closeOnFrameFocus );
+		return () => {
+			clearTimeout( timeout );
+			window.removeEventListener( 'blur', closeOnFrameFocus );
+		};
 	}, [ isOpen, resolvedActionsRef ] );
 
 	return {
@@ -55,6 +73,11 @@ export function useCloseOnFrameFocus<
 		onOpenChange( nextOpen: boolean, eventDetails: TDetails ) {
 			onOpenChange?.( nextOpen, eventDetails );
 			if ( ! eventDetails.isCanceled ) {
+				// Combobox and Autocomplete inputs aren't reported as triggers.
+				openerRef.current = nextOpen
+					? ( eventDetails.trigger ??
+						( eventDetails.event.target as Element | null ) )
+					: null;
 				setUncontrolledOpen( nextOpen );
 			}
 		},
