@@ -43,6 +43,13 @@
 	overflow: clip;
 	min-height: 0;
 
+	// The canvas grows with the spacer inside it. Clipping it would cut off the
+	// iframe, which stays in view while the closest scrollable ancestor scrolls.
+	&.is-fit-content {
+		max-height: none;
+		overflow: visible;
+	}
+
 	// The button element easily inherits styles that are meant for the editor style.
 	// These rules enhance the specificity to reduce that inheritance.
 	// This is duplicated in edit-site.

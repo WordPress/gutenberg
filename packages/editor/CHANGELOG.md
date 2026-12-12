@@ -6,6 +6,7 @@
 
 -   Post summary Actions menu: Add `aria-haspopup="dialog"` to the actions that open a modal, such as Trash ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
 -   Save failures: The notice's details explain an invalid JSON response from its HTTP status, instead of showing only the error code or no details at all ([#85050](https://github.com/WordPress/gutenberg/pull/85050)).
+-   Visual editor: Size the canvas to its content when meta boxes are inline ([#84659](https://github.com/WordPress/gutenberg/pull/84659)).
 
 ### Bug Fixes
 
