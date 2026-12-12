@@ -139,7 +139,6 @@ function attributesToStyle(
 }
 
 function BordersInspectorControl( {
-	label,
 	children,
 	resetAllFilter,
 }: StyleInspectorControlProps & { label?: string } ) {
@@ -160,8 +159,6 @@ function BordersInspectorControl( {
 			group="border"
 			// The filter reads the border attributes.
 			resetAllFilter={ attributesResetAllFilter as ResetAllFilter }
-			// @ts-expect-error InspectorControls ignores the label.
-			label={ label }
 		>
 			{ children }
 		</InspectorControls>

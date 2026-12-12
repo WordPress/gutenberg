@@ -262,7 +262,6 @@ export default function UploadProgressSnackbar() {
 						explicitDismiss: false,
 						speak: false,
 						// No checkmark on a partial batch — some of it failed.
-						// @ts-expect-error `@wordpress/notices` types `icon` as `string`, but Snackbar accepts a React element.
 						icon: isFullSuccess ? UPLOAD_DONE : undefined,
 						onDismiss: () => {
 							dismissedRef.current = true;
@@ -322,7 +321,6 @@ export default function UploadProgressSnackbar() {
 			isDismissible: false,
 			explicitDismiss: true,
 			speak: false,
-			// @ts-expect-error `@wordpress/notices` types `icon` as `string`, but Snackbar accepts a React element.
 			icon: UPLOAD_SPINNER,
 			onDismiss: () => {
 				dismissedRef.current = true;
