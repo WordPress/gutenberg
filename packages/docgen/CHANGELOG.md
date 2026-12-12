@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Interpret bare `--ignore` patterns as JavaScript regular expressions ([#88256](https://github.com/WordPress/gutenberg/pull/88256)).
+
 ## 4.2.0 (2026-12-02)
 
 ### Internal
