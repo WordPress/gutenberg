@@ -12,6 +12,7 @@ import { create, RichTextData } from '../create';
 import { apply, getDomPosition } from '../to-dom';
 import { toHTMLString } from '../to-html-string';
 import { removeFormat } from '../remove-format';
+import { removeEmptyLinkFormats } from '../remove-empty-link-formats';
 import { setDefaultStyle } from './default-style';
 import { useBoundaryStyle } from './use-boundary-style';
 import { addField, useEventListenerProps } from './event-listeners';
@@ -157,6 +158,7 @@ function useRichTextBase( {
 	 * @param {Object} newRecord The record to sync and apply.
 	 */
 	function handleChange( newRecord: RichTextRecord ) {
+		newRecord = removeEmptyLinkFormats( newRecord ) as RichTextRecord;
 		recordRef.current = newRecord;
 		applyRecord( newRecord );
 

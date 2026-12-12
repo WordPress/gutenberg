@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+-   Remove empty link formats during RichText parsing and editing so invalid anchors are cleaned up automatically ([#82174](https://github.com/WordPress/gutenberg/pull/82174)).
 -   `useAnchor`: Type `settings` as only the properties the hook reads (`tagName`, `className` and `isActive`), so callers no longer need to pass a full `FormatType` ([#88085](https://github.com/WordPress/gutenberg/pull/88085)).
 
 ## 9.0.0 (2026-12-02)
