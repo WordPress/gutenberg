@@ -57,6 +57,62 @@ class WP_Duotone_Gutenberg_Test extends WP_UnitTestCase {
 		$this->assertSame( $expected, WP_Duotone_Gutenberg::render_duotone_support( $block_content, $block, $wp_block ) );
 	}
 
+	/**
+	 * Tests that an unregistered duotone preset reference (e.g. after switching theme style
+	 * variations) does not output a mangled class name or invalid CSS declaration.
+	 *
+	 * @dataProvider data_render_duotone_support_unregistered_preset
+	 * @covers WP_Duotone_Gutenberg::render_duotone_support
+	 *
+	 * @param string $duotone Unregistered duotone preset reference.
+	 */
+	public function test_gutenberg_render_duotone_support_unregistered_preset( $duotone ): void {
+		$block         = array(
+			'blockName' => 'core/image',
+			'attrs'     => array( 'style' => array( 'color' => array( 'duotone' => $duotone ) ) ),
+		);
+		$wp_block      = new WP_Block( $block );
+		$block_content = '<figure class="wp-block-image size-full"><img src="/my-image.jpg" /></figure>';
+
+		$wp_duotone                      = new WP_Duotone_Gutenberg();
+		$block_css_declarations_property = new ReflectionProperty( 'WP_Duotone_Gutenberg', 'block_css_declarations' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$block_css_declarations_property->setAccessible( true );
+		}
+		$previous_value = $block_css_declarations_property->getValue();
+		$block_css_declarations_property->setValue( $wp_duotone, array() );
+
+		$actual_content      = WP_Duotone_Gutenberg::render_duotone_support( $block_content, $block, $wp_block );
+		$actual_declarations = $block_css_declarations_property->getValue();
+
+		$block_css_declarations_property->setValue( $wp_duotone, $previous_value );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$block_css_declarations_property->setAccessible( false );
+		}
+
+		$this->assertSame(
+			$block_content,
+			$actual_content,
+			'Block content should remain unchanged when referencing an unregistered duotone preset.'
+		);
+		$this->assertEmpty(
+			$actual_declarations,
+			'No CSS declarations should be enqueued for an unregistered duotone preset.'
+		);
+	}
+
+	/**
+	 * Data provider for test_gutenberg_render_duotone_support_unregistered_preset().
+	 *
+	 * @return array<string, array{ 0: string }>
+	 */
+	public static function data_render_duotone_support_unregistered_preset(): array {
+		return array(
+			'pipe-slug unregistered preset' => array( 'var:preset|duotone|midnight-filter' ),
+			'css-var unregistered preset'   => array( 'var(--wp--preset--duotone--midnight-filter)' ),
+		);
+	}
+
 	public function test_gutenberg_render_duotone_support_css() {
 		$block         = array(
 			'blockName' => 'core/image',
