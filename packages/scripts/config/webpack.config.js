@@ -285,10 +285,18 @@ class BlocksManifestPlugin {
 		compiler.hooks.afterEmit.tapPromise(
 			'BlocksManifest',
 			async ( compilation ) => {
+				const outputArgs = process.env.WP_BLOCKS_MANIFEST_OUTPUT
+					? [
+							`--output=${ resolve(
+								process.env.WP_BLOCKS_MANIFEST_OUTPUT
+							) }`,
+					  ]
+					: [];
 				try {
 					await promisify( execFile )( process.execPath, [
 						fromScriptsRoot( 'build-blocks-manifest' ),
 						`--input=${ compiler.options.output.path }`,
+						...outputArgs,
 					] );
 				} catch ( error ) {
 					compilation.errors.push(

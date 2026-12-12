@@ -15,7 +15,6 @@ import useRegistry from '../registry-provider/use-registry';
 import useAsyncMode from '../async-mode-provider/use-async-mode';
 import type {
 	MapSelect,
-	SelectFunction,
 	StoreDescriptor,
 	AnyConfig,
 	UseSelectReturn,
@@ -125,9 +124,7 @@ function subscribeDeferred(
 }
 
 function Store( registry: DataRegistry, suspense: boolean ) {
-	const select = ( suspense
-		? registry.suspendSelect
-		: registry.select ) as unknown as SelectFunction;
+	const select = suspense ? registry.suspendSelect : registry.select;
 	const queueContext = {};
 	let lastMapSelect: MapSelect | undefined;
 	let lastMapResult: unknown;

@@ -7,7 +7,7 @@ on:
         paths:
             - 'packages/scripts/**'
             - 'packages/eslint-plugin/**'
-            - 'tools/validation/test-vitest-consumers.mjs'
+            - 'tools/validation/test-vitest-consumers.ts'
             - 'tools/validation/pack-workspace-package.ts'
             - 'tools/validation/fixtures/vitest-consumer/**'
             - 'package.json'
@@ -59,4 +59,4 @@ jobs:
                   if [ "$TEST_BROWSER" = "true" ]; then
                       args+=(--browser)
                   fi
-                  node tools/validation/test-vitest-consumers.mjs "${args[@]}"
+                  node tools/validation/test-vitest-consumers.ts "${args[@]}"

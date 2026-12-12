@@ -10,9 +10,8 @@ import { InputLayout } from '../input-layout';
 import { useNumberValueText } from './use-number-value-text';
 
 /**
- * A low-level primitive for an input field.
- *
- * Prefer `InputControl` when using with a standard label and description.
+ * A low-level primitive for an input field. Prefer `InputControl` when using
+ * with a standard label and description.
  */
 export const Input = forwardRef< HTMLElement, InputProps >(
 	function UnforwardedInput(
