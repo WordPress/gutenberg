@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Block attributes can use the `datetime` and `url` types. The parser keeps a `datetime` value only if the server would accept it, and any string as a `url`. `sanitizeBlockAttributes()` turns rich text into HTML for them, as for `string` ([#87563](https://github.com/WordPress/gutenberg/pull/87563)).
+
 ### Deprecations
 
 -   Stabilise the `__experimentalLabel` block type property as `label`. `__experimentalLabel` keeps working but is deprecated ([#75417](https://github.com/WordPress/gutenberg/pull/75417)).
