@@ -20,6 +20,7 @@ export function Caption( {
 	placeholder = __( 'Add caption' ),
 	label = __( 'Caption text' ),
 	showToolbarButton = true,
+	shareWithChildBlocks = false,
 	excludeElementClassName,
 	className,
 	readOnly,
@@ -56,7 +57,10 @@ export function Caption( {
 	return (
 		<>
 			{ showToolbarButton && (
-				<BlockControls group="block">
+				<BlockControls
+					group="block"
+					__experimentalShareWithChildBlocks={ shareWithChildBlocks }
+				>
 					<ToolbarButton
 						onClick={ () => {
 							setShowCaption( ! showCaption );
