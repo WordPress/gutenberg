@@ -54,6 +54,18 @@ const { getViewportBreakpoints } = unlock( globalStylesEnginePrivateApis );
 export { getBlockSettings } from './get-block-settings';
 
 /**
+ * Checks whether the current multi-selection is stored as a list of block client IDs
+ * instead of being derived from the selection start and end.
+ * The blocks can be adjacent or non-contiguous.
+ *
+ * @param state Editor state.
+ * @return Whether the current selection is a per-block multi-selection.
+ */
+export function hasPerBlockMultiSelection( state: State ) {
+	return !! state.selection.selectionClientIds;
+}
+
+/**
  * Checks that every block permits visibility edits.
  *
  * @param state     Editor state.
