@@ -10,6 +10,10 @@
 
 -   Widget header: reserve the full title width when fitting inline controls and add a buffer before expanding them to prevent flicker while resizing ([#86794](https://github.com/WordPress/gutenberg/pull/86794)).
 
+### Internal
+
+-   Remove private API usage and `@wordpress/private-apis` dependency ([#86118](https://github.com/WordPress/gutenberg/pull/86118)).
+
 ## 0.13.0 (2026-12-02)
 
 ### Bug Fixes
