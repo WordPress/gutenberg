@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Post Featured Image: Add a "Feature the first image" toggle for the `useFirstImageFromPost` attribute, offered in Query Loops ([#76817](https://github.com/WordPress/gutenberg/pull/76817)).
+-   Edit Social Icons links from the parent block settings ([#88237](https://github.com/WordPress/gutenberg/pull/88237)).
 -   Add TypeScript types for single-block imports from `build-module` by mapping each `.mjs` file to its declaration in `build-types` ([#88084](https://github.com/WordPress/gutenberg/pull/88084)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
 -   Search: Support array values in the `query` attribute by rendering one `name[]` hidden input per value, so a block variation can limit search to several post types ([#83343](https://github.com/WordPress/gutenberg/pull/83343)).

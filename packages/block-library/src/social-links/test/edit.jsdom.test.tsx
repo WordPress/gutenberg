@@ -75,6 +75,46 @@ describe( 'Social Links block', () => {
 		).toBeInTheDocument();
 	} );
 
+	test( 'edits child links from the parent settings and explains missing links', async () => {
+		const user = userEvent.setup();
+		await setup(
+			createBlock( 'core/social-links', {}, [
+				createBlock( 'core/social-link', {
+					service: 'wordpress',
+					url: 'https://wordpress.org/',
+				} ),
+				createBlock( 'core/social-link', { service: 'github' } ),
+			] )
+		);
+		await selectBlock( 'Block: Social Icons' );
+
+		const wordpressLink = await screen.findByRole( 'textbox', {
+			name: 'WordPress link',
+		} );
+		const githubLink = screen.getByRole( 'textbox', {
+			name: 'GitHub link',
+		} );
+		expect( wordpressLink ).toHaveValue( 'https://wordpress.org/' );
+		expect( githubLink ).toHaveValue( '' );
+		expect( githubLink ).toHaveAccessibleDescription(
+			'Add a link to show this icon on your site.'
+		);
+
+		await user.type( githubLink, 'https://github.com/WordPress' );
+
+		expect( githubLink ).toHaveValue( 'https://github.com/WordPress' );
+		expect( githubLink ).not.toHaveAccessibleDescription();
+		expect( wordpressLink ).toHaveValue( 'https://wordpress.org/' );
+
+		await user.clear( githubLink );
+		await user.type( githubLink, ' ' );
+
+		expect( githubLink ).toHaveValue( '' );
+		expect( githubLink ).toHaveAccessibleDescription(
+			'Add a link to show this icon on your site.'
+		);
+	} );
+
 	test( 'shows only icon size in viewport state and hides text and tab toggles', async () => {
 		await setup( [
 			createBlock( 'core/social-links', {}, [
@@ -95,6 +135,9 @@ describe( 'Social Links block', () => {
 		).not.toBeInTheDocument();
 		expect(
 			screen.queryByLabelText( 'Open links in new tab' )
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'textbox', { name: 'WordPress link' } )
 		).not.toBeInTheDocument();
 	} );
 
