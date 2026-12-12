@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+-   `ComplementaryArea`: Move focus into the area when it is opened with a button that controls it, such as its toggle in the header, so keyboard users don't have to tab through the rest of the editor to reach it ([#88498](https://github.com/WordPress/gutenberg/pull/88498)).
 -   InterfaceSkeleton: Slide the secondary sidebar in from the right edge in RTL languages, instead of jumping onto the canvas first ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).
 -   InterfaceSkeleton: Draw the dividers around the header and sidebars as borders, so they no longer cover the edge of the editor canvas, such as the top and right sides of a selected block's outline ([#88287](https://github.com/WordPress/gutenberg/pull/88287)).
 
