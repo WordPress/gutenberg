@@ -18,6 +18,10 @@ import type { InspectorControlsTabsProps } from './types';
 
 const { Tabs: WCTabs } = unlock( componentsPrivateApis );
 
+// Tabs that always show their text label next to the icon, so it's clear
+// what they contain without having to hover for a tooltip.
+const TABS_WITH_VISIBLE_LABELS = [ TAB_SETTINGS.name, TAB_STYLES.name ];
+
 export default function InspectorControlsTabs( {
 	blockName,
 	clientId,
@@ -155,6 +159,42 @@ export default function InspectorControlsTabs( {
 		}
 	};
 
+	const renderTab = ( tab: ( typeof tabs )[ number ] ) => {
+		if ( showIconLabels ) {
+			return (
+				<WCTabs.Tab key={ tab.name } tabId={ tab.name }>
+					{ tab.title }
+				</WCTabs.Tab>
+			);
+		}
+
+		if ( TABS_WITH_VISIBLE_LABELS.includes( tab.name ) ) {
+			return (
+				<WCTabs.Tab
+					key={ tab.name }
+					tabId={ tab.name }
+					className="block-editor-block-inspector__tab-with-label"
+				>
+					<WCIcon icon={ tab.icon } />
+					<span>{ tab.title }</span>
+				</WCTabs.Tab>
+			);
+		}
+
+		return (
+			<Tooltip.Root key={ tab.name }>
+				<WCTabs.Tab
+					tabId={ tab.name }
+					aria-label={ tab.title }
+					render={ <Tooltip.Trigger /> }
+				>
+					<WCIcon icon={ tab.icon } />
+				</WCTabs.Tab>
+				<Tooltip.Popup>{ tab.title }</Tooltip.Popup>
+			</Tooltip.Root>
+		);
+	};
+
 	return (
 		<div className="block-editor-block-inspector__tabs">
 			<WCTabs
@@ -162,26 +202,7 @@ export default function InspectorControlsTabs( {
 				onSelect={ handleTabSelect }
 				key={ clientId }
 			>
-				<WCTabs.TabList>
-					{ tabs.map( ( tab ) =>
-						showIconLabels ? (
-							<WCTabs.Tab key={ tab.name } tabId={ tab.name }>
-								{ tab.title }
-							</WCTabs.Tab>
-						) : (
-							<Tooltip.Root key={ tab.name }>
-								<WCTabs.Tab
-									tabId={ tab.name }
-									aria-label={ tab.title }
-									render={ <Tooltip.Trigger /> }
-								>
-									<WCIcon icon={ tab.icon } />
-								</WCTabs.Tab>
-								<Tooltip.Popup>{ tab.title }</Tooltip.Popup>
-							</Tooltip.Root>
-						)
-					) }
-				</WCTabs.TabList>
+				<WCTabs.TabList>{ tabs.map( renderTab ) }</WCTabs.TabList>
 				<WCTabs.TabPanel tabId={ TAB_CONTENT.name } focusable={ false }>
 					<ContentTab
 						contentClientIds={ contentClientIds }
