@@ -1,19 +1,14 @@
 import { __ } from '@wordpress/i18n';
 import type { BlockDeprecation } from '@wordpress/blocks';
 import { navigation as icon } from '@wordpress/icons';
-import { select } from '@wordpress/data';
-import { store as coreStore } from '@wordpress/core-data';
-import { decodeEntities } from '@wordpress/html-entities';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import blockJson from './block.json';
 import edit from './edit';
 import save from './save';
 import deprecated from './deprecated';
-import type {
-	EditedNavigationMenuRecord,
-	NavigationMenuBlockAttributes,
-} from './types';
+import getNavigationMenuLabel from './get-navigation-menu-label';
+import type { NavigationMenuBlockAttributes } from './types';
 
 const metadata =
 	blockJson as BlockModule< NavigationMenuBlockAttributes >[ 'metadata' ];
@@ -57,23 +52,7 @@ export const settings: BlockModule< NavigationMenuBlockAttributes >[ 'settings' 
 		},
 		edit,
 		save,
-		label: ( { ref } ) => {
-			if ( ! ref ) {
-				return;
-			}
-
-			const navigation = select( coreStore ).getEditedEntityRecord(
-				'postType',
-				'wp_navigation',
-				ref
-			) as EditedNavigationMenuRecord | undefined;
-
-			if ( ! navigation?.title ) {
-				return;
-			}
-
-			return decodeEntities( navigation.title );
-		},
+		label: getNavigationMenuLabel,
 		deprecated:
 			deprecated as BlockDeprecation< NavigationMenuBlockAttributes >[],
 	};
