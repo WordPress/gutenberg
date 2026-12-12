@@ -2,12 +2,19 @@ import { __ } from '@wordpress/i18n';
 import { pencil, drawerRight } from '@wordpress/icons';
 import { useMemo } from '@wordpress/element';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
+import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { addQueryArgs } from '@wordpress/url';
+import type { Action } from '@wordpress/dataviews';
 import { PATTERN_TYPES } from '../../utils/constants';
 import { unlock } from '../../lock-unlock';
-import type { PostActionItem } from './types';
+import type {
+	PostActionItem,
+	RevisionableItem,
+	SiteEditorPostActionsOptions,
+} from './types';
 
 const { useLocation, useHistory } = unlock( routerPrivateApis );
+const { usePostActions } = unlock( editorPrivateApis );
 
 export const useEditPostAction = () => {
 	const history = useHistory();
@@ -29,6 +36,46 @@ export const useEditPostAction = () => {
 			},
 		} ),
 		[ history ]
+	);
+};
+
+/**
+ * Returns the actions registered for a post type, with the site editor specific
+ * overrides applied.
+ *
+ * @param options The options passed to `usePostActions`.
+ * @return The actions.
+ */
+export const useSiteEditorPostActions = < Item = any >(
+	options: SiteEditorPostActionsOptions< Item >
+): Action< Item >[] => {
+	const postTypeActions: Action< Item >[] = usePostActions( options );
+	const history = useHistory();
+	return useMemo(
+		() =>
+			postTypeActions.map( ( action ) =>
+				action.id === 'view-post-revisions'
+					? {
+							...action,
+							callback( items: Item[] ) {
+								const post = items[ 0 ] as RevisionableItem;
+								history.navigate(
+									addQueryArgs(
+										`/${ post.type }/${ post.id }`,
+										{
+											canvas: 'edit',
+											revision:
+												post._links?.[
+													'predecessor-version'
+												]?.[ 0 ]?.id,
+										}
+									)
+								);
+							},
+						}
+					: action
+			),
+		[ postTypeActions, history ]
 	);
 };
 
