@@ -1,5 +1,6 @@
 import { __, _x } from '@wordpress/i18n';
 import { group, row, stack, grid, layout } from '@wordpress/icons';
+import { registerBlockVariation } from '@wordpress/blocks';
 import type { BlockVariation } from '@wordpress/blocks';
 import type { GroupAttributes } from './types';
 
@@ -44,6 +45,62 @@ const example = {
 	],
 };
 
+// A full width grid of 12 by 12 cells in manual placement mode, where blocks
+// are placed, sized and rotated on the canvas. Manual grids can only be edited
+// that way with the grid interactivity experiment, so the variation is only
+// registered with it, in `registerCanvasVariation` rather than at module load.
+// It sets no padding, so that it gets the theme's padding for Groups.
+const canvasVariation: BlockVariation = {
+	name: 'group-canvas',
+	title: __( 'Canvas' ),
+	description: __( 'Place blocks anywhere on a grid of cells.' ),
+	attributes: {
+		align: 'full',
+		layout: {
+			type: 'grid',
+			columnCount: 12,
+			rowCount: 12,
+			isManualPlacement: true,
+		},
+	},
+	scope: [ 'block', 'inserter', 'transform' ],
+	// More specific than the Grid variation, so a manual grid shows as Canvas.
+	isActive: [ 'layout.type', 'layout.isManualPlacement' ],
+	icon: layout,
+	example: {
+		innerBlocks: [
+			{
+				name: 'core/heading',
+				attributes: {
+					content: __( 'Anywhere.' ),
+					style: {
+						layout: {
+							columnStart: 2,
+							rowStart: 2,
+							columnSpan: 6,
+							rowSpan: 3,
+						},
+					},
+				},
+			},
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content: __( 'Blocks go where you put them.' ),
+					style: {
+						layout: {
+							columnStart: 6,
+							rowStart: 7,
+							columnSpan: 6,
+							rowSpan: 3,
+						},
+					},
+				},
+			},
+		],
+	},
+};
+
 const variations: BlockVariation< GroupAttributes >[] = [
 	{
 		name: 'group',
@@ -86,24 +143,19 @@ const variations: BlockVariation< GroupAttributes >[] = [
 	},
 ];
 
-if ( window.__experimentalEnableGridInteractivity ) {
-	variations.push( {
-		name: 'group-canvas',
-		title: __( 'Canvas' ),
-		description: __( 'Place blocks freely on a grid.' ),
-		attributes: {
-			layout: {
-				type: 'grid',
-				isManualPlacement: true,
-				columnCount: 3,
-				rowCount: 3,
-			},
-		},
-		scope: [ 'block', 'inserter', 'transform' ],
-		isActive: [ 'layout.type', 'layout.isManualPlacement' ],
-		icon: layout,
-		example,
-	} );
+/**
+ * Registers the Canvas variation when the grid interactivity experiment is on.
+ *
+ * It's called when the block is registered, and not when this module loads,
+ * so that it doesn't depend on the order of the scripts that set the
+ * experiment's flag.
+ *
+ * @param blockName Name of the Group block.
+ */
+export function registerCanvasVariation( blockName: string ) {
+	if ( window.__experimentalEnableGridInteractivity ) {
+		registerBlockVariation( blockName, canvasVariation );
+	}
 }
 
 export default variations;

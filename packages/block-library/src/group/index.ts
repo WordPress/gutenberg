@@ -7,7 +7,7 @@ import edit from './edit';
 import blockJson from './block.json';
 import save from './save';
 import transforms from './transforms';
-import variations from './variations';
+import variations, { registerCanvasVariation } from './variations';
 import type { GroupAttributes } from './types';
 
 const metadata = blockJson as BlockModule< GroupAttributes >[ 'metadata' ];
@@ -81,9 +81,8 @@ export const settings: BlockModule< GroupAttributes >[ 'settings' ] = {
 	variations,
 };
 
-export const init = () =>
-	initBlock( {
-		name,
-		metadata,
-		settings,
-	} );
+export const init = () => {
+	const block = initBlock( { name, metadata, settings } );
+	registerCanvasVariation( name );
+	return block;
+};
