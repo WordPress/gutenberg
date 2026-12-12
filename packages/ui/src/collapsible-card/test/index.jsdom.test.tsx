@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from '@wordpress/element';
@@ -107,7 +108,7 @@ describe( 'CollapsibleCard', () => {
 		} );
 
 		it( 'calls onOpenChange when toggled', async () => {
-			const onOpenChange = jest.fn();
+			const onOpenChange = vi.fn();
 			const user = userEvent.setup();
 
 			render(
@@ -197,10 +198,10 @@ describe( 'CollapsibleCard', () => {
 			).toBeVisible();
 		} );
 
-		it( 'wraps the trigger in a heading via `render`', () => {
+		it( 'wraps the trigger in a heading via `role` and `aria-level`', () => {
 			render(
 				<CollapsibleCard.Root>
-					<CollapsibleCard.Header render={ <h2 /> }>
+					<CollapsibleCard.Header role="heading" aria-level={ 2 }>
 						<Card.Title>Title</Card.Title>
 					</CollapsibleCard.Header>
 				</CollapsibleCard.Root>
@@ -310,7 +311,8 @@ describe( 'CollapsibleCard', () => {
 					<p id={ existingDescriptionId }>Existing description</p>
 					<CollapsibleCard.Root>
 						<CollapsibleCard.Header
-							render={ <h2 /> }
+							role="heading"
+							aria-level={ 2 }
 							aria-describedby={ existingDescriptionId }
 						>
 							<Card.Title>Settings</Card.Title>
@@ -398,7 +400,7 @@ describe( 'CollapsibleCard', () => {
 			// eslint-disable-next-line no-console
 			const originalConsoleError = console.error;
 			// eslint-disable-next-line no-console
-			console.error = jest.fn();
+			console.error = vi.fn();
 
 			try {
 				expect( () =>

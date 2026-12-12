@@ -1,12 +1,25 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+	act,
+	isInaccessible,
+	render,
+	screen,
+	waitFor,
+	within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from '@wordpress/element';
 import { speak } from '@wordpress/a11y';
 import { getSettings, setSettings } from '@wordpress/date';
 import Dataform from '../index';
 import useFormValidity from '../../hooks/use-form-validity';
 
-jest.mock( '@wordpress/a11y', () => ( { speak: jest.fn() } ) );
+globalThis.wpVitest.mockMatchMedia();
+
+vi.mock( import( '@wordpress/a11y' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	speak: vi.fn(),
+} ) );
 
 const noop = () => {};
 
@@ -98,6 +111,59 @@ const fieldsSelector = {
 
 describe( 'DataForm component', () => {
 	describe( 'in regular mode', () => {
+		it.each( [ 'top', 'side', 'none' ] as const )(
+			'renders a read-only field without an edit control with %s labels',
+			( labelPosition ) => {
+				render(
+					<Dataform
+						onChange={ noop }
+						fields={ [
+							{
+								id: 'status',
+								label: 'Account status',
+								readOnly: true,
+								render: () => <span>Account connected</span>,
+							},
+						] }
+						form={ {
+							layout: { type: 'regular', labelPosition },
+							fields: [ 'status' ],
+						} }
+						data={ {} }
+					/>
+				);
+
+				expect( screen.getByText( 'Account connected' ) ).toBeVisible();
+				expect(
+					screen.queryAllByText( 'Account status' )
+				).toHaveLength( labelPosition === 'none' ? 0 : 1 );
+			}
+		);
+
+		it( 'keeps an editable field without an edit control hidden', () => {
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ [
+						{
+							id: 'status',
+							label: 'Account status',
+							render: () => <span>Account connected</span>,
+						},
+					] }
+					form={ { fields: [ 'status' ] } }
+					data={ {} }
+				/>
+			);
+
+			expect(
+				screen.queryByText( 'Account connected' )
+			).not.toBeInTheDocument();
+			expect(
+				screen.queryByText( 'Account status' )
+			).not.toBeInTheDocument();
+		} );
+
 		it( 'should display fields', () => {
 			render(
 				<Dataform
@@ -140,7 +206,7 @@ describe( 'DataForm component', () => {
 		} );
 
 		it( 'should call onChange with the correct value for each typed character', async () => {
-			const onChange = jest.fn();
+			const onChange = vi.fn();
 			render(
 				<StatefulDataform
 					onChange={ onChange }
@@ -165,7 +231,7 @@ describe( 'DataForm component', () => {
 		} );
 
 		it( 'should allow decimal input for number fields', async () => {
-			const onChange = jest.fn();
+			const onChange = vi.fn();
 			const fieldsWithNumber = [
 				...fields,
 				{
@@ -201,7 +267,7 @@ describe( 'DataForm component', () => {
 		} );
 
 		it( 'should edit time fields with a time input', async () => {
-			const onChange = jest.fn();
+			const onChange = vi.fn();
 			const fieldsWithTime = [
 				...fields,
 				{
@@ -471,7 +537,7 @@ describe( 'DataForm component', () => {
 		} );
 
 		it( 'should apply changes and close modal when apply button is clicked', async () => {
-			const onChange = jest.fn();
+			const onChange = vi.fn();
 			const formWithModalPanel = {
 				...form,
 				layout: {
@@ -516,7 +582,7 @@ describe( 'DataForm component', () => {
 		} );
 
 		it( 'should call onChange with the correct value for each typed character', async () => {
-			const onChange = jest.fn();
+			const onChange = vi.fn();
 			render(
 				<StatefulDataform
 					onChange={ onChange }
@@ -572,6 +638,40 @@ describe( 'DataForm component', () => {
 			expect( fieldsSelector.author.edit() ).toBeInTheDocument();
 		} );
 
+		it.each( [ 'dropdown', 'modal' ] as const )(
+			'renders a disabled field as text without an edit button (%s)',
+			( openAs ) => {
+				render(
+					<Dataform
+						onChange={ noop }
+						fields={ fields.map( ( field ) =>
+							field.id === 'title'
+								? {
+										...field,
+										isDisabled: ( {
+											item,
+										}: {
+											item: typeof data;
+										} ) => item.order === 1,
+									}
+								: field
+						) }
+						form={ {
+							...formPanelMode,
+							layout: { ...formPanelMode.layout, openAs },
+						} }
+						data={ data }
+					/>
+				);
+
+				expect( screen.getByText( 'Hello World' ) ).toBeInTheDocument();
+				expect(
+					screen.queryByRole( 'button', { name: /edit title/i } )
+				).not.toBeInTheDocument();
+				expect( fieldsSelector.order.view() ).toBeInTheDocument();
+			}
+		);
+
 		it( 'should render custom render component', async () => {
 			const fieldsWithCustomRenderFunction = fields.map( ( field ) => {
 				return {
@@ -597,6 +697,128 @@ describe( 'DataForm component', () => {
 			expect( titleField ).toBeInTheDocument();
 			expect( orderField ).toBeInTheDocument();
 			expect( authorField ).toBeInTheDocument();
+		} );
+
+		it( 'should show the placeholder of an empty field when the layout opts in', () => {
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ [
+						{
+							id: 'title',
+							label: 'Title',
+							type: 'text',
+							placeholder: 'Add a title',
+						},
+					] }
+					form={ {
+						layout: { type: 'panel', showPlaceholderIfEmpty: true },
+						fields: [ 'title' ],
+					} }
+					data={ { title: '' } }
+				/>
+			);
+
+			expect( screen.getByText( 'Add a title' ) ).toBeInTheDocument();
+		} );
+
+		it( 'should show the value of a non-empty field before its placeholder', () => {
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ [
+						{
+							id: 'title',
+							label: 'Title',
+							type: 'text',
+							placeholder: 'Add a title',
+						},
+					] }
+					form={ {
+						layout: { type: 'panel', showPlaceholderIfEmpty: true },
+						fields: [ 'title' ],
+					} }
+					data={ { title: 'Hello World' } }
+				/>
+			);
+
+			// The placeholder follows the value, and the styles hide it while
+			// the value renders something.
+			expect( screen.getByText( 'Hello World' ) ).toBeInTheDocument();
+			expect( screen.getByText( 'Add a title' ) ).toBeInTheDocument();
+		} );
+
+		it( 'should follow an empty render output of a non-empty field with its placeholder', () => {
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ [
+						{
+							id: 'author',
+							label: 'Author',
+							type: 'integer',
+							placeholder: 'No author',
+							// Like an id matching no record.
+							render: () => null,
+						},
+					] }
+					form={ {
+						layout: { type: 'panel', showPlaceholderIfEmpty: true },
+						fields: [ 'author' ],
+					} }
+					data={ { author: 99 } }
+				/>
+			);
+
+			expect( screen.getByText( 'No author' ) ).toBeInTheDocument();
+		} );
+
+		it( 'should fall back to the render output when an empty field has no placeholder', () => {
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ [
+						{
+							id: 'title',
+							label: 'Title',
+							type: 'text',
+							render: () => <span>No title yet</span>,
+						},
+					] }
+					form={ {
+						layout: { type: 'panel', showPlaceholderIfEmpty: true },
+						fields: [ 'title' ],
+					} }
+					data={ { title: '' } }
+				/>
+			);
+
+			expect( screen.getByText( 'No title yet' ) ).toBeInTheDocument();
+		} );
+
+		it( 'should not show the placeholder of an empty field by default', () => {
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ [
+						{
+							id: 'title',
+							label: 'Title',
+							type: 'text',
+							placeholder: 'Add a title',
+						},
+					] }
+					form={ {
+						layout: { type: 'panel' },
+						fields: [ 'title' ],
+					} }
+					data={ { title: '' } }
+				/>
+			);
+
+			expect(
+				screen.queryByText( 'Add a title' )
+			).not.toBeInTheDocument();
 		} );
 
 		it( 'should render custom Edit component', async () => {
@@ -704,6 +926,282 @@ describe( 'DataForm component', () => {
 	} );
 
 	describe( 'in card mode', () => {
+		it( 'renders a read-only field without an edit control as its own card', () => {
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ [
+						{
+							id: 'status',
+							label: 'Account status',
+							readOnly: true,
+							render: () => <span>Account connected</span>,
+						},
+					] }
+					form={ { layout: { type: 'card' }, fields: [ 'status' ] } }
+					data={ {} }
+				/>
+			);
+
+			expect( screen.getByText( 'Account connected' ) ).toBeVisible();
+			expect( screen.getAllByText( 'Account status' ) ).toHaveLength( 1 );
+		} );
+
+		it( 'renders the header summary of a card that cannot be collapsed', () => {
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ [
+						...fields,
+						{
+							id: 'status',
+							label: 'Status',
+							readOnly: true,
+							render: () => <span>Published</span>,
+						},
+					] }
+					form={ {
+						fields: [
+							{
+								id: 'details',
+								label: 'Details',
+								layout: {
+									type: 'card',
+									isCollapsible: false,
+									summary: [
+										{ id: 'status', visibility: 'always' },
+									],
+								},
+								children: [ 'title' ],
+							},
+						],
+					} }
+					data={ data }
+				/>
+			);
+
+			const summary = screen.getByText( 'Published' );
+			expect( summary ).toBeVisible();
+			// No toggle describes it, so it mustn't be hidden from assistive
+			// technology.
+			expect( isInaccessible( summary ) ).toBe( false );
+			// The summary is a div, which a span can't contain.
+			// eslint-disable-next-line testing-library/no-node-access
+			const summaryList = summary.closest(
+				'.dataforms-layouts-card__field-summary'
+			);
+			expect( summaryList?.parentElement?.tagName ).toBe( 'DIV' );
+		} );
+
+		it( 'does not render an empty card for an editable field without an edit control', () => {
+			const { container } = render(
+				<Dataform
+					onChange={ noop }
+					fields={ [
+						{
+							id: 'status',
+							label: 'Account status',
+							render: () => <span>Account connected</span>,
+						},
+					] }
+					form={ { layout: { type: 'card' }, fields: [ 'status' ] } }
+					data={ {} }
+				/>
+			);
+
+			expect(
+				screen.queryByText( 'Account connected' )
+			).not.toBeInTheDocument();
+			expect(
+				screen.queryByText( 'Account status' )
+			).not.toBeInTheDocument();
+			expect(
+				// An empty card has no accessible role or text to query.
+				// eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
+				container.querySelector( '.dataforms-layouts-card__field' )
+			).not.toBeInTheDocument();
+		} );
+
+		it( 'wraps the toggle of a collapsible card in a heading when headingLevel is set', () => {
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ fields }
+					form={ {
+						layout: { type: 'card', headingLevel: 3 },
+						fields: [
+							{
+								id: 'mainCard',
+								label: 'Main card',
+								children: [ 'title' ],
+							},
+						],
+					} }
+					data={ data }
+				/>
+			);
+
+			const heading = screen.getByRole( 'heading', {
+				level: 3,
+				name: /main card/i,
+			} );
+			// A native heading can't contain the toggle, so the wrapper takes
+			// heading semantics through ARIA.
+			expect( heading ).toHaveAttribute( 'role', 'heading' );
+			expect(
+				within( heading ).getByRole( 'button', { name: /main card/i } )
+			).toBeVisible();
+		} );
+
+		it( 'renders the title of a static card as a heading when headingLevel is set', () => {
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ fields }
+					form={ {
+						layout: {
+							type: 'card',
+							isCollapsible: false,
+							headingLevel: 2,
+						},
+						fields: [
+							{
+								id: 'mainCard',
+								label: 'Main card',
+								children: [ 'title' ],
+							},
+						],
+					} }
+					data={ data }
+				/>
+			);
+
+			expect(
+				screen.getByRole( 'heading', { level: 2, name: 'Main card' } )
+			).toBeVisible();
+		} );
+
+		it( 'does not render a heading when headingLevel is not set', () => {
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ fields }
+					form={ {
+						layout: { type: 'card' },
+						fields: [
+							{
+								id: 'mainCard',
+								label: 'Main card',
+								children: [ 'title' ],
+							},
+						],
+					} }
+					data={ data }
+				/>
+			);
+
+			expect( screen.queryByRole( 'heading' ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'shows the description of a card only while the card is open by default', async () => {
+			const user = userEvent.setup();
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ fields }
+					form={ {
+						layout: { type: 'card', isOpened: false },
+						fields: [
+							{
+								id: 'mainCard',
+								label: 'Main card',
+								description: 'The main details of the post.',
+								children: [ 'title' ],
+							},
+						],
+					} }
+					data={ data }
+				/>
+			);
+
+			expect(
+				screen.getByText( 'The main details of the post.' )
+			).not.toBeVisible();
+
+			await user.click(
+				screen.getByRole( 'button', { name: /main card/i } )
+			);
+
+			expect(
+				screen.getByText( 'The main details of the post.' )
+			).toBeVisible();
+		} );
+
+		it( 'shows the description of a collapsed card in its header when descriptionVisibility is always', () => {
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ fields }
+					form={ {
+						layout: {
+							type: 'card',
+							isOpened: false,
+							descriptionVisibility: 'always',
+						},
+						fields: [
+							{
+								id: 'mainCard',
+								label: 'Main card',
+								description: 'The main details of the post.',
+								children: [ 'title' ],
+							},
+						],
+					} }
+					data={ data }
+				/>
+			);
+
+			expect(
+				screen.getByText( 'The main details of the post.' )
+			).toBeVisible();
+			expect(
+				screen.getByRole( 'button', { name: /main card/i } )
+			).toHaveAccessibleDescription( 'The main details of the post.' );
+		} );
+
+		it( 'shows the description of a static card in its header when descriptionVisibility is always', () => {
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ fields }
+					form={ {
+						layout: {
+							type: 'card',
+							isCollapsible: false,
+							descriptionVisibility: 'always',
+						},
+						fields: [
+							{
+								id: 'mainCard',
+								label: 'Main card',
+								description: 'The main details of the post.',
+								children: [ 'title' ],
+							},
+						],
+					} }
+					data={ data }
+				/>
+			);
+
+			const description = screen.getByText(
+				'The main details of the post.'
+			);
+			expect( description ).toBeVisible();
+			// No toggle describes it, so it mustn't be hidden from assistive
+			// technology.
+			expect( isInaccessible( description ) ).toBe( false );
+		} );
+
 		const fieldsWithRequiredTitle = fields.map( ( field ) =>
 			field.id === 'title'
 				? { ...field, isValid: { required: true } }
@@ -781,6 +1279,11 @@ describe( 'DataForm component', () => {
 
 		it( 'should not show errors when tabbing past the header of a collapsed card', async () => {
 			const user = userEvent.setup();
+			// TODO: jsdom-only reset; browsers keep a content-visibility:hidden panel out of the tab order, but user-event only skips display:none.
+			const collapsedPanelReset = document.createElement( 'style' );
+			collapsedPanelReset.textContent =
+				'[hidden="until-found"] { display: none; }';
+			document.head.appendChild( collapsedPanelReset );
 			render(
 				<>
 					<Dataform
@@ -818,6 +1321,8 @@ describe( 'DataForm component', () => {
 			expect(
 				screen.queryByText( /needs? attention/ )
 			).not.toBeInTheDocument();
+
+			collapsedPanelReset.remove();
 		} );
 
 		it( 'should show errors for fields that become invalid after focus already left the card once', async () => {
@@ -835,7 +1340,7 @@ describe( 'DataForm component', () => {
 										? null
 										: 'Title is not allowed for this order.',
 							},
-					  }
+						}
 					: field
 			);
 
@@ -953,7 +1458,7 @@ describe( 'DataForm component', () => {
 			await user.click(
 				screen.getByRole( 'button', { name: /main card/i } )
 			);
-			jest.mocked( speak ).mockClear();
+			vi.mocked( speak ).mockClear();
 
 			await user.click(
 				screen.getByRole( 'button', { name: 'Outside' } )
@@ -1083,7 +1588,7 @@ describe( 'DataForm component', () => {
 			await act( async () => {
 				details!.open = false;
 			} );
-			jest.mocked( speak ).mockClear();
+			vi.mocked( speak ).mockClear();
 
 			await user.click(
 				screen.getByRole( 'button', { name: 'Outside' } )
@@ -1164,7 +1669,7 @@ describe( 'DataForm component', () => {
 		}
 
 		it( 'should call onChange once when a date is selected in the calendar', async () => {
-			const onChange = jest.fn();
+			const onChange = vi.fn();
 			const user = userEvent.setup();
 			render(
 				<Dataform
@@ -1187,7 +1692,7 @@ describe( 'DataForm component', () => {
 		} );
 
 		it( 'should call onChange once and show the required error when the date is cleared, keeping focus on the day button', async () => {
-			const onChange = jest.fn();
+			const onChange = vi.fn();
 			const user = userEvent.setup();
 
 			render( <ControlledForm onChange={ onChange } /> );

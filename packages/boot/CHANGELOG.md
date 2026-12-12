@@ -2,6 +2,60 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   The canvas uses the `--wpds-shadow-outer-xs` design token for its shadow, like the site editor frame, so the shadow is easier to see on darker admin color schemes ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
+
+### Bug Fixes
+
+-   Snackbars use the content colors, so their focus ring stays readable over light content ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+-   Keep admin routes available when the site-data prefetch fails ([#86185](https://github.com/WordPress/gutenberg/pull/86185)).
+-   Portaled UI, such as modals, popovers, and dropdown menus, uses the colors of the content area, as in the Site Editor ([#87839](https://github.com/WordPress/gutenberg/pull/87839)).
+
+## 0.28.0 (2026-12-02)
+
+### Enhancements
+
+-   Color the current sidebar item with the resting brand color, and keep the active brand color for hover and focus ([#87453](https://github.com/WordPress/gutenberg/pull/87453)).
+
+### Bug Fixes
+
+-   Move focus to the new page when an in-app navigation removes the focused element, such as a breadcrumb link. Before, focus moved to the document body ([#86701](https://github.com/WordPress/gutenberg/pull/86701)).
+-   Keep the sidebar's Dashboard link readable when it has keyboard focus. Before, the admin color scheme's link focus color made the label hard to read on the dark sidebar ([#87419](https://github.com/WordPress/gutenberg/pull/87419)).
+
+## 0.27.0 (2026-11-18)
+
+### Bug Fixes
+
+-   Mirror the slide animations of the mobile navigation sidebar and the drilldown navigation screens in RTL languages ([#86554](https://github.com/WordPress/gutenberg/pull/86554)).
+-   Keep the app of single-page admin pages pinned to the viewport when the admin menu is taller than the window, so the page header no longer scrolls out of view ([#86625](https://github.com/WordPress/gutenberg/pull/86625)).
+
+## 0.26.0 (2026-11-04)
+
+### Enhancements
+
+-   Error boundary: Confirm success or failure when copying an error, and announce the result ([#85477](https://github.com/WordPress/gutenberg/pull/85477)).
+
+### Bug Fixes
+
+-   Generated CSS module class names now change whenever their CSS changes, so they differ from earlier versions. Two versions of the package loaded on the same page, such as one in WordPress Core and an older copy bundled in a plugin, no longer apply their styles to each other's elements ([#85900](https://github.com/WordPress/gutenberg/pull/85900)).
+
+## 0.25.0 (2026-10-20)
+
+### Breaking Changes
+
+-   Raise the minimum required Node.js version to `>=22.13.0`, for stable `require(esm)` support ([#84313](https://github.com/WordPress/gutenberg/pull/84313)).
+
+## 0.24.0 (2026-10-07)
+
+### Enhancements
+
+-   Use the `inertValue` helper to set `inert` attributes, for better React 18/19 compatibility ([#83871](https://github.com/WordPress/gutenberg/pull/83871)).
+
+## 0.23.0 (2026-09-23)
+
+## 0.22.0 (2026-09-10)
+
 ### Internal
 
 -   Remove unused dependency `@wordpress/commands` ([#82103](https://github.com/WordPress/gutenberg/pull/82103)).

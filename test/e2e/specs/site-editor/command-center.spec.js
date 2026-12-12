@@ -41,7 +41,7 @@ test.describe( 'Site editor command palette @site-editor-v1-only', () => {
 		await expect(
 			page
 				.getByRole( 'region', { name: 'Editor top bar' } )
-				.getByRole( 'button', { name: 'No title · Page' } )
+				.getByRole( 'button', { name: 'No title Page' } )
 		).toBeVisible();
 	} );
 
@@ -63,9 +63,20 @@ test.describe( 'Site editor command palette @site-editor-v1-only', () => {
 		page,
 		pageUtils,
 	} ) => {
+		// User types "Additional CSS" (command label).
+		await pageUtils.pressKeys( 'primary+k' );
+		await page.keyboard.type( 'Additional CSS' );
+		await page
+			.getByRole( 'option', { name: 'Open additional CSS' } )
+			.click();
+		await expect( page.getByLabel( 'Additional CSS' ) ).toBeVisible();
+
+		// User types "custom CSS" (keyword).
 		await pageUtils.pressKeys( 'primary+k' );
 		await page.keyboard.type( 'custom CSS' );
-		await page.getByRole( 'option', { name: 'Open custom CSS' } ).click();
+		await page
+			.getByRole( 'option', { name: 'Open additional CSS' } )
+			.click();
 		await expect( page.getByLabel( 'Additional CSS' ) ).toBeVisible();
 	} );
 

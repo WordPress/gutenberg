@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { globSync } from 'glob';
 import typescript from 'typescript';
+import { globFiles } from './find-files.mts';
 
 const SOURCE_IGNORES = [ '**/node_modules/**', 'vendor/**' ];
 const JEST_CONFIG_FILE_PATTERN = /(?:^|\/)[^/]*jest[^/]*\.config\.[^/]+$/;
 const JEST_COMMAND_PATTERN =
-	/(?:^|[^\w-])(?:jest|test-unit-js)(?=$|[^\w-])|(?:^|\s)npm\s+run(?:\s+--workspace\s+\S+)?\s+test:unit(?::(?:debug|profile|update|watch))?(?=$|\s)/;
+	/(?:^|[^\w-])(?:jest|test-unit-jest)(?=$|[^\w-])|(?:^|\s)npm\s+run(?:\s+--workspace\s+\S+)?\s+test:unit:jest(?=$|\s)/;
 const JEST_DEPENDENCY_SECTIONS = [
 	'dependencies',
 	'devDependencies',
@@ -18,6 +18,10 @@ const ISOLATION_OPT_OUT_PATTERN =
 const ROOT_ROUTING_COMMAND =
 	'npm run --workspace @wordpress/unit-tests test:unit:routing --';
 const WORKSPACE_ROUTING_COMMAND = 'node scripts/validate-test-routing.mjs';
+const ROOT_SHUFFLED_COMMAND =
+	'npm run --workspace @wordpress/unit-tests test:unit:vitest:shuffled --';
+const WORKSPACE_SHUFFLED_COMMAND =
+	'npm run test:unit:vitest -- --sequence.shuffle.files --sequence.shuffle.tests';
 
 function normalizeShellCommand( command ) {
 	return command
@@ -181,13 +185,38 @@ export function validateRoutingScripts( rootPackageJson, unitTestPackageJson ) {
 	return violations;
 }
 
+export function validateVitestShuffleScripts(
+	rootPackageJson,
+	unitTestPackageJson
+) {
+	const violations = [];
+	if (
+		rootPackageJson.scripts?.[ 'test:unit:vitest:shuffled' ] !==
+		ROOT_SHUFFLED_COMMAND
+	) {
+		violations.push(
+			`package.json: scripts.test:unit:vitest:shuffled must be exactly \`${ ROOT_SHUFFLED_COMMAND }\``
+		);
+	}
+	if (
+		unitTestPackageJson.scripts?.[ 'test:unit:vitest:shuffled' ] !==
+		WORKSPACE_SHUFFLED_COMMAND
+	) {
+		violations.push(
+			`test/unit/package.json: scripts.test:unit:vitest:shuffled must be exactly \`${ WORKSPACE_SHUFFLED_COMMAND }\``
+		);
+	}
+
+	return violations;
+}
+
 function findPackageScriptIsolationOptOuts( rootDir ) {
 	const violations = [];
-	const packageFiles = globSync( '**/package.json', {
-		cwd: rootDir,
-		ignore: SOURCE_IGNORES,
-		nodir: true,
-	} ).sort();
+	const packageFiles = globFiles(
+		'**/package.json',
+		rootDir,
+		SOURCE_IGNORES
+	).sort();
 
 	for ( const packageFile of packageFiles ) {
 		const packageJson = JSON.parse(
@@ -210,12 +239,9 @@ function findPackageScriptIsolationOptOuts( rootDir ) {
 
 function findWorkflowIsolationOptOuts( rootDir ) {
 	const violations = [];
-	const workflowFiles = globSync(
+	const workflowFiles = globFiles(
 		'.github/{actions,workflows}/**/*.{yml,yaml}',
-		{
-			cwd: rootDir,
-			nodir: true,
-		}
+		rootDir
 	).sort();
 
 	for ( const workflowFile of workflowFiles ) {
@@ -260,13 +286,10 @@ function getPropertyName( property ) {
 
 function findConfigIsolationOptOuts( rootDir ) {
 	const violations = [];
-	const configFiles = globSync(
+	const configFiles = globFiles(
 		'**/{vite,vitest}.config.{js,jsx,cjs,mjs,ts,tsx,cts,mts}',
-		{
-			cwd: rootDir,
-			ignore: SOURCE_IGNORES,
-			nodir: true,
-		}
+		rootDir,
+		SOURCE_IGNORES
 	).sort();
 
 	for ( const configFile of configFiles ) {
@@ -311,4 +334,56 @@ export function findVitestIsolationOptOuts( rootDir ) {
 		...findPackageScriptIsolationOptOuts( rootDir ),
 		...findWorkflowIsolationOptOuts( rootDir ),
 	].sort();
+}
+
+export function validateVitestCleanupConfig( vitestConfig ) {
+	const violations = [];
+	const requiredOptions = [
+		'isolate',
+		'mockReset',
+		'restoreMocks',
+		'unstubEnvs',
+		'unstubGlobals',
+	];
+
+	for ( const option of requiredOptions ) {
+		if ( vitestConfig.test?.[ option ] !== true ) {
+			violations.push(
+				`test/unit/vitest.config.mjs: test.${ option } must be true`
+			);
+		}
+	}
+	if ( vitestConfig.test?.globals !== false ) {
+		violations.push(
+			'test/unit/vitest.config.mjs: test.globals must remain false'
+		);
+	}
+	if ( vitestConfig.test?.clearMocks !== false ) {
+		violations.push(
+			'test/unit/vitest.config.mjs: test.clearMocks must remain false while test.mockReset is true'
+		);
+	}
+
+	for ( const project of vitestConfig.test?.projects ?? [] ) {
+		const projectName = project.test?.name ?? 'unnamed';
+		if ( project.extends !== true ) {
+			violations.push(
+				`test/unit/vitest.config.mjs: ${ projectName } must set extends: true to inherit the shared isolation defaults`
+			);
+		}
+		for ( const option of requiredOptions ) {
+			if ( project.test?.[ option ] === false ) {
+				violations.push(
+					`test/unit/vitest.config.mjs: ${ projectName } overrides test.${ option } with false`
+				);
+			}
+		}
+		if ( project.test?.globals === true ) {
+			violations.push(
+				`test/unit/vitest.config.mjs: ${ projectName } enables global Vitest APIs`
+			);
+		}
+	}
+
+	return violations;
 }

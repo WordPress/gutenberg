@@ -69,14 +69,13 @@ export default function useGlobalStylesRevisions( {
 				: undefined;
 			const _revisionsCount: number =
 				globalStyles?._links?.[ 'version-history' ]?.[ 0 ]?.count ?? 0;
-			// @ts-expect-error - getRevisions is not fully typed
 			const globalStylesRevisions: RawRevision[] = globalStylesId
 				? getRevisions(
 						'root',
 						'globalStyles',
 						globalStylesId,
 						_query
-				  ) || EMPTY_ARRAY
+					) || EMPTY_ARRAY
 				: EMPTY_ARRAY;
 			// @ts-expect-error - getUsers is not fully typed
 			const _authors: User[] =
@@ -87,7 +86,7 @@ export default function useGlobalStylesRevisions( {
 						'globalStyles',
 						globalStylesId,
 						_query,
-				  ] )
+					] )
 				: false;
 			return {
 				authors: _authors,

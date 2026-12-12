@@ -1,11 +1,10 @@
 import {
-	Button,
+	Button as WCButton,
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
 	Dropdown,
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 	__experimentalToggleGroupControlOptionIcon as ToggleGroupControlOptionIcon,
-	SelectControl,
 	__experimentalHeading as Heading,
 } from '@wordpress/components';
 import { __, _x } from '@wordpress/i18n';
@@ -13,8 +12,12 @@ import { memo, useContext, useMemo } from '@wordpress/element';
 import { cog } from '@wordpress/icons';
 import warning from '@wordpress/warning';
 import { useInstanceId } from '@wordpress/compose';
-// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
-import { Menu, Stack } from '@wordpress/ui';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
+	Menu,
+	SelectControl,
+	Stack,
+} from '@wordpress/ui';
 import { SORTING_DIRECTIONS, sortIcons, sortLabels } from '../../constants';
 import { VIEW_LAYOUTS } from '../dataviews-layouts';
 import type { View } from '../../types';
@@ -25,7 +28,7 @@ const DATAVIEWS_CONFIG_POPOVER_PROPS = {
 	className: 'dataviews-config__popover',
 	placement: 'bottom-end',
 	offset: 9,
-};
+} as const;
 
 export function ViewTypeMenu() {
 	const { view, onChangeView, defaultLayouts } =
@@ -39,7 +42,7 @@ export function ViewTypeMenu() {
 		<Menu.Root>
 			<Menu.Trigger
 				render={
-					<Button
+					<WCButton
 						size="compact"
 						icon={ activeView?.icon }
 						label={ __( 'Layout' ) }
@@ -109,18 +112,32 @@ function SortFieldControl() {
 			};
 		} );
 	}, [ fields ] );
+	const selectedSortItem =
+		orderOptions.find( ( item ) => item.value === view.sort?.field ) ??
+		orderOptions[ 0 ];
+
+	if ( ! selectedSortItem ) {
+		return null;
+	}
 
 	return (
 		<SelectControl
 			label={ __( 'Sort by' ) }
-			value={ view.sort?.field }
-			options={ orderOptions }
-			onChange={ ( value: string ) => {
+			value={ selectedSortItem }
+			items={ orderOptions }
+			onValueChange={ ( item ) => {
+				if (
+					! item ||
+					item.value === null ||
+					item.value === selectedSortItem.value
+				) {
+					return;
+				}
 				onChangeView( {
 					...view,
 					sort: {
 						direction: view?.sort?.direction || 'desc',
-						field: value,
+						field: item.value,
 					},
 					showLevels: false,
 				} );
@@ -240,7 +257,7 @@ function ResetViewButton() {
 	const isDisabled = onReset === false;
 
 	return (
-		<Button
+		<WCButton
 			variant="tertiary"
 			size="compact"
 			disabled={ isDisabled }
@@ -253,7 +270,7 @@ function ResetViewButton() {
 			} }
 		>
 			{ __( 'Reset view' ) }
-		</Button>
+		</WCButton>
 	);
 }
 
@@ -277,7 +294,7 @@ export function DataviewsViewConfigDropdown() {
 			renderToggle={ ( { onToggle, isOpen } ) => {
 				return (
 					<div className="dataviews-view-config__toggle-wrapper">
-						<Button
+						<WCButton
 							size="compact"
 							icon={ cog }
 							label={ _x(

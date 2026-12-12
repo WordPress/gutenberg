@@ -4,12 +4,13 @@ import { forwardRef } from '@wordpress/element';
 import { Portal } from './portal';
 import { Positioner } from './positioner';
 import { renderSlotWithChildren } from '../../../utils/render-slot-with-children';
-import itemPopupStyles from '../../../utils/css/item-popup.module.css';
+import itemPopupStyles from '../../../utils/css/item-popup.module.scss';
 import { getItemPopupWidthClassName } from '../../../utils/css/item-popup';
 import type { SelectPopupProps } from './types';
+import styles from './style.module.css';
 
 export const Popup = forwardRef< HTMLDivElement, SelectPopupProps >(
-	function Popup(
+	function UnforwardedPopup(
 		{ className, portal, positioner, width, children, ...restProps },
 		ref
 	) {
@@ -23,14 +24,14 @@ export const Popup = forwardRef< HTMLDivElement, SelectPopupProps >(
 				) }
 				{ ...restProps }
 			>
-				<_Select.List className={ itemPopupStyles.list }>
-					<div
-						className={
-							itemPopupStyles[ 'list-scrollable-container' ]
-						}
-					>
-						{ children }
-					</div>
+				<_Select.List
+					className={ clsx(
+						itemPopupStyles[ 'list-chrome' ],
+						itemPopupStyles[ 'list-scroller' ],
+						styles.list
+					) }
+				>
+					{ children }
 				</_Select.List>
 			</_Select.Popup>
 		);

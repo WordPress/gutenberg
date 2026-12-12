@@ -1,3 +1,4 @@
+import { afterEach, describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import {
 	WP_COMPAT_OVERLAY_SLOT_ATTRIBUTE,
@@ -6,7 +7,7 @@ import {
 } from '../wp-compat-overlay-slot';
 import { useEnableWpCompatOverlaySlot } from '../use-enable-wp-compat-overlay-slot';
 
-const internalWindow = window as unknown as {
+const internalWindow = window as {
 	__wpUiCompatOverlaySlotEnabled?: boolean;
 };
 

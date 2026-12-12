@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import RotationRuler from '../index';
-import '../style.scss';
 
 const meta: Meta< typeof RotationRuler > = {
-	title: 'MediaEditor/RotationRuler',
+	id: 'mediaeditor-rotationruler',
+	title: 'Editor/Media Editor/RotationRuler',
 	component: RotationRuler,
 	args: {
 		label: __( 'Fine rotation' ),
@@ -35,7 +35,11 @@ export const Default: Story = {
 					onChange={ setValue }
 				/>
 				<p style={ { marginTop: 16 } }>
-					{ __( 'Current value:' ) } { value }°
+					{ sprintf(
+						/* translators: %s: Rotation angle in degrees. */
+						__( 'Current value: %s°' ),
+						String( value )
+					) }
 				</p>
 			</div>
 		);

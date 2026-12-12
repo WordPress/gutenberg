@@ -1,7 +1,7 @@
 import deepMerge from 'deepmerge';
 import {
 	__experimentalSpacer as Spacer,
-	Button,
+	Button as WCButton,
 	Modal,
 } from '@wordpress/components';
 import { useContext, useMemo, useRef, useState } from '@wordpress/element';
@@ -54,7 +54,7 @@ function ModalContent< Item >( {
 			fields: !! field.children
 				? field.children
 				: // If not explicit children return the field id itself.
-				  [ { id: field.id, layout: DEFAULT_LAYOUT } ],
+					[ { id: field.id, layout: DEFAULT_LAYOUT } ],
 		} ),
 		[ field ]
 	);
@@ -134,20 +134,20 @@ function ModalContent< Item >( {
 				gap="md"
 			>
 				<Spacer style={ { flex: 1 } } />
-				<Button
+				<WCButton
 					variant="tertiary"
 					onClick={ onClose }
 					__next40pxDefaultSize
 				>
 					{ cancelLabel }
-				</Button>
-				<Button
+				</WCButton>
+				<WCButton
 					variant="primary"
 					onClick={ onApply }
 					__next40pxDefaultSize
 				>
 					{ applyLabel }
-				</Button>
+				</WCButton>
 			</Stack>
 		</Modal>
 	);
@@ -168,6 +168,9 @@ function PanelModal< Item >( {
 	if ( ! fieldDefinition ) {
 		return null;
 	}
+	const isDisabled =
+		fieldDefinition.readOnly === true ||
+		fieldDefinition.isDisabled( { item: data, field: fieldDefinition } );
 
 	const handleClose = () => {
 		setIsOpen( false );
@@ -183,7 +186,7 @@ function PanelModal< Item >( {
 				summaryFields={ summaryFields }
 				validity={ validity }
 				touched={ touched }
-				disabled={ fieldDefinition.readOnly === true }
+				disabled={ isDisabled }
 				onClick={ () => setIsOpen( true ) }
 				isOpen={ isOpen }
 			/>

@@ -2,13 +2,19 @@
 @use "../utils/theme-variables" as *;
 
 .circle-root {
+	background: var(--wpds-color-background-interactive-neutral);
 	border-radius: $radius-round;
-	border: $border-width solid $components-color-border;
+	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-interactive-neutral);
 	box-sizing: border-box;
 	cursor: grab;
 	height: 32px;
 	overflow: hidden;
 	width: 32px;
+
+	&:hover,
+	&:active {
+		border-color: var(--wpds-color-stroke-interactive-neutral-active);
+	}
 
 	&:active {
 		cursor: grabbing;
@@ -38,4 +44,8 @@
 	position: absolute;
 	width: 6px;
 	height: 6px;
+
+	@media ( forced-colors: active ) {
+		background: CanvasText;
+	}
 }

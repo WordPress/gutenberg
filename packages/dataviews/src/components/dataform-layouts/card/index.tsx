@@ -8,9 +8,10 @@ import {
 } from '@wordpress/element';
 import { speak } from '@wordpress/a11y';
 import { __experimentalUseFocusOutside as useFocusOutside } from '@wordpress/compose';
-import { Card, CollapsibleCard, Stack } from '@wordpress/ui';
+import { Card, CollapsibleCard, Stack, Text } from '@wordpress/ui';
 import { getFormFieldLayout } from '..';
 import DataFormContext from '../../dataform-context';
+import { canRenderField } from '../can-render-field';
 import type {
 	FieldLayoutProps,
 	NormalizedCardLayout,
@@ -30,7 +31,7 @@ function isSummaryFieldVisible< Item >(
 	summaryConfig: NormalizedCardLayout[ 'summary' ],
 	isOpen: boolean
 ) {
-	// If no summary config, dont't show any fields
+	// If no summary config, don't show any fields
 	if (
 		! summaryConfig ||
 		( Array.isArray( summaryConfig ) && summaryConfig.length === 0 )
@@ -80,6 +81,7 @@ function HeaderContent< Item >( {
 	data,
 	fields,
 	label,
+	description,
 	layout,
 	isOpen,
 	touched,
@@ -88,6 +90,7 @@ function HeaderContent< Item >( {
 	data: Item;
 	fields: NormalizedField< Item >[];
 	label: string | undefined;
+	description: string | undefined;
 	layout: NormalizedCardLayout;
 	isOpen: boolean;
 	touched: boolean;
@@ -101,29 +104,82 @@ function HeaderContent< Item >( {
 
 	const hasBadge = touched && layout.isCollapsible;
 	const hasSummary = visibleSummaryFields.length > 0 && layout.withHeader;
+	// A collapsible card's heading wraps its toggle, so only a static card
+	// renders its title as the heading.
+	const HeadingTag =
+		layout.withHeader && ! layout.isCollapsible && layout.headingLevel
+			? ( `h${ layout.headingLevel }` as const )
+			: undefined;
 
-	return (
+	const status = ( hasBadge || hasSummary ) && (
+		<>
+			{ hasBadge && <ValidationBadge validity={ validity } /> }
+			{ hasSummary && (
+				<div className="dataforms-layouts-card__field-summary">
+					{ visibleSummaryFields.map( ( summaryField ) => (
+						<summaryField.render
+							key={ summaryField.id }
+							item={ data }
+							field={ summaryField }
+						/>
+					) ) }
+				</div>
+			) }
+		</>
+	);
+
+	const titleRow = (
 		<Stack
 			align="center"
 			justify="space-between"
 			className="dataforms-layouts-card__field-header-content"
 		>
-			<Card.Title>{ label }</Card.Title>
-			{ ( hasBadge || hasSummary ) && (
-				<CollapsibleCard.HeaderDescription className="dataforms-layouts-card__field-header-content-description">
-					{ hasBadge && <ValidationBadge validity={ validity } /> }
-					{ hasSummary && (
-						<div className="dataforms-layouts-card__field-summary">
-							{ visibleSummaryFields.map( ( summaryField ) => (
-								<summaryField.render
-									key={ summaryField.id }
-									item={ data }
-									field={ summaryField }
-								/>
-							) ) }
-						</div>
-					) }
+			<Card.Title render={ HeadingTag && <HeadingTag /> }>
+				{ label }
+			</Card.Title>
+			{ status &&
+				( layout.isCollapsible ? (
+					<CollapsibleCard.HeaderDescription className="dataforms-layouts-card__field-header-content-description">
+						{ status }
+					</CollapsibleCard.HeaderDescription>
+				) : (
+					// A static card has no toggle for the status to describe,
+					// so it is plain, readable text instead. It renders as a
+					// div because the summary is a div, which a span can't
+					// contain.
+					<Text
+						render={ <div /> }
+						variant="body-md"
+						className="dataforms-layouts-card__field-header-content-description"
+					>
+						{ status }
+					</Text>
+				) ) }
+		</Stack>
+	);
+
+	if ( ! description ) {
+		return titleRow;
+	}
+
+	return (
+		<Stack direction="column" gap="xs">
+			{ titleRow }
+			{ layout.isCollapsible ? (
+				// The header is the button that toggles the card, so the
+				// description reaches assistive technology as the button's
+				// description.
+				<CollapsibleCard.HeaderDescription className="dataforms-layouts-card__field-header-description">
+					{ description }
 				</CollapsibleCard.HeaderDescription>
+			) : (
+				<Text
+					render={ <p /> }
+					variant="body-md"
+					className="dataforms-layouts-card__field-header-description"
+				>
+					{ description }
+				</Text>
 			) }
 		</Stack>
 	);
@@ -138,6 +194,7 @@ function BodyContent< Item >( {
 	markWhenOptional,
 	validity,
 	withHeader,
+	withDescription,
 }: {
 	data: Item;
 	field: FieldLayoutProps< Item >[ 'field' ];
@@ -147,11 +204,12 @@ function BodyContent< Item >( {
 	markWhenOptional?: boolean;
 	validity: FieldLayoutProps< Item >[ 'validity' ];
 	withHeader: boolean;
+	withDescription: boolean;
 } ) {
 	if ( field.children ) {
 		return (
 			<>
-				{ field.description && (
+				{ withDescription && field.description && (
 					<div className="dataforms-layouts-card__field-description">
 						{ field.description }
 					</div>
@@ -233,10 +291,10 @@ export default function FormCardField< Item >( {
 		hasFocusedContentRef.current = true;
 	}, [] );
 
-	// Reveal the errors of every field in the card once focus leaves the card,
-	// replicating at the card level how validated controls show errors on
-	// their first blur. Moving focus between fields within the card doesn't
-	// count, so the natural tab sequence is preserved.
+	// Reveal the errors of every field in the card once focus leaves the card.
+	// Unlike a validated control's own blur, this also reveals required fields
+	// left empty. Moving focus between fields within the card doesn't count,
+	// so the natural tab sequence is preserved.
 	const handleFocusOutside = useCallback( () => {
 		// Leaving without ever entering the fields — for instance tabbing past
 		// the header of a collapsed card — isn't an interaction to report on.
@@ -272,13 +330,21 @@ export default function FormCardField< Item >( {
 			( fieldDef ) => fieldDef.id === field.id
 		);
 
-		if ( ! fieldDefinition || ! fieldDefinition.Edit ) {
+		if ( ! canRenderField( fieldDefinition ) ) {
 			return null;
 		}
 
 		label = fieldDefinition.label;
 		withHeader = !! label && layout.withHeader;
 	}
+
+	// Only a card that groups fields shows a description of its own. It goes
+	// in the header when it's to stay visible while the card is collapsed.
+	const description = field.children ? field.description : undefined;
+	const isDescriptionInHeader =
+		withHeader &&
+		layout.withHeader &&
+		layout.descriptionVisibility === 'always';
 
 	const bodyContent = (
 		<BodyContent
@@ -290,14 +356,24 @@ export default function FormCardField< Item >( {
 			markWhenOptional={ markWhenOptional }
 			validity={ validity }
 			withHeader={ withHeader }
+			withDescription={ ! isDescriptionInHeader }
 		/>
 	);
+
+	const headingLevel = layout.withHeader ? layout.headingLevel : undefined;
+	// A native heading only allows phrasing content, so the collapsible
+	// header's wrapper, which contains the toggle, takes heading semantics
+	// through ARIA instead.
+	const collapsibleHeadingProps = headingLevel
+		? { role: 'heading', 'aria-level': headingLevel }
+		: {};
 
 	const headerContent = (
 		<HeaderContent
 			data={ data }
 			fields={ fields }
 			label={ label }
+			description={ isDescriptionInHeader ? description : undefined }
 			layout={ layout }
 			isOpen={ isCollapsible ? !! isOpen : true }
 			touched={ touched }
@@ -313,7 +389,7 @@ export default function FormCardField< Item >( {
 				onOpenChange={ handleOpenChange }
 				{ ...focusOutsideProps }
 			>
-				<CollapsibleCard.Header>
+				<CollapsibleCard.Header { ...collapsibleHeadingProps }>
 					{ headerContent }
 				</CollapsibleCard.Header>
 				<CollapsibleCard.Content

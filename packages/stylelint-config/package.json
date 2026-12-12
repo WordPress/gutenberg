@@ -1,6 +1,6 @@
 {
 	"name": "@wordpress/stylelint-config",
-	"version": "24.3.0",
+	"version": "27.3.0",
 	"description": "stylelint config for WordPress development.",
 	"author": "The WordPress Contributors",
 	"license": "MIT",
@@ -20,8 +20,7 @@
 		"url": "https://github.com/WordPress/gutenberg/issues"
 	},
 	"engines": {
-		"node": "^20.19.0 || >=22.13.0",
-		"npm": ">=8.19.2"
+		"node": "^22.22.2 || ^24.15.0 || >=26.0.0"
 	},
 	"files": [
 		"CHANGELOG.md",
@@ -42,20 +41,27 @@
 		"./package.json": "./package.json"
 	},
 	"dependencies": {
-		"@stylistic/stylelint-plugin": "^5.2.1",
-		"@wordpress/theme": "file:../theme",
-		"stylelint-config-recommended": "^18.0.0",
-		"stylelint-config-recommended-scss": "^17.0.1"
+		"@stylistic/stylelint-plugin": "^6.0.2",
+		"@wordpress/theme-build-tools": "file:../theme-build-tools",
+		"stylelint-config-recommended": "^19.1.0",
+		"stylelint-config-recommended-scss": "^18.0.0"
 	},
 	"devDependencies": {
 		"@wordpress/npm-package-json-lint-config": "file:../npm-package-json-lint-config",
-		"stylelint": "^17.14.1",
-		"stylelint-scss": "^7.2.0",
-		"vitest": "^4.1.10"
+		"@wordpress/theme": "file:../theme",
+		"stylelint": "^18.1.0",
+		"stylelint-scss": "^7.5.0",
+		"vitest": "^5.1.1"
 	},
 	"peerDependencies": {
-		"stylelint": "^17.14.1",
-		"stylelint-scss": "^7.2.0"
+		"@wordpress/theme": "^3.0.0 || ^4.0.0 || ^5.0.0",
+		"stylelint": "^18.1.0",
+		"stylelint-scss": "^7.5.0"
+	},
+	"peerDependenciesMeta": {
+		"@wordpress/theme": {
+			"optional": true
+		}
 	},
 	"npmpackagejsonlint": {
 		"extends": "@wordpress/npm-package-json-lint-config",

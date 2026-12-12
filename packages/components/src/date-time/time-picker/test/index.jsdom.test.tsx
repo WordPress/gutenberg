@@ -1,14 +1,34 @@
-import { render, screen } from '@testing-library/react';
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from 'vitest';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import timezoneMock from 'timezone-mock';
-import { getSettings, setSettings, type DateSettings } from '@wordpress/date';
+import {
+	date as formatDate,
+	getSettings,
+	setSettings,
+	type DateSettings,
+} from '@wordpress/date';
 import TimePicker from '..';
+import Popover from '../../../popover';
+
+globalThis.wpVitest.mockMatchMedia();
+
+globalThis.wpVitest.mockResizeObserver();
 
 describe( 'TimePicker', () => {
 	it( 'should call onChange with updated date values', async () => {
 		const user = userEvent.setup();
 
-		const onChangeSpy = jest.fn();
+		const onChangeSpy = vi.fn();
 
 		render(
 			<TimePicker
@@ -18,14 +38,17 @@ describe( 'TimePicker', () => {
 			/>
 		);
 
-		const monthInput = screen.getByLabelText( 'Month' );
+		const monthInput = screen.getByRole( 'combobox', { name: 'Month' } );
 		const dayInput = screen.getByLabelText( 'Day' );
 		const yearInput = screen.getByLabelText( 'Year' );
 		const hoursInput = screen.getByLabelText( 'Hours' );
 		const minutesInput = screen.getByLabelText( 'Minutes' );
 
-		await user.selectOptions( monthInput, '12' );
-		await user.keyboard( '{Tab}' );
+		act( () => monthInput.focus() );
+		await user.keyboard( '{Enter}' );
+		await user.click(
+			await screen.findByRole( 'option', { name: 'December' } )
+		);
 
 		expect( onChangeSpy ).toHaveBeenCalledWith( '1986-12-18T11:00:00' );
 		onChangeSpy.mockClear();
@@ -62,7 +85,7 @@ describe( 'TimePicker', () => {
 	it( 'should call onChange with an updated hour (12-hour clock)', async () => {
 		const user = userEvent.setup();
 
-		const onChangeSpy = jest.fn();
+		const onChangeSpy = vi.fn();
 
 		render(
 			<TimePicker
@@ -84,7 +107,7 @@ describe( 'TimePicker', () => {
 	it( 'should call onChange with a bounded hour (12-hour clock) if the hour is out of bounds', async () => {
 		const user = userEvent.setup();
 
-		const onChangeSpy = jest.fn();
+		const onChangeSpy = vi.fn();
 
 		render(
 			<TimePicker
@@ -106,7 +129,7 @@ describe( 'TimePicker', () => {
 	it( 'should call onChange with an updated hour (24-hour clock)', async () => {
 		const user = userEvent.setup();
 
-		const onChangeSpy = jest.fn();
+		const onChangeSpy = vi.fn();
 
 		render(
 			<TimePicker
@@ -128,7 +151,7 @@ describe( 'TimePicker', () => {
 	it( 'should call onChange with a bounded minute if out of bounds', async () => {
 		const user = userEvent.setup();
 
-		const onChangeSpy = jest.fn();
+		const onChangeSpy = vi.fn();
 
 		render(
 			<TimePicker
@@ -150,7 +173,7 @@ describe( 'TimePicker', () => {
 	it( 'should call onChange with a bounded day if out of bounds', async () => {
 		const user = userEvent.setup();
 
-		const onChangeSpy = jest.fn();
+		const onChangeSpy = vi.fn();
 
 		render(
 			<TimePicker
@@ -173,7 +196,7 @@ describe( 'TimePicker', () => {
 	it( 'should clamp day when switching months', async () => {
 		const user = userEvent.setup();
 
-		const onChangeSpy = jest.fn();
+		const onChangeSpy = vi.fn();
 
 		render(
 			<TimePicker
@@ -183,19 +206,45 @@ describe( 'TimePicker', () => {
 			/>
 		);
 
-		const monthSelect = screen.getByLabelText( 'Month' );
+		const monthSelect = screen.getByRole( 'combobox', { name: 'Month' } );
 		const dayInput = screen.getByLabelText( 'Day' );
 
-		await user.selectOptions( monthSelect, '02' );
+		act( () => monthSelect.focus() );
+		await user.keyboard( '{Enter}' );
+		await user.click(
+			await screen.findByRole( 'option', { name: 'February' } )
+		);
 
 		expect( onChangeSpy ).toHaveBeenCalledWith( '2026-02-28T00:00:00' );
 		expect( dayInput ).toHaveValue( 28 );
 	} );
 
+	it( 'should keep the current date when reselecting the same month', async () => {
+		const user = userEvent.setup();
+		const onChange = vi.fn();
+
+		render(
+			<TimePicker
+				currentTime="2026-03-31T00:00:00"
+				onChange={ onChange }
+			/>
+		);
+
+		const month = screen.getByRole( 'combobox', { name: 'Month' } );
+		act( () => month.focus() );
+		await user.keyboard( '{Enter}' );
+		await user.click(
+			await screen.findByRole( 'option', { name: 'March' } )
+		);
+
+		expect( month ).toHaveTextContent( 'March' );
+		expect( onChange ).not.toHaveBeenCalled();
+	} );
+
 	it( 'should clamp day when switching year from leap to non-leap', async () => {
 		const user = userEvent.setup();
 
-		const onChangeSpy = jest.fn();
+		const onChangeSpy = vi.fn();
 
 		render(
 			<TimePicker
@@ -219,7 +268,7 @@ describe( 'TimePicker', () => {
 	it( 'should switch to PM correctly', async () => {
 		const user = userEvent.setup();
 
-		const onChangeSpy = jest.fn();
+		const onChangeSpy = vi.fn();
 
 		render(
 			<TimePicker
@@ -239,7 +288,7 @@ describe( 'TimePicker', () => {
 	it( 'should switch to AM correctly', async () => {
 		const user = userEvent.setup();
 
-		const onChangeSpy = jest.fn();
+		const onChangeSpy = vi.fn();
 
 		render(
 			<TimePicker
@@ -259,7 +308,7 @@ describe( 'TimePicker', () => {
 	it( 'should allow to set the time correctly when the PM period is selected', async () => {
 		const user = userEvent.setup();
 
-		const onChangeSpy = jest.fn();
+		const onChangeSpy = vi.fn();
 
 		render(
 			<TimePicker
@@ -292,7 +341,7 @@ describe( 'TimePicker', () => {
 	it( 'should truncate at the minutes on change', async () => {
 		const user = userEvent.setup();
 
-		const onChangeSpy = jest.fn();
+		const onChangeSpy = vi.fn();
 
 		render(
 			<TimePicker
@@ -311,8 +360,8 @@ describe( 'TimePicker', () => {
 		expect( onChangeSpy ).toHaveBeenCalledWith( '1986-10-18T23:22:00' );
 	} );
 
-	it( 'should reset the date when currentTime changed', () => {
-		const onChangeSpy = jest.fn();
+	it( 'should reset the date when currentTime changed', async () => {
+		const onChangeSpy = vi.fn();
 
 		const { rerender } = render(
 			<TimePicker
@@ -329,10 +378,13 @@ describe( 'TimePicker', () => {
 				is12Hour
 			/>
 		);
+		await waitFor( () =>
+			expect( screen.getByRole( 'radio', { name: 'PM' } ) ).toBeChecked()
+		);
 
 		expect(
-			( screen.getByLabelText( 'Month' ) as HTMLInputElement ).value
-		).toBe( '07' );
+			screen.getByRole( 'combobox', { name: 'Month' } )
+		).toHaveTextContent( 'July' );
 		expect(
 			( screen.getByLabelText( 'Day' ) as HTMLInputElement ).value
 		).toBe( '13' );
@@ -350,8 +402,8 @@ describe( 'TimePicker', () => {
 		expect( screen.getByRole( 'radio', { name: 'PM' } ) ).toBeChecked();
 	} );
 
-	it( 'should have different layouts/orders for 12/24 hour formats', () => {
-		const onChangeSpy = jest.fn();
+	it( 'should have different layouts/orders for 12/24 hour formats', async () => {
+		const onChangeSpy = vi.fn();
 
 		const { rerender } = render(
 			<form aria-label="form">
@@ -383,6 +435,9 @@ describe( 'TimePicker', () => {
 				/>
 			</form>
 		);
+		await waitFor( () =>
+			expect( screen.getByRole( 'radio', { name: 'AM' } ) ).toBeVisible()
+		);
 
 		monthInputIndex = Array.from( form.elements ).indexOf(
 			screen.getByLabelText( 'Month' )
@@ -395,7 +450,7 @@ describe( 'TimePicker', () => {
 	} );
 
 	it( 'Should change layouts/orders when `dateOrder` prop is passed', () => {
-		const onChangeSpy = jest.fn();
+		const onChangeSpy = vi.fn();
 
 		render(
 			<form aria-label="form">
@@ -424,8 +479,8 @@ describe( 'TimePicker', () => {
 		expect( dayInputIndex > monthInputIndex ).toBe( true );
 	} );
 
-	it( 'Should ignore `is12Hour` prop setting when `dateOrder` prop is explicitly passed', () => {
-		const onChangeSpy = jest.fn();
+	it( 'Should ignore `is12Hour` prop setting when `dateOrder` prop is explicitly passed', async () => {
+		const onChangeSpy = vi.fn();
 
 		render(
 			<form aria-label="form">
@@ -437,6 +492,9 @@ describe( 'TimePicker', () => {
 				/>
 			</form>
 		);
+		await waitFor( () =>
+			expect( screen.getByRole( 'radio', { name: 'AM' } ) ).toBeVisible()
+		);
 
 		const form = screen.getByRole( 'form' ) as HTMLFormElement;
 
@@ -455,8 +513,8 @@ describe( 'TimePicker', () => {
 		expect( dayInputIndex > monthInputIndex ).toBe( true );
 	} );
 
-	it( 'Should set a time when passed a null currentTime', () => {
-		const onChangeSpy = jest.fn();
+	it( 'Should set a time when passed a null currentTime', async () => {
+		const onChangeSpy = vi.fn();
 
 		render(
 			<TimePicker
@@ -465,10 +523,11 @@ describe( 'TimePicker', () => {
 				is12Hour
 			/>
 		);
+		await waitFor( () =>
+			expect( screen.getByRole( 'radio', { name: 'AM' } ) ).toBeVisible()
+		);
 
-		const monthInput = (
-			screen.getByLabelText( 'Month' ) as HTMLInputElement
-		 ).value;
+		const monthInput = screen.getByRole( 'combobox', { name: 'Month' } );
 		const dayInput = ( screen.getByLabelText( 'Day' ) as HTMLInputElement )
 			.value;
 		const yearInput = (
@@ -481,11 +540,79 @@ describe( 'TimePicker', () => {
 			screen.getByLabelText( 'Minutes' ) as HTMLInputElement
 		 ).value;
 
-		expect( Number.isNaN( parseInt( monthInput, 10 ) ) ).toBe( false );
+		expect( monthInput ).toHaveTextContent( formatDate( 'F', new Date() ) );
 		expect( Number.isNaN( parseInt( dayInput, 10 ) ) ).toBe( false );
 		expect( Number.isNaN( parseInt( yearInput, 10 ) ) ).toBe( false );
 		expect( Number.isNaN( parseInt( hoursInput, 10 ) ) ).toBe( false );
 		expect( Number.isNaN( parseInt( minutesInput, 10 ) ) ).toBe( false );
+	} );
+
+	describe( 'time zone', () => {
+		let originalSettings: DateSettings;
+
+		beforeAll( () => {
+			originalSettings = getSettings();
+			setSettings( {
+				...originalSettings,
+				timezone: {
+					offset: -5,
+					offsetFormatted: '-5',
+					string: 'America/New_York',
+					abbr: 'EST',
+				},
+			} );
+		} );
+
+		beforeEach( () => {
+			timezoneMock.register( 'US/Pacific' );
+		} );
+
+		afterEach( () => {
+			timezoneMock.unregister();
+		} );
+
+		afterAll( () => {
+			setSettings( originalSettings );
+		} );
+
+		it( 'should show the site time zone detail from a keyboard', async () => {
+			const user = userEvent.setup();
+
+			render( <TimePicker currentTime="1986-10-18T11:00:00" /> );
+
+			const trigger = screen.getByRole( 'button', {
+				name: 'Timezone: EST',
+			} );
+			trigger.focus();
+			await user.keyboard( '{Enter}' );
+
+			expect(
+				await screen.findByRole( 'dialog', { name: 'Timezone' } )
+			).toHaveAccessibleDescription( '(EST) America/New York' );
+		} );
+
+		it( 'should close only the time zone infotip on Escape inside a popover after clicking the abbreviation', async () => {
+			const user = userEvent.setup();
+			const onClose = vi.fn();
+
+			render(
+				<Popover onClose={ onClose }>
+					<TimePicker currentTime="1986-10-18T11:00:00" />
+				</Popover>
+			);
+
+			await user.click(
+				screen.getByRole( 'button', { name: 'Timezone: EST' } )
+			);
+			const infotip = await screen.findByRole( 'dialog', {
+				name: 'Timezone',
+			} );
+
+			await user.keyboard( '{Escape}' );
+
+			await waitFor( () => expect( infotip ).not.toBeInTheDocument() );
+			expect( onClose ).not.toHaveBeenCalled();
+		} );
 	} );
 
 	describe( 'input types with timezone variations', () => {
@@ -505,7 +632,7 @@ describe( 'TimePicker', () => {
 		} );
 
 		afterEach( () => {
-			jest.useRealTimers();
+			vi.useRealTimers();
 			timezoneMock.unregister();
 		} );
 
@@ -576,19 +703,15 @@ describe( 'TimePicker', () => {
 					// For undefined, set fake system time to get a known current time
 					let user: ReturnType< typeof userEvent.setup >;
 					if ( initialTime === undefined ) {
-						jest.useFakeTimers();
+						vi.useFakeTimers( { toFake: [ 'Date' ] } );
 						// Set system time to 12:00 UTC
-						jest.setSystemTime(
-							Date.UTC( 2025, 11, 18, 12, 0, 0 )
-						);
-						user = userEvent.setup( {
-							advanceTimers: jest.advanceTimersByTime,
-						} );
+						vi.setSystemTime( Date.UTC( 2025, 11, 18, 12, 0, 0 ) );
+						user = userEvent.setup();
 					} else {
 						user = userEvent.setup();
 					}
 
-					const onChange = jest.fn();
+					const onChange = vi.fn();
 
 					const { rerender } = render(
 						<TimePicker
@@ -650,10 +773,56 @@ describe( 'TimePicker', () => {
 		} );
 	} );
 
+	describe( 'time zone with a numeric abbreviation', () => {
+		let originalSettings: DateSettings;
+
+		beforeAll( () => {
+			originalSettings = getSettings();
+			setSettings( {
+				...originalSettings,
+				timezone: {
+					offset: 7,
+					offsetFormatted: '7',
+					string: 'Asia/Ho_Chi_Minh',
+					abbr: '+07',
+				},
+			} );
+		} );
+
+		beforeEach( () => {
+			timezoneMock.register( 'UTC' );
+		} );
+
+		afterEach( () => {
+			timezoneMock.unregister();
+		} );
+
+		afterAll( () => {
+			setSettings( originalSettings );
+		} );
+
+		it( 'should replace every underscore in the timezone name with a space', async () => {
+			const user = userEvent.setup();
+
+			render(
+				<TimePicker
+					currentTime="1986-10-18T11:00:00"
+					onChange={ vi.fn() }
+				/>
+			);
+
+			await user.hover( screen.getByText( 'UTC+7' ) );
+
+			expect(
+				await screen.findByText( '(UTC+7) Asia/Ho Chi Minh' )
+			).toBeInTheDocument();
+		} );
+	} );
+
 	describe( 'ISO 8601 compliance', () => {
 		it( 'should handle years below 1000 with zero-padded output', async () => {
 			const user = userEvent.setup();
-			const onChangeSpy = jest.fn();
+			const onChangeSpy = vi.fn();
 
 			render(
 				<TimePicker

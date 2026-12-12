@@ -788,22 +788,23 @@ test.describe( 'Client-side media processing', () => {
 	// rotation.) Whether CSM should bake-in rotation like core, or intentionally
 	// preserve the EXIF tag, is a product decision for the feature owners.
 	// Marked fixme so it runs again once that behavior is settled.
-	test.fixme(
-		'auto-rotates images based on EXIF orientation',
-		async ( { editor, mediaProcessingUtils, requestUtils } ) => {
-			// EXIF orientation=6 means a 90° clockwise rotation. The asset is
-			// stored 1024x768 in pixels but should land 768x1024 after CSM
-			// applies the EXIF-driven rotation.
-			const media = await mediaProcessingUtils.uploadImageAndGetMedia(
-				editor,
-				requestUtils,
-				'1024x768_e2e_test_image_rotated.jpeg'
-			);
+	test.fixme( 'auto-rotates images based on EXIF orientation', async ( {
+		editor,
+		mediaProcessingUtils,
+		requestUtils,
+	} ) => {
+		// EXIF orientation=6 means a 90° clockwise rotation. The asset is
+		// stored 1024x768 in pixels but should land 768x1024 after CSM
+		// applies the EXIF-driven rotation.
+		const media = await mediaProcessingUtils.uploadImageAndGetMedia(
+			editor,
+			requestUtils,
+			'1024x768_e2e_test_image_rotated.jpeg'
+		);
 
-			expect( media.media_details.width ).toBe( 768 );
-			expect( media.media_details.height ).toBe( 1024 );
-		}
-	);
+		expect( media.media_details.width ).toBe( 768 );
+		expect( media.media_details.height ).toBe( 1024 );
+	} );
 
 	test( 'rotates AVIF sub-sizes from EXIF-only orientation', async ( {
 		editor,
@@ -1107,5 +1108,148 @@ test.describe( 'Client-side media processing', () => {
 			'1024x768_e2e_test_image_size.jpeg'
 		);
 		expect( media.mime_type ).toBe( 'image/jpeg' );
+	} );
+
+	test( 'shows the Resolution control when a URL-keyed cache stands in front of the REST API', async ( {
+		page,
+		editor,
+		mediaProcessingUtils,
+	} ) => {
+		/*
+		 * Regression test for https://github.com/WordPress/gutenberg/issues/81844.
+		 *
+		 * A client-side upload creates the attachment first and writes its
+		 * sub-size metadata only in the final `finalize` request, so an
+		 * attachment GET issued in between returns `media_details.sizes: {}`.
+		 * Some hosts cache REST responses keyed on the full request URL, even
+		 * for authenticated requests WordPress marks `no-cache`, so that
+		 * mid-upload response gets cached - and any later read of the same URL
+		 * is answered with it, leaving the Image block without its Resolution
+		 * control.
+		 *
+		 * Simulate such a cache: once a response for an exact attachment URL
+		 * has been seen, every later request for that URL is served from it,
+		 * never reaching the server. The editor stays correct only by not
+		 * needing that read at all - the `finalize` response already carries
+		 * the finished record.
+		 */
+		const urlCache = new Map();
+
+		await page.route( /\/wp\/v2\/media\/\d+\?/, async ( route ) => {
+			if ( route.request().method() !== 'GET' ) {
+				await route.continue();
+				return;
+			}
+			const url = route.request().url();
+			if ( urlCache.has( url ) ) {
+				await route.fulfill( urlCache.get( url ) );
+				return;
+			}
+			const response = await route.fetch();
+			const body = await response.body();
+			urlCache.set( url, {
+				status: response.status(),
+				headers: response.headers(),
+				body,
+			} );
+			await route.fulfill( { response, body } );
+		} );
+
+		await editor.insertBlock( { name: 'core/image' } );
+
+		const imageBlock = editor.canvas.locator(
+			'role=document[name="Block: Image"i]'
+		);
+		await expect( imageBlock ).toBeVisible();
+
+		await mediaProcessingUtils.upload(
+			imageBlock.locator( 'data-testid=form-file-upload-input' ),
+			'1024x768_e2e_test_image_size.jpeg'
+		);
+
+		const image = imageBlock.getByRole( 'img', {
+			name: 'This image has an empty alt attribute',
+		} );
+		await expect( image ).toHaveAttribute( 'src', /^https?:\/\//, {
+			timeout: 30_000,
+		} );
+
+		await mediaProcessingUtils.waitForUploadQueueEmpty();
+
+		await editor.openDocumentSettingsSidebar();
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'tab', { name: 'Settings' } )
+			.click();
+		await expect(
+			page.getByRole( 'combobox', { name: 'Resolution' } )
+		).toBeVisible();
+
+		await page.unroute( /\/wp\/v2\/media\/\d+\?/ );
+	} );
+
+	test( 'keeps the finalized attachment when a stale fetch resolves after finalize', async ( {
+		page,
+		editor,
+		mediaProcessingUtils,
+	} ) => {
+		// See https://github.com/WordPress/gutenberg/issues/81844.
+		// Hold the first attachment read, made mid-upload, so it is answered
+		// with the pre-finalize record only after the editor has handled the
+		// finalize response.
+		let releaseStaleResponse;
+		const staleResponseGate = new Promise( ( resolve ) => {
+			releaseStaleResponse = resolve;
+		} );
+		/** @type {Promise<import('@playwright/test').APIResponse>|undefined} */
+		let staleResponse;
+		await page.route( /\/wp\/v2\/media\/\d+\?/, async ( route ) => {
+			if ( route.request().method() !== 'GET' || staleResponse ) {
+				await route.continue();
+				return;
+			}
+			staleResponse = route.fetch();
+			await staleResponseGate;
+			await route.fulfill( { response: await staleResponse } );
+		} );
+
+		await page.evaluate( () => {
+			window.wp.apiFetch.use( ( options, next ) => {
+				const result = next( options );
+				if ( options.path?.includes( '/finalize' ) ) {
+					// A task, so `mediaFinalize` has acted on the response.
+					result.then( () =>
+						setTimeout( () => ( window.__finalizeHandled = true ) )
+					);
+				}
+				return result;
+			} );
+		} );
+
+		await editor.insertBlock( { name: 'core/image' } );
+		const imageBlock = editor.canvas.locator(
+			'role=document[name="Block: Image"i]'
+		);
+		await mediaProcessingUtils.upload(
+			imageBlock.locator( 'data-testid=form-file-upload-input' ),
+			'1024x768_e2e_test_image_size.jpeg'
+		);
+
+		await page.waitForFunction( () => window.__finalizeHandled );
+		const staleBody = await ( await staleResponse ).json();
+		expect( staleBody.media_details.sizes ).toEqual( {} );
+		releaseStaleResponse();
+
+		await mediaProcessingUtils.waitForUploadQueueEmpty();
+		await editor.openDocumentSettingsSidebar();
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'tab', { name: 'Settings' } )
+			.click();
+		await expect(
+			page.getByRole( 'combobox', { name: 'Resolution' } )
+		).toBeVisible();
+
+		await page.unroute( /\/wp\/v2\/media\/\d+\?/ );
 	} );
 } );

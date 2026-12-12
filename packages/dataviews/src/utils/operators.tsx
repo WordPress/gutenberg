@@ -116,10 +116,10 @@ const isNoneOperatorDefinition = {
 			return ! filterValue.some( ( fv: any ) =>
 				fieldValue.includes( fv )
 			);
-		}
-
-		const fieldValueType = typeof fieldValue;
-		if ( fieldValueType === 'string' || fieldValueType === 'number' ) {
+		} else if (
+			typeof fieldValue === 'string' ||
+			typeof fieldValue === 'number'
+		) {
 			return ! filterValue.includes( fieldValue );
 		}
 
@@ -164,10 +164,10 @@ const OPERATORS: {
 				return filterValue.some( ( fv: any ) =>
 					fieldValue.includes( fv )
 				);
-			}
-
-			const fieldValueType = typeof fieldValue;
-			if ( fieldValueType === 'string' || fieldValueType === 'number' ) {
+			} else if (
+				typeof fieldValue === 'string' ||
+				typeof fieldValue === 'number'
+			) {
 				return filterValue.includes( fieldValue );
 			}
 
@@ -200,9 +200,14 @@ const OPERATORS: {
 				return true;
 			}
 
-			return filterValue.every( ( value: any ) => {
-				return field.getValue( { item } )?.includes( value );
-			} );
+			const fieldValue = field.getValue( { item } );
+			if ( ! Array.isArray( fieldValue ) ) {
+				return false;
+			}
+
+			return filterValue.every( ( value: any ) =>
+				fieldValue.includes( value )
+			);
 		},
 		selection: 'multi',
 	},
@@ -699,7 +704,7 @@ const OPERATORS: {
 		filterText: ( filter: NormalizedFilter, activeElements: Option[] ) =>
 			createInterpolateElement(
 				sprintf(
-					/* translators: 1: Filter name (e.g. "Date"). 2: Filter value (e.g. "2024-01-01"): "Date is: 2024-01-01". */
+					/* translators: 1: Filter name (e.g. "Author"). 2: Filter value (e.g. "Admin"): "Author is: Admin". */
 					__( '<Name>%1$s is: </Name><Value>%2$s</Value>' ),
 					filter.name,
 					activeElements[ 0 ].label
@@ -727,7 +732,7 @@ const OPERATORS: {
 		filterText: ( filter: NormalizedFilter, activeElements: Option[] ) =>
 			createInterpolateElement(
 				sprintf(
-					/* translators: 1: Filter name (e.g. "Date"). 2: Filter value (e.g. "2024-01-01"): "Date is not: 2024-01-01". */
+					/* translators: 1: Filter name (e.g. "Author"). 2: Filter value (e.g. "Admin"): "Author is not: Admin". */
 					__( '<Name>%1$s is not: </Name><Value>%2$s</Value>' ),
 					filter.name,
 					activeElements[ 0 ].label

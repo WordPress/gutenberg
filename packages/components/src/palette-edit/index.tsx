@@ -11,7 +11,7 @@ import {
 import { __, sprintf } from '@wordpress/i18n';
 import { lineSolid, moreVertical, plus } from '@wordpress/icons';
 import { useDebounce, useInstanceId } from '@wordpress/compose';
-import { kebabCase } from '@wordpress/kebab-case';
+import { Menu, Stack, useEnableWpCompatOverlaySlot } from '@wordpress/ui';
 import Button from '../button';
 import { ColorPicker } from '../color-picker';
 import { FlexBlock, FlexItem } from '../flex';
@@ -27,20 +27,13 @@ import {
 	getDefaultColors,
 	getGradientFromCSSColors,
 } from '../duotone-picker/utils';
-import DropdownMenu from '../dropdown-menu';
 import Popover from '../popover';
-import {
-	PaletteActionsContainer,
-	PaletteEditStyles,
-	PaletteHeading,
-	IndicatorStyled,
-	NameContainer,
-	NameInputControl,
-	DoneButton,
-	RemoveButton,
-	PaletteEditContents,
-} from './styles';
-import { NavigableMenu } from '../navigable-container';
+import { Heading } from '../heading';
+import { View } from '../view';
+import InputControl from '../input-control';
+import ColorIndicator from '../color-indicator';
+import { VisuallyHidden } from '../visually-hidden';
+import styles from './style.module.scss';
 import { DEFAULT_GRADIENT } from '../custom-gradient-picker/constants';
 import CustomGradientPicker from '../custom-gradient-picker';
 import type {
@@ -160,9 +153,9 @@ function getNameInputLabel( variant: PaletteVariant ) {
 function getRemoveLabelFormat( variant: PaletteVariant ) {
 	return variant === 'duotone'
 		? /* translators: %s is a duotone name, e.g. "Purple and yellow". */
-		  __( 'Remove duotone: %s' )
+			__( 'Remove duotone: %s' )
 		: /* translators: %s is a color or gradient name, e.g. "Red". */
-		  __( 'Remove color: %s' );
+			__( 'Remove color: %s' );
 }
 
 /**
@@ -231,7 +224,8 @@ function getResetLabel( variant: PaletteVariant ) {
 
 function NameInput( { value, onChange, label }: NameInputProps ) {
 	return (
-		<NameInputControl
+		<InputControl
+			className={ styles[ 'name-input' ] }
 			size="compact"
 			label={ label }
 			hideLabelFromVision
@@ -247,19 +241,25 @@ function NameInput( { value, onChange, label }: NameInputProps ) {
 export function deduplicateElementSlugs< T extends PaletteElement >(
 	elements: T[]
 ) {
-	const slugCounts: { [ slug: string ]: number } = {};
+	// Reserve every existing slug so a duplicate cannot take a later item's ID.
+	const usedSlugs = new Set( elements.map( ( { slug } ) => slug ) );
+	const nextSuffixes = new Map< string, number >();
 
 	return elements.map( ( element ) => {
-		let newSlug: string | undefined;
-
 		const { slug } = element;
-		slugCounts[ slug ] = ( slugCounts[ slug ] || 0 ) + 1;
+		let newSlug = slug;
+		let suffix = nextSuffixes.get( slug ) ?? 1;
 
-		if ( slugCounts[ slug ] > 1 ) {
-			newSlug = `${ slug }-${ slugCounts[ slug ] - 1 }`;
+		if ( nextSuffixes.has( slug ) ) {
+			do {
+				newSlug = `${ slug }-${ suffix }`;
+				suffix++;
+			} while ( usedSlugs.has( newSlug ) );
+			usedSlugs.add( newSlug );
 		}
+		nextSuffixes.set( slug, suffix );
 
-		return { ...element, slug: newSlug ?? slug };
+		return { ...element, slug: newSlug };
 	} );
 }
 
@@ -304,12 +304,12 @@ export function getNameAndSlugForPosition(
 						/* translators: %d: is an id for a custom duotone */
 						__( 'Duotone %d' ),
 						position
-				  )
+					)
 				: sprintf(
 						/* translators: %d: is an id for a custom color */
 						__( 'Color %d' ),
 						position
-				  ),
+					),
 		slug: `${ slugPrefix }${ stem }-${ position }`,
 	};
 }
@@ -322,6 +322,16 @@ function ColorPickerPopover< T extends PaletteElement >( {
 	popoverProps: receivedPopoverProps,
 	onClose = () => {},
 }: ColorPickerPopoverProps< T > ) {
+	const dismissButton = (
+		<VisuallyHidden
+			as="button"
+			type="button"
+			tabIndex={ -1 }
+			onClick={ onClose }
+		>
+			{ __( 'Close' ) }
+		</VisuallyHidden>
+	);
 	const popoverProps: ColorPickerPopoverProps< T >[ 'popoverProps' ] =
 		useMemo(
 			() => ( {
@@ -342,7 +352,21 @@ function ColorPickerPopover< T extends PaletteElement >( {
 		);
 
 	return (
-		<Popover { ...popoverProps } onClose={ onClose }>
+		<Popover
+			role="dialog"
+			aria-label={ sprintf(
+				// translators: %s is a color, gradient or duotone name, e.g. "Red".
+				__( 'Edit: %s' ),
+				element.name.trim().length
+					? element.name
+					: getElementValue( element, variant ) || ''
+			) }
+			{ ...popoverProps }
+			onClose={ onClose }
+		>
+			{ /* Screen reader users can dismiss from either end of the popup
+			     without adding a visible control or a keyboard Tab stop. */ }
+			{ dismissButton }
 			{ variant === 'color' && (
 				<ColorPicker
 					color={ element.color }
@@ -410,6 +434,7 @@ function ColorPickerPopover< T extends PaletteElement >( {
 					</VStack>
 				</div>
 			) }
+			{ dismissButton }
 		</Popover>
 	);
 }
@@ -420,7 +445,6 @@ function Option< T extends PaletteElement >( {
 	onChange,
 	onRemove,
 	popoverProps: receivedPopoverProps,
-	slugPrefix,
 	variant,
 	colorPalette,
 }: OptionProps< T > ) {
@@ -454,7 +478,10 @@ function Option< T extends PaletteElement >( {
 					) }
 					style={ { padding: 0 } }
 				>
-					<IndicatorStyled colorValue={ value } />
+					<ColorIndicator
+						className={ styles.indicator }
+						colorValue={ value }
+					/>
 				</Button>
 				<FlexBlock>
 					{ ! canOnlyChangeValues ? (
@@ -465,24 +492,22 @@ function Option< T extends PaletteElement >( {
 								onChange( {
 									...element,
 									name: nextName,
-									slug:
-										slugPrefix +
-										kebabCase( nextName ?? '' ),
 								} )
 							}
 						/>
 					) : (
-						<NameContainer>
+						<div className={ styles.name }>
 							{ element.name.trim().length
 								? element.name
 								: /* Fall back to non-breaking space to maintain height */
-								  '\u00A0' }
-						</NameContainer>
+									'\u00A0' }
+						</div>
 					) }
 				</FlexBlock>
 				{ ! canOnlyChangeValues && (
 					<FlexItem>
-						<RemoveButton
+						<Button
+							className={ styles.remove }
 							size="small"
 							icon={ lineSolid }
 							label={ sprintf(
@@ -514,7 +539,6 @@ function PaletteEditListView< T extends PaletteElement >( {
 	elements,
 	onChange,
 	canOnlyChangeValues,
-	slugPrefix,
 	variant,
 	colorPalette,
 	popoverProps,
@@ -568,7 +592,6 @@ function PaletteEditListView< T extends PaletteElement >( {
 							);
 							addColorRef.current?.focus();
 						} }
-						slugPrefix={ slugPrefix }
 						popoverProps={ popoverProps }
 					/>
 				) ) }
@@ -613,6 +636,10 @@ export function PaletteEdit( {
 	slugPrefix = '',
 	popoverProps,
 }: PaletteEditProps ) {
+	// PaletteEdit combines Components overlays with UI Menu. Direct package
+	// consumers do not expose window.wp.components for automatic opt-in.
+	useEnableWpCompatOverlaySlot();
+
 	let variant: PaletteVariant = 'color';
 	if ( gradients ) {
 		variant = 'gradient';
@@ -628,14 +655,22 @@ export function PaletteEdit( {
 		[ colorPalette ]
 	);
 	const [ isEditing, setIsEditing ] = useState( false );
-	const [ editingElement, setEditingElement ] = useState<
-		number | null | undefined
-	>( null );
-	const isAdding =
-		isEditing &&
-		!! editingElement &&
-		elements[ editingElement ] &&
-		! elements[ editingElement ].slug;
+	// Remember the slug too, so the editor closes instead of switching presets
+	// when its preset is removed or moved from outside, for example on undo.
+	const [ editingTarget, setEditingTarget ] = useState< {
+		index: number;
+		slug: string;
+	} | null >( null );
+	const editingElement =
+		editingTarget &&
+		editingTarget.index < elements.length &&
+		elements[ editingTarget.index ].slug === editingTarget.slug
+			? editingTarget.index
+			: null;
+	// Forget the preset once it is gone, so a redo does not reopen its editor.
+	if ( editingTarget && editingElement === null ) {
+		setEditingTarget( null );
+	}
 	const elementsLength = elements.length;
 	const hasElements = elementsLength > 0;
 	const debounceOnChange = useDebounce( onChange, 100 );
@@ -650,8 +685,15 @@ export function PaletteEdit( {
 					: elements[ newEditingElementIndex ];
 			const key = variant === 'gradient' ? 'gradient' : 'color';
 			// Ensures that the index returned matches a known element value.
-			if ( !! selectedElement && selectedElement[ key ] === value ) {
-				setEditingElement( newEditingElementIndex );
+			if (
+				newEditingElementIndex !== undefined &&
+				!! selectedElement &&
+				selectedElement[ key ] === value
+			) {
+				setEditingTarget( {
+					index: newEditingElementIndex,
+					slug: selectedElement.slug,
+				} );
 			} else {
 				setIsEditing( true );
 			}
@@ -664,11 +706,15 @@ export function PaletteEdit( {
 	// instead would edit whichever duotone happened to come first.
 	const onSelectDuotoneItem = useCallback(
 		( value?: string[] | 'unset', newEditingElementIndex?: number ) => {
-			if (
-				newEditingElementIndex !== undefined &&
-				( duotones ?? [] )[ newEditingElementIndex ]
-			) {
-				setEditingElement( newEditingElementIndex );
+			const selectedDuotone =
+				newEditingElementIndex === undefined
+					? undefined
+					: duotones?.[ newEditingElementIndex ];
+			if ( newEditingElementIndex !== undefined && selectedDuotone ) {
+				setEditingTarget( {
+					index: newEditingElementIndex,
+					slug: selectedDuotone.slug,
+				} );
 			} else {
 				setIsEditing( true );
 			}
@@ -686,31 +732,32 @@ export function PaletteEdit( {
 	);
 
 	return (
-		<PaletteEditStyles>
+		<View className={ styles.palette }>
 			<HStack>
-				<PaletteHeading
+				<Heading
+					className={ styles.heading }
 					id={ paletteLabelId }
 					level={ paletteLabelHeadingLevel }
 				>
 					{ paletteLabel }
-				</PaletteHeading>
-				<PaletteActionsContainer>
+				</Heading>
+				<Stack direction="row" gap="xs">
 					{ hasElements && isEditing && (
-						<DoneButton
+						<Button
+							className={ styles.done }
 							size="small"
 							onClick={ () => {
 								setIsEditing( false );
-								setEditingElement( null );
+								setEditingTarget( null );
 							} }
 						>
 							{ __( 'Done' ) }
-						</DoneButton>
+						</Button>
 					) }
 					{ ! canOnlyChangeValues && (
 						<Button
 							ref={ addColorRef }
 							size="small"
-							isPressed={ isAdding }
 							icon={ plus }
 							label={ getAddLabel( variant ) }
 							onClick={ () => {
@@ -752,7 +799,6 @@ export function PaletteEdit( {
 									] );
 								}
 								setIsEditing( true );
-								setEditingElement( elements.length );
 							} }
 						/>
 					) }
@@ -761,80 +807,71 @@ export function PaletteEdit( {
 						( ! isEditing ||
 							! canOnlyChangeValues ||
 							canReset ) && (
-							<DropdownMenu
-								icon={ moreVertical }
-								label={ getOptionsLabel( variant ) }
-								toggleProps={ {
-									size: 'small',
-								} }
-							>
-								{ ( { onClose }: { onClose: () => void } ) => (
-									<>
-										<NavigableMenu role="menu">
-											{ ! isEditing && (
-												<Button
-													__next40pxDefaultSize
-													variant="tertiary"
-													onClick={ () => {
-														setIsEditing( true );
-														onClose();
-													} }
-													className="components-palette-edit__menu-button"
-												>
-													{ __( 'Show details' ) }
-												</Button>
-											) }
-											{ ! canOnlyChangeValues && (
-												<Button
-													__next40pxDefaultSize
-													variant="tertiary"
-													onClick={ () => {
-														setEditingElement(
-															null
-														);
-														setIsEditing( false );
-														onChange();
-														onClose();
-													} }
-													className="components-palette-edit__menu-button"
-												>
-													{ getRemoveAllLabel(
-														variant
-													) }
-												</Button>
-											) }
-											{ canReset && (
-												<Button
-													__next40pxDefaultSize
-													className="components-palette-edit__menu-button"
-													variant="tertiary"
-													onClick={ () => {
-														setEditingElement(
-															null
-														);
-														onChange();
-														onClose();
-													} }
-												>
-													{ getResetLabel( variant ) }
-												</Button>
-											) }
-										</NavigableMenu>
-									</>
-								) }
-							</DropdownMenu>
+							<Menu.Root modal={ false }>
+								<Menu.Trigger
+									render={
+										<Button
+											size="small"
+											icon={ moreVertical }
+											label={ getOptionsLabel( variant ) }
+											showTooltip
+										/>
+									}
+								/>
+								<Menu.Popup
+									positioner={
+										<Menu.Positioner align="end" />
+									}
+								>
+									{ ! isEditing && (
+										<Menu.Item
+											onClick={ () =>
+												setIsEditing( true )
+											}
+										>
+											<Menu.ItemLabel>
+												{ __( 'Show details' ) }
+											</Menu.ItemLabel>
+										</Menu.Item>
+									) }
+									{ ! canOnlyChangeValues && (
+										<Menu.Item
+											onClick={ () => {
+												setEditingTarget( null );
+												setIsEditing( false );
+												onChange();
+											} }
+										>
+											<Menu.ItemLabel>
+												{ getRemoveAllLabel( variant ) }
+											</Menu.ItemLabel>
+										</Menu.Item>
+									) }
+									{ canReset && (
+										<Menu.Item
+											onClick={ () => {
+												setEditingTarget( null );
+												onChange();
+											} }
+										>
+											<Menu.ItemLabel>
+												{ getResetLabel( variant ) }
+											</Menu.ItemLabel>
+										</Menu.Item>
+									) }
+								</Menu.Popup>
+							</Menu.Root>
 						) }
-				</PaletteActionsContainer>
+				</Stack>
 			</HStack>
 			{ hasElements && (
-				<PaletteEditContents>
+				<View className={ styles.contents }>
 					{ isEditing && (
 						<PaletteEditListView< ( typeof elements )[ number ] >
 							canOnlyChangeValues={ canOnlyChangeValues }
 							elements={ elements }
 							// @ts-expect-error TODO: Don't know how to resolve
 							onChange={ onChange }
-							slugPrefix={ slugPrefix }
 							variant={ variant }
 							colorPalette={ duotoneColorPalette }
 							popoverProps={ popoverProps }
@@ -845,7 +882,7 @@ export function PaletteEdit( {
 						<ColorPickerPopover
 							variant={ variant }
 							colorPalette={ duotoneColorPalette }
-							onClose={ () => setEditingElement( null ) }
+							onClose={ () => setEditingTarget( null ) }
 							onChange={ (
 								newElement: ( typeof elements )[ number ]
 							) => {
@@ -866,7 +903,7 @@ export function PaletteEdit( {
 									)
 								);
 							} }
-							element={ elements[ editingElement ?? -1 ] }
+							element={ elements[ editingElement ] }
 							popoverProps={ popoverProps }
 						/>
 					) }
@@ -903,12 +940,12 @@ export function PaletteEdit( {
 							disableCustomColors
 						/>
 					) }
-				</PaletteEditContents>
+				</View>
 			) }
 			{ ! hasElements && emptyMessage && (
-				<PaletteEditContents>{ emptyMessage }</PaletteEditContents>
+				<View className={ styles.contents }>{ emptyMessage }</View>
 			) }
-		</PaletteEditStyles>
+		</View>
 	);
 }
 
