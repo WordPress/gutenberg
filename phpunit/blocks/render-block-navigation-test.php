@@ -250,7 +250,7 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 * @covers ::gutenberg_block_core_navigation_add_support_classes_to_container
 	 */
 	public function test_no_state_class_preserves_block_markup() {
-		$block_content = '<nav class="wp-block-navigation"><ul class="wp-block-navigation__container wp-block-navigation"><li class="wp-block-navigation-item">Item</li></ul></nav>';
+		$block_content = '<nav class="wp-block-navigation"><ul class="wp-block-navigation__container"><li class="wp-block-navigation-item">Item</li></ul></nav>';
 		$block         = array( 'blockName' => 'core/navigation' );
 
 		$actual = gutenberg_block_core_navigation_add_support_classes_to_container( $block_content, $block );
@@ -264,13 +264,13 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 * @covers ::gutenberg_block_core_navigation_add_support_classes_to_container
 	 */
 	public function test_state_class_is_added_to_inner_list_container() {
-		$block_content = '<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container wp-block-navigation"><li class="wp-block-navigation-item">Item</li></ul></nav>';
+		$block_content = '<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container"><li class="wp-block-navigation-item">Item</li></ul></nav>';
 		$block         = array( 'blockName' => 'core/navigation' );
 
 		$actual = gutenberg_block_core_navigation_add_support_classes_to_container( $block_content, $block );
 
 		$this->assertSame(
-			'<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container wp-block-navigation wp-states-1234abcd"><li class="wp-block-navigation-item">Item</li></ul></nav>',
+			'<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container wp-states-1234abcd"><li class="wp-block-navigation-item">Item</li></ul></nav>',
 			$actual
 		);
 	}
@@ -281,7 +281,7 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 * @covers ::gutenberg_block_core_navigation_add_support_classes_to_container
 	 */
 	public function test_state_class_is_not_added_to_non_navigation_blocks() {
-		$block_content = '<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container wp-block-navigation"><li class="wp-block-navigation-item">Item</li></ul></nav>';
+		$block_content = '<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container"><li class="wp-block-navigation-item">Item</li></ul></nav>';
 		$block         = array( 'blockName' => 'core/group' );
 
 		$actual = gutenberg_block_core_navigation_add_support_classes_to_container( $block_content, $block );
@@ -295,7 +295,7 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 * @covers ::gutenberg_block_core_navigation_add_support_classes_to_container
 	 */
 	public function test_existing_inner_state_class_is_preserved() {
-		$block_content = '<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container wp-block-navigation wp-states-abcd1234"><li class="wp-block-navigation-item">Item</li></ul></nav>';
+		$block_content = '<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container wp-states-abcd1234"><li class="wp-block-navigation-item">Item</li></ul></nav>';
 		$block         = array( 'blockName' => 'core/navigation' );
 
 		$actual = gutenberg_block_core_navigation_add_support_classes_to_container( $block_content, $block );
@@ -312,13 +312,13 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 * @covers ::gutenberg_block_core_navigation_add_support_classes_to_container
 	 */
 	public function test_state_class_is_added_to_multiple_inner_list_containers() {
-		$block_content = '<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container wp-block-navigation"><li class="wp-block-navigation-item">One</li></ul><div>Separator</div><ul class="wp-block-navigation__container wp-block-navigation"><li class="wp-block-navigation-item">Two</li></ul></nav>';
+		$block_content = '<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container"><li class="wp-block-navigation-item">One</li></ul><div>Separator</div><ul class="wp-block-navigation__container"><li class="wp-block-navigation-item">Two</li></ul></nav>';
 		$block         = array( 'blockName' => 'core/navigation' );
 
 		$actual = gutenberg_block_core_navigation_add_support_classes_to_container( $block_content, $block );
 
 		$this->assertSame(
-			'<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container wp-block-navigation wp-states-1234abcd"><li class="wp-block-navigation-item">One</li></ul><div>Separator</div><ul class="wp-block-navigation__container wp-block-navigation wp-states-1234abcd"><li class="wp-block-navigation-item">Two</li></ul></nav>',
+			'<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container wp-states-1234abcd"><li class="wp-block-navigation-item">One</li></ul><div>Separator</div><ul class="wp-block-navigation__container wp-states-1234abcd"><li class="wp-block-navigation-item">Two</li></ul></nav>',
 			$actual
 		);
 	}
@@ -329,13 +329,13 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 * @covers ::gutenberg_block_core_navigation_add_support_classes_to_container
 	 */
 	public function test_state_class_is_not_added_to_nested_navigation_containers() {
-		$block_content = '<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container wp-block-navigation"><li class="wp-block-navigation-item">Parent</li></ul><div class="wp-block-navigation__overlay-container"><nav class="wp-block-navigation"><ul class="wp-block-navigation__container wp-block-navigation"><li class="wp-block-navigation-item">Nested</li></ul></nav></div></nav>';
+		$block_content = '<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container"><li class="wp-block-navigation-item">Parent</li></ul><div class="wp-block-navigation__overlay-container"><nav class="wp-block-navigation"><ul class="wp-block-navigation__container"><li class="wp-block-navigation-item">Nested</li></ul></nav></div></nav>';
 		$block         = array( 'blockName' => 'core/navigation' );
 
 		$actual = gutenberg_block_core_navigation_add_support_classes_to_container( $block_content, $block );
 
 		$this->assertSame(
-			'<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container wp-block-navigation wp-states-1234abcd"><li class="wp-block-navigation-item">Parent</li></ul><div class="wp-block-navigation__overlay-container"><nav class="wp-block-navigation"><ul class="wp-block-navigation__container wp-block-navigation"><li class="wp-block-navigation-item">Nested</li></ul></nav></div></nav>',
+			'<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container wp-states-1234abcd"><li class="wp-block-navigation-item">Parent</li></ul><div class="wp-block-navigation__overlay-container"><nav class="wp-block-navigation"><ul class="wp-block-navigation__container"><li class="wp-block-navigation-item">Nested</li></ul></nav></div></nav>',
 			$actual
 		);
 	}
@@ -346,13 +346,13 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 * @covers ::gutenberg_block_core_navigation_add_support_classes_to_container
 	 */
 	public function test_nested_navigation_preserves_its_own_state_class() {
-		$block_content = '<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container wp-block-navigation"><li class="wp-block-navigation-item">Parent</li></ul><div class="wp-block-navigation__overlay-container"><nav class="wp-block-navigation wp-states-abcd1234"><ul class="wp-block-navigation__container wp-block-navigation wp-states-abcd1234"><li class="wp-block-navigation-item">Nested</li></ul></nav></div></nav>';
+		$block_content = '<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container"><li class="wp-block-navigation-item">Parent</li></ul><div class="wp-block-navigation__overlay-container"><nav class="wp-block-navigation wp-states-abcd1234"><ul class="wp-block-navigation__container wp-states-abcd1234"><li class="wp-block-navigation-item">Nested</li></ul></nav></div></nav>';
 		$block         = array( 'blockName' => 'core/navigation' );
 
 		$actual = gutenberg_block_core_navigation_add_support_classes_to_container( $block_content, $block );
 
 		$this->assertSame(
-			'<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container wp-block-navigation wp-states-1234abcd"><li class="wp-block-navigation-item">Parent</li></ul><div class="wp-block-navigation__overlay-container"><nav class="wp-block-navigation wp-states-abcd1234"><ul class="wp-block-navigation__container wp-block-navigation wp-states-abcd1234"><li class="wp-block-navigation-item">Nested</li></ul></nav></div></nav>',
+			'<nav class="wp-block-navigation wp-states-1234abcd"><ul class="wp-block-navigation__container wp-states-1234abcd"><li class="wp-block-navigation-item">Parent</li></ul><div class="wp-block-navigation__overlay-container"><nav class="wp-block-navigation wp-states-abcd1234"><ul class="wp-block-navigation__container wp-states-abcd1234"><li class="wp-block-navigation-item">Nested</li></ul></nav></div></nav>',
 			$actual
 		);
 	}
@@ -431,8 +431,8 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	 *
 	 * @covers ::gutenberg_block_core_navigation_add_support_classes_to_container
 	 */
-	public function test_add_layout_custom_properties_updates_navigation_containers_only() {
-		$block_content = '<nav class="wp-block-navigation"><ul class="wp-block-navigation__container wp-block-navigation items-justified-right"><li>One</li></ul><div>Separator</div><ul class="wp-block-navigation__container wp-block-navigation items-justified-right"><li>Two</li></ul><div class="wp-block-navigation__overlay-container"><nav class="wp-block-navigation"><ul class="wp-block-navigation__container wp-block-navigation"><li>Nested</li></ul></nav></div></nav>';
+	public function test_add_layout_custom_properties_updates_navigation_wrapper_only() {
+		$block_content = '<nav class="wp-block-navigation"><ul class="wp-block-navigation__container items-justified-right"><li>One</li></ul><div>Separator</div><ul class="wp-block-navigation__container items-justified-right"><li>Two</li></ul><div class="wp-block-navigation__overlay-container"><nav class="wp-block-navigation"><ul class="wp-block-navigation__container"><li>Nested</li></ul></nav></div></nav>';
 		$attributes    = array(
 			'layout' => array(
 				'justifyContent' => 'right',
@@ -457,9 +457,34 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 		$responsive_class = $matches[0];
 
 		$this->assertSame(
-			'<nav class="wp-block-navigation ' . $responsive_class . '"><ul class="wp-block-navigation__container wp-block-navigation items-justified-right ' . $responsive_class . '"><li>One</li></ul><div>Separator</div><ul class="wp-block-navigation__container wp-block-navigation items-justified-right ' . $responsive_class . '"><li>Two</li></ul><div class="wp-block-navigation__overlay-container"><nav class="wp-block-navigation"><ul class="wp-block-navigation__container wp-block-navigation"><li>Nested</li></ul></nav></div></nav>',
+			'<nav class="wp-block-navigation ' . $responsive_class . '"><ul class="wp-block-navigation__container items-justified-right"><li>One</li></ul><div>Separator</div><ul class="wp-block-navigation__container items-justified-right"><li>Two</li></ul><div class="wp-block-navigation__overlay-container"><nav class="wp-block-navigation"><ul class="wp-block-navigation__container"><li>Nested</li></ul></nav></div></nav>',
 			$actual
 		);
+	}
+
+	/**
+	 * Tests that the inner list does not repeat the wrapper's attributes.
+	 *
+	 * @see https://github.com/WordPress/gutenberg/issues/62690
+	 *
+	 * @covers ::gutenberg_render_block_core_navigation
+	 */
+	public function test_inner_list_does_not_repeat_wrapper_attributes() {
+		$markup = do_blocks( '<!-- wp:navigation {"overlayMenu":"never","textColor":"contrast","align":"wide","className":"custom-class","layout":{"type":"flex","justifyContent":"right"}} --><!-- wp:navigation-link {"label":"Home","url":"/","kind":"custom"} /--><!-- /wp:navigation -->' );
+
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		$this->assertTrue( $processor->next_tag( 'nav' ) );
+		$this->assertTrue( $processor->has_class( 'wp-block-navigation' ), 'The outer wrapper should have the main block class.' );
+		$this->assertTrue( $processor->has_class( 'custom-class' ), 'The outer wrapper should have the custom class name.' );
+		$this->assertTrue( $processor->has_class( 'alignwide' ), 'The outer wrapper should have the alignment class.' );
+
+		$this->assertTrue( $processor->next_tag( 'ul' ) );
+		$this->assertTrue( $processor->has_class( 'wp-block-navigation__container' ), 'The inner list should keep its container class.' );
+		$this->assertTrue( $processor->has_class( 'items-justified-right' ), 'The inner list should keep its layout classes.' );
+		$this->assertTrue( $processor->has_class( 'has-contrast-color' ), 'The inner list should keep its color classes.' );
+		$this->assertFalse( $processor->has_class( 'wp-block-navigation' ), 'The inner list should not have the main block class.' );
+		$this->assertFalse( $processor->has_class( 'custom-class' ), 'The inner list should not have the custom class name.' );
+		$this->assertFalse( $processor->has_class( 'alignwide' ), 'The inner list should not have the alignment class.' );
 	}
 
 	/**

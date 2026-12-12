@@ -280,14 +280,22 @@ class WP_Navigation_Block_Renderer {
 		$has_submenus   = self::has_submenus( $inner_blocks );
 		$is_interactive = self::is_interactive( $attributes, $inner_blocks );
 
-		$style                = self::get_styles( $attributes );
-		$class                = self::get_classes( $attributes );
-		$container_attributes = get_block_wrapper_attributes(
-			array(
-				'class' => 'wp-block-navigation__container ' . $class,
-				'style' => $style,
-			)
-		);
+		/*
+		 * The inner list only needs the container class and the colour, font size
+		 * and layout classes and styles. It must not use `get_block_wrapper_attributes()`,
+		 * which would repeat the main block class and every block support from the
+		 * outer `nav`, so that any styles targeting the block apply twice.
+		 *
+		 * See https://github.com/WordPress/gutenberg/issues/62690.
+		 */
+		$list_tag = new WP_HTML_Tag_Processor( '<ul>' );
+		$list_tag->next_tag();
+		$list_tag->set_attribute( 'class', trim( 'wp-block-navigation__container ' . self::get_classes( $attributes ) ) );
+		$style = self::get_styles( $attributes );
+		if ( '' !== $style ) {
+			$list_tag->set_attribute( 'style', $style );
+		}
+		$list_opener = $list_tag->get_updated_html();
 
 		$inner_blocks_html = '';
 		$is_list_open      = false;
@@ -305,10 +313,7 @@ class WP_Navigation_Block_Renderer {
 
 			if ( $is_list_item && ! $is_list_open ) {
 				$is_list_open       = true;
-				$inner_blocks_html .= sprintf(
-					'<ul %1$s>',
-					$container_attributes
-				);
+				$inner_blocks_html .= $list_opener;
 			}
 
 			if ( ! $is_list_item && $is_list_open ) {
@@ -1749,11 +1754,8 @@ add_action( 'init', 'register_block_core_navigation' );
  * Navigation also uses layout classes on its outer wrapper to define custom
  * properties consumed by its inner containers. Viewport layout styles cannot
  * change those classes, so equivalent custom properties and a scoping class
- * are generated for each configured viewport layout.
- *
- * The inner lists are built with `get_block_wrapper_attributes()`, so they also
- * receive the generated `wp-custom-css-*` class. Remove it from those lists so
- * custom CSS only targets the wrapper.
+ * are generated for each configured viewport layout. The scoping class is only
+ * added to the outer wrapper: the inner containers inherit the custom properties.
  *
  * Currently this is required as a workaround because of how difficult it is for nav
  * child blocks to inherit styles through the complex responsive nav block html. The
@@ -1810,20 +1812,10 @@ function block_core_navigation_add_support_classes_to_container( $block_content,
 		$state_class = $matches[0];
 	}
 
-	$custom_css_class = null;
-	foreach ( $processor->class_list() as $class_name ) {
-		if ( str_starts_with( $class_name, 'wp-custom-css-' ) ) {
-			$custom_css_class = $class_name;
-			break;
-		}
-	}
-
 	$layout_class = null;
 	if ( ! empty( $styles ) ) {
 		$layout_class = wp_unique_id( 'wp-block-navigation-' );
-		// The inner selector includes both Navigation classes so it overrides the
-		// default layout custom properties set by `.wp-block-navigation.items-*`.
-		$selector = ".wp-block-navigation.{$layout_class},.wp-block-navigation.wp-block-navigation__container.{$layout_class}";
+		$selector     = ".wp-block-navigation.{$layout_class}";
 		foreach ( $styles as &$style_rule ) {
 			$style_rule['selector'] = $selector;
 		}
@@ -1836,8 +1828,8 @@ function block_core_navigation_add_support_classes_to_container( $block_content,
 		);
 	}
 
-	if ( null === $state_class && null === $layout_class && null === $custom_css_class ) {
-		return $block_content;
+	if ( null === $state_class ) {
+		return $processor->get_updated_html();
 	}
 
 	while ( $processor->next_tag() ) {
@@ -1848,18 +1840,6 @@ function block_core_navigation_add_support_classes_to_container( $block_content,
 		}
 
 		if ( ! $processor->has_class( 'wp-block-navigation__container' ) ) {
-			continue;
-		}
-
-		if ( null !== $custom_css_class ) {
-			$processor->remove_class( $custom_css_class );
-		}
-
-		if ( null !== $layout_class ) {
-			$processor->add_class( $layout_class );
-		}
-
-		if ( null === $state_class ) {
 			continue;
 		}
 
