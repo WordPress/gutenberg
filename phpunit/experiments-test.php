@@ -190,8 +190,8 @@ class Experiments_Test extends WP_UnitTestCase {
 		update_option( 'gutenberg-experiments', array() );
 		update_site_option( 'release_channel', 'canary' );
 
-		$this->assertNull( gutenberg_get_experiment_release_channel( 'gutenberg-block-experiments' ) );
-		$this->assertFalse( gutenberg_is_experiment_enabled( 'gutenberg-block-experiments' ) );
+		$this->assertNull( gutenberg_get_experiment_release_channel( 'gutenberg-not-an-experiment' ) );
+		$this->assertFalse( gutenberg_is_experiment_enabled( 'gutenberg-not-an-experiment' ) );
 	}
 
 	/**
@@ -272,8 +272,21 @@ class Experiments_Test extends WP_UnitTestCase {
 
 		$this->assertIsArray( $properties['gutenberg-block-experiments'] );
 		$this->assertSame( 'canary', $properties['gutenberg-block-experiments']['release_channel'] );
-		$this->assertIsArray( $properties['gutenberg-guidelines'] );
-		$this->assertArrayNotHasKey( 'release_channel', $properties['gutenberg-guidelines'] );
+		$this->assertIsArray( $properties['gutenberg-react-19'] );
+		$this->assertArrayNotHasKey( 'release_channel', $properties['gutenberg-react-19'] );
+	}
+
+	public function test_every_experiment_but_react_19_has_a_release_channel(): void {
+		gutenberg_initialize_experiments_settings();
+		$without_channel = array();
+
+		foreach ( $this->get_experiment_schema_properties() as $id => $property ) {
+			if ( ! is_array( $property ) || ! isset( $property['release_channel'] ) ) {
+				$without_channel[] = $id;
+			}
+		}
+
+		$this->assertSame( array( 'gutenberg-react-19' ), $without_channel );
 	}
 
 	/**

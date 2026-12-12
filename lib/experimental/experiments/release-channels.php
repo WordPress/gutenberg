@@ -16,6 +16,8 @@
  * Returns the release channel each experiment is ready for.
  *
  * Experiments missing from the list have no channel and stay off by default.
+ * New experiments start on Canary, and their owners move them to Dev, then
+ * Preview, then Stable as they firm up.
  * The list lives here rather than in the Experiments screen registration,
  * because the defaults are read while the plugin loads, before translations
  * and the REST API are available.
@@ -25,7 +27,19 @@
  * @return array<string, string> Release channel slug, keyed by experiment ID.
  */
 function gutenberg_get_experiment_release_channels(): array {
-	$channels = array();
+	$channels = array(
+		'gutenberg-block-experiments'                => 'canary',
+		'gutenberg-grid-interactivity'               => 'dev',
+		'gutenberg-media-editor'                     => 'canary',
+		'gutenberg-dataviews-media-modal'            => 'canary',
+		'gutenberg-full-page-client-side-navigation' => 'canary',
+		'gutenberg-real-time-collaboration'          => 'canary',
+		'gutenberg-workflow-palette'                 => 'canary',
+		'gutenberg-extensible-site-editor'           => 'canary',
+		'gutenberg-guidelines'                       => 'canary',
+		'gutenberg-wpds-admin-restyle'               => 'canary',
+		'gutenberg-dashboard-widgets'                => 'canary',
+	);
 
 	/**
 	 * Filters the release channel each experiment is ready for.
