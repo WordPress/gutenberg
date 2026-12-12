@@ -13,7 +13,8 @@ const { getTemplateInfo } = unlock( coreDataPrivateApis );
 
 function useEditorTitle(
 	postType: string,
-	postId: string | number | undefined
+	postId: string | number | undefined,
+	isEditorScreen: boolean
 ) {
 	const { title, isLoaded } = useSelect(
 		( select ) => {
@@ -67,8 +68,9 @@ function useEditorTitle(
 	}
 
 	// Only announce the title once the editor is ready to prevent "Replace"
-	// action in <URLQueryController> from double-announcing.
-	useTitle( isLoaded && editorTitle );
+	// action in <URLQueryController> from double-announcing. When the canvas
+	// is only a preview, the layout names the screen instead.
+	useTitle( isEditorScreen && isLoaded && editorTitle );
 }
 
 export default useEditorTitle;
