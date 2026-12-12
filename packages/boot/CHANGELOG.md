@@ -8,6 +8,7 @@
 
 ### Bug Fixes
 
+-   Boot screens no longer flicker when wp-admin navigates from one of them to another with a full page load, such as from Settings › Connectors to Settings › AI. Boot names its panels for view transitions only during its own in-app navigations ([#88243](https://github.com/WordPress/gutenberg/pull/88243)).
 -   Snackbars use the content colors, so their focus ring stays readable over light content ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
 -   Keep admin routes available when the site-data prefetch fails ([#86185](https://github.com/WordPress/gutenberg/pull/86185)).
 -   Portaled UI, such as modals, popovers, and dropdown menus, uses the colors of the content area, as in the Site Editor ([#87839](https://github.com/WordPress/gutenberg/pull/87839)).
