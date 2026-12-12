@@ -66,10 +66,6 @@ function mapRoute( path: string ) {
 	// Check if path needs mapping
 	for ( const [ oldPath, newPath ] of Object.entries( ROUTE_MAPPING ) ) {
 		if ( path === oldPath || path.startsWith( oldPath + '?' ) ) {
-			// Handle template parts special case
-			if ( path.includes( 'postType=wp_template_part' ) ) {
-				return '/template-parts';
-			}
 			// Replace the base path
 			return path.replace( oldPath, newPath );
 		}
@@ -293,20 +289,20 @@ const getNavigationCommandLoaderPerTemplate = (
 					label: __( 'Go to: Template parts' ),
 					category: 'view',
 					callback: ( { close } ) => {
+						const classicFilters = {
+							postType: 'wp_template_part',
+							categoryId: 'all-parts',
+						};
 						if ( isSiteEditor ) {
 							history.navigate(
-								mapRoute(
-									'/pattern?postType=wp_template_part&categoryId=all-parts'
-								)
+								addQueryArgs( '/pattern', classicFilters )
 							);
 						} else {
 							document.location = addQueryArgs(
 								getSiteEditorPage(),
-								{
-									p: mapRoute( '/pattern' ),
-									postType: 'wp_template_part',
-									categoryId: 'all-parts',
-								}
+								window.__experimentalExtensibleSiteEditor
+									? { p: '/template-parts' }
+									: { p: '/pattern', ...classicFilters }
 							);
 						}
 						close();
