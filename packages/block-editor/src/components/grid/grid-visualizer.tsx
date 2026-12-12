@@ -5,6 +5,7 @@ import {
 	useState,
 	useEffect,
 	forwardRef,
+	memo,
 	useMemo,
 	useRef,
 	createPortal,
@@ -27,8 +28,10 @@ import {
 	getBoundingGridRect,
 	getGridItemMeasurements,
 	getGridTrackPositions,
+	getGridRectFromPixelRect,
 	getInserterDragBlockNames,
 } from './utils';
+import { getRotatedBoundingRect } from '../../utils/rotation';
 import { useInserterDragBlockNames } from './use-inserter-drag-block-names';
 import { parseDropEvent } from '../use-on-block-drop';
 import {
@@ -69,7 +72,7 @@ import type {
 	ManualGridVisualizerProps,
 } from './types';
 
-export function GridVisualizer( {
+function GridVisualizerPure( {
 	clientId,
 	contentRef,
 	parentLayout,
@@ -112,6 +115,11 @@ export function GridVisualizer( {
 		/>
 	);
 }
+
+// Memoized, as it does work for every cell and grid item on each render,
+// while the grid item tools around it re-render often, for example for each
+// degree of a rotation preview.
+export const GridVisualizer = memo( GridVisualizerPure );
 
 const GridVisualizerGrid = forwardRef(
 	(
@@ -660,6 +668,39 @@ function canInsertBlockNamesInGrid(
 }
 
 /**
+ * Gets the cells a dragged block reaches with its rotation, around the center
+ * of the cells it lands in.
+ *
+ * @param landing      The cells the block lands in, without its rotation.
+ * @param measurements The grid, measured in the canvas, with the dragged block.
+ * @return The cells the rotated block reaches, or the landing cells when the
+ *         block isn't rotated.
+ */
+function getRotatedFootprint(
+	landing: GridRect,
+	measurements: GridItemMeasurements
+): GridRect {
+	const { columnTracks, rowTracks, src } = measurements;
+	const angle = src?.angle ?? 0;
+	if ( ! angle ) {
+		return landing;
+	}
+	const landingPixelRect = getLandingPixelRect(
+		landing,
+		columnTracks,
+		rowTracks
+	);
+	if ( ! landingPixelRect ) {
+		return landing;
+	}
+	return getGridRectFromPixelRect(
+		getRotatedBoundingRect( landingPixelRect, angle ),
+		columnTracks,
+		rowTracks
+	);
+}
+
+/**
  * Gets the cells where dropped blocks would cover other blocks in the grid.
  *
  * @param landings         The cells each dropped block would land in.
@@ -842,15 +883,32 @@ function useGridVisualizerDropZone(
 			const draggedClientIds = new Set(
 				drop.items.map( ( { clientId } ) => clientId )
 			);
+			// A block lands by the cells it takes up without its rotation,
+			// but the cells shown are the ones it reaches with its rotation,
+			// around the same center. The blocks of a selection are shown by
+			// their cells.
+			const shownItems =
+				drop.items.length === 1
+					? [
+							{
+								clientId: drop.items[ 0 ].clientId,
+								rect: getRotatedFootprint(
+									drop.items[ 0 ].rect,
+									measurements
+								),
+							},
+						]
+					: drop.items;
+			const shownRects = shownItems.map( ( { rect } ) => rect );
 			setDropPreview( {
-				items: drop.items,
+				items: shownItems,
 				overlaps: getDropOverlaps(
-					drop.items.map( ( { rect } ) => rect ),
+					shownRects,
 					draggedClientIds,
 					measurements
 				),
 				guides: getDropGuides(
-					drop.items[ 0 ].rect,
+					shownRects[ 0 ],
 					draggedClientIds,
 					measurements
 				),
