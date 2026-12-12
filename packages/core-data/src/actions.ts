@@ -8,6 +8,7 @@ import {
 	getNestedValue,
 	setNestedValue,
 	isSafeEntityKey,
+	getEntityRecordPath,
 } from './utils';
 import { receiveItems, removeItems, receiveQueriedItems } from './queried-data';
 import { DEFAULT_ENTITY_KEY } from './entities';
@@ -354,12 +355,11 @@ export const deleteEntityRecord =
 			} );
 
 			let hasError = false;
-			const { baseURL } = entityConfig;
 			try {
 				if ( ! isSafeEntityKey( recordId ) ) {
 					throw new Error( 'Invalid entity record key.' );
 				}
-				let path = `${ baseURL }/${ recordId }`;
+				let path = getEntityRecordPath( entityConfig, recordId );
 
 				if ( query ) {
 					path = addQueryArgs( path, query );
@@ -695,12 +695,11 @@ export const saveEntityRecord =
 			let updatedRecord: RestRecord | undefined;
 			let error: unknown;
 			let hasError = false;
-			const { baseURL } = entityConfig;
 			try {
 				if ( ! isSafeEntityKey( recordId ) ) {
 					throw new Error( 'Invalid entity record key.' );
 				}
-				const path = `${ baseURL }${ recordId ? '/' + recordId : '' }`;
+				const path = getEntityRecordPath( entityConfig, recordId );
 				// Skip the raw values check when creating a new record; they don't exist yet.
 				const persistedRecord = (
 					! isNewRecord

@@ -20,6 +20,7 @@ import {
 	RECEIVE_INTERMEDIATE_RESULTS,
 	isNumericID,
 	isSafeEntityKey,
+	getEntityRecordPath,
 	normalizeQueryForResolution,
 	getPaginationMeta,
 } from './utils';
@@ -133,12 +134,13 @@ export const getEntityRecord =
 				}
 			}
 
-			const { baseURL } = entityConfig;
-
-			const path = addQueryArgs( baseURL + ( key ? '/' + key : '' ), {
-				...entityConfig.baseURLParams,
-				...query,
-			} );
+			const path = addQueryArgs(
+				getEntityRecordPath( entityConfig, key ),
+				{
+					...entityConfig.baseURLParams,
+					...query,
+				}
+			);
 			const response = await apiFetch( { path, parse: false } );
 			const record: RestRecord = await response.json();
 			const permissions = getUserPermissionsFromAllowHeader(
@@ -650,8 +652,7 @@ export const canUser =
 				return;
 			}
 
-			resourcePath =
-				entityConfig.baseURL + ( resource.id ? '/' + resource.id : '' );
+			resourcePath = getEntityRecordPath( entityConfig, resource.id );
 		} else {
 			if ( ! isSafeEntityKey( resource ) || ! isSafeEntityKey( id ) ) {
 				return;
