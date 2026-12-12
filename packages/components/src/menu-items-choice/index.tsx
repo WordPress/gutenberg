@@ -37,12 +37,12 @@ const noop = () => {};
  * };
  * ```
  */
-function MenuItemsChoice( {
+function MenuItemsChoice< T extends string | number = string >( {
 	choices = [],
 	onHover = noop,
 	onSelect,
 	value,
-}: MenuItemsChoiceProps ) {
+}: MenuItemsChoiceProps< T > ) {
 	return (
 		<>
 			{ choices.map( ( item ) => {
