@@ -71,7 +71,9 @@ import EmbedVideoUrlInput from './embed-video-url-input';
 import { unlock } from '../../lock-unlock';
 import type { CoverAttributes, CoverEditProps, CoverMedia } from '../types';
 
-const { openMediaEditorModalKey } = unlock( blockEditorPrivateApis );
+const { openMediaEditorModalKey, useIsInFixedGridCell } = unlock(
+	blockEditorPrivateApis
+);
 
 function getInnerBlocksTemplate(
 	attributes: Record< string, unknown >
@@ -614,6 +616,9 @@ function CoverEdit( {
 
 	const blockEditingMode = useBlockEditingMode();
 	const hasNonContentControls = blockEditingMode === 'default';
+	// In a grid cell with a fixed size, the cover fills the cell, so its
+	// minimum height has no effect.
+	const isInFixedGridCell = useIsInFixedGridCell( clientId );
 
 	const [ resizeListener, { height, width } ] = useResizeObserver();
 	const [ isMinHeightEnabled ] = useSettings( 'dimensions.minHeight' ) as [
@@ -870,6 +875,7 @@ function CoverEdit( {
 			editMediaButtonRef={ editMediaButtonRef }
 			showEditMediaButton={ showEditMediaButton }
 			isEditMediaDisabled={ isSwappingMedia }
+			isInFixedGridCell={ isInFixedGridCell }
 		/>
 	);
 
@@ -956,9 +962,12 @@ function CoverEdit( {
 				{ blockControls }
 				{ inspectorControls }
 				{ embedVideoUrlInput }
-				{ hasNonContentControls && isSelected && isMinHeightEnabled && (
-					<ResizableCoverPopover { ...resizableCoverProps } />
-				) }
+				{ hasNonContentControls &&
+					isSelected &&
+					isMinHeightEnabled &&
+					! isInFixedGridCell && (
+						<ResizableCoverPopover { ...resizableCoverProps } />
+					) }
 				<TagName
 					{ ...blockProps }
 					className={ clsx( 'is-placeholder', blockProps.className ) }
@@ -1112,9 +1121,12 @@ function CoverEdit( {
 				/>
 				<div { ...innerBlocksProps } />
 			</TagName>
-			{ hasNonContentControls && isSelected && isMinHeightEnabled && (
-				<ResizableCoverPopover { ...resizableCoverProps } />
-			) }
+			{ hasNonContentControls &&
+				isSelected &&
+				isMinHeightEnabled &&
+				! isInFixedGridCell && (
+					<ResizableCoverPopover { ...resizableCoverProps } />
+				) }
 		</>
 	);
 }

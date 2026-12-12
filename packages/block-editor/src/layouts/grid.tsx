@@ -67,6 +67,28 @@ const units = [
 	{ value: 'em', label: 'em', default: 0 },
 ];
 
+/**
+ * Checks whether a grid's cells have a fixed size: a manual placement grid
+ * that takes its height from its width, as part of the grid interactivity
+ * experiment. The grid sets `--wp--style--grid-cells: fixed` for exactly
+ * these grids, and blocks in their cells fill them.
+ *
+ * Cells take their size from the grid's width unless a minimum column width
+ * lets the columns wrap into more rows than the grid has.
+ *
+ * @param {Object} layout The grid's layout, with any viewport overrides merged in.
+ * @return {boolean} Whether the grid's cells have a fixed size.
+ */
+export function hasFixedGridCells( layout?: Layout ): boolean {
+	return (
+		!! layout?.isManualPlacement &&
+		!! window.__experimentalEnableGridInteractivity &&
+		! layout.minimumColumnWidth &&
+		!! layout.columnCount &&
+		!! layout.rowCount
+	);
+}
+
 export default {
 	name: 'grid',
 	label: __( 'Grid' ),
@@ -196,6 +218,13 @@ export default {
 			rowCount = null,
 			autoFit = false,
 		} = effectiveLayout;
+		// Manual grids give all their cells the same size, as part of the grid
+		// interactivity experiment.
+		const hasSameSizeCells =
+			!! effectiveLayout.isManualPlacement &&
+			!! window.__experimentalEnableGridInteractivity;
+		const hasCellsSizedByWidth = hasFixedGridCells( effectiveLayout );
+		const baseHasCellsSizedByWidth = hasFixedGridCells( layout );
 
 		// When enabled, columns stretch to fill the available space using
 		// `auto-fit`; otherwise empty tracks are preserved with `auto-fill`.
@@ -256,7 +285,11 @@ export default {
 				// A `null` count compares as `false`.
 				( columnCount as number ) > 0 );
 		const shouldOutputGridRows =
-			( ! hasViewportOverrides || hasViewportOverride( 'rowCount' ) ) &&
+			( ! hasViewportOverrides ||
+				hasViewportOverride( 'rowCount' ) ||
+				( hasSameSizeCells &&
+					( hasViewportOverride( 'columnCount' ) ||
+						hasViewportOverride( 'minimumColumnWidth' ) ) ) ) &&
 			columnCount &&
 			rowCount;
 
@@ -313,18 +346,55 @@ export default {
 		}
 
 		if ( shouldOutputGridRows ) {
-			// The aspect ratio gives empty rows a height, so cells are roughly
-			// square. Rows still grow if their content is taller.
 			rules.push(
-				`grid-template-rows: repeat(${ rowCount }, minmax(1rem, 1fr))`,
-				`aspect-ratio: ${ columnCount } / ${ rowCount }`
+				`grid-template-rows: repeat(${ rowCount }, minmax(1rem, 1fr))`
 			);
+			if ( ! hasSameSizeCells ) {
+				// The aspect ratio gives empty rows a height, so cells are
+				// roughly square. Rows still grow if their content is taller.
+				rules.push( `aspect-ratio: ${ columnCount } / ${ rowCount }` );
+			} else {
+				// Rows added outside the row count match the others, so that
+				// all the grid's cells are the same size.
+				rules.push( 'grid-auto-rows: minmax(1rem, 1fr)' );
+				// The grid takes its height from its width, and content never
+				// makes its cells bigger. The gaps keep them from being
+				// exactly square.
+				//
+				// `--wp--style--grid-cells` tells the grid's children whether
+				// their cells have a fixed size, so that blocks can fill them.
+				// Blocks read it with a container style query in their own
+				// styles.
+				if ( hasCellsSizedByWidth ) {
+					rules.push(
+						`aspect-ratio: ${ columnCount } / ${ rowCount }`,
+						'min-height: 0',
+						'--wp--style--grid-cells: fixed'
+					);
+				} else if ( hasViewportOverrides && baseHasCellsSizedByWidth ) {
+					rules.push(
+						'aspect-ratio: auto',
+						'min-height: auto',
+						'--wp--style--grid-cells: auto'
+					);
+				}
+			}
 		}
 
 		if ( rules.length ) {
 			output = `${ appendSelectors( selector ) } { ${ rules.join(
 				'; '
 			) }; }`;
+		}
+
+		// The cell state is inherited, so grids nested inside this one reset
+		// it to describe their own cells. A nested grid with fixed cells sets
+		// it again, as its own rule is more specific.
+		if ( hasSameSizeCells && ! hasViewportOverrides ) {
+			output += `:where(${ appendSelectors(
+				selector,
+				'.is-layout-grid'
+			) }) { --wp--style--grid-cells: auto; }`;
 		}
 
 		// Output blockGap styles based on rules contained in layout definitions in theme.json.
