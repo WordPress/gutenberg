@@ -32,9 +32,9 @@ Packages are the first layer of architecture and organization in Gutenberg. They
 
 7. **Default to bundled packages (no globals, no modules) unless necessary.**
 
-    In Gutenberg, we should default to "bundled" packages unless there's a specific need for globals or modules. See the [@wordpress/build README](../wp-build/README.md) for more information on package configuration.
+    In Gutenberg, we should default to "bundled" packages unless there's a specific need for globals or modules. See the [@wordpress/build README](./wp-build/README.md) for more information on package configuration.
 
-For more information on the build system and package configuration, see the [@wordpress/build README](../wp-build/README.md).
+For more information on the build system and package configuration, see the [@wordpress/build README](./wp-build/README.md).
 
 ## Creating a New Package
 
@@ -101,7 +101,7 @@ When creating a new package, you need to provide at least the following. Package
 
     Both `wpScript` and `wpScriptModuleExports` may be included if the package exposes both a script and a script module. These fields are also essential when performing a license check for all their dependencies, because they trigger strict validation against compatibility with GPL v2. All remaining dependencies WordPress doesn't distribute but uses for development purposes can contain also a few other OSS compatible licenses.
 
-    For more details on package configuration options, see the [@wordpress/build README](../wp-build/README.md).
+    For more details on package configuration options, see the [@wordpress/build README](./wp-build/README.md).
 
 1. `README.md` file containing at least:
     - Package name
