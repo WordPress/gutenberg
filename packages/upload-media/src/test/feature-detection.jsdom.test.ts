@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	detectClientSideMediaSupport,
+	detectClientSideMediaSupportAsync,
 	isClientSideMediaSupported,
 	isHeicCanvasSupported,
 	clearFeatureDetectionCache,
@@ -13,6 +14,7 @@ describe( 'feature-detection', () => {
 	const originalWorker = global.Worker;
 	const originalCreateObjectURL = global.URL.createObjectURL;
 	const originalRevokeObjectURL = global.URL.revokeObjectURL;
+	const originalFetch = global.fetch;
 
 	// Store original property descriptors for navigator properties.
 	const originalDeviceMemoryDescriptor = Object.getOwnPropertyDescriptor(
@@ -45,6 +47,9 @@ describe( 'feature-detection', () => {
 		);
 		global.URL.revokeObjectURL = vi.fn();
 
+		// By default, fetching a blob URL succeeds (CSP allows connect-src blob:).
+		global.fetch = vi.fn( async () => new Response( '' ) );
+
 		// Remove navigator.deviceMemory and navigator.connection by default
 		// so they don't interfere with unrelated tests.
 		if ( 'deviceMemory' in navigator ) {
@@ -66,6 +71,7 @@ describe( 'feature-detection', () => {
 		global.Worker = originalWorker;
 		global.URL.createObjectURL = originalCreateObjectURL;
 		global.URL.revokeObjectURL = originalRevokeObjectURL;
+		global.fetch = originalFetch;
 
 		// Restore navigator.deviceMemory.
 		if ( originalDeviceMemoryDescriptor ) {
@@ -272,6 +278,53 @@ describe( 'feature-detection', () => {
 		} );
 	} );
 
+	describe( 'detectClientSideMediaSupportAsync', () => {
+		it( 'returns supported when blob URLs can be fetched', async () => {
+			const result = await detectClientSideMediaSupportAsync();
+
+			expect( result.supported ).toBe( true );
+			expect( result.reason ).toBeUndefined();
+			expect( global.fetch ).toHaveBeenCalledWith(
+				'blob:http://localhost/test'
+			);
+		} );
+
+		it( 'returns not supported when CSP blocks fetching blob URLs', async () => {
+			global.fetch = vi.fn( async () => {
+				throw new TypeError(
+					"Failed to fetch. Refused to connect because it violates the document's Content Security Policy."
+				);
+			} );
+
+			const result = await detectClientSideMediaSupportAsync();
+
+			expect( result.supported ).toBe( false );
+			expect( result.reason ).toContain( 'Content Security Policy' );
+			expect( result.reason ).toContain( 'connect-src' );
+			// The synchronous check now reports the same result, so callers
+			// that only have the boolean do not re-enable the WASM path.
+			expect( isClientSideMediaSupported() ).toBe( false );
+		} );
+
+		it( 'caches the asynchronous result', async () => {
+			const result1 = await detectClientSideMediaSupportAsync();
+			const result2 = await detectClientSideMediaSupportAsync();
+
+			expect( result2 ).toBe( result1 );
+			expect( global.fetch ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'does not probe when synchronous detection already failed', async () => {
+			// @ts-expect-error - Intentionally setting WebAssembly to undefined for testing.
+			global.WebAssembly = undefined;
+
+			const result = await detectClientSideMediaSupportAsync();
+
+			expect( result.supported ).toBe( false );
+			expect( global.fetch ).not.toHaveBeenCalled();
+		} );
+	} );
+
 	describe( 'isClientSideMediaSupported', () => {
 		it( 'returns true when all features are available', () => {
 			expect( isClientSideMediaSupported() ).toBe( true );
@@ -310,10 +363,8 @@ describe( 'feature-detection', () => {
 		} );
 
 		it( 'returns true when both createImageBitmap and OffscreenCanvas are available', () => {
-			global.createImageBitmap =
-				vi.fn() as unknown as typeof createImageBitmap;
-			global.OffscreenCanvas =
-				vi.fn() as unknown as typeof OffscreenCanvas;
+			global.createImageBitmap = vi.fn();
+			global.OffscreenCanvas = vi.fn();
 
 			expect( isHeicCanvasSupported() ).toBe( true );
 		} );
@@ -321,15 +372,13 @@ describe( 'feature-detection', () => {
 		it( 'returns false when createImageBitmap is unavailable', () => {
 			// @ts-expect-error The test removes a typed browser capability.
 			delete global.createImageBitmap;
-			global.OffscreenCanvas =
-				vi.fn() as unknown as typeof OffscreenCanvas;
+			global.OffscreenCanvas = vi.fn();
 
 			expect( isHeicCanvasSupported() ).toBe( false );
 		} );
 
 		it( 'returns false when OffscreenCanvas is unavailable', () => {
-			global.createImageBitmap =
-				vi.fn() as unknown as typeof createImageBitmap;
+			global.createImageBitmap = vi.fn();
 			// @ts-expect-error The test removes a typed browser capability.
 			delete global.OffscreenCanvas;
 

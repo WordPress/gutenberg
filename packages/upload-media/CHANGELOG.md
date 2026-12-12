@@ -4,6 +4,12 @@
 
 ### Bug Fixes
 
+-   Detect a Content Security Policy that blocks fetching `blob:` URLs (`connect-src` without `blob:`) during feature detection, so uploads fall back to server-side processing instead of failing while loading the WASM binaries ([#88517](https://github.com/WordPress/gutenberg/issues/88517)).
+
+## 0.46.0 (2026-12-02)
+
+### Bug Fixes
+
 -   Keep an image whose sub-sizes a multisite storage limit rejected, instead of deleting it, and list uploads that are missing sub-sizes so the editor can warn about them ([#86834](https://github.com/WordPress/gutenberg/pull/86834)).
 
 ### Internal
