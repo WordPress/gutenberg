@@ -81,8 +81,10 @@ function gutenberg_media_editor_get_url( $post_id, $separator = '&' ) {
  * Points every "edit this attachment" link at the media editor.
  *
  * Filtering here rather than redirecting means the Media Library list table,
- * the media modal's "Edit more details" and "Edit Image" links, and the admin
- * bar all navigate straight to the media editor with no redirect hop.
+ * the media modal's "Edit more details" link, and the admin bar all navigate
+ * straight to the media editor with no redirect hop. It also feeds the
+ * `editLink` that `wp_prepare_attachment_for_js()` hands to the media grid,
+ * which the grid script below navigates to.
  *
  * @param string|null $link    The edit link, or null when the user cannot edit the post.
  * @param int         $post_id Post ID.
@@ -154,3 +156,5 @@ function gutenberg_media_editor_redirect_classic_screen() {
 }
 
 add_action( 'load-post.php', 'gutenberg_media_editor_redirect_classic_screen' );
+
+require __DIR__ . '/media-library-grid.php';
