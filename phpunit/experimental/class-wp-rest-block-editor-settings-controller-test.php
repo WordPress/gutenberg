@@ -109,6 +109,32 @@ class Gutenberg_REST_Block_Editor_Settings_Controller_Test extends WP_Test_REST_
 		$this->assertFalse( $data['canUpdateBlockBindings'] );
 	}
 
+	public function test_get_items_includes_canvas_assets_added_only_in_the_block_editor_screen() {
+		wp_set_current_user( self::$admin_id );
+		$enqueue = static function () {
+			$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+			if ( is_admin() && $screen && $screen->is_block_editor() ) {
+				wp_enqueue_style( 'test-admin-only-canvas-style', 'https://cdn.example.com/canvas.css', array(), '1.0' );
+			}
+		};
+		add_action( 'enqueue_block_assets', $enqueue );
+		$request  = new WP_REST_Request( 'GET', '/wp-block-editor/v1/settings' );
+		$response = rest_get_server()->dispatch( $request );
+		remove_action( 'enqueue_block_assets', $enqueue );
+		$data = $response->get_data();
+
+		$this->assertStringContainsString( 'https://cdn.example.com/canvas.css', $data['__unstableResolvedAssets']['styles'] );
+	}
+
+	public function test_get_items_restores_the_previous_screen() {
+		wp_set_current_user( self::$admin_id );
+		$previous_screen = $GLOBALS['current_screen'] ?? null;
+		$request         = new WP_REST_Request( 'GET', '/wp-block-editor/v1/settings' );
+		rest_get_server()->dispatch( $request );
+
+		$this->assertSame( $previous_screen, $GLOBALS['current_screen'] ?? null );
+	}
+
 	public function test_get_items_does_not_check_block_bindings_with_the_site_editor_context_for_mobile() {
 		wp_set_current_user( self::$admin_id );
 		$request = new WP_REST_Request( 'GET', '/wp-block-editor/v1/settings' );
