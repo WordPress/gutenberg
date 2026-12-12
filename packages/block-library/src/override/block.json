@@ -1,0 +1,25 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"__experimental": "pluginOnly",
+	"name": "core/override",
+	"title": "Override",
+	"category": "theme",
+	"parent": [ "core/template-part" ],
+	"description": "Holds the blocks that a Template Part block shows inside a Group of its template part that allows overrides.",
+	"textdomain": "default",
+	"attributes": {
+		"name": {
+			"type": "string"
+		}
+	},
+	"supports": {
+		"className": false,
+		"customClassName": false,
+		"html": false,
+		"inserter": false,
+		"lock": false,
+		"renaming": false,
+		"reusable": false
+	}
+}

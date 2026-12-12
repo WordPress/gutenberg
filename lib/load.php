@@ -159,6 +159,7 @@ require __DIR__ . '/compat/wordpress-7.2/post.php';
 
 // WordPress 7.3 compat.
 require __DIR__ . '/compat/wordpress-7.3/kses.php';
+require __DIR__ . '/compat/wordpress-7.3/pattern-overrides.php';
 
 // Experimental features.
 require __DIR__ . '/experimental/block-editor-settings-mobile.php';
@@ -276,6 +277,11 @@ require __DIR__ . '/overlay-patterns.php';
 if ( gutenberg_is_experiment_enabled( 'gutenberg-guidelines' ) ) {
 	require __DIR__ . '/experimental/knowledge/load.php';
 	require __DIR__ . '/experimental/knowledge/index.php';
+}
+
+// Group block overrides in synced patterns (only load when experiment is enabled).
+if ( gutenberg_is_experiment_enabled( 'gutenberg-pattern-overrides-inner-blocks' ) ) {
+	require __DIR__ . '/experimental/pattern-overrides-inner-blocks.php';
 }
 
 // Dashboard Widgets (only load when experiment is enabled).

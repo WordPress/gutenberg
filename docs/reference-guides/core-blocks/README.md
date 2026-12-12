@@ -548,6 +548,17 @@ Separate your content into a multi-page experience.
 -	**Parent:** core/post-content
 -	**Supports:** interactivity (clientNavigation), ~~className~~, ~~customCSS~~, ~~customClassName~~, ~~html~~, ~~visibility~~
 
+## Override
+
+Holds the blocks that a Template Part block shows inside a Group of its template part that allows overrides.
+
+-	**Name:** [core/override](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-override/)
+-	**Experimental:** pluginOnly
+-	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
+-	**Parent:** core/template-part
+-	**Supports:** ~~className~~, ~~customClassName~~, ~~html~~, ~~inserter~~, ~~lock~~, ~~renaming~~, ~~reusable~~
+-	**Attributes:** name
+
 ## Page List
 
 Display a list of all pages.
@@ -1029,7 +1040,7 @@ Edit the different global regions of your site, like the header, footer, sidebar
 -	**Name:** [core/template-part](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-template-part/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
 -	**Supports:** align, interactivity (clientNavigation), ~~html~~, ~~renaming~~, ~~reusable~~
--	**Attributes:** area, slug, tagName, theme
+-	**Attributes:** area, content, slug, tagName, theme
 
 ## Term Count
 

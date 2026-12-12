@@ -81,7 +81,11 @@ function render_block_core_block( $attributes, $content, $block_instance ) {
 	 * This ensures that block context available to the Synced Pattern block instance is provided to
 	 * those blocks.
 	 */
-	$block_instance->parsed_block['innerBlocks']  = parse_blocks( $content );
+	$blocks = parse_blocks( $content );
+	if ( ! empty( $attributes['content'] ) && is_array( $attributes['content'] ) ) {
+		$blocks = wp_apply_pattern_overrides_to_inner_blocks( $blocks, $attributes['content'] );
+	}
+	$block_instance->parsed_block['innerBlocks']  = $blocks;
 	$block_instance->parsed_block['innerContent'] = array_fill( 0, count( $block_instance->parsed_block['innerBlocks'] ), null );
 	$block_instance->refresh_context_dependents();
 

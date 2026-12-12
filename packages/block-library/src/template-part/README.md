@@ -6,7 +6,7 @@ Edit the different global regions of your site, like the header, footer, sidebar
 - **Name:** `core/template-part`
 - **Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
 - **API Version:** [3](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-api-versions/)
-- **Block Type:** [Dynamic](https://developer.wordpress.org/block-editor/getting-started/fundamentals/static-dynamic-rendering/) (server-rendered)
+- **Block Type:** [Hybrid](https://developer.wordpress.org/block-editor/getting-started/fundamentals/static-dynamic-rendering/) (static save + server enhancements)
 
 ## Attributes
 
@@ -18,6 +18,7 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 | `theme` | `string` | — | — |
 | `tagName` | `string` | — | — |
 | `area` | `string` | — | — |
+| `content` | `object` | — | [Role](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#role): `local` |
 
 ## Supports
 
@@ -32,9 +33,7 @@ _Defined via the [`supports`](https://developer.wordpress.org/block-editor/refer
 
 ## Block Markup
 
-This is a [**dynamic block**](https://developer.wordpress.org/block-editor/getting-started/fundamentals/static-dynamic-rendering/). It is rendered on the server and does not save HTML in post content.
-
-In post content, it is stored as a block comment:
+This is a [**hybrid block**](https://developer.wordpress.org/block-editor/getting-started/fundamentals/static-dynamic-rendering/). It saves static markup that the server may enhance during rendering.
 
 ```html
 <!-- wp:template-part {"slug":"header","theme":"twentytwenty"} /-->

@@ -12,6 +12,7 @@ import { PREFERENCES_DEFAULTS, SETTINGS_DEFAULTS } from './defaults';
 import { insertAt, moveTo } from './array';
 import { sectionRootClientIdKey, isIsolatedEditorKey } from './private-keys';
 import { unlock } from '../lock-unlock';
+import { isPatternOverridesInnerBlocksArea } from '../utils/block-bindings';
 import type {
 	Action,
 	BlockAttributes,
@@ -2810,6 +2811,44 @@ function hasBindings( block: TraversedBlock ) {
 }
 
 /**
+ * Checks whether a block is inside a Group whose inner blocks are pattern
+ * overrides, within the given synced pattern or template part.
+ *
+ * @param state         The current state object.
+ * @param clientId      The client ID of the block.
+ * @param ownerClientId The client ID of the synced pattern or template part around it.
+ * @return Whether the block is inside a pattern overrides area.
+ */
+function isInPatternOverridesInnerBlocksArea(
+	state: State,
+	clientId: string,
+	ownerClientId: string
+): boolean {
+	let parent = state.blocks.parents.get( clientId );
+	while ( parent !== undefined && parent !== ownerClientId ) {
+		if ( isPatternOverridesArea( state, parent ) ) {
+			return true;
+		}
+		parent = state.blocks.parents.get( parent );
+	}
+	return false;
+}
+
+/**
+ * Checks whether a block is a Group whose inner blocks are pattern overrides.
+ *
+ * @param state    The current state object.
+ * @param clientId The client ID of the block.
+ * @return Whether the block is a pattern overrides area.
+ */
+function isPatternOverridesArea( state: State, clientId: string ): boolean {
+	return isPatternOverridesInnerBlocksArea(
+		state.blocks.byClientId.get( clientId )?.name,
+		state.blocks.attributes.get( clientId )
+	);
+}
+
+/**
  * Computes and returns derived block editing modes for a given block tree.
  *
  * This function calculates the editing modes for each block in the tree, taking into account
@@ -3001,6 +3040,18 @@ function getDerivedBlockEditingModesForTree( state: State, treeClientId = '' ) {
 					return;
 				}
 
+				// The inner blocks of a Group whose inner blocks are pattern
+				// overrides are fully editable, as a post's content is.
+				if (
+					isInPatternOverridesInnerBlocksArea(
+						state,
+						clientId,
+						parentSyncedPatternClientId
+					)
+				) {
+					return;
+				}
+
 				if ( hasBindings( block ) ) {
 					derivedBlockEditingModes.set( clientId, 'contentOnly' );
 					return;
@@ -3024,12 +3075,33 @@ function getDerivedBlockEditingModesForTree( state: State, treeClientId = '' ) {
 
 		// Handle `templateLock=contentOnly` blocks and unsynced patterns.
 		if ( contentOnlyParents.length ) {
-			const hasContentOnlyParent = !! findParentInClientIdsList(
+			const contentOnlyParentClientId = findParentInClientIdsList(
 				state,
 				clientId,
 				contentOnlyParents
 			);
-			if ( hasContentOnlyParent ) {
+			if ( contentOnlyParentClientId ) {
+				// A Group in a template part whose inner blocks are pattern
+				// overrides keeps its own settings, and its inner blocks are
+				// fully editable, as a post's content is.
+				if (
+					templatePartClientIds.includes( contentOnlyParentClientId )
+				) {
+					if ( isPatternOverridesArea( state, clientId ) ) {
+						derivedBlockEditingModes.set( clientId, 'contentOnly' );
+						return;
+					}
+					if (
+						isInPatternOverridesInnerBlocksArea(
+							state,
+							clientId,
+							contentOnlyParentClientId
+						)
+					) {
+						return;
+					}
+				}
+
 				if ( isContentBlock( blockName ) ) {
 					derivedBlockEditingModes.set( clientId, 'contentOnly' );
 				} else {

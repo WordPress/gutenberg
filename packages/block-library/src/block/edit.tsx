@@ -25,6 +25,7 @@ import { getBlockBindingsSource, parse } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { unlock } from '../lock-unlock';
 import EditOriginalInspectorButton from '../utils/edit-original-inspector-button';
+import useInnerBlocksOverrides from '../utils/use-inner-blocks-overrides';
 import type {
 	PatternRecord,
 	ReusableBlockControlProps,
@@ -225,6 +226,17 @@ function ReusableBlockEdit( {
 	const { __unstableMarkLastChangeAsPersistent } =
 		useDispatch( blockEditorStore );
 
+	// A Group in the pattern can have its inner blocks overridden, rather than
+	// its attributes.
+	const { hasOverrideAreas, value, onInput, onChange } =
+		useInnerBlocksOverrides( {
+			clientId,
+			blocks,
+			content: content as
+				Record< string, Record< string, unknown > > | undefined,
+			setAttributes,
+		} );
+
 	const {
 		onNavigateToEntityRecord,
 		hasPatternOverridesSource,
@@ -273,9 +285,9 @@ function ReusableBlockEdit( {
 
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {
 		layout,
-		value: blocks,
-		onInput: NOOP,
-		onChange: NOOP,
+		value,
+		onInput: hasOverrideAreas ? onInput : NOOP,
+		onChange: hasOverrideAreas ? onChange : NOOP,
 		renderAppender: blocks?.length
 			? undefined
 			: InnerBlocks.ButtonBlockAppender,

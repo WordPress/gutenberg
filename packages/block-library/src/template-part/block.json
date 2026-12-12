@@ -18,6 +18,10 @@
 		},
 		"area": {
 			"type": "string"
+		},
+		"content": {
+			"type": "object",
+			"role": "local"
 		}
 	},
 	"supports": {

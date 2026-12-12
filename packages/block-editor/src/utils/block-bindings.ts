@@ -68,6 +68,34 @@ export function hasPatternOverridesDefaultBinding(
 }
 
 /**
+ * The blocks that show a synced pattern or template part, and can override the
+ * inner blocks of a Group in it.
+ */
+export const PATTERN_OVERRIDES_OWNERS = [ 'core/block', 'core/template-part' ];
+
+/**
+ * Checks whether a block is a pattern overrides area: a Group block in a
+ * synced pattern or template part whose inner blocks, rather than its
+ * attributes, can be changed by each block that shows it.
+ *
+ * @param blockName  The block's name.
+ * @param attributes The block's attributes.
+ *
+ * @return Whether the block's inner blocks can be overridden.
+ */
+export function isPatternOverridesInnerBlocksArea(
+	blockName: string | null | undefined,
+	attributes:
+		{ metadata?: { name?: string; bindings?: Bindings } } | null | undefined
+): boolean {
+	return (
+		blockName === 'core/group' &&
+		!! attributes?.metadata?.name &&
+		hasPatternOverridesDefaultBinding( attributes.metadata.bindings )
+	);
+}
+
+/**
  * Returns the bindings with the `__default` binding for pattern overrides
  * replaced with the full-set of supported attributes. e.g.:
  *

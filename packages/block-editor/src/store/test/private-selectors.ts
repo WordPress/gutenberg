@@ -2561,6 +2561,76 @@ describe( 'private selectors', () => {
 	} );
 
 	describe( 'getParentSectionBlock', () => {
+		describe( 'with a Group whose inner blocks are pattern overrides', () => {
+			// Structure: synced-pattern > columns > area (overrides Group) > inner-block
+			const getState = ( ownerName = 'core/block' ) =>
+				partial< State >( {
+					blocks: {
+						byClientId: new Map( [
+							[ 'synced-pattern', { name: ownerName } ],
+							[ 'columns', { name: 'core/columns' } ],
+							[ 'area', { name: 'core/group' } ],
+							[ 'inner-block', { name: 'core/paragraph' } ],
+						] ),
+						attributes: new Map( [
+							[ 'synced-pattern', { ref: 1 } ],
+							[ 'columns', {} ],
+							[
+								'area',
+								{
+									metadata: {
+										name: 'Main',
+										bindings: {
+											__default: {
+												source: 'core/pattern-overrides',
+											},
+										},
+									},
+								},
+							],
+							[ 'inner-block', {} ],
+						] ),
+						parents: new Map( [
+							[ 'synced-pattern', '' ],
+							[ 'columns', 'synced-pattern' ],
+							[ 'area', 'columns' ],
+							[ 'inner-block', 'area' ],
+						] ),
+					},
+					blockListSettings: new Map(),
+					settings: {},
+					editedContentOnlySection: undefined,
+				} );
+
+			it( 'returns the synced pattern for a block outside the Group', () => {
+				expect( getParentSectionBlock( getState(), 'columns' ) ).toBe(
+					'synced-pattern'
+				);
+			} );
+
+			it( 'returns undefined for the Group', () => {
+				expect(
+					getParentSectionBlock( getState(), 'area' )
+				).toBeUndefined();
+			} );
+
+			it( 'returns undefined for a block inside the Group', () => {
+				expect(
+					getParentSectionBlock( getState(), 'inner-block' )
+				).toBeUndefined();
+			} );
+
+			it( 'returns undefined for a block inside the Group of a template part', () => {
+				const state = getState( 'core/template-part' );
+				expect(
+					getParentSectionBlock( state, 'inner-block' )
+				).toBeUndefined();
+				expect( getParentSectionBlock( state, 'columns' ) ).toBe(
+					'synced-pattern'
+				);
+			} );
+		} );
+
 		it( 'returns undefined when there are no parent section blocks', () => {
 			const state = partial< State >( {
 				blocks: {
