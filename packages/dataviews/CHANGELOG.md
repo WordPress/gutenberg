@@ -14,6 +14,7 @@
 -   List layout: Include the description field in each item's accessible description, before the other fields, so screen readers announce it too ([#87234](https://github.com/WordPress/gutenberg/pull/87234)).
 -   Table layout: When the title isn't shown, name clickable media after the item's title, or "Navigate to item" if there's none, like the grid layout does ([#87233](https://github.com/WordPress/gutenberg/pull/87233)).
 -   Show a placeholder preview and the selection checkbox on `pickerGrid` items without media, as the `grid` layout does, so their selection is visible ([#87895](https://github.com/WordPress/gutenberg/pull/87895)).
+-   Let Ctrl/Cmd+Click on a link inside a selectable item open the link instead of toggling the item selection ([#87757](https://github.com/WordPress/gutenberg/pull/87757)).
 
 ### Internal
 
