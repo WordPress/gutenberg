@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   Detect a Content Security Policy that blocks fetching `blob:` URLs (`connect-src` without `blob:`) during feature detection, so uploads fall back to server-side processing instead of failing while loading the WASM binaries ([#88517](https://github.com/WordPress/gutenberg/issues/88517)).
+-   Detect a Content Security Policy that blocks fetching `blob:` URLs (`connect-src` without `blob:`) during feature detection, so uploads fall back to server-side processing instead of failing while loading the WASM binaries ([#88525](https://github.com/WordPress/gutenberg/pull/88525)).
 
 ## 0.46.0 (2026-12-02)
 
