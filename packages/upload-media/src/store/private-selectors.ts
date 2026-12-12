@@ -4,6 +4,7 @@ import {
 	type QueueItem,
 	type QueueItemId,
 	type State,
+	type UploadWarning,
 } from './types';
 
 /**
@@ -15,6 +16,36 @@ import {
  */
 export function getAllItems( state: State ): QueueItem[] {
 	return state.queue;
+}
+
+/**
+ * Returns how many top-level items have been cancelled because they failed.
+ *
+ * Failed items are removed from the queue just like successful ones, so an
+ * empty queue on its own says nothing about whether anything was uploaded.
+ * This tally only ever grows: to learn how many items failed within a single
+ * batch, read it when the batch starts and subtract that from its later value.
+ *
+ * @param state Upload state.
+ *
+ * @return Number of failed uploads since the editor loaded.
+ */
+export function getFailureCount( state: State ): number {
+	return state.failureCount;
+}
+
+/**
+ * Returns the uploads that succeeded without all of their sub-sizes.
+ *
+ * The list only ever grows, so consumers keep track of how many they have
+ * already handled.
+ *
+ * @param state Upload state.
+ *
+ * @return Upload warnings since the editor loaded.
+ */
+export function getWarnings( state: State ): UploadWarning[] {
+	return state.warnings;
 }
 
 /**

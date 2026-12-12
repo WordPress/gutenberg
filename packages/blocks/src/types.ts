@@ -1,5 +1,7 @@
 import type { ComponentType, ReactElement } from 'react';
 import type { WPKeycodeModifier } from '@wordpress/keycodes';
+import type { ShortcodeAttrs, ShortcodeMatch } from '@wordpress/shortcode';
+import type { RichTextData } from '@wordpress/rich-text';
 
 /**
  * An icon type definition. One of a Dashicon slug, an element,
@@ -70,6 +72,12 @@ export interface BlockShortcutKeyCombination {
  *
  * Shortcuts are registered with the `core/keyboard-shortcuts` store while the
  * block editor is mounted, and apply to the selected block.
+ *
+ * The same shortcut may be declared in more than one place, so long as every
+ * declaration agrees on the key combination and description. A shortcut that
+ * both switches a block's type and picks a variation of it is declared twice:
+ * once on the variation, for a block that is already of that type, and once on
+ * the transform that produces it.
  */
 export interface BlockShortcut {
 	/**
@@ -90,6 +98,13 @@ export interface BlockShortcut {
 	 * Alternative key combinations that trigger the same shortcut.
 	 */
 	aliases?: BlockShortcutKeyCombination[];
+	/**
+	 * The variation of the produced block type this shortcut targets. Only
+	 * meaningful on a block transform, where it lets one transform carry a
+	 * shortcut per variation of the block it produces. Defaults to the
+	 * transform's own `variationName`.
+	 */
+	variationName?: string;
 }
 
 /**
@@ -119,7 +134,7 @@ export interface BlockVariation<
 	/**
 	 * An icon helping to visualize the variation.
 	 */
-	icon?: Icon;
+	icon?: BlockTypeIcon;
 	/**
 	 * Indicates whether the current variation is
 	 * the default one. Defaults to `false`.
@@ -128,7 +143,7 @@ export interface BlockVariation<
 	/**
 	 * Values which override block attributes.
 	 */
-	attributes?: Attributes;
+	attributes?: Partial< Attributes >;
 	/**
 	 * Initial configuration of nested blocks.
 	 */
@@ -155,10 +170,10 @@ export interface BlockVariation<
 	/**
 	 * A keyboard shortcut that applies this variation to the selected block.
 	 *
-	 * When the selected block is already of this block type, the variation's
-	 * attributes are applied to it, unless `isActive` reports the variation as
-	 * already active. Otherwise the selected block is transformed to this block
-	 * type first, which requires a matching block transform to exist.
+	 * It only applies to blocks that are already of this block type, and does
+	 * nothing when `isActive` reports the variation as already active. To reach
+	 * the variation from another block type, declare the same shortcut on a
+	 * block transform that produces this one.
 	 */
 	shortcut?: BlockShortcut;
 	/**
@@ -198,53 +213,297 @@ export interface BlockAttribute {
 	role?: string;
 	__experimentalRole?: string;
 	query?: Record< string, BlockAttribute >;
+	items?: BlockAttribute;
+	/**
+	 * Definitions of the properties of an `object` attribute, by name.
+	 */
+	properties?: Record< string, BlockAttribute >;
+	/**
+	 * Whether no two items of an `array` attribute are the same. During
+	 * real-time collaboration, the items that collaborators add to or remove
+	 * from such a list at the same time are all kept. Without it, one
+	 * collaborator's list replaces the other's.
+	 *
+	 * Items must be strings or numbers.
+	 */
+	uniqueItems?: boolean;
 	enum?: unknown[];
 	multiline?: string;
 	__unstablePreserveWhiteSpace?: boolean;
 }
 
 /**
- * A block transform object.
+ * The properties shared by every kind of block transform.
+ *
+ * Internal: consumers narrow a `BlockTransform` on its `type` and get one of the
+ * variants below, or write helpers generic over `BlockTransform` itself.
  */
-export interface BlockTransform<
-	Attributes extends Record< string, unknown > = Record< string, unknown >,
-> {
-	type: 'block' | 'enter' | 'files' | 'prefix' | 'raw' | 'shortcode';
-	blocks?: string[];
+interface BlockTransformBase {
 	/**
-	 * The target block variation name for block transforms that produce a
-	 * variation of the transformed block type.
+	 * The transform's priority. A lower number means a higher priority.
+	 * Defaults to `10`.
+	 */
+	priority?: number;
+}
+
+interface BlockBlockTransformBase extends BlockTransformBase {
+	type: 'block';
+	/**
+	 * The names of the block types the transform applies to (`from`) or
+	 * produces (`to`). A single entry of `*` makes it a wildcard transform,
+	 * matching any block type.
+	 */
+	blocks: string[];
+	/**
+	 * The target block variation name for transforms that produce a variation
+	 * of the transformed block type.
 	 */
 	variationName?: string;
 	/**
-	 * A keyboard shortcut that applies this transform to the selected block.
-	 * Only supported on transforms of type `block`.
+	 * Keyboard shortcuts that apply this transform to the selected block.
 	 *
-	 * On a `to` transform the shortcut applies to the block declaring it, and
-	 * produces the first entry of `blocks`. On a `from` transform it applies to
-	 * any block listed in `blocks`, and produces the block declaring it.
+	 * On a `to` transform they apply to the block declaring it, and produce the
+	 * first entry of `blocks`. On a `from` transform they apply to any block
+	 * listed in `blocks`, and produce the block declaring it. Each shortcut may
+	 * target a different variation of the produced block through its own
+	 * `variationName`, which is what lets one transform carry a shortcut per
+	 * variation without appearing more than once in the block switcher.
 	 */
-	shortcut?: BlockShortcut;
-	priority?: number;
-	isMultiBlock?: boolean;
-	isMatch?: (
-		attributes: Attributes | Attributes[],
-		block: Block | Block[]
-	) => boolean;
-	transform?: ( ...args: unknown[] ) => Block | Block[];
-	__experimentalConvert?: ( blocks: Block | Block[] ) => Block | Block[];
-	blockName?: string;
-	usingMobileTransformations?: boolean;
-	supportedMobileTransforms?: string[];
+	shortcuts?: BlockShortcut[];
 }
+
+/**
+ * A block-to-block transform for a single selected block.
+ */
+export interface SingleBlockBlockTransform<
+	Attributes extends Record< string, unknown > = Record< string, unknown >,
+> extends BlockBlockTransformBase {
+	/**
+	 * Whether the transform applies to a selection of multiple blocks.
+	 */
+	isMultiBlock?: false;
+	isMatch?: ( attributes: Attributes, block: Block ) => boolean;
+	transform?: (
+		attributes: Attributes,
+		innerBlocks: Block[]
+	) => Block | Block[];
+	/**
+	 * Takes over the conversion entirely, receiving the source block instead
+	 * of its attributes. Used by the Group block.
+	 */
+	__experimentalConvert?: ( blocks: Block ) => Block | Block[];
+}
+
+/**
+ * A block-to-block transform for a selection of multiple blocks.
+ */
+export interface MultiBlockBlockTransform<
+	Attributes extends Record< string, unknown > = Record< string, unknown >,
+> extends BlockBlockTransformBase {
+	/**
+	 * Whether the transform applies to a selection of multiple blocks, in which
+	 * case `isMatch` and `transform` receive arrays.
+	 */
+	isMultiBlock: true;
+	isMatch?: ( attributes: Attributes[], block: Block[] ) => boolean;
+	transform?: (
+		attributes: Attributes[],
+		innerBlocks: Block[][]
+	) => Block | Block[];
+	/**
+	 * Takes over the conversion entirely, receiving the source blocks instead
+	 * of their attributes. Used by the Group block.
+	 */
+	__experimentalConvert?: ( blocks: Block[] ) => Block | Block[];
+}
+
+/**
+ * A transform from or to another block type, shown in the block switcher.
+ */
+export type BlockBlockTransform<
+	Attributes extends Record< string, unknown > = Record< string, unknown >,
+> =
+	| SingleBlockBlockTransform< Attributes >
+	| MultiBlockBlockTransform< Attributes >;
+
+interface NonBlockTransformBase extends BlockTransformBase {
+	isMultiBlock?: undefined;
+}
+
+/**
+ * A transform triggered by typing a value in a block and pressing Enter.
+ */
+export interface BlockEnterTransform extends NonBlockTransformBase {
+	type: 'enter';
+	/**
+	 * The pattern the typed value has to match for the transform to apply.
+	 */
+	regExp: RegExp;
+	transform?: ( value: { content: string } ) => Block | Block[];
+}
+
+/**
+ * A transform from files dropped or pasted into the editor.
+ */
+export interface BlockFilesTransform extends NonBlockTransformBase {
+	type: 'files';
+	isMatch?: ( files: File[] ) => boolean;
+	transform?: (
+		files: File[],
+		onChange?: ( id: string, attributes: Record< string, unknown > ) => void
+	) => Block | Block[];
+}
+
+/**
+ * A transform triggered by typing text that matches a pattern.
+ */
+export interface BlockInputTransform extends NonBlockTransformBase {
+	type: 'input';
+	/**
+	 * The pattern the whole text has to match for the transform to apply.
+	 */
+	regExp: RegExp;
+	transform: () => Block | Block[];
+}
+
+/**
+ * A transform triggered by typing a prefix followed by a space.
+ */
+export interface BlockPrefixTransform extends NonBlockTransformBase {
+	type: 'prefix';
+	/**
+	 * The prefix that triggers the transform, e.g. `#` or `>`.
+	 */
+	prefix: string;
+	transform?: ( content: string ) => Block | Block[];
+}
+
+/**
+ * Options accepted by the raw handlers, `rawHandler` and `pasteHandler`.
+ */
+export interface RawHandlerOptions {
+	/**
+	 * The HTML to convert.
+	 */
+	HTML?: string;
+	/**
+	 * Plain text version of the content.
+	 */
+	plainText?: string;
+	/**
+	 * Whether to handle the content as blocks or as inline content.
+	 *
+	 * - `AUTO`: decide based on the content passed.
+	 * - `INLINE`: always handle as inline content, and return a string.
+	 * - `BLOCKS`: always handle as blocks, and return an array of blocks.
+	 */
+	mode?: 'AUTO' | 'INLINE' | 'BLOCKS';
+	/**
+	 * The tag into which the content will be inserted.
+	 */
+	tagName?: string;
+}
+
+/**
+ * A raw handler, either `rawHandler` or `pasteHandler`. A `raw` transform
+ * receives one as the second argument of its `transform`, to convert nested
+ * content the same way the surrounding content is converted.
+ */
+export type RawHandler = ( options: RawHandlerOptions ) => Block[] | string;
+
+/**
+ * A transform from raw HTML, used when pasting content into the editor.
+ */
+export interface BlockRawTransform extends NonBlockTransformBase {
+	type: 'raw';
+	/**
+	 * A CSS selector the pasted node has to match. Used as a fallback when
+	 * `isMatch` is not provided.
+	 */
+	selector?: string;
+	/**
+	 * The HTML the transform is allowed to keep, either as a schema or as a
+	 * function returning one.
+	 */
+	schema?:
+		| Record< string, unknown >
+		| ( ( args: {
+				phrasingContentSchema: Record< string, unknown >;
+				isPaste: boolean;
+		  } ) => Record< string, unknown > );
+	isMatch?: ( node: Element ) => boolean;
+	transform?: ( node: Element, handler: RawHandler ) => Block | Block[];
+}
+
+/**
+ * A block attribute of a shortcode transform, which may source its value from
+ * the matched shortcode instead of the block's markup.
+ */
+export interface ShortcodeTransformAttribute extends BlockAttribute {
+	/**
+	 * Returns the attribute value for the matched shortcode.
+	 */
+	shortcode?: (
+		attributes: ShortcodeAttrs,
+		match: ShortcodeMatch
+	) => unknown;
+}
+
+/**
+ * A transform from a shortcode found in the pasted or raw content.
+ */
+export interface BlockShortcodeTransform extends NonBlockTransformBase {
+	type: 'shortcode';
+	/**
+	 * The shortcode tag, or tags, the transform matches. Each entry is used as
+	 * a regular expression, so it may match a family of tags.
+	 */
+	tag: string | string[];
+	/**
+	 * The block attributes to source from the matched shortcode. Ignored when
+	 * `transform` is provided.
+	 */
+	attributes?: Record< string, ShortcodeTransformAttribute >;
+	isMatch?: ( attributes: ShortcodeAttrs ) => boolean;
+	transform?: (
+		attributes: ShortcodeAttrs,
+		match: ShortcodeMatch
+	) => Block | Block[];
+}
+
+/**
+ * A block transform object. The `type` property discriminates between the kinds
+ * of transform, each of which declares its own fields.
+ */
+export type BlockTransform<
+	Attributes extends Record< string, unknown > = Record< string, unknown >,
+> =
+	| BlockBlockTransform< Attributes >
+	| BlockEnterTransform
+	| BlockFilesTransform
+	| BlockInputTransform
+	| BlockPrefixTransform
+	| BlockRawTransform
+	| BlockShortcodeTransform;
+
+/**
+ * A block transform as returned by `getBlockTransforms`, which stamps the name
+ * of the block type declaring the transform onto it.
+ */
+export type NormalizedBlockTransform<
+	Transform extends BlockTransform = BlockTransform,
+> = Transform & { blockName: string };
 
 /**
  * Internal type for the innerBlocks property inside of the example.
  *
  * @see BlockType.example
  */
-export type BlockExampleInnerBlock = Partial< BlockType > &
-	Pick< BlockType, 'name' | 'attributes' > & {
+export type BlockExampleInnerBlock = Partial<
+	Omit< BlockType, 'attributes' >
+> &
+	Pick< BlockType, 'name' > & {
+		attributes?: Record< string, unknown >;
 		innerBlocks?: BlockExampleInnerBlock[];
 	};
 
@@ -305,7 +564,11 @@ export interface BlockType<
 	 *
 	 * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-metadata/#example
 	 */
-	example?: Partial< BlockType > & {
+	example?: Partial< Omit< BlockType, 'attributes' > > & {
+		/**
+		 * Attribute values for the block preview.
+		 */
+		attributes?: Partial< Attributes >;
 		innerBlocks?: BlockExampleInnerBlock[];
 		/**
 		 * Static HTML fragments interleaved with inner blocks, where `null`
@@ -456,15 +719,15 @@ export interface BlockType<
 		/**
 		 * Transforms from another block type to this block type.
 		 */
-		from?: BlockTransform< Attributes >[];
+		from?: BlockTransform[];
 		/**
 		 * Transforms from this block type to another block type.
 		 */
-		to?: BlockTransform[];
+		to?: BlockTransform< Attributes >[];
 		/**
-		 * The transformations available for mobile devices.
+		 * Returns the blocks that replace this block when it is ungrouped.
 		 */
-		supportedMobileTransforms?: string[];
+		ungroup?: ( attributes: Attributes, innerBlocks: Block[] ) => Block[];
 	};
 	/**
 	 * Array of the names of context values to inherit from
@@ -492,7 +755,7 @@ export interface BlockType<
 	 */
 	getEditWrapperProps?: (
 		attrs: Attributes
-	) => Record< string, string | number | boolean >;
+	) => Record< string, string | number | boolean > | undefined;
 	/**
 	 * A function that defines how new attributes are merged with existing ones.
 	 */
@@ -503,10 +766,19 @@ export interface BlockType<
 	/**
 	 * Custom block label callback function.
 	 */
-	__experimentalLabel: (
+	label?: (
 		attributes: Attributes,
 		options: { context: string }
-	) => string;
+	) => string | RichTextData | void;
+	/**
+	 * Custom block label callback function.
+	 *
+	 * @deprecated Use `label` instead.
+	 */
+	__experimentalLabel?: (
+		attributes: Attributes,
+		options: { context: string }
+	) => string | RichTextData | void;
 }
 
 /**
@@ -519,10 +791,10 @@ export interface BlockType<
 export interface BlockDeprecation<
 	NewAttributes extends Record< string, unknown > = Record< string, unknown >,
 	OldAttributes extends Record< string, unknown > = Record< string, unknown >,
-> extends Pick<
-		BlockType< OldAttributes >,
-		'attributes' | 'save' | 'supports'
-	> {
+>
+	extends
+		Pick< BlockType< OldAttributes >, 'attributes' | 'supports' >,
+		Partial< Pick< BlockType< OldAttributes >, 'save' > > {
 	/**
 	 * A function which, given the attributes and inner blocks of the
 	 * parsed block, returns true if the deprecation can handle the
@@ -531,13 +803,14 @@ export interface BlockDeprecation<
 	isEligible?: ( attributes: OldAttributes, innerBlocks: Block[] ) => boolean;
 	/**
 	 * A function which, given the old attributes and inner blocks,
-	 * returns either the new attributes or a tuple of
-	 * [attributes, innerBlocks] compatible with the block.
+	 * returns either the new attributes, a tuple of
+	 * [attributes, innerBlocks] compatible with the block, or undefined
+	 * to retain the parsed attributes unchanged.
 	 */
 	migrate?: (
 		attributes: OldAttributes,
 		innerBlocks: Block[]
-	) => NewAttributes | [ NewAttributes, Block[] ];
+	) => NewAttributes | [ NewAttributes, Block[] ] | undefined;
 	/**
 	 * The block API version.
 	 */
@@ -742,6 +1015,18 @@ export type CSSDirection = 'top' | 'right' | 'bottom' | 'left';
 export type BlockAlignment = 'left' | 'center' | 'right' | 'wide' | 'full';
 
 /**
+ * The controls of a block support shown by default in the block inspector,
+ * keyed by feature.
+ */
+type SupportDefaultControls = Record< string, boolean >;
+
+/**
+ * Skips the serialization of a block support's styles to HTML markup: `true`
+ * for every feature, or a list of features.
+ */
+type SupportSkipSerialization = boolean | string[];
+
+/**
  * CSS style properties related to dimensions of BlockSupports.
  *
  * @see BlockSupports.dimensions
@@ -761,9 +1046,27 @@ export type BlockDimensions = {
 	 */
 	minHeight?: boolean;
 	/**
+	 * Enable min width control.
+	 */
+	minWidth?: boolean;
+	/**
 	 * Enable width control.
 	 */
 	width?: boolean;
+	/**
+	 * The controls shown by default in the block inspector, keyed by feature.
+	 */
+	__experimentalDefaultControls?: SupportDefaultControls;
+
+	/**
+	 * CSS selector to apply the styles to, instead of the block wrapper.
+	 */
+	__experimentalSelector?: string;
+	/**
+	 * Whether to skip the serialization to HTML markup: `true` for every
+	 * feature, or a list of features.
+	 */
+	__experimentalSkipSerialization?: SupportSkipSerialization;
 };
 
 /**
@@ -864,6 +1167,22 @@ export interface ColorProps {
 	 * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#color-__experimentalduotone
 	 */
 	__experimentalDuotone?: string;
+
+	/**
+	 * The controls shown by default in the block inspector, keyed by feature.
+	 */
+	__experimentalDefaultControls?: SupportDefaultControls;
+
+	/**
+	 * CSS selector to apply the color styles to, instead of the block wrapper.
+	 */
+	__experimentalSelector?: string;
+
+	/**
+	 * Whether to skip the serialization to HTML markup: `true` for every
+	 * feature, or a list of features.
+	 */
+	__experimentalSkipSerialization?: SupportSkipSerialization;
 }
 
 /**
@@ -901,6 +1220,77 @@ export interface TypographyProps {
 	 * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#typography-textalign
 	 */
 	textAlign: boolean | Array< 'left' | 'center' | 'right' >;
+
+	/**
+	 * Enable font family control.
+	 */
+	__experimentalFontFamily?: boolean;
+
+	/**
+	 * Enable font style control.
+	 */
+	__experimentalFontStyle?: boolean;
+
+	/**
+	 * Enable font weight control.
+	 */
+	__experimentalFontWeight?: boolean;
+
+	/**
+	 * Enable letter spacing control.
+	 */
+	__experimentalLetterSpacing?: boolean;
+
+	/**
+	 * Enable text decoration control.
+	 */
+	__experimentalTextDecoration?: boolean;
+
+	/**
+	 * Enable text transform control.
+	 */
+	__experimentalTextTransform?: boolean;
+
+	/**
+	 * Enable writing mode control.
+	 */
+	__experimentalWritingMode?: boolean;
+
+	/**
+	 * Enable fit text control, which scales the font size to fit the block.
+	 */
+	fitText?: boolean;
+
+	/**
+	 * Enable text columns control.
+	 */
+	textColumns?: boolean;
+
+	/**
+	 * Enable text indent control.
+	 */
+	textIndent?: boolean;
+
+	/**
+	 * Enable text shadow control.
+	 */
+	textShadow?: boolean;
+
+	/**
+	 * The controls shown by default in the block inspector, keyed by feature.
+	 */
+	__experimentalDefaultControls?: SupportDefaultControls;
+
+	/**
+	 * CSS selector to apply the styles to, instead of the block wrapper.
+	 */
+	__experimentalSelector?: string;
+
+	/**
+	 * Whether to skip the serialization to HTML markup: `true` for every
+	 * feature, or a list of features.
+	 */
+	__experimentalSkipSerialization?: SupportSkipSerialization;
 }
 
 /**
@@ -928,19 +1318,35 @@ export interface SpacingProps {
 	 *
 	 * (default) false
 	 */
-	margin: boolean | CSSDirection[];
+	margin: boolean | CSSDirection[] | AxialDirection[];
 
 	/**
 	 * Enable padding control UI for all or specified element directions.
 	 *
 	 * (default) false
 	 */
-	padding: boolean | CSSDirection[];
+	padding: boolean | CSSDirection[] | AxialDirection[];
 
 	/**
-	 * Whether to skip the serialization to HTML markup.
+	 * CSS units available in the spacing controls.
 	 */
-	__experimentalSkipSerialization?: true | string[];
+	units?: string[];
+
+	/**
+	 * The controls shown by default in the block inspector, keyed by feature.
+	 */
+	__experimentalDefaultControls?: SupportDefaultControls;
+
+	/**
+	 * CSS selector to apply the styles to, instead of the block wrapper.
+	 */
+	__experimentalSelector?: string;
+
+	/**
+	 * Whether to skip the serialization to HTML markup: `true` for every
+	 * feature, or a list of features.
+	 */
+	__experimentalSkipSerialization?: SupportSkipSerialization;
 }
 
 /**
@@ -985,7 +1391,7 @@ export interface BlockSupports {
 	 *
 	 * (default) false
 	 */
-	ariaLabel?: boolean;
+	ariaLabel?: boolean | { __experimentalSkipSerialization?: boolean };
 
 	/**
 	 * This value signals that a block supports background
@@ -995,17 +1401,89 @@ export interface BlockSupports {
 	 */
 	background?: {
 		/**
+		 * Enable background clip control, including clipping to the text.
+		 *
+		 * (default) false
+		 */
+		backgroundClip?: boolean;
+		/**
 		 * Enable background image control.
 		 *
 		 * (default) false
 		 */
 		backgroundImage?: boolean;
 		/**
+		 * Enable background position control.
+		 *
+		 * (default) false
+		 */
+		backgroundPosition?: boolean;
+		/**
+		 * Enable background repeat control.
+		 *
+		 * (default) false
+		 */
+		backgroundRepeat?: boolean;
+		/**
 		 * Enable background size control.
 		 *
 		 * (default) false
 		 */
 		backgroundSize?: boolean;
+		/**
+		 * Enable background gradient control.
+		 *
+		 * (default) false
+		 */
+		gradient?: boolean;
+		/**
+		 * The controls shown by default in the block inspector, keyed by feature.
+		 */
+		__experimentalDefaultControls?: SupportDefaultControls;
+		/**
+		 * CSS selector to apply the styles to, instead of the block wrapper.
+		 */
+		__experimentalSelector?: string;
+		/**
+		 * Whether to skip the serialization to HTML markup: `true` for every
+		 * feature, or a list of features.
+		 */
+		__experimentalSkipSerialization?: SupportSkipSerialization;
+	};
+
+	/**
+	 * This value signals that a block supports border related properties.
+	 */
+	__experimentalBorder?: {
+		/**
+		 * Enable border color control.
+		 */
+		color?: boolean;
+		/**
+		 * Enable border radius control.
+		 */
+		radius?: boolean;
+		/**
+		 * Enable border style control.
+		 */
+		style?: boolean;
+		/**
+		 * Enable border width control.
+		 */
+		width?: boolean;
+		/**
+		 * The controls shown by default in the block inspector, keyed by feature.
+		 */
+		__experimentalDefaultControls?: SupportDefaultControls;
+		/**
+		 * CSS selector to apply the styles to, instead of the block wrapper.
+		 */
+		__experimentalSelector?: string;
+		/**
+		 * Whether to skip the serialization to HTML markup: `true` for every
+		 * feature, or a list of features.
+		 */
+		__experimentalSkipSerialization?: SupportSkipSerialization;
 	};
 
 	/**
@@ -1223,7 +1701,7 @@ export interface BlockSupports {
 	 *
 	 * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#shadow
 	 */
-	shadow?: boolean;
+	shadow?: boolean | { __experimentalSkipSerialization?: boolean };
 
 	/**
 	 * This value signals that a block supports some of the CSS style
@@ -1245,6 +1723,37 @@ export interface BlockSupports {
 	 * related properties.
 	 */
 	typography?: Partial< TypographyProps >;
+
+	/**
+	 * This value signals that a block supports CSS transform properties.
+	 */
+	transform?: {
+		/**
+		 * Enable the fit content control.
+		 */
+		fitContent?: boolean;
+		/**
+		 * Enable rotate control.
+		 */
+		rotate?: boolean;
+		/**
+		 * Enable scale control.
+		 */
+		scale?: boolean;
+		/**
+		 * Enable translate control.
+		 */
+		translate?: boolean;
+		/**
+		 * The controls shown by default in the block inspector, keyed by feature.
+		 */
+		__experimentalDefaultControls?: SupportDefaultControls;
+		/**
+		 * Whether to skip the serialization to HTML markup: `true` for every
+		 * feature, or a list of features.
+		 */
+		__experimentalSkipSerialization?: SupportSkipSerialization;
+	};
 
 	/**
 	 * Whether the block supports the visibility control.
@@ -1282,6 +1791,10 @@ export interface BlockEditProps<
 	Attributes extends Record< string, unknown > = Record< string, unknown >,
 > extends BlockSaveProps< Attributes > {
 	/**
+	 * The block's name.
+	 */
+	name: string;
+	/**
 	 * The block's client ID.
 	 */
 	clientId: string;
@@ -1303,6 +1816,33 @@ export interface BlockEditProps<
 	 * Context values inherited from ancestor blocks.
 	 */
 	context: Record< string, unknown >;
+	/**
+	 * Inserts blocks after this block. Undefined when the block is locked
+	 * against insertion.
+	 */
+	insertBlocksAfter?: ( blocks: Block | Block[] ) => void;
+	/**
+	 * Merges this block with the previous block, or the next block if
+	 * `forward` is true. Undefined when the block cannot be removed.
+	 */
+	mergeBlocks?: ( forward: boolean ) => void;
+	/**
+	 * Replaces this block, selecting the block at `indexToSelect`.
+	 * Undefined when the block cannot be removed.
+	 */
+	onReplace?: (
+		blocks: Block | Block[],
+		indexToSelect?: number | null,
+		initialPosition?: 0 | -1 | null
+	) => void;
+	/**
+	 * Removes this block. Undefined when the block cannot be removed.
+	 */
+	onRemove?: () => void;
+	/**
+	 * Toggles block selection.
+	 */
+	toggleSelection?: ( isSelectionEnabled?: boolean ) => void;
 }
 
 /**
@@ -1311,10 +1851,7 @@ export interface BlockEditProps<
 export type BlockConfiguration<
 	Attributes extends Record< string, unknown > = Record< string, unknown >,
 > = Partial< Omit< BlockType< Attributes >, 'icon' | 'name' > > &
-	Pick<
-		BlockType< Attributes >,
-		'attributes' | 'category' | 'title' | 'name'
-	> & {
+	Pick< BlockType< Attributes >, 'category' | 'title' | 'name' > & {
 		icon?: BlockTypeIcon;
 	};
 

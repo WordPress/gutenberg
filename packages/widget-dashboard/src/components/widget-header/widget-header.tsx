@@ -2,9 +2,11 @@ import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import { useResizeObserver } from '@wordpress/compose';
 import { useCallback, useMemo, useState } from '@wordpress/element';
+import { inertValue } from '@wordpress/react-inert-value';
 import { Card, Icon, Stack } from '@wordpress/ui';
 import type { WidgetType } from '@wordpress/widget-primitives';
 import { WidgetInfotip } from './widget-header-infotip';
+import { useIsTruncated } from './use-is-truncated';
 import {
 	WidgetHeaderAvailableSizeProvider,
 	WidgetHeaderReserveProvider,
@@ -69,14 +71,14 @@ export function WidgetHeader( {
 	// Actual footprint of the identity cluster plus the gap before the toolbar.
 	// Measured, so whatever identity holds (a help tip, a future badge) is
 	// reserved without a per-element constant.
-	const [ identityReserve, setIdentityReserve ] = useState( 0 );
+	const [ identityWidth, setIdentityWidth ] = useState( 0 );
 	const identityMeasureRef = useResizeObserver< HTMLDivElement >(
 		( [ entry ] ) => {
 			const { columnGap } = getComputedStyle(
 				entry.target.parentElement as HTMLElement
 			);
 
-			setIdentityReserve(
+			setIdentityWidth(
 				entry.contentRect.width + ( parseFloat( columnGap ) || 0 )
 			);
 		}
@@ -110,6 +112,36 @@ export function WidgetHeader( {
 		[ registerReserved, unregisterReserved ]
 	);
 
+	// A clipped title shows in the infotip, so it renders for a clip even
+	// without a help note. Then it is what the title reclaims once un-clipped.
+	const [ infotipReserve, setInfotipReserve ] = useState( 0 );
+	const infotipMeasureRef = useResizeObserver< HTMLButtonElement >(
+		( [ entry ] ) => {
+			const { columnGap } = getComputedStyle(
+				entry.target.parentElement as HTMLElement
+			);
+			setInfotipReserve(
+				entry.borderBoxSize[ 0 ].inlineSize +
+					( parseFloat( columnGap ) || 0 )
+			);
+		}
+	);
+	const [ titleMeasureRef, isTitleTruncated, titleOverflow ] =
+		useIsTruncated< HTMLHeadingElement >(
+			widgetType?.help ? 0 : infotipReserve
+		);
+
+	// The clipped part of the title is added back, so the inline controls give
+	// way before the title truncates. It comes from the title's own observer:
+	// an infotip that appears or leaves resizes the title, not the identity.
+	const identityReserve = identityWidth + titleOverflow;
+
+	// An infotip shown only for a clipped title leaves once the title fits.
+	// While it holds focus it stays, so focus does not drop to the document.
+	// Without a help note it always shows the title, so its popup is never
+	// empty when it stays for focus alone.
+	const [ infotipHasFocus, setInfotipHasFocus ] = useState( false );
+
 	const hasIdentity = showIdentity && !! widgetType?.title;
 	const totalReserved = Object.values( reserved ).reduce(
 		( sum, width ) => sum + width,
@@ -119,8 +151,8 @@ export function WidgetHeader( {
 	const availableSize =
 		headerWidth > 0
 			? headerWidth -
-			  ( hasIdentity ? identityReserve : 0 ) -
-			  totalReserved
+				( hasIdentity ? identityReserve : 0 ) -
+				totalReserved
 			: null;
 
 	return (
@@ -138,7 +170,17 @@ export function WidgetHeader( {
 					align="center"
 					gap="sm"
 					className={ styles.identity }
-					{ ...( editMode ? { inert: 'true' } : {} ) }
+					inert={ inertValue( editMode ) }
+					onFocus={ () => setInfotipHasFocus( true ) }
+					onBlur={ ( event ) => {
+						if (
+							! event.currentTarget.contains(
+								event.relatedTarget as Node | null
+							)
+						) {
+							setInfotipHasFocus( false );
+						}
+					} }
 				>
 					{ widgetType.icon && (
 						<span className={ styles.icon } aria-hidden="true">
@@ -147,6 +189,7 @@ export function WidgetHeader( {
 					) }
 
 					<Card.Title
+						ref={ titleMeasureRef }
 						id={ titleId }
 						render={ <h2 /> }
 						className={ styles.title }
@@ -154,10 +197,15 @@ export function WidgetHeader( {
 						{ widgetType.title }
 					</Card.Title>
 
-					{ widgetType.help && (
+					{ ( widgetType.help ||
+						isTitleTruncated ||
+						infotipHasFocus ) && (
 						<WidgetInfotip
-							content={ widgetType.help.content }
-							links={ widgetType.help.links }
+							ref={ infotipMeasureRef }
+							title={ widgetType.title }
+							showTitle={ isTitleTruncated || ! widgetType.help }
+							content={ widgetType.help?.content }
+							links={ widgetType.help?.links }
 						/>
 					) }
 				</Stack>

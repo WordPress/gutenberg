@@ -1,12 +1,12 @@
 import {
-	Button,
+	Button as WCButton,
 	__experimentalText as WCText,
 	__experimentalHeading as Heading,
 	__experimentalVStack as VStack,
 	__experimentalHStack as HStack,
 } from '@wordpress/components';
 
-interface ActionProps {
+export interface ActionProps {
 	slug: 'import' | 'export' | 'revert';
 	title: string;
 	description: string;
@@ -50,7 +50,7 @@ export default function ActionItem( {
 					{ description }
 				</WCText>
 			</VStack>
-			<Button
+			<WCButton
 				size="compact"
 				variant="secondary"
 				className="guidelines__action-button"
@@ -62,7 +62,7 @@ export default function ActionItem( {
 				accessibleWhenDisabled
 			>
 				{ buttonLabel }
-			</Button>
+			</WCButton>
 		</HStack>
 	);
 }

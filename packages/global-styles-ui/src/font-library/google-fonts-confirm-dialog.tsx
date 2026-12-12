@@ -1,7 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import {
-	Button,
-	Card,
+	Button as WCButton,
+	Card as WCCard,
 	CardBody,
 	__experimentalHeading as Heading,
 	__experimentalText as WCText,
@@ -19,7 +19,7 @@ function GoogleFontsConfirmDialog() {
 
 	return (
 		<div className="font-library__google-fonts-confirm">
-			<Card>
+			<WCCard>
 				<CardBody>
 					<Heading level={ 2 }>
 						{ __( 'Connect to Google Fonts' ) }
@@ -37,15 +37,15 @@ function GoogleFontsConfirmDialog() {
 						) }
 					</WCText>
 					<Spacer margin={ 6 } />
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ handleConfirm }
 					>
 						{ __( 'Allow access to Google Fonts' ) }
-					</Button>
+					</WCButton>
 				</CardBody>
-			</Card>
+			</WCCard>
 		</div>
 	);
 }

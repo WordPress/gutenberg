@@ -88,22 +88,37 @@ class WP_Block_Supports_Layout_Test extends WP_UnitTestCase {
 	 */
 	public function data_sanitize_block_gap_value() {
 		return array(
-			'string value'           => array( '1rem', '1rem' ),
-			'empty string'           => array( '', null ),
-			'whitespace-only string' => array( " \t\n", null ),
-			'integer zero'           => array( 0, '0' ),
-			'floating-point zero'    => array( 0.0, '0' ),
-			'non-zero integer'       => array( 1, null ),
-			'boolean value'          => array( true, null ),
-			'object value'           => array( new stdClass(), null ),
-			'nested array value'     => array(
+			'string value'                         => array( '1rem', '1rem' ),
+			'empty string'                         => array( '', null ),
+			'whitespace-only string'               => array( " \t\n", null ),
+			'integer zero'                         => array( 0, '0' ),
+			'floating-point zero'                  => array( 0.0, '0' ),
+			'non-zero integer'                     => array( 1, null ),
+			'boolean value'                        => array( true, null ),
+			'object value'                         => array( new stdClass(), null ),
+			'nested array value'                   => array(
 				array(
 					'top'  => array( '1rem' ),
 					'left' => '2rem',
 				),
 				array( 'left' => '2rem' ),
 			),
-			'empty sanitized array'  => array( array( array( '1rem' ) ), null ),
+			'empty sanitized array'                => array( array( array( '1rem' ) ), null ),
+			'valid CSS variable preset'            => array( 'var(--wp--preset--spacing--32)', 'var(--wp--preset--spacing--32)' ),
+			'valid CSS variable with hyphens'      => array( 'var(--wp--preset--spacing--sm-32)', 'var(--wp--preset--spacing--sm-32)' ),
+			'valid CSS custom property'            => array( 'var(--custom-gap)', 'var(--custom-gap)' ),
+			'malformed CSS variable injection'     => array( 'var(--wp--preset--spacing--32); background: red;', null ),
+			'malformed CSS variable with function' => array( 'var(--wp--preset--spacing--32, url(evil))', null ),
+			'nested array with CSS variable'       => array(
+				array(
+					'top'  => 'var(--wp--preset--spacing--32)',
+					'left' => '2rem',
+				),
+				array(
+					'top'  => 'var(--wp--preset--spacing--32)',
+					'left' => '2rem',
+				),
+			),
 		);
 	}
 
@@ -373,6 +388,28 @@ class WP_Block_Supports_Layout_Test extends WP_UnitTestCase {
 				),
 				'expected_output' => '.wp-layout{flex-wrap:nowrap;justify-content:flex-start;align-items:flex-end;}',
 			),
+			'horizontal flex layout with space-around justification' => array(
+				'args'            => array(
+					'selector' => '.wp-layout',
+					'layout'   => array(
+						'type'           => 'flex',
+						'orientation'    => 'horizontal',
+						'justifyContent' => 'space-around',
+					),
+				),
+				'expected_output' => '.wp-layout{justify-content:space-around;}',
+			),
+			'horizontal flex layout with space-evenly justification' => array(
+				'args'            => array(
+					'selector' => '.wp-layout',
+					'layout'   => array(
+						'type'           => 'flex',
+						'orientation'    => 'horizontal',
+						'justifyContent' => 'space-evenly',
+					),
+				),
+				'expected_output' => '.wp-layout{justify-content:space-evenly;}',
+			),
 			'flex layout with properties and block gap'    => array(
 				'args'            => array(
 					'selector'              => '.wp-layout',
@@ -459,6 +496,40 @@ class WP_Block_Supports_Layout_Test extends WP_UnitTestCase {
 				),
 				'expected_output' => '.wp-layout{flex-wrap:nowrap;flex-direction:column;align-items:flex-start;justify-content:flex-end;}',
 			),
+			'vertical flex layout switched to horizontal in a viewport' => array(
+				'args'            => array(
+					'selector' => '.wp-layout',
+					'layout'   => array(
+						'type'           => 'flex',
+						'orientation'    => 'vertical',
+						'flexWrap'       => 'nowrap',
+						'justifyContent' => 'center',
+					),
+					'options'  => array(
+						'viewport_overrides' => array(
+							'orientation'    => 'horizontal',
+							'justifyContent' => 'left',
+						),
+					),
+				),
+				'expected_output' => '.wp-layout{flex-direction:row;justify-content:flex-start;}',
+			),
+			'horizontal flex layout keeps flex-direction implicit in a viewport' => array(
+				'args'            => array(
+					'selector' => '.wp-layout',
+					'layout'   => array(
+						'type'           => 'flex',
+						'orientation'    => 'horizontal',
+						'justifyContent' => 'left',
+					),
+					'options'  => array(
+						'viewport_overrides' => array(
+							'justifyContent' => 'right',
+						),
+					),
+				),
+				'expected_output' => '.wp-layout{justify-content:flex-end;}',
+			),
 			'default grid layout'                          => array(
 				'args'            => array(
 					'selector' => '.wp-layout',
@@ -490,6 +561,65 @@ class WP_Block_Supports_Layout_Test extends WP_UnitTestCase {
 					),
 				),
 				'expected_output' => '.wp-layout{grid-template-columns:repeat(3, minmax(0, 1fr));}',
+			),
+			'grid layout uses horizontal gap for responsive columns' => array(
+				'args'            => array(
+					'selector'              => '.wp-layout',
+					'layout'                => array(
+						'type'               => 'grid',
+						'columnCount'        => 3,
+						'minimumColumnWidth' => '12rem',
+					),
+					'has_block_gap_support' => true,
+					'gap_value'             => array(
+						'top'  => '2rem',
+						'left' => '3rem',
+					),
+				),
+				'expected_output' => '.wp-layout{grid-template-columns:repeat(auto-fill, minmax(max(min(12rem, 100%), (100% - (3rem * (3 - 1))) /3), 1fr));container-type:inline-size;gap:2rem 3rem;}',
+			),
+			'grid layout uses fallback when horizontal gap is missing' => array(
+				'args'            => array(
+					'selector'              => '.wp-layout',
+					'layout'                => array(
+						'type'               => 'grid',
+						'columnCount'        => 3,
+						'minimumColumnWidth' => '12rem',
+					),
+					'has_block_gap_support' => true,
+					'gap_value'             => array( 'top' => '2rem' ),
+					'fallback_gap_value'    => '1.2rem',
+				),
+				'expected_output' => '.wp-layout{grid-template-columns:repeat(auto-fill, minmax(max(min(12rem, 100%), (100% - (1.2rem * (3 - 1))) /3), 1fr));container-type:inline-size;gap:2rem 1.2rem;}',
+			),
+			'grid layout uses preset CSS variable fallback when horizontal gap is missing' => array(
+				'args'            => array(
+					'selector'              => '.wp-layout',
+					'layout'                => array(
+						'type'               => 'grid',
+						'columnCount'        => 2,
+						'minimumColumnWidth' => '20rem',
+					),
+					'has_block_gap_support' => true,
+					'fallback_gap_value'    => 'var(--wp--preset--spacing--32)',
+				),
+				'expected_output' => '.wp-layout{grid-template-columns:repeat(auto-fill, minmax(max(min(20rem, 100%), (100% - (var(--wp--preset--spacing--32) * (2 - 1))) /2), 1fr));container-type:inline-size;}',
+			),
+			'grid layout preserves zero horizontal gap'    => array(
+				'args'            => array(
+					'selector'              => '.wp-layout',
+					'layout'                => array(
+						'type'               => 'grid',
+						'columnCount'        => 3,
+						'minimumColumnWidth' => '12rem',
+					),
+					'has_block_gap_support' => true,
+					'gap_value'             => array(
+						'top'  => '2rem',
+						'left' => '0',
+					),
+				),
+				'expected_output' => '.wp-layout{grid-template-columns:repeat(auto-fill, minmax(max(min(12rem, 100%), (100% - (0px * (3 - 1))) /3), 1fr));container-type:inline-size;gap:2rem 0;}',
 			),
 			'default layout with blockGap to verify converting gap value into valid CSS' => array(
 				'args'            => array(
@@ -537,6 +667,26 @@ class WP_Block_Supports_Layout_Test extends WP_UnitTestCase {
 	 */
 	public function data_gutenberg_get_child_layout_style_rules() {
 		return array(
+			'viewport can unpin grid placement while retaining span' => array(
+				'child_layout'       => array(
+					'columnStart' => 2,
+					'columnSpan'  => 2,
+					'rowStart'    => 3,
+				),
+				'viewport_overrides' => array(
+					'columnStart' => null,
+					'rowStart'    => null,
+				),
+				'expected_output'    => array(
+					array(
+						'selector'     => '.wp-container-content-test',
+						'declarations' => array(
+							'grid-column' => 'span 2',
+							'grid-row'    => 'auto',
+						),
+					),
+				),
+			),
 			'legacy fixed sizing remains shrinkable'      => array(
 				'child_layout'       => array(
 					'selfStretch' => 'fixed',
@@ -665,6 +815,34 @@ class WP_Block_Supports_Layout_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests that the box-sizing of a child with a fixed size in a flex layout reaches the
+	 * stylesheet, which filters every declaration through safecss_filter_attr().
+	 *
+	 * @covers ::gutenberg_add_box_sizing_to_safe_style_css
+	 */
+	public function test_fixed_flex_child_keeps_box_sizing_in_stylesheet() {
+		$child_layout_styles = gutenberg_get_child_layout_style_rules(
+			'.wp-container-content-test',
+			array(
+				'selfStretch' => 'fixed',
+				'flexSize'    => '320px',
+			),
+			array()
+		);
+
+		$this->assertSame(
+			'.wp-container-content-test{flex-basis:320px;box-sizing:border-box;}',
+			gutenberg_style_engine_get_stylesheet_from_css_rules(
+				$child_layout_styles,
+				array(
+					'context'  => 'block-supports',
+					'prettify' => false,
+				)
+			)
+		);
+	}
+
+	/**
 	 * Check that gutenberg_render_layout_support_flag() renders the correct classnames on the wrapper.
 	 *
 	 * @dataProvider data_layout_support_flag_renders_classnames_on_wrapper
@@ -677,7 +855,7 @@ class WP_Block_Supports_Layout_Test extends WP_UnitTestCase {
 	public function test_layout_support_flag_renders_classnames_on_wrapper( $args, $expected_output ) {
 		switch_theme( 'default' );
 		$actual_output = gutenberg_render_layout_support_flag( $args['block_content'], $args['block'] );
-		$this->assertEquals( $expected_output, $actual_output );
+		$this->assertSame( $expected_output, $actual_output );
 	}
 
 	/**
@@ -875,7 +1053,7 @@ class WP_Block_Supports_Layout_Test extends WP_UnitTestCase {
 	 */
 	public function test_restore_group_inner_container( $args, $expected_output ) {
 		$actual_output = gutenberg_restore_group_inner_container( $args['block_content'], $args['block'] );
-		$this->assertEquals( $expected_output, $actual_output );
+		$this->assertSame( $expected_output, $actual_output );
 	}
 
 	/**
@@ -959,8 +1137,8 @@ class WP_Block_Supports_Layout_Test extends WP_UnitTestCase {
 	 *
 	 * @covers ::gutenberg_render_layout_support_flag
 	 *
-	 * @param array $block_attrs     Dataset to test.
-	 * @param array $expected_class  Class generated for the passed dataset.
+	 * @param array $block_attrs    Dataset to test.
+	 * @param array $expected_class Class generated for the passed dataset.
 	 */
 	public function test_layout_support_flag_renders_consistent_container_hash( $block_attrs, $expected_class ) {
 		switch_theme( 'default' );
@@ -998,7 +1176,7 @@ class WP_Block_Supports_Layout_Test extends WP_UnitTestCase {
 			}
 		}
 
-		$this->assertEquals(
+		$this->assertSame(
 			$expected_class,
 			$actual_class,
 			'Expected class not found in the rendered output, probably because of a different hash.'
@@ -1412,6 +1590,127 @@ class WP_Block_Supports_Layout_Test extends WP_UnitTestCase {
 		$this->assertIsString(
 			gutenberg_restore_group_inner_container( $block_content, $block ),
 			'Group inner container restore should not fatal when tagName is not a string.'
+		);
+	}
+
+	/**
+	 * Tests that non-numeric grid placement values are dropped rather than being
+	 * interpolated into the `grid-column` and `grid-row` declarations.
+	 *
+	 * @covers ::gutenberg_get_child_layout_style_rules
+	 */
+	public function test_gutenberg_get_child_layout_style_rules_with_non_numeric_grid_placement() {
+		$actual_output = gutenberg_get_child_layout_style_rules(
+			'.wp-container-content-test',
+			array(
+				'columnStart' => array( 2 ),
+				'columnSpan'  => array( 3 ),
+				'rowStart'    => array( 1 ),
+				'rowSpan'     => array( 2 ),
+			),
+			array(),
+			null
+		);
+
+		$this->assertSame(
+			array(),
+			$actual_output,
+			'Non-numeric grid placement values should not produce any child layout rules.'
+		);
+	}
+
+	/**
+	 * Tests that grid placement values saved as numeric strings (WordPress 6.3 to 6.6)
+	 * produce the same declarations as numbers.
+	 *
+	 * @covers ::gutenberg_get_child_layout_style_rules
+	 */
+	public function test_gutenberg_get_child_layout_style_rules_with_numeric_string_grid_placement() {
+		$expected_output = array(
+			array(
+				'selector'     => '.wp-container-content-test',
+				'declarations' => array(
+					'grid-column' => '2 / span 3',
+					'grid-row'    => '1 / span 2',
+				),
+			),
+		);
+
+		$actual_output = gutenberg_get_child_layout_style_rules(
+			'.wp-container-content-test',
+			array(
+				'columnStart' => '2',
+				'columnSpan'  => '3',
+				'rowStart'    => '1',
+				'rowSpan'     => '2',
+			),
+			array( 'columnCount' => '3' ),
+			null
+		);
+
+		$this->assertSame( $expected_output, $actual_output );
+	}
+
+	/**
+	 * Tests that non-numeric grid counts are treated as absent instead of leaking into the
+	 * CSS. The rowCount case keeps columnCount valid, because the row track rule is only
+	 * reached when there is a column count.
+	 *
+	 * @dataProvider data_gutenberg_get_layout_style_with_non_numeric_grid_counts
+	 *
+	 * @covers ::gutenberg_get_layout_style
+	 *
+	 * @param array  $layout          Grid layout values.
+	 * @param string $expected_output The expected output.
+	 */
+	public function test_gutenberg_get_layout_style_with_non_numeric_grid_counts( $layout, $expected_output ) {
+		$this->assertSame( $expected_output, gutenberg_get_layout_style( '.wp-layout', $layout ) );
+	}
+
+	/**
+	 * Data provider for test_gutenberg_get_layout_style_with_non_numeric_grid_counts().
+	 *
+	 * @return array
+	 */
+	public function data_gutenberg_get_layout_style_with_non_numeric_grid_counts() {
+		return array(
+			'non-numeric columnCount falls back to the responsive default' => array(
+				'layout'          => array(
+					'type'        => 'grid',
+					'columnCount' => array( 3 ),
+				),
+				'expected_output' => '.wp-layout{grid-template-columns:repeat(auto-fill, minmax(min(12rem, 100%), 1fr));container-type:inline-size;}',
+			),
+			'non-numeric rowCount drops the row track rule' => array(
+				'layout'          => array(
+					'type'        => 'grid',
+					'columnCount' => 3,
+					'rowCount'    => array( 2 ),
+				),
+				'expected_output' => '.wp-layout{grid-template-columns:repeat(3, minmax(0, 1fr));}',
+			),
+		);
+	}
+
+	/**
+	 * Tests that grid counts saved as numeric strings (WordPress 6.3 to 6.6) produce the
+	 * same CSS as numbers.
+	 *
+	 * @covers ::gutenberg_get_layout_style
+	 */
+	public function test_gutenberg_get_layout_style_with_numeric_string_grid_counts() {
+		$layout_styles = gutenberg_get_layout_style(
+			'.wp-layout',
+			array(
+				'type'        => 'grid',
+				'columnCount' => '3',
+				'rowCount'    => '2',
+			)
+		);
+
+		$this->assertSame(
+			'.wp-layout{grid-template-columns:repeat(3, minmax(0, 1fr));grid-template-rows:repeat(2, minmax(1rem, 1fr));aspect-ratio:3 / 2;}',
+			$layout_styles
 		);
 	}
 }

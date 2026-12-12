@@ -2,6 +2,60 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+-   Require webpack 5.95.0 or newer ([#87098](https://github.com/WordPress/gutenberg/pull/87098)).
+-   `defaultRequestToExternalModule`, exported from `lib/util`, returns script module IDs without an externals type prefix ([#87098](https://github.com/WordPress/gutenberg/pull/87098)).
+
+### Enhancements
+
+-   Keep the kind of each import of an externalized script module in script module builds: a static `import` stays static and an `import()` stays dynamic, `@wordpress/interactivity` included ([#87098](https://github.com/WordPress/gutenberg/pull/87098)).
+
+## 7.3.0 (2026-12-02)
+
+### Internal
+
+-   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
+
+## 7.2.0 (2026-11-18)
+
+### Enhancements
+
+-   Add `@wordpress/image-editor` as a bundled package, so consumer builds bundle it instead of externalizing it to a nonexistent `wp-image-editor` script ([#86223](https://github.com/WordPress/gutenberg/pull/86223)).
+
+### Internal
+
+-   Update the Vitest development dependency to 5.1.0 ([#86509](https://github.com/WordPress/gutenberg/pull/86509)).
+
+## 7.1.0 (2026-11-04)
+
+### Internal
+
+-   Update the Vitest development dependency to 5.0.5 ([#86173](https://github.com/WordPress/gutenberg/pull/86173)).
+
+## 7.0.0 (2026-10-20)
+
+### Breaking Changes
+
+-   Raise the minimum required Node.js version to `>=22.13.0`, for stable `require(esm)` support ([#84313](https://github.com/WordPress/gutenberg/pull/84313)).
+
+## 6.57.0 (2026-10-07)
+
+### Enhancements
+
+-   Add `@wordpress/sync` as a bundled package, so consumer builds bundle it instead of externalizing it to the removed `wp-sync` script ([#81999](https://github.com/WordPress/gutenberg/pull/81999)).
+
+## 6.56.0 (2026-09-23)
+
+### Enhancements
+
+-   Add `@wordpress/global-styles-engine` and `@wordpress/global-styles-ui` as bundled packages, so consumer builds bundle them instead of externalizing them to the nonexistent `wp-global-styles-engine` and `wp-global-styles-ui` scripts ([#82589](https://github.com/WordPress/gutenberg/pull/82589)).
+-   Pretty-print generated asset files with line breaks and indentation ([#79650](https://github.com/WordPress/gutenberg/pull/79650)).
+
+## 6.55.0 (2026-09-10)
+
+## 6.54.0 (2026-08-26)
+
 ## 6.53.0 (2026-08-12)
 
 ### Enhancements
