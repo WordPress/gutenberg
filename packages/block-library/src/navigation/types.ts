@@ -79,6 +79,8 @@ export interface AccessibleDescriptionProps {
 export interface AccessibleMenuDescriptionProps {
 	id?: string;
 	menuTitle?: string;
+	/** Whether the user can view the menu but not edit it. */
+	isReadOnly?: boolean;
 }
 
 export interface DeletedNavigationWarningProps {

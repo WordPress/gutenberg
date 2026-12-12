@@ -205,4 +205,85 @@ test.describe( 'Navigation block for a default Editor without Navigation Menu wr
 
 		expect( failedNavigationRequests ).toEqual( [] );
 	} );
+
+	test( 'exposes the structure of a read-only menu with a submenu', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		await requestUtils.createUser( {
+			username: EDITOR_USERNAME,
+			email: `${ EDITOR_USERNAME }@example.com`,
+			password: EDITOR_PASSWORD,
+			roles: [ 'editor' ],
+		} );
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Menu with a submenu',
+			content: `<!-- wp:navigation-link {"label":"Home","type":"custom","url":"#home","kind":"custom"} /-->
+<!-- wp:navigation-submenu {"label":"More","type":"custom","url":"#more","kind":"custom"} -->
+<!-- wp:navigation-link {"label":"Contact","type":"custom","url":"#contact","kind":"custom"} /-->
+<!-- /wp:navigation-submenu -->`,
+		} );
+		const post = await requestUtils.createPost( {
+			title: 'Read-only submenu test',
+			content: `<!-- wp:navigation {"ref":${ menu.id }} /-->`,
+			status: 'publish',
+			date_gmt: new Date().toISOString(),
+		} );
+
+		await page.goto( '/wp-login.php' );
+		await page
+			.getByLabel( 'Username or Email Address' )
+			.fill( EDITOR_USERNAME );
+		await page
+			.getByRole( 'textbox', { name: 'Password' } )
+			.fill( EDITOR_PASSWORD );
+		await page.getByRole( 'button', { name: 'Log In' } ).click();
+		await page.waitForURL( /wp-admin/ );
+
+		await admin.editPost( post.id );
+
+		const navigationBlock = editor.canvas.getByRole( 'document', {
+			name: 'Block: Navigation',
+		} );
+		await expect(
+			navigationBlock.getByRole( 'link', { name: 'Home' } )
+		).toBeVisible();
+
+		// Assistive technology can tell the menu can't be edited.
+		await expect( navigationBlock ).toHaveAccessibleDescription(
+			'Navigation Menu: "Menu with a submenu". You can view this Menu, but you do not have permission to edit it.'
+		);
+
+		// The closed submenu is hidden visually, but its items stay in the
+		// accessibility tree, with where they link to and marked as
+		// unavailable.
+		const submenuLink = navigationBlock.getByRole( 'link', {
+			name: 'Contact',
+		} );
+		await expect( submenuLink ).toHaveCount( 1 );
+		await expect( submenuLink ).toHaveAccessibleDescription( '#contact' );
+		await expect( submenuLink ).toHaveAttribute( 'aria-disabled', 'true' );
+
+		await navigationBlock.click();
+
+		await editor.openDocumentSettingsSidebar();
+		await page.getByRole( 'tab', { name: 'List View' } ).click();
+
+		const menuItems = page
+			.getByRole( 'tabpanel', { name: 'List View' } )
+			.getByRole( 'list', {
+				name: 'Structure for Navigation Menu: Menu with a submenu',
+			} );
+		await expect(
+			menuItems.getByRole( 'listitem' ).filter( { hasText: 'Home' } )
+		).toBeVisible();
+		const submenuParent = menuItems
+			.getByRole( 'listitem' )
+			.filter( { hasText: 'More' } );
+		await expect(
+			submenuParent.getByRole( 'list' ).getByText( 'Contact' )
+		).toBeVisible();
+	} );
 } );
