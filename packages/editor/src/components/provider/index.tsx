@@ -1,4 +1,5 @@
 import {
+	Fragment,
 	useCallback,
 	useEffect,
 	useLayoutEffect,
@@ -23,6 +24,8 @@ import type { EditorSettings, PostRecord } from '../../store/types';
 import withRegistryProvider from './with-registry-provider';
 import { store as editorStore } from '../../store';
 import useAutosaveNotice from './use-autosave-notice';
+import useSuggestionReviewNotice from './use-suggestion-review-notice';
+import { useSuggestPostEditGuard } from '../suggestion-mode/use-suggest-post-edit-guard';
 import useBlockEditorSettings from './use-block-editor-settings';
 import { unlock } from '../../lock-unlock';
 import DisableNonPageContentBlocks from './disable-non-page-content-blocks';
@@ -43,11 +46,70 @@ import PatternDuplicateModal from '../pattern-duplicate-modal';
 import TemplatePartMenuItems from '../template-part-menu-items';
 import MediaEditorModalMount from '../media/media-editor-modal';
 import { getCanvasWidthByDeviceType } from '../../utils/device-type';
+import {
+	SuggestionSessionProvider,
+	SuggestionAutoSave,
+	SuggestionStoreInterceptor,
+	SuggestionUndoGuard,
+	SuggestionNoteGC,
+	SuggestionDecisionRefresh,
+	SuggestionMarkerGuard,
+	SuggestionAnnotations,
+	SuggestionAuthorColors,
+	RevealSelectedSuggestion,
+	SuggestionDeletionKeyboard,
+	SuggestionAdditionKeyboard,
+	SuggestionFormatKeyboard,
+	SuggestionMultiBlockFormatNotice,
+	SuggestionContentReconciler,
+	registerSuggestionOverlayFilter,
+	isSuggestionModeEnabled,
+	MoveGhostsProvider,
+} from '../suggestion-mode';
+import { registerSuggestionFormat } from '../inline-suggestions';
+import SuggestionFormatEdit from '../collab-sidebar/suggestion-format-edit';
 import { isRenderedOnItsOwn } from './template-around';
 
 const { ExperimentalBlockEditorProvider } = unlock( blockEditorPrivateApis );
 const { PatternsMenuItems } = unlock( editPatternsPrivateApis );
 const { PrivateEntityProvider } = unlock( coreDataPrivateApis );
+
+/*
+ * Register the suggestion overlay filters once when the editor provider
+ * module loads, but only when the Suggestion Mode experiment is on — the
+ * filters add per-block work (context lookups, store subscriptions) for
+ * every user otherwise. The flag is written by PHP before any editor script
+ * evaluates, so a module-scope check is safe.
+ */
+if ( isSuggestionModeEnabled() ) {
+	registerSuggestionOverlayFilter();
+}
+
+// Register the inline suggestion marker formats so rich-text round-trips
+// suggestion markers in block content and the annotations API can decorate
+// them. It has no toolbar entry: suggestions are created by editing in Suggest
+// mode, not from a control. Its `edit` selects the note of the marker under
+// the caret. Idempotent, so it's safe globally.
+registerSuggestionFormat( SuggestionFormatEdit );
+
+/*
+ * With the experiment off the suggestion session (and its block-tree
+ * subscriptions) never mounts; consumers fall back to the context default,
+ * which is inert.
+ */
+const MaybeSuggestionSessionProvider = isSuggestionModeEnabled()
+	? SuggestionSessionProvider
+	: Fragment;
+
+/*
+ * Computes the document-wide pending-move ghost index once per store change
+ * and shares it over context, so the per-block class-name HOC reads its slice
+ * instead of every block scanning the whole tree (N x O(N)). Move ghosts
+ * render in every intent, so this is gated on the experiment only.
+ */
+const MaybeMoveGhostsProvider = isSuggestionModeEnabled()
+	? MoveGhostsProvider
+	: Fragment;
 
 const noop = () => {};
 
@@ -431,6 +493,14 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 			settings,
 		} );
 
+		// Explains suggestion markers to a user who does not have Suggest
+		// mode. Same ordering requirement as the autosave notice: it reads
+		// the current post, which `setupEditor` populates above.
+		useSuggestionReviewNotice();
+
+		// Refuses direct post-level entity writes while suggesting.
+		useSuggestPostEditGuard();
+
 		// Synchronizes the active post with the state
 		useEffect( () => {
 			setEditedPost( post.type, post.id );
@@ -517,28 +587,50 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 							settings={ blockEditorSettings }
 							useSubRegistry={ false }
 						>
-							{ children }
-							{ ! settings.isPreviewMode && (
-								<>
-									<PatternsMenuItems />
-									<TemplatePartMenuItems />
-									{ mode === 'template-locked' && (
-										<DisableNonPageContentBlocks />
+							<MaybeSuggestionSessionProvider>
+								<MaybeMoveGhostsProvider>
+									{ children }
+									{ ! settings.isPreviewMode && (
+										<>
+											<PatternsMenuItems />
+											<TemplatePartMenuItems />
+											{ mode === 'template-locked' && (
+												<DisableNonPageContentBlocks />
+											) }
+											{ type === 'wp_navigation' && (
+												<NavigationBlockEditingMode />
+											) }
+											<EditorKeyboardShortcutsRegister />
+											<EditorKeyboardShortcuts />
+											<KeyboardShortcutHelpModal />
+											<BlockRemovalWarnings />
+											<StartPageOptions />
+											<StartTemplateOptions />
+											<PatternRenameModal />
+											<PatternDuplicateModal />
+											{ isSuggestionModeEnabled() && (
+												<>
+													<SuggestionStoreInterceptor />
+													<SuggestionUndoGuard />
+													<SuggestionNoteGC />
+													<SuggestionDecisionRefresh />
+													<SuggestionMarkerGuard />
+													<SuggestionAutoSave />
+													<SuggestionAnnotations />
+													<SuggestionAuthorColors />
+													<RevealSelectedSuggestion />
+													<SuggestionDeletionKeyboard />
+													<SuggestionAdditionKeyboard />
+													<SuggestionFormatKeyboard />
+													<SuggestionMultiBlockFormatNotice />
+													<SuggestionContentReconciler />
+												</>
+											) }
+											<MediaEditorModalMount />
+										</>
 									) }
-									{ type === 'wp_navigation' && (
-										<NavigationBlockEditingMode />
-									) }
-									<EditorKeyboardShortcutsRegister />
-									<EditorKeyboardShortcuts />
-									<KeyboardShortcutHelpModal />
-									<BlockRemovalWarnings />
-									<StartPageOptions />
-									<StartTemplateOptions />
-									<PatternRenameModal />
-									<PatternDuplicateModal />
-									<MediaEditorModalMount />
-								</>
-							) }
+								</MaybeMoveGhostsProvider>
+							</MaybeSuggestionSessionProvider>
 						</BlockEditorProviderComponent>
 					</BlockContextProvider>
 				</PrivateEntityProvider>

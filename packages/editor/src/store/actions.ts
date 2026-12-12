@@ -31,11 +31,22 @@ import {
 	getNotificationArgumentsForSaveFail,
 	getNotificationArgumentsForTrashFail,
 } from './utils/notice-builder';
+import { AUTOSAVE_RETRY_SLOT, EDITOR_INTENT_SUGGEST } from './constants';
+import {
+	classifySuggestedPostEdits,
+	stripSuggestedPostSave,
+} from './suggest-post-edits';
+import {
+	announceSuggestRefusal,
+	announceSuggestTrashRefusal,
+	withoutSuggestPostEditGuard,
+} from './suggest-post-edit-guard';
+import { interceptUndoRedo } from './undo-redo-interceptor';
 import attachMediaInPost from './utils/attach-media-in-post';
+import { serializeWithoutDeferredInsertions } from './utils/suggestion-deferred-insertions';
 import { unlock } from '../lock-unlock';
 import { setCanvasWidth } from './private-actions';
 import { getCanvasWidthByDeviceType } from '../utils/device-type';
-import { AUTOSAVE_RETRY_SLOT } from './constants';
 import type {
 	BlockInserterPanelState,
 	EditorSettings,
@@ -290,6 +301,52 @@ export const editPost =
 	( edits: Record< string, unknown >, options?: Record< string, unknown > ) =>
 	( { select, registry }: EditorThunkArgs ) => {
 		const { id, type } = select.getCurrentPost();
+
+		/*
+		 * Suggestion mode proposes changes, it doesn't apply them. Content
+		 * edits pass (the blocks carry their own suggestion markers); every
+		 * other post-level change is refused - status among them, the field
+		 * that moves the post along the editorial workflow. Refused here
+		 * rather than in the sidebar controls alone: the publish button,
+		 * "Switch to draft", the command palette and third-party code all
+		 * reach the post through this action. See issue #73411 (F-15).
+		 */
+		if ( select.getEditorIntent() === EDITOR_INTENT_SUGGEST ) {
+			const { passthrough, refused } = classifySuggestedPostEdits(
+				edits,
+				{ getCurrentValue: select.getEditedPostAttribute }
+			);
+			/*
+			 * Refuse the whole call, not just the locked key. A status
+			 * edit rarely travels alone - `PostVisibility` pairs it with
+			 * `password`, scheduling pairs it with `date` - and applying
+			 * the companion while dropping the status leaves the post in
+			 * a state nobody asked for: switching a published post to
+			 * Private while suggesting would strip its password and keep
+			 * it published. Content still passes (`passthrough` holds
+			 * nothing else), so a stray locked key never costs the user
+			 * their block edits.
+			 */
+			if ( refused.length ) {
+				announceSuggestRefusal( registry, refused );
+			}
+			if ( ! Object.keys( passthrough ).length ) {
+				return;
+			}
+			withoutSuggestPostEditGuard( () =>
+				registry
+					.dispatch( coreStore )
+					.editEntityRecord(
+						'postType',
+						type as string,
+						id as string | number,
+						passthrough,
+						options
+					)
+			);
+			return;
+		}
+
 		registry
 			.dispatch( coreStore )
 			.editEntityRecord(
@@ -313,10 +370,28 @@ export const savePost =
 			return;
 		}
 
-		const content = select.getEditedPostContent();
+		const previousRecord = select.getCurrentPost();
+		// An empty block added while suggesting is no suggestion yet, and
+		// saved it would be a plain block nobody can accept or reject.
+		const editedRecord = registry
+			.select( coreStore )
+			.getEditedEntityRecord(
+				'postType',
+				previousRecord.type as string,
+				previousRecord.id as string | number
+			) as { blocks?: any[] } | false | undefined;
+		// Null when there is none to leave out. An empty string is content
+		// too: what is left once the block is out can be nothing.
+		const stripped =
+			select.getEditorIntent() === EDITOR_INTENT_SUGGEST
+				? serializeWithoutDeferredInsertions(
+						registry,
+						editedRecord ? editedRecord.blocks : undefined
+					)
+				: null;
+		const content = stripped ?? select.getEditedPostContent();
 		dispatch.editPost( { content }, { undoIgnore: true } );
 
-		const previousRecord = select.getCurrentPost();
 		// Snapshotted alongside the content above, so that attaching media once
 		// the save finishes works from what was saved for the post itself.
 		const savedBlocks = select.getEditorBlocks();
@@ -343,6 +418,19 @@ export const savePost =
 			) ) as Record< string, unknown >;
 		} catch ( err ) {
 			error = err;
+		}
+
+		/*
+		 * A save made while suggesting sends the content and nothing else.
+		 * `editPost` and the entity guard refuse post-level edits as they are
+		 * made, but an edit staged in Editing is still on the entity when the
+		 * intent changes, and a plugin's `editor.preSavePost` filter can add
+		 * one: neither may reach the post from Suggesting. Stripped after the
+		 * filter so nothing can add a field back. The stripped edits stay on
+		 * the entity, so returning to Editing saves them as usual.
+		 */
+		if ( select.getEditorIntent() === EDITOR_INTENT_SUGGEST ) {
+			edits = stripSuggestedPostSave( edits );
 		}
 
 		if ( ! error ) {
@@ -585,6 +673,15 @@ export function refreshPost() {
 export const trashPost =
 	( { force = false } = {} ) =>
 	async ( { select, dispatch, registry }: EditorThunkArgs ) => {
+		/*
+		 * Suggestion mode proposes changes; trashing the post is not one a
+		 * reviewer could accept or reject, so it is refused while suggesting,
+		 * whichever control asked. See issue #73411.
+		 */
+		if ( select.getEditorIntent() === EDITOR_INTENT_SUGGEST ) {
+			announceSuggestTrashRefusal( registry );
+			return;
+		}
 		const postTypeSlug = select.getCurrentPostType() as string;
 		const postType = await registry
 			.resolveSelect( coreStore )
@@ -714,6 +811,9 @@ export const __unstableSaveForPreview =
 export const redo =
 	() =>
 	( { registry }: EditorThunkArgs ) => {
+		if ( interceptUndoRedo( registry, 'redo' ) ) {
+			return;
+		}
 		registry.dispatch( coreStore ).redo();
 	};
 
@@ -723,6 +823,9 @@ export const redo =
 export const undo =
 	() =>
 	( { registry }: EditorThunkArgs ) => {
+		if ( interceptUndoRedo( registry, 'undo' ) ) {
+			return;
+		}
 		registry.dispatch( coreStore ).undo();
 	};
 
@@ -1291,7 +1394,39 @@ export const toggleTopToolbar =
  */
 export const switchEditorMode =
 	( mode: string ) =>
-	( { dispatch, registry }: EditorThunkArgs ) => {
+	( { dispatch, registry, select }: EditorThunkArgs ) => {
+		/*
+		 * The code editor edits raw `post_content`, which has nowhere to put
+		 * an inline marker and is re-parsed wholesale on the way back, so a
+		 * raw edit bypasses suggestion capture and takes the existing markers
+		 * down with it. `getCodeEditorUnavailableReason` owns both cases -
+		 * the `suggest` intent, and any intent while markers are still
+		 * pending - so this refusal, the disabled menu item, and the
+		 * filtered command all agree.
+		 *
+		 * Refusing here is what actually closes the hole: the menu item is
+		 * disabled and the command is filtered out, but the keyboard shortcut
+		 * reaches this action directly. Raise a snackbar, because a shortcut
+		 * that silently does nothing reads as a broken editor. The snackbar
+		 * is the sole announcer: it speaks its own content politely, which is
+		 * the right register for a refusal.
+		 */
+		if ( mode === 'text' ) {
+			const unavailableReason = select.getCodeEditorUnavailableReason( {
+				checkPendingSuggestions: true,
+			} );
+			if ( unavailableReason ) {
+				registry
+					.dispatch( noticesStore )
+					.createNotice( 'info', unavailableReason, {
+						id: 'editor-code-editor-unavailable',
+						type: 'snackbar',
+						isDismissible: true,
+					} );
+				return;
+			}
+		}
+
 		registry.dispatch( preferencesStore ).set( 'core', 'editorMode', mode );
 
 		if ( mode !== 'visual' ) {

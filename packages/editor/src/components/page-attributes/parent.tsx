@@ -20,6 +20,7 @@ import { filterURLForDisplay } from '@wordpress/url';
 import PostPanelRow from '../post-panel-row';
 import { buildTermsTree } from '../../utils/terms';
 import { store as editorStore } from '../../store';
+import { useLockedPostSettingProps } from '../suggestion-mode/use-locked-post-field';
 
 interface PageTreeNode {
 	id: number;
@@ -256,6 +257,7 @@ function PostParentToggle( {
 		return getEntityRecord( 'postType', postTypeSlug, parentPostId ) as
 			PagePostRecord | undefined;
 	}, [] );
+	const lockedProps = useLockedPostSettingProps();
 	const parentTitle = useMemo(
 		() => ( ! parentPost ? __( 'None' ) : getTitle( parentPost ) ),
 		[ parentPost ]
@@ -271,6 +273,7 @@ function PostParentToggle( {
 				sprintf( __( 'Change parent: %s' ), parentTitle )
 			}
 			onClick={ onClick }
+			{ ...lockedProps }
 		>
 			{ parentTitle }
 		</WCButton>
