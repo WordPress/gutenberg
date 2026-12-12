@@ -107,6 +107,14 @@ class WP_Block_Supports_Layout_Test extends WP_UnitTestCase {
 			'valid CSS variable preset'            => array( 'var(--wp--preset--spacing--32)', 'var(--wp--preset--spacing--32)' ),
 			'valid CSS variable with hyphens'      => array( 'var(--wp--preset--spacing--sm-32)', 'var(--wp--preset--spacing--sm-32)' ),
 			'valid CSS custom property'            => array( 'var(--custom-gap)', 'var(--custom-gap)' ),
+			'CSS math function clamp'              => array( 'clamp(1rem, 4vw, 3rem)', 'clamp(1rem, 4vw, 3rem)' ),
+			'CSS math function min'                => array( 'min(1rem, 4vw)', 'min(1rem, 4vw)' ),
+			'CSS math function max'                => array( 'max(1rem, 4vw)', 'max(1rem, 4vw)' ),
+			'CSS math function calc'               => array( 'calc(1rem + 2vw)', 'calc(1rem + 2vw)' ),
+			'nested CSS math functions'            => array( 'min(2rem, max(1rem, 3vw))', 'min(2rem, max(1rem, 3vw))' ),
+			'unbalanced CSS math function'         => array( 'calc(1rem', null ),
+			'CSS math function with injection'     => array( 'calc(1rem); background: red;', null ),
+			'unknown CSS function'                 => array( 'url(https://example.com/image.png)', null ),
 			'malformed CSS variable injection'     => array( 'var(--wp--preset--spacing--32); background: red;', null ),
 			'malformed CSS variable with function' => array( 'var(--wp--preset--spacing--32, url(evil))', null ),
 			'nested array with CSS variable'       => array(
@@ -482,6 +490,15 @@ class WP_Block_Supports_Layout_Test extends WP_UnitTestCase {
 					'gap_value'             => '',
 				),
 				'expected_output' => '',
+			),
+			'flex layout with a CSS math function block gap' => array(
+				'args'            => array(
+					'selector'              => '.wp-layout',
+					'layout'                => array( 'type' => 'flex' ),
+					'has_block_gap_support' => true,
+					'gap_value'             => 'clamp(1rem, 4vw, 3rem)',
+				),
+				'expected_output' => '.wp-layout{gap:clamp(1rem, 4vw, 3rem);}',
 			),
 			'vertical flex layout with properties'         => array(
 				'args'            => array(
