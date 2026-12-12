@@ -8,6 +8,7 @@ import focusStyles from '../../../utils/css/focus.module.scss';
 import selectTriggerStyles from '../../../utils/css/select-trigger.module.css';
 import { InputLayout } from '../input-layout';
 import type { ComboboxTriggerProps } from './types';
+import { useFocusOutsideProps } from '../../../utils/use-close-on-focus-outside';
 
 export const Trigger = forwardRef< HTMLButtonElement, ComboboxTriggerProps >(
 	function UnforwardedTrigger(
@@ -30,7 +31,7 @@ export const Trigger = forwardRef< HTMLButtonElement, ComboboxTriggerProps >(
 				size={ size }
 			>
 				<_Combobox.Trigger
-					{ ...restProps }
+					{ ...useFocusOutsideProps( restProps ) }
 					className={ selectTriggerStyles.trigger }
 					data-can-disable-input-layout
 					ref={ ref }
