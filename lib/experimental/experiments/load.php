@@ -25,6 +25,11 @@ function gutenberg_initialize_experiments_settings() {
 					'description' => __( 'Enables experimental blocks on a rolling basis as they are developed. (Warning: these blocks may have significant changes during development that cause validation errors and display issues.)', 'gutenberg' ),
 				),
 				array(
+					'id'          => 'gutenberg-backlinks',
+					'label'       => __( 'Backlinks', 'gutenberg' ),
+					'description' => __( 'Adds a "Links to this post" filter to the Query Loop block and a Backlink Context block, which shows the sentence that links to the page being viewed. Indexes links when posts are saved, and indexes existing posts in the background.', 'gutenberg' ),
+				),
+				array(
 					'id'          => 'gutenberg-grid-interactivity',
 					'label'       => __( 'Grid interactivity', 'gutenberg' ),
 					'description' => __( 'Enables enhancements to the Grid block that let you move and resize items in the editor canvas.', 'gutenberg' ),

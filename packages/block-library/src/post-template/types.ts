@@ -27,6 +27,7 @@ export interface PostTemplateQuery {
 	pages?: number;
 	format?: string[];
 	excludeCurrent?: boolean | null;
+	linksToCurrent?: boolean | null;
 	[ key: string ]: unknown;
 }
 

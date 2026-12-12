@@ -14,4 +14,5 @@ export interface PostTitleBlockContext {
 	postId?: number;
 	postType?: string;
 	queryId?: number;
+	query?: { linksToCurrent?: boolean | null; inherit?: boolean };
 }

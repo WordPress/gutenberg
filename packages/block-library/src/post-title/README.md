@@ -60,6 +60,7 @@ _Defined via the [`usesContext` and `providesContext`](https://developer.wordpre
 - `postId`
 - `postType`
 - `queryId`
+- `query`
 
 ## Block Markup
 

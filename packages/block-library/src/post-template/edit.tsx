@@ -103,6 +103,7 @@ export default function PostTemplateEdit( {
 			pages,
 			format,
 			excludeCurrent,
+			linksToCurrent,
 			// We gather extra query args to pass to the REST API call.
 			// This way extenders of Query Loop can add their own query args,
 			// and have accurate previews in the editor.
@@ -221,6 +222,13 @@ export default function PostTemplateEdit( {
 				}
 			}
 
+			// Preview the "Links to this post" filter when editing a post. In a
+			// template there's no current post, so show the unfiltered query.
+			// An inherited query ignores the filter on the front end, so do the same here.
+			if ( linksToCurrent && ! inherit && postId ) {
+				query.backlinks_to = postId;
+			}
+
 			/*
 			 * Handle cases where sticky is set to `exclude` or `only`.
 			 * Which works as a `post__in/post__not_in` query for sticky posts.
@@ -284,6 +292,9 @@ export default function PostTemplateEdit( {
 			taxQuery,
 			parents,
 			format,
+			excludeCurrent,
+			linksToCurrent,
+			postId,
 			restQueryArgs,
 			previewPostType,
 		]
