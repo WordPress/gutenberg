@@ -2,6 +2,7 @@ import { useMemo } from '@wordpress/element';
 import {
 	getValueFromVariable,
 	privateApis as globalStylesEnginePrivateApis,
+	type GlobalStylesConfig,
 } from '@wordpress/global-styles-engine';
 import { unlock } from '../../lock-unlock';
 import { getStyleLabel } from './style-labels';
@@ -12,7 +13,7 @@ import {
 	formatSpacingShorthand,
 	formatBlockGap,
 } from './format-style-value';
-import type { ChangeRow, GlobalStylesConfig, ReviewRow } from './types';
+import type { ChangeRow, ReviewRow } from './types';
 
 const { resolveStyle } = unlock( globalStylesEnginePrivateApis );
 

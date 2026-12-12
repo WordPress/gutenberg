@@ -1,7 +1,7 @@
 import { store as blocksStore } from '@wordpress/blocks';
 import { __, sprintf, _n } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	SearchControl,
 	__experimentalHStack as HStack,
 	__experimentalItemGroup as ItemGroup,
@@ -492,7 +492,7 @@ function ScreenBlockList() {
 				<Menu.Root>
 					<Menu.Trigger
 						render={
-							<Button
+							<WCButton
 								size="compact"
 								icon={ funnel }
 								label={ __( 'Filter blocks' ) }

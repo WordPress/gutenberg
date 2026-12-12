@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Add the "Open style revisions" command, available on every admin screen. It opens the revisions list in the site editor's Styles panel ([#88231](https://github.com/WordPress/gutenberg/pull/88231)).
+-   Rename the "Open custom CSS" command to "Open additional CSS" to match the Additional CSS screen, keeping "custom CSS" as a search keyword ([#73870](https://github.com/WordPress/gutenberg/pull/73870)).
+
 ## 2.3.0 (2026-12-02)
 
 ## 2.2.0 (2026-11-18)

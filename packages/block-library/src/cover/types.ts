@@ -110,10 +110,12 @@ export interface CoverBlockControlsProps {
 	attributes: CoverAttributes;
 	setAttributes: BlockEditProps< CoverAttributes >[ 'setAttributes' ];
 	onSelectMedia: ( media: CoverMedia ) => void;
+	onSelectURL: ( url: string ) => void;
 	currentSettings: CurrentCoverSettings;
 	toggleUseFeaturedImage: () => void;
 	onClearMedia: () => void;
-	onSelectEmbedUrl: ( embedUrl: string ) => void;
+	/** Leave undefined to hide the "Embed video from URL" item. */
+	onOpenEmbedUrlInput?: () => void;
 	onEditMedia: () => void;
 	editMediaButtonRef: RefObject< HTMLButtonElement | null >;
 	showEditMediaButton: boolean;
@@ -133,6 +135,9 @@ export interface CoverInspectorControlsProps {
 	toggleUseFeaturedImage: () => void;
 	updateDimRatio: ( dimRatio?: number ) => void;
 	onClearMedia: () => void;
+	onSelectURL: ( url: string ) => void;
+	/** Leave undefined to hide the "Embed video from URL" item. */
+	onOpenEmbedUrlInput?: () => void;
 	featuredImage?: CoverMedia | null;
 	isSelected: boolean;
 }
@@ -147,6 +152,7 @@ export interface CoverPlaceholderProps {
 	disableMediaButtons?: boolean;
 	children?: ReactNode;
 	onSelectMedia: ( media: CoverMedia ) => void;
+	onSelectURL?: ( url: string ) => void;
 	onError: ( message: string ) => void;
 	style?: CSSProperties;
 	toggleUseFeaturedImage: () => void;

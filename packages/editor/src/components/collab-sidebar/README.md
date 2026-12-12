@@ -34,12 +34,12 @@ The components are in the hierarchy below. Besides them:
 ## Component hierarchy
 
 ```text
-NotesSidebarContainer (index.jsx)         - gates on post type support, owns the unsent drafts Map
- └── NotesSidebar (index.jsx)             - owns sidebarRef + useNoteThreads + useNoteSelection + sidebar registration
+NotesSidebarContainer (index.tsx)         - gates on post type support, owns the unsent drafts Map
+ └── NotesSidebar (index.tsx)             - owns sidebarRef + useNoteThreads + useNoteSelection + sidebar registration
       ├── AddNoteMenuItem                - slot fill in the block options menu
       ├── AddNoteToolbarButton           - slot fill in the block toolbar (once the post has notes)
       ├── PluginSidebar (all-notes)      - full sidebar
-      │    └── Notes (notes.jsx)          - owns outer Stack + aria-label + useNoteFocus + keyboard nav + focusThreadOrAdjacent
+      │    └── Notes (notes.tsx)          - owns outer Stack + aria-label + useNoteFocus + keyboard nav + focusThreadOrAdjacent
       │         ├── AddNote              - new note form for the selected blocks, rendered when selectedNote === 'new', calls useNoteActions
       │         └── NoteThread[]         - per thread, calls useNoteActions
       │              └── <FloatingContainer>

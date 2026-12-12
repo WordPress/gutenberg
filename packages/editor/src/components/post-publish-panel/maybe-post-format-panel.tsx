@@ -1,4 +1,4 @@
-import { Button, PanelBody } from '@wordpress/components';
+import { Button as WCButton, PanelBody } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as coreStore } from '@wordpress/core-data';
@@ -24,13 +24,13 @@ const PostFormatSuggestion = ( {
 	suggestionText: string;
 	onUpdatePostFormat: ( format: string ) => void;
 } ) => (
-	<Button
+	<WCButton
 		__next40pxDefaultSize
 		variant="link"
 		onClick={ () => onUpdatePostFormat( suggestedPostFormat ) }
 	>
 		{ suggestionText }
-	</Button>
+	</WCButton>
 );
 
 export default function PostFormatPanel() {
@@ -64,10 +64,7 @@ export default function PostFormatPanel() {
 	}
 
 	return (
-		<PanelBody
-			initialOpen={ false }
-			title={ panelBodyTitle as unknown as string }
-		>
+		<PanelBody initialOpen={ false } title={ panelBodyTitle }>
 			<p>
 				{ __(
 					'Your theme uses post formats to highlight different kinds of content, like images or videos. Apply a post format to see this special styling.'

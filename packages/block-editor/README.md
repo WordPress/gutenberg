@@ -321,7 +321,7 @@ _Parameters_
 
 - _props_ `Object`: Components props.
 - _props.hideDragHandle_ `boolean`: Show or hide the Drag Handle for drag and drop functionality.
-- _props.variant_ `string`: Style variant of the toolbar, also passed to the Dropdowns rendered from Block Toolbar Buttons.
+- _props.variant_ `string`: Style variant of the toolbar: `toolbar` for the floating surface, `unstyled` for a flat bar.
 
 ### BlockTools
 

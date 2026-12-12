@@ -27,10 +27,7 @@ describe( 'PostPublishButton', () => {
 
 	function mockSelector( name: string, value: unknown ) {
 		(
-			vi.spyOn(
-				select( editorStore ),
-				name as 'isSavingPost'
-			) as unknown as Mock
+			vi.spyOn( select( editorStore ), name as 'isSavingPost' ) as Mock
 		 ).mockReturnValue( value );
 	}
 

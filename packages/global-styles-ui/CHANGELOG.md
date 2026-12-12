@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Blocks & Elements: Keep the search field and filter button inside the screen when the page has no `border-box` reset ([#88138](https://github.com/WordPress/gutenberg/pull/88138)).
+-   Show the color dots of the style previews in forced colors mode, so each style variation can be told apart ([#88130](https://github.com/WordPress/gutenberg/pull/88130)).
+
 ## 2.3.0 (2026-12-02)
 
 ### Enhancements

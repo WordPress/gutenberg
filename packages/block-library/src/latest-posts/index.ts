@@ -2,11 +2,12 @@ import { postList as icon } from '@wordpress/icons';
 import initBlock from '../utils/init-block';
 import deprecated from './deprecated';
 import edit from './edit';
-import metadata from './block.json';
+import blockJson from './block.json';
 import type { BlockModule } from '../utils/types';
 import type { LatestPostsAttributes } from './types';
 
-const { name } = metadata;
+const metadata: BlockModule< LatestPostsAttributes >[ 'metadata' ] = blockJson;
+const { name } = blockJson;
 export { metadata, name };
 
 export const settings: BlockModule< LatestPostsAttributes >[ 'settings' ] = {
@@ -19,7 +20,6 @@ export const settings: BlockModule< LatestPostsAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< LatestPostsAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );
