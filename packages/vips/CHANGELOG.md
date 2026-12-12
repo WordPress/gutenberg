@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+-   Rotate the attached UltraHDR gain map alongside the base image in `rotateImage()` so full-size EXIF-rotated HDR JPEGs keep their gain map aligned ([#88083](https://github.com/WordPress/gutenberg/pull/88083)).
 -   Update `wasm-vips` to 0.0.20, which fixes excessive memory growth in its allocator when processing many images ([#87936](https://github.com/WordPress/gutenberg/pull/87936)).
 
 ## 5.3.0 (2026-12-02)
