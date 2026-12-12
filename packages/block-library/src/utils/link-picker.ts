@@ -193,6 +193,7 @@ export interface Badge {
  * @param options.entityStatus      Entity status (publish, draft, etc.)
  * @param options.hasBinding        Whether link has entity binding
  * @param options.isEntityAvailable Whether bound entity exists
+ * @param options.isEntityHomepage  Whether bound entity is the front page (undefined: the URL decides)
  * @return Array of badge objects with label and `@wordpress/ui` `Badge` intent
  */
 export function computeBadges( {
@@ -203,6 +204,7 @@ export function computeBadges( {
 	entityStatus,
 	hasBinding,
 	isEntityAvailable,
+	isEntityHomepage,
 }: {
 	url?: string | null;
 	homeUrl?: string;
@@ -211,6 +213,7 @@ export function computeBadges( {
 	entityStatus?: string;
 	hasBinding?: boolean;
 	isEntityAvailable?: boolean;
+	isEntityHomepage?: boolean;
 } ): Badge[] {
 	const badges: Badge[] = [];
 	// Kind badge
@@ -227,7 +230,7 @@ export function computeBadges( {
 				label: __( 'Internal link' ),
 				intent: 'none',
 			} );
-		} else if ( isHomepage( url, homeUrl ) ) {
+		} else if ( isEntityHomepage ?? isHomepage( url, homeUrl ) ) {
 			badges.push( {
 				label: __( 'Homepage' ),
 				intent: 'none',
@@ -321,6 +324,7 @@ function getEntityTitle( entityRecord?: LinkPreviewEntityRecord | null ) {
  * @param options.entityRecord      Entity record
  * @param options.hasBinding        Whether link has entity binding
  * @param options.isEntityAvailable Whether bound entity exists
+ * @param options.isEntityHomepage  Whether bound entity is the front page (undefined: the URL decides)
  * @return Preview data object with title, url, image, and badges
  */
 export function useLinkPreview( {
@@ -329,12 +333,14 @@ export function useLinkPreview( {
 	type,
 	hasBinding,
 	isEntityAvailable,
+	isEntityHomepage,
 }: {
 	url?: string | null;
 	entityRecord?: LinkPreviewEntityRecord | null;
 	type?: string | null;
 	hasBinding?: boolean;
 	isEntityAvailable?: boolean;
+	isEntityHomepage?: boolean;
 } ) {
 	// Get the WordPress homepage URL from settings
 	const homeUrl = useSelect( ( select ) => {
@@ -388,6 +394,7 @@ export function useLinkPreview( {
 		homeUrl,
 		type,
 		isExternal,
+		isEntityHomepage,
 		entityStatus: entityRecord?.status,
 		hasBinding,
 		isEntityAvailable,

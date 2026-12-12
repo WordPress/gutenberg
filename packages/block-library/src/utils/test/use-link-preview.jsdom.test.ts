@@ -446,6 +446,52 @@ it( 'should show "Page" badge for internal custom links', () => {
 	} );
 } );
 
+describe( 'homepage detection for entity links', () => {
+	const homeUrl = 'https://example.com';
+
+	test.each( [
+		[ 'page', 'Page', `${ homeUrl }/?page_id=123` ],
+		[ 'post', 'Post', `${ homeUrl }/?p=123` ],
+	] )(
+		'should show the %s type and status, not "Homepage", for a draft linked by its plain permalink',
+		( type, typeLabel, url ) => {
+			const badges = computeBadges( {
+				url,
+				homeUrl,
+				type,
+				isExternal: false,
+				entityStatus: 'draft',
+				hasBinding: true,
+				isEntityAvailable: true,
+				isEntityHomepage: false,
+			} );
+
+			expect( badges ).toEqual( [
+				{ label: typeLabel, intent: 'none' },
+				{ label: 'Draft', intent: 'low' },
+			] );
+		}
+	);
+
+	it( 'should show "Homepage" for the front page even when its URL is not the site root', () => {
+		const badges = computeBadges( {
+			url: `${ homeUrl }/sample-page/`,
+			homeUrl,
+			type: 'page',
+			isExternal: false,
+			entityStatus: 'publish',
+			hasBinding: true,
+			isEntityAvailable: true,
+			isEntityHomepage: true,
+		} );
+
+		expect( badges ).toEqual( [
+			{ label: 'Homepage', intent: 'none' },
+			{ label: 'Published', intent: 'stable' },
+		] );
+	} );
+} );
+
 describe( 'useLinkPreview', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
@@ -691,6 +737,66 @@ describe( 'useLinkPreview', () => {
 			// Just verify badges array exists and has items
 			expect( Array.isArray( result.current.badges ) ).toBe( true );
 			expect( result.current.badges.length ).toBeGreaterThan( 0 );
+		} );
+	} );
+
+	describe( 'homepage badge for links bound to an entity', () => {
+		const homeUrl = 'https://example.com';
+
+		beforeEach( () => {
+			( useSelect as Mock ).mockReturnValue( homeUrl );
+		} );
+
+		it( 'should show "Page" and "Draft", not "Homepage", for a draft page that is not the front page', () => {
+			const { result } = renderHook( () =>
+				useLinkPreview( {
+					url: `${ homeUrl }/?page_id=123`,
+					entityRecord: { status: 'draft', title: 'Draft' },
+					type: 'page',
+					hasBinding: true,
+					isEntityAvailable: true,
+					isEntityHomepage: false,
+				} )
+			);
+
+			expect( result.current.badges ).toEqual( [
+				{ label: 'Page', intent: 'none' },
+				{ label: 'Draft', intent: 'low' },
+			] );
+		} );
+
+		it( 'should show "Homepage" for the front page', () => {
+			const { result } = renderHook( () =>
+				useLinkPreview( {
+					url: `${ homeUrl }/sample-page/`,
+					entityRecord: { status: 'publish', title: 'Home' },
+					type: 'page',
+					hasBinding: true,
+					isEntityAvailable: true,
+					isEntityHomepage: true,
+				} )
+			);
+
+			expect( result.current.badges ).toEqual( [
+				{ label: 'Homepage', intent: 'none' },
+				{ label: 'Published', intent: 'stable' },
+			] );
+		} );
+
+		it( 'should use the URL when isEntityHomepage is not given', () => {
+			const { result } = renderHook( () =>
+				useLinkPreview( {
+					url: '/',
+					entityRecord: null,
+					type: 'custom',
+					hasBinding: false,
+					isEntityAvailable: false,
+				} )
+			);
+
+			expect( result.current.badges ).toEqual( [
+				{ label: 'Homepage', intent: 'none' },
+			] );
 		} );
 	} );
 } );

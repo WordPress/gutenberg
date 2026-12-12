@@ -41,7 +41,8 @@ function UnforwardedLinkUI(
 ) {
 	const { label, url, opensInNewTab, type, kind, id } = props.link;
 
-	const { entityRecord, hasBinding, isEntityAvailable } = props.entity || {};
+	const { entityRecord, hasBinding, isEntityAvailable, isEntityHomepage } =
+		props.entity || {};
 
 	const { image, badges } = useLinkPreview( {
 		url,
@@ -49,6 +50,7 @@ function UnforwardedLinkUI(
 		type,
 		hasBinding,
 		isEntityAvailable,
+		isEntityHomepage,
 	} );
 
 	const { clientId } = props;
