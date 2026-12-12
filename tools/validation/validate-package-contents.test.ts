@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, expect, test } from 'vitest';
 
 const currentDirectory = dirname( fileURLToPath( import.meta.url ) );
-const validatorPath = join( currentDirectory, 'validate-package-contents.mjs' );
-const temporaryRoots = [];
+const validatorPath = join( currentDirectory, 'validate-package-contents.ts' );
+const temporaryRoots: string[] = [];
 
 afterEach( () => {
 	for ( const root of temporaryRoots.splice( 0 ) ) {
@@ -15,7 +15,12 @@ afterEach( () => {
 	}
 } );
 
-function createPackage( { files, packageJson } ) {
+interface PackageFixture {
+	files: Record< string, string >;
+	packageJson: Record< string, unknown >;
+}
+
+function createPackage( { files, packageJson }: PackageFixture ) {
 	const root = mkdtempSync( join( tmpdir(), 'validate-package-contents-' ) );
 	temporaryRoots.push( root );
 
@@ -41,7 +46,7 @@ function createPackage( { files, packageJson } ) {
 	return root;
 }
 
-function runValidator( packageRoot, args = [] ) {
+function runValidator( packageRoot: string, args: string[] = [] ) {
 	return spawnSync(
 		process.execPath,
 		[ validatorPath, packageRoot, ...args ],

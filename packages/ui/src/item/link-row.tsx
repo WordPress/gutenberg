@@ -16,8 +16,7 @@ import type { LinkRowProps } from './types';
  * `Item.Actions` sit beside the link, not inside it.
  *
  * The row ends in a chevron, or in the new-tab arrow when the link opens in
- * a new tab. A row with `Item.Actions` shows neither: the actions take that
- * place.
+ * a new tab. It comes after `Item.Actions`, at the very end of the row.
  *
  * `className` and `style` go to the row. Everything else, including `ref`
  * and `render`, goes to the link: use `render` for a router link. Pass the
@@ -105,7 +104,7 @@ export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 						}
 					</span>
 				) }
-				{ children }
+				{ row.layout( children ) }
 				<Icon
 					icon={ opensInNewTab ? arrowUpRight : chevronRight }
 					className={ styles.chevron }
