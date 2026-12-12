@@ -1,8 +1,8 @@
+import { createHash } from 'crypto';
 import { readFile, readdir, writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { getPackageInfoFromFile } from './package-utils.mjs';
-import { generateContentHash } from './wordpress-externals-plugin.mjs';
 
 const __dirname = path.dirname( fileURLToPath( import.meta.url ) );
 
@@ -20,7 +20,12 @@ async function generateBuildHash( buildDir ) {
 		.filter( ( file ) => file.isFile() && ! file.name.endsWith( '.php' ) )
 		.map( ( file ) => path.join( file.parentPath, file.name ) );
 
-	return generateContentHash( files );
+	const hash = createHash( 'sha256' );
+	for ( const file of files.sort() ) {
+		hash.update( await readFile( file ) );
+	}
+
+	return hash.digest( 'hex' ).slice( 0, 20 );
 }
 
 /**

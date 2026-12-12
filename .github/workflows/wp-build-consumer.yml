@@ -5,6 +5,7 @@ on:
         paths:
             - 'packages/wp-build/**'
             - 'packages/browserslist-config/**'
+            - 'packages/dependency-extraction-rolldown-plugin/**'
             - 'packages/style-runtime/**'
             - 'packages/theme-build-tools/**'
             - 'tools/validation/fixtures/wp-build-consumer/**'
