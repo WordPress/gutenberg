@@ -304,6 +304,61 @@ test.describe( 'List View', () => {
 		await expect( listView.getByRole( 'row' ) ).toHaveCount( 2 );
 	} );
 
+	test( 'should not intercept the collapse shortcut while typing in an email input', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		// Register a block that renders an email input in the canvas, like
+		// form or contact blocks do.
+		await page.evaluate( () => {
+			window.wp.blocks.registerBlockType( 'e2e-test/email-input', {
+				apiVersion: 3,
+				title: 'Email input',
+				edit: function Edit() {
+					const { createElement } = window.wp.element;
+					return createElement(
+						'div',
+						window.wp.blockEditor.useBlockProps(),
+						createElement( 'input', {
+							type: 'email',
+							'aria-label': 'Email address',
+						} )
+					);
+				},
+				save: () => null,
+			} );
+		} );
+		await editor.insertBlock( { name: 'e2e-test/email-input' } );
+
+		const emailInput = editor.canvas.getByRole( 'textbox', {
+			name: 'Email address',
+		} );
+		await emailInput.click();
+
+		// Record whether the key press was prevented. On some keyboard
+		// layouts (e.g. German on macOS), Option+L types "@", so preventing it
+		// makes it impossible to type an email address.
+		await emailInput.evaluate( ( element ) => {
+			element.ownerDocument.defaultView.addEventListener(
+				'keydown',
+				( event ) => {
+					element.dataset.altLPrevented = String(
+						event.defaultPrevented
+					);
+				}
+			);
+		} );
+
+		await pageUtils.pressKeys( 'alt+l' );
+
+		await expect( emailInput ).toHaveAttribute(
+			'data-alt-l-prevented',
+			'false'
+		);
+		await expect( emailInput ).toBeFocused();
+	} );
+
 	test( 'moves focus to start/end of list with Home/End keys', async ( {
 		editor,
 		page,
