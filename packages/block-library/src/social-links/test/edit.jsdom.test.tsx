@@ -12,7 +12,6 @@ import {
 	initializeEditor,
 	selectBlock,
 } from '@wordpress/integration-tests/helpers/integration-test-editor';
-// @ts-expect-error Untyped package in this workspace
 import { registerCoreBlocks } from '@wordpress/block-library';
 import { unlock } from '../../lock-unlock';
 

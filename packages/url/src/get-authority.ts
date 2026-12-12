@@ -11,11 +11,12 @@
  *
  * @return The authority part of the URL.
  */
-export function getAuthority( url: string ): string | void {
+export function getAuthority( url: string ): string | undefined {
 	const matches = /^[^\/\s:]+:(?:\/\/)?\/?([^\/\s#?]+)[\/#?]{0,1}\S*$/.exec(
 		url
 	);
 	if ( matches ) {
 		return matches[ 1 ];
 	}
+	return undefined;
 }

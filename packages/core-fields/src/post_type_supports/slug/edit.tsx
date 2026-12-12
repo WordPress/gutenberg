@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { copy } from '@wordpress/icons';
 import { useCopyToClipboard, useInstanceId } from '@wordpress/compose';
 import { useDispatch } from '@wordpress/data';
@@ -54,6 +54,8 @@ const SlugEdit = ( {
 		isEditable && slug
 			? `${ permalinkPrefix }${ slug }${ permalinkSuffix }`
 			: safeDecodeURIComponent( data.link || '' );
+	// The pretty permalink 404s for drafts, so link to the post URL.
+	const permalinkHref = data.link || permalink;
 
 	const onChangeControl = useCallback(
 		( newValue?: string ) => {
@@ -100,7 +102,7 @@ const SlugEdit = ( {
 						prefix={ <InputLayout.Slot>/</InputLayout.Slot> }
 						suffix={
 							<InputLayout.Slot padding="minimal">
-								<Button
+								<WCButton
 									size="small"
 									icon={ copy }
 									ref={ copyButtonRef }
@@ -142,7 +144,7 @@ const SlugEdit = ( {
 						<span>{ __( 'Permalink:' ) }</span>
 						<Link
 							className={ styles[ 'help-link' ] }
-							href={ permalink }
+							href={ permalinkHref }
 							openInNewTab
 						>
 							{ slug ? (

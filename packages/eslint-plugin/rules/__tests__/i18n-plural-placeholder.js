@@ -13,6 +13,9 @@ const ruleTester = new RuleTester( {
 ruleTester.run( 'i18n-plural-placeholder', rule, {
 	valid: [
 		{
+			code: `_n( '100%%%d block', '100%%%d blocks', count )`,
+		},
+		{
 			code: `_n( '%d block', '%d blocks', count )`,
 		},
 		{
@@ -41,6 +44,10 @@ ruleTester.run( 'i18n-plural-placeholder', rule, {
 		},
 	],
 	invalid: [
+		{
+			code: `_n( 'Save 20% %s', 'Save 20% %s', count )`,
+			errors: [ { messageId: 'missingPlaceholder' } ],
+		},
 		{
 			code: `_n( 'This block', 'These blocks', count )`,
 			errors: [ { messageId: 'missingPlaceholder' } ],
