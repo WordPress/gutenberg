@@ -98,8 +98,9 @@ export function Option( {
 		// stylesheet can keep showing the swatch while it's selected.
 		style: {
 			...style,
-			'--wp-components-circular-option-picker-option-color': style?.color,
-			'--wp-components-circular-option-picker-option-background':
+			'--_wp-components-circular-option-picker-option-color':
+				style?.color,
+			'--_wp-components-circular-option-picker-option-background':
 				style?.background ?? style?.backgroundColor,
 		} as CSSProperties,
 	};

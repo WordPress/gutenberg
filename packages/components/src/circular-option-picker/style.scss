@@ -123,8 +123,8 @@ $color-palette-circle-spacing: 12px;
 	// system colors.
 	&.components-button.is-pressed {
 		@media (forced-colors: active) {
-			background: var(--wp-components-circular-option-picker-option-background, Canvas) !important;
-			color: var(--wp-components-circular-option-picker-option-color, ButtonText) !important;
+			background: var(--_wp-components-circular-option-picker-option-background, Canvas) !important;
+			color: var(--_wp-components-circular-option-picker-option-color, ButtonText) !important;
 		}
 	}
 

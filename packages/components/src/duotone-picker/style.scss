@@ -30,8 +30,8 @@
 .components-duotone-picker__color-indicator {
 	@media (forced-colors: active) {
 		> .components-button {
-			--wp-components-circular-option-picker-option-color: transparent;
-			--wp-components-circular-option-picker-option-background: linear-gradient(-45deg, transparent 48%, CanvasText 48%, CanvasText 52%, transparent 52%);
+			--_wp-components-circular-option-picker-option-color: transparent;
+			--_wp-components-circular-option-picker-option-background: linear-gradient(-45deg, transparent 48%, CanvasText 48%, CanvasText 52%, transparent 52%);
 		}
 
 		> .components-button + svg {
