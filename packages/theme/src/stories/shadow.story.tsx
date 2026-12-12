@@ -9,7 +9,7 @@ import { getShadowScale } from '../shadow';
  * Each level with example components.
  */
 const LEVELS: { token: string; usage: string }[] = [
-	{ token: '--wpds-shadow-outer-xs', usage: 'Content frame, switch thumb' },
+	{ token: '--wpds-shadow-outer-xs', usage: 'Content frame, widget tile' },
 	{ token: '--wpds-shadow-outer-sm', usage: 'Tooltip' },
 	{ token: '--wpds-shadow-outer-md', usage: 'Popover, menu' },
 	{ token: '--wpds-shadow-outer-lg', usage: 'Dialog, drawer' },
@@ -123,10 +123,11 @@ const WithBackgroundPicker = () => {
 };
 
 /**
- * The `--wpds-shadow-outer-*` tokens are four black layers per level. Their
- * opacity is scaled for the `ThemeProvider`'s neutral surface color, so the
- * shadow darkens that color by about the same perceived amount as it darkens
- * white, up to a cap. Near black, the shadow shows less.
+ * Each `--wpds-shadow-outer-*` token is the edge of the surface, a 1px ring
+ * and a contact shadow, followed by four soft black layers. Their opacity is
+ * scaled for the `ThemeProvider`'s neutral surface color, so the shadow darkens
+ * that color by about the same perceived amount as it darkens white, up to a
+ * cap. On dark colors, the ring turns white.
  */
 export const Default: StoryObj = {
 	render: () => <WithBackgroundPicker />,

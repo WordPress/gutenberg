@@ -18,34 +18,77 @@ const SCALE_MAX = 5;
  */
 const LAYER_OPACITY_MAX = 0.25;
 
-type ShadowLayer = { offsetY: number; blur: number; opacity: number };
+/**
+ * Opacity of the white ring that replaces the black one on dark backgrounds.
+ * It isn't scaled.
+ */
+const RING_OPACITY_DARK = 0.1;
 
 /**
- * Each shadow level is four black layers, with their opacity on a white
- * background. Keep in sync with `tokens/shadow.json`, which holds the default
- * values (tested in `test/shadow.test.ts`).
+ * Backgrounds darker than this CIELAB lightness (L*) get the white ring. On
+ * them, a black ring barely shows against the page.
+ */
+const RING_LIGHTNESS_MAX = 50;
+
+/**
+ * A black shadow layer, with its opacity on a white background.
+ */
+type ShadowLayer = {
+	offsetY: number;
+	blur: number;
+	spread?: number;
+	opacity: number;
+	/**
+	 * A sharp layer draws the edge, so it isn't held to `LAYER_OPACITY_MAX`,
+	 * which only stops the soft layers from turning into a dark band.
+	 */
+	sharp?: boolean;
+	/**
+	 * The ring around the surface, which turns white on dark backgrounds.
+	 */
+	ring?: boolean;
+};
+
+/**
+ * Layers that draw the edge of a raised surface, in place of a stroke: a 1px
+ * ring around it and a short contact shadow under it. Every level starts with
+ * them.
+ */
+export const SHADOW_EDGE: ShadowLayer[] = [
+	{ offsetY: 0, blur: 0, spread: 1, opacity: 0.08, sharp: true, ring: true },
+	{ offsetY: 1, blur: 1, opacity: 0.06, sharp: true },
+];
+
+/**
+ * Each shadow level is `SHADOW_EDGE` followed by four soft black layers, with
+ * their opacity on a white background. Keep in sync with `tokens/shadow.json`,
+ * which holds the default values (tested in `test/shadow.test.ts`).
  */
 export const SHADOW_LEVELS: Record< 'xs' | 'sm' | 'md' | 'lg', ShadowLayer[] > =
 	{
 		xs: [
+			...SHADOW_EDGE,
 			{ offsetY: 1, blur: 1, opacity: 0.03 },
 			{ offsetY: 1, blur: 2, opacity: 0.02 },
 			{ offsetY: 3, blur: 3, opacity: 0.02 },
 			{ offsetY: 4, blur: 4, opacity: 0.01 },
 		],
 		sm: [
+			...SHADOW_EDGE,
 			{ offsetY: 1, blur: 2, opacity: 0.05 },
 			{ offsetY: 2, blur: 3, opacity: 0.04 },
 			{ offsetY: 6, blur: 6, opacity: 0.03 },
 			{ offsetY: 8, blur: 8, opacity: 0.02 },
 		],
 		md: [
+			...SHADOW_EDGE,
 			{ offsetY: 2, blur: 3, opacity: 0.05 },
 			{ offsetY: 4, blur: 5, opacity: 0.04 },
 			{ offsetY: 12, blur: 12, opacity: 0.03 },
 			{ offsetY: 16, blur: 16, opacity: 0.02 },
 		],
 		lg: [
+			...SHADOW_EDGE,
 			{ offsetY: 5, blur: 15, opacity: 0.08 },
 			{ offsetY: 15, blur: 27, opacity: 0.07 },
 			{ offsetY: 30, blur: 36, opacity: 0.04 },
@@ -129,21 +172,44 @@ const toHexAlpha = ( opacity: number ) =>
  * Get the `--wpds-shadow-outer-*` custom properties for a background color, in
  * the same format as the static design tokens stylesheet.
  *
+ * Every black layer's opacity is scaled for the background. On a dark
+ * background, the ring turns white, since a black one barely shows there.
+ *
  * @param background An sRGB-parseable background color.
  * @return Custom property name and value pairs.
  */
 export function shadowTokensCSS( background: string ): [ string, string ][] {
 	const scale = getShadowScale( background );
+	ColorSpace.register( sRGB );
+	const isDark =
+		lightness(
+			to( background, sRGB ).coords.map( ( channel ) =>
+				Math.min( Math.max( channel ?? 0, 0 ), 1 )
+			)
+		) < RING_LIGHTNESS_MAX;
 
 	return Object.entries( SHADOW_LEVELS ).map( ( [ level, layers ] ) => [
 		`--wpds-shadow-outer-${ level }`,
 		layers
-			.map(
-				( { offsetY, blur, opacity } ) =>
-					`0px ${ offsetY }px ${ blur }px #000000${ toHexAlpha(
-						Math.min( opacity * scale, LAYER_OPACITY_MAX )
-					) }`
-			)
+			.map( ( { offsetY, blur, spread = 0, opacity, sharp, ring } ) => {
+				// Like the token build, leave out trailing zero lengths.
+				const lengths = [ 0, offsetY, blur, spread ];
+				while ( lengths.length > 2 && lengths.at( -1 ) === 0 ) {
+					lengths.pop();
+				}
+				const length = lengths
+					.map( ( value ) => `${ value }px` )
+					.join( ' ' );
+				if ( ring && isDark ) {
+					return `${ length } #ffffff${ toHexAlpha(
+						RING_OPACITY_DARK
+					) }`;
+				}
+				const max = sharp ? 1 : LAYER_OPACITY_MAX;
+				return `${ length } #000000${ toHexAlpha(
+					Math.min( opacity * scale, max )
+				) }`;
+			} )
 			.join( ', ' ),
 	] );
 }

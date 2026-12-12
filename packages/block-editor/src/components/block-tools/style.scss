@@ -114,7 +114,7 @@
 		// `Toolbar` paints the surface. When `NavigableToolbar` falls back to
 		// `NavigableMenu`, there is no `Toolbar`, so paint the same one here.
 		&:not(.components-accessible-toolbar) {
-			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+			border: var(--wpds-border-width-xs) solid transparent;
 			border-radius: var(--wpds-border-radius-md);
 			background-color: var(--wpds-color-background-surface-neutral-strong);
 			box-shadow: var(--wpds-shadow-outer-md);
@@ -173,7 +173,7 @@
 		// detached position and the full border are its own.
 		&:has(.block-editor-block-parent-selector__inserter) {
 			left: calc(-#{$grid-unit-60} - #{$grid-unit-30} - #{$grid-unit-15} - #{$grid-unit-10} - 3 * #{$border-width});
-			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+			border: var(--wpds-border-width-xs) solid transparent;
 			border-radius: var(--wpds-border-radius-md);
 			// The box paints the background, like the toolbar box does for
 			// its groups.
@@ -265,7 +265,7 @@
 		}
 
 		.block-editor-block-parent-selector__button {
-			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+			border: var(--wpds-border-width-xs) solid transparent;
 			border-radius: var(--wpds-border-radius-md);
 			padding-right: 6px;
 			padding-left: 6px;

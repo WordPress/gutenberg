@@ -4,7 +4,9 @@
 
 .components-accessible-toolbar {
 	display: inline-flex;
-	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+	// The shadow token draws the edge. The border is transparent, so it only
+	// shows in forced-colors mode, which draws it in `CanvasText`.
+	border: var(--wpds-border-width-xs) solid transparent;
 	border-radius: var(--wpds-border-radius-md);
 	// Same shadow token as Menu.
 	box-shadow: var(--wpds-shadow-outer-md);

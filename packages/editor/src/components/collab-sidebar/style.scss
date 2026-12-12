@@ -93,6 +93,9 @@
 	&.is-selected {
 		background-color: var(--wpds-color-background-surface-neutral-strong);
 		box-shadow: var(--wpds-shadow-outer-md);
+		// The shadow token draws the edge, so hide the stroke. It still shows
+		// in forced-colors mode.
+		border-color: transparent;
 		z-index: 1;
 	}
 

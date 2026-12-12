@@ -190,8 +190,10 @@
 		box-shadow: none;
 		// Follow the wrapped groups' shape. This mirrors `--wpds-shadow-outer-md`:
 		// `drop-shadow()` takes one shadow, so the token can't be used here
-		// directly. Keep the two in sync.
+		// directly. Keep the two in sync. `drop-shadow()` has no spread, so it
+		// can't draw the token's ring; the groups' borders draw the edge instead.
 		filter:
+			drop-shadow(0 1px 1px rgba($black, 0.06))
 			drop-shadow(0 2px 3px rgba($black, 0.05))
 			drop-shadow(0 4px 5px rgba($black, 0.04))
 			drop-shadow(0 12px 12px rgba($black, 0.03))
