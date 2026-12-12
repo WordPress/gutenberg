@@ -10,7 +10,6 @@ Client-side media processing requires the following browser capabilities:
 | SharedArrayBuffer | Yes | Enables multi-threaded WASM execution |
 | Document-Isolation-Policy | Yes | Required for SharedArrayBuffer in modern browsers |
 | CSP `blob:` workers | Yes | The WASM worker is loaded via a blob URL |
-| CSP `blob:` fetches | Yes | The worker fetches the inlined WASM binaries from blob URLs (`connect-src`) |
 
 ### Browser Support Matrix
 
@@ -29,7 +28,7 @@ The fallback occurs when any of the following conditions are detected:
 - WebAssembly is not supported in the browser
 - SharedArrayBuffer is not available
 - Document-Isolation-Policy is not supported by the browser
-- The site's Content Security Policy (CSP) blocks blob URL workers (`worker-src`) or fetching blob URLs (`connect-src`)
+- The site's Content Security Policy (CSP) blocks blob URL workers
 
 ## Cross-origin isolation / `SharedArrayBuffer`
 
@@ -53,11 +52,6 @@ If client-side media processing is not working, check the browser console for me
 4. **"Content Security Policy (CSP) does not allow blob: workers"**: A security plugin or server configuration is setting a `worker-src` CSP directive that does not include `blob:`. The WASM image processing worker is loaded via a blob URL, which requires CSP to permit it. To resolve this:
    - Add `blob:` to the `worker-src` directive in the site's CSP header (e.g., `worker-src 'self' blob:`)
    - If using a security plugin (e.g., WP Cerber, Wordfence, or similar), check its CSP settings and add `blob:` to the allowed worker sources
-   - If the CSP header is set at the server level (e.g., in `.htaccess`, Nginx config, or a CDN), update it there
-
-5. **"Content Security Policy (CSP) does not allow fetching blob: URLs"**: A security plugin or server configuration is setting a `connect-src` CSP directive that does not include `blob:`. The worker loads the inlined WASM binaries by fetching `blob:` URLs, which requires CSP to permit it. To resolve this:
-   - Add `blob:` to the `connect-src` directive in the site's CSP header (e.g., `connect-src 'self' blob:`)
-   - If using a security plugin, check its CSP settings and add `blob:` to the allowed connect sources
    - If the CSP header is set at the server level (e.g., in `.htaccess`, Nginx config, or a CDN), update it there
 
 Check out [this tracking issue](https://github.com/WordPress/gutenberg/issues/74464) for more details and further resources.
