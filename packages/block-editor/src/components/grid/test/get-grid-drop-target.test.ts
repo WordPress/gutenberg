@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	getGridCellAtPoint,
 	getLandingPixelRect,
 	getPixelRectFromGridRect,
 } from '../get-grid-drop-target';
@@ -65,5 +66,52 @@ describe( 'getLandingPixelRect()', () => {
 				tracks
 			)
 		).toBeNull();
+	} );
+} );
+
+describe( 'getGridCellAtPoint()', () => {
+	it( 'finds the cell under a point', () => {
+		const cell = getGridCellAtPoint( {
+			x: 215,
+			y: 70,
+			columnTracks,
+			rowTracks,
+		} );
+		expect( [ cell.columnStart, cell.rowStart ] ).toEqual( [ 2, 2 ] );
+		expect( [ cell.columnSpan, cell.rowSpan ] ).toEqual( [ 1, 1 ] );
+	} );
+
+	it( 'puts a point in a gap in the closest cell', () => {
+		const before = getGridCellAtPoint( {
+			x: 104,
+			y: 0,
+			columnTracks,
+			rowTracks,
+		} );
+		const after = getGridCellAtPoint( {
+			x: 106,
+			y: 0,
+			columnTracks,
+			rowTracks,
+		} );
+		expect( before.columnStart ).toBe( 1 );
+		expect( after.columnStart ).toBe( 2 );
+	} );
+
+	it( 'keeps a point outside the grid in its first or last cell', () => {
+		const first = getGridCellAtPoint( {
+			x: -20,
+			y: -20,
+			columnTracks,
+			rowTracks,
+		} );
+		const last = getGridCellAtPoint( {
+			x: 900,
+			y: 900,
+			columnTracks,
+			rowTracks,
+		} );
+		expect( [ first.columnStart, first.rowStart ] ).toEqual( [ 1, 1 ] );
+		expect( [ last.columnStart, last.rowStart ] ).toEqual( [ 3, 3 ] );
 	} );
 } );
