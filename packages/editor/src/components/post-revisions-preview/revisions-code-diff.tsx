@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { diffLines } from 'diff';
+import { diffLines, diffWordsWithSpace } from 'diff';
 import clsx from 'clsx';
 import { Spinner as WCSpinner } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
@@ -13,6 +13,12 @@ import { unlock } from '../../lock-unlock';
 
 const MAX_DIFF_EDIT_LENGTH = 1000;
 const DIFF_TIMEOUT = 100;
+// Skip intra-line pairing when a block needs more than 2,500 line
+// comparisons (50 × 50). Pairing is O(n*m).
+const MAX_PAIRING_COMPARISONS = 2500;
+// Match the word-diff cutoff used by
+// WP_Text_Diff_Renderer_Table::$_diff_threshold in WordPress core.
+const INTRA_LINE_DIFF_THRESHOLD = 0.6;
 
 interface DiffPart {
 	value: string;
@@ -25,7 +31,20 @@ interface CodeDiffRow {
 	status: 'added' | 'removed' | 'unchanged';
 	previousLineNumber: number | null;
 	currentLineNumber: number | null;
+	segments?: DiffPart[];
 }
+
+interface LineCandidate {
+	index: number;
+	frequency: Map< string, number >;
+}
+
+interface LineSegments {
+	removedSegments: DiffPart[];
+	addedSegments: DiffPart[];
+}
+
+type SegmentsByPart = Map< number, Map< number, DiffPart[] > >;
 
 interface SplitCodeDiffLine {
 	value: string;
@@ -85,8 +104,227 @@ function getDiffParts(
 }
 
 /**
+ * Counts how often each character appears in a line.
+ *
+ * @param line Source line.
+ * @return Character counts keyed by character.
+ */
+function getCharFrequency( line: string ) {
+	const frequency = new Map< string, number >();
+	for ( const char of line ) {
+		frequency.set( char, ( frequency.get( char ) ?? 0 ) + 1 );
+	}
+	return frequency;
+}
+
+/**
+ * Calculates the normalized distance between two character-frequency maps.
+ * This follows WP_Text_Diff_Renderer_Table::compute_string_distance() in core.
+ *
+ * @param removedFrequency Removed line frequencies.
+ * @param addedFrequency   Added line frequencies.
+ * @param removedLength    Removed line length.
+ * @return Distance per removed-line character.
+ */
+function getStringDistance(
+	removedFrequency: Map< string, number >,
+	addedFrequency: Map< string, number >,
+	removedLength: number
+) {
+	let difference = 0;
+	for ( const [ char, count ] of removedFrequency ) {
+		difference += Math.abs( count - ( addedFrequency.get( char ) ?? 0 ) );
+	}
+	for ( const [ char, count ] of addedFrequency ) {
+		if ( ! removedFrequency.has( char ) ) {
+			difference += count;
+		}
+	}
+	return difference / removedLength;
+}
+
+/**
+ * Greedily matches removed and added lines by string distance. This follows
+ * WP_Text_Diff_Renderer_Table::interleave_changed_lines() in core. The matches
+ * control word diffing without changing row order.
+ *
+ * @param removedLines Removed lines.
+ * @param addedLines   Added lines.
+ * @return Matched [removed, added] index pairs.
+ */
+function pairChangedLines(
+	removedLines: string[],
+	addedLines: string[]
+): Array< [ number, number ] > {
+	if ( removedLines.length * addedLines.length > MAX_PAIRING_COMPARISONS ) {
+		return [];
+	}
+
+	// Skip empty lines: they have no words to highlight and would cause a
+	// division by zero.
+	const removedCandidates: LineCandidate[] = [];
+	removedLines.forEach( ( line, index ) => {
+		if ( line.length ) {
+			removedCandidates.push( {
+				index,
+				frequency: getCharFrequency( line ),
+			} );
+		}
+	} );
+	const addedCandidates: LineCandidate[] = [];
+	addedLines.forEach( ( line, index ) => {
+		if ( line.length ) {
+			addedCandidates.push( {
+				index,
+				frequency: getCharFrequency( line ),
+			} );
+		}
+	} );
+
+	const matches = [];
+	for ( const removed of removedCandidates ) {
+		for ( const added of addedCandidates ) {
+			matches.push( {
+				removedIndex: removed.index,
+				addedIndex: added.index,
+				distance: getStringDistance(
+					removed.frequency,
+					added.frequency,
+					removedLines[ removed.index ].length
+				),
+			} );
+		}
+	}
+	matches.sort(
+		( a, b ) =>
+			a.distance - b.distance ||
+			a.removedIndex - b.removedIndex ||
+			a.addedIndex - b.addedIndex
+	);
+
+	const usedRemoved = new Set< number >();
+	const usedAdded = new Set< number >();
+	const pairs: Array< [ number, number ] > = [];
+	for ( const { removedIndex, addedIndex } of matches ) {
+		if ( usedRemoved.has( removedIndex ) || usedAdded.has( addedIndex ) ) {
+			continue;
+		}
+		usedRemoved.add( removedIndex );
+		usedAdded.add( addedIndex );
+		pairs.push( [ removedIndex, addedIndex ] );
+	}
+	return pairs;
+}
+
+/**
+ * Builds word-level segments for a matched pair. Returns null when the lines
+ * are identical, too different, or take too long to compare.
+ *
+ * @param removedLine Removed line.
+ * @param addedLine   Added line.
+ * @param timeout     Milliseconds left for this word diff.
+ * @return Segments per side.
+ */
+function getLineSegments(
+	removedLine: string,
+	addedLine: string,
+	timeout: number
+): LineSegments | null {
+	const wordDiff = diffWordsWithSpace( removedLine, addedLine, { timeout } );
+	if ( ! wordDiff ) {
+		return null;
+	}
+
+	let changedChars = 0;
+	let commonChars = 0;
+	for ( const part of wordDiff ) {
+		if ( part.added || part.removed ) {
+			changedChars += part.value.length;
+		} else {
+			commonChars += part.value.length;
+		}
+	}
+	if ( changedChars === 0 ) {
+		return null;
+	}
+	// Shared markup counts as common content. Since this view diffs raw markup
+	// without normalizing whitespace, the cutoff is looser than core's prose
+	// diff.
+	if (
+		changedChars / ( 2 * commonChars + changedChars ) >
+		INTRA_LINE_DIFF_THRESHOLD
+	) {
+		return null;
+	}
+
+	return {
+		removedSegments: wordDiff
+			.filter( ( part ) => ! part.added )
+			.map( ( part ) =>
+				part.removed
+					? { value: part.value, removed: true }
+					: { value: part.value }
+			),
+		addedSegments: wordDiff
+			.filter( ( part ) => ! part.removed )
+			.map( ( part ) =>
+				part.added
+					? { value: part.value, added: true }
+					: { value: part.value }
+			),
+	};
+}
+
+/**
+ * Pairs lines and builds word-level segments for each changed block. A changed
+ * block is a removed part followed by an added part.
+ *
+ * @param parts Line-diff parts.
+ * @return Segments keyed by part and line index.
+ */
+function getIntraLineSegments( parts: DiffPart[] ): SegmentsByPart {
+	const segmentsByPart: SegmentsByPart = new Map();
+	// Share one timeout across the pass so it cannot reset for every line pair.
+	const deadline = Date.now() + DIFF_TIMEOUT;
+
+	for ( let i = 0; i < parts.length - 1 && Date.now() < deadline; i++ ) {
+		if ( ! parts[ i ].removed || ! parts[ i + 1 ].added ) {
+			continue;
+		}
+		const removedLines = splitLines( parts[ i ].value );
+		const addedLines = splitLines( parts[ i + 1 ].value );
+		const removedSegmentsByLine = new Map< number, DiffPart[] >();
+		const addedSegmentsByLine = new Map< number, DiffPart[] >();
+		for ( const [ removedIndex, addedIndex ] of pairChangedLines(
+			removedLines,
+			addedLines
+		) ) {
+			const remaining = deadline - Date.now();
+			if ( remaining <= 0 ) {
+				break;
+			}
+			const segments = getLineSegments(
+				removedLines[ removedIndex ],
+				addedLines[ addedIndex ],
+				remaining
+			);
+			if ( ! segments ) {
+				continue;
+			}
+			removedSegmentsByLine.set( removedIndex, segments.removedSegments );
+			addedSegmentsByLine.set( addedIndex, segments.addedSegments );
+		}
+		segmentsByPart.set( i, removedSegmentsByLine );
+		segmentsByPart.set( i + 1, addedSegmentsByLine );
+		// The added part cannot start another block.
+		i++;
+	}
+	return segmentsByPart;
+}
+
+/**
  * Creates the rows shown in the code diff and adds line numbers for both
- * revisions.
+ * revisions. Closely matched changed lines also include word-level segments.
  *
  * @param previousContent Previous revision content.
  * @param currentContent  Selected revision content.
@@ -101,10 +339,14 @@ export function getCodeDiffRows(
 	const parts: DiffPart[] = showDiff
 		? getDiffParts( previousContent, currentContent )
 		: [ { value: currentContent } ];
+	const segmentsByPart: SegmentsByPart = showDiff
+		? getIntraLineSegments( parts )
+		: new Map();
+
 	let previousLineNumber = 1;
 	let currentLineNumber = 1;
 
-	return parts.flatMap( ( part ) => {
+	return parts.flatMap( ( part, partIndex ) => {
 		let status: CodeDiffRow[ 'status' ] = 'unchanged';
 		if ( part.added ) {
 			status = 'added';
@@ -112,13 +354,18 @@ export function getCodeDiffRows(
 			status = 'removed';
 		}
 
-		return splitLines( part.value ).map( ( value ) => {
+		return splitLines( part.value ).map( ( value, lineIndex ) => {
 			const row: CodeDiffRow = {
 				value,
 				status,
 				previousLineNumber: null,
 				currentLineNumber: null,
 			};
+
+			const segments = segmentsByPart.get( partIndex )?.get( lineIndex );
+			if ( segments ) {
+				row.segments = segments;
+			}
 
 			if ( status !== 'added' && showDiff ) {
 				row.previousLineNumber = previousLineNumber++;
@@ -444,6 +691,27 @@ export function CodeDiffTable( {
 							statusLabel = __( 'Removed' );
 						}
 
+						// Keep word-level highlights visual because the row
+						// already announces the change.
+						const code = row.segments
+							? row.segments.map( ( segment, segmentIndex ) =>
+									segment.added || segment.removed ? (
+										<span
+											key={ segmentIndex }
+											className={ `editor-revisions-code-diff__segment is-${
+												segment.added
+													? 'added'
+													: 'removed'
+											}` }
+										>
+											{ segment.value }
+										</span>
+									) : (
+										segment.value
+									)
+								)
+							: row.value;
+
 						return (
 							<tr
 								key={ index }
@@ -468,7 +736,7 @@ export function CodeDiffTable( {
 									</td>
 								) }
 								<td className="editor-revisions-code-diff__code">
-									<code>{ row.value }</code>
+									<code>{ code }</code>
 								</td>
 							</tr>
 						);
