@@ -11,6 +11,10 @@ export interface GridItemLayout {
 	rowStart?: number | null;
 	columnSpan?: number;
 	rowSpan?: number;
+	/** Whether the spans were chosen by drawing an insertion area. */
+	isFixedSize?: boolean;
+	/** Width of the grid when the insertion area was chosen, in CSS pixels. */
+	gridWidthAtInsertion?: number;
 	[ key: string ]: unknown;
 }
 
@@ -140,6 +144,7 @@ export interface GridVisualizerCellProps {
 	children?: ReactNode;
 	column?: number;
 	row?: number;
+	isInsertable?: boolean;
 }
 
 /**
@@ -148,8 +153,12 @@ export interface GridVisualizerCellProps {
 export interface GridVisualizerCellPosition {
 	column: number;
 	row: number;
+	columnSpan?: number;
+	rowSpan?: number;
 	gridClientId: string;
 	gridInfo: GridInfo;
+	gridElement?: Element;
+	onInsert?: () => void;
 }
 
 /**
@@ -175,4 +184,5 @@ export interface ManualGridVisualizerProps extends AutoGridVisualizerProps {
 	gridClientId: string;
 	gridElement: Element;
 	isDragging: boolean;
+	contentRef: Ref< HTMLDivElement >;
 }

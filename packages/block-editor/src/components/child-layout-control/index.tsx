@@ -324,6 +324,12 @@ function GridControls( {
 		onChange( {
 			columnSpan: undefined,
 			rowSpan: undefined,
+			...( childLayout.isFixedSize === true && {
+				isFixedSize: undefined,
+			} ),
+			...( childLayout.gridWidthAtInsertion !== undefined && {
+				gridWidthAtInsertion: undefined,
+			} ),
 		} );
 	};
 
