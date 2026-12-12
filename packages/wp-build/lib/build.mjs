@@ -1080,12 +1080,14 @@ async function generateRoutesRegistry( routes, replacements ) {
 		.map( ( route ) => {
 			const hasRouteStr = route.hasRoute ? 'true' : 'false';
 			const hasContentStr = route.hasContent ? 'true' : 'false';
+			const hasPreloadStr = route.hasPreload ? 'true' : 'false';
 			return `\tarray(
 		'name'        => '${ route.name }',
 		'path'        => '${ route.path }',
 		'page'        => '${ route.page }',
 		'has_route'   => ${ hasRouteStr },
 		'has_content' => ${ hasContentStr },
+		'has_preload' => ${ hasPreloadStr },
 	)`;
 		} )
 		.join( ',\n' );
@@ -1155,6 +1157,8 @@ async function generatePagesPhp( pageData, replacements ) {
 		return;
 	}
 
+	const prefixUnderscore = replacements[ '{{PREFIX}}' ].replace( /-/g, '_' );
+
 	// Generate files for each page
 	const pageGenerationPromises = pageData.map( async ( page ) => {
 		// Skip pages with no routes
@@ -1163,10 +1167,6 @@ async function generatePagesPhp( pageData, replacements ) {
 		}
 
 		const pageSlugUnderscore = page.slug.replace( /-/g, '_' );
-		const prefixUnderscore = replacements[ '{{PREFIX}}' ].replace(
-			/-/g,
-			'_'
-		);
 
 		// Generate PHP code for init modules
 		const initModulesPhp =
@@ -1230,7 +1230,11 @@ async function generatePagesPhp( pageData, replacements ) {
 	await generatePhpFromTemplate(
 		'pages.php.template',
 		path.join( BUILD_DIR, 'pages.php' ),
-		{ ...replacements, '{{PAGE_INCLUDES}}': pageIncludes }
+		{
+			...replacements,
+			'{{PREFIX}}': prefixUnderscore,
+			'{{PAGE_INCLUDES}}': pageIncludes,
+		}
 	);
 }
 
@@ -1657,6 +1661,14 @@ async function buildRoute( routeName, { noScriptDebug = false } = {} ) {
 	await mkdir( outputDir, { recursive: true } );
 
 	const files = getRouteFiles( routeDir );
+
+	// Copy preload.php if it exists
+	if ( files.hasPreload ) {
+		await copyFile(
+			path.join( routeDir, 'preload.php' ),
+			path.join( outputDir, 'preload.php' )
+		);
+	}
 
 	// Build route.js if it exists
 	if ( files.hasRoute ) {
@@ -2524,6 +2536,7 @@ async function buildAll( baseUrlExpression, { noScriptDebug = false } = {} ) {
 					routeFiles.hasStage ||
 					routeFiles.hasInspector ||
 					routeFiles.hasCanvas,
+				hasPreload: routeFiles.hasPreload,
 			};
 		} );
 	} );

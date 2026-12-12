@@ -391,6 +391,29 @@ Full-page mode takes over the entire admin screen with a custom sidebar:
 add_menu_page( 'Title', 'Menu', 'capability', 'my-admin-page', 'my_plugin_my_admin_page_render_page', 'icon', 20 );
 ```
 
+**Preloading REST API data:**
+
+Routes can declare their own preloaded REST paths via a `preload.php` file in the route directory (see [Route preloading (`preload.php`)](#route-preloading-preloadphp)). For page-wide preloads or third-party extensions adding paths to routes they do not own, both page modes also expose a filter:
+
+- `{prefix}_{page_slug}_preload_paths` (full-page mode)
+- `{prefix}_{page_slug}_wp_admin_preload_paths` (WP-Admin mode)
+
+The filter receives `( $preload_paths, $matched_route, $route_params )`, where `$matched_route` is the registered route array matched against `$_GET['p']` (or `null` when unmatched) and `$route_params` is an associative array of raw URL-decoded path parameters (with trailing splat `$` exposed under `'*'`). Because `$route_params` values come directly from the request URL, validate or encode them (for example with `rawurlencode()`, `sanitize_key()`, or `absint()`) before interpolating them into REST paths.
+
+```php
+add_filter(
+	'my_plugin_my_admin_page_wp_admin_preload_paths',
+	function ( $preload_paths, $matched_route, $route_params ) {
+		if ( $matched_route && '/items/$id' === $matched_route['path'] ) {
+			$preload_paths[] = '/my-plugin/v1/items/' . rawurlencode( $route_params['id'] );
+		}
+		return $preload_paths;
+	},
+	10,
+	3
+);
+```
+
 **Init Modules:**
 Init modules are JavaScript packages that execute during page initialization, after menu items and routes are registered and before the app renders. They're ideal for:
 
@@ -513,6 +536,7 @@ routes/
     inspector.tsx   # Optional sidebar component
     canvas.tsx      # Optional custom canvas component
     route.tsx       # Optional lifecycle hooks (beforeLoad, loader, canvas, title)
+    preload.php     # Optional server-side REST preload paths
 ```
 
 ### Route Configuration
@@ -611,6 +635,50 @@ export const route = {
 		// Return the page title
 		return __( 'Settings', 'my-plugin' );
 	},
+};
+```
+
+### Route preloading (`preload.php`)
+
+To preload REST API responses on the server for a specific route, add a `preload.php` file to the route directory. It is copied to `build/routes/{route-name}/preload.php` and evaluated when the incoming `$_GET['p']` path matches the route.
+
+Return an array of REST paths (each a string for `GET` or a `[ path, method ]` tuple) for static routes:
+
+```php
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+return array(
+	'/wp/v2/entity-fields?kind=postType&name=attachment',
+	array( '/wp/v2/settings', 'OPTIONS' ),
+);
+```
+
+For routes with dynamic parameters, return a callable receiving `$params` (the raw URL-decoded path parameters, with trailing splat `$` under `'*'`). Validate or encode parameter values before interpolating them into REST paths:
+
+```php
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+return static function ( $params ) {
+	$post_type = isset( $params['type'] ) ? sanitize_key( $params['type'] ) : '';
+	if ( '' === $post_type || ! post_type_exists( $post_type ) ) {
+		return array();
+	}
+
+	return array(
+		add_query_arg(
+			array(
+				'kind' => 'postType',
+				'name' => $post_type,
+			),
+			'/wp/v2/entity-fields'
+		),
+	);
 };
 ```
 
