@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { useMediaQuery, useViewportMatch } from '@wordpress/compose';
@@ -25,10 +26,12 @@ function Header( {
 	customSaveButton,
 	forceIsDirty,
 	setEntitiesSavedStatesCallback,
+	onActionPerformed,
 }: {
 	customSaveButton?: ReactNode;
 	forceIsDirty?: boolean;
 	setEntitiesSavedStatesCallback?: PostPublishButtonProps[ 'setEntitiesSavedStatesCallback' ];
+	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
 } ) {
 	const isWideViewport = useViewportMatch( 'large' );
 	const isLargeViewport = useViewportMatch( 'medium' );
@@ -43,6 +46,7 @@ function Header( {
 		hasBlockSelection,
 		hasSectionRootClientId,
 		isStylesCanvasActive,
+		isIsolatingSection,
 	} = useSelect( ( select ) => {
 		const { get: getPreference } = select( preferencesStore );
 		const {
@@ -54,9 +58,11 @@ function Header( {
 		const { getStylesPath, getShowStylebook } = unlock(
 			select( editorStore )
 		);
-		const { getBlockSelectionStart, getSectionRootClientId } = unlock(
-			select( blockEditorStore )
-		);
+		const {
+			getBlockSelectionStart,
+			getSectionRootClientId,
+			getIsolatedSection,
+		} = unlock( select( blockEditorStore ) );
 
 		return {
 			postId: getCurrentPostId(),
@@ -70,6 +76,7 @@ function Header( {
 			isStylesCanvasActive:
 				!! getStylesPath()?.startsWith( '/revisions' ) ||
 				getShowStylebook(),
+			isIsolatingSection: !! getIsolatedSection(),
 		};
 	}, [] );
 
@@ -110,7 +117,7 @@ function Header( {
 							postType={ postType }
 							postId={ postId as number | null }
 						/>
-						<DocumentBar />
+						<DocumentBar onActionPerformed={ onActionPerformed } />
 					</>
 				) : undefined
 			}
@@ -133,26 +140,41 @@ function Header( {
 						<PostSavedState forceIsDirty={ forceIsDirty } />
 					) }
 
-					<PostViewLink />
+					{ /*
+					 * Viewing, previewing and zooming out act on the page as a
+					 * whole, so they fade out while a global element is edited
+					 * in place. They stay mounted and keep their space, so
+					 * nothing else in the header moves. Save stays: it is the
+					 * one place where changes are saved, the element's together
+					 * with the page's.
+					 */ }
+					<div
+						className={ clsx( 'editor-header__document-actions', {
+							'is-stepped-aside': isIsolatingSection,
+						} ) }
+					>
+						<PostViewLink />
 
-					<PreviewDropdown
-						forceIsAutosaveable={ forceIsDirty }
-						disabled={ isStylesCanvasActive }
-					/>
+						<PreviewDropdown
+							forceIsAutosaveable={ forceIsDirty }
+							disabled={ isStylesCanvasActive }
+						/>
 
-					<PostPreviewButton
-						className="editor-header__post-preview-button"
-						forceIsAutosaveable={ forceIsDirty }
-					/>
+						<PostPreviewButton
+							className="editor-header__post-preview-button"
+							forceIsAutosaveable={ forceIsDirty }
+						/>
 
-					{ isWideViewport && canBeZoomedOut && (
-						<ZoomOutToggle disabled={ isStylesCanvasActive } />
-					) }
+						{ isWideViewport && canBeZoomedOut && (
+							<ZoomOutToggle disabled={ isStylesCanvasActive } />
+						) }
+					</div>
 
-					{ ( isWideViewport || ! showIconLabels ) && (
-						<PinnedItems.Slot scope="core" />
-					) }
-
+					{ /*
+					 * Save sits before the sidebar toggles rather than after
+					 * them, so the toggles and the options menu keep their
+					 * place whatever else in the header comes or goes.
+					 */ }
 					{ ! customSaveButton && (
 						<PostPublishButtonOrToggle
 							forceIsDirty={ forceIsDirty }
@@ -162,6 +184,11 @@ function Header( {
 						/>
 					) }
 					{ customSaveButton }
+
+					{ ( isWideViewport || ! showIconLabels ) && (
+						<PinnedItems.Slot scope="core" />
+					) }
+
 					<MoreMenu />
 				</>
 			}
