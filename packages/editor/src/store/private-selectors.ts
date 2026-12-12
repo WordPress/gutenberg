@@ -756,6 +756,21 @@ export function getEditorIntent( state: EditorState ) {
 }
 
 /**
+ * Whether Undo would withdraw a pending suggestion that the core-data history
+ * does not know about. Only true while suggesting.
+ *
+ * @param state Global application state.
+ *
+ * @return Whether a suggestion is available to undo.
+ */
+export function hasSuggestionUndo( state: EditorState ): boolean {
+	return (
+		getEditorIntent( state ) === EDITOR_INTENT_SUGGEST &&
+		!! state.hasSuggestionUndo
+	);
+}
+
+/**
  * Why the code editor cannot be opened right now, or `null` when it can.
  *
  * The code editor edits raw `post_content`: there is nowhere in that textarea
