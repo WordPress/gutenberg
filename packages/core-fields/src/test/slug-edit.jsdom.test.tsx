@@ -45,6 +45,13 @@ describe( 'SlugEdit', () => {
 		).toBeInTheDocument();
 	} );
 
+	it( 'links to the post URL', () => {
+		render( <EditedSlug initial={ post } /> );
+		expect(
+			screen.getByRole( 'link', { name: /example\.com\/テスト\// } )
+		).toHaveAttribute( 'href', 'https://example.com/?p=1' );
+	} );
+
 	it( 'cleans the slug the user changed when the field loses focus', () => {
 		render( <EditedSlug initial={ post } /> );
 		const input = screen.getByRole( 'textbox' );

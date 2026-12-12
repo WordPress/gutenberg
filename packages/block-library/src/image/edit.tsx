@@ -11,6 +11,8 @@ import {
 	__experimentalUseBorderProps as useBorderProps,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 	useBlockEditingMode,
+	useSettings,
+	useStyleOverride,
 } from '@wordpress/block-editor';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -19,8 +21,16 @@ import { store as noticesStore } from '@wordpress/notices';
 import { useResizeObserver } from '@wordpress/compose';
 import { getProtocol, prependHTTPS } from '@wordpress/url';
 import { store as uploadStore } from '@wordpress/upload-media';
+import {
+	getViewportMediaQueries,
+	type GlobalStylesSettings,
+} from '@wordpress/global-styles-engine';
 import type { ReactNode } from 'react';
 import { useUploadMediaFromBlobURL } from '../utils/hooks';
+import {
+	getImageCaptionPositionStyles,
+	getImageCaptionViewportCSS,
+} from './caption-position';
 import Image from './image';
 import { getDefaultLinkDestination, isValidFileType } from './utils';
 import { useMaxWidthObserver } from './use-max-width-observer';
@@ -31,7 +41,12 @@ import {
 	ALLOWED_MEDIA_TYPES,
 	DEFAULT_MEDIA_SIZE_SLUG,
 } from './constants';
-import type { ImageAttributes, ImageEditProps, ImageMedia } from './types';
+import type {
+	ImageAttributes,
+	ImageComponentProps,
+	ImageEditProps,
+	ImageMedia,
+} from './types';
 
 export const pickRelevantMediaFiles = (
 	image: ImageMedia,
@@ -104,6 +119,8 @@ export function ImageEdit( {
 	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
 		attributes.blob
 	);
+	const [ resizeSize, setResizeSize ] =
+		useState< ImageComponentProps[ 'resizeSize' ] >( null );
 
 	const containerRef = useRef< HTMLElement >( null );
 	// Only observe the max width from the parent container when the parent layout is not flex nor grid.
@@ -346,20 +363,49 @@ export function ImageEdit( {
 
 	const borderProps = useBorderProps( attributes );
 	const shadowProps = getShadowClassesAndStyles( attributes );
+	const [ viewportSettings ] = useSettings( 'viewport' ) as [
+		GlobalStylesSettings[ 'viewport' ],
+	];
+	const hasCustomBorder =
+		!! borderProps.className || Object.keys( borderProps.style ).length > 0;
+	const isCaptionForcedOutside =
+		hasCustomBorder ||
+		( typeof attributes.className === 'string' &&
+			attributes.className
+				.split( /\s+/ )
+				.includes( 'is-style-rounded' ) );
+	// Gallery items and wide or full alignments get their width from the layout.
+	const canSizeCaption =
+		! isCaptionForcedOutside &&
+		context.imageCrop === undefined &&
+		align !== 'wide' &&
+		align !== 'full';
+	const captionAttributes = resizeSize
+		? { ...attributes, ...resizeSize }
+		: attributes;
+	useStyleOverride( {
+		css: getImageCaptionViewportCSS(
+			`figure[data-block="${ clientId }"]`,
+			captionAttributes,
+			getViewportMediaQueries( viewportSettings ),
+			canSizeCaption
+		),
+	} );
 
 	const classes = clsx( className, {
 		'is-transient': !! temporaryURL || isSideloading,
 		'is-resized': !! width || !! height,
 		[ `size-${ sizeSlug }` ]: sizeSlug,
-		'has-custom-border':
-			!! borderProps.className ||
-			( borderProps.style &&
-				Object.keys( borderProps.style ).length > 0 ),
+		'has-custom-border': hasCustomBorder,
 	} );
 
 	const blockProps = useBlockProps( {
 		ref: containerRef,
 		className: classes,
+		style: getImageCaptionPositionStyles(
+			captionAttributes,
+			canSizeCaption
+		),
 	} );
 
 	// Much of this description is duplicated from MediaPlaceholder.
@@ -448,6 +494,7 @@ export function ImageEdit( {
 				<Image
 					temporaryURL={ temporaryURL }
 					isSideloading={ isSideloading }
+					isCaptionForcedOutside={ isCaptionForcedOutside }
 					attributes={ attributes }
 					setAttributes={ setAttributes }
 					isSingleSelected={ isSingleSelected }
@@ -462,6 +509,8 @@ export function ImageEdit( {
 					blockEditingMode={ blockEditingMode }
 					parentLayoutType={ layoutType }
 					maxContentWidth={ maxContentWidth }
+					resizeSize={ resizeSize }
+					setResizeSize={ setResizeSize }
 				/>
 				<MediaPlaceholder
 					icon={ <BlockIcon icon={ icon } /> }
