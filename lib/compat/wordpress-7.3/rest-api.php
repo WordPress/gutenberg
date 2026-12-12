@@ -70,3 +70,19 @@ function gutenberg_register_excerpt_length_collection_param() {
 	}
 }
 add_action( 'rest_api_init', 'gutenberg_register_excerpt_length_collection_param', 5 );
+
+/**
+ * Registers the Navigation fallback REST API route.
+ *
+ * Runs before Core's `create_initial_rest_routes()` (priority 99), so the
+ * 7.3 controller's handler is registered first and serves the route.
+ *
+ * @see Gutenberg_REST_Navigation_Fallback_Controller_7_3
+ *
+ * @return void
+ */
+function gutenberg_register_navigation_fallback_controller_endpoints_7_3() {
+	$navigation_fallback_controller = new Gutenberg_REST_Navigation_Fallback_Controller_7_3();
+	$navigation_fallback_controller->register_routes();
+}
+add_action( 'rest_api_init', 'gutenberg_register_navigation_fallback_controller_endpoints_7_3' );
