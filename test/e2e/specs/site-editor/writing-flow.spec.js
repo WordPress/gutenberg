@@ -68,7 +68,7 @@ test.describe( 'Site editor writing flow', () => {
 		await expect( inspectorBlockTab ).toBeFocused();
 	} );
 
-	test( 'enter selects the next block', async ( {
+	test( 'Enter moves from Title into empty Post Content without focusing its wrapper', async ( {
 		admin,
 		editor,
 		page,
@@ -105,22 +105,58 @@ test.describe( 'Site editor writing flow', () => {
 		await expect( firstBlock ).toBeFocused();
 
 		await page.keyboard.press( 'Enter' );
-		const secondBlock = editor.canvas.locator(
-			'role=document[name="Block: Content"i]'
-		);
-		await expect( secondBlock ).toBeFocused();
-
-		await page.keyboard.press( 'Enter' );
-		const thirdBlock = editor.canvas.getByRole( 'document', {
+		const postContent = editor.canvas.getByRole( 'document', {
+			name: 'Block: Content',
+		} );
+		const emptyBlock = postContent.getByRole( 'document', {
 			name: 'Empty block',
 		} );
-		await expect( thirdBlock ).toBeFocused();
+		await expect( emptyBlock ).toBeFocused();
 
-		// Typing proves the ghost materialised into a real stored block.
+		// Typing edits the page content directly.
 		await page.keyboard.type( 'a' );
 		await expect(
-			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )
+			postContent.getByRole( 'document', { name: 'Block: Paragraph' } )
 		).toHaveText( 'a' );
+	} );
+
+	test( 'Enter moves from Title to the first block inside Post Content', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const { id } = await requestUtils.createPage( {
+			status: 'draft',
+			title: 'test',
+			content:
+				'<!-- wp:paragraph --><p>Page content</p><!-- /wp:paragraph -->',
+		} );
+		await admin.visitSiteEditor( {
+			postId: id,
+			postType: 'page',
+			canvas: 'edit',
+		} );
+		await expect(
+			editor.canvas.getByRole( 'textbox', { name: 'Add title' } )
+		).toBeVisible();
+		await page.evaluate( () => {
+			window.wp.data
+				.dispatch( 'core/editor' )
+				.setRenderingMode( 'template-locked' );
+		} );
+		const title = editor.canvas.getByRole( 'document', {
+			name: 'Block: Title',
+		} );
+		await editor.selectBlocks( title );
+		await expect( title ).toBeFocused();
+
+		await page.keyboard.press( 'Enter' );
+		const paragraph = editor.canvas
+			.getByRole( 'document', { name: 'Block: Content' } )
+			.getByRole( 'document', { name: 'Block: Paragraph' } );
+		await expect( paragraph ).toBeFocused();
+		await expect( paragraph ).toHaveText( 'Page content' );
 	} );
 
 	test( 'enter in a nested editable inserts a block after', async ( {

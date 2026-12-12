@@ -5,18 +5,24 @@ import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import usePostContentBlockTypes from './use-post-content-block-types';
 
+type BlockEditingModeArgs = [
+	mode: 'contentOnly' | 'disabled',
+	options?: { inherited?: boolean },
+];
+
 /**
  * Component that when rendered, makes it so that the site editor allows only
  * page content to be edited.
  */
 export default function DisableNonPageContentBlocks() {
 	const postContentBlockTypes = usePostContentBlockTypes();
-	const { contentOnlyIds, templateParts } = useSelect(
+	const { contentOnlyIds, postContentIds, templateParts } = useSelect(
 		( select ) => {
 			const { getPostBlocksByName } = unlock( select( editorStore ) );
 			const { getBlocksByName } = select( blockEditorStore );
 			return {
 				contentOnlyIds: getPostBlocksByName( postContentBlockTypes ),
+				postContentIds: getBlocksByName( 'core/post-content' ),
 				templateParts: getBlocksByName( 'core/template-part' ),
 			};
 		},
@@ -87,12 +93,9 @@ export default function DisableNonPageContentBlocks() {
 	// The modes currently applied by this component, so that a change to the
 	// block tree only dispatches for the blocks that actually changed. The
 	// selectors return a new array whenever the tree changes, even when the
-	// client IDs are identical, and an unset/set cycle would briefly expose a
-	// `disabled` post content block. That flips `inert` on its wrapper, which
-	// blurs whatever is focused inside it.
-	const appliedModesRef = useRef(
-		new Map< string, 'contentOnly' | 'disabled' >()
-	);
+	// client IDs are identical, and an unset/set cycle could briefly make Post
+	// Content inherit `disabled`. That makes its wrapper inert and blurs focus.
+	const appliedModesRef = useRef( new Map< string, BlockEditingModeArgs >() );
 
 	useEffect( () => {
 		const {
@@ -101,13 +104,19 @@ export default function DisableNonPageContentBlocks() {
 			__unstableMarkNextChangeAsNotPersistent,
 		} = registry.dispatch( blockEditorStore );
 
-		const nextModes = new Map< string, 'contentOnly' | 'disabled' >();
+		const nextModes = new Map< string, BlockEditingModeArgs >();
+		const postContentIdSet = new Set( postContentIds );
 		for ( const clientId of contentOnlyIds ) {
-			nextModes.set( clientId, 'contentOnly' );
+			nextModes.set(
+				clientId,
+				postContentIdSet.has( clientId )
+					? [ 'disabled', { inherited: false } ]
+					: [ 'contentOnly' ]
+			);
 		}
 		for ( const clientId of templatePartChildren ) {
 			if ( ! nextModes.has( clientId ) ) {
-				nextModes.set( clientId, 'disabled' );
+				nextModes.set( clientId, [ 'disabled' ] );
 			}
 		}
 
@@ -121,14 +130,18 @@ export default function DisableNonPageContentBlocks() {
 					unsetBlockEditingMode( clientId );
 				}
 			}
-			for ( const [ clientId, mode ] of nextModes ) {
-				if ( previousModes.get( clientId ) !== mode ) {
+			for ( const [ clientId, args ] of nextModes ) {
+				const previous = previousModes.get( clientId );
+				if (
+					previous?.[ 0 ] !== args[ 0 ] ||
+					previous?.[ 1 ]?.inherited !== args[ 1 ]?.inherited
+				) {
 					__unstableMarkNextChangeAsNotPersistent();
-					setBlockEditingMode( clientId, mode );
+					setBlockEditingMode( clientId, ...args );
 				}
 			}
 		} );
-	}, [ contentOnlyIds, templatePartChildren, registry ] );
+	}, [ contentOnlyIds, postContentIds, templatePartChildren, registry ] );
 
 	// Unset on unmount only. Dependency changes are reconciled above.
 	useEffect( () => {

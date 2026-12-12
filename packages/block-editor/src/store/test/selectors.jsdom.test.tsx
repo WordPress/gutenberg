@@ -2906,6 +2906,39 @@ describe( 'selectors', () => {
 	} );
 
 	describe( 'canInsertBlockType', () => {
+		it( 'allows inserting, moving and removing children of a non-inheriting disabled block', () => {
+			const state = partial< State >( {
+				blocks: {
+					byClientId: new Map( [
+						[ 'parent', { name: 'core/test-block-a' } ],
+						[ 'child', { name: 'core/test-block-b' } ],
+					] ),
+					attributes: new Map( [
+						[ 'parent', {} ],
+						[ 'child', {} ],
+					] ),
+					parents: new Map( [
+						[ 'parent', '' ],
+						[ 'child', 'parent' ],
+					] ),
+					order: new Map( [
+						[ '', [ 'parent' ] ],
+						[ 'parent', [ 'child' ] ],
+					] ),
+					blockEditingModes: new Map( [
+						[ 'parent', { mode: 'disabled', inherited: false } ],
+					] ),
+				},
+				blockListSettings: new Map( [ [ 'parent', {} ] ] ),
+				settings: {},
+				derivedBlockEditingModes: new Map(),
+			} );
+			expect(
+				canInsertBlockType( state, 'core/test-block-b', 'parent' )
+			).toBe( true );
+			expect( canMoveBlock( state, 'child' ) ).toBe( true );
+			expect( canRemoveBlock( state, 'child' ) ).toBe( true );
+		} );
 		it( 'should deny blocks that are not registered', () => {
 			const state = partial< State >( {
 				blocks: {
@@ -2987,7 +3020,7 @@ describe( 'selectors', () => {
 					order: new Map(),
 					blockEditingModes: new Map(
 						Object.entries( {
-							'': 'disabled',
+							'': { mode: 'disabled', inherited: true },
 						} )
 					),
 				},
@@ -3178,7 +3211,7 @@ describe( 'selectors', () => {
 					order: new Map(),
 					blockEditingModes: new Map(
 						Object.entries( {
-							block1: 'disabled',
+							block1: { mode: 'disabled', inherited: true },
 						} )
 					),
 				},
@@ -5602,7 +5635,10 @@ describe( 'getBlockEditingMode', () => {
 			...baseState,
 			blocks: {
 				blockEditingModes: new Map( [
-					[ 'b3247f75-fd94-4fef-97f9-5bfd162cc416', 'disabled' ],
+					[
+						'b3247f75-fd94-4fef-97f9-5bfd162cc416',
+						{ mode: 'disabled', inherited: true },
+					],
 				] ),
 			},
 		} );
@@ -5616,7 +5652,10 @@ describe( 'getBlockEditingMode', () => {
 			...baseState,
 			blocks: {
 				blockEditingModes: new Map( [
-					[ 'b3247f75-fd94-4fef-97f9-5bfd162cc416', 'contentOnly' ],
+					[
+						'b3247f75-fd94-4fef-97f9-5bfd162cc416',
+						{ mode: 'contentOnly', inherited: true },
+					],
 				] ),
 			},
 		} );
@@ -5633,7 +5672,7 @@ describe( 'getBlockEditingMode', () => {
 					blockEditingModes: new Map( [
 						[
 							'b3247f75-fd94-4fef-97f9-5bfd162cc416',
-							'contentOnly',
+							{ mode: 'contentOnly', inherited: true },
 						],
 					] ),
 				},
@@ -5656,7 +5695,7 @@ describe( 'getBlockEditingMode', () => {
 					blockEditingModes: new Map( [
 						[
 							'b3247f75-fd94-4fef-97f9-5bfd162cc416',
-							'contentOnly',
+							{ mode: 'contentOnly', inherited: true },
 						],
 					] ),
 				},
@@ -5677,7 +5716,10 @@ describe( 'getBlockEditingMode', () => {
 				...baseState,
 				blocks: {
 					blockEditingModes: new Map( [
-						[ 'b3247f75-fd94-4fef-97f9-5bfd162cc416', 'default' ],
+						[
+							'b3247f75-fd94-4fef-97f9-5bfd162cc416',
+							{ mode: 'default', inherited: true },
+						],
 					] ),
 				},
 				derivedBlockEditingModes: new Map( [

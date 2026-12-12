@@ -74,6 +74,7 @@ const {
 	replaceInnerBlocks,
 	resetBlocks,
 	selectBlock,
+	selectPreviousBlock,
 	showInsertionPoint,
 	startMultiSelect,
 	startTyping,
@@ -103,6 +104,46 @@ describe( 'actions', () => {
 		save: () => 'Saved',
 		category: 'text',
 		title: 'block title',
+	} );
+
+	describe( 'selectPreviousBlock', () => {
+		it( 'selects the next sibling instead of a disabled parent', () => {
+			const select = {
+				getPreviousBlockClientId: () => null,
+				getBlockRootClientId: () => 'parent',
+				getBlockEditingMode: ( id: string ) =>
+					id === 'parent' ? 'disabled' : 'default',
+				getNextBlockClientId: () => 'next',
+			};
+			const dispatch = {
+				selectBlock: vi.fn(),
+				clearSelectedBlock: vi.fn(),
+			};
+			selectPreviousBlock(
+				'child',
+				true
+			)( thunkArgs( { select, dispatch } ) );
+			expect( dispatch.selectBlock ).toHaveBeenCalledWith( 'next', 0 );
+		} );
+
+		it( 'clears selection when a disabled parent has no selectable sibling', () => {
+			const select = {
+				getPreviousBlockClientId: () => null,
+				getBlockRootClientId: () => 'parent',
+				getBlockEditingMode: () => 'disabled',
+				getNextBlockClientId: () => null,
+			};
+			const dispatch = {
+				selectBlock: vi.fn(),
+				clearSelectedBlock: vi.fn(),
+			};
+			selectPreviousBlock(
+				'child',
+				true
+			)( thunkArgs( { select, dispatch } ) );
+			expect( dispatch.selectBlock ).not.toHaveBeenCalled();
+			expect( dispatch.clearSelectedBlock ).toHaveBeenCalled();
+		} );
 	} );
 
 	describe( 'resetBlocks', () => {
@@ -1902,6 +1943,16 @@ describe( 'actions', () => {
 	} );
 
 	describe( 'setBlockEditingMode', () => {
+		it( 'passes the disabled mode inheritance option to the store', () => {
+			expect(
+				setBlockEditingMode( 'block', 'disabled', { inherited: false } )
+			).toEqual( {
+				type: 'SET_BLOCK_EDITING_MODE',
+				clientId: 'block',
+				mode: 'disabled',
+				options: { inherited: false },
+			} );
+		} );
 		it( 'should return the SET_BLOCK_EDITING_MODE action', () => {
 			expect(
 				setBlockEditingMode(

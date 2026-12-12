@@ -48,7 +48,12 @@ import {
 	selectedBlockStyleState,
 	styleStateViewport,
 } from '../reducer';
-import { getBlockOrder, getBlocks } from '../selectors';
+import { getBlockOrder, getBlocks, getBlockEditingMode } from '../selectors';
+import {
+	getInheritedBlockEditingMode,
+	getListViewClientIdsTree,
+	isBlockSubtreeDisabled,
+} from '../private-selectors';
 import { unlock } from '../../lock-unlock';
 import { sectionRootClientIdKey, isIsolatedEditorKey } from '.././private-keys';
 import type {
@@ -4782,6 +4787,46 @@ describe( 'state', () => {
 	} );
 
 	describe( 'blockEditingModes', () => {
+		it( 'ignores the inheritance option for modes other than disabled', () => {
+			const state = blocks( undefined, partial< Action >( {} ) );
+			const updated = blocks( state, {
+				type: 'SET_BLOCK_EDITING_MODE',
+				clientId: 'block',
+				mode: 'contentOnly',
+				options: { inherited: false },
+			} );
+			expect( updated.blockEditingModes.get( 'block' ) ).toEqual( {
+				mode: 'contentOnly',
+				inherited: true,
+			} );
+		} );
+
+		it( 'preserves a non-inherited disabled mode when blocks are reset', () => {
+			const block = partial< Block >( {
+				name: 'core/group',
+				clientId: 'block',
+				attributes: {},
+				innerBlocks: [],
+			} );
+			let state = blocks( undefined, {
+				type: 'RESET_BLOCKS',
+				blocks: [ block ],
+			} );
+			state = blocks( state, {
+				type: 'SET_BLOCK_EDITING_MODE',
+				clientId: 'block',
+				mode: 'disabled',
+				options: { inherited: false },
+			} );
+			state = blocks( state, {
+				type: 'RESET_BLOCKS',
+				blocks: [ block ],
+			} );
+			expect( state.blockEditingModes.get( 'block' ) ).toEqual( {
+				mode: 'disabled',
+				inherited: false,
+			} );
+		} );
 		it( 'should return an empty map by default', () => {
 			const state = blocks( undefined, partial< Action >( {} ) );
 			expect( state.blockEditingModes ).toEqual( new Map() );
@@ -4796,7 +4841,10 @@ describe( 'state', () => {
 			} );
 			expect( newState.blockEditingModes ).toEqual(
 				new Map( [
-					[ '14501cc2-90a6-4f52-aa36-ab6e896135d1', 'default' ],
+					[
+						'14501cc2-90a6-4f52-aa36-ab6e896135d1',
+						{ mode: 'default', inherited: true },
+					],
 				] )
 			);
 		} );
@@ -4919,9 +4967,12 @@ describe( 'state', () => {
 			// editing modes for removed blocks are cleared.
 			expect( state.blockEditingModes ).toEqual(
 				new Map( [
-					[ '', 'disabled' ],
-					[ 'template-part-1', 'contentOnly' ],
-					[ 'paragraph-1', 'disabled' ],
+					[ '', { mode: 'disabled', inherited: true } ],
+					[
+						'template-part-1',
+						{ mode: 'contentOnly', inherited: true },
+					],
+					[ 'paragraph-1', { mode: 'disabled', inherited: true } ],
 				] )
 			);
 		} );
@@ -5215,6 +5266,128 @@ describe( 'state', () => {
 			it( 'returns no block editing modes when zoomed out is not active and there are no synced patterns', () => {
 				expect( initialState.derivedBlockEditingModes ).toEqual(
 					new Map()
+				);
+			} );
+
+			it( 'inherits disabled mode by default and leaves the inner list disabled', () => {
+				const state = testReducer( initialState, {
+					type: 'SET_BLOCK_EDITING_MODE',
+					clientId: 'group-1',
+					mode: 'disabled',
+				} );
+				expect( getBlockEditingMode( state, 'paragraph-2' ) ).toBe(
+					'disabled'
+				);
+				expect( getInheritedBlockEditingMode( state, 'group-1' ) ).toBe(
+					'disabled'
+				);
+				expect( isBlockSubtreeDisabled( state, 'group-1' ) ).toBe(
+					true
+				);
+			} );
+
+			it( 'disables only the wrapper under a disabled root and exposes its children in List View', () => {
+				const state = dispatchActions(
+					[
+						{
+							type: 'SET_BLOCK_EDITING_MODE',
+							clientId: '',
+							mode: 'disabled',
+						},
+						{
+							type: 'SET_BLOCK_EDITING_MODE',
+							clientId: 'group-1',
+							mode: 'disabled',
+							options: { inherited: false },
+						},
+					],
+					testReducer,
+					initialState
+				);
+				expect( getBlockEditingMode( state, 'group-1' ) ).toBe(
+					'disabled'
+				);
+				expect( getBlockEditingMode( state, 'paragraph-1' ) ).toBe(
+					'default'
+				);
+				expect( getBlockEditingMode( state, 'paragraph-2' ) ).toBe(
+					'default'
+				);
+				expect( getInheritedBlockEditingMode( state, 'group-1' ) ).toBe(
+					'default'
+				);
+				expect( isBlockSubtreeDisabled( state, 'group-1' ) ).toBe(
+					false
+				);
+				expect( getListViewClientIdsTree( state ) ).toEqual( [
+					{ clientId: 'paragraph-1', innerBlocks: [] },
+					{
+						clientId: 'group-2',
+						innerBlocks: [
+							{ clientId: 'paragraph-2', innerBlocks: [] },
+						],
+					},
+				] );
+			} );
+
+			it( 'updates child modes when inheritance is changed or cleared', () => {
+				let state = dispatchActions(
+					[
+						{
+							type: 'SET_BLOCK_EDITING_MODE',
+							clientId: '',
+							mode: 'disabled',
+						},
+						{
+							type: 'SET_BLOCK_EDITING_MODE',
+							clientId: 'group-1',
+							mode: 'disabled',
+							options: { inherited: false },
+						},
+					],
+					testReducer,
+					initialState
+				);
+				state = testReducer( state, {
+					type: 'SET_BLOCK_EDITING_MODE',
+					clientId: 'group-1',
+					mode: 'disabled',
+				} );
+				expect( getBlockEditingMode( state, 'paragraph-1' ) ).toBe(
+					'disabled'
+				);
+				state = testReducer( state, {
+					type: 'SET_BLOCK_EDITING_MODE',
+					clientId: 'group-1',
+					mode: 'disabled',
+					options: { inherited: false },
+				} );
+				expect( getBlockEditingMode( state, 'paragraph-1' ) ).toBe(
+					'default'
+				);
+				state = testReducer( state, {
+					type: 'UNSET_BLOCK_EDITING_MODE',
+					clientId: 'group-1',
+				} );
+				expect( getBlockEditingMode( state, 'paragraph-1' ) ).toBe(
+					'disabled'
+				);
+			} );
+
+			it( 'keeps an empty non-inheriting disabled block interactive for its appender', () => {
+				let state = testReducer( initialState, {
+					type: 'REPLACE_INNER_BLOCKS',
+					rootClientId: 'group-1',
+					blocks: [],
+				} );
+				state = testReducer( state, {
+					type: 'SET_BLOCK_EDITING_MODE',
+					clientId: 'group-1',
+					mode: 'disabled',
+					options: { inherited: false },
+				} );
+				expect( isBlockSubtreeDisabled( state, 'group-1' ) ).toBe(
+					false
 				);
 			} );
 		} );
