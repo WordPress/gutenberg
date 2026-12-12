@@ -491,6 +491,156 @@ test.describe( 'Draggable block (@firefox, @webkit)', () => {
 		}
 	} );
 
+	test( 'can drag and drop a link inside a Submenu', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: { overlayMenu: 'never' },
+			innerBlocks: [
+				{
+					name: 'core/navigation-submenu',
+					attributes: { label: 'Sub', url: '#sub' },
+					innerBlocks: [
+						{
+							name: 'core/navigation-link',
+							attributes: { label: 'Alpha', url: '#alpha' },
+						},
+						{
+							name: 'core/navigation-link',
+							attributes: { label: 'Beta', url: '#beta' },
+						},
+					],
+				},
+			],
+		} );
+		// The Submenu stays closed until a link in it is selected.
+		const [ alpha, beta ] = [ 0, 1 ].map( ( index ) =>
+			editor.canvas
+				.getByRole( 'document', {
+					name: 'Block: Navigation Link',
+					exact: true,
+					includeHidden: true,
+				} )
+				.nth( index )
+		);
+		await editor.selectBlocks( alpha );
+		await expect( alpha ).toContainText( 'Alpha' );
+		await expect( beta ).toBeVisible();
+		await editor.showBlockToolbar();
+
+		const dragHandle = page
+			.getByRole( 'toolbar', { name: 'Block tools', exact: true } )
+			.getByRole( 'button', { name: 'Drag', exact: true } );
+		await dragHandle.hover();
+		await page.mouse.down();
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
+
+		// Hover the bottom middle of Beta, away from the side edges that
+		// would group the links into a Row.
+		const betaBox = await beta.boundingBox();
+		await dragTo(
+			page,
+			betaBox.x + betaBox.width / 2,
+			betaBox.y + betaBox.height - 1
+		);
+
+		await expect( page.locator( 'body' ) ).not.toContainClass(
+			'block-draggable-invalid-drag-token'
+		);
+		const indicator = page.locator(
+			'data-testid=block-list-insertion-point-indicator'
+		);
+		await expect( indicator ).toBeVisible();
+		await expect
+			.poll( () =>
+				indicator.boundingBox().then( ( box ) => box?.y ?? -Infinity )
+			)
+			.toBeGreaterThan( betaBox.y + betaBox.height / 2 );
+
+		await page.mouse.up();
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/navigation',
+				innerBlocks: [
+					{
+						name: 'core/navigation-submenu',
+						innerBlocks: [
+							{ attributes: { label: 'Beta' } },
+							{ attributes: { label: 'Alpha' } },
+						],
+					},
+				],
+			},
+		] );
+	} );
+
+	test( 'shows no drop indicator outside a block’s ancestor', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Top' },
+		} );
+		// The toolbar covers the block above the selected one.
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Middle' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/query',
+			innerBlocks: [
+				{ name: 'core/post-template' },
+				{ name: 'core/query-pagination' },
+			],
+		} );
+		await editor.selectBlocks(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Pagination',
+				exact: true,
+			} )
+		);
+		await editor.showBlockToolbar();
+
+		const dragHandle = page
+			.getByRole( 'toolbar', { name: 'Block tools', exact: true } )
+			.getByRole( 'button', { name: 'Drag', exact: true } );
+		await dragHandle.hover();
+		await page.mouse.down();
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
+
+		// Pagination needs a Query ancestor, so it can't go to the top level.
+		const topBox = await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph', exact: true } )
+			.first()
+			.boundingBox();
+		await dragTo( page, topBox.x + 20, topBox.y + 1 );
+
+		await expect( page.locator( 'body' ) ).toContainClass(
+			'block-draggable-invalid-drag-token'
+		);
+		await expect(
+			page.locator( 'data-testid=block-list-insertion-point-indicator' )
+		).toBeHidden();
+
+		await page.mouse.up();
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph' },
+			{ name: 'core/paragraph' },
+			{
+				name: 'core/query',
+				innerBlocks: [
+					{ name: 'core/post-template' },
+					{ name: 'core/query-pagination' },
+				],
+			},
+		] );
+	} );
+
 	test( 'renders the drag chip inside the wp compat overlay slot', async ( {
 		editor,
 		page,
