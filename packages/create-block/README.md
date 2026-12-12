@@ -6,7 +6,7 @@ _It is largely inspired by [create-react-app](https://create-react-app.dev/docs/
 
 > **Blocks are the fundamental elements of modern WordPress sites**. Introduced in [WordPress 5.0](https://wordpress.org/news/2018/12/bebo/), they allow [page and post builder-like functionality](https://wordpress.org/gutenberg/) to every up-to-date WordPress website.
 
-> _Learn more about the [Block API at the Gutenberg HandBook](https://developer.wordpress.org/block-editor/developers/block-api/block-registration/)._
+> _Learn more about [block registration in the Block Editor Handbook](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-registration/)._
 
 ## Quick start
 
