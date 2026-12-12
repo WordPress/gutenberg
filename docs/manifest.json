@@ -276,6 +276,12 @@
 		"parent": "how-to-guides"
 	},
 	{
+		"title": "Moving away from meta boxes",
+		"slug": "moving-away-from-metaboxes",
+		"markdown_source": "../docs/how-to-guides/moving-away-from-metaboxes.md",
+		"parent": "how-to-guides"
+	},
+	{
 		"title": "Notices",
 		"slug": "notices",
 		"markdown_source": "../docs/how-to-guides/notices/README.md",
