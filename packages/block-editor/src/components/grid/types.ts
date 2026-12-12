@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode, Ref } from 'react';
 import type { Layout } from '../../layouts/types';
+import type { AlignmentGuide } from './get-alignment-guides';
 import type { GridRect } from './utils';
 import type { BlockStyleState, ChildLayoutBlockStyle } from '../../hooks/types';
 
@@ -146,9 +147,18 @@ export interface GridVisualizerGridProps {
 }
 
 export interface GridVisualizerCellProps {
+	/** The grid's text color. */
 	color: string;
+	/**
+	 * Lines in the grid's text color, a square that stands out on any
+	 * background while a block is dragged into the grid, or no lines.
+	 */
+	lineStyle?: 'color' | 'contrasting' | 'none';
+	/** The cell's content. */
 	children?: ReactNode;
+	/** The cell's column. */
 	column?: number;
+	/** The cell's row. */
 	row?: number;
 }
 
@@ -197,6 +207,8 @@ export interface GridDropPreview {
 	items: GridDropPlacement[];
 	/** The cells where the landing blocks would cover other blocks. */
 	overlaps: GridRect[];
+	/** The alignment guides for where the first block would land. */
+	guides: AlignmentGuide[];
 }
 
 /**

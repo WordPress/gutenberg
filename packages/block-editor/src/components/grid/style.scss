@@ -45,6 +45,25 @@
 	display: grid;
 	position: relative;
 
+	// Only drawn while a block that can land in the grid is dragged: each cell
+	// is a rounded square with a dark edge beside a light one, so that it
+	// stands out on any background, whatever the blocks under it look like.
+	.block-editor-grid-visualizer.is-dropping-allowed &.has-contrasting-lines::before {
+		content: "";
+		position: absolute;
+		inset: 2px;
+		border-radius: var(--wpds-border-radius-md);
+		background: rgb(0 0 0 / 3%);
+		box-shadow:
+			inset 0 0 0 1px rgb(0 0 0 / 10%),
+			inset 0 0 0 2px rgb(255 255 255 / 16%);
+		pointer-events: none;
+
+		@media not ( prefers-reduced-motion ) {
+			animation: block-editor-grid-visualizer__cell-appear 0.16s cubic-bezier(0.2, 0, 0, 1) both;
+		}
+	}
+
 	.block-editor-inserter {
 		color: inherit;
 		z-index: 32;
@@ -78,6 +97,119 @@
 	position: absolute;
 	inset: 0;
 }
+
+@keyframes block-editor-grid-visualizer__cell-appear {
+	from {
+		opacity: 0;
+		transform: scale(0.9);
+	}
+}
+
+// The alignment guides, in pixels relative to the grid's content box.
+.block-editor-grid-visualizer__drop-indicator {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.block-editor-grid-visualizer__guide {
+	position: absolute;
+}
+
+.block-editor-grid-visualizer__guide {
+	position: absolute;
+}
+
+.block-editor-grid-visualizer__landing {
+	border-radius: var(--wpds-border-radius-sm);
+	box-shadow: inset 0 0 0 $border-width-focus-fallback var(--wp-admin-theme-color);
+	background: color-mix(in srgb, var(--wp-admin-theme-color) 12%, transparent);
+}
+
+// Where the landing cells cover another block. Overlap is allowed, so this is
+// a warning tint rather than an error.
+.block-editor-grid-visualizer__overlap {
+	background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--wp-admin-theme-color) 35%, transparent) 0 $grid-unit-05, transparent $grid-unit-05 $grid-unit-10);
+}
+
+.block-editor-grid-visualizer__guide {
+	background: var(--wp-admin-theme-color);
+
+	&.is-vertical {
+		width: $border-width;
+		translate: -0.5px 0;
+	}
+
+	&.is-horizontal {
+		height: $border-width;
+		translate: 0 -0.5px;
+	}
+
+	// Short ticks at both ends of a guide between two blocks.
+	&.is-sibling::before,
+	&.is-sibling::after {
+		content: "";
+		position: absolute;
+		background: inherit;
+	}
+
+	&.is-sibling.is-vertical::before,
+	&.is-sibling.is-vertical::after {
+		inset-inline-start: -2px;
+		width: 5px;
+		height: $border-width;
+	}
+
+	&.is-sibling.is-vertical::before {
+		top: 0;
+	}
+
+	&.is-sibling.is-vertical::after {
+		bottom: 0;
+	}
+
+	&.is-sibling.is-horizontal::before,
+	&.is-sibling.is-horizontal::after {
+		top: -2px;
+		width: $border-width;
+		height: 5px;
+	}
+
+	&.is-sibling.is-horizontal::before {
+		inset-inline-start: 0;
+	}
+
+	&.is-sibling.is-horizontal::after {
+		inset-inline-end: 0;
+	}
+
+	&.is-container-center {
+		background: none;
+
+		&.is-vertical {
+			border-inline-start: $border-width dashed var(--wp-admin-theme-color);
+		}
+
+		&.is-horizontal {
+			border-top: $border-width dashed var(--wp-admin-theme-color);
+		}
+	}
+}
+
+.block-editor-grid-visualizer__guide-label {
+	position: absolute;
+	top: $grid-unit-05;
+	inset-inline-start: $grid-unit-05;
+	padding: 0 $grid-unit-05;
+	border-radius: var(--wpds-border-radius-xs);
+	background: var(--wp-admin-theme-color);
+	color: $white;
+	font-family: var(--wpds-typography-font-family-body);
+	font-size: $helptext-font-size;
+	line-height: $default-line-height;
+	white-space: nowrap;
+}
+
 
 .block-editor-grid-item-resizer {
 	// Specificity to override the z-index and pointer-events set by .components-popover.

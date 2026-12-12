@@ -14,6 +14,7 @@ import {
 	__experimentalUseDropZone as useDropZone,
 	useMergeRefs,
 } from '@wordpress/compose';
+import { __ } from '@wordpress/i18n';
 import { useBlockElement } from '../block-list/use-block-props/use-block-refs';
 import BlockPopoverCover from '../block-popover/cover';
 import {
@@ -23,6 +24,9 @@ import {
 	getGridItemRect,
 	getGridItemMeasurements,
 } from './utils';
+import { getLandingPixelRect } from './get-grid-drop-target';
+import { getAlignmentGuides } from './get-alignment-guides';
+import type { AlignmentGuide } from './get-alignment-guides';
 import { useManualGridDropTarget } from './use-manual-grid-drop-target';
 import type { ManualGridDrop } from './use-manual-grid-drop-target';
 import { store as blockEditorStore } from '../../store';
@@ -305,10 +309,9 @@ function ManualGridVisualizer( {
 							key={ `${ row }-${ column }` }
 							column={ column }
 							row={ row }
-							color={
-								isChildGridCell
-									? 'transparent'
-									: gridInfo.currentColor
+							color={ gridInfo.currentColor }
+							lineStyle={
+								isChildGridCell ? 'none' : 'contrasting'
 							}
 						>
 							{ showAppender && (
@@ -333,6 +336,9 @@ function ManualGridVisualizer( {
 				className="block-editor-grid-visualizer__drop-zone"
 				ref={ dropZoneRef }
 			/>
+			{ isDragging && !! dropPreview?.guides.length && (
+				<GridAlignmentGuides guides={ dropPreview.guides } />
+			) }
 			{ isDragging &&
 				dropPreview &&
 				createPortal(
@@ -362,25 +368,125 @@ function ManualGridVisualizer( {
 	);
 }
 
+/**
+ * A cell of the grid visualizer.
+ *
+ * @param props
+ * @param props.color     The grid's text color.
+ * @param props.lineStyle Lines in the grid's text color, a square that stands out on any background while a block is dragged into the grid, or no lines.
+ * @param props.column    The cell's column.
+ * @param props.row       The cell's row.
+ * @param props.children  The cell's content.
+ */
 function GridVisualizerCell( {
 	color,
+	lineStyle = 'color',
 	column,
 	row,
 	children,
 }: GridVisualizerCellProps ) {
 	return (
 		<div
-			className="block-editor-grid-visualizer__cell"
+			className={ clsx( 'block-editor-grid-visualizer__cell', {
+				'has-contrasting-lines': lineStyle === 'contrasting',
+			} ) }
 			style={ {
 				gridColumn: column,
 				gridRow: row,
-				boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${ color } 20%, #0000)`,
+				boxShadow:
+					lineStyle === 'color'
+						? `inset 0 0 0 1px color-mix(in srgb, ${ color } 20%, #0000)`
+						: undefined,
 				color,
 			} }
 		>
 			{ children }
 		</div>
 	);
+}
+
+/**
+ * Alignment guides for the cells dragged blocks would land in, in pixels
+ * relative to the grid's content box.
+ *
+ * @param props
+ * @param props.guides The guides to show.
+ */
+function GridAlignmentGuides( { guides }: { guides: AlignmentGuide[] } ) {
+	return (
+		<div
+			className="block-editor-grid-visualizer__drop-indicator"
+			aria-hidden="true"
+		>
+			{ guides.map( ( guide, index ) => (
+				<div
+					key={ index }
+					className={ clsx(
+						'block-editor-grid-visualizer__guide',
+						`is-${ guide.orientation }`,
+						`is-${ guide.kind }`
+					) }
+					style={
+						guide.orientation === 'vertical'
+							? {
+									left: guide.position,
+									top: guide.start,
+									height: guide.end - guide.start,
+								}
+							: {
+									top: guide.position,
+									left: guide.start,
+									width: guide.end - guide.start,
+								}
+					}
+				>
+					{ guide.kind === 'container-center' && (
+						<span className="block-editor-grid-visualizer__guide-label">
+							{ __( 'Center' ) }
+						</span>
+					) }
+				</div>
+			) ) }
+		</div>
+	);
+}
+
+/**
+ * Gets the alignment guides for where the first dragged block would land: the
+ * grid's edges and center, and the edges and centers of the other blocks.
+ *
+ * @param drop         Where the dragged blocks would land.
+ * @param measurements The grid's blocks, measured in the canvas.
+ * @return The guides, or none if the landing cells can't be measured.
+ */
+function getDropGuides(
+	drop: ManualGridDrop,
+	measurements: GridItemMeasurements
+): AlignmentGuide[] {
+	const { columnTracks, rowTracks, siblings } = measurements;
+	const target = getLandingPixelRect(
+		drop.items[ 0 ].rect,
+		columnTracks,
+		rowTracks
+	);
+	if ( ! target || ! columnTracks.length || ! rowTracks.length ) {
+		return [];
+	}
+	const draggedClientIds = new Set(
+		drop.items.map( ( { clientId } ) => clientId )
+	);
+	return getAlignmentGuides( {
+		target,
+		siblings: siblings
+			.filter( ( { clientId } ) => ! draggedClientIds.has( clientId ) )
+			.map( ( sibling ) => sibling.pixelRect ),
+		container: {
+			left: 0,
+			top: 0,
+			right: columnTracks[ columnTracks.length - 1 ].end,
+			bottom: rowTracks[ rowTracks.length - 1 ].end,
+		},
+	} );
 }
 
 function getGridAreaStyle( rect: GridRect ) {
@@ -490,8 +596,8 @@ function getDropOverlaps(
 
 /**
  * A drop zone covering the whole grid. While blocks are dragged over it, it
- * previews the cells they would land in and the cells where they would cover
- * other blocks.
+ * previews the cells they would land in, the cells where they would cover
+ * other blocks, and the alignment guides for where they would land.
  *
  * @param gridClientId   Client ID of the grid block.
  * @param gridElement    The grid element in the canvas.
@@ -564,12 +670,11 @@ function useGridVisualizerDropZone(
 			return;
 		}
 		lastDropRef.current = drop;
+		const measurements = getMeasurements( drop.items[ 0 ].clientId );
 		setDropPreview( {
 			items: drop.items,
-			overlaps: getDropOverlaps(
-				drop,
-				getMeasurements( drop.items[ 0 ].clientId )
-			),
+			overlaps: getDropOverlaps( drop, measurements ),
+			guides: getDropGuides( drop, measurements ),
 		} );
 	}
 
