@@ -22,6 +22,7 @@ import fontSize from './font-size';
 import textAlign from './text-align';
 import textShadow from './text-shadow';
 import fitText from './fit-text';
+import direction from './direction';
 import border from './border';
 import transform from './transform';
 import customCSS from './custom-css';
@@ -47,6 +48,7 @@ createBlockEditFilter(
 		customCSS,
 		duotone,
 		fitText,
+		direction,
 		position,
 		layout,
 		blockHooks,
@@ -69,6 +71,7 @@ createBlockListBlockFilter( [
 	fontSize,
 	textShadow,
 	fitText,
+	direction,
 	border,
 	transform,
 	customCSS,
@@ -86,6 +89,7 @@ createBlockSaveFilter( [
 	transform,
 	customCSS,
 	fitText,
+	direction,
 	color,
 	style,
 	fontFamily,

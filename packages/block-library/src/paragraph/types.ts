@@ -16,7 +16,7 @@ export type ParagraphAttributes = {
 	content?: string | RichTextData;
 	dropCap?: boolean;
 	placeholder?: string;
-	direction?: 'ltr' | 'rtl';
+	direction?: 'ltr' | 'rtl' | 'auto';
 	style?: ParagraphStyle;
 	align?: string;
 	metadata?: {
@@ -25,7 +25,7 @@ export type ParagraphAttributes = {
 };
 
 export interface ParagraphRTLControlProps {
-	direction?: 'ltr' | 'rtl';
+	direction?: 'ltr' | 'rtl' | 'auto';
 	setDirection: ( direction?: 'ltr' ) => void;
 }
 
