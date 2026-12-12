@@ -1222,6 +1222,11 @@ describe( 'publishPackagesToNpm', () => {
 			).toBe( true );
 			expect(
 				commandFn.mock.calls.some( ( [ command ] ) =>
+					command.includes( '--npm-client-args=--legacy-peer-deps' )
+				)
+			).toBe( releaseType === 'next' );
+			expect(
+				commandFn.mock.calls.some( ( [ command ] ) =>
 					command.includes( '--build-metadata' )
 				)
 			).toBe( false );
@@ -1498,60 +1503,76 @@ describe( 'npm publication verification resumability', () => {
 		expect( console ).toHaveLogged();
 	} );
 
-	it( 'resumes from an existing prepared commit instead of re-versioning', async () => {
-		const commandFn = vi.fn().mockResolvedValue();
-		const publishVersionedPackagesToNpmFn = vi.fn();
-		const git = {
-			raw: vi
-				.fn()
-				.mockResolvedValue( 'changelog-sha\0Update changelog files' ),
-			checkout: vi.fn(),
-			fetch: vi.fn(),
-		};
+	it.each( [
+		[ 'latest', 'wp/latest', 'release/23.9', [ 'ci' ] ],
+		[ 'next', 'wp/next', 'trunk', [ 'ci', '--legacy-peer-deps' ] ],
+	] )(
+		'resumes a prepared %s release from its commit instead of re-versioning',
+		async (
+			releaseType,
+			npmReleaseBranch,
+			pluginReleaseBranch,
+			ciCommand
+		) => {
+			const commandFn = vi.fn().mockResolvedValue();
+			const publishVersionedPackagesToNpmFn = vi.fn();
+			const git = {
+				raw: vi
+					.fn()
+					.mockResolvedValue(
+						'changelog-sha\0Update changelog files'
+					),
+				checkout: vi.fn(),
+				fetch: vi.fn(),
+			};
 
-		await expect(
-			resumePreparedNpmRelease(
-				{
-					distTag: 'latest',
-					gitWorkingDirectoryPath: '/repo',
-					interactive: false,
-					minimumVersionBump: 'minor',
-					npmReleaseBranch: 'wp/latest',
-					releaseType: 'latest',
-				},
-				{
-					commandFn,
-					getPreparedCommitFn: vi
-						.fn()
-						.mockResolvedValue( 'prepared-sha' ),
-					getPreparedPluginReleaseBranchFn: vi
-						.fn()
-						.mockReturnValue( 'release/23.9' ),
-					getPreparedStateFn: vi.fn().mockResolvedValue( {
-						pluginReleaseBranch: 'release/23.9',
-						releaseType: 'latest',
-					} ),
-					git,
-					isGitMetadataPublishedFn: vi
-						.fn()
-						.mockResolvedValue( false ),
-					publishVersionedPackagesToNpmFn,
-					restorePreparedTagsFn: vi.fn(),
-				}
-			)
-		).resolves.toEqual( {
-			changelogCommit: 'changelog-sha',
-			pluginReleaseBranch: 'release/23.9',
-			publishCommit: 'prepared-sha',
-		} );
+			await expect(
+				resumePreparedNpmRelease(
+					{
+						distTag: releaseType,
+						gitWorkingDirectoryPath: '/repo',
+						interactive: false,
+						minimumVersionBump: 'minor',
+						npmReleaseBranch,
+						releaseType,
+					},
+					{
+						commandFn,
+						getPreparedCommitFn: vi
+							.fn()
+							.mockResolvedValue( 'prepared-sha' ),
+						getPreparedPluginReleaseBranchFn: vi
+							.fn()
+							.mockReturnValue( pluginReleaseBranch ),
+						getPreparedStateFn: vi.fn().mockResolvedValue( {
+							pluginReleaseBranch,
+							releaseType,
+						} ),
+						git,
+						isGitMetadataPublishedFn: vi
+							.fn()
+							.mockResolvedValue( false ),
+						publishVersionedPackagesToNpmFn,
+						restorePreparedTagsFn: vi.fn(),
+					}
+				)
+			).resolves.toEqual( {
+				changelogCommit: 'changelog-sha',
+				pluginReleaseBranch,
+				publishCommit: 'prepared-sha',
+			} );
 
-		const lernaVersionCalls = commandFn.mock.calls.filter( ( [ cmd ] ) =>
-			cmd.includes( 'lerna version' )
-		);
-		expect( lernaVersionCalls ).toHaveLength( 0 );
-		expect( publishVersionedPackagesToNpmFn ).toHaveBeenCalled();
-		expect( console ).toHaveLogged();
-	} );
+			const lernaVersionCalls = commandFn.mock.calls.filter(
+				( [ cmd ] ) => cmd.includes( 'lerna version' )
+			);
+			expect( lernaVersionCalls ).toHaveLength( 0 );
+			expect( commandFn ).toHaveBeenCalledWith( ciCommand, {
+				cwd: '/repo',
+			} );
+			expect( publishVersionedPackagesToNpmFn ).toHaveBeenCalled();
+			expect( console ).toHaveLogged();
+		}
+	);
 
 	it( 'cleans incomplete prepared refs before starting a new release', async () => {
 		const deletePreparedCommitFn = vi.fn();
