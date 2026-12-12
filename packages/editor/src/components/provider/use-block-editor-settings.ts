@@ -366,7 +366,9 @@ function useBlockEditorSettings(
 					),
 				} );
 			}
-			return saveEntityRecord( 'postType', 'page', options );
+			return saveEntityRecord( 'postType', 'page', options, {
+				throwOnError: true,
+			} );
 		},
 		[ saveEntityRecord, userCanCreatePages ]
 	);

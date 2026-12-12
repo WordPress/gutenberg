@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 	CheckboxControl as WCCheckboxControl,
@@ -98,8 +98,8 @@ export function Controls( {
 
 	if ( isInvalid || ( hasUrlBinding && ! isBoundEntityAvailable ) ) {
 		// Show invalid link help text for:
-		// 1. Invalid post-type links (trashed/deleted posts/pages) - via useIsInvalidLink
-		// 2. Missing bound taxonomy entities (deleted categories/tags) - useIsInvalidLink only checks post-types
+		// 1. Invalid links (trashed/deleted posts or deleted terms) - via useIsInvalidLink
+		// 2. Missing bound entities - via useEntityBinding
 		helpText = getInvalidLinkHelpText();
 	} else if ( isDraft ) {
 		helpText = getDraftHelpText( {
@@ -221,7 +221,7 @@ export function Controls( {
 						entityRecord?.id &&
 						attributes.kind === 'post-type' &&
 						onNavigateToEntityRecord && (
-							<Button
+							<WCButton
 								variant="secondary"
 								onClick={ () => {
 									onNavigateToEntityRecord( {
@@ -233,7 +233,7 @@ export function Controls( {
 								className="navigation-link-to__action-button"
 							>
 								{ __( 'Edit' ) }
-							</Button>
+							</WCButton>
 						) }
 					<ViewLinkButton url={ url } />
 				</>

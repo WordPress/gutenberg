@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Legacy Widget: Show "Loading preview…" next to the spinner while the widget preview loads ([#70517](https://github.com/WordPress/gutenberg/pull/70517)).
+
 ## 5.3.0 (2026-12-02)
 
 ### New Features

@@ -14,14 +14,7 @@ import styles from './style.module.css';
  * pattern, keep `VisuallyHidden` as the **host** (outer component) and
  * pass the other component via `render`. This keeps the other
  * component's HTML element and semantics intact, while `VisuallyHidden`
- * only adds its hiding styles:
- *
- * ```jsx
- * // OtherComponent keeps its semantic element (e.g. <h2>).
- * <VisuallyHidden render={ <OtherComponent /> }>
- *   Accessible text
- * </VisuallyHidden>
- * ```
+ * only adds its hiding styles.
  */
 export const VisuallyHidden = forwardRef< HTMLDivElement, VisuallyHiddenProps >(
 	function UnforwardedVisuallyHidden( { render, ...restProps }, ref ) {

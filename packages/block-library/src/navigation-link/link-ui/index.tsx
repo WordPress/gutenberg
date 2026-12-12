@@ -1,7 +1,7 @@
 import { __unstableStripHTML as stripHTML, focus } from '@wordpress/dom';
 import {
 	Popover as WCPopover,
-	Button,
+	Button as WCButton,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
@@ -363,7 +363,7 @@ const LinkUITools = ( {
 	return (
 		<VStack spacing={ 0 } className="link-ui-tools">
 			{ canAddPage && (
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					ref={ addPageButtonRef }
 					icon={ plus }
@@ -374,10 +374,10 @@ const LinkUITools = ( {
 					aria-haspopup={ blockInserterAriaRole }
 				>
 					{ __( 'Create page' ) }
-				</Button>
+				</WCButton>
 			) }
 			{ canAddBlock && (
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					ref={ addBlockButtonRef }
 					icon={ plus }
@@ -388,7 +388,7 @@ const LinkUITools = ( {
 					aria-haspopup={ blockInserterAriaRole }
 				>
 					{ __( 'Add block' ) }
-				</Button>
+				</WCButton>
 			) }
 		</VStack>
 	);

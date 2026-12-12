@@ -2,12 +2,14 @@ import { addFilter } from '@wordpress/hooks';
 import initBlock from '../utils/init-block';
 import { isWithinNavigationOverlay } from '../utils/is-within-overlay';
 import edit from './edit';
-import metadata from './block.json';
+import blockJson from './block.json';
 import icon from './icon';
 import type { BlockModule } from '../utils/types';
 import type { NavigationOverlayCloseAttributes } from './types';
 
-const { name } = metadata;
+const metadata: BlockModule< NavigationOverlayCloseAttributes >[ 'metadata' ] =
+	blockJson;
+const { name } = blockJson;
 
 export { metadata, name };
 
