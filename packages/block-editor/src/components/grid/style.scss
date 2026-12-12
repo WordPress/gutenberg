@@ -165,10 +165,8 @@
 	pointer-events: none;
 }
 
-.block-editor-grid-visualizer__guide {
-	position: absolute;
-}
-
+// A block placed freely, exactly where it would land.
+.block-editor-grid-visualizer__landing,
 .block-editor-grid-visualizer__guide {
 	position: absolute;
 }
@@ -177,12 +175,6 @@
 	border-radius: var(--wpds-border-radius-sm);
 	box-shadow: inset 0 0 0 $border-width-focus-fallback var(--wp-admin-theme-color);
 	background: color-mix(in srgb, var(--wp-admin-theme-color) 12%, transparent);
-}
-
-// Where the landing cells cover another block. Overlap is allowed, so this is
-// a warning tint rather than an error.
-.block-editor-grid-visualizer__overlap {
-	background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--wp-admin-theme-color) 35%, transparent) 0 $grid-unit-05, transparent $grid-unit-05 $grid-unit-10);
 }
 
 .block-editor-grid-visualizer__guide {
