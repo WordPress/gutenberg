@@ -456,7 +456,7 @@ function VisualEditor( {
 			? getCanvasMarginCSS( areNotesMinimized )
 			: '';
 
-	const centerContentCSS = `display:flex;align-items:center;justify-content:center;`;
+	const centerContentCSS = `display:flex;align-items:safe center;justify-content:center;`;
 	const iframeBodyMinHeightCSS =
 		hasCanvasWidth && ! isResizablePostType ? 'min-height:100vh;' : '';
 
