@@ -1,9 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { startGridItemDrag } from '../start-grid-item-drag';
+import {
+	startGridItemDrag,
+	startGridItemPointerDrag,
+	subscribeToGridItemPointerDrag,
+} from '../start-grid-item-drag';
 import { blockDragOffsets } from '../../block-draggable/drag-offset';
 
-function setUp() {
+function setUp( { fromBody = false } = {} ) {
 	const blockElement = document.createElement( 'div' );
+	const handle = document.createElement( 'div' );
 	Object.assign( blockElement.style, {
 		position: 'fixed',
 		left: '100px',
@@ -12,7 +17,7 @@ function setUp() {
 		height: '80px',
 		margin: '0',
 	} );
-	document.body.append( blockElement );
+	document.body.append( blockElement, handle );
 	const dataTransfer = {
 		clearData: vi.fn(),
 		setData: vi.fn(),
@@ -22,7 +27,9 @@ function setUp() {
 		bubbles: true,
 	} ) as Event & { dataTransfer: typeof dataTransfer };
 	event.dataTransfer = dataTransfer;
-	Object.defineProperty( event, 'target', { value: blockElement } );
+	Object.defineProperty( event, 'target', {
+		value: fromBody ? blockElement : handle,
+	} );
 	Object.assign( event, { clientX: 130, clientY: 60 } );
 	const startDraggingBlocks = vi.fn();
 	const stopDraggingBlocks = vi.fn();
@@ -36,6 +43,7 @@ function setUp() {
 	} );
 	return {
 		blockElement,
+		handle,
 		dataTransfer,
 		startDraggingBlocks,
 		stopDraggingBlocks,
@@ -70,10 +78,10 @@ describe( 'startGridItemDrag', () => {
 		expect( startDraggingBlocks ).toHaveBeenCalledWith( [ 'block' ] );
 	} );
 
-	it( 'stops dragging once on dragend', () => {
-		const { blockElement, stopDraggingBlocks } = setUp();
+	it( 'ends the drag once, when the handle the drag started on gets dragend', () => {
+		const { blockElement, handle, stopDraggingBlocks } = setUp();
 		document.dispatchEvent( new window.Event( 'dragover' ) );
-		blockElement.dispatchEvent(
+		handle.dispatchEvent(
 			new window.Event( 'dragend', { bubbles: true } )
 		);
 		expect( stopDraggingBlocks ).toHaveBeenCalledTimes( 1 );
@@ -92,5 +100,49 @@ describe( 'startGridItemDrag', () => {
 			new window.Event( 'dragend', { bubbles: true } )
 		);
 		expect( blockDragOffsets.has( blockElement ) ).toBe( false );
+	} );
+} );
+
+describe( 'startGridItemPointerDrag', () => {
+	it( 'tells every listener which drop zone is under the touch', () => {
+		const blockElement = document.createElement( 'div' );
+		const handle = document.createElement( 'div' );
+		handle.setPointerCapture = vi.fn();
+		const dropZone = document.createElement( 'div' );
+		dropZone.className = 'block-editor-grid-visualizer__drop-zone';
+		const elementsFromPoint = vi.fn( () => [ handle, dropZone ] );
+		document.elementsFromPoint = elementsFromPoint;
+		document.body.append( blockElement, handle, dropZone );
+		const listeners = [ vi.fn(), vi.fn() ];
+		const unsubscribes = listeners.map( subscribeToGridItemPointerDrag );
+
+		startGridItemPointerDrag(
+			new window.PointerEvent( 'pointerdown', { pointerId: 1 } ),
+			{
+				clientId: 'block',
+				blockElement,
+				handle,
+				startDraggingBlocks: vi.fn(),
+				stopDraggingBlocks: vi.fn(),
+			}
+		);
+		document.dispatchEvent(
+			new window.PointerEvent( 'pointermove', {
+				pointerId: 1,
+				clientX: 10,
+				clientY: 20,
+			} )
+		);
+		unsubscribes.forEach( ( unsubscribe ) => unsubscribe() );
+
+		expect( elementsFromPoint ).toHaveBeenCalledTimes( 1 );
+		for ( const listener of listeners ) {
+			expect( listener ).toHaveBeenCalledWith( {
+				type: 'move',
+				clientX: 10,
+				clientY: 20,
+				dropZone,
+			} );
+		}
 	} );
 } );
