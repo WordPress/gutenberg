@@ -581,6 +581,18 @@ export function isNoteFocused( state: EditorState ): boolean {
 }
 
 /**
+ * Returns the emoji a note can be reacted with, as the server supplied them.
+ * Private so the data can move off editor settings without breaking anyone.
+ *
+ * @param state Global application state.
+ *
+ * @return The `noteReactionEmojis` editor setting.
+ */
+export function getNoteReactionEmojis( state: EditorState ) {
+	return getEditorSettings( state ).noteReactionEmojis;
+}
+
+/**
  * Returns the previous revision (the one before the current revision).
  * Used for diffing between revisions.
  *

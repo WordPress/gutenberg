@@ -910,7 +910,7 @@ test.describe( 'Block Notes', () => {
 				note: 'Re-add reaction',
 			} );
 
-			await blockNoteUtils.addReactionToComment( 'Heart' );
+			await blockNoteUtils.addReactionToComment( 'heart' );
 			const reactionButton = page.getByRole( 'button', {
 				// The pointer can rest on the pill, which then names the
 				// reactors: "admin reacted with heart".
@@ -947,7 +947,7 @@ test.describe( 'Block Notes', () => {
 			//    `rest_comment_duplicate_reaction` ("You have already
 			//    reacted with this emoji"). Reactions aren't optimistic,
 			//    so either failure leaves the pill hidden.
-			await blockNoteUtils.addReactionToComment( 'Heart' );
+			await blockNoteUtils.addReactionToComment( 'heart' );
 			await expect( reactionButton ).toBeVisible();
 			await expect( reactionButton ).toContainText( '❤' );
 			await expect( reactionButton ).toContainText( '1' );
@@ -1000,16 +1000,16 @@ test.describe( 'Block Notes', () => {
 			// The arrow keys move through the emoji, and Enter picks one.
 			await page.keyboard.press( 'Enter' );
 			await expect(
-				menu.getByRole( 'menuitemcheckbox', { name: 'Thumbs up' } )
+				menu.getByRole( 'menuitemcheckbox', { name: 'thumbs up' } )
 			).toBeFocused();
 			await page.keyboard.press( 'ArrowRight' );
 			await expect(
-				menu.getByRole( 'menuitemcheckbox', { name: 'Plus' } )
+				menu.getByRole( 'menuitemcheckbox', { name: 'plus' } )
 			).toBeFocused();
 			await page.keyboard.press( 'Enter' );
 
 			await expect(
-				page.getByRole( 'button', { name: /Plus/ } )
+				page.getByRole( 'button', { name: /plus/ } )
 			).toContainText( '1' );
 
 			// The menu marks the emoji the user has already reacted with.
@@ -1021,23 +1021,23 @@ test.describe( 'Block Notes', () => {
 				blockNoteUtils.getThread( 'Test comment for keyboard access' )
 			).toHaveAttribute( 'aria-expanded', 'true' );
 			await expect(
-				menu.getByRole( 'menuitemcheckbox', { name: 'Plus' } )
+				menu.getByRole( 'menuitemcheckbox', { name: 'plus' } )
 			).toBeChecked();
 			await expect(
-				menu.getByRole( 'menuitemcheckbox', { name: 'Thumbs up' } )
+				menu.getByRole( 'menuitemcheckbox', { name: 'thumbs up' } )
 			).not.toBeChecked();
 
 			// The emoji name shows in a tooltip, and one Escape closes both.
 			await menu
-				.getByRole( 'menuitemcheckbox', { name: 'Heart' } )
+				.getByRole( 'menuitemcheckbox', { name: 'heart' } )
 				.hover();
 			await expect(
-				page.getByText( 'Heart', { exact: true } )
+				page.getByText( 'heart', { exact: true } )
 			).toBeVisible();
 			await page.keyboard.press( 'Escape' );
 			await expect( menu ).toBeHidden();
 			await expect(
-				page.getByText( 'Heart', { exact: true } )
+				page.getByText( 'heart', { exact: true } )
 			).toBeHidden();
 		} );
 
@@ -1062,9 +1062,9 @@ test.describe( 'Block Notes', () => {
 			await thread.click();
 			await expect( thread ).toHaveAttribute( 'aria-expanded', 'true' );
 
-			await blockNoteUtils.addReactionToComment( 'Heart' );
+			await blockNoteUtils.addReactionToComment( 'heart' );
 			const reactionPill = sidebar.getByRole( 'button', {
-				name: /Heart/,
+				name: /heart/,
 			} );
 			await expect( reactionPill ).toBeVisible();
 
@@ -1125,6 +1125,57 @@ test.describe( 'Block Notes', () => {
 			await expect( trigger ).toHaveCSS( 'opacity', '0' );
 			await trigger.focus();
 			await expect( trigger ).toHaveCSS( 'opacity', '1' );
+		} );
+
+		test.describe( 'Filtered emoji list', () => {
+			test.beforeAll( async ( { requestUtils } ) => {
+				await requestUtils.activatePlugin(
+					'gutenberg-test-note-reaction-emojis'
+				);
+			} );
+
+			test.afterAll( async ( { requestUtils } ) => {
+				await requestUtils.deactivatePlugin(
+					'gutenberg-test-note-reaction-emojis'
+				);
+			} );
+
+			test( 'offers the emoji from the wp_note_reaction_emojis filter', async ( {
+				page,
+				blockNoteUtils,
+			} ) => {
+				await blockNoteUtils.addBlockWithNote( {
+					type: 'core/paragraph',
+					attributes: { content: 'Testing filtered emoji' },
+					comment: 'Filtered emoji',
+				} );
+
+				await page
+					.getByRole( 'button', { name: 'Add reaction' } )
+					.click();
+				const menu = page.getByRole( 'menu', {
+					name: 'Add reaction',
+				} );
+				await expect(
+					menu.getByRole( 'menuitemcheckbox', { name: 'unicorn' } )
+				).toBeVisible();
+				await expect(
+					menu.getByRole( 'menuitemcheckbox', { name: 'eyes' } )
+				).toHaveCount( 0 );
+				await expect(
+					menu.getByRole( 'menuitemcheckbox' )
+				).toHaveCount( 7 );
+				await page.keyboard.press( 'Escape' );
+
+				// The REST API accepts the added emoji, and the pill renders it
+				// from its hex key with the filtered label.
+				await blockNoteUtils.addReactionToComment( 'unicorn' );
+				const reactionButton = page.getByRole( 'button', {
+					name: /unicorn/,
+				} );
+				await expect( reactionButton ).toContainText( '🦄' );
+				await expect( reactionButton ).toContainText( '1' );
+			} );
 		} );
 	} );
 
