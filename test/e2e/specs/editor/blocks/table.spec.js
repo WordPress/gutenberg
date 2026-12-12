@@ -325,6 +325,41 @@ test.describe( 'Table', () => {
 		expect( await editor.getEditedPostContent() ).toMatchSnapshot();
 	} );
 
+	test( 'keeps line breaks between lists and paragraphs pasted into cells', async ( {
+		editor,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Empty block; start writing or type forward slash to choose a block',
+				exact: true,
+			} )
+		).toBeFocused();
+
+		// A table copied from Google Docs.
+		pageUtils.setClipboardData( {
+			html: '<meta charset="utf-8"><b style="font-weight:normal;" id="docs-internal-guid-1"><div dir="ltr"><table><tbody><tr><td><ul><li dir="ltr"><p dir="ltr"><span>One</span></p></li><li dir="ltr"><p dir="ltr"><span>Two</span></p></li><ul><li dir="ltr"><p dir="ltr"><span>Nested</span></p></li></ul></ul></td><td><p dir="ltr"><span>First</span></p><p dir="ltr"><span>Second</span></p></td></tr></tbody></table></div></b>',
+		} );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/table',
+				attributes: {
+					body: [
+						{
+							cells: [
+								{ content: 'One<br>Two<br>Nested', tag: 'td' },
+								{ content: 'First<br>Second', tag: 'td' },
+							],
+						},
+					],
+				},
+			},
+		] );
+	} );
+
 	test( 'up and down arrow navigation', async ( { editor, page } ) => {
 		await editor.insertBlock( { name: 'core/table' } );
 		// Create the table.

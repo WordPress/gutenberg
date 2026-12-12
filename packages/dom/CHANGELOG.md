@@ -6,6 +6,10 @@
 
 -   `focus.focusable.find` accepts a `Document` as its `context` in its type. The function already supported it ([#88086](https://github.com/WordPress/gutenberg/pull/88086)).
 
+### Bug Fixes
+
+-   `removeInvalidHTML`: Keep line breaks between lists, paragraphs and other block elements that are unwrapped inside text containers such as table cells and captions ([#88324](https://github.com/WordPress/gutenberg/pull/88324)).
+
 ## 5.3.0 (2026-12-02)
 
 ### Internal

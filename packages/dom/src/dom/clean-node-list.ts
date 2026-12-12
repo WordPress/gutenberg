@@ -8,6 +8,11 @@ import type { Schema } from './types';
 
 const noop = () => {};
 
+// Elements that start a new line, so unwrapping them in inline mode needs a
+// line break. Unknown inline elements (`font`, `cite`, `o:p`) must not break.
+const BLOCK_LEVEL =
+	/^(address|article|aside|blockquote|center|dd|details|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|tbody|td|tfoot|th|thead|tr|ul)$/;
+
 /**
  * Given a schema, unwraps or removes nodes, attributes and classes on a node
  * list.
@@ -153,7 +158,9 @@ export default function cleanNodeList(
 									node.childNodes,
 									doc,
 									children,
-									inline
+									// Text containers, such as table cells, can only
+									// keep block content as lines.
+									inline || children.hasOwnProperty( '#text' )
 								);
 							}
 							// Remove children if the node is not supposed to have any.
@@ -168,12 +175,22 @@ export default function cleanNodeList(
 			} else {
 				cleanNodeList( node.childNodes, doc, schema, inline );
 
+				// Text right before a block goes on its own line too.
+				if (
+					inline &&
+					BLOCK_LEVEL.test( tag ) &&
+					node.previousSibling?.textContent?.trim()
+				) {
+					node.before( doc.createElement( 'br' ) );
+				}
+
 				// For inline mode, insert a line break when unwrapping nodes that
 				// are not phrasing content.
 				if (
 					inline &&
-					! isPhrasingContent( node ) &&
-					node.nextElementSibling
+					BLOCK_LEVEL.test( tag ) &&
+					( node.nextElementSibling ||
+						node.nextSibling?.textContent?.trim() )
 				) {
 					insertAfter( doc.createElement( 'br' ), node );
 				}
