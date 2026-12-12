@@ -208,13 +208,14 @@ class Tests_Core_Actions extends WP_UnitTestCase {
 
 	/**
 	 * Templates are not duplicated: the editor creates them from the theme.
+	 * They can be deactivated and activated.
 	 */
 	public function test_the_actions_of_templates() {
 		wp_set_current_user( self::$admin_id );
 		switch_theme( 'block-theme' );
 
 		$this->assertSame(
-			array_merge( array( 'view-post-revisions', 'rename-post' ), self::EVERY_POST_TYPE ),
+			array_merge( array( 'view-post-revisions', 'rename-post' ), self::EVERY_POST_TYPE, array( 'deactivate-template', 'activate-template' ) ),
 			$this->get_action_ids( 'wp_template' )
 		);
 	}
