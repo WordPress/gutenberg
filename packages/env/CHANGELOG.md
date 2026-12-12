@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add the `siteTitle` and `adminEmail` options, setting the title and administrator email of the installed site ([#88260](https://github.com/WordPress/gutenberg/pull/88260)).
+
 ### Bug Fixes
 
 -   Fix `wp-env` wrongly detecting that it is offline, by checking access to WordPress.org with `dns.lookup` instead of `dns.resolve` ([#85522](https://github.com/WordPress/gutenberg/pull/85522)).

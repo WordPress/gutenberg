@@ -1,4 +1,5 @@
 'use strict';
+const { DEFAULT_ADMIN_EMAIL } = require( '../../config/parse-config' );
 
 /**
  * Builds a Playground Blueprint from wp-env configuration.
@@ -65,6 +66,25 @@ function buildBlueprint( config ) {
 		blueprint.steps.push( {
 			step: 'defineWpConfigConsts',
 			consts: wpConfigConsts,
+		} );
+	}
+
+	// Only the site options the config asks for: Playground installs
+	// WordPress itself, so the rest keep the values it gives them.
+	const siteOptions = {};
+	if ( envConfig.siteTitle !== null && envConfig.siteTitle !== undefined ) {
+		siteOptions.blogname = envConfig.siteTitle;
+	}
+	if (
+		envConfig.adminEmail !== undefined &&
+		envConfig.adminEmail !== DEFAULT_ADMIN_EMAIL
+	) {
+		siteOptions.admin_email = envConfig.adminEmail;
+	}
+	if ( Object.keys( siteOptions ).length > 0 ) {
+		blueprint.steps.push( {
+			step: 'setSiteOptions',
+			options: siteOptions,
 		} );
 	}
 

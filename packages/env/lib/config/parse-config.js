@@ -8,6 +8,7 @@ const {
 const {
 	ValidationError,
 	checkPort,
+	checkString,
 	checkStringArray,
 	checkObjectWithValues,
 	checkVersion,
@@ -18,6 +19,13 @@ const getConfigFromEnvironmentVars = require( './get-config-from-environment-var
 const detectDirectoryType = require( './detect-directory-type' );
 const { getLatestWordPressVersion } = require( '../wordpress' );
 const mergeConfigs = require( './merge-configs' );
+
+/**
+ * The email address of the administrator account, when the config doesn't set one.
+ *
+ * @type {string}
+ */
+const DEFAULT_ADMIN_EMAIL = 'wordpress@example.com';
 
 /**
  * @typedef {import('./parse-source-string').WPSource} WPSource
@@ -49,6 +57,8 @@ const mergeConfigs = require( './merge-configs' );
  * @property {boolean}                   phpmyadmin     Whether to enable phpMyAdmin.
  * @property {number}                    phpmyadminPort The port to use for phpMyAdmin. Random if empty.
  * @property {boolean}                   multisite      Whether to set up a multisite installation.
+ * @property {string|null}               siteTitle      The title of the site. Null uses the name of the project directory.
+ * @property {string}                    adminEmail     The email address of the administrator account.
  * @property {Object}                    config         Mapping of wp-config.php constants to their desired values.
  * @property {Object.<string, WPSource>} mappings       Mapping of WordPress directories to local directories which should be mounted.
  * @property {string|null}               phpVersion     Version of PHP to use in the environments, of the format 0.0.
@@ -91,6 +101,8 @@ const DEFAULT_ENVIRONMENT_CONFIG = {
 	phpmyadmin: false,
 	phpmyadminPort: null,
 	multisite: false,
+	siteTitle: null,
+	adminEmail: DEFAULT_ADMIN_EMAIL,
 	mappings: {},
 	config: {
 		FS_METHOD: 'direct',
@@ -530,6 +542,27 @@ async function parseEnvironmentConfig(
 		parsedConfig.multisite = config.multisite;
 	}
 
+	if ( config.siteTitle !== undefined ) {
+		// Support null as a valid input, which falls back to the project directory name.
+		if ( config.siteTitle !== null ) {
+			checkString(
+				configFile,
+				`${ environmentPrefix }siteTitle`,
+				config.siteTitle
+			);
+		}
+		parsedConfig.siteTitle = config.siteTitle;
+	}
+
+	if ( config.adminEmail !== undefined ) {
+		checkString(
+			configFile,
+			`${ environmentPrefix }adminEmail`,
+			config.adminEmail
+		);
+		parsedConfig.adminEmail = config.adminEmail;
+	}
+
 	if ( config.phpVersion !== undefined ) {
 		// Support null as a valid input.
 		if ( config.phpVersion !== null ) {
@@ -655,4 +688,5 @@ async function parseCoreSource( coreSource, options ) {
 module.exports = {
 	parseConfig,
 	getConfigFilePath,
+	DEFAULT_ADMIN_EMAIL,
 };

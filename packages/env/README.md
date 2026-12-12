@@ -637,6 +637,8 @@ To enable editor autocomplete and validation, add a `$schema` key:
 | `"phpmyadmin"`       | `boolean`      | `false`                                | Whether to enable phpMyAdmin for database management.                                                                            |
 | `"phpmyadminPort"`   | `integer`      | `null` (randomly assigned)             | The port number for phpMyAdmin (Docker only). Setting this also enables phpMyAdmin.                                              |
 | `"multisite"`        | `boolean`      | `false`                                | Whether to set up a multisite installation.                                                                                      |
+| `"siteTitle"`        | `string\|null` | `null`                                 | The title of the site. If `null` is specified, the name of the project directory is used. Only applied when WordPress is installed. |
+| `"adminEmail"`       | `string`       | `"wordpress@example.com"`              | The email address of the administrator account. Only applied when WordPress is installed.                                        |
 | `"lifecycleScripts"` | `Object`       | `"{}"`                                 | Mapping of commands that should be executed at certain points in the lifecycle.                                                   |
 
 _Note: the port number environment variable (`WP_ENV_PORT`) takes precedence over the .wp-env.json value._
@@ -710,6 +712,8 @@ WP_HOME: 'http://localhost',
 These can be overridden by setting a value within the `config` configuration. Setting it to `null` will prevent the constant being defined entirely.
 
 The values referencing a URL include the specified port. So if you set `port: 2000`, `WP_HOME` (for example) will be `http://localhost:2000`.
+
+`WP_TESTS_EMAIL`, `WP_TESTS_TITLE` and `WP_TESTS_DOMAIN` are WordPress' own constants for its PHPUnit test suite, and `wp-env` takes their defaults from [`wp-tests-config-sample.php`](https://github.com/WordPress/wordpress-develop/blob/trunk/wp-tests-config-sample.php). They configure the throwaway site that suite installs for the duration of a test run, not the site you open in a browser. To set the title and administrator email of that site, use the `siteTitle` and `adminEmail` options instead.
 
 ## Lifecycle Scripts
 
