@@ -7,10 +7,8 @@ import {
 	unregisterBlockType,
 } from '@wordpress/blocks';
 import type { RichTextData } from '@wordpress/rich-text';
-import {
-	metadata as playlistMetadata,
-	settings as playlistSettings,
-} from '../index';
+import { settings as playlistSettings } from '../index';
+import playlistMetadata from '../block.json';
 import playlistTrackMetadata from '../../playlist-track/block.json';
 import audioMetadata from '../../audio/block.json';
 
