@@ -193,6 +193,50 @@ describe( 'isHomepage', () => {
 	] )( 'should return false for non-homepage "%s"', ( url, homeUrlParam ) => {
 		expect( isHomepage( url, homeUrlParam ) ).toBe( false );
 	} );
+
+	// Draft and plain-permalink links share the site root's pathname.
+	test.each( [
+		[ '/?page_id=123', homeUrl ],
+		[ '/?p=123', homeUrl ],
+		[ `https://${ host }/?page_id=123`, homeUrl ],
+		[ `https://${ host }?p=123`, homeUrl ],
+		[ `https://${ host }/?post_type=book&p=123`, homeUrl ],
+		[ `https://${ host }${ path }/?page_id=123`, subdirHomeUrl ],
+		[ `https://${ host }${ path }?p=123`, subdirHomeUrl ],
+	] )(
+		'should return false for plain permalink "%s"',
+		( url, homeUrlParam ) => {
+			expect( isHomepage( url, homeUrlParam ) ).toBe( false );
+		}
+	);
+
+	test.each( [
+		[ `https://${ host }/?cat=4`, homeUrl ],
+		[ `https://${ host }/?s=hello`, homeUrl ],
+		[ `https://${ host }/?lang=fr&page_id=123`, homeUrl ],
+	] )(
+		'should return false for query string that loads other content "%s"',
+		( url, homeUrlParam ) => {
+			expect( isHomepage( url, homeUrlParam ) ).toBe( false );
+		}
+	);
+
+	test.each( [
+		[ '#top', homeUrl ],
+		[ '?some=param', homeUrl ],
+		[ '/#top', homeUrl ],
+		[ '/?some=param', homeUrl ],
+		[ `https://${ host }/#top`, homeUrl ],
+		[ `https://${ host }/?lang=fr`, homeUrl ],
+		[ `https://${ host }?utm_source=newsletter#top`, homeUrl ],
+		[ `https://${ host }${ path }/?lang=fr`, subdirHomeUrl ],
+		[ `https://${ host }${ path }#top`, subdirHomeUrl ],
+	] )(
+		'should return true for homepage with other query string or fragment "%s"',
+		( url, homeUrlParam ) => {
+			expect( isHomepage( url, homeUrlParam ) ).toBe( true );
+		}
+	);
 } );
 
 describe( 'computeBadges', () => {
@@ -306,6 +350,30 @@ describe( 'computeBadges', () => {
 				intent: 'none',
 			} );
 		} );
+	} );
+
+	describe( 'draft links', () => {
+		test.each( [
+			[ 'page', '/?page_id=123', 'Page' ],
+			[ 'page', 'https://example.com/?page_id=123', 'Page' ],
+			[ 'post', 'https://example.com/?p=123', 'Post' ],
+		] )(
+			'should show entity type and Draft badges for draft %s "%s"',
+			( type, url, label ) => {
+				const badges = computeBadges( {
+					url,
+					homeUrl: 'https://example.com',
+					type,
+					entityStatus: 'draft',
+					isExternal: false,
+				} );
+
+				expect( badges ).toEqual( [
+					{ label, intent: 'none' },
+					{ label: 'Draft', intent: 'low' },
+				] );
+			}
+		);
 	} );
 
 	describe( 'status badges', () => {
