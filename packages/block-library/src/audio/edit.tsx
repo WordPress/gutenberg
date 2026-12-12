@@ -22,10 +22,10 @@ import { useDispatch } from '@wordpress/data';
 import { audio as icon } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import type { BlockEditProps } from '@wordpress/blocks';
-import { useState } from '@wordpress/element';
 import { getFilename } from '@wordpress/url';
 import { createUpgradedEmbedBlock } from '../embed/util';
 import {
+	useTemporaryURL,
 	useUploadMediaFromBlobURL,
 	useToolsPanelDropdownMenuProps,
 } from '../utils/hooks';
@@ -64,7 +64,7 @@ function AudioEdit( {
 	insertBlocksAfter,
 }: BlockEditProps< AudioAttributes > ) {
 	const { id, autoplay, loop, preload, src } = attributes;
-	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
+	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
 	const blockEditingMode = useBlockEditingMode();
