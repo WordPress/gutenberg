@@ -52,7 +52,9 @@ function gutenberg_is_experiment_enabled( $name ) {
  * it on the Experiments screen.
  *
  * Experiments start out off. One that is being rolled out to every site is on
- * by default instead, and unticking its checkbox turns it back off.
+ * by default instead, and unticking its checkbox turns it back off. One that
+ * names a release channel is on by default for sites on that channel or a less
+ * stable one.
  *
  * @since 24.2.0
  *
@@ -66,7 +68,7 @@ function gutenberg_get_experiment_default( $name ) {
 			return ! gutenberg_has_react_19_incompatible_extension();
 
 		default:
-			return false;
+			return gutenberg_is_experiment_enabled_by_release_channel( $name );
 	}
 }
 
@@ -171,6 +173,7 @@ require __DIR__ . '/experimental/collaboration/meta-box-rtc-compat.php';
 
 // Experiment defaults, which `gutenberg_get_experiment_default()` reads below.
 require __DIR__ . '/experimental/experiments/react-19.php';
+require __DIR__ . '/experimental/experiments/release-channels.php';
 
 if ( gutenberg_is_experiment_enabled( 'gutenberg-extensible-site-editor' ) ) {
 	require __DIR__ . '/experimental/extensible-site-editor.php';
