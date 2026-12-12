@@ -26,6 +26,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { media as icon } from '@wordpress/icons';
 import { imageFillStyles } from './image-fill';
 import { ALLOWED_MEDIA_TYPES } from './constants';
+import { Caption } from '../utils/caption';
 import type { MediaContainerProps, MediaTextMedia } from './types';
 
 /**
@@ -127,6 +128,7 @@ function MediaContainer(
 	ref: ForwardedRef< HTMLElement >
 ) {
 	const {
+		attributes,
 		className,
 		commitWidthChange,
 		focalPoint,
@@ -147,6 +149,8 @@ function MediaContainer(
 		featuredImageURL,
 		featuredImageAlt,
 		refMedia,
+		setAttributes,
+		insertBlocksAfter,
 	} = props;
 
 	const isTemporaryMedia = ! mediaId && isBlobURL( mediaUrl );
@@ -253,6 +257,16 @@ function MediaContainer(
 						className="wp-block-media-text--placeholder-image"
 						style={ positionStyles }
 						withIllustration
+					/>
+				) }
+				{ ( mediaType === 'image' || mediaType === 'video' ) && (
+					<Caption
+						attributes={ attributes }
+						setAttributes={ setAttributes }
+						isSelected={ isSelected }
+						insertBlocksAfter={ insertBlocksAfter }
+						label={ __( 'Media caption text' ) }
+						showToolbarButton={ isSelected }
 					/>
 				) }
 			</ResizableBoxContainer>

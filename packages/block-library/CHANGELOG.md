@@ -12,6 +12,7 @@
 -   Cover: Offer "Embed video from URL" in the Media control of the block settings sidebar, as in the block toolbar ([#87598](https://github.com/WordPress/gutenberg/pull/87598)).
 -   Cover: Add "Insert from URL" for the background image or video, in the placeholder, the toolbar and the sidebar Media control. A link to an allowed video provider, such as YouTube, is added as an embedded video background ([#88440](https://github.com/WordPress/gutenberg/pull/88440)).
 -   Image, Gallery, Cover, Audio, Video, Site Logo, and Playlist: Open toolbar media and text popovers with the default popover instead of the high-contrast `toolbar` variant ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
+-   Media & Text: Add caption and Enlarge on click (lightbox) options for the media side, matching the Image block ([#81055](https://github.com/WordPress/gutenberg/pull/81055)).
 
 ### Bug Fixes
 
