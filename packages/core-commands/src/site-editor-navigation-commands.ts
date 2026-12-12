@@ -326,6 +326,8 @@ const getSiteEditorBasicNavigationCommands = () =>
 	function useSiteEditorBasicNavigationCommands() {
 		const history = useHistory();
 		const isSiteEditor = isInSiteEditor();
+		const isClassicSiteEditor =
+			window.location.pathname.endsWith( '/site-editor.php' );
 		const { isBlockBasedTheme, canCreateTemplate, canCreatePatterns } =
 			useSelect( ( select ) => {
 				return {
@@ -389,8 +391,8 @@ const getSiteEditorBasicNavigationCommands = () =>
 					label: __( 'Go to: Templates' ),
 					category: 'view',
 					callback: ( { close } ) => {
-						if ( isSiteEditor ) {
-							history.navigate( mapRoute( '/template' ) );
+						if ( isClassicSiteEditor ) {
+							history.navigate( '/template' );
 						} else {
 							document.location = addQueryArgs(
 								getSiteEditorPage(),
@@ -411,8 +413,8 @@ const getSiteEditorBasicNavigationCommands = () =>
 					category: 'view',
 					callback: ( { close } ) => {
 						if ( canCreateTemplate ) {
-							if ( isSiteEditor ) {
-								history.navigate( mapRoute( '/pattern' ) );
+							if ( isClassicSiteEditor ) {
+								history.navigate( '/pattern' );
 							} else {
 								document.location = addQueryArgs(
 									getSiteEditorPage(),
@@ -435,6 +437,7 @@ const getSiteEditorBasicNavigationCommands = () =>
 		}, [
 			history,
 			isSiteEditor,
+			isClassicSiteEditor,
 			canCreateTemplate,
 			canCreatePatterns,
 			isBlockBasedTheme,
