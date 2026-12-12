@@ -58,3 +58,15 @@ export type MultiOriginPalettes = {
 	duotones?: ColorOrigin[];
 	gradients?: ColorOrigin[];
 };
+
+/**
+ * The notes affordances rendered beside each Style Book example.
+ */
+export type StyleBookNoteActions = {
+	/**
+	 * Unresolved note count per example name.
+	 */
+	counts: Record< string, number >;
+	onAddNote: ( anchor: string ) => void;
+	onOpenNotes: ( anchor: string ) => void;
+};

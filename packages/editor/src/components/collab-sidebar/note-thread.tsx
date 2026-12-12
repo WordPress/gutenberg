@@ -103,6 +103,15 @@ function NoteReply( {
 	);
 }
 
+/**
+ * A single note thread: the root note, its replies and the reply form.
+ *
+ * A thread normally anchors to a block, and a root note without one means the
+ * block was deleted - which the thread says so nobody wonders where their
+ * feedback went. Surfaces that anchor to something other than a block pass
+ * `anchorLabel` instead: the note is not orphaned there, it just points at
+ * something the block editor does not own, such as a Style Book example.
+ */
 export function NoteThread( {
 	note,
 	focusThreadOrAdjacent,
@@ -111,6 +120,10 @@ export function NoteThread( {
 	sidebarRef,
 	floating,
 	onKeyDown,
+	anchorLabel,
+	actions,
+	onSelect,
+	onDeselect,
 }: {
 	note: ThreadRecord;
 	focusThreadOrAdjacent: (
@@ -122,9 +135,24 @@ export function NoteThread( {
 	sidebarRef: RefObject< HTMLElement | null >;
 	floating?: FloatingBoardProps;
 	onKeyDown: ( event: KeyboardEvent ) => void;
+	/**
+	 * What the note points at, when it is not a block.
+	 */
+	anchorLabel?: string;
+	/**
+	 * Overrides for the `useNoteActions()` handlers, for notes not stored on
+	 * the edited post.
+	 */
+	actions?: Partial< ReturnType< typeof useNoteActions > >;
+	onSelect?: () => void;
+	onDeselect?: () => void;
 } ) {
 	const isFloating = !! floating;
-	const { onCreate, onEdit, onDiscard, onDelete } = useNoteActions();
+	const defaultActions = useNoteActions();
+	const { onCreate, onEdit, onDiscard, onDelete } = {
+		...defaultActions,
+		...actions,
+	};
 	const { selectBlock, toggleBlockHighlight } =
 		useDispatch( blockEditorStore );
 	const drafts = useContext( NoteDraftsContext );
@@ -132,9 +160,12 @@ export function NoteThread( {
 	const { selectNote } = unlock( useDispatch( editorStore ) );
 	const { getSelectedNote } = unlock( useSelect( editorStore ) );
 	const relatedBlockElement = useBlockElement( note.blockClientId );
-	const setBlockHighlight = useEvent( ( isHighlighted: boolean ) =>
-		toggleBlockHighlight( note.blockClientId!, isHighlighted )
-	);
+	const setBlockHighlight = useEvent( ( isHighlighted: boolean ) => {
+		// A note without a block would store `undefined` as the highlighted block.
+		if ( note.blockClientId ) {
+			toggleBlockHighlight( note.blockClientId, isHighlighted );
+		}
+	} );
 	const debouncedSetBlockHighlight = useDebounce( setBlockHighlight, 50 );
 	const floatingRef = useRef< HTMLDivElement >( null );
 	const isKeyboardTabbingRef = useRef( false );
@@ -241,11 +272,13 @@ export function NoteThread( {
 
 		pickNote( note.id, note.blockClientId );
 		focusNoteThread( note.id, sidebarRef.current );
+		onSelect?.();
 	}
 
 	function onDeselectNote() {
 		selectNote( undefined );
 		setBlockHighlight( false );
+		onDeselect?.();
 	}
 
 	function handleResolve() {
@@ -290,17 +323,27 @@ export function NoteThread( {
 		stripHTML( note.content?.rendered ),
 		10
 	);
-	const ariaLabel = !! note.blockClientId
-		? sprintf(
-				// translators: %s: note excerpt
-				__( 'Note: %s' ),
-				noteExcerpt
-			)
-		: sprintf(
-				// translators: %s: note excerpt
-				__( 'Original block deleted. Note: %s' ),
-				noteExcerpt
-			);
+	let ariaLabel: string;
+	if ( anchorLabel ) {
+		ariaLabel = sprintf(
+			// translators: %1$s: what the note is about, e.g. "Button". %2$s: note excerpt.
+			__( 'Note on %1$s: %2$s' ),
+			anchorLabel,
+			noteExcerpt
+		);
+	} else if ( note.blockClientId ) {
+		ariaLabel = sprintf(
+			// translators: %s: note excerpt
+			__( 'Note: %s' ),
+			noteExcerpt
+		);
+	} else {
+		ariaLabel = sprintf(
+			// translators: %s: note excerpt
+			__( 'Original block deleted. Note: %s' ),
+			noteExcerpt
+		);
+	}
 
 	if ( isFloating && ( note.id as NoteId ) === 'new' ) {
 		return (
@@ -359,7 +402,7 @@ export function NoteThread( {
 			>
 				{ __( 'Add new reply' ) }
 			</WCButton>
-			{ ! note.blockClientId && (
+			{ ! note.blockClientId && ! anchorLabel && (
 				<p className="editor-collab-sidebar-panel__deleted-block-notice">
 					{ __( 'Original block deleted.' ) }
 				</p>
