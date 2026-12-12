@@ -1,14 +1,14 @@
 import { createRequire } from 'node:module';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 const require = createRequire( import.meta.url );
-const oraPath = require.resolve( 'ora' );
-const originalOra = require( oraPath );
+const progressPath = require.resolve( '../progress' );
+const originalProgress = require( progressPath );
 const createSpinner = vi.fn( () => {
 	const spinner = { text: '', succeed: vi.fn(), fail: vi.fn() };
 	spinner.start = () => spinner;
 	return spinner;
 } );
-require.cache[ oraPath ].exports = createSpinner;
+require.cache[ progressPath ].exports = createSpinner;
 const envPath = require.resolve( '../env' );
 const originalEnv = require( envPath );
 const env = {
@@ -26,7 +26,7 @@ require.cache[ envPath ].exports = env;
 let processExit = vi.spyOn( process, 'exit' ).mockImplementation( () => {} );
 const cli = require( '../cli' );
 afterAll( () => {
-	require.cache[ oraPath ].exports = originalOra;
+	require.cache[ progressPath ].exports = originalProgress;
 	require.cache[ envPath ].exports = originalEnv;
 	processExit.mockRestore();
 	delete require.cache[ require.resolve( '../cli' ) ];

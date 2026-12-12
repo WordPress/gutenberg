@@ -1,7 +1,7 @@
 'use strict';
 const chalk = require( 'chalk' );
-const ora = require( 'ora' );
 const yargs = require( 'yargs' );
+const createProgress = require( './progress' );
 const pkg = require( '../package.json' );
 const env = require( './env' );
 const parseXdebugMode = require( './parse-xdebug-mode' );
@@ -20,7 +20,7 @@ const withSpinner =
 	( command ) =>
 	( ...args ) => {
 		const isJSON = args[ 0 ].json;
-		const spinner = ora();
+		const spinner = createProgress();
 		if ( ! isJSON ) {
 			spinner.start();
 		}
