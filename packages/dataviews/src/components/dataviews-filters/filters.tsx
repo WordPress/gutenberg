@@ -7,7 +7,20 @@ import ResetFilters from './reset-filters';
 import useFilters from './use-filters';
 import DataViewsContext from '../dataviews-context';
 
-function Filters( { className }: { className?: string } ) {
+function Filters( {
+	className,
+	showReset = true,
+}: {
+	className?: string;
+	/**
+	 * Whether the row ends with the "Reset" button, which clears the search
+	 * and every filter. A composition whose filters are all primary can leave
+	 * it out: each chip resets its own value.
+	 *
+	 * @default true
+	 */
+	showReset?: boolean;
+} ) {
 	const { fields, view, onChangeView, openedFilter, setOpenedFilter } =
 		useContext( DataViewsContext );
 	const addFilterRef = useRef< HTMLButtonElement >( null );
@@ -43,14 +56,16 @@ function Filters( { className }: { className?: string } ) {
 		addFilter,
 	];
 
-	filterComponents.push(
-		<ResetFilters
-			key="reset-filters"
-			filters={ filters }
-			view={ view }
-			onChangeView={ onChangeView }
-		/>
-	);
+	if ( showReset ) {
+		filterComponents.push(
+			<ResetFilters
+				key="reset-filters"
+				filters={ filters }
+				view={ view }
+				onChangeView={ onChangeView }
+			/>
+		);
+	}
 
 	return (
 		<Stack

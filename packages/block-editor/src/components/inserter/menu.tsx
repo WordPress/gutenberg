@@ -19,7 +19,6 @@ import Tips from './tips';
 import InserterPreviewPanel from './preview-panel';
 import BlockTypesTab from './block-types-tab';
 import BlockPatternsTab from './block-patterns-tab';
-import { PatternCategoryPreviews } from './block-patterns-tab/pattern-category-previews';
 import { MediaTab } from './media-tab';
 import InserterSearchResults from './search-results';
 import useInsertionPoint from './hooks/use-insertion-point';
@@ -46,7 +45,6 @@ function InserterMenu(
 		showMostUsedBlocks,
 		__experimentalFilterValue = '',
 		shouldFocusBlock = true,
-		onPatternCategorySelection,
 		onClose = NOOP,
 		__experimentalInitialTab,
 		__experimentalInitialCategory,
@@ -194,19 +192,6 @@ function InserterMenu(
 		[ onToggleInsertionPoint, setHoveredItem ]
 	);
 
-	const onClickPatternCategory = useCallback(
-		( patternCategory: PatternCategory | undefined ) => {
-			setSelectedPatternCategory( patternCategory );
-			onPatternCategorySelection?.();
-		},
-		[ setSelectedPatternCategory, onPatternCategorySelection ]
-	);
-
-	const showPatternPanel =
-		selectedTab === 'patterns' &&
-		! delayedFilterValue &&
-		!! selectedPatternCategory;
-
 	const [ isScrolled, setIsScrolled ] = useState( false );
 	const blocksPanelRef = useRef< HTMLDivElement >( null );
 	const patternsPanelRef = useRef< HTMLDivElement >( null );
@@ -236,7 +221,8 @@ function InserterMenu(
 	}, [] );
 
 	const inserterSearch = useMemo( () => {
-		if ( selectedTab === 'media' ) {
+		// The Patterns and Media tabs have a search of their own.
+		if ( selectedTab === 'media' || selectedTab === 'patterns' ) {
 			return null;
 		}
 
@@ -269,7 +255,6 @@ function InserterMenu(
 						}
 						showBlockDirectory
 						shouldFocusBlock={ shouldFocusBlock }
-						prioritizePatterns={ selectedTab === 'patterns' }
 					/>
 				) }
 			</>
@@ -326,27 +311,11 @@ function InserterMenu(
 			<BlockPatternsTab
 				rootClientId={ destinationRootClientId }
 				onInsert={ onInsertPattern }
-				onSelectCategory={ onClickPatternCategory }
+				// The category the patterns explorer opens on.
 				selectedCategory={ selectedPatternCategory }
-			>
-				{ showPatternPanel && (
-					<PatternCategoryPreviews
-						rootClientId={ destinationRootClientId }
-						onInsert={ onInsertPattern }
-						// The panel shows only with a category selected.
-						category={ selectedPatternCategory as PatternCategory }
-						showTitlesAsTooltip
-					/>
-				) }
-			</BlockPatternsTab>
+			/>
 		);
-	}, [
-		destinationRootClientId,
-		onInsertPattern,
-		onClickPatternCategory,
-		selectedPatternCategory,
-		showPatternPanel,
-	] );
+	}, [ destinationRootClientId, onInsertPattern, selectedPatternCategory ] );
 
 	const mediaTab = useMemo( () => {
 		return (
@@ -396,7 +365,6 @@ function InserterMenu(
 	return (
 		<div
 			className={ clsx( 'block-editor-inserter__menu', {
-				'show-panel': showPatternPanel,
 				'is-zoom-out': isZoomOutMode,
 				'has-single-tab': hasSingleTab,
 			} ) }
@@ -433,9 +401,7 @@ function InserterMenu(
 										panelRef: patternsPanelRef,
 										panel: (
 											<>
-												{ inserterSearch }
 												{ selectedTab === 'patterns' &&
-													! delayedFilterValue &&
 													patternsTab }
 											</>
 										),

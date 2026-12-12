@@ -243,6 +243,7 @@ Properties:
     -   `field`: the field used for grouping the dataset.
     -   `direction`: the direction to use for sorting the groups, one of `asc` or `desc`. Default `asc`.
     -   `showLabel`: whether to show the field label in the group header. `true` by default.
+    -   `isCollapsible`: whether each group can be collapsed and expanded from its header. Every group starts expanded, and a collapsed group doesn't render its items. `false` by default. Supported by the `grid` layout.
 
 -   `infiniteScrollEnabled`: whether infinite scroll is enabled. `false` by default.
 -   `fields`: a list of remaining field `id` that are visible in the UI and the specific order in which they are displayed.
@@ -559,10 +560,11 @@ The following components are available directly under `DataViews`:
 -   `DataViews.Search`
 -   `DataViews.FiltersToggle`
 -   `DataViews.FiltersToggled`
--   `DataViews.Filters`
+-   `DataViews.Filters`: the row of filter chips. It ends with a "Reset" button that clears the search and every filter; pass `showReset={ false }` to leave it out, for example when every filter is a primary one and resets from its own chip.
 -   `DataViews.Layout`
 -   `DataViews.LayoutSwitcher`
 -   `DataViews.Pagination`
+-   `DataViews.PreviewSizePicker`: the control for the size of the previews in a grid, which is otherwise in the appearance settings that `DataViews.ViewConfig` opens. It is a slider, as in those settings, or with `variant="toggle-group"` a toggle group of three of those sizes, named "Small", "Medium" and "Large". Pass `hideLabelFromVision` to leave its label, "Preview size", to screen readers. It renders nothing in the other layouts.
 -   `DataViews.BulkActionToolbar` (deprecated)
 -   `DataViews.ViewConfig`
 
@@ -1964,7 +1966,7 @@ Configuration of the filters. Set to `false` to opt the field out of filtering e
 -   If `false`, the field will not be available for filtering.
 -   If an object, it can have the following properties:
     -   `operators`: the list of operators supported by the field. See "operators" below.
-    -   `isPrimary`: boolean, optional. Indicates if the filter is primary. A primary filter is always visible and is not listed in the "Add filter" component, except for the list layout where it behaves like a secondary filter.
+    -   `isPrimary`: boolean, optional. Indicates if the filter is primary. A primary filter is always visible and is not listed in the "Add filter" component, except for the list layout where it behaves like a secondary filter. The primary filters are shown in the order of their fields, and the other filters after them, sorted by name.
 
 By default, fields have filtering enabled by using the field's `Edit` function:
 

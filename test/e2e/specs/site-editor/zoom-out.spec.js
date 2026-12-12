@@ -249,7 +249,11 @@ test.describe( 'Zoom Out', () => {
 			.fill( 'Footer' );
 		// click on Footer with colophon, 3 columns
 		await page
-			.getByRole( 'option', { name: 'Footer with colophon, 3 columns' } )
+			.getByRole( 'tabpanel', { name: 'Patterns' } )
+			.getByRole( 'button', {
+				name: 'Footer with colophon, 3 columns',
+				exact: true,
+			} )
 			.click();
 
 		// open the block toolbar more settings menu

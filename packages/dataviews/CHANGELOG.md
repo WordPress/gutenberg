@@ -2,8 +2,15 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `groupBy.isCollapsible` to the view: in the `grid` layout, each group can be collapsed and expanded from its header ([#87410](https://github.com/WordPress/gutenberg/pull/87410)).
+-   Add a `showReset` prop to `DataViews.Filters`, to leave the "Reset" button out of the row of filters ([#87410](https://github.com/WordPress/gutenberg/pull/87410)).
+-   Add `DataViews.PreviewSizePicker`, to place the control for the size of the previews of a grid in a free composition, without the appearance settings. It is a slider, or with `variant="toggle-group"` a toggle group of three of its sizes: "Small", "Medium" and "Large" ([#87410](https://github.com/WordPress/gutenberg/pull/87410)).
+
 ### Enhancements
 
+-   Show the primary filters in the order of their fields, where they were sorted by name, so that a consumer decides which one comes first ([#87410](https://github.com/WordPress/gutenberg/pull/87410)).
 -   DataForm: Add a `descriptionVisibility` option to the `card` layout. Set it to `'always'` to show the card's description in its header, so it stays visible while the card is collapsed ([#87813](https://github.com/WordPress/gutenberg/pull/87813)).
 -   DataViews: Wrap long values in table columns and clamp them to three lines, with a "Show more" button that shows the rest in place. Long values no longer run into the next columns. Fields with their own `render` keep control of how their value fits ([#87097](https://github.com/WordPress/gutenberg/pull/87097)).
 -   Show a selected item in the `grid` and `pickerGrid` layouts with a neutral background behind the whole card, as a selected table row has, instead of a dark ring outside the preview. Cards no longer end with padding below their content, including empty badges and fields, so the background has an even inset ([#87895](https://github.com/WordPress/gutenberg/pull/87895)).

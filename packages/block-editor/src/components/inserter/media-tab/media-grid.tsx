@@ -1,43 +1,49 @@
 import type { ReactNode } from 'react';
 import { useCallback, useMemo } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { DataViews } from '@wordpress/dataviews';
 import type { Action, Field, View } from '@wordpress/dataviews';
 import { Spinner as WCSpinner } from '@wordpress/components';
-import { Stack, Tabs } from '@wordpress/ui';
+import { Stack } from '@wordpress/ui';
 import InserterDraggableBlocks from '../../inserter-draggable-blocks';
 import MediaSearch from './media-search';
 import { getBlockAndPreviewFromMedia, getItemId } from './utils';
-import type { MediaItem, MediaType } from './types';
+import type { MediaItem, MediaSource, MediaType } from './types';
 
 type MediaGridProps = {
 	// Results.
 	/**
-	 * The items for the current page. Empty until the requested source
-	 * resolves, so the previous source's items never show under a new tab.
+	 * The items listed so far. Empty until the requested source resolves, so
+	 * the previous source's items never show under a new tab.
 	 */
 	mediaList: MediaItem[];
 	isLoading: boolean;
+	/**
+	 * Whether more items are on their way to the end of the list.
+	 */
+	isLoadingMore?: boolean;
 	totalItems?: number;
-	totalPages?: number;
 
 	// Search row.
 	search: string;
 	onChangeSearch: ( search: string ) => void;
 	searchLabel: string;
-	/**
-	 * Rendered beside the search input (the source menu).
-	 */
-	sourceMenu?: ReactNode;
 
-	// Media-type tabs.
+	// Filters, in the row below the search: the media type, then the source.
 	/**
-	 * Fewer than two renders no tab bar, since there is nothing to switch
-	 * between.
+	 * Fewer than two offers no choice of media type, since there is nothing
+	 * to switch between.
 	 */
 	mediaTypes?: { value: MediaType; label: string }[];
 	mediaType: MediaType;
 	onChangeMediaType?: ( mediaType: MediaType ) => void;
+	/**
+	 * Fewer than two offers no choice of source, since there is nothing to
+	 * switch between.
+	 */
+	sources?: MediaSource[];
+	source?: string;
+	onChangeSource?: ( source: string ) => void;
 
 	// Grid.
 	/**
@@ -57,21 +63,15 @@ type MediaGridProps = {
 	 */
 	empty: ReactNode;
 
-	// Footer.
-	page: number;
 	/**
-	 * Items per page, as requested from the source by the panel.
-	 */
-	perPage: number;
-	onChangePage: ( page: number ) => void;
-	/**
-	 * Rendered beneath the pager (e.g. the attach button).
+	 * Rendered at the end of the tab (e.g. the attach button).
 	 */
 	footer?: ReactNode;
 };
 
-// A 120px minimum gives two columns at the inserter's width (the grid derives
-// its column count from the container width and this size).
+// A 120px minimum gives two columns at the inserter's width, as in the
+// Patterns tab (the grid derives its column count from the container width
+// and this size).
 const GRID_LAYOUT = {
 	previewSize: 120,
 	density: 'compact',
@@ -122,48 +122,24 @@ function MediaGridPreview( {
 }
 
 /**
- * Which items of the whole set this page holds, so "Page 3 of 42" is never
- * the only wayfinding.
- *
- * Derived from the page rather than from the items in hand, which are cleared
- * while the next page loads. The last page is clamped to the total.
- */
-function getItemRange( {
-	page,
-	perPage,
-	totalItems,
-}: {
-	page: number;
-	perPage: number;
-	totalItems: number;
-} ) {
-	if ( ! totalItems ) {
-		return undefined;
-	}
-	const start = ( page - 1 ) * perPage + 1;
-	return sprintf(
-		/* translators: 1: The first item shown on the page. 2: The last item shown on the page. 3: The total number of items. */
-		__( '%1$d–%2$d of %3$d' ),
-		start,
-		Math.min( page * perPage, totalItems ),
-		totalItems
-	);
-}
-
-/**
- * The redesigned media panel body: a DataViews grid with search above and a
- * pager below, composed from the DataViews sub-components so the view config,
- * layout switcher and bulk toolbar are left out.
+ * The media panel body, as one DataViews view: the search, the filters (the
+ * media type and the source) as chips that are always shown, and the items in
+ * two columns. There are no pages: the panel adds items to the list as it is
+ * scrolled. It is composed from the DataViews sub-components, so the view
+ * config, layout switcher and bulk toolbar are left out. The Patterns tab is
+ * the same view with groups, so the two tabs browse alike.
  */
 export default function MediaGrid( {
 	mediaList,
 	isLoading,
+	isLoadingMore,
 	totalItems,
-	totalPages,
 	search,
 	onChangeSearch,
 	searchLabel,
-	sourceMenu,
+	sources,
+	source,
+	onChangeSource,
 	mediaTypes,
 	mediaType,
 	onChangeMediaType,
@@ -171,11 +147,19 @@ export default function MediaGrid( {
 	insertingId,
 	actions,
 	empty,
-	page,
-	perPage,
-	onChangePage,
 	footer,
 }: MediaGridProps ) {
+	const hasMediaTypes = !! mediaTypes && mediaTypes.length > 1;
+	const hasSources = !! sources && sources.length > 1 && !! source;
+	const sourceOptions = useMemo(
+		() =>
+			( sources ?? [] ).map( ( { name, label } ) => ( {
+				value: name,
+				label,
+			} ) ),
+		[ sources ]
+	);
+
 	const fields: Field< MediaItem >[] = useMemo(
 		() => [
 			{
@@ -198,16 +182,55 @@ export default function MediaGrid( {
 				getValue: ( { item } ) => getTitle( item ),
 				enableSorting: false,
 				enableGlobalSearch: false,
+				filterBy: false,
+			},
+			// The media type and the source decide what the panel fetches,
+			// rather than narrowing down what is already on screen. They are
+			// primary filters, so their chips are always shown and no filter
+			// toggle is needed. With a single option there is nothing to
+			// choose, and no chip.
+			{
+				id: 'mediaType',
+				label: __( 'Type' ),
+				type: 'text',
+				getValue: () => mediaType,
+				elements: mediaTypes,
+				filterBy: hasMediaTypes
+					? { operators: [ 'is' ], isPrimary: true }
+					: false,
+				enableSorting: false,
+				enableGlobalSearch: false,
+			},
+			{
+				id: 'source',
+				label: __( 'Source' ),
+				type: 'text',
+				getValue: () => source,
+				elements: sourceOptions,
+				filterBy: hasSources
+					? { operators: [ 'is' ], isPrimary: true }
+					: false,
+				enableSorting: false,
+				enableGlobalSearch: false,
 			},
 		],
-		[ mediaType, insertingId ]
+		[
+			mediaType,
+			insertingId,
+			mediaTypes,
+			hasMediaTypes,
+			source,
+			sourceOptions,
+			hasSources,
+		]
 	);
 
 	const view: View = useMemo(
 		() => ( {
 			type: 'grid',
-			page,
-			perPage,
+			// A single page that holds the whole list.
+			page: 1,
+			perPage: Math.max( 1, mediaList.length ),
 			search,
 			fields: [],
 			titleField: 'title',
@@ -215,38 +238,84 @@ export default function MediaGrid( {
 			showTitle: false,
 			showMedia: true,
 			layout: GRID_LAYOUT,
+			filters: [
+				...( hasMediaTypes
+					? [
+							{
+								field: 'mediaType',
+								operator: 'is' as const,
+								value: mediaType,
+							},
+						]
+					: [] ),
+				...( hasSources
+					? [
+							{
+								field: 'source',
+								operator: 'is' as const,
+								value: source,
+							},
+						]
+					: [] ),
+			],
 		} ),
-		[ page, perPage, search ]
+		[
+			mediaList.length,
+			search,
+			hasMediaTypes,
+			mediaType,
+			hasSources,
+			source,
+		]
 	);
 
-	// The panel owns the page, so changes are forwarded to it rather than
-	// stored here. Search comes in through `MediaSearch`, not the view, so
-	// paging is the only thing `DataViews` changes.
+	// The tab owns the media type and the source, so changes are forwarded
+	// to it rather than stored here. Search comes in through `MediaSearch`,
+	// not the view.
+	//
+	// Both filters always have a value: each source is fetched on its own, so
+	// there is no list of every source or of every type. Resetting a filter
+	// from its chip puts its first option back: images, and the media
+	// library.
 	const onChangeView = useCallback(
 		( nextView: View ) => {
-			const nextPage = nextView.page ?? 1;
-			if ( nextPage !== page ) {
-				onChangePage( nextPage );
+			const getFilterValue = ( field: string ) =>
+				nextView.filters?.find( ( filter ) => filter.field === field )
+					?.value;
+			if ( hasMediaTypes ) {
+				const nextMediaType =
+					getFilterValue( 'mediaType' ) ?? mediaTypes[ 0 ].value;
+				if ( nextMediaType !== mediaType ) {
+					onChangeMediaType?.( nextMediaType );
+				}
+			}
+			if ( hasSources ) {
+				const nextSource =
+					getFilterValue( 'source' ) ?? sourceOptions[ 0 ].value;
+				if ( nextSource !== source ) {
+					onChangeSource?.( nextSource );
+				}
 			}
 		},
-		[ page, onChangePage ]
+		[
+			hasMediaTypes,
+			mediaTypes,
+			mediaType,
+			onChangeMediaType,
+			hasSources,
+			sourceOptions,
+			source,
+			onChangeSource,
+		]
 	);
 
 	const paginationInfo = useMemo(
 		() => ( {
-			totalItems: totalItems ?? 0,
-			totalPages: totalPages ?? 1,
+			totalItems: totalItems ?? mediaList.length,
+			totalPages: 1,
 		} ),
-		[ totalItems, totalPages ]
+		[ totalItems, mediaList.length ]
 	);
-	const showPagination = paginationInfo.totalPages > 1;
-	const hasTabs = !! mediaTypes && mediaTypes.length > 1;
-	const hasFooter = showPagination || !! footer;
-	const itemRange = getItemRange( {
-		page,
-		perPage,
-		totalItems: paginationInfo.totalItems,
-	} );
 
 	return (
 		<DataViews
@@ -262,67 +331,25 @@ export default function MediaGrid( {
 			onClickItem={ onClickItem }
 			empty={ empty }
 		>
-			<Stack
-				direction="row"
-				align="center"
-				gap="sm"
-				className="block-editor-inserter__media-grid__search"
-			>
+			<div className="block-editor-inserter__media-grid__search">
 				<MediaSearch
 					label={ searchLabel }
 					defaultValue={ search }
 					onChange={ onChangeSearch }
 				/>
-				{ sourceMenu }
-			</Stack>
-			{ hasTabs ? (
-				<Tabs.Root
-					value={ mediaType }
-					onValueChange={ onChangeMediaType }
-					className="block-editor-inserter__media-grid__tabs"
-				>
-					<div className="block-editor-inserter__media-grid__tablist">
-						<Tabs.List variant="minimal">
-							{ mediaTypes.map( ( type ) => (
-								<Tabs.Tab
-									key={ type.value }
-									value={ type.value }
-								>
-									{ type.label }
-								</Tabs.Tab>
-							) ) }
-						</Tabs.List>
-					</div>
-					{ /* One panel per tab, as `Tabs` requires the counts to match.
-					   Only the selected one mounts, so a single grid renders. */ }
-					{ mediaTypes.map( ( type ) => (
-						<Tabs.Panel key={ type.value } value={ type.value }>
-							<DataViews.Layout className="block-editor-inserter__media-grid" />
-						</Tabs.Panel>
-					) ) }
-				</Tabs.Root>
-			) : (
-				<DataViews.Layout className="block-editor-inserter__media-grid" />
+			</div>
+			<DataViews.Filters showReset={ false } />
+			<DataViews.Layout className="block-editor-inserter__media-grid" />
+			{ isLoadingMore && (
+				<div className="block-editor-inserter__media-grid__loading-more">
+					<WCSpinner />
+				</div>
 			) }
-			{ hasFooter && (
+			{ !! footer && (
 				<Stack
 					direction="column"
-					gap="lg"
 					className="block-editor-inserter__media-grid__footer"
 				>
-					{ showPagination && (
-						<Stack
-							direction="row"
-							justify="space-between"
-							align="center"
-							gap="sm"
-						>
-							<span className="block-editor-inserter__media-grid__range">
-								{ itemRange }
-							</span>
-							<DataViews.Pagination />
-						</Stack>
-					) }
 					{ footer }
 				</Stack>
 			) }

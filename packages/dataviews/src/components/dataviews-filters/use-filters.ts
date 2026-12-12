@@ -47,7 +47,9 @@ function useFilters( fields: NormalizedField< any >[], view: View ) {
 
 		// Sort filters by:
 		// - locked filters go first
-		// - primary filters go next
+		// - primary filters go next, in the order of their fields: they are
+		//   the ones a consumer chose to always show, so the consumer
+		//   decides which comes first, in every language
 		// - then, sort by name
 		filters.sort( ( a, b ) => {
 			if ( a.isLocked && ! b.isLocked ) {
@@ -61,6 +63,9 @@ function useFilters( fields: NormalizedField< any >[], view: View ) {
 			}
 			if ( ! a.isPrimary && b.isPrimary ) {
 				return 1;
+			}
+			if ( a.isPrimary && b.isPrimary ) {
+				return 0;
 			}
 			return a.name.localeCompare( b.name );
 		} );

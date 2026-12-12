@@ -1737,6 +1737,204 @@ describe( 'DataViews component', () => {
 		} );
 	} );
 
+	describe( 'collapsible groups in grid view', () => {
+		it( 'renders plain group headers unless the view asks for collapsible ones', async () => {
+			render(
+				<DataViewWrapper
+					view={ {
+						type: 'grid',
+						groupBy: { field: 'author', direction: 'asc' },
+					} }
+				/>
+			);
+
+			expect(
+				await screen.findByRole( 'heading', { name: 'Author: 1' } )
+			).toBeInTheDocument();
+			expect(
+				screen.queryByRole( 'button', { name: 'Author: 1' } )
+			).not.toBeInTheDocument();
+		} );
+
+		it( 'collapses and expands a group from its header', async () => {
+			const user = userEvent.setup();
+			render(
+				<DataViewWrapper
+					view={ {
+						type: 'grid',
+						groupBy: {
+							field: 'author',
+							direction: 'asc',
+							isCollapsible: true,
+						},
+					} }
+				/>
+			);
+
+			const header = await screen.findByRole( 'button', {
+				name: 'Author: 1',
+			} );
+			expect( header ).toHaveAttribute( 'aria-expanded', 'true' );
+			expect( screen.getAllByText( 'Hello World' )[ 0 ] ).toBeVisible();
+
+			await user.click( header );
+
+			expect( header ).toHaveAttribute( 'aria-expanded', 'false' );
+			await waitFor( () =>
+				expect(
+					screen.queryByText( 'Hello World' )
+				).not.toBeInTheDocument()
+			);
+			// The other group keeps its items.
+			expect( screen.getAllByText( 'Homepage' )[ 0 ] ).toBeVisible();
+
+			await user.click( header );
+
+			expect( header ).toHaveAttribute( 'aria-expanded', 'true' );
+			expect(
+				( await screen.findAllByText( 'Hello World' ) )[ 0 ]
+			).toBeVisible();
+		} );
+	} );
+
+	describe( 'DataViews.Filters', () => {
+		const fieldsWithPrimaryFilter = fields.map( ( field ) =>
+			field.id === 'author'
+				? {
+						...field,
+						filterBy: {
+							operators: [ 'is' as const ],
+							isPrimary: true,
+						},
+					}
+				: field
+		);
+
+		it( 'ends the row with a Reset button by default', () => {
+			render(
+				<DataViewWrapper fields={ fieldsWithPrimaryFilter }>
+					<DataViews.Filters />
+				</DataViewWrapper>
+			);
+
+			expect(
+				screen.getByRole( 'button', { name: 'Reset' } )
+			).toBeInTheDocument();
+		} );
+
+		it( 'lists the primary filters in the order of their fields', () => {
+			const withFilter = < T extends object >( field: T ) => ( {
+				...field,
+				filterBy: {
+					operators: [ 'is' as const ],
+					isPrimary: true,
+				},
+			} );
+			render(
+				<DataViewWrapper
+					fields={ [
+						withFilter( {
+							id: 'status',
+							label: 'Status',
+							type: 'text' as const,
+							elements: [
+								{ value: 'draft', label: 'Draft' },
+								{ value: 'publish', label: 'Published' },
+							],
+						} ),
+						...fields.map( ( field ) =>
+							field.id === 'author' ? withFilter( field ) : field
+						),
+					] }
+				>
+					<DataViews.Filters showReset={ false } />
+				</DataViewWrapper>
+			);
+
+			// "Status" is declared first, so it is first: the chips, which
+			// are the buttons that can be pressed, are not sorted by name.
+			expect(
+				screen
+					.getAllByRole( 'button', { pressed: false } )
+					.map( ( chip ) => chip.textContent )
+			).toEqual( [ 'Status', 'Author' ] );
+		} );
+
+		it( 'leaves the Reset button out when `showReset` is false', () => {
+			render(
+				<DataViewWrapper fields={ fieldsWithPrimaryFilter }>
+					<DataViews.Filters showReset={ false } />
+				</DataViewWrapper>
+			);
+
+			// The chip of the primary filter is still there.
+			expect( screen.getByText( 'Author' ) ).toBeInTheDocument();
+			expect(
+				screen.queryByRole( 'button', { name: 'Reset' } )
+			).not.toBeInTheDocument();
+		} );
+	} );
+
+	describe( 'DataViews.PreviewSizePicker', () => {
+		it( 'shows the preview size control of a grid on its own', () => {
+			render(
+				<DataViewWrapper view={ { type: 'grid' } }>
+					<DataViews.PreviewSizePicker />
+				</DataViewWrapper>
+			);
+
+			expect(
+				screen.getByRole( 'slider', { name: 'Preview size' } )
+			).toBeInTheDocument();
+			// The appearance settings it is part of are not there.
+			expect(
+				screen.queryByRole( 'button', { name: 'View options' } )
+			).not.toBeInTheDocument();
+		} );
+
+		it( 'names the sizes in a toggle group with `variant="toggle-group"`', async () => {
+			const user = userEvent.setup();
+			render(
+				<DataViewWrapper view={ { type: 'grid' } }>
+					<DataViews.PreviewSizePicker variant="toggle-group" />
+				</DataViewWrapper>
+			);
+
+			expect(
+				screen.getByRole( 'radiogroup', { name: 'Preview size' } )
+			).toBeInTheDocument();
+			expect( screen.queryByRole( 'slider' ) ).not.toBeInTheDocument();
+
+			// The named sizes a container of 500px has room for, once it
+			// is measured, which leaves out "Large", and the default one.
+			expect(
+				await screen.findByRole( 'radio', { name: 'Medium' } )
+			).toBeChecked();
+			expect(
+				screen
+					.getAllByRole( 'radio' )
+					.map( ( option ) => option.textContent )
+			).toEqual( [ 'Small', 'Medium' ] );
+
+			await user.click( screen.getByRole( 'radio', { name: 'Small' } ) );
+			expect(
+				screen.getByRole( 'radio', { name: 'Small' } )
+			).toBeChecked();
+		} );
+
+		it( 'renders nothing in a layout without previews to size', () => {
+			render(
+				<DataViewWrapper view={ { type: 'table' } }>
+					<DataViews.PreviewSizePicker />
+				</DataViewWrapper>
+			);
+
+			expect(
+				screen.queryByRole( 'slider', { name: 'Preview size' } )
+			).not.toBeInTheDocument();
+		} );
+	} );
+
 	describe( 'in list view', () => {
 		it( 'should display the passed in data', async () => {
 			render(

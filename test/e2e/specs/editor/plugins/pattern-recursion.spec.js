@@ -62,10 +62,16 @@ test.describe( 'Preventing Pattern Recursion (server)', () => {
 			.click();
 		// Click the Patterns tab
 		await page.getByRole( 'tab', { name: 'Patterns' } ).click();
-		// Click the Uncategorized tab
-		await page.getByRole( 'tab', { name: 'Uncategorized' } ).click();
+		// Filter the patterns to the Uncategorized category
+		const patternsTab = page.getByRole( 'tabpanel', { name: 'Patterns' } );
+		await patternsTab.getByRole( 'button', { name: 'Category' } ).click();
+		await page.getByRole( 'option', { name: 'Uncategorized' } ).click();
+		// The list of categories stays open after a choice.
+		await page.keyboard.press( 'Escape' );
 		// Click the Evil recursive pattern
-		await page.getByRole( 'option', { name: 'Evil recursive' } ).click();
+		await patternsTab
+			.getByRole( 'button', { name: 'Evil recursive', exact: true } )
+			.click();
 		// By simply checking the editor content, we know that the pattern
 		// endpoint did not crash.
 		expect( await editor.getBlocks() ).toMatchObject( [
