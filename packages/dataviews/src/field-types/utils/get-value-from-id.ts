@@ -4,11 +4,14 @@ const getValueFromId =
 		const path = id.split( '.' );
 		let value = item;
 		for ( const segment of path ) {
-			if ( value.hasOwnProperty( segment ) ) {
-				value = value[ segment ];
-			} else {
-				value = undefined;
+			if (
+				value === null ||
+				value === undefined ||
+				! Object.prototype.hasOwnProperty.call( value, segment )
+			) {
+				return undefined;
 			}
+			value = value[ segment ];
 		}
 
 		return value;

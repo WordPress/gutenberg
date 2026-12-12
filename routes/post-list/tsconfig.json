@@ -22,8 +22,9 @@
 		{ "path": "../../packages/lazy-editor/tsconfig.build.json" },
 		{ "path": "../../packages/react-inert-value/tsconfig.build.json" },
 		{ "path": "../../packages/route/tsconfig.build.json" },
+		{ "path": "../../packages/ui/tsconfig.build.json" },
 		{ "path": "../../packages/views/tsconfig.build.json" }
 	],
 	"include": [ "**/*.ts", "**/*.tsx" ],
-	"exclude": [ "build", "node_modules" ]
+	"exclude": [ "**/test/**", "build", "node_modules" ]
 }

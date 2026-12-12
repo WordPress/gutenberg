@@ -1,18 +1,26 @@
 import { __ } from '@wordpress/i18n';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
 import type { Post } from '@wordpress/core-data';
 import { DataForm } from '@wordpress/dataviews';
-import type { Form } from '@wordpress/dataviews';
+import type { Field, Form } from '@wordpress/dataviews';
 import {
 	Button as WCButton,
 	Modal,
 	Popover as WCPopover,
-	__experimentalHStack as HStack,
 } from '@wordpress/components';
-import { createPortal, useEffect, useMemo, useState } from '@wordpress/element';
+import {
+	createPortal,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
+import { Stack } from '@wordpress/ui';
 import { unlock } from '../../lock-unlock';
+import { withPickedValue, getEditsFromPickedValues } from './picked-values';
+import type { PickedValues } from './picked-values';
 
 const { usePostFields, PostCardPanel } = unlock( editorPrivateApis );
 
@@ -32,7 +40,7 @@ export function QuickEditModal( {
 	postId,
 	closeModal,
 	onSave: onSaved,
-	quickEditForm,
+	quickEditForm: form,
 }: QuickEditModalProps ) {
 	const isBulk = postId.length > 1;
 
@@ -72,47 +80,56 @@ export function QuickEditModal( {
 	);
 	const { editEntityRecord, saveEditedEntityRecord } =
 		useDispatch( coreDataStore );
+	const registry = useRegistry();
+	const pickedValues = useRef< PickedValues >( new Map() );
 
-	const fields = usePostFields( { postType } );
-
-	const form = useMemo( (): Form => {
-		if ( ! quickEditForm ) {
-			return { layout: { type: 'panel' }, fields: [] };
-		}
-		if ( ! isBulk ) {
-			return quickEditForm;
-		}
-		return {
-			...quickEditForm,
-			fields: ( quickEditForm.fields ?? [] ).filter( ( field ) =>
-				fieldsWithBulkEditSupport.includes(
-					typeof field === 'string' ? field : field.id
-				)
+	const _fields = usePostFields( { postType } );
+	const fields = useMemo(
+		() =>
+			( isBulk
+				? _fields?.filter( ( field: Field< Post > ) =>
+						fieldsWithBulkEditSupport.includes( field.id )
+					)
+				: _fields
+			)?.map( ( field: Field< Post > ) =>
+				withPickedValue( field, pickedValues.current )
 			),
-		};
-	}, [ isBulk, quickEditForm ] );
+		[ _fields, isBulk ]
+	);
 
 	const onChange = ( edits: Record< string, any > ) => {
 		setLocalEdits( ( prev ) => ( { ...prev, ...edits } ) );
 	};
 	useEffect( () => {
 		setLocalEdits( {} );
+		pickedValues.current.clear();
 	}, [ postId ] );
 
-	const onSave = async () => {
-		for ( const id of postId ) {
-			editEntityRecord( 'postType', postType, id, localEdits );
+	const getEditsFor = async ( id: string ) => {
+		const post = await registry
+			.resolveSelect( coreDataStore )
+			.getEditedEntityRecord( 'postType', postType, id )
+			// Without the post there's nothing to replay the picks against,
+			// and its save reports the error.
+			.catch( () => undefined );
+		if ( ! post ) {
+			return localEdits;
 		}
+		return getEditsFromPickedValues( pickedValues.current, post );
+	};
 
-		if ( isBulk ) {
-			await Promise.allSettled(
-				postId.map( ( id ) =>
-					saveEditedEntityRecord( 'postType', postType, id )
-				)
-			);
-		} else {
-			await saveEditedEntityRecord( 'postType', postType, postId[ 0 ] );
-		}
+	const onSave = async () => {
+		// Compute every post's edits individually, then apply them.
+		const edits = await Promise.all( postId.map( getEditsFor ) );
+		postId.forEach( ( id, index ) => {
+			editEntityRecord( 'postType', postType, id, edits[ index ] );
+		} );
+
+		await Promise.allSettled(
+			postId.map( ( id ) =>
+				saveEditedEntityRecord( 'postType', postType, id )
+			)
+		);
 		onSaved?.();
 		closeModal?.();
 	};
@@ -134,7 +151,7 @@ export function QuickEditModal( {
 				/>
 			</div>
 			<div className="dataviews-action-modal__quick-edit-content">
-				{ hasFinishedResolution && (
+				{ hasFinishedResolution && form && (
 					<DataForm
 						data={ { ...record, ...localEdits } }
 						fields={ fields }
@@ -143,7 +160,12 @@ export function QuickEditModal( {
 					/>
 				) }
 			</div>
-			<HStack className="dataviews-action-modal__quick-edit-footer">
+			<Stack
+				direction="row"
+				align="center"
+				gap="sm"
+				className="dataviews-action-modal__quick-edit-footer"
+			>
 				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
@@ -158,7 +180,7 @@ export function QuickEditModal( {
 				>
 					{ __( 'Done' ) }
 				</WCButton>
-			</HStack>
+			</Stack>
 			{ modalElement &&
 				// Keep popovers inside modal isolation but outside the clipped frame.
 				createPortal( <WCPopover.Slot />, modalElement ) }
