@@ -1,8 +1,9 @@
+import { parse as grammarParse } from '@wordpress/block-serialization-default-parser';
 import { getPhrasingContentSchema, removeInvalidHTML } from '@wordpress/dom';
 import { htmlToBlocks } from './html-to-blocks';
 import { hasBlockSupport } from '../registration';
 import { getBlockInnerHTML } from '../serializer';
-import parse from '../parser';
+import parse, { parseRawBlock } from '../parser';
 import normaliseBlocks from './normalise-blocks';
 import specialCommentConverter from './special-comment-converter';
 import commentRemover from './comment-remover';
@@ -18,7 +19,7 @@ import blockquoteNormaliser from './blockquote-normaliser';
 import divNormaliser from './div-normaliser';
 import figureContentReducer from './figure-content-reducer';
 import shortcodeConverter from './shortcode-converter';
-import markdownConverter from './markdown-converter';
+import markdownConverter, { hasMarkdown } from './markdown-converter';
 import iframeRemover from './iframe-remover';
 import googleDocsUIDRemover from './google-docs-uid-remover';
 import nonBreakingSpaceCorrector from './non-breaking-space-corrector';
@@ -31,7 +32,7 @@ import slackParagraphCorrector from './slack-paragraph-corrector';
 import isLatexMathMode from './latex-to-math';
 import { createBlock } from '../factory';
 import headingTransformer from './heading-transformer';
-import type { Block, RawHandlerOptions } from '../../types';
+import type { Block, RawBlock, RawHandlerOptions } from '../../types';
 
 const log = ( ...args: unknown[] ): void => window?.console?.log?.( ...args );
 
@@ -113,14 +114,10 @@ export function pasteHandler( {
 		// Check plain text if there is no HTML.
 		const content = HTML ? HTML : plainText;
 
-		// Block delimiters in Markdown code fences are text, not blocks.
 		if (
-			content
-				.replace(
-					/^ {0,3}(`{3,}|~{3,})[\s\S]*?(^ {0,3}\1|$(?![\s\S]))/gm,
-					''
-				)
-				.indexOf( '<!-- wp:' ) !== -1
+			content.indexOf( '<!-- wp:' ) !== -1 &&
+			// Markdown is converted first, so code fences stay text.
+			( HTML || ! hasMarkdown( plainText ) )
 		) {
 			const parseResult = parse( content );
 			const isSingleFreeFormBlock =
@@ -159,6 +156,21 @@ export function pasteHandler( {
 		// The markdown converter (Showdown) trims whitespace.
 		if ( ! /^\s+$/.test( plainText ) ) {
 			HTML = markdownConverter( HTML );
+		}
+
+		// Keep the blocks left after Markdown, and paste the HTML around them.
+		if ( mode !== 'INLINE' && HTML.indexOf( '<!-- wp:' ) !== -1 ) {
+			const rawBlocks = grammarParse( HTML );
+			if ( rawBlocks.some( ( { blockName } ) => blockName ) ) {
+				return rawBlocks.flatMap( ( rawBlock ) =>
+					rawBlock.blockName
+						? ( parseRawBlock( rawBlock as RawBlock ) ?? [] )
+						: ( pasteHandler( {
+								HTML: rawBlock.innerHTML,
+								mode: 'BLOCKS',
+							} ) as Block[] )
+				);
+			}
 		}
 	}
 

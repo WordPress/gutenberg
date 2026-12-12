@@ -81,6 +81,19 @@ const correctors = [
 ];
 
 /**
+ * Checks whether text has Markdown, and not only HTML.
+ *
+ * @param text The plain text to check.
+ *
+ * @return Whether the text has Markdown.
+ */
+export function hasMarkdown( text: string ): boolean {
+	return converter
+		.lexer( text )
+		.some( ( { type } ) => type !== 'html' && type !== 'space' );
+}
+
+/**
  * Converts a piece of text into HTML based on any Markdown present.
  * Also decodes any encoded HTML.
  *

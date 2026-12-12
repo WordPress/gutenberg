@@ -1239,6 +1239,58 @@ Paragra‸</code></pre>
 		] );
 	} );
 
+	test( 'should paste Markdown with block markup as Markdown and blocks', async ( {
+		editor,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Empty block; start writing or type forward slash to choose a block',
+				exact: true,
+			} )
+		).toBeFocused();
+		pageUtils.setClipboardData( {
+			plainText:
+				'## Title\n\n<!-- wp:group {"layout":{"type":"flex"}} -->\n<div class="wp-block-group"><!-- wp:paragraph -->\n<p>Hi</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:group -->\n\n- a\n- b',
+		} );
+		await pageUtils.pressKeys( 'primary+v' );
+		expect( await editor.getBlocks() ).toEqual( [
+			{
+				name: 'core/heading',
+				attributes: { content: 'Title', level: 2 },
+				innerBlocks: [],
+			},
+			{
+				name: 'core/group',
+				attributes: { layout: { type: 'flex' }, tagName: 'div' },
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Hi', dropCap: false },
+						innerBlocks: [],
+					},
+				],
+			},
+			{
+				name: 'core/list',
+				attributes: { ordered: false, values: '' },
+				innerBlocks: [
+					{
+						name: 'core/list-item',
+						attributes: { content: 'a' },
+						innerBlocks: [],
+					},
+					{
+						name: 'core/list-item',
+						attributes: { content: 'b' },
+						innerBlocks: [],
+					},
+				],
+			},
+		] );
+	} );
+
 	// See https://github.com/WordPress/gutenberg/issues/60564
 	for ( const { shortcode, block } of [
 		{ shortcode: '[acf field="text"]' },
