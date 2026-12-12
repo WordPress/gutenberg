@@ -612,4 +612,77 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 			$GLOBALS['wp_styles'] = $original_styles;
 		}
 	}
+
+	/**
+	 * Tests that the inner blocks filter can replace a Navigation block's
+	 * inner blocks.
+	 *
+	 * @covers WP_Navigation_Block_Renderer::get_inner_blocks
+	 */
+	public function test_render_inner_blocks_filter_replaces_inner_blocks() {
+		$callback = static function () {
+			return new WP_Block_List(
+				parse_blocks( '<!-- wp:navigation-link {"label":"Filtered link","url":"https://example.org/filtered","kind":"custom"} /-->' )
+			);
+		};
+
+		add_filter( 'block_core_navigation_render_inner_blocks', $callback );
+		$html = do_blocks( '<!-- wp:navigation {"overlayMenu":"never"} --><!-- wp:navigation-link {"label":"Original link","url":"https://example.org","kind":"custom"} /--><!-- /wp:navigation -->' );
+		remove_filter( 'block_core_navigation_render_inner_blocks', $callback );
+
+		$this->assertStringContainsString( 'Filtered link', $html );
+		$this->assertStringNotContainsString( 'Original link', $html );
+	}
+
+	/**
+	 * Tests that the inner blocks filter receives the block attributes and
+	 * the Navigation block instance.
+	 *
+	 * @ticket 88015
+	 *
+	 * @covers WP_Navigation_Block_Renderer::get_inner_blocks
+	 *
+	 * @dataProvider data_menu_reference_attribute
+	 *
+	 * @param string $reference_attribute The attribute that references the menu.
+	 */
+	public function test_render_inner_blocks_filter_receives_attributes_and_block( $reference_attribute ) {
+		$navigation_id = self::factory()->post->create(
+			array(
+				'post_type'    => 'wp_navigation',
+				'post_status'  => 'publish',
+				'post_content' => '<!-- wp:navigation-link {"label":"Home","url":"https://example.org","kind":"custom"} /-->',
+			)
+		);
+
+		$filter_args = array();
+		$callback    = static function ( $inner_blocks, $attributes, $block ) use ( &$filter_args ) {
+			$filter_args = array( $inner_blocks, $attributes, $block );
+			return $inner_blocks;
+		};
+
+		add_filter( 'block_core_navigation_render_inner_blocks', $callback, 10, 3 );
+		do_blocks( '<!-- wp:navigation {"overlayMenu":"never","' . $reference_attribute . '":' . $navigation_id . '} /-->' );
+		remove_filter( 'block_core_navigation_render_inner_blocks', $callback, 10 );
+
+		list( $inner_blocks, $attributes, $block ) = $filter_args;
+
+		$this->assertInstanceOf( WP_Block_List::class, $inner_blocks );
+		$this->assertSame( 'core/navigation-link', $inner_blocks[0]->name );
+		$this->assertSame( $navigation_id, $attributes['ref'], 'The menu should be passed as `ref`.' );
+		$this->assertInstanceOf( WP_Block::class, $block );
+		$this->assertSame( 'core/navigation', $block->name );
+	}
+
+	/**
+	 * Data provider for the attributes a Navigation block can reference its menu with.
+	 *
+	 * @return array[]
+	 */
+	public function data_menu_reference_attribute() {
+		return array(
+			'ref'                     => array( 'ref' ),
+			'legacy navigationMenuId' => array( 'navigationMenuId' ),
+		);
+	}
 }
