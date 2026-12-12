@@ -92,6 +92,11 @@ const getNavigationCommandLoaderPerPostType = (
 ): CommandLoaderHook =>
 	function useNavigationCommandLoader( { search } ) {
 		const history = useHistory();
+		// The classic site editor still loads when the extensible site editor
+		// experiment is on, so check the page before the experiment.
+		const isClassicSiteEditor = !! getPath(
+			window.location.href
+		)?.includes( 'site-editor.php' );
 		const { isBlockBasedTheme, canCreateTemplate } = useSelect(
 			( select ) => {
 				return {
@@ -170,9 +175,6 @@ const getNavigationCommandLoaderPerPostType = (
 					};
 				}
 
-				const isClassicSiteEditor = !! getPath(
-					window.location.href
-				)?.includes( 'site-editor.php' );
 				const classicPath = `/${ postType }/${ record.id }`;
 
 				return {
@@ -194,7 +196,13 @@ const getNavigationCommandLoaderPerPostType = (
 					},
 				};
 			} );
-		}, [ canCreateTemplate, records, isBlockBasedTheme, history ] );
+		}, [
+			canCreateTemplate,
+			records,
+			isBlockBasedTheme,
+			history,
+			isClassicSiteEditor,
+		] );
 
 		return {
 			commands,
