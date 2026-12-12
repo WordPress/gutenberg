@@ -246,9 +246,9 @@ const getNavigationCommandLoaderPerTemplate = (
 			) {
 				return [];
 			}
-			const isSiteEditor = getPath( window.location.href )?.includes(
-				'site-editor.php'
-			);
+			const isClassicSiteEditor = !! getPath(
+				window.location.href
+			)?.includes( 'site-editor.php' );
 			const result: CommandConfig[] = [];
 			result.push(
 				...orderedRecords.map< CommandConfig >( ( record ) => {
@@ -261,7 +261,7 @@ const getNavigationCommandLoaderPerTemplate = (
 						icon: icons[ templateType ],
 						category: 'edit',
 						callback: ( { close } ) => {
-							if ( isSiteEditor ) {
+							if ( isClassicSiteEditor ) {
 								history.navigate(
 									`/${ templateType }/${ record.id }?canvas=edit`
 								);
@@ -293,7 +293,7 @@ const getNavigationCommandLoaderPerTemplate = (
 							postType: 'wp_template_part',
 							categoryId: 'all-parts',
 						};
-						if ( isSiteEditor ) {
+						if ( isClassicSiteEditor ) {
 							history.navigate(
 								addQueryArgs( '/pattern', classicFilters )
 							);
