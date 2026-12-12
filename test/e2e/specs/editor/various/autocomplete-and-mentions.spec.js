@@ -614,6 +614,25 @@ test.describe( 'Autocomplete (@firefox, @webkit)', () => {
 		).toBeHidden();
 	} );
 
+	test( 'should close the suggestions popover when moving focus to another region', async ( {
+		page,
+		editor,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+		await page.keyboard.type( '@fr' );
+		await expect(
+			page.getByRole( 'option', { name: 'Frodo Baggins' } )
+		).toBeVisible();
+
+		await page.keyboard.press( 'Control+`' );
+
+		await expect(
+			page.getByRole( 'option', { name: 'Frodo Baggins' } )
+		).toBeHidden();
+	} );
+
 	test( 'should allow speaking number of initial results', async ( {
 		page,
 		editor,

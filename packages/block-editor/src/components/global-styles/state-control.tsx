@@ -1,6 +1,6 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { chevronDown, moreVertical } from '@wordpress/icons';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of Menu, pending WordPress/gutenberg#76135.
 	Menu,
@@ -113,7 +113,7 @@ export default function StateControl( {
 			<Menu.Root modal={ false }>
 				<Menu.Trigger
 					render={
-						<Button
+						<WCButton
 							size={ showText ? 'compact' : 'small' }
 							icon={ showText ? chevronDown : moreVertical }
 							iconPosition="right"
@@ -129,7 +129,7 @@ export default function StateControl( {
 							showTooltip
 						>
 							{ showText ? triggerLabel : undefined }
-						</Button>
+						</WCButton>
 					}
 				/>
 				<Menu.Popup

@@ -1,7 +1,7 @@
 import type { Block } from '@wordpress/blocks';
 import {
 	PanelBody,
-	Button,
+	Button as WCButton,
 	Spinner as WCSpinner,
 	__unstableMotion as motion,
 	__unstableAnimatePresence as AnimatePresence,
@@ -253,7 +253,7 @@ export default function MaybeUploadMediaPanel() {
 	}
 
 	return (
-		<PanelBody initialOpen title={ panelBodyTitle as unknown as string }>
+		<PanelBody initialOpen title={ panelBodyTitle }>
 			<p>
 				{ __(
 					'Upload external images to the Media Library. Images from different domains may load slowly, display incorrectly, or be removed unexpectedly.'
@@ -284,13 +284,13 @@ export default function MaybeUploadMediaPanel() {
 				{ isUploading || isAnimating ? (
 					<WCSpinner />
 				) : (
-					<Button
+					<WCButton
 						size="compact"
 						variant="primary"
 						onClick={ uploadImages }
 					>
 						{ _x( 'Upload', 'verb' ) }
-					</Button>
+					</WCButton>
 				) }
 			</div>
 			{ hadUploadError && <p>{ __( 'Upload failed, try again.' ) }</p> }

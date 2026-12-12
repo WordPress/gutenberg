@@ -4,7 +4,7 @@ import type { BlockConfiguration } from '@wordpress/blocks';
 import initBlock from '../utils/init-block';
 import edit from './edit';
 import save from './save';
-import metadata from './block.json';
+import blockJson from './block.json';
 import type { BlockModule } from '../utils/types';
 import type { TabPanelAttributes } from './types';
 
@@ -17,14 +17,15 @@ const TEMPLATE: BlockConfiguration[ 'template' ] = [
 	],
 ];
 
-const { name } = metadata;
+const metadata = blockJson as BlockModule< TabPanelAttributes >[ 'metadata' ];
+const { name } = blockJson;
 
 export { metadata, name };
 
 export const settings: BlockModule< TabPanelAttributes >[ 'settings' ] = {
 	icon,
 	template: TEMPLATE,
-	__experimentalLabel( attributes, { context } ) {
+	label( attributes, { context } ) {
 		const { label } = attributes;
 
 		const customName = attributes?.metadata?.name;
@@ -47,6 +48,6 @@ export const settings: BlockModule< TabPanelAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata: metadata as BlockModule< TabPanelAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );

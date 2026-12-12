@@ -152,6 +152,12 @@ export function recordEntityEdit(
 		return;
 	}
 
+	// With no level to merge into, a staged edit (such as a value a block sets
+	// on itself as it loads) is part of the starting state.
+	if ( isStaged && ! undoManager.hasUndo() && ! undoManager.hasRedo() ) {
+		return;
+	}
+
 	if ( isStaged && undoManager.hasRedo() ) {
 		undoManager.addRecord();
 	}

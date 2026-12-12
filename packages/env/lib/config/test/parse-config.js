@@ -9,9 +9,6 @@ import {
 	vi,
 } from 'vitest';
 const require = createRequire( import.meta.url );
-const gotPath = require.resolve( 'got' );
-const originalGot = require( gotPath );
-require.cache[ gotPath ].exports = vi.fn();
 const readRawConfigFilePath = require.resolve( '../read-raw-config-file' );
 const originalReadRawConfigFile = require( readRawConfigFilePath );
 const readRawConfigFile = vi.fn();
@@ -28,7 +25,6 @@ wordpressModule.getLatestWordPressVersion = getLatestWordPressVersion;
 const { parseConfig } = require( '../parse-config' );
 const { ValidationError } = require( '../validate-config' );
 afterAll( () => {
-	require.cache[ gotPath ].exports = originalGot;
 	require.cache[ readRawConfigFilePath ].exports = originalReadRawConfigFile;
 	require.cache[ detectDirectoryTypePath ].exports =
 		originalDetectDirectoryType;
