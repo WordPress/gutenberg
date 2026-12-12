@@ -245,6 +245,49 @@ test.describe( 'Query block', () => {
 				page.getByRole( 'combobox', { name: 'Order by', exact: true } )
 			).toContainText( 'rand/desc (unavailable)' );
 		} );
+
+		test( 'resets a menu order sort when switching to a post type without menu order', async ( {
+			page,
+			editor,
+		} ) => {
+			await page.evaluate( () => {
+				const { getBlocks } =
+					window.wp.data.select( 'core/block-editor' );
+				const block = getBlocks()[ 0 ];
+				window.wp.data
+					.dispatch( 'core/block-editor' )
+					.updateBlockAttributes( block.clientId, {
+						query: {
+							...block.attributes.query,
+							postType: 'page',
+							orderBy: 'menu_order',
+							order: 'asc',
+						},
+					} );
+			} );
+
+			await page
+				.getByRole( 'combobox', { name: 'Post type', exact: true } )
+				.click();
+			await page
+				.getByRole( 'option', { name: 'Post', exact: true } )
+				.click();
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					attributes: {
+						query: {
+							postType: 'post',
+							orderBy: 'date',
+							order: 'desc',
+						},
+					},
+				},
+			] );
+			await expect(
+				page.getByRole( 'combobox', { name: 'Order by', exact: true } )
+			).toContainText( 'Newest to oldest' );
+		} );
 	} );
 
 	test.describe( 'Post Template block movers', () => {
