@@ -19,7 +19,7 @@ import {
 import { getHeicUnsupportedMessage } from '../heic-support';
 import { getUnappliedExifOrientation } from '../heic-parser';
 import {
-	isClientSideMediaSupported,
+	detectClientSideMediaSupportAsync,
 	exceedsClientProcessingMemory,
 } from '../feature-detection';
 import { getImageDimensions } from '../get-image-dimensions';
@@ -782,6 +782,19 @@ export function prepareItem( id: QueueItemId ) {
 		const operations: Operation[] = [];
 		const settings = select.getSettings();
 
+		/*
+		 * Entry points other than the block editor (for example the
+		 * Media Library) queue items without running feature detection
+		 * first. Probe here so that a CSP which blocks fetching `blob:`
+		 * URLs (`connect-src` without `blob:`) routes the item to
+		 * server-side processing instead of failing when the WASM
+		 * binaries load. The result is cached after the first call, so
+		 * this is one probe per session. HEIC canvas conversion below
+		 * does not need vips and still runs when unsupported.
+		 */
+		const { supported: isClientSideSupported } =
+			await detectClientSideMediaSupportAsync();
+
 		// Animated GIF → video. WebCodecs is required; client-side media
 		// already runs only under cross-origin isolation, so this is a
 		// capability check, not a browser-support fallback path.
@@ -795,6 +808,7 @@ export function prepareItem( id: QueueItemId ) {
 		// playing that companion via a block transform (see
 		// packages/block-library/src/image/transforms.js).
 		if (
+			isClientSideSupported &&
 			file.type === 'image/gif' &&
 			settings.gifConvert !== false &&
 			typeof ImageDecoder !== 'undefined' &&
@@ -863,7 +877,9 @@ export function prepareItem( id: QueueItemId ) {
 		// A misnamed HEIC file claims a vips-processable type. vips cannot
 		// decode HEIC, and taking that branch is what strands the upload.
 		const isVipsSupported =
-			! isHeic && CLIENT_SIDE_SUPPORTED_MIME_TYPES.includes( file.type );
+			isClientSideSupported &&
+			! isHeic &&
+			CLIENT_SIDE_SUPPORTED_MIME_TYPES.includes( file.type );
 
 		/*
 		 * Re-label a misnamed file so the rest of the pipeline sees HEIC: the
@@ -895,7 +911,12 @@ export function prepareItem( id: QueueItemId ) {
 		// images routed to the server: the gain map is only preserved by the
 		// client-side resize path, and the probe runs wasm-vips, which the
 		// large-image gate above is specifically meant to avoid.
-		if ( file.type === 'image/jpeg' && ! isHeic && ! tooLargeForClient ) {
+		if (
+			isClientSideSupported &&
+			file.type === 'image/jpeg' &&
+			! isHeic &&
+			! tooLargeForClient
+		) {
 			operations.push( OperationType.DetectUltraHdr );
 		}
 
@@ -930,7 +951,7 @@ export function prepareItem( id: QueueItemId ) {
 			// When vips is available it encodes the decoded pixels so the
 			// source EXIF block carries over into the JPEG; the canvas
 			// encoder used otherwise produces a JPEG without metadata.
-			const encode: JpegEncoder | undefined = isClientSideMediaSupported()
+			const encode: JpegEncoder | undefined = isClientSideSupported
 				? ( canvas, quality ) =>
 						vipsEncodeCanvasAsJpeg( id, canvas, heicFile, quality )
 				: undefined;
@@ -994,7 +1015,7 @@ export function prepareItem( id: QueueItemId ) {
 			// a separate field so it can be sideloaded as the "original"
 			// after upload, preserving the user's file without leaking it
 			// into paths that expect an editor-supported image.
-			const vipsAvailable = isClientSideMediaSupported();
+			const vipsAvailable = isClientSideSupported;
 			updates = {
 				file: heicJpeg,
 				sourceFile: heicJpeg,
