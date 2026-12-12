@@ -1170,7 +1170,7 @@ function Navigation( {
 					<TagName
 						{ ...blockProps }
 						aria-describedby={
-							! isPlaceholder && ! isLoading
+							! isPlaceholder && ! isLoading && ref
 								? accessibleDescriptionId
 								: undefined
 						}
@@ -1183,9 +1183,11 @@ function Navigation( {
 
 						{ ( ! isLoading || isHiddenByDefault ) && (
 							<>
-								<AccessibleMenuDescription
-									id={ accessibleDescriptionId }
-								/>
+								{ !! ref && (
+									<AccessibleMenuDescription
+										id={ accessibleDescriptionId }
+									/>
+								) }
 								<ResponsiveWrapper
 									id={ clientId }
 									onToggle={ setResponsiveMenuVisibility }
