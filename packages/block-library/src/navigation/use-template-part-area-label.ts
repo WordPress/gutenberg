@@ -4,6 +4,7 @@ import { useSelect } from '@wordpress/data';
 // TODO: this util should perhaps be refactored somewhere like core-data.
 import { createTemplatePartId } from '../template-part/edit/utils/create-template-part-id';
 import { getTemplatePartIcon } from '../template-part/edit/utils/get-template-part-icon';
+import { resolveTemplatePartTheme } from '../template-part/edit/utils/resolve-template-part-theme';
 import type {
 	CurrentThemeTemplatePartAreas,
 	TemplatePartAreaEntity,
@@ -51,11 +52,10 @@ export default function useTemplatePartAreaLabel( clientId?: string ) {
 
 				// The 'area' usually isn't stored on the block, but instead
 				// on the entity.
-				const { theme = currentTheme?.stylesheet, slug } =
-					templatePartBlock!
-						.attributes as TemplatePartBlockAttributes;
+				const { theme, slug } = templatePartBlock!
+					.attributes as TemplatePartBlockAttributes;
 				const templatePartEntityId = createTemplatePartId(
-					theme,
+					resolveTemplatePartTheme( theme, currentTheme ),
 					slug
 				);
 				const templatePartEntity = getEditedEntityRecord(

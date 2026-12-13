@@ -30,6 +30,7 @@ import TemplatePartSelectionModal from './selection-modal';
 import { TemplatePartAdvancedControls } from './advanced-controls';
 import TemplatePartInnerBlocks from './inner-blocks';
 import { createTemplatePartId } from './utils/create-template-part-id';
+import { resolveTemplatePartTheme } from './utils/resolve-template-part-theme';
 import EditOriginalInspectorButton from '../../utils/edit-original-inspector-button';
 import {
 	useAlternativeBlockPatterns,
@@ -128,11 +129,15 @@ export default function TemplatePartEdit( {
 }: BlockEditProps< TemplatePartAttributes > ) {
 	const { createSuccessNotice } = useDispatch( noticesStore );
 	const { editEntityRecord } = useDispatch( coreStore );
-	const currentTheme = useSelect(
-		( select ) => select( coreStore ).getCurrentTheme()?.stylesheet,
-		[]
+	const { slug, tagName, layout = {} } = attributes;
+	const theme = useSelect(
+		( select ) =>
+			resolveTemplatePartTheme(
+				attributes.theme,
+				select( coreStore ).getCurrentTheme()
+			),
+		[ attributes.theme ]
 	);
-	const { slug, theme = currentTheme, tagName, layout = {} } = attributes;
 	const templatePartId = createTemplatePartId( theme, slug );
 	const hasAlreadyRendered = useHasRecursion( templatePartId );
 	const [ isTemplatePartSelectionOpen, setIsTemplatePartSelectionOpen ] =
