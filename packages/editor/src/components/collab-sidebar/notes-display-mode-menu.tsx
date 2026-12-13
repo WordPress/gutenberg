@@ -178,6 +178,73 @@ function DisplayModeItems( {
 	);
 }
 
+type NotesDisplayModeSubmenuContentProps = {
+	isLargeViewport: boolean;
+	hasAllNotes: boolean;
+	displayMode: NotesDisplayMode;
+	isAllNotesOpen: boolean;
+	onDisplayModeChange: ( mode: NotesDisplayMode ) => void;
+	onToggleAllNotes: () => void;
+};
+
+/**
+ * Renders the contents of the "Notes" submenu. It mounts only while the
+ * submenu popup is open, so `useCanvasMarginRoom` reads the live canvas room.
+ */
+function NotesDisplayModeSubmenuContent( {
+	isLargeViewport,
+	hasAllNotes,
+	displayMode,
+	isAllNotesOpen,
+	onDisplayModeChange,
+	onToggleAllNotes,
+}: NotesDisplayModeSubmenuContentProps ) {
+	const room = useCanvasMarginRoom();
+	const { isZoomedOut, isDevicePreview } = useSelect( ( select ) => {
+		return {
+			isZoomedOut: unlock( select( blockEditorStore ) ).isZoomOut(),
+			isDevicePreview:
+				select( editorStore ).getDeviceType() !== 'Desktop',
+		};
+	}, [] );
+
+	const canFloat =
+		isLargeViewport &&
+		room !== 'none' &&
+		! isZoomedOut &&
+		! isDevicePreview;
+	const isAllNotesShortcut = isAllNotesOpen || ! canFloat;
+
+	return (
+		<>
+			{ isLargeViewport && (
+				<DisplayModeItems
+					displayMode={ displayMode }
+					room={ room }
+					isZoomedOut={ isZoomedOut }
+					isDevicePreview={ isDevicePreview }
+					hasShortcut={ ! isAllNotesShortcut }
+					onChange={ onDisplayModeChange }
+				/>
+			) }
+			{ isLargeViewport && hasAllNotes && <Menu.Separator /> }
+			{ hasAllNotes && (
+				<Menu.CheckboxItem
+					checked={ isAllNotesOpen }
+					onCheckedChange={ onToggleAllNotes }
+					shortcut={
+						isAllNotesShortcut
+							? keyboardShortcut.primaryShift( '.' )
+							: undefined
+					}
+				>
+					<Menu.ItemLabel>{ __( 'Show all notes' ) }</Menu.ItemLabel>
+				</Menu.CheckboxItem>
+			) }
+		</>
+	);
+}
+
 /**
  * Renders the "Notes" submenu of the editor's Options menu, which shows or
  * hides the floating notes and toggles the "All notes" sidebar.
@@ -191,24 +258,19 @@ export function NotesDisplayModeMenu( {
 	hasAllNotes,
 }: NotesDisplayModeMenuProps ) {
 	const isLargeViewport = useViewportMatch( 'medium' );
-	const room = useCanvasMarginRoom();
-	const { displayMode, isAllNotesOpen, isZoomedOut, isDevicePreview } =
-		useSelect( ( select ) => {
-			const mode = select( preferencesStore ).get(
-				'core',
-				'notesDisplayMode'
-			);
-			return {
-				displayMode: DISPLAY_MODES.includes( mode ) ? mode : 'full',
-				isAllNotesOpen:
-					select( interfaceStore ).getActiveComplementaryArea(
-						'core'
-					) === ALL_NOTES_SIDEBAR,
-				isZoomedOut: unlock( select( blockEditorStore ) ).isZoomOut(),
-				isDevicePreview:
-					select( editorStore ).getDeviceType() !== 'Desktop',
-			};
-		}, [] );
+	const { displayMode, isAllNotesOpen } = useSelect( ( select ) => {
+		const mode = select( preferencesStore ).get(
+			'core',
+			'notesDisplayMode'
+		);
+		return {
+			displayMode: DISPLAY_MODES.includes( mode ) ? mode : 'full',
+			isAllNotesOpen:
+				select( interfaceStore ).getActiveComplementaryArea(
+					'core'
+				) === ALL_NOTES_SIDEBAR,
+		};
+	}, [] );
 	const { set: setPreference } = useDispatch( preferencesStore );
 	const { enableComplementaryArea, disableComplementaryArea } =
 		useDispatch( interfaceStore );
@@ -216,13 +278,6 @@ export function NotesDisplayModeMenu( {
 	if ( ! isLargeViewport && ! hasAllNotes ) {
 		return null;
 	}
-
-	const canFloat =
-		isLargeViewport &&
-		room !== 'none' &&
-		! isZoomedOut &&
-		! isDevicePreview;
-	const isAllNotesShortcut = isAllNotesOpen || ! canFloat;
 
 	function setDisplayMode( mode: NotesDisplayMode ) {
 		setPreference( 'core', 'notesDisplayMode', mode );
@@ -249,32 +304,14 @@ export function NotesDisplayModeMenu( {
 	return (
 		<NotesMoreMenuGroup.Fill>
 			<MoreMenuSubmenu label={ __( 'Notes' ) }>
-				{ isLargeViewport && (
-					<DisplayModeItems
-						displayMode={ displayMode }
-						room={ room }
-						isZoomedOut={ isZoomedOut }
-						isDevicePreview={ isDevicePreview }
-						hasShortcut={ ! isAllNotesShortcut }
-						onChange={ setDisplayMode }
-					/>
-				) }
-				{ isLargeViewport && hasAllNotes && <Menu.Separator /> }
-				{ hasAllNotes && (
-					<Menu.CheckboxItem
-						checked={ isAllNotesOpen }
-						onCheckedChange={ toggleAllNotes }
-						shortcut={
-							isAllNotesShortcut
-								? keyboardShortcut.primaryShift( '.' )
-								: undefined
-						}
-					>
-						<Menu.ItemLabel>
-							{ __( 'Show all notes' ) }
-						</Menu.ItemLabel>
-					</Menu.CheckboxItem>
-				) }
+				<NotesDisplayModeSubmenuContent
+					isLargeViewport={ isLargeViewport }
+					hasAllNotes={ hasAllNotes }
+					displayMode={ displayMode }
+					isAllNotesOpen={ isAllNotesOpen }
+					onDisplayModeChange={ setDisplayMode }
+					onToggleAllNotes={ toggleAllNotes }
+				/>
 			</MoreMenuSubmenu>
 		</NotesMoreMenuGroup.Fill>
 	);
