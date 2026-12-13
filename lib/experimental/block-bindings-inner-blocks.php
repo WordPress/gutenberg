@@ -73,10 +73,13 @@ function gutenberg_block_bindings_is_inner_blocks_value( $value ) {
 
 	$processor = new WP_Block_Processor( $value );
 	while ( $processor->next_token() ) {
-		if ( $processor->is_html() && ! $processor->is_non_whitespace_html() ) {
+		if ( $processor->is_html() ) {
+			if ( $processor->is_non_whitespace_html() ) {
+				return false;
+			}
 			continue;
 		}
-		return ! $processor->is_html() && $processor->opens_block();
+		return $processor->opens_block();
 	}
 	return false;
 }
