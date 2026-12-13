@@ -56,3 +56,13 @@
 	// Important required to ensure dots does not get a border.
 	border: none !important;
 }
+
+// Show a gradient as the line: it paints under the transparent border.
+.wp-block-separator.has-background {
+	// The preset gradient class sets `background` with !important.
+	background-origin: border-box !important;
+
+	&[class*="-gradient-background"] {
+		border-color: transparent;
+	}
+}
