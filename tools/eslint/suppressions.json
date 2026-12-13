@@ -1841,11 +1841,6 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/visual-editor/index.tsx": {
-		"react-hooks/refs": {
-			"count": 2
-		}
-	},
 	"packages/fields/src/components/media-edit/index.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 5
