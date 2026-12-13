@@ -381,7 +381,7 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 	}
 
 	// Read the id from the block instance, which has the values from block bindings.
-	if ( isset( $block_instance->attributes['id'] ) ) {
+	if ( ! empty( $block_instance->attributes['id'] ) ) {
 		$img_uploaded_src = wp_get_attachment_url( $block_instance->attributes['id'] );
 		$img_metadata     = wp_get_attachment_metadata( $block_instance->attributes['id'] );
 		$has_dimensions   = ( $img_metadata['width'] ?? '' ) && ( $img_metadata['height'] ?? '' );
