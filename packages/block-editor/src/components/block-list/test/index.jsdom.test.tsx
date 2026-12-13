@@ -185,9 +185,14 @@ describe( 'BlockList empty-list ghost drop target', () => {
 		} );
 		expect( ghostElement ).toHaveClass( 'is-drop-target' );
 
+		// Leaving the drop zone hides the insertion point while dragging stays active.
+		act( () => {
+			actions.hideInsertionPoint();
+		} );
+		expect( ghostElement ).not.toHaveClass( 'is-drop-target' );
+
 		act( () => {
 			actions.stopDragging();
-			actions.hideInsertionPoint();
 		} );
 		expect( ghostElement ).not.toHaveClass( 'is-drop-target' );
 
