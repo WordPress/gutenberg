@@ -90,6 +90,9 @@ _::-webkit-full-page-media, _:future, :root [data-has-multi-selection="true"] .b
 		inset: 0;
 		background-color: var(--wp-admin-theme-color);
 		border-radius: var(--wpds-border-radius-sm);
+
+		// Show outline in high contrast mode.
+		outline: 2px solid transparent;
 	}
 
 	// Block highlight, and navigation mode, and focus, and hover where the

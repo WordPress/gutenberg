@@ -247,10 +247,10 @@ function VisualEditor( {
 	const [ dropZoneElement, setDropZoneElement ] = useState<
 		HTMLElement | undefined
 	>( undefined );
+	// Pass in the html element of the iframe so the drop zone extends to the
+	// edges of the iframe.
 	const dropZoneRef = useCallback( ( node: HTMLElement | null ) => {
-		setDropZoneElement(
-			( node?.parentNode as HTMLElement | null ) ?? undefined
-		);
+		setDropZoneElement( node?.parentElement ?? undefined );
 	}, [] );
 	const [ globalLayoutSettings ] = useSettings( 'layout' ) as [
 		Record< string, unknown > | undefined,
