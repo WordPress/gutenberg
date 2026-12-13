@@ -85,9 +85,10 @@ export default function QueryInspectorControls(
 			.catch( () => undefined ) ) as Type | undefined;
 		// The filters can change while waiting, so clean up the latest ones.
 		const { getBlockAttributes } = registry.select( blockEditorStore );
-		const latestTaxQuery = (
+		const latestQuery = (
 			getBlockAttributes( clientId ) as QueryAttributes | null
-		 )?.query.taxQuery;
+		 )?.query;
+		const latestTaxQuery = latestQuery?.taxQuery;
 		const updateQuery: Partial< QueryParameters > = { postType: newValue };
 		// We need to dynamically update the `taxQuery` property,
 		// by removing any not supported taxonomy from the query.
@@ -134,6 +135,14 @@ export default function QueryInspectorControls(
 		const hasFormatSupport = newPostType?.supports?.[ 'post-formats' ];
 		if ( ! hasFormatSupport ) {
 			updateQuery.format = [];
+		}
+		// Menu order sorts are only offered for post types with page attributes.
+		if (
+			latestQuery?.orderBy === 'menu_order' &&
+			! newPostType?.supports?.[ 'page-attributes' ]
+		) {
+			updateQuery.order = 'desc';
+			updateQuery.orderBy = 'date';
 		}
 
 		setQuery( updateQuery );
