@@ -533,6 +533,15 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Default', $output );
 	}
 
+	public function test_value_preserves_static_markup_between_replaced_inner_blocks() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Two</p><!-- /wp:paragraph -->';
+		$output      = $this->render_group( null, '<!-- wp:paragraph --><p>Default one</p><!-- /wp:paragraph --><hr><!-- wp:paragraph --><p>Default two</p><!-- /wp:paragraph -->' );
+
+		$this->assertStringContainsString( '>One</p><hr><p', $output );
+		$this->assertStringContainsString( '>Two</p>', $output );
+		$this->assertStringNotContainsString( 'Default', $output );
+	}
+
 	public function test_value_goes_inside_the_inner_container_of_a_legacy_group() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
 		$output      = $this->render_group( null, '<div class="wp-block-group__inner-container"><!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --></div>' );

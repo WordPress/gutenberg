@@ -143,9 +143,12 @@ function gutenberg_block_bindings_parse_bound_inner_blocks( $markup ) {
 }
 
 /**
- * Returns the inner content of a block with slots for the given number of inner
- * blocks. They go where the first fallback inner block was or, without any,
- * before the closing tag of the last top-level element.
+ * Returns inner content with slots for supplied inner blocks.
+ *
+ * Supplied blocks replace fallback children while static markup between them is
+ * retained. An empty value removes fallback children and markup between them. A
+ * block without children gets slots before the closing tag of its last top-level
+ * element.
  *
  * @since 7.3.0
  *
@@ -158,11 +161,23 @@ function gutenberg_block_bindings_get_inner_content_with_slots( $inner_content, 
 		return null;
 	}
 
-	$slots      = array_fill( 0, $count, null );
-	$first_slot = array_search( null, $inner_content, true );
-	if ( false !== $first_slot ) {
-		$html_after = array_filter( array_slice( $inner_content, $first_slot + 1 ), 'is_string' );
-		return array_merge( array_slice( $inner_content, 0, $first_slot ), $slots, $html_after );
+	$slots     = array_fill( 0, $count, null );
+	$own_slots = array_keys( $inner_content, null, true );
+	if ( $own_slots ) {
+		if ( 0 === $count ) {
+			return array_merge( array_slice( $inner_content, 0, $own_slots[0] ), array_slice( $inner_content, end( $own_slots ) + 1 ) );
+		}
+
+		$own_slot_count = count( $own_slots );
+		if ( $count < $own_slot_count ) {
+			foreach ( array_reverse( array_slice( $own_slots, $count ) ) as $slot ) {
+				array_splice( $inner_content, $slot, 1 );
+			}
+		} elseif ( $count > $own_slot_count ) {
+			array_splice( $inner_content, end( $own_slots ) + 1, 0, array_fill( 0, $count - $own_slot_count, null ) );
+		}
+
+		return $inner_content;
 	}
 
 	$processor     = WP_HTML_Processor::create_fragment( implode( '', $inner_content ) );
