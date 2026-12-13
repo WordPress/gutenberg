@@ -33,6 +33,7 @@ import type { NoteId } from './utils/types';
 import PostTypeSupportCheck from '../post-type-support-check';
 import { CanvasMargin } from '../visual-editor/canvas-margin';
 import { unlock } from '../../lock-unlock';
+import { useCollabSidebarCommands } from './commands';
 
 function NotesSidebar( {
 	postId,
@@ -159,6 +160,8 @@ function NotesSidebar( {
 			isDisabled: isClassicBlock || ! clientIds.length,
 		}
 	);
+
+	useCollabSidebarCommands();
 
 	return (
 		<>

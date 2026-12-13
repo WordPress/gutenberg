@@ -7,6 +7,7 @@ import { useLayoutEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { store as interfaceStore } from '@wordpress/interface';
 import { store as preferencesStore } from '@wordpress/preferences';
+import { keyboardShortcut } from '@wordpress/keycodes';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Menu,
@@ -22,6 +23,12 @@ const DISPLAY_MODES = [ 'full', 'minimized', 'hidden' ] as const;
 
 type NotesDisplayMode = ( typeof DISPLAY_MODES )[ number ];
 
+const NEXT_DISPLAY_MODE: Record< NotesDisplayMode, NotesDisplayMode > = {
+	hidden: 'minimized',
+	minimized: 'full',
+	full: 'hidden',
+};
+
 type NotesDisplayModeMenuProps = {
 	/**
 	 * Whether there are floating notes to show.
@@ -36,6 +43,10 @@ type NotesDisplayModeMenuProps = {
 
 type DisplayModeItemsProps = {
 	displayMode: NotesDisplayMode;
+	room: 'full' | 'compact' | 'none';
+	isZoomedOut: boolean;
+	isDevicePreview: boolean;
+	hasShortcut: boolean;
 	onChange: ( mode: NotesDisplayMode ) => void;
 };
 
@@ -80,20 +91,22 @@ function useCanvasMarginRoom() {
  * Renders the display modes, disabling the ones the canvas has no room for.
  * It mounts with the submenu, so the room is read only while it's open.
  *
- * @param props             Component props.
- * @param props.displayMode The display mode preference.
- * @param props.onChange    Called with the chosen display mode.
+ * @param props                 Component props.
+ * @param props.displayMode     The display mode preference.
+ * @param props.room            The canvas margin room.
+ * @param props.isZoomedOut     Whether editor is in zoom out mode.
+ * @param props.isDevicePreview Whether a non desktop device is previewed.
+ * @param props.hasShortcut     Whether the shortcut currently cycles display modes.
+ * @param props.onChange        Called with the chosen display mode.
  */
-function DisplayModeItems( { displayMode, onChange }: DisplayModeItemsProps ) {
-	const room = useCanvasMarginRoom();
-	const { isZoomedOut, isDevicePreview } = useSelect( ( select ) => {
-		return {
-			isZoomedOut: unlock( select( blockEditorStore ) ).isZoomOut(),
-			isDevicePreview:
-				select( editorStore ).getDeviceType() !== 'Desktop',
-		};
-	}, [] );
-
+function DisplayModeItems( {
+	displayMode,
+	room,
+	isZoomedOut,
+	isDevicePreview,
+	hasShortcut,
+	onChange,
+}: DisplayModeItemsProps ) {
 	let reason: string = __( 'Not enough space.' );
 	if ( isZoomedOut ) {
 		reason = __( 'Not available in zoom out.' );
@@ -106,21 +119,59 @@ function DisplayModeItems( { displayMode, onChange }: DisplayModeItemsProps ) {
 			? 'minimized'
 			: displayMode;
 
+	const isExpandDisabled = room !== 'full' || isZoomedOut || isDevicePreview;
+	const isMinimizeDisabled =
+		room === 'none' || isZoomedOut || isDevicePreview;
+
+	let nextMode: NotesDisplayMode = 'full';
+	if ( ! isExpandDisabled ) {
+		nextMode = NEXT_DISPLAY_MODE[ value ];
+	} else if ( ! isMinimizeDisabled ) {
+		nextMode = value === 'minimized' ? 'hidden' : 'minimized';
+	} else {
+		nextMode = 'hidden';
+	}
+
 	return (
 		<Menu.RadioGroup value={ value } onValueChange={ onChange }>
-			<Menu.RadioItem value="full" disabled={ room !== 'full' }>
+			<Menu.RadioItem
+				value="full"
+				disabled={ isExpandDisabled }
+				shortcut={
+					hasShortcut && ! isExpandDisabled && nextMode === 'full'
+						? keyboardShortcut.primaryShift( '.' )
+						: undefined
+				}
+			>
 				<Menu.ItemLabel>{ __( 'Expand notes' ) }</Menu.ItemLabel>
-				{ room !== 'full' && (
+				{ isExpandDisabled && (
 					<Menu.ItemDescription>{ reason }</Menu.ItemDescription>
 				) }
 			</Menu.RadioItem>
-			<Menu.RadioItem value="minimized" disabled={ room === 'none' }>
+			<Menu.RadioItem
+				value="minimized"
+				disabled={ isMinimizeDisabled }
+				shortcut={
+					hasShortcut &&
+					! isMinimizeDisabled &&
+					nextMode === 'minimized'
+						? keyboardShortcut.primaryShift( '.' )
+						: undefined
+				}
+			>
 				<Menu.ItemLabel>{ __( 'Minimize notes' ) }</Menu.ItemLabel>
-				{ room === 'none' && (
+				{ isMinimizeDisabled && (
 					<Menu.ItemDescription>{ reason }</Menu.ItemDescription>
 				) }
 			</Menu.RadioItem>
-			<Menu.RadioItem value="hidden">
+			<Menu.RadioItem
+				value="hidden"
+				shortcut={
+					hasShortcut && ! isMinimizeDisabled && nextMode === 'hidden'
+						? keyboardShortcut.primaryShift( '.' )
+						: undefined
+				}
+			>
 				<Menu.ItemLabel>{ __( 'Hide notes' ) }</Menu.ItemLabel>
 			</Menu.RadioItem>
 		</Menu.RadioGroup>
@@ -140,19 +191,24 @@ export function NotesDisplayModeMenu( {
 	hasAllNotes,
 }: NotesDisplayModeMenuProps ) {
 	const isLargeViewport = useViewportMatch( 'medium' );
-	const { displayMode, isAllNotesOpen } = useSelect( ( select ) => {
-		const mode = select( preferencesStore ).get(
-			'core',
-			'notesDisplayMode'
-		);
-		return {
-			displayMode: DISPLAY_MODES.includes( mode ) ? mode : 'full',
-			isAllNotesOpen:
-				select( interfaceStore ).getActiveComplementaryArea(
-					'core'
-				) === ALL_NOTES_SIDEBAR,
-		};
-	}, [] );
+	const room = useCanvasMarginRoom();
+	const { displayMode, isAllNotesOpen, isZoomedOut, isDevicePreview } =
+		useSelect( ( select ) => {
+			const mode = select( preferencesStore ).get(
+				'core',
+				'notesDisplayMode'
+			);
+			return {
+				displayMode: DISPLAY_MODES.includes( mode ) ? mode : 'full',
+				isAllNotesOpen:
+					select( interfaceStore ).getActiveComplementaryArea(
+						'core'
+					) === ALL_NOTES_SIDEBAR,
+				isZoomedOut: unlock( select( blockEditorStore ) ).isZoomOut(),
+				isDevicePreview:
+					select( editorStore ).getDeviceType() !== 'Desktop',
+			};
+		}, [] );
 	const { set: setPreference } = useDispatch( preferencesStore );
 	const { enableComplementaryArea, disableComplementaryArea } =
 		useDispatch( interfaceStore );
@@ -160,6 +216,13 @@ export function NotesDisplayModeMenu( {
 	if ( ! isLargeViewport && ! hasAllNotes ) {
 		return null;
 	}
+
+	const canFloat =
+		isLargeViewport &&
+		room !== 'none' &&
+		! isZoomedOut &&
+		! isDevicePreview;
+	const isAllNotesShortcut = isAllNotesOpen || ! canFloat;
 
 	function setDisplayMode( mode: NotesDisplayMode ) {
 		setPreference( 'core', 'notesDisplayMode', mode );
@@ -189,6 +252,10 @@ export function NotesDisplayModeMenu( {
 				{ isLargeViewport && (
 					<DisplayModeItems
 						displayMode={ displayMode }
+						room={ room }
+						isZoomedOut={ isZoomedOut }
+						isDevicePreview={ isDevicePreview }
+						hasShortcut={ ! isAllNotesShortcut }
 						onChange={ setDisplayMode }
 					/>
 				) }
@@ -197,6 +264,11 @@ export function NotesDisplayModeMenu( {
 					<Menu.CheckboxItem
 						checked={ isAllNotesOpen }
 						onCheckedChange={ toggleAllNotes }
+						shortcut={
+							isAllNotesShortcut
+								? keyboardShortcut.primaryShift( '.' )
+								: undefined
+						}
 					>
 						<Menu.ItemLabel>
 							{ __( 'Show all notes' ) }
