@@ -1831,11 +1831,6 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/visual-editor/index.tsx": {
-		"react-hooks/refs": {
-			"count": 2
-		}
-	},
 	"packages/eslint-plugin/test-utils/configure-rule-tester.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
