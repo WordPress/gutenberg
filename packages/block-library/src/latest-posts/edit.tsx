@@ -571,6 +571,9 @@ export default function LatestPostsEdit( {
 		featuredImageSizeHeight,
 		addLinkToFeaturedImage,
 	} = attributes;
+	// The text decoration skips serialization on the list wrapper, which would
+	// paint it over the title links, so it is applied to the title links.
+	const textDecoration = attributes.style?.typography?.textDecoration;
 	const { type: savedLayoutType, minimumColumnWidth } = layout || {};
 	const layoutType =
 		savedLayoutType || ( postLayout === 'grid' ? 'grid' : 'default' );
@@ -789,6 +792,11 @@ export default function LatestPostsEdit( {
 							<a
 								className="wp-block-latest-posts__post-title"
 								href={ post.link }
+								style={
+									textDecoration
+										? { textDecoration }
+										: undefined
+								}
 								dangerouslySetInnerHTML={
 									!! titleTrimmed
 										? {

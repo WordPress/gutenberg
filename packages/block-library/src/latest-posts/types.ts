@@ -30,6 +30,13 @@ export interface LatestPostsAttributes {
 	layout?: LatestPostsLayout;
 	postLayout?: string;
 	columns?: number;
+	style?: {
+		typography?: {
+			textDecoration?: string;
+			[ key: string ]: unknown;
+		};
+		[ key: string ]: unknown;
+	};
 	[ key: string ]: unknown;
 }
 

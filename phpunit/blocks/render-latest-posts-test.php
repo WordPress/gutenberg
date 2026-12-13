@@ -566,4 +566,65 @@ class Tests_Blocks_RenderLatestPosts extends WP_UnitTestCase {
 			"The excerpt should not be longer than the block's excerpt length setting"
 		);
 	}
+
+	/**
+	 * Tests that the block's text decoration is applied to the post title links
+	 * and not serialized on the list wrapper, which would paint it over them.
+	 *
+	 * @covers ::render_block_core_latest_posts
+	 */
+	public function test_render_block_core_latest_posts_applies_text_decoration_to_title_links() {
+		$output = render_block(
+			array(
+				'blockName'    => 'core/latest-posts',
+				'attrs'        => array(
+					'postsToShow' => 2,
+					'style'       => array(
+						'typography' => array(
+							'textDecoration' => 'line-through',
+							'letterSpacing'  => '2px',
+						),
+					),
+				),
+				'innerBlocks'  => array(),
+				'innerHTML'    => '',
+				'innerContent' => array(),
+			)
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $output );
+		$this->assertTrue( $processor->next_tag( 'ul' ), 'The block should render a list' );
+		$wrapper_style = (string) $processor->get_attribute( 'style' );
+		$this->assertStringNotContainsString( 'text-decoration', $wrapper_style, 'The text decoration should not be serialized on the list wrapper' );
+		$this->assertStringContainsString( 'letter-spacing:2px', $wrapper_style, 'The other typography styles should still be serialized on the list wrapper' );
+
+		$title_links = 0;
+		while ( $processor->next_tag( array( 'class_name' => 'wp-block-latest-posts__post-title' ) ) ) {
+			++$title_links;
+			$this->assertSame( 'text-decoration:line-through;', $processor->get_attribute( 'style' ), 'The text decoration should be applied to each post title link' );
+		}
+		$this->assertSame( 2, $title_links, 'Both post title links should be rendered' );
+	}
+
+	/**
+	 * Tests that the post title links have no inline style when the block sets
+	 * no text decoration, so the theme's link styles apply.
+	 *
+	 * @covers ::render_block_core_latest_posts
+	 */
+	public function test_render_block_core_latest_posts_title_links_have_no_style_without_text_decoration() {
+		$output = render_block(
+			array(
+				'blockName'    => 'core/latest-posts',
+				'attrs'        => array( 'postsToShow' => 1 ),
+				'innerBlocks'  => array(),
+				'innerHTML'    => '',
+				'innerContent' => array(),
+			)
+		);
+
+		$processor = new WP_HTML_Tag_Processor( $output );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-latest-posts__post-title' ) ), 'The post title link should be rendered' );
+		$this->assertNull( $processor->get_attribute( 'style' ), 'The post title link should have no inline style' );
+	}
 }
