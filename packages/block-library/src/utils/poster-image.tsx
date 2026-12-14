@@ -7,7 +7,7 @@ import {
 } from '@wordpress/block-editor';
 import { store as noticesStore } from '@wordpress/notices';
 import {
-	Button,
+	Button as WCButton,
 	BaseControl,
 	DropZone,
 	Spinner as WCSpinner,
@@ -86,7 +86,7 @@ function PosterImage( { poster, onChange }: PosterImageProps ) {
 					render={ ( { open } ) => (
 						<div className="block-library-poster-image__container">
 							{ poster && (
-								<Button
+								<WCButton
 									__next40pxDefaultSize
 									onClick={ open }
 									aria-haspopup="dialog"
@@ -103,7 +103,7 @@ function PosterImage( { poster, onChange }: PosterImageProps ) {
 										className="block-library-poster-image__preview-image"
 									/>
 									{ isLoading && <WCSpinner /> }
-								</Button>
+								</WCButton>
 							) }
 							<HStack
 								className={ clsx(
@@ -114,7 +114,7 @@ function PosterImage( { poster, onChange }: PosterImageProps ) {
 									}
 								) }
 							>
-								<Button
+								<WCButton
 									__next40pxDefaultSize
 									onClick={ open }
 									ref={ posterButtonRef }
@@ -128,7 +128,7 @@ function PosterImage( { poster, onChange }: PosterImageProps ) {
 									accessibleWhenDisabled
 								>
 									{ getPosterButtonContent() }
-								</Button>
+								</WCButton>
 								<p id={ descriptionId } hidden>
 									{ poster
 										? sprintf(
@@ -143,7 +143,7 @@ function PosterImage( { poster, onChange }: PosterImageProps ) {
 											) }
 								</p>
 								{ !! poster && (
-									<Button
+									<WCButton
 										__next40pxDefaultSize
 										onClick={ () => {
 											onChange( undefined );
@@ -156,7 +156,7 @@ function PosterImage( { poster, onChange }: PosterImageProps ) {
 										accessibleWhenDisabled
 									>
 										{ __( 'Remove' ) }
-									</Button>
+									</WCButton>
 								) }
 							</HStack>
 							<DropZone onFilesDrop={ onDropFiles } />

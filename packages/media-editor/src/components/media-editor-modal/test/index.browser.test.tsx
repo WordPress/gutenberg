@@ -31,7 +31,7 @@ vi.mock( import( '../../media-editor' ), () => {
 			onRequestClose: () => onClose?.(),
 			onKeyDown: () => {},
 			shouldCloseOnClickOutside: false,
-			isImage: true,
+			mediaType: 'image',
 			layout: 'wide',
 			isSaving: false,
 			hasChanges: true,

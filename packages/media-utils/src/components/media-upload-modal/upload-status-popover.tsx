@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from '@wordpress/element';
 import { __, sprintf, _n } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	Icon as WCIcon,
 	Notice as WCNotice,
 	Popover as WCPopover,
@@ -84,7 +84,7 @@ export function UploadStatusPopover( {
 	return (
 		<div className="media-upload-modal__upload-status">
 			{ isUploading && <WCSpinner /> }
-			<Button
+			<WCButton
 				className="media-upload-modal__upload-status__trigger"
 				size="compact"
 				icon={ chevronDown }
@@ -94,7 +94,7 @@ export function UploadStatusPopover( {
 				ref={ triggerRef }
 			>
 				{ buttonLabel }
-			</Button>
+			</WCButton>
 			{ isOpen && (
 				<WCPopover
 					className="media-upload-modal__upload-status__popover"

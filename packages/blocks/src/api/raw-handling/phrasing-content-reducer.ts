@@ -1,4 +1,4 @@
-import { wrap, replaceTag } from '@wordpress/dom';
+import { wrap, replaceTag, unwrap } from '@wordpress/dom';
 
 export default function phrasingContentReducer(
 	node: Node,
@@ -64,6 +64,11 @@ export default function phrasingContentReducer(
 			! anchor.ownerDocument.querySelector( `[href="#${ anchor.id }"]` )
 		) {
 			anchor.removeAttribute( 'id' );
+		}
+
+		// A link with no `href` or `id` does nothing, like Word's bookmarks.
+		if ( ! anchor.hasAttribute( 'href' ) && ! anchor.id ) {
+			unwrap( anchor );
 		}
 	}
 }

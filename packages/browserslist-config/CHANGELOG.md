@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 7.3.0 (2026-12-02)
+
 ### Internal
 
 -   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
