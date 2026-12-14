@@ -16,6 +16,8 @@ import AdvancedControls from './advanced-controls';
 import TermSelectionControl from './include-control';
 import type { TermsQueryInspectorControlsProps } from '../../types';
 
+const EMPTY_ARRAY: number[] = [];
+
 export default function TermsQueryInspectorControls( {
 	attributes,
 	setQuery,
@@ -185,7 +187,7 @@ export default function TermsQueryInspectorControls( {
 							<TermSelectionControl
 								label={ excludeControlLabel }
 								taxonomy={ taxonomy }
-								value={ exclude ?? [] }
+								value={ exclude ?? EMPTY_ARRAY }
 								onChange={ ( value ) =>
 									setQuery( { exclude: value } )
 								}
