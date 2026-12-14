@@ -151,6 +151,39 @@ export async function listRefs( dir, env ) {
 }
 
 /**
+ * Lists the public package names on a publishing branch before versioning.
+ *
+ * @param {string} dir    Repository directory.
+ * @param {string} commit Starting commit.
+ * @param {Object} env    Environment.
+ *
+ * @return {Promise<string[]>} Public package names.
+ */
+export async function listPublicPackageNames( dir, commit, env ) {
+	const options = { cwd: dir, env: { ...env, GIT_DIR: dir } };
+	const manifests = await git(
+		[ 'ls-tree', '-r', '-z', '--name-only', commit, '--', 'packages' ],
+		options
+	);
+	const names = [];
+	for ( const file of manifests.split( '\0' ) ) {
+		if ( ! /^packages\/[^/]+\/package\.json$/.test( file ) ) {
+			continue;
+		}
+		const manifest = JSON.parse(
+			await git(
+				[ 'cat-file', 'blob', `${ commit }:${ file }` ],
+				options
+			)
+		);
+		if ( manifest.private !== true ) {
+			names.push( manifest.name );
+		}
+	}
+	return names;
+}
+
+/**
  * Compares two ref listings.
  *
  * @param {Map} before Refs before.

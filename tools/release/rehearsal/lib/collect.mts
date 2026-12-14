@@ -9,6 +9,8 @@ import { run } from './exec.mts';
 import { describeCommit, describeTag, diffRefs, git } from './git-remote.mts';
 import { summarizePackageTarball } from './tarball.mts';
 
+const UNKNOWN_BRANCH_COMMIT_LIMIT = 100;
+
 /**
  * Collects scenario state.
  *
@@ -45,26 +47,57 @@ export async function collectState( {
 	}
 	const preparedCommits = [ ...new Set( tags.map( ( t ) => t.commit ) ) ];
 
-	const branchCommits = {};
+	const branchCommits = Object.create( null );
+	const truncatedBranches = [];
 	for ( const change of [ ...refChanges.created, ...refChanges.updated ] ) {
 		if ( ! change.ref.startsWith( 'refs/heads/' ) ) {
 			continue;
 		}
-		const range = change.from
-			? `${ change.from }..${ change.object }`
-			: change.object;
-		const shas = (
-			await git(
-				[ '--git-dir', remoteDir, 'rev-list', '--reverse', range ],
-				{ cwd: remoteDir, env }
-			)
-		)
-			.split( '\n' )
-			.filter( Boolean );
-		branchCommits[ change.ref.slice( 'refs/heads/'.length ) ] =
-			await Promise.all(
-				shas.map( ( sha ) => describeCommit( remoteDir, sha, env ) )
+		const branch = change.ref.slice( 'refs/heads/'.length );
+		const stagingBase = /^publish-npm-packages\/(wp\/\d+\.\d+)$/.exec(
+			branch
+		)?.[ 1 ];
+		const base =
+			change.from ??
+			( stagingBase &&
+				before.get( `refs/heads/${ stagingBase }` )?.object );
+		const options = { cwd: remoteDir, env };
+		const args = [ '--git-dir', remoteDir, 'rev-list', '--reverse' ];
+		let revisions;
+		if ( base ) {
+			revisions = await git(
+				[ ...args, `${ base }..${ change.object }` ],
+				options
 			);
+		} else {
+			const existingBranches = [ ...before ]
+				.filter( ( [ ref ] ) => ref.startsWith( 'refs/heads/' ) )
+				.map( ( [ , { object } ] ) => `^${ object }` );
+			revisions = await git(
+				[
+					...args,
+					`--max-count=${ UNKNOWN_BRANCH_COMMIT_LIMIT + 1 }`,
+					'--stdin',
+				],
+				{
+					...options,
+					input:
+						[ change.object, ...existingBranches ].join( '\n' ) +
+						'\n',
+				}
+			);
+		}
+		const shas = revisions.split( '\n' ).filter( Boolean );
+		if ( ! base && shas.length > UNKNOWN_BRANCH_COMMIT_LIMIT ) {
+			truncatedBranches.push( branch );
+			shas.shift();
+		}
+		branchCommits[ branch ] = [];
+		for ( const sha of shas ) {
+			branchCommits[ branch ].push(
+				await describeCommit( remoteDir, sha, env )
+			);
+		}
 	}
 
 	const artifactsDir = path.join( scenarioDir, 'artifacts' );
@@ -107,6 +140,7 @@ export async function collectState( {
 		tags: tags.sort( ( a, b ) => a.tag.localeCompare( b.tag ) ),
 		preparedCommits,
 		branchCommits,
+		truncatedBranches,
 		uploads: registry.uploads,
 		artifacts,
 		registryState: registry.localState(),

@@ -164,6 +164,9 @@ export function renderReport( run ) {
 					.join( '; ' ) }`
 			);
 		}
+		for ( const branch of state.truncatedBranches ?? [] ) {
+			push( `- \`${ branch }\` has more commits than shown.` );
+		}
 		const preparedCreated = state.refChanges.created.filter( ( { ref } ) =>
 			ref.startsWith( 'refs/npm-release/' )
 		);

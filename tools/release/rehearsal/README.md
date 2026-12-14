@@ -24,6 +24,8 @@ node tools/release/rehearsal/compare.mts <run A> <run B> [--scenario name]... [-
 
 Each run writes `run.json` and `report.md` to its run directory. `run.json` lists every command the harness ran, with exit status and duration. Each step's CLI output is in `scenarios/<name>/step-<n>/cli.log`, and each uploaded archive's manifest and file list is in `scenarios/<name>/artifacts/`.
 
+For new WordPress staging branches, the report lists commits after the publishing branch's starting tip. For other new branches, it excludes commits reachable from the starting branches and reports up to 100 commits.
+
 A full run takes hours: every step installs and builds a publishing checkout. Run single scenarios while developing.
 
 To compare a replacement CLI with the Lerna baseline, run both with the same `--time`, `--ref` values, `--port` and `--root`, and different `--cli-ref` values, then run `compare.mts` on the two run directories.
@@ -44,13 +46,14 @@ The publishing checkout is created the way the publish workflow's `actions/check
 
 | Scenario | Route | What it covers |
 | --- | --- | --- |
-| `development` | `npm-next` | Development release from trunk. The recovery scenarios use the bugfix route, which releases stable versions. |
+| `development` | `npm-next` | Development release from trunk. |
 | `stable` | `npm-latest --semver minor` | Stable release with both backports. Replays the 24.6 release from its 2026-12-02 source state and fixed time, and checks that the changelog and version commits have the same trees as the real ones. |
 | `bugfix` | `npm-bugfix` | Bugfix release on `wp/latest`. |
 | `wp-7.2`, `wp-7.1` | `npm-wp` | WordPress releases with each branch's own Lerna and build. |
-| `already-tagged-head` | `npm-bugfix` | HEAD is the previous version commit. |
-| `no-reachable-tag` | `npm-bugfix` | The remote has no release tags. |
+| `already-tagged-head` | `npm-bugfix` | The release succeeds without uploads, pushed refs or ref changes when HEAD is the previous version commit. |
+| `no-reachable-tag` | `npm-bugfix` | With no release tags, the release succeeds and uploads every public package on the publishing branch. |
 | `partial-publish-resume` | `npm-bugfix` | Uploads fail after 10 packages; a rerun resumes. |
+| `development-partial-publish-resume` | `npm-next` | Uploads fail after 10 packages. A rerun uploads the rest from the prepared commit. |
 | `lost-response` | `npm-bugfix` | The registry stores an upload and closes the connection without a response. |
 | `git-metadata-branch` | `npm-bugfix` | The version commit push is rejected after npm publication; a rerun pushes it. |
 | `git-metadata-tags` | `npm-bugfix` | Package tag pushes are rejected after npm publication; a rerun pushes them. |
@@ -59,7 +62,7 @@ The publishing checkout is created the way the publish workflow's `actions/check
 | `identity-conflict` | `npm-bugfix` | The registry already has a version the release prepares, from another commit. |
 | `cancel-before-upload` | | Cancelling a prepared release. Not run against a CLI without a cancel command. |
 
-Checks after a successful release confirm the release contract: one version commit, the same package set in tags and uploads, `gitHead` equal to the version commit, the route's dist-tag on every uploaded version, the version commit on the publishing branch, backports where the route makes them, and no prepared release refs left. A failed check is a finding about the CLI under test.
+Checks after a successful release with an expected publication confirm the release contract: one version commit, the same package set in tags and uploads, `gitHead` equal to the version commit, the route's dist-tag on every uploaded version, the version commit on the publishing branch, backports where the route makes them, and no prepared release refs left. A failed check is a finding about the CLI under test.
 
 Consumer checks install `@wordpress/escape-html`, `@wordpress/hooks`, `@wordpress/i18n` and `@wordpress/element` from the fixture into empty projects when the release includes them, then `require` and `import` each package, check its declared types file and look for `file:` dependencies.
 

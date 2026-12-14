@@ -52,6 +52,8 @@ const wordpress = ( version ) => ( {
 } );
 
 export const FIX_PACKAGE = 'escape-html';
+const FIX_PACKAGE_NAME = `@wordpress/${ FIX_PACKAGE }`;
+const CONFLICTING_GIT_HEAD = '0'.repeat( 40 );
 
 const FIX_EDITS = [
 	{
@@ -94,6 +96,57 @@ const fixInput =
 
 const PREPARED_REFS = ( branch ) =>
 	`^refs/npm-release/${ branch.replace( /\//g, '-' ) }/`;
+const PARTIAL_UPLOAD_COUNT = 10;
+
+/**
+ * Checks that an interrupted publish resumes from its saved commit.
+ *
+ * @param {Object}   result                 Collected scenario result.
+ * @param {Object[]} result.steps           CLI steps.
+ * @param {string[]} result.preparedCommits Commits pointed to by package tags.
+ *
+ * @return {Array<Object>} Results.
+ */
+function partialPublishResumeChecks( { steps, preparedCommits } ) {
+	const [ first, resumed ] = steps;
+	const prepared = first.pushes.find(
+		( { ref, op, rejectedBy } ) =>
+			ref.startsWith( 'refs/npm-release/' ) &&
+			ref.endsWith( '/commit' ) &&
+			op === 'create' &&
+			! rejectedBy
+	);
+	return [
+		{
+			name: 'the first run uploads 10 versions and the resumed run uploads more',
+			pass:
+				first.uploads.length === PARTIAL_UPLOAD_COUNT &&
+				resumed?.uploads.length > 0,
+		},
+		{
+			name: 'the resumed run uploads only versions the first run did not',
+			pass: resumed?.uploads.every(
+				( upload ) =>
+					! first.uploads.some(
+						( earlier ) =>
+							earlier.name === upload.name &&
+							earlier.version === upload.version
+					)
+			),
+		},
+		{
+			name: 'the resumed run publishes the commit prepared by the first run',
+			pass:
+				prepared &&
+				resumed &&
+				preparedCommits.length === 1 &&
+				preparedCommits[ 0 ] === prepared.new &&
+				! resumed.pushes.some(
+					( { ref, op } ) => ref === prepared.ref && op !== 'delete'
+				),
+		},
+	];
+}
 
 /**
  * @typedef {Object} Scenario
@@ -101,6 +154,7 @@ const PREPARED_REFS = ( branch ) =>
  * @property {string}                               name          Identifier.
  * @property {string}                               summary       What it rehearses.
  * @property {Object}                               release       Release route settings.
+ * @property {boolean}                              [noop]        A successful run should leave Git and npm unchanged.
  * @property {boolean}                              [noTags]      Seed the remote without tags.
  * @property {(context: Object) => Promise<Object>} [input]       Creates input commits; resolves with branch to commit.
  * @property {(context: Object) => Promise<Object>} [seed]        Seeds the registry.
@@ -162,9 +216,50 @@ export const SCENARIOS = [
 	{
 		name: 'already-tagged-head',
 		summary:
-			'Bugfix release on `wp/latest` with no new commits, so HEAD is the previous version commit and carries its tags.',
+			'Bugfix release on `wp/latest` with no new commits, so HEAD is the previous version commit and has its package tags.',
 		release: BUGFIX,
-		steps: [ { expect: 'any' } ],
+		noop: true,
+		steps: [ { expect: 'success' } ],
+		checks: ( {
+			before,
+			uploads,
+			refChanges,
+			leftoverPreparedRefs,
+			steps,
+		} ) => {
+			const head = before.get(
+				`refs/heads/${ BUGFIX.releaseBranch }`
+			)?.commit;
+			return [
+				{
+					name: 'the starting HEAD has a package release tag',
+					pass:
+						head &&
+						[ ...before ].some(
+							( [ ref, { commit } ] ) =>
+								ref.startsWith( 'refs/tags/@wordpress/' ) &&
+								commit === head
+						),
+				},
+				{ name: 'nothing is uploaded', pass: uploads.length === 0 },
+				{
+					name: 'no remote refs are pushed',
+					pass: steps[ 0 ]?.pushes.length === 0,
+				},
+				{
+					name: 'remote refs are unchanged',
+					pass:
+						refChanges.created.length === 0 &&
+						refChanges.createdTagCount === 0 &&
+						refChanges.updated.length === 0 &&
+						refChanges.deleted.length === 0,
+				},
+				{
+					name: 'no prepared release refs remain',
+					pass: leftoverPreparedRefs.length === 0,
+				},
+			];
+		},
 	},
 	{
 		name: 'no-reachable-tag',
@@ -172,7 +267,22 @@ export const SCENARIOS = [
 		release: BUGFIX,
 		noTags: true,
 		input: fixInput( 'wp/latest' ),
-		steps: [ { expect: 'any' } ],
+		steps: [ { expect: 'success' } ],
+		checks: async ( { uploads, readPublicPackageNames } ) => {
+			const eligible = await readPublicPackageNames();
+			const names = new Set( uploads.map( ( { name } ) => name ) );
+			const missing = eligible.filter( ( name ) => ! names.has( name ) );
+			return [
+				{
+					name: 'every eligible package is uploaded once',
+					pass:
+						eligible.length > 0 &&
+						uploads.length === eligible.length &&
+						missing.length === 0,
+					detail: `${ uploads.length } uploads, ${ eligible.length } eligible, ${ missing.length } missing`,
+				},
+			];
+		},
 	},
 	{
 		name: 'partial-publish-resume',
@@ -183,32 +293,27 @@ export const SCENARIOS = [
 		steps: [
 			{
 				label: 'uploads fail after 10 packages',
-				faults: [ { action: 'fail', after: 10 } ],
+				faults: [ { action: 'fail', after: PARTIAL_UPLOAD_COUNT } ],
 				expect: 'failure',
 			},
 			{ label: 'resume from a fresh checkout', expect: 'success' },
 		],
-		checks: ( { steps } ) => [
+		checks: partialPublishResumeChecks,
+	},
+	{
+		name: 'development-partial-publish-resume',
+		summary:
+			'Development release whose uploads fail after 10 packages; a rerun from a fresh checkout resumes it.',
+		release: DEVELOPMENT,
+		steps: [
 			{
-				name: 'the resumed run uploads only versions the first run did not',
-				pass:
-					steps[ 1 ] &&
-					steps[ 1 ].uploads.every(
-						( upload ) =>
-							! steps[ 0 ].uploads.some(
-								( earlier ) =>
-									earlier.name === upload.name &&
-									earlier.version === upload.version
-							)
-					),
+				label: 'uploads fail after 10 packages',
+				faults: [ { action: 'fail', after: PARTIAL_UPLOAD_COUNT } ],
+				expect: 'failure',
 			},
-			{
-				name: 'the first run uploaded some but not all versions',
-				pass:
-					steps[ 0 ].uploads.length > 0 &&
-					steps[ 1 ]?.uploads.length > 0,
-			},
+			{ label: 'resume from a fresh checkout', expect: 'success' },
 		],
+		checks: partialPublishResumeChecks,
 	},
 	{
 		name: 'lost-response',
@@ -358,21 +463,27 @@ export const SCENARIOS = [
 				`packages/${ FIX_PACKAGE }/package.json`
 			);
 			const conflicting = incPatch( version );
-			await registry.seedVersion(
-				`@wordpress/${ FIX_PACKAGE }`,
-				conflicting,
-				{ gitHead: '0'.repeat( 40 ) }
-			);
-			return { [ `@wordpress/${ FIX_PACKAGE }` ]: conflicting };
+			await registry.seedVersion( FIX_PACKAGE_NAME, conflicting, {
+				gitHead: CONFLICTING_GIT_HEAD,
+			} );
+			return { [ FIX_PACKAGE_NAME ]: conflicting };
 		},
 		steps: [ { expect: 'failure' } ],
-		checks: ( { uploads, refChanges } ) => [
+		checks: ( { uploads, refChanges, steps, seeded } ) => [
+			{
+				name: 'the seeded version is rejected for its gitHead',
+				pass: steps[ 0 ]?.errorTail?.includes(
+					`${ FIX_PACKAGE_NAME }@${ seeded[ FIX_PACKAGE_NAME ] } exists in the npm registry with gitHead ${ CONFLICTING_GIT_HEAD }, expected `
+				),
+			},
 			{ name: 'nothing is uploaded', pass: uploads.length === 0 },
 			{
 				name: 'no package tags are pushed',
-				pass: ! refChanges.created.some( ( { ref } ) =>
-					ref.startsWith( 'refs/tags/' )
-				),
+				pass:
+					refChanges.createdTagCount === 0 &&
+					! steps[ 0 ]?.pushes.some( ( { ref } ) =>
+						ref.startsWith( 'refs/tags/' )
+					),
 			},
 		],
 	},

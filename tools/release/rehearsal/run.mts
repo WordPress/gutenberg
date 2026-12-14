@@ -27,6 +27,7 @@ import {
 	createRemote,
 	git,
 	listRefs,
+	listPublicPackageNames,
 	readPushLog,
 	setPushRules,
 } from './lib/git-remote.mts';
@@ -508,10 +509,7 @@ for ( const scenario of scenarios ) {
 		} ) );
 		const executed = entry.steps.filter( ( step ) => ! step.skipped );
 		const succeeded = executed.at( -1 )?.code === 0;
-		if (
-			succeeded &&
-			entry.state.tags.length + entry.state.uploads.length
-		) {
+		if ( succeeded && ! scenario.noop ) {
 			entry.checks.push(
 				...( await contractChecks( {
 					state: entry.state,
@@ -524,8 +522,20 @@ for ( const scenario of scenarios ) {
 		}
 		entry.checks.push(
 			...(
-				scenario.checks?.( { ...entry.state, steps: entry.steps } ) ??
-				[]
+				( await scenario.checks?.( {
+					...entry.state,
+					before,
+					steps: entry.steps,
+					seeded: entry.seeded,
+					readPublicPackageNames: () =>
+						listPublicPackageNames(
+							remoteDir,
+							before.get(
+								`refs/heads/${ scenario.release.releaseBranch }`
+							).commit,
+							env
+						),
+				} ) ) ?? []
 			).map( ( check ) => ( { ...check, pass: Boolean( check.pass ) } ) )
 		);
 		for ( const [ kind, sha ] of Object.entries(
