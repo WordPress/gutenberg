@@ -50,11 +50,8 @@ function chunk< T >( array: T[], size: number ): T[][] {
 	return chunks;
 }
 
-// The props of an item, apart from the ones of its element.
 interface GridItemOwnProps< Item > {
-	// The parts of the view an item depends on, rather than the view: an item
-	// would otherwise re-render for every change to the view, such as each
-	// update of the search.
+	// Not the whole view, which changes with every search keystroke.
 	showTitle: boolean;
 	showMedia: boolean;
 	showDescription: boolean;
@@ -87,9 +84,12 @@ interface GridItemOwnProps< Item > {
 type GridItemProps< Item > = GridItemOwnProps< Item > &
 	HTMLAttributes< HTMLDivElement >;
 
-// The media can never grow past twice the largest preview size (430px, see
-// ./preview-size-picker.tsx) plus the gaps: once there is room for another
-// column, the items shrink to make room for it.
+/*
+ * This is the maximum width that an image can achieve in the grid. The reasoning is:
+ * The biggest min image width available is 430px (see /dataviews-layouts/grid/preview-size-picker.tsx).
+ * Because the grid is responsive, once there is room for another column, the images shrink to accommodate it.
+ * So each image will never grow past 2*430px plus a little more to account for the gaps.
+ */
 const MEDIA_CONFIG = { sizes: '900px' };
 
 type GridItemContentProps< Item > = Omit<
@@ -99,10 +99,8 @@ type GridItemContentProps< Item > = Omit<
 	hasBulkAction: boolean;
 };
 
-// The content of an item, apart from its element. The element re-renders
-// whenever the grid moves the keyboard focus to or from it, and as the items
-// register with the grid when they mount. None of that concerns the content,
-// which only re-renders when one of its props changes.
+// Split from the item's element, which re-renders as the composite moves
+// focus and as items register with it.
 function UnmemoizedGridItemContent< Item >( {
 	showTitle,
 	showMedia,
@@ -393,19 +391,15 @@ const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
 
 interface GridCellProps< Item > extends GridItemOwnProps< Item > {
 	role: 'gridcell' | 'article';
-	// The row the item belongs to, for the arrow keys. The item is not a child
-	// of its row element.
+	// The row the item is navigated in. Items are not children of their row
+	// element.
 	rowId?: string;
 	onItemMouseDown: ItemSelectionHandler;
 	onItemClickCapture: ItemSelectionHandler;
 }
 
-// A cell only re-renders when one of its props changes, so every prop is
-// either a primitive or keeps its identity across the renders of the grid:
-// selecting an item, for instance, only re-renders the cells whose
-// `isSelected` changed. Keep it that way when adding props, and don't read
-// `DataViewsContext` in a cell or its item, as that would re-render all of
-// them whenever anything in the context changes.
+// Memoized: keep every prop primitive or referentially stable, and don't read
+// `DataViewsContext` in a cell or its item.
 function UnmemoizedGridCell< Item >( {
 	role,
 	rowId,
@@ -491,11 +485,8 @@ export default function CompositeGrid< Item >( {
 		CompositeGrid,
 		'dataviews-view-grid-row'
 	);
-	// The items are split in rows by the number of columns, which depends on
-	// the width of the grid. The width is measured as the grid attaches, so
-	// the items are only rendered from then on: rendering them before would
-	// put each of them in its own row, only to unmount them all and mount
-	// them again in their actual rows right after.
+	// The number of columns is only known once the grid is attached and
+	// measured, so the items are only rendered from then on.
 	const [ isAttached, setIsAttached ] = useState( false );
 	const attachedRef = useCallback( ( element: HTMLDivElement | null ) => {
 		if ( element ) {
@@ -530,7 +521,6 @@ export default function CompositeGrid< Item >( {
 	const descriptionField = fields.find(
 		( field ) => field.id === view?.descriptionField
 	);
-	// Memoized so the items, which receive them, are not re-rendered for them.
 	const visibleFieldIds = view.fields;
 	const badgeFieldIds = view.layout?.badgeFields;
 	const { regularFields, badgeFields } = useMemo(
@@ -677,17 +667,11 @@ export default function CompositeGrid< Item >( {
 						inert={ inertValue( inert ) }
 					>
 						{ /*
-						 * The items are siblings, not children of their row. A row
-						 * is an empty element that owns its items through
-						 * `aria-owns`, and each item is told its row for the arrow
-						 * keys. When the number of columns changes, only the rows
-						 * and the `rowId` of the items change: the items stay
-						 * mounted, where moving them to another row element would
-						 * unmount and mount each of them.
-						 *
-						 * The rows are in a group of their own, because adding or
-						 * removing a sibling of the items makes WebKit work out
-						 * the style of every item again.
+						 * Rows are empty elements that own their items through
+						 * `aria-owns`, so the items stay mounted when the number
+						 * of columns changes. They sit in a group of their own
+						 * because adding or removing a sibling of the items makes
+						 * WebKit restyle every item.
 						 */ }
 						<div
 							role="rowgroup"

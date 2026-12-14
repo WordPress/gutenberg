@@ -334,8 +334,6 @@ function DataViewsPicker< Item >( {
 		[ totalItems, totalPages ]
 	);
 
-	// The value only changes when one of its members does: every component
-	// that reads the context re-renders when it changes.
 	const contextValue = useMemo(
 		() => ( {
 			view,

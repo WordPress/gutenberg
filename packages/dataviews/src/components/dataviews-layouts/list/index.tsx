@@ -39,9 +39,7 @@ import type { ItemSelectionHandler } from '../utils/use-selection-props';
 import getActionLabel from '../../../utils/get-action-label';
 
 interface ListViewItemProps< Item > {
-	// The parts of the view an item depends on, rather than the view: an item
-	// would otherwise re-render for every change to the view, such as each
-	// update of the search.
+	// Not the whole view, which changes with every search keystroke.
 	showTitle: boolean;
 	showMedia: boolean;
 	showDescription: boolean;
@@ -140,12 +138,8 @@ function PrimaryActionGridCell< Item >( {
 	);
 }
 
-// An item only re-renders when one of its props changes, so every prop is
-// either a primitive or keeps its identity across the renders of the list:
-// selecting an item, for instance, only re-renders the item that was selected
-// and the one that no longer is. Keep it that way when adding props, and don't
-// read `DataViewsContext` here, as that would re-render every item whenever
-// anything in the context changes.
+// Memoized: keep every prop primitive or referentially stable, and don't read
+// `DataViewsContext` here.
 function UnmemoizedListItem< Item >( {
 	showTitle,
 	showMedia,
@@ -421,7 +415,6 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 	const descriptionField = fields.find(
 		( field ) => field.id === view.descriptionField
 	);
-	// Memoized so the items, which receive them, are not re-rendered for them.
 	const visibleFieldIds = view?.fields;
 	const otherFields = useMemo(
 		() =>
@@ -479,9 +472,8 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 
 	const compositeRef = useRef< HTMLDivElement >( null );
 
-	// Make the selected item the active composite item when the selection
-	// changes. Adjusting the state while rendering, rather than in an effect,
-	// saves rendering the whole list a second time.
+	// Update the active composite item when the selected item changes. Done
+	// while rendering, as an effect would render the whole list a second time.
 	const [ previousSelectedCompositeId, setPreviousSelectedCompositeId ] =
 		useState( selectedCompositeId );
 	if ( selectedCompositeId !== previousSelectedCompositeId ) {

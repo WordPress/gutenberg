@@ -8,13 +8,6 @@ import DataViews from '../index';
 import type { Action, Field, View } from '../../types';
 import '../../style.scss';
 
-/*
- * An interaction should only re-render the items it changes: selecting an
- * item, hovering it, scrolling the view or re-rendering the component that
- * renders `DataViews` must not re-render every item. These tests count the
- * renders of each item to keep it that way.
- */
-
 const initialViewport = {
 	width: window.innerWidth,
 	height: window.innerHeight,
@@ -36,14 +29,13 @@ const items: Item[] = Array.from( { length: 12 }, ( _, index ) => ( {
 	author: `Author ${ ( index % 3 ) + 1 }`,
 } ) );
 
-// The ids of the items rendered since the last `renderedItems.clear()`.
+// The ids of the items that rendered.
 const renderedItems = new Set< string >();
 
-// How many times each item mounted since the last `mountCounts.clear()`.
+// How many times each item mounted.
 const mountCounts = new Map< string, number >();
 
-// Reports each time it renders, which happens whenever the item it is rendered
-// in does, and each time it mounts.
+// Rendered inside each item to record its renders and mounts.
 function RenderProbe( { id }: { id: string } ) {
 	useEffect( () => {
 		renderedItems.add( id );
@@ -112,11 +104,7 @@ function Harness( {
 					flexDirection: 'column',
 				} }
 			>
-				{ /*
-				 * The props that consumers commonly create on every render
-				 * (`paginationInfo` and the callbacks) are created on every
-				 * render here as well.
-				 */ }
+				{ /* `paginationInfo` and the callbacks are new on every render, as in most consumers. */ }
 				<DataViews
 					data={ data }
 					fields={ fields }

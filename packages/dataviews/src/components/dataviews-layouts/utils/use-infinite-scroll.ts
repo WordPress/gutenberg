@@ -4,8 +4,8 @@ import DataViewsContext from '../../dataviews-context';
 /**
  * Hook to observe an infinite scroll item with the given IntersectionObserver.
  *
- * Unlike `useIntersectionObserver`, it does not read `DataViewsContext`, so a
- * memoized item that uses it is not re-rendered whenever the context changes.
+ * Takes the observer as an argument, so memoized items don't have to read
+ * `DataViewsContext` for it.
  *
  * @param elementRef           - Ref to the DOM element to observe.
  * @param posinset             - The position of the item in the set (1-based index).

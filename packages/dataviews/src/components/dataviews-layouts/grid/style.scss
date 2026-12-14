@@ -7,7 +7,7 @@
 	// the focus ring around it, which the scroll container would clip
 	// otherwise.
 	padding: calc(var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus)) var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-2xl);
-	// One grid for all the items, with its columns set inline from the width.
+	// The columns are set inline, from the width.
 	display: grid;
 	align-content: start;
 	gap: var(--wpds-dimension-gap-xl);
@@ -26,8 +26,7 @@
 		gap: var(--wpds-dimension-gap-2xl);
 	}
 
-	// The rows are empty: they own their items through `aria-owns`, and the
-	// items are laid out by the grid itself.
+	// Rows are empty and own their items through `aria-owns`.
 	.dataviews-view-grid__rows,
 	.dataviews-view-grid__row {
 		display: contents;

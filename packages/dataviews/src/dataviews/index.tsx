@@ -138,8 +138,6 @@ function DataViews< Item >( {
 		hasInitiallyLoaded: boolean;
 		setVisibleEntries?: React.Dispatch< React.SetStateAction< number[] > >;
 	};
-	// Consumers commonly pass a new `onClickItem` on every render. This one
-	// keeps its identity, so the items are not re-rendered for it.
 	const stableOnClickItem = useEvent( onClickItem );
 	const _onClickItem = onClickItem ? stableOnClickItem : undefined;
 	const containerRef = useRef< HTMLDivElement >( null );
@@ -159,9 +157,6 @@ function DataViews< Item >( {
 			? selection
 			: selectionInData;
 	}, [ selection, data, getItemId, view.infiniteScrollEnabled ] );
-	// The setter keeps its identity, so the components that receive it are
-	// not re-rendered for it. An updater receives the selection the layouts
-	// were given.
 	const setSelectionWithChange = useEvent( ( value: SelectionOrUpdater ) => {
 		const newValue =
 			typeof value === 'function' ? value( _selection ) : value;
@@ -232,8 +227,6 @@ function DataViews< Item >( {
 		[ totalItems, totalPages ]
 	);
 
-	// The value only changes when one of its members does: every component
-	// that reads the context re-renders when it changes.
 	const contextValue = useMemo(
 		() => ( {
 			view,

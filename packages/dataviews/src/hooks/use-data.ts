@@ -22,6 +22,22 @@ interface UseDataResult< Item > {
 	setVisibleEntries?: React.Dispatch< React.SetStateAction< number[] > >;
 }
 
+// Caches the positioned copy of a record, so an unchanged item keeps its
+// identity between renders.
+function withPosition< Item >(
+	cache: WeakMap< object, { position: number | undefined } >,
+	record: Item,
+	position: number | undefined
+): Item & { position: number | undefined } {
+	const cached = cache.get( record as object );
+	if ( cached && cached.position === position ) {
+		return cached as Item & { position: number | undefined };
+	}
+	const positioned = { ...record, position };
+	cache.set( record as object, positioned );
+	return positioned;
+}
+
 /**
  * Hook to manage data for DataViews.
  *
@@ -45,32 +61,6 @@ interface UseDataResult< Item > {
  * @return Object containing data, paginationInfo, hasInitiallyLoaded,
  *         and optional setVisibleEntries callback
  */
-/**
- * Returns the record with its position attached.
- *
- * The same record at the same position always yields the same object, so the
- * identity of an item only changes when the item itself does. Layouts rely on
- * that to skip re-rendering the items that did not change.
- *
- * @param cache    Positioned records, keyed by the record they were made from.
- * @param record   The record.
- * @param position The position of the record in the full dataset.
- * @return The record with its position.
- */
-function withPosition< Item >(
-	cache: WeakMap< object, { position: number | undefined } >,
-	record: Item,
-	position: number | undefined
-): Item & { position: number | undefined } {
-	const cached = cache.get( record as object );
-	if ( cached && cached.position === position ) {
-		return cached as Item & { position: number | undefined };
-	}
-	const positioned = { ...record, position };
-	cache.set( record as object, positioned );
-	return positioned;
-}
-
 export default function useData< Item >( {
 	view,
 	data: shownData,
@@ -102,7 +92,6 @@ export default function useData< Item >( {
 	// Infinite scroll state.
 	const [ visibleEntries, setVisibleEntries ] = useState< number[] >( [] );
 
-	// Positioned records, so an unchanged record keeps its identity.
 	const [ positionedRecords ] = useState(
 		() => new WeakMap< object, { position: number | undefined } >()
 	);
@@ -308,8 +297,6 @@ export default function useData< Item >( {
 				? previousDataRef.current
 				: shownData;
 		return {
-			// Items are returned as they were provided, so they keep their
-			// identity across renders.
 			data: dataToReturn as ( Item & { position?: number } )[],
 			paginationInfo:
 				isLoading && previousDataRef.current?.length
