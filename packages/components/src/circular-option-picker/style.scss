@@ -89,10 +89,6 @@ $color-palette-circle-spacing: 12px;
 		position: relative;
 		z-index: 1;
 		overflow: visible;
-		// Show the selected state as a ring with an inner gap. The ring and
-		// the gap paint over the edge of the swatch, so the ring stays visible
-		// on light, dark, and multi-color swatches, and stays apart from the
-		// focus ring, which is drawn outside the option.
 		box-shadow:
 			inset 0 0 0 2px $gray-900,
 			inset 0 0 0 4px $white;
@@ -103,7 +99,6 @@ $color-palette-circle-spacing: 12px;
 				inset 0 0 0 4px Canvas;
 		}
 
-		// The ring replaces the edge that marks out light swatches.
 		&::after {
 			box-shadow: none;
 		}
