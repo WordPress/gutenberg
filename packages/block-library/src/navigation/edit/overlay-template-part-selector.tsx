@@ -260,7 +260,7 @@ export default function OverlayTemplatePartSelector( {
 				id={ headingId }
 				className="wp-block-navigation__overlay-selector-header"
 			>
-				{ __( 'Overlay template' ) }
+				{ __( 'Overlay template part' ) }
 			</h3>
 			{ hasResolved &&
 			( overlayTemplateParts.length === 0 ||
@@ -287,7 +287,7 @@ export default function OverlayTemplatePartSelector( {
 						disabled={ isCreateButtonDisabled }
 						accessibleWhenDisabled
 						isBusy={ isCreating }
-						label={ __( 'Create new overlay template' ) }
+						label={ __( 'Create new overlay template part' ) }
 						showTooltip
 						className="wp-block-navigation__overlay-create-button"
 					/>
@@ -297,7 +297,7 @@ export default function OverlayTemplatePartSelector( {
 					>
 						<FlexBlock>
 							<SelectControl
-								label={ __( 'Overlay template' ) }
+								label={ __( 'Overlay template part' ) }
 								hideLabelFromVision
 								trigger={
 									<SelectControl.Trigger
@@ -355,7 +355,7 @@ export default function OverlayTemplatePartSelector( {
 			>
 				<Text>
 					{ __(
-						'An overlay template allows you to customize the appearance of the dialog that opens when the menu button is pressed.'
+						'An overlay template part allows you to customize the appearance of the dialog that opens when the menu button is pressed.'
 					) }
 				</Text>
 			</HStack>
