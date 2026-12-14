@@ -19,7 +19,6 @@
 
 ### New Features
 
--   Block editor store: Support selecting an explicit list of blocks across different parents ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 -   `JustifyContentControl`: Support `space-around` and `space-evenly` through `allowedControls` ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 
@@ -55,6 +54,7 @@
 ### Internal
 
 -   Grid layout: Use `Text` from `@wordpress/ui` for the minimum column width help text ([#85280](https://github.com/WordPress/gutenberg/pull/85280)).
+-   Block editor store: Support selecting an explicit list of blocks across different parents ([#88405](https://github.com/WordPress/gutenberg/pull/88405)).
 
 ## 20.2.0 (2026-12-02)
 
