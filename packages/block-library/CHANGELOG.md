@@ -15,6 +15,7 @@
 
 ### Bug Fixes
 
+-   Page List: Apply the Navigation block's submenu and overlay colors to the submenu container instead of to each submenu item, matching the Navigation Submenu block, so the dropdown panel itself takes the overlay background ([#87675](https://github.com/WordPress/gutenberg/pull/87675)).
 -   Navigation Link, Navigation Submenu: Don't render links to categories, tags and other terms that have been deleted, as is already done for deleted posts and pages ([#88354](https://github.com/WordPress/gutenberg/pull/88354)).
 -   Post Featured Image: Don't show the first content image of a password-protected post as its fallback, and show the same image in the editor as on the front end, including one inserted by URL or inside a Cover block ([#76817](https://github.com/WordPress/gutenberg/pull/76817)).
 -   Home Link: Show "Home" as the placeholder of an empty label in the editor canvas and the Text field, matching the label rendered on the front end, instead of showing it as label text that is not saved ([#88198](https://github.com/WordPress/gutenberg/pull/88198)).
