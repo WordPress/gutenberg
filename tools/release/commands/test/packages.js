@@ -9,7 +9,7 @@ const logger = require( '../../lib/logger' );
 let {
 	backportCommitsToBranch,
 	deleteNpmReleasePreparedCommit,
-	fetchLastReleaseTags,
+	fetchLastReleaseTag,
 	finalizePreparedNpmRelease,
 	getNpmReleasePackages,
 	getNpmReleaseGitRecoveryCommands,
@@ -40,7 +40,7 @@ beforeAll( () => {
 	( {
 		backportCommitsToBranch,
 		deleteNpmReleasePreparedCommit,
-		fetchLastReleaseTags,
+		fetchLastReleaseTag,
 		finalizePreparedNpmRelease,
 		getNpmReleasePackages,
 		getNpmReleaseGitRecoveryCommands,
@@ -428,7 +428,7 @@ describe( 'getRemoteBranchSha', () => {
 	} );
 } );
 
-describe( 'fetchLastReleaseTags', () => {
+describe( 'fetchLastReleaseTag', () => {
 	/*
 	 * The remote's first-parent history is `old` <- `release` <- `fix` <-
 	 * `merge side`, where the merge adds the `side` commit, a child of
@@ -485,26 +485,22 @@ describe( 'fetchLastReleaseTags', () => {
 		};
 	}
 
-	it( 'fetches the tags of the newest release commit on the first-parent history', async () => {
+	it( 'fetches one annotated tag from the latest release in first-parent history', async () => {
 		const remote = await createTaggedRemote();
 		try {
 			// Depth 3 includes `merge side`, `fix`, `side` and `release`.
 			const git = await remote.clone( 3 );
-			const releaseTags = [
+
+			await fetchLastReleaseTag( git );
+
+			const tag = ( await git.raw( 'tag' ) ).trim();
+			expect( [
 				'@wordpress/a11y@1.0.1',
 				'@wordpress/hooks@2.0.1',
-				'@wordpress/i18n@3.0.1',
-			];
-
-			await expect(
-				fetchLastReleaseTags( undefined, { git } )
-			).resolves.toEqual( releaseTags );
-			expect( ( await git.raw( 'tag' ) ).trim().split( '\n' ) ).toEqual(
-				releaseTags
-			);
+			] ).toContain( tag );
 			expect(
 				await git.raw( 'describe', '--long', '--first-parent' )
-			).toMatch( /^@wordpress\/(a11y@1\.0\.1|hooks@2\.0\.1)-2-g/ );
+			).toContain( `${ tag }-2-g` );
 			// The shallow history keeps its depth.
 			expect(
 				( await git.raw( 'rev-list', '--count', 'HEAD' ) ).trim()
@@ -520,9 +516,8 @@ describe( 'fetchLastReleaseTags', () => {
 		try {
 			const git = await remote.clone( 1 );
 
-			await expect(
-				fetchLastReleaseTags( undefined, { git } )
-			).resolves.toEqual( [] );
+			await fetchLastReleaseTag( git );
+
 			expect( await git.raw( 'tag' ) ).toBe( '' );
 			expect( console ).toHaveLogged();
 		} finally {

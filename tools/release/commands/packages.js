@@ -91,16 +91,12 @@ async function checkoutNpmReleaseBranch( {
 	gitWorkingDirectoryPath,
 	npmReleaseBranch,
 } ) {
-	/*
-	 * Lerna versions the packages changed since the release tag that
-	 * `git describe --first-parent` finds from HEAD, and every package when it
-	 * finds none. The fetch depth of 999 commits is meant to include the
-	 * previous release commit, and `fetchLastReleaseTags()` fetches its tags.
-	 */
-	await simpleGit( gitWorkingDirectoryPath )
+	const git = simpleGit( gitWorkingDirectoryPath );
+	// The shallow history needs to include the last release commit.
+	await git
 		.fetch( 'origin', npmReleaseBranch, [ '--depth=999' ] )
 		.checkout( npmReleaseBranch );
-	await fetchLastReleaseTags( gitWorkingDirectoryPath );
+	await fetchLastReleaseTag( git );
 	log(
 		'>> The local npm release branch ' +
 			formats.success( npmReleaseBranch ) +
@@ -109,44 +105,25 @@ async function checkoutNpmReleaseBranch( {
 }
 
 /**
- * Fetches the package tags of the newest release commit in the first-parent
- * history of HEAD. The checkout already has that commit, so the fetch
- * transfers only the tag objects.
+ * Fetches one annotated package tag from the latest release in HEAD's
+ * first-parent history. Lerna compares packages against the commit that
+ * `git describe --first-parent` finds. Without a tag, it versions every package.
  *
- * @param {string} gitWorkingDirectoryPath Git working directory path.
- * @param {Object} deps                    Dependencies.
- * @param {Object} deps.git                Git client.
- *
- * @return {Promise<string[]>} Names of the fetched tags.
+ * @param {Object} git Git client.
  */
-async function fetchLastReleaseTags(
-	gitWorkingDirectoryPath,
-	{ git = simpleGit( gitWorkingDirectoryPath ) } = {}
-) {
+async function fetchLastReleaseTag( git ) {
+	// Only annotated tags have a peeled `^{}` ref with the target SHA.
 	const remoteTags = await git.raw(
 		'ls-remote',
 		'--tags',
 		'origin',
-		'refs/tags/@wordpress/*'
+		'refs/tags/@wordpress/*^{}'
 	);
-	const tagCommits = new Map();
-	const releaseCommits = new Set();
-	for ( const line of remoteTags.split( '\n' ) ) {
-		const [ sha, ref = '' ] = line.split( '\t' );
-		const match = ref.match( /^refs\/tags\/(.+?)(\^\{\})?$/ );
-		if ( ! match ) {
-			continue;
-		}
-		const [ , tagName, isPeeled ] = match;
-		// `git describe` only considers annotated tags, which have a peeled `^{}` line.
-		if ( isPeeled ) {
-			releaseCommits.add( sha );
-		}
-		if ( isPeeled || ! tagCommits.has( tagName ) ) {
-			tagCommits.set( tagName, sha );
-		}
-	}
-
+	const tags = remoteTags
+		.trim()
+		.split( '\n' )
+		.map( ( line ) => line.split( '\t' ) );
+	const releaseCommits = new Set( tags.map( ( [ sha ] ) => sha ) );
 	const history = await git.raw( 'rev-list', '--first-parent', 'HEAD' );
 	const releaseCommit = history
 		.split( '\n' )
@@ -155,23 +132,13 @@ async function fetchLastReleaseTags(
 		log(
 			'>> No release tag found in the fetched history of the npm release branch.'
 		);
-		return [];
+		return;
 	}
 
-	const tagNames = [ ...tagCommits ]
-		.filter( ( [ , sha ] ) => sha === releaseCommit )
-		.map( ( [ tagName ] ) => tagName )
-		.sort();
-	await git.raw(
-		'fetch',
-		'--no-tags',
-		'origin',
-		...tagNames.map( getTagRefspec )
-	);
-	log(
-		`>> Fetched ${ tagNames.length } release tags of commit ${ releaseCommit }.`
-	);
-	return tagNames;
+	const [ , ref ] = tags.find( ( [ sha ] ) => sha === releaseCommit );
+	const tagName = ref.slice( 'refs/tags/'.length, -'^{}'.length );
+	await git.raw( 'fetch', '--no-tags', 'origin', getTagRefspec( tagName ) );
+	log( `>> Fetched release tag ${ tagName } for commit ${ releaseCommit }.` );
 }
 
 /**
@@ -2264,7 +2231,7 @@ async function publishNpmNext( options ) {
 module.exports = {
 	backportCommitsToBranch,
 	deleteNpmReleasePreparedCommit,
-	fetchLastReleaseTags,
+	fetchLastReleaseTag,
 	finalizePreparedNpmRelease,
 	getNpmReleasePreparedCommit,
 	getNpmReleasePreparedPluginBranch,
