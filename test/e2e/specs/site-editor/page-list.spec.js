@@ -1008,7 +1008,14 @@ test.describe( 'Page List', () => {
 		} ) => {
 			// Opening a field without picking a value is not an edit.
 			await openField( page, 'Status' );
+			// Wait for the flyout, or Escape closes the modal instead.
+			await expect(
+				page.getByRole( 'radio', { name: 'Draft' } )
+			).toBeVisible();
 			await page.keyboard.press( 'Escape' );
+			await expect(
+				page.getByRole( 'radio', { name: 'Draft' } )
+			).toBeHidden();
 			await save( page );
 
 			for ( const saved of await getSaved( requestUtils ) ) {
