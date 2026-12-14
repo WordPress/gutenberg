@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { useCallback, useRef, useState } from '@wordpress/element';
+import { useRef, useState } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { isFormElement } from '@wordpress/dom';
 import { BlockSettingsDropdown } from '../block-settings-menu/block-settings-dropdown';
@@ -102,13 +102,10 @@ export function useCanvasContextMenu() {
 	// menu is asked for, the store may already describe the click instead.
 	const editedClientIdsRef = useRef< string[] | null >( null );
 
-	const getEditedClientIds = useCallback(
-		() =>
-			[ getSelectionStart(), getSelectionEnd() ]
-				.filter( ( end ) => end.attributeKey !== undefined )
-				.map( ( end ) => end.clientId ),
-		[ getSelectionEnd, getSelectionStart ]
-	);
+	const getEditedClientIds = () =>
+		[ getSelectionStart(), getSelectionEnd() ]
+			.filter( ( end ) => end.attributeKey !== undefined )
+			.map( ( end ) => end.clientId );
 
 	// What a right-click means, for the two handlers that have to agree on it.
 	//
@@ -117,123 +114,105 @@ export function useCanvasContextMenu() {
 	// 2. On media or a link in a block that is not selected, it keeps saving,
 	//    opening and copying the file or address.
 	// 3. Anywhere else, the block's Options menu opens.
-	const resolve = useCallback(
-		( event: MouseEvent ) => {
-			if ( ! getSettings().allowRightClickOverrides || isZoomOut() ) {
-				return undefined;
-			}
+	const resolve = ( event: MouseEvent ) => {
+		if ( ! getSettings().allowRightClickOverrides || isZoomOut() ) {
+			return undefined;
+		}
 
-			const target = event.target as Element;
+		const target = event.target as Element;
 
-			// Blocks selected as blocks, rather than holding a caret or a text
-			// selection.
-			const isBlockSelection =
-				getSelectionStart().attributeKey === undefined &&
-				getSelectionEnd().attributeKey === undefined;
-			const selectedClientIds = isBlockSelection
-				? getSelectedBlockClientIds()
-				: [];
-			const selectedAncestor = getSelectedAncestor(
-				target,
-				selectedClientIds
-			);
-			const clientId =
-				selectedAncestor ??
-				target.closest< HTMLElement >( '[data-block]' )?.dataset.block;
+		// Blocks selected as blocks, rather than holding a caret or a text
+		// selection.
+		const isBlockSelection =
+			getSelectionStart().attributeKey === undefined &&
+			getSelectionEnd().attributeKey === undefined;
+		const selectedClientIds = isBlockSelection
+			? getSelectedBlockClientIds()
+			: [];
+		const selectedAncestor = getSelectedAncestor(
+			target,
+			selectedClientIds
+		);
+		const clientId =
+			selectedAncestor ??
+			target.closest< HTMLElement >( '[data-block]' )?.dataset.block;
 
-			if (
-				! clientId ||
-				! canEditBlock( clientId ) ||
-				getBlockEditingMode( clientId ) !== 'default'
-			) {
-				return undefined;
-			}
+		if (
+			! clientId ||
+			! canEditBlock( clientId ) ||
+			getBlockEditingMode( clientId ) !== 'default'
+		) {
+			return undefined;
+		}
 
-			// A click within the selected blocks acts on all of them, as it
-			// does in the List View, media included.
-			if ( selectedAncestor ) {
-				return {
-					clientIds: selectedClientIds,
-					isWithinSelection: true,
-				};
-			}
+		// A click within the selected blocks acts on all of them, as it
+		// does in the List View, media included.
+		if ( selectedAncestor ) {
+			return {
+				clientIds: selectedClientIds,
+				isWithinSelection: true,
+			};
+		}
 
-			const editedClientIds =
-				editedClientIdsRef.current ?? getEditedClientIds();
-			if (
-				editedClientIds.includes( clientId ) ||
-				isFormElement( target ) ||
-				isMedia( target ) ||
-				target.closest( 'a[href]' )
-			) {
-				return undefined;
-			}
+		const editedClientIds =
+			editedClientIdsRef.current ?? getEditedClientIds();
+		if (
+			editedClientIds.includes( clientId ) ||
+			isFormElement( target ) ||
+			isMedia( target ) ||
+			target.closest( 'a[href]' )
+		) {
+			return undefined;
+		}
 
-			return { clientIds: [ clientId ], isWithinSelection: false };
-		},
-		[
-			canEditBlock,
-			getBlockEditingMode,
-			getEditedClientIds,
-			getSelectedBlockClientIds,
-			getSelectionEnd,
-			getSelectionStart,
-			getSettings,
-			isZoomOut,
-		]
-	);
+		return { clientIds: [ clientId ], isWithinSelection: false };
+	};
 
-	const onMouseDown = useCallback(
-		( event: MouseEvent ) => {
-			editedClientIdsRef.current =
-				event.button === 2 ? getEditedClientIds() : null;
+	const onMouseDown = ( event: MouseEvent ) => {
+		editedClientIdsRef.current =
+			event.button === 2 ? getEditedClientIds() : null;
 
-			// The secondary button places the caret too, which would collapse
-			// a selection of blocks to the clicked one while its own menu is
-			// opening. Preventing that default keeps the selection the menu
-			// was aimed at, as the List View does for the same reason. The
-			// default is left alone everywhere else, so an ordinary
-			// right-click still places the caret for the browser's own menu.
-			if ( event.button === 2 && resolve( event )?.isWithinSelection ) {
-				event.preventDefault();
-			}
-		},
-		[ getEditedClientIds, resolve ]
-	);
-
-	const onContextMenu = useCallback(
-		( event: MouseEvent ) => {
-			if ( event.defaultPrevented ) {
-				return;
-			}
-
-			const target = event.target as Element;
-			const resolved = resolve( event );
-			editedClientIdsRef.current = null;
-
-			if ( ! resolved ) {
-				return;
-			}
-
-			const { clientIds, isWithinSelection } = resolved;
-
-			if ( ! isWithinSelection ) {
-				// Without an initial position the block is selected but not
-				// focused, leaving the focus for the menu that is about to
-				// open, as the List View does.
-				selectBlock( clientIds[ 0 ], null );
-			}
-
+		// The secondary button places the caret too, which would collapse
+		// a selection of blocks to the clicked one while its own menu is
+		// opening. Preventing that default keeps the selection the menu
+		// was aimed at, as the List View does for the same reason. The
+		// default is left alone everywhere else, so an ordinary
+		// right-click still places the caret for the browser's own menu.
+		if ( event.button === 2 && resolve( event )?.isWithinSelection ) {
 			event.preventDefault();
-			setMenu( {
-				clientIds,
-				anchor: getCursorAnchor( event, target ),
-			} );
-		},
-		[ resolve, selectBlock ]
-	);
+		}
+	};
 
-	const closeMenu = useCallback( () => setMenu( null ), [] );
+	const onContextMenu = ( event: MouseEvent ) => {
+		if ( event.defaultPrevented ) {
+			return;
+		}
+
+		const target = event.target as Element;
+		const resolved = resolve( event );
+		editedClientIdsRef.current = null;
+
+		if ( ! resolved ) {
+			return;
+		}
+
+		const { clientIds, isWithinSelection } = resolved;
+
+		if ( ! isWithinSelection ) {
+			// Without an initial position the block is selected but not
+			// focused, leaving the focus for the menu that is about to
+			// open, as the List View does.
+			selectBlock( clientIds[ 0 ], null );
+		}
+
+		event.preventDefault();
+		setMenu( {
+			clientIds,
+			anchor: getCursorAnchor( event, target ),
+		} );
+	};
+
+	const closeMenu = () => setMenu( null );
 
 	return { onContextMenu, onMouseDown, menu, closeMenu };
 }
