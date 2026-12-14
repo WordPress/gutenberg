@@ -40,7 +40,7 @@ export function QuickEditModal( {
 	postId,
 	closeModal,
 	onSave: onSaved,
-	quickEditForm: form,
+	quickEditForm,
 }: QuickEditModalProps ) {
 	const isBulk = postId.length > 1;
 
@@ -86,16 +86,28 @@ export function QuickEditModal( {
 	const _fields = usePostFields( { postType } );
 	const fields = useMemo(
 		() =>
-			( isBulk
-				? _fields?.filter( ( field: Field< Post > ) =>
-						fieldsWithBulkEditSupport.includes( field.id )
-					)
-				: _fields
-			)?.map( ( field: Field< Post > ) =>
+			_fields?.map( ( field: Field< Post > ) =>
 				withPickedValue( field, pickedValues.current )
 			),
-		[ _fields, isBulk ]
+		[ _fields ]
 	);
+
+	// A bulk edit keeps only the form entries that support it. Filter the
+	// form, not the fields: an entry such as `discussion` is a group whose
+	// members (`comment_status`, `ping_status`) carry other ids.
+	const form = useMemo( (): Form | undefined => {
+		if ( ! quickEditForm || ! isBulk ) {
+			return quickEditForm;
+		}
+		return {
+			...quickEditForm,
+			fields: ( quickEditForm.fields ?? [] ).filter( ( field ) =>
+				fieldsWithBulkEditSupport.includes(
+					typeof field === 'string' ? field : field.id
+				)
+			),
+		};
+	}, [ isBulk, quickEditForm ] );
 
 	const onChange = ( edits: Record< string, any > ) => {
 		setLocalEdits( ( prev ) => ( { ...prev, ...edits } ) );
