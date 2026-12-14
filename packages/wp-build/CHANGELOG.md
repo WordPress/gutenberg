@@ -6,6 +6,10 @@
 
 -   Reduce bundle sizes containing CSS modules by transpiling each CSS module (`.module.css` or `.module.scss`) in `src` to its own file in `build` and `build-module`, such as `style.module.scss.mjs`. Before, each source file that imported a CSS module included its own copy of the CSS, which made bundles that include the package much larger. CSS modules now register their styles in the order of the import statements, the same as when the package is bundled from source. Before, a file registered its own styles after the styles of all the modules it imports ([#88017](https://github.com/WordPress/gutenberg/pull/88017)).
 
+### Internal
+
+-   The WordPress externals plugin is now published separately as `@wordpress/dependency-extraction-rolldown-plugin`, so a Rolldown build that does not use `wp-build` can extract WordPress script dependencies too. The build behavior is unchanged ([#88202](https://github.com/WordPress/gutenberg/pull/88202)).
+
 ## 0.29.0 (2026-12-02)
 
 ### New Features

@@ -37,6 +37,7 @@ export default {
 			dependencyTypes: [ 'dev' ],
 			packages: [
 				'@wordpress/build',
+				'@wordpress/dependency-extraction-rolldown-plugin',
 				'@wordpress/design-system-mcp',
 				'@wordpress/e2e-test-utils-playwright',
 				'@wordpress/prettier-config',

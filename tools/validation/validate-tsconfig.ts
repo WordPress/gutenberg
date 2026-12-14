@@ -4,12 +4,19 @@ import { dirname, basename, join, relative, resolve, sep } from 'path';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import JSONC from 'jsonc-parser';
 
+type Tsconfig = {
+	extends?: string | string[];
+	exclude?: string[];
+	compilerOptions?: { types?: string[] };
+	references?: { path: string }[];
+};
+
 let hasErrors = false;
 
 const __dirname = dirname( fileURLToPath( import.meta.url ) );
 const repoRoot = resolve( process.argv[ 2 ] ?? resolve( __dirname, '../..' ) );
 
-function readTsconfig( tsconfigPath ) {
+function readTsconfig( tsconfigPath: string ): Tsconfig {
 	return JSONC.parse( readFileSync( tsconfigPath, 'utf8' ) );
 }
 
@@ -17,18 +24,18 @@ function readTsconfig( tsconfigPath ) {
  * Resolves a project reference the way TypeScript does: a directory resolves
  * to the `tsconfig.json` it contains.
  *
- * @param {string} baseDir       Directory the reference is written in.
- * @param {string} referencePath Reference path, relative to `baseDir`.
- * @return {string} Absolute path of the referenced tsconfig file.
+ * @param baseDir       Directory the reference is written in.
+ * @param referencePath Reference path, relative to `baseDir`.
+ * @return Absolute path of the referenced tsconfig file.
  */
-function resolveReference( baseDir, referencePath ) {
+function resolveReference( baseDir: string, referencePath: string ) {
 	const resolved = resolve( baseDir, referencePath );
 	return resolved.endsWith( '.json' )
 		? resolved
 		: join( resolved, 'tsconfig.json' );
 }
 
-function referencedProjects( tsconfigPath ) {
+function referencedProjects( tsconfigPath: string ) {
 	const baseDir = dirname( tsconfigPath );
 	return new Set(
 		( readTsconfig( tsconfigPath ).references ?? [] ).map( ( reference ) =>
@@ -37,7 +44,7 @@ function referencedProjects( tsconfigPath ) {
 	);
 }
 
-function reportError( message ) {
+function reportError( message: string ) {
 	console.error( message );
 	hasErrors = true;
 }
@@ -100,10 +107,10 @@ const packagesWithTypes = globSync( 'packages/*/tsconfig.json', {
  * Whether a project extends the shared dev configuration, which packages use
  * for the files they never publish declarations for.
  *
- * @param {string} tsconfigPath Absolute path of the project.
- * @return {boolean} Whether the project is a dev project.
+ * @param tsconfigPath Absolute path of the project.
+ * @return Whether the project is a dev project.
  */
-function isDevProject( tsconfigPath ) {
+function isDevProject( tsconfigPath: string ) {
 	const extended = readTsconfig( tsconfigPath ).extends;
 	return (
 		typeof extended === 'string' && basename( extended ) === 'dev.base.json'
@@ -114,10 +121,10 @@ function isDevProject( tsconfigPath ) {
  * Returns the projects of a package: src, dev files, and, where stories are
  * type checked against sources without test types, `tsconfig.stories.json`.
  *
- * @param {string} packageName Package directory name.
- * @return {{srcProject: string|undefined, devProject: string|undefined, storiesProject: string|undefined}} Absolute paths.
+ * @param packageName Package directory name.
+ * @return Absolute paths.
  */
-function packageProjects( packageName ) {
+function packageProjects( packageName: string ) {
 	const packageDir = resolve( repoRoot, 'packages', packageName );
 	const buildProject = join( packageDir, 'tsconfig.build.json' );
 	const defaultProject = join( packageDir, 'tsconfig.json' );
@@ -158,17 +165,17 @@ function packageProjects( packageName ) {
  * Returns every project the src project reaches, following the references it
  * makes to other projects of the same package, as package solutions do.
  *
- * @param {string} srcProject  Absolute path of the src project.
- * @param {string} packageName Package directory name.
- * @return {Set<string>} Absolute paths of the referenced projects.
+ * @param srcProject  Absolute path of the src project.
+ * @param packageName Package directory name.
+ * @return Absolute paths of the referenced projects.
  */
-function srcProjectReferences( srcProject, packageName ) {
+function srcProjectReferences( srcProject: string, packageName: string ) {
 	const packageDir = resolve( repoRoot, 'packages', packageName );
-	const collected = new Set();
+	const collected = new Set< string >();
 	const pending = [ srcProject ];
 
 	while ( pending.length > 0 ) {
-		for ( const reference of referencedProjects( pending.pop() ) ) {
+		for ( const reference of referencedProjects( pending.pop()! ) ) {
 			if ( collected.has( reference ) ) {
 				continue;
 			}
@@ -186,10 +193,10 @@ function srcProjectReferences( srcProject, packageName ) {
  * Whether the package has TypeScript test or story files anywhere, which
  * only a dev project checks. The single build project never sees them.
  *
- * @param {string} packageName Package directory name.
- * @return {boolean} Whether dev files exist.
+ * @param packageName Package directory name.
+ * @return Whether dev files exist.
  */
-function hasDevFiles( packageName ) {
+function hasDevFiles( packageName: string ) {
 	return (
 		globSync( '**/{test,tests,__tests__,stories}/**/*.{ts,tsx,mts,cts}', {
 			cwd: resolve( repoRoot, 'packages', packageName ),
@@ -342,7 +349,7 @@ for ( const packageName of packagesWithTypes ) {
 						`Missing reference to "${ relative(
 							resolve( repoRoot, 'packages', packageName ),
 							dependencyProject
-						) }" in ${ relative( repoRoot, storiesProject ) }`
+						) }" in ${ relative( repoRoot, storiesProject! ) }`
 					);
 				}
 			}

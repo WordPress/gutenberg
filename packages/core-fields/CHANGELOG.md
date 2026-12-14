@@ -14,6 +14,11 @@
 
 ### Bug Fixes
 
+- Slug field: Apply the control's edits through the field's `setValue`, so a form that wraps `setValue` sees the slug change ([#88567](https://github.com/WordPress/gutenberg/pull/88567)).
 - Only register the parent field for hierarchical post types supporting page attributes ([#85679](https://github.com/WordPress/gutenberg/pull/85679)).
+- Password field: Apply the control's edits through the field's `setValue`, so a form that wraps `setValue` sees the password change ([#88568](https://github.com/WordPress/gutenberg/pull/88568)).
 - Show the parent field's control for hierarchical post types that are not publicly viewable, instead of an empty popover ([#85679](https://github.com/WordPress/gutenberg/pull/85679)).
+- Template field: Apply the control's edits through the field's `setValue`, so a form that wraps `setValue` sees the template change ([#88569](https://github.com/WordPress/gutenberg/pull/88569)).
 - Allow attachment titles to be cleared in the media editor ([#86219](https://github.com/WordPress/gutenberg/pull/86219)).
+- Parent field: Apply the control's edits through the field's `setValue`, so a form that wraps `setValue` sees the parent change ([#88570](https://github.com/WordPress/gutenberg/pull/88570)).
+- Slug field: Link the permalink to the post URL, so the link no longer 404s for drafts ([#88472](https://github.com/WordPress/gutenberg/pull/88472)).
