@@ -54,7 +54,7 @@ lock( privateApis, {
 	StyleBookPreview,
 	useGlobalStyles,
 	useStyle,
-	// Revisions diff, for rendering diffed blocks outside the revisions screen.
+	// Revisions diff
 	diffRevisionContent,
 	registerDiffFormatTypes,
 	unregisterDiffFormatTypes,
