@@ -7,6 +7,7 @@
 -   Add the top-level `types` field to `package.json`, pointing to the TypeScript type declarations (`build-types`) ([#88107](https://github.com/WordPress/gutenberg/pull/88107)).
 -   The preview frame and the content areas use the `--wpds-shadow-outer-*` design tokens, so their shadows are easier to see on darker admin color schemes ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
 -   Command palette: outside the editor, "Open style revisions" now comes from `@wordpress/core-commands` and opens revisions in the Styles panel. Inside the editor it still opens them in the editor's Styles sidebar ([#88231](https://github.com/WordPress/gutenberg/pull/88231)).
+-   Sidebar: The link to the Dashboard opens the Review changes modal when there are unsaved changes, instead of the browser prompt. From there you can save and continue to the Dashboard, or leave without saving ([#XXXXX](https://github.com/WordPress/gutenberg/pull/XXXXX)).
 
 ### Bug Fixes
 

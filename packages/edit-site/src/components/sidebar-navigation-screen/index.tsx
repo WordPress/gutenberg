@@ -3,18 +3,23 @@ import { Badge, Stack } from '@wordpress/ui';
 import { decodeEntities } from '@wordpress/html-entities';
 import { isRTL, __, sprintf } from '@wordpress/i18n';
 import { chevronRight, chevronLeft } from '@wordpress/icons';
-import { store as coreStore } from '@wordpress/core-data';
+import {
+	store as coreStore,
+	privateApis as coreDataPrivateApis,
+} from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { useContext } from '@wordpress/element';
 import { store as editSiteStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import SidebarButton from '../sidebar-button';
+import { ExitSaveModal } from '../save-panel';
 import { currentlyPreviewingTheme } from '../../utils/is-previewing-theme';
 import { SidebarNavigationContext } from '../sidebar';
 import type { SidebarNavigationScreenProps } from './types';
 
 const { useHistory, useLocation } = unlock( routerPrivateApis );
+const { useExitWithUnsavedChanges } = unlock( coreDataPrivateApis );
 
 export default function SidebarNavigationScreen( {
 	isRoot,
@@ -50,6 +55,7 @@ export default function SidebarNavigationScreen( {
 	const { navigate } = useContext( SidebarNavigationContext );
 	const backPath = backPathProp ?? location.state?.backPath;
 	const icon = isRTL() ? chevronRight : chevronLeft;
+	const { onExitClick, pendingExit } = useExitWithUnsavedChanges();
 
 	return (
 		<>
@@ -80,7 +86,11 @@ export default function SidebarNavigationScreen( {
 								dashboardLinkText || __( 'Go to the Dashboard' )
 							}
 							href={ dashboardLink }
+							onClick={ onExitClick }
 						/>
+					) }
+					{ pendingExit && (
+						<ExitSaveModal pendingExit={ pendingExit } />
 					) }
 					<Heading
 						className="edit-site-sidebar-navigation-screen__title"

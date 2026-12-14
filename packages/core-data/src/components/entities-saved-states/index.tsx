@@ -64,6 +64,7 @@ export default function EntitiesSavedStates( {
  * @param props.unselectedEntities    Array of unselected entities.
  * @param props.variant               Changes the layout of the component. When an `inline` value is provided, the action buttons are rendered at the end of the component instead of at the start.
  * @param props.successNoticeContent  Optional custom success notice content.
+ * @param props.secondaryAction       An extra action to offer next to Cancel and Save.
  *
  * @return The rendered component.
  */
@@ -80,6 +81,7 @@ export function EntitiesSavedStatesExtensible( {
 	unselectedEntities,
 	variant = 'default',
 	successNoticeContent,
+	secondaryAction,
 }: EntitiesSavedStatesExtensibleProps ): ReactNode {
 	const saveButtonRef = useRef< HTMLButtonElement | undefined >( undefined );
 	const { saveDirtyEntities } = unlock( useDispatch( coreStore ) );
@@ -134,6 +136,17 @@ export function EntitiesSavedStatesExtensible( {
 
 	const actionButtons = (
 		<>
+			{ secondaryAction && (
+				<FlexItem
+					isBlock={ isInline ? false : true }
+					as={ WCButton }
+					variant="tertiary"
+					size={ isInline ? undefined : 'compact' }
+					onClick={ secondaryAction.onClick }
+				>
+					{ secondaryAction.label }
+				</FlexItem>
+			) }
 			<FlexItem
 				isBlock={ isInline ? false : true }
 				as={ WCButton }
