@@ -47,16 +47,14 @@ export function useExitWithUnsavedChanges(): ExitWithUnsavedChanges {
 
 	const onExitClick = useCallback(
 		( event: MouseEvent< HTMLElement > ) => {
-			const { href, target } = event.currentTarget as HTMLAnchorElement;
-			// A link that opens elsewhere leaves the editor open.
+			const { href } = event.currentTarget as HTMLAnchorElement;
+			// A modifier key opens the link elsewhere, and the editor stays open.
 			const opensElsewhere =
-				event.button !== 0 ||
 				event.metaKey ||
 				event.ctrlKey ||
 				event.shiftKey ||
-				event.altKey ||
-				( !! target && target !== '_self' );
-			if ( event.defaultPrevented || ! href || opensElsewhere ) {
+				event.altKey;
+			if ( ! href || opensElsewhere ) {
 				return;
 			}
 			// Read the dirty records on click, which avoids a subscription.

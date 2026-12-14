@@ -14,14 +14,3 @@ export interface EntitiesSavedStatesProps {
 		onClick: () => void;
 	};
 }
-
-export interface ExitSaveModalProps {
-	/**
-	 * The exit from `useExitWithUnsavedChanges`.
-	 */
-	pendingExit: {
-		cancel: () => void;
-		exit: () => void;
-		exitWithoutSaving: () => void;
-	};
-}

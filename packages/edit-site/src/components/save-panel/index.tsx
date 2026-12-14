@@ -6,6 +6,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import {
 	store as coreStore,
 	privateApis as coreDataPrivateApis,
+	type CoreDataPrivateApis,
 } from '@wordpress/core-data';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { useEffect } from '@wordpress/element';
@@ -14,14 +15,17 @@ import { unlock } from '../../lock-unlock';
 import { useActivateTheme } from '../../utils/use-activate-theme';
 import { useActualCurrentTheme } from '../../utils/use-actual-current-theme';
 import { isPreviewingTheme } from '../../utils/is-previewing-theme';
-import type { EntitiesSavedStatesProps, ExitSaveModalProps } from './types';
+import type { EntitiesSavedStatesProps } from './types';
 
 const { useLocation } = unlock( routerPrivateApis );
-const {
-	EntitiesSavedStatesExtensible,
-	EntitiesSavedStates,
-	useEntitiesSavedStatesIsDirty,
-} = unlock( coreDataPrivateApis );
+const { EntitiesSavedStatesExtensible, useEntitiesSavedStatesIsDirty } =
+	unlock( coreDataPrivateApis );
+
+type PendingExit = NonNullable<
+	ReturnType<
+		CoreDataPrivateApis[ 'useExitWithUnsavedChanges' ]
+	>[ 'pendingExit' ]
+>;
 
 const EntitiesSavedStatesForPreview = ( {
 	onClose,
@@ -84,8 +88,9 @@ const EntitiesSavedStatesForPreview = ( {
 	);
 };
 
-const EntitiesSavedStatesForExit = ( {
+const EntitiesSavedStatesDefault = ( {
 	onClose,
+	renderDialog,
 	variant,
 	onSave,
 	secondaryAction,
@@ -95,6 +100,7 @@ const EntitiesSavedStatesForExit = ( {
 		<EntitiesSavedStatesExtensible
 			{ ...isDirtyProps }
 			close={ onClose }
+			renderDialog={ renderDialog }
 			variant={ variant }
 			onSave={ onSave }
 			secondaryAction={ secondaryAction }
@@ -120,21 +126,13 @@ const _EntitiesSavedStates = ( {
 			/>
 		);
 	}
-	if ( onSave || secondaryAction ) {
-		return (
-			<EntitiesSavedStatesForExit
-				onClose={ onClose }
-				variant={ variant }
-				onSave={ onSave }
-				secondaryAction={ secondaryAction }
-			/>
-		);
-	}
 	return (
-		<EntitiesSavedStates
-			close={ onClose }
+		<EntitiesSavedStatesDefault
+			onClose={ onClose }
 			renderDialog={ renderDialog }
 			variant={ variant }
+			onSave={ onSave }
+			secondaryAction={ secondaryAction }
 		/>
 	);
 };
@@ -148,7 +146,7 @@ const _EntitiesSavedStates = ( {
  *
  * @return The modal.
  */
-export function ExitSaveModal( { pendingExit }: ExitSaveModalProps ) {
+export function ExitSaveModal( { pendingExit }: { pendingExit: PendingExit } ) {
 	return (
 		<Modal
 			className="edit-site-save-panel__modal"

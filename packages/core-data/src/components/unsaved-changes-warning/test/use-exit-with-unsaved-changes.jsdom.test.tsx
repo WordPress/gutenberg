@@ -21,13 +21,12 @@ function mockDirtyRecords( records: Array< unknown > ) {
 
 const DIRTY = [ { kind: 'root', name: 'site' } ];
 
-function ExitLink( { target }: { target?: string } ) {
+function ExitLink() {
 	const { onExitClick, pendingExit } = useExitWithUnsavedChanges();
 	return (
 		<>
 			<a
 				href="/wp-admin/"
-				target={ target }
 				onClick={ ( event ) => {
 					onExitClick( event );
 					// jsdom does not navigate, and logs an error if asked to.
@@ -76,15 +75,11 @@ describe( 'useExitWithUnsavedChanges', () => {
 		).not.toBeInTheDocument();
 	} );
 
-	it.each( [
-		[ 'with a modifier key', { metaKey: true }, undefined ],
-		[ 'with the middle button', { button: 1 }, undefined ],
-		[ 'in a new tab', {}, '_blank' ],
-	] )( 'follows a link opened %s', ( _name, init, target ) => {
+	it( 'follows a link opened with a modifier key', () => {
 		mockDirtyRecords( DIRTY );
-		render( <ExitLink target={ target } /> );
+		render( <ExitLink /> );
 
-		expect( clickExit( init ) ).toBe( false );
+		expect( clickExit( { metaKey: true } ) ).toBe( false );
 	} );
 } );
 
