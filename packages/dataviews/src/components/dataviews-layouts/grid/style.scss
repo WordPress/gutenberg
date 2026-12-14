@@ -7,8 +7,9 @@
 	// the focus ring around it, which the scroll container would clip
 	// otherwise.
 	padding: calc(var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus)) var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-2xl);
-	display: flex;
-	flex-direction: column;
+	// One grid for all the items, with its columns set inline from the width.
+	display: grid;
+	align-content: start;
 	gap: var(--wpds-dimension-gap-xl);
 	container-type: inline-size;
 	margin-bottom: auto;
@@ -19,23 +20,17 @@
 
 	&.has-compact-density {
 		gap: var(--wpds-dimension-gap-lg);
-
-		.dataviews-view-grid__row {
-			gap: var(--wpds-dimension-gap-lg);
-		}
 	}
 
 	&.has-comfortable-density {
 		gap: var(--wpds-dimension-gap-2xl);
-
-		.dataviews-view-grid__row {
-			gap: var(--wpds-dimension-gap-2xl);
-		}
 	}
 
+	// The rows are empty: they own their items through `aria-owns`, and the
+	// items are laid out by the grid itself.
+	.dataviews-view-grid__rows,
 	.dataviews-view-grid__row {
-		display: grid;
-		gap: var(--wpds-dimension-gap-xl);
+		display: contents;
 	}
 }
 

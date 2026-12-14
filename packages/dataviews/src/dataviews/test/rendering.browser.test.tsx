@@ -101,6 +101,9 @@ function Harness( {
 			<button onClick={ () => setWidth( ( value ) => value - 4 ) }>
 				Shrink
 			</button>
+			<button onClick={ () => setWidth( ( value ) => value / 2 ) }>
+				Halve
+			</button>
 			<div
 				style={ {
 					height: 300,
@@ -181,6 +184,11 @@ async function renderedAfter( interaction: () => Promise< unknown > ) {
 function checkbox( name: string ) {
 	return page.getByRole( 'checkbox', { name, exact: true } );
 }
+
+// The rows of the grid are empty elements that own their items through
+// `aria-owns`, so the locators take them for hidden.
+const gridRows = () =>
+	page.getByRole( 'row', { includeHidden: true } ).elements();
 
 describe( 'DataViews rendering', () => {
 	describe( 'table layout', () => {
@@ -374,9 +382,7 @@ describe( 'DataViews rendering', () => {
 
 			// More than one column, so the items are not in the rows they
 			// would be in before the width of the grid is known.
-			expect( page.getByRole( 'row' ).elements().length ).toBeLessThan(
-				items.length
-			);
+			expect( gridRows().length ).toBeLessThan( items.length );
 			expect( [ ...mountCounts.values() ] ).toEqual(
 				items.map( () => 1 )
 			);
@@ -385,7 +391,7 @@ describe( 'DataViews rendering', () => {
 		it( 'does not re-render the items when it is resized without changing the number of columns', async () => {
 			const user = userEvent.setup();
 			await render( <Harness view={ gridView } /> );
-			const rowCount = page.getByRole( 'row' ).elements().length;
+			const rowCount = gridRows().length;
 			expect( rowCount ).toBeGreaterThan( 0 );
 
 			expect(
@@ -393,9 +399,21 @@ describe( 'DataViews rendering', () => {
 					user.click( page.getByRole( 'button', { name: 'Shrink' } ) )
 				)
 			).toEqual( [] );
-			expect( page.getByRole( 'row' ).elements() ).toHaveLength(
-				rowCount
-			);
+			expect( gridRows() ).toHaveLength( rowCount );
+		} );
+
+		it( 'keeps the items mounted when the number of columns changes', async () => {
+			const user = userEvent.setup();
+			await render( <Harness view={ gridView } /> );
+			await settle();
+			const rowCount = gridRows().length;
+			mountCounts.clear();
+
+			await user.click( page.getByRole( 'button', { name: 'Halve' } ) );
+			await settle();
+
+			expect( gridRows().length ).toBeGreaterThan( rowCount );
+			expect( [ ...mountCounts.values() ] ).toEqual( [] );
 		} );
 
 		it( 'does not re-render the items when the component that renders it does', async () => {
