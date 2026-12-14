@@ -145,7 +145,7 @@ describe( 'prepareNpmRelease', () => {
 
 		// actions/checkout disables tags only for the initial fetch.
 		const git = simpleGit( gitWorkingDirectoryPath );
-		await git.init();
+		await git.init( false, [ '--initial-branch=trunk' ] );
 		await git.addRemote( 'origin', remotePath );
 		await git.fetch(
 			'origin',
