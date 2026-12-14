@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import type { ForwardedRef } from 'react';
 import { forwardRef } from '@wordpress/element';
+import { useColorPreview } from '../utils/color-preview';
 import type { WordPressComponentProps } from '../context';
 import type { ColorIndicatorProps } from './types';
 
@@ -9,11 +10,14 @@ function UnforwardedColorIndicator(
 	forwardedRef: ForwardedRef< HTMLSpanElement >
 ) {
 	const { className, colorValue, ...additionalProps } = props;
+	const preview = useColorPreview(
+		typeof colorValue === 'string' ? colorValue : undefined
+	);
 
 	return (
 		<span
 			className={ clsx( 'component-color-indicator', className ) }
-			style={ { background: colorValue } }
+			style={ { background: preview ?? colorValue } }
 			ref={ forwardedRef }
 			{ ...additionalProps }
 		/>

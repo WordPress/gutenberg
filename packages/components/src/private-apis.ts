@@ -12,12 +12,14 @@ import {
 	ValidatedTextareaControl,
 } from './validated-form-controls';
 import ContentEditableControl from './content-editable-control';
+import { ColorPreviewContext } from './utils/color-preview';
 
 export const privateApis = {};
 lock( privateApis, {
 	ContentEditableControl,
 	__experimentalPopoverLegacyPositionToPlacement,
 	ComponentsContext,
+	ColorPreviewContext,
 	Tabs,
 	// Retained for older bundled consumers. Check compatibility before removal.
 	get Menu() {
