@@ -62,7 +62,7 @@ export { getBlockSettings } from './get-block-settings';
  * @return Whether the current selection is a per-block multi-selection.
  */
 export function hasPerBlockMultiSelection( state: State ) {
-	return !! state.selection.selectionClientIds;
+	return !! state.selection.perBlockSelectionClientIds;
 }
 
 /**
