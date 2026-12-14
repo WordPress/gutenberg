@@ -1,4 +1,5 @@
 import type { Field } from '@wordpress/dataviews';
+import { importScriptModule } from '../import-script-module';
 
 /**
  * The fields registered on the server for an entity, as the
@@ -25,10 +26,6 @@ type FieldsScriptParts< Item > = Record<
 
 type ModuleImporter = ( id: string ) => Promise< unknown >;
 
-function importModule( id: string ) {
-	return import( /* webpackIgnore: true */ /* @vite-ignore */ id );
-}
-
 /**
  * Imports the script modules of a fields config and merges their JavaScript
  * parts into the fields.
@@ -48,7 +45,7 @@ function importModule( id: string ) {
  */
 export async function resolveFieldsConfig< Item >(
 	config: FieldsConfig,
-	importer: ModuleImporter = importModule
+	importer: ModuleImporter = importScriptModule
 ): Promise< Field< Item >[] > {
 	const modules = config.script_modules ?? [];
 	const results = await Promise.allSettled(

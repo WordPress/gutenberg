@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import type { Action } from '@wordpress/dataviews';
 import { unlock } from '../lock-unlock';
+import { importScriptModule } from './import-script-module';
 
 /**
  * The actions registered on the server for an entity, as returned by the
@@ -45,10 +46,6 @@ type EntityActionsScriptParts = Record< string, Record< string, unknown > >;
 type ModuleImporter = ( id: string ) => Promise< unknown >;
 
 const EMPTY_ACTIONS: Action< any >[] = [];
-
-function importModule( id: string ) {
-	return import( /* webpackIgnore: true */ /* @vite-ignore */ id );
-}
 
 /**
  * Turns the rejection of the actions request into an `Error` to show.
@@ -97,7 +94,7 @@ function toError( value: unknown ): Error {
  */
 export async function resolveEntityActionsConfig< Item >(
 	config: EntityActionsConfig,
-	importer: ModuleImporter = importModule
+	importer: ModuleImporter = importScriptModule
 ): Promise< Action< Item >[] > {
 	const modules = config.script_modules ?? [];
 	const results = await Promise.allSettled(
