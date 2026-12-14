@@ -40,8 +40,10 @@ _Defined via the [`supports`](https://developer.wordpress.org/block-editor/refer
 This is a [**static block**](https://developer.wordpress.org/block-editor/getting-started/fundamentals/static-dynamic-rendering/). The markup is saved directly in the post content.
 
 ```html
-<!-- wp:slot -->
-<!-- Content... -->
+<!-- wp:slot {"name":"Main"} -->
+<div class="wp-block-slot"><!-- wp:paragraph -->
+<p>Default content</p>
+<!-- /wp:paragraph --></div>
 <!-- /wp:slot -->
 ```
 

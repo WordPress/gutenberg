@@ -57,11 +57,14 @@ test.describe( 'Slot block', () => {
 			canvas: 'edit',
 		} );
 
-		// The Slot's blocks are editable in the template.
-		await editor.canvas
-			.getByRole( 'document', { name: 'Block: Paragraph' } )
-			.filter( { hasText: 'Default content' } )
-			.click();
+		// The Slot's blocks are editable in the template. The block is
+		// selected directly, as a first click selects the template part in
+		// some editors.
+		await editor.selectBlocks(
+			editor.canvas
+				.getByRole( 'document', { name: 'Block: Paragraph' } )
+				.filter( { hasText: 'Default content' } )
+		);
 		await page.keyboard.press( 'End' );
 		await page.keyboard.type( ' for single posts' );
 
@@ -119,18 +122,26 @@ test.describe( 'Slot block', () => {
 		} );
 
 		// The Slot's blocks are editable, and saved in the post.
-		await editor.canvas
-			.getByRole( 'document', { name: 'Block: Paragraph' } )
-			.filter( { hasText: 'Default content' } )
-			.click();
+		await editor.selectBlocks(
+			editor.canvas
+				.getByRole( 'document', { name: 'Block: Paragraph' } )
+				.filter( { hasText: 'Default content' } )
+		);
 		await page.keyboard.press( 'End' );
 		await page.keyboard.type( ' for this post' );
+		// Blocks can be added to the Slot.
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'A second paragraph' );
 
 		await expect.poll( editor.getEditedPostContent ).toBe(
 			`<!-- wp:block {"ref":${ id }} -->
 <!-- wp:override {"name":"Main"} -->
 <!-- wp:paragraph -->
 <p>Default content for this post</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>A second paragraph</p>
 <!-- /wp:paragraph -->
 <!-- /wp:override -->
 <!-- /wp:block -->`

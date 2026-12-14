@@ -34,6 +34,7 @@ import {
 	isSectionBlock,
 	isSyncedBlock,
 	getParentSectionBlock,
+	getSectionOfInnerBlocks,
 	isSelectedBlockStyleStateShownOnCanvas,
 	shouldRenderBlockListView,
 	getStyleOverrides,
@@ -2596,13 +2597,22 @@ describe( 'private selectors', () => {
 				);
 			} );
 
-			it( 'returns undefined for the Slot and the blocks inside it', () => {
-				expect(
-					getParentSectionBlock( getState(), 'slot' )
-				).toBeUndefined();
+			it( 'returns the synced pattern for the Slot, and undefined for the blocks inside it', () => {
+				expect( getParentSectionBlock( getState(), 'slot' ) ).toBe(
+					'owner'
+				);
 				expect(
 					getParentSectionBlock( getState(), 'inner-block' )
 				).toBeUndefined();
+			} );
+
+			it( 'puts the inner blocks of a Slot in no section', () => {
+				expect(
+					getSectionOfInnerBlocks( getState(), 'slot' )
+				).toBeUndefined();
+				expect( getSectionOfInnerBlocks( getState(), 'columns' ) ).toBe(
+					'owner'
+				);
 			} );
 
 			it( 'returns undefined for a block inside the Slot of a template part', () => {

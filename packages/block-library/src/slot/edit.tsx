@@ -5,6 +5,7 @@ import {
 	InnerBlocks,
 	InspectorControls,
 	store as blockEditorStore,
+	useBlockEditingMode,
 	useBlockProps,
 	useInnerBlocksProps,
 } from '@wordpress/block-editor';
@@ -66,6 +67,10 @@ export default function SlotEdit( {
 	const { updateBlockAttributes } = useDispatch( blockEditorStore );
 	const registry = useRegistry();
 
+	// In a template or pattern instance, the Slot's settings come from the
+	// template part or synced pattern, so its name isn't edited here.
+	const canEditSettings = useBlockEditingMode() === 'default';
+
 	const usedNames = otherNames ? otherNames.split( NAME_SEPARATOR ) : [];
 	const isDuplicate = !! name && usedNames.includes( name );
 
@@ -98,40 +103,42 @@ export default function SlotEdit( {
 
 	return (
 		<>
-			<InspectorControls>
-				<PanelBody title={ __( 'Settings' ) }>
-					<Stack direction="column" gap="md">
-						<InputControl
-							label={ __( 'Name' ) }
-							description={ __(
-								'Each place the synced pattern or template part is used saves its own blocks for the slot under this name. Changing it disconnects the blocks saved under the old name.'
+			{ canEditSettings && (
+				<InspectorControls>
+					<PanelBody title={ __( 'Settings' ) }>
+						<Stack direction="column" gap="md">
+							<InputControl
+								label={ __( 'Name' ) }
+								description={ __(
+									'Each place the synced pattern or template part is used saves its own blocks for the slot under this name. Changing it disconnects the blocks saved under the old name.'
+								) }
+								value={ name ?? '' }
+								onValueChange={ ( nextName ) =>
+									setAttributes( { name: nextName } )
+								}
+							/>
+							{ ! name && (
+								<Notice.Root intent="warning">
+									<Notice.Description>
+										{ __(
+											'Give the slot a name, so each place it’s used can fill it.'
+										) }
+									</Notice.Description>
+								</Notice.Root>
 							) }
-							value={ name ?? '' }
-							onValueChange={ ( nextName ) =>
-								setAttributes( { name: nextName } )
-							}
-						/>
-						{ ! name && (
-							<Notice.Root intent="warning">
-								<Notice.Description>
-									{ __(
-										'Give the slot a name, so each place it’s used can fill it.'
-									) }
-								</Notice.Description>
-							</Notice.Root>
-						) }
-						{ isDuplicate && (
-							<Notice.Root intent="warning">
-								<Notice.Description>
-									{ __(
-										'Another slot has this name. Only the first slot with a name is filled.'
-									) }
-								</Notice.Description>
-							</Notice.Root>
-						) }
-					</Stack>
-				</PanelBody>
-			</InspectorControls>
+							{ isDuplicate && (
+								<Notice.Root intent="warning">
+									<Notice.Description>
+										{ __(
+											'Another slot has this name. Only the first slot with a name is filled.'
+										) }
+									</Notice.Description>
+								</Notice.Root>
+							) }
+						</Stack>
+					</PanelBody>
+				</InspectorControls>
+			) }
 			{ ownerClientId && name && (
 				<BlockControls group="other">
 					<ToolbarGroup>

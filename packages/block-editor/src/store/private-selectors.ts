@@ -841,6 +841,42 @@ function isSectionBlockCandidate( state: State, clientId: string ) {
 }
 
 /**
+ * Returns whether a block is a Slot block with a name, whose inner blocks are
+ * filled by the synced pattern or template part that it belongs to.
+ *
+ * @param state    Global application state.
+ * @param clientId The client ID of the block.
+ * @return Whether the block is a Slot block.
+ */
+export function isSlot( state: State, clientId: string ): boolean {
+	return isSlotBlock(
+		getBlockName( state, clientId ),
+		getBlockAttributes( state, clientId )
+	);
+}
+
+/**
+ * Returns the section that blocks inserted into, moved within or removed from
+ * a container belong to. The inner blocks of a Slot belong to none, since the
+ * synced pattern or template part around it doesn't lock them.
+ *
+ * @param state        Global application state.
+ * @param rootClientId The client ID of the container.
+ * @return The client ID of the section, if there is one.
+ */
+export function getSectionOfInnerBlocks(
+	state: State,
+	rootClientId: string | null | undefined
+): string | undefined {
+	if ( rootClientId && isSlot( state, rootClientId ) ) {
+		return undefined;
+	}
+	return isSectionBlock( state, rootClientId! )
+		? rootClientId!
+		: getParentSectionBlock( state, rootClientId! );
+}
+
+/**
  * Retrieves the client ID of the parent section block.
  *
  * @param state    Global application state.
@@ -859,14 +895,9 @@ export const getParentSectionBlock = ( state: State, clientId: string ) => {
 	let result;
 
 	// A Slot's inner blocks are filled by the synced pattern or template part
-	// that it belongs to, so that block isn't the section of the Slot or of
-	// the blocks inside it.
-	const isSlotClient = ( id: string ) =>
-		isSlotBlock(
-			getBlockName( state, id ),
-			getBlockAttributes( state, id )
-		);
-	let isSkippingToOwner = isSlotClient( clientId );
+	// that it belongs to, so that block isn't the section of the blocks
+	// inside the Slot. The Slot itself stays in the section.
+	let isSkippingToOwner = false;
 
 	// If sections are nested, return the top level section block.
 	// Don't return early.
@@ -879,7 +910,7 @@ export const getParentSectionBlock = ( state: State, clientId: string ) => {
 			}
 			continue;
 		}
-		if ( isSlotClient( current ) ) {
+		if ( isSlot( state, current ) ) {
 			isSkippingToOwner = true;
 			continue;
 		}
