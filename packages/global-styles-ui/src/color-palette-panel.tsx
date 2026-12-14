@@ -80,7 +80,7 @@ export default function ColorPalettePanel( { name }: ColorPalettePanelProps ) {
 				slugPrefix="custom-"
 				popoverProps={ popoverProps }
 			/>
-			<ColorVariations title={ __( 'Palettes' ) } />
+			<ColorVariations title={ __( 'Palettes' ) } showCurrent={ false } />
 		</VStack>
 	);
 }

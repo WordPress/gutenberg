@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useMemo, useContext, useState } from '@wordpress/element';
 import { ENTER, SPACE } from '@wordpress/keycodes';
-import { _x, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import {
 	areGlobalStylesEqual,
 	mergeGlobalStyles,
@@ -16,6 +16,11 @@ interface VariationProps {
 	isPill?: boolean;
 	properties?: string[];
 	showTooltip?: boolean;
+	/**
+	 * Whether the variation has the site's colors as they were when the
+	 * picker opened, which adds "Current" to its title.
+	 */
+	isCurrent?: boolean;
 }
 
 export default function Variation( {
@@ -24,6 +29,7 @@ export default function Variation( {
 	isPill = false,
 	properties,
 	showTooltip = false,
+	isCurrent = false,
 }: VariationProps ) {
 	const [ isFocused, setIsFocused ] = useState( false );
 	const {
@@ -59,12 +65,20 @@ export default function Variation( {
 		[ user, variation ]
 	);
 
-	let label = variation?.title;
+	const title = isCurrent
+		? sprintf(
+				/* translators: %s: variation title. */
+				__( '%s (Current)' ),
+				variation?.title
+			)
+		: variation?.title;
+
+	let label = title;
 	if ( variation?.description ) {
 		label = sprintf(
 			/* translators: 1: variation title. 2: variation description. */
 			_x( '%1$s (%2$s)', 'variation label' ),
-			variation?.title,
+			title,
 			variation?.description
 		);
 	}
@@ -98,7 +112,7 @@ export default function Variation( {
 			{ showTooltip ? (
 				<Tooltip.Root>
 					<Tooltip.Trigger render={ content } />
-					<Tooltip.Popup>{ variation?.title }</Tooltip.Popup>
+					<Tooltip.Popup>{ title }</Tooltip.Popup>
 				</Tooltip.Root>
 			) : (
 				content
