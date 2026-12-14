@@ -53,7 +53,7 @@ Refer to the [Get started with `wp-env`](/docs/getting-started/devenv/get-starte
 
 This list is not exhaustive, but here are several additional options to choose from if you prefer not to use `wp-env`:
 
-- [WordPress Studio](https://developer.wordpress.com/studio/)
+- [WordPress Studio](https://wordpress.studio/)
 - [Local](https://localwp.com/)
 - [XAMPP](https://www.apachefriends.org/)
 - [MAMP](https://www.mamp.info/en/mamp/mac/)

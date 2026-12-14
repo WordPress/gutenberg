@@ -10,7 +10,7 @@
  * beforehand stays in the trash.
  *
  * @package gutenberg
- * @see https://github.com/WordPress/gutenberg/issues/84099
+ * @link https://github.com/WordPress/gutenberg/issues/84099
  */
 
 /**

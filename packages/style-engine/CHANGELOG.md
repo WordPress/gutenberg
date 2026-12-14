@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.3.0 (2026-12-02)
+
 ### New Features
 
 -   Add `transform.rotate`, which outputs the individual `rotate` property for a single angle and nothing for any other value ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).

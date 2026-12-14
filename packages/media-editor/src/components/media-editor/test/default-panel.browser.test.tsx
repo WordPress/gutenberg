@@ -94,8 +94,8 @@ describe( 'MediaEditor default panel', () => {
 		expect( getTabNames() ).toEqual( [ 'Details', 'Crop' ] );
 	} );
 
-	it( 'opens an image on Crop first when `defaultPanel` is crop', async () => {
-		await setup( { defaultPanel: 'crop' } );
+	it( 'opens an image on Crop first when `defaultPanel` is `core/crop`', async () => {
+		await setup( { defaultPanel: 'core/crop' } );
 
 		expect(
 			await screen.findByRole( 'tab', { name: 'Crop' } )
