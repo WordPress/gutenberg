@@ -12,8 +12,41 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'jsonc-parser';
 import { afterEach, expect, test } from 'vitest';
 
+type Dependencies = Record< string, string >;
+
+type TsconfigFixture =
+	| string[]
+	| {
+			extends?: string;
+			exclude?: string[];
+			compilerOptions?: { types?: string[] };
+			references?: string[];
+	  };
+
+interface PackageFixture {
+	tsconfigs: Record< string, TsconfigFixture >;
+	dependencies?: Dependencies;
+	devDependencies?: Dependencies;
+}
+
+interface EntryFixture {
+	tsconfigs: Record< string, string[] >;
+	dependencies?: Dependencies;
+	devDependencies?: Dependencies;
+	manifest?: boolean;
+	files?: string[];
+}
+
+interface RepoFixture {
+	packages: Record< string, PackageFixture >;
+	routes?: Record< string, EntryFixture >;
+	widgets?: Record< string, EntryFixture >;
+	build: string[];
+	root: string[];
+}
+
 const validatorPath = fileURLToPath(
-	new URL( 'validate-tsconfig.mjs', import.meta.url )
+	new URL( 'validate-tsconfig.ts', import.meta.url )
 );
 
 /*
@@ -22,7 +55,7 @@ const validatorPath = fileURLToPath(
  * build project has to keep the same way it does, so adding a pattern to the
  * base config does not strand these fixtures.
  */
-const REQUIRED_BUILD_EXCLUDES = parse(
+const { exclude }: { exclude: string[] } = parse(
 	readFileSync(
 		fileURLToPath(
 			import.meta
@@ -30,11 +63,12 @@ const REQUIRED_BUILD_EXCLUDES = parse(
 		),
 		'utf8'
 	)
-)
-	.exclude.map( ( pattern ) => pattern.replace( /^\$\{configDir\}\//, '' ) )
+);
+const REQUIRED_BUILD_EXCLUDES = exclude
+	.map( ( pattern ) => pattern.replace( /^\$\{configDir\}\//, '' ) )
 	.filter( ( pattern ) => /test|stories|story/.test( pattern ) );
 
-const temporaryRoots = [];
+const temporaryRoots: string[] = [];
 
 afterEach( () => {
 	for ( const root of temporaryRoots.splice( 0 ) ) {
@@ -42,7 +76,7 @@ afterEach( () => {
 	}
 } );
 
-function writeJson( path, contents ) {
+function writeJson( path: string, contents: unknown ) {
 	mkdirSync( dirname( path ), { recursive: true } );
 	writeFileSync( path, JSON.stringify( contents, null, '\t' ) + '\n' );
 }
@@ -51,15 +85,15 @@ function writeJson( path, contents ) {
  * Creates a repository root holding a build solution, a root solution and the
  * given packages.
  *
- * @param {Object} repo           Repository description.
- * @param {Object} repo.packages  Package name to `{ tsconfigs, dependencies, devDependencies }`.
- * @param {Object} [repo.routes]  Route name to `{ tsconfigs, dependencies, devDependencies, manifest }`.
- * @param {Object} [repo.widgets] Widget name to the same shape as a route.
- * @param {Array}  repo.build     References of the build solution.
- * @param {Array}  repo.root      References of the root solution.
- * @return {string} Path of the created repository root.
+ * @param repo          Repository description.
+ * @param repo.packages Package name to `{ tsconfigs, dependencies, devDependencies }`.
+ * @param repo.routes   Route name to `{ tsconfigs, dependencies, devDependencies, manifest }`.
+ * @param repo.widgets  Widget name to the same shape as a route.
+ * @param repo.build    References of the build solution.
+ * @param repo.root     References of the root solution.
+ * @return Path of the created repository root.
  */
-function createRepo( { packages, routes, widgets, build, root } ) {
+function createRepo( { packages, routes, widgets, build, root }: RepoFixture ) {
 	const repoRoot = mkdtempSync( join( tmpdir(), 'validate-tsconfig-' ) );
 	temporaryRoots.push( repoRoot );
 
@@ -75,14 +109,12 @@ function createRepo( { packages, routes, widgets, build, root } ) {
 		name,
 		{ tsconfigs, dependencies, devDependencies, manifest = true, files },
 	] of [
-		...Object.entries( routes ?? {} ).map( ( entry ) => [
-			'routes',
-			...entry,
-		] ),
-		...Object.entries( widgets ?? {} ).map( ( entry ) => [
-			'widgets',
-			...entry,
-		] ),
+		...Object.entries( routes ?? {} ).map(
+			( entry ) => [ 'routes', ...entry ] as const
+		),
+		...Object.entries( widgets ?? {} ).map(
+			( entry ) => [ 'widgets', ...entry ] as const
+		),
 	] ) {
 		const entryDir = join( repoRoot, entryType, name );
 		mkdirSync( entryDir, { recursive: true } );
@@ -133,7 +165,7 @@ function createRepo( { packages, routes, widgets, build, root } ) {
 	return repoRoot;
 }
 
-function runValidator( repoRoot ) {
+function runValidator( repoRoot: string ) {
 	return spawnSync( process.execPath, [ validatorPath, repoRoot ], {
 		encoding: 'utf8',
 	} );
@@ -471,7 +503,7 @@ test( 'fails when a dependency is missing from the stories project', () => {
 	);
 } );
 
-function typedSplitPackage( buildTypes, devTypes ) {
+function typedSplitPackage( buildTypes: string[], devTypes: string[] ) {
 	return {
 		tsconfigs: {
 			'tsconfig.json': {
