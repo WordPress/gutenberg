@@ -13,16 +13,16 @@
 // Size of burger and close icons.
 $navigation-icon-size: 24px;
 
+// Normalize list styles with zero specificity so Global Styles can override them.
+:where(.wp-block-navigation ul) {
+	margin-top: 0;
+	margin-bottom: 0;
+	margin-left: 0;
+	padding-left: 0;
+}
+
 .wp-block-navigation {
 	position: relative;
-
-	// Normalize list styles.
-	ul {
-		margin-top: 0;
-		margin-bottom: 0;
-		margin-left: 0;
-		padding-left: 0;
-	}
 
 	ul,
 	ul li {

@@ -356,6 +356,104 @@ test.describe( 'Navigation colors', () => {
 
 		await colorControl.testFrontendColors( expectedNavigationColors );
 	} );
+
+	test( 'Submenu container uses default background and border when no Global Styles are set, and applies Global Styles when set', async ( {
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		const customLink = page.locator( 'a' ).filter( {
+			hasText: 'Custom Link',
+		} );
+		const submenuLink = page.locator( 'a' ).filter( {
+			hasText: 'Submenu Link',
+		} );
+		const submenuWrapper = page
+			.locator( '.wp-block-navigation__submenu-container' )
+			.filter( { has: submenuLink } );
+
+		await customLink.hover();
+		await expect( submenuWrapper ).toHaveCSS(
+			'background-color',
+			'rgb(255, 255, 255)'
+		);
+		await expect( submenuWrapper ).toHaveCSS( 'border-top-width', '1px' );
+		await expect( submenuWrapper ).toHaveCSS( 'border-top-style', 'solid' );
+		await expect( submenuWrapper ).toHaveCSS(
+			'border-top-color',
+			'rgba(0, 0, 0, 0.15)'
+		);
+
+		try {
+			const stylesPostId =
+				await requestUtils.getCurrentThemeGlobalStylesPostId();
+			await requestUtils.rest( {
+				method: 'POST',
+				path: `/wp/v2/global-styles/${ stylesPostId }`,
+				data: {
+					id: stylesPostId,
+					styles: {
+						blocks: {
+							'core/navigation-submenu': {
+								border: {
+									color: '#0000ff',
+									style: 'solid',
+									width: '4px',
+								},
+								color: {
+									background: '#ff0000',
+									text: '#ffffff',
+								},
+								spacing: {
+									padding: {
+										top: '16px',
+										right: '16px',
+										bottom: '16px',
+										left: '32px',
+									},
+								},
+							},
+						},
+					},
+				},
+			} );
+
+			await page.reload();
+			await customLink.hover();
+
+			await expect( submenuWrapper ).toHaveCSS(
+				'background-color',
+				'rgb(255, 0, 0)'
+			);
+			await expect( submenuWrapper ).toHaveCSS(
+				'color',
+				'rgb(255, 255, 255)'
+			);
+			await expect( submenuLink ).toHaveCSS(
+				'color',
+				'rgb(255, 255, 255)'
+			);
+			await expect( submenuWrapper ).toHaveCSS(
+				'border-top-color',
+				'rgb(0, 0, 255)'
+			);
+			await expect( submenuWrapper ).toHaveCSS(
+				'border-top-width',
+				'4px'
+			);
+			await expect( submenuWrapper ).toHaveCSS(
+				'border-top-style',
+				'solid'
+			);
+			await expect( submenuWrapper ).toHaveCSS( 'padding-left', '32px' );
+			await expect( submenuWrapper ).toHaveCSS( 'padding-top', '16px' );
+		} finally {
+			await requestUtils.resetThemeGlobalStyles();
+		}
+	} );
 } );
 
 class ColorControl {

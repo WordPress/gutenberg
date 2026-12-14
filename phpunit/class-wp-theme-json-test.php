@@ -2994,6 +2994,9 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 								'text'       => '#ffffff',
 							),
 							'spacing'  => array(
+								'margin'  => array(
+									'top' => '10px',
+								),
 								'padding' => array(
 									'left' => '32px',
 								),
@@ -3016,7 +3019,7 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 			)
 		);
 
-		$expected = ':root :where(.wp-block-navigation-submenu > .wp-block-navigation__submenu-container){border-color: #0000ff;border-width: 4px;border-style: solid;background-color: #ff0000;color: #ffffff;padding-left: 32px;}:root :where(.wp-block-navigation-submenu a:where(:not(.wp-element-button))){color: #00ff00;}:root :where(.wp-block-navigation-submenu a:where(:not(.wp-element-button)):hover){color: #ff00ff;}';
+		$expected = ':root :where(.wp-block-navigation-submenu){margin-top: 10px;}:root :where(.wp-block-navigation-submenu > .wp-block-navigation__submenu-container){border-color: #0000ff;border-width: 4px;border-style: solid;background-color: #ff0000;color: #ffffff;padding-left: 32px;}:root :where(.wp-block-navigation-submenu a:where(:not(.wp-element-button))){color: #00ff00;}:root :where(.wp-block-navigation-submenu a:where(:not(.wp-element-button)):hover){color: #ff00ff;}';
 		$this->assertSameCSS( $expected, $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) ) );
 	}
 
