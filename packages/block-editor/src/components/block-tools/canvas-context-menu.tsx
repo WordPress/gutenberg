@@ -121,14 +121,14 @@ export function useCanvasContextMenu() {
 
 		const target = event.target as Element;
 
+		const editedClientIds =
+			editedClientIdsRef.current ?? getEditedClientIds();
+
 		// Blocks selected as blocks, rather than holding a caret or a text
 		// selection.
-		const isBlockSelection =
-			getSelectionStart().attributeKey === undefined &&
-			getSelectionEnd().attributeKey === undefined;
-		const selectedClientIds = isBlockSelection
-			? getSelectedBlockClientIds()
-			: [];
+		const selectedClientIds = editedClientIds.length
+			? []
+			: getSelectedBlockClientIds();
 		const selectedAncestor = getSelectedAncestor(
 			target,
 			selectedClientIds
@@ -154,8 +154,6 @@ export function useCanvasContextMenu() {
 			};
 		}
 
-		const editedClientIds =
-			editedClientIdsRef.current ?? getEditedClientIds();
 		if (
 			editedClientIds.includes( clientId ) ||
 			isFormElement( target ) ||
