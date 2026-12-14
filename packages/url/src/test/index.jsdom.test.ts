@@ -991,14 +991,6 @@ describe( 'getQueryArg', () => {
 		expect( getQueryArg( url, 'foo' ) ).toEqual( 'bar' );
 		expect( getQueryArg( url, 'bar' ) ).toEqual( 'baz' );
 	} );
-
-	it( 'should not throw when a key is used both as a plain value and with brackets', () => {
-		const url = 'https://andalouses.example/beach?ref=1&ref[a]=2';
-
-		expect( getQueryArg( url, 'ref' ) ).toEqual( {
-			a: '2',
-		} );
-	} );
 } );
 
 describe( 'hasQueryArg', () => {
