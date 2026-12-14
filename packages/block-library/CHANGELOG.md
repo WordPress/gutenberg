@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Navigation: Use consistent "overlay template part" terminology in the overlay selector.
+-   Navigation: Use consistent "overlay template part" terminology in the overlay selector ([#88553](https://github.com/WordPress/gutenberg/pull/88553)).
 -   Post Featured Image: Add a "Feature the first image" toggle for the `useFirstImageFromPost` attribute, offered in Query Loops ([#76817](https://github.com/WordPress/gutenberg/pull/76817)).
 -   Add TypeScript types for single-block imports from `build-module` by mapping each `.mjs` file to its declaration in `build-types` ([#88084](https://github.com/WordPress/gutenberg/pull/88084)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
