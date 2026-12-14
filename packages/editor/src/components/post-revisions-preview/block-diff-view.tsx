@@ -232,8 +232,8 @@ addFilter( 'editor.BlockListBlock', FILTER_NAME, withRevisionDiffClasses );
 
 /**
  * Visually hidden descriptions that diff marks (<del>, <ins>, <mark>)
- * reference via `aria-describedby`. They must be rendered in the same
- * document as the marks (inside the canvas iframe here) because `aria-describedby` cannot reference an element
+ * reference via `aria-describedby`. They must be rendered inside the
+ * canvas iframe because `aria-describedby` cannot reference an element
  * across a document/iframe boundary. This is more reliable than `title`,
  * which some screen readers ignore in low-verbosity modes.
  */

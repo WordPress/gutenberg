@@ -22,6 +22,7 @@
 
 ### Internal
 
+-   Revisions: Expose the block differ and its visual layer through the private APIs ([#88584](https://github.com/WordPress/gutenberg/pull/88584)).
 -   Remove the internal components of the old post summary, which the DataForm-based inspector replaced ([#87902](https://github.com/WordPress/gutenberg/pull/87902)).
 
 ## 16.3.0 (2026-12-02)
