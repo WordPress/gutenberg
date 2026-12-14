@@ -39,6 +39,7 @@ final class WpBuildTemplateParser implements Parser {
 		'{{PAGE_SLUG}}'              => 'example-page',
 		'{{PAGE_SLUG_UNDERSCORE}}'   => 'example_page',
 		'{{CAPABILITY}}'             => 'manage_options',
+		'{{SINCE_TAG}}'              => "\n *\n * @since 1.0.0",
 		'{{VERSION}}'                => '1.0.0',
 		'{{BASE_URL}}'               => 'plugin_dir_url( __FILE__ )',
 		'{{HAS_DEBUG_ASSETS}}'       => 'true',

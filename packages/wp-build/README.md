@@ -331,11 +331,12 @@ Pages can be defined as simple strings or as objects with initialization modules
 **Page Configuration:**
 
 - **String format**: `"my-admin-page"` - Simple page with no init modules
-- **Object format**: `{ "id": "page-slug", "init": ["@scope/package"], "capability": "edit_theme_options", "experimental": true }` - Page with optional init modules
+- **Object format**: `{ "id": "page-slug", "init": ["@scope/package"], "capability": "edit_theme_options", "experimental": true, "since": "1.2.0" }` - Page with optional init modules
     - **`id`** (required): The page slug used in WordPress admin URLs
     - **`init`** (optional): Array of script module IDs to execute during page initialization
     - **`capability`** (optional, default `manage_options`): Capability a user needs to view the page. Full-page mode enforces this itself, since it renders outside the menu page callback flow; match it to the capability used when registering the page's menu entry.
     - **`experimental`** (optional, default `false`): When `true`, the page is excluded from WordPress Core builds (`IS_WORDPRESS_CORE=true`), along with any route that belongs only to experimental pages.
+    - **`since`** (optional): The version the page first shipped in, added as an `@since` tag to the docblocks of the page's generated files and functions. Either a version string, or an object with a `wordpress` version for WordPress Core builds (`IS_WORDPRESS_CORE=true`) and a `plugin` version for every other build, such as `{ "wordpress": "7.0.0", "plugin": "22.4.0" }`. Without a version for the build, the tags are left out. The tag records when the page shipped, so a function added to the templates later still gets the page's version.
 
 **Generated Files:**
 

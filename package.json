@@ -37,9 +37,19 @@
 		"pages": [
 			{
 				"id": "font-library",
-				"capability": "edit_theme_options"
+				"capability": "edit_theme_options",
+				"since": {
+					"wordpress": "7.0.0",
+					"plugin": "22.4.0"
+				}
 			},
-			"options-connectors",
+			{
+				"id": "options-connectors",
+				"since": {
+					"wordpress": "7.0.0",
+					"plugin": "22.8.0"
+				}
+			},
 			{
 				"id": "dashboard",
 				"init": [

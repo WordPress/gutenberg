@@ -32,6 +32,40 @@ export async function getPhpReplacements( rootDir, baseUrlExpression ) {
 }
 
 /**
+ * Get the version a page first shipped in, for the build being made.
+ *
+ * A page's `since` is either a version string, or an object with a
+ * `wordpress` version for WordPress Core builds and a `plugin` version
+ * for every other build.
+ *
+ * @param {string|{wordpress?: string, plugin?: string}|undefined} since       The page's `since` config.
+ * @param {boolean}                                                isCoreBuild Whether the build is for WordPress Core.
+ * @return {string|undefined} The version, or undefined if there is none for this build.
+ */
+export function getSinceVersion( since, isCoreBuild ) {
+	if ( typeof since === 'string' ) {
+		return since || undefined;
+	}
+	if ( ! since || typeof since !== 'object' ) {
+		return undefined;
+	}
+	return ( isCoreBuild ? since.wordpress : since.plugin ) || undefined;
+}
+
+/**
+ * Get the value of the `{{SINCE_TAG}}` placeholder.
+ *
+ * The placeholder sits at the end of a docblock's description, so it adds
+ * an `@since` tag after a blank line, or nothing when there is no version.
+ *
+ * @param {string|undefined} version The version, if any.
+ * @return {string} The text the placeholder expands to.
+ */
+export function getSinceTag( version ) {
+	return version ? `\n *\n * @since ${ version }` : '';
+}
+
+/**
  * Apply template replacements to a template string.
  *
  * In the Gutenberg repository, the PHP templates are statically analyzed with
