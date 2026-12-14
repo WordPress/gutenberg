@@ -1,13 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 import transforms from '../transforms';
 
-vi.mock( '@wordpress/blocks', async ( importOriginal ) => ( {
-	...( await importOriginal< typeof import( '@wordpress/blocks' ) >() ),
-	createBlock: (
-		name: string,
-		attributes: Record< string, unknown > = {},
-		innerBlocks: unknown[] = []
-	) => ( { name, attributes, innerBlocks } ),
+vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	// Return plain objects so the transforms can be tested without
+	// registering the blocks.
+	createBlock: vi.fn(
+		(
+			name: string,
+			attributes: Record< string, unknown > = {},
+			innerBlocks: unknown[] = []
+		) => ( { name, attributes, innerBlocks } )
+	) as unknown as typeof import( '@wordpress/blocks' ).createBlock,
 } ) );
 
 type Transform = {
