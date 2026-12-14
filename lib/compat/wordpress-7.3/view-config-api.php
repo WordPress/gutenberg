@@ -43,6 +43,7 @@ function _gutenberg_update_featured_media_layout_in_view_config( $data ) {
  * whose base definition provides its own form are skipped.
  *
  * @param string $post_type The post type being registered.
+ * @return void
  */
 function gutenberg_register_featured_media_layout_7_3( $post_type ) {
 	if ( in_array( $post_type, GUTENBERG_VIEW_CONFIG_POST_TYPES_WITH_OWN_FORM, true ) ) {
