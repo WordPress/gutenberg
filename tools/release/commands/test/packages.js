@@ -1326,6 +1326,16 @@ describe( 'publishPackagesToNpm', () => {
 						command.includes( '--no-push' )
 				)
 			).toBe( true );
+			const [ , versionOptions ] = commandFn.mock.calls.find(
+				( [ command ] ) =>
+					command.join( ' ' ).startsWith( versionCommand )
+			);
+			expect( versionOptions.env?.GUTENBERG_VALIDATE_PACKAGE_LOCK ).toBe(
+				releaseType === 'next' ? 'NEVER' : undefined
+			);
+			expect( versionOptions.env?.PATH ).toBe(
+				releaseType === 'next' ? process.env.PATH : undefined
+			);
 			expect(
 				commandFn.mock.calls.some( ( [ command ] ) =>
 					command.includes( '--npm-client-args=--legacy-peer-deps' )
