@@ -7,21 +7,13 @@ import type { DataFormControlProps, Field, Form } from '../../types';
 
 globalThis.wpVitest.mockMatchMedia();
 
-/*
- * Editing a field changes the item, and the item is given to the control of
- * every field. A control provided by this package only depends on the item
- * for its own value, so it should not re-render when another field changes.
- * These tests keep it that way, and cover the cases where a control does
- * depend on more than its own value.
- */
-
-// The ids of the fields whose control rendered since the last `clear()`.
+// The ids of the fields whose control rendered.
 const renderedControls = new Set< string >();
 beforeEach( () => {
 	renderedControls.clear();
 } );
 
-// A prefix for a built-in control, which renders whenever the control does.
+// Passed as the `prefix` of a built-in control to record its renders.
 function createProbe( id: string ) {
 	return function Probe() {
 		useEffect( () => {
@@ -31,8 +23,6 @@ function createProbe( id: string ) {
 	};
 }
 
-// Applies the edits reported by `onChange` back to `data`, the way consumers
-// do, and reports the resulting item.
 function StatefulDataForm< Item extends object >( {
 	data: initialData,
 	onData,
@@ -45,7 +35,6 @@ function StatefulDataForm< Item extends object >( {
 		<DataForm< Item >
 			{ ...props }
 			data={ data }
-			// A new callback on every render, as consumers commonly pass.
 			onChange={ ( edits ) => {
 				const newData = { ...data, ...edits };
 				setData( newData );
@@ -116,7 +105,6 @@ describe( 'DataForm rendering', () => {
 			{
 				id: 'region',
 				label: 'Region',
-				// Depends on the value of another field.
 				Edit: ( { data }: DataFormControlProps< Item > ) => (
 					<p>{ `Regions of: ${ data.country }` }</p>
 				),
@@ -203,8 +191,7 @@ describe( 'DataForm rendering', () => {
 				screen.getByRole( 'textbox', { name: 'First' } ),
 				'a'
 			);
-			// The control of the second field did not render again, so the
-			// item it last rendered with does not have the change above.
+			// The second control still holds the item from before this edit.
 			await user.type(
 				screen.getByRole( 'textbox', { name: 'Second' } ),
 				'b'
@@ -242,8 +229,6 @@ describe( 'DataForm rendering', () => {
 				screen.getByRole( 'textbox', { name: 'First' } ),
 				'a'
 			);
-			// The item has not changed yet: the changes are pending until
-			// they are applied.
 			await user.type(
 				screen.getByRole( 'textbox', { name: 'Second' } ),
 				'b'

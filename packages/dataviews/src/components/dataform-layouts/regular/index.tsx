@@ -43,8 +43,6 @@ export default function FormRegularField< Item >( {
 }: FieldLayoutProps< Item > ) {
 	const { fields } = useContext( DataFormContext );
 	const layout = field.layout as NormalizedRegularLayout;
-	// The item as it is when called, for the control to write on top of. See
-	// `FieldControl`.
 	const getData = useEvent( () => data );
 
 	const form: NormalizedForm = useMemo(

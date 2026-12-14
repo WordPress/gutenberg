@@ -85,7 +85,6 @@ function ModalContent< Item >( {
 		onClose();
 	};
 
-	// Keeps its identity, so the controls are not re-rendered for it.
 	const handleOnChange = useCallback( ( newValue: Partial< Item > ) => {
 		setChanges( ( prev ) =>
 			deepMerge( prev, newValue, {

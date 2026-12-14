@@ -24,8 +24,6 @@ export default function DataForm< Item >( {
 		[ fields ]
 	);
 
-	// Consumers commonly pass a new callback on every render. This one keeps
-	// its identity, so the controls are not re-rendered for it.
 	const stableOnChange = useEvent( onChange );
 
 	if ( ! form.fields ) {

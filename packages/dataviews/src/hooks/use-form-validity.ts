@@ -659,8 +659,6 @@ export function useFormValidity< Item >(
 	const elementsCounterRef = useRef< Record< string, number > >( {} );
 	const previousValuesRef = useRef< Record< string, any > >( {} );
 
-	// Only depends on the form and the fields, so it is not worth computing
-	// again on every change to the item.
 	const formFieldsToValidate = useMemo(
 		() => getFormFieldsToValidate( form, fields ),
 		[ form, fields ]

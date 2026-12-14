@@ -7,10 +7,7 @@ type FieldControlProps< Item > = Omit<
 	'field' | 'config'
 > & {
 	field: NormalizedField< Item >;
-	/**
-	 * Returns the item as it is when called. Unlike `data`, which is the item
-	 * as it was the last time the control rendered.
-	 */
+	// The current item. `data` can be stale in a control that skipped renders.
 	getData: () => Item;
 };
 
@@ -20,11 +17,8 @@ function UnmemoizedFieldControl< Item >( {
 	...props
 }: FieldControlProps< Item > ) {
 	const isBuiltIn = isBuiltInControl( field.Edit );
-	// A built-in control is not re-rendered when another field changes, so
-	// the item it holds can be out of date by the time it reports a change.
-	// A `setValue` that derives the edits from the item (to update one key of
-	// an object, for instance) would then discard the changes made to the
-	// item in the meantime, so it is given the item as it is at that time.
+	// A built-in control can hold a stale item when it reports a change, so
+	// its `setValue` is given the current one.
 	const controlField = useMemo(
 		() =>
 			isBuiltIn
@@ -44,20 +38,9 @@ function UnmemoizedFieldControl< Item >( {
 	return <field.Edit { ...props } field={ controlField } />;
 }
 
-/**
- * Whether the control would render the same with both sets of props.
- *
- * The item changes with every edit, so comparing it by identity would
- * re-render every control of the form on every keystroke. A built-in control
- * only depends on the item for its value and for whether it is disabled, so
- * it is enough to compare those. Nothing is known about what a control
- * provided by the consumer reads from the item (it could depend on the value
- * of another field), so it renders again whenever the item changes.
- *
- * @param prev The props of the last render.
- * @param next The props of the next render.
- * @return Whether the control can skip rendering.
- */
+// The item changes with every edit. A built-in control only depends on it for
+// its value and disabled state. A custom `Edit` can read anything from it, so
+// it re-renders whenever the item changes.
 function areFieldControlPropsEqual< Item >(
 	prev: FieldControlProps< Item >,
 	next: FieldControlProps< Item >
@@ -92,12 +75,6 @@ function areFieldControlPropsEqual< Item >(
 	);
 }
 
-/**
- * Renders the edit control of a field.
- *
- * It only re-renders when something the control depends on changes, and not
- * every time the item does. See `areFieldControlPropsEqual`.
- */
 const FieldControl = memo(
 	UnmemoizedFieldControl,
 	areFieldControlPropsEqual
