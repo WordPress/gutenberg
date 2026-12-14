@@ -97,15 +97,27 @@ export function useCanvasContextMenu() {
 	} = unlock( useSelect( blockEditorStore ) );
 	const { selectBlock } = useDispatch( blockEditorStore );
 
-	// The blocks holding the caret or a text selection when the secondary
-	// button went down. The click itself moves the caret, so by the time the
-	// menu is asked for, the store may already describe the click instead.
-	const editedClientIdsRef = useRef< string[] | null >( null );
+	// The selection when the secondary button went down. The click itself
+	// moves the caret and selects the clicked block, so by the time the menu
+	// is asked for, the store may already describe the click instead.
+	const selectionRef = useRef< {
+		editedClientIds: string[];
+		selectedClientIds: string[];
+	} | null >( null );
 
-	const getEditedClientIds = () =>
-		[ getSelectionStart(), getSelectionEnd() ]
+	const getSelection = () => {
+		// The blocks holding the caret or a text selection.
+		const editedClientIds = [ getSelectionStart(), getSelectionEnd() ]
 			.filter( ( end ) => end.attributeKey !== undefined )
 			.map( ( end ) => end.clientId );
+		return {
+			editedClientIds,
+			// The blocks selected as blocks.
+			selectedClientIds: editedClientIds.length
+				? []
+				: getSelectedBlockClientIds(),
+		};
+	};
 
 	// What a right-click means, for the two handlers that have to agree on it.
 	//
@@ -122,14 +134,8 @@ export function useCanvasContextMenu() {
 
 		const target = event.target as Element;
 
-		const editedClientIds =
-			editedClientIdsRef.current ?? getEditedClientIds();
-
-		// Blocks selected as blocks, rather than holding a caret or a text
-		// selection.
-		const selectedClientIds = editedClientIds.length
-			? []
-			: getSelectedBlockClientIds();
+		const { editedClientIds, selectedClientIds } =
+			selectionRef.current ?? getSelection();
 		const selectedAncestor = getSelectedAncestor(
 			target,
 			selectedClientIds
@@ -175,8 +181,7 @@ export function useCanvasContextMenu() {
 	};
 
 	const onMouseDown = ( event: MouseEvent ) => {
-		editedClientIdsRef.current =
-			event.button === 2 ? getEditedClientIds() : null;
+		selectionRef.current = event.button === 2 ? getSelection() : null;
 
 		// The secondary button places the caret too, which would collapse
 		// a selection of blocks to the clicked one while its own menu is
@@ -196,7 +201,7 @@ export function useCanvasContextMenu() {
 
 		const target = event.target as Element;
 		const resolved = resolve( event );
-		editedClientIdsRef.current = null;
+		selectionRef.current = null;
 
 		if ( ! resolved ) {
 			return;
