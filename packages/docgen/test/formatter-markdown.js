@@ -1,6 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import formatter from '../lib/markdown/formatter';
 
+const formatTags = ( tags ) =>
+	formatter(
+		'/home/my-path',
+		'/home/my-path/docs-api.md',
+		[
+			{
+				path: '/home/my-path/docs-code.js',
+				description: 'My declaration example.',
+				tags,
+				name: 'myDeclaration',
+				lineStart: 1,
+				lineEnd: 2,
+			},
+		],
+		'API docs'
+	);
+
+const expectedDocs = ( sections ) =>
+	`# API docs
+
+## myDeclaration
+
+My declaration example.
+${ sections }
+`;
+
 describe( 'Formatter', () => {
 	it( 'returns markdown', () => {
 		const rootDir = '/home/my-path';
@@ -134,4 +160,36 @@ My declaration example.
 			);
 		}
 	);
+
+	it( 'joins list item lines in Type and Type Definition descriptions', () => {
+		const docs = formatTags( [
+			{
+				tag: 'type',
+				description: `Modes:
+- 'AUTO': Decide.
+- 'INLINE': Inline.`,
+				type: 'string',
+				name: '',
+			},
+			{
+				tag: 'typedef',
+				description: `Modes:
+- 'AUTO': Decide.
+- 'INLINE': Inline.`,
+				type: 'string',
+				name: 'Mode',
+			},
+		] );
+		expect( docs ).toBe(
+			expectedDocs( `
+
+*Type*
+
+- \`string\`Modes: - 'AUTO': Decide. - 'INLINE': Inline.
+
+*Type Definition*
+
+- *Mode* \`string\`: Modes: - 'AUTO': Decide. - 'INLINE': Inline.` )
+		);
+	} );
 } );

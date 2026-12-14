@@ -179,7 +179,7 @@ module.exports = (
 				getSymbolTagsByName( symbol, 'type' ),
 				( tag ) => {
 					const type = tag.type && getTypeOutput( tag );
-					const desc = cleanListItemSpaces(
+					const desc = cleanSpaces(
 						`${ tag.name } ${ tag.description }`
 					);
 
@@ -226,7 +226,7 @@ module.exports = (
 				( tag ) => {
 					const name = tag.name;
 					const type = getTypeOutput( tag );
-					const desc = cleanListItemSpaces( tag.description );
+					const desc = cleanSpaces( tag.description );
 					return `- *${ name }* ${ type }${
 						desc ? `: ${ desc }` : ''
 					}`;
