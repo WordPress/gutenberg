@@ -23,11 +23,17 @@ export default function getNavigationMenuLabel( {
 
 	const { canUser, getEditedEntityRecord, getEntityRecord } =
 		select( coreStore );
-	const canUpdate = canUser( 'update', {
-		kind: 'postType',
-		name: 'wp_navigation',
-		id: ref,
-	} );
+	const resource = { kind: 'postType', name: 'wp_navigation' };
+
+	// Users who can create menus load the editable record, as the block does.
+	// Only other users need the check on this menu, which the block has
+	// already made for them, so the label adds no request of its own.
+	const canCreate = canUser( 'create', resource );
+	if ( canCreate === undefined ) {
+		return undefined;
+	}
+	const canUpdate =
+		canCreate || canUser( 'update', { ...resource, id: ref } );
 	if ( canUpdate === undefined ) {
 		return undefined;
 	}
