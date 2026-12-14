@@ -1,22 +1,10 @@
 import type { MouseEvent } from 'react';
 import { useCallback, useRef, useState } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
+import { isFormElement } from '@wordpress/dom';
 import { BlockSettingsDropdown } from '../block-settings-menu/block-settings-dropdown';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
-
-/**
- * Elements whose own context menu carries actions the block Options menu has
- * no equivalent for: fields keep paste, links keep opening and copying the
- * address, and media keeps saving and opening the file.
- */
-const NATIVE_MENU_SELECTOR =
-	'input, textarea, select, a[href], img, video, audio, object, embed';
-
-/**
- * Editable text, such as a paragraph or a caption.
- */
-const EDITABLE_SELECTOR = '[contenteditable]:not([contenteditable="false"])';
 
 /**
  * The right-click a menu is open for.
@@ -51,45 +39,45 @@ function getCursorAnchor( event: MouseEvent, target: Element ) {
 }
 
 /**
- * Whether an editable text has no text in it. An empty rich text still holds
- * a zero width no-break space, which gives the caret a line to sit on.
+ * Whether the browser's own menu is the useful one for a right-clicked media
+ * element, which it gives saving, copying and opening the file.
  *
- * @param editable The editable text.
+ * The constructors come from the element's own window, as the canvas is
+ * usually an iframe with its own globals.
+ *
+ * @param target The element that was right-clicked.
  */
-function isEmpty( editable: Element ) {
-	return ! editable.textContent?.replace( /\ufeff/g, '' );
+function isMedia( target: Element ) {
+	const view = target.ownerDocument.defaultView;
+	return (
+		!! view &&
+		( target instanceof view.HTMLImageElement ||
+			target instanceof view.HTMLMediaElement )
+	);
 }
 
 /**
- * Whether a click lands on the words of an editable text, rather than on the
- * padding around them or the empty end of a line.
+ * Finds the innermost block around an element that is selected as a block.
  *
- * The rectangles of a range over the text are its line boxes, which are only
- * as tall as the font, so each is stretched to the line height to leave no
- * gap between the lines of a paragraph.
- *
- * @param event    The click, in the coordinates of the editable's document.
- * @param editable The editable text.
+ * @param target            The element that was right-clicked.
+ * @param selectedClientIds The blocks selected as blocks.
  */
-function isOnText( event: MouseEvent, editable: Element ) {
-	const range = editable.ownerDocument.createRange();
-	range.selectNodeContents( editable );
-	const lineHeight = parseFloat(
-		editable.ownerDocument.defaultView?.getComputedStyle( editable )
-			.lineHeight ?? ''
-	);
+function getSelectedAncestor( target: Element, selectedClientIds: string[] ) {
+	if ( ! selectedClientIds.length ) {
+		return undefined;
+	}
 
-	return Array.from( range.getClientRects() ).some( ( rect ) => {
-		const leading = Number.isNaN( lineHeight )
-			? 0
-			: Math.max( 0, ( lineHeight - rect.height ) / 2 );
-		return (
-			event.clientX >= rect.left &&
-			event.clientX <= rect.right &&
-			event.clientY >= rect.top - leading &&
-			event.clientY <= rect.bottom + leading
-		);
-	} );
+	const selected = new Set( selectedClientIds );
+	let block = target.closest< HTMLElement >( '[data-block]' );
+	while ( block ) {
+		if ( selected.has( block.dataset.block! ) ) {
+			return block.dataset.block;
+		}
+		block =
+			block.parentElement?.closest< HTMLElement >( '[data-block]' ) ??
+			null;
+	}
+	return undefined;
 }
 
 /**
@@ -130,6 +118,12 @@ export function useCanvasContextMenu() {
 	);
 
 	// What a right-click means, for the two handlers that have to agree on it.
+	//
+	// 1. On text being edited, the browser's menu keeps cut, copy, paste and
+	//    spelling.
+	// 2. On media or a link in a block that is not selected, it keeps saving,
+	//    opening and copying the file or address.
+	// 3. Anywhere else, the block's Options menu opens.
 	const resolve = useCallback(
 		( event: MouseEvent ) => {
 			if ( ! allowRightClickOverrides || isZoomOut ) {
@@ -137,8 +131,22 @@ export function useCanvasContextMenu() {
 			}
 
 			const target = event.target as Element;
-			const block = target.closest< HTMLElement >( '[data-block]' );
-			const clientId = block?.dataset.block;
+
+			// Blocks selected as blocks, rather than holding a caret or a text
+			// selection.
+			const isBlockSelection =
+				getSelectionStart().attributeKey === undefined &&
+				getSelectionEnd().attributeKey === undefined;
+			const selectedClientIds = isBlockSelection
+				? getSelectedBlockClientIds()
+				: [];
+			const selectedAncestor = getSelectedAncestor(
+				target,
+				selectedClientIds
+			);
+			const clientId =
+				selectedAncestor ??
+				target.closest< HTMLElement >( '[data-block]' )?.dataset.block;
 
 			if (
 				! clientId ||
@@ -148,51 +156,27 @@ export function useCanvasContextMenu() {
 				return undefined;
 			}
 
-			// A click within a selection of blocks acts on the whole selection,
-			// as it does in the List View.
-			//
-			// A text selection reaching into another block is a multi-selection
-			// too, and there the browser's menu is still the useful one, so
-			// `hasMultiSelection` does not tell the two apart. A selection of
-			// blocks is the one with no text offsets to its ends.
-			const selectedClientIds = getSelectedBlockClientIds();
-			const isWithinBlockSelection =
-				selectedClientIds.length > 1 &&
-				selectedClientIds.includes( clientId ) &&
-				getSelectionStart().attributeKey === undefined &&
-				getSelectionEnd().attributeKey === undefined;
-
-			// Blocks selected as blocks are not being edited as text, so the
-			// browser's menu has nothing to add to them.
-			if ( isWithinBlockSelection ) {
-				return { clientId, selectedClientIds, isWithinBlockSelection };
+			// A click within the selected blocks acts on all of them, as it
+			// does in the List View, media included.
+			if ( selectedAncestor ) {
+				return {
+					clientIds: selectedClientIds,
+					isWithinSelection: true,
+				};
 			}
 
-			// Leave the browser's own menu in place wherever it carries
-			// controls the Options menu cannot replace.
-			if ( target.closest( NATIVE_MENU_SELECTOR ) ) {
+			const editedClientIds =
+				editedClientIdsRef.current ?? getEditedClientIds();
+			if (
+				editedClientIds.includes( clientId ) ||
+				isFormElement( target ) ||
+				isMedia( target ) ||
+				target.closest( 'a[href]' )
+			) {
 				return undefined;
 			}
 
-			// Text keeps cut, copy, paste, spelling and dictation where they
-			// apply: in the block being typed in or selected, in an empty block
-			// waiting to be pasted into, and on the words themselves. Around
-			// the words, the block's own menu is the useful one.
-			const editable = target.closest( EDITABLE_SELECTOR );
-			if ( editable ) {
-				const editedClientIds =
-					editedClientIdsRef.current ?? getEditedClientIds();
-				if (
-					! block.contains( editable ) ||
-					editedClientIds.includes( clientId ) ||
-					isEmpty( editable ) ||
-					isOnText( event, editable )
-				) {
-					return undefined;
-				}
-			}
-
-			return { clientId, selectedClientIds, isWithinBlockSelection };
+			return { clientIds: [ clientId ], isWithinSelection: false };
 		},
 		[
 			allowRightClickOverrides,
@@ -217,10 +201,7 @@ export function useCanvasContextMenu() {
 			// was aimed at, as the List View does for the same reason. The
 			// default is left alone everywhere else, so an ordinary
 			// right-click still places the caret for the browser's own menu.
-			if (
-				event.button === 2 &&
-				resolve( event )?.isWithinBlockSelection
-			) {
+			if ( event.button === 2 && resolve( event )?.isWithinSelection ) {
 				event.preventDefault();
 			}
 		},
@@ -241,21 +222,18 @@ export function useCanvasContextMenu() {
 				return;
 			}
 
-			const { clientId, selectedClientIds, isWithinBlockSelection } =
-				resolved;
+			const { clientIds, isWithinSelection } = resolved;
 
-			if ( ! isWithinBlockSelection ) {
+			if ( ! isWithinSelection ) {
 				// Without an initial position the block is selected but not
 				// focused, leaving the focus for the menu that is about to
 				// open, as the List View does.
-				selectBlock( clientId, null );
+				selectBlock( clientIds[ 0 ], null );
 			}
 
 			event.preventDefault();
 			setMenu( {
-				clientIds: isWithinBlockSelection
-					? selectedClientIds
-					: [ clientId ],
+				clientIds,
 				anchor: getCursorAnchor( event, target ),
 			} );
 		},
