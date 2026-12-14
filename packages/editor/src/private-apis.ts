@@ -18,6 +18,17 @@ import { StyleBookPreview } from './components/style-book';
 import { useGlobalStyles, useStyle } from './components/global-styles/hooks';
 import { GlobalStylesActionMenu } from './components/global-styles/menu';
 import UploadProgressSnackbar from './components/upload-progress-snackbar';
+import { diffRevisionContent } from './components/post-revisions-preview/block-diff';
+import {
+	registerDiffFormatTypes,
+	unregisterDiffFormatTypes,
+} from './components/post-revisions-preview/diff-format-types';
+import {
+	DiffDescriptions,
+	REVISION_DIFF_STYLES,
+	REVISION_REMOVED_FILTER_SVG,
+} from './components/post-revisions-preview/block-diff-view';
+import { RevisionsCodeDiff } from './components/post-revisions-preview/revisions-code-diff';
 
 const { store: interfaceStore, ...remainingInterfaceApis } = interfaceApis;
 
@@ -43,6 +54,14 @@ lock( privateApis, {
 	StyleBookPreview,
 	useGlobalStyles,
 	useStyle,
+	// Revisions diff, for rendering diffed blocks outside the revisions screen.
+	diffRevisionContent,
+	registerDiffFormatTypes,
+	unregisterDiffFormatTypes,
+	DiffDescriptions,
+	REVISION_DIFF_STYLES,
+	REVISION_REMOVED_FILTER_SVG,
+	RevisionsCodeDiff,
 	// This is a temporary private API while we're updating the site editor to use EditorProvider.
 	interfaceStore,
 	...remainingInterfaceApis,
