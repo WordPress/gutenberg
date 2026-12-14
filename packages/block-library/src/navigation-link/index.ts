@@ -5,7 +5,7 @@ import type { BlockConfiguration } from '@wordpress/blocks';
 import deprecated from './deprecated';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
-import metadata from './block.json';
+import blockJson from './block.json';
 import edit from './edit';
 import save from './save';
 import { enhanceNavigationLinkVariations } from './hooks';
@@ -13,14 +13,16 @@ import transforms from './transforms';
 import variations from './variations';
 import type { NavigationLinkAttributes } from './types';
 
-const { name } = metadata;
+const metadata: BlockModule< NavigationLinkAttributes >[ 'metadata' ] =
+	blockJson;
+const { name } = blockJson;
 
 export { metadata, name };
 
 export const settings: BlockModule< NavigationLinkAttributes >[ 'settings' ] = {
 	icon: linkIcon,
 
-	__experimentalLabel( attributes, { context } ) {
+	label( attributes, { context } ) {
 		if ( context === 'list-view' ) {
 			return attributes?.label;
 		}
@@ -57,7 +59,7 @@ export const settings: BlockModule< NavigationLinkAttributes >[ 'settings' ] = {
 	},
 
 	deprecated:
-		deprecated as unknown as BlockConfiguration< NavigationLinkAttributes >[ 'deprecated' ],
+		deprecated as BlockConfiguration< NavigationLinkAttributes >[ 'deprecated' ],
 	transforms,
 	variations,
 };
@@ -71,8 +73,7 @@ export const init = () => {
 
 	return initBlock( {
 		name,
-		metadata:
-			metadata as BlockModule< NavigationLinkAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );
 };

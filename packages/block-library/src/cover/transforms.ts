@@ -358,4 +358,4 @@ const transforms = {
 	],
 };
 
-export default transforms as unknown as BlockConfiguration< CoverAttributes >[ 'transforms' ];
+export default transforms as BlockConfiguration< CoverAttributes >[ 'transforms' ];

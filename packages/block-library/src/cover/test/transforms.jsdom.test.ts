@@ -16,12 +16,12 @@ import {
 describe( 'transforms', () => {
 	beforeAll( () => {
 		registerBlockType(
-			coverMetadata as unknown as BlockConfiguration,
-			coverSettings as unknown as Partial< BlockConfiguration >
+			coverMetadata as BlockConfiguration,
+			coverSettings as Partial< BlockConfiguration >
 		);
 		registerBlockType(
-			groupMetadata as unknown as BlockConfiguration,
-			groupSettings as unknown as Partial< BlockConfiguration >
+			groupMetadata as BlockConfiguration,
+			groupSettings as Partial< BlockConfiguration >
 		);
 	} );
 

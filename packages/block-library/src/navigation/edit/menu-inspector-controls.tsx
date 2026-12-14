@@ -64,8 +64,7 @@ const MainContent = ( {
 		? sprintf(
 				/* translators: %s: The name of a menu. */
 				__( 'Structure for Navigation Menu: %s' ),
-				( navigationMenu?.title as unknown as string ) ||
-					__( 'Untitled menu' )
+				( navigationMenu?.title as string ) || __( 'Untitled menu' )
 			)
 		: __(
 				'You have not yet created any menus. Displaying a list of your Pages'
@@ -121,7 +120,6 @@ const MenuInspectorControls = ( props: MenuInspectorControlsProps ) => {
 	if ( ! showBlockTitle ) {
 		return (
 			<InspectorControls group="list">
-				{ /* @ts-expect-error `title` does not accept null. */ }
 				<PanelBody title={ null }>
 					<NavigationListViewHeader
 						clientId={ clientId }
