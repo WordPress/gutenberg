@@ -103,6 +103,21 @@ _Returns_
 
 - `T | null`: Highest-priority transform candidate.
 
+### getAccessibleBlockLabel
+
+Get a label for the block for use by screenreaders, this is more descriptive than the visual label and includes the block title and the value of the `label` function if it's specified.
+
+_Parameters_
+
+- _blockType_ `BlockType | undefined | null`: The block type.
+- _attributes_ `Record< string, unknown >`: The values of the block's attributes.
+- _position_ `number`: The position of the block in the block list.
+- _direction_ `string`: The direction of the block layout.
+
+_Returns_
+
+- `string`: The block label.
+
 ### getBlockAttributes
 
 Returns the block attributes of a registered block node given its type.
@@ -185,6 +200,20 @@ _Returns_
 ### getBlockFromExample
 
 Undocumented declaration.
+
+### getBlockLabel
+
+Get the label for the block, usually this is either the block title, or the value of the block's `label` function when that's specified.
+
+_Parameters_
+
+- _blockType_ `BlockType`: The block type.
+- _attributes_ `Record< string, unknown >`: The values of the block's attributes.
+- _context_ `string`: The intended use for the label.
+
+_Returns_
+
+- `string`: The block label.
 
 ### getBlockMenuDefaultClassName
 
@@ -319,7 +348,7 @@ _Parameters_
 
 - _blockTypeOrName_ `string | BlockType`: Block type or name.
 - _attributes_ `Record< string, unknown >`: Block attributes.
-- _innerBlocks_ `Block[]`: Nested blocks.
+- _innerBlocks_ `Block[] | ReactElement`: Nested blocks, or an element to render in their place.
 
 _Returns_
 
@@ -377,7 +406,7 @@ Determines whether or not the given block is a reusable block. This is a special
 
 _Parameters_
 
-- _blockOrType_ `Block | BlockType | null | undefined`: Block or Block Type to test.
+- _blockOrType_ `{ name: string; } | null | undefined`: Block or Block Type to test.
 
 _Returns_
 
@@ -389,7 +418,7 @@ Determines whether or not the given block is a template part. This is a special 
 
 _Parameters_
 
-- _blockOrType_ `Block | BlockType | null | undefined`: Block or Block Type to test.
+- _blockOrType_ `{ name: string; } | null | undefined`: Block or Block Type to test.
 
 _Returns_
 
@@ -874,6 +903,10 @@ _Parameters_
 _Returns_
 
 - `Block[]`: Updated Block list.
+
+### TemplateItem
+
+A block template entry: the block name, then optional attributes and inner block template.
 
 ### unregisterBlockBindingsSource
 

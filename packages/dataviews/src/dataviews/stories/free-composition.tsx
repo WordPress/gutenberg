@@ -6,7 +6,7 @@ import {
 import {
 	__experimentalHeading as Heading,
 	__experimentalText as WCText,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { __, _n } from '@wordpress/i18n';
 import { Card, Stack } from '@wordpress/ui';
@@ -89,14 +89,13 @@ function PlanetOverview( { planets }: { planets: SpaceObject[] } ) {
 								align="center"
 								gap="sm"
 							>
-								<DataViews.BulkActionToolbar />
-								<DataViews.Pagination />
+								<DataViews.Footer />
 							</Stack>
 						</Card.Content>
 					</Card.Root>
 				</Stack>
 			</div>
-			<DataViews.Layout className={ styles.layout } />
+			<DataViews.Layout />
 		</>
 	);
 }
@@ -113,7 +112,7 @@ function PlanetOverview( { planets }: { planets: SpaceObject[] } ) {
  *   - `<DataViews.Pagination />` - Page navigation
  *   - `<DataViews.ViewConfig />` - View settings (columns, density, etc.)
  *   - `<DataViews.LayoutSwitcher />` - Switch between table/grid/list views
- *   - `<DataViews.BulkActionToolbar />` - Actions for selected items
+ *   - `<DataViews.Footer />` - Item count and pagination
  *   - `<DataViews.Layout />` - The data display (table, grid, etc.)
  *
  * This pattern is useful when you need full control over the UI layout
@@ -168,9 +167,9 @@ export const FreeCompositionComponent = () => {
 						No planets
 					</WCText>
 					<WCText variant="muted">{ `Try a different search because “${ view.search }” returned no results.` }</WCText>
-					<Button variant="secondary" __next40pxDefaultSize>
+					<WCButton variant="secondary" __next40pxDefaultSize>
 						Create new planet
-					</Button>
+					</WCButton>
 				</Stack>
 			}
 		>

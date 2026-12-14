@@ -4,6 +4,9 @@ import { __ } from '@wordpress/i18n';
  * Reads the response body as JSON, normalizing a parse failure into an
  * `invalid_json` error.
  *
+ * The error includes the response's `status` and `redirected` in `data`, so a
+ * failed save can say more than "not a valid JSON response".
+ *
  * Only the success path passes `allowEmptyBody`: `parseAndThrowError` throws
  * whatever this returns, and callers read `code` off it.
  *
@@ -32,6 +35,10 @@ async function parseJsonAndNormalizeError(
 		throw {
 			code: 'invalid_json',
 			message: __( 'The response is not a valid JSON response.' ),
+			data: {
+				status: response.status,
+				redirected: response.redirected,
+			},
 		};
 	}
 }
@@ -75,5 +82,16 @@ export async function parseAndThrowError(
 	}
 
 	// Parse the response JSON and throw it as an error.
-	throw await parseJsonAndNormalizeError( response );
+	const error = await parseJsonAndNormalizeError( response );
+
+	// Like WordPress's own REST errors, an error carries its status in `data`.
+	if (
+		error &&
+		typeof error === 'object' &&
+		! Array.isArray( error ) &&
+		error.data === undefined
+	) {
+		throw { ...error, data: { status: response.status } };
+	}
+	throw error;
 }
