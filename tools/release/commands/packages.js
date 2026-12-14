@@ -129,21 +129,28 @@ async function fetchLastReleaseTags(
 		'origin',
 		'refs/tags/@wordpress/*'
 	);
-	// A peeled `^{}` line gives the commit of an annotated tag.
 	const tagCommits = new Map();
+	const releaseCommits = new Set();
 	for ( const line of remoteTags.split( '\n' ) ) {
 		const [ sha, ref = '' ] = line.split( '\t' );
 		const match = ref.match( /^refs\/tags\/(.+?)(\^\{\})?$/ );
-		if ( match && ( match[ 2 ] || ! tagCommits.has( match[ 1 ] ) ) ) {
-			tagCommits.set( match[ 1 ], sha );
+		if ( ! match ) {
+			continue;
+		}
+		const [ , tagName, isPeeled ] = match;
+		// `git describe` only considers annotated tags, which have a peeled `^{}` line.
+		if ( isPeeled ) {
+			releaseCommits.add( sha );
+		}
+		if ( isPeeled || ! tagCommits.has( tagName ) ) {
+			tagCommits.set( tagName, sha );
 		}
 	}
-	const taggedCommits = new Set( tagCommits.values() );
 
 	const history = await git.raw( 'rev-list', '--first-parent', 'HEAD' );
 	const releaseCommit = history
 		.split( '\n' )
-		.find( ( sha ) => taggedCommits.has( sha ) );
+		.find( ( sha ) => releaseCommits.has( sha ) );
 	if ( ! releaseCommit ) {
 		log(
 			'>> No release tag found in the fetched history of the npm release branch.'
@@ -1887,6 +1894,11 @@ async function publishPackagesToNpm(
 		);
 	}
 
+	const afterCommitHash = await git.revparse( [ '--short', 'HEAD' ] );
+	if ( afterCommitHash === beforeCommitHash ) {
+		return;
+	}
+
 	await publishVersionedPackagesToNpmFn( {
 		distTag,
 		gitWorkingDirectoryPath,
@@ -1896,11 +1908,6 @@ async function publishPackagesToNpm(
 		releaseType,
 		yesFlag,
 	} );
-
-	const afterCommitHash = await git.revparse( [ '--short', 'HEAD' ] );
-	if ( afterCommitHash === beforeCommitHash ) {
-		return;
-	}
 
 	return afterCommitHash;
 }

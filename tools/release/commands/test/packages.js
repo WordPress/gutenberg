@@ -432,7 +432,8 @@ describe( 'fetchLastReleaseTags', () => {
 	/*
 	 * The remote's first-parent history is `old` <- `release` <- `fix` <-
 	 * `merge side`, where the merge adds the `side` commit, a child of
-	 * `release`. `old`, `release` and `side` are tagged.
+	 * `release`. `old`, `release` and `side` have annotated tags.
+	 * `fix` has only a lightweight tag.
 	 */
 	async function createTaggedRemote() {
 		const root = await mkdtemp( join( tmpdir(), 'npm-release-tags-' ) );
@@ -440,7 +441,7 @@ describe( 'fetchLastReleaseTags', () => {
 		const sourcePath = join( root, 'source' );
 		await mkdir( remotePath );
 		await mkdir( sourcePath );
-		await simpleGit( remotePath ).init( true );
+		await simpleGit( remotePath ).init( true, [ '--initial-branch=main' ] );
 		const source = simpleGit( sourcePath );
 		await source.init();
 		await source.addConfig( 'user.name', 'Release test' );
@@ -466,6 +467,7 @@ describe( 'fetchLastReleaseTags', () => {
 		await tag( '@wordpress/a11y@9.0.0' );
 		await source.raw( 'checkout', 'main' );
 		await commit( 'fix' );
+		await source.raw( 'tag', '@wordpress/hooks@2.0.2' );
 		await source.raw( 'merge', '--no-ff', '-m', 'merge side', 'side' );
 		await source.raw( 'push', '--tags', 'origin', 'main' );
 
@@ -1259,6 +1261,28 @@ describe( 'publishPackagesToNpm', () => {
 		npmReleaseBranch: releaseType === 'next' ? 'wp/next' : 'wp/latest',
 		releaseType,
 	} );
+
+	it.each( [
+		[ 'bugfix', 'latest', 'wp/latest' ],
+		[ 'wp', 'wp-6.9', 'wp/6.9' ],
+	] )(
+		'skips publishing a %s release when Lerna creates no version commit',
+		async ( releaseType, distTag, npmReleaseBranch ) => {
+			const publishVersionedPackagesToNpmFn = vi.fn();
+			const publishCommit = await publishPackagesToNpm(
+				{ ...getConfig( releaseType ), distTag, npmReleaseBranch },
+				{
+					commandFn: vi.fn(),
+					git: { revparse: vi.fn().mockResolvedValue( 'same-sha' ) },
+					publishVersionedPackagesToNpmFn,
+				}
+			);
+
+			expect( publishCommit ).toBeUndefined();
+			expect( publishVersionedPackagesToNpmFn ).not.toHaveBeenCalled();
+			expect( console ).toHaveLogged();
+		}
+	);
 
 	it.each( [
 		[
