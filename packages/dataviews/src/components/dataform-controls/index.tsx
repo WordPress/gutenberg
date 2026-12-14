@@ -49,6 +49,27 @@ const FORM_CONTROLS: FormControls = {
 	toggleGroup,
 };
 
+// The controls provided by this package. They only read the item through the
+// `getValue`, `setValue` and `isDisabled` callbacks of their field, which is
+// what lets `DataForm` skip re-rendering them when the result of those
+// callbacks did not change. A control provided by the consumer can read
+// anything from the item, so it is re-rendered whenever the item changes.
+const BUILT_IN_CONTROLS = new WeakSet< object >(
+	Object.values( FORM_CONTROLS )
+);
+
+/**
+ * Whether the control is one of the controls provided by this package.
+ *
+ * @param control The control.
+ * @return Whether the control is provided by this package.
+ */
+export function isBuiltInControl(
+	control: ComponentType< DataFormControlProps< any > > | null
+): boolean {
+	return !! control && BUILT_IN_CONTROLS.has( control );
+}
+
 function isEditConfig( value: any ): value is EditConfig {
 	return (
 		value && typeof value === 'object' && typeof value.control === 'string'
@@ -62,11 +83,14 @@ function createConfiguredControl( config: EditConfig ) {
 		return null;
 	}
 
-	return function ConfiguredControl< Item >(
+	const ConfiguredControl = function < Item >(
 		props: DataFormControlProps< Item >
 	) {
 		return <BaseControlType { ...props } config={ controlConfig } />;
 	};
+	// A built-in control with some configuration is still a built-in control.
+	BUILT_IN_CONTROLS.add( ConfiguredControl );
+	return ConfiguredControl;
 }
 
 export function getControl< Item >(
