@@ -26,7 +26,7 @@ import {
 	type GlobalStylesSettings,
 } from '@wordpress/global-styles-engine';
 import type { ReactNode } from 'react';
-import { useUploadMediaFromBlobURL } from '../utils/hooks';
+import { useTemporaryURL, useUploadMediaFromBlobURL } from '../utils/hooks';
 import {
 	getImageCaptionPositionStyles,
 	getImageCaptionViewportCSS,
@@ -116,7 +116,7 @@ export function ImageEdit( {
 		metadata,
 	} = attributes;
 
-	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
+	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
 	const [ resizeSize, setResizeSize ] =
