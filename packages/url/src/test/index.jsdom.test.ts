@@ -905,6 +905,44 @@ describe( 'getQueryArgs', () => {
 		} );
 	} );
 
+	it( 'should replace a plain value with an object when the same key is used with brackets', () => {
+		const url = 'https://andalouses.example/beach?a=1&a[b]=2';
+
+		expect( getQueryArgs( url ) ).toEqual( {
+			a: {
+				b: '2',
+			},
+		} );
+	} );
+
+	it( 'should replace a plain value with an array when the same key is used with empty brackets', () => {
+		const url = 'https://andalouses.example/beach?color=red&color[]=blue';
+
+		expect( getQueryArgs( url ) ).toEqual( {
+			color: [ 'blue' ],
+		} );
+	} );
+
+	it( 'should replace a nested plain value when a deeper key follows', () => {
+		const url = 'https://andalouses.example/beach?a[b]=1&a[b][c]=2';
+
+		expect( getQueryArgs( url ) ).toEqual( {
+			a: {
+				b: {
+					c: '2',
+				},
+			},
+		} );
+	} );
+
+	it( 'should keep the later plain value when it follows a bracketed key', () => {
+		const url = 'https://andalouses.example/beach?a[b]=2&a=1';
+
+		expect( getQueryArgs( url ) ).toEqual( {
+			a: '1',
+		} );
+	} );
+
 	describe( 'reverses buildQueryString', () => {
 		it( 'unbuilds simple strings', () => {
 			const data = {
