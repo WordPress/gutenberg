@@ -208,12 +208,12 @@ test.describe( 'Footnotes', () => {
 
 		await expect.poll( () => getFootnotes( page ) ).toHaveLength( 1 );
 
-		// Click back into the paragraph text and move to the end of the line,
-		// which places the caret right after the footnote marker.
-		await editor.canvas
-			.locator( '[data-type="core/paragraph"]' )
-			.first()
-			.click();
+		// Select the paragraph through the store rather than by clicking it:
+		// the Footnotes block toolbar floats over the paragraph and can catch
+		// the click. `End` then places the caret right after the marker.
+		await editor.selectBlocks(
+			editor.canvas.locator( '[data-type="core/paragraph"]' ).first()
+		);
 		await page.keyboard.press( 'End' );
 		await page.keyboard.press( 'Backspace' );
 
