@@ -1,6 +1,10 @@
 import clsx from 'clsx';
 import { useInstanceId, usePrevious } from '@wordpress/compose';
-import { Button, Spinner as WCSpinner, Composite } from '@wordpress/components';
+import {
+	Button as WCButton,
+	Spinner as WCSpinner,
+	Composite,
+} from '@wordpress/components';
 import {
 	useCallback,
 	useEffect,
@@ -86,11 +90,12 @@ function PrimaryActionGridCell< Item >( {
 			<Composite.Item
 				id={ compositeItemId }
 				render={
-					<Button
+					<WCButton
 						disabled={ !! primaryAction.disabled }
 						accessibleWhenDisabled
 						text={ label }
 						size="small"
+						aria-haspopup="dialog"
 						onClick={ () => setIsModalOpen( true ) }
 					/>
 				}
@@ -109,7 +114,7 @@ function PrimaryActionGridCell< Item >( {
 			<Composite.Item
 				id={ compositeItemId }
 				render={
-					<Button
+					<WCButton
 						disabled={ !! primaryAction.disabled }
 						accessibleWhenDisabled
 						size="small"
@@ -118,7 +123,7 @@ function PrimaryActionGridCell< Item >( {
 						} }
 					>
 						{ label }
-					</Button>
+					</WCButton>
 				}
 			/>
 		</div>
@@ -148,6 +153,7 @@ function ListItem< Item >( {
 	const itemRef = useRef< HTMLDivElement >( null );
 	const labelId = `${ idPrefix }-label`;
 	const descriptionId = `${ idPrefix }-description`;
+	const descriptionFieldId = `${ idPrefix }-description-field`;
 
 	const registry = useRegistry();
 	const [ isHovered, setIsHovered ] = useState( false );
@@ -232,7 +238,7 @@ function ListItem< Item >( {
 									) }
 									accessibleWhenDisabled
 									render={
-										<Button
+										<WCButton
 											size="small"
 											icon={ moreVertical }
 											label={ __( 'Actions' ) }
@@ -299,7 +305,11 @@ function ListItem< Item >( {
 						id={ generateItemWrapperCompositeId( idPrefix ) }
 						aria-pressed={ isSelected }
 						aria-labelledby={ labelId }
-						aria-describedby={ descriptionId }
+						aria-describedby={
+							renderDescription
+								? `${ descriptionFieldId } ${ descriptionId }`
+								: descriptionId
+						}
 						className="dataviews-view-list__item"
 						{ ...selectionProps }
 					/>
@@ -327,7 +337,10 @@ function ListItem< Item >( {
 							{ usedActions }
 						</Stack>
 						{ renderDescription && (
-							<div className="dataviews-view-list__field">
+							<div
+								className="dataviews-view-list__field"
+								id={ descriptionFieldId }
+							>
 								<descriptionField.render
 									item={ item }
 									field={ descriptionField }
@@ -415,12 +428,21 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 
 	const isActiveCompositeItem = useCallback(
 		( item: Item, idToCheck: string ) => {
-			// All composite items use the same prefix in their IDs.
-			return idToCheck.startsWith(
-				generateCompositeItemIdPrefix( item )
+			// Compare against the exact composite item IDs of the row. A
+			// prefix check would also match other rows whose ID starts with
+			// this row's ID (e.g. `1` and `12`).
+			const idPrefix = generateCompositeItemIdPrefix( item );
+			return (
+				idToCheck === generateItemWrapperCompositeId( idPrefix ) ||
+				idToCheck === generateDropdownTriggerCompositeId( idPrefix ) ||
+				actions.some(
+					( action ) =>
+						idToCheck ===
+						generatePrimaryActionCompositeId( idPrefix, action.id )
+				)
 			);
 		},
-		[ generateCompositeItemIdPrefix ]
+		[ actions, generateCompositeItemIdPrefix ]
 	);
 
 	// Controlled state for the active composite item.

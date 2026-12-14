@@ -513,13 +513,20 @@ describe( 'runNpmPublishPreflight', () => {
 			)
 		).resolves.toEqual( [] );
 
-		expect( commandFn ).toHaveBeenNthCalledWith( 1, 'npm whoami', {
+		expect( commandFn ).toHaveBeenNthCalledWith( 1, [ 'whoami' ], {
 			cwd: '/repo',
 			stdio: 'pipe',
 		} );
 		expect( commandFn ).toHaveBeenNthCalledWith(
 			2,
-			'npm view @wordpress/a11y@4.50.0 version gitHead dist-tags --json',
+			[
+				'view',
+				'@wordpress/a11y@4.50.0',
+				'version',
+				'gitHead',
+				'dist-tags',
+				'--json',
+			],
 			{ cwd: '/repo', stdio: 'pipe' }
 		);
 		expect( console ).toHaveLogged();
@@ -922,7 +929,20 @@ describe( 'publishVersionedPackagesToNpm', () => {
 			],
 		} );
 		expect( commandFn ).toHaveBeenCalledWith(
-			'npm exec --no -- lerna publish from-package --dist-tag latest --git-head publish-sha --yes --no-verify-access',
+			[
+				'exec',
+				'--no',
+				'--',
+				'lerna',
+				'publish',
+				'from-package',
+				'--dist-tag',
+				'latest',
+				'--git-head',
+				'publish-sha',
+				'--yes',
+				'--no-verify-access',
+			],
 			{ cwd: '/repo', stdio: 'inherit' }
 		);
 		expect( pushNpmReleaseGitMetadataFn ).toHaveBeenCalledWith( {
@@ -1138,25 +1158,25 @@ describe( 'publishPackagesToNpm', () => {
 	it.each( [
 		[
 			'latest',
-			'npm exec --no -- lerna version patch --no-private --no-push --yes',
+			'exec --no -- lerna version patch --no-private --no-push --yes',
 			'latest',
 			'wp/latest',
 		],
 		[
 			'next',
-			'npm exec --no -- lerna version prepatch --preid next.v.',
+			'exec --no -- lerna version prepatch --preid next.v.',
 			'next',
 			'wp/next',
 		],
 		[
 			'bugfix',
-			'npm exec --no -- lerna version patch --no-private --no-push --yes',
+			'exec --no -- lerna version patch --no-private --no-push --yes',
 			'latest',
 			'wp/latest',
 		],
 		[
 			'wp',
-			'npm exec --no -- lerna version patch --no-private --no-push --yes',
+			'exec --no -- lerna version patch --no-private --no-push --yes',
 			'wp-6.9',
 			'wp/6.9',
 		],
@@ -1184,17 +1204,17 @@ describe( 'publishPackagesToNpm', () => {
 				publishVersionedPackagesToNpmFn,
 			} );
 
-			expect( commandFn ).toHaveBeenCalledWith( 'npm ci', {
+			expect( commandFn ).toHaveBeenCalledWith( [ 'ci' ], {
 				cwd: '/repo',
 			} );
-			expect( commandFn ).toHaveBeenCalledWith( 'npm whoami', {
+			expect( commandFn ).toHaveBeenCalledWith( [ 'whoami' ], {
 				cwd: '/repo',
 				stdio: 'inherit',
 			} );
 			expect(
 				commandFn.mock.calls.some(
 					( [ command ] ) =>
-						command.startsWith( versionCommand ) &&
+						command.join( ' ' ).startsWith( versionCommand ) &&
 						command.includes( '--no-push' )
 				)
 			).toBe( true );

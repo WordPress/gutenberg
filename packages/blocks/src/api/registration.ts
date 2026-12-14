@@ -136,7 +136,8 @@ export function registerBlockType<
 	Attributes extends Record< string, unknown > = Record< string, unknown >,
 >(
 	blockNameOrMetadata: string,
-	settings: SettingsBlockConfiguration< Attributes >
+	// Partial because `block.json` metadata registered on the server fills the rest.
+	settings: Partial< SettingsBlockConfiguration< Attributes > >
 ): BlockType | undefined;
 export function registerBlockType<
 	Attributes extends Record< string, unknown > = Record< string, unknown >,

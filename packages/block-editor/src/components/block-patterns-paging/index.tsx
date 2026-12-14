@@ -2,7 +2,7 @@ import {
 	__experimentalVStack as VStack,
 	__experimentalHStack as HStack,
 	__experimentalText as WCText,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { __, _x, _n, sprintf } from '@wordpress/i18n';
 import type { PaginationProps } from './types';
@@ -17,7 +17,7 @@ export default function Pagination( {
 		<VStack className="block-editor-patterns__grid-pagination-wrapper">
 			<WCText variant="muted">
 				{ sprintf(
-					// translators: %s: Total number of patterns.
+					// translators: %s: formatted number of items.
 					_n( '%s item', '%s items', totalItems ),
 					// `sprintf` formats numbers with `%s`.
 					totalItems as unknown as string
@@ -35,7 +35,7 @@ export default function Pagination( {
 						spacing={ 1 }
 						className="block-editor-patterns__grid-pagination-previous"
 					>
-						<Button
+						<WCButton
 							variant="tertiary"
 							onClick={ () => changePage( 1 ) }
 							disabled={ currentPage === 1 }
@@ -45,8 +45,8 @@ export default function Pagination( {
 							className="block-editor-patterns__grid-pagination-button"
 						>
 							<span>«</span>
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							variant="tertiary"
 							onClick={ () => changePage( currentPage - 1 ) }
 							disabled={ currentPage === 1 }
@@ -56,7 +56,7 @@ export default function Pagination( {
 							className="block-editor-patterns__grid-pagination-button"
 						>
 							<span>‹</span>
-						</Button>
+						</WCButton>
 					</HStack>
 					<WCText variant="muted">
 						{ sprintf(
@@ -72,7 +72,7 @@ export default function Pagination( {
 						spacing={ 1 }
 						className="block-editor-patterns__grid-pagination-next"
 					>
-						<Button
+						<WCButton
 							variant="tertiary"
 							onClick={ () => changePage( currentPage + 1 ) }
 							disabled={ currentPage === numPages }
@@ -82,8 +82,8 @@ export default function Pagination( {
 							className="block-editor-patterns__grid-pagination-button"
 						>
 							<span>›</span>
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							variant="tertiary"
 							onClick={ () => changePage( numPages ) }
 							disabled={ currentPage === numPages }
@@ -93,7 +93,7 @@ export default function Pagination( {
 							className="block-editor-patterns__grid-pagination-button"
 						>
 							<span>»</span>
-						</Button>
+						</WCButton>
 					</HStack>
 				</HStack>
 			) }

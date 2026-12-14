@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 import { fileURLToPath } from 'url';
 import { dirname, basename, join, relative, resolve, sep } from 'path';
-import { existsSync, readFileSync } from 'fs';
-import { globSync } from 'glob';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import JSONC from 'jsonc-parser';
 
 let hasErrors = false;
@@ -194,11 +193,11 @@ function hasDevFiles( packageName ) {
 	return (
 		globSync( '**/{test,tests,__tests__,stories}/**/*.{ts,tsx,mts,cts}', {
 			cwd: resolve( repoRoot, 'packages', packageName ),
-			ignore: [ 'node_modules/**', 'build/**', 'build-*/**' ],
+			exclude: [ 'node_modules/**', 'build/**', 'build-*/**' ],
 		} ).length > 0 ||
 		globSync( '**/*.story.{ts,tsx,mts,cts}', {
 			cwd: resolve( repoRoot, 'packages', packageName ),
-			ignore: [ 'node_modules/**', 'build/**', 'build-*/**' ],
+			exclude: [ 'node_modules/**', 'build/**', 'build-*/**' ],
 		} ).length > 0
 	);
 }
@@ -357,7 +356,6 @@ for ( const packageName of packagesWithTypes ) {
  */
 const entriesWithTypes = globSync( '{routes,widgets}/*/tsconfig.json', {
 	cwd: repoRoot,
-	posix: true,
 } )
 	.sort()
 	.map( ( tsconfigPath ) => dirname( tsconfigPath ) );
@@ -368,10 +366,7 @@ const entriesWithTypes = globSync( '{routes,widgets}/*/tsconfig.json', {
  */
 const entryNames = globSync( '{routes,widgets}/*/', {
 	cwd: repoRoot,
-	posix: true,
-} )
-	.sort()
-	.map( ( entryDir ) => entryDir.replace( /\/$/, '' ) );
+} ).sort();
 
 for ( const entryName of entryNames ) {
 	if ( entriesWithTypes.includes( entryName ) ) {
@@ -380,7 +375,7 @@ for ( const entryName of entryNames ) {
 	const hasTypeScriptFiles =
 		globSync( '**/*.{ts,tsx,mts,cts}', {
 			cwd: resolve( repoRoot, entryName ),
-			ignore: [ 'node_modules/**', 'build/**' ],
+			exclude: [ 'node_modules/**', 'build/**' ],
 		} ).length > 0;
 	if ( hasTypeScriptFiles ) {
 		reportError(
@@ -405,7 +400,7 @@ for ( const entryName of entriesWithTypes ) {
 	const hasTestFiles =
 		globSync( '**/{test,tests,__tests__}/**/*.{ts,tsx,mts,cts}', {
 			cwd: entryDir,
-			ignore: [ 'node_modules/**', 'build/**' ],
+			exclude: [ 'node_modules/**', 'build/**' ],
 		} ).length > 0;
 	if ( hasTestFiles && ! existsSync( entryTestProject ) ) {
 		reportError(
@@ -460,12 +455,11 @@ const workspaceProjects = globSync(
 	'{packages,routes,widgets}/*/tsconfig*.json',
 	{
 		cwd: repoRoot,
-		posix: true,
 	}
 ).sort();
 
 for ( const projectPath of workspaceProjects ) {
-	const workspaceDir = dirname( projectPath );
+	const workspaceDir = dirname( projectPath ).split( sep ).join( '/' );
 	const packageJsonPath = resolve( repoRoot, workspaceDir, 'package.json' );
 	if ( ! existsSync( packageJsonPath ) ) {
 		continue;
