@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import LinkControlSearchInput from '../search-input';
 import type { URLInputProps } from '../../url-input/types';
 
-vi.mock( '../../url-input', () => ( {
+vi.mock( import( '../../url-input' ), () => ( {
 	default: ( {
 		className,
 		disableSuggestions,
