@@ -91,6 +91,7 @@ test.describe( 'Slot block', () => {
 		const post = await requestUtils.createPost( {
 			title: 'A post',
 			status: 'publish',
+			date_gmt: new Date().toISOString(),
 		} );
 		await page.goto( `/?p=${ post.id }` );
 		await expect( page.getByText( 'Shell header' ) ).toBeVisible();
@@ -105,11 +106,11 @@ test.describe( 'Slot block', () => {
 		page,
 		requestUtils,
 	} ) => {
-		const { id } = await requestUtils.createBlock( {
+		const { id } = ( await requestUtils.createBlock( {
 			title: 'Shell',
 			status: 'publish',
 			content: SOURCE_CONTENT,
-		} );
+		} ) ) as { id: number };
 
 		await admin.createNewPost();
 		await editor.insertBlock( {

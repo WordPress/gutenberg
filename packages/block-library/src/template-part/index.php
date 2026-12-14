@@ -166,7 +166,8 @@ function render_block_core_template_part( $attributes, $block_content = '', $blo
 
 	// The Override blocks saved inside this block hold the blocks that it
 	// fills the template part's Slot blocks with.
-	$slot_fills = $block instanceof WP_Block ? wp_get_block_slot_fills( $block->parsed_block['innerBlocks'] ) : array();
+	$override_blocks = $block instanceof WP_Block ? ( $block->parsed_block['innerBlocks'] ?? array() ) : array();
+	$slot_fills      = wp_get_block_slot_fills( is_array( $override_blocks ) ? $override_blocks : array() );
 	if ( $slot_fills ) {
 		$content = serialize_blocks( wp_fill_block_slots( parse_blocks( $content ), $slot_fills ) );
 	}

@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import {
+	BlockContextProvider,
 	BlockControls,
 	InnerBlocks,
 	InspectorControls,
@@ -17,6 +18,12 @@ import type { SlotAttributes } from './types';
 
 const SLOT_OWNERS = [ 'core/block', 'core/template-part' ];
 const NAME_SEPARATOR = '\n';
+
+// The blocks in a Slot are this instance's own, not the synced pattern's, so
+// the pattern's overrides don't apply to them. Without this, the Pattern
+// block's context would make their text read only, as it does for the
+// pattern's blocks that don't allow overrides.
+const SLOT_CONTEXT = { 'pattern/overrides': undefined };
 
 export default function SlotEdit( {
 	attributes: { name },
@@ -137,7 +144,9 @@ export default function SlotEdit( {
 					</ToolbarGroup>
 				</BlockControls>
 			) }
-			<div { ...innerBlocksProps } />
+			<BlockContextProvider value={ SLOT_CONTEXT }>
+				<div { ...innerBlocksProps } />
+			</BlockContextProvider>
 		</>
 	);
 }

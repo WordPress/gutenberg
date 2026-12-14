@@ -85,7 +85,8 @@ function render_block_core_block( $attributes, $content, $block_instance ) {
 
 	// The Override blocks saved inside this block hold the blocks that it
 	// fills the pattern's Slot blocks with.
-	$slot_fills = wp_get_block_slot_fills( $block_instance->parsed_block['innerBlocks'] );
+	$override_blocks = $block_instance->parsed_block['innerBlocks'] ?? array();
+	$slot_fills      = wp_get_block_slot_fills( is_array( $override_blocks ) ? $override_blocks : array() );
 	if ( $slot_fills ) {
 		$blocks = wp_fill_block_slots( $blocks, $slot_fills );
 	}
