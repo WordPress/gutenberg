@@ -793,8 +793,8 @@ test.describe( 'Navigation block - List view editing', () => {
 		).toBeVisible();
 	} );
 
-	// The open popover closes on blur. A held click lands after that close,
-	// and a quick one used to land before it.
+	// The popover should close before the click on another item is handled,
+	// so the click can reopen it there. Covers both quick and held clicks.
 	for ( const delay of [ 0, 200 ] ) {
 		const kind = delay ? 'held' : 'quick';
 
