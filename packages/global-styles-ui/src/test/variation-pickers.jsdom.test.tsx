@@ -7,7 +7,6 @@ import {
 } from '@wordpress/data';
 import type { StyleVariation } from '@wordpress/global-styles-engine';
 import { ColorVariations } from '../color-variations';
-import { TypographyVariations } from '../typography-variations';
 
 globalThis.wpVitest.mockMatchMedia();
 globalThis.wpVitest.mockResizeObserver();
@@ -20,27 +19,11 @@ const palette = ( base: string, contrast: string ) => [
 const baseValue = {
 	settings: {
 		color: { palette: { theme: palette( '#ffffff', '#111111' ) } },
-		typography: {
-			fontFamilies: {
-				theme: [
-					{
-						slug: 'manrope',
-						name: 'Manrope',
-						fontFamily: 'Manrope, sans-serif',
-					},
-					{
-						slug: 'fira-code',
-						name: 'Fira Code',
-						fontFamily: '"Fira Code", monospace',
-					},
-				],
-			},
-		},
 	},
 	styles: {},
 };
 
-// Styles the site already has, which choosing colors or fonts must keep.
+// Styles the site already has, which choosing colors must keep.
 const value = {
 	settings: {},
 	styles: { spacing: { blockGap: '2rem' } },
@@ -57,18 +40,6 @@ const night: StyleVariation = {
 	title: 'Night',
 	settings: {
 		color: { palette: { theme: palette( '#141414', '#f5f5f5' ) } },
-	},
-};
-
-const code: StyleVariation = {
-	title: 'Fira Code and Manrope',
-	styles: {
-		typography: { fontFamily: 'var:preset|font-family|manrope' },
-		elements: {
-			heading: {
-				typography: { fontFamily: 'var:preset|font-family|fira-code' },
-			},
-		},
 	},
 };
 
@@ -183,37 +154,5 @@ describe( 'ColorVariations', () => {
 
 		expect( screen.getByText( 'Warm' ) ).toBeVisible();
 		expect( screen.getByText( 'Default' ) ).toBeVisible();
-	} );
-} );
-
-describe( 'TypographyVariations', () => {
-	it( 'shows the given variations and applies the chosen one’s fonts', () => {
-		const onChange = vi.fn();
-
-		renderInRegistry(
-			<TypographyVariations
-				value={ value }
-				baseValue={ baseValue }
-				onChange={ onChange }
-				variations={ [ code ] }
-				showTitles
-			/>
-		);
-
-		expect( screen.getByText( 'Fira Code and Manrope' ) ).toBeVisible();
-
-		fireEvent.click(
-			screen.getByRole( 'button', { name: 'Fira Code and Manrope' } )
-		);
-
-		const [ chosen ] = onChange.mock.lastCall ?? [];
-
-		expect( chosen.styles.typography.fontFamily ).toBe(
-			'var:preset|font-family|manrope'
-		);
-		expect( chosen.styles.elements.heading.typography.fontFamily ).toBe(
-			'var:preset|font-family|fira-code'
-		);
-		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
 	} );
 } );

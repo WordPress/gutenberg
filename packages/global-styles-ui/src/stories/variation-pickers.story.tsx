@@ -1,6 +1,6 @@
 /**
- * Shows ColorVariations and TypographyVariations with given `variations`,
- * the way a host outside the Site Editor, such as a chat, would use them.
+ * Shows ColorVariations with given `variations`, the way a host outside the
+ * Site Editor, such as a chat, would use it.
  */
 import { useState } from '@wordpress/element';
 import type {
@@ -8,8 +8,6 @@ import type {
 	StyleVariation,
 } from '@wordpress/global-styles-engine';
 import { ColorVariations } from '../color-variations';
-import type { ColorVariationsProps } from '../color-variations';
-import { TypographyVariations } from '../typography-variations';
 
 export default {
 	// The `editsite-` prefix makes Storybook load the Site Editor's styles,
@@ -29,24 +27,6 @@ const palette = ( name: string, colors: string[] ) =>
 		} )
 	);
 
-const font = ( slug: string, name: string, fontFamily: string ) => ( {
-	slug,
-	name,
-	fontFamily,
-} );
-
-const FONTS = [
-	font(
-		'system-sans',
-		'System Sans',
-		'-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-	),
-	font( 'georgia', 'Georgia', 'Georgia, serif' ),
-	font( 'courier', 'Courier New', '"Courier New", monospace' ),
-	font( 'trebuchet', 'Trebuchet MS', '"Trebuchet MS", sans-serif' ),
-	font( 'palatino', 'Palatino', '"Palatino Linotype", Palatino, serif' ),
-];
-
 // The theme's own styles, like a block theme's theme.json.
 const BASE: GlobalStylesConfig = {
 	settings: {
@@ -61,29 +41,17 @@ const BASE: GlobalStylesConfig = {
 				] ),
 			},
 		},
-		typography: { fontFamilies: { theme: FONTS } },
 	},
 	styles: {
 		color: {
 			background: 'var(--wp--preset--color--base)',
 			text: 'var(--wp--preset--color--contrast)',
 		},
-		typography: {
-			fontFamily: 'var(--wp--preset--font-family--system-sans)',
-		},
-		elements: {
-			heading: {
-				typography: {
-					fontFamily: 'var(--wp--preset--font-family--system-sans)',
-				},
-			},
-		},
 	},
 };
 
-// Suggested variations. Each font pairing carries its own font families, as
-// theme variations do, so that its sample can show its fonts.
-const AGENT_PALETTES = [
+// Suggested palettes.
+const AGENT_PALETTES: StyleVariation[] = [
 	[ 'Ocean', [ '#f4f8fb', '#0b2638', '#1f7a8c', '#bfdbe7', '#e07a5f' ] ],
 	[ 'Terracotta', [ '#fbf4ee', '#2b1d16', '#c8553d', '#f2d0a4', '#588b8b' ] ],
 	[ 'Forest', [ '#f3f5ef', '#1c2b1f', '#3a6b35', '#cbd5c0', '#e3b23c' ] ],
@@ -96,29 +64,6 @@ const AGENT_PALETTES = [
 		},
 	},
 } ) );
-
-const pairing = ( title: string, heading: string, body: string ) => ( {
-	title,
-	settings: { typography: { fontFamilies: { theme: FONTS } } },
-	styles: {
-		typography: {
-			fontFamily: `var(--wp--preset--font-family--${ body })`,
-		},
-		elements: {
-			heading: {
-				typography: {
-					fontFamily: `var(--wp--preset--font-family--${ heading })`,
-				},
-			},
-		},
-	},
-} );
-
-const AGENT_PAIRINGS = [
-	pairing( 'Georgia and System Sans', 'georgia', 'system-sans' ),
-	pairing( 'Courier New and Georgia', 'courier', 'georgia' ),
-	pairing( 'Trebuchet MS and Palatino', 'trebuchet', 'palatino' ),
-];
 
 // The site's own saved styles: an unrelated setting the picks must keep.
 const UNCUSTOMIZED: GlobalStylesConfig = {
@@ -148,9 +93,6 @@ function Readout( { value }: { value: GlobalStylesConfig } ) {
 	const colors = (
 		( value.settings?.color?.palette as any )?.theme ?? []
 	).map( ( item: any ) => `${ item.slug }: ${ item.color }` );
-	const body = ( value.styles?.typography as any )?.fontFamily;
-	const heading = ( value.styles?.elements?.heading?.typography as any )
-		?.fontFamily;
 	return (
 		<div style={ { marginTop: 24, fontSize: 12 } }>
 			<strong>
@@ -161,8 +103,6 @@ function Readout( { value }: { value: GlobalStylesConfig } ) {
 					palette:{ ' ' }
 					{ colors.length ? colors.join( ', ' ) : '(theme default)' }
 				</li>
-				<li>body font: { body ?? '(theme default)' }</li>
-				<li>heading font: { heading ?? '(theme default)' }</li>
 				<li>
 					blockGap (must survive every pick):{ ' ' }
 					{ ( value.styles?.spacing as any )?.blockGap ?? 'LOST' }
@@ -177,29 +117,22 @@ function Readout( { value }: { value: GlobalStylesConfig } ) {
 }
 
 function Demo( {
-	Picker,
 	initialValue,
-	variations,
 	showTitles,
-	title,
 }: {
-	// Both pickers take the same props.
-	Picker: React.ComponentType< ColorVariationsProps >;
 	initialValue: GlobalStylesConfig;
-	variations: StyleVariation[];
 	showTitles: boolean;
-	title: string;
 } ) {
 	const [ value, setValue ] = useState( initialValue );
 	return (
 		<div style={ { maxWidth: 320 } }>
-			<Picker
+			<ColorVariations
 				value={ value }
 				baseValue={ BASE }
 				onChange={ setValue }
-				variations={ variations }
+				variations={ AGENT_PALETTES }
 				showTitles={ showTitles }
-				title={ title }
+				title="Suggested palettes"
 			/>
 			<Readout value={ value } />
 		</div>
@@ -207,35 +140,11 @@ function Demo( {
 }
 
 export const AgentColors = ( { showTitles }: { showTitles: boolean } ) => (
-	<Demo
-		Picker={ ColorVariations }
-		initialValue={ UNCUSTOMIZED }
-		variations={ AGENT_PALETTES }
-		showTitles={ showTitles }
-		title="Suggested palettes"
-	/>
-);
-
-export const AgentFonts = ( { showTitles }: { showTitles: boolean } ) => (
-	<Demo
-		Picker={ TypographyVariations }
-		initialValue={ UNCUSTOMIZED }
-		variations={ AGENT_PAIRINGS }
-		showTitles={ showTitles }
-		title="Suggested fonts"
-	/>
+	<Demo initialValue={ UNCUSTOMIZED } showTitles={ showTitles } />
 );
 
 export const CustomizedSiteColors = ( {
 	showTitles,
 }: {
 	showTitles: boolean;
-} ) => (
-	<Demo
-		Picker={ ColorVariations }
-		initialValue={ CUSTOMIZED }
-		variations={ AGENT_PALETTES }
-		showTitles={ showTitles }
-		title="Suggested palettes"
-	/>
-);
+} ) => <Demo initialValue={ CUSTOMIZED } showTitles={ showTitles } />;
