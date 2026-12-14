@@ -1,3 +1,5 @@
+const fs = require( 'fs' );
+const path = require( 'path' );
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Font Library', () => {
@@ -359,6 +361,157 @@ test.describe( 'Font Library', () => {
 			await expect(
 				page.getByRole( 'heading', { name: 'Cardo' } )
 			).toBeVisible();
+		} );
+	} );
+
+	test.describe( 'When a font is deleted while another theme is active', () => {
+		const FONT_SLUG = 'e2e-deleted-font';
+		const FONT_NAME = 'E2E Deleted Font';
+
+		async function deleteTestFontFamilies( requestUtils ) {
+			const fontFamilies = await requestUtils.rest( {
+				path: '/wp/v2/font-families',
+				params: { per_page: 100 },
+			} );
+			for ( const fontFamily of fontFamilies ) {
+				if ( fontFamily.font_family_settings.slug === FONT_SLUG ) {
+					await requestUtils.rest( {
+						method: 'DELETE',
+						path: `/wp/v2/font-families/${ fontFamily.id }`,
+						params: { force: true },
+					} );
+				}
+			}
+		}
+
+		test.beforeAll( async ( { requestUtils } ) => {
+			await deleteTestFontFamilies( requestUtils );
+			await requestUtils.activateTheme( 'twentytwentyfour' );
+			await requestUtils.resetThemeGlobalStyles();
+		} );
+
+		test.afterAll( async ( { requestUtils } ) => {
+			await deleteTestFontFamilies( requestUtils );
+			await requestUtils.activateTheme( 'twentytwentyfour' );
+			await requestUtils.resetThemeGlobalStyles();
+			await requestUtils.activateTheme( 'twentytwentyone' );
+		} );
+
+		test( 'removes the font from the styles of the theme that used it', async ( {
+			admin,
+			page,
+			requestUtils,
+		} ) => {
+			// Install a font, as the Font Library does.
+			const fontFamily = await requestUtils.rest( {
+				method: 'POST',
+				path: '/wp/v2/font-families',
+				params: {
+					font_family_settings: JSON.stringify( {
+						name: FONT_NAME,
+						slug: FONT_SLUG,
+						fontFamily: `"${ FONT_NAME }", serif`,
+					} ),
+				},
+			} );
+			const fontFace = await requestUtils.rest( {
+				method: 'POST',
+				path: `/wp/v2/font-families/${ fontFamily.id }/font-faces`,
+				multipart: {
+					font_face_settings: JSON.stringify( {
+						fontFamily: `"${ FONT_NAME }"`,
+						fontWeight: '400',
+						fontStyle: 'normal',
+						src: 'files0',
+					} ),
+					files0: {
+						name: `${ FONT_SLUG }.woff2`,
+						mimeType: 'font/woff2',
+						buffer: fs.readFileSync(
+							path.join(
+								__dirname,
+								'../../assets/Exo2-SemiBoldItalic.woff2'
+							)
+						),
+					},
+				},
+			} );
+
+			// Use it in Twenty Twenty-Four's styles.
+			const globalStylesId =
+				await requestUtils.getCurrentThemeGlobalStylesPostId();
+			await requestUtils.rest( {
+				method: 'POST',
+				path: `/wp/v2/global-styles/${ globalStylesId }`,
+				data: {
+					settings: {
+						typography: {
+							fontFamilies: {
+								custom: [
+									{
+										name: FONT_NAME,
+										slug: FONT_SLUG,
+										fontFamily: `"${ FONT_NAME }", serif`,
+										fontFace: [
+											{
+												fontFamily: `"${ FONT_NAME }"`,
+												fontWeight: '400',
+												fontStyle: 'normal',
+												src: fontFace.font_face_settings
+													.src,
+											},
+										],
+									},
+								],
+							},
+						},
+					},
+					styles: {
+						typography: {
+							fontFamily: `var(--wp--preset--font-family--${ FONT_SLUG })`,
+						},
+					},
+				},
+			} );
+
+			// Delete the font while another theme is active.
+			await requestUtils.activateTheme( 'twentytwentyfive' );
+			await requestUtils.rest( {
+				method: 'DELETE',
+				path: `/wp/v2/font-families/${ fontFamily.id }`,
+				params: { force: true },
+			} );
+
+			// Twenty Twenty-Four no longer lists or uses the deleted font.
+			await requestUtils.activateTheme( 'twentytwentyfour' );
+			const globalStyles = await requestUtils.rest( {
+				path: `/wp/v2/global-styles/${ globalStylesId }`,
+				params: { context: 'edit' },
+			} );
+			expect(
+				globalStyles.settings.typography.fontFamilies.custom
+			).toEqual( [] );
+			expect( globalStyles.styles.typography ).toBeUndefined();
+
+			await admin.visitSiteEditor( { canvas: 'edit' } );
+			await page
+				.getByRole( 'region', { name: 'Editor top bar' } )
+				.getByRole( 'button', { name: 'Styles' } )
+				.click();
+			const stylesSidebar = page.getByRole( 'region', {
+				name: 'Editor settings',
+			} );
+			await stylesSidebar
+				.getByRole( 'button', { name: 'Typography' } )
+				.click();
+			await expect(
+				stylesSidebar.getByRole( 'button', { name: /Inter/ } )
+			).toBeVisible();
+			await expect(
+				stylesSidebar.getByRole( 'button', {
+					name: /E2E Deleted Font/,
+				} )
+			).toBeHidden();
 		} );
 	} );
 } );
