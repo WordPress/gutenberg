@@ -24,6 +24,8 @@ import {
 import {
 	generatePhpFromTemplate,
 	getPhpReplacements,
+	getSinceTag,
+	getSinceVersion,
 	renderTemplateToString,
 } from './php-generator.mjs';
 import { boolConfigVal, getPackageInfoFromFile } from './package-utils.mjs';
@@ -1104,8 +1106,13 @@ async function generateRoutesRegistry( routes, replacements ) {
  *
  * @param {Array}                  routes       Array of route objects.
  * @param {Record<string, string>} replacements PHP template replacements.
+ * @param {Map<string, string>}    pageSince    The version each page first shipped in, by page id.
  */
-async function generateRoutesPhp( routes, replacements ) {
+async function generateRoutesPhp(
+	routes,
+	replacements,
+	pageSince = new Map()
+) {
 	if ( routes.length === 0 ) {
 		// No routes to register, skip generating routes.php
 		return;
@@ -1121,6 +1128,7 @@ async function generateRoutesPhp( routes, replacements ) {
 			...replacements,
 			'{{PAGE_SLUG}}': pageSlug,
 			'{{PAGE_SLUG_UNDERSCORE}}': pageSlugUnderscore,
+			'{{SINCE_TAG}}': getSinceTag( pageSince.get( pageSlug ) ),
 		};
 		return renderTemplateToString(
 			'routes-page-functions.php.template',
@@ -1187,6 +1195,7 @@ async function generatePagesPhp( pageData, replacements ) {
 			'{{INIT_MODULES_PHP_ARRAY}}': initModulesPhp,
 			'{{INIT_MODULES_JSON}}': JSON.stringify( page.initModules ),
 			'{{CAPABILITY}}': page.capability || DEFAULT_PAGE_CAPABILITY,
+			'{{SINCE_TAG}}': getSinceTag( page.since ),
 		};
 
 		// Generate both page.php and page-wp-admin.php
@@ -2455,6 +2464,10 @@ async function buildAll( baseUrlExpression, { noScriptDebug = false } = {} ) {
 		} )
 	);
 
+	const isCoreBuild =
+		boolConfigVal( process.env.IS_WORDPRESS_CORE ) ??
+		boolConfigVal( process.env.npm_package_config_IS_WORDPRESS_CORE );
+
 	// Normalize PAGES config to support both string and object formats
 	const normalizedPages = PAGES.map( ( page ) => {
 		if ( typeof page === 'string' ) {
@@ -2463,6 +2476,7 @@ async function buildAll( baseUrlExpression, { noScriptDebug = false } = {} ) {
 				init: [],
 				title: undefined,
 				capability: DEFAULT_PAGE_CAPABILITY,
+				since: undefined,
 			};
 		}
 		return {
@@ -2471,13 +2485,11 @@ async function buildAll( baseUrlExpression, { noScriptDebug = false } = {} ) {
 			title: page.title || undefined,
 			experimental: page.experimental || false,
 			capability: page.capability || DEFAULT_PAGE_CAPABILITY,
+			since: getSinceVersion( page.since, isCoreBuild ),
 		};
 	} );
 
 	// When building for WordPress Core, exclude experimental pages.
-	const isCoreBuild =
-		boolConfigVal( process.env.IS_WORDPRESS_CORE ) ??
-		boolConfigVal( process.env.npm_package_config_IS_WORDPRESS_CORE );
 	const activePages = isCoreBuild
 		? normalizedPages.filter( ( page ) => ! page.experimental )
 		: normalizedPages;
@@ -2539,6 +2551,7 @@ async function buildAll( baseUrlExpression, { noScriptDebug = false } = {} ) {
 			initModules: page.init,
 			title: page.title,
 			capability: page.capability,
+			since: page.since,
 		};
 	} );
 
@@ -2557,7 +2570,11 @@ async function buildAll( baseUrlExpression, { noScriptDebug = false } = {} ) {
 		generateStyleRegistrationPhp( styles, phpReplacements ),
 		generateConstantsPhp( phpReplacements ),
 		generateRoutesRegistry( activeRoutes, phpReplacements ),
-		generateRoutesPhp( activeRoutes, phpReplacements ),
+		generateRoutesPhp(
+			activeRoutes,
+			phpReplacements,
+			new Map( pageData.map( ( page ) => [ page.slug, page.since ] ) )
+		),
 		generateWidgetRegistry( widgets, phpReplacements ),
 		generateWidgetsPhp( widgets, phpReplacements ),
 		generatePagesPhp( pageData, phpReplacements ),
