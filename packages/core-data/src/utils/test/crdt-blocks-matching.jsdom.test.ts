@@ -12,6 +12,7 @@ vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => ( {
 				dropCap: { type: 'boolean' },
 			},
 		},
+		{ name: 'core/group', attributes: {} },
 	] ) as unknown as typeof import( '@wordpress/blocks' ).getBlockTypes,
 } ) );
 
@@ -35,6 +36,16 @@ function withNewClientIds( blocks: Block[], prefix: string ): Block[] {
 	return blocks.map( ( block, index ) => ( {
 		...block,
 		clientId: `${ prefix }-${ index }`,
+	} ) );
+}
+
+// The parser also sets `originalContent` on every block, at any depth. A
+// block added in the editor has none.
+function withOriginalContent( blocks: Block[] ): Block[] {
+	return blocks.map( ( block ) => ( {
+		...block,
+		originalContent: `<p>${ block.attributes.content ?? '' }</p>`,
+		innerBlocks: withOriginalContent( block.innerBlocks ),
 	} ) );
 }
 
@@ -152,6 +163,34 @@ describe( 'mergeCrdtBlocks block matching', () => {
 		expect( countDeletedTextItems( yblocks ) ).toBe( 0 );
 	} );
 
+	it( 'treats the block with the cursor as the moved block when two neighbours swap', () => {
+		const [ , , c, d ] = getYTexts( yblocks );
+
+		// Moving c down one step and moving d up one step give the same list.
+		mergeCrdtBlocks( yblocks, moveBlock( blocks, 2, 3 ), {
+			clientId: 'c',
+			attributeKey: 'content',
+			offset: 0,
+		} );
+
+		let after = getYTexts( yblocks );
+		expect( after[ 2 ] ).toBe( d );
+		expect( after[ 3 ] ).not.toBe( c );
+
+		mergeCrdtBlocks( yblocks, blocks, {
+			clientId: 'd',
+			attributeKey: 'content',
+			offset: 0,
+		} );
+
+		after = getYTexts( yblocks );
+		expect( getTexts( yblocks ) ).toEqual(
+			blocks.map( ( block ) => block.attributes.content )
+		);
+		expect( after[ 2 ] ).not.toBe( d );
+		expect( countDeletedTextItems( yblocks ) ).toBe( 0 );
+	} );
+
 	it( 'leaves the blocks below an added block untouched when a block near the end also changed', () => {
 		const before = getYTexts( yblocks );
 		const changedBlocks = insertBlock(
@@ -199,6 +238,153 @@ describe( 'mergeCrdtBlocks block matching', () => {
 		expect( after[ 3 ] ).toBe( e );
 		expect( after[ 5 ] ).toBe( f );
 		expect( countDeletedTextItems( yblocks ) ).toBe( 0 );
+	} );
+
+	it( 'recognizes blocks whose stored originalContent is out of date when a session with new clientIds moves a block', () => {
+		// An earlier session loaded the post and typed in b, c, d and e.
+		mergeCrdtBlocks( yblocks, withOriginalContent( blocks ), null );
+		const editedBlocks = withOriginalContent( blocks ).map(
+			( block, index ) => {
+				if ( index === 0 || index === 5 ) {
+					return block;
+				}
+
+				return {
+					...block,
+					attributes: {
+						content: block.attributes.content + ' More.',
+					},
+				};
+			}
+		);
+		mergeCrdtBlocks( yblocks, editedBlocks, null );
+
+		const [ , b, c, d, e, f ] = getYTexts( yblocks );
+		const movedBlocks = moveBlock(
+			withOriginalContent( withNewClientIds( editedBlocks, 'reloaded' ) ),
+			0,
+			4
+		);
+
+		mergeCrdtBlocks( yblocks, movedBlocks, null );
+
+		const after = getYTexts( yblocks );
+		expect( getTexts( yblocks ) ).toEqual(
+			movedBlocks.map( ( block ) => block.attributes.content )
+		);
+		expect( after[ 0 ] ).toBe( b );
+		expect( after[ 1 ] ).toBe( c );
+		expect( after[ 2 ] ).toBe( d );
+		expect( after[ 3 ] ).toBe( e );
+		expect( after[ 5 ] ).toBe( f );
+		expect( countDeletedTextItems( yblocks ) ).toBe( 0 );
+	} );
+
+	it( 'keeps every block in place when a session with new clientIds types in one of two empty paragraphs', () => {
+		// An earlier session loaded a title and an empty paragraph, then added
+		// three paragraphs and another empty one in the editor.
+		const writtenBlocks = [
+			...withOriginalContent( [
+				createParagraph( 'title', 'Title' ),
+				createParagraph( 'empty-1', '' ),
+			] ),
+			createParagraph( 'new-1', 'New one.' ),
+			createParagraph( 'new-2', 'New two.' ),
+			createParagraph( 'new-3', 'New three.' ),
+			createParagraph( 'empty-2', '' ),
+		];
+		const otherDoc = new Y.Doc();
+		const otherYBlocks = otherDoc.getArray< YBlock >( 'blocks' );
+		mergeCrdtBlocks( otherYBlocks, writtenBlocks, null );
+		const before = otherYBlocks.toArray();
+
+		const typedBlocks = withOriginalContent(
+			withNewClientIds( writtenBlocks, 'reloaded' )
+		);
+		typedBlocks[ 1 ] = {
+			...typedBlocks[ 1 ],
+			attributes: { content: 'x' },
+		};
+		mergeCrdtBlocks( otherYBlocks, typedBlocks, null );
+
+		expect( getTexts( otherYBlocks ) ).toEqual(
+			typedBlocks.map( ( block ) => block.attributes.content )
+		);
+		expect( otherYBlocks.toArray() ).toEqual( before );
+		otherYBlocks.toArray().forEach( ( yblock, index ) => {
+			expect( yblock ).toBe( before[ index ] );
+		} );
+
+		otherDoc.destroy();
+	} );
+
+	it( 'recognizes a block with inner blocks when a session with new clientIds adds a block next to it', () => {
+		// Groups written in the editor, so no stored block has
+		// `originalContent`.
+		const groups: Block[] = [ 'first', 'second', 'third' ].map(
+			( name ) => ( {
+				clientId: name,
+				name: 'core/group',
+				isValid: true,
+				attributes: {},
+				innerBlocks: [
+					createParagraph( `${ name }-1`, `The ${ name } group.` ),
+					createParagraph( `${ name }-2`, `More in the ${ name }.` ),
+				],
+			} )
+		);
+		const otherDoc = new Y.Doc();
+		const otherYBlocks = otherDoc.getArray< YBlock >( 'blocks' );
+		mergeCrdtBlocks( otherYBlocks, groups, null );
+		const getInnerYTexts = () =>
+			otherYBlocks
+				.toArray()
+				.filter( ( yblock ) => yblock.get( 'name' ) === 'core/group' )
+				.flatMap( ( yblock ) => {
+					const innerBlocks = yblock.get( 'innerBlocks' );
+
+					if ( ! innerBlocks ) {
+						throw new Error( 'Expected the group to hold blocks.' );
+					}
+
+					return getYTexts( innerBlocks );
+				} );
+		const before = getInnerYTexts();
+
+		const loadedGroups = withOriginalContent(
+			withNewClientIds( groups, 'reloaded' ).map( ( group ) => ( {
+				...group,
+				innerBlocks: withNewClientIds(
+					group.innerBlocks,
+					`${ group.clientId }-inner`
+				),
+			} ) )
+		);
+		mergeCrdtBlocks(
+			otherYBlocks,
+			insertBlock(
+				loadedGroups,
+				1,
+				createParagraph( 'new', 'Avocados are green.' )
+			),
+			null
+		);
+
+		const after = getInnerYTexts();
+		expect( after ).toHaveLength( before.length );
+		after.forEach( ( ytext, index ) => {
+			expect( ytext ).toBe( before[ index ] );
+		} );
+		expect( after.map( String ) ).toEqual( [
+			'The first group.',
+			'More in the first.',
+			'The second group.',
+			'More in the second.',
+			'The third group.',
+			'More in the third.',
+		] );
+
+		otherDoc.destroy();
 	} );
 
 	it( 'recognizes blocks by their text when a session with new clientIds adds a block and every block differs in another attribute', () => {
