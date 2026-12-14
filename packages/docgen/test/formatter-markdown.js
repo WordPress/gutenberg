@@ -308,6 +308,15 @@ describe( 'Markdown output', () => {
 		expect( generate( { toSection: 'API' } ) ).toBe( first );
 	} );
 
+	it( 'autolinks only the unescaped URL outside the token', () => {
+		const urls = 'https\\://example.org and https://example.org';
+		writeFileSync( doc, `${ urls }\n\n${ apiSection }\n` );
+
+		expect( generate( toToken ) ).toContain(
+			'https\\://example.org and <https://example.org>'
+		);
+	} );
+
 	it( 'preserves GitHub alerts after a BOM', () => {
 		const alert = '> [!NOTE]\n> Keep **this** alert.';
 		writeFileSync( doc, `\uFEFF${ alert }\n\n${ apiSection }\n` );
