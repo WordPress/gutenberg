@@ -2,32 +2,23 @@ import { __ } from '@wordpress/i18n';
 import { ToolbarButton, ToolbarGroup } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { seen, unseen } from '@wordpress/icons';
-import { hasBlockSupport } from '@wordpress/blocks';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { useSettings } from '../use-settings';
-import type { TreeBlock } from '../../store/types';
 import type { BlockVisibilityClientIdsProps } from './types';
 
 export default function BlockVisibilityViewportToolbar( {
 	clientIds,
 }: BlockVisibilityClientIdsProps ) {
 	const [ blockVisibility ] = useSettings( 'blockVisibility.allowEditing' );
-	const { canToggleBlockVisibility, areBlocksHiddenAnywhere } = useSelect(
+	const { canEditVisibility, areBlocksHiddenAnywhere } = useSelect(
 		( select ) => {
-			const { getBlocksByClientId, getBlockName, isBlockHiddenAnywhere } =
-				unlock( select( blockEditorStore ) );
-			const _blocks = getBlocksByClientId( clientIds );
+			const { canEditBlocksVisibility, isBlockHiddenAnywhere } = unlock(
+				select( blockEditorStore )
+			);
 			return {
-				canToggleBlockVisibility: _blocks.every(
-					( { clientId }: TreeBlock ) =>
-						hasBlockSupport(
-							getBlockName( clientId ),
-							'visibility',
-							true
-						)
-				),
+				canEditVisibility: canEditBlocksVisibility( clientIds ),
 				areBlocksHiddenAnywhere: clientIds?.every( ( clientId ) =>
 					isBlockHiddenAnywhere( clientId )
 				),
@@ -60,7 +51,7 @@ export default function BlockVisibilityViewportToolbar( {
 	return (
 		<ToolbarGroup className="block-editor-block-visibility-toolbar">
 			<ToolbarButton
-				disabled={ ! canToggleBlockVisibility }
+				disabled={ ! canEditVisibility }
 				icon={ areBlocksHiddenAnywhere ? unseen : seen }
 				label={
 					areBlocksHiddenAnywhere ? __( 'Hidden' ) : __( 'Visible' )

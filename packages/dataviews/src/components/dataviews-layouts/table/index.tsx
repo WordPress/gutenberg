@@ -18,6 +18,7 @@ import { isAppleOS } from '@wordpress/keycodes';
 import { inertValue } from '@wordpress/react-inert-value';
 import DataViewsContext from '../../dataviews-context';
 import DataViewsSelectionCheckbox from '../../dataviews-selection-checkbox';
+import { TruncateValuesContext } from '../../dataviews-truncated-value';
 import ItemActions from '../../dataviews-item-actions';
 import { MEDIA_ASPECT_RATIOS, sortValues } from '../../../constants';
 import {
@@ -89,7 +90,6 @@ interface TableRowProps< Item > {
 			item: Item;
 		} & ComponentProps< 'a' >
 	) => ReactElement;
-	isActionsColumnSticky?: boolean;
 	posinset?: number;
 }
 
@@ -112,7 +112,9 @@ function TableColumnField< Item >( {
 
 	return (
 		<div className={ className }>
-			<field.render item={ item } field={ field } />
+			<TruncateValuesContext.Provider value>
+				<field.render item={ item } field={ field } />
+			</TruncateValuesContext.Provider>
 		</div>
 	);
 }
@@ -137,7 +139,6 @@ function TableRow< Item >( {
 	onChangeSelection,
 	onMouseDown,
 	onClickCapture,
-	isActionsColumnSticky,
 	posinset,
 }: TableRowProps< Item > ) {
 	const { paginationInfo } = useContext( DataViewsContext );
@@ -206,6 +207,14 @@ function TableRow< Item >( {
 						titleField={ showTitle ? titleField : undefined }
 						mediaField={ showMedia ? mediaField : undefined }
 						mediaAspectRatio={ mediaAspectRatio }
+						mediaLabel={
+							showMedia && mediaField
+								? titleField?.getValueFormatted( {
+										item,
+										field: titleField,
+									} )
+								: undefined
+						}
 						descriptionField={
 							showDescription ? descriptionField : undefined
 						}
@@ -248,11 +257,7 @@ function TableRow< Item >( {
 				// intercepting click events from ItemActions.
 
 				<td
-					className={ clsx( 'dataviews-view-table__actions-column', {
-						'dataviews-view-table__actions-column--sticky': true,
-						'dataviews-view-table__actions-column--stuck':
-							isActionsColumnSticky,
-					} ) }
+					className="dataviews-view-table__actions-column"
 					onClick={ ( e ) => e.stopPropagation() }
 				>
 					<ItemActions item={ item } actions={ actions } />
@@ -354,9 +359,12 @@ function ViewTable< Item >( {
 		isShown: showBulkActions,
 	} );
 
-	const { isHorizontalScrollEnd, isVerticallyScrolled } = useScrollState( {
+	const {
+		hasVerticalScrollStart,
+		hasHorizontalScrollStart,
+		hasHorizontalScrollEnd,
+	} = useScrollState( {
 		scrollContainerRef: containerRef,
-		enabledHorizontal: !! actions?.length,
 	} );
 
 	const disableHeaderControls = showBulkActions;
@@ -495,6 +503,9 @@ function ViewTable< Item >( {
 							view.layout.density
 						),
 					'has-bulk-actions': hasBulkActions,
+					'has-actions': !! actions?.length,
+					'has-columns-before': hasHorizontalScrollStart,
+					'has-columns-after': hasHorizontalScrollEnd,
 					'is-refreshing': ! isInfiniteScroll && isDelayedLoading,
 					'has-media-aspect-ratio': !! mediaAspectRatio,
 				} ) }
@@ -505,6 +516,8 @@ function ViewTable< Item >( {
 				inert={ inertValue( ! isInfiniteScroll && isLoading ) }
 			>
 				<colgroup>
+					{ /* The column of the fade cell at the start of each row. */ }
+					<col className="dataviews-view-table__col-scroll-fade" />
 					{ hasBulkActions && (
 						<col className="dataviews-view-table__col-checkbox" />
 					) }
@@ -541,7 +554,7 @@ function ViewTable< Item >( {
 					ref={ tableHeaderRefs }
 					className={ clsx( {
 						'dataviews-view-table__thead--stuck':
-							isVerticallyScrolled,
+							hasVerticalScrollStart,
 					} ) }
 					onContextMenu={ handleHeaderContextMenu }
 				>
@@ -661,16 +674,7 @@ function ViewTable< Item >( {
 							);
 						} ) }
 						{ !! actions?.length && (
-							<th
-								className={ clsx(
-									'dataviews-view-table__actions-column',
-									{
-										'dataviews-view-table__actions-column--sticky': true,
-										'dataviews-view-table__actions-column--stuck':
-											! isHorizontalScrollEnd,
-									}
-								) }
-							>
+							<th className="dataviews-view-table__actions-column">
 								<span className="dataviews-view-table-header">
 									{ __( 'Actions' ) }
 								</span>
@@ -734,9 +738,6 @@ function ViewTable< Item >( {
 											onClickItem={ onClickItem }
 											renderItemLink={ renderItemLink }
 											isItemClickable={ isItemClickable }
-											isActionsColumnSticky={
-												! isHorizontalScrollEnd
-											}
 										/>
 									);
 								} ) }
@@ -775,9 +776,6 @@ function ViewTable< Item >( {
 										onClickItem={ onClickItem }
 										renderItemLink={ renderItemLink }
 										isItemClickable={ isItemClickable }
-										isActionsColumnSticky={
-											! isHorizontalScrollEnd
-										}
 										posinset={
 											isInfiniteScroll
 												? index + 1

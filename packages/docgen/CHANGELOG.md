@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Render list items in a Parameters, Returns or Properties description as a list nested under the tag's item ([#88419](https://github.com/WordPress/gutenberg/pull/88419)).
+
+## 4.2.0 (2026-12-02)
+
+### Internal
+
+-   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
+
 ## 4.1.0 (2026-11-18)
 
 ### Internal

@@ -12,6 +12,7 @@ import { createHigherOrderComponent } from '@wordpress/compose';
 const EMPTY_OBJECT: FitTextBlockState = {};
 const MIN_FONT_SIZE_FOR_WARNING = 12;
 import { optimizeFitText } from '../utils/fit-text-utils';
+import { cleanEmptyObject } from './utils';
 import { store as blockEditorStore } from '../store';
 import { useBlockElement } from '../components/block-list/use-block-props/use-block-refs';
 import InspectorControls from '../components/inspector-controls';
@@ -291,13 +292,13 @@ export function FitTextControl( {
 							updates.fontSize = undefined;
 						}
 						if ( style?.typography?.fontSize ) {
-							updates.style = {
+							updates.style = cleanEmptyObject( {
 								...style,
 								typography: {
 									...style?.typography,
 									fontSize: undefined,
 								},
-							};
+							} );
 						}
 					}
 

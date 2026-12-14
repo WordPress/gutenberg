@@ -73,7 +73,11 @@ describe( 'useEventHandlers', () => {
 		],
 		[ 'unmount during the drag', ( { unmount }: Drag ) => unmount() ],
 	] )( 'lifts the block for the drag and puts it back on %s', ( _, end ) => {
-		const { unmount } = render( <Block /> );
+		const { unmount } = render(
+			<div style={ { backgroundColor: 'rgb(255, 244, 184)' } }>
+				<Block />
+			</div>
+		);
 		const node = screen.getByTestId( 'block' );
 		node.focus();
 		node.dispatchEvent( dragEvent( 'dragstart' ) );
@@ -93,7 +97,11 @@ describe( 'useEventHandlers', () => {
 			'style',
 			expect.stringContaining( 'transform: scale(1)' )
 		);
-		expect( node ).not.toHaveAttribute( 'id', `block-${ CLIENT_ID }` );
+		expect( node ).toHaveAttribute(
+			'style',
+			expect.stringContaining( 'background-color: rgb(255, 244, 184)' )
+		);
+		expect( node ).not.toHaveAttribute( 'id' );
 		// The id moved to a hidden placeholder clone of the block.
 		expect( screen.getAllByTestId( 'block' ) ).toHaveLength( 2 );
 		expect( select( blockEditorStore ).isDraggingBlocks() ).toBe( true );

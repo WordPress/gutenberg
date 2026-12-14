@@ -5,6 +5,7 @@ export {
 } from './inherited-value-context';
 export {
 	ToolsPanelPopoverPropsContext,
+	useToolsPanelDropdownMenuProps,
 	useToolsPanelItemPopoverProps,
 } from './utils';
 export {
@@ -31,5 +32,9 @@ export {
 	default as BackgroundPanel,
 	useHasBackgroundPanel,
 } from './background-panel';
+export {
+	default as TransformPanel,
+	useHasTransformPanel,
+} from './transform-panel';
 export { default as StateControl } from './state-control';
 export { default as StateControlBadges } from './state-control-badges';
