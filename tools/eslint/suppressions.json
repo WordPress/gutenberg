@@ -1495,7 +1495,7 @@
 	},
 	"packages/dataviews/src/hooks/use-data.ts": {
 		"react-hooks/refs": {
-			"count": 8
+			"count": 7
 		}
 	},
 	"packages/dataviews/src/hooks/use-infinite-scroll.ts": {

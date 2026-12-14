@@ -45,6 +45,32 @@ interface UseDataResult< Item > {
  * @return Object containing data, paginationInfo, hasInitiallyLoaded,
  *         and optional setVisibleEntries callback
  */
+/**
+ * Returns the record with its position attached.
+ *
+ * The same record at the same position always yields the same object, so the
+ * identity of an item only changes when the item itself does. Layouts rely on
+ * that to skip re-rendering the items that did not change.
+ *
+ * @param cache    Positioned records, keyed by the record they were made from.
+ * @param record   The record.
+ * @param position The position of the record in the full dataset.
+ * @return The record with its position.
+ */
+function withPosition< Item >(
+	cache: WeakMap< object, { position: number | undefined } >,
+	record: Item,
+	position: number | undefined
+): Item & { position: number | undefined } {
+	const cached = cache.get( record as object );
+	if ( cached && cached.position === position ) {
+		return cached as Item & { position: number | undefined };
+	}
+	const positioned = { ...record, position };
+	cache.set( record as object, positioned );
+	return positioned;
+}
+
 export default function useData< Item >( {
 	view,
 	data: shownData,
@@ -75,6 +101,11 @@ export default function useData< Item >( {
 
 	// Infinite scroll state.
 	const [ visibleEntries, setVisibleEntries ] = useState< number[] >( [] );
+
+	// Positioned records, so an unchanged record keeps its identity.
+	const [ positionedRecords ] = useState(
+		() => new WeakMap< object, { position: number | undefined } >()
+	);
 
 	// Track the mapping of item IDs to their positions in the full dataset
 	const positionMapRef = useRef< Map< string, number > >( new Map() );
@@ -145,10 +176,7 @@ export default function useData< Item >( {
 			const records = shownData.map( ( record, index ) => {
 				const position = startPosition + index;
 				positionMapRef.current.set( getItemId( record ), position );
-				return {
-					...record,
-					position,
-				};
+				return withPosition( positionedRecords, record, position );
 			} );
 			allLoadedRecordsRef.current = records;
 			return records;
@@ -179,10 +207,7 @@ export default function useData< Item >( {
 				positionMapRef.current.set( itemId, position );
 			}
 
-			return {
-				...record,
-				position,
-			};
+			return withPosition( positionedRecords, record, position );
 		} );
 
 		if ( newRecords.length === 0 ) {
@@ -273,6 +298,7 @@ export default function useData< Item >( {
 		visibleEntries,
 		selection,
 		getItemId,
+		positionedRecords,
 	] );
 
 	// When infinite scroll is disabled, preserve previous data while loading
@@ -282,10 +308,9 @@ export default function useData< Item >( {
 				? previousDataRef.current
 				: shownData;
 		return {
-			data: dataToReturn.map( ( item ) => ( {
-				...item,
-				position: undefined,
-			} ) ) as ( Item & { position?: number } )[],
+			// Items are returned as they were provided, so they keep their
+			// identity across renders.
+			data: dataToReturn as ( Item & { position?: number } )[],
 			paginationInfo:
 				isLoading && previousDataRef.current?.length
 					? previousPaginationInfoRef.current
