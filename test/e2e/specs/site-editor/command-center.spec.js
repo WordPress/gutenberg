@@ -80,6 +80,23 @@ test.describe( 'Site editor command palette @site-editor-v1-only', () => {
 		await expect( page.getByLabel( 'Additional CSS' ) ).toBeVisible();
 	} );
 
+	test( 'Clears the search after running a command', async ( {
+		page,
+		pageUtils,
+	} ) => {
+		const input = page.getByRole( 'combobox', {
+			name: 'Search commands and settings',
+		} );
+
+		await pageUtils.pressKeys( 'primary+k' );
+		await input.fill( 'custom CSS' );
+		await page.getByRole( 'option', { name: 'Open custom CSS' } ).click();
+		await expect( input ).toBeHidden();
+
+		await pageUtils.pressKeys( 'primary+k' );
+		await expect( input ).toHaveValue( '' );
+	} );
+
 	test( 'Suggestions section shows contextual commands on open', async ( {
 		page,
 		pageUtils,
