@@ -10,6 +10,7 @@ import Variation from './variation';
 interface ColorVariationsProps {
 	title?: string;
 	gap?: number;
+	disabled?: boolean;
 }
 
 const propertiesToFilter = [ 'color' ];
@@ -17,6 +18,7 @@ const propertiesToFilter = [ 'color' ];
 export default function ColorVariations( {
 	title,
 	gap = 2,
+	disabled = false,
 }: ColorVariationsProps ) {
 	const colorVariations =
 		useCurrentMergeThemeStyleVariationsWithUserConfig( propertiesToFilter );
@@ -37,6 +39,7 @@ export default function ColorVariations( {
 						isPill
 						properties={ propertiesToFilter }
 						showTooltip
+						disabled={ disabled }
 					>
 						{ () => <StylesPreviewColors /> }
 					</Variation>
