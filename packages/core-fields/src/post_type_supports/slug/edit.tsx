@@ -54,6 +54,8 @@ const SlugEdit = ( {
 		isEditable && slug
 			? `${ permalinkPrefix }${ slug }${ permalinkSuffix }`
 			: safeDecodeURIComponent( data.link || '' );
+	// The pretty permalink 404s for drafts, so link to the post URL.
+	const permalinkHref = data.link || permalink;
 
 	const onChangeControl = useCallback(
 		( newValue?: string ) => {
@@ -142,7 +144,7 @@ const SlugEdit = ( {
 						<span>{ __( 'Permalink:' ) }</span>
 						<Link
 							className={ styles[ 'help-link' ] }
-							href={ permalink }
+							href={ permalinkHref }
 							openInNewTab
 						>
 							{ slug ? (

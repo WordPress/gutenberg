@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { spawnSync } from 'node:child_process';
+import type { SpawnSyncOptions } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -29,18 +30,18 @@ const NEEDS_SHELL = process.platform === 'win32';
 /**
  * Log a status message.
  *
- * @param {string} message
+ * @param message
  */
-function status( message ) {
+function status( message: string ) {
 	console.log( '\n' + chalk.bold.blue( message ) + '\n' );
 }
 
 /**
  * Log an error message and exit.
  *
- * @param {string} message
+ * @param message
  */
-function fail( message ) {
+function fail( message: string ) {
 	console.error( '\n' + chalk.bold.red( message ) + '\n' );
 	process.exit( 1 );
 }
@@ -48,11 +49,15 @@ function fail( message ) {
 /**
  * Execute a command and exit on failure.
  *
- * @param {string}   command Command to execute.
- * @param {string[]} args    Command arguments.
- * @param {Object}   options Spawn options.
+ * @param command Command to execute.
+ * @param args    Command arguments.
+ * @param options Spawn options.
  */
-function run( command, args, options = {} ) {
+function run(
+	command: string,
+	args: string[],
+	options: SpawnSyncOptions = {}
+) {
 	const result = spawnSync( command, args, {
 		stdio: 'inherit',
 		...options,
@@ -69,11 +74,11 @@ function run( command, args, options = {} ) {
  * Resolve a bin via module resolution rather than a `node_modules/.bin` path,
  * whose location depends on the install layout.
  *
- * @param {string} pkg     Package declaring the bin.
- * @param {string} binName Bin entry name.
- * @return {string} Absolute path to the bin script.
+ * @param pkg     Package declaring the bin.
+ * @param binName Bin entry name.
+ * @return Absolute path to the bin script.
  */
-function resolveBin( pkg, binName ) {
+function resolveBin( pkg: string, binName: string ) {
 	const packageJsonPath = require.resolve( `${ pkg }/package.json` );
 	const { bin } = require( packageJsonPath );
 	return path.resolve(
@@ -91,20 +96,20 @@ const WP_SCRIPTS = resolveBin( '@wordpress/scripts', 'wp-scripts' );
 /**
  * Execute `wp-create-block` and exit on failure.
  *
- * @param {string[]} args    Command arguments.
- * @param {Object}   options Spawn options.
+ * @param args    Command arguments.
+ * @param options Spawn options.
  */
-function wpCreateBlock( args, options = {} ) {
+function wpCreateBlock( args: string[], options: SpawnSyncOptions = {} ) {
 	run( process.execPath, [ WP_CREATE_BLOCK, ...args ], options );
 }
 
 /**
  * Execute a `wp-scripts` command inside a block directory.
  *
- * @param {string}    cwd  Block directory.
- * @param {...string} args Command arguments forwarded to `wp-scripts`.
+ * @param cwd  Block directory.
+ * @param args Command arguments forwarded to `wp-scripts`.
  */
-function wpScripts( cwd, ...args ) {
+function wpScripts( cwd: string, ...args: string[] ) {
 	run( process.execPath, [ WP_SCRIPTS, ...args ], { cwd } );
 }
 
@@ -114,9 +119,9 @@ function wpScripts( cwd, ...args ) {
  * export paths pointing to built files (build-module/), but we haven't run
  * a build. The custom resolver maps these to source files (src/) instead.
  *
- * @param {string} cwd Block directory.
+ * @param cwd Block directory.
  */
-function writeESLintConfig( cwd ) {
+function writeESLintConfig( cwd: string ) {
 	const resolverPath = path.join( ROOT, 'tools/eslint/import-resolver.cjs' );
 	fs.writeFileSync(
 		path.join( cwd, 'eslint.config.cjs' ),
@@ -141,14 +146,14 @@ module.exports = [
  * This is used to verify the expected number of files are generated without relying on exact file names, which may change over time. We just want to
  * ensure a reasonable number of files are generated in the expected structure.
  *
- * @param {string} dir      Directory to count files in.
- * @param {number} maxDepth Maximum directory depth to traverse (1 = only count files directly in `dir`).
+ * @param dir      Directory to count files in.
+ * @param maxDepth Maximum directory depth to traverse (1 = only count files directly in `dir`).
  *
- * @return {number} Number of files found within `maxDepth` levels of `dir`.
+ * @return Number of files found within `maxDepth` levels of `dir`.
  */
-function countFiles( dir, maxDepth ) {
+function countFiles( dir: string, maxDepth: number ) {
 	let count = 0;
-	const walk = ( current, depth ) => {
+	const walk = ( current: string, depth: number ) => {
 		for ( const entry of fs.readdirSync( current, {
 			withFileTypes: true,
 		} ) ) {
@@ -166,12 +171,17 @@ function countFiles( dir, maxDepth ) {
 /**
  * Assert that the number of files in a directory matches the expected count.
  *
- * @param {string} dir      Directory to count files in.
- * @param {string} label    Label for error messages.
- * @param {number} maxDepth Maximum directory depth to traverse (1 = only count files directly in `dir`).
- * @param {number} expected Expected number of files.
+ * @param dir      Directory to count files in.
+ * @param label    Label for error messages.
+ * @param maxDepth Maximum directory depth to traverse (1 = only count files directly in `dir`).
+ * @param expected Expected number of files.
  */
-function expectFileCount( dir, label, maxDepth, expected ) {
+function expectFileCount(
+	dir: string,
+	label: string,
+	maxDepth: number,
+	expected: number
+) {
 	const actual = countFiles( dir, maxDepth );
 	if ( actual !== expected ) {
 		fail(
@@ -183,10 +193,10 @@ function expectFileCount( dir, label, maxDepth, expected ) {
 /**
  * Assert that the given files exist in a directory.
  *
- * @param {string}   dir   Directory to look in.
- * @param {string[]} files File paths relative to `dir`.
+ * @param dir   Directory to look in.
+ * @param files File paths relative to `dir`.
  */
-function expectFiles( dir, files ) {
+function expectFiles( dir: string, files: string[] ) {
 	for ( const file of files ) {
 		if ( ! fs.existsSync( path.join( dir, file ) ) ) {
 			fail( `Expected ${ file } in ${ dir }.` );
