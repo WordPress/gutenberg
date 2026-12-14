@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `ColorVariations` accepts a `showTitles` prop to show each variation's title under its preview ([#88589](https://github.com/WordPress/gutenberg/pull/88589)).
+
 ## 2.4.0 (2026-12-16)
 
 ### Bug Fixes
