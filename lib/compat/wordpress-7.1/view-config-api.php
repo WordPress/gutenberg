@@ -51,7 +51,7 @@ function _gutenberg_get_default_posttype_form() {
 				'id'     => 'featured_media',
 				'layout' => array(
 					'type'          => 'regular',
-					'labelPosition' => 'none',
+					'labelPosition' => 'top',
 				),
 			),
 			array(
