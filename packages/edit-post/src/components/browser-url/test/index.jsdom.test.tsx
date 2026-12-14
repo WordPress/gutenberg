@@ -10,6 +10,21 @@ vi.mock( import( '../../../../../data/src/components/use-select' ), () => ( {
 	default: vi.fn(),
 } ) );
 
+const openRevisionMock = vi.hoisted( () => vi.fn() );
+
+vi.mock( import( '../../../../../data/src/components/use-dispatch' ), () => ( {
+	useDispatch: () =>
+		( { openRevision: openRevisionMock } ) as ReturnType<
+			typeof import( '../../../../../data/src/components/use-dispatch' ).useDispatch
+		>,
+} ) );
+
+// The mocked dispatch object is not locked, so `unlock` is the identity.
+vi.mock( import( '../../../lock-unlock' ), () => ( {
+	lock: () => {},
+	unlock: < T, >( object: unknown ) => object as T,
+} ) );
+
 function setupUseSelectMock( {
 	postId,
 	postStatus,
@@ -51,6 +66,7 @@ describe( 'BrowserURL', () => {
 		replaceStateSpy = vi.spyOn( window.history, 'replaceState' );
 		window.history.replaceState( {}, '', '/' );
 		replaceStateSpy.mockReset();
+		openRevisionMock.mockReset();
 	} );
 
 	afterEach( () => {
@@ -150,6 +166,50 @@ describe( 'BrowserURL', () => {
 			{ id: 1 },
 			'Post 1',
 			'post.php?post=1&action=edit&revision=6'
+		);
+	} );
+
+	it( 'opens the initial revision from the URL', () => {
+		window.history.replaceState(
+			{},
+			'',
+			'/wp-admin/post.php?post=1&action=edit&revision=7'
+		);
+		replaceStateSpy.mockReset();
+		setupUseSelectMock( {
+			postId: 1,
+			postStatus: 'draft',
+			currentRevisionId: null,
+		} );
+
+		render( <BrowserURL /> );
+		expect( openRevisionMock ).toHaveBeenCalledWith( 7 );
+	} );
+
+	it( 'does not open the revision after restoring it on the classic screen', () => {
+		// `revision.php` redirects back with `message=5&revision=<ID>`
+		// after a restore. The revision ID identifies what was restored;
+		// opening it would bounce back to the classic screen when visual
+		// revisions are disabled.
+		window.history.replaceState(
+			{},
+			'',
+			'/wp-admin/post.php?post=1&action=edit&message=5&revision=7'
+		);
+		replaceStateSpy.mockReset();
+		setupUseSelectMock( {
+			postId: 1,
+			postStatus: 'draft',
+			currentRevisionId: null,
+		} );
+
+		render( <BrowserURL /> );
+		flushURLWrites();
+		expect( openRevisionMock ).not.toHaveBeenCalled();
+		expect( replaceStateSpy ).toHaveBeenCalledWith(
+			{ id: 1 },
+			'Post 1',
+			'post.php?post=1&action=edit'
 		);
 	} );
 
