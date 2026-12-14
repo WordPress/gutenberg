@@ -73,7 +73,8 @@ const OptionAsOption = forwardRef( UnforwardedOptionAsOption );
 export function Option( {
 	className,
 	isSelected,
-	// No longer used: the selected state is shown with a ring.
+	// Deprecated and ignored: the selected state is a ring, not an icon.
+	// Pull it out so it isn't passed to the button.
 	selectedIconProps: _selectedIconProps,
 	tooltipText,
 	...additionalProps
