@@ -91,54 +91,20 @@ async function checkoutNpmReleaseBranch( {
 	gitWorkingDirectoryPath,
 	npmReleaseBranch,
 } ) {
-	const git = simpleGit( gitWorkingDirectoryPath );
-	// The shallow history needs to include the last release commit.
-	await git
+	await simpleGit( gitWorkingDirectoryPath )
 		.fetch( 'origin', npmReleaseBranch, [ '--depth=999' ] )
+		// A destination ref lets Git follow tags for Lerna.
+		// A separate fetch keeps --depth from applying to each tag.
+		.fetch(
+			'origin',
+			`refs/heads/${ npmReleaseBranch }:refs/remotes/origin/${ npmReleaseBranch }`
+		)
 		.checkout( npmReleaseBranch );
-	await fetchLastReleaseTag( git );
 	log(
 		'>> The local npm release branch ' +
 			formats.success( npmReleaseBranch ) +
 			' has been successfully checked out.'
 	);
-}
-
-/**
- * Fetches one annotated package tag from the latest release in HEAD's
- * first-parent history. Lerna compares packages against the commit that
- * `git describe --first-parent` finds. Without a tag, it versions every package.
- *
- * @param {Object} git Git client.
- */
-async function fetchLastReleaseTag( git ) {
-	// Only annotated tags have a peeled `^{}` ref with the target SHA.
-	const remoteTags = await git.raw(
-		'ls-remote',
-		'--tags',
-		'origin',
-		'refs/tags/@wordpress/*^{}'
-	);
-	const tags = remoteTags
-		.trim()
-		.split( '\n' )
-		.map( ( line ) => line.split( '\t' ) );
-	const releaseCommits = new Set( tags.map( ( [ sha ] ) => sha ) );
-	const history = await git.raw( 'rev-list', '--first-parent', 'HEAD' );
-	const releaseCommit = history
-		.split( '\n' )
-		.find( ( sha ) => releaseCommits.has( sha ) );
-	if ( ! releaseCommit ) {
-		log(
-			'>> No release tag found in the fetched history of the npm release branch.'
-		);
-		return;
-	}
-
-	const [ , ref ] = tags.find( ( [ sha ] ) => sha === releaseCommit );
-	const tagName = ref.slice( 'refs/tags/'.length, -'^{}'.length );
-	await git.raw( 'fetch', '--no-tags', 'origin', getTagRefspec( tagName ) );
-	log( `>> Fetched release tag ${ tagName } for commit ${ releaseCommit }.` );
 }
 
 /**
@@ -2231,7 +2197,6 @@ async function publishNpmNext( options ) {
 module.exports = {
 	backportCommitsToBranch,
 	deleteNpmReleasePreparedCommit,
-	fetchLastReleaseTag,
 	finalizePreparedNpmRelease,
 	getNpmReleasePreparedCommit,
 	getNpmReleasePreparedPluginBranch,
