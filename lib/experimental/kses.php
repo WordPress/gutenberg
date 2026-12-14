@@ -52,19 +52,18 @@ function gutenberg_filter_global_styles_post( $data ) {
  *
  * The hooks are only set if they are already added, which ensures
  * that global styles is only filtered for users without the `unfiltered_html`
- * capability.
+ * capability. Gutenberg's own hooks are removed first, as core's `kses_init()`
+ * removes only its own, so a user set after `init`, such as one a REST request
+ * authenticates, does not keep the filters added for the previous user.
  *
  * This function should not be backported to core.
  */
 function gutenberg_override_core_kses_init_filters() {
-	if ( has_filter( 'content_save_pre', 'wp_filter_global_styles_post' ) ) {
-		remove_filter( 'content_save_pre', 'wp_filter_global_styles_post', 9 );
-		add_filter( 'content_save_pre', 'gutenberg_filter_global_styles_post', 9 );
-	}
-
-	if ( has_filter( 'content_filtered_save_pre', 'wp_filter_global_styles_post' ) ) {
-		remove_filter( 'content_filtered_save_pre', 'wp_filter_global_styles_post', 9 );
-		add_filter( 'content_filtered_save_pre', 'gutenberg_filter_global_styles_post', 9 );
+	foreach ( array( 'content_save_pre', 'content_filtered_save_pre' ) as $hook_name ) {
+		remove_filter( $hook_name, 'gutenberg_filter_global_styles_post', 9 );
+		if ( remove_filter( $hook_name, 'wp_filter_global_styles_post', 9 ) ) {
+			add_filter( $hook_name, 'gutenberg_filter_global_styles_post', 9 );
+		}
 	}
 }
 // The 'kses_init_filters' is usually initialized with default priority. Use higher priority to override.
