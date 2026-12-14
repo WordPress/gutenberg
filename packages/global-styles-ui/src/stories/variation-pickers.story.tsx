@@ -14,8 +14,6 @@ export default {
 	// which include this package's.
 	id: 'editsite-variation-pickers',
 	title: 'Editor/Global Styles/Variation Pickers',
-	args: { showTitles: true },
-	argTypes: { showTitles: { control: 'boolean' } },
 };
 
 const palette = ( name: string, colors: string[] ) =>
@@ -116,13 +114,7 @@ function Readout( { value }: { value: GlobalStylesConfig } ) {
 	);
 }
 
-function Demo( {
-	initialValue,
-	showTitles,
-}: {
-	initialValue: GlobalStylesConfig;
-	showTitles: boolean;
-} ) {
+function Demo( { initialValue }: { initialValue: GlobalStylesConfig } ) {
 	const [ value, setValue ] = useState( initialValue );
 	return (
 		<div style={ { maxWidth: 320 } }>
@@ -131,7 +123,6 @@ function Demo( {
 				baseValue={ BASE }
 				onChange={ setValue }
 				variations={ AGENT_PALETTES }
-				showTitles={ showTitles }
 				title="Suggested palettes"
 			/>
 			<Readout value={ value } />
@@ -139,12 +130,6 @@ function Demo( {
 	);
 }
 
-export const AgentColors = ( { showTitles }: { showTitles: boolean } ) => (
-	<Demo initialValue={ UNCUSTOMIZED } showTitles={ showTitles } />
-);
+export const AgentColors = () => <Demo initialValue={ UNCUSTOMIZED } />;
 
-export const CustomizedSiteColors = ( {
-	showTitles,
-}: {
-	showTitles: boolean;
-} ) => <Demo initialValue={ CUSTOMIZED } showTitles={ showTitles } />;
+export const CustomizedSiteColors = () => <Demo initialValue={ CUSTOMIZED } />;

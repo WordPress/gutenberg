@@ -12,15 +12,10 @@ export interface ColorVariationsProps {
 	title?: string;
 	gap?: number;
 	/**
-	 * Variations to choose from instead of the active theme's. When given,
-	 * the theme's variations are not fetched.
+	 * Variations to offer instead of the default and the active theme's.
+	 * Only these are shown, and choosing one applies only its colors.
 	 */
 	variations?: StyleVariation[];
-	/**
-	 * Whether to show each variation's title under its preview, rather than
-	 * only in a tooltip.
-	 */
-	showTitles?: boolean;
 }
 
 /**

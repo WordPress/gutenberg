@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `ColorVariations` accepts a `variations` prop to offer given variations instead of the active theme's, and a `showTitles` prop to show each title under its preview.
+-   `ColorVariations` accepts a `variations` prop to offer given variations instead of the default and the active theme's.
 
 ## 2.4.0 (2026-12-16)
 

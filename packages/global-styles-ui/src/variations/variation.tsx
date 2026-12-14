@@ -16,7 +16,6 @@ interface VariationProps {
 	isPill?: boolean;
 	properties?: string[];
 	showTooltip?: boolean;
-	showTitle?: boolean;
 }
 
 export default function Variation( {
@@ -25,7 +24,6 @@ export default function Variation( {
 	isPill = false,
 	properties,
 	showTooltip = false,
-	showTitle = false,
 }: VariationProps ) {
 	const [ isFocused, setIsFocused ] = useState( false );
 	const {
@@ -92,11 +90,6 @@ export default function Variation( {
 			>
 				{ children( isFocused ) }
 			</div>
-			{ showTitle && (
-				<span className="global-styles-ui-variation-title">
-					{ variation?.title }
-				</span>
-			) }
 		</div>
 	);
 

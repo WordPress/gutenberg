@@ -2,34 +2,59 @@ import {
 	__experimentalGrid as Grid,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import type { StyleVariation } from '@wordpress/global-styles-engine';
+import { useContext, useMemo } from '@wordpress/element';
+import {
+	mergeGlobalStyles,
+	type StyleVariation,
+} from '@wordpress/global-styles-engine';
 import StylesPreviewColors from '../preview-colors';
+import { GlobalStylesContext } from '../context';
 import { useCurrentMergeThemeStyleVariationsWithUserConfig } from '../hooks';
 import { Subtitle } from '../subtitle';
+import { filterObjectByProperties, removePropertiesFromObject } from '../utils';
 import Variation from './variation';
 
 interface ColorVariationsProps {
 	title?: string;
 	gap?: number;
 	variations?: StyleVariation[];
-	showTitles?: boolean;
 }
 
 const propertiesToFilter = [ 'color' ];
 
-export default function ColorVariations( {
+/**
+ * Shows the given variations. Choosing one applies only its colors, and keeps
+ * the rest of the site's styles.
+ *
+ * @param props            Component props.
+ * @param props.title      The title shown above the variations.
+ * @param props.gap        The gap between the variations.
+ * @param props.variations The variations to show.
+ */
+function ColorVariationsPicker( {
 	title,
 	gap = 2,
 	variations,
-	showTitles = false,
-}: ColorVariationsProps ) {
-	const colorVariations = useCurrentMergeThemeStyleVariationsWithUserConfig(
-		propertiesToFilter,
-		variations
-	);
+}: ColorVariationsProps & { variations: StyleVariation[] } ) {
+	const { user } = useContext( GlobalStylesContext );
 
-	// Return null if there is only one variation (the default).
-	if ( colorVariations?.length <= 1 ) {
+	const colorVariations = useMemo( () => {
+		const userWithoutColors = removePropertiesFromObject(
+			structuredClone( user ),
+			propertiesToFilter
+		);
+
+		return variations.map(
+			( { title: variationTitle, description, ...rest } ) =>
+				mergeGlobalStyles( userWithoutColors, {
+					title: variationTitle,
+					...( description && { description } ),
+					...filterObjectByProperties( rest, propertiesToFilter ),
+				} )
+		);
+	}, [ user, variations ] );
+
+	if ( ! colorVariations.length ) {
 		return null;
 	}
 
@@ -43,8 +68,7 @@ export default function ColorVariations( {
 						variation={ variation }
 						isPill
 						properties={ propertiesToFilter }
-						showTooltip={ ! showTitles }
-						showTitle={ showTitles }
+						showTooltip
 					>
 						{ () => <StylesPreviewColors /> }
 					</Variation>
@@ -52,4 +76,32 @@ export default function ColorVariations( {
 			</Grid>
 		</VStack>
 	);
+}
+
+/**
+ * Shows the default colors and the active theme's color variations.
+ *
+ * @param props Component props.
+ */
+function ThemeColorVariations( props: ColorVariationsProps ) {
+	const variations =
+		useCurrentMergeThemeStyleVariationsWithUserConfig( propertiesToFilter );
+
+	// Return null if there is only one variation (the default).
+	if ( variations?.length <= 1 ) {
+		return null;
+	}
+
+	return <ColorVariationsPicker { ...props } variations={ variations } />;
+}
+
+export default function ColorVariations( {
+	variations,
+	...props
+}: ColorVariationsProps ) {
+	if ( variations ) {
+		return <ColorVariationsPicker { ...props } variations={ variations } />;
+	}
+
+	return <ThemeColorVariations { ...props } />;
 }

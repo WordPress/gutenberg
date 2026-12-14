@@ -43,6 +43,26 @@ const night: StyleVariation = {
 	},
 };
 
+// Holds typography as well as colors.
+const bold: StyleVariation = {
+	title: 'Bold',
+	settings: {
+		color: { palette: { theme: palette( '#000000', '#ffffff' ) } },
+		typography: {
+			fontFamilies: {
+				theme: [
+					{
+						slug: 'serif',
+						name: 'Serif',
+						fontFamily: 'Georgia, serif',
+					},
+				],
+			},
+		},
+	},
+	styles: { typography: { fontSize: '20px' } },
+};
+
 /**
  * Renders inside a registry of its own, which has no core data store unless one is registered.
  *
@@ -59,22 +79,50 @@ function renderInRegistry(
 	);
 }
 
+/**
+ * Creates a registry whose core data store offers the given theme variations.
+ *
+ * @param themeVariations The active theme's variations.
+ * @return The registry, and the selector that returns the variations.
+ */
+function registryWithThemeVariations( themeVariations: StyleVariation[] ) {
+	const getThemeVariations = vi.fn( () => themeVariations );
+	const registry = createRegistry();
+	registry.register(
+		createReduxStore( 'core', {
+			reducer: ( state = null ) => state,
+			selectors: {
+				__experimentalGetCurrentThemeGlobalStylesVariations:
+					getThemeVariations,
+			},
+		} )
+	);
+	return { registry, getThemeVariations };
+}
+
+const cardLabels = () =>
+	screen
+		.getAllByRole( 'button' )
+		.map( ( button ) => button.getAttribute( 'aria-label' ) );
+
 describe( 'ColorVariations', () => {
-	it( 'shows the given variations after the default, without reading the theme’s from core data', () => {
+	it( 'shows exactly the given variations, without a default or the theme’s', () => {
+		const { registry, getThemeVariations } = registryWithThemeVariations( [
+			bold,
+		] );
+
 		renderInRegistry(
 			<ColorVariations
 				value={ value }
 				baseValue={ baseValue }
 				onChange={ vi.fn() }
 				variations={ [ warm, night ] }
-			/>
+			/>,
+			registry
 		);
 
-		expect(
-			screen
-				.getAllByRole( 'button' )
-				.map( ( button ) => button.getAttribute( 'aria-label' ) )
-		).toEqual( [ 'Default', 'Warm', 'Night' ] );
+		expect( cardLabels() ).toEqual( [ 'Warm', 'Night' ] );
+		expect( getThemeVariations ).not.toHaveBeenCalled();
 	} );
 
 	it( 'applies the chosen variation’s colors and keeps the rest of the styles', () => {
@@ -99,18 +147,55 @@ describe( 'ColorVariations', () => {
 		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
 	} );
 
-	it( 'still lists the active theme’s variations when none are given', () => {
-		const themeVariations = [ warm ];
-		const registry = createRegistry();
-		registry.register(
-			createReduxStore( 'core', {
-				reducer: ( state = null ) => state,
-				selectors: {
-					__experimentalGetCurrentThemeGlobalStylesVariations: () =>
-						themeVariations,
-				},
-			} )
+	it( 'offers a given variation that holds other styles, and applies only its colors', () => {
+		const onChange = vi.fn();
+
+		renderInRegistry(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ onChange }
+				variations={ [ bold ] }
+			/>
 		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Bold' } ) );
+
+		const [ chosen ] = onChange.mock.lastCall ?? [];
+
+		expect( chosen.settings.color.palette.theme ).toEqual(
+			palette( '#000000', '#ffffff' )
+		);
+		expect( chosen.settings.typography ).toBeUndefined();
+		expect( chosen.styles.typography ).toBeUndefined();
+		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
+	} );
+
+	it( 'marks the given variation whose colors the site already has', () => {
+		const siteWithNightColors = {
+			settings: { color: night.settings?.color },
+			styles: value.styles,
+		};
+
+		renderInRegistry(
+			<ColorVariations
+				value={ siteWithNightColors }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+				variations={ [ warm, night ] }
+			/>
+		);
+
+		expect(
+			screen.getByRole( 'button', { name: 'Night' } )
+		).toHaveAttribute( 'aria-current', 'true' );
+		expect(
+			screen.getByRole( 'button', { name: 'Warm' } )
+		).toHaveAttribute( 'aria-current', 'false' );
+	} );
+
+	it( 'lists the default and the active theme’s color variations when none are given', () => {
+		const { registry } = registryWithThemeVariations( [ warm, bold ] );
 
 		renderInRegistry(
 			<ColorVariations
@@ -121,38 +206,6 @@ describe( 'ColorVariations', () => {
 			registry
 		);
 
-		expect(
-			screen
-				.getAllByRole( 'button' )
-				.map( ( button ) => button.getAttribute( 'aria-label' ) )
-		).toEqual( [ 'Default', 'Warm' ] );
-	} );
-
-	it( 'shows each title under its preview only when asked to', () => {
-		const { rerender } = renderInRegistry(
-			<ColorVariations
-				value={ value }
-				baseValue={ baseValue }
-				onChange={ vi.fn() }
-				variations={ [ warm ] }
-			/>
-		);
-
-		expect( screen.queryByText( 'Warm' ) ).not.toBeInTheDocument();
-
-		rerender(
-			<RegistryProvider value={ createRegistry() }>
-				<ColorVariations
-					value={ value }
-					baseValue={ baseValue }
-					onChange={ vi.fn() }
-					variations={ [ warm ] }
-					showTitles
-				/>
-			</RegistryProvider>
-		);
-
-		expect( screen.getByText( 'Warm' ) ).toBeVisible();
-		expect( screen.getByText( 'Default' ) ).toBeVisible();
+		expect( cardLabels() ).toEqual( [ 'Default', 'Warm' ] );
 	} );
 } );
