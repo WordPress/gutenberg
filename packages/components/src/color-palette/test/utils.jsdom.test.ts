@@ -51,19 +51,23 @@ describe( 'ColorPalette: Utils', () => {
 		test( 'should return the background color computed from an element if the value argument is a CSS variable', () => {
 			const element = document.createElement( 'div' );
 			element.style.backgroundColor = '#ff0000';
+			document.body.appendChild( element );
 			expect( normalizeColorValue( 'var(--red)', element ) ).toBe(
 				'#ff0000'
 			);
+			element.remove();
 		} );
 		test( 'should return the background color computed from an element if the value argument is a color mix', () => {
 			const element = document.createElement( 'div' );
 			element.style.backgroundColor = '#ff0000';
+			document.body.appendChild( element );
 			expect(
 				normalizeColorValue(
 					'color-mix(in oklab, #a71e14, white)',
 					element
 				)
 			).toBe( '#ff0000' );
+			element.remove();
 		} );
 		test( 'should return the value if the value argument is undefined', () => {
 			const element = document.createElement( 'div' );
