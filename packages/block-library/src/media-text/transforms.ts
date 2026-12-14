@@ -12,11 +12,21 @@ const transforms = {
 				url,
 				id,
 				anchor,
+				href,
+				linkTarget,
+				rel,
+				linkClass,
+				linkDestination,
 			}: {
 				alt?: string;
 				url?: string;
 				id?: number;
 				anchor?: string;
+				href?: string;
+				linkTarget?: string;
+				rel?: string;
+				linkClass?: string;
+				linkDestination?: string;
 			} ) =>
 				createBlock( 'core/media-text', {
 					mediaAlt: alt,
@@ -24,6 +34,11 @@ const transforms = {
 					mediaUrl: url,
 					mediaType: 'image',
 					anchor,
+					href,
+					linkTarget,
+					rel,
+					linkClass,
+					linkDestination,
 				} ),
 		},
 		{
@@ -146,12 +161,22 @@ const transforms = {
 				mediaId,
 				mediaUrl,
 				anchor,
+				href,
+				linkTarget,
+				rel,
+				linkClass,
+				linkDestination,
 			}: MediaTextAttributes ) => {
 				return createBlock( 'core/image', {
 					alt: mediaAlt,
 					id: mediaId,
 					url: mediaUrl,
 					anchor,
+					href,
+					linkTarget,
+					rel,
+					linkClass,
+					linkDestination,
 				} );
 			},
 		},
