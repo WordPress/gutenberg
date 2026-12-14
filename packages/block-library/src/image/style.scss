@@ -172,6 +172,20 @@
 			width: var(--wp--image-caption-width, auto);
 			max-width: 100%;
 			max-height: 100%;
+
+			// Round the bottom corners to match the image's border radius, so
+			// the scrim no longer covers them. The caption sits at the bottom
+			// of the figure, which carries the same radius as the image it
+			// wraps, so inheriting gives the two an identical curve. The top
+			// corners stay square: they sit in the middle of the image.
+			//
+			// Rounding these two rather than clipping the figure keeps the
+			// image's shadow and the focus ring of a linked image intact.
+			//
+			// See: https://github.com/WordPress/gutenberg/issues/43586
+			border-radius: inherit;
+			border-start-start-radius: 0;
+			border-start-end-radius: 0;
 		}
 
 		&:has(> figcaption)::before {
@@ -214,6 +228,7 @@
 			> figcaption {
 				flex: initial;
 				background: none;
+				border-radius: 0;
 				color: inherit;
 				margin: 0;
 				padding: 10px 10px 9px;
