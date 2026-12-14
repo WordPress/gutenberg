@@ -12,7 +12,7 @@ import type { NormalizedField, View } from '../../../types';
  * @return The ids of the columns to render.
  */
 export default function getTableColumns< Item >(
-	view: View,
+	view: Pick< View, 'fields' >,
 	fields: NormalizedField< Item >[]
 ): string[] {
 	return ( view.fields ?? [] ).filter( ( fieldId ) =>

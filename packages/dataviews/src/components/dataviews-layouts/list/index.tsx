@@ -1,11 +1,12 @@
 import clsx from 'clsx';
-import { useInstanceId, usePrevious } from '@wordpress/compose';
+import { useEvent, useInstanceId, usePrevious } from '@wordpress/compose';
 import {
 	Button as WCButton,
 	Spinner as WCSpinner,
 	Composite,
 } from '@wordpress/components';
 import {
+	memo,
 	useCallback,
 	useEffect,
 	useMemo,
@@ -29,17 +30,22 @@ import { useDelayedLoading } from '../../../hooks/use-delayed-loading';
 import type {
 	Action,
 	NormalizedField,
-	ViewList as ViewListType,
 	ViewListProps,
 	ActionModal as ActionModalType,
 } from '../../../types';
 import getDataByGroup from '../utils/get-data-by-group';
 import useSelectionProps from '../utils/use-selection-props';
-import type { SelectionProps } from '../utils/use-selection-props';
+import type { ItemSelectionHandler } from '../utils/use-selection-props';
 import getActionLabel from '../../../utils/get-action-label';
 
 interface ListViewItemProps< Item > {
-	view: ViewListType;
+	// The parts of the view an item depends on, rather than the view: an item
+	// would otherwise re-render for every change to the view, such as each
+	// update of the search.
+	showTitle: boolean;
+	showMedia: boolean;
+	showDescription: boolean;
+	isInfiniteScroll: boolean;
 	actions: Action< Item >[];
 	idPrefix: string;
 	isSelected: boolean;
@@ -47,10 +53,14 @@ interface ListViewItemProps< Item > {
 	titleField?: NormalizedField< Item >;
 	mediaField?: NormalizedField< Item >;
 	descriptionField?: NormalizedField< Item >;
-	selectionProps: SelectionProps;
+	itemId: string;
+	onItemClick?: ( id: string ) => void;
+	onItemMouseDown: ItemSelectionHandler;
+	onItemClickCapture: ItemSelectionHandler;
 	otherFields: NormalizedField< Item >[];
 	onDropdownTriggerKeyDown: React.KeyboardEventHandler< HTMLButtonElement >;
 	posinset?: number;
+	setsize?: number;
 }
 
 function generateItemWrapperCompositeId( idPrefix: string ) {
@@ -130,8 +140,17 @@ function PrimaryActionGridCell< Item >( {
 	);
 }
 
-function ListItem< Item >( {
-	view,
+// An item only re-renders when one of its props changes, so every prop is
+// either a primitive or keeps its identity across the renders of the list:
+// selecting an item, for instance, only re-renders the item that was selected
+// and the one that no longer is. Keep it that way when adding props, and don't
+// read `DataViewsContext` here, as that would re-render every item whenever
+// anything in the context changes.
+function UnmemoizedListItem< Item >( {
+	showTitle,
+	showMedia,
+	showDescription,
+	isInfiniteScroll,
 	actions,
 	idPrefix,
 	isSelected,
@@ -139,33 +158,25 @@ function ListItem< Item >( {
 	titleField,
 	mediaField,
 	descriptionField,
-	selectionProps,
+	itemId,
+	onItemClick,
+	onItemMouseDown,
+	onItemClickCapture,
 	otherFields,
 	onDropdownTriggerKeyDown,
 	posinset,
+	setsize,
 }: ListViewItemProps< Item > ) {
-	const {
-		showTitle = true,
-		showMedia = true,
-		showDescription = true,
-		infiniteScrollEnabled,
-	} = view;
 	const itemRef = useRef< HTMLDivElement >( null );
 	const labelId = `${ idPrefix }-label`;
 	const descriptionId = `${ idPrefix }-description`;
 	const descriptionFieldId = `${ idPrefix }-description-field`;
 
 	const registry = useRegistry();
-	const [ isHovered, setIsHovered ] = useState( false );
 	const [ activeModalAction, setActiveModalAction ] = useState(
 		null as ActionModalType< Item > | null
 	);
-	const handleHover: React.MouseEventHandler = ( { type } ) => {
-		const isHover = type === 'mouseenter';
-		setIsHovered( isHover );
-	};
 
-	const { paginationInfo } = useContext( DataViewsContext );
 	useEffect( () => {
 		if ( isSelected ) {
 			itemRef.current?.scrollIntoView( {
@@ -279,22 +290,12 @@ function ListItem< Item >( {
 			ref={ itemRef }
 			render={
 				/* aria-posinset breaks Composite.Row if passed to it directly. */
-				<div
-					aria-posinset={ posinset }
-					aria-setsize={
-						infiniteScrollEnabled
-							? paginationInfo.totalItems
-							: undefined
-					}
-				/>
+				<div aria-posinset={ posinset } aria-setsize={ setsize } />
 			}
-			role={ infiniteScrollEnabled ? 'article' : 'row' }
+			role={ isInfiniteScroll ? 'article' : 'row' }
 			className={ clsx( {
 				'is-selected': isSelected,
-				'is-hovered': isHovered,
 			} ) }
-			onMouseEnter={ handleHover }
-			onMouseLeave={ handleHover }
 		>
 			<Stack
 				direction="row"
@@ -311,7 +312,17 @@ function ListItem< Item >( {
 								: descriptionId
 						}
 						className="dataviews-view-list__item"
-						{ ...selectionProps }
+						onClick={
+							onItemClick
+								? () => onItemClick( itemId )
+								: undefined
+						}
+						onMouseDown={ ( event ) =>
+							onItemMouseDown( itemId, event )
+						}
+						onClickCapture={ ( event ) =>
+							onItemClickCapture( itemId, event )
+						}
 					/>
 				</div>
 				<Stack
@@ -378,6 +389,8 @@ function ListItem< Item >( {
 	);
 }
 
+const ListItem = memo( UnmemoizedListItem ) as typeof UnmemoizedListItem;
+
 function isDefined< T >( item: T | undefined ): item is T {
 	return !! item;
 }
@@ -399,6 +412,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 	const isDelayedLoading = useDelayedLoading( !! isLoading );
 	const { paginationInfo } = useContext( DataViewsContext );
 
+	const { showTitle = true, showMedia = true, showDescription = true } = view;
 	const selectedItem = data?.findLast( ( item ) =>
 		selection.includes( getItemId( item ) )
 	);
@@ -407,19 +421,26 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 	const descriptionField = fields.find(
 		( field ) => field.id === view.descriptionField
 	);
-	const otherFields = ( view?.fields ?? [] )
-		.map( ( fieldId ) => fields.find( ( f ) => fieldId === f.id ) )
-		.filter( isDefined );
+	// Memoized so the items, which receive them, are not re-rendered for them.
+	const visibleFieldIds = view?.fields;
+	const otherFields = useMemo(
+		() =>
+			( visibleFieldIds ?? [] )
+				.map( ( fieldId ) => fields.find( ( f ) => fieldId === f.id ) )
+				.filter( isDefined ),
+		[ visibleFieldIds, fields ]
+	);
 
-	const { getSelectionProps } = useSelectionProps( {
-		data,
-		getItemId,
-		isItemSelectable: () => true,
-		selection,
-		onChangeSelection,
-		selectionMode: 'single-required',
-		shouldSelectOnClick: true,
-	} );
+	const { onItemClick, onItemMouseDown, onItemClickCapture } =
+		useSelectionProps( {
+			data,
+			getItemId,
+			isItemSelectable: () => true,
+			selection,
+			onChangeSelection,
+			selectionMode: 'single-required',
+			shouldSelectOnClick: true,
+		} );
 
 	const generateCompositeItemIdPrefix = useCallback(
 		( item: Item ) => `${ baseId }-${ getItemId( item ) }`,
@@ -445,23 +466,30 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 		[ actions, generateCompositeItemIdPrefix ]
 	);
 
+	const selectedCompositeId = selectedItem
+		? generateItemWrapperCompositeId(
+				generateCompositeItemIdPrefix( selectedItem )
+			)
+		: undefined;
+
 	// Controlled state for the active composite item.
 	const [ activeCompositeId, setActiveCompositeId ] = useState<
 		string | null | undefined
-	>( undefined );
+	>( selectedCompositeId );
 
 	const compositeRef = useRef< HTMLDivElement >( null );
 
-	// Update the active composite item when the selected item changes.
-	useEffect( () => {
-		if ( selectedItem ) {
-			setActiveCompositeId(
-				generateItemWrapperCompositeId(
-					generateCompositeItemIdPrefix( selectedItem )
-				)
-			);
+	// Make the selected item the active composite item when the selection
+	// changes. Adjusting the state while rendering, rather than in an effect,
+	// saves rendering the whole list a second time.
+	const [ previousSelectedCompositeId, setPreviousSelectedCompositeId ] =
+		useState( selectedCompositeId );
+	if ( selectedCompositeId !== previousSelectedCompositeId ) {
+		setPreviousSelectedCompositeId( selectedCompositeId );
+		if ( selectedCompositeId ) {
+			setActiveCompositeId( selectedCompositeId );
 		}
-	}, [ selectedItem, generateCompositeItemIdPrefix ] );
+	}
 
 	const activeItemIndex = data.findIndex( ( item ) =>
 		isActiveCompositeItem( item, activeCompositeId ?? '' )
@@ -527,7 +555,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 	// dropdown menu trigger on the previous/next row. Runs in the capture
 	// phase and stops propagation because the menu's open-on-arrow-key
 	// behavior doesn't check whether the event's default was prevented.
-	const onDropdownTriggerKeyDown = useCallback(
+	const onDropdownTriggerKeyDown = useEvent(
 		( event: React.KeyboardEvent< HTMLButtonElement > ) => {
 			if ( event.key === 'ArrowDown' ) {
 				// Select the dropdown menu trigger item in the next row.
@@ -547,8 +575,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 					generateDropdownTriggerCompositeId
 				);
 			}
-		},
-		[ selectCompositeItem, activeItemIndex ]
+		}
 	);
 
 	const hasData = !! data?.length;
@@ -558,6 +585,9 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 	const dataByGroup =
 		hasData && groupField ? getDataByGroup( data, groupField ) : null;
 	const isInfiniteScroll = view.infiniteScrollEnabled && ! dataByGroup;
+	const setsize = view.infiniteScrollEnabled
+		? paginationInfo.totalItems
+		: undefined;
 	// Whether the server has more rows beyond the current window.
 	const hasMoreItems =
 		isInfiniteScroll &&
@@ -617,14 +647,22 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 									return (
 										<ListItem
 											key={ id }
-											view={ view }
+											showTitle={ showTitle }
+											showMedia={ showMedia }
+											showDescription={ showDescription }
+											isInfiniteScroll={
+												!! view.infiniteScrollEnabled
+											}
 											idPrefix={ id }
 											actions={ actions }
 											item={ item }
 											isSelected={ item === selectedItem }
-											selectionProps={ getSelectionProps(
-												getItemId( item )
-											) }
+											itemId={ getItemId( item ) }
+											onItemClick={ onItemClick }
+											onItemMouseDown={ onItemMouseDown }
+											onItemClickCapture={
+												onItemClickCapture
+											}
 											mediaField={ mediaField }
 											titleField={ titleField }
 											descriptionField={
@@ -634,6 +672,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 											onDropdownTriggerKeyDown={
 												onDropdownTriggerKeyDown
 											}
+											setsize={ setsize }
 										/>
 									);
 								} ) }
@@ -658,14 +697,18 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 					return (
 						<ListItem
 							key={ id }
-							view={ view }
+							showTitle={ showTitle }
+							showMedia={ showMedia }
+							showDescription={ showDescription }
+							isInfiniteScroll={ !! view.infiniteScrollEnabled }
 							idPrefix={ id }
 							actions={ actions }
 							item={ item }
 							isSelected={ item === selectedItem }
-							selectionProps={ getSelectionProps(
-								getItemId( item )
-							) }
+							itemId={ getItemId( item ) }
+							onItemClick={ onItemClick }
+							onItemMouseDown={ onItemMouseDown }
+							onItemClickCapture={ onItemClickCapture }
 							mediaField={ mediaField }
 							titleField={ titleField }
 							descriptionField={ descriptionField }
@@ -678,6 +721,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 									? index + 1
 									: undefined
 							}
+							setsize={ setsize }
 						/>
 					);
 				} ) }

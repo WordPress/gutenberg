@@ -7,27 +7,25 @@ import type { NormalizedField } from '../../types';
 export const SELECTION_CHECKBOX_CLASS = 'dataviews-selection-checkbox';
 
 interface DataViewsSelectionCheckboxProps< Item > {
-	selection: string[];
+	id: string;
+	isSelected: boolean;
 	onChangeSelection: SetSelection;
 	item: Item;
-	getItemId: ( item: Item ) => string;
 	titleField?: NormalizedField< Item >;
 	disabled: boolean;
 	tabIndex?: number;
 }
 
 export default function DataViewsSelectionCheckbox< Item >( {
-	selection,
+	id,
+	isSelected,
 	onChangeSelection,
 	item,
-	getItemId,
 	titleField,
 	disabled,
 	...extraProps
 }: DataViewsSelectionCheckboxProps< Item > ) {
-	const id = getItemId( item );
-	const isInSelectionArray = selection.includes( id );
-	const checked = ! disabled && isInSelectionArray;
+	const checked = ! disabled && isSelected;
 
 	// Name the action as well as the item, as the list tables do.
 	const selectionLabel = sprintf(
@@ -43,9 +41,12 @@ export default function DataViewsSelectionCheckbox< Item >( {
 			disabled={ disabled }
 			checked={ checked }
 			onCheckedChange={ () => {
-				// Toggle in/out of selection array
-				onChangeSelection(
-					isInSelectionArray
+				// Toggle in/out of the current selection. Reading it when the
+				// change happens, rather than receiving it as a prop, means the
+				// checkbox of an item only re-renders when that item is
+				// selected or deselected.
+				onChangeSelection( ( selection ) =>
+					selection.includes( id )
 						? selection.filter( ( itemId ) => id !== itemId )
 						: [ ...selection, id ]
 				);

@@ -7,10 +7,12 @@ import {
 } from '@wordpress/components';
 import { useMergeRefs, useResizeObserver } from '@wordpress/compose';
 import {
+	memo,
 	useContext,
 	useEffect,
 	useId,
 	useLayoutEffect,
+	useMemo,
 	useRef,
 	useState,
 } from '@wordpress/element';
@@ -30,9 +32,9 @@ import {
 } from '../../dataviews-bulk-actions';
 import type {
 	Action,
+	ColumnStyle,
 	MediaAspectRatio,
 	NormalizedField,
-	ViewTable as ViewTableType,
 	ViewTableProps,
 } from '../../../types';
 import type { SetSelection } from '../../../types/private';
@@ -43,6 +45,7 @@ import useBulkActionsFocus from '../utils/use-bulk-actions-focus';
 import getDataByGroup from '../utils/get-data-by-group';
 import getTableColumns from '../utils/get-table-columns';
 import useSelectionProps from '../utils/use-selection-props';
+import type { ItemSelectionHandler } from '../utils/use-selection-props';
 import { PropertiesSection } from '../../dataviews-view-config/properties-section';
 import { useDelayedLoading } from '../../../hooks/use-delayed-loading';
 
@@ -73,16 +76,23 @@ interface TableRowProps< Item > {
 	actions: Action< Item >[];
 	fields: NormalizedField< Item >[];
 	id: string;
-	view: ViewTableType;
+	// The parts of the view a row depends on, rather than the view: a row
+	// would otherwise re-render for every change to the view, such as each
+	// update of the search.
+	showTitle: boolean;
+	showMedia: boolean;
+	showDescription: boolean;
+	isInfiniteScroll: boolean;
+	columns: string[];
+	columnStyles?: Record< string, ColumnStyle >;
 	titleField?: NormalizedField< Item >;
 	mediaField?: NormalizedField< Item >;
 	mediaAspectRatio?: MediaAspectRatio;
 	descriptionField?: NormalizedField< Item >;
-	selection: string[];
-	getItemId: ( item: Item ) => string;
+	isSelected: boolean;
 	onChangeSelection: SetSelection;
-	onMouseDown: ( event: React.MouseEvent ) => void;
-	onClickCapture: ( event: React.MouseEvent ) => void;
+	onMouseDown: ItemSelectionHandler;
+	onClickCapture: ItemSelectionHandler;
 	isItemClickable: ( item: Item ) => boolean;
 	onClickItem?: ( item: Item ) => void;
 	renderItemLink?: (
@@ -91,6 +101,7 @@ interface TableRowProps< Item > {
 		} & ComponentProps< 'a' >
 	) => ReactElement;
 	posinset?: number;
+	setsize?: number;
 }
 
 function TableColumnField< Item >( {
@@ -119,20 +130,29 @@ function TableColumnField< Item >( {
 	);
 }
 
-function TableRow< Item >( {
+// A row only re-renders when one of its props changes, so every prop is either
+// a primitive or keeps its identity across the renders of the table: selecting
+// an item, for instance, only re-renders the rows whose `isSelected` changed.
+// Keep it that way when adding props, and don't read `DataViewsContext` here,
+// as that would re-render every row whenever anything in the context changes.
+function UnmemoizedTableRow< Item >( {
 	hasBulkActions,
 	item,
 	level,
 	actions,
 	fields,
 	id,
-	view,
+	showTitle,
+	showMedia,
+	showDescription,
+	isInfiniteScroll,
+	columns,
+	columnStyles,
 	titleField,
 	mediaField,
 	mediaAspectRatio,
 	descriptionField,
-	selection,
-	getItemId,
+	isSelected: isInSelection,
 	isItemClickable,
 	onClickItem,
 	renderItemLink,
@@ -140,17 +160,10 @@ function TableRow< Item >( {
 	onMouseDown,
 	onClickCapture,
 	posinset,
+	setsize,
 }: TableRowProps< Item > ) {
-	const { paginationInfo } = useContext( DataViewsContext );
 	const hasPossibleBulkAction = useHasAPossibleBulkAction( actions, item );
-	const isSelected = hasPossibleBulkAction && selection.includes( id );
-	const {
-		showTitle = true,
-		showMedia = true,
-		showDescription = true,
-		infiniteScrollEnabled,
-	} = view;
-	const columns = getTableColumns( view, fields );
+	const isSelected = hasPossibleBulkAction && isInSelection;
 	const hasPrimaryColumn =
 		( titleField && showTitle ) ||
 		( mediaField && showMedia ) ||
@@ -162,12 +175,10 @@ function TableRow< Item >( {
 				'is-selected': hasPossibleBulkAction && isSelected,
 				'has-bulk-actions': hasPossibleBulkAction,
 			} ) }
-			aria-setsize={
-				infiniteScrollEnabled ? paginationInfo.totalItems : undefined
-			}
+			aria-setsize={ setsize }
 			aria-posinset={ posinset }
-			role={ infiniteScrollEnabled ? 'article' : undefined }
-			onClickCapture={ onClickCapture }
+			role={ isInfiniteScroll ? 'article' : undefined }
+			onClickCapture={ ( event ) => onClickCapture( id, event ) }
 			onMouseDown={ ( event ) => {
 				// Firefox has a unique feature where ctrl/cmd + click selects a
 				// table cell. This interferes with the bulk selection behavior,
@@ -182,7 +193,7 @@ function TableRow< Item >( {
 				) {
 					event.preventDefault();
 				}
-				onMouseDown( event );
+				onMouseDown( id, event );
 			} }
 		>
 			{ hasBulkActions && (
@@ -190,9 +201,9 @@ function TableRow< Item >( {
 					<div className="dataviews-view-table__cell-content-wrapper">
 						<DataViewsSelectionCheckbox
 							item={ item }
-							selection={ selection }
+							id={ id }
+							isSelected={ isInSelection }
 							onChangeSelection={ onChangeSelection }
-							getItemId={ getItemId }
 							titleField={ titleField }
 							disabled={ ! hasPossibleBulkAction }
 						/>
@@ -227,7 +238,7 @@ function TableRow< Item >( {
 			{ columns.map( ( column: string ) => {
 				// Explicit picks the supported styles.
 				const { width, maxWidth, minWidth, align } =
-					view.layout?.styles?.[ column ] ?? {};
+					columnStyles?.[ column ] ?? {};
 				const field = fields.find( ( f ) => f.id === column );
 				const effectiveAlign = getEffectiveAlign( align, field?.type );
 
@@ -267,6 +278,8 @@ function TableRow< Item >( {
 	);
 }
 
+const TableRow = memo( UnmemoizedTableRow ) as typeof UnmemoizedTableRow;
+
 function ViewTable< Item >( {
 	actions,
 	data,
@@ -285,7 +298,7 @@ function ViewTable< Item >( {
 	className,
 	empty,
 }: ViewTableProps< Item > ) {
-	const { containerRef } = useContext( DataViewsContext );
+	const { containerRef, paginationInfo } = useContext( DataViewsContext );
 	const isDelayedLoading = useDelayedLoading( isLoading );
 	const groupField = view.groupBy?.field
 		? fields.find( ( f ) => f.id === view.groupBy?.field )
@@ -296,7 +309,7 @@ function ViewTable< Item >( {
 	const orderedData = dataByGroup
 		? Array.from( dataByGroup.values() ).flat()
 		: data;
-	const { getSelectionProps } = useSelectionProps( {
+	const { onItemMouseDown, onItemClickCapture } = useSelectionProps( {
 		data: orderedData,
 		getItemId,
 		isItemSelectable: ( item ) => hasAPossibleBulkAction( actions, item ),
@@ -305,6 +318,13 @@ function ViewTable< Item >( {
 		selectionMode: 'multi',
 		shouldSelectOnClick: false,
 	} );
+	const selectedIds = useMemo( () => new Set( selection ), [ selection ] );
+	// Memoized so the rows, which receive them, are not re-rendered for them.
+	const viewFields = view.fields;
+	const columns = useMemo(
+		() => getTableColumns( { fields: viewFields }, fields ),
+		[ viewFields, fields ]
+	);
 	const headerMenuRefs = useRef<
 		Map< string, { node: HTMLButtonElement; fallback: string } >
 	>( new Map() );
@@ -424,7 +444,6 @@ function ViewTable< Item >( {
 		( titleField && showTitle ) ||
 		( mediaField && showMedia ) ||
 		( descriptionField && showDescription );
-	const columns = getTableColumns( view, fields );
 	const columnCount =
 		columns.length +
 		( hasPrimaryColumn ? 1 : 0 ) +
@@ -442,6 +461,9 @@ function ViewTable< Item >( {
 			}
 		};
 	const isInfiniteScroll = view.infiniteScrollEnabled && ! dataByGroup;
+	const setsize = view.infiniteScrollEnabled
+		? paginationInfo.totalItems
+		: undefined;
 	const isRtl = isRTL();
 	// Consumer-configured aspect ratio for the primary column's media preview,
 	// validated against the presets (like `density`) so arbitrary values are
@@ -720,7 +742,14 @@ function ViewTable< Item >( {
 											actions={ actions }
 											fields={ fields }
 											id={ id }
-											view={ view }
+											showTitle={ showTitle }
+											showMedia={ showMedia }
+											showDescription={ showDescription }
+											isInfiniteScroll={
+												!! view.infiniteScrollEnabled
+											}
+											columns={ columns }
+											columnStyles={ view.layout?.styles }
 											titleField={ titleField }
 											mediaField={ mediaField }
 											mediaAspectRatio={
@@ -729,15 +758,18 @@ function ViewTable< Item >( {
 											descriptionField={
 												descriptionField
 											}
-											selection={ selection }
-											getItemId={ getItemId }
+											isSelected={ selectedIds.has( id ) }
 											onChangeSelection={
 												onChangeSelection
 											}
-											{ ...getSelectionProps( id ) }
+											onMouseDown={ onItemMouseDown }
+											onClickCapture={
+												onItemClickCapture
+											}
 											onClickItem={ onClickItem }
 											renderItemLink={ renderItemLink }
 											isItemClickable={ isItemClickable }
+											setsize={ setsize }
 										/>
 									);
 								} ) }
@@ -764,15 +796,22 @@ function ViewTable< Item >( {
 										actions={ actions }
 										fields={ fields }
 										id={ id }
-										view={ view }
+										showTitle={ showTitle }
+										showMedia={ showMedia }
+										showDescription={ showDescription }
+										isInfiniteScroll={
+											!! view.infiniteScrollEnabled
+										}
+										columns={ columns }
+										columnStyles={ view.layout?.styles }
 										titleField={ titleField }
 										mediaField={ mediaField }
 										mediaAspectRatio={ mediaAspectRatio }
 										descriptionField={ descriptionField }
-										selection={ selection }
-										getItemId={ getItemId }
+										isSelected={ selectedIds.has( id ) }
 										onChangeSelection={ onChangeSelection }
-										{ ...getSelectionProps( id ) }
+										onMouseDown={ onItemMouseDown }
+										onClickCapture={ onItemClickCapture }
 										onClickItem={ onClickItem }
 										renderItemLink={ renderItemLink }
 										isItemClickable={ isItemClickable }
@@ -781,6 +820,7 @@ function ViewTable< Item >( {
 												? index + 1
 												: undefined
 										}
+										setsize={ setsize }
 									/>
 								);
 							} ) }

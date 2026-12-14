@@ -51,7 +51,10 @@ div.dataviews-view-list {
 			}
 		}
 
-		&:where(.is-selected, .is-hovered, :focus-within) {
+		// The row of an open actions menu keeps the look of a hovered row: the
+		// menu is rendered outside of it, so the row is neither hovered nor
+		// holds the focus while the pointer or the focus are in the menu.
+		&:where(.is-selected, :hover, :focus-within, :has([aria-expanded="true"])) {
 			.dataviews-view-list__item-actions > :not(:last-child) {
 				flex-basis: min-content;
 				width: auto;
@@ -79,8 +82,8 @@ div.dataviews-view-list {
 
 		&:not(.is-selected) {
 			&:hover,
-			&.is-hovered,
-			&:focus-within {
+			&:focus-within,
+			&:has([aria-expanded="true"]) {
 				background-color: var(--wpds-color-background-interactive-neutral-weak-active);
 
 				.dataviews-title-field,
