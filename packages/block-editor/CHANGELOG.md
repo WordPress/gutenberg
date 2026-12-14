@@ -15,6 +15,7 @@
 
 ### Bug Fixes
 
+-   Block drag and drop: Show the drop indicator only where the block can be moved, using `canInsertBlocks`. Links can now be dragged inside a Submenu, and blocks that need an ancestor no longer show an indicator where the drop does nothing ([#88482](https://github.com/WordPress/gutenberg/pull/88482)).
 -   Distraction free: Hide the inserter beside a selected empty paragraph when `isDistractionFree` is on ([#86473](https://github.com/WordPress/gutenberg/pull/86473)).
 -   Block List: Clear the queue of block visibility reports after each update, so it no longer grows and slows each update down for the whole editing session, or replays old reports over a value set directly with `setBlockVisibility` ([#88355](https://github.com/WordPress/gutenberg/pull/88355)).
 -   Inserter: Pass `undefined` instead of an empty array to `onSelectOrClose` when `QuickInserter` selects no blocks ([#88299](https://github.com/WordPress/gutenberg/pull/88299)).
