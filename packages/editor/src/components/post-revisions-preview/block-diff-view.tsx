@@ -39,7 +39,8 @@ export const REVISION_REMOVED_FILTER_SVG = `
 `;
 
 /**
- * CSS for revision diff indicators, injected into the iframe.
+ * CSS for revision diff indicators. Removed blocks use the SVG filter above
+ * by id, so render both in the same document.
  * Uses color-mix() to blend diff colors with currentColor for better integration.
  */
 export const REVISION_DIFF_STYLES = `
