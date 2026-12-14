@@ -86,21 +86,14 @@ function getSelectedAncestor( target: Element, selectedClientIds: string[] ) {
  */
 export function useCanvasContextMenu() {
 	const [ menu, setMenu ] = useState< CanvasContextMenuState | null >( null );
-	const { allowRightClickOverrides, isZoomOut } = useSelect( ( select ) => {
-		const { getSettings, isZoomOut: _isZoomOut } = unlock(
-			select( blockEditorStore )
-		);
-		return {
-			allowRightClickOverrides: !! getSettings().allowRightClickOverrides,
-			isZoomOut: _isZoomOut(),
-		};
-	}, [] );
 	const {
 		canEditBlock,
 		getBlockEditingMode,
 		getSelectedBlockClientIds,
 		getSelectionStart,
 		getSelectionEnd,
+		getSettings,
+		isZoomOut,
 	} = unlock( useSelect( blockEditorStore ) );
 	const { selectBlock } = useDispatch( blockEditorStore );
 
@@ -126,7 +119,7 @@ export function useCanvasContextMenu() {
 	// 3. Anywhere else, the block's Options menu opens.
 	const resolve = useCallback(
 		( event: MouseEvent ) => {
-			if ( ! allowRightClickOverrides || isZoomOut ) {
+			if ( ! getSettings().allowRightClickOverrides || isZoomOut() ) {
 				return undefined;
 			}
 
@@ -179,13 +172,13 @@ export function useCanvasContextMenu() {
 			return { clientIds: [ clientId ], isWithinSelection: false };
 		},
 		[
-			allowRightClickOverrides,
 			canEditBlock,
 			getBlockEditingMode,
 			getEditedClientIds,
 			getSelectedBlockClientIds,
 			getSelectionEnd,
 			getSelectionStart,
+			getSettings,
 			isZoomOut,
 		]
 	);
