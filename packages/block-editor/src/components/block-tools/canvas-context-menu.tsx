@@ -111,9 +111,10 @@ export function useCanvasContextMenu() {
 	//
 	// 1. On text being edited, the browser's menu keeps cut, copy, paste and
 	//    spelling.
-	// 2. On media or a link in a block that is not selected, it keeps saving,
-	//    opening and copying the file or address.
-	// 3. Anywhere else, the block's Options menu opens.
+	// 2. On media in a selected block, it keeps saving and opening the file.
+	// 3. On a link in a block that is not selected, it keeps opening and
+	//    copying the address.
+	// 4. Anywhere else, the block's Options menu opens.
 	const resolve = ( event: MouseEvent ) => {
 		if ( ! getSettings().allowRightClickOverrides || isZoomOut() ) {
 			return undefined;
@@ -145,8 +146,16 @@ export function useCanvasContextMenu() {
 			return undefined;
 		}
 
+		// Media keeps saving and opening the file once its block is selected,
+		// whether as a block or as the text an inline image sits in.
+		if ( isMedia( target ) ) {
+			return selectedAncestor || editedClientIds.includes( clientId )
+				? undefined
+				: { clientIds: [ clientId ], isWithinSelection: false };
+		}
+
 		// A click within the selected blocks acts on all of them, as it
-		// does in the List View, media included.
+		// does in the List View.
 		if ( selectedAncestor ) {
 			return {
 				clientIds: selectedClientIds,
@@ -157,7 +166,6 @@ export function useCanvasContextMenu() {
 		if (
 			editedClientIds.includes( clientId ) ||
 			isFormElement( target ) ||
-			isMedia( target ) ||
 			target.closest( 'a[href]' )
 		) {
 			return undefined;
