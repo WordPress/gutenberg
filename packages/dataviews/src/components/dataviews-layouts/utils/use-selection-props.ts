@@ -129,7 +129,6 @@ export function getClosestSelectedId( {
 // plain click on the selected item may clear it. See `useSelectionProps`.
 export type SelectionMode = 'multi' | 'single-required' | 'single-clearable';
 
-// A selection handler that is given the id of the item it acts on.
 export type ItemSelectionHandler = (
 	id: string,
 	event: React.MouseEvent
@@ -235,8 +234,7 @@ export default function useSelectionProps< Item >( {
 	}, [] );
 
 	// The ids of all selectable items, in the order the layout renders them;
-	// ranges follow this order. They are only needed while handling a gesture,
-	// so they are computed then rather than on every render.
+	// ranges follow this order. Computed on demand: only gestures need them.
 	const getSelectableIds = () =>
 		data.filter( isItemSelectable ).map( getItemId );
 	// A single-select view has no range to extend and no second item to add, so
@@ -245,8 +243,8 @@ export default function useSelectionProps< Item >( {
 	const hasRangeGesture = () =>
 		isMultiselect && data.some( isItemSelectable );
 
-	// The handlers take the id of the item they act on and keep their identity
-	// across renders, so an item that receives them is not re-rendered for them.
+	// The handlers take the id of the item and keep their identity across
+	// renders, so memoized items can receive them.
 
 	// When a plain click selects, that click is also what anchors the range a
 	// following Shift+Click extends from. Modifier clicks never reach here:
@@ -367,8 +365,7 @@ export default function useSelectionProps< Item >( {
 		}
 	);
 
-	// The props for one item. Layouts whose items are not memoized spread
-	// these; the others pass the handlers above and the id to their items.
+	// For layouts whose items are not memoized.
 	const getSelectionProps = ( id: string ): SelectionProps => ( {
 		...( shouldSelectOnClick && {
 			onClick: () => onItemClick( id ),
@@ -381,7 +378,6 @@ export default function useSelectionProps< Item >( {
 
 	return {
 		getSelectionProps,
-		// Only returned when a plain click selects (`shouldSelectOnClick`).
 		onItemClick: shouldSelectOnClick ? onItemClick : undefined,
 		onItemMouseDown,
 		onItemClickCapture,

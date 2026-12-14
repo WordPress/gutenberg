@@ -51,9 +51,8 @@ div.dataviews-view-list {
 			}
 		}
 
-		// The row of an open actions menu keeps the look of a hovered row: the
-		// menu is rendered outside of it, so the row is neither hovered nor
-		// holds the focus while the pointer or the focus are in the menu.
+		// The actions menu renders outside the row, so the row is neither hovered
+		// nor focused while the menu is open.
 		&:where(.is-selected, :hover, :focus-within, :has([aria-expanded="true"])) {
 			.dataviews-view-list__item-actions > :not(:last-child) {
 				flex-basis: min-content;

@@ -10,6 +10,4 @@ function FiltersToggled( props: { className?: string } ) {
 	return <Filters { ...props } />;
 }
 
-// Memoized so that it only re-renders when the context does, and not whenever
-// the component that renders `DataViews` does.
 export default memo( FiltersToggled );

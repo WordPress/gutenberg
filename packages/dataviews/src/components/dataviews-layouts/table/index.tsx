@@ -76,9 +76,7 @@ interface TableRowProps< Item > {
 	actions: Action< Item >[];
 	fields: NormalizedField< Item >[];
 	id: string;
-	// The parts of the view a row depends on, rather than the view: a row
-	// would otherwise re-render for every change to the view, such as each
-	// update of the search.
+	// Not the whole view, which changes with every search keystroke.
 	showTitle: boolean;
 	showMedia: boolean;
 	showDescription: boolean;
@@ -130,11 +128,8 @@ function TableColumnField< Item >( {
 	);
 }
 
-// A row only re-renders when one of its props changes, so every prop is either
-// a primitive or keeps its identity across the renders of the table: selecting
-// an item, for instance, only re-renders the rows whose `isSelected` changed.
-// Keep it that way when adding props, and don't read `DataViewsContext` here,
-// as that would re-render every row whenever anything in the context changes.
+// Memoized: keep every prop primitive or referentially stable, and don't read
+// `DataViewsContext` here.
 function UnmemoizedTableRow< Item >( {
 	hasBulkActions,
 	item,
@@ -319,7 +314,6 @@ function ViewTable< Item >( {
 		shouldSelectOnClick: false,
 	} );
 	const selectedIds = useMemo( () => new Set( selection ), [ selection ] );
-	// Memoized so the rows, which receive them, are not re-rendered for them.
 	const viewFields = view.fields;
 	const columns = useMemo(
 		() => getTableColumns( { fields: viewFields }, fields ),

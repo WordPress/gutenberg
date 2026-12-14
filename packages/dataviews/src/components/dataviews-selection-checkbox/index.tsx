@@ -41,10 +41,8 @@ export default function DataViewsSelectionCheckbox< Item >( {
 			disabled={ disabled }
 			checked={ checked }
 			onCheckedChange={ () => {
-				// Toggle in/out of the current selection. Reading it when the
-				// change happens, rather than receiving it as a prop, means the
-				// checkbox of an item only re-renders when that item is
-				// selected or deselected.
+				// The updater reads the selection at change time, so the checkbox
+				// doesn't need it as a prop.
 				onChangeSelection( ( selection ) =>
 					selection.includes( id )
 						? selection.filter( ( itemId ) => id !== itemId )
