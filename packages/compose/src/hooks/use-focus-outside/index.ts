@@ -78,7 +78,7 @@ export default function useFocusOutside(
 	const clickListenerAbortRef = useRef< AbortController >( undefined );
 
 	/**
-	 * Cancel a blur check timeout.
+	 * Cancel a blur check timeout and listener.
 	 */
 	const cancelBlurCheck = useCallback( () => {
 		clearTimeout( blurCheckTimeoutIdRef.current );
