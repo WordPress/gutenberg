@@ -17,7 +17,9 @@ The [development schema for version 3](https://schemas.wp.org/trunk/theme.json) 
 
 Check the [WordPress release archive](https://wordpress.org/download/releases/#latest-release) for the latest stable Core release. Its release-specific schema is available at <code>https://schemas.wp.org/wp/{{version}}/theme.json</code>, replacing <code>{{version}}</code> with the release number. The <code>version</code> property in the schema identifies the <code>theme.json</code> format version; this living reference documents the latest format version.
 
-Set <code>Requires at least</code> in your theme's <code>style.css</code> to the oldest WordPress release you intend to support and have tested. If you have tested only against the latest stable release, declare that release as the minimum and use its schema. To support older releases, test them and use the schema for the oldest release you support. The <code>$schema</code> value helps your editor validate the file; it does not set your theme's WordPress compatibility.
+Set <code>Requires at least</code> in your theme's <code>style.css</code> to the oldest WordPress release you intend to support and have tested. If you have tested only against the latest stable release, declare that release as the minimum.
+
+Use the schema for that release as the <code>$schema</code> value. This helps your editor validate <code>theme.json</code>; it does not set your theme's WordPress compatibility.
 
 See [Developing with theme.json](/docs/how-to-guides/themes/global-settings-and-styles.md#developing-with-themejson) for how to use the JSON schema in your editor.
 
