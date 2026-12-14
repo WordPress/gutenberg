@@ -102,4 +102,52 @@ class Tests_Blocks_RenderTermTemplateBlock extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Populated 6', $output, 'Terms are ordered by name, descending.' );
 		$this->assertStringNotContainsString( 'Populated 1', $output, 'Terms past perPage are not rendered.' );
 	}
+
+	/**
+	 * Excluding specific terms hides only those terms and does not exclude their descendants.
+	 *
+	 * @covers ::gutenberg_render_block_core_term_template
+	 */
+	public function test_exclude_hides_only_specified_terms() {
+		$parent_id = self::$populated_category_ids[0];
+		$child_id  = self::factory()->category->create(
+			array(
+				'name'   => 'Child of Populated 1',
+				'parent' => $parent_id,
+			)
+		);
+
+		try {
+			$markup = sprintf(
+				'<!-- wp:terms-query {"termQuery":{"taxonomy":"category","perPage":10,"hideEmpty":false,"showNested":true,"exclude":[%d,%d]}} --><!-- wp:term-template --><!-- wp:term-name /--><!-- /wp:term-template --><!-- /wp:terms-query -->',
+				$parent_id,
+				self::$populated_category_ids[1]
+			);
+			$output = do_blocks( $markup );
+
+			$this->assertStringNotContainsString( '>Populated 1<', $output, 'Excluded parent term is not rendered.' );
+			$this->assertStringNotContainsString( '>Populated 2<', $output, 'Second excluded term is not rendered.' );
+			$this->assertStringContainsString( 'Child of Populated 1', $output, 'Descendant of excluded term is still rendered when showNested is true.' );
+			$this->assertStringContainsString( 'Populated 3', $output, 'Non-excluded term is rendered.' );
+		} finally {
+			wp_delete_term( $child_id, 'category' );
+		}
+	}
+
+	/**
+	 * When both include and exclude are set, include takes precedence.
+	 *
+	 * @covers ::gutenberg_render_block_core_term_template
+	 */
+	public function test_include_takes_precedence_over_exclude() {
+		$term_id = self::$populated_category_ids[0];
+		$markup  = sprintf(
+			'<!-- wp:terms-query {"termQuery":{"taxonomy":"category","perPage":10,"include":[%d],"exclude":[%d]}} --><!-- wp:term-template --><!-- wp:term-name /--><!-- /wp:term-template --><!-- /wp:terms-query -->',
+			$term_id,
+			$term_id
+		);
+		$output  = do_blocks( $markup );
+
+		$this->assertStringContainsString( 'Populated 1', $output, 'Included term is rendered even when also listed in exclude.' );
+	}
 }
