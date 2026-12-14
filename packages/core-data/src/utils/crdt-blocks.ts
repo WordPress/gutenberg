@@ -317,29 +317,41 @@ function isBlockValidNow( block: Block ): boolean {
 }
 
 /**
- * @param {any}   gblock
- * @param {Y.Map} yblock
+ * Check whether an incoming block holds the same data as a block stored in
+ * the CRDT document.
+ *
+ * `clientId` is left out of the comparison. It can't be generated
+ * consistently, so each session has its own value for a block it loaded.
+ *
+ * @param incomingBlock The block from the editor.
+ * @param storedBlock   The block from the CRDT document, as plain data.
+ * @return True when the blocks hold the same data.
  */
-function areBlocksEqual( gblock: Block, yblock: YBlock ): boolean {
-	const yblockAsJson = yblock.toJSON();
-
-	// we must not sync clientId, as this can't be generated consistently and
-	// hence will lead to merge conflicts.
+function isBlockEqualToStored(
+	incomingBlock: Block,
+	storedBlock: Block
+): boolean {
 	const overwrites = {
 		innerBlocks: null,
 		clientId: null,
 	};
-	const res = fastDeepEqual(
-		Object.assign( {}, gblock, overwrites ),
-		Object.assign( {}, yblockAsJson, overwrites )
-	);
-	const inners = gblock.innerBlocks || [];
-	const yinners = yblock.get( 'innerBlocks' );
+
+	if (
+		! fastDeepEqual(
+			Object.assign( {}, incomingBlock, overwrites ),
+			Object.assign( {}, storedBlock, overwrites )
+		)
+	) {
+		return false;
+	}
+
+	const incomingInnerBlocks = incomingBlock.innerBlocks || [];
+	const storedInnerBlocks = storedBlock.innerBlocks;
+
 	return (
-		res &&
-		inners.length === yinners?.length &&
-		inners.every( ( block: Block, i: number ) =>
-			areBlocksEqual( block, yinners.get( i ) )
+		incomingInnerBlocks.length === storedInnerBlocks?.length &&
+		incomingInnerBlocks.every( ( innerBlock: Block, i: number ) =>
+			isBlockEqualToStored( innerBlock, storedInnerBlocks[ i ] )
 		)
 	);
 }
@@ -481,6 +493,496 @@ function createNewYBlock( block: Block ): YBlock {
 	);
 }
 
+// A stored block and the incoming block that is the same block. Indexes count
+// from the start of the range of blocks being merged.
+interface BlockMatch {
+	localIndex: number;
+	incomingIndex: number;
+}
+
+/**
+ * Serialize a value to a string that does not depend on property order.
+ *
+ * @param value The value to serialize.
+ * @return The serialized value.
+ */
+function stableStringify( value: unknown ): string {
+	if ( Array.isArray( value ) ) {
+		return '[' + value.map( stableStringify ).join( ',' ) + ']';
+	}
+
+	if ( isRecord( value ) ) {
+		return (
+			'{' +
+			Object.keys( value )
+				.sort()
+				.map(
+					( key ) =>
+						JSON.stringify( key ) +
+						':' +
+						stableStringify( value[ key ] )
+				)
+				.join( ',' ) +
+			'}'
+		);
+	}
+
+	return JSON.stringify( value ) ?? 'undefined';
+}
+
+/**
+ * Describe the data of a block as a string. Two blocks with the same
+ * signature hold the same data, whatever their clientId.
+ *
+ * @param block The block, as plain data.
+ * @return The signature.
+ */
+function getBlockSignature( block: Block ): string {
+	const { clientId, innerBlocks, ...rest } = block;
+
+	return (
+		stableStringify( rest ) +
+		'[' +
+		( innerBlocks ?? [] ).map( getBlockSignature ).join( ',' ) +
+		']'
+	);
+}
+
+/**
+ * Describe only the text of a block as a string. This still recognizes a
+ * block when other attributes differ between sessions, for example a default
+ * value that one session fills in and another does not.
+ *
+ * @param block The block, as plain data.
+ * @return The text key. Null when the block holds no text to recognize it by.
+ */
+function getBlockTextKey( block: Block ): string | null {
+	const schema = getCachedBlockAttributeSchema( block.name );
+
+	if ( ! schema ) {
+		return null;
+	}
+
+	const texts: string[] = [];
+
+	for ( const [ attributeName, definition ] of schema.attributes ) {
+		const value = block.attributes?.[ attributeName ];
+
+		if (
+			'rich-text' === definition.type &&
+			'string' === typeof value &&
+			'' !== value
+		) {
+			texts.push( attributeName + '=' + value );
+		}
+	}
+
+	if ( 0 === texts.length ) {
+		return null;
+	}
+
+	return block.name + '\n' + texts.join( '\n' );
+}
+
+/**
+ * Match the entries of two lists that have the same key, keeping the matches
+ * in order. Only keys that appear exactly once in each list are matched, so a
+ * match is never a guess. Among those, the largest set of matches that keeps
+ * the same order in both lists is returned. An entry that moved is left
+ * without a match.
+ *
+ * @param localKeys    A key for each stored block. Null when it has none.
+ * @param incomingKeys A key for each incoming block. Null when it has none.
+ * @return The matches, in order.
+ */
+function matchByUniqueKey(
+	localKeys: Array< string | null >,
+	incomingKeys: Array< string | null >
+): BlockMatch[] {
+	// Maps a key to its index, or to -1 when the key appears more than once.
+	const indexByKey = ( keys: Array< string | null > ) => {
+		const indexes = new Map< string, number >();
+
+		keys.forEach( ( key, index ) => {
+			if ( null !== key ) {
+				if ( indexes.has( key ) ) {
+					indexes.set( key, -1 );
+				} else {
+					indexes.set( key, index );
+				}
+			}
+		} );
+
+		return indexes;
+	};
+
+	const localIndexes = indexByKey( localKeys );
+	const incomingIndexes = indexByKey( incomingKeys );
+	const candidates: BlockMatch[] = [];
+
+	incomingKeys.forEach( ( key, incomingIndex ) => {
+		if ( null === key || incomingIndexes.get( key ) !== incomingIndex ) {
+			return;
+		}
+
+		const localIndex = localIndexes.get( key );
+
+		if ( undefined !== localIndex && localIndex >= 0 ) {
+			candidates.push( { localIndex, incomingIndex } );
+		}
+	} );
+
+	// Candidates are ordered by incoming index. Keep the longest run whose
+	// local indexes also increase (longest increasing subsequence).
+	const tails: number[] = [];
+	const previous: number[] = new Array( candidates.length ).fill( -1 );
+
+	candidates.forEach( ( candidate, candidateIndex ) => {
+		let low = 0;
+		let high = tails.length;
+
+		while ( low < high ) {
+			const middle = Math.floor( ( low + high ) / 2 );
+
+			if (
+				candidates[ tails[ middle ] ].localIndex < candidate.localIndex
+			) {
+				low = middle + 1;
+			} else {
+				high = middle;
+			}
+		}
+
+		if ( low > 0 ) {
+			previous[ candidateIndex ] = tails[ low - 1 ];
+		}
+
+		tails[ low ] = candidateIndex;
+	} );
+
+	const matches: BlockMatch[] = [];
+	let candidateIndex = tails.length > 0 ? tails[ tails.length - 1 ] : -1;
+
+	while ( candidateIndex >= 0 ) {
+		matches.push( candidates[ candidateIndex ] );
+		candidateIndex = previous[ candidateIndex ];
+	}
+
+	return matches.reverse();
+}
+
+/**
+ * Decide which stored block is the same block as each incoming block. The
+ * caller updates that stored block in place.
+ *
+ * Blocks are recognized in three steps, from most to least certain:
+ *
+ * 1. By clientId when both sides know it, otherwise by identical data.
+ * 2. For blocks still without a match between two recognized blocks, by
+ *    identical text.
+ * 3. For what is left between two recognized blocks, by position. This
+ *    covers a block whose text was edited or whose type was changed.
+ *
+ * Stored blocks left without a match are deleted by the caller, and incoming
+ * blocks left without a match are inserted. A moved block is therefore deleted
+ * and inserted again, and the blocks it passed are left alone. Yjs has no
+ * operation to move an item.
+ *
+ * Matching by position alone rewrites every block between an added, removed
+ * or moved block and the next equal block with the data of its neighbour.
+ * Each rewrite leaves deleted content in the document for good.
+ *
+ * @param storedBlocks   The stored blocks in the range being merged, as
+ *                       plain data.
+ * @param incomingBlocks The incoming blocks in the range being merged.
+ * @return The matches, in order.
+ */
+function matchBlocks(
+	storedBlocks: Block[],
+	incomingBlocks: Block[]
+): BlockMatch[] {
+	if ( 0 === storedBlocks.length || 0 === incomingBlocks.length ) {
+		return [];
+	}
+
+	// A single changed block is the common case (typing).
+	if ( 1 === storedBlocks.length && 1 === incomingBlocks.length ) {
+		return [ { localIndex: 0, incomingIndex: 0 } ];
+	}
+
+	const storedClientIds = new Set(
+		storedBlocks.map( ( block ) => block.clientId )
+	);
+	const incomingClientIds = new Set(
+		incomingBlocks.map( ( block ) => block.clientId )
+	);
+	const getKey = (
+		block: Block,
+		otherClientIds: Set< string | undefined >
+	) => {
+		if ( block.clientId && otherClientIds.has( block.clientId ) ) {
+			return 'clientId:' + block.clientId;
+		}
+
+		return 'signature:' + getBlockSignature( block );
+	};
+	const recognized = matchByUniqueKey(
+		storedBlocks.map( ( block ) => getKey( block, incomingClientIds ) ),
+		incomingBlocks.map( ( block ) => getKey( block, storedClientIds ) )
+	);
+
+	const matches: BlockMatch[] = [];
+
+	// Match by position inside one gap between two recognized blocks.
+	const matchByPosition = (
+		localStart: number,
+		localEnd: number,
+		incomingStart: number,
+		incomingEnd: number
+	) => {
+		const count = Math.min(
+			localEnd - localStart,
+			incomingEnd - incomingStart
+		);
+
+		for ( let i = 0; i < count; i++ ) {
+			matches.push( {
+				localIndex: localStart + i,
+				incomingIndex: incomingStart + i,
+			} );
+		}
+	};
+
+	// Match the blocks inside one gap between two recognized blocks.
+	const matchGap = (
+		localStart: number,
+		localEnd: number,
+		incomingStart: number,
+		incomingEnd: number
+	) => {
+		const localCount = localEnd - localStart;
+		const incomingCount = incomingEnd - incomingStart;
+
+		if ( 0 === localCount || 0 === incomingCount ) {
+			return;
+		}
+
+		if ( 1 === localCount && 1 === incomingCount ) {
+			matchByPosition( localStart, localEnd, incomingStart, incomingEnd );
+			return;
+		}
+
+		const sameText = matchByUniqueKey(
+			storedBlocks.slice( localStart, localEnd ).map( getBlockTextKey ),
+			incomingBlocks
+				.slice( incomingStart, incomingEnd )
+				.map( getBlockTextKey )
+		);
+
+		let localCursor = localStart;
+		let incomingCursor = incomingStart;
+
+		for ( const match of sameText ) {
+			const localIndex = localStart + match.localIndex;
+			const incomingIndex = incomingStart + match.incomingIndex;
+
+			matchByPosition(
+				localCursor,
+				localIndex,
+				incomingCursor,
+				incomingIndex
+			);
+			matches.push( { localIndex, incomingIndex } );
+			localCursor = localIndex + 1;
+			incomingCursor = incomingIndex + 1;
+		}
+
+		matchByPosition( localCursor, localEnd, incomingCursor, incomingEnd );
+	};
+
+	let localCursor = 0;
+	let incomingCursor = 0;
+
+	for ( const match of recognized ) {
+		matchGap(
+			localCursor,
+			match.localIndex,
+			incomingCursor,
+			match.incomingIndex
+		);
+		matches.push( match );
+		localCursor = match.localIndex + 1;
+		incomingCursor = match.incomingIndex + 1;
+	}
+
+	matchGap(
+		localCursor,
+		storedBlocks.length,
+		incomingCursor,
+		incomingBlocks.length
+	);
+
+	return matches;
+}
+
+/**
+ * Update one block stored in the CRDT document with the data of the incoming
+ * block it was matched with.
+ *
+ * @param localYBlock     The block in the local Y.Doc.
+ * @param incomingYBlock  The Gutenberg block being synced.
+ * @param attributeCursor See mergeCrdtBlocks.
+ * @param options         See mergeCrdtBlocks.
+ */
+function updateYBlock(
+	localYBlock: YBlock,
+	incomingYBlock: Block,
+	attributeCursor: MergeCursorPosition,
+	options: MergeCrdtBlocksOptions
+): void {
+	Object.entries( incomingYBlock ).forEach(
+		( [ incomingBlockProperty, incomingBlockPropertyValue ] ) => {
+			switch ( incomingBlockProperty ) {
+				case 'attributes': {
+					const localAttributes = localYBlock.get(
+						incomingBlockProperty
+					);
+					const incomingAttributes = incomingBlockPropertyValue;
+
+					// When the local block has no attributes, adopt the incoming set.
+					if ( ! localAttributes ) {
+						localYBlock.set(
+							incomingBlockProperty,
+							createNewYAttributeMap(
+								incomingYBlock.name,
+								incomingAttributes
+							)
+						);
+						break;
+					}
+
+					// Otherwise the attributes need to be merged.
+					Object.entries( incomingAttributes ).forEach(
+						( [
+							incomingAttributeName,
+							incomingAttributeValue,
+						] ) => {
+							const currentAttribute = localAttributes?.get(
+								incomingAttributeName
+							);
+
+							const isExpectedType = isExpectedAttributeType(
+								incomingYBlock.name,
+								incomingAttributeName,
+								currentAttribute
+							);
+
+							// Y types (Y.Text, Y.Array, Y.Map) cannot be
+							// compared with fastDeepEqual against plain values.
+							// Delegate to mergeYValue which handles no-op
+							// detection at the edges.
+							const isYType =
+								currentAttribute instanceof Y.AbstractType;
+
+							const isAttributeChanged =
+								! isExpectedType ||
+								isYType ||
+								! fastDeepEqual(
+									currentAttribute,
+									incomingAttributeValue
+								);
+
+							if ( isAttributeChanged ) {
+								updateYBlockAttribute(
+									incomingYBlock.name,
+									incomingYBlock.clientId,
+									incomingAttributeName,
+									incomingAttributeValue,
+									localAttributes,
+									attributeCursor
+								);
+							}
+						}
+					);
+
+					// Delete any attributes that are no longer present.
+					localAttributes.forEach(
+						( _attrValue: unknown, attrName: string ) => {
+							if (
+								! incomingBlockPropertyValue.hasOwnProperty(
+									attrName
+								)
+							) {
+								localAttributes.delete( attrName );
+							}
+						}
+					);
+
+					break;
+				}
+
+				case 'innerBlocks': {
+					// Recursively merge innerBlocks
+					let yInnerBlocks = localYBlock.get( incomingBlockProperty );
+
+					if ( ! ( yInnerBlocks instanceof Y.Array ) ) {
+						yInnerBlocks = new Y.Array< YBlock >();
+						localYBlock.set( incomingBlockProperty, yInnerBlocks );
+					}
+
+					mergeCrdtBlocks(
+						yInnerBlocks,
+						incomingBlockPropertyValue ?? [],
+						attributeCursor,
+						options
+					);
+					break;
+				}
+
+				case 'clientId': {
+					// Code Editor changes reparse raw HTML on every
+					// keystroke and regenerate fresh clientIds. Keep Y.Doc
+					// clientIds stable for the code editor so peers do not
+					// remount unchanged blocks on every edit.
+					if ( options.preserveClientIds ) {
+						break;
+					}
+
+					// Otherwise, accept new clientIds from updates
+					if (
+						incomingBlockPropertyValue !==
+						localYBlock.get( incomingBlockProperty )
+					) {
+						localYBlock.set(
+							incomingBlockProperty,
+							incomingBlockPropertyValue
+						);
+					}
+					break;
+				}
+
+				default:
+					if (
+						! fastDeepEqual(
+							incomingYBlock[ incomingBlockProperty ],
+							localYBlock.get( incomingBlockProperty )
+						)
+					) {
+						localYBlock.set(
+							incomingBlockProperty,
+							incomingBlockPropertyValue
+						);
+					}
+			}
+		}
+	);
+	localYBlock.forEach( ( _v, k ) => {
+		if ( ! incomingYBlock.hasOwnProperty( k ) ) {
+			localYBlock.delete( k );
+		}
+	} );
+}
+
 /**
  * Merge incoming block data into the local Y.Doc.
  * This function is called to sync local block changes to a shared Y.Doc.
@@ -509,8 +1011,10 @@ export function mergeCrdtBlocks(
 	const incomingBlocksToSync =
 		serializableBlocksCache.get( incomingBlocks ) ?? [];
 
-	// This is a rudimentary diff implementation similar to the y-prosemirror diffing
-	// approach.
+	// Blocks that are equal at the start and at the end of the list are skipped,
+	// similar to the y-prosemirror diffing approach. For the blocks in between,
+	// matchBlocks decides which stored block each incoming block is, so that
+	// adding, removing or moving a block does not rewrite the blocks around it.
 	// A better implementation would also diff the textual content and represent it
 	// using a Y.Text type.
 	// However, at this time it makes more sense to keep this algorithm generic to
@@ -527,6 +1031,9 @@ export function mergeCrdtBlocks(
 		yblocks.length
 	);
 
+	// The stored blocks as plain data, read once for all comparisons below.
+	const storedBlocks: Block[] = yblocks.toJSON();
+
 	let left = 0;
 	let right = 0;
 
@@ -534,7 +1041,10 @@ export function mergeCrdtBlocks(
 	for (
 		;
 		left < numOfCommonEntries &&
-		areBlocksEqual( incomingBlocksToSync[ left ], yblocks.get( left ) );
+		isBlockEqualToStored(
+			incomingBlocksToSync[ left ],
+			storedBlocks[ left ]
+		);
 		left++
 	) {
 		/* nop */
@@ -544,186 +1054,80 @@ export function mergeCrdtBlocks(
 	for (
 		;
 		right < numOfCommonEntries - left &&
-		areBlocksEqual(
+		isBlockEqualToStored(
 			incomingBlocksToSync[ incomingBlocksToSync.length - right - 1 ],
-			yblocks.get( yblocks.length - right - 1 )
+			storedBlocks[ storedBlocks.length - right - 1 ]
 		);
 		right++
 	) {
 		/* nop */
 	}
 
-	const numOfUpdatesNeeded = numOfCommonEntries - left - right;
-	const numOfInsertionsNeeded = Math.max(
-		0,
-		incomingBlocksToSync.length - yblocks.length
+	// The blocks between the equal ends are the ones that changed. Find the
+	// stored block that each incoming block is, so that a block which only
+	// changed position is not rewritten with its neighbour's data.
+	const localBlocks = yblocks.slice( left, yblocks.length - right );
+	const incomingMiddle = incomingBlocksToSync.slice(
+		left,
+		incomingBlocksToSync.length - right
 	);
-	const numOfDeletionsNeeded = Math.max(
-		0,
-		yblocks.length - incomingBlocksToSync.length
+	const storedMiddle = storedBlocks.slice(
+		left,
+		storedBlocks.length - right
 	);
+	const matches = matchBlocks( storedMiddle, incomingMiddle );
 
-	// updates
-	for ( let i = 0; i < numOfUpdatesNeeded; i++, left++ ) {
-		const incomingYBlock = incomingBlocksToSync[ left ];
-		const localYBlock = yblocks.get( left );
+	// Closing entry, so the blocks after the last match are handled by the
+	// same steps as the blocks between two matches.
+	matches.push( {
+		localIndex: localBlocks.length,
+		incomingIndex: incomingMiddle.length,
+	} );
 
-		Object.entries( incomingYBlock ).forEach(
-			( [ incomingBlockProperty, incomingBlockPropertyValue ] ) => {
-				switch ( incomingBlockProperty ) {
-					case 'attributes': {
-						const localAttributes = localYBlock.get(
-							incomingBlockProperty
-						);
-						const incomingAttributes = incomingBlockPropertyValue;
+	let yIndex = left;
+	let localCursor = 0;
+	let incomingCursor = 0;
 
-						// When the local block has no attributes, adopt the incoming set.
-						if ( ! localAttributes ) {
-							localYBlock.set(
-								incomingBlockProperty,
-								createNewYAttributeMap(
-									incomingYBlock.name,
-									incomingAttributes
-								)
-							);
-							break;
-						}
+	for ( const { localIndex, incomingIndex } of matches ) {
+		// Stored blocks with no incoming block were removed or moved away.
+		if ( localIndex > localCursor ) {
+			yblocks.delete( yIndex, localIndex - localCursor );
+		}
 
-						// Otherwise the attributes need to be merged.
-						Object.entries( incomingAttributes ).forEach(
-							( [
-								incomingAttributeName,
-								incomingAttributeValue,
-							] ) => {
-								const currentAttribute = localAttributes?.get(
-									incomingAttributeName
-								);
+		// Incoming blocks with no stored block were added or moved here.
+		if ( incomingIndex > incomingCursor ) {
+			yblocks.insert(
+				yIndex,
+				incomingMiddle
+					.slice( incomingCursor, incomingIndex )
+					.map( createNewYBlock )
+			);
+			yIndex += incomingIndex - incomingCursor;
+		}
 
-								const isExpectedType = isExpectedAttributeType(
-									incomingYBlock.name,
-									incomingAttributeName,
-									currentAttribute
-								);
+		if ( localIndex < localBlocks.length ) {
+			const localYBlock = localBlocks[ localIndex ];
+			const incomingBlock = incomingMiddle[ incomingIndex ];
 
-								// Y types (Y.Text, Y.Array, Y.Map) cannot be
-								// compared with fastDeepEqual against plain values.
-								// Delegate to mergeYValue which handles no-op
-								// detection at the edges.
-								const isYType =
-									currentAttribute instanceof Y.AbstractType;
-
-								const isAttributeChanged =
-									! isExpectedType ||
-									isYType ||
-									! fastDeepEqual(
-										currentAttribute,
-										incomingAttributeValue
-									);
-
-								if ( isAttributeChanged ) {
-									updateYBlockAttribute(
-										incomingYBlock.name,
-										incomingYBlock.clientId,
-										incomingAttributeName,
-										incomingAttributeValue,
-										localAttributes,
-										attributeCursor
-									);
-								}
-							}
-						);
-
-						// Delete any attributes that are no longer present.
-						localAttributes.forEach(
-							( _attrValue: unknown, attrName: string ) => {
-								if (
-									! incomingBlockPropertyValue.hasOwnProperty(
-										attrName
-									)
-								) {
-									localAttributes.delete( attrName );
-								}
-							}
-						);
-
-						break;
-					}
-
-					case 'innerBlocks': {
-						// Recursively merge innerBlocks
-						let yInnerBlocks = localYBlock.get(
-							incomingBlockProperty
-						);
-
-						if ( ! ( yInnerBlocks instanceof Y.Array ) ) {
-							yInnerBlocks = new Y.Array< YBlock >();
-							localYBlock.set(
-								incomingBlockProperty,
-								yInnerBlocks
-							);
-						}
-
-						mergeCrdtBlocks(
-							yInnerBlocks,
-							incomingBlockPropertyValue ?? [],
-							attributeCursor,
-							options
-						);
-						break;
-					}
-
-					case 'clientId': {
-						// Code Editor changes reparse raw HTML on every
-						// keystroke and regenerate fresh clientIds. Keep Y.Doc
-						// clientIds stable for the code editor so peers do not
-						// remount unchanged blocks on every edit.
-						if ( options.preserveClientIds ) {
-							break;
-						}
-
-						// Otherwise, accept new clientIds from updates
-						if (
-							incomingBlockPropertyValue !==
-							localYBlock.get( incomingBlockProperty )
-						) {
-							localYBlock.set(
-								incomingBlockProperty,
-								incomingBlockPropertyValue
-							);
-						}
-						break;
-					}
-
-					default:
-						if (
-							! fastDeepEqual(
-								incomingYBlock[ incomingBlockProperty ],
-								localYBlock.get( incomingBlockProperty )
-							)
-						) {
-							localYBlock.set(
-								incomingBlockProperty,
-								incomingBlockPropertyValue
-							);
-						}
-				}
+			if (
+				! isBlockEqualToStored(
+					incomingBlock,
+					storedMiddle[ localIndex ]
+				)
+			) {
+				updateYBlock(
+					localYBlock,
+					incomingBlock,
+					attributeCursor,
+					options
+				);
 			}
-		);
-		localYBlock.forEach( ( _v, k ) => {
-			if ( ! incomingYBlock.hasOwnProperty( k ) ) {
-				localYBlock.delete( k );
-			}
-		} );
-	}
 
-	// deletes
-	yblocks.delete( left, numOfDeletionsNeeded );
+			yIndex++;
+		}
 
-	// inserts
-	for ( let i = 0; i < numOfInsertionsNeeded; i++, left++ ) {
-		const newBlock = [ createNewYBlock( incomingBlocksToSync[ left ] ) ];
-
-		yblocks.insert( left, newBlock );
+		localCursor = localIndex + 1;
+		incomingCursor = incomingIndex + 1;
 	}
 
 	// remove duplicate clientids
@@ -767,11 +1171,10 @@ function areArrayElementsEqual(
 /**
  * Merge an incoming plain array into an existing Y.Array in-place.
  *
- * Uses the same left-right sweep diff approach as mergeCrdtBlocks:
- * equal elements are skipped from both ends, then the middle section
- * is updated, deleted, or inserted as needed. This preserves existing
- * Y.Map/Y.Text objects for unchanged elements, so concurrent edits
- * to those elements are not lost.
+ * Uses a left-right sweep diff: equal elements are skipped from both
+ * ends, then the middle section is updated, deleted, or inserted by
+ * position. This preserves existing Y.Map/Y.Text objects for unchanged
+ * elements, so concurrent edits to those elements are not lost.
  *
  * @param yArray         The existing Y.Array to update.
  * @param newValue       The new plain array to merge into the Y.Array.
