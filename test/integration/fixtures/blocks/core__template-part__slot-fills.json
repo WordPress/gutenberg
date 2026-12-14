@@ -5,10 +5,8 @@
 		"attributes": {
 			"slug": "shell",
 			"theme": "twentytwentyfive",
-			"content": {
-				"Main": {
-					"innerBlocks": "<!-- wp:paragraph -->\n<p>Instance content</p>\n<!-- /wp:paragraph -->"
-				}
+			"slots": {
+				"Main": "<!-- wp:paragraph -->\n<p>Instance content</p>\n<!-- /wp:paragraph -->"
 			}
 		},
 		"innerBlocks": []

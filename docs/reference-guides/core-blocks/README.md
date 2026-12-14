@@ -93,7 +93,7 @@ Reuse this design across your site.
 -	**Name:** [core/block](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-reusable/core-block-block/)
 -	**Category:** [reusable](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-reusable/)
 -	**Supports:** interactivity (clientNavigation), ~~customCSS~~, ~~customClassName~~, ~~html~~, ~~inserter~~, ~~renaming~~, ~~visibility~~
--	**Attributes:** content, ref
+-	**Attributes:** content, ref, slots
 
 ## Breadcrumbs
 
@@ -550,12 +550,11 @@ Separate your content into a multi-page experience.
 
 ## Override
 
-Holds the blocks that a Template Part block shows inside a Group of its template part that allows overrides.
+Hold the blocks that a Pattern or Template Part block fills a slot with.
 
 -	**Name:** [core/override](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-override/)
--	**Experimental:** pluginOnly
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
--	**Parent:** core/template-part
+-	**Parent:** core/block, core/template-part
 -	**Supports:** ~~className~~, ~~customClassName~~, ~~html~~, ~~inserter~~, ~~lock~~, ~~renaming~~, ~~reusable~~
 -	**Attributes:** name
 
@@ -936,6 +935,16 @@ Displays the name of this site. Update the block, and the changes apply everywhe
 -	**Supports:** align (full, wide), anchor, background (backgroundImage, backgroundSize, gradient), color (background, gradients, link, text), dimensions (minHeight, minWidth), interactivity (clientNavigation), shadow, spacing (margin, padding), typography (fitText, fontSize, lineHeight, textAlign), ~~html~~
 -	**Attributes:** isLink, level, levelOptions, linkTarget
 
+## Slot
+
+Mark an area of a synced pattern or template part that each place it’s used fills with its own blocks.
+
+-	**Name:** [core/slot](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-slot/)
+-	**Experimental:** true
+-	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
+-	**Supports:** align (full, wide), interactivity (clientNavigation), layout (allowSizingOnChildren), spacing (blockGap, margin, padding), ~~html~~, ~~renaming~~
+-	**Attributes:** name
+
 ## Social Icon
 
 Display an icon linking to a social profile or site.
@@ -1040,7 +1049,7 @@ Edit the different global regions of your site, like the header, footer, sidebar
 -	**Name:** [core/template-part](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-template-part/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
 -	**Supports:** align, interactivity (clientNavigation), ~~html~~, ~~renaming~~, ~~reusable~~
--	**Attributes:** area, content, slug, tagName, theme
+-	**Attributes:** area, slots, slug, tagName, theme
 
 ## Term Post Count
 

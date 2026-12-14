@@ -3,6 +3,6 @@ export interface TemplatePartAttributes extends Record< string, unknown > {
 	theme?: string;
 	tagName?: string;
 	area?: string;
-	content?: Record< string, Record< string, unknown > >;
+	slots?: Record< string, string >;
 	layout?: Record< string, unknown > & { inherit?: boolean };
 }

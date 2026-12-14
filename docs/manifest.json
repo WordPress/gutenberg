@@ -1098,6 +1098,12 @@
 		"parent": "core-blocks-theme"
 	},
 	{
+		"title": "Slot",
+		"slug": "core-block-slot",
+		"markdown_source": "../packages/block-library/src/slot/README.md",
+		"parent": "core-blocks-theme"
+	},
+	{
 		"title": "Social Icon",
 		"slug": "core-block-social-link",
 		"markdown_source": "../packages/block-library/src/social-link/README.md",

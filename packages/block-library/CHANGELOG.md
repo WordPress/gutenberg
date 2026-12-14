@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add the experimental Slot block, which marks an area of a synced pattern or template part that each Pattern or Template Part block showing it fills with its own blocks ([#88437](https://github.com/WordPress/gutenberg/pull/88437)).
+-   Add the Override block, which holds the blocks that a Pattern or Template Part block fills a Slot with. It's hidden from the inserter ([#88437](https://github.com/WordPress/gutenberg/pull/88437)).
+-   Pattern and Template Part: Save the blocks that fill the Slots of the synced pattern or template part as Override blocks inside the block. In the editor they're held in the new `slots` attribute, which isn't saved, so both blocks now have a `save` function ([#88437](https://github.com/WordPress/gutenberg/pull/88437)).
+
 ### Enhancements
 
 -   Post Featured Image: Add a "Feature the first image" toggle for the `useFirstImageFromPost` attribute, offered in Query Loops ([#76817](https://github.com/WordPress/gutenberg/pull/76817)).

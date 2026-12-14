@@ -350,7 +350,7 @@ export default function TemplatePartEdit( {
 						blockProps={ blockProps }
 						postId={ templatePartId! }
 						clientId={ clientId }
-						content={ attributes.content }
+						slots={ attributes.slots }
 						setAttributes={ setAttributes }
 						hasInnerBlocks={ hasInnerBlocks }
 						layout={ layout }

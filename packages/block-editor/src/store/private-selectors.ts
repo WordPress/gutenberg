@@ -30,10 +30,7 @@ import {
 } from './utils';
 import { STORE_NAME } from './constants';
 import { unlock } from '../lock-unlock';
-import {
-	isPatternOverridesInnerBlocksArea,
-	PATTERN_OVERRIDES_OWNERS,
-} from '../utils/block-bindings';
+import { isSlotBlock, SLOT_OWNERS } from '../utils/slots';
 import {
 	selectBlockPatternsKey,
 	reusableBlocksSelectKey,
@@ -861,28 +858,29 @@ export const getParentSectionBlock = ( state: State, clientId: string ) => {
 	let current: string | undefined = clientId;
 	let result;
 
-	// A Group whose inner blocks are pattern overrides is editable like a
-	// post's content, so the synced pattern or template part around it isn't
-	// its section, nor the section of the blocks inside it.
-	const isOverridesArea = ( id: string ) =>
-		isPatternOverridesInnerBlocksArea(
+	// A Slot's inner blocks are filled by the synced pattern or template part
+	// that it belongs to, so that block isn't the section of the Slot or of
+	// the blocks inside it.
+	const isSlotClient = ( id: string ) =>
+		isSlotBlock(
 			getBlockName( state, id ),
 			getBlockAttributes( state, id )
 		);
-	let isInOverridesArea = isOverridesArea( clientId );
+	let isSkippingToOwner = isSlotClient( clientId );
 
 	// If sections are nested, return the top level section block.
 	// Don't return early.
 	while ( ( current = state.blocks.parents.get( current ) ) ) {
-		if ( isOverridesArea( current ) ) {
-			isInOverridesArea = true;
+		if ( isSkippingToOwner ) {
+			if (
+				SLOT_OWNERS.includes( getBlockName( state, current ) ?? '' )
+			) {
+				isSkippingToOwner = false;
+			}
 			continue;
 		}
-		if (
-			isInOverridesArea &&
-			PATTERN_OVERRIDES_OWNERS.includes( getBlockName( state, current )! )
-		) {
-			isInOverridesArea = false;
+		if ( isSlotClient( current ) ) {
+			isSkippingToOwner = true;
 			continue;
 		}
 		if ( isSectionBlockCandidate( state, current ) ) {

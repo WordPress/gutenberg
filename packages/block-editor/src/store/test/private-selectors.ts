@@ -2561,40 +2561,28 @@ describe( 'private selectors', () => {
 	} );
 
 	describe( 'getParentSectionBlock', () => {
-		describe( 'with a Group whose inner blocks are pattern overrides', () => {
-			// Structure: synced-pattern > columns > area (overrides Group) > inner-block
+		describe( 'with a Slot block', () => {
+			// Structure: owner > columns > slot > inner-block
 			const getState = ( ownerName = 'core/block' ) =>
 				partial< State >( {
 					blocks: {
 						byClientId: new Map( [
-							[ 'synced-pattern', { name: ownerName } ],
+							[ 'owner', { name: ownerName } ],
 							[ 'columns', { name: 'core/columns' } ],
-							[ 'area', { name: 'core/group' } ],
+							[ 'slot', { name: 'core/slot' } ],
 							[ 'inner-block', { name: 'core/paragraph' } ],
 						] ),
 						attributes: new Map( [
-							[ 'synced-pattern', { ref: 1 } ],
+							[ 'owner', { ref: 1 } ],
 							[ 'columns', {} ],
-							[
-								'area',
-								{
-									metadata: {
-										name: 'Main',
-										bindings: {
-											__default: {
-												source: 'core/pattern-overrides',
-											},
-										},
-									},
-								},
-							],
+							[ 'slot', { name: 'Main' } ],
 							[ 'inner-block', {} ],
 						] ),
 						parents: new Map( [
-							[ 'synced-pattern', '' ],
-							[ 'columns', 'synced-pattern' ],
-							[ 'area', 'columns' ],
-							[ 'inner-block', 'area' ],
+							[ 'owner', '' ],
+							[ 'columns', 'owner' ],
+							[ 'slot', 'columns' ],
+							[ 'inner-block', 'slot' ],
 						] ),
 					},
 					blockListSettings: new Map(),
@@ -2602,31 +2590,36 @@ describe( 'private selectors', () => {
 					editedContentOnlySection: undefined,
 				} );
 
-			it( 'returns the synced pattern for a block outside the Group', () => {
+			it( 'returns the synced pattern for a block outside the Slot', () => {
 				expect( getParentSectionBlock( getState(), 'columns' ) ).toBe(
-					'synced-pattern'
+					'owner'
 				);
 			} );
 
-			it( 'returns undefined for the Group', () => {
+			it( 'returns undefined for the Slot and the blocks inside it', () => {
 				expect(
-					getParentSectionBlock( getState(), 'area' )
+					getParentSectionBlock( getState(), 'slot' )
 				).toBeUndefined();
-			} );
-
-			it( 'returns undefined for a block inside the Group', () => {
 				expect(
 					getParentSectionBlock( getState(), 'inner-block' )
 				).toBeUndefined();
 			} );
 
-			it( 'returns undefined for a block inside the Group of a template part', () => {
+			it( 'returns undefined for a block inside the Slot of a template part', () => {
 				const state = getState( 'core/template-part' );
 				expect(
 					getParentSectionBlock( state, 'inner-block' )
 				).toBeUndefined();
 				expect( getParentSectionBlock( state, 'columns' ) ).toBe(
-					'synced-pattern'
+					'owner'
+				);
+			} );
+
+			it( 'treats a Slot without a name as an ordinary block', () => {
+				const state = getState();
+				state.blocks.attributes.set( 'slot', {} );
+				expect( getParentSectionBlock( state, 'inner-block' ) ).toBe(
+					'owner'
 				);
 			} );
 		} );

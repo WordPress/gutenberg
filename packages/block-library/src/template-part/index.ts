@@ -11,7 +11,7 @@ import type { BlockModule } from '../utils/types';
 import blockJson from './block.json';
 import deprecated from './deprecated';
 import edit from './edit';
-import save from './save';
+import { saveSlotFills as save } from '../utils/slot-fills-block';
 import { enhanceTemplatePartVariations } from './variations';
 import type { TemplatePartAttributes } from './types';
 

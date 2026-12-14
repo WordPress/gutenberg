@@ -7,6 +7,7 @@ import type { BlockModule } from '../utils/types';
 import blockJson from './block.json';
 import edit from './edit';
 import deprecated from './deprecated';
+import { saveSlotFills as save } from '../utils/slot-fills-block';
 import type { BlockAttributes } from './types';
 
 const metadata: BlockModule< BlockAttributes >[ 'metadata' ] = blockJson;
@@ -17,6 +18,7 @@ export { metadata, name };
 export const settings: BlockModule< BlockAttributes >[ 'settings' ] = {
 	deprecated,
 	edit,
+	save,
 	icon,
 	label: ( { ref } ) => {
 		if ( ! ref ) {

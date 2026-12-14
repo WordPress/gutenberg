@@ -1,0 +1,12 @@
+@use "@wordpress/base-styles/variables" as *;
+
+// Shows where the Slot is while it's empty.
+.wp-block-slot.is-empty {
+	min-height: $grid-unit-60;
+	outline: 1px dashed currentColor;
+	outline-offset: -1px;
+}
+
+.block-library-slot-fill-controls__notice {
+	padding: 0 $grid-unit-20 $grid-unit-20;
+}

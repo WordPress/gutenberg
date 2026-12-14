@@ -5384,7 +5384,7 @@ describe( 'state', () => {
 				);
 			} );
 
-			it( 'leaves the inner blocks of a Group whose inner blocks are pattern overrides editable', () => {
+			it( 'leaves the inner blocks of a Slot editable, and its settings content only', () => {
 				const { derivedBlockEditingModes } = dispatchActions(
 					[
 						{
@@ -5415,28 +5415,19 @@ describe( 'state', () => {
 									innerBlocks: [],
 								} ),
 								partial< Block >( {
-									name: 'core/group',
-									clientId: 'shell-area',
-									attributes: {
-										metadata: {
-											name: 'Main',
-											bindings: {
-												__default: {
-													source: 'core/pattern-overrides',
-												},
-											},
-										},
-									},
+									name: 'core/slot',
+									clientId: 'shell-slot',
+									attributes: { name: 'Main' },
 									innerBlocks: [
 										partial< Block >( {
 											name: 'core/group',
-											clientId: 'shell-area-group',
+											clientId: 'shell-slot-group',
 											attributes: {},
 											innerBlocks: [
 												partial< Block >( {
 													name: 'core/paragraph',
 													clientId:
-														'shell-area-paragraph',
+														'shell-slot-paragraph',
 													attributes: {},
 													innerBlocks: [],
 												} ),
@@ -5454,14 +5445,14 @@ describe( 'state', () => {
 				expect( derivedBlockEditingModes?.get( 'shell-header' ) ).toBe(
 					'disabled'
 				);
-				expect( derivedBlockEditingModes?.get( 'shell-area' ) ).toBe(
+				expect( derivedBlockEditingModes?.get( 'shell-slot' ) ).toBe(
 					'contentOnly'
 				);
 				expect(
-					derivedBlockEditingModes?.has( 'shell-area-group' )
+					derivedBlockEditingModes?.has( 'shell-slot-group' )
 				).toBe( false );
 				expect(
-					derivedBlockEditingModes?.has( 'shell-area-paragraph' )
+					derivedBlockEditingModes?.has( 'shell-slot-paragraph' )
 				).toBe( false );
 			} );
 
@@ -6646,8 +6637,8 @@ describe( 'state', () => {
 			} );
 		} );
 
-		describe( 'template parts with a Group whose inner blocks are pattern overrides', () => {
-			it( 'leaves the inner blocks of the Group editable', () => {
+		describe( 'template parts with a Slot block', () => {
+			it( 'leaves the inner blocks of the Slot editable, and applies content only rules inside it', () => {
 				const { derivedBlockEditingModes } = dispatchActions(
 					[
 						{
@@ -6677,24 +6668,34 @@ describe( 'state', () => {
 									innerBlocks: [],
 								} ),
 								partial< Block >( {
-									name: 'core/group',
-									clientId: 'shell-part-area',
-									attributes: {
-										metadata: {
-											name: 'Main',
-											bindings: {
-												__default: {
-													source: 'core/pattern-overrides',
-												},
-											},
-										},
-									},
+									name: 'core/slot',
+									clientId: 'shell-part-slot',
+									attributes: { name: 'Main' },
 									innerBlocks: [
 										partial< Block >( {
 											name: 'core/group',
-											clientId: 'shell-part-area-group',
+											clientId: 'shell-part-slot-group',
 											attributes: {},
 											innerBlocks: [],
+										} ),
+										partial< Block >( {
+											name: 'core/group',
+											clientId:
+												'shell-part-slot-unsynced-pattern',
+											attributes: {
+												metadata: {
+													patternName: 'test/pattern',
+												},
+											},
+											innerBlocks: [
+												partial< Block >( {
+													name: 'core/group',
+													clientId:
+														'shell-part-slot-unsynced-pattern-group',
+													attributes: {},
+													innerBlocks: [],
+												} ),
+											],
 										} ),
 									],
 								} ),
@@ -6708,7 +6709,9 @@ describe( 'state', () => {
 					new Map(
 						Object.entries( {
 							'shell-part-paragraph': 'contentOnly',
-							'shell-part-area': 'contentOnly',
+							'shell-part-slot': 'contentOnly',
+							'shell-part-slot-unsynced-pattern-group':
+								'disabled',
 						} )
 					)
 				);

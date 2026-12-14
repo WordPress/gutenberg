@@ -10,10 +10,16 @@
 				"attrs": {},
 				"innerBlocks": [],
 				"innerHTML": "\n<p>Instance content</p>\n",
-				"innerContent": [ "\n<p>Instance content</p>\n" ]
+				"innerContent": [
+					"\n<p>Instance content</p>\n"
+				]
 			}
 		],
 		"innerHTML": "\n\n",
-		"innerContent": [ "\n", null, "\n" ]
+		"innerContent": [
+			"\n",
+			null,
+			"\n"
+		]
 	}
 ]

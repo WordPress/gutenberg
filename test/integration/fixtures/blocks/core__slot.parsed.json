@@ -1,0 +1,25 @@
+[
+	{
+		"blockName": "core/slot",
+		"attrs": {
+			"name": "Main"
+		},
+		"innerBlocks": [
+			{
+				"blockName": "core/paragraph",
+				"attrs": {},
+				"innerBlocks": [],
+				"innerHTML": "\n<p>Default content</p>\n",
+				"innerContent": [
+					"\n<p>Default content</p>\n"
+				]
+			}
+		],
+		"innerHTML": "\n<div class=\"wp-block-slot\"></div>\n",
+		"innerContent": [
+			"\n<div class=\"wp-block-slot\">",
+			null,
+			"</div>\n"
+		]
+	}
+]

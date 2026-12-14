@@ -50,15 +50,12 @@ function ControlsWithStoreSubscription( props: PatternOverridesControlsProps ) {
 		isSupportedBlock,
 		hasPatternOverridesSource,
 		isEditingSyncedPattern,
-		isInTemplatePart,
 	} = useSelect(
 		( select ) => {
 			const { getCurrentPostType, getEditedPostAttribute } =
 				select( editorStore );
-			const { getSettings, getBlockParentsByBlockName } =
-				select( blockEditorStore );
 			const { __experimentalBlockBindingsSupportedAttributes } =
-				getSettings();
+				select( blockEditorStore ).getSettings();
 
 			return {
 				isSupportedBlock: !! (
@@ -78,18 +75,9 @@ function ControlsWithStoreSubscription( props: PatternOverridesControlsProps ) {
 						PATTERN_SYNC_TYPES.unsynced &&
 					getEditedPostAttribute( 'wp_pattern_sync_status' ) !==
 						PATTERN_SYNC_TYPES.unsynced,
-				// A Group in a template part can have its inner blocks
-				// overridden by each Template Part block that shows it.
-				isInTemplatePart:
-					props.name === 'core/group' &&
-					( getCurrentPostType() === 'wp_template_part' ||
-						getBlockParentsByBlockName(
-							props.clientId,
-							'core/template-part'
-						).length > 0 ),
 			};
 		},
-		[ props.name, props.clientId ]
+		[ props.name ]
 	);
 
 	const bindings = props.attributes.metadata?.bindings;
@@ -99,14 +87,10 @@ function ControlsWithStoreSubscription( props: PatternOverridesControlsProps ) {
 			( binding ) => binding.source === 'core/pattern-overrides'
 		);
 
-	// The template part itself is edited when its blocks are editable.
-	const isEditingSource =
-		isEditingSyncedPattern ||
-		( isInTemplatePart && blockEditingMode === 'default' );
 	const shouldShowPatternOverridesControls =
-		isEditingSource && blockEditingMode === 'default';
+		isEditingSyncedPattern && blockEditingMode === 'default';
 	const shouldShowResetOverridesControl =
-		! isEditingSource &&
+		! isEditingSyncedPattern &&
 		!! props.attributes.metadata?.name &&
 		blockEditingMode !== 'disabled' &&
 		hasPatternBindings;

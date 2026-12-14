@@ -19,7 +19,7 @@
 		"area": {
 			"type": "string"
 		},
-		"content": {
+		"slots": {
 			"type": "object",
 			"role": "local"
 		}

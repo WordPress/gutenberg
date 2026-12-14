@@ -2,7 +2,6 @@ import type { ElementType } from 'react';
 import { useEntityBlockEditor, store as coreStore } from '@wordpress/core-data';
 import type { WpTemplatePart } from '@wordpress/core-data';
 import {
-	BlockControls,
 	InnerBlocks,
 	useInnerBlocksProps,
 	useSettings,
@@ -10,14 +9,12 @@ import {
 	useBlockEditingMode,
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
-import { ToolbarButton, ToolbarGroup } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
 import { useMemo } from '@wordpress/element';
 import { parse } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import type { TemplatePartAttributes } from '../types';
-import { unlock } from '../../lock-unlock';
-import useInnerBlocksOverrides from '../../utils/use-inner-blocks-overrides';
+import useSlotFills from '../../utils/use-slot-fills';
+import SlotFillControls from '../../utils/slot-fill-controls';
 
 type EditorLayout = NonNullable<
 	Parameters< typeof useInnerBlocksProps >[ 1 ]
@@ -30,7 +27,7 @@ const EMPTY_ARRAY: Block[] = [];
 interface InnerBlocksProps {
 	postId: string;
 	clientId: string;
-	content?: TemplatePartAttributes[ 'content' ];
+	slots?: TemplatePartAttributes[ 'slots' ];
 	setAttributes: ( attributes: Partial< TemplatePartAttributes > ) => void;
 	hasInnerBlocks?: boolean;
 	layout?: LayoutConfig;
@@ -70,7 +67,7 @@ function useLayout( layout?: LayoutConfig ): EditorLayout {
 function NonEditableTemplatePartPreview( {
 	postId: id,
 	clientId,
-	content: overrides,
+	slots,
 	setAttributes,
 	layout,
 	tagName: TagName,
@@ -116,11 +113,11 @@ function NonEditableTemplatePartPreview( {
 		return parse( content );
 	}, [ id, editedBlocks, content ] );
 
-	// Show the overrides of this instance, without editing them.
-	const { value } = useInnerBlocksOverrides( {
+	// Show the template part's Slots filled with this block's blocks.
+	const { value } = useSlotFills( {
 		clientId,
 		blocks: blocks ?? EMPTY_ARRAY,
-		content: overrides,
+		fills: slots,
 		setAttributes,
 	} );
 
@@ -138,25 +135,17 @@ function NonEditableTemplatePartPreview( {
 function EditableTemplatePartInnerBlocks( {
 	postId: id,
 	clientId,
-	content,
+	slots,
 	setAttributes,
 	hasInnerBlocks,
 	layout,
 	tagName: TagName,
 	blockProps,
 }: InnerBlocksProps ) {
-	const { onNavigateToEntityRecord, isSection } = useSelect(
-		( select ) => {
-			const { getSettings, isSectionBlock } = unlock(
-				select( blockEditorStore )
-			);
-			return {
-				onNavigateToEntityRecord:
-					getSettings().onNavigateToEntityRecord,
-				isSection: isSectionBlock( clientId ),
-			};
-		},
-		[ clientId ]
+	const onNavigateToEntityRecord = useSelect(
+		( select ) =>
+			select( blockEditorStore ).getSettings().onNavigateToEntityRecord,
+		[]
 	);
 
 	const [ blocks, onInput, onChange ] = useEntityBlockEditor(
@@ -165,22 +154,23 @@ function EditableTemplatePartInnerBlocks( {
 		{ id }
 	);
 
-	// While the template part is a section of the template, a Group in it
-	// can have its inner blocks overridden by this instance. Once the
-	// template part itself is edited, the Group shows its own inner blocks.
-	const overrides = useInnerBlocksOverrides( {
+	// The template part's Slots are filled with this block's own blocks,
+	// and edits in them are saved to this block. Edits outside the Slots are
+	// saved to the template part.
+	const slotFills = useSlotFills( {
 		clientId,
 		blocks: blocks ?? EMPTY_ARRAY,
-		content,
+		fills: slots,
 		setAttributes,
-		isEnabled: isSection,
+		onSourceChange: onChange,
+		onSourceInput: onInput,
 	} );
-	const isOverriding = overrides.hasOverrideAreas;
+	const { hasSlots } = slotFills;
 
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {
-		value: isOverriding ? overrides.value : blocks,
-		onInput: isOverriding ? overrides.onInput : onInput,
-		onChange: isOverriding ? overrides.onChange : onChange,
+		value: hasSlots ? slotFills.value : blocks,
+		onInput: hasSlots ? slotFills.onInput : onInput,
+		onChange: hasSlots ? slotFills.onChange : onChange,
 		renderAppender: useRenderAppender( hasInnerBlocks ),
 		layout: useLayout( layout ),
 	} );
@@ -200,20 +190,12 @@ function EditableTemplatePartInnerBlocks( {
 
 	return (
 		<>
-			{ isOverriding && (
-				<BlockControls group="other">
-					<ToolbarGroup>
-						<ToolbarButton
-							onClick={ () =>
-								setAttributes( { content: undefined } )
-							}
-							disabled={ ! overrides.hasInnerBlocksOverrides }
-						>
-							{ __( 'Reset' ) }
-						</ToolbarButton>
-					</ToolbarGroup>
-				</BlockControls>
-			) }
+			<SlotFillControls
+				fills={ slots }
+				unusedFillNames={ slotFills.unusedFillNames }
+				setFills={ ( fills ) => setAttributes( { slots: fills } ) }
+				showReset={ hasSlots }
+			/>
 			<TagName { ...innerBlocksProps } { ...customProps } />
 		</>
 	);
@@ -222,7 +204,7 @@ function EditableTemplatePartInnerBlocks( {
 export default function TemplatePartInnerBlocks( {
 	postId: id,
 	clientId,
-	content,
+	slots,
 	setAttributes,
 	hasInnerBlocks,
 	layout,
@@ -259,7 +241,7 @@ export default function TemplatePartInnerBlocks( {
 		<TemplatePartInnerBlocksComponent
 			postId={ id }
 			clientId={ clientId }
-			content={ content }
+			slots={ slots }
 			setAttributes={ setAttributes }
 			hasInnerBlocks={ hasInnerBlocks }
 			layout={ layout }

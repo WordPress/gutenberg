@@ -1,0 +1,33 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"__experimental": true,
+	"name": "core/slot",
+	"title": "Slot",
+	"category": "theme",
+	"description": "Mark an area of a synced pattern or template part that each place it’s used fills with its own blocks.",
+	"keywords": [ "override", "content area" ],
+	"textdomain": "default",
+	"attributes": {
+		"name": {
+			"type": "string"
+		}
+	},
+	"supports": {
+		"align": [ "wide", "full" ],
+		"html": false,
+		"layout": {
+			"allowSizingOnChildren": true
+		},
+		"renaming": false,
+		"spacing": {
+			"margin": [ "top", "bottom" ],
+			"padding": true,
+			"blockGap": true
+		},
+		"interactivity": {
+			"clientNavigation": true
+		}
+	},
+	"editorStyle": "wp-block-slot-editor"
+}

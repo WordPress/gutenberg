@@ -58,6 +58,8 @@ export default function TemplatePartSelectionModal( {
 			slug: templatePart.slug,
 			theme: templatePart.theme,
 			area: undefined,
+			// The fills are for the Slots of the template part being replaced.
+			slots: undefined,
 		} );
 		createSuccessNotice(
 			sprintf(

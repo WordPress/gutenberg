@@ -120,6 +120,7 @@ import * as tabPanel from './tab-panel';
 import * as tabPanels from './tab-panels';
 import * as table from './table';
 import * as override from './override';
+import * as slot from './slot';
 import * as tableOfContents from './table-of-contents';
 import * as tabList from './tab-list';
 import * as tabs from './tabs';
@@ -217,6 +218,7 @@ const getAllBlocks = () => {
 		query,
 		templatePart,
 		override,
+		slot,
 		avatar,
 		postTitle,
 		postExcerpt,

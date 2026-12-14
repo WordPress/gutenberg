@@ -1,9 +1,8 @@
 [
 	{
-		"blockName": "core/template-part",
+		"blockName": "core/block",
 		"attrs": {
-			"slug": "shell",
-			"theme": "twentytwentyfive"
+			"ref": 123
 		},
 		"innerBlocks": [
 			{
@@ -17,14 +16,24 @@
 						"attrs": {},
 						"innerBlocks": [],
 						"innerHTML": "\n<p>Instance content</p>\n",
-						"innerContent": [ "\n<p>Instance content</p>\n" ]
+						"innerContent": [
+							"\n<p>Instance content</p>\n"
+						]
 					}
 				],
 				"innerHTML": "\n\n",
-				"innerContent": [ "\n", null, "\n" ]
+				"innerContent": [
+					"\n",
+					null,
+					"\n"
+				]
 			}
 		],
 		"innerHTML": "\n\n",
-		"innerContent": [ "\n", null, "\n" ]
+		"innerContent": [
+			"\n",
+			null,
+			"\n"
+		]
 	}
 ]
