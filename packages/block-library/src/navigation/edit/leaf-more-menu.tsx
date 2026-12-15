@@ -10,7 +10,7 @@ import {
 	moreVertical,
 } from '@wordpress/icons';
 import {
-	Button,
+	Button as WCButton,
 	DropdownMenu,
 	MenuItem,
 	MenuGroup,
@@ -195,7 +195,7 @@ export function AddSubmenuButton( {
 		return null;
 	}
 	return (
-		<Button
+		<WCButton
 			{ ...toggleProps }
 			className="block-editor-list-view-block__add-submenu-button"
 			icon={ addSubmenu }
