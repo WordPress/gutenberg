@@ -368,7 +368,10 @@ describe( 'getEntityRecord', () => {
 		];
 
 		vi.mocked( getEntitySyncManager ).mockImplementation( () =>
-			asSyncManager( { ...syncManager, shouldSync: () => false } )
+			asSyncManager( {
+				...syncManager,
+				shouldSync: vi.fn( () => false ),
+			} )
 		);
 		vi.mocked( isSyncEngineUnavailable ).mockReturnValue( true );
 		window.__experimentalEnableRealTimeCollaboration = true;
