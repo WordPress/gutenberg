@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import {
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	rmSync,
 	writeFileSync,
@@ -132,6 +133,7 @@ describe( 'npm publication and recovery', () => {
 		return exec( process.execPath, [ cli, cwd, 'next', ...args ], {
 			env: {
 				...env,
+				TMPDIR: directory,
 				RELEASE_TEST_HOOKS: hooks,
 				npm_config_userconfig: join( directory, 'npmrc' ),
 				npm_config_globalconfig: join( directory, 'global-npmrc' ),
@@ -332,6 +334,11 @@ describe( 'npm publication and recovery', () => {
 		expect( readFileSync( hooks, 'utf8' ) ).toBe(
 			`${ names[ 1 ] }\nroot\n`
 		);
+		expect(
+			readdirSync( directory ).filter( ( name ) =>
+				name.startsWith( 'publish-packages-' )
+			)
+		).toEqual( [] );
 		checkPublic();
 	}, 45_000 );
 

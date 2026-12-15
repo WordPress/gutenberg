@@ -231,9 +231,6 @@ async function runPublication(
 				);
 				await npm( [ 'ci', ...flags ], { cwd: checkout } );
 				assertClean( git );
-				outputDirectory = mkdtempSync(
-					join( tmpdir(), 'publish-packages-' )
-				);
 				const archives = matchArchives(
 					pending,
 					await packPackages(
