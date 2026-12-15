@@ -14,6 +14,7 @@ import DeletedNavigationWarning from './deleted-navigation-warning';
 import useNavigationMenu from '../use-navigation-menu';
 import LeafMoreMenu from './leaf-more-menu';
 import { NavigationLinkUI } from './navigation-link-ui';
+import getPermissionNotice from './get-permission-notice';
 import NavigationListViewHeader from './navigation-list-view-header';
 import type {
 	MainContentProps,
@@ -69,26 +70,15 @@ const MainContent = ( {
 		return <WCSpinner />;
 	}
 
-	if ( isNavigationMenuReadOnly ) {
+	const permissionNotice = getPermissionNotice( {
+		ref: currentMenuId,
+		isNavigationMenuReadOnly,
+		canUserCreateNavigationMenus,
+	} );
+	if ( permissionNotice ) {
 		return (
 			<Notice.Root intent="info">
-				<Notice.Description>
-					{ __(
-						'You can view this Menu, but you do not have permission to edit it.'
-					) }
-				</Notice.Description>
-			</Notice.Root>
-		);
-	}
-
-	if ( ! currentMenuId && canUserCreateNavigationMenus === false ) {
-		return (
-			<Notice.Root intent="info">
-				<Notice.Description>
-					{ __(
-						'You do not have permission to create Navigation Menus.'
-					) }
-				</Notice.Description>
+				<Notice.Description>{ permissionNotice }</Notice.Description>
 			</Notice.Root>
 		);
 	}
