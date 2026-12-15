@@ -1655,41 +1655,57 @@ describe( 'polling-manager', () => {
 			).toEqual( failedPrimaryRoom!.updates );
 		} );
 
-		it( 'retries normally on a 401 (not treated as forbidden)', async () => {
-			mockPostSyncUpdate.mockResolvedValueOnce( syncResponse );
+		it.each( [
+			[
+				'a 401',
+				{
+					code: 'rest_not_logged_in',
+					message: 'You are not currently logged in.',
+					data: { status: 401 },
+				},
+			],
+			[
+				'a 403 with an HTML body',
+				{
+					code: 'invalid_json',
+					message: 'The response is not a valid JSON response.',
+					data: { status: 403, redirected: false },
+				},
+			],
+		] )(
+			'retries normally on %s (not treated as forbidden)',
+			async ( _label, error ) => {
+				mockPostSyncUpdate.mockResolvedValueOnce( syncResponse );
 
-			const onStatusChange = vi.fn();
-			pollingManager.registerRoom( {
-				room: 'test-room',
-				doc: createMockDoc( 1 ),
-				awareness: createMockAwareness(),
-				log: vi.fn(),
-				onStatusChange,
-			} );
+				const onStatusChange = vi.fn();
+				pollingManager.registerRoom( {
+					room: 'test-room',
+					doc: createMockDoc( 1 ),
+					awareness: createMockAwareness(),
+					log: vi.fn(),
+					onStatusChange,
+				} );
 
-			await advancePollingTime( 0 );
+				await advancePollingTime( 0 );
 
-			// Fail with a 401 — should go through normal retry path.
-			mockPostSyncUpdate.mockRejectedValueOnce( {
-				code: 'rest_not_logged_in',
-				message: 'You are not currently logged in.',
-				data: { status: 401 },
-			} );
-			await advancePollingTime( 4000 );
+				// Should go through the normal retry path.
+				mockPostSyncUpdate.mockRejectedValueOnce( error );
+				await advancePollingTime( 4000 );
 
-			// Should emit a disconnected status (normal error handling).
-			expect( onStatusChange ).toHaveBeenCalledWith(
-				expect.objectContaining( {
-					status: 'disconnected',
-					canManuallyRetry: true,
-				} )
-			);
+				// Should emit a disconnected status (normal error handling).
+				expect( onStatusChange ).toHaveBeenCalledWith(
+					expect.objectContaining( {
+						status: 'disconnected',
+						canManuallyRetry: true,
+					} )
+				);
 
-			// Should retry after backoff (2000ms for solo first failure).
-			mockPostSyncUpdate.mockResolvedValueOnce( syncResponse );
-			await advancePollingTime( 2000 );
-			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
-		} );
+				// Should retry after backoff (2000ms for solo first failure).
+				mockPostSyncUpdate.mockResolvedValueOnce( syncResponse );
+				await advancePollingTime( 2000 );
+				expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+			}
+		);
 
 		it( 'still retries on non-forbidden errors', async () => {
 			mockPostSyncUpdate.mockResolvedValueOnce( syncResponse );
