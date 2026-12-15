@@ -4,7 +4,7 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { __, _x } from '@wordpress/i18n';
 import { NavigableToolbar } from '@wordpress/block-editor';
 import { ToolbarButton, ToolbarItem } from '@wordpress/components';
-import { listView, plus } from '@wordpress/icons';
+import { globe, listView, plus } from '@wordpress/icons';
 import { useCallback } from '@wordpress/element';
 import type { MouseEvent } from 'react';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
@@ -17,16 +17,24 @@ import EditorHistoryUndo from '../editor-history/undo';
 function DocumentTools( {
 	className,
 	disableBlockTools = false,
+	hasSitePanel = false,
 }: {
 	className?: string;
 	disableBlockTools?: boolean;
+	/**
+	 * Whether the editor has a Site panel, which a toggle before the
+	 * inserter opens.
+	 */
+	hasSitePanel?: boolean;
 } ) {
 	const { setIsInserterOpened, setIsListViewOpened } =
 		useDispatch( editorStore );
+	const { setSitePanel } = unlock( useDispatch( editorStore ) );
 	const {
 		isDistractionFree,
 		isInserterOpened,
 		isListViewOpen,
+		isSitePanelOpen,
 		listViewShortcut,
 		inserterSidebarToggleRef,
 		listViewToggleRef,
@@ -35,6 +43,7 @@ function DocumentTools( {
 		const { get } = select( preferencesStore );
 		const {
 			isListViewOpened,
+			isSitePanelOpened,
 			getEditorMode,
 			getInserterSidebarToggleRef,
 			getListViewToggleRef,
@@ -44,6 +53,7 @@ function DocumentTools( {
 		return {
 			isInserterOpened: select( editorStore ).isInserterOpened(),
 			isListViewOpen: isListViewOpened(),
+			isSitePanelOpen: isSitePanelOpened(),
 			listViewShortcut: getShortcutRepresentation(
 				'core/editor/toggle-list-view'
 			),
@@ -80,6 +90,11 @@ function DocumentTools( {
 		[ setIsListViewOpened, isListViewOpen ]
 	);
 
+	const toggleSitePanel = useCallback(
+		() => setSitePanel( ! isSitePanelOpen ),
+		[ setSitePanel, isSitePanelOpen ]
+	);
+
 	const toggleInserter = useCallback(
 		() => setIsInserterOpened( ! isInserterOpened ),
 		[ isInserterOpened, setIsInserterOpened ]
@@ -107,6 +122,19 @@ function DocumentTools( {
 			variant="unstyled"
 		>
 			<div className="editor-document-tools__left">
+				{ ! isDistractionFree && hasSitePanel && (
+					<ToolbarButton
+						className="editor-document-tools__site-panel-toggle"
+						icon={ globe }
+						isPressed={ isSitePanelOpen }
+						onClick={ toggleSitePanel }
+						/* translators: Label for the button that shows the site's pages and styles. */
+						label={ __( 'Site' ) }
+						showTooltip={ ! showIconLabels }
+						variant={ showIconLabels ? 'tertiary' : undefined }
+						aria-expanded={ isSitePanelOpen }
+					/>
+				) }
 				{ ! isDistractionFree && (
 					<ToolbarButton
 						ref={ inserterSidebarToggleRef }

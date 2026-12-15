@@ -11,6 +11,7 @@ import type {
 	RenderingMode,
 	SavingState,
 	SelectedNoteState,
+	SitePanelState,
 	TemplateState,
 	ToggleRef,
 } from './types';
@@ -411,6 +412,8 @@ export function blockInserterPanel(
 	switch ( action.type ) {
 		case 'SET_IS_LIST_VIEW_OPENED':
 			return action.isOpen ? false : state;
+		case 'SET_SITE_PANEL':
+			return action.isOpen ? false : state;
 		case 'SET_IS_INSERTER_OPENED':
 			return action.value as BlockInserterPanelState;
 	}
@@ -433,6 +436,8 @@ export function listViewPanel(
 	switch ( action.type ) {
 		case 'SET_IS_INSERTER_OPENED':
 			return action.value ? false : state;
+		case 'SET_SITE_PANEL':
+			return action.isOpen ? false : state;
 		case 'SET_IS_LIST_VIEW_OPENED':
 			return action.isOpen as boolean;
 	}
@@ -487,6 +492,34 @@ export function publishSidebarActive(
  * @param {Object} action Dispatched action.
  * @return {string} Updated state.
  */
+/**
+ * Reducer for the Site panel, which some editors, such as the site editor,
+ * add to the start of the editor. It shares its place with the inserter and
+ * List View, so opening either closes it. It keeps its view while closed, so
+ * it opens again where it was.
+ *
+ * @param state  Current state.
+ * @param action Dispatched action.
+ * @return Updated state.
+ */
+export function sitePanel(
+	state: SitePanelState = { isOpen: false, view: 'pages' },
+	action: EditorAction
+): SitePanelState {
+	switch ( action.type ) {
+		case 'SET_SITE_PANEL':
+			return {
+				isOpen: action.isOpen as boolean,
+				view: ( action.view as string | undefined ) ?? state.view,
+			};
+		case 'SET_IS_INSERTER_OPENED':
+			return action.value ? { ...state, isOpen: false } : state;
+		case 'SET_IS_LIST_VIEW_OPENED':
+			return action.isOpen ? { ...state, isOpen: false } : state;
+	}
+	return state;
+}
+
 export function stylesPath(
 	state: string = '/',
 	action: EditorAction
@@ -649,6 +682,7 @@ export default combineReducers( {
 	listViewToggleRef,
 	publishSidebarActive,
 	stylesPath,
+	sitePanel,
 	showStylebook,
 	revisionId,
 	browserBackup,

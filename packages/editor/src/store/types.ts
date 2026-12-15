@@ -119,6 +119,7 @@ export interface EditorState {
 	listViewToggleRef: ToggleRef;
 	publishSidebarActive: boolean;
 	stylesPath: string;
+	sitePanel: SitePanelState;
 	showStylebook: boolean;
 	revisionId: number | null;
 	browserBackup: BrowserBackup | null;
@@ -128,7 +129,20 @@ export interface EditorState {
 	dataviews: ReturnType< typeof dataviewsReducer >;
 }
 
+/**
+ * The Site panel: whether it is open, and the view it shows.
+ */
+export interface SitePanelState {
+	isOpen: boolean;
+	view: string;
+}
+
 export type EditorAction =
+	| {
+			type: 'SET_SITE_PANEL';
+			isOpen: boolean;
+			view?: string;
+	  }
 	| {
 			type: 'EDIT_POST';
 			edits: Record< string, unknown >;

@@ -1,0 +1,60 @@
+@use "@wordpress/base-styles/variables" as *;
+@use "@wordpress/base-styles/colors" as *;
+
+// The Site panel fills the editor's start, like the inserter and List View.
+.editor-site-panel {
+	display: flex;
+	height: 100%;
+	width: 350px;
+	max-width: 100vw;
+	background: $white;
+}
+
+.editor-site-panel__rail {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: $grid-unit-05;
+	padding: $grid-unit-10;
+	border-inline-end: $border-width solid $gray-200;
+}
+
+.editor-site-panel__view {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+	overflow: auto;
+}
+
+.editor-site-panel__header {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: $grid-unit-05;
+	height: $grid-unit-60;
+	padding-inline: $grid-unit-20 $grid-unit-10;
+	background: $white;
+}
+
+.editor-site-panel__title {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	overflow: hidden;
+	font-size: var(--wpds-typography-font-size-md);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.editor-site-panel__actions {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: $grid-unit-05;
+}

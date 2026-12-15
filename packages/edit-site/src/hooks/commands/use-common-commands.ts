@@ -12,14 +12,13 @@ import {
 	privateApis as editorPrivateApis,
 } from '@wordpress/editor';
 import { unlock } from '../../lock-unlock';
-import { store as editSiteStore } from '../../store';
 
 const { useHistory, useLocation } = unlock( routerPrivateApis );
 const { useGlobalStyles } = unlock( editorPrivateApis );
 
 const getGlobalStylesToggleWelcomeGuideCommands = () =>
 	function useGlobalStylesToggleWelcomeGuideCommands() {
-		const { openGeneralSidebar } = unlock( useDispatch( editSiteStore ) );
+		const { setSitePanel } = unlock( useDispatch( editorStore ) );
 		const { params } = useLocation();
 		const { canvas = 'view' } = params;
 		const { set } = useDispatch( preferencesStore );
@@ -45,7 +44,7 @@ const getGlobalStylesToggleWelcomeGuideCommands = () =>
 								transition: 'canvas-mode-edit-transition',
 							} );
 						}
-						openGeneralSidebar( 'edit-site/global-styles' );
+						setSitePanel( true, 'styles' );
 						set( 'core/edit-site', 'welcomeGuideStyles', true );
 						// sometimes there's a focus loss that happens after some time
 						// that closes the modal, we need to force reopening it.
@@ -56,7 +55,7 @@ const getGlobalStylesToggleWelcomeGuideCommands = () =>
 					icon: help,
 				},
 			];
-		}, [ history, openGeneralSidebar, canvas, isBlockBasedTheme, set ] );
+		}, [ history, setSitePanel, canvas, isBlockBasedTheme, set ] );
 
 		return {
 			isLoading: false,
@@ -102,8 +101,9 @@ const getGlobalStylesResetCommands = () =>
 // revisions in the Styles panel.
 const getGlobalStylesOpenRevisionsInEditorCommands = () =>
 	function useGlobalStylesOpenRevisionsInEditorCommands() {
-		const { openGeneralSidebar } = unlock( useDispatch( editSiteStore ) );
-		const { setStylesPath } = unlock( useDispatch( editorStore ) );
+		const { setStylesPath, setSitePanel } = unlock(
+			useDispatch( editorStore )
+		);
 		const { query } = useLocation();
 		const isEditMode = query.canvas === 'edit';
 		const history = useHistory();
@@ -130,25 +130,18 @@ const getGlobalStylesOpenRevisionsInEditorCommands = () =>
 					icon: backup,
 					callback: ( { close } ) => {
 						close();
-						// The editor only has its Styles sidebar for some
-						// documents. On the Styles route it always does.
+						// Styles previews revisions on the Styles route.
 						history.navigate( '/styles?canvas=edit', {
 							transition: 'canvas-mode-edit-transition',
 						} );
-						// Select revisions before opening the sidebar, which
+						// Select revisions before opening Styles, which
 						// resets its navigation as it opens.
 						setStylesPath( '/revisions' );
-						openGeneralSidebar( 'edit-site/global-styles' );
+						setSitePanel( true, 'styles' );
 					},
 				},
 			];
-		}, [
-			history,
-			openGeneralSidebar,
-			setStylesPath,
-			hasRevisions,
-			isEditMode,
-		] );
+		}, [ history, setSitePanel, setStylesPath, hasRevisions, isEditMode ] );
 
 		return {
 			isLoading: false,

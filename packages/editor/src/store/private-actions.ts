@@ -479,6 +479,23 @@ export function setStylesPath( path: string ) {
 }
 
 /**
+ * Opens or closes the Site panel, which some editors, such as the site
+ * editor, add to the start of the editor. Opening it closes the inserter and
+ * List View.
+ *
+ * @param isOpen Whether the panel is open.
+ * @param view   The view to show. It keeps its last view when left out.
+ * @return Action object.
+ */
+export function setSitePanel( isOpen: boolean, view?: string ) {
+	return {
+		type: 'SET_SITE_PANEL',
+		isOpen,
+		view,
+	};
+}
+
+/**
  * Set whether the stylebook is visible.
  *
  * @param show Whether to show the stylebook.

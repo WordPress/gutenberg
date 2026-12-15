@@ -16,14 +16,27 @@ import type { OnActionPerformed } from './types';
 type ActionItem = ReturnType< typeof usePostActions >[ number ];
 type ModalActionItem = Extract< ActionItem, { RenderModal: unknown } >;
 
+/**
+ * An item of the host's own in the actions menu, after the post's actions.
+ */
+export interface PostActionsExtraItem {
+	label: string;
+	onClick: () => void;
+}
+
 export default function PostActions< Item = any >( {
 	postType,
 	postId,
 	onActionPerformed,
+	extraItems = [],
 }: {
 	postType?: string;
 	postId?: string | number;
 	onActionPerformed?: OnActionPerformed< Item >;
+	/**
+	 * Items of the host's own, after the post's actions. Each opens a dialog.
+	 */
+	extraItems?: PostActionsExtraItem[];
 } ) {
 	const [ activeModalAction, setActiveModalAction ] =
 		useState< ModalActionItem | null >( null );
@@ -66,7 +79,7 @@ export default function PostActions< Item = any >( {
 		<>
 			<Menu.Root>
 				<Menu.Trigger
-					disabled={ ! actions.length }
+					disabled={ ! actions.length && ! extraItems.length }
 					render={
 						<WCButton
 							size="small"
@@ -80,11 +93,29 @@ export default function PostActions< Item = any >( {
 				<Menu.Popup
 					positioner={ <Menu.Positioner side="bottom" align="end" /> }
 				>
-					<ActionsDropdownMenuGroup
-						actions={ actions }
-						items={ [ itemWithPermissions ] }
-						setActiveModalAction={ setActiveModalAction }
-					/>
+					{ !! actions.length && (
+						<ActionsDropdownMenuGroup
+							actions={ actions }
+							items={ [ itemWithPermissions ] }
+							setActiveModalAction={ setActiveModalAction }
+						/>
+					) }
+					{ !! actions.length && !! extraItems.length && (
+						<Menu.Separator />
+					) }
+					{ !! extraItems.length && (
+						<Menu.Group>
+							{ extraItems.map( ( { label, onClick } ) => (
+								<Menu.Item
+									key={ label }
+									onClick={ onClick }
+									aria-haspopup="dialog"
+								>
+									<Menu.ItemLabel>{ label }</Menu.ItemLabel>
+								</Menu.Item>
+							) ) }
+						</Menu.Group>
+					) }
 				</Menu.Popup>
 			</Menu.Root>
 			{ !! activeModalAction && (
