@@ -19,7 +19,6 @@ import {
 	store as blockEditorStore,
 	__experimentalGetElementClassName,
 } from '@wordpress/block-editor';
-import { useState } from '@wordpress/element';
 import { useCopyToClipboard } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { file as icon } from '@wordpress/icons';
@@ -31,6 +30,7 @@ import FileBlockInspector from './inspector';
 import { browserSupportsPdfs } from './utils';
 import removeAnchorTag from '../utils/remove-anchor-tag';
 import {
+	useTemporaryURL,
 	useUploadMediaFromBlobURL,
 	useToolsPanelDropdownMenuProps,
 } from '../utils/hooks';
@@ -84,7 +84,7 @@ function FileEdit( {
 		displayPreview,
 		previewHeight,
 	} = attributes;
-	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
+	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
 	const { media } = useSelect(
@@ -122,6 +122,7 @@ function FileEdit( {
 				fileId: undefined,
 				displayPreview: undefined,
 				previewHeight: undefined,
+				blob: undefined,
 			} );
 			setTemporaryURL( undefined );
 			return;
