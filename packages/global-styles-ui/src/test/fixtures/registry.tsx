@@ -12,15 +12,24 @@ import type { StyleVariation } from '@wordpress/global-styles-engine';
  *
  * @param ui       The element to render.
  * @param registry The registry.
- * @return The render result.
+ * @return The render result, whose `rerender` keeps the registry.
  */
 export function renderInRegistry(
 	ui: React.ReactElement,
 	registry = createRegistry()
 ): RenderResult {
-	return render(
+	const view = render(
 		<RegistryProvider value={ registry }>{ ui }</RegistryProvider>
 	);
+	return {
+		...view,
+		rerender: ( newUi: React.ReactNode ) =>
+			view.rerender(
+				<RegistryProvider value={ registry }>
+					{ newUi }
+				</RegistryProvider>
+			),
+	};
 }
 
 /**

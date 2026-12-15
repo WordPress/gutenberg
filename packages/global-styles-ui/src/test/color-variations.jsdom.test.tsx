@@ -192,6 +192,60 @@ describe( 'ColorVariations variations', () => {
 		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
 	} );
 
+	it( 'shows the new variations when they change', () => {
+		const { rerender } = renderInRegistry(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+				variations={ [ warm ] }
+			/>
+		);
+
+		rerender(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+				variations={ [ night ] }
+			/>
+		);
+
+		expect( cardLabels() ).toEqual( [ 'Night' ] );
+	} );
+
+	it( 'keeps the site’s latest styles when they change', () => {
+		const onChange = vi.fn();
+		// The same list on both renders, so only the value changes.
+		const variations = [ warm, night ];
+		const { rerender } = renderInRegistry(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ onChange }
+				variations={ variations }
+			/>
+		);
+
+		rerender(
+			<ColorVariations
+				value={ {
+					...value,
+					styles: { spacing: { blockGap: '3rem' } },
+				} }
+				baseValue={ baseValue }
+				onChange={ onChange }
+				variations={ variations }
+			/>
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Warm' } ) );
+
+		const [ chosen ] = onChange.mock.lastCall ?? [];
+
+		expect( chosen.styles.spacing.blockGap ).toBe( '3rem' );
+	} );
+
 	it( 'labels each given variation with only its own description', () => {
 		// The site saved an earlier pick, description included.
 		const siteAfterAPick = {
@@ -402,6 +456,37 @@ describe( 'ColorVariations variations', () => {
 		const [ chosen ] = onChange.mock.lastCall ?? [];
 
 		expect( chosen.version ).toBe( 3 );
+	} );
+
+	it( 'keeps the site’s links when a theme variation is chosen', () => {
+		const { registry } = registryWithThemeVariations( [ warm ] );
+		const onChange = vi.fn();
+		const siteWithLinks = {
+			...value,
+			_links: {
+				'wp:theme-file': [
+					{
+						name: 'assets/hero.jpg',
+						href: 'https://example.com/hero.jpg',
+					},
+				],
+			},
+		};
+
+		renderInRegistry(
+			<ColorVariations
+				value={ siteWithLinks }
+				baseValue={ baseValue }
+				onChange={ onChange }
+			/>,
+			registry
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Warm' } ) );
+
+		const [ chosen ] = onChange.mock.lastCall ?? [];
+
+		expect( chosen._links ).toEqual( siteWithLinks._links );
 	} );
 
 	it( 'removes the site’s colors and keeps the rest of the styles when Default is chosen', () => {

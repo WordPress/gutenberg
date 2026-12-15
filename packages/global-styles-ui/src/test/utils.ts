@@ -146,6 +146,21 @@ describe( 'filterVariationByProperties', () => {
 		).toStrictEqual( { title: 'Serif', description: undefined } );
 	} );
 
+	it( 'leaves out arrays outside the given properties, instead of turning them into objects', () => {
+		// The theme.json types don't allow this shape, but a host can pass it.
+		const withStops = {
+			title: 'Stops',
+			settings: {
+				color: { palette: { theme: palette } },
+				custom: { stops: [ { color: '#ffffff', position: 90 } ] },
+			},
+		} as unknown as StyleVariation;
+
+		expect(
+			filterVariationByProperties( withStops, [ 'color' ] ).settings
+		).toStrictEqual( { color: { palette: { theme: palette } } } );
+	} );
+
 	it( 'leaves the given variation unchanged', () => {
 		const { description, ...noDescription } = bold;
 		// Copies, so no other test's use of the fixture can affect this one.

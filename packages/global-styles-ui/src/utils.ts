@@ -151,6 +151,7 @@ export function removePropertiesFromObject(
  * maintain the original object tree structure.
  * The function is recursive, so it will perform a deep search for the given properties.
  * E.g., the function will return `{ a: { b: { c: { test: 1 } } } }` if the properties are  `[ 'test' ]`.
+ * Arrays are not searched, so an array is either kept whole or left out.
  *
  * @param object     The object to filter
  * @param properties The properties to filter by
@@ -168,7 +169,10 @@ export const filterObjectByProperties = (
 	Object.keys( object ).forEach( ( key ) => {
 		if ( properties.includes( key ) ) {
 			newObject[ key ] = object[ key ];
-		} else if ( typeof object[ key ] === 'object' ) {
+		} else if (
+			typeof object[ key ] === 'object' &&
+			! Array.isArray( object[ key ] )
+		) {
 			const newFilter = filterObjectByProperties(
 				object[ key ],
 				properties
