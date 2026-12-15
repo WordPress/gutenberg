@@ -210,7 +210,7 @@ export interface FormTokenFieldProps extends Pick<
  * `T` can be either a `string` or an object which must have a `value` prop as a string.
  */
 export interface SuggestionsListProps<
-	T = string | ( Record< string, unknown > & { value: string } ),
+	T = string | ( Record< string, unknown > & { value: string | number } ),
 > {
 	selectedIndex: number;
 	scrollIntoView: boolean;

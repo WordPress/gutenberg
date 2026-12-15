@@ -1,15 +1,13 @@
 import type { BaseControlProps } from '../base-control/types';
 
-export type ComboboxControlOption = {
+export type ComboboxControlOption< T extends string | number = string > = {
 	label: string;
-	value: string;
+	value: T;
 	disabled?: boolean;
 	[ key: string ]: any;
 };
 
-type ComboboxControlValue = string | null;
-
-export type ComboboxControlProps = Pick<
+export type ComboboxControlProps< T extends string | number = string > = Pick<
 	BaseControlProps,
 	| '__nextHasNoMarginBottom'
 	| 'className'
@@ -23,7 +21,7 @@ export type ComboboxControlProps = Pick<
 	 * the single option's data (directly from the array of data passed to the `options` prop).
 	 */
 	__experimentalRenderItem?: ( args: {
-		item: ComboboxControlOption;
+		item: ComboboxControlOption< T >;
 	} ) => React.ReactNode;
 	/**
 	 * Deprecated. Use `__next40pxDefaultSize` instead.
@@ -67,7 +65,7 @@ export type ComboboxControlProps = Pick<
 	/**
 	 * Function called with the selected value changes.
 	 */
-	onChange?: ( value: ComboboxControlValue ) => void;
+	onChange?: ( value: NoInfer< T > | null ) => void;
 	/**
 	 * Function called when the control's search input value changes. The argument contains the next input value.
 	 *
@@ -77,11 +75,11 @@ export type ComboboxControlProps = Pick<
 	/**
 	 * The options that can be chosen from.
 	 */
-	options: ComboboxControlOption[];
+	options: ComboboxControlOption< T >[];
 	/**
 	 * The current value of the control.
 	 */
-	value?: ComboboxControlValue;
+	value?: NoInfer< T > | null;
 	/**
 	 * If passed, the combobox input will show a placeholder string if no values are present.
 	 */
