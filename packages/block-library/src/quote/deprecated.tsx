@@ -13,7 +13,6 @@ export const migrateToQuoteV2 = (
 		{
 			...restAttributes,
 		},
-		// @ts-expect-error Bug: returns a block, not an array, when `value` is empty.
 		value
 			? (
 					parseWithAttributeSchema( value, {
@@ -30,7 +29,7 @@ export const migrateToQuoteV2 = (
 				 ).map( ( { content } ) =>
 					createBlock( 'core/paragraph', { content } )
 				)
-			: createBlock( 'core/paragraph' ),
+			: [ createBlock( 'core/paragraph' ) ],
 	];
 };
 

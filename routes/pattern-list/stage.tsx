@@ -16,7 +16,7 @@ import type {
 } from '@wordpress/dataviews';
 import { store as coreStore } from '@wordpress/core-data';
 import {
-	Button,
+	Button as WCButton,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
@@ -286,13 +286,13 @@ function PatternListView( {
 				canCreateRecord && (
 					<>
 						<ImportPatternButton />
-						<Button
+						<WCButton
 							variant="primary"
 							onClick={ () => setShowPatternModal( true ) }
 							size="compact"
 						>
 							{ labels.add_new_item }
-						</Button>
+						</WCButton>
 					</>
 				)
 			}

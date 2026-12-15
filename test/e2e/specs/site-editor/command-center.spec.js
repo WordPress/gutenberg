@@ -123,7 +123,7 @@ test.describe( 'Site editor command palette @site-editor-v1-only', () => {
 	} );
 } );
 
-// "Open custom CSS" comes from `@wordpress/core-commands`, which both site
+// "Open additional CSS" comes from `@wordpress/core-commands`, which both site
 // editors load.
 test.describe( 'Site editor command palette: custom CSS', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -140,9 +140,21 @@ test.describe( 'Site editor command palette: custom CSS', () => {
 		pageUtils,
 	} ) => {
 		await admin.visitSiteEditor();
+
+		// User types "Additional CSS" (command label).
+		await pageUtils.pressKeys( 'primary+k' );
+		await page.keyboard.type( 'Additional CSS' );
+		await page
+			.getByRole( 'option', { name: 'Open additional CSS' } )
+			.click();
+		await expect( page.getByLabel( 'Additional CSS' ) ).toBeVisible();
+
+		// User types "custom CSS" (keyword).
 		await pageUtils.pressKeys( 'primary+k' );
 		await page.keyboard.type( 'custom CSS' );
-		await page.getByRole( 'option', { name: 'Open custom CSS' } ).click();
+		await page
+			.getByRole( 'option', { name: 'Open additional CSS' } )
+			.click();
 		await expect( page.getByLabel( 'Additional CSS' ) ).toBeVisible();
 	} );
 } );

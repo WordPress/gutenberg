@@ -57,7 +57,7 @@ export const settings: BlockModule< NavigationMenuBlockAttributes >[ 'settings' 
 		},
 		edit,
 		save,
-		__experimentalLabel: ( { ref } ) => {
+		label: ( { ref } ) => {
 			if ( ! ref ) {
 				return;
 			}

@@ -1,5 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { createBlock } from '@wordpress/blocks';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -52,14 +52,14 @@ export default function MissingEdit( {
 	let messageHTML: string;
 
 	const convertToHtmlButton = (
-		<Button
+		<WCButton
 			__next40pxDefaultSize
 			key="convert"
 			onClick={ convertToHTML }
 			variant="primary"
 		>
 			{ __( 'Keep as HTML' ) }
-		</Button>
+		</WCButton>
 	);
 
 	if (

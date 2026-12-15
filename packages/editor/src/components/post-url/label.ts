@@ -21,8 +21,5 @@ export function usePostURLLabel() {
 		( select ) => select( editorStore ).getPermalink(),
 		[]
 	);
-	return filterURLForDisplay(
-		// @ts-expect-error Bug: `getPermalink()` can return `null`, which decodes to "null".
-		safeDecodeURIComponent( postLink )
-	);
+	return filterURLForDisplay( safeDecodeURIComponent( postLink ?? '' ) );
 }
