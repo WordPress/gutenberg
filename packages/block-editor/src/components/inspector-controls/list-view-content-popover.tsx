@@ -3,7 +3,7 @@ import {
 	Popover as WCPopover,
 	__experimentalUseSlotFills as useSlotFills,
 } from '@wordpress/components';
-import { useEffect, useLayoutEffect, useState } from '@wordpress/element';
+import { useState, useLayoutEffect } from '@wordpress/element';
 import { useViewportMatch } from '@wordpress/compose';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as blockEditorStore } from '../../store';
@@ -47,17 +47,16 @@ export function ListViewContentPopover( {
 	const fills = useSlotFills( LIST_VIEW_CONTENT_PANEL_SLOT );
 	const hasFills = Boolean( fills && fills.length );
 
-	// Get the selected client ID and the block the popover is open for.
-	const { selectedClientId, panelClientId } = useSelect( ( select ) => {
+	// Get both the selected client ID and the popover open state.
+	const { selectedClientId, isOpen } = useSelect( ( select ) => {
 		const { getSelectedBlockClientId } = select( blockEditorStore );
 		const privateSelectors = unlock( select( blockEditorStore ) );
 
 		return {
 			selectedClientId: getSelectedBlockClientId(),
-			panelClientId: privateSelectors.getListViewContentPanelClientId(),
+			isOpen: privateSelectors.isListViewContentPanelOpen(),
 		};
 	}, [] );
-	const isOpen = !! panelClientId && panelClientId === selectedClientId;
 
 	// Query DOM for the selected block row element in List View.
 	const [ anchorElement, setAnchorElement ] = useState< Element | null >(
@@ -80,17 +79,10 @@ export function ListViewContentPopover( {
 		setAnchorElement( element );
 	}, [ selectedClientId, listViewRef ] );
 
+	// eslint-disable-next-line @wordpress/no-unused-vars-before-return
 	const { closeListViewContentPanel } = unlock(
 		useDispatch( blockEditorStore )
 	);
-
-	// The popover is open for one block. Selecting another block outside the
-	// List View closes it, so it can't reappear when its block is reselected.
-	useEffect( () => {
-		if ( panelClientId && panelClientId !== selectedClientId ) {
-			closeListViewContentPanel( panelClientId );
-		}
-	}, [ panelClientId, selectedClientId, closeListViewContentPanel ] );
 
 	// Only render when explicitly open.
 	if ( ! isOpen || ! hasFills || ! anchorElement ) {
@@ -106,12 +98,9 @@ export function ListViewContentPopover( {
 	return (
 		<WCPopover
 			{ ...( popoverProps ?? {} ) }
-			// Each block gets its own popover, so a late close from the
-			// previous block's popover can't close this one.
-			key={ panelClientId }
 			className="block-editor-inspector-list-view-content-popover"
 			anchor={ anchorElement }
-			onClose={ () => closeListViewContentPanel( panelClientId ) }
+			onClose={ closeListViewContentPanel }
 		>
 			<div style={ { width: '280px' } }>
 				<Slot />

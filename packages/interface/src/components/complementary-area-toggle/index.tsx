@@ -1,5 +1,5 @@
 import type { AriaRole } from 'react';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { usePluginContext } from '@wordpress/plugins';
 import { store as interfaceStore } from '../../store';
@@ -25,7 +25,7 @@ function roleSupportsCheckedState( role?: AriaRole ): boolean {
 }
 
 export default function ComplementaryAreaToggle( {
-	as = Button,
+	as = WCButton,
 	scope,
 	identifier: identifierProp,
 	icon: iconProp,

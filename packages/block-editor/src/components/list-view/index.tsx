@@ -152,6 +152,8 @@ function ListViewComponent(
 		firstSelectedBlockClientId: selectedClientIds[ 0 ],
 		updateExpansion,
 	} );
+	// The block whose content panel was open when the mouse was pressed.
+	// The press closes the panel on blur, so the click can't tell otherwise.
 	const pressedOpenPanelClientIdRef = useRef< string | null >( null );
 
 	const selectEditorBlock: ListViewSelectBlock = useCallback(
@@ -168,6 +170,8 @@ function ListViewComponent(
 				// `getBlock` returns `null` without a client ID.
 				onSelect( getBlock( blockClientId as string ) );
 			}
+			// A mouse click on the block whose panel was open closes it,
+			// instead of reopening it. Keyboard activation has a `detail` of 0.
 			if (
 				event?.detail &&
 				blockClientId === pressedOpenPanelClientIdRef.current

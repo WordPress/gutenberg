@@ -545,28 +545,24 @@ export function resetZoomLevel() {
 }
 
 /**
- * Opens the list view content panel popover for the selected block.
+ * Opens the list view content panel popover.
+ *
+ * @return Action object.
  */
-export const openListViewContentPanel =
-	() =>
-	( { select, dispatch }: BlockEditorThunkArgs ) => {
-		dispatch( {
-			type: 'OPEN_LIST_VIEW_CONTENT_PANEL',
-			clientId: select.getSelectedBlockClientId(),
-		} );
+export function openListViewContentPanel() {
+	return {
+		type: 'OPEN_LIST_VIEW_CONTENT_PANEL',
 	};
+}
 
 /**
  * Closes the list view content panel popover.
  *
- * @param clientId Optional. Only close the popover if it is open for this block.
- *
  * @return Action object.
  */
-export function closeListViewContentPanel( clientId?: string ) {
+export function closeListViewContentPanel() {
 	return {
 		type: 'CLOSE_LIST_VIEW_CONTENT_PANEL',
-		clientId,
 	};
 }
 

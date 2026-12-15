@@ -20,7 +20,6 @@ import {
 	getBlockAttributes,
 	getBlock,
 	canEditBlock,
-	getSelectedBlockClientId,
 } from './selectors';
 import {
 	checkAllowListRecursive,
@@ -1331,28 +1330,14 @@ export function isLockedBlock( state: State, clientId: string ) {
 }
 
 /**
- * Returns the client ID of the block the list view content panel popover was
- * opened for.
- *
- * @param state Global application state.
- *
- * @return The block's client ID, or `null` when the popover is closed.
- */
-export function getListViewContentPanelClientId( state: State ) {
-	return state.listViewContentPanelClientId;
-}
-
-/**
- * Returns whether the list view content panel popover is open. It is open
- * for one block, and only while that block is the selected one.
+ * Returns whether the list view content panel popover is open.
  *
  * @param state Global application state.
  *
  * @return Whether the popover is open.
  */
 export function isListViewContentPanelOpen( state: State ) {
-	const clientId = getListViewContentPanelClientId( state );
-	return !! clientId && clientId === getSelectedBlockClientId( state );
+	return state.listViewContentPanelOpen;
 }
 
 /**

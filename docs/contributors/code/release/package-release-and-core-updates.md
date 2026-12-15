@@ -51,6 +51,8 @@ Prepared state is stored under a namespace for the target release branch:
 -   `next`: `refs/npm-release/wp-next/*`
 -   WordPress `X.Y`: `refs/npm-release/wp-X.Y/*`
 
+WordPress `X.Y` releases also keep a `publish-npm-packages/wp/X.Y` branch, described in [WordPress releases](#wordpress-releases). It is not part of the prepared state: cleanup never deletes it, and you should not delete it either.
+
 Inspect all prepared releases, or one target, without changing them:
 
 ```sh
@@ -106,6 +108,8 @@ Now, the `wp/X.Y` branch is ready for publishing npm packages. In order to start
 ![Run workflow dropdown for npm publishing](https://developer.wordpress.org/files/2023/07/image-2.png)
 
 To publish packages to npm for the WordPress major release, select `trunk` as the branch to run the workflow from (this means that the script used to run the workflow comes from the trunk branch, though the packages themselves will published from the release branch as long as the correct "Release type" is selected below), then select `wp` from the "Release type" dropdown and enter `X.Y` (example `5.2`) in the "WordPress major release" input field. Finally, press the green "Run workflow" button. It triggers the npm publishing job, and this needs to be approved by a Gutenberg Core team member. Locate the ["Publish npm packages" action](https://github.com/WordPress/gutenberg/actions/workflows/publish-npm-packages.yml) for the current publishing, and have it [approved](https://docs.github.com/en/actions/how-tos/managing-workflow-runs-and-deployments/managing-deployments/reviewing-deployments#approving-or-rejecting-a-job).
+
+WordPress `X.Y` releases push the prepared version commit to the `publish-npm-packages/wp/X.Y` branch before anything else, so the first push of the run is an ordinary branch push. The branch is kept between releases, and only the `gutenbergplugin` account and administrators can update it. After a completed release it points at the released version commit, which `wp/X.Y` also contains. After an unfinished one it may hold a version commit that `wp/X.Y` never received, which the next release replaces.
 
 For the record, the manual process would look like the following:
 

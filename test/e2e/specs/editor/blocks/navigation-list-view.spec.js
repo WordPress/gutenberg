@@ -793,6 +793,102 @@ test.describe( 'Navigation block - List view editing', () => {
 		).toBeVisible();
 	} );
 
+	// The popover should close before the click on another item is handled,
+	// so the click can reopen it there. Covers both quick and held clicks.
+	for ( const delay of [ 0, 200 ] ) {
+		const kind = delay ? 'held' : 'quick';
+
+		test( `moves the List View popover to another item with a ${ kind } click`, async ( {
+			page,
+			editor,
+			requestUtils,
+		} ) => {
+			const menu = await requestUtils.createNavigationMenu( {
+				title: 'Header Menu',
+				content: `<!-- wp:navigation-link {"label":"Item 1","type":"custom","url":"https://wordpress.org/1","kind":"custom"} /-->
+<!-- wp:navigation-link {"label":"Item 2","type":"custom","url":"https://wordpress.org/2","kind":"custom"} /-->`,
+			} );
+
+			await editor.setContent(
+				`<!-- wp:group {"templateLock":"contentOnly","layout":{"type":"constrained"}} -->` +
+					`<div class="wp-block-group">` +
+					`<!-- wp:navigation {"ref":${ menu.id }} /-->` +
+					`</div>` +
+					`<!-- /wp:group -->`
+			);
+
+			await editor.canvas
+				.getByRole( 'document', { name: 'Block: Navigation' } )
+				.click();
+			await editor.openDocumentSettingsSidebar();
+			await page.getByRole( 'tab', { name: 'List View' } ).click();
+
+			const listView = page
+				.getByRole( 'tabpanel', { name: 'List View' } )
+				.getByRole( 'treegrid', {
+					name: 'Block navigation structure',
+				} );
+			const textInput = page
+				.locator( '.block-editor-inspector-list-view-content-popover' )
+				.getByRole( 'textbox', { name: 'Text' } );
+
+			await listView.getByRole( 'link', { name: 'Item 1' } ).click();
+			await expect( textInput ).toHaveValue( 'Item 1' );
+
+			await listView
+				.getByRole( 'link', { name: 'Item 2' } )
+				.click( { delay } );
+			await expect( textInput ).toHaveValue( 'Item 2' );
+		} );
+
+		// Pressing the open item closes the popover on blur, so the click
+		// must not reopen it.
+		test( `closes the List View popover with a ${ kind } second click on its item`, async ( {
+			page,
+			editor,
+			requestUtils,
+		} ) => {
+			const menu = await requestUtils.createNavigationMenu( {
+				title: 'Header Menu',
+				content: `<!-- wp:navigation-link {"label":"Item 1","type":"custom","url":"https://wordpress.org/1","kind":"custom"} /-->`,
+			} );
+
+			await editor.setContent(
+				`<!-- wp:group {"templateLock":"contentOnly","layout":{"type":"constrained"}} -->` +
+					`<div class="wp-block-group">` +
+					`<!-- wp:navigation {"ref":${ menu.id }} /-->` +
+					`</div>` +
+					`<!-- /wp:group -->`
+			);
+
+			await editor.canvas
+				.getByRole( 'document', { name: 'Block: Navigation' } )
+				.click();
+			await editor.openDocumentSettingsSidebar();
+			await page.getByRole( 'tab', { name: 'List View' } ).click();
+
+			const item = page
+				.getByRole( 'tabpanel', { name: 'List View' } )
+				.getByRole( 'treegrid', {
+					name: 'Block navigation structure',
+				} )
+				.getByRole( 'link', { name: 'Item 1' } );
+			const popover = page.locator(
+				'.block-editor-inspector-list-view-content-popover'
+			);
+
+			await item.click();
+			await expect( popover ).toBeVisible();
+
+			await item.click( { delay } );
+			await expect( popover ).toBeHidden();
+
+			// A third click opens it again.
+			await item.click( { delay } );
+			await expect( popover ).toBeVisible();
+		} );
+	}
+
 	test( 'nests and un-nests menu items by dragging across the indentation', async ( {
 		page,
 		editor,
@@ -1133,109 +1229,6 @@ test.describe( 'Navigation block - List view editing', () => {
 			label: 'WP',
 			url: 'https://wordpress.org/news/',
 		} );
-	} );
-
-	test( 'moves the List View popover between items and closes it on a second click', async ( {
-		editor,
-		page,
-		requestUtils,
-	} ) => {
-		const menu = await requestUtils.createNavigationMenu( {
-			title: 'Header Menu',
-			content: navMenuBlocksFixture.content,
-		} );
-
-		await editor.setContent(
-			`<!-- wp:group {"templateLock":"contentOnly","layout":{"type":"constrained"}} -->` +
-				`<div class="wp-block-group">` +
-				`<!-- wp:navigation {"ref":${ menu.id }} /-->` +
-				`</div>` +
-				`<!-- /wp:group -->`
-		);
-
-		await editor.canvas
-			.getByRole( 'document', { name: 'Block: Navigation' } )
-			.click();
-		await editor.openDocumentSettingsSidebar();
-		await page.getByRole( 'tab', { name: 'List View' } ).click();
-
-		const listView = page
-			.getByRole( 'tabpanel', { name: 'List View' } )
-			.getByRole( 'treegrid', { name: 'Block navigation structure' } );
-		const popover = page.locator(
-			'.block-editor-inspector-list-view-content-popover'
-		);
-		const textInput = popover.getByRole( 'textbox', { name: 'Text' } );
-
-		await listView
-			.getByRole( 'link', { name: 'Top Level Item 1' } )
-			.click();
-		await expect( textInput ).toHaveValue( 'Top Level Item 1' );
-
-		// A quick click lands before the open popover closes on blur.
-		await listView
-			.getByRole( 'link', { name: 'Top Level Item 2' } )
-			.click();
-		await expect( textInput ).toHaveValue( 'Top Level Item 2' );
-
-		// A second click on the same item closes the popover.
-		const item = listView.getByRole( 'link', {
-			name: 'Top Level Item 2',
-		} );
-		await item.click();
-		await expect( popover ).toBeHidden();
-
-		await item.click();
-		await expect( popover ).toBeVisible();
-
-		// A slow click lands after the popover closes on blur, and must not
-		// reopen it.
-		await item.click( { delay: 200 } );
-		await expect( popover ).toBeHidden();
-	} );
-
-	test( 'closes the List View popover when another item is selected in the canvas', async ( {
-		editor,
-		page,
-		requestUtils,
-	} ) => {
-		const menu = await requestUtils.createNavigationMenu( {
-			title: 'Header Menu',
-			content: `<!-- wp:navigation-link {"label":"Item 1","type":"custom","url":"https://wordpress.org/1","kind":"custom"} /-->
-<!-- wp:navigation-link {"label":"Item 2","type":"custom","url":"https://wordpress.org/2","kind":"custom"} /-->`,
-		} );
-
-		await editor.setContent(
-			`<!-- wp:group {"templateLock":"contentOnly","layout":{"type":"constrained"}} -->` +
-				`<div class="wp-block-group">` +
-				`<!-- wp:navigation {"ref":${ menu.id }} /-->` +
-				`</div>` +
-				`<!-- /wp:group -->`
-		);
-
-		await editor.canvas
-			.getByRole( 'document', { name: 'Block: Navigation' } )
-			.click();
-		await editor.openDocumentSettingsSidebar();
-		await page.getByRole( 'tab', { name: 'List View' } ).click();
-
-		const listView = page
-			.getByRole( 'tabpanel', { name: 'List View' } )
-			.getByRole( 'treegrid', { name: 'Block navigation structure' } );
-		const popover = page.locator(
-			'.block-editor-inspector-list-view-content-popover'
-		);
-
-		await listView.getByRole( 'link', { name: 'Item 1' } ).click();
-		await expect( popover ).toBeVisible();
-
-		// Only a click in the List View moves the popover to another item.
-		const secondItem = editor.canvas
-			.getByRole( 'document', { name: 'Block: Custom Link' } )
-			.nth( 1 );
-		await secondItem.click();
-		await expect( secondItem ).toHaveClass( /is-selected/ );
-		await expect( popover ).toBeHidden();
 	} );
 } );
 

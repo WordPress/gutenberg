@@ -4,6 +4,7 @@
 
 ### Internal
 
+-   Replace Execa with `cross-spawn` for npm commands ([#88258](https://github.com/WordPress/gutenberg/pull/88258)).
 -   Remove the `make-dir` dependency ([#87970](https://github.com/WordPress/gutenberg/pull/87970)).
 
 ## 5.3.0 (2026-12-02)

@@ -411,16 +411,12 @@ export type Settings = Record< string | symbol, unknown > & {
 	__experimentalCreatePageEntity?: ( page: {
 		title: string;
 		status: string;
-	} ) => Promise<
-		| {
-				id: number;
-				type: string;
-				title: { rendered: string };
-				link: string;
-		  }
-		// A failed save resolves without a page.
-		| undefined
-	>;
+	} ) => Promise< {
+		id: number;
+		type: string;
+		title: { rendered: string };
+		link: string;
+	} >;
 	__experimentalUserCanCreatePages?: boolean;
 	/** Opens an entity, such as a template part, for editing. */
 	onNavigateToEntityRecord?: ( params: {
@@ -608,7 +604,7 @@ export interface State {
 		panels: Record< string, boolean >;
 	};
 	listViewExpandRevision: number;
-	listViewContentPanelClientId: string | null;
+	listViewContentPanelOpen: boolean;
 	requestedInspectorTab: {
 		tabName: string;
 		options?: Record< string, unknown >;
@@ -626,7 +622,7 @@ export type Action =
 	| { type: 'CLEAR_BLOCK_REMOVAL_PROMPT' }
 	| { type: 'CLEAR_REQUESTED_INSPECTOR_TAB' }
 	| { type: 'CLEAR_SELECTED_BLOCK' }
-	| { type: 'CLOSE_LIST_VIEW_CONTENT_PANEL'; clientId?: string }
+	| { type: 'CLOSE_LIST_VIEW_CONTENT_PANEL' }
 	| { type: 'DELETE_STYLE_OVERRIDE'; id: unknown }
 	| { type: 'DO_NOTHING' }
 	| ( { type: 'DISPLAY_BLOCK_REMOVAL_PROMPT' } & RemovalPromptData )
@@ -673,7 +669,7 @@ export type Action =
 			end: string;
 			initialPosition?: InitialPosition;
 	  }
-	| { type: 'OPEN_LIST_VIEW_CONTENT_PANEL'; clientId: string | null }
+	| { type: 'OPEN_LIST_VIEW_CONTENT_PANEL' }
 	| { type: 'RECEIVE_BLOCKS'; blocks: Block[]; rootClientId?: never }
 	| {
 			type: 'REGISTER_INSERTER_MEDIA_CATEGORY';
