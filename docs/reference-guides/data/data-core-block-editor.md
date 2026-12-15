@@ -429,7 +429,9 @@ _Returns_
 
 ### getBlockSelectionEnd
 
-Returns the current block selection end. This value may be null, and it may represent either a singular block selection or multi-selection end. A selection is singular if its start and end match.
+Returns the client ID of the block where the selection ends. If the selection includes a range, the start and end identify where the range begins and ends. Otherwise, they both refer to the block a new range starts from: the most recently selected block that is still selected.
+
+Use `hasMultiSelection()` to check for a multi-selection and `getSelectedBlockClientIds()` to find which blocks are selected.
 
 _Parameters_
 
@@ -441,7 +443,9 @@ _Returns_
 
 ### getBlockSelectionStart
 
-Returns the current block selection start. This value may be null, and it may represent either a singular block selection or multi-selection start. A selection is singular if its start and end match.
+Returns the client ID of the block where the selection starts. If the selection includes a range, the start and end identify where the range begins and ends. Otherwise, they both refer to the block a new range starts from: the most recently selected block that is still selected.
+
+Use `hasMultiSelection()` to check for a multi-selection and `getSelectedBlockClientIds()` to find which blocks are selected.
 
 _Parameters_
 
@@ -663,9 +667,9 @@ _Returns_
 
 ### getMultiSelectedBlocksEndClientId
 
-Returns the client ID of the block which ends the multi-selection set, or null if there is no multi-selection.
+Returns the client ID at the end of the multi-selection, or null if there is no multi-selection. For a per-block multi-selection without a range, the start and end refer to the same selected block.
 
-This is not necessarily the last client ID in the selection.
+For the last selected block in document order, use `getLastMultiSelectedBlockClientId()`.
 
 _Related_
 
@@ -681,9 +685,9 @@ _Returns_
 
 ### getMultiSelectedBlocksStartClientId
 
-Returns the client ID of the block which begins the multi-selection set, or null if there is no multi-selection.
+Returns the client ID at the start of the multi-selection, or null if there is no multi-selection. For a per-block multi-selection without a range, the start and end refer to the same selected block.
 
-This is not necessarily the first client ID in the selection.
+For the first selected block in document order, use `getFirstMultiSelectedBlockClientId()`.
 
 _Related_
 
@@ -939,7 +943,7 @@ _Returns_
 
 ### hasMultiSelection
 
-Returns true if a multi-selection has been made, or false otherwise.
+Returns true if a multi-selection has been made, or false otherwise. For a per-block multi-selection, returns true even if the start and end refer to the same block.
 
 _Parameters_
 
@@ -1078,7 +1082,7 @@ _Parameters_
 
 _Returns_
 
-- `boolean`: Whether block is selected and multi-selection exists.
+- `boolean`: Whether block is selected and no multi-selection exists.
 
 ### isBlockValid
 
@@ -1270,16 +1274,16 @@ Action that clears the block selection.
 
 _Returns_
 
-- `Object`: Action object.
+- Action object.
 
 ### duplicateBlocks
 
-Action that duplicates a list of blocks.
+Duplicates one or more blocks.
 
 _Parameters_
 
-- _clientIds_ `string[]`:
-- _updateSelection_ `boolean`:
+- _clientIds_ `string|string[]`: A block client ID or an array of block client IDs.
+- _updateSelection_ `boolean`: Whether to select the duplicated blocks. Defaults to true.
 
 ### enterFormattedText
 
@@ -1401,12 +1405,14 @@ Undocumented declaration.
 
 Action that moves given blocks to a new position.
 
+Does not select the moved blocks. Blocks are moved in document order, using their current parents. When both an ancestor and its descendant are supplied in `clientIds`, only the ancestor moves, because its descendants move with it.
+
 _Parameters_
 
-- _clientIds_ `?string`: The client IDs of the blocks.
-- _fromRootClientId_ `?string`: Root client ID source.
+- _clientIds_ `string[]`: The client IDs of the blocks.
+- _fromRootClientId_ `?string`: Source parent fallback when the current parent is unavailable.
 - _toRootClientId_ `?string`: Root client ID destination.
-- _index_ `number`: The index to move the blocks to.
+- _index_ `number`: Destination index after removing moved blocks. Omit to append.
 
 ### moveBlocksUp
 

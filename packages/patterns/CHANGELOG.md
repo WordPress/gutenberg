@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Handle non-contiguous selections when creating patterns ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
+
 ## 3.3.0 (2026-12-02)
 
 ### Bug Fixes

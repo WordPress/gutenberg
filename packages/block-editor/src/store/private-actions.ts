@@ -1,6 +1,6 @@
 import deprecated from '@wordpress/deprecated';
 import { speak } from '@wordpress/a11y';
-import { __ } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import {
 	getBlockType,
 	isUnmodifiedBlock,
@@ -11,6 +11,7 @@ import type {
 	BlockEditorThunkArgs,
 	BlockRemovalRule,
 	InsertionPoint,
+	InitialPosition,
 	LastFocus,
 	RemovalPromptMessage,
 	Settings,
@@ -19,11 +20,142 @@ import type {
 	TreeBlock,
 } from './types';
 import { unlock } from '../lock-unlock';
+import { filterOutChildClientIds } from './utils';
 
 const { isContentBlock } = unlock( blocksPrivateApis );
 
 const castArray = < T >( maybeArray: T | T[] ): T[] =>
 	Array.isArray( maybeArray ) ? maybeArray : [ maybeArray ];
+
+/**
+ * Sets the selected whole blocks without announcing the selection.
+ *
+ * @param clientIds       Selected block client IDs in selection order.
+ * @param initialPosition Initial caret position, or null to retain focus outside the canvas.
+ * @return Action object.
+ */
+export function setPerBlockSelection(
+	clientIds: string[],
+	initialPosition?: InitialPosition
+) {
+	return {
+		type: 'MULTI_SELECT_CLIENT_IDS' as const,
+		clientIds,
+		initialPosition,
+	};
+}
+
+/**
+ * Selects the supplied whole blocks, including blocks with different parents.
+ *
+ * The selection start and end both refer to the last selected block in the
+ * supplied list.
+ *
+ * @param clientIds       Block client IDs to select.
+ * @param initialPosition Initial caret position, or null to retain focus outside the canvas.
+ */
+export const multiSelectClientIds =
+	( clientIds: string[], initialPosition: InitialPosition = 0 ) =>
+	( { select, dispatch }: BlockEditorThunkArgs ) => {
+		const uniqueIds = [ ...new Set( clientIds ) ].filter(
+			( id ) =>
+				select.getBlock( id ) &&
+				select.getBlockEditingMode( id ) !== 'disabled'
+		);
+		const selectedClientIds = filterOutChildClientIds(
+			uniqueIds,
+			select.getBlockParents
+		);
+		dispatch.setPerBlockSelection( selectedClientIds, initialPosition );
+		const count = select.getSelectedBlockCount();
+		speak(
+			sprintf(
+				/* translators: %s: number of selected blocks */
+				_n( '%s block selected.', '%s blocks selected.', count ),
+				// @ts-expect-error `%s` formats the number too.
+				count
+			),
+			'assertive'
+		);
+	};
+
+/**
+ * Adds or removes one whole block without extending a selection range.
+ *
+ * @param clientId        Block to toggle.
+ * @param initialPosition Initial canvas position, or null to retain external focus.
+ * @return Selection thunk.
+ */
+export const toggleBlockSelection =
+	( clientId: string, initialPosition: InitialPosition = 0 ) =>
+	( { select, dispatch }: BlockEditorThunkArgs ) => {
+		if (
+			! select.isSelectionEnabled() ||
+			! select.getBlock( clientId ) ||
+			select.getBlockEditingMode( clientId ) === 'disabled'
+		) {
+			return;
+		}
+		const selected =
+			select.getPerBlockSelectionClientIds() ??
+			select.getSelectedBlockClientIds();
+		if (
+			select
+				.getBlockParents( clientId )
+				.some( ( parent ) => selected.includes( parent ) )
+		) {
+			return;
+		}
+		dispatch.multiSelectClientIds(
+			selected.includes( clientId )
+				? selected.filter( ( id ) => id !== clientId )
+				: [ ...selected, clientId ],
+			initialPosition
+		);
+	};
+
+/**
+ * Pastes blocks after the last selected block without replacing selected blocks.
+ *
+ * @param blocks          Clipboard blocks.
+ * @param clientIds       Selected target IDs in document order.
+ * @param initialPosition Initial canvas position, or null to retain List View focus.
+ * @return Thunk inserting all clipboard blocks, or none if the destination rejects them.
+ */
+export const pasteBlocksAfter =
+	(
+		blocks: Block[],
+		clientIds: string[],
+		initialPosition: InitialPosition = 0
+	) =>
+	( { select, dispatch, registry }: BlockEditorThunkArgs ) => {
+		const lastId = clientIds[ clientIds.length - 1 ];
+		if ( ! blocks.length || ! lastId || ! select.getBlock( lastId ) ) {
+			return;
+		}
+		const parent = select.getBlockRootClientId( lastId );
+		if (
+			! blocks.every( ( block ) =>
+				select.canInsertBlockType( block.name, parent )
+			)
+		) {
+			return;
+		}
+		registry.batch( () => {
+			dispatch.insertBlocks(
+				blocks,
+				select.getBlockIndex( lastId ) + 1,
+				parent,
+				false,
+				initialPosition
+			);
+			dispatch.multiSelectClientIds(
+				blocks.map( ( block ) => block.clientId ),
+				initialPosition
+			);
+		} );
+		return blocks.map( ( block ) => block.clientId );
+	};
 
 /**
  * A list of private/experimental block editor settings that

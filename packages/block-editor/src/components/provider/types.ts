@@ -40,6 +40,8 @@ export interface BlockRefsProviderProps {
 export interface BlockSelectionState {
 	selectionStart?: BlockSelection;
 	selectionEnd?: BlockSelection;
+	/** Selected client IDs in selection order for a per-block multi-selection. */
+	selectionClientIds?: string[];
 	initialPosition?: InitialPosition;
 }
 

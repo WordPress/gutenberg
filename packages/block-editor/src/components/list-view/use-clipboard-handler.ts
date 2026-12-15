@@ -3,11 +3,12 @@ import type { Block } from '@wordpress/blocks';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 import { useNotifyCopy } from '../../utils/use-notify-copy';
 import { focusListItem } from './utils';
 import { getPasteEventData } from '../../utils/pasting';
 import { getBlocksFromFiles, setClipboardBlocks } from '../writing-flow/utils';
-import type { TreeBlock } from '../../store/types';
+import type { BlockEditorThunkArgs, TreeBlock } from '../../store/types';
 import type { ListViewSelectBlock } from './types';
 
 // Separate from the writing flow clipboard handler because the list view acts
@@ -27,9 +28,19 @@ export default function useClipboardHandler( {
 		canInsertBlockType,
 		canRemoveBlocks,
 		getSettings,
-	} = useSelect( blockEditorStore );
-	const { flashBlock, removeBlocks, replaceBlocks, insertBlocks } =
-		useDispatch( blockEditorStore );
+		areBlocksContiguous,
+	} = unlock< BlockEditorThunkArgs[ 'select' ] >(
+		useSelect( blockEditorStore )
+	);
+	const {
+		flashBlock,
+		removeBlocks,
+		replaceBlocks,
+		insertBlocks,
+		pasteBlocksAfter,
+	} = unlock< BlockEditorThunkArgs[ 'dispatch' ] >(
+		useDispatch( blockEditorStore )
+	);
 	const notifyCopy = useNotifyCopy();
 
 	return useRefEffect( ( node: HTMLElement ) => {
@@ -101,7 +112,7 @@ export default function useClipboardHandler( {
 			}
 		}
 
-		function handlePaste(
+		async function handlePaste(
 			event: ClipboardEvent,
 			selectedBlockClientIds: string[]
 		) {
@@ -122,6 +133,18 @@ export default function useClipboardHandler( {
 						plainText,
 						mode: 'BLOCKS',
 					} ) as Block[] );
+
+			if ( ! areBlocksContiguous( selectedBlockClientIds ) ) {
+				const insertedIds = await pasteBlocksAfter(
+					blocks,
+					selectedBlockClientIds,
+					null
+				);
+				if ( insertedIds?.length ) {
+					updateFocusAndSelection( insertedIds[ 0 ], false );
+				}
+				return;
+			}
 
 			const [ selectedBlockClientId ] = selectedBlockClientIds;
 

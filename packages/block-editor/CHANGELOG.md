@@ -4,6 +4,7 @@
 
 ### New Features
 
+-   Selection: Select non-contiguous blocks in the canvas and List View, including with the keyboard. Change block settings, drag, duplicate, cut, copy, paste, and delete with non-contiguous selections ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 -   `JustifyContentControl`: Support `space-around` and `space-evenly` through `allowedControls` ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 

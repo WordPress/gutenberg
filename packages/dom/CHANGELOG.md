@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `focus.focusable.isFocusable()` to check whether an individual element is focusable ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
+
 ### Enhancements
 
 -   `focus.focusable.find` accepts a `Document` as its `context` in its type. The function already supported it ([#88086](https://github.com/WordPress/gutenberg/pull/88086)).
