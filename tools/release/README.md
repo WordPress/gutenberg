@@ -13,12 +13,12 @@ node tools/release/prepare-versions.mts ../publish bugfix --dry-run
 node tools/release/prepare-versions.mts ../publish wp --wp-version 7.2 --dry-run
 ```
 
-| Release | Publishing checkout | Version preparation |
-| --- | --- | --- |
-| Development (`next`) | `wp/next` synced from `trunk` | Use `-next.0` in changelog headings, a UTC timestamp in prerelease versions and `--legacy-peer-deps` for the root lockfile. |
-| Stable (`latest`) | `wp/latest` synced from `release/X.Y` | Use the workflow's minimum minor bump, including public packages with no unreleased entries in their changelogs. |
-| Bugfix (`bugfix`) | `wp/latest` with the fixes applied | Update public changelogs with unreleased entries. The minimum bump is patch. |
-| WordPress (`wp`) | `wp/X.Y` with the fixes applied | Skip changelogs and use a patch bump. |
+| Release              | Publishing checkout                   | Version preparation                                                                                                         |
+| -------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Development (`next`) | `wp/next` synced from `trunk`         | Use `-next.0` in changelog headings, a UTC timestamp in prerelease versions and `--legacy-peer-deps` for the root lockfile. |
+| Stable (`latest`)    | `wp/latest` synced from `release/X.Y` | Use the workflow's minimum minor bump, including public packages with no unreleased entries in their changelogs.            |
+| Bugfix (`bugfix`)    | `wp/latest` with the fixes applied    | Update public changelogs with unreleased entries. The minimum bump is patch.                                                |
+| WordPress (`wp`)     | `wp/X.Y` with the fixes applied       | Skip changelogs and use a patch bump.                                                                                       |
 
 The default increment is patch. For `latest`, the command infers `release/X.Y` from the synced plugin version. Use `--plugin-release-branch release/X.Y` to specify the source branch explicitly. To reproduce the changelog date and development prerelease identifier, supply a UTC time such as `--time 2026-12-09T13:00:00Z`.
 
@@ -64,3 +64,11 @@ node tools/release/version-plan.mts /path/to/disposable-checkout prepatch next.v
 ```
 
 The updates are left unstaged for comparison with `lerna version`. Use the release CLI for publication.
+
+## Pack a prepared release
+
+`packPackages` in `pack-packages.mts` takes a clean publishing checkout at the prepared commit, the exact name and version of each package still missing from the registry, and an output directory. Install the publishing branch's dependencies with its release toolchain before calling it. Supply an output directory outside the publishing checkout.
+
+The packer runs the publishing branch's `prepublish`, `prepare`, `prepublishOnly`, `prepack` and `postpack` hooks where present, including the root build. It uses npm's file selection and preserves each package's license or includes the root license. It temporarily converts directory `file:` dependencies in runtime, optional and peer fields to caret ranges for the prepared workspace versions. Packed development dependencies retain their committed values. The archive manifest records the prepared commit as `gitHead`.
+
+The function restores the package manifests and removes temporary licenses after packing. It returns absolute tarball paths and SHA-512 integrity values after validating every archive. An empty package list returns immediately. Use the release CLI for production publication.
