@@ -18,9 +18,7 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => {
 		...actual,
 		// The hooks only pass a map function, which reads from the stub.
 		useSelect: ( ( mapSelect: ( select: () => unknown ) => unknown ) =>
-			mapSelect(
-				() => storeStub
-			) ) as unknown as typeof actual.useSelect,
+			mapSelect( () => storeStub ) ) as typeof actual.useSelect,
 	};
 } );
 // The hook reaches the category list through `unlock`, so the stub has to be

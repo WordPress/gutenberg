@@ -65,6 +65,7 @@ export interface InnerBlocksOptions extends Pick<
 	placeholder?: ReactNode;
 	/** The layout of the inner blocks, overriding the block's own. */
 	layout?: Layout;
+	/** Accepted for backward compatibility and ignored. */
 	wrapperRef?: Ref< HTMLElement >;
 	__unstableDisableLayoutClassNames?: boolean;
 	__unstableDisableDropZone?: boolean;
@@ -112,8 +113,11 @@ export type UseInnerBlocksPropsResult = Record< string, unknown > & {
 };
 
 export interface InnerBlocksButtonBlockAppenderProps {
+	/** Accepted for backward compatibility and ignored. */
 	showSeparator?: boolean;
+	/** Accepted for backward compatibility and ignored. */
 	isFloating?: boolean;
+	/** Accepted for backward compatibility and ignored. */
 	onAddBlock?: () => void;
 	isToggle?: boolean;
 }

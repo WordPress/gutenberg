@@ -6,10 +6,14 @@
 
 -   Invalidate the loaded `wp_navigation` records when a page publish is received, so a Navigation block picks up the link that "Auto add new pages" appended on the server without a reload ([#84508](https://github.com/WordPress/gutenberg/pull/84508)).
 -   `getEntityRecord`: When a refetch brings content that changed on the server and the record has no unsaved changes, drop the blocks kept as an edit since its last save, so the editor shows the new content ([#84508](https://github.com/WordPress/gutenberg/pull/84508)).
+-   Add `is_block_theme` to the `Theme` entity type. The REST API already returns it ([#88080](https://github.com/WordPress/gutenberg/pull/88080)).
+-   `useEntityRecord`: Make the `recordId` argument optional for keyless entities, such as `root/site` ([#88262](https://github.com/WordPress/gutenberg/pull/88262)).
 
 ### Bug Fixes
 
 -   `getEntityRecord`: Don't request the entity configs when no entity name is given, such as when a Cover block outside a post reads the featured image ([#87388](https://github.com/WordPress/gutenberg/pull/87388)).
+-   `getRevisions` and `getRevision`: Fix the return types to use revision records (`PostRevision | GlobalStylesRevision`) instead of nested revision state maps ([#88349](https://github.com/WordPress/gutenberg/pull/88349)).
+-   `editEntityRecord` no longer adds an edit made with `isCached: true` to the undo history when there is no earlier undo level to merge it into, such as a value a block sets on itself as it loads. Undoing past the first change no longer makes the block set the value again and discard the redo history ([#87413](https://github.com/WordPress/gutenberg/pull/87413)).
 
 ## 9.3.0 (2026-12-02)
 
