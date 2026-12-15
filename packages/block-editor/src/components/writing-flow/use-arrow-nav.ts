@@ -18,6 +18,7 @@ import {
 	isInSameBlock,
 } from '../../utils/dom';
 import { store as blockEditorStore } from '../../store';
+import { extendSelectionKey } from '../../store/private-keys';
 import { setContentEditableWrapper } from './utils';
 import { getCommonDepthClientIds } from '../list-view/utils';
 
@@ -302,7 +303,9 @@ export default function useArrowNav() {
 								getBlockParents( nextClientId ),
 								true
 							);
-							multiSelect( start, end );
+							multiSelect( start, end, {
+								[ extendSelectionKey ]: true,
+							} );
 							event.preventDefault();
 						}
 					}

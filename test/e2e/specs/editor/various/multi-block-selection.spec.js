@@ -22,6 +22,61 @@ test.describe( 'Multi-block selection (@firefox, @webkit)', () => {
 		await admin.createNewPost();
 	} );
 
+	for ( const surface of [ 'the canvas', 'List View' ] ) {
+		test( `keeps individually selected blocks outside a Shift-click range in ${ surface }`, async ( {
+			editor,
+			page,
+			pageUtils,
+			multiBlockSelectionUtils,
+		} ) => {
+			const labels = [ 'Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo' ];
+			await editor.setContent(
+				labels
+					.map(
+						( label ) =>
+							`<!-- wp:paragraph --><p>${ label }</p><!-- /wp:paragraph -->`
+					)
+					.join( '\n' )
+			);
+			await editor.setIsFixedToolbar( true );
+			let blocks = editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} );
+			if ( surface === 'List View' ) {
+				await pageUtils.pressKeys( 'access+o' );
+				blocks = page
+					.getByRole( 'treegrid', {
+						name: 'Block navigation structure',
+					} )
+					.getByRole( 'link', { name: 'Paragraph', exact: true } );
+			}
+			await blocks.nth( 0 ).click();
+			await blocks.nth( 4 ).click( { modifiers: [ 'ControlOrMeta' ] } );
+			await blocks.nth( 3 ).click( { modifiers: [ 'ControlOrMeta' ] } );
+			await expect
+				.poll( multiBlockSelectionUtils.getSelectedFlatIndices )
+				.toEqual( [ 1, 4, 5 ] );
+
+			await blocks.nth( 1 ).click( { modifiers: [ 'Shift' ] } );
+			await expect
+				.poll( multiBlockSelectionUtils.getSelectedFlatIndices )
+				.toEqual( [ 1, 2, 3, 4, 5 ] );
+			await blocks.nth( 2 ).click( { modifiers: [ 'Shift' ] } );
+			await expect
+				.poll( multiBlockSelectionUtils.getSelectedFlatIndices )
+				.toEqual( [ 1, 3, 4, 5 ] );
+
+			await blocks.nth( 0 ).click( { modifiers: [ 'Shift' ] } );
+			await expect
+				.poll( multiBlockSelectionUtils.getSelectedFlatIndices )
+				.toEqual( [ 1, 2, 3, 4, 5 ] );
+			await blocks.nth( 2 ).click( { modifiers: [ 'Shift' ] } );
+			await expect
+				.poll( multiBlockSelectionUtils.getSelectedFlatIndices )
+				.toEqual( [ 3, 4, 5 ] );
+		} );
+	}
+
 	test( 'keeps canvas and List View selection synchronized', async ( {
 		editor,
 		page,

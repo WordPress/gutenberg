@@ -3,6 +3,7 @@ import { useRefEffect } from '@wordpress/compose';
 import { isAppleOS } from '@wordpress/keycodes';
 import { focus, isFormElement } from '@wordpress/dom';
 import { store as blockEditorStore } from '../../store';
+import { extendSelectionKey } from '../../store/private-keys';
 import { setContentEditableWrapper } from './utils';
 import {
 	getBlockClientId,
@@ -169,6 +170,10 @@ export default function useClickSelection() {
 				) {
 					event.preventDefault();
 					event.stopPropagation();
+					// Shift-click is handled in the store, not by a native range.
+					node.ownerDocument
+						.defaultView!.getSelection()!
+						.removeAllRanges();
 					const { start, end } = getCommonDepthClientIds(
 						startClientId,
 						clickedClientId,
@@ -176,7 +181,7 @@ export default function useClickSelection() {
 						getBlockParents( clickedClientId ),
 						true
 					);
-					multiSelect( start, end );
+					multiSelect( start, end, { [ extendSelectionKey ]: true } );
 					return;
 				}
 

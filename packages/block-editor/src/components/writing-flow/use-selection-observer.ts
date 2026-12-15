@@ -130,8 +130,10 @@ export default function useSelectionObserver() {
 			const { defaultView } = ownerDocument;
 
 			let isTripleClick = false;
+			let sawMouseDown = false;
 
 			function onMouseDown( event: MouseEvent ) {
+				sawMouseDown = true;
 				isTripleClick = event.detail === 3;
 				// A shift+click makes a multi-selection: mark the gesture as
 				// in progress so the clicked block's focus handler does not
@@ -527,7 +529,12 @@ export default function useSelectionObserver() {
 				onSelectionChange
 			);
 			function onMouseUp( event: MouseEvent ) {
-				onSelectionChange( event );
+				// Shift-click on a per-block selection is handled on mousedown
+				// in capture. Don't replace it with a native range on mouseup.
+				if ( sawMouseDown || ! event.shiftKey ) {
+					onSelectionChange( event );
+				}
+				sawMouseDown = false;
 				stopMultiSelect();
 			}
 

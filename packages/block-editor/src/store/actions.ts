@@ -33,6 +33,7 @@ import {
 import { getSiblingBlockAttributes } from '../utils/sibling-block-attributes';
 import { filterOutChildClientIds } from './utils';
 import { unlock } from '../lock-unlock';
+import { extendSelectionKey } from './private-keys';
 import type {
 	BlockEditingMode,
 	BlockEditorThunkArgs,
@@ -293,6 +294,11 @@ export function stopMultiSelect() {
 	};
 }
 
+type MultiSelectOptions = {
+	initialPosition?: number | null;
+	[ extendSelectionKey ]?: boolean;
+};
+
 /**
  * Action that changes block multi-selection.
  *
@@ -304,7 +310,7 @@ export const multiSelect =
 	(
 		start: string,
 		end: string,
-		__experimentalInitialPosition: number | null = 0
+		__experimentalInitialPosition: number | null | MultiSelectOptions = 0
 	) =>
 	( { select, dispatch }: BlockEditorThunkArgs ) => {
 		const startBlockRootClientId = select.getBlockRootClientId( start );
@@ -315,11 +321,41 @@ export const multiSelect =
 			return;
 		}
 
+		const options: MultiSelectOptions =
+			__experimentalInitialPosition !== null &&
+			typeof __experimentalInitialPosition === 'object'
+				? __experimentalInitialPosition
+				: { initialPosition: __experimentalInitialPosition };
+		const { initialPosition = 0 } = options;
+		let rangeClientIds: string[] | undefined;
+		if (
+			options[ extendSelectionKey ] === true &&
+			select.hasPerBlockMultiSelection()
+		) {
+			if ( startBlockRootClientId === null ) {
+				return;
+			}
+			const blockOrder = select.getBlockOrder( startBlockRootClientId );
+			const startIndex = blockOrder.indexOf( start );
+			const endIndex = blockOrder.indexOf( end );
+			if ( startIndex === -1 || endIndex === -1 ) {
+				return;
+			}
+			rangeClientIds = blockOrder.slice(
+				Math.min( startIndex, endIndex ),
+				Math.max( startIndex, endIndex ) + 1
+			);
+			if ( startIndex > endIndex ) {
+				rangeClientIds.reverse();
+			}
+		}
+
 		dispatch( {
 			type: 'MULTI_SELECT',
 			start,
 			end,
-			initialPosition: __experimentalInitialPosition,
+			initialPosition,
+			...( rangeClientIds && { rangeClientIds } ),
 		} );
 
 		const blockCount = select.getSelectedBlockCount();

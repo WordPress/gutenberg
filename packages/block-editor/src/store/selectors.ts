@@ -488,7 +488,7 @@ export function getSelectionEnd( state: State ) {
 }
 
 /**
- * Returns the client ID of the block where the selection starts. For a range selection, the start and end identify where the range begins and ends. For a single-block selection or a per-block multi-selection, they both refer to the block a new range starts from: the most recently selected block that is still selected.
+ * Returns the client ID of the block where the selection starts. If the selection includes a range, the start and end identify where the range begins and ends. Otherwise, they both refer to the block a new range starts from: the most recently selected block that is still selected.
  *
  * Use `hasMultiSelection()` to check for a multi-selection and `getSelectedBlockClientIds()` to find which blocks are selected.
  *
@@ -501,7 +501,7 @@ export function getBlockSelectionStart( state: State ) {
 }
 
 /**
- * Returns the client ID of the block where the selection ends. For a range selection, the start and end identify where the range begins and ends. For a single-block selection or a per-block multi-selection, they both refer to the block a new range starts from: the most recently selected block that is still selected.
+ * Returns the client ID of the block where the selection ends. If the selection includes a range, the start and end identify where the range begins and ends. Otherwise, they both refer to the block a new range starts from: the most recently selected block that is still selected.
  *
  * Use `hasMultiSelection()` to check for a multi-selection and `getSelectedBlockClientIds()` to find which blocks are selected.
  *
@@ -1058,7 +1058,7 @@ export const isAncestorMultiSelected = createSelector(
 );
 
 /**
- * Returns the client ID at the start of the multi-selection, or null if there is no multi-selection. For a per-block multi-selection, the start and end refer to the same selected block.
+ * Returns the client ID at the start of the multi-selection, or null if there is no multi-selection. For a per-block multi-selection without a range, the start and end refer to the same selected block.
  *
  * For the first selected block in document order, use `getFirstMultiSelectedBlockClientId()`.
  *
@@ -1079,7 +1079,7 @@ export function getMultiSelectedBlocksStartClientId( state: State ) {
 }
 
 /**
- * Returns the client ID at the end of the multi-selection, or null if there is no multi-selection. For a per-block multi-selection, the start and end refer to the same selected block.
+ * Returns the client ID at the end of the multi-selection, or null if there is no multi-selection. For a per-block multi-selection without a range, the start and end refer to the same selected block.
  *
  * For the last selected block in document order, use `getLastMultiSelectedBlockClientId()`.
  *
@@ -1480,7 +1480,7 @@ export function isBlockWithinSelection( state: State, clientId: string ) {
 }
 
 /**
- * Returns true if a multi-selection has been made, or false otherwise. For a per-block multi-selection, returns true even though the start and end refer to the same block.
+ * Returns true if a multi-selection has been made, or false otherwise. For a per-block multi-selection, returns true even if the start and end refer to the same block.
  *
  * @param {Object} state Editor state.
  *

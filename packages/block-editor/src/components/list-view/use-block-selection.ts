@@ -13,6 +13,7 @@ import {
 } from '@wordpress/keycodes';
 import { store as blocksStore } from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../store';
+import { extendSelectionKey } from '../../store/private-keys';
 import { getCommonDepthClientIds } from './utils';
 import type { ListViewSelectionEvent } from './types';
 import { unlock } from '../../lock-unlock';
@@ -135,7 +136,10 @@ export default function useBlockSelection() {
 					endParents,
 					hasPerBlockMultiSelection()
 				);
-				await multiSelect( start, end, null );
+				await multiSelect( start, end, {
+					initialPosition: null,
+					[ extendSelectionKey ]: true,
+				} );
 			}
 
 			// Announce deselected block, or number of deselected blocks if
