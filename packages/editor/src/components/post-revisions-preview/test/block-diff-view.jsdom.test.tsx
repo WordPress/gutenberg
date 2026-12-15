@@ -14,14 +14,14 @@ const isRegistered = () =>
 
 describe( 'useDiffFormatTypes', () => {
 	it( 'keeps the diff formats registered until the last user unmounts', () => {
-		const first = render( <UsesDiffFormats /> );
-		const second = render( <UsesDiffFormats /> );
+		const { unmount: unmountFirst } = render( <UsesDiffFormats /> );
+		const { unmount: unmountSecond } = render( <UsesDiffFormats /> );
 		expect( isRegistered() ).toBe( true );
 
-		first.unmount();
+		unmountFirst();
 		expect( isRegistered() ).toBe( true );
 
-		second.unmount();
+		unmountSecond();
 		expect( isRegistered() ).toBe( false );
 	} );
 } );
