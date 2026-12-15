@@ -20,8 +20,10 @@ const noop = () => {};
  * the selection whenever its text changes, as an undo changes the text of
  * every copy, so it would take back a selection moved to another controller
  * before that controller's field could take focus.
+ *
+ * @return Whether a field had focus and gave it up.
  */
-function blurFocusedField() {
+function blurFocusedField(): boolean {
 	let element: Element | null | undefined =
 		globalThis.document?.activeElement;
 	while ( element?.tagName === 'IFRAME' ) {
@@ -30,7 +32,9 @@ function blurFocusedField() {
 	}
 	if ( ( element as HTMLElement | null )?.isContentEditable ) {
 		( element as HTMLElement ).blur();
+		return true;
 	}
+	return false;
 }
 
 /**
@@ -312,10 +316,10 @@ export default function useBlockSync( {
 			// Focus has to follow a selection moved into this controller
 			// from another one: the field that has focus gives it up, and
 			// a position makes the block the selection moves to take it.
-			const isMovedHere = isNamedHere && ! isSelectionHeldHere();
-			if ( isMovedHere ) {
-				blurFocusedField();
-			}
+			// When no field has focus, as after the Undo button in the
+			// header was pressed, focus stays where it is.
+			const isFocusMovedHere =
+				isNamedHere && ! isSelectionHeldHere() && blurFocusedField();
 			// Flag prevents the subscription from re-reporting this
 			// selection change back to the entity (which would cause
 			// an infinite update loop).
@@ -326,7 +330,7 @@ export default function useBlockSync( {
 					convert( selection.selectionStart )!,
 					// The store accepts an unset selection end.
 					convert( selection.selectionEnd ) as BlockSelection,
-					isMovedHere
+					isFocusMovedHere
 						? ( selection.initialPosition ?? 0 )
 						: selection.initialPosition
 				);

@@ -366,6 +366,38 @@ test.describe( 'undo across containers of different entities', () => {
 		expect( selected ).toBe( 'Part A text' );
 	} );
 
+	test( 'keeps focus on the Undo button when it moves the selection to another container', async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		await insertParts( { admin, editor } );
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Part A' } )
+			.click();
+		await editor.canvas.getByText( 'Part A text' ).click();
+		await page.keyboard.press( 'End' );
+		await page.keyboard.type( '-a' );
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Part B' } )
+			.click();
+		await editor.canvas.getByText( 'Part B text' ).click();
+
+		const undoButton = page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: 'Undo' } );
+		await undoButton.focus();
+		await page.keyboard.press( 'Enter' );
+		await expect(
+			editor.canvas.getByText( 'Part A text', { exact: true } )
+		).toBeVisible();
+
+		// A keyboard user can press the button again.
+		await expect( undoButton ).toBeFocused();
+	} );
+
 	test( 'undoes typing in each container in the reverse order', async ( {
 		admin,
 		editor,
