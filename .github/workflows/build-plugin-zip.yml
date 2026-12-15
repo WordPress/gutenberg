@@ -72,8 +72,8 @@ jobs:
               uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
               id: app-token
               with:
-                  client-id: ${{ vars.APP_CLIENT_ID }}
-                  private-key: ${{ secrets.APP_PRIVATE_KEY }}
+                  client-id: ${{ vars.PRINTING_PRESS_APP_CLIENT_ID }}
+                  private-key: ${{ secrets.PRINTING_PRESS_APP_PRIVATE_KEY }}
                   permission-contents: write
                   permission-workflows: write
 
@@ -107,8 +107,8 @@ jobs:
               uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
               id: app-token
               with:
-                  client-id: ${{ vars.APP_CLIENT_ID }}
-                  private-key: ${{ secrets.APP_PRIVATE_KEY }}
+                  client-id: ${{ vars.PRINTING_PRESS_APP_CLIENT_ID }}
+                  private-key: ${{ secrets.PRINTING_PRESS_APP_PRIVATE_KEY }}
                   permission-contents: write
 
             - name: Checkout code
@@ -157,7 +157,7 @@ jobs:
 
             - name: Configure Git user email
               env:
-                  APP_USER_ID: ${{ vars.APP_USER_ID }}
+                  APP_USER_ID: ${{ vars.PRINTING_PRESS_APP_USER_ID }}
               run: git config user.email "${APP_USER_ID}+${{ steps.app-token.outputs.app-slug }}[bot]@users.noreply.github.com"
 
             - name: Create and switch to release branch
@@ -443,8 +443,8 @@ jobs:
               uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
               id: app-token
               with:
-                  client-id: ${{ vars.APP_CLIENT_ID }}
-                  private-key: ${{ secrets.APP_PRIVATE_KEY }}
+                  client-id: ${{ vars.PRINTING_PRESS_APP_CLIENT_ID }}
+                  private-key: ${{ secrets.PRINTING_PRESS_APP_PRIVATE_KEY }}
                   permission-contents: write
 
             - name: Checkout code
@@ -461,7 +461,7 @@ jobs:
 
             - name: Configure Git user email
               env:
-                  APP_USER_ID: ${{ vars.APP_USER_ID }}
+                  APP_USER_ID: ${{ vars.PRINTING_PRESS_APP_USER_ID }}
               run: git config user.email "${APP_USER_ID}+${{ steps.app-token.outputs.app-slug }}[bot]@users.noreply.github.com"
 
             - name: Revert version bump commit on release branch
@@ -506,8 +506,8 @@ jobs:
               uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
               id: app-token
               with:
-                  client-id: ${{ vars.APP_CLIENT_ID }}
-                  private-key: ${{ secrets.APP_PRIVATE_KEY }}
+                  client-id: ${{ vars.PRINTING_PRESS_APP_CLIENT_ID }}
+                  private-key: ${{ secrets.PRINTING_PRESS_APP_PRIVATE_KEY }}
                   permission-contents: write
                   permission-workflows: write
 

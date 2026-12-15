@@ -21,8 +21,8 @@
  * list can only shrink.
  *
  * Usage:
- *   node tools/validation/check-private-apis.mjs                     # every bundled package
- *   node tools/validation/check-private-apis.mjs [package-name ...]  # specific packages
+ *   node tools/validation/check-private-apis.ts                     # every bundled package
+ *   node tools/validation/check-private-apis.ts [package-name ...]  # specific packages
  */
 
 import fs from 'node:fs';
@@ -30,6 +30,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import esbuild from 'esbuild';
+import type { BuildFailure, Metafile, Plugin } from 'esbuild';
 
 const ROOT = path.resolve(
 	path.dirname( fileURLToPath( import.meta.url ) ),
@@ -45,18 +46,39 @@ const SINGLETONS = new Set( [ 'data', 'hooks', 'i18n', 'date' ] );
 const PRIVATE_APIS_DIR = 'packages/private-apis/';
 const CONFIG = 'check-private-apis.config.json';
 
+type PackageJson = {
+	private?: boolean;
+	wpScript?: boolean;
+	wpScriptModuleExports?: unknown;
+	module?: string;
+};
+
+type Unresolved = { specifier: string; importer: string };
+
+type Chain = { revived: boolean; chain: string[] };
+
+type CheckResult =
+	| { name: string; status: 'skipped'; reason: string }
+	| { name: string; status: 'error'; reason: string }
+	| {
+			name: string;
+			status: 'pass' | 'fail';
+			chains: Chain[];
+			unresolved: Unresolved[];
+	  };
+
 function readExceptions() {
 	const { exceptions = [] } = JSON.parse(
 		fs.readFileSync( new URL( CONFIG, import.meta.url ), 'utf8' )
 	);
-	const byPackage = new Map();
+	const byPackage = new Map< string, string[] >();
 	for ( const { package: name, via } of exceptions ) {
 		byPackage.set( name, [ ...( byPackage.get( name ) ?? [] ), via ] );
 	}
 	return byPackage;
 }
 
-function readPackageJson( name ) {
+function readPackageJson( name: string ) {
 	try {
 		return JSON.parse(
 			fs.readFileSync(
@@ -75,7 +97,7 @@ function readPackageJson( name ) {
 // intentionally narrower than the bundled-package predicate in
 // `tools/eslint/config.mjs`, which restricts direct private-apis imports in
 // every bundled package, browser build or not.
-function isBundled( pkgJson ) {
+function isBundled( pkgJson: PackageJson | null ) {
 	return (
 		pkgJson &&
 		! pkgJson.private &&
@@ -85,7 +107,7 @@ function isBundled( pkgJson ) {
 	);
 }
 
-function resolveSource( base ) {
+function resolveSource( base: string ) {
 	for ( const candidate of [
 		base,
 		`${ base }.ts`,
@@ -107,8 +129,11 @@ function resolveSource( base ) {
 // Files in `exclude` (ROOT-relative) are forced external wherever they are
 // imported from, so a build can answer "would private-apis still be pulled in
 // without this module?".
-function wordpressSources( onUnresolved, exclude ) {
-	const excluded = ( resolved ) =>
+function wordpressSources(
+	onUnresolved: ( specifier: string, importer: string ) => void,
+	exclude: Set< string >
+): Plugin {
+	const excluded = ( resolved: string ) =>
 		exclude.has( path.relative( ROOT, resolved ) );
 	// A resolved file enters the graph marked side-effect free, unless it is
 	// excluded (then it goes external under its import specifier). esbuild
@@ -117,7 +142,7 @@ function wordpressSources( onUnresolved, exclude ) {
 	// for their published builds: their JS is side-effect free (only style
 	// files are not, and those stay external). Without this, module-level
 	// lock() calls in unused private-apis registries defeat tree shaking.
-	const keep = ( resolved, specifier ) =>
+	const keep = ( resolved: string, specifier: string ) =>
 		excluded( resolved )
 			? { path: specifier, external: true }
 			: { path: resolved, sideEffects: false };
@@ -133,11 +158,11 @@ function wordpressSources( onUnresolved, exclude ) {
 			);
 			build.onResolve( { filter: /^@wordpress\// }, ( args ) => {
 				const match = args.path.match( /^@wordpress\/([^/]+)(\/.*)?$/ );
-				const name = match[ 1 ];
+				const name = match![ 1 ];
 				if ( SINGLETONS.has( name ) ) {
 					return { path: args.path, external: true };
 				}
-				const subpath = match[ 2 ];
+				const subpath = match![ 2 ];
 				const resolved = resolveSource(
 					path.join(
 						PACKAGES_DIR,
@@ -174,15 +199,20 @@ function wordpressSources( onUnresolved, exclude ) {
 // Shortest import chain from the entry to a target file. Import edges come
 // from `metafile.inputs` (the visited set); the chain is restricted to files
 // that survived tree shaking.
-function findChain( metafile, entry, target, kept ) {
-	const previous = new Map( [ [ entry, null ] ] );
+function findChain(
+	metafile: Metafile,
+	entry: string,
+	target: string,
+	kept: Set< string >
+) {
+	const previous = new Map< string, string | null >( [ [ entry, null ] ] );
 	const queue = [ entry ];
 	while ( queue.length ) {
-		const file = queue.shift();
+		const file = queue.shift()!;
 		if ( file === target ) {
 			const chain = [];
 			for (
-				let current = file;
+				let current: string | null | undefined = file;
 				current;
 				current = previous.get( current )
 			) {
@@ -204,12 +234,15 @@ function findChain( metafile, entry, target, kept ) {
 	return null;
 }
 
-async function checkPackage( name, exclude = new Set() ) {
+async function checkPackage(
+	name: string,
+	exclude = new Set< string >()
+): Promise< CheckResult > {
 	const entry = resolveSource( path.join( PACKAGES_DIR, name, 'src' ) );
 	if ( ! entry ) {
 		return { name, status: 'skipped', reason: 'no src/index entry' };
 	}
-	const unresolved = [];
+	const unresolved: Unresolved[] = [];
 	let result;
 	try {
 		result = await esbuild.build( {
@@ -233,10 +266,11 @@ async function checkPackage( name, exclude = new Set() ) {
 			format: 'esm',
 			logLevel: 'silent',
 		} );
-	} catch ( error ) {
+	} catch ( err ) {
 		// Unlike a missing entry, a build error means a checkable package
 		// could not be checked — fail rather than skip, so a genuine
 		// breakage cannot pass CI silently.
+		const error = err as BuildFailure;
 		const [ first ] = error.errors ?? [];
 		return {
 			name,
@@ -256,7 +290,7 @@ async function checkPackage( name, exclude = new Set() ) {
 	// registry re-exported from a package entry is dropped from real builds.
 	// Fully shaken modules are absent from the output's inputs, while used
 	// barrel files stay listed at 0 bytes, so presence is the right signal.
-	const kept = new Set();
+	const kept = new Set< string >();
 	for ( const output of Object.values( result.metafile.outputs ) ) {
 		for ( const file of Object.keys( output.inputs ) ) {
 			kept.add( file );
@@ -307,9 +341,9 @@ async function main() {
 	try {
 		( { positionals } = parseArgs( { allowPositionals: true } ) );
 	} catch ( error ) {
-		console.error( error.message );
+		console.error( ( error as Error ).message );
 		console.error(
-			'Usage: check-private-apis.mjs [package-name ...]   # default: every bundled package'
+			'Usage: check-private-apis.ts [package-name ...]   # default: every bundled package'
 		);
 		process.exit( 2 );
 	}
@@ -335,7 +369,10 @@ async function main() {
 			continue;
 		}
 		const vias = exceptions.get( name ) ?? [];
-		let { status, chains } = result;
+		let {
+			status,
+			chains,
+		}: { status: 'pass' | 'fail' | 'excepted'; chains: Chain[] } = result;
 		const stale = [];
 		if ( status === 'pass' ) {
 			stale.push( ...vias );
