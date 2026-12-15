@@ -178,12 +178,7 @@ function usePostPreviewProps( {
 			const editor = select( editorStore );
 			const core = select( coreStore );
 
-			const postType = core.getPostType(
-				editor.getCurrentPostType(
-					// @ts-expect-error `getCurrentPostType` takes no arguments.
-					'type'
-				)!
-			);
+			const postType = core.getPostType( editor.getCurrentPostType()! );
 			const canView = postType?.viewable ?? false;
 			if ( ! canView ) {
 				return { isViewable: canView };
@@ -227,8 +222,9 @@ function usePostPreviewProps( {
 
 		const link = await __unstableSaveForPreview( { forceIsAutosaveable } );
 
-		// @ts-expect-error The preview link can be undefined.
-		previewWindow.location = link;
+		if ( link ) {
+			previewWindow.location = link;
+		}
 
 		onPreview?.();
 	};

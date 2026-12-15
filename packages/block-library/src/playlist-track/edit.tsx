@@ -26,7 +26,7 @@ import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import { getFilename } from '@wordpress/url';
 import { PlaylistContext } from '../playlist/context';
 import { getTrackAttributes, getTrackImageAttributes } from '../playlist/utils';
-import { useUploadMediaFromBlobURL } from '../utils/hooks';
+import { useTemporaryURL, useUploadMediaFromBlobURL } from '../utils/hooks';
 import { MediaControl } from '../utils/media-control';
 import type { MediaTrack, MediaTrackImage } from '../playlist/types';
 import type { PlaylistTrackEditProps, UploadErrorOptions } from './types';
@@ -43,7 +43,7 @@ const PlaylistTrackEdit = ( {
 }: PlaylistTrackEditProps ) => {
 	const { id, src, album, artist, image, imageAlt, length, title } =
 		attributes;
-	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
+	const [ temporaryURL, setTemporaryURL ] = useTemporaryURL(
 		attributes.blob
 	);
 	// Temporary object URL while a track image upload is in progress. Matches
