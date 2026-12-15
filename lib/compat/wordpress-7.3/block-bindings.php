@@ -87,24 +87,23 @@ function gutenberg_block_bindings_is_inner_blocks_value( $value ) {
 
 	$processor = new WP_Block_Processor( $value );
 	while ( $processor->next_token() ) {
-		if ( $processor->is_html() ) {
-			if ( $processor->is_non_whitespace_html() ) {
-				return false;
-			}
+		if ( $processor->is_html() && ! $processor->is_non_whitespace_html() ) {
 			continue;
 		}
-		return $processor->opens_block();
+		return ! $processor->is_html() && $processor->opens_block();
 	}
 	return false;
 }
 
 /**
  * Stops tracking a bound block, and the ones rendering inside it, once its
- * render filters have run. A block that throws stays tracked for the rest of
- * the page load.
+ * render filters have run.
  *
  * Gives the bound block back its own inner blocks, so that rendering it again
  * without a value renders them.
+ *
+ * A block that throws stays tracked. If something catches the exception, later
+ * bound blocks count as nested for the rest of the page load.
  *
  * @since 7.3.0
  *
@@ -131,16 +130,15 @@ function gutenberg_block_bindings_forget_rendered_inner_blocks( $block_content, 
 /**
  * Parses the inner blocks a source supplies.
  *
- * The markup never went through the sanitizing on save, so it is sanitized as
- * the post content of a user who can't add custom CSS. Embeds expand as in post
- * content.
+ * The markup never went through the sanitizing on save, so it is sanitized with
+ * `wp_kses_post()`. Embeds expand as in post content.
  *
  * @since 7.3.0
  *
  * @global WP_Embed $wp_embed WordPress Embed object.
  *
  * @param string $markup The serialized blocks.
- * @return array<array<mixed>> The parsed blocks.
+ * @return array<mixed> The parsed blocks.
  */
 function gutenberg_block_bindings_parse_bound_inner_blocks( $markup ) {
 	global $wp_embed;
@@ -149,22 +147,53 @@ function gutenberg_block_bindings_parse_bound_inner_blocks( $markup ) {
 		return array();
 	}
 
-	$markup = stripslashes( gutenberg_strip_custom_css_from_blocks( addslashes( wp_kses_post( $markup ) ) ) );
+	$markup = wp_kses_post( $markup );
 	if ( $wp_embed instanceof WP_Embed ) {
 		$markup = $wp_embed->run_shortcode( $markup );
 		$markup = $wp_embed->autoembed( $markup );
 	}
 
-	return parse_blocks( $markup );
+	return gutenberg_block_bindings_strip_custom_css( parse_blocks( $markup ) );
 }
 
 /**
- * Returns inner content with slots for supplied inner blocks.
+ * Removes the custom CSS of the supplied blocks and their inner blocks. Only
+ * users who can edit CSS may add it, and the author of the value is unknown.
  *
- * Supplied blocks replace fallback children while static markup between them is
- * retained. An empty value removes fallback children and markup between them. A
- * block without children gets slots before the closing tag of its last top-level
- * element.
+ * @since 7.3.0
+ *
+ * @param array<mixed> $blocks The parsed blocks.
+ * @return array<mixed> The parsed blocks.
+ */
+function gutenberg_block_bindings_strip_custom_css( $blocks ) {
+	foreach ( $blocks as &$block ) {
+		if ( ! is_array( $block ) ) {
+			continue;
+		}
+		if ( is_array( $block['attrs'] ) && isset( $block['attrs']['style'] ) && is_array( $block['attrs']['style'] ) ) {
+			$block['attrs']['style'] = gutenberg_strip_custom_css_from_style_array( $block['attrs']['style'] );
+			if ( empty( $block['attrs']['style'] ) ) {
+				unset( $block['attrs']['style'] );
+			}
+		}
+		if ( is_array( $block['innerBlocks'] ) ) {
+			$block['innerBlocks'] = gutenberg_block_bindings_strip_custom_css( $block['innerBlocks'] );
+		}
+	}
+	return $blocks;
+}
+
+/**
+ * Returns the inner content of a block with slots for the given number of inner
+ * blocks.
+ *
+ * Each inner block takes the place of one fallback inner block, and the HTML
+ * between them stays. Extra inner blocks go after the last fallback inner
+ * block, and leftover fallback inner blocks are removed. With no inner blocks,
+ * everything from the first to the last fallback inner block is removed.
+ *
+ * A block without fallback inner blocks gets the slots before the closing tag
+ * of its wrapper, the last top-level element of its markup.
  *
  * @since 7.3.0
  *

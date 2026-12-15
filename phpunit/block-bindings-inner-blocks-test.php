@@ -5,14 +5,37 @@
  * @package gutenberg
  */
 
+/**
+ * @group blocks
+ * @group block-bindings
+ *
+ * @covers ::gutenberg_block_bindings_replace_inner_blocks
+ */
 class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 
 	const SOURCE = 'test/inner-blocks';
 
+	/**
+	 * The value the test source returns for `innerBlocks`.
+	 *
+	 * @var mixed
+	 */
 	private $value;
 
+	/**
+	 * A callable that returns the value of the test source for `innerBlocks`
+	 * from the arguments of the binding and the block instance, used instead of
+	 * the value when set.
+	 *
+	 * @var callable|null
+	 */
 	private $value_callback;
 
+	/**
+	 * The number of times the test source supplied `innerBlocks`.
+	 *
+	 * @var int
+	 */
 	private $inner_blocks_calls;
 
 	public function set_up() {
@@ -54,6 +77,14 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		parent::tear_down();
 	}
 
+	/**
+	 * Renders a Group block with the given bindings and, by default, a
+	 * `Default` paragraph as its own inner blocks.
+	 *
+	 * @param array|null $bindings   The bindings of the Group block.
+	 * @param string     $inner_html The markup inside the Group's wrapper.
+	 * @return string The rendered block.
+	 */
 	private function render_group( $bindings = null, $inner_html = '<!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph -->' ) {
 		$bindings = $bindings ?? array( 'innerBlocks' => array( 'source' => self::SOURCE ) );
 		$markup   = '<!-- wp:group {"metadata":{"bindings":' . wp_json_encode( $bindings ) . '}} -->';
@@ -63,59 +94,27 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		return $block->render();
 	}
 
-	private function bound_group_markup( $args = array(), $own_paragraph = 'Nested own', $source = self::SOURCE ) {
-		$binding = array( 'source' => $source );
+	/**
+	 * Returns the markup of a Group block bound to the test source, with a
+	 * paragraph of its own.
+	 *
+	 * @param array  $args          The arguments of the binding.
+	 * @param string $own_paragraph The text of the Group's own paragraph.
+	 * @return string The markup.
+	 */
+	private function bound_group_markup( $args = array(), $own_paragraph = 'Nested own' ) {
+		$binding = array( 'source' => self::SOURCE );
 		if ( $args ) {
 			$binding['args'] = $args;
 		}
 		return '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":' . wp_json_encode( $binding ) . '}}} --><div class="wp-block-group"><!-- wp:paragraph --><p>' . $own_paragraph . '</p><!-- /wp:paragraph --></div><!-- /wp:group -->';
 	}
 
-	private function register_source( $name, $value ) {
-		register_block_bindings_source(
-			$name,
-			array(
-				'label'              => 'Test',
-				'get_value_callback' => static function () use ( $value ) {
-					return $value;
-				},
-			)
-		);
-	}
-
-	private function register_blocks_with_inner_blocks_bindings( ...$block_names ) {
-		array_map( 'register_block_type', $block_names );
-		add_filter(
-			'block_bindings_supported_attributes',
-			static function ( $supported_attributes, $block_type ) use ( $block_names ) {
-				return in_array( $block_type, $block_names, true ) ? array( 'innerBlocks' ) : $supported_attributes;
-			},
-			10,
-			2
-		);
-	}
-
-	private function register_throwing_block() {
-		register_block_type(
-			'test/throws',
-			array(
-				'render_callback' => static function () {
-					throw new Exception( 'Stopped' );
-				},
-			)
-		);
-	}
-
-	private function supply_bindings_that_spend_the_budget() {
-		$this->value_callback = function () {
-			$value = '<!-- wp:paragraph --><p>Supplied</p><!-- /wp:paragraph -->';
-			foreach ( range( 1, 6 ) as $variant ) {
-				$value .= $this->bound_group_markup( array( 'variant' => $variant ) );
-			}
-			return $value;
-		};
-	}
-
+	/**
+	 * Returns the attributes the supplied blocks render with.
+	 *
+	 * @return array[] The attributes of each rendered block, in render order.
+	 */
 	private function render_group_and_get_supplied_attributes() {
 		$attributes = array();
 		$capture    = static function ( $parsed_block, $source_block, $parent_block ) use ( &$attributes ) {
@@ -130,6 +129,9 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		return $attributes;
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_value_replaces_inner_blocks() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Two</p><!-- /wp:paragraph -->';
 		$output      = $this->render_group();
@@ -139,7 +141,11 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 66415
+	 *
 	 * @dataProvider data_values_with_whitespace
+	 *
+	 * @param string $value The value of the source.
 	 */
 	public function test_value_with_whitespace_replaces_inner_blocks( $value ) {
 		$this->value = $value;
@@ -156,7 +162,11 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 66415
+	 *
 	 * @dataProvider data_values_without_inner_blocks
+	 *
+	 * @param mixed $value The value of the source.
 	 */
 	public function test_value_without_inner_blocks_renders_the_fallback_inner_blocks( $value ) {
 		$this->value = $value;
@@ -175,6 +185,9 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		);
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_empty_value_removes_inner_blocks() {
 		$this->value = '';
 		$output      = $this->render_group();
@@ -182,6 +195,18 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'wp-block-group', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
+	public function test_empty_value_removes_inner_blocks_without_wrapper_markup() {
+		$this->value = '';
+		$output      = render_block( parse_blocks( '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} --><!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --><!-- /wp:group -->' )[0] );
+		$this->assertSame( '', $output );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
 	public function test_empty_value_is_not_sanitized() {
 		$this->value = '';
 		$kses_calls  = 0;
@@ -195,12 +220,9 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertSame( 0, $kses_calls );
 	}
 
-	public function test_empty_value_removes_inner_blocks_without_wrapper_markup() {
-		$this->value = '';
-		$output      = render_block( parse_blocks( '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} --><!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --><!-- /wp:group -->' )[0] );
-		$this->assertSame( '', $output );
-	}
-
+	/**
+	 * @ticket 66415
+	 */
 	public function test_render_block_filters_see_no_inner_blocks_after_an_empty_value() {
 		$this->value = '';
 		$seen        = null;
@@ -216,6 +238,9 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertSame( array( 0, 0 ), $seen );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_render_block_filters_see_the_markup_around_the_supplied_inner_blocks() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
 		$seen        = null;
@@ -231,13 +256,61 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertSame( '<div class="wp-block-group"><p>Tail</p></div>', $seen );
 	}
 
+	/**
+	 * @ticket 66415
+	 *
+	 * @dataProvider data_render_block_hooks
+	 *
+	 * @param string $hook The render filter that renders another bound block.
+	 */
+	public function test_bindings_inside_a_render_block_filter_with_the_default_priority_are_ignored( $hook ) {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$filter      = function ( $block_content, $parsed_block ) use ( &$filter, $hook ) {
+			if ( 'core/group' === $parsed_block['blockName'] ) {
+				remove_filter( $hook, $filter );
+				$block_content .= do_blocks( $this->bound_group_markup( array(), 'Filter own' ) );
+			}
+			return $block_content;
+		};
+		add_filter( $hook, $filter, 10, 2 );
+		$output = $this->render_group();
+
+		$this->assertStringContainsString( '>Filter own</p>', $output );
+		$this->assertSame( 1, substr_count( $output, '>One</p>' ) );
+		$this->assertStringContainsString( '>One</p>', $this->render_group() );
+	}
+
+	public function data_render_block_hooks() {
+		return array(
+			'render_block'            => array( 'render_block' ),
+			'render_block_core/group' => array( 'render_block_core/group' ),
+		);
+	}
+
+	/**
+	 * @ticket 66415
+	 */
 	public function test_value_does_not_become_an_attribute() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
-		$block       = new WP_Block( parse_blocks( '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} --><div class="wp-block-group"></div><!-- /wp:group -->' )[0] );
+		$block       = new WP_Block( parse_blocks( '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":{"source":"test/inner-blocks"}}}} --><div class="wp-block-group"></div><!-- /wp:group -->' )[0] );
 		$block->render();
 		$this->assertArrayNotHasKey( 'innerBlocks', $block->attributes );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
+	public function test_value_of_a_source_that_is_not_registered_is_skipped() {
+		$block = new WP_Block( parse_blocks( '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":{"source":"test/not-registered"}}}} --><div class="wp-block-group"><!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --></div><!-- /wp:group -->' )[0] );
+		$value = apply_filters( 'block_bindings_source_value', '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->', 'test/not-registered', array(), $block, 'innerBlocks' );
+
+		$this->assertNull( $value );
+		$this->assertStringContainsString( '>Default</p>', $block->render() );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
 	public function test_default_pattern_overrides_binding_does_not_bind_inner_blocks() {
 		$markup  = '<!-- wp:group {"metadata":{"name":"Free","bindings":{"__default":{"source":"core/pattern-overrides"}}}} --><div class="wp-block-group"><!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --></div><!-- /wp:group -->';
 		$context = array( 'pattern/overrides' => array( 'Free' => array( 'innerBlocks' => '<!-- wp:paragraph --><p>Override</p><!-- /wp:paragraph -->' ) ) );
@@ -255,6 +328,9 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Override', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_value_is_sanitized() {
 		$this->value = '<!-- wp:html --><script>alert(1)</script><iframe src="https://example.org"></iframe><svg><circle r="1"></circle></svg><p>Safe</p><!-- /wp:html -->';
 		$output      = $this->render_group();
@@ -264,6 +340,9 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<p>Safe</p>', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_block_attributes_in_the_value_are_sanitized() {
 		$this->value = '<!-- wp:paragraph {"className":"<img src=x onerror=alert(1)>"} --><p>Safe</p><!-- /wp:paragraph -->';
 		$output      = $this->render_group();
@@ -271,6 +350,9 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringContainsString( '>Safe</p>', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_block_attributes_with_escaped_html_in_the_value_are_sanitized() {
 		$this->value = '<!-- wp:paragraph {"className":"\u003cimg src=x onerror=alert(1)\u003e"} --><p>Safe</p><!-- /wp:paragraph -->';
 		$attributes  = $this->render_group_and_get_supplied_attributes();
@@ -279,6 +361,9 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'onerror', $attributes[0]['className'] );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_bindings_to_the_same_source_inside_the_value_are_ignored() {
 		$this->value = $this->bound_group_markup();
 		$output      = $this->render_group();
@@ -286,15 +371,29 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertSame( 2, substr_count( $output, '<div class="wp-block-group">' ) );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_sources_binding_each_other_render_once() {
-		$this->register_source( 'test/other-inner-blocks', $this->bound_group_markup( array(), 'From other' ) );
-		$this->value = $this->bound_group_markup( array(), 'From test', 'test/other-inner-blocks' );
+		register_block_bindings_source(
+			'test/other-inner-blocks',
+			array(
+				'label'              => 'Test',
+				'get_value_callback' => function () {
+					return $this->bound_group_markup( array(), 'From other' );
+				},
+			)
+		);
+		$this->value = '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":{"source":"test/other-inner-blocks"}}}} --><div class="wp-block-group"><!-- wp:paragraph --><p>From test</p><!-- /wp:paragraph --></div><!-- /wp:group -->';
 		$output      = $this->render_group();
 		$this->assertStringContainsString( '>From other</p>', $output );
 		$this->assertStringNotContainsString( 'From test', $output );
 		$this->assertStringNotContainsString( 'Default', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_bindings_with_the_same_arguments_in_another_order_inside_the_value_are_ignored() {
 		$this->value_callback = function () {
 			return $this->bound_group_markup(
@@ -319,14 +418,28 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertSame( 2, substr_count( $output, '<div class="wp-block-group">' ) );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_bindings_to_another_source_inside_the_value_resolve() {
-		$this->register_source( 'test/other-inner-blocks', '<!-- wp:paragraph --><p>From other</p><!-- /wp:paragraph -->' );
-		$this->value = $this->bound_group_markup( array(), 'Nested own', 'test/other-inner-blocks' );
+		register_block_bindings_source(
+			'test/other-inner-blocks',
+			array(
+				'label'              => 'Test',
+				'get_value_callback' => static function () {
+					return '<!-- wp:paragraph --><p>From other</p><!-- /wp:paragraph -->';
+				},
+			)
+		);
+		$this->value = '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":{"source":"test/other-inner-blocks"}}}} --><div class="wp-block-group"><!-- wp:paragraph --><p>Nested own</p><!-- /wp:paragraph --></div><!-- /wp:group -->';
 		$output      = $this->render_group();
 		$this->assertStringContainsString( '>From other</p>', $output );
 		$this->assertStringNotContainsString( 'Nested own', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_bindings_with_other_arguments_inside_the_value_resolve() {
 		$this->value_callback = function ( $source_args ) {
 			$level = $source_args['level'] ?? 1;
@@ -341,23 +454,26 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertSame( 3, $this->inner_blocks_calls );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_bindings_asking_for_the_same_value_with_other_arguments_stop_at_the_budget() {
-		$this->supply_bindings_that_spend_the_budget();
-		$output = $this->render_group();
+		$this->value_callback = function () {
+			$value = '<!-- wp:paragraph --><p>Supplied</p><!-- /wp:paragraph -->';
+			foreach ( range( 1, 6 ) as $variant ) {
+				$value .= $this->bound_group_markup( array( 'variant' => $variant ) );
+			}
+			return $value;
+		};
+		$output               = $this->render_group();
 
 		$this->assertSame( 101, substr_count( $output, '>Supplied</p>' ) );
 		$this->assertStringContainsString( '>Nested own</p>', $output );
 	}
 
-	public function test_bindings_resolve_after_another_bound_block_spent_the_budget() {
-		$this->supply_bindings_that_spend_the_budget();
-		$this->render_group();
-
-		$this->value_callback = null;
-		$this->value          = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
-		$this->assertStringContainsString( '>One</p>', $this->render_group() );
-	}
-
+	/**
+	 * @ticket 66415
+	 */
 	public function test_bindings_with_other_attributes_inside_the_value_resolve() {
 		$this->value = '<!-- wp:group {"tagName":"section","metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} --><section class="wp-block-group"><!-- wp:paragraph --><p>Nested own</p><!-- /wp:paragraph --></section><!-- /wp:group -->';
 		$output      = $this->render_group();
@@ -365,6 +481,9 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertSame( 1, substr_count( $output, 'Nested own' ) );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_bindings_with_other_context_inside_the_value_resolve() {
 		register_block_type(
 			'test/provides-post',
@@ -393,6 +512,9 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Default', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_bindings_inside_content_loaded_by_the_value_are_ignored() {
 		register_block_type(
 			'test/loads-content',
@@ -409,6 +531,9 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Default', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_sibling_bindings_each_resolve() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
 		$group       = $this->bound_group_markup( array(), 'Default' );
@@ -419,12 +544,18 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Default', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_bindings_resolve_again_after_supplied_inner_blocks_render() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
 		$this->render_group();
 		$this->assertStringContainsString( '>One</p>', $this->render_group() );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_rendering_the_same_block_again_without_a_value_keeps_its_own_inner_blocks() {
 		$block = new WP_Block( parse_blocks( $this->bound_group_markup( array(), 'Default' ) )[0] );
 
@@ -440,6 +571,9 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringContainsString( '>Two</p>', $block->render() );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_other_changes_to_the_parsed_block_during_the_render_are_kept() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
 		$block       = new WP_Block( parse_blocks( $this->bound_group_markup( array(), 'Default' ) )[0] );
@@ -449,13 +583,24 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		};
 		add_filter( 'render_block', $mark, 10, 3 );
 		$block->render();
+		remove_filter( 'render_block', $mark );
 
 		$this->assertTrue( $block->parsed_block['attrs']['marked'] );
 		$this->assertStringContainsString( '>Default</p>', $block->parsed_block['innerBlocks'][0]['innerHTML'] );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_blocks_that_stop_rendering_inside_a_bound_block_are_forgotten_with_it() {
-		$this->register_throwing_block();
+		register_block_type(
+			'test/throws',
+			array(
+				'render_callback' => static function () {
+					throw new Exception( 'Stopped' );
+				},
+			)
+		);
 		register_block_type(
 			'test/catches',
 			array(
@@ -488,10 +633,19 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @ticket 66415
+	 *
 	 * Accepted, since no hook runs after a block throws.
 	 */
-	public function test_a_bound_block_that_stops_rendering_with_an_exception_keeps_its_own_inner_blocks_afterwards() {
-		$this->register_throwing_block();
+	public function test_a_bound_block_that_stops_rendering_with_an_exception_renders_the_fallback_inner_blocks_afterwards() {
+		register_block_type(
+			'test/throws',
+			array(
+				'render_callback' => static function () {
+					throw new Exception( 'Stopped' );
+				},
+			)
+		);
 		$this->value = '<!-- wp:test/throws /-->';
 		$stopped     = null;
 		try {
@@ -507,11 +661,17 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( '>One</p>', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_attribute_bindings_inside_the_value_are_kept() {
-		$this->value = '<!-- wp:paragraph {"metadata":{"bindings":{"content":{"source":"' . self::SOURCE . '"}}}} --><p>One</p><!-- /wp:paragraph -->';
+		$this->value = '<!-- wp:paragraph {"metadata":{"bindings":{"content":{"source":"test/inner-blocks"}}}} --><p>One</p><!-- /wp:paragraph -->';
 		$this->assertStringContainsString( '>Bound text</p>', $this->render_group() );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_custom_css_in_the_value_is_removed() {
 		$this->value = '<!-- wp:paragraph {"style":{"css":"color:red","color":{"text":"#00f"},":hover":{"css":"color:green"}}} --><p>Styled</p><!-- /wp:paragraph -->';
 		$attributes  = $this->render_group_and_get_supplied_attributes();
@@ -519,6 +679,9 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'wp-custom-css-', $this->render_group() );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_nested_custom_css_in_the_value_is_removed() {
 		$this->value = '<!-- wp:group --><div class="wp-block-group"><!-- wp:paragraph {"style":{"@mobile":{":hover":{"css":"color:red"}}}} --><p>Styled</p><!-- /wp:paragraph --></div><!-- /wp:group -->';
 		$output      = $this->render_group();
@@ -526,6 +689,18 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringContainsString( '>Styled</p>', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
+	public function test_value_goes_where_the_own_inner_blocks_were() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$output      = $this->render_group( null, '<!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --><span>Tail</span>' );
+		$this->assertStringContainsString( '>One</p><span>Tail</span>', $output );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
 	public function test_value_goes_where_the_first_fallback_inner_block_was() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
 		$default     = '<!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph -->';
@@ -534,6 +709,9 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Default', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_value_preserves_static_markup_between_replaced_inner_blocks() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Two</p><!-- /wp:paragraph -->';
 		$output      = $this->render_group( null, '<!-- wp:paragraph --><p>Default one</p><!-- /wp:paragraph --><hr><!-- wp:paragraph --><p>Default two</p><!-- /wp:paragraph -->' );
@@ -543,6 +721,9 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Default', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_value_goes_inside_the_inner_container_of_a_legacy_group() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
 		$output      = $this->render_group( null, '<div class="wp-block-group__inner-container"><!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --></div>' );
@@ -551,26 +732,61 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @dataProvider data_groups_without_inner_blocks
+	 * @ticket 66415
 	 */
-	public function test_value_goes_before_the_last_closing_tag_of_a_group_without_inner_blocks( $group_html, $expected ) {
+	public function test_value_goes_after_the_inner_container_of_an_empty_legacy_group() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
-		$output      = do_blocks( '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} -->' . $group_html . '<!-- /wp:group -->' );
-		$this->assertStringContainsString( $expected, $output );
+		$output      = $this->render_group( null, '<div class="wp-block-group__inner-container"></div><p>Tail</p>' );
+		$this->assertStringEndsWith( '<div class="wp-block-group__inner-container"></div><p>Tail</p><p class="wp-block-paragraph">One</p></div>', $output );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
+	public function test_value_goes_inside_the_wrapper_of_a_group_followed_by_a_comment_with_a_closing_tag() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$output      = do_blocks( '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} --><div class="wp-block-group"></div><!-- </p> --><!-- /wp:group -->' );
+		$this->assertStringContainsString( '"><p class="wp-block-paragraph">One</p></div><!-- </p> -->', $output );
 		$this->assertSame( 1, substr_count( $output, '>One</p>' ) );
 	}
 
-	public function data_groups_without_inner_blocks() {
-		$one = '<p class="wp-block-paragraph">One</p>';
-		return array(
-			'empty'                                       => array( '<div class="wp-block-group"></div>', '">' . $one . '</div>' ),
-			'legacy, with text after the inner container' => array( '<div class="wp-block-group"><div class="wp-block-group__inner-container"></div><p>Tail</p></div>', '<div class="wp-block-group__inner-container"></div><p>Tail</p>' . $one . '</div>' ),
-			'followed by a comment with a closing tag'    => array( '<div class="wp-block-group"></div><!-- </p> -->', '">' . $one . '</div><!-- </p> -->' ),
-			'with an unclosed element'                    => array( '<div class="wp-block-group"><p>Tail</div>', '<p>Tail</p>' . $one . '</div>' ),
-			'after other markup'                          => array( '<span>Pre</span><div class="wp-block-group"></div>', '>Pre</span><div class="wp-block-group">' . $one . '</div>' ),
-		);
+	/**
+	 * @ticket 66415
+	 */
+	public function test_markup_before_the_wrapper_stays_before_the_value() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$markup      = '<!-- wp:group {"metadata":{"bindings":{"innerBlocks":{"source":"test/inner-blocks"}}}} --><span>Pre</span><div class="wp-block-group"></div><!-- /wp:group -->';
+		$block       = new WP_Block( parse_blocks( $markup )[0] );
+		$output      = $block->render();
+		$this->assertStringContainsString( '>Pre</span>', $output );
+		$this->assertStringContainsString( '>One</p></div>', $output );
+		$this->assertLessThan( strpos( $output, '>One</p>' ), strpos( $output, '</span>' ) );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
+	public function test_value_goes_inside_an_empty_group() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$output      = $this->render_group( null, '' );
+		$this->assertStringStartsWith( '<div class="wp-block-group', $output );
+		$this->assertStringContainsString( '>One</p></div>', $output );
+		$this->assertSame( 1, substr_count( $output, '<p' ) );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
+	public function test_value_goes_before_the_closer_of_a_wrapper_with_unclosed_elements() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$output      = $this->render_group( null, '<p>Tail' );
+		$this->assertStringContainsString( '<p>Tail</p><p', $output );
+		$this->assertStringContainsString( '>One</p></div>', $output );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
 	public function test_value_is_skipped_without_markup_to_place_it_in() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
 		$output      = render_block(
@@ -584,10 +800,46 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @dataProvider data_markup_without_a_place_for_the_value
+	 * @ticket 66415
 	 */
-	public function test_value_is_skipped_without_a_place_for_it( $markup, $kept ) {
+	public function test_value_is_skipped_without_an_element_to_place_it_in() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$output      = render_block(
+			array(
+				'blockName'    => 'core/group',
+				'attrs'        => array( 'metadata' => array( 'bindings' => array( 'innerBlocks' => array( 'source' => self::SOURCE ) ) ) ),
+				'innerBlocks'  => array(),
+				'innerHTML'    => 'Only text',
+				'innerContent' => array( 'Only text' ),
+			)
+		);
+		$this->assertSame( 'Only text', $output );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
+	public function test_value_is_skipped_when_the_markup_ends_inside_a_comment() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$output      = render_block(
+			array(
+				'blockName'    => 'core/group',
+				'attrs'        => array( 'metadata' => array( 'bindings' => array( 'innerBlocks' => array( 'source' => self::SOURCE ) ) ) ),
+				'innerBlocks'  => array(),
+				'innerHTML'    => '<div class="wp-block-group"><!-- unclosed</div>',
+				'innerContent' => array( '<div class="wp-block-group"><!-- unclosed</div>' ),
+			)
+		);
+		$this->assertStringContainsString( '<!-- unclosed</div>', $output );
+		$this->assertStringNotContainsString( 'One', $output );
+	}
+
+	/**
+	 * @ticket 66415
+	 */
+	public function test_value_is_skipped_when_the_markup_is_not_supported_by_the_html_api() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$markup      = '<div class="wp-block-group"></div><table><div>Tail</div></table>';
 		$output      = render_block(
 			array(
 				'blockName'    => 'core/group',
@@ -597,37 +849,40 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 				'innerContent' => array( $markup ),
 			)
 		);
-		$this->assertStringContainsString( $kept, $output );
+		$this->assertStringContainsString( '<div>Tail</div></table>', $output );
 		$this->assertStringNotContainsString( 'One', $output );
 	}
 
-	public function data_markup_without_a_place_for_the_value() {
-		return array(
-			'no element'                           => array( 'Only text', 'Only text' ),
-			'markup ending inside a comment'       => array( '<div class="wp-block-group"><!-- unclosed</div>', '<!-- unclosed</div>' ),
-			'markup the HTML API does not support' => array( '<div class="wp-block-group"></div><table><div>Tail</div></table>', '<div>Tail</div></table>' ),
-		);
+	/**
+	 * @ticket 66415
+	 */
+	public function test_value_replaces_the_inner_blocks_of_a_column() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$output      = do_blocks( '<!-- wp:column {"metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} --><div class="wp-block-column"><!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --></div><!-- /wp:column -->' );
+		$this->assertStringContainsString( '>One</p></div>', $output );
+		$this->assertStringNotContainsString( 'Default', $output );
 	}
 
 	/**
-	 * @dataProvider data_other_block_types
+	 * @ticket 66415
 	 */
-	public function test_value_replaces_the_inner_blocks_of_other_block_types( $block_name ) {
-		$this->register_blocks_with_inner_blocks_bindings( 'test/host' );
+	public function test_value_replaces_the_inner_blocks_of_a_block_that_adds_inner_blocks_bindings() {
+		register_block_type( 'test/host' );
+		$add_inner_blocks = static function ( $supported_attributes, $block_type ) {
+			return 'test/host' === $block_type ? array( 'innerBlocks' ) : $supported_attributes;
+		};
+		add_filter( 'block_bindings_supported_attributes', $add_inner_blocks, 10, 2 );
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
-		$output      = do_blocks( '<!-- wp:' . $block_name . ' {"metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} --><div><!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --></div><!-- /wp:' . $block_name . ' -->' );
+		$output      = do_blocks( '<!-- wp:test/host {"metadata":{"bindings":{"innerBlocks":{"source":"test/inner-blocks"}}}} --><div class="wp-block-test-host"><!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --></div><!-- /wp:test/host -->' );
+		remove_filter( 'block_bindings_supported_attributes', $add_inner_blocks );
 
 		$this->assertStringContainsString( '>One</p></div>', $output );
 		$this->assertStringNotContainsString( 'Default', $output );
 	}
 
-	public function data_other_block_types() {
-		return array(
-			'Column'                                => array( 'column' ),
-			'a block that adds innerBlocks support' => array( 'test/host' ),
-		);
-	}
-
+	/**
+	 * @ticket 66415
+	 */
 	public function test_html_outside_blocks_in_the_value_renders() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --><h2>Two</h2>';
 		$output      = $this->render_group();
@@ -635,8 +890,16 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Default', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_binding_of_another_block_type_with_the_same_source_call_inside_the_value_resolves() {
-		$this->register_blocks_with_inner_blocks_bindings( 'test/host-a', 'test/host-b' );
+		register_block_type( 'test/host-a' );
+		register_block_type( 'test/host-b' );
+		$add_inner_blocks = static function ( $supported_attributes, $block_type ) {
+			return in_array( $block_type, array( 'test/host-a', 'test/host-b' ), true ) ? array( 'innerBlocks' ) : $supported_attributes;
+		};
+		add_filter( 'block_bindings_supported_attributes', $add_inner_blocks, 10, 2 );
 		$this->value_callback = static function ( $source_args, $block_instance ) {
 			if ( 'test/host-b' === $block_instance->name ) {
 				return '<!-- wp:paragraph --><p>From B</p><!-- /wp:paragraph -->';
@@ -644,12 +907,16 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 			return '<!-- wp:test/host-b {"metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} --><div class="wp-block-test-host-b"><!-- wp:paragraph --><p>Nested own</p><!-- /wp:paragraph --></div><!-- /wp:test/host-b -->';
 		};
 		$output               = do_blocks( '<!-- wp:test/host-a {"metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} --><div class="wp-block-test-host-a"><!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --></div><!-- /wp:test/host-a -->' );
+		remove_filter( 'block_bindings_supported_attributes', $add_inner_blocks );
 
 		$this->assertStringContainsString( '>From B</p>', $output );
 		$this->assertStringNotContainsString( 'Nested own', $output );
 		$this->assertStringNotContainsString( 'Default', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_source_value_filter_with_the_default_priority_replaces_the_supplied_inner_blocks() {
 		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
 		$replace     = static function ( $value, $source_name, $source_args, $block_instance, $attribute_name ) {
@@ -664,6 +931,36 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Default', $output );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
+	public function test_column_supports_inner_blocks_bindings() {
+		$this->assertContains( 'innerBlocks', get_block_bindings_supported_attributes( 'core/column' ) );
+		$this->assertContains( 'innerBlocks', get_block_bindings_supported_attributes( 'core/group' ) );
+	}
+
+	/**
+	 * @covers ::gutenberg_block_bindings_add_inner_blocks_support
+	 */
+	public function test_inner_blocks_support_is_not_duplicated() {
+		$add_early = static function ( $supported_attributes, $block_type ) {
+			if ( 'core/group' === $block_type ) {
+				$supported_attributes[] = 'innerBlocks';
+			}
+			return $supported_attributes;
+		};
+		add_filter( 'block_bindings_supported_attributes', $add_early, 5, 2 );
+		$supported = get_block_bindings_supported_attributes( 'core/group' );
+		remove_filter( 'block_bindings_supported_attributes', $add_early, 5 );
+
+		$this->assertSame( array( 'innerBlocks' ), $supported );
+	}
+
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::get_block_editor_settings
+	 */
 	public function test_editor_does_not_offer_inner_blocks_bindings() {
 		$settings = get_block_editor_settings( array(), new WP_Block_Editor_Context() );
 		$this->assertArrayNotHasKey( 'core/group', $settings['__experimentalBlockBindingsSupportedAttributes'] );
@@ -671,6 +968,11 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertSame( array( 'content' ), $settings['__experimentalBlockBindingsSupportedAttributes']['core/paragraph'] );
 	}
 
+	/**
+	 * @ticket 66415
+	 *
+	 * @covers ::get_block_editor_settings
+	 */
 	public function test_editor_keeps_the_other_attributes_of_the_group_block() {
 		$add_tag_name = static function ( $supported_attributes, $block_type ) {
 			if ( 'core/group' === $block_type ) {
@@ -680,17 +982,29 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		};
 		add_filter( 'block_bindings_supported_attributes', $add_tag_name, 10, 2 );
 		$settings = get_block_editor_settings( array(), new WP_Block_Editor_Context() );
+		remove_filter( 'block_bindings_supported_attributes', $add_tag_name );
 
 		$this->assertSame( array( 'tagName' ), $settings['__experimentalBlockBindingsSupportedAttributes']['core/group'] );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_editor_offers_inner_blocks_bindings_that_other_blocks_add() {
-		$this->register_blocks_with_inner_blocks_bindings( 'test/host' );
+		register_block_type( 'test/host' );
+		$add_inner_blocks = static function ( $supported_attributes, $block_type ) {
+			return 'test/host' === $block_type ? array( 'innerBlocks' ) : $supported_attributes;
+		};
+		add_filter( 'block_bindings_supported_attributes', $add_inner_blocks, 10, 2 );
 		$settings = get_block_editor_settings( array(), new WP_Block_Editor_Context() );
+		remove_filter( 'block_bindings_supported_attributes', $add_inner_blocks );
 
 		$this->assertSame( array( 'innerBlocks' ), $settings['__experimentalBlockBindingsSupportedAttributes']['test/host'] );
 	}
 
+	/**
+	 * @ticket 66415
+	 */
 	public function test_embeds_in_the_value_are_rendered() {
 		$embed = static function ( $result, $url ) {
 			return '<iframe class="test-embed" src="' . str_replace( '/video/', '/embed/', $url ) . '"></iframe>';
@@ -705,43 +1019,19 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @dataProvider data_render_block_hooks
+	 * @ticket 66415
 	 */
-	public function test_bindings_inside_render_block_filter_with_the_default_priority_are_ignored( $hook ) {
-		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
-		$filter      = function ( $block_content, $parsed_block ) use ( &$filter, $hook ) {
-			if ( 'core/group' === $parsed_block['blockName'] ) {
-				remove_filter( $hook, $filter, 10 );
-				$block_content .= do_blocks( $this->bound_group_markup( array(), 'Filter own' ) );
+	public function test_budget_starts_again_for_the_next_outermost_bound_block() {
+		$this->value_callback = function () {
+			$value = '<!-- wp:paragraph --><p>Supplied</p><!-- /wp:paragraph -->';
+			foreach ( range( 1, 6 ) as $variant ) {
+				$value .= $this->bound_group_markup( array( 'variant' => $variant ) );
 			}
-			return $block_content;
+			return $value;
 		};
-		add_filter( $hook, $filter, 10, 2 );
+		$this->render_group();
 		$output = $this->render_group();
 
-		$this->assertStringContainsString( '>Filter own</p>', $output );
-		$this->assertSame( 1, substr_count( $output, '>One</p>' ) );
-		$this->assertStringContainsString( '>One</p>', $this->render_group() );
-	}
-
-	public function data_render_block_hooks() {
-		return array(
-			'render_block'            => array( 'render_block' ),
-			'render_block_core/group' => array( 'render_block_core/group' ),
-		);
-	}
-
-	public function test_inner_blocks_support_is_not_duplicated() {
-		$add_early = static function ( $supported_attributes, $block_type ) {
-			if ( 'core/group' === $block_type ) {
-				$supported_attributes[] = 'innerBlocks';
-			}
-			return $supported_attributes;
-		};
-		add_filter( 'block_bindings_supported_attributes', $add_early, 5, 2 );
-		$supported = get_block_bindings_supported_attributes( 'core/group' );
-		remove_filter( 'block_bindings_supported_attributes', $add_early, 5 );
-
-		$this->assertSame( array( 'innerBlocks' ), $supported );
+		$this->assertSame( 101, substr_count( $output, '>Supplied</p>' ) );
 	}
 }
