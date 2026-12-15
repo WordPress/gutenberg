@@ -30,6 +30,19 @@ A full run takes hours: every step installs and builds a publishing checkout. Ru
 
 To compare a replacement CLI with the Lerna baseline, run both with the same `--time`, `--ref` values, `--port` and `--root`, and different `--cli-ref` values, then run `compare.mts` on the two run directories.
 
+## Comparing version preparation
+
+Use a complete local Lerna rehearsal run with its saved Git objects, installed dependencies and toolchain. Pass an implementation checkout with `tools/release/prepare-versions.mts` and its dependencies installed.
+
+```sh
+root="${TMPDIR:-/tmp}/gutenberg-npm-release-rehearsal"
+node tools/release/rehearsal/compare-versions.mts /path/to/implementation "$root/runs/lerna-baseline-replay"
+```
+
+Without scenario arguments, the comparison runs development, stable, bugfix, WordPress 7.2 and 7.1, already tagged HEAD, no reachable tags and development partial-publish resume. Append scenario names to select a subset. For a resume scenario it replays the first step, which prepares the release.
+
+For each scenario, the script reconstructs two checkouts at the same post-sync input with the saved shallow boundaries and the tags present before preparation. It replays the saved CLI's changelog step and the publishing branch's installed Lerna in one checkout and runs the replacement in the other. It compares the saved version commit’s package list with the release record and tags. It checks both commit IDs, each annotated tag object ID, all refs and the clean worktree. An identical commit ID verifies its parents, tree, message and author and committer metadata. An identical tag object ID verifies its name, annotation, tagger and target. Both checkouts use the recorded clock and toolchain, offline npm, disabled hooks and no Git remote.
+
 ## Isolation
 
 - **Registry.** `lib/registry.mts` serves `http://127.0.0.1:<port>/`. It accepts writes only with the test token. Reads it cannot answer from local state go to `https://registry.npmjs.org` as GET requests and are saved under `<root>/snapshot`. Later runs read the snapshot first, so runs that share a root see the same data. Versions published after the fixed time are hidden. `--offline` turns any snapshot miss into an error.
@@ -67,6 +80,8 @@ Checks after a successful release with an expected publication confirm the relea
 Consumer checks install `@wordpress/escape-html`, `@wordpress/hooks`, `@wordpress/i18n` and `@wordpress/element` from the fixture into empty projects when the release includes them, then `require` and `import` each package, check its declared types file and look for `file:` dependencies.
 
 ## Reports
+
+[Version preparation](reports/version-preparation.md) compares the local command with Lerna from before the changelog edits.
 
 [`reports/lerna-baseline`](reports/lerna-baseline/README.md) is the run of the Lerna-based CLI, with its findings.
 
