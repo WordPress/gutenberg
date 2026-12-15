@@ -68,8 +68,8 @@ export function LinkPicker( {
 				onMouseDown={ () => {
 					wasOpenOnPressRef.current = isOpen;
 				} }
+				// Non-pointer activation has no press, and a `detail` of 0.
 				onClick={ ( event: MouseEvent ) =>
-					// Keyboard activation has no press, and a `detail` of 0.
 					setIsOpen(
 						event.detail === 0
 							? ! isOpen
