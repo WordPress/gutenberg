@@ -676,6 +676,7 @@ class WP_Theme_JSON_Gutenberg {
 	 */
 	const VALID_BLOCK_PSEUDO_SELECTORS = array(
 		'core/button'          => array( ':hover', ':focus', ':focus-visible', ':active' ),
+		'core/group'           => array( ':hover' ),
 		'core/navigation-link' => array( ':hover', ':focus', ':focus-visible', ':active' ),
 	);
 

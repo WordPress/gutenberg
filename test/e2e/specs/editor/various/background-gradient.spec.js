@@ -15,6 +15,81 @@ test.describe( 'Background gradient block support', () => {
 		await requestUtils.activateTheme( 'twentytwentyone' );
 	} );
 
+	test( 'previews and publishes a Group hover gradient independently of its default background', async ( {
+		editor,
+		page,
+	} ) => {
+		const gray = 'rgb(243, 244, 246)';
+		for ( const [ anchor, label ] of [
+			[ 'first-card', 'First card' ],
+			[ 'second-card', 'Second card' ],
+		] ) {
+			await editor.insertBlock( {
+				name: 'core/group',
+				attributes: {
+					anchor,
+					style: { color: { background: '#f3f4f6' } },
+				},
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: label },
+					},
+				],
+			} );
+		}
+		const groups = editor.canvas.getByRole( 'document', {
+			name: 'Block: Group',
+		} );
+		await editor.selectBlocks( groups.first() );
+		await editor.openDocumentSettingsSidebar();
+		const settings = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		await settings
+			.getByRole( 'button', { name: 'State: Default' } )
+			.click();
+		await page
+			.getByRole( 'menuitemradio', { name: 'Hover', exact: true } )
+			.click();
+		await settings
+			.getByRole( 'button', { name: 'Gradient', exact: true } )
+			.click();
+		await page
+			.getByRole( 'option', { name: /Gradient: Vivid cyan blue/i } )
+			.click();
+		await expect( groups.first() ).toHaveCSS(
+			'background-image',
+			/linear-gradient/
+		);
+		await expect( groups.nth( 1 ) ).toHaveCSS( 'background-image', 'none' );
+
+		const [ styledGroup ] = await editor.getBlocks();
+		expect( styledGroup.attributes.style?.color?.background ).toBe(
+			'#f3f4f6'
+		);
+		expect(
+			styledGroup.attributes.style?.[ ':hover' ]?.background?.gradient
+		).toBeTruthy();
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+		const first = page.locator( '#first-card' );
+		const second = page.locator( '#second-card' );
+		await page.mouse.move( 0, 0 );
+		await expect( first ).toHaveCSS( 'background-color', gray );
+		await expect( first ).toHaveCSS( 'background-image', 'none' );
+		await first.hover();
+		await expect( first ).toHaveCSS(
+			'background-image',
+			/linear-gradient/
+		);
+		await expect( second ).toHaveCSS( 'background-color', gray );
+		await expect( second ).toHaveCSS( 'background-image', 'none' );
+		await page.mouse.move( 0, 0 );
+		await expect( first ).toHaveCSS( 'background-image', 'none' );
+	} );
+
 	test.describe( 'color.gradient read-through and migration', () => {
 		// A custom gradient that does NOT match any WordPress preset so that
 		// clicking a preset in the picker always performs a fresh selection

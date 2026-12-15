@@ -201,6 +201,7 @@ const BLOCK_SUPPORT_FEATURE_LEVEL_SELECTORS = {
 // Keep in sync with WP_Theme_JSON_Gutenberg::VALID_BLOCK_PSEUDO_SELECTORS.
 const VALID_BLOCK_PSEUDO_SELECTORS: Record< string, string[] > = {
 	'core/button': [ ':hover', ':focus', ':focus-visible', ':active' ],
+	'core/group': [ ':hover' ],
 	'core/navigation-link': [ ':hover', ':focus', ':focus-visible', ':active' ],
 };
 

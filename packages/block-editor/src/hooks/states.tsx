@@ -47,6 +47,7 @@ function getDeviceStateOptions(
 // and packages/global-styles-engine/src/core/render.tsx.
 export const VALID_BLOCK_PSEUDO_STATES: Record< string, string[] > = {
 	'core/button': [ ':hover', ':focus', ':focus-visible', ':active' ],
+	'core/group': [ ':hover' ],
 	'core/navigation-link': [ ':hover', ':focus', ':focus-visible', ':active' ],
 };
 
