@@ -14,6 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, join, posix, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { checkConsumer, CONSUMER_PACKAGES } from './lib/consumer.mts';
 import { checkConsumerTypes } from './lib/consumer-types.mts';
 import { isolatedEnv, writeSetupNodeUserconfig } from './lib/environment.mts';
@@ -126,6 +127,24 @@ function manifestDifferences( left, right, path = [] ) {
 	return [ { path, lerna: left, packed: right } ];
 }
 
+function vipsWorkerSourceMap( entry ) {
+	const map = JSON.parse( entry.content.toString() );
+	const pathImport =
+		/^export \{ default \} from "\/[^"\n]+\/node_modules\/wasm-vips\/lib\/vips\.js";$/;
+	const imports = map.sourcesContent.filter( ( source ) =>
+		pathImport.test( source )
+	);
+	if ( imports.length !== 1 ) {
+		return null;
+	}
+	map.sourcesContent = map.sourcesContent.map( ( source ) =>
+		source === imports[ 0 ]
+			? 'export { default } from "wasm-vips/lib/vips.js";'
+			: source
+	);
+	return map;
+}
+
 function compare( reference, proposed ) {
 	const left = inventory( reference );
 	const right = inventory( proposed );
@@ -163,8 +182,23 @@ function compare( reference, proposed ) {
 			a?.mode !== b?.mode ||
 			a?.type !== b?.type
 		) {
+			let vipsCheckoutPath = false;
+			if (
+				right.manifest.name === '@wordpress/vips' &&
+				path === 'package/build-module/worker.mjs.map' &&
+				a &&
+				b &&
+				a.mode === b.mode &&
+				a.type === b.type
+			) {
+				const originalMap = vipsWorkerSourceMap( a );
+				vipsCheckoutPath =
+					originalMap !== null &&
+					isDeepStrictEqual( originalMap, vipsWorkerSourceMap( b ) );
+			}
 			files.push( {
 				path,
+				vipsCheckoutPath,
 				npmBinMode:
 					a?.sha256 === b?.sha256 &&
 					a?.type === b?.type &&
@@ -339,7 +373,10 @@ for ( const name of names.length ? names : defaults ) {
 		);
 		const archives = JSON.parse( readFileSync( resultFile, 'utf8' ) );
 		assert.deepEqual(
-			archives.map( ( { name, version } ) => ( { name, version } ) ),
+			archives.map( ( { name: packageName, version } ) => ( {
+				name: packageName,
+				version,
+			} ) ),
 			packages
 		);
 		if ( packages.length ) {
@@ -471,7 +508,10 @@ for ( const name of names.length ? names : defaults ) {
 							( item ) => `${ pkg } ${ item.path.join( '.' ) }`
 						),
 					...files
-						.filter( ( item ) => ! item.npmBinMode )
+						.filter(
+							( item ) =>
+								! item.npmBinMode && ! item.vipsCheckoutPath
+						)
 						.map( ( item ) => `${ pkg } ${ item.path }` ),
 				]
 			),
