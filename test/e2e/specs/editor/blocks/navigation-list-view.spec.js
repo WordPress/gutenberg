@@ -770,6 +770,7 @@ test.describe( 'Navigation block - List view editing', () => {
 	} );
 
 	test( 'does not show the top-level appender as part of the selected Navigation block', async ( {
+	test( 'adds a Submenu block from the List View appender without opening its link, as on the canvas', async ( {
 		page,
 		editor,
 		requestUtils,
@@ -785,6 +786,7 @@ test.describe( 'Navigation block - List view editing', () => {
 			name: 'Block navigation structure',
 			description: 'Structure for navigation menu: Test Menu',
 		} );
+<<<<<<< X
 		const rowOf = ( locator ) =>
 			locator.locator( 'xpath=ancestor::*[@role="row"][1]' );
 
@@ -812,6 +814,28 @@ test.describe( 'Navigation block - List view editing', () => {
 				} )
 			)
 		).toHaveCSS( 'background-color', 'rgba(0, 0, 0, 0)' );
+=======
+		await listView.getByRole( 'button', { name: 'Add page' } ).click();
+		const linkSearch = page.getByRole( 'combobox', {
+			name: 'Search or type URL',
+		} );
+		await expect( linkSearch ).toBeFocused();
+		await page.keyboard.type( 'Submenu' );
+		await page.getByRole( 'option', { name: /^Submenu/ } ).click();
+
+		// The Submenu is added as on the canvas, without a link search,
+		// since a Submenu needs no link.
+		const submenu = listView.getByRole( 'gridcell', {
+			name: 'Submenu',
+			exact: true,
+		} );
+		await expect( submenu ).toBeVisible();
+		await expect( linkSearch ).toBeHidden();
+
+		// Escape leaves it in the menu.
+		await page.keyboard.press( 'Escape' );
+		await expect( submenu ).toBeVisible();
+>>>>>>> X
 	} );
 
 	test( 'can create a new menu again after creating one fails', async ( {
