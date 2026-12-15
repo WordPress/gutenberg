@@ -1,6 +1,27 @@
 import type { Component, ComponentDetail, Pattern } from './types.ts';
 
 /**
+ * Move every heading in a markdown document one level down, so that a document
+ * starting at `#` can be nested under the `#` heading of another. Lines inside
+ * fenced code blocks are left as they are.
+ *
+ * @param markdown - The markdown document.
+ * @return The markdown with its headings one level lower.
+ */
+function demoteHeadings( markdown: string ): string {
+	let inFence = false;
+	return markdown
+		.split( '\n' )
+		.map( ( line ) => {
+			if ( /^\s*(```|~~~)/.test( line ) ) {
+				inFence = ! inFence;
+			}
+			return ! inFence && /^#{1,5} /.test( line ) ? `#${ line }` : line;
+		} )
+		.join( '\n' );
+}
+
+/**
  * Format the component list as markdown.
  *
  * @param components - The components to format.
@@ -79,6 +100,10 @@ export function formatComponentDetail( detail: ComponentDetail ): string {
 			}
 			lines.push( '' );
 		}
+	}
+
+	for ( const guide of detail.migrationGuides ) {
+		lines.push( '', demoteHeadings( guide.content ) );
 	}
 
 	return lines.join( '\n' );

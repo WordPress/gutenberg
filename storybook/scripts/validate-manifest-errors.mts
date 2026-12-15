@@ -36,7 +36,9 @@ for ( const component of Object.values( components ) ) {
 		}
 	}
 
-	for ( const story of component.stories ) {
+	// An entry that only holds MDX docs, such as a migration guide attached to
+	// a story file that isn't in the manifest, has no stories.
+	for ( const story of component.stories ?? [] ) {
 		if ( story.error ) {
 			errors.push(
 				`${ component.name } > ${ story.name }\n${ story.error.message }`

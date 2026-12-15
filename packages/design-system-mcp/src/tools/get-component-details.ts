@@ -57,7 +57,7 @@ export function register( server: McpServer ): void {
 		{
 			title: 'Get Component Details',
 			description:
-				'Get detailed documentation for one or more WordPress Design System components including props, usage examples, and import statements. Pass multiple names to fetch several components in a single call instead of making repeated calls.',
+				'Get detailed documentation for one or more WordPress Design System components including props, usage examples, import statements, and any guides for migrating to the component from a legacy component. Pass multiple names to fetch several components in a single call instead of making repeated calls.',
 			inputSchema,
 			annotations: {
 				readOnlyHint: true,

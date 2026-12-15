@@ -21,6 +21,10 @@ describe( 'packageNameFromPath', () => {
 		).toBe( '@wordpress/components' );
 	} );
 
+	it( 'should return null for an entry without a story file path', () => {
+		expect( packageNameFromPath( undefined ) ).toBeNull();
+	} );
+
 	it( 'should return null for non-package paths', () => {
 		expect(
 			packageNameFromPath(
@@ -337,6 +341,7 @@ describe( 'parseComponentDetail', () => {
 				},
 			],
 			stories: [ { name: 'Default', snippet: '<Button />' } ],
+			migrationGuides: [],
 		} );
 	} );
 
@@ -523,5 +528,40 @@ describe( 'parseComponentDetail', () => {
 				importStatement: "import { AlertDialog } from '@wordpress/ui';",
 			} )
 		);
+	} );
+
+	it( 'should include the migration guides to any story file contributing to a component', () => {
+		const components = createComponents( {
+			'badge-index': {
+				name: 'Badge',
+				path: '../packages/ui/src/badge/stories/index.story.tsx',
+			},
+			'badge-intent': {
+				name: 'Badge',
+				path: '../packages/ui/src/badge/stories/intent.story.tsx',
+			},
+		} );
+		const toIndex = {
+			id: 'components-badge--migration-guide',
+			content: '# Badge migration guide',
+			targetIds: [ 'badge-index' ],
+		};
+		const toIntent = {
+			id: 'components-tag--migration-guide',
+			content: '# Tag migration guide',
+			targetIds: [ 'badge-intent' ],
+		};
+		const toOther = {
+			id: 'components-tip--migration-guide',
+			content: '# Tip migration guide',
+			targetIds: [ 'notice' ],
+		};
+
+		const result = parseComponentDetail( components, 'Badge', [
+			toIndex,
+			toIntent,
+			toOther,
+		] );
+		expect( result?.migrationGuides ).toEqual( [ toIndex, toIntent ] );
 	} );
 } );

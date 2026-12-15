@@ -118,7 +118,25 @@ describe( 'data', () => {
 					},
 				],
 				stories: [ { name: 'Default', snippet: '<Button />' } ],
+				migrationGuides: [],
 			} );
+		} );
+
+		it( 'should include the migration guides to the component', async () => {
+			mockFetchResponses( {
+				[ MANIFEST_URL ]: { ok: true, body: manifestFixture },
+			} );
+
+			const result = await getComponentDetail( 'Badge' );
+
+			expect( result?.migrationGuides ).toEqual( [
+				{
+					id: 'components-tag--migration-guide',
+					content:
+						'# Tag migration guide\n\nMigrate from `Tag` to [`Badge`](?path=/docs/ui-badge--docs).',
+					targetIds: [ 'ui-badge' ],
+				},
+			] );
 		} );
 
 		it( 'should return null for non-existent component', async () => {

@@ -61,6 +61,7 @@ describe( 'formatComponentDetail', () => {
 			importStatement: null,
 			props: [],
 			stories: [],
+			migrationGuides: [],
 		} );
 
 		expect( result ).toBe(
@@ -80,6 +81,7 @@ A button component.`
 			importStatement: "import { Button } from '@wordpress/ui';",
 			props: [],
 			stories: [],
+			migrationGuides: [],
 		} );
 
 		expect( result ).toBe(
@@ -118,6 +120,7 @@ import { Button } from '@wordpress/ui';
 				},
 			],
 			stories: [],
+			migrationGuides: [],
 		} );
 
 		expect( result ).toBe(
@@ -153,6 +156,7 @@ Button content.
 				},
 				{ name: 'No Snippet' },
 			],
+			migrationGuides: [],
 		} );
 
 		expect( result ).toBe(
@@ -183,12 +187,57 @@ A button with default settings.
 			importStatement: null,
 			props: [],
 			stories: [],
+			migrationGuides: [],
 		} );
 
 		expect( result ).toBe(
 			`# Button
 
 **Package:** \`@wordpress/ui\``
+		);
+	} );
+
+	it( 'should append migration guides with their headings one level lower', () => {
+		const result = formatComponentDetail( {
+			name: 'SwitchControl',
+			description: '',
+			packageName: '@wordpress/ui',
+			importStatement: null,
+			props: [],
+			stories: [],
+			migrationGuides: [
+				{
+					id: 'components-togglecontrol--migration-guide',
+					content: `# ToggleControl migration guide
+
+Migrate from \`ToggleControl\`.
+
+## Basic migration
+
+\`\`\`sh
+# Not a heading
+\`\`\``,
+					targetIds: [
+						'design-system-components-form-switchcontrol',
+					],
+				},
+			],
+		} );
+
+		expect( result ).toBe(
+			`# SwitchControl
+
+**Package:** \`@wordpress/ui\`
+
+## ToggleControl migration guide
+
+Migrate from \`ToggleControl\`.
+
+### Basic migration
+
+\`\`\`sh
+# Not a heading
+\`\`\``
 		);
 	} );
 } );

@@ -18,6 +18,8 @@ The Storybook build publishes machine-readable manifests at `manifests/component
 
 Standalone MDX documents are written to `docs.json`. Documents attached to a story file with `<Meta of={ … } />` are written to that file's entry in `components.json` instead. The MCP server serves every document under "Design System/Patterns" with its `get_patterns` and `get_pattern_details` tools, so a new pattern document must be standalone and tagged. The pattern list in the MCP server names each pattern with the last segment of its `<Meta />` title, and describes it with the document's lead paragraph, directly after the `#` heading. Write that paragraph so that it says what the pattern is for.
 
+A migration guide is attached to the legacy component it migrates from, with `<Meta of={ … } name="Migration Guide" tags={ [ 'manifest' ] } />`. Storybook then documents the whole legacy component in `components.json`, so `scripts/sanitize-components-manifest.mts` reduces each entry that no `manifest`-tagged story contributes to to its docs, with no story file path, props or stories. This keeps legacy components out of the component list. The MCP server adds the guide to the `get_component_details` response of each component that the guide's introduction, before its first `##` section, links to with `?path=/docs/<component-id>--docs`, among the components in the manifest. Link every component the guide migrates to in that introduction. `test/migration-guides-manifest.test.ts` checks that each guide has the tag and at least one such link.
+
 ## Manifest snapshot regression testing
 
 Storybook upgrades and innocuous code refactoring have been a frequent source of accidental documentation regressions, resulting in component or prop descriptions being accidentally removed.

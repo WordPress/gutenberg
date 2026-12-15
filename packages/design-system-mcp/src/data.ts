@@ -3,12 +3,14 @@ import {
 	parseComponents,
 	parseComponentDetail,
 } from './parse-components.ts';
+import { parseMigrationGuides } from './parse-migration-guides.ts';
 import { parsePatterns } from './parse-patterns.ts';
 import type {
 	Component,
 	ComponentDetail,
 	ManifestComponent,
 	ManifestDoc,
+	MigrationGuide,
 	Pattern,
 } from './types.ts';
 
@@ -24,7 +26,10 @@ const DOCS_MANIFEST_URL =
 	process.env.DOCS_MANIFEST_URL ||
 	'https://wordpress.github.io/gutenberg/manifests/docs.json';
 
-let cachedComponents: Record< string, ManifestComponent > | null = null;
+let cachedComponents: {
+	components: Record< string, ManifestComponent >;
+	migrationGuides: MigrationGuide[];
+} | null = null;
 let cachedTokens: string | null = null;
 let cachedPatterns: Pattern[] | null = null;
 
@@ -39,13 +44,14 @@ export function resetCache(): void {
 
 /**
  * Fetch and cache the components from the Storybook manifest, filtered to only
- * components from allowed packages.
+ * components from allowed packages, and the migration guides to them.
  *
- * @return The filtered components record.
+ * @return The filtered components record and the migration guides.
  */
-async function fetchComponents(): Promise<
-	Record< string, ManifestComponent >
-> {
+async function fetchComponents(): Promise< {
+	components: Record< string, ManifestComponent >;
+	migrationGuides: MigrationGuide[];
+} > {
 	if ( cachedComponents ) {
 		return cachedComponents;
 	}
@@ -69,7 +75,15 @@ async function fetchComponents(): Promise<
 		}
 	}
 
-	cachedComponents = filtered;
+	// A guide is attached to a legacy component that is not in the manifest
+	// itself, so the guides come from the unfiltered entries.
+	cachedComponents = {
+		components: filtered,
+		migrationGuides: parseMigrationGuides(
+			manifest.components,
+			Object.values( filtered ).map( ( { id } ) => id )
+		),
+	};
 	return cachedComponents;
 }
 
@@ -79,12 +93,13 @@ async function fetchComponents(): Promise<
  * @return Parsed component list.
  */
 export async function getComponents(): Promise< Component[] > {
-	const components = await fetchComponents();
+	const { components } = await fetchComponents();
 	return parseComponents( components );
 }
 
 /**
- * Get detailed documentation for a single component by name.
+ * Get detailed documentation for a single component by name, including the
+ * guides for migrating to it.
  *
  * @param name - The component name (case-insensitive).
  * @return The component detail, or null if not found.
@@ -92,8 +107,8 @@ export async function getComponents(): Promise< Component[] > {
 export async function getComponentDetail(
 	name: string
 ): Promise< ComponentDetail | null > {
-	const components = await fetchComponents();
-	return parseComponentDetail( components, name );
+	const { components, migrationGuides } = await fetchComponents();
+	return parseComponentDetail( components, name, migrationGuides );
 }
 
 /**
