@@ -251,7 +251,7 @@ describe( 'non-contiguous canvas selection', () => {
 		}
 	);
 
-	it( 'returns from multiSelectClientIds to ordinary click and Shift-range selection', () => {
+	it( 'extends per-block selections with Shift and returns to a single selection on click', () => {
 		render(
 			<RegistryProvider value={ registry }>
 				<Canvas blocks={ blocks } />
@@ -267,7 +267,7 @@ describe( 'non-contiguous canvas selection', () => {
 			shiftKey: true,
 		} );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
-			blocks.map( ( block ) => block.clientId )
+			[ blocks[ 0 ].clientId, blocks[ 2 ].clientId, blocks[ 3 ].clientId ]
 		);
 		act( () => {
 			unlock( registry.dispatch( store ) ).multiSelectClientIds( [
@@ -294,7 +294,8 @@ describe( 'non-contiguous canvas selection', () => {
 				blocks[ 2 ].clientId,
 			] );
 		} );
-		fireEvent.mouseDown( screen.getByText( 'Block 3' ), {
+		// The last selected block is in the second parent. Extend into the first.
+		fireEvent.mouseDown( screen.getByText( 'Block 1' ), {
 			shiftKey: true,
 		} );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
