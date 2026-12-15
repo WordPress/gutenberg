@@ -1372,7 +1372,8 @@ export const mergeBlocks =
 		if (
 			! blockAType ||
 			select.getBlockEditingMode( clientIdA ) === 'disabled' ||
-			select.getBlockEditingMode( clientIdB ) === 'disabled'
+			select.getBlockEditingMode( clientIdB ) === 'disabled' ||
+			! select.canRemoveBlock( clientIdB )
 		) {
 			return;
 		}
