@@ -10,9 +10,9 @@
  * This overrides the core WP_REST_Autosaves_Controller to add support for
  * real-time collaboration fixes on draft posts.
  *
- * @see WP_REST_Autosaves_Controller
+ * @see Gutenberg_REST_Autosaves_Controller_7_3
  */
-class Gutenberg_REST_Autosaves_Controller extends WP_REST_Autosaves_Controller {
+class Gutenberg_REST_Autosaves_Controller extends Gutenberg_REST_Autosaves_Controller_7_3 {
 
 	/**
 	 * Meta key holding the CRDT snapshot describing an autosave's content.
@@ -41,36 +41,6 @@ class Gutenberg_REST_Autosaves_Controller extends WP_REST_Autosaves_Controller {
 	 * @var int
 	 */
 	private const MAX_CRDT_SNAPSHOT_LENGTH = MB_IN_BYTES;
-
-	/**
-	 * Parent post controller.
-	 *
-	 * @since 5.0.0
-	 * @var WP_REST_Controller
-	 */
-	private $gutenberg_parent_controller;
-
-	/**
-	 * Constructor.
-	 *
-	 * @since 5.0.0
-	 *
-	 * @param string $parent_post_type Post type of the parent.
-	 */
-	public function __construct( $parent_post_type ) {
-		parent::__construct( $parent_post_type );
-
-		// Create an instance of the parent post type controller that is accessible
-		// by this extended class.
-		$post_type_object  = get_post_type_object( $parent_post_type );
-		$parent_controller = $post_type_object->get_rest_controller();
-
-		if ( ! $parent_controller ) {
-			$parent_controller = new WP_REST_Posts_Controller( $parent_post_type );
-		}
-
-		$this->gutenberg_parent_controller = $parent_controller;
-	}
 
 	/**
 	 * Creates, updates or deletes an autosave revision.
@@ -131,15 +101,7 @@ class Gutenberg_REST_Autosaves_Controller extends WP_REST_Autosaves_Controller {
 		);
 
 		if ( $should_promote_auto_draft ) {
-			$autosave_id = wp_update_post( wp_slash( $post_data ), true );
-
-			if ( ! is_wp_error( $autosave_id ) ) {
-				$meta_update = $this->update_parent_post_meta( $post, $request );
-
-				if ( is_wp_error( $meta_update ) ) {
-					return $meta_update;
-				}
-			}
+			$autosave_id = $this->update_parent_draft( $post, $post_data, $this->get_parent_post_meta( $request ) );
 		} elseif ( $this->is_redundant_autosave( $post, $post_data, $meta ) ) {
 			/*
 			 * Nothing changed from the latest shared state, so storing a
@@ -171,31 +133,26 @@ class Gutenberg_REST_Autosaves_Controller extends WP_REST_Autosaves_Controller {
 	}
 
 	/**
-	 * Persists meta sent with an autosave to the parent post it updated.
+	 * Returns the meta an autosave promoting an auto-draft stores on it.
 	 *
-	 * An autosave that updates the parent post directly writes the same post
-	 * a regular save writes, but core drops the request's meta in that case.
-	 * This stores the meta exactly as a regular save does: every key exposed
-	 * in the REST API, with the same validation and permission checks. RTC
-	 * relies on this to store the CRDT document in the same request as the
-	 * content it describes.
+	 * Unlike an author's draft autosave, which stores only revisioned meta,
+	 * this stores every key exposed in the REST API, as a regular save does.
+	 * RTC relies on this to store the CRDT document in the same request as
+	 * the content it describes.
 	 *
 	 * @since 7.3.0
 	 *
-	 * @param WP_Post         $post    The parent post the autosave updated.
 	 * @param WP_REST_Request $request Full details about the request.
-	 * @return null|WP_Error Null on success, WP_Error if a meta value could not be stored.
+	 * @return array<string, mixed> Meta values to store on the parent post.
 	 */
-	private function update_parent_post_meta( $post, $request ) {
+	private function get_parent_post_meta( $request ) {
 		$schema = $this->gutenberg_parent_controller->get_item_schema();
 
-		if ( empty( $schema['properties']['meta'] ) || ! isset( $request['meta'] ) ) {
-			return null;
+		if ( empty( $schema['properties']['meta'] ) ) {
+			return array();
 		}
 
-		$meta_fields = new WP_REST_Post_Meta_Fields( $post->post_type );
-
-		return $meta_fields->update_value( $request['meta'], $post->ID );
+		return (array) $request->get_param( 'meta' );
 	}
 
 	/**

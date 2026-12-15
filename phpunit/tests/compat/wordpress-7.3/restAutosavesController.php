@@ -132,7 +132,8 @@ class Tests_REST_Autosaves_Controller_7_3 extends WP_UnitTestCase {
 	 */
 	public function data_controllers(): array {
 		return array(
-			'7.3 controller' => array( Gutenberg_REST_Autosaves_Controller_7_3::class ),
+			'7.3 controller'         => array( Gutenberg_REST_Autosaves_Controller_7_3::class ),
+			'collaboration disabled' => array( Gutenberg_REST_Autosaves_Controller::class ),
 		);
 	}
 
@@ -265,4 +266,12 @@ class Tests_REST_Autosaves_Controller_7_3 extends WP_UnitTestCase {
 		$this->assertSame( Gutenberg_REST_Autosaves_Controller::class, $args['autosave_rest_controller_class'] );
 	}
 
+	/**
+	 * @coversNothing
+	 */
+	public function test_post_type_autosave_controller_extends_the_7_3_controller(): void {
+		$controller = get_post_type_object( 'post' )->get_autosave_rest_controller();
+
+		$this->assertInstanceOf( Gutenberg_REST_Autosaves_Controller_7_3::class, $controller );
+	}
 }
