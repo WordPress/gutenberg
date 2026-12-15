@@ -2,6 +2,7 @@ import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-
 import * as globalStyles from './components/global-styles';
 import { ExperimentalBlockEditorProvider } from './components/provider';
 import { lock, unlock } from './lock-unlock';
+import GlobalElementOverlay from './components/global-element-overlay';
 import { getRichTextValues } from './components/rich-text/get-rich-text-values';
 import ResizableBoxPopover from './components/resizable-box-popover';
 import { default as PrivateQuickInserter } from './components/inserter/quick-inserter';
@@ -92,6 +93,7 @@ export const privateApis = {};
 lock( privateApis, {
 	...globalStyles,
 	PrivateBlockInspectorEditOriginal,
+	GlobalElementOverlay,
 	ExperimentalBlockCanvas,
 	BlockCanvasCover,
 	ExperimentalBlockEditorProvider,

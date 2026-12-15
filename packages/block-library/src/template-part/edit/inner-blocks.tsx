@@ -7,6 +7,7 @@ import {
 	useSettings,
 	store as blockEditorStore,
 	useBlockEditingMode,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
@@ -14,6 +15,8 @@ import { parse } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import type { TemplatePartAttributes } from '../types';
 import { unlock } from '../../lock-unlock';
+
+const { GlobalElementOverlay } = unlock( blockEditorPrivateApis );
 
 type EditorLayout = NonNullable<
 	Parameters< typeof useInnerBlocksProps >[ 1 ]
@@ -29,6 +32,8 @@ interface InnerBlocksProps {
 	layout?: LayoutConfig;
 	tagName: ElementType;
 	blockProps: Record< string, unknown >;
+	/** What the button that opens the part says, such as "Edit header". */
+	editLabel?: string;
 }
 
 function useRenderAppender( hasInnerBlocks?: boolean ) {
@@ -124,6 +129,7 @@ function EditableTemplatePartInnerBlocks( {
 	layout,
 	tagName: TagName,
 	blockProps,
+	editLabel,
 }: InnerBlocksProps ) {
 	const { editContentOnlySection } = unlock(
 		useDispatch( blockEditorStore )
@@ -181,7 +187,22 @@ function EditableTemplatePartInnerBlocks( {
 		};
 	}
 
-	return <TagName { ...innerBlocksProps } { ...customProps } />;
+	/*
+	 * The overlay sits inside the part, after its blocks, so it covers the
+	 * part and comes next in the tab order once the part is focused. It
+	 * decides for itself when it shows.
+	 */
+	return (
+		<TagName { ...innerBlocksProps } { ...customProps }>
+			{ innerBlocksProps.children }
+			{ editLabel && (
+				<GlobalElementOverlay
+					clientId={ clientId }
+					label={ editLabel }
+				/>
+			) }
+		</TagName>
+	);
 }
 
 export default function TemplatePartInnerBlocks( {
@@ -191,6 +212,7 @@ export default function TemplatePartInnerBlocks( {
 	layout,
 	tagName: TagName,
 	blockProps,
+	editLabel,
 }: InnerBlocksProps ) {
 	const { canViewTemplatePart, canEditTemplatePart } = useSelect(
 		( select ) => {
@@ -226,6 +248,7 @@ export default function TemplatePartInnerBlocks( {
 			layout={ layout }
 			tagName={ TagName }
 			blockProps={ blockProps }
+			editLabel={ editLabel }
 		/>
 	);
 }

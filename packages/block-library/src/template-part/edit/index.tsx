@@ -122,6 +122,23 @@ function TemplatesList( {
 	);
 }
 
+/**
+ * What the button that opens a part says, naming the part so the user knows
+ * which one they are about to change.
+ *
+ * @param area The part's area, from its own record where it has one.
+ * @return The button label.
+ */
+function getEditLabel( area?: string ) {
+	if ( area === 'header' ) {
+		return __( 'Edit header' );
+	}
+	if ( area === 'footer' ) {
+		return __( 'Edit footer' );
+	}
+	return __( 'Edit template part' );
+}
+
 export default function TemplatePartEdit( {
 	attributes,
 	setAttributes,
@@ -370,6 +387,7 @@ export default function TemplatePartEdit( {
 						postId={ templatePartId! }
 						hasInnerBlocks={ hasInnerBlocks }
 						layout={ layout }
+						editLabel={ getEditLabel( area ) }
 					/>
 				) }
 				{ ! isPlaceholder && ! isResolved && (

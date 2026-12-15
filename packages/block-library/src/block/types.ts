@@ -19,7 +19,6 @@ export interface ReusableBlockControlProps {
 	canOverrideBlocks?: boolean;
 	hasContent: boolean;
 	handleEditOriginal?: () => void;
-	isEditingSource?: boolean;
 	resetContent: () => void;
 }
 

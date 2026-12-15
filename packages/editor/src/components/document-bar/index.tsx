@@ -140,18 +140,23 @@ export default function DocumentBar( props: {
 	const isTemplate = TEMPLATE_POST_TYPES.includes( postType! );
 	const entityTitle = isTemplate ? templateTitle : documentTitle;
 
+	const isEditingGlobalInPlace = [
+		'template-part',
+		'synced-pattern',
+	].includes( unlockedPatternInfo?.type ?? '' );
+	const isGlobal =
+		isEditingGlobalInPlace ||
+		[ 'wp_template_part', 'wp_block' ].includes( postType ?? '' );
+
 	/*
-	 * A global element being edited in place, or one navigated to from the
-	 * document that shows it, offers the way back to that document. Editing
-	 * in place is closer to a mode than a level below the page, so this is a
-	 * plain Back rather than a trail that would suggest a hierarchy.
+	 * A global element navigated to from the document that shows it offers
+	 * the way back to that document, as a plain Back rather than a trail that
+	 * would suggest a hierarchy. One edited in place doesn't: Done, in the bar
+	 * above it, is its one way out.
 	 */
 	const hasBackButton =
-		!! unlockedPatternInfo || !! onNavigateToPreviousEntityRecord;
-	const isGlobal =
-		[ 'template-part', 'synced-pattern' ].includes(
-			unlockedPatternInfo?.type ?? ''
-		) || [ 'wp_template_part', 'wp_block' ].includes( postType ?? '' );
+		! isEditingGlobalInPlace &&
+		( !! unlockedPatternInfo || !! onNavigateToPreviousEntityRecord );
 
 	const title =
 		unlockedPatternInfo?.patternTitle ||

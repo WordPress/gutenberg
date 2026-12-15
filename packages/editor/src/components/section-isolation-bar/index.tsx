@@ -1,11 +1,10 @@
 import { __ } from '@wordpress/i18n';
-import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
+import { useDispatch } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import clsx from 'clsx';
 import { Button as WCButton } from '@wordpress/components';
 import { Text } from '@wordpress/ui';
 import { store as blockEditorStore } from '@wordpress/block-editor';
-import { store as coreStore } from '@wordpress/core-data';
 import { Icon, symbol, symbolFilled } from '@wordpress/icons';
 import { unlock } from '../../lock-unlock';
 import useEditedSectionDetails from '../document-bar/useEditedSectionDetails';
@@ -41,11 +40,30 @@ function getScopeMessage( section: EditedSection ) {
 }
 
 /**
+ * Whether focus has nowhere to be, or is still where the user opened the
+ * element from, in the canvas.
+ *
+ * @param doc The editor's document.
+ * @return Whether Done may take focus.
+ */
+function mayTakeFocus( doc: Document ) {
+	const active = doc.activeElement;
+	return (
+		! active ||
+		active === doc.body ||
+		active.tagName === 'IFRAME' ||
+		!! active.closest( '.editor-visual-editor' )
+	);
+}
+
+/**
  * The bar above an element that is being edited in place, away from the page
- * around it. It names the element, says how far its changes reach, and closes
- * the edit: Done returns to the page with the changes kept, to be saved with
- * the page's own through the editor's Save, and Cancel puts the element back
- * as it was when editing began.
+ * around it. It names the element, says how far its changes reach, and has
+ * the one way back to the page: Done, which keeps the changes, to be saved
+ * with the page's own through the editor's Save.
+ *
+ * The element is opened from a button laid over it, and focus moves from that
+ * button to Done, so it always has somewhere to be. Done takes it back.
  *
  * @param props           Component props.
  * @param props.isLeaving Whether the element has just been left, and the bar
@@ -56,93 +74,34 @@ export default function SectionIsolationBar( {
 }: {
 	isLeaving?: boolean;
 } ) {
-	const registry = useRegistry();
 	// The hook is untyped JavaScript, documented as returning an object.
 	const section = useEditedSectionDetails() as EditedSection | null;
-	const postType = section?.postType;
-	const postId = section?.postId;
 
-	const { isDirty, isSaving } = useSelect(
-		( select ) => {
-			if ( ! postId ) {
-				return { isDirty: false, isSaving: false };
-			}
-			const { hasEditsForEntityRecord, isSavingEntityRecord } =
-				select( coreStore );
-			return {
-				isDirty: hasEditsForEntityRecord(
-					'postType',
-					postType!,
-					postId
-				),
-				isSaving: isSavingEntityRecord( 'postType', postType!, postId ),
-			};
-		},
-		[ postType, postId ]
-	);
+	const blockEditorDispatch = useDispatch( blockEditorStore );
 
-	const { stopEditingContentOnlySection } = unlock(
-		useDispatch( blockEditorStore )
-	);
-	const { clearEntityRecordEdits, editEntityRecord } =
-		useDispatch( coreStore );
-
-	/*
-	 * The element's unsaved edits as they stood when editing began, which is
-	 * what Cancel restores. Taken once per element: the bar mounts with the
-	 * isolation, but the entity may only resolve a moment later.
-	 */
-	const snapshotRef = useRef<
-		| { postId: string | number; edits?: Record< string, unknown > }
-		| undefined
-	>( undefined );
+	const doneRef = useRef< HTMLButtonElement >( null );
 	useEffect( () => {
-		if ( ! postId ) {
-			return;
+		const done = doneRef.current;
+		if ( done && mayTakeFocus( done.ownerDocument ) ) {
+			done.focus();
 		}
-		snapshotRef.current = {
-			postId,
-			edits: registry
-				.select( coreStore )
-				.getEntityRecordEdits( 'postType', postType!, postId ),
-		};
-	}, [ registry, postType, postId ] );
+	}, [] );
 
 	/*
 	 * Leaving, the store no longer has an element being edited, but the bar
 	 * still has to show what it showed while it fades out, rather than
-	 * blanking or switching its buttons on the way.
+	 * blanking on the way.
 	 */
-	const [ lastShown, setLastShown ] = useState<
-		{ section: EditedSection; isDirty: boolean } | undefined
-	>( undefined );
-	if (
-		section &&
-		! isLeaving &&
-		( lastShown?.section !== section || lastShown?.isDirty !== isDirty )
-	) {
-		setLastShown( { section, isDirty } );
+	const [ lastShown, setLastShown ] = useState< EditedSection | undefined >(
+		undefined
+	);
+	if ( section && ! isLeaving && lastShown !== section ) {
+		setLastShown( section );
 	}
-	const shown = isLeaving || ! section ? lastShown : { section, isDirty };
+	const shown = isLeaving || ! section ? lastShown : section;
 
-	const message = shown ? getScopeMessage( shown.section ) : undefined;
-	const title = shown?.section.patternTitle ?? '';
-
-	function cancel() {
-		const snapshot = snapshotRef.current;
-		if ( postType && postId && snapshot?.postId === postId ) {
-			clearEntityRecordEdits( 'postType', postType, postId );
-			if ( snapshot.edits ) {
-				editEntityRecord(
-					'postType',
-					postType,
-					postId,
-					snapshot.edits
-				);
-			}
-		}
-		stopEditingContentOnlySection();
-	}
+	const message = shown ? getScopeMessage( shown ) : undefined;
+	const title = shown?.patternTitle ?? '';
 
 	if ( ! shown ) {
 		return null;
@@ -161,7 +120,7 @@ export default function SectionIsolationBar( {
 					<Icon
 						className="editor-section-isolation-bar__icon"
 						icon={
-							shown.section.type === 'template-part'
+							shown.type === 'template-part'
 								? symbolFilled
 								: symbol
 						}
@@ -183,21 +142,15 @@ export default function SectionIsolationBar( {
 				) }
 			</div>
 			<div className="editor-section-isolation-bar__actions">
-				{ shown.isDirty && (
-					<WCButton
-						size="compact"
-						variant="tertiary"
-						onClick={ cancel }
-						disabled={ isSaving }
-						accessibleWhenDisabled
-					>
-						{ __( 'Cancel' ) }
-					</WCButton>
-				) }
 				<WCButton
+					ref={ doneRef }
 					size="compact"
-					variant={ shown.isDirty ? 'primary' : 'secondary' }
-					onClick={ () => stopEditingContentOnlySection() }
+					variant="secondary"
+					onClick={ () =>
+						unlock(
+							blockEditorDispatch
+						).stopEditingContentOnlySection()
+					}
 				>
 					{ __( 'Done' ) }
 				</WCButton>

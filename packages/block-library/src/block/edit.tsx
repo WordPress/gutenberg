@@ -35,7 +35,9 @@ import type {
 	ReusableBlockEditProps,
 } from './types';
 
-const { useLayoutClasses } = unlock( blockEditorPrivateApis );
+const { useLayoutClasses, GlobalElementOverlay } = unlock(
+	blockEditorPrivateApis
+);
 const { isOverridableBlock } = unlock( patternsPrivateApis );
 
 const fullAlignments = [ 'full', 'wide', 'left', 'right' ];
@@ -112,7 +114,6 @@ function ReusableBlockControl( {
 	canOverrideBlocks,
 	hasContent,
 	handleEditOriginal,
-	isEditingSource,
 	resetContent,
 }: ReusableBlockControlProps ) {
 	const canUserEdit = useSelect(
@@ -131,9 +132,7 @@ function ReusableBlockControl( {
 				<BlockControls group="other">
 					<ToolbarGroup>
 						<ToolbarButton onClick={ handleEditOriginal }>
-							{ isEditingSource
-								? __( 'Exit pattern' )
-								: __( 'Edit original' ) }
+							{ __( 'Edit original' ) }
 						</ToolbarButton>
 					</ToolbarGroup>
 				</BlockControls>
@@ -231,7 +230,7 @@ function ReusableBlockEdit( {
 
 	const { __unstableMarkLastChangeAsPersistent } =
 		useDispatch( blockEditorStore );
-	const { editContentOnlySection, stopEditingContentOnlySection } = unlock(
+	const { editContentOnlySection } = unlock(
 		useDispatch( blockEditorStore )
 	);
 	const { editEntityRecord } = useDispatch( coreStore );
@@ -393,14 +392,6 @@ function ReusableBlockEdit( {
 	} );
 
 	const handleEditOriginal = () => {
-		if ( isEditingSource ) {
-			stopEditingContentOnlySection();
-			return;
-		}
-		if ( canIsolateInPlace ) {
-			editContentOnlySection( clientId );
-			return;
-		}
 		onNavigateToEntityRecord!( {
 			postId: ref!,
 			postType: 'wp_block',
@@ -438,11 +429,11 @@ function ReusableBlockEdit( {
 			{ ! isResolving && ! isMissing && (
 				<>
 					{ /*
-					 * Where the pattern is edited in place, the toolbar's
-					 * Edit original does that, and a second way in from the
-					 * inspector that opens another editor would compete with
-					 * it. While it is being edited, the same toolbar button is
-					 * the way out, as well as the bar above it.
+					 * Where the pattern is edited in place, the button over
+					 * it is the one way in and Done, in the bar above it, the
+					 * one way out. The inspector's and the toolbar's buttons,
+					 * which open it in an editor of its own, are left for
+					 * where it can't be.
 					 */ }
 					{ ! canIsolateInPlace && (
 						<EditOriginalInspectorButton
@@ -456,18 +447,25 @@ function ReusableBlockEdit( {
 						canOverrideBlocks={ canOverrideBlocks }
 						hasContent={ !! content }
 						handleEditOriginal={
-							canIsolateInPlace || onNavigateToEntityRecord
+							! canIsolateInPlace && onNavigateToEntityRecord
 								? handleEditOriginal
 								: undefined
 						}
-						isEditingSource={ isEditingSource }
 						resetContent={ resetContent }
 					/>
 				</>
 			) }
 
 			{ children === null ? (
-				<div { ...innerBlocksProps } />
+				<div { ...innerBlocksProps }>
+					{ innerBlocksProps.children }
+					{ canIsolateInPlace && (
+						<GlobalElementOverlay
+							clientId={ clientId }
+							label={ __( 'Edit pattern' ) }
+						/>
+					) }
+				</div>
 			) : (
 				<div { ...blockProps }>{ children }</div>
 			) }
