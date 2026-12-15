@@ -94,6 +94,7 @@ const expansion = (
  * @param props.appenderLabel           The name of the top-level appender, in place of the one the Inserter would give it.
  * @param props.focusOnMount            Flag to move focus into the list when it mounts. Defaults to `false`.
  * @param props.blockSettingsMenu       Optional more menu substitution. Defaults to the standard `BlockSettingsDropdown` component.
+ * @param props.blockActions            Optional component for extra actions shown in each row, before its settings menu.
  * @param props.rootClientId            The client id of the root block from which we determine the blocks to show in the list.
  * @param props.description             Optional accessible description for the tree grid component.
  * @param props.onSelect                Optional callback to be invoked when a block is selected. Receives the block object that was selected.
@@ -115,6 +116,7 @@ function ListViewComponent(
 		appenderLabel,
 		focusOnMount = false,
 		blockSettingsMenu: BlockSettingsMenu = BlockSettingsDropdown,
+		blockActions: BlockActions,
 		rootClientId,
 		description,
 		onSelect,
@@ -351,6 +353,7 @@ function ListViewComponent(
 		() => ( {
 			AdditionalBlockContent,
 			BlockSettingsMenu,
+			BlockActions,
 			listViewInstanceId: instanceId,
 			rootClientId,
 			setInsertedBlockClientId,
@@ -362,6 +365,7 @@ function ListViewComponent(
 		[
 			AdditionalBlockContent,
 			BlockSettingsMenu,
+			BlockActions,
 			instanceId,
 			rootClientId,
 			setInsertedBlockClientId,
