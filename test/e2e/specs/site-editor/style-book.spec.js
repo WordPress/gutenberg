@@ -45,9 +45,7 @@ test.describe( 'Style Book', () => {
 		await expect( page.locator( 'role=tab[name="Theme"i]' ) ).toBeVisible();
 
 		// Buttons to select block examples are rendered within the Style Book iframe.
-		const styleBookIframe = page.frameLocator(
-			'[name="style-book-canvas"]'
-		);
+		const styleBookIframe = page.getByTitle( 'Style Book' ).contentFrame();
 
 		// In the Overview tab, expect a button for the main typography section.
 		await expect(
@@ -74,7 +72,8 @@ test.describe( 'Style Book', () => {
 		page,
 	} ) => {
 		await page
-			.frameLocator( '[name="style-book-canvas"]' )
+			.getByTitle( 'Style Book' )
+			.contentFrame()
 			.getByRole( 'button', {
 				name: 'Open Image styles in Styles panel',
 			} )
@@ -98,7 +97,8 @@ test.describe( 'Style Book', () => {
 			.click();
 
 		await page
-			.frameLocator( '[name="style-book-canvas"]' )
+			.getByTitle( 'Style Book' )
+			.contentFrame()
 			.getByRole( 'button', {
 				name: 'Open Pullquote styles in Styles panel',
 			} )
@@ -181,9 +181,7 @@ test.describe( 'Style Book', () => {
 	} );
 
 	test( 'should reflect unsaved global styles edits', async ( { page } ) => {
-		const styleBookIframe = page.frameLocator(
-			'[name="style-book-canvas"]'
-		);
+		const styleBookIframe = page.getByTitle( 'Style Book' ).contentFrame();
 		await expect(
 			styleBookIframe.getByRole( 'grid', { name: 'Examples of blocks' } )
 		).toBeVisible();
@@ -239,7 +237,8 @@ test.describe( 'Style Book for classic themes', () => {
 
 		// Block examples should be visible.
 		const blockExamples = page
-			.frameLocator( '[name="style-book-canvas"]' )
+			.getByTitle( 'Style Book' )
+			.contentFrame()
 			.getByRole( 'grid', {
 				name: 'Examples of blocks',
 			} );
