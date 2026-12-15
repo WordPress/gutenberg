@@ -203,35 +203,6 @@ test.describe( 'Buttons', () => {
 		await expect( urlInput ).toBeHidden();
 	} );
 
-	// Pressing the toolbar button blurs the link editor, which closes it
-	// before the click is handled. Covers both quick and held clicks.
-	for ( const delay of [ 0, 200 ] ) {
-		const kind = delay ? 'held' : 'quick';
-
-		test( `closes the link editor with a ${ kind } click on the toolbar Link button`, async ( {
-			editor,
-			page,
-			pageUtils,
-		} ) => {
-			await editor.insertBlock( { name: 'core/buttons' } );
-			const urlInput = page.getByRole( 'combobox', {
-				name: 'Search or type URL',
-			} );
-			await expect(
-				editor.canvas.getByRole( 'textbox', { name: 'Button text' } )
-			).toBeFocused();
-			await pageUtils.pressKeys( 'primary+k' );
-			await expect( urlInput ).toBeFocused();
-
-			await editor.showBlockToolbar();
-			await page
-				.getByRole( 'toolbar', { name: 'Block tools' } )
-				.getByRole( 'button', { name: 'Link', exact: true } )
-				.click( { delay } );
-			await expect( urlInput ).toBeHidden();
-		} );
-	}
-
 	test( 'moves focus from the link editor back to the button when escape is pressed after the URL has been submitted', async ( {
 		editor,
 		page,

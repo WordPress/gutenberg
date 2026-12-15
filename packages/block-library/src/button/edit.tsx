@@ -308,9 +308,6 @@ function ButtonEdit( props: BlockEditProps< ButtonAttributes > ) {
 		blockEditingMode === 'contentOnly' || isInsideNavigation;
 
 	const [ isEditingURL, setIsEditingURL ] = useState( false );
-	// Pressing the toolbar button blurs the link popover, which closes it before
-	// the click lands, so the click goes by the state at the time of the press.
-	const wasEditingURLOnPressRef = useRef( false );
 	const isURLSet = !! url;
 	const opensInNewTab = linkTarget === NEW_TAB_TARGET;
 	const nofollow = !! rel?.includes( NOFOLLOW_REL );
@@ -543,17 +540,7 @@ function ButtonEdit( props: BlockEditProps< ButtonAttributes > ) {
 							icon={ link }
 							title={ __( 'Link' ) }
 							shortcut={ displayShortcut.primary( 'k' ) }
-							onMouseDown={ () => {
-								wasEditingURLOnPressRef.current = isEditingURL;
-							} }
-							onClick={ ( event: React.MouseEvent ) =>
-								// Keyboard activation has no press, and a `detail` of 0.
-								setIsEditingURL(
-									event.detail === 0
-										? ! isEditingURL
-										: ! wasEditingURLOnPressRef.current
-								)
-							}
+							onClick={ () => setIsEditingURL( ! isEditingURL ) }
 							isActive={ isURLSet }
 						/>
 					) }
