@@ -27,6 +27,70 @@ async function getSettingsPanel( page ) {
 	return editorSettings.getByRole( 'tabpanel', { name: 'Settings' } );
 }
 
+/**
+ * Publishes a post with a Navigation block, followed by a paragraph, and
+ * visits it. The menu has an "About" submenu and a "Blog" link after it.
+ *
+ * @param {Object} page         Playwright page.
+ * @param {Object} requestUtils Request utils.
+ * @param {Object} attributes   Navigation block attributes.
+ */
+async function visitMenu( page, requestUtils, attributes ) {
+	const menu = await requestUtils.createNavigationMenu( {
+		title: 'Test Menu with Inline Submenus',
+		content:
+			'<!-- wp:navigation-submenu {"label":"About","url":"#about"} -->' +
+			'<!-- wp:navigation-link {"label":"Our wonderful team","url":"#team"} /-->' +
+			'<!-- wp:navigation-link {"label":"Jobs","url":"#jobs"} /-->' +
+			'<!-- /wp:navigation-submenu -->' +
+			'<!-- wp:navigation-link {"label":"Blog","url":"#blog"} /-->',
+	} );
+	const post = await requestUtils.createPost( {
+		status: 'publish',
+		content:
+			`<!-- wp:navigation ${ JSON.stringify( {
+				ref: menu.id,
+				overlayMenu: 'never',
+				...attributes,
+			} ) } /-->` +
+			'<!-- wp:paragraph --><p>After the menu</p><!-- /wp:paragraph -->',
+	} );
+	await page.goto( `/?p=${ post.id }` );
+}
+
+/**
+ * Checks that the open submenu sits in a column under its parent's label,
+ * with the other labels lined up with the parent's and the content after the
+ * menu below the column. Compares the labels' text, since the boxes of the
+ * links and buttons around them can have different padding.
+ *
+ * @param {Object} page Playwright page.
+ */
+async function expectColumnUnderParent( page ) {
+	const navigation = page.getByRole( 'navigation' );
+	const getBox = ( text ) =>
+		navigation.getByText( text, { exact: true } ).boundingBox();
+
+	await expect(
+		navigation.getByRole( 'link', { name: 'Our wonderful team' } )
+	).toBeVisible();
+
+	const parentBox = await getBox( 'About' );
+	const teamBox = await getBox( 'Our wonderful team' );
+	const blogBox = await getBox( 'Blog' );
+	const paragraphBox = await page.getByText( 'After the menu' ).boundingBox();
+
+	expect( teamBox.x ).toBeCloseTo( parentBox.x, 0 );
+	expect( teamBox.y ).toBeGreaterThanOrEqual(
+		parentBox.y + parentBox.height
+	);
+	expect( paragraphBox.y ).toBeGreaterThanOrEqual(
+		teamBox.y + teamBox.height
+	);
+	expect( blogBox.y ).toBeCloseTo( parentBox.y, 0 );
+	expect( blogBox.x ).toBeGreaterThanOrEqual( teamBox.x + teamBox.width );
+}
+
 test.describe( 'Navigation block - Submenu Visibility', () => {
 	test.beforeEach( async ( { admin, editor, requestUtils } ) => {
 		await admin.createNewPost();
@@ -213,7 +277,6 @@ test.describe( 'Navigation block - Submenu Visibility', () => {
 		} );
 
 		await test.step( 'Set submenu visibility to always', async () => {
-			// Switch to vertical orientation first (required for Always option)
 			await setNavigationOrientationToVertical( page );
 
 			// Select Always from Submenu Visibility
@@ -263,6 +326,9 @@ test.describe( 'Navigation block - Submenu Visibility', () => {
 test.describe( 'Navigation block - Submenu Display', () => {
 	test.afterAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllMenus();
+		// The posts these tests view would show up in later tests' link
+		// search results.
+		await requestUtils.deleteAllPosts();
 	} );
 
 	test( 'When Inline is selected, click submenus unfold inline on the page', async ( {
@@ -288,7 +354,7 @@ test.describe( 'Navigation block - Submenu Display', () => {
 			attributes: { ref: menu.id },
 		} );
 
-		await test.step( 'Submenu Display is only shown for vertical menus that open on click', async () => {
+		await test.step( 'Submenu Display is only shown for menus that open on click', async () => {
 			await editor.openDocumentSettingsSidebar();
 			await setNavigationOrientationToVertical( page );
 
@@ -384,29 +450,15 @@ test.describe( 'Navigation block - Submenu Display', () => {
 			page,
 			requestUtils,
 		} ) => {
-			const menu = await requestUtils.createNavigationMenu( {
-				title: 'Test Menu with Justified Inline Submenus',
-				content:
-					'<!-- wp:navigation-submenu {"label":"About"} -->' +
-					'<!-- wp:navigation-link {"label":"Our wonderful team","url":"#"} /-->' +
-					'<!-- /wp:navigation-submenu -->' +
-					'<!-- wp:navigation-link {"label":"Blog","url":"#"} /-->',
+			await visitMenu( page, requestUtils, {
+				submenuVisibility: 'click',
+				submenuDisplay: 'inline',
+				layout: {
+					type: 'flex',
+					orientation: 'vertical',
+					justifyContent,
+				},
 			} );
-			const post = await requestUtils.createPost( {
-				status: 'publish',
-				content: `<!-- wp:navigation ${ JSON.stringify( {
-					ref: menu.id,
-					overlayMenu: 'never',
-					submenuVisibility: 'click',
-					submenuDisplay: 'inline',
-					layout: {
-						type: 'flex',
-						orientation: 'vertical',
-						justifyContent,
-					},
-				} ) } /-->`,
-			} );
-			await page.goto( `/?p=${ post.id }` );
 
 			const navigation = page.getByRole( 'navigation' );
 			const aboutToggle = navigation.getByRole( 'button', {
@@ -432,6 +484,16 @@ test.describe( 'Navigation block - Submenu Display', () => {
 				closedAnchor,
 				0
 			);
+
+			// Wrapped submenu labels follow the menu's justification too.
+			expect(
+				await submenuLink.evaluate(
+					( link ) =>
+						link.ownerDocument.defaultView.getComputedStyle(
+							link.closest( 'ul' )
+						).textAlign
+				)
+			).toBe( justifyContent === 'right' ? 'end' : 'center' );
 		} );
 	} );
 
@@ -485,6 +547,128 @@ test.describe( 'Navigation block - Submenu Display', () => {
 		await expect( teamLink ).toBeHidden();
 		await aboutToggle.click();
 		await expect( teamLink ).toBeVisible();
+	} );
+
+	test( 'Horizontal menus offer the Always and Inline settings', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		await admin.createNewPost();
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Test Menu for Horizontal Submenu Settings',
+			content:
+				'<!-- wp:navigation-submenu {"label":"About"} -->' +
+				'<!-- wp:navigation-link {"label":"Team","url":"#"} /-->' +
+				'<!-- /wp:navigation-submenu -->',
+		} );
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: { ref: menu.id },
+		} );
+		await editor.openDocumentSettingsSidebar();
+
+		const settingsPanel = await getSettingsPanel( page );
+		const submenuVisibilityGroup = settingsPanel.getByRole( 'radiogroup', {
+			name: 'Submenu Visibility',
+		} );
+
+		await submenuVisibilityGroup
+			.getByRole( 'radio', { name: 'Click' } )
+			.click();
+		await settingsPanel
+			.getByRole( 'radiogroup', { name: 'Submenu Display' } )
+			.getByRole( 'radio', { name: 'Inline' } )
+			.click();
+		await expect
+			.poll( async () => ( await editor.getBlocks() )[ 0 ].attributes )
+			.toMatchObject( {
+				submenuVisibility: 'click',
+				submenuDisplay: 'inline',
+			} );
+
+		// Always used to be reset to Hover in a horizontal menu.
+		await submenuVisibilityGroup
+			.getByRole( 'radio', { name: 'Always' } )
+			.click();
+		await expect
+			.poll( async () => ( await editor.getBlocks() )[ 0 ].attributes )
+			.toMatchObject( { submenuVisibility: 'always' } );
+	} );
+
+	test( 'In a horizontal menu, an inline submenu unfolds as a column under its parent', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		await visitMenu( page, requestUtils, {
+			submenuVisibility: 'click',
+			submenuDisplay: 'inline',
+		} );
+
+		const paragraph = page.getByText( 'After the menu' );
+		const closedParagraphTop = ( await paragraph.boundingBox() ).y;
+		const navigation = page.getByRole( 'navigation' );
+
+		await expect(
+			navigation.getByRole( 'link', { name: 'Our wonderful team' } )
+		).toBeHidden();
+		await navigation.getByRole( 'button', { name: 'About' } ).click();
+
+		await expectColumnUnderParent( page );
+		expect( ( await paragraph.boundingBox() ).y ).toBeGreaterThan(
+			closedParagraphTop
+		);
+	} );
+
+	test( 'In a horizontal menu set to Always, every submenu shows as a column under its parent', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		await visitMenu( page, requestUtils, {
+			submenuVisibility: 'always',
+			showSubmenuIcon: false,
+		} );
+
+		await expect(
+			page
+				.getByRole( 'navigation' )
+				.getByRole( 'link', { name: 'About' } )
+		).toBeVisible();
+		await expectColumnUnderParent( page );
+	} );
+
+	[ 'center', 'right' ].forEach( ( justifyContent ) => {
+		test( `In a horizontal menu set to Always and justified ${ justifyContent }, a column's items line up under their parent`, async ( {
+			page,
+			requestUtils,
+		} ) => {
+			await visitMenu( page, requestUtils, {
+				submenuVisibility: 'always',
+				showSubmenuIcon: false,
+				layout: { type: 'flex', justifyContent },
+			} );
+
+			const navigation = page.getByRole( 'navigation' );
+			const getX = async ( text ) =>
+				(
+					await navigation
+						.getByText( text, { exact: true } )
+						.boundingBox()
+				).x;
+
+			// "Jobs" is narrower than the column, so it shows whether the
+			// column's items follow the menu's justification.
+			await expect(
+				navigation.getByRole( 'link', { name: 'Jobs' } )
+			).toBeVisible();
+			const aboutX = await getX( 'About' );
+			expect( await getX( 'Our wonderful team' ) ).toBeCloseTo(
+				aboutX,
+				0
+			);
+			expect( await getX( 'Jobs' ) ).toBeCloseTo( aboutX, 0 );
+		} );
 	} );
 
 	test( 'Reset all restores the Dropdown display', async ( {

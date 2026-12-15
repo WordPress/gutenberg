@@ -60,6 +60,7 @@
 	&.is-selected,
 	&.has-child-selected {
 		.has-child > .wp-block-navigation__submenu-container {
+			position: static;
 			visibility: visible;
 			opacity: 1;
 			width: auto;

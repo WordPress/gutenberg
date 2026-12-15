@@ -387,25 +387,6 @@ function Navigation( {
 		__unstableMarkNextChangeAsNotPersistent,
 	} = useDispatch( blockEditorStore );
 
-	// Reset submenuVisibility to default if orientation changes to horizontal
-	// while "always" is selected, but only when the Navigation block or one
-	// of its inner blocks is being edited. Rendering related template parts
-	// should not mark them dirty.
-	useEffect( () => {
-		if ( orientation === 'horizontal' && submenuVisibility === 'always' ) {
-			__unstableMarkNextChangeAsNotPersistent();
-			setAttributes( {
-				submenuVisibility: 'hover',
-				showSubmenuIcon: true,
-			} );
-		}
-	}, [
-		orientation,
-		submenuVisibility,
-		setAttributes,
-		__unstableMarkNextChangeAsNotPersistent,
-	] );
-
 	// Use a ref to store whether we've confirmed a page-list has submenus.
 	// Once confirmed, we don't need to keep checking the page-list blocks.
 	const hasPageListWithSubmenuRef = useRef( false );
@@ -671,7 +652,6 @@ function Navigation( {
 				'items-justified-center': justifyContent === 'center',
 				'is-vertical': orientation === 'vertical',
 				'has-inline-submenus':
-					orientation === 'vertical' &&
 					submenuVisibility === 'click' &&
 					submenuDisplay === 'inline',
 				'no-wrap': flexWrap === 'nowrap',
@@ -908,53 +888,48 @@ function Navigation( {
 											value="click"
 											label={ __( 'Click' ) }
 										/>
-										{ orientation === 'vertical' && (
-											<ToggleGroupControlOption
-												value="always"
-												label={ __( 'Always' ) }
-											/>
-										) }
+										<ToggleGroupControlOption
+											value="always"
+											label={ __( 'Always' ) }
+										/>
 									</ToggleGroupControl>
 								</ToolsPanelItem>
 
-								{ orientation === 'vertical' &&
-									submenuVisibility === 'click' && (
-										<ToolsPanelItem
-											hasValue={ () =>
-												submenuDisplay !== 'dropdown'
-											}
+								{ submenuVisibility === 'click' && (
+									<ToolsPanelItem
+										hasValue={ () =>
+											submenuDisplay !== 'dropdown'
+										}
+										label={ __( 'Submenu Display' ) }
+										onDeselect={ () =>
+											setAttributes( {
+												submenuDisplay: 'dropdown',
+											} )
+										}
+										isShownByDefault
+									>
+										<ToggleGroupControl
 											label={ __( 'Submenu Display' ) }
-											onDeselect={ () =>
+											value={ submenuDisplay }
+											onChange={ ( value ) =>
 												setAttributes( {
-													submenuDisplay: 'dropdown',
+													submenuDisplay:
+														value as string,
 												} )
 											}
-											isShownByDefault
+											isBlock
 										>
-											<ToggleGroupControl
-												label={ __(
-													'Submenu Display'
-												) }
-												value={ submenuDisplay }
-												onChange={ ( value ) =>
-													setAttributes( {
-														submenuDisplay:
-															value as string,
-													} )
-												}
-												isBlock
-											>
-												<ToggleGroupControlOption
-													value="dropdown"
-													label={ __( 'Dropdown' ) }
-												/>
-												<ToggleGroupControlOption
-													value="inline"
-													label={ __( 'Inline' ) }
-												/>
-											</ToggleGroupControl>
-										</ToolsPanelItem>
-									) }
+											<ToggleGroupControlOption
+												value="dropdown"
+												label={ __( 'Dropdown' ) }
+											/>
+											<ToggleGroupControlOption
+												value="inline"
+												label={ __( 'Inline' ) }
+											/>
+										</ToggleGroupControl>
+									</ToolsPanelItem>
+								) }
 
 								<ToolsPanelItem
 									hasValue={ () => ! showSubmenuIcon }
