@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Style Book and post revisions preview: Give each canvas iframe a title that names it, "Style Book" and "Revision preview", so screen readers no longer announce both as "Editor canvas" ([#PR_NUMBER](https://github.com/WordPress/gutenberg/pull/PR_NUMBER)).
+-   Style Book and post revisions preview: Give each canvas iframe a title that names it, "Style Book" and "Revision preview", so screen readers no longer announce both as "Editor canvas" ([#88614](https://github.com/WordPress/gutenberg/pull/88614)).
 -   Post summary Actions menu: Add `aria-haspopup="dialog"` to the actions that open a modal, such as Trash ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
 -   Save failures: The notice's details explain an invalid JSON response from its HTTP status, instead of showing only the error code or no details at all ([#85050](https://github.com/WordPress/gutenberg/pull/85050)).
 
