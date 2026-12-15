@@ -192,6 +192,51 @@ describe( 'ColorVariations variations', () => {
 		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
 	} );
 
+	it( 'labels each given variation with only its own description', () => {
+		// The site saved an earlier pick, description included.
+		const siteAfterAPick = {
+			...value,
+			title: 'Warm',
+			description: 'Soft and light',
+		};
+
+		renderInRegistry(
+			<ColorVariations
+				value={ siteAfterAPick }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+				variations={ [
+					{ ...warm, description: 'Soft and light' },
+					night,
+				] }
+			/>
+		);
+
+		expect( cardLabels() ).toEqual( [ 'Warm (Soft and light)', 'Night' ] );
+	} );
+
+	it( 'leaves the value and variations it is given unchanged', () => {
+		const siteWithColors = {
+			settings: { color: night.settings?.color },
+			styles: { ...value.styles, color: { background: '#141414' } },
+		};
+		const variations = [ warm, bold ];
+		const before = structuredClone( { siteWithColors, variations } );
+
+		renderInRegistry(
+			<ColorVariations
+				value={ siteWithColors }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+				variations={ variations }
+			/>
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Warm' } ) );
+
+		expect( { siteWithColors, variations } ).toEqual( before );
+	} );
+
 	it( 'marks the given variation whose colors the site already has', () => {
 		const siteWithNightColors = {
 			settings: { color: night.settings?.color },
@@ -244,6 +289,41 @@ describe( 'ColorVariations variations', () => {
 		renderInRegistry(
 			<ColorVariations
 				value={ value }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+			/>,
+			registry
+		);
+
+		expect( cardLabels() ).toEqual( [ 'Default', 'Warm' ] );
+	} );
+
+	it( 'shows nothing when the theme has no color variations', () => {
+		const { registry } = registryWithThemeVariations( [ bold ] );
+
+		renderInRegistry(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+				title="Palette"
+			/>,
+			registry
+		);
+
+		expect( screen.queryAllByRole( 'button' ) ).toEqual( [] );
+		expect( screen.queryByText( 'Palette' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'leaves out a theme variation that holds no styles', () => {
+		const { registry } = registryWithThemeVariations( [
+			warm,
+			{ title: 'Empty' },
+		] );
+
+		renderInRegistry(
+			<ColorVariations
+				value={ {} }
 				baseValue={ baseValue }
 				onChange={ vi.fn() }
 			/>,

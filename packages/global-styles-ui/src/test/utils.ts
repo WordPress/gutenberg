@@ -123,15 +123,16 @@ describe( 'filterVariationByProperties', () => {
 		expect( description ).toBe( 'Dark colors and a serif font.' );
 	} );
 
-	it( 'adds no description when the variation has none', () => {
+	it( 'sets the description to undefined when the variation has none', () => {
 		const { description, ...noDescription } = bold;
 
+		// Merging the result must not keep another variation's description.
 		expect(
 			filterVariationByProperties( noDescription, [ 'color' ] )
-		).not.toHaveProperty( 'description' );
+		).toHaveProperty( 'description', undefined );
 	} );
 
-	it( 'returns only the title when the variation holds none of the properties', () => {
+	it( 'returns only the title and description when the variation holds none of the properties', () => {
 		const typographyOnly: StyleVariation = {
 			title: 'Serif',
 			settings: {
@@ -142,7 +143,7 @@ describe( 'filterVariationByProperties', () => {
 
 		expect(
 			filterVariationByProperties( typographyOnly, [ 'color' ] )
-		).toEqual( { title: 'Serif' } );
+		).toStrictEqual( { title: 'Serif', description: undefined } );
 	} );
 
 	it( 'leaves the given variation unchanged', () => {

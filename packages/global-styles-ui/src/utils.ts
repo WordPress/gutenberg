@@ -203,7 +203,8 @@ export function isVariationWithProperties(
 
 /**
  * Returns a copy of the variation with only the specified properties, plus its
- * title and description.
+ * title and description. Both are always set, even when undefined, so merging
+ * the result into other styles never keeps their title or description.
  *
  * @param variation  The variation to filter.
  * @param properties The properties to keep.
@@ -217,7 +218,7 @@ export function filterVariationByProperties(
 
 	return {
 		title,
-		...( description && { description } ),
+		description,
 		...filterObjectByProperties( rest, properties ),
 	};
 }
