@@ -178,9 +178,7 @@ describe( 'Navigation view script', () => {
 			// Ancestor submenus stay open.
 			expect( stopPropagation ).toHaveBeenCalled();
 			expect( state.isSubmenuOpen ).toBe( false );
-			expect( document.activeElement ).toBe(
-				document.getElementById( 'toggle' )
-			);
+			expect( document.getElementById( 'toggle' ) ).toHaveFocus();
 		} );
 	} );
 } );
