@@ -1,9 +1,5 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
-// Whether the run targets the extensible site editor (v2), whose sidebar
-// items are links rather than buttons.
-const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
-
 test.use( {
 	styleBook: async ( { page }, use ) => {
 		await use( new StyleBook( { page } ) );
@@ -236,11 +232,13 @@ test.describe( 'Style Book in Styles', () => {
 		await requestUtils.activateTheme( 'twentytwentyone' );
 	} );
 
-	test( 'should open by default each time Styles is entered', async ( {
+	// The extensible site editor's menu items cannot carry query args yet, so
+	// its Styles item does not open the Style Book.
+	test( 'should open by default each time Styles is entered @site-editor-v1-only', async ( {
 		admin,
 		page,
 	} ) => {
-		const stylesItem = page.getByRole( isSiteEditorV2 ? 'link' : 'button', {
+		const stylesItem = page.getByRole( 'button', {
 			name: 'Styles',
 			exact: true,
 		} );
