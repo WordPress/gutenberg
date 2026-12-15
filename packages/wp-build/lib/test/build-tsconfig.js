@@ -32,7 +32,11 @@ describe( 'buildWithConcurrency()', () => {
 	it( "ignores the project's tsconfig.json custom conditions", async () => {
 		await writeFiles( projectDir, {
 			'tsconfig.json': JSON.stringify( {
-				compilerOptions: { customConditions: [ 'project:src' ] },
+				compilerOptions: {
+					// Rolldown applies a tsconfig only to the files it includes.
+					allowJs: true,
+					customConditions: [ 'project:src' ],
+				},
 			} ),
 			'index.js': "export { value } from 'dependency';",
 			'node_modules/dependency/package.json': JSON.stringify( {
