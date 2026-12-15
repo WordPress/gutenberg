@@ -3,7 +3,7 @@ import triggerFetch from '@wordpress/api-fetch';
 import type { Mock } from 'vitest';
 import { getEntitySyncManager } from '../entity-sync';
 import { isSyncEngineUnavailable } from '../sync';
-vi.mock( '../sync', () => ( {
+vi.mock( import( '../sync' ), () => ( {
 	isSyncEngineUnavailable: vi.fn( () => false ),
 } ) );
 import {
