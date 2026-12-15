@@ -174,6 +174,200 @@ describe( 'useMediaResults', () => {
 		expect( result.current.mediaList ).toEqual( [ { id: 2 } ] );
 	} );
 
+	describe( 'endless list', () => {
+		// A source of three pages of two items, which reports its totals.
+		const createPagedCategory = () => ( {
+			name: 'images',
+			fetch: vi.fn( async ( { page = 1 }: { page?: number } ) => ( {
+				mediaItems: [ { id: page * 10 + 1 }, { id: page * 10 + 2 } ],
+				totalItems: 6,
+				totalPages: 3,
+			} ) ),
+		} );
+		const renderPages = ( category: {
+			name: string;
+			fetch: ( ...args: never[] ) => Promise< unknown >;
+		} ) =>
+			renderHook(
+				( { page, search = '', refreshKey = 0 } ) =>
+					useStubMediaResults(
+						category,
+						{ per_page: 2, page, search },
+						refreshKey
+					),
+				{
+					initialProps: { page: 1 } as {
+						page: number;
+						search?: string;
+						refreshKey?: number;
+					},
+				}
+			);
+		const ids = ( list: { id?: unknown }[] ) =>
+			list.map( ( { id } ) => id );
+
+		it( 'adds the next page to the items already listed', async () => {
+			const category = createPagedCategory();
+			const { result, rerender } = renderPages( category );
+			await waitFor( () =>
+				expect( ids( result.current.mediaList ) ).toEqual( [ 11, 12 ] )
+			);
+
+			// Hold the next page open: the items stay while it loads.
+			// Set by the pending fetch below.
+			let resolveFetch!: ( value: unknown ) => void;
+			category.fetch.mockImplementationOnce(
+				() =>
+					new Promise( ( resolve ) => {
+						resolveFetch = resolve as ( value: unknown ) => void;
+					} )
+			);
+			rerender( { page: 2 } );
+			await waitFor( () =>
+				expect( result.current.isLoadingMore ).toBe( true )
+			);
+			expect( ids( result.current.mediaList ) ).toEqual( [ 11, 12 ] );
+			expect( category.fetch ).toHaveBeenLastCalledWith( {
+				per_page: 2,
+				page: 2,
+				search: '',
+			} );
+
+			await act( async () => {
+				resolveFetch( {
+					mediaItems: [ { id: 21 }, { id: 22 } ],
+					totalItems: 6,
+					totalPages: 3,
+				} );
+			} );
+			expect( ids( result.current.mediaList ) ).toEqual( [
+				11, 12, 21, 22,
+			] );
+			expect( result.current.isLoadingMore ).toBe( false );
+			expect( result.current.isLoading ).toBe( false );
+		} );
+
+		it( 'lists an item once when it shows on two pages', async () => {
+			const category = createPagedCategory();
+			const { result, rerender } = renderPages( category );
+			await waitFor( () =>
+				expect( ids( result.current.mediaList ) ).toEqual( [ 11, 12 ] )
+			);
+
+			// Something was added to the source meanwhile, which moved
+			// the last item of the first page to the second.
+			category.fetch.mockImplementationOnce( async () => ( {
+				mediaItems: [ { id: 12 }, { id: 21 } ],
+				totalItems: 7,
+				totalPages: 4,
+			} ) );
+			rerender( { page: 2 } );
+			await waitFor( () =>
+				expect( ids( result.current.mediaList ) ).toEqual( [
+					11, 12, 21,
+				] )
+			);
+		} );
+
+		it( 'ends the list with the pages it has when the next one fails', async () => {
+			const category = createPagedCategory();
+			const { result, rerender } = renderPages( category );
+			await waitFor( () =>
+				expect( ids( result.current.mediaList ) ).toEqual( [ 11, 12 ] )
+			);
+
+			category.fetch.mockImplementationOnce( async () => {
+				throw new TypeError( 'Failed to fetch' );
+			} );
+			rerender( { page: 2 } );
+			await waitFor( () =>
+				expect( result.current.totalPages ).toBe( 1 )
+			);
+			expect( result.current.isLoading ).toBe( false );
+			expect( result.current.isLoadingMore ).toBe( false );
+			expect( ids( result.current.mediaList ) ).toEqual( [ 11, 12 ] );
+
+			// The panel steps back to the page that is listed, which
+			// fetches nothing.
+			category.fetch.mockClear();
+			rerender( { page: 1 } );
+			await waitFor( () =>
+				expect( result.current.isLoading ).toBe( false )
+			);
+			expect( ids( result.current.mediaList ) ).toEqual( [ 11, 12 ] );
+			expect( category.fetch ).not.toHaveBeenCalled();
+		} );
+
+		it( 'starts a new list when the search changes', async () => {
+			const category = createPagedCategory();
+			const { result, rerender } = renderPages( category );
+			await waitFor( () =>
+				expect( ids( result.current.mediaList ) ).toEqual( [ 11, 12 ] )
+			);
+			rerender( { page: 2 } );
+			await waitFor( () =>
+				expect( result.current.mediaList ).toHaveLength( 4 )
+			);
+
+			rerender( { page: 1, search: 'sunset' } );
+			await waitFor( () =>
+				expect( ids( result.current.mediaList ) ).toEqual( [ 11, 12 ] )
+			);
+			expect( category.fetch ).toHaveBeenLastCalledWith( {
+				per_page: 2,
+				search: 'sunset',
+			} );
+		} );
+
+		it( 'fetches every page listed again on a refresh, and keeps the items meanwhile', async () => {
+			const category = createPagedCategory();
+			const { result, rerender } = renderPages( category );
+			await waitFor( () =>
+				expect( result.current.mediaList ).toHaveLength( 2 )
+			);
+			rerender( { page: 2 } );
+			await waitFor( () =>
+				expect( result.current.mediaList ).toHaveLength( 4 )
+			);
+			category.fetch.mockClear();
+
+			// An item of the first page was detached: the ones after it
+			// move up, and the second page is refused as past the end.
+			category.fetch.mockImplementation( async ( { page = 1 } ) => {
+				if ( page > 1 ) {
+					throw new Error( 'rest_post_invalid_page_number' );
+				}
+				return {
+					mediaItems: [ { id: 12 }, { id: 21 } ],
+					totalItems: 2,
+					totalPages: 1,
+				};
+			} );
+			rerender( { page: 2, refreshKey: 1 } );
+			await waitFor( () =>
+				expect( result.current.isLoading ).toBe( true )
+			);
+			expect( result.current.isLoadingMore ).toBe( false );
+			expect( result.current.mediaList ).toHaveLength( 4 );
+
+			await waitFor( () =>
+				expect( ids( result.current.mediaList ) ).toEqual( [ 12, 21 ] )
+			);
+			expect( category.fetch ).toHaveBeenCalledTimes( 2 );
+			expect( result.current.totalPages ).toBe( 1 );
+
+			// The panel steps back to the pages left, which are listed
+			// already: nothing is fetched.
+			category.fetch.mockClear();
+			rerender( { page: 1, refreshKey: 1 } );
+			await waitFor( () =>
+				expect( result.current.isLoading ).toBe( false )
+			);
+			expect( ids( result.current.mediaList ) ).toEqual( [ 12, 21 ] );
+			expect( category.fetch ).not.toHaveBeenCalled();
+		} );
+	} );
+
 	it( 'clears and refetches when the category source changes with the same name and query', async () => {
 		const firstCategory = createCategory( 'attached-images', [
 			{ id: 1 },

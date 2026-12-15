@@ -35,6 +35,23 @@ export type MediaItem = {
 	alt?: string;
 	caption?: string;
 	date?: string;
+	/**
+	 * The size of the media in pixels, when the source gives it: at the top
+	 * for external sources such as Openverse, and inside `media_details` for
+	 * the attachment records core sources spread in.
+	 */
+	width?: number | null;
+	height?: number | null;
+	media_details?: { width?: number; height?: number };
+};
+
+/**
+ * Where the tab's media comes from: the media library, the media attached to
+ * the post, or any other registered category such as Openverse.
+ */
+export type MediaSource = {
+	name: string;
+	label: string;
 };
 
 export interface MediaCategoryPanelProps {
@@ -42,12 +59,15 @@ export interface MediaCategoryPanelProps {
 	category: MediaCategory;
 	search: string;
 	onChangeSearch: ( search: string ) => void;
-	/** Fewer than two renders no tab bar. */
+	/** Fewer than two offers no choice of media type. */
 	mediaTypes?: { value: MediaType; label: string }[];
 	mediaType: MediaType;
 	onChangeMediaType?: ( mediaType: MediaType ) => void;
-	/** Rendered beside the search input. */
-	sourceMenu?: import( 'react' ).ReactNode;
-	/** Rendered beneath the pager. */
+	/** Fewer than two offers no choice of source. */
+	sources?: MediaSource[];
+	/** The name of the source being browsed. */
+	source?: string;
+	onChangeSource?: ( source: string ) => void;
+	/** Rendered at the end of the tab. */
 	footer?: import( 'react' ).ReactNode;
 }

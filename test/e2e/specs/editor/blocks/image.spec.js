@@ -491,17 +491,25 @@ test.describe( 'Image', () => {
 
 			await blockLibrary.getByRole( 'tab', { name: 'Media' } ).click();
 
-			// The tab browses one source at a time, chosen from the menu
-			// beside the search field.
+			// The tab browses one source at a time, chosen from the "Source"
+			// filter. Choosing the selected option again would clear the
+			// filter, so it is chosen only when another source is selected.
 			const mediaTab = blockLibrary.getByRole( 'tabpanel', {
 				name: 'Media',
 			} );
-			await mediaTab
-				.getByRole( 'button', { name: 'Media source' } )
-				.click();
-			await page
-				.getByRole( 'menuitemradio', { name: 'Openverse' } )
-				.click();
+			const sourceFilter = mediaTab.getByRole( 'button', {
+				name: /^Source/,
+			} );
+			await expect( sourceFilter ).toBeVisible();
+			if (
+				! ( await sourceFilter.textContent() ).includes( 'Openverse' )
+			) {
+				await sourceFilter.click();
+				await page.getByRole( 'option', { name: 'Openverse' } ).click();
+				// The list of the filter stays open after a choice.
+				await page.keyboard.press( 'Escape' );
+			}
+			await expect( sourceFilter ).toContainText( 'Openverse' );
 		}
 
 		await openMediaTab();

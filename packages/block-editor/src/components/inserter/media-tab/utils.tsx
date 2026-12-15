@@ -97,11 +97,18 @@ export function getBlockAndPreviewFromMedia(
 	} else if ( [ 'video', 'audio' ].includes( mediaType ) ) {
 		attributes.src = mediaSrc;
 	}
+	// The preview is as wide as its column and as tall as its own
+	// proportions make it. Where the source gives the size of the media,
+	// it holds that room before the file loads, so the list doesn't jump.
+	const width = media.media_details?.width ?? media.width;
+	const height = media.media_details?.height ?? media.height;
+	const size = width && height ? { width, height } : undefined;
 	const PreviewTag = mediaTypeTag[ mediaType ];
 	const preview = PreviewTag ? (
 		<PreviewTag
 			src={ media.previewUrl || mediaSrc }
 			alt={ alt }
+			{ ...size }
 			inert={ inertValue( true ) }
 			onError={ ( {
 				currentTarget,

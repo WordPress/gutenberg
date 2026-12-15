@@ -476,28 +476,34 @@ const inserterMediaCategories: InserterMediaCategory[] = [
 				},
 			} );
 			const jsonResponse = ( await response.json() ) as {
-				results: OpenverseMediaItem[];
+				results?: OpenverseMediaItem[];
+				result_count?: number;
+				page_count?: number;
 			};
-			const results = jsonResponse.results;
-			// This external source returns a plain array, so it renders without a
-			// pager (the shared panel treats a non-object result as a single
-			// page). To paginate it later, return the same
-			// `{ mediaItems, totalItems, totalPages }` shape the core sources use,
-			// mapping `jsonResponse.result_count` -> `totalItems` and
-			// `jsonResponse.page_count` -> `totalPages` (Openverse already accepts
-			// a `page` query arg, which passes straight through above).
-			return results.map( ( result ) => ( {
-				...result,
-				// This is a temp solution for better titles, until Openverse API
-				// completes the cleaning up of some titles of their upstream data.
-				title: result.title?.toLowerCase().startsWith( 'file:' )
-					? result.title.slice( 5 )
-					: result.title,
-				sourceId: result.id,
-				id: undefined,
-				caption: getOpenverseCaption( result ),
-				previewUrl: result.thumbnail,
-			} ) );
+			const mediaItems = ( jsonResponse.results ?? [] ).map(
+				( result ) => ( {
+					...result,
+					// This is a temp solution for better titles, until Openverse API
+					// completes the cleaning up of some titles of their upstream data.
+					title: result.title?.toLowerCase().startsWith( 'file:' )
+						? result.title.slice( 5 )
+						: result.title,
+					sourceId: result.id,
+					id: undefined,
+					caption: getOpenverseCaption( result ),
+					previewUrl: result.thumbnail,
+				} )
+			);
+			// The totals let the shared panel go on listing the results as
+			// they are scrolled: Openverse accepts a `page` query arg, which
+			// passes straight through above. `page_count` is how many pages
+			// Openverse serves for the search, which is fewer than the
+			// results would fill.
+			return {
+				mediaItems,
+				totalItems: jsonResponse.result_count ?? mediaItems.length,
+				totalPages: jsonResponse.page_count ?? 1,
+			};
 		},
 		getReportUrl: ( { sourceId }: { sourceId?: string | number } ) =>
 			`https://wordpress.org/openverse/image/${ sourceId }/report/`,

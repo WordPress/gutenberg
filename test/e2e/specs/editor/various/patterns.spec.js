@@ -35,6 +35,7 @@ test.describe( 'Unsynced pattern', () => {
 	test( 'create a new unsynced pattern via the block options menu', async ( {
 		editor,
 		page,
+		requestUtils,
 	} ) => {
 		await editor.insertBlock( {
 			name: 'core/paragraph',
@@ -74,17 +75,29 @@ test.describe( 'Unsynced pattern', () => {
 				name: 'Patterns',
 			} )
 			.click();
-		await page
-			.getByRole( 'tab', {
-				name: newCategory,
-			} )
-			.click();
+		// The tab opens on the patterns of the theme and plugins. The ones
+		// made on the site are another source, and the new category is one
+		// of its filters.
+		const patternsTab = page.getByRole( 'tabpanel', { name: 'Patterns' } );
+		await patternsTab.getByRole( 'button', { name: /^Source/ } ).click();
+		await page.getByRole( 'option', { name: 'Site patterns' } ).click();
+		// The list of a filter stays open after a choice.
+		await page.keyboard.press( 'Escape' );
+		await patternsTab.getByRole( 'button', { name: 'Category' } ).click();
+		await page.getByRole( 'option', { name: newCategory } ).click();
+		await page.keyboard.press( 'Escape' );
 
-		const pattern = page.getByLabel( 'My unsynced pattern' ).first();
+		const pattern = patternsTab.getByRole( 'button', {
+			name: 'My unsynced pattern',
+			exact: true,
+		} );
 
-		const insertedPatternId = await pattern.evaluate(
-			( element ) => element.id
-		);
+		// The name of a pattern made on the site comes from its post.
+		const [ createdPattern ] = await requestUtils.rest( {
+			path: '/wp/v2/blocks',
+			params: { search: 'My unsynced pattern' },
+		} );
+		const insertedPatternId = `core/block/${ createdPattern.id }`;
 
 		// Check that the block content is still the same. If the pattern was added as synced
 		// the content would be wrapped by a pattern block.
@@ -959,12 +972,20 @@ test.describe( 'Synced pattern', () => {
 				name: 'Patterns',
 			} )
 			.click();
-		await page
-			.getByRole( 'tab', {
-				name: newCategory,
-			} )
+		// The tab opens on the patterns of the theme and plugins. The ones
+		// made on the site are another source, and the new category is one
+		// of its filters.
+		const patternsTab = page.getByRole( 'tabpanel', { name: 'Patterns' } );
+		await patternsTab.getByRole( 'button', { name: /^Source/ } ).click();
+		await page.getByRole( 'option', { name: 'Site patterns' } ).click();
+		// The list of a filter stays open after a choice.
+		await page.keyboard.press( 'Escape' );
+		await patternsTab.getByRole( 'button', { name: 'Category' } ).click();
+		await page.getByRole( 'option', { name: newCategory } ).click();
+		await page.keyboard.press( 'Escape' );
+		await patternsTab
+			.getByRole( 'button', { name: 'My synced pattern', exact: true } )
 			.click();
-		await page.getByRole( 'option', { name: 'My synced pattern' } ).click();
 
 		const [ firstSyncedPattern, secondSyncedPattern ] =
 			await editor.getBlocks();
@@ -1849,24 +1870,24 @@ test.describe( 'Synced pattern - inserter categories', () => {
 			.click();
 		await page.getByRole( 'tab', { name: 'Patterns' } ).click();
 
-		await page.getByRole( 'tab', { name: 'Site patterns' } ).click();
-		await expect(
-			page.getByRole( 'option', { name: 'Editor pattern' } )
-		).toBeVisible();
-		await expect(
-			page.getByRole( 'option', { name: 'Administrator pattern' } )
-		).toBeVisible();
+		// "Site patterns" and "My patterns" are two options of the "Source"
+		// filter. The list of the filter stays open after a choice.
+		const patternsTab = page.getByRole( 'tabpanel', { name: 'Patterns' } );
+		const editorPattern = patternsTab.getByRole( 'button', {
+			name: 'Editor pattern',
+			exact: true,
+		} );
+		const administratorPattern = patternsTab.getByRole( 'button', {
+			name: 'Administrator pattern',
+			exact: true,
+		} );
+		await patternsTab.getByRole( 'button', { name: /^Source/ } ).click();
+		await page.getByRole( 'option', { name: 'Site patterns' } ).click();
+		await expect( editorPattern ).toBeVisible();
+		await expect( administratorPattern ).toBeVisible();
 
-		await page.getByRole( 'button', { name: 'Filter patterns' } ).click();
-		await page
-			.getByRole( 'group', { name: 'Author' } )
-			.getByRole( 'menuitemradio', { name: 'My patterns' } )
-			.click();
-		await expect(
-			page.getByRole( 'option', { name: 'Administrator pattern' } )
-		).toBeVisible();
-		await expect(
-			page.getByRole( 'option', { name: 'Editor pattern' } )
-		).toBeHidden();
+		await page.getByRole( 'option', { name: 'My patterns' } ).click();
+		await expect( administratorPattern ).toBeVisible();
+		await expect( editorPattern ).toBeHidden();
 	} );
 } );

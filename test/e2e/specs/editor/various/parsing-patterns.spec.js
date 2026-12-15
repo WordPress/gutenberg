@@ -44,8 +44,14 @@ test.describe( 'Parsing patterns', () => {
 			.getByRole( 'region', { name: 'Block Library' } )
 			.getByRole( 'searchbox', { name: 'Search' } )
 			.fill( 'whitespace' );
+		// A pattern is a card of the tab's grid. Its preview is the
+		// click-to-insert target, named by the title of the pattern.
 		await page
-			.locator( 'role=option[name="Pattern with top-level whitespace"i]' )
+			.getByRole( 'region', { name: 'Block Library' } )
+			.getByRole( 'button', {
+				name: 'Pattern with top-level whitespace',
+				exact: true,
+			} )
 			.click();
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{

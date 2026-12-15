@@ -13,6 +13,7 @@ import type {
 	BlockTypeIconRender,
 } from '@wordpress/blocks';
 import type { Popover as WCPopover } from '@wordpress/components';
+import type { View } from '@wordpress/dataviews';
 import type {
 	BlockPattern,
 	InserterItem,
@@ -129,73 +130,74 @@ export interface PatternsPaging {
 
 export type PatternsScrollContainerRef = RefObject< HTMLElement | null >;
 
-/**
- * A category the inserter tabs and navigation list.
- */
-export interface InserterTabCategory {
-	name: string;
-	label?: ReactNode;
-}
-
-export interface CategoryTabsProps< T extends InserterTabCategory > {
-	categories: T[];
-	selectedCategory?: T | null;
-	onSelectCategory: ( category: T | undefined ) => void;
-	children?: ReactNode;
-}
-
-export interface MobileTabNavigationProps< T extends InserterTabCategory > {
-	categories: T[];
-	children: ( category: T ) => ReactNode;
-	screenClassName?: string;
-}
-
 export interface BlockPatternsTabProps {
-	onSelectCategory: ( category: PatternCategory | undefined ) => void;
 	selectedCategory?: PatternCategory | null;
 	onInsert: InsertPattern;
 	rootClientId?: string | null;
-	children?: ReactNode;
-}
-
-export interface PatternCategoryPreviewsProps {
-	rootClientId?: string | null;
-	onInsert: InsertPattern;
-	onHover?: ( pattern: BlockPattern | null ) => void;
-	category: PatternCategory;
-	showTitlesAsTooltip?: boolean;
-}
-
-export interface PatternsFilterProps {
-	setPatternSyncFilter: ( value: string ) => void;
-	setPatternSourceFilter: ( value: string ) => void;
-	setPatternAuthorFilter: ( value: string ) => void;
-	patternSyncFilter: string;
-	patternSourceFilter: string;
-	patternAuthorFilter: string;
-	scrollContainerRef: PatternsScrollContainerRef;
-	category: PatternCategory;
 }
 
 export interface PatternsExplorerProps {
+	/**
+	 * The category the explorer opens on, where the inserter was opened for
+	 * one. Without it, the explorer opens on all the categories.
+	 */
 	initialCategory?: PatternCategory | null;
+	/**
+	 * The categories with patterns, "All" and the site's own included.
+	 */
+	patternCategories: PatternCategory[];
 	rootClientId?: string | null;
 	onModalClose: () => void;
-	patternCategories?: PatternCategory[];
+}
+
+/**
+ * A category of the patterns explorer, which is one of its tabs.
+ */
+export interface PatternExplorerCategory {
+	/**
+	 * The name of the category, or the name of "All" for all of them.
+	 */
+	value: string;
+	label: string;
+	/**
+	 * How many patterns the category leaves.
+	 */
+	count: number;
 }
 
 export interface PatternExplorerSidebarProps {
-	patternCategories: PatternCategory[];
-	searchValue: string;
-	setSearchValue: ( value: string ) => void;
+	/**
+	 * The sources with patterns.
+	 */
+	sources: { value: string; label: string }[];
+	/**
+	 * The selected source, or none for all of them.
+	 */
+	source: string | undefined;
+	onChangeSource: ( source: string | undefined ) => void;
+	/**
+	 * The categories of the source, with the one for all of them first.
+	 */
+	categories: PatternExplorerCategory[];
 }
 
 export interface PatternListProps {
-	searchValue: string;
-	selectedCategory: string;
-	patternCategories: PatternCategory[];
-	rootClientId?: string | null;
-	onModalClose: () => void;
+	/**
+	 * The patterns of the selection, already searched and filtered.
+	 */
+	patterns: BlockPattern[];
+	/**
+	 * The view of the list: its search, its filter, the size of its previews
+	 * and its page.
+	 */
+	view: View;
+	onChangeView: ( view: View ) => void;
+	onChangeSearch: ( search: string ) => void;
+	/**
+	 * Whether the filter for synced patterns is offered.
+	 */
+	hasTypes: boolean;
+	onClickPattern: ( pattern: BlockPattern ) => void;
 }
 
 export interface InserterPanelProps {
@@ -250,6 +252,11 @@ export interface InserterMenuProps {
 	showMostUsedBlocks?: boolean;
 	__experimentalFilterValue?: string;
 	shouldFocusBlock?: boolean;
+	/**
+	 * No longer called. It let the editor make room for the panel that a
+	 * pattern category used to open beside the inserter, and the Patterns
+	 * tab is a single panel now.
+	 */
 	onPatternCategorySelection?: () => void;
 	onClose?: () => void;
 	__experimentalInitialTab?: string;

@@ -908,14 +908,42 @@ test.describe( 'Post Editor Performance', () => {
 				);
 				await page.getByRole( 'tab', { name: 'Patterns' } ).click();
 
-				const startTime = performance.now();
-
 				// This is the WP v6.5 and older locator.
 				const oldLocator = page.getByRole( 'button', { name: 'Test' } );
 				// This is the WP v6.6 and newer locator.
 				const newLocator = page.getByRole( 'tab', { name: 'Test' } );
+				const categoryLocator = oldLocator.or( newLocator );
+				// Where the Patterns tab is a single list with filters, the
+				// category is an option of the "Category" filter.
+				const patternsTab = page.getByRole( 'tabpanel', {
+					name: 'Patterns',
+				} );
+				const categoryFilter = patternsTab.getByRole( 'button', {
+					name: 'Category',
+				} );
+				await categoryLocator.or( categoryFilter ).first().waitFor();
+				const hasFilters = await categoryFilter.isVisible();
+				if ( hasFilters ) {
+					// The tab opens on the patterns of the theme and
+					// plugins, and the test patterns are not among them:
+					// reset the "Source" filter to list every source.
+					await patternsTab
+						.getByRole( 'button', { name: 'Reset', exact: true } )
+						.click();
+				}
 
-				await oldLocator.or( newLocator ).click();
+				const startTime = performance.now();
+
+				if ( hasFilters ) {
+					await categoryFilter.click();
+					await page
+						.getByRole( 'option', { name: 'Test', exact: true } )
+						.click();
+					// The list of the filter stays open after a choice.
+					await page.keyboard.press( 'Escape' );
+				} else {
+					await categoryLocator.click();
+				}
 
 				await Promise.all(
 					testPatterns.map( async ( pattern ) => {
@@ -925,6 +953,14 @@ test.describe( 'Post Editor Performance', () => {
 									name: pattern.title,
 									exact: true,
 								} )
+								// In the list with filters, a pattern is a
+								// card whose preview is a button.
+								.or(
+									patternsTab.getByRole( 'button', {
+										name: pattern.title,
+										exact: true,
+									} )
+								)
 								.getByTitle( 'Editor canvas' )
 						);
 

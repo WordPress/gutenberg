@@ -1141,15 +1141,22 @@ test.describe( 'insert a file from inserter', () => {
 
 		await page.getByLabel( 'Block Inserter' ).click();
 		await page.getByRole( 'tab', { name: 'Media' } ).click();
-		await page.getByRole( 'tab', { name: 'Files' } ).click();
-		const fileItem = page.getByRole( 'button', {
+		// The tab opens on the images. Files are another option of the
+		// "Type" filter, whose list stays open after a choice.
+		const mediaTab = page.getByRole( 'tabpanel', { name: 'Media' } );
+		const uploadedImageItem = mediaTab.getByRole( 'button', {
+			name: uploadedImage.title.raw,
+		} );
+		await expect( uploadedImageItem ).toBeVisible();
+		await mediaTab.getByRole( 'button', { name: /^Type/ } ).click();
+		await page.getByRole( 'option', { name: 'Files' } ).click();
+		await page.keyboard.press( 'Escape' );
+		const fileItem = mediaTab.getByRole( 'button', {
 			name: uploadedFile.title.raw,
 		} );
 		await expect( fileItem ).toBeVisible();
-		// Images have their own category, so they are left out of Files.
-		await expect(
-			page.getByRole( 'button', { name: uploadedImage.title.raw } )
-		).toBeHidden();
+		// Images have their own type, so they are left out of Files.
+		await expect( uploadedImageItem ).toBeHidden();
 		await fileItem.click();
 		// Inserted from the library as is, so it keeps the attachment's id,
 		// is named after its title and, being a PDF, shows a preview.
@@ -1207,14 +1214,14 @@ test.describe( 'Attached images media category', () => {
 
 		await page.getByLabel( 'Block Inserter' ).click();
 		await page.getByRole( 'tab', { name: 'Media' } ).click();
-		// Attached images is a source, chosen from the menu beside the search.
+		// The images attached to the post are an option of the "Source"
+		// filter, whose list stays open after a choice.
 		await page
 			.getByRole( 'tabpanel', { name: 'Media' } )
-			.getByRole( 'button', { name: 'Media source' } )
+			.getByRole( 'button', { name: /^Source/ } )
 			.click();
-		await page
-			.getByRole( 'menuitemradio', { name: 'Attached images' } )
-			.click();
+		await page.getByRole( 'option', { name: 'Attached media' } ).click();
+		await page.keyboard.press( 'Escape' );
 
 		const mediaPanel = page.locator(
 			'.block-editor-inserter__media-panel'

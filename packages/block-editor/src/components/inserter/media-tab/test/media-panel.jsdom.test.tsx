@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from '@wordpress/element';
 import { MediaCategoryPanel } from '../media-panel';
@@ -30,26 +30,41 @@ vi.mock( import( '../hooks' ), () => ( {
 	useMediaResults,
 } ) );
 
+// The panel is told when the end of its list is close. Stand in for the
+// scrolling, so that tests can report the end themselves.
+const { useListEnd } = vi.hoisted( () => ( {
+	useListEnd:
+		vi.fn<
+			(
+				panelRef: unknown,
+				isEnabled: boolean,
+				onReachEnd: () => void
+			) => void
+		>(),
+} ) );
+vi.mock( import( '../../hooks/use-list-end' ), () => ( {
+	__esModule: true,
+	default: useListEnd,
+} ) );
+
 // Replace the grid with a marker that reports the actions it was given and
-// lets tests drive its search and paging callbacks.
+// lets tests drive its search callback.
 vi.mock( import( '../media-grid' ), () => ( {
 	__esModule: true,
 	default: ( {
 		actions,
 		onChangeSearch,
-		onChangePage,
-		page,
 		footer,
 		isLoading,
+		isLoadingMore,
 	} ) => (
 		<div
 			data-testid="media-grid"
 			data-actions={ actions.map( ( action ) => action.id ).join( ',' ) }
-			data-page={ page }
 			data-loading={ String( isLoading ) }
+			data-loading-more={ String( !! isLoadingMore ) }
 		>
 			<button onClick={ () => onChangeSearch( 'sunset' ) }>search</button>
-			<button onClick={ () => onChangePage( 2 ) }>next page</button>
 			{ footer }
 		</div>
 	),
@@ -180,26 +195,77 @@ describe( 'MediaCategoryPanel querying', () => {
 	// The panel has rendered, so the hook was called.
 	const lastQuery = () => useMediaResults.mock.lastCall![ 1 ];
 
-	it( 'queries with the search term and page the grid reports', async () => {
+	// The panel has rendered, so the hook was called.
+	const lastListEnd = () => useListEnd.mock.lastCall!;
+
+	it( 'asks for the next page when the end of the list is close', async () => {
 		const user = userEvent.setup();
+		useMediaResults.mockReturnValue( {
+			...defaultResults(),
+			totalPages: 3,
+		} );
 		renderPanel( baseCategory );
 
 		expect( lastQuery() ).toEqual(
-			expect.objectContaining( { page: 1, search: '' } )
+			expect.objectContaining( { page: 1, per_page: 20, search: '' } )
 		);
+		// There is more to list, so the end of the list is watched.
+		expect( lastListEnd()[ 1 ] ).toBe( true );
 
-		await user.click( screen.getByRole( 'button', { name: 'next page' } ) );
+		act( () => lastListEnd()[ 2 ]() );
 		expect( lastQuery() ).toEqual( expect.objectContaining( { page: 2 } ) );
-		expect( screen.getByTestId( 'media-grid' ) ).toHaveAttribute(
-			'data-page',
-			'2'
-		);
 
 		// A new search restarts from the first page.
 		await user.click( screen.getByRole( 'button', { name: 'search' } ) );
 		expect( lastQuery() ).toEqual(
 			expect.objectContaining( { page: 1, search: 'sunset' } )
 		);
+	} );
+
+	it( 'takes one page at a time, however often the end is reported', () => {
+		useMediaResults.mockReturnValue( {
+			...defaultResults(),
+			totalPages: 3,
+		} );
+		renderPanel( baseCategory );
+
+		act( () => {
+			lastListEnd()[ 2 ]();
+			lastListEnd()[ 2 ]();
+		} );
+		expect( lastQuery() ).toEqual( expect.objectContaining( { page: 2 } ) );
+	} );
+
+	it( 'stops watching the end of the list once every page is listed', () => {
+		useMediaResults.mockReturnValue( {
+			...defaultResults(),
+			totalPages: 1,
+		} );
+		renderPanel( baseCategory );
+
+		expect( lastListEnd()[ 1 ] ).toBe( false );
+	} );
+
+	it( 'does not watch the end of a list whose source reports no totals', () => {
+		renderPanel( baseCategory );
+
+		expect( lastListEnd()[ 1 ] ).toBe( false );
+	} );
+
+	it( 'leaves the items as they are while the next page loads', () => {
+		useMediaResults.mockReturnValue( {
+			...defaultResults(),
+			isLoading: true,
+			isLoadingMore: true,
+			totalPages: 3,
+		} );
+		renderPanel( baseCategory );
+
+		const grid = screen.getByTestId( 'media-grid' );
+		expect( grid ).toHaveAttribute( 'data-loading', 'false' );
+		expect( grid ).toHaveAttribute( 'data-loading-more', 'true' );
+		// One page at a time.
+		expect( lastListEnd()[ 1 ] ).toBe( false );
 	} );
 
 	it( 'reports the grid as idle while switching source, even mid-fetch', () => {
@@ -229,102 +295,6 @@ describe( 'MediaCategoryPanel querying', () => {
 		expect( screen.getByTestId( 'media-grid' ) ).toHaveAttribute(
 			'data-loading',
 			'true'
-		);
-	} );
-} );
-
-describe( 'MediaCategoryPanel page sizing', () => {
-	// The panel has rendered, so the hook was called.
-	const lastQuery = () => useMediaResults.mock.lastCall![ 1 ];
-
-	const setViewportHeight = ( height: number ) => {
-		Object.defineProperty( window, 'innerHeight', {
-			value: height,
-			configurable: true,
-			writable: true,
-		} );
-	};
-
-	afterEach( () => {
-		setViewportHeight( 768 );
-	} );
-
-	it( 'asks for the minimum page on a short viewport', () => {
-		setViewportHeight( 700 );
-		renderPanel( baseCategory );
-
-		expect( lastQuery() ).toEqual(
-			expect.objectContaining( { per_page: 8 } )
-		);
-	} );
-
-	it( 'grows a row at a time as the viewport gets taller', () => {
-		setViewportHeight( 1450 );
-		const { unmount } = renderPanel( baseCategory );
-		expect( lastQuery() ).toEqual(
-			expect.objectContaining( { per_page: 12 } )
-		);
-		unmount();
-
-		setViewportHeight( 1620 );
-		renderPanel( baseCategory );
-		expect( lastQuery() ).toEqual(
-			expect.objectContaining( { per_page: 14 } )
-		);
-	} );
-
-	it( 'holds the smaller page just below a threshold', () => {
-		// 10px short of the 1550 entry.
-		setViewportHeight( 1540 );
-		renderPanel( baseCategory );
-
-		expect( lastQuery() ).toEqual(
-			expect.objectContaining( { per_page: 12 } )
-		);
-	} );
-
-	it( 'tops out on a very tall viewport', () => {
-		setViewportHeight( 3000 );
-		renderPanel( baseCategory );
-
-		expect( lastQuery() ).toEqual(
-			expect.objectContaining( { per_page: 20 } )
-		);
-	} );
-
-	it( 'keeps the page size when the viewport resizes mid-browse', () => {
-		setViewportHeight( 700 );
-		const { rerender } = render(
-			<PanelHarness category={ baseCategory } />
-		);
-		expect( lastQuery() ).toEqual(
-			expect.objectContaining( { per_page: 8 } )
-		);
-
-		setViewportHeight( 1620 );
-		rerender( <PanelHarness category={ baseCategory } /> );
-
-		expect( lastQuery() ).toEqual(
-			expect.objectContaining( { per_page: 8 } )
-		);
-	} );
-
-	it( 'takes the page size again when the source changes', () => {
-		setViewportHeight( 700 );
-		const { rerender } = render(
-			<PanelHarness category={ baseCategory } />
-		);
-		expect( lastQuery() ).toEqual(
-			expect.objectContaining( { per_page: 8 } )
-		);
-
-		setViewportHeight( 1620 );
-		rerender(
-			<PanelHarness category={ { ...baseCategory, name: 'images' } } />
-		);
-
-		expect( lastQuery() ).toEqual(
-			expect.objectContaining( { per_page: 14 } )
 		);
 	} );
 } );
