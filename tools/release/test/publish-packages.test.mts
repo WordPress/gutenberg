@@ -360,6 +360,36 @@ describe( 'npm publication and recovery', () => {
 		checkPublic();
 	}, 60_000 );
 
+	it( 'does not upload the first archive when the second lacks its declared executable', async () => {
+		const releaseTags = names
+			.slice( 0, 2 )
+			.map( ( name ) => `${ name }@1.0.2` );
+		writePackage( names[ 0 ], '1.0.2' );
+		file( 'packages/b/package.json', {
+			name: names[ 1 ],
+			version: '1.0.2',
+			bin: { example: 'missing.js' },
+		} );
+		git(
+			'commit',
+			'--quiet',
+			'-am',
+			'chore(release): publish',
+			'-m',
+			releaseTags.map( ( tag ) => ` - ${ tag }` ).join( '\n' )
+		);
+		prepared = git( 'rev-parse', 'HEAD' );
+		for ( const tag of releaseTags ) {
+			git( 'tag', '--annotate', '--message', tag, tag );
+		}
+		pushLerna( releaseTags );
+		await expect( run( fresh() ) ).rejects.toThrow(
+			'@fixture/b@1.0.2 needs an executable missing.js'
+		);
+		expect( uploads ).toEqual( [] );
+		expect( scratch() ).toContain( `${ prefix }/commit` );
+	}, 45_000 );
+
 	it( 'refuses an incomplete prepared package tag set before any registry lookup', async () => {
 		pushLerna( tags.slice( 0, 1 ) );
 		await expect( run( fresh() ) ).rejects.toThrow(
