@@ -25,8 +25,10 @@ let nextRecordedEditOrder = 0;
  * the selection whenever its text changes, as an undo changes the text of
  * every copy, so it would take back a selection moved to another controller
  * before that controller's field could take focus.
+ *
+ * @return Whether a field had focus and gave it up.
  */
-function blurFocusedField() {
+function blurFocusedField(): boolean {
 	let element: Element | null | undefined =
 		globalThis.document?.activeElement;
 	while ( element?.tagName === 'IFRAME' ) {
@@ -35,7 +37,9 @@ function blurFocusedField() {
 	}
 	if ( ( element as HTMLElement | null )?.isContentEditable ) {
 		( element as HTMLElement ).blur();
+		return true;
 	}
+	return false;
 }
 
 /**
@@ -465,14 +469,15 @@ export default function useBlockSync( {
 		// field that has focus gives it up, and a position makes the block
 		// the selection moves to take it. A block that cannot be edited
 		// cannot take focus either, so the field keeps it rather than
-		// leaving focus on the document body.
+		// leaving focus on the document body. When no field has focus, as
+		// after the Undo button in the header was pressed, focus stays
+		// where it is.
 		const canTakeFocus =
 			getBlockEditingMode(
 				externalToInternal.get( startClientId ) as string
 			) !== 'disabled';
-		if ( ! isHeldHere && canTakeFocus ) {
-			blurFocusedField();
-		}
+		const isFocusMovedHere =
+			! isHeldHere && canTakeFocus && blurFocusedField();
 		appliedSelectionRef.current = getSelection() ?? null;
 		isRestoringSelectionRef.current = true;
 		try {
@@ -480,9 +485,9 @@ export default function useBlockSync( {
 				toInternal( selection.selectionStart )!,
 				// The store accepts an unset selection end.
 				toInternal( selection.selectionEnd ) as BlockSelection,
-				isHeldHere
-					? selection.initialPosition
-					: ( selection.initialPosition ?? 0 )
+				isFocusMovedHere
+					? ( selection.initialPosition ?? 0 )
+					: selection.initialPosition
 			);
 		} finally {
 			isRestoringSelectionRef.current = false;
