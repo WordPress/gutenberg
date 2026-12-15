@@ -49,7 +49,6 @@
 		"cross-spawn": "^7.0.6",
 		"docker-compose": "^0.24.3",
 		"js-yaml": "^5.5.0",
-		"ora": "^4.0.2",
 		"rimraf": "^5.0.10",
 		"simple-git": "^4.0.2",
 		"yargs": "^17.3.0"
