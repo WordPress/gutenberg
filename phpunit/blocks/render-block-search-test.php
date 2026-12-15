@@ -98,4 +98,24 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 			$this->get_hidden_inputs( $rendered )
 		);
 	}
+
+	/**
+	 * The button-only block must keep the attributes of its collapsed state
+	 * once the Interactivity API has processed its directives on the server.
+	 */
+	public function test_button_only_keeps_its_collapsed_attributes_after_directive_processing(): void {
+		$rendered = do_blocks( '<!-- wp:search {"buttonPosition":"button-only","buttonUseIcon":true} /-->' );
+
+		$processor = new WP_HTML_Tag_Processor( $rendered );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-search__input' ) ) );
+		$input_id = $processor->get_attribute( 'id' );
+		$this->assertSame( 'true', $processor->get_attribute( 'aria-hidden' ) );
+		$this->assertSame( '-1', $processor->get_attribute( 'tabindex' ) );
+
+		$this->assertTrue( $processor->next_tag( 'BUTTON' ) );
+		$this->assertSame( 'Expand search field', $processor->get_attribute( 'aria-label' ) );
+		$this->assertSame( $input_id, $processor->get_attribute( 'aria-controls' ) );
+		$this->assertSame( 'false', $processor->get_attribute( 'aria-expanded' ) );
+		$this->assertSame( 'button', $processor->get_attribute( 'type' ) );
+	}
 }
