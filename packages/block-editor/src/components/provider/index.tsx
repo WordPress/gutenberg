@@ -20,11 +20,12 @@ import BlockKeyboardShortcuts from '../block-keyboard-shortcuts';
 import useMediaUploadSettings from './use-media-upload-settings';
 import { mediaUploadOnSuccessKey } from '../../store/private-keys';
 import { SelectionContext } from './selection-context';
+import { createSelectionReconciler } from './selection-reconciler';
+import type { SelectionReconciler } from './selection-reconciler';
 import type { Settings } from '../../store/types';
 import type {
 	BlockEditorProviderProps,
 	BlockSelectionState,
-	EditHistory,
 	MediaUploadFunction,
 	MediaUploadOptions,
 	RegistryProvidedProps,
@@ -419,14 +420,27 @@ export const ExperimentalBlockEditorProvider = withRegistryProvider(
 		const onChangeSelectionRef = useRef( props.onChangeSelection ?? noop );
 		onChangeSelectionRef.current = props.onChangeSelection ?? noop;
 
+		// The canvas restores a recorded selection in one place, once its
+		// inner block controllers have synced. It is a plain object and not
+		// store state, because any change to the blocks state ends a typing
+		// run in the history.
+		const reconcilerRef = useRef< SelectionReconciler | null >( null );
+		if ( ! reconcilerRef.current ) {
+			reconcilerRef.current = createSelectionReconciler(
+				registry,
+				() => selectionRef.current
+			);
+		}
+		const reconciler = reconcilerRef.current;
+
 		const selectionContextValue = useMemo(
 			() => ( {
 				getSelection: () => selectionRef.current,
 				onChangeSelection: ( ...args: [ BlockSelectionState ] ) =>
 					onChangeSelectionRef.current( ...args ),
-				editHistory: new WeakMap() as EditHistory,
+				reconciler,
 			} ),
-			[]
+			[ reconciler ]
 		);
 
 		const children = (
