@@ -558,6 +558,56 @@ describe( 'npm publication and recovery', () => {
 		);
 	} );
 
+	it.each( [ 'marked', 'unmarked', 'deleted' ] )(
+		'stops when a %s backport no longer has the prepared version',
+		( change ) => {
+			git( 'checkout', '--detach', baseline );
+			git( 'commit', '--allow-empty', '-m', 'Trunk change' );
+			git(
+				'cherry-pick',
+				...( change === 'marked' ? [ '-x' ] : [] ),
+				prepared
+			);
+			if ( change === 'deleted' ) {
+				git( 'rm', 'packages/a/package.json' );
+				git( 'commit', '-m', 'Remove the package' );
+			} else {
+				git( 'revert', '--no-edit', 'HEAD' );
+			}
+			const trunk = git( 'rev-parse', 'HEAD' );
+			git(
+				'push',
+				'--no-follow-tags',
+				'origin',
+				`${ trunk }:refs/heads/trunk`
+			);
+			const packages = names.slice( 0, 2 ).map( ( name ) => ( {
+				name,
+				version: '1.0.1',
+				directory: `packages/${ name.at( -1 ) }`,
+			} ) );
+			expect( () =>
+				backport(
+					gitIn( checkout ),
+					{ route: 'bugfix', branch: 'wp/latest', distTag: 'latest' },
+					{
+						commit: prepared,
+						changelog: null,
+						pluginBranch: null,
+						packages,
+						allPackages: packages,
+						tags: new Map(),
+						install: 'default',
+						legacy: true,
+					}
+				)
+			).toThrow( 'Backport to trunk expected @fixture/a@1.0.1' );
+			expect( gitAt( remote, 'rev-parse', 'refs/heads/trunk' ) ).toBe(
+				trunk
+			);
+		}
+	);
+
 	it( 'rechecks the digest of each selected archive and rejects unexpected archives', async () => {
 		const path = join( directory, 'package.tgz' );
 		const pkg = { name: names[ 0 ], version: '1.0.1' };
