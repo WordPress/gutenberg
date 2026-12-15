@@ -1,10 +1,10 @@
 <?php
 /**
- * Unit tests covering Gutenberg_REST_View_Config_Controller_7_2 functionality.
+ * Unit tests covering Gutenberg_REST_View_Config_Controller_7_1 functionality.
  *
  * @package gutenberg
  *
- * @coversDefaultClass Gutenberg_REST_View_Config_Controller_7_2
+ * @coversDefaultClass Gutenberg_REST_View_Config_Controller_7_1
  */
 class Tests_REST_View_Config_Controller extends WP_Test_REST_TestCase {
 
@@ -436,7 +436,7 @@ class Tests_REST_View_Config_Controller extends WP_Test_REST_TestCase {
 	 * @covers ::get_item_schema
 	 */
 	public function test_get_item_schema() {
-		$controller = new Gutenberg_REST_View_Config_Controller_7_2();
+		$controller = new Gutenberg_REST_View_Config_Controller_7_1();
 		$schema     = $controller->get_item_schema();
 
 		$this->assertSame( 'view-config', $schema['title'] );
@@ -453,7 +453,7 @@ class Tests_REST_View_Config_Controller extends WP_Test_REST_TestCase {
 	 * @covers ::get_item_schema
 	 */
 	public function test_get_item_schema_excludes_url_managed_view_properties() {
-		$controller = new Gutenberg_REST_View_Config_Controller_7_2();
+		$controller = new Gutenberg_REST_View_Config_Controller_7_1();
 		$schema     = $controller->get_item_schema();
 
 		$views = array(

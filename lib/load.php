@@ -81,6 +81,7 @@ if ( class_exists( 'WP_REST_Controller' ) ) {
 	// WordPress 7.2 compat.
 	require __DIR__ . '/compat/wordpress-7.2/class-gutenberg-view-config-data.php';
 	require __DIR__ . '/compat/wordpress-7.2/view-config-api-base.php';
+	require __DIR__ . '/compat/wordpress-7.2/class-gutenberg-rest-view-config-controller-7-1.php';
 	require __DIR__ . '/compat/wordpress-7.2/block-bindings.php';
 	require __DIR__ . '/compat/wordpress-7.2/class-gutenberg-rest-templates-controller-7-2.php';
 	require __DIR__ . '/compat/wordpress-7.2/view-config-api.php';
