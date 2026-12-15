@@ -88,7 +88,8 @@ function render_block_core_search( $attributes ) {
 			$input->set_attribute( 'data-wp-bind--tabindex', 'state.tabindex' );
 
 			// The directives above resolve to these values on the server. They
-			// are also set here for when directive processing is turned off.
+			// are also set here for when the directives aren't processed, such
+			// as when this function is called directly.
 			$input->set_attribute( 'aria-hidden', 'true' );
 			$input->set_attribute( 'tabindex', '-1' );
 		}
@@ -159,7 +160,8 @@ function render_block_core_search( $attributes ) {
 				$button->set_attribute( 'data-wp-on--click', 'actions.openSearchInput' );
 
 				// The directives above resolve to these values on the server. They
-				// are also set here for when directive processing is turned off.
+				// are also set here for when the directives aren't processed, such
+				// as when this function is called directly.
 				$button->set_attribute( 'aria-label', __( 'Expand search field' ) );
 				$button->set_attribute( 'aria-controls', $input_id );
 				$button->set_attribute( 'aria-expanded', 'false' );
@@ -208,28 +210,32 @@ function render_block_core_search( $attributes ) {
 		';
 
 		/*
-		 * The derived state of the store in view.ts, for the server. Without it,
-		 * the directives bound to `state.*` resolve to nothing when they are
-		 * processed on the server, which removes the attributes set above.
+		 * Server-side versions of the derived state getters in view.ts; keep
+		 * them in sync. Without them, the directives bound to `state.*` resolve
+		 * to nothing when they are processed on the server, which removes the
+		 * attributes set above. The client only receives placeholders for them,
+		 * which the getters in view.ts replace.
 		 */
 		wp_interactivity_state(
 			'core/search',
 			array(
 				'ariaLabel'    => static function () {
 					$context = wp_interactivity_get_context();
-					return $context['isSearchInputVisible'] ? $context['ariaLabelExpanded'] : $context['ariaLabelCollapsed'];
+					return ! empty( $context['isSearchInputVisible'] )
+						? ( $context['ariaLabelExpanded'] ?? null )
+						: ( $context['ariaLabelCollapsed'] ?? null );
 				},
 				'ariaControls' => static function () {
 					$context = wp_interactivity_get_context();
-					return $context['isSearchInputVisible'] ? null : $context['inputId'];
+					return ! empty( $context['isSearchInputVisible'] ) ? null : ( $context['inputId'] ?? null );
 				},
 				'type'         => static function () {
 					$context = wp_interactivity_get_context();
-					return $context['isSearchInputVisible'] ? 'submit' : 'button';
+					return ! empty( $context['isSearchInputVisible'] ) ? 'submit' : 'button';
 				},
 				'tabindex'     => static function () {
 					$context = wp_interactivity_get_context();
-					return $context['isSearchInputVisible'] ? '0' : '-1';
+					return ! empty( $context['isSearchInputVisible'] ) ? '0' : '-1';
 				},
 			)
 		);

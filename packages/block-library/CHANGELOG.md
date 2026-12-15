@@ -15,7 +15,7 @@
 
 ### Bug Fixes
 
--   Search: Keep the button-only block's `aria-label`, `aria-controls` and `type` on the button, and `tabindex` on the hidden input, in the HTML sent by the server, so the button has an accessible name and the input stays out of the tab order before the script loads or with JavaScript off ([#88625](https://github.com/WordPress/gutenberg/pull/88625)).
+-   Search: Keep the button-only block's `aria-label`, `aria-controls`, `type` and `tabindex` after server-side directive processing ([#88625](https://github.com/WordPress/gutenberg/pull/88625)).
 -   Cover, Video: Keep the poster image when transforming a Video block into a Cover block or a Cover block into a Video block ([#88562](https://github.com/WordPress/gutenberg/pull/88562)).
 -   Page List: Apply the Navigation block's submenu and overlay colors to the submenu container instead of to each submenu item, matching the Navigation Submenu block, so the dropdown panel itself takes the overlay background ([#87675](https://github.com/WordPress/gutenberg/pull/87675)).
 -   Navigation Link, Navigation Submenu: Don't render links to categories, tags and other terms that have been deleted, as is already done for deleted posts and pages ([#88354](https://github.com/WordPress/gutenberg/pull/88354)).
