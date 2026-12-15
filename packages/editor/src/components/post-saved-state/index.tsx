@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import {
 	__unstableGetAnimateClassName as getAnimateClassName,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { usePrevious, useViewportMatch } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -150,7 +150,7 @@ export default function PostSavedState( {
 	// Use common Button instance for all saved states so that focus is not
 	// lost.
 	return (
-		<Button
+		<WCButton
 			className={
 				isSaveable || isSaving
 					? clsx( {
@@ -179,6 +179,6 @@ export default function PostSavedState( {
 		>
 			{ isSavedState && <Icon icon={ isSaved ? check : cloud } /> }
 			{ text }
-		</Button>
+		</WCButton>
 	);
 }

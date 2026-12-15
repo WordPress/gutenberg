@@ -212,27 +212,27 @@ const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
 						/>
 					</div>
 				) }
-				{ showTitle && (
-					<div className="dataviews-view-grid__title-actions">
-						<ItemClickWrapper
-							item={ item }
-							isItemClickable={ isItemClickable }
-							onClickItem={ onClickItem }
-							renderItemLink={ renderItemLink }
-							className="dataviews-view-grid__title-field dataviews-title-field"
-							{ ...titleA11yProps }
-							title={
-								titleField?.getValueFormatted( {
-									item,
-									field: titleField,
-								} ) || undefined
-							}
-						>
-							{ renderedTitleField }
-						</ItemClickWrapper>
-					</div>
-				) }
 				<Stack direction="column" gap="xs">
+					{ showTitle && (
+						<div className="dataviews-view-grid__title-actions">
+							<ItemClickWrapper
+								item={ item }
+								isItemClickable={ isItemClickable }
+								onClickItem={ onClickItem }
+								renderItemLink={ renderItemLink }
+								className="dataviews-view-grid__title-field dataviews-title-field"
+								{ ...titleA11yProps }
+								title={
+									titleField?.getValueFormatted( {
+										item,
+										field: titleField,
+									} ) || undefined
+								}
+							>
+								{ renderedTitleField }
+							</ItemClickWrapper>
+						</div>
+					) }
 					{ showDescription && descriptionField?.render && (
 						<descriptionField.render
 							item={ item }

@@ -3,9 +3,9 @@ import { __ } from '@wordpress/i18n';
 import { useMemo, useEffect, useState } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
-import { post, page, layout, symbolFilled } from '@wordpress/icons';
+import { post, page, layout, symbolFilled, backup } from '@wordpress/icons';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
-import { addQueryArgs, getPath } from '@wordpress/url';
+import { addQueryArgs, getPath, getQueryArg } from '@wordpress/url';
 import { useDebounce } from '@wordpress/compose';
 import { decodeEntities } from '@wordpress/html-entities';
 import type { CommandConfig, CommandLoaderHook } from '@wordpress/commands';
@@ -85,6 +85,38 @@ function isInSiteEditor() {
 		path?.includes( 'site-editor.php' ) ||
 		path?.includes( 'page=site-editor-v2' )
 	);
+}
+
+// The classic site editor still loads when the extensible site editor
+// experiment is on, so check the page before the experiment.
+function isInClassicSiteEditor() {
+	return !! getPath( window.location.href )?.includes( 'site-editor.php' );
+}
+
+// Opens a screen of the site editor's Styles panel, such as `/css`.
+function goToStylesSection(
+	history: ReturnType< typeof useHistory >,
+	section: string
+) {
+	if ( isInClassicSiteEditor() ) {
+		// The Styles panel reads `preview` only when it mounts, so dropping it
+		// would close the Style Book but leave its button pressed.
+		const preview =
+			getQueryArg( window.location.href, 'preview' ) === 'stylebook'
+				? 'stylebook'
+				: undefined;
+		history.navigate( addQueryArgs( '/styles', { section, preview } ) );
+	} else if ( window.__experimentalExtensibleSiteEditor ) {
+		// This site editor's router only reads `p`, so `section` goes inside it.
+		document.location = addQueryArgs( getSiteEditorPage(), {
+			p: `/styles?section=${ section }`,
+		} );
+	} else {
+		document.location = addQueryArgs( getSiteEditorPage(), {
+			p: '/styles',
+			section,
+		} );
+	}
 }
 
 const getNavigationCommandLoaderPerPostType = (
@@ -453,7 +485,6 @@ const getSiteEditorBasicNavigationCommands = () =>
 const getGlobalStylesOpenCssCommands = () =>
 	function useGlobalStylesOpenCssCommands() {
 		const history = useHistory();
-		const isSiteEditor = isInSiteEditor();
 		const { canEditCSS, isBlockBasedTheme } = useSelect( ( select ) => {
 			const {
 				getEntityRecord,
@@ -480,26 +511,77 @@ const getGlobalStylesOpenCssCommands = () =>
 			return [
 				{
 					name: 'core/open-styles-css',
-					label: __( 'Open custom CSS' ),
+					label: __( 'Open additional CSS' ),
+					keywords: [ __( 'custom CSS' ) ],
 					category: 'view',
 					callback: ( { close } ) => {
 						close();
-
-						if ( isSiteEditor ) {
-							history.navigate( '/styles?section=/css' );
-						} else {
-							document.location = addQueryArgs(
-								getSiteEditorPage(),
-								{
-									p: '/styles',
-									section: '/css',
-								}
-							);
-						}
+						goToStylesSection( history, '/css' );
 					},
 				},
 			];
-		}, [ history, canEditCSS, isSiteEditor, isBlockBasedTheme ] );
+		}, [ history, canEditCSS, isBlockBasedTheme ] );
+
+		return {
+			isLoading: false,
+			commands,
+		};
+	};
+
+const getGlobalStylesOpenRevisionsCommands = () =>
+	function useGlobalStylesOpenRevisionsCommands() {
+		const history = useHistory();
+		// In the classic site editor's edit mode, edit-site offers this command
+		// instead, to open revisions in the editor's own Styles sidebar.
+		const isClassicSiteEditorEditMode =
+			isInClassicSiteEditor() &&
+			getQueryArg( window.location.href, 'canvas' ) === 'edit';
+		const { hasRevisions, isBlockBasedTheme } = useSelect( ( select ) => {
+			const {
+				getEntityRecord,
+				__experimentalGetCurrentGlobalStylesId,
+				getCurrentTheme,
+			} = select( coreStore );
+
+			const globalStylesId = __experimentalGetCurrentGlobalStylesId();
+			const globalStyles = globalStylesId
+				? getEntityRecord( 'root', 'globalStyles', globalStylesId )
+				: undefined;
+
+			return {
+				hasRevisions:
+					!! globalStyles?._links?.[ 'version-history' ]?.[ 0 ]
+						?.count,
+				isBlockBasedTheme: getCurrentTheme()?.is_block_theme,
+			};
+		}, [] );
+
+		const commands = useMemo< CommandConfig[] >( () => {
+			if (
+				! hasRevisions ||
+				! isBlockBasedTheme ||
+				isClassicSiteEditorEditMode
+			) {
+				return [];
+			}
+
+			return [
+				{
+					name: 'core/edit-site/open-styles-revisions',
+					label: __( 'Open style revisions' ),
+					icon: backup,
+					callback: ( { close } ) => {
+						close();
+						goToStylesSection( history, '/revisions' );
+					},
+				},
+			];
+		}, [
+			history,
+			hasRevisions,
+			isBlockBasedTheme,
+			isClassicSiteEditorEditMode,
+		] );
 
 		return {
 			isLoading: false,
@@ -537,6 +619,11 @@ export function useSiteEditorNavigationCommands( isNetworkAdmin?: boolean ) {
 	useCommandLoader( {
 		name: 'core/edit-site/global-styles-css',
 		hook: getGlobalStylesOpenCssCommands(),
+		disabled: isNetworkAdmin,
+	} );
+	useCommandLoader( {
+		name: 'core/edit-site/open-styles-revisions',
+		hook: getGlobalStylesOpenRevisionsCommands(),
 		disabled: isNetworkAdmin,
 	} );
 }

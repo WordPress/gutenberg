@@ -41,11 +41,12 @@
 		"change-case": "^4.1.2",
 		"check-node-version": "^4.1.0",
 		"commander": "^9.2.0",
-		"execa": "^4.0.2",
+		"cross-spawn": "^7.0.6",
 		"fast-glob": "^3.2.7",
 		"mustache": "^4.0.0",
 		"npm-package-arg": "^8.1.5",
 		"rimraf": "^5.0.10",
+		"signal-exit": "^3.0.7",
 		"write-pkg": "^4.0.0"
 	},
 	"publishConfig": {

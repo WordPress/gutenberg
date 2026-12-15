@@ -42,7 +42,6 @@
 	"devDependencies": {
 		"atob": "^2.1.2",
 		"css-loader": "^6.2.0",
-		"glob": "^14.0.6",
 		"lodash": "^4.17.21",
 		"mini-css-extract-plugin": "^2.9.2",
 		"vitest": "^5.1.1",

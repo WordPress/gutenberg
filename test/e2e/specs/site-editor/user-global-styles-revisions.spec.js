@@ -179,6 +179,101 @@ test.describe( 'Style Revisions', () => {
 		).toBeVisible();
 	} );
 
+	for ( const [ startingScreen, visitStartingScreen ] of [
+		[ 'the site editor', ( admin ) => admin.visitSiteEditor() ],
+		[ 'the Dashboard', ( admin ) => admin.visitAdminPage( 'index.php' ) ],
+	] ) {
+		test( `should open in the Styles panel from the command palette in ${ startingScreen }`, async ( {
+			admin,
+			page,
+			pageUtils,
+		} ) => {
+			await visitStartingScreen( admin );
+			await pageUtils.pressKeys( 'primary+k' );
+			await page.keyboard.type( 'style revisions' );
+			await page
+				.getByRole( 'option', { name: 'Open style revisions' } )
+				.click();
+
+			// The editor shows the same list in its own sidebar, so check
+			// where it is.
+			await expect(
+				page
+					.getByRole( 'region', { name: 'Styles' } )
+					.getByLabel( 'Global styles revisions list' )
+			).toBeVisible();
+			await expect( page ).not.toHaveURL( /canvas=edit/ );
+		} );
+	}
+
+	test( 'should open in the editor sidebar from the command palette in the editor', async ( {
+		page,
+		pageUtils,
+	} ) => {
+		test.skip(
+			isSiteEditorV2,
+			'Only the v1 site editor opens revisions in its editor sidebar.'
+		);
+
+		await pageUtils.pressKeys( 'primary+k' );
+		await page.keyboard.type( 'style revisions' );
+		const option = page.getByRole( 'option', {
+			name: 'Open style revisions',
+		} );
+		await expect( option ).toHaveCount( 1 );
+		await option.click();
+
+		await expect(
+			page
+				.getByRole( 'region', { name: 'Editor settings' } )
+				.getByLabel( 'Global styles revisions list' )
+		).toBeVisible();
+		await expect( page ).toHaveURL( /canvas=edit/ );
+	} );
+
+	test( 'should keep the Style Book open when opening revisions from the command palette', async ( {
+		admin,
+		page,
+		pageUtils,
+	} ) => {
+		test.skip(
+			isSiteEditorV2,
+			'The extensible site editor loads a new page for this command.'
+		);
+
+		await admin.visitSiteEditor();
+		await page
+			.getByRole( 'region', { name: 'Navigation' } )
+			.getByRole( 'button', { name: 'Styles' } )
+			.click();
+		const stylesPanel = page.getByRole( 'region', { name: 'Styles' } );
+		const styleBookButton = stylesPanel.getByRole( 'button', {
+			name: 'Style Book',
+			exact: true,
+		} );
+		await styleBookButton.click();
+		await expect(
+			page.locator( 'iframe[name="style-book-canvas"]' )
+		).toBeVisible();
+
+		await pageUtils.pressKeys( 'primary+k' );
+		await page.keyboard.type( 'style revisions' );
+		await page
+			.getByRole( 'option', { name: 'Open style revisions' } )
+			.click();
+
+		await expect(
+			stylesPanel.getByLabel( 'Global styles revisions list' )
+		).toBeVisible();
+		await expect(
+			page.locator( 'iframe[name="style-book-canvas"]' )
+		).toBeVisible();
+		await expect( styleBookButton ).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+	} );
+
 	test( 'should access from the site editor sidebar with a static front page', async ( {
 		admin,
 		editor,
