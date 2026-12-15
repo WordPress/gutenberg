@@ -42,6 +42,7 @@ type PreparedRelease = Pick<
 	releaseType: ReleaseType;
 	npmReleaseBranch: string;
 	distTag: string;
+	installArgs: string[];
 	pluginReleaseBranch: string | null;
 	inputRef: string;
 	inputCommit: string;
@@ -305,6 +306,7 @@ async function prepareInClone(
 		releaseType,
 		npmReleaseBranch: config.npmReleaseBranch,
 		distTag: config.distTag,
+		installArgs: next ? [ '--legacy-peer-deps' ] : [],
 		pluginReleaseBranch,
 		inputRef,
 		inputCommit,

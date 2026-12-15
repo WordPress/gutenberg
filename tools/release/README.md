@@ -87,3 +87,7 @@ The packer runs the publishing branch's `prepublish`, `prepare`, `prepublishOnly
 The function restores the package manifests and removes temporary licenses after packing. It returns absolute tarball paths and SHA-512 integrity values after validating every archive. An empty package list returns immediately. Use the release CLI for production publication.
 
 To stop packing, pass `{ signal }` with an `AbortSignal` as the fifth argument. The packer then leaves process signals to the caller. Abort the signal on an interrupt so that the packer restores the checkout before the process exits. Without a signal, the packer stops on SIGINT, SIGTERM, SIGHUP and SIGQUIT and removes its listeners before it returns. In both cases it restores the checkout, discards the staged archives and rejects with an `Error`. After a process signal, the error's `cause` is the signal name, and the caller chooses how the process exits. A process that ends without the restore, for example after SIGKILL, leaves the rewritten manifests and copied licenses in the checkout. The next run refuses the checkout and lists the changed paths.
+
+## Publish and recover npm releases
+
+Run the [prepared npm publisher](npm-publication.md) to upload validated archives or resume a prepared release in a fresh publishing clone. The production workflow continues to use the Lerna release CLI.

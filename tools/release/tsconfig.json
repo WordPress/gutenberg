@@ -4,5 +4,5 @@
 	"compilerOptions": {
 		"types": [ "node", "gutenberg-vitest-test-env" ]
 	},
-	"include": [ "*.mts", "lib/*.cts", "test/*.mts" ]
+	"include": [ "*.mts", "lib/*.cts", "lib/*.mts", "test/*.mts" ]
 }
