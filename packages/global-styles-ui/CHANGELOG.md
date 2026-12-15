@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `ColorVariations`: Add an `onSelect` prop that reports the variation the person picked, as `onChange` only passes the resulting styles ([#88648](https://github.com/WordPress/gutenberg/issues/88648)).
+
 ### Bug Fixes
 
 -   Blocks & Elements: Keep the search field and filter button inside the screen when the page has no `border-box` reset ([#88138](https://github.com/WordPress/gutenberg/pull/88138)).
