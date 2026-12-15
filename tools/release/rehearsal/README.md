@@ -107,6 +107,8 @@ Consumer checks install `@wordpress/escape-html`, `@wordpress/hooks`, `@wordpres
 
 ## Reports
 
+[Publication and recovery](reports/publication-and-recovery.md) covers Lerna and replacement retries, Git publication, cancellation, cleanup and the development install flags.
+
 [WordPress package selection](reports/wp-package-selection.md) compares the planner with Lerna before and after fetching tags, then checks published versions, dist-tags and selected package contents against the branch.
 
 [Version preparation](reports/version-preparation.md) compares the local command with Lerna from before the changelog edits.
