@@ -2,3 +2,12 @@
 	line-height: 0;
 	flex-shrink: 0;
 }
+
+.dataviews-selection-checkbox__tooltip-trigger {
+	display: inline-flex;
+
+	// The disabled input swallows mouse events, so the wrapper takes them.
+	.dataviews-selection-checkbox {
+		pointer-events: none;
+	}
+}

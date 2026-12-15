@@ -297,6 +297,37 @@
 	top: var(--wpds-dimension-padding-sm);
 }
 
+// A disabled checkbox with a reason sits in a tooltip trigger wrapper, which
+// takes over the checkbox's position and hover reveal.
+.dataviews-view-grid__card .dataviews-selection-checkbox__tooltip-trigger {
+	position: absolute;
+	top: var(--wpds-dimension-padding-sm);
+	inset-inline-start: var(--wpds-dimension-padding-sm);
+	z-index: 1;
+	opacity: 0;
+	pointer-events: none;
+
+	.dataviews-selection-checkbox {
+		position: static;
+		opacity: 1;
+	}
+
+	@media not (prefers-reduced-motion) {
+		transition: opacity 0.1s linear;
+	}
+
+	@media (hover: none) {
+		opacity: 1;
+		pointer-events: auto;
+	}
+}
+
+.dataviews-view-grid__card:hover .dataviews-selection-checkbox__tooltip-trigger,
+.dataviews-view-grid__card:focus-within .dataviews-selection-checkbox__tooltip-trigger {
+	opacity: 1;
+	pointer-events: auto;
+}
+
 .dataviews-view-grid__card .dataviews-view-grid__media-actions {
 	position: absolute;
 	z-index: 1;

@@ -142,6 +142,13 @@ export type DataViewsProps< Item > = {
 	getItemLevel?: ( item: Item ) => number;
 
 	/**
+	 * Returns the reason an item can't be selected, or `undefined` when no
+	 * reason applies. When an item's selection checkbox is disabled, the
+	 * reason is shown in a tooltip on hover, focus and click.
+	 */
+	getSelectionDisabledReason?: ( item: Item ) => string | undefined;
+
+	/**
 	 * Custom component tree rendered instead of the default layout
 	 * composition, using the internal `DataViews.*` sub-components.
 	 */

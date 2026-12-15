@@ -8,6 +8,8 @@
 -   DataViews: Wrap long values in table columns and clamp them to three lines, with a "Show more" button that shows the rest in place. Long values no longer run into the next columns. Fields with their own `render` keep control of how their value fits ([#87097](https://github.com/WordPress/gutenberg/pull/87097)).
 -   Show a selected item in the `grid` and `pickerGrid` layouts with a neutral background behind the whole card, as a selected table row has, instead of a dark ring outside the preview. Cards no longer end with padding below their content, including empty badges and fields, so the background has an even inset ([#87895](https://github.com/WordPress/gutenberg/pull/87895)).
 
+-   DataViews: Add a `getSelectionDisabledReason` prop that explains why an item can't be selected. The reason shows in a tooltip on hover, focus and click of the disabled selection checkbox.
+
 ### Bug Fixes
 
 -   DataViews: Return `undefined` instead of throwing when reading a field with a dotted id (such as `meta.key`) from an item where a segment of the path is missing, `null` or `undefined` ([#88560](https://github.com/WordPress/gutenberg/pull/88560)).

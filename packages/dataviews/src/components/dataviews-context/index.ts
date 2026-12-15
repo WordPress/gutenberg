@@ -27,6 +27,7 @@ type DataViewsContextType< Item > = {
 	setOpenedFilter: ( openedFilter: string | null ) => void;
 	getItemId: ( item: Item ) => string;
 	getItemLevel?: ( item: Item ) => number;
+	getSelectionDisabledReason?: ( item: Item ) => string | undefined;
 	onClickItem?: ( item: Item ) => void;
 	renderItemLink?: (
 		props: {

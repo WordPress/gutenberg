@@ -1,5 +1,7 @@
-import { Checkbox } from '@wordpress/ui';
+import { useContext, useState } from '@wordpress/element';
+import { Checkbox, Tooltip } from '@wordpress/ui';
 import { __, sprintf } from '@wordpress/i18n';
+import DataViewsContext from '../dataviews-context';
 import type { SetSelection } from '../../types/private';
 import type { NormalizedField } from '../../types';
 
@@ -25,9 +27,14 @@ export default function DataViewsSelectionCheckbox< Item >( {
 	disabled,
 	...extraProps
 }: DataViewsSelectionCheckboxProps< Item > ) {
+	const { getSelectionDisabledReason } = useContext( DataViewsContext );
+	const [ isTooltipOpen, setIsTooltipOpen ] = useState( false );
 	const id = getItemId( item );
 	const isInSelectionArray = selection.includes( id );
 	const checked = ! disabled && isInSelectionArray;
+	const disabledReason = disabled
+		? getSelectionDisabledReason?.( item )
+		: undefined;
 
 	// Name the action as well as the item, as the list tables do.
 	const selectionLabel = sprintf(
@@ -36,7 +43,7 @@ export default function DataViewsSelectionCheckbox< Item >( {
 		titleField?.getValue?.( { item } ) || __( '(no title)' )
 	);
 
-	return (
+	const checkbox = (
 		<Checkbox
 			className={ SELECTION_CHECKBOX_CLASS }
 			aria-label={ selectionLabel }
@@ -52,5 +59,37 @@ export default function DataViewsSelectionCheckbox< Item >( {
 			} }
 			{ ...extraProps }
 		/>
+	);
+
+	if ( ! disabledReason ) {
+		return checkbox;
+	}
+
+	// A disabled input can't take focus or hover, so a focusable wrapper
+	// carries the tooltip for mouse, keyboard and touch users.
+	return (
+		<Tooltip.Root
+			open={ isTooltipOpen }
+			onOpenChange={ setIsTooltipOpen }
+		>
+			<Tooltip.Trigger
+				closeOnClick={ false }
+				render={
+					// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+					<span
+						tabIndex={ 0 }
+						className="dataviews-selection-checkbox__tooltip-trigger"
+						onClick={ () => setIsTooltipOpen( true ) }
+					/>
+				}
+			>
+				{ checkbox }
+			</Tooltip.Trigger>
+			<Tooltip.Popup
+				positioner={ <Tooltip.Positioner side="top" align="start" /> }
+			>
+				{ disabledReason }
+			</Tooltip.Popup>
+		</Tooltip.Root>
 	);
 }

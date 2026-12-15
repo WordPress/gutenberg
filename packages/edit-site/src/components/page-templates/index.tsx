@@ -141,6 +141,11 @@ export default function PageTemplates() {
 				onChangeView={ onChangeView }
 				onChangeSelection={ onChangeSelection }
 				isItemClickable={ () => true }
+				getSelectionDisabledReason={ ( template ) =>
+					template.source === 'theme'
+						? __( 'Edit this template to select it.' )
+						: undefined
+				}
 				onClickItem={ ( { id } ) => {
 					history.navigate( `/wp_template/${ id }?canvas=edit` );
 				} }
