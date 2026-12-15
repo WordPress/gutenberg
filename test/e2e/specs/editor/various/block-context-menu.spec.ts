@@ -71,7 +71,7 @@ test.describe( 'block context menu', () => {
 			] );
 	} );
 
-	test( 'leaves the browser its own menu for text', async ( {
+	test( 'opens the options of a text block that is not selected', async ( {
 		editor,
 		page,
 	} ) => {
@@ -88,12 +88,9 @@ test.describe( 'block context menu', () => {
 			.getByRole( 'document', { name: 'Block: Paragraph' } )
 			.click( { button: 'right', position: { x: 10, y: 10 } } );
 
-		await expect
-			.poll( () => wasContextMenuPrevented( editor ) )
-			.toBe( false );
 		await expect(
 			page.getByRole( 'menu', { name: 'Options' } )
-		).toBeHidden();
+		).toBeVisible();
 	} );
 
 	test( 'opens the options of a text block right-clicked beside its words', async ( {
@@ -157,7 +154,7 @@ test.describe( 'block context menu', () => {
 		).toBeHidden();
 	} );
 
-	test( 'leaves the browser its own menu in an empty text block', async ( {
+	test( 'opens the options of an empty text block that is not selected', async ( {
 		editor,
 		page,
 	} ) => {
@@ -170,12 +167,9 @@ test.describe( 'block context menu', () => {
 			.getByRole( 'document', { name: 'Empty block' } )
 			.click( { button: 'right' } );
 
-		await expect
-			.poll( () => wasContextMenuPrevented( editor ) )
-			.toBe( false );
 		await expect(
 			page.getByRole( 'menu', { name: 'Options' } )
-		).toBeHidden();
+		).toBeVisible();
 	} );
 
 	test( 'leaves the browser its own menu for a form field', async ( {
@@ -217,7 +211,7 @@ test.describe( 'block context menu', () => {
 		).toBeHidden();
 	} );
 
-	test( 'leaves the browser its own menu for an image', async ( {
+	test( 'leaves the browser its own menu for an image in a selected block', async ( {
 		editor,
 		page,
 	} ) => {
@@ -240,6 +234,31 @@ test.describe( 'block context menu', () => {
 		await expect(
 			page.getByRole( 'menu', { name: 'Options' } )
 		).toBeHidden();
+	} );
+
+	test( 'opens the options of an image block that is not selected', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/image',
+			attributes: {
+				url: 'https://cldup.com/cXyG__fTLN.jpg',
+				alt: 'Mountain',
+			},
+		} );
+		await page.evaluate( () =>
+			window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock()
+		);
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Image' } )
+			.getByRole( 'img', { name: 'Mountain' } )
+			.click( { button: 'right' } );
+
+		await expect(
+			page.getByRole( 'menu', { name: 'Options' } )
+		).toBeVisible();
 	} );
 
 	test( 'leaves the browser its own menu for a text selection reaching into another block', async ( {
