@@ -131,7 +131,9 @@ class Gutenberg_REST_Autosaves_Controller_7_3 extends WP_REST_Autosaves_Controll
 	 * @return int|WP_Error The post ID on success, or WP_Error on failure.
 	 */
 	protected function update_parent_draft( WP_Post $post, array $post_data, array $meta ) {
-		$post_id = wp_update_post( wp_slash( $post_data ), true, false );
+		/** @var array{ID: int} $postarr Prepared fields, keyed as wp_update_post() expects. */
+		$postarr = wp_slash( $post_data );
+		$post_id = wp_update_post( $postarr, true, false );
 
 		if ( is_wp_error( $post_id ) ) {
 			return $post_id;
