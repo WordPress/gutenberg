@@ -107,20 +107,24 @@ function gutenberg_block_bindings_is_inner_blocks_value( $value ) {
  *
  * @since 7.3.0
  *
+ * @global array[] $gutenberg_block_bindings_rendering_inner_blocks The bound blocks whose supplied inner blocks are rendering, with their source calls.
+ *
  * @param string       $block_content The rendered block.
  * @param array<mixed> $parsed_block  The parsed block.
  * @param WP_Block     $instance      The block instance.
  * @return string The rendered block.
  */
 function gutenberg_block_bindings_forget_rendered_inner_blocks( $block_content, $parsed_block, $instance ) {
-	foreach ( Gutenberg_Block_Bindings_Inner_Blocks::$rendering as $index => $rendering ) {
+	/** @var list<array{bound_block: WP_Block, source_call: array<mixed>, own_inner_blocks: array{parsed_block: array<mixed>, inner_blocks: WP_Block_List, inner_content: array<mixed>, inner_html: string}}>|null $gutenberg_block_bindings_rendering_inner_blocks */
+	global $gutenberg_block_bindings_rendering_inner_blocks;
+	foreach ( (array) $gutenberg_block_bindings_rendering_inner_blocks as $index => $rendering ) {
 		if ( $rendering['bound_block'] === $instance ) {
 			$own                     = $rendering['own_inner_blocks'];
 			$instance->parsed_block  = array_merge( $instance->parsed_block, $own['parsed_block'] );
 			$instance->inner_blocks  = $own['inner_blocks'];
 			$instance->inner_content = $own['inner_content'];
 			$instance->inner_html    = $own['inner_html'];
-			Gutenberg_Block_Bindings_Inner_Blocks::$rendering = array_slice( Gutenberg_Block_Bindings_Inner_Blocks::$rendering, 0, $index );
+			$gutenberg_block_bindings_rendering_inner_blocks = array_slice( (array) $gutenberg_block_bindings_rendering_inner_blocks, 0, $index );
 			break;
 		}
 	}
@@ -269,6 +273,9 @@ function gutenberg_block_bindings_get_inner_content_with_slots( $inner_content, 
  *
  * @since 7.3.0
  *
+ * @global array[] $gutenberg_block_bindings_rendering_inner_blocks    The bound blocks whose supplied inner blocks are rendering, with their source calls.
+ * @global int     $gutenberg_block_bindings_inner_blocks_budget_spent How many bound blocks got inner blocks inside the outermost one.
+ *
  * @param mixed        $value          The value of the source.
  * @param string       $source_name    The name of the source.
  * @param array<mixed> $source_args    The arguments of the binding.
@@ -277,6 +284,12 @@ function gutenberg_block_bindings_get_inner_content_with_slots( $inner_content, 
  * @return mixed The value, or null for `innerBlocks`.
  */
 function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $source_args, $block_instance, $attribute_name ) {
+	/**
+	 * @var list<array{bound_block: WP_Block, source_call: array<mixed>, own_inner_blocks: array{parsed_block: array<mixed>, inner_blocks: WP_Block_List, inner_content: array<mixed>, inner_html: string}}>|null $gutenberg_block_bindings_rendering_inner_blocks
+	 * @var int|null $gutenberg_block_bindings_inner_blocks_budget_spent
+	 */
+	global $gutenberg_block_bindings_rendering_inner_blocks, $gutenberg_block_bindings_inner_blocks_budget_spent;
+
 	if ( 'innerBlocks' !== $attribute_name ) {
 		return $value;
 	}
@@ -290,14 +303,14 @@ function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $s
 	$context     = array_intersect_key( $block_instance->context, array_flip( (array) $source->uses_context ) );
 	$source_call = array( $source_name, $source_args, $context, $block_instance->name, $block_instance->attributes );
 	wp_recursive_ksort( $source_call );
-	foreach ( Gutenberg_Block_Bindings_Inner_Blocks::$rendering as $rendering ) {
+	foreach ( (array) $gutenberg_block_bindings_rendering_inner_blocks as $rendering ) {
 		if ( $rendering['source_call'] === $source_call ) {
 			return null;
 		}
 	}
 
-	$is_nested = ! empty( Gutenberg_Block_Bindings_Inner_Blocks::$rendering );
-	if ( $is_nested && Gutenberg_Block_Bindings_Inner_Blocks::$budget_spent >= 100 ) {
+	$is_nested = ! empty( $gutenberg_block_bindings_rendering_inner_blocks );
+	if ( $is_nested && (int) $gutenberg_block_bindings_inner_blocks_budget_spent >= 100 ) {
 		return null;
 	}
 
@@ -321,8 +334,8 @@ function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $s
 	$block_instance->inner_content                = $inner_content;
 	$block_instance->refresh_parsed_block_dependents();
 
-	Gutenberg_Block_Bindings_Inner_Blocks::$budget_spent = $is_nested ? Gutenberg_Block_Bindings_Inner_Blocks::$budget_spent + 1 : 0;
-	Gutenberg_Block_Bindings_Inner_Blocks::$rendering[]  = array(
+	$gutenberg_block_bindings_inner_blocks_budget_spent = $is_nested ? (int) $gutenberg_block_bindings_inner_blocks_budget_spent + 1 : 0;
+	$gutenberg_block_bindings_rendering_inner_blocks[]  = array(
 		'bound_block'      => $block_instance,
 		'source_call'      => $source_call,
 		'own_inner_blocks' => $own_inner_blocks,
