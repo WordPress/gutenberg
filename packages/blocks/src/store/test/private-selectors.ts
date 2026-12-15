@@ -142,11 +142,10 @@ describe( 'private selectors', () => {
 				'strong'
 			);
 
-			// No margin, border, shadow, background image, text alignment or
-			// writing mode: an inline element has no box of its own to apply
-			// them to.
+			// No margin, border, shadow, background image, gradient, text
+			// alignment or writing mode: an inline element has no box of its
+			// own to apply them to.
 			expect( supports ).toEqual( [
-				'background',
 				'backgroundColor',
 				'color',
 				'linkColor',
@@ -160,7 +159,6 @@ describe( 'private selectors', () => {
 				'lineHeight',
 				'padding',
 				'textShadow',
-				'backgroundGradient',
 			] );
 		} );
 
