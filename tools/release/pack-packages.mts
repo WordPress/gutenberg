@@ -90,20 +90,23 @@ function prepareManifest(
 			prepared[ field ] ?? {}
 		) ) {
 			if (
-				! /^(?:file:|workspace:|link:|\.{1,2}[\\/]|[\\/]|[a-z]:[\\/])/i.test(
+				! /^(?:file:|workspace:|link:|\.{1,2}(?:[\\/]|$)|[\\/]|[a-z]:[\\/])/i.test(
 					specifier
 				)
 			) {
 				continue;
 			}
-			const target = specifier.startsWith( 'file:' )
-				? byDirectory.get(
-						resolve(
-							directory,
-							decodeURIComponent( specifier.slice( 5 ) )
-						)
-					)?.manifest
-				: undefined;
+			let directoryPath;
+			if ( /^file:/i.test( specifier ) ) {
+				directoryPath = decodeURIComponent( specifier.slice( 5 ) );
+			} else if ( /^\.{1,2}(?:[\\/]|$)/.test( specifier ) ) {
+				directoryPath = specifier;
+			}
+			const target =
+				directoryPath === undefined
+					? undefined
+					: byDirectory.get( resolve( directory, directoryPath ) )
+							?.manifest;
 			if (
 				! target ||
 				target.name !== name ||

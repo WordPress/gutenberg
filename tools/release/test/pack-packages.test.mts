@@ -275,3 +275,62 @@ test(
 		assert.equal( git( 'status', '--porcelain' ), '' );
 	}
 );
+
+test(
+	'normalizes bare relative paths in published dependency fields',
+	{ timeout: 30_000 },
+	async () => {
+		const { checkout, output, git, commit } = fixture( 'relative-links', {
+			[ manifestPath ]: JSON.stringify( {
+				...target,
+				dependencies: { [ leaf.name ]: '../leaf' },
+				optionalDependencies: { [ leaf.name ]: '../leaf' },
+				peerDependencies: { [ leaf.name ]: '../leaf' },
+				devDependencies: { [ leaf.name ]: '../leaf' },
+			} ),
+		} );
+		const [ packed ] = await packPackages(
+			checkout,
+			commit,
+			[ target ],
+			output
+		);
+		const manifest = JSON.parse(
+			execFileSync(
+				'tar',
+				[ '-xOf', packed.path, 'package/package.json' ],
+				{ encoding: 'utf8' }
+			)
+		);
+		for ( const field of [
+			'dependencies',
+			'optionalDependencies',
+			'peerDependencies',
+		] ) {
+			assert.deepEqual( manifest[ field ], {
+				[ leaf.name ]: '^3.0.0-next.0',
+			} );
+		}
+		assert.deepEqual( manifest.devDependencies, {
+			[ leaf.name ]: '../leaf',
+		} );
+		assert.equal( git( 'status', '--porcelain' ), '' );
+	}
+);
+
+test(
+	'rejects a relative path with no prepared target',
+	{ timeout: 30_000 },
+	async () => {
+		const { checkout, output, commit } = fixture( 'missing-relative-link', {
+			[ manifestPath ]: JSON.stringify( {
+				...target,
+				dependencies: { [ leaf.name ]: '../missing' },
+			} ),
+		} );
+		await assert.rejects(
+			packPackages( checkout, commit, [ target ], output ),
+			/must point to a public package/
+		);
+	}
+);
