@@ -239,8 +239,8 @@ addFilter( 'editor.BlockListBlock', FILTER_NAME, withRevisionDiffClasses );
  * Visually hidden descriptions that diff marks (<del>, <ins>, <mark>)
  * reference via `aria-describedby`. They must be rendered in the same
  * document as the marks because `aria-describedby` cannot reference an
- * element across a document/iframe boundary. This is more reliable than `title`,
- * which some screen readers ignore in low-verbosity modes.
+ * element across a document/iframe boundary. This is more reliable than
+ * `title`, which some screen readers ignore in low-verbosity modes.
  */
 export function DiffDescriptions() {
 	return (
@@ -260,7 +260,7 @@ export function DiffDescriptions() {
 	);
 }
 
-// How many mounted components need the diff formats, which live in the global rich-text registry.
+// Mounted users of the diff formats, which are registered globally.
 let diffFormatTypeUsers = 0;
 
 /**
