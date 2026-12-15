@@ -70,6 +70,14 @@ export interface NavigationMenuAppenderProps {
 	descriptionId: string;
 	/** Opens the link popover for a new item. */
 	setInsertedBlockClientId: ( clientId: string ) => void;
+	/** Marks a new item as inserted, opening its link popover, and keeps its list open. */
+	onInserted?: ( clientId: string ) => void;
+	/** The appender's name, shown in it when the List View has nested appenders. */
+	shownName?: string;
+	/** Whether the appender ends the top-level list. */
+	isTopLevel?: boolean;
+	/** Whether the + opens into an outline of the new item's row, with its name, as with nested appenders. */
+	opensIntoOutline?: boolean;
 	/** Tree grid tab index for the toggle. */
 	tabIndex?: number;
 	/** Tree grid focus handler for the toggle. */
@@ -105,6 +113,10 @@ function NavigationMenuAppender(
 		blockCount,
 		descriptionId,
 		setInsertedBlockClientId,
+		onInserted = setInsertedBlockClientId,
+		shownName,
+		isTopLevel = nestingLevel === 1,
+		opensIntoOutline = false,
 		tabIndex,
 		onFocus,
 	}: NavigationMenuAppenderProps,
@@ -214,7 +226,7 @@ function NavigationMenuAppender(
 			updateSelection
 		);
 		if ( openLinkUI ) {
-			setInsertedBlockClientId( block.clientId );
+			onInserted( block.clientId );
 		}
 	};
 
@@ -250,8 +262,24 @@ function NavigationMenuAppender(
 		);
 	};
 
-	const label = isSubmenu ? __( 'Add to submenu' ) : __( 'Add menu item' );
-	const isEmptySubmenu = isSubmenu && blockCount === 0;
+	const label =
+		shownName ??
+		( isSubmenu ? __( 'Add to submenu' ) : __( 'Add menu item' ) );
+	// With nested appenders, an empty submenu's "Add to …" says enough.
+	const isEmptySubmenu = isSubmenu && blockCount === 0 && ! opensIntoOutline;
+	// With nested appenders, the toggle follows the List View's own appender:
+	// a button with its name at the top level, and a + that opens into an
+	// outline with its name in a submenu.
+	let toggleChildren;
+	if ( opensIntoOutline && isTopLevel ) {
+		toggleChildren = label;
+	} else if ( opensIntoOutline ) {
+		toggleChildren = (
+			<span className="list-view-appender__outline">
+				<span className="list-view-appender__label">{ label }</span>
+			</span>
+		);
+	}
 
 	const dropdown = (
 		<DropdownMenu
@@ -265,9 +293,15 @@ function NavigationMenuAppender(
 				}
 			} }
 			popoverProps={ { placement: 'bottom-start' } }
+			// The List View's appender styles hang off the Inserter's class.
+			className={ opensIntoOutline ? 'block-editor-inserter' : undefined }
 			toggleProps={
 				{
 					ref: mergedToggleRef,
+					...( opensIntoOutline && {
+						showTooltip: false,
+						children: toggleChildren,
+					} ),
 					tabIndex,
 					onFocus,
 					'aria-describedby': descriptionId,
@@ -375,9 +409,17 @@ function NavigationMenuAppender(
 			}
 			style={ {
 				// Line the button up with the items it adds to. The list
-				// view's own styles already indent it by one level.
-				paddingInlineStart: APPENDER_INDENT * ( nestingLevel - 1 ),
-				paddingBlockEnd: 'var(--wpds-dimension-padding-sm, 8px)',
+				// view's own styles already indent it by one level, and with
+				// nested appenders they place it themselves.
+				...( ! opensIntoOutline && {
+					paddingInlineStart: APPENDER_INDENT * ( nestingLevel - 1 ),
+					paddingBlockEnd: 'var(--wpds-dimension-padding-sm, 8px)',
+				} ),
+				...( opensIntoOutline && {
+					display: 'flex',
+					flex: 1,
+					minWidth: 0,
+				} ),
 				// An empty submenu's note sits beside its add button, to keep
 				// the row compact.
 				...( isEmptySubmenu && {

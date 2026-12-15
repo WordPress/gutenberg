@@ -10,9 +10,12 @@ import AddNewPostModal from '../add-new-post';
 import LeafMoreMenu from './leaf-more-menu';
 import type { NavigationMenuContentProps } from './types';
 
-const { NavigationLinkUI, NavigationMenuListView } = unlock(
-	blockLibraryPrivateApis
-);
+const {
+	NavigationLinkUI,
+	NavigationMenuListView,
+	AddSubmenuButton,
+	hasNavigationInnerBlockAppender,
+} = unlock( blockLibraryPrivateApis );
 const { useHistory } = unlock( routerPrivateApis );
 
 // The sidebar's link search lists only these blocks, which work as menu items
@@ -119,10 +122,16 @@ export default function NavigationMenuContent( {
 					// The screen's description says it's an Auto menu.
 					onSelect={ openListViewContentPanel }
 					blockSettingsMenu={ LeafMoreMenu }
+					blockActions={ AddSubmenuButton }
 					showAppender
+					showInnerBlockAppenders
+					hasInnerBlockAppender={ hasNavigationInnerBlockAppender }
+					appenderLabel={ __( 'Add menu item' ) }
 					additionalBlockContent={ SidebarNavigationLinkUI }
 					showContentPopover
 					isExpanded
+					// One level of submenus is open at first.
+					expandedLevels={ 1 }
 					onAddPage={ () => setIsAddingPage( true ) }
 				/>
 			) }

@@ -12,11 +12,12 @@ import NavigationMenuSelector from './navigation-menu-selector';
 import { unlock } from '../../lock-unlock';
 import DeletedNavigationWarning from './deleted-navigation-warning';
 import useNavigationMenu from '../use-navigation-menu';
-import LeafMoreMenu from './leaf-more-menu';
+import LeafMoreMenu, { AddSubmenuButton } from './leaf-more-menu';
 import { NavigationLinkUI } from './navigation-link-ui';
 import getPermissionNotice from './get-permission-notice';
 import NavigationListViewHeader from './navigation-list-view-header';
 import NavigationMenuListView from '../menu-list-view';
+import { hasNavigationInnerBlockAppender } from './has-inner-block-appender';
 import type {
 	MainContentProps,
 	MenuInspectorControlsProps,
@@ -101,9 +102,15 @@ const MainContent = ( {
 				key={ `${ clientId }-${ expandRevision }` }
 				rootClientId={ clientId }
 				isExpanded
+				// One level of submenus is open at first.
+				expandedLevels={ 1 }
 				description={ description }
 				showAppender
+				showInnerBlockAppenders
+				hasInnerBlockAppender={ hasNavigationInnerBlockAppender }
+				appenderLabel={ __( 'Add menu item' ) }
 				blockSettingsMenu={ LeafMoreMenu }
+				blockActions={ AddSubmenuButton }
 				additionalBlockContent={ NavigationLinkUI }
 				onSelect={ openListViewContentPanel }
 			/>

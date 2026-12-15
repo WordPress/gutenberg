@@ -4,7 +4,6 @@ import { unlock } from '../../lock-unlock';
 import isNavigationMenuEditingEnabled from './is-enabled';
 import NavigationMenuAppender from './appender';
 import type { NavigationMenuAppenderProps } from './appender';
-import useSubmenuAppenderParentIds from './use-submenu-appender-parent-ids';
 import AutoMenu, { useIsAutoMenu } from './auto-menu';
 
 const { PrivateListView } = unlock( blockEditorPrivateApis );
@@ -48,9 +47,6 @@ export default function NavigationMenuListView( {
 	[ key: string ]: any;
 } ) {
 	const isEnabled = isNavigationMenuEditingEnabled();
-	const submenuAppenderParentIds = useSubmenuAppenderParentIds(
-		isEnabled ? navigationClientId : null
-	);
 	const isAutoMenu = useIsAutoMenu( isEnabled ? navigationClientId : null );
 
 	if ( ! isEnabled ) {
@@ -77,7 +73,6 @@ export default function NavigationMenuListView( {
 			{ ...listViewProps }
 			rootClientId={ navigationClientId }
 			renderAppender={ renderAppender }
-			appenderParentClientIds={ submenuAppenderParentIds }
 			dropOnRowToNest
 		/>
 	);

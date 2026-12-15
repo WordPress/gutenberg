@@ -34,9 +34,12 @@ export default function NavigationMenuContent( {
 	// `undefined` (and crashing the screen). This component only renders once
 	// `useEditorAssets` reports the assets ready, which is exactly when the
 	// global is defined — do not "clean this up" into an import.
-	const { NavigationLinkUI, NavigationMenuListView } = unlock(
-		( window as any ).wp.blockLibrary.privateApis
-	);
+	const {
+		NavigationLinkUI,
+		NavigationMenuListView,
+		AddSubmenuButton,
+		hasNavigationInnerBlockAppender,
+	} = unlock( ( window as any ).wp.blockLibrary.privateApis );
 
 	const { listViewRootClientId, isLoading, hasChildren } = useSelect(
 		( select ) => {
@@ -98,12 +101,18 @@ export default function NavigationMenuContent( {
 					navigationClientId={ rootClientId }
 					onSelect={ openListViewContentPanel }
 					blockSettingsMenu={ LeafMoreMenu }
+					blockActions={ AddSubmenuButton }
 					showAppender
+					showInnerBlockAppenders
+					hasInnerBlockAppender={ hasNavigationInnerBlockAppender }
+					appenderLabel={ __( 'Add menu item' ) }
 					additionalBlockContent={ NavigationLinkUI }
 					// The same as Add Page on the Pages screen.
 					onAddPage={ () => navigate( { to: '/types/page/new' } ) }
 					showContentPopover
 					isExpanded
+					// One level of submenus is open at first.
+					expandedLevels={ 1 }
 				/>
 			) }
 			<div className="navigation-edit-editor__hidden-blocks">

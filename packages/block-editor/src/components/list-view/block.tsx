@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
 import clsx from 'clsx';
 import { hasBlockSupport, store as blocksStore } from '@wordpress/blocks';
 import {
@@ -180,11 +180,13 @@ function ListViewBlock( {
 
 	const {
 		BlockSettingsMenu,
+		BlockActions,
 		listViewInstanceId,
 		updateExpansion,
 		setInsertedBlockClientId,
 		treeGridElementRef,
 		rootClientId,
+		showInnerBlockAppenders,
 	} = useListViewContext();
 	const isMatch = useShortcutEventMatch();
 
@@ -637,6 +639,16 @@ function ListViewBlock( {
 			rowCount={ rowCount }
 			path={ path }
 			id={ `list-view-${ listViewInstanceId }-block-${ clientId }` }
+			style={
+				// The anchor that the line of an appender for this block's
+				// items runs down from, in a List View that draws those lines.
+				// React styles take custom properties.
+				showInnerBlockAppenders
+					? ( {
+							'--list-view-block-anchor': `--list-view-block-${ clientId }`,
+						} as CSSProperties )
+					: undefined
+			}
 			data-block={ clientId }
 			data-expanded={ canEdit ? isExpanded : undefined }
 			ref={ rowRef }
@@ -721,6 +733,30 @@ function ListViewBlock( {
 				</>
 			) }
 
+			{ canShowBlockActions && BlockActions && (
+				<TreeGridCell
+					// Shown while the row is hovered in CSS, not by `isHovered`,
+					// which stays set when a popover the row opened closes
+					// under the pointer.
+					className={ clsx(
+						'block-editor-list-view-block__menu-cell',
+						'block-editor-list-view-block__actions-cell',
+						{ 'is-visible': isFirstSelectedBlock }
+					) }
+					aria-selected={ !! isSelected }
+				>
+					{ ( { ref, tabIndex, onFocus } ) => (
+						<BlockActions
+							clientId={ clientId }
+							updateExpansion={ updateExpansion }
+							setInsertedBlockClientId={
+								setInsertedBlockClientId
+							}
+							toggleProps={ { ref, tabIndex, onFocus } }
+						/>
+					) }
+				</TreeGridCell>
+			) }
 			{ canShowBlockActions && BlockSettingsMenu && (
 				<TreeGridCell
 					className={ listViewBlockSettingsClassName }
