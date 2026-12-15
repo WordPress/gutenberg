@@ -1,3 +1,6 @@
+@use "../social-link/socials-with-bg.scss" as *;
+@use "../social-link/socials-without-bg.scss" as *;
+
 .wp-block-social-links {
 	// This block has customizable padding, border-box makes that more predictable.
 	box-sizing: border-box;
@@ -21,11 +24,6 @@
 	}
 
 	.wp-social-link {
-		svg {
-			width: 1em;
-			height: 1em;
-		}
-
 		span:not(.screen-reader-text) {
 			margin-left: 0.5em;
 			margin-right: 0.5em;
@@ -34,25 +32,25 @@
 	}
 
 	// Icon sizes.
-	// Small.
+	// Small. 16 makes for a quarter-padding that keeps the icon centered.
 	&.has-small-icon-size {
-		font-size: 16px; // 16 makes for a quarter-padding that keeps the icon centered.
+		font-size: var(--wp--social-icons--size--small, 16px);
 	}
 
 	// Normal/default.
 	&,
 	&.has-normal-icon-size {
-		font-size: 24px;
+		font-size: var(--wp--social-icons--size--normal, 24px);
 	}
 
 	// Large.
 	&.has-large-icon-size {
-		font-size: 36px;
+		font-size: var(--wp--social-icons--size--large, 36px);
 	}
 
 	// Huge.
 	&.has-huge-icon-size {
-		font-size: 48px;
+		font-size: var(--wp--social-icons--size--huge, 48px);
 	}
 
 	// Center flex items. This has an equivalent in editor.scss.
@@ -70,8 +68,9 @@
 .wp-block-social-link {
 	display: block;
 	border-radius: 9999px; // This makes it pill-shaped instead of oval, in cases where the image fed is not perfectly sized.
-	transition: transform 0.1s ease;
-	@include reduce-motion("transition");
+	@media not (prefers-reduced-motion) {
+		transition: transform 0.1s ease;
+	}
 
 	// Dimensions.
 	height: auto;
@@ -80,7 +79,6 @@
 		align-items: center;
 		display: flex;
 		line-height: 0;
-		transition: transform 0.1s ease;
 	}
 
 	&:hover {
@@ -109,7 +107,7 @@
 // Provide colors for a range of icons.
 :where(.wp-block-social-links:not(.is-style-logos-only)) {
 	// Generic items such as mail, feed, etc.
-	@import "../social-link/socials-with-bg.scss";
+	@include socials-with-bg;
 }
 
 // Treatment for logos only style.
@@ -119,15 +117,9 @@
 :where(.wp-block-social-links.is-style-logos-only) {
 	.wp-social-link {
 		background: none;
-
-		// Make these bigger.
-		svg {
-			width: 1.25em;
-			height: 1.25em;
-		}
 	}
 
-	@import "../social-link/socials-without-bg.scss";
+	@include socials-without-bg;
 }
 
 // Treatment for pill shape style.
@@ -138,16 +130,29 @@
 }
 
 // The following rules have their selector specificity set to 0-1-0 to
-// facilitate theme.json styling of the inner social-link block padding.
-:root :where(.wp-block-social-links .wp-social-link a) {
-	padding: 0.25em;
-}
-:root :where(.wp-block-social-links.is-style-logos-only .wp-social-link a) {
-	padding: 0;
-}
-:root :where(.wp-block-social-links.is-style-pill-shape .wp-social-link a) {
-	padding-left: calc((2/3) * 1em);
-	padding-right: calc((2/3) * 1em);
+// facilitate theme.json styling of the inner social-link block icon size
+// and padding.
+:root {
+	:where(.wp-block-social-links .wp-social-link svg) {
+		width: 1em;
+		height: 1em;
+	}
+	// Make the icons bigger for the logos only style.
+	:where(.wp-block-social-links.is-style-logos-only .wp-social-link svg) {
+		width: 1.25em;
+		height: 1.25em;
+	}
+
+	:where(.wp-block-social-links .wp-social-link a) {
+		padding: 0.25em;
+	}
+	:where(.wp-block-social-links.is-style-logos-only .wp-social-link a) {
+		padding: 0;
+	}
+	:where(.wp-block-social-links.is-style-pill-shape .wp-social-link a) {
+		padding-left: calc((2 / 3) * 1em);
+		padding-right: calc((2 / 3) * 1em);
+	}
 }
 
 // Ensure the Snapchat label is visible when no custom

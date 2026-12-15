@@ -1,62 +1,43 @@
-/**
- * WordPress dependencies
- */
-import { useMemo } from '@wordpress/element';
-import { useEntityRecords } from '@wordpress/core-data';
+import { useEffect } from '@wordpress/element';
+import { useDispatch } from '@wordpress/data';
+import { store as noticesStore } from '@wordpress/notices';
 import type { Field } from '@wordpress/dataviews';
-import {
-	featuredImageField,
-	slugField,
-	parentField,
-	passwordField,
-	statusField,
-	commentStatusField,
-	titleField,
-	dateField,
-	authorField,
-} from '@wordpress/fields';
-import type { BasePostWithEmbeddedAuthor } from '@wordpress/fields';
+import type { BasePostWithEmbeddedAuthor } from '../../dataviews/types';
+import { unlock } from '../../lock-unlock';
+import { store as editorStore } from '../../store';
+import { useFields } from '../../dataviews/fields-loader';
 
-interface UsePostFieldsReturn {
-	isLoading: boolean;
-	fields: Field< BasePostWithEmbeddedAuthor >[];
-}
+function usePostFields( {
+	postType,
+}: {
+	postType: string;
+} ): Field< BasePostWithEmbeddedAuthor >[] {
+	// The fields come from the server. The schema only fires
+	// `core.registerPostTypeSchema`, for the code listening to it.
+	const { registerPostTypeSchema } = unlock( useDispatch( editorStore ) );
+	useEffect( () => {
+		registerPostTypeSchema( postType );
+	}, [ registerPostTypeSchema, postType ] );
 
-interface Author {
-	id: number;
-	name: string;
-}
+	const { fields, error } = useFields< BasePostWithEmbeddedAuthor >( {
+		kind: 'postType',
+		name: postType,
+	} );
 
-function usePostFields(): UsePostFieldsReturn {
-	const { records: authors, isResolving: isLoadingAuthors } =
-		useEntityRecords< Author >( 'root', 'user', { per_page: -1 } );
+	// The callers only get the fields, so a failed request would leave their
+	// screen without fields and without a word. The notice id is per post
+	// type, so the screens that share the fields show it once.
+	const { createErrorNotice } = useDispatch( noticesStore );
+	useEffect( () => {
+		if ( error ) {
+			createErrorNotice( error.message, {
+				type: 'snackbar',
+				id: `editor-post-fields-${ postType }`,
+			} );
+		}
+	}, [ createErrorNotice, error, postType ] );
 
-	const fields = useMemo(
-		() =>
-			[
-				featuredImageField,
-				titleField,
-				{
-					...authorField,
-					elements: authors?.map( ( { id, name } ) => ( {
-						value: id,
-						label: name,
-					} ) ),
-				},
-				statusField,
-				dateField,
-				slugField,
-				parentField,
-				commentStatusField,
-				passwordField,
-			] as Field< BasePostWithEmbeddedAuthor >[],
-		[ authors ]
-	);
-
-	return {
-		isLoading: isLoadingAuthors,
-		fields,
-	};
+	return fields;
 }
 
 /**

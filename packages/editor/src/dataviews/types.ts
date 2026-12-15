@@ -1,5 +1,9 @@
+/**
+ * The types of the posts the editor fields read, copied from `@wordpress/fields`.
+ */
+
 type PostStatus =
-	| 'published'
+	| 'publish'
 	| 'draft'
 	| 'pending'
 	| 'private'
@@ -7,7 +11,7 @@ type PostStatus =
 	| 'auto-draft'
 	| 'trash';
 
-export interface CommonPost {
+interface CommonPost {
 	status?: PostStatus;
 	title: string | { rendered: string } | { raw: string };
 	content: string | { raw: string; rendered: string };
@@ -23,6 +27,19 @@ interface Links {
 	[ key: string ]: { href: string }[] | undefined;
 }
 
+interface Author {
+	id: number;
+	name: string;
+	avatar_urls: Record< string, string >;
+}
+
+interface EmbeddedAuthor {
+	author: Author[];
+}
+
+/**
+ * BasePost interface used for all post types.
+ */
 export interface BasePost extends CommonPost {
 	comment_status?: 'open' | 'closed';
 	excerpt?: string | { raw: string; rendered: string };
@@ -35,41 +52,22 @@ export interface BasePost extends CommonPost {
 	menu_order?: number;
 	ping_status?: 'open' | 'closed';
 	link?: string;
+	slug?: string;
+	generated_slug?: string;
+	sticky?: boolean;
+	permalink_template?: string;
+	date?: string;
+	modified?: string;
+	author?: number;
 }
 
-export interface Template extends CommonPost {
-	type: 'wp_template';
-	is_custom: boolean;
-	source: string;
-	origin: string;
-	plugin?: string;
-	has_theme_file: boolean;
-	id: string;
+export interface BasePostWithEmbeddedAuthor extends BasePost {
+	_embedded: EmbeddedAuthor;
 }
 
-export interface TemplatePart extends CommonPost {
-	type: 'wp_template_part';
-	source: string;
-	origin: string;
-	has_theme_file: boolean;
-	id: string;
-	area: string;
+interface EditorSupport {
+	notes?: boolean;
 }
-
-export interface Pattern extends CommonPost {
-	slug: string;
-	title: { raw: string };
-	wp_pattern_sync_status: string;
-}
-
-export type Post = Template | TemplatePart | Pattern | BasePost;
-
-export type PostWithPermissions = Post & {
-	permissions: {
-		delete: boolean;
-		update: boolean;
-	};
-};
 
 export interface PostType {
 	slug: string;
@@ -77,9 +75,13 @@ export interface PostType {
 	supports?: {
 		'page-attributes'?: boolean;
 		title?: boolean;
+		excerpt?: boolean;
 		revisions?: boolean;
+		author?: string;
+		thumbnail?: string;
+		comments?: string;
+		editor?: boolean | [ EditorSupport ];
+		trackbacks?: boolean;
+		'post-formats'?: boolean;
 	};
 }
-
-// Will be unnecessary after typescript 5.0 upgrade.
-export type CoreDataError = { message?: string; code?: string };

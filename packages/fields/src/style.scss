@@ -1,2 +1,2 @@
-@import "./fields/slug/style.scss";
-@import "./fields/featured-image/style.scss";
+@use "@wordpress/base-styles/default-custom-properties";
+@use "./components/media-edit/style.scss" as *;

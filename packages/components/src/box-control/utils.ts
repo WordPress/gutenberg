@@ -1,16 +1,11 @@
-/**
- * WordPress dependencies
- */
 import { __ } from '@wordpress/i18n';
-
-/**
- * Internal dependencies
- */
 import { parseQuantityAndUnitFromRawValue } from '../unit-control/utils';
 import type {
+	BoxControlInputControlProps,
 	BoxControlProps,
 	BoxControlValue,
 	CustomValueUnits,
+	Preset,
 } from './types';
 
 export const CUSTOM_VALUE_SETTINGS: CustomValueUnits = {
@@ -42,6 +37,12 @@ export const CUSTOM_VALUE_SETTINGS: CustomValueUnits = {
 	svmax: { max: 100, step: 1 },
 	lvmax: { max: 100, step: 1 },
 	dvmax: { max: 100, step: 1 },
+	cqw: { max: 100, step: 1 },
+	cqh: { max: 100, step: 1 },
+	cqi: { max: 100, step: 1 },
+	cqb: { max: 100, step: 1 },
+	cqmin: { max: 100, step: 1 },
+	cqmax: { max: 100, step: 1 },
 };
 
 export const LABELS = {
@@ -50,7 +51,6 @@ export const LABELS = {
 	bottom: __( 'Bottom side' ),
 	left: __( 'Left side' ),
 	right: __( 'Right side' ),
-	mixed: __( 'Mixed' ),
 	vertical: __( 'Top and bottom sides' ),
 	horizontal: __( 'Left and right sides' ),
 };
@@ -65,109 +65,46 @@ export const DEFAULT_VALUES = {
 export const ALL_SIDES = [ 'top', 'right', 'bottom', 'left' ] as const;
 
 /**
- * Gets an items with the most occurrence within an array
- * https://stackoverflow.com/a/20762713
- *
- * @param arr Array of items to check.
- * @return The item with the most occurrences.
- */
-function mode< T >( arr: T[] ) {
-	return arr
-		.sort(
-			( a, b ) =>
-				arr.filter( ( v ) => v === a ).length -
-				arr.filter( ( v ) => v === b ).length
-		)
-		.pop();
-}
-
-/**
- * Gets the 'all' input value and unit from values data.
+ * Gets the merged input value and unit from values data.
  *
  * @param values         Box values.
- * @param selectedUnits  Box units.
  * @param availableSides Available box sides to evaluate.
  *
  * @return A value + unit for the 'all' input.
  */
-export function getAllValue(
+export function getMergedValue(
 	values: BoxControlValue = {},
-	selectedUnits?: BoxControlValue,
 	availableSides: BoxControlProps[ 'sides' ] = ALL_SIDES
 ) {
 	const sides = normalizeSides( availableSides );
-	const parsedQuantitiesAndUnits = sides.map( ( side ) =>
-		parseQuantityAndUnitFromRawValue( values[ side ] )
-	);
-	const allParsedQuantities = parsedQuantitiesAndUnits.map(
-		( value ) => value[ 0 ] ?? ''
-	);
-	const allParsedUnits = parsedQuantitiesAndUnits.map(
-		( value ) => value[ 1 ]
-	);
-
-	const commonQuantity = allParsedQuantities.every(
-		( v ) => v === allParsedQuantities[ 0 ]
-	)
-		? allParsedQuantities[ 0 ]
-		: '';
-
-	/**
-	 * The typeof === 'number' check is important. On reset actions, the incoming value
-	 * may be null or an empty string.
-	 *
-	 * Also, the value may also be zero (0), which is considered a valid unit value.
-	 *
-	 * typeof === 'number' is more specific for these cases, rather than relying on a
-	 * simple truthy check.
-	 */
-	let commonUnit;
-	if ( typeof commonQuantity === 'number' ) {
-		commonUnit = mode( allParsedUnits );
-	} else {
-		// Set meaningful unit selection if no commonQuantity and user has previously
-		// selected units without assigning values while controls were unlinked.
-		commonUnit =
-			getAllUnitFallback( selectedUnits ) ?? mode( allParsedUnits );
+	if (
+		sides.every(
+			( side: keyof BoxControlValue ) =>
+				values[ side ] === values[ sides[ 0 ] ]
+		)
+	) {
+		return values[ sides[ 0 ] ];
 	}
 
-	return [ commonQuantity, commonUnit ].join( '' );
+	return undefined;
 }
 
 /**
- * Determine the most common unit selection to use as a fallback option.
+ * Checks if the values are mixed.
  *
- * @param selectedUnits Current unit selections for individual sides.
- * @return  Most common unit selection.
+ * @param values         Box values.
+ * @param availableSides Available box sides to evaluate.
+ * @return Whether the values are mixed.
  */
-export function getAllUnitFallback( selectedUnits?: BoxControlValue ) {
-	if ( ! selectedUnits || typeof selectedUnits !== 'object' ) {
-		return undefined;
-	}
-
-	const filteredUnits = Object.values( selectedUnits ).filter( Boolean );
-
-	return mode( filteredUnits );
-}
-
-/**
- * Checks to determine if values are mixed.
- *
- * @param values        Box values.
- * @param selectedUnits Box units.
- * @param sides         Available box sides to evaluate.
- *
- * @return Whether values are mixed.
- */
-export function isValuesMixed(
+export function isValueMixed(
 	values: BoxControlValue = {},
-	selectedUnits?: BoxControlValue,
-	sides: BoxControlProps[ 'sides' ] = ALL_SIDES
+	availableSides: BoxControlProps[ 'sides' ] = ALL_SIDES
 ) {
-	const allValue = getAllValue( values, selectedUnits, sides );
-	const isMixed = isNaN( parseFloat( allValue ) );
-
-	return isMixed;
+	const sides = normalizeSides( availableSides );
+	return sides.some(
+		( side: keyof BoxControlValue ) =>
+			values[ side ] !== values[ sides[ 0 ] ]
+	);
 }
 
 /**
@@ -190,21 +127,19 @@ export function isValuesDefined( values?: BoxControlValue ) {
 }
 
 /**
- * Get initial selected side, factoring in whether the sides are linked,
- * and whether the vertical / horizontal directions are grouped via splitOnAxis.
+ * Extracts the unit of each side from the given box values.
  *
- * @param isLinked    Whether the box control's fields are linked.
- * @param splitOnAxis Whether splitting by horizontal or vertical axis.
- * @return The initial side.
+ * @param values Box values.
+ *
+ * @return Units for each side.
  */
-export function getInitialSide( isLinked: boolean, splitOnAxis: boolean ) {
-	let initialSide: keyof typeof LABELS = 'all';
-
-	if ( ! isLinked ) {
-		initialSide = splitOnAxis ? 'vertical' : 'top';
-	}
-
-	return initialSide;
+export function getSelectedUnits( values?: BoxControlValue ): BoxControlValue {
+	return {
+		top: parseQuantityAndUnitFromRawValue( values?.top )[ 1 ],
+		right: parseQuantityAndUnitFromRawValue( values?.right )[ 1 ],
+		bottom: parseQuantityAndUnitFromRawValue( values?.bottom )[ 1 ],
+		left: parseQuantityAndUnitFromRawValue( values?.left )[ 1 ],
+	};
 }
 
 /**
@@ -236,37 +171,86 @@ export function normalizeSides( sides: BoxControlProps[ 'sides' ] ) {
 }
 
 /**
- * Applies a value to an object representing top, right, bottom and left sides
- * while taking into account any custom side configuration.
+ * Return the allowed sides based on the sides configuration.
  *
- * @param currentValues The current values for each side.
- * @param newValue      The value to apply to the sides object.
- * @param sides         Array defining valid sides.
- *
- * @return Object containing the updated values for each side.
+ * @param sides Sides configuration.
+ * @return Allowed sides.
  */
-export function applyValueToSides(
-	currentValues: BoxControlValue,
-	newValue?: string,
-	sides?: BoxControlProps[ 'sides' ]
-): BoxControlValue {
-	const newValues = { ...currentValues };
+export function getAllowedSides(
+	sides: BoxControlInputControlProps[ 'sides' ]
+) {
+	const allowedSides: Set< keyof BoxControlValue > = new Set(
+		! sides ? ALL_SIDES : []
+	);
+	sides?.forEach( ( allowedSide ) => {
+		if ( allowedSide === 'vertical' ) {
+			allowedSides.add( 'top' );
+			allowedSides.add( 'bottom' );
+		} else if ( allowedSide === 'horizontal' ) {
+			allowedSides.add( 'right' );
+			allowedSides.add( 'left' );
+		} else {
+			allowedSides.add( allowedSide );
+		}
+	} );
+	return allowedSides;
+}
 
-	if ( sides?.length ) {
-		sides.forEach( ( side ) => {
-			if ( side === 'vertical' ) {
-				newValues.top = newValue;
-				newValues.bottom = newValue;
-			} else if ( side === 'horizontal' ) {
-				newValues.left = newValue;
-				newValues.right = newValue;
-			} else {
-				newValues[ side ] = newValue;
-			}
-		} );
-	} else {
-		ALL_SIDES.forEach( ( side ) => ( newValues[ side ] = newValue ) );
+/**
+ * Checks if a value is a preset value.
+ *
+ * @param value     The value to check.
+ * @param presetKey The preset key to check against.
+ * @return Whether the value is a preset value.
+ */
+export function isValuePreset( value: string, presetKey: string ) {
+	return value.startsWith( `var:preset|${ presetKey }|` );
+}
+
+/**
+ * Returns the index of the preset value in the presets array.
+ *
+ * @param value     The value to check.
+ * @param presetKey The preset key to check against.
+ * @param presets   The array of presets to search.
+ * @return The index of the preset value in the presets array.
+ */
+export function getPresetIndexFromValue(
+	value: string,
+	presetKey: string,
+	presets: Preset[]
+) {
+	if ( ! isValuePreset( value, presetKey ) ) {
+		return undefined;
 	}
 
-	return newValues;
+	const match = value.match(
+		new RegExp( `^var:preset\\|${ presetKey }\\|(.+)$` )
+	);
+	if ( ! match ) {
+		return undefined;
+	}
+	const slug = match[ 1 ];
+	const index = presets.findIndex( ( preset ) => {
+		return preset.slug === slug;
+	} );
+
+	return index !== -1 ? index : undefined;
+}
+
+/**
+ * Returns the preset value from the index.
+ *
+ * @param index     The index of the preset value in the presets array.
+ * @param presetKey The preset key to check against.
+ * @param presets   The array of presets to search.
+ * @return The preset value from the index.
+ */
+export function getPresetValueFromIndex(
+	index: number,
+	presetKey: string,
+	presets: Preset[]
+) {
+	const preset = presets[ index ];
+	return `var:preset|${ presetKey }|${ preset.slug }`;
 }

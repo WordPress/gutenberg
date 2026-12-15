@@ -1,3 +1,2 @@
-export * from './fields';
-export * from './actions';
-export type * from './types';
+export { default as MediaEdit } from './components/media-edit';
+export type { MediaEditProps } from './types';

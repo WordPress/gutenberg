@@ -1,19 +1,28 @@
-/**
- * WordPress dependencies
- */
-import { forwardRef } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
+import clsx from 'clsx';
+import { forwardRef, useContext } from '@wordpress/element';
 import type { WordPressComponentProps } from '../context';
-import * as Styled from './styles';
+import { Context } from './context';
+import { Truncate } from '../truncate';
+import styles from './style.module.scss';
 
-export const MenuItemLabel = forwardRef<
+export const ItemLabel = forwardRef<
 	HTMLSpanElement,
 	WordPressComponentProps< { children: React.ReactNode }, 'span', true >
->( function MenuItemLabel( props, ref ) {
+>( function UnforwardedItemLabel( { className, ...props }, ref ) {
+	const menuContext = useContext( Context );
+
+	if ( ! menuContext?.store ) {
+		throw new Error(
+			'Menu.ItemLabel can only be rendered inside a Menu component'
+		);
+	}
+
 	return (
-		<Styled.MenuItemLabel numberOfLines={ 1 } ref={ ref } { ...props } />
+		<Truncate
+			numberOfLines={ 1 }
+			ref={ ref }
+			{ ...props }
+			className={ clsx( styles[ 'item-label' ], className ) }
+		/>
 	);
 } );
