@@ -17,6 +17,10 @@ import {
 	settings as paragraphSettings,
 } from '../../paragraph';
 import {
+	metadata as imageMetadata,
+	settings as imageSettings,
+} from '../../image';
+import {
 	metadata as videoMetadata,
 	settings as videoSettings,
 } from '../../video';
@@ -38,6 +42,10 @@ describe( 'transforms', () => {
 		registerBlockType(
 			videoMetadata as BlockConfiguration,
 			videoSettings as Partial< BlockConfiguration >
+		);
+		registerBlockType(
+			imageMetadata as BlockConfiguration,
+			imageSettings as Partial< BlockConfiguration >
 		);
 	} );
 
@@ -356,6 +364,49 @@ describe( 'transforms', () => {
 					poster: 'https://example.com/poster.jpg',
 				},
 				name: 'core/video',
+			} );
+		} );
+	} );
+
+	describe( 'transform from Image to Cover', () => {
+		it( 'should keep the image resolution', () => {
+			const block = createBlock( 'core/image', {
+				url: 'https://example.com/image-300x200.jpg',
+				id: 1,
+				sizeSlug: 'medium',
+			} );
+
+			const transformedBlocks = switchToBlockType( block, 'core/cover' );
+
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
+				attributes: {
+					url: 'https://example.com/image-300x200.jpg',
+					id: 1,
+					sizeSlug: 'medium',
+				},
+				name: 'core/cover',
+			} );
+		} );
+	} );
+
+	describe( 'transform from Cover to Image', () => {
+		it( 'should keep the image resolution', () => {
+			const block = createBlock( 'core/cover', {
+				url: 'https://example.com/image-1024x683.jpg',
+				id: 1,
+				backgroundType: 'image',
+				sizeSlug: 'large',
+			} );
+
+			const transformedBlocks = switchToBlockType( block, 'core/image' );
+
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
+				attributes: {
+					url: 'https://example.com/image-1024x683.jpg',
+					id: 1,
+					sizeSlug: 'large',
+				},
+				name: 'core/image',
 			} );
 		} );
 	} );

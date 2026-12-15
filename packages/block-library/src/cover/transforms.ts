@@ -20,6 +20,7 @@ const transforms = {
 				id,
 				anchor,
 				style,
+				sizeSlug,
 			}: {
 				caption?: string;
 				url?: string;
@@ -27,6 +28,7 @@ const transforms = {
 				align?: string;
 				id?: number;
 				anchor?: string;
+				sizeSlug?: string;
 				style?: CoverStyle;
 			} ) =>
 				createBlock(
@@ -38,6 +40,7 @@ const transforms = {
 						align,
 						id,
 						anchor,
+						sizeSlug,
 						style: {
 							color: {
 								duotone: style?.color?.duotone,
@@ -210,6 +213,7 @@ const transforms = {
 				id,
 				anchor,
 				style,
+				sizeSlug,
 			}: CoverAttributes ) =>
 				createBlock( 'core/image', {
 					caption: title,
@@ -218,6 +222,7 @@ const transforms = {
 					align,
 					id,
 					anchor,
+					sizeSlug,
 					style: {
 						color: {
 							duotone: style?.color?.duotone,
