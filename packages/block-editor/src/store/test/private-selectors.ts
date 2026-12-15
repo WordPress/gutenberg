@@ -49,7 +49,7 @@ import { isTouchPrimaryInput } from '../../utils/is-touch-primary-input';
 
 // The canvas hosts editing only when the primary input is touch. These tests
 // run without a window, so they report touch unless a test says otherwise.
-vi.mock( '../../utils/is-touch-primary-input', () => ( {
+vi.mock( import( '../../utils/is-touch-primary-input' ), () => ( {
 	isTouchPrimaryInput: vi.fn( () => true ),
 } ) );
 
