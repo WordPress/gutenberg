@@ -398,6 +398,107 @@ test.describe( 'undo across containers of different entities', () => {
 		await expect( undoButton ).toBeFocused();
 	} );
 
+	test( 'returns the caret to the edited field of a block with several fields', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+		requestUtils,
+	} ) => {
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/wp/v2/template-parts/emptytheme//part-a',
+			data: {
+				content:
+					'<!-- wp:paragraph --><p>Part A text</p><!-- /wp:paragraph -->' +
+					'<!-- wp:pullquote --><figure class="wp-block-pullquote"><blockquote><p>Quote text</p><cite>Citation text</cite></blockquote></figure><!-- /wp:pullquote -->',
+			},
+		} );
+		await insertParts( { admin, editor } );
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Part A' } )
+			.click();
+		await editor.canvas.getByText( 'Citation text' ).click();
+		await pageUtils.pressKeys( 'End' );
+		await page.keyboard.type( '-c' );
+		await expect(
+			editor.canvas.getByText( 'Citation text-c' )
+		).toBeVisible();
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Part B' } )
+			.click();
+		await editor.canvas.getByText( 'Part B text' ).click();
+
+		await pageUtils.pressKeys( 'primary+z' );
+		await expect(
+			editor.canvas.getByText( 'Citation text', { exact: true } )
+		).toBeVisible();
+
+		// The caret goes back to the citation, where the edit was made,
+		// not to the quote text.
+		await page.keyboard.type( '!' );
+		await expect(
+			editor.canvas.getByText( 'Citation text!', { exact: true } )
+		).toBeVisible();
+		await expect(
+			editor.canvas.getByText( 'Quote text', { exact: true } )
+		).toBeVisible();
+	} );
+
+	test( 'returns the caret to where a redone edit ended after Backspace', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await insertParts( { admin, editor } );
+
+		const partA = editor.canvas.getByText( 'Part A text' );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Part A' } )
+			.click();
+		await partA.click();
+		await pageUtils.pressKeys( 'End' );
+		// Removing an empty paragraph with Backspace leaves an edge
+		// position of -1 in the store, which the next edit records.
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.press( 'Backspace' );
+		await pageUtils.pressKeys( 'Home' );
+		await pageUtils.pressKeys( 'ArrowRight', { times: 4 } );
+		await page.keyboard.type( 'Q' );
+		await expect(
+			editor.canvas.getByText( 'PartQ A text', { exact: true } )
+		).toBeVisible();
+
+		const partB = editor.canvas.getByText( 'Part B text' );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Part B' } )
+			.click();
+		await partB.click();
+		await pageUtils.pressKeys( 'primary+z' );
+		await expect(
+			editor.canvas.getByText( 'Part A text', { exact: true } )
+		).toBeVisible();
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Part B' } )
+			.click();
+		await partB.click();
+		await pageUtils.pressKeys( 'primary+shift+z' );
+		await expect(
+			editor.canvas.getByText( 'PartQ A text', { exact: true } )
+		).toBeVisible();
+
+		// The caret goes back to where the redone edit ended, after the
+		// "Q", not to the end of the paragraph.
+		await page.keyboard.type( '!' );
+		await expect(
+			editor.canvas.getByText( 'PartQ! A text', { exact: true } )
+		).toBeVisible();
+	} );
+
 	test( 'undoes typing in each container in the reverse order', async ( {
 		admin,
 		editor,
