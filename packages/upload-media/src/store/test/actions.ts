@@ -675,6 +675,36 @@ describe( 'actions', () => {
 					.resumeItemByPostId
 			).toBeUndefined();
 		} );
+
+		it( 'skips a sub-size that exceeds maxUploadFileSize', async () => {
+			const mediaSideload = vi.fn();
+
+			unlock( registry.dispatch( uploadStore ) ).updateSettings( {
+				mediaSideload,
+				maxUploadFileSize: 1,
+			} );
+
+			// jpegFile is 3 bytes, so it exceeds the 1 byte limit.
+			unlock( registry.dispatch( uploadStore ) ).addSideloadItem( {
+				file: jpegFile,
+				parentId: 'fake-parent-id',
+				additionalData: { post: 100, image_size: 'thumbnail' },
+				operations: [ OperationType.Upload ],
+			} );
+
+			await unlock( registry.dispatch( uploadStore ) ).resumeQueue();
+
+			// Nothing was sent to the server.
+			expect( mediaSideload ).not.toHaveBeenCalled();
+
+			// The pre-check cancelled the item before it could upload.
+			const sideloadItem = unlock( registry.select( uploadStore ) )
+				.getAllItems()
+				.find(
+					( item: QueueItem ) => item.parentId === 'fake-parent-id'
+				);
+			expect( sideloadItem ).toBeUndefined();
+		} );
 	} );
 
 	describe( 'cancelItem', () => {
@@ -1069,6 +1099,116 @@ describe( 'actions', () => {
 					)
 				).toEqual(
 					expect.objectContaining( { subSizeError: storageError } )
+				);
+			} );
+
+			it( 'keeps the parent attachment when the upload limit rejects every sub-size', async () => {
+				const mediaDelete = vi.fn().mockResolvedValue( undefined );
+				const parentOnError = vi.fn();
+				unlock( registry.dispatch( uploadStore ) ).updateSettings( {
+					mediaDelete,
+				} );
+
+				const { parent, child } = setUpParentAndChild( {
+					parentOnError,
+				} );
+
+				const sizeError = new UploadError( {
+					code: ErrorCode.SIZE_ABOVE_LIMIT,
+					message:
+						'example.jpg: This file exceeds the maximum upload size for this site.',
+					file: jpegFile,
+				} );
+
+				await registry
+					.dispatch( uploadStore )
+					.cancelItem( child!.id, sizeError );
+
+				// The original fit and is stored, so it stays even though
+				// its sub-sizes were too large to upload.
+				expect( mediaDelete ).not.toHaveBeenCalled();
+				expect( parentOnError ).not.toHaveBeenCalled();
+				expect(
+					unlock( registry.select( uploadStore ) ).getItem(
+						parent.id
+					)
+				).toEqual(
+					expect.objectContaining( { subSizeError: sizeError } )
+				);
+			} );
+
+			it( 'keeps the parent when the upload limit skips a sub-size before a later general failure', async () => {
+				const mediaDelete = vi.fn().mockResolvedValue( undefined );
+				const parentOnError = vi.fn();
+				unlock( registry.dispatch( uploadStore ) ).updateSettings( {
+					mediaDelete,
+				} );
+
+				const { parent, child } = setUpParentAndChild( {
+					parentOnError,
+				} );
+
+				// Add two more children so the upload-limit failure is not
+				// the last one to resolve.
+				for ( const imageSize of [ 'large', 'thumbnail' ] ) {
+					unlock( registry.dispatch( uploadStore ) ).addSideloadItem(
+						{
+							file: jpegFile,
+							parentId: parent.id,
+							additionalData: { post: 42, image_size: imageSize },
+						}
+					);
+				}
+
+				const childBySize = ( imageSize: string ) =>
+					unlock( registry.select( uploadStore ) )
+						.getAllItems()
+						.find(
+							( i: QueueItem ) =>
+								i.parentId === parent.id &&
+								i.additionalData?.image_size === imageSize
+						)!;
+
+				// A general failure first, then the upload limit skips a
+				// sub-size, then another general failure is the last one.
+				await registry.dispatch( uploadStore ).cancelItem(
+					child!.id,
+					new UploadError( {
+						code: ErrorCode.GENERAL,
+						message: 'first child failed',
+						file: jpegFile,
+					} )
+				);
+				await registry.dispatch( uploadStore ).cancelItem(
+					childBySize( 'large' ).id,
+					new UploadError( {
+						code: ErrorCode.SIZE_ABOVE_LIMIT,
+						message:
+							'large: This file exceeds the maximum upload size for this site.',
+						file: jpegFile,
+					} )
+				);
+				await registry.dispatch( uploadStore ).cancelItem(
+					childBySize( 'thumbnail' ).id,
+					new UploadError( {
+						code: ErrorCode.GENERAL,
+						message: 'last child failed',
+						file: jpegFile,
+					} )
+				);
+
+				// The size-limit skip must survive the later general
+				// failure, so the parent is kept rather than deleted.
+				expect( mediaDelete ).not.toHaveBeenCalled();
+				expect( parentOnError ).not.toHaveBeenCalled();
+				expect(
+					unlock( registry.select( uploadStore ) ).getItem(
+						parent.id
+					)?.subSizeError
+				).toEqual(
+					expect.objectContaining( {
+						code: ErrorCode.SIZE_ABOVE_LIMIT,
+					} )
 				);
 			} );
 

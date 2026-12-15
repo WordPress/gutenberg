@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Skip uploading a generated sub-size that is larger than the site's upload limit, instead of sending a request the server rejects ([#88171](https://github.com/WordPress/gutenberg/pull/88171)).
+
 ## 0.46.0 (2026-12-02)
 
 ### Bug Fixes
