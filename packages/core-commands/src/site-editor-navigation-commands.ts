@@ -388,11 +388,29 @@ const getSiteEditorBasicNavigationCommands = () =>
 						// The extensible site editor does not yet, as its
 						// menu items cannot carry query args.
 						if ( isSiteEditor ) {
-							history.navigate(
-								isInClassicSiteEditor()
-									? '/styles?preview=stylebook'
-									: '/styles'
-							);
+							if ( ! isInClassicSiteEditor() ) {
+								history.navigate( '/styles' );
+							} else if (
+								getQueryArg( window.location.href, 'p' ) ===
+								'/styles'
+							) {
+								// The Styles panel reads `preview` only when it
+								// mounts, so keep the Style Book as it is when
+								// already in Styles.
+								history.navigate(
+									addQueryArgs( '/styles', {
+										preview:
+											getQueryArg(
+												window.location.href,
+												'preview'
+											) === 'stylebook'
+												? 'stylebook'
+												: undefined,
+									} )
+								);
+							} else {
+								history.navigate( '/styles?preview=stylebook' );
+							}
 						} else {
 							document.location = addQueryArgs(
 								getSiteEditorPage(),
