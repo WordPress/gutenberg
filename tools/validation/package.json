@@ -21,7 +21,7 @@
 	},
 	"type": "module",
 	"bin": {
-		"wp-validate-package-contents": "./validate-package-contents.mjs"
+		"wp-validate-package-contents": "./validate-package-contents.ts"
 	},
 	"devDependencies": {
 		"@mawesome/dependency-audit": "^0.4.6",
@@ -47,19 +47,19 @@
 		"access": "public"
 	},
 	"scripts": {
-		"check-installed-deps": "node ./check-installed-deps.mjs",
+		"check-installed-deps": "node ./check-installed-deps.ts",
 		"check-block-library-frontend-styles": "node ./check-block-library-frontend-styles.ts",
-		"check-licenses": "node ./check-licenses.mjs",
-		"check-private-apis": "node ./check-private-apis.mjs",
+		"check-licenses": "node ./check-licenses.ts",
+		"check-private-apis": "node ./check-private-apis.ts",
 		"dependency-audit": "dependency-audit --collapse-root-cause \"../../packages/*\"",
-		"check-local-changes": "node ./check-local-changes.cjs",
+		"check-local-changes": "node ./check-local-changes.ts",
 		"check-peer-dependencies": "node ./check-peer-dependencies.ts",
 		"check-peer-version-ranges": "node ./check-peer-version-ranges.ts",
-		"check-root-dependencies": "node ./check-root-dependencies.mjs",
-		"test-create-block": "node ./test-create-block.mjs",
-		"validate-package-lock": "node ./validate-package-lock.cjs",
-		"validate-tsconfig": "node ./validate-tsconfig.mjs",
+		"check-root-dependencies": "node ./check-root-dependencies.ts",
+		"test-create-block": "node ./test-create-block.ts",
+		"validate-package-lock": "node ./validate-package-lock.ts",
+		"validate-tsconfig": "node ./validate-tsconfig.ts",
 		"validate-changelogs": "node ./validate-changelogs.ts",
-		"test-vitest-consumers": "node ./test-vitest-consumers.mjs"
+		"test-vitest-consumers": "node ./test-vitest-consumers.ts"
 	}
 }
