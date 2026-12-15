@@ -57,7 +57,7 @@
 function wp_register_core_post_type_supports_fields() {
 	$definitions = wp_get_entity_field_collection_fields( __DIR__ . '/post_type_supports' );
 
-	foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $post_type ) {
+	foreach ( get_post_types( array( 'show_in_rest' => true ), 'objects' ) as $post_type => $post_type_object ) {
 		// WordPress stores the arguments of a support as a list of argument
 		// arrays, and a support without arguments as `true`.
 		$editor = get_all_post_type_supports( $post_type )['editor'] ?? null;
@@ -88,7 +88,7 @@ function wp_register_core_post_type_supports_fields() {
 		// Keeps the alphabetical order of the folders.
 		$fields = array_intersect_key( $definitions, array_filter( $applies ) );
 		if ( isset( $fields['featured_media'] ) ) {
-			$labels                                  = get_post_type_object( $post_type )->labels;
+			$labels                                  = $post_type_object->labels;
 			$fields['featured_media']['label']       = $labels->featured_image;
 			$fields['featured_media']['placeholder'] = $labels->set_featured_image;
 		}
