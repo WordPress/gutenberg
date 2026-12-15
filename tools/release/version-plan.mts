@@ -19,7 +19,7 @@ const semver: {
 } = require( 'semver' );
 const runNpm: (
 	args: string[],
-	options: { cwd: string; env: NodeJS.ProcessEnv }
+	options: { cwd: string; env: NodeJS.ProcessEnv; signal?: AbortSignal }
 ) => Promise< unknown > = require( './lib/run-npm.cts' );
 
 const bumps = [
@@ -521,11 +521,15 @@ function updatePackageLock( contents: string, manifest: Manifest ) {
  * @param plan                   Package versions calculated for the checkout.
  * @param options                Lockfile options for the release route.
  * @param options.legacyPeerDeps Pass --legacy-peer-deps for development releases.
+ * @param options.signal         Cancel the lockfile update and restore the original files.
  */
 export async function applyVersionPlan(
 	repository: string,
 	plan: VersionPlan,
-	{ legacyPeerDeps = false }: { legacyPeerDeps?: boolean } = {}
+	{
+		legacyPeerDeps = false,
+		signal,
+	}: { legacyPeerDeps?: boolean; signal?: AbortSignal } = {}
 ): Promise< void > {
 	const root = checkoutRoot( repository );
 	const git = repositoryGit( root );
@@ -614,7 +618,7 @@ export async function applyVersionPlan(
 						'--no-audit',
 						...( legacyPeerDeps ? [ '--legacy-peer-deps' ] : [] ),
 					],
-					{ cwd: root, env: releaseGitEnvironment() }
+					{ cwd: root, env: releaseGitEnvironment(), signal }
 				);
 			}
 		} catch ( error ) {
@@ -664,9 +668,23 @@ if ( import.meta.main ) {
 		} else {
 			const plan = planPackageVersions( repository, increment, preid );
 			if ( values.apply ) {
-				await applyVersionPlan( repository, plan, {
-					legacyPeerDeps: values[ 'legacy-peer-deps' ],
-				} );
+				const controller = new AbortController();
+				const interrupt = ( signal: NodeJS.Signals ) =>
+					controller.abort( signal );
+				process.on( 'SIGINT', interrupt );
+				process.on( 'SIGTERM', interrupt );
+				try {
+					await applyVersionPlan( repository, plan, {
+						legacyPeerDeps: values[ 'legacy-peer-deps' ],
+						signal: controller.signal,
+					} );
+				} finally {
+					process.off( 'SIGINT', interrupt );
+					process.off( 'SIGTERM', interrupt );
+					if ( controller.signal.aborted ) {
+						process.kill( process.pid, controller.signal.reason );
+					}
+				}
 			}
 			process.stdout.write( JSON.stringify( plan, null, 2 ) + '\n' );
 		}
