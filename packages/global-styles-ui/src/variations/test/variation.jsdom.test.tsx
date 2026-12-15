@@ -129,3 +129,64 @@ describe( 'Variation', () => {
 		}
 	);
 } );
+
+describe( 'Variation disabled', () => {
+	/**
+	 * Renders disabled cards for each variation, with Warm chosen.
+	 *
+	 * @param onChange Called with each chosen variation.
+	 */
+	function setUpDisabledCards( onChange = vi.fn() ) {
+		render(
+			<GlobalStylesContext.Provider
+				value={ {
+					user: warm,
+					base: noStyles,
+					merged: warm,
+					onChange,
+				} }
+			>
+				{ [ warm, night, forest ].map( ( variation ) => (
+					<Variation
+						key={ variation.title }
+						variation={ variation }
+						disabled
+					>
+						{ () => null }
+					</Variation>
+				) ) }
+			</GlobalStylesContext.Provider>
+		);
+	}
+
+	it( 'marks every card as disabled and takes it out of the Tab order', () => {
+		setUpDisabledCards();
+
+		const cards = screen.getAllByRole( 'button' );
+
+		expect( cards ).toHaveLength( 3 );
+		for ( const card of cards ) {
+			expect( card ).toHaveAttribute( 'aria-disabled', 'true' );
+			expect( card ).toHaveAttribute( 'tabindex', '-1' );
+		}
+	} );
+
+	it( 'ignores clicks, Enter and Space', () => {
+		const onChange = vi.fn();
+		setUpDisabledCards( onChange );
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Night' } ) );
+		for ( const { key, keyCode } of keys ) {
+			press( 'Forest', key, keyCode );
+		}
+
+		expect( onChange ).not.toHaveBeenCalled();
+		expect( chosenCards() ).toEqual( [ 'Warm' ] );
+	} );
+
+	it( 'still shows which card is chosen', () => {
+		setUpDisabledCards();
+
+		expect( chosenCards() ).toEqual( [ 'Warm' ] );
+	} );
+} );
