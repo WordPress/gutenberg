@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `RequestUtils`: `createNavigationMenu()` accepts a `slug`, and `NavigationMenu` carries the slug the menu was stored with ([#86944](https://github.com/WordPress/gutenberg/pull/86944)).
+
+## 3.4.0 (2026-12-02)
+
 ### Internal
 
 -   Update `@types/node` development dependency to 24.19.2 ([#87251](https://github.com/WordPress/gutenberg/pull/87251)).

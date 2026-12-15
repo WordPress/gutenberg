@@ -953,6 +953,30 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The featured media field takes its label and placeholder from the
+	 * `featured_image` and `set_featured_image` labels of the post type.
+	 */
+	public function test_the_featured_media_field_takes_the_featured_image_labels_of_the_post_type() {
+		register_post_type(
+			'gutenberg_book',
+			array(
+				'show_in_rest' => true,
+				'supports'     => array( 'thumbnail' ),
+				'labels'       => array(
+					'featured_image'     => 'Book cover',
+					'set_featured_image' => 'Set book cover',
+				),
+			)
+		);
+		$this->post_types[] = 'gutenberg_book';
+		self::reset_registry();
+
+		$field = array_column( wp_get_registered_entity_fields( 'postType', 'gutenberg_book' ), null, 'id' )['featured_media'];
+		$this->assertSame( 'Book cover', $field['label'] );
+		$this->assertSame( 'Set book cover', $field['placeholder'] );
+	}
+
+	/**
 	 * The format field needs the post type to support `post-formats` and
 	 * the theme to support post formats: a theme without formats has none
 	 * to assign. Its elements are the formats of the theme, plus

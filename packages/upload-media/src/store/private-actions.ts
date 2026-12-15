@@ -25,7 +25,8 @@ import {
 import { getImageDimensions } from '../get-image-dimensions';
 import { CLIENT_SIDE_SUPPORTED_MIME_TYPES, HEIC_MIME_TYPES } from './constants';
 import { StubFile } from '../stub-file';
-import { ErrorCode, UploadError } from '../upload-error';
+import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
+import { getIncompleteUploadMessage } from '../error-messages';
 import { debug, measure } from './utils/debug-logger';
 import {
 	vipsResizeImage,
@@ -49,6 +50,7 @@ import type {
 	AddAction,
 	AdditionalData,
 	AddOperationsAction,
+	AddWarningAction,
 	Attachment,
 	BatchId,
 	CacheBlobUrlAction,
@@ -1701,15 +1703,48 @@ export function generateThumbnails( id: QueueItemId ) {
 			needsClientRotation = exifOrientation !== 1;
 		}
 
+		const { bigImageSizeThreshold } = settings;
+		let needsScaling = false;
+		// When the server generated the sub-sizes, it also handled the main file.
+		if (
+			bigImageSizeThreshold &&
+			attachment.id &&
+			! item.additionalData.generate_sub_sizes
+		) {
+			// Check if the image actually exceeds the threshold.
+			// Only create a scaled version for images larger than the threshold,
+			// matching WordPress core's wp_create_image_subsizes() behavior.
+			//
+			// Some browsers cannot decode every image that the wasm-vips
+			// pipeline above was able to decode (e.g. certain JPEGs), which
+			// makes createImageBitmap() reject. Treat that as "no scaling
+			// needed" rather than letting the rejection bubble up and skip
+			// finishOperation() below, which would otherwise leave the item
+			// stuck in THUMBNAIL_GENERATION and cause it to be reprocessed
+			// (and its sub-sizes re-queued) indefinitely.
+			try {
+				const bitmap = await createImageBitmap( item.sourceFile );
+				needsScaling =
+					bitmap.width > bigImageSizeThreshold ||
+					bitmap.height > bigImageSizeThreshold;
+				bitmap.close();
+			} catch ( err ) {
+				// eslint-disable-next-line no-console
+				console.warn(
+					'Could not determine whether the image exceeds the big image size threshold; skipping the scaled version.',
+					err
+				);
+			}
+		}
+
 		// Rotate the source once and reuse it for the sideloaded "original"
 		// (original_image metadata) and, for the client-rotation case, as the
-		// thumbnail/scaled source. Images that were scaled
+		// thumbnail/scaled source. Images that will be scaled
 		// (bigImageSizeThreshold) are already rotated by vips, so the original
 		// is skipped for them, matching WordPress core.
 		let rotatedSource: File | undefined;
 		{
-			const needsRotation =
-				exifOrientation !== 1 && ! item.file.name.includes( '-scaled' );
+			const needsRotation = exifOrientation !== 1 && ! needsScaling;
 
 			if ( ( needsRotation || needsClientRotation ) && attachment.id ) {
 				try {
@@ -1875,85 +1910,46 @@ export function generateThumbnails( id: QueueItemId ) {
 			}
 
 			// Create and sideload the scaled version if it exceeds the threshold.
-			// When the server generated the sub-sizes, it also handled the main file.
-			let needsScaling = false;
-			{
-				const { bigImageSizeThreshold } = settings;
-				if (
-					bigImageSizeThreshold &&
-					attachment.id &&
-					! item.additionalData.generate_sub_sizes
-				) {
-					// Check if the image actually exceeds the threshold.
-					// Only create a scaled version for images larger than the threshold,
-					// matching WordPress core's wp_create_image_subsizes() behavior.
-					//
-					// Some browsers cannot decode every image that the wasm-vips
-					// pipeline above was able to decode (e.g. certain JPEGs), which
-					// makes createImageBitmap() reject. Treat that as "no scaling
-					// needed" rather than letting the rejection bubble up and skip
-					// finishOperation() below, which would otherwise leave the item
-					// stuck in THUMBNAIL_GENERATION and cause it to be reprocessed
-					// (and its sub-sizes re-queued) indefinitely.
-					try {
-						const bitmap =
-							await createImageBitmap( thumbnailSource );
-						needsScaling =
-							bitmap.width > bigImageSizeThreshold ||
-							bitmap.height > bigImageSizeThreshold;
-						bitmap.close();
-					} catch ( err ) {
-						// eslint-disable-next-line no-console
-						console.warn(
-							'Could not determine whether the image exceeds the big image size threshold; skipping the scaled version.',
-							err
-						);
-					}
+			if ( needsScaling && attachment.id && bigImageSizeThreshold ) {
+				// Rename sourceFile to match the server attachment filename.
+				const sourceForScaled = attachment.filename
+					? renameFile( thumbnailSource, attachment.filename )
+					: thumbnailSource;
 
-					if ( needsScaling ) {
-						// Rename sourceFile to match the server attachment filename.
-						const sourceForScaled = attachment.filename
-							? renameFile( thumbnailSource, attachment.filename )
-							: thumbnailSource;
-
-						// Add scaling to queue. The resize step is UltraHDR-aware
-						// and will preserve the gain map automatically.
-						const scaledOperations: Operation[] = [
-							[
-								OperationType.ResizeCrop,
-								{
-									resize: {
-										width: bigImageSizeThreshold,
-										height: bigImageSizeThreshold,
-									},
-									isThresholdResize: true,
-									quality: defaultQuality,
-								},
-							],
-						];
-
-						if ( ! isUltraHdr && thumbnailTranscodeOperation ) {
-							// Add transcoding if format conversion is configured.
-							scaledOperations.push(
-								thumbnailTranscodeOperation
-							);
-						}
-
-						scaledOperations.push( OperationType.Upload );
-
-						dispatch.addSideloadItem( {
-							file: sourceForScaled,
-							batchId,
-							parentId: item.id,
-							additionalData: {
-								post: attachment.id,
-								image_size: 'scaled',
-								convert_format: false,
+				// Add scaling to queue. The resize step is UltraHDR-aware
+				// and will preserve the gain map automatically.
+				const scaledOperations: Operation[] = [
+					[
+						OperationType.ResizeCrop,
+						{
+							resize: {
+								width: bigImageSizeThreshold,
+								height: bigImageSizeThreshold,
 							},
-							operations: scaledOperations,
-						} );
-					}
+							isThresholdResize: true,
+							quality: defaultQuality,
+						},
+					],
+				];
+
+				if ( ! isUltraHdr && thumbnailTranscodeOperation ) {
+					// Add transcoding if format conversion is configured.
+					scaledOperations.push( thumbnailTranscodeOperation );
 				}
+
+				scaledOperations.push( OperationType.Upload );
+
+				dispatch.addSideloadItem( {
+					file: sourceForScaled,
+					batchId,
+					parentId: item.id,
+					additionalData: {
+						post: attachment.id,
+						image_size: 'scaled',
+						convert_format: false,
+					},
+					operations: scaledOperations,
+				} );
 			}
 
 			// Otherwise sideload the converted or rotated main file.
@@ -2066,6 +2062,26 @@ export function finalizeItem( id: QueueItemId ) {
 				);
 				return;
 			}
+		}
+
+		// The attachment is kept, but a file it should have is missing.
+		// Nothing else reports that: the item's own callbacks see a success.
+		if ( item.subSizeError ) {
+			const code = isStorageLimitError( item.subSizeError )
+				? ErrorCode.STORAGE_LIMIT_REACHED
+				: ErrorCode.GENERAL;
+			dispatch< AddWarningAction >( {
+				type: Type.AddWarning,
+				warning: {
+					id,
+					code,
+					// A HEIC upload's source file is the converted JPEG.
+					message: getIncompleteUploadMessage(
+						code,
+						( item.originalHeicFile ?? item.sourceFile ).name
+					),
+				},
+			} );
 		}
 
 		dispatch.finishOperation( id, updates );

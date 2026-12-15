@@ -374,6 +374,94 @@ describe( 'private actions', () => {
 			expect( finishOperation ).toHaveBeenCalledWith( 'test-id', {} );
 		} );
 
+		it.each( [
+			[
+				'the storage limit',
+				{ code: ErrorCode.STORAGE_LIMIT_REACHED },
+				ErrorCode.STORAGE_LIMIT_REACHED,
+				'"photo.jpg" was uploaded, but some of the image sizes could not be saved because this site is out of storage space.',
+			],
+			[
+				'another failure',
+				new Error( 'Network request failed' ),
+				ErrorCode.GENERAL,
+				'"photo.jpg" was uploaded, but some of the image sizes could not be saved.',
+			],
+		] )(
+			'should warn when %s left a sub-size out',
+			async ( _cause, subSizeError, code, message ) => {
+				const mediaFinalize = vi.fn().mockResolvedValue( undefined );
+				const finishOperation = vi.fn();
+				const select = {
+					getItem: () => ( {
+						attachment: { id: 42 },
+						sourceFile: { name: 'photo.jpg' },
+						subSizeError,
+					} ),
+					getSettings: () => ( { mediaFinalize } ),
+				};
+				const dispatch = Object.assign( vi.fn(), { finishOperation } );
+
+				const thunk = finalizeItem( 'test-id' );
+				await thunk( { select, dispatch } as unknown as ThunkArgs );
+
+				expect( dispatch ).toHaveBeenCalledWith( {
+					type: Type.AddWarning,
+					warning: { id: 'test-id', code, message },
+				} );
+				expect( finishOperation ).toHaveBeenCalledWith( 'test-id', {} );
+			}
+		);
+
+		it( 'should name the HEIC file the user picked in the warning', async () => {
+			const select = {
+				getItem: () => ( {
+					attachment: { id: 42 },
+					sourceFile: { name: 'photo.jpg' },
+					originalHeicFile: { name: 'photo.heic' },
+					subSizeError: new Error( 'Network request failed' ),
+				} ),
+				getSettings: () => ( {
+					mediaFinalize: vi.fn().mockResolvedValue( undefined ),
+				} ),
+			};
+			const dispatch = Object.assign( vi.fn(), {
+				finishOperation: vi.fn(),
+			} );
+
+			const thunk = finalizeItem( 'test-id' );
+			await thunk( { select, dispatch } as unknown as ThunkArgs );
+
+			expect( dispatch ).toHaveBeenCalledWith( {
+				type: Type.AddWarning,
+				warning: {
+					id: 'test-id',
+					code: ErrorCode.GENERAL,
+					message:
+						'"photo.heic" was uploaded, but some of the image sizes could not be saved.',
+				},
+			} );
+		} );
+
+		it( 'should not warn when every sub-size was saved', async () => {
+			const mediaFinalize = vi.fn().mockResolvedValue( undefined );
+			const select = {
+				getItem: () => ( {
+					attachment: { id: 42 },
+					subSizes: mockSubSizes,
+				} ),
+				getSettings: () => ( { mediaFinalize } ),
+			};
+			const dispatch = Object.assign( vi.fn(), {
+				finishOperation: vi.fn(),
+			} );
+
+			const thunk = finalizeItem( 'test-id' );
+			await thunk( { select, dispatch } as unknown as ThunkArgs );
+
+			expect( dispatch ).not.toHaveBeenCalled();
+		} );
+
 		it( 'should not call mediaFinalize when no callback is provided', async () => {
 			const finishOperation = vi.fn();
 			const select = {
@@ -555,7 +643,7 @@ describe( 'private actions', () => {
 		}
 
 		// jsdom has no WebCodecs, so the tests add and remove its constructors.
-		const globals = global as unknown as Record< string, unknown >;
+		const globals = global as Record< string, unknown >;
 
 		beforeEach( () => {
 			globals.ImageDecoder = function () {};
@@ -1457,7 +1545,10 @@ describe( 'private actions', () => {
 			...itemOverrides,
 		} );
 
-		const makeHarness = ( item: ReturnType< typeof makeItem > ) => {
+		const makeHarness = (
+			item: ReturnType< typeof makeItem >,
+			settings: Record< string, any > = {}
+		) => {
 			const addSideloadItem = vi.fn();
 			const dispatch = {
 				addSideloadItem,
@@ -1470,6 +1561,7 @@ describe( 'private actions', () => {
 					allImageSizes: {
 						thumbnail: { width: 150, height: 150, crop: true },
 					},
+					...settings,
 				} ),
 			};
 			return { select, dispatch, addSideloadItem };
@@ -1528,25 +1620,81 @@ describe( 'private actions', () => {
 			// Images over the big-image threshold were already rotated by
 			// vips while scaling, so no separate rotated original is stored,
 			// matching WordPress core.
-			const item = makeItem(
-				{ exif_orientation: 6 },
-				{
-					file: new File( [ 'fake' ], 'photo-scaled.jpg', {
-						type: 'image/jpeg',
-					} ),
-				}
-			);
-			const { select, dispatch, addSideloadItem } = makeHarness( item );
+			const originalCreateImageBitmap = global.createImageBitmap;
+			global.createImageBitmap = vi.fn( async () => ( {
+				width: 4000,
+				height: 3000,
+				close: vi.fn(),
+			} ) );
 
-			await generateThumbnails( item.id )( {
-				select,
-				dispatch,
-			} as unknown as ThunkArgs );
+			try {
+				const item = makeItem( {
+					exif_orientation: 6,
+					missing_image_sizes: [ 'thumbnail' ],
+				} );
+				const { select, dispatch, addSideloadItem } = makeHarness(
+					item,
+					{ bigImageSizeThreshold: 2560 }
+				);
 
-			expect( vipsRotateImage ).not.toHaveBeenCalled();
-			expect(
-				sideloadedSize( addSideloadItem, 'original' )
-			).toBeUndefined();
+				await generateThumbnails( item.id )( {
+					select,
+					dispatch,
+				} as unknown as ThunkArgs );
+
+				expect( vipsRotateImage ).not.toHaveBeenCalled();
+				expect(
+					sideloadedSize( addSideloadItem, 'original' )
+				).toBeUndefined();
+				expect(
+					sideloadedSize( addSideloadItem, 'scaled' )
+				).toBeDefined();
+			} finally {
+				global.createImageBitmap = originalCreateImageBitmap;
+			}
+		} );
+
+		it( 'rotates and sideloads the original for oversized images when missing_image_sizes is empty', async () => {
+			// When no intermediate sizes are missing, the scaled sideload
+			// block does not run, so the rotated original must still be
+			// sideloaded rather than leaving the image unrotated.
+			const originalCreateImageBitmap = global.createImageBitmap;
+			global.createImageBitmap = vi.fn( async () => ( {
+				width: 4000,
+				height: 3000,
+				close: vi.fn(),
+			} ) );
+
+			try {
+				const item = makeItem( {
+					exif_orientation: 6,
+					missing_image_sizes: [],
+				} );
+				const { select, dispatch, addSideloadItem } = makeHarness(
+					item,
+					{ bigImageSizeThreshold: 2560 }
+				);
+
+				await generateThumbnails( item.id )( {
+					select,
+					dispatch,
+				} as unknown as ThunkArgs );
+
+				expect( vipsRotateImage ).toHaveBeenCalledWith(
+					item.id,
+					item.sourceFile,
+					6,
+					undefined
+				);
+				expect(
+					sideloadedSize( addSideloadItem, 'original' )
+				).toBeDefined();
+				expect(
+					sideloadedSize( addSideloadItem, 'scaled' )
+				).toBeUndefined();
+			} finally {
+				global.createImageBitmap = originalCreateImageBitmap;
+			}
 		} );
 
 		it( 'rotates AVIF sub-sizes from the client-parsed EXIF orientation', async () => {

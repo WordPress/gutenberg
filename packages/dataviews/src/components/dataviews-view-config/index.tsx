@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
 	Dropdown,
 	__experimentalToggleGroupControl as ToggleGroupControl,
@@ -42,7 +42,7 @@ export function ViewTypeMenu() {
 		<Menu.Root>
 			<Menu.Trigger
 				render={
-					<Button
+					<WCButton
 						size="compact"
 						icon={ activeView?.icon }
 						label={ __( 'Layout' ) }
@@ -257,7 +257,7 @@ function ResetViewButton() {
 	const isDisabled = onReset === false;
 
 	return (
-		<Button
+		<WCButton
 			variant="tertiary"
 			size="compact"
 			disabled={ isDisabled }
@@ -270,7 +270,7 @@ function ResetViewButton() {
 			} }
 		>
 			{ __( 'Reset view' ) }
-		</Button>
+		</WCButton>
 	);
 }
 
@@ -294,7 +294,7 @@ export function DataviewsViewConfigDropdown() {
 			renderToggle={ ( { onToggle, isOpen } ) => {
 				return (
 					<div className="dataviews-view-config__toggle-wrapper">
-						<Button
+						<WCButton
 							size="compact"
 							icon={ cog }
 							label={ _x(

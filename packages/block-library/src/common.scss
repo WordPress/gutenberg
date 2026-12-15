@@ -65,6 +65,37 @@
 	white-space: nowrap !important;
 }
 
+// A rotation turns a block around the center of its box, so a box that fits
+// the content keeps the turn in place. Any width set on the block still wins.
+// Only a flow layout lets margins place the narrower box where its text was.
+// A constrained layout or a classic theme forces centring margins, so the box
+// keeps its width there. Fit text sizes its font to the box, so it keeps its
+// width too.
+$fit-content: ".has-rotation:not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):where(.is-layout-flow > *, .wp-site-blocks > *, .wp-block-media-text__content > *)";
+
+:root :where(#{$fit-content}) {
+	width: fit-content;
+}
+
+// A flow layout puts the narrower box at the start of the line, away from its
+// aligned text. Text alignment is physical, so these margins are too. Each one
+// only replaces a margin that has no effect on full width aligned text, so it
+// can beat instance margins with !important.
+:root .has-text-align-center:where(#{$fit-content}) {
+	margin-left: auto !important;
+	margin-right: auto !important;
+}
+
+:root .has-text-align-right:where(#{$fit-content}) {
+	/*rtl:ignore*/
+	margin-left: auto !important;
+}
+
+:root .has-text-align-left:where(#{$fit-content}) {
+	/*rtl:ignore*/
+	margin-right: auto !important;
+}
+
 // This tag marks the end of the styles that apply to editing canvas contents and need to be manipulated when we resize the editor.
 #end-resizable-editor-section {
 	display: none;
@@ -90,6 +121,14 @@
 
 .items-justified-space-between {
 	justify-content: space-between;
+}
+
+.items-justified-space-around {
+	justify-content: space-around;
+}
+
+.items-justified-space-evenly {
+	justify-content: space-evenly;
 }
 
 .screen-reader-text {
@@ -139,87 +178,87 @@ html :where(.has-border-color) {
 // don't accidentally match. Only real declarations at the start of
 // the style string or after a semicolon should trigger these rules.
 html
-	:where(
-		[style^="border-color"],
-		[style*=";border-color"],
-		[style*="; border-color"]
-	) {
+:where(
+	[style^="border-color"],
+	[style*=";border-color"],
+	[style*="; border-color"]
+) {
 	border-style: solid;
 }
 html
-	:where(
-		[style^="border-top-color"],
-		[style*=";border-top-color"],
-		[style*="; border-top-color"]
-	) {
+:where(
+	[style^="border-top-color"],
+	[style*=";border-top-color"],
+	[style*="; border-top-color"]
+) {
 	border-top-style: solid;
 }
 html
-	:where(
-		[style^="border-right-color"],
-		[style*=";border-right-color"],
-		[style*="; border-right-color"]
-	) {
+:where(
+	[style^="border-right-color"],
+	[style*=";border-right-color"],
+	[style*="; border-right-color"]
+) {
 	/*rtl:ignore*/
 	border-right-style: solid;
 }
 html
-	:where(
-		[style^="border-bottom-color"],
-		[style*=";border-bottom-color"],
-		[style*="; border-bottom-color"]
-	) {
+:where(
+	[style^="border-bottom-color"],
+	[style*=";border-bottom-color"],
+	[style*="; border-bottom-color"]
+) {
 	border-bottom-style: solid;
 }
 html
-	:where(
-		[style^="border-left-color"],
-		[style*=";border-left-color"],
-		[style*="; border-left-color"]
-	) {
+:where(
+	[style^="border-left-color"],
+	[style*=";border-left-color"],
+	[style*="; border-left-color"]
+) {
 	/*rtl:ignore*/
 	border-left-style: solid;
 }
 
 html
-	:where(
-		[style^="border-width"],
-		[style*=";border-width"],
-		[style*="; border-width"]
-	) {
+:where(
+	[style^="border-width"],
+	[style*=";border-width"],
+	[style*="; border-width"]
+) {
 	border-style: solid;
 }
 html
-	:where(
-		[style^="border-top-width"],
-		[style*=";border-top-width"],
-		[style*="; border-top-width"]
-	) {
+:where(
+	[style^="border-top-width"],
+	[style*=";border-top-width"],
+	[style*="; border-top-width"]
+) {
 	border-top-style: solid;
 }
 html
-	:where(
-		[style^="border-right-width"],
-		[style*=";border-right-width"],
-		[style*="; border-right-width"]
-	) {
+:where(
+	[style^="border-right-width"],
+	[style*=";border-right-width"],
+	[style*="; border-right-width"]
+) {
 	/*rtl:ignore*/
 	border-right-style: solid;
 }
 html
-	:where(
-		[style^="border-bottom-width"],
-		[style*=";border-bottom-width"],
-		[style*="; border-bottom-width"]
-	) {
+:where(
+	[style^="border-bottom-width"],
+	[style*=";border-bottom-width"],
+	[style*="; border-bottom-width"]
+) {
 	border-bottom-style: solid;
 }
 html
-	:where(
-		[style^="border-left-width"],
-		[style*=";border-left-width"],
-		[style*="; border-left-width"]
-	) {
+:where(
+	[style^="border-left-width"],
+	[style*=";border-left-width"],
+	[style*="; border-left-width"]
+) {
 	/*rtl:ignore*/
 	border-left-style: solid;
 }
@@ -241,7 +280,9 @@ html :where(img[class*="wp-image-"]) {
 
 // Set the admin bar offset for sticky positioned blocks to the height of the admin bar.
 // This allows sticky positioned blocks to be positioned correctly when the admin bar is visible.
-html :where(.is-position-sticky) {
+// A template part whose only child is sticky takes on the child's sticky position (see the
+// position block support), so it needs the same offset.
+html :where(.is-position-sticky, .wp-block-template-part:has(> .is-position-sticky:only-child)) {
 	--wp-admin--admin-bar--position-offset: var(--wp-admin--admin-bar--height, 0px);
 }
 
@@ -249,7 +290,7 @@ html :where(.is-position-sticky) {
 // within the scope of the position classname. This is required because the admin bar
 // is not fixed to the top on mobile devices, but is fixed on viewports larger than 600px.
 @media screen and (max-width: 600px) {
-	html :where(.is-position-sticky) {
+	html :where(.is-position-sticky, .wp-block-template-part:has(> .is-position-sticky:only-child)) {
 		--wp-admin--admin-bar--position-offset: 0px;
 	}
 }
