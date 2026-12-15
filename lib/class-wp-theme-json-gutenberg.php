@@ -3050,38 +3050,63 @@ class WP_Theme_JSON_Gutenberg {
 			return $node;
 		}
 
-		$node['selectors'] = static::scope_feature_selectors( $scope, $node['selectors'] );
+		foreach ( $node['selectors'] as $feature => $selector ) {
+			if ( is_string( $selector ) ) {
+				$node['selectors'][ $feature ] = static::scope_selector( $scope, $selector );
+			}
+			if ( is_array( $selector ) ) {
+				foreach ( $selector as $subfeature => $subfeature_selector ) {
+					$node['selectors'][ $feature ][ $subfeature ] = static::scope_selector( $scope, $subfeature_selector );
+				}
+			}
+		}
 
 		return $node;
 	}
 
 	/**
 	 * Scopes a block's feature selectors, e.g. `$selectors['border']`, to a
-	 * given selector. Handles both a feature's own selector and the selectors
-	 * of any of its subfeatures.
+	 * custom state's selector, including the selectors of any subfeatures.
+	 *
+	 * A custom state's selector matches the block's root element, so where a
+	 * feature selector starts with the block's root selector, that part is
+	 * swapped for the state's selector. Otherwise the feature selector is
+	 * scoped as a descendant of the state's selector.
 	 *
 	 * @since 7.3.0
 	 *
-	 * @param string $scope             Selector to scope to.
-	 * @param array  $feature_selectors Map of feature selectors to scope.
+	 * @param string      $state_selector    The custom state's selector.
+	 * @param string|null $root_selector     The block's root selector.
+	 * @param array|null  $feature_selectors Map of feature selectors to scope.
 	 *
-	 * @return array Map of scoped feature selectors.
+	 * @return array|null Map of scoped feature selectors.
 	 */
-	protected static function scope_feature_selectors( $scope, $feature_selectors ) {
+	protected static function scope_feature_selectors_to_custom_state( $state_selector, $root_selector, $feature_selectors ) {
 		if ( empty( $feature_selectors ) ) {
 			return $feature_selectors;
 		}
 
-		foreach ( $feature_selectors as $feature => $selector ) {
-			if ( is_string( $selector ) ) {
-				$feature_selectors[ $feature ] = static::scope_selector( $scope, $selector );
-			}
-			if ( is_array( $selector ) ) {
-				foreach ( $selector as $subfeature => $subfeature_selector ) {
-					$feature_selectors[ $feature ][ $subfeature ] = static::scope_selector( $scope, $subfeature_selector );
+		// A name character after the root selector means a longer class, not the root.
+		$root_pattern = is_string( $root_selector ) && '' !== $root_selector
+			? '/^' . preg_quote( $root_selector, '/' ) . '(?![\w-])/'
+			: null;
+
+		array_walk_recursive(
+			$feature_selectors,
+			static function ( &$selector ) use ( $state_selector, $root_selector, $root_pattern ) {
+				if ( ! is_string( $selector ) ) {
+					return;
 				}
+
+				$scoped = array();
+				foreach ( static::split_selector_list( $selector ) as $part ) {
+					$scoped[] = $root_pattern && preg_match( $root_pattern, $part )
+						? $state_selector . substr( $part, strlen( $root_selector ) )
+						: $state_selector . ' ' . $part;
+				}
+				$selector = implode( ', ', $scoped );
 			}
-		}
+		);
 
 		return $feature_selectors;
 	}
@@ -4070,7 +4095,7 @@ class WP_Theme_JSON_Gutenberg {
 							 * the feature's styles would apply to every instance of the
 							 * block instead of only those in the custom state.
 							 */
-							$custom_state_feature_selectors = static::scope_feature_selectors( $custom_css_selector, $feature_selectors );
+							$custom_state_feature_selectors = static::scope_feature_selectors_to_custom_state( $custom_css_selector, $selector, $feature_selectors );
 
 							$nodes[] = array(
 								'name'       => $name,
@@ -4092,7 +4117,7 @@ class WP_Theme_JSON_Gutenberg {
 											'name'       => $name,
 											'path'       => array( 'styles', 'blocks', $name, $custom_state, $pseudo ),
 											'selector'   => $compound_css_selector,
-											'selectors'  => static::scope_feature_selectors( $compound_css_selector, $feature_selectors ),
+											'selectors'  => static::scope_feature_selectors_to_custom_state( $compound_css_selector, $selector, $feature_selectors ),
 											'elements'   => $selectors[ $name ]['elements'] ?? array(),
 											'duotone'    => $duotone_selector,
 											'variations' => $variation_selectors,
