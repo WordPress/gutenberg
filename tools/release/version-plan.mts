@@ -217,6 +217,13 @@ function getChangedDirectories(
 	);
 }
 
+function dependencyDirectory( spec: string ) {
+	if ( spec.startsWith( './' ) || spec.startsWith( '../' ) ) {
+		return spec;
+	}
+	return /^(?:file:|link:)(.*)$/.exec( spec )?.[ 1 ];
+}
+
 /**
  * Check whether a dependency resolves to another release package.
  *
@@ -235,7 +242,7 @@ function isLocalDependency(
 	if ( spec.startsWith( 'workspace:' ) ) {
 		return true;
 	}
-	const directory = /^(?:file:|link:)(.*)$/.exec( spec )?.[ 1 ];
+	const directory = dependencyDirectory( spec );
 	if ( directory !== undefined ) {
 		return (
 			resolve(
@@ -436,7 +443,10 @@ function updateManifest(
 		) {
 			continue;
 		}
-		if ( /^(?:file:|link:|workspace:[*^~]$)/.test( spec ) ) {
+		if (
+			dependencyDirectory( spec ) !== undefined ||
+			/^workspace:[*^~]$/.test( spec )
+		) {
 			continue;
 		}
 		const prefix = /^workspace:[*~^]?/.exec( spec )?.[ 0 ] ?? '^';
