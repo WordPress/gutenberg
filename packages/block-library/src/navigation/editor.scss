@@ -65,6 +65,8 @@
 			width: auto;
 			height: auto;
 			overflow: visible;
+			// Matches the space an open submenu gets on the front end.
+			margin-block-start: var(--wp--style--block-gap, 2em);
 		}
 	}
 
