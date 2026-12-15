@@ -19,7 +19,7 @@
 
 ### Bug Fixes
 
--   `ColorPalette`: Don't throw when the `value` is not a string, for example `false` inherited from an invalid `theme.json` ([#88612](https://github.com/WordPress/gutenberg/issues/88612)).
+-   `ColorPalette`: Don't throw when the `value` is not a string, for example `false` inherited from an invalid `theme.json` ([#88618](https://github.com/WordPress/gutenberg/pull/88618)).
 -   `ColorPalette`: Preserve the custom color button's selected color fill and border in forced-colors mode ([#88096](https://github.com/WordPress/gutenberg/pull/88096)).
 -   `Snackbar`: Draw the focus ring inside the snackbar, so it keeps its contrast over any background ([#87996](https://github.com/WordPress/gutenberg/pull/87996)).
 -   `ResizableBox`: Fix handles of a nested `ResizableBox` showing even when `showHandle` is `false` ([#87952](https://github.com/WordPress/gutenberg/pull/87952)).
