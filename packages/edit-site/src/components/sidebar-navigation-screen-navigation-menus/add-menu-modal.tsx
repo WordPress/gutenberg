@@ -6,11 +6,11 @@ import { useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 
-// A menu that lists every page, and keeps up as pages are published.
+// A Page List of every page, which the Auto add new pages setting reads as on.
 const AUTO_MENU_CONTENT = '<!-- wp:page-list /-->';
 
 /**
- * Creates a menu: one that lists every page (an Auto menu), unless that's
+ * Creates a menu: one that lists every page, unless that's
  * unticked, in which case it starts empty.
  *
  * @param props
@@ -94,7 +94,7 @@ export default function AddMenuModal( {
 					<CheckboxControl
 						label={ __( 'Automatically include all new pages' ) }
 						description={ __(
-							'The menu lists your pages, and new pages are added as you publish them. You can customize it later.'
+							'The menu lists your pages, and new pages are added as you publish them.'
 						) }
 						checked={ includePages }
 						onCheckedChange={ setIncludePages }

@@ -32,7 +32,7 @@ function gutenberg_initialize_experiments_settings() {
 				array(
 					'id'          => 'gutenberg-navigation-menu-editing',
 					'label'       => __( 'Navigation menu editing enhancements', 'gutenberg' ),
-					'description' => __( 'Makes Navigation Menus easier to edit without needing to understand blocks. Adds a simpler way to add menu items, bulk adding, clearer submenus, label-only submenus, Auto menus, and a live preview of where each menu is shown.', 'gutenberg' ),
+					'description' => __( 'Makes Navigation Menus easier to edit without needing to understand blocks. Adds a simpler way to add menu items, bulk adding, clearer submenus, label-only submenus, and a live preview of where each menu is shown.', 'gutenberg' ),
 				),
 			),
 		),

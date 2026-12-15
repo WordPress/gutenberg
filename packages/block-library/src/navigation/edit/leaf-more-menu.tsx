@@ -3,12 +3,7 @@ import {
 	hasBlockSupport,
 	store as blocksStore,
 } from '@wordpress/blocks';
-import {
-	addSubmenu,
-	chevronUp,
-	chevronDown,
-	moreVertical,
-} from '@wordpress/icons';
+import { addSubmenu, moreVertical } from '@wordpress/icons';
 import {
 	Button as WCButton,
 	DropdownMenu,
@@ -17,11 +12,18 @@ import {
 } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
-import { BlockTitle, store as blockEditorStore } from '@wordpress/block-editor';
+import {
+	BlockTitle,
+	store as blockEditorStore,
+	privateApis as blockEditorPrivateApis,
+} from '@wordpress/block-editor';
 import { DEFAULT_BLOCK } from '../constants';
 import CreateSubmenuMenuGroup from '../menu-list-view/create-submenu';
 import isNavigationMenuEditingEnabled from '../menu-list-view/is-enabled';
+import { unlock } from '../../lock-unlock';
 import type { AddSubmenuItemProps, LeafMoreMenuProps } from '../types';
+
+const { ListViewMoveMenuItems } = unlock( blockEditorPrivateApis );
 
 const POPOVER_PROPS = {
 	className: 'block-editor-block-settings-menu__popover',
@@ -226,8 +228,6 @@ export default function LeafMoreMenu( {
 	...props
 }: LeafMoreMenuProps ) {
 	const {
-		moveBlocksDown,
-		moveBlocksUp,
 		removeBlocks,
 		duplicateBlocks,
 		insertBeforeBlock,
@@ -240,44 +240,36 @@ export default function LeafMoreMenu( {
 		BlockTitle( { clientId, maximumLength: 25 } )!
 	);
 
-	const { rootClientId, canDuplicate, canInsertBlock, isFirst, isLast } =
-		useSelect(
-			( select ) => {
-				const {
-					getBlockRootClientId,
-					getBlockName,
-					canInsertBlockType,
-					getBlockListSettings,
-					getBlockIndex,
-					getBlockCount,
-				} = select( blockEditorStore );
-				const { getDefaultBlockName } = select( blocksStore );
+	const { canDuplicate, canInsertBlock } = useSelect(
+		( select ) => {
+			const {
+				getBlockRootClientId,
+				getBlockName,
+				canInsertBlockType,
+				getBlockListSettings,
+			} = select( blockEditorStore );
+			const { getDefaultBlockName } = select( blocksStore );
 
-				const _rootClientId = getBlockRootClientId( clientId )!;
-				const _blockName = getBlockName( clientId );
-				const defaultBlock = _rootClientId
-					? getBlockListSettings( _rootClientId )?.defaultBlock
-					: undefined;
-				const canInsertDefaultBlock = canInsertBlockType(
-					defaultBlock?.name ?? getDefaultBlockName()!,
-					_rootClientId
-				);
+			const _rootClientId = getBlockRootClientId( clientId )!;
+			const _blockName = getBlockName( clientId );
+			const defaultBlock = _rootClientId
+				? getBlockListSettings( _rootClientId )?.defaultBlock
+				: undefined;
+			const canInsertDefaultBlock = canInsertBlockType(
+				defaultBlock?.name ?? getDefaultBlockName()!,
+				_rootClientId
+			);
 
-				return {
-					rootClientId: _rootClientId,
-					canDuplicate:
-						!! _blockName &&
-						hasBlockSupport( _blockName, 'multiple', true ) &&
-						canInsertBlockType( _blockName, _rootClientId ),
-					canInsertBlock: canInsertDefaultBlock,
-					isFirst: getBlockIndex( clientId ) === 0,
-					isLast:
-						getBlockIndex( clientId ) ===
-						getBlockCount( _rootClientId ) - 1,
-				};
-			},
-			[ clientId ]
-		);
+			return {
+				canDuplicate:
+					!! _blockName &&
+					hasBlockSupport( _blockName, 'multiple', true ) &&
+					canInsertBlockType( _blockName, _rootClientId ),
+				canInsertBlock: canInsertDefaultBlock,
+			};
+		},
+		[ clientId ]
+	);
 
 	return (
 		<DropdownMenu
@@ -291,28 +283,10 @@ export default function LeafMoreMenu( {
 			{ ( { onClose } ) => (
 				<>
 					<MenuGroup>
-						<MenuItem
-							icon={ chevronUp }
-							disabled={ isFirst }
-							accessibleWhenDisabled
-							onClick={ () => {
-								moveBlocksUp( [ clientId ], rootClientId );
-								onClose();
-							} }
-						>
-							{ __( 'Move up' ) }
-						</MenuItem>
-						<MenuItem
-							icon={ chevronDown }
-							disabled={ isLast }
-							accessibleWhenDisabled
-							onClick={ () => {
-								moveBlocksDown( [ clientId ], rootClientId );
-								onClose();
-							} }
-						>
-							{ __( 'Move down' ) }
-						</MenuItem>
+						<ListViewMoveMenuItems
+							clientIds={ [ clientId ] }
+							onClose={ onClose }
+						/>
 						<AddSubmenuItem
 							clientId={ clientId }
 							onClose={ onClose }

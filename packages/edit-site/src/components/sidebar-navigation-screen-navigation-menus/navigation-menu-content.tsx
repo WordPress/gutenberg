@@ -3,10 +3,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as coreStore } from '@wordpress/core-data';
 import { privateApis as blockLibraryPrivateApis } from '@wordpress/block-library';
-import { useState } from '@wordpress/element';
-import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { unlock } from '../../lock-unlock';
-import AddNewPostModal from '../add-new-post';
 import LeafMoreMenu from './leaf-more-menu';
 import type { NavigationMenuContentProps } from './types';
 
@@ -16,7 +13,6 @@ const {
 	AddSubmenuButton,
 	hasNavigationInnerBlockAppender,
 } = unlock( blockLibraryPrivateApis );
-const { useHistory } = unlock( routerPrivateApis );
 
 // The sidebar's link search lists only these blocks, which work as menu items
 // without editing them from the sidebar, which is not available yet. The other
@@ -99,10 +95,6 @@ export default function NavigationMenuContent( {
 	const { openListViewContentPanel } = unlock(
 		useDispatch( blockEditorStore )
 	);
-	const history = useHistory();
-	// An Auto menu's "Add a page" opens the same dialog as the Pages screen,
-	// and then the new page, as the Pages screen does.
-	const [ isAddingPage, setIsAddingPage ] = useState( false );
 
 	// The hidden block is needed because it makes block edit side effects trigger.
 	// For example a navigation page list load its items has an effect on edit to load its items.
@@ -119,7 +111,6 @@ export default function NavigationMenuContent( {
 				<NavigationMenuListView
 					rootClientId={ listViewRootClientId }
 					navigationClientId={ rootClientId }
-					// The screen's description says it's an Auto menu.
 					onSelect={ openListViewContentPanel }
 					blockSettingsMenu={ LeafMoreMenu }
 					blockActions={ AddSubmenuButton }
@@ -132,17 +123,6 @@ export default function NavigationMenuContent( {
 					isExpanded
 					// One level of submenus is open at first.
 					expandedLevels={ 1 }
-					onAddPage={ () => setIsAddingPage( true ) }
-				/>
-			) }
-			{ isAddingPage && (
-				<AddNewPostModal
-					postType="page"
-					onSave={ ( { type, id } ) => {
-						setIsAddingPage( false );
-						history.navigate( `/${ type }/${ id }?canvas=edit` );
-					} }
-					onClose={ () => setIsAddingPage( false ) }
 				/>
 			) }
 			<div className="edit-site-sidebar-navigation-screen-navigation-menus__helper-block-editor">

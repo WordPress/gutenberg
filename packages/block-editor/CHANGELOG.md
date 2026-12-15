@@ -22,6 +22,7 @@
 -   Inserter: Pass `undefined` instead of an empty array to `onSelectOrClose` when `QuickInserter` selects no blocks ([#88299](https://github.com/WordPress/gutenberg/pull/88299)).
 -   Inserter: The pattern category panel slides out from behind the inserter, instead of over the category list or, in right-to-left languages, from its outer edge ([#87914](https://github.com/WordPress/gutenberg/pull/87914)).
 -   List View: Open the content popover on the first click on an item, without waiting for the browser to go idle ([#87924](https://github.com/WordPress/gutenberg/pull/87924)).
+-   Keep a controlled block's inner blocks reference stable when the root blocks are reset and its preserved sub-tree is unchanged, so nested controllers such as a Navigation block inside a template part no longer report an edit they did not make. That spurious edit could shadow menu content refetched from the server, leaving the block stale until a reload ([#84508](https://github.com/WordPress/gutenberg/pull/84508)).
 -   List View: Pasting a file without upload permissions no longer replaces the focused block ([#87852](https://github.com/WordPress/gutenberg/pull/87852)).
 -   Edit as HTML: Keep the block HTML visible when the block has a text gradient ([#86370](https://github.com/WordPress/gutenberg/pull/86370)).
 -   Rich text: Insert a line break on Shift+Enter in Safari on macOS, instead of splitting the block ([#87722](https://github.com/WordPress/gutenberg/pull/87722)).

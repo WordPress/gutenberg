@@ -4,13 +4,16 @@ import { useSelect } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { Spinner } from '@wordpress/ui';
+import { privateApis as blockLibraryPrivateApis } from '@wordpress/block-library';
+import { unlock } from '../../lock-unlock';
 import ScreenNavigationMoreMenu from '../sidebar-navigation-screen-navigation-menu/more-menu';
 import NavigationMenuEditor from '../sidebar-navigation-screen-navigation-menu/navigation-menu-editor';
 import useNavigationMenuHandlers from '../sidebar-navigation-screen-navigation-menu/use-navigation-menu-handlers';
-import { useMenuDescription } from '../sidebar-navigation-screen-navigation-menu/single-navigation-menu';
 import buildNavigationLabel from '../sidebar-navigation-screen-navigation-menus/build-navigation-label';
 import { NAVIGATION_POST_TYPE } from '../../utils/constants';
 import type { NavigationMenuEdits } from '../sidebar-navigation-screen-navigation-menu/types';
+
+const { AutoAddPagesControl } = unlock( blockLibraryPrivateApis );
 
 const STYLES = {
 	items: {
@@ -53,7 +56,6 @@ export default function NavigationMenuPage( {
 	);
 	const { handleSave, handleDelete, handleDuplicate } =
 		useNavigationMenuHandlers();
-	const description = useMenuDescription( navigationId );
 
 	if ( ! menu && ( isResolving || isBusy ) ) {
 		return (
@@ -75,7 +77,6 @@ export default function NavigationMenuPage( {
 		<Page
 			className="edit-site-navigation-menu-page"
 			title={ title }
-			subTitle={ description ?? undefined }
 			actions={
 				<ScreenNavigationMoreMenu
 					menuId={ menu.id }
@@ -90,6 +91,7 @@ export default function NavigationMenuPage( {
 		>
 			<div style={ STYLES.items }>
 				<NavigationMenuEditor navigationMenuId={ menu.id } />
+				<AutoAddPagesControl menuId={ menu.id } />
 			</div>
 		</Page>
 	);

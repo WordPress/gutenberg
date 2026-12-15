@@ -22,7 +22,7 @@ export const AddNavigationModal = ( {
 } ) => {
 	const [ menuTitle, setMenuTitle ] = useState( '' );
 	const [ isBusy, setIsBusy ] = useState( false );
-	// With the experiment on, a new menu lists every page (an Auto menu)
+	// With the experiment on, a new menu lists every page
 	// unless this is unticked.
 	const isMenuEditing = !! ( window as any )
 		.__experimentalNavigationMenuEditing;
@@ -132,7 +132,7 @@ export const AddNavigationModal = ( {
 								'Automatically include all new pages'
 							) }
 							description={ __(
-								'The menu lists your pages, and new pages are added as you publish them. You can customize it later.'
+								'The menu lists your pages, and new pages are added as you publish them.'
 							) }
 							checked={ includePages }
 							onCheckedChange={ setIncludePages }

@@ -204,6 +204,7 @@ export function SidebarNavigationScreenWrapper( {
 	title,
 	description,
 	backPath,
+	footer,
 }: SidebarNavigationScreenWrapperProps ) {
 	return (
 		<SidebarNavigationScreen
@@ -224,7 +225,12 @@ export function SidebarNavigationScreenWrapper( {
 						)
 			}
 			backPath={ backPath }
-			content={ children }
+			content={
+				<>
+					{ children }
+					{ footer }
+				</>
+			}
 		/>
 	);
 }

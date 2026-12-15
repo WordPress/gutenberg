@@ -18,6 +18,7 @@ import getPermissionNotice from './get-permission-notice';
 import NavigationListViewHeader from './navigation-list-view-header';
 import NavigationMenuListView from '../menu-list-view';
 import { hasNavigationInnerBlockAppender } from './has-inner-block-appender';
+import AutoAddPagesControl from './auto-add-pages-control';
 import type {
 	MainContentProps,
 	MenuInspectorControlsProps,
@@ -114,6 +115,9 @@ const MainContent = ( {
 				additionalBlockContent={ NavigationLinkUI }
 				onSelect={ openListViewContentPanel }
 			/>
+			{ navigationMenu?.id && (
+				<AutoAddPagesControl menuId={ navigationMenu.id } />
+			) }
 		</div>
 	);
 };

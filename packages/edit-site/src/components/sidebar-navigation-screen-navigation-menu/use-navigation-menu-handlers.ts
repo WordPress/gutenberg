@@ -165,6 +165,15 @@ function useDuplicateNavigationMenu() {
 					),
 					content: navigationMenu?.content?.raw,
 					status: 'publish',
+					meta: {
+						wp_navigation_auto_add_pages: (
+							navigationMenu as {
+								meta?: {
+									wp_navigation_auto_add_pages?: boolean;
+								};
+							}
+						 )?.meta?.wp_navigation_auto_add_pages,
+					},
 				},
 				{
 					throwOnError: true,
