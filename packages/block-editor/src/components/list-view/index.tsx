@@ -170,8 +170,8 @@ function ListViewComponent(
 				// `getBlock` returns `null` without a client ID.
 				onSelect( getBlock( blockClientId as string ) );
 			}
-			// A mouse click on the block whose panel was open closes it,
-			// instead of reopening it. Keyboard activation has a `detail` of 0.
+			// A mouse click on the block whose panel was open closes it. Keyboard
+			// activation (`detail` of 0) has no press, so it must not go by the last one.
 			if (
 				event?.detail &&
 				blockClientId === pressedOpenPanelClientIdRef.current
