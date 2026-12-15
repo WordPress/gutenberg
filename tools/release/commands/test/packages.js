@@ -2,6 +2,7 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 const require = createRequire( import.meta.url );
 const { simpleGit } = require( 'simple-git' );
@@ -200,10 +201,10 @@ describe( 'runPackagesRelease', () => {
 			releaseState
 		);
 		expect( finalizePreparedNpmReleaseFn ).toHaveBeenCalledTimes( 1 );
-		expect( finalizePreparedNpmReleaseFn ).toHaveBeenCalledWith( config, {
-			changelogCommit: 'changelog-sha',
-			publishCommit: 'publish-sha',
-		} );
+		expect( finalizePreparedNpmReleaseFn ).toHaveBeenCalledWith(
+			{ ...config, resuming: false },
+			{ changelogCommit: 'changelog-sha', publishCommit: 'publish-sha' }
+		);
 		expect(
 			prepareNpmReleaseFn.mock.invocationCallOrder[ 0 ]
 		).toBeLessThan(
@@ -280,7 +281,7 @@ describe( 'runPackagesRelease', () => {
 		expect( prepareNpmReleaseFn ).not.toHaveBeenCalled();
 		expect( publishPreparedPackagesToNpmFn ).not.toHaveBeenCalled();
 		expect( finalizePreparedNpmReleaseFn ).toHaveBeenCalledWith(
-			config,
+			{ ...config, resuming: true },
 			releaseState
 		);
 		expect( deletePreparedCommitFn ).toHaveBeenCalledWith(
@@ -1599,6 +1600,7 @@ describe( 'prepared release refs', () => {
 			cleanup: () => rm( root, { recursive: true, force: true } ),
 			git,
 			remote: simpleGit( remotePath ),
+			remotePath,
 			repositoryPath,
 		};
 	}
@@ -1768,67 +1770,137 @@ describe( 'prepared release refs', () => {
 		}
 	} );
 
-	it( 'does not repeat a backport that already reached its destination', async () => {
-		const fixture = await createGitFixture();
-		try {
-			await fixture.git.raw( 'branch', '-M', 'trunk' );
-			await fixture.git.push( [ '--set-upstream', 'origin', 'trunk' ] );
-			await fixture.git.checkoutLocalBranch( 'release-source' );
-			await fixture.git.checkout( 'trunk' );
-			await writeFile(
-				join( fixture.repositoryPath, 'trunk.txt' ),
-				'trunk\n'
-			);
-			await fixture.git.add( 'trunk.txt' );
-			await fixture.git.commit( 'Trunk change' );
-			await fixture.git.push( 'origin', 'trunk' );
-			await fixture.git.checkout( 'release-source' );
-			await writeFile(
-				join( fixture.repositoryPath, 'package.json' ),
-				'{"version":"1.0.0"}\n'
-			);
-			await fixture.git.add( 'package.json' );
-			const releaseCommit = await fixture.git.commit( 'Release change' );
-			const config = {
-				gitWorkingDirectoryPath: fixture.repositoryPath,
-				interactive: false,
+	it.each( [
+		{ scenario: 'one completed backport', backportedCount: 1 },
+		{
+			scenario: 'two completed backports without source hashes',
+			backportedCount: 2,
+		},
+		{
+			scenario: 'two completed backports with different patch context',
+			backportedCount: 2,
+			changedContext: true,
+		},
+		{
+			scenario: 'a conflicting version commit',
+			backportedCount: 1,
+			conflict: true,
+		},
+	] )(
+		'resumes from a shallow checkout with $scenario',
+		async ( { backportedCount, changedContext, conflict } ) => {
+			const fixture = await createGitFixture();
+			const writeVersion = async (
+				version,
+				name = 'release-package'
+			) => {
+				await writeFile(
+					join( fixture.repositoryPath, 'package.json' ),
+					JSON.stringify(
+						{ name, description: 'Test package', version },
+						null,
+						2
+					) + '\n'
+				);
+				await fixture.git.add( 'package.json' );
 			};
-			await expect(
-				fixture.git.raw(
-					'cherry',
-					'origin/trunk',
-					releaseCommit.commit
-				)
-			).resolves.toContain( `+ ${ releaseCommit.commit }` );
+			try {
+				await fixture.git.raw( 'branch', '-M', 'trunk' );
+				await writeVersion( '0.9.0' );
+				await fixture.git.commit( 'Base version' );
+				await fixture.git.checkoutLocalBranch( 'release-source' );
+				const releaseCommits = [];
+				for ( const version of [ '1.0.0', '1.0.1' ] ) {
+					await writeVersion( version );
+					const { commit } = await fixture.git.commit(
+						`Version ${ version }`
+					);
+					releaseCommits.push( commit );
+				}
+				await fixture.git.push( 'origin', 'release-source' );
+				await fixture.git.checkout( 'trunk' );
+				if ( changedContext ) {
+					await writeVersion( '0.9.0', 'trunk-package' );
+				}
+				await writeFile(
+					join( fixture.repositoryPath, 'trunk.txt' ),
+					'trunk\n'
+				);
+				await fixture.git.add( 'trunk.txt' );
+				const { commit: trunkBase } =
+					await fixture.git.commit( 'Trunk change' );
+				await fixture.git.raw(
+					'cherry-pick',
+					...( changedContext ? [ '-x' ] : [] ),
+					...releaseCommits.slice( 0, backportedCount )
+				);
+				if ( conflict ) {
+					await writeVersion( '1.0.2' );
+					await fixture.git.commit( 'Conflicting version' );
+				}
+				await fixture.git.push( 'origin', 'trunk' );
+				const expectedCherry = releaseCommits.map( ( hash, index ) => {
+					const equivalent =
+						! changedContext && index < backportedCount;
+					return `${ equivalent ? '-' : '+' } ${ hash }\n`;
+				} );
+				await expect(
+					fixture.git.raw( 'cherry', 'trunk', 'release-source' )
+				).resolves.toBe( expectedCherry.join( '' ) );
 
-			await backportCommitsToBranch(
-				'trunk',
-				[ releaseCommit.commit ],
-				config
-			);
-			await expect(
-				backportCommitsToBranch(
+				const resumePath = join( fixture.repositoryPath, 'resume' );
+				await fixture.git.clone(
+					pathToFileURL( fixture.remotePath ).href,
+					resumePath,
+					{
+						'--depth': 1,
+						'--branch': 'trunk',
+					}
+				);
+				const resume = simpleGit( resumePath );
+				await resume.addConfig( 'user.name', 'Release test' );
+				await resume.addConfig(
+					'user.email',
+					'release-test@example.com'
+				);
+				await resume.fetch( 'origin', 'release-source' );
+
+				const retry = backportCommitsToBranch(
 					'trunk',
-					[ releaseCommit.commit ],
-					config
-				)
-			).resolves.toBeUndefined();
+					releaseCommits,
+					{
+						gitWorkingDirectoryPath: resumePath,
+						interactive: false,
+						resuming: true,
+					}
+				);
+				const error = await retry.catch( ( failure ) => failure );
+				expect( error?.message.includes( 'CONFLICT (content)' ) ).toBe(
+					conflict ? true : undefined
+				);
+				expect( console ).toHaveLogged();
+				const cherryPickHead = await resume
+					.revparse( [ 'CHERRY_PICK_HEAD' ] )
+					.catch( () => null );
+				expect( cherryPickHead ).toBe(
+					conflict ? releaseCommits[ 1 ] : null
+				);
 
-			const subjects = await fixture.remote.raw(
-				'log',
-				'--format=%s',
-				'refs/heads/trunk'
-			);
-			expect(
-				subjects
-					.split( '\n' )
-					.filter( ( line ) => line === 'Release change' )
-			).toHaveLength( 1 );
-			expect( console ).toHaveLogged();
-		} finally {
-			await fixture.cleanup();
+				const subjects = await fixture.remote.raw(
+					'log',
+					'--reverse',
+					'--format=%s',
+					`${ trunkBase }..refs/heads/trunk`
+				);
+				expect( subjects.trim().split( '\n' ) ).toEqual( [
+					'Version 1.0.0',
+					conflict ? 'Conflicting version' : 'Version 1.0.1',
+				] );
+			} finally {
+				await fixture.cleanup();
+			}
 		}
-	} );
+	);
 
 	it( 'rejects a prepared release created by a different route', async () => {
 		const git = { fetch: vi.fn(), checkout: vi.fn() };

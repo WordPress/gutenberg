@@ -80,6 +80,7 @@ class NpmReleaseVerificationPendingError extends Error {}
  * @property {SemVer}      minimumVersionBump      The selected minimum version bump.
  * @property {string}      npmReleaseBranch        The selected branch for npm release.
  * @property {ReleaseType} releaseType             The selected release type.
+ * @property {boolean}     [resuming]              Whether the release uses prepared state.
  */
 
 /**
@@ -1963,6 +1964,37 @@ async function isEmptyCherryPick( repo ) {
 }
 
 /**
+ * Reports whether the destination contains the release commit or its backport.
+ *
+ * @param {Object} repo       Git client.
+ * @param {string} commitHash Release commit SHA.
+ *
+ * @return {Promise<boolean>} Whether the backport is present.
+ */
+async function isBackportedCommit( repo, commitHash ) {
+	const source = await repo.raw(
+		'log',
+		'-1',
+		'--format=%H',
+		'--extended-regexp',
+		`--grep=^\\(cherry picked from commit ${ commitHash }\\)$`,
+		'HEAD'
+	);
+	if ( source.trim() ) {
+		return true;
+	}
+
+	// Backports without a source hash can match by patch.
+	const result = await repo.raw(
+		'cherry',
+		'HEAD',
+		commitHash,
+		`${ commitHash }^`
+	);
+	return ! result.trim().startsWith( '+' );
+}
+
+/**
  * Backports commits from the release branch to the selected branch.
  *
  * @param {string}           branchName Selected branch name.
@@ -1972,7 +2004,7 @@ async function isEmptyCherryPick( repo ) {
 async function backportCommitsToBranch(
 	branchName,
 	commits,
-	{ abortMessage, gitWorkingDirectoryPath, interactive }
+	{ abortMessage, gitWorkingDirectoryPath, interactive, resuming }
 ) {
 	if ( commits.length === 0 ) {
 		return;
@@ -1990,28 +2022,38 @@ async function backportCommitsToBranch(
 
 	const repo = simpleGit( gitWorkingDirectoryPath );
 
-	/*
-	 * Reset any local changes and replace them with the origin branch's copy.
-	 *
-	 * Perform an additional fetch to ensure that when we push our changes that
-	 * it's very unlikely that new commits could have appeared at the origin
-	 * HEAD between when we started running this script and now when we're
-	 * pushing our changes back upstream.
-	 */
-	await repo.fetch().checkout( branchName ).pull( 'origin', branchName );
+	// A shallow checkout can hide backports already pushed to this branch.
+	if (
+		resuming &&
+		( await repo.raw( 'rev-parse', '--is-shallow-repository' ) ).trim() ===
+			'true'
+	) {
+		await repo.fetch( 'origin', branchName, [
+			'--unshallow',
+			'--no-tags',
+		] );
+	} else {
+		await repo.fetch();
+	}
+	await repo.checkout( branchName ).pull( 'origin', branchName );
 
 	for ( const commitHash of commits ) {
-		try {
-			await repo.raw( 'cherry-pick', commitHash );
-		} catch ( error ) {
-			if ( ! ( await isEmptyCherryPick( repo ) ) ) {
-				throw error;
+		if ( ! (
+			resuming && ( await isBackportedCommit( repo, commitHash ) )
+		) ) {
+			try {
+				await repo.raw( 'cherry-pick', '-x', commitHash );
+				continue;
+			} catch ( error ) {
+				if ( ! ( await isEmptyCherryPick( repo ) ) ) {
+					throw error;
+				}
+				await repo.raw( 'cherry-pick', '--skip' );
 			}
-			await repo.raw( 'cherry-pick', '--skip' );
-			log(
-				`>> Commit ${ commitHash } is already backported to "${ branchName }".`
-			);
 		}
+		log(
+			`>> Commit ${ commitHash } is already backported to "${ branchName }".`
+		);
 	}
 
 	const backportTip = await repo.revparse( [ 'HEAD' ] );
@@ -2087,6 +2129,7 @@ async function runPackagesRelease( config, customMessages, deps = {} ) {
 	}
 
 	let releaseState = await resumePreparedNpmReleaseFn( config );
+	const resuming = Boolean( releaseState );
 	if ( ! releaseState ) {
 		releaseState = await prepareNpmReleaseFn( config );
 		releaseState.publishCommit = await publishPreparedPackagesToNpmFn(
@@ -2094,7 +2137,7 @@ async function runPackagesRelease( config, customMessages, deps = {} ) {
 			releaseState
 		);
 	}
-	await finalizePreparedNpmReleaseFn( config, releaseState );
+	await finalizePreparedNpmReleaseFn( { ...config, resuming }, releaseState );
 	await deletePreparedCommitFn(
 		config.gitWorkingDirectoryPath,
 		config.npmReleaseBranch
