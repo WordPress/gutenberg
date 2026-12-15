@@ -198,14 +198,6 @@ function handleForbiddenError(
 	// The server rejected the request before it stored anything, so put back
 	// the exact updates, including any compaction.
 	restoreExactUpdates( { rooms: requestedRooms } );
-	for ( const state of roomStates.values() ) {
-		state.log(
-			'Permission denied, pausing sync until the user logs in again',
-			{ error },
-			'error',
-			true // force
-		);
-	}
 
 	return true;
 }
@@ -824,6 +816,17 @@ function poll(): void {
 				const shouldPause =
 					isGenericAuthFailure &&
 					loginSignalCount === loginSignalCountAtRequest;
+
+				if ( shouldPause ) {
+					for ( const state of roomStates.values() ) {
+						state.log(
+							'Permission denied, pausing sync until the user logs in again',
+							{ error },
+							'error',
+							true // force
+						);
+					}
+				}
 
 				// Stop the poll loop. Reset isPolling so that a login or
 				// registerRoom() can restart it.
