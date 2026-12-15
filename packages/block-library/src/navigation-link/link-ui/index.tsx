@@ -22,8 +22,8 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { plus } from '@wordpress/icons';
 import { useInstanceId } from '@wordpress/compose';
-import { VisuallyHidden } from '@wordpress/ui';
-import { isURL } from '@wordpress/url';
+import { InputControl, Stack, VisuallyHidden } from '@wordpress/ui';
+import { isURL, prependHTTP } from '@wordpress/url';
 import { LinkUIPageCreator } from './page-creator';
 import LinkUIBlockInserter from './block-inserter';
 import {
@@ -41,6 +41,79 @@ import type {
 } from '../types';
 
 const NO_SUGGESTIONS = () => [];
+
+/**
+ * A new custom link's address and text, set together, so the link doesn't
+ * show its URL as its text until it's renamed.
+ *
+ * @param props
+ * @param props.onSubmit Called with the link's URL and text.
+ * @param props.onCancel Called when the link isn't added.
+ */
+function CustomLinkForm( {
+	onSubmit,
+	onCancel,
+}: {
+	onSubmit: ( value: { url: string; title: string } ) => void;
+	onCancel?: () => void;
+} ) {
+	const [ url, setUrl ] = useState( '' );
+	const [ text, setText ] = useState( '' );
+	const trimmedUrl = url.trim();
+	return (
+		<form
+			className="navigation-link-ui__custom-link"
+			style={ { padding: 16, width: 320 } }
+			onSubmit={ ( event ) => {
+				event.preventDefault();
+				if ( ! trimmedUrl ) {
+					return;
+				}
+				const href = prependHTTP( trimmedUrl );
+				onSubmit( { url: href, title: text.trim() || trimmedUrl } );
+			} }
+		>
+			<Stack direction="column" gap="md">
+				<InputControl
+					label={ __( 'URL' ) }
+					placeholder={ __( 'Enter URL' ) }
+					value={ url }
+					onValueChange={ setUrl }
+					autoComplete="off"
+					// The first thing to fill in, as the popover opens.
+					// eslint-disable-next-line jsx-a11y/no-autofocus
+					autoFocus
+				/>
+				<InputControl
+					label={ __( 'Link text' ) }
+					value={ text }
+					onValueChange={ setText }
+					autoComplete="off"
+				/>
+				<Stack direction="row" justify="flex-end" gap="sm">
+					{ onCancel && (
+						<WCButton
+							__next40pxDefaultSize
+							variant="tertiary"
+							onClick={ onCancel }
+						>
+							{ __( 'Cancel' ) }
+						</WCButton>
+					) }
+					<WCButton
+						__next40pxDefaultSize
+						variant="primary"
+						type="submit"
+						disabled={ ! trimmedUrl }
+						accessibleWhenDisabled
+					>
+						{ __( 'Add link' ) }
+					</WCButton>
+				</Stack>
+			</Stack>
+		</form>
+	);
+}
 
 function UnforwardedLinkUI(
 	props: LinkUIProps,
@@ -272,82 +345,93 @@ function UnforwardedLinkUI(
 									) }
 						</p>
 					</VisuallyHidden>
-					<LinkControl
-						hasTextControl
-						hasRichPreviews
-						value={
-							link as Parameters<
-								typeof LinkControl
-							>[ 0 ][ 'value' ]
-						}
-						showInitialSuggestions={ ! isCustomLink }
-						searchInputPlaceholder={
-							isCustomLink ? __( 'Enter URL' ) : undefined
-						}
-						withCreateSuggestion={ false }
-						noDirectEntry={ !! type }
-						noURLSuggestion={ !! type }
-						suggestionsQuery={
-							getSuggestionsQuery(
-								type,
-								kind
-							) as unknown as Parameters<
-								typeof LinkControl
-							>[ 0 ][ 'suggestionsQuery' ]
-						}
-						transformSuggestions={
-							// Only the typed address is offered, not the
-							// site's pages.
-							( isCustomLink
-								? NO_SUGGESTIONS
-								: transformSuggestions ) as Parameters<
-								typeof LinkControl
-							>[ 0 ][ 'transformSuggestions' ]
-						}
-						onChange={ ( updatedValue ) => {
-							if ( isBlockSuggestion( updatedValue ) ) {
-								insertBlockFromSuggestion(
-									updatedValue.blockItemId
+					{ isCustomLink && ! link?.url ? (
+						<CustomLinkForm
+							onSubmit={ ( value ) =>
+								props.onChange(
+									value as NavigationLinkUpdatedValue
+								)
+							}
+							onCancel={ props.onCancel ?? props.onClose }
+						/>
+					) : (
+						<LinkControl
+							hasTextControl
+							hasRichPreviews
+							value={
+								link as Parameters<
+									typeof LinkControl
+								>[ 0 ][ 'value' ]
+							}
+							showInitialSuggestions={ ! isCustomLink }
+							searchInputPlaceholder={
+								isCustomLink ? __( 'Enter URL' ) : undefined
+							}
+							withCreateSuggestion={ false }
+							noDirectEntry={ !! type }
+							noURLSuggestion={ !! type }
+							suggestionsQuery={
+								getSuggestionsQuery(
+									type,
+									kind
+								) as unknown as Parameters<
+									typeof LinkControl
+								>[ 0 ][ 'suggestionsQuery' ]
+							}
+							transformSuggestions={
+								// Only the typed address is offered, not the
+								// site's pages.
+								( isCustomLink
+									? NO_SUGGESTIONS
+									: transformSuggestions ) as Parameters<
+									typeof LinkControl
+								>[ 0 ][ 'transformSuggestions' ]
+							}
+							onChange={ ( updatedValue ) => {
+								if ( isBlockSuggestion( updatedValue ) ) {
+									insertBlockFromSuggestion(
+										updatedValue.blockItemId
+									);
+									return;
+								}
+
+								props.onChange(
+									updatedValue as NavigationLinkUpdatedValue
 								);
-								return;
-							}
+							} }
+							onInputChange={ ( value: string ) => {
+								// Observe the input value so we can pass the value to the page creator
+								// and restore it on back button click
+								searchInputValueRef.current = value;
+							} }
+							inputValue={ initialSearchValue }
+							onRemove={ props.onRemove }
+							onCancel={ props.onCancel }
+							handleEntities={ isBoundEntityAvailable }
+							forceIsEditingLink={ link?.url ? false : undefined }
+							renderControlBottom={ () => {
+								// Don't show the tools when there is submitted link (preview state).
+								if ( link?.url?.length || isCustomLink ) {
+									return null;
+								}
 
-							props.onChange(
-								updatedValue as NavigationLinkUpdatedValue
-							);
-						} }
-						onInputChange={ ( value: string ) => {
-							// Observe the input value so we can pass the value to the page creator
-							// and restore it on back button click
-							searchInputValueRef.current = value;
-						} }
-						inputValue={ initialSearchValue }
-						onRemove={ props.onRemove }
-						onCancel={ props.onCancel }
-						handleEntities={ isBoundEntityAvailable }
-						forceIsEditingLink={ link?.url ? false : undefined }
-						renderControlBottom={ () => {
-							// Don't show the tools when there is submitted link (preview state).
-							if ( link?.url?.length || isCustomLink ) {
-								return null;
-							}
-
-							return (
-								<LinkUITools
-									addPageButtonRef={ addPageButtonRef }
-									addBlockButtonRef={ addBlockButtonRef }
-									setAddingBlock={ () => {
-										setAddingBlock( true );
-									} }
-									setAddingPage={ () => {
-										setAddingPage( true );
-									} }
-									canAddPage={ canAddPage }
-									canAddBlock={ canAddBlock }
-								/>
-							);
-						} }
-					/>
+								return (
+									<LinkUITools
+										addPageButtonRef={ addPageButtonRef }
+										addBlockButtonRef={ addBlockButtonRef }
+										setAddingBlock={ () => {
+											setAddingBlock( true );
+										} }
+										setAddingPage={ () => {
+											setAddingPage( true );
+										} }
+										canAddPage={ canAddPage }
+										canAddBlock={ canAddBlock }
+									/>
+								);
+							} }
+						/>
+					) }
 				</div>
 			) }
 

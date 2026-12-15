@@ -1,4 +1,8 @@
-import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
+import {
+	privateApis as blockEditorPrivateApis,
+	store as blockEditorStore,
+} from '@wordpress/block-editor';
+import { useSelect } from '@wordpress/data';
 import type { ForwardedRef } from 'react';
 import { unlock } from '../../lock-unlock';
 import isNavigationMenuEditingEnabled from './is-enabled';
@@ -40,6 +44,22 @@ export default function NavigationMenuListView( {
 	[ key: string ]: any;
 } ) {
 	const isEnabled = isNavigationMenuEditingEnabled();
+	// A menu that's only a Page List lists its pages as the menu's items,
+	// without a row for the Page List itself. Editing them turns the Page
+	// List into links, after which the menu is listed as usual.
+	const listRootClientId = useSelect(
+		( select ) => {
+			const { getBlockOrder, getBlockName, getBlockCount } =
+				select( blockEditorStore );
+			const order = getBlockOrder( navigationClientId );
+			return order.length === 1 &&
+				getBlockName( order[ 0 ] ) === 'core/page-list' &&
+				getBlockCount( order[ 0 ] ) > 0
+				? order[ 0 ]
+				: navigationClientId;
+		},
+		[ navigationClientId ]
+	);
 
 	if ( ! isEnabled ) {
 		return (
@@ -53,7 +73,7 @@ export default function NavigationMenuListView( {
 	return (
 		<PrivateListView
 			{ ...listViewProps }
-			rootClientId={ navigationClientId }
+			rootClientId={ listRootClientId }
 			renderAppender={ renderAppender }
 			dropOnRowToNest
 		/>
