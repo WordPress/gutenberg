@@ -43,6 +43,17 @@ Without scenario arguments, the comparison runs development, stable, bugfix, Wor
 
 For each scenario, the script reconstructs two checkouts at the same post-sync input with the saved shallow boundaries and the tags present before preparation. It replays the saved CLI's changelog step and the publishing branch's installed Lerna in one checkout and runs the replacement in the other. It compares the saved version commit’s package list with the release record and tags. It checks both commit IDs, each annotated tag object ID, all refs and the clean worktree. An identical commit ID verifies its parents, tree, message and author and committer metadata. An identical tag object ID verifies its name, annotation, tagger and target. Both checkouts use the recorded clock and toolchain, offline npm, disabled hooks and no Git remote.
 
+## Comparing packed packages
+
+Use a checkout with the packer and the repository's build tools installed. Keep the complete [Lerna baseline run](reports/lerna-baseline/README.md#reproduce) with its tarballs and registry snapshot. Pick an unused loopback port.
+
+```sh
+root="${TMPDIR:-/tmp}/gutenberg-npm-release-rehearsal"
+REHEARSAL_SNAPSHOT="$root/snapshot" node tools/release/rehearsal/compare-packing.mts . "$root/runs/lerna-baseline-replay" 48751 bugfix
+```
+
+Omit the scenario name to run the complete baseline comparison. See the [archive and consumer results](reports/packing.md) for the second set of inputs.
+
 ## Rehearsing publication and recovery
 
 Keep the complete [Lerna baseline run](reports/lerna-baseline/README.md#reproduce), including the installed CLI, Git objects, toolchain and registry snapshot. Use an installed implementation checkout containing `publish-packages.mts`. The examples run from the testing commit in that checkout.
@@ -95,6 +106,8 @@ Checks after a successful release with an expected publication confirm the relea
 Consumer checks install `@wordpress/escape-html`, `@wordpress/hooks`, `@wordpress/i18n` and `@wordpress/element` from the fixture into empty projects when the release includes them, then `require` and `import` each package, check its declared types file and look for `file:` dependencies.
 
 ## Reports
+
+[WordPress package selection](reports/wp-package-selection.md) compares the planner with Lerna before and after fetching tags, then checks published versions, dist-tags and selected package contents against the branch.
 
 [Version preparation](reports/version-preparation.md) compares the local command with Lerna from before the changelog edits.
 
