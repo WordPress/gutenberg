@@ -22,35 +22,19 @@ interface ColorVariationsProps {
 const propertiesToFilter = [ 'color' ];
 
 /**
- * Shows the given variations. Choosing one applies only its colors, and keeps
- * the rest of the site's styles.
+ * Shows variations that are already merged with the site's styles.
  *
  * @param props            Component props.
  * @param props.title      The title shown above the variations.
  * @param props.gap        The gap between the variations.
- * @param props.variations The variations to show.
+ * @param props.variations The merged variations to show.
  */
-function ColorVariationsPicker( {
+function ColorVariationsList( {
 	title,
 	gap = 2,
 	variations,
 }: ColorVariationsProps & { variations: StyleVariation[] } ) {
-	// Keep only each variation's colors, so choosing one leaves the rest of
-	// the site's styles alone.
-	const colorOnlyVariations = useMemo(
-		() =>
-			variations.map( ( variation ) =>
-				filterVariationByProperties( variation, propertiesToFilter )
-			),
-		[ variations ]
-	);
-
-	const colorVariations = useMergeStyleVariationsWithUserConfig(
-		colorOnlyVariations,
-		propertiesToFilter
-	);
-
-	if ( ! colorVariations.length ) {
+	if ( ! variations.length ) {
 		return null;
 	}
 
@@ -58,7 +42,7 @@ function ColorVariationsPicker( {
 		<VStack spacing={ 3 }>
 			{ title && <Subtitle level={ 3 }>{ title }</Subtitle> }
 			<Grid gap={ gap }>
-				{ colorVariations.map( ( variation: any, index: number ) => (
+				{ variations.map( ( variation: any, index: number ) => (
 					<Variation
 						key={ index }
 						variation={ variation }
@@ -75,6 +59,35 @@ function ColorVariationsPicker( {
 }
 
 /**
+ * Shows the given variations. Choosing one applies only its colors, and keeps
+ * the rest of the site's styles.
+ *
+ * @param props            Component props.
+ * @param props.variations The variations to show.
+ */
+function GivenColorVariations( {
+	variations,
+	...props
+}: ColorVariationsProps & { variations: StyleVariation[] } ) {
+	// Keep only each variation's colors, so choosing one leaves the rest of
+	// the site's styles alone.
+	const colorOnlyVariations = useMemo(
+		() =>
+			variations.map( ( variation ) =>
+				filterVariationByProperties( variation, propertiesToFilter )
+			),
+		[ variations ]
+	);
+
+	const colorVariations = useMergeStyleVariationsWithUserConfig(
+		colorOnlyVariations,
+		propertiesToFilter
+	);
+
+	return <ColorVariationsList { ...props } variations={ colorVariations } />;
+}
+
+/**
  * Shows the default colors and the active theme's color variations.
  *
  * @param props Component props.
@@ -88,7 +101,7 @@ function ThemeColorVariations( props: ColorVariationsProps ) {
 		return null;
 	}
 
-	return <ColorVariationsPicker { ...props } variations={ variations } />;
+	return <ColorVariationsList { ...props } variations={ variations } />;
 }
 
 export default function ColorVariations( {
@@ -96,7 +109,7 @@ export default function ColorVariations( {
 	...props
 }: ColorVariationsProps ) {
 	if ( variations ) {
-		return <ColorVariationsPicker { ...props } variations={ variations } />;
+		return <GivenColorVariations { ...props } variations={ variations } />;
 	}
 
 	return <ThemeColorVariations { ...props } />;

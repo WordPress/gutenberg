@@ -62,6 +62,14 @@ const bold: StyleVariation = {
 	styles: { typography: { fontSize: '20px' } },
 };
 
+// A theme variation that holds only colors, and is never given.
+const sunset: StyleVariation = {
+	title: 'Sunset',
+	settings: {
+		color: { palette: { theme: palette( '#ff7043', '#3e2723' ) } },
+	},
+};
+
 const cardLabels = () =>
 	screen
 		.getAllByRole( 'button' )
@@ -70,7 +78,7 @@ const cardLabels = () =>
 describe( 'ColorVariations variations', () => {
 	it( 'shows exactly the given variations, without a default or the theme’s', () => {
 		const { registry, getThemeVariations } = registryWithThemeVariations( [
-			bold,
+			sunset,
 		] );
 
 		renderInRegistry(
@@ -84,6 +92,27 @@ describe( 'ColorVariations variations', () => {
 		);
 
 		expect( cardLabels() ).toEqual( [ 'Warm', 'Night' ] );
+		expect( getThemeVariations ).not.toHaveBeenCalled();
+	} );
+
+	it( 'shows nothing, and not the theme’s variations, when given none', () => {
+		const { registry, getThemeVariations } = registryWithThemeVariations( [
+			sunset,
+		] );
+
+		renderInRegistry(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+				title="Palette"
+				variations={ [] }
+			/>,
+			registry
+		);
+
+		expect( screen.queryAllByRole( 'button' ) ).toEqual( [] );
+		expect( screen.queryByText( 'Palette' ) ).not.toBeInTheDocument();
 		expect( getThemeVariations ).not.toHaveBeenCalled();
 	} );
 
@@ -106,6 +135,36 @@ describe( 'ColorVariations variations', () => {
 		expect( chosen.settings.color.palette.theme ).toEqual(
 			palette( '#141414', '#f5f5f5' )
 		);
+		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
+	} );
+
+	it( 'replaces all of the site’s colors with the chosen variation’s', () => {
+		const onChange = vi.fn();
+		const siteWithColors = {
+			settings: { color: night.settings?.color },
+			styles: {
+				...value.styles,
+				color: { background: '#141414' },
+				elements: { link: { color: { text: '#ff0000' } } },
+			},
+		};
+
+		renderInRegistry(
+			<ColorVariations
+				value={ siteWithColors }
+				baseValue={ baseValue }
+				onChange={ onChange }
+				variations={ [ warm, night ] }
+			/>
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Warm' } ) );
+
+		const [ chosen ] = onChange.mock.lastCall ?? [];
+
+		expect( chosen.settings.color ).toEqual( warm.settings?.color );
+		expect( chosen.styles.color ).toBeUndefined();
+		expect( chosen.styles.elements?.link?.color ).toBeUndefined();
 		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
 	} );
 
@@ -156,6 +215,29 @@ describe( 'ColorVariations variations', () => {
 		).toHaveAttribute( 'aria-current', 'false' );
 	} );
 
+	it( 'does not mark a given variation when the site has other colors as well', () => {
+		const siteWithMoreColors = {
+			settings: { color: night.settings?.color },
+			styles: { ...value.styles, color: { background: '#ff0000' } },
+		};
+
+		renderInRegistry(
+			<ColorVariations
+				value={ siteWithMoreColors }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+				variations={ [ warm, night ] }
+			/>
+		);
+
+		expect(
+			screen.getByRole( 'button', { name: 'Night' } )
+		).toHaveAttribute( 'aria-current', 'false' );
+		expect(
+			screen.getByRole( 'button', { name: 'Warm' } )
+		).toHaveAttribute( 'aria-current', 'false' );
+	} );
+
 	it( 'lists the default and the active theme’s color variations when none are given', () => {
 		const { registry } = registryWithThemeVariations( [ warm, bold ] );
 
@@ -192,6 +274,28 @@ describe( 'ColorVariations variations', () => {
 			palette( '#fbf7f0', '#111111' )
 		);
 		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
+	} );
+
+	it( 'passes on a chosen theme variation’s other fields, such as its version', () => {
+		const { registry } = registryWithThemeVariations( [
+			{ ...warm, version: 3 },
+		] );
+		const onChange = vi.fn();
+
+		renderInRegistry(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ onChange }
+			/>,
+			registry
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Warm' } ) );
+
+		const [ chosen ] = onChange.mock.lastCall ?? [];
+
+		expect( chosen.version ).toBe( 3 );
 	} );
 
 	it( 'removes the site’s colors and keeps the rest of the styles when Default is chosen', () => {
