@@ -42,14 +42,14 @@ function getColorExamples( colors: MultiOriginPalettes ): BlockExample[] {
 			if ( group.type === 'duotones' ) {
 				example.content = (
 					<DuotoneExamples
-						duotones={ paletteFiltered[ group.type ] }
+						duotones={ paletteFiltered[ group.type ]! }
 					/>
 				);
 				examples.push( example );
 			} else {
 				example.content = (
 					<ColorExamples
-						colors={ paletteFiltered[ group.type ] }
+						colors={ paletteFiltered[ group.type ]! }
 						type={ group.type }
 					/>
 				);
@@ -86,7 +86,7 @@ function getOverviewBlockExamples(
 			category: 'overview',
 			content: (
 				<ColorExamples
-					colors={ themePalette.colors }
+					colors={ themePalette.colors! }
 					type="colors"
 					templateColumns="repeat(auto-fill, minmax( 200px, 1fr ))"
 					itemHeight="32px"
@@ -224,10 +224,18 @@ export function getExamples( colors: MultiOriginPalettes ): BlockExample[] {
 				},
 			} ),
 		} ) );
+	const colorExamples = getColorExamples( colors );
+
+	const overviewBlockExamples = getOverviewBlockExamples( colors );
+
 	const isHeadingBlockRegistered = !! getBlockType( 'core/heading' );
 
 	if ( ! isHeadingBlockRegistered ) {
-		return nonHeadingBlockExamples;
+		return [
+			...colorExamples,
+			...nonHeadingBlockExamples,
+			...overviewBlockExamples,
+		];
 	}
 
 	// Use our own example for the Heading block so that we can show multiple
@@ -247,9 +255,6 @@ export function getExamples( colors: MultiOriginPalettes ): BlockExample[] {
 			} );
 		} ),
 	};
-	const colorExamples = getColorExamples( colors );
-
-	const overviewBlockExamples = getOverviewBlockExamples( colors );
 
 	return [
 		headingsExample,

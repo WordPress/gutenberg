@@ -107,6 +107,18 @@ function block_core_gallery_is_valid_aspect_ratio( $value ) {
 }
 
 /**
+ * Returns whether a caption position is supported by the Gallery.
+ *
+ * @since 7.2.0
+ *
+ * @param mixed $value Caption position to validate.
+ * @return bool Whether the value is a valid caption position.
+ */
+function block_core_gallery_is_valid_caption_position( $value ) {
+	return 'overlay' === $value || 'outside' === $value;
+}
+
+/**
  * Returns Gallery-specific responsive aspect ratio rules for a viewport.
  *
  * Unlike the column and crop rules, these are not scoped to the Flex layout:
@@ -233,8 +245,8 @@ function block_core_gallery_get_responsive_flex_style_rules( $selector, $viewpor
 		'declarations' => $image_crop
 			? array(
 				'width'      => '100% !important',
-				'flex'       => '1 0 0% !important',
-				'height'     => '100% !important',
+				'flex'       => 'var(--wp--gallery-image-crop-flex, 1 0 0%) !important',
+				'height'     => 'var(--wp--gallery-image-crop-height, 100%) !important',
 				'object-fit' => 'cover !important',
 			)
 			: array(
@@ -336,7 +348,7 @@ function block_core_gallery_resolve_dynamic_source( $source, $block ) {
  * @param int   $attachment_id The image attachment ID.
  * @param array $attributes    The gallery block attributes.
  * @return array Partial image block attributes (`href`, `linkDestination`,
- *               `linkTarget`, `rel`, `lightbox`).
+ *               `linkTarget`, `lightbox`).
  */
 function block_core_gallery_dynamic_image_link_attributes( $attachment_id, $attributes ) {
 	$link_to = $attributes['linkTo'] ?? 'none';
@@ -362,7 +374,6 @@ function block_core_gallery_dynamic_image_link_attributes( $attachment_id, $attr
 
 	if ( ! empty( $attrs['href'] ) && '_blank' === ( $attributes['linkTarget'] ?? '' ) ) {
 		$attrs['linkTarget'] = '_blank';
-		$attrs['rel']        = 'noopener';
 	}
 
 	return $attrs;
@@ -420,10 +431,9 @@ function block_core_gallery_render_dynamic_image( $attachment_id, $attributes, $
 	// Wrap in a link when the gallery links images somewhere.
 	if ( ! empty( $image_attributes['href'] ) ) {
 		$image_markup = sprintf(
-			'<a href="%1$s"%2$s%3$s>%4$s</a>',
+			'<a href="%1$s"%2$s>%3$s</a>',
 			esc_url( $image_attributes['href'] ),
 			isset( $image_attributes['linkTarget'] ) ? ' target="' . esc_attr( $image_attributes['linkTarget'] ) . '"' : '',
-			isset( $image_attributes['rel'] ) ? ' rel="' . esc_attr( $image_attributes['rel'] ) . '"' : '',
 			$image_markup
 		);
 	}
@@ -463,12 +473,17 @@ function block_core_gallery_render_dynamic_image( $attachment_id, $attributes, $
  *
  * @since 6.0.0
  *
- * @param array  $attributes Attributes of the block being rendered.
- * @param string $content    Content of the block being rendered.
- * @param array  $block      The block instance being rendered.
+ * @param array    $attributes Attributes of the block being rendered.
+ * @param string   $content    Content of the block being rendered.
+ * @param WP_Block $block      The block instance being rendered.
  * @return string The content of the block being rendered.
  */
 function block_core_gallery_render( $attributes, $content, $block ) {
+	/*
+	 * Reads global styles once per request. wp_get_global_styles() has no cache
+	 * of its own, so without this static each gallery would merge the theme.json
+	 * data again wherever the resolver does not cache the merged result.
+	 */
 	static $global_styles = null;
 
 	// Gallery blocks created before layout variations existed do not have an
@@ -550,52 +565,57 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 
 	$processed_content = new WP_HTML_Tag_Processor( $content );
 	$processed_content->next_tag();
+	$has_nested_images = $processed_content->has_class( 'has-nested-images' );
+
+	// Keep caption placement on the gallery wrapper and out of saved HTML.
+	if ( $has_nested_images && 'outside' === ( $attributes['captionPosition'] ?? null ) ) {
+		$existing_style = $processed_content->get_attribute( 'style' );
+		$processed_content->set_attribute(
+			'style',
+			'--wp--gallery-caption-position:outside;' . ( is_string( $existing_style ) ? $existing_style : '' )
+		);
+	}
 
 	$style_attr = is_array( $attributes['style'] ?? null )
 		? $attributes['style']
 		: array();
-	if (
-		defined( 'IS_GUTENBERG_PLUGIN' ) &&
-		IS_GUTENBERG_PLUGIN &&
-		function_exists( 'gutenberg_resolve_style_state_aliases' )
-	) {
-		$style_attr = gutenberg_resolve_style_state_aliases( $style_attr, 'core/gallery' );
-	}
 
 	$global_settings          = wp_get_global_settings();
 	$viewport_settings        = $global_settings['viewport'] ?? null;
 	$responsive_media_queries = array();
-	foreach ( array( 'WP_Theme_JSON_Gutenberg', 'WP_Theme_JSON' ) as $theme_json_class_name ) {
-		if ( method_exists( $theme_json_class_name, 'get_viewport_media_queries' ) ) {
-			$responsive_media_queries = $theme_json_class_name::get_viewport_media_queries( $viewport_settings );
-			break;
+	if ( function_exists( 'wp_get_viewport_media_queries' ) ) {
+		$responsive_media_queries = wp_get_viewport_media_queries( $viewport_settings );
+	} else {
+		if ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN ) {
+			$responsive_media_queries = gutenberg_get_viewport_media_queries( $viewport_settings );
 		}
 	}
 
-	// Columns and cropping are Flex-only, but the aspect ratio applies in every
-	// layout, so a Gallery with a viewport aspect ratio needs the per-instance
-	// stylesheet (and the class scoping it) even when it isn't a Flex Gallery.
-	$has_viewport_aspect_ratio = false;
+	// Aspect ratio and caption position need per-instance styles in every layout.
+	$has_viewport_aspect_ratio  = false;
+	$viewport_caption_positions = array();
 	foreach ( $responsive_media_queries as $breakpoint => $media_query ) {
 		$viewport_style = $style_attr[ $breakpoint ] ?? null;
-		if (
-			is_array( $viewport_style ) &&
-			block_core_gallery_is_valid_aspect_ratio( $viewport_style['aspectRatio'] ?? null )
-		) {
+		if ( ! is_array( $viewport_style ) ) {
+			continue;
+		}
+		if ( block_core_gallery_is_valid_aspect_ratio( $viewport_style['aspectRatio'] ?? null ) ) {
 			$has_viewport_aspect_ratio = true;
-			break;
+		}
+		$caption_position = $viewport_style['captionPosition'] ?? null;
+		if ( $has_nested_images && block_core_gallery_is_valid_caption_position( $caption_position ) ) {
+			$viewport_caption_positions[ $breakpoint ] = $caption_position;
 		}
 	}
 
 	/*
 	 * Only generate the gap styles — and, when nothing else needs it, the unique
 	 * classname that exists solely to scope them — if the theme has not opted out
-	 * of layout styles. The responsive aspect ratio rules are not layout styles,
-	 * so they keep rendering either way.
+	 * of layout styles. Aspect ratio and caption position still apply.
 	 */
 	$should_generate_gap_styles = $is_flex_layout && ! current_theme_supports( 'disable-layout-styles' );
 
-	if ( $should_generate_gap_styles || $has_viewport_aspect_ratio ) {
+	if ( $should_generate_gap_styles || $has_viewport_aspect_ratio || $viewport_caption_positions ) {
 		$unique_gallery_classname = wp_unique_id( 'wp-block-gallery-' );
 		$processed_content->add_class( $unique_gallery_classname );
 		$gallery_styles = array();
@@ -683,6 +703,14 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 					$media_query
 				)
 			);
+
+			if ( isset( $viewport_caption_positions[ $breakpoint ] ) ) {
+				$gallery_styles[] = array(
+					'selector'     => ".{$unique_gallery_classname}.wp-block-gallery.has-nested-images",
+					'declarations' => array( '--wp--gallery-caption-position' => "{$viewport_caption_positions[ $breakpoint ]} !important" ),
+					'rules_group'  => $media_query,
+				);
+			}
 		}
 
 		wp_style_engine_get_stylesheet_from_css_rules(
@@ -761,18 +789,36 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 			$wp_key = $processor->get_attribute( 'data-wp-key' );
 			if ( $wp_key && isset( $state['metadata'][ $wp_key ] ) ) {
 				$alt = $state['metadata'][ $wp_key ]['alt'];
+
+				if ( empty( $alt ) ) {
+					$custom_aria_label = sprintf(
+						/* translators: %1$s: current image index, %2$s: total number of images */
+						__( 'Enlarged image %1$s of %2$s' ),
+						$lightbox_index + 1,
+						$total
+					);
+				} else {
+					$custom_aria_label = sprintf(
+						/* translators: %1$s: current image index, %2$s: total number of images, %3$s: Image alt text */
+						__( 'Enlarged image %1$s of %2$s: %3$s' ),
+						$lightbox_index + 1,
+						$total,
+						$alt
+					);
+				}
+
 				wp_interactivity_state(
 					'core/image',
 					array(
 						'metadata' => array(
 							$wp_key => array(
-								'customAriaLabel'        => empty( $alt )
+								'customAriaLabel'        => $custom_aria_label,
+								'triggerButtonAriaLabel' => sprintf(
 									/* translators: %1$s: current image index, %2$s: total number of images */
-									? sprintf( __( 'Enlarged image %1$s of %2$s' ), $lightbox_index + 1, $total )
-									/* translators: %1$s: current image index, %2$s: total number of images, %3$s: Image alt text */
-									: sprintf( __( 'Enlarged image %1$s of %2$s: %3$s' ), $lightbox_index + 1, $total, $alt ),
-								/* translators: %1$s: current image index, %2$s: total number of images */
-								'triggerButtonAriaLabel' => sprintf( __( 'Enlarge %1$s of %2$s' ), $lightbox_index + 1, $total ),
+									__( 'Enlarge %1$s of %2$s' ),
+									$lightbox_index + 1,
+									$total
+								),
 								'order'                  => $lightbox_index,
 							),
 						),

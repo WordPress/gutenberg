@@ -1,7 +1,7 @@
 import { createRequire } from 'module';
-import { join, resolve } from 'path';
+import { globSync } from 'node:fs';
+import { dirname, join, resolve, sep } from 'path';
 import globals from 'globals';
-import { globSync } from 'glob';
 import eslintCommentsPlugin from '@eslint-community/eslint-plugin-eslint-comments';
 import storybookPlugin from 'eslint-plugin-storybook';
 import reactHooksPlugin from 'eslint-plugin-react-hooks';
@@ -9,6 +9,9 @@ import jestDomPlugin from 'eslint-plugin-jest-dom';
 import testingLibraryPlugin from 'eslint-plugin-testing-library';
 import tseslint from 'typescript-eslint';
 import wpBuildConfig from '../../packages/wp-build/eslint-overrides.cjs';
+import useTypeScript from './rules/use-typescript.mjs';
+import noBroadComponentSuppression from './rules/no-broad-component-suppression.mjs';
+import componentsImportAliases from './components-import-aliases.mjs';
 import {
 	discoverTestFiles,
 	getVitestTestsByProject,
@@ -16,6 +19,12 @@ import {
 const require = createRequire( import.meta.url );
 const rootDir = resolve( import.meta.dirname, '../..' );
 const wpPlugin = require( '@wordpress/eslint-plugin' );
+const gutenbergPlugin = {
+	rules: {
+		'use-typescript': useTypeScript,
+		'no-broad-component-suppression': noBroadComponentSuppression,
+	},
+};
 const gutenbergStorybookPlugin = {
 	rules: {
 		'no-non-module-stylesheet-imports': require( '../../storybook/eslint/no-non-module-stylesheet-imports.js' ),
@@ -35,7 +44,7 @@ try {
 
 /**
  * ESLint v10 forbids redefining a plugin under the same key unless the
- * reference is strictly identical. Because the @wordpress/eslint-plugin
+ * reference is strictly identical. Because the `@wordpress/eslint-plugin`
  * configs are assembled from separate sub-configs that each carry their own
  * copy of the plugin object, we normalise them here so that every occurrence
  * of the same plugin name resolves to a single shared reference.
@@ -70,6 +79,22 @@ function dedupePlugins( configs ) {
 const SCRIPT_EXT = '@([cm]js|[cm]ts|js|jsx|ts|tsx)';
 const TS_EXT = '@([cm]ts|ts|tsx)';
 const SCRIPT_EXT_NO_JSX = '@([cm]js|[cm]ts|js|ts)';
+const JS_EXT = '@([cm]js|js|jsx)';
+
+const vitestLintFiles = [
+	...vitestTestPatterns,
+	`**/test/**/*.${ SCRIPT_EXT }`,
+	`**/__tests__/**/*.${ SCRIPT_EXT }`,
+	`test/unit/config/**/*.${ SCRIPT_EXT }`,
+	'packages/block-serialization-spec-parser/shared-tests.js',
+];
+const vitestLintIgnores = [
+	'test/e2e/**',
+	'test/performance/**',
+	'test/storybook-playwright/**',
+	'test/ai-development/**',
+	'**/fixtures/**',
+];
 
 /**
  * The list of patterns matching files used only for development purposes.
@@ -85,22 +110,50 @@ const developmentFiles = [
 	'packages/theme/terrazzo.config.ts',
 ];
 
+// ESLint `files` patterns need `/` separators.
+const toPosixPath = ( fileName ) => fileName.replaceAll( sep, '/' );
+
 // All files from packages that have types provided with TypeScript.
 const typedFiles = globSync( 'packages/*/package.json', {
 	cwd: rootDir,
-	posix: true,
 } )
+	.map( toPosixPath )
 	.sort()
 	.filter( ( fileName ) => require( join( rootDir, fileName ) ).types )
 	.map( ( fileName ) => fileName.replace( 'package.json', '**/*.{js,jsx}' ) );
+
+/*
+ * Every workspace is expected to be written in TypeScript, with the following
+ * exceptions:
+ *
+ * - Workspaces that don't have a `tsconfig.json` TypeScript configuration.
+ * - Packages published to NPM, where only the source code and tests should be
+ *   written as TypeScript so that the published code can be run in versions of
+ *   Node.js without support for TypeScript syntax.
+ */
+const { workspaces } = require( join( rootDir, 'package.json' ) );
+const typeScriptOnlyFiles = globSync(
+	workspaces
+		.filter( ( pattern ) => ! pattern.startsWith( '!' ) )
+		.map( ( pattern ) => `${ pattern }/tsconfig.json` ),
+	{ cwd: rootDir }
+)
+	.map( toPosixPath )
+	.sort()
+	.map( ( fileName ) => {
+		const dir = dirname( fileName );
+		return dir.startsWith( 'packages/' )
+			? `${ dir }/@(src|test)/**/*.${ JS_EXT }`
+			: `${ dir }/**/*.${ JS_EXT }`;
+	} );
 
 // All files from bundled packages: packages not registered as WordPress
 // scripts or script modules, which plugins therefore compile into their own
 // bundles when importing them via npm.
 const bundledPackageFiles = globSync( 'packages/*/package.json', {
 	cwd: rootDir,
-	posix: true,
 } )
+	.map( toPosixPath )
 	.sort()
 	.filter( ( fileName ) => {
 		const pkg = require( join( rootDir, fileName ) );
@@ -131,7 +184,7 @@ const restrictedImports = [
 	{
 		name: '@emotion/css',
 		message:
-			'Please use `@emotion/react` and `@emotion/styled` in order to maintain iframe support. As a replacement for the `cx` function, please use the `useCx` hook defined in `@wordpress/components` instead.',
+			'Please use SCSS Modules for styles and `clsx` to compose class names.',
 	},
 	{
 		name: '@wordpress/edit-post',
@@ -316,8 +369,12 @@ export default dedupePlugins( [
 	{
 		plugins: {
 			'@eslint-community/eslint-comments': eslintCommentsPlugin,
+			gutenberg: gutenbergPlugin,
 		},
-		rules: eslintCommentsPlugin.configs.recommended.rules,
+		rules: {
+			...eslintCommentsPlugin.configs.recommended.rules,
+			'gutenberg/no-broad-component-suppression': 'error',
+		},
 	},
 
 	// Storybook recommended (array of 3).
@@ -358,6 +415,7 @@ export default dedupePlugins( [
 					'ts-check': false,
 				},
 			],
+			'jsdoc/escape-inline-tags': 'error',
 			'react/jsx-boolean-value': 'error',
 			'react/jsx-curly-brace-presence': [
 				'error',
@@ -367,6 +425,9 @@ export default dedupePlugins( [
 			'@wordpress/react-no-unsafe-timeout': 'error',
 			'@wordpress/i18n-hyphenated-range': 'error',
 			'@wordpress/i18n-no-flanking-whitespace': 'error',
+			// The recommended config only warns for these heuristic rules.
+			'@wordpress/i18n-no-html-wrapped-strings': 'error',
+			'@wordpress/i18n-no-concatenation': 'error',
 			'@wordpress/i18n-text-domain': [
 				'error',
 				{
@@ -379,18 +440,7 @@ export default dedupePlugins( [
 			'@wordpress/use-import-as': [
 				'error',
 				{
-					'@wordpress/components': {
-						__experimentalText: 'WCText',
-						// wp-ui Autocomplete is not a replacement for wp-components Autocomplete, but we need to avoid name clashes.
-						Autocomplete: 'WCAutocomplete',
-						Badge: 'WCBadge',
-						CheckboxControl: 'WCCheckboxControl',
-						Icon: 'WCIcon',
-						__experimentalInputControl: 'WCInputControl',
-						SelectControl: 'WCSelectControl',
-						TextareaControl: 'WCTextareaControl',
-						Tooltip: 'WCTooltip',
-					},
+					'@wordpress/components': componentsImportAliases,
 				},
 			],
 			'@wordpress/dependency-group': [ 'error', 'never' ],
@@ -513,6 +563,25 @@ export default dedupePlugins( [
 		},
 	},
 
+	// Override: TypeScript-only packages. Existing JavaScript files are
+	// suppressed, so only new ones fail.
+	{
+		files: typeScriptOnlyFiles,
+		ignores: [
+			'**/fixtures/**',
+			// Editors load the ESLint config with their own Node, which
+			// may not strip types.
+			'storybook/eslint/**',
+			'tools/eslint/**',
+			// Published as plain modules through package.json exports.
+			'tools/react-18/**',
+			'tools/react-19/**',
+		],
+		rules: {
+			'gutenberg/use-typescript': 'error',
+		},
+	},
+
 	// Override: React src + storybook — component rules.
 	{
 		files: [
@@ -534,6 +603,8 @@ export default dedupePlugins( [
 			`routes/**/*.${ SCRIPT_EXT }`,
 			`widgets/**/*.${ SCRIPT_EXT }`,
 		],
+		// Tests load styles directly instead of using WordPress's enqueue path.
+		ignores: vitestLintFiles,
 		rules: {
 			'@wordpress/no-non-module-stylesheet-imports': 'error',
 		},
@@ -587,32 +658,11 @@ export default dedupePlugins( [
 	// Use the public Vitest baseline for suites and shared unit-test helpers.
 	...wpPlugin.configs[ 'test-unit' ].map( ( config ) => ( {
 		...config,
-		files: [
-			...vitestTestPatterns,
-			`**/test/**/*.${ SCRIPT_EXT }`,
-			`**/__tests__/**/*.${ SCRIPT_EXT }`,
-			`test/unit/config/**/*.${ SCRIPT_EXT }`,
-			'packages/block-serialization-spec-parser/shared-tests.js',
-		],
-		ignores: [
-			'test/e2e/**',
-			'test/performance/**',
-			'test/storybook-playwright/**',
-			'test/ai-development/**',
-			'**/fixtures/**',
-		],
+		files: vitestLintFiles,
+		ignores: vitestLintIgnores,
 		rules: {
 			...config.rules,
-			// Preserve the existing warning while assertion coverage is reviewed in
-			// step 2: https://github.com/WordPress/gutenberg/issues/83089
-			'vitest/expect-expect': 'warn',
-			// Conditional assertions need the separate test review in step 2.
-			'vitest/no-conditional-expect': 'off',
-			// Callback factories, Promise.all/returned assertions and generated titles
-			// need compatibility checks in step 3 of the same issue.
-			'vitest/valid-describe-callback': 'off',
-			'vitest/valid-expect-in-promise': 'off',
-			'vitest/valid-title': 'off',
+			'vitest/require-awaited-expect-poll': 'error',
 			// These checks were enabled by Jest's baseline but are not recommended
 			// Vitest rules. Keep their existing enforcement during the switch.
 			'vitest/no-alias-methods': 'error',
@@ -647,22 +697,15 @@ export default dedupePlugins( [
 		},
 	} ) ),
 	{
-		files: [ 'packages/block-serialization-spec-parser/shared-tests.js' ],
+		// Dynamic imports let import/no-unresolved check JavaScript mock paths.
+		// TypeScript mock imports remain owned by validateVitestPolicy.
+		files: vitestLintFiles.map( ( pattern ) => [
+			pattern,
+			'**/*.{js,jsx,mjs,cjs}',
+		] ),
+		ignores: vitestLintIgnores,
 		rules: {
-			// The parser helper already passed these checks under its own Jest
-			// override. Keep that stricter baseline while suites await steps 2 and 3.
-			'vitest/no-conditional-expect': 'error',
-			'vitest/valid-describe-callback': 'error',
-			'vitest/valid-expect-in-promise': 'error',
-			'vitest/valid-title': 'error',
-		},
-	},
-	{
-		files: [ 'test/unit/config/console.vitest.js' ],
-		rules: {
-			// aroundEach receives an awaited runTest callback. The deprecated rule
-			// mistakes it for a done callback; reassess in #83089 step 3.
-			'vitest/no-done-callback': 'off',
+			'vitest/prefer-import-in-mock': 'error',
 		},
 	},
 	// Recognize only the assertion helpers used by these files. Avoid a global
@@ -686,7 +729,7 @@ export default dedupePlugins( [
 			],
 		],
 		[
-			'packages/block-editor/src/components/global-styles/test/dimensions-panel.jsdom.test.jsx',
+			'packages/block-editor/src/components/global-styles/test/dimensions-panel.jsdom.test.tsx',
 			[ 'expectPlaceholderState' ],
 		],
 		[
@@ -697,12 +740,11 @@ export default dedupePlugins( [
 		files: [ file ],
 		rules: {
 			'vitest/expect-expect': [
-				'warn',
+				'error',
 				{ assertFunctionNames: [ 'expect', 'assert', ...helpers ] },
 			],
 		},
 	} ) ),
-
 	// This compilation fixture is transformed as source, not run as a test.
 	{
 		files: [ 'packages/babel-preset-default/test/fixtures/input.js' ],
@@ -836,7 +878,7 @@ export default dedupePlugins( [
 	// static-components for inline factories used in story setup.
 	// Reject non-module stylesheet imports. The production stylesheet
 	// import rule does not apply; Storybook loads package CSS through
-	// package-styles/config.js, not the enqueue path.
+	// package-styles/config.ts, not the enqueue path.
 	{
 		files: [ `**/@(storybook|stories)/**/*.${ SCRIPT_EXT }` ],
 		plugins: {
@@ -863,7 +905,6 @@ export default dedupePlugins( [
 	// Override: Components src — restrict admin theme and components color vars.
 	{
 		files: [ 'packages/components/src/**' ],
-		ignores: [ 'packages/components/src/utils/colors-values.js' ],
 		rules: {
 			'no-restricted-syntax': [
 				'error',
@@ -872,14 +913,32 @@ export default dedupePlugins( [
 					selector:
 						':matches(Literal[value=/--wp-admin-theme-/],TemplateElement[value.cooked=/--wp-admin-theme-/])',
 					message:
-						'--wp-admin-theme-* variables do not support component theming. Use variables from the COLORS object in packages/components/src/utils/colors-values.js instead.',
+						'--wp-admin-theme-* variables do not support component theming. Use semantic WPDS design tokens directly. Keep required admin color-scheme fallbacks in SCSS.',
 				},
 				{
 					selector:
 						// Allow overriding definitions, but not access with var()
 						':matches(Literal[value=/var\\(\\s*--wp-components-color-/],TemplateElement[value.cooked=/var\\(\\s*--wp-components-color-/])',
 					message:
-						'To ensure proper fallbacks, --wp-components-color-* variables should not be used directly. Use variables from the COLORS object in packages/components/src/utils/colors-values.js instead.',
+						'--wp-components-color-* variables are internal. Use semantic WPDS design tokens directly.',
+				},
+			],
+		},
+	},
+
+	// Override: Block library src — no effects. Existing ones are recorded in
+	// the suppressions file until they are replaced.
+	{
+		files: [ 'packages/block-library/src/**' ],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				...restrictedSyntax,
+				{
+					selector:
+						'CallExpression[callee.name=/^use(Layout|Insertion)?Effect$/]',
+					message:
+						'Avoid effects in blocks. Compute the value during render, handle it in the event that causes it, read it with a store selector, or use `useRefEffect` to subscribe to a DOM node.',
 				},
 			],
 		},
@@ -942,15 +1001,6 @@ export default dedupePlugins( [
 		},
 	},
 
-	// Override: Components src (non-test, non-stories) — no DS tokens.
-	{
-		files: [ 'packages/components/src/**' ],
-		ignores: [ 'packages/components/src/**/@(test|stories)/**' ],
-		rules: {
-			'@wordpress/no-ds-tokens': 'error',
-		},
-	},
-
 	// Override: block-editor, components, dataviews, ui src — enforce display names.
 	{
 		files: [
@@ -966,7 +1016,7 @@ export default dedupePlugins( [
 	},
 
 	// Override: Components src — allow ariakit/framer-motion imports and
-	// prevent new Emotion usage while existing styles are migrated.
+	// prevent Emotion imports from returning after the migration.
 	{
 		files: [ 'packages/components/src/**' ],
 		rules: {
@@ -979,7 +1029,13 @@ export default dedupePlugins( [
 								name
 							) && ! name.startsWith( '@emotion/' )
 					),
-					patterns: [ '@emotion/**' ],
+					patterns: [
+						{
+							group: [ '@emotion/**' ],
+							message:
+								'Please use SCSS Modules for styles and `clsx` to compose class names.',
+						},
+					],
 				},
 			],
 		},
@@ -1058,8 +1114,41 @@ export default dedupePlugins( [
 		},
 	},
 
+	// Override: block-library — the waveform player's default entry initializes
+	// every `[data-waveform-player]` element on the page when it is imported.
+	{
+		files: [ 'packages/block-library/**' ],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						...restrictedImports,
+						{
+							name: '@arraypress/waveform-player',
+							message:
+								'This entry initializes every `[data-waveform-player]` element on the page, including markup the Playlist block does not own. Import `@arraypress/waveform-player/no-autoinit` instead.',
+						},
+					],
+					patterns: [
+						{
+							group: [
+								'@arraypress/waveform-player/*',
+								'!@arraypress/waveform-player/no-autoinit',
+							],
+							message:
+								'Only `@arraypress/waveform-player/no-autoinit` skips the scan that initializes every `[data-waveform-player]` element on the page.',
+						},
+					],
+				},
+			],
+		},
+	},
+
 	// Override: bundled packages — restrict private-apis imports, both direct
-	// and via each package's local `lock-unlock` wrapper module.
+	// and via each package's local `lock-unlock` wrapper module. Development
+	// files such as tests and stories are excluded, because plugins do not
+	// bundle them.
 	// `packages/ui` is excluded because this entry would replace its more
 	// specific overrides above; it gets the same restriction through
 	// `UI_RESTRICTED_IMPORTS`. `packages/e2e-test-utils-playwright` is
@@ -1073,6 +1162,7 @@ export default dedupePlugins( [
 					'packages/e2e-test-utils-playwright/**',
 				].includes( files )
 		),
+		ignores: developmentFiles,
 		rules: {
 			'no-restricted-imports': [
 				'error',
@@ -1134,18 +1224,33 @@ export default dedupePlugins( [
 
 	// Override: eslint-plugin and theme — disable DS token rules.
 	{
-		files: [ 'packages/eslint-plugin/**', 'packages/theme/**' ],
+		files: [
+			'packages/eslint-plugin/**',
+			'packages/theme/**',
+			'packages/theme-build-tools/**',
+		],
 		rules: {
 			'@wordpress/no-setting-ds-tokens': 'off',
 			'@wordpress/no-unknown-ds-tokens': 'off',
 		},
 	},
 
-	// Override: Components package and root Storybook stories — disable use-recommended-components.
+	// Override: Components package — disable use-recommended-components.
 	{
-		files: [ 'packages/components/**', 'storybook/stories/**' ],
+		files: [ 'packages/components/**' ],
 		rules: {
 			'@wordpress/use-recommended-components': 'off',
+		},
+	},
+
+	// Override: Storybook — allow "Use with caution" UI components, but keep flagging deprecated ones.
+	{
+		files: [ 'storybook/**' ],
+		rules: {
+			'@wordpress/use-recommended-components': [
+				'error',
+				{ allowUseWithCaution: true },
+			],
 		},
 	},
 

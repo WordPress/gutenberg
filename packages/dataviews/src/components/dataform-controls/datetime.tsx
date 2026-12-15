@@ -1,10 +1,15 @@
 import { isSameMonth } from 'date-fns';
 import { BaseControl } from '@wordpress/components';
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
-import { __, isRTL } from '@wordpress/i18n';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { speak } from '@wordpress/a11y';
 import { dateI18n, getDate, getSettings } from '@wordpress/date';
-import { Calendar, Stack, ValidatedInputControl } from '@wordpress/ui';
+import {
+	Calendar,
+	Stack,
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	ValidatedInputControl,
+} from '@wordpress/ui';
 import type { DataFormControlProps, FormatDatetime } from '../../types';
 import { OPERATOR_IN_THE_PAST, OPERATOR_OVER } from '../../constants';
 import RelativeDateControl from './utils/relative-date-control';
@@ -152,13 +157,21 @@ function CalendarDateTimeControl< Item >( {
 
 	let displayLabel = label;
 	if ( isValid?.required && ! markWhenOptional && ! hideLabelFromVision ) {
-		displayLabel = `${ label } (${ __( 'Required' ) })`;
+		displayLabel = sprintf(
+			/* translators: %s: Field label. */
+			__( '%s (Required)' ),
+			label
+		);
 	} else if (
 		! isValid?.required &&
 		markWhenOptional &&
 		! hideLabelFromVision
 	) {
-		displayLabel = `${ label } (${ __( 'Optional' ) })`;
+		displayLabel = sprintf(
+			/* translators: %s: Field label. */
+			__( '%s (Optional)' ),
+			label
+		);
 	}
 
 	return (

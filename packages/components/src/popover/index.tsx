@@ -63,6 +63,13 @@ export const SLOT_NAME = 'Popover';
  * @type {number}
  */
 const OVERFLOW_PADDING = 8;
+/**
+ * How long to wait after the last position update before dropping the
+ * `will-change` hint.
+ *
+ * @type {number}
+ */
+const WILL_CHANGE_IDLE_TIMEOUT = 200;
 // An SVG displaying a triangle facing down, filled with a solid
 // color and bordered in such a way to create an arrow-like effect.
 // Keeping the SVG's viewbox squared simplify the arrow positioning
@@ -187,15 +194,25 @@ const UnforwardedPopover = (
 		} );
 	}
 
-	const computedVariant = isAlternate ? 'toolbar' : variant;
 	if ( isAlternate !== undefined ) {
 		deprecated( '`isAlternate` prop in wp.components.Popover', {
 			since: '6.2',
-			alternative: "`variant` prop with the `'toolbar'` value",
+			hint: 'It no longer has any effect.',
 		} );
 	}
+	if ( variant === 'toolbar' ) {
+		deprecated(
+			"`variant` prop with the `'toolbar'` value in wp.components.Popover",
+			{
+				since: '7.3',
+				hint: 'The popover always uses the default style.',
+			}
+		);
+	}
+	// `toolbar` is a no-op: it falls back to the default style.
+	const computedVariant = variant === 'unstyled' ? variant : undefined;
 
-	const arrowRef = useRef< HTMLElement | null >( null );
+	const arrowRef = useRef< HTMLElement >( null );
 
 	const [ fallbackReferenceElement, setFallbackReferenceElement ] =
 		useState< HTMLSpanElement | null >( null );
@@ -330,6 +347,8 @@ const UnforwardedPopover = (
 		y,
 		// Object with "regular" refs to both "reference" and "floating"
 		refs,
+		// The "reference" and "floating" DOM elements
+		elements,
 		// Type of CSS position property to use (absolute or fixed)
 		strategy,
 		update,
@@ -392,11 +411,35 @@ const UnforwardedPopover = (
 		refs,
 	] );
 
+	const popoverElementRef = useRef< HTMLElement | null >( null );
+
 	const mergedFloatingRef = useMergeRefs( [
 		refs.setFloating,
 		dialogRef,
+		popoverElementRef,
 		forwardedRef,
 	] );
+
+	// Keep the `will-change: transform` hint on only while the popover is
+	// actually moving. Leaving it on for good keeps the popover on its own
+	// compositing layer, which Chrome can render blurry, while never hinting
+	// makes the popover repaint on every scroll frame (see #46187). The
+	// floating element can also be swapped without moving, e.g. when a
+	// `Popover.Slot` mounts, so a new element restarts the timer too.
+	useLayoutEffect( () => {
+		const popoverElement = popoverElementRef.current;
+		if ( ! popoverElement ) {
+			return;
+		}
+
+		popoverElement.style.willChange = 'transform';
+
+		const timeoutId = setTimeout( () => {
+			popoverElement.style.willChange = 'auto';
+		}, WILL_CHANGE_IDLE_TIMEOUT );
+
+		return () => clearTimeout( timeoutId );
+	}, [ x, y, elements.floating ] );
 
 	const style = isExpanded
 		? undefined
@@ -451,12 +494,7 @@ const UnforwardedPopover = (
 			className={ clsx( className, {
 				'is-expanded': isExpanded,
 				'is-positioned': isPositioned,
-				// Use the 'alternate' classname for 'toolbar' variant for back compat.
-				[ `is-${
-					computedVariant === 'toolbar'
-						? 'alternate'
-						: computedVariant
-				}` ]: computedVariant,
+				[ `is-${ computedVariant }` ]: computedVariant,
 			} ) }
 			{ ...animationProps }
 			{ ...contentProps }

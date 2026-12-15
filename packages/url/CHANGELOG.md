@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `getAuthority`, `getFilename`, `getFragment`, `getPath`, `getProtocol`, `getQueryString`: Type the return value as `string | undefined` instead of `string | void`. `getFilename` also accepts an `undefined` URL ([#87875](https://github.com/WordPress/gutenberg/pull/87875)).
+
+### Bug Fixes
+
+-   `prependHTTP`, `prependHTTPS`: Don't prepend a protocol to a URL whose scheme contains digits, `+` or `-`, such as `chrome-extension://` or `web+demo://` ([#85515](https://github.com/WordPress/gutenberg/pull/85515)).
+-   Preserve `?` and `/` inside URL fragments when validating and extracting them, including scroll-to-text fragments ([#84336](https://github.com/WordPress/gutenberg/pull/84336)).
+-   `getQueryArgs`: Don't throw when a key is used both as a plain value and with brackets, such as `a=1&a[b]=2`. The later key wins, as in PHP. This also fixes `getQueryArg`, `hasQueryArg`, `addQueryArgs` and `removeQueryArgs` ([#88499](https://github.com/WordPress/gutenberg/pull/88499)).
+
+## 5.3.0 (2026-12-02)
+
+## 5.2.0 (2026-11-18)
+
+### Bug Fixes
+
+-   `getFilename`: Decode the filename so non-ASCII names read as written ([#86422](https://github.com/WordPress/gutenberg/pull/86422)).
+
+## 5.1.0 (2026-11-04)
+
+## 5.0.0 (2026-10-20)
+
+### Breaking Changes
+
+-   Raise the minimum required Node.js version to `>=22.13.0`, for stable `require(esm)` support ([#84313](https://github.com/WordPress/gutenberg/pull/84313)).
+
+### Enhancements
+
+-   `cleanForSlug`: Match what `sanitize_title()` returns in WordPress core when saving a post. Keep emoji, symbols and other non-ASCII characters, remove accents with the table of core's `remove_accents()`, strip the punctuation and invisible characters core strips, convert wide spaces and dashes to hyphens and `×` to `x`, strip HTML tags and comments like `strip_tags()`, keep percent-encoded octets, and keep what fits in 200 percent-encoded characters. Drop the `remove-accents` dependency ([#84896](https://github.com/WordPress/gutenberg/pull/84896)).
+
+### Internal
+
+-   Convert the tests to TypeScript, and split tsconfig into a build project and a default dev project so the tests are type checked without publishing their declarations ([#84916](https://github.com/WordPress/gutenberg/pull/84916)).
+
+## 4.57.0 (2026-10-07)
+
 ## 4.56.0 (2026-09-23)
 
 ## 4.55.0 (2026-09-10)

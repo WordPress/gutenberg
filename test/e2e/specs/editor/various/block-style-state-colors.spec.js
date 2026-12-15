@@ -1,6 +1,12 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Relocated color controls with block style states', () => {
+	// The presets picked below are the active theme's, and not every spec that
+	// switches theme switches back.
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
 	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
 	} );
@@ -17,10 +23,10 @@ test.describe( 'Relocated color controls with block style states', () => {
 		} );
 
 		await page.getByRole( 'button', { name: 'View', exact: true } ).click();
+		await page.getByRole( 'menuitemradio', { name: 'Mobile' } ).click();
 		await page
 			.getByRole( 'menuitemcheckbox', { name: 'Responsive styles' } )
 			.click();
-		await page.getByRole( 'menuitemradio', { name: 'Mobile' } ).click();
 		await page.keyboard.press( 'Escape' );
 
 		// Text color now lives in the Typography panel.
@@ -31,7 +37,7 @@ test.describe( 'Relocated color controls with block style states', () => {
 			} )
 			.getByRole( 'button', { name: 'Color', exact: true } )
 			.click();
-		await page.getByRole( 'option', { name: 'Vivid red' } ).click();
+		await page.getByRole( 'option', { name: 'Red' } ).click();
 
 		// Background color now lives in the Background panel.
 		await settings
@@ -41,16 +47,16 @@ test.describe( 'Relocated color controls with block style states', () => {
 			} )
 			.getByRole( 'button', { name: 'Color', exact: true } )
 			.click();
-		await page.getByRole( 'option', { name: 'Vivid cyan blue' } ).click();
+		await page.getByRole( 'option', { name: 'Blue' } ).click();
 
 		const [ block ] = await editor.getBlocks();
 
 		// Values are stored inline under the selected state slice...
 		expect( block.attributes.style?.[ '@mobile' ]?.color?.text ).toBe(
-			'var:preset|color|vivid-red'
+			'var:preset|color|red'
 		);
 		expect( block.attributes.style?.[ '@mobile' ]?.color?.background ).toBe(
-			'var:preset|color|vivid-cyan-blue'
+			'var:preset|color|blue'
 		);
 
 		// ...and the default state is untouched (no bleed across contexts).
@@ -75,10 +81,10 @@ test.describe( 'Relocated color controls with block style states', () => {
 
 		// Switch the block's editing context to the Mobile viewport state.
 		await page.getByRole( 'button', { name: 'View', exact: true } ).click();
+		await page.getByRole( 'menuitemradio', { name: 'Mobile' } ).click();
 		await page
 			.getByRole( 'menuitemcheckbox', { name: 'Responsive styles' } )
 			.click();
-		await page.getByRole( 'menuitemradio', { name: 'Mobile' } ).click();
 		await page.keyboard.press( 'Escape' );
 
 		const elementsPanel = settings
@@ -93,7 +99,7 @@ test.describe( 'Relocated color controls with block style states', () => {
 			.getByRole( 'button', { name: 'Elements options' } )
 			.click();
 		await page
-			.getByRole( 'menuitemcheckbox', { name: 'Show Link' } )
+			.getByRole( 'menuitemcheckbox', { name: 'Link, show' } )
 			.click();
 		await elementsPanel
 			.getByRole( 'button', { name: 'Elements options' } )
@@ -103,17 +109,73 @@ test.describe( 'Relocated color controls with block style states', () => {
 		await elementsPanel
 			.getByRole( 'button', { name: 'Link', exact: true } )
 			.click();
-		await page.getByRole( 'option', { name: 'Vivid red' } ).click();
+		await page.getByRole( 'option', { name: 'Red' } ).click();
 
 		const [ block ] = await editor.getBlocks();
 
 		// The element color is stored under the selected state slice...
 		expect(
 			block.attributes.style?.[ '@mobile' ]?.elements?.link?.color?.text
-		).toBe( 'var:preset|color|vivid-red' );
+		).toBe( 'var:preset|color|red' );
 
 		// ...and the default state's elements are untouched.
 		expect( block.attributes.style?.elements ).toBeUndefined();
+	} );
+
+	test( 'applies a viewport state color to a block whose selector targets a child element', async ( {
+		editor,
+		page,
+	} ) => {
+		// List Item's root selector is `.wp-block-list > li`, so the generated
+		// rule has to land on the `li` the instance class is on. A Paragraph
+		// alongside it shows the rule generation is working either way.
+		await editor.insertBlock( {
+			name: 'core/list',
+			innerBlocks: [
+				{
+					name: 'core/list-item',
+					attributes: {
+						content: 'List item',
+						style: {
+							'@mobile': { color: { background: '#ff0000' } },
+						},
+					},
+				},
+			],
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: {
+				content: 'Paragraph',
+				style: { '@mobile': { color: { background: '#00ff00' } } },
+			},
+		} );
+
+		const canvas = editor.canvas;
+		const listItem = canvas.locator( 'li' ).first();
+		const paragraph = canvas
+			.locator( 'p[data-type="core/paragraph"]' )
+			.first();
+		const backgroundOf = ( locator ) =>
+			locator.evaluate(
+				( element ) =>
+					window.getComputedStyle( element ).backgroundColor
+			);
+
+		await expect
+			.poll( () => backgroundOf( listItem ) )
+			.toBe( 'rgba(0, 0, 0, 0)' );
+
+		// The state styles are emitted in a media query, so narrowing the
+		// viewport is what brings them into play.
+		await page.setViewportSize( { width: 420, height: 900 } );
+
+		await expect
+			.poll( () => backgroundOf( listItem ) )
+			.toBe( 'rgb(255, 0, 0)' );
+		await expect
+			.poll( () => backgroundOf( paragraph ) )
+			.toBe( 'rgb(0, 255, 0)' );
 	} );
 
 	test( 'reset all in a viewport state clears only that viewport state colors', async ( {
@@ -126,11 +188,11 @@ test.describe( 'Relocated color controls with block style states', () => {
 			name: 'core/group',
 			attributes: {
 				style: {
-					color: { text: 'var:preset|color|vivid-red' },
+					color: { text: 'var:preset|color|red' },
 					'@mobile': {
 						color: {
-							text: 'var:preset|color|vivid-cyan-blue',
-							background: 'var:preset|color|vivid-red',
+							text: 'var:preset|color|blue',
+							background: 'var:preset|color|red',
 						},
 					},
 				},
@@ -143,10 +205,10 @@ test.describe( 'Relocated color controls with block style states', () => {
 		} );
 
 		await page.getByRole( 'button', { name: 'View', exact: true } ).click();
+		await page.getByRole( 'menuitemradio', { name: 'Mobile' } ).click();
 		await page
 			.getByRole( 'menuitemcheckbox', { name: 'Responsive styles' } )
 			.click();
-		await page.getByRole( 'menuitemradio', { name: 'Mobile' } ).click();
 		await page.keyboard.press( 'Escape' );
 
 		// Reset all of the Background panel while the Mobile state is selected.
@@ -167,11 +229,11 @@ test.describe( 'Relocated color controls with block style states', () => {
 		).toBeUndefined();
 		// The Mobile text color (owned by a different panel) is preserved.
 		expect( block.attributes.style?.[ '@mobile' ]?.color?.text ).toBe(
-			'var:preset|color|vivid-cyan-blue'
+			'var:preset|color|blue'
 		);
 		// The default-state text color is preserved.
 		expect( block.attributes.style?.color?.text ).toBe(
-			'var:preset|color|vivid-red'
+			'var:preset|color|red'
 		);
 	} );
 } );

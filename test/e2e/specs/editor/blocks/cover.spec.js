@@ -239,7 +239,9 @@ test.describe( 'Cover', () => {
 
 		// Ensure there the default value for the minimum height of cover is undefined.
 		await expect(
-			coverBlockEditorSettings.getByLabel( 'Minimum height' )
+			coverBlockEditorSettings.getByRole( 'spinbutton', {
+				name: 'Minimum height',
+			} )
 		).toHaveValue( '' );
 
 		// There is no accessible locator for the draggable block resize edge,
@@ -251,7 +253,11 @@ test.describe( 'Cover', () => {
 
 		// Ensure the resize handle is in view before measuring its bounding box,
 		// so the cached coordinates match the actual position during the drag.
-		await coverBlockResizeHandle.scrollIntoViewIfNeeded();
+		// The handle is outside the canvas iframe, so scroll the block instead.
+		await coverBlock.evaluate( ( node ) =>
+			node.scrollIntoView( { block: 'center', behavior: 'instant' } )
+		);
+		await expect( coverBlockResizeHandle ).toBeInViewport( { ratio: 1 } );
 
 		// Establish the existing bounding boxes for the Cover block
 		// and the Cover block's resizing handle.
@@ -402,6 +408,7 @@ test.describe( 'Cover', () => {
 		).toBeVisible();
 
 		await editor.selectBlocks( coverBlock );
+		await editor.openDocumentSettingsSidebar();
 
 		// The focal point picker is in the Settings tab of the block inspector.
 		await page.getByRole( 'tab', { name: 'Settings' } ).click();
@@ -595,16 +602,60 @@ test.describe( 'Cover', () => {
 		await expect( overlayControl ).toBeVisible();
 
 		await page.getByRole( 'button', { name: 'View', exact: true } ).click();
+		await page.getByRole( 'menuitemradio', { name: 'Tablet' } ).click();
 		await page
 			.getByRole( 'menuitemcheckbox', { name: 'Responsive styles' } )
 			.click();
-		await page.getByRole( 'menuitemradio', { name: 'Tablet' } ).click();
 		await page.keyboard.press( 'Escape' );
 
 		await expect( overlayControl ).toBeHidden();
 		await expect(
 			editorSettings.getByRole( 'slider', { name: 'Overlay opacity' } )
 		).toBeHidden();
+	} );
+} );
+
+test.describe( 'Cover duotone', () => {
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.deleteAllPosts();
+	} );
+
+	test( 'applies to an image wrapped in a picture element', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		const imageUrl = '/wp-includes/images/w-logo-blue.png';
+		const { id } = await requestUtils.createPost( {
+			title: 'Cover duotone',
+			status: 'publish',
+			content: `<!-- wp:cover {"url":"${ imageUrl }","dimRatio":0,"style":{"color":{"duotone":["#000000","#ff0000"]}}} -->
+<div class="wp-block-cover"><img class="wp-block-cover__image-background" alt="" src="${ imageUrl }"/><span aria-hidden="true" class="wp-block-cover__background has-background-dim-0 has-background-dim"></span><div class="wp-block-cover__inner-container"><!-- wp:cover {"url":"${ imageUrl }","dimRatio":0} -->
+<div class="wp-block-cover"><img class="wp-block-cover__image-background" alt="" src="${ imageUrl }"/><span aria-hidden="true" class="wp-block-cover__background has-background-dim-0 has-background-dim"></span><div class="wp-block-cover__inner-container"><!-- wp:paragraph -->
+<p>Nested cover</p>
+<!-- /wp:paragraph --></div></div>
+<!-- /wp:cover --></div></div>
+<!-- /wp:cover -->`,
+		} );
+		await page.goto( `/?p=${ id }` );
+
+		// Wrap the images in a picture element, as image optimization
+		// plugins do to serve WebP.
+		await page.evaluate( () => {
+			for ( const image of document.querySelectorAll(
+				'.wp-block-cover__image-background'
+			) ) {
+				const picture = document.createElement( 'picture' );
+				image.before( picture );
+				picture.append( image );
+			}
+		} );
+
+		const images = page.locator(
+			'picture > .wp-block-cover__image-background'
+		);
+		await expect( images.first() ).toHaveCSS( 'filter', /^url\(/ );
+		// A nested cover without duotone keeps its original colors.
+		await expect( images.last() ).toHaveCSS( 'filter', 'none' );
 	} );
 } );
 

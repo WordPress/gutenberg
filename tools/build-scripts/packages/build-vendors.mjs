@@ -4,12 +4,13 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { readFile, writeFile, mkdir } from 'fs/promises';
-import esbuild from 'esbuild';
+import { build } from 'rolldown';
 import {
 	createPatcher,
 	patchTransitionalSymbols,
 	patchCoerceRef,
 	patchInertAttribute,
+	patchMemoDefaultProps,
 } from './codemod-react-legacy-element.mjs';
 
 const __dirname = path.dirname( fileURLToPath( import.meta.url ) );
@@ -22,12 +23,14 @@ const WORKSPACE_DIR = path.resolve( __dirname, '..' );
 
 // Patchers that adapt React 19 to also accept legacy (React 17/18) elements.
 // The `react` core bundle only needs the element-symbol patch, while the
-// `react-dom` bundle additionally needs the DOM-only ref and `inert` patches.
+// `react-dom` bundle additionally needs the DOM-only ref and `inert` patches,
+// and the reconciler patch that restores `memo()` `defaultProps`.
 const patchReact = createPatcher( patchTransitionalSymbols );
 const patchReactDOM = createPatcher(
 	patchTransitionalSymbols,
 	patchCoerceRef,
-	patchInertAttribute
+	patchInertAttribute,
+	patchMemoDefaultProps
 );
 
 const requireFromWorkspace = createRequire(
@@ -160,50 +163,55 @@ async function bundleVendorScript( config ) {
 	// Plugin that externalizes the `react` package.
 	const reactExternalPlugin = {
 		name: 'react-external',
-		setup( build ) {
-			build.onResolve( { filter: /^react$/ }, ( args ) => {
-				if ( args.kind === 'entry-point' ) {
-					return null;
-				}
+		resolveId( source, importer, { isEntry } ) {
+			if ( source === 'react' && ! isEntry ) {
+				return '\0react-external';
+			}
+			return null;
+		},
+		load( id ) {
+			if ( id === '\0react-external' ) {
 				return {
-					path: 'react',
-					namespace: 'react-external',
+					code: 'module.exports = globalThis.React;',
+					moduleType: 'js',
 				};
-			} );
-
-			build.onLoad(
-				{ filter: /.*/, namespace: 'react-external' },
-				() => ( {
-					contents: `module.exports = globalThis.React`,
-					loader: 'js',
-				} )
-			);
+			}
+			return null;
 		},
 	};
 
-	const esbuildOptions = {
-		bundle: true,
-		format: 'iife',
-		globalName: global,
-		target: 'esnext',
-		platform: 'browser',
-		entryPoints: [ name ],
-		// Resolve imports from this workspace's dependencies.
-		absWorkingDir: WORKSPACE_DIR,
-		plugins: dependencies?.includes( 'react' )
-			? [ reactExternalPlugin ]
-			: [],
-	};
+	const bundleFile = ( { file, minify } ) =>
+		build( {
+			input: name,
+			// Resolve imports from this workspace's dependencies.
+			cwd: WORKSPACE_DIR,
+			platform: 'browser',
+			transform: {
+				define: {
+					'process.env.NODE_ENV': minify
+						? '"production"'
+						: '"development"',
+				},
+			},
+			plugins: dependencies?.includes( 'react' )
+				? [ reactExternalPlugin ]
+				: [],
+			output: {
+				file,
+				format: 'iife',
+				name: global,
+				exports: 'default',
+				minify,
+			},
+		} );
 
 	await Promise.all( [
-		esbuild.build( {
-			...esbuildOptions,
-			outfile: path.join( VENDORS_DIR, handle + '.js' ),
+		bundleFile( {
+			file: path.join( VENDORS_DIR, handle + '.js' ),
 			minify: false,
 		} ),
-		esbuild.build( {
-			...esbuildOptions,
-			outfile: path.join( VENDORS_DIR, handle + '.min.js' ),
+		bundleFile( {
+			file: path.join( VENDORS_DIR, handle + '.min.js' ),
 			minify: true,
 		} ),
 		generateAssetFile( config ),
