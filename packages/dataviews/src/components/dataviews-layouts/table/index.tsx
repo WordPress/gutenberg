@@ -11,6 +11,7 @@ import {
 	useEffect,
 	useId,
 	useLayoutEffect,
+	useMemo,
 	useRef,
 	useState,
 } from '@wordpress/element';
@@ -19,6 +20,11 @@ import { inertValue } from '@wordpress/react-inert-value';
 import DataViewsContext from '../../dataviews-context';
 import DataViewsSelectionCheckbox from '../../dataviews-selection-checkbox';
 import ItemActions from '../../dataviews-item-actions';
+import {
+	ReorderHandle,
+	useMoveAction,
+	useReordering,
+} from '../../dataviews-reordering';
 import { MEDIA_ASPECT_RATIOS, sortValues } from '../../../constants';
 import {
 	useSomeItemHasAPossibleBulkAction,
@@ -78,6 +84,17 @@ interface TableRowProps< Item > {
 	mediaAspectRatio?: MediaAspectRatio;
 	descriptionField?: NormalizedField< Item >;
 	selection: string[];
+	reordering?: {
+		className: string;
+		handlers: {
+			onDragOver: ( event: React.DragEvent< HTMLElement > ) => void;
+			onDrop: ( event: React.DragEvent< HTMLElement > ) => void;
+		};
+		/**
+		 * The rendered drag handle of the row.
+		 */
+		handle: ReactElement;
+	};
 	getItemId: ( item: Item ) => string;
 	onChangeSelection: SetSelection;
 	onMouseDown: ( event: React.MouseEvent ) => void;
@@ -137,6 +154,7 @@ function TableRow< Item >( {
 	onMouseDown,
 	onClickCapture,
 	posinset,
+	reordering,
 }: TableRowProps< Item > ) {
 	const { paginationInfo } = useContext( DataViewsContext );
 	const hasPossibleBulkAction = useHasAPossibleBulkAction( actions, item );
@@ -155,10 +173,15 @@ function TableRow< Item >( {
 
 	return (
 		<tr
-			className={ clsx( 'dataviews-view-table__row', {
-				'is-selected': hasPossibleBulkAction && isSelected,
-				'has-bulk-actions': hasPossibleBulkAction,
-			} ) }
+			className={ clsx(
+				'dataviews-view-table__row',
+				reordering?.className,
+				{
+					'is-selected': hasPossibleBulkAction && isSelected,
+					'has-bulk-actions': hasPossibleBulkAction,
+				}
+			) }
+			{ ...reordering?.handlers }
 			aria-setsize={
 				infiniteScrollEnabled ? paginationInfo.totalItems : undefined
 			}
@@ -182,6 +205,11 @@ function TableRow< Item >( {
 				onMouseDown( event );
 			} }
 		>
+			{ reordering && (
+				<td className="dataviews-view-table__reorder-column">
+					{ reordering.handle }
+				</td>
+			) }
 			{ hasBulkActions && (
 				<td className="dataviews-view-table__checkbox-column">
 					<div className="dataviews-view-table__cell-content-wrapper">
@@ -275,6 +303,12 @@ function ViewTable< Item >( {
 	empty,
 }: ViewTableProps< Item > ) {
 	const { containerRef } = useContext( DataViewsContext );
+	const reordering = useReordering( { items: data, getItemId } );
+	const moveAction = useMoveAction< Item >( reordering );
+	const effectiveActions = useMemo(
+		() => ( moveAction ? [ ...actions, moveAction ] : actions ),
+		[ actions, moveAction ]
+	);
 	const isDelayedLoading = useDelayedLoading( isLoading );
 	const groupField = view.groupBy?.field
 		? fields.find( ( f ) => f.id === view.groupBy?.field )
@@ -288,7 +322,8 @@ function ViewTable< Item >( {
 	const { getSelectionProps } = useSelectionProps( {
 		data: orderedData,
 		getItemId,
-		isItemSelectable: ( item ) => hasAPossibleBulkAction( actions, item ),
+		isItemSelectable: ( item ) =>
+			hasAPossibleBulkAction( effectiveActions, item ),
 		selection,
 		onChangeSelection,
 		selectionMode: 'multi',
@@ -337,7 +372,10 @@ function ViewTable< Item >( {
 	);
 	const tableHeaderRefs = useMergeRefs( [ tableHeaderRef, resizeHeaderRef ] );
 	const [ isActionInProgress, setIsActionInProgress ] = useState( false );
-	const hasBulkActions = useSomeItemHasAPossibleBulkAction( actions, data );
+	const hasBulkActions = useSomeItemHasAPossibleBulkAction(
+		effectiveActions,
+		data
+	);
 	const showBulkActions =
 		( hasBulkActions && selection.length > 0 ) || isActionInProgress;
 	// The resize observer reports after the first paint, so measure on show.
@@ -418,7 +456,8 @@ function ViewTable< Item >( {
 		columns.length +
 		( hasPrimaryColumn ? 1 : 0 ) +
 		( hasBulkActions ? 1 : 0 ) +
-		( actions?.length ? 1 : 0 );
+		( reordering.enabled ? 1 : 0 ) +
+		( effectiveActions.length ? 1 : 0 );
 	const headerMenuRef =
 		( column: string, index: number ) => ( node: HTMLButtonElement ) => {
 			if ( node ) {
@@ -460,6 +499,41 @@ function ViewTable< Item >( {
 		);
 	}
 
+	const getTableRowReordering = (
+		item: Item,
+		index: number
+	): TableRowProps< Item >[ 'reordering' ] => {
+		if ( ! reordering.enabled ) {
+			return undefined;
+		}
+		const {
+			className: reorderClassName,
+			onDragOver,
+			onDrop,
+		} = reordering.rowProps( index );
+		const itemTitle = titleField
+			? titleField.getValueFormatted( { item, field: titleField } )
+			: undefined;
+		return {
+			className: reorderClassName,
+			handlers: { onDragOver, onDrop },
+			handle: (
+				<ReorderHandle
+					handleProps={ reordering.handleProps( index ) }
+					label={
+						itemTitle
+							? sprintf(
+									// translators: %s: Item title.
+									__( 'Reorder item: %s' ),
+									itemTitle
+								)
+							: __( 'Reorder item' )
+					}
+				/>
+			),
+		};
+	};
+
 	return (
 		<>
 			{ ( hasBulkActions || isActionInProgress ) && (
@@ -492,7 +566,7 @@ function ViewTable< Item >( {
 							view.layout.density
 						),
 					'has-bulk-actions': hasBulkActions,
-					'has-actions': !! actions?.length,
+					'has-actions': !! effectiveActions.length,
 					'has-columns-before': hasHorizontalScrollStart,
 					'has-columns-after': hasHorizontalScrollEnd,
 					'is-refreshing': ! isInfiniteScroll && isDelayedLoading,
@@ -507,6 +581,9 @@ function ViewTable< Item >( {
 				<colgroup>
 					{ /* The column of the fade cell at the start of each row. */ }
 					<col className="dataviews-view-table__col-scroll-fade" />
+					{ reordering.enabled && (
+						<col className="dataviews-view-table__col-reorder" />
+					) }
 					{ hasBulkActions && (
 						<col className="dataviews-view-table__col-checkbox" />
 					) }
@@ -526,7 +603,7 @@ function ViewTable< Item >( {
 							) }
 						/>
 					) ) }
-					{ !! actions?.length && (
+					{ !! effectiveActions.length && (
 						<col className="dataviews-view-table__col-actions" />
 					) }
 				</colgroup>
@@ -548,6 +625,16 @@ function ViewTable< Item >( {
 					onContextMenu={ handleHeaderContextMenu }
 				>
 					<tr className="dataviews-view-table__row">
+						{ reordering.enabled && (
+							<th
+								scope="col"
+								className="dataviews-view-table__reorder-column"
+							>
+								<span className="dataviews-view-table-header">
+									{ __( 'Reorder' ) }
+								</span>
+							</th>
+						) }
 						{ hasBulkActions && (
 							<th
 								className="dataviews-view-table__checkbox-column"
@@ -570,7 +657,7 @@ function ViewTable< Item >( {
 										selection={ selection }
 										onChangeSelection={ onChangeSelection }
 										data={ data }
-										actions={ actions }
+										actions={ effectiveActions }
 										getItemId={ getItemId }
 									/>
 								</div>
@@ -662,7 +749,7 @@ function ViewTable< Item >( {
 								</th>
 							);
 						} ) }
-						{ !! actions?.length && (
+						{ !! effectiveActions.length && (
 							<th className="dataviews-view-table__actions-column">
 								<span className="dataviews-view-table-header">
 									{ __( 'Actions' ) }
@@ -706,7 +793,7 @@ function ViewTable< Item >( {
 													: undefined
 											}
 											hasBulkActions={ hasBulkActions }
-											actions={ actions }
+											actions={ effectiveActions }
 											fields={ fields }
 											id={ id }
 											view={ view }
@@ -750,7 +837,7 @@ function ViewTable< Item >( {
 												: undefined
 										}
 										hasBulkActions={ hasBulkActions }
-										actions={ actions }
+										actions={ effectiveActions }
 										fields={ fields }
 										id={ id }
 										view={ view }
@@ -765,6 +852,10 @@ function ViewTable< Item >( {
 										onClickItem={ onClickItem }
 										renderItemLink={ renderItemLink }
 										isItemClickable={ isItemClickable }
+										reordering={ getTableRowReordering(
+											item,
+											index
+										) }
 										posinset={
 											isInfiniteScroll
 												? index + 1

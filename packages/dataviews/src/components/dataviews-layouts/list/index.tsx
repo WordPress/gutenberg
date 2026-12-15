@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import clsx from 'clsx';
 import { useInstanceId, usePrevious } from '@wordpress/compose';
 import { Button, Spinner as WCSpinner, Composite } from '@wordpress/components';
@@ -21,6 +22,11 @@ import {
 } from '@wordpress/ui';
 import { ActionsMenuGroup, ActionModal } from '../../dataviews-item-actions';
 import DataViewsContext from '../../dataviews-context';
+import {
+	ReorderHandle,
+	useMoveAction,
+	useReordering,
+} from '../../dataviews-reordering';
 import { useDelayedLoading } from '../../../hooks/use-delayed-loading';
 import type {
 	Action,
@@ -47,6 +53,14 @@ interface ListViewItemProps< Item > {
 	otherFields: NormalizedField< Item >[];
 	onDropdownTriggerKeyDown: React.KeyboardEventHandler< HTMLButtonElement >;
 	posinset?: number;
+	reordering?: {
+		className: string;
+		handlers: {
+			onDragOver: ( event: React.DragEvent< HTMLElement > ) => void;
+			onDrop: ( event: React.DragEvent< HTMLElement > ) => void;
+		};
+		handle: ReactElement;
+	};
 }
 
 function generateItemWrapperCompositeId( idPrefix: string ) {
@@ -60,6 +74,9 @@ function generatePrimaryActionCompositeId(
 }
 function generateDropdownTriggerCompositeId( idPrefix: string ) {
 	return `${ idPrefix }-dropdown`;
+}
+function generateReorderCompositeId( idPrefix: string ) {
+	return `${ idPrefix }-reorder`;
 }
 
 function PrimaryActionGridCell< Item >( {
@@ -139,6 +156,7 @@ function ListItem< Item >( {
 	otherFields,
 	onDropdownTriggerKeyDown,
 	posinset,
+	reordering,
 }: ListViewItemProps< Item > ) {
 	const {
 		showTitle = true,
@@ -281,13 +299,18 @@ function ListItem< Item >( {
 							? paginationInfo.totalItems
 							: undefined
 					}
+					role={ infiniteScrollEnabled ? 'article' : 'row' }
+					className={ clsx(
+						'dataviews-view-list__row',
+						reordering?.className,
+						{
+							'is-selected': isSelected,
+							'is-hovered': isHovered,
+						}
+					) }
+					{ ...reordering?.handlers }
 				/>
 			}
-			role={ infiniteScrollEnabled ? 'article' : 'row' }
-			className={ clsx( {
-				'is-selected': isSelected,
-				'is-hovered': isHovered,
-			} ) }
 			onMouseEnter={ handleHover }
 			onMouseLeave={ handleHover }
 		>
@@ -295,6 +318,17 @@ function ListItem< Item >( {
 				direction="row"
 				className="dataviews-view-list__item-wrapper"
 			>
+				{ reordering && (
+					<div
+						role="gridcell"
+						className="dataviews-view-list__reorder-cell"
+					>
+						<Composite.Item
+							id={ generateReorderCompositeId( idPrefix ) }
+							render={ reordering.handle }
+						/>
+					</div>
+				) }
 				<div role="gridcell">
 					<Composite.Item
 						id={ generateItemWrapperCompositeId( idPrefix ) }
@@ -386,6 +420,12 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 	const baseId = useInstanceId( ViewList, 'view-list' );
 	const isDelayedLoading = useDelayedLoading( !! isLoading );
 	const { paginationInfo } = useContext( DataViewsContext );
+	const reordering = useReordering( { items: data, getItemId } );
+	const moveAction = useMoveAction< Item >( reordering );
+	const effectiveActions = useMemo(
+		() => ( moveAction ? [ ...actions, moveAction ] : actions ),
+		[ actions, moveAction ]
+	);
 
 	const selectedItem = data?.findLast( ( item ) =>
 		selection.includes( getItemId( item ) )
@@ -423,14 +463,15 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 			return (
 				idToCheck === generateItemWrapperCompositeId( idPrefix ) ||
 				idToCheck === generateDropdownTriggerCompositeId( idPrefix ) ||
-				actions.some(
+				idToCheck === generateReorderCompositeId( idPrefix ) ||
+				effectiveActions.some(
 					( action ) =>
 						idToCheck ===
 						generatePrimaryActionCompositeId( idPrefix, action.id )
 				)
 			);
 		},
-		[ actions, generateCompositeItemIdPrefix ]
+		[ effectiveActions, generateCompositeItemIdPrefix ]
 	);
 
 	// Controlled state for the active composite item.
@@ -607,7 +648,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 											key={ id }
 											view={ view }
 											idPrefix={ id }
-											actions={ actions }
+											actions={ effectiveActions }
 											item={ item }
 											isSelected={ item === selectedItem }
 											selectionProps={ getSelectionProps(
@@ -643,12 +684,46 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 			>
 				{ data.map( ( item, index ) => {
 					const id = generateCompositeItemIdPrefix( item );
+					let listItemReordering;
+					if ( reordering.enabled ) {
+						const {
+							className: reorderClassName,
+							onDragOver,
+							onDrop,
+						} = reordering.rowProps( index );
+						const itemTitle = titleField
+							? titleField.getValueFormatted( {
+									item,
+									field: titleField,
+								} )
+							: undefined;
+						listItemReordering = {
+							className: reorderClassName,
+							handlers: { onDragOver, onDrop },
+							handle: (
+								<ReorderHandle
+									handleProps={ reordering.handleProps(
+										index
+									) }
+									label={
+										itemTitle
+											? sprintf(
+													// translators: %s: Item title.
+													__( 'Reorder item: %s' ),
+													itemTitle
+												)
+											: __( 'Reorder item' )
+									}
+								/>
+							),
+						};
+					}
 					return (
 						<ListItem
 							key={ id }
 							view={ view }
 							idPrefix={ id }
-							actions={ actions }
+							actions={ effectiveActions }
 							item={ item }
 							isSelected={ item === selectedItem }
 							selectionProps={ getSelectionProps(
@@ -661,6 +736,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 							onDropdownTriggerKeyDown={
 								onDropdownTriggerKeyDown
 							}
+							reordering={ listItemReordering }
 							posinset={
 								view.infiniteScrollEnabled
 									? index + 1

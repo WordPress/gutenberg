@@ -109,6 +109,7 @@ function DataViews< Item >( {
 	config = { perPageSizes: [ 10, 20, 50, 100 ] },
 	empty,
 	onReset,
+	onMoveItem,
 }: DataViewsProps< Item > ) {
 	useEnableWpCompatOverlaySlot();
 	const [ selectionState, setSelectionState ] = useState< string[] >( [] );
@@ -248,6 +249,7 @@ function DataViews< Item >( {
 				hasInitiallyLoaded,
 				onReset,
 				intersectionObserver,
+				onMoveItem,
 			} }
 		>
 			<div className="dataviews-wrapper">

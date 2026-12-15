@@ -1,0 +1,112 @@
+$reorder-indicator-size: var(--wpds-border-width-sm);
+$reorder-indicator-color: var(--wpds-color-stroke-interactive-brand);
+
+.dataviews-view__reorder-handle {
+	display: inline-flex;
+	width: var(--wpds-dimension-size-sm);
+	height: var(--wpds-dimension-size-sm);
+	padding: 0;
+	margin: 0;
+	border: none;
+	background: none;
+	border-radius: var(--wpds-border-radius-md);
+	color: var(--wpds-color-foreground-interactive-neutral-weak);
+	cursor: grab;
+
+	svg {
+		display: block;
+	}
+
+	&:focus-visible {
+		outline:
+			var(--wpds-border-width-focus) solid
+			var(--wpds-color-stroke-focus);
+		outline-offset: calc(-1 * var(--wpds-border-width-focus));
+	}
+
+	&:hover,
+	&.is-dragging,
+	&.is-grabbed {
+		color: var(--wpds-color-foreground-interactive-neutral);
+	}
+
+	&.is-dragging,
+	&.is-grabbed {
+		cursor: grabbing;
+	}
+
+	&.is-dragging {
+		opacity: 0.5;
+	}
+}
+
+// Table rows.
+.dataviews-view-table__reorder-column,
+.dataviews-view-table__col-reorder {
+	width: 1%;
+	white-space: nowrap;
+}
+
+.dataviews-view-table__reorder-column {
+	vertical-align: middle;
+
+	.dataviews-view__reorder-handle {
+		opacity: 0.6;
+
+		&:hover,
+		&:focus-visible,
+		&.is-dragging,
+		&.is-grabbed {
+			opacity: 1;
+		}
+	}
+}
+
+.dataviews-view-table__row.is-dragging,
+.dataviews-view-list__row.is-dragging {
+	opacity: 0.4;
+}
+
+// Drop indicators: a solid line at the edge of the hovered row. The table
+// indicators are drawn on every cell, as pseudo-elements on a `<tr>` are not
+// rendered.
+.dataviews-view-table__row.is-drop-target-before > td,
+.dataviews-view-table__row.is-drop-target-after > td,
+.dataviews-view-list__row.is-drop-target-before,
+.dataviews-view-list__row.is-drop-target-after {
+	position: relative;
+}
+
+.dataviews-view-table__row.is-drop-target-before > td::before,
+.dataviews-view-table__row.is-drop-target-after > td::after,
+.dataviews-view-list__row.is-drop-target-before::before,
+.dataviews-view-list__row.is-drop-target-after::after {
+	content: "";
+	position: absolute;
+	inset-inline: 0;
+	top: -1px;
+	height: $reorder-indicator-size;
+	background: $reorder-indicator-color;
+	z-index: 2;
+}
+
+.dataviews-view-table__row.is-drop-target-after > td::after,
+.dataviews-view-list__row.is-drop-target-after::after {
+	bottom: -1px;
+	top: auto;
+}
+
+// List layout: the handle sits before the item cell. The item cell overlay is
+// absolutely positioned above the wrapper, so the reorder cell needs a higher
+// stacking order to stay clickable and draggable.
+.dataviews-view-list__row {
+	position: relative;
+}
+
+.dataviews-view-list__reorder-cell {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	padding-inline-end: var(--wpds-dimension-padding-xs);
+}

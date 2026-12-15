@@ -6,6 +6,7 @@ import type {
 	NormalizedField,
 	NormalizedSupportedLayouts,
 	NormalizedFilter,
+	ItemMoveArgs,
 } from '../../types';
 import type { SetSelection } from '../../types/private';
 import { LAYOUT_TABLE } from '../../constants';
@@ -47,6 +48,7 @@ type DataViewsContextType< Item > = {
 	itemListLabel?: string;
 	onReset?: ( () => void ) | false;
 	intersectionObserver?: IntersectionObserver | null;
+	onMoveItem?: ( args: ItemMoveArgs< any > ) => void;
 };
 
 const DataViewsContext = createContext< DataViewsContextType< any > >( {
@@ -77,6 +79,7 @@ const DataViewsContext = createContext< DataViewsContextType< any > >( {
 		perPageSizes: [],
 	},
 	intersectionObserver: null,
+	onMoveItem: undefined,
 } );
 
 DataViewsContext.displayName = 'DataViewsContext';

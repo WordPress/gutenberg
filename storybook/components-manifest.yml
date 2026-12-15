@@ -528,6 +528,7 @@
       - onChangeSelection
       - onChangeView
       - onClickItem
+      - onMoveItem
       - onReset
       - paginationInfo
       - renderItemLink

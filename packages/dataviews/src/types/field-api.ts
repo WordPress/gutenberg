@@ -396,8 +396,14 @@ export type Field< Item > = {
 
 	/**
 	 * Whether the field is sortable.
+	 *
+	 * `true` (the default) enables standard (algorithmic) sorting by the
+	 * field value. `'manual'` declares the field holds a user-defined
+	 * order: when the view is sorted by such a field and the consumer
+	 * provides the `onMoveItem` callback, DataViews renders reordering
+	 * affordances and signals moves through it.
 	 */
-	enableSorting?: boolean;
+	enableSorting?: boolean | 'manual';
 
 	/**
 	 * Whether the field is searchable.
@@ -603,8 +609,11 @@ export type NormalizedField< Item > = Omit<
 	/**
 	 * Whether the field is sortable. Defaults to the field type's setting:
 	 * `true` for every type except `media` and `password`.
+	 *
+	 * `'manual'` is preserved from the input field and declares the field
+	 * holds a user-defined order (see `Field.enableSorting`).
 	 */
-	enableSorting: boolean;
+	enableSorting: boolean | 'manual';
 
 	/**
 	 * Filter config for the field, with all properties resolved.

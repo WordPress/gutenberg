@@ -17,6 +17,25 @@ import type { MEDIA_ASPECT_RATIOS } from '../constants';
  */
 export type ItemWithId = { id: string };
 
+/**
+ * Describes a user-initiated move of one item to a new position, signaled
+ * through the `onMoveItem` callback.
+ */
+export type ItemMoveArgs< Item > = {
+	/**
+	 * The item being moved.
+	 */
+	source: Item;
+	/**
+	 * The reference item marking the drop position.
+	 */
+	target: Item;
+	/**
+	 * Whether the source moves before or after the target.
+	 */
+	position: 'before' | 'after';
+};
+
 export type DataViewsProps< Item > = {
 	/**
 	 * The current view configuration: layout type, filters, sorting,
@@ -103,6 +122,17 @@ export type DataViewsProps< Item > = {
 	 * selection changes.
 	 */
 	onChangeSelection?: ( items: string[] ) => void;
+
+	/**
+	 * Callback invoked when the user reorders items with drag-and-drop or
+	 * the keyboard (see `ItemMoveArgs`). DataViews only signals the move:
+	 * the consumer is responsible for updating the data, typically by
+	 * writing a new value to the manual order field the view is sorted by.
+	 *
+	 * Reordering is only available when the view is sorted by a field with
+	 * `enableSorting: 'manual'`, and the complete dataset is visible.
+	 */
+	onMoveItem?: ( args: ItemMoveArgs< Item > ) => void;
 
 	/**
 	 * Callback invoked when the user clicks an item's title or media.

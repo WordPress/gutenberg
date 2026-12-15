@@ -13,6 +13,7 @@ import FreeCompositionComponent from './free-composition';
 import MinimalUIComponent from './minimal-ui';
 import EmptyComponent from './empty';
 import LargePageCountComponent from './large-page-count';
+import ManualOrderComponent from './manual-order';
 
 const meta = {
 	tags: [ 'manifest' ],
@@ -349,6 +350,45 @@ export const LargePageCount = {
 			control: 'number',
 			description:
 				'Number of items the dataset reports. At 20 per page, the default makes 72,652 pages',
+		},
+	},
+};
+
+/**
+ * Manual ordering. The dataset's `order` field declares
+ * `enableSorting: 'manual'`: while the view is sorted by it, the rows get a
+ * drag handle for reordering (drag, or keyboard: Enter/Space to pick up, arrow
+ * keys to move, Enter/Space to drop, Escape to cancel) and a built-in Move
+ * action in each row's actions menu opens a modal with a Position field to move
+ * the item directly. Every move is signaled through `onMoveItem` and written
+ * back to the `order` field, like a consumer saving to the server. Sorting by
+ * an algorithmic field (title) or limiting the visible items (search,
+ * pagination) removes the reordering affordances, as the dropped position
+ * would be ambiguous.
+ */
+export const ManualOrder = {
+	render: ManualOrderComponent,
+	args: {
+		layout: 'table',
+		initialSort: 'order',
+	},
+	argTypes: {
+		containerHeight: {
+			control: false,
+			table: {
+				disable: true,
+			},
+		},
+		layout: {
+			control: 'select',
+			options: [ 'table', 'list' ],
+			description: 'Layout of the arrangement list',
+		},
+		initialSort: {
+			control: 'select',
+			options: [ 'order', 'title' ],
+			description:
+				'The field the list starts sorted by: `order` (manual) or `title` (algorithmic)',
 		},
 	},
 };

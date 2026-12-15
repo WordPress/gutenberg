@@ -464,6 +464,21 @@ Note that layouts may still decide not to render clickable primary and media fie
 
 A function that is called when an item is clicked. It receives the item as a parameter.
 
+#### `onMoveItem`: `function`
+
+Callback that signals the user moved an item while the view is sorted by a field with `enableSorting: 'manual'`. It receives an object with:
+
+-   `source`: The item being moved.
+-   `target`: The reference item marking the drop position.
+-   `position`: `'before'` or `'after'`, whether the source moves before or after the target.
+
+-   Type: `function`
+-   Optional
+
+DataViews only signals the move; the consumer is responsible for updating the data, typically by writing a new value to the manual order field the view is sorted by. Identify the items by their id (the `getItemId` property): the objects DataViews passes may be enriched copies of the consumer data.
+
+Positions are relative to the rendered order, which follows the current sort direction: consumers that support both ascending and descending sorting must write the order field values accordingly.
+
 #### `renderItemLink`: `React.ComponentType`
 
 A render function used to render clickable items.
@@ -596,6 +611,30 @@ const CustomLayout = () => {
 ```
 
 > You can render only the pieces you need, rearrange them freely, or combine them with custom components.
+
+### Manual ordering
+
+Fields can declare they hold a user-defined order with `enableSorting: 'manual'`. When the view is sorted by such a field and the `onMoveItem` callback is provided, the `table` and `list` layouts render a drag handle per item that reorders them, and enable reordering for either sort direction (ascending or descending):
+
+-   Drag the handle: the whole row follows the pointer as the drag preview, the dragged row dims, and a line marks the drop position between two rows.
+-   With the keyboard: focus the handle and press Enter or Space to pick the item up, move it with the up and down arrow keys to preview its new position (announced to assistive technology), then press Enter or Space to drop it and signal the move. Press Escape to cancel without changing the order; keyboard moves are buffered until the drop, so canceling leaves the data untouched.
+-   Each row's Actions menu also includes a built-in accessible Move action whenever reordering is enabled, even if the consumer provides no actions. It opens a modal with a Position number field (from 1 to N, validated) and a Move button; submitting signals the same `onMoveItem` move.
+
+Every move is signaled to the consumer through `onMoveItem`; updating the data is the consumer's responsibility, typically by writing a new value to the manual order field the view is sorted by. DataViews only signals the operation, in the same way it does for filtering, sorting, or pagination. Identify the items in the callback by their id (the `getItemId` property): the objects DataViews passes may be enriched copies of the consumer data.
+
+```ts
+onMoveItem: ( {
+	source: Item, // The item being moved.
+	target: Item, // The reference item of the drop position.
+	position: 'before' | 'after',
+} ) => void
+```
+
+Positions are relative to the rendered order, which follows the current sort direction. Reordering is available for both ascending and descending sorting, but consumers that support both directions must write the order field values accordingly: for example, when sorted descending, the order values should be assigned in reverse of the rendered sequence.
+
+Reordering is enabled only when the `onMoveItem` callback is provided, the view is sorted by a field with `enableSorting: 'manual'`, there is no active search, no filters, no grouping, the complete dataset is visible (it fits in a single page, with no partial infinite-scroll window), and there are at least two items. When the list is limited by pagination, search, or filters, the position a dropped item would take is ambiguous (hidden items may sit between the visible rows), so the reordering affordances hide. Reordering is also not available while the view is grouped, or in the `grid` layout, which cannot represent an ordered sequence.
+
+At [WordPress Gutenberg's Storybook](https://wordpress.github.io/gutenberg/?path=/docs/dataviews-dataviews--docs) there's a [Manual order example](https://wordpress.github.io/gutenberg/?path=/story/dataviews-dataviews--manual-order) implementing the complete pattern.
 
 ### Accessibility considerations
 
@@ -1848,9 +1887,9 @@ This can be useful to hide fields based on the state of other fields. For exampl
 
 ### `enableSorting`
 
-Boolean indicating if the field is sortable.
+Indicates if the field is sortable. `true` sorts by the field value; `'manual'` declares the field holds a user-defined order, enabling reordering while the view is sorted by it (see [Manual ordering](#manual-ordering)).
 
--   Type: `boolean`.
+-   Type: `boolean | 'manual'`.
 -   Optional.
 -   Defaults to `true`.
 
@@ -1862,6 +1901,17 @@ Example to disable sorting by a field:
 	type: 'text',
 	label: 'Title',
 	enableSorting: false,
+}
+```
+
+Example declaring a field holds a user-defined order (see [Manual ordering](#manual-ordering)):
+
+```js
+{
+	id: 'order',
+	type: 'integer',
+	label: 'Order',
+	enableSorting: 'manual',
 }
 ```
 
