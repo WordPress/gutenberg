@@ -58,6 +58,21 @@ function prefersReducedMotion() {
 }
 
 /**
+ * Whether a keydown event is an Escape press, ignoring an Escape during IME
+ * composition, meant to cancel unconfirmed CJK text. On Safari, the final key
+ * of a composition can have `isComposing: false`, so also check
+ * `keyCode === 229`.
+ *
+ * @param event The keydown event.
+ * @return Whether the event should close a menu.
+ */
+function isEscapeKey( event: KeyboardEvent ): boolean {
+	return (
+		event.key === 'Escape' && ! event.isComposing && event.keyCode !== 229
+	);
+}
+
+/**
  * Returns the length of the overlay's animation in milliseconds, or 0 when the
  * overlay has no animation, e.g. when a theme sets `animation: none`. The
  * fade-out uses the same duration as the fade-in.
@@ -166,9 +181,27 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				if ( event?.pointerType === 'touch' ) {
 					return;
 				}
-				const { type } = getContext< NavigationViewContext >();
-				if ( type === 'submenu' ) {
+				const ctx = getContext< NavigationViewContext >();
+				if ( ctx.type === 'submenu' ) {
+					// Moving the pointer away ends a dismissal by Escape.
+					ctx.isDismissed = false;
 					actions.closeMenu( 'hover' );
+				}
+			},
+			dismissHoverMenu() {
+				const ctx = getContext< NavigationViewContext >();
+				if ( ctx.type === 'submenu' && state.menuOpenedBy.hover ) {
+					// The pointer still rests on the submenu, so hide it from the
+					// `:hover` styles until the pointer leaves.
+					ctx.isDismissed = true;
+					actions.closeMenu( 'hover' );
+				}
+			},
+			closeHoverMenuOnEscape( event: KeyboardEvent ) {
+				// Hovering doesn't move focus into the submenu, so Escape is
+				// listened for on the document.
+				if ( isEscapeKey( event ) ) {
+					actions.dismissHoverMenu();
 				}
 			},
 			openMenuOnClick() {
@@ -210,14 +243,13 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				if ( state.menuOpenedBy.click ) {
 					// If Escape close the menu.
 					if ( event.key === 'Escape' ) {
-						// Ignore an Escape during IME composition, meant to cancel
-						// unconfirmed CJK text. On Safari, the final key of a
-						// composition can have `isComposing: false`, so also check
-						// `keyCode === 229`.
-						if ( event.isComposing || event.keyCode === 229 ) {
+						if ( ! isEscapeKey( event ) ) {
 							return;
 						}
 						event.stopPropagation(); // Keeps ancestor menus open.
+						// Close for `hover` first, so that the last close moves
+						// focus back.
+						actions.dismissHoverMenu();
 						actions.closeMenu( 'click' );
 						actions.closeMenu( 'focus' );
 						return;
@@ -242,6 +274,27 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 							firstFocusableElement!.focus();
 						}
 					}
+				} else if (
+					type === 'submenu' &&
+					state.menuOpenedBy.hover &&
+					isEscapeKey( event )
+				) {
+					event.stopPropagation(); // Keeps ancestor menus open.
+					const { ref } = getElement();
+					// Don't leave focus in the submenu that is about to be hidden.
+					const submenu = ref?.querySelector(
+						'.wp-block-navigation__submenu-container'
+					);
+					if ( submenu?.contains( window.document.activeElement ) ) {
+						const toggle = ref!.querySelector< HTMLElement >(
+							':scope > .wp-block-navigation-submenu__toggle'
+						);
+						const link = ref!.querySelector< HTMLElement >(
+							':scope > .wp-block-navigation-item__content'
+						);
+						( toggle ?? link )?.focus();
+					}
+					actions.dismissHoverMenu();
 				}
 			} ),
 			handleMenuFocusout: withSyncEvent( ( event: FocusEvent ) => {
@@ -268,6 +321,9 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				const ctx = getContext< NavigationViewContext >();
 				const { type } = ctx;
 				state.menuOpenedBy[ menuOpenedOn ] = true;
+				if ( type === 'submenu' ) {
+					ctx.isDismissed = false;
+				}
 				// Reopening while the overlay is still fading out cancels the fade.
 				if ( ctx.isClosing ) {
 					finishClosingOverlay( ctx );
