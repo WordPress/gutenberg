@@ -9,11 +9,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { decodeEntities } from '@wordpress/html-entities';
 import { useMemo, useState } from '@wordpress/element';
 import type { ComponentProps } from 'react';
-import {
-	store as coreStore,
-	useEntityRecords,
-	useEntityProp,
-} from '@wordpress/core-data';
+import { store as coreStore, useEntityRecords } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import useNavigationMenu from '../use-navigation-menu';
 import type { ClassicMenuRecord, NavigationMenuSelectorProps } from '../types';
@@ -78,11 +74,19 @@ function NavigationMenuSelector( {
 		[]
 	);
 
-	const [ currentTitle ] = useEntityProp(
-		'postType',
-		'wp_navigation',
-		'title',
-		currentMenuId!
+	const currentTitle = useSelect(
+		( select ) => {
+			if ( ! currentMenuId ) {
+				return undefined;
+			}
+			const menu = select( coreStore ).getEditedEntityRecord(
+				'postType',
+				'wp_navigation',
+				currentMenuId
+			) as { title?: string } | undefined;
+			return menu?.title;
+		},
+		[ currentMenuId ]
 	);
 
 	const menuChoices = useMemo( () => {
