@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `ColorVariations`: Add an `onSelect` prop that reports the variation the person picked, as `onChange` only passes the resulting styles ([#88648](https://github.com/WordPress/gutenberg/issues/88648)).
+-   `ColorVariations`: Add an `onSelect` prop that reports the variation the person picked, as `onChange` only passes the resulting styles ([#88657](https://github.com/WordPress/gutenberg/pull/88657)).
 
 ### Bug Fixes
 
