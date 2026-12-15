@@ -1,6 +1,7 @@
 /**
  * Shows the color variation picker with a theme's color variations, as the
- * Site Editor's Styles → Colors → Palette screen offers them.
+ * Site Editor's Styles → Colors → Palette screen offers them, and with
+ * variations given through the `variations` prop.
  */
 import { useMemo, useState } from '@wordpress/element';
 import {

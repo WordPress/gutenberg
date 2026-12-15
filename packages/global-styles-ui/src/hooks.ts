@@ -181,8 +181,10 @@ function hasThemeVariation( {
 
 /**
  * Merges each variation with the user config, after removing the specified
- * properties from the user config. Choosing one of the results replaces those
- * properties and keeps the rest of the user's styles.
+ * properties from the user config. When a variation holds only those
+ * properties, choosing its result replaces them and keeps the rest of the
+ * user's styles. A variation without its own title or description takes the
+ * user config's, so set both to clear them (see `filterVariationByProperties`).
  *
  * @param variations The variations to merge.
  * @param properties The properties the variations replace.

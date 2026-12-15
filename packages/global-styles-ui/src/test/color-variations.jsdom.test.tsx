@@ -215,13 +215,37 @@ describe( 'ColorVariations variations', () => {
 		expect( cardLabels() ).toEqual( [ 'Warm (Soft and light)', 'Night' ] );
 	} );
 
-	it( 'leaves the value and variations it is given unchanged', () => {
+	it( 'leaves the values and variations it is given unchanged', () => {
 		const siteWithColors = {
 			settings: { color: night.settings?.color },
 			styles: { ...value.styles, color: { background: '#141414' } },
 		};
-		const variations = [ warm, bold ];
-		const before = structuredClone( { siteWithColors, variations } );
+		// New objects, which no other test can have changed.
+		const variations: StyleVariation[] = [
+			{
+				title: 'Ocean',
+				settings: {
+					color: {
+						palette: { theme: palette( '#003366', '#ffffff' ) },
+					},
+				},
+			},
+			{
+				title: 'Serif',
+				description: 'Dark, with a serif font',
+				settings: {
+					color: {
+						palette: { theme: palette( '#000000', '#ffffff' ) },
+					},
+				},
+				styles: { typography: { fontSize: '20px' } },
+			},
+		];
+		const before = structuredClone( {
+			siteWithColors,
+			baseValue,
+			variations,
+		} );
 
 		renderInRegistry(
 			<ColorVariations
@@ -232,9 +256,11 @@ describe( 'ColorVariations variations', () => {
 			/>
 		);
 
-		fireEvent.click( screen.getByRole( 'button', { name: 'Warm' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Ocean' } ) );
 
-		expect( { siteWithColors, variations } ).toEqual( before );
+		expect( { siteWithColors, baseValue, variations } ).toStrictEqual(
+			before
+		);
 	} );
 
 	it( 'marks the given variation whose colors the site already has', () => {

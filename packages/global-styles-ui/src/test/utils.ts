@@ -147,10 +147,15 @@ describe( 'filterVariationByProperties', () => {
 	} );
 
 	it( 'leaves the given variation unchanged', () => {
-		const before = structuredClone( bold );
+		const { description, ...noDescription } = bold;
+		// Copies, so no other test's use of the fixture can affect this one.
+		const variations = structuredClone( [ bold, noDescription ] );
+		const before = structuredClone( variations );
 
-		filterVariationByProperties( bold, [ 'color' ] );
+		variations.forEach( ( variation ) =>
+			filterVariationByProperties( variation, [ 'color' ] )
+		);
 
-		expect( bold ).toEqual( before );
+		expect( variations ).toStrictEqual( before );
 	} );
 } );

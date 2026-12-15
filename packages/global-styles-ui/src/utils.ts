@@ -202,9 +202,10 @@ export function isVariationWithProperties(
 }
 
 /**
- * Returns a copy of the variation with only the specified properties, plus its
- * title and description. Both are always set, even when undefined, so merging
- * the result into other styles never keeps their title or description.
+ * Returns a new variation with only the specified properties, plus the title
+ * and description. Both are always set, even when undefined, so merging the
+ * result into other styles never keeps their title or description. The kept
+ * properties are not cloned, so the result shares them with the variation.
  *
  * @param variation  The variation to filter.
  * @param properties The properties to keep.
