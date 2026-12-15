@@ -111,7 +111,8 @@ function manifestDifferences( left, right, path = [] ) {
 		left &&
 		right &&
 		typeof left === 'object' &&
-		typeof right === 'object'
+		typeof right === 'object' &&
+		Array.isArray( left ) === Array.isArray( right )
 	) {
 		return Array.from(
 			new Set( [ ...Object.keys( left ), ...Object.keys( right ) ] )
