@@ -1,6 +1,18 @@
 @use "@wordpress/base-styles/variables" as *;
 @use "@wordpress/base-styles/colors" as *;
 
+// A container that places sticky elements over the top or bottom of the scroll
+// area sets these properties to the height they cover.
+$obscured-top: var(--wp-block-editor-block-manager-obscured-top, 0px);
+$obscured-bottom: var(--wp-block-editor-block-manager-obscured-bottom, 0px);
+// The sizes below assume titles and labels that fit on one line. A title that
+// wraps covers the top of the item below it, and an item that wraps can extend
+// under a sticky element at the bottom.
+// Vertical padding, one line of checkbox and label, and the bottom border.
+$category-title-height: 2 * $grid-unit-20 + 16px + $border-width;
+// Space between the edge of a block item and its checkbox.
+$checklist-item-checkbox-inset: $grid-unit-15;
+
 .block-editor-block-manager__no-results {
 	font-style: italic;
 	padding: $grid-unit-30 0;
@@ -19,10 +31,10 @@
 	background-color: $white;
 	// Make sure sticky category titles appear above the options.
 	z-index: 1;
+}
 
-	.components-checkbox-control__label {
-		font-weight: var(--wpds-typography-font-weight-emphasis);
-	}
+.block-editor-block-manager__category-title-label {
+	font-weight: var(--wpds-typography-font-weight-emphasis);
 }
 
 .block-editor-block-manager__checklist {
@@ -41,10 +53,6 @@
 	margin-bottom: 0;
 	padding: $grid-unit-10 0 $grid-unit-10 $grid-unit-20;
 
-	.components-modal__content &.components-checkbox-control__input-container {
-		margin: 0 $grid-unit-10;
-	}
-
 	.block-editor-block-icon {
 		margin-right: 10px;
 		// Keep `fill` as a fallback for custom block icons that do not use `currentColor`.
@@ -60,4 +68,22 @@
 // Remove the top border from results when adjacent to the disabled block count
 .block-editor-block-manager__disabled-blocks-count + .block-editor-block-manager__results {
 	border-top-width: 0;
+}
+
+// When an element in the list gets focus, scroll it into view clear of the
+// sticky elements around it, instead of under them.
+.block-editor-block-manager__content :focus {
+	scroll-margin-top: $obscured-top;
+	scroll-margin-bottom: $obscured-bottom;
+}
+
+// Show the whole title.
+.block-editor-block-manager__category-title :focus {
+	scroll-margin-bottom: calc(#{$obscured-bottom} + #{$grid-unit-20 + $border-width});
+}
+
+// Show the whole item, below the sticky category title.
+.block-editor-block-manager__checklist-item :focus {
+	scroll-margin-top: calc(#{$obscured-top} + #{$category-title-height + $checklist-item-checkbox-inset});
+	scroll-margin-bottom: calc(#{$obscured-bottom} + #{$checklist-item-checkbox-inset + $border-width});
 }

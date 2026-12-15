@@ -9,7 +9,7 @@ import { focus } from '@wordpress/dom';
 import {
 	ToolbarButton,
 	NavigableMenu,
-	Button,
+	Button as WCButton,
 	MenuItem,
 	ToggleControl,
 	TextControl,
@@ -273,7 +273,7 @@ const ImageURLInputUI = ( {
 							{ __( 'Scales the image with a lightbox effect' ) }
 						</p>
 					</div>
-					<Button
+					<WCButton
 						icon={ linkOff }
 						label={ __( 'Disable enlarge on click' ) }
 						onClick={ () => {
@@ -302,7 +302,7 @@ const ImageURLInputUI = ( {
 						onEditLinkClick={ startEditLink }
 						urlLabel={ urlLabel }
 					/>
-					<Button
+					<WCButton
 						icon={ linkOff }
 						label={ __( 'Remove link' ) }
 						onClick={ () => {
