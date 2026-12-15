@@ -19,7 +19,7 @@ const semver: {
 } = require( 'semver' );
 const runNpm: (
 	args: string[],
-	options: { cwd: string }
+	options: { cwd: string; env: NodeJS.ProcessEnv }
 ) => Promise< unknown > = require( './lib/run-npm.cts' );
 
 const bumps = [
@@ -66,12 +66,36 @@ type VersionPlan = {
 	}[];
 };
 
+/**
+ * Create the environment for local release preparation commands.
+ *
+ * @return Environment that uses the checkout selected by the caller.
+ */
+export function releaseGitEnvironment(): NodeJS.ProcessEnv {
+	return {
+		...Object.fromEntries(
+			Object.entries( process.env ).filter(
+				( [ key ] ) =>
+					! key.toUpperCase().startsWith( 'GIT_' ) ||
+					/^GIT_(?:AUTHOR|COMMITTER)_(?:NAME|EMAIL)$/.test( key )
+			)
+		),
+		GIT_NO_LAZY_FETCH: '1',
+		GIT_ALLOW_PROTOCOL: 'file',
+		GIT_CONFIG_COUNT: '2',
+		GIT_CONFIG_KEY_0: 'core.hooksPath',
+		GIT_CONFIG_VALUE_0: process.platform === 'win32' ? 'NUL' : '/dev/null',
+		GIT_CONFIG_KEY_1: 'core.fsmonitor',
+		GIT_CONFIG_VALUE_1: 'false',
+	};
+}
+
 function repositoryGit( repository: string ): Git {
 	return ( ...args ) =>
 		execFileSync( 'git', [ '--no-optional-locks', ...args ], {
 			cwd: repository,
 			encoding: 'utf8',
-			env: { ...process.env, GIT_NO_LAZY_FETCH: '1' },
+			env: releaseGitEnvironment(),
 			maxBuffer: 16 * 1024 * 1024,
 		} );
 }
@@ -243,15 +267,18 @@ function dependencySpecs( manifest: Manifest ) {
 /**
  * Predict the independent package versions for a prepared publishing checkout.
  *
- * @param repository Path to the publishing checkout.
- * @param increment  The SemVer increment supplied to versioning.
- * @param preid      The prerelease identifier supplied to versioning.
+ * @param repository               Path to the publishing checkout.
+ * @param increment                The SemVer increment supplied to versioning.
+ * @param preid                    The prerelease identifier supplied to versioning.
+ * @param options                  Package ordering for the release.
+ * @param options.orderByDirectory Use Lerna's version commit order.
  * @return The input commit, baseline tag and proposed package versions.
  */
 export function planPackageVersions(
 	repository: string,
 	increment: string,
-	preid?: string
+	preid?: string,
+	{ orderByDirectory = false }: { orderByDirectory?: boolean } = {}
 ): VersionPlan {
 	const bump = bumps.find( ( candidate ) => candidate === increment );
 	if ( ! bump ) {
@@ -336,7 +363,17 @@ export function planPackageVersions(
 		}
 	}
 
-	for ( const name of [ ...selected ].sort() ) {
+	const names = [ ...selected ];
+	if ( orderByDirectory ) {
+		names.sort( ( a, b ) =>
+			packages
+				.get( a )!
+				.directory.localeCompare( packages.get( b )!.directory )
+		);
+	} else {
+		names.sort();
+	}
+	for ( const name of names ) {
 		const pkg = packages.get( name )!;
 		if ( pkg.manifest.private ) {
 			continue;
@@ -551,9 +588,10 @@ export async function applyVersionPlan(
 						'install',
 						'--package-lock-only',
 						'--ignore-scripts',
+						'--no-audit',
 						...( legacyPeerDeps ? [ '--legacy-peer-deps' ] : [] ),
 					],
-					{ cwd: root }
+					{ cwd: root, env: releaseGitEnvironment() }
 				);
 			}
 		} catch ( error ) {

@@ -52,7 +52,7 @@ class NpmReleaseVerificationPendingError extends Error {}
 /**
  * Release type names.
  *
- * @typedef {('latest'|'bugfix'|'patch'|'next')} ReleaseType
+ * @typedef {('latest'|'bugfix'|'wp'|'next')} ReleaseType
  */
 
 /**
@@ -171,27 +171,23 @@ async function runNpmReleaseBranchSyncStep( pluginReleaseBranch, config ) {
 }
 
 /**
- * Update CHANGELOG files with the new version number for those packages that
- * contain new entries.
+ * Apply the changelog and prerelease manifest edits for this release.
  *
- * @param {WPPackagesConfig} config Command config.
- *
- * @return {?string}   The optional commit's hash when changelog files updated.
+ * @param {Pick<WPPackagesConfig, 'gitWorkingDirectoryPath'|'minimumVersionBump'|'releaseType'>} config   Release config.
+ * @param {Date}                                                                                 [time]   Release date.
+ * @param {(message: string) => void}                                                            [report] Progress logger.
+ * @return {Promise<boolean>} Whether files were updated.
  */
-async function updatePackages( config ) {
-	const {
-		abortMessage,
-		gitWorkingDirectoryPath,
-		interactive,
-		minimumVersionBump,
-		releaseType,
-	} = config;
-
+async function updatePackageChangelogs(
+	{ gitWorkingDirectoryPath, minimumVersionBump, releaseType },
+	time,
+	report = log
+) {
 	if ( releaseType === 'wp' ) {
-		log(
+		report(
 			'>> Skipping CHANGELOG files processing when targeting WordPress core.'
 		);
-		return;
+		return false;
 	}
 
 	const changelogFiles = await glob(
@@ -199,7 +195,7 @@ async function updatePackages( config ) {
 	);
 	const changelogFilesPublicPackages = changelogFiles.filter(
 		( changelogPath ) => {
-			const pkg = require(
+			const pkg = readJSONFile(
 				path.join( path.dirname( changelogPath ), 'package.json' )
 			);
 			return pkg.private !== true;
@@ -258,16 +254,16 @@ async function updatePackages( config ) {
 	);
 
 	if ( packagesToUpdate.length === 0 ) {
-		log( '>> No changes in CHANGELOG files detected.' );
-		return;
+		report( '>> No changes in CHANGELOG files detected.' );
+		return false;
 	}
 
-	log(
+	report(
 		'>> Recommended version bumps based on the changes detected in CHANGELOG files:'
 	);
 
 	// e.g. "2022-11-01T00:13:26.102Z" -> "2022-11-01"
-	const publishDate = new Date().toISOString().split( 'T' )[ 0 ];
+	const publishDate = ( time ?? new Date() ).toISOString().split( 'T' )[ 0 ];
 	await Promise.all(
 		packagesToUpdate.map(
 			async ( {
@@ -302,7 +298,7 @@ async function updatePackages( config ) {
 					JSON.stringify( newPackageJson, null, '\t' ) + '\n'
 				);
 
-				log(
+				report(
 					`   - ${ packageName }: ${ version } -> ${
 						releaseType === 'next'
 							? nextVersion + '-next.0'
@@ -312,6 +308,21 @@ async function updatePackages( config ) {
 			}
 		)
 	);
+
+	return true;
+}
+
+/**
+ * Commit and push the package changelog updates.
+ *
+ * @param {WPPackagesConfig} config Command config.
+ * @return {?string} The optional changelog commit hash.
+ */
+async function updatePackages( config ) {
+	const { abortMessage, gitWorkingDirectoryPath, interactive } = config;
+	if ( ! ( await updatePackageChangelogs( config ) ) ) {
+		return;
+	}
 
 	if ( interactive ) {
 		await askForConfirmation(
@@ -2198,6 +2209,8 @@ async function publishNpmNext( options ) {
 }
 
 module.exports = {
+	getConfig,
+	updatePackageChangelogs,
 	backportCommitsToBranch,
 	deleteNpmReleasePreparedCommit,
 	finalizePreparedNpmRelease,
