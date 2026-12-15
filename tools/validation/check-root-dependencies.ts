@@ -9,7 +9,7 @@
  * See docs/contributors/code/workspace-development.md.
  *
  * Usage:
- *   node tools/validation/check-root-dependencies.mjs --base <ref>
+ *   node tools/validation/check-root-dependencies.ts --base <ref>
  *
  * The base ref defaults to `origin/trunk`. The diff is computed against the
  * merge-base of HEAD and the base ref (matching how PR diffs work), so changes
@@ -24,9 +24,16 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { simpleGit } from 'simple-git';
 
+type Dependencies = Record< string, string >;
+
+type PackageJson = {
+	dependencies?: Dependencies;
+	devDependencies?: Dependencies;
+};
+
 const ROOT = path.resolve( import.meta.dirname, '../..' );
 const ROOT_PACKAGE_JSON = path.join( ROOT, 'package.json' );
-const FIELDS = [ 'dependencies', 'devDependencies' ];
+const FIELDS = [ 'dependencies', 'devDependencies' ] as const;
 const GUIDE_URL =
 	'https://github.com/WordPress/gutenberg/blob/HEAD/docs/contributors/code/workspace-development.md';
 
@@ -38,17 +45,17 @@ try {
 		},
 	} ).values.base;
 } catch ( error ) {
-	console.error( `error: ${ error.message }` );
+	console.error( `error: ${ ( error as Error ).message }` );
 	process.exit( 2 );
 }
 
 const git = simpleGit( ROOT );
 
-async function tryGit( fn, errorContext ) {
+async function tryGit( fn: () => Promise< string >, errorContext: string ) {
 	try {
 		return await fn();
 	} catch ( error ) {
-		const message = String( error?.message ?? error ).trim();
+		const message = String( ( error as Error )?.message ?? error ).trim();
 		console.error( `error: ${ errorContext }: ${ message }` );
 		process.exit( 2 );
 	}
@@ -56,8 +63,8 @@ async function tryGit( fn, errorContext ) {
 
 // Build a map of dependency name → first field it appears in. Membership is
 // what matters, so a name listed in multiple fields collapses to one entry.
-function depNames( pkg ) {
-	const result = new Map();
+function depNames( pkg: PackageJson ) {
+	const result = new Map< string, ( typeof FIELDS )[ number ] >();
 	for ( const field of FIELDS ) {
 		for ( const name of Object.keys( pkg[ field ] || {} ) ) {
 			if ( ! result.has( name ) ) {
