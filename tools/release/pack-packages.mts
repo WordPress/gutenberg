@@ -14,7 +14,6 @@ import { createRequire } from 'node:module';
 import { basename, dirname, resolve, posix } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { releaseGitEnvironment } from './version-plan.mts';
-
 const require = createRequire( import.meta.url );
 const semver: {
 	valid: ( version: string ) => string | null;
