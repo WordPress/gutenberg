@@ -15,7 +15,7 @@
 
 ### Bug Fixes
 
--   `editableRoot`: Use the editor canvas as the shared editing host only when the primary input is touch. With a mouse or a trackpad, each block is its own editing host again, so Ctrl+Home, Ctrl+End, the arrow keys with "Contain text cursor inside block" on, and screen reader navigation stay in the block.
+-   `editableRoot`: Use the editor canvas as the shared editing host only when the primary input is touch. With a mouse or a trackpad, each block is its own editing host again, so Ctrl+Home, Ctrl+End, the arrow keys with "Contain text cursor inside block" on, and screen reader navigation stay in the block ([#88653](https://github.com/WordPress/gutenberg/pull/88653)).
 -   `mergeBlocks`: Pressing Delete at the end of the text inside a Group, Cover or Media & Text block no longer deletes the following List, Table, Quote, Columns, Buttons, Cover or Custom HTML block. Only an empty text block is removed when the previous block can't be merged into ([#88515](https://github.com/WordPress/gutenberg/pull/88515)).
 -   Distraction free: Hide the inserter beside a selected empty paragraph when `isDistractionFree` is on ([#86473](https://github.com/WordPress/gutenberg/pull/86473)).
 -   Block List: Clear the queue of block visibility reports after each update, so it no longer grows and slows each update down for the whole editing session, or replays old reports over a value set directly with `setBlockVisibility` ([#88355](https://github.com/WordPress/gutenberg/pull/88355)).
