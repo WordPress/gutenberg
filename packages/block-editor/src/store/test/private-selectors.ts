@@ -45,6 +45,13 @@ import reducer from '../reducer';
 import { unlock } from '../../lock-unlock';
 import type { BlockVisibility } from '../../components/block-visibility/use-block-visibility';
 import type { BlockAttributes, BlockWithoutAttributes, State } from '../types';
+import { isTouchPrimaryInput } from '../../utils/is-touch-primary-input';
+
+// The canvas hosts editing only when the primary input is touch. These tests
+// run without a window, so they report touch unless a test says otherwise.
+vi.mock( '../../utils/is-touch-primary-input', () => ( {
+	isTouchPrimaryInput: vi.fn( () => true ),
+} ) );
 
 const { editableRootKey } = unlock( blocksPrivateApis );
 
@@ -2767,6 +2774,12 @@ describe( 'private selectors', () => {
 			state.settings = { isPreviewMode: true };
 
 			expect( canHostEditableRoot( state, 'a' ) ).toBe( false );
+		} );
+
+		it( 'should return false when the primary input is not touch', () => {
+			vi.mocked( isTouchPrimaryInput ).mockReturnValueOnce( false );
+
+			expect( canHostEditableRoot( createState(), 'a' ) ).toBe( false );
 		} );
 
 		it( 'should return false for a lone block', () => {
