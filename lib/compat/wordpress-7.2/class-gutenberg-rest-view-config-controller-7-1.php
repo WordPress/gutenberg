@@ -3,8 +3,10 @@
  * REST API: Gutenberg_REST_View_Config_Controller_7_1 class
  *
  * Moved from `lib/compat/wordpress-7.1/` instead of being removed, because
- * `Gutenberg_REST_View_Config_Controller_7_2` extends it. It was not merged
- * into that class to keep the diff small. Remove it together with the 7.2
+ * `Gutenberg_REST_View_Config_Controller_7_2` extends it. Its code already
+ * matches the 7.2 implementation, so replacing it with core 7.1's
+ * `WP_REST_View_Config_Controller` would change behavior. It was not merged
+ * into the 7.2 class to keep the diff small. Remove it together with the 7.2
  * controller.
  *
  * @package gutenberg
