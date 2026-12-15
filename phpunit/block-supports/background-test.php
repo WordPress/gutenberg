@@ -65,9 +65,7 @@ class WP_Block_Supports_Background_Test extends WP_UnitTestCase {
 	}
 
 	private function get_apostrophe_entity() {
-		// WP 6.9+ has get_block_bindings_supported_attributes() and uses &apos;
-		// WP 6.8 and earlier use &#039;
-		return function_exists( 'get_block_bindings_supported_attributes' ) ? '&apos;' : '&#039;';
+		return '&apos;';
 	}
 
 	/**

@@ -83,9 +83,6 @@ class Tests_Blocks_RenderLatestPosts extends WP_UnitTestCase {
 	 * @covers ::_wp_apply_block_content_filters
 	 */
 	public function test_wp_apply_block_content_filters_works() {
-		// Check if the function exists.
-		$this->assertTrue( function_exists( '_wp_apply_block_content_filters' ), '_wp_apply_block_content_filters function should exist' );
-
 		// Test with paragraph block.
 		$content = '<!-- wp:paragraph --><p>Test paragraph</p><!-- /wp:paragraph -->';
 		$output  = _wp_apply_block_content_filters( $content, 'test-context' );
