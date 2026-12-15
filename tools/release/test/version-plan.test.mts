@@ -126,6 +126,32 @@ describe( 'version planner', () => {
 		} );
 	} );
 
+	it( 'selects dependents with relative directory links and preserves their paths', async () => {
+		pkg( 'primitives' );
+		pkg( 'icons', {
+			dependencies: { '@fixture/primitives': '../primitives' },
+		} );
+		pkg( 'wrong-path', {
+			dependencies: { '@fixture/primitives': '../icons' },
+		} );
+		commit();
+		git( 'tag', '-am', 'Release', 'previous-release' );
+		write( 'packages/primitives/index.js' );
+		commit();
+
+		const plan = planPackageVersions( repository, 'patch' );
+		expect( plan.packages.map( ( { name } ) => name ) ).toEqual( [
+			'@fixture/icons',
+			'@fixture/primitives',
+		] );
+
+		await applyVersionPlan( repository, plan );
+		expect( readJson( 'packages/icons/package.json' ) ).toMatchObject( {
+			version: '1.0.1',
+			dependencies: { '@fixture/primitives': '../primitives' },
+		} );
+	} );
+
 	it( 'applies branch ignore patterns to dotfiles and deleted paths', () => {
 		pkg( 'ignored' );
 		pkg( 'changed' );
