@@ -333,6 +333,7 @@ const transforms = {
 					mediaUrl: url,
 					mediaWidth,
 					verticalAlignment,
+					isStackedOnMobile,
 				} = attributes;
 				let media;
 				if ( mediaType === 'image' || ! mediaType ) {
@@ -367,6 +368,7 @@ const transforms = {
 						textColor,
 						style,
 						verticalAlignment,
+						isStackedOnMobile,
 					},
 					createBlocksFromInnerBlocksTemplate(
 						innerBlocksTemplate as Parameters<

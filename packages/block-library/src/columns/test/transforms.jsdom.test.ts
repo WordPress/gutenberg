@@ -50,6 +50,16 @@ describe( 'transforms', () => {
 			category: 'text',
 			title: 'Paragraph',
 		} );
+		registerBlockType( 'core/image', {
+			apiVersion: 3,
+			attributes: {
+				id: { type: 'number' },
+				url: { type: 'string' },
+			},
+			save: () => {},
+			category: 'media',
+			title: 'Image',
+		} );
 	} );
 
 	afterAll( () => {
@@ -699,5 +709,53 @@ describe( 'transforms', () => {
 				innerBlocks: [],
 			} ),
 		] );
+	} );
+
+	describe( 'from Media & Text', () => {
+		const transformFromMediaText = (
+			attributes: Record< string, unknown >
+		) => {
+			const transform = (
+				columnsSettings?.transforms?.from as Array< {
+					type: string;
+					blocks?: string[];
+					transform: (
+						attrs: Record< string, unknown >,
+						innerBlocks: unknown[]
+					) => ReturnType< typeof createBlock >;
+				} >
+			 ).find(
+				( { type, blocks } ) =>
+					type === 'block' && blocks?.includes( 'core/media-text' )
+			);
+			return transform!.transform(
+				{
+					mediaId: 1,
+					mediaUrl: 'https://example.com/image.jpg',
+					mediaType: 'image',
+					mediaPosition: 'left',
+					mediaWidth: 50,
+					...attributes,
+				},
+				[ createBlock( 'core/paragraph', { content: 'Text' } ) ]
+			);
+		};
+
+		it( 'keeps Stack on mobile turned off', () => {
+			const block = transformFromMediaText( {
+				isStackedOnMobile: false,
+			} );
+
+			expect( block.name ).toBe( 'core/columns' );
+			expect( block.attributes.isStackedOnMobile ).toBe( false );
+		} );
+
+		it( 'keeps Stack on mobile turned on', () => {
+			const block = transformFromMediaText( {
+				isStackedOnMobile: true,
+			} );
+
+			expect( block.attributes.isStackedOnMobile ).toBe( true );
+		} );
 	} );
 } );
