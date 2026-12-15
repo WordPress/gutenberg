@@ -1291,6 +1291,14 @@ export interface TypographyProps {
 	 * feature, or a list of features.
 	 */
 	__experimentalSkipSerialization?: SupportSkipSerialization;
+
+	/**
+	 * This value signals that a block supports setting its text direction
+	 * through the `dir` HTML attribute.
+	 *
+	 * (default) false
+	 */
+	direction?: boolean;
 }
 
 /**

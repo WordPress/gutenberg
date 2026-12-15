@@ -4,6 +4,7 @@
 
 ### New Features
 
+-   Add the `typography.direction` block support, which lets users set a block's text direction (`ltr`, `rtl`, or `auto`) from the Typography panel ([#86510](https://github.com/WordPress/gutenberg/pull/86510)).
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 -   `JustifyContentControl`: Support `space-around` and `space-evenly` through `allowedControls` ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 
