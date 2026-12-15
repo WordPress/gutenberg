@@ -2,24 +2,10 @@
 /**
  * REST API: Gutenberg_REST_View_Config_Controller_7_1 class
  *
- * This file was moved from `lib/compat/wordpress-7.1/` when the minimum
- * required WordPress version was bumped to 7.1. It cannot be removed with the
- * rest of that directory because `Gutenberg_REST_View_Config_Controller_7_2`
- * (in this directory) extends it, and the class cannot be swapped for core's
- * `WP_REST_View_Config_Controller` from WordPress 7.1: the plugin's version
- * already matches the 7.2 implementation and overrides the route registered
- * by core.
- *
- * Merging this class into `Gutenberg_REST_View_Config_Controller_7_2` was
- * avoided because it would turn this move into a change of several hundred
- * lines, which makes the original 7.1 code hard to review.
- *
- * It lives in `lib/compat/wordpress-7.2/` because its only consumer is the
- * WordPress 7.2 compat code. Handle it together with
- * `class-gutenberg-rest-view-config-controller-7-2.php` once the minimum
- * required WordPress version is 7.2 or newer: remove both, or move them
- * again if newer compat code (such as
- * `Gutenberg_REST_View_Config_Controller_7_3`) still extends them.
+ * Moved from `lib/compat/wordpress-7.1/` instead of being removed, because
+ * `Gutenberg_REST_View_Config_Controller_7_2` extends it. It was not merged
+ * into that class to keep the diff small. Remove it together with the 7.2
+ * controller.
  *
  * @package gutenberg
  */
