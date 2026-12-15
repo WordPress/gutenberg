@@ -91,8 +91,9 @@ export interface LinkRowProps
 	openInNewTab?: boolean;
 
 	/**
-	 * The parts of the row. Include an `Item.Label`, which names the link,
-	 * unless you pass `aria-label` or `aria-labelledby`.
+	 * The parts of the row, as direct children or inside fragments. Include
+	 * an `Item.Label`, which names the link, unless you pass `aria-label` or
+	 * `aria-labelledby`.
 	 */
 	children?: ReactNode;
 }
@@ -130,8 +131,9 @@ export interface ButtonRowProps
 	style?: CSSProperties;
 
 	/**
-	 * The parts of the row. Include an `Item.Label`, which names the button,
-	 * unless you pass `aria-label` or `aria-labelledby`.
+	 * The parts of the row, as direct children or inside fragments. Include
+	 * an `Item.Label`, which names the button, unless you pass `aria-label`
+	 * or `aria-labelledby`.
 	 */
 	children?: ReactNode;
 }
@@ -139,8 +141,8 @@ export interface ButtonRowProps
 export interface ContentRowProps
 	extends ComponentProps< 'div' >, StandaloneRowProps {
 	/**
-	 * The parts of the row. Only the controls in `Item.Actions` are
-	 * interactive.
+	 * The parts of the row, as direct children or inside fragments. Only the
+	 * controls in `Item.Actions` are interactive.
 	 */
 	children?: ReactNode;
 }

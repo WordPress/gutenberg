@@ -52,7 +52,7 @@ const getIndexOfMatchingSuggestion = (
 		: matchingSuggestions.indexOf( selectedSuggestion );
 
 /**
- * `ComboboxControl` is an enhanced version of a [`SelectControl`](../select-control/README.md) with the addition of
+ * `ComboboxControl` is an enhanced version of a [`SelectControl`](https://wordpress.github.io/gutenberg/?path=/docs/components-selectcontrol--docs) with the addition of
  * being able to search for options using a search input.
  *
  * ```jsx
