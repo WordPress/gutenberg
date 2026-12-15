@@ -138,6 +138,22 @@ function blurFocusedField(): boolean {
 }
 
 /**
+ * Where the block a restored selection moves focus to places the caret. A
+ * recorded caret offset is applied by the field itself when it takes focus,
+ * so the block only has to give it focus, whatever edge position the edit
+ * left in the store, such as -1 after Backspace.
+ *
+ * @param selection The restored selection.
+ * @return The initial position to pass to `resetSelection`.
+ */
+function getFocusPosition( selection: BlockSelectionState ) {
+	if ( selection.selectionStart?.offset !== undefined ) {
+		return 0;
+	}
+	return selection.initialPosition ?? 0;
+}
+
+/**
  * Creates the reconciler of a canvas.
  *
  * @param registry     The registry of the canvas's block-editor store.
@@ -407,7 +423,7 @@ export function createSelectionReconciler(
 					apply(
 						recordedSelectionState,
 						target,
-						recordedSelectionState.initialPosition ?? 0
+						getFocusPosition( recordedSelectionState )
 					);
 				} else {
 					apply( recordedSelectionState, target );
