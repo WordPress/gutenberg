@@ -49,13 +49,13 @@ describe( 'Variation', () => {
 			const onChange = vi.fn();
 			const card = setUpCard( onChange );
 
-			const notPrevented = fireEvent.keyDown( card, {
+			const prevented = ! fireEvent.keyDown( card, {
 				key: key === 'Space' ? ' ' : key,
 				keyCode,
 			} );
 
 			expect( onChange ).toHaveBeenCalledWith( warm );
-			expect( notPrevented ).toBe( false );
+			expect( prevented ).toBe( true );
 		}
 	);
 } );
