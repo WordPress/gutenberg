@@ -15,19 +15,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Global storage for {{PAGE_SLUG}} routes and menu items
-global ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_routes, ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_menu_items;
+global ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_routes, ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_menu_items, ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_script_dependencies;
 ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_routes     = array();
 ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_menu_items = array();
+${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_script_dependencies = array();
 
 /**
  * Register a route for the {{PAGE_SLUG}}-wp-admin page.
  *
- * @param string      $path           Route path (e.g., '/types/$type/edit/$id').
- * @param string|null $content_module Script module ID for content (stage/inspector).
- * @param string|null $route_module   Script module ID for route lifecycle hooks.
+ * @param string      $path                Route path (e.g., '/types/$type/edit/$id').
+ * @param string|null $content_module      Script module ID for content (stage/inspector).
+ * @param string|null $route_module        Script module ID for route lifecycle hooks.
+ * @param string[]    $script_dependencies Handles of the classic scripts the modules read from globals.
  */
-function {{PREFIX}}_register_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_route( $path, $content_module = null, $route_module = null ) {
-	global ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_routes;
+function {{PREFIX}}_register_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_route( $path, $content_module = null, $route_module = null, $script_dependencies = array() ) {
+	global ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_routes, ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_script_dependencies;
 
 	$route = array( 'path' => $path );
 	if ( ! empty( $content_module ) ) {
@@ -38,6 +40,8 @@ function {{PREFIX}}_register_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_route( $path, $co
 	}
 
 	${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_routes[] = $route;
+
+	${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_script_dependencies = array_merge( ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_script_dependencies, $script_dependencies );
 }
 
 /**
@@ -169,6 +173,18 @@ function {{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_enqueue_scripts( $hook_suf
 	// Get all registered routes
 	$routes = {{PREFIX}}_get_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_routes();
 
+	// Get the classic scripts the routes need. An unregistered dependency would keep the
+	// prerequisites script from printing, so enqueue it instead: it may be registered later.
+	global ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_script_dependencies;
+	$route_script_dependencies = array();
+	foreach ( ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_script_dependencies as $handle ) {
+		if ( wp_script_is( $handle, 'registered' ) ) {
+			$route_script_dependencies[] = $handle;
+		} else {
+			wp_enqueue_script( $handle );
+		}
+	}
+
 	// Get boot module asset file for dependencies. Plugins that build their own
 	// boot module use it; everyone else falls back to the copy bundled with Core.
 	$asset_file = __DIR__ . '/../../modules/boot/index.min.asset.php';
@@ -181,7 +197,8 @@ function {{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_enqueue_scripts( $hook_suf
 		// This script serves two purposes:
 		// 1. It ensures all the globals that are made available to the modules are loaded.
 		// 2. It initializes the boot module as an inline script.
-		wp_register_script( '{{PAGE_SLUG}}-wp-admin-prerequisites', false, $asset['dependencies'], $asset['version'], true );
+		$script_dependencies = array_unique( array_merge( $asset['dependencies'], $route_script_dependencies ) );
+		wp_register_script( '{{PAGE_SLUG}}-wp-admin-prerequisites', false, $script_dependencies, $asset['version'], true );
 
 		$init_modules = {{INIT_MODULES_JSON}};
 

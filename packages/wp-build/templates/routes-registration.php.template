@@ -49,6 +49,7 @@ function {{PREFIX}}_register_page_routes( $page_routes, $register_function_name 
 	foreach ( $page_routes as $route ) {
 		$content_handle = null;
 		$route_handle = null;
+		$script_dependencies = array();
 
 		// Register content module if exists
 		if ( $route['has_content'] ) {
@@ -70,9 +71,7 @@ function {{PREFIX}}_register_page_routes( $page_routes, $register_function_name 
 					$content_asset['version'] ?? false
 				);
 				// A script module can't depend on classic scripts, so the page loads them instead.
-				foreach ( $content_asset['dependencies'] ?? array() as $dependency ) {
-					wp_enqueue_script( $dependency );
-				}
+				$script_dependencies = $content_asset['dependencies'] ?? array();
 			}
 		}
 
@@ -95,15 +94,13 @@ function {{PREFIX}}_register_page_routes( $page_routes, $register_function_name 
 					$route_asset['module_dependencies'] ?? array(),
 					$route_asset['version'] ?? false
 				);
-				foreach ( $route_asset['dependencies'] ?? array() as $dependency ) {
-					wp_enqueue_script( $dependency );
-				}
+				$script_dependencies = array_merge( $script_dependencies, $route_asset['dependencies'] ?? array() );
 			}
 		}
 
 		// Register route with page
 		if ( function_exists( $register_function_name ) ) {
-			call_user_func( $register_function_name, $route['path'], $content_handle, $route_handle );
+			call_user_func( $register_function_name, $route['path'], $content_handle, $route_handle, $script_dependencies );
 		}
 	}
 }
