@@ -1,11 +1,6 @@
 import type { CSSProperties, ForwardedRef, KeyboardEvent } from 'react';
 import clsx from 'clsx';
-import {
-	useInstanceId,
-	useMergeRefs,
-	useRefEffect,
-	__experimentalUseFixedWindowList as useFixedWindowList,
-} from '@wordpress/compose';
+import { useInstanceId, useMergeRefs, useRefEffect } from '@wordpress/compose';
 import { isShallowEqual } from '@wordpress/is-shallow-equal';
 import { __experimentalTreeGrid as TreeGrid } from '@wordpress/components';
 import { VisuallyHidden } from '@wordpress/ui';
@@ -33,6 +28,7 @@ import useListViewClientIds from './use-list-view-client-ids';
 import useListViewCollapseItems from './use-list-view-collapse-items';
 import useListViewDropZone from './use-list-view-drop-zone';
 import useListViewExpandSelectedItem from './use-list-view-expand-selected-item';
+import useListViewWindow from './use-list-view-window';
 import { store as blockEditorStore } from '../../store';
 import { BlockSettingsDropdown } from '../block-settings-menu/block-settings-dropdown';
 import { BLOCK_LIST_ITEM_HEIGHT, focusListItem } from './utils';
@@ -141,20 +137,6 @@ function ListViewComponent(
 
 	const { getBlock, getSelectedBlockClientIds } =
 		useSelect( blockEditorStore );
-	const { visibleBlockCount } = useSelect(
-		( select ) => {
-			const { getGlobalBlockCount, getClientIdsOfDescendants } =
-				select( blockEditorStore );
-			const draggedBlockCount =
-				draggedClientIds?.length > 0
-					? getClientIdsOfDescendants( draggedClientIds ).length + 1
-					: 0;
-			return {
-				visibleBlockCount: getGlobalBlockCount() - draggedBlockCount,
-			};
-		},
-		[ draggedClientIds ]
-	);
 
 	const { updateBlockSelection } = useBlockSelection();
 
@@ -192,6 +174,7 @@ function ListViewComponent(
 		dropOnRowToNest,
 	} );
 	const elementRef = useRef< HTMLElement >( null );
+	const { ref: listWindowRef, fixedListWindow } = useListViewWindow();
 
 	// Allow handling of copy, cut, and paste events.
 	const clipBoardRef = useClipboardHandler( {
@@ -255,6 +238,7 @@ function ListViewComponent(
 		clipBoardRef,
 		focusOnMountRef,
 		elementRef,
+		listWindowRef,
 		dropZoneRef,
 		ref,
 	] );
@@ -377,22 +361,6 @@ function ListViewComponent(
 		]
 	);
 
-	const [ fixedListWindow ] = useFixedWindowList(
-		elementRef,
-		BLOCK_LIST_ITEM_HEIGHT,
-		visibleBlockCount,
-		{
-			// Ensure that the windowing logic is recalculated when the expanded state changes.
-			// This is necessary because expanding a collapsed block in a short list view can
-			// switch the list view to a tall list view with a scrollbar, and vice versa.
-			// When this happens, the windowing logic needs to be recalculated to ensure that
-			// the correct number of blocks are rendered, by rechecking for a scroll container.
-			expandedState: expansionState,
-			useWindowing: true,
-			windowOverscan: 40,
-		}
-	);
-
 	// If there are no blocks to show and we're not showing the appender, do not render the list view.
 	if ( ! clientIdsTree.length && ! showAppender ) {
 		return null;
@@ -462,7 +430,13 @@ function ListViewComponent(
 				</ListViewContext.Provider>
 			</TreeGrid>
 			{ showContentPopover && (
-				<ListViewContentPopover listViewRef={ elementRef } />
+				// The popover opens on a click, so it reads the selection and
+				// its open state at once. In async mode it would wait for an
+				// idle callback, which Chrome can hold back until the mouse
+				// next moves.
+				<AsyncModeProvider value={ false }>
+					<ListViewContentPopover listViewRef={ elementRef } />
+				</AsyncModeProvider>
 			) }
 		</AsyncModeProvider>
 	);

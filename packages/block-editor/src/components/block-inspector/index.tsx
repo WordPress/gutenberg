@@ -1,4 +1,4 @@
-import { __ } from '@wordpress/i18n';
+import { __, _x } from '@wordpress/i18n';
 import {
 	getBlockType,
 	getUnregisteredTypeHandlerName,
@@ -81,6 +81,13 @@ function StyleInspectorSlots( {
 			/>
 			<InspectorControls.Slot group="border" label={ __( 'Borders' ) } />
 			<InspectorControls.Slot
+				group="transform"
+				label={ _x(
+					'Transform',
+					'Visual transform styles such as rotate, move and scale'
+				) }
+			/>
+			<InspectorControls.Slot
 				group="elements"
 				label={ __( 'Elements' ) }
 				className="elements-block-support-panel__inner-wrapper"
@@ -151,6 +158,13 @@ function StyleStateInspectorSlots( {
 					<InspectorControls.Slot
 						group="border"
 						label={ __( 'Borders' ) }
+					/>
+					<InspectorControls.Slot
+						group="transform"
+						label={ _x(
+							'Transform',
+							'Visual transform styles such as rotate, move and scale'
+						) }
 					/>
 					<InspectorControls.Slot
 						group="elements"
@@ -301,9 +315,6 @@ function BlockInspector() {
 		useBlockInspectorAnimationSettings( blockType );
 
 	const hasSelectedBlocks = selectedBlockCount > 1;
-	const isBlockStyleStateSelected = ! isDefaultBlockStyleState(
-		selectedBlockStyleState
-	);
 
 	if ( hasSelectedBlocks && ! isSectionBlockInSelection ) {
 		return (
@@ -375,8 +386,6 @@ function BlockInspector() {
 				showStateOnCanvas={ showStateOnCanvas }
 				isResponsiveEditing={ isResponsiveEditing }
 				blockStatesEditingEnabled={ blockStatesEditingEnabled }
-				// @ts-expect-error The single block view ignores `isBlockStyleStateSelected`.
-				isBlockStyleStateSelected={ isBlockStyleStateSelected }
 			/>
 		</BlockInspectorSingleBlockWrapper>
 	);

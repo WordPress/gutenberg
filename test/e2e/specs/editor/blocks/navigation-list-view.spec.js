@@ -354,6 +354,7 @@ test.describe( 'Navigation block - List view editing', () => {
 			} );
 
 		// Open the actions menu.
+		await subMenuItem.hover();
 		await subMenuItemActions.click();
 
 		// usage of `page` is required because the options menu is rendered into a slot
@@ -498,6 +499,7 @@ test.describe( 'Navigation block - List view editing', () => {
 			} );
 
 		// Open the actions menu.
+		await firstMenuItem.hover();
 		await firstItemActions.click();
 
 		// Add the submenu.
@@ -539,6 +541,49 @@ test.describe( 'Navigation block - List view editing', () => {
 					hasText: 'Block 1 of 2, Level 1.', // proxy for filtering by description.
 				} )
 		).toBeVisible();
+	} );
+
+	test( `returns focus to the item's Options after adding a submenu link`, async ( {
+		page,
+		editor,
+		requestUtils,
+		linkControl,
+	} ) => {
+		await requestUtils.createNavigationMenu( navMenuBlocksFixture );
+		await editor.insertBlock( { name: 'core/navigation' } );
+		await editor.openDocumentSettingsSidebar();
+
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+			description: 'Structure for navigation menu: Test Menu',
+		} );
+		const row = listView.getByRole( 'row', { name: 'Top Level Item 1' } );
+		const optionsButton = row.getByRole( 'button', { name: 'Options' } );
+		const addSubmenuLink = page
+			.getByRole( 'menu', { name: 'Options' } )
+			.getByRole( 'menuitem', { name: 'Add submenu link' } );
+
+		await test.step( 'when the link search is dismissed', async () => {
+			await row.hover();
+			await optionsButton.click();
+			await addSubmenuLink.click();
+			await expect( linkControl.getSearchInput() ).toBeFocused();
+			await page.keyboard.press( 'Escape' );
+			await expect( optionsButton ).toBeFocused();
+		} );
+
+		await test.step( 'when a link is chosen', async () => {
+			await page.keyboard.press( 'Enter' );
+			await addSubmenuLink.click();
+			await linkControl.searchFor( 'https://wordpress.org' );
+			await page.keyboard.press( 'Enter' );
+			await expect(
+				listView
+					.getByRole( 'gridcell', { name: 'wordpress.org' } )
+					.filter( { hasText: 'Block 1 of 1, Level 2.' } )
+			).toBeVisible();
+			await expect( optionsButton ).toBeFocused();
+		} );
 	} );
 
 	test( `does not display link interface for blocks that have not just been inserted`, async ( {
@@ -747,6 +792,55 @@ test.describe( 'Navigation block - List view editing', () => {
 			listViewPanel.getByRole( 'button', { name: 'Header Menu' } )
 		).toBeVisible();
 	} );
+
+	// The popover should close before the click on another item is handled,
+	// so the click can reopen it there. Covers both quick and held clicks.
+	for ( const delay of [ 0, 200 ] ) {
+		const kind = delay ? 'held' : 'quick';
+
+		test( `moves the List View popover to another item with a ${ kind } click`, async ( {
+			page,
+			editor,
+			requestUtils,
+		} ) => {
+			const menu = await requestUtils.createNavigationMenu( {
+				title: 'Header Menu',
+				content: `<!-- wp:navigation-link {"label":"Item 1","type":"custom","url":"https://wordpress.org/1","kind":"custom"} /-->
+<!-- wp:navigation-link {"label":"Item 2","type":"custom","url":"https://wordpress.org/2","kind":"custom"} /-->`,
+			} );
+
+			await editor.setContent(
+				`<!-- wp:group {"templateLock":"contentOnly","layout":{"type":"constrained"}} -->` +
+					`<div class="wp-block-group">` +
+					`<!-- wp:navigation {"ref":${ menu.id }} /-->` +
+					`</div>` +
+					`<!-- /wp:group -->`
+			);
+
+			await editor.canvas
+				.getByRole( 'document', { name: 'Block: Navigation' } )
+				.click();
+			await editor.openDocumentSettingsSidebar();
+			await page.getByRole( 'tab', { name: 'List View' } ).click();
+
+			const listView = page
+				.getByRole( 'tabpanel', { name: 'List View' } )
+				.getByRole( 'treegrid', {
+					name: 'Block navigation structure',
+				} );
+			const textInput = page
+				.locator( '.block-editor-inspector-list-view-content-popover' )
+				.getByRole( 'textbox', { name: 'Text' } );
+
+			await listView.getByRole( 'link', { name: 'Item 1' } ).click();
+			await expect( textInput ).toHaveValue( 'Item 1' );
+
+			await listView
+				.getByRole( 'link', { name: 'Item 2' } )
+				.click( { delay } );
+			await expect( textInput ).toHaveValue( 'Item 2' );
+		} );
+	}
 
 	test( 'nests and un-nests menu items by dragging across the indentation', async ( {
 		page,

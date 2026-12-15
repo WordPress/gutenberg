@@ -1,6 +1,7 @@
 import { __experimentalToolsPanelItem as ToolsPanelItem } from '@wordpress/components';
 import { SelectControl } from '@wordpress/ui';
 import { __, _x } from '@wordpress/i18n';
+import { addUnavailableImageSize } from '../../utils/add-unavailable-image-size';
 import type { ResolutionOption, ResolutionToolProps } from './types';
 
 const DEFAULT_SIZE_OPTIONS: ResolutionOption[] = [
@@ -32,6 +33,7 @@ export default function ResolutionTool( {
 	resetAllFilter,
 }: ResolutionToolProps ) {
 	const displayValue = value ?? defaultValue;
+	const items = addUnavailableImageSize( options, displayValue );
 	return (
 		<ToolsPanelItem
 			hasValue={ () => displayValue !== defaultValue }
@@ -44,11 +46,11 @@ export default function ResolutionTool( {
 			<SelectControl
 				label={ __( 'Resolution' ) }
 				value={
-					options.find( ( item ) => item.value === displayValue ) ??
-					options.find( ( item ) => ! item.disabled ) ??
+					items.find( ( item ) => item.value === displayValue ) ??
+					items.find( ( item ) => ! item.disabled ) ??
 					null
 				}
-				items={ options }
+				items={ items }
 				onValueChange={ ( item ) => onChange( item?.value ?? '' ) }
 				description={ __( 'Select the size of the source image.' ) }
 			/>

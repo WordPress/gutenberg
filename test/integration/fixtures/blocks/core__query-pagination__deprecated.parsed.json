@@ -1,11 +1,19 @@
 [
 	{
 		"blockName": "core/query-pagination",
-		"attrs": {},
+		"attrs": {
+			"paginationArrow": "arrow",
+			"align": "wide",
+			"backgroundColor": "primary",
+			"layout": {
+				"type": "flex",
+				"justifyContent": "center"
+			}
+		},
 		"innerBlocks": [],
-		"innerHTML": "\n<div class=\"wp-block-query-pagination\"></div>\n",
+		"innerHTML": "\n<div class=\"wp-block-query-pagination alignwide has-primary-background-color has-background\"></div>\n",
 		"innerContent": [
-			"\n<div class=\"wp-block-query-pagination\"></div>\n"
+			"\n<div class=\"wp-block-query-pagination alignwide has-primary-background-color has-background\"></div>\n"
 		]
 	}
 ]

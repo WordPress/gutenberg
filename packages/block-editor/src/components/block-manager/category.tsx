@@ -85,7 +85,12 @@ function BlockManagerCategory( {
 				// The label renders as a node, so the title can carry its ID.
 				label={
 					(
-						<span id={ titleId }>{ title }</span>
+						<span
+							id={ titleId }
+							className="block-editor-block-manager__category-title-label"
+						>
+							{ title }
+						</span>
 					 ) as unknown as string
 				}
 			/>

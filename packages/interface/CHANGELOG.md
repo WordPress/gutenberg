@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   InterfaceSkeleton: Slide the secondary sidebar in from the right edge in RTL languages, instead of jumping onto the canvas first ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).
+-   InterfaceSkeleton: Draw the dividers around the header and sidebars as borders, so they no longer cover the edge of the editor canvas, such as the top and right sides of a selected block's outline ([#88287](https://github.com/WordPress/gutenberg/pull/88287)).
+
+## 11.3.0 (2026-12-02)
+
+### Enhancements
+
+-   Use theme colors for the header, footer, and sidebar surfaces, text, and dividers ([#87426](https://github.com/WordPress/gutenberg/pull/87426)).
+
+### Bug Fixes
+
+-   `InterfaceSkeleton`: Keep the open save panel visible when the window loses focus. ([#87519](https://github.com/WordPress/gutenberg/pull/87519)).
+
+### Internal
+
+-   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
+
+## 11.2.0 (2026-11-18)
+
 ### Internal
 
 -   Update the Vitest development dependency to 5.1.0 ([#86509](https://github.com/WordPress/gutenberg/pull/86509)).

@@ -13,15 +13,21 @@ const POPOVER_PROPS = {
 
 export default function LeafMoreMenu( {
 	clientId,
+	updateExpansion,
+	setInsertedBlockClientId,
 	...props
 }: {
 	clientId: string;
-	updateExpansion?: unknown;
-	setInsertedBlockClientId?: unknown;
+	updateExpansion: ( action: {
+		type: 'expand' | 'collapse';
+		clientIds: string[];
+	} ) => void;
+	setInsertedBlockClientId: ( clientId: string ) => void;
 } ) {
-	// Read from the global, not imported: see `content.tsx`. This menu only
-	// renders inside the list view, once the editor assets have loaded.
-	const { CreateSubmenuMenuGroup } = unlock(
+	// Read from the global rather than imported, for the reason given in
+	// `content.tsx`: `@wordpress/block-library` loads with the lazily loaded
+	// editor assets, after this bundle initializes.
+	const { AddSubmenuItem, CreateSubmenuMenuGroup } = unlock(
 		( window as any ).wp.blockLibrary.privateApis
 	);
 	const {
@@ -116,6 +122,14 @@ export default function LeafMoreMenu( {
 						>
 							{ __( 'Move down' ) }
 						</MenuItem>
+						<AddSubmenuItem
+							clientId={ clientId }
+							onClose={ onClose }
+							updateExpansion={ updateExpansion }
+							setInsertedBlockClientId={
+								setInsertedBlockClientId
+							}
+						/>
 						{ canDuplicate && (
 							<MenuItem
 								onClick={ () => {
@@ -150,9 +164,9 @@ export default function LeafMoreMenu( {
 					<CreateSubmenuMenuGroup
 						clientId={ clientId }
 						onClose={ onClose }
-						updateExpansion={ props.updateExpansion }
+						updateExpansion={ updateExpansion }
 						setInsertedBlockClientId={
-							props.setInsertedBlockClientId
+							setInsertedBlockClientId
 						}
 					/>
 					<MenuGroup>
