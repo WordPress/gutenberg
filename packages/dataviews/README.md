@@ -128,6 +128,21 @@ Example:
 }
 ```
 
+#### `getSelectionDisabledReason`: `function`
+
+A function that receives an item and returns the reason it can't be selected, or `undefined` when no reason applies. When an item's selection checkbox is disabled and a reason is returned, the reason is shown in a tooltip on hover, focus and click of the checkbox. It's optional.
+
+Example:
+
+```js
+// Example implementation
+{
+	getSelectionDisabledReason={ ( item ) =>
+		item.isLocked ? __( 'This item is locked.' ) : undefined
+	}
+}
+```
+
 #### `fields`: `Object[]`
 
 The fields describe the visible items for each record in the dataset and how they behave (how to sort them, display them, etc.). See "Fields API" for a description of every property.

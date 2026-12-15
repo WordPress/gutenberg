@@ -502,3 +502,94 @@ it( 'selects a grid item on a modifier click on the edge of its selection backgr
 
 	await expect.element( checkbox ).not.toBeChecked();
 } );
+
+function TableWithLockedItem( {
+	getSelectionDisabledReason,
+}: {
+	getSelectionDisabledReason?: ( item: Post ) => string | undefined;
+} ) {
+	return (
+		<DataViews
+			data={ posts }
+			fields={ fields }
+			view={ {
+				type: 'table',
+				titleField: 'title',
+				fields: [ 'author' ],
+			} }
+			onChangeView={ () => {} }
+			actions={ [
+				{
+					id: 'edit',
+					label: 'Edit',
+					supportsBulk: true,
+					isEligible: ( item: Post ) => item.id !== '2',
+					callback: () => {},
+				},
+			] }
+			getSelectionDisabledReason={ getSelectionDisabledReason }
+			paginationInfo={ { totalItems: 2, totalPages: 1 } }
+			defaultLayouts={ { table: true } }
+		/>
+	);
+}
+
+it( 'explains why a disabled selection checkbox is disabled when the consumer provides a reason', async () => {
+	const user = userEvent.setup();
+	await render(
+		<TableWithLockedItem
+			getSelectionDisabledReason={ ( item ) =>
+				item.id === '2' ? 'This post is locked.' : undefined
+			}
+		/>
+	);
+
+	const lockedCheckbox = page.getByRole( 'checkbox', {
+		name: 'Select Second post',
+		exact: true,
+	} );
+	await expect
+		.element( lockedCheckbox )
+		.toHaveAttribute( 'aria-disabled', 'true' );
+	await expect
+		.element(
+			page.getByRole( 'checkbox', {
+				name: 'Select First post',
+				exact: true,
+			} )
+		)
+		.not.toHaveAttribute( 'aria-disabled', 'true' );
+	await expect
+		.element( page.getByText( 'This post is locked.' ) )
+		.not.toBeInTheDocument();
+
+	// The disabled input can't take focus, so a wrapper carries the tooltip.
+	const trigger = page.elementLocator(
+		lockedCheckbox.element().parentElement as HTMLElement
+	);
+	await user.click( trigger );
+	await expect
+		.element( page.getByText( 'This post is locked.' ) )
+		.toBeVisible();
+	await user.keyboard( '{Escape}' );
+	await expect
+		.element( page.getByText( 'This post is locked.' ) )
+		.not.toBeInTheDocument();
+} );
+
+it( 'renders a disabled selection checkbox without a tooltip when no reason is provided', async () => {
+	await render( <TableWithLockedItem /> );
+
+	const lockedCheckbox = page.getByRole( 'checkbox', {
+		name: 'Select Second post',
+		exact: true,
+	} );
+	await expect
+		.element( lockedCheckbox )
+		.toHaveAttribute( 'aria-disabled', 'true' );
+	expect(
+		lockedCheckbox
+			.element()
+			.closest( '.dataviews-selection-checkbox__tooltip-trigger' )
+	).toBeNull();
+} );

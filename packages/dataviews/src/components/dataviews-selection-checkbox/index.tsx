@@ -68,14 +68,13 @@ export default function DataViewsSelectionCheckbox< Item >( {
 	// A disabled input can't take focus or hover, so a focusable wrapper
 	// carries the tooltip for mouse, keyboard and touch users.
 	return (
-		<Tooltip.Root
-			open={ isTooltipOpen }
-			onOpenChange={ setIsTooltipOpen }
-		>
+		<Tooltip.Root open={ isTooltipOpen } onOpenChange={ setIsTooltipOpen }>
 			<Tooltip.Trigger
 				closeOnClick={ false }
 				render={
-					// eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+					// Keyboard users open the tooltip by focusing the wrapper, so
+					// the click handler only adds the pointer and touch path.
+					// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
 					<span
 						tabIndex={ 0 }
 						className="dataviews-selection-checkbox__tooltip-trigger"
