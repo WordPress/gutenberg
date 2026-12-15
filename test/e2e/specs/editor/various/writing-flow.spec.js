@@ -319,6 +319,42 @@ test.describe( 'Writing Flow (@firefox, @webkit)', () => {
 <!-- /wp:paragraph -->` );
 	} );
 
+	test( 'should insert line break in an empty list item', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( '* a' );
+		await page.keyboard.press( 'Enter' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/list',
+				innerBlocks: [
+					{ name: 'core/list-item', attributes: { content: 'a' } },
+					{ name: 'core/list-item', attributes: { content: '' } },
+				],
+			},
+		] );
+
+		// Safari on macOS sends Shift+Enter as a paragraph break, which
+		// must not leave the list.
+		await pageUtils.pressKeys( 'shift+Enter' );
+		await page.keyboard.type( 'b' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/list',
+				innerBlocks: [
+					{ name: 'core/list-item', attributes: { content: 'a' } },
+					{
+						name: 'core/list-item',
+						attributes: { content: '<br>b' },
+					},
+				],
+			},
+		] );
+	} );
+
 	test( 'should insert line break in empty container', async ( {
 		editor,
 		page,

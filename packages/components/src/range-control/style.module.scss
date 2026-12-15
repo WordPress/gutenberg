@@ -213,9 +213,11 @@
 }
 
 .tooltip {
-	background: rgba(0, 0, 0, 0.8);
+	background: var(--wpds-color-background-surface-neutral-strong);
+	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 	border-radius: var(--wpds-border-radius-sm);
-	color: #fff;
+	box-shadow: var(--wpds-shadow-outer-sm);
+	color: var(--wpds-color-foreground-content-neutral);
 	font-size: 12px;
 	min-width: 32px;
 	padding: 4px 8px;

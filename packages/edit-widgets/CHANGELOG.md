@@ -5,6 +5,11 @@
 ### Enhancements
 
 -   Migrate the Options menu to `Menu` from `@wordpress/ui` ([#87622](https://github.com/WordPress/gutenberg/pull/87622)).
+-   Add TypeScript type declarations (`build-types`) to package exports ([#88125](https://github.com/WordPress/gutenberg/pull/88125)).
+
+### Bug Fixes
+
+-   Store: Pass `'getEntityRecords'` and a single arguments array to `finishResolution` in `saveWidgetAreas` ([#88188](https://github.com/WordPress/gutenberg/pull/88188)).
 
 ## 7.3.0 (2026-12-02)
 

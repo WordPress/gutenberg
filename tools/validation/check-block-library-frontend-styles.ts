@@ -15,7 +15,6 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { glob } from 'glob';
 
 const ROOT = path.resolve( import.meta.dirname, '../..' );
 const DEFAULT_BUILD_STYLE_DIR = path.join(
@@ -88,9 +87,9 @@ if ( ! fs.existsSync( path.join( buildStyleDir, 'style.css' ) ) ) {
 	process.exit( 2 );
 }
 
-const files = (
-	await glob( FRONTEND_STYLESHEETS, { cwd: buildStyleDir, posix: true } )
-).sort();
+const files = fs
+	.globSync( FRONTEND_STYLESHEETS, { cwd: buildStyleDir } )
+	.sort();
 
 let failures = 0;
 const reasons = new Set< string >();
