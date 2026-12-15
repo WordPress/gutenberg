@@ -82,24 +82,6 @@ const UNCUSTOMIZED: GlobalStylesConfig = {
 	styles: { spacing: { blockGap: '2rem' } },
 };
 
-// A site whose owner already set its colors by hand.
-const CUSTOMIZED: GlobalStylesConfig = {
-	settings: {
-		color: {
-			palette: {
-				theme: palette( 'Custom', [
-					'#fff8e1',
-					'#3e2723',
-					'#ff7043',
-					'#ffe0b2',
-					'#6d4c41',
-				] ),
-			},
-		},
-	},
-	styles: { spacing: { blockGap: '2rem' } },
-};
-
 /**
  * Creates a registry whose core data store offers the theme's color
  * variations, which the picker reads when it's given none.
@@ -176,8 +158,4 @@ type StoryArgs = { title?: string; gap?: number };
 
 export const ThemeVariations = ( args: StoryArgs ) => (
 	<Demo { ...args } initialValue={ UNCUSTOMIZED } />
-);
-
-export const CustomizedSite = ( args: StoryArgs ) => (
-	<Demo { ...args } initialValue={ CUSTOMIZED } />
 );
