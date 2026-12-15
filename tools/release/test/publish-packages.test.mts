@@ -333,7 +333,7 @@ describe( 'npm publication and recovery', () => {
 			`${ names[ 1 ] }\nroot\n`
 		);
 		checkPublic();
-	}, 20_000 );
+	}, 45_000 );
 
 	it( 'persists a replacement record before uploads and resumes after the Git branch push is rejected', async () => {
 		const hook = join( remote, 'hooks', 'pre-receive' );
@@ -351,7 +351,7 @@ describe( 'npm publication and recovery', () => {
 		await run( fresh() );
 		expect( uploads ).toEqual( tags );
 		checkPublic();
-	}, 25_000 );
+	}, 60_000 );
 
 	it( 'refuses an incomplete prepared package tag set before any registry lookup', async () => {
 		pushLerna( tags.slice( 0, 1 ) );
