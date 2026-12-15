@@ -1,19 +1,15 @@
 import { Spinner as WCSpinner } from '@wordpress/components';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
-import { useEffect } from '@wordpress/element';
 import { unlock } from '../../lock-unlock';
 import { store as editorStore } from '../../store';
 import VisualEditor from '../visual-editor';
-import {
-	registerDiffFormatTypes,
-	unregisterDiffFormatTypes,
-} from './diff-format-types';
 import { useDiffMarkers } from './diff-markers';
 import {
 	DiffDescriptions,
 	REVISION_DIFF_STYLES,
 	REVISION_REMOVED_FILTER_SVG,
+	useDiffFormatTypes,
 } from './block-diff-view';
 
 const { usePrivateStyleOverride } = unlock( blockEditorPrivateApis );
@@ -54,12 +50,7 @@ function CanvasContent( { showDiff }: { showDiff: boolean } ) {
  * @return The revisions canvas component.
  */
 export default function RevisionsCanvas() {
-	useEffect( () => {
-		registerDiffFormatTypes();
-		return () => {
-			unregisterDiffFormatTypes();
-		};
-	}, [] );
+	useDiffFormatTypes();
 
 	const { revision, showDiff } = useSelect( ( select ) => {
 		const { getShownVersion, isShowingRevisionDiff } = unlock(
