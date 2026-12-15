@@ -1956,6 +1956,58 @@ test.describe( 'Navigation block', () => {
 			await expect( linkButton ).toContainText( 'Published' );
 		} );
 
+		test( 'marks taxonomy links as invalid when the term is missing', async ( {
+			editor,
+			admin,
+			navigation,
+			requestUtils,
+		} ) => {
+			await test.step( 'Setup - Create menu with links to missing terms', async () => {
+				await admin.createNewPost();
+
+				// Use non-existent term IDs to simulate deleted terms.
+				const nonExistentTermId = 99999;
+
+				// One category link with an entity binding, and one older tag
+				// link without a binding, which also covers the tag to
+				// post_tag mapping.
+				const menu = await requestUtils.createNavigationMenu( {
+					title: 'Test Menu with Missing Terms',
+					content: `<!-- wp:navigation-link {"label":"Unavailable Category","type":"category","id":${ nonExistentTermId },"kind":"taxonomy","metadata":{"bindings":{"url":{"source":"core/term-data","args":{"field":"link"}}}}} /-->
+<!-- wp:navigation-link {"label":"Unavailable Tag","type":"tag","id":${ nonExistentTermId },"url":"http://localhost/tag/unavailable/","kind":"taxonomy"} /-->`,
+				} );
+
+				await editor.insertBlock( {
+					name: 'core/navigation',
+					attributes: {
+						ref: menu.id,
+					},
+				} );
+			} );
+
+			await test.step( 'Verify both Nav Links show "Invalid" suffix', async () => {
+				const navBlock = navigation.getNavBlock();
+				await editor.selectBlocks( navBlock );
+
+				for ( const [ blockName, label ] of [
+					[ 'Category Link', 'Unavailable Category' ],
+					[ 'Tag Link', 'Unavailable Tag' ],
+				] ) {
+					const placeholderText = navBlock
+						.getByRole( 'document', {
+							name: `Block: ${ blockName }`,
+						} )
+						.locator(
+							'.wp-block-navigation-link__placeholder-text'
+						);
+					await expect( placeholderText ).toBeVisible();
+					await expect( placeholderText ).toHaveText(
+						`${ label } (Invalid)`
+					);
+				}
+			} );
+		} );
+
 		test( 'handles unavailable entity binding', async ( {
 			editor,
 			page,

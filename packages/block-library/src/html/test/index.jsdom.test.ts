@@ -25,7 +25,7 @@ describe( 'core/html', () => {
 			{
 				...html.metadata,
 				name: html.name,
-			} as unknown as BlockConfiguration< HtmlAttributes >,
+			} as BlockConfiguration< HtmlAttributes >,
 			html.settings
 		);
 	} );

@@ -3,10 +3,8 @@ import {
 	privateApis as blockEditorPrivateApis,
 	store as blockEditorStore,
 	useStyleOverride,
-	useSettings,
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
-import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-styles-engine';
 import { unlock } from '../lock-unlock';
 import { getGalleryResponsiveCSS } from './responsive-styles';
 import type {
@@ -15,7 +13,6 @@ import type {
 	GalleryViewportStyle,
 } from './types';
 
-const { getResponsiveMediaQueries } = unlock( globalStylesEnginePrivateApis );
 const { globalStylesDataKey } = unlock( blockEditorPrivateApis );
 const GALLERY_BLOCK_NAME = 'core/gallery';
 
@@ -55,17 +52,18 @@ function getBlockGapValue( style?: GalleryStyle | GalleryViewportStyle ) {
  * viewport CSS.
  *
  * @param props
- * @param props.style        Gallery block style attribute.
- * @param props.clientId     Gallery block client ID.
- * @param props.isFlexLayout Whether the Gallery uses the Flex layout.
+ * @param props.style                  Gallery block style attribute.
+ * @param props.clientId               Gallery block client ID.
+ * @param props.isFlexLayout           Whether the Gallery uses the Flex layout.
+ * @param props.responsiveMediaQueries Map of viewport keys to media queries.
  */
 export default function GalleryStyles( {
 	style,
 	clientId,
 	isFlexLayout,
+	responsiveMediaQueries,
 }: GalleryStylesProps ) {
 	const selector = `.wp-block-gallery-${ clientId }`;
-	const [ viewportSettings ] = useSettings( 'viewport' );
 	const globalStyles = useSelect(
 		( select ) =>
 			(
@@ -80,8 +78,6 @@ export default function GalleryStyles( {
 				| undefined,
 		[]
 	);
-	const responsiveMediaQueries =
-		getResponsiveMediaQueries( viewportSettings );
 	let css = '';
 
 	// The gap custom property only drives the Flex layout's column width

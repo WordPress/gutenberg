@@ -9,7 +9,6 @@ import {
 	getDefaultBlockName,
 	isUnmodifiedBlock,
 	isReusableBlock,
-	getBlockDefaultClassName,
 	hasBlockSupport,
 	createBlock,
 	store as blocksStore,
@@ -681,7 +680,7 @@ const FilteredBlockListBlock = withFilters( 'editor.BlockListBlock' )(
 // context to pass the rest of the information to the filtered BlockListBlock
 // component, and useBlockProps.
 function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
-	const { clientId, rootClientId, ghostBlock } = props;
+	const { clientId, rootClientId, ghostBlock, ghostAttributes } = props;
 	const registry = useRegistry();
 	const dispatchProps = useMemo(
 		() =>
@@ -760,7 +759,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				getAllBlockBindingsSources,
 			} = unlock( select( blocksStore ) );
 			const attributes =
-				getBlockAttributes( clientId ) ?? ghostBlock?.attributes;
+				getBlockAttributes( clientId ) ?? ghostAttributes;
 			const { name: blockName, isValid } = blockWithoutAttributes;
 			const blockType = getBlockType( blockName );
 			const settings = getSettings();
@@ -786,12 +785,10 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				isValid,
 				themeSupportsLayout: supportsLayout,
 				index: getBlockIndex( clientId ),
+				blockApiVersion: blockType?.apiVersion || 1,
 				isReusable: isReusableBlock( blockType ),
 				className: hasLightBlockWrapper
 					? attributes.className
-					: undefined,
-				defaultClassName: hasLightBlockWrapper
-					? getBlockDefaultClassName( blockName )
 					: undefined,
 				blockTitle: blockType?.title,
 				bindableAttributes,
@@ -866,7 +863,6 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 						'__experimentalExposeControlsToChildren',
 						false
 					) && hasSelectedInnerBlock( clientId ),
-				blockApiVersion: blockType?.apiVersion || 1,
 				blockTitle: match?.title || blockType?.title,
 				isSubtreeDisabled:
 					blockEditingMode === 'disabled' &&
@@ -900,7 +896,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				),
 			};
 		},
-		[ clientId, rootClientId, ghostBlock, ghostBlockWithoutAttributes ]
+		[ clientId, rootClientId, ghostAttributes, ghostBlockWithoutAttributes ]
 	);
 
 	const currentViewport = useContext( CurrentViewport );
@@ -961,7 +957,6 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isEditingDisabled,
 		hasEditableOutline,
 		className,
-		defaultClassName,
 		originalBlockClientId,
 		bindableAttributes,
 		blockBindingsSources,
@@ -1002,7 +997,6 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isEditingDisabled,
 		hasEditableOutline,
 		isEditingContentOnlySection,
-		defaultClassName,
 		mayDisplayControls,
 		mayDisplayParentControls,
 		originalBlockClientId,

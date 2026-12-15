@@ -36,6 +36,10 @@
 			"import": "./build-module/index.mjs",
 			"require": "./build/index.cjs"
 		},
+		"./build-module/*.mjs": {
+			"types": "./build-types/*.d.ts",
+			"default": "./build-module/*.mjs"
+		},
 		"./build-module/*": "./build-module/*",
 		"./build-style/*": "./build-style/*",
 		"./package.json": "./package.json"
