@@ -6,6 +6,7 @@
 
 -   Post Featured Image: Add a "Feature the first image" toggle for the `useFirstImageFromPost` attribute, offered in Query Loops ([#76817](https://github.com/WordPress/gutenberg/pull/76817)).
 -   Add TypeScript types for single-block imports from `build-module` by mapping each `.mjs` file to its declaration in `build-types` ([#88084](https://github.com/WordPress/gutenberg/pull/88084)).
+-   Navigation: Add an "Auto add new pages" menu setting. While it is on, publishing a page adds a link to the menu, as classic menus do: a top-level page is added, and a child page is nested under the link to its parent, which becomes a submenu ([#84508](https://github.com/WordPress/gutenberg/pull/84508)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
 -   Search: Support array values in the `query` attribute by rendering one `name[]` hidden input per value, so a block variation can limit search to several post types ([#83343](https://github.com/WordPress/gutenberg/pull/83343)).
 -   Accordion Heading: Use the `text-decoration-line` longhand instead of the `text-decoration` shorthand for the title's hover underline, so it no longer resets the text decoration style, color and thickness a theme sets ([#75354](https://github.com/WordPress/gutenberg/pull/75354)).

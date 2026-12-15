@@ -5,7 +5,11 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { LinkControl, useBlockEditingMode } from '@wordpress/block-editor';
+import {
+	LinkControl,
+	store as blockEditorStore,
+	useBlockEditingMode,
+} from '@wordpress/block-editor';
 import {
 	useMemo,
 	useState,
@@ -15,11 +19,11 @@ import {
 } from '@wordpress/element';
 import type { ForwardedRef, MouseEvent, RefObject } from 'react';
 import { store as coreStore } from '@wordpress/core-data';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import { plus } from '@wordpress/icons';
 import { useInstanceId } from '@wordpress/compose';
-import { VisuallyHidden } from '@wordpress/ui';
-import { isURL } from '@wordpress/url';
+import { InputControl, Stack, VisuallyHidden } from '@wordpress/ui';
+import { isURL, prependHTTP } from '@wordpress/url';
 import { LinkUIPageCreator } from './page-creator';
 import LinkUIBlockInserter from './block-inserter';
 import {
@@ -28,12 +32,88 @@ import {
 	useEntityBinding,
 } from '../shared';
 import { getSuggestionsQuery, useLinkPreview } from '../../utils/link-picker';
+import isNavigationMenuEditingEnabled from '../../navigation/menu-list-view/is-enabled';
 import type {
 	CreatedPageLink,
 	LinkUIProps,
 	LinkUIToolsProps,
 	NavigationLinkUpdatedValue,
 } from '../types';
+
+const NO_SUGGESTIONS = () => [];
+
+/**
+ * A new custom link's address and text, set together, so the link doesn't
+ * show its URL as its text until it's renamed.
+ *
+ * @param props
+ * @param props.onSubmit Called with the link's URL and text.
+ * @param props.onCancel Called when the link isn't added.
+ */
+function CustomLinkForm( {
+	onSubmit,
+	onCancel,
+}: {
+	onSubmit: ( value: { url: string; title: string } ) => void;
+	onCancel?: () => void;
+} ) {
+	const [ url, setUrl ] = useState( '' );
+	const [ text, setText ] = useState( '' );
+	const trimmedUrl = url.trim();
+	return (
+		<form
+			className="navigation-link-ui__custom-link"
+			style={ { padding: 16, width: 320 } }
+			onSubmit={ ( event ) => {
+				event.preventDefault();
+				if ( ! trimmedUrl ) {
+					return;
+				}
+				const href = prependHTTP( trimmedUrl );
+				onSubmit( { url: href, title: text.trim() || trimmedUrl } );
+			} }
+		>
+			<Stack direction="column" gap="md">
+				<InputControl
+					label={ __( 'URL' ) }
+					placeholder={ __( 'Enter URL' ) }
+					value={ url }
+					onValueChange={ setUrl }
+					autoComplete="off"
+					// The first thing to fill in, as the popover opens.
+					// eslint-disable-next-line jsx-a11y/no-autofocus
+					autoFocus
+				/>
+				<InputControl
+					label={ __( 'Link text' ) }
+					value={ text }
+					onValueChange={ setText }
+					autoComplete="off"
+				/>
+				<Stack direction="row" justify="flex-end" gap="sm">
+					{ onCancel && (
+						<WCButton
+							__next40pxDefaultSize
+							variant="tertiary"
+							onClick={ onCancel }
+						>
+							{ __( 'Cancel' ) }
+						</WCButton>
+					) }
+					<WCButton
+						__next40pxDefaultSize
+						variant="primary"
+						type="submit"
+						disabled={ ! trimmedUrl }
+						accessibleWhenDisabled
+					>
+						{ __( 'Add link' ) }
+					</WCButton>
+				</Stack>
+			</Stack>
+		</form>
+	);
+}
 
 function UnforwardedLinkUI(
 	props: LinkUIProps,
@@ -53,6 +133,10 @@ function UnforwardedLinkUI(
 
 	const { clientId } = props;
 	const postType = type || 'page';
+	// A custom link (#86177) is for typing an address, usually somewhere
+	// else on the web, so it doesn't search the site's content or offer to
+	// add pages or blocks.
+	const isCustomLink = isNavigationMenuEditingEnabled() && kind === 'custom';
 
 	const [ addingBlock, setAddingBlock ] = useState( false );
 	const [ addingPage, setAddingPage ] = useState( false );
@@ -110,7 +194,58 @@ function UnforwardedLinkUI(
 		]
 	);
 
+	const { moveBlocksToPosition } = useDispatch( blockEditorStore );
+	const {
+		getBlockAttributes,
+		getBlockIndex,
+		getBlockName,
+		getBlockOrder,
+		getBlockParentsByBlockName,
+		getBlockRootClientId,
+		getClientIdsOfDescendants,
+	} = useSelect( blockEditorStore );
+
+	/**
+	 * Turns the Page Lists of all pages in a new link's menu into links. Once
+	 * published, the new page shows in such a Page List too, so the menu would
+	 * list it twice. Editing a Page List's links replaces it with them (see
+	 * the Page List block), so moving its first link out to where the Page
+	 * List is converts it, as the menu's other edits do.
+	 */
+	const convertPageListsForNewLink = () => {
+		if ( url || getBlockName( clientId ) !== 'core/navigation-link' ) {
+			return;
+		}
+		const [ navigationClientId ] = getBlockParentsByBlockName(
+			clientId,
+			'core/navigation',
+			true
+		);
+		if ( ! navigationClientId ) {
+			return;
+		}
+		getClientIdsOfDescendants( navigationClientId )
+			.filter(
+				( descendantId: string ) =>
+					getBlockName( descendantId ) === 'core/page-list' &&
+					! getBlockAttributes( descendantId )?.parentPageID
+			)
+			.forEach( ( pageListClientId: string ) => {
+				const [ firstLinkClientId ] = getBlockOrder( pageListClientId );
+				if ( ! firstLinkClientId ) {
+					return;
+				}
+				moveBlocksToPosition(
+					[ firstLinkClientId ],
+					pageListClientId,
+					getBlockRootClientId( pageListClientId ) ?? '',
+					getBlockIndex( pageListClientId )
+				);
+			} );
+	};
+
 	const handlePageCreated = ( pageLink: CreatedPageLink ) => {
+		convertPageListsForNewLink();
 		// Set the new page as the current link
 		props.onChange( pageLink );
 		// Return to main Link UI and focus the first focusable element
@@ -178,7 +313,7 @@ function UnforwardedLinkUI(
 	const { transformSuggestions, insertBlockFromSuggestion } =
 		useBlockSuggestions( {
 			clientId,
-			isEnabled: canAddBlock && ! link?.url?.length,
+			isEnabled: canAddBlock && ! isCustomLink && ! link?.url?.length,
 			allowedBlockNames: props.allowedBlockNames,
 			onBlockInsert: props.onBlockInsert,
 			onClose: props.onClose,
@@ -203,80 +338,100 @@ function UnforwardedLinkUI(
 						<h2 id={ dialogTitleId }>{ __( 'Add link' ) }</h2>
 
 						<p id={ dialogDescriptionId }>
-							{ __(
-								'Search for and add a link to your Navigation.'
-							) }
+							{ isCustomLink
+								? __( 'Enter the URL to link to.' )
+								: __(
+										'Search for and add a link to your Navigation.'
+									) }
 						</p>
 					</VisuallyHidden>
-					<LinkControl
-						hasTextControl
-						hasRichPreviews
-						value={
-							link as Parameters<
-								typeof LinkControl
-							>[ 0 ][ 'value' ]
-						}
-						showInitialSuggestions
-						withCreateSuggestion={ false }
-						noDirectEntry={ !! type }
-						noURLSuggestion={ !! type }
-						suggestionsQuery={
-							getSuggestionsQuery(
-								type,
-								kind
-							) as unknown as Parameters<
-								typeof LinkControl
-							>[ 0 ][ 'suggestionsQuery' ]
-						}
-						transformSuggestions={
-							transformSuggestions as Parameters<
-								typeof LinkControl
-							>[ 0 ][ 'transformSuggestions' ]
-						}
-						onChange={ ( updatedValue ) => {
-							if ( isBlockSuggestion( updatedValue ) ) {
-								insertBlockFromSuggestion(
-									updatedValue.blockItemId
+					{ isCustomLink && ! link?.url ? (
+						<CustomLinkForm
+							onSubmit={ ( value ) =>
+								props.onChange(
+									value as NavigationLinkUpdatedValue
+								)
+							}
+							onCancel={ props.onCancel ?? props.onClose }
+						/>
+					) : (
+						<LinkControl
+							hasTextControl
+							hasRichPreviews
+							value={
+								link as Parameters<
+									typeof LinkControl
+								>[ 0 ][ 'value' ]
+							}
+							showInitialSuggestions={ ! isCustomLink }
+							searchInputPlaceholder={
+								isCustomLink ? __( 'Enter URL' ) : undefined
+							}
+							withCreateSuggestion={ false }
+							noDirectEntry={ !! type }
+							noURLSuggestion={ !! type }
+							suggestionsQuery={
+								getSuggestionsQuery(
+									type,
+									kind
+								) as unknown as Parameters<
+									typeof LinkControl
+								>[ 0 ][ 'suggestionsQuery' ]
+							}
+							transformSuggestions={
+								// Only the typed address is offered, not the
+								// site's pages.
+								( isCustomLink
+									? NO_SUGGESTIONS
+									: transformSuggestions ) as Parameters<
+									typeof LinkControl
+								>[ 0 ][ 'transformSuggestions' ]
+							}
+							onChange={ ( updatedValue ) => {
+								if ( isBlockSuggestion( updatedValue ) ) {
+									insertBlockFromSuggestion(
+										updatedValue.blockItemId
+									);
+									return;
+								}
+
+								props.onChange(
+									updatedValue as NavigationLinkUpdatedValue
 								);
-								return;
-							}
+							} }
+							onInputChange={ ( value: string ) => {
+								// Observe the input value so we can pass the value to the page creator
+								// and restore it on back button click
+								searchInputValueRef.current = value;
+							} }
+							inputValue={ initialSearchValue }
+							onRemove={ props.onRemove }
+							onCancel={ props.onCancel }
+							handleEntities={ isBoundEntityAvailable }
+							forceIsEditingLink={ link?.url ? false : undefined }
+							renderControlBottom={ () => {
+								// Don't show the tools when there is submitted link (preview state).
+								if ( link?.url?.length || isCustomLink ) {
+									return null;
+								}
 
-							props.onChange(
-								updatedValue as NavigationLinkUpdatedValue
-							);
-						} }
-						onInputChange={ ( value: string ) => {
-							// Observe the input value so we can pass the value to the page creator
-							// and restore it on back button click
-							searchInputValueRef.current = value;
-						} }
-						inputValue={ initialSearchValue }
-						onRemove={ props.onRemove }
-						onCancel={ props.onCancel }
-						handleEntities={ isBoundEntityAvailable }
-						forceIsEditingLink={ link?.url ? false : undefined }
-						renderControlBottom={ () => {
-							// Don't show the tools when there is submitted link (preview state).
-							if ( link?.url?.length ) {
-								return null;
-							}
-
-							return (
-								<LinkUITools
-									addPageButtonRef={ addPageButtonRef }
-									addBlockButtonRef={ addBlockButtonRef }
-									setAddingBlock={ () => {
-										setAddingBlock( true );
-									} }
-									setAddingPage={ () => {
-										setAddingPage( true );
-									} }
-									canAddPage={ canAddPage }
-									canAddBlock={ canAddBlock }
-								/>
-							);
-						} }
-					/>
+								return (
+									<LinkUITools
+										addPageButtonRef={ addPageButtonRef }
+										addBlockButtonRef={ addBlockButtonRef }
+										setAddingBlock={ () => {
+											setAddingBlock( true );
+										} }
+										setAddingPage={ () => {
+											setAddingPage( true );
+										} }
+										canAddPage={ canAddPage }
+										canAddBlock={ canAddBlock }
+									/>
+								);
+							} }
+						/>
+					) }
 				</div>
 			) }
 

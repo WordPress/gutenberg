@@ -10,6 +10,9 @@
 }
 
 .edit-site-sidebar-navigation-screen-navigation-menus__content {
+	// The List View's chevrons take this background to cut its lines.
+	--wp-admin--list-view-background: var(--wpds-color-background-surface-neutral-weak);
+
 	.block-editor-list-view-leaf .block-editor-list-view-block-contents {
 		white-space: normal;
 	}
@@ -62,4 +65,25 @@
 
 .edit-site-sidebar-navigation-screen-navigation-menus__helper-block-editor {
 	display: none;
+}
+
+.edit-site-sidebar-navigation-screen-navigation-menus__label {
+	display: flex;
+	flex-direction: column;
+}
+
+.edit-site-sidebar-navigation-screen-navigation-menus__where-used {
+	font-size: $helptext-font-size;
+	opacity: 0.7;
+}
+
+// On the white menu page, the items take the normal text colour. The weak
+// colour above is for the dark sidebar, and left expanded items, which the
+// list view colours itself, darker than the rest.
+.edit-site-navigation-menu-page .edit-site-sidebar-navigation-screen-navigation-menus__content {
+	// Not the selected row, which keeps the List View's white on the accent.
+	.block-editor-list-view-leaf:not(.is-selected) .block-editor-list-view-block-select-button,
+	.block-editor-list-view-leaf:not(.is-selected) .block-editor-list-view-block__menu {
+		color: var(--wpds-color-foreground-interactive-neutral);
+	}
 }

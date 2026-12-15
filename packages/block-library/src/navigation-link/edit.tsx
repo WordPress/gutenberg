@@ -154,7 +154,13 @@ export default function NavigationLinkEdit( {
 				isAtMaxNesting:
 					getBlockParentsByBlockName( clientId, NESTING_BLOCK_NAMES )
 						.length >= maxNestingLevel,
-				isTopLevelLink: isTopLevel,
+				// Links a Page List shows in the menu sit at the top level too.
+				isTopLevelLink:
+					isTopLevel ||
+					( parentBlockName === 'core/page-list' &&
+						getBlockName(
+							getBlockRootClientId( rootClientId! )
+						) === 'core/navigation' ),
 				isParentOfSelectedBlock: hasSelectedInnerBlock(
 					clientId,
 					true
@@ -199,11 +205,16 @@ export default function NavigationLinkEdit( {
 			innerBlocks = [ createBlock( 'core/navigation-link' ) ];
 			selectBlock( innerBlocks[ 0 ].clientId );
 		}
-		const newSubmenu = createBlock(
-			'core/navigation-submenu',
-			attributes,
-			innerBlocks
-		);
+		// The submenu keeps the link's client ID, so List View keeps the
+		// item's row, and with it whether the row is expanded.
+		const newSubmenu = {
+			...createBlock(
+				'core/navigation-submenu',
+				attributes,
+				innerBlocks
+			),
+			clientId,
+		};
 		replaceBlock( clientId, newSubmenu );
 	}, [ getBlocks, clientId, selectBlock, replaceBlock, attributes ] );
 

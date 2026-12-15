@@ -44,7 +44,10 @@ export default function SidebarNavigationScreenNavigationMenu( {
 		[ postId ]
 	);
 
-	const isLoading = isResolving || isSaving || isDeleting;
+	// A menu fetched again, as after a page publish adds a link to it, keeps
+	// the screen in place rather than swapping it for a spinner.
+	const isLoading =
+		( isResolving && ! navigationMenu ) || isSaving || isDeleting;
 
 	const { handleSave, handleDelete, handleDuplicate } =
 		useNavigationMenuHandlers();
@@ -57,9 +60,13 @@ export default function SidebarNavigationScreenNavigationMenu( {
 	if ( isLoading ) {
 		return (
 			<SidebarNavigationScreenWrapper
-				description={ __(
-					'Navigation Menus are a curated collection of blocks that allow visitors to get around your site.'
-				) }
+				description={
+					( globalThis as any ).__experimentalNavigationMenuEditing
+						? null
+						: __(
+								'Navigation Menus are a curated collection of blocks that allow visitors to get around your site.'
+							)
+				}
 				backPath={ backPath }
 			>
 				<WCSpinner className="edit-site-sidebar-navigation-screen-navigation-menus__loading" />
@@ -70,7 +77,11 @@ export default function SidebarNavigationScreenNavigationMenu( {
 	if ( ! isLoading && ! navigationMenu ) {
 		return (
 			<SidebarNavigationScreenWrapper
-				description={ __( 'Navigation Menu missing.' ) }
+				description={
+					( globalThis as any ).__experimentalNavigationMenuEditing
+						? __( 'Menu missing.' )
+						: __( 'Navigation Menu missing.' )
+				}
 				backPath={ backPath }
 			/>
 		);

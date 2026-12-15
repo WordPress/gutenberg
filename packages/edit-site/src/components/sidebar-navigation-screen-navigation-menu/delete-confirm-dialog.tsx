@@ -19,7 +19,11 @@ export default function DeleteConfirmDialog( {
 			confirmButtonText={ __( 'Delete' ) }
 			size="medium"
 		>
-			{ __( 'Are you sure you want to delete this Navigation Menu?' ) }
+			{ ( globalThis as any ).__experimentalNavigationMenuEditing
+				? __( 'Are you sure you want to delete this menu?' )
+				: __(
+						'Are you sure you want to delete this Navigation Menu?'
+					) }
 		</ConfirmDialog>
 	);
 }

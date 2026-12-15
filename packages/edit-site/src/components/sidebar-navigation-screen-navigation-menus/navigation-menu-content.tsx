@@ -1,8 +1,4 @@
-import {
-	privateApis as blockEditorPrivateApis,
-	store as blockEditorStore,
-	BlockList,
-} from '@wordpress/block-editor';
+import { store as blockEditorStore, BlockList } from '@wordpress/block-editor';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as coreStore } from '@wordpress/core-data';
@@ -11,8 +7,12 @@ import { unlock } from '../../lock-unlock';
 import LeafMoreMenu from './leaf-more-menu';
 import type { NavigationMenuContentProps } from './types';
 
-const { PrivateListView } = unlock( blockEditorPrivateApis );
-const { NavigationLinkUI } = unlock( blockLibraryPrivateApis );
+const {
+	NavigationLinkUI,
+	NavigationMenuListView,
+	AddSubmenuButton,
+	hasNavigationInnerBlockAppender,
+} = unlock( blockLibraryPrivateApis );
 
 // The sidebar's link search lists only these blocks, which work as menu items
 // without editing them from the sidebar, which is not available yet. The other
@@ -102,18 +102,27 @@ export default function NavigationMenuContent( {
 		<>
 			{ ! isLoading && ! hasChildren && (
 				<p className="edit-site-sidebar-navigation-screen-navigation-menus__empty-message">
-					{ __( 'This Navigation Menu is empty.' ) }
+					{ ( globalThis as any ).__experimentalNavigationMenuEditing
+						? __( 'This menu is empty.' )
+						: __( 'This Navigation Menu is empty.' ) }
 				</p>
 			) }
 			{ ! isLoading && (
-				<PrivateListView
+				<NavigationMenuListView
 					rootClientId={ listViewRootClientId }
+					navigationClientId={ rootClientId }
 					onSelect={ openListViewContentPanel }
 					blockSettingsMenu={ LeafMoreMenu }
+					blockActions={ AddSubmenuButton }
 					showAppender
+					showInnerBlockAppenders
+					hasInnerBlockAppender={ hasNavigationInnerBlockAppender }
+					appenderLabel={ __( 'Add menu item' ) }
 					additionalBlockContent={ SidebarNavigationLinkUI }
 					showContentPopover
 					isExpanded
+					// One level of submenus is open at first.
+					expandedLevels={ 1 }
 				/>
 			) }
 			<div className="edit-site-sidebar-navigation-screen-navigation-menus__helper-block-editor">

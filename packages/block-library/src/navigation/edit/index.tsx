@@ -63,6 +63,8 @@ import { detectColors } from './utils';
 import ManageMenusButton from './manage-menus-button';
 import MenuInspectorControls from './menu-inspector-controls';
 import DeletedNavigationWarning from './deleted-navigation-warning';
+import NoMenuWarning from './no-menu-warning';
+import NavigationMenuSelector from './navigation-menu-selector';
 import AccessibleDescription from './accessible-description';
 import AccessibleMenuDescription from './accessible-menu-description';
 import { unlock } from '../../lock-unlock';
@@ -86,6 +88,11 @@ import type {
 } from '../types';
 
 const { isNavigationPostEditorKey } = unlock( blockEditorPrivateApis );
+
+const CHOOSE_MENU_TOGGLE_PROPS = {
+	variant: 'secondary' as const,
+	__next40pxDefaultSize: true,
+};
 
 /**
  * Component that renders the Add page button for the Navigation block.
@@ -301,7 +308,10 @@ function Navigation( {
 
 	const setRef = useCallback(
 		( postId: number | undefined ) => {
-			setAttributes( { ref: postId } );
+			// Choosing a menu ends a "no menu" state.
+			setAttributes(
+				postId ? { ref: postId, noFallback: false } : { ref: postId }
+			);
 		},
 		[ setAttributes ]
 	);
@@ -550,6 +560,9 @@ function Navigation( {
 			if (
 				ref ||
 				hasUnsavedBlocks ||
+				// A block told to show no menu doesn't get the site's
+				// fallback menu, and shows the placeholder for choosing one.
+				attributes.noFallback ||
 				canUserCreateNavigationMenus === undefined
 			) {
 				return null;
@@ -571,7 +584,13 @@ function Navigation( {
 			// published menus ordered by date, newest first.
 			return navigationMenus?.[ 0 ]?.id ?? null;
 		},
-		[ ref, hasUnsavedBlocks, canUserCreateNavigationMenus, navigationMenus ]
+		[
+			ref,
+			hasUnsavedBlocks,
+			attributes.noFallback,
+			canUserCreateNavigationMenus,
+			navigationMenus,
+		]
 	);
 
 	useEffect( () => {
@@ -1117,6 +1136,45 @@ function Navigation( {
 	 * for an empty navigation block, instead of the default fallbacks.
 	 *
 	 */
+
+	// Told to show no menu: say so and offer the choice of a menu, rather
+	// than falling back to the site's newest menu.
+	if ( attributes.noFallback && ! ref && ! hasUncontrolledInnerBlocks ) {
+		return (
+			<>
+				<MenuInspectorControls
+					clientId={ clientId }
+					currentMenuId={ ref }
+					isNavigationMenuMissing={ isNavigationMenuMissing }
+					isManageMenusButtonDisabled={ isManageMenusButtonDisabled }
+					onCreateNew={ createUntitledEmptyNavigationMenu }
+					onSelectClassicMenu={ onSelectClassicMenu }
+					onSelectNavigationMenu={ onSelectNavigationMenu }
+					isLoading={ isLoading }
+					blockEditingMode={ blockEditingMode }
+				/>
+				<TagName { ...blockProps }>
+					<NoMenuWarning
+						chooseMenu={
+							<NavigationMenuSelector
+								currentMenuId={ ref }
+								onSelectNavigationMenu={
+									onSelectNavigationMenu
+								}
+								onSelectClassicMenu={ onSelectClassicMenu }
+								onCreateNew={
+									createUntitledEmptyNavigationMenu
+								}
+								icon={ null }
+								text={ __( 'Choose a menu' ) }
+								toggleProps={ CHOOSE_MENU_TOGGLE_PROPS }
+							/>
+						}
+					/>
+				</TagName>
+			</>
+		);
+	}
 
 	if ( isPlaceholder && CustomPlaceholder ) {
 		return (

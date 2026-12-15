@@ -66,7 +66,9 @@ export function MainSidebarNavigationContent( {
 				icon={ navigation }
 				isHidden={ ! isBlockBasedTheme }
 			>
-				{ __( 'Navigation' ) }
+				{ ( globalThis as any ).__experimentalNavigationMenuEditing
+					? __( 'Menus' )
+					: __( 'Navigation' ) }
 			</SidebarNavigationItem>
 			<SidebarNavigationItem
 				uid="patterns-navigation-item"

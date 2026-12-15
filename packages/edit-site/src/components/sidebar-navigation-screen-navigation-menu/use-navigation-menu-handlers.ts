@@ -32,7 +32,9 @@ function useDeleteNavigationMenu() {
 				}
 			);
 			createSuccessNotice(
-				__( 'Navigation Menu successfully deleted.' ),
+				( globalThis as any ).__experimentalNavigationMenuEditing
+					? __( 'Menu deleted.' )
+					: __( 'Navigation Menu successfully deleted.' ),
 				{
 					type: 'snackbar',
 				}
@@ -106,9 +108,14 @@ function useSaveNavigationMenu() {
 					throwOnError: true,
 				}
 			);
-			createSuccessNotice( __( 'Renamed Navigation Menu' ), {
-				type: 'snackbar',
-			} );
+			createSuccessNotice(
+				( globalThis as any ).__experimentalNavigationMenuEditing
+					? __( 'Menu renamed.' )
+					: __( 'Renamed Navigation Menu' ),
+				{
+					type: 'snackbar',
+				}
+			);
 		} catch ( error ) {
 			// Revert to original in case of error.
 			editEntityRecord(
@@ -158,6 +165,15 @@ function useDuplicateNavigationMenu() {
 					),
 					content: navigationMenu?.content?.raw,
 					status: 'publish',
+					meta: {
+						wp_navigation_auto_add_pages: (
+							navigationMenu as {
+								meta?: {
+									wp_navigation_auto_add_pages?: boolean;
+								};
+							}
+						 )?.meta?.wp_navigation_auto_add_pages,
+					},
 				},
 				{
 					throwOnError: true,
@@ -165,9 +181,14 @@ function useDuplicateNavigationMenu() {
 			);
 
 			if ( savedRecord ) {
-				createSuccessNotice( __( 'Duplicated Navigation Menu' ), {
-					type: 'snackbar',
-				} );
+				createSuccessNotice(
+					( globalThis as any ).__experimentalNavigationMenuEditing
+						? __( 'Menu duplicated.' )
+						: __( 'Duplicated Navigation Menu' ),
+					{
+						type: 'snackbar',
+					}
+				);
 				history.navigate( `/wp_navigation/${ savedRecord.id }` );
 			}
 		} catch ( error ) {

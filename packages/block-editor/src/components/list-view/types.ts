@@ -110,6 +110,30 @@ export type UseListViewDropZoneOptions = {
 	dropZoneElement?: HTMLElement | null;
 	/** Dispatch to update the expansion state of a list of block clientIds. */
 	updateExpansion: UpdateListViewExpansion;
+	/** Whether dropping over the middle of a row nests the dragged blocks inside it. */
+	dropOnRowToNest?: boolean;
+};
+
+/**
+ * Props passed to a custom `renderAppender` function.
+ */
+export type ListViewRenderAppenderProps = {
+	clientId?: string | null;
+	nestingLevel: number;
+	blockCount: number;
+	descriptionId: string;
+	setInsertedBlockClientId: Dispatch< SetStateAction< string | null > >;
+	/** The appender's name, shown in it when it has nested appenders. */
+	shownName?: string;
+	/** Whether the appender ends the top-level list. */
+	isTopLevel: boolean;
+	/** Whether the + opens into an outline of the new block's row that shows its name. */
+	opensIntoOutline?: boolean;
+	/** Call with the new block's client ID once it is inserted. */
+	onInserted: ( clientId: string ) => void;
+	tabIndex?: number;
+	onFocus?: FocusEventHandler;
+	ref: ForwardedRef< HTMLElement >;
 };
 
 /**
@@ -119,6 +143,20 @@ export type UseListViewDropZoneOptions = {
 export type AdditionalBlockContentProps = {
 	insertedBlockClientId: string;
 	setInsertedBlockClientId: Dispatch< SetStateAction< string | null > >;
+};
+
+/**
+ * Props of the extra actions shown in a row, before its settings menu.
+ */
+export type ListViewBlockActionsProps = {
+	clientId: string;
+	updateExpansion: UpdateListViewExpansion;
+	setInsertedBlockClientId: Dispatch< SetStateAction< string | null > >;
+	toggleProps: {
+		ref?: ForwardedRef< HTMLButtonElement >;
+		tabIndex?: number;
+		onFocus?: FocusEventHandler;
+	};
 };
 
 /**
@@ -142,11 +180,23 @@ export type ListViewBlockSettingsMenuProps = Omit<
 export type ListViewContextValue = {
 	AdditionalBlockContent?: ComponentType< AdditionalBlockContentProps > | null;
 	BlockSettingsMenu?: ComponentType< ListViewBlockSettingsMenuProps >;
+	BlockActions?: ComponentType< ListViewBlockActionsProps >;
+	/**
+	 * Where moving blocks one step up or down lands, following which rows
+	 * this List View shows expanded. `null` when they can't move that way.
+	 */
+	getMoveDestination: (
+		clientIds: string[],
+		direction: 'up' | 'down'
+	) => { rootClientId: string; index: number } | null;
 	listViewInstanceId?: number | string;
 	rootClientId?: string | null;
 	setInsertedBlockClientId: Dispatch< SetStateAction< string | null > >;
+	showInnerBlockAppenders?: boolean;
+	appenderLabel?: string;
 	treeGridElementRef?: RefObject< HTMLElement | null >;
 	updateExpansion: UpdateListViewExpansion;
+	renderAppender?: ( props: ListViewRenderAppenderProps ) => ReactNode;
 };
 
 /**
@@ -156,6 +206,8 @@ export type ListViewTreeStateContextValue = {
 	blockDropPosition?: ListViewDropPosition;
 	blockDropTargetIndex?: number | null;
 	blockIndexes: Partial< Record< string, number > >;
+	/** The blocks that get an appender row for their inner blocks. */
+	appendableClientIds: Partial< Record< string, true > >;
 	draggedClientIds?: string[];
 	expansionState: ListViewExpansionState;
 	firstDraggedBlockIndex?: number;
@@ -179,10 +231,20 @@ export type ListViewProps = {
 };
 
 export type PrivateListViewProps = ListViewProps & {
+	/** How many levels of blocks are expanded by default when `isExpanded` is set, counted from the top level. Every level is when it is not set. */
+	expandedLevels?: number;
 	/** Flag to show or hide the block appender. Defaults to `false`. */
 	showAppender?: boolean;
+	/** Flag to also end every expanded nested list with an appender when `showAppender` is set. Defaults to `false`. */
+	showInnerBlockAppenders?: boolean;
+	/** Whether a block that takes inner blocks gets an appender for them when `showInnerBlockAppenders` is set, given its name. Every such block gets one when it is not set. */
+	hasInnerBlockAppender?: ( blockName: string ) => boolean;
+	/** The name of the top-level appender, in place of the one the Inserter would give it. */
+	appenderLabel?: string;
 	/** Optional more menu substitution. Defaults to the standard `BlockSettingsDropdown` component. */
 	blockSettingsMenu?: ComponentType< ListViewBlockSettingsMenuProps >;
+	/** Optional component for extra actions shown in each row, before its settings menu. */
+	blockActions?: ComponentType< ListViewBlockActionsProps >;
 	/** The client id of the root block from which we determine the blocks to show in the list. */
 	rootClientId?: string | null;
 	/** Optional callback to be invoked when a block is selected. Receives the block object that was selected. */
@@ -191,6 +253,10 @@ export type PrivateListViewProps = ListViewProps & {
 	additionalBlockContent?: ComponentType< AdditionalBlockContentProps > | null;
 	/** Flag to render the selected block's content controls in a popover anchored to its row. Defaults to `false`. */
 	showContentPopover?: boolean;
+	/** Replaces the generic block Inserter in appender rows. Rendering it also bypasses the template lock check, so the callback handles its own insertion rules. */
+	renderAppender?: ( props: ListViewRenderAppenderProps ) => ReactNode;
+	/** Flag to nest the dragged blocks inside a row when they are dropped over the middle of it, even when it has no children yet. The top and bottom of each row still drop before and after it. Defaults to `false`. */
+	dropOnRowToNest?: boolean;
 };
 
 /**
@@ -213,9 +279,11 @@ export type ListViewBranchProps = {
 	listPosition?: number;
 	fixedListWindow: FixedListWindow;
 	isExpanded?: boolean;
+	expandedLevels?: number;
 	parentId?: string | null;
 	isSyncedBranch?: boolean;
 	showAppender?: boolean;
+	showInnerBlockAppenders?: boolean;
 	isLastBranch?: boolean;
 };
 
@@ -290,6 +358,8 @@ export type ListViewExpanderProps = {
 export type ListViewAppenderProps = {
 	nestingLevel: number;
 	blockCount: number;
+	/** Whether the + opens into an outline of the new block's row that shows its name, as in a List View with nested appenders. */
+	opensIntoOutline?: boolean;
 	clientId?: string | null;
 	tabIndex?: number;
 	onFocus?: FocusEventHandler;

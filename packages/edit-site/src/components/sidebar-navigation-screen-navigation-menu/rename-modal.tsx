@@ -35,7 +35,12 @@ export default function RenameModal( {
 				<VStack spacing="3">
 					<TextControl
 						value={ editedMenuTitle }
-						placeholder={ __( 'Navigation title' ) }
+						placeholder={
+							( globalThis as any )
+								.__experimentalNavigationMenuEditing
+								? __( 'Menu name' )
+								: __( 'Navigation title' )
+						}
 						onChange={ setEditedMenuTitle }
 						label={ __( 'Name' ) }
 					/>

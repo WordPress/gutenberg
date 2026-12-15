@@ -1,6 +1,12 @@
 import type { Block, BlockEditProps } from '@wordpress/blocks';
 import type { store as coreStore } from '@wordpress/core-data';
-import type { ComponentType, ReactNode, RefObject } from 'react';
+import type {
+	ComponentProps,
+	ComponentType,
+	ReactNode,
+	RefObject,
+} from 'react';
+import type { DropdownMenu } from '@wordpress/components';
 
 export interface NavigationColorContext {
 	textColor?: string;
@@ -406,6 +412,12 @@ export interface NavigationMenuSelectorProps {
 	onCreateNew?: () => Promise< unknown > | void;
 	actionLabel?: string;
 	isManageMenusButtonDisabled?: boolean;
+	/** The toggle's icon. `null` for a text-only toggle. */
+	icon?: ComponentProps< typeof DropdownMenu >[ 'icon' ];
+	/** The toggle's text, shown alongside or instead of its icon. */
+	text?: string;
+	/** Props for the toggle button. */
+	toggleProps?: ComponentProps< typeof DropdownMenu >[ 'toggleProps' ];
 }
 
 export interface NavigationListViewHeaderProps {

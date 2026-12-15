@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { SidebarNavigationItemProps } from '../sidebar-navigation-item/types';
 import type { SidebarNavigationScreenProps } from '../sidebar-navigation-screen/types';
 
@@ -31,6 +32,8 @@ export interface SidebarNavigationScreenWrapperProps extends Pick<
 > {
 	children?: SidebarNavigationScreenProps[ 'content' ];
 	title?: SidebarNavigationScreenProps[ 'title' ];
+	/** Shown after the screen's content. */
+	footer?: ReactNode;
 }
 
 export type NavMenuItemProps = SidebarNavigationItemProps & {

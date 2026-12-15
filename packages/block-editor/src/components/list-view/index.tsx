@@ -4,10 +4,11 @@ import { useInstanceId, useMergeRefs, useRefEffect } from '@wordpress/compose';
 import { isShallowEqual } from '@wordpress/is-shallow-equal';
 import { __experimentalTreeGrid as TreeGrid } from '@wordpress/components';
 import { VisuallyHidden } from '@wordpress/ui';
-import { AsyncModeProvider, useSelect } from '@wordpress/data';
+import { AsyncModeProvider, useRegistry, useSelect } from '@wordpress/data';
 import deprecated from '@wordpress/deprecated';
 import {
 	useCallback,
+	useEffect,
 	useMemo,
 	useRef,
 	useReducer,
@@ -15,6 +16,7 @@ import {
 	useState,
 } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { END, HOME } from '@wordpress/keycodes';
 import ListViewBranch from './branch';
 import {
 	ListViewContext,
@@ -23,6 +25,7 @@ import {
 } from './context';
 import ListViewDropIndicatorPreview from './drop-indicator';
 import useBlockSelection from './use-block-selection';
+import useListViewAppendableClientIds from './use-list-view-appendable-client-ids';
 import useListViewBlockIndexes from './use-list-view-block-indexes';
 import useListViewClientIds from './use-list-view-client-ids';
 import useListViewCollapseItems from './use-list-view-collapse-items';
@@ -30,6 +33,7 @@ import useListViewDropZone from './use-list-view-drop-zone';
 import useListViewExpandSelectedItem from './use-list-view-expand-selected-item';
 import useListViewWindow from './use-list-view-window';
 import { store as blockEditorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 import { BlockSettingsDropdown } from '../block-settings-menu/block-settings-dropdown';
 import { BLOCK_LIST_ITEM_HEIGHT, focusListItem } from './utils';
 import useClipboardHandler from './use-clipboard-handler';
@@ -79,21 +83,28 @@ const expansion = (
 /**
  * Show a hierarchical list of blocks.
  *
- * @param props                        Components props.
- * @param props.id                     An HTML element id for the root element of ListView.
- * @param props.blocks                 _deprecated_ Custom subset of block client IDs to be used instead of the default hierarchy.
- * @param props.dropZoneElement        Optional element to be used as the drop zone.
- * @param props.showBlockMovers        Flag to enable block movers. Defaults to `false`.
- * @param props.isExpanded             Flag to determine whether nested levels are expanded by default. Defaults to `false`.
- * @param props.showAppender           Flag to show or hide the block appender. Defaults to `false`.
- * @param props.focusOnMount           Flag to move focus into the list when it mounts. Defaults to `false`.
- * @param props.blockSettingsMenu      Optional more menu substitution. Defaults to the standard `BlockSettingsDropdown` component.
- * @param props.rootClientId           The client id of the root block from which we determine the blocks to show in the list.
- * @param props.description            Optional accessible description for the tree grid component.
- * @param props.onSelect               Optional callback to be invoked when a block is selected. Receives the block object that was selected.
- * @param props.additionalBlockContent Component that renders additional block content UI.
- * @param props.showContentPopover     Flag to render the selected block's content controls in a popover anchored to its row. Defaults to `false`.
- * @param ref                          Forwarded ref
+ * @param props                         Components props.
+ * @param props.id                      An HTML element id for the root element of ListView.
+ * @param props.blocks                  _deprecated_ Custom subset of block client IDs to be used instead of the default hierarchy.
+ * @param props.dropZoneElement         Optional element to be used as the drop zone.
+ * @param props.showBlockMovers         Flag to enable block movers. Defaults to `false`.
+ * @param props.isExpanded              Flag to determine whether nested levels are expanded by default. Defaults to `false`.
+ * @param props.expandedLevels          How many levels of blocks are expanded by default when `isExpanded` is set, counted from the top level. Every level is when it is not set.
+ * @param props.showAppender            Flag to show or hide the block appender. Defaults to `false`.
+ * @param props.showInnerBlockAppenders Flag to also end every expanded nested list with an appender when `showAppender` is set. Defaults to `false`.
+ * @param props.hasInnerBlockAppender   Whether a block that takes inner blocks gets an appender for them when `showInnerBlockAppenders` is set, given its name. Every such block gets one when it is not set.
+ * @param props.appenderLabel           The name of the top-level appender, in place of the one the Inserter would give it.
+ * @param props.focusOnMount            Flag to move focus into the list when it mounts. Defaults to `false`.
+ * @param props.blockSettingsMenu       Optional more menu substitution. Defaults to the standard `BlockSettingsDropdown` component.
+ * @param props.blockActions            Optional component for extra actions shown in each row, before its settings menu.
+ * @param props.rootClientId            The client id of the root block from which we determine the blocks to show in the list.
+ * @param props.description             Optional accessible description for the tree grid component.
+ * @param props.onSelect                Optional callback to be invoked when a block is selected. Receives the block object that was selected.
+ * @param props.additionalBlockContent  Component that renders additional block content UI.
+ * @param props.showContentPopover      Flag to render the selected block's content controls in a popover anchored to its row. Defaults to `false`.
+ * @param props.dropOnRowToNest         Flag to nest dragged blocks inside a row when dropped over its middle. Defaults to `false`.
+ * @param props.renderAppender          Optional render function for appender rows, replacing the default block inserter.
+ * @param ref                           Forwarded ref
  */
 function ListViewComponent(
 	{
@@ -102,14 +113,21 @@ function ListViewComponent(
 		dropZoneElement,
 		showBlockMovers = false,
 		isExpanded = false,
+		expandedLevels,
 		showAppender = false,
+		showInnerBlockAppenders = false,
+		hasInnerBlockAppender,
+		appenderLabel,
 		focusOnMount = false,
 		blockSettingsMenu: BlockSettingsMenu = BlockSettingsDropdown,
+		blockActions: BlockActions,
 		rootClientId,
 		description,
 		onSelect,
 		additionalBlockContent: AdditionalBlockContent,
 		showContentPopover = false,
+		renderAppender,
+		dropOnRowToNest = false,
 	}: PrivateListViewProps,
 	ref: ForwardedRef< HTMLElement >
 ) {
@@ -128,6 +146,17 @@ function ListViewComponent(
 	const { clientIdsTree, draggedClientIds, selectedClientIds } =
 		useListViewClientIds( { blocks, rootClientId } );
 	const blockIndexes = useListViewBlockIndexes( clientIdsTree );
+	const appendableClientIds = useListViewAppendableClientIds( {
+		clientIdsTree,
+		// The nested appenders leave the list while blocks are dragged, and
+		// the rows below them close up, so the rows that move aside for the
+		// drop leave no gaps.
+		showInnerBlockAppenders:
+			showAppender &&
+			showInnerBlockAppenders &&
+			! draggedClientIds?.length,
+		hasInnerBlockAppender,
+	} );
 
 	const { getBlock, getSelectedBlockClientIds } =
 		useSelect( blockEditorStore );
@@ -135,6 +164,27 @@ function ListViewComponent(
 	const { updateBlockSelection } = useBlockSelection();
 
 	const [ expansionState, updateExpansion ] = useReducer( expansion, {} );
+
+	// One-step moves from a row's menu follow what this List View shows: a
+	// neighbor that is expanded here is entered, and a block can move out of
+	// any parent but the List View's root.
+	const expansionStateRef = useRef( expansionState );
+	useEffect( () => {
+		expansionStateRef.current = expansionState;
+	}, [ expansionState ] );
+	const registry = useRegistry();
+	const getMoveDestination = useCallback(
+		( clientIds: string[], direction: 'up' | 'down' ) =>
+			unlock(
+				registry.select( blockEditorStore )
+			).getBlockMoveDestination( clientIds, direction, {
+				isExpanded: ( clientId: string ) =>
+					expansionStateRef.current[ clientId ] ?? isExpanded,
+				canStepOut: ( clientId: string ) =>
+					clientId !== ( rootClientId ?? '' ),
+			} ),
+		[ registry, isExpanded, rootClientId ]
+	);
 
 	const [ insertedBlockClientId, setInsertedBlockClientId ] = useState<
 		string | null
@@ -165,6 +215,7 @@ function ListViewComponent(
 	const { ref: dropZoneRef, target: blockDropTarget } = useListViewDropZone( {
 		dropZoneElement,
 		updateExpansion,
+		dropOnRowToNest,
 	} );
 	const elementRef = useRef< HTMLElement >( null );
 	const { ref: listWindowRef, fixedListWindow } = useListViewWindow();
@@ -248,17 +299,33 @@ function ListViewComponent(
 			updateExpansion( { type: 'collapse', clientIds: [ clientId ] } );
 		}
 	}, [] );
+	// Tree grid rows carry `data-block`, except appender rows. A move off an
+	// appender row that the arrow keys moved to goes on from the block row
+	// that focus last left, or else from the row it moves to.
+	const lastBlockRowRef = useRef< string | undefined >( undefined );
+	const lastEndRowRef = useRef< HTMLElement | undefined >( undefined );
 	const focusRow = useCallback(
 		(
 			event: KeyboardEvent,
 			startRow: HTMLElement,
 			endRow: HTMLElement
 		) => {
-			if ( event.shiftKey ) {
+			// Focus that reached the row by a click or Tab has no block row
+			// to go on from.
+			const isArrivedByKey = startRow === lastEndRowRef.current;
+			lastEndRowRef.current = endRow;
+			const clientId =
+				startRow?.dataset?.block ??
+				( isArrivedByKey ? lastBlockRowRef.current : undefined );
+			// Home and End jump past the rows next to the one they move to.
+			const isJump = event.keyCode === HOME || event.keyCode === END;
+			lastBlockRowRef.current =
+				isJump && ! event.shiftKey ? undefined : clientId;
+			const fromClientId = clientId ?? endRow?.dataset?.block;
+			if ( event.shiftKey && fromClientId ) {
 				updateBlockSelection(
 					event,
-					// Tree grid rows carry `data-block`.
-					startRow?.dataset?.block as string,
+					fromClientId,
 					endRow?.dataset?.block
 				);
 			}
@@ -314,18 +381,29 @@ function ListViewComponent(
 		() => ( {
 			AdditionalBlockContent,
 			BlockSettingsMenu,
+			BlockActions,
+			getMoveDestination,
 			listViewInstanceId: instanceId,
 			rootClientId,
 			setInsertedBlockClientId,
+			showInnerBlockAppenders: showAppender && showInnerBlockAppenders,
+			appenderLabel,
 			treeGridElementRef: elementRef,
 			updateExpansion,
+			renderAppender,
 		} ),
 		[
+			renderAppender,
 			AdditionalBlockContent,
 			BlockSettingsMenu,
+			BlockActions,
+			getMoveDestination,
 			instanceId,
 			rootClientId,
 			setInsertedBlockClientId,
+			showAppender,
+			showInnerBlockAppenders,
+			appenderLabel,
 			updateExpansion,
 		]
 	);
@@ -333,6 +411,7 @@ function ListViewComponent(
 	// Values that change while expanding, collapsing, or dragging.
 	const treeStateContextValue = useMemo(
 		() => ( {
+			appendableClientIds,
 			blockDropPosition,
 			blockDropTargetIndex,
 			blockIndexes,
@@ -341,6 +420,7 @@ function ListViewComponent(
 			firstDraggedBlockIndex,
 		} ),
 		[
+			appendableClientIds,
 			blockDropPosition,
 			blockDropTargetIndex,
 			blockIndexes,
@@ -376,6 +456,8 @@ function ListViewComponent(
 					'is-dragging':
 						draggedClientIds?.length > 0 &&
 						blockDropTargetIndex !== undefined,
+					'has-inner-block-appenders':
+						showAppender && showInnerBlockAppenders,
 				} ) }
 				aria-label={ __( 'Block navigation structure' ) }
 				ref={ treeGridRef }
@@ -412,7 +494,11 @@ function ListViewComponent(
 								fixedListWindow={ fixedListWindow }
 								selectedClientIds={ selectedClientIds }
 								isExpanded={ isExpanded }
+								expandedLevels={ expandedLevels }
 								showAppender={ showAppender }
+								showInnerBlockAppenders={
+									showAppender && showInnerBlockAppenders
+								}
 							/>
 						</ListViewTreeStateContext.Provider>
 					</ListViewInsertedBlockContext.Provider>
@@ -443,6 +529,8 @@ export default forwardRef< HTMLElement, ListViewProps >( ( props, ref ) => {
 			ref={ ref }
 			{ ...props }
 			showAppender={ false }
+			showInnerBlockAppenders={ false }
+			expandedLevels={ undefined }
 			rootClientId={ null }
 			onSelect={ null }
 			additionalBlockContent={ null }
