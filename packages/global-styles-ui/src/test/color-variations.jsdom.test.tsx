@@ -395,7 +395,7 @@ describe( 'ColorVariations variations', () => {
 		expect( screen.queryByText( 'Palette' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'leaves out a theme variation that holds no styles', () => {
+	it( 'leaves out an empty theme variation when the site has no styles of its own', () => {
 		const { registry } = registryWithThemeVariations( [
 			warm,
 			{ title: 'Empty' },
