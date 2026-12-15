@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
-import {
-	createReduxStore,
-	createRegistry,
-	RegistryProvider,
-} from '@wordpress/data';
+import { fireEvent, screen } from '@testing-library/react';
 import type { StyleVariation } from '@wordpress/global-styles-engine';
 import { ColorVariations } from '../color-variations';
+import {
+	registryWithThemeVariations,
+	renderInRegistry,
+} from './fixtures/registry';
 
 globalThis.wpVitest.mockMatchMedia();
 globalThis.wpVitest.mockResizeObserver();
@@ -35,43 +34,6 @@ const warm: StyleVariation = {
 		color: { palette: { theme: palette( '#fbf7f0', '#111111' ) } },
 	},
 };
-
-/**
- * Renders inside a registry of its own, which has no core data store unless one is registered.
- *
- * @param ui       The element to render.
- * @param registry The registry.
- * @return The render result.
- */
-function renderInRegistry(
-	ui: React.ReactElement,
-	registry = createRegistry()
-) {
-	return render(
-		<RegistryProvider value={ registry }>{ ui }</RegistryProvider>
-	);
-}
-
-/**
- * Creates a registry whose core data store offers the given theme variations.
- *
- * @param themeVariations The active theme's variations.
- * @return The registry, and the selector that returns the variations.
- */
-function registryWithThemeVariations( themeVariations: StyleVariation[] ) {
-	const getThemeVariations = vi.fn( () => themeVariations );
-	const registry = createRegistry();
-	registry.register(
-		createReduxStore( 'core', {
-			reducer: ( state = null ) => state,
-			selectors: {
-				__experimentalGetCurrentThemeGlobalStylesVariations:
-					getThemeVariations,
-			},
-		} )
-	);
-	return { registry, getThemeVariations };
-}
 
 const night: StyleVariation = {
 	title: 'Night',
@@ -207,5 +169,54 @@ describe( 'ColorVariations variations', () => {
 		);
 
 		expect( cardLabels() ).toEqual( [ 'Default', 'Warm' ] );
+	} );
+
+	it( 'applies a theme variation’s colors and keeps the rest of the styles', () => {
+		const { registry } = registryWithThemeVariations( [ warm, bold ] );
+		const onChange = vi.fn();
+
+		renderInRegistry(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ onChange }
+			/>,
+			registry
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Warm' } ) );
+
+		const [ chosen ] = onChange.mock.lastCall ?? [];
+
+		expect( chosen.settings.color.palette.theme ).toEqual(
+			palette( '#fbf7f0', '#111111' )
+		);
+		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
+	} );
+
+	it( 'removes the site’s colors and keeps the rest of the styles when Default is chosen', () => {
+		const { registry } = registryWithThemeVariations( [ warm ] );
+		const onChange = vi.fn();
+		const siteWithColors = {
+			settings: { color: night.settings?.color },
+			styles: { ...value.styles, color: { background: '#141414' } },
+		};
+
+		renderInRegistry(
+			<ColorVariations
+				value={ siteWithColors }
+				baseValue={ baseValue }
+				onChange={ onChange }
+			/>,
+			registry
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Default' } ) );
+
+		const [ chosen ] = onChange.mock.lastCall ?? [];
+
+		expect( chosen.settings.color ).toBeUndefined();
+		expect( chosen.styles.color ).toBeUndefined();
+		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
 	} );
 } );
