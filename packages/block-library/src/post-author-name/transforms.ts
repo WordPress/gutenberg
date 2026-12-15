@@ -11,8 +11,11 @@ const transforms: NonNullable<
 			type: 'block',
 			blocks: [ 'core/post-author' ],
 			transform: ( attributes ) => {
-				const { textAlign } = attributes as PostAuthorAttributes;
+				const { textAlign, isLink, linkTarget } =
+					attributes as PostAuthorAttributes;
 				return createBlock( 'core/post-author-name', {
+					isLink,
+					linkTarget,
 					style: { typography: { textAlign } },
 				} );
 			},
