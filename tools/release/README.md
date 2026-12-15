@@ -13,12 +13,12 @@ node tools/release/prepare-versions.mts ../publish bugfix --dry-run
 node tools/release/prepare-versions.mts ../publish wp --wp-version 7.2 --dry-run
 ```
 
-| Release              | Publishing checkout                   | Version preparation                                                                                                         |
-| -------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Development (`next`) | `wp/next` synced from `trunk`         | Use `-next.0` in changelog headings, a UTC timestamp in prerelease versions and `--legacy-peer-deps` for the root lockfile. |
-| Stable (`latest`)    | `wp/latest` synced from `release/X.Y` | Use the workflow's minimum minor bump, including public packages with no unreleased entries in their changelogs.            |
-| Bugfix (`bugfix`)    | `wp/latest` with the fixes applied    | Update public changelogs with unreleased entries. The minimum bump is patch.                                                |
-| WordPress (`wp`)     | `wp/X.Y` with the fixes applied       | Skip changelogs and use a patch bump.                                                                                       |
+| Release | Publishing checkout | Version preparation |
+| --- | --- | --- |
+| Development (`next`) | `wp/next` synced from `trunk` | Use `-next.0` in changelog headings, a UTC timestamp in prerelease versions and `--legacy-peer-deps` for the root lockfile. |
+| Stable (`latest`) | `wp/latest` synced from `release/X.Y` | Use the workflow's minimum minor bump, including public packages with no unreleased entries in their changelogs. |
+| Bugfix (`bugfix`) | `wp/latest` with the fixes applied | Update public changelogs with unreleased entries. The minimum bump is patch. |
+| WordPress (`wp`) | `wp/X.Y` with the fixes applied | Skip changelogs and use a patch bump. |
 
 The default increment is patch. For `latest`, the command infers `release/X.Y` from the synced plugin version. Use `--plugin-release-branch release/X.Y` to specify the source branch explicitly. To reproduce the changelog date and development prerelease identifier, supply a UTC time such as `--time 2026-12-09T13:00:00Z`.
 

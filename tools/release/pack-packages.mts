@@ -216,7 +216,10 @@ async function validateArchive(
 			: Object.values( manifest.bin ?? {} );
 	for ( const bin of bins ) {
 		const mode = files.get( posix.normalize( bin ) );
-		if ( mode === undefined || ! ( mode & 0o111 ) ) {
+		if (
+			mode === undefined ||
+			! /[1357]/.test( mode.toString( 8 ).slice( -3 ) )
+		) {
 			throw new Error(
 				`The archive for ${ name }@${ version } needs an executable ${ bin }.`
 			);
