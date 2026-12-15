@@ -33,6 +33,7 @@ const previousHead = '1'.repeat( 40 );
 type Manifest = { name: string; version: string; gitHead: string };
 type Packument = {
 	name: string;
+	access?: string | null;
 	versions: Record< string, Manifest >;
 	'dist-tags': Record< string, string >;
 };
@@ -177,7 +178,12 @@ describe( 'npm publication and recovery', () => {
 				} );
 				response.end( JSON.stringify( value ) );
 			};
-			if ( path === '/-/whoami' ) {
+			if (
+				( path === '/-/whoami' || request.method === 'PUT' ) &&
+				request.headers.authorization !== 'Bearer fixture'
+			) {
+				send( 401, { error: 'Expected the fixture token' } );
+			} else if ( path === '/-/whoami' ) {
 				send( 200, { username: 'test' } );
 			} else if ( request.method === 'GET' ) {
 				reads.push( name );
@@ -322,6 +328,7 @@ describe( 'npm publication and recovery', () => {
 			prepared
 		);
 		expect( published[ names[ 1 ] ][ 'dist-tags' ].next ).toBe( '1.0.1' );
+		expect( published[ names[ 1 ] ].access ).toBe( 'public' );
 		expect( readFileSync( hooks, 'utf8' ) ).toBe(
 			`${ names[ 1 ] }\nroot\n`
 		);

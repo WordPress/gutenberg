@@ -47,7 +47,7 @@ The command stops on incomplete prepared refs, registry lookup failures, a regis
 
 ```sh
 git ls-remote --refs origin 'refs/npm-release/wp-next/*'
-git ls-remote origin 'refs/heads/wp/next' 'refs/tags/@wordpress/components@X.Y.Z'
+git ls-remote origin 'refs/heads/wp/next' 'refs/tags/@wordpress/components@X.Y.Z' 'refs/tags/@wordpress/components@X.Y.Z^{}'
 npm view @wordpress/components@X.Y.Z version gitHead dist-tags --json
 ```
 
