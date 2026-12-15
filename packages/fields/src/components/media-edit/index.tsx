@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import {
-	Button,
+	Button as WCButton,
 	DropZone,
 	Icon as WCIcon,
 	Spinner as WCSpinner,
@@ -254,7 +254,7 @@ function MoveButtons( {
 	const isHorizontal = orientation === 'horizontal';
 	return (
 		<>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				icon={ isHorizontal ? chevronLeft : chevronUp }
 				label={ isHorizontal ? __( 'Move left' ) : __( 'Move up' ) }
@@ -267,7 +267,7 @@ function MoveButtons( {
 					moveItem( itemId, 'up' );
 				} }
 			/>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				icon={ isHorizontal ? chevronRight : chevronDown }
 				label={ isHorizontal ? __( 'Move right' ) : __( 'Move down' ) }
@@ -423,7 +423,7 @@ function ExpandedMediaEditAttachments( {
 											orientation="horizontal"
 										/>
 									) }
-									<Button
+									<WCButton
 										__next40pxDefaultSize
 										icon={ closeSmall }
 										label={ __( 'Remove' ) }
@@ -539,7 +539,7 @@ function CompactMediaEditAttachments( {
 													orientation="vertical"
 												/>
 											) }
-											<Button
+											<WCButton
 												__next40pxDefaultSize
 												icon={ closeSmall }
 												label={ __( 'Remove' ) }

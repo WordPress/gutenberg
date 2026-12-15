@@ -1,6 +1,6 @@
 import {
 	BaseControl,
-	Button,
+	Button as WCButton,
 	Popover as WCPopover,
 	useBaseControlProps,
 } from '@wordpress/components';
@@ -63,7 +63,7 @@ export function LinkPicker( {
 	return (
 		<BaseControl { ...baseControlProps }>
 			<BaseControl.VisualLabel>{ label }</BaseControl.VisualLabel>
-			<Button
+			<WCButton
 				ref={ anchorRef }
 				onMouseDown={ () => {
 					wasOpenOnPressRef.current = isOpen;
@@ -90,7 +90,7 @@ export function LinkPicker( {
 					image={ preview.image }
 					badges={ preview.badges }
 				/>
-			</Button>
+			</WCButton>
 			{ isOpen && (
 				<WCPopover
 					anchor={ anchorRef.current }

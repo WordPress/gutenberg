@@ -1255,6 +1255,7 @@ describe( 'actions', () => {
 				getBlock: ( clientId: string ) =>
 					[ blockA, blockB ].find( ( b ) => b.clientId === clientId ),
 				getBlockEditingMode: () => 'default',
+				canRemoveBlock: () => true,
 				isBlockSelected: () => false,
 			};
 			const dispatch = Object.assign( vi.fn(), {
@@ -1319,6 +1320,7 @@ describe( 'actions', () => {
 					offset: 0,
 				} ),
 				getBlockEditingMode: () => 'default',
+				canRemoveBlock: () => true,
 			};
 			const dispatch = Object.assign( vi.fn(), {
 				replaceBlocks: vi.fn(),
@@ -1400,6 +1402,7 @@ describe( 'actions', () => {
 					offset: 0,
 				} ),
 				getBlockEditingMode: () => 'default',
+				canRemoveBlock: () => true,
 			};
 			const dispatch = Object.assign( vi.fn(), {
 				replaceBlocks: vi.fn(),
@@ -1492,6 +1495,7 @@ describe( 'actions', () => {
 					offset: 0,
 				} ),
 				getBlockEditingMode: () => 'default',
+				canRemoveBlock: () => true,
 			};
 			const dispatch = Object.assign( vi.fn(), {
 				replaceBlocks: vi.fn(),
@@ -1577,6 +1581,7 @@ describe( 'actions', () => {
 					offset: 0,
 				} ),
 				getBlockEditingMode: ( clientId: string ) => modes[ clientId ],
+				canRemoveBlock: () => true,
 			};
 			const dispatch = Object.assign( vi.fn(), {
 				replaceBlocks: vi.fn(),
@@ -1646,6 +1651,7 @@ describe( 'actions', () => {
 					offset: 0,
 				} ),
 				getBlockEditingMode: ( clientId: string ) => modes[ clientId ],
+				canRemoveBlock: () => true,
 			};
 			const dispatch = Object.assign( vi.fn(), {
 				replaceBlocks: vi.fn(),
@@ -1665,6 +1671,73 @@ describe( 'actions', () => {
 
 			expect( dispatch.selectionChange ).not.toHaveBeenCalled();
 			expect( dispatch.replaceBlocks ).not.toHaveBeenCalled();
+		} );
+
+		it( 'should not merge the blocks if blockB is locked against removal', () => {
+			registerBlockType(
+				'core/test-block',
+				partial< BlockConfiguration >( {
+					apiVersion: 3,
+					attributes: {
+						content: {},
+					},
+					merge( attributes, attributesToMerge ) {
+						return {
+							content:
+								attributes.content +
+								' ' +
+								attributesToMerge.content,
+						};
+					},
+					save: noop,
+					category: 'text',
+					title: 'test block',
+				} )
+			);
+			const blockA = deepFreeze( {
+				clientId: 'chicken',
+				name: 'core/test-block',
+				attributes: { content: 'chicken' },
+				innerBlocks: [],
+			} );
+			const blockB = deepFreeze( {
+				clientId: 'ribs',
+				name: 'core/test-block',
+				attributes: { content: 'ribs' },
+				innerBlocks: [],
+			} );
+
+			const select = {
+				getBlock: ( clientId: string ) =>
+					[ blockA, blockB ].find( ( b ) => b.clientId === clientId ),
+				getSelectionStart: () => ( {
+					clientId: blockA.clientId,
+					attributeKey: 'content',
+					offset: 7,
+				} ),
+				getBlockEditingMode: () => 'default',
+				canRemoveBlock: ( clientId: string ) => clientId !== 'ribs',
+			};
+			const dispatch = Object.assign( vi.fn(), {
+				replaceBlocks: vi.fn(),
+				removeBlock: vi.fn(),
+				selectionChange: vi.fn(),
+			} );
+
+			mergeBlocks(
+				blockA.clientId,
+				blockB.clientId
+			)(
+				thunkArgs( {
+					select,
+					dispatch,
+					registry: { batch: ( fn: () => void ) => fn() },
+				} )
+			);
+
+			expect( dispatch.replaceBlocks ).not.toHaveBeenCalled();
+			expect( dispatch.removeBlock ).not.toHaveBeenCalled();
+			expect( dispatch.selectionChange ).not.toHaveBeenCalled();
 		} );
 	} );
 
