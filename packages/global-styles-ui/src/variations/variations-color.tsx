@@ -2,16 +2,15 @@ import {
 	__experimentalGrid as Grid,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { useContext, useMemo } from '@wordpress/element';
-import {
-	mergeGlobalStyles,
-	type StyleVariation,
-} from '@wordpress/global-styles-engine';
+import { useMemo } from '@wordpress/element';
+import type { StyleVariation } from '@wordpress/global-styles-engine';
 import StylesPreviewColors from '../preview-colors';
-import { GlobalStylesContext } from '../context';
-import { useCurrentMergeThemeStyleVariationsWithUserConfig } from '../hooks';
+import {
+	useCurrentMergeThemeStyleVariationsWithUserConfig,
+	useMergeStyleVariationsWithUserConfig,
+} from '../hooks';
 import { Subtitle } from '../subtitle';
-import { filterObjectByProperties, removePropertiesFromObject } from '../utils';
+import { filterVariationByProperties } from '../utils';
 import Variation from './variation';
 
 interface ColorVariationsProps {
@@ -36,23 +35,20 @@ function ColorVariationsPicker( {
 	gap = 2,
 	variations,
 }: ColorVariationsProps & { variations: StyleVariation[] } ) {
-	const { user } = useContext( GlobalStylesContext );
+	// Keep only each variation's colors, so choosing one leaves the rest of
+	// the site's styles alone.
+	const colorOnlyVariations = useMemo(
+		() =>
+			variations.map( ( variation ) =>
+				filterVariationByProperties( variation, propertiesToFilter )
+			),
+		[ variations ]
+	);
 
-	const colorVariations = useMemo( () => {
-		const userWithoutColors = removePropertiesFromObject(
-			structuredClone( user ),
-			propertiesToFilter
-		);
-
-		return variations.map(
-			( { title: variationTitle, description, ...rest } ) =>
-				mergeGlobalStyles( userWithoutColors, {
-					title: variationTitle,
-					...( description && { description } ),
-					...filterObjectByProperties( rest, propertiesToFilter ),
-				} )
-		);
-	}, [ user, variations ] );
+	const colorVariations = useMergeStyleVariationsWithUserConfig(
+		colorOnlyVariations,
+		propertiesToFilter
+	);
 
 	if ( ! colorVariations.length ) {
 		return null;
