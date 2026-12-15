@@ -51,7 +51,9 @@ const cliOptions = [
 	new Option( '--no-debug' ),
 ];
 
-const program = new Command( 'docgen' ).helpOption( false );
+const program = new Command( 'docgen' )
+	.helpOption( false )
+	.argument( '[entry-point]' );
 for ( const option of cliOptions ) {
 	program.addOption( option );
 }
