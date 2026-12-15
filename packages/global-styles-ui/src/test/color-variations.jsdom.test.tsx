@@ -75,7 +75,7 @@ const cardLabels = () =>
 		.getAllByRole( 'button' )
 		.map( ( button ) => button.getAttribute( 'aria-label' ) );
 
-describe( 'ColorVariations variations', () => {
+describe( 'ColorVariations with given variations', () => {
 	it( 'shows exactly the given variations, without a default or the theme’s', () => {
 		const { registry, getThemeVariations } = registryWithThemeVariations( [
 			sunset,
@@ -132,12 +132,14 @@ describe( 'ColorVariations variations', () => {
 
 		fireEvent.click( screen.getByRole( 'button', { name: 'Night' } ) );
 
-		const [ chosen ] = onChange.mock.lastCall ?? [];
-
-		expect( chosen.settings.color.palette.theme ).toEqual(
-			palette( '#141414', '#f5f5f5' )
-		);
-		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
+		expect( onChange.mock.lastCall?.[ 0 ] ).toStrictEqual( {
+			title: 'Night',
+			description: undefined,
+			settings: {
+				color: { palette: { theme: palette( '#141414', '#f5f5f5' ) } },
+			},
+			styles: { spacing: { blockGap: '2rem' } },
+		} );
 	} );
 
 	it( 'replaces all of the site’s colors with the chosen variation’s', () => {
@@ -364,7 +366,9 @@ describe( 'ColorVariations variations', () => {
 			screen.getByRole( 'button', { name: 'Warm' } )
 		).toHaveAttribute( 'aria-current', 'false' );
 	} );
+} );
 
+describe( 'ColorVariations with the theme’s variations', () => {
 	it( 'lists the default and the active theme’s color variations when none are given', () => {
 		const { registry } = registryWithThemeVariations( [ warm, bold ] );
 
@@ -564,10 +568,10 @@ describe( 'ColorVariations variations', () => {
 
 		fireEvent.click( screen.getByRole( 'button', { name: 'Default' } ) );
 
-		const [ chosen ] = onChange.mock.lastCall ?? [];
-
-		expect( chosen.settings.color ).toBeUndefined();
-		expect( chosen.styles.color ).toBeUndefined();
-		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
+		expect( onChange.mock.lastCall?.[ 0 ] ).toStrictEqual( {
+			title: 'Default',
+			settings: {},
+			styles: { spacing: { blockGap: '2rem' } },
+		} );
 	} );
 } );

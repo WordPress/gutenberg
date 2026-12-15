@@ -8,7 +8,8 @@ import {
 import type { StyleVariation } from '@wordpress/global-styles-engine';
 
 /**
- * Renders inside a registry of its own, which has no core data store unless one is registered.
+ * Renders inside the given registry, or a new one, which has no core data store
+ * unless one is registered.
  *
  * @param ui       The element to render.
  * @param registry The registry.
@@ -36,8 +37,8 @@ export function renderInRegistry(
  * Creates a registry whose core data store offers the given theme variations.
  *
  * @param themeVariations The active theme's variations, or null while they load.
- * @return The registry, the selector that returns the variations, and a
- *         function that loads other variations.
+ * @return The registry, a spy on the selector that returns the variations,
+ *         and a function that loads other variations.
  */
 export function registryWithThemeVariations(
 	themeVariations: StyleVariation[] | null
