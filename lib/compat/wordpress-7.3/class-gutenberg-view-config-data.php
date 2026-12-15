@@ -10,9 +10,9 @@
  *
  * An instance of this class is what `get_entity_view_config_{$kind}_{$name}`
  * filter callbacks receive: a callback changes the configuration by calling
- * methods on the instance and returning it. The configuration has four
- * top-level keys — `default_view`, `default_layouts`, `view_list`, and
- * `form` — and there are three ways to contribute. They form a gradient of how
+ * methods on the instance and returning it. The configuration has five
+ * top-level keys — `default_view`, `default_layouts`, `view_list`, `form`,
+ * and `quick_edit_form` — and there are three ways to contribute. They form a gradient of how
  * deep the replacement reaches:
  *
  * - The `merge()` method merges partial changes (patches) into what is already
@@ -127,6 +127,7 @@ class Gutenberg_View_Config_Data {
 	 * limited to the documented configuration keys.
 	 *
 	 * @since 7.1.0
+	 * @since 7.3.0 Always includes `quick_edit_form`, empty by default.
 	 *
 	 * @param string $kind The entity kind (e.g. `postType`).
 	 * @param string $name The entity name (e.g. `page`).
@@ -192,8 +193,12 @@ class Gutenberg_View_Config_Data {
 		);
 
 		// Discard any keys the filter introduced that are not part of the
-		// documented configuration shape.
-		return array_intersect_key( $this->get_data(), array_flip( self::CONFIG_KEYS ) );
+		// documented configuration shape. A quick edit form nobody provided is
+		// empty, so the drawer falls back to the form.
+		return array_intersect_key(
+			$this->get_data() + array( 'quick_edit_form' => array() ),
+			array_flip( self::CONFIG_KEYS )
+		);
 	}
 
 	/**
