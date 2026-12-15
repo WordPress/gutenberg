@@ -164,6 +164,10 @@ export interface NavigationViewContext {
 	lastFocusableElement?: HTMLElement | null;
 	overlayOpenedBy: Record< string, boolean >;
 	submenuOpenedBy: Record< string, boolean >;
+	// With the Row submenu display: the ID of a submenu's row, and the ID of
+	// the open row of the list it is in, inherited from that list.
+	rowId?: string;
+	openRow?: string | null;
 }
 
 export interface NavigationViewStore {
@@ -193,6 +197,8 @@ export interface NavigationViewStore {
 	callbacks: {
 		initMenu: () => void;
 		focusFirstElement: () => void;
+		closeReplacedRow: () => void;
+		fitSubmenuRow: () => ( () => void ) | void;
 	};
 }
 

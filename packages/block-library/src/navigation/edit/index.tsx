@@ -39,7 +39,7 @@ import type { ComponentType } from 'react';
 import { speak } from '@wordpress/a11y';
 import { page } from '@wordpress/icons';
 import { createBlock, getBlockSupport } from '@wordpress/blocks';
-import { useInstanceId } from '@wordpress/compose';
+import { useInstanceId, useMergeRefs } from '@wordpress/compose';
 import useNavigationMenu from '../use-navigation-menu';
 import Placeholder from './placeholder';
 import ResponsiveWrapper from './responsive-wrapper';
@@ -67,6 +67,7 @@ import { unlock } from '../../lock-unlock';
 import { useToolsPanelDropdownMenuProps } from '../../utils/hooks';
 import { isWithinNavigationOverlay } from '../../utils/is-within-overlay';
 import useLayoutCustomProperties from './use-layout-custom-properties';
+import useSubmenuRows from './use-submenu-rows';
 import {
 	DEFAULT_BLOCK,
 	NAVIGATION_OVERLAY_TEMPLATE_PART_AREA,
@@ -636,8 +637,19 @@ function Navigation( {
 
 	const isResponsive = 'never' !== overlayMenu && ! editorDisabledResponsive;
 
+	// Only horizontal menus lay submenus out as rows. A vertical menu with the
+	// Row display unfolds its submenus inline instead, as the server does.
+	const isVertical = orientation === 'vertical';
+	// Rows work in horizontal menus only. A vertical menu shows its submenus
+	// inline, but keeps the Row display for when it turns horizontal again.
+	const isKeepingRows = isVertical && submenuDisplay === 'row';
+	const effectiveSubmenuDisplay = isKeepingRows ? 'inline' : submenuDisplay;
+	const hasSubmenuRows =
+		submenuVisibility === 'click' && effectiveSubmenuDisplay === 'row';
+	const submenuRowsRef = useSubmenuRows( hasSubmenuRows );
+
 	const blockProps = useBlockProps( {
-		ref: navRef,
+		ref: useMergeRefs( [ navRef, submenuRowsRef ] ),
 		className: clsx(
 			className,
 			{
@@ -650,10 +662,11 @@ function Navigation( {
 					justifyContent === 'space-evenly',
 				'items-justified-left': justifyContent === 'left',
 				'items-justified-center': justifyContent === 'center',
-				'is-vertical': orientation === 'vertical',
+				'is-vertical': isVertical,
 				'has-inline-submenus':
 					submenuVisibility === 'click' &&
-					submenuDisplay === 'inline',
+					( submenuDisplay === 'inline' || submenuDisplay === 'row' ),
+				'has-submenu-rows': hasSubmenuRows,
 				'no-wrap': flexWrap === 'nowrap',
 				'is-responsive': isResponsive,
 				'has-text-color': !! textColor.color || !! textColor?.class,
@@ -910,12 +923,22 @@ function Navigation( {
 									>
 										<ToggleGroupControl
 											label={ __( 'Submenu Display' ) }
-											value={ submenuDisplay }
+											value={ effectiveSubmenuDisplay }
 											onChange={ ( value ) =>
 												setAttributes( {
 													submenuDisplay:
 														value as string,
 												} )
+											}
+											help={
+												// The Row display is kept, so
+												// that it comes back if the
+												// menu turns horizontal again.
+												isKeepingRows
+													? __(
+															'Rows work in horizontal menus only, so this menu shows its submenus inline. Select Inline to keep them inline in a horizontal menu too.'
+														)
+													: undefined
 											}
 											isBlock
 										>
@@ -925,8 +948,28 @@ function Navigation( {
 											/>
 											<ToggleGroupControlOption
 												value="inline"
+												// Inline already shows as
+												// selected while rows are kept,
+												// so selecting it doesn't
+												// change the value. Save it
+												// here instead.
+												onClick={
+													isKeepingRows
+														? () =>
+																setAttributes( {
+																	submenuDisplay:
+																		'inline',
+																} )
+														: undefined
+												}
 												label={ __( 'Inline' ) }
 											/>
+											{ ! isVertical && (
+												<ToggleGroupControlOption
+													value="row"
+													label={ __( 'Row' ) }
+												/>
+											) }
 										</ToggleGroupControl>
 									</ToolsPanelItem>
 								) }
