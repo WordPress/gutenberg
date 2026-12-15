@@ -1,6 +1,12 @@
 parameters:
 	ignoreErrors:
 		-
+			message: '#^Parameter \#1 \$postarr of function wp_update_post expects array\{ID\?\: int, post_author\?\: int, post_date\?\: string, post_date_gmt\?\: string, post_content\?\: string, post_content_filtered\?\: string, post_title\?\: string, post_excerpt\?\: string, \.\.\.\}, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: ../../lib/compat/wordpress-7.3/class-gutenberg-rest-autosaves-controller-7-3.php
+
+		-
 			message: '#^Function register_core_entity_actions\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
