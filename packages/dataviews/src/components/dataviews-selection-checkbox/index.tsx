@@ -1,5 +1,5 @@
-import { useContext, useState } from '@wordpress/element';
-import { Checkbox, Tooltip } from '@wordpress/ui';
+import { useContext, useId, useState } from '@wordpress/element';
+import { Checkbox, Tooltip, VisuallyHidden } from '@wordpress/ui';
 import { __, sprintf } from '@wordpress/i18n';
 import DataViewsContext from '../dataviews-context';
 import type { SetSelection } from '../../types/private';
@@ -29,6 +29,7 @@ export default function DataViewsSelectionCheckbox< Item >( {
 }: DataViewsSelectionCheckboxProps< Item > ) {
 	const { getSelectionDisabledReason } = useContext( DataViewsContext );
 	const [ isTooltipOpen, setIsTooltipOpen ] = useState( false );
+	const descriptionId = useId();
 	const id = getItemId( item );
 	const isInSelectionArray = selection.includes( id );
 	const checked = ! disabled && isInSelectionArray;
@@ -49,6 +50,7 @@ export default function DataViewsSelectionCheckbox< Item >( {
 			aria-label={ selectionLabel }
 			disabled={ disabled }
 			checked={ checked }
+			aria-describedby={ disabledReason ? descriptionId : undefined }
 			onCheckedChange={ () => {
 				// Toggle in/out of selection array
 				onChangeSelection(
@@ -65,30 +67,43 @@ export default function DataViewsSelectionCheckbox< Item >( {
 		return checkbox;
 	}
 
-	// A disabled input can't take focus or hover, so a focusable wrapper
-	// carries the tooltip for mouse, keyboard and touch users.
+	// The disabled checkbox is removed from the Tab order, so a focusable
+	// wrapper carries the tooltip for keyboard, mouse and touch users. The
+	// tooltip is visual only, so the reason is also given to assistive
+	// technology as an accessible description of the wrapper and checkbox.
 	return (
-		<Tooltip.Root open={ isTooltipOpen } onOpenChange={ setIsTooltipOpen }>
-			<Tooltip.Trigger
-				closeOnClick={ false }
-				render={
-					// Keyboard users open the tooltip by focusing the wrapper, so
-					// the click handler only adds the pointer and touch path.
-					// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-					<span
-						tabIndex={ 0 }
-						className="dataviews-selection-checkbox__tooltip-trigger"
-						onClick={ () => setIsTooltipOpen( true ) }
-					/>
-				}
+		<>
+			<Tooltip.Root
+				open={ isTooltipOpen }
+				onOpenChange={ setIsTooltipOpen }
 			>
-				{ checkbox }
-			</Tooltip.Trigger>
-			<Tooltip.Popup
-				positioner={ <Tooltip.Positioner side="top" align="start" /> }
-			>
+				<Tooltip.Trigger
+					closeOnClick={ false }
+					render={
+						// Keyboard users open the tooltip by focusing the wrapper, so
+						// the click handler only adds the pointer and touch path.
+						// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+						<span
+							tabIndex={ 0 }
+							className="dataviews-selection-checkbox__tooltip-trigger"
+							aria-describedby={ descriptionId }
+							onClick={ () => setIsTooltipOpen( true ) }
+						/>
+					}
+				>
+					{ checkbox }
+				</Tooltip.Trigger>
+				<Tooltip.Popup
+					positioner={
+						<Tooltip.Positioner side="top" align="start" />
+					}
+				>
+					{ disabledReason }
+				</Tooltip.Popup>
+			</Tooltip.Root>
+			<VisuallyHidden id={ descriptionId }>
 				{ disabledReason }
-			</Tooltip.Popup>
-		</Tooltip.Root>
+			</VisuallyHidden>
+		</>
 	);
 }

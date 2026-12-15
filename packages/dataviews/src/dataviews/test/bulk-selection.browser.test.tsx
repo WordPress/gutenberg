@@ -559,22 +559,51 @@ it( 'explains why a disabled selection checkbox is disabled when the consumer pr
 			} )
 		)
 		.not.toHaveAttribute( 'aria-disabled', 'true' );
-	await expect
-		.element( page.getByText( 'This post is locked.' ) )
-		.not.toBeInTheDocument();
 
-	// The disabled input can't take focus, so a wrapper carries the tooltip.
+	// The tooltip is visual only, so the reason is also the accessible
+	// description of the checkbox and of the focusable wrapper.
 	const trigger = page.elementLocator(
 		lockedCheckbox.element().parentElement as HTMLElement
 	);
+	await expect
+		.element( lockedCheckbox )
+		.toHaveAccessibleDescription( 'This post is locked.' );
+	await expect
+		.element( trigger )
+		.toHaveAccessibleDescription( 'This post is locked.' );
+
+	const getTooltipPopup = () =>
+		document.querySelector( '[data-open][data-side]:not([role])' );
+	expect( getTooltipPopup() ).toBeNull();
+
+	// Keyboard: Tab reaches the wrapper, which opens the tooltip.
+	await user.click(
+		page.getByRole( 'checkbox', {
+			name: 'Select First post',
+			exact: true,
+		} )
+	);
+	// The wrapper is in the Tab order, after the first row's controls.
+	for (
+		let i = 0;
+		i < 10 &&
+		trigger.element().ownerDocument.activeElement !== trigger.element();
+		i++
+	) {
+		await user.keyboard( '{Tab}' );
+	}
+	await expect.element( trigger ).toHaveFocus();
+	await expect
+		.poll( () => getTooltipPopup()?.textContent )
+		.toBe( 'This post is locked.' );
+	await user.keyboard( '{Escape}' );
+	await expect.poll( getTooltipPopup ).toBeNull();
+
+	// Pointer: clicking the wrapper opens the tooltip.
 	await user.click( trigger );
 	await expect
-		.element( page.getByText( 'This post is locked.' ) )
-		.toBeVisible();
-	await user.keyboard( '{Escape}' );
-	await expect
-		.element( page.getByText( 'This post is locked.' ) )
-		.not.toBeInTheDocument();
+		.poll( () => getTooltipPopup()?.textContent )
+		.toBe( 'This post is locked.' );
 } );
 
 it( 'renders a disabled selection checkbox without a tooltip when no reason is provided', async () => {

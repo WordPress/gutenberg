@@ -6,7 +6,7 @@
 .dataviews-selection-checkbox__tooltip-trigger {
 	display: inline-flex;
 
-	// The disabled input swallows mouse events, so the wrapper takes them.
+	// Route pointer events to the wrapper, which handles hover and click.
 	.dataviews-selection-checkbox {
 		pointer-events: none;
 	}
