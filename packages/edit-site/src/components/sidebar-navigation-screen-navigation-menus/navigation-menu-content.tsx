@@ -12,7 +12,9 @@ import LeafMoreMenu from './leaf-more-menu';
 import type { NavigationMenuContentProps } from './types';
 
 const { PrivateListView } = unlock( blockEditorPrivateApis );
-const { NavigationLinkUI } = unlock( blockLibraryPrivateApis );
+const { NavigationLinkUI, hasNavigationInnerBlockAppender } = unlock(
+	blockLibraryPrivateApis
+);
 
 // The sidebar's link search lists only these blocks, which work as menu items
 // without editing them from the sidebar, which is not available yet. The other
@@ -111,6 +113,9 @@ export default function NavigationMenuContent( {
 					onSelect={ openListViewContentPanel }
 					blockSettingsMenu={ LeafMoreMenu }
 					showAppender
+					showInnerBlockAppenders
+					hasInnerBlockAppender={ hasNavigationInnerBlockAppender }
+					appenderLabel={ __( 'Add menu item' ) }
 					additionalBlockContent={ SidebarNavigationLinkUI }
 					showContentPopover
 					isExpanded

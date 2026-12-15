@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import clsx from 'clsx';
 import {
 	__experimentalTreeGridRow as TreeGridRow,
 	__experimentalTreeGridCell as TreeGridCell,
@@ -10,53 +11,13 @@ import ListViewBlock from './block';
 import { useInsertedBlockClientId, useListViewTreeState } from './context';
 import {
 	BLOCK_LIST_ITEM_HEIGHT,
+	countBlocks,
 	getDragDisplacementValues,
 	isClientIdSelected,
 } from './utils';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
-import type { ClientIdsTreeNode } from '../../store/types';
-import type { ListViewBranchProps, ListViewExpansionState } from './types';
-
-/**
- * Given a block, returns the total number of blocks in that subtree. This is used to help determine
- * the list position of a block.
- *
- * When a block is collapsed, we do not count their children as part of that total. In the current drag
- * implementation dragged blocks and their children are not counted.
- *
- * @param block               block tree
- * @param expansionState      state that notes which branches are collapsed
- * @param draggedClientIds    a list of dragged client ids
- * @param isExpandedByDefault flag to determine the default fallback expanded state.
- * @return block count
- */
-function countBlocks(
-	block: ClientIdsTreeNode,
-	expansionState: ListViewExpansionState,
-	draggedClientIds: string[] | undefined,
-	isExpandedByDefault: boolean | undefined
-): number {
-	const isDragged = draggedClientIds?.includes( block.clientId );
-	if ( isDragged ) {
-		return 0;
-	}
-	const isExpanded = expansionState[ block.clientId ] ?? isExpandedByDefault;
-	if ( ! isExpanded ) {
-		return 1;
-	}
-	return block.innerBlocks.reduce(
-		( count, innerBlock ) =>
-			count +
-			countBlocks(
-				innerBlock,
-				expansionState,
-				draggedClientIds,
-				isExpandedByDefault
-			),
-		1
-	);
-}
+import type { ListViewBranchProps } from './types';
 
 const noop = () => {};
 
@@ -75,8 +36,10 @@ function ListViewBranch( props: ListViewBranchProps ) {
 		parentId,
 		isSyncedBranch = false,
 		showAppender: showAppenderProp = true,
+		showInnerBlockAppenders = false,
 		isLastBranch = true,
 	} = props;
+	const isTopLevel = level === 1;
 
 	const { canParentExpand, isParentSynced } = useSelect(
 		( select ) => {
@@ -97,6 +60,7 @@ function ListViewBranch( props: ListViewBranchProps ) {
 	const syncedBranch = isSyncedBranch || isParentSynced;
 
 	const {
+		appendableClientIds,
 		blockDropPosition,
 		blockDropTargetIndex,
 		firstDraggedBlockIndex,
@@ -105,13 +69,25 @@ function ListViewBranch( props: ListViewBranchProps ) {
 		draggedClientIds,
 	} = useListViewTreeState();
 	const insertedBlockClientId = useInsertedBlockClientId();
+	const canAppend = ( clientId: string ) =>
+		!! appendableClientIds[ clientId ];
+
+	// With nested appenders, every rendered list ends with an appender. A
+	// collapsed list renders no branch, so expanding a block is what shows the
+	// appender for its items.
+	const showAppender = isTopLevel
+		? showAppenderProp
+		: !! parentId && canAppend( parentId );
+	// A block that offers no appender offers none for anything inside it
+	// either, such as the pages a Page List shows.
+	const showDescendantAppenders = isTopLevel
+		? showInnerBlockAppenders
+		: showAppender;
 
 	if ( ! canParentExpand ) {
 		return null;
 	}
 
-	// Only show the appender at the first level.
-	const showAppender = showAppenderProp && level === 1;
 	const filteredBlocks = blocks.filter( Boolean );
 	const blockCount = filteredBlocks.length;
 	// The appender means an extra row in List View, so add 1 to the row count.
@@ -150,12 +126,14 @@ function ListViewBranch( props: ListViewBranchProps ) {
 
 		// The next sibling is offset by this block's subtree.
 		const blockListPosition = nextPosition;
-		nextPosition += countBlocks(
+		const blockRowCount = countBlocks(
 			block,
 			expansionState,
 			draggedClientIds,
-			isExpanded
+			isExpanded,
+			canAppend
 		);
+		nextPosition += blockRowCount;
 
 		const isDragged = !! draggedClientIds?.includes( clientId );
 
@@ -170,9 +148,15 @@ function ListViewBranch( props: ListViewBranchProps ) {
 			path.length > 0 ? `${ path }_${ position }` : `${ position }`;
 		const hasNestedBlocks = !! innerBlocks?.length;
 
-		const shouldExpand = hasNestedBlocks
-			? ( expansionState[ clientId ] ?? isExpanded )
-			: undefined;
+		// An empty block with an appender row has a list to show, the
+		// appender for its first item, so it is expanded or collapsed like any
+		// other, and expanded unless collapsed by hand.
+		let shouldExpand: boolean | undefined;
+		if ( hasNestedBlocks ) {
+			shouldExpand = expansionState[ clientId ] ?? isExpanded;
+		} else if ( ! isDragged && canAppend( clientId ) ) {
+			shouldExpand = expansionState[ clientId ] ?? true;
+		}
 
 		// Make updates to the selected or dragged blocks synchronous,
 		// but asynchronous for any other block. The block just inserted from
@@ -196,7 +180,9 @@ function ListViewBranch( props: ListViewBranchProps ) {
 			( level === 1 && index === 0 ) ||
 			isLastInList;
 
-		const showNestedBlocks = hasNestedBlocks && shouldExpand && ! isDragged;
+		// An expanded empty block that takes items gets a branch that holds
+		// only its appender, which then stays put as the first item is added.
+		const showNestedBlocks = ! isDragged && !! shouldExpand;
 
 		if ( ! showBlock ) {
 			placeholderRows += 1;
@@ -260,6 +246,7 @@ function ListViewBranch( props: ListViewBranchProps ) {
 						selectedClientIds={ selectedClientIds }
 						isExpanded={ isExpanded }
 						isSyncedBranch={ syncedBranch }
+						showInnerBlockAppenders={ showDescendantAppenders }
 						isLastBranch={ isLastInList }
 					/>
 				) }
@@ -269,22 +256,40 @@ function ListViewBranch( props: ListViewBranchProps ) {
 
 	pushPlaceholderRow();
 
+	// A nested appender belongs to the list it adds to, so it shows as part
+	// of a selected block, as that block's items do, even before the block
+	// has any.
+	const isAppenderInSelectedBranch =
+		! isTopLevel &&
+		( isBranchSelected ||
+			( !! parentId &&
+				isClientIdSelected( parentId, selectedClientIds ) ) );
+
 	return (
 		<>
 			{ rows }
 			{ showAppender && (
 				<TreeGridRow
+					className={ clsx( 'block-editor-list-view-appender-row', {
+						'is-branch-selected': isAppenderInSelectedBranch,
+						'is-synced-branch': syncedBranch,
+					} ) }
 					level={ level }
 					setSize={ rowCount }
 					positionInSet={ rowCount }
-					isExpanded
 				>
-					<TreeGridCell>
+					<TreeGridCell
+						// A nested appender row spans the columns of an item's
+						// actions, as an item without actions does, so its
+						// background reaches the end of the row.
+						colSpan={ isTopLevel ? undefined : 3 }
+					>
 						{ ( treeGridCellProps ) => (
 							<Appender
 								clientId={ parentId }
 								nestingLevel={ level }
 								blockCount={ blockCount }
+								opensIntoOutline={ showInnerBlockAppenders }
 								{ ...treeGridCellProps }
 							/>
 						) }
