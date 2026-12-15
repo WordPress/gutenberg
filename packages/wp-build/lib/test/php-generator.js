@@ -96,6 +96,8 @@ describe( 'classic script dependencies of routes', () => {
 	] )( 'load before the app boots in %s', async ( template, handle ) => {
 		const generated = await generateTemplate( template, PAGE_REPLACEMENTS );
 
+		// A script with a missing dependency would keep the app from booting.
+		expect( generated ).toContain( 'wp_is_script_loadable( $handle )' );
 		expect( generated ).toContain(
 			"array_merge( $asset['dependencies'], $route_script_dependencies )"
 		);

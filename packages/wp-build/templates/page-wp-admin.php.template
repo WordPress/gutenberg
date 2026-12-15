@@ -173,12 +173,12 @@ function {{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_enqueue_scripts( $hook_suf
 	// Get all registered routes
 	$routes = {{PREFIX}}_get_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_routes();
 
-	// Get the classic scripts the routes need. An unregistered dependency would keep the
-	// prerequisites script from printing, so enqueue it instead: it may be registered later.
+	// Get the classic scripts the routes need. One with a missing dependency would keep the
+	// prerequisites script from printing, so enqueue it on its own: it may be complete later.
 	global ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_script_dependencies;
 	$route_script_dependencies = array();
 	foreach ( ${{PREFIX}}_{{PAGE_SLUG_UNDERSCORE}}_wp_admin_script_dependencies as $handle ) {
-		if ( wp_script_is( $handle, 'registered' ) ) {
+		if ( {{PREFIX}}_is_script_loadable( $handle ) ) {
 			$route_script_dependencies[] = $handle;
 		} else {
 			wp_enqueue_script( $handle );
