@@ -38,6 +38,7 @@ import type { BlockEditProps } from '@wordpress/blocks';
 import { isBlobURL } from '@wordpress/blob';
 import type { ComponentType, RefObject } from 'react';
 import { store as noticesStore } from '@wordpress/notices';
+import { getProtocol, prependHTTPS } from '@wordpress/url';
 import {
 	attributesFromMedia,
 	IMAGE_BACKGROUND_TYPE,
@@ -48,6 +49,7 @@ import {
 	getPositionClassName,
 	mediaPosition,
 } from '../shared';
+import getMediaTypeFromUrl from './get-media-type-from-url';
 import CoverInspectorControls from './inspector-controls';
 import CoverBlockControls from './block-controls';
 import CoverPlaceholder from './cover-placeholder';
@@ -63,6 +65,7 @@ import { DEFAULT_MEDIA_SIZE_SLUG } from '../constants';
 import {
 	getAllowedVideoProviders,
 	getBackgroundEmbedHtml,
+	getVideoEmbedProvider,
 } from '../embed-video-utils';
 import EmbedVideoUrlInput from './embed-video-url-input';
 import { unlock } from '../../lock-unlock';
@@ -317,15 +320,25 @@ function CoverEdit( {
 		);
 	};
 
+	// Counts background changes, so that a URL still being probed for its media
+	// type can tell whether the background was changed while it waited.
+	const mediaChangeCountRef = useRef( 0 );
+
 	const onSelectMedia = async ( newMedia: CoverMedia ) => {
+		const changeCount = ++mediaChangeCountRef.current;
+		// This also sets the type of a blob URL, such as an upload preview.
 		const mediaAttributes = attributesFromMedia( newMedia );
-		const isImage = [ newMedia?.type, newMedia?.media_type ].includes(
-			IMAGE_BACKGROUND_TYPE
-		);
+		const isImage =
+			mediaAttributes?.backgroundType === IMAGE_BACKGROUND_TYPE;
 
 		const averageBackgroundColor = await getMediaColor(
 			isImage ? newMedia?.url : undefined
 		);
+
+		// Don't overwrite a background chosen while the color was sampled.
+		if ( changeCount !== mediaChangeCountRef.current ) {
+			return;
+		}
 
 		// Read latest values to avoid stale closures.
 		const { attributes: currentAttrs, overlayColor: currentOverlay } =
@@ -397,7 +410,49 @@ function CoverEdit( {
 		} );
 	};
 
+	const onSelectURL = async ( enteredURL: string ) => {
+		// Like the Image and Video blocks, treat a URL without a protocol,
+		// such as `example.com/photo.jpg`, as HTTPS. Relative paths are kept.
+		const trimmedURL = enteredURL.trim();
+		const newURL = getProtocol( trimmedURL )
+			? trimmedURL
+			: prependHTTPS( trimmedURL );
+
+		if ( ! newURL || newURL === url ) {
+			return;
+		}
+
+		// A link to a page on a video provider, such as YouTube, is added as
+		// an embed rather than loaded as a media file.
+		const provider = getVideoEmbedProvider( newURL );
+		if ( provider ) {
+			if ( ! filteredVideoProviders.includes( provider ) ) {
+				createErrorNotice(
+					__(
+						'Videos from this provider can’t be used as a background for this block. Try a link to a video file instead.'
+					),
+					{ type: 'snackbar' }
+				);
+				return;
+			}
+
+			onSelectEmbedUrl( newURL );
+			return;
+		}
+
+		const changeCount = ++mediaChangeCountRef.current;
+		const type = await getMediaTypeFromUrl( newURL );
+
+		// Don't overwrite a background chosen while the URL was being probed.
+		if ( changeCount !== mediaChangeCountRef.current ) {
+			return;
+		}
+
+		await onSelectMedia( { url: newURL, type } );
+	};
+
 	const onClearMedia = () => {
+		mediaChangeCountRef.current++;
 		let newOverlayColor = overlayColor.color;
 
 		// Skip for embeds, which never auto-assign an overlay color; otherwise
@@ -480,6 +535,7 @@ function CoverEdit( {
 	};
 
 	const onSelectEmbedUrl = ( embedUrl: string ) => {
+		mediaChangeCountRef.current++;
 		// Only set a new dimRatio if there was no previous media selected
 		// to avoid resetting to 50 if it has been explicitly set to 100.
 		const newDimRatio =
@@ -740,11 +796,17 @@ function CoverEdit( {
 		!! openMediaEditorModal;
 
 	const toggleUseFeaturedImage = async () => {
+		const changeCount = ++mediaChangeCountRef.current;
 		const newUseFeaturedImage = ! useFeaturedImage;
 
 		const averageBackgroundColor = newUseFeaturedImage
 			? await getMediaColor( mediaUrl )
 			: DEFAULT_BACKGROUND_COLOR;
+
+		// Don't overwrite a background chosen while the color was sampled.
+		if ( changeCount !== mediaChangeCountRef.current ) {
+			return;
+		}
 
 		// Read latest values after await to avoid stale closures.
 		const { attributes: currentAttrs, overlayColor: currentOverlay } =
@@ -798,6 +860,7 @@ function CoverEdit( {
 			attributes={ attributes }
 			setAttributes={ setAttributes }
 			onSelectMedia={ onSelectMedia }
+			onSelectURL={ onSelectURL }
 			onOpenEmbedUrlInput={ openEmbedUrlInput }
 			currentSettings={ currentSettings }
 			toggleUseFeaturedImage={ toggleUseFeaturedImage }
@@ -823,6 +886,7 @@ function CoverEdit( {
 			toggleUseFeaturedImage={ toggleUseFeaturedImage }
 			updateDimRatio={ onUpdateDimRatio }
 			onClearMedia={ onClearMedia }
+			onSelectURL={ onSelectURL }
 			onOpenEmbedUrlInput={ openEmbedUrlInput }
 			featuredImage={ media }
 			isSelected={ isSelected }
@@ -902,6 +966,7 @@ function CoverEdit( {
 					{ resizeListener }
 					<CoverPlaceholder
 						onSelectMedia={ onSelectMedia }
+						onSelectURL={ onSelectURL }
 						onError={ onUploadError }
 						toggleUseFeaturedImage={ toggleUseFeaturedImage }
 					>

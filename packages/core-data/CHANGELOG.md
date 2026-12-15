@@ -11,6 +11,7 @@
 
 -   `getEntityRecord`: Don't request the entity configs when no entity name is given, such as when a Cover block outside a post reads the featured image ([#87388](https://github.com/WordPress/gutenberg/pull/87388)).
 -   `getRevisions` and `getRevision`: Fix the return types to use revision records (`PostRevision | GlobalStylesRevision`) instead of nested revision state maps ([#88349](https://github.com/WordPress/gutenberg/pull/88349)).
+-   `editEntityRecord` no longer adds an edit made with `isCached: true` to the undo history when there is no earlier undo level to merge it into, such as a value a block sets on itself as it loads. Undoing past the first change no longer makes the block set the value again and discard the redo history ([#87413](https://github.com/WordPress/gutenberg/pull/87413)).
 
 ## 9.3.0 (2026-12-02)
 
