@@ -77,7 +77,7 @@ class Block_Navigation_Link_Variations_Test extends WP_UnitTestCase {
 	public function test_navigation_link_variations_custom_post_type() {
 		$registry       = WP_Block_Type_Registry::get_instance();
 		$nav_link_block = $registry->get_registered( 'core/navigation-link' );
-		$variations = $nav_link_block->variations;
+		$variations     = $nav_link_block->variations;
 		$this->assertNotEmpty( $variations, 'Block has no variations' );
 		$variation = $this->get_variation_by_name( 'custom_book', $variations );
 		$this->assertIsArray( $variation, 'Block variation does not exist' );
@@ -91,7 +91,7 @@ class Block_Navigation_Link_Variations_Test extends WP_UnitTestCase {
 	public function test_navigation_link_variations_private_custom_post_type() {
 		$registry       = WP_Block_Type_Registry::get_instance();
 		$nav_link_block = $registry->get_registered( 'core/navigation-link' );
-		$variations = $nav_link_block->variations;
+		$variations     = $nav_link_block->variations;
 		$this->assertNotEmpty( $variations, 'Block has no variations' );
 		$variation = $this->get_variation_by_name( 'private_custom_book', $variations );
 		$this->assertEmpty( $variation, 'Block variation for private post type exists.' );
@@ -103,7 +103,7 @@ class Block_Navigation_Link_Variations_Test extends WP_UnitTestCase {
 	public function test_navigation_link_variations_custom_taxonomy() {
 		$registry       = WP_Block_Type_Registry::get_instance();
 		$nav_link_block = $registry->get_registered( 'core/navigation-link' );
-		$variations = $nav_link_block->variations;
+		$variations     = $nav_link_block->variations;
 		$this->assertNotEmpty( $variations, 'Block has no variations' );
 		$variation = $this->get_variation_by_name( 'book_type', $variations );
 		$this->assertIsArray( $variation, 'Block variation does not exist' );
@@ -117,7 +117,7 @@ class Block_Navigation_Link_Variations_Test extends WP_UnitTestCase {
 	public function test_navigation_link_variations_private_custom_taxonomy() {
 		$registry       = WP_Block_Type_Registry::get_instance();
 		$nav_link_block = $registry->get_registered( 'core/navigation-link' );
-		$variations = $nav_link_block->variations;
+		$variations     = $nav_link_block->variations;
 		$this->assertNotEmpty( $variations, 'Block has no variations' );
 		$variation = $this->get_variation_by_name( 'private_book_type', $variations );
 		$this->assertEmpty( $variation, 'Block variation for private taxonomy exists.' );
@@ -141,7 +141,7 @@ class Block_Navigation_Link_Variations_Test extends WP_UnitTestCase {
 
 		$registry       = WP_Block_Type_Registry::get_instance();
 		$nav_link_block = $registry->get_registered( 'core/navigation-link' );
-		$variations = $nav_link_block->variations;
+		$variations     = $nav_link_block->variations;
 		$this->assertNotEmpty( $variations, 'Block has no variations' );
 		$variation = $this->get_variation_by_name( 'temp_custom_book', $variations );
 		$this->assertIsArray( $variation, 'Block variation does not exist' );
@@ -171,7 +171,7 @@ class Block_Navigation_Link_Variations_Test extends WP_UnitTestCase {
 
 		$registry       = WP_Block_Type_Registry::get_instance();
 		$nav_link_block = $registry->get_registered( 'core/navigation-link' );
-		$variations = $nav_link_block->variations;
+		$variations     = $nav_link_block->variations;
 		$this->assertNotEmpty( $variations, 'Block has no variations' );
 		$variation = $this->get_variation_by_name( 'temp_book_type', $variations );
 		$this->assertIsArray( $variation, 'Block variation does not exist' );
