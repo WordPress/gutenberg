@@ -234,7 +234,7 @@ class Tests_Blocks_RenderLatestPosts extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Tests that featured images keep their real size when lazy-loaded with `sizes="auto"`.
+	 * Tests that featured images declare their printed size as `contain-intrinsic-size`.
 	 *
 	 * @covers ::render_block_core_latest_posts
 	 */
@@ -249,9 +249,11 @@ class Tests_Blocks_RenderLatestPosts extends WP_UnitTestCase {
 			'addLinkToFeaturedImage' => false,
 		);
 
-		$markup = gutenberg_render_block_core_latest_posts( $attributes );
+		$image = new WP_HTML_Tag_Processor( gutenberg_render_block_core_latest_posts( $attributes ) );
+		$this->assertTrue( $image->next_tag( 'img' ), 'The featured image should be rendered.' );
 
-		$this->assertStringContainsString( 'contain-intrinsic-size:150px 150px;', $markup );
+		$intrinsic_size = sprintf( 'contain-intrinsic-size:%dpx %dpx;', $image->get_attribute( 'width' ), $image->get_attribute( 'height' ) );
+		$this->assertStringContainsString( $intrinsic_size, (string) $image->get_attribute( 'style' ) );
 	}
 
 	/**

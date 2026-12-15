@@ -99,16 +99,6 @@ function render_block_core_latest_posts( $attributes ) {
 				$image_style .= sprintf( 'max-height:%spx;', $attributes['featuredImageSizeHeight'] );
 			}
 
-			/*
-			 * Lazy-loaded images get `sizes="auto"`, which makes browsers size them from
-			 * `contain-intrinsic-size` (3000px wide by default in core). With this block's
-			 * `width: auto` style they'd fill the column, so use the image's real size.
-			 */
-			$image_src = wp_get_attachment_image_src( get_post_thumbnail_id(), $attributes['featuredImageSizeSlug'] );
-			if ( $image_src && $image_src[1] && $image_src[2] ) {
-				$image_style .= sprintf( 'contain-intrinsic-size:%dpx %dpx;', $image_src[1], $image_src[2] );
-			}
-
 			$image_classes = 'wp-block-latest-posts__featured-image';
 			if ( isset( $attributes['featuredImageAlign'] ) ) {
 				$image_classes .= ' align' . $attributes['featuredImageAlign'];
@@ -121,6 +111,27 @@ function render_block_core_latest_posts( $attributes ) {
 					'style' => esc_attr( $image_style ),
 				)
 			);
+
+			/*
+			 * Lazy-loaded responsive images get `sizes="auto"`, so browsers ignore their natural
+			 * size and use `contain-intrinsic-size` (core sets a 3000px by 1500px placeholder).
+			 * With this block's `width: auto` style, smaller images would stretch to the column
+			 * width, so give them the size of the image being printed.
+			 */
+			$image_processor = new WP_HTML_Tag_Processor( $featured_image );
+			if ( $image_processor->next_tag( 'img' ) ) {
+				$image_width  = $image_processor->get_attribute( 'width' );
+				$image_height = $image_processor->get_attribute( 'height' );
+				if ( is_numeric( $image_width ) && is_numeric( $image_height ) ) {
+					$image_inline_style = $image_processor->get_attribute( 'style' );
+					$image_processor->set_attribute(
+						'style',
+						sprintf( 'contain-intrinsic-size:%dpx %dpx;', $image_width, $image_height ) . ( is_string( $image_inline_style ) ? $image_inline_style : '' )
+					);
+					$featured_image = $image_processor->get_updated_html();
+				}
+			}
+
 			if ( $attributes['addLinkToFeaturedImage'] ) {
 				$featured_image = sprintf(
 					'<a href="%1$s" aria-label="%2$s">%3$s</a>',
