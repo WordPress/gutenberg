@@ -234,6 +234,27 @@ class Tests_Blocks_RenderLatestPosts extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests that featured images keep their real size when lazy-loaded with `sizes="auto"`.
+	 *
+	 * @covers ::render_block_core_latest_posts
+	 */
+	public function test_render_block_core_latest_posts_sets_featured_image_intrinsic_size() {
+		$attributes = array(
+			'displayFeaturedImage'   => true,
+			'postsToShow'            => 1,
+			'orderBy'                => 'date',
+			'order'                  => 'DESC',
+			'excerptLength'          => 0,
+			'featuredImageSizeSlug'  => 'thumbnail',
+			'addLinkToFeaturedImage' => false,
+		);
+
+		$markup = gutenberg_render_block_core_latest_posts( $attributes );
+
+		$this->assertStringContainsString( 'contain-intrinsic-size:150px 150px;', $markup );
+	}
+
+	/**
 	 * Tests that recursion is prevented when a Latest Posts block displays itself.
 	 *
 	 * When a Latest Posts block is added to a post and that post is then displayed

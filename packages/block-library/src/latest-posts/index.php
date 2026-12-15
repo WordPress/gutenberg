@@ -99,6 +99,16 @@ function render_block_core_latest_posts( $attributes ) {
 				$image_style .= sprintf( 'max-height:%spx;', $attributes['featuredImageSizeHeight'] );
 			}
 
+			/*
+			 * Lazy-loaded images get `sizes="auto"`, which makes browsers size them from
+			 * `contain-intrinsic-size` (3000px wide by default in core). With this block's
+			 * `width: auto` style they'd fill the column, so use the image's real size.
+			 */
+			$image_src = wp_get_attachment_image_src( get_post_thumbnail_id(), $attributes['featuredImageSizeSlug'] );
+			if ( $image_src && $image_src[1] && $image_src[2] ) {
+				$image_style .= sprintf( 'contain-intrinsic-size:%dpx %dpx;', $image_src[1], $image_src[2] );
+			}
+
 			$image_classes = 'wp-block-latest-posts__featured-image';
 			if ( isset( $attributes['featuredImageAlign'] ) ) {
 				$image_classes .= ' align' . $attributes['featuredImageAlign'];
