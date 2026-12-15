@@ -36,33 +36,6 @@ const warm: StyleVariation = {
 	},
 };
 
-const night: StyleVariation = {
-	title: 'Night',
-	settings: {
-		color: { palette: { theme: palette( '#141414', '#f5f5f5' ) } },
-	},
-};
-
-// Holds typography as well as colors.
-const bold: StyleVariation = {
-	title: 'Bold',
-	settings: {
-		color: { palette: { theme: palette( '#000000', '#ffffff' ) } },
-		typography: {
-			fontFamilies: {
-				theme: [
-					{
-						slug: 'serif',
-						name: 'Serif',
-						fontFamily: 'Georgia, serif',
-					},
-				],
-			},
-		},
-	},
-	styles: { typography: { fontSize: '20px' } },
-};
-
 /**
  * Renders inside a registry of its own, which has no core data store unless one is registered.
  *
@@ -100,12 +73,39 @@ function registryWithThemeVariations( themeVariations: StyleVariation[] ) {
 	return { registry, getThemeVariations };
 }
 
+const night: StyleVariation = {
+	title: 'Night',
+	settings: {
+		color: { palette: { theme: palette( '#141414', '#f5f5f5' ) } },
+	},
+};
+
+// Holds typography as well as colors.
+const bold: StyleVariation = {
+	title: 'Bold',
+	settings: {
+		color: { palette: { theme: palette( '#000000', '#ffffff' ) } },
+		typography: {
+			fontFamilies: {
+				theme: [
+					{
+						slug: 'serif',
+						name: 'Serif',
+						fontFamily: 'Georgia, serif',
+					},
+				],
+			},
+		},
+	},
+	styles: { typography: { fontSize: '20px' } },
+};
+
 const cardLabels = () =>
 	screen
 		.getAllByRole( 'button' )
 		.map( ( button ) => button.getAttribute( 'aria-label' ) );
 
-describe( 'ColorVariations', () => {
+describe( 'ColorVariations variations', () => {
 	it( 'shows exactly the given variations, without a default or the theme’s', () => {
 		const { registry, getThemeVariations } = registryWithThemeVariations( [
 			bold,
