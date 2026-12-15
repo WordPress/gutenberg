@@ -123,6 +123,23 @@
 				"multisite": {
 					"description": "Whether to set up a multisite installation.",
 					"type": "boolean"
+				},
+				"siteTitle": {
+					"description": "The title of the site, set when WordPress is installed. Null uses the name of the project directory.",
+					"oneOf": [
+						{
+							"type": "string"
+						},
+						{
+							"type": "null"
+						}
+					],
+					"default": null
+				},
+				"adminEmail": {
+					"description": "The email address of the administrator account, set when WordPress is installed.",
+					"type": "string",
+					"default": "wordpress@example.com"
 				}
 			}
 		},
@@ -139,7 +156,9 @@
 				"mappings",
 				"phpmyadmin",
 				"phpmyadminPort",
-				"multisite"
+				"multisite",
+				"siteTitle",
+				"adminEmail"
 			]
 		}
 	},
