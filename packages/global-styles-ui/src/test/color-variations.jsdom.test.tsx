@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import type { StyleVariation } from '@wordpress/global-styles-engine';
 import { ColorVariations } from '../color-variations';
 import {
@@ -86,11 +86,13 @@ describe( 'ColorVariations variations', () => {
 				value={ value }
 				baseValue={ baseValue }
 				onChange={ vi.fn() }
+				title="Palette"
 				variations={ [ warm, night ] }
 			/>,
 			registry
 		);
 
+		expect( screen.getByText( 'Palette' ) ).toBeVisible();
 		expect( cardLabels() ).toEqual( [ 'Warm', 'Night' ] );
 		expect( getThemeVariations ).not.toHaveBeenCalled();
 	} );
@@ -371,10 +373,12 @@ describe( 'ColorVariations variations', () => {
 				value={ value }
 				baseValue={ baseValue }
 				onChange={ vi.fn() }
+				title="Palette"
 			/>,
 			registry
 		);
 
+		expect( screen.getByText( 'Palette' ) ).toBeVisible();
 		expect( cardLabels() ).toEqual( [ 'Default', 'Warm' ] );
 	} );
 
@@ -411,6 +415,58 @@ describe( 'ColorVariations variations', () => {
 		);
 
 		expect( cardLabels() ).toEqual( [ 'Default', 'Warm' ] );
+	} );
+
+	it( 'shows the theme’s color variations once they load', () => {
+		const { registry, receiveThemeVariations } =
+			registryWithThemeVariations( null );
+
+		renderInRegistry(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+			/>,
+			registry
+		);
+
+		expect( screen.queryAllByRole( 'button' ) ).toEqual( [] );
+
+		act( () => {
+			receiveThemeVariations( [ warm ] );
+		} );
+
+		expect( cardLabels() ).toEqual( [ 'Default', 'Warm' ] );
+	} );
+
+	it( 'keeps the site’s latest styles when a theme variation is chosen', () => {
+		const { registry } = registryWithThemeVariations( [ warm ] );
+		const onChange = vi.fn();
+		const { rerender } = renderInRegistry(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ onChange }
+			/>,
+			registry
+		);
+
+		rerender(
+			<ColorVariations
+				value={ {
+					...value,
+					styles: { spacing: { blockGap: '3rem' } },
+				} }
+				baseValue={ baseValue }
+				onChange={ onChange }
+			/>
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Warm' } ) );
+
+		const [ chosen ] = onChange.mock.lastCall ?? [];
+
+		expect( chosen.styles.spacing.blockGap ).toBe( '3rem' );
 	} );
 
 	it( 'applies a theme variation’s colors and keeps the rest of the styles', () => {

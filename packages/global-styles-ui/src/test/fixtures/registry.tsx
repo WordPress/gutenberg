@@ -35,22 +35,38 @@ export function renderInRegistry(
 /**
  * Creates a registry whose core data store offers the given theme variations.
  *
- * @param themeVariations The active theme's variations.
- * @return The registry, and the selector that returns the variations.
+ * @param themeVariations The active theme's variations, or null while they load.
+ * @return The registry, the selector that returns the variations, and a
+ *         function that loads other variations.
  */
 export function registryWithThemeVariations(
-	themeVariations: StyleVariation[]
+	themeVariations: StyleVariation[] | null
 ) {
-	const getThemeVariations = vi.fn( () => themeVariations );
-	const registry = createRegistry();
-	registry.register(
-		createReduxStore( 'core', {
-			reducer: ( state = null ) => state,
-			selectors: {
-				__experimentalGetCurrentThemeGlobalStylesVariations:
-					getThemeVariations,
-			},
-		} )
+	const getThemeVariations = vi.fn(
+		( state: StyleVariation[] | null ) => state
 	);
-	return { registry, getThemeVariations };
+	const store = createReduxStore( 'core', {
+		reducer: (
+			state: StyleVariation[] | null = themeVariations,
+			action: { type: string; variations?: StyleVariation[] }
+		) =>
+			action.type === 'RECEIVE_THEME_VARIATIONS'
+				? ( action.variations ?? null )
+				: state,
+		actions: {
+			receiveThemeVariations: ( variations: StyleVariation[] ) => ( {
+				type: 'RECEIVE_THEME_VARIATIONS',
+				variations,
+			} ),
+		},
+		selectors: {
+			__experimentalGetCurrentThemeGlobalStylesVariations:
+				getThemeVariations,
+		},
+	} );
+	const registry = createRegistry();
+	registry.register( store );
+	const receiveThemeVariations = ( variations: StyleVariation[] ) =>
+		registry.dispatch( store ).receiveThemeVariations( variations );
+	return { registry, getThemeVariations, receiveThemeVariations };
 }
