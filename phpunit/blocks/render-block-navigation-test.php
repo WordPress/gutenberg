@@ -118,6 +118,61 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @covers gutenberg_block_core_navigation_from_block_get_term_ids
+	 */
+	public function test_block_core_navigation_get_term_ids_from_block_nested() {
+		$parsed_blocks = parse_blocks(
+			'<!-- wp:group -->
+					<!-- wp:navigation-link {"label":"Sample Page","type":"page","id":20,"kind":"post-type"} /-->
+					<!-- wp:navigation-submenu {"label":"Uncategorized","type":"category","id":1,"kind":"taxonomy"} -->
+					<!-- wp:navigation-link {"label":"Kittens","type":"tag","id":5} /-->
+					<!-- wp:navigation-link {"label":"Siamese","type":"breed","id":7,"kind":"taxonomy"} /-->
+					<!-- wp:navigation-link {"label":"Former tag","type":"tag","id":9,"kind":"custom","url":"https://example.com"} /-->
+					<!-- wp:navigation-link {"label":"Example","url":"https://example.com"} /-->
+					<!-- /wp:navigation-submenu -->
+					<!-- /wp:group -->'
+		);
+		$block         = new WP_Block( $parsed_blocks[0], array() );
+
+		$term_ids = gutenberg_block_core_navigation_from_block_get_term_ids( $block );
+		$this->assertSameSets( array( 1, 5, 7 ), $term_ids );
+	}
+
+	/**
+	 * Terms linked from a menu should be fetched in one query, not one per link.
+	 */
+	public function test_primes_term_caches_for_linked_terms() {
+		$category_id   = self::factory()->category->create();
+		$tag_id        = self::factory()->tag->create();
+		$navigation_id = self::factory()->post->create(
+			array(
+				'post_type'    => 'wp_navigation',
+				'post_status'  => 'publish',
+				'post_content' =>
+					'<!-- wp:navigation-link {"label":"Category","type":"category","kind":"taxonomy","id":' . $category_id . ',"url":"https://example.com/"} /-->' .
+					'<!-- wp:navigation-link {"label":"Tag","type":"tag","kind":"taxonomy","id":' . $tag_id . ',"url":"https://example.com/"} /-->',
+			)
+		);
+		wp_cache_delete( $category_id, 'terms' );
+		wp_cache_delete( $tag_id, 'terms' );
+
+		$term_queries = array();
+		$record_query = static function ( $query ) use ( &$term_queries ) {
+			if ( str_contains( $query, 'term_id IN' ) ) {
+				$term_queries[] = $query;
+			}
+			return $query;
+		};
+		add_filter( 'query', $record_query );
+		do_blocks( '<!-- wp:navigation {"overlayMenu":"never","ref":' . $navigation_id . '} /-->' );
+		remove_filter( 'query', $record_query );
+
+		$this->assertCount( 1, $term_queries );
+		$this->assertNotFalse( wp_cache_get( $category_id, 'terms' ) );
+		$this->assertNotFalse( wp_cache_get( $tag_id, 'terms' ) );
+	}
+
+	/**
 	 * @covers gutenberg_block_core_navigation_block_tree_has_block_type
 	 */
 	public function test_block_core_navigation_block_contains_core_navigation() {

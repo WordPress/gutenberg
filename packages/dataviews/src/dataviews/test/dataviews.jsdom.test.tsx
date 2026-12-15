@@ -801,6 +801,43 @@ describe( 'DataViews component', () => {
 			}
 		} );
 
+		it( 'names clickable media after the item when the title is hidden', () => {
+			render(
+				<DataViewWrapper
+					view={ {
+						...DEFAULT_VIEW,
+						fields: [],
+						titleField: 'title',
+						mediaField: 'image',
+						showTitle: false,
+					} }
+					isItemClickable={ () => true }
+					onClickItem={ () => {} }
+				/>
+			);
+			expect(
+				screen.getByRole( 'button', { name: data[ 0 ].title } )
+			).toHaveClass( 'dataviews-column-primary__media' );
+		} );
+
+		it( 'names clickable media "Navigate to item" when there is no title field', () => {
+			render(
+				<DataViewWrapper
+					view={ {
+						...DEFAULT_VIEW,
+						fields: [],
+						titleField: undefined,
+						mediaField: 'image',
+					} }
+					isItemClickable={ () => true }
+					onClickItem={ () => {} }
+				/>
+			);
+			expect(
+				screen.getAllByRole( 'button', { name: 'Navigate to item' } )
+			).toHaveLength( data.length );
+		} );
+
 		it( 'should render actions column if actions are supported and passed in', () => {
 			render( <DataViewWrapper actions={ actions } /> );
 			expect( screen.getByText( 'Actions' ) ).toBeInTheDocument();
@@ -1619,14 +1656,12 @@ describe( 'DataViews component', () => {
 			) =>
 				render(
 					<DataViewWrapper
-						view={
-							{
-								type: 'grid',
-								mediaField: 'image',
-								layout,
-								...view,
-							} as unknown as View
-						}
+						view={ {
+							type: 'grid',
+							mediaField: 'image',
+							layout,
+							...view,
+						} }
 						{ ...props }
 					/>
 				);
@@ -1716,6 +1751,22 @@ describe( 'DataViews component', () => {
 					( await screen.findAllByText( item.title ) )[ 0 ]
 				).toBeInTheDocument();
 			}
+		} );
+
+		it( 'includes the description field in the description of an item', async () => {
+			render(
+				<DataViewWrapper
+					view={ {
+						type: 'list',
+						titleField: 'title',
+						descriptionField: 'order',
+						fields: [ 'author' ],
+					} }
+				/>
+			);
+			expect(
+				await screen.findByRole( 'button', { name: 'Hello World' } )
+			).toHaveAccessibleDescription( /^1\s+Author\s*Jane$/ );
 		} );
 
 		it( 'should render actions dropdown if actions are supported and passed in for each list item', async () => {
