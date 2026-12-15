@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add the `ENGINE_MISMATCH` connection error code, for a sync provider whose client and server engines disagree.
+
 ## 3.3.0 (2026-12-02)
 
 ### Enhancements
