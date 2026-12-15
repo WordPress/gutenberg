@@ -248,8 +248,8 @@ export function createDefaultEntitySyncManager(
 		},
 
 		isLoaded( kind, name, recordId ) {
-			// Nothing is loaded before a sync manager exists, so do not
-			// create one just to answer.
+			// A keyless record is never loaded, and nothing is loaded before
+			// a sync manager exists, so do not create one just to answer.
 			if ( undefined === recordId || ! hasSyncManager() ) {
 				return false;
 			}
