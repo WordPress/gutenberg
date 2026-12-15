@@ -11,6 +11,10 @@
 
 -   Load the classic scripts listed in a route's asset files. They were never enqueued, so a route importing one that `@wordpress/boot` doesn't already load, such as `lodash`, failed to render ([#86985](https://github.com/WordPress/gutenberg/pull/86985)).
 
+### Bug Fixes
+
+-   Fire `admin_print_footer_scripts` in the footer of the generated full-page template, as `wp-admin/admin-footer.php` does, instead of calling the footer printers one by one, so full-page screens also print the translations of their script modules ([#84651](https://github.com/WordPress/gutenberg/pull/84651)).
+
 ### Internal
 
 -   The WordPress externals plugin is now published separately as `@wordpress/dependency-extraction-rolldown-plugin`, so a Rolldown build that does not use `wp-build` can extract WordPress script dependencies too. The build behavior is unchanged ([#88202](https://github.com/WordPress/gutenberg/pull/88202)).
