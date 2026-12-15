@@ -52,6 +52,7 @@ describe( 'Migrate quote block', () => {
 		expect( attributes ).toEqual( {
 			citation: 'Author',
 		} );
+		expect( innerBlocks ).toHaveLength( 1 );
 		expect( serialize( innerBlocks ) ).toEqual(
 			`<!-- wp:paragraph -->
 <p></p>

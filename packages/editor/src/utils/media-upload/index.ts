@@ -130,6 +130,22 @@ export default function mediaUpload( {
 		trackStart( trackingFiles );
 	}
 	let lastCompletedCount = 0;
+	let failedCount = 0;
+	let hasPendingFiles = false;
+	let lastEntityFiles: Parameters< NonNullable< typeof onSuccess > >[ 0 ] =
+		[];
+	let hasCalledOnSuccess = false;
+	const maybeCallOnSuccess = () => {
+		if (
+			! hasCalledOnSuccess &&
+			! hasPendingFiles &&
+			lastEntityFiles.length > 0 &&
+			lastEntityFiles.length + failedCount >= filesList.length
+		) {
+			hasCalledOnSuccess = true;
+			onSuccess?.( lastEntityFiles );
+		}
+	};
 
 	// Whether the upload starts during this `mediaUpload()` call, rather than
 	// later, once a slot is free.
@@ -146,7 +162,6 @@ export default function mediaUpload( {
 		// uploading or failed. Releasing it on the first error would let the
 		// next call start while the rest of a mixed batch is still uploading.
 		let settledCompletedCount = 0;
-		let failedCount = 0;
 		const releaseSlotIfSettled = () => {
 			if ( settledCompletedCount + failedCount >= filesList.length ) {
 				releaseSlot();
@@ -162,6 +177,8 @@ export default function mediaUpload( {
 					// After that the function is called again with the file as an entity.
 					// For core-data, we only care about receiving/invalidating entities.
 					const entityFiles = files.filter( ( _file ) => _file?.id );
+					hasPendingFiles = entityFiles.length !== files.length;
+					lastEntityFiles = entityFiles;
 
 					// Settled before any callback runs, so a callback that
 					// throws cannot keep the slot held. The queue starts the
@@ -201,9 +218,9 @@ export default function mediaUpload( {
 							lastCompletedCount = completedCount;
 						}
 					}
+
+					maybeCallOnSuccess();
 				},
-				// @ts-expect-error Bug: `uploadMedia` has no `onSuccess` option, so it is never called.
-				onSuccess,
 				additionalData: {
 					...postData,
 					...additionalData,
@@ -223,6 +240,7 @@ export default function mediaUpload( {
 						trackFailure( 1 );
 					}
 					onError( message );
+					maybeCallOnSuccess();
 				},
 				wpAllowedMimeTypes,
 				multiple,

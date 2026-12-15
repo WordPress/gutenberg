@@ -6,11 +6,7 @@ import {
 	__experimentalGetBorderClassesAndStyles as getBorderClassesAndStyles,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 } from '@wordpress/block-editor';
-import type {
-	BlockAttribute,
-	BlockDeprecation,
-	BlockSupports,
-} from '@wordpress/blocks';
+import type { BlockAttribute, BlockDeprecation } from '@wordpress/blocks';
 import type { CSSProperties } from 'react';
 import { mediaPosition } from './utils';
 import type {
@@ -1312,7 +1308,7 @@ const v9: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 		shadow: {
 			__experimentalSkipSerialization: true,
 		},
-	} as unknown as BlockSupports,
+	},
 	save( { attributes } ) {
 		const {
 			url,

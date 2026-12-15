@@ -120,7 +120,6 @@ const MenuInspectorControls = ( props: MenuInspectorControlsProps ) => {
 	if ( ! showBlockTitle ) {
 		return (
 			<InspectorControls group="list">
-				{ /* @ts-expect-error `title` does not accept null. */ }
 				<PanelBody title={ null }>
 					<NavigationListViewHeader
 						clientId={ clientId }

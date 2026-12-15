@@ -45,6 +45,9 @@ const navigationMenusFixture = [
 	navigationMenu3,
 ];
 
+// The label that the Navigation block passes to the selector.
+const actionLabel = "Switch to '%s'";
+
 const classicMenusFixture = [
 	{
 		id: 1,
@@ -387,7 +390,9 @@ describe( 'NavigationMenuSelector', () => {
 					canSwitchNavigationMenu: true,
 				} );
 
-				render( <NavigationMenuSelector /> );
+				render(
+					<NavigationMenuSelector actionLabel={ actionLabel } />
+				);
 
 				const toggleButton = screen.getByRole( 'button' );
 				await user.click( toggleButton );
@@ -399,10 +404,32 @@ describe( 'NavigationMenuSelector', () => {
 
 				navigationMenusFixture.forEach( ( item ) => {
 					const menuItem = screen.queryByRole( 'menuitemradio', {
-						name: item?.title?.rendered,
+						name: `Switch to '${ item?.title?.rendered }'`,
 					} );
 					expect( menuItem ).toBeInTheDocument();
 				} );
+			} );
+
+			it( 'should label the menus with the action label', async () => {
+				const user = userEvent.setup();
+
+				mockNavigationMenu( {
+					navigationMenus: [ navigationMenu1 ],
+					hasResolvedNavigationMenus: true,
+					canSwitchNavigationMenu: true,
+				} );
+
+				render(
+					<NavigationMenuSelector actionLabel="Switch to '%s'" />
+				);
+
+				await user.click( screen.getByRole( 'button' ) );
+
+				expect(
+					screen.getByRole( 'menuitemradio', {
+						name: `Switch to '${ navigationMenu1.title.rendered }'`,
+					} )
+				).toBeInTheDocument();
 			} );
 
 			it( 'should render fallback title when menu has no title', async () => {
@@ -426,7 +453,9 @@ describe( 'NavigationMenuSelector', () => {
 					canSwitchNavigationMenu: true,
 				} );
 
-				render( <NavigationMenuSelector /> );
+				render(
+					<NavigationMenuSelector actionLabel={ actionLabel } />
+				);
 
 				const toggleButton = screen.getByRole( 'button' );
 				await user.click( toggleButton );
@@ -439,13 +468,13 @@ describe( 'NavigationMenuSelector', () => {
 				// Check for sequentially named fallback titles.
 				expect(
 					screen.getByRole( 'menuitemradio', {
-						name: '(no title 1)',
+						name: "Switch to '(no title 1)'",
 					} )
 				).toBeInTheDocument();
 
 				expect(
 					screen.getByRole( 'menuitemradio', {
-						name: '(no title 2)',
+						name: "Switch to '(no title 2)'",
 					} )
 				).toBeInTheDocument();
 			} );
@@ -462,6 +491,7 @@ describe( 'NavigationMenuSelector', () => {
 
 				render(
 					<NavigationMenuSelector
+						actionLabel={ actionLabel }
 						currentMenuId={ navigationMenusFixture[ 0 ].id }
 					/>
 				);
@@ -470,7 +500,7 @@ describe( 'NavigationMenuSelector', () => {
 				await user.click( toggleButton );
 
 				const menuItem = screen.getByRole( 'menuitemradio', {
-					name: navigationMenusFixture[ 0 ].title.rendered,
+					name: `Switch to '${ navigationMenusFixture[ 0 ].title.rendered }'`,
 				} );
 
 				expect( menuItem ).toBeChecked();
@@ -490,6 +520,7 @@ describe( 'NavigationMenuSelector', () => {
 
 				render(
 					<NavigationMenuSelector
+						actionLabel={ actionLabel }
 						onSelectNavigationMenu={ handler }
 					/>
 				);
@@ -499,7 +530,7 @@ describe( 'NavigationMenuSelector', () => {
 
 				await user.click(
 					screen.getByRole( 'menuitemradio', {
-						name: navigationMenusFixture[ 0 ].title.rendered,
+						name: `Switch to '${ navigationMenusFixture[ 0 ].title.rendered }'`,
 					} )
 				);
 
