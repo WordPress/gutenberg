@@ -65,7 +65,9 @@ class WP_Block_Supports_Background_Test extends WP_UnitTestCase {
 	}
 
 	private function get_apostrophe_entity() {
-		return '&apos;';
+		// WP 6.9+ has get_block_bindings_supported_attributes() and uses &apos;
+		// WP 6.8 and earlier use &#039;
+		return function_exists( 'get_block_bindings_supported_attributes' ) ? '&apos;' : '&#039;';
 	}
 
 	/**
@@ -501,7 +503,7 @@ class WP_Block_Supports_Background_Test extends WP_UnitTestCase {
 	 * Tests that background gradients using functions beyond rgb()/rgba(), and
 	 * gradients combined with a url() image, survive KSES sanitization.
 	 *
-	 * @covers ::safecss_filter_attr
+	 * @covers ::gutenberg_allow_extended_gradient_backgrounds
 	 *
 	 * @dataProvider data_background_gradient_values_pass_kses
 	 *
