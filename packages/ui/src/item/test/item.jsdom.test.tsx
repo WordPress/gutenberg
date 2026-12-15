@@ -11,6 +11,8 @@ vi.mock( import( '@wordpress/warning' ), () => ( { default: vi.fn() } ) );
 
 const LABEL_WARNING =
 	'Item: an <Item.LinkRow> or <Item.ButtonRow> needs an <Item.Label>. Without it the link or button of the row has no accessible name.';
+const misplacedWarning = ( part: string ) =>
+	`Item: render <Item.${ part }> as a direct child of its row, or inside a fragment. Inside another component, the row cannot find it, so it is not laid out with the other parts.`;
 const DESTINATION_WARNING =
 	'Item.LinkRow: pass an `href`, or a `render` prop that supplies one. Without it the row is not a link, and keyboard users cannot reach it.';
 
@@ -535,5 +537,39 @@ describe( 'Item', () => {
 		);
 
 		expect( warning ).not.toHaveBeenCalled();
+	} );
+
+	it( 'places the parts in reading order, whatever their order in the source', () => {
+		render(
+			<Item.ContentRow data-testid="row">
+				<Item.Actions>
+					<Button>Edit shipping zones</Button>
+				</Item.Actions>
+				<Item.Meta>4 zones</Item.Meta>
+				<Item.Description>Regions you ship to.</Item.Description>
+				<>
+					<Item.Label>Shipping zones</Item.Label>
+				</>
+			</Item.ContentRow>
+		);
+
+		expect( screen.getByTestId( 'row' ) ).toHaveTextContent(
+			'Shipping zonesRegions you ship to.4 zonesEdit shipping zones'
+		);
+		expect( warning ).not.toHaveBeenCalled();
+	} );
+
+	it( 'warns when a part is inside another component, where the row cannot find it', () => {
+		function ShippingLabel() {
+			return <Item.Label>Shipping zones</Item.Label>;
+		}
+
+		render(
+			<Item.ContentRow>
+				<ShippingLabel />
+			</Item.ContentRow>
+		);
+
+		expect( warning ).toHaveBeenCalledWith( misplacedWarning( 'Label' ) );
 	} );
 } );
