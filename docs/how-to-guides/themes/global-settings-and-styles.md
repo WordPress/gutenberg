@@ -964,7 +964,9 @@ Supported by Gutenberg:
 
 - `button`: maps to the `wp-element-button` CSS class. Also maps to `wp-block-button__link` for backwards compatibility.
 - `caption`: maps to the `.wp-element-caption, .wp-block-audio figcaption, .wp-block-embed figcaption, .wp-block-gallery figcaption, .wp-block-image figcaption, .wp-block-table figcaption, .wp-block-video figcaption` CSS classes.
+- `em`: maps to italic text, the `em, i` CSS selectors.
 - `heading`: maps to all headings, the `h1 to h6` CSS selectors.
+- `strong`: maps to bold text, the `strong, b` CSS selectors.
 
 Supported by WordPress:
 

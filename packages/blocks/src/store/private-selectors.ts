@@ -83,6 +83,37 @@ const ELEMENT_BLOCK_SUPPORTS: string[] = [
 	'writingMode',
 ];
 
+/*
+ * Elements that mark a run of text inside a line rather than a box of their
+ * own. `link` and `cite` are inline too, but they have offered the full set
+ * since before these controls were grouped this way, and themes may be using
+ * them, so they are left alone.
+ */
+const INLINE_ELEMENTS: string[] = [ 'strong', 'em' ];
+
+/*
+ * What an inline element cannot meaningfully use. A margin or a border is
+ * drawn around each fragment the text breaks into rather than the run as a
+ * whole, and a shadow follows that same broken box. A background image
+ * restarts in every fragment. Text alignment and writing mode apply to a block
+ * container, so an inline element only inherits what its block decides.
+ *
+ * Background colors and gradients are left in: they paint per fragment too,
+ * which is exactly what makes a highlight behind inline text work.
+ */
+const INLINE_ELEMENT_UNSUPPORTED: string[] = [
+	'backgroundImage',
+	'backgroundSize',
+	'borderColor',
+	'borderRadius',
+	'borderStyle',
+	'borderWidth',
+	'margin',
+	'shadow',
+	'textAlign',
+	'writingMode',
+];
+
 /**
  * Filters the list of supported styles for a given element.
  *
@@ -157,6 +188,14 @@ function filterElementBlockSupports(
 		if (
 			[ 'blockGap', 'contentSize', 'wideSize' ].includes( support ) &&
 			isElement
+		) {
+			return false;
+		}
+
+		if (
+			isElement &&
+			INLINE_ELEMENTS.includes( element as string ) &&
+			INLINE_ELEMENT_UNSUPPORTED.includes( support )
 		) {
 			return false;
 		}

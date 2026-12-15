@@ -135,6 +135,35 @@ describe( 'private selectors', () => {
 			] );
 		} );
 
+		it( 'omits the box and flow panels for inline elements', () => {
+			const supports = getSupportedStyles(
+				getState( [] ),
+				undefined,
+				'strong'
+			);
+
+			// No margin, border, shadow, background image, text alignment or
+			// writing mode: an inline element has no box of its own to apply
+			// them to.
+			expect( supports ).toEqual( [
+				'background',
+				'backgroundColor',
+				'color',
+				'linkColor',
+				'captionColor',
+				'buttonColor',
+				'headingColor',
+				'fontFamily',
+				'fontSize',
+				'fontStyle',
+				'fontWeight',
+				'lineHeight',
+				'padding',
+				'textShadow',
+				'backgroundGradient',
+			] );
+		} );
+
 		it( 'return an empty list for unknown blocks', () => {
 			const supports = getSupportedStyles(
 				getState( [] ),
