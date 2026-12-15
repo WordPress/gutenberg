@@ -846,6 +846,12 @@
 		"parent": "core-blocks-design"
 	},
 	{
+		"title": "Override",
+		"slug": "core-block-override",
+		"markdown_source": "../packages/block-library/src/override/README.md",
+		"parent": "core-blocks-theme"
+	},
+	{
 		"title": "Page List Item",
 		"slug": "core-block-page-list-item",
 		"markdown_source": "../packages/block-library/src/page-list-item/README.md",
@@ -1089,6 +1095,12 @@
 		"title": "Site Title",
 		"slug": "core-block-site-title",
 		"markdown_source": "../packages/block-library/src/site-title/README.md",
+		"parent": "core-blocks-theme"
+	},
+	{
+		"title": "Slot",
+		"slug": "core-block-slot",
+		"markdown_source": "../packages/block-library/src/slot/README.md",
 		"parent": "core-blocks-theme"
 	},
 	{

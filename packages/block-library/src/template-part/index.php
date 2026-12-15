@@ -12,11 +12,13 @@
  *
  * @global WP_Embed $wp_embed WordPress Embed object.
  *
- * @param array $attributes The block attributes.
+ * @param array         $attributes    The block attributes.
+ * @param string        $block_content Unused, as the Override blocks inside the block aren't rendered on their own.
+ * @param WP_Block|null $block         The block instance.
  *
  * @return string The render.
  */
-function render_block_core_template_part( $attributes ) {
+function render_block_core_template_part( $attributes, $block_content = '', $block = null ) {
 	static $seen_ids = array();
 
 	$template_part_id = null;
@@ -160,6 +162,14 @@ function render_block_core_template_part( $attributes ) {
 	// If $area is not allowed, set it back to the uncategorized default.
 	if ( ! $area_definition ) {
 		$area = WP_TEMPLATE_PART_AREA_UNCATEGORIZED;
+	}
+
+	// The Override blocks saved inside this block hold the blocks that it
+	// fills the template part's Slot blocks with.
+	$override_blocks = $block instanceof WP_Block ? ( $block->parsed_block['innerBlocks'] ?? array() ) : array();
+	$slot_fills      = wp_get_block_slot_fills( is_array( $override_blocks ) ? $override_blocks : array() );
+	if ( $slot_fills ) {
+		$content = serialize_blocks( wp_fill_block_slots( parse_blocks( $content ), $slot_fills ) );
 	}
 
 	// Run through the actions that are typically taken on the_content.
@@ -307,6 +317,7 @@ function register_block_core_template_part() {
 		array(
 			'render_callback'    => 'render_block_core_template_part',
 			'variation_callback' => 'build_template_part_block_variations',
+			'skip_inner_blocks'  => true,
 		)
 	);
 }

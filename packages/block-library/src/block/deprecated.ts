@@ -1,4 +1,6 @@
 import type { BlockDeprecation } from '@wordpress/blocks';
+import blockJson from './block.json';
+import { createReadOverrideBlocksDeprecation } from '../utils/slot-fills-block';
 import type {
 	BlockAttributes,
 	V1BlockAttributes,
@@ -126,4 +128,8 @@ const v1: BlockDeprecation< BlockAttributes, V1BlockAttributes > = {
 	},
 };
 
-export default [ v2, v1 ];
+// Reads the Override blocks saved inside the block into its `slots` attribute.
+const readOverrideBlocks =
+	createReadOverrideBlocksDeprecation< BlockAttributes >( blockJson );
+
+export default [ readOverrideBlocks, v2, v1 ];

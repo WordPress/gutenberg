@@ -34,6 +34,7 @@ import {
 	isSectionBlock,
 	isSyncedBlock,
 	getParentSectionBlock,
+	getSectionOfInnerBlocks,
 	isSelectedBlockStyleStateShownOnCanvas,
 	shouldRenderBlockListView,
 	getStyleOverrides,
@@ -2561,6 +2562,78 @@ describe( 'private selectors', () => {
 	} );
 
 	describe( 'getParentSectionBlock', () => {
+		describe( 'with a Slot block', () => {
+			// Structure: owner > columns > slot > inner-block
+			const getState = ( ownerName = 'core/block' ) =>
+				partial< State >( {
+					blocks: {
+						byClientId: new Map( [
+							[ 'owner', { name: ownerName } ],
+							[ 'columns', { name: 'core/columns' } ],
+							[ 'slot', { name: 'core/slot' } ],
+							[ 'inner-block', { name: 'core/paragraph' } ],
+						] ),
+						attributes: new Map( [
+							[ 'owner', { ref: 1 } ],
+							[ 'columns', {} ],
+							[ 'slot', { name: 'Main' } ],
+							[ 'inner-block', {} ],
+						] ),
+						parents: new Map( [
+							[ 'owner', '' ],
+							[ 'columns', 'owner' ],
+							[ 'slot', 'columns' ],
+							[ 'inner-block', 'slot' ],
+						] ),
+					},
+					blockListSettings: new Map(),
+					settings: {},
+					editedContentOnlySection: undefined,
+				} );
+
+			it( 'returns the synced pattern for a block outside the Slot', () => {
+				expect( getParentSectionBlock( getState(), 'columns' ) ).toBe(
+					'owner'
+				);
+			} );
+
+			it( 'returns the synced pattern for the Slot, and undefined for the blocks inside it', () => {
+				expect( getParentSectionBlock( getState(), 'slot' ) ).toBe(
+					'owner'
+				);
+				expect(
+					getParentSectionBlock( getState(), 'inner-block' )
+				).toBeUndefined();
+			} );
+
+			it( 'puts the inner blocks of a Slot in no section', () => {
+				expect(
+					getSectionOfInnerBlocks( getState(), 'slot' )
+				).toBeUndefined();
+				expect( getSectionOfInnerBlocks( getState(), 'columns' ) ).toBe(
+					'owner'
+				);
+			} );
+
+			it( 'returns undefined for a block inside the Slot of a template part', () => {
+				const state = getState( 'core/template-part' );
+				expect(
+					getParentSectionBlock( state, 'inner-block' )
+				).toBeUndefined();
+				expect( getParentSectionBlock( state, 'columns' ) ).toBe(
+					'owner'
+				);
+			} );
+
+			it( 'treats a Slot without a name as an ordinary block', () => {
+				const state = getState();
+				state.blocks.attributes.set( 'slot', {} );
+				expect( getParentSectionBlock( state, 'inner-block' ) ).toBe(
+					'owner'
+				);
+			} );
+		} );
+
 		it( 'returns undefined when there are no parent section blocks', () => {
 			const state = partial< State >( {
 				blocks: {

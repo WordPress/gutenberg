@@ -25,6 +25,9 @@ import { getBlockBindingsSource, parse } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { unlock } from '../lock-unlock';
 import EditOriginalInspectorButton from '../utils/edit-original-inspector-button';
+import useSlotFills from '../utils/use-slot-fills';
+import SlotFillControls from '../utils/slot-fill-controls';
+import type { SlotFills } from '../utils/slot-fills';
 import type {
 	PatternRecord,
 	ReusableBlockControlProps,
@@ -154,7 +157,7 @@ const EMPTY_ARRAY: Block[] = [];
 function ReusableBlockEdit( {
 	name,
 	clientId,
-	attributes: { ref, content },
+	attributes: { ref, content, slots },
 	__unstableParentLayout: parentLayout,
 	setAttributes,
 }: ReusableBlockEditProps ) {
@@ -225,6 +228,15 @@ function ReusableBlockEdit( {
 	const { __unstableMarkLastChangeAsPersistent } =
 		useDispatch( blockEditorStore );
 
+	// The pattern's Slot blocks are filled with this block's own blocks.
+	const { hasSlots, value, onInput, onChange, unusedFillNames } =
+		useSlotFills( {
+			clientId,
+			blocks,
+			fills: slots as SlotFills | undefined,
+			setAttributes,
+		} );
+
 	const {
 		onNavigateToEntityRecord,
 		hasPatternOverridesSource,
@@ -273,9 +285,9 @@ function ReusableBlockEdit( {
 
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {
 		layout,
-		value: blocks,
-		onInput: NOOP,
-		onChange: NOOP,
+		value,
+		onInput: hasSlots ? onInput : NOOP,
+		onChange: hasSlots ? onChange : NOOP,
 		renderAppender: blocks?.length
 			? undefined
 			: InnerBlocks.ButtonBlockAppender,
@@ -289,10 +301,10 @@ function ReusableBlockEdit( {
 	};
 
 	const resetContent = () => {
-		if ( content ) {
+		if ( content || slots ) {
 			// Make sure any previous changes are persisted before resetting.
 			__unstableMarkLastChangeAsPersistent();
-			setAttributes( { content: undefined } );
+			setAttributes( { content: undefined, slots: undefined } );
 		}
 	};
 
@@ -325,14 +337,21 @@ function ReusableBlockEdit( {
 					/>
 					<ReusableBlockControl
 						recordId={ ref }
-						canOverrideBlocks={ canOverrideBlocks }
-						hasContent={ !! content }
+						canOverrideBlocks={ canOverrideBlocks || hasSlots }
+						hasContent={ !! content || !! slots }
 						handleEditOriginal={
 							onNavigateToEntityRecord
 								? handleEditOriginal
 								: undefined
 						}
 						resetContent={ resetContent }
+					/>
+					<SlotFillControls
+						fills={ slots as SlotFills | undefined }
+						unusedFillNames={ unusedFillNames }
+						setFills={ ( fills ) =>
+							setAttributes( { slots: fills } )
+						}
 					/>
 				</>
 			) }

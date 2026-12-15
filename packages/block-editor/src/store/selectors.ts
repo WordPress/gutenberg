@@ -39,6 +39,7 @@ import {
 	getSectionRootClientId,
 	isSectionBlock,
 	getParentSectionBlock,
+	getSectionOfInnerBlocks,
 	isZoomOut,
 	isContainerInsertableToInContentOnlyMode,
 	getClientIdWithClientIdsTree,
@@ -1841,9 +1842,8 @@ const canInsertBlockTypeUnmemoized = (
 
 	// Compute section context early so the disabled check below can use it.
 	const isParentSectionBlock = !! isSectionBlock( state, rootClientId! );
-	const sectionClientId = isParentSectionBlock
-		? rootClientId
-		: getParentSectionBlock( state, rootClientId! );
+	// The inner blocks of a Slot aren't locked by the section around it.
+	const sectionClientId = getSectionOfInnerBlocks( state, rootClientId );
 	const isWithinSection = !! sectionClientId;
 
 	// Disabled containers reject all blocks, with one exception: within a
@@ -2108,9 +2108,8 @@ export function canRemoveBlock( state: State, clientId: string ) {
 	// It shouldn't be possible to move in a section block unless in
 	// some cases when the block is a content block.
 	const isParentSectionBlock = !! isSectionBlock( state, rootClientId! );
-	const sectionClientId = isParentSectionBlock
-		? rootClientId
-		: getParentSectionBlock( state, rootClientId! );
+	// The inner blocks of a Slot aren't locked by the section around it.
+	const sectionClientId = getSectionOfInnerBlocks( state, rootClientId );
 	const isWithinSection = !! sectionClientId;
 	const isContentRoleBlock = isContentBlock(
 		getBlockName( state, clientId )

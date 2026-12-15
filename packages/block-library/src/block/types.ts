@@ -3,6 +3,7 @@ import type { Block, BlockEditProps } from '@wordpress/blocks';
 export interface BlockAttributes extends Record< string, unknown > {
 	ref?: number;
 	content?: Record< string, unknown >;
+	slots?: Record< string, string >;
 }
 
 export interface PatternRecord {

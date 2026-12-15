@@ -1,0 +1,14 @@
+[
+	{
+		"name": "core/block",
+		"isValid": true,
+		"attributes": {
+			"ref": 123,
+			"content": {},
+			"slots": {
+				"Main": "<!-- wp:paragraph -->\n<p>Instance content</p>\n<!-- /wp:paragraph -->"
+			}
+		},
+		"innerBlocks": []
+	}
+]

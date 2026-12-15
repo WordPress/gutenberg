@@ -1,0 +1,22 @@
+[
+	{
+		"name": "core/missing",
+		"isValid": true,
+		"attributes": {
+			"originalName": "core/slot",
+			"originalUndelimitedContent": "<div class=\"wp-block-slot\">\n<p>Default content</p>\n</div>",
+			"originalContent": "<!-- wp:slot {\"name\":\"Main\"} -->\n<div class=\"wp-block-slot\">\n<!-- wp:paragraph -->\n<p>Default content</p>\n<!-- /wp:paragraph -->\n</div>\n<!-- /wp:slot -->"
+		},
+		"innerBlocks": [
+			{
+				"name": "core/paragraph",
+				"isValid": true,
+				"attributes": {
+					"content": "Default content",
+					"dropCap": false
+				},
+				"innerBlocks": []
+			}
+		]
+	}
+]

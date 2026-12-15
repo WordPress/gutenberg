@@ -12,6 +12,7 @@ import { PREFERENCES_DEFAULTS, SETTINGS_DEFAULTS } from './defaults';
 import { insertAt, moveTo } from './array';
 import { sectionRootClientIdKey, isIsolatedEditorKey } from './private-keys';
 import { unlock } from '../lock-unlock';
+import { isSlotBlock, SLOT_OWNERS } from '../utils/slots';
 import type {
 	Action,
 	BlockAttributes,
@@ -2797,6 +2798,63 @@ function findParentInClientIdsList(
 }
 
 /**
+ * Checks whether a block is a Slot block with a name.
+ *
+ * @param state    The current state object.
+ * @param clientId The client ID of the block.
+ * @return Whether the block is a Slot block.
+ */
+function isSlot( state: State, clientId: string ): boolean {
+	return isSlotBlock(
+		state.blocks.byClientId.get( clientId )?.name,
+		state.blocks.attributes.get( clientId )
+	);
+}
+
+/**
+ * Finds the nearest parent of a block that's in a list of client IDs, as
+ * `findParentInClientIdsList` does, skipping the synced pattern or template
+ * part that a Slot block around the block belongs to. The inner blocks of a
+ * Slot are filled by that synced pattern or template part, so its rules don't
+ * apply to them.
+ *
+ * @param state     The current state object.
+ * @param clientId  The client ID of the block.
+ * @param clientIds The list of client IDs to look for.
+ * @return The client ID of the parent, if one is found.
+ */
+function findGoverningParentInClientIdsList(
+	state: State,
+	clientId: string,
+	clientIds: string[]
+): string | void {
+	if ( ! clientIds.length ) {
+		return;
+	}
+
+	// The Slot whose owner, the nearest synced pattern or template part
+	// above it, is being skipped.
+	let isSkippingToOwner = false;
+	let parent = state.blocks.parents.get( clientId );
+	while ( parent !== undefined ) {
+		if ( isSkippingToOwner ) {
+			if (
+				SLOT_OWNERS.includes(
+					state.blocks.byClientId.get( parent )?.name ?? ''
+				)
+			) {
+				isSkippingToOwner = false;
+			}
+		} else if ( isSlot( state, parent ) ) {
+			isSkippingToOwner = true;
+		} else if ( clientIds.includes( parent ) ) {
+			return parent;
+		}
+		parent = state.blocks.parents.get( parent );
+	}
+}
+
+/**
  * Checks if a block has any bindings in its metadata attributes.
  *
  * @param block The block object to check for bindings.
@@ -2965,9 +3023,10 @@ function getDerivedBlockEditingModesForTree( state: State, treeClientId = '' ) {
 			// Synced pattern blocks (core/block).
 			if ( syncedPatternClientIds.includes( clientId ) ) {
 				// This is a synced pattern nested in another synced pattern,
-				// disable the core/block itself.
+				// disable the core/block itself. A synced pattern in a Slot
+				// of another one is filled in by it, so it isn't nested.
 				if (
-					findParentInClientIdsList(
+					findGoverningParentInClientIdsList(
 						state,
 						clientId,
 						syncedPatternClientIds
@@ -2981,23 +3040,32 @@ function getDerivedBlockEditingModesForTree( state: State, treeClientId = '' ) {
 				return;
 			}
 
-			// Inner blocks of synced patterns.
-			const parentSyncedPatternClientId = findParentInClientIdsList(
-				state,
-				clientId,
-				syncedPatternClientIds
-			);
+			// Inner blocks of synced patterns. The inner blocks of a Slot
+			// are filled by the synced pattern, so they're editable.
+			const parentSyncedPatternClientId =
+				findGoverningParentInClientIdsList(
+					state,
+					clientId,
+					syncedPatternClientIds
+				);
 			if ( parentSyncedPatternClientId ) {
 				// This is an inner block of a synced pattern that's nested in another synced pattern,
 				// disable its contents.
 				if (
-					findParentInClientIdsList(
+					findGoverningParentInClientIdsList(
 						state,
 						parentSyncedPatternClientId,
 						syncedPatternClientIds
 					)
 				) {
 					derivedBlockEditingModes.set( clientId, 'disabled' );
+					return;
+				}
+
+				// A Slot's own settings come from the synced pattern, but
+				// blocks can be added to it.
+				if ( isSlot( state, clientId ) ) {
+					derivedBlockEditingModes.set( clientId, 'contentOnly' );
 					return;
 				}
 
@@ -3024,12 +3092,25 @@ function getDerivedBlockEditingModesForTree( state: State, treeClientId = '' ) {
 
 		// Handle `templateLock=contentOnly` blocks and unsynced patterns.
 		if ( contentOnlyParents.length ) {
-			const hasContentOnlyParent = !! findParentInClientIdsList(
-				state,
-				clientId,
-				contentOnlyParents
-			);
-			if ( hasContentOnlyParent ) {
+			// The inner blocks of a Slot are filled by the template part, so
+			// they aren't locked by it.
+			const contentOnlyParentClientId =
+				findGoverningParentInClientIdsList(
+					state,
+					clientId,
+					contentOnlyParents
+				);
+			if ( contentOnlyParentClientId ) {
+				// A Slot's own settings come from the template part, but
+				// blocks can be added to it.
+				if (
+					isSlot( state, clientId ) &&
+					templatePartClientIds.includes( contentOnlyParentClientId )
+				) {
+					derivedBlockEditingModes.set( clientId, 'contentOnly' );
+					return;
+				}
+
 				if ( isContentBlock( blockName ) ) {
 					derivedBlockEditingModes.set( clientId, 'contentOnly' );
 				} else {

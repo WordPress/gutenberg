@@ -13,6 +13,8 @@ import { useMemo } from '@wordpress/element';
 import { parse } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import type { TemplatePartAttributes } from '../types';
+import useSlotFills from '../../utils/use-slot-fills';
+import SlotFillControls from '../../utils/slot-fill-controls';
 
 type EditorLayout = NonNullable<
 	Parameters< typeof useInnerBlocksProps >[ 1 ]
@@ -20,8 +22,13 @@ type EditorLayout = NonNullable<
 
 type LayoutConfig = TemplatePartAttributes[ 'layout' ];
 
+const EMPTY_ARRAY: Block[] = [];
+
 interface InnerBlocksProps {
 	postId: string;
+	clientId: string;
+	slots?: TemplatePartAttributes[ 'slots' ];
+	setAttributes: ( attributes: Partial< TemplatePartAttributes > ) => void;
 	hasInnerBlocks?: boolean;
 	layout?: LayoutConfig;
 	tagName: ElementType;
@@ -59,6 +66,9 @@ function useLayout( layout?: LayoutConfig ): EditorLayout {
 
 function NonEditableTemplatePartPreview( {
 	postId: id,
+	clientId,
+	slots,
+	setAttributes,
 	layout,
 	tagName: TagName,
 	blockProps,
@@ -103,8 +113,16 @@ function NonEditableTemplatePartPreview( {
 		return parse( content );
 	}, [ id, editedBlocks, content ] );
 
+	// Show the template part's Slots filled with this block's blocks.
+	const { value } = useSlotFills( {
+		clientId,
+		blocks: blocks ?? EMPTY_ARRAY,
+		fills: slots,
+		setAttributes,
+	} );
+
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {
-		value: blocks,
+		value: blocks ? value : undefined,
 		onInput: () => {},
 		onChange: () => {},
 		renderAppender: false,
@@ -116,6 +134,9 @@ function NonEditableTemplatePartPreview( {
 
 function EditableTemplatePartInnerBlocks( {
 	postId: id,
+	clientId,
+	slots,
+	setAttributes,
 	hasInnerBlocks,
 	layout,
 	tagName: TagName,
@@ -133,10 +154,23 @@ function EditableTemplatePartInnerBlocks( {
 		{ id }
 	);
 
+	// The template part's Slots are filled with this block's own blocks,
+	// and edits in them are saved to this block. Edits outside the Slots are
+	// saved to the template part.
+	const slotFills = useSlotFills( {
+		clientId,
+		blocks: blocks ?? EMPTY_ARRAY,
+		fills: slots,
+		setAttributes,
+		onSourceChange: onChange,
+		onSourceInput: onInput,
+	} );
+	const { hasSlots } = slotFills;
+
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {
-		value: blocks,
-		onInput,
-		onChange,
+		value: hasSlots ? slotFills.value : blocks,
+		onInput: hasSlots ? slotFills.onInput : onInput,
+		onChange: hasSlots ? slotFills.onChange : onChange,
 		renderAppender: useRenderAppender( hasInnerBlocks ),
 		layout: useLayout( layout ),
 	} );
@@ -154,11 +188,24 @@ function EditableTemplatePartInnerBlocks( {
 				}
 			: {};
 
-	return <TagName { ...innerBlocksProps } { ...customProps } />;
+	return (
+		<>
+			<SlotFillControls
+				fills={ slots }
+				unusedFillNames={ slotFills.unusedFillNames }
+				setFills={ ( fills ) => setAttributes( { slots: fills } ) }
+				showReset={ hasSlots }
+			/>
+			<TagName { ...innerBlocksProps } { ...customProps } />
+		</>
+	);
 }
 
 export default function TemplatePartInnerBlocks( {
 	postId: id,
+	clientId,
+	slots,
+	setAttributes,
 	hasInnerBlocks,
 	layout,
 	tagName: TagName,
@@ -193,6 +240,9 @@ export default function TemplatePartInnerBlocks( {
 	return (
 		<TemplatePartInnerBlocksComponent
 			postId={ id }
+			clientId={ clientId }
+			slots={ slots }
+			setAttributes={ setAttributes }
 			hasInnerBlocks={ hasInnerBlocks }
 			layout={ layout }
 			tagName={ TagName }

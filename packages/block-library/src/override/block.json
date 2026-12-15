@@ -1,0 +1,24 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "core/override",
+	"title": "Override",
+	"category": "theme",
+	"parent": [ "core/block", "core/template-part" ],
+	"description": "Hold the blocks that a Pattern or Template Part block fills a slot with.",
+	"textdomain": "default",
+	"attributes": {
+		"name": {
+			"type": "string"
+		}
+	},
+	"supports": {
+		"className": false,
+		"customClassName": false,
+		"html": false,
+		"inserter": false,
+		"lock": false,
+		"renaming": false,
+		"reusable": false
+	}
+}

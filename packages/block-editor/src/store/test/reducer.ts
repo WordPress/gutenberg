@@ -5384,6 +5384,78 @@ describe( 'state', () => {
 				);
 			} );
 
+			it( 'leaves the inner blocks of a Slot editable, and its settings content only', () => {
+				const { derivedBlockEditingModes } = dispatchActions(
+					[
+						{
+							type: 'INSERT_BLOCKS',
+							rootClientId: '',
+							blocks: [
+								partial< Block >( {
+									name: 'core/block',
+									clientId: 'shell-pattern',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+							],
+						},
+						{
+							type: 'SET_HAS_CONTROLLED_INNER_BLOCKS',
+							clientId: 'shell-pattern',
+							hasControlledInnerBlocks: true,
+						},
+						{
+							type: 'REPLACE_INNER_BLOCKS',
+							rootClientId: 'shell-pattern',
+							blocks: [
+								partial< Block >( {
+									name: 'core/paragraph',
+									clientId: 'shell-header',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+								partial< Block >( {
+									name: 'core/slot',
+									clientId: 'shell-slot',
+									attributes: { name: 'Main' },
+									innerBlocks: [
+										partial< Block >( {
+											name: 'core/group',
+											clientId: 'shell-slot-group',
+											attributes: {},
+											innerBlocks: [
+												partial< Block >( {
+													name: 'core/paragraph',
+													clientId:
+														'shell-slot-paragraph',
+													attributes: {},
+													innerBlocks: [],
+												} ),
+											],
+										} ),
+									],
+								} ),
+							],
+						},
+					],
+					testReducer,
+					initialState
+				);
+
+				expect( derivedBlockEditingModes?.get( 'shell-header' ) ).toBe(
+					'disabled'
+				);
+				expect( derivedBlockEditingModes?.get( 'shell-slot' ) ).toBe(
+					'contentOnly'
+				);
+				expect(
+					derivedBlockEditingModes?.has( 'shell-slot-group' )
+				).toBe( false );
+				expect(
+					derivedBlockEditingModes?.has( 'shell-slot-paragraph' )
+				).toBe( false );
+			} );
+
 			it( 'removes block editing modes when synced patterns are removed', () => {
 				const { derivedBlockEditingModes } = dispatchActions(
 					[
@@ -6562,6 +6634,87 @@ describe( 'state', () => {
 				);
 
 				expect( derivedBlockEditingModes ).toEqual( new Map() );
+			} );
+		} );
+
+		describe( 'template parts with a Slot block', () => {
+			it( 'leaves the inner blocks of the Slot editable, and applies content only rules inside it', () => {
+				const { derivedBlockEditingModes } = dispatchActions(
+					[
+						{
+							type: 'RESET_BLOCKS',
+							blocks: [
+								partial< Block >( {
+									name: 'core/template-part',
+									clientId: 'shell-part',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+							],
+						},
+						{
+							type: 'SET_HAS_CONTROLLED_INNER_BLOCKS',
+							clientId: 'shell-part',
+							hasControlledInnerBlocks: true,
+						},
+						{
+							type: 'REPLACE_INNER_BLOCKS',
+							rootClientId: 'shell-part',
+							blocks: [
+								partial< Block >( {
+									name: 'core/paragraph',
+									clientId: 'shell-part-paragraph',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+								partial< Block >( {
+									name: 'core/slot',
+									clientId: 'shell-part-slot',
+									attributes: { name: 'Main' },
+									innerBlocks: [
+										partial< Block >( {
+											name: 'core/group',
+											clientId: 'shell-part-slot-group',
+											attributes: {},
+											innerBlocks: [],
+										} ),
+										partial< Block >( {
+											name: 'core/group',
+											clientId:
+												'shell-part-slot-unsynced-pattern',
+											attributes: {
+												metadata: {
+													patternName: 'test/pattern',
+												},
+											},
+											innerBlocks: [
+												partial< Block >( {
+													name: 'core/group',
+													clientId:
+														'shell-part-slot-unsynced-pattern-group',
+													attributes: {},
+													innerBlocks: [],
+												} ),
+											],
+										} ),
+									],
+								} ),
+							],
+						},
+					],
+					testReducer
+				);
+
+				expect( derivedBlockEditingModes ).toEqual(
+					new Map(
+						Object.entries( {
+							'shell-part-paragraph': 'contentOnly',
+							'shell-part-slot': 'contentOnly',
+							'shell-part-slot-unsynced-pattern-group':
+								'disabled',
+						} )
+					)
+				);
 			} );
 		} );
 

@@ -81,7 +81,17 @@ function render_block_core_block( $attributes, $content, $block_instance ) {
 	 * This ensures that block context available to the Synced Pattern block instance is provided to
 	 * those blocks.
 	 */
-	$block_instance->parsed_block['innerBlocks']  = parse_blocks( $content );
+	$blocks = parse_blocks( $content );
+
+	// The Override blocks saved inside this block hold the blocks that it
+	// fills the pattern's Slot blocks with.
+	$override_blocks = $block_instance->parsed_block['innerBlocks'] ?? array();
+	$slot_fills      = wp_get_block_slot_fills( is_array( $override_blocks ) ? $override_blocks : array() );
+	if ( $slot_fills ) {
+		$blocks = wp_fill_block_slots( $blocks, $slot_fills );
+	}
+
+	$block_instance->parsed_block['innerBlocks']  = $blocks;
 	$block_instance->parsed_block['innerContent'] = array_fill( 0, count( $block_instance->parsed_block['innerBlocks'] ), null );
 	$block_instance->refresh_context_dependents();
 
@@ -100,7 +110,9 @@ function register_block_core_block() {
 	register_block_type_from_metadata(
 		__DIR__ . '/block',
 		array(
-			'render_callback' => 'render_block_core_block',
+			'render_callback'   => 'render_block_core_block',
+			// The Override blocks inside the block aren't rendered on their own.
+			'skip_inner_blocks' => true,
 		)
 	);
 }

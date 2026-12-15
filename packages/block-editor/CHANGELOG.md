@@ -4,6 +4,7 @@
 
 ### New Features
 
+-   Leave the inner blocks of a Slot block in a synced pattern or template part editable, so blocks can be added, moved and removed in it ([#88437](https://github.com/WordPress/gutenberg/pull/88437)).
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 -   `JustifyContentControl`: Support `space-around` and `space-evenly` through `allowedControls` ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 

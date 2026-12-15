@@ -412,6 +412,15 @@ if ( ! class_exists( 'WP_REST_Block_Editor_Settings_Controller' ) ) {
 			 * The function is only defined in the Gutenberg plugin.
 			 */
 			$load_blocks_scripts = 'wp.blockLibrary.registerCoreBlocks( wp.blockLibrary.__experimentalGetCoreBlocks().filter( ( block ) => block.name !== "core/freeform" ) ); wp.blockLibrary.__experimentalRegisterExperimentalCoreBlocks?.(); wp.editor.registerCoreBlockBindingsSources();';
+
+			/*
+			 * The classic site editor sets this flag on `admin_init`, which
+			 * doesn't run in this REST request, so the blocks behind the
+			 * "Experimental blocks" experiment would not be registered.
+			 */
+			if ( gutenberg_is_experiment_enabled( 'gutenberg-block-experiments' ) ) {
+				$load_blocks_scripts = 'window.__experimentalEnableBlockExperiments = true; ' . $load_blocks_scripts;
+			}
 			wp_add_inline_script(
 				'wp-block-library',
 				$load_blocks_scripts,

@@ -349,6 +349,9 @@ export default function TemplatePartEdit( {
 						tagName={ TagName }
 						blockProps={ blockProps }
 						postId={ templatePartId! }
+						clientId={ clientId }
+						slots={ attributes.slots }
+						setAttributes={ setAttributes }
 						hasInnerBlocks={ hasInnerBlocks }
 						layout={ layout }
 					/>
