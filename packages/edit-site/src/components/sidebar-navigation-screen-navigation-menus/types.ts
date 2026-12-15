@@ -27,7 +27,7 @@ export interface SidebarNavigationScreenNavigationMenusProps {
 
 export interface SidebarNavigationScreenWrapperProps extends Pick<
 	SidebarNavigationScreenProps,
-	'actions' | 'description' | 'backPath'
+	'actions' | 'description' | 'backPath' | 'footer'
 > {
 	children?: SidebarNavigationScreenProps[ 'content' ];
 	title?: SidebarNavigationScreenProps[ 'title' ];

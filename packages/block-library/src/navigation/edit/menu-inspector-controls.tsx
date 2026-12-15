@@ -111,7 +111,7 @@ const MainContent = ( {
 				additionalBlockContent={ NavigationLinkUI }
 				onSelect={ openListViewContentPanel }
 			/>
-			{ navigationMenu && (
+			{ !! navigationMenu?.id && (
 				<AutoAddPagesControl menuId={ navigationMenu.id } />
 			) }
 		</div>

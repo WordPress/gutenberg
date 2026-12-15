@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { createElement, createRoot, flushSync } from '@wordpress/element';
 import SingleNavigationMenu from '../single-navigation-menu';
+import type { NavigationMenuRecord } from '../types';
 
 // The screen's own parts, which need the site editor around them.
 vi.mock( import( '../../sidebar-navigation-screen-navigation-menus' ), () => ( {
@@ -41,7 +42,8 @@ function renderScreen( navigationMenu: Record< string, unknown > ) {
 	flushSync( () =>
 		root.render(
 			createElement( SingleNavigationMenu, {
-				navigationMenu,
+				navigationMenu:
+					navigationMenu as unknown as NavigationMenuRecord,
 				backPath: '/navigation',
 				handleDelete: vi.fn(),
 				handleDuplicate: vi.fn(),
