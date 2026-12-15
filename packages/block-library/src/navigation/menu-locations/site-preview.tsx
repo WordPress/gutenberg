@@ -5,7 +5,7 @@ import {
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalTruncate as Truncate,
 } from '@wordpress/components';
 import { store as coreStore, useEntityBlockEditor } from '@wordpress/core-data';
@@ -553,7 +553,7 @@ function DeviceMenu( {
 		<Menu.Root modal={ false }>
 			<Menu.Trigger
 				render={
-					<Button
+					<WCButton
 						size="compact"
 						icon={ DEVICES[ value ].icon }
 						label={ __( 'View' ) }

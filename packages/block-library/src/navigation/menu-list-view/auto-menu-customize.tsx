@@ -30,7 +30,8 @@ export function useCustomizeAutoMenu(
 			return;
 		}
 		const links = convertToNavigationLinks(
-			pages,
+			// The REST API always gives a page's title.
+			pages as Parameters< typeof convertToNavigationLinks >[ 0 ],
 			pageList.attributes?.parentPageID
 		);
 		const pageListAttributes = pageList.attributes;

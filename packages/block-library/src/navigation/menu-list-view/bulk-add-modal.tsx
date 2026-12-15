@@ -3,7 +3,11 @@ import { speak } from '@wordpress/a11y';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { createBlock, store as blocksStore } from '@wordpress/blocks';
 import type { Block, BlockType, Icon as BlockIcon } from '@wordpress/blocks';
-import { Button, Icon as WCIcon, Modal } from '@wordpress/components';
+import {
+	Button as WCButton,
+	Icon as WCIcon,
+	Modal,
+} from '@wordpress/components';
 import { store as coreDataStore } from '@wordpress/core-data';
 import { DataViewsPicker, filterSortAndPaginate } from '@wordpress/dataviews';
 import type { Field, View } from '@wordpress/dataviews';
@@ -739,20 +743,20 @@ export default function BulkAddModal( {
 									value={ customLabel }
 								/>
 								<div className="navigation-add-items-custom-link__actions">
-									<Button
+									<WCButton
 										__next40pxDefaultSize
 										onClick={ onClose }
 										variant="tertiary"
 									>
 										{ __( 'Cancel' ) }
-									</Button>
-									<Button
+									</WCButton>
+									<WCButton
 										__next40pxDefaultSize
 										onClick={ addCustomLink }
 										variant="primary"
 									>
 										{ __( 'Add to menu' ) }
-									</Button>
+									</WCButton>
 								</div>
 							</div>
 						) }

@@ -1,6 +1,6 @@
 import { BlockPreview } from '@wordpress/block-editor';
 import {
-	Button,
+	Button as WCButton,
 	Modal,
 	__experimentalConfirmDialog as ConfirmDialog,
 } from '@wordpress/components';
@@ -222,14 +222,14 @@ export default function ChooseLocationModal( {
 							{ summary }
 						</Text>
 						<Stack direction="row" gap="sm">
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								variant="tertiary"
 								onClick={ onClose }
 							>
 								{ __( 'Cancel' ) }
-							</Button>
-							<Button
+							</WCButton>
+							<WCButton
 								__next40pxDefaultSize
 								variant="primary"
 								disabled={
@@ -242,7 +242,7 @@ export default function ChooseLocationModal( {
 								{ isUpdate
 									? __( 'Update locations' )
 									: __( 'Add to locations' ) }
-							</Button>
+							</WCButton>
 						</Stack>
 					</Stack>
 				) }

@@ -1,4 +1,7 @@
-import { Button, Popover as WCPopover } from '@wordpress/components';
+import {
+	Button as WCButton,
+	Popover as WCPopover,
+} from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { InputControl, Stack } from '@wordpress/ui';
@@ -57,14 +60,14 @@ export default function SubmenuLabelPopover( {
 						required
 					/>
 					<Stack direction="row" justify="flex-end" gap="sm">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ onCancel }
 						>
 							{ __( 'Cancel' ) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							type="submit"
@@ -72,7 +75,7 @@ export default function SubmenuLabelPopover( {
 							disabled={ ! trimmedLabel }
 						>
 							{ __( 'Add submenu' ) }
-						</Button>
+						</WCButton>
 					</Stack>
 				</Stack>
 			</form>

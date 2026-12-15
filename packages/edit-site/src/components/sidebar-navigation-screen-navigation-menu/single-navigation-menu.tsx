@@ -17,7 +17,7 @@ import type { SingleNavigationMenuProps } from './types';
  * @param {?number} navigationId The menu.
  * @return {?string} The description, or null for none (while loading).
  */
-export function useMenuDescription( navigationId ) {
+export function useMenuDescription( navigationId?: number | null ) {
 	const isAutoMenu = useSelect(
 		( select ) => {
 			if ( ! navigationId ) {
@@ -27,11 +27,16 @@ export function useMenuDescription( navigationId ) {
 				'postType',
 				'wp_navigation',
 				navigationId
-			);
+			) as
+				| {
+						blocks?: Array< { name: string } >;
+						content?: string | { raw?: string };
+				  }
+				| undefined;
 			if ( ! record ) {
 				return null;
 			}
-			let blocks = record.blocks;
+			let blocks: Array< { name: string } > | undefined = record.blocks;
 			if ( ! Array.isArray( blocks ) ) {
 				const content =
 					typeof record.content === 'string'

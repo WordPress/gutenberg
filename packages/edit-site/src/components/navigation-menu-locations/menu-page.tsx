@@ -10,6 +10,7 @@ import useNavigationMenuHandlers from '../sidebar-navigation-screen-navigation-m
 import { useMenuDescription } from '../sidebar-navigation-screen-navigation-menu/single-navigation-menu';
 import buildNavigationLabel from '../sidebar-navigation-screen-navigation-menus/build-navigation-label';
 import { NAVIGATION_POST_TYPE } from '../../utils/constants';
+import type { NavigationMenuEdits } from '../sidebar-navigation-screen-navigation-menu/types';
 
 const STYLES = {
 	items: {
@@ -80,7 +81,9 @@ export default function NavigationMenuPage( {
 					menuId={ menu.id }
 					menuTitle={ decodeEntities( menu.title?.rendered ?? '' ) }
 					onDelete={ () => handleDelete( menu ) }
-					onSave={ ( edits: unknown ) => handleSave( menu, edits ) }
+					onSave={ ( edits: NavigationMenuEdits ) =>
+						handleSave( menu, edits )
+					}
 					onDuplicate={ () => handleDuplicate( menu ) }
 				/>
 			}

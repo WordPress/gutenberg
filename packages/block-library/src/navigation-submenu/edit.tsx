@@ -1,6 +1,10 @@
 import clsx from 'clsx';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { Button, ToolbarButton, ToolbarGroup } from '@wordpress/components';
+import {
+	Button as WCButton,
+	ToolbarButton,
+	ToolbarGroup,
+} from '@wordpress/components';
 import { Stack, Text } from '@wordpress/ui';
 import { displayShortcut, isKeyboardEvent } from '@wordpress/keycodes';
 import { __ } from '@wordpress/i18n';
@@ -18,7 +22,7 @@ import {
 } from '@wordpress/block-editor';
 import { isURL, prependHTTP } from '@wordpress/url';
 import { useState, useEffect, useRef } from '@wordpress/element';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import { link as linkIcon, removeSubmenu } from '@wordpress/icons';
 import { speak } from '@wordpress/a11y';
 import { createBlock } from '@wordpress/blocks';
@@ -372,7 +376,7 @@ export default function NavigationSubmenuEdit( {
 				/>
 				{ isLabelOnly && ! isAddingLink && (
 					<LabelOnlyLinkNotice
-						onAddLink={ ( event ) => {
+						onAddLink={ ( event: MouseEvent< HTMLElement > ) => {
 							// The button goes away, so move focus to the
 							// link field that replaces it.
 							const container = event.currentTarget.closest(
@@ -381,7 +385,9 @@ export default function NavigationSubmenuEdit( {
 							setIsAddingLink( true );
 							window.requestAnimationFrame( () =>
 								container
-									?.querySelector( '.link-preview-button' )
+									?.querySelector< HTMLElement >(
+										'.link-preview-button'
+									)
 									?.focus()
 							);
 						} }
@@ -469,7 +475,11 @@ export default function NavigationSubmenuEdit( {
  * @param {Object}                 props           Component props.
  * @param {(event: Event) => void} props.onAddLink Called to show the link field.
  */
-function LabelOnlyLinkNotice( { onAddLink } ) {
+function LabelOnlyLinkNotice( {
+	onAddLink,
+}: {
+	onAddLink: ( event: MouseEvent< HTMLElement > ) => void;
+} ) {
 	return (
 		<Stack
 			direction="column"
@@ -486,13 +496,13 @@ function LabelOnlyLinkNotice( { onAddLink } ) {
 					'Doesn’t link anywhere. Visitors use it to open and close the submenu.'
 				) }
 			</Text>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				variant="secondary"
 				onClick={ onAddLink }
 			>
 				{ __( 'Add link' ) }
-			</Button>
+			</WCButton>
 		</Stack>
 	);
 }

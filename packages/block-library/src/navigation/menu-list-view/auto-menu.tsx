@@ -6,7 +6,7 @@
  * without learning what a Page List is. "Customize" turns it into links.
  */
 
-import { Button, Icon as WCIcon } from '@wordpress/components';
+import { Button as WCButton, Icon as WCIcon } from '@wordpress/components';
 import { EmptyState, Stack, Text } from '@wordpress/ui';
 import { useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -137,7 +137,7 @@ export default function AutoMenu( {
 						</EmptyState.Description>
 					) }
 					<EmptyState.Actions>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							accessibleWhenDisabled
@@ -146,7 +146,7 @@ export default function AutoMenu( {
 							className="wp-block-navigation-auto-menu__customize"
 						>
 							{ __( 'Customize' ) }
-						</Button>
+						</WCButton>
 					</EmptyState.Actions>
 				</EmptyState.Root>
 				<Stack direction="column" gap="xs">
@@ -171,7 +171,7 @@ export default function AutoMenu( {
 						</Text>
 					) }
 					{ tree.length > 0 && <PageTree pages={ tree } /> }
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="secondary"
 						{ ...( onAddPage
@@ -196,7 +196,7 @@ export default function AutoMenu( {
 						{ ! onAddPage && (
 							<WCIcon icon={ arrowRight } size={ 20 } />
 						) }
-					</Button>
+					</WCButton>
 				</Stack>
 			</Stack>
 			{ isConfirming && (

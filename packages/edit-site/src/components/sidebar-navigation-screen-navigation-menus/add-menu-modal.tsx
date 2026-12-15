@@ -1,4 +1,4 @@
-import { Button, Modal } from '@wordpress/components';
+import { Button as WCButton, Modal } from '@wordpress/components';
 import { CheckboxControl, InputControl, Stack } from '@wordpress/ui';
 import { store as coreStore } from '@wordpress/core-data';
 import { useDispatch } from '@wordpress/data';
@@ -101,7 +101,7 @@ export default function AddMenuModal( {
 						disabled={ isBusy }
 					/>
 					<Stack direction="row" justify="flex-end" gap="sm">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ close }
@@ -109,8 +109,8 @@ export default function AddMenuModal( {
 							accessibleWhenDisabled
 						>
 							{ __( 'Cancel' ) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							type="submit"
@@ -119,7 +119,7 @@ export default function AddMenuModal( {
 							accessibleWhenDisabled
 						>
 							{ __( 'Create menu' ) }
-						</Button>
+						</WCButton>
 					</Stack>
 				</Stack>
 			</form>

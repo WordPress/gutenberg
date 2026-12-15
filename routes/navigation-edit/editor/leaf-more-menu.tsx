@@ -165,9 +165,7 @@ export default function LeafMoreMenu( {
 						clientId={ clientId }
 						onClose={ onClose }
 						updateExpansion={ updateExpansion }
-						setInsertedBlockClientId={
-							setInsertedBlockClientId
-						}
+						setInsertedBlockClientId={ setInsertedBlockClientId }
 					/>
 					<MenuGroup>
 						<MenuItem

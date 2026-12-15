@@ -8,11 +8,7 @@ import { memo } from '@wordpress/element';
 import { AsyncModeProvider, useSelect } from '@wordpress/data';
 import { Appender } from './appender';
 import ListViewBlock from './block';
-import {
-	useInsertedBlockClientId,
-	useListViewContext,
-	useListViewTreeState,
-} from './context';
+import { useInsertedBlockClientId, useListViewTreeState } from './context';
 import {
 	BLOCK_LIST_ITEM_HEIGHT,
 	countBlocks,

@@ -1,7 +1,7 @@
 import { BlockPreview } from '@wordpress/block-editor';
 import { __unstableSerializeAndClean } from '@wordpress/blocks';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalConfirmDialog as ConfirmDialog,
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
@@ -283,7 +283,7 @@ function RemoveAction( {
 
 	return (
 		<>
-			<Button
+			<WCButton
 				variant="tertiary"
 				size="compact"
 				onClick={ () => setIsConfirming( true ) }
@@ -295,7 +295,7 @@ function RemoveAction( {
 				showTooltip={ false }
 			>
 				{ __( 'Remove' ) }
-			</Button>
+			</WCButton>
 			{ isConfirming && (
 				<ConfirmDialog
 					isOpen={ isConfirming }
@@ -363,7 +363,7 @@ function LocationCard( {
 							menus={ menus }
 						/>
 						{ onEditLocation && (
-							<Button
+							<WCButton
 								variant="secondary"
 								size="compact"
 								onClick={ () =>
@@ -377,7 +377,7 @@ function LocationCard( {
 								showTooltip={ false }
 							>
 								{ __( 'Edit' ) }
-							</Button>
+							</WCButton>
 						) }
 					</Stack>
 				</Stack>
@@ -459,13 +459,13 @@ function LocationsView( {
 						) }
 					</EmptyState.Description>
 					<EmptyState.Actions>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							onClick={ onChooseLocation }
 						>
 							{ __( 'Choose location' ) }
-						</Button>
+						</WCButton>
 					</EmptyState.Actions>
 				</EmptyState.Root>
 			</div>
@@ -732,7 +732,7 @@ export default function MenuLocations( {
 								: getLocationsSummary( locations.length ) }
 						</Text>
 					</Stack>
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="secondary"
 						onClick={ openChooser }
@@ -742,7 +742,7 @@ export default function MenuLocations( {
 						{ locations.length
 							? __( 'Update locations' )
 							: __( 'Choose location' ) }
-					</Button>
+					</WCButton>
 				</Stack>
 			</div>
 			<div style={ STYLES.body }>{ body }</div>

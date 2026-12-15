@@ -102,6 +102,10 @@ export interface NavigationMenuAppenderProps {
  * @param props.blockCount               Number of items in the parent.
  * @param props.descriptionId            Id of the appender's description.
  * @param props.setInsertedBlockClientId Opens the link popover for a new item.
+ * @param props.onInserted               Marks a new item as inserted, and keeps its list open.
+ * @param props.shownName                The appender's name, shown in it with nested appenders.
+ * @param props.isTopLevel               Whether the appender ends the top-level list.
+ * @param props.opensIntoOutline         Whether the + opens into an outline with its name.
  * @param props.tabIndex                 Tree grid tab index for the toggle.
  * @param props.onFocus                  Tree grid focus handler for the toggle.
  * @param ref                            Ref for the focusable toggle.

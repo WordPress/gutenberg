@@ -78,7 +78,8 @@ function AddMenuAction() {
 export default function SidebarNavigationScreenNavigationMenus( {
 	backPath,
 }: SidebarNavigationScreenNavigationMenusProps ) {
-	const isMenuEditing = !! ( globalThis as any ).__experimentalNavigationMenuEditing;
+	const isMenuEditing = !! ( globalThis as any )
+		.__experimentalNavigationMenuEditing;
 	// The menu open beside the list, if any.
 	const currentMenuId = useLocation().params?.postId;
 	const addMenu = isMenuEditing ? <AddMenuAction /> : undefined;
@@ -244,7 +245,8 @@ function UsageAwareMenuItem( { postId, ...props }: NavMenuItemProps ) {
 	const isUnused =
 		! isResolving &&
 		! locations.some( ( location: { menuIds: number[] } ) =>
-			location.menuIds.includes( postId ) );
+			location.menuIds.includes( postId )
+		);
 
 	return (
 		<NavMenuItem

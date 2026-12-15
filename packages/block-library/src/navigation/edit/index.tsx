@@ -92,7 +92,7 @@ import type {
 const { isNavigationPostEditorKey } = unlock( blockEditorPrivateApis );
 
 const CHOOSE_MENU_TOGGLE_PROPS = {
-	variant: 'secondary',
+	variant: 'secondary' as const,
 	__next40pxDefaultSize: true,
 };
 

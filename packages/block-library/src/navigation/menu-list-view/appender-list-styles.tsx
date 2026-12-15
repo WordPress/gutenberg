@@ -1,6 +1,6 @@
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import isLabelOnlySubmenu from '../../navigation-submenu/is-label-only';
 import { useActiveSubmenuId } from './use-submenu-appender-parent-ids';
 
@@ -90,7 +90,11 @@ export default function NavigationMenuListStyles( {
 				( id ) =>
 					`${ ROW }[data-block="${ id }"] .block-editor-list-view-block-select-button__title::after`
 			);
-		const hiddenText = `, ${ __( 'label only, doesn’t link anywhere' ) }`;
+		const hiddenText = sprintf(
+			/* translators: Read after a label-only submenu's name in the List View. %s: a comma, which separates it from the name. */
+			__( '%s label only, doesn’t link anywhere' ),
+			','
+		);
 		rules.push(
 			`${ titles.join( ',' ) } {
 				content: "" / ${ JSON.stringify( hiddenText ) };

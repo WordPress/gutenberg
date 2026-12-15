@@ -14,7 +14,9 @@ import { unlock } from '../../lock-unlock';
 import type { LeafMoreMenuProps, NavigationItemAttributes } from './types';
 
 const { useHistory, useLocation } = unlock( routerPrivateApis );
-const { AddSubmenuItem, CreateSubmenuMenuGroup } = unlock( blockLibraryPrivateApis );
+const { AddSubmenuItem, CreateSubmenuMenuGroup } = unlock(
+	blockLibraryPrivateApis
+);
 
 export default function LeafMoreMenu( {
 	updateExpansion,
@@ -129,9 +131,7 @@ export default function LeafMoreMenu( {
 						clientId={ clientId }
 						onClose={ onClose }
 						updateExpansion={ updateExpansion }
-						setInsertedBlockClientId={
-							setInsertedBlockClientId
-						}
+						setInsertedBlockClientId={ setInsertedBlockClientId }
 					/>
 					<MenuGroup>
 						<MenuItem

@@ -196,7 +196,7 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 						blockCount,
 						descriptionId,
 						setInsertedBlockClientId,
-						shownName,
+						shownName: shownName ?? undefined,
 						isTopLevel,
 						opensIntoOutline,
 						onInserted: ( insertedClientId: string ) => {

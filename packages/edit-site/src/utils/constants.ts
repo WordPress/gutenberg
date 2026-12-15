@@ -39,7 +39,8 @@ export const POST_TYPE_LABELS: Record< string, string > = {
 	[ TEMPLATE_POST_TYPE ]: __( 'Template' ),
 	[ TEMPLATE_PART_POST_TYPE ]: __( 'Template part' ),
 	[ PATTERN_TYPES.user ]: __( 'Pattern' ),
-	[ NAVIGATION_POST_TYPE ]: ( globalThis as any ).__experimentalNavigationMenuEditing
+	[ NAVIGATION_POST_TYPE ]: ( globalThis as any )
+		.__experimentalNavigationMenuEditing
 		? __( 'Menu' )
 		: __( 'Navigation' ),
 };

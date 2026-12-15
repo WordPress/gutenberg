@@ -36,7 +36,8 @@ export default function RenameModal( {
 					<TextControl
 						value={ editedMenuTitle }
 						placeholder={
-							( globalThis as any ).__experimentalNavigationMenuEditing
+							( globalThis as any )
+								.__experimentalNavigationMenuEditing
 								? __( 'Menu name' )
 								: __( 'Navigation title' )
 						}

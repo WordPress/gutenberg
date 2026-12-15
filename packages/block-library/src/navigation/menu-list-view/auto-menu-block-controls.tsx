@@ -9,7 +9,7 @@ import {
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import {
-	Button,
+	Button as WCButton,
 	Dropdown,
 	ToolbarGroup,
 	ToolbarButton,
@@ -63,7 +63,7 @@ function AutoMenuToolbar( { clientId }: { clientId: string } ) {
 										{ __( 'Auto menu' ) }
 									</Text>
 									<AutoMenuDescription />
-									<Button
+									<WCButton
 										__next40pxDefaultSize
 										variant="secondary"
 										accessibleWhenDisabled
@@ -75,7 +75,7 @@ function AutoMenuToolbar( { clientId }: { clientId: string } ) {
 										} }
 									>
 										{ __( 'Customize' ) }
-									</Button>
+									</WCButton>
 								</Stack>
 							</DropdownContentWrapper>
 						) }
