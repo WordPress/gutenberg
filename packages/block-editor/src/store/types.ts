@@ -533,6 +533,8 @@ export interface SelectionState {
 	perBlockSelectionClientIds?: string[];
 	/** Selected block client IDs in document order, derived for a per-block multi-selection. */
 	orderedSelectionClientIds?: string[];
+	/** Block client IDs covered by the current range within a per-block multi-selection. */
+	selectionRangeClientIds?: string[];
 }
 
 /**
@@ -671,6 +673,7 @@ export type Action =
 			type: 'MULTI_SELECT';
 			start: string;
 			end: string;
+			rangeClientIds?: string[];
 			initialPosition?: InitialPosition;
 	  }
 	| {
