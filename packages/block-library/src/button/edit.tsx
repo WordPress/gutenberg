@@ -68,7 +68,9 @@ import type {
 	UpdatedLinkAttributesOptions,
 } from './types';
 
-const { HTMLElementControl, LinkPicker } = unlock( blockEditorPrivateApis );
+const { HTMLElementControl, LinkPicker, usePopoverToggleProps } = unlock(
+	blockEditorPrivateApis
+);
 const { subscribeDelegatedListener } = unlock( composePrivateApis );
 
 const LINK_SETTINGS = [
@@ -308,6 +310,10 @@ function ButtonEdit( props: BlockEditProps< ButtonAttributes > ) {
 		blockEditingMode === 'contentOnly' || isInsideNavigation;
 
 	const [ isEditingURL, setIsEditingURL ] = useState( false );
+	const linkToggleProps = usePopoverToggleProps(
+		isEditingURL,
+		setIsEditingURL
+	);
 	const isURLSet = !! url;
 	const opensInNewTab = linkTarget === NEW_TAB_TARGET;
 	const nofollow = !! rel?.includes( NOFOLLOW_REL );
@@ -540,7 +546,8 @@ function ButtonEdit( props: BlockEditProps< ButtonAttributes > ) {
 							icon={ link }
 							title={ __( 'Link' ) }
 							shortcut={ displayShortcut.primary( 'k' ) }
-							onClick={ () => setIsEditingURL( ! isEditingURL ) }
+							onMouseDown={ linkToggleProps.onMouseDown }
+							onClick={ linkToggleProps.onClick }
 							isActive={ isURLSet }
 						/>
 					) }
