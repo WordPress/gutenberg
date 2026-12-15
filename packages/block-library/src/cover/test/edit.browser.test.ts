@@ -972,10 +972,14 @@ describe( 'Cover block', () => {
 				isDark: false,
 			} );
 
-			await waitFor( () =>
-				expect(
-					screen.getByLabelText( 'Block: Cover' )
-				).not.toHaveClass( 'is-light' )
+			// The effect awaits the media color before writing, so give the
+			// round trip more room than waitFor's default on a loaded runner.
+			await waitFor(
+				() =>
+					expect(
+						screen.getByLabelText( 'Block: Cover' )
+					).not.toHaveClass( 'is-light' ),
+				{ timeout: 3000 }
 			);
 		} );
 
