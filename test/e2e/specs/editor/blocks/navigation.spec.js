@@ -2484,6 +2484,69 @@ test.describe( 'Navigation block', () => {
 			} );
 		}
 
+		// Keyboard activation has no press, so it takes a different path
+		// from a mouse click.
+		test( 'opens the LinkPicker popover from its button with the keyboard', async ( {
+			editor,
+			page,
+			navigation,
+		} ) => {
+			await editor.selectBlocks(
+				navigation
+					.getNavBlock()
+					.getByRole( 'document', { name: 'Block: Page Link' } )
+					.first()
+			);
+			await editor.openDocumentSettingsSidebar();
+
+			const button = page
+				.getByRole( 'region', { name: 'Editor settings' } )
+				.getByRole( 'button', { name: /Link to/ } );
+			const popover = navigation.getLinkPopover();
+
+			await button.focus();
+			await page.keyboard.press( 'Enter' );
+			// Focus moves into the popover, so Escape is handled there.
+			await expect( popover.locator( ':focus' ) ).toBeVisible();
+
+			await page.keyboard.press( 'Escape' );
+			await expect( popover ).toBeHidden();
+
+			await button.focus();
+			await page.keyboard.press( 'Enter' );
+			await expect( popover ).toBeVisible();
+		} );
+
+		test( 'opens the Link UI from the toolbar Link button with the keyboard', async ( {
+			editor,
+			page,
+			navigation,
+		} ) => {
+			await editor.selectBlocks(
+				navigation
+					.getNavBlock()
+					.getByRole( 'document', { name: 'Block: Page Link' } )
+					.first()
+			);
+
+			const button = page
+				.getByRole( 'toolbar', { name: 'Block tools' } )
+				.getByRole( 'button', { name: 'Link' } );
+			const popover = navigation.getLinkPopover();
+
+			await button.focus();
+			await page.keyboard.press( 'Enter' );
+			// Focus moves into the popover, so Escape is handled there.
+			await expect( popover.locator( ':focus' ) ).toBeVisible();
+
+			await page.keyboard.press( 'Escape' );
+			await expect( popover ).toBeHidden();
+
+			await button.focus();
+			await page.keyboard.press( 'Enter' );
+			await expect( popover ).toBeVisible();
+		} );
+
 		test( 'can update page link to a new page link', async ( {
 			editor,
 			page,
