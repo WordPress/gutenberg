@@ -5,6 +5,7 @@ import {
 import type {
 	GlobalStylesConfig,
 	GlobalStylesSettings,
+	StyleVariation,
 } from '@wordpress/global-styles-engine';
 import { __ } from '@wordpress/i18n';
 import { unlock } from './lock-unlock';
@@ -198,6 +199,27 @@ export function isVariationWithProperties(
 	);
 
 	return areGlobalStylesEqual( variationWithProperties, variation );
+}
+
+/**
+ * Returns a copy of the variation with only the specified properties, plus its
+ * title and description.
+ *
+ * @param variation  The variation to filter.
+ * @param properties The properties to keep.
+ * @return The filtered variation.
+ */
+export function filterVariationByProperties(
+	variation: StyleVariation,
+	properties: string[]
+): StyleVariation {
+	const { title, description, ...rest } = variation;
+
+	return {
+		title,
+		...( description && { description } ),
+		...filterObjectByProperties( rest, properties ),
+	};
 }
 
 function getFontFamilyFromSetting( fontFamilies: any[], setting: string ): any {
