@@ -207,7 +207,7 @@ test.describe( 'Duplicate Navigation blocks using the same menu', () => {
 		expect( await getCanvasScrollTop( page ) ).toBe( scrollTop );
 	} );
 
-	// P4. The Navigation block's own "+" adds a link to the menu, which the
+	// The Navigation block's own "+" adds a link to the menu, which the
 	// other Navigation block then shows too.
 	test( 'adding a page with the block appender leaves the selection in that block', async ( {
 		editor,
@@ -237,7 +237,7 @@ test.describe( 'Duplicate Navigation blocks using the same menu', () => {
 		expect( await getSelectedNavigationIndex( page ) ).toBe( 0 );
 	} );
 
-	// P8. Undo with the caret in the other copy of the menu reverts both
+	// Undo with the caret in the other copy of the menu reverts both
 	// copies and takes the caret back to the copy the edit was made in, the
 	// way undo goes back to the edit anywhere else. Redo does the same.
 	test( 'undo from the other block reverts both and returns the caret to the edited block', async ( {
@@ -281,7 +281,7 @@ test.describe( 'Duplicate Navigation blocks using the same menu', () => {
 	} );
 } );
 
-// P11. A structural change in one copy of a menu, and its undo, whichever
+// A structural change in one copy of a menu, and its undo, whichever
 // copy comes first on the canvas, and so syncs first.
 test.describe( 'Moving an item in one of two Navigation blocks using the same menu', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
