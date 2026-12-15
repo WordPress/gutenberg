@@ -1,50 +1,70 @@
-/**
- * WordPress dependencies
- */
+import clsx from 'clsx';
+import * as Ariakit from '@ariakit/react';
 import { forwardRef, useContext } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
 import type { WordPressComponentProps } from '../context';
-import type { MenuItemProps } from './types';
-import * as Styled from './styles';
-import { MenuContext } from './context';
-import { useTemporaryFocusVisibleFix } from './use-temporary-focus-visible-fix';
+import type { ItemProps } from './types';
+import styles from './style.module.scss';
+import { Context } from './context';
+import { useMenuItemHideOnClick } from './use-menu-item-hide-on-click';
 
-export const MenuItem = forwardRef<
+export const Item = forwardRef<
 	HTMLDivElement,
-	WordPressComponentProps< MenuItemProps, 'div', false >
->( function MenuItem(
-	{ prefix, suffix, children, onBlur, hideOnClick = true, ...props },
+	WordPressComponentProps< ItemProps, 'div', false >
+>( function UnforwardedItem(
+	{
+		className,
+		prefix,
+		suffix,
+		children,
+		disabled = false,
+		hideOnClick = true,
+		store,
+		...props
+	},
 	ref
 ) {
-	// TODO: Remove when https://github.com/ariakit/ariakit/issues/4083 is fixed
-	const focusVisibleFixProps = useTemporaryFocusVisibleFix( { onBlur } );
-	const menuContext = useContext( MenuContext );
+	const menuContext = useContext( Context );
+	const computedStore = store ?? menuContext?.store;
+	const computedHideOnClick = useMenuItemHideOnClick(
+		computedStore,
+		hideOnClick
+	);
 
+	if ( ! menuContext?.store || ! computedStore ) {
+		throw new Error(
+			'Menu.Item can only be rendered inside a Menu component'
+		);
+	}
+
+	// In most cases, the menu store will be retrieved from context (ie. the store
+	// created by the top-level menu component). But in rare cases (ie.
+	// `Menu.SubmenuTriggerItem`), the context store wouldn't be correct. This is
+	// why the component accepts a `store` prop to override the context store.
 	return (
-		<Styled.MenuItem
+		<Ariakit.MenuItem
 			ref={ ref }
 			{ ...props }
-			{ ...focusVisibleFixProps }
+			className={ clsx( styles.item, className ) }
 			accessibleWhenDisabled
-			hideOnClick={ hideOnClick }
-			store={ menuContext?.store }
+			disabled={ disabled }
+			store={ computedStore }
+			hideOnClick={ computedHideOnClick }
 		>
-			<Styled.ItemPrefixWrapper>{ prefix }</Styled.ItemPrefixWrapper>
+			<span className={ styles[ 'item-prefix-wrapper' ] }>
+				{ prefix }
+			</span>
 
-			<Styled.MenuItemContentWrapper>
-				<Styled.MenuItemChildrenWrapper>
+			<div className={ styles[ 'item-content-wrapper' ] }>
+				<div className={ styles[ 'item-children-wrapper' ] }>
 					{ children }
-				</Styled.MenuItemChildrenWrapper>
+				</div>
 
 				{ suffix && (
-					<Styled.ItemSuffixWrapper>
+					<span className={ styles[ 'item-suffix-wrapper' ] }>
 						{ suffix }
-					</Styled.ItemSuffixWrapper>
+					</span>
 				) }
-			</Styled.MenuItemContentWrapper>
-		</Styled.MenuItem>
+			</div>
+		</Ariakit.MenuItem>
 	);
 } );

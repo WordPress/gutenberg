@@ -1,6 +1,3 @@
-/**
- * Internal dependencies
- */
 import type { ButtonAsButtonProps } from '../button/types';
 import type { WordPressComponentProps } from '../context';
 
@@ -60,8 +57,7 @@ export type PanelBodyProps = {
 	 * this prop, it will receive an object with the `opened` prop as an argument.
 	 */
 	children?:
-		| React.ReactNode
-		| ( ( props: { opened: boolean } ) => React.ReactNode );
+		React.ReactNode | ( ( props: { opened: boolean } ) => React.ReactNode );
 
 	/**
 	 * The CSS class to apply to the wrapper element.
@@ -70,7 +66,7 @@ export type PanelBodyProps = {
 	/**
 	 * An icon to be shown next to the title.
 	 */
-	icon?: JSX.Element;
+	icon?: React.JSX.Element;
 	/**
 	 * Whether or not the panel will start open.
 	 */
@@ -88,9 +84,12 @@ export type PanelBodyProps = {
 	 */
 	opened?: boolean;
 	/**
-	 * Title text. It shows even when it is closed.
+	 * Title of the component. It shows even when the component is closed.
+	 * It renders inside a `button` within an `h2`, so pass only text or
+	 * inline elements. Do not pass interactive elements, such as links
+	 * or buttons.
 	 */
-	title?: string;
+	title?: React.ReactNode;
 	/**
 	 * Scrolls the content into view when visible. This improves the UX when
 	 * multiple `PanelBody` components are stacked in a scrollable container.
@@ -104,13 +103,13 @@ export type PanelBodyTitleProps = Omit< ButtonAsButtonProps, 'icon' > & {
 	/**
 	 * An icon to be shown next to the title.
 	 */
-	icon?: JSX.Element;
+	icon?: React.JSX.Element;
 	/**
 	 * Whether or not the `PanelBody` is currently opened or not.
 	 */
 	isOpened?: boolean;
 	/**
-	 * The title text.
+	 * The title of the `PanelBody`.
 	 */
-	title?: string;
+	title?: React.ReactNode;
 };

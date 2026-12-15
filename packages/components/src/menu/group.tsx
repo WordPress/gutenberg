@@ -1,26 +1,29 @@
-/**
- * WordPress dependencies
- */
+import clsx from 'clsx';
+import * as Ariakit from '@ariakit/react';
 import { forwardRef, useContext } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
 import type { WordPressComponentProps } from '../context';
-import { MenuContext } from './context';
-import type { MenuGroupProps } from './types';
-import * as Styled from './styles';
+import { Context } from './context';
+import type { GroupProps } from './types';
+import styles from './style.module.scss';
 
-export const MenuGroup = forwardRef<
+export const Group = forwardRef<
 	HTMLDivElement,
-	WordPressComponentProps< MenuGroupProps, 'div', false >
->( function MenuGroup( props, ref ) {
-	const menuContext = useContext( MenuContext );
+	WordPressComponentProps< GroupProps, 'div', false >
+>( function UnforwardedGroup( { className, ...props }, ref ) {
+	const menuContext = useContext( Context );
+
+	if ( ! menuContext?.store ) {
+		throw new Error(
+			'Menu.Group can only be rendered inside a Menu component'
+		);
+	}
+
 	return (
-		<Styled.MenuGroup
+		<Ariakit.MenuGroup
 			ref={ ref }
 			{ ...props }
-			store={ menuContext?.store }
+			className={ clsx( styles.group, className ) }
+			store={ menuContext.store }
 		/>
 	);
 } );

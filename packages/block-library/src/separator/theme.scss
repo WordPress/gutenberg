@@ -1,5 +1,5 @@
 // Import styles for rendering the static content of deprecated block versions.
-@import "./deprecated.scss";
+@use "./deprecated.scss" as *;
 
 .wp-block-separator {
 	border: none;
@@ -24,4 +24,10 @@
 	&.has-background:not(.is-style-wide):not(.is-style-dots) {
 		height: 2px;
 	}
+}
+
+// The default style has a width of its own, so it doesn't fill Rows and Stacks.
+:root :where(.wp-block-separator:not(.is-style-wide):not(.is-style-dots)) {
+	align-self: auto;
+	flex-grow: 0;
 }
