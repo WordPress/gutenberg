@@ -97,7 +97,7 @@ describe( 'pickSelectionTarget', () => {
 		).toBeNull();
 	} );
 
-	// P9: the same item in the same copy, with the caret somewhere else.
+	// The same item in the same copy, with the caret somewhere else.
 	it.each( [
 		[ 'the start offset', caret( 'p', 5 ), caret( 'p', 3 ) ],
 		[
@@ -316,7 +316,7 @@ describe( 'pickSelectionTarget', () => {
 	} );
 
 	/*
-	 * P10. Each copy syncs in turn and asks the function. The one it names
+	 * Each copy syncs in turn and asks the function. The one it names
 	 * applies the recorded selection to its own clone of the block, which is
 	 * what `resetSelection` does in the hook. Whatever the order, the copies
 	 * must agree, and at most one of them may act.

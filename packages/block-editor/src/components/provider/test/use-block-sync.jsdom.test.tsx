@@ -1406,8 +1406,10 @@ describe( 'useBlockSync hook', () => {
 		} );
 
 		describe( 'one controller restores a recorded selection', () => {
-			// P9 and P10, with attributes changing only, so that every
-			// copy updates its clones in place.
+			// Two and three copies of one entity, with the caret recorded in
+			// the same block at another offset or in another block, and with
+			// attributes changing only, so that every copy updates its
+			// clones in place.
 			const cases = [ 2, 3 ].flatMap( ( count ) => {
 				const copies = [ 'copy-a', 'copy-b', 'copy-c' ].slice(
 					0,
@@ -1488,7 +1490,7 @@ describe( 'useBlockSync hook', () => {
 			} );
 		} );
 
-		// P11: a structural change in copy A, then its undo, whichever copy
+		// A structural change in copy A, then its undo, whichever copy
 		// comes first on the canvas and whichever syncs first.
 		describe( 'structural changes in one copy', () => {
 			const edits: Array<
@@ -1921,8 +1923,9 @@ describe( 'useBlockSync hook', () => {
 		} );
 
 		/*
-		 * The two gaps the brief lists for the guard by block type. Each
-		 * copy here has an entity of its own. The edit made before the undo
+		 * An undo with the caret in another controller of the same block
+		 * type, with the reverted value applied in place or by re-cloning
+		 * the blocks. Each copy here has an entity of its own. The edit made before the undo
 		 * is already in the values the copies start with; the undo hands
 		 * each copy its reverted value and records the selection from
 		 * before the edit.
@@ -2006,7 +2009,7 @@ describe( 'useBlockSync hook', () => {
 				}
 			);
 
-			// P8: two copies of one entity. Type in A, click into B, undo.
+			// Two copies of one entity. Type in A, click into B, undo.
 			// The text reverts in both and the caret stays in B, on the
 			// reverted block.
 			it.each(
@@ -2082,7 +2085,6 @@ describe( 'useBlockSync hook', () => {
 			);
 		} );
 
-		// P12.
 		describe( 'the registry of controllers', () => {
 			it( 'holds the mapping of each mounted copy and drops an unmounted one', () => {
 				const { sync, controllerMap, cloneOf } = renderCopies(

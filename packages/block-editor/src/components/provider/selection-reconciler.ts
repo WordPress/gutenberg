@@ -120,8 +120,10 @@ interface RecordedSelection {
  * the selection whenever its text changes, as an undo changes the text of
  * every copy, so it would take back a selection moved to another controller
  * before that controller's field could take focus.
+ *
+ * @return Whether a field had focus and gave it up.
  */
-function blurFocusedField() {
+function blurFocusedField(): boolean {
 	let element: Element | null | undefined =
 		globalThis.document?.activeElement;
 	while ( element?.tagName === 'IFRAME' ) {
@@ -130,7 +132,9 @@ function blurFocusedField() {
 	}
 	if ( ( element as HTMLElement | null )?.isContentEditable ) {
 		( element as HTMLElement ).blur();
+		return true;
 	}
+	return false;
 }
 
 /**
@@ -384,7 +388,8 @@ export function createSelectionReconciler(
 						: undefined;
 				// A block that cannot be edited cannot take focus either,
 				// so the field keeps it rather than leaving focus on the
-				// document body.
+				// document body. When no field has focus, as after the Undo
+				// button in the header was pressed, focus stays where it is.
 				const start = recordedSelectionState.selectionStart?.clientId;
 				const internalStart =
 					start && target !== ROOT_SELECTION_TARGET
@@ -396,17 +401,16 @@ export function createSelectionReconciler(
 					! internalStart ||
 					select().getBlockEditingMode( internalStart ) !==
 						'disabled';
-				if ( holder === target ) {
-					apply( recordedSelectionState, target );
-				} else {
-					if ( canTakeFocus ) {
-						blurFocusedField();
-					}
+				const isFocusMovedHere =
+					holder !== target && canTakeFocus && blurFocusedField();
+				if ( isFocusMovedHere ) {
 					apply(
 						recordedSelectionState,
 						target,
 						recordedSelectionState.initialPosition ?? 0
 					);
+				} else {
+					apply( recordedSelectionState, target );
 				}
 				return;
 			}

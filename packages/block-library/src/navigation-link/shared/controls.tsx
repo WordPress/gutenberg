@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 	CheckboxControl as WCCheckboxControl,
@@ -221,7 +221,7 @@ export function Controls( {
 						entityRecord?.id &&
 						attributes.kind === 'post-type' &&
 						onNavigateToEntityRecord && (
-							<Button
+							<WCButton
 								variant="secondary"
 								onClick={ () => {
 									onNavigateToEntityRecord( {
@@ -233,7 +233,7 @@ export function Controls( {
 								className="navigation-link-to__action-button"
 							>
 								{ __( 'Edit' ) }
-							</Button>
+							</WCButton>
 						) }
 					<ViewLinkButton url={ url } />
 				</>
