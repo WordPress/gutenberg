@@ -159,6 +159,7 @@ require __DIR__ . '/compat/wordpress-7.2/post.php';
 
 // WordPress 7.3 compat.
 require __DIR__ . '/compat/wordpress-7.3/kses.php';
+require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-block-bindings-inner-blocks.php';
 require __DIR__ . '/compat/wordpress-7.3/block-bindings.php';
 
 // Experimental features.

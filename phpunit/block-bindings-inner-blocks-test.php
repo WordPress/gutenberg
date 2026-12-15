@@ -62,7 +62,8 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 	}
 
 	public function tear_down() {
-		unset( $GLOBALS['gutenberg_block_bindings_rendering_inner_blocks'], $GLOBALS['gutenberg_block_bindings_inner_blocks_budget_spent'] );
+		Gutenberg_Block_Bindings_Inner_Blocks::$rendering    = array();
+		Gutenberg_Block_Bindings_Inner_Blocks::$budget_spent = 0;
 		foreach ( array_keys( get_all_registered_block_bindings_sources() ) as $source_name ) {
 			if ( str_starts_with( $source_name, 'test/' ) ) {
 				unregister_block_bindings_source( $source_name );
