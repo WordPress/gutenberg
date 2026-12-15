@@ -1,6 +1,7 @@
 import { createBlock } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { useDispatch } from '@wordpress/data';
+import { __ } from '@wordpress/i18n';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { buildNavigationLinkEntityBinding } from '../navigation-link/shared';
 import type {
@@ -9,24 +10,36 @@ import type {
 } from './types';
 
 /**
+ * A page's link, or a placeholder holding the links of a parent page that
+ * hasn't been reached yet.
+ */
+type LinkOrPlaceholder = Pick< Block, 'innerBlocks' > & Partial< Block >;
+
+/**
  * Converts an array of pages into a nested array of navigation link blocks.
  *
  * @param pages An array of pages.
  *
- * @return A nested array of navigation link blocks.
+ * @return The top-level navigation link blocks (`navigationLinks`), and every
+ *         link by page ID (`linkMap`), including pages whose parent isn't
+ *         among the pages.
  */
-function createNavigationLinks( pages: PageListRecord[] = [] ): Block[] {
+function createNavigationLinks( pages: PageListRecord[] = [] ) {
 	const POST_TYPE_KIND = 'post-type';
-	const linkMap: Record< number, Block | { innerBlocks: Block[] } > = {};
+	const linkMap: Record< number, LinkOrPlaceholder > = {};
 	const navigationLinks: Block[] = [];
 	pages.forEach( ( { id, title, link: url, type, parent } ) => {
 		// See if a placeholder exists. This is created if children appear before parents in list.
 		const innerBlocks = linkMap[ id ]?.innerBlocks ?? [];
-		linkMap[ id ] = createBlock(
+		const link = createBlock(
 			'core/navigation-link',
 			{
 				id,
-				label: title.rendered,
+				label:
+					// translators: displayed when a page has an empty title.
+					title?.rendered?.trim()
+						? title.rendered
+						: __( '(no title)' ),
 				url,
 				type,
 				kind: POST_TYPE_KIND,
@@ -37,73 +50,35 @@ function createNavigationLinks( pages: PageListRecord[] = [] ): Block[] {
 			},
 			innerBlocks
 		);
+		linkMap[ id ] = link;
 
 		if ( ! parent ) {
-			navigationLinks.push( linkMap[ id ] as Block );
+			navigationLinks.push( link );
 		} else {
 			if ( ! linkMap[ parent ] ) {
 				// Use a placeholder if the child appears before parent in list.
 				linkMap[ parent ] = { innerBlocks: [] };
 			}
-			// Although these variables are not referenced, they are needed to store the innerBlocks in memory.
-			const parentLinkInnerBlocks = linkMap[ parent ].innerBlocks;
-			parentLinkInnerBlocks.push( linkMap[ id ] as Block );
+			linkMap[ parent ].innerBlocks.push( link );
 		}
 	} );
 
-	return navigationLinks;
-}
-
-/**
- * Finds a navigation link block by id, recursively.
- * It might be possible to make this a more generic helper function.
- *
- * @param navigationLinks An array of navigation link blocks.
- * @param id              The id of the navigation link to find.
- *
- * @return The navigation link block with the given id.
- */
-function findNavigationLinkById(
-	navigationLinks: Block[],
-	id: number
-): Block | null {
-	for ( const navigationLink of navigationLinks ) {
-		// Is this the link we're looking for?
-		if ( navigationLink.attributes.id === id ) {
-			return navigationLink;
-		}
-
-		// If not does it have innerBlocks?
-		if ( navigationLink.innerBlocks && navigationLink.innerBlocks.length ) {
-			const foundNavigationLink = findNavigationLinkById(
-				navigationLink.innerBlocks,
-				id
-			);
-
-			if ( foundNavigationLink ) {
-				return foundNavigationLink;
-			}
-		}
-	}
-
-	return null;
+	return { navigationLinks, linkMap };
 }
 
 export function convertToNavigationLinks(
 	pages: PageListRecord[] = [],
 	parentPageID: number | null = null
 ): Block[] {
-	let navigationLinks = createNavigationLinks( pages );
+	const { navigationLinks: topLevelLinks, linkMap } =
+		createNavigationLinks( pages );
+	let navigationLinks = topLevelLinks;
 
 	// If a parent page ID is provided, only return the children of that page.
+	// Look it up by ID, since it may sit under a page that isn't among the
+	// pages (one that isn't published).
 	if ( parentPageID ) {
-		const parentPage = findNavigationLinkById(
-			navigationLinks,
-			parentPageID
-		);
-		if ( parentPage && parentPage.innerBlocks ) {
-			navigationLinks = parentPage.innerBlocks;
-		}
+		navigationLinks = linkMap[ parentPageID ]?.innerBlocks ?? [];
 	}
 
 	// Transform all links with innerBlocks into Submenus. This can't be done

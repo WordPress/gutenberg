@@ -23,6 +23,7 @@ export default function SidebarNavigationScreen( {
 	content,
 	description,
 	backPath: backPathProp,
+	footer,
 }: SidebarNavigationScreenProps ) {
 	const { dashboardLink, dashboardLinkText, previewingThemeName } = useSelect(
 		( select ) => {
@@ -120,6 +121,11 @@ export default function SidebarNavigationScreen( {
 					</div>
 				</div>
 			</Stack>
+			{ footer && (
+				<footer className="edit-site-sidebar-navigation-screen__footer">
+					{ footer }
+				</footer>
+			) }
 		</>
 	);
 }
