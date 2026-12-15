@@ -123,6 +123,29 @@ function describeCommit( git: Git, commit: string ) {
 	return { baselineTag, baselineCommit, distance };
 }
 
+/**
+ * Check that the checkout still has the input commit and release baseline.
+ *
+ * @param git         Runs Git in the publishing checkout.
+ * @param inputCommit Commit used to select packages.
+ * @param plan        Baseline used to select packages.
+ */
+export function checkVersionPlan(
+	git: Git,
+	inputCommit: string,
+	plan: Pick< VersionPlan, 'baselineTag' | 'baselineCommit' >
+) {
+	const commit = git( 'rev-parse', 'HEAD' ).trim();
+	const { baselineTag, baselineCommit } = describeCommit( git, commit );
+	if (
+		inputCommit !== commit ||
+		plan.baselineTag !== baselineTag ||
+		plan.baselineCommit !== baselineCommit
+	) {
+		throw new Error( 'The version plan is stale. Calculate a new plan.' );
+	}
+}
+
 function readPackages( git: Git, commit: string ) {
 	const manifests = git(
 		'ls-tree',
@@ -514,17 +537,7 @@ export async function applyVersionPlan(
 	).replace( /\r?\n$/, '' );
 	closeSync( openSync( lockPath, 'wx' ) );
 	try {
-		const commit = git( 'rev-parse', 'HEAD' ).trim();
-		const { baselineTag, baselineCommit } = describeCommit( git, commit );
-		if (
-			plan.commit !== commit ||
-			plan.baselineTag !== baselineTag ||
-			plan.baselineCommit !== baselineCommit
-		) {
-			throw new Error(
-				'The version plan is stale. Calculate a new plan.'
-			);
-		}
+		checkVersionPlan( git, plan.commit, plan );
 		if ( git( 'status', '--porcelain=v1', '--untracked-files=all' ) ) {
 			throw new Error(
 				'Applying a version plan requires a clean checkout.'
@@ -534,7 +547,7 @@ export async function applyVersionPlan(
 			return;
 		}
 
-		const packages = readPackages( git, commit );
+		const packages = readPackages( git, plan.commit );
 		const versions = new Map(
 			plan.packages.map( ( { name, version } ) => [ name, version ] )
 		);
