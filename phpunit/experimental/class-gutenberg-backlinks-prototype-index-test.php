@@ -556,6 +556,19 @@ class Gutenberg_Backlinks_Prototype_Index_Test extends WP_UnitTestCase {
 		$this->assertSame( array(), Gutenberg_Backlinks_Prototype_Index::extract_links( $html ) );
 	}
 
+	public function test_pingbacks_to_this_site_are_skipped() {
+		$links = array(
+			get_permalink( self::$target_id ),
+			str_replace( '://', '://www.', home_url( '/?p=' . self::$target_id ) ),
+			'https://example.org/a-post/',
+		);
+		$pung  = array();
+
+		do_action_ref_array( 'pre_ping', array( &$links, &$pung, self::$target_id ) );
+
+		$this->assertSame( array( 'https://example.org/a-post/' ), $links );
+	}
+
 	public function test_links_inside_synced_patterns_are_indexed() {
 		$pattern = self::factory()->post->create(
 			array(

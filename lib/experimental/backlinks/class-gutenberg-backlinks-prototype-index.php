@@ -54,6 +54,48 @@ class Gutenberg_Backlinks_Prototype_Index {
 		add_action( self::REINDEX_HOOK, array( __CLASS__, 'reindex_posts' ) );
 		add_action( self::BACKFILL_HOOK, array( __CLASS__, 'backfill' ) );
 		add_action( 'init', array( __CLASS__, 'maybe_schedule_backfill' ) );
+		add_action( 'pre_ping', array( __CLASS__, 'skip_self_pings' ) );
+	}
+
+	/**
+	 * Stops pingbacks to posts on this site, since the index already links
+	 * them. Without this, a site with self-pings on shows a linking post twice
+	 * under the post it links to: as a pingback comment and as a backlink.
+	 *
+	 * Runs on `pre_ping`, which passes the list of URLs about to be pinged by
+	 * reference. Pingbacks to other sites are left alone.
+	 *
+	 * @param string[] $post_links URLs found in the post that are about to be pinged.
+	 */
+	public static function skip_self_pings( &$post_links ) {
+		$post_links = array_values(
+			array_filter(
+				$post_links,
+				static function ( $url ) {
+					return ! self::is_same_site( $url );
+				}
+			)
+		);
+	}
+
+	/**
+	 * Whether a URL points to this site. A relative URL does.
+	 *
+	 * Ignores a leading `www.` on either side, so links written with or
+	 * without it count the same.
+	 *
+	 * @param string $url URL.
+	 * @return bool
+	 */
+	public static function is_same_site( $url ) {
+		$host = wp_parse_url( $url, PHP_URL_HOST );
+		if ( ! $host ) {
+			return true;
+		}
+		$strip = static function ( $h ) {
+			return strtolower( preg_replace( '/^www\./', '', (string) $h ) );
+		};
+		return $strip( $host ) === $strip( wp_parse_url( home_url(), PHP_URL_HOST ) );
 	}
 
 	/**
@@ -495,8 +537,7 @@ class Gutenberg_Backlinks_Prototype_Index {
 		}
 
 		$href = html_entity_decode( $href, ENT_QUOTES );
-		$host = wp_parse_url( $href, PHP_URL_HOST );
-		if ( $host && strtolower( preg_replace( '/^www\./', '', $host ) ) !== strtolower( preg_replace( '/^www\./', '', (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) ) ) {
+		if ( ! self::is_same_site( $href ) ) {
 			return 0;
 		}
 
