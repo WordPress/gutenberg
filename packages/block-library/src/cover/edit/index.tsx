@@ -204,6 +204,16 @@ function CoverEdit( {
 		( select ) => select( blockEditorStore ).getSettings().isPreviewMode,
 		[]
 	);
+	// A Post Template renders one set of blocks once per post, but they share
+	// a single set of attributes, so a per-post `isDark` cannot be stored.
+	const isInPostTemplate = useSelect(
+		( select ) =>
+			select( blockEditorStore ).getBlockParentsByBlockName(
+				clientId,
+				'core/post-template'
+			).length > 0,
+		[ clientId ]
+	);
 
 	const { __unstableMarkNextChangeAsNotPersistent, replaceInnerBlocks } =
 		useDispatch( blockEditorStore );
@@ -241,7 +251,7 @@ function CoverEdit( {
 	// handled in their respective callbacks. Previews skip it.
 	useEffect( () => {
 		( async () => {
-			if ( ! useFeaturedImage || isPreviewMode ) {
+			if ( ! useFeaturedImage || isPreviewMode || isInPostTemplate ) {
 				return;
 			}
 
@@ -269,8 +279,9 @@ function CoverEdit( {
 				isUserOverlayColor: currentAttrs.isUserOverlayColor || false,
 			} );
 		} )();
-		// Update when the featured image, useFeaturedImage or the preview mode
-		// changes. The other dependencies are stable references.
+		// `setOverlayColor` is rebuilt on every attribute change, so this also
+		// re-runs after its own writes. It settles because the values stop
+		// changing, which only holds while a single instance writes them.
 	}, [
 		mediaUrl,
 		__unstableMarkNextChangeAsNotPersistent,
@@ -279,6 +290,7 @@ function CoverEdit( {
 		useFeaturedImage,
 		getLatestProps,
 		isPreviewMode,
+		isInPostTemplate,
 	] );
 
 	// instead of destructuring the attributes
