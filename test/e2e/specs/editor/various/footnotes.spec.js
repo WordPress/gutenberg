@@ -5,7 +5,7 @@ async function getFootnotes( page, withoutSave = false ) {
 	if ( ! withoutSave ) {
 		await page.getByRole( 'button', { name: 'Save draft' } ).click();
 	}
-	await page.waitForSelector( 'button:text("Saved")' );
+	await page.getByRole( 'button', { name: 'Saved', exact: true } ).waitFor();
 	const footnotes = await page.evaluate( () => {
 		return window.wp.data
 			.select( 'core' )
@@ -489,6 +489,237 @@ test.describe( 'Footnotes', () => {
 			// This should NOT be 'a<br>b'!
 			attributes: { string: 'a\nb' },
 		} );
+	} );
+} );
+
+test.describe( 'Footnotes in a synced pattern (@firefox, @webkit)', () => {
+	let pattern;
+
+	test.beforeAll( async ( { requestUtils } ) => {
+		pattern = await requestUtils.createBlock( {
+			title: 'Post footnotes',
+			status: 'publish',
+			content:
+				'<!-- wp:group -->\n<div class="wp-block-group"><!-- wp:footnotes /--></div>\n<!-- /wp:group -->',
+		} );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.deleteAllBlocks();
+		await requestUtils.deleteAllPosts();
+	} );
+
+	test( 'edits and saves footnotes only for the current post', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const createPost = ( content ) =>
+			requestUtils.rest( {
+				method: 'POST',
+				path: '/wp/v2/posts',
+				data: {
+					status: 'draft',
+					content: `<!-- wp:paragraph -->
+<p>Text<sup data-fn="fn-example" class="fn"><a href="#fn-example" id="fn-example-link">1</a></sup></p>
+<!-- /wp:paragraph -->
+
+<!-- wp:block {"ref":${ pattern.id }} /-->`,
+					meta: {
+						footnotes: JSON.stringify( [
+							{ id: 'fn-example', content },
+						] ),
+					},
+				},
+			} );
+		const firstPost = await createPost( 'Original note' );
+		const secondPost = await createPost( 'Another note' );
+		const patternBlock = editor.canvas.getByRole( 'document', {
+			name: 'Block: Pattern',
+		} );
+
+		await admin.editPost( firstPost.id );
+		await expect( patternBlock ).toContainText( 'Original note' );
+		await editor.selectBlocks( patternBlock );
+		const note = patternBlock.getByText( 'Original note' );
+		await expect( note ).toBeEditable();
+		await note.fill( 'Edited note' );
+		await editor.saveDraft();
+		await page.reload();
+		await expect( patternBlock ).toContainText( 'Edited note' );
+		const savedPattern = await requestUtils.rest( {
+			path: `/wp/v2/blocks/${ pattern.id }`,
+			params: { context: 'edit' },
+		} );
+		expect( savedPattern.content.raw ).toBe( pattern.content.raw );
+
+		await admin.editPost( secondPost.id );
+		await expect( patternBlock ).toContainText( 'Another note' );
+		await editor.selectBlocks( patternBlock );
+		await editor.clickBlockToolbarButton( 'Edit original' );
+		await expect(
+			editor.canvas.getByText(
+				'Edit footnotes in the post or page where they appear.'
+			)
+		).toBeVisible();
+	} );
+
+	test( 'uses the existing list when adding a reference outside the pattern', async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Post text' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/block',
+			attributes: { ref: pattern.id },
+		} );
+		const patternBlock = editor.canvas.getByRole( 'document', {
+			name: 'Block: Pattern',
+		} );
+		await expect( patternBlock ).toContainText( 'Footnotes' );
+
+		const notes = patternBlock.getByRole( 'textbox' );
+		for ( const text of [ 'First note', 'Second note' ] ) {
+			await editor.canvas.getByText( 'Post text' ).press( 'End' );
+			await editor.showBlockToolbar();
+			await editor.clickBlockToolbarButton( 'More' );
+			await page
+				.getByRole( 'menuitem', { name: 'Footnote', exact: true } )
+				.click();
+			await expect( notes.last() ).toBeFocused();
+			await page.keyboard.type( text );
+		}
+
+		await expect( notes ).toHaveText( [ 'First note', 'Second note' ] );
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{ name: 'core/paragraph' },
+			{ name: 'core/block' },
+		] );
+	} );
+
+	test( 'does not offer new footnote references in a pattern override', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const { id } = await requestUtils.createBlock( {
+			title: 'Overridable paragraph',
+			status: 'publish',
+			content: `<!-- wp:paragraph {"metadata":{"name":"Text","bindings":{"__default":{"source":"core/pattern-overrides"}}}} -->
+<p>Editable paragraph</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:footnotes /-->`,
+		} );
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/block',
+			attributes: { ref: id },
+		} );
+		await editor.canvas.getByText( 'Editable paragraph' ).click();
+		await editor.showBlockToolbar();
+		await editor.clickBlockToolbarButton( 'More' );
+
+		const menu = page.getByRole( 'menu', { name: 'More' } );
+		await expect( menu ).toBeVisible();
+		await expect(
+			menu.getByRole( 'menuitem', { name: 'Footnote', exact: true } )
+		).toBeHidden();
+	} );
+
+	test( 'does not edit the footnotes of another post in a Query Loop', async ( {
+		admin,
+		editor,
+		requestUtils,
+	} ) => {
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/wp/v2/posts',
+			data: {
+				status: 'publish',
+				title: 'Queried post',
+				meta: {
+					footnotes: JSON.stringify( [
+						{ id: 'fn-queried', content: 'Queried note' },
+					] ),
+				},
+			},
+		} );
+		// Without its own disabled mode, a binding would make the block contentOnly.
+		const boundPattern = await requestUtils.createBlock( {
+			title: 'Footnotes with a binding',
+			status: 'publish',
+			content:
+				'<!-- wp:footnotes {"metadata":{"bindings":{"content":{"source":"core/post-meta"}}}} /-->',
+		} );
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/query',
+			attributes: {
+				query: {
+					perPage: 1,
+					postType: 'post',
+					search: 'Queried post',
+					inherit: false,
+				},
+			},
+			innerBlocks: [
+				{
+					name: 'core/post-template',
+					innerBlocks: [
+						{
+							name: 'core/block',
+							attributes: { ref: boundPattern.id },
+						},
+					],
+				},
+			],
+		} );
+
+		const note = editor.canvas
+			.getByRole( 'document', { name: 'Block: Footnotes' } )
+			.getByText( 'Queried note' );
+		await expect( note ).toBeVisible();
+		await expect( note ).not.toBeEditable();
+	} );
+
+	test( 'does not edit footnotes in a nested pattern', async ( {
+		admin,
+		editor,
+		requestUtils,
+	} ) => {
+		const outerPattern = await requestUtils.createBlock( {
+			title: 'Outer pattern',
+			status: 'publish',
+			content: `<!-- wp:block {"ref":${ pattern.id }} /-->`,
+		} );
+		const post = await requestUtils.rest( {
+			method: 'POST',
+			path: '/wp/v2/posts',
+			data: {
+				status: 'draft',
+				content: `<!-- wp:block {"ref":${ outerPattern.id }} /-->`,
+				meta: {
+					footnotes: JSON.stringify( [
+						{ id: 'fn-nested', content: 'Nested note' },
+					] ),
+				},
+			},
+		} );
+		await admin.editPost( post.id );
+
+		const note = editor.canvas
+			.getByRole( 'document', { name: 'Block: Footnotes' } )
+			.getByText( 'Nested note' );
+		await expect( note ).toBeVisible();
+		await expect( note ).not.toBeEditable();
 	} );
 } );
 

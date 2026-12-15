@@ -15,6 +15,7 @@
 
 ### Bug Fixes
 
+-   Footnotes: Allow editing a post’s footnotes inside a synced pattern, and reuse that list when adding a footnote to the post ([#60982](https://github.com/WordPress/gutenberg/issues/60982)).
 -   Cover, Video: Keep the poster image when transforming a Video block into a Cover block or a Cover block into a Video block ([#88562](https://github.com/WordPress/gutenberg/pull/88562)).
 -   Page List: Apply the Navigation block's submenu and overlay colors to the submenu container instead of to each submenu item, matching the Navigation Submenu block, so the dropdown panel itself takes the overlay background ([#87675](https://github.com/WordPress/gutenberg/pull/87675)).
 -   Navigation Link, Navigation Submenu: Don't render links to categories, tags and other terms that have been deleted, as is already done for deleted posts and pages ([#88354](https://github.com/WordPress/gutenberg/pull/88354)).

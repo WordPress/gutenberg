@@ -26,27 +26,50 @@ const POST_CONTENT_BLOCK_NAME = 'core/post-content';
 const SYNCED_PATTERN_BLOCK_NAME = 'core/block';
 
 /**
- * Finds the first footnotes block in the post content, searching breadth
- * first. Inner blocks of synced patterns are not searched.
+ * Look for a Footnotes block in the post first, then in its synced patterns.
+ * Patterns nested inside another synced pattern aren't editable.
  *
- * @param getBlocks           The block editor's `getBlocks` selector.
- * @param postContentClientId Client ID of the post content block, if
- *                            there is one.
+ * @param selectors                     The block editor's selectors.
+ * @param selectors.getBlocks           The `getBlocks` selector.
+ * @param selectors.getBlockEditingMode The `getBlockEditingMode` selector.
+ * @param rootClientId                  Client ID of the post content block or pattern.
+ * @param searchPatterns                Whether to search inside synced patterns.
  * @return The footnotes block, or `null` if there is none.
  */
 function findFootnotesBlock(
-	getBlocks: ( rootClientId?: string ) => Block[],
-	postContentClientId?: string
+	selectors: {
+		getBlocks: ( rootClientId?: string ) => Block[];
+		getBlockEditingMode: ( clientId: string ) => string;
+	},
+	rootClientId?: string,
+	searchPatterns = true
 ): Block | null {
-	// When called with a post content block, getBlocks will return
-	// the block with controlled inner blocks included.
-	const queue = [ ...getBlocks( postContentClientId ) ];
+	const { getBlocks, getBlockEditingMode } = selectors;
+	const queue = [ ...getBlocks( rootClientId ) ];
+	const patterns: string[] = [];
 	while ( queue.length ) {
 		const block = queue.shift()!;
 		if ( block.name === FOOTNOTES_BLOCK_NAME ) {
 			return block;
 		}
-		queue.push( ...block.innerBlocks );
+		if ( block.name === SYNCED_PATTERN_BLOCK_NAME ) {
+			if ( searchPatterns ) {
+				patterns.push( block.clientId );
+			}
+		} else if ( block.name !== 'core/post-template' ) {
+			queue.push( ...block.innerBlocks );
+		}
+	}
+	for ( const clientId of patterns ) {
+		const footnotes = findFootnotesBlock( selectors, clientId, false );
+		// The Footnotes block makes itself editable only when it shows the
+		// post being edited and its pattern is editable.
+		if (
+			footnotes &&
+			getBlockEditingMode( footnotes.clientId ) === 'contentOnly'
+		) {
+			return footnotes;
+		}
 	}
 	return null;
 }
@@ -75,7 +98,6 @@ export const format = {
 		const registry = useRegistry();
 		const {
 			getSelectedBlockClientId,
-			getBlocks,
 			getBlockRootClientId,
 			getBlockName,
 			getBlockParentsByBlockName,
@@ -113,7 +135,6 @@ export const format = {
 					getBlockParentsByBlockName: _getBlockParentsByBlockName,
 					getSelectedBlockClientId: _getSelectedBlockClientId,
 					getBlockName: _getBlockName,
-					getBlocks: _getBlocks,
 					canInsertBlockType: _canInsertBlockType,
 				} = select( blockEditorStore );
 
@@ -145,7 +166,10 @@ export const format = {
 						FOOTNOTES_BLOCK_NAME,
 						rootClientId
 					) &&
-					! findFootnotesBlock( _getBlocks, parentPostContent[ 0 ] )
+					! findFootnotesBlock(
+						select( blockEditorStore ),
+						parentPostContent[ 0 ]
+					)
 				) {
 					return false;
 				}
@@ -159,7 +183,7 @@ export const format = {
 			[ postType, postId ]
 		);
 
-		const { selectionChange, insertBlock } =
+		const { selectionChange, selectBlock, insertBlock } =
 			useDispatch( blockEditorStore );
 
 		if ( ! isFootnotesSupported ) {
@@ -206,7 +230,7 @@ export const format = {
 				);
 
 				let fnBlock = findFootnotesBlock(
-					getBlocks,
+					registry.select( blockEditorStore ),
 					parentPostContent[ 0 ]
 				);
 
@@ -229,7 +253,22 @@ export const format = {
 					insertBlock( fnBlock, undefined, rootClientId );
 				}
 
-				selectionChange( fnBlock.clientId, id!, 0, 0 );
+				const { clientId } = fnBlock;
+				const selectFootnote = () =>
+					selectionChange( clientId, id!, 0, 0 );
+				const [ patternId ] = getBlockParentsByBlockName(
+					clientId,
+					SYNCED_PATTERN_BLOCK_NAME
+				);
+				if ( patternId ) {
+					// Select the pattern to remove its overlay. Renumbering the
+					// references resets the post blocks, so a selection inside
+					// the pattern would be lost until that update has finished.
+					selectBlock( patternId, null );
+					window.queueMicrotask( selectFootnote );
+				} else {
+					selectFootnote();
+				}
 			} );
 		}
 
