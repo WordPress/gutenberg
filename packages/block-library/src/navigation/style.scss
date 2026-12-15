@@ -391,12 +391,6 @@ $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-ve
 		min-width: 0;
 	}
 
-	// Space an open submenu from its parent like the items around it.
-	// A closed submenu must not have the margin, as it would still take space.
-	> .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
-		margin-block-start: var(--wp--style--block-gap, 2em);
-	}
-
 	// Keep room for the arrow, which overlaps the end of the toggle.
 	.wp-block-navigation__submenu-container .wp-block-navigation-submenu__toggle {
 		padding-inline-end: 0.6em + 0.25em;
