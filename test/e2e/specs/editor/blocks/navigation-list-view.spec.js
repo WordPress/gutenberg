@@ -770,7 +770,6 @@ test.describe( 'Navigation block - List view editing', () => {
 	} );
 
 	test( 'does not show the top-level appender as part of the selected Navigation block', async ( {
-	test( 'adds a Submenu block from the List View appender without opening its link, as on the canvas', async ( {
 		page,
 		editor,
 		requestUtils,
@@ -786,7 +785,6 @@ test.describe( 'Navigation block - List view editing', () => {
 			name: 'Block navigation structure',
 			description: 'Structure for navigation menu: Test Menu',
 		} );
-<<<<<<< X
 		const rowOf = ( locator ) =>
 			locator.locator( 'xpath=ancestor::*[@role="row"][1]' );
 
@@ -814,7 +812,24 @@ test.describe( 'Navigation block - List view editing', () => {
 				} )
 			)
 		).toHaveCSS( 'background-color', 'rgba(0, 0, 0, 0)' );
-=======
+	} );
+
+	test( 'adds a Submenu block from the List View appender without opening its link, as on the canvas', async ( {
+		page,
+		editor,
+		requestUtils,
+	} ) => {
+		const { id: menuId } =
+			await requestUtils.createNavigationMenu( navMenuBlocksFixture );
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: { ref: menuId },
+		} );
+		await editor.openDocumentSettingsSidebar();
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+			description: 'Structure for navigation menu: Test Menu',
+		} );
 		await listView.getByRole( 'button', { name: 'Add page' } ).click();
 		const linkSearch = page.getByRole( 'combobox', {
 			name: 'Search or type URL',
@@ -835,7 +850,6 @@ test.describe( 'Navigation block - List view editing', () => {
 		// Escape leaves it in the menu.
 		await page.keyboard.press( 'Escape' );
 		await expect( submenu ).toBeVisible();
->>>>>>> X
 	} );
 
 	test( 'can create a new menu again after creating one fails', async ( {
