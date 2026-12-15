@@ -4,7 +4,7 @@
 
 ### New Features
 
--   Add the `ENGINE_MISMATCH` connection error code, for a sync provider whose client and server engines disagree.
+-   Add the `ENGINE_MISMATCH` connection error code, for a sync provider whose client and server engines disagree ([#88655](https://github.com/WordPress/gutenberg/pull/88655)).
 
 ## 3.3.0 (2026-12-02)
 
