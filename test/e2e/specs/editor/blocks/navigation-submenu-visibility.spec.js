@@ -442,6 +442,27 @@ test.describe( 'Navigation block - Submenu Display', () => {
 					} )
 			).toHaveCSS( 'min-width', '0px' );
 			await expect( teamLink ).toHaveCSS( 'padding', '0px' );
+
+			// The space under the parent item is outside the submenu, so a
+			// submenu background doesn't show behind it.
+			const container = navigation
+				.locator( '.wp-block-navigation__submenu-container' )
+				.filter( {
+					has: page.getByRole( 'link', { name: 'Team' } ),
+				} );
+			await expect( container ).not.toHaveCSS( 'margin-top', '0px' );
+			await expect( container.locator( '> li' ).first() ).toHaveCSS(
+				'margin-top',
+				'0px'
+			);
+
+			// A closed submenu adds no space.
+			await navigation.getByRole( 'button', { name: 'About' } ).click();
+			await expect(
+				navigation
+					.locator( '.wp-block-navigation__submenu-container' )
+					.first()
+			).toHaveCSS( 'margin-top', '0px' );
 		} );
 	} );
 

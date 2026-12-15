@@ -127,6 +127,7 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 					<!-- wp:navigation-submenu {"label":"Uncategorized","type":"category","id":1,"kind":"taxonomy"} -->
 					<!-- wp:navigation-link {"label":"Kittens","type":"tag","id":5} /-->
 					<!-- wp:navigation-link {"label":"Siamese","type":"breed","id":7,"kind":"taxonomy"} /-->
+					<!-- wp:navigation-link {"label":"Former tag","type":"tag","id":9,"kind":"custom","url":"https://example.com"} /-->
 					<!-- wp:navigation-link {"label":"Example","url":"https://example.com"} /-->
 					<!-- /wp:navigation-submenu -->
 					<!-- /wp:group -->'

@@ -39,7 +39,8 @@ for ( const dir of fs.readdirSync( packagesDir ) ) {
 			gpl2: true,
 			depsMap,
 			visited,
-			shouldSkip: ( depName ) => depName.startsWith( '@wordpress/' ),
+			shouldSkip: ( depName: string ) =>
+				depName.startsWith( '@wordpress/' ),
 		} );
 	}
 }

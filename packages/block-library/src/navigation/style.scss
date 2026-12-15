@@ -56,6 +56,7 @@ $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-ve
 		flex-basis: 100%;
 		position: static;
 		border: none;
+		// Clears the default flyout background only. Submenu colors set on the block still apply.
 		background-color: transparent;
 		color: inherit;
 		// Has to be !important to override the inline instance style.
@@ -390,8 +391,9 @@ $navigation-in-own-horizontal-menu: ":where(:not(.wp-block-navigation:not(.is-ve
 		min-width: 0;
 	}
 
-	// Space a submenu from its parent like the items around it.
-	> .wp-block-navigation__submenu-container > :first-child {
+	// Space an open submenu from its parent like the items around it.
+	// A closed submenu must not have the margin, as it would still take space.
+	> .wp-block-navigation-submenu__toggle[aria-expanded="true"] ~ .wp-block-navigation__submenu-container {
 		margin-block-start: var(--wp--style--block-gap, 2em);
 	}
 

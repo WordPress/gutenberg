@@ -4,7 +4,7 @@
 
 ### New Features
 
--   `Item`: Add `Item.Group`, `Item.LinkRow`, `Item.ButtonRow`, `Item.ContentRow` and their parts, for lists of items and settings ([#86676](https://github.com/WordPress/gutenberg/pull/86676)).
+-   `Item`: Add `Item.Group`, `Item.LinkRow`, `Item.ButtonRow`, `Item.ContentRow` and their parts, for lists of items and settings ([#86676](https://github.com/WordPress/gutenberg/pull/86676), [#88382](https://github.com/WordPress/gutenberg/pull/88382)).
 
 ### Enhancements
 
