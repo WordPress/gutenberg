@@ -81,8 +81,9 @@
 // colour above is for the dark sidebar, and left expanded items, which the
 // list view colours itself, darker than the rest.
 .edit-site-navigation-menu-page .edit-site-sidebar-navigation-screen-navigation-menus__content {
-	.block-editor-list-view-block-select-button,
-	.block-editor-list-view-block__menu {
+	// Not the selected row, which keeps the List View's white on the accent.
+	.block-editor-list-view-leaf:not(.is-selected) .block-editor-list-view-block-select-button,
+	.block-editor-list-view-leaf:not(.is-selected) .block-editor-list-view-block__menu {
 		color: var(--wpds-color-foreground-interactive-neutral);
 	}
 }
