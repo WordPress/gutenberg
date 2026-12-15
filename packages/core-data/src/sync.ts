@@ -638,8 +638,8 @@ if ( globalThis.window?.__experimentalEnableRealTimeCollaboration ) {
 /**
  * Registers a plugin's entity sync provider in place of the default manager.
  *
- * The provider must be registered before the editor loads its first record,
- * and only the first registration is used.
+ * Only the first registration counts, and it must come before the editor
+ * loads a record.
  *
  * @param create Creates the provider from the editor's record operations.
  * @return Unregisters the provider and restores the default manager.

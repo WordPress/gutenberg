@@ -164,7 +164,7 @@ wp.data.select( 'core' ).getStatus( recordId );
 
 The store offers a private extension point for real-time collaboration with an entity sync manager. When one is registered, the store tells it when a record is loaded, edited, saved, and deleted, and lets it take over undo. The store itself knows nothing about how the syncing works.
 
-The interface lives in `src/entity-sync.ts`, and the `EntitySyncManager` type documents it. `registerEntitySyncManager( manager )` and `getEntitySyncManager()` are internal to the package. A plugin replaces the default manager through the private `registerEntitySyncProvider( create )`, which calls `create` with the record operations the manager needs (`getSyncConfig`, `recordHandlers`, `collectionHandlers`). Only the first registration is used, and it must happen before the editor loads its first record.
+The interface lives in `src/entity-sync.ts`, and the `EntitySyncManager` type documents it. `registerEntitySyncManager( manager )` and `getEntitySyncManager()` are internal to the package. A plugin replaces the default manager through the private `registerEntitySyncProvider( create )`, which calls `create` with the record operations the manager needs (`getSyncConfig`, `recordHandlers`, `collectionHandlers`). Only the first registration counts, and it must come before the editor loads a record.
 
 ## Actions
 

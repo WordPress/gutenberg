@@ -408,7 +408,7 @@ describe( 'getEntityRecord', () => {
 		);
 	} );
 
-	it( 'does not touch the collaboration flag when sync is merely disabled', async () => {
+	it( 'leaves the collaboration flag alone when sync is off for the record', async () => {
 		const POST_RECORD = { id: 1, title: 'Test Post' };
 		const POST_RESPONSE = {
 			json: () => Promise.resolve( POST_RECORD ),
