@@ -1031,7 +1031,7 @@ Edit the different global regions of your site, like the header, footer, sidebar
 -	**Supports:** align, interactivity (clientNavigation), ~~html~~, ~~renaming~~, ~~reusable~~
 -	**Attributes:** area, slug, tagName, theme
 
-## Term Count
+## Term Post Count
 
 Displays the post count of a taxonomy term.
 
