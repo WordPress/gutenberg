@@ -14,21 +14,21 @@ class Tests_Strip_Inline_Note_Markers extends WP_UnitTestCase {
 
 	public function test_strip_unwraps_marker_from_mark() {
 		$html     = '<p>Hello <mark class="wp-note" data-id="7">marked</mark> world</p>';
-		$stripped = gutenberg_strip_inline_note_markers( $html );
+		$stripped = wp_strip_inline_note_markers( $html );
 
 		$this->assertSame( '<p>Hello marked world</p>', $stripped );
 	}
 
 	public function test_strip_handles_multiple_markers_in_one_block() {
 		$html     = '<p><mark class="wp-note" data-id="1">a</mark> and <mark class="wp-note" data-id="2">b</mark></p>';
-		$stripped = gutenberg_strip_inline_note_markers( $html );
+		$stripped = wp_strip_inline_note_markers( $html );
 
 		$this->assertSame( '<p>a and b</p>', $stripped );
 	}
 
 	public function test_strip_passes_through_block_content_without_markers() {
 		$html     = '<p>Plain text with no notes here.</p>';
-		$stripped = gutenberg_strip_inline_note_markers( $html );
+		$stripped = wp_strip_inline_note_markers( $html );
 
 		$this->assertSame( $html, $stripped );
 	}
@@ -36,7 +36,7 @@ class Tests_Strip_Inline_Note_Markers extends WP_UnitTestCase {
 	public function test_strip_keeps_other_classes_when_removing_wp_note() {
 		// The whole wrapper is removed, so any companion classes go with it.
 		$html     = '<p><mark class="custom wp-note other" data-id="3">x</mark></p>';
-		$stripped = gutenberg_strip_inline_note_markers( $html );
+		$stripped = wp_strip_inline_note_markers( $html );
 
 		$this->assertSame( '<p>x</p>', $stripped );
 	}
@@ -45,7 +45,7 @@ class Tests_Strip_Inline_Note_Markers extends WP_UnitTestCase {
 		// A user highlight (`core/text-color`) serializes as a plain `<mark>` and
 		// must survive untouched.
 		$html     = '<p><mark style="background-color:#ff0">keep me</mark></p>';
-		$stripped = gutenberg_strip_inline_note_markers( $html );
+		$stripped = wp_strip_inline_note_markers( $html );
 
 		$this->assertSame( $html, $stripped );
 	}
@@ -54,7 +54,7 @@ class Tests_Strip_Inline_Note_Markers extends WP_UnitTestCase {
 		// `wp-note-foo` is a different class and must not be treated as a marker;
 		// a regex word boundary would incorrectly match it.
 		$html     = '<p><mark class="wp-note-foo">keep me</mark></p>';
-		$stripped = gutenberg_strip_inline_note_markers( $html );
+		$stripped = wp_strip_inline_note_markers( $html );
 
 		$this->assertSame( $html, $stripped );
 	}
@@ -63,7 +63,7 @@ class Tests_Strip_Inline_Note_Markers extends WP_UnitTestCase {
 		// A user/plugin `<mark>` with several attributes sitting beside a note
 		// marker must be returned byte-for-byte; only the `wp-note` wrapper goes.
 		$html     = '<p><mark class="highlight" style="background-color:#ff0" data-id="99" title="kept">user</mark> and <mark class="wp-note" data-id="4">noted</mark></p>';
-		$stripped = gutenberg_strip_inline_note_markers( $html );
+		$stripped = wp_strip_inline_note_markers( $html );
 
 		$this->assertSame( '<p><mark class="highlight" style="background-color:#ff0" data-id="99" title="kept">user</mark> and noted</p>', $stripped );
 	}
@@ -73,7 +73,7 @@ class Tests_Strip_Inline_Note_Markers extends WP_UnitTestCase {
 		// with nested inline elements. The wrapper is removed while the inner
 		// markup is preserved intact.
 		$html     = '<p><mark class="wp-note" data-id="1">a <span style="color:red">red</span> b</mark></p>';
-		$stripped = gutenberg_strip_inline_note_markers( $html );
+		$stripped = wp_strip_inline_note_markers( $html );
 
 		$this->assertSame( '<p>a <span style="color:red">red</span> b</p>', $stripped );
 	}
@@ -83,7 +83,7 @@ class Tests_Strip_Inline_Note_Markers extends WP_UnitTestCase {
 		// note wrapper is removed; the inner highlight `<mark>` is preserved, and
 		// the closer pairing must not unbalance.
 		$html     = '<p><mark class="wp-note" data-id="1">a <mark style="background-color:#ff0">hi</mark> b</mark></p>';
-		$stripped = gutenberg_strip_inline_note_markers( $html );
+		$stripped = wp_strip_inline_note_markers( $html );
 
 		$this->assertSame( '<p>a <mark style="background-color:#ff0">hi</mark> b</p>', $stripped );
 	}
@@ -92,7 +92,7 @@ class Tests_Strip_Inline_Note_Markers extends WP_UnitTestCase {
 		// Two notes anchored on overlapping text serialize as nested `<mark>`s.
 		// Both wrappers are removed and the text survives.
 		$html     = '<p><mark class="wp-note" data-id="1">a<mark class="wp-note" data-id="2">b</mark>c</mark></p>';
-		$stripped = gutenberg_strip_inline_note_markers( $html );
+		$stripped = wp_strip_inline_note_markers( $html );
 
 		$this->assertSame( '<p>abc</p>', $stripped );
 	}
@@ -103,7 +103,7 @@ class Tests_Strip_Inline_Note_Markers extends WP_UnitTestCase {
 		// mistake it for the note's closer, unbalance the pairing, and corrupt
 		// both the comment and the real wrapper.
 		$html     = '<p><mark class="wp-note" data-id="1">a<!-- </mark> -->b</mark>tail</p>';
-		$stripped = gutenberg_strip_inline_note_markers( $html );
+		$stripped = wp_strip_inline_note_markers( $html );
 
 		$this->assertSame( '<p>a<!-- </mark> -->btail</p>', $stripped );
 	}
@@ -112,7 +112,7 @@ class Tests_Strip_Inline_Note_Markers extends WP_UnitTestCase {
 		// Guards against future hook rewiring that would silently leave
 		// inline-note markers in rendered output.
 		$this->assertNotFalse(
-			has_filter( 'render_block', 'gutenberg_strip_inline_note_markers' )
+			has_filter( 'render_block', 'wp_strip_inline_note_markers' )
 		);
 	}
 }

@@ -133,7 +133,7 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @covers ::gutenberg_get_note_mentioned_user_ids
+	 * @covers ::wp_get_note_mentioned_user_ids
 	 */
 	public function test_parses_mentioned_user_ids(): void {
 		$content = '<p>Hi <span class="wp-note-mention user-5">@Jane</span> and '
@@ -141,12 +141,12 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 
 		$this->assertSame(
 			array( 5, 9 ),
-			gutenberg_get_note_mentioned_user_ids( $content )
+			wp_get_note_mentioned_user_ids( $content )
 		);
 	}
 
 	/**
-	 * @covers ::gutenberg_get_note_mentioned_user_ids
+	 * @covers ::wp_get_note_mentioned_user_ids
 	 */
 	public function test_ignores_non_mentions_and_deduplicates(): void {
 		$content = '<p><span class="user-7">not a mention</span> '
@@ -157,13 +157,13 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 
 		$this->assertSame(
 			array( 5 ),
-			gutenberg_get_note_mentioned_user_ids( $content )
+			wp_get_note_mentioned_user_ids( $content )
 		);
 	}
 
 	/**
-	 * @covers ::gutenberg_notify_note_mentions
-	 * @covers ::gutenberg_send_note_notification
+	 * @covers ::wp_notify_note_mentions
+	 * @covers ::wp_send_note_notification
 	 */
 	public function test_mentioned_user_is_emailed(): void {
 		$note = $this->insert_note(
@@ -171,13 +171,13 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 			self::$commenter->ID
 		);
 
-		gutenberg_notify_note_mentions( $note );
+		wp_notify_note_mentions( $note );
 
 		$this->assertContains( self::$mentioned->user_email, $this->sent_to );
 	}
 
 	/**
-	 * @covers ::gutenberg_send_note_notification
+	 * @covers ::wp_send_note_notification
 	 */
 	public function test_email_contains_context_and_editor_link(): void {
 		// The editor link comes from get_edit_post_link(), which is scoped to
@@ -189,7 +189,7 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 			self::$commenter->ID
 		);
 
-		gutenberg_notify_note_mentions( $note );
+		wp_notify_note_mentions( $note );
 
 		$this->assertCount( 1, $this->sent );
 		$email = $this->sent[0];
@@ -206,7 +206,7 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @covers ::gutenberg_notify_note_mentions
+	 * @covers ::wp_notify_note_mentions
 	 */
 	public function test_author_is_not_notified_about_their_own_note(): void {
 		$note = $this->insert_note(
@@ -214,13 +214,13 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 			self::$commenter->ID
 		);
 
-		gutenberg_notify_note_mentions( $note );
+		wp_notify_note_mentions( $note );
 
 		$this->assertNotContains( self::$commenter->user_email, $this->sent_to );
 	}
 
 	/**
-	 * @covers ::gutenberg_notify_note_mentions
+	 * @covers ::wp_notify_note_mentions
 	 */
 	public function test_post_author_is_left_to_core(): void {
 		$note = $this->insert_note(
@@ -228,7 +228,7 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 			self::$commenter->ID
 		);
 
-		gutenberg_notify_note_mentions( $note );
+		wp_notify_note_mentions( $note );
 
 		// Core notifies the post author of every note; the mention path must
 		// not also email them or they would receive a duplicate.
@@ -236,7 +236,7 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @covers ::gutenberg_notify_note_mentions
+	 * @covers ::wp_notify_note_mentions
 	 */
 	public function test_mentioned_user_without_note_access_is_not_emailed(): void {
 		$subscriber_user = self::create_user( 'subscriber' );
@@ -246,7 +246,7 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 			self::$commenter->ID
 		);
 
-		gutenberg_notify_note_mentions( $note );
+		wp_notify_note_mentions( $note );
 
 		// Notes are only readable by users who can edit them; a subscriber
 		// cannot, so emailing them would leak content they cannot see.
@@ -254,7 +254,7 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @covers ::gutenberg_notify_note_mentions
+	 * @covers ::wp_notify_note_mentions
 	 */
 	public function test_mentioning_a_nonexistent_user_sends_nothing(): void {
 		$note = $this->insert_note(
@@ -262,13 +262,13 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 			self::$commenter->ID
 		);
 
-		gutenberg_notify_note_mentions( $note );
+		wp_notify_note_mentions( $note );
 
 		$this->assertEmpty( $this->sent_to );
 	}
 
 	/**
-	 * @covers ::gutenberg_notify_note_mentions
+	 * @covers ::wp_notify_note_mentions
 	 */
 	public function test_no_notifications_when_disabled(): void {
 		update_option( 'wp_notes_notify', 0 );
@@ -277,7 +277,7 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 			'Ping ' . self::mention( self::$mentioned->ID ),
 			self::$commenter->ID
 		);
-		gutenberg_notify_note_mentions( $note );
+		wp_notify_note_mentions( $note );
 
 		$this->assertEmpty( $this->sent_to );
 
@@ -285,7 +285,7 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @covers ::gutenberg_notify_note_mentions
+	 * @covers ::wp_notify_note_mentions
 	 */
 	public function test_editing_a_note_does_not_renotify(): void {
 		$note = $this->insert_note(
@@ -294,7 +294,7 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 		);
 
 		// Simulate the update path of rest_insert_comment ($creating false).
-		gutenberg_notify_note_mentions( $note, null, false );
+		wp_notify_note_mentions( $note, null, false );
 
 		$this->assertEmpty( $this->sent_to );
 	}
@@ -304,7 +304,7 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 	 * email: this exercises the `rest_insert_comment` wiring (hook name,
 	 * priority, argument count), which the direct-call tests above bypass.
 	 *
-	 * @covers ::gutenberg_notify_note_mentions
+	 * @covers ::wp_notify_note_mentions
 	 */
 	public function test_rest_note_creation_triggers_mention_email(): void {
 		wp_set_current_user( self::$commenter->ID );
@@ -326,7 +326,7 @@ class Tests_Notes_Mentions extends WP_UnitTestCase {
 	/**
 	 * Updating a note through the real REST endpoint must not re-notify.
 	 *
-	 * @covers ::gutenberg_notify_note_mentions
+	 * @covers ::wp_notify_note_mentions
 	 */
 	public function test_rest_note_update_does_not_renotify(): void {
 		$note = $this->insert_note(

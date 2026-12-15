@@ -1,7 +1,7 @@
 <?php
 /**
  * Entity view configuration additions, layered on top of the base
- * configurations in `lib/compat/wordpress-7.1/view-config-api.php`.
+ * configurations in `lib/compat/wordpress-7.2/view-config-api-base.php`.
  *
  * @package gutenberg
  */
