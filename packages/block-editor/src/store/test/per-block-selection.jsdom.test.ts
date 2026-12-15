@@ -10,6 +10,7 @@ import {
 import type { Block } from '@wordpress/blocks';
 import { store } from '..';
 import { unlock } from '../../lock-unlock';
+import { extendSelectionKey } from '../private-keys';
 
 describe( 'block selection with multiSelectClientIds', () => {
 	let registry: ReturnType< typeof createRegistry >;
@@ -491,5 +492,52 @@ describe( 'block selection with multiSelectClientIds', () => {
 		expect(
 			unlock( registry.select( store ) ).hasPerBlockMultiSelection()
 		).toBe( false );
+	} );
+
+	it( 'keeps separately selected blocks outside the range as it grows and shrinks', () => {
+		const [ a, b, c, d, e ] = blocks.map( ( block ) => block.clientId );
+		const actions = registry.dispatch( store );
+		const selectors = registry.select( store );
+		const options = { [ extendSelectionKey ]: true, initialPosition: null };
+		unlock( actions ).multiSelectClientIds( [ a, e, d ] );
+
+		actions.multiSelect( d, b, options );
+		expect( selectors.getSelectedBlockClientIds() ).toEqual( [
+			a,
+			b,
+			c,
+			d,
+			e,
+		] );
+		expect( selectors.getBlockSelectionStart() ).toBe( d );
+		expect( selectors.getBlockSelectionEnd() ).toBe( b );
+		expect( selectors.getSelectedBlocksInitialCaretPosition() ).toBeNull();
+
+		actions.multiSelect( d, c, options );
+		expect( selectors.getSelectedBlockClientIds() ).toEqual( [
+			a,
+			c,
+			d,
+			e,
+		] );
+
+		actions.multiSelect( d, a, options );
+		actions.multiSelect( d, c, options );
+		expect( selectors.getSelectedBlockClientIds() ).toEqual( [ c, d, e ] );
+
+		actions.multiSelect( d, e, options );
+		expect( selectors.getSelectedBlockClientIds() ).toEqual( [ d, e ] );
+		expect( unlock( selectors ).hasPerBlockMultiSelection() ).toBe( false );
+	} );
+
+	it( 'replaces a per-block selection when selecting a range without the private option', () => {
+		const [ a, b, c, , e ] = blocks.map( ( block ) => block.clientId );
+		const actions = registry.dispatch( store );
+		unlock( actions ).multiSelectClientIds( [ a, e, c ] );
+
+		actions.multiSelect( c, b, null );
+		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
+			[ b, c ]
+		);
 	} );
 } );

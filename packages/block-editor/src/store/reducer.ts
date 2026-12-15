@@ -1644,7 +1644,28 @@ export function selection(
 				selectionStart,
 				selectionEnd,
 			};
-		case 'MULTI_SELECT':
+		case 'MULTI_SELECT': {
+			const { rangeClientIds } = action;
+			if ( rangeClientIds && state.perBlockSelectionClientIds ) {
+				// Blocks covered by either range are no longer individually selected.
+				const rangeIds = new Set( [
+					...( state.selectionRangeClientIds ?? [] ),
+					...rangeClientIds,
+				] );
+				const perBlockSelectionClientIds =
+					state.perBlockSelectionClientIds.filter(
+						( id ) => ! rangeIds.has( id )
+					);
+				return {
+					selectionStart: { clientId: action.start },
+					selectionEnd: { clientId: action.end },
+					perBlockSelectionClientIds: [
+						...perBlockSelectionClientIds,
+						...rangeClientIds,
+					],
+					selectionRangeClientIds: rangeClientIds,
+				};
+			}
 			const nextSelection = {
 				selectionStart: { clientId: action.start },
 				selectionEnd: { clientId: action.end },
@@ -1658,6 +1679,7 @@ export function selection(
 			}
 
 			return nextSelection;
+		}
 		case 'RESET_BLOCKS':
 			if ( state.perBlockSelectionClientIds ) {
 				// Keep the selected client IDs for withOrderedBlockSelection to check against
@@ -3621,12 +3643,26 @@ function withOrderedBlockSelection(
 		);
 		const clientId = selectedIds[ selectedIds.length - 1 ];
 		const selectedBlock = clientId ? { clientId } : {};
+		const rangeIds = current.selectionRangeClientIds;
+		const selectedRange = rangeIds?.every( ( id ) =>
+			orderedIdSet.has( id )
+		)
+			? rangeIds
+			: undefined;
+		const hasPerBlockSelection =
+			orderedIds.length > 1 &&
+			orderedIds.length !== selectedRange?.length;
 		const nextSelection = {
-			selectionStart: selectedBlock,
-			selectionEnd: selectedBlock,
-			...( orderedIds.length > 1 && {
+			selectionStart: selectedRange
+				? current.selectionStart
+				: selectedBlock,
+			selectionEnd: selectedRange ? current.selectionEnd : selectedBlock,
+			...( hasPerBlockSelection && {
 				perBlockSelectionClientIds: selectedIds,
 				orderedSelectionClientIds: orderedIds,
+				...( selectedRange && {
+					selectionRangeClientIds: selectedRange,
+				} ),
 			} ),
 		};
 		const reconciledSelection =
