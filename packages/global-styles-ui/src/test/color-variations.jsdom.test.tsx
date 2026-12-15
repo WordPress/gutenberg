@@ -549,6 +549,26 @@ describe( 'ColorVariations with the theme’s variations', () => {
 		expect( chosen._links ).toEqual( siteWithLinks._links );
 	} );
 
+	it( 'marks Default when the site has no styles of its own', () => {
+		const { registry } = registryWithThemeVariations( [ warm ] );
+
+		renderInRegistry(
+			<ColorVariations
+				value={ {} }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+			/>,
+			registry
+		);
+
+		expect(
+			screen.getByRole( 'button', { name: 'Default' } )
+		).toHaveAttribute( 'aria-current', 'true' );
+		expect(
+			screen.getByRole( 'button', { name: 'Warm' } )
+		).toHaveAttribute( 'aria-current', 'false' );
+	} );
+
 	it( 'removes the site’s colors and keeps the rest of the styles when Default is chosen', () => {
 		const { registry } = registryWithThemeVariations( [ warm ] );
 		const onChange = vi.fn();
