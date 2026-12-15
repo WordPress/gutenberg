@@ -522,6 +522,7 @@
       - fields
       - getItemId
       - getItemLevel
+      - getSelectionDisabledReason
       - header
       - isItemClickable
       - isLoading
@@ -2020,7 +2021,10 @@
 - name: Tooltip.Root
   props:
       - children
+      - defaultOpen
       - disabled
+      - onOpenChange
+      - open
   subcomponents:
       - name: Tooltip.Popup
         props:
