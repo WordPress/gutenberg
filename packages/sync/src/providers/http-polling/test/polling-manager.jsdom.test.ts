@@ -1762,7 +1762,136 @@ describe( 'polling-manager', () => {
 			expect( mockPostSyncUpdateNonBlocking ).not.toHaveBeenCalled();
 		} );
 
-		it( 'resumes polling for a newly-registered room after a generic 403 unregistered all rooms', async () => {
+		it( 'pauses on a 403 without room details and sends edits made while paused after a login', async () => {
+			const { doAction } = await import( '@wordpress/hooks' );
+			const { createSyncUpdate } = await import( '../utils' );
+			const collaboratorRoom = {
+				room: 'test-room',
+				end_cursor: 1,
+				awareness: { 1: {}, 2: {} },
+				updates: [],
+			};
+			// A compaction is in flight when the session ends.
+			mockPostSyncUpdate.mockResolvedValueOnce( {
+				rooms: [ { ...collaboratorRoom, should_compact: true } ],
+			} );
+
+			const doc = createMockDoc( 1 );
+			const onStatusChange = vi.fn();
+			pollingManager.registerRoom( {
+				room: 'test-room',
+				doc,
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange,
+			} );
+			await advancePollingTime( 0 );
+
+			mockPostSyncUpdate.mockRejectedValueOnce( {
+				code: 'rest_cookie_invalid_nonce',
+				message: 'Cookie check failed',
+				data: { status: 403 },
+			} );
+			await advancePollingTime( 1000 );
+
+			// Polling stops without opening the sync error dialog.
+			await advancePollingTime( 60000 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+			expect( onStatusChange ).not.toHaveBeenCalledWith(
+				expect.objectContaining( { status: 'disconnected' } )
+			);
+
+			// The user keeps typing while logged out, then logs in again.
+			const editWhileLoggedOut = new Uint8Array( [ 2 ] );
+			getOnDocUpdate( doc )( editWhileLoggedOut, 'user' );
+			mockPostSyncUpdate.mockResolvedValueOnce( {
+				rooms: [ collaboratorRoom ],
+			} );
+			doAction( 'heartbeat.nonces-expired' );
+			await advancePollingTime( 0 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+
+			const [ , [ failedPayload ], [ resumedPayload ] ] =
+				mockPostSyncUpdate.mock.calls;
+			expect( failedPayload.rooms[ 0 ].updates ).toEqual( [
+				expect.objectContaining( { type: SyncUpdateType.COMPACTION } ),
+			] );
+			expect( resumedPayload.rooms[ 0 ].updates ).toEqual( [
+				...failedPayload.rooms[ 0 ].updates,
+				createSyncUpdate( editWhileLoggedOut, SyncUpdateType.UPDATE ),
+			] );
+		} );
+
+		it( 'retries a 403 without room details if the user logged in during the request', async () => {
+			const { doAction } = await import( '@wordpress/hooks' );
+			const sessionEndedError = {
+				code: 'rest_cookie_invalid_nonce',
+				message: 'Cookie check failed',
+				data: { status: 403 },
+			};
+			mockPostSyncUpdate.mockResolvedValueOnce( syncResponse );
+
+			pollingManager.registerRoom( {
+				room: 'test-room',
+				doc: createMockDoc( 1 ),
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange: vi.fn(),
+			} );
+			await advancePollingTime( 0 );
+
+			// The user logs in during the next request. No second poll starts.
+			let rejectRequest!: ( error: unknown ) => void;
+			mockPostSyncUpdate.mockReturnValueOnce(
+				new Promise( ( _resolve, reject ) => {
+					rejectRequest = reject;
+				} )
+			);
+			await advancePollingTime( 4000 );
+			doAction( 'heartbeat.nonces-expired' );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+
+			// The manager retries instead of pausing.
+			mockPostSyncUpdate.mockRejectedValueOnce( sessionEndedError );
+			rejectRequest( sessionEndedError );
+			await advancePollingTime( 4000 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+
+			// Without another login signal, a second 403 pauses polling.
+			await advancePollingTime( 60000 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+		} );
+
+		it( 'removes the login hook when the last room unregisters', async () => {
+			const { hasAction } = await import( '@wordpress/hooks' );
+			mockPostSyncUpdate.mockResolvedValue( syncResponse );
+
+			pollingManager.registerRoom( {
+				room: 'test-room',
+				doc: createMockDoc( 1 ),
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange: vi.fn(),
+			} );
+			expect(
+				hasAction(
+					'heartbeat.nonces-expired',
+					'core/sync/polling-manager'
+				)
+			).toBe( true );
+
+			pollingManager.unregisterRoom( 'test-room', {
+				sendDisconnectSignal: false,
+			} );
+			expect(
+				hasAction(
+					'heartbeat.nonces-expired',
+					'core/sync/polling-manager'
+				)
+			).toBe( false );
+		} );
+
+		it( 'resumes polling for a newly-registered room after a generic 403 paused polling', async () => {
 			mockPostSyncUpdate.mockResolvedValueOnce( syncResponse );
 
 			pollingManager.registerRoom( {
@@ -1777,7 +1906,7 @@ describe( 'polling-manager', () => {
 			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
 
 			// Next poll: a generic 403 without room details.
-			// All rooms get unregistered and the poll loop stops.
+			// Polling pauses.
 			mockPostSyncUpdate.mockRejectedValueOnce( {
 				code: 'rest_cannot_edit',
 				message: 'You do not have permission to perform this action.',
