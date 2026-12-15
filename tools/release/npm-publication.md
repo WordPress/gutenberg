@@ -29,7 +29,7 @@ node tools/release/publish-packages.mts ../fresh wp --wp-version 7.2
 
 The command reads the release from `refs/npm-release/wp-next/*`, `refs/npm-release/wp-latest/*`, or `refs/npm-release/wp-X.Y/*`. It checks the complete tag set against the version commit, then checks out that commit. For a Lerna release, `next` uses `npm ci --legacy-peer-deps`. Other legacy routes use the publishing checkout's normal `npm ci` policy.
 
-When npm may have accepted an upload, the command checks the expected version before continuing. On a fresh invocation it checks every prepared version again and uploads only missing versions. If the publishing branch already contains the prepared commit and every package tag points to it, the command resumes backports and cleanup without querying npm. It detects backports by their source commit or equivalent patch.
+When npm may have accepted an upload, the command checks the expected version before continuing. On a fresh invocation it checks every prepared version again and uploads only missing versions. If the publishing branch already contains the prepared commit and every package tag points to it, the command resumes backports and cleanup without querying npm. It detects backports by their source commit or equivalent patch. It also checks the prepared package versions at the destination tip. A reverted version or a missing manifest stops cleanup and preserves the prepared refs.
 
 ## Cancel before publication
 

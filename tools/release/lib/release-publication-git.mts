@@ -641,6 +641,41 @@ export function publishGit( git: Git, config: Config, release: Release ) {
 	}
 }
 
+function verifyBackport(
+	git: Git,
+	branch: string,
+	tip: string,
+	release: Release
+) {
+	// Git history includes backports that the destination later reverted.
+	const changed = new Set(
+		lines(
+			git( [
+				'diff',
+				'--name-only',
+				'--no-renames',
+				release.commit,
+				tip,
+				'--',
+				':(glob)packages/*/package.json',
+			] ).output
+		)
+	);
+	for ( const pkg of release.packages ) {
+		const path = `${ pkg.directory }/package.json`;
+		if ( ! changed.has( path ) ) {
+			continue;
+		}
+		const file = git( [ 'show', `${ tip }:${ path }` ], [ 0, 128 ] );
+		const actual = file.ok ? JSON.parse( file.output ) : null;
+		if ( actual?.name !== pkg.name || actual.version !== pkg.version ) {
+			throw new Error(
+				`Backport to ${ branch } expected ${ packageSpec( pkg ) } at ${ tip } but found ${ actual ? packageSpec( actual ) : 'no manifest' }.`
+			);
+		}
+	}
+}
+
 export function backport( git: Git, config: Config, release: Release ) {
 	if ( config.route !== 'latest' && config.route !== 'bugfix' ) {
 		return;
@@ -701,6 +736,7 @@ export function backport( git: Git, config: Config, release: Release ) {
 			}
 		}
 		const applied = git( [ 'rev-parse', 'HEAD' ] ).output;
+		verifyBackport( git, branch, applied, release );
 		if ( applied !== tip ) {
 			pushChecked(
 				git,
