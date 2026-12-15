@@ -383,17 +383,21 @@ const getSiteEditorBasicNavigationCommands = () =>
 					label: __( 'Go to: Styles' ),
 					category: 'view',
 					callback: ( { close } ) => {
-						// Styles opens with the Style Book, which the user
-						// can turn off for the visit.
+						// The classic site editor opens Styles with the Style
+						// Book, which the user can turn off for the visit.
+						// The extensible site editor does not yet, as its
+						// menu items cannot carry query args.
 						if ( isSiteEditor ) {
-							history.navigate( '/styles?preview=stylebook' );
+							history.navigate(
+								isInClassicSiteEditor()
+									? '/styles?preview=stylebook'
+									: '/styles'
+							);
 						} else {
 							document.location = addQueryArgs(
 								getSiteEditorPage(),
-								// The extensible site editor reads its query
-								// args from the `p` path alone.
 								window.__experimentalExtensibleSiteEditor
-									? { p: '/styles?preview=stylebook' }
+									? { p: '/styles' }
 									: { p: '/styles', preview: 'stylebook' }
 							);
 						}
