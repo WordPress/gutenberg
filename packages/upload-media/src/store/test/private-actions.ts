@@ -1654,10 +1654,10 @@ describe( 'private actions', () => {
 			}
 		} );
 
-		it( 'rotates and sideloads the original for oversized images when missing_image_sizes is empty', async () => {
-			// When no intermediate sizes are missing, the scaled sideload
-			// block does not run, so the rotated original must still be
-			// sideloaded rather than leaving the image unrotated.
+		it( 'sideloads only the scaled version for oversized images when missing_image_sizes is empty', async () => {
+			// The scaled version is sideloaded even when no intermediate
+			// sizes are missing. Scaling also rotates the image, so no
+			// separate rotated original is needed.
 			const originalCreateImageBitmap = global.createImageBitmap;
 			global.createImageBitmap = vi.fn( async () => ( {
 				width: 4000,
@@ -1680,18 +1680,13 @@ describe( 'private actions', () => {
 					dispatch,
 				} as unknown as ThunkArgs );
 
-				expect( vipsRotateImage ).toHaveBeenCalledWith(
-					item.id,
-					item.sourceFile,
-					6,
-					undefined
-				);
+				expect( vipsRotateImage ).not.toHaveBeenCalled();
 				expect(
 					sideloadedSize( addSideloadItem, 'original' )
-				).toBeDefined();
+				).toBeUndefined();
 				expect(
 					sideloadedSize( addSideloadItem, 'scaled' )
-				).toBeUndefined();
+				).toBeDefined();
 			} finally {
 				global.createImageBitmap = originalCreateImageBitmap;
 			}
