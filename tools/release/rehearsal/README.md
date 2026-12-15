@@ -43,6 +43,21 @@ Without scenario arguments, the comparison runs development, stable, bugfix, Wor
 
 For each scenario, the script reconstructs two checkouts at the same post-sync input with the saved shallow boundaries and the tags present before preparation. It replays the saved CLI's changelog step and the publishing branch's installed Lerna in one checkout and runs the replacement in the other. It compares the saved version commit’s package list with the release record and tags. It checks both commit IDs, each annotated tag object ID, all refs and the clean worktree. An identical commit ID verifies its parents, tree, message and author and committer metadata. An identical tag object ID verifies its name, annotation, tagger and target. Both checkouts use the recorded clock and toolchain, offline npm, disabled hooks and no Git remote.
 
+## Rehearsing publication and recovery
+
+Keep the complete [Lerna baseline run](reports/lerna-baseline/README.md#reproduce), including the installed CLI, Git objects, toolchain and registry snapshot. Use an installed implementation checkout containing `publish-packages.mts`. The examples run from the testing commit in that checkout.
+
+```sh
+root="${TMPDIR:-/tmp}/gutenberg-npm-release-rehearsal"
+run="$root/runs/lerna-baseline-replay"
+node tools/release/rehearsal/resume-installs.mts "$run" "$root/snapshot"
+node tools/release/rehearsal/rehearse-publication.mts . "$run" "$root/snapshot" lerna-bugfix bugfix
+```
+
+Omit the case names to run all cases. Use `lerna-bugfix` and `lerna-next` for partial Lerna uploads, `bugfix` and `next` for partial replacement uploads, `stable` for backport recovery, `wp-7.2` and `wp-7.1` for WordPress releases, `cancel` for cancellation before the first accepted upload and `empty` for an already tagged HEAD. The `legacy-cleanup` case requires the failed cleanup from the baseline with both unmarked backports still on trunk and all prepared refs intact.
+
+Each case prints its temporary directory. Inspect `replay.log` for commands and output and `results.json` for the checks' inputs. Completed publications also save `state.json` and per-package inventories under `artifacts/`. The registry listens on a loopback port assigned by the OS. It reads only the supplied snapshot. Git accepts local file remotes only. The runner creates a fresh checkout for each retry. The install comparison runs both forms of `npm ci` with lifecycle scripts enabled and checks the tracked files against the prepared commit.
+
 ## Isolation
 
 - **Registry.** `lib/registry.mts` serves `http://127.0.0.1:<port>/`. It accepts writes only with the test token. Reads it cannot answer from local state go to `https://registry.npmjs.org` as GET requests and are saved under `<root>/snapshot`. Later runs read the snapshot first, so runs that share a root see the same data. Versions published after the fixed time are hidden. `--offline` turns any snapshot miss into an error.
