@@ -10,18 +10,24 @@ import MediaEditor from '../media-editor';
 import type { Media } from '../media-editor-provider';
 import { store as mediaEditorStore } from '../../store';
 import type { MediaEditorModalUpdate } from '../../store/actions';
+import {
+	useAttachmentFields,
+	useAttachmentForm,
+} from './use-attachment-details';
 
 interface MediaEditorModalProps {
 	/**
-	 * Attachment fields to render in the Details tab.
-	 *
-	 * Passed from the editor layer (which owns the `usePostFields` hook),
-	 * since `@wordpress/media-editor` cannot depend on `@wordpress/editor`.
+	 * Attachment fields to render in the Details tab. When omitted, the
+	 * fields registered on the server for attachments are loaded here.
+	 * Hosts with a fields loader of their own, such as the block editor,
+	 * pass theirs.
 	 */
 	fields?: Field< Media >[];
 	/**
 	 * Form the fields are laid out with in the Details tab. When omitted,
-	 * a default layout of the core attachment fields is used.
+	 * the form of the attachment view configuration is loaded here, and
+	 * until it resolves a default layout of the core attachment fields is
+	 * used.
 	 */
 	form?: Form;
 	/**
@@ -30,6 +36,10 @@ interface MediaEditorModalProps {
 	 */
 	aspectRatioPresets?: AspectRatioPreset[];
 }
+
+// Rotate, flip and aspect ratio are only in the Crop panel for now. This can
+// go once they move under the canvas (#87282).
+const DEFAULT_PANEL = 'core/crop';
 
 /**
  * The modal's footer chrome. The fine-rotation ruler and the image controls
@@ -50,18 +60,39 @@ function ModalFooter() {
 	);
 }
 
-export function MediaEditorModal( {
-	fields = [],
+/**
+ * The media editor in a modal, opened through the `core/media-editor` store.
+ * Renders nothing while closed, so the fields and form are only requested
+ * once it opens.
+ */
+export function MediaEditorModal( props: MediaEditorModalProps ) {
+	const isModalOpen = useSelect(
+		( select ) => select( mediaEditorStore ).isOpen(),
+		[]
+	);
+	if ( ! isModalOpen ) {
+		return null;
+	}
+	return <MediaEditorModalContent { ...props } />;
+}
+
+function MediaEditorModalContent( {
+	fields,
 	form,
 	aspectRatioPresets,
 }: MediaEditorModalProps ) {
-	const { isModalOpen, id, onUpdate, onUndo, onClose } = useSelect(
+	const { id, defaultPanel, onUpdate, onUndo, onClose } = useSelect(
 		( select ) => {
-			const { isOpen, getId, getOnUpdate, getOnUndo, getOnClose } =
-				select( mediaEditorStore );
+			const {
+				getId,
+				getDefaultPanel,
+				getOnUpdate,
+				getOnUndo,
+				getOnClose,
+			} = select( mediaEditorStore );
 			return {
-				isModalOpen: isOpen(),
 				id: getId(),
+				defaultPanel: getDefaultPanel(),
 				onUpdate: getOnUpdate(),
 				onUndo: getOnUndo(),
 				onClose: getOnClose(),
@@ -69,11 +100,13 @@ export function MediaEditorModal( {
 		},
 		[]
 	);
+	const loadedFields = useAttachmentFields( fields === undefined );
+	const loadedForm = useAttachmentForm( form === undefined );
 
 	const { closeMediaEditorModal } = useDispatch( mediaEditorStore );
 	const { createSuccessNotice } = useDispatch( noticesStore );
 
-	if ( ! isModalOpen || ! id ) {
+	if ( ! id ) {
 		return null;
 	}
 
@@ -98,15 +131,13 @@ export function MediaEditorModal( {
 	return (
 		<MediaEditor
 			id={ id }
-			fields={ fields }
-			form={ form }
+			fields={ fields ?? loadedFields }
+			form={ form ?? loadedForm }
 			aspectRatioPresets={ aspectRatioPresets }
 			shouldCloseOnEsc
 			noticesClassName="media-editor-modal__snackbar"
 			noticesPortalElement={ portalElement }
-			// Rotate, flip and aspect ratio are only in the Crop panel for now.
-			// This can go once they move under the canvas (#87282).
-			defaultPanel="core/crop"
+			defaultPanel={ defaultPanel ?? DEFAULT_PANEL }
 			onClose={ handleClose }
 			onSaved={ ( { id: savedId, url, previous } ) => {
 				if ( savedId && onUpdate ) {

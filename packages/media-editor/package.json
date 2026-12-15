@@ -43,6 +43,7 @@
 		},
 		"./package.json": "./package.json"
 	},
+	"wpScript": true,
 	"types": "build-types/index.d.ts",
 	"sideEffects": [
 		"build-style/**",
