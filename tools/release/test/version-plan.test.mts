@@ -1,11 +1,17 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { planPackageVersions } from '../version-plan.mts';
+import { applyVersionPlan, planPackageVersions } from '../version-plan.mts';
 
-describe( 'planPackageVersions', () => {
+describe( 'version planner', () => {
 	let repository: string;
 
 	function git( ...args: string[] ) {
@@ -31,6 +37,10 @@ describe( 'planPackageVersions', () => {
 				...fields,
 			} )
 		);
+	}
+
+	function readJson( file: string ) {
+		return JSON.parse( readFileSync( join( repository, file ), 'utf8' ) );
 	}
 
 	function commit() {
@@ -237,5 +247,225 @@ describe( 'planPackageVersions', () => {
 				'next.v.202612141300'
 			).packages.map( ( { tag } ) => tag )
 		).toEqual( [ '@fixture/changed@1.1.1-next.v.202612141300.0' ] );
+	} );
+
+	it( 'updates compatible local ranges and selected package lockfiles', async () => {
+		pkg( 'leaf' );
+		pkg( 'consumer', {
+			dependencies: {
+				'@fixture/workspace': 'workspace:~1.0.0',
+				'@fixture/private': '^1.0.0',
+				'@fixture/leaf': '~1.0.0',
+			},
+			devDependencies: {
+				'@fixture/leaf': 'file:../leaf',
+				'@fixture/workspace': 'workspace:*',
+			},
+			optionalDependencies: {
+				'@fixture/link': 'file:../link',
+				'@fixture/external': '^1.0.0',
+			},
+			peerDependencies: { '@fixture/leaf': '>=1.0.0' },
+		} );
+		pkg( 'external', { dependencies: { '@fixture/leaf': '^2.0.0' } } );
+		pkg( 'private', { private: true } );
+		pkg( 'link', { devDependencies: { '@fixture/leaf': '1.0.0' } } );
+		pkg( 'workspace' );
+		write(
+			'packages/consumer/package-lock.json',
+			JSON.stringify( {
+				version: '1.0.0',
+				lockfileVersion: 3,
+				packages: {
+					'': {
+						version: '1.0.0',
+						dependencies: { '@fixture/leaf': '~1.0.0' },
+						devDependencies: { '@fixture/leaf': 'file:../leaf' },
+						optionalDependencies: {
+							'@fixture/link': 'file:../link',
+							'@fixture/external': '^1.0.0',
+						},
+					},
+					'node_modules/@fixture/private': { version: '1.0.0' },
+				},
+			} )
+		);
+		write(
+			'packages/leaf/package-lock.json',
+			'{"version":"1.0.0","lockfileVersion":1}'
+		);
+		commit();
+		const plan = planPackageVersions( repository, 'patch' );
+		const packageDirectory = join( repository, 'packages/consumer' );
+		expect( planPackageVersions( packageDirectory, 'patch' ) ).toEqual(
+			plan
+		);
+
+		await applyVersionPlan( packageDirectory, plan );
+
+		const consumer = readJson( 'packages/consumer/package.json' );
+		expect( consumer ).toEqual( {
+			name: '@fixture/consumer',
+			version: '1.0.1',
+			dependencies: {
+				'@fixture/leaf': '^1.0.1',
+				'@fixture/private': '^1.0.0',
+				'@fixture/workspace': 'workspace:~1.0.1',
+			},
+			devDependencies: {
+				'@fixture/leaf': 'file:../leaf',
+				'@fixture/workspace': 'workspace:*',
+			},
+			optionalDependencies: {
+				'@fixture/external': '^1.0.1',
+				'@fixture/link': 'file:../link',
+			},
+			peerDependencies: { '@fixture/leaf': '>=1.0.0' },
+		} );
+		expect( Object.keys( consumer.dependencies ) ).toEqual( [
+			'@fixture/leaf',
+			'@fixture/private',
+			'@fixture/workspace',
+		] );
+		expect(
+			readJson( 'packages/link/package.json' ).devDependencies
+		).toEqual( {
+			'@fixture/leaf': '^1.0.1',
+		} );
+		expect(
+			readJson( 'packages/external/package.json' ).dependencies
+		).toEqual( {
+			'@fixture/leaf': '^2.0.0',
+		} );
+		expect( readJson( 'packages/private/package.json' ).version ).toBe(
+			'1.0.0'
+		);
+		expect( readJson( 'packages/consumer/package-lock.json' ) ).toEqual( {
+			version: '1.0.1',
+			lockfileVersion: 3,
+			packages: {
+				'': {
+					version: '1.0.1',
+					dependencies: { '@fixture/leaf': '^1.0.1' },
+					devDependencies: { '@fixture/leaf': 'file:../leaf' },
+					optionalDependencies: {
+						'@fixture/link': 'file:../link',
+						'@fixture/external': '^1.0.0',
+					},
+				},
+				'node_modules/@fixture/private': { version: '1.0.0' },
+			},
+		} );
+		expect( readJson( 'packages/leaf/package-lock.json' ) ).toEqual( {
+			version: '1.0.1',
+			lockfileVersion: 1,
+		} );
+		expect( git( 'rev-parse', 'HEAD' ) ).toBe( plan.commit );
+		expect( git( 'tag' ) ).toBe( '' );
+		expect( git( 'diff', '--cached', '--name-only' ) ).toBe( '' );
+	} );
+
+	it( 'refreshes the root lockfile with the development route option and rolls back a failed strict refresh', async () => {
+		write(
+			'.npmrc',
+			'strict-peer-deps=true\noffline=true\naudit=false\nfund=false\n'
+		);
+		write(
+			'package.json',
+			JSON.stringify( {
+				name: 'fixture',
+				private: true,
+				workspaces: [ 'packages/*' ],
+				scripts: { prepare: 'node -e "process.exit(1)"' },
+			} )
+		);
+		write(
+			'package-lock.json',
+			'{"name":"fixture","lockfileVersion":3,"packages":{}}\n'
+		);
+		pkg( 'leaf' );
+		pkg( 'consumer', {
+			peerDependencies: { '@fixture/leaf': '>=1.0.0' },
+			peerDependenciesMeta: { '@fixture/leaf': { optional: true } },
+		} );
+		write(
+			'packages/consumer/package-lock.json',
+			'{"version":"1.0.0","lockfileVersion":1}'
+		);
+		commit();
+		const plan = planPackageVersions( repository, 'prepatch', 'next' );
+
+		await expect( applyVersionPlan( repository, plan ) ).rejects.toThrow(
+			/ERESOLVE/
+		);
+		expect( git( 'status', '--porcelain' ) ).toBe( '' );
+
+		await applyVersionPlan( repository, plan, { legacyPeerDeps: true } );
+
+		expect( readJson( 'package-lock.json' ).packages ).toMatchObject( {
+			'': { workspaces: [ 'packages/*' ] },
+			'node_modules/@fixture/leaf': {
+				resolved: 'packages/leaf',
+				link: true,
+			},
+			'packages/leaf': { version: '1.0.1-next.0' },
+			'packages/consumer': {
+				version: '1.0.1-next.0',
+				peerDependencies: { '@fixture/leaf': '>=1.0.0' },
+			},
+		} );
+	} );
+
+	it( 'rejects worktree and index changes', async () => {
+		pkg( 'leaf' );
+		commit();
+		const plan = planPackageVersions( repository, 'patch' );
+		write( 'untracked' );
+		await expect( applyVersionPlan( repository, plan ) ).rejects.toThrow(
+			/clean checkout/
+		);
+		git( 'add', 'untracked' );
+		await expect( applyVersionPlan( repository, plan ) ).rejects.toThrow(
+			/clean checkout/
+		);
+		expect( git( 'diff', '--cached', '--name-only' ) ).toBe( 'untracked' );
+		expect( readJson( 'packages/leaf/package.json' ).version ).toBe(
+			'1.0.0'
+		);
+	} );
+
+	it( 'rejects stale plans after HEAD or the release baseline changes', async () => {
+		pkg( 'leaf' );
+		commit();
+		const plan = planPackageVersions( repository, 'patch' );
+		git( 'tag', '-am', 'Release', 'leaf@1.0.0' );
+		await expect( applyVersionPlan( repository, plan ) ).rejects.toThrow(
+			/stale/
+		);
+		const taggedPlan = planPackageVersions( repository, 'patch' );
+		write( 'packages/leaf/index.js' );
+		commit();
+		await expect(
+			applyVersionPlan( repository, taggedPlan )
+		).rejects.toThrow( /stale/ );
+		const changedPlan = planPackageVersions( repository, 'patch' );
+		git( 'tag', '-d', 'leaf@1.0.0' );
+		git( 'tag', '-am', 'Release', 'leaf@1.0.0' );
+		await expect(
+			applyVersionPlan( repository, changedPlan )
+		).rejects.toThrow( /stale/ );
+		expect( git( 'status', '--porcelain' ) ).toBe( '' );
+	} );
+
+	it( 'does no work for an empty plan', async () => {
+		pkg( 'leaf' );
+		write( 'package-lock.json', 'This fixture cannot be installed.\n' );
+		commit();
+		git( 'tag', '-am', 'Release', 'leaf@1.0.0' );
+		const plan = planPackageVersions( repository, 'patch' );
+		expect( plan.packages ).toEqual( [] );
+		await applyVersionPlan( repository, plan );
+		expect( git( 'status', '--porcelain' ) ).toBe( '' );
+		expect( git( 'rev-parse', 'HEAD' ) ).toBe( plan.commit );
 	} );
 } );

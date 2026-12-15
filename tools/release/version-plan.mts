@@ -1,6 +1,26 @@
 import { execFileSync } from 'node:child_process';
+import {
+	closeSync,
+	existsSync,
+	openSync,
+	readFileSync,
+	unlinkSync,
+	writeFileSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+const require = createRequire( import.meta.url );
+const semver: {
+	inc: ( version: string, bump: Bump, preid: string ) => string | null;
+	prerelease: ( version: string ) => ( string | number )[] | null;
+	satisfies: ( version: string, range: string ) => boolean;
+	valid: ( version: string ) => string | null;
+} = require( 'semver' );
+const runNpm: (
+	args: string[],
+	options: { cwd: string }
+) => Promise< unknown > = require( './lib/run-npm.cts' );
 
 const bumps = [
 	'major',
@@ -15,12 +35,6 @@ const bumps = [
 type Bump = ( typeof bumps )[ number ];
 type Git = ( ...args: string[] ) => string;
 
-const semver: {
-	inc: ( version: string, bump: Bump, preid: string ) => string | null;
-	prerelease: ( version: string ) => ( string | number )[] | null;
-	satisfies: ( version: string, range: string ) => boolean;
-} = createRequire( import.meta.url )( 'semver' );
-
 type Manifest = {
 	name: string;
 	version?: string;
@@ -28,13 +42,22 @@ type Manifest = {
 	dependencies?: Record< string, string >;
 	devDependencies?: Record< string, string >;
 	optionalDependencies?: Record< string, string >;
+	peerDependencies?: Record< string, string >;
 };
 
-type Package = Manifest & { directory: string };
+type Package = { manifest: Manifest; directory: string };
+
+const dependencyFields = [
+	'dependencies',
+	'optionalDependencies',
+	'devDependencies',
+	'peerDependencies',
+] as const;
 
 type VersionPlan = {
 	commit: string;
 	baselineTag: string | null;
+	baselineCommit: string | null;
 	packages: {
 		name: string;
 		currentVersion: string;
@@ -42,6 +65,67 @@ type VersionPlan = {
 		tag: string;
 	}[];
 };
+
+function repositoryGit( repository: string ): Git {
+	return ( ...args ) =>
+		execFileSync( 'git', [ '--no-optional-locks', ...args ], {
+			cwd: repository,
+			encoding: 'utf8',
+			env: { ...process.env, GIT_NO_LAZY_FETCH: '1' },
+			maxBuffer: 16 * 1024 * 1024,
+		} );
+}
+
+function checkoutRoot( directory: string ) {
+	return repositoryGit( directory )( 'rev-parse', '--show-toplevel' ).replace(
+		/\r?\n$/,
+		''
+	);
+}
+
+function describeCommit( git: Git, commit: string ) {
+	const description = git(
+		'describe',
+		'--always',
+		'--long',
+		'--first-parent',
+		commit
+	).trim();
+	const [ , baselineTag = null, distance ] =
+		/^(.*)-(\d+)-g[0-9a-f]+$/.exec( description ) ?? [];
+	const baselineCommit = baselineTag
+		? git( 'rev-parse', `refs/tags/${ baselineTag }^{commit}` ).trim()
+		: null;
+	return { baselineTag, baselineCommit, distance };
+}
+
+function readPackages( git: Git, commit: string ) {
+	const manifests = git(
+		'ls-tree',
+		'-r',
+		'--name-only',
+		'-z',
+		commit,
+		'--',
+		'packages'
+	)
+		.split( '\0' )
+		.filter( ( file ) =>
+			/^packages\/[^/.][^/]*\/package\.json$/.test( file )
+		);
+	const packages = new Map< string, Package >();
+	for ( const file of manifests ) {
+		const manifest = JSON.parse(
+			git( 'show', `${ commit }:${ file }` )
+		) as Manifest;
+		const directory = file.slice( 0, -'/package.json'.length );
+		if ( ! manifest.name || packages.has( manifest.name ) ) {
+			throw new Error( `Expected a unique package name in ${ file }.` );
+		}
+		packages.set( manifest.name, { manifest, directory } );
+	}
+	return packages;
+}
 
 /**
  * Load the publishing branch's path exclusions as Git glob pathspecs.
@@ -137,7 +221,23 @@ function isLocalDependency(
 			) === resolve( root, target.directory )
 		);
 	}
-	return !! target.version && semver.satisfies( target.version, spec );
+	return (
+		!! target.manifest.version &&
+		semver.satisfies( target.manifest.version, spec )
+	);
+}
+
+function dependencySpecs( manifest: Manifest ) {
+	return {
+		...Object.fromEntries(
+			Object.entries( manifest.peerDependencies ?? {} ).filter(
+				( [ , spec ] ) => spec.startsWith( 'workspace:' )
+			)
+		),
+		...manifest.optionalDependencies,
+		...manifest.devDependencies,
+		...manifest.dependencies,
+	};
 }
 
 /**
@@ -160,14 +260,8 @@ export function planPackageVersions(
 		);
 	}
 
-	const git = ( ...args: string[] ) =>
-		execFileSync( 'git', [ '--no-optional-locks', ...args ], {
-			cwd: repository,
-			encoding: 'utf8',
-			env: { ...process.env, GIT_NO_LAZY_FETCH: '1' },
-			maxBuffer: 16 * 1024 * 1024,
-		} );
-	repository = git( 'rev-parse', '--show-toplevel' ).replace( /\r?\n$/, '' );
+	repository = checkoutRoot( repository );
+	const git = repositoryGit( repository );
 	const commit = git( 'rev-parse', 'HEAD' ).trim();
 	const config = JSON.parse( git( 'show', `${ commit }:lerna.json` ) ) as {
 		version?: string;
@@ -184,82 +278,53 @@ export function planPackageVersions(
 		);
 	}
 
-	const description = git(
-		'describe',
-		'--always',
-		'--long',
-		'--first-parent',
+	const { baselineTag, baselineCommit, distance } = describeCommit(
+		git,
 		commit
-	).trim();
-	const [ , baselineTag = null, distance ] =
-		/^(.*)-(\d+)-g[0-9a-f]+$/.exec( description ) ?? [];
-	const plan: VersionPlan = { commit, baselineTag, packages: [] };
+	);
+	const plan: VersionPlan = {
+		commit,
+		baselineTag,
+		baselineCommit,
+		packages: [],
+	};
 	if ( distance === '0' ) {
 		return plan;
 	}
 
-	const manifests = git(
-		'ls-tree',
-		'-r',
-		'--name-only',
-		'-z',
-		commit,
-		'--',
-		'packages'
-	)
-		.split( '\0' )
-		.filter( ( file ) =>
-			/^packages\/[^/.][^/]*\/package\.json$/.test( file )
-		);
-	const packages = new Map< string, Package >();
-	for ( const file of manifests ) {
-		const manifest = JSON.parse(
-			git( 'show', `${ commit }:${ file }` )
-		) as Manifest;
-		const directory = file.slice( 0, -'/package.json'.length );
-		if ( ! manifest.name || packages.has( manifest.name ) ) {
-			throw new Error( `Expected a unique package name in ${ file }.` );
-		}
-		packages.set( manifest.name, { ...manifest, directory } );
-	}
+	const packages = readPackages( git, commit );
 
 	const selected = new Set< string >( packages.keys() );
-	if ( baselineTag ) {
-		const baseline = git(
-			'rev-parse',
-			`refs/tags/${ baselineTag }^{commit}`
-		).trim();
+	if ( baselineCommit ) {
 		const changedDirectories = getChangedDirectories(
 			git,
-			baseline,
+			baselineCommit,
 			commit,
 			config.ignoreChanges ?? []
 		);
 		selected.clear();
 		const dependents = new Map< string, string[] >();
 		for ( const pkg of packages.values() ) {
+			const { name, version } = pkg.manifest;
 			const stagedPrerelease =
-				pkg.version && semver.prerelease( pkg.version )?.[ 0 ];
+				version && semver.prerelease( version )?.[ 0 ];
 			if (
 				changedDirectories.has( pkg.directory ) ||
 				( ! bump.startsWith( 'pre' ) && stagedPrerelease )
 			) {
-				selected.add( pkg.name );
+				selected.add( name );
 			}
-			const dependencies = {
-				...pkg.optionalDependencies,
-				...pkg.devDependencies,
-				...pkg.dependencies,
-			};
-			for ( const [ name, spec ] of Object.entries( dependencies ) ) {
-				const target = packages.get( name );
+			for ( const [ dependency, spec ] of Object.entries(
+				dependencySpecs( pkg.manifest )
+			) ) {
+				const target = packages.get( dependency );
 				if (
 					target &&
 					isLocalDependency( repository, pkg, target, spec )
 				) {
-					const consumers = dependents.get( name ) ?? [];
-					consumers.push( pkg.name );
-					dependents.set( name, consumers );
+					const consumers = dependents.get( dependency ) ?? [];
+					consumers.push( name );
+					dependents.set( dependency, consumers );
 				}
 			}
 		}
@@ -273,10 +338,10 @@ export function planPackageVersions(
 
 	for ( const name of [ ...selected ].sort() ) {
 		const pkg = packages.get( name )!;
-		if ( pkg.private ) {
+		if ( pkg.manifest.private ) {
 			continue;
 		}
-		const currentVersion = pkg.version;
+		const currentVersion = pkg.manifest.version;
 		const version =
 			currentVersion &&
 			semver.inc(
@@ -303,25 +368,251 @@ export function planPackageVersions(
 	return plan;
 }
 
-if ( import.meta.main ) {
-	const [ repository, increment, preid, ...extra ] = process.argv.slice( 2 );
-	const usage =
-		'Usage: node tools/release/version-plan.mts <checkout> <increment> [<preid>]';
-	if ( repository === '--help' ) {
-		process.stdout.write( usage + '\n' );
-	} else if ( ! repository || ! increment || extra.length ) {
-		process.stderr.write( usage + '\n' );
-		process.exitCode = 1;
-	} else {
-		try {
-			const plan = planPackageVersions( repository, increment, preid );
-			process.stdout.write( JSON.stringify( plan, null, 2 ) + '\n' );
-		} catch ( error ) {
-			process.stderr.write(
-				( error instanceof Error ? error.message : String( error ) ) +
-					'\n'
+function updateManifest(
+	repository: string,
+	packages: Map< string, Package >,
+	versions: Map< string, string >,
+	pkg: Package,
+	version: string,
+	indent: string
+) {
+	const manifest: Manifest = { ...pkg.manifest, version };
+	for ( const field of dependencyFields ) {
+		const dependencies = manifest[ field ];
+		if ( dependencies ) {
+			manifest[ field ] = Object.fromEntries(
+				Object.keys( dependencies )
+					.sort()
+					.map( ( name ) => [ name, dependencies[ name ] ] )
 			);
-			process.exitCode = 1;
 		}
+	}
+	for ( const [ name, spec ] of Object.entries(
+		dependencySpecs( pkg.manifest )
+	) ) {
+		const target = packages.get( name );
+		const targetVersion = versions.get( name );
+		if (
+			! target ||
+			! targetVersion ||
+			! isLocalDependency( repository, pkg, target, spec )
+		) {
+			continue;
+		}
+		if ( /^(?:file:|link:|workspace:[*^~]$)/.test( spec ) ) {
+			continue;
+		}
+		const prefix = /^workspace:[*~^]?/.exec( spec )?.[ 0 ] ?? '^';
+		const field = dependencyFields.find(
+			( key ) => manifest[ key ]?.[ name ] !== undefined
+		)!;
+		manifest[ field ]![ name ] = prefix + targetVersion;
+	}
+	return {
+		manifest,
+		contents: JSON.stringify( manifest, null, indent ) + '\n',
+	};
+}
+
+function updatePackageLock( contents: string, manifest: Manifest ) {
+	const lock = JSON.parse( contents ) as {
+		version?: string;
+		packages?: Record<
+			string,
+			{
+				version?: string;
+				dependencies?: Record< string, string | undefined >;
+				devDependencies?: Record< string, string | undefined >;
+			}
+		>;
+	};
+	lock.version = manifest.version;
+	const root = lock.packages?.[ '' ];
+	if ( root ) {
+		root.version = manifest.version;
+		for ( const field of [ 'dependencies', 'devDependencies' ] as const ) {
+			if ( root[ field ] ) {
+				root[ field ] = Object.fromEntries(
+					Object.keys( root[ field ] ).map( ( name ) => [
+						name,
+						manifest[ field ]?.[ name ],
+					] )
+				);
+			}
+		}
+	}
+	return JSON.stringify( lock, null, 2 );
+}
+
+/**
+ * Prepare the planned versions in a clean, disposable checkout.
+ *
+ * @param repository             Path to the publishing checkout.
+ * @param plan                   Package versions calculated for the checkout.
+ * @param options                Lockfile options for the release route.
+ * @param options.legacyPeerDeps Pass --legacy-peer-deps for development releases.
+ */
+export async function applyVersionPlan(
+	repository: string,
+	plan: VersionPlan,
+	{ legacyPeerDeps = false }: { legacyPeerDeps?: boolean } = {}
+): Promise< void > {
+	const root = checkoutRoot( repository );
+	const git = repositoryGit( root );
+	const lockPath = git(
+		'rev-parse',
+		'--path-format=absolute',
+		'--git-path',
+		'version-plan.lock'
+	).replace( /\r?\n$/, '' );
+	closeSync( openSync( lockPath, 'wx' ) );
+	try {
+		const commit = git( 'rev-parse', 'HEAD' ).trim();
+		const { baselineTag, baselineCommit } = describeCommit( git, commit );
+		if (
+			plan.commit !== commit ||
+			plan.baselineTag !== baselineTag ||
+			plan.baselineCommit !== baselineCommit
+		) {
+			throw new Error(
+				'The version plan is stale. Calculate a new plan.'
+			);
+		}
+		if ( git( 'status', '--porcelain=v1', '--untracked-files=all' ) ) {
+			throw new Error(
+				'Applying a version plan requires a clean checkout.'
+			);
+		}
+		if ( ! plan.packages.length ) {
+			return;
+		}
+
+		const packages = readPackages( git, commit );
+		const versions = new Map(
+			plan.packages.map( ( { name, version } ) => [ name, version ] )
+		);
+		const updates = new Map< string, string >();
+		if ( versions.size !== plan.packages.length ) {
+			throw new Error(
+				'The version plan contains duplicate package names.'
+			);
+		}
+		for ( const { name, currentVersion, version, tag } of plan.packages ) {
+			const pkg = packages.get( name );
+			if (
+				! pkg ||
+				pkg.manifest.private ||
+				pkg.manifest.version !== currentVersion ||
+				! semver.valid( version ) ||
+				tag !== `${ name }@${ version }`
+			) {
+				throw new Error( `Invalid version plan entry for ${ name }.` );
+			}
+
+			const file = resolve( root, pkg.directory, 'package.json' );
+			const original = readFileSync( file, 'utf8' );
+			const indent = original.match( /^[ \t]+/m )?.[ 0 ] ?? '  ';
+			const { manifest, contents } = updateManifest(
+				root,
+				packages,
+				versions,
+				pkg,
+				version,
+				indent
+			);
+			updates.set( file, contents );
+			const packageLock = resolve(
+				root,
+				pkg.directory,
+				'package-lock.json'
+			);
+			if ( existsSync( packageLock ) ) {
+				updates.set(
+					packageLock,
+					updatePackageLock(
+						readFileSync( packageLock, 'utf8' ),
+						manifest
+					)
+				);
+			}
+		}
+
+		const originals = new Map< string, string >();
+		const rootLock = resolve( root, 'package-lock.json' );
+		try {
+			for ( const [ file, contents ] of updates ) {
+				originals.set( file, readFileSync( file, 'utf8' ) );
+				writeFileSync( file, contents );
+			}
+			if ( existsSync( rootLock ) ) {
+				originals.set( rootLock, readFileSync( rootLock, 'utf8' ) );
+				await runNpm(
+					[
+						'install',
+						'--package-lock-only',
+						'--ignore-scripts',
+						...( legacyPeerDeps ? [ '--legacy-peer-deps' ] : [] ),
+					],
+					{ cwd: root }
+				);
+			}
+		} catch ( error ) {
+			const restoreErrors: unknown[] = [];
+			for ( const [ file, contents ] of originals ) {
+				try {
+					writeFileSync( file, contents );
+				} catch ( restoreError ) {
+					restoreErrors.push( restoreError );
+				}
+			}
+			if ( restoreErrors.length ) {
+				throw new AggregateError(
+					[ error, ...restoreErrors ],
+					'Could not restore the checkout after versioning failed.'
+				);
+			}
+			throw error;
+		}
+	} finally {
+		unlinkSync( lockPath );
+	}
+}
+
+if ( import.meta.main ) {
+	const usage =
+		'Usage: node tools/release/version-plan.mts <checkout> <increment> [<preid>] [--apply [--legacy-peer-deps]]';
+	try {
+		const { positionals, values } = parseArgs( {
+			allowPositionals: true,
+			options: {
+				help: { type: 'boolean' },
+				apply: { type: 'boolean' },
+				'legacy-peer-deps': { type: 'boolean' },
+			},
+		} );
+		const [ repository, increment, preid, ...extra ] = positionals;
+		if ( values.help ) {
+			process.stdout.write( usage + '\n' );
+		} else if (
+			! repository ||
+			! increment ||
+			extra.length ||
+			( values[ 'legacy-peer-deps' ] && ! values.apply )
+		) {
+			throw new Error( usage );
+		} else {
+			const plan = planPackageVersions( repository, increment, preid );
+			if ( values.apply ) {
+				await applyVersionPlan( repository, plan, {
+					legacyPeerDeps: values[ 'legacy-peer-deps' ],
+				} );
+			}
+			process.stdout.write( JSON.stringify( plan, null, 2 ) + '\n' );
+		}
+	} catch ( error ) {
+		process.stderr.write(
+			( error instanceof Error ? error.message : String( error ) ) + '\n'
+		);
+		process.exitCode = 1;
 	}
 }
