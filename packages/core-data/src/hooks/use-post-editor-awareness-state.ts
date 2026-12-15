@@ -201,11 +201,7 @@ function useLastPostSave(
 
 		awareness.setUp();
 
-		/*
-		 * Peer-save notifications observe the shared Y.Doc's state map.
-		 * Engines whose awareness rides a stub doc (no getMap) provide
-		 * presence without this signal.
-		 */
+		// Peer-save notifications observe the Y.Doc's state map, which a doc without shared types lacks.
 		if ( 'function' !== typeof awareness.doc?.getMap ) {
 			setLastSave( null );
 			return;

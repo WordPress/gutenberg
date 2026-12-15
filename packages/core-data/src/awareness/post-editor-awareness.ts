@@ -63,12 +63,7 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 	 * Subscribe to collaborator selection changes and update the selection state.
 	 */
 	private subscribeToCollaboratorSelectionChanges(): void {
-		/*
-		 * Selection state anchors through Yjs relative positions in the
-		 * shared Y.Doc. Engines without one (the awareness rides a stub doc;
-		 * e.g. the intent-log engine) get presence without shared carets —
-		 * selection sharing for those engines is engine-side future work.
-		 */
+		// Shared carets anchor to Yjs relative positions, so an awareness on a doc without shared types has none.
 		if ( 'function' !== typeof this.doc?.getMap ) {
 			return;
 		}
@@ -354,8 +349,7 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 	public getDebugData(): YDocDebugData {
 		const ydoc = this.doc;
 
-		// Manually extract doc data to avoid deprecated toJSON method.
-		// Stub-doc awareness (non-Yjs engines) has no shared types to dump.
+		// Manually extract doc data to avoid deprecated toJSON method; a doc without shared types has none.
 		const docData: Record< string, unknown > = ydoc?.share
 			? Object.fromEntries(
 					Array.from( ydoc.share, ( [ key, value ] ) => [

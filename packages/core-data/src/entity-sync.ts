@@ -143,7 +143,7 @@ export interface EntitySyncUndoHistory {
 	clearRedo: () => void;
 }
 
-/** Read access and connection controls supplied by the selected provider. */
+/** Read access and connection controls supplied by the registered manager. */
 export interface EntitySyncServices extends Pick<
 	SyncManager,
 	| 'getAwareness'
