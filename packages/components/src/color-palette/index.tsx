@@ -199,7 +199,7 @@ function UnforwardedColorPalette(
 		disableCustomColors = false,
 		enableAlpha = false,
 		onChange,
-		value,
+		value: rawValue,
 		selectedSlug,
 		__experimentalIsRenderedInSidebar = false,
 		headingLevel = 2,
@@ -208,6 +208,8 @@ function UnforwardedColorPalette(
 		...additionalProps
 	} = props;
 	warnIfCircularOptionPickerAsButtonsIsSet( 'ColorPalette', asButtons );
+	// Inherited values can be non-string (e.g. `false` from theme.json). Treat them as no value.
+	const value = typeof rawValue === 'string' ? rawValue : undefined;
 	const [ normalizedColorValue, setNormalizedColorValue ] = useState( value );
 
 	const clearColor = useCallback( () => onChange( undefined ), [ onChange ] );
