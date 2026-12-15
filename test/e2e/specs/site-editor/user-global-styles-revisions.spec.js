@@ -227,6 +227,49 @@ test.describe( 'Style Revisions', () => {
 		await expect( page ).toHaveURL( /canvas=edit/ );
 	} );
 
+	test( 'should keep the Style Book open when opening revisions from the command palette', async ( {
+		admin,
+		page,
+		pageUtils,
+	} ) => {
+		test.skip(
+			isSiteEditorV2,
+			'The extensible site editor loads a new page for this command.'
+		);
+
+		await admin.visitSiteEditor();
+		await page
+			.getByRole( 'region', { name: 'Navigation' } )
+			.getByRole( 'button', { name: 'Styles' } )
+			.click();
+		const stylesPanel = page.getByRole( 'region', { name: 'Styles' } );
+		const styleBookButton = stylesPanel.getByRole( 'button', {
+			name: 'Style Book',
+			exact: true,
+		} );
+		await styleBookButton.click();
+		await expect(
+			page.locator( 'iframe[name="style-book-canvas"]' )
+		).toBeVisible();
+
+		await pageUtils.pressKeys( 'primary+k' );
+		await page.keyboard.type( 'style revisions' );
+		await page
+			.getByRole( 'option', { name: 'Open style revisions' } )
+			.click();
+
+		await expect(
+			stylesPanel.getByLabel( 'Global styles revisions list' )
+		).toBeVisible();
+		await expect(
+			page.locator( 'iframe[name="style-book-canvas"]' )
+		).toBeVisible();
+		await expect( styleBookButton ).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+	} );
+
 	test( 'should access from the site editor sidebar with a static front page', async ( {
 		admin,
 		editor,
