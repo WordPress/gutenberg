@@ -1995,10 +1995,65 @@ async function isBackportedCommit( repo, commitHash ) {
 }
 
 /**
+ * Checks the versions changed by a publish commit against the destination tip.
+ *
+ * @param {Object} repo          Git client.
+ * @param {string} branchName    Destination branch.
+ * @param {string} publishCommit Prepared version commit SHA.
+ */
+async function verifyBackportedPackageVersions(
+	repo,
+	branchName,
+	publishCommit
+) {
+	const parent = `${ publishCommit }^`;
+	const manifestChanges = ( from, to ) =>
+		repo.diffSummary( [
+			'--name-status',
+			'--no-renames',
+			from,
+			to,
+			'--',
+			':(glob)packages/*/package.json',
+		] );
+	const published = await manifestChanges( parent, publishCommit );
+	const destination = await manifestChanges( publishCommit, 'HEAD' );
+	const differences = new Map(
+		destination.files.map( ( { file, status } ) => [ file, status ] )
+	);
+
+	for ( const { file, status } of published.files ) {
+		if ( status === 'D' || ! differences.has( file ) ) {
+			continue;
+		}
+
+		const readManifest = async ( ref ) =>
+			JSON.parse( await repo.raw( 'show', `${ ref }:${ file }` ) );
+		const { name, version } = await readManifest( publishCommit );
+		if (
+			status !== 'A' &&
+			( await readManifest( parent ) ).version === version
+		) {
+			continue;
+		}
+
+		const actual =
+			differences.get( file ) === 'D'
+				? 'no package manifest'
+				: ( ( await readManifest( 'HEAD' ) ).version ?? 'no version' );
+		if ( actual !== version ) {
+			throw new Error(
+				`Backport to "${ branchName }" expected ${ name }@${ version }, found ${ actual }.`
+			);
+		}
+	}
+}
+
+/**
  * Backports commits from the release branch to the selected branch.
  *
  * @param {string}           branchName Selected branch name.
- * @param {string[]}         commits    The list of commits to backport.
+ * @param {string[]}         commits    Commits in order, ending with the publish commit on retries.
  * @param {WPPackagesConfig} config     Command config.
  */
 async function backportCommitsToBranch(
@@ -2050,6 +2105,13 @@ async function backportCommitsToBranch(
 				}
 				await repo.raw( 'cherry-pick', '--skip' );
 			}
+		}
+		if ( resuming && commitHash === commits.at( -1 ) ) {
+			await verifyBackportedPackageVersions(
+				repo,
+				branchName,
+				commitHash
+			);
 		}
 		log(
 			`>> Commit ${ commitHash } is already backported to "${ branchName }".`

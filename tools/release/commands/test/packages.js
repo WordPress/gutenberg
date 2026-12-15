@@ -1,7 +1,7 @@
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 const require = createRequire( import.meta.url );
@@ -1784,28 +1784,63 @@ describe( 'prepared release refs', () => {
 		{
 			scenario: 'a conflicting version commit',
 			backportedCount: 1,
-			conflict: true,
+			change: 'conflict',
+			expectedError: expect.any( String ),
+		},
+		{
+			scenario: 'a reverted version backport without a source hash',
+			backportedCount: 2,
+			change: 'revert',
+			expectedError:
+				'Backport to "trunk" expected release-package@1.0.1, found 1.0.0.',
+		},
+		{
+			scenario: 'a reverted version backport with a source hash',
+			backportedCount: 2,
+			changedContext: true,
+			change: 'revert',
+			expectedError:
+				'Backport to "trunk" expected release-package@1.0.1, found 1.0.0.',
+		},
+		{
+			scenario: 'a deleted package manifest after both backports',
+			backportedCount: 2,
+			change: 'remove',
+			expectedError:
+				'Backport to "trunk" expected release-package@1.0.1, found no package manifest.',
 		},
 	] )(
 		'resumes from a shallow checkout with $scenario',
-		async ( { backportedCount, changedContext, conflict } ) => {
+		{ timeout: 15_000 },
+		async ( {
+			backportedCount,
+			changedContext,
+			change,
+			expectedError,
+		} ) => {
 			const fixture = await createGitFixture();
+			const manifest = 'packages/release-package/package.json';
+			const manifestPath = join( fixture.repositoryPath, manifest );
+			const conflict = change === 'conflict';
 			const writeVersion = async (
 				version,
-				name = 'release-package'
+				description = 'Test package'
 			) => {
 				await writeFile(
-					join( fixture.repositoryPath, 'package.json' ),
+					manifestPath,
 					JSON.stringify(
-						{ name, description: 'Test package', version },
+						{ description, name: 'release-package', version },
 						null,
 						2
 					) + '\n'
 				);
-				await fixture.git.add( 'package.json' );
+				await fixture.git.add( manifest );
 			};
 			try {
 				await fixture.git.raw( 'branch', '-M', 'trunk' );
+				await mkdir( dirname( manifestPath ), {
+					recursive: true,
+				} );
 				await writeVersion( '0.9.0' );
 				await fixture.git.commit( 'Base version' );
 				await fixture.git.checkoutLocalBranch( 'release-source' );
@@ -1820,15 +1855,14 @@ describe( 'prepared release refs', () => {
 				await fixture.git.push( 'origin', 'release-source' );
 				await fixture.git.checkout( 'trunk' );
 				if ( changedContext ) {
-					await writeVersion( '0.9.0', 'trunk-package' );
+					await writeVersion( '0.9.0', 'Trunk description' );
 				}
 				await writeFile(
 					join( fixture.repositoryPath, 'trunk.txt' ),
 					'trunk\n'
 				);
 				await fixture.git.add( 'trunk.txt' );
-				const { commit: trunkBase } =
-					await fixture.git.commit( 'Trunk change' );
+				await fixture.git.commit( 'Trunk change' );
 				await fixture.git.raw(
 					'cherry-pick',
 					...( changedContext ? [ '-x' ] : [] ),
@@ -1837,7 +1871,13 @@ describe( 'prepared release refs', () => {
 				if ( conflict ) {
 					await writeVersion( '1.0.2' );
 					await fixture.git.commit( 'Conflicting version' );
+				} else if ( change === 'revert' ) {
+					await fixture.git.raw( 'revert', '--no-edit', 'HEAD' );
+				} else if ( change === 'remove' ) {
+					await fixture.git.rm( manifest );
+					await fixture.git.commit( 'Remove package' );
 				}
+				const trunkTip = await fixture.git.revparse( 'HEAD' );
 				await fixture.git.push( 'origin', 'trunk' );
 				const expectedCherry = releaseCommits.map( ( hash, index ) => {
 					const equivalent =
@@ -1875,9 +1915,10 @@ describe( 'prepared release refs', () => {
 					}
 				);
 				const error = await retry.catch( ( failure ) => failure );
-				expect( error?.message.includes( 'CONFLICT (content)' ) ).toBe(
-					conflict ? true : undefined
-				);
+				expect( error?.message ).toEqual( expectedError );
+				await expect(
+					resume.raw( 'diff', '--name-only', '--diff-filter=U' )
+				).resolves.toBe( conflict ? `${ manifest }\n` : '' );
 				expect( console ).toHaveLogged();
 				const cherryPickHead = await resume
 					.revparse( [ 'CHERRY_PICK_HEAD' ] )
@@ -1886,16 +1927,22 @@ describe( 'prepared release refs', () => {
 					conflict ? releaseCommits[ 1 ] : null
 				);
 
+				const publishesVersion = backportedCount === 1 && ! conflict;
+				await expect(
+					fixture.remote.revparse( 'refs/heads/trunk' )
+				).resolves.toBe(
+					publishesVersion
+						? await resume.revparse( 'HEAD' )
+						: trunkTip
+				);
 				const subjects = await fixture.remote.raw(
 					'log',
-					'--reverse',
 					'--format=%s',
-					`${ trunkBase }..refs/heads/trunk`
+					`${ trunkTip }..refs/heads/trunk`
 				);
-				expect( subjects.trim().split( '\n' ) ).toEqual( [
-					'Version 1.0.0',
-					conflict ? 'Conflicting version' : 'Version 1.0.1',
-				] );
+				expect( subjects.trim() ).toBe(
+					publishesVersion ? 'Version 1.0.1' : ''
+				);
 			} finally {
 				await fixture.cleanup();
 			}
