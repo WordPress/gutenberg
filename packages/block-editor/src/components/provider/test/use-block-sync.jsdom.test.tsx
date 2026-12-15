@@ -1319,14 +1319,14 @@ describe( 'useBlockSync hook', () => {
 				unlock(
 					registry.dispatch( blockEditorStore )
 				).multiSelectClientIds(
-					[ internal[ 0 ], internal[ 2 ] ],
+					[ internal[ 2 ], internal[ 0 ] ],
 					null
 				);
 			} );
 			expect( savedSelection ).toMatchObject( {
 				selectionClientIds: [
-					external[ 0 ].clientId,
 					external[ 2 ].clientId,
+					external[ 0 ].clientId,
 				],
 			} );
 			const incoming =
@@ -1352,6 +1352,9 @@ describe( 'useBlockSync hook', () => {
 			expect(
 				registry.select( blockEditorStore ).getSelectedBlockClientIds()
 			).toEqual( expected );
+			expect(
+				registry.select( blockEditorStore ).getBlockSelectionStart()
+			).toBe( change === 'updated' ? refreshed[ 0 ] : refreshed[ 1 ] );
 		}
 	);
 } );

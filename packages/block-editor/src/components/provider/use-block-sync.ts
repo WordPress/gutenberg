@@ -213,6 +213,9 @@ export default function useBlockSync( {
 		updateBlockAttributes,
 		__unstableMarkNextChangeAsNotPersistent,
 	} = registry.dispatch( blockEditorStore );
+	const { setPerBlockSelection } = unlock(
+		registry.dispatch( blockEditorStore )
+	);
 	const {
 		getBlockName,
 		getBlocks,
@@ -220,9 +223,8 @@ export default function useBlockSync( {
 		getSelectionEnd,
 		getBlockParents,
 		areInnerBlocksControlled,
-		getSelectedBlockClientIds,
 	} = registry.select( blockEditorStore );
-	const { hasPerBlockMultiSelection } = unlock(
+	const { getPerBlockSelectionClientIds } = unlock(
 		registry.select( blockEditorStore )
 	);
 
@@ -308,15 +310,18 @@ export default function useBlockSync( {
 			// selection change back to the entity (which would cause
 			// an infinite update loop).
 			isRestoringSelectionRef.current = true;
-			// Set normalization replaces missing selection start/end IDs with the
-			// first/last remaining selected blocks; range restoration stays unchanged.
-			resetSelection(
-				convert( selection.selectionStart ) ?? {},
-				// The store accepts an unset selection end.
-				convert( selection.selectionEnd ) ?? {},
-				selection.initialPosition,
-				selectionClientIds
-			);
+			if ( selectionClientIds ) {
+				setPerBlockSelection(
+					selectionClientIds,
+					selection.initialPosition
+				);
+			} else {
+				resetSelection(
+					convert( selection.selectionStart ) ?? {},
+					convert( selection.selectionEnd ) ?? {},
+					selection.initialPosition
+				);
+			}
 			isRestoringSelectionRef.current = false;
 		}
 	};
@@ -611,9 +616,7 @@ export default function useBlockSync( {
 		let previousAreBlocksDifferent = false;
 		let prevSelectionStart = getSelectionStart();
 		let prevSelectionEnd = getSelectionEnd();
-		let prevSelectionClientIds = hasPerBlockMultiSelection()
-			? getSelectedBlockClientIds()
-			: undefined;
+		let prevSelectionClientIds = getPerBlockSelectionClientIds();
 
 		subscribedRef.current = true;
 		const unsubscribe = registry.subscribe( () => {
@@ -659,9 +662,7 @@ export default function useBlockSync( {
 			// Check if selection changed.
 			const newSelectionStart = getSelectionStart();
 			const newSelectionEnd = getSelectionEnd();
-			const newSelectionClientIds = hasPerBlockMultiSelection()
-				? getSelectedBlockClientIds()
-				: undefined;
+			const newSelectionClientIds = getPerBlockSelectionClientIds();
 			const selectionChanged =
 				newSelectionStart !== prevSelectionStart ||
 				newSelectionEnd !== prevSelectionEnd ||
@@ -780,12 +781,7 @@ export default function useBlockSync( {
 			subscribedRef.current = false;
 			unsubscribe();
 		};
-	}, [
-		registry,
-		clientId,
-		getSelectedBlockClientIds,
-		hasPerBlockMultiSelection,
-	] );
+	}, [ registry, clientId, getPerBlockSelectionClientIds ] );
 
 	useEffect( () => {
 		return () => {

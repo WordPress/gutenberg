@@ -89,7 +89,7 @@ describe( 'collaborative set restoration', () => {
 				const history = createBlockSelectionHistory( doc );
 				history.updateSelection( {
 					selectionStart: { clientId: ids[ 4 ] },
-					selectionEnd: { clientId: ids[ 0 ] },
+					selectionEnd: { clientId: ids[ 4 ] },
 					selectionClientIds: [ ids[ 0 ], ids[ 2 ], ids[ 4 ] ],
 				} );
 				restoreSelection( history.getSelectionHistory(), doc );
@@ -103,7 +103,7 @@ describe( 'collaborative set restoration', () => {
 				expect(
 					select( blockEditorStore ).getBlockSelectionStart()
 				).toBe( blocks[ 4 ].clientId );
-				// Simulate another user deleting the selectionStart block before undo.
+				// Simulate another user deleting the last selected block before undo.
 				yBlocks.delete( 4, 1 );
 				const moved = yBlocks.get( 2 ).clone();
 				yBlocks.delete( 2, 1 );

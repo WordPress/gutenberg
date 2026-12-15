@@ -529,8 +529,10 @@ export interface BlocksState {
 export interface SelectionState {
 	selectionStart: BlockSelection;
 	selectionEnd: BlockSelection;
-	/** Selected block client IDs from multiSelectClientIds, omitted for zero/one block, text, and range selections. */
-	selectionClientIds?: string[];
+	/** Block client IDs in the order they were selected in a per-block multi-selection. */
+	perBlockSelectionClientIds?: string[];
+	/** Selected block client IDs in document order, derived for a per-block multi-selection. */
+	orderedSelectionClientIds?: string[];
 }
 
 /**
@@ -678,8 +680,6 @@ export type Action =
 	| {
 			type: 'MULTI_SELECT_CLIENT_IDS';
 			clientIds: string[];
-			selectionStart: BlockSelection;
-			selectionEnd: BlockSelection;
 			initialPosition?: InitialPosition;
 	  }
 	| { type: 'OPEN_LIST_VIEW_CONTENT_PANEL' }
@@ -737,7 +737,6 @@ export type Action =
 			selectionStart: BlockSelection;
 			selectionEnd: BlockSelection;
 			initialPosition?: InitialPosition;
-			selectionClientIds?: string[];
 	  }
 	| { type: 'RESET_ZOOM_LEVEL' }
 	| {

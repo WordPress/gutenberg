@@ -816,21 +816,17 @@ describe( 'block selection with multiSelectClientIds', () => {
 		];
 		unlock( registry.dispatch( store ) ).multiSelectClientIds(
 			rectangle,
-			null,
-			{
-				selectionStartClientId: blocks[ 2 ].clientId,
-				selectionEndClientId: blocks[ 4 ].clientId,
-			}
+			null
 		);
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
 			rectangle
 		);
 		expect(
 			registry.select( store ).getMultiSelectedBlocksStartClientId()
-		).toBe( blocks[ 2 ].clientId );
+		).toBe( sixthCell.clientId );
 		expect(
 			registry.select( store ).getMultiSelectedBlocksEndClientId()
-		).toBe( blocks[ 4 ].clientId );
+		).toBe( sixthCell.clientId );
 		const ids = [ ...rectangle, extraCell.clientId ];
 		unlock( registry.dispatch( store ) ).multiSelectClientIds( ids );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
@@ -922,7 +918,7 @@ describe( 'block selection with multiSelectClientIds', () => {
 		}
 	);
 
-	it( 'keeps selected blocks outside a parent when its inner blocks become controlled', () => {
+	it( 'drops selected inner blocks when they become controlled and keeps other selected blocks', () => {
 		const parent = createBlock(
 			'core/test-selection',
 			{},
@@ -933,47 +929,27 @@ describe( 'block selection with multiSelectClientIds', () => {
 		const ids = [
 			blocks[ 0 ].clientId,
 			blocks[ 1 ].clientId,
+			blocks[ 3 ].clientId,
 			blocks[ 4 ].clientId,
 		];
 		unlock( actions ).multiSelectClientIds( ids );
 		actions.setHasControlledInnerBlocks( parent.clientId, true );
 		expect( registry.select( store ).getBlock( ids[ 0 ] ) ).toBeNull();
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
-			[ ids[ 2 ] ]
+			[ ids[ 2 ], ids[ 3 ] ]
+		);
+		actions.replaceInnerBlocks(
+			parent.clientId,
+			blocks.slice( 0, 2 ),
+			false
+		);
+		expect( registry.select( store ).getBlock( ids[ 0 ] ) ).not.toBeNull();
+		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
+			[ ids[ 2 ], ids[ 3 ] ]
 		);
 	} );
 
-	it.each( [ 'missing', 'inside a selected parent' ] )(
-		'uses the first selected block in document order when selectionStart is %s',
-		( reason ) => {
-			const parent = createBlock( 'core/test-selection' );
-			const actions = registry.dispatch( store );
-			actions.resetBlocks( [ parent, ...blocks.slice( 2 ) ] );
-			actions.setHasControlledInnerBlocks( parent.clientId, true );
-			actions.replaceInnerBlocks(
-				parent.clientId,
-				blocks.slice( 0, 2 ),
-				false
-			);
-			const ids = blocks.map( ( block ) => block.clientId );
-			const start = reason === 'missing' ? 'missing' : ids[ 0 ];
-			// Restore a missing selectionStart block, or one whose parent is selected.
-			actions.resetSelection(
-				{ clientId: start },
-				{ clientId: ids[ 4 ] },
-				0,
-				[ parent.clientId, ids[ 0 ], ids[ 1 ], ids[ 4 ] ]
-			);
-			expect(
-				registry.select( store ).getSelectedBlockClientIds()
-			).toEqual( [ parent.clientId, ids[ 4 ] ] );
-			expect( registry.select( store ).getBlockSelectionStart() ).toBe(
-				parent.clientId
-			);
-		}
-	);
-
-	it( 'keeps surviving selected blocks across entities when restoring a selection with a missing start', () => {
+	it( 'uses the selected parent as the start and end when its descendants are last in the supplied list', () => {
 		const parent = createBlock( 'core/test-selection' );
 		const actions = registry.dispatch( store );
 		actions.resetBlocks( [ parent, ...blocks.slice( 2 ) ] );
@@ -984,17 +960,43 @@ describe( 'block selection with multiSelectClientIds', () => {
 			false
 		);
 		const ids = blocks.map( ( block ) => block.clientId );
-		actions.resetSelection(
-			{ clientId: 'missing' },
-			{ clientId: ids[ 4 ] },
-			0,
-			[ 'missing', ids[ 0 ], ids[ 1 ], ids[ 4 ] ]
+		unlock( actions ).multiSelectClientIds( [
+			ids[ 4 ],
+			parent.clientId,
+			ids[ 0 ],
+			ids[ 1 ],
+		] );
+		const selectors = registry.select( store );
+		expect( selectors.getSelectedBlockClientIds() ).toEqual( [
+			parent.clientId,
+			ids[ 4 ],
+		] );
+		expect( selectors.getBlockSelectionStart() ).toBe( parent.clientId );
+		expect( selectors.getBlockSelectionEnd() ).toBe( parent.clientId );
+	} );
+
+	it( 'keeps selected blocks across entities when a supplied block is missing', () => {
+		const parent = createBlock( 'core/test-selection' );
+		const actions = registry.dispatch( store );
+		actions.resetBlocks( [ parent, ...blocks.slice( 2 ) ] );
+		actions.setHasControlledInnerBlocks( parent.clientId, true );
+		actions.replaceInnerBlocks(
+			parent.clientId,
+			blocks.slice( 0, 2 ),
+			false
 		);
+		const ids = blocks.map( ( block ) => block.clientId );
+		unlock( actions ).multiSelectClientIds( [
+			ids[ 0 ],
+			ids[ 1 ],
+			ids[ 4 ],
+			'missing',
+		] );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
 			[ ids[ 0 ], ids[ 1 ], ids[ 4 ] ]
 		);
 		expect( registry.select( store ).getBlockSelectionStart() ).toBe(
-			ids[ 0 ]
+			ids[ 4 ]
 		);
 		expect( registry.select( store ).getBlockSelectionEnd() ).toBe(
 			ids[ 4 ]
@@ -1047,19 +1049,21 @@ describe( 'block selection with multiSelectClientIds', () => {
 		);
 	} );
 
-	it( 'preserves selection start and end independently of document order', () => {
+	it( 'uses the last selected block in the supplied order as the start and end', () => {
 		const ids = [
 			blocks[ 0 ].clientId,
 			blocks[ 2 ].clientId,
 			blocks[ 4 ].clientId,
 		];
-		unlock( registry.dispatch( store ) ).multiSelectClientIds( ids, null, {
-			selectionStartClientId: ids[ 2 ],
-			selectionEndClientId: ids[ 1 ],
-		} );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( [
+			ids[ 0 ],
+			ids[ 2 ],
+			ids[ 1 ],
+			'missing',
+		] );
 		expect(
 			registry.select( store ).getMultiSelectedBlocksStartClientId()
-		).toBe( ids[ 2 ] );
+		).toBe( ids[ 1 ] );
 		expect(
 			registry.select( store ).getMultiSelectedBlocksEndClientId()
 		).toBe( ids[ 1 ] );
@@ -1081,6 +1085,12 @@ describe( 'block selection with multiSelectClientIds', () => {
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
 			[ ids[ 4 ], ids[ 0 ], ids[ 2 ] ]
 		);
+		expect( registry.select( store ).getBlockSelectionStart() ).toBe(
+			ids[ 4 ]
+		);
+		expect( registry.select( store ).getBlockSelectionEnd() ).toBe(
+			ids[ 4 ]
+		);
 		const replacement = createBlock( 'core/test-selection' );
 		registry.dispatch( store ).replaceBlocks( ids[ 2 ], replacement );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
@@ -1096,32 +1106,89 @@ describe( 'block selection with multiSelectClientIds', () => {
 		);
 	} );
 
+	it( 'moves the start and end to the most recently selected block that remains after removal', () => {
+		const ids = blocks.map( ( block ) => block.clientId );
+		const actions = registry.dispatch( store );
+		unlock( actions ).multiSelectClientIds( [
+			ids[ 4 ],
+			ids[ 0 ],
+			ids[ 2 ],
+		] );
+		actions.removeBlocks( [ ids[ 2 ] ], false );
+		const selectors = registry.select( store );
+		expect( selectors.getSelectedBlockClientIds() ).toEqual( [
+			ids[ 0 ],
+			ids[ 4 ],
+		] );
+		expect( selectors.getBlockSelectionStart() ).toBe( ids[ 0 ] );
+		expect( selectors.getBlockSelectionEnd() ).toBe( ids[ 0 ] );
+	} );
+
+	it( 'keeps a replacement in the selection order of the block it replaced', () => {
+		const ids = blocks.map( ( block ) => block.clientId );
+		const actions = registry.dispatch( store );
+		unlock( actions ).multiSelectClientIds( [
+			ids[ 4 ],
+			ids[ 0 ],
+			ids[ 2 ],
+		] );
+		const replacement = createBlock( 'core/test-selection' );
+		actions.replaceBlocks( ids[ 4 ], replacement );
+		actions.removeBlocks( [ ids[ 2 ] ], false );
+		const selectors = registry.select( store );
+		expect( selectors.getSelectedBlockClientIds() ).toEqual( [
+			ids[ 0 ],
+			replacement.clientId,
+		] );
+		expect( selectors.getBlockSelectionStart() ).toBe( ids[ 0 ] );
+		expect( selectors.getBlockSelectionEnd() ).toBe( ids[ 0 ] );
+	} );
+
+	it( 'uses the most recently selected block that remains when toggling selection', () => {
+		const ids = blocks.map( ( block ) => block.clientId );
+		const actions = registry.dispatch( store );
+		const { toggleBlockSelection } = unlock( actions );
+		actions.selectBlock( ids[ 4 ] );
+		toggleBlockSelection( ids[ 0 ] );
+		toggleBlockSelection( ids[ 2 ] );
+		const selectors = registry.select( store );
+		expect( selectors.getBlockSelectionStart() ).toBe( ids[ 2 ] );
+		expect( selectors.getBlockSelectionEnd() ).toBe( ids[ 2 ] );
+		toggleBlockSelection( ids[ 2 ] );
+		expect( selectors.getSelectedBlockClientIds() ).toEqual( [
+			ids[ 0 ],
+			ids[ 4 ],
+		] );
+		expect( selectors.getBlockSelectionStart() ).toBe( ids[ 0 ] );
+		expect( selectors.getBlockSelectionEnd() ).toBe( ids[ 0 ] );
+	} );
+
 	it( 'reports multiple selected blocks when selection start and end match', () => {
 		const ids = [ blocks[ 0 ].clientId, blocks[ 2 ].clientId ];
-		unlock( registry.dispatch( store ) ).multiSelectClientIds( ids, null, {
-			selectionStartClientId: ids[ 0 ],
-			selectionEndClientId: ids[ 0 ],
-		} );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( ids );
 		expect( registry.select( store ).hasSelectedBlock() ).toBe( false );
 		expect(
 			registry.select( store ).getSelectedBlockClientId()
 		).toBeNull();
-		expect( registry.select( store ).isBlockSelected( ids[ 0 ] ) ).toBe(
+		expect( registry.select( store ).isBlockSelected( ids[ 1 ] ) ).toBe(
 			false
 		);
 		expect( registry.select( store ).hasMultiSelection() ).toBe( true );
-		registry.dispatch( store ).selectBlock( ids[ 0 ] );
+		expect(
+			registry.select( store ).__unstableIsSelectionCollapsed()
+		).toBe( false );
+		registry.dispatch( store ).selectBlock( ids[ 1 ] );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
-			[ ids[ 0 ] ]
+			[ ids[ 1 ] ]
 		);
 		expect( registry.select( store ).hasSelectedBlock() ).toBe( true );
-		expect( registry.select( store ).isBlockSelected( ids[ 0 ] ) ).toBe(
+		expect( registry.select( store ).isBlockSelected( ids[ 1 ] ) ).toBe(
 			true
 		);
 	} );
 
 	it.each( [ 'clear', 'single', 'range', 'text', 'restore' ] )(
-		'clears selectionClientIds for a %s selection request',
+		'clears the per-block multi-selection for a %s selection request',
 		( request ) => {
 			const ids = blocks.map( ( block ) => block.clientId );
 			const actions = registry.dispatch( store );

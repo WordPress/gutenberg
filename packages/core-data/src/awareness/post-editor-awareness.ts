@@ -76,8 +76,8 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 			getSelectedBlocksInitialCaretPosition,
 		} = select( blockEditorStore );
 		// Older block-editor versions only report selection start and end.
-		// Keep that behavior when hasPerBlockMultiSelection is unavailable.
-		const { hasPerBlockMultiSelection } = unlock(
+		// Keep that behavior when the per-block selector is unavailable.
+		const { getPerBlockSelectionClientIds } = unlock(
 			select( blockEditorStore )
 		);
 
@@ -86,9 +86,7 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 		// An empty selection is `{}`, which the selection helpers check for.
 		let selectionStart = getSelectionStart() as WPBlockSelection;
 		let selectionEnd = getSelectionEnd() as WPBlockSelection;
-		let selectionClientIds = hasPerBlockMultiSelection?.()
-			? getSelectedBlockClientIds()
-			: undefined;
+		let selectionClientIds = getPerBlockSelectionClientIds?.();
 		let localCursorTimeout: NodeJS.Timeout | null = null;
 
 		// During rapid selection changes (e.g. undo restoring content and
@@ -107,9 +105,7 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 			// An empty selection is `{}`, see above.
 			const newSelectionStart = getSelectionStart() as WPBlockSelection;
 			const newSelectionEnd = getSelectionEnd() as WPBlockSelection;
-			const newSelectionClientIds = hasPerBlockMultiSelection?.()
-				? getSelectedBlockClientIds()
-				: undefined;
+			const newSelectionClientIds = getPerBlockSelectionClientIds?.();
 
 			if (
 				newSelectionStart === selectionStart &&
@@ -157,7 +153,11 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 				const selectionStateOptions: {
 					selectionDirection?: SelectionDirection;
 					selectionClientIds?: string[];
-				} = { selectionClientIds };
+				} = {
+					selectionClientIds: selectionClientIds
+						? getSelectedBlockClientIds()
+						: undefined,
+				};
 
 				if ( selectionBeforeDebounce ) {
 					selectionStateOptions.selectionDirection =
@@ -194,7 +194,7 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 	 * @param selectionStart     - The start position of the selection.
 	 * @param selectionEnd       - The end position of the selection.
 	 * @param initialPosition    - The initial position of the selection.
-	 * @param selectionClientIds - Selected block client IDs from multiSelectClientIds, omitted for text and range selections.
+	 * @param selectionClientIds - Per-block selected client IDs in selection order, omitted for text and range selections.
 	 */
 	private async updateSelectionInEntityRecord(
 		selectionStart: WPBlockSelection,

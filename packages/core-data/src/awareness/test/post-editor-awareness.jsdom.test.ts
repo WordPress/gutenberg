@@ -72,7 +72,7 @@ interface MockBlockEditorOverrides {
 	getSelectionStart?: Mock;
 	getSelectionEnd?: Mock;
 	getSelectedBlockClientIds?: Mock;
-	hasPerBlockMultiSelection?: Mock;
+	getPerBlockSelectionClientIds?: Mock;
 }
 
 type SeededRandom = {
@@ -173,7 +173,7 @@ function mockBlockEditorStore( overrides: MockBlockEditorOverrides = {} ) {
 		getBlocks,
 	};
 	lock( selectors, {
-		hasPerBlockMultiSelection: overrides.hasPerBlockMultiSelection,
+		getPerBlockSelectionClientIds: overrides.getPerBlockSelectionClientIds,
 	} );
 	( select as Mock ).mockReturnValue( selectors );
 
@@ -372,14 +372,14 @@ describe( 'PostEditorAwareness', () => {
 			createYBlock( 'block-3', 'core/paragraph' ),
 		] );
 		const start = { clientId: 'local-1' };
-		const end = { clientId: 'local-3' };
-		const hasPerBlockMultiSelection = vi.fn().mockReturnValue( false );
+		const end = start;
+		const getPerBlockSelectionClientIds = vi.fn();
 		const getSelectedBlockClientIds = vi.fn();
 		mockBlockEditorStore( {
 			getSelectionStart: vi.fn().mockReturnValue( start ),
 			getSelectionEnd: vi.fn().mockReturnValue( end ),
 			getSelectedBlockClientIds,
-			hasPerBlockMultiSelection,
+			getPerBlockSelectionClientIds,
 		} );
 		( select as Mock )().getBlockIndex.mockImplementation(
 			( id: string ) => Number( id.slice( -1 ) ) - 1
@@ -392,7 +392,10 @@ describe( 'PostEditorAwareness', () => {
 		);
 		awareness.setUp();
 		try {
-			hasPerBlockMultiSelection.mockReturnValue( true );
+			getPerBlockSelectionClientIds.mockReturnValue( [
+				'local-3',
+				'local-1',
+			] );
 			getSelectedBlockClientIds.mockReturnValue( [
 				'local-1',
 				'local-3',
@@ -405,9 +408,9 @@ describe( 'PostEditorAwareness', () => {
 				{
 					selection: {
 						selectionStart: { clientId: 'block-1' },
-						selectionEnd: { clientId: 'block-3' },
+						selectionEnd: { clientId: 'block-1' },
 						initialPosition: null,
-						selectionClientIds: [ 'block-1', 'block-3' ],
+						selectionClientIds: [ 'block-3', 'block-1' ],
 					},
 				},
 				{ undoIgnore: true }
@@ -425,6 +428,11 @@ describe( 'PostEditorAwareness', () => {
 					{ clientId: 'block-3' },
 				],
 			} );
+			getPerBlockSelectionClientIds.mockReturnValue( [
+				'local-3',
+				'local-2',
+				'local-1',
+			] );
 			getSelectedBlockClientIds.mockReturnValue( [
 				'local-1',
 				'local-2',

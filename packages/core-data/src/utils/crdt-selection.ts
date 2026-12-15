@@ -144,11 +144,12 @@ function convertYFullSelectionToWPSelection(
 		if ( ! selectedClientIds.length ) {
 			return null;
 		}
+		const block = {
+			clientId: selectedClientIds[ selectedClientIds.length - 1 ],
+		};
 		return {
-			// Keep selection start and end until resetSelection is dispatched.
-			// withOrderedBlockSelection replaces missing IDs using the current document order.
-			selectionStart: { clientId: start.clientId },
-			selectionEnd: { clientId: end.clientId },
+			selectionStart: block,
+			selectionEnd: block,
 			selectionClientIds: selectedClientIds,
 		};
 	}
@@ -242,12 +243,17 @@ export function restoreSelection(
 		}
 		const selectedClientIds = [ ...mapping.values() ];
 		if ( selectedClientIds.length ) {
-			resetSelection(
-				{ clientId: mapping.get( selectionStart.clientId ) },
-				{ clientId: mapping.get( selectionEnd.clientId ) },
-				0,
-				selectedClientIds
+			const { setPerBlockSelection } = unlock(
+				dispatch( blockEditorStore )
 			);
+			if ( setPerBlockSelection ) {
+				setPerBlockSelection( selectedClientIds, 0 );
+			} else {
+				const block = {
+					clientId: selectedClientIds[ selectedClientIds.length - 1 ],
+				};
+				resetSelection( block, block, 0 );
+			}
 		}
 		return;
 	}

@@ -188,14 +188,25 @@ export function canMoveBlocksToPosition(
 }
 
 /**
- * Checks whether a list of block IDs defines the multi-selection rather than a range.
+ * Checks whether the current multi-selection is stored as a list of block client IDs
+ * instead of being derived from the selection start and end.
  * The blocks can be adjacent or non-contiguous.
  *
  * @param state Editor state.
- * @return Whether the selection is defined by block IDs.
+ * @return Whether the current selection is a per-block multi-selection.
  */
 export function hasPerBlockMultiSelection( state: State ) {
-	return !! state.selection.selectionClientIds;
+	return !! state.selection.perBlockSelectionClientIds;
+}
+
+/**
+ * Returns the block IDs in selection order for a per-block multi-selection.
+ *
+ * @param state Editor state.
+ * @return Selected client IDs, or undefined for other selections.
+ */
+export function getPerBlockSelectionClientIds( state: State ) {
+	return state.selection.perBlockSelectionClientIds;
 }
 
 /**

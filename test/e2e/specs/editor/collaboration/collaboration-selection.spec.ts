@@ -31,34 +31,22 @@ test.describe( 'Collaboration - Selection Rendering', () => {
 		await collaborationUtils.openCollaborativeSession( post.id );
 		const { editor2, page2 } = collaborationUtils;
 		await expect.poll( () => editor2.getBlocks() ).toHaveLength( 5 );
-		const ids = await page.evaluate( () => {
-			const selectors = window.wp.data.select( 'core/block-editor' );
-			const clientIds = selectors.getBlockOrder();
-			window.wp.data
-				.dispatch( 'core/block-editor' )
-				.resetSelection(
-					{ clientId: clientIds[ 0 ] },
-					{ clientId: clientIds[ 4 ] },
-					null,
-					[ clientIds[ 0 ], clientIds[ 2 ], clientIds[ 4 ] ]
-				);
-			return clientIds;
-		} );
+		const ids = await page.evaluate( () =>
+			window.wp.data.select( 'core/block-editor' ).getBlockOrder()
+		);
+		await editor.setIsFixedToolbar( true );
+		await editor.canvas.getByText( 'E', { exact: true } ).click();
+		const middleBlock = editor.canvas.getByText( 'C', { exact: true } );
+		await middleBlock.click( { modifiers: [ 'ControlOrMeta' ] } );
+		await editor.canvas
+			.getByText( 'A', { exact: true } )
+			.click( { modifiers: [ 'ControlOrMeta' ] } );
 		const remoteHighlights = editor2.canvas.locator(
 			'.is-collaborator-selected'
 		);
 		await expect( remoteHighlights ).toHaveText( [ 'A', 'C', 'E' ] );
-		// Only the selected client IDs change; selection start and end remain A and E.
-		await page.evaluate( ( clientIds ) => {
-			window.wp.data
-				.dispatch( 'core/block-editor' )
-				.resetSelection(
-					{ clientId: clientIds[ 0 ] },
-					{ clientId: clientIds[ 4 ] },
-					null,
-					[ clientIds[ 0 ], clientIds[ 4 ] ]
-				);
-		}, ids );
+		// Removing C changes the selected IDs while the start and end stay at A.
+		await middleBlock.click( { modifiers: [ 'ControlOrMeta' ] } );
 		await expect( remoteHighlights ).toHaveText( [ 'A', 'E' ] );
 		await page2.evaluate( () => {
 			const store = window.wp.data.select( 'core/block-editor' );
@@ -86,6 +74,13 @@ test.describe( 'Collaboration - Selection Rendering', () => {
 				)
 			)
 			.toEqual( [ ids[ 0 ], ids[ 4 ] ] );
+		expect(
+			await page.evaluate( () =>
+				window.wp.data
+					.select( 'core/block-editor' )
+					.getBlockSelectionStart()
+			)
+		).toBe( ids[ 0 ] );
 		await page.evaluate( ( clientIds ) => {
 			window.wp.data
 				.dispatch( 'core/block-editor' )

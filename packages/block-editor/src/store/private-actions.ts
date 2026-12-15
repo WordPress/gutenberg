@@ -28,36 +28,34 @@ const castArray = < T >( maybeArray: T | T[] ): T[] =>
 	Array.isArray( maybeArray ) ? maybeArray : [ maybeArray ];
 
 /**
- * Selects the supplied whole blocks, including blocks with different ordinary parents.
+ * Sets the selected whole blocks without announcing the selection.
  *
- * Client IDs are stored in document order. Selection start and end preserve the
- * order of selection: selecting E then adding B stores [B, E], with selection
- * start E and selection end B. Shift-selection extends from selection start;
- * selection end does not track keyboard focus.
+ * @param clientIds       Selected block client IDs in selection order.
+ * @param initialPosition Initial caret position, or null to retain focus outside the canvas.
+ * @return Action object.
+ */
+export function setPerBlockSelection(
+	clientIds: string[],
+	initialPosition?: InitialPosition
+) {
+	return {
+		type: 'MULTI_SELECT_CLIENT_IDS' as const,
+		clientIds,
+		initialPosition,
+	};
+}
+
+/**
+ * Selects the supplied whole blocks, including blocks with different parents.
  *
- * By default, selection start and end use the first and last valid input IDs.
- * If either ID is not in the selected client IDs, withOrderedBlockSelection uses the
- * first or last selected block in document order instead. Matching
- * selection start and end IDs do not imply that only one block is selected.
+ * The selection start and end both refer to the last selected block in the
+ * supplied list.
  *
- * @param clientIds                      Block client IDs to select.
- * @param initialPosition                Initial caret position, or null to retain focus outside the canvas.
- * @param options                        Optional selection start and end blocks.
- * @param options.selectionStartClientId Client ID of the block where the selection starts.
- * @param options.selectionEndClientId   Client ID of the block where the selection ends.
+ * @param clientIds       Block client IDs to select.
+ * @param initialPosition Initial caret position, or null to retain focus outside the canvas.
  */
 export const multiSelectClientIds =
-	(
-		clientIds: string[],
-		initialPosition: InitialPosition = 0,
-		{
-			selectionStartClientId,
-			selectionEndClientId,
-		}: {
-			selectionStartClientId?: string;
-			selectionEndClientId?: string;
-		} = {}
-	) =>
+	( clientIds: string[], initialPosition: InitialPosition = 0 ) =>
 	( { select, dispatch }: BlockEditorThunkArgs ) => {
 		const uniqueIds = [ ...new Set( clientIds ) ].filter(
 			( id ) =>
@@ -68,18 +66,7 @@ export const multiSelectClientIds =
 			uniqueIds,
 			select.getBlockParents
 		);
-		dispatch( {
-			type: 'MULTI_SELECT_CLIENT_IDS',
-			clientIds: selectedClientIds,
-			selectionStart: {
-				clientId: selectionStartClientId ?? uniqueIds[ 0 ],
-			},
-			selectionEnd: {
-				clientId:
-					selectionEndClientId ?? uniqueIds[ uniqueIds.length - 1 ],
-			},
-			initialPosition,
-		} );
+		dispatch.setPerBlockSelection( selectedClientIds, initialPosition );
 		const count = select.getSelectedBlockCount();
 		speak(
 			sprintf(
@@ -109,7 +96,9 @@ export const toggleBlockSelection =
 		) {
 			return;
 		}
-		const selected = select.getSelectedBlockClientIds();
+		const selected =
+			select.getPerBlockSelectionClientIds() ??
+			select.getSelectedBlockClientIds();
 		if (
 			select
 				.getBlockParents( clientId )
@@ -121,12 +110,7 @@ export const toggleBlockSelection =
 			selected.includes( clientId )
 				? selected.filter( ( id ) => id !== clientId )
 				: [ ...selected, clientId ],
-			initialPosition,
-			{
-				selectionStartClientId:
-					select.getBlockSelectionStart() ?? clientId,
-				selectionEndClientId: clientId,
-			}
+			initialPosition
 		);
 	};
 
