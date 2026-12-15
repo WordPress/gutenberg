@@ -77,19 +77,6 @@ function useAddSubmenuLink(
 		},
 		[ clientId ]
 	);
-	// With menu editing on, a link becomes a submenu from "Create submenu".
-	const isReplacedByCreateSubmenu = useSelect(
-		( select ) =>
-			isNavigationMenuEditingEnabled() &&
-			select( blockEditorStore ).getBlockName( clientId ) ===
-				'core/navigation-link',
-		[ clientId ]
-	);
-
-	if ( isReplacedByCreateSubmenu ) {
-		return null;
-	}
-
 	function addSubmenuLink() {
 		const updateSelectionOnInsert = false;
 		const newLink = createBlock(
@@ -165,6 +152,18 @@ export function AddSubmenuItem( {
 		updateExpansion,
 		setInsertedBlockClientId
 	);
+	// With menu editing on, a link becomes a submenu from "Create submenu".
+	const isReplacedByCreateSubmenu = useSelect(
+		( select ) =>
+			isNavigationMenuEditingEnabled() &&
+			select( blockEditorStore ).getBlockName( clientId ) ===
+				'core/navigation-link',
+		[ clientId ]
+	);
+
+	if ( isReplacedByCreateSubmenu ) {
+		return null;
+	}
 
 	return (
 		<MenuItem
