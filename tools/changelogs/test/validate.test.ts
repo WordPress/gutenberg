@@ -178,8 +178,6 @@ describe( 'shared fragment validation entry points', () => {
 						'components',
 						'-k',
 						'Bug Fixes',
-						'-m',
-						'PR=12345',
 						'-b',
 						body,
 						'--interactive=false',
@@ -208,7 +206,7 @@ describe( 'shared fragment validation entry points', () => {
 			}
 		}
 	);
-	it( 'preserves multiple fragments created for the same PR, package, and kind', () => {
+	it( 'preserves multiple fragments created for the same package and kind', () => {
 		const root = fs.mkdtempSync(
 			path.join( os.tmpdir(), 'fragment-random-suffix-' )
 		);
@@ -226,8 +224,6 @@ describe( 'shared fragment validation entry points', () => {
 						'ui',
 						'-k',
 						'Bug Fixes',
-						'-m',
-						'PR=85369',
 						'-b',
 						body,
 						'--interactive=false',
@@ -275,8 +271,6 @@ describe( 'shared fragment validation entry points', () => {
 						'Stable Release',
 						'-b',
 						'Mark package as stable.',
-						'-m',
-						'PR=85369',
 						'--interactive=false',
 					],
 					root
@@ -356,7 +350,7 @@ describe( 'shared fragment validation entry points', () => {
 		}
 	);
 
-	it( 'authors and previews a fragment without a PR number', () => {
+	it( 'authors a fragment without PR metadata and renders a link after attribution', () => {
 		const root = fs.mkdtempSync(
 			path.join( os.tmpdir(), 'fragment-authoring-' )
 		);
@@ -379,13 +373,20 @@ describe( 'shared fragment validation entry points', () => {
 				root
 			)
 		).toBe( 0 );
-		const files = fs.readdirSync(
-			path.join( root, '.changes', 'unreleased' )
-		);
+		const unreleased = path.join( root, '.changes', 'unreleased' );
+		const files = fs.readdirSync( unreleased );
 		expect( files ).toHaveLength( 1 );
+		const fragmentPath = path.join( unreleased, files[ 0 ] );
+		expect( fs.readFileSync( fragmentPath, 'utf8' ) ).not.toContain(
+			'custom:'
+		);
 		expect( validateAllFragments( {}, root ) ).toEqual( [] );
 		expect( previewUnreleasedFragments( 'components', root ) ).toContain(
 			'-   Fix alignment\n'
+		);
+		fs.appendFileSync( fragmentPath, 'custom:\n  PR: "12345"\n' );
+		expect( previewUnreleasedFragments( 'components', root ) ).toContain(
+			'-   Fix alignment ([#12345](https://github.com/WordPress/gutenberg/pull/12345)).'
 		);
 	} );
 } );

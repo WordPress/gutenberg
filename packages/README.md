@@ -289,7 +289,7 @@ Package maintainers who want to onboard another package to Changie can refer to 
 Packages configured in `.changie.yaml` use independent changelog fragment files rather than editing `CHANGELOG.md` directly. This avoids git merge conflicts during rebases.
 
 1.  `npm run changelog:add` - Run the interactive changelog tool to create a changelog entry.
-2.  Follow the prompts to select the package project and category (kind), then enter a consumer-facing summary. Leave the pull request number blank if you don't have one. This creates an independent YAML fragment under `.changes/unreleased/`. Release preparation adds the PR link when it can identify the merged PR.
+2.  Follow the prompts to select the package project and category (kind), then enter a consumer-facing summary. This creates an independent YAML fragment under `.changes/unreleased/`. Release preparation adds the PR link when it can identify the merged PR.
 3.  `npm run lint:changelogs` - Verify formatting with the project validator (optional).
 
 Fragment descriptions can contain multiline paragraphs and nested lists, but must not contain Markdown heading lines, including indented headings or headings inside code examples. Changelog sections are generated from the selected kind, and heading lines inside descriptions can interfere with release version calculation. The shared validator checks this rule during authoring and CI, including for manually written YAML fragments.
@@ -298,7 +298,7 @@ Fragment descriptions can contain multiline paragraphs and nested lists, but mus
 
 -   **Preview unreleased notes**: preview the compiled unreleased notes for a package: `npm run changelog:preview -- <package-name>`.
 -   **Write using your text editor**: use `-e` to write the description in your `$EDITOR`: `npm run changelog:add -- -e`.
--   **Direct non-interactive creation**: pass flags directly to skip interactive prompts: `npm run changelog:add -- -j <package-name> -k "<Kind>" -m "PR=<number>" -b "<Description>"`.
+-   **Direct non-interactive creation**: pass flags directly to skip interactive prompts: `npm run changelog:add -- -j <package-name> -k "<Kind>" -b "<Description>" --interactive=false`.
 
 ### Manual authoring
 
