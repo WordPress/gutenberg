@@ -25,9 +25,9 @@ export default {
 	argTypes: {
 		title: { control: 'text' },
 		gap: { control: { type: 'number', min: 0, max: 8 } },
-	},
-	parameters: {
-		controls: { include: [ 'title', 'gap' ] },
+		value: { control: false },
+		baseValue: { control: false },
+		onChange: { control: false },
 	},
 };
 
