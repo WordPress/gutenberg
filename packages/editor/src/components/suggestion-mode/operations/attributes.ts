@@ -401,16 +401,20 @@ export function proposalMatchesOperations(
 	);
 }
 
+/** A `<` that HTML can read as the start of a tag, comment or doctype. */
+const MAY_OPEN_A_TAG = /<[a-z!/?]/i;
+
 /**
  * A payload's operations with each proposed value as the block's marker
  * holds it, where the note stored the same value with its entities encoded.
  * The value the reviewer saw is then the one that is checked and applied:
  * `?a=1&b=2`, not the `?a=1&amp;b=2` the server kept.
  *
- * Only for a value with no `<` in it. The marker is content, which the
+ * Only for a value with no tag in it. The marker is content, which the
  * server filters on a save but a collaborator's sync does not: markup in it
  * may be markup the server took out of the note, or an entity in a link's
- * `href` that the note holds as text. Such a value lands as stored.
+ * `href` that the note holds as text. Such a value lands as stored. A `<`
+ * that cannot open a tag, as in `Width < height`, is text.
  *
  * @param proposal   The marker's proposed attributes, if any.
  * @param operations Operations from the payload.
@@ -436,7 +440,7 @@ export function operationsAsProposed(
 		if (
 			isAttributeEqual( stored, held ) ||
 			! isAttributeEqual( withEntitiesDecoded( stored ), held ) ||
-			( JSON.stringify( held ) ?? '' ).includes( '<' )
+			MAY_OPEN_A_TAG.test( JSON.stringify( held ) ?? '' )
 		) {
 			return op;
 		}

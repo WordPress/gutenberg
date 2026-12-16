@@ -562,15 +562,14 @@ describe( 'accepting an attribute suggestion', () => {
 			}
 		);
 
-		it( 'lands plain text with an angle bracket as the server stored it', async () => {
-			// The markup guard cannot tell a stray `<` from a tag, so the
-			// encoded value lands; it renders the same.
+		it( 'accepts plain text with an angle bracket, applied as it was typed', async () => {
+			// A `<` before a space opens no tag.
 			const { accept, attributes, errors } = setup( {
 				metadata: proposing( { alt: 'Width < height' } ),
 			} );
 			await accept( payloadOf( [ set( 'alt', 'Width &lt; height' ) ] ) );
 			expect( errors() ).toEqual( [] );
-			expect( attributes().alt ).toBe( 'Width &lt; height' );
+			expect( attributes().alt ).toBe( 'Width < height' );
 			expect( attributes().metadata.suggestion ).toBeUndefined();
 		} );
 
