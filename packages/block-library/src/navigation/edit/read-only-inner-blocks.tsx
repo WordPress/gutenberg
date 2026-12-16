@@ -11,8 +11,9 @@ import HtmlRenderer from '../../utils/html-renderer';
  * screen reader users can read the whole menu where it appears:
  *
  * - Links keep their `href`, so hovering one still shows where it goes, and
- *   that address is also their accessible description. They leave the tab
- *   order and are announced as unavailable.
+ *   that address is also their accessible description. They are announced as
+ *   unavailable with `aria-disabled`, but stay focusable, so keyboard users
+ *   can move to each item with the arrow keys and find out where it goes.
  * - Buttons and form fields, such as submenu toggles and the Search block, are
  *   disabled.
  * - Anything else that could be focused leaves the tab order.
@@ -20,17 +21,16 @@ import HtmlRenderer from '../../utils/html-renderer';
  * @param element The element that contains the menu items.
  */
 function makeReadOnly( element: Element ) {
+	element
+		.querySelectorAll( '[tabindex]:not(a[href])' )
+		.forEach( ( focusable ) => focusable.setAttribute( 'tabindex', '-1' ) );
 	element.querySelectorAll( 'a[href]' ).forEach( ( link ) => {
-		link.setAttribute( 'tabindex', '-1' );
 		link.setAttribute( 'aria-disabled', 'true' );
 		link.setAttribute( 'aria-description', link.getAttribute( 'href' )! );
 	} );
 	element
 		.querySelectorAll( 'button, input, select, textarea' )
 		.forEach( ( control ) => control.setAttribute( 'disabled', '' ) );
-	element
-		.querySelectorAll( '[tabindex]' )
-		.forEach( ( focusable ) => focusable.setAttribute( 'tabindex', '-1' ) );
 }
 
 /**

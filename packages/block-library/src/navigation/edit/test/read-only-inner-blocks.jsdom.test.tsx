@@ -100,7 +100,7 @@ describe( 'ReadOnlyNavigationInnerBlocks', () => {
 		expect( link ).toHaveAttribute( 'href', '/about' );
 		expect( link ).toHaveAccessibleDescription( '/about' );
 		expect( link ).toHaveAttribute( 'aria-disabled', 'true' );
-		expect( link ).toHaveAttribute( 'tabindex', '-1' );
+		expect( link ).not.toHaveAttribute( 'tabindex' );
 	} );
 
 	it( 'disables buttons and form fields', () => {
@@ -117,7 +117,7 @@ describe( 'ReadOnlyNavigationInnerBlocks', () => {
 		expect( screen.getByRole( 'searchbox' ) ).toBeDisabled();
 	} );
 
-	it( 'leaves the menu out of the tab order', async () => {
+	it( 'keeps the links in the tab order, but not the disabled controls', async () => {
 		const user = userEvent.setup();
 		mockUseServerSideRender.mockReturnValue( {
 			status: 'success',
@@ -134,7 +134,14 @@ describe( 'ReadOnlyNavigationInnerBlocks', () => {
 
 		await user.click( screen.getByRole( 'button', { name: 'Before' } ) );
 		await user.tab();
-
+		expect( screen.getByRole( 'link', { name: 'Home' } ) ).toHaveFocus();
+		await user.tab();
+		expect( screen.getByRole( 'link', { name: 'About' } ) ).toHaveFocus();
+		// The submenu toggle is disabled, so focus moves into the submenu.
+		await user.tab();
+		expect( screen.getByRole( 'link', { name: 'Team' } ) ).toHaveFocus();
+		// The search field is disabled too.
+		await user.tab();
 		expect( screen.getByRole( 'button', { name: 'After' } ) ).toHaveFocus();
 	} );
 

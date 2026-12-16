@@ -265,8 +265,44 @@ test.describe( 'Navigation block for a default Editor without Navigation Menu wr
 		await expect( submenuLink ).toHaveCount( 1 );
 		await expect( submenuLink ).toHaveAccessibleDescription( '#contact' );
 		await expect( submenuLink ).toHaveAttribute( 'aria-disabled', 'true' );
+		const submenu = navigationBlock.locator(
+			'.wp-block-navigation__submenu-container'
+		);
+		await expect( submenu ).toHaveCSS( 'opacity', '0' );
 
+		// Hovering the parent item opens the submenu while the block is
+		// selected.
 		await navigationBlock.click();
+		await navigationBlock.getByRole( 'link', { name: 'More' } ).hover();
+		await expect( submenu ).toHaveCSS( 'opacity', '1' );
+		await page.mouse.move( 0, 0 );
+		await expect( submenu ).toHaveCSS( 'opacity', '0' );
+
+		// Keyboard users can reach each item with the arrow keys, which move
+		// focus through the canvas. Focus opens the submenu, so sighted
+		// keyboard users can see the item that has focus.
+		await navigationBlock.focus();
+		await page.keyboard.press( 'ArrowRight' );
+		await expect(
+			navigationBlock.getByRole( 'link', { name: 'Home' } )
+		).toBeFocused();
+		await page.keyboard.press( 'ArrowRight' );
+		await expect(
+			navigationBlock.getByRole( 'link', { name: 'More' } )
+		).toBeFocused();
+		await page.keyboard.press( 'ArrowRight' );
+		await expect( submenuLink ).toBeFocused();
+		await expect( submenu ).toHaveCSS( 'opacity', '1' );
+
+		// The link can't be followed, and the menu can't be edited.
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.press( 'Backspace' );
+		await expect( submenuLink ).toBeFocused();
+		expect(
+			await page.evaluate( () =>
+				window.wp.data.select( 'core/editor' ).isEditedPostDirty()
+			)
+		).toBe( false );
 
 		await editor.openDocumentSettingsSidebar();
 		await page.getByRole( 'tab', { name: 'List View' } ).click();

@@ -99,13 +99,30 @@
 	}
 }
 
+// The preview's list has the `wp-block-navigation` class too, and it is never
+// selected, so the rule above that hides submenus while an unselected
+// Navigation block is hovered always matches it. The selectors below are
+// specific enough to outweigh that rule.
+
 // Closed submenus in the read-only preview are hidden visually, but not from
-// assistive technology, so screen reader users can read the whole menu. The
-// second selector outweighs the rule above that hides submenus while an
-// unselected Navigation block is hovered.
+// assistive technology, so screen reader users can read the whole menu.
 .wp-block-navigation .wp-block-navigation__read-only-items .has-child .wp-block-navigation__submenu-container,
-.wp-block-navigation:not(.is-selected):not(.has-child-selected) .wp-block-navigation__read-only-items .has-child:hover > .wp-block-navigation__submenu-container {
+.wp-block-navigation .wp-block-navigation__read-only-items .wp-block-navigation-item.has-child:hover > .wp-block-navigation__submenu-container {
 	visibility: visible;
+}
+
+// Open a submenu in the read-only preview while its parent item is hovered in
+// the selected block, or while one of its links has keyboard focus. This
+// happens whatever the menu's "Open on click" setting, because the buttons
+// that would open the submenu are disabled.
+.wp-block-navigation.is-selected .wp-block-navigation__read-only-items .wp-block-navigation-item.has-child:hover > .wp-block-navigation__submenu-container,
+.wp-block-navigation .wp-block-navigation__read-only-items .wp-block-navigation-item.has-child:focus-within > .wp-block-navigation__submenu-container {
+	visibility: visible;
+	overflow: visible;
+	opacity: 1;
+	width: auto;
+	height: auto;
+	min-width: 200px;
 }
 
 // IE fix for submenu visibility on parent focus.
