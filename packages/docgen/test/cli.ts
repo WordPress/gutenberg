@@ -35,13 +35,13 @@ describe( 'CLI', () => {
 		rmSync( project, { recursive: true, force: true } );
 	} );
 
-	const run = ( ...args ) =>
+	const run = ( ...args: string[] ) =>
 		spawnSync( process.execPath, [ CLI, ...args ], {
 			cwd: project,
 			encoding: 'utf8',
 		} );
 
-	const headings = ( file ) =>
+	const headings = ( file: string ) =>
 		readFileSync( join( project, file ), 'utf8' )
 			.split( '\n' )
 			.filter( ( line ) => line.startsWith( '## ' ) );
