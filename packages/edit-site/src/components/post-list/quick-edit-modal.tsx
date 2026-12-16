@@ -3,38 +3,26 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
 import type { Post } from '@wordpress/core-data';
 import { DataForm } from '@wordpress/dataviews';
-import type { DataFormControlProps, Form } from '@wordpress/dataviews';
+import type { Form } from '@wordpress/dataviews';
 import {
 	Button as WCButton,
 	Modal,
 	Popover as WCPopover,
 } from '@wordpress/components';
 import { createPortal, useEffect, useMemo, useState } from '@wordpress/element';
-import type { ComponentType } from '@wordpress/element';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { Stack } from '@wordpress/ui';
 import { unlock } from '../../lock-unlock';
 
 const { usePostFields, PostCardPanel } = unlock( editorPrivateApis );
 
-/*
- * The drawer is narrow, so it asks the status control for its compact
- * variant, a select, rather than the radio group the editor's sidebar shows.
- */
-function withCompactControl< Item >(
-	FieldEdit: ComponentType< DataFormControlProps< Item > >
-) {
-	return function CompactEdit( props: DataFormControlProps< Item > ) {
-		return (
-			<FieldEdit
-				{ ...props }
-				config={ { ...props.config, compact: true } }
-			/>
-		);
-	};
-}
-
-const fieldsWithBulkEditSupport = [ 'status', 'date', 'author', 'discussion' ];
+const fieldsWithBulkEditSupport = [
+	'status',
+	'status_compact',
+	'date',
+	'author',
+	'discussion',
+];
 
 /*
  * The fields with a regular layout render their controls inline, and the
@@ -111,16 +99,7 @@ export function QuickEditModal( {
 	const { editEntityRecord, saveEditedEntityRecord } =
 		useDispatch( coreDataStore );
 
-	const _fields = usePostFields( { postType } );
-	const fields = useMemo(
-		() =>
-			_fields?.map( ( field: any ) =>
-				field.id === 'status' && typeof field.Edit === 'function'
-					? { ...field, Edit: withCompactControl( field.Edit ) }
-					: field
-			),
-		[ _fields ]
-	);
+	const fields = usePostFields( { postType } );
 
 	const { inlineForm, panelForm } = useMemo( () => {
 		if ( ! quickEditForm ) {
