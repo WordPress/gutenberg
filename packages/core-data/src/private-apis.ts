@@ -23,6 +23,7 @@ import {
 	entityContainsSnapshot,
 	getEntitySnapshot,
 	retrySyncConnection,
+	isSyncEngineUnavailable,
 } from './sync';
 import {
 	SelectionType,
@@ -44,6 +45,7 @@ const lockedApis = {
 	entityContainsSnapshot,
 	getEntitySnapshot,
 	retrySyncConnection,
+	isSyncEngineUnavailable,
 	useActiveCollaborators,
 	useResolvedSelection,
 	useOnCollaboratorJoin,

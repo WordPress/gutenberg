@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Sync connection error modal: Ask for a refresh when the site's collaboration settings change during a session ([#88655](https://github.com/WordPress/gutenberg/pull/88655)).
+-   Post locked modal: Say that real-time collaboration is unavailable when its sync engine is, instead of blaming incompatible plugins ([#88655](https://github.com/WordPress/gutenberg/pull/88655)).
 
 ## 16.4.0 (2026-12-16)
 
