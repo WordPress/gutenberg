@@ -166,11 +166,20 @@ function Demo( {
 
 type StoryArgs = { title?: string; gap?: number };
 
+/**
+ * No `variations` prop, so the picker shows Default and the theme's color
+ * variations, as the Site Editor does. The site has no colors of its own.
+ */
 export const ThemeVariations = ( args: StoryArgs ) => (
 	<Demo { ...args } initialValue={ UNCUSTOMIZED } />
 );
 ThemeVariations.args = { title: 'Palette' };
 
+/**
+ * Passes four suggested palettes through `variations`. Only those show, with no
+ * Default and none of the theme's. The site has no colors of its own, and
+ * choosing a palette changes only its colors, so `blockGap` stays.
+ */
 export const GivenVariations = ( args: StoryArgs ) => (
 	<Demo
 		{ ...args }
