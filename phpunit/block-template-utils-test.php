@@ -141,4 +141,57 @@ class Gutenberg_Block_Template_Utils_Test extends WP_UnitTestCase {
 
 		$this->assertNotContains( 'page-home', $slugs, 'A template removed by `theme_templates` should not be offered by the templates endpoint.' );
 	}
+
+	/**
+	 * `WP_Theme::get_post_templates()` and `WP_Theme::get_page_templates()` both
+	 * query the block templates again, so a request with nothing hooked to the
+	 * filter should not reach them.
+	 */
+	public function test_does_not_query_the_templates_again_when_no_filter_is_registered() {
+		$this->switch_to_block_theme();
+
+		$calls = 0;
+
+		add_filter(
+			'get_block_templates',
+			static function ( $query_result ) use ( &$calls ) {
+				++$calls;
+
+				return $query_result;
+			},
+			1
+		);
+
+		get_block_templates( array( 'post_type' => 'page' ), 'wp_template' );
+
+		$this->assertSame( 1, $calls, 'The templates should be queried once when no filter is registered.' );
+	}
+
+	/**
+	 * A callback on the filter is free to query the templates of a post type
+	 * itself. That query must not run the filters again, which would not end.
+	 */
+	public function test_a_filter_that_queries_the_templates_does_not_run_again() {
+		$this->switch_to_block_theme();
+
+		$depth = 0;
+
+		add_filter(
+			'theme_templates',
+			static function ( $templates ) use ( &$depth ) {
+				++$depth;
+
+				// Bail out rather than recurse without end if the guard regresses.
+				if ( $depth < 5 ) {
+					get_block_templates( array( 'post_type' => 'page' ), 'wp_template' );
+				}
+
+				return $templates;
+			}
+		);
+
+		get_block_templates( array( 'post_type' => 'page' ), 'wp_template' );
+
+		$this->assertSame( 1, $depth, 'The filter should not run again for the query its own callback makes.' );
+	}
 }

@@ -41,25 +41,50 @@ function gutenberg_apply_theme_templates_filter_to_block_templates( $query_resul
 	}
 
 	$post_type = $query['post_type'];
-	$theme     = wp_get_theme();
 
 	/*
-	 * `get_post_templates()` is the same list without the filter applied, so
-	 * the difference between the two is what the filter removed.
-	 *
-	 * Neither call runs this filter again: `get_post_templates()` queries the
-	 * block templates without a `post_type`, which returns above.
+	 * Both lookups below query the block templates again, so a request with
+	 * nothing hooked to either filter returns before paying for them.
 	 */
-	$all_templates = $theme->get_post_templates();
-	$all_templates = isset( $all_templates[ $post_type ] ) ? $all_templates[ $post_type ] : array();
+	if ( ! has_filter( 'theme_templates' ) && ! has_filter( "theme_{$post_type}_templates" ) ) {
+		return $query_result;
+	}
 
 	/*
-	 * The post being edited is not part of the query, so these are the
-	 * templates the filter allows for the post type as a whole.
+	 * A callback on either filter is free to query the templates of a post type
+	 * itself, which would land back here and run the filters again without end.
+	 * The post types being filtered are remembered, so that a re-entrant call
+	 * returns the templates it was given.
 	 */
-	$allowed_templates = $theme->get_page_templates( null, $post_type );
+	/** @var array<string,true> $filtered_post_types */
+	static $filtered_post_types = array();
+
+	if ( isset( $filtered_post_types[ $post_type ] ) ) {
+		return $query_result;
+	}
+
+	$filtered_post_types[ $post_type ] = true;
+	$theme                             = wp_get_theme();
+
+	try {
+		/*
+		 * `get_post_templates()` is the same list without the filter applied, so
+		 * the difference between the two is what the filter removed.
+		 */
+		$all_templates = $theme->get_post_templates();
+		$all_templates = isset( $all_templates[ $post_type ] ) ? $all_templates[ $post_type ] : array();
+
+		/*
+		 * The post being edited is not part of the query, so these are the
+		 * templates the filter allows for the post type as a whole.
+		 */
+		$allowed_templates = $theme->get_page_templates( null, $post_type );
+	} finally {
+		unset( $filtered_post_types[ $post_type ] );
+	}
 
 	$removed_templates = array_diff_key( $all_templates, $allowed_templates );
+
 	if ( empty( $removed_templates ) ) {
 		return $query_result;
 	}
