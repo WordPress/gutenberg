@@ -1,22 +1,20 @@
 # @wordpress/changelog-tools
 
-Tools for managing package changelogs and fragments using [Changie](https://changie.dev).
+This private workspace runs [Changie](https://changie.dev) for Gutenberg contributors, CI and release tooling. Published packages have no dependency on it. For authoring instructions, see [Maintaining Changelogs](../../packages/README.md#maintaining-changelogs).
 
-## Architecture
+## How a release works
 
--   The root `.changie.yaml` defines repo-wide kinds, formatting templates, and opted-in projects.
--   `lib/config.ts`: loads configuration and detects whether a package is configured for Changie.
--   `lib/validate.ts`: validates fragments for authoring, preview, and CI. Every fragment requires a positive integer `custom.PR`; `--require-pr` additionally requires a matching fragment for the target package.
--   `lib/exec-changie.ts`: runs the bundled Changie binary. `npm run lint:changelogs` combines Gutenberg policy checks with native batch dry-run compilation for each selected fragment-managed package, catching incompatible timestamps, custom values, and templates without consuming fragments or writing release files. Changie can create a missing project directory during a dry-run.
--   `lib/migrate.ts`: bi-directional migration between traditional `CHANGELOG.md` files and Changie version/fragment files.
--   `lib/preview.ts`: preview unreleased notes across packages.
--   `lib/release.ts`: pending-note rendering and batch/merge operations used during automated package publishing. Version policy stays in the release workspace.
+1.  Contributors add YAML files in `.changes/unreleased/`. The `projects` list in `.changie.yaml` selects which packages use fragments. Other packages keep their manual changelogs.
+2.  The release tool and peer dependency check use fragment kinds to calculate the next version. During release preparation, Gutenberg passes that version to `changie batch` for each selected package. Changie writes one Markdown file for that release in `.changes/<package-name>/` and removes the fragments it used.
+3.  `changie merge` rebuilds each package's `CHANGELOG.md` from its published files. The release commit carries the new file, the generated changelog and the fragment deletions back to the target branches. Fragments added on trunk after the cut stay pending.
 
-The private workspace exports TypeScript source through its root entrypoint (configuration helpers) and the `/config`, `/exec-changie`, `/validate`, `/migrate`, `/preview`, and `/release` entrypoints. Consumers declare a workspace dependency and import these package-name entrypoints rather than using relative imports into another workspace. The release workspace uses `@wordpress/changelog-tools/config` and `@wordpress/changelog-tools/release`; project helpers live in `/config`, with no separate `/projects` entrypoint. Node runs these modules with type stripping, so changelog commands need no build step. The workspace uses the repository's Node TypeScript preset for type checking.
+The required `All` static check runs `npm run lint:changelogs -- --fragments-only`. It compiles pending fragments and compares the generated changelogs with a dry run of `changie merge`. Release preparation also checks the generated files. The separate check for a note citing the current PR stays optional. To fix a published note, edit its release file under `.changes/<package-name>/`, run `npm exec --workspace @wordpress/changelog-tools --no -- changie merge` and commit both files. Use `npm run changelog:preview -- <package-name>` to see pending notes.
+
+The release and validation workspaces import the private package's TypeScript modules by package name. Node runs them without a build step. The validation workflow installs only the dependencies needed to run changelog checks.
 
 ## Migrating a package to Changie
 
-When onboarding a package to use Changie changelog fragments, follow this process:
+Merge the migration after the current npm release and its backports finish, before the next plugin release branch is cut. Check [Migrating between package releases](../../docs/contributors/code/release/package-release-and-core-updates.md#migrating-between-package-releases) if an older branch needs to publish a fix during the transition.
 
 ### 1. Test migration with dry run
 
@@ -26,7 +24,7 @@ Run the migration script with `--dry-run` to inspect how many released versions 
 npm run changelog:migrate -- <package-name> --dry-run
 ```
 
-Ensure the count matches expectations and there are no parsing errors.
+Compare the counts with the manual changelog. Each pending bullet needs a supported category and a trailing Gutenberg PR link. Migration stops before writing if it cannot convert a note. For example, convert a prose-only `Stable Release` section into a bullet with the promotion PR link before retrying.
 
 ### 2. Execute migration
 
@@ -39,8 +37,8 @@ npm run changelog:migrate -- <package-name>
 This performs three operations:
 
 1.  Consolidates all published historical versions into a single baseline file under `.changes/<package-name>/<latest-version>.md`, following [Changie's backup migration guide](https://changie.dev/guide/backup/). Future releases generate their own individual version files alongside this baseline.
-2.  Converts any entries currently under `## Unreleased` into individual fragment files under `.changes/unreleased/<PR>__<package-name>__<kind>__<random>.yaml`. Both migration and `npm run changelog:add` use lowercase hyphenated kinds and a 12-character random hexadecimal suffix derived from a UUID. Updating a migration regenerates these suffixes.
-3.  Replaces `packages/<package-name>/CHANGELOG.md` with the standard Changie header and unreleased stub comment.
+2.  Converts any entries currently under `## Unreleased` into individual fragment files under `.changes/unreleased/<PR>__<package-name>__<kind>__<random>.yaml`. Both migration and `npm run changelog:add` use lowercase hyphenated kinds and a 12-character random hexadecimal suffix derived from a UUID. Migration preserves the order of bullets within each category. Updating a migration regenerates the suffixes.
+3.  Replaces `packages/<package-name>/CHANGELOG.md` with the standard header and the full published history.
 
 ### 3. Register the package in `.changie.yaml`
 
@@ -81,7 +79,7 @@ npm run lint:changelogs
 For packages published as `0.x.y` pre-releases, promote the package to stable `1.0.0` using:
 
 ```bash
-npm run changelog:add -- -j <package-name> -k "Stable Release" -m "PR=<PR#>" -b "Mark package as stable and production-ready."
+npm run changelog:add -- -j <package-name> -k "Stable Release" -m "PR=<PR#>" -b "Mark package as stable and production-ready"
 ```
 
 This creates a `Stable Release` fragment under `.changes/unreleased/`. During the next automated package release, the presence of the `Stable Release` fragment directs the release bumper to issue a major bump to `1.0.0`.
@@ -90,22 +88,17 @@ This creates a `Stable Release` fragment under `.changes/unreleased/`. During th
 
 Promotion takes precedence over other change kinds, including breaking changes. The generated changelog includes a note below the version heading and retains the `Stable Release` section as the last kind. The note also appears in unreleased previews and prerelease notes containing the promotion fragment.
 
-### Aborting a migration during development
+### Aborting a local migration
 
-If something went wrong during local testing or the migration PR is abandoned, discard your local working tree changes rather than using rollback:
-
-```bash
-git restore packages/<package-name>/CHANGELOG.md .changie.yaml
-git clean -fd .changes/
-```
+Review `git status --short` and undo only changes from the migration. Other packages and contributors can have pending files in the same directory.
 
 ## Updating a migration branch when falling behind trunk
 
 If a PR branch migrating a package falls behind `trunk`, new changes may have been merged into `packages/<package-name>/CHANGELOG.md` using the old changelog method.
 
-When rebasing on or merging `trunk`, Git will report a conflict on `packages/<package-name>/CHANGELOG.md`. To update:
+Use `--update` only during an initial migration. It replaces that package's baseline and pending fragments, including when a release on trunk has emptied the manual `Unreleased` section. The command requires the manual `## Unreleased` heading, even when it has no entries. It stops if you kept the generated file during conflict resolution. Save any fragment edits first. The update creates new filenames, so commits that edit the old files may need to be reapplied.
 
-1.  Keep trunk's version of the changelog:
+1.  Restore the manual changelog from the trunk revision you are merging or rebasing onto. For `origin/trunk`, run the following command.
 
     ```bash
     git checkout origin/trunk -- packages/<package-name>/CHANGELOG.md
@@ -117,12 +110,7 @@ When rebasing on or merging `trunk`, Git will report a conflict on `packages/<pa
     npm run changelog:migrate -- <package-name> --update
     ```
 
-3.  Stage the resolved changelog and newly updated fragments, then continue:
-
-    ```bash
-    git add packages/<package-name>/CHANGELOG.md .changes/
-    git rebase --continue # or git commit if merging
-    ```
+3.  Check the new baseline and preview the package's pending notes. Stage only the changes for this package, then continue the rebase or merge.
 
 ## Reverting a migrated package (Post-merge rollback)
 
@@ -136,7 +124,9 @@ Use the migration script's `--rollback` flag:
 npm run changelog:migrate -- <package-name> --rollback
 ```
 
-This reconstructs `packages/<package-name>/CHANGELOG.md` by combining the historical baseline version file, any subsequent version files, and pending unreleased fragments rendered through the same native compilation as `npm run changelog:preview`. Shared validation and compilation must succeed before the command writes the changelog and removes `.changes/<package-name>/` and the package's unreleased fragment files. Published history is preserved without re-rendering. The `Stable Release` subsection may appear last; ordinary subsections retain the configured order. Release version calculation recognizes either the promotion note or the `Stable Release` heading within `Unreleased`.
+The command checks that the generated changelogs match the release files. It compiles the package's pending fragments with the same command as `npm run changelog:preview`. If either check fails, the command leaves all files in place.
+
+On success, the command restores `## Unreleased` above the published history in `packages/<package-name>/CHANGELOG.md`. It removes the package's release files and pending fragments, leaving unrelated files alone. The release tool recognizes a `Stable Release` heading anywhere in `Unreleased`, including after breaking changes.
 
 ### 2. Remove package from `.changie.yaml`
 

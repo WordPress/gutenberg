@@ -12,8 +12,8 @@ Guidance and best practices for creating and maintaining package changelog entri
 - **Only when work is complete**: Do not generate changelog entries early in task exploration or while code is actively evolving. Wait until implementation is stabilized and ready for review or PR submission.
 - **Only when the PR number is known**: Every package changelog entry requires a numeric Gutenberg pull request link.
   - **Never invent, guess, or hallucinate a PR number** (e.g. do not use `#00000` or random digits).
-  - If the PR number is unknown (e.g. working on a local branch before opening a PR), **stop and ask the user** for the PR number, or ask if they prefer to create the changelog entry after the PR is opened.
-- **Consolidate entries**: Combine related changes into a single consumer-focused entry that describes the public impact, rather than creating an entry for each internal commit or touched component.
+  - Use the number of the open PR for this branch. If the PR is not open yet, wait to add the entry until the number is available.
+- Write one note for each distinct effect on consumers in each affected package. Omit incidental changes.
 - **Verify consumer impact**: Purely internal refactors, test additions, or documentation do not strictly require changelog entries unless requested or impactful to package consumers.
 
 ## Discovering the package format
@@ -42,6 +42,8 @@ Create a fragment using non-interactive flags:
 npm run changelog:add -- -j <package> -k "<Kind>" -m "PR=<PR>" -b "<Description>"
 ```
 
+Use `-j ui,components` when the kind and description apply to both packages. Use separate commands when they differ. For a PR that also affects manual packages, edit those packages' changelogs as described below.
+
 Or write a fragment file directly at `.changes/unreleased/<PR>__<package>__<kind>__<random>.yaml`, using a lowercase hyphenated kind and a fresh 12-character random hexadecimal suffix (`crypto.randomUUID().replaceAll( '-', '' ).slice( 0, 12 )` in Node.js):
 ```yaml
 project: <package>
@@ -69,8 +71,9 @@ When updating an entry based on review feedback, revisions, or implementation ch
 
 ### For Changie packages
 
-- **Do not add a duplicate fragment**: Do not run `npm run changelog:add` if an entry for this PR and package already exists.
-- **Locate the existing fragment**: Look in `.changes/unreleased/` for files matching `<PR>__<package>__*.yaml`.
+- Find the note in `.changes/unreleased/` by `project` and `custom.PR` or `custom.RelatedPRs`. Filenames can differ. Update the existing note during review.
+- Once a release branch includes the note, leave that fragment intact on trunk. Give later changes their own fragments. For a correction to the release, follow [Backporting package changelog entries](../../../docs/contributors/code/release/package-release-and-core-updates.md#backporting-package-changelog-entries).
+- To credit multiple PRs for one change, put earlier numbers in `custom.RelatedPRs` as a quoted string such as `'12345,12346'` and keep the last number in `custom.PR`. Omit the links from `body`.
 - **Edit the YAML file directly**:
   - Update `body` to refine or expand the description.
   - Update `kind` if reclassifying the change (must match an exact `label` from `.changie.yaml`).
