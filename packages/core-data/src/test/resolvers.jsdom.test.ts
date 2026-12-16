@@ -411,6 +411,65 @@ describe( 'getEntityRecord', () => {
 		);
 	} );
 
+	it( 'restores post locking when a provider that would sync reports its engine unavailable', async () => {
+		const POST_RECORD = { id: 1, title: 'Test Post' };
+		const POST_RESPONSE = {
+			json: () => Promise.resolve( POST_RECORD ),
+		};
+		const ENTITIES_WITH_SYNC = [
+			{
+				name: 'post',
+				kind: 'postType',
+				baseURL: '/wp/v2/posts',
+				baseURLParams: { context: 'edit' },
+				syncConfig: {},
+			},
+		];
+
+		vi.mocked( getEntitySyncManager ).mockImplementation( () =>
+			asSyncManager( {
+				...syncManager,
+				shouldSync: vi.fn( () => false ),
+			} )
+		);
+		vi.mocked( isSyncEngineUnavailable ).mockReturnValue( true );
+		window.__experimentalEnableRealTimeCollaboration = true;
+		dispatch.setCollaborationSupported = vi.fn();
+		const createNotice = vi.fn();
+		const registryWithNotices = {
+			batch: ( callback: () => void ) => callback(),
+			dispatch: vi.fn( () => ( { createNotice } ) ),
+		};
+
+		apiFetchMock.mockImplementation( () => POST_RESPONSE );
+
+		await getEntityRecord(
+			'postType',
+			'post',
+			1
+		)(
+			thunkArgs( {
+				dispatch,
+				registry: registryWithNotices,
+				resolveSelect: {
+					getEntityConfig: mockEntityConfig( ENTITIES_WITH_SYNC ),
+					getEditedEntityRecord: vi.fn(),
+				},
+			} )
+		);
+
+		expect( dispatch.setCollaborationSupported ).toHaveBeenCalledWith(
+			false
+		);
+		expect( createNotice ).toHaveBeenCalledWith(
+			'warning',
+			expect.stringContaining( 'Real-time collaboration is unavailable' ),
+			expect.objectContaining( {
+				id: 'core-data-sync-engine-unavailable',
+			} )
+		);
+	} );
+
 	it( 'leaves the collaboration flag alone when sync is off for the record', async () => {
 		const POST_RECORD = { id: 1, title: 'Test Post' };
 		const POST_RESPONSE = {

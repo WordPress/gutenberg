@@ -174,15 +174,17 @@ export const getEntityRecord =
 					? undefined
 					: getEntitySyncManager();
 
+			// A registered provider whose sync engine is unavailable leaves
+			// the post lock in effect.
+			const isEngineUnavailable = isSyncEngineUnavailable();
 			const shouldLoadSync =
 				syncManager &&
+				! isEngineUnavailable &&
 				isNumericID( key ) &&
 				! query &&
 				false !== syncManager.shouldSync?.( kind, name, key );
 
-			// A registered provider whose sync engine is unavailable leaves
-			// the post lock in effect.
-			if ( ! shouldLoadSync && isSyncEngineUnavailable() ) {
+			if ( isEngineUnavailable ) {
 				if ( select?.isCollaborationSupported?.() !== false ) {
 					dispatch.setCollaborationSupported( false );
 					registry
