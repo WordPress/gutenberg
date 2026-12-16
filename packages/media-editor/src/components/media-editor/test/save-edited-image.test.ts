@@ -1,26 +1,33 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import apiFetch from '@wordpress/api-fetch';
 import { getMetadataEdits, saveEditedImage } from '../save-edited-image';
 
 const {
-	mockApiFetch,
 	mockEditImageClientSide,
 	mockGetEdits,
 	mockGetEntityRecord,
 	mockReceiveEntityRecords,
 } = vi.hoisted( () => ( {
-	mockApiFetch: vi.fn(),
 	mockEditImageClientSide: vi.fn(),
 	mockGetEdits: vi.fn(),
 	mockGetEntityRecord: vi.fn(),
 	mockReceiveEntityRecords: vi.fn(),
 } ) );
 
-vi.mock( '@wordpress/api-fetch', () => ( { default: mockApiFetch } ) );
-vi.mock( '@wordpress/core-data', () => ( { store: 'core' } ) );
+vi.mock( import( '@wordpress/api-fetch' ) );
+vi.mock(
+	import( '@wordpress/core-data' ),
+	() =>
+		( {
+			store: 'core',
+		} ) as unknown as typeof import( '@wordpress/core-data' )
+);
 vi.mock( import( '../edit-image-client-side' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
 	editImageClientSide: mockEditImageClientSide,
 } ) );
+
+const mockApiFetch = vi.mocked( apiFetch );
 
 const registry = {
 	select: () => ( { getEntityRecordNonTransientEdits: mockGetEdits } ),
