@@ -49,10 +49,10 @@ function block_core_navigation_get_submenu_visibility( $attributes ) {
  * @return array<string, string> Navigation layout custom property declarations.
  *
  * @phpstan-return array{
- *     '--navigation-layout-justification-setting': 'flex-start'|'center'|'flex-end'|'space-between',
+ *     '--navigation-layout-justification-setting': 'flex-start'|'center'|'flex-end'|'space-between'|'space-around'|'space-evenly',
  *     '--navigation-layout-direction': 'column'|'row',
  *     '--navigation-layout-wrap': 'nowrap'|'wrap',
- *     '--navigation-layout-justify': 'initial'|'flex-start'|'center'|'flex-end'|'space-between',
+ *     '--navigation-layout-justify': 'initial'|'flex-start'|'center'|'flex-end'|'space-between'|'space-around'|'space-evenly',
  *     '--navigation-layout-align': 'flex-start'|'center'|'flex-end',
  * }
  */
@@ -62,6 +62,8 @@ function block_core_navigation_get_layout_custom_property_declarations( $layout 
 		'center'        => 'center',
 		'right'         => 'flex-end',
 		'space-between' => 'space-between',
+		'space-around'  => 'space-around',
+		'space-evenly'  => 'space-evenly',
 	);
 	$justify_content      = $layout['justifyContent'] ?? 'left';
 	if ( ! is_string( $justify_content ) || ! isset( $justification_values[ $justify_content ] ) ) {
@@ -587,6 +589,11 @@ class WP_Navigation_Block_Renderer {
 			_prime_post_caches( $post_ids, false, false );
 		}
 
+		$term_ids = block_core_navigation_get_term_ids( $inner_blocks );
+		if ( $term_ids ) {
+			_prime_term_caches( $term_ids, false );
+		}
+
 		return $inner_blocks;
 	}
 
@@ -637,6 +644,8 @@ class WP_Navigation_Block_Renderer {
 			'right'         => 'items-justified-right',
 			'center'        => 'items-justified-center',
 			'space-between' => 'items-justified-space-between',
+			'space-around'  => 'items-justified-space-around',
+			'space-evenly'  => 'items-justified-space-evenly',
 		);
 
 		$layout_class        = '';
@@ -1651,6 +1660,49 @@ function block_core_navigation_from_block_get_post_ids( $block ) {
 	}
 
 	return $post_ids;
+}
+
+/**
+ * Gets the IDs of the terms that the navigation links in a block list point to.
+ *
+ * @since 7.3.0
+ *
+ * @param WP_Block_List $inner_blocks Block list class instance.
+ *
+ * @return array Array of unique term IDs.
+ */
+function block_core_navigation_get_term_ids( $inner_blocks ) {
+	$term_ids = array_map( 'block_core_navigation_from_block_get_term_ids', iterator_to_array( $inner_blocks ) );
+	return array_unique( array_merge( ...$term_ids ) );
+}
+
+/**
+ * Gets the IDs of the terms that a navigation link block and its inner
+ * blocks point to.
+ *
+ * @since 7.3.0
+ *
+ * @param WP_Block $block Instance of a block.
+ *
+ * @return array Array of term IDs.
+ */
+function block_core_navigation_from_block_get_term_ids( $block ) {
+	$term_ids = array();
+
+	if ( $block->inner_blocks ) {
+		$term_ids = block_core_navigation_get_term_ids( $block->inner_blocks );
+	}
+
+	if ( 'core/navigation-link' === $block->name || 'core/navigation-submenu' === $block->name ) {
+		$kind = $block->attributes['kind'] ?? null;
+		$type = $block->attributes['type'] ?? null;
+		$id   = $block->attributes['id'] ?? null;
+		if ( is_numeric( $id ) && ( 'taxonomy' === $kind || ( empty( $kind ) && in_array( $type, array( 'category', 'tag' ), true ) ) ) ) {
+			$term_ids[] = (int) $id;
+		}
+	}
+
+	return $term_ids;
 }
 
 /**

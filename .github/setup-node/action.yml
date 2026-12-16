@@ -66,12 +66,8 @@ runs:
               name: npm-logs
               path: C:\npm\cache\_logs
 
-        # On cache hit, we run the post-install script to match the native `npm ci` behavior.
+        # On cache hit, run the root post-install script that `npm ci` would have run.
         - name: Post-install
           if: ${{ inputs.cache == 'true' && steps.cache-node_modules.outputs.cache-hit == 'true' }}
-          run: |
-              # Run the post-install script for the root project.
-              npm run postinstall
-              # Run the post-install scripts for workspaces.
-              npm exec --no -- lerna run postinstall
+          run: npm run postinstall
           shell: bash

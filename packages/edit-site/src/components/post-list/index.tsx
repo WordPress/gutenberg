@@ -1,5 +1,5 @@
 import { Page } from '@wordpress/admin-ui';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import {
 	store as coreStore,
 	privateApis as coreDataPrivateApis,
@@ -317,14 +317,14 @@ export default function PostList( { postType }: { postType: string } ) {
 				<>
 					{ labels?.add_new_item && canCreateRecord && (
 						<>
-							<Button
+							<WCButton
 								variant="primary"
 								onClick={ openModal }
 								size="compact"
 								__next40pxDefaultSize
 							>
 								{ labels.add_new_item }
-							</Button>
+							</WCButton>
 							{ showAddPostModal && (
 								<AddNewPostModal
 									postType={ postType }
