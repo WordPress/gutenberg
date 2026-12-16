@@ -17,24 +17,52 @@ function fail( message ) {
 	process.exit( 1 );
 }
 
-// parseArgs only takes `--flag` and `--no-flag` for booleans. Earlier
-// versions also accepted `--flag=true` and `--flag=false`.
+// Before parseArgs, restore what earlier versions accepted and it does not:
+// `--flag=true`, `--no-flag=false` and friends on booleans, and a value that
+// starts with "-" but is not an option, such as `--ignore '-|^speak$'`.
+const looksLikeOption = /^(?:--?[a-zA-Z]|--$|-\d+(?:\.\d+)?$)/;
+const argv = process.argv.slice( 2 );
 const args = [];
-for ( const [ index, arg ] of process.argv.slice( 2 ).entries() ) {
+for ( let index = 0; index < argv.length; index++ ) {
+	const arg = argv[ index ];
 	if ( arg === '--' ) {
-		args.push( ...process.argv.slice( 2 + index ) );
+		args.push( ...argv.slice( index ) );
 		break;
 	}
-	const match = /^--([a-z-]+)=(.*)$/s.exec( arg );
-	if ( ! match || options[ match[ 1 ] ]?.type !== 'boolean' ) {
+	const [ , negated, name, value ] =
+		/^--(no-)?([a-z-]+)(?:=(.*))?$/s.exec( arg ) ?? [];
+	const option = options[ name ];
+	if ( ! option ) {
 		args.push( arg );
 		continue;
 	}
-	const [ , name, value ] = match;
-	if ( value !== 'true' && value !== 'false' ) {
+	if ( option.type === 'string' ) {
+		const next = argv[ index + 1 ];
+		if (
+			value === undefined &&
+			next?.startsWith( '-' ) &&
+			! looksLikeOption.test( next )
+		) {
+			args.push( `${ arg }=${ next }` );
+			index++;
+		} else {
+			args.push( arg );
+		}
+		continue;
+	}
+	if ( value === undefined ) {
+		args.push( arg );
+		continue;
+	}
+	const enabled = value.trim();
+	if ( enabled !== 'true' && enabled !== 'false' ) {
 		fail( `The --${ name } option accepts true or false.` );
 	}
-	args.push( value === 'true' ? `--${ name }` : `--no-${ name }` );
+	args.push(
+		( enabled === 'true' ) !== Boolean( negated )
+			? `--${ name }`
+			: `--no-${ name }`
+	);
 }
 
 let parsed;
