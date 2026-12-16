@@ -20,6 +20,7 @@ export function useFocusHandler( clientId: string ) {
 		isBlockMultiSelected,
 		isAncestorMultiSelected,
 		isMultiSelecting,
+		getSettings,
 	} = useSelect( blockEditorStore );
 	const { selectBlock, selectionChange } = useDispatch( blockEditorStore );
 
@@ -34,6 +35,12 @@ export function useFocusHandler( clientId: string ) {
 			 * @param event Focus event.
 			 */
 			function onFocus( event: FocusEvent ) {
+				// A preview only shows the content: nothing in it is
+				// selected, whatever takes focus.
+				if ( getSettings().isPreviewMode ) {
+					return;
+				}
+
 				// Focus events target elements.
 				const target = event.target as HTMLElement;
 

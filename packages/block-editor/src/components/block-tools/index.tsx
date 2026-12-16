@@ -48,6 +48,7 @@ function selector( select: SelectFunction ) {
 		isTyping: isTyping(),
 		isZoomOutMode: isZoomOut(),
 		isDragging: isDragging(),
+		isPreviewMode: !! getSettings().isPreviewMode,
 		viewportModalClientIds: getViewportModalClientIds(),
 		blockVisibilitySetting:
 			select( blockEditorStore ).getSettings().__experimentalFeatures
@@ -75,6 +76,7 @@ export default function BlockTools( {
 		isTyping,
 		isZoomOutMode,
 		isDragging,
+		isPreviewMode,
 		viewportModalClientIds,
 		blockVisibilitySetting,
 	} = useSelect( selector, [] );
@@ -117,7 +119,9 @@ export default function BlockTools( {
 	} = unlock( useDispatch( blockEditorStore ) );
 
 	function onKeyDown( event: KeyboardEvent< HTMLDivElement > ) {
-		if ( event.defaultPrevented ) {
+		// The shortcuts act on the selected blocks, and a preview isn't
+		// edited.
+		if ( event.defaultPrevented || isPreviewMode ) {
 			return;
 		}
 

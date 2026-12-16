@@ -29,9 +29,13 @@ export function useShowBlockTools() {
 			hasSelectedBlock &&
 			isUnmodifiedDefaultBlock( block, 'content' ) &&
 			getBlockMode( clientId ) !== 'html';
+		// A preview only shows the content, even where a block was left
+		// selected before it became one.
+		const isPreviewMode = !! getSettings().isPreviewMode;
 		const _showEmptyBlockSideInserter =
-			clientId && ! isTyping() && isEmptyDefaultBlock;
+			! isPreviewMode && clientId && ! isTyping() && isEmptyDefaultBlock;
 		const _showBlockToolbarPopover =
+			! isPreviewMode &&
 			! isBlockInterfaceHidden() &&
 			! getSettings().hasFixedToolbar &&
 			! _showEmptyBlockSideInserter &&
