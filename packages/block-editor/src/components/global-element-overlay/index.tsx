@@ -14,8 +14,8 @@ interface GlobalElementOverlayProps {
 }
 
 /**
- * Whether focus has nowhere to be: on the page's body, or on something that is
- * on its way out of it, like the bar that closed the element.
+ * Whether focus has nowhere to be: on the page's body, or still on the
+ * document bar's Back, which closed the element and is on its way out.
  *
  * @param element Any element in the canvas.
  * @return Whether moving focus here would take it from nothing.
@@ -37,7 +37,7 @@ function isFocusLost( element: HTMLElement ) {
 		return ! inner || inner === element.ownerDocument.body;
 	}
 
-	return !! active.closest( '.editor-section-isolation-bar' );
+	return !! active.closest( '.editor-document-bar__back' );
 }
 
 /**
@@ -49,10 +49,10 @@ function isFocusLost( element: HTMLElement ) {
  * blocks, says the opposite. This says, before anything is clicked, that this
  * part of the page is different, and opens it from one place.
  *
- * Focus stays with the journey. Pressing the button takes focus to Done, in
- * the bar above the element once it opens, and Done brings it back here. The
- * button stays rendered, though hidden, until Done has taken focus, so there
- * is no moment where focus has nowhere to be.
+ * Focus stays with the journey. Pressing the button takes focus to Back, in
+ * the document bar, and Back brings it back here. The button stays rendered,
+ * though hidden, until Back has taken focus, so there is no moment where focus
+ * has nowhere to be.
  *
  * @param props          Component props.
  * @param props.clientId The global element's block.
@@ -83,7 +83,7 @@ export default function GlobalElementOverlay( {
 				isJourneySubject: isSubject,
 				isIdle: phase === 'idle',
 				// Kept rendered while the element sets off, so the button
-				// still holds focus until Done is there to take it.
+				// still holds focus until Back is there to take it.
 				isReceding: isSubject && phase === 'recede',
 			};
 		},
@@ -95,8 +95,8 @@ export default function GlobalElementOverlay( {
 	const buttonRef = useRef< HTMLButtonElement >( null );
 
 	/*
-	 * Coming home: this element was the one edited, and the bar that closed it
-	 * has gone, taking focus with it. Focus comes back to the button that led
+	 * Coming home: this element was the one edited, and the Back that closed
+	 * it has gone, taking focus with it. Focus comes back to the button that led
 	 * in, which is where the user left from.
 	 */
 	const wasSubjectRef = useRef( false );

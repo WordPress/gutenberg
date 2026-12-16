@@ -22,6 +22,7 @@ export function useShowBlockTools() {
 			isSyncedBlock,
 			canMoveBlock,
 			canRemoveBlock,
+			getIsolatedSection,
 		} = unlock( select( blockEditorStore ) );
 
 		const clientId =
@@ -50,9 +51,18 @@ export function useShowBlockTools() {
 			isSyncedBlock( clientId ) &&
 			! canMoveBlock( clientId ) &&
 			! canRemoveBlock( clientId );
+		/*
+		 * Once open, the element is the space being edited rather than a
+		 * block in it, as when it is opened in its own editor: its own
+		 * toolbar would offer options, such as alignment, that don't say
+		 * whether they change the element, the template or the page.
+		 */
+		const isOpenGlobalElement =
+			hasSelectedBlock && getIsolatedSection() === clientId;
 		const _showBlockToolbarPopover =
 			! isBlockInterfaceHidden() &&
 			! isGlobalElementAtRest &&
+			! isOpenGlobalElement &&
 			! getSettings().hasFixedToolbar &&
 			! _showEmptyBlockSideInserter &&
 			hasSelectedBlock &&

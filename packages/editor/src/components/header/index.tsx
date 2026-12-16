@@ -132,8 +132,8 @@ function Header( {
 					{ /*
 					 * Saving, viewing, previewing and zooming out act on the
 					 * page as a whole, so they fade out while a global element
-					 * is edited in place, leaving Done, above the element, as
-					 * the one thing to press. Changes made there are saved
+					 * is edited in place, leaving Back, in the document bar,
+					 * as the one way out. Changes made there are saved
 					 * with the page's, once back on the page. The controls
 					 * stay mounted and keep their space, so nothing else in
 					 * the header moves.

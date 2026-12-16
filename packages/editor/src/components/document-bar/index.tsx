@@ -149,14 +149,35 @@ export default function DocumentBar( props: {
 		[ 'wp_template_part', 'wp_block' ].includes( postType ?? '' );
 
 	/*
-	 * A global element navigated to from the document that shows it offers
-	 * the way back to that document, as a plain Back rather than a trail that
-	 * would suggest a hierarchy. One edited in place doesn't: Done, in the bar
-	 * above it, is its one way out.
+	 * Back, as a plain Back rather than a trail that would suggest a
+	 * hierarchy, is the one way out of an element edited in place, and of
+	 * one navigated to from the document that shows it.
 	 */
 	const hasBackButton =
-		! isEditingGlobalInPlace &&
-		( !! unlockedPatternInfo || !! onNavigateToPreviousEntityRecord );
+		!! unlockedPatternInfo || !! onNavigateToPreviousEntityRecord;
+
+	/*
+	 * A global element is opened from the button laid over it in the canvas.
+	 * Focus moves from that button to Back, so it is never left with nowhere
+	 * to be, and Back takes it back to the button. Focus somewhere else, such
+	 * as the sidebar, stays where it is.
+	 */
+	const backRef = useRef< HTMLButtonElement >( null );
+	useEffect( () => {
+		const back = backRef.current;
+		if ( ! isEditingGlobalInPlace || ! back ) {
+			return;
+		}
+		const active = back.ownerDocument.activeElement;
+		if (
+			! active ||
+			active === back.ownerDocument.body ||
+			active.tagName === 'IFRAME' ||
+			!! active.closest( '.editor-visual-editor' )
+		) {
+			back.focus();
+		}
+	}, [ isEditingGlobalInPlace ] );
 
 	const title =
 		unlockedPatternInfo?.patternTitle ||
@@ -238,6 +259,7 @@ export default function DocumentBar( props: {
 					transition={ transition }
 				>
 					<WCButton
+						ref={ backRef }
 						className="editor-document-bar__back"
 						icon={ isRTL() ? chevronRight : chevronLeft }
 						// Names where it leads, which the visible label leaves

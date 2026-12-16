@@ -62,17 +62,11 @@
 	}
 
 	/*
-	 * Once the page has withdrawn, the clearance opens: room above the canvas
-	 * for the bar that names the element, and as much below it, so the
-	 * element still sits in the middle. On the way back it closes over the
-	 * time the element takes to travel home. Both only while isolating, so
-	 * other padding changes, such as a device preview, keep the usual pace.
+	 * Once the page has withdrawn, the canvas is framed around the element,
+	 * and on the way back the frame closes over the time the element takes to
+	 * travel home. Only while isolating, so other padding changes, such as a
+	 * device preview, keep the usual pace.
 	 */
-	&.is-isolating-section {
-		padding-top: $grid-unit-80;
-		padding-bottom: $grid-unit-80;
-	}
-
 	&.is-isolating-section,
 	&.is-leaving-isolation {
 		@media (prefers-reduced-motion: no-preference) {

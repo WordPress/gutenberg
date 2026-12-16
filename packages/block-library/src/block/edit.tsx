@@ -430,7 +430,7 @@ function ReusableBlockEdit( {
 				<>
 					{ /*
 					 * Where the pattern is edited in place, the button over
-					 * it is the one way in and Done, in the bar above it, the
+					 * it is the one way in and Back, in the document bar, the
 					 * one way out. The inspector's and the toolbar's buttons,
 					 * which open it in an editor of its own, are left for
 					 * where it can't be.
