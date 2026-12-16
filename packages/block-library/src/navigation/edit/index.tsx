@@ -49,6 +49,7 @@ import ResponsiveWrapper from './responsive-wrapper';
 import NavigationInnerBlocks from './inner-blocks';
 import ReadOnlyNavigationInnerBlocks from './read-only-inner-blocks';
 import NavigationMenuNameControl from './navigation-menu-name-control';
+import NavigationMenuDetailsControl from './navigation-menu-details-control';
 import getPermissionNotice from './get-permission-notice';
 import UnsavedInnerBlocks from './unsaved-inner-blocks';
 import NavigationMenuDeleteControl from './navigation-menu-delete-control';
@@ -1230,9 +1231,14 @@ function Navigation( {
 						) }
 					{ blockEditingMode === 'default' && isEntityAvailable && (
 						<InspectorControls group="advanced">
-							{ canUserUpdateNavigationMenu && (
-								<NavigationMenuNameControl />
-							) }
+							{ canUserUpdateNavigationMenu &&
+								( isSlugReferenceEnabled() ? (
+									<NavigationMenuDetailsControl
+										navigationMenus={ navigationMenus }
+									/>
+								) : (
+									<NavigationMenuNameControl />
+								) ) }
 							{ canUserDeleteNavigationMenu && (
 								<NavigationMenuDeleteControl
 									onDelete={ () => {
