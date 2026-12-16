@@ -6,11 +6,12 @@ Tools for managing package changelogs and fragments using [Changie](https://chan
 
 -   The root `.changie.yaml` defines repo-wide kinds, formatting templates, and opted-in projects.
 -   `lib/config.ts`: loads configuration and detects whether a package is configured for Changie.
--   `lib/validate.ts`: validates fragments for authoring, preview, and CI. Every fragment requires a positive integer `custom.PR`; `--require-pr` additionally requires a matching fragment for the target package.
+-   `lib/validate.ts`: validates fragments for authoring, preview, and CI. `custom.PR` is optional; when supplied it must be a positive integer. PR CI uses `--changed-since` to check for a valid added or edited fragment for each target package.
 -   `lib/exec-changie.ts`: runs the bundled Changie binary. `npm run lint:changelogs` combines Gutenberg policy checks with native batch dry-run compilation for each selected fragment-managed package, catching incompatible timestamps, custom values, and templates without consuming fragments or writing release files. Changie can create a missing project directory during a dry-run.
 -   `lib/migrate.ts`: bi-directional migration between traditional `CHANGELOG.md` files and Changie version/fragment files.
 -   `lib/preview.ts`: preview unreleased notes across packages.
 -   `lib/release.ts`: pending-note rendering and batch/merge operations used during automated package publishing. Version policy stays in the release workspace.
+-   `lib/pr-attribution.ts`: fills missing PR numbers from the release source branch's Git history before batching. If the introducing commit has no unambiguous merged PR, it checks the exact fragment path in `trunk`'s history, including paths that have since been deleted. If neither lookup resolves a PR, release preparation warns and renders the entry without a link. Run `gh auth login` before preparing releases locally if attribution needs a GitHub lookup.
 
 The private workspace exports TypeScript source through its root entrypoint (configuration helpers) and the `/config`, `/exec-changie`, `/validate`, `/migrate`, `/preview`, and `/release` entrypoints. Consumers declare a workspace dependency and import these package-name entrypoints rather than using relative imports into another workspace. The release workspace uses `@wordpress/changelog-tools/config` and `@wordpress/changelog-tools/release`; project helpers live in `/config`, with no separate `/projects` entrypoint. Node runs these modules with type stripping, so changelog commands need no build step. The workspace uses the repository's Node TypeScript preset for type checking.
 
@@ -39,7 +40,7 @@ npm run changelog:migrate -- <package-name>
 This performs three operations:
 
 1.  Consolidates all published historical versions into a single baseline file under `.changes/<package-name>/<latest-version>.md`, following [Changie's backup migration guide](https://changie.dev/guide/backup/). Future releases generate their own individual version files alongside this baseline.
-2.  Converts any entries currently under `## Unreleased` into individual fragment files under `.changes/unreleased/<PR>__<package-name>__<kind>__<random>.yaml`. Both migration and `npm run changelog:add` use lowercase hyphenated kinds and a 12-character random hexadecimal suffix derived from a UUID. Updating a migration regenerates these suffixes.
+2.  Converts any entries currently under `## Unreleased` into individual fragment files under `.changes/unreleased/<package-name>__<kind>__<random>.yaml`. Both migration and `npm run changelog:add` use lowercase hyphenated kinds and a 12-character random hexadecimal suffix derived from a UUID. Updating a migration regenerates these suffixes.
 3.  Replaces `packages/<package-name>/CHANGELOG.md` with the standard Changie header and unreleased stub comment.
 
 ### 3. Register the package in `.changie.yaml`
@@ -81,7 +82,7 @@ npm run lint:changelogs
 For packages published as `0.x.y` pre-releases, promote the package to stable `1.0.0` using:
 
 ```bash
-npm run changelog:add -- -j <package-name> -k "Stable Release" -m "PR=<PR#>" -b "Mark package as stable and production-ready."
+npm run changelog:add -- -j <package-name> -k "Stable Release" -b "Mark package as stable and production-ready." --interactive=false
 ```
 
 This creates a `Stable Release` fragment under `.changes/unreleased/`. During the next automated package release, the presence of the `Stable Release` fragment directs the release bumper to issue a major bump to `1.0.0`.

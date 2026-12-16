@@ -289,7 +289,7 @@ Package maintainers who want to onboard another package to Changie can refer to 
 Packages configured in `.changie.yaml` use independent changelog fragment files rather than editing `CHANGELOG.md` directly. This avoids git merge conflicts during rebases.
 
 1.  `npm run changelog:add` - Run the interactive changelog tool to create a changelog entry.
-2.  Follow the interactive prompts to select the package project, category (kind), your pull request number, and a consumer-facing summary. This creates an independent YAML fragment file under `.changes/unreleased/`.
+2.  Follow the prompts to select the package project and category (kind), then enter a consumer-facing summary. Leave the pull request number blank if you don't have one. This creates an independent YAML fragment under `.changes/unreleased/`. Release preparation adds the PR link when it can identify the merged PR.
 3.  `npm run lint:changelogs` - Verify formatting with the project validator (optional).
 
 Fragment descriptions can contain multiline paragraphs and nested lists, but must not contain Markdown heading lines, including indented headings or headings inside code examples. Changelog sections are generated from the selected kind, and heading lines inside descriptions can interfere with release version calculation. The shared validator checks this rule during authoring and CI, including for manually written YAML fragments.
@@ -328,7 +328,7 @@ The automated package publishing workflow will at most bump the minor version of
 
 A `0.x` package is promoted to `1.0.0` by adding a **Stable Release** entry:
 
--   **For packages using changelog fragments (via Changie)**: run `npm run changelog:add -- -j <package-name> -k "Stable Release" -m "PR=<PR#>" -b "Mark package as stable and production-ready."` (or select `Stable Release` in the interactive `npm run changelog:add` prompt). This creates the promotion fragment under `.changes/unreleased/`.
+-   **For packages using changelog fragments (via Changie)**: run `npm run changelog:add -- -j <package-name> -k "Stable Release" -b "Mark package as stable and production-ready." --interactive=false` (or select `Stable Release` in the interactive `npm run changelog:add` prompt). This creates the promotion fragment under `.changes/unreleased/`.
 -   **For manual packages**: add a `### Stable Release` subsection directly under `## Unreleased` in `CHANGELOG.md`:
 
 ```md
