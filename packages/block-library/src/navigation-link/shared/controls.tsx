@@ -70,12 +70,16 @@ function getEntityTypeName( type?: string, kind?: string ): string {
  * @param props.setAttributes  - Function to update block attributes
  * @param props.clientId       - Block client ID
  * @param props.isLinkEditable - Whether link editing should be allowed
+ * @param props.isLinkShownByDefault - Whether the link controls are shown by
+ *                                     default, or offered as optional settings
+ *                                     that appear once they have a value.
  */
 export function Controls( {
 	attributes,
 	setAttributes,
 	clientId,
 	isLinkEditable = true,
+	isLinkShownByDefault = true,
 }: ControlsProps ) {
 	const { label, url, description, rel, opensInNewTab } = attributes;
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
@@ -185,7 +189,7 @@ export function Controls( {
 								type: undefined,
 							} )
 						}
-						isShownByDefault
+						isShownByDefault={ isLinkShownByDefault }
 					>
 						<LinkPicker
 							preview={ preview }
@@ -204,7 +208,7 @@ export function Controls( {
 						onDeselect={ () =>
 							setAttributes( { opensInNewTab: false } )
 						}
-						isShownByDefault
+						isShownByDefault={ isLinkShownByDefault }
 					>
 						<WCCheckboxControl
 							label={ __( 'Open in new tab' ) }

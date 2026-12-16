@@ -62,9 +62,13 @@ export default function NavigationSubmenuEdit( {
 	const { showSubmenuIcon, maxNestingLevel, submenuVisibility } = context;
 	const blockEditingMode = useBlockEditingMode();
 
+	// Whether the submenu actually opens on click on the front end. In that
+	// case the parent item renders as a button, so a URL would have no effect.
+	const isClickVisibility = submenuVisibility === 'click';
+
 	// Force click-only behavior in contentOnly mode to prevent hover dropdowns
 	const openSubmenusOnClick =
-		blockEditingMode !== 'default' ? true : submenuVisibility === 'click';
+		blockEditingMode !== 'default' ? true : isClickVisibility;
 
 	// URL binding logic
 	const { hasUrlBinding, isBoundEntityAvailable, entityRecord } =
@@ -340,7 +344,13 @@ export default function NavigationSubmenuEdit( {
 					attributes={ attributes }
 					setAttributes={ setAttributes }
 					clientId={ clientId }
-					isLinkEditable={ ! openSubmenusOnClick }
+					// The canvas forces click behavior in contentOnly mode, but
+					// that shouldn't hide the link: it still renders on the
+					// front end unless the submenu really opens on click.
+					isLinkEditable={ ! isClickVisibility }
+					// A submenu doesn't need a link, so offer it as an
+					// optional setting rather than showing it by default.
+					isLinkShownByDefault={ false }
 				/>
 			</InspectorControls>
 			<div { ...blockProps }>
