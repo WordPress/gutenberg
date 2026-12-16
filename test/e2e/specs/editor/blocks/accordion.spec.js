@@ -236,6 +236,103 @@ test.describe( 'Accordion', () => {
 		await expect( targetParagraph ).toBeInViewport();
 	} );
 
+	test( 'should persist the accordion heading level on items inserted before another item', async ( {
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/accordion',
+			attributes: { headingLevel: 2 },
+			innerBlocks: [
+				{
+					name: 'core/accordion-item',
+					innerBlocks: [
+						{
+							name: 'core/accordion-heading',
+							attributes: { title: 'Item 1', level: 2 },
+						},
+						{
+							name: 'core/accordion-panel',
+							innerBlocks: [
+								{
+									name: 'core/paragraph',
+									attributes: { content: 'First panel' },
+								},
+							],
+						},
+					],
+				},
+				{
+					name: 'core/accordion-item',
+					innerBlocks: [
+						{
+							name: 'core/accordion-heading',
+							attributes: { title: 'Item 2', level: 2 },
+						},
+						{
+							name: 'core/accordion-panel',
+							innerBlocks: [
+								{
+									name: 'core/paragraph',
+									attributes: { content: 'Second panel' },
+								},
+							],
+						},
+					],
+				},
+			],
+		} );
+
+		// Accordion Item has little of its own click target in the canvas, so
+		// select the heading first and then its parent item.
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Accordion Heading' } )
+			.filter( { hasText: 'Item 1' } )
+			.click();
+		await editor.clickBlockToolbarButton(
+			'Select parent block: Accordion Item'
+		);
+		await editor.clickBlockOptionsMenuItem( 'Add before' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/accordion',
+				attributes: { headingLevel: 2 },
+				innerBlocks: [
+					{
+						name: 'core/accordion-item',
+						innerBlocks: [
+							{
+								name: 'core/accordion-heading',
+								attributes: { level: 2 },
+							},
+							{ name: 'core/accordion-panel' },
+						],
+					},
+					{
+						name: 'core/accordion-item',
+						innerBlocks: [
+							{
+								name: 'core/accordion-heading',
+								attributes: { title: 'Item 1', level: 2 },
+							},
+							{ name: 'core/accordion-panel' },
+						],
+					},
+					{
+						name: 'core/accordion-item',
+						innerBlocks: [
+							{
+								name: 'core/accordion-heading',
+								attributes: { title: 'Item 2', level: 2 },
+							},
+							{ name: 'core/accordion-panel' },
+						],
+					},
+				],
+			},
+		] );
+	} );
+
 	test( 'should open accordion panel by default when its heading is the URL hash target', async ( {
 		editor,
 		page,
