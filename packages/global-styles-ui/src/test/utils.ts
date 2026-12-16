@@ -4,6 +4,7 @@ import {
 	filterVariationByProperties,
 	getNewIndexFromPresets,
 	getValidPseudoStates,
+	putCurrentVariationFirst,
 } from '../utils';
 
 const validPresets: Record< string, Array< { slug?: unknown } > > = {
@@ -172,5 +173,82 @@ describe( 'filterVariationByProperties', () => {
 		);
 
 		expect( variations ).toStrictEqual( before );
+	} );
+} );
+
+describe( 'putCurrentVariationFirst', () => {
+	const withBase = ( title: string, color: string ): StyleVariation => ( {
+		title,
+		settings: {
+			color: {
+				palette: { theme: [ { slug: 'base', color, name: 'Base' } ] },
+			},
+		},
+		styles: { spacing: { blockGap: '2rem' } },
+	} );
+	const warm = withBase( 'Warm', '#fbf7f0' );
+	const night = withBase( 'Night', '#141414' );
+	const ocean = withBase( 'Ocean', '#003366' );
+	// The site's colors, which are Night's.
+	const current = withBase( 'Current', '#141414' );
+
+	it( 'moves the variation that matches the current one to the front, marked current, and keeps the rest in order', () => {
+		expect(
+			putCurrentVariationFirst( [ warm, night, ocean ], current, [
+				'color',
+			] )
+		).toEqual( [
+			{ variation: night, isCurrent: true },
+			{ variation: warm, isCurrent: false },
+			{ variation: ocean, isCurrent: false },
+		] );
+	} );
+
+	it( 'puts the current variation first, unmarked, when none match', () => {
+		const custom = withBase( 'Current', '#ff0000' );
+
+		expect(
+			putCurrentVariationFirst( [ warm, night ], custom, [ 'color' ] )
+		).toEqual( [
+			{ variation: custom, isCurrent: false },
+			{ variation: warm, isCurrent: false },
+			{ variation: night, isCurrent: false },
+		] );
+	} );
+
+	it( 'compares only the given properties', () => {
+		const nightWithFonts: StyleVariation = {
+			...night,
+			styles: { typography: { fontSize: '20px' } },
+		};
+
+		expect(
+			putCurrentVariationFirst( [ warm, nightWithFonts ], current, [
+				'color',
+			] )[ 0 ]
+		).toEqual( { variation: nightWithFonts, isCurrent: true } );
+	} );
+
+	it( 'moves only the first match when two variations match', () => {
+		const nightAgain = { ...night, title: 'Night again' };
+
+		expect(
+			putCurrentVariationFirst( [ warm, night, nightAgain ], current, [
+				'color',
+			] )
+		).toEqual( [
+			{ variation: night, isCurrent: true },
+			{ variation: warm, isCurrent: false },
+			{ variation: nightAgain, isCurrent: false },
+		] );
+	} );
+
+	it( 'leaves the given variations unchanged', () => {
+		const variations = [ warm, night ];
+		const before = structuredClone( { variations, current } );
+
+		putCurrentVariationFirst( variations, current, [ 'color' ] );
+
+		expect( { variations, current } ).toStrictEqual( before );
 	} );
 } );
