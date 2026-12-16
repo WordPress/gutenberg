@@ -199,37 +199,14 @@ export const ThemeVariations = ( args: StoryArgs ) => (
 ThemeVariations.args = { title: 'Palette' };
 
 /**
- * Shows the passed variation combinations.
+ * Shows the passed variation combinations, and the site's current colors if
+ * "showCurrent" is true.
  */
 export const GivenVariations = ( args: StoryArgs ) => (
-	<Demo
-		{ ...args }
-		initialValue={ UNCUSTOMIZED }
-		variations={ SUGGESTED_PALETTES }
-	/>
-);
-GivenVariations.args = { title: 'Suggested palettes' };
-
-export const GivenVariationsOnACustomizedSite = ( args: StoryArgs ) => (
 	<Demo
 		{ ...args }
 		initialValue={ CUSTOMIZED }
 		variations={ SUGGESTED_PALETTES }
 	/>
 );
-GivenVariationsOnACustomizedSite.args = { title: 'Suggested palettes' };
-
-// A site whose colors are one of the suggestions.
-const USING_LAGOON: GlobalStylesConfig = {
-	settings: { color: SUGGESTED_PALETTES[ 1 ].settings?.color },
-	styles: { spacing: { blockGap: '2rem' } },
-};
-
-export const GivenVariationsIncludingTheSiteColors = ( args: StoryArgs ) => (
-	<Demo
-		{ ...args }
-		initialValue={ USING_LAGOON }
-		variations={ SUGGESTED_PALETTES }
-	/>
-);
-GivenVariationsIncludingTheSiteColors.args = { title: 'Suggested palettes' };
+GivenVariations.args = { title: 'Suggested palettes' };
