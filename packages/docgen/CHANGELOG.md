@@ -4,7 +4,7 @@
 
 ### Internal
 
--   Parse command line options with Node.js's `util.parseArgs` instead of Commander. The package no longer depends on a third-party argument parser.
+-   Removed the Commander dependency. The CLI parses its options with Node.js's `util.parseArgs` ([#88706](https://github.com/WordPress/gutenberg/pull/88706)).
 
 ## 4.3.0 (2026-12-16)
 
