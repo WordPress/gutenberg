@@ -95,17 +95,17 @@ const UNCUSTOMIZED: GlobalStylesConfig = {
 	styles: { spacing: { blockGap: '2rem' } },
 };
 
-// A site whose owner already set its colors by hand.
+// A site whose owner already set its colors by hand, unlike any suggestion.
 const CUSTOMIZED: GlobalStylesConfig = {
 	settings: {
 		color: {
 			palette: {
 				theme: palette( 'Custom', [
-					'#fff8e1',
-					'#3e2723',
-					'#ff7043',
-					'#ffe0b2',
-					'#6d4c41',
+					'#fdf2f8',
+					'#500724',
+					'#db2777',
+					'#fbcfe8',
+					'#0369a1',
 				] ),
 			},
 		},
