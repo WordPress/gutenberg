@@ -1381,7 +1381,8 @@ export const mergeBlocks =
 		if (
 			! blockAType ||
 			select.getBlockEditingMode( clientIdA ) === 'disabled' ||
-			select.getBlockEditingMode( clientIdB ) === 'disabled'
+			select.getBlockEditingMode( clientIdB ) === 'disabled' ||
+			! select.canRemoveBlock( clientIdB )
 		) {
 			return;
 		}
@@ -1494,7 +1495,16 @@ export const mergeBlocks =
 		}
 
 		if ( ! blockAType.merge ) {
-			if ( isUnmodifiedBlock( blockB, 'content' ) ) {
+			// Only remove blockB when it is an empty text block. The merge
+			// function requirement keeps out blocks whose content isn't in
+			// content attributes: containers like List, Quote or Columns
+			// keep it in inner blocks, Table in its rows and Custom HTML in
+			// its static markup, so they would otherwise always count as
+			// empty and be deleted.
+			if (
+				getBlockType( blockB.name )?.merge &&
+				isUnmodifiedBlock( blockB, 'content' )
+			) {
 				dispatch.removeBlock(
 					clientIdB,
 					select.isBlockSelected( clientIdB )
@@ -2300,7 +2310,7 @@ export function __unstableSetTemporarilyEditingAsBlocks(
  * @property {Object}                                                                       labels                         Labels for the media category.
  * @property {string}                                                                       labels.name                    General name of the media category. It's used in the inserter media items list.
  * @property {string}                                                                       [labels.search_items='Search'] Label for searching items. Default is ‘Search Posts’ / ‘Search Pages’.
- * @property {('image'|'audio'|'video')}                                                    mediaType                      The media type of the media category.
+ * @property {('image'|'audio'|'video'|'file')}                                             mediaType                      The media type of the media category. `file` covers documents, such as PDFs, and other non-media files, which are inserted as File blocks.
  * @property {(InserterMediaRequest) => Promise<InserterMediaItem[]|InserterMediaResponse>} fetch                          The function to fetch media items for the category. Returning an
  *                                                                                                                         `InserterMediaResponse` instead of a plain array opts the category into
  *                                                                                                                         pagination.
@@ -2330,9 +2340,13 @@ export const registerInserterMediaCategory =
 			console.error( 'Category should have a `labels.name`.' );
 			return;
 		}
-		if ( ! [ 'image', 'audio', 'video' ].includes( category.mediaType ) ) {
+		if (
+			! [ 'image', 'audio', 'video', 'file' ].includes(
+				category.mediaType
+			)
+		) {
 			console.error(
-				'Category should have `mediaType` property that is one of `image|audio|video`.'
+				'Category should have `mediaType` property that is one of `image|audio|video|file`.'
 			);
 			return;
 		}

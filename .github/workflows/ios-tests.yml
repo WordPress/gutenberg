@@ -95,6 +95,11 @@ jobs:
                   sudo xcode-select -s "$XCODE"
                   xcodebuild -version
 
+            # Indexing the disk slows the runner so much that the simulator's
+            # keyboard can take 29 seconds to launch, and typed keys get lost.
+            - name: Turn Spotlight indexing off
+              run: sudo mdutil -a -i off
+
             - name: Run the tests
               run: ./test/ios/run.sh
 
