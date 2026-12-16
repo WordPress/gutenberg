@@ -1009,6 +1009,17 @@ describe( 'registerEntitySyncProvider', () => {
 		cleanup();
 		expect( sync.getSyncServices() ).toBeDefined();
 		expect( sync.getSyncServices() ).not.toBe( services );
+
+		// A second call does nothing, so a later provider still registers.
+		cleanup();
+		const nextServices = { retry: vi.fn() };
+		sync.registerEntitySyncProvider(
+			() =>
+				( {
+					services: nextServices,
+				} ) as unknown as EntitySyncManager
+		);
+		expect( sync.getSyncServices() ).toBe( nextServices );
 	} );
 
 	it( 'does not construct a provider while collaboration is disabled', async () => {

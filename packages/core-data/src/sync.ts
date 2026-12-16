@@ -677,8 +677,13 @@ export function registerEntitySyncProvider(
 	unregisterDefaultManager();
 	unregisterDefaultManager = undefined;
 	const unregister = registerEntitySyncManager( manager );
+	let isRegistered = true;
 
 	return () => {
+		if ( ! isRegistered ) {
+			return;
+		}
+		isRegistered = false;
 		unregister();
 		unregisterDefaultManager = registerEntitySyncManager(
 			createDefaultEntitySyncManager()
