@@ -348,6 +348,23 @@ describe( 'PostEditorAwareness', () => {
 			);
 			expect( awareness.clientID ).toBe( doc.clientID );
 		} );
+
+		test( 'returns debug data for a doc without shared types', () => {
+			const stubDoc = {
+				clientID: 7,
+				on: vi.fn(),
+				off: vi.fn(),
+			} as unknown as Y.Doc;
+			const awareness = new PostEditorAwareness(
+				stubDoc,
+				'postType',
+				'post',
+				123
+			);
+
+			expect( () => awareness.getDebugData() ).not.toThrow();
+			awareness.destroy();
+		} );
 	} );
 
 	describe( 'setUp', () => {

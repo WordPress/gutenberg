@@ -380,7 +380,7 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 			Array< SerializableYItem >
 		> = {};
 
-		ydoc.store.clients.forEach( ( structs, clientId ) => {
+		ydoc?.store?.clients?.forEach( ( structs, clientId ) => {
 			// Filter for Y.Item only (skip Y.GC garbage collection structs)
 			const items = structs.filter( this.isYItem );
 
