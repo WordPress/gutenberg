@@ -21,6 +21,7 @@ import type { Config, Git, Release } from './lib/release-publication-git.mts';
 import {
 	matchArchives,
 	npm,
+	orderUploads,
 	packageSpec,
 	releaseRegistry,
 	verifyArchive,
@@ -246,7 +247,7 @@ async function runPublication(
 				savedReleaseStillMatches();
 				publicState( git, config, release );
 				const stillMissing = await registry.missing( pending );
-				for ( const pkg of stillMissing ) {
+				for ( const pkg of orderUploads( stillMissing, archives ) ) {
 					process.stderr.write(
 						`Publishing ${ packageSpec( pkg ) }.\n`
 					);

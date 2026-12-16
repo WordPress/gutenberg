@@ -16,6 +16,8 @@ Use the same `next`, `latest`, `bugfix`, or `wp --wp-version X.Y` route as prepa
 
 The publisher reads each expected npm version and checks any existing version's `gitHead` and the release's dist-tag. It saves the prepared state to `origin` before any package upload. It installs with the recorded npm flags and validates every missing package's archive before sending the first one. It checks the archive's digest again at upload and publishes by explicit tarball path. Package and root `publish` and `postpublish` hooks run for uploads completed in that invocation.
 
+The publisher uploads required dependencies and required peers before packages that need them. It uses the version ranges in the validated archives and orders only the missing versions. If those dependencies form a cycle, it stops before the first upload.
+
 The command verifies the registry before updating the publishing branch and package tags. Stable and bugfix releases then backport the changelog and version commits to `trunk`. Stable also backports to the recorded `release/X.Y` branch. The last step deletes the prepared refs. WordPress `wp/X.Y` releases keep their `publish-npm-packages/wp/X.Y` staging branch after publication or cancellation. The command requires a fast-forward when advancing an existing staging branch for a new preparation.
 
 ## Resume from a fresh clone
