@@ -369,6 +369,51 @@ export function proposalMatchesOperations(
 }
 
 /**
+ * A payload's operations with each proposed value as the block's marker
+ * holds it, where the note stored the same value with its entities encoded.
+ * The value the reviewer saw is then the one that is checked and applied:
+ * `?a=1&b=2`, not the `?a=1&amp;b=2` the server kept.
+ *
+ * Only for a value with no `<` in it. The marker is content, which the
+ * server filters on a save but a collaborator's sync does not: markup in it
+ * may be markup the server took out of the note, or an entity in a link's
+ * `href` that the note holds as text. Such a value lands as stored.
+ *
+ * @param proposal   The marker's proposed attributes, if any.
+ * @param operations Operations from the payload.
+ * @return The operations; the same list when no value differs.
+ */
+export function operationsAsProposed(
+	proposal: Record< string, unknown > | null | undefined,
+	operations: SuggestionOperation[]
+): SuggestionOperation[] {
+	if ( ! proposal ) {
+		return operations;
+	}
+	let changed = false;
+	const next = operations.map( ( op ) => {
+		if (
+			op.type !== 'attribute-set' ||
+			! Object.prototype.hasOwnProperty.call( proposal, op.attribute )
+		) {
+			return op;
+		}
+		const held = proposal[ op.attribute ] ?? null;
+		const stored = op.after ?? null;
+		if (
+			isAttributeEqual( stored, held ) ||
+			! isAttributeEqual( withEntitiesDecoded( stored ), held ) ||
+			( JSON.stringify( held ) ?? '' ).includes( '<' )
+		) {
+			return op;
+		}
+		changed = true;
+		return { ...op, after: held };
+	} );
+	return changed ? next : operations;
+}
+
+/**
  * The attributes that restore a block after `applyOperations`, covering
  * exactly the keys the apply touched. `updateBlockAttributes` is a partial
  * merge — passing the original attributes alone would leave keys that the

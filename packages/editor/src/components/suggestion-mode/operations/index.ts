@@ -20,6 +20,7 @@ export {
 	operationsFromMarker,
 	clearSuggestionMarkerAttributes,
 	applyOperations,
+	operationsAsProposed,
 	proposalMatchesOperations,
 	rollbackAttributesFor,
 	hasAttributeConflict,

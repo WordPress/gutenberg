@@ -496,7 +496,8 @@ describe( 'accepting an attribute suggestion', () => {
 				payloadOf( [ set( 'url', '/shop?color=red&amp;size=l' ) ] )
 			);
 			expect( errors() ).toEqual( [] );
-			expect( attributes().url ).toBe( '/shop?color=red&amp;size=l' );
+			// The value the reviewer saw, not the one the server kept.
+			expect( attributes().url ).toBe( '/shop?color=red&size=l' );
 			expect( attributes().metadata.suggestion ).toBeUndefined();
 		} );
 
@@ -508,6 +509,7 @@ describe( 'accepting an attribute suggestion', () => {
 				payloadOf( [ set( 'metadata', { name: 'Q &amp; A' } ) ] )
 			);
 			expect( errors() ).toEqual( [] );
+			expect( attributes().metadata.name ).toBe( 'Q & A' );
 			expect( attributes().metadata.suggestion ).toBeUndefined();
 		} );
 
@@ -519,6 +521,44 @@ describe( 'accepting an attribute suggestion', () => {
 			expect( saves ).toEqual( [] );
 			expect( errors() ).toHaveLength( 1 );
 		} );
+
+		it( 'checks the value shown, which is the one that lands', async () => {
+			// Read as stored, `javascript&colon;` names no protocol.
+			const metadata = proposing( { url: 'javascript:alert(1)' } );
+			const { accept, attributes, saves, errors } = setup( { metadata } );
+			await accept(
+				payloadOf( [ set( 'url', 'javascript&colon;alert(1)' ) ] )
+			);
+			expect( attributes() ).toEqual( { tagName: 'div', metadata } );
+			expect( saves ).toEqual( [] );
+			expect( errors() ).toEqual( [
+				'This suggestion proposes a value that is not allowed here. Reject it to close the note.',
+			] );
+		} );
+
+		it.each( [
+			[
+				'markup the note holds as text',
+				'<img src=x onerror=alert(1)>',
+				'&lt;img src=x onerror=alert(1)&gt;',
+			],
+			[
+				'a link whose protocol the note holds as text',
+				'<a href="javascript&colon;alert(1)">x</a>',
+				'<a href="javascript&amp;colon;alert(1)">x</a>',
+			],
+		] )(
+			'lands %s as the server stored it',
+			async ( _label, shown, kept ) => {
+				// A marker reaches a reviewer over sync without being filtered.
+				const { accept, attributes, errors } = setup( {
+					metadata: proposing( { anchor: shown } ),
+				} );
+				await accept( payloadOf( [ set( 'anchor', kept ) ] ) );
+				expect( errors() ).toEqual( [] );
+				expect( attributes().anchor ).toBe( kept );
+			}
+		);
 
 		it( 'still refuses a value that differs by more than its encoding', async () => {
 			const metadata = proposing( { url: '/shop?color=red&size=l' } );
