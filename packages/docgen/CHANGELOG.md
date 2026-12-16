@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   Parse command line options with Node.js's `util.parseArgs` instead of Commander. The package no longer depends on a third-party argument parser.
+
 ## 4.3.0 (2026-12-16)
 
 ### Bug Fixes
