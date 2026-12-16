@@ -81,6 +81,7 @@ class Tests_Admin_Bar_Edit_Front_Page_Template extends WP_UnitTestCase {
 		update_option( 'show_on_front', 'page' );
 		update_option( 'page_on_front', self::$front_page_id );
 		wp_set_current_user( self::$admin_id );
+		show_admin_bar( true );
 		$this->go_to( home_url() );
 	}
 
@@ -89,6 +90,7 @@ class Tests_Admin_Bar_Edit_Front_Page_Template extends WP_UnitTestCase {
 		$_wp_current_template_id             = null;
 		$_wp_current_template_content        = null;
 		$gutenberg_rendered_post_content_ids = null;
+		unset( $GLOBALS['show_admin_bar'] );
 
 		if ( WP_Block_Patterns_Registry::get_instance()->is_registered( 'gutenberg-test/home' ) ) {
 			unregister_block_pattern( 'gutenberg-test/home' );
@@ -206,6 +208,27 @@ class Tests_Admin_Bar_Edit_Front_Page_Template extends WP_UnitTestCase {
 		$node = $this->get_edit_node( 'block-theme//front-page', '<!-- wp:template-part {"slug":"home-content","theme":"block-theme"} /-->' );
 
 		$this->assert_edits_page( $node );
+	}
+
+	public function test_links_to_template_when_post_content_is_hidden() {
+		$node = $this->get_edit_node( 'block-theme//front-page', '<!-- wp:post-content {"metadata":{"blockVisibility":false}} /-->' );
+
+		$this->assert_edits_template( $node );
+	}
+
+	public function test_keeps_edit_page_link_when_post_content_is_hidden_on_some_viewports() {
+		$node = $this->get_edit_node( 'block-theme//front-page', '<!-- wp:post-content {"metadata":{"blockVisibility":{"viewport":{"mobile":false}}}} /-->' );
+
+		$this->assert_edits_page( $node );
+	}
+
+	public function test_records_nothing_when_the_admin_bar_is_hidden() {
+		global $gutenberg_rendered_post_content_ids;
+		show_admin_bar( false );
+
+		$this->get_edit_node( 'block-theme//front-page', '<!-- wp:post-content /-->' );
+
+		$this->assertNull( $gutenberg_rendered_post_content_ids );
 	}
 
 	public function test_links_to_template_when_post_content_only_shows_other_posts() {

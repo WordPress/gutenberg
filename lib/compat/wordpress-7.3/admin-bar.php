@@ -13,6 +13,11 @@
  * blocks wherever they sit, including inside patterns, synced patterns and
  * template parts, which a search of the template's own markup would miss.
  *
+ * Nothing is recorded when the admin bar isn't showing, since only the admin
+ * bar uses the list, or when the block is hidden with block visibility. A
+ * Post Content block inside a hidden parent block is still recorded, so the
+ * admin bar keeps its default link then.
+ *
  * @param string               $block_content The rendered block content.
  * @param array<string, mixed> $parsed_block  The parsed block.
  * @param WP_Block             $block         The block instance.
@@ -20,6 +25,17 @@
  */
 function gutenberg_admin_bar_record_post_content( $block_content, $parsed_block, $block ) {
 	global $gutenberg_rendered_post_content_ids;
+
+	if ( ! is_admin_bar_showing() ) {
+		return $block_content;
+	}
+
+	// A block hidden with block visibility renders nothing.
+	$attrs    = $parsed_block['attrs'] ?? null;
+	$metadata = is_array( $attrs ) ? ( $attrs['metadata'] ?? null ) : null;
+	if ( is_array( $metadata ) && false === ( $metadata['blockVisibility'] ?? null ) ) {
+		return $block_content;
+	}
 
 	// Block context is untrusted, so only a positive numeric ID is recorded.
 	$post_id = $block->context['postId'] ?? null;
