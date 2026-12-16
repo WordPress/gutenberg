@@ -4,8 +4,8 @@ headerPath: header.tpl.md
 versionExt: md
 versionFormat: '{{if eq .Version "0-unreleased"}}## Unreleased{{else}}## {{.Version}} ({{.Time.Format "2006-01-02"}}){{end}}{{$stable := false}}{{range .Changes}}{{if eq .Kind "Stable Release"}}{{$stable = true}}{{end}}{{end}}{{if $stable}}{{printf "\n\nNote: This package is now a stable release."}}{{end}}'
 kindFormat: '### {{.Kind}}'
-changeFormat: '-   {{.Body}} ([#{{.Custom.PR}}](https://github.com/WordPress/gutenberg/pull/{{.Custom.PR}})).'
-fragmentFileFormat: '{{.Custom.PR}}__{{.Project}}__{{.Kind | kebabcase}}__{{uuidv4 | replace "-" "" | trunc 12}}'
+changeFormat: '-   {{.Body}}{{with .Custom.PR}} ([#{{.}}](https://github.com/WordPress/gutenberg/pull/{{.}})).{{end}}'
+fragmentFileFormat: '{{.Project}}__{{.Kind | kebabcase}}__{{uuidv4 | replace "-" "" | trunc 12}}'
 envPrefix: 'GUTENBERG_'
 
 newlines:
@@ -21,12 +21,13 @@ newlines:
     endOfVersion: 1
 
 # Custom choices prompted during fragment creation.
-# We prompt for the Gutenberg Pull Request number to link PRs in changelog output.
+# Release preparation fills in the pull request number when it can be resolved.
 custom:
     - key: PR
-      label: Gutenberg Pull Request Number
+      label: Gutenberg Pull Request Number (optional)
       type: int
       minInt: 1
+      optional: true
 
 # Kinds match Gutenberg's canonical changelog subsections and ordering.
 # 'auto' specifies the semver increment level.

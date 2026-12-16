@@ -220,7 +220,7 @@ jobs:
               run: git fetch "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_BASE_REF"
             - name: Setup Node.js and install dependencies
               uses: ./.github/setup-node
-            - name: Check CHANGELOG cites this PR
+            - name: Check this PR updates the changelog
               env:
                   PR_NUMBER: ${{ github.event.number }}
                   BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -234,15 +234,11 @@ jobs:
                   is_changie=$(node -e "import('./tools/changelogs/lib/config.ts').then(m => console.log(m.isChangiePackage('${PACKAGE_NAME}') ? 'true' : 'false'))")
 
                   if [ "$is_changie" = "true" ]; then
-                      # Check if any .changes/unreleased fragment was added/modified for this PR and package
-                      changed_fragments=$(git diff --name-only "$BASE_SHA"...HEAD -- ".changes/unreleased/*__${PACKAGE_NAME}__*.yaml" || true)
-                      if [ -z "$changed_fragments" ]; then
-                          echo "Please add a changelog fragment via 'npm run changelog:add -- -j ${PACKAGE_NAME}'"
+                      if ! npm run lint:changelogs -- --changed-since="${BASE_SHA}" "${changelog_path}"; then
                           echo
                           echo "${optional_check_notice}"
                           exit 1
                       fi
-                      npm run lint:changelogs -- --require-pr="${PR_NUMBER}" "${changelog_path}"
                   else
                       # Fail if the PR doesn't touch the changelog
                       if git diff --quiet "$BASE_SHA"...HEAD -- "$changelog_path"; then

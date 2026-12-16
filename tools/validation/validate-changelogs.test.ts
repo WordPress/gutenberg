@@ -1,5 +1,6 @@
 import { dirname, join, resolve } from 'node:path';
 import {
+	copyFileSync,
 	mkdtempSync,
 	mkdirSync,
 	readFileSync,
@@ -7,6 +8,7 @@ import {
 	rmSync,
 	writeFileSync,
 } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test, vi } from 'vitest';
@@ -97,6 +99,56 @@ const REPO_ROOT = resolve(
 	dirname( fileURLToPath( import.meta.url ) ),
 	'../..'
 );
+
+test( 'checks changed fragments by project without requiring a citation', () => {
+	const root = mkdtempSync( join( tmpdir(), 'changelog-presence-' ) );
+	try {
+		const git = ( ...args: string[] ) =>
+			execFileSync( 'git', args, { cwd: root, encoding: 'utf8' } ).trim();
+		git( 'init', '-q' );
+		git( 'config', 'user.name', 'Test' );
+		git( 'config', 'user.email', 'test@example.com' );
+		copyFileSync(
+			join( REPO_ROOT, '.changie.yaml' ),
+			join( root, '.changie.yaml' )
+		);
+		for ( const project of [ 'components', 'ui' ] ) {
+			const dir = join( root, 'packages', project );
+			mkdirSync( dir, { recursive: true } );
+			writeFileSync( join( dir, 'CHANGELOG.md' ), '## 1.0.0\n' );
+		}
+		const unreleased = join( root, '.changes', 'unreleased' );
+		mkdirSync( unreleased, { recursive: true } );
+		const fragment = ( project: string ) =>
+			`project: ${ project }\nkind: Bug Fixes\nbody: Fix alignment\ntime: 2026-12-10T00:00:00Z\n`;
+		writeFileSync(
+			join( unreleased, 'older.yaml' ),
+			fragment( 'components' )
+		);
+		git( 'add', '.' );
+		git( 'commit', '-qm', 'Base' );
+		const base = git( 'rev-parse', 'HEAD' );
+		writeFileSync(
+			join( unreleased, 'legacy-name.yaml' ),
+			fragment( 'ui' )
+		);
+		git( 'add', '.' );
+		git( 'commit', '-qm', 'Change UI' );
+		const args = ( project: string ) => [
+			`--changed-since=${ base }`,
+			join( root, 'packages', project, 'CHANGELOG.md' ),
+		];
+		expect( run( args( 'ui' ), root ) ).toBe( 0 );
+		expect( run( args( 'components' ), root ) ).toBe( 1 );
+		expect( console ).toHaveErroredWith(
+			expect.stringContaining(
+				"No valid unreleased fragment was added or edited for 'components'"
+			)
+		);
+	} finally {
+		rmSync( root, { recursive: true, force: true } );
+	}
+} );
 
 const HEADER =
 	'<!-- Learn how to maintain this file at https://github.com/WordPress/gutenberg/tree/HEAD/packages#maintaining-changelogs. -->\n\n';

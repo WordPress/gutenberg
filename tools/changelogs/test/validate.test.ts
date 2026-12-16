@@ -4,7 +4,10 @@ import os from 'node:os';
 import { afterEach, describe, expect, it } from 'vitest';
 import { dump } from 'js-yaml';
 import { validateAllFragments, validateFragment } from '../lib/validate.ts';
-import { loadUnreleasedFragments } from '../lib/preview.ts';
+import {
+	loadUnreleasedFragments,
+	previewUnreleasedFragments,
+} from '../lib/preview.ts';
 import { run as addFragment } from '../bin/add.mts';
 
 const validFragment = {
@@ -130,7 +133,7 @@ custom:
 	);
 
 	it.each(
-		[ null, '', 'abc', '123abc', 0, -1, 1.5, '1.5', true, [], {} ].map(
+		[ null, 'abc', '123abc', 0, -1, 1.5, '1.5', true, [], {} ].map(
 			( pr ) => ( { pr } )
 		)
 	)( 'rejects invalid PR number $pr without requirePr', ( { pr } ) => {
@@ -142,7 +145,7 @@ custom:
 				repoRoot
 			)
 		).toContain(
-			'sample.yaml: custom.PR must be a positive integer. Add the Gutenberg pull request number.'
+			'sample.yaml: custom.PR must be a positive integer. Use the Gutenberg pull request number or omit the field.'
 		);
 	} );
 } );
@@ -237,9 +240,7 @@ describe( 'shared fragment validation entry points', () => {
 		const files = fs.readdirSync( unreleased );
 		expect( files ).toHaveLength( bodies.length );
 		for ( const file of files ) {
-			expect( file ).toMatch(
-				/^85369__ui__bug-fixes__[a-f0-9]{12}\.yaml$/
-			);
+			expect( file ).toMatch( /^ui__bug-fixes__[a-f0-9]{12}\.yaml$/ );
 		}
 		expect(
 			loadUnreleasedFragments( root )
@@ -326,7 +327,7 @@ describe( 'shared fragment validation entry points', () => {
 		] );
 	} );
 
-	it.each( [ 'body: [', dump( { ...validFragment, custom: {} } ) ] )(
+	it.each( [ 'body: [', dump( { ...validFragment, custom: { PR: 0 } } ) ] )(
 		'reports invalid fragments in both CI validation and preview: %s',
 		( content ) => {
 			const root = fs.mkdtempSync(
@@ -355,19 +356,14 @@ describe( 'shared fragment validation entry points', () => {
 		}
 	);
 
-	it( 'rejects authored fragments that omit the PR even when Changie config permits it', () => {
+	it( 'authors and previews a fragment without a PR number', () => {
 		const root = fs.mkdtempSync(
 			path.join( os.tmpdir(), 'fragment-authoring-' )
 		);
 		directories.push( root );
-		fs.writeFileSync(
-			path.join( root, '.changie.yaml' ),
-			dump( {
-				changesDir: '.changes',
-				unreleasedDir: 'unreleased',
-				projects: [ { key: 'components', label: 'Components' } ],
-				kinds: [ { label: 'Bug Fixes' } ],
-			} )
+		fs.copyFileSync(
+			path.resolve( import.meta.dirname, '../../../.changie.yaml' ),
+			path.join( root, '.changie.yaml' )
 		);
 		expect(
 			addFragment(
@@ -382,16 +378,14 @@ describe( 'shared fragment validation entry points', () => {
 				],
 				root
 			)
-		).toBe( 1 );
+		).toBe( 0 );
 		const files = fs.readdirSync(
 			path.join( root, '.changes', 'unreleased' )
 		);
 		expect( files ).toHaveLength( 1 );
-		expect( validateAllFragments( {}, root ) ).toEqual( [
-			expect.stringContaining( 'custom.PR must be a positive integer' ),
-		] );
-		expect( console ).toHaveErroredWith(
-			expect.stringContaining( 'custom.PR must be a positive integer' )
+		expect( validateAllFragments( {}, root ) ).toEqual( [] );
+		expect( previewUnreleasedFragments( 'components', root ) ).toContain(
+			'-   Fix alignment\n'
 		);
 	} );
 } );

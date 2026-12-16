@@ -10,7 +10,9 @@
  * With no paths, validates every package CHANGELOG under `packages/`.
  * `--pr` flags a link to that pull request that sits outside Unreleased.
  * `--require-pr` also requires Unreleased to cite that pull request.
+ * `--changed-since` requires a valid changed fragment for each selected Changie package.
  */
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -82,6 +84,7 @@ export type ValidateOptions = {
 export type ParseArgsResult = {
 	pr: string | undefined;
 	requirePr: string | undefined;
+	changedSince?: string;
 	paths: string[];
 };
 
@@ -415,12 +418,16 @@ export function parseArgs( argv: string[] ): ParseArgsResult {
 		options: {
 			pr: { type: 'string' },
 			'require-pr': { type: 'string' },
+			'changed-since': { type: 'string' },
 		},
 	} );
 
 	return {
 		pr: values.pr,
 		requirePr: values[ 'require-pr' ],
+		...( values[ 'changed-since' ] !== undefined
+			? { changedSince: values[ 'changed-since' ] }
+			: {} ),
 		paths: positionals,
 	};
 }
@@ -434,9 +441,32 @@ export function run( argv: string[], repoRoot = REPO_ROOT ): number {
 	let pr: string | undefined;
 	let requirePr: string | undefined;
 	let paths: string[];
+	let changedPaths: Set< string > | undefined;
 	try {
-		( { pr, requirePr, paths } = parseArgs( argv ) );
+		const { changedSince, ...options } = parseArgs( argv );
+		( { pr, requirePr, paths } = options );
 		validateChangieProjects( repoRoot );
+		if ( changedSince !== undefined ) {
+			const changed = execFileSync(
+				'git',
+				[
+					'diff',
+					'--name-only',
+					'-z',
+					'--diff-filter=ACMR',
+					'--end-of-options',
+					`${ changedSince }...HEAD`,
+					'--',
+				],
+				{ cwd: repoRoot, encoding: 'utf8' }
+			);
+			changedPaths = new Set(
+				changed
+					.split( '\0' )
+					.filter( Boolean )
+					.map( ( file ) => join( repoRoot, file ) )
+			);
+		}
 	} catch ( error ) {
 		const message =
 			error instanceof Error ? error.message : String( error );
@@ -472,7 +502,7 @@ export function run( argv: string[], repoRoot = REPO_ROOT ): number {
 		// If this package is managed by Changie, validate fragments instead of CHANGELOG.md Unreleased
 		if ( pkgDir && isChangiePackage( pkgDir, repoRoot ) ) {
 			const fragmentErrors = validateAllFragments(
-				{ pr, requirePr, project: pkgDir },
+				{ requirePr, changedPaths, project: pkgDir },
 				repoRoot
 			);
 			for ( const error of fragmentErrors ) {
