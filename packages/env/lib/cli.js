@@ -144,7 +144,7 @@ module.exports = function cli() {
 			args.option( 'runtime', {
 				type: 'string',
 				describe:
-					'The runtime environment to use. "docker" uses Docker containers, "playground" uses WordPress Playground (experimental), "php" uses the PHP installed on this computer (experimental).',
+					'The runtime environment to use. "docker" uses Docker containers, "playground" uses WordPress Playground (experimental), "php" uses the PHP installed on this computer (experimental). Defaults to the "runtime" set in .wp-env.json, or "docker".',
 				choices: getAvailableRuntimes(),
 			} );
 			args.option( 'auto-port', {
