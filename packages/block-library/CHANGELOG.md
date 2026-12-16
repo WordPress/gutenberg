@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Table: Add per-cell vertical alignment support (`top`, `center`, `bottom`) via a toolbar control and `data-vertical-align` cell attribute ([#88668](https://github.com/WordPress/gutenberg/pull/88668)).
+
 ## 12.4.0 (2026-12-16)
 
 ### Enhancements
