@@ -55,10 +55,10 @@ export function MediaCategoryPanel( {
 	onInsert,
 	category,
 	search,
-	onChangeSearch,
 	mediaTypes,
 	mediaType,
 	onChangeMediaType,
+	sourceLabel,
 	sourceMenu,
 	footer,
 }: MediaCategoryPanelProps ) {
@@ -106,14 +106,22 @@ export function MediaCategoryPanel( {
 	if ( typeof totalPages === 'number' && page > numPages ) {
 		setPage( numPages );
 	}
-	const changePage = useCallback( ( nextPage: number ) => {
-		// Start the new page from the top rather than wherever the previous
-		// one was scrolled to. Same approach as `usePatternsPaging`: the panel
-		// doesn't scroll itself, so find whichever ancestor does.
-		// `scrollTo` is guarded because jsdom leaves it undefined.
-		getScrollContainer( panelRef.current )?.scrollTo?.( 0, 0 );
-		setPage( nextPage );
-	}, [] );
+	const changePage = useCallback(
+		( nextPage: number ) => {
+			// Start the new page from the top rather than wherever the previous
+			// one was scrolled to. Same approach as `usePatternsPaging`: the panel
+			// doesn't scroll itself, so find whichever ancestor does.
+			// `scrollTo` is guarded because jsdom leaves it undefined.
+			if ( search ) {
+				// The results of a search have other content above the panel.
+				panelRef.current?.scrollIntoView?.( { block: 'start' } );
+			} else {
+				getScrollContainer( panelRef.current )?.scrollTo?.( 0, 0 );
+			}
+			setPage( nextPage );
+		},
+		[ search ]
+	);
 	// Inserting lives here alongside attach and detach, so every operation on
 	// the panel's media — and every notice one raises — comes from one place.
 	const {
@@ -134,7 +142,6 @@ export function MediaCategoryPanel( {
 		[ insert, category.mediaType ]
 	);
 
-	const searchLabel = category.labels.search_items || __( 'Search' );
 	const emptyMessage =
 		category.emptyMessage && ! search
 			? // For a source with a custom empty message (e.g. Attachments)
@@ -159,11 +166,9 @@ export function MediaCategoryPanel( {
 				perPage={ perPage }
 				onChangePage={ changePage }
 				search={ search }
-				onChangeSearch={ onChangeSearch }
 				onClickItem={ handleClickItem }
 				insertingId={ insertingId }
 				actions={ actions }
-				searchLabel={ searchLabel }
 				// Shown whenever the grid has no items, so during a fetch the
 				// placeholder stands in for the results to come. Only a source
 				// change replaces a loaded grid, so only it reserves height.
@@ -181,14 +186,16 @@ export function MediaCategoryPanel( {
 						<InserterNoResults>{ emptyMessage }</InserterNoResults>
 					)
 				}
+				sourceLabel={ sourceLabel }
 				sourceMenu={ sourceMenu }
 				mediaTypes={ mediaTypes }
 				mediaType={ mediaType }
 				onChangeMediaType={ onChangeMediaType }
 				// A source that owns the post's attachments offers its own
-				// footer action, in place of the shared one.
+				// footer action, in place of the shared one. A search is for
+				// what there is to insert, so it has neither.
 				footer={
-					attach ? (
+					attach && ! search ? (
 						<MediaLibraryButton
 							label={ __( 'Attach images' ) }
 							title={ __( 'Attach images' ) }

@@ -526,7 +526,9 @@ test.describe( 'Inserting blocks (@firefox, @webkit)', () => {
 		const panel = blockLibrary.getByRole( 'tabpanel', { name: 'Blocks' } );
 		await expect( panel ).toBeFocused();
 
-		await page.keyboard.press( 'Tab' );
+		// The search is above the tabs.
+		await page.keyboard.press( 'Shift+Tab' );
+		await page.keyboard.press( 'Shift+Tab' );
 		await expect(
 			blockLibrary.getByRole( 'searchbox', { name: 'Search' } )
 		).toBeFocused();
@@ -1092,12 +1094,6 @@ test.describe( 'insert media from inserter', () => {
 
 		await page.getByLabel( 'Block Inserter' ).click();
 		await page.getByRole( 'tab', { name: 'Media' } ).click();
-		// The tab opens on the media library's images. Asserted through the
-		// search field's label rather than the media-type tabs, which are not
-		// rendered when the library holds only one type.
-		await expect(
-			page.getByRole( 'searchbox', { name: 'Search images' } )
-		).toBeVisible();
 		// The card's preview is the click-to-insert target, named by the
 		// item's title.
 		await page
@@ -1207,7 +1203,7 @@ test.describe( 'Attached images media category', () => {
 
 		await page.getByLabel( 'Block Inserter' ).click();
 		await page.getByRole( 'tab', { name: 'Media' } ).click();
-		// Attached images is a source, chosen from the menu beside the search.
+		// Attached images is a source, chosen from the menu above the media.
 		await page
 			.getByRole( 'tabpanel', { name: 'Media' } )
 			.getByRole( 'button', { name: 'Media source' } )

@@ -39,7 +39,7 @@ const { Tabs: WCTabs } = unlock( componentsPrivateApis );
  *
  * @param props                  Component props.
  * @param props.defaultTabId     The ID of the tab to be selected by default when the component renders.
- * @param props.onClose          Function called when the close button is clicked.
+ * @param props.onClose          Function called when the close button is clicked. Without it, there is no close button.
  * @param props.onSelect         Function called when a tab is selected. Receives the selected tab's ID as an argument.
  * @param props.selectedTab      The ID of the currently selected tab.
  * @param props.tabs             Array of tab objects. Each tab should have: name (string), title (string),
@@ -68,13 +68,15 @@ function TabbedSidebar(
 				selectedTabId={ selectedTab }
 			>
 				<div className="block-editor-tabbed-sidebar__tablist-and-close-button">
-					<Button
-						className="block-editor-tabbed-sidebar__close-button"
-						icon={ closeSmall }
-						label={ closeButtonLabel }
-						onClick={ () => onClose() }
-						size="compact"
-					/>
+					{ onClose && (
+						<Button
+							className="block-editor-tabbed-sidebar__close-button"
+							icon={ closeSmall }
+							label={ closeButtonLabel }
+							onClick={ () => onClose() }
+							size="compact"
+						/>
+					) }
 
 					<WCTabs.TabList
 						className="block-editor-tabbed-sidebar__tablist"

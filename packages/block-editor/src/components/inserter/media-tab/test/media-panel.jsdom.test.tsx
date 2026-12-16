@@ -31,24 +31,16 @@ vi.mock( import( '../hooks' ), () => ( {
 } ) );
 
 // Replace the grid with a marker that reports the actions it was given and
-// lets tests drive its search and paging callbacks.
+// lets tests drive its paging callback.
 vi.mock( import( '../media-grid' ), () => ( {
 	__esModule: true,
-	default: ( {
-		actions,
-		onChangeSearch,
-		onChangePage,
-		page,
-		footer,
-		isLoading,
-	} ) => (
+	default: ( { actions, onChangePage, page, footer, isLoading } ) => (
 		<div
 			data-testid="media-grid"
 			data-actions={ actions.map( ( action ) => action.id ).join( ',' ) }
 			data-page={ page }
 			data-loading={ String( isLoading ) }
 		>
-			<button onClick={ () => onChangeSearch( 'sunset' ) }>search</button>
 			<button onClick={ () => onChangePage( 2 ) }>next page</button>
 			{ footer }
 		</div>
@@ -79,20 +71,22 @@ const baseCategory = {
 // A stub category, with what each test adds to the base one.
 type StubCategory = typeof baseCategory & Record< string, unknown >;
 
-// The search term lives above the panel (in `MediaTab`), so the harness
-// owns it here the same way.
+// The search term lives above the panel (in the inserter's menu), so the
+// harness owns it here the same way.
 function PanelHarness( { category }: { category: StubCategory } ) {
 	const [ search, setSearch ] = useState( '' );
 	return (
-		<MediaCategoryPanel
-			onInsert={ vi.fn() }
-			// The stub category has only what the panel reads.
-			category={ category as unknown as MediaCategory }
-			// The stub categories hold images.
-			mediaType={ category.mediaType as MediaCategory[ 'mediaType' ] }
-			search={ search }
-			onChangeSearch={ setSearch }
-		/>
+		<>
+			<button onClick={ () => setSearch( 'sunset' ) }>search</button>
+			<MediaCategoryPanel
+				onInsert={ vi.fn() }
+				// The stub category has only what the panel reads.
+				category={ category as unknown as MediaCategory }
+				// The stub categories hold images.
+				mediaType={ category.mediaType as MediaCategory[ 'mediaType' ] }
+				search={ search }
+			/>
+		</>
 	);
 }
 
@@ -180,7 +174,7 @@ describe( 'MediaCategoryPanel querying', () => {
 	// The panel has rendered, so the hook was called.
 	const lastQuery = () => useMediaResults.mock.lastCall![ 1 ];
 
-	it( 'queries with the search term and page the grid reports', async () => {
+	it( 'queries with the search term it is given and the page the grid reports', async () => {
 		const user = userEvent.setup();
 		renderPanel( baseCategory );
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { useCallback, useMemo, useEffect } from '@wordpress/element';
+import { useCallback, useMemo, useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { Button } from '@wordpress/components';
 import { VisuallyHidden } from '@wordpress/ui';
 import { useDebounce, useAsyncList } from '@wordpress/compose';
 import { speak } from '@wordpress/a11y';
@@ -43,6 +44,8 @@ function InserterSearchResults( {
 	isDraggable = true,
 	shouldFocusBlock = true,
 	prioritizePatterns,
+	initialBlockPatterns,
+	showTitles = false,
 	selectBlockOnInsert,
 	isQuick,
 }: InserterSearchResultsProps ) {
@@ -98,13 +101,29 @@ function InserterSearchResults( {
 			: results;
 	}, [ filterValue, patterns, maxBlockPatterns ] );
 
-	let maxBlockTypesToShow = maxBlockTypes;
-	if ( prioritizePatterns && filteredBlockPatterns.length > 2 ) {
-		maxBlockTypesToShow = 0;
-	}
+	// The rest of the patterns show for the search they were asked for in, and
+	// not for the next one.
+	const [ expandedFilterValue, setExpandedFilterValue ] =
+		useState< string >();
+	const isShowingAllPatterns = expandedFilterValue === filterValue;
+	const hasMorePatterns =
+		initialBlockPatterns !== undefined &&
+		filteredBlockPatterns.length > initialBlockPatterns;
+	const shownBlockPatterns = useMemo(
+		() =>
+			hasMorePatterns && ! isShowingAllPatterns
+				? filteredBlockPatterns.slice( 0, initialBlockPatterns )
+				: filteredBlockPatterns,
+		[
+			filteredBlockPatterns,
+			hasMorePatterns,
+			isShowingAllPatterns,
+			initialBlockPatterns,
+		]
+	);
 
 	const filteredBlockTypes = useMemo( () => {
-		if ( maxBlockTypesToShow === 0 ) {
+		if ( maxBlockTypes === 0 ) {
 			return [];
 		}
 		const nonPatternBlockTypes = blockTypes.filter(
@@ -126,15 +145,15 @@ function InserterSearchResults( {
 			filterValue
 		);
 
-		return maxBlockTypesToShow !== undefined
-			? results.slice( 0, maxBlockTypesToShow )
+		return maxBlockTypes !== undefined
+			? results.slice( 0, maxBlockTypes )
 			: results;
 	}, [
 		filterValue,
 		blockTypes,
 		blockTypeCategories,
 		blockTypeCollections,
-		maxBlockTypesToShow,
+		maxBlockTypes,
 		prioritizedBlocks,
 	] );
 
@@ -164,10 +183,11 @@ function InserterSearchResults( {
 	const hasItems =
 		filteredBlockTypes.length > 0 || filteredBlockPatterns.length > 0;
 
+	const getTitle = ( title: string ) =>
+		showTitles ? title : <VisuallyHidden>{ title }</VisuallyHidden>;
+
 	const blocksUI = !! filteredBlockTypes.length && (
-		<InserterPanel
-			title={ <VisuallyHidden>{ __( 'Blocks' ) }</VisuallyHidden> }
-		>
+		<InserterPanel title={ getTitle( __( 'Blocks' ) ) }>
 			<BlockTypesList
 				items={ currentShownBlockTypes }
 				onSelect={ onSelectBlockType }
@@ -179,27 +199,54 @@ function InserterSearchResults( {
 	);
 
 	const patternsUI = !! filteredBlockPatterns.length && (
-		<InserterPanel
-			title={ <VisuallyHidden>{ __( 'Patterns' ) }</VisuallyHidden> }
-		>
+		<InserterPanel title={ getTitle( __( 'Patterns' ) ) }>
 			<div className="block-editor-inserter__quick-inserter-patterns">
 				<BlockPatternsList
-					blockPatterns={ filteredBlockPatterns }
+					blockPatterns={ shownBlockPatterns }
 					onClickPattern={ onClickPattern }
 					onHover={ onHoverPattern }
 					isDraggable={ isDraggable }
 				/>
 			</div>
+			{ hasMorePatterns && (
+				<Button
+					className="block-editor-inserter__search-results-toggle"
+					__next40pxDefaultSize
+					variant="secondary"
+					onClick={ () =>
+						setExpandedFilterValue(
+							isShowingAllPatterns ? undefined : filterValue
+						)
+					}
+				>
+					{ isShowingAllPatterns
+						? __( 'Show fewer patterns' )
+						: sprintf(
+								/* translators: %d: number of patterns found. */
+								__( 'Show all %d patterns' ),
+								filteredBlockPatterns.length
+							) }
+				</Button>
+			) }
 		</InserterPanel>
 	);
 
 	return (
 		<InserterListbox>
+			{ showTitles && ! hasItems && (
+				<div className="block-editor-inserter__panel-header">
+					<h2 className="block-editor-inserter__panel-title">
+						{ __( 'Blocks and patterns' ) }
+					</h2>
+				</div>
+			) }
+
 			{ ! showBlockDirectory && ! hasItems && <InserterNoResults /> }
 
 			{ prioritizePatterns ? patternsUI : blocksUI }
 
-			{ !! filteredBlockTypes.length &&
+			{ ! showTitles &&
+				!! filteredBlockTypes.length &&
 				!! filteredBlockPatterns.length && (
 					<div className="block-editor-inserter__quick-inserter-separator" />
 				) }

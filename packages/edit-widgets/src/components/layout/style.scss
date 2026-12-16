@@ -23,9 +23,7 @@
 .edit-widgets-layout__inserter-panel-content {
 	height: 100%;
 
-	.block-editor-inserter__menu.has-single-tab {
-		.block-editor-tabbed-sidebar__tablist-and-close-button {
-			display: none;
-		}
+	.block-editor-inserter__menu.has-single-tab .block-editor-inserter__close-button {
+		display: none;
 	}
 }

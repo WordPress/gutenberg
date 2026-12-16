@@ -29,7 +29,7 @@ export default function SourceMenu( {
 			<Menu.Trigger
 				render={
 					<Button
-						__next40pxDefaultSize
+						size="compact"
 						icon={ settings }
 						label={ __( 'Media source' ) }
 					/>

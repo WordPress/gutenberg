@@ -53,7 +53,7 @@ The ID of the tab to be selected by default when the component renders.
 
 -   **Type:** `Function`
 
-Function called when the close button is clicked.
+Function called when the close button is clicked. Without it, there is no close button.
 
 ### `onSelect`
 
