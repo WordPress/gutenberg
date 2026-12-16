@@ -119,7 +119,8 @@ function withEntitiesDecoded( value: unknown ): unknown {
  * marker holds the value as it was typed until the post is saved and
  * reloaded. The two are the same value when decoding the stored one gives
  * the typed one. Only the stored side is decoded, so markup never matches
- * the same characters shown as text.
+ * the same characters shown as text. A value JSON cannot hold matches the
+ * null it was stored as.
  *
  * @param stored Value read from the note.
  * @param held   Value on the block or its marker.
@@ -128,8 +129,25 @@ function withEntitiesDecoded( value: unknown ): unknown {
 function isStoredValueEqual( stored: unknown, held: unknown ): boolean {
 	return (
 		isAttributeEqual( stored, held ) ||
-		isAttributeEqual( withEntitiesDecoded( stored ), held )
+		isAttributeEqual( withEntitiesDecoded( stored ), held ) ||
+		isAttributeEqual( stored, asJson( held ) )
 	);
+}
+
+/**
+ * A value as JSON stores it: `undefined`, `NaN` and `Infinity` in an array
+ * become null.
+ *
+ * @param value Attribute value.
+ * @return The value after a JSON round trip, or the value when it has none.
+ */
+function asJson( value: unknown ): unknown {
+	try {
+		const json = JSON.stringify( value );
+		return json === undefined ? value : JSON.parse( json );
+	} catch {
+		return value;
+	}
 }
 
 /**

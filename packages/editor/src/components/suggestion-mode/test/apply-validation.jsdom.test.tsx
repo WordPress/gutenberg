@@ -727,6 +727,41 @@ describe( 'accepting an attribute suggestion', () => {
 		);
 	} );
 
+	describe( 'a value JSON cannot hold', () => {
+		// The marker keeps the value until a reload; the note holds what
+		// JSON made of it.
+		it.each( [
+			[ 'undefined', [ 'a', undefined ] ],
+			[ 'NaN', [ 'a', NaN ] ],
+			[ 'Infinity', [ 'a', Infinity ] ],
+		] )(
+			'accepts %s in an array, which the note stores as null',
+			async ( _label, sizes ) => {
+				const { accept, attributes, errors } = setup( {
+					metadata: proposing( { sizes } ),
+				} );
+				await accept(
+					payloadOf( [
+						set( 'sizes', JSON.parse( JSON.stringify( sizes ) ) ),
+					] )
+				);
+				expect( errors() ).toEqual( [] );
+				// What a reload would show.
+				expect( attributes().sizes ).toEqual( [ 'a', null ] );
+				expect( attributes().metadata.suggestion ).toBeUndefined();
+			}
+		);
+
+		it( 'still refuses a note that holds null where the proposal shows a value', async () => {
+			const metadata = proposing( { sizes: [ 'a', 'b' ] } );
+			const { accept, attributes, saves, errors } = setup( { metadata } );
+			await accept( payloadOf( [ set( 'sizes', [ 'a', null ] ) ] ) );
+			expect( attributes() ).toEqual( { tagName: 'div', metadata } );
+			expect( saves ).toEqual( [] );
+			expect( errors() ).toHaveLength( 1 );
+		} );
+	} );
+
 	describe( 'a rich text value the server filtered', () => {
 		// KSES rewrites markup it keeps: it sorts attributes and drops a
 		// style's last semicolon. The note then differs from the marker,
