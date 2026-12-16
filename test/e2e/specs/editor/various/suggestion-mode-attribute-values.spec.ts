@@ -1,0 +1,420 @@
+/**
+ * E2E coverage for the attribute values a suggestion proposes, where the
+ * value the editor holds and the value stored for it can differ:
+ *
+ *   - A value the suggestion removes: JSON has no `undefined`, so the marker
+ *     and the note have to name the removal.
+ *   - A value stored for a user without `unfiltered_html`: the server
+ *     filters the note, while the marker in the editor holds the value as
+ *     it was typed until the post is saved and reloaded.
+ */
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+const NO_UNFILTERED_HTML_PLUGIN =
+	'gutenberg-test-suggestion-no-unfiltered-html';
+
+async function switchIntent( page: any, intentLabel: string ) {
+	await page
+		.getByRole( 'region', { name: 'Editor top bar' } )
+		.getByRole( 'button', { name: 'Options' } )
+		.click();
+	const menuItem = page.getByRole( 'menuitemradio', {
+		name: new RegExp( `^${ intentLabel }` ),
+	} );
+	await menuItem.waitFor( { state: 'visible', timeout: 10000 } );
+	await menuItem.click();
+	// `MenuItemsChoice` keeps its dropdown open on selection.
+	await page.keyboard.press( 'Escape' );
+}
+
+// Call BEFORE the edit: attaching afterwards races the auto-save debounce.
+function suggestionSavedPromise( page: any ) {
+	return page.waitForResponse(
+		( response: any ) =>
+			/\/wp\/v2\/comments(\?|$|\/)/.test( response.url() ) &&
+			[ 'POST', 'PUT' ].includes( response.request().method() ) &&
+			response.ok()
+	);
+}
+
+// The `_wp_suggestion` payload the server stored for a saved suggestion.
+async function storedPayload( response: any ) {
+	return ( await response.json() ).meta._wp_suggestion as string;
+}
+
+function firstBlockAttributes( page: any ) {
+	return page.evaluate(
+		() =>
+			window.wp.data.select( 'core/block-editor' ).getBlocks()[ 0 ]
+				.attributes
+	);
+}
+
+/*
+ * Proposes attribute values the way a block control does: a store-level
+ * update, which Suggesting turns into a suggestion.
+ */
+async function suggestAttributes(
+	page: any,
+	attributes: Record< string, unknown >
+) {
+	const saved = suggestionSavedPromise( page );
+	await page.evaluate( ( changes: Record< string, unknown > ) => {
+		const { getBlockOrder } = window.wp.data.select( 'core/block-editor' );
+		// `undefined` does not cross into the page: a null stands for it.
+		const withUndefined = ( value: unknown ): unknown => {
+			if ( value === null ) {
+				return undefined;
+			}
+			if ( typeof value !== 'object' || Array.isArray( value ) ) {
+				return value;
+			}
+			return Object.fromEntries(
+				Object.entries( value as object ).map( ( [ key, entry ] ) => [
+					key,
+					withUndefined( entry ),
+				] )
+			);
+		};
+		window.wp.data
+			.dispatch( 'core/block-editor' )
+			.updateBlockAttributes(
+				getBlockOrder()[ 0 ],
+				withUndefined( changes )
+			);
+	}, attributes );
+	return saved;
+}
+
+async function renameBlock( editor: any, page: any, name: string ) {
+	await editor.clickBlockOptionsMenuItem( 'Rename' );
+	const dialog = page.getByRole( 'dialog', { name: 'Rename' } );
+	await dialog.getByRole( 'textbox', { name: 'Name' } ).fill( name );
+	const saved = suggestionSavedPromise( page );
+	await dialog.getByRole( 'button', { name: 'Save' } ).click();
+	return saved;
+}
+
+async function openNotesSidebar( page: any ) {
+	const allNotesToggle = page
+		.getByRole( 'region', { name: 'Editor top bar' } )
+		.getByRole( 'button', { name: 'All notes', exact: true } );
+	if (
+		( await allNotesToggle.getAttribute( 'aria-expanded' ) ) === 'false'
+	) {
+		await allNotesToggle.click();
+	}
+	return page.getByRole( 'region', { name: 'Editor settings' } );
+}
+
+async function acceptSuggestion( page: any ) {
+	const sidebar = await openNotesSidebar( page );
+	await sidebar.getByRole( 'button', { name: 'Accept suggestion' } ).click();
+	await expect(
+		page
+			.locator( '.components-snackbar-list' )
+			.getByText( 'Suggestion accepted.' )
+	).toBeVisible();
+}
+
+test.describe( 'Suggestion mode: proposed attribute values', () => {
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.setGutenbergExperiments( [
+			'gutenberg-suggestion-mode',
+		] );
+	} );
+
+	test.beforeEach( async ( { admin } ) => {
+		await admin.createNewPost();
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.deleteAllComments( 'note' );
+		await requestUtils.setGutenbergExperiments( [] );
+	} );
+
+	test.describe( 'a value the suggestion removes', () => {
+		test( 'resetting a block name survives a reload, and accepting removes the name', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: {
+					content: 'A named paragraph',
+					metadata: { name: 'Hero' },
+				},
+			} );
+			await switchIntent( page, 'Suggesting' );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Paragraph',
+				} )
+			);
+			await renameBlock( editor, page, '' );
+
+			// The name stays on the block until someone accepts.
+			let { metadata } = await firstBlockAttributes( page );
+			expect( metadata.name ).toBe( 'Hero' );
+			expect( metadata.suggestion.after ).toEqual( {
+				metadata: { name: null },
+			} );
+			const sidebar = await openNotesSidebar( page );
+			await expect(
+				sidebar.getByText( 'reset “Hero” to the default name' )
+			).toBeVisible();
+
+			await editor.saveDraft();
+			await page.reload();
+			await editor.canvas.locator( 'body' ).waitFor();
+
+			const reloaded = editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} );
+			await expect( reloaded ).toHaveClass( /is-suggestion-pending/ );
+			( { metadata } = await firstBlockAttributes( page ) );
+			expect( metadata.name ).toBe( 'Hero' );
+			expect( metadata.suggestion.after ).toEqual( {
+				metadata: { name: null },
+			} );
+
+			await acceptSuggestion( page );
+			await expect( reloaded ).not.toHaveClass( /is-suggestion-pending/ );
+			( { metadata } = await firstBlockAttributes( page ) );
+			expect( metadata?.name ).toBeUndefined();
+			expect( metadata?.suggestion ).toBeUndefined();
+			expect( await editor.getEditedPostContent() ).not.toContain(
+				'Hero'
+			);
+		} );
+
+		test( 'resetting a block name can be rejected, which keeps the name', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: {
+					content: 'A named paragraph',
+					metadata: { name: 'Hero' },
+				},
+			} );
+			await switchIntent( page, 'Suggesting' );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Paragraph',
+				} )
+			);
+			await renameBlock( editor, page, '' );
+
+			const sidebar = await openNotesSidebar( page );
+			await sidebar
+				.getByRole( 'button', { name: 'Reject suggestion' } )
+				.click();
+			await expect(
+				page
+					.locator( '.components-snackbar-list' )
+					.getByText( 'Suggestion rejected.' )
+			).toBeVisible();
+			const { metadata } = await firstBlockAttributes( page );
+			expect( metadata.name ).toBe( 'Hero' );
+			expect( metadata.suggestion ).toBeUndefined();
+		} );
+
+		test( 'renaming a named block does not read as a conflict', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: {
+					content: 'A named paragraph',
+					metadata: { name: 'Hero' },
+				},
+			} );
+			await switchIntent( page, 'Suggesting' );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Paragraph',
+				} )
+			);
+			const saved = await renameBlock( editor, page, 'Banner' );
+			// The note records the name the suggestion replaces.
+			expect(
+				JSON.parse( await storedPayload( saved ) ).operations
+			).toEqual( [
+				{
+					type: 'attribute-set',
+					attribute: 'metadata',
+					before: { name: 'Hero' },
+					after: { name: 'Banner' },
+				},
+			] );
+
+			await acceptSuggestion( page );
+			const { metadata } = await firstBlockAttributes( page );
+			expect( metadata.name ).toBe( 'Banner' );
+			expect( metadata.suggestion ).toBeUndefined();
+		} );
+
+		test( 'clearing an attribute survives a reload, and accepting removes it', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/heading',
+				attributes: { content: 'Anchored heading', anchor: 'intro' },
+			} );
+			await switchIntent( page, 'Suggesting' );
+			await suggestAttributes( page, { anchor: null } );
+			expect(
+				( await firstBlockAttributes( page ) ).metadata.suggestion.after
+			).toEqual( { anchor: null } );
+
+			await editor.saveDraft();
+			await page.reload();
+			await editor.canvas.locator( 'body' ).waitFor();
+
+			const { anchor, metadata } = await firstBlockAttributes( page );
+			expect( anchor ).toBe( 'intro' );
+			expect( metadata.suggestion.after ).toEqual( { anchor: null } );
+
+			await acceptSuggestion( page );
+			const accepted = await firstBlockAttributes( page );
+			expect( accepted.anchor ).toBeUndefined();
+			expect( accepted.metadata?.suggestion ).toBeUndefined();
+			expect( await editor.getEditedPostContent() ).not.toContain(
+				'intro'
+			);
+		} );
+
+		test( 'a style setting cleared with undefined is accepted in the session that suggested it', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: {
+					content: 'A styled paragraph',
+					style: { color: { text: '#ff0000' } },
+				},
+			} );
+			await switchIntent( page, 'Suggesting' );
+			// How a color panel swaps one setting for another.
+			await suggestAttributes( page, {
+				style: { color: { text: null, background: '#0000ff' } },
+			} );
+
+			await acceptSuggestion( page );
+			const { style, metadata } = await firstBlockAttributes( page );
+			expect( style ).toEqual( { color: { background: '#0000ff' } } );
+			expect( metadata?.suggestion ).toBeUndefined();
+		} );
+	} );
+
+	test.describe( 'a value stored for a user without unfiltered_html', () => {
+		test.beforeAll( async ( { requestUtils } ) => {
+			await requestUtils.activatePlugin( NO_UNFILTERED_HTML_PLUGIN );
+		} );
+
+		test.afterAll( async ( { requestUtils } ) => {
+			await requestUtils.deactivatePlugin( NO_UNFILTERED_HTML_PLUGIN );
+		} );
+
+		test( 'a block name with an ampersand is accepted as typed, without a reload', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: 'Questions and answers' },
+			} );
+			await switchIntent( page, 'Suggesting' );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Paragraph',
+				} )
+			);
+			const saved = await renameBlock( editor, page, 'Q & A' );
+			// The server filtered the note; the marker holds what was typed.
+			expect( await storedPayload( saved ) ).toContain( 'Q &amp; A' );
+			expect(
+				( await firstBlockAttributes( page ) ).metadata.suggestion.after
+			).toEqual( { metadata: { name: 'Q & A' } } );
+
+			await acceptSuggestion( page );
+			const { metadata } = await firstBlockAttributes( page );
+			expect( metadata.name ).toBe( 'Q & A' );
+			expect( metadata.suggestion ).toBeUndefined();
+		} );
+
+		test( 'a URL with a query string is accepted as typed, without a reload', async ( {
+			editor,
+			page,
+		} ) => {
+			const url = 'https://example.com/shop?color=red&size=l';
+			await editor.insertBlock( {
+				name: 'core/image',
+				attributes: {
+					url: '/wp-includes/images/media/default.png',
+					alt: 'Placeholder',
+				},
+			} );
+			await switchIntent( page, 'Suggesting' );
+			const saved = await suggestAttributes( page, { href: url } );
+			expect( await storedPayload( saved ) ).toContain(
+				'color=red&amp;size=l'
+			);
+
+			await acceptSuggestion( page );
+			const { href, metadata } = await firstBlockAttributes( page );
+			expect( href ).toBe( url );
+			expect( metadata?.suggestion ).toBeUndefined();
+			// Encoded once in the markup, as any attribute value is.
+			expect( await editor.getEditedPostContent() ).toContain(
+				'href="https://example.com/shop?color=red&amp;size=l"'
+			);
+		} );
+
+		test( 'a value with an ampersand is still accepted after a save and reload', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/image',
+				attributes: {
+					url: '/wp-includes/images/media/default.png',
+					alt: 'Placeholder',
+				},
+			} );
+			await switchIntent( page, 'Suggesting' );
+			await suggestAttributes( page, { alt: 'Salt & pepper' } );
+
+			await editor.saveDraft();
+			await page.reload();
+			await editor.canvas.locator( 'body' ).waitFor();
+
+			await acceptSuggestion( page );
+			const { metadata } = await firstBlockAttributes( page );
+			expect( metadata?.suggestion ).toBeUndefined();
+		} );
+
+		test( 'a proposal that empties an object value is stored as an object and accepted', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/group',
+				attributes: { layout: { type: 'constrained' } },
+			} );
+			await switchIntent( page, 'Suggesting' );
+			const saved = await suggestAttributes( page, { layout: {} } );
+			expect( await storedPayload( saved ) ).toContain( '"after":{}' );
+
+			await acceptSuggestion( page );
+			const { layout, metadata } = await firstBlockAttributes( page );
+			expect( layout ).toEqual( {} );
+			expect( metadata?.suggestion ).toBeUndefined();
+		} );
+	} );
+} );
