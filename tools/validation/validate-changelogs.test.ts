@@ -1,6 +1,5 @@
 import { dirname, join, resolve } from 'node:path';
 import {
-	copyFileSync,
 	mkdtempSync,
 	mkdirSync,
 	readFileSync,
@@ -8,10 +7,9 @@ import {
 	rmSync,
 	writeFileSync,
 } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import {
 	parseArgs,
 	resolveChangelogPath,
@@ -21,134 +19,100 @@ import {
 
 describe( 'native fragment compilation in changelog lint', () => {
 	test.each( [
-		'time: garbage',
-		'time: 123',
-		'time: [2026, 10]',
-		'time: "2026-10-29T10:30:00Z"\ncustom:\n  PR: "85369"\n  Metadata: [one, two]',
-		'time: "2026-10-29T10:30:00Z"\ncustom:\n  PR: "85369"\n  Metadata: {nested: value}',
-		'time: "2026-10-29T10:30:00Z"',
-	] )( 'checks native compatibility and preserves files: %s', ( fields ) => {
-		const root = mkdtempSync(
-			join( tmpdir(), 'changelog-native-validation-' )
-		);
-		try {
-			const pkgDir = join( root, 'packages', 'ui' );
-			const unreleased = join( root, '.changes', 'unreleased' );
-			const released = join( root, '.changes', 'ui' );
-			mkdirSync( pkgDir, { recursive: true } );
-			mkdirSync( unreleased, { recursive: true } );
-			mkdirSync( released );
-			writeFileSync(
-				join( root, '.changie.yaml' ),
-				[
-					'changesDir: .changes',
-					'unreleasedDir: unreleased',
-					'versionExt: md',
-					'versionFormat: "## {{.Version}}"',
-					'kindFormat: "### {{.Kind}}"',
-					'changeFormat: "- {{.Body}}"',
-					'kinds:',
-					'  - label: Bug Fixes',
-					'projects:',
-					'  - key: ui',
-					'    label: UI',
-					'    changelog: packages/ui/CHANGELOG.md',
-				].join( '\n' )
+		{
+			fields: 'time: garbage',
+			problem: 'Changie fragment compilation failed for ui:',
+		},
+		{
+			fields: 'time: "2026-10-29T10:30:00Z"\ncustom:\n  PR: "85369"\n  Metadata: [one, two]',
+			problem: 'Changie fragment compilation failed for ui:',
+		},
+		{ fields: 'time: "2026-10-29T10:30:00Z"', problem: '' },
+		{ fields: 'time: "2026-10-29T10:30:00Z"', problem: 'changelog:add' },
+	] )(
+		'checks native compilation and generated output without writing: $fields $problem',
+		( { fields, problem } ) => {
+			const root = mkdtempSync(
+				join( tmpdir(), 'changelog-native-validation-' )
 			);
-			const changelogPath = join( pkgDir, 'CHANGELOG.md' );
-			const fragmentPath = join( unreleased, 'example.yaml' );
-			const baselinePath = join( released, '0.25.0.md' );
-			writeFileSync( changelogPath, '## 0.25.0\n' );
-			writeFileSync( baselinePath, '## 0.25.0\n' );
-			writeFileSync(
-				fragmentPath,
-				`project: ui\nkind: Bug Fixes\nbody: Fix alignment\n${ fields }\n` +
-					( fields.includes( 'custom:' )
-						? ''
-						: 'custom:\n  PR: "85369"\n' )
-			);
-			const files = [ changelogPath, fragmentPath, baselinePath ];
-			const before = files.map( ( file ) =>
-				readFileSync( file, 'utf8' )
-			);
-			const valid = fields === 'time: "2026-10-29T10:30:00Z"';
-			const errors = vi
-				.spyOn( console, 'error' )
-				.mockImplementation( () => {} );
-			expect( run( [ changelogPath ], root ) ).toBe( valid ? 0 : 1 );
-			expect(
-				files.map( ( file ) => readFileSync( file, 'utf8' ) )
-			).toEqual( before );
-			expect( readdirSync( unreleased ) ).toEqual( [ 'example.yaml' ] );
-			expect( readdirSync( released ) ).toEqual( [ '0.25.0.md' ] );
-			const failure = expect.stringContaining(
-				'Changie fragment compilation failed for ui:'
-			);
-			expect( errors.mock.calls ).toEqual( valid ? [] : [ [ failure ] ] );
-			for ( const call of errors.mock.calls ) {
-				expect( console ).toHaveErroredWith( ...call );
+			try {
+				const pkgDir = join( root, 'packages', 'ui' );
+				const unreleased = join( root, '.changes', 'unreleased' );
+				const released = join( root, '.changes', 'ui' );
+				mkdirSync( pkgDir, { recursive: true } );
+				mkdirSync( unreleased, { recursive: true } );
+				mkdirSync( released );
+				writeFileSync(
+					join( root, '.changie.yaml' ),
+					[
+						'changesDir: .changes',
+						'unreleasedDir: unreleased',
+						'versionExt: md',
+						'versionFormat: "## {{.Version}}"',
+						'kindFormat: "### {{.Kind}}"',
+						'changeFormat: "- {{.Body}}"',
+						'kinds:',
+						'  - label: Bug Fixes',
+						'projects:',
+						'  - key: ui',
+						'    label: UI',
+						'    changelog: packages/ui/CHANGELOG.md',
+					].join( '\n' )
+				);
+				const changelogPath = join( pkgDir, 'CHANGELOG.md' );
+				const fragmentPath = join( unreleased, 'example.yaml' );
+				const baselinePath = join( released, '0.25.0.md' );
+				writeFileSync(
+					changelogPath,
+					problem === 'changelog:add'
+						? '## Unreleased\n\n### Bug Fixes\n\n-   Manual fix.\n\n## 0.25.0\n'
+						: '## 0.25.0\n'
+				);
+				writeFileSync( baselinePath, '## 0.25.0\n' );
+				writeFileSync(
+					fragmentPath,
+					`project: ui\nkind: Bug Fixes\nbody: Fix alignment\n${ fields }\n` +
+						( fields.includes( 'custom:' )
+							? ''
+							: 'custom:\n  PR: "85369"\n' )
+				);
+				// The required fragment check must leave manual packages to their own check.
+				const manual = join( root, 'packages', 'manual' );
+				mkdirSync( manual );
+				writeFileSync(
+					join( manual, 'CHANGELOG.md' ),
+					'## Unreleased\n\n### Bug Fixes\n\n- Missing PR link.\n'
+				);
+				const files = [ changelogPath, fragmentPath, baselinePath ];
+				const before = files.map( ( file ) =>
+					readFileSync( file, 'utf8' )
+				);
+				expect( run( [ '--fragments-only' ], root ) ).toBe(
+					problem ? 1 : 0
+				);
+				expect(
+					files.map( ( file ) => readFileSync( file, 'utf8' ) )
+				).toEqual( before );
+				expect( readdirSync( unreleased ) ).toEqual( [
+					'example.yaml',
+				] );
+				expect( readdirSync( released ) ).toEqual( [ '0.25.0.md' ] );
+				for ( const message of problem ? [ problem ] : [] ) {
+					expect( console ).toHaveErroredWith(
+						expect.stringContaining( message )
+					);
+				}
+			} finally {
+				rmSync( root, { recursive: true, force: true } );
 			}
-		} finally {
-			vi.restoreAllMocks();
-			rmSync( root, { recursive: true, force: true } );
 		}
-	} );
+	);
 } );
 
 const REPO_ROOT = resolve(
 	dirname( fileURLToPath( import.meta.url ) ),
 	'../..'
 );
-
-test( 'checks changed fragments by project without requiring a citation', () => {
-	const root = mkdtempSync( join( tmpdir(), 'changelog-presence-' ) );
-	try {
-		const git = ( ...args: string[] ) =>
-			execFileSync( 'git', args, { cwd: root, encoding: 'utf8' } ).trim();
-		git( 'init', '-q' );
-		git( 'config', 'user.name', 'Test' );
-		git( 'config', 'user.email', 'test@example.com' );
-		copyFileSync(
-			join( REPO_ROOT, '.changie.yaml' ),
-			join( root, '.changie.yaml' )
-		);
-		for ( const project of [ 'components', 'ui' ] ) {
-			const dir = join( root, 'packages', project );
-			mkdirSync( dir, { recursive: true } );
-			writeFileSync( join( dir, 'CHANGELOG.md' ), '## 1.0.0\n' );
-		}
-		const unreleased = join( root, '.changes', 'unreleased' );
-		mkdirSync( unreleased, { recursive: true } );
-		const fragment = ( project: string ) =>
-			`project: ${ project }\nkind: Bug Fixes\nbody: Fix alignment\ntime: 2026-12-10T00:00:00Z\n`;
-		writeFileSync(
-			join( unreleased, 'older.yaml' ),
-			fragment( 'components' )
-		);
-		git( 'add', '.' );
-		git( 'commit', '-qm', 'Base' );
-		const base = git( 'rev-parse', 'HEAD' );
-		writeFileSync(
-			join( unreleased, 'legacy-name.yaml' ),
-			fragment( 'ui' )
-		);
-		git( 'add', '.' );
-		git( 'commit', '-qm', 'Change UI' );
-		const args = ( project: string ) => [
-			`--changed-since=${ base }`,
-			join( root, 'packages', project, 'CHANGELOG.md' ),
-		];
-		expect( run( args( 'ui' ), root ) ).toBe( 0 );
-		expect( run( args( 'components' ), root ) ).toBe( 1 );
-		expect( console ).toHaveErroredWith(
-			expect.stringContaining(
-				"No valid unreleased fragment was added or edited for 'components'"
-			)
-		);
-	} finally {
-		rmSync( root, { recursive: true, force: true } );
-	}
-} );
 
 const HEADER =
 	'<!-- Learn how to maintain this file at https://github.com/WordPress/gutenberg/tree/HEAD/packages#maintaining-changelogs. -->\n\n';

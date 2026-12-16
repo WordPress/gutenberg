@@ -1,13 +1,11 @@
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
 import { afterEach, describe, expect, it } from 'vitest';
 import { dump } from 'js-yaml';
-import { validateAllFragments, validateFragment } from '../lib/validate.ts';
-import {
-	loadUnreleasedFragments,
-	previewUnreleasedFragments,
-} from '../lib/preview.ts';
+import { parseFragment, validateAllFragments } from '../lib/validate.ts';
+import { loadUnreleasedFragments } from '../lib/preview.ts';
 import { run as addFragment } from '../bin/add.mts';
 
 const validFragment = {
@@ -18,244 +16,132 @@ const validFragment = {
 };
 const directories: string[] = [];
 
+function createFixture() {
+	const root = fs.mkdtempSync(
+		path.join( os.tmpdir(), 'fragment-validation-' )
+	);
+	directories.push( root );
+	fs.copyFileSync(
+		path.resolve( import.meta.dirname, '../../../.changie.yaml' ),
+		path.join( root, '.changie.yaml' )
+	);
+	return root;
+}
+
 afterEach( () => {
 	for ( const directory of directories.splice( 0 ) ) {
 		fs.rmSync( directory, { recursive: true, force: true } );
 	}
 } );
 
-describe( 'validateFragment', () => {
+describe( 'parseFragment', () => {
 	const repoRoot = path.resolve( import.meta.dirname, '../../..' );
-
-	it( 'accepts valid fragment', () => {
-		const yamlContent = `project: components
-kind: Bug Fixes
-body: Fixed a button alignment issue
-time: 2026-10-14T00:00:00Z
-custom:
-  PR: "12345"
-`;
-		const errors = validateFragment(
+	const errorsFor = ( fields: object ) =>
+		parseFragment(
 			'sample.yaml',
-			yamlContent,
-			{ pr: '12345' },
+			dump( { ...validFragment, ...fields } ),
 			repoRoot
-		);
-		expect( errors ).toEqual( [] );
-	} );
+		).errors;
 
-	it.each( [
-		'## Details',
-		'### Breaking Changes',
-		'### Stable Release',
-		'  ## Details',
-		'\t### New Features',
-		'```md\n## Details\n```',
-		'# Details',
-		'###### Details',
-	] )(
-		'rejects fragment bodies containing version or subsection headings: %s',
-		( heading ) => {
+	it.each( [ '12345', '0', 'a', '34,34', '34, 35' ] )(
+		'rejects invalid related PRs %j',
+		( RelatedPRs ) => {
 			expect(
-				validateFragment(
-					'sample.yaml',
-					dump( {
-						...validFragment,
-						body: `Fix alignment.\n${ heading }`,
-					} ),
-					{},
-					repoRoot
-				)
-			).toContain(
-				'sample.yaml: body must not contain Markdown headings. Use paragraphs or nested lists; changelog sections are generated from the fragment kind.'
-			);
+				errorsFor( { custom: { PR: '12345', RelatedPRs } } )
+			).toEqual( [ expect.stringContaining( 'RelatedPRs' ) ] );
 		}
 	);
 
-	it( 'accepts multiline descriptions and nested lists', () => {
-		expect(
-			validateFragment(
-				'sample.yaml',
-				dump( {
-					...validFragment,
-					body: 'Fix alignment.\n\nDetails for consumers:\n    - Preserve spacing.\n    - Support the #123 selector.',
-				} ),
-				{},
-				repoRoot
-			)
-		).toEqual( [] );
+	it.each( [
+		'Fix alignment.\n    ### Stable Release',
+		'Fix alignment.\n\n    - Details',
+		'Fix alignment.\n- Second top-level bullet',
+	] )( 'rejects descriptions that break the changelog list: %s', ( body ) => {
+		expect( errorsFor( { body } ) ).toEqual( [
+			expect.stringContaining( 'body' ),
+		] );
 	} );
 
-	it( 'rejects fragment missing required fields', () => {
-		const yamlContent = `kind: Bug Fixes
-body: Fixed a button alignment issue
-`;
-		const errors = validateFragment(
-			'sample.yaml',
-			yamlContent,
-			{},
-			repoRoot
-		);
-		expect( errors ).toContain(
+	it( 'reports a missing project', () => {
+		expect( errorsFor( { project: '' } ) ).toContain(
 			"sample.yaml: missing required 'project' property."
 		);
 	} );
 
-	it( 'enforces requirePr match', () => {
-		const yamlContent = `project: components
-kind: Bug Fixes
-body: Fixed a button alignment issue
-custom:
-  PR: "99999"
-`;
-		const errors = validateFragment(
-			'sample.yaml',
-			yamlContent,
-			{ requirePr: '12345' },
-			repoRoot
-		);
-		expect( errors.length ).toBeGreaterThan( 0 );
-		expect( errors[ 0 ] ).toContain( 'does not match required PR #12345' );
-	} );
-
-	it.each( [ '12345', 12345 ] )(
-		'accepts PR number %j without requirePr',
+	it.each( [ '123abc', '0', '12345.0', '" 12345 "', '[12345]' ] )(
+		'rejects a PR that would render an invalid link: %s',
 		( pr ) => {
+			// Dumping a JavaScript number would turn 12345.0 into 12345.
+			const yaml = `project: ui\nkind: Bug Fixes\nbody: Fix alignment\ncustom:\n  PR: ${ pr }\n`;
 			expect(
-				validateFragment(
-					'sample.yaml',
-					dump( { ...validFragment, custom: { PR: pr } } ),
-					{},
-					repoRoot
-				)
-			).toEqual( [] );
+				parseFragment( 'sample.yaml', yaml, repoRoot ).errors
+			).toContain(
+				'sample.yaml: custom.PR must be a positive integer. Add the Gutenberg pull request number.'
+			);
 		}
 	);
-
-	it.each(
-		[ null, 'abc', '123abc', 0, -1, 1.5, '1.5', true, [], {} ].map(
-			( pr ) => ( { pr } )
-		)
-	)( 'rejects invalid PR number $pr without requirePr', ( { pr } ) => {
-		expect(
-			validateFragment(
-				'sample.yaml',
-				dump( { ...validFragment, custom: { PR: pr } } ),
-				{},
-				repoRoot
-			)
-		).toContain(
-			'sample.yaml: custom.PR must be a positive integer. Use the Gutenberg pull request number or omit the field.'
-		);
-	} );
 } );
 
 describe( 'shared fragment validation entry points', () => {
-	it.each( [ 'authored', 'manual' ] )(
-		'rejects Markdown headings in %s fragments through authoring and CI validation',
-		( source ) => {
-			const root = fs.mkdtempSync(
-				path.join( os.tmpdir(), 'fragment-headings-' )
+	it( 'preserves an earlier note for the same PR when a second note fails validation', () => {
+		const root = createFixture();
+		const addFix = ( body: string ) =>
+			addFragment(
+				[
+					'-j',
+					'components',
+					'-k',
+					'Bug Fixes',
+					'-m',
+					'PR=12345',
+					'-b',
+					body,
+					'--interactive=false',
+				],
+				root
 			);
-			directories.push( root );
-			fs.copyFileSync(
-				path.resolve( import.meta.dirname, '../../../.changie.yaml' ),
-				path.join( root, '.changie.yaml' )
-			);
-			const body = 'Fix alignment.\n## Details\nMore information.';
-			const unreleased = path.join( root, '.changes', 'unreleased' );
-			let authoringStatus = 1;
-			if ( source === 'manual' ) {
-				fs.mkdirSync( unreleased, { recursive: true } );
-				fs.writeFileSync(
-					path.join( unreleased, 'manual.yaml' ),
-					dump( { ...validFragment, body } )
-				);
-			} else {
-				authoringStatus = addFragment(
-					[
-						'-j',
-						'components',
-						'-k',
-						'Bug Fixes',
-						'-b',
-						body,
-						'--interactive=false',
-					],
-					root
-				);
-			}
-			expect( authoringStatus ).toBe( 1 );
-			const files = fs.readdirSync( unreleased );
-			expect( files ).toHaveLength( 1 );
-			const errors = validateAllFragments( {}, root );
-			expect( errors ).toEqual( [
-				expect.stringContaining(
-					'body must not contain Markdown headings'
-				),
-			] );
-			expect( () => loadUnreleasedFragments( root ) ).toThrow(
-				errors[ 0 ]
-			);
-			for ( const file of source === 'authored' ? files : [] ) {
-				expect( console ).toHaveErroredWith(
-					expect.stringContaining(
-						file + ': body must not contain Markdown headings'
-					)
-				);
-			}
-		}
-	);
-	it( 'preserves multiple fragments created for the same package and kind', () => {
-		const root = fs.mkdtempSync(
-			path.join( os.tmpdir(), 'fragment-random-suffix-' )
+		expect( addFix( 'Fix alignment.' ) ).toBe( 0 );
+		expect( addFix( 'Fix spacing.\n## Details\nMore information.' ) ).toBe(
+			1
 		);
-		directories.push( root );
-		fs.copyFileSync(
-			path.resolve( import.meta.dirname, '../../../.changie.yaml' ),
-			path.join( root, '.changie.yaml' )
-		);
-		const bodies = [ 'First fix', 'Second fix', 'Third fix' ];
-		for ( const body of bodies ) {
-			expect(
-				addFragment(
-					[
-						'-j',
-						'ui',
-						'-k',
-						'Bug Fixes',
-						'-b',
-						body,
-						'--interactive=false',
-					],
-					root
-				)
-			).toBe( 0 );
-		}
-		const unreleased = path.join( root, '.changes', 'unreleased' );
-		const files = fs.readdirSync( unreleased );
-		expect( files ).toHaveLength( bodies.length );
-		for ( const file of files ) {
-			expect( file ).toMatch( /^ui__bug-fixes__[a-f0-9]{12}\.yaml$/ );
-		}
 		expect(
-			loadUnreleasedFragments( root )
-				.map( ( fragment ) => fragment.body )
-				.sort()
-		).toEqual( bodies.sort() );
+			fs.readdirSync( path.join( root, '.changes', 'unreleased' ) )
+		).toHaveLength( 2 );
+		const errors = validateAllFragments( {}, root );
+		expect( errors ).toEqual( [
+			expect.stringContaining(
+				'body must not contain Markdown headings'
+			),
+		] );
+		expect( console ).toHaveErroredWith( errors[ 0 ] );
 	} );
 
-	it.each( [ '1.0.0', '2.1.0', '1.0.0-next.0' ] )(
+	it( 'fails promptly when unattended authoring omits the PR number', () => {
+		const root = createFixture();
+		const script = new URL( '../bin/add.mts', import.meta.url );
+		const result = spawnSync(
+			process.execPath,
+			[
+				'--input-type=module',
+				'--eval',
+				`import { run } from '${ script.href }'; process.exitCode = run( ['-j', 'ui', '-k', 'Bug Fixes', '-b', 'Fix alignment'], process.cwd() );`,
+			],
+			{
+				cwd: root,
+				env: { ...process.env, CI: 'false' },
+				encoding: 'utf8',
+				timeout: 3000,
+			}
+		);
+		expect( result.error ).toBeUndefined();
+		expect( result.status ).toBe( 1 );
+		expect( result.stderr + result.stdout ).toContain( 'PR' );
+	} );
+
+	it.each( [ '1.0.0', '1.0.0-next.0' ] )(
 		'rejects Stable Release fragments for already-stable packages at %s',
 		( version ) => {
-			const root = fs.mkdtempSync(
-				path.join( os.tmpdir(), 'fragment-promotion-' )
-			);
-			directories.push( root );
-			fs.copyFileSync(
-				path.resolve( import.meta.dirname, '../../../.changie.yaml' ),
-				path.join( root, '.changie.yaml' )
-			);
+			const root = createFixture();
 			const pkgDir = path.join( root, 'packages', 'ui' );
 			fs.mkdirSync( pkgDir, { recursive: true } );
 			fs.writeFileSync(
@@ -271,6 +157,8 @@ describe( 'shared fragment validation entry points', () => {
 						'Stable Release',
 						'-b',
 						'Mark package as stable.',
+						'-m',
+						'PR=85369',
 						'--interactive=false',
 					],
 					root
@@ -290,14 +178,7 @@ describe( 'shared fragment validation entry points', () => {
 	);
 
 	it( 'allows older PRs and requires a matching fragment for the target package', () => {
-		const root = fs.mkdtempSync(
-			path.join( os.tmpdir(), 'fragment-validation-' )
-		);
-		directories.push( root );
-		fs.copyFileSync(
-			path.resolve( import.meta.dirname, '../../../.changie.yaml' ),
-			path.join( root, '.changie.yaml' )
-		);
+		const root = createFixture();
 		const unreleased = path.join( root, '.changes', 'unreleased' );
 		fs.mkdirSync( unreleased, { recursive: true } );
 		fs.writeFileSync(
@@ -306,7 +187,10 @@ describe( 'shared fragment validation entry points', () => {
 		);
 		fs.writeFileSync(
 			path.join( unreleased, 'current.yaml' ),
-			dump( { ...validFragment, custom: { PR: '67890' } } )
+			dump( {
+				...validFragment,
+				custom: { PR: 67890, RelatedPRs: 78901 },
+			} )
 		);
 		expect(
 			validateAllFragments(
@@ -319,30 +203,42 @@ describe( 'shared fragment validation entry points', () => {
 		).toEqual( [
 			"No unreleased fragment found citing required PR #67890 for project 'ui'",
 		] );
+
+		fs.writeFileSync(
+			path.join( unreleased, 'ui.yaml' ),
+			dump( { ...validFragment, project: 'ui', custom: {} } )
+		);
+		expect(
+			validateAllFragments(
+				{ requirePr: '78901', project: 'components' },
+				root
+			)
+		).toEqual( [] );
+		expect( validateAllFragments( {}, root ) ).toEqual( [
+			expect.stringContaining( 'ui.yaml' ),
+		] );
+		expect( loadUnreleasedFragments( root, 'components' ) ).toHaveLength(
+			2
+		);
 	} );
 
-	it.each( [ 'body: [', dump( { ...validFragment, custom: { PR: 0 } } ) ] )(
+	it.each( [
+		[ 'syntax.yaml', 'body: [' ],
+		[ 'missing-pr.yaml', dump( { ...validFragment, custom: {} } ) ],
+		[ 'missed.yml', dump( validFragment ) ],
+		[ 'nested/missed.yaml', dump( validFragment ) ],
+	] )(
 		'reports invalid fragments in both CI validation and preview: %s',
-		( content ) => {
-			const root = fs.mkdtempSync(
-				path.join( os.tmpdir(), 'fragment-validation-' )
-			);
-			directories.push( root );
-			fs.copyFileSync(
-				path.resolve( import.meta.dirname, '../../../.changie.yaml' ),
-				path.join( root, '.changie.yaml' )
-			);
-			const unreleased = path.join( root, '.changes', 'unreleased' );
-			fs.mkdirSync( unreleased, { recursive: true } );
-			fs.writeFileSync(
-				path.join( unreleased, 'invalid.yaml' ),
-				content
-			);
+		( file, content ) => {
+			const root = createFixture();
+			const filePath = path.join( root, '.changes', 'unreleased', file );
+			fs.mkdirSync( path.dirname( filePath ), { recursive: true } );
+			fs.writeFileSync( filePath, content );
 			const errors = validateAllFragments(
 				{ requirePr: '12345', project: 'components' },
 				root
 			);
-			expect( errors[ 0 ] ).toContain( 'invalid.yaml:' );
+			expect( errors[ 0 ] ).toContain( filePath );
 			expect( errors[ 1 ] ).toContain( 'No unreleased fragment found' );
 			expect( () => loadUnreleasedFragments( root ) ).toThrow(
 				errors[ 0 ]
@@ -350,14 +246,16 @@ describe( 'shared fragment validation entry points', () => {
 		}
 	);
 
-	it( 'authors a fragment without PR metadata and renders a link after attribution', () => {
-		const root = fs.mkdtempSync(
-			path.join( os.tmpdir(), 'fragment-authoring-' )
-		);
-		directories.push( root );
-		fs.copyFileSync(
-			path.resolve( import.meta.dirname, '../../../.changie.yaml' ),
-			path.join( root, '.changie.yaml' )
+	it( 'rejects authored fragments that omit the PR even when Changie config permits it', () => {
+		const root = createFixture();
+		fs.writeFileSync(
+			path.join( root, '.changie.yaml' ),
+			dump( {
+				changesDir: '.changes',
+				unreleasedDir: 'unreleased',
+				projects: [ { key: 'components', label: 'Components' } ],
+				kinds: [ { label: 'Bug Fixes' } ],
+			} )
 		);
 		expect(
 			addFragment(
@@ -372,21 +270,16 @@ describe( 'shared fragment validation entry points', () => {
 				],
 				root
 			)
-		).toBe( 0 );
-		const unreleased = path.join( root, '.changes', 'unreleased' );
-		const files = fs.readdirSync( unreleased );
+		).toBe( 1 );
+		const files = fs.readdirSync(
+			path.join( root, '.changes', 'unreleased' )
+		);
 		expect( files ).toHaveLength( 1 );
-		const fragmentPath = path.join( unreleased, files[ 0 ] );
-		expect( fs.readFileSync( fragmentPath, 'utf8' ) ).not.toContain(
-			'custom:'
-		);
-		expect( validateAllFragments( {}, root ) ).toEqual( [] );
-		expect( previewUnreleasedFragments( 'components', root ) ).toContain(
-			'-   Fix alignment\n'
-		);
-		fs.appendFileSync( fragmentPath, 'custom:\n  PR: "12345"\n' );
-		expect( previewUnreleasedFragments( 'components', root ) ).toContain(
-			'-   Fix alignment ([#12345](https://github.com/WordPress/gutenberg/pull/12345)).'
+		expect( validateAllFragments( {}, root ) ).toEqual( [
+			expect.stringContaining( 'custom.PR must be a positive integer' ),
+		] );
+		expect( console ).toHaveErroredWith(
+			expect.stringContaining( 'custom.PR must be a positive integer' )
 		);
 	} );
 } );

@@ -22,27 +22,23 @@
 	},
 	"type": "module",
 	"exports": {
-		".": "./index.ts",
 		"./config": "./lib/config.ts",
-		"./exec-changie": "./lib/exec-changie.ts",
 		"./validate": "./lib/validate.ts",
-		"./migrate": "./lib/migrate.ts",
 		"./preview": "./lib/preview.ts",
 		"./release": "./lib/release.ts"
+	},
+	"dependencies": {
+		"changie": "^1.26.0",
+		"js-yaml": "^5.5.0",
+		"semver": "^7.5.4"
 	},
 	"devDependencies": {
 		"@types/node": "^24.19.2",
 		"@types/semver": "^7.8.0",
 		"@wordpress/monorepo-tools": "file:../monorepo",
-		"changie": "^1.27.0",
-		"js-yaml": "^5.5.0",
-		"semver": "^7.5.4",
 		"vitest": "^5.1.1"
 	},
 	"publishConfig": {
 		"access": "public"
-	},
-	"scripts": {
-		"test": "vitest run"
 	}
 }

@@ -1,13 +1,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-	parseChangelogContent,
 	migratePackageToChangie,
 	rollbackPackageFromChangie,
 } from '../lib/migrate.ts';
-import { execChangie } from '../lib/release.ts';
 import { loadChangieConfig } from '../lib/config.ts';
 import { previewUnreleasedFragments } from '../lib/preview.ts';
 
@@ -18,6 +16,7 @@ const SAMPLE_CHANGELOG = `<!-- Preamble comment -->
 ### Bug Fixes
 
 -   Fixed bug A ([#12345](https://github.com/WordPress/gutenberg/pull/12345)).
+    -   Keep the focus inside the dialog.
 -   Fixed multi-line bug
     with additional details ([#12346](https://github.com/WordPress/gutenberg/pull/12346)).
 
@@ -38,497 +37,199 @@ const SAMPLE_CHANGELOG = `<!-- Preamble comment -->
 -   Breaking change in 2.0.0 ([#10000](https://github.com/WordPress/gutenberg/pull/10000)).
 `;
 
-describe( 'parseChangelogContent', () => {
-	it( 'parses unreleased entries and version sections correctly', () => {
-		const parsed = parseChangelogContent( SAMPLE_CHANGELOG );
+describe( 'package changelog migration', () => {
+	let root: string;
+	let changelog: string;
+	let pending: string;
+	let history: string;
 
-		expect( parsed.unreleasedEntries.length ).toBe( 3 );
-		expect( parsed.unreleasedEntries[ 0 ].kind ).toBe( 'Bug Fixes' );
-		expect( parsed.unreleasedEntries[ 0 ].pr ).toBe( 12345 );
-		expect( parsed.unreleasedEntries[ 0 ].body ).toBe( 'Fixed bug A' );
-
-		expect( parsed.unreleasedEntries[ 1 ].pr ).toBe( 12346 );
-		expect( parsed.unreleasedEntries[ 1 ].body ).toContain(
-			'with additional details'
+	beforeEach( () => {
+		root = fs.mkdtempSync( path.join( os.tmpdir(), 'changie-migration-' ) );
+		const directory = path.join( root, 'packages', 'ui' );
+		fs.mkdirSync( directory, { recursive: true } );
+		const config = loadChangieConfig(
+			path.resolve( import.meta.dirname, '../../..' )
 		);
-
-		expect( parsed.unreleasedEntries[ 2 ].kind ).toBe( 'Enhancements' );
-		expect( parsed.unreleasedEntries[ 2 ].pr ).toBe( 12347 );
-
-		expect( parsed.versions.length ).toBe( 2 );
-		expect( parsed.versions[ 0 ].version ).toBe( '2.1.0' );
-		expect( parsed.versions[ 0 ].filename ).toBe( '2.1.0.md' );
-		expect( parsed.versions[ 0 ].content ).toContain(
-			'## 2.1.0 (2026-10-01)'
-		);
-
-		expect( parsed.versions[ 1 ].version ).toBe( '2.0.0' );
-		expect( parsed.versions[ 1 ].filename ).toBe( '2.0.0.md' );
-	} );
-} );
-
-describe( 'migratePackageToChangie with cleanFirst / update', () => {
-	it.each( [ false, true ] )(
-		'rolls back mixed kinds using native preview and preserves inputs on validation failure: %s',
-		( invalid ) => {
-			const root = fs.mkdtempSync(
-				path.join( os.tmpdir(), 'rollback-native-' )
-			);
-			try {
-				const pkgDir = path.join( root, 'packages', 'ui' );
-				const unreleased = path.join( root, '.changes', 'unreleased' );
-				const versions = path.join( root, '.changes', 'ui' );
-				fs.mkdirSync( pkgDir, { recursive: true } );
-				fs.mkdirSync( unreleased, { recursive: true } );
-				fs.mkdirSync( versions );
-				const config = loadChangieConfig(
-					path.resolve( import.meta.dirname, '../../..' )
-				);
-				fs.writeFileSync(
-					path.join( root, '.changie.yaml' ),
-					JSON.stringify( {
-						...config,
-						projects: config.projects.filter(
-							( project ) => project.key === 'ui'
-						),
-					} )
-				);
-				fs.writeFileSync(
-					path.join( pkgDir, 'package.json' ),
-					'{"version":"0.25.0"}'
-				);
-				const changelogPath = path.join( pkgDir, 'CHANGELOG.md' );
-				const history =
-					'## 0.25.0 (2026-10-01)\n\n### Bug Fixes\n\n-   Published fix.\n';
-				fs.writeFileSync( changelogPath, history );
-				fs.writeFileSync( path.join( versions, '0.25.0.md' ), history );
-				const fragmentPaths = [];
-				for ( const [ index, kind ] of [
-					'Bug Fixes',
-					'Stable Release',
-					'Enhancements',
-				].entries() ) {
-					const file = path.join( unreleased, `${ index }.yaml` );
-					fs.writeFileSync(
-						file,
-						JSON.stringify( {
-							project: 'ui',
-							kind,
-							body: `Change for ${ kind }`,
-							time: invalid ? 'garbage' : '2026-10-29T00:00:00Z',
-							custom: { PR: '85369' },
-						} )
-					);
-					fragmentPaths.push( file );
-				}
-				const files = [
-					changelogPath,
-					path.join( versions, '0.25.0.md' ),
-					...fragmentPaths,
-				];
-				const before = files.map( ( file ) =>
-					fs.readFileSync( file, 'utf8' )
-				);
-				const preview = invalid
-					? ''
-					: previewUnreleasedFragments( 'ui', root );
-				let failure;
-				let result;
-				try {
-					rollbackPackageFromChangie( 'ui', root, true );
-					result = rollbackPackageFromChangie( 'ui', root );
-				} catch ( error ) {
-					failure = error;
-				}
-				const expectedFailure =
-					expect.stringContaining( 'Failed to preview' );
-				expect(
-					failure instanceof Error ? failure.message : undefined
-				).toEqual( invalid ? expectedFailure : undefined );
-				const restored = fs.readFileSync( changelogPath, 'utf8' );
-				expect( restored ).toContain(
-					invalid ? history : preview + '\n' + history
-				);
-				expect( result?.fragmentsRestored ).toBe(
-					invalid ? undefined : 3
-				);
-				expect( fs.existsSync( versions ) ).toBe( invalid );
-				expect( fs.readdirSync( unreleased ) ).toEqual(
-					invalid ? [ '0.yaml', '1.yaml', '2.yaml' ] : []
-				);
-				for ( const [ index, file ] of ( invalid
-					? files
-					: []
-				).entries() ) {
-					expect( fs.readFileSync( file, 'utf8' ) ).toBe(
-						before[ index ]
-					);
-				}
-				expect(
-					preview.includes(
-						'Note: This package is now a stable release.'
-					)
-				).toBe( ! invalid );
-				expect(
-					preview.indexOf( '### Enhancements' ) <=
-						preview.indexOf( '### Bug Fixes' )
-				).toBe( true );
-				expect(
-					preview.indexOf( '### Bug Fixes' ) <=
-						preview.indexOf( '### Stable Release' )
-				).toBe( true );
-			} finally {
-				fs.rmSync( root, { recursive: true, force: true } );
-			}
-		}
-	);
-
-	it( 'uses the same UUID filename format for migrated and authored fragments', () => {
-		const tmpDir = fs.mkdtempSync(
-			path.join( os.tmpdir(), 'changie-migration-names-' )
-		);
-		try {
-			const pkgDir = path.join( tmpDir, 'packages', 'test-pkg' );
-			fs.mkdirSync( pkgDir, { recursive: true } );
-			fs.writeFileSync(
-				path.join( pkgDir, 'CHANGELOG.md' ),
-				SAMPLE_CHANGELOG
-			);
-			const result = migratePackageToChangie( 'test-pkg', tmpDir );
-			const files = fs.readdirSync(
-				path.join( tmpDir, '.changes', 'unreleased' )
-			);
-			expect( files ).toHaveLength( 3 );
-			for ( const file of files ) {
-				expect( file ).toMatch(
-					/^test-pkg__(bug-fixes|enhancements)__[a-f0-9]{12}\.yaml$/
-				);
-			}
-			expect( result.fragmentsCreated ).toBe( 3 );
-		} finally {
-			fs.rmSync( tmpDir, { recursive: true, force: true } );
-		}
-	} );
-
-	it.each( [ false, true ] )(
-		'preserves migration artifacts when update finds no unreleased entries (dry-run: %s)',
-		( dryRun ) => {
-			const tmpDir = fs.mkdtempSync(
-				path.join( os.tmpdir(), 'changie-update-guard-' )
-			);
-			try {
-				const pkgDir = path.join( tmpDir, 'packages', 'test-pkg' );
-				fs.mkdirSync( pkgDir, { recursive: true } );
-				const changelogPath = path.join( pkgDir, 'CHANGELOG.md' );
-				fs.writeFileSync( changelogPath, SAMPLE_CHANGELOG );
-				const initial = migratePackageToChangie( 'test-pkg', tmpDir );
-				const files = initial.operations.map( ( operation ) => ( {
-					path: operation.path,
-					content: fs.readFileSync( operation.path, 'utf8' ),
-				} ) );
-
-				const result = migratePackageToChangie(
-					'test-pkg',
-					tmpDir,
-					dryRun,
-					true
-				);
-
-				expect( result ).toEqual( {
-					packageName: 'test-pkg',
-					versionsCreated: 0,
-					fragmentsCreated: 0,
-					operations: [],
-				} );
-				for ( const file of files ) {
-					expect( fs.readFileSync( file.path, 'utf8' ) ).toBe(
-						file.content
-					);
-				}
-			} finally {
-				fs.rmSync( tmpDir, { recursive: true, force: true } );
-			}
-		}
-	);
-
-	it( 'migrates published history without unreleased entries on an initial run', () => {
-		const tmpDir = fs.mkdtempSync(
-			path.join( os.tmpdir(), 'changie-history-only-' )
-		);
-		try {
-			const pkgDir = path.join( tmpDir, 'packages', 'test-pkg' );
-			fs.mkdirSync( pkgDir, { recursive: true } );
-			const history = SAMPLE_CHANGELOG.slice(
-				SAMPLE_CHANGELOG.indexOf( '## 2.1.0' )
-			);
-			fs.writeFileSync( path.join( pkgDir, 'CHANGELOG.md' ), history );
-
-			const result = migratePackageToChangie( 'test-pkg', tmpDir );
-
-			expect( result.versionsCreated ).toBe( 1 );
-			expect( result.fragmentsCreated ).toBe( 0 );
-			expect(
-				fs.readFileSync(
-					path.join( tmpDir, '.changes', 'test-pkg', '2.1.0.md' ),
-					'utf8'
-				)
-			).toBe( history );
-		} finally {
-			fs.rmSync( tmpDir, { recursive: true, force: true } );
-		}
-	} );
-
-	it( 'cleans up previous fragments and version files when cleanFirst is true', () => {
-		const tmpDir = fs.mkdtempSync(
-			path.join( os.tmpdir(), 'changie-test-' )
-		);
-		const pkgDir = path.join( tmpDir, 'packages', 'test-pkg' );
-		fs.mkdirSync( pkgDir, { recursive: true } );
 		fs.writeFileSync(
-			path.join( tmpDir, '.changie.yaml' ),
-			'changes_dir: .changes\nunreleased_dir: unreleased\n'
-		);
-
-		// Initial changelog
-		fs.writeFileSync(
-			path.join( pkgDir, 'CHANGELOG.md' ),
-			SAMPLE_CHANGELOG
-		);
-
-		// First migration run
-		const firstResult = migratePackageToChangie(
-			'test-pkg',
-			tmpDir,
-			false,
-			false
-		);
-		expect( firstResult.fragmentsCreated ).toBe( 3 );
-		expect( firstResult.versionsCreated ).toBe( 1 );
-
-		const unreleasedDir = path.join( tmpDir, '.changes', 'unreleased' );
-		const initialFragments = fs
-			.readdirSync( unreleasedDir )
-			.filter( ( f ) => f.endsWith( '.yaml' ) );
-		expect( initialFragments.length ).toBe( 3 );
-
-		// Check project version directory has 1 baseline file named after latest release (2.1.0.md)
-		// containing both 2.1.0 and 2.0.0 sections
-		const initialVersionFiles = fs
-			.readdirSync( path.join( tmpDir, '.changes', 'test-pkg' ) )
-			.filter( ( f ) => f.endsWith( '.md' ) );
-		expect( initialVersionFiles ).toEqual( [ '2.1.0.md' ] );
-		const baselineContent = fs.readFileSync(
-			path.join( tmpDir, '.changes', 'test-pkg', '2.1.0.md' ),
-			'utf8'
-		);
-		expect( baselineContent ).toContain( '## 2.1.0 (2026-10-01)' );
-		expect( baselineContent ).toContain( '## 2.0.0 (2026-09-01)' );
-
-		// Simulate updated changelog from trunk with 1 new unreleased entry and 1 extra version
-		const UPDATED_CHANGELOG = `<!-- Preamble comment -->
-
-## Unreleased
-
-### Bug Fixes
-
--   Fixed brand new bug C ([#12399](https://github.com/WordPress/gutenberg/pull/12399)).
-
-## 2.2.0 (2026-10-15)
-
-### Enhancements
-
--   Shipped feature in 2.2.0 ([#11222](https://github.com/WordPress/gutenberg/pull/11222)).
-
-## 2.1.0 (2026-10-01)
-
-### Enhancements
-
--   Shipped feature in 2.1.0 ([#11111](https://github.com/WordPress/gutenberg/pull/11111)).
-
-## 2.0.0 (2026-09-01)
-
-### Breaking Changes
-
--   Breaking change in 2.0.0 ([#10000](https://github.com/WordPress/gutenberg/pull/10000)).
-`;
-
-		// Overwrite CHANGELOG.md with trunk's version
-		fs.writeFileSync(
-			path.join( pkgDir, 'CHANGELOG.md' ),
-			UPDATED_CHANGELOG
-		);
-
-		// Re-run migration with cleanFirst = true (update mode)
-		const updateResult = migratePackageToChangie(
-			'test-pkg',
-			tmpDir,
-			false,
-			true
-		);
-		expect( updateResult.fragmentsCreated ).toBe( 1 );
-		expect( updateResult.versionsCreated ).toBe( 1 );
-
-		// Check that the old fragments were removed and only 1 fragment remains
-		const updatedFragments = fs
-			.readdirSync( unreleasedDir )
-			.filter( ( f ) => f.endsWith( '.yaml' ) );
-		expect( updatedFragments.length ).toBe( 1 );
-
-		// Check project version directory has 1 updated baseline file named after 2.2.0.md
-		const versionFiles = fs
-			.readdirSync( path.join( tmpDir, '.changes', 'test-pkg' ) )
-			.filter( ( f ) => f.endsWith( '.md' ) );
-		expect( versionFiles ).toEqual( [ '2.2.0.md' ] );
-		const updatedBaselineContent = fs.readFileSync(
-			path.join( tmpDir, '.changes', 'test-pkg', '2.2.0.md' ),
-			'utf8'
-		);
-		expect( updatedBaselineContent ).toContain( '## 2.2.0 (2026-10-15)' );
-		expect( updatedBaselineContent ).toContain( '## 2.1.0 (2026-10-01)' );
-		expect( updatedBaselineContent ).toContain( '## 2.0.0 (2026-09-01)' );
-
-		// Check CHANGELOG.md was updated to exclude the Unreleased section
-		const finalChangelog = fs.readFileSync(
-			path.join( pkgDir, 'CHANGELOG.md' ),
-			'utf8'
-		);
-		expect( finalChangelog ).not.toContain( '## Unreleased' );
-		expect( finalChangelog ).not.toContain( 'Fixed brand new bug C' );
-		expect( finalChangelog ).toContain( '## 2.2.0 (2026-10-15)' );
-		expect( finalChangelog ).toContain( '## 2.1.0 (2026-10-01)' );
-
-		// Cleanup
-		fs.rmSync( tmpDir, { recursive: true, force: true } );
-	} );
-
-	it( 'supports rollback when package uses a baseline version file', () => {
-		const tmpDir = fs.mkdtempSync(
-			path.join( os.tmpdir(), 'changie-rollback-' )
-		);
-		const pkgDir = path.join( tmpDir, 'packages', 'test-pkg' );
-		fs.mkdirSync( pkgDir, { recursive: true } );
-		fs.writeFileSync(
-			path.join( tmpDir, '.changie.yaml' ),
+			path.join( root, '.changie.yaml' ),
 			JSON.stringify( {
-				...loadChangieConfig(
-					path.resolve( import.meta.dirname, '../../..' )
+				...config,
+				projects: config.projects.filter(
+					( project ) => project.key === 'ui'
 				),
-				projects: [
-					{
-						key: 'test-pkg',
-						label: 'Test',
-						changelog: 'packages/test-pkg/CHANGELOG.md',
-					},
-				],
 			} )
 		);
-
-		fs.writeFileSync(
-			path.join( pkgDir, 'CHANGELOG.md' ),
-			SAMPLE_CHANGELOG
+		changelog = path.join( directory, 'CHANGELOG.md' );
+		pending = path.join( root, '.changes', 'unreleased' );
+		history = path.join( root, '.changes', 'ui' );
+		fs.mkdirSync( path.join( root, '.changes' ) );
+		fs.copyFileSync(
+			path.resolve(
+				import.meta.dirname,
+				'../../../.changes/header.tpl.md'
+			),
+			path.join( root, '.changes', 'header.tpl.md' )
 		);
-
-		// Migrate
-		migratePackageToChangie( 'test-pkg', tmpDir, false, false );
-		const expectedPreview = previewUnreleasedFragments(
-			'test-pkg',
-			tmpDir
-		);
-		const baselinePath = path.join(
-			tmpDir,
-			'.changes',
-			'test-pkg',
-			'2.1.0.md'
-		);
-		const baseline = fs.readFileSync( baselinePath, 'utf8' );
-
-		// Rollback
-		const rollbackRes = rollbackPackageFromChangie(
-			'test-pkg',
-			tmpDir,
-			false
-		);
-		expect( rollbackRes.versionsRestored ).toBe( 1 );
-		expect( rollbackRes.fragmentsRestored ).toBe( 3 );
-
-		const restoredChangelog = fs.readFileSync(
-			path.join( pkgDir, 'CHANGELOG.md' ),
-			'utf8'
-		);
-		expect( restoredChangelog ).toContain( '## Unreleased' );
-		expect( restoredChangelog ).toContain( expectedPreview );
-		expect( restoredChangelog ).toContain( baseline );
-		expect( restoredChangelog.indexOf( '### Enhancements' ) ).toBeLessThan(
-			restoredChangelog.indexOf( '### Bug Fixes' )
-		);
-		expect( restoredChangelog ).toContain( 'Fixed bug A' );
-		expect( restoredChangelog ).toContain( '## 2.1.0 (2026-10-01)' );
-		expect( restoredChangelog ).toContain( '## 2.0.0 (2026-09-01)' );
-
-		fs.rmSync( tmpDir, { recursive: true, force: true } );
+		fs.writeFileSync( changelog, SAMPLE_CHANGELOG );
 	} );
 
-	it( 'works with changie merge when a new version is batched on top of the baseline', () => {
-		const tmpDir = fs.mkdtempSync(
-			path.join( os.tmpdir(), 'changie-merge-' )
-		);
-		const pkgDir = path.join( tmpDir, 'packages', 'test-pkg' );
-		fs.mkdirSync( pkgDir, { recursive: true } );
+	afterEach( () => {
+		vi.useRealTimers();
+		fs.rmSync( root, { recursive: true, force: true } );
+	} );
+
+	const released = SAMPLE_CHANGELOG.slice(
+		SAMPLE_CHANGELOG.indexOf( '## 2.1.0' )
+	);
+
+	it( 'preserves history, bullet order, multiline notes and PR links through migration and rollback', () => {
+		// PR 12348 precedes 12346 in the source, even on a single clock tick.
+		vi.setSystemTime( new Date( '2026-10-01T10:00:00Z' ) );
+		const links =
+			'[#12345](https://github.com/WordPress/gutenberg/pull/12345), [#12348](https://github.com/WordPress/gutenberg/pull/12348)';
 		fs.writeFileSync(
-			path.join( tmpDir, '.changie.yaml' ),
-			[
-				'changesDir: .changes',
-				'unreleasedDir: unreleased',
-				'headerPath: header.tpl.md',
-				'versionExt: md',
-				'versionFormat: "## {{.Version}} ({{.Time.Format \\"2006-01-02\\"}})"',
-				'kindFormat: "### {{.Kind}}"',
-				'changeFormat: "-   {{.Body}} ([#{{.Custom.PR}}](https://github.com/WordPress/gutenberg/pull/{{.Custom.PR}}))."',
-				'projects:',
-				'  - key: test-pkg',
-				'    changelog: packages/test-pkg/CHANGELOG.md',
-			].join( '\n' ) + '\n'
+			changelog,
+			SAMPLE_CHANGELOG.replace(
+				'[#12345](https://github.com/WordPress/gutenberg/pull/12345)',
+				links
+			)
 		);
-		fs.mkdirSync( path.join( tmpDir, '.changes' ), { recursive: true } );
-		fs.writeFileSync(
-			path.join( tmpDir, '.changes', 'header.tpl.md' ),
-			'<!-- Header -->\n'
-		);
-
-		fs.writeFileSync(
-			path.join( pkgDir, 'CHANGELOG.md' ),
-			SAMPLE_CHANGELOG
-		);
-
-		// Migrate to baseline (creates .changes/test-pkg/2.1.0.md containing 2.1.0 and 2.0.0)
-		migratePackageToChangie( 'test-pkg', tmpDir, false, false );
-
-		// Simulate a new release version file 2.2.0.md created by batching
-		fs.writeFileSync(
-			path.join( tmpDir, '.changes', 'test-pkg', '2.2.0.md' ),
-			'## 2.2.0 (2026-10-20)\n\n### New Features\n\n-   Brand new feature ([#99999](https://github.com/WordPress/gutenberg/pull/99999)).\n'
-		);
-
-		// Run changie merge via node runner using the bundled binary
-		const mergeRes = execChangie( [ 'merge' ], tmpDir );
-		expect( mergeRes.status ).toBe( 0 );
-
-		const mergedChangelog = fs.readFileSync(
-			path.join( pkgDir, 'CHANGELOG.md' ),
-			'utf8'
-		);
-
-		// Changelog should have 2.2.0, followed by 2.1.0, followed by 2.0.0
-		expect( mergedChangelog ).toContain( '## 2.2.0 (2026-10-20)' );
-		expect( mergedChangelog ).toContain( '## 2.1.0 (2026-10-01)' );
-		expect( mergedChangelog ).toContain( '## 2.0.0 (2026-09-01)' );
+		migratePackageToChangie( 'ui', root );
+		expect( fs.readdirSync( history ) ).toEqual( [ '2.1.0.md' ] );
 		expect(
-			mergedChangelog.indexOf( '## 2.2.0 (2026-10-20)' )
-		).toBeLessThan( mergedChangelog.indexOf( '## 2.1.0 (2026-10-01)' ) );
-		expect(
-			mergedChangelog.indexOf( '## 2.1.0 (2026-10-01)' )
-		).toBeLessThan( mergedChangelog.indexOf( '## 2.0.0 (2026-09-01)' ) );
+			fs.readFileSync( path.join( history, '2.1.0.md' ), 'utf8' )
+		).toBe( released );
+		expect( fs.readFileSync( changelog, 'utf8' ) ).not.toContain(
+			'## Unreleased'
+		);
+		const preview = previewUnreleasedFragments( 'ui', root );
+		expect( preview ).toContain(
+			`-   Fixed bug A (${ links }).\n    -   Keep the focus inside the dialog.\n-   Fixed multi-line bug\n    with additional details`
+		);
+		expect( preview.indexOf( '### Enhancements' ) ).toBeLessThan(
+			preview.indexOf( '### Bug Fixes' )
+		);
+		rollbackPackageFromChangie( 'ui', root );
+		expect( fs.readFileSync( changelog, 'utf8' ) ).toContain(
+			preview + '\n' + released
+		);
+		expect( fs.existsSync( history ) ).toBe( false );
+		expect( fs.readdirSync( pending ) ).toEqual( [] );
+	} );
 
-		fs.rmSync( tmpDir, { recursive: true, force: true } );
+	it( 'protects separate releases during migration and keeps unrelated files on rollback', () => {
+		migratePackageToChangie( 'ui', root );
+		const next =
+			'## 2.2.0 (2026-10-15)\n\n### Bug Fixes\n\n-   Published fix.\n';
+		const current = path.join( history, '2.2.0.md' );
+		fs.writeFileSync( current, next );
+		const published = fs
+			.readFileSync( changelog, 'utf8' )
+			.replace( released, next + '\n' + released );
+		fs.writeFileSync( changelog, published );
+		expect( () => migratePackageToChangie( 'ui', root ) ).toThrow(
+			/already/
+		);
+		expect( fs.readFileSync( current, 'utf8' ) ).toBe( next );
+		const metadata = path.join( history, '.DS_Store' );
+		fs.writeFileSync( metadata, 'unrelated' );
+		rollbackPackageFromChangie( 'ui', root );
+		expect( fs.readFileSync( changelog, 'utf8' ) ).toContain(
+			next + '\n' + released
+		);
+		expect( fs.readFileSync( metadata, 'utf8' ) ).toBe( 'unrelated' );
+		expect( fs.readdirSync( history ) ).toEqual( [ '.DS_Store' ] );
+		expect( fs.readdirSync( pending ) ).toEqual( [] );
+	} );
+
+	it( 'imports a history-only package on the first run', () => {
+		fs.writeFileSync( changelog, released );
+		migratePackageToChangie( 'ui', root );
+		expect(
+			fs.readFileSync( path.join( history, '2.1.0.md' ), 'utf8' )
+		).toBe( released );
+		expect( fs.readdirSync( pending ) ).toEqual( [] );
+	} );
+
+	it( 'rejects --update on a generated changelog without changing any files', () => {
+		const initial = migratePackageToChangie( 'ui', root );
+		expect( () =>
+			migratePackageToChangie( 'ui', root, false, true )
+		).toThrow( /Unreleased.*trunk/ );
+		for ( const operation of initial.operations ) {
+			expect( fs.readFileSync( operation.path, 'utf8' ) ).toBe(
+				operation.content
+			);
+		}
+	} );
+
+	it.each( [
+		'',
+		'### Bug Fixes\n\n-   New fix ([#12399](https://github.com/WordPress/gutenberg/pull/12399)).\n\n',
+	] )(
+		'refreshes the baseline after a release with pending notes: %s',
+		( notes ) => {
+			migratePackageToChangie( 'ui', root );
+			const published = SAMPLE_CHANGELOG.replace(
+				'## Unreleased',
+				'## 2.2.0 (2026-10-15)'
+			);
+			const baseline = published.slice( published.indexOf( '## 2.2.0' ) );
+			fs.writeFileSync(
+				changelog,
+				'## Unreleased\n\n' + notes + baseline
+			);
+			migratePackageToChangie( 'ui', root, false, true );
+			expect( fs.readdirSync( history ) ).toEqual( [ '2.2.0.md' ] );
+			expect(
+				fs.readFileSync( path.join( history, '2.2.0.md' ), 'utf8' )
+			).toBe( baseline );
+			expect( fs.readdirSync( pending ) ).toHaveLength( notes ? 1 : 0 );
+			expect( previewUnreleasedFragments( 'ui', root ) ).toContain(
+				notes ? 'New fix' : 'No unreleased fragments'
+			);
+		}
+	);
+
+	it.each( [
+		'### Stable Release\n\nThis package is now considered stable and production-ready.',
+		'### Bug Fixes\n\n-   Fix without a PR link.',
+		'### Code Quality\n\n-   Change ([#123](https://github.com/WordPress/gutenberg/pull/123)).',
+	] )(
+		'preserves existing files when an entry cannot be converted: %s',
+		( entry ) => {
+			const initial = migratePackageToChangie( 'ui', root );
+			const source = SAMPLE_CHANGELOG.replace(
+				'## Unreleased',
+				'## Unreleased\n\n' + entry
+			);
+			fs.writeFileSync( changelog, source );
+			for ( const dryRun of [ true, false ] ) {
+				expect( () =>
+					migratePackageToChangie( 'ui', root, dryRun, true )
+				).toThrow();
+				for ( const file of initial.operations ) {
+					expect( fs.readFileSync( file.path, 'utf8' ) ).toBe(
+						file.path === changelog ? source : file.content
+					);
+				}
+			}
+		}
+	);
+
+	it( 'stops rollback before deleting files when Changie cannot compile a note', () => {
+		migratePackageToChangie( 'ui', root );
+		const fragment = path.join( pending, fs.readdirSync( pending )[ 0 ] );
+		const invalid = fs
+			.readFileSync( fragment, 'utf8' )
+			.replace( /^time:.+$/m, 'time: garbage' );
+		fs.writeFileSync( fragment, invalid );
+		const before = fs.readFileSync( changelog, 'utf8' );
+		expect( () => rollbackPackageFromChangie( 'ui', root ) ).toThrow(
+			'Failed to preview'
+		);
+		expect( fs.readFileSync( changelog, 'utf8' ) ).toBe( before );
+		expect( fs.readFileSync( fragment, 'utf8' ) ).toBe( invalid );
+		expect( fs.readdirSync( history ) ).toEqual( [ '2.1.0.md' ] );
 	} );
 } );

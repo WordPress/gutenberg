@@ -8,21 +8,18 @@
  *   node tools/validation/validate-changelogs.ts --require-pr=12345 packages/foo/CHANGELOG.md
  *
  * With no paths, validates every package CHANGELOG under `packages/`.
+ * `--fragments-only` checks pending fragments and generated changelogs only.
  * `--pr` flags a link to that pull request that sits outside Unreleased.
  * `--require-pr` also requires Unreleased to cite that pull request.
- * `--changed-since` requires a valid changed fragment for each selected Changie package.
  */
-import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs as parseNodeArgs } from 'node:util';
-import {
-	isChangiePackage,
-	validateChangieProjects,
-} from '@wordpress/changelog-tools/config';
+import { getChangieProjects } from '@wordpress/changelog-tools/config';
 import { validateAllFragments } from '@wordpress/changelog-tools/validate';
-import { execChangie } from '@wordpress/changelog-tools/exec-changie';
+import { checkGeneratedChangelogs } from '@wordpress/changelog-tools/release';
+import { previewUnreleasedFragments } from '@wordpress/changelog-tools/preview';
 
 const __dirname = dirname( fileURLToPath( import.meta.url ) );
 const REPO_ROOT = resolve( __dirname, '../..' );
@@ -82,9 +79,9 @@ export type ValidateOptions = {
 };
 
 export type ParseArgsResult = {
+	fragmentsOnly?: boolean;
 	pr: string | undefined;
 	requirePr: string | undefined;
-	changedSince?: string;
 	paths: string[];
 };
 
@@ -416,18 +413,16 @@ export function parseArgs( argv: string[] ): ParseArgsResult {
 		allowPositionals: true,
 		strict: true,
 		options: {
+			'fragments-only': { type: 'boolean' },
 			pr: { type: 'string' },
 			'require-pr': { type: 'string' },
-			'changed-since': { type: 'string' },
 		},
 	} );
 
 	return {
+		fragmentsOnly: values[ 'fragments-only' ],
 		pr: values.pr,
 		requirePr: values[ 'require-pr' ],
-		...( values[ 'changed-since' ] !== undefined
-			? { changedSince: values[ 'changed-since' ] }
-			: {} ),
 		paths: positionals,
 	};
 }
@@ -438,35 +433,10 @@ export function parseArgs( argv: string[] ): ParseArgsResult {
  * @return Exit code.
  */
 export function run( argv: string[], repoRoot = REPO_ROOT ): number {
-	let pr: string | undefined;
-	let requirePr: string | undefined;
-	let paths: string[];
-	let changedPaths: Set< string > | undefined;
+	let options: ParseArgsResult;
 	try {
-		const { changedSince, ...options } = parseArgs( argv );
-		( { pr, requirePr, paths } = options );
-		validateChangieProjects( repoRoot );
-		if ( changedSince !== undefined ) {
-			const changed = execFileSync(
-				'git',
-				[
-					'diff',
-					'--name-only',
-					'-z',
-					'--diff-filter=ACMR',
-					'--end-of-options',
-					`${ changedSince }...HEAD`,
-					'--',
-				],
-				{ cwd: repoRoot, encoding: 'utf8' }
-			);
-			changedPaths = new Set(
-				changed
-					.split( '\0' )
-					.filter( Boolean )
-					.map( ( file ) => join( repoRoot, file ) )
-			);
-		}
+		options = parseArgs( argv );
+		checkGeneratedChangelogs( repoRoot );
 	} catch ( error ) {
 		const message =
 			error instanceof Error ? error.message : String( error );
@@ -474,6 +444,7 @@ export function run( argv: string[], repoRoot = REPO_ROOT ): number {
 		return 1;
 	}
 
+	const { fragmentsOnly, pr, requirePr, paths } = options;
 	const files =
 		paths.length > 0
 			? paths.map( ( filePath ) => resolveChangelogPath( filePath ) )
@@ -493,41 +464,19 @@ export function run( argv: string[], repoRoot = REPO_ROOT ): number {
 	}
 
 	let hasErrors = false;
-	const compiledProjects = new Set< string >();
+	const projects = new Set( getChangieProjects( repoRoot ) );
+	const toCompile = new Set< string >();
 	for ( const filePath of files ) {
 		const relativePath = relative( repoRoot, filePath );
-		const parts = relativePath.split( '/' );
+		const parts = relativePath.split( sep );
 		const pkgDir = parts.length >= 2 ? parts[ 1 ] : '';
 
-		// If this package is managed by Changie, validate fragments instead of CHANGELOG.md Unreleased
-		if ( pkgDir && isChangiePackage( pkgDir, repoRoot ) ) {
-			const fragmentErrors = validateAllFragments(
-				{ requirePr, changedPaths, project: pkgDir },
-				repoRoot
-			);
-			for ( const error of fragmentErrors ) {
-				console.error( error );
-				hasErrors = true;
-			}
-			if ( ! compiledProjects.has( pkgDir ) ) {
-				compiledProjects.add( pkgDir );
-				const result = execChangie(
-					[
-						'batch',
-						'0-unreleased',
-						'--dry-run',
-						'--project',
-						pkgDir,
-					],
-					repoRoot
-				);
-				if ( result.status !== 0 ) {
-					console.error(
-						`Changie fragment compilation failed for ${ pkgDir }: ${ result.error?.message || result.stderr || result.stdout || `exit status ${ result.status }` }`
-					);
-					hasErrors = true;
-				}
-			}
+		if ( projects.has( pkgDir ) ) {
+			toCompile.add( pkgDir );
+			continue;
+		}
+
+		if ( fragmentsOnly ) {
 			continue;
 		}
 
@@ -544,6 +493,31 @@ export function run( argv: string[], repoRoot = REPO_ROOT ): number {
 		} );
 		for ( const error of errors ) {
 			console.error( error );
+			hasErrors = true;
+		}
+	}
+
+	// Check the full directory once, or require the PR in each selected package.
+	const targets =
+		paths.length || requirePr ? [ ...toCompile ] : [ undefined ];
+	const fragmentErrors = new Set(
+		targets.flatMap( ( project ) =>
+			validateAllFragments( { project, requirePr }, repoRoot )
+		)
+	);
+	for ( const error of fragmentErrors ) {
+		console.error( error );
+	}
+	if ( fragmentErrors.size ) {
+		return 1;
+	}
+	for ( const project of toCompile ) {
+		try {
+			previewUnreleasedFragments( project, repoRoot );
+		} catch ( error ) {
+			console.error(
+				`Changie fragment compilation failed for ${ project }: ${ error instanceof Error ? error.message : String( error ) }`
+			);
 			hasErrors = true;
 		}
 	}

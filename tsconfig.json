@@ -136,6 +136,7 @@
 		{ "path": "routes/template-part" },
 		{ "path": "routes/template-part-list" },
 		{ "path": "storybook" },
+		{ "path": "tools/changelogs" },
 		{ "path": "tools/monorepo" },
 		{ "path": "tools/phpstan" },
 		{ "path": "tools/pr-meta" },

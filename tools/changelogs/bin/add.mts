@@ -1,19 +1,11 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { loadChangieConfig } from '../lib/config.ts';
-import { validateFragment } from '../lib/validate.ts';
-
-const require = createRequire( import.meta.url );
-const changiePkgPath = require.resolve( 'changie/package.json' );
-const changiePkg = require( changiePkgPath );
-const changieBin = path.resolve(
-	path.dirname( changiePkgPath ),
-	changiePkg.bin.changie
-);
+import { parseFragment } from '../lib/validate.ts';
+import { changieBin } from '../lib/exec-changie.ts';
 
 /**
  * Creates fragments with Changie and validates new or updated files.
@@ -43,10 +35,19 @@ export function run(
 			);
 		}
 	}
-	const result = spawnSync( 'node', [ changieBin, 'new', ...args ], {
-		stdio: 'inherit',
-		cwd: repoRoot,
-	} );
+	const result = spawnSync(
+		process.execPath,
+		[
+			changieBin,
+			'new',
+			...args,
+			...( process.stdin.isTTY ? [] : [ '--interactive=false' ] ),
+		],
+		{
+			stdio: 'inherit',
+			cwd: repoRoot,
+		}
+	);
 	if ( result.error ) {
 		throw result.error;
 	}
@@ -63,12 +64,13 @@ export function run(
 			if ( before.get( file ) === content ) {
 				continue;
 			}
-			for ( const error of validateFragment(
+			const { errors } = parseFragment(
 				filePath,
 				content,
-				{},
-				repoRoot
-			) ) {
+				repoRoot,
+				config
+			);
+			for ( const error of errors ) {
 				console.error( error );
 				hasErrors = true;
 			}

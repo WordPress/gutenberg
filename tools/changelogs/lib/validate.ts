@@ -1,22 +1,29 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { load } from 'js-yaml';
+import { boolCoreTag, FAILSAFE_SCHEMA, load, nullCoreTag } from 'js-yaml';
 import semver from 'semver';
 import { loadChangieConfig } from './config.ts';
+
+// Changie uses the original text in PR links. Numeric conversion would
+// accept values such as 12345.0 and match them to a different URL.
+const fragmentSchema = FAILSAFE_SCHEMA.withTags( nullCoreTag, boolCoreTag );
+
+const isPrNumber = ( value: unknown ) =>
+	typeof value === 'string' &&
+	/^[1-9]\d*$/.test( value ) &&
+	Number.isSafeInteger( Number( value ) );
 
 export interface Fragment {
 	project: string;
 	kind: string;
 	body: string;
 	time?: unknown;
-	custom?: { PR: string | number };
+	custom: { PR: string; RelatedPRs?: string };
 }
 
 interface ValidationOptions {
-	pr?: string;
 	requirePr?: string;
 	project?: string;
-	changedPaths?: ReadonlySet< string >;
 }
 
 /**
@@ -24,20 +31,22 @@ interface ValidationOptions {
  *
  * @param filePath Fragment path for diagnostics.
  * @param content  YAML source.
- * @param options  Validation options.
  * @param repoRoot Repository root.
+ * @param config   Configuration, including any project being migrated.
+ * @param target   Optional project to check.
  * @return Validation errors and the parsed fragment when valid.
  */
 export function parseFragment(
 	filePath: string,
 	content: string,
-	options: ValidationOptions = {},
-	repoRoot = process.cwd()
+	repoRoot = process.cwd(),
+	config = loadChangieConfig( repoRoot ),
+	target?: string
 ): { errors: string[]; fragment?: Fragment } {
 	const errors = [];
 	let parsed;
 	try {
-		parsed = load( content );
+		parsed = load( content, { schema: fragmentSchema } );
 	} catch ( error ) {
 		return {
 			errors: [
@@ -50,16 +59,30 @@ export function parseFragment(
 	}
 	const data = parsed as Record< string, unknown >;
 	const { project, kind, body, custom } = data;
-	const config = loadChangieConfig( repoRoot );
-	const allowedKinds = ( config.kinds || [] ).map( ( item ) => item.label );
 	const allowedProjects = config.projects.map( ( item ) => item.key );
+	// Skip another project's entries only when the owner is unambiguous.
+	if (
+		target &&
+		typeof project === 'string' &&
+		allowedProjects.includes( project ) &&
+		project !== target
+	) {
+		return { errors: [] };
+	}
 	if ( typeof project !== 'string' || ! project.trim() ) {
 		errors.push( `${ filePath }: missing required 'project' property.` );
+	} else if ( ! allowedProjects.length ) {
+		return {
+			errors: [
+				`${ filePath }: This branch has a fragment for '${ project }' but no projects in .changie.yaml. See "Migrating between package releases" in the package release guide.`,
+			],
+		};
 	} else if ( ! allowedProjects.includes( project ) ) {
 		errors.push(
 			`${ filePath }: unknown project '${ project }'. Allowed projects: ${ allowedProjects.join( ', ' ) }`
 		);
 	}
+	const allowedKinds = ( config.kinds || [] ).map( ( item ) => item.label );
 	if ( typeof kind !== 'string' || ! kind.trim() ) {
 		errors.push( `${ filePath }: missing required 'kind' property.` );
 	} else if ( ! allowedKinds.includes( kind ) ) {
@@ -95,48 +118,53 @@ export function parseFragment(
 	}
 	if ( typeof body !== 'string' || ! body.trim() ) {
 		errors.push( `${ filePath }: missing or empty 'body' description.` );
-	} else if (
-		body
-			.split( /\r?\n/ )
-			.some( ( line ) => /^#{1,6}(?:\s|$)/.test( line.trimStart() ) )
-	) {
-		// Release version calculation scans rendered lines, including code examples.
+	} else {
+		const lines = body.trim().split( /\r?\n/ );
+		if (
+			lines.some( ( line ) => /^#{1,6}(?:\s|$)/.test( line.trimStart() ) )
+		) {
+			errors.push(
+				`${ filePath }: body must not contain Markdown headings. Changie adds the heading for each kind.`
+			);
+		} else if (
+			lines
+				.slice( 1 )
+				.some(
+					( line ) => ! line.trim() || ! /^(?: {4}|\t)/.test( line )
+				)
+		) {
+			errors.push(
+				`${ filePath }: body must form one list item. Indent continuation lines and nested bullets by four spaces, with no blank lines.`
+			);
+		}
+	}
+	const metadata =
+		custom && typeof custom === 'object' && ! Array.isArray( custom )
+			? ( custom as Record< string, unknown > )
+			: {};
+	const { PR: pr, RelatedPRs: related } = metadata;
+	const otherPrs = typeof related === 'string' ? related.split( ',' ) : [];
+	if ( ! isPrNumber( pr ) ) {
 		errors.push(
-			`${ filePath }: body must not contain Markdown headings. Use paragraphs or nested lists; changelog sections are generated from the fragment kind.`
+			`${ filePath }: custom.PR must be a positive integer. Add the Gutenberg pull request number.`
 		);
 	}
-	const isCustomMap =
-		custom && typeof custom === 'object' && ! Array.isArray( custom );
-	if ( custom !== undefined && ! isCustomMap ) {
-		errors.push( `${ filePath }: 'custom' must be a YAML mapping.` );
-	}
-	const pr = isCustomMap
-		? ( custom as Record< string, unknown > ).PR
-		: undefined;
-	// Changie's interactive prompt stores an unanswered optional value as ''.
-	const hasPr = pr !== undefined && pr !== '';
-	const fragmentPr =
-		typeof pr === 'string' || typeof pr === 'number'
-			? String( pr ).trim()
-			: '';
 	if (
-		hasPr &&
-		( ! /^[1-9]\d*$/.test( fragmentPr ) ||
-			! Number.isSafeInteger( Number( fragmentPr ) ) )
+		related !== undefined &&
+		( ! otherPrs.length ||
+			otherPrs.some( ( id ) => ! isPrNumber( id ) ) ||
+			new Set( [ pr, ...otherPrs ] ).size !== otherPrs.length + 1 )
 	) {
 		errors.push(
-			`${ filePath }: custom.PR must be a positive integer. Use the Gutenberg pull request number or omit the field.`
-		);
-	} else if ( options.requirePr && fragmentPr !== options.requirePr ) {
-		errors.push(
-			`${ filePath }: PR #${ fragmentPr } does not match required PR #${ options.requirePr }`
+			`${ filePath }: custom.RelatedPRs must list distinct additional PR numbers separated by commas.`
 		);
 	}
 	if (
 		errors.length ||
 		typeof project !== 'string' ||
 		typeof kind !== 'string' ||
-		typeof body !== 'string'
+		typeof body !== 'string' ||
+		typeof pr !== 'string'
 	) {
 		return { errors };
 	}
@@ -147,25 +175,63 @@ export function parseFragment(
 			kind,
 			body,
 			time: data.time,
-			...( hasPr ? { custom: { PR: fragmentPr } } : {} ),
+			custom: {
+				PR: pr,
+				...( typeof related === 'string' && { RelatedPRs: related } ),
+			},
 		},
 	};
 }
 
 /**
- * @param filePath Fragment path.
- * @param content  YAML source.
- * @param options  Validation options.
  * @param repoRoot Repository root.
- * @return Validation errors.
+ * @param project  Optional project to check.
+ * @return Valid fragments and any errors.
  */
-export function validateFragment(
-	filePath: string,
-	content: string,
-	options: ValidationOptions = {},
-	repoRoot = process.cwd()
-) {
-	return parseFragment( filePath, content, options, repoRoot ).errors;
+export function readFragments( repoRoot: string, project?: string ) {
+	const config = loadChangieConfig( repoRoot );
+	const unreleasedDir = path.resolve(
+		repoRoot,
+		config.changesDir || '.changes',
+		config.unreleasedDir || 'unreleased'
+	);
+	const files = fs.existsSync( unreleasedDir )
+		? fs.readdirSync( unreleasedDir, {
+				recursive: true,
+				withFileTypes: true,
+			} )
+		: [];
+	const errors: string[] = [];
+	const fragments: Array< Fragment & { filePath: string } > = [];
+	for ( const file of files ) {
+		if ( file.isDirectory() || ! /\.ya?ml$/i.test( file.name ) ) {
+			continue;
+		}
+		const filePath = path.join( file.parentPath, file.name );
+		const result = parseFragment(
+			filePath,
+			fs.readFileSync( filePath, 'utf8' ),
+			repoRoot,
+			config,
+			project
+		);
+		errors.push( ...result.errors );
+		if ( ! result.fragment ) {
+			continue;
+		}
+		// Changie only reads .yaml files directly in the pending directory.
+		if (
+			file.parentPath !== unreleasedDir ||
+			! file.name.endsWith( '.yaml' )
+		) {
+			errors.push(
+				`${ filePath }: Save the fragment directly in ${ unreleasedDir } with a .yaml extension.`
+			);
+		} else {
+			fragments.push( { ...result.fragment, filePath } );
+		}
+	}
+	return { fragments, errors };
 }
 
 /**
@@ -177,47 +243,20 @@ export function validateAllFragments(
 	options: ValidationOptions = {},
 	repoRoot = process.cwd()
 ) {
-	const config = loadChangieConfig( repoRoot );
-	const unreleasedDir = path.resolve(
-		repoRoot,
-		config.changesDir || '.changes',
-		config.unreleasedDir || 'unreleased'
-	);
-	const files = fs.existsSync( unreleasedDir )
-		? fs
-				.readdirSync( unreleasedDir )
-				.filter( ( file ) => file.endsWith( '.yaml' ) )
-		: [];
-	const allErrors = [];
-	let matchedPr = false;
-	let matchedPath = false;
-	for ( const file of files ) {
-		const filePath = path.join( unreleasedDir, file );
-		const { errors, fragment } = parseFragment(
-			filePath,
-			fs.readFileSync( filePath, 'utf8' ),
-			{},
-			repoRoot
-		);
-		allErrors.push( ...errors );
-		if (
-			fragment &&
-			( ! options.project || fragment.project === options.project )
-		) {
-			matchedPr ||= fragment.custom?.PR === options.requirePr;
-			matchedPath ||= options.changedPaths?.has( filePath ) ?? false;
-		}
-	}
-	if ( options.requirePr && ! matchedPr ) {
-		allErrors.push(
-			`No unreleased fragment found citing required PR #${ options.requirePr }` +
-				( options.project ? ` for project '${ options.project }'` : '' )
+	const { requirePr, project } = options;
+	const { fragments, errors } = readFragments( repoRoot, project );
+	if (
+		requirePr &&
+		! fragments.some(
+			( { custom } ) =>
+				custom.PR === requirePr ||
+				custom.RelatedPRs?.split( ',' ).includes( requirePr )
+		)
+	) {
+		errors.push(
+			`No unreleased fragment found citing required PR #${ requirePr }` +
+				( project ? ` for project '${ project }'` : '' )
 		);
 	}
-	if ( options.changedPaths && ! matchedPath ) {
-		allErrors.push(
-			`No valid unreleased fragment was added or edited${ options.project ? ` for '${ options.project }'` : '' }. Add one with npm run changelog:add.`
-		);
-	}
-	return allErrors;
+	return errors;
 }

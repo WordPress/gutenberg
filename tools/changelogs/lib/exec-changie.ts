@@ -3,6 +3,11 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
+const changiePackage = require.resolve( 'changie/package.json' );
+export const changieBin = path.resolve(
+	path.dirname( changiePackage ),
+	require( changiePackage ).bin.changie
+);
 
 /**
  * Executes a Changie command using the bundled binary.
@@ -15,15 +20,17 @@ export function execChangie(
 	args: string[],
 	repoRoot: string = process.cwd()
 ) {
-	const changiePkgPath = require.resolve( 'changie/package.json' );
-	const changiePkg = require( changiePkgPath );
-	const changieBin = path.resolve(
-		path.dirname( changiePkgPath ),
-		changiePkg.bin.changie
-	);
-
-	return spawnSync( 'node', [ changieBin, ...args ], {
+	return spawnSync( process.execPath, [ changieBin, ...args ], {
 		cwd: repoRoot,
 		encoding: 'utf8',
+		// Release jobs also have npm credentials. Templates can read the environment.
+		env: {
+			PATH: process.env.PATH,
+			HOME: process.env.HOME,
+			SystemRoot: process.env.SystemRoot,
+			TZ: process.env.TZ,
+		},
+		// A merge preview contains every project's complete history.
+		maxBuffer: 16 * 1024 * 1024,
 	} );
 }

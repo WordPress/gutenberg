@@ -3,7 +3,9 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { dump, load } from 'js-yaml';
 import semver from 'semver';
+import { parseFragment } from './validate.ts';
 import { loadChangieConfig } from './config.ts';
+import { checkGeneratedChangelogs } from './release.ts';
 import {
 	loadUnreleasedFragments,
 	previewUnreleasedFragments,
@@ -13,207 +15,139 @@ export interface UnreleasedEntry {
 	kind: string;
 	body: string;
 	pr: number;
+	relatedPRs: number[];
 }
 
-export interface ParsedChangelog {
-	preamble: string;
-	unreleasedEntries: UnreleasedEntry[];
-	versions: Array< {
-		version: string;
-		filename: string;
-		content: string;
-	} >;
-}
-
-const VERSION_HEADING_REGEX =
-	/^##\s+(\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?)(?:\s+\((.*?)\))?/;
+const HEADER =
+	'<!-- Learn how to maintain this file at https://github.com/WordPress/gutenberg/tree/HEAD/packages#maintaining-changelogs. -->\n\n';
 
 /**
- * Parses an existing CHANGELOG.md file into preamble, unreleased entries, and version blocks.
+ * @param packageName Package name or package directory.
+ * @return Package directory name within packages/ and .changes/.
+ */
+function packageKey( packageName: string ) {
+	const key = packageName.replace( /^(@wordpress|packages)\//, '' );
+	if ( ! /^[a-z0-9][a-z0-9-]*$/.test( key ) ) {
+		throw new Error( `Invalid package name: ${ packageName }` );
+	}
+	return key;
+}
+
+/**
+ * Read pending notes only. Keep all previously published Markdown together,
+ * including old versions that use a different heading or list format.
  *
  * @param content Full content of CHANGELOG.md.
- * @return Parsed changelog structure.
+ * @return Released baseline and entries to migrate.
  */
-export function parseChangelogContent( content: string ): ParsedChangelog {
-	const lines = content.split( /\r?\n/ );
-	let preamble = '';
-	let inUnreleased = false;
-	let currentKind = '';
-	const unreleasedEntries: UnreleasedEntry[] = [];
-	const versions: ParsedChangelog[ 'versions' ] = [];
-
-	let currentVersion: {
-		version: string;
-		headingLine: string;
-		lines: string[];
-	} | null = null;
-
-	let i = 0;
-	while ( i < lines.length ) {
-		const line = lines[ i ];
-
-		if ( /^##\s+Unreleased\s*$/i.test( line ) ) {
-			inUnreleased = true;
-			i++;
-			continue;
-		}
-
-		const versionMatch = line.match( VERSION_HEADING_REGEX );
-		if ( versionMatch ) {
-			inUnreleased = false;
-			if ( currentVersion ) {
-				versions.push( {
-					version: currentVersion.version,
-					filename: `${ currentVersion.version }.md`,
-					content:
-						[ currentVersion.headingLine, ...currentVersion.lines ]
-							.join( '\n' )
-							.trim() + '\n',
-				} );
-			}
-			currentVersion = {
-				version: versionMatch[ 1 ],
-				headingLine: line,
-				lines: [],
-			};
-			i++;
-			continue;
-		}
-
-		if ( inUnreleased ) {
-			if ( /^###\s+/.test( line ) ) {
-				currentKind = line.replace( /^###\s+/, '' ).trim();
-				i++;
-				continue;
-			}
-
-			if ( /^-\s+/.test( line ) ) {
-				const bulletLines = [ line.replace( /^-\s+/, '' ) ];
-				i++;
-				while (
-					i < lines.length &&
-					! /^-\s+/.test( lines[ i ] ) &&
-					! /^#{1,6}\s+/.test( lines[ i ] )
-				) {
-					if ( lines[ i ].trim() !== '' ) {
-						bulletLines.push( lines[ i ] );
-					}
-					i++;
-				}
-				const fullBullet = bulletLines.join( '\n' );
-				// Match the last PR link in the bullet
-				const allPrMatches = [
-					...fullBullet.matchAll(
-						/\[#(\d+)\]\(https:\/\/github\.com\/WordPress\/gutenberg\/pull\/\d+\)/g
-					),
-				];
-				const lastPrMatch =
-					allPrMatches.length > 0
-						? allPrMatches[ allPrMatches.length - 1 ]
-						: null;
-				const pr = lastPrMatch ? parseInt( lastPrMatch[ 1 ], 10 ) : 0;
-				const cleanBody = fullBullet
-					.replace(
-						/\s*\(\[#\d+\]\(https:\/\/github\.com\/WordPress\/gutenberg\/pull\/\d+\)\)\.?\s*$/,
-						''
-					)
-					.trim();
-
-				unreleasedEntries.push( {
-					kind: currentKind || 'Enhancements',
-					body: cleanBody,
-					pr,
-				} );
-				continue;
-			}
-
-			i++;
-			continue;
-		}
-
-		if ( currentVersion ) {
-			currentVersion.lines.push( line );
-			i++;
-			continue;
-		}
-
-		preamble += ( preamble ? '\n' : '' ) + line;
-		i++;
+export function parseChangelogContent( content: string ) {
+	const published = /^##[ \t]+(\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?)\b/m.exec(
+		content
+	);
+	const pending = content.slice( 0, published?.index );
+	const heading = /^##[ \t]+Unreleased[ \t]*\r?$/im.exec( pending );
+	if ( ! heading && ! published ) {
+		throw new Error(
+			'Expected an Unreleased or version heading in CHANGELOG.md.'
+		);
 	}
-
-	if ( currentVersion ) {
-		versions.push( {
-			version: currentVersion.version,
-			filename: `${ currentVersion.version }.md`,
-			content:
-				[ currentVersion.headingLine, ...currentVersion.lines ]
-					.join( '\n' )
-					.trim() + '\n',
+	const notes = heading
+		? pending.slice( heading.index + heading[ 0 ].length )
+		: '';
+	const unreleasedEntries: UnreleasedEntry[] = [];
+	let currentKind = '';
+	let hasPromotion = false;
+	for ( const section of notes.split( /\r?\n(?=###\s|-[ \t])/ ) ) {
+		const entry = section.trimEnd();
+		if ( ! entry ) {
+			continue;
+		}
+		if ( entry.trim() === 'Note: This package is now a stable release.' ) {
+			hasPromotion = true;
+			continue;
+		}
+		if ( /^###[ \t]+[^\r\n]+$/.test( entry ) ) {
+			currentKind = entry.replace( /^###\s+/, '' ).trim();
+			hasPromotion ||= currentKind === 'Stable Release';
+			continue;
+		}
+		if ( ! /^-[ \t]+/.test( entry ) ) {
+			throw new Error(
+				`Cannot migrate ${ entry.trim() }. Use a bullet with a PR link.`
+			);
+		}
+		const fullBullet = entry.replace( /^-\s+/, '' );
+		// The parent entry ends before its nested bullets.
+		const citation = fullBullet.match(
+			/\s+\((\[#\d+\].*)\)\.?(?=\r?\n[ \t]+(?:[-+*]|\d+[.)])[ \t]+|$)/
+		);
+		if ( ! citation || ! currentKind ) {
+			throw new Error(
+				`Cannot migrate entry without a category and trailing PR link: ${ fullBullet }`
+			);
+		}
+		const ids = citation[ 1 ].split( /,\s*/ ).map( ( link ) => {
+			const match = link.match(
+				/^\[#([1-9]\d*)\]\(https:\/\/github\.com\/WordPress\/gutenberg\/pull\/\1\)$/
+			);
+			if ( ! match ) {
+				throw new Error( `Invalid PR link in ${ fullBullet }` );
+			}
+			return Number( match[ 1 ] );
+		} );
+		unreleasedEntries.push( {
+			kind: currentKind,
+			body: fullBullet.replace( citation[ 0 ], '' ).trim(),
+			pr: ids[ ids.length - 1 ],
+			relatedPRs: ids.slice( 0, -1 ),
 		} );
 	}
-
+	if (
+		hasPromotion &&
+		! unreleasedEntries.some( ( entry ) => entry.kind === 'Stable Release' )
+	) {
+		throw new Error(
+			'Add a Stable Release bullet with a PR link before migrating.'
+		);
+	}
 	return {
-		preamble: preamble.trim(),
+		hasUnreleased: Boolean( heading ),
 		unreleasedEntries,
-		versions,
+		version: published?.[ 1 ],
+		baseline: published ? content.slice( published.index ) : '',
 	};
 }
 
 /**
- * Cleans up existing version files and unreleased fragments for a package.
+ * Collect a migration's old files before making changes.
  *
- * @param packageName Normalized package directory name (e.g. 'components').
- * @param repoRoot    Path to Gutenberg repository root.
- * @param dryRun      If true, does not perform file deletion.
+ * @param history Directory containing the previous baseline.
+ * @param pending Directory containing fragments for all projects.
+ * @param project Project being refreshed.
+ * @return Paths to replace.
  */
-function cleanPackageChangieFiles(
-	packageName: string,
-	repoRoot: string = process.cwd(),
-	dryRun: boolean = false
-) {
-	const changieConfig = loadChangieConfig( repoRoot );
-	const changesDir = path.resolve(
-		repoRoot,
-		changieConfig.changesDir || '.changes'
-	);
-	const projectChangesDir = path.resolve( changesDir, packageName );
-	const unreleasedDir = path.resolve(
-		changesDir,
-		changieConfig.unreleasedDir || 'unreleased'
-	);
-
-	if ( fs.existsSync( projectChangesDir ) ) {
-		const versionFiles = fs
-			.readdirSync( projectChangesDir )
-			.filter( ( f ) => f.endsWith( '.md' ) );
-		if ( ! dryRun ) {
-			for ( const f of versionFiles ) {
-				fs.unlinkSync( path.join( projectChangesDir, f ) );
+function projectFiles( history: string, pending: string, project: string ) {
+	const files = fs.existsSync( history )
+		? fs
+				.readdirSync( history )
+				.filter( ( name ) => name.endsWith( '.md' ) )
+				.map( ( name ) => path.join( history, name ) )
+		: [];
+	if ( fs.existsSync( pending ) ) {
+		for ( const name of fs.readdirSync( pending ) ) {
+			if ( ! name.endsWith( '.yaml' ) ) {
+				continue;
 			}
-			fs.rmdirSync( projectChangesDir );
-		}
-	}
-
-	if ( fs.existsSync( unreleasedDir ) ) {
-		const fragmentFiles = fs
-			.readdirSync( unreleasedDir )
-			.filter( ( f ) => f.endsWith( '.yaml' ) );
-		for ( const f of fragmentFiles ) {
-			const filePath = path.join( unreleasedDir, f );
-			try {
-				const parsed = load(
-					fs.readFileSync( filePath, 'utf8' )
-				) as any;
-				if ( parsed && parsed.project === packageName ) {
-					if ( ! dryRun ) {
-						fs.unlinkSync( filePath );
-					}
-				}
-			} catch {
-				// Ignore malformed files during cleanup
+			const file = path.join( pending, name );
+			const data = load( fs.readFileSync( file, 'utf8' ) ) as {
+				project?: string;
+			} | null;
+			if ( data?.project === project ) {
+				files.push( file );
 			}
 		}
 	}
+	return files;
 }
 
 /**
@@ -231,9 +165,7 @@ export function migratePackageToChangie(
 	dryRun: boolean = false,
 	cleanFirst: boolean = false
 ) {
-	const normalized = packageName
-		.replace( /^@wordpress\//, '' )
-		.replace( /^packages\//, '' );
+	const normalized = packageKey( packageName );
 	const changelogPath = path.resolve(
 		repoRoot,
 		'packages',
@@ -245,31 +177,34 @@ export function migratePackageToChangie(
 	}
 
 	const content = fs.readFileSync( changelogPath, 'utf8' );
-	const parsed = parseChangelogContent( content );
-	if ( cleanFirst && parsed.unreleasedEntries.length === 0 ) {
-		return {
-			packageName: normalized,
-			versionsCreated: 0,
-			fragmentsCreated: 0,
-			operations: [],
-		};
-	}
-
-	if ( cleanFirst ) {
-		cleanPackageChangieFiles( normalized, repoRoot, dryRun );
-	}
-
+	const { baseline, version, hasUnreleased, unreleasedEntries } =
+		parseChangelogContent( content );
 	const changieConfig = loadChangieConfig( repoRoot );
 	const changesDir = path.resolve(
 		repoRoot,
 		changieConfig.changesDir || '.changes'
 	);
-	const projectChangesDir = path.resolve( changesDir, normalized );
-	const unreleasedDir = path.resolve(
+	const projectChangesDir = path.join( changesDir, normalized );
+	const existing = fs.existsSync( projectChangesDir )
+		? fs.readdirSync( projectChangesDir )
+		: [];
+	if ( existing.length && ( ! cleanFirst || existing.length > 1 ) ) {
+		throw new Error(
+			`${ normalized } already has Changie history. Use --update only for an in-progress migration with a single baseline.`
+		);
+	}
+	// A generated file has no Unreleased heading. A manual file with an
+	// empty heading may contain a newer release that we must import.
+	if ( cleanFirst && ! hasUnreleased ) {
+		throw new Error(
+			`--update needs the manual changelog with its ## Unreleased heading. Restore packages/${ normalized }/CHANGELOG.md from trunk and retry.`
+		);
+	}
+
+	const unreleasedDir = path.join(
 		changesDir,
 		changieConfig.unreleasedDir || 'unreleased'
 	);
-
 	const operations: Array< {
 		type: string;
 		path: string;
@@ -278,43 +213,63 @@ export function migratePackageToChangie(
 
 	// 1. Create a single baseline version file containing all historical versions
 	// named after the latest release, matching Changie's backup migration guide.
-	if ( parsed.versions.length > 0 ) {
-		const latestVersion = parsed.versions[ 0 ];
-		const combinedHistory = parsed.versions
-			.map( ( v ) => v.content.trim() )
-			.join( '\n\n' );
+	if ( version ) {
 		operations.push( {
 			type: 'write-version',
-			path: path.join( projectChangesDir, latestVersion.filename ),
-			content: combinedHistory + '\n',
+			path: path.join( projectChangesDir, `${ version }.md` ),
+			content: baseline,
 		} );
 	}
 
-	// 2. Match Changie's PACKAGE__KIND__RANDOM.yaml authoring format.
-	for ( const entry of parsed.unreleasedEntries ) {
+	// Initial migrations run before registering the new package.
+	const config = {
+		...changieConfig,
+		projects: [
+			...changieConfig.projects,
+			{ key: normalized, label: normalized, changelog: changelogPath },
+		],
+	};
+	// 2. Match Changie's PR__PACKAGE__KIND__RANDOM.yaml authoring format.
+	// Changie sorts each kind by time. Avoid ties within a clock tick so
+	// random filenames cannot change the order of the original bullets.
+	const firstTime = Date.now() - unreleasedEntries.length;
+	for ( const [ index, entry ] of unreleasedEntries.entries() ) {
+		const pr = entry.pr;
 		const safeKind = entry.kind.toLowerCase().replace( /\s+/g, '-' );
 		const suffix = randomUUID().replaceAll( '-', '' ).slice( 0, 12 );
-		const filename = `${ normalized }__${ safeKind }__${ suffix }.yaml`;
+		const filename = `${ pr }__${ normalized }__${ safeKind }__${ suffix }.yaml`;
 		const fragmentData = {
 			project: normalized,
 			kind: entry.kind,
 			body: entry.body,
-			time: new Date().toISOString(),
-			...( entry.pr ? { custom: { PR: String( entry.pr ) } } : {} ),
+			time: new Date( firstTime + index ).toISOString(),
+			custom: {
+				PR: String( pr ),
+				...( entry.relatedPRs.length && {
+					RelatedPRs: entry.relatedPRs.join( ',' ),
+				} ),
+			},
 		};
+		const fragmentPath = path.join( unreleasedDir, filename );
+		const yaml = dump( fragmentData );
+		const { errors } = parseFragment(
+			fragmentPath,
+			yaml,
+			repoRoot,
+			config
+		);
+		if ( errors.length ) {
+			throw new Error( errors.join( '\n' ) );
+		}
 		operations.push( {
 			type: 'write-fragment',
-			path: path.join( unreleasedDir, filename ),
-			content: dump( fragmentData ),
+			path: fragmentPath,
+			content: yaml,
 		} );
 	}
 
 	// 3. Assemble clean CHANGELOG.md without Unreleased section
-	let cleanChangelog =
-		'<!-- Learn how to maintain this file at https://github.com/WordPress/gutenberg/tree/HEAD/packages#maintaining-changelogs. -->\n\n';
-	for ( const v of parsed.versions ) {
-		cleanChangelog += `${ v.content }\n`;
-	}
+	const cleanChangelog = HEADER + baseline;
 
 	operations.push( {
 		type: 'update-changelog',
@@ -322,7 +277,13 @@ export function migratePackageToChangie(
 		content: cleanChangelog.trim() + '\n',
 	} );
 
+	const obsolete = cleanFirst
+		? projectFiles( projectChangesDir, unreleasedDir, normalized )
+		: [];
 	if ( ! dryRun ) {
+		for ( const file of obsolete ) {
+			fs.unlinkSync( file );
+		}
 		fs.mkdirSync( projectChangesDir, { recursive: true } );
 		fs.mkdirSync( unreleasedDir, { recursive: true } );
 
@@ -335,28 +296,26 @@ export function migratePackageToChangie(
 
 	return {
 		packageName: normalized,
-		versionsCreated: parsed.versions.length > 0 ? 1 : 0,
-		fragmentsCreated: parsed.unreleasedEntries.length,
+		versionsCreated: version ? 1 : 0,
+		fragmentsCreated: unreleasedEntries.length,
 		operations,
 	};
 }
 
 /**
- * Reverses migration: compiles version files and unreleased fragments back into CHANGELOG.md.
+ * Restores pending entries above the verified published history.
  *
  * @param packageName Package directory name (e.g. 'components' or 'ui').
  * @param repoRoot    Path to Gutenberg repository root.
  * @param dryRun      If true, does not write changes to disk.
- * @return Summary of roll back actions.
+ * @return Summary of rollback actions.
  */
 export function rollbackPackageFromChangie(
 	packageName: string,
 	repoRoot: string = process.cwd(),
 	dryRun: boolean = false
 ) {
-	const normalized = packageName
-		.replace( /^@wordpress\//, '' )
-		.replace( /^packages\//, '' );
+	const normalized = packageKey( packageName );
 	const changieConfig = loadChangieConfig( repoRoot );
 	const changesDir = path.resolve(
 		repoRoot,
@@ -364,53 +323,49 @@ export function rollbackPackageFromChangie(
 	);
 	const projectChangesDir = path.resolve( changesDir, normalized );
 
-	if ( ! fs.existsSync( projectChangesDir ) ) {
+	const project = changieConfig.projects.find(
+		( { key } ) => key === normalized
+	);
+	if ( ! project || ! fs.existsSync( projectChangesDir ) ) {
 		throw new Error(
-			`No Changie version directory found for ${ normalized }`
+			`No Changie project or version directory found for ${ normalized }`
 		);
 	}
 
-	// 1. Read all version files and sort by semver descending
-	const versionFiles = fs
-		.readdirSync( projectChangesDir )
-		.filter( ( f ) => f.endsWith( '.md' ) );
-	const sortedFiles = versionFiles.sort( ( a, b ) => {
-		const vA = semver.valid( path.basename( a, '.md' ) ) || '0.0.0';
-		const vB = semver.valid( path.basename( b, '.md' ) ) || '0.0.0';
-		return semver.rcompare( vA, vB );
+	// Reuse Changie's ordering only after verifying that no history will be lost.
+	checkGeneratedChangelogs( repoRoot );
+	const changelogPath = path.resolve( repoRoot, project.changelog );
+	const entries = fs.readdirSync( projectChangesDir, {
+		withFileTypes: true,
 	} );
-
-	const versionContents = sortedFiles.map( ( f ) =>
-		fs.readFileSync( path.join( projectChangesDir, f ), 'utf8' ).trim()
+	const versionFiles = entries.filter(
+		( file ) =>
+			file.isFile() &&
+			file.name.endsWith( '.md' ) &&
+			semver.valid( path.basename( file.name, '.md' ) )
 	);
-
-	// 2. Validate and compile pending entries before writing or removing files.
-	const fragments = loadUnreleasedFragments( repoRoot ).filter(
-		( fragment ) => fragment.project === normalized
-	);
+	const changelog = fs.readFileSync( changelogPath, 'utf8' );
+	const published =
+		changelog.trim() === HEADER.trim()
+			? ''
+			: parseChangelogContent( changelog ).baseline;
+	const fragments = loadUnreleasedFragments( repoRoot, normalized );
 	const unreleased = fragments.length
 		? previewUnreleasedFragments( normalized, repoRoot )
 		: '## Unreleased\n';
 
-	// 3. Append published history without re-rendering its contents.
-	let output =
-		'<!-- Learn how to maintain this file at https://github.com/WordPress/gutenberg/tree/HEAD/packages#maintaining-changelogs. -->\n\n' +
-		unreleased;
-
-	for ( const vContent of versionContents ) {
-		output += `\n${ vContent }\n`;
-	}
-
-	const changelogPath = path.resolve(
-		repoRoot,
-		'packages',
-		normalized,
-		'CHANGELOG.md'
-	);
-
 	if ( ! dryRun ) {
+		const output = HEADER + unreleased + '\n' + published;
 		fs.writeFileSync( changelogPath, output.trim() + '\n', 'utf8' );
-		cleanPackageChangieFiles( normalized, repoRoot, false );
+		for ( const file of versionFiles ) {
+			fs.unlinkSync( path.join( projectChangesDir, file.name ) );
+		}
+		if ( entries.length === versionFiles.length ) {
+			fs.rmdirSync( projectChangesDir );
+		}
+		for ( const { filePath } of fragments ) {
+			fs.unlinkSync( filePath );
+		}
 	}
 
 	return {
