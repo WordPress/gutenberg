@@ -239,6 +239,7 @@ class WP_Navigation_Block_Renderer {
 	 * Also used by the Navigation Submenu block for its inner blocks.
 	 *
 	 * @since 6.5.0
+	 * @since 7.x.0 Made public.
 	 *
 	 * @param WP_Block $inner_block The inner block.
 	 * @return string Returns the markup for a single inner block.
@@ -254,6 +255,8 @@ class WP_Navigation_Block_Renderer {
 				$processor = new WP_HTML_Tag_Processor( $inner_block_content );
 				if ( $processor->next_tag() ) {
 					foreach ( $processor->class_list() as $class_name ) {
+						// Keep the `wp-block-hidden-` prefix in sync with
+						// lib/block-supports/block-visibility.php.
 						if ( str_starts_with( $class_name, 'wp-block-hidden-' ) ) {
 							$classes[] = $class_name;
 						}
