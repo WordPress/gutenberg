@@ -3,15 +3,15 @@ import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import {
 	serialize,
 	createBlock,
-	pasteHandler,
 	findTransform,
 	getBlockTransforms,
+	getDefaultBlockName,
+	switchToBlockType,
 	store as blocksStore,
 } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import type { DataRegistry } from '@wordpress/data';
 import type { ClipboardEvent as ReactClipboardEvent } from 'react';
-import { getPasteEventData } from '../../utils/pasting';
 import { store as blockEditorStore } from '../../store';
 
 export const requiresWrapperOnCopy = Symbol( 'requiresWrapperOnCopy' );
@@ -90,28 +90,56 @@ export function getBlocksFromFiles( files: File[] ): Block[] {
 }
 
 /**
- * Returns the blocks to be pasted from the clipboard event.
+ * Returns the blocks in a form that can be inserted into the parent, switching
+ * the ones that can't be inserted as they are.
  *
- * @param event               The clipboard event.
- * @param event.clipboardData
- * @return A list of blocks.
+ * @param blocks     Blocks to insert.
+ * @param parentName Name of the parent block, or null at the root.
+ * @param canInsert  Whether a block can be inserted into the parent.
+ *
+ * @return The insertable blocks, or null if a block has no insertable form.
  */
-export function getPasteBlocks( event: {
-	clipboardData: DataTransfer;
-} ): Block[] {
-	// Callers pass paste events, whose clipboard data can be read.
-	const { plainText, html, files } = getPasteEventData( event )!;
+export function getInsertableBlocks(
+	blocks: Block[],
+	parentName: string | null,
+	canInsert: ( block: Block ) => boolean
+): Block[] | null {
+	const defaultBlockName = getDefaultBlockName();
+	const insertableBlocks: Block[] = [];
 
-	if ( files.length ) {
-		return getBlocksFromFiles( files );
+	for ( const block of blocks ) {
+		if ( canInsert( block ) ) {
+			insertableBlocks.push( block );
+			continue;
+		}
+
+		// Paragraphs can't be inserted into a list, but the items of a list
+		// made from them can.
+		const parents =
+			parentName &&
+			( block.name === parentName
+				? [ block ]
+				: switchToBlockType( block, parentName ) );
+		const innerBlocks = parents
+			? parents.flatMap( ( parent ) => parent.innerBlocks )
+			: [ block ];
+
+		if ( innerBlocks.every( canInsert ) ) {
+			insertableBlocks.push( ...innerBlocks );
+			continue;
+		}
+
+		const defaultBlocks =
+			defaultBlockName && switchToBlockType( block, defaultBlockName );
+
+		if ( ! defaultBlocks || ! defaultBlocks.every( canInsert ) ) {
+			return null;
+		}
+
+		insertableBlocks.push( ...defaultBlocks );
 	}
 
-	// The `BLOCKS` mode returns blocks.
-	return pasteHandler( {
-		HTML: html,
-		plainText,
-		mode: 'BLOCKS',
-	} ) as Block[];
+	return insertableBlocks;
 }
 
 /**

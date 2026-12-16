@@ -13,7 +13,6 @@ export const migrateToQuoteV2 = (
 		{
 			...restAttributes,
 		},
-		// @ts-expect-error Bug: returns a block, not an array, when `value` is empty.
 		value
 			? (
 					parseWithAttributeSchema( value, {
@@ -30,7 +29,7 @@ export const migrateToQuoteV2 = (
 				 ).map( ( { content } ) =>
 					createBlock( 'core/paragraph', { content } )
 				)
-			: createBlock( 'core/paragraph' ),
+			: [ createBlock( 'core/paragraph' ) ],
 	];
 };
 
@@ -121,10 +120,7 @@ const v4: BlockDeprecation< QuoteAttributes, DeprecatedQuoteAttributes > = {
 				text: true,
 			},
 		},
-	} as unknown as BlockDeprecation<
-		QuoteAttributes,
-		DeprecatedQuoteAttributes
-	>[ 'supports' ],
+	},
 	isEligible: ( { align } ) => TEXT_ALIGN_OPTIONS.includes( align ),
 	save( { attributes } ) {
 		const { align, citation } = attributes;
@@ -179,10 +175,7 @@ const v3: BlockDeprecation< QuoteAttributes, DeprecatedQuoteAttributes > = {
 				fontAppearance: true,
 			},
 		},
-	} as unknown as BlockDeprecation<
-		QuoteAttributes,
-		DeprecatedQuoteAttributes
-	>[ 'supports' ],
+	},
 	save( { attributes } ) {
 		const { align, value, citation } = attributes;
 

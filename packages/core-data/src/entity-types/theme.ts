@@ -65,6 +65,10 @@ declare module './base-entity-records' {
 			 * A named status for the theme.
 			 */
 			status: ThemeStatus;
+			/**
+			 * Whether the theme is a block-based theme.
+			 */
+			is_block_theme: boolean;
 		}
 
 		export type ThemeStatus = 'active' | 'inactive';
