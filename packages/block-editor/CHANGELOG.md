@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#PRNUM](https://github.com/WordPress/gutenberg/pull/PRNUM)).
+-   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
 
 ## 20.3.0 (2026-12-16)
 
