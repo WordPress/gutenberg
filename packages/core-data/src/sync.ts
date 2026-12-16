@@ -642,7 +642,7 @@ if ( globalThis.window?.__experimentalEnableRealTimeCollaboration ) {
  * loads a record.
  *
  * @param create Creates the provider from the editor's record operations.
- * @return Unregisters the provider and restores the default manager.
+ * @return Unloads the provider's records, unregisters it, and restores the default manager.
  */
 export function registerEntitySyncProvider(
 	create: ( context: EntitySyncContext ) => EntitySyncManager
@@ -685,6 +685,7 @@ export function registerEntitySyncProvider(
 		}
 		isRegistered = false;
 		unregister();
+		manager.unloadAll();
 		unregisterDefaultManager = registerEntitySyncManager(
 			createDefaultEntitySyncManager()
 		);

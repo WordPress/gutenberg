@@ -972,8 +972,9 @@ describe( 'registerEntitySyncProvider', () => {
 			entityContainsSnapshot: vi.fn( () => true ),
 			retry: vi.fn(),
 		};
+		const unloadAll = vi.fn();
 		const create = vi.fn(
-			() => ( { services } ) as unknown as EntitySyncManager
+			() => ( { services, unloadAll } ) as unknown as EntitySyncManager
 		);
 		const cleanup = sync.registerEntitySyncProvider( create );
 		expect( create ).toHaveBeenCalledWith(
@@ -1010,13 +1011,17 @@ describe( 'registerEntitySyncProvider', () => {
 		expect( sync.getSyncServices() ).toBeDefined();
 		expect( sync.getSyncServices() ).not.toBe( services );
 
+		expect( unloadAll ).toHaveBeenCalledOnce();
+
 		// A second call does nothing, so a later provider still registers.
 		cleanup();
+		expect( unloadAll ).toHaveBeenCalledOnce();
 		const nextServices = { retry: vi.fn() };
 		sync.registerEntitySyncProvider(
 			() =>
 				( {
 					services: nextServices,
+					unloadAll: vi.fn(),
 				} ) as unknown as EntitySyncManager
 		);
 		expect( sync.getSyncServices() ).toBe( nextServices );
