@@ -28,7 +28,10 @@ export default function ScreenTextShadows() {
 	);
 
 	const addCustomTextShadow = () => {
-		const index = getNewIndexFromPresets( custom.presets, 'text-shadow-' );
+		const index = getNewIndexFromPresets(
+			[ ...theme.presets, ...custom.presets ],
+			'text-shadow-'
+		);
 		custom.setPresets( [
 			...custom.presets,
 			{

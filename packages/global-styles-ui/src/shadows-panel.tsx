@@ -22,7 +22,10 @@ export default function ShadowsPanel() {
 	const custom = usePresets< ShadowPreset >( 'shadow.presets', 'custom' );
 
 	const addCustomShadow = () => {
-		const index = getNewIndexFromPresets( custom.presets, 'shadow-' );
+		const index = getNewIndexFromPresets(
+			[ ...theme.presets, ...custom.presets ],
+			'shadow-'
+		);
 		custom.setPresets( [
 			...custom.presets,
 			{
