@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
 import { NavigableRegion } from '@wordpress/admin-ui';
 import {
@@ -10,6 +9,7 @@ import type { useRail } from '../rail';
 import { RAIL_ID, getViewItemId } from './constants';
 import { RailGroup, tooltipPositioner } from './items';
 import RecentGroup from './recent-group';
+import SaveItem from './save-item';
 import { useSections } from './use-sections';
 import styles from './style.module.scss';
 
@@ -25,7 +25,7 @@ type Rail = NonNullable< ReturnType< typeof useRail > >;
 function SectionsGroup( { rail }: { rail: Rail } ) {
 	const sections = useSections( rail.views );
 	return (
-		<RailGroup label={ __( 'Site editor' ) } isLast>
+		<RailGroup label={ __( 'Site editor' ) } className={ styles.sections }>
 			{ sections.map( ( { id, label, icon } ) => (
 				<IconButton
 					key={ id }
@@ -38,7 +38,9 @@ function SectionsGroup( { rail }: { rail: Rail } ) {
 					aria-pressed={ rail.openViewId === id }
 					positioner={ tooltipPositioner }
 					onClick={ () =>
-						rail.onChangeView( rail.openViewId === id ? null : id )
+						rail.openViewId === id
+							? rail.onCloseView()
+							: rail.onChangeView( id )
 					}
 				/>
 			) ) }
@@ -47,39 +49,38 @@ function SectionsGroup( { rail }: { rail: Rail } ) {
 }
 
 /**
- * The rail at the start of the page: the documents that were edited at the
- * top, for going back to editing one, and the site editor's sections at the
- * bottom. The way out to wp-admin is in the menu above it, in the admin bar.
+ * The site editor's navigation, kept on screen as a rail at the start of the
+ * page: the documents that were edited, for going back to editing one, at its
+ * top, and the site editor's sections at its bottom. Under these, and at the
+ * very end, is the button that saves what was changed in any of them. The
+ * menu above it, in the admin bar, holds the same two, shows and hides the
+ * rail, and has the way out to wp-admin.
  *
- * The rail is part of the page's chrome, with the admin bar above it. While
- * the editor is being used an edge sets it apart from the editor. While a
- * section is open the chrome frames the section and the editor's preview,
- * and the rail has no edge.
+ * The rail is part of the page's chrome, as dark as the admin bar above it.
+ * The chrome frames the editor and an open section's panel.
  *
  * @param props             Component props.
  * @param props.rail        The rail.
  * @param props.hasSections Whether the rail lists the site editor's
  *                          sections: the page shows the editor, which is
  *                          where they open.
- * @param props.isFramed    Whether a section is open, framed by the chrome.
  */
 export default function SiteRail( {
 	rail,
 	hasSections,
-	isFramed,
 }: {
 	rail: Rail;
 	hasSections: boolean;
-	isFramed: boolean;
 } ) {
 	return (
 		<NavigableRegion
 			id={ RAIL_ID }
-			className={ clsx( styles.rail, isFramed && styles[ 'is-framed' ] ) }
-			ariaLabel={ __( 'Editor sections' ) }
+			className={ styles.rail }
+			ariaLabel={ __( 'Site editor navigation' ) }
 		>
 			<RecentGroup rail={ rail } />
 			{ hasSections && <SectionsGroup rail={ rail } /> }
+			<SaveItem />
 		</NavigableRegion>
 	);
 }

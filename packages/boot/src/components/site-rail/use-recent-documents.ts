@@ -190,6 +190,17 @@ export function useRecentDocuments(): RecentDocument[] {
 		return postType && id ? getDocumentKey( { postType, id } ) : undefined;
 	}, [] );
 
+	// The selector returns the same list until a record changes.
+	const dirtyRecords = useSelect(
+		( select ) =>
+			select( coreStore ).__experimentalGetDirtyEntityRecords() as {
+				kind: string;
+				name: string;
+				key?: string | number;
+			}[],
+		[]
+	);
+
 	// Links are registered once, before the page renders.
 	const { getEntityLink } = useSelect( bootStore );
 
@@ -202,7 +213,22 @@ export function useRecentDocuments(): RecentDocument[] {
 					editorRecords[ history.indexOf( document ) ],
 				currentKey,
 				getLink: getEntityLink,
+				unsaved: dirtyRecords
+					.filter( ( { kind, key } ) => kind === 'postType' && key )
+					.map( ( { name, key } ) =>
+						getDocumentKey( {
+							postType: name,
+							id: key as string | number,
+						} )
+					),
 			} ),
-		[ history, siteRecords, editorRecords, currentKey, getEntityLink ]
+		[
+			history,
+			siteRecords,
+			editorRecords,
+			currentKey,
+			dirtyRecords,
+			getEntityLink,
+		]
 	);
 }

@@ -8,6 +8,7 @@ import { store as interfaceStore } from '@wordpress/interface';
 import { store as editorStore } from '../../store';
 import { TEMPLATE_POST_TYPE } from '../../store/constants';
 import EditorInterface from '../editor-interface';
+import { STYLES_RAIL_VIEW_ID } from '../editor-interface/rail';
 import { ExperimentalEditorProvider } from '../provider';
 import Sidebar from '../sidebar';
 import NotesSidebar from '../collab-sidebar';
@@ -119,7 +120,7 @@ function Editor( {
 			views: [
 				...rail.views,
 				{
-					id: 'styles',
+					id: STYLES_RAIL_VIEW_ID,
 					label: __( 'Styles' ),
 					icon: styles,
 					component: GlobalStylesRailView,
@@ -173,6 +174,7 @@ function Editor( {
 					<Sidebar
 						onActionPerformed={ onActionPerformed }
 						extraPanels={ extraSidebarPanels }
+						hasTrackTabs={ !! rail }
 					/>
 					<NotesSidebar />
 					{ isBlockTheme && <GlobalStylesRenderer /> }

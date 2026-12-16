@@ -1,12 +1,18 @@
 import { MENU_TRIGGER_ID } from './constants';
 
 /**
- * Returns the admin bar, which is server-rendered above the application.
+ * Returns the admin bar's background, which is the admin color scheme's. The
+ * admin bar is server-rendered above the application and drawn by wp-admin's
+ * stylesheets, so the color is read from the page.
  *
- * @return The admin bar, or `null` when the page has none.
+ * @return The color, or `undefined` when the page has no admin bar.
  */
-export function getAdminBar() {
-	return document.getElementById( 'wpadminbar' );
+export function getAdminBarBackground() {
+	const adminBar = document.getElementById( 'wpadminbar' );
+	if ( ! adminBar ) {
+		return undefined;
+	}
+	return window.getComputedStyle( adminBar ).backgroundColor || undefined;
 }
 
 /**

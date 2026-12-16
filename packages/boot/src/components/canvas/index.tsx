@@ -21,11 +21,13 @@ import { useRail } from '../rail';
 import HeaderToggle from '../site-rail/header-toggle';
 import { getAdminBarItem } from '../site-rail/admin-bar';
 import { RailPanelContext } from '../site-rail/panel-context';
+import { PreviewHistoryContext } from '../site-rail/use-preview-history';
 import SitePreview from './site-preview';
 import useNavigateToEntityRecord, {
 	useActionPerformed,
 } from './use-navigate-to-entity-record';
 import { getDeviceType } from './viewport';
+import useSaveDraftOnLeave from './use-save-draft-on-leave';
 
 interface CanvasProps {
 	canvas: CanvasData;
@@ -75,9 +77,19 @@ export default function Canvas( { canvas }: CanvasProps ) {
 	// The editor draws the open section's panel in the place the shell keeps
 	// for it, between the rail and the editor.
 	const railPanel = useContext( RailPanelContext );
+	const previewHistory = useContext( PreviewHistoryContext );
 	const editorRail = useMemo(
-		() => ( rail ? { ...rail, panelContainer: railPanel } : undefined ),
-		[ rail, railPanel ]
+		() =>
+			rail
+				? {
+						...rail,
+						panelContainer: railPanel,
+						previewHistory,
+						// A route that names no entity shows the homepage.
+						isHomepage: ! hasEntity,
+					}
+				: undefined,
+		[ rail, railPanel, previewHistory, hasEntity ]
 	);
 	// With a section open beside it, the editor steps back to a preview of
 	// the document, until asked to edit it again.
@@ -160,6 +172,7 @@ export default function Canvas( { canvas }: CanvasProps ) {
 		return id ? `${ getCurrentPostType() }:${ id }` : null;
 	}, [] );
 	const previousEditorEntity = usePrevious( editorEntity );
+	useSaveDraftOnLeave( editorEntity, previousEditorEntity );
 	useLayoutEffect( () => {
 		if (
 			! previousEditorEntity ||
@@ -209,8 +222,8 @@ export default function Canvas( { canvas }: CanvasProps ) {
 					if ( length > 1 ) {
 						return null;
 					}
-					return hasRail ? (
-						<HeaderToggle />
+					return rail ? (
+						<HeaderToggle rail={ rail } />
 					) : (
 						<BootBackButton length={ length } />
 					);

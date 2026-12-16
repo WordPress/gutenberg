@@ -19,8 +19,12 @@ import Sidebar from '../sidebar';
 import { useRail } from '../rail';
 import SiteRail from '../site-rail';
 import { AdminBarMenu } from '../site-rail/menu';
-import { AdminBarTheme } from '../site-rail/admin-bar-theme';
+import { getAdminBarBackground } from '../site-rail/admin-bar';
 import { RailPanelContext } from '../site-rail/panel-context';
+import {
+	PreviewHistoryContext,
+	usePreviewHistory,
+} from '../site-rail/use-preview-history';
 import { DocumentHistoryTracker } from '../site-rail/use-recent-documents';
 import SavePanel from '../save-panel';
 import CanvasRenderer from '../canvas-renderer';
@@ -57,8 +61,10 @@ export default function Root() {
 			: routeCanvas;
 	// The sections open beside the editor, and need it to draw themselves.
 	const hasEditor = !! canvas || canvas === null;
-	const isRailShown = !! rail?.isShown;
 	const isRailPanelShown = !! rail?.openViewId && hasEditor;
+	// An open section brings the rail with it, where its changes are saved.
+	const isRailShown = !! rail?.isShown || isRailPanelShown;
+	const previewHistory = usePreviewHistory( isRailPanelShown );
 	const [ railPanel, setRailPanel ] = useState< HTMLElement | null >( null );
 	const routeContentModule = ( currentMatch?.loaderData as any )
 		?.routeContentModule as string | undefined;
@@ -76,13 +82,13 @@ export default function Root() {
 	}, [ location.pathname, isMobileViewport ] );
 
 	const themeColors = useMemo( getAdminThemeColors, [] );
-	// A page with a rail has light chrome: the backdrop of the content's
-	// own theme, whatever the admin color scheme, which still gives it its
-	// accent. The rail and the admin bar sit on it.
-	const chromeColors = useMemo(
-		() => ( hasRail ? { ...themeColors, ...CONTENT_COLOR } : themeColors ),
-		[ hasRail, themeColors ]
-	);
+	// A page with a rail has dark chrome, in the admin bar's own color, so
+	// the bar, the rail under it and what shows around the editor are one
+	// surface. The admin color scheme still gives it its accent.
+	const chromeColors = useMemo( () => {
+		const background = hasRail ? getAdminBarBackground() : undefined;
+		return background ? { ...themeColors, background } : themeColors;
+	}, [ hasRail, themeColors ] );
 
 	const layoutRef = useSyncBodyBackground();
 	useRouteFocus( layoutRef );
@@ -96,13 +102,13 @@ export default function Root() {
 					color={ { ...themeColors, background: '#f8f8f8' } }
 				>
 					<ThemeProvider color={ chromeColors }>
-						{ hasRail && <AdminBarTheme color={ chromeColors } /> }
 						<div
 							ref={ layoutRef }
 							className={ clsx( styles.layout, {
 								[ styles[ 'has-canvas' ] ]:
 									!! canvas || canvas === null,
 								[ styles[ 'has-full-canvas' ] ]: isFullScreen,
+								[ styles[ 'has-rail-chrome' ] ]: hasRail,
 								[ styles[ 'has-site-rail' ] ]: isRailShown,
 								[ styles[ 'has-rail-panel' ] ]:
 									isRailPanelShown,
@@ -209,13 +215,18 @@ export default function Root() {
 										<Sidebar />
 									</div>
 								) }
-							{ rail && <AdminBarMenu isEditing={ hasEditor } /> }
+							{ rail && (
+								<AdminBarMenu
+									rail={ rail }
+									hasSections={ hasEditor }
+									isEditing={ hasEditor }
+								/>
+							) }
 							{ rail && <DocumentHistoryTracker /> }
 							{ rail && isRailShown && (
 								<SiteRail
 									rail={ rail }
 									hasSections={ hasEditor }
-									isFramed={ isRailPanelShown }
 								/>
 							) }
 							{ rail && (
@@ -226,60 +237,66 @@ export default function Root() {
 									/>
 								</ThemeProvider>
 							) }
-							<RailPanelContext.Provider value={ railPanel }>
-								<div className={ styles.surfaces }>
-									<ThemeProvider color={ CONTENT_COLOR }>
-										<Outlet />
-										{ /* Render Canvas in Root to prevent remounting on route changes */ }
-										{ ( canvas || canvas === null ) && (
-											<div
-												className={ clsx(
-													styles.canvas,
-													{
-														[ styles[
-															'has-mobile-drawer'
-														] ]:
-															canvas?.isPreview &&
-															isMobileViewport,
-													}
-												) }
-											>
-												{ canvas?.isPreview &&
-													isMobileViewport && (
-														<div
-															className={
-																styles[
-																	'mobile-sidebar-drawer'
-																]
-															}
-														>
-															<Button
-																icon={ menu }
-																onClick={ () =>
-																	setIsMobileSidebarOpen(
-																		true
-																	)
-																}
-																label={ __(
-																	'Open navigation panel'
-																) }
-																size="compact"
-															/>
-														</div>
-													) }
-												<ErrorBoundary>
-													<CanvasRenderer
-														canvas={ canvas }
-														routeContentModule={
-															routeContentModule
+							<PreviewHistoryContext.Provider
+								value={ previewHistory }
+							>
+								<RailPanelContext.Provider value={ railPanel }>
+									<div className={ styles.surfaces }>
+										<ThemeProvider color={ CONTENT_COLOR }>
+											<Outlet />
+											{ /* Render Canvas in Root to prevent remounting on route changes */ }
+											{ ( canvas || canvas === null ) && (
+												<div
+													className={ clsx(
+														styles.canvas,
+														{
+															[ styles[
+																'has-mobile-drawer'
+															] ]:
+																canvas?.isPreview &&
+																isMobileViewport,
 														}
-													/>
-												</ErrorBoundary>
-											</div>
-										) }
-									</ThemeProvider>
-								</div>
-							</RailPanelContext.Provider>
+													) }
+												>
+													{ canvas?.isPreview &&
+														isMobileViewport && (
+															<div
+																className={
+																	styles[
+																		'mobile-sidebar-drawer'
+																	]
+																}
+															>
+																<Button
+																	icon={
+																		menu
+																	}
+																	onClick={ () =>
+																		setIsMobileSidebarOpen(
+																			true
+																		)
+																	}
+																	label={ __(
+																		'Open navigation panel'
+																	) }
+																	size="compact"
+																/>
+															</div>
+														) }
+													<ErrorBoundary>
+														<CanvasRenderer
+															canvas={ canvas }
+															routeContentModule={
+																routeContentModule
+															}
+														/>
+													</ErrorBoundary>
+												</div>
+											) }
+										</ThemeProvider>
+									</div>
+								</RailPanelContext.Provider>
+							</PreviewHistoryContext.Provider>
 						</div>
 					</ThemeProvider>
 				</ThemeProvider>

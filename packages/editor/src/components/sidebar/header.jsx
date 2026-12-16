@@ -4,9 +4,17 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { Tabs } from '@wordpress/ui';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+import TrackTabList from '../track-tab-list';
 import { sidebars } from './constants';
 
-export default function SidebarHeader() {
+/**
+ * The tabs of the panel of settings: the document's and the selected block's.
+ *
+ * @param {Object}  props
+ * @param {boolean} props.hasTrackTabs Whether the tabs are on a track that
+ *                                     takes the panel's width.
+ */
+export default function SidebarHeader( { hasTrackTabs } ) {
 	const { postTypeLabel, isRevisionsMode } = useSelect( ( select ) => {
 		const { getPostTypeLabel } = select( editorStore );
 		const { isRevisionsMode: _isRevisionsMode } = unlock(
@@ -28,16 +36,26 @@ export default function SidebarHeader() {
 		documentLabel = _x( 'Document', 'noun, panel' );
 	}
 
-	return (
-		<Tabs.List
-			className="editor-sidebar__panel-tablist"
-			activateOnFocus={ false }
-		>
+	const tabs = (
+		<>
 			<Tabs.Tab value={ sidebars.document }>{ documentLabel }</Tabs.Tab>
 			<Tabs.Tab value={ sidebars.block }>
 				{ /* translators: Text label for the Block Settings Sidebar tab. */ }
 				{ __( 'Block' ) }
 			</Tabs.Tab>
+		</>
+	);
+
+	if ( hasTrackTabs ) {
+		return <TrackTabList>{ tabs }</TrackTabList>;
+	}
+
+	return (
+		<Tabs.List
+			className="editor-sidebar__panel-tablist"
+			activateOnFocus={ false }
+		>
+			{ tabs }
 		</Tabs.List>
 	);
 }

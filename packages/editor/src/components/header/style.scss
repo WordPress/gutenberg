@@ -126,6 +126,56 @@
 }
 
 /**
+ * The slim header, beside a host's rail.
+ *
+ * Its buttons are as far from its top and bottom as from its sides and from
+ * each other. The two groups take equal shares of its width, so the document
+ * sits in the middle of it.
+ */
+
+.editor-header.is-compact,
+.editor-header.is-compact:has(> .editor-header__center) {
+	height: $panel-header-height;
+	box-sizing: border-box;
+	grid-template: auto / minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+	gap: $grid-unit-10;
+	padding-inline: $grid-unit-10;
+
+	&:has(> .editor-header__back-button) {
+		grid-template: auto / auto minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+	}
+
+	.editor-header__back-button {
+		margin: 0;
+	}
+
+	.editor-header__toolbar,
+	.editor-header__back-button + .editor-header__toolbar,
+	.editor-header__center {
+		grid-column: auto;
+	}
+
+	.editor-header__toolbar > :first-child {
+		margin-inline: 0;
+	}
+
+	.editor-header__toolbar > .editor-header__previous-document {
+		flex: none;
+		margin-inline-end: $grid-unit-10;
+	}
+
+	.editor-header__settings {
+		grid-column: -2 / -1;
+		padding-right: 0;
+	}
+}
+
+// Without the document in the middle, the tools take its place too.
+.editor-header.is-compact:not(:has(> .editor-header__center)) .editor-header__toolbar {
+	grid-column-end: span 2;
+}
+
+/**
  * Show icon labels.
  */
 

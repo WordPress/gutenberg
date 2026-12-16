@@ -17,6 +17,12 @@ export interface Section {
 export const STYLES_SECTION_ID = 'styles';
 
 /**
+ * The id of the section with the overview of the site, which the page
+ * registers.
+ */
+const OVERVIEW_SECTION_ID = 'overview';
+
+/**
  * Whether the site has Styles to open. The editor offers Styles on the same
  * terms: a block theme, and a user who can edit its global styles.
  *
@@ -50,8 +56,8 @@ export function useCanEditGlobalStyles(): boolean | undefined {
 }
 
 /**
- * The site editor's sections, in the order the rail lists them: Styles, then
- * the views the page registered.
+ * The site editor's sections, in the order the rail lists them: the views
+ * the page registered, with Styles after the overview of the site.
  *
  * @param views The views the page registered.
  * @return The sections.
@@ -63,13 +69,17 @@ export function useSections( views: Section[] ): Section[] {
 		if ( ! canEditGlobalStyles ) {
 			return views;
 		}
+		// Without an overview, Styles comes first.
+		const stylesIndex =
+			views.findIndex( ( { id } ) => id === OVERVIEW_SECTION_ID ) + 1;
 		return [
+			...views.slice( 0, stylesIndex ),
 			{
 				id: STYLES_SECTION_ID,
 				label: __( 'Styles' ),
 				icon: stylesIcon,
 			},
-			...views,
+			...views.slice( stylesIndex ),
 		];
 	}, [ views, canEditGlobalStyles ] );
 }

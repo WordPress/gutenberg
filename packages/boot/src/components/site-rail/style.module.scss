@@ -10,26 +10,14 @@
 	align-items: center;
 	padding-block: var(--wpds-dimension-padding-sm);
 	overflow-y: auto;
-	// The rail is part of the page's chrome, on its backdrop.
-	background: var(--wpds-color-background-surface-neutral-weak);
+	// The rail is part of the page's chrome, in the admin bar's color. It
+	// has no edge of its own: the editor and an open section's panel,
+	// beside it, have.
+	background: var(--wpds-color-background-surface-neutral);
 	color: var(--wpds-color-foreground-content-neutral);
-	// An edge sets it apart from the editor beside it.
-	border-inline-end: variables.$border-width solid var(--wpds-color-stroke-surface-neutral);
 	// The canvas is fixed in place, and starts after the rail.
 	position: relative;
 	z-index: 2;
-	// The edge goes in step with the section's panel opening.
-	transition: border-color var(--wp-boot-rail-panel-duration) var(--wp-boot-rail-panel-easing);
-
-	@media (prefers-reduced-motion: reduce) {
-		transition: none;
-	}
-}
-
-// While a section is open the chrome frames the section and the editor,
-// which are cards with edges of their own, so the rail has none.
-.rail.is-framed {
-	border-inline-end-color: transparent;
 }
 
 .group {
@@ -39,12 +27,34 @@
 	gap: var(--wpds-dimension-gap-xs);
 }
 
-// The documents sit at the top of the rail and the site editor's sections
-// at the bottom, with the rail's height between them.
-.group.is-last {
+// The site editor's sections are at the bottom of the rail, away from the
+// documents at its top, which share some of their icons. They are also
+// further from one another. In a short window, where the two groups meet,
+// there is still space between them.
+.sections {
+	gap: var(--wpds-dimension-gap-sm);
 	margin-block-start: auto;
-	// Kept apart from the documents when the window is too short for both.
-	padding-block-start: var(--wpds-dimension-gap-md);
+	padding-block-start: var(--wpds-dimension-padding-2xl);
+}
+
+// Saving is at the end of the rail, and stays there while the rest scrolls.
+// The space around it is the rail's own, which it covers as it does. A line
+// sets it apart from the sections, which it saves the changes of.
+.save {
+	flex: none;
+	position: sticky;
+	inset-block-end: calc(-1 * var(--wpds-dimension-padding-sm));
+	margin-block: auto calc(-1 * var(--wpds-dimension-padding-sm));
+	padding-block: var(--wpds-dimension-padding-sm);
+	background: var(--wpds-color-background-surface-neutral);
+	// The button takes the colors of a light surface, but its focus ring is
+	// drawn on the rail, so it keeps the rail's.
+	--focus-color: var(--wpds-color-stroke-focus);
+
+	.sections + & {
+		margin-block-start: var(--wpds-dimension-gap-sm);
+		border-block-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+	}
 }
 
 // The site editor's menu holds the whole way around the site, so it is as
@@ -53,12 +63,59 @@
 	max-height: var(--available-height);
 }
 
+// The icons plugins give their sections of wp-admin, at the size the menu
+// draws its own.
+.dashicon,
+.svg-icon,
+.image-icon {
+	display: block;
+	width: variables.$grid-unit-20;
+	height: variables.$grid-unit-20;
+}
+
+.dashicon {
+	font-size: variables.$grid-unit-20;
+}
+
+.svg-icon {
+	background: currentColor;
+	mask: center / contain no-repeat;
+
+	@media (forced-colors: active) {
+		forced-color-adjust: none;
+	}
+}
+
+.image-icon {
+	object-fit: contain;
+}
+
 // A link in the rail is as square as the icon buttons around it.
 .link {
 	box-sizing: border-box;
 	width: variables.$grid-unit-40;
 	min-width: 0;
 	padding-inline: 0;
+	position: relative;
+}
+
+// A document with changes that aren't saved has a dot on its corner, ringed
+// with the rail's color so it shows on the open document's fill too.
+.dot {
+	position: absolute;
+	inset-block-start: 2px;
+	inset-inline-end: 2px;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--wpds-color-background-indicator-brand);
+	box-shadow: 0 0 0 2px var(--wpds-color-background-surface-neutral);
+
+	@media (forced-colors: active) {
+		forced-color-adjust: none;
+		background: Highlight;
+		box-shadow: 0 0 0 2px Canvas;
+	}
 }
 
 // The document that is open, marked as a pressed button is.
@@ -76,23 +133,4 @@
 		background-color: Highlight;
 		color: HighlightText;
 	}
-}
-
-// The documents to open, searched from the rail.
-.document-picker {
-	box-sizing: border-box;
-	width: var(--wpds-dimension-surface-width-sm);
-	max-width: calc(100vw - #{variables.$grid-unit-60});
-}
-
-.document-picker-results {
-	margin-block-start: var(--wpds-dimension-gap-sm);
-}
-
-// The list scrolls on its own, with its scrollbar at the popover's edge.
-.document-picker-list {
-	max-height: min(360px, 50vh);
-	scrollbar-gutter: stable;
-	margin-inline-end: calc(-1 * var(--wpds-dimension-padding-lg));
-	padding-inline-end: var(--wpds-dimension-padding-lg);
 }

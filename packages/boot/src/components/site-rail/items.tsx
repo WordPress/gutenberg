@@ -14,25 +14,25 @@ export const tooltipPositioner = (
 /**
  * A section of the rail. Each one holds items of one kind.
  *
- * @param props          Component props.
- * @param props.label    The section's name, for assistive technology.
- * @param props.isLast   Whether the section sits at the end of the rail.
- * @param props.children The section's items.
+ * @param props           Component props.
+ * @param props.label     The section's name, for assistive technology.
+ * @param props.className A class for the section.
+ * @param props.children  The section's items.
  */
 export function RailGroup( {
 	label,
-	isLast = false,
+	className,
 	children,
 }: {
 	label: string;
-	isLast?: boolean;
+	className?: string;
 	children: ReactNode;
 } ) {
 	return (
 		<div
 			role="group"
 			aria-label={ label }
-			className={ clsx( styles.group, isLast && styles[ 'is-last' ] ) }
+			className={ clsx( styles.group, className ) }
 		>
 			{ children }
 		</div>

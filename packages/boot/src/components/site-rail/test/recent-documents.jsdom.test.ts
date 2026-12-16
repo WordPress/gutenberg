@@ -101,6 +101,7 @@ describe( 'listRecentDocuments', () => {
 				title: 'Hello & welcome',
 				to: '/types/post/edit/3',
 				isCurrent: false,
+				isUnsaved: false,
 			},
 			{
 				key: 'page:1',
@@ -108,6 +109,7 @@ describe( 'listRecentDocuments', () => {
 				title: 'About',
 				to: '/types/page/edit/1',
 				isCurrent: false,
+				isUnsaved: false,
 			},
 			{
 				key: 'page:2',
@@ -115,7 +117,24 @@ describe( 'listRecentDocuments', () => {
 				title: 'Contact',
 				to: '/types/page/edit/2',
 				isCurrent: false,
+				isUnsaved: false,
 			},
+		] );
+	} );
+
+	it( 'marks the documents with changes that are not saved', () => {
+		const documents = listRecentDocuments( {
+			history: [
+				{ postType: 'page', id: 1 },
+				{ postType: 'page', id: 2 },
+			],
+			getRecord,
+			getLink,
+			unsaved: [ 'page:2', 'root:1' ],
+		} );
+		expect( documents.map( ( { isUnsaved } ) => isUnsaved ) ).toEqual( [
+			false,
+			true,
 		] );
 	} );
 

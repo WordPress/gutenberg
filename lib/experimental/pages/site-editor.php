@@ -67,7 +67,8 @@ function gutenberg_site_editor_v2_admin_bar_rail_toggle( $wp_admin_bar ) {
 	$wp_admin_bar->add_node(
 		array(
 			'id'    => 'site-editor-rail-toggle',
-			'title' => '<span class="ab-icon" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html__( 'Menu', 'gutenberg' ) . '</span>',
+			// The `menu` icon of `@wordpress/icons`, which the rail's buttons are drawn with.
+			'title' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M5 12H19M5 18.25H19M5 5.75H19" /></svg><span class="screen-reader-text">' . esc_html__( 'Menu', 'gutenberg' ) . '</span>',
 			'href'  => '#',
 		)
 	);
@@ -118,56 +119,42 @@ function gutenberg_site_editor_enable_admin_bar() {
 	height: calc(100vh - var(--wp-admin--admin-bar--height, 0)) !important;
 }
 
-#wpadminbar #wp-admin-bar-site-editor-rail-toggle .ab-icon {
-	margin-left: 0;
-	margin-right: 0;
-}
-
-#wpadminbar #wp-admin-bar-site-editor-rail-toggle .ab-icon::before {
-	content: "\\f228";
-	top: 2px;
-}
-
-/* The menu button while its menu is open, as a top-level item whose menu is open. */
-#wpadminbar #wp-admin-bar-site-editor-rail-toggle > .ab-item[aria-expanded="true"] {
-	background: var(--wpds-color-background-interactive-neutral-weak-active);
-}
-
-@media (forced-colors: active) {
-	#wpadminbar #wp-admin-bar-site-editor-rail-toggle > .ab-item[aria-expanded="true"] {
-		outline: 2px solid;
-		outline-offset: -6px;
-	}
-}
-
+/*
+ * The menu button holds the icon the rail's buttons are drawn with, at their
+ * size, in the middle of it.
+ */
 #wpadminbar #wp-admin-bar-site-editor-rail-toggle > .ab-item {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	cursor: pointer;
 }
 
+#wpadminbar #wp-admin-bar-site-editor-rail-toggle > .ab-item svg {
+	flex-shrink: 0;
+	width: var(--wpds-dimension-size-sm);
+	height: var(--wpds-dimension-size-sm);
+}
 
 @media screen and (max-width: 782px) {
 	#wpadminbar li#wp-admin-bar-site-editor-rail-toggle {
 		display: block;
 	}
 
-	#wpadminbar #wp-admin-bar-site-editor-rail-toggle .ab-icon::before {
-		top: 0;
+	/* As wide as the rail below it, so its icon is over the rail's. */
+	#wpadminbar #wp-admin-bar-site-editor-rail-toggle > .ab-item {
+		width: 48px;
 	}
 }
 
 /*
- * The admin bar is drawn with the design system's tokens, as part of the
- * site editor's light chrome. It has the tokens of the default theme from
- * the start, and the site editor then gives it the ones generated for the
- * chrome, which differ in the accent of the admin color scheme.
+ * The admin bar keeps wp-admin's own colors, those of the admin color scheme,
+ * so it is the same dark bar here as on every other screen. Its type is the
+ * design system's, as the rest of the site editor's is.
  *
  * Each rule names the page's body, and the toolbar inside the bar, to come
  * ahead of the admin bar's stylesheet and the admin color scheme's.
  */
-body.site-editor-v2 #wpadminbar {
-	background: var(--wpds-color-background-surface-neutral-weak);
-	color: var(--wpds-color-foreground-content-neutral);
-}
 
 /* Icons are drawn with a font of their own. */
 body.site-editor-v2 #wpadminbar #wp-toolbar *:not(.ab-icon, .wp-admin-bar-arrow, .dashicons, .noticon) {
@@ -175,135 +162,23 @@ body.site-editor-v2 #wpadminbar #wp-toolbar *:not(.ab-icon, .wp-admin-bar-arrow,
 	font-size: var(--wpds-typography-font-size-md);
 }
 
-body.site-editor-v2 #wpadminbar #wp-toolbar .ab-empty-item,
-body.site-editor-v2 #wpadminbar #wp-toolbar a.ab-item,
-body.site-editor-v2 #wpadminbar #wp-toolbar span.ab-label,
-body.site-editor-v2 #wpadminbar #wp-toolbar span.noticon,
-body.site-editor-v2 #wpadminbar #wp-toolbar .ab-icon,
-body.site-editor-v2 #wpadminbar #wp-toolbar .ab-item::before,
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks li .blavatar {
-	color: var(--wpds-color-foreground-interactive-neutral);
-}
-
-/* The shortcut beside the search icon is part of its label. */
-body.site-editor-v2 #wpadminbar #wp-toolbar kbd {
-	color: inherit;
-}
-
-/* A top-level item that is pointed at, focused, or has its menu open. */
-body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li:hover,
-body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li.hover,
-body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li:focus-within {
-	background: var(--wpds-color-background-interactive-neutral-weak-active);
-}
-
-body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li:hover > .ab-item,
-body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li.hover > .ab-item,
-body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li > .ab-item:focus,
-body.site-editor-v2 #wpadminbar #wp-toolbar li:hover span.ab-label,
-body.site-editor-v2 #wpadminbar #wp-toolbar li.hover span.ab-label,
-body.site-editor-v2 #wpadminbar #wp-toolbar :focus span.ab-label,
-body.site-editor-v2 #wpadminbar #wp-toolbar li:hover .ab-icon,
-body.site-editor-v2 #wpadminbar #wp-toolbar li.hover .ab-icon,
-body.site-editor-v2 #wpadminbar #wp-toolbar li:hover .ab-item::before,
-body.site-editor-v2 #wpadminbar #wp-toolbar li.hover .ab-item::before,
-body.site-editor-v2 #wpadminbar #wp-toolbar li a:focus .ab-icon,
-body.site-editor-v2 #wpadminbar #wp-toolbar li .ab-item:focus .ab-icon,
-body.site-editor-v2 #wpadminbar #wp-toolbar li .ab-item:focus::before,
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks li a:hover .blavatar,
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks li a:focus .blavatar {
-	color: var(--wpds-color-foreground-interactive-neutral-active);
-}
-
+/* The focus ring is drawn in the item's own color, which the bar keeps legible. */
 body.site-editor-v2 #wpadminbar #wp-toolbar a:focus,
 body.site-editor-v2 #wpadminbar #wp-toolbar .ab-item[tabindex="0"]:focus {
-	outline: var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus);
+	outline: var(--wpds-border-width-focus) solid currentColor;
 	outline-offset: calc(-1 * var(--wpds-dimension-padding-xs));
 	border-radius: var(--wpds-border-radius-sm);
 }
 
-/* The menus that open from the bar: a raised surface of the same chrome. */
-body.site-editor-v2 #wpadminbar #wp-toolbar .menupop .ab-sub-wrapper {
-	background: var(--wpds-color-background-surface-neutral-strong);
-	border-radius: var(--wpds-border-radius-md);
-	box-shadow: var(--wpds-shadow-outer-md);
-}
-
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul.ab-sub-secondary,
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
-	background: none;
-}
-
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul.ab-sub-secondary {
-	border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
-}
-
-body.site-editor-v2 #wpadminbar #wp-toolbar .ab-submenu .ab-item,
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li a,
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li a strong {
-	color: var(--wpds-color-foreground-interactive-neutral);
-}
-
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li a:hover,
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li a:focus,
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li div[tabindex]:hover,
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li div[tabindex]:focus,
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .ab-sub-wrapper .menupop.hover > a {
-	background: var(--wpds-color-background-interactive-neutral-weak-active);
-	color: var(--wpds-color-foreground-interactive-neutral-active);
-}
-
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li a:hover strong,
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks .menupop ul li a:focus strong {
-	color: var(--wpds-color-foreground-interactive-neutral-active);
-}
-
-/* The name and role in the account menu are text, not something to choose. */
-body.site-editor-v2 #wpadminbar #wp-toolbar #wp-admin-bar-user-info .display-name {
-	color: var(--wpds-color-foreground-content-neutral);
-	font-weight: var(--wpds-typography-font-weight-emphasis);
-}
-
-body.site-editor-v2 #wpadminbar #wp-toolbar #wp-admin-bar-user-info .username,
-body.site-editor-v2 #wpadminbar #wp-toolbar #wp-admin-bar-user-info .display-name.edit-profile {
-	color: var(--wpds-color-foreground-content-neutral-weak);
-	font-weight: var(--wpds-typography-font-weight-default);
-}
-
-body.site-editor-v2 #wpadminbar #wp-toolbar #wp-admin-bar-my-account.with-avatar > .ab-empty-item img,
-body.site-editor-v2 #wpadminbar #wp-toolbar #wp-admin-bar-my-account.with-avatar > a img {
-	border-color: var(--wpds-color-stroke-surface-neutral);
-	background: var(--wpds-color-background-surface-neutral-strong);
-}
-
-/* The count of updates, as a badge. */
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks a span#ab-updates {
-	background: var(--wpds-color-background-interactive-neutral-strong);
-	color: var(--wpds-color-foreground-interactive-neutral-strong);
-}
-
-body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks a:hover span#ab-updates {
-	background: var(--wpds-color-background-interactive-neutral-strong-active);
-	color: var(--wpds-color-foreground-interactive-neutral-strong-active);
-}
-
-@media (forced-colors: active) {
-	body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li:hover,
-	body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li.hover,
-	body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li:focus-within {
-		outline: 2px solid;
-		outline-offset: -6px;
-	}
-}
-
 /*
  * On a screen with room for the rail, the admin bar's actions match the
- * rail's: buttons of the same size, as far apart, and as far from the edge.
- * The bar is as tall as the rail is wide, so the two frame the editor alike.
+ * rail's: buttons of the same size, as far apart, and as far from the edge
+ * at the start and the end. The bar is only a little taller than they are,
+ * so it takes less of the window than the rail does.
  */
 @media screen and (min-width: 783px) {
 	html {
-		--wp-admin--admin-bar--height: calc(var(--wpds-dimension-size-md) + 2 * var(--wpds-dimension-padding-sm));
+		--wp-admin--admin-bar--height: calc(var(--wpds-dimension-size-md) + 2 * var(--wpds-dimension-padding-xs));
 	}
 
 	body.site-editor-v2 #wpadminbar {
@@ -311,7 +186,7 @@ body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks a:hover span#ab-updates 
 	}
 
 	body.site-editor-v2 #wpadminbar #wp-toolbar .ab-top-menu > li {
-		margin-block: var(--wpds-dimension-padding-sm);
+		margin-block: var(--wpds-dimension-padding-xs);
 		margin-inline: 0 var(--wpds-dimension-gap-xs);
 		border-radius: var(--wpds-border-radius-sm);
 	}
@@ -333,12 +208,24 @@ body.site-editor-v2 #wpadminbar #wp-toolbar .quicklinks a:hover span#ab-updates 
 	}
 
 	body.site-editor-v2 #wpadminbar #wp-toolbar #wp-admin-bar-site-editor-rail-toggle > .ab-item {
-		display: flex;
-		align-items: center;
-		justify-content: center;
 		box-sizing: border-box;
 		width: var(--wpds-dimension-size-md);
 		padding: 0;
+	}
+
+	/* Its focus ring goes around it, as the ring of the rail's buttons does. */
+	body.site-editor-v2 #wpadminbar #wp-toolbar #wp-admin-bar-site-editor-rail-toggle > .ab-item:focus {
+		outline-offset: var(--wpds-border-width-focus);
+	}
+
+	/*
+	 * The rail's first button is as far below the menu button as the rail's
+	 * buttons are from its edges: the bar's space under the menu button and
+	 * the rail's above its first one add up to that. What the rail keeps is
+	 * the room its button's focus ring takes.
+	 */
+	#boot-site-rail {
+		padding-block-start: var(--wpds-dimension-padding-xs);
 	}
 
 	/* A menu opens a little below its button, with room to reach it. */
@@ -386,6 +273,11 @@ add_action( 'site-editor-v2_init', 'gutenberg_site_editor_enable_admin_bar' );
  * @return string The URL.
  */
 function gutenberg_site_editor_v2_admin_menu_url( $slug, $parent_slug = '' ) {
+	// A plugin can add a link to another site, which is its own URL.
+	if ( preg_match( '#^https?://#i', $slug ) ) {
+		return $slug;
+	}
+
 	$file = $slug;
 	$pos  = strpos( $file, '?' );
 	if ( false !== $pos ) {
@@ -422,6 +314,25 @@ function gutenberg_site_editor_v2_admin_menu_url( $slug, $parent_slug = '' ) {
 function gutenberg_site_editor_v2_admin_menu_label( $label ) {
 	$label = preg_replace( '/<span[\s>].*$/s', '', (string) $label );
 	return trim( html_entity_decode( wp_strip_all_tags( $label ), ENT_QUOTES, get_bloginfo( 'charset' ) ) );
+}
+
+/**
+ * Returns the icon a wp-admin menu entry was registered with, when it is one
+ * the site editor can draw: the name of a Dashicon, an SVG as a data URL, or
+ * the URL of an image. Others are drawn by a stylesheet for wp-admin's menu.
+ *
+ * @param string $icon The icon as registered.
+ * @return string The icon, or an empty string.
+ */
+function gutenberg_site_editor_v2_admin_menu_icon( $icon ) {
+	$icon = (string) $icon;
+	if ( str_starts_with( $icon, 'dashicons-' ) ) {
+		return sanitize_html_class( $icon );
+	}
+	if ( preg_match( '#^data:image/svg\+xml;base64,[A-Za-z0-9+/=]+$#', $icon ) ) {
+		return $icon;
+	}
+	return preg_match( '#^https?://#i', $icon ) ? esc_url_raw( set_url_scheme( $icon ) ) : '';
 }
 
 /**
@@ -469,6 +380,7 @@ function gutenberg_site_editor_v2_print_admin_menu() {
 		$items[] = array(
 			'type'     => 'item',
 			'label'    => $label,
+			'icon'     => gutenberg_site_editor_v2_admin_menu_icon( $entry[6] ?? '' ),
 			// wp-admin links a top-level entry to its first submenu item.
 			'url'      => $children ? $children[0]['url'] : esc_url_raw( gutenberg_site_editor_v2_admin_menu_url( $entry[2] ) ),
 			'children' => $children,

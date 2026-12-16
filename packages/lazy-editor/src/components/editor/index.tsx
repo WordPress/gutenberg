@@ -48,10 +48,30 @@ export interface Rail {
 	 */
 	panelContainer?: HTMLElement | null;
 	/**
-	 * Go to the document previewed before, or after, the one that is shown.
+	 * The documents edited most recently, the latest first. They are listed
+	 * before the rest when all of the site's documents are previewed.
 	 */
-	onBack?: () => void;
-	onForward?: () => void;
+	recentDocuments?: { postType: string; id: string | number }[];
+	/**
+	 * Opens a document in the editor. With it, the editor can preview all of
+	 * the site's documents while Styles is open, and open the one chosen.
+	 */
+	onOpenDocument?: ( document: {
+		postType: string;
+		id: string | number;
+	} ) => void;
+	/**
+	 * Opens the site's homepage in the editor. With it and `onOpenDocument`,
+	 * the links of a previewed page or post can be followed, the ones to
+	 * the homepage included.
+	 */
+	onOpenHomepage?: () => void;
+	/**
+	 * Whether the document is open as the site's homepage, and not chosen
+	 * for itself. Its links can then be followed even where a template
+	 * draws it.
+	 */
+	isHomepage?: boolean;
 }
 
 interface EditorProps {

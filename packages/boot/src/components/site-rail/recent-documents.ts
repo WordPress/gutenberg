@@ -22,6 +22,10 @@ export interface RecentDocument {
 	 */
 	to: string;
 	isCurrent: boolean;
+	/**
+	 * Whether it has changes that aren't saved.
+	 */
+	isUnsaved: boolean;
 }
 
 /**
@@ -118,6 +122,8 @@ export function listRecentlyModified(
  * @param args.currentKey The key of the open document, if there is one.
  * @param args.getLink    Returns the path a document is edited at, if it has
  *                        one.
+ * @param args.unsaved    The keys of the documents with changes that aren't
+ *                        saved.
  * @return The documents to list.
  */
 export function listRecentDocuments( {
@@ -125,11 +131,13 @@ export function listRecentDocuments( {
 	getRecord,
 	currentKey,
 	getLink,
+	unsaved = [],
 }: {
 	history: DocumentReference[];
 	getRecord: ( document: DocumentReference ) => unknown;
 	currentKey?: string;
 	getLink: ( postType: string, id: string | number ) => string | undefined;
+	unsaved?: string[];
 } ): RecentDocument[] {
 	const documents: RecentDocument[] = [];
 	for ( const document of history ) {
@@ -148,6 +156,7 @@ export function listRecentDocuments( {
 			title: titleOf( record as DocumentRecord ),
 			to,
 			isCurrent: key === currentKey,
+			isUnsaved: unsaved.includes( key ),
 		} );
 	}
 	return documents;

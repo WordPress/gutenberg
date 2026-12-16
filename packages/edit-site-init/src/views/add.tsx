@@ -7,7 +7,6 @@ import {
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Button,
 } from '@wordpress/ui';
-import styles from './list.module.scss';
 import { loadRouteStage } from './route-module';
 
 /**
@@ -28,8 +27,8 @@ export function useCanCreate( postType: string ) {
 }
 
 /**
- * A view's main button, for adding an item, above its Manage button. It
- * shows only to people who can create items of the post type.
+ * A view's main button, for adding an item. It shows only to people who can
+ * create items of the post type.
  *
  * @param props           Component props.
  * @param props.postType  The post type the button adds to.
@@ -57,7 +56,6 @@ export function AddButton( {
 	return (
 		<Button
 			size="compact"
-			className={ styles.manage }
 			aria-haspopup={ isDialog ? 'dialog' : undefined }
 			onPointerEnter={ onPrepare }
 			onFocus={ onPrepare }
@@ -108,4 +106,42 @@ export function AddModal( {
 		return null;
 	}
 	return <Modal onClose={ onClose } />;
+}
+
+/**
+ * The button for adding an item in the header of a view's panel, across from
+ * the editor's own Edit button, and the modal it opens.
+ *
+ * @param props          Component props.
+ * @param props.postType The post type the button adds to.
+ * @param props.label    What the button says, such as "Add template".
+ * @param props.module   The list route's content module, which has the modal.
+ */
+export function AddAction( {
+	postType,
+	label,
+	module,
+}: {
+	postType: string;
+	label: string;
+	module: string;
+} ) {
+	const [ isAdding, setIsAdding ] = useState( false );
+	return (
+		<>
+			<AddButton
+				postType={ postType }
+				label={ label }
+				isDialog
+				// Load the modal ahead of the click.
+				onPrepare={ () => loadRouteStage( module ) }
+				onClick={ () => setIsAdding( true ) }
+			/>
+			<AddModal
+				module={ module }
+				open={ isAdding }
+				onClose={ () => setIsAdding( false ) }
+			/>
+		</>
+	);
 }

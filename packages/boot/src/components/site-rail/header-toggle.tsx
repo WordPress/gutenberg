@@ -6,14 +6,22 @@ import {
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Menu,
 } from '@wordpress/ui';
+import type { useRail } from '../rail';
 import { MENU_TRIGGER_ID } from './constants';
 import { SiteMenuPopup } from './menu';
 
 /**
  * Opens the site editor's menu from the editor header, for a page without an
  * admin bar to hold the button.
+ *
+ * @param props      Component props.
+ * @param props.rail The rail.
  */
-export default function HeaderToggle() {
+export default function HeaderToggle( {
+	rail,
+}: {
+	rail: NonNullable< ReturnType< typeof useRail > >;
+} ) {
 	return (
 		<Menu.Root>
 			<Menu.Trigger
@@ -26,7 +34,8 @@ export default function HeaderToggle() {
 					/>
 				}
 			/>
-			<SiteMenuPopup />
+			{ /* The header is the editor's, so the sections have where to open. */ }
+			<SiteMenuPopup rail={ rail } hasSections />
 		</Menu.Root>
 	);
 }

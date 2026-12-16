@@ -1,0 +1,58 @@
+// The tab list of `@wordpress/ui`, restyled: the list is a track, and the
+// selected tab a raised surface on it, in place of a line under the label.
+.editor-track-tab-list[data-orientation="horizontal"] {
+	// The track spans its container.
+	flex: 1;
+	box-sizing: border-box;
+	width: auto;
+	padding: var(--wpds-dimension-padding-xs);
+	border-radius: var(--wpds-border-radius-md);
+	// A surface, not a track: text contrast is checked against surfaces.
+	background: var(--wpds-color-background-surface-neutral-weak);
+	// The selection slides under the labels, and over nothing else.
+	isolation: isolate;
+
+	// The tabs share the track's width, so a label growing bolder when
+	// selected moves nothing.
+	> [role="tab"] {
+		flex: 1 1 0;
+		// A short label never makes a near-square tab, which would read as
+		// an icon button.
+		min-width: calc(var(--wpds-dimension-size-md) * 1.5);
+		height: var(--wpds-dimension-size-md);
+		padding-inline: var(--wpds-dimension-padding-sm);
+		border-radius: var(--wpds-border-radius-sm);
+
+		// The hover fill and the focus ring take the whole tab.
+		&::after {
+			inset: 0;
+		}
+
+		&[aria-selected="true"] {
+			font-weight: var(--wpds-typography-font-weight-emphasis);
+
+			// The selection is the tab's fill, so focus adds only the ring.
+			&::after {
+				background: none;
+				box-shadow: none;
+			}
+		}
+	}
+
+	// The selection: as large as the selected tab, under its label.
+	> [role="presentation"] {
+		top: 0;
+		bottom: auto;
+		z-index: 0;
+		box-sizing: border-box;
+		width: var(--active-tab-width);
+		height: var(--active-tab-height);
+		translate: var(--active-tab-left) var(--active-tab-top);
+		// The stroke gives the selected tab an edge against the track that
+		// the fill alone does not.
+		border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-interactive-neutral);
+		border-radius: var(--wpds-border-radius-sm);
+		background: var(--wpds-color-background-interactive-neutral);
+		box-shadow: var(--wpds-shadow-outer-xs);
+	}
+}

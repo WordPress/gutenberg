@@ -82,3 +82,12 @@
 		display: none;
 	}
 }
+
+// In the slim header beside a host's rail, the toolbar is as tall as it is.
+.editor-header.is-compact .editor-collapsible-block-toolbar {
+	height: $panel-header-height;
+
+	.block-editor-block-toolbar {
+		padding-top: math.div($panel-header-height - $button-size-compact, 2) + 1;
+	}
+}

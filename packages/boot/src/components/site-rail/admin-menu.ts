@@ -3,11 +3,18 @@ export interface AdminMenuLink {
 	url: string;
 }
 
-export interface AdminMenuItem extends AdminMenuLink {
-	type: 'item';
+export interface AdminMenuSection extends AdminMenuLink {
+	/**
+	 * The icon, as it was registered: the name of a Dashicon, an SVG as a
+	 * data URL, or the URL of an image.
+	 */
+	icon?: string;
+	/**
+	 * The section's screens. The first one is where the section's own link
+	 * leads.
+	 */
+	children: AdminMenuLink[];
 }
-
-export type AdminMenuEntry = { type: 'separator' } | AdminMenuItem;
 
 const isLink = ( value: any ): value is AdminMenuLink =>
 	!! value &&
@@ -17,14 +24,15 @@ const isLink = ( value: any ): value is AdminMenuLink =>
 	value.url !== '';
 
 /**
- * Reads wp-admin's menu, which the page prints as JSON when it has one.
+ * Reads the sections of wp-admin's menu, which the page prints as JSON when
+ * it has one. The menu's separators are left out.
  *
  * The data comes from the server, so anything that isn't the expected shape
  * is left out rather than trusted.
  *
- * @return The menu entries, or an empty list when the page has none.
+ * @return The sections, or an empty list when the page has none.
  */
-export function readAdminMenu(): AdminMenuEntry[] {
+export function readAdminMenu(): AdminMenuSection[] {
 	const element = document.getElementById( 'wp-admin-menu-data' );
 	if ( ! element?.textContent ) {
 		return [];
@@ -38,15 +46,40 @@ export function readAdminMenu(): AdminMenuEntry[] {
 	if ( ! Array.isArray( data ) ) {
 		return [];
 	}
-	return data.flatMap( ( entry ): AdminMenuEntry[] => {
-		if ( entry?.type === 'separator' ) {
-			return [ { type: 'separator' } ];
-		}
-		if ( entry?.type !== 'item' || ! isLink( entry ) ) {
-			return [];
-		}
-		return [ { type: 'item', label: entry.label, url: entry.url } ];
-	} );
+	return data
+		.filter( ( entry ) => entry?.type === 'item' && isLink( entry ) )
+		.map( ( { label, url, icon, children } ) => ( {
+			label,
+			url,
+			icon: typeof icon === 'string' ? icon : undefined,
+			children: Array.isArray( children )
+				? children.filter( isLink ).map( ( child ) => ( {
+						label: child.label,
+						url: child.url,
+					} ) )
+				: [],
+		} ) );
+}
+
+/**
+ * Whether a URL leads to a screen of wp-admin, where the site editor is too.
+ *
+ * @param url The URL, which may be relative to the current screen.
+ * @return Whether it does.
+ */
+export function isAdminUrl( url: string ) {
+	try {
+		// Every screen is a file in wp-admin, or in a folder of it.
+		const [ adminUrl ] =
+			/^.*?\/wp-admin\//.exec( window.location.href.split( '?' )[ 0 ] ) ??
+			[];
+		return (
+			!! adminUrl &&
+			new URL( url, window.location.href ).href.startsWith( adminUrl )
+		);
+	} catch {
+		return false;
+	}
 }
 
 /**

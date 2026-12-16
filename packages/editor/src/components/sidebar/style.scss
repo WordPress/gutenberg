@@ -15,6 +15,20 @@
 	}
 }
 
+// The tabs on a track take the panel's width, as in the panel at the start
+// of the canvas. The track is its own boundary, so the header has no border.
+// The button in the editor's header closes the panel, so the header's own is
+// left out.
+.components-panel__header.editor-sidebar__panel-tabs.has-track-tabs {
+	height: auto;
+	padding: $grid-unit-10;
+	border-bottom: 0;
+
+	.components-button.has-icon {
+		display: none;
+	}
+}
+
 // Overlap the header's bottom border, so the selected tab's indicator
 // covers it, as in the inserter.
 .editor-sidebar__panel-tablist {

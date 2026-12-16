@@ -226,6 +226,12 @@ export interface View {
 	component: ComponentType;
 
 	/**
+	 * Buttons of the view's own, such as one for adding an item, rendered at
+	 * the end of its panel's header.
+	 */
+	actions?: ComponentType;
+
+	/**
 	 * Position in the rail, lowest first. Views without one follow, in the
 	 * order they were registered.
 	 */

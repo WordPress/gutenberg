@@ -123,8 +123,8 @@
 	padding: var(--wpds-dimension-padding-lg);
 	border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
 	background: var(--wpds-color-background-surface-neutral-strong);
-	// Add above Manage. Always a column, as an open menu puts its hidden
-	// focus guards beside its button.
+	// Always a column, as an open menu puts its hidden focus guards beside
+	// its button.
 	display: flex;
 	flex-direction: column;
 	gap: var(--wpds-dimension-gap-sm);
@@ -182,6 +182,62 @@
 	&:has([aria-expanded="true"]) {
 		opacity: 1;
 	}
+}
+
+// A line over a view's content that says what it lists.
+.intro {
+	margin: 0;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-lg) 0;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+}
+
+// A list whose rows have others under them. It is a table, for its semantics,
+// laid out as the lists are.
+.tree {
+	&,
+	> tbody,
+	.item,
+	.item > td {
+		display: block;
+		padding: 0;
+	}
+
+	> tbody {
+		display: flex;
+		flex-direction: column;
+		gap: var(--wpds-dimension-gap-xs);
+		padding: var(--wpds-dimension-padding-md);
+	}
+
+	// What shows and hides the rows under this one comes first, where a row
+	// with none keeps the same space.
+	.row {
+		gap: var(--wpds-dimension-gap-xs);
+		padding-inline-start: calc((var(--level, 1) - 1) * 20px);
+	}
+
+	.title {
+		margin-inline-start: var(--wpds-dimension-gap-xs);
+	}
+
+	// A button laid over the row's end. Unlike a list's it always shows, as
+	// it is the only one.
+	.item > .tree-action {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-end: var(--wpds-dimension-padding-sm);
+		display: flex;
+		align-items: center;
+	}
+}
+
+.expander {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	align-self: stretch;
+	width: 24px;
 }
 
 // A view that's a form, such as Identity, rather than a list.

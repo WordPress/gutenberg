@@ -1,27 +1,98 @@
 import type { KeyboardEvent } from 'react';
 import { __experimentalListView as ListView } from '@wordpress/block-editor';
-import { Button } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useRef, useState } from '@wordpress/element';
-import { __, _x } from '@wordpress/i18n';
-import { closeSmall } from '@wordpress/icons';
+import { _x } from '@wordpress/i18n';
 import { useShortcut } from '@wordpress/keyboard-shortcuts';
 import { Tabs } from '@wordpress/ui';
 import InserterSidebar from '../inserter-sidebar';
+import TrackTabList from '../track-tab-list';
 import ListViewOutline from '../list-view-sidebar/list-view-outline';
 import { unlock } from '../../lock-unlock';
 import { store as editorStore } from '../../store';
 
-type OverviewTab = 'list-view' | 'outline';
+type Section = 'insert' | 'structure';
+type StructureTab = 'list-view' | 'outline';
 
 /**
- * The editor's panel at the start of the canvas, opened from one button in
- * the header: inserting blocks, patterns and media, the List View of the
- * document's blocks, and its outline, a tab each.
+ * The List View of the document's blocks and its outline, a tab each.
+ *
+ * @param props             Component props.
+ * @param props.tab         The tab that is shown.
+ * @param props.onChangeTab Called with the tab that is chosen.
+ */
+function Structure( {
+	tab,
+	onChangeTab,
+}: {
+	tab: StructureTab;
+	onChangeTab: ( tab: StructureTab ) => void;
+} ) {
+	// Kept in state so the List View re-renders when its drop zone is set.
+	const [ dropZoneElement, setDropZoneElement ] =
+		useState< HTMLDivElement | null >( null );
+
+	return (
+		<Tabs.Root
+			className="editor-left-panel__tabs"
+			value={ tab }
+			onValueChange={ ( value: string ) =>
+				onChangeTab( value === 'outline' ? 'outline' : 'list-view' )
+			}
+		>
+			<div className="editor-left-panel__subheader">
+				<Tabs.List
+					className="editor-left-panel__tablist"
+					activateOnFocus={ false }
+				>
+					<Tabs.Tab value="list-view">
+						{ _x( 'List View', 'Post overview' ) }
+					</Tabs.Tab>
+					<Tabs.Tab value="outline">
+						{ _x( 'Outline', 'Post overview' ) }
+					</Tabs.Tab>
+				</Tabs.List>
+			</div>
+			<Tabs.Panel
+				className="editor-left-panel__panel"
+				value="list-view"
+				tabIndex={ -1 }
+			>
+				<div
+					className="editor-list-view-sidebar__list-view-container"
+					ref={ setDropZoneElement }
+				>
+					<div className="editor-list-view-sidebar__list-view-panel-content">
+						<ListView
+							dropZoneElement={ dropZoneElement }
+							focusOnMount
+						/>
+					</div>
+				</div>
+			</Tabs.Panel>
+			<Tabs.Panel
+				className="editor-left-panel__panel"
+				value="outline"
+				tabIndex={ -1 }
+			>
+				<div className="editor-list-view-sidebar__list-view-container">
+					<ListViewOutline />
+				</div>
+			</Tabs.Panel>
+		</Tabs.Root>
+	);
+}
+
+/**
+ * The editor's panel at the start of the canvas, with two sections. Insert
+ * holds the inserter: blocks, patterns and media. Structure holds the List
+ * View of the document's blocks and its outline. The tabs for the two take
+ * the panel's whole width: the button in the editor's header shows and hides
+ * the panel, and so does Escape.
  *
  * It shows what the editor's store says is open, the inserter or the List
  * View, so that everything else that opens either one, such as a block's
- * inserter or a shortcut, lands on the right tab.
+ * inserter or a shortcut, shows the right section.
  */
 export default function LeftPanel() {
 	const { isInserterOpened, isListViewOpened, toggleRef } = useSelect(
@@ -38,35 +109,21 @@ export default function LeftPanel() {
 	const { setIsInserterOpened, setIsListViewOpened } =
 		useDispatch( editorStore );
 
-	// The List View and the outline are both the store's "List View".
-	const [ overviewTab, setOverviewTab ] =
-		useState< OverviewTab >( 'list-view' );
-	const selectedTab = isInserterOpened ? 'insert' : overviewTab;
-
-	// Kept in state so the List View re-renders when its drop zone is set.
-	const [ dropZoneElement, setDropZoneElement ] =
-		useState< HTMLDivElement | null >( null );
+	// Kept here so Structure comes back to the tab it was left on.
+	const [ structureTab, setStructureTab ] =
+		useState< StructureTab >( 'list-view' );
 	const panelRef = useRef< HTMLDivElement >( null );
 
-	// Closing the panel hands focus back to the button that opens it.
+	// Closing the panel hands focus back to the button that shows it.
 	const close = useCallback( () => {
 		setIsInserterOpened( false );
 		setIsListViewOpened( false );
 		toggleRef.current?.focus();
 	}, [ setIsInserterOpened, setIsListViewOpened, toggleRef ] );
 
-	const selectTab = ( tab: string ) => {
-		if ( tab === 'insert' ) {
-			// Opening the inserter closes the List View, and the reverse.
-			setIsInserterOpened( true );
-			return;
-		}
-		setOverviewTab( tab === 'outline' ? 'outline' : 'list-view' );
-		setIsListViewOpened( true );
-	};
-
 	// The panel only renders while it is open, so this handles the List
-	// View's shortcut from there on. Opening is left to the global shortcut.
+	// View's shortcut from there on. Opening Structure is left to the global
+	// shortcut, which also brings it in front of Insert.
 	useShortcut( 'core/editor/toggle-list-view', () => {
 		const panel = panelRef.current;
 		if ( isInserterOpened || ! panel ) {
@@ -76,14 +133,20 @@ export default function LeftPanel() {
 			close();
 			return;
 		}
-		panel.querySelector< HTMLElement >( '[role="tab"]' )?.focus();
+		panel
+			.querySelector< HTMLElement >(
+				'[role="tab"][aria-selected="true"]'
+			)
+			?.focus();
 	} );
 
-	// Once neither is open the panel is on its way out. Showing a tab then
-	// would mount the List View, which takes focus, for a moment.
+	// Once neither is open the panel is on its way out. Showing a section
+	// then would mount the List View, which takes focus, for a moment.
 	if ( ! isInserterOpened && ! isListViewOpened ) {
 		return null;
 	}
+
+	const section: Section = isInserterOpened ? 'insert' : 'structure';
 
 	return (
 		// eslint-disable-next-line jsx-a11y/no-static-element-interactions
@@ -99,33 +162,28 @@ export default function LeftPanel() {
 		>
 			<Tabs.Root
 				className="editor-left-panel__tabs"
-				value={ selectedTab }
-				onValueChange={ selectTab }
+				value={ section }
+				// The store keeps one of the two open at a time.
+				onValueChange={ ( value: string ) => {
+					if ( value === 'insert' ) {
+						setIsInserterOpened( true );
+					} else {
+						setIsListViewOpened( true );
+					}
+				} }
 			>
 				<div className="editor-left-panel__header">
-					<Tabs.List
-						className="editor-left-panel__tablist"
-						activateOnFocus={ false }
-					>
+					<TrackTabList>
 						<Tabs.Tab value="insert">
-							{ _x( 'Insert', 'panel for adding blocks' ) }
+							{ _x( 'Insert', 'panel section' ) }
 						</Tabs.Tab>
-						<Tabs.Tab value="list-view">
-							{ _x( 'List View', 'Post overview' ) }
+						<Tabs.Tab value="structure">
+							{ _x( 'Structure', 'panel section' ) }
 						</Tabs.Tab>
-						<Tabs.Tab value="outline">
-							{ _x( 'Outline', 'Post overview' ) }
-						</Tabs.Tab>
-					</Tabs.List>
-					<Button
-						icon={ closeSmall }
-						label={ __( 'Close' ) }
-						onClick={ close }
-						size="compact"
-					/>
+					</TrackTabList>
 				</div>
 				<Tabs.Panel
-					className="editor-left-panel__panel is-insert"
+					className="editor-left-panel__panel"
 					value="insert"
 					tabIndex={ -1 }
 				>
@@ -133,29 +191,13 @@ export default function LeftPanel() {
 				</Tabs.Panel>
 				<Tabs.Panel
 					className="editor-left-panel__panel"
-					value="list-view"
+					value="structure"
 					tabIndex={ -1 }
 				>
-					<div
-						className="editor-list-view-sidebar__list-view-container"
-						ref={ setDropZoneElement }
-					>
-						<div className="editor-list-view-sidebar__list-view-panel-content">
-							<ListView
-								dropZoneElement={ dropZoneElement }
-								focusOnMount
-							/>
-						</div>
-					</div>
-				</Tabs.Panel>
-				<Tabs.Panel
-					className="editor-left-panel__panel"
-					value="outline"
-					tabIndex={ -1 }
-				>
-					<div className="editor-list-view-sidebar__list-view-container">
-						<ListViewOutline />
-					</div>
+					<Structure
+						tab={ structureTab }
+						onChangeTab={ setStructureTab }
+					/>
 				</Tabs.Panel>
 			</Tabs.Root>
 		</div>

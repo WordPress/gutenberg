@@ -1,14 +1,6 @@
 import type { ComponentProps } from 'react';
 import { forwardRef } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
-import {
-	layout,
-	navigation,
-	page,
-	pin,
-	symbol,
-	symbolFilled,
-} from '@wordpress/icons';
+import { __, sprintf } from '@wordpress/i18n';
 import { privateApis as routePrivateApis } from '@wordpress/route';
 import {
 	// The rail is built with `@wordpress/ui` throughout.
@@ -18,8 +10,9 @@ import {
 } from '@wordpress/ui';
 import { unlock } from '../../lock-unlock';
 import type { useRail } from '../rail';
+import { getMenuTrigger } from './admin-bar';
+import { getDocumentIcon } from './document-icon';
 import { RailGroup, tooltipPositioner } from './items';
-import OpenDocument from './open-document';
 import { useRecentDocuments } from './use-recent-documents';
 import styles from './style.module.scss';
 
@@ -51,20 +44,11 @@ const DocumentLink = forwardRef<
  */
 const RouterButtonLink = createLink( DocumentLink );
 
-const POST_TYPE_ICONS: Record< string, React.JSX.Element > = {
-	page,
-	post: pin,
-	wp_template: layout,
-	wp_template_part: symbolFilled,
-	wp_block: symbol,
-	wp_navigation: navigation,
-};
-
 /**
- * The documents that were edited, for going back to editing them, and after
- * them a button that opens any other. The open one is marked while it is
- * being edited, and none is while a section is open: choosing one then
- * closes the section and edits the document.
+ * The documents that were edited, for going back to editing them. The open
+ * one is marked while it is being edited, and none is while a section is
+ * open: choosing one then closes the section and edits the document. The ones
+ * with changes that aren't saved have a dot.
  *
  * @param props      Component props.
  * @param props.rail The rail.
@@ -73,38 +57,60 @@ export default function RecentGroup( { rail }: { rail: Rail } ) {
 	const documents = useRecentDocuments();
 	const isEditing = ! rail.openViewId;
 
+	if ( ! documents.length ) {
+		return null;
+	}
+
 	return (
 		<RailGroup label={ __( 'Documents' ) }>
-			{ documents.map( ( { key, postType, title, to, isCurrent } ) => (
-				<Tooltip.Root key={ key }>
-					<Tooltip.Trigger
-						render={
-							<RouterButtonLink
-								className={ styles.link }
-								to={ to }
-								size="compact"
-								variant="minimal"
-								tone="neutral"
-								aria-label={ title }
-								isSelected={ isCurrent && isEditing }
-								onClick={ () => {
-									if ( ! isEditing ) {
-										rail.onChangeView( null );
-									}
-								} }
-							/>
-						}
-					>
-						<ButtonLink.Icon
-							icon={ POST_TYPE_ICONS[ postType ] ?? page }
-						/>
-					</Tooltip.Trigger>
-					<Tooltip.Popup positioner={ tooltipPositioner }>
-						{ title }
-					</Tooltip.Popup>
-				</Tooltip.Root>
-			) ) }
-			<OpenDocument rail={ rail } documents={ documents } />
+			{ documents.map(
+				( { key, postType, title, to, isCurrent, isUnsaved } ) => {
+					const label = isUnsaved
+						? sprintf(
+								/* translators: %s: The document's title. */
+								__( '%s (unsaved changes)' ),
+								title
+							)
+						: title;
+					return (
+						<Tooltip.Root key={ key }>
+							<Tooltip.Trigger
+								render={
+									<RouterButtonLink
+										className={ styles.link }
+										to={ to }
+										size="compact"
+										variant="minimal"
+										tone="neutral"
+										aria-label={ label }
+										isSelected={ isCurrent && isEditing }
+										onClick={ () => {
+											if ( ! isEditing ) {
+												// A hidden rail goes away with the
+												// section, and this link with it.
+												if ( ! rail.isPinned ) {
+													getMenuTrigger()?.focus();
+												}
+												rail.onChangeView( null );
+											}
+										} }
+									/>
+								}
+							>
+								<ButtonLink.Icon
+									icon={ getDocumentIcon( postType ) }
+								/>
+								{ isUnsaved && (
+									<span className={ styles.dot } />
+								) }
+							</Tooltip.Trigger>
+							<Tooltip.Popup positioner={ tooltipPositioner }>
+								{ label }
+							</Tooltip.Popup>
+						</Tooltip.Root>
+					);
+				}
+			) }
 		</RailGroup>
 	);
 }

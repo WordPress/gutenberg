@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { readAdminMenu, readWordPressLinks } from '../admin-menu';
+import { isAdminUrl, readAdminMenu, readWordPressLinks } from '../admin-menu';
 
 function printMenu( content: string ) {
 	const element = document.createElement( 'script' );
@@ -27,24 +27,32 @@ describe( 'readAdminMenu', () => {
 		expect( readAdminMenu() ).toEqual( [] );
 	} );
 
-	it( 'reads items and separators', () => {
+	it( 'reads the sections with their screens, without the separators', () => {
 		printMenu(
 			JSON.stringify( [
 				{
 					type: 'item',
 					label: 'Posts',
 					url: '/wp-admin/edit.php',
+					icon: 'dashicons-admin-post',
+					children: [
+						{ label: 'All Posts', url: '/wp-admin/edit.php' },
+						{ label: 'Add Post', url: '/wp-admin/post-new.php' },
+					],
 				},
 				{ type: 'separator' },
 			] )
 		);
 		expect( readAdminMenu() ).toEqual( [
 			{
-				type: 'item',
 				label: 'Posts',
 				url: '/wp-admin/edit.php',
+				icon: 'dashicons-admin-post',
+				children: [
+					{ label: 'All Posts', url: '/wp-admin/edit.php' },
+					{ label: 'Add Post', url: '/wp-admin/post-new.php' },
+				],
 			},
-			{ type: 'separator' },
 		] );
 	} );
 
@@ -60,17 +68,37 @@ describe( 'readAdminMenu', () => {
 					type: 'item',
 					label: 'Media',
 					url: '/wp-admin/upload.php',
+					icon: 5,
 					children: [ null, { label: 'Library' }, 'Add' ],
 				},
 			] )
 		);
 		expect( readAdminMenu() ).toEqual( [
-			{
-				type: 'item',
-				label: 'Media',
-				url: '/wp-admin/upload.php',
-			},
+			{ label: 'Media', url: '/wp-admin/upload.php', children: [] },
 		] );
+	} );
+} );
+
+describe( 'isAdminUrl', () => {
+	const { href } = window.location;
+
+	afterEach( () => {
+		window.history.replaceState( null, '', href );
+	} );
+
+	it( 'tells the screens of wp-admin from everywhere else', () => {
+		window.history.replaceState(
+			null,
+			'',
+			'/blog/wp-admin/admin.php?page=site-editor-v2&p=/wp-admin/'
+		);
+		const { origin } = window.location;
+		expect( isAdminUrl( 'edit.php' ) ).toBe( true );
+		expect( isAdminUrl( `${ origin }/blog/wp-admin/about.php` ) ).toBe(
+			true
+		);
+		expect( isAdminUrl( `${ origin }/blog/` ) ).toBe( false );
+		expect( isAdminUrl( 'https://wordpress.org/wp-admin/' ) ).toBe( false );
 	} );
 } );
 

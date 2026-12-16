@@ -1,0 +1,152 @@
+@use "@wordpress/base-styles/variables" as *;
+
+// The documents are drawn over the editor's preview, which stays where it
+// is, behind them.
+.interface-interface-skeleton__content:has(> .editor-document-previews) {
+	position: relative;
+	overflow: hidden;
+}
+
+.editor-document-previews {
+	// The documents sit on a surface a shade darker than they tend to be.
+	--wp-dataviews-color-background: var(--wpds-color-background-surface-neutral);
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	overflow: auto;
+	// Room for a scrollbar from the start, so nothing moves when one comes.
+	scrollbar-gutter: stable;
+	background: var(--wp-dataviews-color-background);
+	color: var(--wpds-color-foreground-content-neutral);
+
+	// All of it scrolls as one, the search included, so a preview that
+	// grows to fill the area is only cut off by the area.
+	.dataviews-wrapper {
+		height: auto;
+	}
+
+	.dataviews-layout__container {
+		flex: none;
+		overflow: visible;
+	}
+
+	// Masonry, in two columns. DataViews lays its grid out in rows, which
+	// leave a gap under the shorter document of each. Here the rows are taken
+	// out of the layout and every card is placed in the grid itself, in its
+	// own column, spanning as many of the grid's thin rows as it is tall.
+	// The column and the span are set on each card as its preview is drawn.
+	.dataviews-view-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-auto-rows: 4px;
+		grid-auto-flow: dense;
+		gap: 0 var(--wpds-dimension-gap-xl);
+		// What each card spans already leaves room under it.
+		padding-block-end: 0;
+	}
+
+	.dataviews-view-grid .dataviews-view-grid__row {
+		display: contents;
+	}
+
+	.dataviews-view-grid .dataviews-view-grid__card {
+		align-self: start;
+		height: auto;
+	}
+
+	// Each preview is as tall as its document, measured against its width.
+	.dataviews-view-grid .dataviews-view-grid__media {
+		aspect-ratio: auto;
+		container-type: inline-size;
+	}
+
+	// The header of a group stays at the top while its documents scroll, so
+	// the group in view is named, and can be collapsed from anywhere in it.
+	.dataviews-view-grid__group-header.is-collapsible {
+		position: sticky;
+		top: 0;
+		// Above the previews, which scroll under it.
+		z-index: 1;
+		background: var(--wp-dataviews-color-background);
+	}
+}
+
+.editor-document-previews__region {
+	min-height: 100%;
+}
+
+.editor-document-previews__search {
+	box-sizing: border-box;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
+
+	.dataviews-search {
+		max-width: 280px;
+	}
+}
+
+.editor-document-previews__loading {
+	display: flex;
+	justify-content: center;
+	padding: var(--wpds-dimension-padding-2xl);
+}
+
+.editor-document-previews__preview {
+	width: 100%;
+	overflow: hidden;
+	// A document shows as far down as two screens of it. A short one is
+	// still tall enough to be seen, and to be chosen.
+	min-height: $grid-unit-60;
+	max-height: calc(200cqw * var(--editor-document-previews-screen, 0.75));
+
+	// Until it is drawn, it holds the place of a screen of it, which is
+	// also what the editor's preview shrinks into.
+	&:not(.is-drawn) {
+		aspect-ratio: var(--editor-document-previews-aspect-ratio, 4 / 3);
+	}
+}
+
+.editor-document-previews__title {
+	display: flex;
+	align-items: center;
+	gap: var(--wpds-dimension-gap-xs);
+	min-width: 0;
+
+	svg {
+		flex: none;
+		fill: currentColor;
+	}
+
+	span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+}
+
+// Zooming into a document: its preview grows over everything else, which
+// fades away under it.
+.editor-document-previews.is-zooming-in {
+	:has(.is-zoom-target),
+	.is-zoom-target {
+		position: relative;
+		z-index: 2;
+	}
+
+	.is-zoom-target {
+		border-radius: 0;
+
+		&::after {
+			display: none;
+		}
+	}
+
+	.dataviews-view-grid__card:not(:has(.is-zoom-target)),
+	.dataviews-view-grid__title-actions,
+	.dataviews-view-grid__group-header,
+	.dataviews-pagination,
+	.editor-document-previews__search,
+	.editor-document-previews__loading {
+		opacity: 0;
+		transition: opacity 0.2s linear;
+	}
+}

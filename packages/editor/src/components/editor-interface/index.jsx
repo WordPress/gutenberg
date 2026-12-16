@@ -23,6 +23,7 @@ import { InlineNotices } from '@wordpress/notices';
 import { ThemeProvider } from '@wordpress/theme';
 import { Stack } from '@wordpress/ui';
 import { store as editorStore } from '../../store';
+import { DESIGN_POST_TYPES } from '../../store/constants';
 import { unlock } from '../../lock-unlock';
 import TemplateValidationNotice from '../template-validation-notice';
 import Header from '../header';
@@ -30,7 +31,8 @@ import BrowseHeader from './browse-header';
 import InserterSidebar from '../inserter-sidebar';
 import LeftPanel from '../left-panel';
 import ListViewSidebar from '../list-view-sidebar';
-import { RailViewPanel } from './rail';
+import { RailViewPanel, STYLES_RAIL_VIEW_ID } from './rail';
+import DocumentPreviews from '../document-previews';
 import {
 	RevisionsHeader,
 	RevisionsCanvas,
@@ -236,6 +238,9 @@ export default function EditorInterface( {
 	let secondarySidebarLabel = __( 'Block Library' );
 	if ( openRailView ) {
 		secondarySidebarLabel = openRailView.label;
+	} else if ( hasRail ) {
+		// One panel holds both, a section each.
+		secondarySidebarLabel = __( 'Insert and structure' );
 	} else if ( isListViewOpened ) {
 		secondarySidebarLabel = __( 'Document Overview' );
 	}
@@ -269,6 +274,54 @@ export default function EditorInterface( {
 	const shouldShowStylesCanvas =
 		showStylebook || stylesPath?.startsWith( '/revisions' );
 	const shouldShowBlockEditor = ! shouldShowStylesCanvas;
+
+	/*
+	 * Beside Styles, the preview can zoom out to all of the site's
+	 * documents, to see what a change of styles does to each, and zoom back
+	 * into the one that is chosen. That takes a host that can open them.
+	 */
+	const canPreviewDocuments =
+		openRailViewId === STYLES_RAIL_VIEW_ID &&
+		!! rail.onOpenDocument &&
+		shouldShowBlockEditor &&
+		! isRevisionsMode;
+	const [ documentPreviews, setDocumentPreviews ] = useState( 'closed' );
+	if ( documentPreviews !== 'closed' && ! canPreviewDocuments ) {
+		setDocumentPreviews( 'closed' );
+	}
+	const documentPreviewsButtonRef = useRef();
+	const toggleDocumentPreviews = () =>
+		setDocumentPreviews(
+			documentPreviews === 'closed' ? 'open' : 'closing'
+		);
+	const startClosingDocumentPreviews = useCallback(
+		() => setDocumentPreviews( 'closing' ),
+		[]
+	);
+	const closeDocumentPreviews = useCallback( () => {
+		setDocumentPreviews( 'closed' );
+		// The document that was chosen is gone, with the others.
+		documentPreviewsButtonRef.current?.focus();
+	}, [] );
+
+	/*
+	 * A previewed page or post is browsed as the site is: its links open
+	 * the page or the post they lead to, in its place. A template or a
+	 * pattern is no place on the site, and its links may lead nowhere yet,
+	 * so they stay as they are. The homepage is a place on the site even
+	 * where a template draws it.
+	 */
+	const canFollowLinks =
+		isBrowsing &&
+		!! rail.onOpenDocument &&
+		documentPreviews === 'closed' &&
+		( !! rail.isHomepage || ! DESIGN_POST_TYPES.includes( postType ) );
+	const previewNavigation = canFollowLinks
+		? {
+				onOpenDocument: rail.onOpenDocument,
+				onOpenHomepage: rail.onOpenHomepage,
+			}
+		: undefined;
 
 	// Local state for save panel.
 	// Note 'truthy' callback implies an open panel.
@@ -314,6 +367,9 @@ export default function EditorInterface( {
 			className={ clsx( 'editor-editor-interface', className, {
 				'is-entity-save-view-open': !! entitiesSavedStatesCallback,
 				'is-distraction-free': isDistractionFree && ! isPreviewMode,
+				// Beside a host's rail the header is slim, and what lines
+				// up with it follows.
+				'has-compact-header': !! rail,
 			} ) }
 			labels={ {
 				...interfaceLabels,
@@ -323,8 +379,14 @@ export default function EditorInterface( {
 				( isBrowsing && (
 					<BrowseHeader
 						onEdit={ closeRailView }
-						onBack={ rail.onBack }
-						onForward={ rail.onForward }
+						previewHistory={ rail.previewHistory }
+						onToggleAllDocuments={
+							canPreviewDocuments
+								? toggleDocumentPreviews
+								: undefined
+						}
+						isShowingAllDocuments={ documentPreviews === 'open' }
+						allDocumentsButtonRef={ documentPreviewsButtonRef }
 						onActionPerformed={ onActionPerformed }
 					/>
 				) ) ||
@@ -336,7 +398,8 @@ export default function EditorInterface( {
 						}
 						customSaveButton={ customSaveButton }
 						forceDisableBlockTools={ forceDisableBlockTools }
-						hasLeftPanel={ hasRail }
+						isCompact={ !! rail }
+						onActionPerformed={ onActionPerformed }
 					/>
 				) )
 			}
@@ -391,19 +454,38 @@ export default function EditorInterface( {
 									// eslint-disable-next-line jsx-a11y/no-autofocus
 									autoFocus={ autoFocus }
 									iframeProps={ iframeProps }
+									previewNavigation={ previewNavigation }
 								/>
 							) }
 							{ children }
-							<CollaboratorsOverlay
-								postId={ postId }
-								postType={ postType }
-							/>
+							{ ! isPreviewMode && (
+								<CollaboratorsOverlay
+									postId={ postId }
+									postType={ postType }
+								/>
+							) }
+							{ documentPreviews !== 'closed' &&
+								canPreviewDocuments && (
+									<DocumentPreviews
+										recentDocuments={ rail.recentDocuments }
+										onOpenDocument={ rail.onOpenDocument }
+										isClosing={
+											documentPreviews === 'closing'
+										}
+										onClosing={
+											startClosingDocumentPreviews
+										}
+										onClosed={ closeDocumentPreviews }
+									/>
+								) }
 						</>
 					) }
 				</>
 			}
 			footer={
-				( ! isPreviewMode || isBrowsing ) &&
+				// A preview has no block to say the place of: only the
+				// width it is previewed at, when one is set.
+				( ! isPreviewMode || ( isBrowsing && hasCanvasWidth ) ) &&
 				! isDistractionFree &&
 				isLargeViewport &&
 				showBlockBreadcrumbs &&
@@ -414,14 +496,16 @@ export default function EditorInterface( {
 						align="center"
 						className="editor-editor-interface__footer"
 					>
-						<BlockBreadcrumb
-							className="editor-editor-interface__breadcrumbs"
-							rootLabelText={
-								postTypeLabel
-									? decodeEntities( postTypeLabel )
-									: undefined
-							}
-						/>
+						{ ! isPreviewMode && (
+							<BlockBreadcrumb
+								className="editor-editor-interface__breadcrumbs"
+								rootLabelText={
+									postTypeLabel
+										? decodeEntities( postTypeLabel )
+										: undefined
+								}
+							/>
+						) }
 						{ hasCanvasWidth && <ViewportStatus /> }
 					</Stack>
 				)

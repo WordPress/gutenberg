@@ -48,6 +48,32 @@ const isSeed = ( value: string ) =>
 	/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test( value ) ||
 	/^rgb\(\s*\d/i.test( value );
 
+/**
+ * Reads the seed of a selected row's surface, where the row sits.
+ *
+ * @param ref       The row's item, outside the surface it seeds.
+ * @param isCurrent Whether the row is selected.
+ * @return The seed, or `null` until it's known.
+ */
+export function useSelectedSeed(
+	ref: React.RefObject< HTMLElement | null >,
+	isCurrent: boolean
+) {
+	const [ seed, setSeed ] = useState< string | null >( null );
+	useLayoutEffect( () => {
+		if ( ! isCurrent || ! ref.current ) {
+			return;
+		}
+		const value = getComputedStyle( ref.current )
+			.getPropertyValue( SELECTED_SEED )
+			.trim();
+		if ( isSeed( value ) && value !== seed ) {
+			setSeed( value );
+		}
+	}, [ ref, isCurrent, seed ] );
+	return seed;
+}
+
 /*
  * Previews show on hover, so only where there's a pointer that hovers, and
  * room beside the rail for them: wp-admin's medium breakpoint.
@@ -169,7 +195,7 @@ export function Row( {
 	preview?: React.ReactNode;
 } ) {
 	const itemRef = useRef< HTMLLIElement >( null );
-	const [ seed, setSeed ] = useState< string | null >( null );
+	const seed = useSelectedSeed( itemRef, isCurrent );
 	const canPreview = useSyncExternalStore(
 		subscribeToCanPreview,
 		getCanPreview
@@ -182,18 +208,6 @@ export function Row( {
 		setIsPreviewOpen( false );
 	};
 	useEffect( () => () => clearTimeout( previewTimerRef.current ), [] );
-	// Read where the row sits, outside its own surface.
-	useLayoutEffect( () => {
-		if ( ! isCurrent || ! itemRef.current ) {
-			return;
-		}
-		const value = getComputedStyle( itemRef.current )
-			.getPropertyValue( SELECTED_SEED )
-			.trim();
-		if ( isSeed( value ) && value !== seed ) {
-			setSeed( value );
-		}
-	}, [ isCurrent, seed ] );
 
 	return (
 		<li

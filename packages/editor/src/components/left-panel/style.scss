@@ -18,12 +18,20 @@
 	height: 100%;
 }
 
+// The panel's two sections, on a track that takes the panel's width, as in
+// the panel at the end of the canvas. The track is its own boundary, so the
+// header has no border.
 .editor-left-panel__header {
+	flex: none;
+	display: flex;
+	padding: $grid-unit-10;
+}
+
+.editor-left-panel__subheader {
 	flex: none;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	padding-inline-end: $grid-unit-10;
 	border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral);
 }
 
@@ -31,14 +39,13 @@
 	margin-bottom: -$border-width;
 }
 
-// The inserter's panels of patterns and media open past the panel's edge,
-// so the panel doesn't clip what it holds.
 .editor-left-panel__panel {
 	flex: 1;
 	min-height: 0;
+}
 
-	// The panel has a close button of its own, in its header.
-	&.is-insert .block-editor-tabbed-sidebar__close-button {
-		display: none;
-	}
+// The inserter's own tabs come under the panel's sections. The button in
+// the editor's header closes the panel, so the inserter's is left out.
+.editor-left-panel .block-editor-inserter__close-button {
+	display: none;
 }

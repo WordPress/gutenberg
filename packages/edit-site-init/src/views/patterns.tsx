@@ -91,7 +91,7 @@ type PreviewType = ComponentType< { content: string } >;
 
 type Kind = 'template-parts' | 'patterns';
 
-interface FooterOption {
+interface KindOption {
 	id: Kind;
 	// In the menu.
 	label: string;
@@ -101,27 +101,57 @@ interface FooterOption {
 }
 
 /**
- * A footer button that opens a menu of options, one for each record type,
- * such as Add… › Template part.
+ * A button that does the same for template parts and for patterns: it opens a
+ * menu of the two, such as Add… › Template part. With only one of them to
+ * choose, the button does it itself.
  *
- * @param props          Component props.
- * @param props.label    What the button says.
- * @param props.variant  The button's variant: solid for Add, outline for
- *                       Manage.
- * @param props.options  The options, each opening a dialog.
- * @param props.onSelect Called with the chosen option's id.
+ * @param props           Component props.
+ * @param props.label     What the button says while it opens the menu.
+ * @param props.variant   The button's variant: solid for Add, outline for
+ *                        Manage.
+ * @param props.className A class for the button.
+ * @param props.popup     The menu's popup, for its place and its width.
+ * @param props.options   The options, each opening a dialog.
+ * @param props.onSelect  Called with the chosen option's id.
  */
-function FooterMenu( {
+function KindMenu( {
 	label,
 	variant,
+	className,
+	popup,
 	options,
 	onSelect,
 }: {
 	label: string;
 	variant: 'solid' | 'outline';
-	options: FooterOption[];
+	className?: string;
+	popup: Pick<
+		React.ComponentProps< typeof Menu.Popup >,
+		'width' | 'positioner'
+	>;
+	options: KindOption[];
 	onSelect: ( id: Kind ) => void;
 } ) {
+	if ( ! options.length ) {
+		return null;
+	}
+	if ( options.length === 1 ) {
+		const [ option ] = options;
+		return (
+			<Button
+				variant={ variant }
+				size="compact"
+				className={ className }
+				aria-haspopup="dialog"
+				// Load what it opens ahead of the click.
+				onPointerEnter={ option.prepare }
+				onFocus={ option.prepare }
+				onClick={ () => onSelect( option.id ) }
+			>
+				{ option.buttonLabel }
+			</Button>
+		);
+	}
 	return (
 		// Not modal, like the editor's other menus: the page keeps scrolling
 		// while it's open.
@@ -133,17 +163,13 @@ function FooterMenu( {
 					<Button
 						variant={ variant }
 						size="compact"
-						className={ styles.manage }
+						className={ className }
 					/>
 				}
 			>
 				{ label }
 			</Menu.Trigger>
-			<Menu.Popup
-				// As wide as the button.
-				width="anchor"
-				positioner={ <Menu.Positioner side="top" align="start" /> }
-			>
+			<Menu.Popup { ...popup }>
 				{ options.map( ( option ) => (
 					<Menu.Item
 						key={ option.id }
@@ -158,6 +184,77 @@ function FooterMenu( {
 }
 
 /**
+ * Whether the theme has template parts: block themes do, and classic themes
+ * that opt in, as the Template Part block allows.
+ *
+ * @return Whether it has, or `undefined` until it's known.
+ */
+function useSupportsTemplateParts() {
+	return useSelect( ( select ) => {
+		const theme = select( coreStore ).getCurrentTheme();
+		return theme
+			? !! theme.theme_supports?.[ 'block-templates' ] ||
+					!! theme.theme_supports?.[ 'block-template-parts' ]
+			: undefined;
+	}, [] );
+}
+
+/**
+ * The button for adding a template part or a pattern, in the header of the
+ * view's panel.
+ */
+export function PatternsActions() {
+	const [ adding, setAdding ] = useState< Kind | null >( null );
+	const supportsParts = useSupportsTemplateParts();
+	const canCreateParts = useCanCreate( TEMPLATE_PART_POST_TYPE );
+	const canCreatePatterns = useCanCreate( PATTERN_POST_TYPE );
+
+	if ( supportsParts === undefined ) {
+		return null;
+	}
+
+	const options = [
+		supportsParts &&
+			canCreateParts && {
+				id: 'template-parts',
+				label: __( 'Template part' ),
+				buttonLabel: __( 'Add template part' ),
+				prepare: () => loadRouteStage( TEMPLATE_PART_LIST_MODULE ),
+			},
+		canCreatePatterns && {
+			id: 'patterns',
+			label: __( 'Pattern' ),
+			buttonLabel: __( 'Add pattern' ),
+			prepare: () => loadRouteStage( PATTERN_LIST_MODULE ),
+		},
+	].filter( Boolean ) as KindOption[];
+
+	return (
+		<>
+			<KindMenu
+				label={ __( 'Add…' ) }
+				variant="solid"
+				popup={ {
+					positioner: <Menu.Positioner side="bottom" align="end" />,
+				} }
+				options={ options }
+				onSelect={ setAdding }
+			/>
+			<AddModal
+				module={ TEMPLATE_PART_LIST_MODULE }
+				open={ adding === 'template-parts' }
+				onClose={ () => setAdding( null ) }
+			/>
+			<AddModal
+				module={ PATTERN_LIST_MODULE }
+				open={ adding === 'patterns' }
+				onClose={ () => setAdding( null ) }
+			/>
+		</>
+	);
+}
+
+/**
  * The site's template parts and patterns, by name. Selecting one opens it in
  * the editor. Patterns can be inserted into whatever the editor has open, and
  * template parts into an open template.
@@ -166,9 +263,7 @@ export function PatternsView() {
 	const { pathname } = useLocation();
 	const registry = useRegistry();
 	const [ managing, setManaging ] = useState< Kind | null >( null );
-	const [ adding, setAdding ] = useState< Kind | null >( null );
-	const canCreateParts = useCanCreate( TEMPLATE_PART_POST_TYPE );
-	const canCreatePatterns = useCanCreate( PATTERN_POST_TYPE );
+	const supportsParts = useSupportsTemplateParts();
 	const [ search, setSearch ] = useState( '' );
 	/*
 	 * The row just selected, highlighted straight away rather than once the
@@ -180,17 +275,10 @@ export function PatternsView() {
 	const partsHeadingId = useId();
 	const patternsHeadingId = useId();
 
-	const { supportsParts, parts, patterns, hasResolved } = useSelect(
+	const { parts, patterns, hasResolved } = useSelect(
 		( select ) => {
-			const { getCurrentTheme, getEntityRecords, hasFinishedResolution } =
+			const { getEntityRecords, hasFinishedResolution } =
 				select( coreStore );
-			const theme = getCurrentTheme();
-			// Block themes, and classic themes that opt in, as the Template
-			// Part block allows.
-			const _supportsParts = theme
-				? !! theme.theme_supports?.[ 'block-templates' ] ||
-					!! theme.theme_supports?.[ 'block-template-parts' ]
-				: undefined;
 			const resolved = ( postType: string ) =>
 				hasFinishedResolution( 'getEntityRecords', [
 					'postType',
@@ -198,8 +286,7 @@ export function PatternsView() {
 					ALL_QUERY,
 				] );
 			return {
-				supportsParts: _supportsParts,
-				parts: _supportsParts
+				parts: supportsParts
 					? ( getEntityRecords(
 							'postType',
 							TEMPLATE_PART_POST_TYPE,
@@ -212,12 +299,12 @@ export function PatternsView() {
 					ALL_QUERY
 				) as PatternRecord[] | null,
 				hasResolved:
-					( ! _supportsParts ||
+					( ! supportsParts ||
 						resolved( TEMPLATE_PART_POST_TYPE ) ) &&
 					resolved( PATTERN_POST_TYPE ),
 			};
 		},
-		[]
+		[ supportsParts ]
 	);
 
 	/*
@@ -288,38 +375,21 @@ export function PatternsView() {
 		.sort( ( a, b ) => a.title.localeCompare( b.title ) );
 
 	const isEmpty = ! parts?.length && ! patterns?.length;
-	const partsOption = { id: 'template-parts' as const };
-	const patternsOption = { id: 'patterns' as const };
 	// Load what an option opens ahead of the click.
-	const addOptions: FooterOption[] = [
-		supportsParts &&
-			canCreateParts && {
-				...partsOption,
-				label: __( 'Template part' ),
-				buttonLabel: __( 'Add template part' ),
-				prepare: () => loadRouteStage( TEMPLATE_PART_LIST_MODULE ),
-			},
-		canCreatePatterns && {
-			...patternsOption,
-			label: __( 'Pattern' ),
-			buttonLabel: __( 'Add pattern' ),
-			prepare: () => loadRouteStage( PATTERN_LIST_MODULE ),
-		},
-	].filter( Boolean ) as FooterOption[];
-	const manageOptions: FooterOption[] = [
+	const manageOptions = [
 		supportsParts && {
-			...partsOption,
+			id: 'template-parts',
 			label: __( 'Template parts' ),
 			buttonLabel: __( 'Manage template parts' ),
 			prepare: () => loadManageDrawer( TEMPLATE_PART_LIST_MODULE ),
 		},
 		{
-			...patternsOption,
+			id: 'patterns',
 			label: __( 'Patterns' ),
 			buttonLabel: __( 'Manage patterns' ),
 			prepare: () => loadManageDrawer( PATTERN_LIST_MODULE ),
 		},
-	].filter( Boolean ) as FooterOption[];
+	].filter( Boolean ) as KindOption[];
 
 	const isNothingFound =
 		! isEmpty && ! partRows.length && ! patternRows.length;
@@ -467,58 +537,21 @@ export function PatternsView() {
 				</>
 			) }
 			<div className={ styles.footer }>
-				{ addOptions.length === 1 && (
-					<Button
-						size="compact"
-						className={ styles.manage }
-						aria-haspopup="dialog"
-						onPointerEnter={ addOptions[ 0 ].prepare }
-						onFocus={ addOptions[ 0 ].prepare }
-						onClick={ () => setAdding( addOptions[ 0 ].id ) }
-					>
-						{ addOptions[ 0 ].buttonLabel }
-					</Button>
-				) }
-				{ addOptions.length > 1 && (
-					<FooterMenu
-						label={ __( 'Add…' ) }
-						variant="solid"
-						options={ addOptions }
-						onSelect={ setAdding }
-					/>
-				) }
-				{ manageOptions.length === 1 ? (
-					<Button
-						variant="outline"
-						size="compact"
-						className={ styles.manage }
-						aria-haspopup="dialog"
-						// Load the drawer ahead of the click.
-						onPointerEnter={ manageOptions[ 0 ].prepare }
-						onFocus={ manageOptions[ 0 ].prepare }
-						onClick={ () => setManaging( manageOptions[ 0 ].id ) }
-					>
-						{ manageOptions[ 0 ].buttonLabel }
-					</Button>
-				) : (
-					<FooterMenu
-						label={ __( 'Manage…' ) }
-						variant="outline"
-						options={ manageOptions }
-						onSelect={ setManaging }
-					/>
-				) }
+				<KindMenu
+					label={ __( 'Manage…' ) }
+					variant="outline"
+					className={ styles.manage }
+					popup={ {
+						// As wide as the button.
+						width: 'anchor',
+						positioner: (
+							<Menu.Positioner side="top" align="start" />
+						),
+					} }
+					options={ manageOptions }
+					onSelect={ setManaging }
+				/>
 			</div>
-			<AddModal
-				module={ TEMPLATE_PART_LIST_MODULE }
-				open={ adding === 'template-parts' }
-				onClose={ () => setAdding( null ) }
-			/>
-			<AddModal
-				module={ PATTERN_LIST_MODULE }
-				open={ adding === 'patterns' }
-				onClose={ () => setAdding( null ) }
-			/>
 			{ supportsParts && (
 				<Manage
 					module={ TEMPLATE_PART_LIST_MODULE }

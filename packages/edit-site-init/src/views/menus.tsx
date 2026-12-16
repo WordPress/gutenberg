@@ -19,7 +19,7 @@ import {
 import styles from './list.module.scss';
 import { NAVIGATION_LIST_MODULE } from './manage';
 import { loadRouteStage } from './route-module';
-import { AddButton, AddModal, useCanCreate } from './add';
+import { AddAction } from './add';
 import { Row, normalize } from './row';
 
 const { useLocation } = unlock( routePrivateApis );
@@ -47,6 +47,27 @@ const titleOf = ( record: MenuRecord ) =>
 	__( '(no title)' );
 
 /**
+ * The button for adding a menu, in the header of the view's panel. Classic
+ * themes have no block menus to add.
+ */
+export function MenusActions() {
+	const isBlockTheme = useSelect(
+		( select ) => !! select( coreStore ).getCurrentTheme()?.is_block_theme,
+		[]
+	);
+	if ( ! isBlockTheme ) {
+		return null;
+	}
+	return (
+		<AddAction
+			postType={ NAVIGATION_POST_TYPE }
+			label={ __( 'Add menu' ) }
+			module={ NAVIGATION_LIST_MODULE }
+		/>
+	);
+}
+
+/**
  * The site's menus, by name. Selecting a menu opens it in the editor.
  *
  * A menu shows wherever a Navigation block uses it, so it has no place of its
@@ -64,8 +85,6 @@ export function MenusView() {
 	const [ pendingPath, setPendingPath ] = useState< string | null >( null );
 	useEffect( () => setPendingPath( null ), [ pathname ] );
 	const currentPath = pendingPath ?? pathname;
-	const [ isAdding, setIsAdding ] = useState( false );
-	const canCreate = useCanCreate( NAVIGATION_POST_TYPE );
 
 	// The Insert button travels with the navigation list's module.
 	const [ InsertButton, setInsertButton ] =
@@ -122,27 +141,6 @@ export function MenusView() {
 		);
 	}
 
-	// Shown with the list, or with no menus yet.
-	const footer = canCreate && (
-		<>
-			<div className={ styles.footer }>
-				<AddButton
-					postType={ NAVIGATION_POST_TYPE }
-					label={ __( 'Add menu' ) }
-					isDialog
-					// Load the modal ahead of the click.
-					onPrepare={ () => loadRouteStage( NAVIGATION_LIST_MODULE ) }
-					onClick={ () => setIsAdding( true ) }
-				/>
-			</div>
-			<AddModal
-				module={ NAVIGATION_LIST_MODULE }
-				open={ isAdding }
-				onClose={ () => setIsAdding( false ) }
-			/>
-		</>
-	);
-
 	if ( ! records?.length ) {
 		return (
 			<div className={ styles.view }>
@@ -155,7 +153,6 @@ export function MenusView() {
 						) }
 					</EmptyState.Description>
 				</EmptyState.Root>
-				{ footer }
 			</div>
 		);
 	}
@@ -224,7 +221,6 @@ export function MenusView() {
 					);
 				} ) }
 			</ul>
-			{ footer }
 		</div>
 	);
 }

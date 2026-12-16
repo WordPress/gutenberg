@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import {
 	BlockInspector,
 	store as blockEditorStore,
@@ -27,7 +28,7 @@ import { store as editorStore } from '../../store';
 
 const SIDEBAR_ACTIVE_BY_DEFAULT = true;
 
-function Sidebar( { extraPanels, onActionPerformed } ) {
+function Sidebar( { extraPanels, onActionPerformed, hasTrackTabs } ) {
 	useAutoSwitchEditorSidebars();
 
 	const { tabName, keyboardShortcut, isRevisionsMode } = useSelect(
@@ -88,10 +89,13 @@ function Sidebar( { extraPanels, onActionPerformed } ) {
 	return (
 		<PluginSidebar
 			identifier={ tabName }
-			header={ <SidebarHeader /> }
+			header={ <SidebarHeader hasTrackTabs={ hasTrackTabs } /> }
 			closeLabel={ __( 'Close Settings' ) }
 			className="editor-sidebar__panel"
-			headerClassName="editor-sidebar__panel-tabs"
+			headerClassName={ clsx(
+				'editor-sidebar__panel-tabs',
+				hasTrackTabs && 'has-track-tabs'
+			) }
 			title={
 				/* translators: button label text should, if possible, be under 16 characters. */
 				_x( 'Settings', 'panel button label' )
