@@ -20,9 +20,6 @@ export default {
 	id: 'globalstylesui-color-variations',
 	title: 'Editor/Global Styles/Color Variations',
 	component: ColorVariations,
-	args: {
-		title: 'Palette',
-	},
 	argTypes: {
 		title: { control: 'text' },
 		gap: { control: { type: 'number', min: 0, max: 8 } },
@@ -172,6 +169,7 @@ type StoryArgs = { title?: string; gap?: number };
 export const ThemeVariations = ( args: StoryArgs ) => (
 	<Demo { ...args } initialValue={ UNCUSTOMIZED } />
 );
+ThemeVariations.args = { title: 'Palette' };
 
 export const GivenVariations = ( args: StoryArgs ) => (
 	<Demo
