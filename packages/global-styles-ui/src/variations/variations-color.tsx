@@ -29,25 +29,39 @@ interface ColorVariationsProps {
 const propertiesToFilter = [ 'color' ];
 
 /**
- * Draws a card for each variation.
+ * Shows variations that are already merged with the site's styles.
  *
- * @param props            Component props.
- * @param props.title      The title shown above the variations.
- * @param props.gap        The gap between the variations.
- * @param props.variations The merged variations to draw.
+ * @param props             Component props.
+ * @param props.title       The title shown above the variations.
+ * @param props.gap         The gap between the variations.
+ * @param props.variations  The merged variations to show.
+ * @param props.showCurrent Whether to show the site's colors first.
  */
-function ColorVariationsGrid( {
+function ColorVariationsList( {
 	title,
 	gap = 2,
 	variations,
-}: Pick< ColorVariationsProps, 'title' | 'gap' > & {
-	variations: StyleVariation[];
-} ) {
+	showCurrent = false,
+}: ColorVariationsProps & { variations: StyleVariation[] } ) {
+	if ( ! variations.length ) {
+		return null;
+	}
+
+	if ( showCurrent ) {
+		return (
+			<CurrentFirstColorVariations
+				title={ title }
+				gap={ gap }
+				variations={ variations }
+			/>
+		);
+	}
+
 	return (
 		<VStack spacing={ 3 }>
 			{ title && <Subtitle level={ 3 }>{ title }</Subtitle> }
 			<Grid gap={ gap }>
-				{ variations.map( ( variation, index ) => (
+				{ variations.map( ( variation: any, index: number ) => (
 					<Variation
 						key={ index }
 						variation={ variation }
@@ -102,36 +116,7 @@ function CurrentFirstColorVariations( {
 		[ variations, currentVariation ]
 	);
 
-	return <ColorVariationsGrid { ...props } variations={ sortedVariations } />;
-}
-
-/**
- * Shows variations that are already merged with the site's styles, with the
- * site's colors first when `showCurrent` is on.
- *
- * @param props             Component props.
- * @param props.variations  The merged variations to show.
- * @param props.showCurrent Whether to show the site's colors first.
- */
-function ColorVariationsList( {
-	variations,
-	showCurrent = false,
-	...props
-}: ColorVariationsProps & { variations: StyleVariation[] } ) {
-	if ( ! variations.length ) {
-		return null;
-	}
-
-	if ( showCurrent ) {
-		return (
-			<CurrentFirstColorVariations
-				{ ...props }
-				variations={ variations }
-			/>
-		);
-	}
-
-	return <ColorVariationsGrid { ...props } variations={ variations } />;
+	return <ColorVariationsList { ...props } variations={ sortedVariations } />;
 }
 
 /**
