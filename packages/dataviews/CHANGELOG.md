@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `groupBy.isCollapsible` to the view: in the `grid` layout, each group can be collapsed and expanded from its header ([#87410](https://github.com/WordPress/gutenberg/pull/87410)).
+
 ### Bug Fixes
 
 -   DataForm: Translate the "(Required)" and "(Optional)" suffixes of date and date time field labels together with the label, so translators can change their order ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
