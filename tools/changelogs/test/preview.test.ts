@@ -2,42 +2,19 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadChangieConfig } from '../lib/config.ts';
 import { previewUnreleasedFragments } from '../lib/preview.ts';
 
 const REPO_ROOT = path.resolve( import.meta.dirname, '../../..' );
 
 describe( 'previewUnreleasedFragments', () => {
-	it( 'handles package with no fragments', () => {
-		const preview = previewUnreleasedFragments(
-			'non-existent-pkg',
-			REPO_ROOT
-		);
-		expect( preview ).toContain( '_No unreleased fragments found' );
-	} );
-
-	it( 'renders unreleased fragments for configured package using Changie batch dry-run', () => {
-		// Use a known fragment in a temporary repository so publishing the real
-		// UI package's pending changes cannot change this test's expectations.
+	it( 'compiles only the selected project and reports its own invalid fragments', () => {
 		const root = fs.mkdtempSync(
 			path.join( os.tmpdir(), 'preview-test-' )
 		);
 		try {
-			const config = loadChangieConfig( REPO_ROOT );
-			fs.writeFileSync(
-				path.join( root, '.changie.yaml' ),
-				JSON.stringify( {
-					...config,
-					projects: config.projects.filter(
-						( project ) => project.key === 'ui'
-					),
-				} )
-			);
-			const packageDir = path.join( root, 'packages', 'ui' );
-			fs.mkdirSync( packageDir, { recursive: true } );
-			fs.writeFileSync(
-				path.join( packageDir, 'package.json' ),
-				JSON.stringify( { name: '@wordpress/ui', version: '0.28.0' } )
+			fs.copyFileSync(
+				path.join( REPO_ROOT, '.changie.yaml' ),
+				path.join( root, '.changie.yaml' )
 			);
 			const unreleased = path.join( root, '.changes', 'unreleased' );
 			fs.mkdirSync( unreleased, { recursive: true } );
@@ -51,10 +28,18 @@ describe( 'previewUnreleasedFragments', () => {
 					custom: { PR: '85369' },
 				} )
 			);
+			fs.writeFileSync(
+				path.join( unreleased, 'bad-time.yaml' ),
+				'project: components\nkind: Bug Fixes\nbody: Fix alignment\ntime: garbage\ncustom:\n  PR: "85369"\n'
+			);
+			expect( () =>
+				previewUnreleasedFragments( 'components', root )
+			).toThrow( /bad-time.yaml/ );
 			const preview = previewUnreleasedFragments( 'ui', root );
 			expect( preview ).toContain( '## Unreleased' );
-			expect( preview ).toContain( '### Breaking Changes' );
-			expect( preview ).toContain( 'Remove a deprecated prop.' );
+			expect( preview ).toContain(
+				'### Breaking Changes\n\n-   Remove a deprecated prop ([#85369]'
+			);
 			expect( preview ).not.toContain( '0-unreleased' );
 			expect( preview ).not.toContain( '## Unreleased (@wordpress/ui)' );
 		} finally {

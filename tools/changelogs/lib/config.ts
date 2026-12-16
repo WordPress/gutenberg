@@ -12,7 +12,7 @@ export interface ChangieConfig {
 	changesDir?: string;
 	unreleasedDir?: string;
 	projects: ChangieProject[];
-	kinds?: Array< { label: string; auto?: string } >;
+	kinds?: Array< { label: string } >;
 	[ key: string ]: unknown;
 }
 
@@ -29,7 +29,16 @@ export function loadChangieConfig(
 	if ( ! fs.existsSync( configPath ) ) {
 		return { projects: [] };
 	}
-	const content = fs.readFileSync( configPath, 'utf8' );
+	return parseChangieConfig( fs.readFileSync( configPath, 'utf8' ) );
+}
+
+/**
+ * Read the project list from a checkout or another branch's configuration.
+ *
+ * @param content Contents of .changie.yaml.
+ * @return Parsed Changie configuration.
+ */
+export function parseChangieConfig( content: string ): ChangieConfig {
 	const parsed = ( load( content ) as Partial< ChangieConfig > ) || {};
 	return {
 		...parsed,
@@ -79,22 +88,4 @@ export function getChangieProjects(
 ): string[] {
 	const config = loadChangieConfig( repoRoot );
 	return ( config.projects || [] ).map( ( project ) => project.key );
-}
-
-/**
- * Checks whether a given package is opted into Changie.
- *
- * @param packageName Package directory name or scoped package name.
- * @param repoRoot    Path to Gutenberg repository root.
- * @return True if the package uses Changie fragments.
- */
-export function isChangiePackage(
-	packageName: string,
-	repoRoot: string = process.cwd()
-): boolean {
-	const normalized = packageName
-		.replace( /^@wordpress\//, '' )
-		.replace( /^packages\//, '' );
-	const projects = getChangieProjects( repoRoot );
-	return projects.includes( normalized );
 }

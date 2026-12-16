@@ -21,7 +21,7 @@ const options = parseArgs( {
 const packageName = options.values.package || options.positionals[ 0 ];
 if ( ! packageName ) {
 	console.error(
-		'Usage: node tools/changelogs/bin/migrate.mjs <package-name> [--update] [--rollback] [--dry-run]'
+		'Usage: npm run changelog:migrate -- <package-name> [--update] [--rollback] [--dry-run]'
 	);
 	process.exit( 1 );
 }
@@ -59,9 +59,7 @@ try {
 			isUpdate
 		);
 		const actionWord = isUpdate ? 'Update' : 'Migration';
-		if ( res.operations.length === 0 ) {
-			console.log( 'Nothing to migrate.' );
-		} else if ( dryRun ) {
+		if ( dryRun ) {
 			console.log(
 				`Dry-run ${ actionWord.toLowerCase() } complete for ${ res.packageName }: would create ${ res.versionsCreated } version files and ${ res.fragmentsCreated } unreleased fragments.`
 			);

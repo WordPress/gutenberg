@@ -12,8 +12,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import semver from 'semver';
-import { isChangiePackage } from '@wordpress/changelog-tools/config';
-import { previewUnreleasedFragments } from '@wordpress/changelog-tools/preview';
+import { getChangieUnreleasedLines } from '@wordpress/changelog-tools/release';
 
 // Loaded untyped so this project does not pull the release tool into its sources.
 const { calculateVersionBumpFromChangelog } = createRequire( import.meta.url )(
@@ -134,16 +133,15 @@ export function readWorkspaces( repoRoot = REPO_ROOT ) {
 		{ manifest: Manifest; changelog?: string }
 	> = {};
 	const packagesDir = join( repoRoot, 'packages' );
+	const changieLines = getChangieUnreleasedLines( repoRoot );
 	for ( const dir of readdirSync( packagesDir ) ) {
 		const manifestPath = join( packagesDir, dir, 'package.json' );
 		if ( ! existsSync( manifestPath ) ) {
 			continue;
 		}
 		const changelogPath = join( packagesDir, dir, 'CHANGELOG.md' );
-		let changelog: string | undefined;
-		if ( isChangiePackage( dir, repoRoot ) ) {
-			changelog = previewUnreleasedFragments( dir, repoRoot );
-		} else if ( existsSync( changelogPath ) ) {
+		let changelog = changieLines.get( dir )?.join( '\n' );
+		if ( changelog === undefined && existsSync( changelogPath ) ) {
 			changelog = readFileSync( changelogPath, 'utf8' );
 		}
 		workspaces[ `packages/${ dir }` ] = {
