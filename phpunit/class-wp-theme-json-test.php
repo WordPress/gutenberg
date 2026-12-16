@@ -10664,6 +10664,87 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test how feature selectors are scoped to a custom state's selector.
+	 *
+	 * @dataProvider data_scope_feature_selectors_to_custom_state
+	 *
+	 * @covers WP_Theme_JSON_Gutenberg::scope_feature_selectors_to_custom_state
+	 *
+	 * @param string $state_selector    The custom state's selector.
+	 * @param array  $feature_selectors Map of feature selectors to scope.
+	 * @param array  $expected          Expected map of scoped feature selectors.
+	 */
+	public function test_scope_feature_selectors_to_custom_state( $state_selector, $feature_selectors, $expected ) {
+		$reflection = new ReflectionMethod( WP_Theme_JSON_Gutenberg::class, 'scope_feature_selectors_to_custom_state' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$reflection->setAccessible( true );
+		}
+
+		$this->assertSame(
+			$expected,
+			$reflection->invoke( null, $state_selector, '.wp-block-navigation-link', $feature_selectors )
+		);
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public function data_scope_feature_selectors_to_custom_state() {
+		$state = '.wp-block-navigation .current-menu-item';
+
+		return array(
+			'longer class is not treated as the root'    => array(
+				$state,
+				array( 'color' => '.wp-block-navigation-link-foo .x' ),
+				array( 'color' => '.wp-block-navigation .current-menu-item .wp-block-navigation-link-foo .x' ),
+			),
+			'root with an extra class'                   => array(
+				$state,
+				array( 'color' => '.wp-block-navigation-link.has-child > .x' ),
+				array( 'color' => '.wp-block-navigation .current-menu-item.has-child > .x' ),
+			),
+			'list mixing a prefixed and a relative part' => array(
+				$state,
+				array( 'color' => '.wp-block-navigation-link > .a, .b' ),
+				array( 'color' => '.wp-block-navigation .current-menu-item > .a, .wp-block-navigation .current-menu-item .b' ),
+			),
+			'subfeature selectors'                       => array(
+				$state,
+				array(
+					'color' => array(
+						'root' => '.wp-block-navigation-link',
+						'text' => '.x',
+					),
+				),
+				array(
+					'color' => array(
+						'root' => '.wp-block-navigation .current-menu-item',
+						'text' => '.wp-block-navigation .current-menu-item .x',
+					),
+				),
+			),
+			'state selector list'                        => array(
+				'.a, .b',
+				array( 'color' => '.wp-block-navigation-link > .c, .d' ),
+				array( 'color' => '.a > .c, .a .d, .b > .c, .b .d' ),
+			),
+			'states are left as they are'                => array(
+				$state,
+				array(
+					'states' => array( '-current' => $state ),
+					'color'  => '.x',
+				),
+				array(
+					'states' => array( '-current' => $state ),
+					'color'  => '.wp-block-navigation .current-menu-item .x',
+				),
+			),
+		);
+	}
+
+	/**
 	 * Test that non-whitelisted custom states are ignored, and that custom states
 	 * are ignored on blocks that do not declare support for them.
 	 */
