@@ -67,7 +67,6 @@ class Gutenberg_REST_Autosaves_Controller_7_3 extends WP_REST_Autosaves_Controll
 
 		$post_data       = (array) $prepared_post;
 		$post_data['ID'] = $post->ID;
-		$meta            = (array) $request->get_param( 'meta' );
 
 		// The post lock shows whether the author left the post open in another tab.
 		if ( ! function_exists( 'wp_check_post_lock' ) ) {
@@ -87,17 +86,9 @@ class Gutenberg_REST_Autosaves_Controller_7_3 extends WP_REST_Autosaves_Controll
 		);
 
 		if ( $should_update_parent_draft_post ) {
-			// Store the meta an autosave revision would have stored.
-			$revisioned_meta = array();
-			foreach ( wp_post_revision_meta_keys( $post->post_type ) as $meta_key ) {
-				if ( is_string( $meta_key ) && array_key_exists( $meta_key, $meta ) ) {
-					$revisioned_meta[ $meta_key ] = $meta[ $meta_key ];
-				}
-			}
-
-			$autosave_id = $this->update_parent_draft( $post, $post_data, $revisioned_meta );
+			$autosave_id = $this->update_parent_draft( $post, $post_data, $this->get_revisioned_parent_meta( $post, $request ) );
 		} else {
-			$autosave_id = $this->create_post_autosave( $post_data, $meta );
+			$autosave_id = $this->create_post_autosave( $post_data, (array) $request->get_param( 'meta' ) );
 		}
 
 		if ( is_wp_error( $autosave_id ) ) {
@@ -115,6 +106,73 @@ class Gutenberg_REST_Autosaves_Controller_7_3 extends WP_REST_Autosaves_Controll
 		$response = $this->prepare_item_for_response( $autosave, $request );
 
 		return rest_ensure_response( $response );
+	}
+
+	/**
+	 * Returns the request's meta, if the parent post type's schema has meta.
+	 *
+	 * The parent controller skips meta its schema omits, such as for post
+	 * types without `custom-fields` support.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param WP_REST_Request $request Full details about the request.
+	 * @return array<mixed> Meta values keyed by REST field name.
+	 */
+	protected function get_parent_meta( $request ) {
+		$schema     = $this->gutenberg_parent_controller->get_item_schema();
+		$properties = $schema['properties'] ?? null;
+
+		if ( ! is_array( $properties ) || empty( $properties['meta'] ) ) {
+			return array();
+		}
+
+		$meta = $request->get_param( 'meta' );
+
+		return is_array( $meta ) ? $meta : array();
+	}
+
+	/**
+	 * Returns the revisioned meta an autosave revision would have stored.
+	 *
+	 * Revision meta keys are storage keys, while the request is keyed by
+	 * each field's REST name, as WP_REST_Meta_Fields::update_value() expects.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param WP_Post         $post    The parent post.
+	 * @param WP_REST_Request $request Full details about the request.
+	 * @return array<string, mixed> Meta values keyed by REST field name.
+	 */
+	protected function get_revisioned_parent_meta( WP_Post $post, $request ) {
+		$meta = $this->get_parent_meta( $request );
+
+		if ( empty( $meta ) ) {
+			return array();
+		}
+
+		$registered_keys = array_merge(
+			get_registered_meta_keys( 'post' ),
+			get_registered_meta_keys( 'post', $post->post_type )
+		);
+
+		$revisioned_meta = array();
+		foreach ( wp_post_revision_meta_keys( $post->post_type ) as $meta_key ) {
+			if ( ! is_string( $meta_key ) || ! isset( $registered_keys[ $meta_key ] ) ) {
+				continue;
+			}
+
+			$show_in_rest = $registered_keys[ $meta_key ]['show_in_rest'] ?? false;
+			$rest_name    = is_array( $show_in_rest ) && isset( $show_in_rest['name'] ) && is_string( $show_in_rest['name'] )
+				? $show_in_rest['name']
+				: $meta_key;
+
+			if ( $show_in_rest && array_key_exists( $rest_name, $meta ) ) {
+				$revisioned_meta[ $rest_name ] = $meta[ $rest_name ];
+			}
+		}
+
+		return $revisioned_meta;
 	}
 
 	/**

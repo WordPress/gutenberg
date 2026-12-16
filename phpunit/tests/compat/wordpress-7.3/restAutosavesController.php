@@ -360,8 +360,8 @@ class Tests_REST_Autosaves_Controller_7_3 extends WP_UnitTestCase {
 			)
 		);
 
-		$this->assertSame( 200, $response->get_status());
-		$this->assertSame( 'Autosaved title', get_post( $post_id )->post_title);
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'Autosaved title', get_post( $post_id )->post_title );
 		$this->assertSame( 'Autosaved notes', get_post_meta( $post_id, 'book_notes', true ) );
 		$this->assertSame( '', get_post_meta( $post_id, 'book_summary', true ) );
 	}

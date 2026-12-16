@@ -101,7 +101,12 @@ class Gutenberg_REST_Autosaves_Controller extends Gutenberg_REST_Autosaves_Contr
 		);
 
 		if ( $should_promote_auto_draft ) {
-			$autosave_id = $this->update_parent_draft( $post, $post_data, $this->get_parent_post_meta( $request ) );
+			/*
+			 * Store every meta key the post type exposes, as a regular save
+			 * does, not only revisioned ones. RTC relies on this to store the
+			 * CRDT document in the same request as the content it describes.
+			 */
+			$autosave_id = $this->update_parent_draft( $post, $post_data, $this->get_parent_meta( $request ) );
 		} elseif ( $this->is_redundant_autosave( $post, $post_data, $meta ) ) {
 			/*
 			 * Nothing changed from the latest shared state, so storing a
@@ -130,29 +135,6 @@ class Gutenberg_REST_Autosaves_Controller extends Gutenberg_REST_Autosaves_Contr
 		$response = rest_ensure_response( $response );
 
 		return $response;
-	}
-
-	/**
-	 * Returns the meta an autosave promoting an auto-draft stores on it.
-	 *
-	 * Unlike an author's draft autosave, which stores only revisioned meta,
-	 * this stores every key exposed in the REST API, as a regular save does.
-	 * RTC relies on this to store the CRDT document in the same request as
-	 * the content it describes.
-	 *
-	 * @since 7.3.0
-	 *
-	 * @param WP_REST_Request $request Full details about the request.
-	 * @return array<string, mixed> Meta values to store on the parent post.
-	 */
-	private function get_parent_post_meta( $request ) {
-		$schema = $this->gutenberg_parent_controller->get_item_schema();
-
-		if ( empty( $schema['properties']['meta'] ) ) {
-			return array();
-		}
-
-		return (array) $request->get_param( 'meta' );
 	}
 
 	/**
