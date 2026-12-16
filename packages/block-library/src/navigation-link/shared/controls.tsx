@@ -70,16 +70,12 @@ function getEntityTypeName( type?: string, kind?: string ): string {
  * @param props.setAttributes  - Function to update block attributes
  * @param props.clientId       - Block client ID
  * @param props.isLinkEditable - Whether link editing should be allowed
- * @param props.isLinkShownByDefault - Whether the Link to control is shown by
- *                                     default, or offered as an optional setting
- *                                     that appears once it has a value.
  */
 export function Controls( {
 	attributes,
 	setAttributes,
 	clientId,
 	isLinkEditable = true,
-	isLinkShownByDefault = true,
 }: ControlsProps ) {
 	const { label, url, description, rel, opensInNewTab } = attributes;
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
@@ -189,7 +185,7 @@ export function Controls( {
 								type: undefined,
 							} )
 						}
-						isShownByDefault={ isLinkShownByDefault }
+						isShownByDefault
 					>
 						<LinkPicker
 							preview={ preview }

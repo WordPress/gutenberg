@@ -78,7 +78,6 @@ export interface ControlsProps {
 	setAttributes: BlockEditProps< NavigationLinkAttributes >[ 'setAttributes' ];
 	clientId: string;
 	isLinkEditable?: boolean;
-	isLinkShownByDefault?: boolean;
 }
 
 export interface DraftHelpTextProps {
