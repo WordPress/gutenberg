@@ -98,7 +98,7 @@ export default function RenameModal( {
 									onChange={ setEditedMenuSlug }
 									label={ __( 'Slug' ) }
 									help={ __(
-										'Use lowercase letters, numbers, and hyphens. Slugs must be unique.'
+										'A unique identifier for this menu, used by Navigation blocks to reference it. Use lowercase letters, numbers, and hyphens.'
 									) }
 								/>
 								<Notice.Root intent="warning">

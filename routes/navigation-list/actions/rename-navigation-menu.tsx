@@ -195,7 +195,7 @@ export function RenameNavigationMenuModal( {
 								value={ editedMenuSlug }
 								onValueChange={ setEditedMenuSlug }
 								description={ __(
-									'Use lowercase letters, numbers, and hyphens. Slugs must be unique.'
+									'A unique identifier for this menu, used by Navigation blocks to reference it. Use lowercase letters, numbers, and hyphens.'
 								) }
 							/>
 							<Notice.Root intent="warning">
