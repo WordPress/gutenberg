@@ -151,6 +151,9 @@ describe( 'accepting an attribute suggestion', () => {
 			attributes: {
 				tagName: { type: 'string', default: 'div' },
 				url: { type: 'string' },
+				alt: { type: 'string' },
+				sizes: { type: 'array' },
+				caption: { type: 'string', source: 'html', selector: 'p' },
 			},
 			supports: { anchor: true, color: { background: true } },
 			save: ( { attributes: { tagName: Tag } }: any ) => (
@@ -383,6 +386,25 @@ describe( 'accepting an attribute suggestion', () => {
 			expect( attributes().metadata.suggestion ).toBeUndefined();
 		} );
 
+		it( 'accepts a proposal that holds a key the note left out as undefined', async () => {
+			// A style panel clears a setting by writing undefined, which
+			// the marker keeps until a reload and JSON never stores.
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( {
+					style: { color: { text: undefined, background: 'blue' } },
+				} ),
+			} );
+			await accept(
+				payloadOf( [
+					set( 'style', { color: { background: 'blue' } } ),
+				] )
+			);
+			expect( errors() ).toEqual( [] );
+			expect( attributes().style ).toEqual( {
+				color: { background: 'blue' },
+			} );
+		} );
+
 		it( 'matches a proposal not yet linked to its note through the block', async () => {
 			const { accept, attributes, errors } = setup( {
 				metadata: {
@@ -447,6 +469,435 @@ describe( 'accepting an attribute suggestion', () => {
 		expect( serialized() ).toContain(
 			'style="background-color:red&amp;position:fixed"'
 		);
+	} );
+
+	describe( 'when the note came back from the server with its entities encoded', () => {
+		// The session that made the suggestion, and a collaborator over
+		// sync, still hold the marker as it was typed.
+		it( 'accepts a style value, applied as it was typed', async () => {
+			const typed = { typography: { fontFamily: 'Smith & Sons, serif' } };
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { style: typed } ),
+			} );
+			await accept(
+				payloadOf( [
+					set( 'style', {
+						typography: { fontFamily: 'Smith &amp; Sons, serif' },
+					} ),
+				] )
+			);
+			expect( errors() ).toEqual( [] );
+			expect( attributes().style ).toEqual( typed );
+			expect( attributes().metadata.suggestion ).toBeUndefined();
+		} );
+
+		it( 'accepts a URL with a query string', async () => {
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { url: '/shop?color=red&size=l' } ),
+			} );
+			await accept(
+				payloadOf( [ set( 'url', '/shop?color=red&amp;size=l' ) ] )
+			);
+			expect( errors() ).toEqual( [] );
+			// The value the reviewer saw, not the one the server kept.
+			expect( attributes().url ).toBe( '/shop?color=red&size=l' );
+			expect( attributes().metadata.suggestion ).toBeUndefined();
+		} );
+
+		it( 'accepts a block name', async () => {
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { metadata: { name: 'Q & A' } } ),
+			} );
+			await accept(
+				payloadOf( [ set( 'metadata', { name: 'Q &amp; A' } ) ] )
+			);
+			expect( errors() ).toEqual( [] );
+			expect( attributes().metadata.name ).toBe( 'Q & A' );
+			expect( attributes().metadata.suggestion ).toBeUndefined();
+		} );
+
+		it( 'refuses markup where the proposal shown has the same characters as text', async () => {
+			const metadata = proposing( { url: '&lt;b&gt;' } );
+			const { accept, attributes, saves, errors } = setup( { metadata } );
+			await accept( payloadOf( [ set( 'url', '<b>' ) ] ) );
+			expect( attributes() ).toEqual( { tagName: 'div', metadata } );
+			expect( saves ).toEqual( [] );
+			expect( errors() ).toHaveLength( 1 );
+		} );
+
+		it( 'checks the value shown, which is the one that lands', async () => {
+			// Read as stored, `javascript&colon;` names no protocol.
+			const metadata = proposing( { url: 'javascript:alert(1)' } );
+			const { accept, attributes, saves, errors } = setup( { metadata } );
+			await accept(
+				payloadOf( [ set( 'url', 'javascript&colon;alert(1)' ) ] )
+			);
+			expect( attributes() ).toEqual( { tagName: 'div', metadata } );
+			expect( saves ).toEqual( [] );
+			expect( errors() ).toEqual( [
+				'This suggestion proposes a value that is not allowed here. Reject it to close the note.',
+			] );
+		} );
+
+		it.each( [
+			[
+				'markup the note holds as text',
+				'<img src=x onerror=alert(1)>',
+				'&lt;img src=x onerror=alert(1)&gt;',
+			],
+			[
+				'a link whose protocol the note holds as text',
+				'<a href="javascript&colon;alert(1)">x</a>',
+				'<a href="javascript&amp;colon;alert(1)">x</a>',
+			],
+		] )(
+			'lands %s as the server stored it',
+			async ( _label, shown, kept ) => {
+				// A marker reaches a reviewer over sync without being filtered.
+				const { accept, attributes, errors } = setup( {
+					metadata: proposing( { anchor: shown } ),
+				} );
+				await accept( payloadOf( [ set( 'anchor', kept ) ] ) );
+				expect( errors() ).toEqual( [] );
+				expect( attributes().anchor ).toBe( kept );
+			}
+		);
+
+		it( 'accepts plain text with an angle bracket, applied as it was typed', async () => {
+			// A `<` before a space opens no tag.
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { alt: 'Width < height' } ),
+			} );
+			await accept( payloadOf( [ set( 'alt', 'Width &lt; height' ) ] ) );
+			expect( errors() ).toEqual( [] );
+			expect( attributes().alt ).toBe( 'Width < height' );
+			expect( attributes().metadata.suggestion ).toBeUndefined();
+		} );
+
+		it( 'still refuses a value that differs by more than its encoding', async () => {
+			const metadata = proposing( { url: '/shop?color=red&size=l' } );
+			const { accept, attributes, saves, errors } = setup( { metadata } );
+			await accept(
+				payloadOf( [ set( 'url', '/shop?color=blue&amp;size=l' ) ] )
+			);
+			expect( attributes() ).toEqual( { tagName: 'div', metadata } );
+			expect( saves ).toEqual( [] );
+			expect( errors() ).toHaveLength( 1 );
+		} );
+	} );
+
+	describe( 'after a reload, when the marker was filtered too', () => {
+		// The save filters the marker in the post as KSES filtered the note,
+		// so both hold the value encoded.
+		it.each( [
+			[
+				'alt text with an ampersand',
+				'alt',
+				'Salt &amp; pepper',
+				'Salt & pepper',
+			],
+			[
+				'alt text with an angle bracket',
+				'alt',
+				'Width &lt; height',
+				'Width < height',
+			],
+			[
+				'a URL with a query string',
+				'url',
+				'/shop?a=1&amp;b=2',
+				'/shop?a=1&b=2',
+			],
+			[
+				'a block name',
+				'metadata',
+				{ name: 'Q &amp; A' },
+				{ name: 'Q & A' },
+			],
+		] )(
+			'applies %s as it was typed',
+			async ( _label, attribute, kept, typed ) => {
+				const { accept, attributes, errors } = setup( {
+					metadata: proposing( { [ attribute ]: kept } ),
+				} );
+				await accept( payloadOf( [ set( attribute, kept ) ] ) );
+				expect( errors() ).toEqual( [] );
+				const landed = attributes();
+				expect( landed[ attribute ] ).toEqual(
+					attribute === 'metadata'
+						? { noteId: [ NOTE ], ...( typed as object ) }
+						: typed
+				);
+				expect( landed.metadata.suggestion ).toBeUndefined();
+			}
+		);
+
+		it.each( [
+			[ 'text that decodes to markup', 'alt', '&lt;b&gt;a&lt;/b&gt;' ],
+			[
+				'HTML, which spells its text with entities',
+				'caption',
+				'a &amp;lt; b',
+			],
+		] )( 'applies %s as stored', async ( _label, attribute, kept ) => {
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { [ attribute ]: kept } ),
+			} );
+			await accept( payloadOf( [ set( attribute, kept ) ] ) );
+			expect( errors() ).toEqual( [] );
+			expect( String( attributes()[ attribute ] ) ).toBe( kept );
+		} );
+	} );
+
+	describe( 'a proposal to reset the block name', () => {
+		// The marker and the note's operations, as JSON stores them.
+		const stored = ( live: Record< string, any >, changes: any ) => {
+			const { metadata } = JSON.parse(
+				JSON.stringify(
+					withProposedAttributes( {
+						metadata: live.metadata,
+						liveAttributes: live,
+						changes: { metadata: changes },
+						authorId: 3,
+					} )
+				)
+			);
+			const operations = JSON.parse(
+				JSON.stringify(
+					operationsFromMarker( live, metadata.suggestion?.after )
+				)
+			);
+			return { metadata, operations };
+		};
+
+		it( 'removes the name and keeps the rest of the metadata', async () => {
+			const live = {
+				metadata: {
+					noteId: [ NOTE ],
+					name: 'Hero',
+					categories: [ 'x' ],
+				},
+			};
+			const { metadata, operations } = stored( live, {
+				noteId: [ NOTE ],
+				categories: [ 'x' ],
+			} );
+			const { accept, attributes, errors } = setup( { metadata } );
+			await accept( payloadOf( operations ) );
+			expect( errors() ).toEqual( [] );
+			expect( attributes().metadata ).toEqual( {
+				noteId: [ NOTE ],
+				categories: [ 'x' ],
+			} );
+		} );
+
+		it( 'removes the name when it was all the metadata the block had', async () => {
+			const live = { metadata: { name: 'Hero' } };
+			const { metadata, operations } = stored( live, undefined );
+			const { accept, attributes, errors } = setup( {
+				metadata: { ...metadata, noteId: [ NOTE ] },
+			} );
+			await accept( payloadOf( operations ) );
+			expect( errors() ).toEqual( [] );
+			expect( attributes().metadata?.name ).toBeUndefined();
+			expect( attributes().metadata?.suggestion ).toBeUndefined();
+		} );
+
+		// A reset riding on each of the other accept paths.
+		const reset = { metadata: { name: null } };
+		const resetOperations = () =>
+			JSON.parse(
+				JSON.stringify(
+					operationsFromMarker(
+						{ metadata: { name: 'Hero' } },
+						JSON.parse( JSON.stringify( reset ) )
+					)
+				)
+			);
+
+		it( 'removes the name when nested, leaving the outer suggestion pending', async () => {
+			const outer = {
+				type: 'pending-attributes',
+				authorId: 4,
+				commentId: 5,
+				after: { anchor: 'top' },
+			};
+			const { accept, attributes, errors } = setup( {
+				metadata: {
+					noteId: [ 5, NOTE ],
+					name: 'Hero',
+					suggestion: {
+						...outer,
+						nested: [
+							{
+								type: 'pending-attributes',
+								authorId: 3,
+								commentId: NOTE,
+								after: reset,
+							},
+						],
+					},
+				},
+			} );
+			await accept( payloadOf( resetOperations() ) );
+			expect( errors() ).toEqual( [] );
+			expect( attributes().metadata ).toEqual( {
+				noteId: [ 5, NOTE ],
+				suggestion: outer,
+			} );
+		} );
+
+		it.each( [
+			[
+				'a suggested insertion',
+				{ type: 'pending-insert' },
+				{ type: 'block-insert-after', blockName: GROUP },
+			],
+			[
+				'a suggested move',
+				{ type: 'pending-move', fromIndex: 0 },
+				{
+					type: 'block-move',
+					blockName: GROUP,
+					fromParentClientId: null,
+					fromIndex: 0,
+					toParentClientId: null,
+				},
+			],
+		] )(
+			'removes the name when it rides on %s',
+			async ( _label, marker, structural ) => {
+				const { accept, attributes, errors } = setup( {
+					metadata: {
+						noteId: [ NOTE ],
+						name: 'Hero',
+						suggestion: {
+							...marker,
+							authorId: 3,
+							commentId: NOTE,
+							after: reset,
+						},
+					},
+				} );
+				await accept(
+					payloadOf( [ structural, ...resetOperations() ] )
+				);
+				expect( errors() ).toEqual( [] );
+				expect( attributes().metadata ).toEqual( {
+					noteId: [ NOTE ],
+				} );
+			}
+		);
+	} );
+
+	describe( 'a value JSON cannot hold', () => {
+		// The marker keeps the value until a reload; the note holds what
+		// JSON made of it.
+		it.each( [
+			[ 'undefined', [ 'a', undefined ] ],
+			[ 'NaN', [ 'a', NaN ] ],
+			[ 'Infinity', [ 'a', Infinity ] ],
+		] )(
+			'accepts %s in an array, which the note stores as null',
+			async ( _label, sizes ) => {
+				const { accept, attributes, errors } = setup( {
+					metadata: proposing( { sizes } ),
+				} );
+				await accept(
+					payloadOf( [
+						set( 'sizes', JSON.parse( JSON.stringify( sizes ) ) ),
+					] )
+				);
+				expect( errors() ).toEqual( [] );
+				// What a reload would show.
+				expect( attributes().sizes ).toEqual( [ 'a', null ] );
+				expect( attributes().metadata.suggestion ).toBeUndefined();
+			}
+		);
+
+		it( 'still refuses a note that holds null where the proposal shows a value', async () => {
+			const metadata = proposing( { sizes: [ 'a', 'b' ] } );
+			const { accept, attributes, saves, errors } = setup( { metadata } );
+			await accept( payloadOf( [ set( 'sizes', [ 'a', null ] ) ] ) );
+			expect( attributes() ).toEqual( { tagName: 'div', metadata } );
+			expect( saves ).toEqual( [] );
+			expect( errors() ).toHaveLength( 1 );
+		} );
+	} );
+
+	describe( 'a rich text value the server filtered', () => {
+		// KSES rewrites markup it keeps: it sorts attributes and drops a
+		// style's last semicolon. The note then spells the marker's markup
+		// differently, and the note's spelling lands.
+		it.each( [
+			[
+				'a link with its attributes sorted',
+				'<a href="/about" target="_blank" rel="noopener">a</a>',
+				'<a href="/about" rel="noopener" target="_blank">a</a>',
+			],
+			[
+				'a text color with its style before its class',
+				'<mark style="color:#cf2e2e" class="has-inline-color">a</mark>',
+				'<mark class="has-inline-color" style="color:#cf2e2e">a</mark>',
+			],
+			[
+				'an image with its last semicolon dropped',
+				'<img src="/a.jpg" style="width: 150px;" alt="">',
+				'<img alt="" src="/a.jpg" style="width: 150px">',
+			],
+			[
+				'two declarations joined without a space',
+				'<mark style="color: red; background: blue;">a</mark>',
+				'<mark style="color: red;background: blue">a</mark>',
+			],
+		] )( 'accepts %s', async ( _label, shown, kept ) => {
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { alt: shown } ),
+			} );
+			await accept( payloadOf( [ set( 'alt', kept ) ] ) );
+			expect( errors() ).toEqual( [] );
+			expect( attributes().alt ).toBe( kept );
+			expect( attributes().metadata.suggestion ).toBeUndefined();
+		} );
+
+		it.each( [
+			[
+				'markup the server took something out of',
+				'<a href="/about" onclick="x()">a</a>',
+				'<a href="/about">a</a>',
+			],
+			[ 'markup shown as text', '&lt;b&gt;a&lt;/b&gt;', '<b>a</b>' ],
+		] )( 'refuses %s', async ( _label, shown, kept ) => {
+			const metadata = proposing( { alt: shown } );
+			const { accept, attributes, saves, errors } = setup( {
+				metadata,
+			} );
+			await accept( payloadOf( [ set( 'alt', kept ) ] ) );
+			expect( attributes() ).toEqual( { tagName: 'div', metadata } );
+			expect( saves ).toEqual( [] );
+			expect( errors() ).toHaveLength( 1 );
+		} );
+
+		it( 'accepts the filtered value once a reload shows it', async () => {
+			const kept =
+				'<a href="/about" rel="noopener" target="_blank">a</a>';
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { alt: kept } ),
+			} );
+			await accept( payloadOf( [ set( 'alt', kept ) ] ) );
+			expect( errors() ).toEqual( [] );
+			expect( attributes().alt ).toBe( kept );
+		} );
+
+		it( 'accepts markup the server kept as it was typed', async () => {
+			const shown = 'Hello <a href="/about?a=1&amp;b=2">world</a>';
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { alt: shown } ),
+			} );
+			await accept( payloadOf( [ set( 'alt', shown ) ] ) );
+			expect( errors() ).toEqual( [] );
+			expect( attributes().alt ).toBe( shown );
+		} );
 	} );
 
 	it( 'refuses an unsafe value that rides on a suggested insertion', async () => {

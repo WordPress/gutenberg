@@ -14,7 +14,9 @@ import { __ } from '@wordpress/i18n';
 import { useSuggestionSession } from './suggestion-session';
 import { getAttributeApplyRefusal } from './apply-refusal';
 import {
+	markerForNote,
 	nestedMarkerFor,
+	proposedAttributes,
 	withoutMarkerEntry,
 	withoutOutdatedProposals,
 	withoutProposedAttributes,
@@ -24,6 +26,7 @@ import {
 	applyOperations,
 	findBlockByNoteId,
 	findStructuralOp,
+	operationsAsProposed,
 	planStructuralApply,
 	planStructuralReject,
 } from './operations';
@@ -239,6 +242,27 @@ export function useSuggestionDecisions() {
 			}
 
 			/*
+			 * The reviewer accepts what the block shows. The note can hold
+			 * the same value with its entities encoded, and then the value
+			 * shown is the one checked and applied.
+			 */
+			const accepted = {
+				...payload,
+				operations: operationsAsProposed(
+					proposedAttributes(
+						markerForNote(
+							selectBlockAttributes( targetClientId ),
+							commentId
+						)
+					),
+					payload.operations,
+					registry
+						.select( blockEditorStore )
+						.getBlockName( targetClientId )
+				),
+			};
+
+			/*
 			 * The attribute values a payload proposes are another author's,
 			 * and the reviewer's save writes them. They are checked before
 			 * anything is decided, and again as they land.
@@ -250,7 +274,7 @@ export function useSuggestionDecisions() {
 						.getBlockName( targetClientId ),
 					attributes: selectBlockAttributes( targetClientId ),
 					commentId,
-					payload,
+					payload: accepted,
 				} );
 			const refusal = findRefusal();
 			if ( refusal ) {
@@ -272,7 +296,7 @@ export function useSuggestionDecisions() {
 			// Structural ops (block-remove, block-insert-after, block-move)
 			// mutate the tree rather than a single block's attributes, so they
 			// run a planned set of block-editor actions.
-			const structuralOp = findStructuralOp( payload.operations );
+			const structuralOp = findStructuralOp( accepted.operations );
 			/*
 			 * A suggestion nested on another author's (a second proposal, or
 			 * a removal of their suggested block) is decided on its own: an
@@ -293,7 +317,7 @@ export function useSuggestionDecisions() {
 							selectBlockAttributes( targetClientId );
 						const applied = applyOperations(
 							currentAttributes,
-							payload.operations
+							accepted.operations
 						);
 						requestInterceptorBypass( targetClientId );
 						updateBlockAttributes( targetClientId, {
@@ -318,7 +342,7 @@ export function useSuggestionDecisions() {
 						assertApplicable();
 						const plan = planStructuralApply(
 							structuralOp,
-							payload.operations,
+							accepted.operations,
 							targetClientId,
 							registry.select( blockEditorStore )
 						);
@@ -342,7 +366,7 @@ export function useSuggestionDecisions() {
 					// with nothing to change.
 					const applied = applyOperations(
 						currentAttributes,
-						payload.operations
+						accepted.operations
 					);
 					const metadata = withoutOutdatedProposals(
 						clearProposedAttributes( applied )?.metadata ??

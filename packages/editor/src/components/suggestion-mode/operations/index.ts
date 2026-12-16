@@ -16,12 +16,13 @@ export {
 	findGroupId,
 } from './locate';
 export {
+	areStoredOperationsEqual,
 	isAttributeEqual,
 	operationsFromMarker,
 	clearSuggestionMarkerAttributes,
 	applyOperations,
+	operationsAsProposed,
 	proposalMatchesOperations,
-	rollbackAttributesFor,
 	hasAttributeConflict,
 } from './attributes';
 export type { PlanStep, BlockPlan, BlockTreeReader } from './plan';

@@ -834,6 +834,50 @@ describe( 'SuggestionAutoSave', () => {
 		expect( createSuggestion ).not.toHaveBeenCalled();
 	} );
 
+	it( 'does not re-save a reloaded marker whose note holds the same value with its entities encoded', async () => {
+		// The server encodes what a user without `unfiltered_html` sends;
+		// a marker that reached this session over sync holds it as typed.
+		const block = heading( 'Hi', {
+			metadata: {
+				noteId: [ 42 ],
+				suggestion: {
+					type: 'pending-attributes',
+					authorId: ME,
+					after: { content: 'Q & A' },
+					commentId: 42,
+				},
+			},
+		} );
+		const { registry } = renderWith( 'suggest', [ block ] );
+		seedComment( registry, {
+			id: 42,
+			status: 'hold',
+			type: 'note',
+			post: POST_ID,
+			author: ME,
+			meta: {
+				_wp_suggestion_status: 'pending',
+				_wp_suggestion: JSON.stringify( {
+					schemaVersion: 2,
+					blockName: TEST_BLOCK,
+					baseRevision: null,
+					operations: [
+						{
+							type: 'attribute-set',
+							attribute: 'content',
+							before: 'Hi',
+							after: 'Q &amp; A',
+						},
+					],
+				} ),
+			},
+		} );
+		await pastDebounce();
+
+		expect( updateSuggestion ).not.toHaveBeenCalled();
+		expect( createSuggestion ).not.toHaveBeenCalled();
+	} );
+
 	it( 'opens a fresh note when the same proposal returns after its marker left', async () => {
 		createSuggestion
 			.mockResolvedValueOnce( { id: 42 } )

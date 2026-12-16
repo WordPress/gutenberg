@@ -91,6 +91,29 @@ function gutenberg_kses_suggestion_value( $value ) {
 }
 
 /**
+ * Decodes a payload into arrays that encode back to the same JSON.
+ *
+ * `json_decode()` reads an empty object as an empty array, which encodes
+ * as a list: a proposed `{}` would be stored as `[]`. An empty object is
+ * kept as one here; nothing is filtered in it.
+ *
+ * @param string $json The payload JSON.
+ * @return mixed The decoded payload.
+ */
+function gutenberg_decode_suggestion_payload_for_storage( string $json ) {
+	$to_array = static function ( $value ) use ( &$to_array ) {
+		if ( $value instanceof stdClass ) {
+			$value = get_object_vars( $value );
+			if ( array() === $value ) {
+				return new stdClass();
+			}
+		}
+		return is_array( $value ) ? array_map( $to_array, $value ) : $value;
+	};
+	return $to_array( json_decode( $json ) );
+}
+
+/**
  * Applies `wp_kses_post()` to the HTML-bearing string fields of a serialized
  * block snapshot carried inside a suggestion operation (`op.block` on
  * `block-remove` / `block-insert-after` ops written before those carried an
@@ -160,7 +183,7 @@ function gutenberg_sanitize_suggestion_payload( $value ) {
 		return $value;
 	}
 
-	$decoded = json_decode( $value, true );
+	$decoded = gutenberg_decode_suggestion_payload_for_storage( $value );
 	// The REST controller rejects invalid-JSON payloads with a 400 before
 	// this callback runs; treat any non-REST garbage the same way the size
 	// cap does — reject rather than store something the client can't parse.
