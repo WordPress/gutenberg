@@ -220,6 +220,34 @@ function getAttributeUpdates(
 	return updates;
 }
 
+/**
+ * Returns true if the blocks that the last action updated are unchanged
+ * between the two states, or false otherwise. Only attribute updates are
+ * considered.
+ *
+ * @param state      Previous state.
+ * @param nextState  Next state.
+ * @param lastAction Previously dispatched action.
+ *
+ * @return Whether the blocks the last action updated are unchanged.
+ */
+function areLastUpdatedBlocksUnchanged(
+	state: BlocksState | undefined,
+	nextState: BlocksState,
+	lastAction: Action | undefined
+) {
+	return (
+		lastAction?.type === 'UPDATE_BLOCK_ATTRIBUTES' &&
+		lastAction.clientIds.every(
+			( clientId ) =>
+				nextState.byClientId.get( clientId ) ===
+					state?.byClientId.get( clientId ) &&
+				nextState.attributes.get( clientId ) ===
+					state?.attributes.get( clientId )
+		)
+	);
+}
+
 function updateBlockTreeForBlocks( state: BlocksState, blocks: Block[] ) {
 	const treeToUpdate = state.tree;
 	const stack = [ ...blocks ];
@@ -490,7 +518,20 @@ function withPersistentBlockChange( reducer: Reducer< BlocksState > ) {
 		// In comparing against the previous action, consider only those which
 		// would have qualified as one which would have been ignored or not
 		// have resulted in a changed state.
-		lastAction = action;
+		//
+		// A change that history ignores and that leaves the blocks of the
+		// previous action untouched is invisible to the undo stack, so it
+		// must not split a typing run into separate undo levels either.
+		// Another copy of the same entity updating its own clones while the
+		// entity is typed into elsewhere is such a change. One that does
+		// change those blocks, like an undo resetting them or updating them
+		// in place, still starts a new level.
+		if (
+			pendingHistoryMode !== 'ignore' ||
+			! areLastUpdatedBlocksUnchanged( state, nextState, lastAction )
+		) {
+			lastAction = action;
+		}
 
 		if ( pendingHistoryMode === 'ignore' ) {
 			return {
@@ -1607,12 +1648,10 @@ export function selection(
 				return state;
 			}
 
+			const resetClientIds = getFlattenedClientIds( action.blocks );
+
 			// If the start of the selection won't exist after reset, remove selection.
-			if (
-				! action.blocks.some(
-					( block ) => block.clientId === startClientId
-				)
-			) {
+			if ( ! startClientId || ! resetClientIds[ startClientId ] ) {
 				return {
 					selectionStart: {},
 					selectionEnd: {},
@@ -1620,11 +1659,7 @@ export function selection(
 			}
 
 			// If the end of the selection won't exist after reset, collapse selection.
-			if (
-				! action.blocks.some(
-					( block ) => block.clientId === endClientId
-				)
-			) {
+			if ( ! endClientId || ! resetClientIds[ endClientId ] ) {
 				return {
 					...state,
 					selectionEnd: state.selectionStart,
@@ -2691,12 +2726,16 @@ function getBlockTreeBlock(
 		return state.blocks.tree.get( clientId ) as TreeBlock | undefined;
 	}
 
-	const controlledTree = state.blocks.tree.get( `controlled||${ clientId }` );
-	const regularTree = state.blocks.tree.get( clientId );
+	const regularTree = state.blocks.tree.get( clientId ) as
+		TreeBlock | undefined;
+	if ( ! regularTree ) {
+		return undefined;
+	}
 
-	// A stale controlled ID has no regular entry, leaving no client ID.
+	const controlledTree = state.blocks.tree.get( `controlled||${ clientId }` );
+
 	return {
-		...( regularTree as TreeBlock ),
+		...regularTree,
 		innerBlocks: controlledTree?.innerBlocks,
 	};
 }
@@ -3176,8 +3215,9 @@ export function withDerivedBlockEditingModes( reducer: Reducer< State > ) {
 						// a regular block but was an unsynced pattern.
 						// Check that `metadata` is part of the included attributes, as
 						// `updateBlockAttributes` merges attributes, if it isn't present
-						// the previous `metadata` would be retained.
-						attributes.metadata &&
+						// the previous `metadata` would be retained. It can be present
+						// but undefined, which removes it.
+						Object.hasOwn( attributes, 'metadata' ) &&
 						! attributes.metadata?.patternName &&
 						state.blocks.attributes.get( clientId )?.metadata
 							?.patternName
