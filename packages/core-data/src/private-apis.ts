@@ -57,12 +57,3 @@ export type CoreDataPrivateApis = typeof lockedApis;
 
 export const privateApis = {};
 lock( privateApis, lockedApis );
-
-export type {
-	EntitySyncContext,
-	EntitySyncManager,
-	EntitySyncRecord,
-	EntitySyncRecordId,
-	EntitySyncEditOptions,
-	EntitySyncBeforeSaveContext,
-} from './entity-sync';
