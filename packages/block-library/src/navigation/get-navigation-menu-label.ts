@@ -2,10 +2,13 @@ import { select } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { decodeEntities } from '@wordpress/html-entities';
 import {
+	getNavigationMenusBySlugArgs,
 	PRELOADED_NAVIGATION_MENUS_QUERY,
 	VIEW_NAVIGATION_MENUS_QUERY,
 } from './constants';
-import getNavigationMenuBySlug from './get-navigation-menu-by-slug';
+import getNavigationMenuBySlug, {
+	getQueriedNavigationMenu,
+} from './get-navigation-menu-by-slug';
 import isSlugReferenceEnabled from './is-slug-reference-enabled';
 import type { NavigationMenuRecord } from './types';
 
@@ -29,14 +32,24 @@ export default function getNavigationMenuLabel( {
 }: NavigationAttributes ): string | undefined {
 	const slug = isSlugReferenceEnabled() ? savedSlug : undefined;
 
-	if ( slug ) {
-		return getSlugNavigationMenuLabel( slug );
-	}
-
-	if ( ! ref ) {
+	// Once a slug resolves, its menu is labelled as a `ref` menu is, so the
+	// label follows unsaved renames too.
+	const menuId = slug ? getSlugNavigationMenuId( slug ) : ref;
+	if ( ! menuId ) {
 		return undefined;
 	}
 
+	return getMenuIdLabel( menuId );
+}
+
+/**
+ * Returns the title of a Navigation Menu, read from the record the block has
+ * loaded for it.
+ *
+ * @param ref ID of the Navigation Menu.
+ * @return The decoded menu title, or undefined if it is not available yet.
+ */
+function getMenuIdLabel( ref: number ): string | undefined {
 	const { canUser, getEditedEntityRecord, getEntityRecord } =
 		select( coreStore );
 	const resource = { kind: 'postType', name: 'wp_navigation' };
@@ -79,14 +92,15 @@ export default function getNavigationMenuLabel( {
 }
 
 /**
- * Returns the title of the Navigation Menu a slug resolves to, from the menus
- * the block has already loaded, so the label adds no request of its own.
+ * Returns the ID of the Navigation Menu a slug resolves to, from the menus the
+ * block has already loaded, so the label adds no request of its own.
  *
  * @param slug The Navigation Menu slug.
- * @return The decoded menu title, or undefined if it is not available yet.
+ * @return The menu ID, or undefined if it is not available yet.
  */
-function getSlugNavigationMenuLabel( slug: string ): string | undefined {
-	const { canUser, getEntityRecords } = select( coreStore );
+function getSlugNavigationMenuId( slug: string ): number | undefined {
+	const { canUser, getEntityRecords, hasStartedResolution } =
+		select( coreStore );
 
 	// The block loads editable menus for users who can create them, and
 	// published menus in view context for everyone else.
@@ -105,10 +119,30 @@ function getSlugNavigationMenuLabel( slug: string ): string | undefined {
 			? PRELOADED_NAVIGATION_MENUS_QUERY
 			: VIEW_NAVIGATION_MENUS_QUERY
 	) as NavigationMenuRecord[] | null;
+	const navigationMenuFromCollection = getNavigationMenuBySlug(
+		navigationMenus,
+		slug
+	);
 
-	// Both carry the rendered title, which is all a label needs.
-	const title = getNavigationMenuBySlug( navigationMenus, slug )?.title
-		?.rendered;
+	// The block asks the server for a slug the loaded menus cannot resolve.
+	// Read that query only once the block has made it, so that reading it
+	// here doesn't make it.
+	const slugQueryArgs = getNavigationMenusBySlugArgs( slug, canCreate );
+	const navigationMenusMatchingSlug = hasStartedResolution(
+		'getEntityRecords',
+		slugQueryArgs
+	)
+		? ( getEntityRecords( ...slugQueryArgs ) as
+				NavigationMenuRecord[] | null )
+		: null;
 
-	return title ? decodeEntities( title ) : undefined;
+	// As in `useNavigationMenu()`, a published menu wins over a draft.
+	return getQueriedNavigationMenu(
+		navigationMenuFromCollection
+			? [
+					navigationMenuFromCollection,
+					...( navigationMenusMatchingSlug ?? [] ),
+				]
+			: navigationMenusMatchingSlug
+	)?.id;
 }

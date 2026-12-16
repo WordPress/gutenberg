@@ -1,6 +1,6 @@
 import { store as coreStore, useEntityRecords } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
-import { useMemo } from '@wordpress/element';
+import { useMemo, useState } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import {
 	getNavigationMenusBySlugArgs,
@@ -150,22 +150,34 @@ export default function useNavigationMenu( ref?: number, slug?: string ) {
 	// missing, since it sanitizes the `slug` parameter the way it sanitized the
 	// stored one.
 	//
-	// Once asked, the query stays on. The loaded menus are refetched, for
-	// example after another menu is saved, and waiting for them again would
-	// turn the query off and hide the menu until they resolve.
-	const hasQueriedBySlug = useSelect(
-		( select ) =>
-			!! slug &&
-			select( coreStore ).hasStartedResolution(
-				'getEntityRecords',
-				getNavigationMenusBySlugArgs( slug, canUseEditContext )
-			),
-		[ slug, canUseEditContext ]
-	);
-	const shouldQueryBySlug =
+	// A draft they match is only provisional when they were capped, as the
+	// published menu holding the slug, which the front of the website renders,
+	// may be among the menus that were left out. Ask the server then too.
+	const isNavigationMenuFromCollectionProvisional =
+		!! navigationMenuFromCollection &&
+		navigationMenuFromCollection.status !== 'publish' &&
+		( navigationMenus?.length ?? 0 ) >=
+			PRELOADED_NAVIGATION_MENUS_QUERY.per_page;
+	const needsSlugQuery =
 		!! slug &&
-		! navigationMenuFromCollection &&
-		( hasResolvedNavigationMenus || hasQueriedBySlug );
+		( ! navigationMenuFromCollection ||
+			isNavigationMenuFromCollectionProvisional );
+
+	// Once asked, the query stays on. Saving any menu invalidates every menu
+	// query, which refetches the loaded menus and clears the record of the
+	// slug query having been made. Waiting for the loaded menus again would
+	// turn the query off and hide the menu until they resolve, so whether it
+	// was asked is kept here instead.
+	const slugQueryKey = slug ? `${ canUseEditContext }:${ slug }` : undefined;
+	const [ queriedSlugQueryKey, setQueriedSlugQueryKey ] = useState<
+		string | undefined
+	>();
+	const shouldQueryBySlug =
+		needsSlugQuery &&
+		( hasResolvedNavigationMenus || queriedSlugQueryKey === slugQueryKey );
+	if ( shouldQueryBySlug && queriedSlugQueryKey !== slugQueryKey ) {
+		setQueriedSlugQueryKey( slugQueryKey );
+	}
 
 	const {
 		records: navigationMenusMatchingSlug,
@@ -175,10 +187,15 @@ export default function useNavigationMenu( ref?: number, slug?: string ) {
 		{ enabled: shouldQueryBySlug }
 	);
 
+	// A published menu the server matched wins over a provisional draft.
 	const resolvedMenuId = slug
-		? (
-				navigationMenuFromCollection ??
-				getQueriedNavigationMenu( navigationMenusMatchingSlug )
+		? getQueriedNavigationMenu(
+				navigationMenuFromCollection
+					? [
+							navigationMenuFromCollection,
+							...( navigationMenusMatchingSlug ?? [] ),
+						]
+					: navigationMenusMatchingSlug
 			)?.id
 		: ref;
 

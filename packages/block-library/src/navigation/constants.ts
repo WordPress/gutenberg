@@ -40,19 +40,20 @@ export const VIEW_NAVIGATION_MENUS_QUERY = {
  * The server sanitizes the `slug` parameter, so it matches the menu the front
  * end renders. WordPress keeps the slug of a published `wp_navigation` post
  * unique, suffixing it on publish if any other menu holds it, but it leaves
- * draft slugs alone. So at most one published menu matches, and the page size
- * only has to leave room for drafts sharing the slug beside it.
+ * draft slugs alone. So at most one published menu matches, but any number of
+ * drafts can match beside it, and every page is fetched so that they cannot
+ * push the published menu out of the response.
  *
  * Users who can only view menus cannot ask for drafts, so they get the same
  * published, view context query as `VIEW_NAVIGATION_MENUS_QUERY`.
  */
 const EDITABLE_NAVIGATION_MENUS_BY_SLUG_QUERY = {
-	per_page: 10,
+	per_page: -1,
 	status: [ 'publish', 'draft' ],
 };
 
 const VIEW_NAVIGATION_MENUS_BY_SLUG_QUERY = {
-	per_page: 10,
+	per_page: -1,
 	status: 'publish',
 	context: 'view',
 };

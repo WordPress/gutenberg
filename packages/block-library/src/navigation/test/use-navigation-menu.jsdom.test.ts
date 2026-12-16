@@ -541,15 +541,84 @@ describe( 'useNavigationMenus', () => {
 			resolveEditableMenus();
 			resolveRecordsBySlug( registry, '\u4f60\u597d', [ encodedMenu ] );
 
-			// Saving another menu refetches the loaded menus.
-			const dispatch = registry.dispatch( coreStore );
-			const args = [ 'postType', 'wp_navigation', EDIT_QUERY ];
-			dispatch.invalidateResolution( 'getEntityRecords', args );
-			dispatch.startResolution( 'getEntityRecords', args );
-
-			expect( getMenuBySlug( '\u4f60\u597d' ).resolvedMenuId ).toBe(
-				encodedMenu.id
+			const { result, rerender } = renderHook( () =>
+				useNavigationMenu( undefined, '\u4f60\u597d' )
 			);
+			expect( result.current.resolvedMenuId ).toBe( encodedMenu.id );
+
+			// Saving any menu invalidates every menu query, the query for the
+			// slug included, and refetches the loaded menus.
+			const dispatch = registry.dispatch( coreStore );
+			dispatch.invalidateResolutionForStoreSelector( 'getEntityRecords' );
+			dispatch.startResolution( 'getEntityRecords', [
+				'postType',
+				'wp_navigation',
+				EDIT_QUERY,
+			] );
+			rerender();
+
+			expect( result.current.resolvedMenuId ).toBe( encodedMenu.id );
+		} );
+
+		describe( 'when the loaded menus match a draft', () => {
+			const draftHeaderMenu = {
+				...headerMenu,
+				id: 20,
+				status: 'draft',
+			};
+
+			// Published menus that do not hold the slug.
+			function getOtherMenus( count: number ) {
+				return Array.from( { length: count }, ( _, index ) => ( {
+					...footerMenu,
+					id: 100 + index,
+					slug: `other-${ index }`,
+				} ) );
+			}
+
+			it( 'resolves the draft without asking the server when every menu was loaded', () => {
+				resolveEditableMenus( [ draftHeaderMenu, footerMenu ] );
+
+				expect( getMenuBySlug( 'header' ).resolvedMenuId ).toBe(
+					draftHeaderMenu.id
+				);
+				expect(
+					registry
+						.select( coreStore )
+						.hasStartedResolution(
+							'getEntityRecords',
+							getNavigationMenusBySlugArgs( 'header' )
+						)
+				).toBe( false );
+			} );
+
+			it( 'prefers a published menu the server matched when the loaded menus were capped', () => {
+				// The published menu is older than the 100 loaded menus.
+				resolveEditableMenus( [
+					draftHeaderMenu,
+					...getOtherMenus( 99 ),
+				] );
+				resolveRecordsBySlug( registry, 'header', [
+					draftHeaderMenu,
+					headerMenu,
+				] );
+
+				expect( getMenuBySlug( 'header' ).resolvedMenuId ).toBe(
+					headerMenu.id
+				);
+			} );
+
+			it( 'keeps the draft when the server matched no published menu', () => {
+				resolveEditableMenus( [
+					draftHeaderMenu,
+					...getOtherMenus( 99 ),
+				] );
+				resolveRecordsBySlug( registry, 'header', [ draftHeaderMenu ] );
+
+				expect( getMenuBySlug( 'header' ).resolvedMenuId ).toBe(
+					draftHeaderMenu.id
+				);
+			} );
 		} );
 
 		describe( 'for a user who cannot create menus', () => {
