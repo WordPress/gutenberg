@@ -286,19 +286,23 @@ Package maintainers who want to onboard another package to Changie can refer to 
 
 ### Automated authoring (via Changie)
 
-Packages configured in `.changie.yaml` use independent changelog fragment files rather than editing `CHANGELOG.md` directly. This avoids git merge conflicts during rebases.
+For packages listed in `.changie.yaml`, commit one YAML file per distinct change that affects consumers. Two PRs can add notes in the same category without editing the same line. The release tool generates `CHANGELOG.md` from published notes. Do not edit that file directly.
 
-1.  `npm run changelog:add` - Run the interactive changelog tool to create a changelog entry.
-2.  Follow the prompts to select the package project and category (kind), then enter a consumer-facing summary. This creates an independent YAML fragment under `.changes/unreleased/`. Release preparation adds the PR link when it can identify the merged PR.
-3.  `npm run lint:changelogs` - Verify formatting with the project validator (optional).
+1.  Run `npm run changelog:add`. Select the package and kind, enter the PR number and describe the change. Use `npm run changelog:add -- -e` to write the description in your editor.
+2.  Check the result with `npm run changelog:preview -- <package-name>`. Run `npm run lint:changelogs` to validate it.
+3.  Commit the new `.yaml` file directly in `.changes/unreleased/`. Changie skips `.yml` files and subfolders. If the note changes during review, edit that file.
 
-Fragment descriptions can contain multiline paragraphs and nested lists, but must not contain Markdown heading lines, including indented headings or headings inside code examples. Changelog sections are generated from the selected kind, and heading lines inside descriptions can interfere with release version calculation. The shared validator checks this rule during authoring and CI, including for manually written YAML fragments.
+Once a release branch includes a fragment, leave it intact on trunk. Write a new fragment for a later change. To correct a note in the release, follow [Backporting package changelog entries](../docs/contributors/code/release/package-release-and-core-updates.md#backporting-package-changelog-entries).
 
-#### Additional commands
+To create a note without a prompt, supply all four values. An agent can fill in the PR number once the PR is open.
 
--   **Preview unreleased notes**: preview the compiled unreleased notes for a package: `npm run changelog:preview -- <package-name>`.
--   **Write using your text editor**: use `-e` to write the description in your `$EDITOR`: `npm run changelog:add -- -e`.
--   **Direct non-interactive creation**: pass flags directly to skip interactive prompts: `npm run changelog:add -- -j <package-name> -k "<Kind>" -b "<Description>" --interactive=false`.
+```bash
+npm run changelog:add -- -j <package-name> -k "<Kind>" -m "PR=<number>" -b "<Description>"
+```
+
+If the same change affects both packages in the same way, use `-j ui,components` to write one file per package. Use separate commands if the kinds or descriptions differ. For other packages in the same PR, follow [Manual authoring](#manual-authoring).
+
+Changie adds the PR link and the final period. For a note that credits several PRs, put earlier numbers in `custom.RelatedPRs` as a quoted, comma-separated string such as `'12345,12346'`. Keep the last number in `custom.PR`. Write one list item per note. Indent continuation lines and nested bullets by four spaces. Leave out blank lines and Markdown headings. Changie puts the PR link on the parent item and adds the heading for each kind.
 
 ### Manual authoring
 
@@ -328,7 +332,7 @@ The automated package publishing workflow will at most bump the minor version of
 
 A `0.x` package is promoted to `1.0.0` by adding a **Stable Release** entry:
 
--   **For packages using changelog fragments (via Changie)**: run `npm run changelog:add -- -j <package-name> -k "Stable Release" -b "Mark package as stable and production-ready." --interactive=false` (or select `Stable Release` in the interactive `npm run changelog:add` prompt). This creates the promotion fragment under `.changes/unreleased/`.
+-   **For packages using changelog fragments (via Changie)**: run `npm run changelog:add -- -j <package-name> -k "Stable Release" -m "PR=<PR#>" -b "Mark package as stable and production-ready"` (or select `Stable Release` in the interactive `npm run changelog:add` prompt). This creates the promotion fragment under `.changes/unreleased/`.
 -   **For manual packages**: add a `### Stable Release` subsection directly under `## Unreleased` in `CHANGELOG.md`:
 
 ```md
