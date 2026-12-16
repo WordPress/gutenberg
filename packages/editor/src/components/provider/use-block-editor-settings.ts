@@ -222,6 +222,7 @@ function useBlockEditorSettings(
 						image_strip_meta?: boolean;
 						image_max_bit_depth?: number;
 						generate_animated_image_subsizes?: boolean;
+						video_keep_original?: boolean;
 				  }
 				| undefined;
 
