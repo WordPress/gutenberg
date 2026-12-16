@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Copy `hideTitleFromVision` from `widget.json` into `build/widgets/registry.php`, as `hide_title_from_vision`.
+
 ## 0.30.0 (2026-12-16)
 
 ### Enhancements

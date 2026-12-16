@@ -27,6 +27,8 @@ The dashboard widget interprets `presentation` and determines how much chrome a 
 -   `content-bleed` keeps the header but lets the content fill the available area.
 -   `full-bleed` hides the header and the footer and gives the widget the whole tile, while keeping the identity available to assistive technology.
 
+`hideTitleFromVision` leaves the identity (`icon`, `title`, `help`) out of the header but keeps the header's toolbar and the footer, and keeps the title as a visually hidden heading that names the tile. A header left with nothing to show takes no space.
+
 Whatever the presentation, an error boundary and a loading fallback wrap the content, so a widget that throws or suspends never breaks the tile.
 
 ## The header

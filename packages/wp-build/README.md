@@ -674,7 +674,7 @@ Widgets use a dual-entry pattern, similar in spirit to how blocks split metadata
 | ------------------------------------------------------------------ | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Identity (`name`)                                                  | `widget.json`     | server needs it to register; the record carries it to the client                                                                 |
 | Translatable metadata (`title`, `description`, `help`, `keywords`) | `widget.json`     | translated server-side via `textdomain`, so the host receives localized strings without a JS runtime                             |
-| Framing (`category`, `presentation`)                               | `widget.json`     | plain JSON the host reads without a JS runtime                                                                                   |
+| Framing (`category`, `presentation`, `hideTitleFromVision`)        | `widget.json`     | plain JSON the host reads without a JS runtime                                                                                   |
 | Icon and actions (`icon`, `actions`)                               | `widget.json`     | plain JSON; the icon is a registered name resolved client-side, action labels are translated server-side via `textdomain`        |
 | Attribute schema (types, options, labels, `relevance`)             | `widget.json`     | plain JSON; labels translated server-side via `textdomain`; a `widget.ts` entry with the same `id` adds what JSON cannot express |
 | `example` attributes                                               | `widget.json`     | plain JSON; a `widget.ts` `example` wins when its values need code                                                               |
@@ -713,6 +713,7 @@ Rule of thumb: anything the host needs before loading a widget's module — iden
 - **`example`** (optional): Structured example, `{ "attributes": { … } }`: the attributes hosts preview the widget with, and apply to a new instance created without any. JSON values only; an `example` in `widget.ts` wins over it.
 - **`category`** (optional): Grouping category for filtering
 - **`presentation`** (optional): Rendering intent (`framed`, `content-bleed`, `full-bleed`)
+- **`hideTitleFromVision`** (optional): `true` to hide the title from view while keeping it for assistive technology, for a widget that the surrounding page already names
 - **`textdomain`** (optional): Gettext text domain for translating `title`, `description`, `help`, `keywords`, action labels and attribute labels
 
 ### `widget.ts` — runtime values

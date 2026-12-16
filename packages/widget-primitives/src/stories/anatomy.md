@@ -20,7 +20,7 @@ When the render body itself needs identity data, it reads it through `useWidgetI
 
 ## Framing
 
-How the widget asks to sit in the host's frame. Today this layer holds one property, `presentation`.
+How the widget asks to sit in the host's frame. Today this layer holds two properties, `presentation` and `hideTitleFromVision`.
 
 `presentation` suggests how much chrome the widget wants around it.
 The widget speaks in its own vocabulary ("render me without a frame"); the host decides how to materialize it, including whether to show the identity at all and which parts of it.
@@ -38,6 +38,8 @@ Painting the icon and title into a header is the conventional choice, not the on
 A host that hides the header still keeps the identity available, so assistive technology can name the tile.
 
 ![In full-bleed, the widget owns the tile edge to edge while the host keeps the identity header in a VisuallyHidden node for accessibility. Shown with Welcome.](./assets/presentation-full-bleed.svg)
+
+`hideTitleFromVision` keeps the frame that `presentation` asks for, but asks the host not to show the title, for a widget that the page around it already names. As with `full-bleed`, the host keeps the title available, so assistive technology can still name the tile.
 
 Framing is the layer the host translates, and the one place where the same declaration can yield different results in different hosts. Each host makes these calls differently; another host could honor the same three values in its own way.
 

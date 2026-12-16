@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `hideTitleFromVision` to widget types, and read it from a record's `hide_title_from_vision`, so a widget can hide its title from view while keeping it for assistive technology.
+
 ## 0.14.0 (2026-12-16)
 
 ## 0.13.0 (2026-12-02)

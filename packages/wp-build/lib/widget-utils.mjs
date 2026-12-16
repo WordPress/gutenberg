@@ -59,18 +59,19 @@ export function getAllWidgets( rootDir ) {
 
 /**
  * @typedef {Object} WidgetMetadata
- * @property {string}                                    name           Widget namespaced identifier.
- * @property {string}                                    [title]        Human-readable title.
- * @property {string}                                    [description]  Short description.
- * @property {WidgetHelpMetadata}                        [help]         Contextual help note for compact surfaces.
- * @property {string}                                    [icon]         Registered icon name (`collection/icon-name`).
- * @property {WidgetActionMetadata[]}                    [actions]      Declarative actions the widget exposes.
- * @property {WidgetAttributeMetadata[]}                 [attributes]   Attribute schema, the JSON-expressible subset of a DataViews `Field`.
- * @property {WidgetExampleMetadata}                     [example]      Structured example: `attributes` as plain JSON values.
- * @property {string}                                    [category]     Grouping category.
- * @property {'framed' | 'content-bleed' | 'full-bleed'} [presentation] Authoring intent about how the widget wants to render.
- * @property {string[]}                                  [keywords]     Search aliases used to match the widget.
- * @property {string}                                    [textdomain]   Gettext text domain for translations.
+ * @property {string}                                    name                  Widget namespaced identifier.
+ * @property {string}                                    [title]               Human-readable title.
+ * @property {string}                                    [description]         Short description.
+ * @property {WidgetHelpMetadata}                        [help]                Contextual help note for compact surfaces.
+ * @property {string}                                    [icon]                Registered icon name (`collection/icon-name`).
+ * @property {WidgetActionMetadata[]}                    [actions]             Declarative actions the widget exposes.
+ * @property {WidgetAttributeMetadata[]}                 [attributes]          Attribute schema, the JSON-expressible subset of a DataViews `Field`.
+ * @property {WidgetExampleMetadata}                     [example]             Structured example: `attributes` as plain JSON values.
+ * @property {string}                                    [category]            Grouping category.
+ * @property {'framed' | 'content-bleed' | 'full-bleed'} [presentation]        Authoring intent about how the widget wants to render.
+ * @property {boolean}                                   [hideTitleFromVision] Hide the title from view, keeping it for assistive technology.
+ * @property {string[]}                                  [keywords]            Search aliases used to match the widget.
+ * @property {string}                                    [textdomain]          Gettext text domain for translations.
  */
 
 /**
