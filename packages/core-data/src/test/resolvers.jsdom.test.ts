@@ -427,10 +427,7 @@ describe( 'getEntityRecord', () => {
 		];
 
 		vi.mocked( getEntitySyncManager ).mockImplementation( () =>
-			asSyncManager( {
-				...syncManager,
-				shouldSync: vi.fn( () => false ),
-			} )
+			asSyncManager( syncManager )
 		);
 		vi.mocked( isSyncEngineUnavailable ).mockReturnValue( true );
 		window.__experimentalEnableRealTimeCollaboration = true;
@@ -458,6 +455,7 @@ describe( 'getEntityRecord', () => {
 			} )
 		);
 
+		expect( syncManager.load ).not.toHaveBeenCalled();
 		expect( dispatch.setCollaborationSupported ).toHaveBeenCalledWith(
 			false
 		);
