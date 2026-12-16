@@ -48,6 +48,7 @@ import type { SuggestionNote, SuggestionStore } from './suggestion-store';
 import { useSuggestionSession } from './suggestion-session';
 import type { StructuralCapture } from './suggestion-session';
 import {
+	areStoredOperationsEqual,
 	operationsFromMarker,
 	findStructuralOp,
 	findInlineOp,
@@ -121,7 +122,6 @@ export function operationsForBlock(
 			ops.push( structural );
 		}
 	}
-	const { metadata: _meta, ...live } = attributes ?? {};
 	// A proposal grouped with other blocks' suggestions (a deletion across
 	// blocks) names the group; on a structural marker that op already does.
 	const groupId =
@@ -129,7 +129,7 @@ export function operationsForBlock(
 			? { groupId: marker.groupId }
 			: {};
 	for ( const op of operationsFromMarker(
-		live,
+		attributes,
 		proposedAttributes( marker )
 	) ) {
 		ops.push( { ...op, ...groupId } );
@@ -396,15 +396,18 @@ export default function SuggestionAutoSave() {
 						commentId = hinted;
 						/*
 						 * A reloaded marker whose note
-						 * already holds these operations has nothing to save;
-						 * without this every pending note of ours would be
-						 * rewritten on load.
+						 * already holds these operations, as the server
+						 * stores them, has nothing to save; without this
+						 * every pending note of ours would be rewritten on
+						 * load.
 						 */
 						const payload = record!.payload;
 						if (
 							payload &&
-							fingerprintOperations( payload.operations ) ===
-								fingerprint
+							areStoredOperationsEqual(
+								payload.operations,
+								operations
+							)
 						) {
 							tracked.commentId = commentId;
 							tracked.syncedOpsKey = fingerprint;
