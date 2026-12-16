@@ -18,8 +18,9 @@ interface MockMediaReplaceFlowProps {
 }
 
 let mockMediaReplaceFlowProps: MockMediaReplaceFlowProps | undefined;
-// The sidebar's track image control is a `MediaReplaceFlow` too, which
-// `MediaControl` renders with a class name of its own.
+// The sidebar's audio and track image controls are `MediaReplaceFlow`s too,
+// which `MediaControl` renders with a class name of its own.
+let mockTrackAudioMediaReplaceFlowProps: MockMediaReplaceFlowProps | undefined;
 let mockTrackImageMediaReplaceFlowProps: MockMediaReplaceFlowProps | undefined;
 
 vi.mock( import( '@wordpress/block-editor' ), ( async () => {
@@ -37,10 +38,16 @@ vi.mock( import( '@wordpress/block-editor' ), ( async () => {
 		),
 		MediaPlaceholder: () => <div />,
 		MediaReplaceFlow: ( props: MockMediaReplaceFlowProps ) => {
-			if ( props.className ) {
+			if ( ! props.className ) {
+				mockMediaReplaceFlowProps = props;
+			} else if (
+				( props.allowedTypes as string[] | undefined )?.includes(
+					'image'
+				)
+			) {
 				mockTrackImageMediaReplaceFlowProps = props;
 			} else {
-				mockMediaReplaceFlowProps = props;
+				mockTrackAudioMediaReplaceFlowProps = props;
 			}
 			const { name, onSelect } = props;
 			return <button onClick={ () => onSelect( {} ) }>{ name }</button>;
@@ -166,6 +173,7 @@ function renderEdit(
 describe( 'PlaylistTrackEdit', () => {
 	beforeEach( () => {
 		mockMediaReplaceFlowProps = undefined;
+		mockTrackAudioMediaReplaceFlowProps = undefined;
 		mockTrackImageMediaReplaceFlowProps = undefined;
 		( useDispatch as Mock ).mockReturnValue( {
 			createErrorNotice: vi.fn(),
@@ -208,6 +216,95 @@ describe( 'PlaylistTrackEdit', () => {
 		expect(
 			screen.getByRole( 'textbox', { name: 'Album' } )
 		).toBeInTheDocument();
+	} );
+
+	it( 'offers to add audio from the toolbar and the sidebar before a track has audio', () => {
+		renderEdit( {
+			attributes: { blob: undefined, id: undefined, src: undefined },
+			isSelected: true,
+		} );
+
+		expect( mockMediaReplaceFlowProps ).toEqual(
+			expect.objectContaining( { name: 'Add audio' } )
+		);
+		expect( mockTrackAudioMediaReplaceFlowProps ).toEqual(
+			expect.objectContaining( {
+				allowedTypes: [ 'audio' ],
+				mediaURL: undefined,
+			} )
+		);
+		expect(
+			screen.getByRole( 'heading', { name: 'Media' } )
+		).toBeInTheDocument();
+	} );
+
+	it( 'shows the track audio as a media control in the sidebar', () => {
+		renderEdit( { isSelected: true } );
+
+		expect( mockMediaReplaceFlowProps ).toEqual(
+			expect.objectContaining( { name: 'Replace' } )
+		);
+		expect( mockTrackAudioMediaReplaceFlowProps ).toEqual(
+			expect.objectContaining( {
+				mediaId: 1,
+				mediaURL: 'https://example.com/song.mp3',
+			} )
+		);
+		expect(
+			screen.getByRole( 'button', { name: /song\.mp3/ } )
+		).toBeInTheDocument();
+	} );
+
+	it( 'does not show the media panel when multiple playlist tracks are selected', () => {
+		renderEdit( { isSelected: false } );
+
+		expect( mockTrackAudioMediaReplaceFlowProps ).toBeUndefined();
+		expect(
+			screen.queryByRole( 'heading', { name: 'Media' } )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'sets the track audio from the sidebar media control', () => {
+		const { setAttributes } = renderEdit( {
+			attributes: { blob: undefined, id: undefined, src: undefined },
+			isSelected: true,
+		} );
+
+		act( () => {
+			mockTrackAudioMediaReplaceFlowProps!.onSelect( {
+				id: 3,
+				url: 'https://example.com/new-song.mp3',
+				title: 'New Song',
+			} );
+		} );
+
+		expect( setAttributes ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				id: 3,
+				src: 'https://example.com/new-song.mp3',
+				title: 'New Song',
+			} )
+		);
+	} );
+
+	it( 'resets the track and the details that came with its audio', () => {
+		const { setAttributes } = renderEdit( { isSelected: true } );
+
+		act( () => {
+			mockTrackAudioMediaReplaceFlowProps!.onReset!();
+		} );
+
+		expect( setAttributes ).toHaveBeenCalledWith( {
+			blob: undefined,
+			id: undefined,
+			src: undefined,
+			album: undefined,
+			artist: undefined,
+			image: undefined,
+			imageAlt: undefined,
+			length: undefined,
+			title: undefined,
+		} );
 	} );
 
 	it( 'allows the track image alternative text to be edited', () => {
