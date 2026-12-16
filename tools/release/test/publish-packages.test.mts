@@ -124,13 +124,13 @@ describe( 'npm publication and recovery', () => {
 		);
 		return target;
 	}
-	async function run( cwd: string, ...args: string[] ) {
+	async function invoke( args: string[] ) {
 		const env = Object.fromEntries(
 			Object.entries( process.env ).filter(
 				( [ key ] ) => ! /^npm_config_|^GIT_/i.test( key )
 			)
 		);
-		return exec( process.execPath, [ cli, cwd, 'next', ...args ], {
+		return exec( process.execPath, args, {
 			env: {
 				...env,
 				TMPDIR: directory,
@@ -142,6 +142,19 @@ describe( 'npm publication and recovery', () => {
 				npm_config_update_notifier: 'false',
 			},
 		} );
+	}
+	function run( cwd: string, ...args: string[] ) {
+		return invoke( [ cli, cwd, 'next', ...args ] );
+	}
+	function runNext( cwd: string, ...args: string[] ) {
+		return invoke( [
+			join( dirname( cli ), 'cli.js' ),
+			'npm-next',
+			'--ci',
+			'--repository-path',
+			cwd,
+			...args,
+		] );
 	}
 	function scratch() {
 		return git( 'ls-remote', '--refs', 'origin', `${ prefix }/*` );
@@ -313,6 +326,67 @@ describe( 'npm publication and recovery', () => {
 			);
 		}
 		rmSync( directory, { recursive: true, force: true } );
+	} );
+
+	it( 'publishes npm-next from trunk without Lerna and verifies the release tags', async () => {
+		file( 'packages/a/index.js', 'export default 1;\n' );
+		git( 'add', '.' );
+		git( 'commit', '--quiet', '-m', 'Change on trunk' );
+		git( 'push', 'origin', 'HEAD:refs/heads/trunk' );
+		const target = join( directory, 'workflow' );
+		gitAt(
+			directory,
+			'clone',
+			'--quiet',
+			'--no-single-branch',
+			'--branch',
+			'trunk',
+			'--depth=1',
+			`file://${ remote }`,
+			target
+		);
+		gitAt( target, 'config', 'user.name', 'Fixture' );
+		gitAt( target, 'config', 'user.email', 'fixture@example.test' );
+		await runNext( target, '--semver', 'minor' );
+		const commit = gitAt( remote, 'rev-parse', 'refs/heads/wp/next' );
+		expect(
+			gitAt( remote, 'show', `${ commit }:packages/a/index.js` )
+		).toBe( 'export default 1;' );
+		expect( uploads ).toHaveLength( names.length );
+		for ( const name of names ) {
+			const version = published[ name ][ 'dist-tags' ].next;
+			expect( version ).toMatch( /^1\.1\.0-next\.v\.\d{12}\.0$/ );
+			expect( published[ name ].versions[ version ].gitHead ).toBe(
+				commit
+			);
+			expect(
+				gitAt(
+					remote,
+					'rev-parse',
+					`refs/tags/${ name }@${ version }^{}`
+				)
+			).toBe( commit );
+		}
+		expect( scratch() ).toBe( '' );
+	}, 60_000 );
+
+	it( 'resumes npm-next from Lerna refs without syncing trunk again', async () => {
+		pushLerna();
+		seed( names[ 0 ], '1.0.1', prepared );
+		await runNext( fresh() );
+		expect( uploads ).toEqual( [ tags[ 1 ] ] );
+		checkPublic();
+	}, 45_000 );
+
+	it( 'preserves incomplete npm-next refs for manual recovery', async () => {
+		git( 'push', 'origin', `${ prepared }:${ prefix }/release-type/next` );
+		const before = scratch();
+		await expect( runNext( fresh() ) ).rejects.toThrow(
+			'Incomplete or different release route'
+		);
+		expect( scratch() ).toBe( before );
+		expect( reads ).toEqual( [] );
+		expect( uploads ).toEqual( [] );
 	} );
 
 	it( 'resumes a partial Lerna release from a shallow checkout and verifies a lost upload response', async () => {

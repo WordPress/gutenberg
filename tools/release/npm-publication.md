@@ -1,6 +1,8 @@
 # Publish and recover a prepared npm release
 
-Use this command for rehearsals with an isolated npm registry and a disposable Git remote. The production workflow uses the Lerna release CLI.
+The development workflow runs `npm-next` to prepare and publish `next` releases. To resume a failed development release, rerun the workflow with the same release type. It checks for saved refs before syncing `wp/next` with `trunk`. Stable, bugfix and WordPress releases still use Lerna.
+
+Use the commands below for rehearsals with an isolated npm registry and a disposable Git remote.
 
 Run `publish-packages.mts` from a checkout with the release tools installed. Use the shared release CLI's Node.js and npm toolchain and the publishing branch's npm configuration in a clean, disposable publishing clone. Set its `origin` to the disposable remote. Run one publication or cancellation at a time for the target branch. `latest` and `bugfix` both use `wp/latest`.
 

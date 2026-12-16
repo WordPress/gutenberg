@@ -2047,6 +2047,75 @@ async function backportCommitsToBranch(
 }
 
 /**
+ * Publishes a new development release or resumes one from saved refs.
+ *
+ * @param {WPPackagesConfig} config Command config.
+ */
+async function runDevelopmentRelease( config ) {
+	const { gitWorkingDirectoryPath: checkout, minimumVersionBump } = config;
+	const { gitIn, remoteRefs, scratchNamespace } =
+		await import( '../lib/release-publication-git.mts' );
+	const { prepareVersions } = await import( '../prepare-versions.mts' );
+	const { publishPackages } = await import( '../publish-packages.mts' );
+	const route = {
+		route: 'next',
+		branch: config.npmReleaseBranch,
+		distTag: config.distTag,
+	};
+	const namespace = scratchNamespace( route );
+	const saved = remoteRefs( gitIn( checkout ), [ `${ namespace }/*` ] );
+	let record;
+	if ( saved.size ) {
+		log( `>> Resuming the prepared release in ${ namespace }.` );
+	} else {
+		await runNpmReleaseBranchSyncStep( 'trunk', config );
+		const prepared = await prepareVersions( checkout, {
+			releaseType: 'next',
+			increment: minimumVersionBump,
+			time: new Date(),
+		} );
+		record = prepared.record;
+	}
+	if ( config.interactive ) {
+		await askForConfirmation(
+			'Publish the prepared development release to npm and push its Git tags?',
+			false,
+			config.abortMessage
+		);
+	}
+	return publishPackages( checkout, route, record );
+}
+
+/**
+ * Publishes a release through the publishing branch's Lerna installation.
+ *
+ * @param {WPPackagesConfig} config Command config.
+ * @param {Object}           deps   Dependencies.
+ */
+async function runLernaRelease( config, deps ) {
+	const {
+		deletePreparedCommitFn = deleteNpmReleasePreparedCommit,
+		finalizePreparedNpmReleaseFn = finalizePreparedNpmRelease,
+		prepareNpmReleaseFn = prepareNpmRelease,
+		publishPreparedPackagesToNpmFn = publishPreparedPackagesToNpm,
+		resumePreparedNpmReleaseFn = resumePreparedNpmRelease,
+	} = deps;
+	let releaseState = await resumePreparedNpmReleaseFn( config );
+	if ( ! releaseState ) {
+		releaseState = await prepareNpmReleaseFn( config );
+		releaseState.publishCommit = await publishPreparedPackagesToNpmFn(
+			config,
+			releaseState
+		);
+	}
+	await finalizePreparedNpmReleaseFn( config, releaseState );
+	await deletePreparedCommitFn(
+		config.gitWorkingDirectoryPath,
+		config.npmReleaseBranch
+	);
+}
+
+/**
  * Runs WordPress packages release.
  *
  * @param {WPPackagesConfig} config         Command config.
@@ -2056,13 +2125,6 @@ async function backportCommitsToBranch(
  * @return {Promise<void>}
  */
 async function runPackagesRelease( config, customMessages, deps = {} ) {
-	const {
-		deletePreparedCommitFn = deleteNpmReleasePreparedCommit,
-		finalizePreparedNpmReleaseFn = finalizePreparedNpmRelease,
-		prepareNpmReleaseFn = prepareNpmRelease,
-		publishPreparedPackagesToNpmFn = publishPreparedPackagesToNpm,
-		resumePreparedNpmReleaseFn = resumePreparedNpmRelease,
-	} = deps;
 	log(
 		formats.title(
 			'\n💃 Time to publish WordPress packages to npm 🕺\n\n'
@@ -2097,19 +2159,12 @@ async function runPackagesRelease( config, customMessages, deps = {} ) {
 		);
 	}
 
-	let releaseState = await resumePreparedNpmReleaseFn( config );
-	if ( ! releaseState ) {
-		releaseState = await prepareNpmReleaseFn( config );
-		releaseState.publishCommit = await publishPreparedPackagesToNpmFn(
-			config,
-			releaseState
-		);
+	let development;
+	if ( config.releaseType === 'next' ) {
+		development = await runDevelopmentRelease( config );
+	} else {
+		await runLernaRelease( config, deps );
 	}
-	await finalizePreparedNpmReleaseFn( config, releaseState );
-	await deletePreparedCommitFn(
-		config.gitWorkingDirectoryPath,
-		config.npmReleaseBranch
-	);
 
 	await runStep(
 		'Cleaning the temporary folders',
@@ -2121,6 +2176,16 @@ async function runPackagesRelease( config, customMessages, deps = {} ) {
 				)
 			)
 	);
+
+	if ( development?.status === 'empty' ) {
+		log( '>> No packages need publishing.' );
+		return;
+	}
+	if ( development ) {
+		log(
+			`>> Verified development release ${ development.commit } on wp/next.`
+		);
+	}
 
 	log(
 		'\n>> 🎉 WordPress packages are now published!\n\n',

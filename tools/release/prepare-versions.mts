@@ -34,6 +34,13 @@ const releaseTypes = [ 'next', 'latest', 'bugfix', 'wp' ] as const;
 const increments = [ 'major', 'minor', 'patch' ] as const;
 type ReleaseType = ( typeof releaseTypes )[ number ];
 type Increment = ( typeof increments )[ number ];
+type PreparationOptions = {
+	releaseType: ReleaseType;
+	increment: Increment;
+	wpVersion?: string;
+	pluginBranch?: string;
+	time: Date;
+};
 type PreparedRelease = Pick<
 	ReturnType< typeof planPackageVersions >,
 	'baselineTag' | 'baselineCommit' | 'packages'
@@ -139,13 +146,7 @@ function inferPluginBranch(
 async function prepareInClone(
 	checkout: string,
 	scratch: string,
-	options: {
-		releaseType: ReleaseType;
-		increment: Increment;
-		wpVersion?: string;
-		pluginBranch?: string;
-		time: Date;
-	}
+	options: PreparationOptions
 ) {
 	const { releaseType, increment, wpVersion, pluginBranch, time } = options;
 	const source = gitIn( checkout );
@@ -365,7 +366,7 @@ function saveRelease(
 		installPreparedRelease( source, scratch, release );
 		if ( saved ) {
 			rmSync( pending );
-			return;
+			return record;
 		}
 	} catch ( error ) {
 		rmSync( pending, { force: true } );
@@ -373,6 +374,7 @@ function saveRelease(
 	}
 	// Keep the pending record if the final rename fails after the refs changed.
 	renameSync( pending, record );
+	return record;
 }
 
 async function main() {
@@ -433,38 +435,48 @@ async function main() {
 		'rev-parse',
 		'--show-toplevel',
 	] );
+	const { json } = await prepareVersions(
+		checkout,
+		{ releaseType, increment, wpVersion, pluginBranch, time },
+		values[ 'dry-run' ]
+	);
+	process.stdout.write( json );
+}
+
+export async function prepareVersions(
+	checkout: string,
+	options: PreparationOptions,
+	dryRun = false
+) {
 	const source = gitIn( checkout );
-	const dryRun = values[ 'dry-run' ];
 	if ( ! dryRun ) {
 		checkClean( source );
 	}
 	const scratch = mkdtempSync( join( tmpdir(), 'prepare-versions-' ) );
 	const cleanup = () => rmSync( scratch, { recursive: true, force: true } );
 	const removeExitListener = onExit( cleanup, { alwaysLast: true } );
+	let result;
 	try {
-		const release = await prepareInClone( checkout, scratch, {
-			releaseType,
-			increment,
-			wpVersion,
-			pluginBranch,
-			time,
-		} );
+		const release = await prepareInClone( checkout, scratch, options );
 		const json = JSON.stringify( release.prepared, null, 2 ) + '\n';
-		if ( ! dryRun ) {
-			saveRelease( source, scratch, release, json );
-		}
-		process.stdout.write( json );
+		const record = dryRun
+			? undefined
+			: saveRelease( source, scratch, release, json );
+		result = { json, record };
 	} finally {
 		removeExitListener();
 		cleanup();
 	}
+	return result;
 }
 
-try {
-	await main();
-} catch ( error ) {
-	process.stderr.write(
-		( error instanceof Error ? error.message : String( error ) ) + '\n'
-	);
-	process.exitCode = 1;
+if ( import.meta.main ) {
+	try {
+		await main();
+	} catch ( error ) {
+		process.stderr.write(
+			( error instanceof Error ? error.message : String( error ) ) + '\n'
+		);
+		process.exitCode = 1;
+	}
 }
