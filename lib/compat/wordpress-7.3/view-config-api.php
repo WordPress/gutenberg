@@ -65,7 +65,9 @@ add_action( 'registered_post_type', 'gutenberg_register_featured_media_layout_7_
  * Opening the drawer is already the choice to edit, so the frequently edited
  * fields render their controls inline, and the rest keep a panel, pinned
  * below them. The fields come from the default form of post types, without
- * the scheduled date, which the date panel edits too.
+ * the scheduled date, which the date panel edits too. The status uses the
+ * `status_compact` field, whose select fits the narrow drawer better than the
+ * radio group of the `status` field.
  *
  * @since 7.3.0
  *
@@ -99,7 +101,7 @@ function _gutenberg_get_default_posttype_quick_edit_form() {
 				'layout' => $top_label,
 			),
 			array(
-				'id'     => 'status',
+				'id'     => 'status_compact',
 				'layout' => $top_label,
 			),
 			array(

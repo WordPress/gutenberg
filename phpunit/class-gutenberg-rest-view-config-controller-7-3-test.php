@@ -665,7 +665,7 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 
 	/**
 	 * A post type using the default form gets the default quick edit form,
-	 * with the status inline and no scheduled date.
+	 * with the compact status inline and no scheduled date.
 	 *
 	 * @covers ::get_items
 	 */
@@ -673,11 +673,12 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 		$data = $this->get_view_config( 'postType', 'page' );
 
 		$ids = $this->get_field_ids( $data['quick_edit_form'] );
-		$this->assertContains( 'status', $ids );
+		$this->assertContains( 'status_compact', $ids );
+		$this->assertNotContains( 'status', $ids );
 		$this->assertNotContains( 'scheduled_date', $ids );
 		$this->assertSame( 'password', $ids[ array_search( 'discussion', $ids, true ) + 1 ], 'The password should follow the discussion.' );
 
-		$status = $data['quick_edit_form']['fields'][ array_search( 'status', $ids, true ) ];
+		$status = $data['quick_edit_form']['fields'][ array_search( 'status_compact', $ids, true ) ];
 		$this->assertSame( 'regular', $status['layout']['type'] );
 	}
 

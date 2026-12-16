@@ -2,14 +2,13 @@ import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
 import { DataForm } from '@wordpress/dataviews';
-import type { DataFormControlProps, Form } from '@wordpress/dataviews';
+import type { Form } from '@wordpress/dataviews';
 import {
 	Button as WCButton,
 	Modal,
 	Popover as WCPopover,
 } from '@wordpress/components';
 import { createPortal, useEffect, useMemo, useState } from '@wordpress/element';
-import type { ComponentType } from '@wordpress/element';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { loadEditorAssets } from '@wordpress/lazy-editor';
 import { inertValue } from '@wordpress/react-inert-value';
@@ -55,24 +54,13 @@ function withEditorAssets( FieldEdit: any ) {
 	};
 }
 
-/*
- * The drawer is narrow, so it asks the status control for its compact
- * variant, a select, rather than the radio group the editor's sidebar shows.
- */
-function withCompactControl< Item >(
-	FieldEdit: ComponentType< DataFormControlProps< Item > >
-) {
-	return function CompactEdit( props: DataFormControlProps< Item > ) {
-		return (
-			<FieldEdit
-				{ ...props }
-				config={ { ...props.config, compact: true } }
-			/>
-		);
-	};
-}
-
-const fieldsWithBulkEditSupport = [ 'status', 'date', 'author', 'discussion' ];
+const fieldsWithBulkEditSupport = [
+	'status',
+	'status_compact',
+	'date',
+	'author',
+	'discussion',
+];
 
 /*
  * The fields with a regular layout render their controls inline, and the
@@ -153,16 +141,6 @@ export function QuickEditModal( {
 					return {
 						...field,
 						Edit: withEditorAssets( field.Edit ),
-					};
-				}
-
-				if (
-					field.id === 'status' &&
-					typeof field.Edit === 'function'
-				) {
-					return {
-						...field,
-						Edit: withCompactControl( field.Edit ),
 					};
 				}
 
