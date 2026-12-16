@@ -1,6 +1,5 @@
 const fs = require( 'fs' );
 const path = require( 'path' );
-const postcssScss = require( 'postcss-scss' );
 
 const TEXT_ELEMENTS = new Set( [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p' ] );
 
@@ -113,9 +112,24 @@ module.exports = {
 		 *
 		 * @type {string[]}
 		 */
-		const globalStylesheets = extraStylesheets.map( ( name ) =>
-			path.resolve( directory, name )
-		);
+		const globalStylesheets = [];
+		let hasResolvedOptionStylesheets = false;
+
+		/**
+		 * Adds the `stylesheets` option's paths on first use, so files
+		 * without a heading or paragraph skip resolving them.
+		 *
+		 * @return {string[]} Stylesheets for string class names.
+		 */
+		function getGlobalStylesheets() {
+			if ( ! hasResolvedOptionStylesheets ) {
+				hasResolvedOptionStylesheets = true;
+				for ( const name of extraStylesheets ) {
+					globalStylesheets.push( path.resolve( directory, name ) );
+				}
+			}
+			return globalStylesheets;
+		}
 
 		/** @type {import('estree-jsx').JSXOpeningElement[]} */
 		const textElements = [];
@@ -221,7 +235,7 @@ module.exports = {
 			for ( const { className, stylesheet } of references ) {
 				const candidates = stylesheet
 					? [ stylesheet ]
-					: globalStylesheets;
+					: getGlobalStylesheets();
 
 				for ( const candidate of candidates ) {
 					const properties =
@@ -439,10 +453,8 @@ function formatList( properties ) {
  * class name, or `undefined` if the file cannot be read or parsed.
  */
 function getStylesheetClasses( file ) {
-	let stat;
-	try {
-		stat = fs.statSync( file );
-	} catch {
+	const stat = fs.statSync( file, { throwIfNoEntry: false } );
+	if ( ! stat ) {
 		return undefined;
 	}
 
@@ -466,7 +478,8 @@ function getStylesheetClasses( file ) {
  * @return {Map<string, Set<string>>} Typography properties by class name.
  */
 function parseStylesheet( source ) {
-	const root = postcssScss.parse( source );
+	// Loaded on first use, so projects that do not enable the rule skip it.
+	const root = require( 'postcss-scss' ).parse( source );
 	/** @type {Map<string, Set<string>>} */
 	const classes = new Map();
 
