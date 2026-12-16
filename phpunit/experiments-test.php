@@ -321,6 +321,19 @@ class Experiments_Test extends WP_UnitTestCase {
 		$this->assertSame( array( 'gutenberg-react-19' ), $without_channel );
 	}
 
+	public function test_experiments_listed_for_none_are_off_on_canary(): void {
+		$this->require_release_channels();
+		update_option( 'gutenberg-experiments', array() );
+		update_site_option( 'release_channel', 'canary' );
+
+		$none = array_keys( gutenberg_get_experiment_release_channels(), 'none', true );
+		$this->assertNotEmpty( $none );
+
+		foreach ( $none as $id ) {
+			$this->assertFalse( gutenberg_is_experiment_enabled( $id ), "$id should be off on Canary." );
+		}
+	}
+
 	/**
 	 * Returns the experiment properties from the registered setting's schema.
 	 *

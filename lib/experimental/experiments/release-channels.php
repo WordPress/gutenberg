@@ -32,15 +32,15 @@ function gutenberg_get_experiment_release_channels(): array {
 	$channels = array(
 		'gutenberg-block-experiments'                => 'canary',
 		'gutenberg-grid-interactivity'               => 'dev',
-		'gutenberg-media-editor'                     => 'canary',
-		'gutenberg-dataviews-media-modal'            => 'canary',
+		'gutenberg-media-editor'                     => 'none',
+		'gutenberg-dataviews-media-modal'            => 'none',
 		'gutenberg-full-page-client-side-navigation' => 'canary',
 		'gutenberg-real-time-collaboration'          => 'canary',
 		'gutenberg-workflow-palette'                 => 'canary',
 		'gutenberg-extensible-site-editor'           => 'canary',
 		'gutenberg-guidelines'                       => 'canary',
 		'gutenberg-wpds-admin-restyle'               => 'canary',
-		'gutenberg-dashboard-widgets'                => 'canary',
+		'gutenberg-dashboard-widgets'                => 'none',
 	);
 
 	/**
