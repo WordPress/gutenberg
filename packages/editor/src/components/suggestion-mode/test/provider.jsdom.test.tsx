@@ -28,6 +28,7 @@ import {
 	findStructuralOp,
 	findInlineOp,
 	clearSuggestionMarkerAttributes,
+	isAttributeEqual,
 } from '../operations';
 import { useSuggestionsProvider } from '../provider';
 import { getSuggestionsResolvedThisSession } from '../decision-state';
@@ -131,6 +132,37 @@ describe( 'operationsFromMarker', () => {
 		] );
 	} );
 
+	it( 'records a metadata proposal by the keys it changes', () => {
+		const suggestion = { type: 'pending-attributes' };
+		const live = {
+			metadata: { noteId: [ 1 ], suggestion, name: 'Hero', bindings: {} },
+		};
+		// The baseline names neither the marker nor the note link.
+		expect(
+			operationsFromMarker( live, { metadata: { name: 'Banner' } } )
+		).toEqual( [
+			{
+				type: 'attribute-set',
+				attribute: 'metadata',
+				before: { name: 'Hero' },
+				after: { name: 'Banner' },
+			},
+		] );
+		expect(
+			operationsFromMarker( live, { metadata: { name: null } } )
+		).toEqual( [
+			{
+				type: 'attribute-set',
+				attribute: 'metadata',
+				before: { name: 'Hero' },
+				after: { name: null },
+			},
+		] );
+		expect(
+			operationsFromMarker( live, { metadata: { name: 'Hero' } } )
+		).toEqual( [] );
+	} );
+
 	it( 'returns an empty array for an empty proposal', () => {
 		expect( operationsFromMarker( { a: 1 }, {} ) ).toEqual( [] );
 		expect( operationsFromMarker( { a: 1 }, null ) ).toEqual( [] );
@@ -160,6 +192,33 @@ describe( 'applyOperations', () => {
 			content: 'Hi',
 			level: 3,
 			align: 'left',
+		} );
+	} );
+
+	it( 'removes a metadata key proposed as null and keeps the others', () => {
+		const suggestion = { type: 'pending-attributes' };
+		const result = applyOperations(
+			{
+				metadata: {
+					noteId: [ 1 ],
+					suggestion,
+					name: 'Hero',
+					bindings: { a: 1 },
+				},
+			},
+			[
+				{
+					type: 'attribute-set',
+					attribute: 'metadata',
+					before: { name: 'Hero' },
+					after: { name: null },
+				},
+			]
+		);
+		expect( result.metadata ).toEqual( {
+			noteId: [ 1 ],
+			suggestion,
+			bindings: { a: 1 },
 		} );
 	} );
 
@@ -215,6 +274,21 @@ describe( 'applyOperations', () => {
 		// (system metadata) is preserved.
 		expect( finalAttributes.metadata ).toEqual( { noteId: [ 42 ] } );
 		expect( finalAttributes.metadata.suggestion ).toBeUndefined();
+	} );
+} );
+
+describe( 'isAttributeEqual', () => {
+	it( 'reads a number the way JSON from PHP gives it back as the same number', () => {
+		// PHP encodes a float with a fraction and a large integer in
+		// exponent form; JavaScript parses both to the number typed.
+		expect( isAttributeEqual( 3, JSON.parse( '3.0' ) ) ).toBe( true );
+		expect(
+			isAttributeEqual(
+				{ size: 12345678901234567890 },
+				JSON.parse( '{"size":1.2345678901234567e+19}' )
+			)
+		).toBe( true );
+		expect( isAttributeEqual( 3, JSON.parse( '3.5' ) ) ).toBe( false );
 	} );
 } );
 
@@ -275,6 +349,43 @@ describe( 'hasAttributeConflict', () => {
 			hasAttributeConflict( { metadata: { name: 'Renamed since' } }, [
 				rename,
 			] )
+		).toBe( true );
+	} );
+
+	it( 'reads no conflict into a rename or a reset of a named block', () => {
+		const live = { metadata: { noteId: [ 1 ], name: 'Hero' } };
+		for ( const after of [ { name: 'Banner' }, { name: null } ] ) {
+			const op = {
+				type: 'attribute-set',
+				attribute: 'metadata',
+				before: { name: 'Hero' },
+				after,
+			};
+			expect( hasAttributeConflict( live, [ op ] ) ).toBe( false );
+			expect(
+				hasAttributeConflict( { metadata: { name: 'Other' } }, [ op ] )
+			).toBe( true );
+		}
+	} );
+
+	it( 'reads a key the block holds as undefined as a key the baseline left out', () => {
+		const op = {
+			type: 'attribute-set',
+			attribute: 'style',
+			before: { color: { background: 'blue' } },
+			after: null,
+		};
+		expect(
+			hasAttributeConflict(
+				{ style: { color: { text: undefined, background: 'blue' } } },
+				[ op ]
+			)
+		).toBe( false );
+		expect(
+			hasAttributeConflict(
+				{ style: { color: { text: 'red', background: 'blue' } } },
+				[ op ]
+			)
 		).toBe( true );
 	} );
 
@@ -1559,6 +1670,49 @@ describe( 'decision failures leave the block tree untouched', () => {
 				.getNotices()
 				.some( ( notice ) => notice.status === 'error' )
 		).toBe( true );
+	} );
+
+	it( 'keeps a block name when accepting its reset fails', async () => {
+		const target = createBlock( PARAGRAPH, {
+			content: 'Hi',
+			metadata: {
+				noteId: [ 9 ],
+				name: 'Hero',
+				suggestion: {
+					type: 'pending-attributes',
+					commentId: 9,
+					after: { metadata: { name: null } },
+				},
+			},
+		} );
+		const before = target.attributes.metadata;
+		const { registry, getProvider } = setup( [ target ] );
+
+		await act( async () => {
+			await getProvider().applySuggestion( {
+				commentId: 9,
+				clientId: target.clientId,
+				payload: {
+					schemaVersion: 2,
+					blockName: PARAGRAPH,
+					baseRevision: null,
+					operations: [
+						{
+							type: 'attribute-set',
+							attribute: 'metadata',
+							before: { name: 'Hero' },
+							after: { name: null },
+						},
+					],
+				},
+			} );
+		} );
+
+		expect(
+			registry
+				.select( blockEditorStore )
+				.getBlockAttributes( target.clientId )?.metadata
+		).toEqual( before );
 	} );
 
 	it( 'leaves a moved block in place when rejecting fails', async () => {

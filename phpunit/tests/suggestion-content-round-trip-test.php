@@ -500,6 +500,57 @@ class Tests_Suggestion_Content_Round_Trip extends WP_UnitTestCase {
 		$this->assertSame( array( 'level' => 3 ), $extracted['items'][101][0]['after'] );
 	}
 
+	/**
+	 * A heading whose marker proposes a name reset and an emptied layout,
+	 * with the given heading level in its opener.
+	 *
+	 * @param int $level Heading level.
+	 * @return string Content.
+	 */
+	private function heading_proposing_null_and_empty_object( int $level ): string {
+		return $this->fill( "<!-- wp:heading {\"level\":$level,\"metadata\":{\"name\":\"Hero\",\"suggestion\":{\"type\":\"pending-attributes\",\"after\":{\"metadata\":{\"name\":null},\"layout\":{}},\"commentId\":%1}}} -->\n<h2 class=\"wp-block-heading\">T</h2>\n<!-- /wp:heading -->" );
+	}
+
+	public function test_a_null_and_an_empty_object_survive_storage(): void {
+		$content   = $this->heading_proposing_null_and_empty_object( 2 );
+		$extracted = Gutenberg_Suggestion_Content::extract( $content, $this->notes() );
+		// The items go through the note's meta between the passes.
+		$stored = Gutenberg_Suggestion_Content::decode( Gutenberg_Suggestion_Content::encode( $extracted['items'][101] ) );
+
+		$this->assertSame( $content, Gutenberg_Suggestion_Content::inflate( $extracted['content'], array( 101 => $stored ) ) );
+	}
+
+	public function test_a_null_and_an_empty_object_survive_an_opener_changed_since(): void {
+		$extracted = Gutenberg_Suggestion_Content::extract( $this->heading_proposing_null_and_empty_object( 2 ), $this->notes() );
+		$stored    = Gutenberg_Suggestion_Content::decode( Gutenberg_Suggestion_Content::encode( $extracted['items'][101] ) );
+		// Another writer changed the block, so the anchor no longer matches.
+		$changed = str_replace( '"level":2', '"level":4', $extracted['content'] );
+
+		$this->assertSame(
+			$this->fill( "<!-- wp:heading {\"level\":4,\"metadata\":{\"name\":\"Hero\",\"suggestion\":{\"type\":\"pending-attributes\",\"commentId\":%1,\"after\":{\"metadata\":{\"name\":null},\"layout\":{}}}}} -->\n<h2 class=\"wp-block-heading\">T</h2>\n<!-- /wp:heading -->" ),
+			Gutenberg_Suggestion_Content::inflate( $changed, array( 101 => $stored ) )
+		);
+	}
+
+	public function test_a_nested_empty_object_survives_an_opener_changed_since(): void {
+		$heading   = static function ( int $level, string $outer, string $nested ): string {
+			return "<!-- wp:heading {\"level\":$level,\"metadata\":{\"suggestion\":{\"type\":\"pending-attributes\",\"commentId\":102,$outer\"nested\":[{\"type\":\"pending-attributes\",\"commentId\":101,$nested}]}}} -->\n<h2 class=\"wp-block-heading\">T</h2>\n<!-- /wp:heading -->";
+		};
+		$extracted = Gutenberg_Suggestion_Content::extract( $heading( 2, '"after":{"anchor":"top"},', '"after":{"layout":{}}' ), $this->notes() );
+		$stored    = array_map(
+			static function ( array $items ): array {
+				return Gutenberg_Suggestion_Content::decode( Gutenberg_Suggestion_Content::encode( $items ) );
+			},
+			$extracted['items']
+		);
+		$changed   = str_replace( '"level":2', '"level":4', $extracted['content'] );
+
+		$this->assertSame(
+			$heading( 4, '', '"after":{"layout":{}}' ),
+			str_replace( ',"after":{"anchor":"top"}', '', Gutenberg_Suggestion_Content::inflate( $changed, $stored ) )
+		);
+	}
+
 	public function test_placeholder_names_its_note() {
 		$content = $this->fill( "<!-- wp:paragraph {\"metadata\":{\"suggestion\":{\"type\":\"pending-insert\",\"commentId\":%1}}} -->\n<p>P</p>\n<!-- /wp:paragraph -->" );
 
