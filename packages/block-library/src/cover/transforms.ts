@@ -8,9 +8,10 @@ import type { CoverAttributes, CoverStyle } from './types';
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
 const getContentBlocks = ( innerBlocks: Block[] = [] ) =>
-	innerBlocks.filter(
-		( block ) => ! isUnmodifiedDefaultBlock( block, 'content' )
-	);
+	innerBlocks.length === 1 &&
+	isUnmodifiedDefaultBlock( innerBlocks[ 0 ], 'content' )
+		? []
+		: innerBlocks;
 
 const transforms = {
 	from: [

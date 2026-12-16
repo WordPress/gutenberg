@@ -414,6 +414,31 @@ describe( 'transforms', () => {
 			expect( transformedBlocks ).toHaveLength( 1 );
 			expect( transformedBlocks![ 0 ].name ).toBe( 'core/image' );
 		} );
+		it( 'should keep an empty paragraph that is not the only inner block', () => {
+			const block = createBlock(
+				'core/cover',
+				{
+					url: 'https://example.com/image.jpg',
+					id: 1,
+					backgroundType: 'image',
+				},
+				[
+					createBlock( 'core/heading', { content: 'Spring menu' } ),
+					createBlock( 'core/paragraph', { anchor: 'menu-end' } ),
+				]
+			);
+
+			const transformedBlocks = switchToBlockType( block, 'core/image' );
+
+			expect( transformedBlocks!.map( ( { name } ) => name ) ).toEqual( [
+				'core/image',
+				'core/heading',
+				'core/paragraph',
+			] );
+			expect( transformedBlocks![ 2 ].attributes.anchor ).toBe(
+				'menu-end'
+			);
+		} );
 	} );
 
 	describe( 'transform from Cover to Video', () => {
