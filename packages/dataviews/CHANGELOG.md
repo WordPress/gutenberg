@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 22.3.0 (2026-12-16)
+
 ### Enhancements
 
 -   DataForm: Add a `descriptionVisibility` option to the `card` layout. Set it to `'always'` to show the card's description in its header, so it stays visible while the card is collapsed ([#87813](https://github.com/WordPress/gutenberg/pull/87813)).
@@ -10,6 +12,7 @@
 
 ### Bug Fixes
 
+-   DataViews: Return `undefined` instead of throwing when reading a field with a dotted id (such as `meta.key`) from an item where a segment of the path is missing, `null` or `undefined` ([#88560](https://github.com/WordPress/gutenberg/pull/88560)).
 -   DataForm: Translate the "(Required)" and "(Optional)" suffixes of date and date time field labels together with the label, so translators can change their order ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
 -   List layout: Include the description field in each item's accessible description, before the other fields, so screen readers announce it too ([#87234](https://github.com/WordPress/gutenberg/pull/87234)).
 -   Table layout: When the title isn't shown, name clickable media after the item's title, or "Navigate to item" if there's none, like the grid layout does ([#87233](https://github.com/WordPress/gutenberg/pull/87233)).

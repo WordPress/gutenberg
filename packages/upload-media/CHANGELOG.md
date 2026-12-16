@@ -7,6 +7,12 @@
 -   Add an `addEditedImage` action that applies flip, rotate and crop edits to an image with vips and uploads the result as a new attachment through the regular pipeline, the client-side counterpart of the REST `media/<id>/edit` endpoint. An image past the client memory budget fails with `IMAGE_EDIT_ERROR` before any decode is attempted, so the caller can hand the edit to the server. The upload size limit is checked against the edited file, so a crop that fits can be saved even when the original does not, and one that does not fit fails the same way ([#82362](https://github.com/WordPress/gutenberg/pull/82362)).
 -   Export `exceedsClientProcessingMemory` and the `ImageDimensions` type, so a caller that already knows an image's dimensions can route it to the server without downloading it ([#82362](https://github.com/WordPress/gutenberg/pull/82362)).
 
+## 0.47.0 (2026-12-16)
+
+### Bug Fixes
+
+-   Keep the uploaded file as `original_image` for images over the big image size threshold with EXIF rotation, instead of a rotated copy ([#83785](https://github.com/WordPress/gutenberg/pull/83785)).
+
 ## 0.46.0 (2026-12-02)
 
 ### Bug Fixes
