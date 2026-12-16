@@ -20,15 +20,6 @@ newlines:
     afterChange: 0
     endOfVersion: 1
 
-# Custom choices prompted during fragment creation.
-# Release preparation fills in the pull request number when it can be resolved.
-custom:
-    - key: PR
-      label: Gutenberg Pull Request Number (optional)
-      type: int
-      minInt: 1
-      optional: true
-
 # Kinds match Gutenberg's canonical changelog subsections and ordering.
 # 'auto' specifies the semver increment level.
 # Pre-1.0 packages (signaled via GUTENBERG_PRE_1="true"): breaking changes bump minor,

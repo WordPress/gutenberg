@@ -112,8 +112,6 @@ describe( 'Stable Release fragments', () => {
 					'pre-pkg',
 					'-k',
 					'Stable Release',
-					'-m',
-					'PR=54321',
 					'-b',
 					'Mark package as stable and production-ready.',
 					'--interactive=false',
@@ -125,6 +123,7 @@ describe( 'Stable Release fragments', () => {
 		const fragments = fs.readdirSync( unreleasedDir );
 		expect( fragments ).toHaveLength( 1 );
 		const fragmentPath = path.join( unreleasedDir, fragments[ 0 ] );
+		fs.appendFileSync( fragmentPath, 'custom:\n  PR: "54321"\n' );
 		const content = fs.readFileSync( fragmentPath, 'utf8' );
 		expect( content ).toContain( 'kind: Stable Release' );
 

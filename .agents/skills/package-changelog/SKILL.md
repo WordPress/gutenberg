@@ -50,7 +50,7 @@ body: <Description>
 time: '<ISO-Timestamp>'
 ```
 
-Release preparation looks up the PR for the fragment. If you already know the number, you can supply `-m "PR=<PR>"` or set `custom.PR` in the YAML. Use a fresh random suffix for each entry, including entries sharing the same package and kind. Existing fragments with older filename formats remain valid.
+Release preparation looks up the PR for the fragment. To set an explicit PR number, add `custom.PR` in the YAML. Use a fresh random suffix for each entry, including entries sharing the same package and kind. Existing fragments with older filename formats remain valid.
 
 ### For packages using traditional CHANGELOG.md
 
