@@ -4,7 +4,7 @@
 
 ### New Features
 
--   Add `hideTitleFromVision` to widget types, and read it from a record's `hide_title_from_vision`, so a widget can hide its title from view while keeping it for assistive technology.
+-   Add `hideTitleFromVision` to widget types, and read it from a record's `hide_title_from_vision`, so a widget can hide its title from view while keeping it for assistive technology ([#88667](https://github.com/WordPress/gutenberg/pull/88667)).
 
 ## 0.14.0 (2026-12-16)
 
