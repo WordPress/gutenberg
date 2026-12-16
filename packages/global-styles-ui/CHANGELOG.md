@@ -9,6 +9,7 @@
 -   Blocks & Elements: Keep the search field and filter button inside the screen when the page has no `border-box` reset ([#88138](https://github.com/WordPress/gutenberg/pull/88138)).
 -   Show the color dots of the style previews in forced colors mode, so each style variation can be told apart ([#88130](https://github.com/WordPress/gutenberg/pull/88130)).
 -   Style variation cards can be chosen with Space as well as Enter ([#88595](https://github.com/WordPress/gutenberg/pull/88595)).
+-   Number a new custom shadow, text shadow or font size after the theme's presets as well as the custom ones, so its slug no longer repeats one the theme defines ([#88658](https://github.com/WordPress/gutenberg/pull/88658)).
 
 ## 2.3.0 (2026-12-02)
 
