@@ -904,6 +904,20 @@ export const __unstableDeleteSelection =
 		}
 
 		const targetSelection = isForward ? selectionEnd : selectionStart;
+		const selectedBlockClientIds = select.getSelectedBlockClientIds();
+
+		// Every selected block except the target block is removed, so do
+		// nothing if any of them can't be removed.
+		if (
+			! select.canRemoveBlocks(
+				selectedBlockClientIds.filter(
+					( clientId ) => clientId !== targetSelection.clientId
+				)
+			)
+		) {
+			return;
+		}
+
 		const targetBlock = select.getBlock( targetSelection.clientId! )!;
 		const targetBlockType = getBlockType( targetBlock.name )!;
 
@@ -976,7 +990,6 @@ export const __unstableDeleteSelection =
 
 		updatedAttributes[ newAttributeKey! ] = newHtml;
 
-		const selectedBlockClientIds = select.getSelectedBlockClientIds();
 		const replacement = [
 			...( isForward ? blocksWithTheSameType : [] ),
 			{
