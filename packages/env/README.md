@@ -48,12 +48,14 @@ To use it every time without passing the flag, set `runtime` in your `.wp-env.js
 
 ```json
 {
-	"runtime": "playground"
+	"runtime": "playground",
+	"plugins": [ "." ]
 }
 ```
 
-The `--runtime` flag takes precedence over the `runtime` set in `.wp-env.json`.
+When there is no `.wp-env.json`, `wp-env` mounts the current directory as a plugin or theme automatically. Adding a `.wp-env.json` turns this off, so list your project explicitly, for example with `"plugins": [ "." ]` or `"themes": [ "." ]`.
 
+The `--runtime` flag takes precedence over the `runtime` set in `.wp-env.json`.
 
 The Playground runtime is ideal for quick testing or environments where Docker is unavailable. However, it lacks some features available in the Docker runtime, such as the `run` command for executing arbitrary commands.
 
