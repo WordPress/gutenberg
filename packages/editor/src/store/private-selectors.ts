@@ -5,7 +5,7 @@ import {
 	symbol,
 	navigation,
 	page as pageIcon,
-	verse,
+	pin,
 } from '@wordpress/icons';
 import {
 	store as coreStore,
@@ -129,7 +129,7 @@ const CARD_ICONS: Record< string, typeof layout > = {
 	wp_block: symbol,
 	wp_navigation: navigation,
 	page: pageIcon,
-	post: verse,
+	post: pin,
 };
 
 export const getPostIcon = createRegistrySelector(

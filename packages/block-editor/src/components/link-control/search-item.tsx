@@ -5,7 +5,7 @@ import {
 	globe,
 	page,
 	tag,
-	postList,
+	pin,
 	category,
 	file,
 	home,
@@ -26,7 +26,7 @@ const TYPES: Record<
 	{ icon: ComponentProps< typeof Icon >[ 'icon' ]; label: string }
 > = {
 	post: {
-		icon: postList,
+		icon: pin,
 		label: __( 'Post' ),
 	},
 	page: {

@@ -1,6 +1,6 @@
 import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
-import { Icon, page, post } from '@wordpress/icons';
+import { Icon, page, pin } from '@wordpress/icons';
 import { decodeEntities } from '@wordpress/html-entities';
 
 const SHOWN_SUGGESTIONS = 10;
@@ -33,7 +33,7 @@ export default {
 	getOptionLabel( item ) {
 		return (
 			<>
-				<Icon icon={ item.subtype === 'page' ? page : post } />
+				<Icon icon={ item.subtype === 'page' ? page : pin } />
 				{ decodeEntities( item.title ) }
 			</>
 		);

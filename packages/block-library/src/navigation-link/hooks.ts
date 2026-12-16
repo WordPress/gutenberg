@@ -1,17 +1,11 @@
-import {
-	category,
-	page,
-	postList,
-	tag,
-	customPostType,
-} from '@wordpress/icons';
+import { category, page, pin, tag, customPostType } from '@wordpress/icons';
 import type { BlockConfiguration, BlockVariation } from '@wordpress/blocks';
 import type { NavigationLinkAttributes } from './types';
 
 function getIcon( variationName: string ) {
 	switch ( variationName ) {
 		case 'post':
-			return postList;
+			return pin;
 		case 'page':
 			return page;
 		case 'tag':
