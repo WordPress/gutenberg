@@ -222,22 +222,41 @@ export function useActionPerformed( postType?: string ) {
 					if ( actionId !== 'move-to-trash' || items.length !== 1 ) {
 						break;
 					}
+					// The item comes with its unsaved changes. A status that was
+					// never saved isn't one to go back to: undoing would
+					// publish a draft that was only about to be published.
+					const hasUnsavedStatus =
+						'status' in
+						( registry
+							.select( coreStore )
+							.getEntityRecordNonTransientEdits(
+								'postType',
+								item.type,
+								item.id
+							) ?? {} );
 					const status =
+						! hasUnsavedStatus &&
 						item.status &&
 						RESTORABLE_STATUSES.includes( item.status )
 							? item.status
 							: 'draft';
 					const undo = async () => {
-						const { editEntityRecord, saveEditedEntityRecord } =
-							registry.dispatch( coreStore );
+						const {
+							editEntityRecord,
+							__experimentalSaveSpecifiedEntityEdits:
+								saveSpecifiedEntityEdits,
+						} = registry.dispatch( coreStore );
 						try {
 							editEntityRecord( 'postType', item.type, item.id, {
 								status,
 							} );
-							await saveEditedEntityRecord(
+							// Only the status: other unsaved changes to the
+							// item are left for the Save button.
+							await saveSpecifiedEntityEdits(
 								'postType',
 								item.type,
 								item.id,
+								[ 'status' ],
 								{ throwOnError: true }
 							);
 						} catch {

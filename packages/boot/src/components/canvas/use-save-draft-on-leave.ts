@@ -13,7 +13,6 @@ type EditedPost = {
 	status?: string;
 	title?: string | { raw?: string };
 	content?: string | { raw?: string } | ( ( record: unknown ) => string );
-	blocks?: unknown[];
 };
 
 /**
@@ -42,8 +41,9 @@ function describe( record: EditedPost ) {
 	}
 	return {
 		title: title.trim(),
-		hasContent:
-			!! title.trim() || !! content.trim() || !! record.blocks?.length,
+		// Not whether it has blocks: clicking into an empty canvas adds an
+		// empty paragraph, which isn't content.
+		hasContent: !! title.trim() || !! content.trim(),
 	};
 }
 

@@ -86,6 +86,9 @@ function gutenberg_redirect_post_editor_to_extensible_site_editor() {
 		|| ! current_user_can( 'edit_post', $post_id )
 		|| ! gutenberg_can_use_extensible_document_editor( $post->post_type )
 		|| ! use_block_editor_for_post( $post )
+		// Someone else is editing it. Only wp-admin's editor says so, and
+		// offers to take over.
+		|| wp_check_post_lock( $post_id )
 	) {
 		return;
 	}
