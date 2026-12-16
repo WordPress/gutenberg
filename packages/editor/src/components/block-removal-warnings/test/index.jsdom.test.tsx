@@ -16,22 +16,21 @@ interface BlockRemovalRule {
 
 let capturedRules: BlockRemovalRule[] = [];
 
-vi.mock( '@wordpress/data', async ( importOriginal ) => ( {
-	...( await importOriginal< typeof import( '@wordpress/data' ) >() ),
+vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
 	useSelect: vi.fn(),
 } ) );
 
-vi.mock( '@wordpress/blocks', async ( importOriginal ) => ( {
-	...( await importOriginal< typeof import( '@wordpress/blocks' ) >() ),
+vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
 	getBlockType: vi.fn(),
 } ) );
 
-vi.mock( '../../../lock-unlock', async ( importOriginal ) => {
-	const actual =
-		await importOriginal< typeof import( '../../../lock-unlock' ) >();
+vi.mock( import( '../../../lock-unlock' ), async ( importOriginal ) => {
+	const actual = await importOriginal();
 	return {
 		...actual,
-		unlock: ( object: unknown ) => {
+		unlock: < T = unknown, >( object: unknown ): T => {
 			const unlocked = actual.unlock( object ) as Record<
 				string,
 				unknown
@@ -47,9 +46,9 @@ vi.mock( '../../../lock-unlock', async ( importOriginal ) => {
 						capturedRules = rules;
 						return null;
 					},
-				};
+				} as T;
 			}
-			return unlocked;
+			return unlocked as T;
 		},
 	};
 } );
