@@ -867,7 +867,7 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 						continue;
 					}
 					unset( $target->run );
-					$target->after = json_decode( (string) wp_json_encode( $item['after'] ) );
+					$target->after = self::original_after( $item, 'outer' === $key ? null : $target ) ?? json_decode( (string) wp_json_encode( $item['after'] ) );
 				}
 				$merged = Gutenberg_Suggestion_Block_Scanner::rewrite_opener( $opener, $attrs );
 				if ( null !== $merged ) {
@@ -955,6 +955,36 @@ if ( ! class_exists( 'Gutenberg_Suggestion_Content' ) ) {
 			$metadata = $attrs instanceof stdClass && isset( $attrs->metadata ) ? $attrs->metadata : null;
 			$marker   = $metadata instanceof stdClass && isset( $metadata->suggestion ) ? $metadata->suggestion : null;
 			return $marker instanceof stdClass ? $marker : null;
+		}
+
+		/**
+		 * The proposal an item's original opener holds for a marker entry.
+		 *
+		 * The item's `after` is stored as arrays, where an empty object reads
+		 * as an empty list; the original opener still has the JSON the editor
+		 * wrote.
+		 *
+		 * @param array<mixed>  $item   Item.
+		 * @param stdClass|null $nested The nested entry now in the opener, or null for the marker.
+		 * @return mixed The proposal, or null when the original has none for it.
+		 */
+		private static function original_after( array $item, ?stdClass $nested ) {
+			$original = isset( $item['original'] ) && is_string( $item['original'] ) ? $item['original'] : '';
+			$marker   = self::opener_marker( Gutenberg_Suggestion_Block_Scanner::opener_attributes( $original ) );
+			if ( null === $marker ) {
+				return null;
+			}
+			if ( null === $nested ) {
+				return $marker->after ?? null;
+			}
+			$comment_id = get_object_vars( $nested )['commentId'] ?? null;
+			foreach ( isset( $marker->nested ) && is_array( $marker->nested ) ? $marker->nested : array() as $entry ) {
+				$entry = $entry instanceof stdClass ? get_object_vars( $entry ) : array();
+				if ( null !== $comment_id && ( $entry['commentId'] ?? null ) === $comment_id ) {
+					return $entry['after'] ?? null;
+				}
+			}
+			return null;
 		}
 
 		/**
