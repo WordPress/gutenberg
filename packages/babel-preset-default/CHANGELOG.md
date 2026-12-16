@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 10.4.1 (2026-12-16)
+
 ### Bug Fixes
 
 -   Always polyfill `Promise.withResolvers`, which is missing in browsers still in use, such as Chrome 109, the last version available on Windows 7 ([#88679](https://github.com/WordPress/gutenberg/pull/88679)).
