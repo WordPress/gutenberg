@@ -20,12 +20,14 @@ import { usePostActions } from './actions';
  * @param {string|number}                                  props.postId              The document's id.
  * @param {( actionId: string, items: unknown[] ) => void} [props.onActionPerformed] Called when an action is performed.
  * @param {import('react').ReactElement}                   [props.toggle]            The button that opens the menu, for a caller that draws its own.
+ * @param {'start'|'center'|'end'}                         [props.align]             How the menu lines up with the button that opens it.
  */
 export default function PostActions( {
 	postType,
 	postId,
 	onActionPerformed,
 	toggle,
+	align = 'end',
 } ) {
 	const [ activeModalAction, setActiveModalAction ] = useState( null );
 
@@ -78,7 +80,9 @@ export default function PostActions( {
 					}
 				/>
 				<Menu.Popup
-					positioner={ <Menu.Positioner side="bottom" align="end" /> }
+					positioner={
+						<Menu.Positioner side="bottom" align={ align } />
+					}
 				>
 					<ActionsDropdownMenuGroup
 						actions={ actions }

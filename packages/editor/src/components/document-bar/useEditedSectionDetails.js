@@ -8,6 +8,9 @@ import { unlock } from '../../lock-unlock';
  * Hook to get details about the currently edited content-only section.
  * Only returns information when the content only pattern insertion experiment is enabled.
  *
+ * For a synced pattern or a template part, it also returns the entity that
+ * edits to it are saved to, as `postType` and `postId`.
+ *
  * @return {Object|null} Object with patternName, patternTitle, and type, or null if no section is being edited or experiment is disabled.
  */
 export default function useEditedSectionDetails() {
@@ -60,6 +63,8 @@ export default function useEditedSectionDetails() {
 					patternName: attributes.ref,
 					patternTitle: decodeEntities( entity.title ),
 					type: 'synced-pattern',
+					postType: 'wp_block',
+					postId: attributes.ref,
 				};
 			}
 		}
@@ -81,6 +86,8 @@ export default function useEditedSectionDetails() {
 						patternName: attributes.slug,
 						patternTitle: decodeEntities( entity.title ),
 						type: 'template-part',
+						postType: 'wp_template_part',
+						postId: templatePartId,
 					};
 				}
 			}
