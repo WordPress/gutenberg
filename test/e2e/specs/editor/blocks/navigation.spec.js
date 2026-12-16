@@ -326,6 +326,174 @@ test.describe( 'Navigation block', () => {
 				} )
 				.toContain( 'header' );
 		} );
+
+		test( 'switches to another menu after creating one', async ( {
+			admin,
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			const headerMenu = await requestUtils.createNavigationMenu( {
+				title: 'Header Menu',
+				slug: 'header',
+				content:
+					'<!-- wp:navigation-link {"label":"Header link","type":"custom","url":"http://www.wordpress.org/","kind":"custom"} /-->',
+			} );
+			const footerMenu = await requestUtils.createNavigationMenu( {
+				title: 'Footer Menu',
+				slug: 'footer',
+				content:
+					'<!-- wp:navigation-link {"label":"Footer link","type":"custom","url":"http://www.wordpress.org/","kind":"custom"} /-->',
+			} );
+
+			await admin.createNewPost();
+			await editor.insertBlock( {
+				name: 'core/navigation',
+				attributes: { ref: headerMenu.id },
+			} );
+			await editor.openDocumentSettingsSidebar();
+
+			await page
+				.getByRole( 'tabpanel' )
+				.getByRole( 'button', { name: 'Header Menu' } )
+				.click();
+			await page
+				.getByRole( 'menuitem', { name: 'Create new Menu' } )
+				.click();
+			await expect(
+				page.getByTestId( 'snackbar' ).filter( {
+					hasText: 'Navigation Menu successfully created.',
+				} )
+			).toBeVisible();
+
+			const createdMenuId = ( await editor.getBlocks() )[ 0 ].attributes
+				.ref;
+			expect( [ headerMenu.id, footerMenu.id ] ).not.toContain(
+				createdMenuId
+			);
+			const createdMenu = await requestUtils.rest( {
+				path: `/wp/v2/navigation/${ createdMenuId }`,
+				data: { context: 'edit' },
+			} );
+
+			// Picking another menu must stick, rather than the block being
+			// put back on the menu it just created.
+			await page
+				.getByRole( 'tabpanel' )
+				.getByRole( 'button', { name: createdMenu.title.raw } )
+				.click();
+			await page
+				.getByRole( 'menuitemradio', { name: 'Footer Menu' } )
+				.click();
+
+			await expect
+				.poll(
+					async () => ( await editor.getBlocks() )[ 0 ].attributes
+				)
+				.toMatchObject( { ref: footerMenu.id } );
+		} );
+
+		test( 'does not give a new menu the slug the block already resolves to', async ( {
+			admin,
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			await requestUtils.createNavigationMenu( {
+				title: 'Header Menu',
+				slug: 'header',
+				content:
+					'<!-- wp:navigation-link {"label":"Header link","type":"custom","url":"http://www.wordpress.org/","kind":"custom"} /-->',
+			} );
+
+			await admin.createNewPost();
+			await editor.insertBlock( {
+				name: 'core/navigation',
+				attributes: { slug: 'header' },
+			} );
+			await expect(
+				editor.canvas.locator(
+					`role=textbox[name="Navigation link text"i] >> text="Header link"`
+				)
+			).toBeVisible();
+			await editor.openDocumentSettingsSidebar();
+
+			await page
+				.getByRole( 'tabpanel' )
+				.getByRole( 'button', { name: 'Header Menu' } )
+				.click();
+			await page
+				.getByRole( 'menuitem', { name: 'Create new Menu' } )
+				.click();
+			await expect(
+				page.getByTestId( 'snackbar' ).filter( {
+					hasText: 'Navigation Menu successfully created.',
+				} )
+			).toBeVisible();
+
+			// WordPress would publish a second `header` as `header-2`, so the
+			// new menu must not claim the slug.
+			const menus = await requestUtils.rest( {
+				path: '/wp/v2/navigation',
+				data: { status: [ 'publish', 'draft' ] },
+			} );
+			expect(
+				menus.filter( ( menu ) => menu.slug === 'header' )
+			).toHaveLength( 1 );
+		} );
+
+		test( 'imports a classic menu under a slug that matches no menu', async ( {
+			admin,
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			await requestUtils.createClassicMenu( 'Classic Header' );
+
+			await admin.createNewPost();
+			await editor.insertBlock( {
+				name: 'core/navigation',
+				attributes: { slug: 'header' },
+			} );
+			await editor.openDocumentSettingsSidebar();
+
+			await page
+				.getByRole( 'tabpanel' )
+				.getByRole( 'button', {
+					name: 'Choose or create a Navigation Menu',
+				} )
+				.click();
+			await page
+				.getByRole( 'menuitem', {
+					name: "Create from 'Classic Header'",
+				} )
+				.click();
+			await expect(
+				page.getByTestId( 'snackbar' ).filter( {
+					hasText: 'Classic menu imported successfully.',
+				} )
+			).toBeVisible();
+
+			// The imported menu adopts the slug, so the block keeps its
+			// reference rather than switching to a post ID.
+			await expect
+				.poll(
+					async () => ( await editor.getBlocks() )[ 0 ].attributes
+				)
+				.toMatchObject( { slug: 'header' } );
+			expect(
+				( await editor.getBlocks() )[ 0 ].attributes.ref
+			).toBeUndefined();
+			await expect
+				.poll( async () => {
+					const menus = await requestUtils.rest( {
+						path: '/wp/v2/navigation',
+						data: { status: [ 'publish', 'draft' ] },
+					} );
+					return menus.map( ( menu ) => menu.slug );
+				} )
+				.toContain( 'header' );
+		} );
 	} );
 
 	test.describe( 'With the Navigation Menu slugs experiment off', () => {

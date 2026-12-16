@@ -39,7 +39,7 @@ import type { ComponentType } from 'react';
 import { speak } from '@wordpress/a11y';
 import { page } from '@wordpress/icons';
 import { createBlock, getBlockSupport } from '@wordpress/blocks';
-import { useInstanceId } from '@wordpress/compose';
+import { useEvent, useInstanceId } from '@wordpress/compose';
 import useNavigationMenu from '../use-navigation-menu';
 import getMenuReferenceAttributes from './get-menu-reference-attributes';
 import type { SelectedNavigationMenu } from './get-menu-reference-attributes';
@@ -79,6 +79,7 @@ import {
 import type {
 	ClassicMenuRecord,
 	ColorToolsProps,
+	CreateNavigationMenuFn,
 	NavigationAddPageButtonProps,
 	NavigationColorSetting,
 	NavigationEditProps,
@@ -321,7 +322,10 @@ function Navigation( {
 		canUserCreateNavigationMenus,
 	} = useNavigationMenu( ref, slug );
 
-	const setNavigationMenuReference = useCallback(
+	// Stable, so that the effects calling it don't run again whenever the
+	// reference changes. The create success effect would otherwise put the
+	// block back on the menu it just created after the user picked another.
+	const setNavigationMenuReference = useEvent(
 		( menu?: SelectedNavigationMenu | null ) => {
 			const referenceAttributes = getMenuReferenceAttributes( {
 				menu,
@@ -333,8 +337,7 @@ function Navigation( {
 			if ( referenceAttributes ) {
 				setAttributes( referenceAttributes );
 			}
-		},
-		[ resolvedMenuId, ref, slug, setAttributes ]
+		}
 	);
 
 	// Keyed on the menu a reference resolves to, so that an outer block
@@ -402,10 +405,21 @@ function Navigation( {
 		isError: createNavigationMenuIsError,
 	} = useCreateNavigationMenu( clientId );
 
+	// A block whose slug matches no menu creates the missing menu under that
+	// slug, however the menu is created, so the existing reference resolves
+	// without being edited. A slug that already resolves is left to its menu,
+	// since WordPress would suffix a second menu holding it on publish.
+	const slugForNewMenu = slug && isNavigationMenuMissing ? slug : undefined;
+	const createNavigationMenuForBlock: CreateNavigationMenuFn = useEvent(
+		( title, blocks, postStatus, options = {} ) =>
+			createNavigationMenu( title, blocks, postStatus, {
+				slug: slugForNewMenu,
+				...options,
+			} )
+	);
+
 	const createUntitledEmptyNavigationMenu = async () => {
-		// A block referencing a menu by slug creates the missing menu under
-		// that slug, so the existing reference resolves without being edited.
-		await createNavigationMenu( '', [], undefined, { slug } );
+		await createNavigationMenuForBlock( '', [] );
 	};
 
 	const { hasUncontrolledInnerBlocks, isInnerBlockSelected, innerBlocks } =
@@ -539,7 +553,7 @@ function Navigation( {
 		convert: convertClassicMenu,
 		status: classicMenuConversionStatus,
 		error: classicMenuConversionError,
-	} = useConvertClassicToBlockMenu( createNavigationMenu );
+	} = useConvertClassicToBlockMenu( createNavigationMenuForBlock );
 
 	const isConvertingClassicMenu =
 		classicMenuConversionStatus === CLASSIC_MENU_CONVERSION_PENDING;
@@ -1102,7 +1116,9 @@ function Navigation( {
 						onNavigateToEntityRecord={ onNavigateToEntityRecord }
 					>
 						<UnsavedInnerBlocks
-							createNavigationMenu={ createNavigationMenu }
+							createNavigationMenu={
+								createNavigationMenuForBlock
+							}
 							blocks={ innerBlocks }
 							hasSelection={ isSelected || isInnerBlockSelected }
 						/>
