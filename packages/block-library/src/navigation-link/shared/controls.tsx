@@ -70,9 +70,9 @@ function getEntityTypeName( type?: string, kind?: string ): string {
  * @param props.setAttributes  - Function to update block attributes
  * @param props.clientId       - Block client ID
  * @param props.isLinkEditable - Whether link editing should be allowed
- * @param props.isLinkShownByDefault - Whether the link controls are shown by
- *                                     default, or offered as optional settings
- *                                     that appear once they have a value.
+ * @param props.isLinkShownByDefault - Whether the Link to control is shown by
+ *                                     default, or offered as an optional setting
+ *                                     that appears once it has a value.
  */
 export function Controls( {
 	attributes,
@@ -208,7 +208,7 @@ export function Controls( {
 						onDeselect={ () =>
 							setAttributes( { opensInNewTab: false } )
 						}
-						isShownByDefault={ isLinkShownByDefault }
+						isShownByDefault
 					>
 						<WCCheckboxControl
 							label={ __( 'Open in new tab' ) }
