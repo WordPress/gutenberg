@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.14.0 (2026-12-16)
+
+### Enhancements
+
+-   `DashboardGrid` and `DashboardLanes`: The drag preview uses the `--wpds-shadow-outer-*` design tokens, so its shadow follows the background of the surrounding `ThemeProvider` ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
+
+## 0.13.0 (2026-12-02)
+
 ### Internal
 
 -   Update Storybook development dependencies to 10.6.8 ([#87255](https://github.com/WordPress/gutenberg/pull/87255)).

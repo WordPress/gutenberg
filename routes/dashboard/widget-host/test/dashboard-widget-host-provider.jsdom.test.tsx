@@ -26,7 +26,7 @@ vi.mock( import( '@wordpress/route' ), async () => {
 		}
 	);
 	return {
-		Link: Link as unknown as typeof import( '@wordpress/route' ).Link,
+		Link: Link as typeof import( '@wordpress/route' ).Link,
 	};
 } );
 

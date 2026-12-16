@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { useSelect, useRegistry } from '@wordpress/data';
 import type { SelectFunction } from '@wordpress/data';
-import { useEffect, useRef } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { getBlobByURL, isBlobURL, revokeBlobURL } from '@wordpress/blob';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import type { MediaUploadFunction } from '@wordpress/block-editor';
@@ -110,6 +110,30 @@ export function usePostCommentsCount(
 }
 
 /**
+ * Holds the temporary URL of a media file while it uploads.
+ *
+ * @param blob Value of the block's `blob` attribute.
+ * @return The temporary URL, and a function to set it.
+ */
+export function useTemporaryURL( blob: string | undefined ) {
+	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
+		blob
+	);
+	const [ previousBlob, setPreviousBlob ] = useState( blob );
+
+	// Block previews don't upload the file themselves, so they only know that
+	// the upload ended from the attribute.
+	if ( blob !== previousBlob ) {
+		setPreviousBlob( blob );
+		if ( ! blob ) {
+			setTemporaryURL( undefined );
+		}
+	}
+
+	return [ temporaryURL, setTemporaryURL ] as const;
+}
+
+/**
  * Handles uploading a media file from a blob URL on mount.
  *
  * @param args Upload media arguments.
@@ -139,11 +163,14 @@ export function useUploadMediaFromBlobURL(
 		}
 
 		const { url, allowedTypes, uploadId } = args;
-		const { mediaUpload } = getSettings() as {
+		const { mediaUpload, isPreviewMode } = getSettings() as {
 			mediaUpload?: MediaUploadFunction;
+			isPreviewMode?: boolean;
 		};
 
-		if ( ! mediaUpload ) {
+		// The block uploads the file, not its previews, such as the ones the
+		// Post Template block shows for each post.
+		if ( ! mediaUpload || isPreviewMode ) {
 			return;
 		}
 
