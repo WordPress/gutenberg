@@ -362,6 +362,15 @@ test.describe( 'Navigation block - Frontend interactivity', () => {
 					'.wp-block-navigation__overlay-container .wp-block-navigation__submenu-container'
 				)
 			).toHaveCSS( 'position', 'absolute' );
+
+			// A dropdown closes when focus leaves it; an inline submenu stays open.
+			await page
+				.locator( '.wp-block-navigation__overlay-container' )
+				.getByRole( 'button', { name: 'Close' } )
+				.focus();
+			await expect(
+				page.getByRole( 'link', { name: 'Submenu Link' } )
+			).toBeHidden();
 		} );
 
 		test( 'submenus report themselves as expanded with the default overlay', async ( {
