@@ -5,11 +5,14 @@ export type TableSectionName = 'head' | 'body' | 'foot';
 
 export type TableCellTag = 'td' | 'th';
 
+export type CellVerticalAlignment = 'top' | 'center' | 'bottom';
+
 export type TableCell = {
 	content: string | RichTextData;
 	tag: TableCellTag;
 	scope?: string;
 	align?: string;
+	verticalAlignment?: CellVerticalAlignment;
 	colspan?: string;
 	rowspan?: string;
 	testAttr?: string;

@@ -27,6 +27,18 @@
 	th {
 		border: $border-width solid;
 		padding: 0.5em;
+
+		&[data-vertical-align="top"] {
+			vertical-align: top;
+		}
+
+		&[data-vertical-align="center"] {
+			vertical-align: middle;
+		}
+
+		&[data-vertical-align="bottom"] {
+			vertical-align: bottom;
+		}
 	}
 
 	// Fixed layout toggle

@@ -1,3 +1,5 @@
+import type { CellVerticalAlignment } from './types';
+
 /**
  * Normalize the rowspan/colspan value.
  * Returns undefined if the parameter is not a positive number
@@ -17,4 +19,21 @@ export function normalizeRowColSpan(
 	return parsedValue < 0 || parsedValue === 1
 		? undefined
 		: parsedValue.toString();
+}
+
+/**
+ * Normalize a cell vertical alignment value.
+ * Returns undefined when the value is not one of the supported alignments.
+ *
+ * @param value Vertical alignment value.
+ *
+ * @return Normalized vertical alignment value, or undefined.
+ */
+export function normalizeVerticalAlignment(
+	value: unknown
+): CellVerticalAlignment | undefined {
+	if ( value === 'top' || value === 'center' || value === 'bottom' ) {
+		return value;
+	}
+	return undefined;
 }

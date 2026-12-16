@@ -12,6 +12,7 @@ import {
 	BlockControls,
 	RichText,
 	BlockIcon,
+	BlockVerticalAlignmentControl,
 	useBlockProps,
 	__experimentalUseColorProps as useColorProps,
 	__experimentalUseBorderProps as useBorderProps,
@@ -55,6 +56,7 @@ import {
 	toggleSection,
 	isEmptyTableSection,
 } from './state';
+import { normalizeVerticalAlignment } from './utils';
 import { Caption } from '../utils/caption';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import type {
@@ -242,6 +244,42 @@ function TableEdit( {
 		}
 
 		return getCellAttribute( attributes, selectedCell, 'align' );
+	}
+
+	const hasSelectedCell = Boolean(
+		selectedCell && getCellAttribute( attributes, selectedCell, 'tag' )
+	);
+
+	const cellVerticalAlignment = selectedCell
+		? normalizeVerticalAlignment(
+				getCellAttribute(
+					attributes,
+					selectedCell,
+					'verticalAlignment'
+				)
+			)
+		: undefined;
+
+	/**
+	 * Vertically align content within the currently selected cell.
+	 *
+	 * @param alignment The new vertical alignment for the cell.
+	 */
+	function onChangeCellVerticalAlignment( alignment?: string ) {
+		if ( ! selectedCell ) {
+			return;
+		}
+
+		setAttributes( ( currentAttributes ) =>
+			updateSelectedCell(
+				currentAttributes,
+				selectedCell,
+				( cellAttributes ) => ( {
+					...cellAttributes,
+					verticalAlignment: normalizeVerticalAlignment( alignment ),
+				} )
+			)
+		);
 	}
 
 	/**
@@ -520,7 +558,16 @@ function TableEdit( {
 	} );
 
 	return (
-		<figure { ...useBlockProps( { ref: tableRef } ) }>
+		<figure
+			{ ...useBlockProps( {
+				ref: tableRef,
+				onFocus: ( event: React.FocusEvent< HTMLElement > ) => {
+					if ( event.target === event.currentTarget ) {
+						setSelectedCell( undefined );
+					}
+				},
+			} ) }
+		>
 			{ ! isEmpty && blockEditingMode === 'default' && (
 				<>
 					<BlockControls group="block">
@@ -530,6 +577,13 @@ function TableEdit( {
 							controls={ columnAlignmentControls }
 							popoverProps={ { placement: 'bottom-start' } }
 						/>
+						{ hasSelectedCell && (
+							<BlockVerticalAlignmentControl
+								label={ __( 'Align cell content vertically' ) }
+								value={ cellVerticalAlignment }
+								onChange={ onChangeCellVerticalAlignment }
+							/>
+						) }
 					</BlockControls>
 					<BlockControls group="other">
 						<ToolbarDropdownMenu
@@ -676,6 +730,7 @@ function TableEdit( {
 					isSelected={ isSingleSelected }
 					insertBlocksAfter={ insertBlocksAfter }
 					label={ __( 'Table caption text' ) }
+					onFocus={ () => setSelectedCell( undefined ) }
 					showToolbarButton={
 						isSingleSelected && blockEditingMode === 'default'
 					}
@@ -694,6 +749,7 @@ const Cell = memo( function ( {
 	rowIndex,
 	columnIndex,
 	align,
+	verticalAlignment,
 	content,
 	onChange,
 	setSelectedCell,
@@ -703,6 +759,9 @@ const Cell = memo( function ( {
 			scope={ CellTag === 'th' ? scope : undefined }
 			colSpan={ colspan as unknown as number }
 			rowSpan={ rowspan as unknown as number }
+			data-vertical-align={ normalizeVerticalAlignment(
+				verticalAlignment
+			) }
 			className={ clsx(
 				{
 					[ `has-text-align-${ align }` ]: align,
