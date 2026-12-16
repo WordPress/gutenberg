@@ -15,9 +15,8 @@ import type {
 import { ColorVariations } from '../color-variations';
 
 export default {
-	// The `editsite-` prefix makes Storybook load the Site Editor's styles,
-	// which include this package's.
-	id: 'editsite-color-variations',
+	// The `globalstylesui-` prefix makes Storybook load this package's styles.
+	id: 'globalstylesui-color-variations',
 	title: 'Editor/Global Styles/Color Variations',
 	component: ColorVariations,
 	args: {
@@ -26,6 +25,9 @@ export default {
 	argTypes: {
 		title: { control: 'text' },
 		gap: { control: { type: 'number', min: 0, max: 8 } },
+	},
+	parameters: {
+		controls: { include: [ 'title', 'gap' ] },
 	},
 };
 
@@ -62,19 +64,21 @@ const BASE: GlobalStylesConfig = {
 };
 
 // The theme's color variations, like the files in a block theme's styles folder.
-const THEME_VARIATIONS: StyleVariation[] = [
+const VARIATION_COLORS: [ string, string[] ][] = [
 	[ 'Ocean', [ '#f4f8fb', '#0b2638', '#1f7a8c', '#bfdbe7', '#e07a5f' ] ],
 	[ 'Terracotta', [ '#fbf4ee', '#2b1d16', '#c8553d', '#f2d0a4', '#588b8b' ] ],
 	[ 'Forest', [ '#f3f5ef', '#1c2b1f', '#3a6b35', '#cbd5c0', '#e3b23c' ] ],
 	[ 'Midnight', [ '#14141f', '#f2f2f7', '#8e7dff', '#2a2a3d', '#ff8fa3' ] ],
-].map( ( [ title, colors ] ) => ( {
-	title: title as string,
-	settings: {
-		color: {
-			palette: { theme: palette( title as string, colors as string[] ) },
+];
+
+const THEME_VARIATIONS: StyleVariation[] = VARIATION_COLORS.map(
+	( [ title, colors ] ) => ( {
+		title,
+		settings: {
+			color: { palette: { theme: palette( title, colors ) } },
 		},
-	},
-} ) );
+	} )
+);
 
 // A site with no colors of its own, and a setting every pick must keep.
 const UNCUSTOMIZED: GlobalStylesConfig = {
