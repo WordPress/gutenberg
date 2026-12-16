@@ -29,6 +29,12 @@
 function gutenberg_admin_color_scheme_chrome_colors(): void {
 	global $_wp_admin_css_colors;
 
+	// The editor's REST asset request also fires `admin_enqueue_scripts`, but
+	// without the color schemes, and its styles get injected into the page.
+	if ( wp_is_serving_rest_request() ) {
+		return;
+	}
+
 	// Resolve the scheme the way `wp_style_loader_src()` does for `colors`.
 	$scheme = get_user_option( 'admin_color' );
 	if ( empty( $scheme ) || ! isset( $_wp_admin_css_colors[ $scheme ] ) ) {
@@ -40,10 +46,22 @@ function gutenberg_admin_color_scheme_chrome_colors(): void {
 	}
 
 	$css = file_get_contents( __DIR__ . "/admin-color-schemes/{$scheme}.css" );
-	if ( $css ) {
-		wp_add_inline_style( 'colors', $css );
+	if ( ! $css ) {
+		return;
 	}
+
+	// The handle has no file, so only the inline CSS prints, after the
+	// stylesheets it overrides. It can't be added to `colors` itself: Fresh
+	// has no stylesheet, and WordPress then skips the inline CSS too.
+	$deps = array( 'colors' );
+	if ( wp_style_is( 'admin-bar' ) ) {
+		$deps[] = 'admin-bar';
+	}
+	wp_register_style( 'gutenberg-admin-color-scheme-7-3', false, $deps );
+	wp_add_inline_style( 'gutenberg-admin-color-scheme-7-3', $css );
+	wp_enqueue_style( 'gutenberg-admin-color-scheme-7-3' );
 }
-// After `register_admin_color_schemes()` (priority 1), and before the
-// extensible site editor renders its page (priority 10).
-add_action( 'admin_init', 'gutenberg_admin_color_scheme_chrome_colors', 5 );
+add_action( 'admin_enqueue_scripts', 'gutenberg_admin_color_scheme_chrome_colors' );
+// The extensible site editor renders its own page without `admin_enqueue_scripts`.
+// It enqueues the admin bar at the default priority.
+add_action( 'site-editor-v2_init', 'gutenberg_admin_color_scheme_chrome_colors', 20 );

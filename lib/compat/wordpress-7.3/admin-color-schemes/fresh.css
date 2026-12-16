@@ -37,6 +37,10 @@
 	}
 }
 
+#wpadminbar {
+	background: #070b0d;
+}
+
 #wpadminbar .menupop .ab-sub-wrapper,
 #wpadminbar .shortlink-input {
 	background: #1a1e21;
