@@ -101,13 +101,7 @@ function PanelDropdown< Item >( {
 			fields: !! field.children
 				? field.children
 				: // If not explicit children return the field id itself.
-					[
-						{
-							id: field.id,
-							layout: DEFAULT_LAYOUT,
-							config: field.config,
-						},
-					],
+					[ { id: field.id, layout: DEFAULT_LAYOUT } ],
 		} ),
 		[ field ]
 	);
