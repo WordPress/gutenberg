@@ -43,7 +43,7 @@ type MockState = Record< string, unknown > & {
 	__experimentalGetDirtyEntityRecords?: () => unknown[];
 	__experimentalGetEntitiesBeingSaved?: () => unknown[];
 	getCurrentUser?: () => unknown;
-	hasFetchedAutosaves?: () => boolean;
+	hasFinishedResolution?: ( ...args: unknown[] ) => boolean;
 	getAutosave?: () => unknown;
 	getBlocks?: () => unknown[];
 };
@@ -147,7 +147,7 @@ selectorNames.forEach( ( name ) => {
 				return state.getCurrentUser && state.getCurrentUser();
 			},
 
-			hasFinishedResolution( ...resolutionArgs ) {
+			hasFinishedResolution( ...resolutionArgs: unknown[] ) {
 				return (
 					state.hasFinishedResolution &&
 					state.hasFinishedResolution( ...resolutionArgs )
