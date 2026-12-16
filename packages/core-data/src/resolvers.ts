@@ -176,12 +176,16 @@ export const getEntityRecord =
 
 			// A registered provider whose sync engine is unavailable leaves
 			// the post lock in effect.
-			const isEngineUnavailable = isSyncEngineUnavailable();
+			const isSyncableRecord =
+				!! syncManager && isNumericID( key ) && ! query;
+			// Only a record that would sync turns collaboration off.
+			const isEngineUnavailable =
+				isSyncableRecord &&
+				!! entityConfig.syncConfig &&
+				isSyncEngineUnavailable();
 			const shouldLoadSync =
-				syncManager &&
+				isSyncableRecord &&
 				! isEngineUnavailable &&
-				isNumericID( key ) &&
-				! query &&
 				false !== syncManager.shouldSync?.( kind, name, key );
 
 			if ( isEngineUnavailable ) {

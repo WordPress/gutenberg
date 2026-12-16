@@ -508,6 +508,42 @@ describe( 'getEntityRecord', () => {
 		expect( dispatch.setCollaborationSupported ).not.toHaveBeenCalled();
 	} );
 
+	it( 'leaves the collaboration flag alone for records that do not sync while the engine is unavailable', async () => {
+		const SITE_RECORD = { title: 'Site' };
+		const SITE_RESPONSE = {
+			json: () => Promise.resolve( SITE_RECORD ),
+		};
+		const ENTITIES_WITHOUT_SYNC = [
+			{
+				name: 'site',
+				kind: 'root',
+				baseURL: '/wp/v2/settings',
+			},
+		];
+
+		vi.mocked( isSyncEngineUnavailable ).mockReturnValue( true );
+		dispatch.setCollaborationSupported = vi.fn();
+
+		apiFetchMock.mockImplementation( () => SITE_RESPONSE );
+
+		await getEntityRecord(
+			'root',
+			'site',
+			1
+		)(
+			thunkArgs( {
+				dispatch,
+				registry,
+				resolveSelect: {
+					getEntityConfig: mockEntityConfig( ENTITIES_WITHOUT_SYNC ),
+					getEditedEntityRecord: vi.fn(),
+				},
+			} )
+		);
+
+		expect( dispatch.setCollaborationSupported ).not.toHaveBeenCalled();
+	} );
+
 	it( 'provides transient properties when read/write config is supplied', async () => {
 		const POST_RECORD = { id: 1, title: 'Test Post' };
 		const POST_RESPONSE = {
