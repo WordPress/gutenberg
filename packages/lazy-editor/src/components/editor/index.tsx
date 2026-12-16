@@ -73,24 +73,15 @@ export function Editor( {
 			if ( ! resolvedPostType || ! resolvedPostId ) {
 				return undefined;
 			}
-			if ( resolvedPostType === 'wp_template' ) {
-				return resolvedPostId;
-			}
-			// Use private API to get template ID for this post
-			return unlock( select( coreDataStore ) ).getTemplateId(
-				resolvedPostType,
-				resolvedPostId
+			const { getPostType, getTemplateId } = unlock(
+				select( coreDataStore )
 			);
+			if ( ! getPostType( resolvedPostType )?.viewable ) {
+				return undefined;
+			}
+			return getTemplateId( resolvedPostType, resolvedPostId );
 		},
 		[ resolvedPostType, resolvedPostId ]
-	);
-
-	const isViewable = useSelect(
-		( select ) =>
-			!! resolvedPostType &&
-			!! select( coreDataStore ).getPostType( resolvedPostType )
-				?.viewable,
-		[ resolvedPostType ]
 	);
 
 	// Resolve styles ID from template
@@ -141,7 +132,7 @@ export function Editor( {
 			<PrivateEditor
 				postType={ resolvedPostType }
 				postId={ resolvedPostId }
-				templateId={ isViewable ? templateId : undefined }
+				templateId={ templateId }
 				settings={ finalSettings }
 				styles={ finalSettings.styles }
 				onActionPerformed={ onActionPerformed }
