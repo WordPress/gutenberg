@@ -18,6 +18,10 @@ class Tests_REST_Autosaves_Controller_7_3 extends WP_UnitTestCase {
 
 	private const UNREVISIONED_META_KEY = 'test_unrevisioned_meta';
 
+	private const REVISIONED_FIELD_KEY = 'test_revisioned_field';
+
+	private const POST_TYPE_WITHOUT_META = 'test_autosave_nometa';
+
 	protected static int $author_id;
 
 	protected static int $editor_id;
@@ -67,7 +71,28 @@ class Tests_REST_Autosaves_Controller_7_3 extends WP_UnitTestCase {
 	public function tear_down(): void {
 		unregister_post_meta( 'post', self::REVISIONED_META_KEY );
 		unregister_post_meta( 'post', self::UNREVISIONED_META_KEY );
+		unregister_post_meta( 'post', 'book_notes' );
+		unregister_post_meta( 'post', 'book_summary' );
+		unregister_post_meta( self::POST_TYPE_WITHOUT_META, self::REVISIONED_FIELD_KEY );
+		unregister_post_type( self::POST_TYPE_WITHOUT_META );
+		$GLOBALS['wp_rest_server'] = null;
 		parent::tear_down();
+	}
+
+	/**
+	 * Sends an autosave request through the registered REST route.
+	 *
+	 * @param string               $rest_base REST base of the post type.
+	 * @param int                  $post_id   Post ID.
+	 * @param array<string, mixed> $body      Request body.
+	 * @return WP_REST_Response Autosave response.
+	 */
+	private function dispatch_route_autosave( string $rest_base, int $post_id, array $body ): WP_REST_Response {
+		$request = new WP_REST_Request( 'POST', "/wp/v2/{$rest_base}/{$post_id}/autosaves" );
+		$request->set_header( 'content-type', 'application/json' );
+		$request->set_body( (string) wp_json_encode( $body ) );
+
+		return rest_get_server()->dispatch( $request );
 	}
 
 	/**
@@ -244,6 +269,101 @@ class Tests_REST_Autosaves_Controller_7_3 extends WP_UnitTestCase {
 		$autosave = wp_get_post_autosave( $post_id, self::$editor_id );
 		$this->assertInstanceOf( WP_Post::class, $autosave );
 		$this->assertSame( $footnotes, get_metadata( 'post', $autosave->ID, self::REVISIONED_META_KEY, true ) );
+	}
+
+	/**
+	 * @covers ::create_item
+	 */
+	public function test_author_draft_autosave_ignores_meta_when_the_post_type_omits_it(): void {
+		register_post_type(
+			self::POST_TYPE_WITHOUT_META,
+			array(
+				'public'       => true,
+				'show_in_rest' => true,
+				'supports'     => array( 'title', 'editor', 'author', 'revisions', 'autosave' ),
+			)
+		);
+		register_post_meta(
+			self::POST_TYPE_WITHOUT_META,
+			self::REVISIONED_FIELD_KEY,
+			array(
+				'single'            => true,
+				'type'              => 'string',
+				'show_in_rest'      => true,
+				'revisions_enabled' => true,
+			)
+		);
+		$GLOBALS['wp_rest_server'] = null;
+
+		$post_id = self::factory()->post->create(
+			array(
+				'post_author' => self::$author_id,
+				'post_status' => 'draft',
+				'post_title'  => 'Original title',
+				'post_type'   => self::POST_TYPE_WITHOUT_META,
+			)
+		);
+		update_post_meta( $post_id, self::REVISIONED_FIELD_KEY, 'Original value' );
+
+		$response = $this->dispatch_route_autosave(
+			self::POST_TYPE_WITHOUT_META,
+			$post_id,
+			array(
+				'title' => 'Autosaved title',
+				'meta'  => array( self::REVISIONED_FIELD_KEY => 'Autosaved value' ),
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'Autosaved title', get_post( $post_id )->post_title );
+		$this->assertSame( 'Original value', get_post_meta( $post_id, self::REVISIONED_FIELD_KEY, true ) );
+	}
+
+	/**
+	 * @covers ::create_item
+	 */
+	public function test_author_draft_autosave_stores_revisioned_meta_by_its_rest_name(): void {
+		add_filter( 'pre_option_gutenberg-experiments', '__return_empty_array', 11 );
+
+		register_post_meta(
+			'post',
+			'book_notes',
+			array(
+				'single'            => true,
+				'type'              => 'string',
+				'show_in_rest'      => array( 'name' => 'notes' ),
+				'revisions_enabled' => true,
+			)
+		);
+		register_post_meta(
+			'post',
+			'book_summary',
+			array(
+				'single'       => true,
+				'type'         => 'string',
+				'show_in_rest' => array( 'name' => 'summary' ),
+			)
+		);
+		$GLOBALS['wp_rest_server'] = null;
+
+		$post_id = $this->create_post( 'draft' );
+
+		$response = $this->dispatch_route_autosave(
+			'posts',
+			$post_id,
+			array(
+				'title' => 'Autosaved title',
+				'meta'  => array(
+					'notes'   => 'Autosaved notes',
+					'summary' => 'Autosaved summary',
+				),
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status());
+		$this->assertSame( 'Autosaved title', get_post( $post_id )->post_title);
+		$this->assertSame( 'Autosaved notes', get_post_meta( $post_id, 'book_notes', true ) );
+		$this->assertSame( '', get_post_meta( $post_id, 'book_summary', true ) );
 	}
 
 	/**
