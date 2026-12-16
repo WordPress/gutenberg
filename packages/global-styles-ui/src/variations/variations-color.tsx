@@ -45,7 +45,7 @@ function ColorVariationsList( {
 	title,
 	gap = 2,
 	variations,
-	showCurrent = true,
+	showCurrent = false,
 }: ColorVariationsProps & { variations: StyleVariation[] } ) {
 	const { user } = useContext( GlobalStylesContext );
 

@@ -99,7 +99,6 @@ describe( 'ColorVariations with given variations', () => {
 				onChange={ vi.fn() }
 				title="Palette"
 				variations={ [ warm, night ] }
-				showCurrent={ false }
 			/>,
 			registry
 		);
@@ -252,7 +251,6 @@ describe( 'ColorVariations with given variations', () => {
 				baseValue={ baseValue }
 				onChange={ vi.fn() }
 				variations={ [ warm ] }
-				showCurrent={ false }
 			/>
 		);
 
@@ -262,7 +260,6 @@ describe( 'ColorVariations with given variations', () => {
 				baseValue={ baseValue }
 				onChange={ vi.fn() }
 				variations={ [ night ] }
-				showCurrent={ false }
 			/>
 		);
 
@@ -318,7 +315,6 @@ describe( 'ColorVariations with given variations', () => {
 					{ ...warm, description: 'Soft and light' },
 					night,
 				] }
-				showCurrent={ false }
 			/>
 		);
 
@@ -385,7 +381,6 @@ describe( 'ColorVariations with given variations', () => {
 				baseValue={ baseValue }
 				onChange={ vi.fn() }
 				variations={ [ warm, night ] }
-				showCurrent={ false }
 			/>
 		);
 
@@ -431,7 +426,6 @@ describe( 'ColorVariations with the theme’s variations', () => {
 				baseValue={ baseValue }
 				onChange={ vi.fn() }
 				title="Palette"
-				showCurrent={ false }
 			/>,
 			registry
 		);
@@ -468,7 +462,6 @@ describe( 'ColorVariations with the theme’s variations', () => {
 				value={ {} }
 				baseValue={ baseValue }
 				onChange={ vi.fn() }
-				showCurrent={ false }
 			/>,
 			registry
 		);
@@ -485,7 +478,6 @@ describe( 'ColorVariations with the theme’s variations', () => {
 				value={ value }
 				baseValue={ baseValue }
 				onChange={ vi.fn() }
-				showCurrent={ false }
 			/>,
 			registry
 		);
@@ -611,7 +603,6 @@ describe( 'ColorVariations with the theme’s variations', () => {
 				value={ {} }
 				baseValue={ baseValue }
 				onChange={ vi.fn() }
-				showCurrent={ false }
 			/>,
 			registry
 		);
@@ -714,6 +705,7 @@ describe( 'ColorVariations showCurrent', () => {
 				initialValue={ customized }
 				onChange={ onChange }
 				variations={ [ warm, night ] }
+				showCurrent
 			/>
 		);
 
@@ -737,6 +729,7 @@ describe( 'ColorVariations showCurrent', () => {
 			<Picker
 				initialValue={ siteWithNightColors }
 				variations={ [ warm, night ] }
+				showCurrent
 			/>
 		);
 
@@ -749,6 +742,7 @@ describe( 'ColorVariations showCurrent', () => {
 			<Picker
 				initialValue={ customized }
 				variations={ [ warm, night ] }
+				showCurrent
 			/>
 		);
 
@@ -763,6 +757,7 @@ describe( 'ColorVariations showCurrent', () => {
 			<Picker
 				initialValue={ siteWithNightColors }
 				variations={ [ warm, night ] }
+				showCurrent
 			/>
 		);
 
@@ -773,12 +768,11 @@ describe( 'ColorVariations showCurrent', () => {
 		expect( isChecked( 'Night (Current)' ) ).toBe( 'false' );
 	} );
 
-	it( 'keeps the given order and adds no Current card when off', () => {
+	it( 'keeps the given order and adds no Current card by default', () => {
 		const { unmount } = renderInRegistry(
 			<Picker
 				initialValue={ siteWithNightColors }
 				variations={ [ warm, night ] }
-				showCurrent={ false }
 			/>
 		);
 
@@ -790,7 +784,6 @@ describe( 'ColorVariations showCurrent', () => {
 			<Picker
 				initialValue={ customized }
 				variations={ [ warm, night ] }
-				showCurrent={ false }
 			/>
 		);
 
@@ -806,6 +799,7 @@ describe( 'ColorVariations showCurrent', () => {
 					settings: { color: sunset.settings?.color },
 					styles: value.styles,
 				} }
+				showCurrent
 			/>,
 			registry
 		);

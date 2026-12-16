@@ -20,9 +20,6 @@ export default {
 	id: 'globalstylesui-color-variations',
 	title: 'Editor/Global Styles/Color Variations',
 	component: ColorVariations,
-	args: {
-		showCurrent: true,
-	},
 	argTypes: {
 		title: { control: 'text' },
 		gap: { control: { type: 'number', min: 0, max: 8 } },
@@ -209,4 +206,4 @@ export const GivenVariations = ( args: StoryArgs ) => (
 		variations={ SUGGESTED_PALETTES }
 	/>
 );
-GivenVariations.args = { title: 'Suggested palettes' };
+GivenVariations.args = { title: 'Suggested palettes', showCurrent: true };
