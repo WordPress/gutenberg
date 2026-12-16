@@ -1,58 +1,16 @@
-import apiFetch from '@wordpress/api-fetch';
 import { useDispatch, useRegistry } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { useCallback, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { getImageEdit, mapImageEdit } from '@wordpress/image-editor';
+import type { ImageEditModifier } from '@wordpress/upload-media';
 import type { Media } from '../media-editor-provider';
 import type { MediaEditorSession } from '../../state';
-import {
-	editImageClientSide,
-	getEditedAttachmentData,
-} from './edit-image-client-side';
-
-/**
- * A single modifier in the Core REST `/edit` payload. Order is
- * significant — the server applies modifiers sequentially (see
- * `WP_REST_Attachments_Controller::edit_media_item`).
- *
- * Shape/units:
- *   - `flip`:   booleans per axis.
- *   - `rotate`: `angle` in degrees, clockwise-positive (matches the
- *     image editor's own convention; Core negates it internally for
- *     `WP_Image_Editor::rotate`, which is counterclockwise-positive).
- *   - `crop`:   percentages (0–100) of the image's dimensions **at the
- *     moment the crop is applied**. Because modifiers are applied in
- *     order, after a preceding `rotate` the server's
- *     `WP_Image_Editor::get_size()` reports the full post-rotate AABB,
- *     so the percentages are of that AABB. Origin is top-left.
- */
-type Modifier =
-	| {
-			type: 'flip';
-			args: { flip: { horizontal: boolean; vertical: boolean } };
-	  }
-	| { type: 'rotate'; args: { angle: number } }
-	| {
-			type: 'crop';
-			args: { left: number; top: number; width: number; height: number };
-	  };
-
-// Details-tab edits are bundled into transformed `/edit` requests. Core's
-// endpoint only accepts this whitelist.
-const METADATA_EDIT_KEYS = [
-	'title',
-	'caption',
-	'description',
-	'alt_text',
-	'post',
-] as const;
+import { saveEditedImage } from './save-edited-image';
 
 // Scope media editor snackbars so they don't leak into the host editor/page.
 export const MEDIA_EDITOR_NOTICES_CONTEXT = 'media-editor';
-
-type PendingMetadataEdits = Record< string, unknown > | undefined;
 
 export interface MediaEditorSaveResult {
 	id: number;
@@ -89,7 +47,16 @@ interface UseSaveMediaEditorReturn {
 	save: () => Promise< void >;
 }
 
-function getCropModifiers( session: MediaEditorSession ): Modifier[] {
+/**
+ * Maps the session's image edit to modifiers for the REST `/edit` endpoint.
+ *
+ * Crop percentages refer to the image as it is when the crop is applied,
+ * so after a rotation they refer to the rotated bounding box.
+ *
+ * @param session Media editor session.
+ * @return Modifiers, in the order they apply.
+ */
+function getCropModifiers( session: MediaEditorSession ): ImageEditModifier[] {
 	if ( ! session.hasOutputEdits ) {
 		return [];
 	}
@@ -99,7 +66,7 @@ function getCropModifiers( session: MediaEditorSession ): Modifier[] {
 	}
 
 	// Core applies modifiers in the order they arrive.
-	return mapImageEdit< Modifier >( edit, {
+	return mapImageEdit< ImageEditModifier >( edit, {
 		flip: ( flip ) => ( { type: 'flip', args: { flip } } ),
 		rotation: ( angle ) => ( { type: 'rotate', args: { angle } } ),
 		crop: ( { x, y, width, height } ) => ( {
@@ -114,26 +81,6 @@ function getCropModifiers( session: MediaEditorSession ): Modifier[] {
 	} );
 }
 
-function getMetadataEdits(
-	pendingEdits: PendingMetadataEdits,
-	media?: Media | null
-): Record< string, unknown > {
-	const metadataEdits: Record< string, unknown > = {};
-	for ( const key of METADATA_EDIT_KEYS ) {
-		if ( pendingEdits && key in pendingEdits ) {
-			metadataEdits[ key ] = pendingEdits[ key ];
-		}
-	}
-	// The `/edit` endpoint creates a new attachment for the crop and doesn't
-	// inherit `post_parent` from the source (unlike title/caption/etc.), so
-	// carry the existing value across when the user hasn't explicitly edited
-	// it. Use a defined-check so an explicit `0` (unattached) is preserved.
-	if ( ! ( 'post' in metadataEdits ) && media?.post !== undefined ) {
-		metadataEdits.post = media.post;
-	}
-	return metadataEdits;
-}
-
 export function useSaveMediaEditor( {
 	session,
 	id,
@@ -143,11 +90,8 @@ export function useSaveMediaEditor( {
 	replacementSource,
 }: UseSaveMediaEditorArgs ): UseSaveMediaEditorReturn {
 	const registry = useRegistry();
-	const {
-		clearEntityRecordEdits,
-		receiveEntityRecords,
-		saveEditedEntityRecord,
-	} = useDispatch( coreStore );
+	const { clearEntityRecordEdits, saveEditedEntityRecord } =
+		useDispatch( coreStore );
 	const { createErrorNotice, removeAllNotices } = useDispatch( noticesStore );
 	const [ isSaving, setIsSaving ] = useState( false );
 
@@ -175,67 +119,13 @@ export function useSaveMediaEditor( {
 					: undefined;
 
 			if ( modifiers.length > 0 ) {
-				const pendingEdits = registry
-					.select( coreStore )
-					.getEntityRecordNonTransientEdits(
-						'postType',
-						'attachment',
-						targetId
-					) as PendingMetadataEdits;
-
-				// Prefer applying the edits in the browser, which keeps what
-				// the server-side image editors drop (an UltraHDR gain map,
-				// for one) and generates sub-sizes client-side. The server
-				// path remains the fallback whenever that is unavailable.
-				const editedId = targetMedia
-					? await editImageClientSide( {
-							registry,
-							media: targetMedia,
-							modifiers,
-							additionalData: getEditedAttachmentData(
-								pendingEdits,
-								targetMedia
-							),
-						} )
-					: null;
-
-				if ( editedId ) {
-					// The upload transport has already cleared any stale
-					// record for this ID, so this fetches the finalized
-					// attachment, with its sub-sizes, into the store.
-					saved = ( await registry
-						.resolveSelect( coreStore )
-						.getEntityRecord(
-							'postType',
-							'attachment',
-							editedId
-						) ) as Media | undefined;
-				} else {
-					const metadataEdits = getMetadataEdits(
-						pendingEdits,
-						targetMedia
-					);
-
-					saved = ( await apiFetch( {
-						path: `/wp/v2/media/${ targetId }/edit`,
-						method: 'POST',
-						data: {
-							src: targetUrl,
-							modifiers,
-							...metadataEdits,
-						},
-					} ) ) as Media;
-
-					if ( saved ) {
-						receiveEntityRecords(
-							'postType',
-							'attachment',
-							saved,
-							undefined,
-							true
-						);
-					}
-				}
+				saved = await saveEditedImage( {
+					registry,
+					id: targetId,
+					url: targetUrl,
+					media: targetMedia,
+					modifiers,
+				} );
 			} else if (
 				replacementSource &&
 				! registry
@@ -308,7 +198,6 @@ export function useSaveMediaEditor( {
 		isImage,
 		media,
 		onSaved,
-		receiveEntityRecords,
 		registry,
 		removeAllNotices,
 		replacementSource,
