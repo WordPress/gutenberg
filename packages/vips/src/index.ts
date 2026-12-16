@@ -1072,15 +1072,10 @@ export async function getUltraHdrInfo(
  * @param orientation EXIF orientation value (1–8).
  * @return Transformed image, or the original image for orientation 1 / unknown.
  */
-function applyExifOrientation<
-	T extends {
-		flipHor: () => T;
-		flipVer: () => T;
-		rot90: () => T;
-		rot180: () => T;
-		rot270: () => T;
-	},
->( img: T, orientation: number ): T {
+function applyExifOrientation(
+	img: Vips.Image,
+	orientation: number
+): Vips.Image {
 	// Apply transformation based on EXIF orientation.
 	// See: https://exiftool.org/TagNames/EXIF.html#:~:text=0x0112,Orientation
 	switch ( orientation ) {
@@ -1171,11 +1166,7 @@ export async function rotateImage(
 		// Read these off the source, before the transforms below replace
 		// `image` with their result.
 		const isPalette = isPaletteImage( image );
-		const gainmap = (
-			image as unknown as {
-				gainmap?: typeof image;
-			}
-		 ).gainmap;
+		const gainmap = image.gainmap;
 
 		image = applyExifOrientation( image, orientation );
 
@@ -1185,15 +1176,9 @@ export async function rotateImage(
 		// https://www.libvips.org/API/current/uhdr.html#a-la-carte-processing
 		if ( gainmap && orientation >= 2 && orientation <= 8 ) {
 			const rotatedGainmap = applyExifOrientation( gainmap, orientation );
-			const imageWithMeta = image as unknown as {
-				copy?: () => typeof image;
-				setImage?: ( name: string, value: typeof image ) => void;
-			};
-			if ( imageWithMeta.copy && imageWithMeta.setImage ) {
-				// setImage mutates, so produce a unique copy first.
-				image = imageWithMeta.copy();
-				imageWithMeta.setImage.call( image, 'gainmap', rotatedGainmap );
-			}
+			// setImage mutates, so produce a unique copy first.
+			image = image.copy();
+			image.setImage( 'gainmap', rotatedGainmap );
 		}
 
 		// The pixels have now been physically rotated, so strip the EXIF
