@@ -13,6 +13,7 @@
 -   `getRevisions` and `getRevision`: Fix the return types to use revision records (`PostRevision | GlobalStylesRevision`) instead of nested revision state maps ([#88349](https://github.com/WordPress/gutenberg/pull/88349)).
 -   `editEntityRecord` no longer adds an edit made with `isCached: true` to the undo history when there is no earlier undo level to merge it into, such as a value a block sets on itself as it loads. Undoing past the first change no longer makes the block set the value again and discard the redo history ([#87413](https://github.com/WordPress/gutenberg/pull/87413)).
 -   Real-time collaboration: Adding, removing or moving a block no longer rewrites the blocks around it in the collaborative document, which reduces CRDT size ([#88587](https://github.com/WordPress/gutenberg/pull/88587)).
+-   Real-time collaboration: Text a collaborator types into a block, or an attribute they set on it, while someone else moves it (also out of another block), or after the move when the mover undoes or redoes it, is no longer lost. The editor that moved the block carries the edit over, so it needs to stay open until the collaborator's change arrives. When two people move the same block at the same moment, only one copy is kept if the copies are equal ([#88587](https://github.com/WordPress/gutenberg/pull/88587)).
 
 ## 9.3.0 (2026-12-02)
 

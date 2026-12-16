@@ -104,6 +104,13 @@ export { LOCAL_EDITOR_ORIGIN } from './config';
 export { LOCAL_UNDO_IGNORED_ORIGIN } from './config';
 
 /**
+ * Origin string for CRDT document changes that keep a change from another
+ * peer which the local editor has not seen yet. Synced, not recorded in the
+ * undo history, and applied to the local editor.
+ */
+export { LOCAL_REPAIR_ORIGIN } from './config';
+
+/**
  * Error codes reported by a sync provider when its connection fails.
  */
 export { ConnectionErrorCode } from './errors';

@@ -46,3 +46,14 @@ export const LOCAL_SYNC_MANAGER_ORIGIN = 'syncManager';
  * the CRDT document (and synced to peers) without creating undo levels.
  */
 export const LOCAL_UNDO_IGNORED_ORIGIN = 'gutenberg-undo-ignored';
+
+/**
+ * Origin string for CRDT document changes that the document makes on its own
+ * to keep a change from another peer, which the local editor has not seen
+ * yet. For example, text a peer typed into a block that this editor moved.
+ *
+ * Like LOCAL_UNDO_IGNORED_ORIGIN, it is synced but not recorded in the undo
+ * history. Unlike other local changes, the sync manager applies it to the
+ * local editor, as it does for changes from peers.
+ */
+export const LOCAL_REPAIR_ORIGIN = 'gutenberg-repair';

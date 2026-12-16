@@ -4,6 +4,7 @@ import {
 	CRDT_RECORD_MAP_KEY,
 	CRDT_STATE_MAP_KEY,
 	CRDT_STATE_MAP_SAVED_AT_KEY as SAVED_AT_KEY,
+	LOCAL_REPAIR_ORIGIN,
 	LOCAL_SYNC_MANAGER_ORIGIN,
 } from './config';
 import { logPerformanceTiming, passThru } from './performance';
@@ -254,14 +255,15 @@ export function createSyncManager( debug = false ): SyncManager {
 		// If the sync config supports awareness, create it.
 		const awareness = syncConfig.createAwareness?.( ydoc, objectId );
 
-		// When the CRDT document is updated by an UndoManager or a connection (not
-		// a local origin), update the local store.
+		// When the CRDT document is updated by an UndoManager, a repair or a
+		// connection (not a local origin), update the local store.
 		const onRecordUpdate = (
 			_events: Y.YEvent< any >[],
 			transaction: Y.Transaction
 		): void => {
 			if (
 				transaction.local &&
+				LOCAL_REPAIR_ORIGIN !== transaction.origin &&
 				! ( transaction.origin instanceof Y.UndoManager )
 			) {
 				return;

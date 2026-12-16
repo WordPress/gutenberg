@@ -9,7 +9,7 @@ import {
 	type Block as WPBlock,
 } from '@wordpress/blocks';
 import { RichTextData } from '@wordpress/rich-text';
-import { Y } from '@wordpress/sync';
+import { LOCAL_REPAIR_ORIGIN, Y } from '@wordpress/sync';
 import {
 	asRichTextOffset,
 	createYMap,
@@ -832,6 +832,14 @@ export function mergeCrdtBlocks(
 	// so that the indexes before stay valid.
 	for ( let i = localYBlocks.length - 1; i >= 0; i-- ) {
 		if ( ! matchedStoredIndexes.has( i ) ) {
+			// The block may be inserted again here or in another block, that
+			// is, moved. Remember it, so that edits peers make to it before
+			// they see the move are kept.
+			addMovedBlock(
+				yblocks,
+				localYBlocks[ i ],
+				( item ) => ! item.deleted
+			);
 			yblocks.delete( left + i, 1 );
 		}
 	}
@@ -1016,6 +1024,617 @@ export function mergeCrdtBlocks(
 			yblock.set( 'clientId', clientId );
 		}
 		knownClientIds.add( clientId );
+	}
+}
+
+/*
+ * Yjs has no operation to move an item, so a block that moves is deleted and
+ * inserted again. An edit that a peer makes to the block before the peer sees
+ * the move goes into the deleted block, and Yjs deletes it too. An undo or a
+ * redo of a move does the same to edits that peers made after the move.
+ *
+ * The peer that moved the block carries such edits over to the block that
+ * lives on: text typed into rich-text values, and plain attribute values.
+ * Only that peer can read the deleted block, because its undo manager keeps
+ * the deleted items from being garbage collected.
+ *
+ * Prototype: this reads Yjs private internals on purpose (underscore fields,
+ * items, the struct store, delete sets and the undo manager's stack items),
+ * because the public API cannot see deleted content. Not proposed for merge.
+ */
+
+type DeleteSet = ReturnType< typeof Y.createDeleteSet >;
+type IsShown = ( item: Y.Item ) => boolean;
+
+// A rich-text value of a moved block.
+interface MovedText {
+	attributeName: string;
+	// The value in the deleted block.
+	ytext: Y.Text;
+	// The characters the value showed when the block moved, and that text.
+	shown: DeleteSet;
+	value: string;
+}
+
+// A moved block, or one of its inner blocks, as it was when it moved.
+interface MovedAttributes {
+	clientId: string;
+	// The attributes of the deleted block.
+	attributes: Y.Map< unknown >;
+	// Its attribute values that are not Yjs types.
+	values: Map< string, unknown >;
+	texts: MovedText[];
+}
+
+interface MovedBlock {
+	// The top-level blocks, where the block that lives on is looked up. A
+	// block can move into or out of another block.
+	root: YBlocks;
+	// The list the block was deleted from, and its clientId.
+	parent: YBlocks;
+	clientId: string;
+	blocks: MovedAttributes[];
+}
+
+// The blocks this client moved, newest last. An edit made to a moved block
+// arrives within a few sync rounds, so only the latest moves are kept.
+const movedBlocksByDoc = new WeakMap< Y.Doc, MovedBlock[] >();
+const MAX_MOVED_BLOCKS = 50;
+
+// Reads a value of a Y.Map. Unlike Y.Map.get(), it also reads a deleted map.
+function readKey( ymap: Y.AbstractType< any >, key: string, isShown: IsShown ) {
+	const item = ymap._map.get( key );
+
+	return item && isShown( item )
+		? item.content.getContent()[ item.length - 1 ]
+		: undefined;
+}
+
+// The characters of a text that `isIncluded` accepts, in order.
+function readText(
+	ytext: Y.Text,
+	isIncluded: ( id: Y.ID, item: Y.Item ) => boolean
+) {
+	let value = '';
+
+	for ( let item = ytext._start; item; item = item.right ) {
+		if ( item.content instanceof Y.ContentString ) {
+			const { str } = item.content;
+
+			for ( let i = 0; i < str.length; i++ ) {
+				if (
+					isIncluded(
+						Y.createID( item.id.client, item.id.clock + i ),
+						item
+					)
+				) {
+					value += str[ i ];
+				}
+			}
+		}
+	}
+
+	return value;
+}
+
+// A block and its inner blocks, as `isShown` sees them.
+function getMovedAttributes(
+	yblock: Y.AbstractType< any >,
+	isShown: IsShown
+): MovedAttributes[] {
+	const clientId = readKey( yblock, 'clientId', isShown );
+	const attributes = readKey( yblock, 'attributes', isShown );
+	const innerBlocks = readKey( yblock, 'innerBlocks', isShown );
+	const blocks: MovedAttributes[] = [];
+
+	if ( 'string' === typeof clientId && attributes instanceof Y.Map ) {
+		const moved: MovedAttributes = {
+			clientId,
+			attributes,
+			values: new Map(),
+			texts: [],
+		};
+
+		for ( const attributeName of attributes._map.keys() ) {
+			const value = readKey( attributes, attributeName, isShown );
+
+			if ( ! ( value instanceof Y.AbstractType ) ) {
+				moved.values.set( attributeName, value );
+			}
+
+			if ( ! ( value instanceof Y.Text ) ) {
+				continue;
+			}
+
+			const shown = Y.createDeleteSet();
+
+			for ( let char = value._start; char; char = char.right ) {
+				if ( char.countable && isShown( char ) ) {
+					const ranges = shown.clients.get( char.id.client ) ?? [];
+					ranges.push( { clock: char.id.clock, len: char.length } );
+					shown.clients.set( char.id.client, ranges );
+				}
+			}
+
+			const sorted = Y.mergeDeleteSets( [ shown ] );
+
+			moved.texts.push( {
+				attributeName,
+				ytext: value,
+				shown: sorted,
+				value: readText( value, ( id ) => Y.isDeleted( sorted, id ) ),
+			} );
+		}
+
+		blocks.push( moved );
+	}
+
+	if ( innerBlocks instanceof Y.Array ) {
+		for ( let item = innerBlocks._start; item; item = item.right ) {
+			const innerBlock = item.content.getContent()[ 0 ];
+
+			if ( isShown( item ) && innerBlock instanceof Y.Map ) {
+				blocks.push( ...getMovedAttributes( innerBlock, isShown ) );
+			}
+		}
+	}
+
+	return blocks;
+}
+
+// The top-level blocks that a list of blocks belongs to.
+function getRootBlocks( yblocks: YBlocks ): YBlocks {
+	let root = yblocks;
+
+	// innerBlocks belongs to a block, which belongs to a list of blocks.
+	while (
+		root._item?.parent instanceof Y.Map &&
+		root._item.parent._item?.parent instanceof Y.Array
+	) {
+		root = root._item.parent._item.parent as YBlocks;
+	}
+
+	return root;
+}
+
+function findBlock( yblocks: YBlocks, clientId: string ): YBlock | undefined {
+	for ( const yblock of yblocks.toArray() ) {
+		// A peer can store anything in the list.
+		if ( ! ( yblock instanceof Y.Map ) ) {
+			continue;
+		}
+
+		if ( yblock.get( 'clientId' ) === clientId ) {
+			return yblock;
+		}
+
+		const innerBlocks = yblock.get( 'innerBlocks' );
+		const found =
+			innerBlocks instanceof Y.Array
+				? findBlock( innerBlocks, clientId )
+				: undefined;
+
+		if ( found ) {
+			return found;
+		}
+	}
+
+	return undefined;
+}
+
+// The attributes of the block that lives on, for a moved block.
+function findLiveAttributes(
+	root: YBlocks,
+	moved: MovedAttributes
+): YBlockAttributes | undefined {
+	const attributes = findBlock( root, moved.clientId )?.get( 'attributes' );
+
+	return attributes instanceof Y.Map && attributes !== moved.attributes
+		? attributes
+		: undefined;
+}
+
+/**
+ * Apply to `live` the change from `base` to `theirs`, rebased over the change
+ * from `base` to what `live` holds now. Uses the same HTML-aware diff as
+ * mergeRichTextUpdate.
+ *
+ * @param live   The value to update.
+ * @param base   The text both changes start from.
+ * @param theirs The text with the change to carry over.
+ */
+function carryOverText( live: Y.Text, base: string, theirs: string ): void {
+	const diffOptions = { tokenizer: tokenizeHtml, splitToken: splitHtmlTag };
+	const baseDelta = new Delta( [ { insert: base } ] );
+	const change = baseDelta.diff(
+		new Delta( [ { insert: theirs } ] ),
+		diffOptions
+	);
+	const ours = baseDelta.diff( new Delta( live.toDelta() ), diffOptions );
+
+	live.applyDelta( ours.transform( change, true ).ops );
+}
+
+/**
+ * The ids of `ids` and of the copies that undo and redo steps have made of
+ * them since: an undo or a redo restores an item as a new copy, and the undo
+ * manager follows `redone` to find it, too.
+ *
+ * @param doc The document.
+ * @param ids The ids to follow.
+ */
+function withRedoneCopies( doc: Y.Doc, ids: DeleteSet ): DeleteSet {
+	const all = Y.createDeleteSet();
+	const queue: Array< [ number, number, number ] > = [];
+
+	ids.clients.forEach( ( ranges, client ) =>
+		ranges.forEach( ( { clock, len } ) =>
+			queue.push( [ client, clock, len ] )
+		)
+	);
+
+	for ( let next = queue.pop(); next; next = queue.pop() ) {
+		const [ client, clock, len ] = next;
+		const ranges = all.clients.get( client ) ?? [];
+		ranges.push( { clock, len } );
+		all.clients.set( client, ranges );
+
+		// A copy has the length of what it copies, and splits with it.
+		for ( let at = clock; at < clock + len; ) {
+			const struct = Y.getItem( doc.store, Y.createID( client, at ) );
+			const offset = at - struct.id.clock;
+			const length = Math.min( struct.length - offset, clock + len - at );
+
+			if ( struct instanceof Y.Item && struct.redone ) {
+				queue.push( [
+					struct.redone.client,
+					struct.redone.clock + offset,
+					length,
+				] );
+			}
+
+			at += length;
+		}
+	}
+
+	return Y.mergeDeleteSets( [ all ] );
+}
+
+function addMovedBlock(
+	parent: YBlocks,
+	yblock: Y.AbstractType< any >,
+	isShown: IsShown
+): void {
+	const doc = parent.doc;
+
+	// A peer can store anything in the list.
+	if ( ! ( yblock instanceof Y.Map ) ) {
+		return;
+	}
+
+	const clientId = readKey( yblock, 'clientId', isShown );
+
+	if ( ! doc || 'string' !== typeof clientId ) {
+		return;
+	}
+
+	if ( ! movedBlocksByDoc.has( doc ) ) {
+		doc.on( 'afterTransaction', keepPeerEditsInMovedBlocks );
+	}
+
+	const movedBlocks = movedBlocksByDoc.get( doc ) ?? [];
+	movedBlocks.push( {
+		root: getRootBlocks( parent ),
+		parent,
+		clientId,
+		blocks: getMovedAttributes( yblock, isShown ),
+	} );
+	movedBlocksByDoc.set( doc, movedBlocks.slice( -MAX_MOVED_BLOCKS ) );
+}
+
+/**
+ * Runs after each transaction on a document that this client deleted blocks
+ * in. Only a deleted block whose clientId lives on elsewhere has moved.
+ *
+ * - A change from a peer that edited a moved block before it saw the move:
+ *   the new characters and attribute values are carried over to the block
+ *   that lives on. When the peer also moved the block, the second, equal copy
+ *   is removed.
+ * - An undo or a redo that moves a block back or again: edits in the block it
+ *   deletes that the step does not undo on purpose (peers made them, or they
+ *   were carried over) are carried over to the block it restores.
+ *
+ * The changes are made in one transaction with the repair origin. It is
+ * synced and shown in the editor, but it is not a step in the undo history.
+ *
+ * @param transaction The finished transaction.
+ */
+function keepPeerEditsInMovedBlocks( transaction: Y.Transaction ): void {
+	const { doc, origin } = transaction;
+	const movedBlocks = movedBlocksByDoc.get( doc ) ?? [];
+	const changes: Array< () => void > = [];
+	const deletedItems: Y.Item[] = [];
+
+	if ( transaction.local && ! ( origin instanceof Y.UndoManager ) ) {
+		return;
+	}
+
+	Y.iterateDeletedStructs( transaction, transaction.deleteSet, ( struct ) => {
+		if ( struct instanceof Y.Item ) {
+			deletedItems.push( struct );
+		}
+	} );
+
+	if ( origin instanceof Y.UndoManager ) {
+		const stackItem = origin.currStackItem;
+		const undone = stackItem
+			? withRedoneCopies( doc, stackItem.insertions )
+			: Y.createDeleteSet();
+		const isShown = ( item: Y.Item ) =>
+			! item.deleted || Y.isDeleted( transaction.deleteSet, item.id );
+
+		for ( const item of deletedItems ) {
+			const parent = item.parent;
+
+			if ( ! ( item.content instanceof Y.ContentType ) ) {
+				continue;
+			}
+
+			const yblock = item.content.type;
+
+			// A block deleted from a list that lives on.
+			if (
+				! stackItem ||
+				! ( yblock instanceof Y.Map ) ||
+				! ( parent instanceof Y.Array ) ||
+				parent._item?.deleted
+			) {
+				continue;
+			}
+
+			const root = getRootBlocks( parent as YBlocks );
+			const clientId = readKey( yblock, 'clientId', isShown );
+
+			// Only a block that the step moved: its clientId lives on.
+			if (
+				'string' !== typeof clientId ||
+				! findBlock( root, clientId )
+			) {
+				continue;
+			}
+
+			// What the step undoes on purpose: what it removes.
+			const isUndone = ( id: Y.ID ) => Y.isDeleted( undone, id );
+
+			for ( const moved of getMovedAttributes( yblock, isShown ) ) {
+				const live = findLiveAttributes( root, moved );
+
+				for ( const text of moved.texts ) {
+					const ytext = live?.get( text.attributeName );
+					const base = readText(
+						text.ytext,
+						( id ) =>
+							Y.isDeleted( text.shown, id ) && isUndone( id )
+					);
+
+					if ( ytext instanceof Y.Text && base !== text.value ) {
+						changes.push( () =>
+							carryOverText( ytext, base, text.value )
+						);
+					}
+				}
+
+				moved.values.forEach( ( value, attributeName ) => {
+					const valueItem =
+						moved.attributes._map.get( attributeName );
+
+					if (
+						live &&
+						valueItem &&
+						! isUndone( valueItem.id ) &&
+						! fastDeepEqual( live.get( attributeName ), value )
+					) {
+						// A peer may have removed the attribute.
+						changes.push( () =>
+							undefined === value
+								? live.delete( attributeName )
+								: live.set( attributeName, value )
+						);
+					}
+				} );
+			}
+
+			// Keep edits that peers make before they see this step, too.
+			addMovedBlock( parent as YBlocks, yblock, isShown );
+		}
+	} else {
+		// An edit to a deleted block arrives as deleted items, and Yjs does not
+		// list a deleted type in `transaction.changed`, so the edited types are
+		// the parents of the deleted items.
+		const changedTypes = new Set(
+			deletedItems.map( ( item ) => item.parent )
+		);
+		const isNew = ( id: Y.ID ) =>
+			id.clock >= ( transaction.beforeState.get( id.client ) ?? 0 );
+
+		for ( const { root, blocks } of movedBlocks ) {
+			for ( const moved of blocks ) {
+				const isEdited =
+					changedTypes.has( moved.attributes ) ||
+					moved.texts.some( ( text ) =>
+						changedTypes.has( text.ytext )
+					);
+				const live = isEdited
+					? findLiveAttributes( root, moved )
+					: undefined;
+
+				for ( const text of moved.texts ) {
+					const ytext = live?.get( text.attributeName );
+
+					if (
+						! ( ytext instanceof Y.Text ) ||
+						! changedTypes.has( text.ytext )
+					) {
+						continue;
+					}
+
+					const base = readText( text.ytext, ( id ) =>
+						Y.isDeleted( text.shown, id )
+					);
+					const theirs = readText(
+						text.ytext,
+						( id ) => Y.isDeleted( text.shown, id ) || isNew( id )
+					);
+
+					// When the deleted text was not kept, the new characters
+					// cannot be placed.
+					if ( base === text.value && theirs !== base ) {
+						changes.push( () =>
+							carryOverText( ytext, base, theirs )
+						);
+					}
+				}
+
+				// A value set by the peer, when the block that lives on still
+				// has the value from before the move.
+				moved.attributes._map.forEach( ( valueItem, attributeName ) => {
+					const value =
+						valueItem.content.getContent()[ valueItem.length - 1 ];
+
+					if (
+						live &&
+						isNew( valueItem.id ) &&
+						! ( value instanceof Y.AbstractType ) &&
+						fastDeepEqual(
+							live.get( attributeName ),
+							moved.values.get( attributeName )
+						)
+					) {
+						moved.values.set( attributeName, value );
+						changes.push( () => live.set( attributeName, value ) );
+					}
+				} );
+			}
+		}
+
+		new Set( movedBlocks.map( ( { parent } ) => parent ) ).forEach(
+			( parent ) => {
+				if ( transaction.changed.has( parent ) ) {
+					changes.push( () =>
+						removeEqualCopies(
+							parent,
+							movedBlocks.map( ( { clientId } ) => clientId )
+						)
+					);
+				}
+			}
+		);
+	}
+
+	if ( 0 === changes.length ) {
+		return;
+	}
+
+	const start = Y.getState( doc.store, doc.clientID );
+	doc.transact(
+		() => changes.forEach( ( change ) => change() ),
+		LOCAL_REPAIR_ORIGIN
+	);
+	const end = Y.getState( doc.store, doc.clientID );
+
+	// The undo manager has just added a step for this undo or redo. Make the
+	// carried-over text part of it, so that the step after it (a redo, say)
+	// removes that text again and restores the original instead. The undo
+	// manager's listener runs first because the editor creates the undo
+	// manager when it loads the entity, before any block is deleted.
+	if ( origin instanceof Y.UndoManager && end > start ) {
+		const stack = origin.undoing ? origin.redoStack : origin.undoStack;
+		const stackItem = stack[ stack.length - 1 ];
+		const carriedOver = Y.createDeleteSet();
+		carriedOver.clients.set( doc.clientID, [
+			{ clock: start, len: end - start },
+		] );
+
+		if ( stackItem ) {
+			stackItem.insertions = Y.mergeDeleteSets( [
+				stackItem.insertions,
+				carriedOver,
+			] );
+		}
+	}
+}
+
+/**
+ * When two peers move the same block at the same moment, each inserts a copy.
+ * Delete each later copy that is equal to the first, which every peer finds
+ * the same way once it has both. Only equal copies are removed.
+ *
+ * @param yblocks   The blocks to check.
+ * @param clientIds The clientIds of blocks this client moved.
+ */
+function removeEqualCopies( yblocks: YBlocks, clientIds: string[] ): void {
+	// Compare whole blocks only for the copies, not on every change.
+	const yblockList = yblocks.toArray();
+	const firstIndexes = new Map< string, number >();
+	// Each copy's index and the index of the first block with its clientId.
+	const copies: Array< [ number, number ] > = [];
+
+	yblockList.forEach( ( yblock, index ) => {
+		const clientId =
+			yblock instanceof Y.Map ? yblock.get( 'clientId' ) : undefined;
+		const first =
+			'string' === typeof clientId
+				? firstIndexes.get( clientId )
+				: undefined;
+
+		if (
+			'string' !== typeof clientId ||
+			! clientIds.includes( clientId )
+		) {
+			return;
+		}
+
+		if ( undefined === first ) {
+			firstIndexes.set( clientId, index );
+		} else {
+			copies.push( [ index, first ] );
+		}
+	} );
+
+	for ( const [ index, firstIndex ] of copies.reverse() ) {
+		const first = yblockList[ firstIndex ];
+		const copy = yblockList[ index ];
+
+		if ( fastDeepEqual( first.toJSON(), copy.toJSON() ) ) {
+			// The peer that made the copy may still be typing into it. Keep
+			// what it holds readable, as the undo manager does for a move,
+			// and record it, so that those edits are carried over too.
+			keepContent( copy );
+			addMovedBlock( yblocks, copy, ( item ) => ! item.deleted );
+			yblocks.delete( index, 1 );
+		}
+	}
+}
+
+// Keep a type's content from garbage collection once it is deleted.
+function keepContent( type: Y.AbstractType< any > ): void {
+	if ( type._item ) {
+		type._item.keep = true;
+	}
+
+	const items = [ ...type._map.values() ];
+
+	for ( let item = type._start; item; item = item.right ) {
+		items.push( item );
+	}
+
+	for ( const item of items ) {
+		item.keep = true;
+		const content = item.content.getContent()[ 0 ];
+
+		if ( content instanceof Y.AbstractType ) {
+			keepContent( content );
+		}
 	}
 }
 

@@ -19,6 +19,7 @@ import {
 	CRDT_STATE_MAP_SAVED_AT_KEY as SAVED_AT_KEY,
 	CRDT_STATE_MAP_SAVED_BY_KEY as SAVED_BY_KEY,
 	LOCAL_EDITOR_ORIGIN,
+	LOCAL_REPAIR_ORIGIN,
 } from '../config';
 import { getProviderCreators } from '../providers';
 import type {
@@ -1973,6 +1974,41 @@ describe( 'SyncManager', () => {
 
 			// Should not trigger record update for local sync manager origin
 			expect( mockHandlers.editRecord ).not.toHaveBeenCalled();
+		} );
+
+		it( 'edits the local record for local repairs that keep a change from a peer', async () => {
+			let capturedDoc: Y.Doc | null = null;
+			mockProviderCreator.mockImplementation( async ( { ydoc } ) => {
+				capturedDoc = ydoc;
+				return mockProviderResult;
+			} );
+
+			const manager = createSyncManager();
+
+			await manager.load(
+				mockSyncConfig,
+				'post',
+				'123',
+				mockRecord,
+				mockHandlers
+			);
+
+			mockHandlers.editRecord.mockClear();
+
+			const ydoc = capturedDoc as unknown as Y.Doc;
+			ydoc.transact( () => {
+				ydoc.getMap( CRDT_RECORD_MAP_KEY ).set(
+					'title',
+					'Kept from a peer'
+				);
+			}, LOCAL_REPAIR_ORIGIN );
+
+			// Wait a tick.
+			await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+
+			expect( mockHandlers.editRecord ).toHaveBeenCalledWith( {
+				title: 'Kept from a peer',
+			} );
 		} );
 	} );
 } );

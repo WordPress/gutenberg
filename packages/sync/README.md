@@ -48,6 +48,10 @@ Quill Delta implementation used to describe rich text changes.
 
 Origin string for CRDT document changes originating from the local editor.
 
+### LOCAL_REPAIR_ORIGIN
+
+Origin string for CRDT document changes that keep a change from another peer which the local editor has not seen yet. Synced, not recorded in the undo history, and applied to the local editor.
+
 ### LOCAL_UNDO_IGNORED_ORIGIN
 
 Origin string for CRDT document changes that should be synced but not recorded in the undo history (e.g. status changes during publish).

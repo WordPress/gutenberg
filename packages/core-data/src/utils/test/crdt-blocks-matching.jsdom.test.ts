@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Y } from '@wordpress/sync';
+import { LOCAL_EDITOR_ORIGIN, LOCAL_REPAIR_ORIGIN, Y } from '@wordpress/sync';
 import { mergeCrdtBlocks, type Block, type YBlock } from '../crdt-blocks';
 
 vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => ( {
@@ -584,5 +584,514 @@ describe( 'mergeCrdtBlocks block matching', () => {
 		freshDoc.destroy();
 
 		expect( persisted?.byteLength ).toBeLessThan( freshSize * 1.5 );
+	} );
+} );
+
+// Sends the changes `to` has not seen yet, as a provider does.
+function sync( from: Y.Doc, to: Y.Doc ): void {
+	Y.applyUpdateV2(
+		to,
+		Y.encodeStateAsUpdateV2( from, Y.encodeStateVector( to ) )
+	);
+}
+
+function setContent(
+	blocks: Block[],
+	clientId: string,
+	content: string
+): Block[] {
+	return blocks.map( ( block ) =>
+		block.clientId === clientId
+			? { ...block, attributes: { ...block.attributes, content } }
+			: {
+					...block,
+					innerBlocks: setContent(
+						block.innerBlocks,
+						clientId,
+						content
+					),
+				}
+	);
+}
+
+describe( 'mergeCrdtBlocks with two people editing', () => {
+	let docA: Y.Doc;
+	let docB: Y.Doc;
+	let undoManagerA: Y.UndoManager;
+	let blocks: Block[];
+
+	// Like the editor: each change is one transaction with the editor origin,
+	// and an undo manager tracks that origin.
+	const edit = ( doc: Y.Doc, nextBlocks: Block[] ) =>
+		doc.transact(
+			() =>
+				mergeCrdtBlocks(
+					doc.getArray< YBlock >( 'blocks' ),
+					nextBlocks,
+					null
+				),
+			LOCAL_EDITOR_ORIGIN
+		);
+	const textsOf = ( doc: Y.Doc ) =>
+		getTexts( doc.getArray< YBlock >( 'blocks' ) );
+	const syncBoth = () => {
+		sync( docB, docA );
+		sync( docA, docB );
+		sync( docB, docA );
+	};
+	const contents = ( nextBlocks: Block[] ) =>
+		nextBlocks.map( ( block ) => block.attributes.content );
+
+	beforeEach( () => {
+		docA = new Y.Doc();
+		docB = new Y.Doc();
+		blocks = [
+			createParagraph( 'a', 'Apples are red.' ),
+			createParagraph( 'b', 'Bananas are yellow.' ),
+			createParagraph( 'c', 'Cherries are small.' ),
+			createParagraph( 'd', 'Dates are sweet.' ),
+			createParagraph( 'e', 'Elderberries are dark.' ),
+			createParagraph( 'f', 'Figs are soft.' ),
+		];
+		mergeCrdtBlocks( docA.getArray< YBlock >( 'blocks' ), blocks, null );
+		sync( docA, docB );
+		undoManagerA = new Y.UndoManager( docA.getArray( 'blocks' ), {
+			trackedOrigins: new Set( [ LOCAL_EDITOR_ORIGIN ] ),
+		} );
+		// Peer B has an undo manager too, as in the editor.
+		new Y.UndoManager( docB.getArray( 'blocks' ), {
+			trackedOrigins: new Set( [ LOCAL_EDITOR_ORIGIN ] ),
+		} );
+	} );
+
+	afterEach( () => {
+		docA.destroy();
+		docB.destroy();
+	} );
+
+	it( 'keeps text that one person types into a block while another person moves it', () => {
+		const moved = moveBlock( blocks, 0, 4 );
+
+		// At the same moment: A moves the first paragraph down, B types at
+		// its end.
+		edit( docA, moved );
+		edit( docB, setContent( blocks, 'a', 'Apples are red. Typed here.' ) );
+		syncBoth();
+
+		const expected = contents(
+			setContent( moved, 'a', 'Apples are red. Typed here.' )
+		);
+		expect( textsOf( docA ) ).toEqual( expected );
+		expect( textsOf( docB ) ).toEqual( expected );
+		// The carried-over text is not a step in A's undo history.
+		expect( undoManagerA.undoStack ).toHaveLength( 1 );
+	} );
+
+	it( 'keeps formatting that one person adds to a block while another person moves it', () => {
+		const moved = moveBlock( blocks, 0, 4 );
+		const typed = 'Apples are <strong>red</strong>. Now.';
+
+		edit( docA, moved );
+		edit( docB, setContent( blocks, 'a', typed ) );
+		syncBoth();
+
+		expect( textsOf( docA ) ).toEqual(
+			contents( setContent( moved, 'a', typed ) )
+		);
+		expect( textsOf( docB ) ).toEqual( textsOf( docA ) );
+	} );
+
+	it( 'carries text over once, on the peer that moved the block, and a third peer gets the same result', () => {
+		const docC = new Y.Doc();
+		sync( docA, docC );
+		const repairs = new Map< Y.Doc, number >();
+
+		for ( const doc of [ docA, docB, docC ] ) {
+			doc.on( 'afterTransaction', ( transaction: Y.Transaction ) => {
+				if ( LOCAL_REPAIR_ORIGIN === transaction.origin ) {
+					repairs.set( doc, ( repairs.get( doc ) ?? 0 ) + 1 );
+				}
+			} );
+		}
+
+		const moved = moveBlock( blocks, 0, 4 );
+		edit( docA, moved );
+		edit( docB, setContent( blocks, 'a', 'Apples are red. Typed here.' ) );
+		// C gets B's text before A's move, the other way round from A.
+		sync( docB, docC );
+		syncBoth();
+		sync( docA, docC );
+		sync( docC, docA );
+		sync( docA, docB );
+
+		const expected = contents(
+			setContent( moved, 'a', 'Apples are red. Typed here.' )
+		);
+		expect( textsOf( docA ) ).toEqual( expected );
+		expect( textsOf( docB ) ).toEqual( expected );
+		expect( textsOf( docC ) ).toEqual( expected );
+		expect( [ ...repairs ] ).toEqual( [ [ docA, 1 ] ] );
+
+		docC.destroy();
+	} );
+
+	it( 'removes the mover’s own text but keeps the other person’s when a move and typing in one undo step are undone', () => {
+		const moved = moveBlock( blocks, 0, 4 );
+
+		// One undo step: A moves the paragraph and types into it.
+		edit( docA, moved );
+		edit( docA, setContent( moved, 'a', 'Apples are red. By A.' ) );
+		sync( docA, docB );
+		edit( docB, setContent( moved, 'a', 'By B. Apples are red. By A.' ) );
+		sync( docB, docA );
+
+		undoManagerA.undo();
+		syncBoth();
+		expect( textsOf( docA ) ).toEqual(
+			contents( setContent( blocks, 'a', 'By B. Apples are red.' ) )
+		);
+		expect( textsOf( docB ) ).toEqual( textsOf( docA ) );
+	} );
+
+	it( 'does not place text in a guessed spot when the moved block was not kept by an undo manager', () => {
+		undoManagerA.destroy();
+		const moved = moveBlock( blocks, 0, 4 );
+
+		edit( docA, moved );
+		edit( docB, setContent( blocks, 'a', 'Apples are very red.' ) );
+		syncBoth();
+
+		// As without this fix: the text is lost, but nothing is misplaced.
+		expect( textsOf( docA ) ).toEqual( contents( moved ) );
+		expect( textsOf( docB ) ).toEqual( contents( moved ) );
+	} );
+
+	it( 'places text typed in several steps into a moving block where it was typed, next to the mover’s own edits', () => {
+		const moved = moveBlock( blocks, 0, 4 );
+
+		edit( docA, moved );
+		// A types into the moved paragraph before B's text arrives.
+		edit( docA, setContent( moved, 'a', 'Apples are red. Moved.' ) );
+		edit( docB, setContent( blocks, 'a', 'Apples are vred.' ) );
+		sync( docB, docA );
+		edit( docB, setContent( blocks, 'a', 'Apples are very red.' ) );
+		syncBoth();
+
+		const expected = contents(
+			setContent( moved, 'a', 'Apples are very red. Moved.' )
+		);
+		expect( textsOf( docA ) ).toEqual( expected );
+		expect( textsOf( docB ) ).toEqual( expected );
+	} );
+
+	it( 'keeps text typed into an inner block of a moving group', () => {
+		const grouped = [
+			{
+				clientId: 'g',
+				name: 'core/group',
+				isValid: true,
+				attributes: {},
+				innerBlocks: [ createParagraph( 'inner', 'Inner text.' ) ],
+			},
+			...blocks.slice( 1 ),
+		];
+		edit( docA, grouped );
+		sync( docA, docB );
+
+		const moved = moveBlock( grouped, 0, 3 );
+		edit( docA, moved );
+		edit( docB, setContent( grouped, 'inner', 'Inner text. Typed here.' ) );
+		syncBoth();
+
+		for ( const doc of [ docA, docB ] ) {
+			const group = doc.getArray< YBlock >( 'blocks' ).get( 3 );
+			expect( group.get( 'clientId' ) ).toBe( 'g' );
+			expect(
+				getTexts( group.get( 'innerBlocks' ) as Y.Array< YBlock > )
+			).toEqual( [ 'Inner text. Typed here.' ] );
+		}
+	} );
+
+	it( 'keeps an attribute that one person sets on a block while another person moves it', () => {
+		const moved = moveBlock( blocks, 0, 4 );
+		const dropCapOf = ( doc: Y.Doc, index: number ) =>
+			doc
+				.getArray< YBlock >( 'blocks' )
+				.get( index )
+				.get( 'attributes' )
+				?.get( 'dropCap' );
+
+		edit( docA, moved );
+		edit(
+			docB,
+			blocks.map( ( block ) =>
+				'a' === block.clientId
+					? {
+							...block,
+							attributes: { ...block.attributes, dropCap: true },
+						}
+					: block
+			)
+		);
+		syncBoth();
+
+		expect( textsOf( docA ) ).toEqual( contents( moved ) );
+		expect( dropCapOf( docA, 4 ) ).toBe( true );
+		expect( dropCapOf( docB, 4 ) ).toBe( true );
+	} );
+
+	it( 'keeps the mover’s own value when both people set the same attribute while the block moves', () => {
+		const withDropCap = ( list: Block[], dropCap: boolean ) =>
+			list.map( ( block ) =>
+				'a' === block.clientId
+					? { ...block, attributes: { ...block.attributes, dropCap } }
+					: block
+			);
+		const moved = moveBlock( blocks, 0, 4 );
+
+		edit( docA, moved );
+		edit( docA, withDropCap( moved, true ) );
+		edit( docB, withDropCap( blocks, false ) );
+		syncBoth();
+
+		for ( const doc of [ docA, docB ] ) {
+			expect(
+				doc
+					.getArray< YBlock >( 'blocks' )
+					.get( 4 )
+					.get( 'attributes' )
+					?.get( 'dropCap' )
+			).toBe( true );
+		}
+	} );
+
+	it( 'keeps text typed into a block that is moved out of a group', () => {
+		const inner = createParagraph( 'inner', 'Inner text.' );
+		const group = {
+			clientId: 'g',
+			name: 'core/group',
+			isValid: true,
+			attributes: {},
+			innerBlocks: [ inner ],
+		};
+		const grouped = [ group, ...blocks.slice( 1 ) ];
+		edit( docA, grouped );
+		sync( docA, docB );
+
+		// A drags the paragraph out of the group, B types into it.
+		edit( docA, [
+			{ ...group, innerBlocks: [] },
+			inner,
+			...blocks.slice( 1 ),
+		] );
+		edit( docB, setContent( grouped, 'inner', 'Inner text. Typed here.' ) );
+		syncBoth();
+
+		for ( const doc of [ docA, docB ] ) {
+			const movedOut = doc.getArray< YBlock >( 'blocks' ).get( 1 );
+			expect( movedOut.get( 'clientId' ) ).toBe( 'inner' );
+			expect( String( getYText( movedOut ) ) ).toBe(
+				'Inner text. Typed here.'
+			);
+		}
+	} );
+
+	it( 'keeps an attribute another person set on a moved block when the move is undone', () => {
+		const moved = moveBlock( blocks, 0, 4 );
+
+		edit( docA, moved );
+		sync( docA, docB );
+		edit(
+			docB,
+			moved.map( ( block ) =>
+				'a' === block.clientId
+					? {
+							...block,
+							attributes: { ...block.attributes, dropCap: true },
+						}
+					: block
+			)
+		);
+		sync( docB, docA );
+
+		undoManagerA.undo();
+		syncBoth();
+		for ( const doc of [ docA, docB ] ) {
+			const first = doc.getArray< YBlock >( 'blocks' ).get( 0 );
+			expect( first.get( 'clientId' ) ).toBe( 'a' );
+			expect( first.get( 'attributes' )?.get( 'dropCap' ) ).toBe( true );
+		}
+	} );
+
+	it( 'keeps text another person typed into a moved block when the move is undone and redone', () => {
+		const moved = moveBlock( blocks, 0, 4 );
+		const typed = 'Apples are red. Typed here.';
+
+		edit( docA, moved );
+		sync( docA, docB );
+		edit( docB, setContent( moved, 'a', typed ) );
+		sync( docB, docA );
+
+		undoManagerA.undo();
+		syncBoth();
+		expect( textsOf( docA ) ).toEqual(
+			contents( setContent( blocks, 'a', typed ) )
+		);
+		expect( textsOf( docB ) ).toEqual( textsOf( docA ) );
+
+		undoManagerA.redo();
+		syncBoth();
+		expect( textsOf( docA ) ).toEqual(
+			contents( setContent( moved, 'a', typed ) )
+		);
+		expect( textsOf( docB ) ).toEqual( textsOf( docA ) );
+
+		undoManagerA.undo();
+		syncBoth();
+		expect( textsOf( docA ) ).toEqual(
+			contents( setContent( blocks, 'a', typed ) )
+		);
+		expect( textsOf( docB ) ).toEqual( textsOf( docA ) );
+	} );
+
+	it( 'keeps text another person typed into a block moved twice once when both moves are undone after a redo', () => {
+		const movedOnce = moveBlock( blocks, 0, 2 );
+		const movedTwice = moveBlock( movedOnce, 2, 4 );
+		const typed = 'Apples are red. Typed here.';
+
+		// Two undo steps, as when A moves the paragraph down twice.
+		edit( docA, movedOnce );
+		undoManagerA.stopCapturing();
+		edit( docA, movedTwice );
+		sync( docA, docB );
+		edit( docB, setContent( movedTwice, 'a', typed ) );
+		sync( docB, docA );
+
+		// Undo and redo make new copies of the paragraph's text, which a
+		// later undo must recognize as its own.
+		undoManagerA.undo();
+		undoManagerA.redo();
+		undoManagerA.undo();
+		undoManagerA.undo();
+		syncBoth();
+		expect( textsOf( docA ) ).toEqual(
+			contents( setContent( blocks, 'a', typed ) )
+		);
+		expect( textsOf( docB ) ).toEqual( textsOf( docA ) );
+	} );
+
+	it( 'keeps text another person typed after an undo of a move when the move is redone', () => {
+		const moved = moveBlock( blocks, 0, 4 );
+		const typed = 'Apples are red. After the undo.';
+
+		edit( docA, moved );
+		sync( docA, docB );
+		undoManagerA.undo();
+		sync( docA, docB );
+		edit( docB, setContent( blocks, 'a', typed ) );
+		sync( docB, docA );
+
+		undoManagerA.redo();
+		syncBoth();
+		expect( textsOf( docA ) ).toEqual(
+			contents( setContent( moved, 'a', typed ) )
+		);
+		expect( textsOf( docB ) ).toEqual( textsOf( docA ) );
+	} );
+
+	it( 'keeps text typed while a block moved when the move is undone', () => {
+		const moved = moveBlock( blocks, 0, 4 );
+		const typed = 'Apples are red. Typed here.';
+
+		edit( docA, moved );
+		edit( docB, setContent( blocks, 'a', typed ) );
+		syncBoth();
+
+		undoManagerA.undo();
+		syncBoth();
+		expect( textsOf( docA ) ).toEqual(
+			contents( setContent( blocks, 'a', typed ) )
+		);
+		expect( textsOf( docB ) ).toEqual( textsOf( docA ) );
+	} );
+
+	it( 'keeps one copy of a block that two people move at the same moment', () => {
+		edit( docA, moveBlock( blocks, 0, 4 ) );
+		edit( docB, moveBlock( blocks, 0, 2 ) );
+		syncBoth();
+
+		// The first copy in the list stays.
+		expect( textsOf( docA ) ).toEqual(
+			contents( moveBlock( blocks, 0, 2 ) )
+		);
+		expect( textsOf( docB ) ).toEqual( textsOf( docA ) );
+	} );
+
+	it.each( [ 'A', 'B' ] )(
+		'keeps text typed into the copy of a block that two people moved at the same moment when that copy is removed (%s types)',
+		( typist ) => {
+			const [ mover, typing ] =
+				'A' === typist ? [ docB, docA ] : [ docA, docB ];
+			const moved = moveBlock( blocks, 0, 4 );
+			const typed = 'Apples are red. Typed here.';
+
+			edit( docA, moved );
+			edit( docB, moved );
+			// The other peer gets the typist's move first and removes one of
+			// the equal copies, which is the typist's copy in one of the
+			// two orders.
+			sync( typing, mover );
+			// The typist types into its copy before the other move arrives.
+			edit( typing, setContent( moved, 'a', typed ) );
+			// The provider sends each update as it is made, so the typing
+			// goes out before the removal comes in.
+			sync( typing, mover );
+			syncBoth();
+
+			expect( textsOf( docA ) ).toEqual(
+				contents( setContent( moved, 'a', typed ) )
+			);
+			expect( textsOf( docB ) ).toEqual( textsOf( docA ) );
+		}
+	);
+
+	it( 'still keeps text typed into a moving block when a peer stored something other than a block in the list', () => {
+		const moved = moveBlock( blocks, 0, 4 );
+		const typed = 'Apples are red. Typed here.';
+
+		edit( docA, moved );
+		edit( docB, setContent( blocks, 'a', typed ) );
+		docB.getArray< unknown >( 'blocks' ).insert( 0, [ null ] );
+
+		sync( docB, docA );
+
+		expect(
+			String( getYText( docA.getArray< YBlock >( 'blocks' ).get( 5 ) ) )
+		).toBe( typed );
+	} );
+
+	it( 'still removes an entry that is not a block from the list when a block moves', () => {
+		docA.getArray< unknown >( 'blocks' ).insert( 0, [ 'not a block' ] );
+
+		edit( docA, moveBlock( blocks, 0, 4 ) );
+
+		expect( textsOf( docA ) ).toEqual(
+			contents( moveBlock( blocks, 0, 4 ) )
+		);
+	} );
+
+	it( 'does not remove a copy of a block that two people move at the same moment when the copies differ', () => {
+		const typed = 'Apples are red. Typed here.';
+		const movedByB = setContent( moveBlock( blocks, 0, 2 ), 'a', typed );
+
+		edit( docA, moveBlock( blocks, 0, 4 ) );
+		edit( docB, movedByB );
+		syncBoth();
+
+		// A's copy lands after the block it followed when A moved it.
+		const expected = contents( movedByB );
+		expected.splice( 5, 0, 'Apples are red.' );
+		expect( textsOf( docA ) ).toEqual( expected );
+		expect( textsOf( docB ) ).toEqual( textsOf( docA ) );
 	} );
 } );

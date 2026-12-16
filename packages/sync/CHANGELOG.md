@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Add `LOCAL_REPAIR_ORIGIN` for changes a document makes to keep a peer's change that the local editor has not seen yet. They are synced, are not undo levels, and the sync manager applies them to the local editor.
+
 ## 3.3.0 (2026-12-02)
 
 ### Enhancements
