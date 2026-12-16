@@ -13,7 +13,7 @@ import type {
 	RefObject,
 	SyntheticEvent,
 } from 'react';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import {
 	useDebounce,
@@ -389,7 +389,7 @@ export function NoteThread( {
 			aria-label={ ariaLabel }
 			aria-expanded={ isSelected }
 		>
-			<Button
+			<WCButton
 				className="editor-collab-sidebar-panel__skip-to-note"
 				variant="secondary"
 				size="compact"
@@ -402,7 +402,7 @@ export function NoteThread( {
 				} }
 			>
 				{ __( 'Add new reply' ) }
-			</Button>
+			</WCButton>
 			{ ! note.blockClientId && (
 				<p className="editor-collab-sidebar-panel__deleted-block-notice">
 					{ __( 'Original block deleted.' ) }
@@ -435,7 +435,7 @@ export function NoteThread( {
 					justify="space-between"
 					className="editor-collab-sidebar-panel__more-reply-separator"
 				>
-					<Button
+					<WCButton
 						size="compact"
 						variant="tertiary"
 						className="editor-collab-sidebar-panel__more-reply-button"
@@ -453,7 +453,7 @@ export function NoteThread( {
 							),
 							restReplies.length as unknown as string
 						) }
-					</Button>
+					</WCButton>
 				</Stack>
 			) }
 			{ ! showAllReplies && lastReply && (
@@ -480,7 +480,7 @@ export function NoteThread( {
 				/>
 			) }
 			{ !! note.blockClientId && (
-				<Button
+				<WCButton
 					className="editor-collab-sidebar-panel__skip-to-block"
 					variant="secondary"
 					size="compact"
@@ -495,7 +495,7 @@ export function NoteThread( {
 					} }
 				>
 					{ __( 'Back to block' ) }
-				</Button>
+				</WCButton>
 			) }
 		</FloatingContainer>
 	);

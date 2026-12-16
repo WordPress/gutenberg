@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	Flex,
 	FlexItem,
 	SearchControl,
@@ -37,7 +37,7 @@ function SuggestionListItem( {
 	return (
 		<Composite.Item
 			render={
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					role="option"
 					className={ baseCssClass }
@@ -213,7 +213,7 @@ function AddCustomTemplateModalContent( {
 					>
 						<FlexItem
 							isBlock
-							as={ Button }
+							as={ WCButton }
 							onClick={ () => {
 								const {
 									slug,
@@ -248,7 +248,7 @@ function AddCustomTemplateModalContent( {
 						</FlexItem>
 						<FlexItem
 							isBlock
-							as={ Button }
+							as={ WCButton }
 							onClick={ () => {
 								setShowSearchEntities( true );
 							} }
@@ -272,13 +272,13 @@ function AddCustomTemplateModalContent( {
 						</FlexItem>
 					</Flex>
 					<Flex justify="right">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ onBack }
 						>
 							{ __( 'Back' ) }
-						</Button>
+						</WCButton>
 					</Flex>
 				</>
 			) }
@@ -294,7 +294,7 @@ function AddCustomTemplateModalContent( {
 						onSelect={ onSelect }
 					/>
 					<Flex justify="right">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ () => {
@@ -308,7 +308,7 @@ function AddCustomTemplateModalContent( {
 							} }
 						>
 							{ __( 'Back' ) }
-						</Button>
+						</WCButton>
 					</Flex>
 				</>
 			) }

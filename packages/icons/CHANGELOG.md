@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `gallery`: Redraw the icon with smaller frames that sit further apart, so it pairs with the icon of the Gallery Grid variation ([#86134](https://github.com/WordPress/gutenberg/pull/86134)).
+
 ## 21.1.0 (2026-12-02)
 
 ### Enhancements

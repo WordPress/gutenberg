@@ -61,6 +61,14 @@ test.describe( 'Site editor with light background theme and theme variations', (
 				} )
 				.click();
 
+			// The classic site editor opens Styles with the Style Book, so
+			// turn it off to see the site.
+			if ( ! isSiteEditorV2 ) {
+				await page
+					.getByRole( 'button', { name: 'Style Book' } )
+					.click();
+			}
+
 			// Click "Browse styles"
 			await page.getByRole( 'button', { name: 'Browse styles' } ).click();
 

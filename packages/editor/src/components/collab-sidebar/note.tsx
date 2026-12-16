@@ -3,7 +3,7 @@ import { useRef, useState, useLayoutEffect } from '@wordpress/element';
 import type { ReactNode, RefObject } from 'react';
 import {
 	__experimentalConfirmDialog as ConfirmDialog,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of Button.
@@ -42,7 +42,7 @@ function NoteActionsMenu( {
 			<Menu.Trigger
 				disabled={ ! items.length }
 				render={
-					<Button
+					<WCButton
 						ref={ buttonRef }
 						size="small"
 						icon={ moreVertical }
@@ -221,7 +221,7 @@ export function Note( {
 	const actions = isSelected ? (
 		<>
 			{ canResolve && onResolve && (
-				<Button
+				<WCButton
 					label={ _x( 'Resolve', 'Mark note as resolved' ) }
 					size="small"
 					icon={ published }
