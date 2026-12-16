@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Paste: Keep the nested lists of both list items when pasting a copied list item into another list item, and paste into an empty list item instead of doing nothing ([#84115](https://github.com/WordPress/gutenberg/pull/84115)).
+
 ## 20.3.0 (2026-12-16)
 
 ### New Features
