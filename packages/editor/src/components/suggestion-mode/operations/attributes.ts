@@ -81,6 +81,20 @@ export function isAttributeEqual( a: any, b: any ): boolean {
 /** Metadata keys the system owns; a proposal never sets them. */
 const SYSTEM_METADATA_KEYS = [ 'noteId', 'suggestion' ];
 
+/** A `<` that HTML can read as the start of a tag, comment or doctype. */
+const MAY_OPEN_A_TAG = /<[a-z!/?]/i;
+
+/**
+ * Whether a value may hold markup: a `<` that cannot open a tag, as in
+ * `Width < height`, is text.
+ *
+ * @param value Attribute value.
+ * @return True when a string in it may open a tag.
+ */
+function mayOpenATag( value: unknown ): boolean {
+	return MAY_OPEN_A_TAG.test( JSON.stringify( value ) ?? '' );
+}
+
 function isPlainObject( value: unknown ): value is Record< string, any > {
 	return (
 		value !== null && typeof value === 'object' && ! Array.isArray( value )
@@ -118,9 +132,10 @@ function withEntitiesDecoded( value: unknown ): unknown {
  * ampersands and stray angle brackets encoded (`?a=1&amp;b=2`), while the
  * marker holds the value as it was typed until the post is saved and
  * reloaded. The two are the same value when decoding the stored one gives
- * the typed one. Only the stored side is decoded, so markup never matches
- * the same characters shown as text. A value JSON cannot hold matches the
- * null it was stored as.
+ * the typed one. Markup never matches the
+ * same characters shown as text. Markup the server kept matches however it
+ * spells it: KSES sorts attributes and drops a style's last semicolon. A
+ * value JSON cannot hold matches the null it was stored as.
  *
  * @param stored Value read from the note.
  * @param held   Value on the block or its marker.
@@ -130,8 +145,77 @@ function isStoredValueEqual( stored: unknown, held: unknown ): boolean {
 	return (
 		isAttributeEqual( stored, held ) ||
 		isAttributeEqual( withEntitiesDecoded( stored ), held ) ||
+		isAttributeEqual(
+			withMarkupNormalized( stored ),
+			withMarkupNormalized( held )
+		) ||
 		isAttributeEqual( stored, asJson( held ) )
 	);
+}
+
+/**
+ * A value with each string that holds markup reduced to a signature of that
+ * markup: its tags, their attributes in name order with style declarations
+ * trimmed, and its decoded text. Two spellings of the same markup then
+ * compare equal, while markup never equals text.
+ *
+ * @param value Attribute value, or a part of it.
+ * @return The value with its markup normalized.
+ */
+function withMarkupNormalized( value: unknown ): unknown {
+	if ( typeof value === 'string' ) {
+		return mayOpenATag( value ) ? markupSignature( value ) : value;
+	}
+	if ( Array.isArray( value ) ) {
+		return value.map( withMarkupNormalized );
+	}
+	// A wrapper like `RichTextData` is compared as it is.
+	if (
+		! isPlainObject( value ) ||
+		! [ Object.prototype, null ].includes( Object.getPrototypeOf( value ) )
+	) {
+		return value;
+	}
+	return Object.fromEntries(
+		Object.entries( value ).map( ( [ key, entry ] ) => [
+			key,
+			withMarkupNormalized( entry ),
+		] )
+	);
+}
+
+/**
+ * The signature `withMarkupNormalized` compares markup by. A template's
+ * content is inert: nothing in it loads or runs.
+ *
+ * @param html HTML.
+ * @return Signature.
+ */
+function markupSignature( html: string ): string {
+	const template = document.createElement( 'template' );
+	template.innerHTML = html;
+	const tokens = ( parent: Node ): unknown[] =>
+		Array.from( parent.childNodes, ( node ) => {
+			if ( node.nodeType !== node.ELEMENT_NODE ) {
+				return [ node.nodeType, node.nodeValue ];
+			}
+			const element = node as Element;
+			const attributes = Array.from(
+				element.attributes,
+				( { name, value } ) => [
+					name,
+					name === 'style'
+						? value
+								.split( ';' )
+								.map( ( declaration ) => declaration.trim() )
+								.filter( Boolean )
+								.join( ';' )
+						: value,
+				]
+			).sort( ( [ a ], [ b ] ) => ( a < b ? -1 : Number( a > b ) ) );
+			return [ element.localName, attributes, tokens( element ) ];
+		} );
+	return JSON.stringify( tokens( template.content ) );
 }
 
 /**
@@ -401,9 +485,6 @@ export function proposalMatchesOperations(
 	);
 }
 
-/** A `<` that HTML can read as the start of a tag, comment or doctype. */
-const MAY_OPEN_A_TAG = /<[a-z!/?]/i;
-
 /**
  * A payload's operations with each proposed value as the block's marker
  * holds it, where the note stored the same value with its entities encoded.
@@ -415,6 +496,7 @@ const MAY_OPEN_A_TAG = /<[a-z!/?]/i;
  * may be markup the server took out of the note, or an entity in a link's
  * `href` that the note holds as text. Such a value lands as stored. A `<`
  * that cannot open a tag, as in `Width < height`, is text.
+ *
  *
  * @param proposal   The marker's proposed attributes, if any.
  * @param operations Operations from the payload.
@@ -440,7 +522,7 @@ export function operationsAsProposed(
 		if (
 			isAttributeEqual( stored, held ) ||
 			! isAttributeEqual( withEntitiesDecoded( stored ), held ) ||
-			MAY_OPEN_A_TAG.test( JSON.stringify( held ) ?? '' )
+			mayOpenATag( held )
 		) {
 			return op;
 		}

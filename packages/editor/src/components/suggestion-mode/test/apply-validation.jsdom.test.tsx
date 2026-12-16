@@ -763,8 +763,8 @@ describe( 'accepting an attribute suggestion', () => {
 
 	describe( 'a rich text value the server filtered', () => {
 		// KSES rewrites markup it keeps: it sorts attributes and drops a
-		// style's last semicolon. The note then differs from the marker,
-		// and accept refuses until a reload shows the filtered marker.
+		// style's last semicolon. The note then spells the marker's markup
+		// differently, and the note's spelling lands.
 		it.each( [
 			[
 				'a link with its attributes sorted',
@@ -781,7 +781,29 @@ describe( 'accepting an attribute suggestion', () => {
 				'<img src="/a.jpg" style="width: 150px;" alt="">',
 				'<img alt="" src="/a.jpg" style="width: 150px">',
 			],
-		] )( 'refuses %s until a reload', async ( _label, shown, kept ) => {
+			[
+				'two declarations joined without a space',
+				'<mark style="color: red; background: blue;">a</mark>',
+				'<mark style="color: red;background: blue">a</mark>',
+			],
+		] )( 'accepts %s', async ( _label, shown, kept ) => {
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { alt: shown } ),
+			} );
+			await accept( payloadOf( [ set( 'alt', kept ) ] ) );
+			expect( errors() ).toEqual( [] );
+			expect( attributes().alt ).toBe( kept );
+			expect( attributes().metadata.suggestion ).toBeUndefined();
+		} );
+
+		it.each( [
+			[
+				'markup the server took something out of',
+				'<a href="/about" onclick="x()">a</a>',
+				'<a href="/about">a</a>',
+			],
+			[ 'markup shown as text', '&lt;b&gt;a&lt;/b&gt;', '<b>a</b>' ],
+		] )( 'refuses %s', async ( _label, shown, kept ) => {
 			const metadata = proposing( { alt: shown } );
 			const { accept, attributes, saves, errors } = setup( {
 				metadata,
