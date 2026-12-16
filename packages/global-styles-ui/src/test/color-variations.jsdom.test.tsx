@@ -318,7 +318,7 @@ describe( 'ColorVariations with given variations', () => {
 		);
 	} );
 
-	it( 'marks the given variation whose colors the site already has', () => {
+	it( 'shows the variation that matches the site’s colors as selected', () => {
 		const siteWithNightColors = {
 			settings: { color: night.settings?.color },
 			styles: value.styles,
@@ -341,7 +341,7 @@ describe( 'ColorVariations with given variations', () => {
 		).toHaveAttribute( 'aria-current', 'false' );
 	} );
 
-	it( 'does not mark a given variation when the site has other colors as well', () => {
+	it( 'shows no variation as selected when the site has other colors too', () => {
 		const siteWithMoreColors = {
 			settings: { color: night.settings?.color },
 			styles: { ...value.styles, color: { background: '#ff0000' } },
@@ -544,7 +544,7 @@ describe( 'ColorVariations with the theme’s variations', () => {
 		expect( chosen._links ).toEqual( siteWithLinks._links );
 	} );
 
-	it( 'marks Default when the site has no styles of its own', () => {
+	it( 'shows Default as selected when the site has no styles of its own', () => {
 		const { registry } = registryWithThemeVariations( [ warm ] );
 
 		renderInRegistry(
