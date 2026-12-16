@@ -56,9 +56,18 @@ add_action( 'site-editor-v2_init', 'gutenberg_admin_color_scheme_chrome_colors',
  * Core draws the front-end admin bar with the Fresh colors for every user, and
  * wordpress-develop#16348 makes them darker too. Without this, the admin bar
  * would turn lighter on the front end than in the admin.
+ *
+ * Skipped when Core draws the front-end admin bar with the user's own scheme,
+ * as proposed in https://github.com/WordPress/wordpress-develop/pull/13806 and
+ * https://github.com/WordPress/wordpress-develop/pull/14011. Otherwise this
+ * stylesheet would load after Core's and replace that scheme with Fresh.
  */
 function gutenberg_admin_bar_front_end_colors(): void {
 	if ( ! is_admin_bar_showing() ) {
+		return;
+	}
+
+	if ( gutenberg_core_applies_admin_bar_scheme_on_front_end() ) {
 		return;
 	}
 
@@ -70,6 +79,33 @@ function gutenberg_admin_bar_front_end_colors(): void {
 	);
 }
 add_action( 'wp_enqueue_scripts', 'gutenberg_admin_bar_front_end_colors' );
+
+/**
+ * Checks whether Core draws the front-end admin bar with the user's scheme.
+ *
+ * Both Core proposals build a front-end stylesheet for each scheme at
+ * `wp-admin/css/colors/{scheme}/admin-bar.css`, and use it only when the file
+ * exists. Fresh has none, so Core keeps drawing it with `admin-bar.css`.
+ */
+function gutenberg_core_applies_admin_bar_scheme_on_front_end(): bool {
+	// The style handle from wordpress-develop#13806.
+	if ( wp_style_is( 'admin-bar-color-scheme' ) ) {
+		return true;
+	}
+
+	$scheme = get_user_option( 'admin_color' );
+	if ( ! is_string( $scheme ) || '' === $scheme ) {
+		// Core's default scheme.
+		$scheme = 'modern';
+	}
+
+	if ( sanitize_key( $scheme ) !== $scheme ) {
+		return false;
+	}
+
+	$dir = ABSPATH . 'wp-admin/css/colors/' . $scheme . '/';
+	return file_exists( $dir . 'admin-bar.css' ) || file_exists( $dir . 'admin-bar.min.css' );
+}
 
 /**
  * Updates the Profile screen swatches of the bundled schemes to the colors from
