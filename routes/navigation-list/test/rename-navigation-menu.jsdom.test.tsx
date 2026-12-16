@@ -82,7 +82,7 @@ async function renderModal( item: Post = headerMenu ) {
 	);
 
 	// The slug lives behind a disclosure, as it is not what renaming is for.
-	await user.click( screen.getByRole( 'button', { name: 'Advanced' } ) );
+	await user.click( screen.getByText( 'Advanced' ) );
 
 	return {
 		user,

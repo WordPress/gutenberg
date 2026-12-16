@@ -3,6 +3,7 @@ import { InputControl, Stack } from '@wordpress/ui';
 import { useEntityId, useEntityProp } from '@wordpress/core-data';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import type { ReactNode } from 'react';
 import RenameNavigationMenuModal from './rename-navigation-menu-modal';
 import type { NavigationMenuRecord } from '../types';
 
@@ -17,6 +18,10 @@ export interface NavigationMenuDetailsControlProps {
 	 * rather than being disconnected by the rename.
 	 */
 	onSlugChange?: ( slug: string ) => void;
+	/**
+	 * Further actions on the menu, such as deleting it, shown beside Rename.
+	 */
+	children?: ReactNode;
 }
 
 /**
@@ -24,7 +29,7 @@ export interface NavigationMenuDetailsControlProps {
  * offers to rename it.
  *
  * The slug is what a Navigation block references, and until now nothing in
- * the block said what it was. Both fields are read only, since a menu is
+ * the block said what it was. Neither field is editable here, since a menu is
  * renamed through the same modal the Navigation screens use, rather than
  * inline, so the slug validation and its warning come with it.
  *
@@ -33,6 +38,7 @@ export interface NavigationMenuDetailsControlProps {
 export default function NavigationMenuDetailsControl( {
 	navigationMenus,
 	onSlugChange,
+	children,
 }: NavigationMenuDetailsControlProps ) {
 	const [ isRenameModalOpen, setIsRenameModalOpen ] = useState( false );
 	const menuId = useEntityId( 'postType', 'wp_navigation' ) as
@@ -49,11 +55,23 @@ export default function NavigationMenuDetailsControl( {
 	) as [ string | undefined, ( slug: string ) => void, unknown ];
 
 	return (
-		<Stack direction="column" gap="md">
+		<Stack
+			direction="column"
+			gap="lg"
+			className="wp-block-navigation-menu-details"
+		>
+			{ /*
+			 * Shown disabled because the menu is edited in the rename modal,
+			 * but read only rather than `disabled`, so the fields stay in the
+			 * tab order and screen readers can reach and read their values.
+			 * `aria-disabled` tells them the field can't be changed here, and
+			 * gives it the disabled text colour.
+			 */ }
 			<InputControl
 				label={ __( 'Menu name' ) }
-				value={ title ?? '' }
+				value={ title || __( '(no title)' ) }
 				readOnly
+				aria-disabled
 			/>
 			<InputControl
 				label={ __( 'Menu slug' ) }
@@ -62,14 +80,22 @@ export default function NavigationMenuDetailsControl( {
 					'A unique identifier for this menu, used by Navigation blocks to reference it.'
 				) }
 				readOnly
+				aria-disabled
 			/>
-			<WCButton
-				__next40pxDefaultSize
-				variant="secondary"
-				onClick={ () => setIsRenameModalOpen( true ) }
+			<Stack
+				direction="row"
+				gap="sm"
+				className="wp-block-navigation-menu-details__actions"
 			>
-				{ __( 'Rename' ) }
-			</WCButton>
+				<WCButton
+					__next40pxDefaultSize
+					variant="secondary"
+					onClick={ () => setIsRenameModalOpen( true ) }
+				>
+					{ __( 'Rename' ) }
+				</WCButton>
+				{ children }
+			</Stack>
 			{ isRenameModalOpen && (
 				<RenameNavigationMenuModal
 					menuId={ menuId }

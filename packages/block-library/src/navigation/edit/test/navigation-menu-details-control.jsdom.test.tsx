@@ -26,16 +26,39 @@ describe( 'NavigationMenuDetailsControl', () => {
 		);
 	} );
 
-	it( 'shows the menu name and slug read only', () => {
+	it( 'shows the menu name and slug in fields that cannot be edited but stay reachable', () => {
 		render( <NavigationMenuDetailsControl navigationMenus={ [] } /> );
 
 		const nameInput = screen.getByRole( 'textbox', { name: 'Menu name' } );
 		const slugInput = screen.getByRole( 'textbox', { name: 'Menu slug' } );
 
-		expect( nameInput ).toHaveValue( 'Header Menu' );
-		expect( nameInput ).toHaveAttribute( 'readonly' );
-		expect( slugInput ).toHaveValue( 'header' );
-		expect( slugInput ).toHaveAttribute( 'readonly' );
+		for ( const [ input, value ] of [
+			[ nameInput, 'Header Menu' ],
+			[ slugInput, 'header' ],
+		] as const ) {
+			expect( input ).toHaveValue( value );
+			expect( input ).toHaveAttribute( 'readonly' );
+			expect( input ).toHaveAttribute( 'aria-disabled', 'true' );
+			// Not `disabled`, which would take it out of the tab order.
+			expect( input ).toBeEnabled();
+		}
+		expect( slugInput ).toHaveAccessibleDescription(
+			'A unique identifier for this menu, used by Navigation blocks to reference it.'
+		);
+	} );
+
+	it( 'shows further actions beside Rename', () => {
+		render(
+			<NavigationMenuDetailsControl navigationMenus={ [] }>
+				<button type="button">Delete menu</button>
+			</NavigationMenuDetailsControl>
+		);
+
+		expect(
+			screen
+				.getAllByRole( 'button' )
+				.map( ( button ) => button.textContent )
+		).toEqual( [ 'Rename', 'Delete menu' ] );
 	} );
 
 	it( 'applies the edits made in the rename modal to the menu record', async () => {
@@ -50,7 +73,7 @@ describe( 'NavigationMenuDetailsControl', () => {
 		const nameInput = screen.getByRole( 'textbox', { name: /^Name/ } );
 		await user.clear( nameInput );
 		await user.type( nameInput, 'Primary Menu' );
-		await user.click( screen.getByRole( 'button', { name: 'Advanced' } ) );
+		await user.click( screen.getByText( 'Advanced' ) );
 		const slugInput = screen.getByRole( 'textbox', { name: /^Slug/ } );
 		await user.clear( slugInput );
 		await user.type( slugInput, 'primary' );
@@ -74,7 +97,7 @@ describe( 'NavigationMenuDetailsControl', () => {
 		);
 
 		await user.click( screen.getByRole( 'button', { name: 'Rename' } ) );
-		await user.click( screen.getByRole( 'button', { name: 'Advanced' } ) );
+		await user.click( screen.getByText( 'Advanced' ) );
 		const slugInput = screen.getByRole( 'textbox', { name: /^Slug/ } );
 		await user.clear( slugInput );
 		await user.type( slugInput, 'main' );

@@ -8,7 +8,7 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { cleanForSlug } from '@wordpress/url';
 import type { Action } from '@wordpress/dataviews';
 import { Button as WCButton } from '@wordpress/components';
-import { Collapsible, InputControl, Notice, Stack } from '@wordpress/ui';
+import { InputControl, Notice, Stack } from '@wordpress/ui';
 import {
 	NAVIGATION_POST_TYPE,
 	PRELOADED_NAVIGATION_MENUS_QUERY,
@@ -180,15 +180,8 @@ export function RenameNavigationMenuModal( {
 					onValueChange={ setEditedMenuTitle }
 					required
 				/>
-				<Collapsible.Root>
-					<Collapsible.Trigger
-						render={
-							<WCButton variant="tertiary" size="compact" />
-						}
-					>
-						{ __( 'Advanced' ) }
-					</Collapsible.Trigger>
-					<Collapsible.Panel>
+				<details>
+					<summary>{ __( 'Advanced' ) }</summary>
 						<Stack direction="column" gap="md">
 							<InputControl
 								label={ __( 'Slug' ) }
@@ -225,8 +218,7 @@ export function RenameNavigationMenuModal( {
 								) }
 							</Notice.List>
 						</Stack>
-					</Collapsible.Panel>
-				</Collapsible.Root>
+					</details>
 				<Stack justify="right" gap="sm">
 					<WCButton
 						__next40pxDefaultSize

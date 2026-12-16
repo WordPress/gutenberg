@@ -1,5 +1,5 @@
 import { Button as WCButton, Modal } from '@wordpress/components';
-import { Collapsible, InputControl, Notice, Stack } from '@wordpress/ui';
+import { InputControl, Notice, Stack } from '@wordpress/ui';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { cleanForSlug } from '@wordpress/url';
@@ -115,15 +115,8 @@ export default function RenameNavigationMenuModal( {
 						placeholder={ __( 'Navigation title' ) }
 						required
 					/>
-					<Collapsible.Root>
-						<Collapsible.Trigger
-							render={
-								<WCButton variant="tertiary" size="compact" />
-							}
-						>
-							{ __( 'Advanced' ) }
-						</Collapsible.Trigger>
-						<Collapsible.Panel>
+					<details>
+						<summary>{ __( 'Advanced' ) }</summary>
 							<Stack direction="column" gap="md">
 								<InputControl
 									label={ __( 'Slug' ) }
@@ -162,8 +155,7 @@ export default function RenameNavigationMenuModal( {
 									) }
 								</Notice.List>
 							</Stack>
-						</Collapsible.Panel>
-					</Collapsible.Root>
+						</details>
 					<Stack justify="right" gap="sm">
 						<WCButton
 							__next40pxDefaultSize

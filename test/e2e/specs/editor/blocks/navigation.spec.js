@@ -321,7 +321,7 @@ test.describe( 'Navigation block', () => {
 			await page.getByRole( 'button', { name: 'Advanced' } ).click();
 			await page.getByRole( 'button', { name: 'Rename' } ).click();
 			const dialog = page.getByRole( 'dialog', { name: 'Rename' } );
-			await dialog.getByRole( 'button', { name: 'Advanced' } ).click();
+			await dialog.getByText( 'Advanced', { exact: true } ).click();
 			await dialog
 				.getByRole( 'textbox', { name: 'Slug' } )
 				.fill( 'main' );

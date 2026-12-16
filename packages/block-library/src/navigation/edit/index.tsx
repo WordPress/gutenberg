@@ -1074,6 +1074,17 @@ function Navigation( {
 
 	const accessibleDescriptionId = `${ clientId }-desc`;
 	const isHiddenByDefault = 'always' === overlayMenu;
+	const navigationMenuDeleteControl = canUserDeleteNavigationMenu && (
+		<NavigationMenuDeleteControl
+			onDelete={ () => {
+				replaceInnerBlocks( clientId, [] );
+				showNavigationMenuStatusNotice(
+					__( 'Navigation Menu successfully deleted.' )
+				);
+			} }
+		/>
+	);
+
 	const isManageMenusButtonDisabled =
 		! hasManagePermissions || ! hasResolvedNavigationMenus;
 
@@ -1232,32 +1243,27 @@ function Navigation( {
 					{ blockEditingMode === 'default' && isEntityAvailable && (
 						<InspectorControls group="advanced">
 							{ canUserUpdateNavigationMenu &&
-								( isSlugReferenceEnabled() ? (
-									<NavigationMenuDetailsControl
-										navigationMenus={ navigationMenus }
-										onSlugChange={
-											slug
-												? ( newSlug ) =>
-														setAttributes( {
-															slug: newSlug,
-														} )
-												: undefined
-										}
-									/>
-								) : (
-									<NavigationMenuNameControl />
-								) ) }
-							{ canUserDeleteNavigationMenu && (
-								<NavigationMenuDeleteControl
-									onDelete={ () => {
-										replaceInnerBlocks( clientId, [] );
-										showNavigationMenuStatusNotice(
-											__(
-												'Navigation Menu successfully deleted.'
-											)
-										);
-									} }
-								/>
+							isSlugReferenceEnabled() ? (
+								<NavigationMenuDetailsControl
+									navigationMenus={ navigationMenus }
+									onSlugChange={
+										slug
+											? ( newSlug ) =>
+													setAttributes( {
+														slug: newSlug,
+													} )
+											: undefined
+									}
+								>
+									{ navigationMenuDeleteControl }
+								</NavigationMenuDetailsControl>
+							) : (
+								<>
+									{ canUserUpdateNavigationMenu && (
+										<NavigationMenuNameControl />
+									) }
+									{ navigationMenuDeleteControl }
+								</>
 							) }
 							<ManageMenusButton
 								disabled={ isManageMenusButtonDisabled }
