@@ -66,4 +66,5 @@ export interface MediaVideo {
 	image?: { src?: string };
 	icon?: string;
 	caption?: string;
+	poster?: string;
 }
