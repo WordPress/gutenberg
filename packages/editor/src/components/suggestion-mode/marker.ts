@@ -46,7 +46,8 @@ export interface SuggestionMarker {
 		| 'pending-move';
 	/**
 	 * Proposed attribute values. JSON-safe: RichTextData is stored as its
-	 * string, and null proposes to unset the attribute.
+	 * string, and null proposes to unset the attribute. `metadata` holds
+	 * only the keys it changes, null for one it removes.
 	 */
 	after?: Record< string, unknown >;
 	commentId?: number;
@@ -125,10 +126,32 @@ export function toJsonSafeAttributeValue( value: unknown ): unknown {
 }
 
 /**
+ * An object with a set of key changes made to it: a null removes the key.
+ *
+ * @param base    Object to change.
+ * @param changes Keys to set or, when null, to remove.
+ * @return A new object.
+ */
+function withKeyChanges(
+	base: unknown,
+	changes: Record< string, unknown >
+): Record< string, unknown > {
+	const result = { ...( isPlainObject( base ) ? base : {} ) };
+	for ( const [ key, value ] of Object.entries( changes ) ) {
+		if ( value === null ) {
+			delete result[ key ];
+		} else {
+			result[ key ] = value;
+		}
+	}
+	return result;
+}
+
+/**
  * Apply a proposal on top of the block's live attributes for rendering.
  * `metadata` is one-level merged so the system fields the proposal never
- * carries survive; every other key is replaced wholesale, matching
- * `setAttributes` semantics.
+ * carries survive, and a key it proposes as null is removed; every other
+ * key is replaced wholesale, matching `setAttributes` semantics.
  *
  * @param live  Live attributes.
  * @param after Proposal; null is a no-op.
@@ -144,12 +167,11 @@ export function mergeProposedAttributes(
 	}
 	const merged = { ...live };
 	for ( const [ key, value ] of Object.entries( after ) ) {
-		if (
-			DEEP_MERGE_KEYS.has( key ) &&
-			isPlainObject( value ) &&
-			isPlainObject( merged[ key ] )
-		) {
-			merged[ key ] = { ...merged[ key ], ...value };
+		if ( DEEP_MERGE_KEYS.has( key ) ) {
+			// Never replaced whole: it also holds the marker and note links.
+			if ( isPlainObject( value ) ) {
+				merged[ key ] = withKeyChanges( merged[ key ], value );
+			}
 		} else if ( value === null ) {
 			// A proposal to unset the attribute.
 			delete merged[ key ];
@@ -197,17 +219,62 @@ export function withSuggestionMarker(
 	return { ...( currentMetadata || {} ), suggestion: next };
 }
 
-function sanitizeProposedMetadata( value: unknown ) {
-	if ( ! isPlainObject( value ) ) {
-		return value;
-	}
+/**
+ * The part of a block's `metadata` a suggestion can propose: every key but
+ * the ones the system owns.
+ *
+ * @param value A `metadata` attribute value.
+ * @return The proposable keys; empty when there is no metadata.
+ */
+function proposableMetadata( value: unknown ): Record< string, unknown > {
 	const clean: Record< string, unknown > = {};
+	if ( ! isPlainObject( value ) ) {
+		return clean;
+	}
 	for ( const [ key, entry ] of Object.entries( value ) ) {
-		if ( ! SYSTEM_METADATA_KEYS.has( key ) ) {
+		if ( ! SYSTEM_METADATA_KEYS.has( key ) && entry !== undefined ) {
 			clean[ key ] = entry;
 		}
 	}
 	return clean;
+}
+
+/**
+ * Fold an edit of `metadata` into what is proposed for it, as the keys that
+ * differ from what the author saw.
+ *
+ * An edit replaces the whole of `metadata`, so a key it leaves out is one
+ * it removes (resetting a block's name), proposed as null. A key that is
+ * only proposed is not on the block yet, so an edit built from the stored
+ * metadata leaves it out without withdrawing it.
+ *
+ * @param edited   The edit's `metadata`.
+ * @param seen     The `metadata` the author saw, without their proposal.
+ * @param proposed What the author already proposes for it.
+ * @return The proposal, or undefined when nothing is left to propose.
+ */
+function withMetadataEdit(
+	edited: unknown,
+	seen: unknown,
+	proposed: unknown
+): Record< string, unknown > | undefined {
+	const baseline = proposableMetadata( seen );
+	const next = proposableMetadata( edited );
+	const proposal: Record< string, unknown > = {
+		...proposableMetadata( proposed ),
+		...next,
+	};
+	for ( const key of Object.keys( baseline ) ) {
+		if ( ! Object.prototype.hasOwnProperty.call( next, key ) ) {
+			proposal[ key ] = null;
+		}
+	}
+	for ( const [ key, value ] of Object.entries( proposal ) ) {
+		if ( isAttributeEqual( baseline[ key ] ?? null, value ?? null ) ) {
+			delete proposal[ key ];
+		}
+	}
+	return Object.keys( proposal ).length > 0 ? proposal : undefined;
 }
 
 /**
@@ -413,24 +480,19 @@ export function withProposedAttributes( {
 		proposed: existing?.after,
 	} );
 	for ( const [ key, raw ] of Object.entries( intended ) ) {
-		let value = key === 'metadata' ? sanitizeProposedMetadata( raw ) : raw;
-		if ( DEEP_MERGE_KEYS.has( key ) && isPlainObject( value ) ) {
-			value = {
-				...( isPlainObject( after[ key ] ) ? after[ key ] : {} ),
-				...value,
-			};
+		if ( DEEP_MERGE_KEYS.has( key ) ) {
+			const proposal = withMetadataEdit( raw, seen[ key ], after[ key ] );
+			if ( proposal ) {
+				after[ key ] = proposal;
+			} else {
+				delete after[ key ];
+			}
+			continue;
 		}
 		// The marker is JSON, which drops an undefined value: an attribute
 		// the edit unsets is proposed as null.
-		value = toJsonSafeAttributeValue( value ) ?? null;
-		// A block with no `metadata` and one with an empty object are the
-		// same block; a marker clear that lands as `metadata: {}` must not
-		// read as a proposal to add nothing.
-		const live =
-			key === 'metadata'
-				? sanitizeProposedMetadata( seen[ key ] ?? {} )
-				: seen[ key ];
-		if ( isAttributeEqual( live ?? null, value ) ) {
+		const value = toJsonSafeAttributeValue( raw ) ?? null;
+		if ( isAttributeEqual( seen[ key ] ?? null, value ) ) {
 			delete after[ key ];
 		} else {
 			after[ key ] = value;
