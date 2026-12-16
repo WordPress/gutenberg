@@ -288,10 +288,8 @@ function MediaEditorRoute() {
 				layout,
 				onKeyDown,
 			}: FrameProps ) => {
-				// Below `small` the page header already carries the
-				// breadcrumbs, Cancel/Save and (under `medium`) the
-				// framework's navigation toggle, in a row that does not wrap,
-				// so History moves to a bar under the canvas instead.
+				// Below `small` the header row doesn't wrap and has no room
+				// for History, so it moves to a bar under the canvas.
 				const isNarrow = layout === 'narrow';
 				return (
 					// The keydown handler covers the whole frame, not just the
@@ -308,32 +306,38 @@ function MediaEditorRoute() {
 						<Page
 							className="media-editor-route"
 							ariaLabel={ title }
+							// `Page` has no start or center slot, so History
+							// and the title both go in `breadcrumbs`.
 							breadcrumbs={
-								<Breadcrumbs
-									items={
-										isStandaloneAdminPage
-											? [ { label: title } ]
-											: [
-													{
-														label: __( 'Media' ),
-														to: MEDIA_LIST_PATH,
-													},
-													{ label: title },
-												]
-									}
-								/>
-							}
-							badges={
-								<MediaEditorFileDetails
-									fileType={ fileType }
-									fileSize={ fileSize }
-								/>
-							}
-							actions={
 								<>
 									{ ! isNarrow && (
 										<MediaEditor.HistoryActions />
 									) }
+									<div className="media-editor-route__title">
+										<Breadcrumbs
+											items={
+												isStandaloneAdminPage
+													? [ { label: title } ]
+													: [
+															{
+																label: __(
+																	'Media'
+																),
+																to: MEDIA_LIST_PATH,
+															},
+															{ label: title },
+														]
+											}
+										/>
+										<MediaEditorFileDetails
+											fileType={ fileType }
+											fileSize={ fileSize }
+										/>
+									</div>
+								</>
+							}
+							actions={
+								<>
 									{ /* Same order as the block editor's
 									     header: sidebar toggle, save, then the
 									     more menu. */ }

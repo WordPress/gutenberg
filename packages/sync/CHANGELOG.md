@@ -8,6 +8,7 @@
 
 ### Bug Fixes
 
+-   Stop writing a document-wide schema version each time an editor opens a synced entity or collection ([#87702](https://github.com/WordPress/gutenberg/pull/87702)).
 -   Apply a deferred local update before a remote change that arrives first, so the update does not overwrite the remote change ([#86991](https://github.com/WordPress/gutenberg/pull/86991)).
 
 ## 3.2.0 (2026-11-18)

@@ -131,6 +131,44 @@ describe( 'SyncManager', () => {
 			);
 		} );
 
+		it.each( [ undefined, 1 ] )(
+			'reopens a persisted post with version %s without adding a local update',
+			async ( version ) => {
+				const saved = new Y.Doc();
+				saved
+					.getMap( CRDT_RECORD_MAP_KEY )
+					.set( 'title', mockRecord.title );
+				if ( version !== undefined ) {
+					saved
+						.getMap( CRDT_STATE_MAP_KEY )
+						.set( 'version', version );
+				}
+				const serialized = serializeCrdtDoc( saved );
+				mockSyncConfig.getPersistedCRDTDoc = vi.fn( () => serialized );
+
+				const manager = createSyncManager();
+				await manager.load(
+					mockSyncConfig,
+					'postType/post',
+					'123',
+					mockRecord,
+					mockHandlers
+				);
+				const [ { ydoc } ] = mockProviderCreator.mock.calls[ 0 ];
+				expect(
+					ydoc.getMap( CRDT_RECORD_MAP_KEY ).get( 'title' )
+				).toBe( mockRecord.title );
+				expect(
+					ydoc.getMap( CRDT_STATE_MAP_KEY ).get( 'version' )
+				).toBe( version );
+				expect( Y.encodeStateVector( ydoc ) ).toEqual(
+					Y.encodeStateVector( saved )
+				);
+				manager.unloadAll();
+				saved.destroy();
+			}
+		);
+
 		it( 'creates providers for the entity', async () => {
 			const manager = createSyncManager();
 
@@ -1648,6 +1686,38 @@ describe( 'SyncManager', () => {
 				manager.entityContainsSnapshot( 'post', '456', 'anything' )
 			).toBe( false );
 		} );
+	} );
+
+	it( 'only updates a collection when a peer saves a record', async () => {
+		const first = createSyncManager();
+		const second = createSyncManager();
+		const refetchRecords = vi.fn( async () => {} );
+		const handlers = { onStatusChange: vi.fn(), refetchRecords };
+		const objectType = 'taxonomy/wp_pattern_category';
+		const clock = vi.spyOn( Date, 'now' ).mockReturnValue( 1000 );
+
+		await first.loadCollection( mockSyncConfig, objectType, handlers );
+		await second.loadCollection( mockSyncConfig, objectType, handlers );
+		const [ firstDoc, secondDoc ] = mockProviderCreator.mock.calls.map(
+			( [ { ydoc } ] ) => ydoc
+		);
+		for ( const doc of [ firstDoc, secondDoc ] ) {
+			expect(
+				Y.decodeStateVector( Y.encodeStateVector( doc ) ).size
+			).toBe( 0 );
+		}
+
+		clock.mockReturnValue( 2000 );
+		first.update( objectType, '1', {}, LOCAL_EDITOR_ORIGIN, {
+			isSave: true,
+		} );
+		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+		expect( refetchRecords ).not.toHaveBeenCalled();
+		Y.applyUpdate( secondDoc, Y.encodeStateAsUpdate( firstDoc ) );
+		expect( refetchRecords ).toHaveBeenCalledTimes( 1 );
+
+		first.unloadAll();
+		second.unloadAll();
 	} );
 
 	describe( 'shouldSync', () => {

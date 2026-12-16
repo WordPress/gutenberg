@@ -57,6 +57,7 @@ if ( ! function_exists( 'gutenberg_get_note_status_event' ) ) {
 	 * @param WP_Comment $comment The note.
 	 * @param mixed      $request The REST request, when the caller has one.
 	 * @return string|null 'resolved' or 'reopen', or null for a regular note.
+	 * @phpstan-return 'resolved'|'reopen'|null
 	 */
 	function gutenberg_get_note_status_event( WP_Comment $comment, $request = null ): ?string {
 		$event = null;
@@ -72,8 +73,106 @@ if ( ! function_exists( 'gutenberg_get_note_status_event' ) ) {
 			$event = get_comment_meta( $comment->comment_ID, '_wp_note_status', true );
 		}
 
-		return in_array( $event, array( 'resolved', 'reopen' ), true ) ? (string) $event : null;
+		return in_array( $event, array( 'resolved', 'reopen' ), true ) ? $event : null;
 	}
+}
+
+if ( ! function_exists( 'gutenberg_get_note_post' ) ) {
+	/**
+	 * Returns the post a note belongs to.
+	 *
+	 * @since 7.2.0
+	 *
+	 * @param WP_Comment $comment The note.
+	 * @return WP_Post|null The post, or null when the note has none.
+	 */
+	function gutenberg_get_note_post( WP_Comment $comment ): ?WP_Post {
+		// get_post( 0 ) falls back to the global post.
+		$post_id = (int) $comment->comment_post_ID;
+		return $post_id > 0 ? get_post( $post_id ) : null;
+	}
+}
+
+if ( ! function_exists( 'gutenberg_remember_note_previous_content' ) ) {
+	/**
+	 * Records a note's content from before an update.
+	 *
+	 * Lets the `rest_insert_comment` update handlers tell which mentions an
+	 * edit added. Hooked on `wp_update_comment_data`, which passes the stored
+	 * comment before the update is written.
+	 *
+	 * @since 7.2.0
+	 *
+	 * @param mixed $data    The data about to be saved; returned unchanged.
+	 * @param mixed $comment The stored comment, as an array.
+	 * @return mixed The unchanged data.
+	 */
+	function gutenberg_remember_note_previous_content( $data, $comment = null ) {
+		if (
+			is_array( $comment ) &&
+			isset( $comment['comment_ID'], $comment['comment_type'], $comment['comment_content'] ) &&
+			'note' === $comment['comment_type'] &&
+			is_numeric( $comment['comment_ID'] ) &&
+			is_string( $comment['comment_content'] )
+		) {
+			// wp_update_comment() passes the stored comment slashed.
+			Gutenberg_Notes_Notification_State::$previous_contents[ (int) $comment['comment_ID'] ] = wp_unslash( $comment['comment_content'] );
+		}
+
+		return $data;
+	}
+	add_filter( 'wp_update_comment_data', 'gutenberg_remember_note_previous_content', 10, 2 );
+}
+
+if ( ! function_exists( 'gutenberg_get_note_mentions_added_by_update' ) ) {
+	/**
+	 * Returns the user IDs an update newly mentions in a note.
+	 *
+	 * Compares against the content recorded by
+	 * gutenberg_remember_note_previous_content(). When none was recorded the
+	 * update did not change the content, so nobody is newly mentioned.
+	 *
+	 * @since 7.2.0
+	 *
+	 * @param WP_Comment $comment The updated note.
+	 * @return list<int> Newly mentioned user IDs.
+	 * @phpstan-return list<positive-int>
+	 */
+	function gutenberg_get_note_mentions_added_by_update( WP_Comment $comment ): array {
+		$previous = Gutenberg_Notes_Notification_State::$previous_contents[ (int) $comment->comment_ID ] ?? null;
+		if ( ! is_string( $previous ) ) {
+			return array();
+		}
+
+		return array_values(
+			array_diff(
+				gutenberg_get_note_mentioned_user_ids( $comment->comment_content ),
+				gutenberg_get_note_mentioned_user_ids( $previous )
+			)
+		);
+	}
+}
+
+if ( ! function_exists( 'gutenberg_filter_note_post_author_email' ) ) {
+	/**
+	 * Turns off core's post-author email for notes that sent a mention instead.
+	 *
+	 * Hooked on `notify_post_author`. Notes are added to the list by
+	 * gutenberg_route_post_author_mention_notification().
+	 *
+	 * @since 7.2.0
+	 *
+	 * @param mixed $maybe_notify Whether to notify the post author.
+	 * @param mixed $comment_id   The comment ID.
+	 * @return mixed False for a routed note, otherwise the unchanged value.
+	 */
+	function gutenberg_filter_note_post_author_email( $maybe_notify, $comment_id = 0 ) {
+		if ( is_numeric( $comment_id ) && isset( Gutenberg_Notes_Notification_State::$routed_to_post_author[ (int) $comment_id ] ) ) {
+			return false;
+		}
+		return $maybe_notify;
+	}
+	add_filter( 'notify_post_author', 'gutenberg_filter_note_post_author_email', 10, 2 );
 }
 
 if ( ! function_exists( 'gutenberg_get_note_followers' ) ) {
@@ -86,7 +185,7 @@ if ( ! function_exists( 'gutenberg_get_note_followers' ) ) {
 	 *
 	 * @param int $root_id Top-level note ID.
 	 * @return list<int> Follower user IDs.
-	 * @phpstan-param int|numeric-string $root_id
+	 * @phpstan-param int|decimal-int-string $root_id
 	 * @phpstan-return list<positive-int>
 	 */
 	function gutenberg_get_note_followers( $root_id ): array {
@@ -98,7 +197,7 @@ if ( ! function_exists( 'gutenberg_get_note_followers' ) ) {
 
 		$followers = array_filter(
 			array_map(
-				fn ( $user_id ) => (int) $user_id,
+				fn ( $user_id ) => is_numeric( $user_id ) ? (int) $user_id : 0,
 				$followers
 			),
 			fn ( $user_id ) => $user_id > 0,
@@ -115,8 +214,8 @@ if ( ! function_exists( 'gutenberg_add_note_followers' ) ) {
 	 * @param int   $root_id  Top-level note ID.
 	 * @param int[] $user_ids User IDs to subscribe to the thread.
 	 * @return list<int> The updated follower list.
-	 * @phpstan-param int|numeric-string $root_id
-	 * @phpstan-param array<int|numeric-string> $user_ids
+	 * @phpstan-param int|decimal-int-string $root_id
+	 * @phpstan-param array<int|decimal-int-string> $user_ids
 	 * @phpstan-return list<positive-int>
 	 */
 	function gutenberg_add_note_followers( $root_id, array $user_ids ): array {
@@ -143,13 +242,17 @@ if ( ! function_exists( 'gutenberg_remove_note_followers' ) ) {
 	 * rest of the thread's comment meta when the thread is permanently
 	 * deleted, so this only needs to handle explicit unsubscribes.
 	 *
-	 * @param int|numeric-string        $root_id  Top-level note ID.
-	 * @param array<int|numeric-string> $user_ids User IDs to unsubscribe from the thread.
+	 * @param int|decimal-int-string        $root_id  Top-level note ID.
+	 * @param array<int|decimal-int-string> $user_ids User IDs to unsubscribe from the thread.
 	 * @return list<int> The updated follower list.
 	 * @phpstan-return list<positive-int>
 	 */
 	function gutenberg_remove_note_followers( $root_id, array $user_ids ): array {
 		$root_id = (int) $root_id;
+		if ( $root_id <= 0 ) {
+			return array();
+		}
+
 		foreach ( $user_ids as $user_id ) {
 			$user_id = (int) $user_id;
 			if ( $user_id > 0 ) {
@@ -245,9 +348,17 @@ if ( ! function_exists( 'gutenberg_handle_note_unfollow' ) ) {
 	 * from the notification email.
 	 */
 	function gutenberg_handle_note_unfollow(): void {
-		$root_id = isset( $_GET['comment'] ) ? (int) $_GET['comment'] : 0;
-		$user_id = isset( $_GET['uid'] ) ? (int) $_GET['uid'] : 0;
-		$token   = isset( $_GET['token'] ) ? (string) wp_unslash( $_GET['token'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compared with hash_equals() only.
+		/*
+		 * Opening the link only asks for confirmation; the unfollow happens on
+		 * the POST it submits. Mail scanners and link prefetchers follow links
+		 * with GET, so a GET must not change anything.
+		 */
+		$is_post = isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === $_SERVER['REQUEST_METHOD'];
+		$args    = $is_post ? $_POST : $_GET; // phpcs:ignore WordPress.Security.NonceVerification -- The token authorizes the request.
+
+		$root_id = isset( $args['comment'] ) && is_string( $args['comment'] ) ? (int) $args['comment'] : 0;
+		$user_id = isset( $args['uid'] ) && is_string( $args['uid'] ) ? (int) $args['uid'] : 0;
+		$token   = isset( $args['token'] ) && is_string( $args['token'] ) ? (string) wp_unslash( $args['token'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compared with hash_equals() only.
 
 		if (
 			$root_id <= 0 ||
@@ -258,7 +369,25 @@ if ( ! function_exists( 'gutenberg_handle_note_unfollow' ) ) {
 			wp_die(
 				esc_html__( 'This unfollow link is not valid.', 'gutenberg' ),
 				esc_html__( 'Unfollow note thread', 'gutenberg' ),
-				array( 'response' => 403 )
+				array( 'response' => 400 )
+			);
+		}
+
+		if ( ! $is_post ) {
+			$form = sprintf(
+				'<p>%1$s</p><form method="post" action="%2$s"><input type="hidden" name="action" value="wp_note_unfollow" /><input type="hidden" name="comment" value="%3$d" /><input type="hidden" name="uid" value="%4$d" /><input type="hidden" name="token" value="%5$s" /><p><button type="submit" class="button button-primary">%6$s</button></p></form>',
+				esc_html__( 'Stop receiving notifications about new activity on this note thread?', 'gutenberg' ),
+				esc_url( admin_url( 'admin-post.php' ) ),
+				$root_id,
+				$user_id,
+				esc_attr( $token ),
+				esc_html__( 'Unfollow', 'gutenberg' )
+			);
+
+			wp_die(
+				$form, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each part is escaped above.
+				esc_html__( 'Unfollow note thread', 'gutenberg' ),
+				array( 'response' => 200 )
 			);
 		}
 
@@ -287,13 +416,17 @@ if ( ! function_exists( 'gutenberg_add_note_unfollow_link_to_email' ) ) {
 	 * or not they follow the thread, so the link could not deliver what it
 	 * promises.
 	 *
-	 * @param string     $body    Email body.
-	 * @param WP_User    $user    Recipient.
-	 * @param WP_Comment $comment The note.
-	 * @return string Email body, with the unfollow footer for non-authors.
+	 * @param mixed $body    Email body.
+	 * @param mixed $user    Recipient.
+	 * @param mixed $comment The note.
+	 * @return mixed Email body, with the unfollow footer for non-authors.
 	 */
-	function gutenberg_add_note_unfollow_link_to_email( string $body, WP_User $user, WP_Comment $comment ): string {
-		$post = get_post( (int) $comment->comment_post_ID );
+	function gutenberg_add_note_unfollow_link_to_email( $body, $user = null, $comment = null ) {
+		if ( ! is_string( $body ) || ! $user instanceof WP_User || ! $comment instanceof WP_Comment ) {
+			return $body;
+		}
+
+		$post = gutenberg_get_note_post( $comment );
 		if ( $post && (int) $post->post_author === (int) $user->ID ) {
 			return $body;
 		}
@@ -321,14 +454,17 @@ if ( ! function_exists( 'gutenberg_route_post_author_mention_notification' ) ) {
 	 * email and suppresses core's generic one for this comment via the same
 	 * `notify_post_author` filter core consults.
 	 *
-	 * @param WP_Comment $comment  The note that was just inserted.
-	 * @param mixed      $request  The REST request (unused).
-	 * @param bool       $creating Whether this is a create (true) or update (false).
+	 * Core also emails the post author when a note is updated, so an edit that
+	 * newly mentions them is routed the same way.
+	 *
+	 * @param WP_Comment|null $comment  The note that was just inserted or updated. Null if it was deleted in the meantime.
+	 * @param mixed           $request  The REST request (unused).
+	 * @param bool            $creating Whether this is a create (true) or update (false).
 	 */
-	function gutenberg_route_post_author_mention_notification( WP_Comment $comment, $request = null, bool $creating = true ): void {
+	function gutenberg_route_post_author_mention_notification( ?WP_Comment $comment = null, $request = null, bool $creating = true ): void {
 		unset( $request );
 
-		if ( ! $creating || 'note' !== $comment->comment_type ) {
+		if ( ! $comment || 'note' !== $comment->comment_type ) {
 			return;
 		}
 
@@ -336,16 +472,20 @@ if ( ! function_exists( 'gutenberg_route_post_author_mention_notification' ) ) {
 			return;
 		}
 
-		$post = get_post( (int) $comment->comment_post_ID );
+		$post = gutenberg_get_note_post( $comment );
 		if ( ! $post ) {
 			return;
 		}
+
+		$mentioned = $creating
+			? gutenberg_get_note_mentioned_user_ids( $comment->comment_content )
+			: gutenberg_get_note_mentions_added_by_update( $comment );
 
 		$post_author_id = (int) $post->post_author;
 		if (
 			$post_author_id <= 0 ||
 			$post_author_id === (int) $comment->user_id ||
-			! in_array( $post_author_id, gutenberg_get_note_mentioned_user_ids( $comment->comment_content ), true )
+			! in_array( $post_author_id, $mentioned, true )
 		) {
 			return;
 		}
@@ -361,17 +501,8 @@ if ( ! function_exists( 'gutenberg_route_post_author_mention_notification' ) ) {
 
 		gutenberg_send_note_notification( $user, $comment, $post, 'post_author_mention' );
 
-		// Suppress core's generic post-author email for this note only; the
-		// filter stays installed but is scoped to this comment ID.
-		$target_id = (int) $comment->comment_ID;
-		add_filter(
-			'notify_post_author',
-			static function ( $maybe_notify, $comment_id ) use ( $target_id ) {
-				return (int) $comment_id === $target_id ? false : $maybe_notify;
-			},
-			10,
-			2
-		);
+		// Read by gutenberg_filter_note_post_author_email().
+		Gutenberg_Notes_Notification_State::$routed_to_post_author[ (int) $comment->comment_ID ] = true;
 	}
 	add_action( 'rest_insert_comment', 'gutenberg_route_post_author_mention_notification', 9, 3 );
 }
@@ -385,12 +516,12 @@ if ( ! function_exists( 'gutenberg_notify_note_followers' ) ) {
 	 * own author, minus the post author when core is already emailing them
 	 * about this note.
 	 *
-	 * @param WP_Comment $comment  The note that was just inserted.
-	 * @param mixed      $request  The REST request, used to recognize system notes.
-	 * @param bool       $creating Whether this is a create (true) or update (false).
+	 * @param WP_Comment|null $comment  The note that was just inserted. Null if it was deleted in the meantime.
+	 * @param mixed           $request  The REST request, used to recognize system notes.
+	 * @param bool            $creating Whether this is a create (true) or update (false).
 	 */
-	function gutenberg_notify_note_followers( WP_Comment $comment, $request = null, bool $creating = true ): void {
-		if ( ! $creating || 'note' !== $comment->comment_type ) {
+	function gutenberg_notify_note_followers( ?WP_Comment $comment = null, $request = null, bool $creating = true ): void {
+		if ( ! $creating || ! $comment || 'note' !== $comment->comment_type ) {
 			return;
 		}
 
@@ -413,7 +544,7 @@ if ( ! function_exists( 'gutenberg_notify_note_followers' ) ) {
 		$mentioned = gutenberg_get_note_mentioned_user_ids( $comment->comment_content );
 
 		$author_id      = (int) $comment->user_id;
-		$post           = get_post( (int) $comment->comment_post_ID );
+		$post           = gutenberg_get_note_post( $comment );
 		$post_author_id = $post ? (int) $post->post_author : 0;
 
 		/*
@@ -477,20 +608,19 @@ if ( ! function_exists( 'gutenberg_notify_new_mentions_on_note_update' ) ) {
 	/**
 	 * Notifies users newly mentioned by an edit to an existing note.
 	 *
-	 * The create path deliberately never re-notifies on edits, but a mention
-	 * *added* by an edit would otherwise be silently swallowed: the mentioner
-	 * reasonably believes they pinged someone. Followers state makes "new"
-	 * cheap to detect: anyone mentioned in the edited content who is not yet
-	 * a follower has never been notified about this thread.
+	 * Only mentions the edit added are notified, so fixing a typo does not
+	 * re-send mentions people already received or reach users who unfollowed.
+	 * A newly mentioned post author is handled by
+	 * gutenberg_route_post_author_mention_notification().
 	 *
-	 * @param WP_Comment $comment  The note that was just updated.
-	 * @param mixed      $request  The REST request (unused).
-	 * @param bool       $creating Whether this is a create (true) or update (false).
+	 * @param WP_Comment|null $comment  The note that was just updated. Null if it was deleted in the meantime.
+	 * @param mixed           $request  The REST request (unused).
+	 * @param bool            $creating Whether this is a create (true) or update (false).
 	 */
-	function gutenberg_notify_new_mentions_on_note_update( WP_Comment $comment, $request = null, bool $creating = true ): void {
+	function gutenberg_notify_new_mentions_on_note_update( ?WP_Comment $comment = null, $request = null, bool $creating = true ): void {
 		unset( $request );
 
-		if ( $creating || 'note' !== $comment->comment_type ) {
+		if ( $creating || ! $comment || 'note' !== $comment->comment_type ) {
 			return;
 		}
 
@@ -498,22 +628,19 @@ if ( ! function_exists( 'gutenberg_notify_new_mentions_on_note_update' ) ) {
 			return;
 		}
 
-		$root_id       = gutenberg_get_note_thread_root_id( $comment );
-		$followers     = gutenberg_get_note_followers( $root_id );
-		$mentioned     = gutenberg_get_note_mentioned_user_ids( $comment->comment_content );
-		$new_mentioned = array_values( array_diff( $mentioned, $followers ) );
-
+		$new_mentioned = gutenberg_get_note_mentions_added_by_update( $comment );
 		if ( array() === $new_mentioned ) {
 			return;
 		}
 
-		$author_id = (int) $comment->user_id;
-		$post      = get_post( (int) $comment->comment_post_ID );
+		$author_id      = (int) $comment->user_id;
+		$post           = gutenberg_get_note_post( $comment );
+		$post_author_id = $post ? (int) $post->post_author : 0;
 
 		foreach ( $new_mentioned as $user_id ) {
 			$user_id = (int) $user_id;
 
-			if ( $user_id === $author_id ) {
+			if ( $user_id === $author_id || $user_id === $post_author_id ) {
 				continue;
 			}
 
@@ -537,7 +664,7 @@ if ( ! function_exists( 'gutenberg_maintain_note_followers' ) ) {
 	 * Keeps a thread's follower list in sync as notes are created and edited.
 	 *
 	 * The note author and everyone mentioned are subscribed to the thread; an
-	 * edit that adds a mention subscribes the newly mentioned user. Removing
+	 * edit subscribes only the users it newly mentions. Removing
 	 * a mention on a later edit intentionally does not unfollow: once pulled
 	 * into a thread a user stays subscribed until they explicitly opt out
 	 * (via the emailed unfollow link, gutenberg_remove_note_followers(), or
@@ -551,25 +678,29 @@ if ( ! function_exists( 'gutenberg_maintain_note_followers' ) ) {
 	 * Runs at priority 12, after the notification handlers, so "existing
 	 * followers" still means "before this note" while they run.
 	 *
-	 * @param WP_Comment $comment  The note that was just inserted or updated.
-	 * @param mixed      $request  The REST request (unused).
-	 * @param bool       $creating Whether this is a create (true) or update (false).
+	 * @param WP_Comment|null $comment  The note that was just inserted or updated. Null if it was deleted in the meantime.
+	 * @param mixed           $request  The REST request (unused).
+	 * @param bool            $creating Whether this is a create (true) or update (false).
 	 */
-	function gutenberg_maintain_note_followers( WP_Comment $comment, $request = null, bool $creating = true ): void {
+	function gutenberg_maintain_note_followers( ?WP_Comment $comment = null, $request = null, bool $creating = true ): void {
 		unset( $request );
 
-		if ( 'note' !== $comment->comment_type ) {
+		if ( ! $comment || 'note' !== $comment->comment_type ) {
 			return;
 		}
 
-		$root_id       = gutenberg_get_note_thread_root_id( $comment );
-		$new_followers = gutenberg_get_note_mentioned_user_ids( $comment->comment_content );
+		$root_id = gutenberg_get_note_thread_root_id( $comment );
 
 		if ( $creating ) {
-			$author_id = (int) $comment->user_id;
+			$new_followers = gutenberg_get_note_mentioned_user_ids( $comment->comment_content );
+			$author_id     = (int) $comment->user_id;
 			if ( $author_id > 0 ) {
 				$new_followers[] = $author_id;
 			}
+		} else {
+			$new_followers = gutenberg_get_note_mentions_added_by_update( $comment );
+			// The last handler to need it for this update.
+			unset( Gutenberg_Notes_Notification_State::$previous_contents[ (int) $comment->comment_ID ] );
 		}
 
 		if ( array() !== $new_followers ) {
@@ -592,10 +723,11 @@ if ( ! function_exists( 'gutenberg_send_note_follower_notification' ) ) {
 	function gutenberg_send_note_follower_notification( WP_User $user, WP_Comment $comment, ?WP_Post $post, int $root_id ): bool {
 		$switched_locale = switch_to_user_locale( $user->ID );
 
-		$blogname    = wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES );
+		$blogname    = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$post_title  = $post ? wp_specialchars_decode( get_the_title( $post ), ENT_QUOTES ) : '';
 		$author_name = $comment->comment_author ? $comment->comment_author : __( 'Someone', 'gutenberg' );
-		$content     = wp_strip_all_tags( wp_specialchars_decode( $comment->comment_content ) );
+		// Strip before decoding, so escaped text such as "&lt;code&gt;" survives.
+		$content = wp_specialchars_decode( wp_strip_all_tags( $comment->comment_content ) );
 
 		/*
 		 * Composed for the recipient, like the rest of the message:
@@ -654,7 +786,7 @@ if ( ! function_exists( 'gutenberg_send_note_follower_notification' ) ) {
 		$body = apply_filters( 'wp_note_follower_notification_text', $body, $user, $comment );
 
 		// Declared explicitly so a filtered default cannot turn the message into HTML.
-		$headers = 'Content-Type: text/plain; charset="' . get_option( 'blog_charset' ) . '"';
+		$headers = 'Content-Type: text/plain; charset="' . get_bloginfo( 'charset' ) . '"';
 
 		$sent = wp_mail( $user->user_email, $subject, $body, $headers );
 
@@ -663,7 +795,7 @@ if ( ! function_exists( 'gutenberg_send_note_follower_notification' ) ) {
 		}
 
 		/** This action is documented in lib/compat/wordpress-7.1/notes-mentions.php */
-		do_action( 'wp_note_notification_sent', (int) $user->ID, $comment, 'follower', $sent );
+		do_action( 'wp_note_notification_sent', $user->ID, $comment, 'follower', $sent );
 
 		return $sent;
 	}

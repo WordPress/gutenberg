@@ -79,6 +79,29 @@
 	min-width: 0;
 }
 
+// From `small` up, center the title between History and the header actions,
+// as in the block editor's header.
+.media-editor-route__title {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+
+	@include break-small() {
+		flex: 1;
+		justify-content: center;
+	}
+}
+
+// Lets the header's start cluster grow, so the title has room to center.
+// `Page` has no class for the cluster, so it's selected by its child. If
+// `Page` changes how it renders `breadcrumbs`, the title falls back to the
+// start. A start or center slot on `Page` would replace this.
+.media-editor-route :has(> .media-editor-route__title) {
+	@include break-small() {
+		flex: 1;
+	}
+}
+
 // File type and size beside the title. Hidden below `small`, where the header
 // has no room for them.
 .media-editor-route__file-details {
