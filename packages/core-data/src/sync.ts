@@ -628,11 +628,16 @@ export function isSyncEngineUnavailable(): boolean {
 // The experiment flag is printed before this script loads, so the default
 // manager can register as soon as the module evaluates. Without the flag,
 // nothing is registered and core-data leaves entities alone.
+let defaultManager: EntitySyncManager | undefined;
 let unregisterDefaultManager: ( () => void ) | undefined;
+
+function registerDefaultManager() {
+	defaultManager = createDefaultEntitySyncManager();
+	unregisterDefaultManager = registerEntitySyncManager( defaultManager );
+}
+
 if ( globalThis.window?.__experimentalEnableRealTimeCollaboration ) {
-	unregisterDefaultManager = registerEntitySyncManager(
-		createDefaultEntitySyncManager()
-	);
+	registerDefaultManager();
 }
 
 /**
@@ -674,8 +679,10 @@ export function registerEntitySyncProvider(
 		collectionHandlers: ( kind, entityName, handlers ) =>
 			createCollectionHandlers( data, kind, entityName, handlers ),
 	} );
+	defaultManager?.unloadAll();
 	unregisterDefaultManager();
 	unregisterDefaultManager = undefined;
+	defaultManager = undefined;
 	const unregister = registerEntitySyncManager( manager );
 	let isRegistered = true;
 
@@ -686,8 +693,6 @@ export function registerEntitySyncProvider(
 		isRegistered = false;
 		unregister();
 		manager.unloadAll();
-		unregisterDefaultManager = registerEntitySyncManager(
-			createDefaultEntitySyncManager()
-		);
+		registerDefaultManager();
 	};
 }

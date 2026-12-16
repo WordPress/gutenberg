@@ -976,7 +976,13 @@ describe( 'registerEntitySyncProvider', () => {
 		const create = vi.fn(
 			() => ( { services, unloadAll } ) as unknown as EntitySyncManager
 		);
+		const { getEntitySyncManager } = await import( '../entity-sync' );
+		const unloadDefault = vi.spyOn(
+			getEntitySyncManager() as EntitySyncManager,
+			'unloadAll'
+		);
 		const cleanup = sync.registerEntitySyncProvider( create );
+		expect( unloadDefault ).toHaveBeenCalledOnce();
 		expect( create ).toHaveBeenCalledWith(
 			expect.objectContaining( {
 				getSyncConfig: expect.any( Function ),
