@@ -315,30 +315,90 @@ function gutenberg_sanitize_block_gap_value( $gap_value ) {
 		return null;
 	}
 
-	// Allow valid CSS custom property references, e.g. var(--wp--preset--spacing--32).
-	if ( preg_match( '/^var\(--[a-zA-Z0-9_-]+\)$/', $gap_value ) ) {
-		return $gap_value;
-	}
-
 	/*
 	 * Allow the CSS math functions that `safecss_filter_attr()` permits, so
 	 * values like `clamp()` work the same as they do for padding and margin.
-	 * Removing them first keeps their contents out of the check below.
+	 * A value with a function is validated as a whole instead of stripping the
+	 * function first: stripping hides unbalanced parentheses and characters
+	 * inside the function arguments from the check.
 	 */
-	$value_without_functions = preg_replace(
-		'/\b(?:calc|min|max|clamp)(\((?:[^()]|(?1))*\))/',
-		'',
-		$gap_value
-	);
+	if ( false !== strpos( $gap_value, '(' ) ) {
+		// Only characters a CSS size value can contain. Quotes, braces,
+		// semicolons, ampersands and equals signs are not among them.
+		if ( ! preg_match( '/^[\w\s.,%+*\/(),-]+$/', $gap_value ) ) {
+			return null;
+		}
 
-	// A PCRE failure leaves nothing to check, so reject the value.
-	if ( null === $value_without_functions ) {
-		return null;
+		// Comments could hide a declaration boundary from the checks below.
+		if ( false !== strpos( $gap_value, '/*' ) ) {
+			return null;
+		}
+
+		if ( ! gutenberg_gap_has_valid_functions( $gap_value ) || ! gutenberg_gap_has_balanced_parentheses( $gap_value ) ) {
+			return null;
+		}
+
+		return $gap_value;
 	}
 
-	// Reject anything that could break out of the declaration, including
-	// comments left outside the functions.
-	return preg_match( '%[\\\(&=};]|/\*%', $value_without_functions ) ? null : $gap_value;
+	// Reject anything that could break out of the declaration.
+	return preg_match( '%[\\\(&=};]|/\*%', $gap_value ) ? null : $gap_value;
+}
+
+/**
+ * Checks that every function call in a block gap value is an allowed CSS math
+ * function. A parenthesis without a name (a grouping parenthesis) is allowed.
+ *
+ * @param string $gap_value Block gap value containing at least one parenthesis.
+ * @return bool Whether every function name is allowed.
+ */
+function gutenberg_gap_has_valid_functions( $gap_value ) {
+	$allowed  = array( 'calc', 'clamp', 'min', 'max', 'var' );
+	$offset   = 0;
+	$position = strpos( $gap_value, '(', $offset );
+
+	while ( false !== $position ) {
+		$name = '';
+		for ( $i = $position - 1; $i >= 0; $i-- ) {
+			if ( ! preg_match( '/[a-zA-Z0-9_-]/', $gap_value[ $i ] ) ) {
+				break;
+			}
+			$name = $gap_value[ $i ] . $name;
+		}
+
+		if ( '' !== $name && ! in_array( strtolower( $name ), $allowed, true ) ) {
+			return false;
+		}
+
+		$offset   = $position + 1;
+		$position = strpos( $gap_value, '(', $offset );
+	}
+
+	return true;
+}
+
+/**
+ * Checks that the parentheses in a block gap value are balanced.
+ *
+ * @param string $gap_value Block gap value containing at least one parenthesis.
+ * @return bool Whether the parentheses are balanced.
+ */
+function gutenberg_gap_has_balanced_parentheses( $gap_value ) {
+	$depth  = 0;
+	$length = strlen( $gap_value );
+
+	for ( $i = 0; $i < $length; $i++ ) {
+		if ( '(' === $gap_value[ $i ] ) {
+			++$depth;
+		} elseif ( ')' === $gap_value[ $i ] ) {
+			--$depth;
+			if ( $depth < 0 ) {
+				return false;
+			}
+		}
+	}
+
+	return 0 === $depth;
 }
 
 /**
