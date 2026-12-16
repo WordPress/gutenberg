@@ -561,25 +561,20 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 	}
 
 	/**
-	 * The item schema describes the quick edit form and the `config` of a
-	 * form field.
+	 * The item schema describes the quick edit form.
 	 *
 	 * @covers ::get_item_schema
-	 * @covers ::get_form_field_schema
 	 */
 	public function test_item_schema_describes_the_quick_edit_form() {
 		$controller = new Gutenberg_REST_View_Config_Controller_7_3();
 		$schema     = $controller->get_item_schema();
 
 		$this->assertArrayHasKey( 'quick_edit_form', $schema['properties'] );
-
-		$field_schema = $schema['properties']['quick_edit_form']['properties']['fields']['items']['oneOf'][1];
-		$this->assertSame( 'object', $field_schema['properties']['config']['type'] );
 	}
 
 	/**
 	 * A post type using the default form gets the default quick edit form,
-	 * with the status as a compact control and no scheduled date.
+	 * with the status inline and no scheduled date.
 	 *
 	 * @covers ::get_items
 	 */
@@ -592,7 +587,6 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 		$this->assertSame( 'password', $ids[ array_search( 'discussion', $ids, true ) + 1 ], 'The password should follow the discussion.' );
 
 		$status = $data['quick_edit_form']['fields'][ array_search( 'status', $ids, true ) ];
-		$this->assertSame( array( 'compact' => true ), $status['config'] );
 		$this->assertSame( 'regular', $status['layout']['type'] );
 	}
 

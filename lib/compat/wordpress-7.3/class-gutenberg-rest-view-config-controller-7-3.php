@@ -10,9 +10,8 @@
  * view configuration for a given entity type.
  *
  * Extends the 7.2 controller to add the item count of each view in the `page`
- * view list, to expose the `quick_edit_form` configuration, the form of the
- * quick edit drawer, and to add the `config` property of a form field, which
- * passes settings to the field's control.
+ * view list, and to expose the `quick_edit_form` configuration, the form of
+ * the quick edit drawer.
  *
  * @since 7.3.0
  *
@@ -170,41 +169,6 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 		$schema = $this->add_additional_fields_schema( $this->schema );
 
 		return is_array( $schema ) ? self::with_string_keys( $schema ) : array();
-	}
-
-	/**
-	 * Returns the schema for a form field item (string or object).
-	 *
-	 * @since 7.3.0 Added the `config` property.
-	 *
-	 * @return array<mixed> Schema for a form field.
-	 */
-	protected function get_form_field_schema() {
-		$schema = parent::get_form_field_schema();
-
-		if ( ! isset( $schema['oneOf'] ) || ! is_array( $schema['oneOf'] ) ) {
-			return $schema;
-		}
-
-		$one_of = $schema['oneOf'];
-		foreach ( $one_of as $index => $field ) {
-			if ( ! is_array( $field ) || 'object' !== ( $field['type'] ?? null ) ) {
-				continue;
-			}
-
-			$field_properties = isset( $field['properties'] ) && is_array( $field['properties'] ) ? $field['properties'] : array();
-
-			$field_properties['config'] = array(
-				'description' => __( 'Settings passed to the field control.', 'gutenberg' ),
-				'type'        => 'object',
-			);
-
-			$field['properties'] = $field_properties;
-			$one_of[ $index ]    = $field;
-		}
-		$schema['oneOf'] = $one_of;
-
-		return $schema;
 	}
 
 	/**

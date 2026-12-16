@@ -63,9 +63,9 @@ add_action( 'registered_post_type', 'gutenberg_register_featured_media_layout_7_
  * Returns the default form of the quick edit drawer for post types.
  *
  * Opening the drawer is already the choice to edit, so the frequently edited
- * fields render their controls inline, the status as a compact select, and the
- * rest keep a panel, pinned below them. The fields come from the default form
- * of post types, without the scheduled date, which the date panel edits too.
+ * fields render their controls inline, and the rest keep a panel, pinned
+ * below them. The fields come from the default form of post types, without
+ * the scheduled date, which the date panel edits too.
  *
  * @since 7.3.0
  *
@@ -101,7 +101,6 @@ function _gutenberg_get_default_posttype_quick_edit_form() {
 			array(
 				'id'     => 'status',
 				'layout' => $top_label,
-				'config' => array( 'compact' => true ),
 			),
 			array(
 				'id'     => 'sticky',
