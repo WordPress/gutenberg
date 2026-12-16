@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { cleanForSlug } from '@wordpress/url';
 import {
-	Button,
+	Button as WCButton,
 	TextControl,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -74,14 +74,14 @@ function AddCustomGenericTemplateModalContent( {
 					className="template-list-custom-generic-template__modal-actions"
 					justify="right"
 				>
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ onBack }
 					>
 						{ __( 'Back' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						type="submit"
@@ -89,7 +89,7 @@ function AddCustomGenericTemplateModalContent( {
 						aria-disabled={ isBusy }
 					>
 						{ __( 'Create' ) }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 		</form>

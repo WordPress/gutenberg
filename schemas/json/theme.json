@@ -923,10 +923,6 @@
 													"description": "CSS descent-override value.",
 													"type": "string"
 												},
-												"fontVariant": {
-													"description": "CSS font-variant value.",
-													"type": "string"
-												},
 												"fontFeatureSettings": {
 													"description": "CSS font-feature-settings value.",
 													"type": "string"

@@ -1,5 +1,5 @@
 # Documentation
-/docs                                           @juanmaguitar @fabiankaegy
+/docs                                           @juanmaguitar
 /packages/interactivity/docs                    @juanmaguitar
 
 # Data
@@ -8,7 +8,7 @@
 /packages/data                                  @Mamaduka
 
 # Blocks
-/packages/block-library                         @fabiankaegy
+/packages/block-library
 
 # Editor
 /packages/block-editor                          @ellatrix
