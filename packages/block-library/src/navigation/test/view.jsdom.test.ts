@@ -156,6 +156,77 @@ describe( 'Navigation view script', () => {
 			expect( mockCurrentContext!.isDismissed ).toBe( true );
 		} );
 
+		it( 'hides a submenu reopened by click after a dismissal when Escape closes it', () => {
+			hoverSubmenu();
+			const { state, actions } = mockRegisteredStore!;
+			actions.closeHoverMenuOnEscape( escape() );
+
+			// Clicking the toggle without moving the pointer reopens it, and
+			// the dismissal stays in place for the `:hover` styles.
+			actions.openMenu( 'click' );
+			expect( state.isSubmenuOpen ).toBe( true );
+			expect( mockCurrentContext!.isDismissed ).toBe( true );
+
+			actions.handleMenuKeydown( escape() );
+			expect( state.isSubmenuOpen ).toBe( false );
+			expect( mockCurrentContext!.isDismissed ).toBe( true );
+		} );
+
+		it( 'leaves Escape to an open default overlay', () => {
+			hoverSubmenu();
+			mockCurrentContext!.overlayOpenedBy = {
+				click: true,
+				hover: false,
+				focus: false,
+			};
+			const { actions } = mockRegisteredStore!;
+
+			const event = escape();
+			const stopPropagation = vi.spyOn( event, 'stopPropagation' );
+			actions.handleMenuKeydown( event );
+			actions.closeHoverMenuOnEscape( escape() );
+
+			// The event bubbles up to the overlay, which closes itself.
+			expect( stopPropagation ).not.toHaveBeenCalled();
+			expect( mockCurrentContext!.submenuOpenedBy!.hover ).toBe( true );
+			expect( mockCurrentContext!.isDismissed ).toBe( false );
+		} );
+
+		it( 'still dismisses a hovered submenu inside an open custom overlay', () => {
+			hoverSubmenu();
+			mockCurrentContext!.overlayOpenedBy = {
+				click: true,
+				hover: false,
+				focus: false,
+			};
+			mockCurrentContext!.hasCustomOverlay = true;
+			const { actions } = mockRegisteredStore!;
+
+			actions.closeHoverMenuOnEscape( escape() );
+			expect( mockCurrentContext!.submenuOpenedBy!.hover ).toBe( false );
+			expect( mockCurrentContext!.isDismissed ).toBe( true );
+		} );
+
+		it( 'focuses the submenu item when the parent link has no URL', () => {
+			document.body.innerHTML = `
+				<li id="parent-item" class="has-child" tabindex="-1">
+					<a class="wp-block-navigation-item__content">Parent</a>
+					<ul class="wp-block-navigation__submenu-container">
+						<li><a id="child" class="wp-block-navigation-item__content" href="#child">Child</a></li>
+					</ul>
+				</li>
+			`;
+			mockCurrentRef = document.getElementById( 'parent-item' );
+			hoverSubmenu();
+			const { state, actions } = mockRegisteredStore!;
+			document.getElementById( 'child' )!.focus();
+
+			actions.handleMenuKeydown( escape() );
+
+			expect( state.isSubmenuOpen ).toBe( false );
+			expect( document.getElementById( 'parent-item' ) ).toHaveFocus();
+		} );
+
 		it( 'moves focus out of the submenu before hiding it', () => {
 			document.body.innerHTML = `
 				<li id="parent-item" class="has-child">

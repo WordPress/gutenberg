@@ -73,6 +73,21 @@ function isEscapeKey( event: KeyboardEvent ): boolean {
 }
 
 /**
+ * Whether a menu is inside a default overlay that is open. The default
+ * overlay displays every submenu, so these submenus can't be dismissed on their
+ * own.
+ *
+ * @param ctx The navigation context.
+ * @return Whether a default overlay is open around the menu.
+ */
+function isInOpenDefaultOverlay( ctx: NavigationViewContext ): boolean {
+	return (
+		! ctx.hasCustomOverlay &&
+		Object.values( ctx.overlayOpenedBy || {} ).some( Boolean )
+	);
+}
+
+/**
  * Returns the length of the overlay's animation in milliseconds, or 0 when the
  * overlay has no animation, e.g. when a theme sets `animation: none`. The
  * fade-out uses the same duration as the fade-in.
@@ -152,10 +167,7 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 			},
 			get isSubmenuOpen(): boolean {
 				const ctx = getContext< NavigationViewContext >();
-				const isDefaultOverlayOpen =
-					! ctx.hasCustomOverlay &&
-					Object.values( ctx.overlayOpenedBy || {} ).filter( Boolean )
-						.length > 0;
+				const isDefaultOverlayOpen = isInOpenDefaultOverlay( ctx );
 
 				// A submenu can be opened by user interaction or by being in a default overlay.
 				// If it is a regular navigation or within a custom overlay, it is opened by user interaction.
@@ -199,8 +211,14 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 			},
 			closeHoverMenuOnEscape( event: KeyboardEvent ) {
 				// Hovering doesn't move focus into the submenu, so Escape is
-				// listened for on the document.
-				if ( isEscapeKey( event ) ) {
+				// listened for on the document. An open default overlay keeps
+				// its submenus displayed, so Escape is left to the overlay.
+				if (
+					isEscapeKey( event ) &&
+					! isInOpenDefaultOverlay(
+						getContext< NavigationViewContext >()
+					)
+				) {
 					actions.dismissHoverMenu();
 				}
 			},
@@ -238,8 +256,9 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				}
 			},
 			handleMenuKeydown: withSyncEvent( ( event: KeyboardEvent ) => {
+				const ctx = getContext< NavigationViewContext >();
 				const { type, firstFocusableElement, lastFocusableElement } =
-					getContext< NavigationViewContext >();
+					ctx;
 				if ( state.menuOpenedBy.click ) {
 					// If Escape close the menu.
 					if ( event.key === 'Escape' ) {
@@ -277,7 +296,10 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				} else if (
 					type === 'submenu' &&
 					state.menuOpenedBy.hover &&
-					isEscapeKey( event )
+					isEscapeKey( event ) &&
+					// An open default overlay displays its submenus, so let
+					// Escape reach the overlay and close it instead.
+					! isInOpenDefaultOverlay( ctx )
 				) {
 					event.stopPropagation(); // Keeps ancestor menus open.
 					const { ref } = getElement();
@@ -293,6 +315,13 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 							':scope > .wp-block-navigation-item__content'
 						);
 						( toggle ?? link )?.focus();
+						// A parent link without a URL can't take focus, so fall
+						// back to the `<li>`, which has `tabindex="-1"`.
+						if (
+							submenu.contains( window.document.activeElement )
+						) {
+							ref!.focus();
+						}
 					}
 					actions.dismissHoverMenu();
 				}
@@ -321,7 +350,10 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				const ctx = getContext< NavigationViewContext >();
 				const { type } = ctx;
 				state.menuOpenedBy[ menuOpenedOn ] = true;
-				if ( type === 'submenu' ) {
+				// Opening by click shows the submenu through `aria-expanded`, so
+				// a dismissal by Escape can stay in place while the pointer rests
+				// on it. Escape then hides the submenu again after closing it.
+				if ( type === 'submenu' && menuOpenedOn !== 'click' ) {
 					ctx.isDismissed = false;
 				}
 				// Reopening while the overlay is still fading out cancels the fade.

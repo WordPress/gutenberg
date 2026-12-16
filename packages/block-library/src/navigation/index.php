@@ -201,8 +201,11 @@ class WP_Navigation_Block_Renderer {
 		$is_responsive_menu  = self::is_responsive( $attributes );
 		$computed_visibility = block_core_navigation_get_submenu_visibility( $attributes );
 		$open_on_click       = 'click' === $computed_visibility;
+		// Submenus opened by hover need the view script so that Escape can
+		// dismiss them.
+		$open_on_hover       = 'hover' === $computed_visibility;
 		$show_submenu_icon   = ! empty( $attributes['showSubmenuIcon'] );
-		return ( $has_submenus && ( $open_on_click || $show_submenu_icon ) ) || $is_responsive_menu;
+		return ( $has_submenus && ( $open_on_click || $open_on_hover || $show_submenu_icon ) ) || $is_responsive_menu;
 	}
 
 	/**
