@@ -28,7 +28,11 @@ const runNpm: (
 ) => Promise< { stdout: string } > = require( './lib/run-npm.cts' );
 
 type PackageVersion = { name: string; version: string };
-type PackedPackage = PackageVersion & { path: string; integrity: string };
+export type PackedPackage = PackageVersion & {
+	path: string;
+	integrity: string;
+	manifest: Manifest;
+};
 
 type Manifest = PackageVersion & {
 	private?: boolean;
@@ -37,6 +41,7 @@ type Manifest = PackageVersion & {
 	dependencies?: Record< string, string >;
 	optionalDependencies?: Record< string, string >;
 	peerDependencies?: Record< string, string >;
+	peerDependenciesMeta?: Record< string, { optional?: boolean } >;
 	bin?: string | Record< string, string >;
 };
 
@@ -227,7 +232,7 @@ async function validateArchive(
 			);
 		}
 	}
-	return { name, version, path, integrity };
+	return { name, version, path, integrity, manifest };
 }
 
 /**

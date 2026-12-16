@@ -17,8 +17,10 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { backport, gitIn } from '../lib/release-publication-git.mts';
+import type { Archive } from '../lib/release-publication-registry.mts';
 import {
 	matchArchives,
+	orderUploads,
 	verifyArchive,
 } from '../lib/release-publication-registry.mts';
 
@@ -38,6 +40,65 @@ type Packument = {
 	versions: Record< string, Manifest >;
 	'dist-tags': Record< string, string >;
 };
+
+describe( 'npm upload order', () => {
+	function order(
+		manifests: Record< string, Partial< Archive[ 'manifest' ] > >
+	) {
+		const pending = Object.keys( manifests ).map( ( name ) => ( {
+			name,
+			version: '1.0.0',
+			directory: `packages/${ name }`,
+		} ) );
+		const archives = pending.map( ( { name, version } ) => ( {
+			name,
+			version,
+			path: `/${ name }.tgz`,
+			integrity: 'sha512-' + 'A'.repeat( 86 ) + '==',
+			manifest: { name, version, ...manifests[ name ] },
+		} ) );
+		return orderUploads( pending, matchArchives( pending, archives ) ).map(
+			( pkg ) => pkg.name
+		);
+	}
+
+	it( 'publishes transitive dependencies first and keeps ready packages in order', () => {
+		expect(
+			order( {
+				a: { dependencies: { b: '^1.0.0' } },
+				b: { peerDependencies: { c: '^1.0.0' } },
+				d: {},
+				c: {},
+			} )
+		).toEqual( [ 'd', 'c', 'b', 'a' ] );
+	} );
+
+	it( 'ignores optional dependencies and versions outside the required range', () => {
+		expect(
+			order( {
+				a: {
+					dependencies: { b: '^1.0.0', c: '^2.0.0' },
+					optionalDependencies: { b: '^1.0.0' },
+					peerDependencies: { d: '^1.0.0' },
+					peerDependenciesMeta: { d: { optional: true } },
+				},
+				b: {},
+				c: {},
+				d: {},
+			} )
+		).toEqual( [ 'a', 'b', 'c', 'd' ] );
+	} );
+
+	it( 'rejects a cycle before publishing any package', () => {
+		expect( () =>
+			order( {
+				a: {},
+				b: { dependencies: { c: '^1.0.0' } },
+				c: { dependencies: { b: '^1.0.0' } },
+			} )
+		).toThrow( 'dependency cycle' );
+	} );
+} );
 
 describe( 'npm publication and recovery', () => {
 	let directory: string;
@@ -360,6 +421,39 @@ describe( 'npm publication and recovery', () => {
 		checkPublic();
 	}, 60_000 );
 
+	it( 'publishes missing dependencies before consumers on resume', async () => {
+		const version = '1.0.2';
+		const releaseTags = names.map( ( name ) => `${ name }@${ version }` );
+		file( 'packages/a/package.json', {
+			name: names[ 0 ],
+			version,
+			dependencies: { [ names[ 1 ] ]: 'file:../b' },
+		} );
+		file( 'packages/b/package.json', {
+			name: names[ 1 ],
+			version,
+			dependencies: { [ names[ 2 ] ]: '^1.0.2' },
+		} );
+		writePackage( names[ 2 ], version );
+		git(
+			'commit',
+			'--quiet',
+			'-am',
+			'chore(release): publish',
+			'-m',
+			releaseTags.map( ( tag ) => ` - ${ tag }` ).join( '\n' )
+		);
+		prepared = git( 'rev-parse', 'HEAD' );
+		for ( const tag of releaseTags ) {
+			git( 'tag', '--annotate', '--message', tag, tag );
+		}
+		pushLerna( releaseTags );
+		seed( names[ 2 ], version, prepared );
+
+		await run( fresh() );
+		expect( uploads ).toEqual( [ releaseTags[ 1 ], releaseTags[ 0 ] ] );
+	}, 45_000 );
+
 	it( 'does not upload the first archive when the second lacks its declared executable', async () => {
 		const releaseTags = names
 			.slice( 0, 2 )
@@ -614,7 +708,7 @@ describe( 'npm publication and recovery', () => {
 		const integrity =
 			'sha512-' +
 			createHash( 'sha512' ).update( 'archive' ).digest( 'base64' );
-		const archive = { ...pkg, path, integrity };
+		const archive = { ...pkg, path, integrity, manifest: pkg };
 		expect(
 			matchArchives( [ pkg ], [ archive ] ).get( tags[ 0 ] )
 		).toEqual( archive );
