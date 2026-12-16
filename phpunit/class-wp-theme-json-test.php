@@ -9,6 +9,8 @@
  */
 
 class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
+	const FIT_CONTENT_EXCLUSIONS = ':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):where(.is-layout-flow > *, .wp-site-blocks > *, .wp-block-media-text__content > *)';
+
 	/**
 	 * Administrator ID.
 	 *
@@ -3389,11 +3391,261 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 		unregister_block_style( 'core/group', 'tilted' );
 
 		$this->assertStringContainsString( ':root :where(.wp-block-group){rotate: 0.25turn;}', $css );
-		$this->assertStringContainsString( '@media (width <= 480px){:root :where(.wp-block-group){rotate: 0;}}', $css );
+		$this->assertStringContainsString( '@media (width <= 480px){:root :where(.wp-block-group){rotate: 0;}', $css );
 		$this->assertStringContainsString( ':root :where(.wp-block-group.is-style-tilted){rotate: -5deg;}', $css );
 		$this->assertStringContainsString( ':root :where(.wp-block-button .wp-block-button__link:hover){rotate: 3deg;}', $css );
 		$this->assertStringContainsString( '@media (width <= 480px){:root :where(.wp-block-button .wp-block-button__link:hover){rotate: 6deg;}}', $css );
 		$this->assertStringNotContainsString( 'transform', $css );
+	}
+
+	public function test_get_stylesheet_keeps_the_width_of_a_rotated_video() {
+		register_block_style(
+			'core/video',
+			array(
+				'name'  => 'tilted',
+				'label' => 'Tilted',
+			)
+		);
+		$theme_json = new WP_Theme_JSON_Gutenberg(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => array(
+					'blocks' => array(
+						'core/video' => array(
+							'transform'  => array( 'rotate' => '4deg' ),
+							'@mobile'    => array(
+								'transform' => array( 'rotate' => '2deg' ),
+							),
+							'variations' => array(
+								'tilted' => array(
+									'transform' => array( 'rotate' => '-4deg' ),
+								),
+							),
+						),
+					),
+				),
+			),
+			'default'
+		);
+
+		$css = $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) );
+		unregister_block_style( 'core/video', 'tilted' );
+
+		$this->assertStringContainsString( ':root :where(.wp-block-video){rotate: 4deg;}', $css );
+		$this->assertStringContainsString( ':root :where(.wp-block-video.is-style-tilted){rotate: -4deg;}', $css );
+		$this->assertStringContainsString( '@media (width <= 480px){:root :where(.wp-block-video){rotate: 2deg;}}', $css );
+		$this->assertStringNotContainsString( 'fit-content', $css );
+	}
+
+	public function test_get_stylesheet_fits_rotated_blocks_to_their_content() {
+		register_block_style(
+			array( 'core/group', 'core/heading', 'core/paragraph' ),
+			array(
+				'name'  => 'tilted',
+				'label' => 'Tilted',
+			)
+		);
+		$theme_json = new WP_Theme_JSON_Gutenberg(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => array(
+					'blocks' => array(
+						'core/heading'   => array(
+							'transform'  => array( 'rotate' => '15deg' ),
+							'@mobile'    => array(
+								'transform' => array( 'rotate' => '5deg' ),
+							),
+							'variations' => array(
+								'tilted' => array(
+									'transform' => array( 'rotate' => '-5deg' ),
+								),
+							),
+						),
+						'core/group'     => array(
+							'transform'  => array( 'rotate' => '15deg' ),
+							'variations' => array(
+								'tilted' => array(
+									'transform' => array( 'rotate' => '-5deg' ),
+								),
+							),
+						),
+						'core/paragraph' => array(
+							'variations' => array(
+								'tilted' => array(
+									'transform' => array( 'rotate' => '-5deg' ),
+								),
+							),
+						),
+					),
+				),
+			),
+			'default'
+		);
+
+		$css = $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) );
+		unregister_block_style( 'core/group', 'tilted' );
+		unregister_block_style( 'core/heading', 'tilted' );
+		unregister_block_style( 'core/paragraph', 'tilted' );
+
+		$this->assertStringContainsString( ':root :where(.wp-block-heading){rotate: 15deg;}' . $this->get_fit_content_ruleset( '.wp-block-heading' ), $css );
+		$this->assertStringContainsString( '@media (width <= 480px){:root :where(.wp-block-heading){rotate: 5deg;}' . $this->get_fit_content_ruleset( '.wp-block-heading' ) . '}', $css );
+		$this->assertStringContainsString( ':root :where(.wp-block-heading.is-style-tilted){rotate: -5deg;}' . $this->get_fit_content_ruleset( '.wp-block-heading.is-style-tilted' ), $css );
+		$this->assertStringContainsString( ':root :where(.wp-block-group){rotate: 15deg;}', $css );
+		$this->assertStringContainsString( ':root :where(p.is-style-tilted){rotate: -5deg;}', $css );
+		$this->assertStringNotContainsString( '.wp-block-group:not', $css );
+		$this->assertStringNotContainsString( '.wp-block-group.is-style-tilted:not', $css );
+		$this->assertStringNotContainsString( 'p.is-style-tilted:not', $css );
+	}
+
+	/**
+	 * Returns the ruleset that fits a rotated block to its content.
+	 *
+	 * @param string $selector Block or block style variation selector.
+	 * @return string The ruleset.
+	 */
+	private function get_fit_content_ruleset( $selector ) {
+		$fit_selector = ':root :where(' . $selector . self::FIT_CONTENT_EXCLUSIONS . ':not([style*="rotate:"]))';
+
+		return $fit_selector . '{width: fit-content;}' .
+			$fit_selector . ':where(.has-text-align-center){margin-left: auto !important;margin-right: auto !important;}' .
+			$fit_selector . ':where(.has-text-align-right){margin-left: auto !important;}' .
+			$fit_selector . ':where(.has-text-align-left){margin-right: auto !important;}';
+	}
+
+	public function test_get_stylesheet_moves_a_fitted_block_to_its_text_alignment() {
+		$theme_json = new WP_Theme_JSON_Gutenberg(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => array(
+					'blocks' => array(
+						'core/heading' => array(
+							'typography' => array( 'textAlign' => 'center' ),
+							'@mobile'    => array(
+								'transform' => array( 'rotate' => '5deg' ),
+							),
+						),
+					),
+				),
+			),
+			'default'
+		);
+
+		$css = $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) );
+
+		$text_align_selector = '.wp-block-heading' . self::FIT_CONTENT_EXCLUSIONS . ':not(.has-text-align-left):not(.has-text-align-center):not(.has-text-align-right)';
+		$this->assertStringContainsString( ':root :where(.wp-block-heading){text-align: center;}:root :where(' . $text_align_selector . '.has-rotation){margin-left: auto !important;margin-right: auto !important;}', $css );
+		$this->assertStringContainsString( '@media (width <= 480px){:root :where(.wp-block-heading){rotate: 5deg;}' . $this->get_fit_content_ruleset( '.wp-block-heading' ) . ':root :where(' . $text_align_selector . ':where(.has-rotation, :not([style*="rotate:"]))){margin-left: auto !important;margin-right: auto !important;}}', $css );
+	}
+
+	public function test_get_stylesheet_leaves_a_rotated_block_to_a_width_from_its_block_type() {
+		$theme_json = new WP_Theme_JSON_Gutenberg(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => array(
+					'blocks' => array(
+						'core/heading' => array(
+							'transform' => array( 'rotate' => '15deg' ),
+						),
+					),
+				),
+			),
+			'default'
+		);
+
+		$css = $theme_json->get_stylesheet(
+			array( 'styles' ),
+			null,
+			array(
+				'skip_root_layout_styles' => true,
+				'text_clip_base_blocks'   => array(
+					'core/heading' => array(
+						'dimensions' => array( 'width' => '20rem' ),
+					),
+				),
+			)
+		);
+
+		$this->assertStringContainsString( ':root :where(.wp-block-heading){rotate: 15deg;}', $css );
+		$this->assertStringNotContainsString( 'fit-content', $css );
+	}
+
+	public function test_get_stylesheet_leaves_a_rotated_block_to_its_width() {
+		register_block_style(
+			'core/heading',
+			array(
+				'name'  => 'tilted',
+				'label' => 'Tilted',
+			)
+		);
+		$theme_json = new WP_Theme_JSON_Gutenberg(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => array(
+					'blocks' => array(
+						'core/heading' => array(
+							'dimensions' => array( 'width' => '20rem' ),
+							'transform'  => array( 'rotate' => '15deg' ),
+							'variations' => array(
+								'tilted' => array(
+									'transform' => array( 'rotate' => '-5deg' ),
+								),
+							),
+						),
+					),
+				),
+			),
+			'default'
+		);
+
+		$css = $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) );
+		unregister_block_style( 'core/heading', 'tilted' );
+
+		$this->assertStringContainsString( ':root :where(.wp-block-heading.is-style-tilted){rotate: -5deg;}', $css );
+		$this->assertStringNotContainsString( 'fit-content', $css );
+	}
+
+	/**
+	 * Tests that a zero rotation does not fit the block to its content.
+	 *
+	 * @dataProvider data_zero_rotate_values
+	 *
+	 * @param string $rotate Rotation value.
+	 */
+	public function test_get_stylesheet_does_not_fit_a_zero_rotation( $rotate ) {
+		$theme_json = new WP_Theme_JSON_Gutenberg(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => array(
+					'blocks' => array(
+						'core/heading' => array(
+							'transform' => array( 'rotate' => $rotate ),
+						),
+					),
+				),
+			),
+			'default'
+		);
+
+		$css = $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) );
+
+		$this->assertStringContainsString( ':root :where(.wp-block-heading){rotate: ' . $rotate . ';}', $css );
+		$this->assertStringNotContainsString( 'fit-content', $css );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public function data_zero_rotate_values() {
+		return array(
+			'unitless zero'       => array( '0' ),
+			'zero degrees'        => array( '0deg' ),
+			'negative zero'       => array( '-0deg' ),
+			'signed zero radians' => array( '+0.0rad' ),
+			'zero gradians'       => array( '.0grad' ),
+			'zero turns'          => array( '0TURN' ),
+		);
 	}
 
 	/**
