@@ -526,7 +526,9 @@ test.describe( 'Inserting blocks (@firefox, @webkit)', () => {
 		const panel = blockLibrary.getByRole( 'tabpanel', { name: 'Blocks' } );
 		await expect( panel ).toBeFocused();
 
-		// The search is above the tabs.
+		// The search is above the tabs, before the button that closes the
+		// inserter.
+		await page.keyboard.press( 'Shift+Tab' );
 		await page.keyboard.press( 'Shift+Tab' );
 		await page.keyboard.press( 'Shift+Tab' );
 		await expect(

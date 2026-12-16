@@ -141,6 +141,7 @@ const {
 	deviceTypeKey,
 	isNavigationOverlayContextKey,
 	isNavigationPostEditorKey,
+	isPreviewSelectableKey,
 	mediaUploadOnSuccessKey,
 	mediaSideloadFromUrlKey,
 	openMediaEditorModalKey,
@@ -516,6 +517,8 @@ function useBlockEditorSettings(
 
 		if ( isRevisionsMode ) {
 			blockEditorSettings.isPreviewMode = true;
+			// The sidebar shows what changed in the selected block.
+			blockEditorSettings[ isPreviewSelectableKey ] = true;
 		}
 
 		return blockEditorSettings;

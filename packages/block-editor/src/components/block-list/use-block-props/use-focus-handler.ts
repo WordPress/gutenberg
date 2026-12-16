@@ -5,6 +5,7 @@ import {
 } from '@wordpress/compose';
 import { getBlockClientId, isInsideRootBlock } from '../../../utils/dom';
 import { store as blockEditorStore } from '../../../store';
+import { isPreviewSelectableKey } from '../../../store/private-keys';
 import { unlock } from '../../../lock-unlock';
 
 const { subscribeDelegatedListener } = unlock( composePrivateApis );
@@ -36,8 +37,13 @@ export function useFocusHandler( clientId: string ) {
 			 */
 			function onFocus( event: FocusEvent ) {
 				// A preview only shows the content: nothing in it is
-				// selected, whatever takes focus.
-				if ( getSettings().isPreviewMode ) {
+				// selected, whatever takes focus, unless its host shows
+				// something about the selected block.
+				const settings = getSettings();
+				if (
+					settings.isPreviewMode &&
+					! settings[ isPreviewSelectableKey ]
+				) {
 					return;
 				}
 
