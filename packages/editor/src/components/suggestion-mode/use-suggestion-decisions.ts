@@ -255,7 +255,10 @@ export function useSuggestionDecisions() {
 							commentId
 						)
 					),
-					payload.operations
+					payload.operations,
+					registry
+						.select( blockEditorStore )
+						.getBlockName( targetClientId )
 				),
 			};
 

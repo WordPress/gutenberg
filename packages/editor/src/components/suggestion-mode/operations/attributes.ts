@@ -2,6 +2,7 @@
  * Pure functions over block attributes: diffing a proposal into operations,
  * applying operations, detecting conflicts and clearing the pending marker.
  */
+import { getBlockType } from '@wordpress/blocks';
 import { decodeEntities } from '@wordpress/html-entities';
 import type { SuggestionOperation } from './payload';
 import { findStructuralOp } from './locate';
@@ -95,6 +96,33 @@ function mayOpenATag( value: unknown ): boolean {
 	return MAY_OPEN_A_TAG.test( JSON.stringify( value ) ?? '' );
 }
 
+/** Attribute sources whose value is text rather than HTML. */
+const TEXT_SOURCES = [ undefined, 'attribute', 'text', 'meta' ];
+
+/**
+ * Whether a block type reads an attribute as text, so an entity in its value
+ * is only an encoding. Rich text and HTML spell their text with entities. A
+ * `style` is decoded where it is applied.
+ *
+ * @param blockName Block type name.
+ * @param attribute Attribute name.
+ * @return True when the attribute holds text.
+ */
+function holdsText(
+	blockName: string | null | undefined,
+	attribute: string
+): boolean {
+	if ( ! blockName || attribute === 'style' ) {
+		return false;
+	}
+	const definition = getBlockType( blockName )?.attributes?.[ attribute ];
+	return (
+		!! definition &&
+		definition.type !== 'rich-text' &&
+		TEXT_SOURCES.includes( definition.source )
+	);
+}
+
 function isPlainObject( value: unknown ): value is Record< string, any > {
 	return (
 		value !== null && typeof value === 'object' && ! Array.isArray( value )
@@ -132,7 +160,8 @@ function withEntitiesDecoded( value: unknown ): unknown {
  * ampersands and stray angle brackets encoded (`?a=1&amp;b=2`), while the
  * marker holds the value as it was typed until the post is saved and
  * reloaded. The two are the same value when decoding the stored one gives
- * the typed one. Markup never matches the
+ * the typed one. After a reload the marker is filtered too, and its text
+ * then matches the decoded value accept applies. Markup never matches the
  * same characters shown as text. Markup the server kept matches however it
  * spells it: KSES sorts attributes and drops a style's last semicolon. A
  * value JSON cannot hold matches the null it was stored as.
@@ -145,6 +174,8 @@ function isStoredValueEqual( stored: unknown, held: unknown ): boolean {
 	return (
 		isAttributeEqual( stored, held ) ||
 		isAttributeEqual( withEntitiesDecoded( stored ), held ) ||
+		( ! mayOpenATag( stored ) &&
+			isAttributeEqual( stored, withEntitiesDecoded( held ) ) ) ||
 		isAttributeEqual(
 			withMarkupNormalized( stored ),
 			withMarkupNormalized( held )
@@ -497,14 +528,19 @@ export function proposalMatchesOperations(
  * `href` that the note holds as text. Such a value lands as stored. A `<`
  * that cannot open a tag, as in `Width < height`, is text.
  *
+ * After a reload the marker was filtered as well and holds the same encoded
+ * value. An attribute the block reads as text then lands decoded, as it was
+ * typed; a literal entity typed into one is decoded with it.
  *
  * @param proposal   The marker's proposed attributes, if any.
  * @param operations Operations from the payload.
+ * @param blockName  The block's type name.
  * @return The operations; the same list when no value differs.
  */
 export function operationsAsProposed(
 	proposal: Record< string, unknown > | null | undefined,
-	operations: SuggestionOperation[]
+	operations: SuggestionOperation[],
+	blockName?: string | null
 ): SuggestionOperation[] {
 	if ( ! proposal ) {
 		return operations;
@@ -517,8 +553,14 @@ export function operationsAsProposed(
 		) {
 			return op;
 		}
-		const held = proposal[ op.attribute ] ?? null;
 		const stored = op.after ?? null;
+		let held: unknown = proposal[ op.attribute ] ?? null;
+		if (
+			isAttributeEqual( stored, held ) &&
+			holdsText( blockName, op.attribute )
+		) {
+			held = withEntitiesDecoded( held );
+		}
 		if (
 			isAttributeEqual( stored, held ) ||
 			! isAttributeEqual( withEntitiesDecoded( stored ), held ) ||

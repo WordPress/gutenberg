@@ -153,6 +153,7 @@ describe( 'accepting an attribute suggestion', () => {
 				url: { type: 'string' },
 				alt: { type: 'string' },
 				sizes: { type: 'array' },
+				caption: { type: 'string', source: 'html', selector: 'p' },
 			},
 			supports: { anchor: true, color: { background: true } },
 			save: ( { attributes: { tagName: Tag } }: any ) => (
@@ -582,6 +583,69 @@ describe( 'accepting an attribute suggestion', () => {
 			expect( attributes() ).toEqual( { tagName: 'div', metadata } );
 			expect( saves ).toEqual( [] );
 			expect( errors() ).toHaveLength( 1 );
+		} );
+	} );
+
+	describe( 'after a reload, when the marker was filtered too', () => {
+		// The save filters the marker in the post as KSES filtered the note,
+		// so both hold the value encoded.
+		it.each( [
+			[
+				'alt text with an ampersand',
+				'alt',
+				'Salt &amp; pepper',
+				'Salt & pepper',
+			],
+			[
+				'alt text with an angle bracket',
+				'alt',
+				'Width &lt; height',
+				'Width < height',
+			],
+			[
+				'a URL with a query string',
+				'url',
+				'/shop?a=1&amp;b=2',
+				'/shop?a=1&b=2',
+			],
+			[
+				'a block name',
+				'metadata',
+				{ name: 'Q &amp; A' },
+				{ name: 'Q & A' },
+			],
+		] )(
+			'applies %s as it was typed',
+			async ( _label, attribute, kept, typed ) => {
+				const { accept, attributes, errors } = setup( {
+					metadata: proposing( { [ attribute ]: kept } ),
+				} );
+				await accept( payloadOf( [ set( attribute, kept ) ] ) );
+				expect( errors() ).toEqual( [] );
+				const landed = attributes();
+				expect( landed[ attribute ] ).toEqual(
+					attribute === 'metadata'
+						? { noteId: [ NOTE ], ...( typed as object ) }
+						: typed
+				);
+				expect( landed.metadata.suggestion ).toBeUndefined();
+			}
+		);
+
+		it.each( [
+			[ 'text that decodes to markup', 'alt', '&lt;b&gt;a&lt;/b&gt;' ],
+			[
+				'HTML, which spells its text with entities',
+				'caption',
+				'a &amp;lt; b',
+			],
+		] )( 'applies %s as stored', async ( _label, attribute, kept ) => {
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { [ attribute ]: kept } ),
+			} );
+			await accept( payloadOf( [ set( attribute, kept ) ] ) );
+			expect( errors() ).toEqual( [] );
+			expect( String( attributes()[ attribute ] ) ).toBe( kept );
 		} );
 	} );
 
