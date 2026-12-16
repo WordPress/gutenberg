@@ -541,6 +541,16 @@ class Gutenberg_REST_Attachments_Controller extends WP_REST_Attachments_Controll
 			'file'          => $parent_file ? _wp_relative_upload_path( $parent_file ) : '',
 		);
 
+		/*
+		 * Core records the edit root inside edit_media_item() since 7.2, so on
+		 * those versions nothing listening to the filter below records it.
+		 * Older versions record it from that filter.
+		 */
+		if ( function_exists( 'wp_get_edit_root_attachment_id' ) ) {
+			$edit_root_id = wp_get_edit_root_attachment_id( $parent_id );
+			update_post_meta( $attachment_id, '_wp_attachment_edit_root_id', $edit_root_id ? $edit_root_id : $parent_id );
+		}
+
 		/** This filter is documented in wp-includes/rest-api/endpoints/class-wp-rest-attachments-controller.php */
 		$metadata = apply_filters( 'wp_edited_image_metadata', $metadata, $attachment_id, $parent_id ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 

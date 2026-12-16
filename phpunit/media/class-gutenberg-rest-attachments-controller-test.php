@@ -417,6 +417,23 @@ class Gutenberg_REST_Attachments_Controller_Test extends WP_Test_REST_Post_Type_
 	}
 
 	/**
+	 * A client-side edit records the edit root, so "Restore original image" stays available.
+	 *
+	 * @covers ::record_parent_image
+	 */
+	public function test_create_item_records_the_edit_root() {
+		wp_set_current_user( self::$admin_id );
+
+		$root_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+
+		$first_id = $this->create_edited_image_response( $root_id )->get_data()['id'];
+		$this->assertSame( $root_id, gutenberg_get_edit_root_attachment_id( $first_id ), 'An edit of an unedited image points at its source.' );
+
+		$second_id = $this->create_edited_image_response( $first_id )->get_data()['id'];
+		$this->assertSame( $root_id, gutenberg_get_edit_root_attachment_id( $second_id ), 'An edit of an edited image points at the top of the chain.' );
+	}
+
+	/**
 	 * @covers ::create_item
 	 */
 	public function test_create_item_without_parent_image_records_nothing() {
