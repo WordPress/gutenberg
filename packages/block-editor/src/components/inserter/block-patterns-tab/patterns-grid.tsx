@@ -10,6 +10,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { speak } from '@wordpress/a11y';
 import { useDebounce } from '@wordpress/compose';
 import { DataViews } from '@wordpress/dataviews';
+import { Tabs } from '@wordpress/ui';
 import type { Field, View } from '@wordpress/dataviews';
 import { searchItems } from '../../../utils/search-ranking';
 import usePatternsState from '../hooks/use-patterns-state';
@@ -30,6 +31,7 @@ import {
 	isPatternInSource,
 	isSiteSource,
 	sortByMainCategory,
+	allPatternsCategory,
 	INSERTER_PATTERN_TYPES,
 } from './utils';
 import type { BlockPattern } from '../../../store/types';
@@ -53,19 +55,21 @@ type PatternsGridProps = {
 // scrolled.
 const PATTERNS_PER_BATCH = 20;
 
-// A 120px minimum gives two columns of previews at the inserter's width, as
-// in the Media tab (the grid derives its column count from the container
-// width and this size).
-const GRID_LAYOUT = { previewSize: 120 } as const;
+// One column of previews, beside the list of categories. The grid derives its
+// column count from the width of the whole view and this size, and the
+// inserter is never wide enough for two at this size. The categories take the
+// room the second column had.
+const GRID_LAYOUT = { previewSize: 400 } as const;
 const DEFAULT_LAYOUTS = { grid: { layout: GRID_LAYOUT } };
 
-// The patterns are in groups, one per category, that can be collapsed. With a
-// category selected there are no groups: its header would repeat the filter.
+// Under "All", the patterns are in groups, one per category, whose header stays
+// in view while its patterns are scrolled. The categories are always listed
+// beside them, so a group needn't collapse to reach the next one. With a
+// category selected there are no groups: its header would repeat the tab.
 const GROUP_BY = {
 	field: 'category',
 	direction: 'asc',
 	showLabel: false,
-	isCollapsible: true,
 } as const;
 
 type Filters = NonNullable< View[ 'filters' ] >;
@@ -75,9 +79,9 @@ const getFilterValue = ( filters: Filters | undefined, field: string ) =>
 
 /**
  * The Patterns tab body, as one DataViews view: the search, the filters as
- * chips that are always shown, and the patterns in two columns, in one group
- * per category that can be collapsed. A category selected in the filters
- * leaves its patterns alone, without groups. The Media tab is the same view
+ * chips that are always shown, and under them the categories as a vertical
+ * tab list beside the patterns of the selected one, in a single column. "All"
+ * lists every pattern, in one group per category. The Media tab is the same view
  * without groups, so the two tabs browse alike.
  *
  * Everything shown is what is registered: the patterns and the categories that
@@ -151,12 +155,19 @@ export default function PatternsGrid( {
 		() => getCategoriesWithPatterns( sourcePatterns, categories ),
 		[ sourcePatterns, categories ]
 	);
-	const categoryOptions = useMemo(
-		() =>
-			availableCategories.map( ( { name, label } ) => ( {
+	// The tabs: "All" first, as in the list of categories on trunk, then
+	// every category the source fills.
+	const categoryTabs = useMemo(
+		() => [
+			{
+				value: allPatternsCategory.name,
+				label: allPatternsCategory.label,
+			},
+			...availableCategories.map( ( { name, label } ) => ( {
 				value: name,
 				label,
 			} ) ),
+		],
 		[ availableCategories ]
 	);
 	const category = availableCategories.find(
@@ -220,15 +231,6 @@ export default function PatternsGrid( {
 							},
 						]
 					: [] ),
-				...( category
-					? [
-							{
-								field: 'categoryName',
-								operator: 'is' as const,
-								value: category.name,
-							},
-						]
-					: [] ),
 				...( syncStatus
 					? [
 							{
@@ -281,9 +283,10 @@ export default function PatternsGrid( {
 				enableGlobalSearch: false,
 				filterBy: false,
 			},
-			// The source, the category and the type are primary filters:
-			// their chips are always shown, in this order, so no filter
-			// toggle is needed. The filtering itself happens above.
+			// The source and the type are primary filters: their chips are
+			// always shown, in this order, so no filter toggle is needed. The
+			// category is the tab list beside the patterns, not a chip. The
+			// filtering itself happens above.
 			{
 				id: 'source',
 				label: __( 'Source' ),
@@ -296,22 +299,9 @@ export default function PatternsGrid( {
 				enableSorting: false,
 				enableGlobalSearch: false,
 			},
-			{
-				// A field of its own, apart from the one the patterns are
-				// grouped by: a filter chooses a category by its name, and a
-				// group is named after its label.
-				id: 'categoryName',
-				label: __( 'Category' ),
-				type: 'text',
-				getValue: ( { item } ) => getListedCategory( item ).name,
-				elements: categoryOptions,
-				filterBy: { operators: [ 'is' ], isPrimary: true },
-				enableSorting: false,
-				enableGlobalSearch: false,
-			},
 			getPatternTypeField( hasTypes ),
 		],
-		[ getListedCategory, sources, hasSources, categoryOptions, hasTypes ]
+		[ getListedCategory, sources, hasSources, hasTypes ]
 	);
 
 	// Tell screen readers how many patterns a search finds, as the search
@@ -332,8 +322,9 @@ export default function PatternsGrid( {
 	}, [ search, resultCount, debouncedSpeak ] );
 
 	// The filters are the only part of the view that changes: the search is a
-	// control of the tab, and there is a single page. Resetting the source or
-	// the category from its chip shows the patterns of every one of them.
+	// control of the tab, the category is the tab list, and there is a single
+	// page. Resetting the source from its chip shows the patterns of every
+	// source.
 	const onChangeView = useCallback(
 		( nextView: View ) => {
 			if ( hasSources ) {
@@ -341,13 +332,20 @@ export default function PatternsGrid( {
 					getFilterValue( nextView.filters, 'source' )
 				);
 			}
-			setSelectedCategory(
-				getFilterValue( nextView.filters, 'categoryName' )
-			);
 			setSelectedType( getFilterValue( nextView.filters, 'syncStatus' ) );
 		},
 		[ hasSources ]
 	);
+
+	// The selected tab. "All" stands for no category, and is also where the
+	// tabs go back to when the selected category has no patterns in the
+	// source that is chosen next.
+	const selectedTab = category?.name ?? allPatternsCategory.name;
+	const onChangeTab = useCallback( ( nextTab: string ) => {
+		setSelectedCategory(
+			nextTab === allPatternsCategory.name ? undefined : nextTab
+		);
+	}, [] );
 
 	return (
 		<div
@@ -381,7 +379,47 @@ export default function PatternsGrid( {
 					/>
 				</div>
 				<DataViews.Filters showReset={ false } />
-				<DataViews.Layout className="block-editor-inserter__media-grid" />
+				{ /*
+				 * The categories are a vertical tab list beside the patterns,
+				 * always in view, so moving from one to the next takes a
+				 * single click, as in the list of categories on trunk. The
+				 * patterns of the selected one are a single column.
+				 */ }
+				<Tabs.Root
+					className="block-editor-inserter__patterns-browser"
+					orientation="vertical"
+					value={ selectedTab }
+					onValueChange={ onChangeTab }
+				>
+					{ /*
+					 * The list is as tall as its tabs, which grow to fill it:
+					 * the column scrolls a long list, rather than stretching
+					 * the list to its own height.
+					 */ }
+					<div className="block-editor-inserter__patterns-categories">
+						<Tabs.List aria-label={ __( 'Pattern categories' ) }>
+							{ categoryTabs.map( ( { value, label } ) => (
+								<Tabs.Tab key={ value } value={ value }>
+									{ label }
+								</Tabs.Tab>
+							) ) }
+						</Tabs.List>
+					</div>
+					{ categoryTabs.map( ( { value } ) => (
+						// The panel holds the patterns, which take the focus
+						// themselves, so it doesn't.
+						<Tabs.Panel
+							key={ value }
+							value={ value }
+							tabIndex={ -1 }
+							className="block-editor-inserter__patterns-category-panel"
+						>
+							{ value === selectedTab && (
+								<DataViews.Layout className="block-editor-inserter__media-grid" />
+							) }
+						</Tabs.Panel>
+					) ) }
+				</Tabs.Root>
 				{ !! footer && (
 					<div className="block-editor-inserter__media-grid__footer">
 						{ footer }

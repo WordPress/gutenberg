@@ -629,12 +629,47 @@ $media-grid-loading-min-height: 500px;
 // In the Patterns tab, the header of a group stays at the top of the list
 // while the patterns of its category are scrolled, so the category in view is
 // always named. The header of the next group takes its place as it arrives.
-.block-editor-inserter__patterns-panel .dataviews-view-grid__group-header.is-collapsible {
+.block-editor-inserter__patterns-panel .dataviews-view-grid__group-header {
 	position: sticky;
 	top: 0;
 	// Above the previews, which scroll under it.
 	z-index: 1;
 	background-color: var(--wpds-color-background-surface-neutral-strong);
+}
+
+// The categories and the patterns of the selected one, side by side under the
+// search and the filters. The categories take the room a second column of
+// patterns would have, and stay in view while the patterns scroll.
+.block-editor-inserter__patterns-browser {
+	display: grid;
+	grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+	flex: 1 1 0;
+	min-height: 0;
+	border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
+}
+
+.block-editor-inserter__patterns-categories {
+	min-height: 0;
+	overflow-y: auto;
+	padding-block: $grid-unit-10;
+	border-inline-end: $border-width solid var(--wpds-color-stroke-surface-neutral);
+}
+
+.block-editor-inserter__patterns-category-panel {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+
+	&[hidden] {
+		display: none;
+	}
+
+	// The list starts at the top of the column, level with the first
+	// category.
+	.dataviews-layout__container {
+		padding-block-start: $grid-unit-10;
+	}
 }
 
 // The "Detach" action's confirmation, rendered inside the DataViews action
