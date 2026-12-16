@@ -28,7 +28,7 @@
 		"./release": "./lib/release.ts"
 	},
 	"dependencies": {
-		"changie": "^1.26.0",
+		"changie": "^1.27.0",
 		"js-yaml": "^5.5.0",
 		"semver": "^7.5.4"
 	},

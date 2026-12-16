@@ -229,22 +229,21 @@ export function migratePackageToChangie(
 			{ key: normalized, label: normalized, changelog: changelogPath },
 		],
 	};
-	// 2. Match Changie's PR__PACKAGE__KIND__RANDOM.yaml authoring format.
+	// 2. Match Changie's PACKAGE__KIND__RANDOM.yaml authoring format.
 	// Changie sorts each kind by time. Avoid ties within a clock tick so
 	// random filenames cannot change the order of the original bullets.
 	const firstTime = Date.now() - unreleasedEntries.length;
 	for ( const [ index, entry ] of unreleasedEntries.entries() ) {
-		const pr = entry.pr;
 		const safeKind = entry.kind.toLowerCase().replace( /\s+/g, '-' );
 		const suffix = randomUUID().replaceAll( '-', '' ).slice( 0, 12 );
-		const filename = `${ pr }__${ normalized }__${ safeKind }__${ suffix }.yaml`;
+		const filename = `${ normalized }__${ safeKind }__${ suffix }.yaml`;
 		const fragmentData = {
 			project: normalized,
 			kind: entry.kind,
 			body: entry.body,
 			time: new Date( firstTime + index ).toISOString(),
 			custom: {
-				PR: String( pr ),
+				PR: String( entry.pr ),
 				...( entry.relatedPRs.length && {
 					RelatedPRs: entry.relatedPRs.join( ',' ),
 				} ),
@@ -350,6 +349,12 @@ export function rollbackPackageFromChangie(
 			? ''
 			: parseChangelogContent( changelog ).baseline;
 	const fragments = loadUnreleasedFragments( repoRoot, normalized );
+	const unlinked = fragments.find( ( { custom } ) => ! custom?.PR );
+	if ( unlinked ) {
+		throw new Error(
+			`Set custom.PR in ${ unlinked.filePath } before restoring the manual changelog.`
+		);
+	}
 	const unreleased = fragments.length
 		? previewUnreleasedFragments( normalized, repoRoot )
 		: '## Unreleased\n';

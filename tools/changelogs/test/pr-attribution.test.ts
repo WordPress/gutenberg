@@ -30,19 +30,24 @@ function commit( subject: string ) {
 	return git( 'rev-parse', 'HEAD' );
 }
 
-function addFragment( name: string, custom = '' ) {
+function addFragment( name: string, custom = '', body = name ) {
 	mkdirSync( join( root, directory ), { recursive: true } );
 	const file = `${ directory }/${ name }.yaml`;
 	writeFileSync(
 		join( root, file ),
-		`project: ui\nkind: Bug Fixes\nbody: ${ name }\ntime: 2026-12-10T00:00:00Z\n${ custom }`
+		`project: ui\nkind: Bug Fixes\nbody: ${ body }\ntime: 2026-12-10T00:00:00Z\n${ custom }`
 	);
 	return file;
+}
+
+function mergedPr( number: number, sha: string ) {
+	return { number, merge_commit_sha: sha, merged_at: '2026-12-10T00:00:00Z' };
 }
 
 beforeEach( () => {
 	root = mkdtempSync( join( tmpdir(), 'changie-pr-attribution-' ) );
 	git( 'init', '-q', '-b', 'trunk' );
+	git( 'config', 'commit.gpgsign', 'false' );
 	git( 'config', 'user.name', 'Test' );
 	git( 'config', 'user.email', 'test@example.com' );
 	copyFileSync(
@@ -66,13 +71,8 @@ it( 'attributes a direct backport using a fragment already removed from trunk', 
 	commit( 'Publish fragment on trunk' );
 	git( 'switch', '-qc', 'release', `${ original }^` );
 	addFragment( 'backported', 'custom:\n  Metadata: Keep me\n' );
-	const picked = commit( 'Direct backport' );
-	addFragment( 'unresolved', 'custom:\n  PR: ""\n' );
-	commit( 'Direct change with no PR' );
-	addFragment( 'release-pr' );
-	const releasePr = commit( 'Merge PR into the release branch' );
-	const explicit = addFragment( 'explicit', 'custom:\n  PR: "789"\n' );
-	commit( 'Explicit attribution' );
+	commit( 'Direct backport' );
+	const tip = git( 'rev-parse', 'HEAD' );
 	const publish = join( root, 'publish' );
 	git(
 		'clone',
@@ -83,41 +83,77 @@ it( 'attributes a direct backport using a fragment already removed from trunk', 
 		pathToFileURL( root ).href,
 		publish
 	);
-	const lookup = vi.fn( ( sha: string ) =>
-		new Map( [
-			[ original, 123 ],
-			[ releasePr, 456 ],
-		] ).get( sha )
-	);
+	const lookup = ( sha: string ) =>
+		sha === original ? [ [ mergedPr( 123, original ) ] ] : [ [] ];
 
 	expect(
-		attributeUnreleasedFragments( projects, 'release', publish, lookup )
-	).toEqual( [ `${ directory }/unresolved.yaml` ] );
-	expect( lookup ).toHaveBeenCalledWith( picked );
-	expect( lookup ).toHaveBeenCalledWith( original );
-	expect( lookup ).toHaveBeenCalledWith( releasePr );
-	expect( lookup ).toHaveBeenCalledTimes( 4 );
+		attributeUnreleasedFragments( projects, tip, publish, lookup )
+	).toEqual( [] );
 	expect( readFileSync( join( publish, file ), 'utf8' ) ).toContain(
 		'Metadata: Keep me'
 	);
-	expect( readFileSync( join( publish, explicit ), 'utf8' ) ).toBe(
-		readFileSync( join( root, explicit ), 'utf8' )
+	expect( batchNotes( publish ) ).toContain(
+		'backported ([#123](https://github.com/WordPress/gutenberg/pull/123))'
 	);
-	batchChangiePackage( 'ui', '0.30.0', publish );
-	const notes = readFileSync(
-		join( publish, '.changes/ui/0.30.0.md' ),
-		'utf8'
-	);
+} );
+
+function batchNotes( checkout: string ) {
+	batchChangiePackage( 'ui', '0.30.0', checkout );
+	return readFileSync( join( checkout, '.changes/ui/0.30.0.md' ), 'utf8' );
+}
+
+it( 'prefers exact merge matches across pages and leaves ambiguous notes unlinked', () => {
+	const unresolved = addFragment( 'unresolved', 'custom:\n  PR:\n' );
+	const ambiguous = commit( 'Change associated with several merged PRs' );
+	addFragment( 'release-pr' );
+	addFragment( 'second note', 'custom:\n', '|-\n  Parent\n      - Child' );
+	const releasePr = commit( 'Merge PR into the release branch' );
+	addFragment( 'explicit', 'custom:\n  PR: "789"\n' );
+	const tip = commit( 'Explicit attribution' );
+	git( 'update-ref', 'refs/remotes/origin/trunk', tip );
+	const lookup = ( sha: string ) => {
+		switch ( sha ) {
+			case releasePr:
+				return [
+					[ mergedPr( 234, ambiguous ) ],
+					[ mergedPr( 456, releasePr ) ],
+				];
+			case ambiguous:
+				return [ [ mergedPr( 345, tip ), mergedPr( 567, releasePr ) ] ];
+			default:
+				throw new Error( 'An explicit PR needs no lookup' );
+		}
+	};
+
+	expect(
+		attributeUnreleasedFragments( projects, tip, root, lookup )
+	).toEqual( [ unresolved ] );
+	const notes = batchNotes( root );
 	expect( notes ).toContain(
 		'release-pr ([#456](https://github.com/WordPress/gutenberg/pull/456))'
 	);
 	expect( notes ).toContain(
-		'backported ([#123](https://github.com/WordPress/gutenberg/pull/123))'
+		'Parent ([#456](https://github.com/WordPress/gutenberg/pull/456)).\n    - Child'
 	);
 	expect( notes ).toContain(
 		'explicit ([#789](https://github.com/WordPress/gutenberg/pull/789))'
 	);
-	expect( notes ).toContain( '-   unresolved\n' );
+	expect( notes ).toContain( '-   unresolved.\n' );
+} );
+
+it( 'credits the PR that restores a reverted note on the release source', () => {
+	addFragment( 'restored' );
+	const original = commit( 'Original change' );
+	git( 'revert', '--no-edit', original );
+	git( 'revert', '--no-edit', 'HEAD' );
+	const restored = git( 'rev-parse', 'HEAD' );
+	git( 'update-ref', 'refs/remotes/origin/trunk', restored );
+	attributeUnreleasedFragments( projects, restored, root, ( sha ) => [
+		[ mergedPr( sha === restored ? 456 : 123, sha ) ],
+	] );
+	expect( batchNotes( root ) ).toContain(
+		'restored ([#456](https://github.com/WordPress/gutenberg/pull/456))'
+	);
 } );
 
 it( 'leaves all fragments unchanged when a PR lookup fails', () => {
@@ -128,13 +164,18 @@ it( 'leaves all fragments unchanged when a PR lookup fails', () => {
 	git( 'update-ref', 'refs/remotes/origin/trunk', 'HEAD' );
 	const lookup = vi
 		.fn()
-		.mockReturnValueOnce( 123 )
+		.mockReturnValueOnce( [ [ mergedPr( 123, 'merge' ) ] ] )
 		.mockImplementationOnce( () => {
 			throw new Error( 'GitHub is unreachable' );
 		} );
 
 	expect( () =>
-		attributeUnreleasedFragments( projects, 'trunk', root, lookup )
+		attributeUnreleasedFragments(
+			projects,
+			git( 'rev-parse', 'HEAD' ),
+			root,
+			lookup
+		)
 	).toThrow( 'GitHub is unreachable' );
 	expect( git( 'status', '--porcelain' ) ).toBe( '' );
 } );

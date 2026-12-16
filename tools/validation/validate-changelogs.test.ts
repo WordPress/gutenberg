@@ -1,5 +1,7 @@
+import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import {
+	copyFileSync,
 	mkdtempSync,
 	mkdirSync,
 	readFileSync,
@@ -116,6 +118,89 @@ const REPO_ROOT = resolve(
 
 const HEADER =
 	'<!-- Learn how to maintain this file at https://github.com/WordPress/gutenberg/tree/HEAD/packages#maintaining-changelogs. -->\n\n';
+
+test( 'checks new fragment citations per package and preserves older ones on edits', () => {
+	const root = mkdtempSync( join( tmpdir(), 'changelog-presence-' ) );
+	try {
+		const git = ( ...args: string[] ) =>
+			execFileSync( 'git', args, { cwd: root, encoding: 'utf8' } ).trim();
+		git( 'init', '-q' );
+		git( 'config', 'commit.gpgsign', 'false' );
+		git( 'config', 'user.name', 'Test' );
+		git( 'config', 'user.email', 'test@example.com' );
+		copyFileSync(
+			join( REPO_ROOT, '.changie.yaml' ),
+			join( root, '.changie.yaml' )
+		);
+		mkdirSync( join( root, '.changes' ) );
+		copyFileSync(
+			join( REPO_ROOT, '.changes', 'header.tpl.md' ),
+			join( root, '.changes', 'header.tpl.md' )
+		);
+		for ( const project of [ 'components', 'ui' ] ) {
+			const dir = join( root, 'packages', project );
+			mkdirSync( dir, { recursive: true } );
+			const history = join( root, '.changes', project );
+			mkdirSync( history );
+			writeFileSync( join( history, '1.0.0.md' ), '## 1.0.0\n' );
+			writeFileSync( join( dir, 'CHANGELOG.md' ), HEADER + '## 1.0.0\n' );
+		}
+		const unreleased = join( root, '.changes', 'unreleased' );
+		mkdirSync( unreleased, { recursive: true } );
+		const fragment = ( project: string ) =>
+			`project: ${ project }\nkind: Bug Fixes\nbody: Fix alignment\ntime: 2026-12-10T00:00:00Z\n`;
+		writeFileSync(
+			join( unreleased, 'older.yaml' ),
+			fragment( 'components' ) + 'custom:\n  PR: 11111\n'
+		);
+		git( 'add', '.' );
+		git( 'commit', '-qm', 'Base' );
+		const base = git( 'rev-parse', 'HEAD' );
+		writeFileSync(
+			join( unreleased, 'legacy-name.yaml' ),
+			fragment( 'ui' )
+		);
+		git( 'add', '.' );
+		git( 'commit', '-qm', 'Change UI' );
+		const args = ( project: string ) => [
+			`--changed-since=${ base }`,
+			'--require-pr=12345',
+			join( root, 'packages', project, 'CHANGELOG.md' ),
+		];
+		expect( run( args( 'ui' ), root ) ).toBe( 0 );
+		expect( run( args( 'components' ), root ) ).toBe( 1 );
+		expect( console ).toHaveErroredWith(
+			expect.stringContaining(
+				"No valid unreleased fragment was added or edited for 'components'"
+			)
+		);
+
+		// Editing existing notes keeps their original attribution. Each new
+		// explicit link must cite this PR, even alongside an automatic note.
+		writeFileSync(
+			join( unreleased, 'older.yaml' ),
+			fragment( 'components' ).replace( 'alignment', 'focus' ) +
+				'custom:\n  PR: 11111\n'
+		);
+		const explicit = join( unreleased, 'explicit.yaml' );
+		const note = fragment( 'ui' ) + 'custom:\n  PR: 12354\n';
+		writeFileSync( explicit, note );
+		git( 'add', '.' );
+		git( 'commit', '-qm', 'Edit Components and add a second UI note' );
+		expect( run( args( 'components' ), root ) ).toBe( 0 );
+		expect( run( args( 'ui' ), root ) ).toBe( 1 );
+		expect( console ).toHaveErroredWith(
+			expect.stringContaining(
+				'explicit.yaml: This new note must cite PR #12345'
+			)
+		);
+		writeFileSync( explicit, note + '  RelatedPRs: "12345"\n' );
+		git( 'commit', '-qam', 'Credit both PRs' );
+		expect( run( args( 'ui' ), root ) ).toBe( 0 );
+	} finally {
+		rmSync( root, { recursive: true, force: true } );
+	}
+} );
 
 function changelog( unreleasedBody: string ): string {
 	return (

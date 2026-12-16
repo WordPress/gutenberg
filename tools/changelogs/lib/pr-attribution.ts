@@ -1,28 +1,45 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { relative, sep } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { dump, load } from 'js-yaml';
 import { loadUnreleasedFragments } from './preview.ts';
+import { fragmentSchema } from './validate.ts';
 
 /**
- * Looks up a merged Gutenberg PR associated with a commit. An exact merge
- * SHA takes precedence when GitHub associates more than one PR with a commit.
+ * Retrieves the pages of PRs associated with a Gutenberg commit.
  *
  * @param commit Commit SHA from the fragment's history.
  */
-function findMergedPullRequest( commit: string ): number | undefined {
-	const response: unknown = JSON.parse(
+function fetchPullRequests( commit: string ): unknown {
+	// The GitHub CLI needs its own read-only token, never the npm token.
+	const env = { ...process.env };
+	delete env.NODE_AUTH_TOKEN;
+	return JSON.parse(
 		execFileSync(
 			'gh',
 			[
 				'api',
+				'--hostname',
+				'github.com',
 				'--paginate',
 				'--slurp',
 				`repos/WordPress/gutenberg/commits/${ commit }/pulls`,
 			],
-			{ encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'pipe' ] }
+			{ encoding: 'utf8', stdio: [ 'ignore', 'pipe', 'pipe' ], env }
 		)
 	);
+}
+
+/**
+ * Prefer an exact merge SHA when GitHub associates several PRs with a commit.
+ *
+ * @param commit   Commit SHA from the fragment's history.
+ * @param response Pages returned by the GitHub CLI.
+ */
+function selectMergedPullRequest(
+	commit: string,
+	response: unknown
+): number | undefined {
 	if ( ! Array.isArray( response ) || ! response.every( Array.isArray ) ) {
 		throw new Error(
 			'GitHub returned an unexpected list of pull requests.'
@@ -58,22 +75,26 @@ function findMergedPullRequest( commit: string ): number | undefined {
  * Fills missing PR metadata before batching. Use the history of the branch
  * supplying the files, rather than the npm branch's synthetic sync commit.
  *
- * @param projects        Packages being batched.
- * @param sourceBranch    Remote branch supplying the changelog files.
- * @param repoRoot        Release checkout.
- * @param findPullRequest Merged PR lookup, injectable for tests.
+ * @param projects   Packages being batched.
+ * @param sourceTip  Commit supplying the changelog files.
+ * @param repoRoot   Release checkout.
+ * @param fetchPages Fetch the associated pull requests from GitHub.
  */
 export function attributeUnreleasedFragments(
 	projects: ReadonlySet< string >,
-	sourceBranch: string,
+	sourceTip: string,
 	repoRoot: string,
-	findPullRequest = findMergedPullRequest
+	fetchPages = fetchPullRequests
 ) {
-	const pending = loadUnreleasedFragments( repoRoot ).filter(
-		( fragment ) =>
-			projects.has( fragment.project ) && ! fragment.custom?.PR
-	);
-	if ( ! pending.length ) {
+	const files = loadUnreleasedFragments( repoRoot )
+		.filter(
+			( fragment ) =>
+				projects.has( fragment.project ) && ! fragment.custom?.PR
+		)
+		.map( ( { filePath } ) =>
+			relative( repoRoot, filePath ).split( sep ).join( '/' )
+		);
+	if ( ! files.length ) {
 		return [];
 	}
 
@@ -83,88 +104,78 @@ export function attributeUnreleasedFragments(
 			encoding: 'utf8',
 			stdio: [ 'ignore', 'pipe', 'pipe' ],
 		} ).trim();
-	// Keep using the source tip that supplied the snapshot if fetching history
-	// also advances the remote-tracking branch.
-	const sourceTip = git(
-		'rev-parse',
-		'--verify',
-		`refs/remotes/origin/${ sourceBranch }^{commit}`
-	);
-	const branches = [ ...new Set( [ sourceBranch, 'trunk' ] ) ];
+	// Never attribute a fragment to a shallow boundary or to a later tip
+	// that appeared while preparing the release.
 	if ( git( 'rev-parse', '--is-shallow-repository' ) === 'true' ) {
 		git(
 			'fetch',
 			'--no-tags',
 			'--unshallow',
 			'origin',
-			...branches.map(
-				( branch ) =>
-					`+refs/heads/${ branch }:refs/remotes/origin/${ branch }`
-			)
+			sourceTip,
+			'refs/heads/trunk:refs/remotes/origin/trunk'
 		);
-	}
-	const refs =
-		sourceBranch === 'trunk'
-			? [ sourceTip ]
-			: [
-					sourceTip,
-					git(
-						'rev-parse',
-						'--verify',
-						'refs/remotes/origin/trunk^{commit}'
-					),
-				];
-	if ( git( 'rev-parse', '--is-shallow-repository' ) === 'true' ) {
-		// Fetching the source branches can leave unrelated shallow tips behind.
-		const shallow = new Set(
-			readFileSync(
-				git(
-					'rev-parse',
-					'--path-format=absolute',
-					'--git-path',
-					'shallow'
-				),
-				'utf8'
-			)
-				.trim()
-				.split( '\n' )
-		);
-		const roots = git(
-			'rev-list',
-			'--first-parent',
-			'--max-parents=0',
-			...refs
-		).split( '\n' );
-		if ( roots.some( ( root ) => shallow.has( root ) ) ) {
+		if ( git( 'rev-parse', '--is-shallow-repository' ) === 'true' ) {
 			throw new Error(
-				'Changelog attribution needs complete Git history for the release source and trunk. Unshallow the release checkout and retry.'
+				'Changelog attribution needs complete Git history. Unshallow the release checkout and retry.'
 			);
 		}
 	}
+	const refs = new Set( [
+		sourceTip,
+		git( 'rev-parse', '--verify', 'refs/remotes/origin/trunk^{commit}' ),
+	] );
+
+	// Walk each branch once. Trunk may have already batched and removed a
+	// backported fragment, so search for additions even on deleted paths.
+	const histories = Array.from( refs, ( ref ) => {
+		const log = git(
+			'--literal-pathspecs',
+			'log',
+			'--first-parent',
+			'--diff-filter=A',
+			'--no-renames',
+			'--name-only',
+			'-z',
+			'--pretty=format:%H%x00',
+			ref,
+			'--',
+			...files
+		);
+		const additions = new Map< string, string | undefined >();
+		if ( log ) {
+			// Git separates paths with NUL and commits with two NULs.
+			for ( const entry of log.slice( 0, -1 ).split( '\0\0' ) ) {
+				const [ commit, paths ] = entry.split( '\0\n' );
+				for ( const file of paths.split( '\0' ) ) {
+					// The newest addition on the source restored the pending
+					// note. A reused path on a different branch is ambiguous.
+					if ( ! additions.has( file ) ) {
+						additions.set( file, commit );
+					} else if ( ref !== sourceTip ) {
+						additions.set( file, undefined );
+					}
+				}
+			}
+		}
+		return additions;
+	} );
 	const pullRequests = new Map< string, number | undefined >();
 	const writes = new Map< string, string >();
 	const unresolved = [];
-	for ( const { filePath } of pending ) {
-		const file = relative( repoRoot, filePath ).split( sep ).join( '/' );
+	for ( const file of files ) {
 		let pr;
-		for ( const ref of refs ) {
-			// Search history, since batching may have removed the file from trunk.
-			const commit = git(
-				'--literal-pathspecs',
-				'log',
-				'--first-parent',
-				'--diff-filter=A',
-				'--format=%H',
-				ref,
-				'--',
-				file
-			);
-			if ( ! commit || commit.includes( '\n' ) ) {
+		for ( const history of histories ) {
+			const commit = history.get( file );
+			if ( ! commit ) {
 				continue;
 			}
 			if ( ! pullRequests.has( commit ) ) {
 				try {
-					pullRequests.set( commit, findPullRequest( commit ) );
+					pullRequests.set(
+						commit,
+						selectMergedPullRequest( commit, fetchPages( commit ) )
+					);
 				} catch ( error ) {
 					throw new Error(
 						`${ file }: could not look up the pull request for ${ commit }: ${ error instanceof Error ? error.message : String( error ) }`,
@@ -181,7 +192,10 @@ export function attributeUnreleasedFragments(
 			unresolved.push( file );
 			continue;
 		}
-		const data = load( readFileSync( filePath, 'utf8' ) ) as {
+		const filePath = join( repoRoot, file );
+		const data = load( readFileSync( filePath, 'utf8' ), {
+			schema: fragmentSchema,
+		} ) as {
 			custom?: Record< string, unknown >;
 		};
 		writes.set(

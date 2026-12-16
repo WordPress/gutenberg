@@ -8,6 +8,8 @@ import {
 	validateChangieProjects,
 } from './config.ts';
 
+export { attributeUnreleasedFragments } from './pr-attribution.ts';
+
 /**
  * Prevent a merge from discarding direct edits to a generated changelog.
  *

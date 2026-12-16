@@ -217,19 +217,32 @@ describe( 'package changelog migration', () => {
 		}
 	);
 
-	it( 'stops rollback before deleting files when Changie cannot compile a note', () => {
-		migratePackageToChangie( 'ui', root );
-		const fragment = path.join( pending, fs.readdirSync( pending )[ 0 ] );
-		const invalid = fs
-			.readFileSync( fragment, 'utf8' )
-			.replace( /^time:.+$/m, 'time: garbage' );
-		fs.writeFileSync( fragment, invalid );
-		const before = fs.readFileSync( changelog, 'utf8' );
-		expect( () => rollbackPackageFromChangie( 'ui', root ) ).toThrow(
-			'Failed to preview'
-		);
-		expect( fs.readFileSync( changelog, 'utf8' ) ).toBe( before );
-		expect( fs.readFileSync( fragment, 'utf8' ) ).toBe( invalid );
-		expect( fs.readdirSync( history ) ).toEqual( [ '2.1.0.md' ] );
-	} );
+	it.each( [
+		{
+			pattern: /^time:.+$/m,
+			replacement: 'time: garbage',
+			message: 'Failed to preview',
+		},
+		{ pattern: /^custom:[\s\S]*$/m, replacement: '', message: 'custom.PR' },
+	] )(
+		'preserves pending notes on failed rollback: $message',
+		( { pattern, replacement, message } ) => {
+			migratePackageToChangie( 'ui', root );
+			const fragment = path.join(
+				pending,
+				fs.readdirSync( pending )[ 0 ]
+			);
+			const invalid = fs
+				.readFileSync( fragment, 'utf8' )
+				.replace( pattern, replacement );
+			fs.writeFileSync( fragment, invalid );
+			const before = fs.readFileSync( changelog, 'utf8' );
+			expect( () => rollbackPackageFromChangie( 'ui', root ) ).toThrow(
+				message
+			);
+			expect( fs.readFileSync( changelog, 'utf8' ) ).toBe( before );
+			expect( fs.readFileSync( fragment, 'utf8' ) ).toBe( invalid );
+			expect( fs.readdirSync( history ) ).toEqual( [ '2.1.0.md' ] );
+		}
+	);
 } );

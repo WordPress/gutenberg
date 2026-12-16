@@ -1,6 +1,6 @@
 ---
 name: package-changelog
-description: Use when adding, consolidating, or reviewing changelog entries for Gutenberg packages across both Changie fragments and traditional CHANGELOG.md files. Triggered when the user asks to add or prepare changelogs for a PR/branch, or when preparing final PR submission once code and PR number are established.
+description: Use when adding, consolidating, or reviewing changelog entries for Gutenberg packages across both Changie fragments and traditional CHANGELOG.md files. Triggered when the user asks to add or prepare changelogs for a PR/branch, or when preparing final PR submission once the code is ready for review.
 ---
 
 # Package changelogs
@@ -10,9 +10,7 @@ Guidance and best practices for creating and maintaining package changelog entri
 ## When to add changelog entries
 
 - **Only when work is complete**: Do not generate changelog entries early in task exploration or while code is actively evolving. Wait until implementation is stabilized and ready for review or PR submission.
-- **Only when the PR number is known**: Every package changelog entry requires a numeric Gutenberg pull request link.
-  - **Never invent, guess, or hallucinate a PR number** (e.g. do not use `#00000` or random digits).
-  - Use the number of the open PR for this branch. If the PR is not open yet, wait to add the entry until the number is available.
+- **PR numbers**: You can add a Changie fragment before a PR exists. For a manual changelog, wait until you know the PR number. Never guess a PR number.
 - Write one note for each distinct effect on consumers in each affected package. Omit incidental changes.
 - **Verify consumer impact**: Purely internal refactors, test additions, or documentation do not strictly require changelog entries unless requested or impactful to package consumers.
 
@@ -39,19 +37,19 @@ Do not edit `packages/<package>/CHANGELOG.md` directly.
 
 Create a fragment using non-interactive flags:
 ```bash
-npm run changelog:add -- -j <package> -k "<Kind>" -m "PR=<PR>" -b "<Description>"
+npm run changelog:add -- -j <package> -k "<Kind>" -b "<Description>" --interactive=false
 ```
+
+Release preparation adds the PR link. To specify a known PR, add `-m "PR=<PR>"` or set `custom.PR` in the fragment. Leave it out when the PR is unknown. If you add explicit links to a new note, include the current PR.
 
 Use `-j ui,components` when the kind and description apply to both packages. Use separate commands when they differ. For a PR that also affects manual packages, edit those packages' changelogs as described below.
 
-Or write a fragment file directly at `.changes/unreleased/<PR>__<package>__<kind>__<random>.yaml`, using a lowercase hyphenated kind and a fresh 12-character random hexadecimal suffix (`crypto.randomUUID().replaceAll( '-', '' ).slice( 0, 12 )` in Node.js):
+Or write a fragment file directly at `.changes/unreleased/<package>__<kind>__<random>.yaml`, using a lowercase hyphenated kind and a fresh 12-character random hexadecimal suffix (`crypto.randomUUID().replaceAll( '-', '' ).slice( 0, 12 )` in Node.js):
 ```yaml
 project: <package>
 kind: <Kind>
 body: <Description>
 time: '<ISO-Timestamp>'
-custom:
-  PR: '<PR>'
 ```
 
 Use a fresh random suffix for each entry, including entries sharing the same PR, package, and kind. Existing fragments with older filename formats remain valid.
@@ -71,7 +69,7 @@ When updating an entry based on review feedback, revisions, or implementation ch
 
 ### For Changie packages
 
-- Find the note in `.changes/unreleased/` by `project` and `custom.PR` or `custom.RelatedPRs`. Filenames can differ. Update the existing note during review.
+- Find the note in the branch diff under `.changes/unreleased/` by package and description. Filenames do not need a PR number. Update the existing note during review.
 - Once a release branch includes the note, leave that fragment intact on trunk. Give later changes their own fragments. For a correction to the release, follow [Backporting package changelog entries](../../../docs/contributors/code/release/package-release-and-core-updates.md#backporting-package-changelog-entries).
 - To credit multiple PRs for one change, put earlier numbers in `custom.RelatedPRs` as a quoted string such as `'12345,12346'` and keep the last number in `custom.PR`. Omit the links from `body`.
 - **Edit the YAML file directly**:
@@ -92,7 +90,8 @@ When updating an entry based on review feedback, revisions, or implementation ch
   ```bash
   npm run changelog:preview -- -p <package>
   ```
-- Validate changelog structure and PR citation:
+- Validate all notes with `npm run lint:changelogs`.
+- For manual changelogs only, check that the entry cites the PR.
   ```bash
   npm run lint:changelogs -- --require-pr="<PR>" packages/<package>/CHANGELOG.md
   ```
