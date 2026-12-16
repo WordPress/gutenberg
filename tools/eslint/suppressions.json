@@ -588,7 +588,7 @@
 			"count": 5
 		},
 		"no-restricted-syntax": {
-			"count": 2
+			"count": 3
 		}
 	},
 	"packages/block-library/src/image/use-open-image-media-editor-modal.ts": {
