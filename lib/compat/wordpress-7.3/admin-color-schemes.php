@@ -51,6 +51,27 @@ add_action( 'admin_enqueue_scripts', 'gutenberg_admin_color_scheme_chrome_colors
 add_action( 'site-editor-v2_init', 'gutenberg_admin_color_scheme_chrome_colors', 20 );
 
 /**
+ * Applies the same change to the admin bar on the front end of the site.
+ *
+ * Core draws the front-end admin bar with the Fresh colors for every user, and
+ * wordpress-develop#16348 makes them darker too. Without this, the admin bar
+ * would turn lighter on the front end than in the admin.
+ */
+function gutenberg_admin_bar_front_end_colors(): void {
+	if ( ! is_admin_bar_showing() ) {
+		return;
+	}
+
+	wp_enqueue_style(
+		'gutenberg-admin-bar-7-3',
+		gutenberg_url( 'lib/compat/wordpress-7.3/admin-bar.css' ),
+		array( 'admin-bar' ),
+		defined( 'GUTENBERG_VERSION' ) && is_string( GUTENBERG_VERSION ) ? GUTENBERG_VERSION : false
+	);
+}
+add_action( 'wp_enqueue_scripts', 'gutenberg_admin_bar_front_end_colors' );
+
+/**
  * Updates the Profile screen swatches of the bundled schemes to the colors from
  * wordpress-develop#16348.
  */
