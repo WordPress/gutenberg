@@ -5,6 +5,7 @@
  * WordPress core lets a site opt into a release channel: stable (the default),
  * preview, dev or canary. An experiment can name the channel it is ready for,
  * and it then defaults to on for sites on that channel or a less stable one.
+ * An experiment that names 'none' stays off by default on every channel.
  * A choice made on the Experiments screen still wins over the channel.
  *
  * See https://core.trac.wordpress.org/ticket/67048.
@@ -15,9 +16,10 @@
 /**
  * Returns the release channel each experiment is ready for.
  *
- * Experiments missing from the list have no channel and stay off by default.
- * New experiments start on Canary, and their owners move them to Dev, then
- * Preview, then Stable as they firm up.
+ * Experiments missing from the list, or listed for 'none', stay off by default
+ * on every channel, Canary included. A work-in-progress experiment starts on
+ * 'none', moves to Canary when it is ready for testing, then to Dev, Preview
+ * and Stable as it firms up.
  * The list lives here rather than in the Experiments screen registration,
  * because the defaults are read while the plugin loads, before translations
  * and the REST API are available.
@@ -47,8 +49,8 @@ function gutenberg_get_experiment_release_channels(): array {
 	 * @since 24.7.0
 	 *
 	 * @param array<string, string> $channels Release channel slug ('stable',
-	 *                                        'preview', 'dev' or 'canary'),
-	 *                                        keyed by experiment ID.
+	 *                                        'preview', 'dev', 'canary' or
+	 *                                        'none'), keyed by experiment ID.
 	 */
 	$channels = apply_filters( 'gutenberg_experiment_release_channels', $channels );
 
@@ -61,14 +63,18 @@ function gutenberg_get_experiment_release_channels(): array {
  * @since 24.7.0
  *
  * @param string $name The name of the experiment.
- * @return string|null Release channel slug, or null when the experiment has
- *                     no channel or names one core doesn't know.
+ * @return string|null Release channel slug or 'none', or null when the
+ *                     experiment has no channel or names one core doesn't know.
  */
 function gutenberg_get_experiment_release_channel( string $name ): ?string {
 	$channels = gutenberg_get_experiment_release_channels();
 
 	if ( ! isset( $channels[ $name ] ) || ! is_string( $channels[ $name ] ) ) {
 		return null;
+	}
+
+	if ( 'none' === $channels[ $name ] ) {
+		return 'none';
 	}
 
 	if ( function_exists( 'wp_is_valid_release_channel' ) && ! wp_is_valid_release_channel( $channels[ $name ] ) ) {
@@ -98,7 +104,8 @@ function gutenberg_is_experiment_enabled_by_release_channel( string $name ): boo
 
 	$channel = gutenberg_get_experiment_release_channel( $name );
 
-	if ( null === $channel ) {
+	// Older versions of core flag 'none' as an unknown channel.
+	if ( null === $channel || 'none' === $channel ) {
 		return false;
 	}
 

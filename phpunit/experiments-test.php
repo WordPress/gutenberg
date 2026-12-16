@@ -225,6 +225,10 @@ class Experiments_Test extends WP_UnitTestCase {
 			'preview experiment on stable' => array( 'preview', 'stable', false ),
 			'preview experiment on canary' => array( 'preview', 'canary', true ),
 			'stable experiment on stable'  => array( 'stable', 'stable', true ),
+			'none experiment on stable'    => array( 'none', 'stable', false ),
+			'none experiment on preview'   => array( 'none', 'preview', false ),
+			'none experiment on dev'       => array( 'none', 'dev', false ),
+			'none experiment on canary'    => array( 'none', 'canary', false ),
 		);
 	}
 
@@ -244,6 +248,34 @@ class Experiments_Test extends WP_UnitTestCase {
 
 		$this->assertNull( gutenberg_get_experiment_release_channel( 'gutenberg-block-experiments' ) );
 		$this->assertFalse( gutenberg_is_experiment_enabled( 'gutenberg-block-experiments' ) );
+	}
+
+	public function test_none_release_channel_is_kept_and_never_on(): void {
+		update_option( 'gutenberg-experiments', array() );
+		$this->set_release_channels( 'gutenberg-block-experiments', 'none', 'canary' );
+
+		$this->assertSame( 'none', gutenberg_get_experiment_release_channel( 'gutenberg-block-experiments' ) );
+		$this->assertFalse( gutenberg_is_experiment_enabled_by_release_channel( 'gutenberg-block-experiments' ) );
+		$this->assertFalse( gutenberg_get_experiment_default( 'gutenberg-block-experiments' ) );
+		$this->assertFalse( gutenberg_is_experiment_enabled( 'gutenberg-block-experiments' ) );
+	}
+
+	public function test_none_release_channel_can_still_be_turned_on(): void {
+		update_option( 'gutenberg-experiments', array( 'gutenberg-block-experiments' => true ) );
+		$this->set_release_channels( 'gutenberg-block-experiments', 'none', 'canary' );
+
+		$this->assertTrue( gutenberg_is_experiment_enabled( 'gutenberg-block-experiments' ) );
+	}
+
+	public function test_none_release_channel_is_in_the_settings_schema(): void {
+		$this->set_release_channels( 'gutenberg-block-experiments', 'none', 'canary' );
+
+		gutenberg_initialize_experiments_settings();
+		$properties = $this->get_experiment_schema_properties();
+
+		$this->assertIsArray( $properties['gutenberg-block-experiments'] );
+		$this->assertSame( 'none', $properties['gutenberg-block-experiments']['release_channel'] );
+		$this->assertFalse( $properties['gutenberg-block-experiments']['default'] );
 	}
 
 	public function test_react_19_default_ignores_the_release_channel(): void {
