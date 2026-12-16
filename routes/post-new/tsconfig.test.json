@@ -8,5 +8,12 @@
 		"types": [ "gutenberg-vitest-test-env" ]
 	},
 	"include": [ "**/test/**/*.ts" ],
-	"exclude": [ "build", "node_modules" ]
+	"exclude": [ "build", "node_modules" ],
+	"references": [
+		{ "path": "../../packages/core-data/tsconfig.build.json" },
+		{ "path": "../../packages/data/tsconfig.build.json" },
+		{ "path": "../../packages/i18n/tsconfig.build.json" },
+		{ "path": "../../packages/notices/tsconfig.build.json" },
+		{ "path": "../../packages/route/tsconfig.build.json" }
+	]
 }
