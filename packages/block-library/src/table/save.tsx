@@ -9,6 +9,7 @@ import {
 } from '@wordpress/block-editor';
 import type { BlockSaveProps } from '@wordpress/blocks';
 import type { SectionProps, TableAttributes } from './types';
+import { normalizeVerticalAlignment } from './utils';
 
 export default function save( {
 	attributes,
@@ -60,6 +61,7 @@ export default function save( {
 									tag,
 									scope,
 									align,
+									verticalAlignment,
 									colspan,
 									rowspan,
 								},
@@ -77,6 +79,9 @@ export default function save( {
 												: undefined
 										}
 										data-align={ align }
+										data-vertical-align={ normalizeVerticalAlignment(
+											verticalAlignment
+										) }
 										tagName={ tag }
 										value={ content }
 										key={ cellIndex }

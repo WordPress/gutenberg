@@ -49,6 +49,11 @@
 							"source": "attribute",
 							"attribute": "data-align"
 						},
+						"verticalAlignment": {
+							"type": "string",
+							"source": "attribute",
+							"attribute": "data-vertical-align"
+						},
 						"colspan": {
 							"type": "string",
 							"source": "attribute",
@@ -95,6 +100,11 @@
 							"source": "attribute",
 							"attribute": "data-align"
 						},
+						"verticalAlignment": {
+							"type": "string",
+							"source": "attribute",
+							"attribute": "data-vertical-align"
+						},
 						"colspan": {
 							"type": "string",
 							"source": "attribute",
@@ -140,6 +150,11 @@
 							"type": "string",
 							"source": "attribute",
 							"attribute": "data-align"
+						},
+						"verticalAlignment": {
+							"type": "string",
+							"source": "attribute",
+							"attribute": "data-vertical-align"
 						},
 						"colspan": {
 							"type": "string",
