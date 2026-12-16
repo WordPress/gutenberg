@@ -97,6 +97,14 @@ ruleTester.run( 'use-text-component', rule, {
 			code: `<p style={ styles } />`,
 			filename,
 		},
+		{
+			// `@wordpress/ui` builds `Text`, so its own source is skipped.
+			code: `<p style={ { font: '16px/1.5 Arial' } } />`,
+			filename: path.join(
+				import.meta.dirname,
+				'../../../ui/src/link/test/example.tsx'
+			),
+		},
 	],
 	invalid: [
 		{

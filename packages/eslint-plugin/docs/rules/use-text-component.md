@@ -24,6 +24,8 @@ The rule follows class names in strings, template literals and calls to helpers 
 
 The rule does not report an element that is already the `render` prop of another component, as in `<Text render={ <h2 className={ styles.title } /> } />`.
 
+The rule skips files in the `@wordpress/ui` package, found from the nearest `package.json`. That package builds `Text` and the primitives below it, and its tests pin fonts on purpose, for example to measure how text wraps.
+
 ## Rule details
 
 Examples of **incorrect** code for this rule:

@@ -51,6 +51,12 @@ const PRIVATE_CUSTOM_PROPERTY_VALUE =
 const TYPOGRAPHY_MIXIN =
 	/^(?:[\w-]+\.)?(heading|body)-(?:2x-|x-)?(?:small|medium|large)\b/;
 
+/**
+ * Packages whose own source the rule skips. `@wordpress/ui` builds `Text` and
+ * the primitives below it, so its elements set typography on purpose.
+ */
+const IGNORED_PACKAGES = new Set( [ '@wordpress/ui' ] );
+
 const STYLESHEET_EXTENSIONS = /\.(?:css|scss)$/i;
 const MODULE_STYLESHEET_EXTENSIONS = /\.module\.(?:css|scss)$/i;
 
@@ -62,6 +68,13 @@ const MODULE_STYLESHEET_EXTENSIONS = /\.module\.(?:css|scss)$/i;
  * @type {Map<string, { mtimeMs: number, classes: Map<string, Set<string>> }>}
  */
 const stylesheetCache = new Map();
+
+/**
+ * Name of the nearest `package.json`, keyed by directory.
+ *
+ * @type {Map<string, string | undefined>}
+ */
+const packageNameCache = new Map();
 
 /** @type {import('eslint').Rule.RuleModule} */
 module.exports = {
@@ -176,6 +189,12 @@ module.exports = {
 			// Report once the whole file is read, so that imports below the
 			// component still count.
 			'Program:exit'() {
+				if (
+					textElements.length === 0 ||
+					IGNORED_PACKAGES.has( getPackageName( directory ) )
+				) {
+					return;
+				}
 				for ( const node of textElements ) {
 					checkElement( node );
 				}
@@ -356,6 +375,31 @@ module.exports = {
 		}
 	},
 };
+
+/**
+ * @param {string} directory Absolute path of a directory.
+ * @return {string | undefined} The `name` in the nearest `package.json`.
+ */
+function getPackageName( directory ) {
+	if ( packageNameCache.has( directory ) ) {
+		return packageNameCache.get( directory );
+	}
+
+	let name;
+	const manifest = path.join( directory, 'package.json' );
+	if ( fs.existsSync( manifest ) ) {
+		try {
+			name = JSON.parse( fs.readFileSync( manifest, 'utf8' ) ).name;
+		} catch {
+			name = undefined;
+		}
+	} else if ( path.dirname( directory ) !== directory ) {
+		name = getPackageName( path.dirname( directory ) );
+	}
+
+	packageNameCache.set( directory, name );
+	return name;
+}
 
 /**
  * Whether a JSX element is the value of a `render` prop, as in
