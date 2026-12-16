@@ -1,7 +1,6 @@
 import { useMemo } from '@wordpress/element';
 import type { DataFormControlProps } from '@wordpress/dataviews';
-import { Icon, RadioGroupControl, SelectControl, Stack } from '@wordpress/ui';
-import { STATUS_ICONS } from './icons';
+import { RadioGroupControl } from '@wordpress/ui';
 import type { PostWithStatus } from './types';
 
 /*
@@ -11,37 +10,23 @@ import type { PostWithStatus } from './types';
  */
 const STATUSES_NOT_EDITABLE = [ 'trash' ];
 
-type StatusItem = {
+export type StatusItem = {
 	value: string;
 	label: string;
 	description?: string;
 };
 
-function StatusLabel( { item }: { item: StatusItem } ) {
-	const icon = STATUS_ICONS[ item.value ];
-	return (
-		<Stack direction="row" align="center" gap="xs">
-			{ icon && <Icon icon={ icon } size={ 16 } /> }
-			<span>{ item.label }</span>
-		</Stack>
-	);
-}
-
 /*
- * The status control: a radio group with the description of each status, or,
- * when a screen asks for it with the `compact` setting of the control's
- * `config`, a select with the icon of each status next to its label and its
- * description in the list. Either leaves out the statuses that can't be
- * picked.
+ * The state both status controls share: the statuses that can be picked, the
+ * current one, whether the user can change it, and the change handler, which
+ * goes through the field's `setValue`.
  */
-export default function StatusEdit( {
+export function useStatusControl( {
 	data,
 	field,
 	onChange,
-	hideLabelFromVision,
-	config,
 }: DataFormControlProps< PostWithStatus > ) {
-	const { label, description, elements, getValue, setValue } = field;
+	const { elements, getValue, setValue } = field;
 	const items: StatusItem[] = useMemo(
 		() =>
 			( elements ?? [] )
@@ -58,68 +43,39 @@ export default function StatusEdit( {
 				} ) ),
 		[ elements ]
 	);
-	const value = getValue( { item: data } );
-	const disabled = field.isDisabled( { item: data, field } );
-	const onValueChange = ( newValue: string ) =>
-		onChange( setValue( { item: data, value: newValue } ) );
+	return {
+		items,
+		value: getValue( { item: data } ),
+		disabled: field.isDisabled( { item: data, field } ),
+		onValueChange: ( newValue: string ) =>
+			onChange( setValue( { item: data, value: newValue } ) ),
+	};
+}
 
-	if ( ! config?.compact ) {
-		return (
-			<RadioGroupControl
-				label={ label }
-				// The control describes itself with plain text only.
-				description={
-					typeof description === 'string' ? description : undefined
-				}
-				hideLabelFromVision={ hideLabelFromVision }
-				items={ items }
-				value={ value ?? '' }
-				onValueChange={ onValueChange }
-				disabled={ disabled }
-			/>
-		);
-	}
-
-	const selectedItem = items.find( ( item ) => item.value === value ) ?? null;
+/*
+ * The status control: a radio group with the description of each status,
+ * leaving out the statuses that can't be picked. The `status_compact` field
+ * offers the same choice in a select, for narrow screens.
+ */
+export default function StatusEdit(
+	props: DataFormControlProps< PostWithStatus >
+) {
+	const { field, hideLabelFromVision } = props;
+	const { label, description } = field;
+	const { items, value, disabled, onValueChange } = useStatusControl( props );
 
 	return (
-		<SelectControl
+		<RadioGroupControl
 			label={ label }
+			// The control describes itself with plain text only.
+			description={
+				typeof description === 'string' ? description : undefined
+			}
 			hideLabelFromVision={ hideLabelFromVision }
 			items={ items }
-			value={ selectedItem }
-			onValueChange={ ( item ) => {
-				if ( item?.value ) {
-					onValueChange( item.value );
-				}
-			} }
+			value={ value ?? '' }
+			onValueChange={ onValueChange }
 			disabled={ disabled }
-			// Without a value (a bulk edit), the default trigger shows the
-			// placeholder.
-			trigger={
-				selectedItem ? (
-					<SelectControl.Trigger>
-						<StatusLabel item={ selectedItem } />
-					</SelectControl.Trigger>
-				) : undefined
-			}
-		>
-			{ items.map( ( item ) => (
-				<SelectControl.Item
-					key={ item.value }
-					value={ item }
-					label={ item.label }
-				>
-					<SelectControl.ItemLabel>
-						<StatusLabel item={ item } />
-					</SelectControl.ItemLabel>
-					{ item.description ? (
-						<SelectControl.ItemDescription>
-							{ item.description }
-						</SelectControl.ItemDescription>
-					) : null }
-				</SelectControl.Item>
-			) ) }
-		</SelectControl>
+		/>
 	);
 }

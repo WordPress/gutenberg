@@ -18,6 +18,7 @@ describe( 'post_type_supports', () => {
 			'scheduled_date',
 			'slug',
 			'status',
+			'status_compact',
 			'sticky',
 			'template',
 			'title',
