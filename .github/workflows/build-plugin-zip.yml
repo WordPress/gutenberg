@@ -581,6 +581,7 @@ jobs:
             queue: max
         permissions:
             contents: read
+            pull-requests: read
         environment: WordPress packages
         needs: [bump-version, build]
         if: ${{ endsWith( needs.bump-version.outputs.new_version, '-rc.1' ) }}
@@ -630,4 +631,5 @@ jobs:
                   npm ci
                   node tools/release/cli.js npm-latest --semver minor --ci --repository-path ../publish
               env:
+                  GH_TOKEN: ${{ github.token }}
                   NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

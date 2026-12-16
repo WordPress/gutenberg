@@ -3,6 +3,7 @@ import { previewUnreleasedFragments } from './preview.ts';
 import { validateChangieProjects } from './config.ts';
 
 export { execChangie };
+export { attributeUnreleasedFragments } from './pr-attribution.ts';
 
 /**
  * Batches an explicit release for an opted-in Changie package.
