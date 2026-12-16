@@ -21,27 +21,48 @@ export default function getNavigationMenuLabel( {
 		return undefined;
 	}
 
-	const { canUser, getEditedEntityRecord, getEntityRecord } =
-		select( coreStore );
+	const {
+		canUser,
+		getEditedEntityRecord,
+		getEntityRecord,
+		hasFinishedResolution,
+	} = select( coreStore );
 	const resource = { kind: 'postType', name: 'wp_navigation' };
+	const menuResource = { ...resource, id: ref };
 
-	// Users who can create menus load the editable record, as the block does.
-	// Only other users need the check on this menu, which the block has
-	// already made for them, so the label adds no request of its own.
 	const canCreate = canUser( 'create', resource );
 	if ( canCreate === undefined ) {
 		return undefined;
 	}
-	const canUpdate =
-		canCreate || canUser( 'update', { ...resource, id: ref } );
-	if ( canUpdate === undefined ) {
+
+	// The block checks whether the user can update the menu, so the label
+	// waits for that check and adds no request of its own. For users who can
+	// create menus, the block makes the check once their editable menus have
+	// loaded, so the label must not start it early.
+	if (
+		canCreate &&
+		! hasFinishedResolution( 'canUser', [ 'update', menuResource ] )
+	) {
 		return undefined;
+	}
+	const canUpdate = canUser( 'update', menuResource );
+
+	// Like the block, users who can create menus load the editable record
+	// unless they cannot update this menu. A failed check, such as for a
+	// deleted menu, leaves `canUpdate` undefined.
+	let canUseEditContext: boolean;
+	if ( canCreate ) {
+		canUseEditContext = canUpdate !== false;
+	} else if ( canUpdate === undefined ) {
+		return undefined;
+	} else {
+		canUseEditContext = canUpdate;
 	}
 
 	// A user who cannot update the menu can only load it in view context,
 	// where the title is an object holding only the rendered value.
 	let title: string | undefined;
-	if ( canUpdate ) {
+	if ( canUseEditContext ) {
 		// The edited record flattens raw attributes such as `title` to strings.
 		const navigation = getEditedEntityRecord(
 			'postType',

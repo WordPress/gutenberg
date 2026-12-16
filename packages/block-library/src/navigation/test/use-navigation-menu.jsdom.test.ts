@@ -350,21 +350,155 @@ describe( 'useNavigationMenus', () => {
 		).toBe( false );
 	} );
 
-	it( 'marks a menu as read-only for a user who can create menus but not update it', () => {
-		resolveRecords(
-			registry,
-			[ ...publishedMenus, draftMenu ],
-			EDIT_QUERY
-		);
-		const dispatch = registry.dispatch( coreStore );
-		const args = [ 'postType', 'wp_navigation', publishedMenu.id ];
-		dispatch.startResolution( 'getEditedEntityRecord', args );
-		dispatch.finishResolution( 'getEditedEntityRecord', args );
-		resolvePermissions( publishedMenu.id, { create: true } );
+	describe( 'selected menu by permission', () => {
+		const editableMenus = [ ...publishedMenus, draftMenu ];
 
-		expect(
-			getNavigationMenu( publishedMenu.id ).isNavigationMenuReadOnly
-		).toBe( true );
+		function hasRequestedEditableMenu( ref: number ) {
+			const args = [ 'postType', 'wp_navigation', ref ];
+			const { hasStartedResolution } = registry.select( coreStore );
+			return (
+				hasStartedResolution( 'getEntityRecord', args ) ||
+				hasStartedResolution( 'getEditedEntityRecord', args )
+			);
+		}
+
+		// Resolvers start on the next tick.
+		function waitForResolvers() {
+			return new Promise( ( resolve ) => setTimeout( resolve ) );
+		}
+
+		function hasRequestedViewableMenu( ref: number ) {
+			return registry
+				.select( coreStore )
+				.hasStartedResolution( 'getEntityRecord', [
+					'postType',
+					'wp_navigation',
+					ref,
+					{ context: 'view' },
+				] );
+		}
+
+		it( 'loads the editable menu for a user who can create and update menus', async () => {
+			// The editable menus resolve each record in edit context.
+			resolveRecords( registry, editableMenus, EDIT_QUERY );
+			const args = [ 'postType', 'wp_navigation', publishedMenu.id ];
+			const dispatch = registry.dispatch( coreStore );
+			dispatch.startResolution( 'getEditedEntityRecord', args );
+			dispatch.finishResolution( 'getEditedEntityRecord', args );
+			resolvePermissions( publishedMenu.id, {
+				create: true,
+				update: true,
+			} );
+
+			expect( getNavigationMenu( publishedMenu.id ) ).toEqual(
+				expect.objectContaining( {
+					navigationMenu: expect.objectContaining( {
+						id: publishedMenu.id,
+						title: 'Menu 1',
+						content: 'raw menu',
+					} ),
+					navigationMenus: editableMenus,
+					isNavigationMenuResolved: true,
+					isNavigationMenuMissing: false,
+					isNavigationMenuReadOnly: false,
+					canUserCreateNavigationMenus: true,
+				} )
+			);
+			await waitForResolvers();
+			expect( hasRequestedMenus( VIEW_QUERY ) ).toBe( false );
+			expect( hasRequestedViewableMenu( publishedMenu.id ) ).toBe(
+				false
+			);
+		} );
+
+		it( 'shows a read-only menu to a user who can create menus but not update it', () => {
+			resolveRecords( registry, editableMenus, EDIT_QUERY );
+			resolvePermissions( publishedMenu.id, { create: true } );
+			// The REST API refuses edit context to this user, so the menu is
+			// only available in view context.
+			resolveRecord( registry, publishedMenu.id );
+			registry
+				.dispatch( coreStore )
+				.receiveEntityRecords(
+					'postType',
+					'wp_navigation',
+					publishedMenu,
+					{ context: 'view' }
+				);
+
+			expect( getNavigationMenu( publishedMenu.id ) ).toEqual(
+				expect.objectContaining( {
+					navigationMenu: expect.objectContaining( {
+						id: publishedMenu.id,
+						title: 'Menu 1',
+						content: '<a href="/">Home</a>',
+					} ),
+					// The user can still switch to or create another menu.
+					navigationMenus: editableMenus,
+					canSwitchNavigationMenu: true,
+					canUserCreateNavigationMenus: true,
+					isNavigationMenuResolved: true,
+					isNavigationMenuMissing: false,
+					isNavigationMenuReadOnly: true,
+				} )
+			);
+			expect( hasRequestedMenus( VIEW_QUERY ) ).toBe( false );
+		} );
+
+		it( 'does not load the selected menu in edit context for a user who can create menus but not update it', async () => {
+			resolveRecords( registry, editableMenus, EDIT_QUERY );
+			resolvePermissions( anotherPublishedMenu.id, { create: true } );
+
+			getNavigationMenu( anotherPublishedMenu.id );
+			await waitForResolvers();
+
+			expect( hasRequestedEditableMenu( anotherPublishedMenu.id ) ).toBe(
+				false
+			);
+			expect( hasRequestedViewableMenu( anotherPublishedMenu.id ) ).toBe(
+				true
+			);
+		} );
+
+		it( 'waits for the update check before loading the selected menu for a user who can create menus', async () => {
+			resolveRecords( registry, editableMenus, EDIT_QUERY );
+			resolvePermission( registry, 'create', true );
+
+			expect( getNavigationMenu( publishedMenu.id ) ).toEqual(
+				expect.objectContaining( {
+					navigationMenu: undefined,
+					isNavigationMenuResolved: false,
+					isNavigationMenuMissing: false,
+				} )
+			);
+			await waitForResolvers();
+			expect( hasRequestedEditableMenu( publishedMenu.id ) ).toBe(
+				false
+			);
+			expect( hasRequestedViewableMenu( publishedMenu.id ) ).toBe(
+				false
+			);
+		} );
+
+		it( 'shows a read-only menu to a user who can neither create nor update menus', async () => {
+			resolveRecords( registry, publishedMenus );
+			resolveRecord( registry, publishedMenu.id );
+			resolvePermissions( publishedMenu.id );
+
+			expect( getNavigationMenu( publishedMenu.id ) ).toEqual(
+				expect.objectContaining( {
+					navigationMenus: publishedMenus,
+					canUserCreateNavigationMenus: false,
+					isNavigationMenuMissing: false,
+					isNavigationMenuReadOnly: true,
+				} )
+			);
+			await waitForResolvers();
+			expect( hasRequestedMenus( EDIT_QUERY ) ).toBe( false );
+			expect( hasRequestedEditableMenu( publishedMenu.id ) ).toBe(
+				false
+			);
+		} );
 	} );
 
 	it( 'treats a deleted menu as missing for a user who cannot create menus', () => {
