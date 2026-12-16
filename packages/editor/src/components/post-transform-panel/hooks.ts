@@ -11,7 +11,8 @@ import type { PatternItem, TemplateRef } from './types';
 const { EXCLUDED_PATTERN_SOURCES, PATTERN_TYPES } =
 	unlock( patternsPrivateApis );
 
-function injectThemeAttributeInBlockTemplateContent(
+// Duplicated in packages/block-library/src/pattern/edit.tsx.
+export function injectThemeAttributeInBlockTemplateContent(
 	block: Block,
 	currentThemeStylesheet: string
 ): Block {

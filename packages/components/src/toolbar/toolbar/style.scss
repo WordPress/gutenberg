@@ -4,19 +4,95 @@
 
 .components-accessible-toolbar {
 	display: inline-flex;
-	border: $border-width solid var(--wpds-color-stroke-surface-neutral-strong);
-	border-radius: var(--wpds-border-radius-sm);
+	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+	border-radius: var(--wpds-border-radius-md);
+	// Same shadow token as Menu.
+	box-shadow: var(--wpds-shadow-outer-md);
 	flex-shrink: 0;
 
-	& > .components-toolbar-group:last-child {
-		border-right: none;
+	// Groups paint their own background. Round the ends so that fill follows
+	// the surface corners. `overflow` stays visible for detached toolbar UI.
+	> .components-toolbar-group:first-child,
+	> .components-toolbar:first-child {
+		border-start-start-radius: var(--wpds-border-radius-md);
+		border-end-start-radius: var(--wpds-border-radius-md);
+	}
+
+	> .components-toolbar-group:last-child,
+	> .components-toolbar:last-child {
+		border-start-end-radius: var(--wpds-border-radius-md);
+		border-end-end-radius: var(--wpds-border-radius-md);
+	}
+
+	&[aria-orientation="vertical"] {
+		// Reset once, then round the top and bottom corners, so a single
+		// group that is both first and last keeps all four. `unstyled` has
+		// no surface, so its groups keep square corners.
+		&:not(.is-unstyled) {
+			> .components-toolbar-group,
+			> .components-toolbar {
+				&:first-child,
+				&:last-child {
+					border-radius: 0;
+				}
+
+				&:first-child {
+					border-start-start-radius: var(--wpds-border-radius-md);
+					border-start-end-radius: var(--wpds-border-radius-md);
+				}
+
+				&:last-child {
+					border-end-start-radius: var(--wpds-border-radius-md);
+					border-end-end-radius: var(--wpds-border-radius-md);
+				}
+			}
+		}
+
+		// The horizontal hairline sits on the block-end edge, sized to the
+		// content (the 24px icon) like the vertical hairline.
+		.components-toolbar-group:not(:last-child)::after,
+		.components-toolbar:not(:last-child)::after {
+			inset-block: auto;
+			inset-inline: 0;
+			inset-block-end: 0;
+			margin-block: 0;
+			margin-inline: auto;
+			width: var(--wpds-dimension-size-sm);
+			height: var(--wpds-border-width-xs);
+		}
+	}
+
+	// `unstyled` leaves the background to the consumer, such as the docked
+	// block toolbar, which paints its own.
+	&:where(:not(.is-unstyled)) {
+		background-color: $components-color-background;
+	}
+
+	// A `Toolbar` inside another one, such as a plugin's toolbar in the block
+	// toolbar, is a segment of the outer surface, not a surface of its own.
+	.components-accessible-toolbar {
+		position: relative;
+		border: none;
+		border-radius: 0;
+		background-color: transparent;
+		box-shadow: none;
 	}
 
 	&.is-unstyled {
 		border: none;
+		border-radius: 0;
+		box-shadow: none;
 
-		& > .components-toolbar-group {
-			border-right: none;
+		// The outer chrome goes away. Direct groups keep no divider, matching
+		// the previous `border-right: none`. Nested block-toolbar segments
+		// draw their own hairline.
+		> .components-toolbar-group,
+		> .components-toolbar {
+			border-radius: 0;
+
+			&::after {
+				content: none;
+			}
 		}
 	}
 }

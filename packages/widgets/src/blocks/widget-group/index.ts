@@ -1,6 +1,6 @@
 import { __ } from '@wordpress/i18n';
 import { createBlock, cloneSanitizedBlock } from '@wordpress/blocks';
-import type { Block, BlockConfiguration } from '@wordpress/blocks';
+import type { BlockConfiguration } from '@wordpress/blocks';
 import { group as icon } from '@wordpress/icons';
 import metadata from './block.json';
 import edit from './edit';
@@ -17,7 +17,7 @@ export const settings: Partial< BlockConfiguration< Attributes > > = {
 		'Create a classic widget layout with a title that’s styled by your theme for your widget areas.'
 	),
 	icon,
-	__experimentalLabel: ( { name: label } ) => label,
+	label: ( { name: label } ) => label,
 	edit,
 	save,
 	transforms: {
@@ -28,13 +28,13 @@ export const settings: Partial< BlockConfiguration< Attributes > > = {
 				blocks: [ '*' ],
 				isMatch( attributes, blocks ) {
 					// Avoid transforming existing `widget-group` blocks.
-					return ! ( blocks as Block[] ).some(
+					return ! blocks.some(
 						( block ) => block.name === 'core/widget-group'
 					);
 				},
 				__experimentalConvert( blocks ) {
 					// Put the selected blocks inside the new Widget Group's innerBlocks.
-					let innerBlocks = ( blocks as Block[] ).map( ( block ) =>
+					let innerBlocks = blocks.map( ( block ) =>
 						cloneSanitizedBlock( block )
 					);
 
