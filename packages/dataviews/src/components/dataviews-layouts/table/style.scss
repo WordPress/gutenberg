@@ -40,7 +40,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 	}
 
 	th {
-		text-align: left;
+		text-align: start;
 		color: var(--wpds-color-foreground-content-neutral);
 		font-weight: 400;
 		font-size: var(--wpds-typography-font-size-md);
@@ -50,7 +50,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 		padding: var(--wpds-dimension-padding-md);
 
 		&.dataviews-view-table__actions-column {
-			text-align: right;
+			text-align: end;
 			position: sticky;
 			inset-inline-end: 0;
 			background-color: var(--dataviews-view-table-row-background);
@@ -76,7 +76,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 				position: absolute;
 				inset-block: 0;
 				inset-inline-start: $scroll-fade-size;
-				width: 1px;
+				width: var(--wpds-border-width-xs);
 				background-color: var(--wpds-color-stroke-surface-neutral-weak);
 			}
 
@@ -89,7 +89,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 		}
 
 		&.dataviews-view-table__checkbox-column {
-			padding-right: 0;
+			padding-inline-end: 0;
 
 			.dataviews-view-table__cell-content-wrapper {
 				max-width: auto;
@@ -103,8 +103,9 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 		// it beyond their own box, where they cannot inherit it.
 		--dataviews-view-table-row-background: var(--wp-dataviews-color-background, var(--wpds-color-background-surface-neutral-strong));
 		// Keeps the space of the line between rows. The cells draw the line
-		// itself, so the fades can hide it, see below.
-		border-top: 1px solid transparent;
+		// itself, so the fades can hide it, see below. In the row's
+		// background, as the sticky cells do not paint it over the border.
+		border-top: var(--wpds-border-width-xs) solid var(--dataviews-view-table-row-background);
 		background-color: inherit;
 
 		// The fade cells at the ends of each row take the place of the outer
@@ -135,13 +136,15 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 		}
 
 		&.is-selected {
-			--dataviews-view-table-row-background: var(--wpds-color-background-interactive-brand-weak-active);
+			--dataviews-view-table-row-background: var(--wpds-color-background-interactive-neutral-weak-active);
 			background-color: var(--dataviews-view-table-row-background);
-			color: var(--wpds-color-foreground-content-neutral);
+			color: var(--wpds-color-foreground-interactive-neutral-active);
 
+			// The background and the checkbox show the selection, so the lines
+			// above and below the row hide.
 			&,
 			& + tr {
-				--dataviews-view-table-row-stroke: var(--wpds-color-stroke-surface-brand);
+				--dataviews-view-table-row-stroke: transparent;
 			}
 		}
 
@@ -169,9 +172,8 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 				content: "";
 				position: absolute;
 				bottom: 0;
-				left: 0;
-				right: 0;
-				height: 1px;
+				inset-inline: 0;
+				height: var(--wpds-border-width-xs);
 				background-color: var(--wpds-color-stroke-surface-neutral-weak);
 			}
 		}
@@ -253,8 +255,13 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 		text-transform: uppercase;
 		font-weight: var(--wpds-typography-font-weight-emphasis);
 
-		&:not(:hover) {
-			color: var(--wpds-color-foreground-interactive-neutral);
+		color: var(--wpds-color-foreground-interactive-neutral);
+
+		// Override the brand hover colors of the tertiary `Button` from
+		// `@wordpress/components`.
+		&:is(:hover, :active, [aria-expanded="true"]):not(:disabled) {
+			color: var(--wpds-color-foreground-interactive-neutral-active);
+			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
 		}
 
 		span {
@@ -267,7 +274,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 	}
 
 	.dataviews-view-table-header {
-		padding-left: var(--wpds-dimension-padding-xs);
+		padding-inline-start: var(--wpds-dimension-padding-xs);
 	}
 
 	.dataviews-view-table__actions-column {
@@ -299,7 +306,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 		td,
 		th {
 			&.dataviews-view-table__checkbox-column {
-				padding-right: 0;
+				padding-inline-end: 0;
 			}
 		}
 	}
@@ -357,7 +364,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 	&:not(.has-actions) tbody tr::after {
 		background-image: linear-gradient(var(--dataviews-view-table-row-stroke), var(--dataviews-view-table-row-stroke));
 		background-repeat: no-repeat;
-		background-size: 100% 1px;
+		background-size: 100% var(--wpds-border-width-xs);
 	}
 
 	// While there are more columns to scroll to on its side, as the table's
@@ -389,6 +396,13 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 }
 
 
+.dataviews-column-primary__media--clickable:focus {
+	@include outset-ring__focus();
+	// Defend against the focus ring from WordPress common.css on `a:focus`, for
+	// links rendered by `renderItemLink`.
+	box-shadow: none;
+}
+
 .dataviews-column-primary__media {
 	max-width: 60px;
 	min-width: var(--wpds-dimension-size-md);
@@ -409,7 +423,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 		content: "";
 		position: absolute;
 		top: 0;
-		left: 0;
+		inset-inline-start: 0;
 		width: 100%;
 		height: 100%;
 		box-shadow: inset 0 0 0 var(--wpds-border-width-xs) rgba(0, 0, 0, 0.1);

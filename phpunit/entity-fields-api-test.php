@@ -744,6 +744,51 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Firing the action again once the registry has been read does not reopen
+	 * it: the registrations, updates, and unregistrations made then are
+	 * refused, and so are the core collections, which register again on it.
+	 */
+	public function test_firing_the_action_again_does_not_reopen_the_registry() {
+		$this->setExpectedIncorrectUsage( 'WP_Entity_Fields_Registry::register_collection' );
+		$this->setExpectedIncorrectUsage( 'WP_Entity_Fields_Registry::register' );
+		$this->setExpectedIncorrectUsage( 'WP_Entity_Fields_Registry::update' );
+		$this->setExpectedIncorrectUsage( 'WP_Entity_Fields_Registry::unregister' );
+		$fields   = wp_get_registered_entity_fields( 'postType', 'page' );
+		$callback = static function () {
+			wp_register_entity_fields(
+				'test-plugin',
+				'postType',
+				'page',
+				array(
+					array(
+						'id'    => 'late',
+						'type'  => 'text',
+						'label' => 'Late',
+					),
+				)
+			);
+			wp_update_entity_fields(
+				'test-plugin',
+				'postType',
+				'page',
+				array(
+					array(
+						'id'    => 'author',
+						'label' => 'Late',
+					),
+				)
+			);
+			wp_unregister_entity_fields( 'postType', 'page', array( 'date' ) );
+		};
+		add_action( 'wp_entity_fields_api_init', $callback );
+		$this->callbacks[] = array( $callback, 10 );
+
+		do_action( 'wp_entity_fields_api_init' );
+
+		$this->assertSame( $fields, wp_get_registered_entity_fields( 'postType', 'page' ) );
+	}
+
+	/**
 	 * The core fields are registered on `wp_entity_fields_api_init` at priority 0,
 	 * before the plugins hooking the action at the default priority.
 	 */
@@ -905,6 +950,30 @@ class Tests_Entity_Fields_API extends WP_UnitTestCase {
 				add_theme_support( 'post-thumbnails' );
 			}
 		}
+	}
+
+	/**
+	 * The featured media field takes its label and placeholder from the
+	 * `featured_image` and `set_featured_image` labels of the post type.
+	 */
+	public function test_the_featured_media_field_takes_the_featured_image_labels_of_the_post_type() {
+		register_post_type(
+			'gutenberg_book',
+			array(
+				'show_in_rest' => true,
+				'supports'     => array( 'thumbnail' ),
+				'labels'       => array(
+					'featured_image'     => 'Book cover',
+					'set_featured_image' => 'Set book cover',
+				),
+			)
+		);
+		$this->post_types[] = 'gutenberg_book';
+		self::reset_registry();
+
+		$field = array_column( wp_get_registered_entity_fields( 'postType', 'gutenberg_book' ), null, 'id' )['featured_media'];
+		$this->assertSame( 'Book cover', $field['label'] );
+		$this->assertSame( 'Set book cover', $field['placeholder'] );
 	}
 
 	/**
