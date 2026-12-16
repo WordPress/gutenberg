@@ -342,6 +342,7 @@ export default function BackgroundImagePanel( {
 		onChange(
 			setImmutably( value, [ 'background' ], {
 				gradient: value?.background?.gradient,
+				backgroundClip: value?.background?.backgroundClip,
 			} )
 		);
 
