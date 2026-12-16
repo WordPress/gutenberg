@@ -2,6 +2,7 @@
  * Pure functions over block attributes: diffing a proposal into operations,
  * applying operations, detecting conflicts and clearing the pending marker.
  */
+import { getBlockType } from '@wordpress/blocks';
 import { decodeEntities } from '@wordpress/html-entities';
 import type { SuggestionOperation } from './payload';
 import { findStructuralOp } from './locate';
@@ -56,8 +57,10 @@ export function isAttributeEqual( a: any, b: any ): boolean {
 		}
 		return true;
 	}
-	const aKeys = Object.keys( a );
-	const bKeys = Object.keys( b );
+	// A key set to undefined is a key JSON leaves out: a style panel
+	// writes one into a proposal the note then stores without it.
+	const aKeys = Object.keys( a ).filter( ( key ) => a[ key ] !== undefined );
+	const bKeys = Object.keys( b ).filter( ( key ) => b[ key ] !== undefined );
 	if ( aKeys.length !== bKeys.length ) {
 		return false;
 	}
@@ -69,14 +72,246 @@ export function isAttributeEqual( a: any, b: any ): boolean {
 		return String( a ) === String( b );
 	}
 	for ( const key of aKeys ) {
-		if ( ! Object.prototype.hasOwnProperty.call( b, key ) ) {
-			return false;
-		}
 		if ( ! isAttributeEqual( a[ key ], b[ key ] ) ) {
 			return false;
 		}
 	}
 	return true;
+}
+
+/** Metadata keys the system owns; a proposal never sets them. */
+const SYSTEM_METADATA_KEYS = [ 'noteId', 'suggestion' ];
+
+/** A `<` that HTML can read as the start of a tag, comment or doctype. */
+const MAY_OPEN_A_TAG = /<[a-z!/?]/i;
+
+/**
+ * Whether a value may hold markup: a `<` that cannot open a tag, as in
+ * `Width < height`, is text.
+ *
+ * @param value Attribute value.
+ * @return True when a string in it may open a tag.
+ */
+function mayOpenATag( value: unknown ): boolean {
+	return MAY_OPEN_A_TAG.test( JSON.stringify( value ) ?? '' );
+}
+
+/** Attribute sources whose value is text rather than HTML. */
+const TEXT_SOURCES = [ undefined, 'attribute', 'text', 'meta' ];
+
+/**
+ * Whether a block type reads an attribute as text, so an entity in its value
+ * is only an encoding. Rich text and HTML spell their text with entities. A
+ * `style` is decoded where it is applied.
+ *
+ * @param blockName Block type name.
+ * @param attribute Attribute name.
+ * @return True when the attribute holds text.
+ */
+function holdsText(
+	blockName: string | null | undefined,
+	attribute: string
+): boolean {
+	if ( ! blockName || attribute === 'style' ) {
+		return false;
+	}
+	const definition = getBlockType( blockName )?.attributes?.[ attribute ];
+	return (
+		!! definition &&
+		definition.type !== 'rich-text' &&
+		TEXT_SOURCES.includes( definition.source )
+	);
+}
+
+function isPlainObject( value: unknown ): value is Record< string, any > {
+	return (
+		value !== null && typeof value === 'object' && ! Array.isArray( value )
+	);
+}
+
+/**
+ * A value with the HTML entities in its strings decoded.
+ *
+ * @param value Attribute value, or a part of it.
+ * @return The decoded value.
+ */
+function withEntitiesDecoded( value: unknown ): unknown {
+	if ( typeof value === 'string' ) {
+		return decodeEntities( value );
+	}
+	if ( Array.isArray( value ) ) {
+		return value.map( withEntitiesDecoded );
+	}
+	if ( ! isPlainObject( value ) ) {
+		return value;
+	}
+	return Object.fromEntries(
+		Object.entries( value ).map( ( [ key, entry ] ) => [
+			key,
+			withEntitiesDecoded( entry ),
+		] )
+	);
+}
+
+/**
+ * Whether a value in a suggestion's note is the value the editor holds.
+ *
+ * The server stores what a user without `unfiltered_html` proposes with its
+ * ampersands and stray angle brackets encoded (`?a=1&amp;b=2`), while the
+ * marker holds the value as it was typed until the post is saved and
+ * reloaded. The two are the same value when decoding the stored one gives
+ * the typed one. After a reload the marker is filtered too, and its text
+ * then matches the decoded value accept applies. Markup never matches the
+ * same characters shown as text. Markup the server kept matches however it
+ * spells it: KSES sorts attributes and drops a style's last semicolon. A
+ * value JSON cannot hold matches the null it was stored as.
+ *
+ * @param stored Value read from the note.
+ * @param held   Value on the block or its marker.
+ * @return True when they are the same value.
+ */
+function isStoredValueEqual( stored: unknown, held: unknown ): boolean {
+	return (
+		isAttributeEqual( stored, held ) ||
+		isAttributeEqual( withEntitiesDecoded( stored ), held ) ||
+		( ! mayOpenATag( stored ) &&
+			isAttributeEqual( stored, withEntitiesDecoded( held ) ) ) ||
+		isAttributeEqual(
+			withMarkupNormalized( stored ),
+			withMarkupNormalized( held )
+		) ||
+		isAttributeEqual( stored, asJson( held ) )
+	);
+}
+
+/**
+ * A value with each string that holds markup reduced to a signature of that
+ * markup: its tags, their attributes in name order with style declarations
+ * trimmed, and its decoded text. Two spellings of the same markup then
+ * compare equal, while markup never equals text.
+ *
+ * @param value Attribute value, or a part of it.
+ * @return The value with its markup normalized.
+ */
+function withMarkupNormalized( value: unknown ): unknown {
+	if ( typeof value === 'string' ) {
+		return mayOpenATag( value ) ? markupSignature( value ) : value;
+	}
+	if ( Array.isArray( value ) ) {
+		return value.map( withMarkupNormalized );
+	}
+	// A wrapper like `RichTextData` is compared as it is.
+	if (
+		! isPlainObject( value ) ||
+		! [ Object.prototype, null ].includes( Object.getPrototypeOf( value ) )
+	) {
+		return value;
+	}
+	return Object.fromEntries(
+		Object.entries( value ).map( ( [ key, entry ] ) => [
+			key,
+			withMarkupNormalized( entry ),
+		] )
+	);
+}
+
+/**
+ * The signature `withMarkupNormalized` compares markup by. A template's
+ * content is inert: nothing in it loads or runs.
+ *
+ * @param html HTML.
+ * @return Signature.
+ */
+function markupSignature( html: string ): string {
+	const template = document.createElement( 'template' );
+	template.innerHTML = html;
+	const tokens = ( parent: Node ): unknown[] =>
+		Array.from( parent.childNodes, ( node ) => {
+			if ( node.nodeType !== node.ELEMENT_NODE ) {
+				return [ node.nodeType, node.nodeValue ];
+			}
+			const element = node as Element;
+			const attributes = Array.from(
+				element.attributes,
+				( { name, value } ) => [
+					name,
+					name === 'style'
+						? value
+								.split( ';' )
+								.map( ( declaration ) => declaration.trim() )
+								.filter( Boolean )
+								.join( ';' )
+						: value,
+				]
+			).sort( ( [ a ], [ b ] ) => ( a < b ? -1 : Number( a > b ) ) );
+			return [ element.localName, attributes, tokens( element ) ];
+		} );
+	return JSON.stringify( tokens( template.content ) );
+}
+
+/**
+ * A value as JSON stores it: `undefined`, `NaN` and `Infinity` in an array
+ * become null.
+ *
+ * @param value Attribute value.
+ * @return The value after a JSON round trip, or the value when it has none.
+ */
+function asJson( value: unknown ): unknown {
+	try {
+		const json = JSON.stringify( value );
+		return json === undefined ? value : JSON.parse( json );
+	} catch {
+		return value;
+	}
+}
+
+/**
+ * Whether a note's stored operations are the ones a block's marker gives,
+ * with the note's values read as the server stores them.
+ *
+ * @param stored     Operations read from the note.
+ * @param operations Operations built from the marker.
+ * @return True when saving the marker would change nothing.
+ */
+export function areStoredOperationsEqual(
+	stored: SuggestionOperation[] | null | undefined,
+	operations: SuggestionOperation[]
+): boolean {
+	return Array.isArray( stored ) && isStoredValueEqual( stored, operations );
+}
+
+/**
+ * The operation for a `metadata` proposal. `metadata` also holds the marker
+ * and the note links, so the operation names only the keys the proposal
+ * changes, each with its baseline; a null removes the key.
+ *
+ * @param live     The block's live `metadata`.
+ * @param proposed The marker's proposal for it.
+ * @return The operation, or null when the proposal changes nothing.
+ */
+function metadataOperation(
+	live: unknown,
+	proposed: unknown
+): SuggestionOperation | null {
+	if ( ! isPlainObject( proposed ) ) {
+		return null;
+	}
+	const baseline = isPlainObject( live ) ? live : {};
+	const before: Record< string, unknown > = {};
+	const after: Record< string, unknown > = {};
+	for ( const [ key, value ] of Object.entries( proposed ) ) {
+		if (
+			SYSTEM_METADATA_KEYS.includes( key ) ||
+			isAttributeEqual( baseline[ key ] ?? null, value ?? null )
+		) {
+			continue;
+		}
+		before[ key ] = baseline[ key ] ?? null;
+		after[ key ] = value ?? null;
+	}
+	return Object.keys( after ).length > 0
+		? { type: 'attribute-set', attribute: 'metadata', before, after }
+		: null;
 }
 
 /**
@@ -94,6 +329,13 @@ export function operationsFromMarker(
 ): SuggestionOperation[] {
 	const operations: SuggestionOperation[] = [];
 	for ( const [ attribute, proposed ] of Object.entries( after || {} ) ) {
+		if ( attribute === 'metadata' ) {
+			const op = metadataOperation( liveAttributes?.metadata, proposed );
+			if ( op ) {
+				operations.push( op );
+			}
+			continue;
+		}
 		const before = liveAttributes?.[ attribute ];
 		// A null proposal unsets the attribute.
 		if ( ! isAttributeEqual( before ?? null, proposed ?? null ) ) {
@@ -151,9 +393,6 @@ export function clearSuggestionMarkerAttributes(
 	return { metadata: rest };
 }
 
-/** Metadata keys the system owns; a proposal never sets them. */
-const SYSTEM_METADATA_KEYS = [ 'noteId', 'suggestion' ];
-
 /**
  * A proposed `style` as its suggester typed it.
  *
@@ -190,8 +429,9 @@ export function withStyleEntitiesDecoded( value: unknown, key = '' ): unknown {
  * to produce the new attributes. Pure function — no side effects.
  *
  * A `metadata` proposal holds only the keys it changes (a new block name,
- * say), so it is merged into the block's metadata, which also carries the
- * note links and the markers. Every other attribute is replaced.
+ * say, or null for a name to remove), so it is merged into the block's
+ * metadata, which also carries the note links and the markers. Every other
+ * attribute is replaced.
  *
  * @param currentAttributes Block's current attributes.
  * @param operations        Operations from the payload.
@@ -214,16 +454,19 @@ export function applyOperations(
 					: ( op.after ?? undefined );
 			continue;
 		}
-		if (
-			op.after &&
-			typeof op.after === 'object' &&
-			! Array.isArray( op.after )
-		) {
-			const proposed = { ...op.after };
-			for ( const key of SYSTEM_METADATA_KEYS ) {
-				delete proposed[ key ];
+		if ( isPlainObject( op.after ) ) {
+			const metadata = { ...result.metadata };
+			for ( const [ key, value ] of Object.entries( op.after ) ) {
+				if ( SYSTEM_METADATA_KEYS.includes( key ) ) {
+					continue;
+				}
+				if ( value === null ) {
+					delete metadata[ key ];
+				} else {
+					metadata[ key ] = value;
+				}
 			}
-			result.metadata = { ...result.metadata, ...proposed };
+			result.metadata = metadata;
 		}
 	}
 	return result;
@@ -234,7 +477,8 @@ export function applyOperations(
  * marker proposes. The marker is what the canvas shows and the payload is
  * what accept applies; the two are written by separate requests, so one can
  * be ahead of the other. A value on one side only still matches when the
- * block already holds it, since applying it changes nothing.
+ * block already holds it, since applying it changes nothing, and so does a
+ * value the server stored with its entities encoded.
  *
  * @param liveAttributes The block's current attributes.
  * @param proposal       The marker's proposed attributes, if any.
@@ -258,7 +502,7 @@ export function proposalMatchesOperations(
 		const shown = has( op.attribute )
 			? proposed[ op.attribute ]
 			: liveAttributes?.[ op.attribute ];
-		if ( ! isAttributeEqual( op.after ?? null, shown ?? null ) ) {
+		if ( ! isStoredValueEqual( op.after ?? null, shown ?? null ) ) {
 			return false;
 		}
 	}
@@ -273,35 +517,61 @@ export function proposalMatchesOperations(
 }
 
 /**
- * The attributes that restore a block after `applyOperations`, covering
- * exactly the keys the apply touched. `updateBlockAttributes` is a partial
- * merge — passing the original attributes alone would leave keys that the
- * apply newly added stuck on the block (set to their `after` value), since
- * they have no entry in the original attributes to override them. Listing
- * each touched key with its original value (or `undefined` when the key was
- * added by the apply) restores the block cleanly.
+ * A payload's operations with each proposed value as the block's marker
+ * holds it, where the note stored the same value with its entities encoded.
+ * The value the reviewer saw is then the one that is checked and applied:
+ * `?a=1&b=2`, not the `?a=1&amp;b=2` the server kept.
  *
- * @param currentAttributes Block attributes before the apply.
- * @param operations        Operations the apply ran.
- * @return Partial attributes for `updateBlockAttributes`.
+ * Only for a value with no tag in it. The marker is content, which the
+ * server filters on a save but a collaborator's sync does not: markup in it
+ * may be markup the server took out of the note, or an entity in a link's
+ * `href` that the note holds as text. Such a value lands as stored. A `<`
+ * that cannot open a tag, as in `Width < height`, is text.
+ *
+ * After a reload the marker was filtered as well and holds the same encoded
+ * value. An attribute the block reads as text then lands decoded, as it was
+ * typed; a literal entity typed into one is decoded with it.
+ *
+ * @param proposal   The marker's proposed attributes, if any.
+ * @param operations Operations from the payload.
+ * @param blockName  The block's type name.
+ * @return The operations; the same list when no value differs.
  */
-export function rollbackAttributesFor(
-	currentAttributes: Record< string, any > | null | undefined,
-	operations: SuggestionOperation[]
-): Record< string, any > {
-	const rollback: Record< string, any > = {};
-	for ( const op of operations ) {
-		if ( op.type !== 'attribute-set' ) {
-			continue;
-		}
-		rollback[ op.attribute ] = Object.prototype.hasOwnProperty.call(
-			currentAttributes ?? {},
-			op.attribute
-		)
-			? currentAttributes?.[ op.attribute ]
-			: undefined;
+export function operationsAsProposed(
+	proposal: Record< string, unknown > | null | undefined,
+	operations: SuggestionOperation[],
+	blockName?: string | null
+): SuggestionOperation[] {
+	if ( ! proposal ) {
+		return operations;
 	}
-	return rollback;
+	let changed = false;
+	const next = operations.map( ( op ) => {
+		if (
+			op.type !== 'attribute-set' ||
+			! Object.prototype.hasOwnProperty.call( proposal, op.attribute )
+		) {
+			return op;
+		}
+		const stored = op.after ?? null;
+		let held: unknown = proposal[ op.attribute ] ?? null;
+		if (
+			isAttributeEqual( stored, held ) &&
+			holdsText( blockName, op.attribute )
+		) {
+			held = withEntitiesDecoded( held );
+		}
+		if (
+			isAttributeEqual( stored, held ) ||
+			! isAttributeEqual( withEntitiesDecoded( stored ), held ) ||
+			mayOpenATag( held )
+		) {
+			return op;
+		}
+		changed = true;
+		return { ...op, after: held };
+	} );
+	return changed ? next : operations;
 }
 
 /**
