@@ -501,6 +501,27 @@ describe( 'a proposal to clear a metadata key', () => {
 		);
 		expect( merged.metadata ).toEqual( { noteId: [ 7 ], suggestion } );
 	} );
+
+	// Markers written before a removed key was proposed as null.
+	it.each( [
+		[ 'a null metadata proposal', null ],
+		[ 'a metadata proposal without the key', { bindings: { a: 1 } } ],
+	] )( 'keeps the name under %s', ( _label, proposed ) => {
+		const suggestion = {
+			type: PENDING_ATTRIBUTES,
+			after: { metadata: proposed },
+		};
+		const merged = mergeProposedAttributes(
+			{ metadata: { noteId: [ 7 ], name: 'Hero', suggestion } },
+			suggestion.after
+		);
+		expect( merged.metadata ).toEqual( {
+			noteId: [ 7 ],
+			name: 'Hero',
+			suggestion,
+			...proposed,
+		} );
+	} );
 } );
 
 describe( 'markerForNote', () => {

@@ -725,6 +725,134 @@ class Tests_Suggestion_Attribute_Operations extends WP_Test_REST_TestCase {
 		$this->assertStringContainsString( '"operations":' . $operations, $stored );
 	}
 
+	/**
+	 * A proposed value as the note stores it.
+	 *
+	 * @param int $note_id Note whose payload to read.
+	 * @return mixed The first operation's `after`.
+	 */
+	private function stored_after( int $note_id ) {
+		$stored = get_comment_meta( $note_id, '_wp_suggestion', true );
+		$this->assertIsString( $stored );
+		$decoded = json_decode( $stored, true );
+		$this->assertIsArray( $decoded );
+		$this->assertIsArray( $decoded['operations'] );
+		$this->assertIsArray( $decoded['operations'][0] );
+		return $decoded['operations'][0]['after'];
+	}
+
+	/**
+	 * Backslashes, quotes and characters outside ASCII survive the slashing
+	 * that REST and `update_comment_meta()` each do on the way in.
+	 *
+	 * @dataProvider data_characters_that_slashing_could_change
+	 */
+	public function test_rest_stores_backslashes_quotes_and_non_ascii_as_sent( string $name ): void {
+		$response = $this->send( $this->payload( self::GROUP, array( 'metadata' => array( 'name' => $name ) ) ) );
+		$this->assertSame( 201, $response->get_status() );
+		$data = $response->get_data();
+		$this->assertIsArray( $data );
+		$this->assertIsInt( $data['id'] );
+		$this->assertSame( array( 'name' => $name ), $this->stored_after( $data['id'] ) );
+	}
+
+	/**
+	 * @dataProvider data_characters_that_slashing_could_change
+	 */
+	public function test_meta_update_outside_rest_stores_backslashes_quotes_and_non_ascii_as_sent( string $name ): void {
+		$note_id = $this->create_note();
+		$this->assertNotFalse( update_comment_meta( $note_id, '_wp_suggestion', wp_slash( $this->payload( self::GROUP, array( 'metadata' => array( 'name' => $name ) ) ) ) ) );
+		$this->assertSame( array( 'name' => $name ), $this->stored_after( $note_id ) );
+	}
+
+	/**
+	 * @return array<string, array{0: string}>
+	 */
+	public function data_characters_that_slashing_could_change(): array {
+		return array(
+			'backslashes'      => array( 'C:\\Users\\Ann \\n \\u0041' ),
+			'quotes'           => array( 'Say "hi" and \'bye\'' ),
+			'non-ASCII'        => array( 'Café – 日本語 – 😀' ),
+			'escaped sequence' => array( '\\" \\\\ \\/' ),
+		);
+	}
+
+	/**
+	 * PHP and JavaScript write numbers differently; what is stored must
+	 * still read back as the number that was sent.
+	 */
+	public function test_rest_stores_numbers_that_read_back_as_sent(): void {
+		$payload  = '{"schemaVersion":2,"blockName":"' . self::GROUP . '","baseRevision":null,"operations":['
+			. '{"type":"attribute-set","attribute":"ratio","before":null,"after":3.0},'
+			. '{"type":"attribute-set","attribute":"columns","before":null,"after":9007199254740993},'
+			. '{"type":"attribute-set","attribute":"images","before":null,"after":[12345678901234567890,0.1]}]}';
+		$response = $this->send( $payload );
+		$this->assertSame( 201, $response->get_status() );
+		$data = $response->get_data();
+		$this->assertIsArray( $data );
+		$this->assertIsInt( $data['id'] );
+
+		$stored = get_comment_meta( $data['id'], '_wp_suggestion', true );
+		$this->assertIsString( $stored );
+		$decoded = json_decode( $stored, true );
+		$this->assertIsArray( $decoded );
+		$this->assertIsArray( $decoded['operations'] );
+		$after = array_column( $decoded['operations'], 'after', 'attribute' );
+		$this->assertEquals( 3, $after['ratio'] );
+		// An integer past what a double holds exactly is kept exactly.
+		$this->assertSame( 9007199254740993, $after['columns'] );
+		$this->assertSame( array( 12345678901234567890, 0.1 ), $after['images'] );
+	}
+
+	/**
+	 * KSES rewrites some markup it keeps, so a rich text value a user
+	 * without `unfiltered_html` proposes is stored changed, and differs
+	 * from the marker the suggester's session holds until a reload.
+	 *
+	 * @dataProvider data_rich_text_kses_rewrites
+	 */
+	public function test_rest_stores_rich_text_as_kses_rewrites_it( string $sent, string $stored ): void {
+		$this->assertFalse( current_user_can( 'unfiltered_html' ) );
+		$response = $this->send( $this->payload( self::BUTTON, array( 'text' => $sent ) ) );
+		$this->assertSame( 201, $response->get_status() );
+		$data = $response->get_data();
+		$this->assertIsArray( $data );
+		$this->assertIsInt( $data['id'] );
+		$this->assertSame( $stored, $this->stored_after( $data['id'] ) );
+	}
+
+	/**
+	 * Editor output, and what KSES stores for it.
+	 *
+	 * @return array<string, array{0: string, 1: string}>
+	 */
+	public function data_rich_text_kses_rewrites(): array {
+		return array(
+			'formats it keeps'              => array(
+				'<strong>a</strong> <em>b</em> <s>c</s> <sub>1</sub><sup>2</sup> <kbd>k</kbd> <code>a &amp;&amp; b</code> a<br>b',
+				'<strong>a</strong> <em>b</em> <s>c</s> <sub>1</sub><sup>2</sup> <kbd>k</kbd> <code>a &amp;&amp; b</code> a<br>b',
+			),
+			'an unclosed tag, left open'    => array( 'Hello <strong>world', 'Hello <strong>world' ),
+			'a link opening in a new tab'   => array(
+				'<a href="https://example.com/?a=1&amp;b=2" target="_blank" rel="noreferrer noopener">x</a>',
+				'<a href="https://example.com/?a=1&amp;b=2" rel="noreferrer noopener" target="_blank">x</a>',
+			),
+			'a text color'                  => array(
+				'<mark style="background-color:rgba(0, 0, 0, 0)" class="has-inline-color has-vivid-red-color">x</mark>',
+				'<mark class="has-inline-color has-vivid-red-color" style="background-color:rgba(0, 0, 0, 0)">x</mark>',
+			),
+			'an inline image'               => array(
+				'<img class="wp-image-5" style="width: 150px;" src="https://example.com/a.jpg" alt="">',
+				'<img alt="" class="wp-image-5" src="https://example.com/a.jpg" style="width: 150px">',
+			),
+			'a footnote'                    => array(
+				'<sup data-fn="abc" class="fn"><a href="#abc" id="abc-link">1</a></sup>',
+				'<sup class="fn" data-fn="abc"><a href="#abc" id="abc-link">1</a></sup>',
+			),
+			'a stray angle bracket in text' => array( 'Width < height', 'Width &lt; height' ),
+		);
+	}
+
 	public function test_meta_update_outside_rest_refuses_an_invalid_operation(): void {
 		$note_id = $this->create_note();
 		$valid   = $this->payload( self::GROUP, array( 'tagName' => 'section' ) );

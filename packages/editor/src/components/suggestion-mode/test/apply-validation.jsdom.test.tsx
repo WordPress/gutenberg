@@ -151,6 +151,8 @@ describe( 'accepting an attribute suggestion', () => {
 			attributes: {
 				tagName: { type: 'string', default: 'div' },
 				url: { type: 'string' },
+				alt: { type: 'string' },
+				sizes: { type: 'array' },
 			},
 			supports: { anchor: true, color: { background: true } },
 			save: ( { attributes: { tagName: Tag } }: any ) => (
@@ -560,6 +562,18 @@ describe( 'accepting an attribute suggestion', () => {
 			}
 		);
 
+		it( 'lands plain text with an angle bracket as the server stored it', async () => {
+			// The markup guard cannot tell a stray `<` from a tag, so the
+			// encoded value lands; it renders the same.
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { alt: 'Width < height' } ),
+			} );
+			await accept( payloadOf( [ set( 'alt', 'Width &lt; height' ) ] ) );
+			expect( errors() ).toEqual( [] );
+			expect( attributes().alt ).toBe( 'Width &lt; height' );
+			expect( attributes().metadata.suggestion ).toBeUndefined();
+		} );
+
 		it( 'still refuses a value that differs by more than its encoding', async () => {
 			const metadata = proposing( { url: '/shop?color=red&size=l' } );
 			const { accept, attributes, saves, errors } = setup( { metadata } );
@@ -624,6 +638,145 @@ describe( 'accepting an attribute suggestion', () => {
 			expect( errors() ).toEqual( [] );
 			expect( attributes().metadata?.name ).toBeUndefined();
 			expect( attributes().metadata?.suggestion ).toBeUndefined();
+		} );
+
+		// A reset riding on each of the other accept paths.
+		const reset = { metadata: { name: null } };
+		const resetOperations = () =>
+			JSON.parse(
+				JSON.stringify(
+					operationsFromMarker(
+						{ metadata: { name: 'Hero' } },
+						JSON.parse( JSON.stringify( reset ) )
+					)
+				)
+			);
+
+		it( 'removes the name when nested, leaving the outer suggestion pending', async () => {
+			const outer = {
+				type: 'pending-attributes',
+				authorId: 4,
+				commentId: 5,
+				after: { anchor: 'top' },
+			};
+			const { accept, attributes, errors } = setup( {
+				metadata: {
+					noteId: [ 5, NOTE ],
+					name: 'Hero',
+					suggestion: {
+						...outer,
+						nested: [
+							{
+								type: 'pending-attributes',
+								authorId: 3,
+								commentId: NOTE,
+								after: reset,
+							},
+						],
+					},
+				},
+			} );
+			await accept( payloadOf( resetOperations() ) );
+			expect( errors() ).toEqual( [] );
+			expect( attributes().metadata ).toEqual( {
+				noteId: [ 5, NOTE ],
+				suggestion: outer,
+			} );
+		} );
+
+		it.each( [
+			[
+				'a suggested insertion',
+				{ type: 'pending-insert' },
+				{ type: 'block-insert-after', blockName: GROUP },
+			],
+			[
+				'a suggested move',
+				{ type: 'pending-move', fromIndex: 0 },
+				{
+					type: 'block-move',
+					blockName: GROUP,
+					fromParentClientId: null,
+					fromIndex: 0,
+					toParentClientId: null,
+				},
+			],
+		] )(
+			'removes the name when it rides on %s',
+			async ( _label, marker, structural ) => {
+				const { accept, attributes, errors } = setup( {
+					metadata: {
+						noteId: [ NOTE ],
+						name: 'Hero',
+						suggestion: {
+							...marker,
+							authorId: 3,
+							commentId: NOTE,
+							after: reset,
+						},
+					},
+				} );
+				await accept(
+					payloadOf( [ structural, ...resetOperations() ] )
+				);
+				expect( errors() ).toEqual( [] );
+				expect( attributes().metadata ).toEqual( {
+					noteId: [ NOTE ],
+				} );
+			}
+		);
+	} );
+
+	describe( 'a rich text value the server filtered', () => {
+		// KSES rewrites markup it keeps: it sorts attributes and drops a
+		// style's last semicolon. The note then differs from the marker,
+		// and accept refuses until a reload shows the filtered marker.
+		it.each( [
+			[
+				'a link with its attributes sorted',
+				'<a href="/about" target="_blank" rel="noopener">a</a>',
+				'<a href="/about" rel="noopener" target="_blank">a</a>',
+			],
+			[
+				'a text color with its style before its class',
+				'<mark style="color:#cf2e2e" class="has-inline-color">a</mark>',
+				'<mark class="has-inline-color" style="color:#cf2e2e">a</mark>',
+			],
+			[
+				'an image with its last semicolon dropped',
+				'<img src="/a.jpg" style="width: 150px;" alt="">',
+				'<img alt="" src="/a.jpg" style="width: 150px">',
+			],
+		] )( 'refuses %s until a reload', async ( _label, shown, kept ) => {
+			const metadata = proposing( { alt: shown } );
+			const { accept, attributes, saves, errors } = setup( {
+				metadata,
+			} );
+			await accept( payloadOf( [ set( 'alt', kept ) ] ) );
+			expect( attributes() ).toEqual( { tagName: 'div', metadata } );
+			expect( saves ).toEqual( [] );
+			expect( errors() ).toHaveLength( 1 );
+		} );
+
+		it( 'accepts the filtered value once a reload shows it', async () => {
+			const kept =
+				'<a href="/about" rel="noopener" target="_blank">a</a>';
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { alt: kept } ),
+			} );
+			await accept( payloadOf( [ set( 'alt', kept ) ] ) );
+			expect( errors() ).toEqual( [] );
+			expect( attributes().alt ).toBe( kept );
+		} );
+
+		it( 'accepts markup the server kept as it was typed', async () => {
+			const shown = 'Hello <a href="/about?a=1&amp;b=2">world</a>';
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { alt: shown } ),
+			} );
+			await accept( payloadOf( [ set( 'alt', shown ) ] ) );
+			expect( errors() ).toEqual( [] );
+			expect( attributes().alt ).toBe( shown );
 		} );
 	} );
 

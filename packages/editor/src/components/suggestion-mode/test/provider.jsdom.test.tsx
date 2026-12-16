@@ -23,6 +23,7 @@ import {
 	findStructuralOp,
 	findInlineOp,
 	clearSuggestionMarkerAttributes,
+	isAttributeEqual,
 } from '../operations';
 import { useSuggestionsProvider } from '../provider';
 import { getSuggestionsResolvedThisSession } from '../decision-state';
@@ -268,6 +269,21 @@ describe( 'applyOperations', () => {
 		// (system metadata) is preserved.
 		expect( finalAttributes.metadata ).toEqual( { noteId: [ 42 ] } );
 		expect( finalAttributes.metadata.suggestion ).toBeUndefined();
+	} );
+} );
+
+describe( 'isAttributeEqual', () => {
+	it( 'reads a number the way JSON from PHP gives it back as the same number', () => {
+		// PHP encodes a float with a fraction and a large integer in
+		// exponent form; JavaScript parses both to the number typed.
+		expect( isAttributeEqual( 3, JSON.parse( '3.0' ) ) ).toBe( true );
+		expect(
+			isAttributeEqual(
+				{ size: 12345678901234567890 },
+				JSON.parse( '{"size":1.2345678901234567e+19}' )
+			)
+		).toBe( true );
+		expect( isAttributeEqual( 3, JSON.parse( '3.5' ) ) ).toBe( false );
 	} );
 } );
 
@@ -1318,6 +1334,49 @@ describe( 'decision failures leave the block tree untouched', () => {
 				.getNotices()
 				.some( ( notice ) => notice.status === 'error' )
 		).toBe( true );
+	} );
+
+	it( 'keeps a block name when accepting its reset fails', async () => {
+		const target = createBlock( PARAGRAPH, {
+			content: 'Hi',
+			metadata: {
+				noteId: [ 9 ],
+				name: 'Hero',
+				suggestion: {
+					type: 'pending-attributes',
+					commentId: 9,
+					after: { metadata: { name: null } },
+				},
+			},
+		} );
+		const before = target.attributes.metadata;
+		const { registry, getProvider } = setup( [ target ] );
+
+		await act( async () => {
+			await getProvider().applySuggestion( {
+				commentId: 9,
+				clientId: target.clientId,
+				payload: {
+					schemaVersion: 2,
+					blockName: PARAGRAPH,
+					baseRevision: null,
+					operations: [
+						{
+							type: 'attribute-set',
+							attribute: 'metadata',
+							before: { name: 'Hero' },
+							after: { name: null },
+						},
+					],
+				},
+			} );
+		} );
+
+		expect(
+			registry
+				.select( blockEditorStore )
+				.getBlockAttributes( target.clientId )?.metadata
+		).toEqual( before );
 	} );
 
 	it( 'leaves a moved block in place when rejecting fails', async () => {
