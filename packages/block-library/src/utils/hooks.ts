@@ -242,7 +242,7 @@ export function useToolsPanelDropdownMenuProps() {
  * @param options          Options.
  * @param options.uploadId Durable marker stored in block attributes.
  * @param options.onChange Called with the attachment when available.
- * @param options.onError  Called when the upload fails.
+ * @param options.onError  Called with the error message when the upload fails.
  * @return A recreated preview blob URL, if available.
  */
 export function useResumeUploadFromMarker( {
@@ -252,7 +252,7 @@ export function useResumeUploadFromMarker( {
 }: {
 	uploadId?: string;
 	onChange?: ( attachment: Record< string, unknown > | undefined ) => void;
-	onError?: ( error: unknown ) => void;
+	onError?: ( message: string ) => void;
 } ): string | undefined {
 	const registry = useRegistry();
 
@@ -264,7 +264,9 @@ export function useResumeUploadFromMarker( {
 		( attachments?: Array< Record< string, unknown > > ) =>
 			onChange?.( attachments?.[ 0 ] )
 	);
-	const handleError = useEvent( ( error: unknown ) => onError?.( error ) );
+	const handleError = useEvent( ( error: Error ) =>
+		onError?.( error.message )
+	);
 	const registeredItemIdRef = useRef< string | undefined >( undefined );
 
 	// Only PendingResume (loaded-from-storage) items need the block to
