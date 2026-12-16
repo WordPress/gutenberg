@@ -24,9 +24,10 @@ export default function useNavigationMenu( ref?: number ) {
 		[]
 	);
 
-	// Users who can create menus use the editable records straight away, so
+	// Users who can create menus list the editable records straight away, so
 	// that drafts stay available, unsaved inner blocks can be saved as a new
-	// menu, and a deleted menu can be replaced.
+	// menu, and a deleted menu can be replaced. The selected menu also depends
+	// on whether they can update it, see below.
 	const canCreateMenusResolved = canCreateNavigationMenus === true;
 
 	// Whether the user can update the selected menu. `undefined` until known.
@@ -78,6 +79,19 @@ export default function useNavigationMenu( ref?: number ) {
 		canCreateMenusResolved ||
 		( hasResolvedDataSource && canUpdateNavigationMenu === true );
 
+	// The selected menu is loaded in edit context only if the user may update
+	// it, as the REST API refuses edit context to anyone else. Users who can
+	// create menus may still be unable to update one, for example a menu
+	// published by another user, so they wait for the check on the selected
+	// menu as well. A failed check, such as for a deleted menu, leaves the
+	// permission `undefined` and keeps them on edit context.
+	const hasResolvedSelectedMenuSource = canCreateMenusResolved
+		? ! ref || hasResolvedCanUpdateNavigationMenu
+		: hasResolvedDataSource;
+	const canUseEditContextForSelectedMenu = canCreateMenusResolved
+		? canUpdateNavigationMenu !== false
+		: canUseEditContext;
+
 	// Users who cannot edit the menu only get published menus in view context.
 	// Wait for permissions so that users who can edit menus don't make an
 	// extra request.
@@ -119,7 +133,7 @@ export default function useNavigationMenu( ref?: number ) {
 		isNavigationMenuMissing,
 	} = useSelect(
 		( select ) => {
-			if ( ! hasResolvedDataSource ) {
+			if ( ! hasResolvedSelectedMenuSource ) {
 				return {
 					navigationMenu: undefined,
 					isNavigationMenuResolved: false,
@@ -127,11 +141,11 @@ export default function useNavigationMenu( ref?: number ) {
 				};
 			}
 
-			return canUseEditContext
+			return canUseEditContextForSelectedMenu
 				? selectEditableMenu( select, ref )
 				: selectViewableMenu( select, ref );
 		},
-		[ ref, hasResolvedDataSource, canUseEditContext ]
+		[ ref, hasResolvedSelectedMenuSource, canUseEditContextForSelectedMenu ]
 	);
 
 	// View-context records are normalized outside the selector, so that the
@@ -139,14 +153,14 @@ export default function useNavigationMenu( ref?: number ) {
 	// every store update.
 	const navigationMenu = useMemo(
 		() =>
-			canUseEditContext
+			canUseEditContextForSelectedMenu
 				? ( selectedNavigationMenu as
 						SelectedNavigationMenu | null | undefined )
 				: normalizeViewableMenu(
 						selectedNavigationMenu as
 							NavigationMenuRecord | null | undefined
 					),
-		[ canUseEditContext, selectedNavigationMenu ]
+		[ canUseEditContextForSelectedMenu, selectedNavigationMenu ]
 	);
 
 	// The user can see the menu but not edit it. A menu that is missing, for
