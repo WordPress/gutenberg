@@ -87,7 +87,7 @@ export const NoteDraftsContext = createContext< Map< NoteId, string > >(
 );
 
 /**
- * `useState` pair holding the note threads flagged as new this editor session.
+ * `useState` pair holding the notes and replies flagged as new this editor session.
  */
 export type FlaggedNotesState = [
 	Set< NoteId >,
@@ -95,7 +95,7 @@ export type FlaggedNotesState = [
 ];
 
 /**
- * The note threads flagged as new for this editor session, and a way to unflag one.
+ * The notes and replies flagged as new for this editor session, and a way to unflag a thread's.
  */
 export const UnseenNotesContext = createContext< {
 	unseenNoteIds: Set< NoteId >;
@@ -104,6 +104,11 @@ export const UnseenNotesContext = createContext< {
 	unseenNoteIds: new Set(),
 	markNoteSeen: () => {},
 } );
+
+// The ids of a thread's first note and its replies.
+function getThreadNoteIds( thread: ThreadRecord ): NoteId[] {
+	return [ thread, ...( thread.reply ?? [] ) ].map( ( note ) => note.id );
+}
 
 export function useNoteThreads( postId: number | string | null | undefined ) {
 	const queryArgs = {
@@ -279,16 +284,16 @@ export function useNoteThreads( postId: number | string | null | undefined ) {
 }
 
 /**
- * Returns the open note threads with activity by others that the current user
- * has not read, and a callback that marks one as read.
+ * Returns the notes and replies by others in open threads that the current
+ * user has not read, and a callback that marks a thread as read.
  *
- * Threads stay flagged for the session until read. The persisted "last seen"
+ * They stay flagged for the session until their thread is read. The persisted "last seen"
  * `date_gmt` only advances past notes the user was shown.
  *
  * @param options
  * @param options.postId       Post the notes belong to.
  * @param options.notes        Every note thread loaded for the post.
- * @param options.flaggedNotes `useState` pair holding the flagged thread ids.
+ * @param options.flaggedNotes `useState` pair holding the flagged note ids.
  * @return Value for `UnseenNotesContext`.
  */
 export function useUnseenNotes( {
@@ -329,7 +334,7 @@ export function useUnseenNotes( {
 		[ openNotes, lastSeen, currentUserId ]
 	);
 
-	// Flags the unseen threads before `lastSeen` advances past them.
+	// Flags the unseen notes before `lastSeen` advances past them.
 	useEffect( () => {
 		setFlaggedNoteIds( ( current ) =>
 			unseenIds.every( ( id ) => current.has( id ) )
@@ -343,7 +348,7 @@ export function useUnseenNotes( {
 		() =>
 			new Set(
 				openNotes
-					.map( ( thread ) => thread.id )
+					.flatMap( getThreadNoteIds )
 					.filter( ( id ) => flaggedNoteIds.has( id ) )
 			),
 		[ openNotes, flaggedNoteIds ]
@@ -365,16 +370,16 @@ export function useUnseenNotes( {
 		);
 	} );
 
-	const markNoteSeen = useEvent( ( noteId: NoteId ) => {
-		if ( ! flaggedNoteIds.has( noteId ) ) {
+	const markNoteSeen = useEvent( ( threadId: NoteId ) => {
+		const thread = notes.find( ( { id } ) => id === threadId );
+		const readIds = thread ? getThreadNoteIds( thread ) : [];
+		if ( ! readIds.some( ( id ) => flaggedNoteIds.has( id ) ) ) {
 			return;
 		}
 		const unreadIds = new Set( flaggedNoteIds );
-		unreadIds.delete( noteId );
+		readIds.forEach( ( id ) => unreadIds.delete( id ) );
 		setFlaggedNoteIds( unreadIds );
-		recordSeen(
-			getNotesSeenUpTo( notes, unreadIds, lastSeen, currentUserId )
-		);
+		recordSeen( getNotesSeenUpTo( notes, unreadIds, lastSeen ) );
 	} );
 
 	// "All notes" shows every thread, so opening it sees every note.

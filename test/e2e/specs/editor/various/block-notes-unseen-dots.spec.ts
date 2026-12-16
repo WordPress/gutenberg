@@ -170,6 +170,78 @@ test.describe( 'Notes: unseen dots', () => {
 		await expect( secondThread ).not.toHaveAccessibleName( NEW_ACTIVITY );
 	} );
 
+	test( 'marks the new replies in a collapsed thread', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		const { postId, noteIds } = await createPostWithNotes( requestUtils, [
+			{ content: 'Which headline?' },
+			{ content: 'Which image?' },
+		] );
+		for ( const reply of [
+			{ author: collaboratorId, content: 'First idea', parent: 0 },
+			{ author: collaboratorId, content: 'Second idea', parent: 0 },
+			{ author: collaboratorId, content: 'Third idea', parent: 0 },
+			{ author: collaboratorId, content: 'The second one', parent: 1 },
+			{ content: 'Thanks', parent: 1 },
+		] ) {
+			await addNote( requestUtils, postId, {
+				...reply,
+				parent: noteIds[ reply.parent ],
+			} );
+		}
+		await admin.editPost( postId );
+		const sidebar = await openAllNotes( page );
+		const headline = sidebar.getByRole( 'treeitem', {
+			name: /Which headline/,
+		} );
+		const image = sidebar.getByRole( 'treeitem', { name: /Which image/ } );
+		const getReplyDate = ( thread: Locator, text: string ) =>
+			thread
+				.getByRole( 'treeitem' )
+				.filter( { hasText: text } )
+				.locator( 'time' );
+
+		// The newest reply is on show, the others sit behind the button.
+		await expect( headline ).toHaveAccessibleName( NEW_ACTIVITY );
+		await expect
+			.poll( () => getDotWidth( getReplyDate( headline, 'Third idea' ) ) )
+			.toBe( '6px' );
+		await expect
+			.poll( () =>
+				getDotWidth(
+					headline.getByRole( 'button', { name: '2 more replies' } )
+				)
+			)
+			.toBe( '6px' );
+		// The thread's own first note is not new.
+		expect(
+			await getDotWidth( headline.locator( 'time' ).first() )
+		).not.toBe( '6px' );
+
+		// The only new reply is hidden, and the one on show is the user's own.
+		await expect( image ).toHaveAccessibleName( NEW_ACTIVITY );
+		await expect
+			.poll( () =>
+				getDotWidth(
+					image.getByRole( 'button', { name: '1 more reply' } )
+				)
+			)
+			.toBe( '6px' );
+		expect( await getDotWidth( getReplyDate( image, 'Thanks' ) ) ).not.toBe(
+			'6px'
+		);
+
+		// Reading the thread shows every reply and clears their dots.
+		await headline.click();
+		await expect( headline ).not.toHaveAccessibleName( NEW_ACTIVITY );
+		await expect( getReplyDate( headline, 'First idea' ) ).toBeVisible();
+		expect(
+			await getDotWidth( getReplyDate( headline, 'Third idea' ) )
+		).not.toBe( '6px' );
+	} );
+
 	test( 'stops flagging seen threads after a reload, until new activity', async ( {
 		admin,
 		page,

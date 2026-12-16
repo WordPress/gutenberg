@@ -136,7 +136,9 @@ export function NoteThread( {
 		useDispatch( blockEditorStore );
 	const drafts = useContext( NoteDraftsContext );
 	const { unseenNoteIds, markNoteSeen } = useContext( UnseenNotesContext );
-	const isUnseen = unseenNoteIds.has( note.id );
+	const isUnseen = [ note, ...( note.reply ?? [] ) ].some( ( { id } ) =>
+		unseenNoteIds.has( id )
+	);
 	const pickNote = usePickNote( { drafts, onDiscard } );
 	const { selectNote } = unlock( useDispatch( editorStore ) );
 	const { getSelectedNote } = unlock( useSelect( editorStore ) );
@@ -438,7 +440,14 @@ export function NoteThread( {
 					<WCButton
 						size="compact"
 						variant="tertiary"
-						className="editor-collab-sidebar-panel__more-reply-button"
+						className={ clsx(
+							'editor-collab-sidebar-panel__more-reply-button',
+							{
+								'has-unseen': restReplies.some( ( { id } ) =>
+									unseenNoteIds.has( id )
+								),
+							}
+						) }
 						onClick={ ( event: MouseEvent ) => {
 							event.stopPropagation();
 							onSelectNote();

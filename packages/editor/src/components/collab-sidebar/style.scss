@@ -297,8 +297,9 @@
 	bottom: $grid-unit-10;
 }
 
-// Marks a thread with unseen activity after its first note's date. Replies are tree items.
-.editor-collab-sidebar-panel__thread.is-unseen > .editor-collab-sidebar-panel__note:not([role="treeitem"]) .editor-collab-sidebar-panel__user-time::after {
+// Marks an unseen note or reply after its date, and the button hiding one.
+.editor-collab-sidebar-panel__note.is-unseen .editor-collab-sidebar-panel__user-time::after,
+.editor-collab-sidebar-panel__more-reply-button.has-unseen::after {
 	content: "";
 	display: inline-block;
 	margin-inline-start: var(--wpds-dimension-gap-sm);

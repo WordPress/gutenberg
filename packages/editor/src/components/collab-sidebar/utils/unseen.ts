@@ -14,78 +14,74 @@ export interface NoteActivity {
 }
 
 /**
- * Returns the dates of the thread's notes and replies by other users that
- * postdate `lastSeen`.
+ * Returns the threads' notes and replies as one list.
  *
- * @param thread        Note thread.
- * @param lastSeen      `date_gmt` the user last saw the post's notes, if ever.
- * @param currentUserId Current user id. Without it nothing counts.
- * @return Unseen `date_gmt` values.
+ * @param threads Note threads.
+ * @return Every note and reply.
  */
-function getUnseenDates(
-	thread: NoteActivity,
-	lastSeen?: string,
-	currentUserId?: number
-): string[] {
-	if ( ! currentUserId ) {
-		return [];
-	}
-	return [ thread, ...( thread.reply ?? [] ) ]
-		.filter( ( note ) => note.author !== currentUserId )
-		.map( ( note ) => note.date_gmt )
-		.filter(
-			( date ): date is string =>
-				!! date && ( ! lastSeen || date > lastSeen )
-		);
+function getAllNotes( threads: NoteActivity[] ): NoteActivity[] {
+	return threads.flatMap( ( thread ) => [
+		thread,
+		...( thread.reply ?? [] ),
+	] );
 }
 
 /**
- * Returns the ids of the threads with activity by other users since `lastSeen`.
+ * Returns the ids of the notes and replies by other users since `lastSeen`.
  *
  * @param threads       Note threads.
  * @param lastSeen      `date_gmt` the user last saw the post's notes, if ever.
  * @param currentUserId Current user id. Without it nothing counts.
- * @return Ids of the threads with unseen activity.
+ * @return Ids of the unseen notes and replies.
  */
 export function getUnseenNoteIds(
 	threads: NoteActivity[],
 	lastSeen?: string,
 	currentUserId?: number
 ): number[] {
-	return threads
+	if ( ! currentUserId ) {
+		return [];
+	}
+	return getAllNotes( threads )
 		.filter(
-			( thread ) =>
-				getUnseenDates( thread, lastSeen, currentUserId ).length > 0
+			( note ) =>
+				note.author !== currentUserId &&
+				!! note.date_gmt &&
+				( ! lastSeen || note.date_gmt > lastSeen )
 		)
-		.map( ( thread ) => thread.id );
+		.map( ( note ) => note.id );
 }
 
 /**
  * Returns the newest `date_gmt` that "last seen" can advance to without
- * passing unseen activity in a thread that is still unread.
+ * passing a note that is still unread.
  *
- * @param threads       Note threads.
- * @param unreadIds     Ids of the threads still unread. None by default.
- * @param lastSeen      `date_gmt` the user last saw the post's notes, if ever.
- * @param currentUserId Current user id.
+ * @param threads   Note threads.
+ * @param unreadIds Ids of the notes and replies still unread. None by default.
+ * @param lastSeen  `date_gmt` the user last saw the post's notes, if ever.
  * @return `date_gmt` to store, if there is one.
  */
 export function getNotesSeenUpTo(
 	threads: NoteActivity[],
 	unreadIds: ReadonlySet< number | string > = new Set(),
-	lastSeen?: string,
-	currentUserId?: number
+	lastSeen?: string
 ): string | undefined {
-	const [ oldestUnseen ] = threads
-		.filter( ( thread ) => unreadIds.has( thread.id ) )
-		.flatMap( ( thread ) =>
-			getUnseenDates( thread, lastSeen, currentUserId )
+	const dates = getAllNotes( threads )
+		.filter( ( note ) => !! note.date_gmt )
+		.map( ( note ) => ( {
+			date: note.date_gmt as string,
+			isUnread: unreadIds.has( note.id ),
+		} ) );
+	const [ oldestUnread ] = dates
+		.filter(
+			( { date, isUnread } ) =>
+				isUnread && ( ! lastSeen || date > lastSeen )
 		)
+		.map( ( { date } ) => date )
 		.sort();
-	return threads
-		.flatMap( ( thread ) => [ thread, ...( thread.reply ?? [] ) ] )
-		.map( ( note ) => note.date_gmt )
-		.filter( ( date ) => date && ( ! oldestUnseen || date < oldestUnseen ) )
+	return dates
+		.map( ( { date } ) => date )
+		.filter( ( date ) => ! oldestUnread || date < oldestUnread )
 		.sort()
 		.pop();
 }
