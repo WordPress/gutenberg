@@ -6,6 +6,11 @@
 
 -   Add the private `registerEntitySyncProvider`, through which a plugin registers its own entity sync manager in place of the default one ([#88655](https://github.com/WordPress/gutenberg/pull/88655)).
 -   Keep the post lock when the registered manager's sync engine is unavailable ([#88655](https://github.com/WordPress/gutenberg/pull/88655)).
+
+## 9.4.0 (2026-12-16)
+
+### Enhancements
+
 -   Add `is_block_theme` to the `Theme` entity type. The REST API already returns it ([#88080](https://github.com/WordPress/gutenberg/pull/88080)).
 -   `useEntityRecord`: Make the `recordId` argument optional for keyless entities, such as `root/site` ([#88262](https://github.com/WordPress/gutenberg/pull/88262)).
 
