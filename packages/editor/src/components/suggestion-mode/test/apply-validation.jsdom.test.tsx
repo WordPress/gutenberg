@@ -383,6 +383,25 @@ describe( 'accepting an attribute suggestion', () => {
 			expect( attributes().metadata.suggestion ).toBeUndefined();
 		} );
 
+		it( 'accepts a proposal that holds a key the note left out as undefined', async () => {
+			// A style panel clears a setting by writing undefined, which
+			// the marker keeps until a reload and JSON never stores.
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( {
+					style: { color: { text: undefined, background: 'blue' } },
+				} ),
+			} );
+			await accept(
+				payloadOf( [
+					set( 'style', { color: { background: 'blue' } } ),
+				] )
+			);
+			expect( errors() ).toEqual( [] );
+			expect( attributes().style ).toEqual( {
+				color: { background: 'blue' },
+			} );
+		} );
+
 		it( 'matches a proposal not yet linked to its note through the block', async () => {
 			const { accept, attributes, errors } = setup( {
 				metadata: {

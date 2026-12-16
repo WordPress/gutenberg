@@ -347,6 +347,27 @@ describe( 'hasAttributeConflict', () => {
 		}
 	} );
 
+	it( 'reads a key the block holds as undefined as a key the baseline left out', () => {
+		const op = {
+			type: 'attribute-set',
+			attribute: 'style',
+			before: { color: { background: 'blue' } },
+			after: null,
+		};
+		expect(
+			hasAttributeConflict(
+				{ style: { color: { text: undefined, background: 'blue' } } },
+				[ op ]
+			)
+		).toBe( false );
+		expect(
+			hasAttributeConflict(
+				{ style: { color: { text: 'red', background: 'blue' } } },
+				[ op ]
+			)
+		).toBe( true );
+	} );
+
 	it( 'ignores unrelated attribute changes on the block', () => {
 		// Post modified bumps often because an unrelated attribute (or another
 		// block entirely) changed — those should never count as a conflict

@@ -56,8 +56,10 @@ export function isAttributeEqual( a: any, b: any ): boolean {
 		}
 		return true;
 	}
-	const aKeys = Object.keys( a );
-	const bKeys = Object.keys( b );
+	// A key set to undefined is a key JSON leaves out: a style panel
+	// writes one into a proposal the note then stores without it.
+	const aKeys = Object.keys( a ).filter( ( key ) => a[ key ] !== undefined );
+	const bKeys = Object.keys( b ).filter( ( key ) => b[ key ] !== undefined );
 	if ( aKeys.length !== bKeys.length ) {
 		return false;
 	}
@@ -69,9 +71,6 @@ export function isAttributeEqual( a: any, b: any ): boolean {
 		return String( a ) === String( b );
 	}
 	for ( const key of aKeys ) {
-		if ( ! Object.prototype.hasOwnProperty.call( b, key ) ) {
-			return false;
-		}
 		if ( ! isAttributeEqual( a[ key ], b[ key ] ) ) {
 			return false;
 		}
