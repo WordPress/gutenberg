@@ -6,6 +6,14 @@
 
 -   Keep `progress` up to date on queue items, counting sub-size operations towards their parent ([#84988](https://github.com/WordPress/gutenberg/pull/84988)).
 
+## 0.47.0 (2026-12-16)
+
+### Bug Fixes
+
+-   Keep the uploaded file as `original_image` for images over the big image size threshold with EXIF rotation, instead of a rotated copy ([#83785](https://github.com/WordPress/gutenberg/pull/83785)).
+
+## 0.46.0 (2026-12-02)
+
 ### Bug Fixes
 
 -   Keep an image whose sub-sizes a multisite storage limit rejected, instead of deleting it, and list uploads that are missing sub-sizes so the editor can warn about them ([#86834](https://github.com/WordPress/gutenberg/pull/86834)).

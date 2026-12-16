@@ -17,10 +17,6 @@ import styles from './style.module.css';
  * Avatar has the image role by default. A custom `render` element supplies its
  * own role. For an action, render an unstyled Button. If you render a custom
  * `span` as an image, set `role="img"` on Avatar.
- *
- * ```jsx
- * <Avatar name="Alex Morgan" src="/alex.jpg" color="#008a20" active />
- * ```
  */
 export const Avatar = forwardRef< HTMLSpanElement, AvatarProps >(
 	function UnforwardedAvatar(
