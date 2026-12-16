@@ -85,6 +85,14 @@ export function Editor( {
 		[ resolvedPostType, resolvedPostId ]
 	);
 
+	const isViewable = useSelect(
+		( select ) =>
+			!! resolvedPostType &&
+			!! select( coreDataStore ).getPostType( resolvedPostType )
+				?.viewable,
+		[ resolvedPostType ]
+	);
+
 	// Resolve styles ID from template
 	const stylesId = useStylesId( { templateId } );
 
@@ -133,7 +141,7 @@ export function Editor( {
 			<PrivateEditor
 				postType={ resolvedPostType }
 				postId={ resolvedPostId }
-				templateId={ templateId }
+				templateId={ isViewable ? templateId : undefined }
 				settings={ finalSettings }
 				styles={ finalSettings.styles }
 				onActionPerformed={ onActionPerformed }

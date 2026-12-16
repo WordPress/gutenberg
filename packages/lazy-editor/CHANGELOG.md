@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Only pass a template to the editor for viewable post types, so templates, template parts, navigation menus and patterns no longer show the Template panel, the "Edit template" command or the "Show template" toggle ([#](https://github.com/WordPress/gutenberg/pull/)).
+
 ## 2.4.0 (2026-12-16)
 
 ## 2.3.0 (2026-12-02)
