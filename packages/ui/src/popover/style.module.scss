@@ -49,26 +49,37 @@
 			color: var(--wpds-color-foreground-content-neutral);
 		}
 
+		/*
+		 * The offsets step out by the border width, so the arrow's base sits on
+		 * the shadow token's ring, which is drawn outside the border. Forced
+		 * colors draws the border instead of the ring, so the arrow stays on it.
+		 */
 		.arrow {
+			--_arrow-edge-offset: var(--wpds-border-width-xs);
+
 			display: flex;
 
+			@media (forced-colors: active) {
+				--_arrow-edge-offset: 0px;
+			}
+
 			&[data-side="top"] {
-				bottom: -8px;
+				bottom: calc(-8px - var(--_arrow-edge-offset));
 				rotate: 180deg;
 			}
 
 			&[data-side="bottom"] {
-				top: -8px;
+				top: calc(-8px - var(--_arrow-edge-offset));
 				rotate: 0deg;
 			}
 
 			&[data-side="left"] {
-				inset-inline-end: -13px;
+				inset-inline-end: calc(-13px - var(--_arrow-edge-offset));
 				rotate: 90deg;
 			}
 
 			&[data-side="right"] {
-				inset-inline-start: -13px;
+				inset-inline-start: calc(-13px - var(--_arrow-edge-offset));
 				rotate: -90deg;
 			}
 		}
