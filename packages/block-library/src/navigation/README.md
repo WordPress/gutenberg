@@ -109,6 +109,8 @@ _Defined via the [`usesContext` and `providesContext`](https://developer.wordpre
 - `customFontSize` → attribute `customFontSize`
 - `showSubmenuIcon` → attribute `showSubmenuIcon`
 - `submenuVisibility` → attribute `submenuVisibility`
+- `submenuDisplay` → attribute `submenuDisplay`
+- `layout` → attribute `layout`
 - `openSubmenusOnClick` → attribute `openSubmenusOnClick`
 - `style` → attribute `style`
 - `maxNestingLevel` → attribute `maxNestingLevel`

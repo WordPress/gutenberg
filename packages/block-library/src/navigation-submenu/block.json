@@ -64,6 +64,8 @@
 		"maxNestingLevel",
 		"openSubmenusOnClick",
 		"submenuVisibility",
+		"submenuDisplay",
+		"layout",
 		"style"
 	],
 	"supports": {

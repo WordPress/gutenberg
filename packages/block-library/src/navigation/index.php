@@ -687,10 +687,6 @@ class WP_Navigation_Block_Renderer {
 		}
 		if ( isset( $attributes['layout']['orientation'] ) && 'vertical' === $attributes['layout']['orientation'] ) {
 			$layout_class .= ' is-vertical';
-
-			if ( block_core_navigation_has_inline_submenus( $attributes ) ) {
-				$layout_class .= ' has-inline-submenus';
-			}
 		}
 
 		if ( isset( $attributes['layout']['flexWrap'] ) && 'nowrap' === $attributes['layout']['flexWrap'] ) {

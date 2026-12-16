@@ -109,6 +109,8 @@
 		"customFontSize": "customFontSize",
 		"showSubmenuIcon": "showSubmenuIcon",
 		"submenuVisibility": "submenuVisibility",
+		"submenuDisplay": "submenuDisplay",
+		"layout": "layout",
 		"openSubmenusOnClick": "openSubmenusOnClick",
 		"style": "style",
 		"maxNestingLevel": "maxNestingLevel"

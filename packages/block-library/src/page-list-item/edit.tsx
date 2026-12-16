@@ -61,6 +61,11 @@ export default function PageListItemEdit( {
 				// Class assignment logic matches PHP rendering in page-list/index.php
 				'open-on-click': openOnClick,
 				'open-always': submenuVisibility === 'always',
+				// Submenus that open on click can unfold inline in a vertical menu.
+				'open-inline':
+					openOnClick &&
+					context.submenuDisplay === 'inline' &&
+					context.layout?.orientation === 'vertical',
 				// Must check hover mode explicitly to match PHP elseif structure (index.php:212)
 				'open-on-hover-click':
 					submenuVisibility === 'hover' && context.showSubmenuIcon,

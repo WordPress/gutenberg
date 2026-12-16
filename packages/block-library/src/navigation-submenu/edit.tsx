@@ -226,6 +226,11 @@ export default function NavigationSubmenuEdit( {
 			) as string ]: !! backgroundColor,
 			'open-on-click': openSubmenusOnClick,
 			'open-always': submenuVisibility === 'always',
+			// Submenus that open on click can unfold inline in a vertical menu.
+			'open-inline':
+				submenuVisibility === 'click' &&
+				context.submenuDisplay === 'inline' &&
+				context.layout?.orientation === 'vertical',
 		} ),
 		style: {
 			color: ( ! textColor && customTextColor ) as string | undefined,

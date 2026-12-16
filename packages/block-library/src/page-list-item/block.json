@@ -39,7 +39,9 @@
 		"showSubmenuIcon",
 		"style",
 		"openSubmenusOnClick",
-		"submenuVisibility"
+		"submenuVisibility",
+		"submenuDisplay",
+		"layout"
 	],
 	"supports": {
 		"contentRole": true,

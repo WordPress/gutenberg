@@ -670,10 +670,6 @@ function Navigation( {
 				'items-justified-left': justifyContent === 'left',
 				'items-justified-center': justifyContent === 'center',
 				'is-vertical': orientation === 'vertical',
-				'has-inline-submenus':
-					orientation === 'vertical' &&
-					submenuVisibility === 'click' &&
-					submenuDisplay === 'inline',
 				'no-wrap': flexWrap === 'nowrap',
 				'is-responsive': isResponsive,
 				'has-text-color': !! textColor.color || !! textColor?.class,
