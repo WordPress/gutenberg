@@ -139,38 +139,34 @@ describe( 'GradientPicker', () => {
 			expect( options[ 1 ] ).toHaveAttribute( 'aria-selected', 'true' );
 		} );
 
-		it( 'should fall back to value selection and mark all matching duplicates when no selectedSlug is provided', async () => {
-			await render(
-				<GradientPicker
-					aria-label="Gradient"
-					gradients={ DUPLICATE_GRADIENTS }
-					value={ GRADIENT_A }
-					onChange={ vi.fn() }
-					disableCustomGradients
-				/>
-			);
+		it.each( [
+			[ 'no selectedSlug is provided', undefined ],
+			[ 'selectedSlug is an empty string', '' ],
+		] )(
+			'should fall back to value selection and mark all matching duplicates when %s',
+			async ( _, selectedSlug ) => {
+				await render(
+					<GradientPicker
+						aria-label="Gradient"
+						gradients={ DUPLICATE_GRADIENTS }
+						value={ GRADIENT_A }
+						selectedSlug={ selectedSlug }
+						onChange={ vi.fn() }
+						disableCustomGradients
+					/>
+				);
 
-			const options = screen.getAllByRole( 'option' );
-			expect( options[ 0 ] ).toHaveAttribute( 'aria-selected', 'true' );
-			expect( options[ 1 ] ).toHaveAttribute( 'aria-selected', 'true' );
-		} );
-
-		it( 'should treat an empty-string selectedSlug as no slug and fall back to value selection', async () => {
-			await render(
-				<GradientPicker
-					aria-label="Gradient"
-					gradients={ DUPLICATE_GRADIENTS }
-					value={ GRADIENT_A }
-					selectedSlug=""
-					onChange={ vi.fn() }
-					disableCustomGradients
-				/>
-			);
-
-			const options = screen.getAllByRole( 'option' );
-			expect( options[ 0 ] ).toHaveAttribute( 'aria-selected', 'true' );
-			expect( options[ 1 ] ).toHaveAttribute( 'aria-selected', 'true' );
-		} );
+				const options = screen.getAllByRole( 'option' );
+				expect( options[ 0 ] ).toHaveAttribute(
+					'aria-selected',
+					'true'
+				);
+				expect( options[ 1 ] ).toHaveAttribute(
+					'aria-selected',
+					'true'
+				);
+			}
+		);
 
 		it( 'should pass slug as third argument to onChange when a swatch is clicked', async () => {
 			const user = userEvent.setup();

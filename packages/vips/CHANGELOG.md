@@ -6,6 +6,14 @@
 
 -   No longer throw (and leak memory) when `getUltraHdrInfo` probes a plain JPEG ([#87314](https://github.com/WordPress/gutenberg/pull/87314)).
 
+## 5.4.0 (2026-12-16)
+
+### Bug Fixes
+
+-   Update `wasm-vips` to 0.0.20, which fixes excessive memory growth in its allocator when processing many images ([#87936](https://github.com/WordPress/gutenberg/pull/87936)).
+
+## 5.3.0 (2026-12-02)
+
 ## 5.2.0 (2026-11-18)
 
 ## 5.1.0 (2026-11-04)

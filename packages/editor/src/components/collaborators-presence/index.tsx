@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useMemo, useState } from '@wordpress/element';
 import {
 	privateApis,
@@ -75,7 +75,7 @@ export function CollaboratorsPresence( {
 	return (
 		<>
 			<div className="editor-collaborators-presence">
-				<Button
+				<WCButton
 					size="compact"
 					className="editor-collaborators-presence__button"
 					onClick={ () => setIsPopoverVisible( ! isPopoverVisible ) }
@@ -121,7 +121,7 @@ export function CollaboratorsPresence( {
 							)
 						) }
 					</AvatarGroup>
-				</Button>
+				</WCButton>
 				{ isPopoverVisible && (
 					<CollaboratorsList
 						activeCollaborators={ collaboratorsForList }
