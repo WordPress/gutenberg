@@ -10,6 +10,41 @@ const cleanSpaces = ( paragraph ) =>
 				.trim()
 		: '';
 
+const LIST_ITEM_START = /^(?:[-*+]|(\d+)[.)])\s/;
+
+/**
+ * Joins the lines of a description rendered as a list item. A line starting
+ * with a list marker starts a nested list item instead of joining the line
+ * before it. As in CommonMark, an ordered list must start at 1 to interrupt
+ * the text before it; later items may have any number.
+ *
+ * @param {string} paragraph Description.
+ *
+ * @return {string} Description for a list item.
+ */
+const cleanListItemSpaces = ( paragraph ) => {
+	let isInList = false;
+	return paragraph
+		? paragraph
+				.split( '\n' )
+				.map( ( line ) => line.trim() )
+				.reduce( ( acc, line ) => {
+					const marker = LIST_ITEM_START.exec( line );
+					if (
+						marker &&
+						( isInList ||
+							marker[ 1 ] === undefined ||
+							Number( marker[ 1 ] ) === 1 )
+					) {
+						isInList = true;
+						return acc + '\n  ' + line;
+					}
+					return acc + ' ' + line;
+				}, '' )
+				.trim()
+		: '';
+};
+
 const formatTag = ( title, tags, formatter, docs ) => {
 	if ( tags && tags.length > 0 ) {
 		docs.push( '\n' );
@@ -170,7 +205,7 @@ module.exports = (
 				( tag ) => {
 					const name = tag.name;
 					const type = tag.type && getTypeOutput( tag );
-					const desc = cleanSpaces( tag.description );
+					const desc = cleanListItemSpaces( tag.description );
 
 					return type
 						? `- *${ name }* ${ type }: ${ desc }`
@@ -183,7 +218,7 @@ module.exports = (
 				getSymbolTagsByName( symbol, 'return' ),
 				( tag ) => {
 					const type = tag.type && getTypeOutput( tag );
-					const desc = cleanSpaces(
+					const desc = cleanListItemSpaces(
 						`${ tag.name } ${ tag.description }`
 					);
 
@@ -213,7 +248,7 @@ module.exports = (
 				( tag ) => {
 					const name = tag.name;
 					const type = tag.type && getTypeOutput( tag );
-					const desc = cleanSpaces( tag.description );
+					const desc = cleanListItemSpaces( tag.description );
 
 					// prettier-ignore
 					return type

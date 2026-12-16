@@ -6,6 +6,7 @@ import type { StorybookConfig } from '@storybook/react-vite';
 import dsTokenFallbacks from '@wordpress/theme-build-tools/postcss-plugins/postcss-ds-token-fallbacks';
 import dsTokenFallbacksJs from '@wordpress/theme-build-tools/vite-plugins/vite-ds-token-fallbacks';
 import { statusIndexer } from './status-indexer.js';
+import { STORY_GLOBS } from './story-globs.js';
 
 /**
  * @see https://storybook.js.org/docs/faq#how-do-i-fix-module-resolution-in-special-environments
@@ -18,40 +19,11 @@ function getAbsolutePath( packageName: string ) {
 
 const { NODE_ENV = 'development' } = process.env;
 
-const stories = [
-	'./stories/playground/**/*.story.@(jsx|tsx)',
-	'./stories/**/*.mdx',
-	'./stories/design-system/**/*.story.@(ts|tsx|mts|cts)',
-	'../packages/block-editor/src/**/stories/*.story.@(jsx|tsx|mdx)',
-	'../packages/editor/src/**/stories/*.story.@(jsx|tsx|mdx)',
-	'../packages/global-styles-ui/src/**/stories/*.story.@(jsx|tsx|mdx)',
-	'../packages/components/src/**/stories/*.story.@(jsx|tsx)',
-	'../packages/components/src/**/stories/*.mdx',
-	'../packages/icons/src/**/stories/*.story.@(tsx|mdx)',
-	'./stories/icons/**/*.story.@(ts|tsx|mts|cts)',
-	'../packages/dataviews/src/**/stories/*.story.@(tsx|mdx)',
-	'../packages/fields/src/**/stories/*.story.@(tsx|mdx)',
-	'../packages/image-cropper/src/**/stories/*.story.@(tsx|mdx)',
-	'../packages/image-editor/src/**/stories/*.story.@(tsx|mdx)',
-	'../packages/media-editor/src/**/stories/*.story.@(tsx|mdx)',
-	'../packages/media-fields/src/**/stories/*.story.@(tsx|mdx)',
-	'../packages/theme/src/**/stories/*.mdx',
-	'../packages/theme/src/**/stories/*.story.@(tsx|mdx)',
-	'../packages/grid/src/**/stories/*.story.@(ts|tsx|mts|cts)',
-	'../packages/widget-primitives/src/**/stories/*.mdx',
-	'../packages/widget-primitives/src/**/stories/*.story.@(ts|tsx|mts|cts)',
-	'../packages/widget-dashboard/src/**/stories/*.mdx',
-	'../packages/widget-dashboard/src/**/stories/*.story.@(ts|tsx|mts|cts)',
-	'../packages/ui/src/**/stories/*.mdx',
-	'../packages/ui/src/**/stories/*.story.@(ts|tsx|mts|cts)',
-	'../packages/admin-ui/src/**/stories/*.story.@(ts|tsx|mts|cts)',
-];
-
 const config: StorybookConfig = {
 	core: {
 		disableTelemetry: true,
 	},
-	stories,
+	stories: STORY_GLOBS,
 	// Tags stories with their `componentStatus` so the sidebar can show it.
 	experimental_indexers: ( existing = [] ) => [ statusIndexer, ...existing ],
 	staticDirs: [ './static' ],
@@ -267,36 +239,7 @@ const config: StorybookConfig = {
 				postcss: {
 					// Vite bundles its own PostCSS, creating a deep
 					// type incompatibility with the top-level PostCSS.
-					plugins: [
-						dsTokenFallbacks as any,
-						{
-							// `postcss-modules` turns CSS composed from another module into a
-							// string before it prepends it to the current stylesheet. Parsing
-							// that string discards the declarations' source metadata, which
-							// makes Vite warn even when no asset resolution is needed.
-							// Remove this fallback once the upstream fix is released and
-							// composed CSS with relative assets still resolves correctly:
-							// https://github.com/madyankin/postcss-modules/pull/173
-							postcssPlugin:
-								'supply-composed-css-module-source-fallback',
-							OnceExit( root ) {
-								root.walkDecls( ( declaration ) => {
-									const requiresSourceForAssetResolution =
-										/(?:url|image-set)\(/i.test(
-											declaration.value
-										);
-
-									// The fallback file is unsafe when Vite uses it to resolve assets.
-									if (
-										! declaration.source?.input.file &&
-										! requiresSourceForAssetResolution
-									) {
-										declaration.source = root.source;
-									}
-								} );
-							},
-						},
-					],
+					plugins: [ dsTokenFallbacks as any ],
 				},
 			},
 		} satisfies InlineConfig );

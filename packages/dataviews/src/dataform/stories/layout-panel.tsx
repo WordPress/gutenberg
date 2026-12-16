@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useMemo, useState } from '@wordpress/element';
 import DataForm from '../index';
 import type {
@@ -151,9 +151,9 @@ const fields: Field< SamplePost >[] = [
 		label: 'Attachment',
 		readOnly: true,
 		render: () => (
-			<Button variant="link" href="#">
+			<WCButton variant="link" href="#">
 				View file
-			</Button>
+			</WCButton>
 		),
 	},
 	{
