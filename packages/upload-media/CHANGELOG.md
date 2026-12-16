@@ -6,6 +6,14 @@
 
 -   Videos are now transcoded to a web-safe format (MP4/H.264 or WebM/VP9) in the browser before upload, downscaling past `DEFAULT_VIDEO_SIZE_THRESHOLD` and skipping videos that are already web-safe and within budget. The original upload is kept alongside the optimized companion by default; set the `videoKeepOriginal` upload setting to `false` to store only the optimized file. Adds the `TRANSCODABLE_VIDEO_MIME_TYPES`, `WEB_SAFE_VIDEO_MIME_TYPES`, `WEB_SAFE_VIDEO_CODECS` and `DEFAULT_VIDEO_SIZE_THRESHOLD` exports. ([#79375](https://github.com/WordPress/gutenberg/pull/79375))
 
+## 0.47.0 (2026-12-16)
+
+### Bug Fixes
+
+-   Keep the uploaded file as `original_image` for images over the big image size threshold with EXIF rotation, instead of a rotated copy ([#83785](https://github.com/WordPress/gutenberg/pull/83785)).
+
+## 0.46.0 (2026-12-02)
+
 ### Bug Fixes
 
 -   Keep an image whose sub-sizes a multisite storage limit rejected, instead of deleting it, and list uploads that are missing sub-sizes so the editor can warn about them ([#86834](https://github.com/WordPress/gutenberg/pull/86834)).

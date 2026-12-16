@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 4.3.0 (2026-12-16)
+
+### Bug Fixes
+
+-   Render list items in a Parameters, Returns or Properties description as a list nested under the tag's item ([#88419](https://github.com/WordPress/gutenberg/pull/88419)).
+-   Interpret bare `--ignore` patterns as JavaScript regular expressions ([#88256](https://github.com/WordPress/gutenberg/pull/88256)).
+
+## 4.2.0 (2026-12-02)
+
 ### Internal
 
 -   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).

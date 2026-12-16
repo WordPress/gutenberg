@@ -3,8 +3,8 @@
  *
  * @see eslint-plugin-wpcalypso
  *
- * @param {Object} node A Literal, TemplateLiteral or BinaryExpression (+) node
- * @return {string|boolean} The concatenated string or false.
+ * @param {import('estree').Node | import('estree').PrivateIdentifier} node A Literal, TemplateLiteral or BinaryExpression (+) node
+ * @return {import('estree').Literal['value'] | false} The literal value, the concatenated string, or false.
  */
 function getTextContentFromNode( node ) {
 	if ( 'Literal' === node.type ) {
@@ -19,7 +19,7 @@ function getTextContentFromNode( node ) {
 			return false;
 		}
 
-		return left + right;
+		return /** @type {string} */ ( left ) + /** @type {string} */ ( right );
 	}
 
 	if ( node.type === 'TemplateLiteral' ) {

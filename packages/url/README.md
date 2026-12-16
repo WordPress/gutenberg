@@ -122,7 +122,7 @@ _Parameters_
 
 _Returns_
 
-- `string | void`: The authority part of the URL.
+- `string | undefined`: The authority part of the URL.
 
 ### getFilename
 
@@ -142,7 +142,7 @@ _Parameters_
 
 _Returns_
 
-- `string | void`: The filename part of the URL.
+- `string | undefined`: The filename part of the URL.
 
 ### getFragment
 
@@ -156,7 +156,7 @@ const fragment1 = getFragment(
 ); // '#fragment'
 const fragment2 = getFragment(
 	'https://wordpress.org#another-fragment?query=true'
-); // '#another-fragment'
+); // '#another-fragment?query=true'
 ```
 
 _Parameters_
@@ -165,7 +165,7 @@ _Parameters_
 
 _Returns_
 
-- `string | void`: The fragment part of the URL.
+- `string | undefined`: The fragment part of the URL.
 
 ### getPath
 
@@ -184,7 +184,7 @@ _Parameters_
 
 _Returns_
 
-- `string | void`: The path part of the URL.
+- `string | undefined`: The path part of the URL.
 
 ### getPathAndQueryString
 
@@ -226,7 +226,7 @@ _Parameters_
 
 _Returns_
 
-- `string | void`: The protocol part of the URL.
+- `string | undefined`: The protocol part of the URL.
 
 ### getQueryArg
 
@@ -284,7 +284,7 @@ _Parameters_
 
 _Returns_
 
-- `string | void`: The query string part of the URL.
+- `string | undefined`: The query string part of the URL.
 
 ### hasQueryArg
 
