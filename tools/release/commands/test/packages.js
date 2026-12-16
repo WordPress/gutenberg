@@ -1614,7 +1614,12 @@ describe( 'prepared release refs', () => {
 		};
 	}
 
-	async function setUpPackageRelease( fixture, releaseType, usesFragments ) {
+	async function setUpPackageRelease(
+		fixture,
+		releaseType,
+		usesFragments,
+		inferPr = false
+	) {
 		const root = fixture.repositoryPath;
 		const fragmentPath = '.changes/unreleased/85369__ui__bug-fixes.yaml';
 		const newerFragmentPath =
@@ -1672,11 +1677,14 @@ describe( 'prepared release refs', () => {
 			}
 			await writeFile(
 				join( root, fragmentPath ),
-				'project: ui\nkind: Bug Fixes\nbody: Released fix\ntime: 2026-10-01T00:00:00Z\ncustom:\n  PR: "85369"\n'
+				'project: ui\nkind: Bug Fixes\nbody: Released fix\ntime: 2026-10-01T00:00:00Z\n' +
+					( inferPr ? '' : 'custom:\n  PR: "85369"\n' )
 			);
 		}
 		await fixture.git.add( '.' );
-		await fixture.git.commit( 'Pending package changes' );
+		const { commit: noteCommit } = await fixture.git.commit(
+			'Pending package changes'
+		);
 		await fixture.git.raw( 'branch', '-M', 'trunk' );
 		await fixture.git.push( [ '--set-upstream', 'origin', 'trunk' ] );
 		const pluginBranch = 'release/24.6';
@@ -1714,6 +1722,7 @@ describe( 'prepared release refs', () => {
 		};
 		return {
 			config,
+			noteCommit,
 			pluginBranch,
 			packages,
 			baseline,
@@ -1732,8 +1741,10 @@ describe( 'prepared release refs', () => {
 			const fixture = await createGitFixture();
 			try {
 				const root = fixture.repositoryPath;
+				const inferPr = releaseType === 'latest';
 				const {
 					config,
+					noteCommit,
 					pluginBranch,
 					packages,
 					baseline,
@@ -1742,14 +1753,28 @@ describe( 'prepared release refs', () => {
 				} = await setUpPackageRelease(
 					fixture,
 					releaseType,
-					usesFragments
+					usesFragments,
+					inferPr
 				);
 				const previous = await fixture.remote.revparse( [
 					'wp/latest',
 				] );
+				const fetchPullRequestsFn = vi.fn( () => [
+					[
+						{
+							number: 85369,
+							merge_commit_sha: noteCommit,
+							merged_at: '2026-10-01T00:00:00Z',
+						},
+					],
+				] );
 				const state = await prepareNpmRelease( config, {
 					findPluginReleaseBranchNameFn: async () => pluginBranch,
+					fetchPullRequestsFn,
 				} );
+				expect( fetchPullRequestsFn.mock.calls ).toEqual(
+					inferPr ? [ [ noteCommit ] ] : []
+				);
 				// Lerna and npm authentication can still fail before recovery refs exist.
 				expect( await fixture.remote.revparse( [ 'wp/latest' ] ) ).toBe(
 					previous
@@ -1851,7 +1876,7 @@ describe( 'prepared release refs', () => {
 							`trunk:.changes/ui/${ version }.md`,
 						] )
 					: '';
-				expect( compiled.includes( 'Released fix' ) ).toBe(
+				expect( compiled.includes( 'Released fix ([#85369]' ) ).toBe(
 					usesFragments
 				);
 				expect( ( await fixture.git.status() ).isClean() ).toBe( true );

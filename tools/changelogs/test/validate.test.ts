@@ -5,7 +5,10 @@ import os from 'node:os';
 import { afterEach, describe, expect, it } from 'vitest';
 import { dump } from 'js-yaml';
 import { parseFragment, validateAllFragments } from '../lib/validate.ts';
-import { loadUnreleasedFragments } from '../lib/preview.ts';
+import {
+	loadUnreleasedFragments,
+	previewUnreleasedFragments,
+} from '../lib/preview.ts';
 import { run as addFragment } from '../bin/add.mts';
 
 const validFragment = {
@@ -116,7 +119,7 @@ describe( 'shared fragment validation entry points', () => {
 		expect( console ).toHaveErroredWith( errors[ 0 ] );
 	} );
 
-	it( 'fails promptly when unattended authoring omits the PR number', () => {
+	it( 'authors and previews a note before a PR exists without prompting', () => {
 		const root = createFixture();
 		const script = new URL( '../bin/add.mts', import.meta.url );
 		const result = spawnSync(
@@ -134,8 +137,15 @@ describe( 'shared fragment validation entry points', () => {
 			}
 		);
 		expect( result.error ).toBeUndefined();
-		expect( result.status ).toBe( 1 );
-		expect( result.stderr + result.stdout ).toContain( 'PR' );
+		expect( result.status ).toBe( 0 );
+		const [ note ] = loadUnreleasedFragments( root );
+		expect( path.basename( note.filePath ) ).toMatch(
+			/^ui__bug-fixes__[a-f0-9]{12}\.yaml$/
+		);
+		expect( note.custom?.PR ).toBeUndefined();
+		expect( previewUnreleasedFragments( 'ui', root ) ).toContain(
+			'-   Fix alignment.\n'
+		);
 	} );
 
 	it.each( [ '1.0.0', '1.0.0-next.0' ] )(
@@ -206,7 +216,7 @@ describe( 'shared fragment validation entry points', () => {
 
 		fs.writeFileSync(
 			path.join( unreleased, 'ui.yaml' ),
-			dump( { ...validFragment, project: 'ui', custom: {} } )
+			dump( { ...validFragment, project: 'ui', custom: { PR: 0 } } )
 		);
 		expect(
 			validateAllFragments(
@@ -224,7 +234,7 @@ describe( 'shared fragment validation entry points', () => {
 
 	it.each( [
 		[ 'syntax.yaml', 'body: [' ],
-		[ 'missing-pr.yaml', dump( { ...validFragment, custom: {} } ) ],
+		[ 'bad-custom.yaml', dump( { ...validFragment, custom: [] } ) ],
 		[ 'missed.yml', dump( validFragment ) ],
 		[ 'nested/missed.yaml', dump( validFragment ) ],
 	] )(
@@ -246,40 +256,28 @@ describe( 'shared fragment validation entry points', () => {
 		}
 	);
 
-	it( 'rejects authored fragments that omit the PR even when Changie config permits it', () => {
+	it( 'keeps an explicit PR override for each selected package', () => {
 		const root = createFixture();
-		fs.writeFileSync(
-			path.join( root, '.changie.yaml' ),
-			dump( {
-				changesDir: '.changes',
-				unreleasedDir: 'unreleased',
-				projects: [ { key: 'components', label: 'Components' } ],
-				kinds: [ { label: 'Bug Fixes' } ],
-			} )
-		);
 		expect(
 			addFragment(
 				[
 					'-j',
-					'components',
+					'ui,components',
 					'-k',
 					'Bug Fixes',
+					'-m',
+					'PR=12345',
 					'-b',
 					'Fix alignment',
 					'--interactive=false',
 				],
 				root
 			)
-		).toBe( 1 );
-		const files = fs.readdirSync(
-			path.join( root, '.changes', 'unreleased' )
-		);
-		expect( files ).toHaveLength( 1 );
-		expect( validateAllFragments( {}, root ) ).toEqual( [
-			expect.stringContaining( 'custom.PR must be a positive integer' ),
-		] );
-		expect( console ).toHaveErroredWith(
-			expect.stringContaining( 'custom.PR must be a positive integer' )
-		);
+		).toBe( 0 );
+		for ( const project of [ 'ui', 'components' ] ) {
+			expect( previewUnreleasedFragments( project, root ) ).toContain(
+				'Fix alignment ([#12345](https://github.com/WordPress/gutenberg/pull/12345)).'
+			);
+		}
 	} );
 } );

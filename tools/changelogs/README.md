@@ -5,12 +5,20 @@ This private workspace runs [Changie](https://changie.dev) for Gutenberg contrib
 ## How a release works
 
 1.  Contributors add YAML files in `.changes/unreleased/`. The `projects` list in `.changie.yaml` selects which packages use fragments. Other packages keep their manual changelogs.
-2.  The release tool and peer dependency check use fragment kinds to calculate the next version. During release preparation, Gutenberg passes that version to `changie batch` for each selected package. Changie writes one Markdown file for that release in `.changes/<package-name>/` and removes the fragments it used.
+2.  The release tool and peer dependency check use fragment kinds to calculate the next version. Gutenberg looks up missing PR links before it passes that version to `changie batch` for each selected package. Changie writes one Markdown file for that release in `.changes/<package-name>/` and removes the fragments it used.
 3.  `changie merge` rebuilds each package's `CHANGELOG.md` from its published files. The release commit carries the new file, the generated changelog and the fragment deletions back to the target branches. Fragments added on trunk after the cut stay pending.
 
-The required `All` static check runs `npm run lint:changelogs -- --fragments-only`. It compiles pending fragments and compares the generated changelogs with a dry run of `changie merge`. Release preparation also checks the generated files. The separate check for a note citing the current PR stays optional. To fix a published note, edit its release file under `.changes/<package-name>/`, run `npm exec --workspace @wordpress/changelog-tools --no -- changie merge` and commit both files. Use `npm run changelog:preview -- <package-name>` to see pending notes.
+The required `All` static check runs `npm run lint:changelogs -- --fragments-only`. It compiles pending fragments and compares the generated changelogs with a dry run of `changie merge`. Release preparation also checks the generated files. The optional presence check uses `--changed-since=<base-sha>` to find a valid fragment added or edited by the PR for each affected package. If a new fragment includes PR numbers, one must match the current PR. An edit to an existing note can keep the original citation. Manual packages still need a citation for that check. To fix a published note, edit its release file under `.changes/<package-name>/`, run `npm exec --workspace @wordpress/changelog-tools --no -- changie merge` and commit both files. Use `npm run changelog:preview -- <package-name>` to see pending notes.
 
 The release and validation workspaces import the private package's TypeScript modules by package name. Node runs them without a build step. The validation workflow installs only the dependencies needed to run changelog checks.
+
+## How PR links work
+
+Release preparation keeps explicit `custom.PR` values. For each remaining note, it finds the most recent commit that added the file on the branch supplying the release. If a PR restores a reverted change, that PR gets the link. The tool asks GitHub for the merged PR associated with the commit. An exact merge commit takes precedence.
+
+A backport merged through a PR normally links to that backport PR. When the source commit has no clear match, as with a direct cherry-pick, the tool checks the same path in trunk’s history. It can find an entry that a release has already removed. It skips this fallback if trunk has several additions for that path.
+
+If the lookup is ambiguous or finds no PR, the tool warns and publishes the note without a link. If Git or GitHub fails, preparation stops before writing any inferred links. See [Preparing PR links](../../docs/contributors/code/release/package-release-and-core-updates.md#preparing-pr-links) for local requirements and recovery.
 
 ## Migrating a package to Changie
 
@@ -37,7 +45,7 @@ npm run changelog:migrate -- <package-name>
 This performs three operations:
 
 1.  Consolidates all published historical versions into a single baseline file under `.changes/<package-name>/<latest-version>.md`, following [Changie's backup migration guide](https://changie.dev/guide/backup/). Future releases generate their own individual version files alongside this baseline.
-2.  Converts any entries currently under `## Unreleased` into individual fragment files under `.changes/unreleased/<PR>__<package-name>__<kind>__<random>.yaml`. Both migration and `npm run changelog:add` use lowercase hyphenated kinds and a 12-character random hexadecimal suffix derived from a UUID. Migration preserves the order of bullets within each category. Updating a migration regenerates the suffixes.
+2.  Converts any entries currently under `## Unreleased` into individual fragment files under `.changes/unreleased/<package-name>__<kind>__<random>.yaml`. Both migration and `npm run changelog:add` use lowercase hyphenated kinds and a 12-character random hexadecimal suffix derived from a UUID. Migration preserves the order of bullets within each category. Updating a migration regenerates the suffixes.
 3.  Replaces `packages/<package-name>/CHANGELOG.md` with the standard header and the full published history.
 
 ### 3. Register the package in `.changie.yaml`
@@ -79,7 +87,7 @@ npm run lint:changelogs
 For packages published as `0.x.y` pre-releases, promote the package to stable `1.0.0` using:
 
 ```bash
-npm run changelog:add -- -j <package-name> -k "Stable Release" -m "PR=<PR#>" -b "Mark package as stable and production-ready"
+npm run changelog:add -- -j <package-name> -k "Stable Release" -b "Mark package as stable and production-ready"
 ```
 
 This creates a `Stable Release` fragment under `.changes/unreleased/`. During the next automated package release, the presence of the `Stable Release` fragment directs the release bumper to issue a major bump to `1.0.0`.
@@ -117,6 +125,8 @@ Use `--update` only during an initial migration. It replaces that package's base
 If a package has already been migrated, merged into `trunk`, and maintainers decide to reverse the migration back to traditional manual `CHANGELOG.md` maintenance, follow these steps:
 
 ### 1. Run migration rollback
+
+Manual entries require PR links. Set `custom.PR` on any pending fragment that lacks one before rolling back.
 
 Use the migration script's `--rollback` flag:
 

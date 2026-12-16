@@ -11,7 +11,9 @@
  * `--fragments-only` checks pending fragments and generated changelogs only.
  * `--pr` flags a link to that pull request that sits outside Unreleased.
  * `--require-pr` also requires Unreleased to cite that pull request.
+ * `--changed-since` checks the PR diff for fragments and verifies any new explicit citations.
  */
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -79,6 +81,7 @@ export type ValidateOptions = {
 };
 
 export type ParseArgsResult = {
+	changedSince?: string;
 	fragmentsOnly?: boolean;
 	pr: string | undefined;
 	requirePr: string | undefined;
@@ -414,6 +417,7 @@ export function parseArgs( argv: string[] ): ParseArgsResult {
 		strict: true,
 		options: {
 			'fragments-only': { type: 'boolean' },
+			'changed-since': { type: 'string' },
 			pr: { type: 'string' },
 			'require-pr': { type: 'string' },
 		},
@@ -421,6 +425,7 @@ export function parseArgs( argv: string[] ): ParseArgsResult {
 
 	return {
 		fragmentsOnly: values[ 'fragments-only' ],
+		changedSince: values[ 'changed-since' ],
 		pr: values.pr,
 		requirePr: values[ 'require-pr' ],
 		paths: positionals,
@@ -434,9 +439,35 @@ export function parseArgs( argv: string[] ): ParseArgsResult {
  */
 export function run( argv: string[], repoRoot = REPO_ROOT ): number {
 	let options: ParseArgsResult;
+	let changedPaths: Map< string, string > | undefined;
 	try {
 		options = parseArgs( argv );
 		checkGeneratedChangelogs( repoRoot );
+		if ( options.changedSince !== undefined ) {
+			const changed = execFileSync(
+				'git',
+				[
+					'diff',
+					'--name-status',
+					'-z',
+					'--no-renames',
+					'--diff-filter=AM',
+					'--end-of-options',
+					`${ options.changedSince }...HEAD`,
+					'--',
+					'.changes/unreleased/',
+				],
+				{ cwd: repoRoot, encoding: 'utf8' }
+			).split( '\0' );
+			// With rename detection off, each record is a status and a path.
+			changedPaths = new Map();
+			for ( let i = 0; i + 1 < changed.length; i += 2 ) {
+				changedPaths.set(
+					join( repoRoot, changed[ i + 1 ] ),
+					changed[ i ]
+				);
+			}
+		}
 	} catch ( error ) {
 		const message =
 			error instanceof Error ? error.message : String( error );
@@ -497,12 +528,18 @@ export function run( argv: string[], repoRoot = REPO_ROOT ): number {
 		}
 	}
 
-	// Check the full directory once, or require the PR in each selected package.
+	// A fragment can be written before the PR exists. In CI, check that
+	// this PR changed a valid note for each selected package.
 	const targets =
-		paths.length || requirePr ? [ ...toCompile ] : [ undefined ];
+		paths.length || requirePr || changedPaths
+			? [ ...toCompile ]
+			: [ undefined ];
 	const fragmentErrors = new Set(
 		targets.flatMap( ( project ) =>
-			validateAllFragments( { project, requirePr }, repoRoot )
+			validateAllFragments(
+				{ project, changedPaths, requirePr },
+				repoRoot
+			)
 		)
 	);
 	for ( const error of fragmentErrors ) {

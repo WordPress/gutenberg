@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
+import { tmpdir } from 'node:os';
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { loadChangieConfig } from '../lib/config.ts';
@@ -35,19 +36,42 @@ export function run(
 			);
 		}
 	}
-	const result = spawnSync(
-		process.execPath,
-		[
-			changieBin,
-			'new',
-			...args,
-			...( process.stdin.isTTY ? [] : [ '--interactive=false' ] ),
-		],
-		{
-			stdio: 'inherit',
-			cwd: repoRoot,
-		}
+	// Changie prompts for every configured custom field, even optional ones.
+	// Enable the PR field only when the caller supplied a metadata flag.
+	const override = args.some( ( arg ) =>
+		/^(?:-m|--custom(?:=|$))/.test( arg )
 	);
+	const temp = override
+		? fs.mkdtempSync( path.join( tmpdir(), 'changie-add-' ) )
+		: undefined;
+	let result;
+	try {
+		const env = { ...process.env };
+		if ( temp ) {
+			env.CHANGIE_CONFIG_PATH = path.join( temp, '.changie.yaml' );
+			fs.writeFileSync(
+				env.CHANGIE_CONFIG_PATH,
+				JSON.stringify( {
+					...config,
+					custom: [ { key: 'PR', type: 'int', minInt: 1 } ],
+				} )
+			);
+		}
+		result = spawnSync(
+			process.execPath,
+			[
+				changieBin,
+				'new',
+				...args,
+				...( process.stdin.isTTY ? [] : [ '--interactive=false' ] ),
+			],
+			{ stdio: 'inherit', cwd: repoRoot, env }
+		);
+	} finally {
+		if ( temp ) {
+			fs.rmSync( temp, { recursive: true, force: true } );
+		}
+	}
 	if ( result.error ) {
 		throw result.error;
 	}

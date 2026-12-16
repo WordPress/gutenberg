@@ -7,12 +7,13 @@ const { inc: semverInc, parse: semverParse } = require( 'semver' );
 const { simpleGit } = require( 'simple-git' );
 const { parseChangieConfig } = require( '@wordpress/changelog-tools/config' );
 const {
+	attributeUnreleasedFragments,
 	batchChangiePackage,
 	checkGeneratedChangelogs,
 	mergeChangieChangelogs,
 	getChangieUnreleasedLines,
 } = require( '@wordpress/changelog-tools/release' );
-const { log, formats } = require( '../lib/logger' );
+const { log, warn, formats } = require( '../lib/logger' );
 const runNpm = require( '../lib/run-npm.cts' );
 const {
 	askForConfirmation,
@@ -234,12 +235,17 @@ function checkChangelogBackport( cwd, branch, commit ) {
  * Update CHANGELOG files with the new version number for those packages that
  * contain new entries.
  *
- * @param {WPPackagesConfig} config           Command config.
- * @param {string[]}         backportBranches Branches to check before publication.
+ * @param {WPPackagesConfig}            config              Command config.
+ * @param {string|undefined}            pluginReleaseBranch Branch supplying the release snapshot.
+ * @param {(commit: string) => unknown} [fetchPullRequests] Retrieve PRs associated with a commit.
  *
  * @return {?string}   The optional commit's hash when changelog files updated.
  */
-async function updatePackages( config, backportBranches ) {
+async function updatePackages(
+	config,
+	pluginReleaseBranch,
+	fetchPullRequests
+) {
 	const {
 		abortMessage,
 		gitWorkingDirectoryPath,
@@ -329,9 +335,28 @@ async function updatePackages( config, backportBranches ) {
 		return;
 	}
 
+	const repo = simpleGit( gitWorkingDirectoryPath );
+	const changieProjects = new Set(
+		packagesToUpdate
+			.map( ( { pkgKey } ) => pkgKey )
+			.filter( ( key ) => changieLines.has( key ) )
+	);
+	// The sync commit copies a tree, so look up notes on the source branch.
+	// Pin that commit before refreshing the backport destinations below.
+	const sourceTip = changieProjects.size
+		? await repo.revparse( [
+				pluginReleaseBranch
+					? `origin/${ pluginReleaseBranch }`
+					: 'HEAD',
+			] )
+		: undefined;
+	const backportBranches = getBackportBranches(
+		releaseType,
+		pluginReleaseBranch
+	);
+
 	// A manual release inserts its heading under Unreleased. That backport
 	// conflicts after npm publication if trunk has migrated in the meantime.
-	const repo = simpleGit( gitWorkingDirectoryPath );
 	if ( backportBranches.length ) {
 		await repo.raw(
 			'fetch',
@@ -365,13 +390,26 @@ async function updatePackages( config, backportBranches ) {
 		}
 	}
 
+	if ( sourceTip ) {
+		const unresolved = attributeUnreleasedFragments(
+			changieProjects,
+			sourceTip,
+			gitWorkingDirectoryPath,
+			fetchPullRequests
+		);
+		for ( const file of unresolved ) {
+			warn(
+				`${ file }: no unambiguous merged PR found. This entry will be published without a PR link.`
+			);
+		}
+	}
+
 	log(
 		'>> Recommended version bumps based on the changes detected in CHANGELOG files:'
 	);
 
 	// e.g. "2022-11-01T00:13:26.102Z" -> "2022-11-01"
 	const publishDate = new Date().toISOString().split( 'T' )[ 0 ];
-	let hasChangiePackages = false;
 
 	await Promise.all(
 		packagesToUpdate.map(
@@ -388,8 +426,7 @@ async function updatePackages( config, backportBranches ) {
 						? nextVersion + '-next.0'
 						: nextVersion;
 
-				if ( changieLines.has( pkgKey ) ) {
-					hasChangiePackages = true;
+				if ( changieProjects.has( pkgKey ) ) {
 					batchChangiePackage(
 						pkgKey,
 						targetVersion,
@@ -425,7 +462,7 @@ async function updatePackages( config, backportBranches ) {
 		)
 	);
 
-	if ( hasChangiePackages ) {
+	if ( changieProjects.size ) {
 		mergeChangieChangelogs( gitWorkingDirectoryPath );
 	}
 
@@ -441,7 +478,7 @@ async function updatePackages( config, backportBranches ) {
 		.add( [ './*' ] )
 		.commit( 'Update changelog files' );
 
-	if ( commitHash && hasChangiePackages ) {
+	if ( commitHash && changieProjects.size ) {
 		for ( const branch of backportBranches ) {
 			checkChangelogBackport(
 				gitWorkingDirectoryPath,
@@ -1979,7 +2016,8 @@ async function prepareNpmRelease( config, deps = {} ) {
 	return {
 		changelogCommit: await updatePackagesFn(
 			config,
-			getBackportBranches( config.releaseType, pluginReleaseBranch )
+			pluginReleaseBranch,
+			deps.fetchPullRequestsFn
 		),
 		pluginReleaseBranch,
 	};

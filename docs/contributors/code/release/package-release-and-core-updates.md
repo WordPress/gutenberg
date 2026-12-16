@@ -29,7 +29,7 @@ Behind the scenes, all steps are automated via `npm exec --no release-cli -- npm
 5. Check out all the files from the release branch: `git checkout release/x.x -- .`.
 6. Commit the sync locally on `wp/latest` with `git commit -m "Merge changes published in the Gutenberg plugin vX.X release"`.
 7. Update package changelogs and versions:
-    - For packages configured with Changie (listed in `.changie.yaml`), batch the unreleased fragments for each package: `npm exec --workspace @wordpress/changelog-tools --no -- changie batch <version> --project <package-name>`, then merge the compiled changelogs: `npm exec --workspace @wordpress/changelog-tools --no -- changie merge`.
+    - For packages configured with Changie, [prepare the PR links](#preparing-pr-links). Batch each package’s notes with `npm exec --workspace @wordpress/changelog-tools --no -- changie batch <version> --project <package-name>`, then merge the compiled changelogs: `npm exec --workspace @wordpress/changelog-tools --no -- changie merge`.
     - For traditional packages not yet using Changie, update `CHANGELOG.md` directly by replacing `## Unreleased` with `## Unreleased\n\n## <version> (<date>)`.
     - When calculating versions, assume the package versions are written using this format `major.minor.patch` and make sure at least the `minor` version bump is applied. For example, if the changelog of the package to be released indicates that the next unreleased version is `5.6.1`, choose `5.7.0` as the `minor` version bump. This is important as the patch version numbers should be reserved in case bug fixes are needed for a minor WordPress release (see below).
     - Commit the updated changelogs, fragment removals, and version files to the `wp/latest` branch. Check that the commit applies to [both backport destinations](#backporting-package-changelog-entries). Keep both commits local during preparation.
@@ -40,6 +40,12 @@ Behind the scenes, all steps are automated via `npm exec --no release-cli -- npm
     - You'll be asked for your One-Time Password (OTP) a couple of times. This is the code from the 2FA authenticator app you use. Depending on how many packages are to be released you may be asked for more than one OTP, as they tend to expire before all packages are released.
     - If the publishing process ends up incomplete (perhaps because it timed-out or a bad OTP was introduced), inspect npm state before resuming with [`npm exec --no -- lerna publish from-package`](https://lerna.js.org/docs/features/version-and-publish#from-package). See [Recovering from a partial npm publish](#recovering-from-a-partial-npm-publish).
 11. Finally, now that the npm packages are published, cherry-pick the commits created by lerna ("Publish") and the changelog/version updates (including `CHANGELOG.md`, `package.json`, and `.changes/` files) into the `trunk` branch of Gutenberg.
+
+### Preparing PR links
+
+For a local automated release, use a GitHub CLI version that supports `gh api --paginate --slurp`. Sign in with `gh auth login --hostname github.com` or provide a `GH_TOKEN` with read access to pull requests. The release tool looks up missing PR numbers before batching. If any notes need a lookup, a shallow checkout first fetches the full Git history. Notes with an explicit `custom.PR` skip the lookup. If a lookup fails, check GitHub access and retry from a fresh checkout. If no single merged PR matches, the tool warns and omits the link.
+
+When running `changie batch` by hand, set `custom.PR` in the pending YAML files first. The standalone command only renders links already in the files.
 
 ### Migrating between package releases
 
@@ -165,7 +171,7 @@ The check uses the branches as they stood during preparation. A later edit can s
 
 If a backport reports a modify/delete conflict on a fragment after npm publication, save the correction and identify the version that shipped. Restore the original fragment on the affected branch from the release cut. Keep any separate, unreleased change in a new fragment. Re-run the same workflow using the [prepared release](#recovering-from-a-partial-npm-publish). It checks the published versions and resumes the backport. Do not start a new release. Apply wording corrections to the published version file after the backport, run `npm exec --workspace @wordpress/changelog-tools --no -- changie merge`, and commit the corrected file and generated changelog.
 
-If the target will publish a package back to trunk, first check [Migrating between package releases](#migrating-between-package-releases). For other targets that need a changelog entry and still use manual changelogs, copy the rendered entry into that branch's package `CHANGELOG.md` under the appropriate `Unreleased` subsection. On the source branch, run `npm run changelog:preview -- -p <package-name>` (for example, `npm run changelog:preview -- -p ui`) to render pending entries; for an already-released entry, copy it from the source branch's package `CHANGELOG.md` instead. Preserve the category, description, and PR citation, and exclude the corresponding `.changes/unreleased/` fragment from the backport. Whether a package uses fragments is determined by the target branch's `.changie.yaml` `projects` list, not the source branch's configuration. This does not add a package-changelog requirement to Gutenberg plugin or WordPress Core backports.
+If the target will publish a package back to trunk, first check [Migrating between package releases](#migrating-between-package-releases). For other targets that need a changelog entry and still use manual changelogs, copy the rendered entry into that branch's package `CHANGELOG.md` under the appropriate `Unreleased` subsection. On the source branch, run `npm run changelog:preview -- -p <package-name>` (for example, `npm run changelog:preview -- -p ui`) to render pending entries; for an already-released entry, copy it from the source branch's package `CHANGELOG.md` instead. Keep the category and description. Add the source PR link if the preview omits it. Exclude the corresponding `.changes/unreleased/` fragment from the backport. Whether a package uses fragments is determined by the target branch's `.changie.yaml` `projects` list, not the source branch's configuration. This does not add a package-changelog requirement to Gutenberg plugin or WordPress Core backports.
 
 ### Publishing a standalone bugfix
 
@@ -223,7 +229,7 @@ To publish packages to npm with bugfixes, select `bugfix` from the "Release type
 Behind the scenes, the rest of the process is automated with `npm exec --no release-cli -- npm-bugfix` command. For the record, the manual process would look very close to the following steps:
 
 1. Check out the `wp/latest` branch.
-2. Update the changelogs of the packages with the new publish version calculated and commit to the `wp/latest` branch. For Changie packages, batch using `npm exec --workspace @wordpress/changelog-tools --no -- changie batch <version> --project <package-name>` and `npm exec --workspace @wordpress/changelog-tools --no -- changie merge`; for other packages, edit `CHANGELOG.md` directly.
+2. Update the changelogs of the packages with the new publish version calculated and commit to the `wp/latest` branch. For Changie packages, [prepare the PR links](#preparing-pr-links) and batch using `npm exec --workspace @wordpress/changelog-tools --no -- changie batch <version> --project <package-name>` and `npm exec --workspace @wordpress/changelog-tools --no -- changie merge`; for other packages, edit `CHANGELOG.md` directly.
 3. Log-in to npm via the console: `npm login`. Note that you should have 2FA enabled.
 4. From the `wp/latest` branch, install npm dependencies with `npm ci`.
 5. Run the script `npm exec --no -- lerna publish --no-private`.

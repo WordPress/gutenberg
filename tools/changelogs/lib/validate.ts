@@ -6,7 +6,10 @@ import { loadChangieConfig } from './config.ts';
 
 // Changie uses the original text in PR links. Numeric conversion would
 // accept values such as 12345.0 and match them to a different URL.
-const fragmentSchema = FAILSAFE_SCHEMA.withTags( nullCoreTag, boolCoreTag );
+export const fragmentSchema = FAILSAFE_SCHEMA.withTags(
+	nullCoreTag,
+	boolCoreTag
+);
 
 const isPrNumber = ( value: unknown ) =>
 	typeof value === 'string' &&
@@ -18,10 +21,12 @@ export interface Fragment {
 	kind: string;
 	body: string;
 	time?: unknown;
-	custom: { PR: string; RelatedPRs?: string };
+	custom?: { PR: string; RelatedPRs?: string };
 }
 
 interface ValidationOptions {
+	/** Git status of each added or edited fragment, keyed by absolute path. */
+	changedPaths?: ReadonlyMap< string, string >;
 	requirePr?: string;
 	project?: string;
 }
@@ -58,7 +63,8 @@ export function parseFragment(
 		return { errors: [ `${ filePath }: fragment must be a YAML object.` ] };
 	}
 	const data = parsed as Record< string, unknown >;
-	const { project, kind, body, custom } = data;
+	const { project, kind, body } = data;
+	const custom = data.custom ?? {};
 	const allowedProjects = config.projects.map( ( item ) => item.key );
 	// Skip another project's entries only when the owner is unambiguous.
 	if (
@@ -138,33 +144,34 @@ export function parseFragment(
 			);
 		}
 	}
-	const metadata =
-		custom && typeof custom === 'object' && ! Array.isArray( custom )
-			? ( custom as Record< string, unknown > )
-			: {};
-	const { PR: pr, RelatedPRs: related } = metadata;
+	if ( typeof custom !== 'object' || Array.isArray( custom ) ) {
+		errors.push( `${ filePath }: 'custom' must be a YAML mapping.` );
+	}
+	const metadata = custom as Record< string, unknown >;
+	const pr = metadata.PR ?? '';
+	const related = metadata.RelatedPRs;
 	const otherPrs = typeof related === 'string' ? related.split( ',' ) : [];
-	if ( ! isPrNumber( pr ) ) {
+	if ( pr !== '' && ! isPrNumber( pr ) ) {
 		errors.push(
 			`${ filePath }: custom.PR must be a positive integer. Add the Gutenberg pull request number.`
 		);
 	}
 	if (
 		related !== undefined &&
-		( ! otherPrs.length ||
+		( ! pr ||
+			! otherPrs.length ||
 			otherPrs.some( ( id ) => ! isPrNumber( id ) ) ||
 			new Set( [ pr, ...otherPrs ] ).size !== otherPrs.length + 1 )
 	) {
 		errors.push(
-			`${ filePath }: custom.RelatedPRs must list distinct additional PR numbers separated by commas.`
+			`${ filePath }: Set custom.PR and list distinct additional PR numbers in custom.RelatedPRs, separated by commas.`
 		);
 	}
 	if (
 		errors.length ||
 		typeof project !== 'string' ||
 		typeof kind !== 'string' ||
-		typeof body !== 'string' ||
-		typeof pr !== 'string'
+		typeof body !== 'string'
 	) {
 		return { errors };
 	}
@@ -175,10 +182,15 @@ export function parseFragment(
 			kind,
 			body,
 			time: data.time,
-			custom: {
-				PR: pr,
-				...( typeof related === 'string' && { RelatedPRs: related } ),
-			},
+			...( typeof pr === 'string' &&
+				pr && {
+					custom: {
+						PR: pr,
+						...( typeof related === 'string' && {
+							RelatedPRs: related,
+						} ),
+					},
+				} ),
 		},
 	};
 }
@@ -243,16 +255,36 @@ export function validateAllFragments(
 	options: ValidationOptions = {},
 	repoRoot = process.cwd()
 ) {
-	const { requirePr, project } = options;
+	const { requirePr, project, changedPaths } = options;
 	const { fragments, errors } = readFragments( repoRoot, project );
 	if (
-		requirePr &&
-		! fragments.some(
-			( { custom } ) =>
-				custom.PR === requirePr ||
-				custom.RelatedPRs?.split( ',' ).includes( requirePr )
-		)
+		changedPaths &&
+		! fragments.some( ( { filePath } ) => changedPaths.has( filePath ) )
 	) {
+		errors.push(
+			`No valid unreleased fragment was added or edited for '${ project }'. Add one with npm run changelog:add.`
+		);
+	}
+	if ( ! requirePr ) {
+		return errors;
+	}
+	const citesPr = ( { custom }: Fragment ) =>
+		custom?.PR === requirePr ||
+		custom?.RelatedPRs?.split( ',' ).includes( requirePr );
+	if ( changedPaths ) {
+		// Editing an older note should preserve its original attribution.
+		for ( const fragment of fragments ) {
+			if (
+				changedPaths.get( fragment.filePath ) === 'A' &&
+				fragment.custom?.PR &&
+				! citesPr( fragment )
+			) {
+				errors.push(
+					`${ fragment.filePath }: This new note must cite PR #${ requirePr } in custom.PR or custom.RelatedPRs. To link it automatically, omit the PR fields.`
+				);
+			}
+		}
+	} else if ( ! fragments.some( citesPr ) ) {
 		errors.push(
 			`No unreleased fragment found citing required PR #${ requirePr }` +
 				( project ? ` for project '${ project }'` : '' )

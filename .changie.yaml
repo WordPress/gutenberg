@@ -9,8 +9,8 @@ changeFormat: >-
     {{- $body := trim .Body -}}
     {{- $nested := regexFind "(?s)\r?\n[ \\t]+([-+*]|[0-9]+[.)])[ \\t]+.*" $body -}}
     {{- $parent := trimSuffix $nested $body | trim -}}
-    -   {{regexReplaceAll `([^.])\.$` $parent "$1"}} ({{with .Custom.RelatedPRs}}{{range splitList "," .}}[#{{.}}](https://github.com/WordPress/gutenberg/pull/{{.}}), {{end}}{{end}}[#{{.Custom.PR}}](https://github.com/WordPress/gutenberg/pull/{{.Custom.PR}})).{{$nested}}
-fragmentFileFormat: '{{.Custom.PR}}__{{.Project}}__{{.Kind | kebabcase}}__{{uuidv4 | replace "-" "" | trunc 12}}'
+    -   {{regexReplaceAll `([^.])\.$` $parent "$1"}}{{if .Custom.PR}} ({{with .Custom.RelatedPRs}}{{range splitList "," .}}[#{{.}}](https://github.com/WordPress/gutenberg/pull/{{.}}), {{end}}{{end}}[#{{.Custom.PR}}](https://github.com/WordPress/gutenberg/pull/{{.Custom.PR}})){{end}}.{{$nested}}
+fragmentFileFormat: '{{.Project}}__{{.Kind | kebabcase}}__{{uuidv4 | replace "-" "" | trunc 12}}'
 
 newlines:
     afterChangelogHeader: 0
@@ -23,14 +23,6 @@ newlines:
     beforeChange: 0
     afterChange: 0
     endOfVersion: 1
-
-# Custom choices prompted during fragment creation.
-# We prompt for the Gutenberg Pull Request number to link PRs in changelog output.
-custom:
-    - key: PR
-      label: Gutenberg Pull Request Number
-      type: int
-      minInt: 1
 
 # Kinds match Gutenberg's canonical changelog subsections and ordering.
 # Gutenberg chooses the version before running changie batch. Stable Release

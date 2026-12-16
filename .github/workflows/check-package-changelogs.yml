@@ -193,8 +193,7 @@ jobs:
 
                   echo "packages=$(jq --compact-output --null-input '$ARGS.positional' --args "${changed[@]}")" >> "$GITHUB_OUTPUT"
 
-    # Presence: Each package with relevant changes needs a changelog note
-    # citing this pull request.
+    # Each affected package needs a changed fragment or a manual entry citing this PR.
     presence:
         # GitHub appends the package to each matrix job's name. A skipped job
         # shows the name as written, so it must not use the `matrix` context.
@@ -245,11 +244,12 @@ jobs:
                   cache: 'false'
             - name: Install changelog dependencies
               run: npm ci --workspace @wordpress/validation-tools --omit=dev --ignore-scripts --no-audit --no-fund
-            - name: Check CHANGELOG cites this PR
+            - name: Check for a changed fragment or a manual entry citing this PR
               env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
                   PR_NUMBER: ${{ github.event.number }}
                   PACKAGE_NAME: ${{ matrix.package }}
-              run: npm run lint:changelogs -- --require-pr="$PR_NUMBER" "packages/$PACKAGE_NAME/CHANGELOG.md"
+              run: npm run lint:changelogs -- --changed-since="$BASE_SHA" --require-pr="$PR_NUMBER" "packages/$PACKAGE_NAME/CHANGELOG.md"
 
     # Scope manual checks to touched changelogs. The required All job always
     # checks every fragment and generated changelog, including deletions.
