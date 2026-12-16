@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Buttons: Preserve the link target and `rel` when transforming a Paragraph into Buttons ([#88551](https://github.com/WordPress/gutenberg/pull/88551)).
+
 ## 12.4.0 (2026-12-16)
 
 ### Enhancements
