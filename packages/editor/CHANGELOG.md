@@ -9,6 +9,7 @@
 
 ### Bug Fixes
 
+-   Notes: Keep a block's notes when it is switched to a List, instead of leaving them attached to no block ([#88659](https://github.com/WordPress/gutenberg/pull/88659)).
 -   Link: Show why creating a page from the link popover failed, such as being offline, instead of an unknown error ([#88516](https://github.com/WordPress/gutenberg/pull/88516)).
 -   Preview menu: Allow turning responsive styles on or off when Desktop is selected ([#87932](https://github.com/WordPress/gutenberg/pull/87932)).
 -   `mediaUpload`: Call the `onSuccess` callback once all uploads in a batch settle, instead of forwarding the unsupported option to `uploadMedia()` ([#88292](https://github.com/WordPress/gutenberg/pull/88292)).
