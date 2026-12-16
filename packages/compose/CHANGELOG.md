@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 9.4.0 (2026-12-16)
+
 ### Bug Fixes
 
 -   `debounce`: Accept a callback with typed parameters ([#88163](https://github.com/WordPress/gutenberg/pull/88163)).
