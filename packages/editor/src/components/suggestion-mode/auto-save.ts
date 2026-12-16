@@ -121,7 +121,6 @@ export function operationsForBlock(
 			ops.push( structural );
 		}
 	}
-	const { metadata: _meta, ...live } = attributes ?? {};
 	// A proposal grouped with other blocks' suggestions (a deletion across
 	// blocks) names the group; on a structural marker that op already does.
 	const groupId =
@@ -129,7 +128,7 @@ export function operationsForBlock(
 			? { groupId: marker.groupId }
 			: {};
 	for ( const op of operationsFromMarker(
-		live,
+		attributes,
 		proposedAttributes( marker )
 	) ) {
 		ops.push( { ...op, ...groupId } );

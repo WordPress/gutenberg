@@ -126,6 +126,37 @@ describe( 'operationsFromMarker', () => {
 		] );
 	} );
 
+	it( 'records a metadata proposal by the keys it changes', () => {
+		const suggestion = { type: 'pending-attributes' };
+		const live = {
+			metadata: { noteId: [ 1 ], suggestion, name: 'Hero', bindings: {} },
+		};
+		// The baseline names neither the marker nor the note link.
+		expect(
+			operationsFromMarker( live, { metadata: { name: 'Banner' } } )
+		).toEqual( [
+			{
+				type: 'attribute-set',
+				attribute: 'metadata',
+				before: { name: 'Hero' },
+				after: { name: 'Banner' },
+			},
+		] );
+		expect(
+			operationsFromMarker( live, { metadata: { name: null } } )
+		).toEqual( [
+			{
+				type: 'attribute-set',
+				attribute: 'metadata',
+				before: { name: 'Hero' },
+				after: { name: null },
+			},
+		] );
+		expect(
+			operationsFromMarker( live, { metadata: { name: 'Hero' } } )
+		).toEqual( [] );
+	} );
+
 	it( 'returns an empty array for an empty proposal', () => {
 		expect( operationsFromMarker( { a: 1 }, {} ) ).toEqual( [] );
 		expect( operationsFromMarker( { a: 1 }, null ) ).toEqual( [] );
@@ -155,6 +186,33 @@ describe( 'applyOperations', () => {
 			content: 'Hi',
 			level: 3,
 			align: 'left',
+		} );
+	} );
+
+	it( 'removes a metadata key proposed as null and keeps the others', () => {
+		const suggestion = { type: 'pending-attributes' };
+		const result = applyOperations(
+			{
+				metadata: {
+					noteId: [ 1 ],
+					suggestion,
+					name: 'Hero',
+					bindings: { a: 1 },
+				},
+			},
+			[
+				{
+					type: 'attribute-set',
+					attribute: 'metadata',
+					before: { name: 'Hero' },
+					after: { name: null },
+				},
+			]
+		);
+		expect( result.metadata ).toEqual( {
+			noteId: [ 1 ],
+			suggestion,
+			bindings: { a: 1 },
 		} );
 	} );
 
@@ -271,6 +329,22 @@ describe( 'hasAttributeConflict', () => {
 				rename,
 			] )
 		).toBe( true );
+	} );
+
+	it( 'reads no conflict into a rename or a reset of a named block', () => {
+		const live = { metadata: { noteId: [ 1 ], name: 'Hero' } };
+		for ( const after of [ { name: 'Banner' }, { name: null } ] ) {
+			const op = {
+				type: 'attribute-set',
+				attribute: 'metadata',
+				before: { name: 'Hero' },
+				after,
+			};
+			expect( hasAttributeConflict( live, [ op ] ) ).toBe( false );
+			expect(
+				hasAttributeConflict( { metadata: { name: 'Other' } }, [ op ] )
+			).toBe( true );
+		}
 	} );
 
 	it( 'ignores unrelated attribute changes on the block', () => {

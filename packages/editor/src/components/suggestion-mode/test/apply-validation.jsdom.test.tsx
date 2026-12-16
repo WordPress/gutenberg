@@ -449,6 +449,61 @@ describe( 'accepting an attribute suggestion', () => {
 		);
 	} );
 
+	describe( 'a proposal to reset the block name', () => {
+		// The marker and the note's operations, as JSON stores them.
+		const stored = ( live: Record< string, any >, changes: any ) => {
+			const { metadata } = JSON.parse(
+				JSON.stringify(
+					withProposedAttributes( {
+						metadata: live.metadata,
+						liveAttributes: live,
+						changes: { metadata: changes },
+						authorId: 3,
+					} )
+				)
+			);
+			const operations = JSON.parse(
+				JSON.stringify(
+					operationsFromMarker( live, metadata.suggestion?.after )
+				)
+			);
+			return { metadata, operations };
+		};
+
+		it( 'removes the name and keeps the rest of the metadata', async () => {
+			const live = {
+				metadata: {
+					noteId: [ NOTE ],
+					name: 'Hero',
+					categories: [ 'x' ],
+				},
+			};
+			const { metadata, operations } = stored( live, {
+				noteId: [ NOTE ],
+				categories: [ 'x' ],
+			} );
+			const { accept, attributes, errors } = setup( { metadata } );
+			await accept( payloadOf( operations ) );
+			expect( errors() ).toEqual( [] );
+			expect( attributes().metadata ).toEqual( {
+				noteId: [ NOTE ],
+				categories: [ 'x' ],
+			} );
+		} );
+
+		it( 'removes the name when it was all the metadata the block had', async () => {
+			const live = { metadata: { name: 'Hero' } };
+			const { metadata, operations } = stored( live, undefined );
+			const { accept, attributes, errors } = setup( {
+				metadata: { ...metadata, noteId: [ NOTE ] },
+			} );
+			await accept( payloadOf( operations ) );
+			expect( errors() ).toEqual( [] );
+			expect( attributes().metadata?.name ).toBeUndefined();
+			expect( attributes().metadata?.suggestion ).toBeUndefined();
+		} );
+	} );
+
 	it( 'refuses an unsafe value that rides on a suggested insertion', async () => {
 		const metadata = {
 			noteId: [ NOTE ],

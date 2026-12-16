@@ -79,6 +79,49 @@ export function isAttributeEqual( a: any, b: any ): boolean {
 	return true;
 }
 
+/** Metadata keys the system owns; a proposal never sets them. */
+const SYSTEM_METADATA_KEYS = [ 'noteId', 'suggestion' ];
+
+function isPlainObject( value: unknown ): value is Record< string, any > {
+	return (
+		value !== null && typeof value === 'object' && ! Array.isArray( value )
+	);
+}
+
+/**
+ * The operation for a `metadata` proposal. `metadata` also holds the marker
+ * and the note links, so the operation names only the keys the proposal
+ * changes, each with its baseline; a null removes the key.
+ *
+ * @param live     The block's live `metadata`.
+ * @param proposed The marker's proposal for it.
+ * @return The operation, or null when the proposal changes nothing.
+ */
+function metadataOperation(
+	live: unknown,
+	proposed: unknown
+): SuggestionOperation | null {
+	if ( ! isPlainObject( proposed ) ) {
+		return null;
+	}
+	const baseline = isPlainObject( live ) ? live : {};
+	const before: Record< string, unknown > = {};
+	const after: Record< string, unknown > = {};
+	for ( const [ key, value ] of Object.entries( proposed ) ) {
+		if (
+			SYSTEM_METADATA_KEYS.includes( key ) ||
+			isAttributeEqual( baseline[ key ] ?? null, value ?? null )
+		) {
+			continue;
+		}
+		before[ key ] = baseline[ key ] ?? null;
+		after[ key ] = value ?? null;
+	}
+	return Object.keys( after ).length > 0
+		? { type: 'attribute-set', attribute: 'metadata', before, after }
+		: null;
+}
+
 /**
  * Build attribute-set operations from a block's proposal: one op per
  * proposed attribute whose value differs from the live (baseline) value.
@@ -94,6 +137,13 @@ export function operationsFromMarker(
 ): SuggestionOperation[] {
 	const operations: SuggestionOperation[] = [];
 	for ( const [ attribute, proposed ] of Object.entries( after || {} ) ) {
+		if ( attribute === 'metadata' ) {
+			const op = metadataOperation( liveAttributes?.metadata, proposed );
+			if ( op ) {
+				operations.push( op );
+			}
+			continue;
+		}
 		const before = liveAttributes?.[ attribute ];
 		// A null proposal unsets the attribute.
 		if ( ! isAttributeEqual( before ?? null, proposed ?? null ) ) {
@@ -151,9 +201,6 @@ export function clearSuggestionMarkerAttributes(
 	return { metadata: rest };
 }
 
-/** Metadata keys the system owns; a proposal never sets them. */
-const SYSTEM_METADATA_KEYS = [ 'noteId', 'suggestion' ];
-
 /**
  * A proposed `style` as its suggester typed it.
  *
@@ -190,8 +237,9 @@ export function withStyleEntitiesDecoded( value: unknown, key = '' ): unknown {
  * to produce the new attributes. Pure function — no side effects.
  *
  * A `metadata` proposal holds only the keys it changes (a new block name,
- * say), so it is merged into the block's metadata, which also carries the
- * note links and the markers. Every other attribute is replaced.
+ * say, or null for a name to remove), so it is merged into the block's
+ * metadata, which also carries the note links and the markers. Every other
+ * attribute is replaced.
  *
  * @param currentAttributes Block's current attributes.
  * @param operations        Operations from the payload.
@@ -214,16 +262,19 @@ export function applyOperations(
 					: ( op.after ?? undefined );
 			continue;
 		}
-		if (
-			op.after &&
-			typeof op.after === 'object' &&
-			! Array.isArray( op.after )
-		) {
-			const proposed = { ...op.after };
-			for ( const key of SYSTEM_METADATA_KEYS ) {
-				delete proposed[ key ];
+		if ( isPlainObject( op.after ) ) {
+			const metadata = { ...result.metadata };
+			for ( const [ key, value ] of Object.entries( op.after ) ) {
+				if ( SYSTEM_METADATA_KEYS.includes( key ) ) {
+					continue;
+				}
+				if ( value === null ) {
+					delete metadata[ key ];
+				} else {
+					metadata[ key ] = value;
+				}
 			}
-			result.metadata = { ...result.metadata, ...proposed };
+			result.metadata = metadata;
 		}
 	}
 	return result;

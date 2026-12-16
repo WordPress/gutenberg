@@ -260,6 +260,93 @@ describe( 'withProposedAttributes', () => {
 		} );
 		expect( next ).toEqual( { metadata: {} } );
 	} );
+	describe( 'a metadata key the edit drops', () => {
+		const marked = ( after: Record< string, unknown > ) => ( {
+			type: PENDING_ATTRIBUTES,
+			authorId: 1,
+			after,
+		} );
+
+		it( 'is proposed as null beside the metadata the edit keeps', () => {
+			const stored = {
+				metadata: { noteId: [ 7 ], name: 'Hero', bindings: { a: 1 } },
+			};
+			// Block rename resets a name by leaving the key out.
+			const { metadata } = withProposedAttributes( {
+				metadata: stored.metadata,
+				liveAttributes: stored,
+				changes: {
+					metadata: { noteId: [ 7 ], bindings: { a: 1 } },
+				},
+				authorId: 1,
+			} );
+			expect(
+				JSON.parse( JSON.stringify( metadata ) ).suggestion
+			).toEqual( marked( { metadata: { name: null } } ) );
+		} );
+
+		it( 'is proposed as null when the edit leaves no metadata at all', () => {
+			const stored = { metadata: { name: 'Hero' } };
+			const { metadata } = withProposedAttributes( {
+				metadata: stored.metadata,
+				liveAttributes: stored,
+				changes: { metadata: undefined },
+				authorId: 1,
+			} );
+			expect(
+				JSON.parse( JSON.stringify( metadata ) ).suggestion
+			).toEqual( marked( { metadata: { name: null } } ) );
+		} );
+
+		it( 'replaces what was proposed for the key', () => {
+			const metadata = {
+				name: 'Hero',
+				suggestion: marked( { metadata: { name: 'Banner' } } ),
+			};
+			const next = withProposedAttributes( {
+				metadata,
+				liveAttributes: { metadata },
+				changes: { metadata: { suggestion: metadata.suggestion } },
+				authorId: 1,
+			} );
+			expect( next.metadata.suggestion.after ).toEqual( {
+				metadata: { name: null },
+			} );
+		} );
+
+		it( 'is withdrawn when the edit puts the stored value back', () => {
+			const metadata = {
+				name: 'Hero',
+				suggestion: marked( { metadata: { name: null } } ),
+			};
+			const next = withProposedAttributes( {
+				metadata,
+				liveAttributes: { metadata },
+				changes: { metadata: { ...metadata } },
+				authorId: 1,
+			} );
+			expect( next ).toEqual( { metadata: { name: 'Hero' } } );
+		} );
+
+		it( 'leaves alone a key that is only proposed', () => {
+			// An edit built from the stored metadata, which has no name yet.
+			const metadata = {
+				bindings: { a: 1 },
+				suggestion: marked( { metadata: { name: 'Banner' } } ),
+			};
+			const next = withProposedAttributes( {
+				metadata,
+				liveAttributes: { metadata },
+				changes: {
+					metadata: { ...metadata, bindings: { a: 2 } },
+				},
+				authorId: 1,
+			} );
+			expect( next.metadata.suggestion.after ).toEqual( {
+				metadata: { name: 'Banner', bindings: { a: 2 } },
+			} );
+		} );
+	} );
 	it( 'stores a cleared value as null, which JSON keeps', () => {
 		const { metadata } = withProposedAttributes( {
 			metadata: {},
@@ -399,6 +486,20 @@ describe( 'a proposal to clear a value', () => {
 		);
 		expect( merged ).toEqual( { level: 2 } );
 		expect( merged.align ).toBeUndefined();
+	} );
+} );
+
+describe( 'a proposal to clear a metadata key', () => {
+	it( 'shows the block without the key and keeps the rest of its metadata', () => {
+		const suggestion = {
+			type: PENDING_ATTRIBUTES,
+			after: { metadata: { name: null } },
+		};
+		const merged = mergeProposedAttributes(
+			{ metadata: { noteId: [ 7 ], name: 'Hero', suggestion } },
+			suggestion.after
+		);
+		expect( merged.metadata ).toEqual( { noteId: [ 7 ], suggestion } );
 	} );
 } );
 
