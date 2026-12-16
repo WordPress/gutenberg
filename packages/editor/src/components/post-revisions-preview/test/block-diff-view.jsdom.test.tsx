@@ -1,8 +1,22 @@
-import { describe, expect, it } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { render, renderHook } from '@testing-library/react';
 import { select } from '@wordpress/data';
 import { store as richTextStore } from '@wordpress/rich-text';
-import { useDiffFormatTypes } from '../block-diff-view';
+import { useDiffFormatTypes, useRevisionDiffBlocks } from '../block-diff-view';
+
+vi.mock( import( '../block-diff' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	// Each diff gives its blocks fresh client IDs, like the real one.
+	diffRevisionContent: vi.fn( ( content: string ) =>
+		content.split( ',' ).map( ( name ) => ( {
+			name,
+			clientId: `${ name }-${ Math.random() }`,
+			attributes: {},
+			innerBlocks: [],
+			isValid: true,
+		} ) )
+	) as never,
+} ) );
 
 function UsesDiffFormats() {
 	useDiffFormatTypes();
@@ -23,5 +37,19 @@ describe( 'useDiffFormatTypes', () => {
 
 		unmountSecond();
 		expect( isRegistered() ).toBe( false );
+	} );
+} );
+
+describe( 'useRevisionDiffBlocks', () => {
+	it( 'keeps block client IDs stable when the content changes', () => {
+		const { result, rerender } = renderHook(
+			( { content } ) => useRevisionDiffBlocks( content, '' ),
+			{ initialProps: { content: 'core/paragraph' } }
+		);
+		const [ first ] = result.current;
+
+		rerender( { content: 'core/paragraph,core/heading' } );
+
+		expect( result.current[ 0 ].clientId ).toBe( first.clientId );
 	} );
 } );

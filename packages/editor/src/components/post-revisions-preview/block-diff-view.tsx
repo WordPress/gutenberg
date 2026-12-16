@@ -2,7 +2,13 @@ import type { ComponentType, ReactNode } from 'react';
 import clsx from 'clsx';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
-import { useContext, useEffect, useMemo, useState } from '@wordpress/element';
+import {
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { addFilter } from '@wordpress/hooks';
 import { store as blocksStore } from '@wordpress/blocks';
 import { sprintf, __ } from '@wordpress/i18n';
@@ -13,7 +19,12 @@ import {
 	registerDiffFormatTypes,
 	unregisterDiffFormatTypes,
 } from './diff-format-types';
-import { diffRevisionContent, type RevisionDiffStatus } from './block-diff';
+import {
+	diffRevisionContent,
+	type DiffBlock,
+	type RevisionDiffStatus,
+} from './block-diff';
+import { preserveClientIds } from './preserve-client-ids';
 
 const { PrivateBlockContext } = unlock( blockEditorPrivateApis );
 
@@ -298,11 +309,22 @@ export function useDiffFormatTypes() {
  */
 export function useRevisionDiffBlocks( content: string, baseContent: string ) {
 	const isReady = useDiffFormatTypes();
+	// Keep block IDs stable between updates, as the revisions screen does.
+	const previousBlocksRef = useRef< DiffBlock[] >( [] );
 
-	return useMemo(
-		() => ( isReady ? diffRevisionContent( content, baseContent ) : [] ),
-		[ isReady, content, baseContent ]
-	);
+	return useMemo( () => {
+		if ( ! isReady ) {
+			return [];
+		}
+
+		const blocks = preserveClientIds(
+			diffRevisionContent( content, baseContent ),
+			previousBlocksRef.current
+		);
+		previousBlocksRef.current = blocks;
+
+		return blocks;
+	}, [ isReady, content, baseContent ] );
 }
 
 /**
