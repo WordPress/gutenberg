@@ -575,38 +575,6 @@ export function operationsAsProposed(
 }
 
 /**
- * The attributes that restore a block after `applyOperations`, covering
- * exactly the keys the apply touched. `updateBlockAttributes` is a partial
- * merge — passing the original attributes alone would leave keys that the
- * apply newly added stuck on the block (set to their `after` value), since
- * they have no entry in the original attributes to override them. Listing
- * each touched key with its original value (or `undefined` when the key was
- * added by the apply) restores the block cleanly.
- *
- * @param currentAttributes Block attributes before the apply.
- * @param operations        Operations the apply ran.
- * @return Partial attributes for `updateBlockAttributes`.
- */
-export function rollbackAttributesFor(
-	currentAttributes: Record< string, any > | null | undefined,
-	operations: SuggestionOperation[]
-): Record< string, any > {
-	const rollback: Record< string, any > = {};
-	for ( const op of operations ) {
-		if ( op.type !== 'attribute-set' ) {
-			continue;
-		}
-		rollback[ op.attribute ] = Object.prototype.hasOwnProperty.call(
-			currentAttributes ?? {},
-			op.attribute
-		)
-			? currentAttributes?.[ op.attribute ]
-			: undefined;
-	}
-	return rollback;
-}
-
-/**
  * Report whether applying the suggestion's operations over the block's
  * current attributes would overwrite concurrent changes made by someone
  * else. A suggestion is considered conflicting only when the baseline

@@ -23,7 +23,6 @@ export {
 	applyOperations,
 	operationsAsProposed,
 	proposalMatchesOperations,
-	rollbackAttributesFor,
 	hasAttributeConflict,
 } from './attributes';
 export type { PlanStep, BlockPlan, BlockTreeReader } from './plan';
