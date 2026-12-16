@@ -415,7 +415,6 @@ export default function EditorInterface( {
 						}
 						customSaveButton={ customSaveButton }
 						isCompact={ !! rail }
-						onActionPerformed={ onActionPerformed }
 					/>
 				) )
 			}

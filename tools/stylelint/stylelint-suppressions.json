@@ -1147,6 +1147,11 @@
 			"count": 1
 		}
 	},
+	"packages/editor/src/components/document-bar/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
 	"packages/editor/src/components/document-tools/style.scss": {
 		"logical-css/require-logical-properties": {
 			"count": 1

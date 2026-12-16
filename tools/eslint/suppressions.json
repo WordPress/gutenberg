@@ -1636,6 +1636,9 @@
 	"packages/editor/src/components/document-bar/index.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
+		},
+		"react-hooks/refs": {
+			"count": 2
 		}
 	},
 	"packages/editor/src/components/global-styles-sidebar/welcome-guide.tsx": {

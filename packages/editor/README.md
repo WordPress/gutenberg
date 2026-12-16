@@ -246,7 +246,7 @@ _Returns_
 
 ### DocumentBar
 
-This component renders a bar at the top of the editor that says what is being edited. It displays an icon for the kind of document, its title, and a menu of the document's actions. It also handles different states of the document, such as "not found" or "unsynced".
+This component renders a navigation bar at the top of the editor. It displays the title of the current document, a back button (if applicable), and a command center button. It also handles different states of the document, such as "not found" or "unsynced".
 
 _Usage_
 
@@ -256,11 +256,9 @@ _Usage_
 
 _Parameters_
 
-- _props_ `{ title?: string; icon?: IconType; onActionPerformed?: ( actionId: string, items: unknown[] ) => void; showActions?: boolean; }`: The component props.
-- _props.title_ `{ title?: string; icon?: IconType; onActionPerformed?: ( actionId: string, items: unknown[] ) => void; showActions?: boolean; }`: A title for the document, defaulting to the document or template title currently being edited.
-- _props.icon_ `{ title?: string; icon?: IconType; onActionPerformed?: ( actionId: string, items: unknown[] ) => void; showActions?: boolean; }`: An icon for the document. Defaults to one that says what is being edited: the icon of the document's post type, the layout icon for a template, and the synced icon for a template part or synced pattern.
-- _props.onActionPerformed_ `{ title?: string; icon?: IconType; onActionPerformed?: ( actionId: string, items: unknown[] ) => void; showActions?: boolean; }`: Called after an action from the document's menu runs.
-- _props.showActions_ `{ title?: string; icon?: IconType; onActionPerformed?: ( actionId: string, items: unknown[] ) => void; showActions?: boolean; }`: Whether the bar has the menu of the document's actions. Defaults to `true`.
+- _props_ `{ title?: string; icon?: IconType; }`: The component props.
+- _props.title_ `{ title?: string; icon?: IconType; }`: A title for the document, defaulting to the document or template title currently being edited.
+- _props.icon_ `{ title?: string; icon?: IconType; }`: An icon for the document, no default. (A default icon indicating the document post type is no longer used.)
 
 _Returns_
 

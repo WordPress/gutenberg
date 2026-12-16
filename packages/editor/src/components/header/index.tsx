@@ -8,6 +8,7 @@ import { PinnedItems } from '@wordpress/interface';
 import CollapsibleBlockToolbar from '../collapsible-block-toolbar';
 import type { PostPublishButtonProps } from '../post-publish-button/types';
 import DocumentBar from '../document-bar';
+import DocumentTitle from '../document-title';
 import DocumentTools from '../document-tools';
 import HeaderSkeleton from './header-skeleton';
 import PreviousDocumentButton from './previous-document-button';
@@ -34,13 +35,11 @@ function Header( {
 	// end. Everything else is reached from those panels, from the host's
 	// menu, or with a command.
 	isCompact = false,
-	onActionPerformed,
 }: {
 	customSaveButton?: ReactNode;
 	forceIsDirty?: boolean;
 	setEntitiesSavedStatesCallback?: PostPublishButtonProps[ 'setEntitiesSavedStatesCallback' ];
 	isCompact?: boolean;
-	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
 } ) {
 	const isWideViewport = useViewportMatch( 'large' );
 	const isLargeViewport = useViewportMatch( 'medium' );
@@ -139,10 +138,7 @@ function Header( {
 							postType={ postType }
 							postId={ postId as number | null }
 						/>
-						<DocumentBar
-							onActionPerformed={ onActionPerformed }
-							showActions={ ! isCompact }
-						/>
+						{ isCompact ? <DocumentTitle /> : <DocumentBar /> }
 					</>
 				) : undefined
 			}

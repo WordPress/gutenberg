@@ -25,20 +25,17 @@ type ModalActionItem = Extract< ActionItem, { RenderModal: unknown } >;
  * @param props.postId            The document's id.
  * @param props.onActionPerformed Called when an action is performed.
  * @param props.toggle            The button that opens the menu, for a caller that draws its own.
- * @param props.align             How the menu lines up with the button that opens it.
  */
 export default function PostActions< Item = any >( {
 	postType,
 	postId,
 	onActionPerformed,
 	toggle,
-	align = 'end',
 }: {
 	postType?: string;
 	postId?: string | number;
 	onActionPerformed?: OnActionPerformed< Item >;
 	toggle?: ReactElement;
-	align?: 'start' | 'center' | 'end';
 } ) {
 	const [ activeModalAction, setActiveModalAction ] =
 		useState< ModalActionItem | null >( null );
@@ -95,9 +92,7 @@ export default function PostActions< Item = any >( {
 					}
 				/>
 				<Menu.Popup
-					positioner={
-						<Menu.Positioner side="bottom" align={ align } />
-					}
+					positioner={ <Menu.Positioner side="bottom" align="end" /> }
 				>
 					<ActionsDropdownMenuGroup
 						actions={ actions }
