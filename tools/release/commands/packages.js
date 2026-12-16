@@ -102,6 +102,12 @@ async function checkoutNpmReleaseBranch( {
 	 */
 	await simpleGit( gitWorkingDirectoryPath )
 		.fetch( 'origin', npmReleaseBranch, [ '--depth=999' ] )
+		// A destination ref lets Git follow tags for Lerna.
+		// A separate fetch keeps --depth from applying to each tag.
+		.fetch(
+			'origin',
+			`refs/heads/${ npmReleaseBranch }:refs/remotes/origin/${ npmReleaseBranch }`
+		)
 		.checkout( npmReleaseBranch );
 	log(
 		'>> The local npm release branch ' +
@@ -1830,6 +1836,11 @@ async function publishPackagesToNpm(
 		);
 	}
 
+	const afterCommitHash = await git.revparse( [ '--short', 'HEAD' ] );
+	if ( afterCommitHash === beforeCommitHash ) {
+		return;
+	}
+
 	await publishVersionedPackagesToNpmFn( {
 		distTag,
 		gitWorkingDirectoryPath,
@@ -1839,11 +1850,6 @@ async function publishPackagesToNpm(
 		releaseType,
 		yesFlag,
 	} );
-
-	const afterCommitHash = await git.revparse( [ '--short', 'HEAD' ] );
-	if ( afterCommitHash === beforeCommitHash ) {
-		return;
-	}
 
 	return afterCommitHash;
 }
