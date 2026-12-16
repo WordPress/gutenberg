@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `DocumentBar`: Show the document directly on the header, as an icon for what is being edited, its title, and a menu of its actions, in place of the filled bar with a type label. The title no longer opens the command palette, and the bar no longer has a Back button. Add an `onActionPerformed` prop, called after an action from the menu runs, and a `showActions` prop, to leave the menu out ([#88696](https://github.com/WordPress/gutenberg/pull/88696)).
+-   Posts have the pin icon they have in the WordPress admin menu, in the document bar and in link suggestions ([#88696](https://github.com/WordPress/gutenberg/pull/88696)).
+
 ### Bug Fixes
 
 -   Mirror the slide animations of the header back button and the document bar in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).

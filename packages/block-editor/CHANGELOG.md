@@ -10,6 +10,9 @@
 ### Enhancements
 
 -   Block drag chip and canvas stop hint: Use the theme's surface, text, and stroke colors instead of fixed dark colors ([#87863](https://github.com/WordPress/gutenberg/pull/87863)).
+-   With the `isPreviewMode` setting, the canvas only shows the content: a block that is hovered or clicked is no longer outlined or selected, the block toolbar and the block shortcuts are left out, and nothing can be cut, pasted, typed or dropped into it. A block that takes focus from the keyboard still shows it ([#88696](https://github.com/WordPress/gutenberg/pull/88696)).
+-   `LinkControl`: Posts have the pin icon they have in the WordPress admin menu ([#88696](https://github.com/WordPress/gutenberg/pull/88696)).
+-   Inserter: The search is above the tabs, and finds blocks, patterns and media at once, in place of the tabs. The Media tab no longer has a search of its own, so the `search_items` label of a media category isn't shown ([#88696](https://github.com/WordPress/gutenberg/pull/88696)).
 
 ### Bug Fixes
 

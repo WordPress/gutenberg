@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
+-   Navigation Link: Posts have the pin icon they have in the WordPress admin menu ([#88696](https://github.com/WordPress/gutenberg/pull/88696)).
 
 ### Bug Fixes
 
