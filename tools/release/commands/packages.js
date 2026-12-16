@@ -9,6 +9,7 @@ const {
 	validateChangieProjects,
 } = require( '@wordpress/changelog-tools/config' );
 const {
+	attributeUnreleasedFragments,
 	batchChangiePackage,
 	mergeChangieChangelogs,
 	getChangieUnreleasedLines,
@@ -189,11 +190,12 @@ async function runNpmReleaseBranchSyncStep( pluginReleaseBranch, config ) {
  * Update CHANGELOG files with the new version number for those packages that
  * contain new entries.
  *
- * @param {WPPackagesConfig} config Command config.
+ * @param {WPPackagesConfig} config              Command config.
+ * @param {string|undefined} pluginReleaseBranch Branch supplying the release snapshots, when synced.
  *
  * @return {?string}   The optional commit's hash when changelog files updated.
  */
-async function updatePackages( config ) {
+async function updatePackages( config, pluginReleaseBranch ) {
 	const {
 		abortMessage,
 		gitWorkingDirectoryPath,
@@ -273,9 +275,11 @@ async function updatePackages( config ) {
 
 			return {
 				changelogPath,
+				isChangie,
 				packageJSONPath,
 				packageName,
 				nextVersion,
+				pkgKey,
 				version,
 			};
 		} )
@@ -289,6 +293,23 @@ async function updatePackages( config ) {
 		log( '>> No changes in CHANGELOG files detected.' );
 		return;
 	}
+	const changieProjects = new Set(
+		packagesToUpdate
+			.filter( ( { isChangie } ) => isChangie )
+			.map( ( { pkgKey } ) => pkgKey )
+	);
+	if ( changieProjects.size > 0 ) {
+		const unresolved = attributeUnreleasedFragments(
+			changieProjects,
+			pluginReleaseBranch ?? config.npmReleaseBranch,
+			gitWorkingDirectoryPath
+		);
+		for ( const file of unresolved ) {
+			console.warn(
+				`${ file }: no unambiguous pull request found. This entry will be published without a PR link.`
+			);
+		}
+	}
 
 	log(
 		'>> Recommended version bumps based on the changes detected in CHANGELOG files:'
@@ -296,31 +317,24 @@ async function updatePackages( config ) {
 
 	// e.g. "2022-11-01T00:13:26.102Z" -> "2022-11-01"
 	const publishDate = new Date().toISOString().split( 'T' )[ 0 ];
-	let hasChangiePackages = false;
 
 	await Promise.all(
 		packagesToUpdate.map(
 			async ( {
 				changelogPath,
+				isChangie,
 				packageJSONPath,
 				packageName,
 				nextVersion,
+				pkgKey,
 				version,
 			} ) => {
-				const parts = changelogPath.split( '/' );
-				const pkgKey = parts[ parts.length - 2 ];
-				const isChangie = isChangiePackage(
-					pkgKey,
-					gitWorkingDirectoryPath
-				);
-
 				const targetVersion =
 					releaseType === 'next'
 						? nextVersion + '-next.0'
 						: nextVersion;
 
 				if ( isChangie ) {
-					hasChangiePackages = true;
 					batchChangiePackage(
 						pkgKey,
 						targetVersion,
@@ -356,7 +370,7 @@ async function updatePackages( config ) {
 		)
 	);
 
-	if ( hasChangiePackages ) {
+	if ( changieProjects.size > 0 ) {
 		mergeChangieChangelogs( gitWorkingDirectoryPath );
 	}
 
@@ -1946,7 +1960,7 @@ async function prepareNpmRelease( config, deps = {} ) {
 	}
 
 	return {
-		changelogCommit: await updatePackagesFn( config ),
+		changelogCommit: await updatePackagesFn( config, pluginReleaseBranch ),
 		pluginReleaseBranch,
 	};
 }

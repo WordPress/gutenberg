@@ -119,7 +119,10 @@ describe( 'prepareNpmRelease', () => {
 					: []
 			);
 			expect( updatePackagesFn ).toHaveBeenCalledTimes( 1 );
-			expect( updatePackagesFn ).toHaveBeenCalledWith( config );
+			expect( updatePackagesFn ).toHaveBeenCalledWith(
+				config,
+				expectedPluginReleaseBranch
+			);
 		}
 	);
 
