@@ -176,9 +176,7 @@ export const ThemeVariations = ( args: StoryArgs ) => (
 ThemeVariations.args = { title: 'Palette' };
 
 /**
- * Passes four suggested palettes through `variations`. Only those show, with no
- * Default and none of the theme's. The site has no colors of its own, and
- * choosing a palette changes only its colors, so `blockGap` stays.
+ * Shows the passed variation combinations.
  */
 export const GivenVariations = ( args: StoryArgs ) => (
 	<Demo
