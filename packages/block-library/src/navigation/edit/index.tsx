@@ -1235,6 +1235,14 @@ function Navigation( {
 								( isSlugReferenceEnabled() ? (
 									<NavigationMenuDetailsControl
 										navigationMenus={ navigationMenus }
+										onSlugChange={
+											slug
+												? ( newSlug ) =>
+														setAttributes( {
+															slug: newSlug,
+														} )
+												: undefined
+										}
 									/>
 								) : (
 									<NavigationMenuNameControl />

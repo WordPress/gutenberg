@@ -136,12 +136,60 @@ export default function useNavigationMenu( ref?: number, slug?: string ) {
 		? hasResolvedEditableNavigationMenus
 		: hasResolvedPublishedNavigationMenus;
 
-	// Matching normalizes every loaded menu's slug, so only redo it when the
-	// menus or the slug change.
-	const navigationMenuFromCollection = useMemo(
-		() => getNavigationMenuBySlug( navigationMenus, slug ),
-		[ navigationMenus, slug ]
+	// A menu's slug can be edited from the block and saved later with the
+	// post or template, along with the block's new slug. Match against the
+	// slugs as edited, so the block keeps resolving to its menu meanwhile.
+	// Returned as `id:slug` lines so the selector returns a primitive.
+	const editedNavigationMenuSlugs = useSelect(
+		( select ) => {
+			if ( ! slug || ! navigationMenus?.length ) {
+				return '';
+			}
+
+			const { getEntityRecordEdits } = select( coreStore );
+			return navigationMenus
+				.map( ( menu ) => {
+					const edits = getEntityRecordEdits(
+						'postType',
+						'wp_navigation',
+						menu.id
+					) as { slug?: string } | undefined;
+					return typeof edits?.slug === 'string'
+						? `${ menu.id }:${ edits.slug }`
+						: '';
+				} )
+				.filter( Boolean )
+				.join( '\n' );
+		},
+		[ slug, navigationMenus ]
 	);
+
+	// Matching normalizes every loaded menu's slug, so only redo it when the
+	// menus, their edited slugs or the slug change.
+	const navigationMenuFromCollection = useMemo( () => {
+		if ( ! editedNavigationMenuSlugs ) {
+			return getNavigationMenuBySlug( navigationMenus, slug );
+		}
+
+		const editedSlugs = new Map(
+			editedNavigationMenuSlugs.split( '\n' ).map( ( line ) => {
+				const separator = line.indexOf( ':' );
+				return [
+					Number( line.slice( 0, separator ) ),
+					line.slice( separator + 1 ),
+				];
+			} )
+		);
+
+		return getNavigationMenuBySlug(
+			navigationMenus?.map( ( menu ) =>
+				editedSlugs.has( menu.id )
+					? { ...menu, slug: editedSlugs.get( menu.id ) }
+					: menu
+			),
+			slug
+		);
+	}, [ navigationMenus, editedNavigationMenuSlugs, slug ] );
 
 	// The loaded menus are capped at 100, and are matched against with
 	// `cleanForSlug()`, which only approximates `sanitize_title()`. So a slug

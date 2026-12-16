@@ -63,6 +63,46 @@ describe( 'NavigationMenuDetailsControl', () => {
 		).not.toBeInTheDocument();
 	} );
 
+	it( 'tells the block about a new slug, so a block referencing the slug follows it', async () => {
+		const user = userEvent.setup();
+		const onSlugChange = vi.fn();
+		render(
+			<NavigationMenuDetailsControl
+				navigationMenus={ [] }
+				onSlugChange={ onSlugChange }
+			/>
+		);
+
+		await user.click( screen.getByRole( 'button', { name: 'Rename' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Advanced' } ) );
+		const slugInput = screen.getByRole( 'textbox', { name: /^Slug/ } );
+		await user.clear( slugInput );
+		await user.type( slugInput, 'main' );
+		await user.click( screen.getByRole( 'button', { name: 'Save' } ) );
+
+		expect( setSlug ).toHaveBeenCalledWith( 'main' );
+		expect( onSlugChange ).toHaveBeenCalledWith( 'main' );
+	} );
+
+	it( 'does not tell the block about a rename that leaves the slug alone', async () => {
+		const user = userEvent.setup();
+		const onSlugChange = vi.fn();
+		render(
+			<NavigationMenuDetailsControl
+				navigationMenus={ [] }
+				onSlugChange={ onSlugChange }
+			/>
+		);
+
+		await user.click( screen.getByRole( 'button', { name: 'Rename' } ) );
+		const nameInput = screen.getByRole( 'textbox', { name: /^Name/ } );
+		await user.clear( nameInput );
+		await user.type( nameInput, 'Primary Menu' );
+		await user.click( screen.getByRole( 'button', { name: 'Save' } ) );
+
+		expect( onSlugChange ).not.toHaveBeenCalled();
+	} );
+
 	it( 'leaves the record alone when the modal is cancelled', async () => {
 		const user = userEvent.setup();
 		render( <NavigationMenuDetailsControl navigationMenus={ [] } /> );

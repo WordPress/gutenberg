@@ -11,6 +11,12 @@ export interface NavigationMenuDetailsControlProps {
 	 * The Navigation Menus the block has loaded, for the slug conflict check.
 	 */
 	navigationMenus?: NavigationMenuRecord[] | null;
+	/**
+	 * Called with the new slug when it is changed, for a block that
+	 * references the menu by slug, so that the block follows its own menu
+	 * rather than being disconnected by the rename.
+	 */
+	onSlugChange?: ( slug: string ) => void;
 }
 
 /**
@@ -26,6 +32,7 @@ export interface NavigationMenuDetailsControlProps {
  */
 export default function NavigationMenuDetailsControl( {
 	navigationMenus,
+	onSlugChange,
 }: NavigationMenuDetailsControlProps ) {
 	const [ isRenameModalOpen, setIsRenameModalOpen ] = useState( false );
 	const menuId = useEntityId( 'postType', 'wp_navigation' ) as
@@ -52,7 +59,7 @@ export default function NavigationMenuDetailsControl( {
 				label={ __( 'Menu slug' ) }
 				value={ slug ?? '' }
 				description={ __(
-					'Navigation blocks reference this menu by its slug.'
+					'A unique identifier for this menu, used by Navigation blocks to reference it.'
 				) }
 				readOnly
 			/>
@@ -76,6 +83,7 @@ export default function NavigationMenuDetailsControl( {
 						}
 						if ( edits.slug !== undefined ) {
 							setSlug( edits.slug );
+							onSlugChange?.( edits.slug );
 						}
 					} }
 				/>
