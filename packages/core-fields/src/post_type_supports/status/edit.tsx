@@ -29,9 +29,10 @@ function StatusLabel( { item }: { item: StatusItem } ) {
 
 /*
  * The status control: a radio group with the description of each status, or,
- * when a form asks for it with the `compact` setting, a select with the icon
- * of each status next to its label and its description in the list. Either
- * leaves out the statuses that can't be picked.
+ * when a screen asks for it with the `compact` setting of the control's
+ * `config`, a select with the icon of each status next to its label and its
+ * description in the list. Either leaves out the statuses that can't be
+ * picked.
  */
 export default function StatusEdit( {
 	data,
