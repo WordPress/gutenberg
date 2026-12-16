@@ -7,7 +7,7 @@
 -   Block Tools: Allow opening the block Options menu by right-clicking a block or a selection of blocks in the editor canvas ([#85474](https://github.com/WordPress/gutenberg/pull/85474)).
 -   Block List: Make Select All more responsive in long posts by deferring the rendering of off-screen selected blocks ([#88947](https://github.com/WordPress/gutenberg/pull/88947)).
 -   Use the `--wpds-color-foreground-content-neutral-strong` token for block card and inspector headings, and for the category titles in the block manager ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
--   Block Toolbar: Show the parent selector before the floating toolbar, outside the block, so the toolbar starts at the block's edge. The toolbar only moves over when the parent selector would be cut off at the edge of the canvas ([#](https://github.com/WordPress/gutenberg/pull/)).
+-   Block Toolbar: Show the parent selector before the floating toolbar, outside the block, so the toolbar starts at the block's edge. The toolbar only moves over when the parent selector would be cut off at the edge of the canvas ([#88700](https://github.com/WordPress/gutenberg/pull/88700)).
 
 ### Bug Fixes
 
