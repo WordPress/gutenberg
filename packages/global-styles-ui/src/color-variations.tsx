@@ -20,9 +20,9 @@ export interface ColorVariationsProps {
 	variations?: StyleVariation[];
 	/**
 	 * Whether to show the site's colors first. An option that has them moves
-	 * to the front and adds "Current" to its title; when none has them, a
-	 * Current card comes first. The order is set when the picker opens and
-	 * stays the same after a pick. Defaults to false.
+	 * to the front; when none has them, a Current card comes first. The order
+	 * is set when the picker opens and stays the same after a pick. Defaults
+	 * to false.
 	 */
 	showCurrent?: boolean;
 }

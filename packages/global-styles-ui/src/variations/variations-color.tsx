@@ -28,38 +28,32 @@ interface ColorVariationsProps {
 
 const propertiesToFilter = [ 'color' ];
 
-interface ColorVariationOption {
-	variation: StyleVariation;
-	isCurrent: boolean;
-}
-
 /**
- * Draws a card for each option.
+ * Draws a card for each variation.
  *
- * @param props         Component props.
- * @param props.title   The title shown above the variations.
- * @param props.gap     The gap between the variations.
- * @param props.options The variations to draw, each with whether it is current.
+ * @param props            Component props.
+ * @param props.title      The title shown above the variations.
+ * @param props.gap        The gap between the variations.
+ * @param props.variations The merged variations to draw.
  */
 function ColorVariationsGrid( {
 	title,
 	gap = 2,
-	options,
+	variations,
 }: Pick< ColorVariationsProps, 'title' | 'gap' > & {
-	options: ColorVariationOption[];
+	variations: StyleVariation[];
 } ) {
 	return (
 		<VStack spacing={ 3 }>
 			{ title && <Subtitle level={ 3 }>{ title }</Subtitle> }
 			<Grid gap={ gap }>
-				{ options.map( ( { variation, isCurrent }, index ) => (
+				{ variations.map( ( variation, index ) => (
 					<Variation
 						key={ index }
 						variation={ variation }
 						isPill
 						properties={ propertiesToFilter }
 						showTooltip
-						isCurrent={ isCurrent }
 					>
 						{ () => <StylesPreviewColors /> }
 					</Variation>
@@ -70,8 +64,8 @@ function ColorVariationsGrid( {
 }
 
 /**
- * Shows the site's colors first: the variation that has them, marked Current,
- * or else a Current card that holds them.
+ * Shows the site's colors first: the variation that has them, or else a
+ * Current card that holds them.
  *
  * @param props            Component props.
  * @param props.variations The merged variations to show.
@@ -83,7 +77,7 @@ function CurrentFirstColorVariations( {
 	const { user } = useContext( GlobalStylesContext );
 
 	// The site's colors when the picker opens. Picks don't change them, so the
-	// order and the Current label stay where they are.
+	// order stays the same.
 	const [ currentColorsVariations ] = useState( () => [
 		filterVariationByProperties(
 			{
@@ -98,7 +92,7 @@ function CurrentFirstColorVariations( {
 		propertiesToFilter
 	);
 
-	const options = useMemo(
+	const sortedVariations = useMemo(
 		() =>
 			putCurrentVariationFirst(
 				variations,
@@ -108,7 +102,7 @@ function CurrentFirstColorVariations( {
 		[ variations, currentVariation ]
 	);
 
-	return <ColorVariationsGrid { ...props } options={ options } />;
+	return <ColorVariationsGrid { ...props } variations={ sortedVariations } />;
 }
 
 /**
@@ -117,7 +111,7 @@ function CurrentFirstColorVariations( {
  *
  * @param props             Component props.
  * @param props.variations  The merged variations to show.
- * @param props.showCurrent Whether to show the site's colors first, as Current.
+ * @param props.showCurrent Whether to show the site's colors first.
  */
 function ColorVariationsList( {
 	variations,
@@ -137,15 +131,7 @@ function ColorVariationsList( {
 		);
 	}
 
-	return (
-		<ColorVariationsGrid
-			{ ...props }
-			options={ variations.map( ( variation ) => ( {
-				variation,
-				isCurrent: false,
-			} ) ) }
-		/>
-	);
+	return <ColorVariationsGrid { ...props } variations={ variations } />;
 }
 
 /**

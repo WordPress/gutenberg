@@ -192,28 +192,20 @@ describe( 'putCurrentVariationFirst', () => {
 	// The site's colors, which are Night's.
 	const current = withBase( 'Current', '#141414' );
 
-	it( 'moves the variation that matches the current one to the front, marked current, and keeps the rest in order', () => {
+	it( 'moves the variation that matches the current one to the front, and keeps the rest in order', () => {
 		expect(
 			putCurrentVariationFirst( [ warm, night, ocean ], current, [
 				'color',
 			] )
-		).toEqual( [
-			{ variation: night, isCurrent: true },
-			{ variation: warm, isCurrent: false },
-			{ variation: ocean, isCurrent: false },
-		] );
+		).toEqual( [ night, warm, ocean ] );
 	} );
 
-	it( 'puts the current variation first, unmarked, when none match', () => {
+	it( 'puts the current variation first when none match', () => {
 		const custom = withBase( 'Current', '#ff0000' );
 
 		expect(
 			putCurrentVariationFirst( [ warm, night ], custom, [ 'color' ] )
-		).toEqual( [
-			{ variation: custom, isCurrent: false },
-			{ variation: warm, isCurrent: false },
-			{ variation: night, isCurrent: false },
-		] );
+		).toEqual( [ custom, warm, night ] );
 	} );
 
 	it( 'compares only the given properties', () => {
@@ -226,7 +218,7 @@ describe( 'putCurrentVariationFirst', () => {
 			putCurrentVariationFirst( [ warm, nightWithFonts ], current, [
 				'color',
 			] )[ 0 ]
-		).toEqual( { variation: nightWithFonts, isCurrent: true } );
+		).toEqual( nightWithFonts );
 	} );
 
 	it( 'moves only the first match when two variations match', () => {
@@ -236,11 +228,7 @@ describe( 'putCurrentVariationFirst', () => {
 			putCurrentVariationFirst( [ warm, night, nightAgain ], current, [
 				'color',
 			] )
-		).toEqual( [
-			{ variation: night, isCurrent: true },
-			{ variation: warm, isCurrent: false },
-			{ variation: nightAgain, isCurrent: false },
-		] );
+		).toEqual( [ night, warm, nightAgain ] );
 	} );
 
 	it( 'leaves the given variations unchanged', () => {

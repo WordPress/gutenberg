@@ -724,7 +724,7 @@ describe( 'ColorVariations showCurrent', () => {
 		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
 	} );
 
-	it( 'shows an option that matches the site’s colors once, first, under its own name marked Current', () => {
+	it( 'shows an option that matches the site’s colors once, first, under its own name', () => {
 		renderInRegistry(
 			<Picker
 				initialValue={ siteWithNightColors }
@@ -733,11 +733,11 @@ describe( 'ColorVariations showCurrent', () => {
 			/>
 		);
 
-		expect( cardLabels() ).toEqual( [ 'Night (Current)', 'Warm' ] );
-		expect( isChecked( 'Night (Current)' ) ).toBe( 'true' );
+		expect( cardLabels() ).toEqual( [ 'Night', 'Warm' ] );
+		expect( isChecked( 'Night' ) ).toBe( 'true' );
 	} );
 
-	it( 'keeps the order and the Current label after a pick, and moves only the checkmark', () => {
+	it( 'keeps the order after a pick, and moves only the checkmark', () => {
 		const { unmount } = renderInRegistry(
 			<Picker
 				initialValue={ customized }
@@ -763,9 +763,9 @@ describe( 'ColorVariations showCurrent', () => {
 
 		fireEvent.click( screen.getByRole( 'button', { name: 'Warm' } ) );
 
-		expect( cardLabels() ).toEqual( [ 'Night (Current)', 'Warm' ] );
+		expect( cardLabels() ).toEqual( [ 'Night', 'Warm' ] );
 		expect( isChecked( 'Warm' ) ).toBe( 'true' );
-		expect( isChecked( 'Night (Current)' ) ).toBe( 'false' );
+		expect( isChecked( 'Night' ) ).toBe( 'false' );
 	} );
 
 	it( 'keeps the given order and adds no Current card by default', () => {
@@ -790,7 +790,7 @@ describe( 'ColorVariations showCurrent', () => {
 		expect( cardLabels() ).toEqual( [ 'Warm', 'Night' ] );
 	} );
 
-	it( 'puts the theme variation that matches the site’s colors first, marked Current', () => {
+	it( 'puts the theme variation that matches the site’s colors first', () => {
 		const { registry } = registryWithThemeVariations( [ warm, sunset ] );
 
 		renderInRegistry(
@@ -804,11 +804,7 @@ describe( 'ColorVariations showCurrent', () => {
 			registry
 		);
 
-		expect( cardLabels() ).toEqual( [
-			'Sunset (Current)',
-			'Default',
-			'Warm',
-		] );
-		expect( isChecked( 'Sunset (Current)' ) ).toBe( 'true' );
+		expect( cardLabels() ).toEqual( [ 'Sunset', 'Default', 'Warm' ] );
+		expect( isChecked( 'Sunset' ) ).toBe( 'true' );
 	} );
 } );
