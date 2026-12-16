@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Navigation: Show a read-only preview, instead of reporting the menu as deleted, to users who can create Navigation Menus but cannot update the selected one ([#88694](https://github.com/WordPress/gutenberg/pull/88694)).
+
 ## 12.4.0 (2026-12-16)
 
 ### Enhancements
