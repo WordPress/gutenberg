@@ -56,6 +56,8 @@
 		"eslint-plugin-react": "^7.37.0",
 		"eslint-plugin-react-hooks": "^7.1.1",
 		"globals": "^16.0.0",
+		"postcss": "^8.5.33",
+		"postcss-scss": "^4.0.9",
 		"requireindex": "^1.2.0",
 		"typescript-eslint": "^8.70.1"
 	},

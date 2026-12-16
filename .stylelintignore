@@ -5,4 +5,5 @@ packages/stylelint-config/test
 packages/base-styles/internal/_wpds-token-fallbacks.scss
 packages/theme/prebuilt
 packages/theme-build-tools/stylelint-plugins/test/fixtures
+packages/eslint-plugin/rules/__tests__/fixtures
 vendor
