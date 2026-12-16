@@ -72,13 +72,18 @@ function GridItem< Item >( {
 
 	useIntersectionObserver( elementRef, posinset );
 
-	const renderedMediaField = mediaField?.render ? (
+	// Without media, show a placeholder like the grid layout does, so the
+	// selection checkbox and the selected style have a preview to sit on.
+	const rendersMediaField = showMedia && mediaField?.render;
+	const renderedMediaField = rendersMediaField ? (
 		<mediaField.render
 			item={ item }
 			field={ mediaField }
 			config={ config }
 		/>
-	) : null;
+	) : (
+		<span className="dataviews-view-picker-grid__media-placeholder" />
+	);
 	const renderedTitleField =
 		showTitle && titleField?.render ? (
 			<titleField.render item={ item } field={ titleField } />
@@ -105,35 +110,36 @@ function GridItem< Item >( {
 			aria-selected={ isSelected }
 			{ ...selectionProps }
 		>
-			{ showMedia && renderedMediaField && (
-				<div className="dataviews-view-picker-grid__media">
-					{ renderedMediaField }
-				</div>
-			) }
-			{ showMedia && renderedMediaField && (
-				<DataViewsSelectionCheckbox
-					item={ item }
-					selection={ selection }
-					onChangeSelection={ onChangeSelection }
-					getItemId={ getItemId }
-					titleField={ titleField }
-					disabled={ false }
-					aria-hidden
-					tabIndex={ -1 }
-				/>
-			) }
-			{ showTitle && (
-				<Stack
-					direction="row"
-					justify="space-between"
-					className="dataviews-view-picker-grid__title-actions"
-				>
-					<div className="dataviews-view-picker-grid__title-field dataviews-title-field">
-						{ renderedTitleField }
-					</div>
-				</Stack>
-			) }
+			<div
+				className={ clsx( 'dataviews-view-picker-grid__media', {
+					'dataviews-view-picker-grid__media--placeholder':
+						! rendersMediaField,
+				} ) }
+			>
+				{ renderedMediaField }
+			</div>
+			<DataViewsSelectionCheckbox
+				item={ item }
+				selection={ selection }
+				onChangeSelection={ onChangeSelection }
+				getItemId={ getItemId }
+				titleField={ titleField }
+				disabled={ false }
+				aria-hidden
+				tabIndex={ -1 }
+			/>
 			<Stack direction="column" gap="xs">
+				{ showTitle && (
+					<Stack
+						direction="row"
+						justify="space-between"
+						className="dataviews-view-picker-grid__title-actions"
+					>
+						<div className="dataviews-view-picker-grid__title-field dataviews-title-field">
+							{ renderedTitleField }
+						</div>
+					</Stack>
+				) }
 				{ showDescription && descriptionField?.render && (
 					<descriptionField.render
 						item={ item }
