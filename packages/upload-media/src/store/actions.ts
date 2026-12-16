@@ -30,6 +30,10 @@ import type {
 	revokeBlobUrls,
 } from './private-actions';
 import { maybeRecycleVipsWorker, vipsCancelOperations } from './utils';
+import {
+	isImageProcessingOperation,
+	isVipsOperation,
+} from './utils/operation-types';
 import { cancelGifToVideoOperations } from './utils/video-conversion';
 import { debug } from './utils/debug-logger';
 import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
@@ -316,11 +320,7 @@ export function cancelItem( id: QueueItemId, error: Error, silent = false ) {
 
 		// A concurrency slot just freed up. Kick any items that were
 		// waiting in the queue, mirroring finishOperation's behavior.
-		if (
-			currentOperation === OperationType.ResizeCrop ||
-			currentOperation === OperationType.Rotate ||
-			currentOperation === OperationType.EditImage
-		) {
+		if ( isImageProcessingOperation( currentOperation ) ) {
 			for ( const pending of select.getPendingImageProcessing() ) {
 				dispatch.processItem( pending.id );
 			}
@@ -339,12 +339,7 @@ export function cancelItem( id: QueueItemId, error: Error, silent = false ) {
 		// Failed vips ops also leak WASM memory, so count them toward the
 		// recycle budget. Without this, a long burst of failures (e.g. a
 		// gallery of unsupported AVIFs) could grow memory unbounded.
-		if (
-			currentOperation === OperationType.ResizeCrop ||
-			currentOperation === OperationType.Rotate ||
-			currentOperation === OperationType.EditImage ||
-			currentOperation === OperationType.TranscodeImage
-		) {
+		if ( isVipsOperation( currentOperation ) ) {
 			maybeRecycleVipsWorker( select.getActiveImageProcessingCount() );
 		}
 

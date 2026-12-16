@@ -30,6 +30,10 @@ import { getIncompleteUploadMessage } from '../error-messages';
 import { validateFileSize } from '../validate-file-size';
 import { debug, measure } from './utils/debug-logger';
 import {
+	isImageProcessingOperation,
+	isVipsOperation,
+} from './utils/operation-types';
+import {
 	vipsEditImage,
 	vipsResizeImage,
 	vipsRotateImage,
@@ -357,11 +361,7 @@ export function processItem( id: QueueItemId ) {
 		 * If at capacity, the item remains queued and will be processed
 		 * when another image processing operation completes.
 		 */
-		if (
-			operation === OperationType.ResizeCrop ||
-			operation === OperationType.Rotate ||
-			operation === OperationType.EditImage
-		) {
+		if ( isImageProcessingOperation( operation ) ) {
 			const settings = select.getSettings();
 			const activeCount = select.getActiveImageProcessingCount();
 			if ( activeCount >= settings.maxConcurrentImageProcessing ) {
@@ -661,11 +661,7 @@ export function finishOperation(
 		 * waiting in the queue due to the image processing concurrency limit.
 		 * Trigger processing for them.
 		 */
-		if (
-			previousOperation === OperationType.ResizeCrop ||
-			previousOperation === OperationType.Rotate ||
-			previousOperation === OperationType.EditImage
-		) {
+		if ( isImageProcessingOperation( previousOperation ) ) {
 			const pendingItems = select.getPendingImageProcessing();
 			for ( const pendingItem of pendingItems ) {
 				dispatch.processItem( pendingItem.id );
@@ -686,12 +682,7 @@ export function finishOperation(
 		// Track vips operations across success and failure paths so a
 		// burst of failures can't bypass the recycle budget; the cancel
 		// path calls the same helper.
-		if (
-			previousOperation === OperationType.ResizeCrop ||
-			previousOperation === OperationType.Rotate ||
-			previousOperation === OperationType.EditImage ||
-			previousOperation === OperationType.TranscodeImage
-		) {
+		if ( isVipsOperation( previousOperation ) ) {
 			maybeRecycleVipsWorker( select.getActiveImageProcessingCount() );
 		}
 	};

@@ -6,6 +6,7 @@ import {
 	type State,
 	type UploadWarning,
 } from './types';
+import { isImageProcessingOperation } from './utils/operation-types';
 
 /**
  * Returns all items currently being uploaded.
@@ -144,11 +145,8 @@ export function getPendingUploads( state: State ): QueueItem[] {
  * @return Number of items currently processing images.
  */
 export function getActiveImageProcessingCount( state: State ): number {
-	return state.queue.filter(
-		( item ) =>
-			item.currentOperation === OperationType.ResizeCrop ||
-			item.currentOperation === OperationType.Rotate ||
-			item.currentOperation === OperationType.EditImage
+	return state.queue.filter( ( item ) =>
+		isImageProcessingOperation( item.currentOperation )
 	).length;
 }
 
@@ -182,12 +180,8 @@ export function getPendingImageProcessing( state: State ): QueueItem[] {
 			? item.operations[ 0 ][ 0 ]
 			: item.operations?.[ 0 ];
 		return (
-			( nextOperation === OperationType.ResizeCrop ||
-				nextOperation === OperationType.Rotate ||
-				nextOperation === OperationType.EditImage ) &&
-			item.currentOperation !== OperationType.ResizeCrop &&
-			item.currentOperation !== OperationType.Rotate &&
-			item.currentOperation !== OperationType.EditImage
+			isImageProcessingOperation( nextOperation ) &&
+			! isImageProcessingOperation( item.currentOperation )
 		);
 	} );
 }
