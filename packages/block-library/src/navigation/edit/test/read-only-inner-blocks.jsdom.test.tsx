@@ -117,6 +117,19 @@ describe( 'ReadOnlyNavigationInnerBlocks', () => {
 		expect( screen.getByRole( 'searchbox' ) ).toBeDisabled();
 	} );
 
+	it( 'keeps the parent item of a submenu that opens on click focusable', () => {
+		mockUseServerSideRender.mockReturnValue( {
+			status: 'success',
+			content: `<nav class="wp-block-navigation"><ul class="wp-block-navigation__container"><li class="wp-block-navigation-item has-child open-on-click"><button class="wp-block-navigation-item__content wp-block-navigation-submenu__toggle" aria-expanded="false"><span class="wp-block-navigation-item__label">About</span></button><ul class="wp-block-navigation__submenu-container"><li class="wp-block-navigation-item"><a href="/about/team">Team</a></li></ul></li></ul></nav>`,
+		} );
+
+		render( <ReadOnlyNavigationInnerBlocks attributes={ { ref: 1 } } /> );
+
+		const parentItem = screen.getByRole( 'button', { name: 'About' } );
+		expect( parentItem ).toBeEnabled();
+		expect( parentItem ).toHaveAttribute( 'aria-disabled', 'true' );
+	} );
+
 	it( 'keeps the links in the tab order, but not the disabled controls', async () => {
 		const user = userEvent.setup();
 		mockUseServerSideRender.mockReturnValue( {

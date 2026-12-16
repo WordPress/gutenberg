@@ -14,8 +14,10 @@ import HtmlRenderer from '../../utils/html-renderer';
  *   that address is also their accessible description. They are announced as
  *   unavailable with `aria-disabled`, but stay focusable, so keyboard users
  *   can move to each item with the arrow keys and find out where it goes.
- * - Buttons and form fields, such as submenu toggles and the Search block, are
- *   disabled.
+ * - The parent item of a submenu that opens on click is a button, not a link.
+ *   It is made unavailable the same way, so it stays focusable too.
+ * - Other buttons and form fields, such as the toggle next to a submenu's
+ *   link and the Search block, are disabled.
  * - Anything else that could be focused leaves the tab order.
  *
  * @param element The element that contains the menu items.
@@ -29,7 +31,12 @@ function makeReadOnly( element: Element ) {
 		link.setAttribute( 'aria-description', link.getAttribute( 'href' )! );
 	} );
 	element
-		.querySelectorAll( 'button, input, select, textarea' )
+		.querySelectorAll( 'button.wp-block-navigation-item__content' )
+		.forEach( ( item ) => item.setAttribute( 'aria-disabled', 'true' ) );
+	element
+		.querySelectorAll(
+			'button:not(.wp-block-navigation-item__content), input, select, textarea'
+		)
 		.forEach( ( control ) => control.setAttribute( 'disabled', '' ) );
 }
 

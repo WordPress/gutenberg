@@ -86,7 +86,11 @@ function MenuOutlineList( {
 	...props
 }: { items: MenuOutlineItem[] } & React.ComponentProps< 'ul' > ) {
 	return (
-		<ul { ...props }>
+		// The `list` role is redundant, but Safari and VoiceOver don't announce
+		// a list without bullets as a list otherwise, which would lose the
+		// nesting of submenus.
+		// eslint-disable-next-line jsx-a11y/no-redundant-roles
+		<ul role="list" { ...props }>
 			{ items.map( ( { label, children }, index ) => (
 				<li key={ index }>
 					{ label }
@@ -108,9 +112,8 @@ interface ReadOnlyMenuOutlineProps {
 
 /**
  * Lists the items of a Navigation Menu that the user cannot edit, including
- * the items of its submenus. The preview of the menu in the canvas is inert,
- * so it can't open submenus and isn't exposed to assistive technology. This
- * list makes the whole menu available to every user.
+ * the items of its submenus, so the whole menu can be seen from the block
+ * inspector without opening each submenu in the canvas.
  *
  * @param props           Component props.
  * @param props.content   The rendered content of the Navigation Menu.

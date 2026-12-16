@@ -77,6 +77,18 @@ describe( 'ReadOnlyMenuOutline', () => {
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'keeps the list role, which Safari drops from lists without bullets', () => {
+		render(
+			<ReadOnlyMenuOutline content={ navigationLinks } menuTitle="Main" />
+		);
+
+		const lists = screen.getAllByRole( 'list' );
+		expect( lists ).toHaveLength( 2 );
+		lists.forEach( ( list ) =>
+			expect( list ).toHaveAttribute( 'role', 'list' )
+		);
+	} );
+
 	it( 'renders nothing for an empty menu', () => {
 		const { container } = render( <ReadOnlyMenuOutline content="" /> );
 
