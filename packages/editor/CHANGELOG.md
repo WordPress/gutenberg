@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   Notes: Remove the internal note ID from the accessible names of the reply and edit fields, and name the edit field of a reply "Edit reply" ([#87442](https://github.com/WordPress/gutenberg/pull/87442)).
+-   Notes: Name the reply field after its visible "Reply or @ mention" text, remove the internal note ID from the edit field's accessible name, and name the edit field of a reply "Edit reply" ([#87442](https://github.com/WordPress/gutenberg/pull/87442)).
 
 ## 16.4.0 (2026-12-16)
 
