@@ -201,7 +201,7 @@ describe( 'migratePackageToChangie with cleanFirst / update', () => {
 			expect( files ).toHaveLength( 3 );
 			for ( const file of files ) {
 				expect( file ).toMatch(
-					/^1234[567]__test-pkg__(bug-fixes|enhancements)__[a-f0-9]{12}\.yaml$/
+					/^test-pkg__(bug-fixes|enhancements)__[a-f0-9]{12}\.yaml$/
 				);
 			}
 			expect( result.fragmentsCreated ).toBe( 3 );

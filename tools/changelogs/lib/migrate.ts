@@ -290,20 +290,17 @@ export function migratePackageToChangie(
 		} );
 	}
 
-	// 2. Match Changie's PR__PACKAGE__KIND__RANDOM.yaml authoring format.
+	// 2. Match Changie's PACKAGE__KIND__RANDOM.yaml authoring format.
 	for ( const entry of parsed.unreleasedEntries ) {
-		const pr = entry.pr || 0;
 		const safeKind = entry.kind.toLowerCase().replace( /\s+/g, '-' );
 		const suffix = randomUUID().replaceAll( '-', '' ).slice( 0, 12 );
-		const filename = `${ pr }__${ normalized }__${ safeKind }__${ suffix }.yaml`;
+		const filename = `${ normalized }__${ safeKind }__${ suffix }.yaml`;
 		const fragmentData = {
 			project: normalized,
 			kind: entry.kind,
 			body: entry.body,
 			time: new Date().toISOString(),
-			custom: {
-				PR: pr ? String( pr ) : '',
-			},
+			...( entry.pr ? { custom: { PR: String( entry.pr ) } } : {} ),
 		};
 		operations.push( {
 			type: 'write-fragment',

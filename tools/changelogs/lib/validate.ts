@@ -9,13 +9,14 @@ export interface Fragment {
 	kind: string;
 	body: string;
 	time?: unknown;
-	custom: { PR: string | number };
+	custom?: { PR: string | number };
 }
 
 interface ValidationOptions {
 	pr?: string;
 	requirePr?: string;
 	project?: string;
+	changedPaths?: ReadonlySet< string >;
 }
 
 /**
@@ -104,20 +105,27 @@ export function parseFragment(
 			`${ filePath }: body must not contain Markdown headings. Use paragraphs or nested lists; changelog sections are generated from the fragment kind.`
 		);
 	}
-	const pr =
-		custom && typeof custom === 'object' && ! Array.isArray( custom )
-			? ( custom as Record< string, unknown > ).PR
-			: undefined;
+	const isCustomMap =
+		custom && typeof custom === 'object' && ! Array.isArray( custom );
+	if ( custom !== undefined && ! isCustomMap ) {
+		errors.push( `${ filePath }: 'custom' must be a YAML mapping.` );
+	}
+	const pr = isCustomMap
+		? ( custom as Record< string, unknown > ).PR
+		: undefined;
+	// Changie's interactive prompt stores an unanswered optional value as ''.
+	const hasPr = pr !== undefined && pr !== '';
 	const fragmentPr =
 		typeof pr === 'string' || typeof pr === 'number'
 			? String( pr ).trim()
 			: '';
 	if (
-		! /^[1-9]\d*$/.test( fragmentPr ) ||
-		! Number.isSafeInteger( Number( fragmentPr ) )
+		hasPr &&
+		( ! /^[1-9]\d*$/.test( fragmentPr ) ||
+			! Number.isSafeInteger( Number( fragmentPr ) ) )
 	) {
 		errors.push(
-			`${ filePath }: custom.PR must be a positive integer. Add the Gutenberg pull request number.`
+			`${ filePath }: custom.PR must be a positive integer. Use the Gutenberg pull request number or omit the field.`
 		);
 	} else if ( options.requirePr && fragmentPr !== options.requirePr ) {
 		errors.push(
@@ -128,14 +136,19 @@ export function parseFragment(
 		errors.length ||
 		typeof project !== 'string' ||
 		typeof kind !== 'string' ||
-		typeof body !== 'string' ||
-		( typeof pr !== 'string' && typeof pr !== 'number' )
+		typeof body !== 'string'
 	) {
 		return { errors };
 	}
 	return {
 		errors,
-		fragment: { project, kind, body, time: data.time, custom: { PR: pr } },
+		fragment: {
+			project,
+			kind,
+			body,
+			time: data.time,
+			...( hasPr ? { custom: { PR: fragmentPr } } : {} ),
+		},
 	};
 }
 
@@ -176,7 +189,8 @@ export function validateAllFragments(
 				.filter( ( file ) => file.endsWith( '.yaml' ) )
 		: [];
 	const allErrors = [];
-	let matchedPrCount = 0;
+	let matchedPr = false;
+	let matchedPath = false;
 	for ( const file of files ) {
 		const filePath = path.join( unreleasedDir, file );
 		const { errors, fragment } = parseFragment(
@@ -188,16 +202,21 @@ export function validateAllFragments(
 		allErrors.push( ...errors );
 		if (
 			fragment &&
-			String( fragment.custom.PR ).trim() === options.requirePr &&
 			( ! options.project || fragment.project === options.project )
 		) {
-			matchedPrCount++;
+			matchedPr ||= fragment.custom?.PR === options.requirePr;
+			matchedPath ||= options.changedPaths?.has( filePath ) ?? false;
 		}
 	}
-	if ( options.requirePr && matchedPrCount === 0 ) {
+	if ( options.requirePr && ! matchedPr ) {
 		allErrors.push(
 			`No unreleased fragment found citing required PR #${ options.requirePr }` +
 				( options.project ? ` for project '${ options.project }'` : '' )
+		);
+	}
+	if ( options.changedPaths && ! matchedPath ) {
+		allErrors.push(
+			`No valid unreleased fragment was added or edited${ options.project ? ` for '${ options.project }'` : '' }. Add one with npm run changelog:add.`
 		);
 	}
 	return allErrors;
