@@ -130,9 +130,14 @@ function RichTextWrapper(
 	const isInsidePatternOverrides = !! blockContext?.[ 'pattern/overrides' ];
 	const hasOverrideEnabled =
 		blockBindings?.__default?.source === 'core/pattern-overrides';
+	const isEditingPostFootnotes =
+		blockName === 'core/footnotes' &&
+		context[ blockEditingModeKey ] === 'contentOnly';
 
 	const shouldDisableForPattern =
-		isInsidePatternOverrides && ! hasOverrideEnabled;
+		isInsidePatternOverrides &&
+		! hasOverrideEnabled &&
+		! isEditingPostFootnotes;
 
 	const selectField = ( select: SelectFunction ) => {
 		const selectSelection = () => {

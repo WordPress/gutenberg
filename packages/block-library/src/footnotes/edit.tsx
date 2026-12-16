@@ -1,6 +1,13 @@
 import type { BlockEditProps } from '@wordpress/blocks';
-import { BlockIcon, RichText, useBlockProps } from '@wordpress/block-editor';
+import {
+	BlockIcon,
+	RichText,
+	store as blockEditorStore,
+	useBlockEditingMode,
+	useBlockProps,
+} from '@wordpress/block-editor';
 import { useEntityProp } from '@wordpress/core-data';
+import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { Placeholder } from '@wordpress/components';
 import { formatListNumbered as icon } from '@wordpress/icons';
@@ -11,6 +18,7 @@ const isFootnote = ( footnote: unknown ): footnote is FootnoteItem =>
 	( footnote as FootnoteItem ).id !== '';
 
 export default function FootnotesEdit( {
+	clientId,
 	context: { postType, postId },
 }: BlockEditProps & {
 	context: FootnotesContext;
@@ -19,6 +27,44 @@ export default function FootnotesEdit( {
 		{ footnotes?: string; [ key: string ]: unknown } | undefined
 	>( 'postType', postType!, 'meta', postId );
 	const footnotesSupported = 'string' === typeof meta?.footnotes;
+	// A synced pattern disables its blocks, but footnote text belongs to the
+	// post, so editing it doesn't change the pattern. Allow it only where the
+	// pattern itself is editable: not nested, zoomed out or in a locked template.
+	const editingModeInPattern = useSelect(
+		( select ) => {
+			const { getBlockParentsByBlockName, getBlockEditingMode } =
+				select( blockEditorStore );
+			const [ pattern ] = getBlockParentsByBlockName(
+				clientId,
+				'core/block',
+				true
+			);
+			if ( ! pattern ) {
+				return undefined;
+			}
+
+			// A container such as a Query Loop can supply another post's
+			// metadata, so only the edited post's footnotes are editable.
+			// Access core/editor by string to avoid an @wordpress/editor dependency.
+			// eslint-disable-next-line @wordpress/data-no-store-string-literals
+			const editor = select( 'core/editor' ) as
+				| {
+						getCurrentPostType: () => string;
+						getCurrentPostId: () => number | string;
+				  }
+				| undefined;
+			const isEditable =
+				footnotesSupported &&
+				getBlockEditingMode( pattern ) === 'default' &&
+				editor?.getCurrentPostType() === postType &&
+				editor?.getCurrentPostId() === postId;
+			// Disable explicitly, as a binding would make the block contentOnly.
+			return isEditable ? 'contentOnly' : 'disabled';
+		},
+		[ clientId, footnotesSupported, postType, postId ]
+	);
+	useBlockEditingMode( editingModeInPattern );
+
 	// The meta is a string that something else may have written, so it can be
 	// malformed or hold something other than an array. Treat anything
 	// unreadable as no footnotes and fall through to the placeholder below.
@@ -41,9 +87,17 @@ export default function FootnotesEdit( {
 				<Placeholder
 					icon={ <BlockIcon icon={ icon } /> }
 					label={ __( 'Footnotes' ) }
-					instructions={ __(
-						'Footnotes are not supported here. Add this block to post or page content.'
-					) }
+					instructions={
+						// Editors without a post, such as the pattern editor,
+						// pass no post type.
+						postType
+							? __(
+									'Footnotes are not supported here. Add this block to post or page content.'
+								)
+							: __(
+									'Edit footnotes in the post or page where they appear.'
+								)
+					}
 				/>
 			</div>
 		);
