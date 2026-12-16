@@ -116,11 +116,11 @@ export default function GlobalStylesRailView() {
 		useDispatch( editorStore )
 	);
 
-	// Styles starts at its top level each time it opens, and closing it also
-	// closes the Style Book and revisions it opened in the canvas. The code
-	// editor has no canvas for them.
+	// Closing Styles also closes the Style Book and revisions it opened in
+	// the canvas, and takes it back to its top level for the next time. A host
+	// can set the screen it opens on before that. The code editor has no canvas
+	// for them.
 	useEffect( () => {
-		resetStylesNavigation();
 		return () => resetStylesNavigation();
 	}, [ resetStylesNavigation ] );
 	useEffect( () => {

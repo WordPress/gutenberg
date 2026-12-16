@@ -27,6 +27,7 @@ import useNavigateToEntityRecord, {
 	useActionPerformed,
 } from './use-navigate-to-entity-record';
 import { getDeviceType } from './viewport';
+import useOpenStylesFromRoute from './use-open-styles-from-route';
 import useSaveDraftOnLeave from './use-save-draft-on-leave';
 
 interface CanvasProps {
@@ -74,6 +75,7 @@ export default function Canvas( { canvas }: CanvasProps ) {
 	const hasEntity = !! ( canvas.postType && canvas.postId );
 	const rail = useRail();
 	const hasRail = !! rail;
+	useOpenStylesFromRoute( hasRail );
 	// The editor draws the open section's panel in the place the shell keeps
 	// for it, between the rail and the editor.
 	const railPanel = useContext( RailPanelContext );
