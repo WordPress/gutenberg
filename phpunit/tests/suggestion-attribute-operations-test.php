@@ -705,6 +705,26 @@ class Tests_Suggestion_Attribute_Operations extends WP_Test_REST_TestCase {
 		$this->assertStringContainsString( 'Smith &amp; Sons', $stored );
 	}
 
+	/**
+	 * Filtering a payload for storage must leave its shape alone: an empty
+	 * object is not a list, and a null is a value, not a missing key.
+	 */
+	public function test_rest_stores_empty_objects_and_nulls_as_sent(): void {
+		$this->assertFalse( current_user_can( 'unfiltered_html' ) );
+		$operations = '[{"type":"attribute-set","attribute":"metadata","before":{"name":"Q & A"},"after":{"name":null}},'
+			. '{"type":"attribute-set","attribute":"style","before":{"color":{"text":"red"}},"after":{"color":{}}},'
+			. '{"type":"attribute-set","attribute":"anchor","before":"intro","after":null}]';
+		$response   = $this->send( '{"schemaVersion":2,"blockName":"' . self::GROUP . '","baseRevision":null,"operations":' . $operations . '}' );
+		$this->assertSame( 201, $response->get_status() );
+
+		$data = $response->get_data();
+		$this->assertIsArray( $data );
+		$this->assertIsInt( $data['id'] );
+		$stored = get_comment_meta( $data['id'], '_wp_suggestion', true );
+		$this->assertIsString( $stored );
+		$this->assertStringContainsString( '"operations":' . $operations, $stored );
+	}
+
 	public function test_meta_update_outside_rest_refuses_an_invalid_operation(): void {
 		$note_id = $this->create_note();
 		$valid   = $this->payload( self::GROUP, array( 'tagName' => 'section' ) );
