@@ -449,6 +449,70 @@ describe( 'accepting an attribute suggestion', () => {
 		);
 	} );
 
+	describe( 'when the note came back from the server with its entities encoded', () => {
+		// The session that made the suggestion, and a collaborator over
+		// sync, still hold the marker as it was typed.
+		it( 'accepts a style value, applied as it was typed', async () => {
+			const typed = { typography: { fontFamily: 'Smith & Sons, serif' } };
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { style: typed } ),
+			} );
+			await accept(
+				payloadOf( [
+					set( 'style', {
+						typography: { fontFamily: 'Smith &amp; Sons, serif' },
+					} ),
+				] )
+			);
+			expect( errors() ).toEqual( [] );
+			expect( attributes().style ).toEqual( typed );
+			expect( attributes().metadata.suggestion ).toBeUndefined();
+		} );
+
+		it( 'accepts a URL with a query string', async () => {
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { url: '/shop?color=red&size=l' } ),
+			} );
+			await accept(
+				payloadOf( [ set( 'url', '/shop?color=red&amp;size=l' ) ] )
+			);
+			expect( errors() ).toEqual( [] );
+			expect( attributes().url ).toBe( '/shop?color=red&amp;size=l' );
+			expect( attributes().metadata.suggestion ).toBeUndefined();
+		} );
+
+		it( 'accepts a block name', async () => {
+			const { accept, attributes, errors } = setup( {
+				metadata: proposing( { metadata: { name: 'Q & A' } } ),
+			} );
+			await accept(
+				payloadOf( [ set( 'metadata', { name: 'Q &amp; A' } ) ] )
+			);
+			expect( errors() ).toEqual( [] );
+			expect( attributes().metadata.suggestion ).toBeUndefined();
+		} );
+
+		it( 'refuses markup where the proposal shown has the same characters as text', async () => {
+			const metadata = proposing( { url: '&lt;b&gt;' } );
+			const { accept, attributes, saves, errors } = setup( { metadata } );
+			await accept( payloadOf( [ set( 'url', '<b>' ) ] ) );
+			expect( attributes() ).toEqual( { tagName: 'div', metadata } );
+			expect( saves ).toEqual( [] );
+			expect( errors() ).toHaveLength( 1 );
+		} );
+
+		it( 'still refuses a value that differs by more than its encoding', async () => {
+			const metadata = proposing( { url: '/shop?color=red&size=l' } );
+			const { accept, attributes, saves, errors } = setup( { metadata } );
+			await accept(
+				payloadOf( [ set( 'url', '/shop?color=blue&amp;size=l' ) ] )
+			);
+			expect( attributes() ).toEqual( { tagName: 'div', metadata } );
+			expect( saves ).toEqual( [] );
+			expect( errors() ).toHaveLength( 1 );
+		} );
+	} );
+
 	describe( 'a proposal to reset the block name', () => {
 		// The marker and the note's operations, as JSON stores them.
 		const stored = ( live: Record< string, any >, changes: any ) => {

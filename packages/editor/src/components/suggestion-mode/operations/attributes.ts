@@ -89,6 +89,51 @@ function isPlainObject( value: unknown ): value is Record< string, any > {
 }
 
 /**
+ * A value with the HTML entities in its strings decoded.
+ *
+ * @param value Attribute value, or a part of it.
+ * @return The decoded value.
+ */
+function withEntitiesDecoded( value: unknown ): unknown {
+	if ( typeof value === 'string' ) {
+		return decodeEntities( value );
+	}
+	if ( Array.isArray( value ) ) {
+		return value.map( withEntitiesDecoded );
+	}
+	if ( ! isPlainObject( value ) ) {
+		return value;
+	}
+	return Object.fromEntries(
+		Object.entries( value ).map( ( [ key, entry ] ) => [
+			key,
+			withEntitiesDecoded( entry ),
+		] )
+	);
+}
+
+/**
+ * Whether a value in a suggestion's note is the value the editor holds.
+ *
+ * The server stores what a user without `unfiltered_html` proposes with its
+ * ampersands and stray angle brackets encoded (`?a=1&amp;b=2`), while the
+ * marker holds the value as it was typed until the post is saved and
+ * reloaded. The two are the same value when decoding the stored one gives
+ * the typed one. Only the stored side is decoded, so markup never matches
+ * the same characters shown as text.
+ *
+ * @param stored Value read from the note.
+ * @param held   Value on the block or its marker.
+ * @return True when they are the same value.
+ */
+function isStoredValueEqual( stored: unknown, held: unknown ): boolean {
+	return (
+		isAttributeEqual( stored, held ) ||
+		isAttributeEqual( withEntitiesDecoded( stored ), held )
+	);
+}
+
+/**
  * The operation for a `metadata` proposal. `metadata` also holds the marker
  * and the note links, so the operation names only the keys the proposal
  * changes, each with its baseline; a null removes the key.
@@ -285,7 +330,8 @@ export function applyOperations(
  * marker proposes. The marker is what the canvas shows and the payload is
  * what accept applies; the two are written by separate requests, so one can
  * be ahead of the other. A value on one side only still matches when the
- * block already holds it, since applying it changes nothing.
+ * block already holds it, since applying it changes nothing, and so does a
+ * value the server stored with its entities encoded.
  *
  * @param liveAttributes The block's current attributes.
  * @param proposal       The marker's proposed attributes, if any.
@@ -309,7 +355,7 @@ export function proposalMatchesOperations(
 		const shown = has( op.attribute )
 			? proposed[ op.attribute ]
 			: liveAttributes?.[ op.attribute ];
-		if ( ! isAttributeEqual( op.after ?? null, shown ?? null ) ) {
+		if ( ! isStoredValueEqual( op.after ?? null, shown ?? null ) ) {
 			return false;
 		}
 	}
