@@ -151,6 +151,21 @@ function asJson( value: unknown ): unknown {
 }
 
 /**
+ * Whether a note's stored operations are the ones a block's marker gives,
+ * with the note's values read as the server stores them.
+ *
+ * @param stored     Operations read from the note.
+ * @param operations Operations built from the marker.
+ * @return True when saving the marker would change nothing.
+ */
+export function areStoredOperationsEqual(
+	stored: SuggestionOperation[] | null | undefined,
+	operations: SuggestionOperation[]
+): boolean {
+	return Array.isArray( stored ) && isStoredValueEqual( stored, operations );
+}
+
+/**
  * The operation for a `metadata` proposal. `metadata` also holds the marker
  * and the note links, so the operation names only the keys the proposal
  * changes, each with its baseline; a null removes the key.

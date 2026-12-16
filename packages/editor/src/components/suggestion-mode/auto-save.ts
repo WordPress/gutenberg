@@ -48,6 +48,7 @@ import type { SuggestionNote, SuggestionStore } from './suggestion-store';
 import { useSuggestionSession } from './suggestion-session';
 import type { StructuralCapture } from './suggestion-session';
 import {
+	areStoredOperationsEqual,
 	operationsFromMarker,
 	findStructuralOp,
 	findInlineOp,
@@ -395,15 +396,18 @@ export default function SuggestionAutoSave() {
 						commentId = hinted;
 						/*
 						 * A reloaded marker whose note
-						 * already holds these operations has nothing to save;
-						 * without this every pending note of ours would be
-						 * rewritten on load.
+						 * already holds these operations, as the server
+						 * stores them, has nothing to save; without this
+						 * every pending note of ours would be rewritten on
+						 * load.
 						 */
 						const payload = record!.payload;
 						if (
 							payload &&
-							fingerprintOperations( payload.operations ) ===
-								fingerprint
+							areStoredOperationsEqual(
+								payload.operations,
+								operations
+							)
 						) {
 							tracked.commentId = commentId;
 							tracked.syncedOpsKey = fingerprint;

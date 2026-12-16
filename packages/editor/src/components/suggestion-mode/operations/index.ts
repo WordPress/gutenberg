@@ -16,6 +16,7 @@ export {
 	findGroupId,
 } from './locate';
 export {
+	areStoredOperationsEqual,
 	isAttributeEqual,
 	operationsFromMarker,
 	clearSuggestionMarkerAttributes,
