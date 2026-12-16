@@ -660,7 +660,7 @@ export default function LogoEdit( {
 	const blockProps = useBlockProps( { className: classes } );
 
 	const mediaInspectorPanel = ( canUserEdit || logoUrl ) && (
-		<InspectorControls>
+		<InspectorControls group="content">
 			<ToolsPanel
 				label={ __( 'Media' ) }
 				resetAll={ () => {
