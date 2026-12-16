@@ -9,6 +9,11 @@
 ### Bug Fixes
 
 -   Detect a Content Security Policy that blocks fetching `blob:` URLs (`connect-src` without `blob:`) during feature detection, so uploads fall back to server-side processing instead of failing while loading the WASM binaries ([#88525](https://github.com/WordPress/gutenberg/pull/88525)).
+
+## 0.47.0 (2026-12-16)
+
+### Bug Fixes
+
 -   Keep the uploaded file as `original_image` for images over the big image size threshold with EXIF rotation, instead of a rotated copy ([#83785](https://github.com/WordPress/gutenberg/pull/83785)).
 
 ## 0.46.0 (2026-12-02)

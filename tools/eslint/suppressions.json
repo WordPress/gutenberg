@@ -370,7 +370,7 @@
 	},
 	"packages/block-library/src/accordion-heading/edit.tsx": {
 		"no-restricted-syntax": {
-			"count": 1
+			"count": 2
 		}
 	},
 	"packages/block-library/src/accordion-item/edit.tsx": {
