@@ -358,10 +358,43 @@ test.describe( 'Navigation colors', () => {
 	} );
 
 	test( 'Submenu container uses default background and border when no Global Styles are set, and applies Global Styles when set', async ( {
+		admin,
 		editor,
 		page,
 		requestUtils,
 	} ) => {
+		// Default state in the editor canvas (no Global Styles set).
+		const editorCustomLink = editor.canvas
+			.locator( 'a' )
+			.filter( { hasText: 'Custom Link' } );
+		await editorCustomLink.click();
+
+		const editorSubmenuLink = editor.canvas
+			.locator( 'a' )
+			.filter( { hasText: 'Submenu Link' } );
+		const editorSubmenuWrapper = editor.canvas
+			.locator( '.wp-block-navigation__submenu-container' )
+			.filter( { has: editorSubmenuLink } );
+
+		await expect( editorSubmenuWrapper ).toHaveCSS(
+			'background-color',
+			'rgb(255, 255, 255)'
+		);
+		await expect( editorSubmenuWrapper ).toHaveCSS(
+			'border-top-width',
+			'1px'
+		);
+		await expect( editorSubmenuWrapper ).toHaveCSS(
+			'border-top-style',
+			'solid'
+		);
+		await expect( editorSubmenuWrapper ).toHaveCSS(
+			'border-top-color',
+			'rgba(0, 0, 0, 0.15)'
+		);
+		await expect( editorSubmenuWrapper ).toHaveCSS( 'padding-left', '0px' );
+
+		// Default state on the frontend.
 		const postId = await editor.publishPost();
 		await page.goto( `/?p=${ postId }` );
 
@@ -386,6 +419,7 @@ test.describe( 'Navigation colors', () => {
 			'border-top-color',
 			'rgba(0, 0, 0, 0.15)'
 		);
+		await expect( submenuWrapper ).toHaveCSS( 'padding-left', '0px' );
 
 		try {
 			const stylesPostId =
@@ -421,7 +455,48 @@ test.describe( 'Navigation colors', () => {
 				},
 			} );
 
-			await page.reload();
+			// Global Styles state in the editor canvas.
+			await admin.editPost( postId );
+			await editor.canvas
+				.getByRole( 'document', { name: 'Block: Navigation' } )
+				.click();
+			await editorCustomLink.click();
+
+			await expect( editorSubmenuWrapper ).toHaveCSS(
+				'background-color',
+				'rgb(255, 0, 0)'
+			);
+			await expect( editorSubmenuWrapper ).toHaveCSS(
+				'color',
+				'rgb(255, 255, 255)'
+			);
+			await expect( editorSubmenuLink ).toHaveCSS(
+				'color',
+				'rgb(255, 255, 255)'
+			);
+			await expect( editorSubmenuWrapper ).toHaveCSS(
+				'border-top-color',
+				'rgb(0, 0, 255)'
+			);
+			await expect( editorSubmenuWrapper ).toHaveCSS(
+				'border-top-width',
+				'4px'
+			);
+			await expect( editorSubmenuWrapper ).toHaveCSS(
+				'border-top-style',
+				'solid'
+			);
+			await expect( editorSubmenuWrapper ).toHaveCSS(
+				'padding-left',
+				'32px'
+			);
+			await expect( editorSubmenuWrapper ).toHaveCSS(
+				'padding-top',
+				'16px'
+			);
+
+			// Global Styles state on the frontend.
+			await page.goto( `/?p=${ postId }` );
 			await customLink.hover();
 
 			await expect( submenuWrapper ).toHaveCSS(
