@@ -1,6 +1,6 @@
 import {
 	__experimentalInputControl as WCInputControl,
-	Button,
+	Button as WCButton,
 	Modal,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
@@ -53,20 +53,20 @@ export default function RenameDialog( {
 						placeholder={ placeholder }
 					/>
 					<Stack justify="end" direction="row">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ toggleOpen }
 						>
 							{ __( 'Cancel' ) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							type="submit"
 						>
 							{ __( 'Save' ) }
-						</Button>
+						</WCButton>
 					</Stack>
 				</Stack>
 			</form>

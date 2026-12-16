@@ -7,11 +7,6 @@ import XCTest
 final class SelectionTests: XCTestCase {
 	let app = XCUIApplication()
 
-	/// How long the first tap gets to focus the paragraph before a retry.
-	/// Focus can take over 3 seconds to show when the tap lands, and a
-	/// retry on a paragraph that is about to focus opens the edit menu, so
-	/// retry only once the tap has clearly been dropped.
-	static let focusRetryTimeout: TimeInterval = 10
 	/// How long the keyboard and the canvas get to settle after focus.
 	static let settleTimeout: TimeInterval = 5
 	/// The pause between two reads of a frame while it settles.
@@ -85,25 +80,8 @@ final class SelectionTests: XCTestCase {
 
 		// Select the second paragraph, with the caret at the end of its line:
 		// a tap on the caret opens the edit menu instead of selecting a word.
-		// The simulator now and then drops a tap, like the first one of a
-		// run, so tap again if focus does not show.
-		let lineEnd = second.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) )
-		lineEnd.tap()
-		let focused = web.textViews.matching( NSPredicate( format: "hasKeyboardFocus == true" ) ).firstMatch
-		if !focused.waitForExistence( timeout: Self.focusRetryTimeout ) {
-			lineEnd.tap()
-		}
-		XCTAssertTrue( focused.waitForExistence( timeout: 10 ), "The tap did not focus the paragraph" )
-
-		// Focus that shows long after the tap no longer counts as the
-		// tap's, and WebKit then focuses the paragraph without the
-		// keyboard. The next tap brings the keyboard up without moving the
-		// caret, so spend a tap on it here, not the double tap below.
-		let keyboard = app.keyboards.firstMatch
-		if !keyboard.waitForExistence( timeout: Self.settleTimeout ) {
-			lineEnd.tap()
-		}
-		XCTAssertTrue( keyboard.waitForExistence( timeout: Self.settleTimeout ), "No software keyboard" )
+		// Focus it here, not with the double tap below.
+		editor.focus( at: second.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ) )
 
 		// Wait for the canvas to stop moving under the keyboard, so the
 		// frames below are where the words are now.
@@ -154,9 +132,7 @@ final class SelectionTests: XCTestCase {
 		// The heading has siblings, so it is edited through the canvas
 		// wrapper. The paragraph in the quote has none and is edited on
 		// its own.
-		heading.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ).tap()
-		let keyboard = app.keyboards.firstMatch
-		XCTAssertTrue( keyboard.waitForExistence( timeout: 10 ), "The tap did not open the keyboard" )
+		editor.focus( at: heading.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ) )
 		quote.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ).tap()
 		app.typeText( "Y" )
 
@@ -184,9 +160,8 @@ final class SelectionTests: XCTestCase {
 		let second = editor.block( title: "Paragraph", content: "Second here" )
 		XCTAssertTrue( second.waitForExistence( timeout: 240 ), "The post did not load" )
 
-		second.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ).tap()
+		editor.focus( at: second.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ) )
 		let keyboard = app.keyboards.firstMatch
-		XCTAssertTrue( keyboard.waitForExistence( timeout: 10 ), "The tap did not open the keyboard" )
 		app.toolbars[ "Toolbar" ].buttons[ "Done" ].tap()
 		XCTAssertTrue( keyboard.waitForNonExistence( timeout: 5 ), "Done did not hide the keyboard" )
 
@@ -213,9 +188,8 @@ final class SelectionTests: XCTestCase {
 		let second = editor.block( title: "Paragraph", content: "Second here" )
 		XCTAssertTrue( second.waitForExistence( timeout: 240 ), "The post did not load" )
 
-		second.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ).tap()
+		editor.focus( at: second.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ) )
 		let keyboard = app.keyboards.firstMatch
-		XCTAssertTrue( keyboard.waitForExistence( timeout: 10 ), "The tap did not open the keyboard" )
 
 		// Unlike Done, this leaves the canvas focused, with the page blurred.
 		let window = app.windows.firstMatch
@@ -256,14 +230,13 @@ final class SelectionTests: XCTestCase {
 		// The last paragraph has siblings, so it is edited through the
 		// canvas wrapper. The paragraph in the quote has none.
 		scroll( to: below, between: 150, and: 350 )
-		below.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ).tap()
-		let keyboard = app.keyboards.firstMatch
-		XCTAssertTrue( keyboard.waitForExistence( timeout: 10 ), "The tap did not open the keyboard" )
+		editor.focus( at: below.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ) )
 		app.typeText( "A" )
 
-		// Back up to the quote: the caret is now far below, out of view.
+		// Back up to the quote, clear of the block toolbar: the caret is now
+		// far below, out of view.
 		let caretBlock = editor.block( title: "Paragraph", content: "Far below hereA" )
-		scroll( to: quote, between: 150, and: 300 )
+		scroll( to: quote, between: 200, and: 300 )
 		XCTAssertGreaterThan( stableFrame( of: caretBlock ).minY, app.windows.firstMatch.frame.maxY, "The caret's paragraph is still on screen" )
 
 		// The paragraph is wider than its text: the caret goes to the end,
@@ -298,9 +271,7 @@ final class SelectionTests: XCTestCase {
 		// The heading has siblings, so it is edited through the canvas
 		// wrapper. The paragraph in the quote has none and is edited on
 		// its own.
-		heading.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ).tap()
-		let keyboard = app.keyboards.firstMatch
-		XCTAssertTrue( keyboard.waitForExistence( timeout: 10 ), "The tap did not open the keyboard" )
+		editor.focus( at: heading.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ) )
 		quote.coordinate( withNormalizedOffset: CGVector( dx: 0.02, dy: 0.5 ) ).tap()
 		app.typeText( "X" )
 
@@ -319,9 +290,7 @@ final class SelectionTests: XCTestCase {
 		let heading = editor.block( title: "Heading 2", content: "Delta echo" )
 		XCTAssertTrue( heading.waitForExistence( timeout: 240 ), "The editor did not load" )
 
-		heading.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ).tap()
-		let keyboard = app.keyboards.firstMatch
-		XCTAssertTrue( keyboard.waitForExistence( timeout: 10 ), "The tap did not open the keyboard" )
+		editor.focus( at: heading.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ) )
 
 		// A touch that starts on the quote and scrolls the canvas. Slowly,
 		// and held at the end, so the canvas doesn't keep scrolling.

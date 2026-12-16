@@ -1158,7 +1158,7 @@
 		"parent": "core-blocks-theme"
 	},
 	{
-		"title": "Term Count",
+		"title": "Term Post Count",
 		"slug": "core-block-term-count",
 		"markdown_source": "../packages/block-library/src/term-count/README.md",
 		"parent": "core-blocks-theme"
@@ -2391,6 +2391,12 @@
 		"title": "@wordpress/date",
 		"slug": "packages-date",
 		"markdown_source": "../packages/date/README.md",
+		"parent": "packages"
+	},
+	{
+		"title": "@wordpress/dependency-extraction-rolldown-plugin",
+		"slug": "packages-dependency-extraction-rolldown-plugin",
+		"markdown_source": "../packages/dependency-extraction-rolldown-plugin/README.md",
 		"parent": "packages"
 	},
 	{
