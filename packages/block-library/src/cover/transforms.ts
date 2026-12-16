@@ -1,4 +1,4 @@
-import { createBlock } from '@wordpress/blocks';
+import { createBlock, isUnmodifiedDefaultBlock } from '@wordpress/blocks';
 import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { IMAGE_BACKGROUND_TYPE, VIDEO_BACKGROUND_TYPE } from './shared';
@@ -6,6 +6,11 @@ import { unlock } from '../lock-unlock';
 import type { CoverAttributes, CoverStyle } from './types';
 
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
+
+const getContentBlocks = ( innerBlocks: Block[] = [] ) =>
+	innerBlocks.filter(
+		( block ) => ! isUnmodifiedDefaultBlock( block, 'content' )
+	);
 
 const transforms = {
 	from: [
@@ -202,15 +207,10 @@ const transforms = {
 					! customGradient
 				);
 			},
-			transform: ( {
-				title,
-				url,
-				alt,
-				align,
-				id,
-				anchor,
-				style,
-			}: CoverAttributes ) =>
+			transform: (
+				{ title, url, alt, align, id, anchor, style }: CoverAttributes,
+				innerBlocks: Block[]
+			) => [
 				createBlock( 'core/image', {
 					caption: title,
 					url,
@@ -224,6 +224,8 @@ const transforms = {
 						},
 					},
 				} ),
+				...getContentBlocks( innerBlocks ),
+			],
 		},
 		{
 			type: 'block',
@@ -248,14 +250,10 @@ const transforms = {
 					! customGradient
 				);
 			},
-			transform: ( {
-				title,
-				url,
-				align,
-				id,
-				anchor,
-				poster,
-			}: CoverAttributes ) =>
+			transform: (
+				{ title, url, align, id, anchor, poster }: CoverAttributes,
+				innerBlocks: Block[]
+			) => [
 				createBlock( 'core/video', {
 					caption: title,
 					src: url,
@@ -264,6 +262,8 @@ const transforms = {
 					anchor,
 					poster,
 				} ),
+				...getContentBlocks( innerBlocks ),
+			],
 		},
 		{
 			type: 'block',

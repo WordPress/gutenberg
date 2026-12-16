@@ -3,6 +3,7 @@ import {
 	createBlock,
 	getBlockTypes,
 	registerBlockType,
+	setDefaultBlockName,
 	switchToBlockType,
 	unregisterBlockType,
 } from '@wordpress/blocks';
@@ -12,6 +13,14 @@ import {
 	metadata as groupMetadata,
 	settings as groupSettings,
 } from '../../group';
+import {
+	metadata as headingMetadata,
+	settings as headingSettings,
+} from '../../heading';
+import {
+	metadata as imageMetadata,
+	settings as imageSettings,
+} from '../../image';
 import {
 	metadata as paragraphMetadata,
 	settings as paragraphSettings,
@@ -32,9 +41,18 @@ describe( 'transforms', () => {
 			groupSettings as Partial< BlockConfiguration >
 		);
 		registerBlockType(
+			headingMetadata as BlockConfiguration,
+			headingSettings as Partial< BlockConfiguration >
+		);
+		registerBlockType(
+			imageMetadata as BlockConfiguration,
+			imageSettings as Partial< BlockConfiguration >
+		);
+		registerBlockType(
 			paragraphMetadata as BlockConfiguration,
 			paragraphSettings as Partial< BlockConfiguration >
 		);
+		setDefaultBlockName( 'core/paragraph' );
 		registerBlockType(
 			videoMetadata as BlockConfiguration,
 			videoSettings as Partial< BlockConfiguration >
@@ -338,6 +356,66 @@ describe( 'transforms', () => {
 		} );
 	} );
 
+	describe( 'transform from Cover to Image', () => {
+		it( 'should keep the inner blocks after the Image block', () => {
+			const block = createBlock(
+				'core/cover',
+				{
+					url: 'https://example.com/image.jpg',
+					id: 1,
+					backgroundType: 'image',
+				},
+				[
+					createBlock( 'core/heading', { content: 'Spring menu' } ),
+					createBlock( 'core/paragraph', {
+						content: 'New dishes every Friday.',
+					} ),
+				]
+			);
+
+			const transformedBlocks = switchToBlockType( block, 'core/image' );
+
+			expect( transformedBlocks ).toHaveLength( 3 );
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
+				attributes: { url: 'https://example.com/image.jpg', id: 1 },
+				name: 'core/image',
+			} );
+			expect(
+				transformedBlocks!
+					.slice( 1 )
+					.map( ( { name, attributes } ) => [
+						name,
+						String( attributes.content ),
+					] )
+			).toEqual( [
+				[ 'core/heading', 'Spring menu' ],
+				[ 'core/paragraph', 'New dishes every Friday.' ],
+			] );
+		} );
+
+		it( 'should not keep an empty placeholder paragraph', () => {
+			const block = createBlock(
+				'core/cover',
+				{
+					url: 'https://example.com/image.jpg',
+					id: 1,
+					backgroundType: 'image',
+				},
+				[
+					createBlock( 'core/paragraph', {
+						align: 'center',
+						placeholder: 'Write title…',
+					} ),
+				]
+			);
+
+			const transformedBlocks = switchToBlockType( block, 'core/image' );
+
+			expect( transformedBlocks ).toHaveLength( 1 );
+			expect( transformedBlocks![ 0 ].name ).toBe( 'core/image' );
+		} );
+	} );
+
 	describe( 'transform from Cover to Video', () => {
 		it( 'should keep the poster image', () => {
 			const block = createBlock( 'core/cover', {
@@ -357,6 +435,64 @@ describe( 'transforms', () => {
 				},
 				name: 'core/video',
 			} );
+		} );
+
+		it( 'should keep the inner blocks after the Video block', () => {
+			const block = createBlock(
+				'core/cover',
+				{
+					url: 'https://example.com/video.mp4',
+					id: 1,
+					backgroundType: 'video',
+				},
+				[
+					createBlock( 'core/heading', { content: 'Spring menu' } ),
+					createBlock( 'core/paragraph', {
+						content: 'New dishes every Friday.',
+					} ),
+				]
+			);
+
+			const transformedBlocks = switchToBlockType( block, 'core/video' );
+
+			expect( transformedBlocks ).toHaveLength( 3 );
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
+				attributes: { src: 'https://example.com/video.mp4', id: 1 },
+				name: 'core/video',
+			} );
+			expect(
+				transformedBlocks!
+					.slice( 1 )
+					.map( ( { name, attributes } ) => [
+						name,
+						String( attributes.content ),
+					] )
+			).toEqual( [
+				[ 'core/heading', 'Spring menu' ],
+				[ 'core/paragraph', 'New dishes every Friday.' ],
+			] );
+		} );
+
+		it( 'should not keep an empty placeholder paragraph', () => {
+			const block = createBlock(
+				'core/cover',
+				{
+					url: 'https://example.com/video.mp4',
+					id: 1,
+					backgroundType: 'video',
+				},
+				[
+					createBlock( 'core/paragraph', {
+						align: 'center',
+						placeholder: 'Write title…',
+					} ),
+				]
+			);
+
+			const transformedBlocks = switchToBlockType( block, 'core/video' );
+
+			expect( transformedBlocks ).toHaveLength( 1 );
+			expect( transformedBlocks![ 0 ].name ).toBe( 'core/video' );
 		} );
 	} );
 } );
