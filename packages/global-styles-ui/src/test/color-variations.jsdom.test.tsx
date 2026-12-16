@@ -62,7 +62,8 @@ const bold: StyleVariation = {
 	styles: { typography: { fontSize: '20px' } },
 };
 
-// A theme variation that holds only colors, and is never given.
+// A color variation the theme offers. No test passes it through the
+// `variations` prop, so if it shows up, the picker fell back to the theme's.
 const sunset: StyleVariation = {
 	title: 'Sunset',
 	settings: {
@@ -135,9 +136,7 @@ describe( 'ColorVariations with given variations', () => {
 		expect( onChange.mock.lastCall?.[ 0 ] ).toStrictEqual( {
 			title: 'Night',
 			description: undefined,
-			settings: {
-				color: { palette: { theme: palette( '#141414', '#f5f5f5' ) } },
-			},
+			settings: { color: night.settings?.color },
 			styles: { spacing: { blockGap: '2rem' } },
 		} );
 	} );
@@ -188,9 +187,7 @@ describe( 'ColorVariations with given variations', () => {
 
 		const [ chosen ] = onChange.mock.lastCall ?? [];
 
-		expect( chosen.settings.color.palette.theme ).toEqual(
-			palette( '#000000', '#ffffff' )
-		);
+		expect( chosen.settings.color ).toEqual( bold.settings?.color );
 		expect( chosen.settings.typography ).toBeUndefined();
 		expect( chosen.styles.typography ).toBeUndefined();
 		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
@@ -490,9 +487,7 @@ describe( 'ColorVariations with the theme’s variations', () => {
 
 		const [ chosen ] = onChange.mock.lastCall ?? [];
 
-		expect( chosen.settings.color.palette.theme ).toEqual(
-			palette( '#fbf7f0', '#111111' )
-		);
+		expect( chosen.settings.color ).toEqual( warm.settings?.color );
 		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
 	} );
 
