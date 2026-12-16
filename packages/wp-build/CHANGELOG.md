@@ -2,13 +2,20 @@
 
 ## Unreleased
 
-### Enhancements
-
--   Reduce bundle sizes containing CSS modules by transpiling each CSS module (`.module.css` or `.module.scss`) in `src` to its own file in `build` and `build-module`, such as `style.module.scss.mjs`. Before, each source file that imported a CSS module included its own copy of the CSS, which made bundles that include the package much larger. CSS modules now register their styles in the order of the import statements, the same as when the package is bundled from source. Before, a file registered its own styles after the styles of all the modules it imports ([#88017](https://github.com/WordPress/gutenberg/pull/88017)).
-
 ### Bug Fixes
 
 -   Format the generated style, script and script module registries (`build/styles/registry.php`, `build/scripts/registry.php` and `build/modules/registry.php`) to follow the WordPress Coding Standards: align the `=>` operators and add spaces inside non-empty `array()` literals, so WordPress Core can copy them without PHPCS errors ([#86766](https://github.com/WordPress/gutenberg/pull/86766)).
+
+## 0.30.0 (2026-12-16)
+
+### Enhancements
+
+-   Reduce bundle sizes containing CSS modules by transpiling each CSS module (`.module.css` or `.module.scss`) in `src` to its own file in `build` and `build-module`, such as `style.module.scss.mjs`. Before, each source file that imported a CSS module included its own copy of the CSS, which made bundles that include the package much larger. CSS modules now register their styles in the order of the import statements, the same as when the package is bundled from source. Before, a file registered its own styles after the styles of all the modules it imports ([#88017](https://github.com/WordPress/gutenberg/pull/88017)).
+-   Add `wpPlugin.externals` to read individual packages from a classic script's global instead of bundling them, in both scripts and script modules ([#86985](https://github.com/WordPress/gutenberg/pull/86985)).
+
+### Bug Fixes
+
+-   Load the classic scripts listed in a route's asset files. They were never enqueued, so a route importing one that `@wordpress/boot` doesn't already load, such as `lodash`, failed to render ([#86985](https://github.com/WordPress/gutenberg/pull/86985)).
 
 ### Internal
 
