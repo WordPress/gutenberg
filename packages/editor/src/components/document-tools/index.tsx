@@ -4,7 +4,7 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { __, _x } from '@wordpress/i18n';
 import { NavigableToolbar } from '@wordpress/block-editor';
 import { ToolbarButton, ToolbarItem } from '@wordpress/components';
-import { globe, listView, plus } from '@wordpress/icons';
+import { drawerLeft, listView, plus } from '@wordpress/icons';
 import { useCallback } from '@wordpress/element';
 import type { MouseEvent } from 'react';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
@@ -125,7 +125,7 @@ function DocumentTools( {
 				{ ! isDistractionFree && hasSitePanel && (
 					<ToolbarButton
 						className="editor-document-tools__site-panel-toggle"
-						icon={ globe }
+						icon={ drawerLeft }
 						isPressed={ isSitePanelOpen }
 						onClick={ toggleSitePanel }
 						/* translators: Label for the button that shows the site's pages and styles. */
