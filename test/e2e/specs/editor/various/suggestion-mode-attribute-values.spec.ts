@@ -501,35 +501,11 @@ test.describe( 'Suggestion mode: proposed attribute values', () => {
 			);
 		} );
 
-		test( 'a value with an ampersand is still accepted after a save and reload', async ( {
-			editor,
-			page,
-		} ) => {
-			await editor.insertBlock( {
-				name: 'core/image',
-				attributes: {
-					url: '/wp-includes/images/media/default.png',
-					alt: 'Placeholder',
-				},
-			} );
-			await switchIntent( page, 'Suggesting' );
-			await suggestAttributes( page, { alt: 'Salt & pepper' } );
-
-			await editor.saveDraft();
-			await page.reload();
-			await editor.canvas.locator( 'body' ).waitFor();
-
-			await acceptSuggestion( page );
-			const { metadata } = await firstBlockAttributes( page );
-			expect( metadata?.suggestion ).toBeUndefined();
-		} );
-
 		/*
 		 * The save filters the marker in the post's block comments, so after
-		 * a reload it holds `Salt &amp; pepper` like the note, and accept
-		 * applies that as the text.
+		 * a reload it holds `Salt &amp; pepper` like the note.
 		 */
-		test.fixme( 'a value with an ampersand lands as typed after a save and reload', async ( {
+		test( 'a value with an ampersand lands as typed after a save and reload', async ( {
 			editor,
 			page,
 		} ) => {
@@ -548,8 +524,11 @@ test.describe( 'Suggestion mode: proposed attribute values', () => {
 			await editor.canvas.locator( 'body' ).waitFor();
 
 			await acceptSuggestion( page );
-			expect( ( await firstBlockAttributes( page ) ).alt ).toBe(
-				'Salt & pepper'
+			const { alt, metadata } = await firstBlockAttributes( page );
+			expect( alt ).toBe( 'Salt & pepper' );
+			expect( metadata?.suggestion ).toBeUndefined();
+			expect( await editor.getEditedPostContent() ).toContain(
+				'alt="Salt &amp; pepper"'
 			);
 		} );
 
