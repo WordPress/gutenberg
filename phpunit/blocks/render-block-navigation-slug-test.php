@@ -247,6 +247,40 @@ class Render_Block_Navigation_Slug_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * `"0"` is a valid slug even though PHP treats it as empty.
+	 *
+	 * @covers WP_Navigation_Block_Renderer::get_navigation_post
+	 */
+	public function test_zero_slug_resolves_its_menu_over_the_ref() {
+		$menu_id = self::factory()->post->create(
+			array(
+				'post_type'    => 'wp_navigation',
+				'post_title'   => '0',
+				'post_name'    => '0',
+				'post_status'  => 'publish',
+				'post_content' => '<!-- wp:navigation-link {"label":"Zero link","url":"/zero"} /-->',
+			)
+		);
+
+		$this->assertSame(
+			'0',
+			get_post( $menu_id )->post_name,
+			'The menu should be stored under the `0` slug.'
+		);
+		$this->assertSame(
+			array( 'Zero link' ),
+			$this->get_resolved_link_labels(
+				array(
+					'slug' => '0',
+					'ref'  => self::$footer_menu_id,
+				)
+			)
+		);
+
+		wp_delete_post( $menu_id, true );
+	}
+
+	/**
 	 * @covers WP_Navigation_Block_Renderer::get_navigation_post_by_slug
 	 */
 	public function test_slug_that_sanitizes_to_nothing_resolves_no_menu() {

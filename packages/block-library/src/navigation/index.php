@@ -410,7 +410,11 @@ class WP_Navigation_Block_Renderer {
 	 * @return bool Whether the block has a slug reference to resolve.
 	 */
 	private static function has_slug_reference( $attributes ) {
-		return ! empty( $attributes['slug'] ) && block_core_navigation_are_menu_slugs_enabled();
+		// `empty()` would drop `"0"`, which is a valid slug.
+		return isset( $attributes['slug'] ) &&
+			is_string( $attributes['slug'] ) &&
+			'' !== $attributes['slug'] &&
+			block_core_navigation_are_menu_slugs_enabled();
 	}
 
 	/**
@@ -447,7 +451,7 @@ class WP_Navigation_Block_Renderer {
 	private static function get_navigation_post_by_slug( $slug ) {
 		$slug = sanitize_title( $slug );
 
-		if ( empty( $slug ) ) {
+		if ( '' === $slug ) {
 			return null;
 		}
 
