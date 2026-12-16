@@ -18,6 +18,14 @@
 			color: var(--wpds-color-foreground-content-neutral);
 			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 			box-shadow: var(--wpds-shadow-outer-sm);
+			/*
+			 * `--available-width` comes from the positioner and leaves out the
+			 * collision padding, so a narrow viewport never scrolls sideways.
+			 * `anywhere` also lowers the min-content width, so a long word,
+			 * such as a filename, wraps instead of widening the popup.
+			 */
+			max-width: min(var(--available-width), var(--wpds-dimension-surface-width-xs));
+			overflow-wrap: anywhere;
 		}
 	}
 }

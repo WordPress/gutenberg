@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { Button, Icon as WCIcon } from '@wordpress/components';
+import { Button as WCButton, Icon as WCIcon } from '@wordpress/components';
 import {
 	store as coreStore,
 	privateApis as coreDataPrivateApis,
@@ -135,17 +135,17 @@ export default function BrowseHeader( {
 		<div className="editor-browse-header">
 			<div className="editor-browse-header__start">
 				{ ! isShowingAllDocuments && (
-					<Button
+					<WCButton
 						variant="secondary"
 						size="compact"
 						onClick={ onEdit }
 					>
 						{ getEditLabel( postType, editItemLabel ) }
-					</Button>
+					</WCButton>
 				) }
 				{ ! isShowingAllDocuments && previewHistory && (
 					<>
-						<Button
+						<WCButton
 							size="compact"
 							icon={ isRTL() ? chevronRight : chevronLeft }
 							label={ __( 'Previous document' ) }
@@ -153,7 +153,7 @@ export default function BrowseHeader( {
 							accessibleWhenDisabled
 							onClick={ previewHistory.onPrevious }
 						/>
-						<Button
+						<WCButton
 							size="compact"
 							icon={ isRTL() ? chevronLeft : chevronRight }
 							label={ __( 'Next document' ) }
@@ -179,7 +179,7 @@ export default function BrowseHeader( {
 						postId={ postId }
 						onActionPerformed={ onActionPerformed }
 						toggle={
-							<Button
+							<WCButton
 								size="compact"
 								className="editor-browse-header__document"
 								accessibleWhenDisabled
@@ -202,7 +202,7 @@ export default function BrowseHeader( {
 									className="editor-browse-header__chevron"
 									icon={ chevronDown }
 								/>
-							</Button>
+							</WCButton>
 						}
 					/>
 				) }
@@ -212,7 +212,7 @@ export default function BrowseHeader( {
 					<PreviewDropdown forceIsAutosaveable={ false } />
 				) }
 				{ onToggleAllDocuments && (
-					<Button
+					<WCButton
 						ref={ allDocumentsButtonRef }
 						size="compact"
 						icon={ grid }

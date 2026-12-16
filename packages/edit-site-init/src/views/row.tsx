@@ -202,7 +202,8 @@ export function Row( {
 	);
 	const hasPreview = !! preview && canPreview;
 	const [ isPreviewOpen, setIsPreviewOpen ] = useState( false );
-	const previewTimerRef = useRef< ReturnType< typeof setTimeout > >();
+	const previewTimerRef =
+		useRef< ReturnType< typeof setTimeout > >( undefined );
 	const closePreview = () => {
 		clearTimeout( previewTimerRef.current );
 		setIsPreviewOpen( false );

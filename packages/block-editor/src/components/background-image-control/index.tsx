@@ -15,7 +15,7 @@ import {
 	Placeholder,
 	Spinner as WCSpinner,
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { VisuallyHidden } from '@wordpress/ui';
 import { reset as resetIcon } from '@wordpress/icons';
@@ -185,9 +185,9 @@ function InspectorImagePreviewItem( {
 	};
 
 	return as === 'button' ? (
-		<Button __next40pxDefaultSize { ...restToggleProps }>
+		<WCButton __next40pxDefaultSize { ...restToggleProps }>
 			{ renderPreviewContent() }
-		</Button>
+		</WCButton>
 	) : (
 		renderPreviewContent()
 	);
@@ -240,7 +240,7 @@ function BackgroundControlsPanel( {
 							onToggleCallback={ onToggleCallback }
 						/>
 						{ onReset && (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								label={ __( 'Reset' ) }
 								className="block-editor-global-styles-background-panel__reset"
@@ -453,7 +453,7 @@ function BackgroundImageControls( {
 					/>
 				}
 				renderToggle={ ( props ) => (
-					<Button { ...props } __next40pxDefaultSize />
+					<WCButton { ...props } __next40pxDefaultSize />
 				) }
 				onError={ onUploadError }
 				onReset={ () => {

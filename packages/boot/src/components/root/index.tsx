@@ -6,7 +6,7 @@ import { useViewportMatch, useReducedMotion } from '@wordpress/compose';
 import {
 	__unstableMotion as motion,
 	__unstableAnimatePresence as AnimatePresence,
-	Button,
+	Button as WCButton,
 	SlotFillProvider,
 } from '@wordpress/components';
 import { menu } from '@wordpress/icons';
@@ -99,7 +99,7 @@ export default function Root() {
 				<PluginArea />
 				<ThemeProvider
 					isRoot
-					color={ { ...themeColors, background: '#f8f8f8' } }
+					color={ { ...themeColors, ...CONTENT_COLOR } }
 				>
 					<ThemeProvider color={ chromeColors }>
 						<div
@@ -119,8 +119,6 @@ export default function Root() {
 							{ /*
 							 * Snackbars float over the content, so they take its colors
 							 * and shadow strength instead of the admin color scheme's.
-							 * On narrow desktop screens, they can also cover part of the
-							 * sidebar, where their focus ring has low contrast.
 							 */ }
 							<ThemeProvider color={ CONTENT_COLOR }>
 								<SnackbarNotices
@@ -129,7 +127,7 @@ export default function Root() {
 							</ThemeProvider>
 							{ ! hasRail && isMobileViewport && (
 								<Page.SidebarToggleFill>
-									<Button
+									<WCButton
 										icon={ menu }
 										onClick={ () =>
 											setIsMobileSidebarOpen( true )
@@ -267,7 +265,7 @@ export default function Root() {
 																	]
 																}
 															>
-																<Button
+																<WCButton
 																	icon={
 																		menu
 																	}

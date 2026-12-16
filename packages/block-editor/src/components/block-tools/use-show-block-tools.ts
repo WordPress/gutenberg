@@ -33,7 +33,11 @@ export function useShowBlockTools() {
 		// selected before it became one.
 		const isPreviewMode = !! getSettings().isPreviewMode;
 		const _showEmptyBlockSideInserter =
-			! isPreviewMode && clientId && ! isTyping() && isEmptyDefaultBlock;
+			! isPreviewMode &&
+			clientId &&
+			! isTyping() &&
+			isEmptyDefaultBlock &&
+			! getSettings().isDistractionFree;
 		const _showBlockToolbarPopover =
 			! isPreviewMode &&
 			! isBlockInterfaceHidden() &&

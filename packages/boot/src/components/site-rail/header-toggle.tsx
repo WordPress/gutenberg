@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { menu } from '@wordpress/icons';
 import {
@@ -26,7 +26,7 @@ export default function HeaderToggle( {
 		<Menu.Root>
 			<Menu.Trigger
 				render={
-					<Button
+					<WCButton
 						id={ MENU_TRIGGER_ID }
 						size="compact"
 						icon={ menu }

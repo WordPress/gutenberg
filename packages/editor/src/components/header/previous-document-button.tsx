@@ -1,5 +1,5 @@
 import { store as blockEditorStore } from '@wordpress/block-editor';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import useEditedSectionDetails from '../document-bar/useEditedSectionDetails';
@@ -32,7 +32,7 @@ export default function PreviousDocumentButton() {
 	}
 
 	return (
-		<Button
+		<WCButton
 			className="editor-header__previous-document"
 			variant="secondary"
 			size="compact"
@@ -45,6 +45,6 @@ export default function PreviousDocumentButton() {
 			}
 		>
 			{ __( 'Back' ) }
-		</Button>
+		</WCButton>
 	);
 }

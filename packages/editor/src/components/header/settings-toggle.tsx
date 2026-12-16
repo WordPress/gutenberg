@@ -1,5 +1,5 @@
 import { store as blockEditorStore } from '@wordpress/block-editor';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { _x, isRTL } from '@wordpress/i18n';
 import { drawerLeft, drawerRight } from '@wordpress/icons';
@@ -40,7 +40,7 @@ export default function SettingsToggle() {
 	}
 
 	return (
-		<Button
+		<WCButton
 			className="editor-header__settings-toggle"
 			size="compact"
 			icon={ isRTL() ? drawerLeft : drawerRight }

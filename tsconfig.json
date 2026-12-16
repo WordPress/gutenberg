@@ -37,6 +37,7 @@
 		{ "path": "packages/dom-ready" },
 		{ "path": "packages/edit-post" },
 		{ "path": "packages/edit-site" },
+		{ "path": "packages/edit-site-init" },
 		{ "path": "packages/edit-widgets" },
 		{ "path": "packages/editor" },
 		{ "path": "packages/element" },

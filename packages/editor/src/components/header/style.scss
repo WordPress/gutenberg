@@ -33,7 +33,7 @@
 	margin: 0 (-$grid-unit) 0 $grid-unit;
 
 	.show-icon-labels & {
-		margin-right: 0;
+		margin-inline-end: 0;
 	}
 }
 
@@ -116,10 +116,10 @@
 	display: inline-flex;
 	align-items: center;
 	flex-wrap: nowrap;
-	padding-right: $grid-unit-05;
+	padding-inline-end: $grid-unit-05;
 
 	@include break-small () {
-		padding-right: $grid-unit-10;
+		padding-inline-end: $grid-unit-10;
 	}
 
 	gap: $grid-unit-10;
@@ -166,7 +166,7 @@
 
 	.editor-header__settings {
 		grid-column: -2 / -1;
-		padding-right: 0;
+		padding-inline-end: 0;
 	}
 }
 
@@ -198,7 +198,7 @@
 		}
 		&.editor-collapsible-block-toolbar__toggle {
 			min-width: auto;
-			padding-left: $grid-unit-05;
+			padding-inline-start: $grid-unit-05;
 		}
 	}
 	.is-tertiary {
@@ -223,12 +223,12 @@
 	}
 	.editor-document-tools__inserter-toggle.editor-document-tools__inserter-toggle,
 	.interface-pinned-items .components-button {
-		padding-left: $grid-unit;
-		padding-right: $grid-unit;
+		padding-inline-start: $grid-unit;
+		padding-inline-end: $grid-unit;
 
 		@include break-small {
-			padding-left: $grid-unit-15;
-			padding-right: $grid-unit-15;
+			padding-inline-start: $grid-unit-15;
+			padding-inline-end: $grid-unit-15;
 		}
 	}
 
@@ -243,7 +243,7 @@
 .show-icon-labels {
 	.editor-header__toolbar .block-editor-block-mover {
 		// Modified group borders.
-		border-left: none;
+		border-inline-start: none;
 
 		&::before {
 			content: "";
@@ -251,7 +251,7 @@
 			height: $grid-unit-30;
 			background-color: var(--wpds-color-stroke-surface-neutral);
 			margin-top: $grid-unit-05;
-			margin-left: $grid-unit;
+			margin-inline-start: $grid-unit;
 		}
 
 		// Modified block movers horizontal separator.
@@ -259,7 +259,7 @@
 			&::before {
 				width: calc(100% - #{$grid-unit-30});
 				background: var(--wpds-color-stroke-surface-neutral);
-				left: calc(50% + 1px);
+				inset-inline-start: calc(50% + 1px);
 			}
 		}
 	}
@@ -269,8 +269,8 @@
 	padding: 6px $grid-unit-15 $grid-unit-15;
 	margin-top: 0;
 	margin-bottom: 0;
-	margin-left: -$grid-unit-15;
-	margin-right: -$grid-unit-15;
+	margin-inline-start: -$grid-unit-15;
+	margin-inline-end: -$grid-unit-15;
 	border-bottom: 1px solid var(--wpds-color-stroke-surface-neutral);
 	display: block;
 
@@ -285,10 +285,10 @@
 			max-width: $grid-unit-30;
 		}
 		&[aria-expanded="false"] {
-			padding-left: $grid-unit-50;
+			padding-inline-start: $grid-unit-50;
 		}
 		svg {
-			margin-right: 8px;
+			margin-inline-end: 8px;
 		}
 	}
 }

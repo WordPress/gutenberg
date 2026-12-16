@@ -1,4 +1,4 @@
-import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type { BlockDeprecation } from '@wordpress/blocks';
 import {
 	useBlockProps,
 	__experimentalGetSpacingClassesAndStyles as getSpacingClassesAndStyles,
@@ -75,7 +75,7 @@ const v1: BlockDeprecation< AccordionHeadingAttributes > = {
 		},
 		shadow: true,
 		visibility: false,
-	} as BlockSupports,
+	},
 	save( { attributes } ) {
 		const { level, title, iconPosition, showIcon } =
 			attributes as AccordionHeadingAttributes;
@@ -191,7 +191,7 @@ const v2: BlockDeprecation< AccordionHeadingAttributes > = {
 		shadow: true,
 		visibility: false,
 		lock: false,
-	} as BlockSupports,
+	},
 	save( { attributes } ) {
 		const { level, title, iconPosition, showIcon } =
 			attributes as AccordionHeadingAttributes;
@@ -313,7 +313,7 @@ const v3: BlockDeprecation< AccordionHeadingAttributes > = {
 		shadow: true,
 		visibility: false,
 		lock: false,
-	} as BlockSupports,
+	},
 	save( { attributes } ) {
 		const { level, title, iconPosition, showIcon } =
 			attributes as AccordionHeadingAttributes;

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useCallback, useMemo, useEffect, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { VisuallyHidden } from '@wordpress/ui';
 import { useDebounce, useAsyncList } from '@wordpress/compose';
 import { speak } from '@wordpress/a11y';
@@ -209,7 +209,7 @@ function InserterSearchResults( {
 				/>
 			</div>
 			{ hasMorePatterns && (
-				<Button
+				<WCButton
 					className="block-editor-inserter__search-results-toggle"
 					__next40pxDefaultSize
 					variant="secondary"
@@ -226,7 +226,7 @@ function InserterSearchResults( {
 								__( 'Show all %d patterns' ),
 								filteredBlockPatterns.length
 							) }
-				</Button>
+				</WCButton>
 			) }
 		</InserterPanel>
 	);
