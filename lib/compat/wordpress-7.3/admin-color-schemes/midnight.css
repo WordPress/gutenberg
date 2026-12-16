@@ -1,0 +1,138 @@
+/**
+ * Admin menu and admin bar rules that wordpress-develop#16348 changes for the
+ * Midnight color scheme, with their new values. See ../admin-color-schemes.php.
+ */
+
+#adminmenuback,
+#adminmenuwrap,
+#adminmenu {
+	background: #06080a;
+}
+
+#adminmenu div.wp-menu-image {
+	color: #f1f2f3;
+}
+
+#adminmenu a:hover,
+#adminmenu li.menu-top:hover,
+#adminmenu li.opensub > a.menu-top,
+#adminmenu li > a.menu-top:focus-visible {
+	background-color: #bf332b;
+}
+
+#adminmenu .wp-submenu,
+#adminmenu .wp-has-current-submenu .wp-submenu,
+#adminmenu .wp-has-current-submenu.opensub .wp-submenu,
+#adminmenu a.wp-has-current-submenu:focus + .wp-submenu {
+	background: #191d1f;
+}
+
+#adminmenu li.wp-has-submenu.wp-not-current-submenu.opensub:hover::after,
+#adminmenu li.wp-has-submenu.wp-not-current-submenu:focus-within::after {
+	border-inline-end-color: #191d1f;
+}
+
+#adminmenu .wp-submenu .wp-submenu-head {
+	color: #b4b5b6;
+}
+
+#adminmenu .wp-submenu a,
+#adminmenu .wp-has-current-submenu .wp-submenu a,
+#adminmenu a.wp-has-current-submenu:focus + .wp-submenu a,
+#adminmenu .wp-has-current-submenu.opensub .wp-submenu a {
+	color: #b4b5b6;
+}
+
+#adminmenu li.current a.menu-top,
+#adminmenu li.wp-has-current-submenu a.wp-has-current-submenu,
+#adminmenu li.wp-has-current-submenu .wp-submenu .wp-submenu-head,
+.folded #adminmenu li.current.menu-top {
+	background: #bf332b;
+}
+
+#adminmenu li.current a .awaiting-mod,
+#adminmenu li a.wp-has-current-submenu .update-plugins,
+#adminmenu li:hover a .awaiting-mod,
+#adminmenu li.menu-top:hover > a .update-plugins {
+	background: #191d1f;
+}
+
+#collapse-button {
+	color: #f1f2f3;
+}
+
+#collapse-button:hover,
+#collapse-button:focus {
+	background: #bf332b;
+}
+
+#wpadminbar {
+	background: #06080a;
+}
+
+#wpadminbar .ab-icon,
+#wpadminbar .ab-item::before,
+#wpadminbar .ab-item::after {
+	color: #f1f2f3;
+}
+
+#wpadminbar:not(.mobile) .ab-top-menu > li:hover,
+#wpadminbar.nojs .ab-top-menu > li.menupop:hover,
+#wpadminbar .ab-top-menu > li.menupop.hover {
+	background: #191d1f;
+}
+
+#wpadminbar .menupop .ab-sub-wrapper {
+	background: #191d1f;
+}
+
+#wpadminbar .quicklinks .menupop ul.ab-sub-secondary,
+#wpadminbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
+	background: #151a1f;
+}
+
+#wpadminbar .ab-submenu .ab-item,
+#wpadminbar .quicklinks .menupop ul li a,
+#wpadminbar .quicklinks .menupop.hover ul li a,
+#wpadminbar.nojs .quicklinks .menupop:hover ul li a {
+	color: #b4b5b6;
+}
+
+#wpadminbar .quicklinks li .blavatar,
+#wpadminbar .menupop .menupop > .ab-item::before {
+	color: #f1f2f3;
+}
+
+#wpadminbar.mobile .quicklinks .ab-icon,
+#wpadminbar.mobile .quicklinks .ab-item::before {
+	color: #f1f2f3;
+}
+
+#wpadminbar > #wp-toolbar > #wp-admin-bar-top-secondary > #wp-admin-bar-search #adminbarsearch input.adminbar-input:focus {
+	background: #131a20;
+}
+
+#wpadminbar .quicklinks li#wp-admin-bar-my-account.with-avatar > a img {
+	border-color: #131a20;
+	background-color: #131a20;
+}
+
+#wpadminbar #wp-admin-bar-user-info .username {
+	color: #b4b5b6;
+}
+
+div#wp-responsive-toggle a::before {
+	color: #f1f2f3;
+}
+
+.wp-responsive-open div#wp-responsive-toggle a {
+	background: #bf332b;
+}
+
+.wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle a {
+	background: #191d1f;
+}
+
+.wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle .ab-icon {
+	color: #f1f2f3;
+}

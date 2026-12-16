@@ -1,0 +1,115 @@
+/**
+ * Admin menu and admin bar rules that wordpress-develop#16348 changes for the
+ * Modern color scheme, with their new values. See ../admin-color-schemes.php.
+ */
+
+#adminmenuback,
+#adminmenuwrap,
+#adminmenu {
+	background: #070a09;
+}
+
+#adminmenu div.wp-menu-image {
+	color: #f1f3f3;
+}
+
+#adminmenu .wp-submenu,
+#adminmenu .wp-has-current-submenu .wp-submenu,
+#adminmenu .wp-has-current-submenu.opensub .wp-submenu,
+#adminmenu a.wp-has-current-submenu:focus + .wp-submenu {
+	background: #1a1d1c;
+}
+
+#adminmenu li.wp-has-submenu.wp-not-current-submenu.opensub:hover::after,
+#adminmenu li.wp-has-submenu.wp-not-current-submenu:focus-within::after {
+	border-inline-end-color: #1a1d1c;
+}
+
+#adminmenu .wp-submenu .wp-submenu-head {
+	color: #b5b6b5;
+}
+
+#adminmenu .wp-submenu a,
+#adminmenu .wp-has-current-submenu .wp-submenu a,
+#adminmenu a.wp-has-current-submenu:focus + .wp-submenu a,
+#adminmenu .wp-has-current-submenu.opensub .wp-submenu a {
+	color: #b5b6b5;
+}
+
+#adminmenu li.current a .awaiting-mod,
+#adminmenu li a.wp-has-current-submenu .update-plugins,
+#adminmenu li:hover a .awaiting-mod,
+#adminmenu li.menu-top:hover > a .update-plugins {
+	background: #1a1d1c;
+}
+
+#collapse-button {
+	color: #f1f3f3;
+}
+
+#wpadminbar {
+	background: #070a09;
+}
+
+#wpadminbar .ab-icon,
+#wpadminbar .ab-item::before,
+#wpadminbar .ab-item::after {
+	color: #f1f3f3;
+}
+
+#wpadminbar:not(.mobile) .ab-top-menu > li:hover,
+#wpadminbar.nojs .ab-top-menu > li.menupop:hover,
+#wpadminbar .ab-top-menu > li.menupop.hover {
+	background: #1a1d1c;
+}
+
+#wpadminbar .menupop .ab-sub-wrapper {
+	background: #1a1d1c;
+}
+
+#wpadminbar .quicklinks .menupop ul.ab-sub-secondary,
+#wpadminbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
+	background: #181d1b;
+}
+
+#wpadminbar .ab-submenu .ab-item,
+#wpadminbar .quicklinks .menupop ul li a,
+#wpadminbar .quicklinks .menupop.hover ul li a,
+#wpadminbar.nojs .quicklinks .menupop:hover ul li a {
+	color: #b5b6b5;
+}
+
+#wpadminbar .quicklinks li .blavatar,
+#wpadminbar .menupop .menupop > .ab-item::before {
+	color: #f1f3f3;
+}
+
+#wpadminbar.mobile .quicklinks .ab-icon,
+#wpadminbar.mobile .quicklinks .ab-item::before {
+	color: #f1f3f3;
+}
+
+#wpadminbar > #wp-toolbar > #wp-admin-bar-top-secondary > #wp-admin-bar-search #adminbarsearch input.adminbar-input:focus {
+	background: #161f1c;
+}
+
+#wpadminbar .quicklinks li#wp-admin-bar-my-account.with-avatar > a img {
+	border-color: #161f1c;
+	background-color: #161f1c;
+}
+
+#wpadminbar #wp-admin-bar-user-info .username {
+	color: #b5b6b5;
+}
+
+div#wp-responsive-toggle a::before {
+	color: #f1f3f3;
+}
+
+.wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle a {
+	background: #1a1d1c;
+}
+
+.wp-responsive-open #wpadminbar #wp-admin-bar-menu-toggle .ab-icon {
+	color: #f1f3f3;
+}
