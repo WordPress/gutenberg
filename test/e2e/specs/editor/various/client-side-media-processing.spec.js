@@ -1225,10 +1225,10 @@ test.describe( 'Client-side media processing', () => {
 		 * a stale mid-upload response delivered late can clobber the finalized
 		 * record and permanently hide the Image block's Resolution control.
 		 *
-		 * Simulate that worst-case ordering: hold the response of the first
-		 * attachment GET issued before `finalize` starts (reading its stale
-		 * body immediately), and deliver it only after the upload queue has
-		 * emptied and the finalized record has been received.
+		 * Simulate that worst-case ordering: hold the first attachment
+		 * response without sub-sizes that was requested before `finalize`
+		 * starts, and deliver it only after the upload queue has emptied and
+		 * the finalized record has been received.
 		 */
 		let finalizeStarted = false;
 		let holding = false;
@@ -1254,10 +1254,19 @@ test.describe( 'Client-side media processing', () => {
 				await route.continue();
 				return;
 			}
-			holding = true;
-			// Read the (stale) body now, deliver it later.
+			// Read the body now, and hold it only when it is stale: read
+			// before the sub-sizes were written.
 			const response = await route.fetch();
 			const body = await response.body();
+			let sizes;
+			try {
+				sizes = JSON.parse( body.toString() ).media_details?.sizes;
+			} catch {}
+			if ( holding || ! sizes || Object.keys( sizes ).length > 0 ) {
+				await route.fulfill( { response, body } );
+				return;
+			}
+			holding = true;
 			staleResponseDelivered = ( async () => {
 				await staleResponseGate;
 				await route.fulfill( { response, body } );
@@ -1311,7 +1320,7 @@ test.describe( 'Client-side media processing', () => {
 				{ timeout: 30_000 }
 			);
 
-			// Without a held response the test would not cover the race.
+			// Without a held stale response the test would not cover the race.
 			expect( holding ).toBe( true );
 
 			// Deliver the stale response last, then wait for the request
