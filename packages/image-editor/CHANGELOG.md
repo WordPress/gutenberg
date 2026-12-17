@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0 (2026-12-16)
+
 ### New Features
 
 -   Add `allowRotation`, `allowFlip` and `minCropSize` options to `useImageEditor`, for an editor that only crops ([#88327](https://github.com/WordPress/gutenberg/pull/88327)).
