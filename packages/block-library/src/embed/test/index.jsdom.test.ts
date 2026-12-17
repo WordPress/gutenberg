@@ -278,6 +278,19 @@ describe( 'utils', () => {
 				} )
 			);
 		} );
+
+		it( 'should return a responsive Vimeo embed block when given a Vimeo player URL', () => {
+			const url = 'https://player.vimeo.com/video/80575038';
+			const result = createUpgradedEmbedBlock( {
+				attributes: { url },
+			} );
+
+			expect( result?.attributes ).toMatchObject( {
+				url,
+				providerNameSlug: 'vimeo',
+				responsive: true,
+			} );
+		} );
 	} );
 	describe( 'getEmbedInfoByProvider', () => {
 		it( 'should return embed info from existent variation', () => {
