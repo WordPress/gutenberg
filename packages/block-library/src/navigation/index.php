@@ -128,6 +128,181 @@ class WP_Navigation_Block_Renderer {
 	 */
 	private static $seen_menu_names = array();
 
+	/**
+	 * Name of the marker that the navigation block being rendered defers its markup to.
+	 *
+	 * This is null when the markup of the navigation block being rendered is not deferred.
+	 *
+	 * @since 24.6.0
+	 *
+	 * @var string|null
+	 */
+	private static $deferred_marker_name = null;
+
+	/**
+	 * Deferred navigation markup, keyed by the name of the marker it patches.
+	 *
+	 * @since 24.6.0
+	 *
+	 * @var array<string, string>
+	 */
+	private static $deferred_markup = array();
+
+	/**
+	 * Determines whether the menu markup of a navigation block is deferred to the end of the page.
+	 *
+	 * The links of a navigation block can amount to a lot of markup, especially for a mega menu,
+	 * and in the document they come before the content of the page, which includes the LCP element.
+	 * Deferring the menu markup means it is sent in a `<template for>` element at `wp_footer`,
+	 * which patches a `<?marker>` processing instruction left in its place (out-of-order streaming).
+	 * On a slow connection, the content of the page then arrives and renders before the menu does.
+	 *
+	 * @since 24.6.0
+	 *
+	 * @param array<mixed> $attributes The block attributes.
+	 * @return bool Whether the menu markup is deferred.
+	 */
+	private static function should_defer_markup( array $attributes ): bool {
+		$should_defer = (
+			// A navigation block nested in an overlay template part is already deferred with its parent.
+			empty( $attributes['_isWithinOverlayTemplatePart'] ) &&
+			// Only defer for a frontend page that has not yet printed its footer.
+			did_action( 'template_redirect' ) &&
+			! did_action( 'wp_footer' ) &&
+			! doing_action( 'wp_footer' ) &&
+			! is_admin() &&
+			! is_feed() &&
+			! is_embed() &&
+			! wp_is_serving_rest_request() &&
+			! wp_doing_ajax()
+		);
+
+		/**
+		 * Filters whether the menu markup of a navigation block is deferred to the end of the page.
+		 *
+		 * @since 24.6.0
+		 *
+		 * @param bool         $should_defer Whether the menu markup is deferred.
+		 * @param array<mixed> $attributes   The block attributes.
+		 */
+		return (bool) apply_filters( 'block_core_navigation_defer_markup', $should_defer, $attributes );
+	}
+
+	/**
+	 * Wraps markup to be deferred in sentinel comments, when the navigation block being rendered defers its markup.
+	 *
+	 * @since 24.6.0
+	 *
+	 * @param string $html The markup.
+	 * @return string The markup, wrapped when deferred.
+	 */
+	private static function wrap_deferred_markup( string $html ): string {
+		if ( null === self::$deferred_marker_name ) {
+			return $html;
+		}
+		return sprintf(
+			'<!--%1$s-->%2$s<!--/%1$s-->',
+			self::$deferred_marker_name,
+			$html
+		);
+	}
+
+	/**
+	 * Moves the deferred markup out of the rendered navigation block, leaving a marker in its place.
+	 *
+	 * The directives in the navigation block are processed first, since the markup is moved
+	 * outside the block before the root interactive block would otherwise process them.
+	 *
+	 * @since 24.6.0
+	 *
+	 * @param string $html        The rendered navigation block.
+	 * @param string $marker_name The marker name.
+	 * @return string The rendered navigation block with the marker in place of the deferred markup.
+	 */
+	private static function extract_deferred_markup( string $html, string $marker_name ): string {
+		$html = wp_interactivity_process_directives( $html );
+
+		$start_sentinel = "<!--{$marker_name}-->";
+		$end_sentinel   = "<!--/{$marker_name}-->";
+		$start          = strpos( $html, $start_sentinel );
+		$end            = strpos( $html, $end_sentinel );
+		if ( false === $start || false === $end || $end < $start ) {
+			return str_replace( array( $start_sentinel, $end_sentinel ), '', $html );
+		}
+
+		$content_start = $start + strlen( $start_sentinel );
+		$deferred      = substr( $html, $content_start, $end - $content_start );
+		if ( '' === trim( $deferred ) ) {
+			return str_replace( array( $start_sentinel, $end_sentinel ), '', $html );
+		}
+
+		self::$deferred_markup[ $marker_name ] = $deferred;
+		if ( ! has_action( 'wp_footer', array( __CLASS__, 'print_deferred_markup' ) ) ) {
+			add_action( 'wp_footer', array( __CLASS__, 'print_deferred_markup' ), 1 );
+		}
+
+		return (
+			substr( $html, 0, $start ) .
+			sprintf( '<?marker name="%s">', esc_attr( $marker_name ) ) .
+			substr( $html, $end + strlen( $end_sentinel ) )
+		);
+	}
+
+	/**
+	 * Prints the deferred navigation markup in `<template for>` elements, followed by a polyfill.
+	 *
+	 * The templates are printed as children of the `body` element, since a `<template for>`
+	 * only patches markers inside its parent element.
+	 *
+	 * @since 24.6.0
+	 */
+	public static function print_deferred_markup(): void {
+		if ( empty( self::$deferred_markup ) ) {
+			return;
+		}
+
+		foreach ( self::$deferred_markup as $marker_name => $html ) {
+			printf(
+				"<template for=\"%s\">%s</template>\n",
+				esc_attr( $marker_name ),
+				$html // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered block markup.
+			);
+		}
+		self::$deferred_markup = array();
+
+		/*
+		 * Polyfill for browsers that do not support out-of-order streaming. There, a `<?marker>` is
+		 * parsed as a bogus comment, and the `<template for>` is an inert template. Since this script
+		 * runs when the templates before it have been parsed, it patches the markers before the
+		 * Interactivity API, which is loaded as a script module, hydrates the navigation blocks.
+		 * In browsers with support, the markers are processing instructions that the templates
+		 * already replaced while parsing, so no comment matches.
+		 */
+		$polyfill = <<<'JS'
+( () => {
+	const templates = document.querySelectorAll( 'template[for]' );
+	if ( ! templates.length ) {
+		return;
+	}
+	const markers = new Map();
+	const walker = document.createTreeWalker( document.body, NodeFilter.SHOW_COMMENT );
+	for ( let node = walker.nextNode(); node; node = walker.nextNode() ) {
+		const match = /^\?marker name="([^"]+)"\??$/.exec( node.data );
+		if ( match ) {
+			markers.set( match[ 1 ], node );
+		}
+	}
+	for ( const template of templates ) {
+		const marker = markers.get( template.getAttribute( 'for' ) );
+		if ( marker ) {
+			marker.replaceWith( template.content );
+			template.remove();
+		}
+	}
+} )();
+JS;
+		wp_print_inline_script_tag( $polyfill, array( 'id' => 'wp-template-for-polyfill' ) );
+	}
 
 	/**
 	 * Returns whether or not this is responsive navigation.
@@ -891,15 +1066,12 @@ class WP_Navigation_Block_Renderer {
 					<div class="wp-block-navigation__responsive-close" tabindex="-1">
 						<div class="wp-block-navigation__responsive-dialog" %12$s>
 							%13$s
-							<div class="wp-block-navigation__responsive-container-content" %14$s id="%1$s-content">
-								%2$s
-								%15$s
-							</div>
+							<div class="wp-block-navigation__responsive-container-content" %14$s id="%1$s-content">%2$s</div>
 						</div>
 					</div>
 				</div>',
 			esc_attr( $modal_unique_id ),
-			$inner_blocks_html,
+			self::wrap_deferred_markup( $inner_blocks_html . ( $has_custom_overlay ? $custom_overlay_markup : '' ) ),
 			$toggle_aria_label_open,
 			$toggle_aria_label_close,
 			esc_attr( trim( implode( ' ', $responsive_container_classes ) ) ),
@@ -911,8 +1083,7 @@ class WP_Navigation_Block_Renderer {
 			$responsive_container_directives,
 			$responsive_dialog_directives,
 			$close_button_markup,
-			$responsive_container_content_directives,
-			$has_custom_overlay ? $custom_overlay_markup : ''
+			$responsive_container_content_directives
 		);
 	}
 
@@ -1018,7 +1189,7 @@ class WP_Navigation_Block_Renderer {
 		if ( self::is_responsive( $attributes ) ) {
 			return self::get_responsive_container_markup( $attributes, $inner_blocks, $inner_blocks_html );
 		}
-		return $inner_blocks_html;
+		return self::wrap_deferred_markup( $inner_blocks_html );
 	}
 
 	/**
@@ -1097,12 +1268,26 @@ class WP_Navigation_Block_Renderer {
 		$is_within_overlay = $attributes['_isWithinOverlayTemplatePart'] ?? false;
 		$tag_name          = $is_within_overlay ? 'div' : 'nav';
 
-		return sprintf(
-			'<%1$s %2$s>%3$s</%1$s>',
-			$tag_name,
-			self::get_nav_attributes( $attributes, $inner_blocks ),
-			self::get_inner_block_markup( $attributes, $inner_blocks )
-		);
+		// A navigation block in an overlay template part renders while its parent navigation block renders.
+		$parent_marker_name         = self::$deferred_marker_name;
+		$marker_name                = self::should_defer_markup( $attributes ) ? wp_unique_id( 'wp-navigation-' ) : null;
+		self::$deferred_marker_name = $marker_name;
+		try {
+			$html = sprintf(
+				'<%1$s %2$s>%3$s</%1$s>',
+				$tag_name,
+				self::get_nav_attributes( $attributes, $inner_blocks ),
+				self::get_inner_block_markup( $attributes, $inner_blocks )
+			);
+		} finally {
+			self::$deferred_marker_name = $parent_marker_name;
+		}
+
+		if ( null !== $marker_name ) {
+			$html = self::extract_deferred_markup( $html, $marker_name );
+		}
+
+		return $html;
 	}
 }
 
