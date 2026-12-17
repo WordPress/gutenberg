@@ -200,6 +200,10 @@ function CoverEdit( {
 			 )[ openMediaEditorModalKey ],
 		[]
 	);
+	const isPreviewMode = useSelect(
+		( select ) => select( blockEditorStore ).getSettings().isPreviewMode,
+		[]
+	);
 
 	const { __unstableMarkNextChangeAsNotPersistent, replaceInnerBlocks } =
 		useDispatch( blockEditorStore );
@@ -207,7 +211,11 @@ function CoverEdit( {
 
 	// Reads the latest values after async operations (e.g. getMediaColor),
 	// avoiding stale values that could overwrite concurrent remote changes.
-	const getLatestProps = useEvent( () => ( { attributes, overlayColor } ) );
+	const getLatestProps = useEvent( () => ( {
+		attributes,
+		overlayColor,
+		setOverlayColor,
+	} ) );
 
 	const { media } = useSelect(
 		( select ) => {
@@ -234,24 +242,28 @@ function CoverEdit( {
 	// User can change the featured image outside of the block, but we still
 	// need to update the block when that happens. This effect should only
 	// run when the featured image changes in that case. All other cases are
-	// handled in their respective callbacks.
+	// handled in their respective callbacks. Previews skip it: they render
+	// blocks they do not own.
 	useEffect( () => {
 		( async () => {
-			if ( ! useFeaturedImage ) {
+			if ( ! useFeaturedImage || isPreviewMode ) {
 				return;
 			}
 
 			const averageBackgroundColor = await getMediaColor( mediaUrl );
 
 			// Read latest values after await to avoid stale closures.
-			const { attributes: currentAttrs, overlayColor: currentOverlay } =
-				getLatestProps();
+			const {
+				attributes: currentAttrs,
+				overlayColor: currentOverlay,
+				setOverlayColor: currentSetOverlayColor,
+			} = getLatestProps();
 
 			let newOverlayColor = currentOverlay.color;
 			if ( ! currentAttrs.isUserOverlayColor ) {
 				newOverlayColor = averageBackgroundColor;
 				__unstableMarkNextChangeAsNotPersistent();
-				setOverlayColor( newOverlayColor );
+				currentSetOverlayColor( newOverlayColor );
 			}
 
 			const newIsDark = compositeIsDark(
@@ -265,15 +277,16 @@ function CoverEdit( {
 				isUserOverlayColor: currentAttrs.isUserOverlayColor || false,
 			} );
 		} )();
-		// Update the block only when the featured image changes.
-		// The other dependencies are stable references (dispatch actions / setters).
+		// Every dependency is stable, so the effect does not re-run after its
+		// own writes. `setOverlayColor` is read through `getLatestProps`
+		// because `withColors` rebuilds it on every attribute change.
 	}, [
 		mediaUrl,
 		__unstableMarkNextChangeAsNotPersistent,
 		setAttributes,
-		setOverlayColor,
 		useFeaturedImage,
 		getLatestProps,
+		isPreviewMode,
 	] );
 
 	// instead of destructuring the attributes
