@@ -63,7 +63,7 @@ export default function QueryPaginationEdit( {
 			{ hasNextPreviousBlocks && (
 				<InspectorControls>
 					<ToolsPanel
-						label={ __( 'Settings' ) }
+						label={ __( 'Display' ) }
 						resetAll={ () => {
 							setAttributes( {
 								paginationArrow: 'none',

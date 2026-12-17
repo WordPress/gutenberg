@@ -44,7 +44,7 @@ const OrderedListSettings = ( {
 	return (
 		<InspectorControls>
 			<ToolsPanel
-				label={ __( 'Settings' ) }
+				label={ __( 'Numbering' ) }
 				resetAll={ () => {
 					setAttributes( {
 						type: undefined,

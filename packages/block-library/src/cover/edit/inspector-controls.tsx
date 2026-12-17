@@ -228,7 +228,7 @@ export default function CoverInspectorControls( {
 			{ ( !! url || useFeaturedImage ) && (
 				<InspectorControls>
 					<ToolsPanel
-						label={ __( 'Settings' ) }
+						label={ __( 'Media display' ) }
 						resetAll={ () => {
 							setAttributes( {
 								hasParallax: false,

@@ -68,7 +68,7 @@ export default function QueryPaginationEdit( {
 			{ hasNextPreviousBlocks && (
 				<InspectorControls>
 					<ToolsPanel
-						label={ __( 'Settings' ) }
+						label={ __( 'Display' ) }
 						dropdownMenuProps={ dropdownMenuProps }
 						resetAll={ () =>
 							setAttributes( { paginationArrow: 'none' } )

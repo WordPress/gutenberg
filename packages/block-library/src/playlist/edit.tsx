@@ -548,7 +548,7 @@ const PlaylistEdit = ( {
 			</BlockControls>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Tracklist' ) }
 					resetAll={ () => {
 						setAttributes( {
 							showTracklist: true,

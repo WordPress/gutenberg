@@ -235,7 +235,7 @@ describe( 'PlaylistTrackEdit', () => {
 		const { setAttributes } = renderEdit( { isSelected: true } );
 
 		fireEvent.click(
-			screen.getByRole( 'button', { name: 'Settings options' } )
+			screen.getByRole( 'button', { name: 'Track details options' } )
 		);
 		fireEvent.click(
 			screen.getByRole( 'menuitem', { name: 'Reset all' } )
@@ -254,7 +254,7 @@ describe( 'PlaylistTrackEdit', () => {
 		const { setAttributes } = renderEdit( { isSelected: false } );
 
 		fireEvent.click(
-			screen.getByRole( 'button', { name: 'Settings options' } )
+			screen.getByRole( 'button', { name: 'Track details options' } )
 		);
 		fireEvent.click(
 			screen.getByRole( 'menuitem', { name: 'Reset all' } )

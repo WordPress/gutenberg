@@ -45,7 +45,7 @@ export default function FileBlockInspector( {
 		<>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Display' ) }
 					resetAll={ () => {
 						changeLinkDestinationOption( href );
 						changeOpenInNewWindow( false );

@@ -115,7 +115,7 @@ const AvatarInspectorControls = ( {
 			</InspectorControls>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Profile' ) }
 					resetAll={ () => {
 						setAttributes( {
 							isLink: false,

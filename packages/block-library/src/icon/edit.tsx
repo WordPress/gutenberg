@@ -249,7 +249,7 @@ export function Edit( {
 		<>
 			<InspectorControls group="settings">
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Accessibility' ) }
 					resetAll={ () =>
 						setAttributes( {
 							ariaLabel: undefined,

@@ -1288,7 +1288,7 @@ export default function Image( {
 				>
 					<ToolsPanel
 						key={ selectedStyleStateKey }
-						label={ __( 'Settings' ) }
+						label={ __( 'Caption' ) }
 						resetAll={
 							viewport
 								? () => setCaptionPosition()

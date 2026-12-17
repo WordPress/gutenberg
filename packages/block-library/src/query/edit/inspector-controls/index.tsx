@@ -250,7 +250,7 @@ export default function QueryInspectorControls(
 		<>
 			{ showSettingsPanel && (
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Query' ) }
 					resetAll={ () => {
 						setQuery( {
 							postType: 'post',

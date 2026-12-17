@@ -299,7 +299,7 @@ const SiteLogo = ( {
 			</InspectorControls>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Logo' ) }
 					resetAll={ () => {
 						setAttributes( {
 							isLink: true,

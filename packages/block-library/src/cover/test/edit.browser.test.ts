@@ -676,7 +676,7 @@ describe( 'Cover block', () => {
 				await setup();
 				expect(
 					screen.queryByRole( 'heading', {
-						name: 'Settings',
+						name: 'Media display',
 					} )
 				).not.toBeInTheDocument();
 			} );
@@ -686,7 +686,7 @@ describe( 'Cover block', () => {
 				await openSettingsTabIfAvailable();
 				expect(
 					screen.queryByRole( 'heading', {
-						name: 'Settings',
+						name: 'Media display',
 					} )
 				).not.toBeInTheDocument();
 				expect(
@@ -749,7 +749,9 @@ describe( 'Cover block', () => {
 				await selectBlock( 'Block: Cover' );
 				await openSettingsTabIfAvailable();
 				expect(
-					await screen.findByRole( 'heading', { name: 'Settings' } )
+					await screen.findByRole( 'heading', {
+						name: 'Media display',
+					} )
 				).toBeInTheDocument();
 			} );
 		} );

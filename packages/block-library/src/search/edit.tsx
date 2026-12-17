@@ -348,7 +348,7 @@ export default function SearchEdit( {
 		<>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Display' ) }
 					resetAll={ () => {
 						setAttributes( {
 							showLabel: true,

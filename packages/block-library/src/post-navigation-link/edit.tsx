@@ -127,7 +127,7 @@ export default function PostNavigationLinkEdit( {
 		<>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Display' ) }
 					resetAll={ () => {
 						setAttributes( {
 							showTitle: false,

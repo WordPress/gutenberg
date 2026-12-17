@@ -256,7 +256,7 @@ describe( 'Gallery block', () => {
 			// The order lives in Settings; the Source panel is a plain
 			// PanelBody with no resettable items, hence no options menu.
 			expect(
-				screen.getByRole( 'button', { name: 'Settings options' } )
+				screen.getByRole( 'button', { name: 'Images options' } )
 			).toBeInTheDocument();
 			expect(
 				screen.queryByRole( 'button', { name: 'Source options' } )
@@ -443,7 +443,7 @@ describe( 'Gallery block', () => {
 			expect( overlay ).toBeChecked();
 
 			await userEvent.click(
-				screen.getByRole( 'button', { name: 'Settings options' } )
+				screen.getByRole( 'button', { name: 'Images options' } )
 			);
 			await userEvent.click(
 				await screen.findByRole( 'menuitem', { name: 'Reset all' } )

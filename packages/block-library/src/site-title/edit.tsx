@@ -105,7 +105,7 @@ export default function SiteTitleEdit(
 			) }
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Link' ) }
 					resetAll={ () => {
 						setAttributes( {
 							isLink: true,

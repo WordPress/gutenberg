@@ -70,7 +70,7 @@ function DetailsEdit( {
 		<>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Behavior' ) }
 					resetAll={ () => {
 						setAttributes( {
 							showContent: false,

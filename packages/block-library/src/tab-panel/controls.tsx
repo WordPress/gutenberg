@@ -26,7 +26,7 @@ export default function Controls( {
 			<TabToolbarControls tabsClientId={ tabsClientId } />
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Behavior' ) }
 					resetAll={ () => {
 						updateBlockAttributes( tabsClientId!, {
 							activeTabIndex: 0,

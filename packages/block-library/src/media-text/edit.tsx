@@ -11,6 +11,7 @@ import {
 	__experimentalImageURLInputUI as ImageURLInputUI,
 	store as blockEditorStore,
 	useBlockEditingMode,
+	useBlockEditContext,
 	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import {
@@ -197,6 +198,7 @@ function MediaTextEdit( {
 	setAttributes,
 	context: { postId, postType },
 }: MediaTextEditProps ) {
+	const { clientId } = useBlockEditContext();
 	const {
 		focalPoint,
 		href,
@@ -396,51 +398,17 @@ function MediaTextEdit( {
 
 	const mediaTextGeneralSettings = (
 		<ToolsPanel
-			label={ __( 'Settings' ) }
+			label={ __( 'Media display' ) }
 			resetAll={ () => {
 				setAttributes( {
-					isStackedOnMobile: true,
 					imageFill: false,
 					mediaAlt: '',
 					focalPoint: undefined,
-					mediaWidth: 50,
 				} );
 				updateImage( DEFAULT_MEDIA_SIZE_SLUG );
 			} }
 			dropdownMenuProps={ dropdownMenuProps }
 		>
-			<ToolsPanelItem
-				label={ __( 'Media width' ) }
-				isShownByDefault
-				hasValue={ () => mediaWidth !== 50 }
-				onDeselect={ () => setAttributes( { mediaWidth: 50 } ) }
-			>
-				<RangeControl
-					label={ __( 'Media width' ) }
-					value={ temporaryMediaWidth || mediaWidth }
-					onChange={ commitWidthChange }
-					min={ WIDTH_CONSTRAINT_PERCENTAGE }
-					max={ 100 - WIDTH_CONSTRAINT_PERCENTAGE }
-				/>
-			</ToolsPanelItem>
-			<ToolsPanelItem
-				label={ __( 'Stack on mobile' ) }
-				isShownByDefault
-				hasValue={ () => ! isStackedOnMobile }
-				onDeselect={ () =>
-					setAttributes( { isStackedOnMobile: true } )
-				}
-			>
-				<ToggleControl
-					label={ __( 'Stack on mobile' ) }
-					checked={ isStackedOnMobile }
-					onChange={ () =>
-						setAttributes( {
-							isStackedOnMobile: ! isStackedOnMobile,
-						} )
-					}
-				/>
-			</ToolsPanelItem>
 			{ mediaType === 'image' && (
 				<ToolsPanelItem
 					label={ __( 'Crop image to fill' ) }
@@ -544,6 +512,56 @@ function MediaTextEdit( {
 		<>
 			{ mediaInspectorPanel }
 			<InspectorControls>{ mediaTextGeneralSettings }</InspectorControls>
+			<InspectorControls
+				group="dimensions"
+				resetAllFilter={ ( attrs: Record< string, unknown > ) => ( {
+					...attrs,
+					mediaWidth: 50,
+				} ) }
+			>
+				<ToolsPanelItem
+					panelId={ clientId }
+					label={ __( 'Media width' ) }
+					isShownByDefault
+					hasValue={ () => mediaWidth !== 50 }
+					onDeselect={ () => setAttributes( { mediaWidth: 50 } ) }
+				>
+					<RangeControl
+						label={ __( 'Media width' ) }
+						value={ temporaryMediaWidth || mediaWidth }
+						onChange={ commitWidthChange }
+						min={ WIDTH_CONSTRAINT_PERCENTAGE }
+						max={ 100 - WIDTH_CONSTRAINT_PERCENTAGE }
+					/>
+				</ToolsPanelItem>
+			</InspectorControls>
+			<InspectorControls
+				group="layout"
+				resetAllFilter={ ( attrs: Record< string, unknown > ) => ( {
+					...attrs,
+					isStackedOnMobile: true,
+				} ) }
+			>
+				<ToolsPanelItem
+					panelId={ clientId }
+					label={ __( 'Stack on mobile' ) }
+					isShownByDefault
+					hasValue={ () => ! isStackedOnMobile }
+					onDeselect={ () =>
+						setAttributes( { isStackedOnMobile: true } )
+					}
+				>
+					<ToggleControl
+						label={ __( 'Stack on mobile' ) }
+						checked={ isStackedOnMobile }
+						onChange={ () =>
+							setAttributes( {
+								isStackedOnMobile: ! isStackedOnMobile,
+							} )
+						}
+					/>
+				</ToolsPanelItem>
+			</InspectorControls>
 			<BlockControls group="block">
 				{ blockEditingMode === 'default' && (
 					<>

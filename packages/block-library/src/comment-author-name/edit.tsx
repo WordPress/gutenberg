@@ -63,7 +63,7 @@ export default function Edit(
 	const inspectorControls = (
 		<InspectorControls>
 			<ToolsPanel
-				label={ __( 'Settings' ) }
+				label={ __( 'Link' ) }
 				resetAll={ () => {
 					setAttributes( {
 						isLink: true,

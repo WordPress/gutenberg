@@ -156,7 +156,7 @@ export default function RSSEdit( {
 			</BlockControls>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Display' ) }
 					resetAll={ () => {
 						setAttributes( {
 							itemsToShow: 5,

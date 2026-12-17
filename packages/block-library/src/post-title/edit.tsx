@@ -164,7 +164,7 @@ export default function PostTitleEdit( {
 					</BlockControls>
 					<InspectorControls>
 						<ToolsPanel
-							label={ __( 'Settings' ) }
+							label={ __( 'Link' ) }
 							resetAll={ () => {
 								setAttributes( {
 									rel: '',
