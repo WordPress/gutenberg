@@ -41,7 +41,7 @@ function ColumnInspectorControls( {
 
 	return (
 		<ToolsPanel
-			label={ __( 'Settings' ) }
+			label={ __( 'Stacking' ) }
 			resetAll={ () => {
 				setAttributes( {
 					isStackedOnMobile: true,

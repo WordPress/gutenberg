@@ -542,7 +542,7 @@ function TableEdit( {
 			) }
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Table' ) }
 					resetAll={ () => {
 						setAttributes( {
 							hasFixedLayout: true,

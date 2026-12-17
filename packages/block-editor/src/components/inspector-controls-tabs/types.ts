@@ -19,6 +19,11 @@ export interface InspectorControlsTabsProps {
 	contentClientIds?: string[];
 }
 
+export type InspectorControlsSingleColumnProps = Omit<
+	InspectorControlsTabsProps,
+	'tabs'
+>;
+
 export interface ContentTabProps {
 	contentClientIds?: string[];
 	onSwitchToListView?: ( clientId: string ) => void;

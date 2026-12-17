@@ -39,7 +39,7 @@ function ColumnInspectorControls( {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	return (
 		<ToolsPanel
-			label={ __( 'Settings' ) }
+			label={ __( 'Width' ) }
 			resetAll={ () => {
 				setAttributes( { width: undefined } );
 			} }
