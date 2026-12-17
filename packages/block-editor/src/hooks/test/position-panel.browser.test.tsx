@@ -1,16 +1,19 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import {
 	afterAll,
+	afterEach,
 	beforeAll,
-	beforeEach,
 	describe,
 	expect,
 	it,
 	vi,
 } from 'vitest';
+import { cleanup, render } from 'vitest-browser-react';
+import { page, userEvent } from 'vitest/browser';
 import type { ReactNode } from 'react';
-import { __experimentalToolsPanel as ToolsPanel } from '@wordpress/components';
+import {
+	__experimentalToolsPanel as ToolsPanel,
+	__experimentalToolsPanelItem as ToolsPanelItem,
+} from '@wordpress/components';
 import { registerBlockType, unregisterBlockType } from '@wordpress/blocks';
 import { dispatch } from '@wordpress/data';
 import { PositionPanelPure } from '../position';
@@ -26,40 +29,43 @@ function setViewport( viewport: string ) {
 	unlock( dispatch( blockEditorStore ) ).setStyleStateViewport( viewport );
 }
 
-// The toggle group updates itself after rendering.
-function settle() {
-	return act( () => new Promise( ( resolve ) => setTimeout( resolve ) ) );
-}
-
 async function setup(
 	position: PositionStyle,
 	states: Record< string, { position: PositionStyle } > = {}
 ) {
 	const setAttributes = vi.fn();
-	render(
+	await render(
 		<ToolsPanel label="Position" resetAll={ () => {} }>
-			<PositionPanelPure
-				clientId="a"
-				name="test/position"
-				style={ { position, ...states } }
-				setAttributes={ setAttributes }
-			/>
+			{ /* As in the block inspector, or the panel hides the controls. */ }
+			<ToolsPanelItem
+				label="Position"
+				isShownByDefault
+				hasValue={ () => true }
+			>
+				<PositionPanelPure
+					clientId="a"
+					name="test/position"
+					style={ { position, ...states } }
+					setAttributes={ setAttributes }
+				/>
+			</ToolsPanelItem>
 		</ToolsPanel>
 	);
-	await settle();
 	return setAttributes;
 }
 
 async function toggleOffset() {
-	const user = userEvent.setup();
-	await user.click(
-		screen.getByRole( 'button', { name: 'Position options' } )
+	await userEvent.click(
+		page.getByRole( 'button', { name: 'Position options' } )
 	);
-	await user.click(
-		screen.getByRole( 'menuitemcheckbox', { name: /Position offset/ } )
+	await userEvent.click(
+		page.getByRole( 'menuitemcheckbox', { name: /Position offset/ } )
 	);
-	await settle();
+	await userEvent.keyboard( '{Escape}' );
 }
+
+const offsetInput = () =>
+	page.getByRole( 'spinbutton', { name: 'Position offset' } );
 
 describe( 'PositionPanelPure offset', () => {
 	beforeAll( () => {
@@ -72,18 +78,10 @@ describe( 'PositionPanelPure offset', () => {
 		} );
 	} );
 
-	beforeEach( () => {
-		// Reset here, when no panel is mounted to react to it.
-		act( () => setViewport( 'default' ) );
-		// jsdom has no `ResizeObserver`, which the toggle group needs.
-		vi.stubGlobal(
-			'ResizeObserver',
-			class {
-				observe() {}
-				unobserve() {}
-				disconnect() {}
-			}
-		);
+	afterEach( async () => {
+		// Unmount first, so no mounted panel reacts to the reset.
+		await cleanup();
+		setViewport( 'default' );
 	} );
 
 	afterAll( () => {
@@ -93,35 +91,29 @@ describe( 'PositionPanelPure offset', () => {
 	it( 'is hidden until it is turned on from the panel menu', async () => {
 		await setup( { type: 'sticky', top: '0px' } );
 
-		expect(
-			screen.queryByRole( 'spinbutton', { name: 'Position offset' } )
-		).not.toBeInTheDocument();
+		expect( offsetInput().query() ).not.toBeInTheDocument();
 
 		await toggleOffset();
 
-		expect(
-			screen.getByRole( 'spinbutton', { name: 'Position offset' } )
-		).toBeVisible();
+		await expect.element( offsetInput() ).toBeVisible();
 	} );
 
 	it( 'offers a single offset for the edge the block sticks to', async () => {
 		await setup( { type: 'sticky', bottom: '20px' } );
 
-		expect( screen.getByRole( 'radio', { name: 'Bottom' } ) ).toBeChecked();
+		await expect
+			.element( page.getByRole( 'radio', { name: 'Bottom' } ) )
+			.toBeChecked();
+		await expect.element( offsetInput() ).toHaveValue( 20 );
 		expect(
-			screen.getByRole( 'spinbutton', { name: 'Position offset' } )
-		).toHaveValue( 20 );
-		expect(
-			screen.queryByRole( 'slider', { name: 'Top side' } )
+			page.getByRole( 'slider', { name: 'Top side' } ).query()
 		).not.toBeInTheDocument();
 	} );
 
 	it( 'moves the offset to the other edge', async () => {
 		const setAttributes = await setup( { type: 'sticky', top: '20px' } );
 
-		await userEvent.click(
-			screen.getByRole( 'radio', { name: 'Bottom' } )
-		);
+		await userEvent.click( page.getByRole( 'radio', { name: 'Bottom' } ) );
 
 		expect( setAttributes ).toHaveBeenLastCalledWith( {
 			style: { position: { type: 'sticky', bottom: '20px' } },
@@ -131,10 +123,7 @@ describe( 'PositionPanelPure offset', () => {
 	it( 'keeps the block stuck when the offset is cleared', async () => {
 		const setAttributes = await setup( { type: 'sticky', bottom: '20px' } );
 
-		fireEvent.change(
-			screen.getByRole( 'spinbutton', { name: 'Position offset' } ),
-			{ target: { value: '' } }
-		);
+		await userEvent.clear( offsetInput() );
 
 		expect( setAttributes ).toHaveBeenLastCalledWith( {
 			style: { position: { type: 'sticky', bottom: '0px' } },
@@ -144,9 +133,9 @@ describe( 'PositionPanelPure offset', () => {
 	it( 'shows all sides for fixed', async () => {
 		await setup( { type: 'fixed', top: '20px' } );
 
-		expect(
-			screen.getByRole( 'slider', { name: 'Left side' } )
-		).toBeVisible();
+		await expect
+			.element( page.getByRole( 'slider', { name: 'Left side' } ) )
+			.toBeInTheDocument();
 	} );
 
 	it( 'resets to 0px on the same edge', async () => {
@@ -164,14 +153,11 @@ describe( 'PositionPanelPure offset', () => {
 		const setAttributes = await setup( { type: 'sticky', bottom: '20px' } );
 
 		expect(
-			screen.queryByRole( 'radio', { name: 'Bottom' } )
+			page.getByRole( 'radio', { name: 'Bottom' } ).query()
 		).not.toBeInTheDocument();
 
 		await toggleOffset();
-		fireEvent.change(
-			screen.getByRole( 'spinbutton', { name: 'Position offset' } ),
-			{ target: { value: '8' } }
-		);
+		await userEvent.fill( offsetInput(), '8' );
 
 		expect( setAttributes ).toHaveBeenLastCalledWith( {
 			style: {
@@ -192,9 +178,7 @@ describe( 'PositionPanelPure offset', () => {
 			}
 		);
 
-		await userEvent.click(
-			screen.getByRole( 'radio', { name: 'Bottom' } )
-		);
+		await userEvent.click( page.getByRole( 'radio', { name: 'Bottom' } ) );
 
 		expect( setAttributes ).toHaveBeenLastCalledWith( {
 			style: {
@@ -213,16 +197,11 @@ describe( 'PositionPanelPure offset', () => {
 			{ type: 'sticky', bottom: '20px' },
 			{ '@mobile': { position: { type: 'fixed' } } }
 		);
-		const user = userEvent.setup();
 
-		await user.click(
-			screen.getByRole( 'combobox', { name: 'Position' } )
+		await userEvent.click(
+			page.getByRole( 'combobox', { name: 'Position' } )
 		);
-		// The listbox opens a frame after the click.
-		await user.click(
-			await screen.findByRole( 'option', { name: /Sticky/ } )
-		);
-		await settle();
+		await userEvent.click( page.getByRole( 'option', { name: /Sticky/ } ) );
 
 		expect( setAttributes ).toHaveBeenLastCalledWith( {
 			style: {
