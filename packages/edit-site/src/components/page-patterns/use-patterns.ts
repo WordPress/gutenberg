@@ -303,7 +303,7 @@ export function useAugmentPatternsWithPermissions( patterns?: PatternItem[] ) {
 	);
 }
 
-export const usePatterns = (
+const usePatterns = (
 	postType: string,
 	categoryId?: string,
 	{ search = '', syncStatus }: UsePatternsOptions = {}
