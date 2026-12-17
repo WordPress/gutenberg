@@ -101,6 +101,9 @@ jobs:
                   npm run --workspace @wordpress/validation-tools check-root-dependencies -- --base "$BASE_SHA"
 
             - name: Lint package-lock.json file
+              # Development releases write wp/next's lockfile with legacy peer resolution, which `npm ls` rejects.
+              env:
+                  GUTENBERG_VALIDATE_PACKAGE_LOCK: ${{ github.ref == 'refs/heads/wp/next' && 'NEVER' || '' }}
               run: npm run lint:lockfile
 
             - name: Validate TypeScript config
