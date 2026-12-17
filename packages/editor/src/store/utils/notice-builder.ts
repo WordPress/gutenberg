@@ -165,7 +165,7 @@ export function getNotificationArgumentsForSaveFail( data: SaveFailData ) {
 
 	if ( options?.isAutosave ) {
 		noticeMessage =
-			error.code === 'fetch_error'
+			error.code === 'fetch_error' || error.code === 'timeout_error'
 				? AUTO_SAVE_NO_RESPONSE_FAILURE_NOTICE
 				: AUTO_SAVE_FAILURE_NOTICE;
 	}

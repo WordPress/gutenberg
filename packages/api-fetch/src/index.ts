@@ -131,6 +131,14 @@ const defaultFetchHandler: FetchHandler = ( options ) => {
 				throw err;
 			}
 
+			// The request's `signal` came from `AbortSignal.timeout()`.
+			if ( err && err.name === 'TimeoutError' ) {
+				throw {
+					code: 'timeout_error',
+					message: __( 'The request timed out.' ),
+				};
+			}
+
 			// If the browser reports being offline, we'll just assume that
 			// this is why the request failed.
 			if ( ! globalThis.navigator.onLine ) {

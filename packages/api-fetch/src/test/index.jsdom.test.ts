@@ -191,6 +191,17 @@ describe( 'apiFetch', () => {
 		} );
 	} );
 
+	it( 'should return timeout error when the request times out', async () => {
+		fetchMock.mockRejectedValue(
+			new DOMException( 'signal timed out', 'TimeoutError' )
+		);
+
+		await expect( apiFetch( { path: '/random' } ) ).rejects.toEqual( {
+			code: 'timeout_error',
+			message: 'The request timed out.',
+		} );
+	} );
+
 	it( 'should throw AbortError when fetch aborts', async () => {
 		fetchMock.mockImplementation(
 			( path, options ) =>

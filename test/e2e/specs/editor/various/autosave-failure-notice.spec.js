@@ -328,7 +328,9 @@ test.describe( 'Autosave failure notice', () => {
 			// Moves the page's fake clock to the time limit, without waiting.
 			await page.clock.runFor( 60_000 );
 			await expect.poll( isSaving ).toBe( false );
-			expect( await autosaveFailure.getNotices() ).toEqual( [ notice ] );
+			expect( await autosaveFailure.getNotices() ).toEqual( [
+				{ content: notice, details: 'The request timed out.' },
+			] );
 
 			await page.unroute( isPostRequest );
 			await pageUtils.pressKeys( 'primary+s' );
