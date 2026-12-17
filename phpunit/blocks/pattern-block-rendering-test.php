@@ -17,13 +17,15 @@ class Tests_Blocks_Pattern_Block_Rendering extends WP_UnitTestCase {
 
 	const BLOCK_NAME = 'tests/pattern-block';
 
+	const NESTED_BLOCK_NAME = 'tests/nested-pattern-block';
+
 	const EMBED_HANDLER = 'tests-pattern-block-embed';
 
 	const PATTERN = '<!-- wp:heading {"metadata":{"name":"Title","bindings":{"__default":{"source":"core/pattern-overrides"}}}} --><h2 class="wp-block-heading">Default title</h2><!-- /wp:heading -->'
 		. '<!-- wp:paragraph --><p>Plugin-owned paragraph.</p><!-- /wp:paragraph -->';
 
 	public function tear_down() {
-		foreach ( array( self::BLOCK_NAME, 'tests/side-effect-block' ) as $block_name ) {
+		foreach ( array( self::BLOCK_NAME, self::NESTED_BLOCK_NAME, 'tests/side-effect-block', 'tests/not-auto-registered' ) as $block_name ) {
 			if ( WP_Block_Type_Registry::get_instance()->is_registered( $block_name ) ) {
 				unregister_block_type( $block_name );
 			}
@@ -207,5 +209,62 @@ class Tests_Blocks_Pattern_Block_Rendering extends WP_UnitTestCase {
 		$output = do_blocks( '<!-- wp:' . self::BLOCK_NAME . ' /-->' );
 
 		$this->assertSame( 1, substr_count( $output, 'Outer content.' ) );
+	}
+
+	public function test_a_nested_instance_does_not_inherit_the_outer_overrides() {
+		register_block_type(
+			self::NESTED_BLOCK_NAME,
+			array(
+				'supports' => array( 'autoRegister' => true ),
+				'pattern'  => '<!-- wp:heading {"metadata":{"name":"Title","bindings":{"__default":{"source":"core/pattern-overrides"}}}} --><h2 class="wp-block-heading">Nested default</h2><!-- /wp:heading -->',
+			)
+		);
+		$this->register_pattern_block(
+			array(
+				'pattern' => self::PATTERN . '<!-- wp:' . self::NESTED_BLOCK_NAME . ' /-->',
+			)
+		);
+
+		$output = do_blocks( '<!-- wp:' . self::BLOCK_NAME . ' {"content":{"Title":{"content":"Outer override"}}} /-->' );
+
+		$this->assertSame( 1, substr_count( $output, 'Outer override' ) );
+		$this->assertStringContainsString( 'Nested default', $output );
+	}
+
+	public function test_ignores_the_pattern_when_the_experiment_is_off() {
+		add_filter( 'pre_option_gutenberg-experiments', '__return_empty_array', 20 );
+		$this->register_pattern_block();
+
+		$block_type = WP_Block_Type_Registry::get_instance()->get_registered( self::BLOCK_NAME );
+
+		$this->assertNull( $block_type->render_callback );
+		$this->assertArrayNotHasKey( 'content', $block_type->attributes );
+	}
+
+	/**
+	 * @covers ::gutenberg_enqueue_auto_register_pattern_blocks
+	 */
+	public function test_exposes_only_auto_registered_string_patterns_to_the_editor() {
+		$this->register_pattern_block();
+		register_block_type(
+			'tests/not-auto-registered',
+			array( 'pattern' => self::PATTERN )
+		);
+		register_block_type(
+			self::NESTED_BLOCK_NAME,
+			array(
+				'supports' => array( 'autoRegister' => true ),
+				'pattern'  => array( 'not a string' ),
+			)
+		);
+
+		gutenberg_enqueue_auto_register_pattern_blocks();
+		$inline                = implode( '', (array) wp_scripts()->get_data( 'wp-block-library', 'before' ) );
+		$GLOBALS['wp_scripts'] = null;
+
+		$this->assertStringContainsString( 'window.__unstableAutoRegisterBlockPatterns = ', $inline );
+		$this->assertStringContainsString( wp_json_encode( self::BLOCK_NAME ), $inline );
+		$this->assertStringNotContainsString( 'tests\\/not-auto-registered', $inline );
+		$this->assertStringNotContainsString( 'tests\\/nested-pattern-block', $inline );
 	}
 }
