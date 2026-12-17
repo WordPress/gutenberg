@@ -7,6 +7,7 @@
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
 -   Navigation Submenu: Wrap a Login/out block in a list item, so the submenu stays a valid list. Submenus now use the Navigation block's `block_core_navigation_listable_blocks` list, so a third-party block is wrapped only when a plugin adds it to that filter ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).
 -   Navigation: Wrap Login/out in a list item, like Site Title and Site Logo, so it stays inside the menu list instead of splitting it. A wrapped block hidden on a viewport now hides its list item too, instead of leaving an empty one ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).
+-   Navigation: When submenus open on click, render a parent item that has a URL as a link and toggle its submenu with the arrow, so the parent page stays reachable, including in the mobile overlay ([#86795](https://github.com/WordPress/gutenberg/pull/86795)).
 
 ## 12.4.0 (2026-12-16)
 

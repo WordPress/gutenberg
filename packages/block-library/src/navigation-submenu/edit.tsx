@@ -274,7 +274,8 @@ export default function NavigationSubmenuEdit( {
 			: isSelected && InnerBlocks.ButtonBlockAppender,
 	} );
 
-	const ParentElement = openSubmenusOnClick ? 'button' : 'a';
+	// Without a URL, the whole item toggles the submenu.
+	const ParentElement = openSubmenusOnClick && ! url ? 'button' : 'a';
 
 	function transformToLink() {
 		// The link keeps the submenu's client ID, so List View keeps the
@@ -311,18 +312,16 @@ export default function NavigationSubmenuEdit( {
 		<>
 			<BlockControls>
 				<ToolbarGroup>
-					{ ! openSubmenusOnClick && (
-						<ToolbarButton
-							// @ts-expect-error -- ToolbarButton props type does not include name.
-							name="link"
-							icon={ linkIcon }
-							title={ __( 'Link' ) }
-							shortcut={ displayShortcut.primary( 'k' ) }
-							onClick={ () => {
-								setIsLinkOpen( true );
-							} }
-						/>
-					) }
+					<ToolbarButton
+						// @ts-expect-error -- ToolbarButton props type does not include name.
+						name="link"
+						icon={ linkIcon }
+						title={ __( 'Link' ) }
+						shortcut={ displayShortcut.primary( 'k' ) }
+						onClick={ () => {
+							setIsLinkOpen( true );
+						} }
+					/>
 
 					<ToolbarButton
 						// @ts-expect-error -- ToolbarButton props type does not include name.
@@ -340,7 +339,6 @@ export default function NavigationSubmenuEdit( {
 					attributes={ attributes }
 					setAttributes={ setAttributes }
 					clientId={ clientId }
-					isLinkEditable={ submenuVisibility !== 'click' }
 				/>
 			</InspectorControls>
 			<div { ...blockProps }>
@@ -381,7 +379,7 @@ export default function NavigationSubmenuEdit( {
 							className="wp-block-navigation-item__label"
 						/>
 					) }
-					{ ! openSubmenusOnClick && isLinkOpen && (
+					{ isLinkOpen && (
 						<LinkUI
 							clientId={ clientId }
 							link={ attributes }
