@@ -61,34 +61,20 @@ export default function Canvas( { canvas }: CanvasProps ) {
 	);
 
 	/*
-	 * Where clicking a previewed canvas goes, resolved the same way the editor
-	 * resolves anywhere else it sends you to edit an entity, and whether it
-	 * should go anywhere at all: a trashed entity has to be restored before it
-	 * can be edited.
-	 *
-	 * A route that names neither a post type nor a post previews whatever the
-	 * editor resolves the site's home page to — a static front page or the
-	 * template that shows the front page — so clicking it edits that, resolved
-	 * the same way the editor does. A route that names a post type but no post,
-	 * such as the navigation list of a site with no menus, previews nothing the
-	 * editor resolves, so there is nothing to edit.
-	 *
-	 * The records are the ones the editor loads for this canvas, so reading
-	 * them here costs no request of their own. Only a block theme mounts the
-	 * editor, which is why the home page is resolved for no other: on a
-	 * classic theme nothing else would have fetched it.
+	 * Where clicking the preview goes. A route with no post type or post shows
+	 * the home page (a static front page or the front page template), resolved
+	 * the way the editor resolves it. Only a block theme mounts the editor, so
+	 * only a block theme resolves it, and that costs no extra requests. A
+	 * trashed entity can't be edited until it's restored.
 	 */
-	const resolvesHomePage = ! canvas.postType && ! canvas.postId;
+	const resolvesHomePage =
+		! canvas.postType && ! canvas.postId && !! isBlockTheme;
 	const { editLink, isTrashed } = useSelect(
 		( select ) => {
 			let postType: string | undefined = canvas.postType;
 			let postId: string | number | undefined = canvas.postId;
 
 			if ( resolvesHomePage ) {
-				if ( ! isBlockTheme ) {
-					return { editLink: undefined, isTrashed: false };
-				}
-
 				const homePage = unlock( select( coreStore ) ).getHomePage() as
 					| { postType?: string; postId?: string | number }
 					| null
@@ -112,7 +98,7 @@ export default function Canvas( { canvas }: CanvasProps ) {
 				isTrashed: record?.status === 'trash',
 			};
 		},
-		[ canvas.postType, canvas.postId, resolvesHomePage, isBlockTheme ]
+		[ canvas.postType, canvas.postId, resolvesHomePage ]
 	);
 
 	/*
