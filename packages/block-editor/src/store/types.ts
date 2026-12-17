@@ -485,8 +485,6 @@ export interface ResolvedAssets {
 	// The defaults are empty lists.
 	styles?: string | string[];
 	scripts?: string | string[];
-	// Styles for the editor UI that renders inside the canvas.
-	uiStyles?: string;
 }
 
 export interface StyleOverride {

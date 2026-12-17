@@ -6,7 +6,7 @@ export type StyleProviderProps = {
 	 */
 	children: ReactNode;
 	/**
-	 * Document or shadow root the children render in.
+	 * Current document.
 	 */
-	document: Document | ShadowRoot;
+	document: Document;
 };

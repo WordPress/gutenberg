@@ -1,25 +1,14 @@
-type StyleTarget = Document | ShadowRoot;
-
 type GlobalScopeWithStyleRuntime = typeof globalThis & {
 	// This global is shared by separately bundled copies of this package.
 	// Keep its shape backward compatible after release.
 	__wpStyleRuntime?: {
-		documents: Map< StyleTarget, number >;
+		documents: Map< Document, number >;
 		styles: Map< string, string >;
 		injectedStyles: WeakMap< Document, Set< string > >;
 	};
 };
 
 const STYLE_HASH_ATTRIBUTE = 'data-wp-hash';
-
-/**
- * Style sheets for shadow roots, which share one per document and hash. Only
- * sheets constructed in a document can be adopted by its shadow roots.
- */
-const shadowStyleSheets = new WeakMap<
-	Document,
-	Map< string, CSSStyleSheet >
->();
 
 /**
  * Returns the shared style runtime registry.
@@ -77,49 +66,14 @@ function documentContainsStyleHash(
 }
 
 /**
- * Makes a shadow root adopt a registered style, unless it already does.
- *
- * @param root Shadow root to style.
- * @param hash Stable hash for the transformed CSS.
- * @param css  CSS text to adopt.
- */
-function adoptStyle( root: ShadowRoot, hash: string, css: string ) {
-	const { ownerDocument } = root;
-	let styleSheets = shadowStyleSheets.get( ownerDocument );
-
-	if ( ! styleSheets ) {
-		styleSheets = new Map();
-		shadowStyleSheets.set( ownerDocument, styleSheets );
-	}
-
-	let styleSheet = styleSheets.get( hash );
-
-	if ( ! styleSheet ) {
-		// A shadow root that renders is in a document with a window.
-		styleSheet = new ownerDocument.defaultView!.CSSStyleSheet();
-		styleSheet.replaceSync( css );
-		styleSheets.set( hash, styleSheet );
-	}
-
-	if ( ! root.adoptedStyleSheets.includes( styleSheet ) ) {
-		root.adoptedStyleSheets.push( styleSheet );
-	}
-}
-
-/**
  * Injects a registered style into a document, unless that document already
  * contains a style tag for the same hash.
  *
- * @param targetDocument Document or shadow root to inject the style into.
+ * @param targetDocument Document to inject the style into.
  * @param hash           Stable hash for the transformed CSS.
  * @param css            CSS text to inject.
  */
-function injectStyle( targetDocument: StyleTarget, hash: string, css: string ) {
-	if ( 'host' in targetDocument ) {
-		adoptStyle( targetDocument, hash, css );
-		return;
-	}
-
+function injectStyle( targetDocument: Document, hash: string, css: string ) {
 	if ( ! targetDocument.head ) {
 		return;
 	}
@@ -159,10 +113,10 @@ function injectStyle( targetDocument: StyleTarget, hash: string, css: string ) {
  * same document without one cleanup removing it while another registration is
  * still active.
  *
- * @param targetDocument Document or shadow root to receive registered styles.
+ * @param targetDocument Document to receive registered styles.
  * @return Cleanup function that unregisters this document registration.
  */
-export function registerDocument( targetDocument: StyleTarget ) {
+export function registerDocument( targetDocument: Document ) {
 	const runtime = getRuntime();
 
 	runtime.documents.set(

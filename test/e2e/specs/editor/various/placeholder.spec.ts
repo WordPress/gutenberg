@@ -85,32 +85,29 @@ test.describe( 'Placeholder (@firefox, @webkit)', () => {
 			.toEqual( { links: 0, hasComponentStyles: true, isShared: true } );
 	} );
 
-	test( 'is styled when style sheets can load but not be read', async ( {
+	test( 'uses the style sheets of the admin page', async ( {
 		editor,
 		page,
 	} ) => {
-		// Like a style sheet from another origin without CORS headers.
-		await page.route( /\.css/, ( route ) =>
-			route.request().resourceType() === 'fetch'
-				? route.abort()
-				: route.fallback()
+		// The browser can't read the rules of a style sheet from another origin.
+		await page.route( 'https://example.org/plugin.css', ( route ) =>
+			route.fulfill( {
+				contentType: 'text/css',
+				body: '.components-button { word-spacing: 5px; }',
+			} )
 		);
+		await page.addStyleTag( {
+			content: '.components-button { letter-spacing: 7px; }',
+		} );
+		await page.addStyleTag( { url: 'https://example.org/plugin.css' } );
 		await editor.insertBlock( { name: 'core/table' } );
 		const createButton = editor.canvas.getByRole( 'button', {
 			name: 'Create Table',
 			exact: true,
 		} );
 
-		await expect( createButton ).toBeVisible();
-		await expect( createButton ).toHaveCSS( 'height', '40px' );
-		expect(
-			await createButton.evaluate(
-				( element ) =>
-					( element.getRootNode() as ShadowRoot ).querySelectorAll(
-						'link'
-					).length
-			)
-		).toBeGreaterThan( 0 );
+		await expect( createButton ).toHaveCSS( 'letter-spacing', '7px' );
+		await expect( createButton ).toHaveCSS( 'word-spacing', '5px' );
 	} );
 
 	test( 'can be entered and exited with the keyboard', async ( {

@@ -1,21 +1,16 @@
 import clsx from 'clsx';
 import type { ComponentProps } from 'react';
-import {
-	Placeholder as WCPlaceholder,
-	__experimentalStyleProvider as StyleProvider,
-} from '@wordpress/components';
+import { Placeholder as WCPlaceholder } from '@wordpress/components';
 import {
 	useConstrainedTabbing,
 	useMergeRefs,
 	useRefEffect,
 } from '@wordpress/compose';
-import { useSelect } from '@wordpress/data';
 import { focus, isTextField } from '@wordpress/dom';
 import { createPortal, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { isKeyboardEvent, withIgnoreIMEEvents } from '@wordpress/keycodes';
-import { store as blockEditorStore } from '../../store';
-import { addUIStyles } from './add-ui-styles';
+import { adoptAdminStyles } from './adopt-admin-styles';
 
 type PlaceholderProps = ComponentProps< typeof WCPlaceholder >;
 
@@ -38,13 +33,20 @@ function keepInTextField( event: Event ) {
 	}
 }
 
-function IsolatedPlaceholder( {
-	uiStyles,
+/**
+ * Placeholder for use in blocks. It renders in shadow DOM with the styles of
+ * the admin page, so styles for the content don't apply to it. To the keyboard
+ * it is a single stop: Enter or Space moves focus inside, and Escape moves it
+ * back.
+ *
+ * @param props           Component props.
+ * @param props.className Class name for the placeholder.
+ */
+export default function Placeholder( {
 	className,
 	...props
-}: PlaceholderProps & { uiStyles: string } ) {
+}: PlaceholderProps ) {
 	const [ shadowRoot, setShadowRoot ] = useState< ShadowRoot >();
-	const [ isStyled, setIsStyled ] = useState( false );
 	const stopRef = useRef< HTMLButtonElement >( null );
 	const contentRef = useRef< HTMLDivElement >( null );
 	const { label } = props;
@@ -57,14 +59,12 @@ function IsolatedPlaceholder( {
 		: __( 'Placeholder' );
 
 	const hostRef = useRefEffect< HTMLDivElement >( ( host ) => {
-		let isMounted = true;
-		const root = host.shadowRoot ?? host.attachShadow( { mode: 'open' } );
+		let root = host.shadowRoot;
+		if ( ! root ) {
+			root = host.attachShadow( { mode: 'open' } );
+			adoptAdminStyles( root );
+		}
 		setShadowRoot( root );
-		addUIStyles( root, uiStyles ).then( () => {
-			if ( isMounted ) {
-				setIsStyled( true );
-			}
-		} );
 
 		// Listen on the host, so that the components inside handle events first.
 		const onKeyDown = withIgnoreIMEEvents( ( event: KeyboardEvent ) => {
@@ -89,7 +89,6 @@ function IsolatedPlaceholder( {
 		host.addEventListener( 'paste', keepInTextField );
 
 		return () => {
-			isMounted = false;
 			host.removeEventListener( 'keydown', onKeyDown );
 			host.removeEventListener( 'copy', keepInTextField );
 			host.removeEventListener( 'cut', keepInTextField );
@@ -123,49 +122,20 @@ function IsolatedPlaceholder( {
 			<div ref={ hostRef } className="block-editor-placeholder__host">
 				{ shadowRoot &&
 					createPortal(
-						<StyleProvider document={ shadowRoot }>
-							<div
-								ref={ contentRefs }
-								role="dialog"
-								aria-label={ name }
-								className="block-editor-placeholder__content"
-								// Takes focus and keys before the styles load.
-								style={ { opacity: isStyled ? 1 : 0 } }
-							>
-								<WCPlaceholder
-									className={ className }
-									{ ...props }
-								/>
-							</div>
-						</StyleProvider>,
+						<div
+							ref={ contentRefs }
+							role="dialog"
+							aria-label={ name }
+							className="block-editor-placeholder__content"
+						>
+							<WCPlaceholder
+								className={ className }
+								{ ...props }
+							/>
+						</div>,
 						shadowRoot
 					) }
 			</div>
 		</div>
 	);
-}
-
-/**
- * Placeholder for use in blocks. It renders in shadow DOM with the editor UI
- * styles, so theme styles don't apply to it. To the keyboard it is a single
- * stop: Enter or Space moves focus inside, and Escape moves it back.
- *
- * Without UI styles in the editor settings, it renders like the `Placeholder`
- * of `@wordpress/components`.
- *
- * @param props Component props.
- */
-export default function Placeholder( props: PlaceholderProps ) {
-	const uiStyles = useSelect(
-		( select ) =>
-			select( blockEditorStore ).getSettings().__unstableResolvedAssets
-				?.uiStyles,
-		[]
-	);
-
-	if ( ! uiStyles ) {
-		return <WCPlaceholder { ...props } />;
-	}
-
-	return <IsolatedPlaceholder { ...props } uiStyles={ uiStyles } />;
 }

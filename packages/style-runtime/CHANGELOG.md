@@ -2,10 +2,6 @@
 
 ## Unreleased
 
-### New Features
-
--   `registerDocument`: Accept a shadow root ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
-
 ## 0.18.0 (2026-12-16)
 
 ## 0.17.0 (2026-12-02)
