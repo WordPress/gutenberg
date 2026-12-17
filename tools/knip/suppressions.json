@@ -1,0 +1,861 @@
+{
+	"version": 1,
+	"suppressions": {
+		"packages/annotations/src/format/annotation.ts": {
+			"exports": {
+				"removeAnnotations": {}
+			}
+		},
+		"packages/block-directory/src/components/block-ratings/index.tsx": {
+			"exports": {
+				"BlockRatings": {}
+			}
+		},
+		"packages/block-directory/src/components/downloadable-block-notice/index.tsx": {
+			"exports": {
+				"DownloadableBlockNotice": {}
+			}
+		},
+		"packages/block-editor/src/components/block-lock/index.ts": {
+			"exports": {
+				"BlockLockModal": {}
+			}
+		},
+		"packages/block-editor/src/components/block-settings-menu/index.tsx": {
+			"exports": {
+				"BlockSettingsMenu": {}
+			}
+		},
+		"packages/block-editor/src/components/block-visibility/index.ts": {
+			"exports": {
+				"ViewportVisibilityInfo": {},
+				"useBlockVisibility": {}
+			}
+		},
+		"packages/block-editor/src/components/border-radius-control/constants.ts": {
+			"exports": {
+				"DEFAULT_VALUES": {}
+			}
+		},
+		"packages/block-editor/src/components/global-styles/background-panel.tsx": {
+			"exports": {
+				"hasBackgroundSizeValue": {}
+			}
+		},
+		"packages/block-editor/src/components/inserter/test/fixtures/index.ts": {
+			"exports": {
+				"withDefaultVariationItem": {},
+				"withSingleVariationItem": {}
+			}
+		},
+		"packages/block-editor/src/components/link-control/search-create-button.tsx": {
+			"exports": {
+				"LinkControlSearchCreate": {}
+			}
+		},
+		"packages/block-editor/src/components/link-control/viewer-slot.ts": {
+			"exports": {
+				"default": {}
+			}
+		},
+		"packages/block-editor/src/components/media-upload/check.ts": {
+			"exports": {
+				"MediaUploadCheck": {}
+			}
+		},
+		"packages/block-editor/src/hooks/border.tsx": {
+			"exports": {
+				"hasShadowSupport": {},
+				"removeBorderAttribute": {}
+			}
+		},
+		"packages/block-editor/src/hooks/dimensions.tsx": {
+			"exports": {
+				"ALL_SIDES": {},
+				"AXIAL_SIDES": {}
+			}
+		},
+		"packages/block-editor/src/hooks/font-family.ts": {
+			"exports": {
+				"resetFontFamily": {}
+			}
+		},
+		"packages/block-editor/src/hooks/font-size.tsx": {
+			"exports": {
+				"FontSizeEdit": {},
+				"useIsFontSizeDisabled": {}
+			}
+		},
+		"packages/block-editor/src/hooks/line-height.tsx": {
+			"exports": {
+				"LineHeightEdit": {},
+				"useIsLineHeightDisabled": {}
+			}
+		},
+		"packages/block-editor/src/hooks/position.tsx": {
+			"exports": {
+				"hasPositionValue": {},
+				"resetPosition": {}
+			}
+		},
+		"packages/block-editor/src/hooks/supports.ts": {
+			"exports": {
+				"hasColorSupport": {},
+				"hasLinkColorSupport": {}
+			}
+		},
+		"packages/block-editor/src/hooks/typography.tsx": {
+			"exports": {
+				"hasTypographySupport": {}
+			}
+		},
+		"packages/block-library/src/icon/edit.tsx": {
+			"exports": {
+				"Edit": {}
+			}
+		},
+		"packages/block-library/src/icon/icon.tsx": {
+			"exports": {
+				"icon": {}
+			}
+		},
+		"packages/block-library/src/image/constants.ts": {
+			"exports": {
+				"MEDIA_ID_NO_FEATURED_IMAGE_SET": {}
+			}
+		},
+		"packages/block-library/src/image/edit.tsx": {
+			"exports": {
+				"ImageEdit": {}
+			}
+		},
+		"packages/block-library/src/navigation-link/link-ui/index.tsx": {
+			"exports": {
+				"default": {}
+			}
+		},
+		"packages/block-library/src/navigation/types.ts": {
+			"types": {
+				"EditedNavigationMenuRecord": {}
+			}
+		},
+		"packages/block-library/src/query/edit/inspector-controls/offset-controls.tsx": {
+			"exports": {
+				"OffsetControl": {}
+			}
+		},
+		"packages/block-library/src/query/edit/inspector-controls/pages-control.tsx": {
+			"exports": {
+				"PagesControl": {}
+			}
+		},
+		"packages/block-library/src/query/test/fixtures/index.ts": {
+			"exports": {
+				"default": {}
+			}
+		},
+		"packages/boot/src/store/types.ts": {
+			"types": {
+				"RouteSurfaces": {}
+			}
+		},
+		"packages/components/src/alignment-matrix-control/index.tsx": {
+			"exports": {
+				"AlignmentMatrixControl": {}
+			}
+		},
+		"packages/components/src/border-box-control/index.ts": {
+			"exports": {
+				"useBorderBoxControl": {}
+			}
+		},
+		"packages/components/src/border-control/border-control/component.tsx": {
+			"exports": {
+				"BorderControl": {}
+			}
+		},
+		"packages/components/src/border-control/index.ts": {
+			"exports": {
+				"useBorderControl": {}
+			}
+		},
+		"packages/components/src/card/card-body/component.tsx": {
+			"exports": {
+				"CardBody": {}
+			}
+		},
+		"packages/components/src/card/card-body/index.ts": {
+			"exports": {
+				"useCardBody": {}
+			}
+		},
+		"packages/components/src/card/card-divider/component.tsx": {
+			"exports": {
+				"CardDivider": {}
+			}
+		},
+		"packages/components/src/card/card-divider/index.ts": {
+			"exports": {
+				"useCardDivider": {}
+			}
+		},
+		"packages/components/src/card/card-footer/component.tsx": {
+			"exports": {
+				"CardFooter": {}
+			}
+		},
+		"packages/components/src/card/card-footer/index.ts": {
+			"exports": {
+				"useCardFooter": {}
+			}
+		},
+		"packages/components/src/card/card-header/component.tsx": {
+			"exports": {
+				"CardHeader": {}
+			}
+		},
+		"packages/components/src/card/card-header/index.ts": {
+			"exports": {
+				"useCardHeader": {}
+			}
+		},
+		"packages/components/src/card/card-media/component.tsx": {
+			"exports": {
+				"CardMedia": {}
+			}
+		},
+		"packages/components/src/card/card-media/index.ts": {
+			"exports": {
+				"useCardMedia": {}
+			}
+		},
+		"packages/components/src/card/card/component.tsx": {
+			"exports": {
+				"Card": {}
+			}
+		},
+		"packages/components/src/card/card/index.ts": {
+			"exports": {
+				"useCard": {}
+			}
+		},
+		"packages/components/src/card/index.ts": {
+			"exports": {
+				"useCard": {},
+				"useCardBody": {},
+				"useCardDivider": {},
+				"useCardFooter": {},
+				"useCardHeader": {},
+				"useCardMedia": {}
+			}
+		},
+		"packages/components/src/circular-option-picker/index.tsx": {
+			"exports": {
+				"ButtonAction": {},
+				"DropdownLinkAction": {},
+				"Option": {},
+				"OptionGroup": {},
+				"resolveCircularOptionPickerPresentation": {}
+			}
+		},
+		"packages/components/src/content-editable-control/index.tsx": {
+			"exports": {
+				"ContentEditableControl": {}
+			}
+		},
+		"packages/components/src/context/index.ts": {
+			"exports": {
+				"getConnectNamespace": {},
+				"useComponentsContext": {}
+			}
+		},
+		"packages/components/src/custom-gradient-picker/deprecated.tsx": {
+			"exports": {
+				"CustomGradientPicker": {}
+			}
+		},
+		"packages/components/src/date-time/date-picker/index.tsx": {
+			"exports": {
+				"DatePicker": {}
+			}
+		},
+		"packages/components/src/disclosure/index.tsx": {
+			"exports": {
+				"default": {}
+			}
+		},
+		"packages/components/src/divider/component.tsx": {
+			"exports": {
+				"Divider": {}
+			}
+		},
+		"packages/components/src/draggable/index.tsx": {
+			"exports": {
+				"Draggable": {}
+			}
+		},
+		"packages/components/src/drop-zone/index.tsx": {
+			"exports": {
+				"DropZoneComponent": {}
+			}
+		},
+		"packages/components/src/drop-zone/types.ts": {
+			"types": {
+				"DropType": {}
+			}
+		},
+		"packages/components/src/dropdown/index.tsx": {
+			"exports": {
+				"Dropdown": {}
+			}
+		},
+		"packages/components/src/elevation/component.tsx": {
+			"exports": {
+				"Elevation": {}
+			}
+		},
+		"packages/components/src/flex/flex-block/component.tsx": {
+			"exports": {
+				"FlexBlock": {}
+			}
+		},
+		"packages/components/src/flex/flex-block/index.ts": {
+			"exports": {
+				"useFlexBlock": {}
+			}
+		},
+		"packages/components/src/flex/flex-item/component.tsx": {
+			"exports": {
+				"FlexItem": {}
+			}
+		},
+		"packages/components/src/flex/flex/component.tsx": {
+			"exports": {
+				"Flex": {}
+			}
+		},
+		"packages/components/src/flex/index.ts": {
+			"exports": {
+				"useFlexBlock": {},
+				"useFlexItem": {}
+			}
+		},
+		"packages/components/src/focal-point-picker/index.tsx": {
+			"exports": {
+				"FocalPointPicker": {}
+			}
+		},
+		"packages/components/src/form-file-upload/index.tsx": {
+			"exports": {
+				"FormFileUpload": {}
+			}
+		},
+		"packages/components/src/form-token-field/suggestions-list.tsx": {
+			"exports": {
+				"SuggestionsList": {}
+			}
+		},
+		"packages/components/src/gradient-picker/index.tsx": {
+			"exports": {
+				"GradientPicker": {}
+			}
+		},
+		"packages/components/src/grid/component.tsx": {
+			"exports": {
+				"Grid": {}
+			}
+		},
+		"packages/components/src/grid/index.ts": {
+			"exports": {
+				"useGrid": {}
+			}
+		},
+		"packages/components/src/h-stack/component.tsx": {
+			"exports": {
+				"HStack": {}
+			}
+		},
+		"packages/components/src/heading/component.tsx": {
+			"exports": {
+				"Heading": {}
+			}
+		},
+		"packages/components/src/heading/index.ts": {
+			"exports": {
+				"useHeading": {}
+			}
+		},
+		"packages/components/src/item-group/item-group/index.ts": {
+			"exports": {
+				"useItemGroup": {}
+			}
+		},
+		"packages/components/src/item-group/item/index.ts": {
+			"exports": {
+				"useItem": {}
+			}
+		},
+		"packages/components/src/menu/index.tsx": {
+			"exports": {
+				"default": {}
+			}
+		},
+		"packages/components/src/navigator/legacy.ts": {
+			"exports": {
+				"useNavigator": {}
+			}
+		},
+		"packages/components/src/navigator/types.ts": {
+			"types": {
+				"NavigatorToParentButtonProps": {}
+			}
+		},
+		"packages/components/src/placeholder/index.tsx": {
+			"exports": {
+				"Placeholder": {}
+			}
+		},
+		"packages/components/src/query-controls/index.tsx": {
+			"exports": {
+				"QueryControls": {}
+			}
+		},
+		"packages/components/src/range-control/types.ts": {
+			"types": {
+				"ThumbProps": {},
+				"TrackProps": {},
+				"WrapperProps": {}
+			}
+		},
+		"packages/components/src/scroll-lock/index.tsx": {
+			"exports": {
+				"ScrollLock": {}
+			}
+		},
+		"packages/components/src/scrollable/component.tsx": {
+			"exports": {
+				"Scrollable": {}
+			}
+		},
+		"packages/components/src/slot-fill/provider.tsx": {
+			"exports": {
+				"SlotFillProvider": {}
+			}
+		},
+		"packages/components/src/snackbar/list.tsx": {
+			"exports": {
+				"SnackbarList": {}
+			}
+		},
+		"packages/components/src/spacer/component.tsx": {
+			"exports": {
+				"Spacer": {}
+			}
+		},
+		"packages/components/src/spacer/index.ts": {
+			"exports": {
+				"useSpacer": {}
+			},
+			"types": {
+				"SpacerProps": {}
+			}
+		},
+		"packages/components/src/surface/component.tsx": {
+			"exports": {
+				"Surface": {}
+			}
+		},
+		"packages/components/src/tip/index.tsx": {
+			"exports": {
+				"Tip": {}
+			}
+		},
+		"packages/components/src/toggle-group-control/toggle-group-control/component.tsx": {
+			"exports": {
+				"ToggleGroupControl": {}
+			}
+		},
+		"packages/components/src/tools-panel/tools-panel-item/component.tsx": {
+			"exports": {
+				"ToolsPanelItem": {}
+			}
+		},
+		"packages/components/src/tools-panel/tools-panel-item/index.ts": {
+			"exports": {
+				"useToolsPanelItem": {}
+			}
+		},
+		"packages/components/src/tools-panel/tools-panel/component.tsx": {
+			"exports": {
+				"ToolsPanel": {}
+			}
+		},
+		"packages/components/src/tools-panel/tools-panel/index.ts": {
+			"exports": {
+				"useToolsPanel": {}
+			}
+		},
+		"packages/components/src/tree-select/index.tsx": {
+			"exports": {
+				"TreeSelect": {}
+			}
+		},
+		"packages/components/src/truncate/component.tsx": {
+			"exports": {
+				"Truncate": {}
+			}
+		},
+		"packages/components/src/v-stack/component.tsx": {
+			"exports": {
+				"VStack": {}
+			}
+		},
+		"packages/components/src/v-stack/index.ts": {
+			"exports": {
+				"useVStack": {}
+			}
+		},
+		"packages/components/src/view/component.tsx": {
+			"exports": {
+				"View": {}
+			}
+		},
+		"packages/components/src/visually-hidden/component.tsx": {
+			"exports": {
+				"VisuallyHidden": {}
+			}
+		},
+		"packages/components/src/z-stack/component.tsx": {
+			"exports": {
+				"ZStack": {}
+			}
+		},
+		"packages/core-data/src/entity-types/font-collection.ts": {
+			"types": {
+				"BaseEntityRecords": {}
+			}
+		},
+		"packages/core-data/src/entity-types/font-family.ts": {
+			"types": {
+				"BaseEntityRecords": {}
+			}
+		},
+		"packages/core-data/src/utils/block-selection-history.ts": {
+			"types": {
+				"YSelectionHistory": {}
+			}
+		},
+		"packages/core-data/src/utils/index.ts": {
+			"exports": {
+				"saveCRDTDoc": {}
+			}
+		},
+		"packages/data/src/components/async-mode-provider/index.ts": {
+			"exports": {
+				"useAsyncMode": {}
+			}
+		},
+		"packages/data/src/redux-store/metadata/reducer.ts": {
+			"types": {
+				"Status": {}
+			}
+		},
+		"packages/dataviews/src/components/dataviews-layouts/grid/preview-size-picker.tsx": {
+			"exports": {
+				"default": {}
+			}
+		},
+		"packages/dataviews/src/components/validated-form-controls/index.ts": {
+			"types": {
+				"ValidatedControlProps": {}
+			}
+		},
+		"packages/dataviews/src/constants.ts": {
+			"exports": {
+				"DAYS_OF_WEEK": {}
+			}
+		},
+		"packages/dataviews/src/dataviews-picker/stories/free-composition.tsx": {
+			"exports": {
+				"FreeCompositionComponent": {}
+			}
+		},
+		"packages/dataviews/src/dataviews/stories/free-composition.tsx": {
+			"exports": {
+				"FreeCompositionComponent": {}
+			}
+		},
+		"packages/dataviews/src/dataviews/stories/large-page-count.tsx": {
+			"exports": {
+				"LargePageCountComponent": {}
+			}
+		},
+		"packages/dataviews/src/dataviews/stories/layout-custom.tsx": {
+			"exports": {
+				"LayoutCustomComponent": {}
+			}
+		},
+		"packages/dataviews/src/dataviews/stories/layout-grid.tsx": {
+			"exports": {
+				"LayoutTableComponent": {}
+			}
+		},
+		"packages/dataviews/src/dataviews/stories/layout-list.tsx": {
+			"exports": {
+				"LayoutTableComponent": {}
+			}
+		},
+		"packages/dataviews/src/dataviews/stories/layout-table.tsx": {
+			"exports": {
+				"LayoutTableComponent": {}
+			}
+		},
+		"packages/dataviews/src/hooks/index.ts": {
+			"exports": {
+				"useContainerWidth": {},
+				"useData": {},
+				"useInfiniteScroll": {},
+				"usePageClamp": {},
+				"useSelectedItems": {}
+			}
+		},
+		"packages/dataviews/src/hooks/use-selected-items.ts": {
+			"exports": {
+				"default": {}
+			}
+		},
+		"packages/editor/src/components/collaborators-presence/avatar-group/index.ts": {
+			"types": {
+				"AvatarGroupProps": {}
+			}
+		},
+		"packages/editor/src/components/collaborators-presence/avatar/index.ts": {
+			"types": {
+				"AvatarProps": {}
+			}
+		},
+		"packages/editor/src/components/editor-notices/index.tsx": {
+			"exports": {
+				"EditorNotices": {}
+			}
+		},
+		"packages/editor/src/components/global-styles/header.tsx": {
+			"files": {
+				"packages/editor/src/components/global-styles/header.tsx": {}
+			}
+		},
+		"packages/editor/src/components/global-styles/hooks.ts": {
+			"exports": {
+				"useSetting": {}
+			}
+		},
+		"packages/editor/src/components/global-styles/index.tsx": {
+			"exports": {
+				"useSetting": {}
+			}
+		},
+		"packages/editor/src/components/media-categories/index.ts": {
+			"types": {
+				"InserterMediaItem": {},
+				"InserterMediaRequest": {}
+			}
+		},
+		"packages/editor/src/components/page-attributes/check.ts": {
+			"exports": {
+				"PageAttributesCheck": {}
+			}
+		},
+		"packages/editor/src/components/post-author/panel.tsx": {
+			"exports": {
+				"PostAuthor": {}
+			}
+		},
+		"packages/editor/src/components/post-pending-status/index.tsx": {
+			"exports": {
+				"PostPendingStatus": {}
+			}
+		},
+		"packages/editor/src/components/post-publish-button/index.tsx": {
+			"exports": {
+				"PostPublishButton": {}
+			}
+		},
+		"packages/editor/src/components/post-taxonomies/index.tsx": {
+			"exports": {
+				"PostTaxonomies": {}
+			}
+		},
+		"packages/editor/src/components/provider/index.tsx": {
+			"exports": {
+				"EditorProvider": {}
+			}
+		},
+		"packages/editor/src/components/save-publish-panels/index.tsx": {
+			"exports": {
+				"ActionsPanelFill": {}
+			}
+		},
+		"packages/editor/src/dataviews/fields-loader/index.ts": {
+			"types": {
+				"FieldsConfig": {}
+			}
+		},
+		"packages/editor/src/dataviews/types.ts": {
+			"types": {
+				"PostType": {}
+			}
+		},
+		"packages/editor/src/store/constants.ts": {
+			"exports": {
+				"TEMPLATE_PART_AREA_DEFAULT_CATEGORY": {}
+			}
+		},
+		"packages/editor/src/utils/sync-error-messages.ts": {
+			"exports": {
+				"AUTHENTICATION_FAILED": {},
+				"CONNECTION_EXPIRED": {},
+				"CONNECTION_LIMIT_EXCEEDED": {}
+			}
+		},
+		"packages/global-styles-ui/src/background-panel.tsx": {
+			"exports": {
+				"hasBackgroundImageValue": {}
+			}
+		},
+		"packages/global-styles-ui/src/font-library/types.ts": {
+			"types": {
+				"FontCardProps": {},
+				"FontDisplay": {},
+				"FontStretch": {},
+				"FontStyle": {},
+				"FontVariantProps": {},
+				"FontWeight": {},
+				"GoogleFontsAPIResponse": {}
+			}
+		},
+		"packages/image-cropper/src/constants.ts": {
+			"exports": {
+				"DEFAULT_ASPECT_RATIO_SLUG": {}
+			}
+		},
+		"packages/image-editor/src/react/hooks/index.ts": {
+			"exports": {
+				"buildImageEditorSetters": {},
+				"useInternalImageEditor": {}
+			},
+			"types": {
+				"ImageEditorSetters": {},
+				"InternalImageEditorController": {},
+				"InternalImageEditorOptions": {}
+			}
+		},
+		"packages/media-editor/src/components/media-editor-modal/index.tsx": {
+			"exports": {
+				"default": {}
+			}
+		},
+		"packages/media-editor/src/state/index.ts": {
+			"exports": {
+				"useMediaEditorState": {}
+			},
+			"types": {
+				"EditValue": {},
+				"EditsSlice": {},
+				"MediaEditorState": {}
+			}
+		},
+		"packages/media-utils/src/components/media-upload-modal/index.tsx": {
+			"exports": {
+				"default": {}
+			}
+		},
+		"packages/media-utils/src/utils/types.ts": {
+			"types": {
+				"SideloadAdditionalData": {}
+			}
+		},
+		"packages/preferences/src/store/types.ts": {
+			"types": {
+				"OmitFirstArg": {}
+			}
+		},
+		"packages/router/src/router.tsx": {
+			"exports": {
+				"default": {}
+			}
+		},
+		"packages/theme/src/color-ramps/index.ts": {
+			"exports": {
+				"checkAccessibleCombinations": {}
+			}
+		},
+		"packages/ui/src/form/primitives/validity-indicator/index.ts": {
+			"types": {
+				"ValidityIndicatorProps": {}
+			}
+		},
+		"packages/ui/src/utils/item-popup/index.ts": {
+			"exports": {
+				"parseItemContent": {}
+			},
+			"types": {
+				"ItemAriaProps": {},
+				"ItemContentComponents": {}
+			}
+		},
+		"packages/widget-dashboard/src/components/widget-frame/index.ts": {
+			"types": {
+				"WidgetFrameProps": {}
+			}
+		},
+		"packages/widget-dashboard/src/components/widget-header/index.ts": {
+			"types": {
+				"WidgetHeaderProps": {}
+			}
+		},
+		"packages/widget-dashboard/src/components/widget-layout-controls/index.ts": {
+			"types": {
+				"WidgetLayoutControlsProps": {}
+			}
+		},
+		"packages/widget-dashboard/src/components/widget-preview-chrome/index.ts": {
+			"types": {
+				"WidgetPreviewChromeProps": {}
+			}
+		},
+		"packages/widget-dashboard/src/components/widget-settings/index.ts": {
+			"exports": {
+				"getWidgetSettingsTitle": {},
+				"useWidgetSettingsToggle": {}
+			},
+			"types": {
+				"WidgetSettingsTriggerProps": {}
+			}
+		},
+		"packages/widget-dashboard/src/components/widget-toolbar/index.ts": {
+			"types": {
+				"WidgetToolbarProps": {}
+			}
+		},
+		"packages/widget-primitives/src/field-types/index.ts": {
+			"exports": {
+				"getFieldType": {}
+			}
+		},
+		"packages/widget-primitives/src/icon-resolver/index.ts": {
+			"types": {
+				"WidgetIconResolver": {}
+			}
+		},
+		"packages/widgets/src/blocks/legacy-widget/index.ts": {
+			"types": {
+				"RawInstance": {}
+			}
+		},
+		"packages/wp-build/eslint-overrides.cjs": {
+			"exports": {
+				"default": {}
+			}
+		}
+	}
+}

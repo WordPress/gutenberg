@@ -20,12 +20,13 @@
 		"url": "https://github.com/WordPress/gutenberg/issues"
 	},
 	"devDependencies": {
+		"@types/node": "^24.19.2",
 		"knip": "^6.56.2"
 	},
 	"publishConfig": {
 		"access": "public"
 	},
 	"scripts": {
-		"lint": "knip --config tools/knip/knip.jsonc --directory ../.. --workspace packages/edit-site --include files,exports,types --suppressions-location tools/knip/suppressions.json --check-suppressions"
+		"lint": "knip --config tools/knip/knip.ts --directory ../.. --include files,exports,types --no-config-hints --suppressions-location tools/knip/suppressions.json --check-suppressions"
 	}
 }
