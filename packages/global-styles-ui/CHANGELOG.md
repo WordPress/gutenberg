@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Font Library: Install a font as its own family when another installed family has the same slug, for example when the names differ only in non-Latin letters.
+
 ## 2.4.0 (2026-12-16)
 
 ### Bug Fixes
