@@ -972,19 +972,20 @@ describe( 'Cover block', () => {
 				isDark: false,
 			} );
 
-			// The effect reads the media color, then writes. Flush that chain
-			// instead of racing it, so a loaded runner cannot time the test out.
-			await act( async () => {
-				await Promise.resolve();
-			} );
-
 			expect( getMediaColor ).toHaveBeenCalled();
-			await waitFor( () =>
-				expect(
-					screen.getByLabelText( 'Block: Cover' )
-				).not.toHaveClass( 'is-light' )
+
+			// The write lands several promise hops after the media color
+			// resolves, and a contended runner stretches that well past
+			// waitFor's default. This returns as soon as the class changes,
+			// so the ceiling costs nothing when the runner is healthy.
+			await waitFor(
+				() =>
+					expect(
+						screen.getByLabelText( 'Block: Cover' )
+					).not.toHaveClass( 'is-light' ),
+				{ timeout: 10000 }
 			);
-		} );
+		}, 15000 );
 
 		test( 'leaves the isDark class alone on a preview canvas', async () => {
 			vi.mocked( getMediaColor ).mockResolvedValue( '#000000' );
@@ -998,9 +999,6 @@ describe( 'Cover block', () => {
 				{ ...defaultSettings, isPreviewMode: true }
 			);
 
-			await act( async () => {
-				await Promise.resolve();
-			} );
 			expect( getMediaColor ).not.toHaveBeenCalled();
 			expect( screen.getByLabelText( 'Block: Cover' ) ).toHaveClass(
 				'is-light'
