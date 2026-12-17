@@ -42,6 +42,8 @@ type PackedPackage = PackageVersion & { path: string; integrity: string };
 
 type Manifest = PackageVersion & {
 	private?: boolean;
+	exports?: unknown;
+	imports?: unknown;
 	gitHead?: string;
 	scripts?: Record< string, string >;
 	dependencies?: Record< string, string >;
@@ -201,7 +203,14 @@ async function validateArchive(
 	const readEntry = ( file: string ) =>
 		execFileSync( 'tar', [ '-xOf', path, `package/${ file }` ] );
 	const packedManifest = JSON.parse( readEntry( 'package.json' ).toString() );
-	if ( ! isDeepStrictEqual( packedManifest, manifest ) ) {
+	// Node resolves conditional exports and imports in key order.
+	if (
+		! isDeepStrictEqual( packedManifest, manifest ) ||
+		JSON.stringify( packedManifest.exports ) !==
+			JSON.stringify( manifest.exports ) ||
+		JSON.stringify( packedManifest.imports ) !==
+			JSON.stringify( manifest.imports )
+	) {
 		throw new Error(
 			`The archive for ${ name }@${ version } has an unexpected package.json.`
 		);

@@ -435,3 +435,27 @@ test.each( [
 		);
 	}
 );
+
+test.each( [ 'exports', 'imports' ] )(
+	'rejects a hook that changes only the order of conditions in %s',
+	async ( field ) => {
+		const key = field === 'exports' ? '.' : '#internal';
+		const { checkout, output, git, commit } = fixture( field, {
+			[ manifestPath ]: JSON.stringify( {
+				...target,
+				[ field ]: {
+					[ key ]: { import: './module.js', default: './index.js' },
+				},
+				scripts: {
+					prepack: `node -e "const p = require('./package.json'); const map = p.${ field }; map['${ key }'] = Object.fromEntries(Object.entries(map['${ key }']).reverse()); require('node:fs').writeFileSync('package.json', JSON.stringify(p))"`,
+				},
+			} ),
+		} );
+		await assert.rejects(
+			packPackages( checkout, commit, [ target ], output ),
+			/unexpected package.json/
+		);
+		assert.deepEqual( readdirSync( output ), [] );
+		assert.equal( git( 'status', '--porcelain' ), '' );
+	}
+);
