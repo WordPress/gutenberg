@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+-   Raise the minimum required Node.js version to `>=24.18.0`, matching Gutenberg's requirement ([#88720](https://github.com/WordPress/gutenberg/pull/88720)).
+
 ## 4.3.0 (2026-12-16)
 
 ### Bug Fixes
