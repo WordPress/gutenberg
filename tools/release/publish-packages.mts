@@ -33,6 +33,9 @@ const onExit: (
 	options: { alwaysLast: boolean }
 ) => () => void = require( 'signal-exit' );
 
+const cancelWarning =
+	'npm may still report a recent upload as missing. --cancel deletes the saved release needed for automatic recovery.';
+
 function assertClean( git: Git ) {
 	if (
 		git( [ 'status', '--porcelain=v1', '--untracked-files=all' ] ).output
@@ -196,6 +199,9 @@ async function runPublication(
 			await cancelRelease( checkout, config, release );
 			assertUnpublished( publicState( git, config, release ) );
 			savedReleaseStillMatches();
+			if ( saved.size ) {
+				process.stderr.write( cancelWarning + '\n' );
+			}
 			clearRemoteRelease( git, saved );
 			return { status: 'cancelled', commit: release.commit };
 		}
@@ -298,7 +304,7 @@ async function main() {
 		},
 	} );
 	if ( values.help ) {
-		process.stdout.write( usage + '\n' );
+		process.stdout.write( `${ usage }\n\n${ cancelWarning }\n` );
 		return;
 	}
 	const [ directory, type, ...rest ] = positionals;

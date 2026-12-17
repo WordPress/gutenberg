@@ -35,6 +35,8 @@ When npm may have accepted an upload, the command checks the expected version be
 
 ## Cancel before publication
 
+If an upload failed, [resume the release](#resume-from-a-fresh-clone) first. npm can accept a version and still report it as missing for a short time. In that case `--cancel` can delete the saved release needed for automatic recovery. Cancelling does not remove any version from npm.
+
 Use `--cancel` with the same route. Use `--record` to cancel a local preparation that has no saved remote refs. Confirm that no other publisher is active for the release.
 
 ```sh

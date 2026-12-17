@@ -193,7 +193,9 @@ export function releaseRegistry(
 		try {
 			await npm( args, { cwd } );
 		} catch ( error ) {
-			// A failed upload can have reached the registry.
+			process.stderr.write(
+				`npm may have accepted ${ packageSpec( pkg ) }. Checking the registry. If publication stops, retry before cancelling. Cancellation removes the saved release needed for automatic recovery.\n`
+			);
 			if ( ( await missing( [ pkg ] ) ).length ) {
 				throw error;
 			}
