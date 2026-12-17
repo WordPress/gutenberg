@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
 	mkdirSync,
@@ -332,5 +332,49 @@ test(
 			packPackages( checkout, commit, [ target ], output ),
 			/must point to a public package/
 		);
+	}
+);
+
+test.each( [ 'SIGINT', 'SIGTERM' ] )(
+	'restores the checkout and permits a retry after %s during the build',
+	{ timeout: 30_000 },
+	async ( signal ) => {
+		const { checkout, output, git, commit } = fixture( signal, {
+			'package.json': JSON.stringify( {
+				name: 'repo',
+				private: true,
+				scripts: {
+					prepack: `node -e "if(process.env.GUTENBERG_TEST_PACKER_PID) process.kill(Number(process.env.GUTENBERG_TEST_PACKER_PID), '${ signal }')"`,
+				},
+			} ),
+		} );
+		const packer = new URL( '../pack-packages.mts', import.meta.url );
+		const result = spawnSync(
+			process.execPath,
+			[
+				'--input-type=module',
+				'-e',
+				`import { packPackages } from '${ packer }';
+				process.env.GUTENBERG_TEST_PACKER_PID = String(process.pid);
+				const [ checkout, commit, pending, output ] = process.argv.slice(1);
+				await packPackages(checkout, commit, JSON.parse(pending), output);`,
+				checkout,
+				commit,
+				JSON.stringify( [ leaf, target ] ),
+				output,
+			],
+			{ timeout: 15_000, killSignal: 'SIGKILL' }
+		);
+		assert.equal( result.signal, signal, result.stderr.toString() );
+		assert.equal( git( 'status', '--porcelain' ), '' );
+		assert.deepEqual( readdirSync( output ), [] );
+		const packed = await packPackages(
+			checkout,
+			commit,
+			[ leaf, target ],
+			output
+		);
+		assert.equal( packed.length, 2 );
+		assert.equal( git( 'status', '--porcelain' ), '' );
 	}
 );
