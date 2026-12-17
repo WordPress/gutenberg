@@ -1,0 +1,21 @@
+<?php
+/**
+ * Block bindings additions for WordPress 7.3.
+ *
+ * @since 7.3.0
+ * @package gutenberg
+ * @subpackage Block Bindings
+ */
+
+// The following filter can be removed once the minimum required WordPress version is 7.3 or newer.
+add_filter(
+	'block_bindings_supported_attributes_core/media-text',
+	function ( $supported_attributes ) {
+		foreach ( array( 'mediaUrl', 'mediaAlt', 'mediaId' ) as $attribute ) {
+			if ( ! in_array( $attribute, $supported_attributes, true ) ) {
+				$supported_attributes[] = $attribute;
+			}
+		}
+		return $supported_attributes;
+	}
+);
