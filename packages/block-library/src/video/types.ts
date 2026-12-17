@@ -66,4 +66,10 @@ export interface MediaVideo {
 	image?: { src?: string };
 	icon?: string;
 	caption?: string;
+	media_details?: { optimized_video?: string };
+}
+
+export interface VideoAttachmentRecord {
+	source_url?: string;
+	media_details?: { optimized_video?: string };
 }
