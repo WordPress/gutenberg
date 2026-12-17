@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   Move every selected widget when several widgets are moved to another widget area.
+-   Move every selected widget when several widgets are moved to another widget area ([#88716](https://github.com/WordPress/gutenberg/pull/88716)).
 
 ## 6.4.0 (2026-12-16)
 
