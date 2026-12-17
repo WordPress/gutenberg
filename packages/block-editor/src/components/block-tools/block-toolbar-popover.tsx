@@ -90,7 +90,7 @@ export default function BlockToolbarPopover( {
 					__experimentalOnIndexChange={ ( index ) => {
 						initialToolbarItemIndexRef.current = index;
 					} }
-					variant="toolbar"
+					isFloating
 					toolbarRef={ toolbarRef }
 				/>
 			</PrivateBlockPopover>
