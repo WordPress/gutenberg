@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Notes: Name the reply field after its visible "Reply or @ mention" text, remove the internal note ID from the edit field's accessible name, and name the edit field of a reply "Edit reply" ([#87442](https://github.com/WordPress/gutenberg/pull/87442)).
+
 ### Internal
 
 -   Revisions: Expose a hook that diffs two block lists and a component with the styles diffed blocks need through the private APIs ([#88584](https://github.com/WordPress/gutenberg/pull/88584)).
