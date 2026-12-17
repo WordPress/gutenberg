@@ -29,6 +29,7 @@ test.describe( 'Site editor code mode focus', () => {
 			postType: 'page',
 			canvas: 'edit',
 		} );
+		await editor.insertBlock( { name: 'core/paragraph' } );
 
 		await editor.canvas
 			.getByRole( 'document', { name: 'Block: Paragraph' } )
