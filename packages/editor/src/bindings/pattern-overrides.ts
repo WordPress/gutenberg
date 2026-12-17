@@ -1,4 +1,5 @@
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import { store as coreDataStore } from '@wordpress/core-data';
 import type { BlockBindingsSource } from '@wordpress/blocks';
 import type {
 	BindingDispatch,
@@ -10,6 +11,11 @@ import type {
 } from './types';
 
 const CONTENT = 'content';
+
+type ImageRecord = {
+	source_url?: string;
+	media_details?: { sizes?: Record< string, { source_url?: string } > };
+};
 
 export default {
 	name: 'core/pattern-overrides',
@@ -45,6 +51,34 @@ export default {
 			} else {
 				overridesValues[ attributeName ] =
 					overridableValue === '' ? undefined : overridableValue;
+			}
+		}
+
+		// An override stores the image URL picked at the pattern's resolution
+		// at that time. Resolve it again, as the resolution can change later.
+		const sizeSlug = currentBlockAttributes?.sizeSlug as string | undefined;
+		const override =
+			patternOverridesContent?.[
+				currentBlockAttributes?.metadata?.name!
+			];
+		const imageId = override?.id;
+		if (
+			'url' in overridesValues &&
+			override?.url &&
+			sizeSlug &&
+			imageId
+		) {
+			const image = select( coreDataStore ).getEntityRecord(
+				'postType',
+				'attachment',
+				imageId as number,
+				{ context: 'view' }
+			) as ImageRecord | undefined;
+			const resizedUrl =
+				image?.media_details?.sizes?.[ sizeSlug ]?.source_url ??
+				image?.source_url;
+			if ( resizedUrl ) {
+				overridesValues.url = resizedUrl;
 			}
 		}
 		return overridesValues;

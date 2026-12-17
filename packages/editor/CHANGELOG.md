@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Pattern Overrides: Preview an overridden image at the resolution set in the pattern ([#88718](https://github.com/WordPress/gutenberg/pull/88718)).
+
 ## 16.4.0 (2026-12-16)
 
 ### Enhancements
