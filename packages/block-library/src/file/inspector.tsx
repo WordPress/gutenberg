@@ -5,7 +5,10 @@ import {
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
-import { InspectorControls } from '@wordpress/block-editor';
+import {
+	InspectorControls,
+	useBlockEditContext,
+} from '@wordpress/block-editor';
 import { SelectControl } from '@wordpress/ui';
 import { MIN_PREVIEW_HEIGHT, MAX_PREVIEW_HEIGHT } from './edit';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
@@ -25,6 +28,8 @@ export default function FileBlockInspector( {
 }: FileBlockInspectorProps ) {
 	const { href, textLinkHref, attachmentPage } = hrefs;
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
+	const { clientId } = useBlockEditContext();
+	const isPdf = href.endsWith( '.pdf' );
 
 	let linkDestinationItems: Array< { value: string; label: string } > = [
 		{ value: href, label: __( 'URL' ) },
@@ -39,15 +44,19 @@ export default function FileBlockInspector( {
 	return (
 		<>
 			<InspectorControls>
-				{ href.endsWith( '.pdf' ) && (
-					<ToolsPanel
-						label={ __( 'PDF settings' ) }
-						resetAll={ () => {
+				<ToolsPanel
+					label={ __( 'Settings' ) }
+					resetAll={ () => {
+						changeLinkDestinationOption( href );
+						changeOpenInNewWindow( false );
+						changeShowDownloadButton( true );
+						if ( isPdf ) {
 							changeDisplayPreview( true );
-							changePreviewHeight( 600 );
-						} }
-						dropdownMenuProps={ dropdownMenuProps }
-					>
+						}
+					} }
+					dropdownMenuProps={ dropdownMenuProps }
+				>
+					{ isPdf && (
 						<ToolsPanelItem
 							label={ __( 'Show inline embed' ) }
 							isShownByDefault
@@ -67,37 +76,7 @@ export default function FileBlockInspector( {
 								onChange={ changeDisplayPreview }
 							/>
 						</ToolsPanelItem>
-						{ displayPreview && (
-							<ToolsPanelItem
-								label={ __( 'Height in pixels' ) }
-								isShownByDefault
-								hasValue={ () => previewHeight !== 600 }
-								onDeselect={ () => changePreviewHeight( 600 ) }
-							>
-								<RangeControl
-									label={ __( 'Height in pixels' ) }
-									min={ MIN_PREVIEW_HEIGHT }
-									max={ Math.max(
-										MAX_PREVIEW_HEIGHT,
-										previewHeight
-									) }
-									value={ previewHeight }
-									onChange={ changePreviewHeight }
-								/>
-							</ToolsPanelItem>
-						) }
-					</ToolsPanel>
-				) }
-
-				<ToolsPanel
-					label={ __( 'Settings' ) }
-					resetAll={ () => {
-						changeLinkDestinationOption( href );
-						changeOpenInNewWindow( false );
-						changeShowDownloadButton( true );
-					} }
-					dropdownMenuProps={ dropdownMenuProps }
-				>
+					) }
 					<ToolsPanelItem
 						label={ __( 'Link to' ) }
 						isShownByDefault
@@ -144,6 +123,37 @@ export default function FileBlockInspector( {
 					</ToolsPanelItem>
 				</ToolsPanel>
 			</InspectorControls>
+			{ /* The embed's height is a dimension, so it joins the Dimensions
+			panel. */ }
+			{ isPdf && displayPreview && (
+				<InspectorControls
+					group="dimensions"
+					resetAllFilter={ ( attrs: Record< string, unknown > ) => ( {
+						...attrs,
+						previewHeight: 600,
+					} ) }
+				>
+					<ToolsPanelItem
+						label={ __( 'Embed height' ) }
+						isShownByDefault
+						hasValue={ () => previewHeight !== 600 }
+						onDeselect={ () => changePreviewHeight( 600 ) }
+						panelId={ clientId }
+					>
+						<RangeControl
+							label={ __( 'Embed height' ) }
+							help={ __( 'In pixels.' ) }
+							min={ MIN_PREVIEW_HEIGHT }
+							max={ Math.max(
+								MAX_PREVIEW_HEIGHT,
+								previewHeight
+							) }
+							value={ previewHeight }
+							onChange={ changePreviewHeight }
+						/>
+					</ToolsPanelItem>
+				</InspectorControls>
+			) }
 		</>
 	);
 }

@@ -7,6 +7,7 @@ import {
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 } from '@wordpress/components';
 import {
+	InspectorControls,
 	store as blockEditorStore,
 	useSettings,
 } from '@wordpress/block-editor';
@@ -425,14 +426,7 @@ export default function GalleryControls( {
 
 	function resetAll() {
 		if ( isViewportStyleState ) {
-			setGallerySettings( {
-				...( showFlexLayoutControls && {
-					columns: undefined,
-					imageCrop: undefined,
-				} ),
-				captionPosition: undefined,
-				...( ! multiGallerySelection && { aspectRatio: undefined } ),
-			} );
+			setGallerySettings( { captionPosition: undefined } );
 			return;
 		}
 
@@ -440,10 +434,6 @@ export default function GalleryControls( {
 			navigationButtonType: 'icon',
 			captionPosition: undefined,
 			...( ! multiGallerySelection && { randomOrder: false } ),
-			...( showFlexLayoutControls && {
-				columns: undefined,
-				imageCrop: true,
-			} ),
 		} );
 
 		// The remaining settings also update the gallery's images or inner
@@ -451,8 +441,6 @@ export default function GalleryControls( {
 		if ( multiGallerySelection ) {
 			return;
 		}
-
-		setAspectRatio( 'auto' );
 
 		if ( isDynamic ) {
 			dynamic.setSourceOrder( undefined, undefined );
@@ -467,258 +455,369 @@ export default function GalleryControls( {
 		}
 	}
 
+	// Columns, aspect ratio and crop describe how the images are laid out
+	// and sized, so they join the Layout and Dimensions panels. Their
+	// "Reset all" filters mirror each control's own reset.
+	function getResetGalleryAttributes(
+		attrs: Record< string, unknown >,
+		settings: Record< string, unknown >,
+		baseValues: Record< string, unknown >
+	) {
+		if ( ! isViewportStyleState ) {
+			return { ...attrs, ...baseValues };
+		}
+		return {
+			...attrs,
+			style: getUpdatedGalleryStyle( {
+				style: attrs.style as GalleryAttributes[ 'style' ],
+				viewport: viewport!,
+				baseSettings: {
+					columns: baseColumns,
+					imageCrop: baseImageCrop,
+					aspectRatio: baseAspectRatio,
+					captionPosition: baseCaptionPosition,
+				},
+				settings,
+			} ),
+		};
+	}
+
+	// The style-state group isn't shown for a multi-selection, so neither
+	// were these controls while editing a viewport state.
+	const showStyleControls = ! (
+		isViewportStyleState && multiGallerySelection
+	);
+
 	const hasLinkTo = linkTo && linkTo !== 'none';
 	const canSetLinkTarget = ! multiGallerySelection && hasLinkTo;
 
 	return (
-		<ToolsPanel
-			label={ __( 'Settings' ) }
-			resetAll={ resetAll }
-			dropdownMenuProps={ dropdownMenuProps }
-		>
-			{ showFlexLayoutControls && displayedImageCount > 1 && (
-				<ToolsPanelItem
-					isShownByDefault
-					label={ __( 'Columns' ) }
-					hasValue={ () =>
-						isViewportStyleState
-							? hasViewportColumns
-							: !! activeColumns &&
-								activeColumns !== displayedImageCount
-					}
-					onDeselect={ () => setColumnsNumber( undefined ) }
-				>
-					<RangeControl
-						label={ __( 'Columns' ) }
-						value={
-							activeColumns
-								? activeColumns
-								: defaultColumnsNumber( displayedImageCount )
-						}
-						onChange={ setColumnsNumber }
-						min={ 1 }
-						max={ Math.min( MAX_COLUMNS, displayedImageCount ) }
-						required
-					/>
-				</ToolsPanelItem>
-			) }
-			{ ! isViewportStyleState && ! multiGallerySelection && (
-				// "Random" is stored in both modes. Beyond that, a
-				// dynamic gallery's order is a stored query setting,
-				// while a static gallery's orders are one-off actions.
-				<ToolsPanelItem
-					isShownByDefault
-					label={ __( 'Order by' ) }
-					hasValue={ () =>
-						!! randomOrder ||
-						( isDynamic &&
-							( dynamic.sourceOrderby !== DEFAULT_ORDERBY ||
-								dynamic.sourceOrder !== DEFAULT_ORDER ) )
-					}
-					onDeselect={ () => {
-						if ( isDynamic ) {
-							// Two writes, folded into one undo level.
-							dynamic.setSourceOrder( undefined, undefined );
-							clearRandomOrderAfterEdit();
-						} else {
-							selectCustomOrder();
-						}
-					} }
-				>
-					{ isDynamic ? (
-						<SourceOrderControl
-							order={ {
-								orderby: dynamic.sourceOrderby,
-								order: dynamic.sourceOrder,
-							} }
-							isRandom={ !! randomOrder }
-							onChange={ changeSourceOrder }
-							onSelectRandom={ selectRandomOrder }
-						/>
-					) : (
-						<SortImagesControl
-							currentOrder={ currentOrder }
-							isRandom={ !! randomOrder }
-							canSort={ canSortImages }
-							onSort={ sortImages }
-							onSelectCustom={ selectCustomOrder }
-							onSelectRandom={ selectRandomOrder }
-						/>
-					) }
-				</ToolsPanelItem>
-			) }
-			{ ! isViewportStyleState && canSetResolution && (
-				<ToolsPanelItem
-					isShownByDefault
-					label={ __( 'Resolution' ) }
-					hasValue={ () => sizeSlug !== DEFAULT_MEDIA_SIZE_SLUG }
-					onDeselect={ () =>
-						updateImagesSize( DEFAULT_MEDIA_SIZE_SLUG )
-					}
-				>
-					<SelectControl
-						label={ __( 'Resolution' ) }
-						description={ __(
-							'Select the size of the source images.'
-						) }
-						value={
-							imageSizeItems.find(
-								( item ) => item.value === sizeSlug
-							) ?? null
-						}
-						items={ imageSizeItems }
-						onValueChange={ ( item ) => {
-							if ( item && item.value !== sizeSlug ) {
-								updateImagesSize( item.value as string );
-							}
-						} }
-					/>
-				</ToolsPanelItem>
-			) }
-			{ ! isViewportStyleState && canSetLinkTarget && (
-				<ToolsPanelItem
-					isShownByDefault
-					label={ __( 'Open images in new tab' ) }
-					hasValue={ () => !! linkTarget }
-					onDeselect={ () => toggleOpenInNewTab( false ) }
-				>
-					<ToggleControl
-						label={ __( 'Open images in new tab' ) }
-						checked={ linkTarget === '_blank' }
-						onChange={ toggleOpenInNewTab }
-					/>
-				</ToolsPanelItem>
-			) }
-			{ canSetAspectRatio && (
-				<ToolsPanelItem
-					hasValue={ () =>
-						isViewportStyleState
-							? hasViewportAspectRatio
-							: activeAspectRatio !== 'auto'
-					}
-					label={ __( 'Aspect ratio' ) }
-					onDeselect={ () =>
-						// In a viewport state this clears the override
-						// so the base ratio applies again, rather than
-						// overriding it with Original.
-						setAspectRatio(
-							isViewportStyleState ? undefined : 'auto'
-						)
-					}
-					isShownByDefault
-				>
-					<SelectControl
-						label={ __( 'Aspect ratio' ) }
-						description={ __(
-							'Set a consistent aspect ratio for all images in the gallery.'
-						) }
-						value={
-							aspectRatioItems.find(
-								( item ) => item.value === activeAspectRatio
-							) ?? null
-						}
-						items={ aspectRatioItems }
-						onValueChange={ ( item ) => {
-							if ( item && item.value !== activeAspectRatio ) {
-								setAspectRatio( item.value as string );
-							}
-						} }
-					>
-						{ aspectRatioItems.map( ( item, index ) => (
-							<SelectControl.Item
-								key={ `${ item.value }-${ index }` }
-								value={ item }
-								label={ item.label }
-								disabled={ item.disabled }
-							>
-								<SelectControl.ItemLabel>
-									{ item.label }
-								</SelectControl.ItemLabel>
-							</SelectControl.Item>
-						) ) }
-					</SelectControl>
-				</ToolsPanelItem>
-			) }
-			{ showFlexLayoutControls && (
-				<ToolsPanelItem
-					isShownByDefault
-					label={ __( 'Crop images to fit' ) }
-					hasValue={ () =>
-						isViewportStyleState
-							? hasViewportImageCrop
-							: ! activeImageCrop
-					}
-					onDeselect={ () =>
-						setGallerySettings( {
-							imageCrop: isViewportStyleState ? undefined : true,
-						} )
-					}
-				>
-					<ToggleControl
-						label={ __( 'Crop images to fit' ) }
-						checked={ activeImageCrop }
-						onChange={ toggleImageCrop }
-					/>
-				</ToolsPanelItem>
-			) }
-			<ToolsPanelItem
-				isShownByDefault
-				label={ __( 'Image caption position' ) }
-				hasValue={ () =>
-					isViewportStyleState
-						? viewportCaptionPosition !== undefined
-						: baseCaptionPosition === 'outside'
-				}
-				onDeselect={ () =>
-					setGallerySettings( { captionPosition: undefined } )
-				}
+		<>
+			<InspectorControls
+				group={ isViewportStyleState ? 'style-state' : 'default' }
 			>
-				<ImageCaptionPositionControl
-					value={ activeCaptionPosition }
-					onChange={ ( value ) =>
-						setGallerySettings( { captionPosition: value } )
-					}
-				/>
-			</ToolsPanelItem>
-			{ ! isViewportStyleState &&
-				lightboxSetting?.allowEditing &&
-				hasLightboxImages && (
+				<ToolsPanel
+					label={ __( 'Settings' ) }
+					resetAll={ resetAll }
+					dropdownMenuProps={ dropdownMenuProps }
+				>
+					{ ! isViewportStyleState && ! multiGallerySelection && (
+						// "Random" is stored in both modes. Beyond that, a
+						// dynamic gallery's order is a stored query setting,
+						// while a static gallery's orders are one-off actions.
+						<ToolsPanelItem
+							isShownByDefault
+							label={ __( 'Order by' ) }
+							hasValue={ () =>
+								!! randomOrder ||
+								( isDynamic &&
+									( dynamic.sourceOrderby !==
+										DEFAULT_ORDERBY ||
+										dynamic.sourceOrder !==
+											DEFAULT_ORDER ) )
+							}
+							onDeselect={ () => {
+								if ( isDynamic ) {
+									// Two writes, folded into one undo level.
+									dynamic.setSourceOrder(
+										undefined,
+										undefined
+									);
+									clearRandomOrderAfterEdit();
+								} else {
+									selectCustomOrder();
+								}
+							} }
+						>
+							{ isDynamic ? (
+								<SourceOrderControl
+									order={ {
+										orderby: dynamic.sourceOrderby,
+										order: dynamic.sourceOrder,
+									} }
+									isRandom={ !! randomOrder }
+									onChange={ changeSourceOrder }
+									onSelectRandom={ selectRandomOrder }
+								/>
+							) : (
+								<SortImagesControl
+									currentOrder={ currentOrder }
+									isRandom={ !! randomOrder }
+									canSort={ canSortImages }
+									onSort={ sortImages }
+									onSelectCustom={ selectCustomOrder }
+									onSelectRandom={ selectRandomOrder }
+								/>
+							) }
+						</ToolsPanelItem>
+					) }
+					{ ! isViewportStyleState && canSetResolution && (
+						<ToolsPanelItem
+							isShownByDefault
+							label={ __( 'Resolution' ) }
+							hasValue={ () =>
+								sizeSlug !== DEFAULT_MEDIA_SIZE_SLUG
+							}
+							onDeselect={ () =>
+								updateImagesSize( DEFAULT_MEDIA_SIZE_SLUG )
+							}
+						>
+							<SelectControl
+								label={ __( 'Resolution' ) }
+								description={ __(
+									'Select the size of the source images.'
+								) }
+								value={
+									imageSizeItems.find(
+										( item ) => item.value === sizeSlug
+									) ?? null
+								}
+								items={ imageSizeItems }
+								onValueChange={ ( item ) => {
+									if ( item && item.value !== sizeSlug ) {
+										updateImagesSize(
+											item.value as string
+										);
+									}
+								} }
+							/>
+						</ToolsPanelItem>
+					) }
+					{ ! isViewportStyleState && canSetLinkTarget && (
+						<ToolsPanelItem
+							isShownByDefault
+							label={ __( 'Open images in new tab' ) }
+							hasValue={ () => !! linkTarget }
+							onDeselect={ () => toggleOpenInNewTab( false ) }
+						>
+							<ToggleControl
+								label={ __( 'Open images in new tab' ) }
+								checked={ linkTarget === '_blank' }
+								onChange={ toggleOpenInNewTab }
+							/>
+						</ToolsPanelItem>
+					) }
 					<ToolsPanelItem
-						label={ __( 'Navigation button type' ) }
 						isShownByDefault
-						hasValue={ () => navigationButtonType !== 'icon' }
+						label={ __( 'Image caption position' ) }
+						hasValue={ () =>
+							isViewportStyleState
+								? viewportCaptionPosition !== undefined
+								: baseCaptionPosition === 'outside'
+						}
 						onDeselect={ () =>
-							setAttributes( {
-								navigationButtonType: 'icon',
-							} )
+							setGallerySettings( { captionPosition: undefined } )
 						}
 					>
-						<ToggleGroupControl
-							label={ __( 'Navigation button type' ) }
-							value={ navigationButtonType }
+						<ImageCaptionPositionControl
+							value={ activeCaptionPosition }
 							onChange={ ( value ) =>
-								setAttributes( {
-									navigationButtonType:
-										value as GalleryAttributes[ 'navigationButtonType' ],
-								} )
+								setGallerySettings( { captionPosition: value } )
 							}
-							isBlock
-							help={ __(
-								'Adjust the appearance of buttons in the lightbox.'
-							) }
-						>
-							{ NAVIGATION_BUTTON_TYPE_OPTIONS.map(
-								( option ) => (
-									<ToggleGroupControlOption
-										key={ option.value }
-										value={ option.value }
-										label={ option.label }
-									/>
-								)
-							) }
-						</ToggleGroupControl>
+						/>
 					</ToolsPanelItem>
+					{ ! isViewportStyleState &&
+						lightboxSetting?.allowEditing &&
+						hasLightboxImages && (
+							<ToolsPanelItem
+								label={ __( 'Navigation button type' ) }
+								isShownByDefault
+								hasValue={ () =>
+									navigationButtonType !== 'icon'
+								}
+								onDeselect={ () =>
+									setAttributes( {
+										navigationButtonType: 'icon',
+									} )
+								}
+							>
+								<ToggleGroupControl
+									label={ __( 'Navigation button type' ) }
+									value={ navigationButtonType }
+									onChange={ ( value ) =>
+										setAttributes( {
+											navigationButtonType:
+												value as GalleryAttributes[ 'navigationButtonType' ],
+										} )
+									}
+									isBlock
+									help={ __(
+										'Adjust the appearance of buttons in the lightbox.'
+									) }
+								>
+									{ NAVIGATION_BUTTON_TYPE_OPTIONS.map(
+										( option ) => (
+											<ToggleGroupControlOption
+												key={ option.value }
+												value={ option.value }
+												label={ option.label }
+											/>
+										)
+									) }
+								</ToggleGroupControl>
+							</ToolsPanelItem>
+						) }
+				</ToolsPanel>
+			</InspectorControls>
+			{ showStyleControls &&
+				showFlexLayoutControls &&
+				displayedImageCount > 1 && (
+					<InspectorControls
+						group="layout"
+						resetAllFilter={ ( attrs: Record< string, unknown > ) =>
+							getResetGalleryAttributes(
+								attrs,
+								{ columns: undefined },
+								{ columns: undefined }
+							)
+						}
+					>
+						{ showFlexLayoutControls && displayedImageCount > 1 && (
+							<ToolsPanelItem
+								panelId={ clientId }
+								isShownByDefault
+								label={ __( 'Columns' ) }
+								hasValue={ () =>
+									isViewportStyleState
+										? hasViewportColumns
+										: !! activeColumns &&
+											activeColumns !==
+												displayedImageCount
+								}
+								onDeselect={ () =>
+									setColumnsNumber( undefined )
+								}
+							>
+								<RangeControl
+									label={ __( 'Columns' ) }
+									value={
+										activeColumns
+											? activeColumns
+											: defaultColumnsNumber(
+													displayedImageCount
+												)
+									}
+									onChange={ setColumnsNumber }
+									min={ 1 }
+									max={ Math.min(
+										MAX_COLUMNS,
+										displayedImageCount
+									) }
+									required
+								/>
+							</ToolsPanelItem>
+						) }
+					</InspectorControls>
 				) }
-		</ToolsPanel>
+			{ showStyleControls &&
+				( canSetAspectRatio || showFlexLayoutControls ) && (
+					<InspectorControls
+						group="dimensions"
+						resetAllFilter={ ( attrs: Record< string, unknown > ) =>
+							getResetGalleryAttributes(
+								attrs,
+								{
+									imageCrop: undefined,
+									// In a viewport state the aspect ratio only lives in
+									// the gallery's style. The base ratio is also copied
+									// to every image, which a filter can't do, so it's
+									// reset from its own control instead.
+									...( ! multiGallerySelection && {
+										aspectRatio: undefined,
+									} ),
+								},
+								showFlexLayoutControls
+									? { imageCrop: true }
+									: {}
+							)
+						}
+					>
+						{ canSetAspectRatio && (
+							<ToolsPanelItem
+								panelId={ clientId }
+								hasValue={ () =>
+									isViewportStyleState
+										? hasViewportAspectRatio
+										: activeAspectRatio !== 'auto'
+								}
+								label={ __( 'Aspect ratio' ) }
+								onDeselect={ () =>
+									// In a viewport state this clears the override
+									// so the base ratio applies again, rather than
+									// overriding it with Original.
+									setAspectRatio(
+										isViewportStyleState
+											? undefined
+											: 'auto'
+									)
+								}
+								isShownByDefault
+							>
+								<SelectControl
+									label={ __( 'Aspect ratio' ) }
+									description={ __(
+										'Set a consistent aspect ratio for all images in the gallery.'
+									) }
+									value={
+										aspectRatioItems.find(
+											( item ) =>
+												item.value === activeAspectRatio
+										) ?? null
+									}
+									items={ aspectRatioItems }
+									onValueChange={ ( item ) => {
+										if (
+											item &&
+											item.value !== activeAspectRatio
+										) {
+											setAspectRatio(
+												item.value as string
+											);
+										}
+									} }
+								>
+									{ aspectRatioItems.map( ( item, index ) => (
+										<SelectControl.Item
+											key={ `${ item.value }-${ index }` }
+											value={ item }
+											label={ item.label }
+											disabled={ item.disabled }
+										>
+											<SelectControl.ItemLabel>
+												{ item.label }
+											</SelectControl.ItemLabel>
+										</SelectControl.Item>
+									) ) }
+								</SelectControl>
+							</ToolsPanelItem>
+						) }
+						{ showFlexLayoutControls && (
+							<ToolsPanelItem
+								panelId={ clientId }
+								isShownByDefault
+								label={ __( 'Crop images to fit' ) }
+								hasValue={ () =>
+									isViewportStyleState
+										? hasViewportImageCrop
+										: ! activeImageCrop
+								}
+								onDeselect={ () =>
+									setGallerySettings( {
+										imageCrop: isViewportStyleState
+											? undefined
+											: true,
+									} )
+								}
+							>
+								<ToggleControl
+									label={ __( 'Crop images to fit' ) }
+									checked={ activeImageCrop }
+									onChange={ toggleImageCrop }
+								/>
+							</ToolsPanelItem>
+						) }
+					</InspectorControls>
+				) }
+		</>
 	);
 }
