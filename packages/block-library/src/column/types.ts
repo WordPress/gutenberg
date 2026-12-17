@@ -25,6 +25,7 @@ export interface V1ColumnAttributes extends Omit< ColumnAttributes, 'width' > {
 }
 
 export interface ColumnInspectorControlsProps {
+	clientId: string;
 	width?: string | number;
 	setAttributes: BlockEditProps< ColumnAttributes >[ 'setAttributes' ];
 }

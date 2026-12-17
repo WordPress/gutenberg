@@ -140,7 +140,17 @@ test.describe( 'Navigating the block hierarchy', () => {
 		} );
 		// Ensure the block is selected and its settings are visible in the inspector.
 		await expect( stackOnMobile ).toBeVisible();
-		await pageUtils.pressKeys( 'Tab', { times: 5 } );
+		// The toggle sits in the Layout panel, after the style controls the
+		// theme shows by default, so tab until it has focus.
+		for ( let i = 0; i < 30; i++ ) {
+			const isFocused = await stackOnMobile.evaluate(
+				( element ) => element === element.ownerDocument.activeElement
+			);
+			if ( isFocused ) {
+				break;
+			}
+			await page.keyboard.press( 'Tab' );
+		}
 		await expect( stackOnMobile ).toBeFocused();
 
 		// Navigate to the third column in the columns block via List View.

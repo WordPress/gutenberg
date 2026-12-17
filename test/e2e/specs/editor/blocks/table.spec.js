@@ -283,7 +283,7 @@ test.describe( 'Table', () => {
 		// Enable fixed width as it exacerbates the amount of empty space around the RichText.
 		await page
 			.getByRole( 'region', { name: 'Editor settings' } )
-			.getByRole( 'tab', { name: 'Settings' } )
+			.getByRole( 'tab', { name: 'Styles' } )
 			.click();
 		await page
 			.locator( 'role=checkbox[name="Fixed width table cells"i]' )

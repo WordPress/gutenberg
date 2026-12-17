@@ -13,16 +13,17 @@ import {
 import {
 	__experimentalUseCustomUnits as useCustomUnits,
 	__experimentalUnitControl as UnitControl,
-	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import { sprintf, __ } from '@wordpress/i18n';
-import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import type { ColumnAttributes, ColumnInspectorControlsProps } from './types';
 
+// The width is a dimension of the column, so it joins the Dimensions panel
+// rather than sitting alone in a panel of its own.
 function ColumnInspectorControls( {
+	clientId,
 	width,
 	setAttributes,
 }: ColumnInspectorControlsProps ) {
@@ -36,20 +37,20 @@ function ColumnInspectorControls( {
 			'vw',
 		],
 	} );
-	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	return (
-		<ToolsPanel
-			label={ __( 'Width' ) }
-			resetAll={ () => {
-				setAttributes( { width: undefined } );
-			} }
-			dropdownMenuProps={ dropdownMenuProps }
+		<InspectorControls
+			group="dimensions"
+			resetAllFilter={ ( attributes: Record< string, unknown > ) => ( {
+				...attributes,
+				width: undefined,
+			} ) }
 		>
 			<ToolsPanelItem
 				hasValue={ () => width !== undefined }
 				label={ __( 'Width' ) }
 				onDeselect={ () => setAttributes( { width: undefined } ) }
 				isShownByDefault
+				panelId={ clientId }
 			>
 				<UnitControl
 					label={ __( 'Width' ) }
@@ -63,7 +64,7 @@ function ColumnInspectorControls( {
 					units={ units }
 				/>
 			</ToolsPanelItem>
-		</ToolsPanel>
+		</InspectorControls>
 	);
 }
 
@@ -156,12 +157,11 @@ function ColumnEdit( props: BlockEditProps< ColumnAttributes > ) {
 					controls={ [ 'top', 'center', 'bottom', 'stretch' ] }
 				/>
 			</BlockControls>
-			<InspectorControls>
-				<ColumnInspectorControls
-					width={ width }
-					setAttributes={ setAttributes }
-				/>
-			</InspectorControls>
+			<ColumnInspectorControls
+				clientId={ clientId }
+				width={ width }
+				setAttributes={ setAttributes }
+			/>
 			<div { ...innerBlocksProps } />
 		</>
 	);

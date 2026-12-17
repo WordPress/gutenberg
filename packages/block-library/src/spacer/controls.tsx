@@ -10,13 +10,11 @@ import {
 	__experimentalUseCustomUnits as useCustomUnits,
 	__experimentalUnitControl as UnitControl,
 	__experimentalParseQuantityAndUnitFromRawValue as parseQuantityAndUnitFromRawValue,
-	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
 import { unlock } from '../lock-unlock';
 import { MIN_SPACER_SIZE } from './constants';
-import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import type { DimensionInputProps, SpacerControlsProps } from './types';
 
 const { useSpacingSizes } = unlock( blockEditorPrivateApis );
@@ -84,66 +82,61 @@ function DimensionInput( {
 	);
 }
 
+// The spacer's size is a dimension, so it joins the Dimensions panel rather
+// than sitting alone in a panel of its own.
 export default function SpacerControls( {
+	clientId,
 	setAttributes,
 	orientation,
 	height,
 	width,
 	isResizing,
 }: SpacerControlsProps ) {
-	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
-
 	return (
-		<InspectorControls>
-			<ToolsPanel
-				label={ __( 'Settings' ) }
-				resetAll={ () => {
-					setAttributes( {
-						width: undefined,
-						height: '100px',
-					} );
-				} }
-				dropdownMenuProps={ dropdownMenuProps }
-			>
-				{ orientation === 'horizontal' && (
-					<ToolsPanelItem
+		<InspectorControls
+			group="dimensions"
+			resetAllFilter={ ( attributes: Record< string, unknown > ) => ( {
+				...attributes,
+				width: undefined,
+				height: '100px',
+			} ) }
+		>
+			{ orientation === 'horizontal' && (
+				<ToolsPanelItem
+					label={ __( 'Width' ) }
+					isShownByDefault
+					hasValue={ () => width !== undefined }
+					onDeselect={ () => setAttributes( { width: undefined } ) }
+					panelId={ clientId }
+				>
+					<DimensionInput
 						label={ __( 'Width' ) }
-						isShownByDefault
-						hasValue={ () => width !== undefined }
-						onDeselect={ () =>
-							setAttributes( { width: undefined } )
+						value={ width }
+						onChange={ ( nextWidth ) =>
+							setAttributes( { width: nextWidth } )
 						}
-					>
-						<DimensionInput
-							label={ __( 'Width' ) }
-							value={ width }
-							onChange={ ( nextWidth ) =>
-								setAttributes( { width: nextWidth } )
-							}
-							isResizing={ isResizing }
-						/>
-					</ToolsPanelItem>
-				) }
-				{ orientation !== 'horizontal' && (
-					<ToolsPanelItem
+						isResizing={ isResizing }
+					/>
+				</ToolsPanelItem>
+			) }
+			{ orientation !== 'horizontal' && (
+				<ToolsPanelItem
+					label={ __( 'Height' ) }
+					isShownByDefault
+					hasValue={ () => height !== '100px' }
+					onDeselect={ () => setAttributes( { height: '100px' } ) }
+					panelId={ clientId }
+				>
+					<DimensionInput
 						label={ __( 'Height' ) }
-						isShownByDefault
-						hasValue={ () => height !== '100px' }
-						onDeselect={ () =>
-							setAttributes( { height: '100px' } )
+						value={ height }
+						onChange={ ( nextHeight ) =>
+							setAttributes( { height: nextHeight } )
 						}
-					>
-						<DimensionInput
-							label={ __( 'Height' ) }
-							value={ height }
-							onChange={ ( nextHeight ) =>
-								setAttributes( { height: nextHeight } )
-							}
-							isResizing={ isResizing }
-						/>
-					</ToolsPanelItem>
-				) }
-			</ToolsPanel>
+						isResizing={ isResizing }
+					/>
+				</ToolsPanelItem>
+			) }
 		</InspectorControls>
 	);
 }

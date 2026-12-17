@@ -29,6 +29,7 @@ export interface DeprecatedColumnsAttributes extends Omit<
 }
 
 export interface ColumnInspectorControlsProps {
+	clientId: string;
 	setAttributes: BlockEditProps< ColumnsAttributes >[ 'setAttributes' ];
 	isStackedOnMobile: boolean;
 }

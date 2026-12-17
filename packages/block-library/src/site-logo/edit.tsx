@@ -24,6 +24,7 @@ import {
 	BlockControls,
 	InspectorControls,
 	MediaPlaceholder,
+	useBlockEditContext,
 	MediaReplaceFlow,
 	useBlockProps,
 	store as blockEditorStore,
@@ -75,6 +76,7 @@ const SiteLogo = ( {
 	const { toggleSelection, __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
+	const { clientId } = useBlockEditContext();
 
 	// Check if we're in contentOnly mode
 	const blockEditingMode = useBlockEditingMode();
@@ -264,12 +266,42 @@ const SiteLogo = ( {
 
 	return (
 		<>
+			{ /* The logo's width is a dimension, so it joins the Dimensions panel. */ }
+			<InspectorControls
+				group="dimensions"
+				resetAllFilter={ ( attrs: Record< string, unknown > ) => ( {
+					...attrs,
+					width: undefined,
+				} ) }
+			>
+				<ToolsPanelItem
+					isShownByDefault
+					panelId={ clientId }
+					hasValue={ () => !! width }
+					label={ __( 'Image width' ) }
+					onDeselect={ () => setAttributes( { width: undefined } ) }
+				>
+					<RangeControl
+						label={ __( 'Image width' ) }
+						onChange={ ( newWidth ) =>
+							setAttributes( { width: newWidth } )
+						}
+						min={ minWidth }
+						max={ maxWidthBuffer }
+						initialPosition={ Math.min(
+							defaultWidth,
+							maxWidthBuffer
+						) }
+						value={ width || ( '' as unknown as number ) }
+						disabled={ ! isResizable }
+					/>
+				</ToolsPanelItem>
+			</InspectorControls>
 			<InspectorControls>
 				<ToolsPanel
 					label={ __( 'Settings' ) }
 					resetAll={ () => {
 						setAttributes( {
-							width: undefined,
 							isLink: true,
 							linkTarget: '_self',
 							...( canUserEdit ? { shouldSyncIcon: false } : {} ),
@@ -280,30 +312,6 @@ const SiteLogo = ( {
 					} }
 					dropdownMenuProps={ dropdownMenuProps }
 				>
-					<ToolsPanelItem
-						isShownByDefault
-						hasValue={ () => !! width }
-						label={ __( 'Image width' ) }
-						onDeselect={ () =>
-							setAttributes( { width: undefined } )
-						}
-					>
-						<RangeControl
-							label={ __( 'Image width' ) }
-							onChange={ ( newWidth ) =>
-								setAttributes( { width: newWidth } )
-							}
-							min={ minWidth }
-							max={ maxWidthBuffer }
-							initialPosition={ Math.min(
-								defaultWidth,
-								maxWidthBuffer
-							) }
-							value={ width || ( '' as unknown as number ) }
-							disabled={ ! isResizable }
-						/>
-					</ToolsPanelItem>
-
 					<ToolsPanelItem
 						isShownByDefault
 						hasValue={ () => ! isLink }
