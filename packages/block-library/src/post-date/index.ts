@@ -7,7 +7,7 @@ import variations from './variations';
 import type { BlockModule } from '../utils/types';
 import type { PostDateAttributes } from './types';
 
-const metadata: BlockModule< PostDateAttributes >[ 'metadata' ] = blockJson;
+const metadata = blockJson as BlockModule< PostDateAttributes >[ 'metadata' ];
 const { name } = blockJson;
 export { metadata, name };
 

@@ -5,7 +5,7 @@ import blockJson from './block.json';
 import edit from './edit';
 import deprecated from './deprecated';
 
-const metadata: BlockModule[ 'metadata' ] = blockJson;
+const metadata = blockJson as BlockModule[ 'metadata' ];
 const { name } = blockJson;
 export { metadata, name };
 
