@@ -17,6 +17,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import {
 	applyVersionPlan,
+	checkVersionPlan,
 	planPackageVersions,
 	releaseGitEnvironment,
 } from './version-plan.mts';
@@ -300,14 +301,13 @@ function installPreparedRelease(
 
 	checkClean( source );
 	if (
-		source( [ 'rev-parse', '--symbolic-full-name', 'HEAD' ] ) !==
-			inputRef ||
-		source( [ 'rev-parse', 'HEAD' ] ) !== inputCommit
+		source( [ 'rev-parse', '--symbolic-full-name', 'HEAD' ] ) !== inputRef
 	) {
 		throw new Error(
 			'The checkout changed while versions were being prepared.'
 		);
 	}
+	checkVersionPlan( ( ...args ) => source( args ), inputCommit, prepared );
 	if ( ! head ) {
 		return;
 	}
