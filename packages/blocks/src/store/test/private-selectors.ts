@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import deepFreeze from 'deep-freeze';
+import { createReduxStore, createRegistry } from '@wordpress/data';
 import type { BlockStoreState } from '../types';
 import { partial, type DeepPartial } from './fixtures/types';
 import {
 	getBlockKeyboardShortcuts,
 	getSupportedStyles,
 } from '../private-selectors';
+import { store as blocksStore } from '..';
+import { unlock } from '../../lock-unlock';
 
 const keyBlocksByName = (
 	blocks: Array< { name: string; [ key: string ]: unknown } >
@@ -456,6 +459,47 @@ describe( 'private selectors', () => {
 					} )
 				)
 			).toEqual( [] );
+		} );
+	} );
+
+	describe( 'getBlockBindingsSourceFieldsList', () => {
+		it( 'returns the current fields after a store the source reads changes', () => {
+			const fieldsStore = createReduxStore( 'test/fields', {
+				reducer: (
+					state: string[] = [ 'Before' ],
+					action: { type: string; fields?: string[] }
+				) => action.fields ?? state,
+				actions: {
+					setFields: ( fields: string[] ) => ( {
+						type: 'SET_FIELDS',
+						fields,
+					} ),
+				},
+				selectors: {
+					getFields: ( state: string[] ) => state,
+				},
+			} );
+			const registry = createRegistry();
+			registry.register( blocksStore );
+			registry.register( fieldsStore );
+			const source = {
+				name: 'test/source',
+				getFieldsList: ( { select }: { select: unknown } ) =>
+					( select as typeof registry.select )(
+						fieldsStore
+					).getFields(),
+			};
+			const blockContext = {};
+			const { getBlockBindingsSourceFieldsList } = unlock(
+				registry.select( blocksStore )
+			);
+
+			getBlockBindingsSourceFieldsList( source, blockContext );
+			registry.dispatch( fieldsStore ).setFields( [ 'After' ] );
+
+			expect(
+				getBlockBindingsSourceFieldsList( source, blockContext )
+			).toEqual( [ 'After' ] );
 		} );
 	} );
 } );
