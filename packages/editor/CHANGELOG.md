@@ -11,6 +11,7 @@
 
 ### Bug Fixes
 
+-   Notes sidebar: Expose the note threads as a list instead of a tree, so screen readers can read a note's text with their usual reading keys ([#82368](https://github.com/WordPress/gutenberg/pull/82368)).
 -   Link: Show why creating a page from the link popover failed, such as being offline, instead of an unknown error ([#88516](https://github.com/WordPress/gutenberg/pull/88516)).
 -   Preview menu: Allow turning responsive styles on or off when Desktop is selected ([#87932](https://github.com/WordPress/gutenberg/pull/87932)).
 -   `mediaUpload`: Call the `onSuccess` callback once all uploads in a batch settle, instead of forwarding the unsupported option to `uploadMedia()` ([#88292](https://github.com/WordPress/gutenberg/pull/88292)).
