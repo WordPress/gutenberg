@@ -534,6 +534,54 @@ test.describe( 'Widgets Customizer', () => {
 			.toBe( true );
 	} );
 
+	test( 'should move every selected widget to another sidebar', async ( {
+		editor,
+		page,
+		pageUtils,
+		requestUtils,
+		widgetsCustomizerPage,
+	} ) => {
+		for ( const content of [
+			'First Paragraph',
+			'Second Paragraph',
+			'Third Paragraph',
+		] ) {
+			await requestUtils.addWidgetBlock(
+				`<!-- wp:paragraph -->\n<p>${ content }</p>\n<!-- /wp:paragraph -->`,
+				'sidebar-1'
+			);
+		}
+
+		await widgetsCustomizerPage.visitCustomizerPage();
+		await widgetsCustomizerPage.expandWidgetArea( 'Footer #1' );
+
+		// Select the first two paragraphs.
+		await page.getByText( 'First Paragraph', { exact: true } ).click();
+		await pageUtils.pressKeys( 'shift+ArrowDown' );
+		await expect( page.locator( '.is-multi-selected' ) ).toHaveCount( 2 );
+
+		await editor.showBlockToolbar();
+		await editor.clickBlockToolbarButton( 'Move to widget area' );
+		await page.getByRole( 'menuitemradio', { name: 'Footer #2' } ).click();
+
+		// Should switch to and expand Footer #2, with both moved widgets.
+		await expect(
+			page.locator(
+				'role=heading[name="Customizing ▸ Widgets Footer #2"i]'
+			)
+		).toBeVisible();
+		await expect(
+			page.getByText( 'First Paragraph', { exact: true } )
+		).toBeVisible();
+		await expect(
+			page.getByText( 'Second Paragraph', { exact: true } )
+		).toBeVisible();
+		// The unselected widget stays in Footer #1.
+		await expect(
+			page.getByText( 'Third Paragraph', { exact: true } )
+		).toBeHidden();
+	} );
+
 	test( 'should not render Block Settings sections', async ( {
 		page,
 		widgetsCustomizerPage,

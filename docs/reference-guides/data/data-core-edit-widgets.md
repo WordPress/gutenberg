@@ -213,12 +213,12 @@ _Returns_
 
 ### moveBlockToWidgetArea
 
-Action that handles moving a block between widget areas
+Action that handles moving blocks between widget areas
 
 _Parameters_
 
-- _clientId_ `string`: The clientId of the block to move.
-- _widgetAreaId_ `string`: The id of the widget area to move the block to.
+- _clientIds_ `string | string[]`: The clientId of the block to move, or the clientIds of several blocks in the same widget area to move together.
+- _widgetAreaId_ `string`: The id of the widget area to move the blocks to.
 
 ### persistStubPost
 

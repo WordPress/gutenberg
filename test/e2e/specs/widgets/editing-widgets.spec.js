@@ -564,6 +564,62 @@ test.describe( 'Widgets screen', () => {
 		} );
 	} );
 
+	test( 'moves every selected block when several blocks are moved to another widget area', async ( {
+		page,
+		editor,
+		pageUtils,
+		widgetsScreen,
+	} ) => {
+		const firstWidgetArea = widgetsScreen.widgetAreas.first();
+		await firstWidgetArea.waitFor();
+		const [ { clientId: firstWidgetAreaClientId } ] =
+			await editor.getBlocks( { full: true } );
+
+		for ( const content of [
+			'First Paragraph',
+			'Second Paragraph',
+			'Third Paragraph',
+		] ) {
+			await editor.insertBlock(
+				{ name: 'core/paragraph', attributes: { content } },
+				{ clientId: firstWidgetAreaClientId }
+			);
+		}
+
+		// Select the first two paragraphs.
+		await page.getByText( 'First Paragraph', { exact: true } ).click();
+		await pageUtils.pressKeys( 'shift+ArrowDown' );
+		await expect(
+			firstWidgetArea.locator( '.is-multi-selected' )
+		).toHaveCount( 2 );
+
+		await editor.showBlockToolbar();
+		await editor.clickBlockToolbarButton( 'Move to widget area' );
+		await page
+			.getByRole( 'menu', { name: 'Move to widget area' } )
+			.getByRole( 'menuitemradio', { name: 'Footer #2' } )
+			.click();
+
+		await expect.poll( widgetsScreen.getWidgetAreaBlocks ).toMatchObject( {
+			'sidebar-1': [
+				{
+					name: 'core/paragraph',
+					attributes: { content: 'Third Paragraph' },
+				},
+			],
+			'sidebar-2': [
+				{
+					name: 'core/paragraph',
+					attributes: { content: 'First Paragraph' },
+				},
+				{
+					name: 'core/paragraph',
+					attributes: { content: 'Second Paragraph' },
+				},
+			],
+		} );
+	} );
+
 	test( 'keeps a moved widget in the destination area after saving and reloading', async ( {
 		page,
 		editor,

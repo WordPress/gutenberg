@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Move every selected block when several blocks are moved to another widget area, and accept an array of client IDs in the `moveBlockToWidgetArea` action.
+
 ## 7.4.0 (2026-12-16)
 
 ### Enhancements

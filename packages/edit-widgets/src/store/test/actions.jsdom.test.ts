@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Sidebar } from '@wordpress/core-data';
-import { saveWidgetArea, saveWidgetAreas } from '../actions';
+import {
+	moveBlockToWidgetArea,
+	saveWidgetArea,
+	saveWidgetAreas,
+} from '../actions';
 import { buildWidgetAreasQuery, KIND, WIDGET_AREA_ENTITY_TYPE } from '../utils';
 import type { EditWidgetsThunkArgs } from '../types';
 
@@ -287,5 +291,78 @@ describe( 'saveWidgetArea', () => {
 			'widget',
 			'block-2'
 		);
+	} );
+} );
+
+describe( 'moveBlockToWidgetArea', () => {
+	function setupMove() {
+		const blockEditorDispatch = { moveBlocksToPosition: vi.fn() };
+		const blockEditorSelect = {
+			getBlockRootClientId: () => 'area-1-client-id',
+			getBlocks: () => [
+				{
+					clientId: 'area-1-client-id',
+					attributes: { id: 'sidebar-1' },
+				},
+				{
+					clientId: 'area-2-client-id',
+					attributes: { id: 'sidebar-2' },
+				},
+			],
+			getBlockOrder: () => [ 'existing-block' ],
+		};
+		const dispatch = { setIsWidgetAreaOpen: vi.fn() };
+		const args = {
+			dispatch,
+			select: { getIsWidgetAreaOpen: () => false },
+			registry: {
+				select: () => blockEditorSelect,
+				dispatch: () => blockEditorDispatch,
+			},
+		} as unknown as EditWidgetsThunkArgs;
+		return { args, blockEditorDispatch, dispatch };
+	}
+
+	it( 'moves a single block to the end of the widget area', async () => {
+		const { args, blockEditorDispatch, dispatch } = setupMove();
+
+		await moveBlockToWidgetArea( 'block-1', 'sidebar-2' )( args );
+
+		expect( dispatch.setIsWidgetAreaOpen ).toHaveBeenCalledWith(
+			'area-2-client-id',
+			true
+		);
+		expect( blockEditorDispatch.moveBlocksToPosition ).toHaveBeenCalledWith(
+			[ 'block-1' ],
+			'area-1-client-id',
+			'area-2-client-id',
+			1
+		);
+	} );
+
+	it( 'moves several blocks together', async () => {
+		const { args, blockEditorDispatch } = setupMove();
+
+		await moveBlockToWidgetArea(
+			[ 'block-1', 'block-2', 'block-3' ],
+			'sidebar-2'
+		)( args );
+
+		expect( blockEditorDispatch.moveBlocksToPosition ).toHaveBeenCalledWith(
+			[ 'block-1', 'block-2', 'block-3' ],
+			'area-1-client-id',
+			'area-2-client-id',
+			1
+		);
+	} );
+
+	it( 'does nothing when no blocks are given', async () => {
+		const { args, blockEditorDispatch } = setupMove();
+
+		await moveBlockToWidgetArea( [], 'sidebar-2' )( args );
+
+		expect(
+			blockEditorDispatch.moveBlocksToPosition
+		).not.toHaveBeenCalled();
 	} );
 } );
