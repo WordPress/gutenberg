@@ -468,6 +468,14 @@ HTML;
 
 	public function data_media_text_pattern_overrides_alt() {
 		return array(
+			'no override'                  => array(
+				array(),
+				'<img src="https://example.com/original.jpg" alt="Original alt text"/>',
+			),
+			'alt override only'            => array(
+				array( 'mediaAlt' => 'New alt text' ),
+				'<img src="https://example.com/original.jpg" alt="New alt text"/>',
+			),
 			'image override only'          => array(
 				array( 'mediaUrl' => 'https://example.com/new.jpg' ),
 				'<img src="https://example.com/new.jpg" alt="Original alt text"/>',

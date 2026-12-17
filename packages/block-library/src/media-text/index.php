@@ -19,7 +19,7 @@
 function render_block_core_media_text( $attributes, $content, $block = null ) {
 	if ( false === $attributes['useFeaturedImage'] ) {
 		$media_bindings = $attributes['metadata']['bindings'] ?? array();
-		if ( empty( $media_bindings['mediaUrl'] ) ) {
+		if ( empty( $media_bindings['mediaUrl'] ) && empty( $media_bindings['mediaAlt'] ) ) {
 			return $content;
 		}
 
@@ -29,10 +29,8 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 		 * selectors (e.g. `figure img`), so update the media element markup here
 		 * with the resolved values.
 		 */
-		$media_url = $attributes['mediaUrl'] ?? null;
-		if ( ! is_string( $media_url ) || '' === $media_url ) {
-			return $content;
-		}
+		$media_url     = $attributes['mediaUrl'] ?? null;
+		$has_bound_url = is_string( $media_url ) && '' !== $media_url;
 
 		$media_type         = $attributes['mediaType'] ?? 'image';
 		$is_video           = 'video' === $media_type;
@@ -52,6 +50,10 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 				$alt_args      = isset( $alt_binding['args'] ) && is_array( $alt_binding['args'] ) ? $alt_binding['args'] : array();
 				$has_bound_alt = null !== $alt_source->get_value( $alt_args, $block, 'mediaAlt' );
 			}
+		}
+
+		if ( ! $has_bound_url && ! $has_bound_alt ) {
+			return $content;
 		}
 
 		/*
@@ -95,12 +97,18 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 
 		if ( $has_media_element ) {
 			// Update an existing media element in the saved markup.
-			$media_processor->set_attribute( 'src', $media_url );
+			if ( $has_bound_url ) {
+				$media_processor->set_attribute( 'src', $media_url );
+			}
 			if ( ! $is_video && $has_bound_alt ) {
 				$media_processor->set_attribute( 'alt', $media_alt );
 			}
 
 			return $media_processor->get_updated_html();
+		}
+
+		if ( ! $has_bound_url ) {
+			return $content;
 		}
 
 		// The media figure is empty (e.g. the pattern was saved without an image),
