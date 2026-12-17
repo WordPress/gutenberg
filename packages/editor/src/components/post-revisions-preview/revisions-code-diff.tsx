@@ -202,16 +202,19 @@ function pairChangedLines(
 			a.addedIndex - b.addedIndex
 	);
 
-	const usedRemoved = new Set< number >();
-	const usedAdded = new Set< number >();
+	const resolvedRemoved = new Set< number >();
+	const resolvedAdded = new Set< number >();
 	const pairs: Array< [ number, number ] > = [];
 	for ( const { removedIndex, addedIndex } of matches ) {
-		if ( usedRemoved.has( removedIndex ) || usedAdded.has( addedIndex ) ) {
-			continue;
+		const isRemovedResolved = resolvedRemoved.has( removedIndex );
+		const isAddedResolved = resolvedAdded.has( addedIndex );
+		if ( ! isRemovedResolved && ! isAddedResolved ) {
+			pairs.push( [ removedIndex, addedIndex ] );
 		}
-		usedRemoved.add( removedIndex );
-		usedAdded.add( addedIndex );
-		pairs.push( [ removedIndex, addedIndex ] );
+		// When the best match of a line is already taken, the line stays
+		// unpaired, as in core.
+		resolvedRemoved.add( removedIndex );
+		resolvedAdded.add( addedIndex );
 	}
 	return pairs;
 }
@@ -247,8 +250,8 @@ function getLineSegments(
 	if ( changedChars === 0 ) {
 		return null;
 	}
-	// Shared markup counts as common content. Since this view diffs raw markup
-	// without normalizing whitespace, the cutoff is looser than core's prose
+	// Same cutoff as core, but this view diffs raw markup, so shared tags
+	// count as common content and more lines pass it than in core's prose
 	// diff.
 	if (
 		changedChars / ( 2 * commonChars + changedChars ) >

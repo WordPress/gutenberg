@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { diffWordsWithSpace } from 'diff';
 import {
 	RevisionsCodeDiff,
 	getCodeDiffDisplayState,
@@ -8,6 +9,8 @@ import {
 } from '../revisions-code-diff';
 
 vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
+
+vi.mock( import( 'diff' ), { spy: true } );
 
 function renderCodeDiff( {
 	currentContent = '',
@@ -196,6 +199,24 @@ describe( 'getCodeDiffRows', () => {
 		expect( rows[ 2 ] ).not.toHaveProperty( 'segments' );
 	} );
 
+	it( 'leaves a line unpaired when its best match is taken', () => {
+		// The second removed line is closest to the first added line, which
+		// the first removed line takes, so neither it nor the second added
+		// line gets word highlights.
+		const rows = getCodeDiffRows(
+			'<p>red green blue</p>\n<p>red green</p>\n',
+			'<p>red green blue!</p>\n<p>red cyan</p>\n',
+			true
+		);
+
+		expect( rows.map( ( row ) => Boolean( row.segments ) ) ).toEqual( [
+			true,
+			false,
+			true,
+			false,
+		] );
+	} );
+
 	it( 'skips word-level pairing when a changed block is too large', () => {
 		const previousLines = Array.from(
 			{ length: 51 },
@@ -215,25 +236,31 @@ describe( 'getCodeDiffRows', () => {
 		expect( rows.every( ( row ) => ! ( 'segments' in row ) ) ).toBe( true );
 	} );
 
-	it( 'shares one time budget across word-level diffs', () => {
-		// These unrelated lines force word diffing to time out. All word diffs
-		// share one budget.
-		const makeContent = ( seed: string ) =>
-			Array.from( { length: 50 }, ( _, line ) =>
-				[ ...Array( 1000 ).keys() ]
-					.map( ( token ) => `w${ seed }${ line }_${ token }` )
-					.join( ' ' )
-			).join( '\n' );
-		const previousContent = `Start\n${ makeContent( 'a' ) }\nEnd\n`;
-		const currentContent = `Start\n${ makeContent( 'b' ) }\nEnd\n`;
+	it( 'shares one time budget across word-level diffs', async () => {
+		const actual =
+			await vi.importActual< typeof import( 'diff' ) >( 'diff' );
+		// Each word diff takes 30 ms, so the 100 ms budget covers four of the
+		// five line pairs.
+		vi.useFakeTimers( { toFake: [ 'Date' ] } );
+		vi.mocked( diffWordsWithSpace ).mockImplementation( ( ...args ) => {
+			vi.setSystemTime( Date.now() + 30 );
+			return actual.diffWordsWithSpace( ...args );
+		} );
+		const makeContent = ( word: string ) =>
+			Array.from(
+				{ length: 5 },
+				( _, index ) => `<p>Line ${ index } ${ word }</p>\n`
+			).join( '' );
 
-		const start = Date.now();
-		const rows = getCodeDiffRows( previousContent, currentContent, true );
-		const elapsed = Date.now() - start;
+		const rows = getCodeDiffRows(
+			makeContent( 'before' ),
+			makeContent( 'after' ),
+			true
+		);
+		vi.useRealTimers();
 
-		expect( rows ).toHaveLength( 102 );
-		expect( rows.every( ( row ) => ! ( 'segments' in row ) ) ).toBe( true );
-		expect( elapsed ).toBeLessThan( 1000 );
+		expect( diffWordsWithSpace ).toHaveBeenCalledTimes( 4 );
+		expect( rows.filter( ( row ) => row.segments ) ).toHaveLength( 8 );
 	} );
 
 	it( 'skips blank lines when pairing changed blocks', () => {
