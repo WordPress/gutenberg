@@ -5,6 +5,7 @@
 ### Bug Fixes
 
 -   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
+-   Block Preview: Add the `wp-site-blocks` class to previews of more than one root block, so root-level `blockGap` and alignments render as they do on the editor canvas ([#79629](https://github.com/WordPress/gutenberg/pull/79629)).
 
 ## 20.3.0 (2026-12-16)
 
