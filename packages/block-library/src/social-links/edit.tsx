@@ -215,10 +215,10 @@ export function SocialLinksEdit(
 		<>
 			<InspectorControls
 				group="dimensions"
-				resetAllFilter={ ( attrs: SocialLinksBlockAttributes ) => ( {
+				resetAllFilter={ ( attrs: Record< string, unknown > ) => ( {
 					...attrs,
 					...getUpdatedIconSizeAttributes( {
-						attributes: attrs,
+						attributes: attrs as SocialLinksBlockAttributes,
 						isViewportStyleState,
 						viewport: selectedStyleState?.viewport,
 						newSize: null,
