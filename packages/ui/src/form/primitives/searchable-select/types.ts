@@ -140,10 +140,6 @@ export type SearchableSelectProps = Omit<
 		 * custom props such as `onFocus` or `onBlur`, or custom children.
 		 * When omitted, the default trigger is used. Props on this element
 		 * override the trigger's placeholder and accessible-label props.
-		 *
-		 * ```jsx
-		 * trigger={ <SearchableSelect.Trigger>{ ( item ) => item?.label }</SearchableSelect.Trigger> }
-		 * ```
 		 */
 		trigger?: ReactElement< SearchableSelectTriggerProps >;
 		/**
