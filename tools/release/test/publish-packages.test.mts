@@ -521,6 +521,33 @@ describe( 'npm publication and recovery', () => {
 		}
 	);
 
+	it( 'rechecks every dist-tag after retrying a missing version', async () => {
+		hideOnce = {
+			name: names[ 1 ],
+			onRead() {
+				published[ names[ 0 ] ][ 'dist-tags' ].next = '1.0.2';
+			},
+		};
+		await expect( run( checkout, '--record', recordFile ) ).rejects.toThrow(
+			`npm dist-tag next for ${ names[ 0 ] } points to 1.0.2`
+		);
+		expect( uploads ).toEqual( tags );
+		expect( scratch() ).toContain( `${ prefix }/commit` );
+		expect( gitAt( remote, 'rev-parse', 'refs/heads/wp/next' ) ).toBe(
+			baseline
+		);
+		expect( gitAt( remote, 'tag' ) ).toBe( '' );
+	}, 45_000 );
+
+	it( 'checks the complete release once a missing version appears', async () => {
+		hideOnce = { name: names[ 1 ] };
+		await run( checkout, '--record', recordFile );
+		const [ a, b ] = names;
+		expect( reads.slice( -5 ) ).toEqual( [ a, b, b, a, b ] );
+		expect( uploads ).toEqual( tags );
+		checkPublic();
+	}, 45_000 );
+
 	it( 'warns about a lost reply and resumes without repeating the upload', async () => {
 		lostResponse = true;
 		hideOnce = { name: names[ 0 ] };
