@@ -5,7 +5,7 @@
 ### Bug Fixes
 
 -   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
--   iOS: Keep the caret in the tapped block when tapping the punctuation at its end.
+-   iOS: Keep the caret in the tapped block when tapping the punctuation at its end ([#88714](https://github.com/WordPress/gutenberg/pull/88714)).
 
 ## 20.3.0 (2026-12-16)
 
