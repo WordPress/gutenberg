@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Resolve absolute entry point, `--output` and `--formatter` paths instead of reading them as relative to the working directory ([#88721](https://github.com/WordPress/gutenberg/pull/88721)).
+
 ## 4.3.0 (2026-12-16)
 
 ### Bug Fixes
