@@ -466,6 +466,54 @@ HTML;
 		);
 	}
 
+	public function data_media_text_pattern_overrides_alt() {
+		return array(
+			'image override only'          => array(
+				array( 'mediaUrl' => 'https://example.com/new.jpg' ),
+				'<img src="https://example.com/new.jpg" alt="Original alt text"/>',
+			),
+			'image and empty alt override' => array(
+				array(
+					'mediaUrl' => 'https://example.com/new.jpg',
+					'mediaAlt' => '',
+				),
+				'<img src="https://example.com/new.jpg" alt=""/>',
+			),
+			'image and alt override'       => array(
+				array(
+					'mediaUrl' => 'https://example.com/new.jpg',
+					'mediaAlt' => 'New alt text',
+				),
+				'<img src="https://example.com/new.jpg" alt="New alt text"/>',
+			),
+		);
+	}
+
+	/**
+	 * Tests that a Media & Text block with pattern overrides only replaces the
+	 * alt text when the instance overrides it.
+	 *
+	 * @covers ::register_block_bindings_source
+	 *
+	 * @dataProvider data_media_text_pattern_overrides_alt
+	 */
+	public function test_media_text_pattern_overrides_alt( $overrides, $expected_image ) {
+		$block_content = <<<HTML
+<!-- wp:media-text {"metadata":{"bindings":{"__default":{"source":"core/pattern-overrides"}},"name":"Hero"}} -->
+<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"><img src="https://example.com/original.jpg" alt="Original alt text"/></figure><div class="wp-block-media-text__content"><p></p></div></div>
+<!-- /wp:media-text -->
+HTML;
+		$parsed_blocks = parse_blocks( $block_content );
+		$block         = new WP_Block( $parsed_blocks[0], array( 'pattern/overrides' => array( 'Hero' => $overrides ) ) );
+		$result        = $block->render();
+
+		$this->assertStringContainsString(
+			$expected_image,
+			$result,
+			'The alt text should only be replaced when the instance overrides it.'
+		);
+	}
+
 	/**
 	 * Tests if the Icon block's icon attribute is updated with the value returned by the source.
 	 *

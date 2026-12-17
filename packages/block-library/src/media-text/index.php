@@ -10,12 +10,13 @@
  *
  * @since 6.6.0
  *
- * @param array  $attributes The block attributes.
- * @param string $content    The block rendered content.
+ * @param array    $attributes The block attributes.
+ * @param string   $content    The block rendered content.
+ * @param WP_Block $block      The block instance.
  *
  * @return string Returns the Media & Text block markup, if useFeaturedImage is true.
  */
-function render_block_core_media_text( $attributes, $content ) {
+function render_block_core_media_text( $attributes, $content, $block = null ) {
 	if ( false === $attributes['useFeaturedImage'] ) {
 		$media_bindings = $attributes['metadata']['bindings'] ?? array();
 		if ( empty( $media_bindings['mediaUrl'] ) ) {
@@ -41,6 +42,17 @@ function render_block_core_media_text( $attributes, $content ) {
 			'tag_name'   => 'figure',
 			'class_name' => 'wp-block-media-text__media',
 		);
+
+		// mediaAlt falls back to its default when its source has no value, so ask the source directly.
+		$has_bound_alt = false;
+		$alt_binding   = $media_bindings['mediaAlt'] ?? null;
+		if ( $block instanceof WP_Block && isset( $alt_binding['source'] ) && is_string( $alt_binding['source'] ) ) {
+			$alt_source = get_block_bindings_source( $alt_binding['source'] );
+			if ( null !== $alt_source ) {
+				$alt_args      = isset( $alt_binding['args'] ) && is_array( $alt_binding['args'] ) ? $alt_binding['args'] : array();
+				$has_bound_alt = null !== $alt_source->get_value( $alt_args, $block, 'mediaAlt' );
+			}
+		}
 
 		/*
 		 * Locate this block's media figure, accounting for `media-position: right`
@@ -71,7 +83,7 @@ function render_block_core_media_text( $attributes, $content ) {
 		if ( $media_processor->next_tag( array( 'tag_name' => $is_video ? 'video' : 'img' ) ) ) {
 			// Update an existing media element in the saved markup.
 			$media_processor->set_attribute( 'src', $media_url );
-			if ( ! $is_video && isset( $media_bindings['mediaAlt'] ) ) {
+			if ( ! $is_video && $has_bound_alt ) {
 				$media_processor->set_attribute( 'alt', $media_alt );
 			}
 
@@ -86,7 +98,7 @@ function render_block_core_media_text( $attributes, $content ) {
 
 		$media_tag = $is_video
 			? '<video controls src="' . esc_url( $media_url ) . '"></video>'
-			: '<img src="' . esc_url( $media_url ) . '"' . ( isset( $media_bindings['mediaAlt'] ) ? ' alt="' . esc_attr( $media_alt ) . '"' : '' ) . ' />';
+			: '<img src="' . esc_url( $media_url ) . '"' . ( $has_bound_alt ? ' alt="' . esc_attr( $media_alt ) . '"' : '' ) . ' />';
 
 		$content = $media_processor->get_updated_html();
 		// Insert the media element right after the figure opening tag, then remove
