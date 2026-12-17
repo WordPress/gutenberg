@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Notes: Keep a new note attached to its block when the post isn't saved afterwards ([#86471](https://github.com/WordPress/gutenberg/pull/86471)).
+
 ## 16.4.0 (2026-12-16)
 
 ### Enhancements
