@@ -25,8 +25,6 @@ const ListViewLeaf = forwardRef< HTMLTableRowElement, ListViewLeafProps >(
 	) => {
 		const animationRef = useMovingAnimation( {
 			clientId: props[ 'data-block' ],
-			// @ts-expect-error The hook ignores `enableAnimation`.
-			enableAnimation: true,
 			triggerAnimationOnChange: path,
 		} );
 

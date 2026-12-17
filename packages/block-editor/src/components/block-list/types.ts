@@ -7,15 +7,16 @@ import type {
 	RefCallback,
 	RefObject,
 } from 'react';
-import type { Block, BlockType, RawBlock } from '@wordpress/blocks';
+import type {
+	Block,
+	BlockBindingsSource,
+	BlockType,
+	RawBlock,
+} from '@wordpress/blocks';
 import type { InitialPosition } from '../../store/types';
 import type { Layout } from '../../layouts/types';
 import type { BlockEditingMode } from '../block-editing-mode';
-import type {
-	BlockVisibility,
-	ViewportBreakpoints,
-} from '../block-visibility/use-block-visibility';
-import type { BlockVisibilityViewport } from '../block-visibility/constants';
+import type { BlockVisibility } from '../block-visibility/use-block-visibility';
 
 /**
  * The private information a block list block passes to its edit component
@@ -52,7 +53,6 @@ export interface PrivateBlockContextValue {
 	isEditingDisabled?: boolean;
 	hasEditableOutline?: boolean;
 	isEditingContentOnlySection?: boolean;
-	defaultClassName?: string;
 	mayDisplayControls?: boolean;
 	mayDisplayParentControls?: boolean;
 	/**
@@ -67,17 +67,21 @@ export interface PrivateBlockContextValue {
 	 * The attributes of the block that block bindings can connect.
 	 */
 	bindableAttributes?: string[];
-	blockVisibility?: BlockVisibility;
-	deviceType?: BlockVisibilityViewport;
-	viewportSettings?: ViewportBreakpoints;
+	/**
+	 * The registered block bindings sources, keyed by name.
+	 */
+	blockBindingsSources?: Record<
+		string,
+		Omit< BlockBindingsSource, 'name' >
+	>;
 	supportsSplitting?: boolean;
 	wrapperProps?: BlockListWrapperProps;
 	isAligned?: boolean;
 }
 
 export interface BlockCrashBoundaryProps {
-	/** Rendered in place of the children once they throw. */
-	fallback: ReactNode;
+	/** Rendered in place of the children once they throw, given the error. */
+	fallback: ( error: Error ) => ReactNode;
 	children?: ReactNode;
 }
 
@@ -167,7 +171,7 @@ export interface BlockListBlockProps {
 	setAttributes: BlockSetAttributes;
 	onReplace: BlockListBlockOnReplace;
 	onRemove: () => void;
-	onInsertBlocksAfter: ( blocks: Block[] ) => void;
+	onInsertBlocksAfter: ( blocks: Block | Block[] ) => void;
 	onMerge: ( forward?: boolean ) => void;
 	toggleSelection: ( isSelectionEnabled?: boolean ) => void;
 }
@@ -201,6 +205,8 @@ export interface BlockListBlockProviderProps {
 	rootClientId?: string | null;
 	/** The default block shown before the user inserts it. */
 	ghostBlock?: Block;
+	/** The attributes the ghost block renders with. */
+	ghostAttributes?: Block[ 'attributes' ];
 }
 
 /**
@@ -211,6 +217,7 @@ export type BlockListBlockSelectedProps = Omit<
 	'clientId' | 'rootClientId' | 'ghostBlock' | 'wrapperProps'
 > & {
 	blockWithoutAttributes: Partial< Block >;
+	blockVisibility?: BlockVisibility;
 	name: string;
 	attributes: Record< string, unknown >;
 	isValid?: boolean;

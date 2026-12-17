@@ -14,7 +14,7 @@ import {
 	privateApis as coreDataPrivateApis,
 } from '@wordpress/core-data';
 import {
-	Button,
+	Button as WCButton,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
@@ -33,7 +33,7 @@ import { previewField } from './fields/preview';
 // Unlock WordPress private APIs
 const { useEntityRecordsWithPermissions } = unlock( coreDataPrivateApis );
 const { usePostActions, usePostFields } = unlock( editorPrivateApis );
-const { Tabs } = unlock( componentsPrivateApis );
+const { Tabs: WCTabs } = unlock( componentsPrivateApis );
 const { CreateTemplatePartModal } = unlock( patternsPrivateApis );
 /**
  * Style dependencies
@@ -230,12 +230,13 @@ function TemplatePartListView( {
 		[ invalidate, searchParams, navigate ]
 	);
 
-	const postTypeActions: Action< WpTemplatePart >[] = usePostActions( {
+	const actions: Action< WpTemplatePart >[] = usePostActions( {
 		postType: TEMPLATE_PART_POST_TYPE,
 		context: 'list',
 		onActionPerformed: ( actionId: string, items: WpTemplatePart[] ) => {
 			// Clean up URL when delete actions are performed
 			if (
+				actionId === 'delete-post' ||
 				actionId === 'move-to-trash' ||
 				actionId === 'permanently-delete'
 			) {
@@ -243,21 +244,6 @@ function TemplatePartListView( {
 			}
 		},
 	} );
-
-	const actions = useMemo( () => {
-		return [
-			...postTypeActions?.flatMap< Action< WpTemplatePart > >(
-				( action ) => {
-					// Skip revisions as the admin does not support it
-					if ( action.id === 'view-post-revisions' ) {
-						return [];
-					}
-
-					return [ action ];
-				}
-			),
-		];
-	}, [ postTypeActions ] );
 
 	const handleTabChange = useCallback(
 		( viewSlug: string ) => {
@@ -293,34 +279,34 @@ function TemplatePartListView( {
 			actions={
 				labels?.add_new_item &&
 				canCreateRecord && (
-					<Button
+					<WCButton
 						variant="primary"
 						onClick={ () => setShowTemplatePartModal( true ) }
 						size="compact"
 					>
 						{ labels.add_new_item }
-					</Button>
+					</WCButton>
 				)
 			}
 			hasPadding={ false }
 		>
 			{ viewList && viewList.length > 1 && (
 				<div className="routes-template-part-list__tabs-wrapper">
-					<Tabs
+					<WCTabs
 						onSelect={ handleTabChange }
 						selectedTabId={ activeView }
 					>
-						<Tabs.TabList>
+						<WCTabs.TabList>
 							{ viewList.map( ( entry ) => (
-								<Tabs.Tab
+								<WCTabs.Tab
 									tabId={ entry.slug }
 									key={ entry.slug }
 								>
 									{ entry.title }
-								</Tabs.Tab>
+								</WCTabs.Tab>
 							) ) }
-						</Tabs.TabList>
-					</Tabs>
+						</WCTabs.TabList>
+					</WCTabs>
 				</div>
 			) }
 			<DataViews

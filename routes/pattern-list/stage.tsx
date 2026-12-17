@@ -16,7 +16,7 @@ import type {
 } from '@wordpress/dataviews';
 import { store as coreStore } from '@wordpress/core-data';
 import {
-	Button,
+	Button as WCButton,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
@@ -33,7 +33,7 @@ import type { NormalizedPattern } from './use-patterns';
 import ImportPatternButton from './import-pattern-button';
 // Unlock WordPress private APIs
 const { usePostActions, usePostFields } = unlock( editorPrivateApis );
-const { Tabs } = unlock( componentsPrivateApis );
+const { Tabs: WCTabs } = unlock( componentsPrivateApis );
 const { PATTERN_TYPES, CreatePatternModal } = unlock( patternPrivateApis );
 /**
  * Style dependencies
@@ -233,12 +233,13 @@ function PatternListView( {
 		[ invalidate, searchParams, navigate ]
 	);
 
-	const postTypeActions: Action< any >[] = usePostActions( {
+	const actions: Action< any >[] = usePostActions( {
 		postType: PATTERN_POST_TYPE,
 		context: 'list',
 		onActionPerformed: ( actionId: string, items: NormalizedPattern[] ) => {
 			// Clean up URL when delete actions are performed
 			if (
+				actionId === 'delete-post' ||
 				actionId === 'move-to-trash' ||
 				actionId === 'permanently-delete'
 			) {
@@ -246,19 +247,6 @@ function PatternListView( {
 			}
 		},
 	} );
-
-	const actions = useMemo( () => {
-		return [
-			...postTypeActions?.flatMap< Action< any > >( ( action ) => {
-				// Skip revisions as the admin does not support it
-				if ( action.id === 'view-post-revisions' ) {
-					return [];
-				}
-
-				return [ action ];
-			} ),
-		];
-	}, [ postTypeActions ] );
 
 	const handleTabChange = useCallback(
 		( typeSlug: string ) => {
@@ -298,13 +286,13 @@ function PatternListView( {
 				canCreateRecord && (
 					<>
 						<ImportPatternButton />
-						<Button
+						<WCButton
 							variant="primary"
 							onClick={ () => setShowPatternModal( true ) }
 							size="compact"
 						>
 							{ labels.add_new_item }
-						</Button>
+						</WCButton>
 					</>
 				)
 			}
@@ -312,23 +300,23 @@ function PatternListView( {
 		>
 			{ DEFAULT_VIEWS.length > 1 && (
 				<div className="routes-pattern-list__tabs-wrapper">
-					<Tabs
+					<WCTabs
 						onSelect={ handleTabChange }
 						selectedTabId={ type ?? 'all' }
 					>
-						<Tabs.TabList>
+						<WCTabs.TabList>
 							{ DEFAULT_VIEWS.map(
 								( filter: { slug: string; label: string } ) => (
-									<Tabs.Tab
+									<WCTabs.Tab
 										tabId={ filter.slug }
 										key={ filter.slug }
 									>
 										{ filter.label }
-									</Tabs.Tab>
+									</WCTabs.Tab>
 								)
 							) }
-						</Tabs.TabList>
-					</Tabs>
+						</WCTabs.TabList>
+					</WCTabs>
 				</div>
 			) }
 			<DataViews

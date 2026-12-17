@@ -235,4 +235,210 @@ test.describe( 'Accordion', () => {
 		await expect( accordionPanel ).toBeVisible();
 		await expect( targetParagraph ).toBeInViewport();
 	} );
+
+	test( 'should persist the accordion heading level on items inserted before another item', async ( {
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/accordion',
+			attributes: { headingLevel: 2 },
+			innerBlocks: [
+				{
+					name: 'core/accordion-item',
+					innerBlocks: [
+						{
+							name: 'core/accordion-heading',
+							attributes: { title: 'Item 1', level: 2 },
+						},
+						{
+							name: 'core/accordion-panel',
+							innerBlocks: [
+								{
+									name: 'core/paragraph',
+									attributes: { content: 'First panel' },
+								},
+							],
+						},
+					],
+				},
+				{
+					name: 'core/accordion-item',
+					innerBlocks: [
+						{
+							name: 'core/accordion-heading',
+							attributes: { title: 'Item 2', level: 2 },
+						},
+						{
+							name: 'core/accordion-panel',
+							innerBlocks: [
+								{
+									name: 'core/paragraph',
+									attributes: { content: 'Second panel' },
+								},
+							],
+						},
+					],
+				},
+			],
+		} );
+
+		// Accordion Item has little of its own click target in the canvas, so
+		// select the heading first and then its parent item.
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Accordion Heading' } )
+			.filter( { hasText: 'Item 1' } )
+			.click();
+		await editor.clickBlockToolbarButton(
+			'Select parent block: Accordion Item'
+		);
+		await editor.clickBlockOptionsMenuItem( 'Add before' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/accordion',
+				attributes: { headingLevel: 2 },
+				innerBlocks: [
+					{
+						name: 'core/accordion-item',
+						innerBlocks: [
+							{
+								name: 'core/accordion-heading',
+								attributes: { level: 2 },
+							},
+							{ name: 'core/accordion-panel' },
+						],
+					},
+					{
+						name: 'core/accordion-item',
+						innerBlocks: [
+							{
+								name: 'core/accordion-heading',
+								attributes: { title: 'Item 1', level: 2 },
+							},
+							{ name: 'core/accordion-panel' },
+						],
+					},
+					{
+						name: 'core/accordion-item',
+						innerBlocks: [
+							{
+								name: 'core/accordion-heading',
+								attributes: { title: 'Item 2', level: 2 },
+							},
+							{ name: 'core/accordion-panel' },
+						],
+					},
+				],
+			},
+		] );
+	} );
+
+	test( 'should open accordion panel by default when its heading is the URL hash target', async ( {
+		editor,
+		page,
+	} ) => {
+		// Insert a tall spacer block to ensure anchor scrolling behaves as expected.
+		await editor.insertBlock( {
+			name: 'core/spacer',
+			attributes: { height: '1000px' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/accordion',
+			innerBlocks: [
+				{
+					name: 'core/accordion-item',
+					innerBlocks: [
+						{
+							name: 'core/accordion-heading',
+							attributes: {
+								anchor: 'target',
+								title: 'Accordion Title',
+							},
+						},
+						{
+							name: 'core/accordion-panel',
+							innerBlocks: [
+								{
+									name: 'core/paragraph',
+									attributes: {
+										content: 'Accordion Panel Content',
+									},
+								},
+							],
+						},
+					],
+				},
+			],
+		} );
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }#target` );
+
+		const accordionPanel = page.getByRole( 'region', {
+			name: 'Accordion Title',
+		} );
+		await expect( accordionPanel ).toBeVisible();
+		const targetHeading = page.locator( '#target' );
+		await expect( targetHeading ).toBeInViewport();
+	} );
+
+	test( 'should open accordion panel when clicking a link to its heading', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: {
+				content:
+					'<a href="#target">Open panel and scroll to heading</a>',
+			},
+		} );
+		// Insert a tall spacer block to ensure anchor scrolling behaves as expected.
+		await editor.insertBlock( {
+			name: 'core/spacer',
+			attributes: { height: '1000px' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/accordion',
+			innerBlocks: [
+				{
+					name: 'core/accordion-item',
+					innerBlocks: [
+						{
+							name: 'core/accordion-heading',
+							attributes: {
+								anchor: 'target',
+								title: 'Accordion Title',
+							},
+						},
+						{
+							name: 'core/accordion-panel',
+							innerBlocks: [
+								{
+									name: 'core/paragraph',
+									attributes: {
+										content: 'Accordion Panel Content',
+									},
+								},
+							],
+						},
+					],
+				},
+			],
+		} );
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		const link = page.getByRole( 'link', {
+			name: 'Open panel and scroll to heading',
+		} );
+		const accordionPanel = page.getByRole( 'region', {
+			name: 'Accordion Title',
+		} );
+		const targetHeading = page.locator( '#target' );
+
+		await expect( accordionPanel ).toBeHidden();
+		await link.click();
+		await expect( accordionPanel ).toBeVisible();
+		await expect( targetHeading ).toBeInViewport();
+	} );
 } );

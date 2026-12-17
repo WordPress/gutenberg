@@ -346,6 +346,29 @@ describe( 'getFilename', () => {
 		expect( getFilename( url ) ).toBe( filename );
 	} );
 
+	it.each( [
+		[
+			'https://wordpress.org/uploads/%E7%94%9F%E6%88%90%E6%B3%A2%E3%81%AE%E9%9F%B31.mp3',
+			'生成波の音1.mp3',
+		],
+		[ 'https://wordpress.org/uploads/my%20photo.jpg', 'my photo.jpg' ],
+		[ '/uploads/caf%C3%A9.png?query=%E9%9F%B3#%E9%9F%B3', 'café.png' ],
+		[ 'https://wordpress.org/uploads/生成波の音2.wav', '生成波の音2.wav' ],
+		[ 'https://wordpress.org/uploads/a%2Fb.jpg', 'a/b.jpg' ],
+		[ 'https://wordpress.org/uploads/100%25.jpg', '100%.jpg' ],
+	] )(
+		'decodes percent-encoded characters in the filename: %s',
+		( url, filename ) => {
+			expect( getFilename( url ) ).toBe( filename );
+		}
+	);
+
+	it( 'returns the filename as is when it can not be decoded', () => {
+		expect(
+			getFilename( 'https://wordpress.org/uploads/%E9%9F.mp3' )
+		).toBe( '%E9%9F.mp3' );
+	} );
+
 	it( 'returns undefined when the provided value does not contain a filename', () => {
 		expect( getFilename( 'http://localhost:8080/' ) ).toBe( undefined );
 		expect( getFilename( 'http://localhost:8080/a/path/' ) ).toBe(
@@ -359,12 +382,7 @@ describe( 'getFilename', () => {
 		);
 		expect( getFilename( 'a/path/' ) ).toBe( undefined );
 		expect( getFilename( '/' ) ).toBe( undefined );
-		expect(
-			getFilename(
-				// @ts-expect-error `getFilename` expects a string; a nullish URL has no filename.
-				undefined
-			)
-		).toBe( undefined );
+		expect( getFilename( undefined ) ).toBe( undefined );
 		expect(
 			getFilename(
 				// @ts-expect-error `getFilename` expects a string; a nullish URL has no filename.
@@ -592,7 +610,7 @@ describe( 'getFragment', () => {
 			getFragment(
 				'https://user:password@www.test-this.com:1020/test-path/file.extension#fragment?query=params&more'
 			)
-		).toBe( '#fragment' );
+		).toBe( '#fragment?query=params&more' );
 		expect(
 			getFragment(
 				'http://user:password@www.test-this.com:1020/test-path/file.extension?query=params&more#fragment'
@@ -600,6 +618,18 @@ describe( 'getFragment', () => {
 		).toBe( '#fragment' );
 		expect( getFragment( 'relative/url/#fragment' ) ).toBe( '#fragment' );
 		expect( getFragment( '/absolute/url/#fragment' ) ).toBe( '#fragment' );
+		expect(
+			getFragment( 'https://wordpress.org/#donate?amount=10/items' )
+		).toBe( '#donate?amount=10/items' );
+		expect(
+			getFragment( 'https://wordpress.org#path/after/fragment' )
+		).toBe( '#path/after/fragment' );
+		expect( getFragment( 'https://wordpress.org#:~:text=example' ) ).toBe(
+			'#:~:text=example'
+		);
+		expect(
+			getFragment( 'https://wordpress.org#section:~:text=example' )
+		).toBe( '#section:~:text=example' );
 	} );
 
 	it( 'returns undefined when the provided does not contain a url fragment', () => {
@@ -634,6 +664,14 @@ describe( 'isValidFragment', () => {
 		expect( isValidFragment( '#yes_it_is' ) ).toBe( true );
 		expect( isValidFragment( '#yes~it~is' ) ).toBe( true );
 		expect( isValidFragment( '#yes-it-is' ) ).toBe( true );
+		expect( isValidFragment( '#yes-it-is?' ) ).toBe( true );
+		expect( isValidFragment( '#yes-it-is/' ) ).toBe( true );
+		expect( isValidFragment( '#:~:text=example' ) ).toBe( true );
+		expect( isValidFragment( '#:~:text=exact%20words' ) ).toBe( true );
+		expect(
+			isValidFragment( '#:~:text=prefix%2D,start,end,%2Dsuffix' )
+		).toBe( true );
+		expect( isValidFragment( '#section:~:text=example' ) ).toBe( true );
 	} );
 
 	it( 'returns false if the fragment is invalid', () => {
@@ -641,10 +679,8 @@ describe( 'isValidFragment', () => {
 		expect( isValidFragment( ' #no-it-isnt ' ) ).toBe( false );
 		expect( isValidFragment( '#no-it-isnt#' ) ).toBe( false );
 		expect( isValidFragment( '#no-it-#isnt' ) ).toBe( false );
-		expect( isValidFragment( '#no-it-isnt?' ) ).toBe( false );
 		expect( isValidFragment( '#no-it isnt' ) ).toBe( false );
 		expect( isValidFragment( '/#no-it-isnt' ) ).toBe( false );
-		expect( isValidFragment( '#no-it-isnt/' ) ).toBe( false );
 	} );
 } );
 
@@ -718,6 +754,21 @@ describe( 'addQueryArgs', () => {
 		expect( addQueryArgs( url, args ) ).toBe(
 			'https://andalouses.example/beach/?sun=true#fragment'
 		);
+	} );
+
+	it( 'should preserve a question mark in the fragment when adding query args', () => {
+		expect(
+			addQueryArgs( 'https://example.com/#donate?amount=10', {
+				currency: 'USD',
+			} )
+		).toBe( 'https://example.com/?currency=USD#donate?amount=10' );
+
+		// Also test merging query params when the fragment has a question mark.
+		expect(
+			addQueryArgs( 'https://example.com/?page=1#donate?amount=10', {
+				currency: 'USD',
+			} )
+		).toBe( 'https://example.com/?page=1&currency=USD#donate?amount=10' );
 	} );
 
 	it( 'should return URL argument unaffected if no query arguments to append', () => {
@@ -851,6 +902,44 @@ describe( 'getQueryArgs', () => {
 
 		expect( getQueryArgs( url ) ).toEqual( {
 			foo: 'bar',
+		} );
+	} );
+
+	it( 'should replace a plain value with an object when the same key is used with brackets', () => {
+		const url = 'https://andalouses.example/beach?a=1&a[b]=2';
+
+		expect( getQueryArgs( url ) ).toEqual( {
+			a: {
+				b: '2',
+			},
+		} );
+	} );
+
+	it( 'should replace a plain value with an array when the same key is used with empty brackets', () => {
+		const url = 'https://andalouses.example/beach?color=red&color[]=blue';
+
+		expect( getQueryArgs( url ) ).toEqual( {
+			color: [ 'blue' ],
+		} );
+	} );
+
+	it( 'should replace a nested plain value when a deeper key follows', () => {
+		const url = 'https://andalouses.example/beach?a[b]=1&a[b][c]=2';
+
+		expect( getQueryArgs( url ) ).toEqual( {
+			a: {
+				b: {
+					c: '2',
+				},
+			},
+		} );
+	} );
+
+	it( 'should keep the later plain value when it follows a bracketed key', () => {
+		const url = 'https://andalouses.example/beach?a[b]=2&a=1';
+
+		expect( getQueryArgs( url ) ).toEqual( {
+			a: '1',
 		} );
 	} );
 
@@ -1085,6 +1174,24 @@ describe( 'prependHTTP', () => {
 
 		expect( prependHTTP( url ) ).toBe( 'http://wordpress.org' );
 	} );
+
+	it.each( [
+		'HTTPS://wordpress.org',
+		'Http://wordpress.org',
+		'MAILTO:foo@wordpress.org',
+		'chrome-extension://abcdef/options.html',
+		'web+demo2://wordpress.org',
+		'localhost:8888',
+	] )( 'should not prepend http to a URL with a scheme: %s', ( url ) => {
+		expect( prependHTTP( url ) ).toBe( url );
+	} );
+
+	it.each( [ 'wordpress.org:8080/path', 'my-site:8080/path', 'site1:80' ] )(
+		'should prepend http to a host and port: %s',
+		( url ) => {
+			expect( prependHTTP( url ) ).toBe( 'http://' + url );
+		}
+	);
 } );
 
 describe( 'prependHTTPS', () => {
@@ -1153,6 +1260,24 @@ describe( 'prependHTTPS', () => {
 
 		expect( prependHTTPS( url ) ).toBe( 'https://wordpress.org' );
 	} );
+
+	it.each( [
+		'HTTPS://wordpress.org',
+		'Http://wordpress.org',
+		'MAILTO:foo@wordpress.org',
+		'chrome-extension://abcdef/options.html',
+		'web+demo2://wordpress.org',
+		'localhost:8888',
+	] )( 'should not prepend https to a URL with a scheme: %s', ( url ) => {
+		expect( prependHTTPS( url ) ).toBe( url );
+	} );
+
+	it.each( [ 'wordpress.org:8080/path', 'my-site:8080/path', 'site1:80' ] )(
+		'should prepend https to a host and port: %s',
+		( url ) => {
+			expect( prependHTTPS( url ) ).toBe( 'https://' + url );
+		}
+	);
 } );
 
 it( 'should prepend https to a domain with an anchor', () => {

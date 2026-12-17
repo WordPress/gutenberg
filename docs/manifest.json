@@ -1158,7 +1158,7 @@
 		"parent": "core-blocks-theme"
 	},
 	{
-		"title": "Term Count",
+		"title": "Term Post Count",
 		"slug": "core-block-term-count",
 		"markdown_source": "../packages/block-library/src/term-count/README.md",
 		"parent": "core-blocks-theme"
@@ -2394,6 +2394,12 @@
 		"parent": "packages"
 	},
 	{
+		"title": "@wordpress/dependency-extraction-rolldown-plugin",
+		"slug": "packages-dependency-extraction-rolldown-plugin",
+		"markdown_source": "../packages/dependency-extraction-rolldown-plugin/README.md",
+		"parent": "packages"
+	},
+	{
 		"title": "@wordpress/dependency-extraction-webpack-plugin",
 		"slug": "packages-dependency-extraction-webpack-plugin",
 		"markdown_source": "../packages/dependency-extraction-webpack-plugin/README.md",
@@ -2548,6 +2554,24 @@
 		"slug": "packages-image-cropper",
 		"markdown_source": "../packages/image-cropper/README.md",
 		"parent": "packages"
+	},
+	{
+		"title": "@wordpress/image-editor",
+		"slug": "packages-image-editor",
+		"markdown_source": "../packages/image-editor/README.md",
+		"parent": "packages"
+	},
+	{
+		"title": "Image Editor Architecture",
+		"slug": "packages-image-editor-architecture",
+		"markdown_source": "../packages/image-editor/docs/architecture.md",
+		"parent": "packages-image-editor"
+	},
+	{
+		"title": "Image Editor Recipes",
+		"slug": "packages-image-editor-recipes",
+		"markdown_source": "../packages/image-editor/docs/recipes.md",
+		"parent": "packages-image-editor"
 	},
 	{
 		"title": "@wordpress/interactivity-router",
