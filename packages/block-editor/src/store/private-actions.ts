@@ -198,11 +198,14 @@ export const privateRemoveBlocks =
 		// husk requiring a second removal is never the intention.
 		let removeRoot = false;
 		const rootClientId = select.getBlockRootClientId( clientIds[ 0 ] );
+		const disabledRoot =
+			rootClientId &&
+			select.getBlockEditingMode( rootClientId ) === 'disabled';
 		// A wrapper that only exists as a slot of a larger block (a column
-		// in columns) keeps its place: emptying it must not reshape the
-		// parent layout.
+		// in columns) or is disabled stays in place when emptied.
 		if (
 			rootClientId &&
+			! disabledRoot &&
 			! getBlockType( select.getBlockName( rootClientId )! )?.parent
 				?.length
 		) {
@@ -220,26 +223,23 @@ export const privateRemoveBlocks =
 				);
 		}
 
-		const disabledRoot =
-			rootClientId &&
-			! removeRoot &&
-			select.getBlockEditingMode( rootClientId ) === 'disabled';
 		if ( selectPrevious ) {
-			// A disabled parent cannot take selection, and the next sibling may
-			// also be part of this removal. Select a surviving sibling instead.
-			if (
-				disabledRoot &&
-				! select.getPreviousBlockClientId( clientIds[ 0 ] )
-			) {
-				const nextClientId = select
-					.getBlockOrder( rootClientId )
-					.find(
-						( id ) =>
-							! clientIds.includes( id ) &&
-							select.getBlockEditingMode( id ) !== 'disabled'
-					);
-				if ( nextClientId ) {
-					dispatch.selectBlock( nextClientId, 0 );
+			if ( disabledRoot ) {
+				// The parent cannot take selection. Prefer a surviving block
+				// before the removal, then look for one after it.
+				const blockOrder = select.getBlockOrder( rootClientId );
+				const index = blockOrder.indexOf( clientIds[ 0 ] );
+				const removed = new Set( clientIds );
+				const canSelect = ( id: string ) =>
+					! removed.has( id ) &&
+					select.getBlockEditingMode( id ) !== 'disabled';
+				const previous = blockOrder
+					.slice( 0, index )
+					.findLast( canSelect );
+				const survivor =
+					previous ?? blockOrder.slice( index + 1 ).find( canSelect );
+				if ( survivor ) {
+					dispatch.selectBlock( survivor, previous ? -1 : 0 );
 				} else {
 					dispatch.clearSelectedBlock();
 				}

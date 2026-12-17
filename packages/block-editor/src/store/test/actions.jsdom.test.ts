@@ -13,6 +13,7 @@ import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import * as selectors from '../selectors';
 import reducer from '../reducer';
 import * as actions from '../actions';
+import { store as blockEditorStore } from '..';
 import { STORE_NAME as blockEditorStoreName } from '../../store/constants';
 import { unlock } from '../../lock-unlock';
 import type { BlockEditorThunkArgs, InserterMediaCategory } from '../types';
@@ -955,6 +956,71 @@ describe( 'actions', () => {
 			expect( dispatch ).toHaveBeenCalledWith( {
 				type: 'REMOVE_BLOCKS',
 				clientIds,
+			} );
+		} );
+
+		describe( 'inside a disabled wrapper with editable children', () => {
+			const name = 'core/test-block';
+
+			beforeEach( () => {
+				registerBlockType( name, defaultBlockSettings );
+			} );
+
+			afterEach( () => {
+				unregisterBlockType( name );
+			} );
+
+			it( 'preserves an unmodified wrapper when removing its last child', () => {
+				const registry = createRegistry();
+				registry.register( blockEditorStore );
+				const dispatch = registry.dispatch( blockEditorStore );
+				const select = registry.select( blockEditorStore );
+				const child = createBlock( name );
+				const parent = createBlock( name, {}, [ child ] );
+				dispatch.resetBlocks( [ parent ] );
+				dispatch.setBlockEditingMode( parent.clientId, 'disabled', {
+					inherited: false,
+				} );
+				dispatch.updateBlockListSettings( parent.clientId, {
+					defaultBlock: { name, attributes: { content: 'New' } },
+				} );
+
+				dispatch.removeBlocks( [ child.clientId ] );
+
+				expect( select.getBlockOrder() ).toEqual( [ parent.clientId ] );
+				const children = select.getBlocks( parent.clientId );
+				expect( children ).toHaveLength( 1 );
+				expect( children[ 0 ].attributes.content ).toBe( 'New' );
+				expect( select.getSelectedBlockClientId() ).toBe(
+					children[ 0 ].clientId
+				);
+			} );
+
+			it( 'selects a surviving editable sibling past a disabled sibling', () => {
+				const registry = createRegistry();
+				registry.register( blockEditorStore );
+				const dispatch = registry.dispatch( blockEditorStore );
+				const select = registry.select( blockEditorStore );
+				const [ previous, disabled, removed ] = Array.from(
+					{ length: 3 },
+					() => createBlock( name )
+				);
+				const parent = createBlock( name, {}, [
+					previous,
+					disabled,
+					removed,
+				] );
+				dispatch.resetBlocks( [ parent ] );
+				dispatch.setBlockEditingMode( parent.clientId, 'disabled', {
+					inherited: false,
+				} );
+				dispatch.setBlockEditingMode( disabled.clientId, 'disabled' );
+
+				dispatch.removeBlocks( [ removed.clientId ] );
+
+				expect( select.getSelectedBlockClientId() ).toBe(
+					previous.clientId
+				);
 			} );
 		} );
 	} );
