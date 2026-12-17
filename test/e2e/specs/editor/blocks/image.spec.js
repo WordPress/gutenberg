@@ -1459,25 +1459,38 @@ test.describe( 'Image - lightbox', () => {
 				.locator( '.lightbox-image-container' )
 				.first();
 			await expect( container ).toBeVisible();
+			// The portrait image spans the viewport once the zoom has settled.
+			await expect
+				.poll( async () => ( await container.boundingBox() )?.width )
+				.toBe( 390 );
+			const portraitBox = await container.boundingBox();
 
 			await page.setViewportSize( {
 				width: 844,
 				height: landscapeHeight,
 			} );
 
-			// The lightbox reserves vertical room for the close and navigation
-			// buttons. That reservation was a flat 160px whenever the viewport was
-			// 960px wide or narrower, which a phone in landscape satisfies while
-			// having less than half the height the figure was chosen for, so the
-			// image came out smaller than it had been before the rotation. With
-			// the room kept for the caption, this measures 47% without the
-			// short-viewport reservation and 75% with it.
+			// A phone in landscape is short, so the image has to use most of the
+			// height to be larger than it was in portrait.
 			await expect
 				.poll( async () => {
 					const box = await container.boundingBox();
 					return ( box?.height ?? 0 ) / landscapeHeight;
 				} )
-				.toBeGreaterThan( 0.7 );
+				.toBeGreaterThan( 0.8 );
+			const rotatedBox = await container.boundingBox();
+			expect( rotatedBox.width ).toBeGreaterThan( portraitBox.width );
+
+			// Rotating gives the same size as opening the image in landscape.
+			await page.reload();
+			await lightboxImage.click();
+			await expect( container ).toBeVisible();
+			await expect
+				.poll( async () => {
+					const box = await container.boundingBox();
+					return [ box?.width, box?.height ];
+				} )
+				.toEqual( [ rotatedBox.width, rotatedBox.height ] );
 		} );
 
 		test.describe( 'Overlay not a direct child of body', () => {

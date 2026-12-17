@@ -11,7 +11,8 @@ import { prefersReducedMotion } from '../utils/reduced-motion';
 import {
 	IMAGE_PRELOAD_DELAY,
 	LIGHTBOX_SHORT_VIEWPORT_HEIGHT,
-	LIGHTBOX_SHORT_VIEWPORT_PADDING,
+	LIGHTBOX_SHORT_VIEWPORT_HORIZONTAL_PADDING,
+	LIGHTBOX_SHORT_VIEWPORT_VERTICAL_PADDING,
 } from './constants';
 import type {
 	LightboxConfig,
@@ -923,15 +924,20 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				}
 
 				// The breakpoints above measure width only, so a phone rotated to
-				// landscape keeps the reservation meant for a tall portrait screen
-				// while having less than half the height to spend it from, and the
-				// image ends up smaller than it was before the rotation. The close
-				// and navigation buttons paint above the image, so a short viewport
-				// reserves breathing room instead of clearance for them.
-				if ( window.innerHeight <= LIGHTBOX_SHORT_VIEWPORT_HEIGHT ) {
+				// landscape would keep the vertical space meant for a tall portrait
+				// screen and shrink the image. A short landscape viewport has width
+				// to spare instead, so the buttons get their room at the sides.
+				const isShortViewport =
+					window.innerWidth > window.innerHeight &&
+					window.innerHeight <= LIGHTBOX_SHORT_VIEWPORT_HEIGHT;
+				if ( isShortViewport ) {
+					horizontalPadding = Math.max(
+						horizontalPadding,
+						LIGHTBOX_SHORT_VIEWPORT_HORIZONTAL_PADDING
+					);
 					verticalPadding = Math.min(
 						verticalPadding,
-						LIGHTBOX_SHORT_VIEWPORT_PADDING
+						LIGHTBOX_SHORT_VIEWPORT_VERTICAL_PADDING
 					);
 				}
 
@@ -940,11 +946,19 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				// hidden until a caption is set, so it measures a hidden copy that
 				// holds one line. The image is centered, so the room is kept on
 				// both sides. Images without a caption get the same room, so
-				// images keep their size when navigating a gallery.
+				// images keep their size when navigating a gallery. A short
+				// viewport can't spare that room, so it's kept there only when an
+				// image that can be navigated to has a caption.
+				const needsCaptionSpace =
+					! isShortViewport ||
+					state.galleryImages.some(
+						( imageId ) =>
+							!! imageId && !! state.metadata[ imageId ]?.caption
+					);
 				const captionMeasure = document.querySelector< HTMLElement >(
 					'.wp-lightbox-overlay .wp-lightbox-caption-measure'
 				);
-				if ( captionMeasure ) {
+				if ( needsCaptionSpace && captionMeasure ) {
 					// Rounds up so subpixel heights can't leave the panel short.
 					const captionSpace = Math.ceil(
 						captionMeasure.getBoundingClientRect().height
