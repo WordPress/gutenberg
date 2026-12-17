@@ -394,6 +394,38 @@ function MediaTextEdit( {
 						emptyLabel={ __( 'Add media' ) }
 					/>
 				</ToolsPanelItem>
+				{ mediaType === 'image' && mediaUrl && ! useFeaturedImage && (
+					<ToolsPanelItem
+						label={ __( 'Alternative text' ) }
+						isShownByDefault
+						hasValue={ () => !! mediaAlt }
+						onDeselect={ () => setAttributes( { mediaAlt: '' } ) }
+					>
+						<WCTextareaControl
+							label={ __( 'Alternative text' ) }
+							value={ mediaAlt }
+							onChange={ onMediaAltChange }
+							help={
+								<>
+									<ExternalLink
+										href={
+											// translators: Localized tutorial, if one exists. W3C Web Accessibility Initiative link has list of existing translations.
+											__(
+												'https://www.w3.org/WAI/tutorials/images/decision-tree/'
+											)
+										}
+									>
+										{ __(
+											'Describe the purpose of the image.'
+										) }
+									</ExternalLink>
+									<br />
+									{ __( 'Leave empty if decorative.' ) }
+								</>
+							}
+						/>
+					</ToolsPanelItem>
+				) }
 			</ToolsPanel>
 		</InspectorControls>
 	) : null;
@@ -405,7 +437,6 @@ function MediaTextEdit( {
 				setAttributes( {
 					isStackedOnMobile: true,
 					imageFill: false,
-					mediaAlt: '',
 					focalPoint: undefined,
 					mediaWidth: 50,
 				} );
@@ -490,38 +521,6 @@ function MediaTextEdit( {
 						/>
 					</ToolsPanelItem>
 				) }
-			{ mediaType === 'image' && mediaUrl && ! useFeaturedImage && (
-				<ToolsPanelItem
-					label={ __( 'Alternative text' ) }
-					isShownByDefault
-					hasValue={ () => !! mediaAlt }
-					onDeselect={ () => setAttributes( { mediaAlt: '' } ) }
-				>
-					<WCTextareaControl
-						label={ __( 'Alternative text' ) }
-						value={ mediaAlt }
-						onChange={ onMediaAltChange }
-						help={
-							<>
-								<ExternalLink
-									href={
-										// translators: Localized tutorial, if one exists. W3C Web Accessibility Initiative link has list of existing translations.
-										__(
-											'https://www.w3.org/WAI/tutorials/images/decision-tree/'
-										)
-									}
-								>
-									{ __(
-										'Describe the purpose of the image.'
-									) }
-								</ExternalLink>
-								<br />
-								{ __( 'Leave empty if decorative.' ) }
-							</>
-						}
-					/>
-				</ToolsPanelItem>
-			) }
 			{ mediaType === 'image' && ! useFeaturedImage && (
 				<MediaTextResolutionTool
 					image={ image }
