@@ -1182,6 +1182,7 @@ export function useFloatingBoard( {
 
 	// Moving blocks shifts anchors without resizing anything or re-registering.
 	useLayoutEffect( () => {
+		store.setBlockOrder( orderedBlockIds );
 		store.requestMeasure();
 	}, [ store, threads, orderedBlockIds ] );
 
