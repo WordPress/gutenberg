@@ -1,6 +1,7 @@
 import type { RefObject } from 'react';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import type { WpTemplate } from '@wordpress/core-data';
 import { useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { __experimentalConfirmDialog as ConfirmDialog } from '@wordpress/components';
@@ -15,6 +16,8 @@ import { store as editorStore } from '../../store';
  * - Displays a 'Edit your template to edit this block' dialog when the user
  *   is focusing on editing page content and double clicks on a disabled
  *   template block.
+ * - Skips that dialog for the Front Page template, which only ever renders
+ *   the homepage, so editing it can't affect anything else on the site.
  *
  * @param props
  * @param props.contentRef Ref to the block
@@ -48,6 +51,23 @@ export default function EditTemplateBlocksNotification( {
 		[]
 	);
 
+	// The Front Page template only renders the homepage, so there's no other
+	// content a change could affect and no need to ask for confirmation.
+	const isFrontPageTemplate = useSelect(
+		( select ) => {
+			if ( ! templateId ) {
+				return false;
+			}
+			const template = select( coreStore ).getEntityRecord< WpTemplate >(
+				'postType',
+				'wp_template',
+				templateId
+			);
+			return template?.slug === 'front-page';
+		},
+		[ templateId ]
+	);
+
 	const [ isDialogOpen, setIsDialogOpen ] = useState( false );
 
 	useEffect( () => {
@@ -68,6 +88,13 @@ export default function EditTemplateBlocksNotification( {
 
 			if ( ! event.defaultPrevented ) {
 				event.preventDefault();
+				if ( isFrontPageTemplate ) {
+					onNavigateToEntityRecord( {
+						postId: templateId!,
+						postType: 'wp_template',
+					} );
+					return;
+				}
 				setIsDialogOpen( true );
 			}
 		};
@@ -77,7 +104,13 @@ export default function EditTemplateBlocksNotification( {
 		return () => {
 			canvas?.removeEventListener( 'dblclick', handleDblClick );
 		};
-	}, [ contentRef, canEditTemplate ] );
+	}, [
+		contentRef,
+		canEditTemplate,
+		isFrontPageTemplate,
+		onNavigateToEntityRecord,
+		templateId,
+	] );
 
 	if ( ! canEditTemplate ) {
 		return null;
