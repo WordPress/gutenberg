@@ -218,7 +218,10 @@ describe( 'PositionPanelPure offset', () => {
 		await user.click(
 			screen.getByRole( 'combobox', { name: 'Position' } )
 		);
-		await user.click( screen.getByRole( 'option', { name: /Sticky/ } ) );
+		// The listbox opens a frame after the click.
+		await user.click(
+			await screen.findByRole( 'option', { name: /Sticky/ } )
+		);
 		await settle();
 
 		expect( setAttributes ).toHaveBeenLastCalledWith( {
