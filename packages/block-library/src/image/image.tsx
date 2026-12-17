@@ -35,6 +35,8 @@ import {
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 	privateApis as blockEditorPrivateApis,
 	BlockSettingsMenuControls,
+	getStyleForState,
+	setStyleForState,
 } from '@wordpress/block-editor';
 import {
 	createInterpolateElement,
@@ -55,6 +57,13 @@ import { unlock } from '../lock-unlock';
 import { createUpgradedEmbedBlock } from '../embed/util';
 import { isExternalImage } from './edit';
 import { Caption } from '../utils/caption';
+import {
+	getGalleryCaptionPosition,
+	isValidImageCaptionPosition,
+	type ImageCaptionPosition,
+} from '../utils/image-caption-position';
+import { ImageCaptionPositionControl } from '../utils/image-caption-position-control';
+import { getViewportGalleryStyle } from '../gallery/responsive-styles';
 import { MediaControl } from '../utils/media-control';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import {
@@ -81,7 +90,6 @@ import type {
 	ImageLoadedNaturalSize,
 	ImageMedia,
 	ImagePixelSize,
-	ImageResizeDelta,
 	ImageSizeOption,
 	MediaSideloadFromUrl,
 	ImageWrapperProps,
@@ -282,6 +290,7 @@ function ContentOnlyControls( {
 export default function Image( {
 	temporaryURL,
 	isSideloading,
+	isCaptionForcedOutside,
 	attributes,
 	setAttributes,
 	isSingleSelected,
@@ -296,6 +305,8 @@ export default function Image( {
 	blockEditingMode,
 	parentLayoutType,
 	maxContentWidth,
+	resizeSize,
+	setResizeSize,
 }: ImageComponentProps ) {
 	const {
 		url = '',
@@ -317,16 +328,14 @@ export default function Image( {
 		lightbox,
 		metadata,
 		isDecorative,
+		captionPosition,
 	} = attributes;
 	const [ imageElement, setImageElement ] =
 		useState< HTMLImageElement | null >();
-	const [ resizeDelta, setResizeDelta ] = useState< ImageResizeDelta | null >(
-		null
-	);
 	const [ pixelSize, setPixelSize ] = useState< ImagePixelSize >( {} );
 	const [ offsetTop, setOffsetTop ] = useState( 0 );
 	const setResizeObserved = useResizeObserver( ( [ entry ] ) => {
-		if ( ! resizeDelta ) {
+		if ( ! resizeSize ) {
 			const [ box ] = entry.borderBoxSize;
 			setPixelSize( { width: box.inlineSize, height: box.blockSize } );
 		}
@@ -386,14 +395,20 @@ export default function Image( {
 
 	const {
 		canInsertCover,
+		galleryAttributes,
 		imageEditing,
 		imageSizes,
 		maxWidth,
 		editMediaEntity,
 	} = useSelect(
 		( select ) => {
-			const { getBlockRootClientId, canInsertBlockType, getSettings } =
-				select( blockEditorStore );
+			const {
+				getBlockAttributes,
+				getBlockName,
+				getBlockRootClientId,
+				canInsertBlockType,
+				getSettings,
+			} = select( blockEditorStore );
 
 			const rootClientId = getBlockRootClientId( clientId );
 			const settings = getSettings() as Record<
@@ -410,6 +425,11 @@ export default function Image( {
 				imageSizes: settings.imageSizes,
 				maxWidth: settings.maxWidth,
 				editMediaEntity: settings?.[ mediaEditKey ],
+				galleryAttributes:
+					rootClientId &&
+					getBlockName( rootClientId ) === 'core/gallery'
+						? getBlockAttributes( rootClientId )
+						: null,
 				canInsertCover: canInsertBlockType(
 					'core/cover',
 					rootClientId!
@@ -458,6 +478,8 @@ export default function Image( {
 	const hasNonContentControls = blockEditingMode === 'default';
 	const isContentOnlyMode = blockEditingMode === 'contentOnly';
 	const showDimensionsControls = allowResize && hasNonContentControls;
+	const showCaptionPosition =
+		!! url && hasNonContentControls && ! isDecorative;
 	const isResizable =
 		allowResize &&
 		hasNonContentControls &&
@@ -726,6 +748,74 @@ export default function Image( {
 		[ clientId, isSingleSelected ]
 	);
 	const selectedStyleStateKey = getStyleStateKey( selectedStyleState );
+	const viewport =
+		selectedStyleState?.viewport === 'default'
+			? undefined
+			: selectedStyleState?.viewport;
+	const captionViewportStyle = viewport
+		? getStyleForState( attributes.style, { viewport } )
+		: undefined;
+	const captionPositionOverride = viewport
+		? captionViewportStyle?.captionPosition
+		: captionPosition;
+	const hasCaptionPosition = isValidImageCaptionPosition(
+		captionPositionOverride
+	);
+	const defaultCaptionPosition = galleryAttributes ? undefined : 'outside';
+	const inheritedCaptionPosition =
+		viewport && isValidImageCaptionPosition( captionPosition )
+			? captionPosition
+			: defaultCaptionPosition;
+	const galleryViewportStyle = viewport
+		? getViewportGalleryStyle( galleryAttributes?.style, viewport )
+		: undefined;
+	const galleryCaptionPosition = getGalleryCaptionPosition(
+		galleryAttributes?.captionPosition,
+		galleryViewportStyle?.captionPosition
+	);
+	const requestedCaptionPosition = hasCaptionPosition
+		? captionPositionOverride
+		: ( inheritedCaptionPosition ?? galleryCaptionPosition );
+	const activeCaptionPosition = isCaptionForcedOutside
+		? 'outside'
+		: requestedCaptionPosition;
+	let captionPositionHelp;
+	if ( isCaptionForcedOutside ) {
+		captionPositionHelp = __(
+			'Captions appear outside images with a custom border or the Rounded style.'
+		);
+	} else if (
+		! hasCaptionPosition &&
+		inheritedCaptionPosition === undefined
+	) {
+		captionPositionHelp = __( 'Uses the Gallery setting.' );
+	}
+	const showResolution = ! viewport && !! imageSizeOptions.length;
+
+	function setCaptionPosition( value?: ImageCaptionPosition ) {
+		const position = value === inheritedCaptionPosition ? undefined : value;
+		if ( viewport ) {
+			const viewportStyle =
+				captionViewportStyle &&
+				typeof captionViewportStyle === 'object' &&
+				! Array.isArray( captionViewportStyle )
+					? captionViewportStyle
+					: {};
+			setAttributes( {
+				style: setStyleForState(
+					attributes.style,
+					{ viewport },
+					{
+						...viewportStyle,
+						captionPosition: position,
+					}
+				) as ImageAttributes[ 'style' ],
+			} );
+			return;
+		}
+		setAttributes( { captionPosition: position } );
+	}
+
 	const activeWidth = getActiveDimensionValue( {
 		attributes,
 		selectedState: selectedStyleState,
@@ -838,6 +928,7 @@ export default function Image( {
 	const resetSettings = () => {
 		setAttributes( {
 			lightbox: undefined,
+			captionPosition: undefined,
 		} );
 		updateImage( DEFAULT_MEDIA_SIZE_SLUG );
 	};
@@ -1191,19 +1282,43 @@ export default function Image( {
 					</ToolsPanelItem>
 				) }
 			</InspectorControls>
-			{ !! imageSizeOptions.length && (
-				<InspectorControls>
+			{ ( showResolution || showCaptionPosition ) && (
+				<InspectorControls
+					group={ viewport ? 'style-state' : 'default' }
+				>
 					<ToolsPanel
+						key={ selectedStyleStateKey }
 						label={ __( 'Settings' ) }
-						resetAll={ resetSettings }
+						resetAll={
+							viewport
+								? () => setCaptionPosition()
+								: resetSettings
+						}
 						dropdownMenuProps={ dropdownMenuProps }
 					>
-						<ResolutionTool
-							value={ sizeSlug }
-							defaultValue={ DEFAULT_MEDIA_SIZE_SLUG }
-							onChange={ updateImage }
-							options={ imageSizeOptions }
-						/>
+						{ showResolution && (
+							<ResolutionTool
+								value={ sizeSlug }
+								defaultValue={ DEFAULT_MEDIA_SIZE_SLUG }
+								onChange={ updateImage }
+								options={ imageSizeOptions }
+							/>
+						) }
+						{ showCaptionPosition && (
+							<ToolsPanelItem
+								label={ __( 'Image caption position' ) }
+								isShownByDefault
+								hasValue={ () => hasCaptionPosition }
+								onDeselect={ () => setCaptionPosition() }
+							>
+								<ImageCaptionPositionControl
+									value={ activeCaptionPosition }
+									disabled={ isCaptionForcedOutside }
+									help={ captionPositionHelp }
+									onChange={ setCaptionPosition }
+								/>
+							</ToolsPanelItem>
+						) }
 					</ToolsPanel>
 				</InspectorControls>
 			) }
@@ -1292,15 +1407,8 @@ export default function Image( {
 						height={ naturalHeight }
 						style={ {
 							aspectRatio,
-							...( resizeDelta
-								? {
-										width:
-											pixelSize.width! +
-											resizeDelta.width,
-										height:
-											pixelSize.height! +
-											resizeDelta.height,
-									}
+							...( resizeSize
+								? resizeSize
 								: ( () => {
 										const style: CSSProperties = {};
 										if ( width === 'auto' ) {
@@ -1431,11 +1539,14 @@ export default function Image( {
 					toggleSelection( false );
 				} }
 				onResize={ ( event, direction, elt, delta ) => {
-					setResizeDelta( delta );
+					setResizeSize( {
+						width: pixelSize.width! + delta.width,
+						height: pixelSize.height! + delta.height,
+					} );
 				} }
 				onResizeStop={ ( event, direction, elt, delta ) => {
 					toggleSelection( true );
-					setResizeDelta( null );
+					setResizeSize( null );
 					setPixelSize( ( current ) => ( {
 						width: current.width! + delta.width,
 						height: current.height! + delta.height,

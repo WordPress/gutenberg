@@ -10,7 +10,10 @@ import { useViewportMatch } from '@wordpress/compose';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
-import { Button, __experimentalHStack as HStack } from '@wordpress/components';
+import {
+	Button as WCButton,
+	__experimentalHStack as HStack,
+} from '@wordpress/components';
 import { addQueryArgs, removeQueryArgs } from '@wordpress/url';
 import { backup, seen } from '@wordpress/icons';
 import { store as editSiteStore } from '../../store';
@@ -49,7 +52,7 @@ const GlobalStylesPageActions = ( {
 
 	return (
 		<HStack className="edit-site-styles__header-actions">
-			<Button
+			<WCButton
 				isPressed={ isStyleBookOpened }
 				icon={ seen }
 				label={ __( 'Style Book' ) }
@@ -63,7 +66,7 @@ const GlobalStylesPageActions = ( {
 				} }
 				size="compact"
 			/>
-			<Button
+			<WCButton
 				isPressed={ areRevisionsOpened }
 				icon={ backup }
 				label={ __( 'Revisions' ) }

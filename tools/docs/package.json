@@ -26,11 +26,11 @@
 		"chalk": "^4.1.1",
 		"change-case": "^4.1.2",
 		"comment-parser": "^1.1.1",
-		"execa": "^4.0.2",
+		"cross-spawn": "^7.0.6",
 		"fast-glob": "^3.2.7",
-		"glob": "^14.0.6",
 		"json2md": "^2.0.1",
 		"react-docgen-typescript": "^2.4.0",
+		"signal-exit": "^3.0.7",
 		"typescript": "npm:@typescript/typescript6@^6.0.2"
 	},
 	"publishConfig": {

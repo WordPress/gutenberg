@@ -1,5 +1,5 @@
 import { useSelect, useDispatch } from '@wordpress/data';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { store as interfaceStore } from '@wordpress/interface';
 import { __, _x, isRTL, sprintf } from '@wordpress/i18n';
 import { dateI18n, getSettings as getDateSettings } from '@wordpress/date';
@@ -79,7 +79,7 @@ function RevisionsHeader( {
 		<HeaderSkeleton
 			className="editor-revisions-header"
 			toolbar={
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					size="compact"
 					icon={ seen }
@@ -101,7 +101,7 @@ function RevisionsHeader( {
 				<>
 					<PostPreviewButton className="editor-header__post-preview-button" />
 
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						icon={ isRTL() ? drawerLeft : drawerRight }
 						label={ _x( 'Settings', 'panel button label' ) }
@@ -120,15 +120,15 @@ function RevisionsHeader( {
 						size="compact"
 					/>
 
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="secondary"
 						size="compact"
 						onClick={ () => setCurrentRevisionId( null ) }
 					>
 						{ __( 'Exit' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						accessibleWhenDisabled
 						variant="primary"
@@ -138,7 +138,7 @@ function RevisionsHeader( {
 						onClick={ handleRestore }
 					>
 						{ __( 'Restore' ) }
-					</Button>
+					</WCButton>
 					<MoreMenu isRevisionMode />
 				</>
 			}
