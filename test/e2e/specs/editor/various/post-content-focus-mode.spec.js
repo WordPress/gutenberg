@@ -29,6 +29,76 @@ test.describe( 'Post Content focus mode', () => {
 		await requestUtils.deleteAllBlocks();
 	} );
 
+	test( 'hides the hover outline on the disabled Post Content wrapper', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Page paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+
+		const postContent = editor.canvas.getByRole( 'document', {
+			name: 'Block: Content',
+			exact: true,
+		} );
+		await postContent.evaluate( ( element ) => {
+			element.style.padding = '40px';
+		} );
+		const box = await postContent.boundingBox();
+		await page.mouse.move( box.x + 10, box.y + 10 );
+		await expect( postContent ).toHaveClass( /is-hovered/ );
+		await expect
+			.poll( () =>
+				postContent.evaluate(
+					( element ) =>
+						element.ownerDocument.defaultView.getComputedStyle(
+							element,
+							'::after'
+						).outlineStyle
+				)
+			)
+			.toBe( 'none' );
+	} );
+
+	test( 'shows the hover outline on an editable block inside Post Content', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Page paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+		await page.evaluate( () => {
+			window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock();
+		} );
+
+		const paragraph = editor.canvas.getByRole( 'document', {
+			name: 'Block: Paragraph',
+		} );
+		await paragraph.hover();
+		await expect( paragraph ).toHaveClass( /is-hovered/ );
+		await expect
+			.poll( () =>
+				paragraph.evaluate(
+					( element ) =>
+						element.ownerDocument.defaultView.getComputedStyle(
+							element,
+							'::after'
+						).outlineStyle
+				)
+			)
+			.toBe( 'solid' );
+	} );
+
 	test( 'keeps Post Content unselectable while its blocks remain editable and visible in List View', async ( {
 		admin,
 		editor,
