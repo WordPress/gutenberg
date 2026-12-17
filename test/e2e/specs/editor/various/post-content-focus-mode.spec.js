@@ -99,6 +99,44 @@ test.describe( 'Post Content focus mode', () => {
 		).toHaveText( 'New paragraph' );
 	} );
 
+	test( 'stops block selection at Title before disabled Post Content', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Page paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+
+		const title = editor.canvas.getByRole( 'document', {
+			name: 'Block: Title',
+		} );
+		await title.click();
+		await page.keyboard.press( 'Shift+ArrowDown' );
+		await expect.poll( editor.getFocusOwnerLabel ).toBe( 'Block: Title' );
+		expect(
+			await page.evaluate( () => {
+				const store = window.wp.data.select( 'core/block-editor' );
+				return store
+					.getSelectedBlockClientIds()
+					.map( ( id ) => store.getBlockName( id ) );
+			} )
+		).toEqual( [ 'core/post-title' ] );
+		await page.keyboard.press( 'ArrowDown' );
+		expect(
+			await page.evaluate( () => {
+				const store = window.wp.data.select( 'core/block-editor' );
+				return store
+					.getSelectedBlockClientIds()
+					.map( ( id ) => store.getBlockName( id ) );
+			} )
+		).not.toContain( 'core/post-content' );
+	} );
+
 	test( 'hides the hover outline on the disabled Post Content wrapper', async ( {
 		admin,
 		editor,
