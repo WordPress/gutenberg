@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   Font Library: Install a font as its own family when another installed family has the same slug, for example when the names differ only in non-Latin letters.
+-   Font Library: Install a font as its own family when another installed family has the same slug, for example when the names differ only in non-Latin letters ([#88711](https://github.com/WordPress/gutenberg/pull/88711)).
 
 ## 2.4.0 (2026-12-16)
 
