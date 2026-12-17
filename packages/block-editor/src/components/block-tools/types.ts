@@ -65,6 +65,4 @@ export interface BlockToolbarPopoverPositionProps {
 	placement: 'top-start';
 	flip: boolean;
 	shift: boolean;
-	/** Moves the toolbar along the block's top edge, in pixels. */
-	offset?: { crossAxis: number };
 }
