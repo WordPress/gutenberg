@@ -137,6 +137,92 @@ test.describe( 'Post Content focus mode', () => {
 		).not.toContain( 'core/post-content' );
 	} );
 
+	test( 'keeps selection inside Post Content when extending above its first paragraph (@firefox, @webkit)', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'First paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+
+		await editor.canvas.getByText( 'First paragraph' ).click();
+		await page.keyboard.press( 'Home' );
+		await page.keyboard.press( 'Shift+ArrowUp' );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					return store
+						.getSelectedBlockClientIds()
+						.map( ( id ) => store.getBlockName( id ) );
+				} )
+			)
+			.toEqual( [ 'core/paragraph' ] );
+		await page.keyboard.type( 'Edited ' );
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )
+		).toHaveText( 'Edited First paragraph' );
+	} );
+
+	test( 'extends selection across paragraphs within Post Content (@firefox, @webkit)', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		for ( const content of [ 'First paragraph', 'Second paragraph' ] ) {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content },
+			} );
+		}
+		await postContentFocusMode.enableShowTemplate();
+
+		await editor.canvas.getByText( 'Second paragraph' ).click();
+		await page.keyboard.press( 'Home' );
+		await page.keyboard.press( 'Shift+ArrowUp' );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					return store
+						.getSelectedBlockClientIds()
+						.map( ( id ) => store.getBlockName( id ) );
+				} )
+			)
+			.toEqual( [ 'core/paragraph', 'core/paragraph' ] );
+		await page.keyboard.press( 'Shift+ArrowUp' );
+		await page.keyboard.press( 'Shift+ArrowUp' );
+		await page.keyboard.press( 'Shift+ArrowUp' );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					return store
+						.getSelectedBlockClientIds()
+						.map( ( id ) => store.getBlockName( id ) );
+				} )
+			)
+			.toEqual( [ 'core/paragraph', 'core/paragraph' ] );
+		await expect
+			.poll( () =>
+				editor.canvas
+					.getByText( 'First paragraph' )
+					.evaluate( ( element ) =>
+						element.ownerDocument.defaultView
+							.getSelection()
+							.toString()
+					)
+			)
+			.toContain( 'First paragraph' );
+	} );
+
 	test( 'hides the hover outline on the disabled Post Content wrapper', async ( {
 		admin,
 		editor,

@@ -215,12 +215,13 @@ export default function useArrowNav() {
 
 		function isClosestTabbableABlock(
 			target: Element,
-			isReverse: boolean
+			isReverse: boolean,
+			container: Element
 		) {
 			const closestTabbable = getClosestTabbable(
 				target,
 				isReverse,
-				node
+				container
 			);
 			return closestTabbable && getBlockClientId( closestTabbable );
 		}
@@ -302,6 +303,47 @@ export default function useArrowNav() {
 							) {
 								multiSelect( anchorClientId!, nextClientId );
 							}
+						}
+					} else if (
+						selection.rangeCount &&
+						! selection.isCollapsed
+					) {
+						const focusNode = selection.focusNode;
+						const focusElement =
+							focusNode?.nodeType === focusNode?.ELEMENT_NODE
+								? ( focusNode as Element )
+								: focusNode?.parentElement;
+						const editable = focusElement?.closest(
+							'[contenteditable="true"]'
+						);
+						const focusBlock = (
+							editable && editable !== node
+								? editable
+								: focusElement?.closest(
+										'.block-editor-block-list__block'
+									)
+						) as HTMLElement | null | undefined;
+						const boundary = focusBlock?.closest(
+							'.is-editing-disabled-non-inherited'
+						);
+						if (
+							focusBlock &&
+							boundary &&
+							node.contains( boundary ) &&
+							isNavEdge( focusBlock, isReverse ) &&
+							! isClosestTabbableABlock(
+								focusBlock,
+								isReverse,
+								boundary
+							)
+						) {
+							// Extend only to the list's edge so native multi-selection
+							// cannot include its unselectable wrapper.
+							selection.extend(
+								focusBlock,
+								isReverse ? 0 : focusBlock.childNodes.length
+							);
+							event.preventDefault();
 						}
 					}
 					return;
@@ -394,9 +436,22 @@ export default function useArrowNav() {
 
 			if ( shiftKey ) {
 				if ( isNavEdge( target, isReverse ) ) {
-					if ( isClosestTabbableABlock( target, isReverse ) ) {
+					// A disabled wrapper is not a selectable block. Keep native
+					// selection in its editable list so it cannot be promoted to
+					// the wrapper when it crosses into another part of the canvas.
+					const boundary = target.closest(
+						'.is-editing-disabled-non-inherited'
+					);
+					const container =
+						boundary && node.contains( boundary ) ? boundary : node;
+					if (
+						isClosestTabbableABlock( target, isReverse, container )
+					) {
 						setContentEditableWrapper( node, true );
-					} else if ( node.contentEditable === 'true' ) {
+					} else if (
+						node.contentEditable === 'true' ||
+						container !== node
+					) {
 						// There is no block to extend the selection into.
 						// Within an editable wrapper the selection could
 						// natively escape into surrounding editable elements
