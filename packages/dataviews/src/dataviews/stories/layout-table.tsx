@@ -25,9 +25,15 @@ export const LayoutTableComponent = ( {
 		search: '',
 		page: 1,
 		perPage: 10,
-		layout: {},
+		layout: {
+			styles: {
+				// Narrow enough that the file name needs more than three
+				// lines, so the table shows its "Show more" button.
+				fileName: { maxWidth: '24ch' },
+			},
+		},
 		filters: [],
-		fields: [ 'categories' ],
+		fields: [ 'fileName', 'categories' ],
 		titleField: 'title',
 		descriptionField: 'description',
 		mediaField: 'image',
