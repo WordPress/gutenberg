@@ -229,7 +229,6 @@ async function preloadResolutions( postType: string, postId: number ) {
 							postType,
 							postId
 						),
-						core.getAutosaves( postType, postId ),
 						core.getDefaultTemplateId( { slug: 'front-page' } ),
 						core.canUser( 'create', {
 							kind: 'postType',
@@ -259,6 +258,17 @@ async function preloadResolutions( postType: string, postId: number ) {
 		}
 
 		if ( postType && postId ) {
+			// The autosave request is scoped to the current user, so it can
+			// only be kicked once `getCurrentUser` has resolved above. The args
+			// must match `isEditedPostAutosaveable` in `@wordpress/editor`
+			// exactly, or the resolution is not shared and the editor refetches.
+			const currentUserId = coreSelect.getCurrentUser()?.id;
+			if ( currentUserId !== undefined ) {
+				tasks.push(
+					core.getAutosave( postType, postId, currentUserId )
+				);
+			}
+
 			const post = coreSelect.getEntityRecord< Post >(
 				'postType',
 				postType,
