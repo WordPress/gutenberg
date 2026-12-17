@@ -71,6 +71,7 @@ test.describe( 'Toolbar roving tabindex', () => {
 
 		// ensures table block toolbar uses roving tabindex
 		await editor.insertBlock( { name: 'core/table' } );
+		await page.keyboard.press( 'Escape' );
 		await page.keyboard.press( 'ArrowLeft' );
 		await ToolbarRovingTabindexUtils.testBlockToolbarKeyboardNavigation(
 			'Block: Table',
