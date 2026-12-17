@@ -19,10 +19,7 @@ export interface InspectorControlsTabsProps {
 	contentClientIds?: string[];
 }
 
-export type InspectorControlsSingleColumnProps = Omit<
-	InspectorControlsTabsProps,
-	'tabs'
->;
+export type InspectorControlsSingleColumnProps = InspectorControlsTabsProps;
 
 export interface ContentTabProps {
 	contentClientIds?: string[];

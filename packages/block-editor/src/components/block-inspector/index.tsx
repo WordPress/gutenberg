@@ -581,6 +581,7 @@ const BlockInspectorSingleBlock = ( {
 			) }
 			{ ! isEditingStyleState && isSingleColumn && (
 				<InspectorControlsSingleColumn
+					tabs={ availableTabs }
 					hasBlockStyles={ hasBlockStyles }
 					clientId={ renderedBlockClientId }
 					blockName={ blockName }

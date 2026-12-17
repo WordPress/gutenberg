@@ -1,6 +1,6 @@
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect, useRef } from '@wordpress/element';
-import { TAB_LIST_VIEW } from './utils';
+import { TAB_LIST_VIEW, TAB_SETTINGS, TAB_STYLES } from './utils';
 import StylesTab from './styles-tab';
 import ContentTab from './content-tab';
 import AdvancedControls from './advanced-controls-panel';
@@ -35,6 +35,7 @@ declare global {
  * @param props.hasBlockStyles   Whether the block has style variations.
  * @param props.isSectionBlock   Whether the block is a section block.
  * @param props.contentClientIds The client IDs of a section's content blocks.
+ * @param props.tabs             The tabs the block would show.
  */
 export default function InspectorControlsSingleColumn( {
 	blockName,
@@ -42,6 +43,7 @@ export default function InspectorControlsSingleColumn( {
 	hasBlockStyles,
 	isSectionBlock,
 	contentClientIds,
+	tabs,
 }: InspectorControlsSingleColumnProps ) {
 	const listViewRef = useRef< HTMLDivElement >( null );
 	const requestedTab = useSelect(
@@ -91,6 +93,16 @@ export default function InspectorControlsSingleColumn( {
 		clearRequestedInspectorTab,
 	] );
 
+	// Show the same panels the tabs would. Styles and Advanced appear only
+	// when their tab would, except that a lone tab stacks every group, as
+	// the inspector does without tabs. Section blocks, such as a template's
+	// blocks while editing a page, don't get the stacked groups.
+	const hasTab = ( name: string ) =>
+		tabs.some( ( tab ) => tab.name === name );
+	const isStacked = tabs.length === 1 && ! isSectionBlock;
+	const showStyles = hasTab( TAB_STYLES.name ) || isStacked;
+	const showAdvanced = hasTab( TAB_SETTINGS.name ) || isStacked;
+
 	return (
 		<div className="block-editor-block-inspector__single-column">
 			<ContentTab contentClientIds={ contentClientIds } />
@@ -99,14 +111,16 @@ export default function InspectorControlsSingleColumn( {
 			<ListViewContentPopover listViewRef={ listViewRef } />
 			<InspectorControls.Slot />
 			<InspectorControls.Slot group="bindings" />
-			<StylesTab
-				blockName={ blockName }
-				clientId={ clientId }
-				hasBlockStyles={ hasBlockStyles }
-				isSectionBlock={ isSectionBlock }
-				contentClientIds={ contentClientIds }
-			/>
-			{ !! blockName && <AdvancedControls /> }
+			{ showStyles && (
+				<StylesTab
+					blockName={ blockName }
+					clientId={ clientId }
+					hasBlockStyles={ hasBlockStyles }
+					isSectionBlock={ isSectionBlock }
+					contentClientIds={ contentClientIds }
+				/>
+			) }
+			{ showAdvanced && !! blockName && <AdvancedControls /> }
 		</div>
 	);
 }
