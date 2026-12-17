@@ -44,6 +44,7 @@ import type { BlockToolbarProps, PrivateBlockToolbarProps } from './types';
  * @param props.__experimentalOnIndexChange Callback function to be called when the index of the focused toolbar item changes.
  * @param props.variant                     Style variant of the toolbar: `toolbar` for the floating surface, `unstyled` for a flat bar.
  * @param props.showPlaceholder             While no block is selected, show the default block's icon and the mover, disabled.
+ * @param props.isFloating                  For the toolbar that floats next to the block: show the parent selector before the toolbar, on its own surface.
  * @param props.toolbarRef                  Receives the toolbar box, which follows the parent selector.
  */
 export function PrivateBlockToolbar( {
@@ -53,6 +54,7 @@ export function PrivateBlockToolbar( {
 	__experimentalOnIndexChange,
 	variant = 'unstyled',
 	showPlaceholder = false,
+	isFloating = false,
 	toolbarRef,
 }: PrivateBlockToolbarProps ) {
 	const {
@@ -196,7 +198,6 @@ export function PrivateBlockToolbar( {
 		'is-connected': isUsingBindings,
 	} );
 
-	const isFloating = variant === 'toolbar';
 	const parentSelector = showParentSelector &&
 		! isMultiToolbar &&
 		isLargeViewport && <BlockParentSelector />;
@@ -298,9 +299,9 @@ export function PrivateBlockToolbar( {
 			className={ classes }
 			/* translators: accessibility text for the block toolbar */
 			aria-label={ __( 'Block tools' ) }
-			// The floating toolbar paints a surface for each part it stacks,
-			// so the toolbar around them paints none.
-			variant="unstyled"
+			// `"toolbar"` selects the surfaced toolbar. `PrivateBlockToolbar`
+			// defaults to `"unstyled"`, which is the flat docked bar.
+			variant={ variant === 'toolbar' ? undefined : variant }
 			focusOnMount={ focusOnMount }
 			__experimentalInitialIndex={ __experimentalInitialIndex }
 			__experimentalOnIndexChange={ __experimentalOnIndexChange }

@@ -213,6 +213,7 @@ export default function useBlockToolbarPopoverProps( {
 		( popoverNode: HTMLElement ) => {
 			popoverNodeRef.current = popoverNode;
 			setToolbarHeight( popoverNode.offsetHeight );
+			// On mount, the layout effect below runs before the popover renders.
 			updateParentSelectorRoom();
 
 			// The room changes with the parent selector's contents, such as
@@ -231,14 +232,11 @@ export default function useBlockToolbarPopoverProps( {
 		[ updateParentSelectorRoom ]
 	);
 
-	// The newly selected block may or may not have a parent selector.
-	useLayoutEffect( updateParentSelectorRoom, [
-		clientId,
-		updateParentSelectorRoom,
-	] );
+	// Selecting a block can add or remove the parent selector without changing
+	// `clientId`: the children of a block that captures toolbars share its popover.
+	useLayoutEffect( updateParentSelectorRoom );
 
-	// Both values are kept apart, so that React skips the render when neither
-	// changes, such as on most block resizes.
+	// Separate states, so that React skips the render when neither changes.
 	const updateProps = useCallback( () => {
 		setProps(
 			getProps(

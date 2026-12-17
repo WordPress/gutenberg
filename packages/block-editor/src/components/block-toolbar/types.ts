@@ -35,6 +35,11 @@ export interface PrivateBlockToolbarProps {
 	 * mover, disabled.
 	 */
 	showPlaceholder?: boolean;
+	/**
+	 * For the toolbar that floats next to the block: show the parent selector
+	 * before the toolbar, on its own surface.
+	 */
+	isFloating?: boolean;
 	/** Receives the toolbar box, which follows the parent selector. */
 	toolbarRef?: RefObject< HTMLDivElement | null >;
 }
