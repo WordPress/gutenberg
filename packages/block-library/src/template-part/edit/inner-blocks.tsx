@@ -7,12 +7,16 @@ import {
 	useSettings,
 	store as blockEditorStore,
 	useBlockEditingMode,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import { parse } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import type { TemplatePartAttributes } from '../types';
+import { unlock } from '../../lock-unlock';
+
+const { GlobalElementOverlay } = unlock( blockEditorPrivateApis );
 
 type EditorLayout = NonNullable<
 	Parameters< typeof useInnerBlocksProps >[ 1 ]
@@ -21,11 +25,15 @@ type EditorLayout = NonNullable<
 type LayoutConfig = TemplatePartAttributes[ 'layout' ];
 
 interface InnerBlocksProps {
+	/** The template part block. */
+	clientId: string;
 	postId: string;
 	hasInnerBlocks?: boolean;
 	layout?: LayoutConfig;
 	tagName: ElementType;
 	blockProps: Record< string, unknown >;
+	/** What the button that opens the part says, such as "Edit header". */
+	editLabel: string;
 }
 
 function useRenderAppender( hasInnerBlocks?: boolean ) {
@@ -115,11 +123,13 @@ function NonEditableTemplatePartPreview( {
 }
 
 function EditableTemplatePartInnerBlocks( {
+	clientId,
 	postId: id,
 	hasInnerBlocks,
 	layout,
 	tagName: TagName,
 	blockProps,
+	editLabel,
 }: InnerBlocksProps ) {
 	const onNavigateToEntityRecord = useSelect(
 		( select ) =>
@@ -143,26 +153,44 @@ function EditableTemplatePartInnerBlocks( {
 
 	const blockEditingMode = useBlockEditingMode();
 
-	const customProps =
-		blockEditingMode === 'contentOnly' && onNavigateToEntityRecord
-			? {
-					onDoubleClick: () =>
-						onNavigateToEntityRecord( {
-							postId: id,
-							postType: 'wp_template_part',
-						} ),
-				}
-			: {};
+	// Seen from a page, the part is not the page's to change, and opens in
+	// its own editor instead. See DisableNonPageContentBlocks.
+	if ( blockEditingMode !== 'contentOnly' || ! onNavigateToEntityRecord ) {
+		return <TagName { ...innerBlocksProps } />;
+	}
 
-	return <TagName { ...innerBlocksProps } { ...customProps } />;
+	const onEdit = () =>
+		onNavigateToEntityRecord( {
+			postId: id,
+			postType: 'wp_template_part',
+		} );
+
+	/*
+	 * The overlay comes after the part's blocks, so it covers them and is the
+	 * next stop in the tab order from the part itself, whose blocks can't be
+	 * focused from the page.
+	 */
+	return (
+		<TagName { ...innerBlocksProps } onDoubleClick={ onEdit }>
+			{ innerBlocksProps.children }
+			<GlobalElementOverlay
+				clientId={ clientId }
+				label={ editLabel }
+				onEdit={ onEdit }
+				returnKey={ `wp_template_part:${ id }` }
+			/>
+		</TagName>
+	);
 }
 
 export default function TemplatePartInnerBlocks( {
+	clientId,
 	postId: id,
 	hasInnerBlocks,
 	layout,
 	tagName: TagName,
 	blockProps,
+	editLabel,
 }: InnerBlocksProps ) {
 	const { canViewTemplatePart, canEditTemplatePart } = useSelect(
 		( select ) => {
@@ -192,11 +220,13 @@ export default function TemplatePartInnerBlocks( {
 
 	return (
 		<TemplatePartInnerBlocksComponent
+			clientId={ clientId }
 			postId={ id }
 			hasInnerBlocks={ hasInnerBlocks }
 			layout={ layout }
 			tagName={ TagName }
 			blockProps={ blockProps }
+			editLabel={ editLabel }
 		/>
 	);
 }
