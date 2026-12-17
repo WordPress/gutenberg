@@ -40,7 +40,7 @@ Display a heading that toggles the accordion panel.
 
 ## Accordion Item
 
-Wrap the heading and panel in one unit.
+Group a heading and its panel into a single collapsible item.
 
 -	**Name:** [core/accordion-item](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/core-block-accordion-item/)
 -	**Category:** [design](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/)
@@ -51,7 +51,7 @@ Wrap the heading and panel in one unit.
 
 ## Accordion Panel
 
-Contain the hidden or revealed content beneath the heading.
+Add content that is shown or hidden when the heading is toggled.
 
 -	**Name:** [core/accordion-panel](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/core-block-accordion-panel/)
 -	**Category:** [design](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/)
@@ -231,7 +231,7 @@ Display a link to reply to a comment.
 
 ## Comment Template
 
-Contain the block elements used to display a comment, like the title, date, author, avatar and more.
+Design how each comment is displayed, using blocks like the date, author, avatar and more.
 
 -	**Name:** [core/comment-template](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/core-block-comment-template/)
 -	**Category:** [design](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/)
@@ -714,7 +714,7 @@ Display the next or previous post link that is adjacent to the current post.
 
 ## Post Template
 
-Contain the block elements used to render a post, like the title, date, featured image, content or excerpt, and more.
+Design how each post in the query is displayed, using blocks like the title, date, featured image, excerpt and more.
 
 -	**Name:** [core/post-template](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-post-template/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
@@ -777,7 +777,7 @@ An advanced block that allows displaying post types based on different query par
 
 ## No Results
 
-Contain the block elements used to render content when no query results are found.
+Add content to display when the query returns no results.
 
 -	**Name:** [core/query-no-results](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-query-no-results/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
@@ -1059,7 +1059,7 @@ Display the name of a taxonomy term.
 
 ## Term Template
 
-Contain the block elements used to render a taxonomy term, like the name, description, and more.
+Design how each taxonomy term is displayed, using blocks like the name, description and more.
 
 -	**Name:** [core/term-template](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-term-template/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
