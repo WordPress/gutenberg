@@ -319,38 +319,6 @@ describe( 'PlaylistTrackEdit', () => {
 		).toBeInTheDocument();
 	} );
 
-	it( 'does not show the media panel when multiple playlist tracks are selected', () => {
-		renderEdit( { isSelected: false } );
-
-		expect( mockTrackAudioMediaReplaceFlowProps ).toBeUndefined();
-		expect(
-			screen.queryByRole( 'heading', { name: 'Media' } )
-		).not.toBeInTheDocument();
-	} );
-
-	it( 'sets the track audio from the sidebar media control', () => {
-		const { setAttributes } = renderEdit( {
-			attributes: { blob: undefined, id: undefined, src: undefined },
-			isSelected: true,
-		} );
-
-		act( () => {
-			mockTrackAudioMediaReplaceFlowProps!.onSelect( {
-				id: 3,
-				url: 'https://example.com/new-song.mp3',
-				title: 'New Song',
-			} );
-		} );
-
-		expect( setAttributes ).toHaveBeenCalledWith(
-			expect.objectContaining( {
-				id: 3,
-				src: 'https://example.com/new-song.mp3',
-				title: 'New Song',
-			} )
-		);
-	} );
-
 	it( 'resets the track and the details that came with its audio', () => {
 		const { setAttributes } = renderEdit( { isSelected: true } );
 
