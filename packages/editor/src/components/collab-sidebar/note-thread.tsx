@@ -44,6 +44,7 @@ import {
 } from './utils/dom';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+import { useNoteLock } from './use-note-lock';
 
 const { useBlockElement } = unlock( blockEditorPrivateApis );
 
@@ -140,6 +141,12 @@ export function NoteThread( {
 	const isKeyboardTabbingRef = useRef( false );
 	// Minimized threads expand only while focused, not on block selection.
 	const [ hasFocus, setHasFocus ] = useState( false );
+	const { lockedActions } = useNoteLock();
+
+	// On a resolved thread the form reopens the note as well as replying.
+	const canSubmitReply =
+		! lockedActions.has( 'reply' ) &&
+		( 'approved' !== note.status || ! lockedActions.has( 'resolve' ) );
 
 	const registerThread = floating?.registerThread;
 	const unregisterThread = floating?.unregisterThread;
@@ -345,20 +352,22 @@ export function NoteThread( {
 			aria-label={ ariaLabel }
 			aria-expanded={ isSelected }
 		>
-			<WCButton
-				className="editor-collab-sidebar-panel__skip-to-note"
-				variant="secondary"
-				size="compact"
-				onClick={ () => {
-					focusNoteThread(
-						note.id as unknown as string,
-						sidebarRef.current,
-						'[role="textbox"]'
-					);
-				} }
-			>
-				{ __( 'Add new reply' ) }
-			</WCButton>
+			{ canSubmitReply && (
+				<WCButton
+					className="editor-collab-sidebar-panel__skip-to-note"
+					variant="secondary"
+					size="compact"
+					onClick={ () => {
+						focusNoteThread(
+							note.id as unknown as string,
+							sidebarRef.current,
+							'[role="textbox"]'
+						);
+					} }
+				>
+					{ __( 'Add new reply' ) }
+				</WCButton>
+			) }
 			{ ! note.blockClientId && (
 				<p className="editor-collab-sidebar-panel__deleted-block-notice">
 					{ __( 'Original block deleted.' ) }
@@ -422,7 +431,7 @@ export function NoteThread( {
 					isThreadResolved={ isThreadResolved }
 				/>
 			) }
-			{ isSelected && (
+			{ isSelected && canSubmitReply && (
 				<NoteReply
 					note={ note }
 					onEditNote={ onEdit }
