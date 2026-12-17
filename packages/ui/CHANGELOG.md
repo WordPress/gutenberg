@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   `Autocomplete`: Add a `Trigger` subcomponent that opens the popup from a button, for pickers that put the input inside the popup ([#83538](https://github.com/WordPress/gutenberg/pull/83538)).
+
 ## 0.29.0 (2026-12-16)
 
 ### New Features
