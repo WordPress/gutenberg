@@ -11,6 +11,9 @@ const AUTOSAVE_FAILED_NO_RESPONSE =
 const UPDATING_FAILED_OFFLINE =
 	'Updating failed because you were offline. Please verify your connection and try again.';
 
+const UPDATING_FAILED =
+	'Updating failed. Keep this page open and try updating again.';
+
 const withDetails = ( details ) => ( { content: AUTOSAVE_FAILED, details } );
 
 const isAutosaveRequest = ( request ) =>
@@ -285,10 +288,55 @@ test.describe( 'Autosave failure notice', () => {
 		await autosaveFailure.edit();
 		await autosaveResponse;
 
-		// TODO: Time out a request that never finishes.
 		expect( requests ).toBe( 1 );
 		expect( await autosaveFailure.getNotices() ).toEqual( [] );
 	} );
+
+	for ( const [ title, options, notice ] of [
+		[ 'autosave', { isAutosave: true }, AUTOSAVE_FAILED_NO_RESPONSE ],
+		[ 'manual save', {}, UPDATING_FAILED ],
+	] ) {
+		test( `${ title } without a response times out, and the post can be saved again`, async ( {
+			autosaveFailure,
+			page,
+			pageUtils,
+		} ) => {
+			const isPostRequest = ( url ) =>
+				/\/wp\/v2\/posts\/\d+/.test( decodeURIComponent( url.href ) );
+			const isSaving = () =>
+				page.evaluate( () =>
+					window.wp.data.select( 'core/editor' ).isSavingPost()
+				);
+			await autosaveFailure.edit();
+			await page.clock.install();
+
+			// Leaves the request pending.
+			await page.route( isPostRequest, () => {} );
+			const request = page.waitForRequest(
+				( req ) =>
+					req.method() === 'POST' &&
+					isPostRequest( new URL( req.url() ) )
+			);
+			await page.evaluate( ( saveOptions ) => {
+				window.wp.data
+					.dispatch( 'core/editor' )
+					.savePost( saveOptions );
+			}, options );
+			await request;
+			expect( await isSaving() ).toBe( true );
+
+			// Moves the page's fake clock to the time limit, without waiting.
+			await page.clock.runFor( 60_000 );
+			await expect.poll( isSaving ).toBe( false );
+			expect( await autosaveFailure.getNotices() ).toEqual( [ notice ] );
+
+			await page.unroute( isPostRequest );
+			await pageUtils.pressKeys( 'primary+s' );
+			await expect
+				.poll( autosaveFailure.getNotices )
+				.toEqual( [ 'Draft saved.' ] );
+		} );
+	}
 
 	test( 'expired nonce is refreshed and the autosave retried', async ( {
 		autosaveFailure,
