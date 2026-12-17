@@ -316,6 +316,9 @@ function createPatternBlockComponents( blockName: string, markup: string ) {
 			value: blocks,
 			onInput: NOOP,
 			onChange: NOOP,
+			// The structure belongs to the registration, so nothing can be added,
+			// removed or moved. Edits that changed it would be lost on save.
+			templateLock: 'all',
 			renderAppender: false,
 		} );
 		return <div { ...innerBlocksProps } />;
@@ -473,9 +476,9 @@ export const registerCoreBlocks = (
 					...( ( bootstrappedBlockType?.apiVersion ?? 0 ) < 3 && {
 						apiVersion: 3,
 					} ),
-					example: bootstrappedBlockType?.example ?? {
-						innerBlocks: parse( markup ),
-					},
+					// The edit component renders the pattern, so the preview only needs
+					// an example to exist.
+					example: bootstrappedBlockType?.example ?? {},
 					// Each instance needs an overrides object of its own. Define the
 					// default here because an empty PHP array reaches JavaScript as `[]`.
 					attributes: {

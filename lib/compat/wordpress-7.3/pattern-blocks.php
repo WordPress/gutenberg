@@ -77,8 +77,13 @@ function gutenberg_apply_pattern_block_rendering( array $args, string $block_nam
 
 	// Overrides live in `content` and reach bound blocks through context. Force the
 	// schema so PHP and JS validate them consistently.
-	$block_attributes            = isset( $args['attributes'] ) && is_array( $args['attributes'] ) ? $args['attributes'] : array();
-	$block_attributes['content'] = array( 'type' => 'object' );
+	$block_attributes = isset( $args['attributes'] ) && is_array( $args['attributes'] ) ? $args['attributes'] : array();
+	// The default gives every instance its own context, so a nested instance never
+	// inherits the overrides of the instance around it.
+	$block_attributes['content'] = array(
+		'type'    => 'object',
+		'default' => array(),
+	);
 	$args['attributes']          = $block_attributes;
 
 	$provides_context                      = isset( $args['provides_context'] ) && is_array( $args['provides_context'] ) ? $args['provides_context'] : array();
