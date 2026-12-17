@@ -5,6 +5,7 @@ import { GlobalStylesUI } from '@wordpress/global-styles-ui';
 import { uploadMedia } from '@wordpress/media-utils';
 import { GlobalStylesBlockLink } from './block-link';
 import { useGlobalStyles } from './hooks';
+import { useBufferedConfig } from './use-buffered-config';
 
 interface ServerStyle {
 	isGlobalStyles?: boolean;
@@ -114,6 +115,10 @@ export default function GlobalStylesUIWrapper( {
 		setUser: setUserConfig,
 		isReady,
 	} = useGlobalStyles();
+	const [ bufferedConfig, setBufferedConfig ] = useBufferedConfig(
+		userConfig,
+		setUserConfig
+	);
 	const {
 		serverCSS,
 		serverSettings,
@@ -130,9 +135,9 @@ export default function GlobalStylesUIWrapper( {
 	return (
 		<>
 			<GlobalStylesUI
-				value={ userConfig }
+				value={ bufferedConfig }
 				baseValue={ baseConfig || {} }
-				onChange={ setUserConfig }
+				onChange={ setBufferedConfig }
 				path={ path }
 				onPathChange={ onPathChange }
 				fontLibraryEnabled={ fontLibraryEnabled }

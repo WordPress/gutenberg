@@ -2,7 +2,12 @@ import { Navigator, useNavigator } from '@wordpress/components';
 import { getBlockTypes, store as blocksStore } from '@wordpress/blocks';
 import { useSelect } from '@wordpress/data';
 import { BlockEditorProvider } from '@wordpress/block-editor';
-import { useMemo, useEffect, Fragment } from '@wordpress/element';
+import {
+	useDeferredValue,
+	useMemo,
+	useEffect,
+	Fragment,
+} from '@wordpress/element';
 import { usePrevious } from '@wordpress/compose';
 import {
 	generateGlobalStyles,
@@ -158,12 +163,15 @@ export function GlobalStylesUI( {
 		return mergeGlobalStyles( baseValue, value );
 	}, [ baseValue, value ] );
 
-	const [ globalStylesCSS, globalSettings ] = generateGlobalStyles(
-		mergedValue,
-		[],
-		{
-			styleOptions: { variationStyles: true },
-		}
+	// The generated styles are only used by the previews, so let them lag behind
+	// the controls, which read the current value from GlobalStylesProvider.
+	const deferredMergedValue = useDeferredValue( mergedValue );
+	const [ globalStylesCSS, globalSettings ] = useMemo(
+		() =>
+			generateGlobalStyles( deferredMergedValue, blocks, {
+				styleOptions: { variationStyles: true },
+			} ),
+		[ deferredMergedValue, blocks ]
 	);
 	const styles = useMemo(
 		() => [ ...( serverCSS ?? [] ), ...( globalStylesCSS ?? [] ) ],
