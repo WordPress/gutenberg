@@ -1385,7 +1385,8 @@ export const mergeBlocks =
 		if (
 			! blockAType ||
 			select.getBlockEditingMode( clientIdA ) === 'disabled' ||
-			select.getBlockEditingMode( clientIdB ) === 'disabled'
+			select.getBlockEditingMode( clientIdB ) === 'disabled' ||
+			! select.canRemoveBlock( clientIdB )
 		) {
 			return;
 		}
@@ -1498,7 +1499,16 @@ export const mergeBlocks =
 		}
 
 		if ( ! blockAType.merge ) {
-			if ( isUnmodifiedBlock( blockB, 'content' ) ) {
+			// Only remove blockB when it is an empty text block. The merge
+			// function requirement keeps out blocks whose content isn't in
+			// content attributes: containers like List, Quote or Columns
+			// keep it in inner blocks, Table in its rows and Custom HTML in
+			// its static markup, so they would otherwise always count as
+			// empty and be deleted.
+			if (
+				getBlockType( blockB.name )?.merge &&
+				isUnmodifiedBlock( blockB, 'content' )
+			) {
 				dispatch.removeBlock(
 					clientIdB,
 					select.isBlockSelected( clientIdB )

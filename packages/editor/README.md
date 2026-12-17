@@ -256,13 +256,13 @@ _Usage_
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.title_ `string`: A title for the document, defaulting to the document or template title currently being edited.
-- _props.icon_ `IconType`: An icon for the document, no default. (A default icon indicating the document post type is no longer used.)
+- _props_ `{ title?: string; icon?: IconType; }`: The component props.
+- _props.title_ `{ title?: string; icon?: IconType; }`: A title for the document, defaulting to the document or template title currently being edited.
+- _props.icon_ `{ title?: string; icon?: IconType; }`: An icon for the document, no default. (A default icon indicating the document post type is no longer used.)
 
 _Returns_
 
-- `React.ReactNode`: The rendered DocumentBar component.
+- The rendered DocumentBar component.
 
 ### DocumentOutline
 
@@ -339,15 +339,15 @@ _Usage_
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.post_ `[Object]`: The post object to edit. This is required.
-- _props.\_\_unstableTemplate_ `[Object]`: The template object wrapper the edited post. This is optional and can only be used when the post type supports templates (like posts and pages).
-- _props.settings_ `[Object]`: The settings object to use for the editor. This is optional and can be used to override the default settings.
-- _props.children_ `[React.ReactNode]`: Children elements for which the BlockEditorProvider context should apply. This is optional.
+- _props_ `EditorProviderProps`: The component props.
+- _props.post_ `EditorProviderProps`: The post object to edit. This is required.
+- _props.\_\_unstableTemplate_ `EditorProviderProps`: The template object wrapper the edited post. This is optional and can only be used when the post type supports templates (like posts and pages).
+- _props.settings_ `EditorProviderProps`: The settings object to use for the editor. This is optional and can be used to override the default settings.
+- _props.children_ `EditorProviderProps`: Children elements for which the BlockEditorProvider context should apply. This is optional.
 
 _Returns_
 
-- `React.ReactNode`: The rendered EditorProvider component.
+- The rendered EditorProvider component.
 
 ### EditorSnackbars
 
@@ -1186,15 +1186,15 @@ Renders a panel for publishing a post.
 
 _Parameters_
 
-- _props_ `Object`: Component props.
-- _props.forceIsDirty_ `[boolean]`: Whether to force the dirty state.
-- _props.onClose_ `()=>void`: Called when the panel requests to close.
-- _props.PostPublishExtension_ `[React.ComponentType]`: Component rendered after publishing.
-- _props.PrePublishExtension_ `[React.ComponentType]`: Component rendered before publishing.
+- _props_ `PostPublishPanelProps`: Component props.
+- _props.forceIsDirty_ `PostPublishPanelProps[ 'forceIsDirty' ]`: Whether to force the dirty state.
+- _props.onClose_ `PostPublishPanelProps[ 'onClose' ]`: Called when the panel requests to close.
+- _props.PostPublishExtension_ `PostPublishPanelProps[ 'PostPublishExtension' ]`: Component rendered after publishing.
+- _props.PrePublishExtension_ `PostPublishPanelProps[ 'PrePublishExtension' ]`: Component rendered before publishing.
 
 _Returns_
 
-- `React.JSX.Element`: The post publish panel.
+- The post publish panel.
 
 ### PostSavedState
 
@@ -1372,15 +1372,6 @@ _Returns_
 ### PostTitle
 
 Renders the `PostTitle` component.
-
-_Parameters_
-
-- _\__ `Object`: Unused parameter.
-- _forwardedRef_ `Element`: Forwarded ref for the component.
-
-_Returns_
-
-- `React.ReactNode`: The rendered PostTitle component.
 
 ### PostTitleRaw
 

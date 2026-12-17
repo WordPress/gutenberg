@@ -1,7 +1,7 @@
 import removeAccents from 'remove-accents';
 import { __, sprintf } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	Dropdown,
 	ComboboxControl,
 	ExternalLink,
@@ -219,7 +219,7 @@ export function PageAttributesParent() {
 			className="editor-page-attributes__parent"
 			label={ __( 'Parent' ) }
 			help={ __( 'Choose a parent page.' ) }
-			value={ parentPostId as unknown as string | undefined }
+			value={ parentPostId as string | undefined }
 			options={
 				parentOptions as unknown as {
 					value: string;
@@ -261,7 +261,7 @@ function PostParentToggle( {
 		[ parentPost ]
 	);
 	return (
-		<Button
+		<WCButton
 			size="compact"
 			className="editor-post-parent__panel-toggle"
 			variant="tertiary"
@@ -273,7 +273,7 @@ function PostParentToggle( {
 			onClick={ onClick }
 		>
 			{ parentTitle }
-		</Button>
+		</WCButton>
 	);
 }
 

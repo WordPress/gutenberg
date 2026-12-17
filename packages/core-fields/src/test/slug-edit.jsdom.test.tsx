@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from '@wordpress/element';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import SlugEdit from '../post_type_supports/slug/edit';
 import { fieldExtensions } from '../post_type_supports/slug/field';
 import type { PostWithSlug } from '../post_type_supports/slug/types';
@@ -8,6 +8,8 @@ import type { PostWithSlug } from '../post_type_supports/slug/types';
 const field = {
 	id: 'slug',
 	getValue: fieldExtensions.getValue!,
+	// The default `setValue` DataForm gives a field without its own.
+	setValue: ( { value }: { value?: string } ) => ( { slug: value } ),
 } as any;
 
 const post: PostWithSlug = {
@@ -20,16 +22,25 @@ const post: PostWithSlug = {
 };
 
 // Holds the edits the way DataForm does, so the control gets them back.
-function EditedSlug( { initial }: { initial: PostWithSlug } ) {
+function EditedSlug( {
+	initial,
+	field: editField = field,
+	onChange,
+}: {
+	initial: PostWithSlug;
+	field?: typeof field;
+	onChange?: ( edits: Partial< PostWithSlug > ) => void;
+} ) {
 	const [ data, setData ] = useState( initial );
 	return (
 		<>
 			<SlugEdit
-				field={ field }
+				field={ editField }
 				data={ data }
-				onChange={ ( edits ) =>
-					setData( ( current ) => ( { ...current, ...edits } ) )
-				}
+				onChange={ ( edits ) => {
+					onChange?.( edits );
+					setData( ( current ) => ( { ...current, ...edits } ) );
+				} }
 			/>
 			<output data-testid="stored">{ data.slug }</output>
 		</>
@@ -43,6 +54,13 @@ describe( 'SlugEdit', () => {
 		expect(
 			screen.getByRole( 'link', { name: /example\.com\/テスト\// } )
 		).toBeInTheDocument();
+	} );
+
+	it( 'links to the post URL', () => {
+		render( <EditedSlug initial={ post } /> );
+		expect(
+			screen.getByRole( 'link', { name: /example\.com\/テスト\// } )
+		).toHaveAttribute( 'href', 'https://example.com/?p=1' );
 	} );
 
 	it( 'cleans the slug the user changed when the field loses focus', () => {
@@ -65,6 +83,33 @@ describe( 'SlugEdit', () => {
 		fireEvent.blur( input );
 		expect( screen.getByTestId( 'stored' ) ).toHaveTextContent(
 			'%e3%83%86%e3%82%b9%e3%83%88'
+		);
+	} );
+
+	it( "passes the edits of the field's setValue to onChange", () => {
+		const setValue = vi.fn( ( { value }: { value?: string } ) => ( {
+			slug: value,
+		} ) );
+		const onChange = vi.fn();
+		render(
+			<EditedSlug
+				initial={ post }
+				field={ { ...field, setValue } }
+				onChange={ onChange }
+			/>
+		);
+		const input = screen.getByRole( 'textbox' );
+		fireEvent.focus( input );
+		fireEvent.change( input, { target: { value: 'My New Slug' } } );
+		fireEvent.blur( input );
+		expect( setValue.mock.calls.map( ( [ args ] ) => args.value ) ).toEqual(
+			[ 'My New Slug', 'my-new-slug' ]
+		);
+		// The very objects `setValue` returned, so a wrapped `setValue` sees
+		// what the form gets.
+		expect( onChange ).toHaveBeenCalledTimes( 2 );
+		onChange.mock.calls.forEach( ( [ edits ], index ) =>
+			expect( edits ).toBe( setValue.mock.results[ index ].value )
 		);
 	} );
 

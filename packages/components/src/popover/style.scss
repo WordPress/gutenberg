@@ -6,13 +6,7 @@
 $arrow-triangle-base-size: 14px;
 
 $shadow-popover-border-default: 0 0 0 var(--wpds-border-width-xs) var(--wpds-color-stroke-surface-neutral);
-// The `-alternate` strokes are for the toolbar variant: hard-coded
-// high-contrast strokes that match the block toolbar. Update them with the
-// block toolbar design, see https://github.com/WordPress/gutenberg/issues/67426
-// and https://github.com/WordPress/gutenberg/pull/84567.
-$shadow-popover-border-default-alternate: 0 0 0 $border-width $gray-900;
 $shadow-popover-border-top-only: 0 calc(var(--wpds-border-width-xs) * -1) 0 0 var(--wpds-color-stroke-surface-neutral);
-$shadow-popover-border-top-only-alternate: 0 #{-$border-width} 0 $gray-900;
 
 .components-popover {
 	@include reset;
@@ -36,12 +30,6 @@ $shadow-popover-border-top-only-alternate: 0 #{-$border-width} 0 $gray-900;
 	box-sizing: border-box;
 	width: min-content;
 
-	// Alternate treatment for popovers that put them at elevation zero with high contrast and smaller radius.
-	.is-alternate & {
-		box-shadow: $shadow-popover-border-default-alternate;
-		border-radius: var(--wpds-border-radius-sm);
-	}
-
 	// A style that gives the popover no visible ui.
 	.is-unstyled & {
 		background: none;
@@ -56,12 +44,9 @@ $shadow-popover-border-top-only-alternate: 0 #{-$border-width} 0 $gray-900;
 		width: auto;
 		box-shadow: $shadow-popover-border-top-only;
 	}
-	.components-popover.is-expanded.is-alternate & {
-		box-shadow: $shadow-popover-border-top-only-alternate;
-	}
 
 	// Forced colors removes box-shadow. The transparent outline is drawn as the system text color instead.
-	// Exclusions stay in :where() so a consumer outline, such as the caption toolbar's `outline: none`, still wins.
+	// Exclusions stay in :where() so a consumer outline still wins.
 	@media (forced-colors: active) {
 		.components-popover:where(:not(.is-unstyled):not(.is-expanded)) & {
 			outline: var(--wpds-border-width-xs) solid transparent;
@@ -151,11 +136,6 @@ $shadow-popover-border-top-only-alternate: 0 #{-$border-width} 0 $gray-900;
 	fill: transparent;
 	stroke-width: var(--wpds-border-width-xs);
 	stroke: var(--wpds-color-stroke-surface-neutral);
-
-	// Toolbar variant: hard-coded. See the note on the `-alternate` strokes above.
-	.is-alternate & {
-		stroke: $gray-900;
-	}
 
 	@media (forced-colors: active) {
 		.components-popover:not(.is-unstyled) & {
