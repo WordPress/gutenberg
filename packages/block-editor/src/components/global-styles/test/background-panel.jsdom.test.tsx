@@ -709,7 +709,13 @@ describe( 'BackgroundPanel text gradient ownership', () => {
 		const onChange = vi.fn();
 		render(
 			<BackgroundPanel
-				value={ mixedValue }
+				value={ {
+					background: {
+						...mixedValue.background,
+						backgroundPosition: '50% 50%',
+						backgroundSize: 'contain',
+					},
+				} }
 				settings={ {
 					...baseSettings,
 					background: {
