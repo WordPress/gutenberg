@@ -8,6 +8,7 @@ const COLOR_SUPPORT_KEY = 'color';
 const CUSTOM_CLASS_NAME_SUPPORT_KEY = 'customClassName';
 const FONT_FAMILY_SUPPORT_KEY = 'typography.__experimentalFontFamily';
 const FONT_SIZE_SUPPORT_KEY = 'typography.fontSize';
+const FIT_TEXT_SUPPORT_KEY = 'typography.fitText';
 const LINE_HEIGHT_SUPPORT_KEY = 'typography.lineHeight';
 /**
  * Key within block settings' support array indicating support for font style.
@@ -247,6 +248,15 @@ export const hasFontFamilySupport = (
  */
 export const hasFontSizeSupport = ( nameOrType: string | BlockType ): boolean =>
 	hasBlockSupport( nameOrType, FONT_SIZE_SUPPORT_KEY );
+
+/**
+ * Returns true if the block defines support for fit text.
+ *
+ * @param nameOrType Block name or type object.
+ * @return Whether the block supports the feature.
+ */
+export const hasFitTextSupport = ( nameOrType: string | BlockType ): boolean =>
+	hasBlockSupport( nameOrType, FIT_TEXT_SUPPORT_KEY );
 
 /**
  * Returns true if the block defines support for layout.
