@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, _x } from '@wordpress/i18n';
@@ -68,7 +68,7 @@ export default function MoreMenu() {
 				<Menu.Trigger
 					ref={ menuTriggerRef as RefObject< HTMLButtonElement > }
 					render={
-						<Button
+						<WCButton
 							size="compact"
 							icon={ moreVertical }
 							label={ __( 'Options' ) }

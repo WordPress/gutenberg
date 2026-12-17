@@ -1,5 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { Button, Dropdown } from '@wordpress/components';
+import { Button as WCButton, Dropdown } from '@wordpress/components';
 import { useState, useMemo } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __experimentalInspectorPopoverHeader as InspectorPopoverHeader } from '@wordpress/block-editor';
@@ -30,7 +30,7 @@ function PostAuthorToggle( {
 	const authorName =
 		decodeEntities( postAuthor?.name ?? '' ) || __( '(no author)' );
 	return (
-		<Button
+		<WCButton
 			size="compact"
 			variant="tertiary"
 			aria-expanded={ isOpen }
@@ -41,7 +41,7 @@ function PostAuthorToggle( {
 			onClick={ onClick }
 		>
 			{ authorName }
-		</Button>
+		</WCButton>
 	);
 }
 
