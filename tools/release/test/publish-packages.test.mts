@@ -16,7 +16,13 @@ import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { backport, gitIn } from '../lib/release-publication-git.mts';
+import {
+	backport,
+	clearRemoteRelease,
+	gitIn,
+	readLocalRelease,
+	saveRemoteRelease,
+} from '../lib/release-publication-git.mts';
 import type { Archive } from '../lib/release-publication-registry.mts';
 import {
 	matchArchives,
@@ -697,6 +703,176 @@ describe( 'npm publication and recovery', () => {
 			'disagrees with version selection'
 		);
 		expect( reads ).toEqual( [] );
+	} );
+
+	describe( 'WordPress staging branch', () => {
+		const config = {
+			route: 'wp',
+			branch: 'wp/7.2',
+			distTag: 'wp-7.2',
+		} as const;
+		const staging = 'refs/heads/publish-npm-packages/wp/7.2';
+		const saved = 'refs/npm-release/wp-7.2/commit';
+
+		function save( client = gitIn( checkout ) ) {
+			const release = readLocalRelease(
+				client,
+				checkout,
+				config,
+				recordFile
+			)!;
+			return saveRemoteRelease( client, config, release );
+		}
+
+		beforeEach( () => {
+			git(
+				'push',
+				'--no-follow-tags',
+				'origin',
+				`${ baseline }:refs/heads/wp/7.2`
+			);
+			const record = JSON.parse( readFileSync( recordFile, 'utf8' ) );
+			writeFileSync(
+				recordFile,
+				JSON.stringify( {
+					...record,
+					releaseType: 'wp',
+					npmReleaseBranch: config.branch,
+					distTag: config.distTag,
+					pluginReleaseBranch: null,
+				} )
+			);
+		} );
+
+		function prepareAgain() {
+			git( 'checkout', '--detach', baseline );
+			const tag = `${ names[ 2 ] }@1.0.1`;
+			writePackage( names[ 2 ], '1.0.1' );
+			git(
+				'commit',
+				'-am',
+				'chore(release): publish',
+				'-m',
+				` - ${ tag }`
+			);
+			git( 'tag', '--annotate', '--message', tag, tag );
+			const record = JSON.parse( readFileSync( recordFile, 'utf8' ) );
+			writeFileSync(
+				recordFile,
+				JSON.stringify( {
+					...record,
+					publishCommit: git( 'rev-parse', 'HEAD' ),
+					publishTree: git( 'rev-parse', 'HEAD^{tree}' ),
+					packages: [ { name: names[ 2 ], version: '1.0.1', tag } ],
+				} )
+			);
+		}
+
+		it( 'replaces a cancelled preparation and retains the staging branch', () => {
+			clearRemoteRelease( gitIn( checkout ), save() );
+			expect( gitAt( remote, 'rev-parse', staging ) ).toBe( prepared );
+			prepareAgain();
+			save();
+			for ( const ref of [ staging, saved ] ) {
+				expect( gitAt( remote, 'rev-parse', ref ) ).toBe(
+					git( 'rev-parse', 'HEAD' )
+				);
+			}
+		} );
+
+		it( 'replaces the staging commit after a failed prepared ref push', () => {
+			const client = gitIn( checkout );
+			const reject: typeof client = ( args, acceptable ) => {
+				if (
+					args[ 0 ] === 'push' &&
+					args.includes( `${ prepared }:${ saved }` )
+				) {
+					throw new Error( 'Prepared ref push rejected' );
+				}
+				return client( args, acceptable );
+			};
+			expect( () => save( reject ) ).toThrow(
+				'Prepared ref push rejected'
+			);
+			expect( gitAt( remote, 'rev-parse', staging ) ).toBe( prepared );
+			prepareAgain();
+			save();
+			expect( gitAt( remote, 'rev-parse', staging ) ).toBe(
+				git( 'rev-parse', 'HEAD' )
+			);
+		} );
+
+		it( 'checks the lease when replacing a cancelled preparation', () => {
+			clearRemoteRelease( gitIn( checkout ), save() );
+			prepareAgain();
+			const client = gitIn( checkout );
+			const other = git(
+				'commit-tree',
+				'HEAD^{tree}',
+				'-p',
+				prepared,
+				'-m',
+				'Other work'
+			);
+			expect( () =>
+				save( ( args, acceptable ) => {
+					if ( args[ 0 ] === 'push' ) {
+						git(
+							'push',
+							'--no-follow-tags',
+							'origin',
+							`${ other }:${ staging }`
+						);
+					}
+					return client( args, acceptable );
+				} )
+			).toThrow( 'git push failed' );
+			expect( gitAt( remote, 'rev-parse', staging ) ).toBe( other );
+		} );
+
+		it( 'preserves a staging commit with a public package tag', () => {
+			clearRemoteRelease( gitIn( checkout ), save() );
+			git(
+				'push',
+				'--no-follow-tags',
+				'origin',
+				`refs/tags/${ tags[ 0 ] }`
+			);
+			prepareAgain();
+			expect( () => save() ).toThrow( 'cannot advance' );
+			expect( gitAt( remote, 'rev-parse', staging ) ).toBe( prepared );
+		} );
+
+		it( 'preserves an active preparation', () => {
+			save();
+			prepareAgain();
+			expect( () => save() ).toThrow( 'Prepared refs already exist' );
+			for ( const ref of [ staging, saved ] ) {
+				expect( gitAt( remote, 'rev-parse', ref ) ).toBe( prepared );
+			}
+		} );
+
+		it( 'preserves unrelated work on the staging branch', () => {
+			file( 'unrelated', 'Work in progress' );
+			git( 'add', 'unrelated' );
+			git(
+				'commit',
+				'-m',
+				'chore(release): publish',
+				'-m',
+				` - ${ tags[ 0 ] }`
+			);
+			const other = git( 'rev-parse', 'HEAD' );
+			git(
+				'push',
+				'--no-follow-tags',
+				'origin',
+				`${ other }:${ staging }`
+			);
+			prepareAgain();
+			expect( () => save() ).toThrow( 'cannot advance' );
+			expect( gitAt( remote, 'rev-parse', staging ) ).toBe( other );
+		} );
 	} );
 
 	it( 'skips older unmarked backports after the version commit changed a changelog line', () => {

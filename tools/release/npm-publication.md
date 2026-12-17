@@ -18,7 +18,7 @@ The publisher reads each expected npm version and checks any existing version's 
 
 The publisher uploads required dependencies and required peers before packages that need them. It uses the version ranges in the validated archives and orders only the missing versions. If those dependencies form a cycle, it stops before the first upload.
 
-The command verifies the registry before updating the publishing branch and package tags. Stable and bugfix releases then backport the changelog and version commits to `trunk`. Stable also backports to the recorded `release/X.Y` branch. The last step deletes the prepared refs. WordPress `wp/X.Y` releases keep their `publish-npm-packages/wp/X.Y` staging branch after publication or cancellation. The command requires a fast-forward when advancing an existing staging branch for a new preparation.
+The command verifies the registry before updating the publishing branch and package tags. Stable and bugfix releases then backport the changelog and version commits to `trunk`. Stable also backports to the recorded `release/X.Y` branch. The last step deletes the prepared refs. WordPress `wp/X.Y` releases keep their `publish-npm-packages/wp/X.Y` staging branch after publication or cancellation. A new preparation can replace an abandoned WordPress version commit after cancellation or a failed push of the prepared refs. The publisher checks for saved refs, public package tags and unrelated changes before replacing the commit. If the staging branch changes during the check, inspect the branch before retrying.
 
 ## Resume from a fresh clone
 

@@ -485,6 +485,32 @@ export function readRemoteRelease(
 	};
 }
 
+function isAbandonedWordPressVersion( git: Git, tip: string, commit: string ) {
+	const { parent, packages } = commitRelease( git, tip );
+	if (
+		git( [ 'show', '-s', '--format=%P', tip ] ).output !== parent ||
+		parent === commit ||
+		! isAncestor( git, parent, commit )
+	) {
+		return false;
+	}
+	// WordPress versions change only the selected manifests and lockfiles.
+	const changes = new Set(
+		lines(
+			git( [ 'diff', '--name-only', '--no-renames', parent, tip ] ).output
+		)
+	);
+	changes.delete( 'package-lock.json' );
+	for ( const pkg of packages ) {
+		if ( ! changes.delete( `${ pkg.directory }/package.json` ) ) {
+			return false;
+		}
+		changes.delete( `${ pkg.directory }/package-lock.json` );
+	}
+	const tags = packages.map( ( pkg ) => `refs/tags/${ packageSpec( pkg ) }` );
+	return ! changes.size && ! remoteRefs( git, tags ).size;
+}
+
 export function saveRemoteRelease(
 	git: Git,
 	config: Config,
@@ -516,13 +542,23 @@ export function saveRemoteRelease(
 			const before = new Map< string, string >();
 			if ( existing ) {
 				const tip = branchTip( git, branch, true );
-				if ( tip !== existing || ! isAncestor( git, tip, commit ) ) {
+				if (
+					tip !== existing ||
+					( ! isAncestor( git, tip, commit ) &&
+						! isAbandonedWordPressVersion( git, tip, commit ) )
+				) {
 					throw new Error(
 						`WordPress staging branch origin/${ branch } at ${ tip } cannot advance to ${ commit }.`
 					);
 				}
 				before.set( ref, tip );
 			}
+			if ( remoteRefs( git, [ `${ base }/*` ] ).size ) {
+				throw new Error(
+					`Prepared refs already exist in ${ base }. Resume the saved release.`
+				);
+			}
+			// GitHub validates the staging branch separately from the prepared refs.
 			pushChecked( git, before, new Map( [ [ ref, commit ] ] ) );
 		}
 	}
