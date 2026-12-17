@@ -174,13 +174,10 @@ export function updateBlockAttributes(
 
 /**
  * Action that updates the block with the specified client ID.
- *
- * Updates block properties (such as `attributes`, `isValid`, or `originalContent`)
- * by merging them into the existing block. Does not support updating `innerBlocks`;
- * use `replaceInnerBlocks` instead.
+ * Ignores `innerBlocks`; use `replaceInnerBlocks` instead.
  *
  * @param {string} clientId Block client ID.
- * @param {Object} updates  Block properties to be merged (excluding `innerBlocks`).
+ * @param {Object} updates  Block properties to be merged.
  *
  * @return {Object} Action object.
  */

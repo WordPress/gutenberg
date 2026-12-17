@@ -168,8 +168,7 @@ describe( 'actions', () => {
 		} );
 
 		it( 'should warn when innerBlocks is passed', () => {
-			const clientId = 'myclientid';
-			updateBlock( clientId, {
+			updateBlock( 'myclientid', {
 				// @ts-expect-error `innerBlocks` is not a supported update key.
 				innerBlocks: [],
 			} );

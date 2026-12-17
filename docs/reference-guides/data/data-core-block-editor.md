@@ -1880,14 +1880,12 @@ _Returns_
 
 ### updateBlock
 
-Action that updates the block with the specified client ID.
-
-Updates block properties (such as `attributes`, `isValid`, or `originalContent`) by merging them into the existing block. Does not support updating `innerBlocks`; use `replaceInnerBlocks` instead.
+Action that updates the block with the specified client ID. Ignores `innerBlocks`; use `replaceInnerBlocks` instead.
 
 _Parameters_
 
 - _clientId_ `string`: Block client ID.
-- _updates_ `Object`: Block properties to be merged (excluding `innerBlocks`).
+- _updates_ `Object`: Block properties to be merged.
 
 _Returns_
 

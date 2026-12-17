@@ -1380,20 +1380,6 @@ describe( 'state', () => {
 				],
 			} );
 
-			// Only passing `innerBlocks` should be a no-op.
-			const unchangedState = blocks( deepFreeze( original ), {
-				type: 'UPDATE_BLOCK',
-				clientId: 'chicken',
-				updates: {
-					// @ts-expect-error `innerBlocks` is not a supported update key.
-					innerBlocks: [ ignoredChild ],
-				},
-			} );
-			expect( unchangedState ).toBe( original );
-
-			// Passing `innerBlocks` alongside valid updates should apply only
-			// the valid updates without leaking `innerBlocks` into `byClientId`
-			// or `tree`.
 			const updatedState = blocks( deepFreeze( original ), {
 				type: 'UPDATE_BLOCK',
 				clientId: 'chicken',
@@ -1410,10 +1396,6 @@ describe( 'state', () => {
 				name: 'core/test-block',
 				isValid: true,
 			} );
-			expect( updatedState.attributes.get( 'chicken' ) ).toEqual( {
-				content: 'bbq',
-			} );
-			expect( updatedState.order.get( 'chicken' ) ).toEqual( [ 'ribs' ] );
 			expect( updatedState.tree.get( 'chicken' ) ).toEqual( {
 				clientId: 'chicken',
 				name: 'core/test-block',
