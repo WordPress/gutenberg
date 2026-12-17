@@ -8,6 +8,7 @@
 -   Block List: Pressing Delete inside a Group or other container joins the block with the next one in the same container, also when another block follows the container ([#88713](https://github.com/WordPress/gutenberg/pull/88713)).
 -   Block Preview: Add the `wp-site-blocks` class to previews of more than one root block, so root-level `blockGap` and alignments render as they do on the editor canvas ([#79629](https://github.com/WordPress/gutenberg/pull/79629)).
 -   `updateBlock`: Ignore `innerBlocks` updates instead of leaking them into block state, and log a development warning directing callers to `replaceInnerBlocks` ([#87953](https://github.com/WordPress/gutenberg/pull/87953)).
+-   `moveBlocksUp` and `moveBlocksDown`: Announce the new position of the moved blocks to screen readers, including for programmatic calls ([#88754](https://github.com/WordPress/gutenberg/pull/88754)).
 
 ## 20.3.0 (2026-12-16)
 
