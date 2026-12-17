@@ -5,6 +5,28 @@
 	line-height: var(--wpds-typography-line-height-sm);
 }
 
+.dataviews-view-config__tabs {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-lg);
+}
+
+.dataviews-view-config__tablist {
+	width: 100%;
+}
+
+// Share the width equally, whatever the length of each label.
+.dataviews-view-config__tab {
+	flex: 1 1 0;
+	min-width: 0;
+	justify-content: center;
+}
+
+.dataviews-view-config__panel:focus-visible {
+	outline: var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus);
+	outline-offset: var(--wpds-border-width-focus);
+}
+
 .dataviews-config__popover.is-expanded .dataviews-config__popover-content-wrapper {
 	overflow-y: scroll;
 	height: 100%;
@@ -61,6 +83,25 @@
 
 .dataviews-view-config__label {
 	text-wrap: nowrap;
+}
+
+// TODO: Temporary. ToggleGroupControl has no compact size, so match the
+// toolbar's 32px controls here. Remove once the toggle group offers one.
+.dataviews-view-config__layout-switcher.components-toggle-group-control {
+	height: 32px;
+
+	.components-toggle-group-control-option-base {
+		height: 30px;
+	}
+}
+
+.dataviews-view-config__footer {
+	padding-block-start: var(--wpds-dimension-padding-xl);
+	border-block-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
+}
+
+.dataviews-view-config__reset-button {
+	width: 100%;
 }
 
 .dataviews-view-config__toggle-wrapper {

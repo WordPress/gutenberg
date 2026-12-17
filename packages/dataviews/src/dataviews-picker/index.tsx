@@ -207,7 +207,7 @@ function DefaultUI( {
 					'dataviews__view-actions--infinite-scroll':
 						isInfiniteScroll,
 				} ) }
-				gap="xs"
+				gap="md"
 			>
 				<Stack
 					direction="row"

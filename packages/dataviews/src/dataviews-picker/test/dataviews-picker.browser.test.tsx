@@ -972,38 +972,24 @@ describe( 'DataViews Picker', () => {
 		it( 'renders both picker layout options when defaultLayouts is not provided', async () => {
 			await render( <PickerWithoutDefaultLayouts /> );
 
-			const user = userEvent.setup();
-
-			// Both picker layouts are available, so the Layout switcher button
+			// Both picker layouts are available, so the Layout switcher
 			// (rendered by ViewTypeMenu) must be present.
-			const layoutButton = screen.getByRole( 'button', {
-				name: 'Layout',
-			} );
-			expect( layoutButton ).toBeInTheDocument();
-
-			// Open the layout menu.
-			await user.click( layoutButton );
-
-			// Both "Grid" and "Table" picker layout options must appear in the menu.
 			expect(
-				await screen.findByRole( 'menuitemradio', { name: 'Grid' } )
+				screen.getByRole( 'radiogroup', { name: 'Layout' } )
 			).toBeInTheDocument();
-			expect(
-				screen.getByRole( 'menuitemradio', { name: 'Table' } )
-			).toBeInTheDocument();
-
-			// The Activity layout is opt-in and must not appear by default.
-			expect(
-				screen.queryByRole( 'menuitemradio', { name: 'Activity' } )
-			).not.toBeInTheDocument();
 
 			// The grid layout is active by default.
 			expect(
-				screen.getByRole( 'menuitemradio', { name: 'Grid' } )
+				screen.getByRole( 'radio', { name: 'Grid' } )
 			).toBeChecked();
 			expect(
-				screen.getByRole( 'menuitemradio', { name: 'Table' } )
+				screen.getByRole( 'radio', { name: 'Table' } )
 			).not.toBeChecked();
+
+			// The Activity layout is opt-in and must not appear by default.
+			expect(
+				screen.queryByRole( 'radio', { name: 'Activity' } )
+			).not.toBeInTheDocument();
 		} );
 	} );
 } );

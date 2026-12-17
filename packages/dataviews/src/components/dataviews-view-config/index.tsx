@@ -13,16 +13,18 @@ import { cog } from '@wordpress/icons';
 import warning from '@wordpress/warning';
 import { useInstanceId } from '@wordpress/compose';
 import {
-	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
-	Menu,
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of Button, pending WordPress/gutenberg#76135.
+	Button,
 	SelectControl,
 	Stack,
+	Tabs,
 } from '@wordpress/ui';
 import { SORTING_DIRECTIONS, sortIcons, sortLabels } from '../../constants';
 import { VIEW_LAYOUTS } from '../dataviews-layouts';
 import type { View } from '../../types';
 import DataViewsContext from '../dataviews-context';
 import { PropertiesSection } from './properties-section';
+import getHideableFields from '../../utils/get-hideable-fields';
 
 const DATAVIEWS_CONFIG_POPOVER_PROPS = {
 	className: 'dataviews-config__popover',
@@ -37,65 +39,49 @@ export function ViewTypeMenu() {
 	if ( availableLayouts.length <= 1 ) {
 		return null;
 	}
-	const activeView = VIEW_LAYOUTS.find( ( v ) => view.type === v.type );
 	return (
-		<Menu.Root>
-			<Menu.Trigger
-				render={
-					<WCButton
-						size="compact"
-						icon={ activeView?.icon }
-						label={ __( 'Layout' ) }
-					/>
+		<ToggleGroupControl
+			className="dataviews-view-config__layout-switcher"
+			hideLabelFromVision
+			label={ __( 'Layout' ) }
+			value={ view.type }
+			onChange={ ( value ) => {
+				switch ( value ) {
+					case 'list':
+					case 'grid':
+					case 'table':
+					case 'pickerGrid':
+					case 'pickerTable':
+					case 'pickerActivity':
+					case 'activity':
+						const viewWithoutLayout = { ...view };
+						if ( 'layout' in viewWithoutLayout ) {
+							delete viewWithoutLayout.layout;
+						}
+						return onChangeView( {
+							...viewWithoutLayout,
+							type: value,
+							...defaultLayouts[ value ],
+						} as View );
 				}
-			/>
-			<Menu.Popup>
-				<Menu.RadioGroup
-					value={ view.type }
-					onValueChange={ ( value: string ) => {
-						switch ( value ) {
-							case 'list':
-							case 'grid':
-							case 'table':
-							case 'pickerGrid':
-							case 'pickerTable':
-							case 'pickerActivity':
-							case 'activity':
-								const viewWithoutLayout = { ...view };
-								if ( 'layout' in viewWithoutLayout ) {
-									delete viewWithoutLayout.layout;
-								}
-								return onChangeView( {
-									...viewWithoutLayout,
-									type: value,
-									...defaultLayouts[ value ],
-								} as View );
-						}
-						warning( 'Invalid dataview' );
-					} }
-				>
-					{ availableLayouts.map( ( layout ) => {
-						const config = VIEW_LAYOUTS.find(
-							( v ) => v.type === layout
-						);
-						if ( ! config ) {
-							return null;
-						}
-						return (
-							<Menu.RadioItem
-								key={ layout }
-								value={ layout }
-								closeOnClick
-							>
-								<Menu.ItemLabel>
-									{ config.label }
-								</Menu.ItemLabel>
-							</Menu.RadioItem>
-						);
-					} ) }
-				</Menu.RadioGroup>
-			</Menu.Popup>
-		</Menu.Root>
+				warning( 'Invalid dataview' );
+			} }
+		>
+			{ availableLayouts.map( ( layout ) => {
+				const config = VIEW_LAYOUTS.find( ( v ) => v.type === layout );
+				if ( ! config ) {
+					return null;
+				}
+				return (
+					<ToggleGroupControlOptionIcon
+						key={ layout }
+						value={ layout }
+						icon={ config.icon }
+						label={ config.label }
+					/>
+				);
+			} ) }
+		</ToggleGroupControl>
 	);
 }
 
@@ -257,31 +243,109 @@ function ResetViewButton() {
 	const isDisabled = onReset === false;
 
 	return (
-		<WCButton
-			variant="tertiary"
-			size="compact"
-			disabled={ isDisabled }
-			accessibleWhenDisabled
-			className="dataviews-view-config__reset-button"
-			onClick={ () => {
-				if ( typeof onReset === 'function' ) {
-					onReset();
-				}
-			} }
-		>
-			{ __( 'Reset view' ) }
-		</WCButton>
+		<div className="dataviews-view-config__footer">
+			<Button
+				variant="outline"
+				disabled={ isDisabled }
+				focusableWhenDisabled
+				className="dataviews-view-config__reset-button"
+				onClick={ () => {
+					if ( typeof onReset === 'function' ) {
+						onReset();
+					}
+				} }
+			>
+				{ __( 'Reset view' ) }
+			</Button>
+		</div>
+	);
+}
+
+function AppearanceSection() {
+	const { view } = useContext( DataViewsContext );
+	const activeLayout = VIEW_LAYOUTS.find(
+		( layout ) => layout.type === view.type
+	);
+	return (
+		<Stack direction="column" gap="lg">
+			<Stack
+				direction="row"
+				gap="sm"
+				className="dataviews-view-config__sort-controls"
+			>
+				<SortFieldControl />
+				<SortDirectionControl />
+			</Stack>
+			{ !! activeLayout?.viewConfigOptions && (
+				<activeLayout.viewConfigOptions />
+			) }
+			<ItemsPerPageControl />
+		</Stack>
+	);
+}
+
+function ViewConfigContent() {
+	const { view, fields } = useContext( DataViewsContext );
+	const hasProperties = getHideableFields( view, fields ).length > 0;
+
+	return (
+		<Stack direction="column" className="dataviews-view-config" gap="xl">
+			{ hasProperties ? (
+				<Tabs.Root
+					defaultValue="appearance"
+					className="dataviews-view-config__tabs"
+				>
+					<Tabs.List
+						variant="minimal"
+						className="dataviews-view-config__tablist"
+					>
+						<Tabs.Tab
+							value="appearance"
+							className="dataviews-view-config__tab"
+						>
+							{ __( 'Appearance' ) }
+						</Tabs.Tab>
+						<Tabs.Tab
+							value="properties"
+							className="dataviews-view-config__tab"
+						>
+							{ __( 'Properties' ) }
+						</Tabs.Tab>
+					</Tabs.List>
+					<Tabs.Panel
+						value="appearance"
+						className="dataviews-view-config__panel"
+					>
+						<AppearanceSection />
+					</Tabs.Panel>
+					<Tabs.Panel
+						value="properties"
+						className="dataviews-view-config__panel"
+					>
+						<PropertiesSection showLabel={ false } />
+					</Tabs.Panel>
+				</Tabs.Root>
+			) : (
+				<Stack direction="column" gap="xl">
+					<Heading
+						level={ 2 }
+						className="dataviews-settings-section__title"
+					>
+						{ __( 'Appearance' ) }
+					</Heading>
+					<AppearanceSection />
+				</Stack>
+			) }
+			<ResetViewButton />
+		</Stack>
 	);
 }
 
 export function DataviewsViewConfigDropdown() {
-	const { view, onReset } = useContext( DataViewsContext );
+	const { onReset } = useContext( DataViewsContext );
 	const popoverId = useInstanceId(
 		_DataViewsViewConfig,
 		'dataviews-view-config-dropdown'
-	);
-	const activeLayout = VIEW_LAYOUTS.find(
-		( layout ) => layout.type === view.type
 	);
 	const isModified = typeof onReset === 'function';
 	return (
@@ -316,41 +380,7 @@ export function DataviewsViewConfigDropdown() {
 					paddingSize="medium"
 					className="dataviews-config__popover-content-wrapper"
 				>
-					<Stack
-						direction="column"
-						className="dataviews-view-config"
-						gap="xl"
-					>
-						<Stack
-							direction="row"
-							justify="space-between"
-							align="center"
-							className="dataviews-view-config__header"
-						>
-							<Heading
-								level={ 2 }
-								className="dataviews-settings-section__title"
-							>
-								{ __( 'Appearance' ) }
-							</Heading>
-							<ResetViewButton />
-						</Stack>
-						<Stack direction="column" gap="lg">
-							<Stack
-								direction="row"
-								gap="sm"
-								className="dataviews-view-config__sort-controls"
-							>
-								<SortFieldControl />
-								<SortDirectionControl />
-							</Stack>
-							{ !! activeLayout?.viewConfigOptions && (
-								<activeLayout.viewConfigOptions />
-							) }
-							<ItemsPerPageControl />
-							<PropertiesSection />
-						</Stack>
-					</Stack>
+					<ViewConfigContent />
 				</DropdownContentWrapper>
 			) }
 		/>

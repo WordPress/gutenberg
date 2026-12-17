@@ -25,8 +25,7 @@ function createPage( requestUtils, data ) {
  * @param {string}                          title The title of the page.
  */
 async function openRowActions( page, title ) {
-	await page.getByRole( 'button', { name: 'Layout', exact: true } ).click();
-	await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
+	await page.getByRole( 'radio', { name: 'Table' } ).click();
 	await page
 		.getByRole( 'row', { name: new RegExp( title ) } )
 		.getByRole( 'button', { name: 'Actions' } )

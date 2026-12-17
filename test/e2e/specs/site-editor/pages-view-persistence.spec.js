@@ -48,10 +48,7 @@ test.describe( 'Pages View Persistence', () => {
 		page,
 	} ) => {
 		// Change layout to a non-default one
-		await page.getByRole( 'button', { name: 'Layout' } ).click();
-		await page
-			.getByRole( 'menuitemradio', { name: modifiedLayout } )
-			.click();
+		await page.getByRole( 'radio', { name: modifiedLayout } ).click();
 
 		// Verify the changed layout is visible
 		await expect( page.getByRole( modifiedLayoutRole ) ).toBeVisible();

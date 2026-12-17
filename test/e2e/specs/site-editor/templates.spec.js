@@ -92,8 +92,7 @@ test.describe( 'Templates', () => {
 		await page.getByRole( 'searchbox', { name: 'Search' } ).fill( 'Index' );
 
 		// Switch layout
-		await page.getByRole( 'button', { name: 'Layout' } ).click();
-		await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
+		await page.getByRole( 'radio', { name: 'Table' } ).click();
 
 		// Confirm the table is visible
 		await expect( page.getByRole( 'table' ) ).toContainText( 'Index' );

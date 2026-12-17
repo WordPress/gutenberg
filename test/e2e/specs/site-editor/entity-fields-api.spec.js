@@ -36,11 +36,11 @@ const PAGES = [
  * @param {string[]}                        labels The labels of the fields.
  */
 async function showFieldsInTable( page, labels ) {
-	await page.getByRole( 'button', { name: 'Layout', exact: true } ).click();
-	await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
+	await page.getByRole( 'radio', { name: 'Table' } ).click();
 
 	if ( labels.length ) {
 		await page.getByRole( 'button', { name: 'View options' } ).click();
+		await page.getByRole( 'tab', { name: 'Properties' } ).click();
 		for ( const label of labels ) {
 			await page
 				.getByRole( 'button', { name: label, exact: true } )
@@ -255,6 +255,7 @@ test.describe( 'Entity fields API', () => {
 		// The REST field carries the value in the record, where the
 		// declarative field reads it.
 		await page.getByRole( 'button', { name: 'View options' } ).click();
+		await page.getByRole( 'tab', { name: 'Properties' } ).click();
 		await page
 			.getByRole( 'button', { name: 'Subtitle', exact: true } )
 			.click();
@@ -294,6 +295,7 @@ test.describe( 'Entity fields API', () => {
 			page.locator( '.gutenberg-test-word-count' )
 		).toHaveCount( 0 );
 		await page.getByRole( 'button', { name: 'View options' } ).click();
+		await page.getByRole( 'tab', { name: 'Properties' } ).click();
 		await expect(
 			page.getByRole( 'button', { name: 'Word count', exact: true } )
 		).toHaveCount( 0 );

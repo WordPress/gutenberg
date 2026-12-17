@@ -111,8 +111,7 @@ test.describe( 'Page List status counts', () => {
 
 		// Use the table layout, both for its row actions and so a later check
 		// can confirm refreshing the counts leaves the saved view alone.
-		await page.getByRole( 'button', { name: 'Layout' } ).click();
-		await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
+		await page.getByRole( 'radio', { name: 'Table' } ).click();
 		await page.keyboard.press( 'Escape' );
 		await expect( page.getByRole( 'table' ) ).toBeVisible();
 	} );

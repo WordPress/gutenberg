@@ -1,4 +1,10 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import {
+	act,
+	render as rtlRender,
+	screen,
+	waitFor,
+	within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMemo, useState } from '@wordpress/element';
@@ -16,6 +22,7 @@ import filterSortAndPaginate from '../../utils/filter-sort-and-paginate';
 globalThis.wpVitest.mockMatchMedia();
 globalThis.wpVitest.mockPointerEvent();
 globalThis.wpVitest.mockCSSSupports();
+globalThis.wpVitest.mockResizeObserver();
 
 vi.mock( import( '@wordpress/a11y' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
@@ -181,11 +188,24 @@ vi.mock( import( '@wordpress/compose' ), async ( importOriginal ) => {
 	} as unknown as typeof original;
 } );
 
+/**
+ * Renders the component and waits for it to settle. The layout switcher's
+ * radios register with their group in a microtask after mounting, which
+ * React reports as an update outside `act()` unless it is awaited here.
+ *
+ * @param ui The element to render.
+ */
+async function render( ui: Parameters< typeof rtlRender >[ 0 ] ) {
+	const utils = rtlRender( ui );
+	await act( () => Promise.resolve() );
+	return utils;
+}
+
 describe( 'DataViews component', () => {
 	it.each( [ 'Delete', 'Delete……' ] )(
 		'uses button and item-menu labels for modal action "%s"',
 		async ( label ) => {
-			render(
+			await render(
 				<DataViewWrapper
 					actions={ [
 						{ ...actions[ 0 ], label, isPrimary: true },
@@ -210,7 +230,7 @@ describe( 'DataViews component', () => {
 	);
 
 	it( 'marks the triggers of modal actions as opening a dialog', async () => {
-		render(
+		await render(
 			<DataViewWrapper
 				actions={ [
 					{ ...actions[ 0 ], isPrimary: true },
@@ -241,8 +261,8 @@ describe( 'DataViews component', () => {
 		).toHaveAttribute( 'aria-haspopup', 'dialog' );
 	} );
 
-	it( 'marks the bulk triggers of modal actions as opening a dialog', () => {
-		render(
+	it( 'marks the bulk triggers of modal actions as opening a dialog', async () => {
+		await render(
 			<DataViewWrapper
 				view={ { ...DEFAULT_VIEW, type: LAYOUT_TABLE } }
 				actions={ [
@@ -267,8 +287,8 @@ describe( 'DataViews component', () => {
 		).not.toHaveAttribute( 'aria-haspopup' );
 	} );
 
-	it( 'renders header bulk actions once in a custom table composition', () => {
-		render(
+	it( 'renders header bulk actions once in a custom table composition', async () => {
+		await render(
 			<DataViewWrapper
 				view={ { type: LAYOUT_TABLE } }
 				actions={ actions }
@@ -290,7 +310,7 @@ describe( 'DataViews component', () => {
 	} );
 
 	it( 'renders header bulk actions in a custom grid composition', async () => {
-		render(
+		await render(
 			<DataViewWrapper view={ { type: LAYOUT_GRID } } actions={ actions }>
 				<DataViews.Layout />
 				<DataViews.Footer />
@@ -339,7 +359,7 @@ describe( 'DataViews component', () => {
 					/>
 				);
 			}
-			render( <PendingActionView /> );
+			await render( <PendingActionView /> );
 			const user = userEvent.setup();
 			await user.click(
 				screen.getByRole( 'button', { name: 'Process' } )
@@ -359,9 +379,9 @@ describe( 'DataViews component', () => {
 		}
 	);
 
-	it( 'restores column controls when bulk actions become unavailable', () => {
+	it( 'restores column controls when bulk actions become unavailable', async () => {
 		const props = { selection: [ '1' ], onChangeSelection: vi.fn() };
-		const { rerender } = render(
+		const { rerender } = await render(
 			<DataViewWrapper { ...props } actions={ actions } />
 		);
 		rerender( <DataViewWrapper { ...props } actions={ [] } /> );
@@ -373,7 +393,7 @@ describe( 'DataViews component', () => {
 
 	it( 'disabled desktop bulk action cannot run', async () => {
 		const callback = vi.fn();
-		render(
+		await render(
 			<DataViewWrapper
 				selection={ [ '1' ] }
 				onChangeSelection={ vi.fn() }
@@ -396,7 +416,7 @@ describe( 'DataViews component', () => {
 	} );
 
 	it( 'shows bulk actions outside the table without adding rows and preserves focus', async () => {
-		render( <DataViewWrapper actions={ actions } /> );
+		await render( <DataViewWrapper actions={ actions } /> );
 		expect( screen.getByText( '3 items' ) ).toBeInTheDocument();
 		expect(
 			screen.getAllByRole( 'checkbox', { name: 'Select all' } )
@@ -437,8 +457,8 @@ describe( 'DataViews component', () => {
 		).toHaveFocus();
 	} );
 
-	it( 'should show "No results" if data is empty', () => {
-		render( <DataViewWrapper data={ [] } /> );
+	it( 'should show "No results" if data is empty', async () => {
+		await render( <DataViewWrapper data={ [] } /> );
 		expect( screen.getByText( 'No results' ) ).toBeInTheDocument();
 	} );
 
@@ -450,7 +470,7 @@ describe( 'DataViews component', () => {
 			},
 			fields[ 1 ],
 		];
-		render(
+		await render(
 			<DataViewWrapper
 				fields={ fieldsWithSearch }
 				view={ { ...DEFAULT_VIEW, search: 'Hello' } }
@@ -461,8 +481,8 @@ describe( 'DataViews component', () => {
 		expect( screen.getByText( 'Hello World' ) ).toBeInTheDocument();
 	} );
 
-	it( 'should display matched element label if field contains elements list', () => {
-		render(
+	it( 'should display matched element label if field contains elements list', async () => {
+		await render(
 			<DataViewWrapper
 				data={ [ { id: 1, author: 3, title: 'Hello World' } ] }
 				fields={ [
@@ -482,8 +502,8 @@ describe( 'DataViews component', () => {
 		expect( screen.getByText( 'Tim' ) ).toBeInTheDocument();
 	} );
 
-	it( 'should render custom render function if defined in field definition', () => {
-		render(
+	it( 'should render custom render function if defined in field definition', async () => {
+		await render(
 			<DataViewWrapper
 				data={ [ { id: 1, title: 'Test Title' } ] }
 				fields={ [
@@ -505,7 +525,7 @@ describe( 'DataViews component', () => {
 		it( 'moves the view to the last page when it points past the end of the collection', async () => {
 			const onChangeView = vi.fn();
 			// Three items, one per page: page 5 doesn't exist.
-			render(
+			await render(
 				<DataViewWrapper
 					view={ { type: LAYOUT_TABLE, page: 5, perPage: 1 } }
 					onChangeView={ onChangeView }
@@ -521,7 +541,7 @@ describe( 'DataViews component', () => {
 
 		it( 'falls back to the first page when the collection is empty', async () => {
 			const onChangeView = vi.fn();
-			render(
+			await render(
 				<DataViewWrapper
 					view={ { type: LAYOUT_TABLE, page: 2 } }
 					data={ [] }
@@ -537,9 +557,9 @@ describe( 'DataViews component', () => {
 			} );
 		} );
 
-		it( 'leaves the page alone while loading', () => {
+		it( 'leaves the page alone while loading', async () => {
 			const onChangeView = vi.fn();
-			render(
+			await render(
 				<DataViewWrapper
 					view={ { type: LAYOUT_TABLE, page: 5, perPage: 1 } }
 					isLoading
@@ -550,9 +570,9 @@ describe( 'DataViews component', () => {
 			expect( onChangeView ).not.toHaveBeenCalled();
 		} );
 
-		it( 'leaves the page alone when the total is unknown', () => {
+		it( 'leaves the page alone when the total is unknown', async () => {
 			const onChangeView = vi.fn();
-			render(
+			await render(
 				<DataViewWrapper
 					view={ { type: LAYOUT_TABLE, page: 5, perPage: 1 } }
 					paginationInfo={
@@ -565,9 +585,9 @@ describe( 'DataViews component', () => {
 			expect( onChangeView ).not.toHaveBeenCalled();
 		} );
 
-		it( 'leaves a valid page alone', () => {
+		it( 'leaves a valid page alone', async () => {
 			const onChangeView = vi.fn();
-			render(
+			await render(
 				<DataViewWrapper
 					view={ { type: LAYOUT_TABLE, page: 3, perPage: 1 } }
 					onChangeView={ onChangeView }
@@ -583,8 +603,8 @@ describe( 'DataViews component', () => {
 		// the current page is in `data`.
 		const manyPages = { totalItems: 1453038, totalPages: 72652 };
 
-		it( 'lists every page in a select up to 100 pages', () => {
-			render(
+		it( 'lists every page in a select up to 100 pages', async () => {
+			await render(
 				<DataViewWrapper
 					paginationInfo={ { totalItems: 1000, totalPages: 100 } }
 				/>
@@ -598,8 +618,8 @@ describe( 'DataViews component', () => {
 			).not.toBeInTheDocument();
 		} );
 
-		it( 'offers a page number input instead of a select above 100 pages', () => {
-			render( <DataViewWrapper paginationInfo={ manyPages } /> );
+		it( 'offers a page number input instead of a select above 100 pages', async () => {
+			await render( <DataViewWrapper paginationInfo={ manyPages } /> );
 
 			expect(
 				screen.getByRole( 'spinbutton', { name: 'Current page' } )
@@ -613,7 +633,7 @@ describe( 'DataViews component', () => {
 		it( 'goes to the typed page on Enter', async () => {
 			const user = userEvent.setup();
 			const onChangeView = vi.fn();
-			render(
+			await render(
 				<DataViewWrapper
 					paginationInfo={ manyPages }
 					onChangeView={ onChangeView }
@@ -635,7 +655,7 @@ describe( 'DataViews component', () => {
 		it( 'goes to the typed page when the input loses focus', async () => {
 			const user = userEvent.setup();
 			const onChangeView = vi.fn();
-			render(
+			await render(
 				<DataViewWrapper
 					paginationInfo={ manyPages }
 					onChangeView={ onChangeView }
@@ -658,7 +678,7 @@ describe( 'DataViews component', () => {
 		it( 'clamps the typed page to the available pages', async () => {
 			const user = userEvent.setup();
 			const onChangeView = vi.fn();
-			render(
+			await render(
 				<DataViewWrapper
 					paginationInfo={ manyPages }
 					onChangeView={ onChangeView }
@@ -688,7 +708,7 @@ describe( 'DataViews component', () => {
 		it( 'ignores an empty value and shows the current page again', async () => {
 			const user = userEvent.setup();
 			const onChangeView = vi.fn();
-			render(
+			await render(
 				<DataViewWrapper
 					paginationInfo={ manyPages }
 					onChangeView={ onChangeView }
@@ -708,8 +728,8 @@ describe( 'DataViews component', () => {
 	} );
 
 	describe( 'in table view', () => {
-		it( 'should display columns for each field', () => {
-			render( <DataViewWrapper /> );
+		it( 'should display columns for each field', async () => {
+			await render( <DataViewWrapper /> );
 			const displayedColumnFields = fields.filter( ( field ) =>
 				[ 'title', 'order', 'author' ].includes( field.id )
 			);
@@ -720,8 +740,8 @@ describe( 'DataViews component', () => {
 			}
 		} );
 
-		it( 'should display the passed in data', () => {
-			render( <DataViewWrapper /> );
+		it( 'should display the passed in data', async () => {
+			await render( <DataViewWrapper /> );
 			for ( const item of data ) {
 				expect(
 					screen.getAllByText( item.title )[ 0 ]
@@ -729,8 +749,8 @@ describe( 'DataViews component', () => {
 			}
 		} );
 
-		it( 'should not render a column for a field id without a field definition', () => {
-			render(
+		it( 'should not render a column for a field id without a field definition', async () => {
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -761,7 +781,7 @@ describe( 'DataViews component', () => {
 		it( 'should move a column past a field id without a field definition', async () => {
 			const user = userEvent.setup();
 			const onChangeView = vi.fn();
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -784,8 +804,8 @@ describe( 'DataViews component', () => {
 			);
 		} );
 
-		it( 'should display title column if defined using titleField', () => {
-			render(
+		it( 'should display title column if defined using titleField', async () => {
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -801,8 +821,8 @@ describe( 'DataViews component', () => {
 			}
 		} );
 
-		it( 'names clickable media after the item when the title is hidden', () => {
-			render(
+		it( 'names clickable media after the item when the title is hidden', async () => {
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -820,8 +840,8 @@ describe( 'DataViews component', () => {
 			).toHaveClass( 'dataviews-column-primary__media' );
 		} );
 
-		it( 'names clickable media "Navigate to item" when there is no title field', () => {
-			render(
+		it( 'names clickable media "Navigate to item" when there is no title field', async () => {
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -838,15 +858,15 @@ describe( 'DataViews component', () => {
 			).toHaveLength( data.length );
 		} );
 
-		it( 'should render actions column if actions are supported and passed in', () => {
-			render( <DataViewWrapper actions={ actions } /> );
+		it( 'should render actions column if actions are supported and passed in', async () => {
+			await render( <DataViewWrapper actions={ actions } /> );
 			expect( screen.getByText( 'Actions' ) ).toBeInTheDocument();
 		} );
 
 		it( 'should trigger the onClickItem callback if isItemClickable returns true and title field is clicked', async () => {
 			const onClickItemCallback = vi.fn();
 
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -874,7 +894,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'accepts ctrl/cmd key and click for non-consecutive multi-selection', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -916,7 +936,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'accepts shift key and click for range selection', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -954,7 +974,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'keeps the existing selection when shift-clicking a range', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -995,7 +1015,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'selects the range when shift-clicking a selected item', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -1032,7 +1052,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'selects the range when shift-clicking after deselecting an item', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -1072,7 +1092,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'keeps the checkbox in sync when shift-clicking the checkbox itself', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -1114,7 +1134,7 @@ describe( 'DataViews component', () => {
 
 		it( 'swallows modifier clicks on non-selectable items and skips them in ranges', async () => {
 			const onClickItem = vi.fn();
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -1180,7 +1200,7 @@ describe( 'DataViews component', () => {
 
 		it( 'disables the checkbox of items with no eligible bulk action', async () => {
 			const user = userEvent.setup();
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -1229,7 +1249,7 @@ describe( 'DataViews component', () => {
 
 		it( 'passes only eligible items to a bulk action callback', async () => {
 			const restore = vi.fn();
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -1282,7 +1302,7 @@ describe( 'DataViews component', () => {
 
 	describe( 'in grid view', () => {
 		it( 'should display the passed in data', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						type: 'grid',
@@ -1299,7 +1319,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'should render mediaField if defined', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						type: 'grid',
@@ -1317,7 +1337,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'should render actions dropdown if actions are supported and passed in for each grid item', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						type: 'grid',
@@ -1337,7 +1357,7 @@ describe( 'DataViews component', () => {
 		it( 'should trigger the onClickItem callback if isItemClickable returns true and a media field is clicked', async () => {
 			const mediaClickItemCallback = vi.fn();
 
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						type: 'grid',
@@ -1366,7 +1386,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'labels the clickable media area with the title when the title is hidden', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						type: 'grid',
@@ -1391,7 +1411,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'labels the clickable media area by the visible title when the title is shown', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						type: 'grid',
@@ -1417,7 +1437,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'accepts checkbox click for selection', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -1449,7 +1469,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'accepts ctrl/cmd key and click for multi-selection', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -1482,7 +1502,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'accepts shift key and click for range selection', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -1526,7 +1546,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'supports tabbing to selection and actions when title is visible', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -1575,7 +1595,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'supports tabbing to selection and actions when title is not visible', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						...DEFAULT_VIEW,
@@ -1626,7 +1646,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'accepts an invalid previewSize and the preview size picker falls back to another size', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						type: 'grid',
@@ -1688,7 +1708,7 @@ describe( 'DataViews component', () => {
 			const getGrid = () => screen.getByRole( 'grid' );
 
 			it( 'crops previews by default', async () => {
-				renderGrid();
+				await renderGrid();
 				await waitFor( () =>
 					expect( getGrid() ).not.toHaveClass(
 						'has-media-fit-contain'
@@ -1697,14 +1717,14 @@ describe( 'DataViews component', () => {
 			} );
 
 			it( 'fits previews when configured to contain', async () => {
-				renderGrid( { mediaFit: 'contain' } );
+				await renderGrid( { mediaFit: 'contain' } );
 				await waitFor( () =>
 					expect( getGrid() ).toHaveClass( 'has-media-fit-contain' )
 				);
 			} );
 
 			it( 'ignores an unsupported value and falls back to cropping', async () => {
-				renderGrid( { mediaFit: 'fill' } );
+				await renderGrid( { mediaFit: 'fill' } );
 				await waitFor( () =>
 					expect( getGrid() ).not.toHaveClass(
 						'has-media-fit-contain'
@@ -1713,22 +1733,22 @@ describe( 'DataViews component', () => {
 			} );
 
 			it( 'hides the control unless the consumer opts in', async () => {
-				renderGrid();
+				await renderGrid();
 				expect( await queryControl() ).not.toBeInTheDocument();
 			} );
 
 			it( 'hides the control when the view is not showing media', async () => {
-				renderGrid( {}, optedIn, { showMedia: false } );
+				await renderGrid( {}, optedIn, { showMedia: false } );
 				expect( await queryControl() ).not.toBeInTheDocument();
 			} );
 
 			it( 'hides the control when the media field is not one of the fields', async () => {
-				renderGrid( {}, optedIn, { mediaField: 'not-a-field' } );
+				await renderGrid( {}, optedIn, { mediaField: 'not-a-field' } );
 				expect( await queryControl() ).not.toBeInTheDocument();
 			} );
 
 			it( 'toggles the fit from the view options when opted in', async () => {
-				renderGrid( {}, optedIn );
+				await renderGrid( {}, optedIn );
 				const control = await queryControl();
 				const user = userEvent.setup();
 				await user.click( control as HTMLElement );
@@ -1739,7 +1759,7 @@ describe( 'DataViews component', () => {
 
 	describe( 'in list view', () => {
 		it( 'should display the passed in data', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						type: 'list',
@@ -1754,7 +1774,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'includes the description field in the description of an item', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						type: 'list',
@@ -1770,7 +1790,7 @@ describe( 'DataViews component', () => {
 		} );
 
 		it( 'should render actions dropdown if actions are supported and passed in for each list item', async () => {
-			render(
+			await render(
 				<DataViewWrapper
 					view={ {
 						type: 'list',
@@ -1794,7 +1814,7 @@ describe( 'DataViews component', () => {
 				{ id: 12, title: 'Twelve' },
 				{ id: 13, title: 'Thirteen' },
 			];
-			render(
+			await render(
 				<DataViewWrapper
 					view={ { type: 'list' } }
 					data={ items }
@@ -1825,7 +1845,7 @@ describe( 'DataViews component', () => {
 			};
 
 			it( 'should apply the configured density', async () => {
-				const { container } = render(
+				const { container } = await render(
 					<DataViewWrapper view={ view } />
 				);
 				await waitFor( () =>
@@ -1837,7 +1857,7 @@ describe( 'DataViews component', () => {
 			} );
 
 			it( 'should become inert while loading and refreshing once the delay elapses', async () => {
-				const { container, rerender } = render(
+				const { container, rerender } = await render(
 					<DataViewWrapper view={ view } />
 				);
 				// eslint-disable-next-line testing-library/no-container, testing-library/no-node-access
@@ -1887,7 +1907,7 @@ describe( 'DataViews component', () => {
 			const pending = new Promise< void >( ( resolve ) => {
 				finishAction = resolve;
 			} );
-			render(
+			await render(
 				<DataViewWrapper
 					selection={ [ '1' ] }
 					onChangeSelection={ vi.fn() }
@@ -1922,7 +1942,7 @@ describe( 'DataViews component', () => {
 
 		it( 'supports iconless and disabled grid bulk actions without losing modal focus', async () => {
 			const callback = vi.fn();
-			render(
+			await render(
 				<DataViewWrapper
 					view={ { ...DEFAULT_VIEW, type: LAYOUT_GRID } }
 					selection={ [ '1' ] }
@@ -1965,8 +1985,8 @@ describe( 'DataViews component', () => {
 			expect( bulkActions ).toHaveFocus();
 		} );
 
-		it( 'should show actions dropdown on mobile even when there is only one action in table layout', () => {
-			render(
+		it( 'should show actions dropdown on mobile even when there is only one action in table layout', async () => {
+			await render(
 				<DataViewWrapper
 					view={ {
 						type: LAYOUT_TABLE,
@@ -1980,8 +2000,8 @@ describe( 'DataViews component', () => {
 			).toEqual( 3 );
 		} );
 
-		it( 'should show actions dropdown on mobile even when there is only one action in activity layout', () => {
-			render(
+		it( 'should show actions dropdown on mobile even when there is only one action in activity layout', async () => {
+			await render(
 				<DataViewWrapper
 					view={ {
 						type: LAYOUT_ACTIVITY,
@@ -2025,40 +2045,24 @@ describe( 'DataViews component', () => {
 		}
 
 		it( 'renders Table, Grid, and List layout options when defaultLayouts is not provided', async () => {
-			render( <DataViewWrapperWithoutDefaultLayouts /> );
-
-			const user = userEvent.setup();
+			await render( <DataViewWrapperWithoutDefaultLayouts /> );
 
 			// All three default layouts are available, so the Layout switcher
-			// button (rendered by ViewTypeMenu) must be present.
-			const layoutButton = screen.getByRole( 'button', {
-				name: 'Layout',
-			} );
-			expect( layoutButton ).toBeInTheDocument();
-
-			// Open the layout menu.
-			await user.click( layoutButton );
-
-			// Table, Grid, and List options must all appear.
+			// (rendered by ViewTypeMenu) must be present.
 			expect(
-				await screen.findByRole( 'menuitemradio', { name: 'Table' } )
-			).toBeInTheDocument();
-			expect(
-				screen.getByRole( 'menuitemradio', { name: 'Grid' } )
-			).toBeInTheDocument();
-			expect(
-				screen.getByRole( 'menuitemradio', { name: 'List' } )
+				screen.getByRole( 'radiogroup', { name: 'Layout' } )
 			).toBeInTheDocument();
 
-			// Table is the default active layout.
+			// Table, Grid, and List options must all appear, with Table
+			// as the default active layout.
 			expect(
-				screen.getByRole( 'menuitemradio', { name: 'Table' } )
+				screen.getByRole( 'radio', { name: 'Table' } )
 			).toBeChecked();
 			expect(
-				screen.getByRole( 'menuitemradio', { name: 'Grid' } )
+				screen.getByRole( 'radio', { name: 'Grid' } )
 			).not.toBeChecked();
 			expect(
-				screen.getByRole( 'menuitemradio', { name: 'List' } )
+				screen.getByRole( 'radio', { name: 'List' } )
 			).not.toBeChecked();
 		} );
 	} );

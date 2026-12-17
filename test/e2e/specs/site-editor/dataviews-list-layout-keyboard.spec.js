@@ -28,8 +28,7 @@ test.describe( 'Dataviews List Layout', () => {
 		// The extensible site editor's pages view defaults to the table
 		// layout; these tests exercise the list layout, so switch to it.
 		if ( isSiteEditorV2 ) {
-			await page.getByRole( 'button', { name: 'Layout' } ).click();
-			await page.getByRole( 'menuitemradio', { name: 'List' } ).click();
+			await page.getByRole( 'radio', { name: 'List' } ).click();
 		}
 
 		// Wait for the pages dataviews UI to fully load including:
@@ -77,7 +76,7 @@ test.describe( 'Dataviews List Layout', () => {
 
 		await page.keyboard.press( 'Tab' );
 		await expect(
-			page.getByRole( 'button', { name: 'Layout' } )
+			page.getByRole( 'radio', { name: 'List' } )
 		).toBeFocused();
 
 		await page.keyboard.press( 'Tab' );

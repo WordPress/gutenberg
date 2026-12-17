@@ -209,8 +209,7 @@ test.describe( 'Pages', () => {
 		await admin.visitSiteEditor( { postType: 'page' } );
 
 		// Switch to table layout to access actions
-		await page.getByRole( 'button', { name: 'Layout' } ).click();
-		await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
+		await page.getByRole( 'radio', { name: 'Table' } ).click();
 
 		// Open actions menu for the test page
 		let row = page.getByRole( 'row', { name: /Order Test Page/ } );
@@ -251,8 +250,7 @@ test.describe( 'Pages', () => {
 
 		// Reload the page to verify the value persisted
 		await admin.visitSiteEditor( { postType: 'page' } );
-		await page.getByRole( 'button', { name: 'Layout' } ).click();
-		await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
+		await page.getByRole( 'radio', { name: 'Table' } ).click();
 
 		// Open Order action again for the same page
 		row = page.getByRole( 'row', { name: /Order Test Page/ } );

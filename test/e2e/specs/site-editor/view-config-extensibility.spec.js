@@ -97,7 +97,7 @@ test.describe( 'View config extensibility', () => {
 		const table = page.getByRole( 'table' );
 		await expect( table ).toBeVisible();
 		await expect(
-			page.getByRole( 'button', { name: 'Layout', exact: true } )
+			page.getByRole( 'radiogroup', { name: 'Layout', exact: true } )
 		).toHaveCount( 0 );
 		await expect( table.getByRole( 'row' ).nth( 1 ) ).toHaveAccessibleName(
 			new RegExp( MATCHING_PAGE_TITLE )

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   DataViews: Show the layout switcher as a toggle group of layout icons instead of a menu, and split the view options popover into Appearance and Properties tabs.
+
 ## 22.3.0 (2026-12-16)
 
 ### Enhancements

@@ -43,8 +43,7 @@ test.describe( 'Page List', () => {
 			.fill( 'Privacy' );
 
 		// Switch layout
-		await page.getByRole( 'button', { name: 'Layout' } ).click();
-		await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
+		await page.getByRole( 'radio', { name: 'Table' } ).click();
 
 		// Confirm the table is visible
 		await expect( page.getByRole( 'table' ) ).toContainText(
@@ -347,8 +346,7 @@ test.describe( 'Page List', () => {
 
 		test.beforeEach( async ( { admin, page } ) => {
 			await admin.visitSiteEditor( { postType: 'page' } );
-			await page.getByRole( 'button', { name: 'Layout' } ).click();
-			await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
+			await page.getByRole( 'radio', { name: 'Table' } ).click();
 
 			// Trigger Quick Edit action on Privacy Policy row.
 			const row = page
@@ -570,8 +568,7 @@ test.describe( 'Page List', () => {
 		test( 'keeps bulk-editable fields accessible after table sorting', async ( {
 			page,
 		} ) => {
-			await page.getByRole( 'button', { name: 'Layout' } ).click();
-			await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
+			await page.getByRole( 'radio', { name: 'Table' } ).click();
 
 			const table = page.getByRole( 'table' );
 			await page.getByRole( 'button', { name: 'View options' } ).click();
@@ -623,8 +620,7 @@ test.describe( 'Page List', () => {
 			page,
 		} ) => {
 			await page.setViewportSize( { width: 390, height: 844 } );
-			await page.getByRole( 'button', { name: 'Layout' } ).click();
-			await page.getByRole( 'menuitemradio', { name: 'Grid' } ).click();
+			await page.getByRole( 'radio', { name: 'Grid' } ).click();
 			await page.getByRole( 'checkbox', { name: 'Select all' } ).click();
 			const selection = page.getByRole( 'checkbox', {
 				name: 'Deselect all',
@@ -678,8 +674,7 @@ test.describe( 'Page List', () => {
 			page,
 		} ) => {
 			await admin.visitSiteEditor( { postType: 'page' } );
-			await page.getByRole( 'button', { name: 'Layout' } ).click();
-			await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
+			await page.getByRole( 'radio', { name: 'Table' } ).click();
 
 			// Open Quick Edit for the timezone test page.
 			const row = page.getByRole( 'row', {
