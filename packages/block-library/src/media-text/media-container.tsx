@@ -225,37 +225,46 @@ function MediaContainer(
 		};
 
 		return (
-			<ResizableBoxContainer
-				as="figure"
-				className={ clsx(
-					className,
-					'editor-media-container__resizer',
-					{ 'is-transient': isTemporaryMedia }
-				) }
-				size={ { width: mediaWidth + '%' } }
-				minWidth="10%"
-				maxWidth="100%"
-				enable={ enablePositions }
-				onResizeStart={ onResizeStart }
-				onResize={ onResize }
-				onResizeStop={ onResizeStop }
-				axis="x"
-				isSelected={ isSelected }
-				isStackedOnMobile={ isStackedOnMobile }
-				ref={ ref }
-			>
+			<>
+				{ /*
+				 * Outside the figure, as in the placeholder below, so the
+				 * toolbar button isn't remounted when media is added or
+				 * removed, which would lose focus.
+				 */ }
 				{ toolbarEditButton }
-				{ ( mediaTypeRenderers[ mediaType! ] || noop )() }
-				{ isTemporaryMedia && <WCSpinner /> }
-				{ ! useFeaturedImage && <PlaceholderContainer { ...props } /> }
-				{ ! featuredImageURL && useFeaturedImage && (
-					<Placeholder
-						className="wp-block-media-text--placeholder-image"
-						style={ positionStyles }
-						withIllustration
-					/>
-				) }
-			</ResizableBoxContainer>
+				<ResizableBoxContainer
+					as="figure"
+					className={ clsx(
+						className,
+						'editor-media-container__resizer',
+						{ 'is-transient': isTemporaryMedia }
+					) }
+					size={ { width: mediaWidth + '%' } }
+					minWidth="10%"
+					maxWidth="100%"
+					enable={ enablePositions }
+					onResizeStart={ onResizeStart }
+					onResize={ onResize }
+					onResizeStop={ onResizeStop }
+					axis="x"
+					isSelected={ isSelected }
+					isStackedOnMobile={ isStackedOnMobile }
+					ref={ ref }
+				>
+					{ ( mediaTypeRenderers[ mediaType! ] || noop )() }
+					{ isTemporaryMedia && <WCSpinner /> }
+					{ ! useFeaturedImage && (
+						<PlaceholderContainer { ...props } />
+					) }
+					{ ! featuredImageURL && useFeaturedImage && (
+						<Placeholder
+							className="wp-block-media-text--placeholder-image"
+							style={ positionStyles }
+							withIllustration
+						/>
+					) }
+				</ResizableBoxContainer>
+			</>
 		);
 	}
 

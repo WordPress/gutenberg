@@ -270,6 +270,12 @@ function VideoEdit( {
 
 	return (
 		<>
+			{ /*
+			 * Kept first, as in the placeholder above, so they aren't remounted
+			 * when a video is added or removed, which would lose focus.
+			 */ }
+			{ mediaToolbar }
+			{ mediaInspectorPanel }
 			{ isSingleSelected && (
 				<BlockControls>
 					<TracksEditor
@@ -280,8 +286,6 @@ function VideoEdit( {
 					/>
 				</BlockControls>
 			) }
-			{ mediaToolbar }
-			{ mediaInspectorPanel }
 			<InspectorControls>
 				<ToolsPanel
 					label={ __( 'Settings' ) }

@@ -294,6 +294,12 @@ function FileEdit( {
 
 	return (
 		<>
+			{ /*
+			 * Kept first, as in the placeholder above, so they aren't remounted
+			 * when a file is added or removed, which would lose focus.
+			 */ }
+			{ mediaToolbar }
+			{ mediaInspectorPanel }
 			<FileBlockInspector
 				hrefs={ {
 					href: href || temporaryURL!,
@@ -312,8 +318,6 @@ function FileEdit( {
 					changePreviewHeight,
 				} }
 			/>
-			{ mediaToolbar }
-			{ mediaInspectorPanel }
 			<BlockControls group="other">
 				<ClipboardToolbarButton
 					text={ href! }
