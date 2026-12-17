@@ -3,6 +3,8 @@ import { addQueryArgs } from '@wordpress/url';
 import { decodeEntities } from '@wordpress/html-entities';
 import apiFetch from '@wordpress/api-fetch';
 import type { Block } from '@wordpress/blocks';
+import { __ } from '@wordpress/i18n';
+import { store as noticesStore } from '@wordpress/notices';
 import { STORE_NAME } from './name';
 import {
 	additionalEntityConfigLoaders,
@@ -11,6 +13,7 @@ import {
 } from './entities';
 import { getEntitySyncManager } from './entity-sync';
 import type { EntitySyncRecord } from './entity-sync';
+import { isSyncEngineUnavailable } from './sync';
 import {
 	forwardResolver,
 	getNormalizedCommaSeparable,
@@ -171,12 +174,39 @@ export const getEntityRecord =
 					? undefined
 					: getEntitySyncManager();
 
-			if (
-				syncManager &&
-				isNumericID( key ) &&
-				! query &&
-				false !== syncManager.shouldSync?.( kind, name, key )
-			) {
+			// A registered provider whose sync engine is unavailable leaves
+			// the post lock in effect.
+			const isSyncableRecord =
+				!! syncManager && isNumericID( key ) && ! query;
+			// Only a record that would sync turns collaboration off.
+			const isEngineUnavailable =
+				isSyncableRecord &&
+				!! entityConfig.syncConfig &&
+				isSyncEngineUnavailable();
+			const shouldLoadSync =
+				isSyncableRecord &&
+				! isEngineUnavailable &&
+				false !== syncManager.shouldSync?.( kind, name, key );
+
+			if ( isEngineUnavailable ) {
+				if ( select?.isCollaborationSupported?.() !== false ) {
+					dispatch.setCollaborationSupported( false );
+					registry
+						.dispatch( noticesStore )
+						.createNotice(
+							'warning',
+							__(
+								'Real-time collaboration is unavailable, so standard post locking is in effect. Refresh the page to try again.'
+							),
+							{
+								id: 'core-data-sync-engine-unavailable',
+								isDismissible: true,
+							}
+						);
+				}
+			}
+
+			if ( shouldLoadSync ) {
 				// Use the new transient "read/write" config to compute transients for
 				// the sync manager. Otherwise these transients are not available
 				// if / until the record is edited. Use a copy of the record so that

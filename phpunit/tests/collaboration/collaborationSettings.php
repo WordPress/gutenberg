@@ -69,6 +69,17 @@ class Tests_Collaboration_Settings extends WP_UnitTestCase {
 		$this->assertFalse( wp_is_collaboration_enabled() );
 	}
 
+	public function test_collaboration_filter_can_enable_collaboration_without_the_experiment() {
+		add_filter( 'pre_option_gutenberg-experiments', '__return_empty_array', 11 );
+		add_filter( 'wp_is_collaboration_enabled', '__return_true' );
+
+		try {
+			$this->assertTrue( wp_is_collaboration_enabled() );
+		} finally {
+			remove_filter( 'wp_is_collaboration_enabled', '__return_true' );
+		}
+	}
+
 	public function test_disabled_experiment_does_not_register_sync_storage_post_type() {
 		unregister_post_type( 'wp_sync_storage' );
 		add_filter( 'pre_option_gutenberg-experiments', '__return_empty_array', 11 );
@@ -104,6 +115,22 @@ class Tests_Collaboration_Settings extends WP_UnitTestCase {
 			'window.__experimentalEnableRealTimeCollaboration = true;',
 			$this->get_core_data_inline_scripts()
 		);
+	}
+
+	public function test_collaboration_filter_injects_collaboration_flag_without_the_experiment() {
+		add_filter( 'pre_option_gutenberg-experiments', '__return_empty_array', 11 );
+		add_filter( 'wp_is_collaboration_enabled', '__return_true' );
+
+		try {
+			gutenberg_enable_experiments();
+
+			$this->assertContains(
+				'window.__experimentalEnableRealTimeCollaboration = true;',
+				$this->get_core_data_inline_scripts()
+			);
+		} finally {
+			remove_filter( 'wp_is_collaboration_enabled', '__return_true' );
+		}
 	}
 
 	public function test_disabled_experiment_does_not_inject_collaboration_flag() {

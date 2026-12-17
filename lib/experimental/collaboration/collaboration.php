@@ -151,7 +151,17 @@ if ( ! function_exists( 'wp_is_collaboration_enabled' ) ) {
 	 * @return bool Whether real-time collaboration is enabled.
 	 */
 	function wp_is_collaboration_enabled() {
-		return gutenberg_is_experiment_enabled( 'gutenberg-real-time-collaboration' );
+		/**
+		 * Filters whether real-time collaboration is enabled.
+		 *
+		 * @since 7.3.0
+		 *
+		 * @param bool $enabled Whether real-time collaboration is enabled.
+		 */
+		return (bool) apply_filters(
+			'wp_is_collaboration_enabled',
+			gutenberg_is_experiment_enabled( 'gutenberg-real-time-collaboration' )
+		);
 	}
 }
 

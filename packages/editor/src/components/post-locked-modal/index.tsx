@@ -11,7 +11,10 @@ import { addQueryArgs } from '@wordpress/url';
 import { useEffect, createInterpolateElement } from '@wordpress/element';
 import { addAction, removeAction } from '@wordpress/hooks';
 import { useInstanceId } from '@wordpress/compose';
-import { store as coreStore } from '@wordpress/core-data';
+import {
+	store as coreStore,
+	privateApis as coreDataPrivateApis,
+} from '@wordpress/core-data';
 import { unlock } from '../../lock-unlock';
 import { DOCUMENT_SIZE_LIMIT_EXCEEDED } from '../../utils/sync-error-messages';
 import { store as editorStore } from '../../store';
@@ -33,6 +36,16 @@ function CollaborationContext() {
 
 	if ( isCollaborationSupported ) {
 		return null;
+	}
+
+	if ( unlock( coreDataPrivateApis ).isSyncEngineUnavailable() ) {
+		return (
+			<p>
+				{ __(
+					'Because real-time collaboration is unavailable, only one person can edit at a time.'
+				) }
+			</p>
+		);
 	}
 
 	if ( DOCUMENT_SIZE_LIMIT_EXCEEDED === syncConnectionStatus?.error?.code ) {

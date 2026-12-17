@@ -1,3 +1,9 @@
+import type {
+	SyncManager,
+	SyncConfig,
+	RecordHandlers,
+	CollectionHandlers,
+} from '@wordpress/sync';
 import warning from '@wordpress/warning';
 
 /**
@@ -12,7 +18,8 @@ import warning from '@wordpress/warning';
  * inside of the manager.
  *
  * This is a private API (see `private-apis.ts`). Only one manager can be
- * registered at a time.
+ * registered at a time. A plugin replaces the default manager through
+ * `registerEntitySyncProvider` (see `sync.ts`).
  */
 
 export type EntitySyncRecord = Record< string, unknown >;
@@ -136,7 +143,37 @@ export interface EntitySyncUndoHistory {
 	clearRedo: () => void;
 }
 
+/** Read access and connection controls supplied by the registered manager. */
+export interface EntitySyncServices extends Pick<
+	SyncManager,
+	| 'getAwareness'
+	| 'getEntitySnapshot'
+	| 'entityContainsSnapshot'
+	| 'createPersistedCRDTDoc'
+> {
+	isAvailable?: () => boolean;
+	retry?: () => void;
+}
+
+/** Editor operations provided to a sync provider at registration. */
+export interface EntitySyncContext {
+	getSyncConfig: ( kind: string, name: string ) => SyncConfig | undefined;
+	recordHandlers: (
+		kind: string,
+		name: string,
+		id: EntitySyncRecordId,
+		handlers: EntitySyncRecordHandlers
+	) => RecordHandlers;
+	collectionHandlers: (
+		kind: string,
+		name: string,
+		handlers: EntitySyncCollectionHandlers
+	) => CollectionHandlers;
+}
+
 export interface EntitySyncManager {
+	readonly services?: EntitySyncServices;
+
 	/**
 	 * Optional check that runs before a record is loaded. When this returns
 	 * false for a record, core-data does not call `load` for it and skips

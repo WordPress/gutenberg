@@ -63,6 +63,10 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 	 * Subscribe to collaborator selection changes and update the selection state.
 	 */
 	private subscribeToCollaboratorSelectionChanges(): void {
+		// Shared carets anchor to Yjs relative positions, so an awareness on a doc without shared types has none.
+		if ( 'function' !== typeof this.doc?.getMap ) {
+			return;
+		}
 		const {
 			getSelectionStart,
 			getSelectionEnd,
@@ -345,13 +349,15 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 	public getDebugData(): YDocDebugData {
 		const ydoc = this.doc;
 
-		// Manually extract doc data to avoid deprecated toJSON method
-		const docData: Record< string, unknown > = Object.fromEntries(
-			Array.from( ydoc.share, ( [ key, value ] ) => [
-				key,
-				value.toJSON(),
-			] )
-		);
+		// Manually extract doc data to avoid deprecated toJSON method; a doc without shared types has none.
+		const docData: Record< string, unknown > = ydoc?.share
+			? Object.fromEntries(
+					Array.from( ydoc.share, ( [ key, value ] ) => [
+						key,
+						value.toJSON(),
+					] )
+				)
+			: {};
 
 		// Build collaboratorMap from awareness store (all collaborators seen this session)
 		const collaboratorMapData = new Map< string, DebugCollaboratorData >(
@@ -374,7 +380,7 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 			Array< SerializableYItem >
 		> = {};
 
-		ydoc.store.clients.forEach( ( structs, clientId ) => {
+		ydoc?.store?.clients?.forEach( ( structs, clientId ) => {
 			// Filter for Y.Item only (skip Y.GC garbage collection structs)
 			const items = structs.filter( this.isYItem );
 

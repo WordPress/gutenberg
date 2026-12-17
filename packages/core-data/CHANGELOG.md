@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Add the private `registerEntitySyncProvider`, through which a plugin registers its own entity sync manager in place of the default one ([#88655](https://github.com/WordPress/gutenberg/pull/88655)).
+-   Keep the post lock when the registered manager's sync engine is unavailable ([#88655](https://github.com/WordPress/gutenberg/pull/88655)).
+
 ## 9.4.0 (2026-12-16)
 
 ### Enhancements

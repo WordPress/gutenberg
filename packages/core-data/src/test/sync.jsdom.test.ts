@@ -27,6 +27,12 @@ const { mockSyncManager, mockCreateSyncManager, mockSaveCRDTDoc } = vi.hoisted(
 	}
 );
 
+vi.mock( import( '@wordpress/data' ), () => ( {
+	select: vi.fn(),
+	dispatch: vi.fn(),
+	resolveSelect: vi.fn(),
+} ) );
+
 vi.mock(
 	import( '@wordpress/sync' ),
 	() =>
@@ -941,5 +947,97 @@ describe( 'the default entity sync manager', () => {
 			mockSyncManager.isLoaded.mockReturnValue( false );
 			expect( manager.isLoaded( 'postType', 'post', 2 ) ).toBe( false );
 		} );
+	} );
+} );
+
+describe( 'registerEntitySyncProvider', () => {
+	afterEach( () => {
+		delete window.__experimentalEnableRealTimeCollaboration;
+		mockCreateSyncManager.mockClear();
+	} );
+
+	it( 'leaves the default manager in place when no provider registers', async () => {
+		window.__experimentalEnableRealTimeCollaboration = true;
+		const sync = await loadSync();
+		expect( sync.getSyncServices() ).toBeDefined();
+		expect( sync.isSyncEngineUnavailable() ).toBe( false );
+	} );
+
+	it( 'constructs the first provider with the record operations and routes editor reads to it', async () => {
+		window.__experimentalEnableRealTimeCollaboration = true;
+		const sync = await loadSync();
+		const services = {
+			isAvailable: () => false,
+			getEntitySnapshot: vi.fn( () => 'plugin snapshot' ),
+			entityContainsSnapshot: vi.fn( () => true ),
+			retry: vi.fn(),
+		};
+		const unloadAll = vi.fn();
+		const create = vi.fn(
+			() => ( { services, unloadAll } ) as unknown as EntitySyncManager
+		);
+		const { getEntitySyncManager } = await import( '../entity-sync' );
+		const unloadDefault = vi.spyOn(
+			getEntitySyncManager() as EntitySyncManager,
+			'unloadAll'
+		);
+		const cleanup = sync.registerEntitySyncProvider( create );
+		expect( unloadDefault ).toHaveBeenCalledOnce();
+		expect( create ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				getSyncConfig: expect.any( Function ),
+				recordHandlers: expect.any( Function ),
+				collectionHandlers: expect.any( Function ),
+			} )
+		);
+		expect( sync.getSyncServices() ).toBe( services );
+		expect( sync.isSyncEngineUnavailable() ).toBe( true );
+		expect( sync.getEntitySnapshot( 'postType', 'post', 1 ) ).toBe(
+			'plugin snapshot'
+		);
+		expect( services.getEntitySnapshot ).toHaveBeenCalledWith(
+			'postType/post',
+			'1'
+		);
+		expect(
+			sync.entityContainsSnapshot( 'postType', 'post', 1, 'snapshot' )
+		).toBe( true );
+		sync.retrySyncConnection();
+		expect( services.retry ).toHaveBeenCalledOnce();
+
+		// A second provider is ignored while the first is registered.
+		const ignored = vi.fn();
+		sync.registerEntitySyncProvider( ignored )();
+		expect( ignored ).not.toHaveBeenCalled();
+		expect( sync.getSyncServices() ).toBe( services );
+		expect( mockCreateSyncManager ).not.toHaveBeenCalled();
+
+		// Unregistering restores the default manager.
+		cleanup();
+		expect( sync.getSyncServices() ).toBeDefined();
+		expect( sync.getSyncServices() ).not.toBe( services );
+
+		expect( unloadAll ).toHaveBeenCalledOnce();
+
+		// A second call does nothing, so a later provider still registers.
+		cleanup();
+		expect( unloadAll ).toHaveBeenCalledOnce();
+		const nextServices = { retry: vi.fn() };
+		sync.registerEntitySyncProvider(
+			() =>
+				( {
+					services: nextServices,
+					unloadAll: vi.fn(),
+				} ) as unknown as EntitySyncManager
+		);
+		expect( sync.getSyncServices() ).toBe( nextServices );
+	} );
+
+	it( 'does not construct a provider while collaboration is disabled', async () => {
+		window.__experimentalEnableRealTimeCollaboration = false;
+		const sync = await loadSync();
+		const create = vi.fn();
+		sync.registerEntitySyncProvider( create )();
+		expect( create ).not.toHaveBeenCalled();
 	} );
 } );
