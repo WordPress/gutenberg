@@ -974,10 +974,8 @@ describe( 'Cover block', () => {
 
 			expect( getMediaColor ).toHaveBeenCalled();
 
-			// The write lands several promise hops after the media color
-			// resolves, and a contended runner stretches that well past
-			// waitFor's default. This returns as soon as the class changes,
-			// so the ceiling costs nothing when the runner is healthy.
+			// The ceiling is for contended CI runners; it returns as soon
+			// as the class changes.
 			await waitFor(
 				() =>
 					expect(
