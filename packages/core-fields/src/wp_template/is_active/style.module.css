@@ -1,0 +1,11 @@
+/* The help button next to the badge: an icon, without the chrome of a button. */
+.help {
+	display: inline-flex;
+	align-items: center;
+	padding: 0;
+	border: none;
+	border-radius: var(--wpds-border-radius-sm);
+	background: none;
+	color: inherit;
+	cursor: var(--wpds-cursor-control);
+}

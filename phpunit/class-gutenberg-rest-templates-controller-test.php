@@ -108,6 +108,7 @@ class Gutenberg_REST_Templates_Controller_Test extends WP_Test_REST_Controller_T
 			'status'          => 'publish',
 			'wp_id'           => self::$template_post->ID,
 			'has_theme_file'  => false,
+			'is_active'       => true,
 			'is_custom'       => true,
 			'author'          => 0,
 			'modified'        => mysql_to_rfc3339( self::$template_post->post_modified ),
@@ -147,6 +148,7 @@ class Gutenberg_REST_Templates_Controller_Test extends WP_Test_REST_Controller_T
 			'status'          => 'publish',
 			'wp_id'           => self::$template_post->ID,
 			'has_theme_file'  => false,
+			'is_active'       => true,
 			'is_custom'       => true,
 			'author'          => 0,
 			'modified'        => mysql_to_rfc3339( self::$template_post->post_modified ),
@@ -234,7 +236,7 @@ class Gutenberg_REST_Templates_Controller_Test extends WP_Test_REST_Controller_T
 		$response   = rest_get_server()->dispatch( $request );
 		$data       = $response->get_data();
 		$properties = $data['schema']['properties'];
-		$this->assertCount( 19, $properties );
+		$this->assertCount( 20, $properties );
 		$this->assertArrayHasKey( 'id', $properties );
 		$this->assertArrayHasKey( 'description', $properties );
 		$this->assertArrayHasKey( 'slug', $properties );
@@ -249,6 +251,7 @@ class Gutenberg_REST_Templates_Controller_Test extends WP_Test_REST_Controller_T
 		$this->assertArrayHasKey( 'wp_id', $properties );
 		$this->assertArrayHasKey( 'has_theme_file', $properties );
 		$this->assertArrayHasKey( 'is_custom', $properties );
+		$this->assertArrayHasKey( 'is_active', $properties );
 		$this->assertArrayHasKey( 'author', $properties );
 		$this->assertArrayHasKey( 'modified', $properties );
 		$this->assertArrayHasKey( 'author_text', $properties );

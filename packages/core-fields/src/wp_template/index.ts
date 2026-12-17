@@ -17,6 +17,7 @@ import type { FieldsScriptParts } from '../types';
 import { fieldExtensions as author } from './author/field';
 import { fieldExtensions as description } from './description/field';
 import { fieldExtensions as descriptionReadonly } from './description_readonly/field';
+import { fieldExtensions as isActive } from './is_active/field';
 import { fieldExtensions as defaultCommentStatus } from './default_comment_status/field';
 import { fieldExtensions as postsPageTitle } from './posts_page_title/field';
 import { fieldExtensions as postsPerPage } from './posts_per_page/field';
@@ -26,6 +27,7 @@ const fields: FieldsScriptParts = {
 	author,
 	description,
 	description_readonly: descriptionReadonly,
+	is_active: isActive,
 	posts_page_title: postsPageTitle,
 	posts_per_page: postsPerPage,
 	default_comment_status: defaultCommentStatus,

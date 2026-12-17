@@ -6,7 +6,8 @@
  * The folders next to this file are the script modules of the actions:
  * `post_type_supports` for the actions of every post type, `page` for the
  * actions of pages, `wp_block` for the actions of patterns, and
- * `wp_template_part` for the actions of template parts. Each action has a
+ * `wp_template` for the actions of templates, and `wp_template_part` for the
+ * actions of template parts. Each action has a
  * folder named after its id, whose `action.php` returns the serializable
  * part of the action, and whose `action.tsx` holds its JavaScript parts.
  *
@@ -30,6 +31,9 @@
  * - `restore`, `reset-post`, `delete-post`, `move-to-trash`, and
  *   `permanently-delete`, for every post type: each one checks which posts
  *   it applies to.
+ * - `deactivate-template` and `activate-template`, for templates, when the
+ *   user can edit them and the theme is a block theme: each one applies to
+ *   the templates whose `is_active` REST field it changes.
  * - `set-as-homepage` and `set-as-posts-page`, for pages, when the user can
  *   manage the site options and the theme has no `front-page` template:
  *   each one applies to the pages with its `action-*` REST link.
@@ -83,6 +87,8 @@ function register_core_entity_actions() {
 			'post_type_supports/delete-post'           => true,
 			'post_type_supports/move-to-trash'         => true,
 			'post_type_supports/permanently-delete'    => true,
+			'wp_template/deactivate-template'          => 'wp_template' === $name && $is_block_theme && current_user_can( 'edit_theme_options' ),
+			'wp_template/activate-template'            => 'wp_template' === $name && $is_block_theme && current_user_can( 'edit_theme_options' ),
 			'page/set-as-homepage'                     => $can_set_homepage,
 			'page/set-as-posts-page'                   => $can_set_homepage,
 		);

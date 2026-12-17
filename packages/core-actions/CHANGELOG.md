@@ -10,4 +10,5 @@ Initial release ([#84643](https://github.com/WordPress/gutenberg/pull/84643)).
 
 ### New Features
 
+-   Add the `wp_template` collection, with the "Deactivate" and "Activate" actions of templates. An inactive template is skipped by the template hierarchy ([#88439](https://github.com/WordPress/gutenberg/pull/88439)).
 -   Add the `page` collection, with the "Set as homepage" and "Set as posts page" actions moved from `@wordpress/editor`. They apply to the pages with the `wp:action-set-homepage` or `wp:action-set-posts-page` REST link ([#84932](https://github.com/WordPress/gutenberg/pull/84932)).
