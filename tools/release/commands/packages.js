@@ -1995,7 +1995,7 @@ async function isBackportedCommit( repo, commitHash ) {
 }
 
 /**
- * Checks the versions changed by a publish commit against the destination tip.
+ * Checks the package names and versions at the destination tip.
  *
  * @param {Object} repo          Git client.
  * @param {string} branchName    Destination branch.
@@ -2039,11 +2039,14 @@ async function verifyBackportedPackageVersions(
 
 		const actual =
 			differences.get( file ) === 'D'
-				? 'no package manifest'
-				: ( ( await readManifest( 'HEAD' ) ).version ?? 'no version' );
-		if ( actual !== version ) {
+				? null
+				: await readManifest( 'HEAD' );
+		if ( ! actual || actual.name !== name || actual.version !== version ) {
+			const found = actual
+				? `${ actual.name }@${ actual.version }`
+				: 'no package manifest';
 			throw new Error(
-				`Backport to "${ branchName }" expected ${ name }@${ version }, found ${ actual }.`
+				`Backport to "${ branchName }" expected ${ name }@${ version }, found ${ found }.`
 			);
 		}
 	}
@@ -2106,18 +2109,18 @@ async function backportCommitsToBranch(
 				await repo.raw( 'cherry-pick', '--skip' );
 			}
 		}
-		if ( resuming && commitHash === commits.at( -1 ) ) {
-			await verifyBackportedPackageVersions(
-				repo,
-				branchName,
-				commitHash
-			);
-		}
 		log(
 			`>> Commit ${ commitHash } is already backported to "${ branchName }".`
 		);
 	}
 
+	if ( resuming ) {
+		await verifyBackportedPackageVersions(
+			repo,
+			branchName,
+			commits.at( -1 )
+		);
+	}
 	const backportTip = await repo.revparse( [ 'HEAD' ] );
 	await repo.push( 'origin', branchName );
 	await repo.fetch( 'origin', branchName );

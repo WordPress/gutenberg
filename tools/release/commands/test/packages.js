@@ -1792,7 +1792,7 @@ describe( 'prepared release refs', () => {
 			backportedCount: 2,
 			change: 'revert',
 			expectedError:
-				'Backport to "trunk" expected release-package@1.0.1, found 1.0.0.',
+				'Backport to "trunk" expected release-package@1.0.1, found release-package@1.0.0.',
 		},
 		{
 			scenario: 'a reverted version backport with a source hash',
@@ -1800,7 +1800,21 @@ describe( 'prepared release refs', () => {
 			changedContext: true,
 			change: 'revert',
 			expectedError:
-				'Backport to "trunk" expected release-package@1.0.1, found 1.0.0.',
+				'Backport to "trunk" expected release-package@1.0.1, found release-package@1.0.0.',
+		},
+		{
+			scenario: 'a renamed package after both backports',
+			backportedCount: 2,
+			change: 'rename',
+			expectedError:
+				'Backport to "trunk" expected release-package@1.0.1, found renamed-package@1.0.1.',
+		},
+		{
+			scenario: 'a renamed package before the version backport',
+			backportedCount: 1,
+			change: 'rename',
+			expectedError:
+				'Backport to "trunk" expected release-package@1.0.1, found renamed-package@1.0.1.',
 		},
 		{
 			scenario: 'a deleted package manifest after both backports',
@@ -1824,12 +1838,13 @@ describe( 'prepared release refs', () => {
 			const conflict = change === 'conflict';
 			const writeVersion = async (
 				version,
-				description = 'Test package'
+				description = 'Test package',
+				name = 'release-package'
 			) => {
 				await writeFile(
 					manifestPath,
 					JSON.stringify(
-						{ description, name: 'release-package', version },
+						{ description, name, private: false, version },
 						null,
 						2
 					) + '\n'
@@ -1873,6 +1888,13 @@ describe( 'prepared release refs', () => {
 					await fixture.git.commit( 'Conflicting version' );
 				} else if ( change === 'revert' ) {
 					await fixture.git.raw( 'revert', '--no-edit', 'HEAD' );
+				} else if ( change === 'rename' ) {
+					await writeVersion(
+						backportedCount === 1 ? '1.0.0' : '1.0.1',
+						'Test package',
+						'renamed-package'
+					);
+					await fixture.git.commit( 'Rename package' );
 				} else if ( change === 'remove' ) {
 					await fixture.git.rm( manifest );
 					await fixture.git.commit( 'Remove package' );
@@ -1927,7 +1949,8 @@ describe( 'prepared release refs', () => {
 					conflict ? releaseCommits[ 1 ] : null
 				);
 
-				const publishesVersion = backportedCount === 1 && ! conflict;
+				const publishesVersion =
+					backportedCount === 1 && ! expectedError;
 				await expect(
 					fixture.remote.revparse( 'refs/heads/trunk' )
 				).resolves.toBe(
