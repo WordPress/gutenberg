@@ -93,11 +93,26 @@ test.describe( 'Home preview', () => {
 			page.getByRole( 'button', { name: 'Add New', exact: true } )
 		).toBeVisible();
 
-		// Wait for the canvas to finish loading before asserting that nothing
-		// is there to click. Had the home page been resolved, its overlay
-		// would only appear once the editor had loaded, so asserting earlier
-		// would pass even if it were.
-		await expect( page.locator( '.components-spinner' ) ).toHaveCount( 0 );
+		// Load what the home page resolves from before asserting that nothing
+		// is there to click. If the canvas resolved the home page for this
+		// route, its overlay would appear as soon as that data arrived, so
+		// asserting any earlier would pass whether or not it did.
+		await page.evaluate( async () => {
+			const { resolveSelect } = window.wp.data;
+			await Promise.all( [
+				resolveSelect( 'core' ).getEntityRecord(
+					'root',
+					'__unstableBase'
+				),
+				resolveSelect( 'core' ).getDefaultTemplateId( {
+					slug: 'front-page',
+				} ),
+			] );
+			// Let the canvas render with that data.
+			await new Promise( ( resolve ) =>
+				window.requestAnimationFrame( resolve )
+			);
+		} );
 
 		await expect(
 			page.getByRole( 'button', { name: 'Edit', exact: true } )
