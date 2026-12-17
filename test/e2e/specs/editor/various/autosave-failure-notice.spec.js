@@ -23,6 +23,12 @@ const isAutosaveRequest = ( request ) =>
 	request.method() === 'POST' &&
 	decodeURIComponent( request.url() ).includes( '/autosaves' );
 
+const isPostRequest = ( url ) =>
+	/\/wp\/v2\/posts\/\d+/.test( decodeURIComponent( url.href ) );
+
+const isNonceRefresh = ( url ) =>
+	url.searchParams.get( 'action' ) === 'rest-nonce';
+
 const test = base.extend( {
 	autosaveFailure: async ( { page, context, editor }, use ) => {
 		await use( {
@@ -295,30 +301,39 @@ test.describe( 'Autosave failure notice', () => {
 		expect( await autosaveFailure.getNotices() ).toEqual( [] );
 	} );
 
-	for ( const [ title, options, notice ] of [
-		[ 'autosave', { isAutosave: true }, AUTOSAVE_FAILED_NO_RESPONSE ],
-		[ 'manual save', {}, SAVING_FAILED ],
+	for ( const [ title, options, notice, method, isPending ] of [
+		[
+			'autosave',
+			{ isAutosave: true },
+			AUTOSAVE_FAILED_NO_RESPONSE,
+			'POST',
+			isPostRequest,
+		],
+		[ 'manual save', {}, SAVING_FAILED, 'POST', isPostRequest ],
+		[ 'nonce refresh', {}, SAVING_FAILED, 'GET', isNonceRefresh ],
 	] ) {
 		test( `${ title } without a response times out, and the post can be saved again`, async ( {
 			autosaveFailure,
 			page,
 			pageUtils,
 		} ) => {
-			const isPostRequest = ( url ) =>
-				/\/wp\/v2\/posts\/\d+/.test( decodeURIComponent( url.href ) );
 			const isSaving = () =>
 				page.evaluate( () =>
 					window.wp.data.select( 'core/editor' ).isSavingPost()
 				);
 			await autosaveFailure.edit();
 			await page.clock.install();
+			if ( isPending === isNonceRefresh ) {
+				await page.evaluate( () => {
+					window.wp.apiFetch.nonceMiddleware.nonce = 'expired';
+				} );
+			}
 
 			// Leaves the request pending.
-			await page.route( isPostRequest, () => {} );
+			await page.route( isPending, () => {} );
 			const request = page.waitForRequest(
 				( req ) =>
-					req.method() === 'POST' &&
-					isPostRequest( new URL( req.url() ) )
+					req.method() === method && isPending( new URL( req.url() ) )
 			);
 			await page.evaluate( ( saveOptions ) => {
 				window.wp.data
@@ -335,7 +350,7 @@ test.describe( 'Autosave failure notice', () => {
 				{ content: notice, details: 'The request timed out.' },
 			] );
 
-			await page.unroute( isPostRequest );
+			await page.unroute( isPending );
 			await pageUtils.pressKeys( 'primary+s' );
 			await expect
 				.poll( autosaveFailure.getNotices )
