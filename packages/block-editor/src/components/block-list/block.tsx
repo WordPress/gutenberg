@@ -490,7 +490,8 @@ function mapDispatchToProps(
 			// For `Delete` or forward merge, we should do the exact same thing
 			// as `Backspace`, but from the other block.
 			if ( forward ) {
-				if ( rootClientId ) {
+				// Only the last block merges with what follows its parent.
+				if ( rootClientId && ! getNextBlockClientId( clientId ) ) {
 					const nextRootClientId =
 						getNextBlockClientId( rootClientId );
 
