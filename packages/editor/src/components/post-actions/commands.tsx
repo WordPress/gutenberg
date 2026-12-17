@@ -2,9 +2,7 @@ import { useRegistry, useSelect } from '@wordpress/data';
 import { useState, useMemo, useRef, useEffect } from '@wordpress/element';
 import { useCommandLoader, useCommands } from '@wordpress/commands';
 import type { CommandConfig, CommandLoaderHook } from '@wordpress/commands';
-import { _x, __, sprintf } from '@wordpress/i18n';
-import { decodeEntities } from '@wordpress/html-entities';
-import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
+import { __, sprintf } from '@wordpress/i18n';
 import {
 	chevronUpDown,
 	copy,
@@ -77,19 +75,44 @@ function hasOwnCommand( actionId: string, postType?: string ) {
 }
 
 /**
- * Returns a post's title as text.
+ * Returns the search label of a core action whose own label is a bare verb,
+ * such as "Duplicate", with the post type's name added. On its own the verb
+ * could just as well mean the selected block, which has a "Duplicate" command
+ * too. The other actions, such as "Set as homepage", already say what they
+ * act on and keep their own label.
  *
- * @param item       The post.
- * @param item.title Its title.
+ * @param actionId Action id.
+ * @param typeName The post type's name, such as "page".
  *
- * @return The title.
+ * @return The label, or undefined to keep the action's own.
  */
-function getItemTitle( item: { title?: unknown } ) {
-	const title =
-		typeof item.title === 'string'
-			? item.title
-			: ( item.title as { rendered?: string } | undefined )?.rendered;
-	return title ? decodeEntities( stripHTML( title ) ) : __( 'No title' );
+function getSearchLabel( actionId: string, typeName: string ) {
+	switch ( actionId ) {
+		case 'view-post':
+			/* translators: %s: Post type name, such as "page". */
+			return sprintf( __( 'View %s' ), typeName );
+		case 'duplicate-post':
+		case 'duplicate-pattern':
+		case 'duplicate-template-part':
+			/* translators: %s: Post type name, such as "page". */
+			return sprintf( __( 'Duplicate %s' ), typeName );
+		case 'rename-post':
+			/* translators: %s: Post type name, such as "page". */
+			return sprintf( __( 'Rename %s' ), typeName );
+		case 'order-pages':
+			/* translators: %s: Post type name, such as "page". */
+			return sprintf( __( 'Order %s' ), typeName );
+		case 'move-to-trash':
+			/* translators: %s: Post type name, such as "page". */
+			return sprintf( __( 'Trash %s' ), typeName );
+		case 'delete-post':
+			/* translators: %s: Post type name, such as "page". */
+			return sprintf( __( 'Delete %s' ), typeName );
+		case 'restore':
+			/* translators: %s: Post type name, such as "page". */
+			return sprintf( __( 'Restore %s' ), typeName );
+	}
+	return undefined;
 }
 
 /**
@@ -101,11 +124,12 @@ function getItemTitle( item: { title?: unknown } ) {
  * - In the post actions context, with the label of the menu, for the palette
  *   the document bar opens. These are suggestions only and leave search to
  *   the others.
- * - With the post's title in the label, for search anywhere. A few of them are
- *   also suggested while the post is edited and no block is selected.
+ * - With the post type's name in the label where the menu's is a bare verb,
+ *   such as "Duplicate page", for search. A few of them are also suggested
+ *   while the post is edited and no block is selected.
  *
- * Both share a name, so that Recent shows the one with the title, whichever
- * was run.
+ * Both share a name, so that Recent shows the searchable one, whichever was
+ * run.
  *
  * @param props                   Props.
  * @param props.onActionPerformed Called when an action is performed.
@@ -115,15 +139,25 @@ export default function PostActionsCommands( {
 }: {
 	onActionPerformed?: OnActionPerformed;
 } ) {
-	const { postType, postId, isPreviewMode } = useSelect( ( select ) => {
-		const { getCurrentPostType, getCurrentPostId, getEditorSettings } =
-			select( editorStore );
-		return {
-			postType: getCurrentPostType() ?? undefined,
-			postId: getCurrentPostId() ?? undefined,
-			isPreviewMode: !! getEditorSettings().isPreviewMode,
-		};
-	}, [] );
+	const { postType, postId, typeName, isPreviewMode } = useSelect(
+		( select ) => {
+			const {
+				getCurrentPostType,
+				getCurrentPostId,
+				getPostTypeLabel,
+				getEditorSettings,
+			} = select( editorStore );
+			return {
+				postType: getCurrentPostType() ?? undefined,
+				postId: getCurrentPostId() ?? undefined,
+				// Lowercased to read as "Duplicate page", as the template
+				// creation menu does with these names.
+				typeName: getPostTypeLabel()?.toLowerCase(),
+				isPreviewMode: !! getEditorSettings().isPreviewMode,
+			};
+		},
+		[]
+	);
 	const registry = useRegistry();
 	const [ activeModalAction, setActiveModalAction ] =
 		useState< ModalActionItem | null >( null );
@@ -140,7 +174,6 @@ export default function PostActionsCommands( {
 	useEffect( () => {
 		latestRef.current = { item, actions };
 	}, [ item, actions ] );
-	const title = getItemTitle( item );
 
 	// An action's own icon, or one of the fallbacks. The list is kept while
 	// the icons in it stay the same, so the commands are not registered again.
@@ -206,12 +239,8 @@ export default function PostActionsCommands( {
 				)
 				.map( ( { entry: [ id, , label ], icon } ): CommandConfig => ( {
 					name: `core/editor/post-action/${ id }`,
-					label: sprintf(
-						/* translators: 1: Action label, such as "Rename". 2: Post title. */
-						_x( '%1$s: %2$s', 'post action command' ),
-						label,
-						title
-					),
+					label:
+						( typeName && getSearchLabel( id, typeName ) ) || label,
 					context: SUGGESTED_ACTION_IDS.includes( id )
 						? ENTITY_EDIT_COMMAND_CONTEXT
 						: undefined,
@@ -220,7 +249,7 @@ export default function PostActionsCommands( {
 					callback: run( id ),
 				} ) ),
 		};
-	}, [ entries, stableIcons, title, postType, registry ] );
+	}, [ entries, stableIcons, typeName, postType, registry ] );
 
 	useCommands( searchableCommands );
 
