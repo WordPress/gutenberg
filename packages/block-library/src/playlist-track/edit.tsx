@@ -283,20 +283,8 @@ const PlaylistTrackEdit = ( {
 
 	return (
 		<>
-			{ /* Only show if this is a single selection (not multiselect) */ }
-			{ isSelected && (
-				<BlockControls group="other">
-					<MediaReplaceFlow
-						name={ __( 'Replace' ) }
-						onSelect={ onSelectTrack }
-						accept="audio/*"
-						mediaId={ id }
-						mediaURL={ src }
-						allowedTypes={ ALLOWED_MEDIA_TYPES }
-						onError={ onUploadError }
-					/>
-				</BlockControls>
-			) }
+			{ mediaToolbar }
+			{ mediaInspectorPanel }
 			<InspectorControls group="content">
 				<ToolsPanel
 					label={ __( 'Settings' ) }

@@ -225,7 +225,13 @@ describe( 'PlaylistTrackEdit', () => {
 	it( 'shows the track details in the content tab', () => {
 		renderEdit( { isSelected: true } );
 
-		const contentTab = screen.getByTestId( 'inspector-content' );
+		// The Media panel fills the content tab too, so find the content
+		// slot that holds the track details.
+		const contentTab = screen
+			.getAllByTestId( 'inspector-content' )
+			.find( ( slot ) =>
+				within( slot ).queryByRole( 'textbox', { name: 'Title' } )
+			)!;
 		for ( const name of [ 'Title', 'Artist', 'Album' ] ) {
 			expect(
 				within( contentTab ).getByRole( 'textbox', { name } )
