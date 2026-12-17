@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Reuse one browser tab per post when opening its front end from the view button, the permalink, the post-publish panel or the command palette, instead of opening another tab on every click. A permalink that points to another site still opens a tab of its own ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
+-   Document bar: Move focus to Back when opening a template part or pattern from the page leaves focus nowhere, instead of leaving it on the page's body ([#88738](https://github.com/WordPress/gutenberg/pull/88738)).
 
 ### Deprecations
 
