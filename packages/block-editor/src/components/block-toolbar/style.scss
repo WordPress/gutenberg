@@ -157,7 +157,7 @@
 
 // The floating toolbar stacks the parent selector before the toolbar, each on
 // its own surface, so the toolbar around them paints none.
-.block-editor-block-contextual-toolbar:has(> .block-editor-block-contextual-toolbar__stack) {
+.block-editor-block-contextual-toolbar.is-floating {
 	background-color: transparent;
 	box-shadow: none;
 }
@@ -170,12 +170,10 @@
 	}
 
 	> .block-editor-block-parent-selector {
-		flex-shrink: 0;
 		margin: 0;
 	}
 
 	> .block-editor-block-toolbar {
-		flex-grow: initial;
 		width: initial;
 		border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 		border-radius: var(--wpds-border-radius-md);
@@ -185,7 +183,6 @@
 		// With text labels, the rows wrap and the groups get their own shape.
 		.show-icon-labels & {
 			border: none;
-			border-radius: 0;
 			background-color: transparent;
 			box-shadow: none;
 		}

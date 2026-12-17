@@ -26,8 +26,8 @@ export interface PrivateBlockToolbarProps {
 	/** Called when the index of the focused toolbar item changes. */
 	__experimentalOnIndexChange?: ( index: number ) => void;
 	/**
-	 * Style variant of the toolbar: `toolbar` for the floating surface,
-	 * `unstyled` for a flat bar.
+	 * Style variant of the toolbar: `toolbar` for a toolbar with its own
+	 * surface, `unstyled` for a flat bar.
 	 */
 	variant?: BlockToolbarVariant;
 	/**
