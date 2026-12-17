@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   `Button`: Keep the icon and text of buttons without a hover background visible on hover in Firefox in forced-colors mode ([#XXXXX](https://github.com/WordPress/gutenberg/pull/XXXXX)).
+-   `Button`: Keep the icon and text of buttons without a hover background visible on hover in Firefox in forced-colors mode ([#88722](https://github.com/WordPress/gutenberg/pull/88722)).
 
 ## 45.2.0 (2026-12-16)
 
