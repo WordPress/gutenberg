@@ -49,13 +49,20 @@ function getRawValue( value: unknown ): string | undefined {
  * queue wired to a server transport that can sideload sub-sizes and
  * finalize the attachment, which the block editor provider sets up when
  * client-side media processing is enabled. Elsewhere (for example the
- * standalone media editor page) the edit stays on the server.
+ * standalone media editor page) the edit stays on the server. Also checks
+ * for `addEditedImage`, since `@wordpress/upload-media` is a separate
+ * script and may be an older version without it.
  *
  * @param registry Data registry.
  * @return Whether edits can be processed client-side.
  */
 export function canEditImageClientSide( registry: WPDataRegistry ): boolean {
 	if ( ! isClientSideMediaSupported() ) {
+		return false;
+	}
+	if (
+		typeof registry.dispatch( uploadStore )?.addEditedImage !== 'function'
+	) {
 		return false;
 	}
 	const settings = registry.select( uploadStore ).getSettings();

@@ -144,6 +144,16 @@ describe( 'canEditImageClientSide', () => {
 		mockGetSettings.mockReturnValue( { mediaUpload: () => {} } );
 		expect( canEditImageClientSide( registry ) ).toBe( false );
 	} );
+
+	it( 'is false when the upload queue predates addEditedImage', () => {
+		// `@wordpress/upload-media` is a separate script, so this bundle
+		// can run against an older store without the action.
+		const olderRegistry = {
+			...registry,
+			dispatch: () => ( {} ),
+		} as unknown as typeof registry;
+		expect( canEditImageClientSide( olderRegistry ) ).toBe( false );
+	} );
 } );
 
 describe( 'editImageClientSide', () => {
