@@ -493,51 +493,49 @@ function mapDispatchToProps(
 				const nextBlockClientId = getNextBlockClientId( clientId );
 
 				// Only the last block merges with what follows its parent.
-				if ( rootClientId && ! nextBlockClientId ) {
-					const nextRootClientId =
-						getNextBlockClientId( rootClientId );
+				if ( ! nextBlockClientId ) {
+					if ( rootClientId ) {
+						const nextRootClientId =
+							getNextBlockClientId( rootClientId );
 
-					if ( nextRootClientId ) {
-						// If there is a block that follows with the same parent
-						// block name and the same attributes, merge the inner
-						// blocks.
-						if (
-							getBlockName( rootClientId ) ===
-							getBlockName( nextRootClientId )
-						) {
-							// Both root blocks exist.
-							const rootAttributes = getBlockAttributes(
-								rootClientId
-							) as Record< string, unknown >;
-							const previousRootAttributes = getBlockAttributes(
-								nextRootClientId
-							) as Record< string, unknown >;
-
+						if ( nextRootClientId ) {
+							// If there is a block that follows with the same parent
+							// block name and the same attributes, merge the inner
+							// blocks.
 							if (
-								Object.keys( rootAttributes ).every(
-									( key ) =>
-										rootAttributes[ key ] ===
-										previousRootAttributes[ key ]
-								)
+								getBlockName( rootClientId ) ===
+								getBlockName( nextRootClientId )
 							) {
-								registry.batch( () => {
-									moveBlocksToPosition(
-										getBlockOrder( nextRootClientId ),
-										nextRootClientId,
-										rootClientId
-									);
-									removeBlock( nextRootClientId, false );
-								} );
-								return;
+								// Both root blocks exist.
+								const rootAttributes = getBlockAttributes(
+									rootClientId
+								) as Record< string, unknown >;
+								const previousRootAttributes =
+									getBlockAttributes(
+										nextRootClientId
+									) as Record< string, unknown >;
+
+								if (
+									Object.keys( rootAttributes ).every(
+										( key ) =>
+											rootAttributes[ key ] ===
+											previousRootAttributes[ key ]
+									)
+								) {
+									registry.batch( () => {
+										moveBlocksToPosition(
+											getBlockOrder( nextRootClientId ),
+											nextRootClientId,
+											rootClientId
+										);
+										removeBlock( nextRootClientId, false );
+									} );
+								}
+							} else {
+								mergeBlocks( rootClientId, nextRootClientId );
 							}
-						} else {
-							mergeBlocks( rootClientId, nextRootClientId );
-							return;
 						}
 					}
-				}
-
-				if ( ! nextBlockClientId ) {
 					return;
 				}
 
