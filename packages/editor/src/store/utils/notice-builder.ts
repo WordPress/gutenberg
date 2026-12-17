@@ -127,7 +127,7 @@ export function getNotificationArgumentsForSaveFail( data: SaveFailData ) {
 				'Scheduling failed because you were offline. Please verify your connection and try again.'
 			),
 			default: __(
-				'Updating failed because you were offline. Please verify your connection and try again.'
+				'Saving failed because you were offline. Please verify your connection and try again.'
 			),
 		};
 
@@ -154,7 +154,7 @@ export function getNotificationArgumentsForSaveFail( data: SaveFailData ) {
 			'Scheduling failed. Keep this page open and try scheduling again.'
 		),
 		default: __(
-			'Updating failed. Keep this page open and try updating again.'
+			'Saving failed. Keep this page open and try saving again.'
 		),
 	};
 

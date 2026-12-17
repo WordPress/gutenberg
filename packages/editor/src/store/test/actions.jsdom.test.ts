@@ -335,7 +335,7 @@ describe( 'Post actions', () => {
 			expect( notice ).toMatchObject( {
 				status: 'error',
 				content:
-					'Updating failed. Keep this page open and try updating again.',
+					'Saving failed. Keep this page open and try saving again.',
 				details: 'Details from server.',
 			} );
 			expect( notice.actions ).toEqual( [] );
@@ -343,7 +343,7 @@ describe( 'Post actions', () => {
 			// The message is a plain string again, so the notice announces
 			// itself and nothing has to be spoken by hand.
 			expect( notice.spokenMessage ).toBe(
-				'Updating failed. Keep this page open and try updating again.'
+				'Saving failed. Keep this page open and try saving again.'
 			);
 		} );
 
@@ -562,12 +562,12 @@ describe( 'Post actions', () => {
 			[
 				'offline_error',
 				'Unable to connect. Please check your Internet connection.',
-				'Updating failed because you were offline. Please verify your connection and try again.',
+				'Saving failed because you were offline. Please verify your connection and try again.',
 			],
 			[
 				'fetch_error',
 				'Could not get a valid response from the server.',
-				'Updating failed. Keep this page open and try updating again.',
+				'Saving failed. Keep this page open and try saving again.',
 			],
 		].forEach( ( [ code, message, expectedNotice ] ) => {
 			it( `omits the details disclosure for ${ code } failures`, async () => {

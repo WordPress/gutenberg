@@ -8,11 +8,11 @@ const AUTOSAVE_FAILED = 'Auto-save failed. You can also save manually.';
 const AUTOSAVE_FAILED_NO_RESPONSE =
 	'Auto-save failed because there was no response from the server. You can also save manually.';
 
-const UPDATING_FAILED_OFFLINE =
-	'Updating failed because you were offline. Please verify your connection and try again.';
+const SAVING_FAILED_OFFLINE =
+	'Saving failed because you were offline. Please verify your connection and try again.';
 
-const UPDATING_FAILED =
-	'Updating failed. Keep this page open and try updating again.';
+const SAVING_FAILED =
+	'Saving failed. Keep this page open and try saving again.';
 
 const withDetails = ( details ) => ( { content: AUTOSAVE_FAILED, details } );
 
@@ -294,7 +294,7 @@ test.describe( 'Autosave failure notice', () => {
 
 	for ( const [ title, options, notice ] of [
 		[ 'autosave', { isAutosave: true }, AUTOSAVE_FAILED_NO_RESPONSE ],
-		[ 'manual save', {}, UPDATING_FAILED ],
+		[ 'manual save', {}, SAVING_FAILED ],
 	] ) {
 		test( `${ title } without a response times out, and the post can be saved again`, async ( {
 			autosaveFailure,
@@ -486,7 +486,7 @@ test.describe( 'Autosave failure notice', () => {
 			await pageUtils.pressKeys( 'primary+s' );
 			await expect
 				.poll( autosaveFailure.getNotices )
-				.toEqual( [ UPDATING_FAILED_OFFLINE ] );
+				.toEqual( [ SAVING_FAILED_OFFLINE ] );
 			await expect
 				.poll( () =>
 					page.evaluate( () =>
@@ -500,7 +500,7 @@ test.describe( 'Autosave failure notice', () => {
 		for ( const [ status, afterAutosave, afterManualSave ] of [
 			// TODO: Should a manual save stay possible, so it creates a revision?
 			[ 'draft', [], [] ],
-			[ 'publish', [ UPDATING_FAILED_OFFLINE ], [ 'Post updated.' ] ],
+			[ 'publish', [ SAVING_FAILED_OFFLINE ], [ 'Post updated.' ] ],
 		] ) {
 			test( `failed manual save notice is cleared once nothing is left to save (${ status })`, async ( {
 				admin,
@@ -529,13 +529,13 @@ test.describe( 'Autosave failure notice', () => {
 					.toBe( false );
 				await context.setOffline( false );
 				expect( await autosaveFailure.getNotices() ).toEqual( [
-					UPDATING_FAILED_OFFLINE,
+					SAVING_FAILED_OFFLINE,
 				] );
 
 				await autosaveFailure.fail( 'dropped-connection' );
 				await autosaveFailure.autosave();
 				expect( await autosaveFailure.getNotices() ).toEqual( [
-					UPDATING_FAILED_OFFLINE,
+					SAVING_FAILED_OFFLINE,
 				] );
 
 				await autosaveFailure.stopFailing();

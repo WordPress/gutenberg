@@ -155,7 +155,7 @@ describe( 'getNotificationArgumentsForSaveFail()', () => {
 			'',
 			[ 'publish', 'publish' ],
 			[
-				'Updating failed. Keep this page open and try updating again.',
+				'Saving failed. Keep this page open and try saving again.',
 				defaultExpectedAction,
 			],
 		],
