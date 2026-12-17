@@ -18,6 +18,15 @@ const require = createRequire( import.meta.url );
 const semver: {
 	valid: ( version: string ) => string | null;
 } = require( 'semver' );
+const {
+	resolve: resolveDependency,
+}: {
+	resolve: (
+		name: string,
+		spec: string,
+		directory: string
+	) => { type: string; fetchSpec: string | null };
+} = require( 'npm-package-arg' );
 const runNpm: (
 	args: string[],
 	options: {
@@ -90,24 +99,18 @@ function prepareManifest(
 		for ( const [ name, specifier ] of Object.entries(
 			prepared[ field ] ?? {}
 		) ) {
-			if (
-				! /^(?:file:|workspace:|link:|\.{1,2}(?:[\\/]|$)|[\\/]|[a-z]:[\\/])/i.test(
-					specifier
-				)
-			) {
+			const { type, fetchSpec } = resolveDependency(
+				name,
+				specifier,
+				directory
+			);
+			if ( type !== 'directory' && type !== 'file' ) {
 				continue;
 			}
-			let directoryPath;
-			if ( /^file:/i.test( specifier ) ) {
-				directoryPath = decodeURIComponent( specifier.slice( 5 ) );
-			} else if ( /^\.{1,2}(?:[\\/]|$)/.test( specifier ) ) {
-				directoryPath = specifier;
-			}
 			const target =
-				directoryPath === undefined
-					? undefined
-					: byDirectory.get( resolve( directory, directoryPath ) )
-							?.manifest;
+				type === 'directory' && fetchSpec
+					? byDirectory.get( fetchSpec )?.manifest
+					: undefined;
 			if (
 				! target ||
 				target.name !== name ||

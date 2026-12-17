@@ -378,3 +378,60 @@ test.each( [ 'SIGINT', 'SIGTERM' ] )(
 		assert.equal( git( 'status', '--porcelain' ), '' );
 	}
 );
+
+test( 'resolves nested directory links and preserves remote dependencies', async () => {
+	const specifier = 'src/../../leaf';
+	const external = {
+		alias: 'npm:@fixture/alias@^1',
+		hosted: 'owner/repo#main',
+		url: 'https://example.org/releases/remote.tgz',
+	};
+	const { checkout, output, commit } = fixture( 'nested', {
+		[ manifestPath ]: JSON.stringify( {
+			...target,
+			dependencies: { [ leaf.name ]: specifier, ...external },
+			devDependencies: { [ leaf.name ]: specifier },
+		} ),
+	} );
+	const [ packed ] = await packPackages(
+		checkout,
+		commit,
+		[ target ],
+		output
+	);
+	const manifest = JSON.parse(
+		execFileSync( 'tar', [ '-xOf', packed.path, 'package/package.json' ], {
+			encoding: 'utf8',
+		} )
+	);
+	assert.deepEqual( manifest.dependencies, {
+		[ leaf.name ]: '^3.0.0-next.0',
+		...external,
+	} );
+	assert.deepEqual( manifest.devDependencies, { [ leaf.name ]: specifier } );
+} );
+
+test.each( [
+	[ 'dependencies', './.local' ],
+	[ 'dependencies', '.local' ],
+	[ 'optionalDependencies', '~/local' ],
+	[ 'peerDependencies', 'nested/deps/missing' ],
+	[ 'dependencies', 'archive.tgz' ],
+] )(
+	'rejects a local %s entry %s without a public target',
+	async ( field, specifier ) => {
+		const { checkout, output, commit } = fixture(
+			specifier.replaceAll( '/', '-' ),
+			{
+				[ manifestPath ]: JSON.stringify( {
+					...target,
+					[ field ]: { [ leaf.name ]: specifier },
+				} ),
+			}
+		);
+		await assert.rejects(
+			packPackages( checkout, commit, [ target ], output ),
+			/must point to a public package/
+		);
+	}
+);
