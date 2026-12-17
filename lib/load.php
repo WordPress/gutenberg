@@ -162,6 +162,7 @@ require __DIR__ . '/compat/wordpress-7.2/post.php';
 require __DIR__ . '/compat/wordpress-7.3/admin-color-schemes.php';
 require __DIR__ . '/compat/wordpress-7.3/kses.php';
 require __DIR__ . '/compat/wordpress-7.3/emojibase-data.php';
+require __DIR__ . '/compat/wordpress-7.3/note-reactions.php';
 
 // Experimental features.
 require __DIR__ . '/experimental/block-editor-settings-mobile.php';
