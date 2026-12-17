@@ -8,6 +8,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { InputControl, InputLayout, Link, Stack } from '@wordpress/ui';
 import { cleanForSlug, safeDecodeURIComponent } from '@wordpress/url';
 import { __ } from '@wordpress/i18n';
+import type { DataFormControlProps } from '@wordpress/dataviews';
 import { hasActionLink } from '../../shared/has-action-link';
 import { getPostViewTarget } from '../../shared/post-view-target';
 import type { PostWithSlug } from './types';
@@ -24,16 +25,7 @@ const SlugEdit = ( {
 	field,
 	onChange,
 	data,
-}: {
-	field: {
-		id: string;
-		getValue: ( args: { item: PostWithSlug } ) => string | undefined;
-	};
-	onChange: ( value: Record< string, string | undefined > ) => void;
-	data: PostWithSlug;
-} ) => {
-	const { id } = field;
-
+}: DataFormControlProps< PostWithSlug > ) => {
 	// Decoded, and falls back to the slug derived from the title, as the
 	// classic PostURL panel does.
 	const value = field.getValue( { item: data } ) ?? '';
@@ -56,21 +48,26 @@ const SlugEdit = ( {
 		isEditable && slug
 			? `${ permalinkPrefix }${ slug }${ permalinkSuffix }`
 			: safeDecodeURIComponent( data.link || '' );
+	// The pretty permalink 404s for drafts, so link to the post URL.
+	const permalinkHref = data.link || permalink;
 	const siteUrl = useSelect( ( select ) => {
 		const { getEntityRecord } = select( coreStore );
 		return getEntityRecord< UnstableBase >( 'root', '__unstableBase' )
 			?.home;
 	}, [] );
-	const permalinkTarget = getPostViewTarget( data.id, permalink, siteUrl );
+	// Name the window after the URL the link actually opens.
+	const permalinkTarget = getPostViewTarget(
+		data.id,
+		permalinkHref,
+		siteUrl
+	);
 
 	const onChangeControl = useCallback(
 		( newValue?: string ) => {
-			onChange( {
-				[ id ]: newValue,
-			} );
+			onChange( field.setValue( { item: data, value: newValue } ) );
 			setForceEmptyField( ! newValue );
 		},
-		[ id, onChange ]
+		[ field, data, onChange ]
 	);
 
 	const { createNotice } = useDispatch( noticesStore );
@@ -138,9 +135,14 @@ const SlugEdit = ( {
 							if (
 								event.target.value !== slugOnFocusRef.current
 							) {
-								onChange( {
-									[ id ]: cleanForSlug( event.target.value ),
-								} );
+								onChange(
+									field.setValue( {
+										item: data,
+										value: cleanForSlug(
+											event.target.value
+										),
+									} )
+								);
 							}
 							setForceEmptyField( false );
 						} }
@@ -150,7 +152,7 @@ const SlugEdit = ( {
 						<span>{ __( 'Permalink:' ) }</span>
 						<Link
 							className={ styles[ 'help-link' ] }
-							href={ permalink }
+							href={ permalinkHref }
 							target={ permalinkTarget }
 							openInNewTab
 						>

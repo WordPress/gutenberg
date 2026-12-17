@@ -1,6 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import formatter from '../lib/markdown/formatter';
 
+const formatTags = ( tags ) =>
+	formatter(
+		'/home/my-path',
+		'/home/my-path/docs-api.md',
+		[
+			{
+				path: '/home/my-path/docs-code.js',
+				description: 'My declaration example.',
+				tags,
+				name: 'myDeclaration',
+				lineStart: 1,
+				lineEnd: 2,
+			},
+		],
+		'API docs'
+	);
+
+const expectedDocs = ( sections ) =>
+	`# API docs
+
+## myDeclaration
+
+My declaration example.
+${ sections }
+`;
+
 describe( 'Formatter', () => {
 	it( 'returns markdown', () => {
 		const rootDir = '/home/my-path';
@@ -86,6 +112,143 @@ Ordered Lists:
 
 - \`number\`: The result of the declaration.
 `
+		);
+	} );
+
+	it.each( [ '*', '-', '1.' ] )(
+		'nests %s list items in a tag description under the tag item',
+		( marker ) => {
+			const docs = formatter(
+				'/home/my-path',
+				'/home/my-path/docs-api.md',
+				[
+					{
+						path: '/home/my-path/docs-code.js',
+						description: 'My declaration example.',
+						tags: [
+							{
+								tag: 'param',
+								description: `Handle content as blocks or inline content.
+${ marker } 'AUTO': Decide based on the content passed.
+${ marker } 'INLINE': Always handle as inline content,
+and return string.`,
+								type: 'string',
+								name: 'mode',
+							},
+						],
+						name: 'myDeclaration',
+						lineStart: 1,
+						lineEnd: 2,
+					},
+				],
+				'API docs'
+			);
+			expect( docs ).toBe(
+				`# API docs
+
+## myDeclaration
+
+My declaration example.
+
+
+*Parameters*
+
+- *mode* \`string\`: Handle content as blocks or inline content.
+  ${ marker } 'AUTO': Decide based on the content passed.
+  ${ marker } 'INLINE': Always handle as inline content, and return string.
+`
+			);
+		}
+	);
+
+	it( 'joins list item lines in Type and Type Definition descriptions', () => {
+		const docs = formatTags( [
+			{
+				tag: 'type',
+				description: `Modes:
+- 'AUTO': Decide.
+- 'INLINE': Inline.`,
+				type: 'string',
+				name: '',
+			},
+			{
+				tag: 'typedef',
+				description: `Modes:
+- 'AUTO': Decide.
+- 'INLINE': Inline.`,
+				type: 'string',
+				name: 'Mode',
+			},
+		] );
+		expect( docs ).toBe(
+			expectedDocs( `
+
+*Type*
+
+- \`string\`Modes: - 'AUTO': Decide. - 'INLINE': Inline.
+
+*Type Definition*
+
+- *Mode* \`string\`: Modes: - 'AUTO': Decide. - 'INLINE': Inline.` )
+		);
+	} );
+
+	it.each( [
+		[
+			'Parameters',
+			'- *credits* `string`:',
+			{ tag: 'param', type: 'string', name: 'credits' },
+		],
+		[ 'Returns', '- `string`:', { tag: 'return', type: 'string' } ],
+		[
+			'Properties',
+			'- *credits* `string`:',
+			{ tag: 'property', type: 'string', name: 'credits' },
+		],
+	] )(
+		'joins a %s description line that starts with a number other than 1',
+		( section, itemStart, tag ) => {
+			// A `@return` tag's first word is parsed as its name.
+			const description =
+				tag.tag === 'return'
+					? {
+							name: 'Released',
+							description: 'in\n2024. Credits to the project.',
+						}
+					: {
+							description:
+								'Released in\n2024. Credits to the project.',
+						};
+			const docs = formatTags( [ { ...tag, ...description } ] );
+			expect( docs ).toBe(
+				expectedDocs( `
+
+*${ section }*
+
+${ itemStart } Released in 2024. Credits to the project.` )
+			);
+		}
+	);
+
+	it( 'nests ordered list items with any number after a list item that starts at 1', () => {
+		const docs = formatTags( [
+			{
+				tag: 'param',
+				description: `Modes:
+1. 'AUTO': Decide.
+2. 'INLINE': Inline.`,
+				type: 'string',
+				name: 'mode',
+			},
+		] );
+		expect( docs ).toBe(
+			expectedDocs( `
+
+*Parameters*
+
+- *mode* \`string\`: Modes:
+  1. 'AUTO': Decide.
+  2. 'INLINE': Inline.` )
 		);
 	} );
 } );
