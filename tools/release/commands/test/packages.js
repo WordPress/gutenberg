@@ -1913,6 +1913,7 @@ describe( 'prepared release refs', () => {
 					{ '--depth': 1, '--branch': 'trunk' }
 				);
 				const resume = simpleGit( resumePath );
+				await resume.addConfig( 'grep.patternType', 'basic' );
 				await resume.addConfig( 'user.name', 'Release test' );
 				await resume.addConfig(
 					'user.email',
@@ -1950,8 +1951,9 @@ describe( 'prepared release refs', () => {
 	);
 
 	it.each( [
+		{ scenario: 'one completed backport', backportedCount: 1 },
 		{
-			scenario: 'one completed backport',
+			scenario: 'one completed backport with different patch context',
 			backportedCount: 1,
 			changedContext: true,
 		},

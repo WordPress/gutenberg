@@ -60,6 +60,10 @@ git ls-remote --refs origin 'refs/npm-release/*'
 git ls-remote --refs origin 'refs/npm-release/wp-latest/*'
 ```
 
+If you backport release commits manually for `latest` or `bugfix`, use `git cherry-pick -x` to record the full source commit hash. After resolving conflicts, check that each backport's commit message includes `(cherry picked from commit <full-source-commit-hash>)`. A retry may miss a backport without that line if the surrounding patch context differs.
+
+Keep the prepared refs until you confirm that the release backports are on `trunk` and, for `latest`, on the corresponding `release/X.Y` branch.
+
 Do not delete prepared state to bypass an unknown or incomplete release. Re-run the matching release type first. If registry, release-branch, and package-tag checks prove that the prepared release is complete or no longer needed, delete each exact ref returned by `git ls-remote` individually:
 
 ```sh
