@@ -2,8 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
 	afterAll,
-	afterEach,
 	beforeAll,
+	beforeEach,
 	describe,
 	expect,
 	it,
@@ -26,18 +26,27 @@ function setViewport( viewport: string ) {
 	unlock( dispatch( blockEditorStore ) ).setStyleStateViewport( viewport );
 }
 
-function setup( position: PositionStyle ) {
+// The toggle group updates itself after rendering.
+function settle() {
+	return act( () => new Promise( ( resolve ) => setTimeout( resolve ) ) );
+}
+
+async function setup(
+	position: PositionStyle,
+	states: Record< string, { position: PositionStyle } > = {}
+) {
 	const setAttributes = vi.fn();
 	render(
 		<ToolsPanel label="Position" resetAll={ () => {} }>
 			<PositionPanelPure
 				clientId="a"
 				name="test/position"
-				style={ { position } }
+				style={ { position, ...states } }
 				setAttributes={ setAttributes }
 			/>
 		</ToolsPanel>
 	);
+	await settle();
 	return setAttributes;
 }
 
@@ -49,6 +58,7 @@ async function toggleOffset() {
 	await user.click(
 		screen.getByRole( 'menuitemcheckbox', { name: /Position offset/ } )
 	);
+	await settle();
 }
 
 describe( 'PositionPanelPure offset', () => {
@@ -62,8 +72,18 @@ describe( 'PositionPanelPure offset', () => {
 		} );
 	} );
 
-	afterEach( () => {
+	beforeEach( () => {
+		// Reset here, when no panel is mounted to react to it.
 		act( () => setViewport( 'default' ) );
+		// jsdom has no `ResizeObserver`, which the toggle group needs.
+		vi.stubGlobal(
+			'ResizeObserver',
+			class {
+				observe() {}
+				unobserve() {}
+				disconnect() {}
+			}
+		);
 	} );
 
 	afterAll( () => {
@@ -71,75 +91,140 @@ describe( 'PositionPanelPure offset', () => {
 	} );
 
 	it( 'is hidden until it is turned on from the panel menu', async () => {
-		setup( { type: 'sticky', top: '0px' } );
+		await setup( { type: 'sticky', top: '0px' } );
 
 		expect(
-			screen.queryByRole( 'group', { name: 'Position offset' } )
+			screen.queryByRole( 'spinbutton', { name: 'Position offset' } )
 		).not.toBeInTheDocument();
 
 		await toggleOffset();
 
 		expect(
-			screen.getByRole( 'group', { name: 'Position offset' } )
+			screen.getByRole( 'spinbutton', { name: 'Position offset' } )
 		).toBeVisible();
 	} );
 
-	it( 'shows only the top and bottom sides for sticky', () => {
-		setup( { type: 'sticky', top: '20px' } );
+	it( 'offers a single offset for the edge the block sticks to', async () => {
+		await setup( { type: 'sticky', bottom: '20px' } );
 
+		expect( screen.getByRole( 'radio', { name: 'Bottom' } ) ).toBeChecked();
 		expect(
-			screen.getByRole( 'slider', { name: 'Top side' } )
-		).toBeVisible();
+			screen.getByRole( 'spinbutton', { name: 'Position offset' } )
+		).toHaveValue( 20 );
 		expect(
-			screen.getByRole( 'slider', { name: 'Bottom side' } )
-		).toBeVisible();
-		expect(
-			screen.queryByRole( 'slider', { name: 'Left side' } )
+			screen.queryByRole( 'slider', { name: 'Top side' } )
 		).not.toBeInTheDocument();
 	} );
 
-	it( 'shows all sides for fixed', () => {
-		setup( { type: 'fixed', top: '20px' } );
+	it( 'moves the offset to the other edge', async () => {
+		const setAttributes = await setup( { type: 'sticky', top: '20px' } );
+
+		await userEvent.click(
+			screen.getByRole( 'radio', { name: 'Bottom' } )
+		);
+
+		expect( setAttributes ).toHaveBeenLastCalledWith( {
+			style: { position: { type: 'sticky', bottom: '20px' } },
+		} );
+	} );
+
+	it( 'keeps the block stuck when the offset is cleared', async () => {
+		const setAttributes = await setup( { type: 'sticky', bottom: '20px' } );
+
+		fireEvent.change(
+			screen.getByRole( 'spinbutton', { name: 'Position offset' } ),
+			{ target: { value: '' } }
+		);
+
+		expect( setAttributes ).toHaveBeenLastCalledWith( {
+			style: { position: { type: 'sticky', bottom: '0px' } },
+		} );
+	} );
+
+	it( 'shows all sides for fixed', async () => {
+		await setup( { type: 'fixed', top: '20px' } );
 
 		expect(
 			screen.getByRole( 'slider', { name: 'Left side' } )
 		).toBeVisible();
 	} );
 
-	it( 'resets to a `top` of 0px and keeps the position type', async () => {
-		const setAttributes = setup( {
-			type: 'sticky',
-			top: '20px',
-			bottom: '10px',
-		} );
+	it( 'resets to 0px on the same edge', async () => {
+		const setAttributes = await setup( { type: 'sticky', bottom: '20px' } );
 
 		await toggleOffset();
 
 		expect( setAttributes ).toHaveBeenCalledWith( {
-			style: { position: { type: 'sticky', top: '0px' } },
+			style: { position: { type: 'sticky', bottom: '0px' } },
 		} );
 	} );
 
-	it( 'stores only the overridden sides in a viewport state', async () => {
+	it( 'inherits the edge and stores only the offset in a viewport state', async () => {
 		setViewport( '@mobile' );
-		const setAttributes = setup( { type: 'sticky', top: '20px' } );
+		const setAttributes = await setup( { type: 'sticky', bottom: '20px' } );
 
-		// The inherited offset is not a value of this viewport, so the control
-		// starts hidden.
 		expect(
-			screen.queryByRole( 'slider', { name: 'Top side' } )
+			screen.queryByRole( 'radio', { name: 'Bottom' } )
 		).not.toBeInTheDocument();
 
 		await toggleOffset();
 		fireEvent.change(
-			screen.getByRole( 'slider', { name: 'Bottom side' } ),
+			screen.getByRole( 'spinbutton', { name: 'Position offset' } ),
 			{ target: { value: '8' } }
 		);
 
 		expect( setAttributes ).toHaveBeenLastCalledWith( {
 			style: {
-				position: { type: 'sticky', top: '20px' },
+				position: { type: 'sticky', bottom: '20px' },
 				'@mobile': { position: { bottom: '8px' } },
+			},
+		} );
+	} );
+
+	it( 'moves viewport offsets along with the default edge', async () => {
+		const setAttributes = await setup(
+			{ type: 'sticky', top: '20px' },
+			{
+				'@mobile': { position: { top: '8px' } },
+				'@tablet': {
+					position: { type: 'fixed', top: '1px', bottom: '2px' },
+				},
+			}
+		);
+
+		await userEvent.click(
+			screen.getByRole( 'radio', { name: 'Bottom' } )
+		);
+
+		expect( setAttributes ).toHaveBeenLastCalledWith( {
+			style: {
+				position: { type: 'sticky', bottom: '20px' },
+				'@mobile': { position: { bottom: '8px' } },
+				'@tablet': {
+					position: { type: 'fixed', top: '1px', bottom: '2px' },
+				},
+			},
+		} );
+	} );
+
+	it( 'keeps the inherited bottom edge when a viewport sets the type', async () => {
+		setViewport( '@mobile' );
+		const setAttributes = await setup(
+			{ type: 'sticky', bottom: '20px' },
+			{ '@mobile': { position: { type: 'fixed' } } }
+		);
+		const user = userEvent.setup();
+
+		await user.click(
+			screen.getByRole( 'combobox', { name: 'Position' } )
+		);
+		await user.click( screen.getByRole( 'option', { name: /Sticky/ } ) );
+		await settle();
+
+		expect( setAttributes ).toHaveBeenLastCalledWith( {
+			style: {
+				position: { type: 'sticky', bottom: '20px' },
+				'@mobile': { position: { type: 'sticky' } },
 			},
 		} );
 	} );
