@@ -513,10 +513,10 @@ describe( 'createI18n', () => {
 					plural_forms: 'nplurals=2; plural=(n != 1);',
 				},
 			} );
-			// Falls back to en-US since pt-PT-ao90 is not supported by Intl
-			expect( portugueseAO90Locale.numberFormatI18n( 1234.56, 2 ) ).toBe(
-				'1,234.56'
-			);
+			// Falls back to pt-PT since pt-PT-ao90 is not supported by Intl
+			expect(
+				portugueseAO90Locale.numberFormatI18n( 1234567.89, 2 )
+			).toBe( '1\u00a0234\u00a0567,89' );
 
 			// Test domain-specific locale
 			const locale = createI18n();
@@ -544,6 +544,17 @@ describe( 'createI18n', () => {
 				},
 			} );
 			expect( invalidLocale.numberFormatI18n( 1234.56, 2 ) ).toBe(
+				'1,234.56'
+			);
+
+			// Locale that Intl rejects even after dropping subtags
+			const unsupportedLocale = createI18n( {
+				'': {
+					lang: 'x_YY_ao90',
+					plural_forms: 'nplurals=2; plural=(n != 1);',
+				},
+			} );
+			expect( unsupportedLocale.numberFormatI18n( 1234.56, 2 ) ).toBe(
 				'1,234.56'
 			);
 
@@ -749,7 +760,7 @@ describe( 'createI18n', () => {
 			[ 'pt_AO', 'pt-AO' ],
 			[ 'pt_BR', 'pt-BR' ],
 			[ 'pt_PT', 'pt-PT' ],
-			[ 'pt_PT_ao90', 'en-US' ],
+			[ 'pt_PT_ao90', 'pt-PT' ],
 			[ 'rhg', 'rhg' ],
 			[ 'ro_RO', 'ro-RO' ],
 			[ 'roh', 'roh' ],

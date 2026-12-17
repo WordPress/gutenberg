@@ -412,12 +412,17 @@ export const createI18n = < TextDomain extends string >(
 
 		const wpLocale = localeData.lang || 'en_US';
 		// Convert WordPress locale format to JavaScript locale format by replacing underscores with hyphens
-		let jsLocale = wpLocale.replace( /_/g, '-' );
+		const subtags = wpLocale.replace( /_/g, '-' ).split( '-' );
 
-		// Validate the locale using Intl.getCanonicalLocales and fallback to en-US if invalid
-		if ( ! isValidLocale( jsLocale ) ) {
-			jsLocale = 'en-US';
-		}
+		// Intl rejects some WordPress locales (e.g. `pt-PT-ao90`), so drop
+		// trailing subtags until it accepts one (language + region, then
+		// language only), and fall back to en-US if none is valid.
+		const jsLocale =
+			[
+				subtags.join( '-' ),
+				subtags.slice( 0, 2 ).join( '-' ),
+				subtags[ 0 ],
+			].find( isValidLocale ) ?? 'en-US';
 
 		/**
 		 * Range limit of `maximumFractionDigits` in Node.js is 0-20
