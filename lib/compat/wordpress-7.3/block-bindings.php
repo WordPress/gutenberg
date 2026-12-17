@@ -20,7 +20,7 @@ add_filter(
 		if ( ! is_array( $supported_attributes ) ) {
 			return $supported_attributes;
 		}
-		foreach ( array( 'mediaUrl', 'mediaAlt', 'mediaId' ) as $attribute ) {
+		foreach ( array( 'mediaId', 'mediaUrl', 'mediaAlt' ) as $attribute ) {
 			if ( ! in_array( $attribute, $supported_attributes, true ) ) {
 				$supported_attributes[] = $attribute;
 			}
