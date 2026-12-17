@@ -497,7 +497,6 @@ HTML;
 	}
 
 	/**
-	/**
 	 * Tests if the `__default` attribute is replaced with real attributes for
 	 * pattern overrides.
 	 *
