@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Saving: Fail a save or autosave that gets no response within 60 seconds, instead of staying on "Saving" until the page is reloaded ([#88708](https://github.com/WordPress/gutenberg/pull/88708)).
+
 ## 16.4.0 (2026-12-16)
 
 ### Enhancements
