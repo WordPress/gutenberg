@@ -1,0 +1,461 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	readdirSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterAll, beforeAll, test } from 'vitest';
+import { packPackages } from '../pack-packages.mts';
+
+const temp = mkdtempSync( join( tmpdir(), 'pack-packages-test-' ) );
+const originalCache = process.env.npm_config_cache;
+beforeAll( () => {
+	process.env.npm_config_cache = join( temp, 'npm-cache' );
+} );
+afterAll( () => {
+	if ( originalCache === undefined ) {
+		delete process.env.npm_config_cache;
+	} else {
+		process.env.npm_config_cache = originalCache;
+	}
+	rmSync( temp, { recursive: true, force: true } );
+} );
+
+const target = { name: '@fixture/consumer', version: '2.0.0' };
+const leaf = { name: '@fixture/leaf', version: '3.0.0-next.0' };
+const manifestPath = 'packages/consumer/package.json';
+const log = ( marker: string ) =>
+	`node -e "require('node:fs').appendFileSync(process.env.INIT_CWD + '/../../trace', '${ marker } ')"`;
+
+function fixture( directory: string, files: Record< string, string > = {} ) {
+	const checkout = join( temp, directory, 'checkout' );
+	const output = join( temp, directory, 'output' );
+	const git = ( ...args: string[] ) =>
+		execFileSync( 'git', [ '-c', 'core.hooksPath=/dev/null', ...args ], {
+			cwd: checkout,
+			encoding: 'utf8',
+		} ).trim();
+	for ( const [ file, content ] of Object.entries( {
+		'.gitignore': 'trace\nbuild/\n',
+		'package.json': JSON.stringify( {
+			name: 'repo',
+			private: true,
+			workspaces: [ 'packages/*' ],
+		} ),
+		'LICENSE.md': 'repository license\n',
+		'packages/leaf/package.json': JSON.stringify( leaf ),
+		'packages/tooling/package.json': JSON.stringify( {
+			name: '@fixture/tooling',
+			version: '1.0.0',
+			private: true,
+		} ),
+		[ manifestPath ]: JSON.stringify( target ),
+		...files,
+	} ) ) {
+		const path = join( checkout, file );
+		mkdirSync( dirname( path ), { recursive: true } );
+		writeFileSync( path, content );
+	}
+	git( 'init', '-q', '--template=' );
+	git( 'add', '.' );
+	git(
+		'-c',
+		'user.name=Packing test',
+		'-c',
+		'user.email=packing@example.test',
+		'-c',
+		'commit.gpgsign=false',
+		'commit',
+		'-qm',
+		'Prepare publication'
+	);
+	return { checkout, output, git, commit: git( 'rev-parse', 'HEAD' ) };
+}
+
+test(
+	'packs only requested versions with their licenses, build outputs and lifecycle phases',
+	{ timeout: 30_000 },
+	async () => {
+		const postpack = log( 'package-postpack' );
+		const original = JSON.stringify(
+			{
+				...target,
+				files: [ 'build', 'bin.js' ],
+				bin: { run: 'bin.js' },
+				dependencies: { [ leaf.name ]: 'file:../leaf' },
+				optionalDependencies: { [ leaf.name ]: 'file:../leaf' },
+				peerDependencies: {
+					[ leaf.name ]: 'file:../leaf',
+					external: '>=1',
+				},
+				devDependencies: {
+					[ leaf.name ]: 'file:../leaf',
+					'@fixture/tooling': 'file:../tooling',
+				},
+				scripts: {
+					prepublish: log( 'package-prepublish' ),
+					prepare: log( 'package-prepare' ),
+					prepublishOnly: log( 'package-prepublishOnly' ),
+					preprepack: log( 'unexpected' ),
+					prepack: log( 'package-prepack' ),
+					postpack,
+					publish: log( 'unexpected' ),
+				},
+			},
+			null,
+			'  '
+		);
+		const { checkout, output, git, commit } = fixture( 'pack', {
+			'package.json': JSON.stringify( {
+				name: 'repo',
+				private: true,
+				workspaces: [ 'packages/*' ],
+				scripts: {
+					prepublish:
+						"node -e \"require('node:fs').appendFileSync('trace', 'root-prepublish ')\"",
+					prepublishOnly: 'npm run build',
+					build: "node -e \"const fs = require('node:fs'); const path = 'packages/consumer/build'; fs.mkdirSync(path, { recursive: true }); fs.writeFileSync(path + '/index.js', 'module.exports = 42'); fs.appendFileSync('trace', 'root-build ')\"",
+					postpack:
+						"node -e \"require('node:fs').appendFileSync('trace', 'root-postpack')\"",
+				},
+			} ),
+			[ manifestPath ]: original,
+			'packages/consumer/bin.js': '#!/usr/bin/env node\n',
+			'packages/consumer/exclude.txt': 'excluded by files\n',
+			'packages/consumer/LICENSE': 'package license\n',
+		} );
+		const [ packed ] = await packPackages(
+			checkout,
+			commit,
+			[ target ],
+			output
+		);
+		assert.equal( packed.name, target.name );
+		assert.equal( packed.version, target.version );
+		const entry = ( path: string ) =>
+			execFileSync( 'tar', [ '-xOf', packed.path, `package/${ path }` ], {
+				encoding: 'utf8',
+			} );
+		const manifest = JSON.parse( entry( 'package.json' ) );
+		assert.equal( manifest.gitHead, commit );
+		assert.deepEqual( manifest.dependencies, {
+			[ leaf.name ]: '^3.0.0-next.0',
+		} );
+		assert.deepEqual(
+			manifest.optionalDependencies,
+			manifest.dependencies
+		);
+		assert.deepEqual( manifest.peerDependencies, {
+			...manifest.dependencies,
+			external: '>=1',
+		} );
+		assert.deepEqual(
+			manifest.devDependencies,
+			JSON.parse( original ).devDependencies
+		);
+		assert.equal( entry( 'LICENSE' ), 'package license\n' );
+		assert.equal( entry( 'build/index.js' ), 'module.exports = 42' );
+		const paths = execFileSync( 'tar', [ '-tf', packed.path ], {
+			encoding: 'utf8',
+		} );
+		assert.doesNotMatch( paths, /exclude\.txt|LICENSE\.md/ );
+		assert.equal(
+			packed.integrity,
+			'sha512-' +
+				createHash( 'sha512' )
+					.update( readFileSync( packed.path ) )
+					.digest( 'base64' )
+		);
+		assert.equal(
+			readFileSync( join( checkout, 'trace' ), 'utf8' ),
+			'root-prepublish root-build package-prepublish package-prepare package-prepublishOnly package-prepack package-postpack root-postpack'
+		);
+		assert.equal(
+			readFileSync( join( checkout, manifestPath ), 'utf8' ),
+			original
+		);
+		assert.equal( git( 'status', '--porcelain' ), '' );
+	}
+);
+
+test(
+	'rejects a private runtime link before starting any build',
+	{ timeout: 30_000 },
+	async () => {
+		const { checkout, output, commit } = fixture( 'private-link', {
+			[ manifestPath ]: JSON.stringify( {
+				...target,
+				dependencies: { '@fixture/tooling': 'file:../tooling' },
+			} ),
+		} );
+		await assert.rejects(
+			packPackages( checkout, commit, [ target ], output ),
+			/must point to a public package/
+		);
+	}
+);
+
+test(
+	'rejects a changed packed manifest and discards every archive',
+	{ timeout: 30_000 },
+	async () => {
+		const { checkout, output, git, commit } = fixture( 'invalid-manifest', {
+			[ manifestPath ]: JSON.stringify( {
+				...target,
+				scripts: {
+					prepack:
+						"node -e \"const fs = require('node:fs'); const p = require('./package.json'); p.gitHead = 'wrong'; fs.writeFileSync('package.json', JSON.stringify(p))\"",
+				},
+			} ),
+		} );
+		await assert.rejects(
+			packPackages( checkout, commit, [ leaf, target ], output ),
+			/unexpected package.json/
+		);
+		assert.deepEqual( readdirSync( output ), [] );
+		assert.equal( git( 'status', '--porcelain' ), '' );
+	}
+);
+
+test(
+	'restores manifests and licenses when a package lifecycle fails',
+	{ timeout: 30_000 },
+	async () => {
+		const { checkout, output, git, commit } = fixture( 'failed-hook', {
+			[ manifestPath ]: JSON.stringify( {
+				...target,
+				scripts: { prepack: 'node -e "process.exit(1)"' },
+			} ),
+		} );
+		await assert.rejects(
+			packPackages( checkout, commit, [ leaf, target ], output ),
+			/npm run prepack failed/
+		);
+		assert.deepEqual( readdirSync( output ), [] );
+		assert.equal( git( 'status', '--porcelain' ), '' );
+	}
+);
+
+test(
+	'empty pending set needs no checkout or output directory',
+	{ timeout: 30_000 },
+	async () => {
+		assert.deepEqual(
+			await packPackages( '/missing', '', [], '/missing' ),
+			[]
+		);
+	}
+);
+
+test(
+	'rejects an archive modified by postpack',
+	{ timeout: 30_000 },
+	async () => {
+		const { checkout, output, git, commit } = fixture( 'changed-archive', {
+			[ manifestPath ]: JSON.stringify( {
+				...target,
+				scripts: {
+					postpack:
+						"node -e \"const fs = require('node:fs'); const output = '../../../output'; const packed = output + '/' + fs.readdirSync(output)[0]; fs.appendFileSync(packed + '/' + fs.readdirSync(packed)[0], 'changed')\"",
+				},
+			} ),
+		} );
+		await assert.rejects(
+			packPackages( checkout, commit, [ target ], output ),
+			/changed after npm packed/
+		);
+		assert.deepEqual( readdirSync( output ), [] );
+		assert.equal( git( 'status', '--porcelain' ), '' );
+	}
+);
+
+test(
+	'normalizes bare relative paths in published dependency fields',
+	{ timeout: 30_000 },
+	async () => {
+		const { checkout, output, git, commit } = fixture( 'relative-links', {
+			[ manifestPath ]: JSON.stringify( {
+				...target,
+				dependencies: { [ leaf.name ]: '../leaf' },
+				optionalDependencies: { [ leaf.name ]: '../leaf' },
+				peerDependencies: { [ leaf.name ]: '../leaf' },
+				devDependencies: { [ leaf.name ]: '../leaf' },
+			} ),
+		} );
+		const [ packed ] = await packPackages(
+			checkout,
+			commit,
+			[ target ],
+			output
+		);
+		const manifest = JSON.parse(
+			execFileSync(
+				'tar',
+				[ '-xOf', packed.path, 'package/package.json' ],
+				{ encoding: 'utf8' }
+			)
+		);
+		for ( const field of [
+			'dependencies',
+			'optionalDependencies',
+			'peerDependencies',
+		] ) {
+			assert.deepEqual( manifest[ field ], {
+				[ leaf.name ]: '^3.0.0-next.0',
+			} );
+		}
+		assert.deepEqual( manifest.devDependencies, {
+			[ leaf.name ]: '../leaf',
+		} );
+		assert.equal( git( 'status', '--porcelain' ), '' );
+	}
+);
+
+test(
+	'rejects a relative path with no prepared target',
+	{ timeout: 30_000 },
+	async () => {
+		const { checkout, output, commit } = fixture( 'missing-relative-link', {
+			[ manifestPath ]: JSON.stringify( {
+				...target,
+				dependencies: { [ leaf.name ]: '../missing' },
+			} ),
+		} );
+		await assert.rejects(
+			packPackages( checkout, commit, [ target ], output ),
+			/must point to a public package/
+		);
+	}
+);
+
+test.each( [ 'SIGINT', 'SIGTERM' ] )(
+	'restores the checkout and permits a retry after %s during the build',
+	{ timeout: 30_000 },
+	async ( signal ) => {
+		const { checkout, output, git, commit } = fixture( signal, {
+			'package.json': JSON.stringify( {
+				name: 'repo',
+				private: true,
+				scripts: {
+					prepack: `node -e "if(process.env.GUTENBERG_TEST_PACKER_PID) process.kill(Number(process.env.GUTENBERG_TEST_PACKER_PID), '${ signal }')"`,
+				},
+			} ),
+		} );
+		const packer = new URL( '../pack-packages.mts', import.meta.url );
+		const result = spawnSync(
+			process.execPath,
+			[
+				'--input-type=module',
+				'-e',
+				`import { packPackages } from '${ packer }';
+				process.env.GUTENBERG_TEST_PACKER_PID = String(process.pid);
+				const [ checkout, commit, pending, output ] = process.argv.slice(1);
+				await packPackages(checkout, commit, JSON.parse(pending), output);`,
+				checkout,
+				commit,
+				JSON.stringify( [ leaf, target ] ),
+				output,
+			],
+			{ timeout: 15_000, killSignal: 'SIGKILL' }
+		);
+		assert.equal( result.signal, signal, result.stderr.toString() );
+		assert.equal( git( 'status', '--porcelain' ), '' );
+		assert.deepEqual( readdirSync( output ), [] );
+		const packed = await packPackages(
+			checkout,
+			commit,
+			[ leaf, target ],
+			output
+		);
+		assert.equal( packed.length, 2 );
+		assert.equal( git( 'status', '--porcelain' ), '' );
+	}
+);
+
+test( 'resolves nested directory links and preserves remote dependencies', async () => {
+	const specifier = 'src/../../leaf';
+	const external = {
+		alias: 'npm:@fixture/alias@^1',
+		hosted: 'owner/repo#main',
+		url: 'https://example.org/releases/remote.tgz',
+	};
+	const { checkout, output, commit } = fixture( 'nested', {
+		[ manifestPath ]: JSON.stringify( {
+			...target,
+			dependencies: { [ leaf.name ]: specifier, ...external },
+			devDependencies: { [ leaf.name ]: specifier },
+		} ),
+	} );
+	const [ packed ] = await packPackages(
+		checkout,
+		commit,
+		[ target ],
+		output
+	);
+	const manifest = JSON.parse(
+		execFileSync( 'tar', [ '-xOf', packed.path, 'package/package.json' ], {
+			encoding: 'utf8',
+		} )
+	);
+	assert.deepEqual( manifest.dependencies, {
+		[ leaf.name ]: '^3.0.0-next.0',
+		...external,
+	} );
+	assert.deepEqual( manifest.devDependencies, { [ leaf.name ]: specifier } );
+} );
+
+test.each( [
+	[ 'dependencies', './.local' ],
+	[ 'dependencies', '.local' ],
+	[ 'optionalDependencies', '~/local' ],
+	[ 'peerDependencies', 'nested/deps/missing' ],
+	[ 'dependencies', 'archive.tgz' ],
+] )(
+	'rejects a local %s entry %s without a public target',
+	async ( field, specifier ) => {
+		const { checkout, output, commit } = fixture(
+			specifier.replaceAll( '/', '-' ),
+			{
+				[ manifestPath ]: JSON.stringify( {
+					...target,
+					[ field ]: { [ leaf.name ]: specifier },
+				} ),
+			}
+		);
+		await assert.rejects(
+			packPackages( checkout, commit, [ target ], output ),
+			/must point to a public package/
+		);
+	}
+);
+
+test.each( [ 'exports', 'imports' ] )(
+	'rejects a hook that changes only the order of conditions in %s',
+	async ( field ) => {
+		const key = field === 'exports' ? '.' : '#internal';
+		const { checkout, output, git, commit } = fixture( field, {
+			[ manifestPath ]: JSON.stringify( {
+				...target,
+				[ field ]: {
+					[ key ]: { import: './module.js', default: './index.js' },
+				},
+				scripts: {
+					prepack: `node -e "const p = require('./package.json'); const map = p.${ field }; map['${ key }'] = Object.fromEntries(Object.entries(map['${ key }']).reverse()); require('node:fs').writeFileSync('package.json', JSON.stringify(p))"`,
+				},
+			} ),
+		} );
+		await assert.rejects(
+			packPackages( checkout, commit, [ target ], output ),
+			/unexpected package.json/
+		);
+		assert.deepEqual( readdirSync( output ), [] );
+		assert.equal( git( 'status', '--porcelain' ), '' );
+	}
+);

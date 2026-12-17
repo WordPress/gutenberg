@@ -64,3 +64,11 @@ node tools/release/version-plan.mts /path/to/disposable-checkout prepatch next.v
 ```
 
 The updates are left unstaged for comparison with `lerna version`. Use the release CLI for publication.
+
+## Pack a prepared release
+
+`packPackages` in `pack-packages.mts` takes a clean publishing checkout at the prepared commit, the exact name and version of each package still missing from the registry, and an output directory. Install the publishing branch's dependencies with its release toolchain before calling it. Supply an output directory outside the publishing checkout.
+
+The packer runs the publishing branch's `prepublish`, `prepare`, `prepublishOnly`, `prepack` and `postpack` hooks where present, including the root build. It uses npm's file selection and preserves each package's license or includes the root license. It temporarily converts directory links such as `file:../icons` and `../icons` in runtime, optional and peer fields to caret ranges for the prepared workspace versions. Packed development dependencies retain their committed values. The archive manifest records the prepared commit as `gitHead`.
+
+The function restores the package manifests and removes temporary licenses after packing. It returns absolute tarball paths and SHA-512 integrity values after validating every archive. An empty package list returns immediately. Use the release CLI for production publication.
