@@ -42,7 +42,7 @@ import type { BlockToolbarProps, PrivateBlockToolbarProps } from './types';
  * @param props.focusOnMount                Focus the toolbar when mounted.
  * @param props.__experimentalInitialIndex  The initial index of the toolbar item to focus.
  * @param props.__experimentalOnIndexChange Callback function to be called when the index of the focused toolbar item changes.
- * @param props.variant                     Style variant of the toolbar: `toolbar` for the floating surface, `unstyled` for a flat bar.
+ * @param props.variant                     Style variant of the toolbar: `toolbar` for a toolbar with its own surface, `unstyled` for a flat bar.
  * @param props.showPlaceholder             While no block is selected, show the default block's icon and the mover, disabled.
  * @param props.isFloating                  For the toolbar that floats next to the block: show the parent selector before the toolbar, on its own surface.
  * @param props.toolbarRef                  Receives the toolbar box, which follows the parent selector.
@@ -191,6 +191,7 @@ export function PrivateBlockToolbar( {
 
 	const classes = clsx( 'block-editor-block-contextual-toolbar', {
 		'is-placeholder': isPlaceholder,
+		'is-floating': isFloating,
 	} );
 
 	const innerClasses = clsx( 'block-editor-block-toolbar', {
