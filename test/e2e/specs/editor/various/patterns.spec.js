@@ -1603,7 +1603,10 @@ test.describe( 'Synced pattern - entity navigation', () => {
 
 		// Delete the pattern being edited.
 		await editor.openDocumentSettingsSidebar();
-		await page.getByRole( 'button', { name: 'Actions' } ).click();
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'button', { name: 'Actions' } )
+			.click();
 		await page.getByRole( 'menuitem', { name: 'Delete' } ).click();
 		await page
 			.getByRole( 'dialog' )
