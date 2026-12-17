@@ -1,17 +1,33 @@
 import { v4 as uuidv4 } from 'uuid';
 import fastDeepEqual from 'fast-deep-equal/es6/index.js';
-import { getBlockTypes } from '@wordpress/blocks';
+import {
+	getBlockType,
+	getBlockTypes,
+	getUnregisteredTypeHandlerName,
+	parse,
+	serialize,
+	type Block as WPBlock,
+} from '@wordpress/blocks';
 import { RichTextData } from '@wordpress/rich-text';
 import { Y } from '@wordpress/sync';
 import {
 	asRichTextOffset,
 	createYMap,
+	isRecord,
 	richTextOffsetToHtmlIndex,
+	splitHtmlTag,
+	tokenizeHtml,
 	type HtmlStringIndex,
 	type YMapRecord,
 	type YMapWrap,
 } from './crdt-utils';
 import { getCachedRichTextData } from './crdt-text';
+import {
+	collapseUniqueLists,
+	expandUniqueLists,
+	findUniqueLists,
+	type UniqueList,
+} from './crdt-unique-lists';
 import { Delta } from '../sync';
 import { type WPBlockSelection } from '../types';
 
@@ -117,13 +133,16 @@ function makeBlockAttributesSerializable(
 
 		newAttributes[ key ] = serializeAttributeValue( value );
 	}
-	return newAttributes;
+
+	// Store each item of a list of unique items under its own key, so that
+	// collaborators who change the list at the same time do not conflict.
+	return expandUniqueLists( newAttributes, getBlockUniqueLists( blockName ) );
 }
 
 /**
  * Recursively removes properties which cannot be serialized from a list of block objects.
  *
- * @param blocks Eemove unserializable properties from each block object in this set.
+ * @param blocks Remove unserializable properties from each block object in this set.
  * @return Copies of the provided blocks without the unserializable properties.
  */
 function makeBlocksSerializable( blocks: Block[] ): Block[] {
@@ -206,8 +225,13 @@ function deserializeAttributeValue(
  */
 export function deserializeBlockAttributes( blocks: Block[] ): Block[] {
 	return blocks.map( ( block: Block ) => {
-		const { name, innerBlocks, attributes, ...rest } = block;
+		const { name, innerBlocks, ...rest } = block;
 
+		// Put the items of lists of unique items back into their attributes.
+		const attributes = collapseUniqueLists(
+			block.attributes,
+			getBlockUniqueLists( name )
+		);
 		const newAttributes = { ...attributes };
 
 		for ( const [ key, value ] of Object.entries( attributes ) ) {
@@ -228,6 +252,68 @@ export function deserializeBlockAttributes( blocks: Block[] ): Block[] {
 			innerBlocks: deserializeBlockAttributes( innerBlocks ?? [] ),
 		};
 	} );
+}
+
+/**
+ * Check whether the parser would build different blocks from the post content
+ * today than the blocks stored in a persisted CRDT document.
+ *
+ * A persisted CRDT document stores the blocks the editor had at the time. The
+ * loader decides whether to keep that document by serializing its blocks and
+ * comparing the result to the saved content. Two kinds of block serialize back
+ * to the markup they were loaded from, so that comparison cannot see that the
+ * parser would now treat them differently:
+ *
+ * - A missing block, stored while its block type was unavailable (for example,
+ *   its plugin was deactivated). Once the type is registered again, the parser
+ *   would build the real block.
+ * - An invalid block, stored while its markup did not match its block type's
+ *   save output (for example, after a plugin update). Once the block type or a
+ *   deprecation accepts the markup again, the parser would build a valid block.
+ *
+ * The reverse of the first case also applies: a block whose type is no longer
+ * registered cannot be edited or serialized by this client.
+ *
+ * @param blocks Blocks as stored in the CRDT document, as plain objects.
+ * @return True when at least one block should be re-parsed from the content.
+ */
+export function shouldReparseBlocks( blocks: Block[] ): boolean {
+	const missingBlockName = getUnregisteredTypeHandlerName();
+
+	return blocks.some( ( block ) => {
+		if ( block.name === missingBlockName ) {
+			const { originalName } = block.attributes ?? {};
+
+			if (
+				'string' === typeof originalName &&
+				getBlockType( originalName )
+			) {
+				return true;
+			}
+		} else if ( ! getBlockType( block.name ) ) {
+			return true;
+		} else if ( false === block.isValid && isBlockValidNow( block ) ) {
+			return true;
+		}
+
+		return shouldReparseBlocks( block.innerBlocks ?? [] );
+	} );
+}
+
+/**
+ * Check whether a block stored as invalid would parse as valid now.
+ *
+ * An invalid block serializes back to the markup it was loaded from, so
+ * parsing that markup again asks the same question the editor asked when it
+ * loaded the post, including any deprecations added since.
+ *
+ * @param block A block stored with `isValid: false`.
+ * @return True when the parser would now build a valid block from its markup.
+ */
+function isBlockValidNow( block: Block ): boolean {
+	const [ reparsedBlock ] = parse( serialize( [ block as WPBlock ] ) );
+
+	return true === reparsedBlock?.isValid;
 }
 
 /**
@@ -329,16 +415,6 @@ function createYValueFromSchema(
 	}
 
 	return value;
-}
-
-/**
- * Type guard that narrows `unknown` to `Record< string, unknown >`.
- *
- * @param value Value to check.
- * @return True if `value` is a non-null, non-array object.
- */
-function isRecord( value: unknown ): value is Record< string, unknown > {
-	return !! value && typeof value === 'object' && ! Array.isArray( value );
 }
 
 /**
@@ -993,15 +1069,57 @@ function resolveRichTextCursorPosition(
 		? richTextOffsetToHtmlIndex(
 				updatedValue,
 				asRichTextOffset( cursorPosition.offset )
-		  )
+			)
 		: null;
 }
 
+// What is cached for each block type.
+interface CachedBlockAttributeSchema {
+	// The type definition of each attribute, by attribute name.
+	attributes: Map< string, BlockAttributeSchema >;
+
+	// The lists of unique items that the block type declares.
+	uniqueLists: UniqueList[];
+}
+
 // Cached block attribute types, populated once from getBlockTypes().
-let cachedBlockAttributeSchemas: Map<
-	string,
-	Map< string, BlockAttributeSchema >
->;
+let cachedBlockAttributeSchemas:
+	Map< string, CachedBlockAttributeSchema > | undefined;
+
+/**
+ * Get the cached attribute definitions of a block type. The definitions of
+ * all block types are read once, the first time this is called.
+ *
+ * @param blockName The name of the block, e.g. 'core/paragraph'.
+ * @return The cached definitions. Undefined when the block type is not registered.
+ */
+function getCachedBlockAttributeSchema(
+	blockName: string
+): CachedBlockAttributeSchema | undefined {
+	if ( ! cachedBlockAttributeSchemas ) {
+		const schemas = new Map< string, CachedBlockAttributeSchema >();
+
+		for ( const blockType of getBlockTypes() as BlockType[] ) {
+			const attributes = blockType.attributes ?? {};
+
+			schemas.set( blockType.name, {
+				attributes: new Map< string, BlockAttributeSchema >(
+					Object.entries( attributes ).map(
+						( [ name, definition ] ) => {
+							const { role, type, query } = definition;
+							return [ name, { role, type, query } ];
+						}
+					)
+				),
+				uniqueLists: findUniqueLists( attributes ),
+			} );
+		}
+
+		cachedBlockAttributeSchemas = schemas;
+	}
+
+	return cachedBlockAttributeSchemas.get( blockName );
+}
 
 /**
  * Get the attribute type definition for a block attribute.
@@ -1014,26 +1132,19 @@ function getBlockAttributeSchema(
 	blockName: string,
 	attributeName: string
 ): BlockAttributeSchema | undefined {
-	if ( ! cachedBlockAttributeSchemas ) {
-		// Parse the attributes for all blocks once.
-		cachedBlockAttributeSchemas = new Map();
+	return getCachedBlockAttributeSchema( blockName )?.attributes.get(
+		attributeName
+	);
+}
 
-		for ( const blockType of getBlockTypes() as BlockType[] ) {
-			cachedBlockAttributeSchemas.set(
-				blockType.name,
-				new Map< string, BlockAttributeSchema >(
-					Object.entries( blockType.attributes ?? {} ).map(
-						( [ name, definition ] ) => {
-							const { role, type, query } = definition;
-							return [ name, { role, type, query } ];
-						}
-					)
-				)
-			);
-		}
-	}
-
-	return cachedBlockAttributeSchemas.get( blockName )?.get( attributeName );
+/**
+ * Get the lists of unique items that a block type declares in its attributes.
+ *
+ * @param blockName The name of the block, e.g. 'core/paragraph'.
+ * @return The lists of unique items. Empty when the block type has none.
+ */
+function getBlockUniqueLists( blockName: string ): UniqueList[] {
+	return getCachedBlockAttributeSchema( blockName )?.uniqueLists ?? [];
 }
 
 /**
@@ -1110,9 +1221,14 @@ export function mergeRichTextUpdate(
 
 	const currentValueAsDelta = new Delta( blockYText.toDelta() );
 	const updatedValueAsDelta = new Delta( [ { insert: updatedValue } ] );
+	const diffOptions = {
+		tokenizer: tokenizeHtml,
+		splitToken: splitHtmlTag,
+	};
 	const deltaDiff = currentValueAsDelta.diffWithCursor(
 		updatedValueAsDelta,
-		htmlCursorIndex
+		htmlCursorIndex,
+		diffOptions
 	);
 
 	/**
@@ -1129,7 +1245,7 @@ export function mergeRichTextUpdate(
 		htmlCursorIndex === null ||
 		isDeltaVerificationMatch( blockYText, deltaDiff, updatedValue )
 			? deltaDiff
-			: currentValueAsDelta.diff( updatedValueAsDelta );
+			: currentValueAsDelta.diff( updatedValueAsDelta, diffOptions );
 
 	blockYText.applyDelta( safeDiff.ops );
 }

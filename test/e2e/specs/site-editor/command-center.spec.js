@@ -1,6 +1,8 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
-test.describe( 'Site editor command palette', () => {
+// The extensible site editor deliberately ships no command palette outside the
+// editor canvas, so this suite only applies to the classic site editor.
+test.describe( 'Site editor command palette @site-editor-v1-only', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activateTheme( 'emptytheme' );
 	} );
@@ -39,7 +41,7 @@ test.describe( 'Site editor command palette', () => {
 		await expect(
 			page
 				.getByRole( 'region', { name: 'Editor top bar' } )
-				.getByRole( 'button', { name: 'No title · Page' } )
+				.getByRole( 'button', { name: 'No title Page' } )
 		).toBeVisible();
 	} );
 
@@ -55,16 +57,6 @@ test.describe( 'Site editor command palette', () => {
 				.getByRole( 'region', { name: 'Editor top bar' } )
 				.getByRole( 'heading', { level: 1 } )
 		).toContainText( 'Index' );
-	} );
-
-	test( 'Open the command palette and navigate to Customize CSS', async ( {
-		page,
-		pageUtils,
-	} ) => {
-		await pageUtils.pressKeys( 'primary+k' );
-		await page.keyboard.type( 'custom CSS' );
-		await page.getByRole( 'option', { name: 'Open custom CSS' } ).click();
-		await expect( page.getByLabel( 'Additional CSS' ) ).toBeVisible();
 	} );
 
 	test( 'Suggestions section shows contextual commands on open', async ( {
@@ -128,5 +120,41 @@ test.describe( 'Site editor command palette', () => {
 		await expect(
 			list.getByRole( 'option', { name: /index/i } )
 		).toBeVisible();
+	} );
+} );
+
+// "Open additional CSS" comes from `@wordpress/core-commands`, which both site
+// editors load.
+test.describe( 'Site editor command palette: custom CSS', () => {
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'emptytheme' );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
+	test( 'Open the command palette and navigate to Customize CSS', async ( {
+		admin,
+		page,
+		pageUtils,
+	} ) => {
+		await admin.visitSiteEditor();
+
+		// User types "Additional CSS" (command label).
+		await pageUtils.pressKeys( 'primary+k' );
+		await page.keyboard.type( 'Additional CSS' );
+		await page
+			.getByRole( 'option', { name: 'Open additional CSS' } )
+			.click();
+		await expect( page.getByLabel( 'Additional CSS' ) ).toBeVisible();
+
+		// User types "custom CSS" (keyword).
+		await pageUtils.pressKeys( 'primary+k' );
+		await page.keyboard.type( 'custom CSS' );
+		await page
+			.getByRole( 'option', { name: 'Open additional CSS' } )
+			.click();
+		await expect( page.getByLabel( 'Additional CSS' ) ).toBeVisible();
 	} );
 } );

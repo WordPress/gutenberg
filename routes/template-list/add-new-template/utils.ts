@@ -43,6 +43,18 @@ function prefixSlug( prefix: string, slug: string ): string {
 }
 
 /**
+ * Whether to ask the REST API to order results by relevance. Empty and '0'
+ * searches are ignored by WP_Query, so they fall back to the default order.
+ *
+ * @param search Search input string.
+ * @return Whether relevance ordering applies.
+ */
+function shouldOrderByRelevance( search = '' ) {
+	const trimmed = search.trim();
+	return trimmed !== '' && trimmed !== '0';
+}
+
+/**
  * Helper util to map records to add a `name` prop from a
  * provided path, in order to handle all entities in the same
  * fashion(implementing`IHasNameAndId` interface).
@@ -279,7 +291,7 @@ export const usePostTypeMenuItems = (
 							_x( '%1$s (%2$s)', 'post type menu label' ),
 							labels.template_name,
 							slug
-					  )
+						)
 					: sprintf(
 							// translators: 1: Name of the post type e.g: "Post". 2: Slug of the post type e.g: "book".
 							_x(
@@ -288,13 +300,13 @@ export const usePostTypeMenuItems = (
 							),
 							labels.singular_name,
 							slug
-					  );
+						);
 			}
 			const menuItem = defaultTemplateType
 				? {
 						...defaultTemplateType,
 						templatePrefix: templatePrefixes[ slug ],
-				  }
+					}
 				: {
 						slug: generalTemplateSlug,
 						title: menuItemTitle,
@@ -312,7 +324,7 @@ export const usePostTypeMenuItems = (
 								? icon.slice( 10 )
 								: post,
 						templatePrefix: templatePrefixes[ slug ],
-				  };
+					};
 			const hasEntities = postTypesInfo?.[ slug ]?.hasEntities;
 			// We have a different template creation flow only if they have entities.
 			if ( hasEntities ) {
@@ -325,7 +337,10 @@ export const usePostTypeMenuItems = (
 							queryArgs: ( { search }: any ) => {
 								return {
 									_fields: 'id,title,slug,link',
-									orderBy: search ? 'relevance' : 'modified',
+									order: 'desc',
+									orderby: shouldOrderByRelevance( search )
+										? 'relevance'
+										: 'modified',
 									exclude:
 										postTypesInfo[ slug ]
 											.existingEntitiesIds,
@@ -449,19 +464,19 @@ export const useTaxonomiesMenuItems = (
 							_x( '%1$s (%2$s)', 'taxonomy template menu label' ),
 							labels.template_name,
 							slug
-					  )
+						)
 					: sprintf(
 							// translators: 1: Name of the taxonomy e.g: "Category". 2: Slug of the taxonomy e.g: "product_cat".
 							_x( '%1$s (%2$s)', 'taxonomy menu label' ),
 							labels.singular_name,
 							slug
-					  );
+						);
 			}
 			const menuItem = defaultTemplateType
 				? {
 						...defaultTemplateType,
 						templatePrefix: templatePrefixes[ slug ],
-				  }
+					}
 				: {
 						slug: generalTemplateSlug,
 						title: menuItemTitle,
@@ -472,7 +487,7 @@ export const useTaxonomiesMenuItems = (
 						),
 						icon: blockMeta,
 						templatePrefix: templatePrefixes[ slug ],
-				  };
+					};
 			const hasEntities = taxonomiesInfo?.[ slug ]?.hasEntities;
 			// We have a different template creation flow only if they have entities.
 			if ( hasEntities ) {
@@ -484,7 +499,8 @@ export const useTaxonomiesMenuItems = (
 							queryArgs: ( { search }: any ) => {
 								return {
 									_fields: 'id,name,slug,link',
-									orderBy: search ? 'name' : 'count',
+									order: search ? 'asc' : 'desc',
+									orderby: search ? 'name' : 'count',
 									exclude:
 										taxonomiesInfo[ slug ]
 											.existingEntitiesIds,
@@ -574,10 +590,10 @@ export function useAuthorMenuItem( onClickMenuItem: ( entity: any ) => void ) {
 				type: 'root',
 				slug: 'user',
 				config: {
-					queryArgs: ( { search }: any ) => {
+					queryArgs: () => {
 						return {
 							_fields: 'id,name,slug,link',
-							orderBy: search ? 'name' : 'registered_date',
+							orderby: 'name',
 							exclude: authorInfo.user.existingEntitiesIds,
 							who: 'authors',
 						};

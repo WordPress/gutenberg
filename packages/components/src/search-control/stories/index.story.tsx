@@ -4,7 +4,7 @@ import SearchControl from '..';
 
 const meta: Meta< typeof SearchControl > = {
 	tags: [ 'manifest' ],
-	title: 'Components/Selection & Input/Common/SearchControl',
+	title: 'Components/@wordpress-components/Selection & Input/Common/SearchControl',
 	id: 'components-searchcontrol',
 	component: SearchControl,
 	argTypes: {
@@ -17,7 +17,7 @@ const meta: Meta< typeof SearchControl > = {
 		componentStatus: {
 			status: 'recommended',
 			whereUsed: 'global',
-			notes: 'Will be superseded by `SearchControl` in `@wordpress/ui`, but continue using for now.',
+			notes: 'Will be superseded by `SearchInput` in `@wordpress/ui`, but continue using for now.',
 		},
 	},
 };

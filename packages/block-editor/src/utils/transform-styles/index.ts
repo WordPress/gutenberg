@@ -6,7 +6,10 @@ import prefixSelector from 'postcss-prefix-selector';
 import rebaseUrl from 'postcss-urlrebase';
 import type { EditorStyle, TransformOptions } from './types';
 
-const cacheByWrapperSelector = new Map();
+const cacheByWrapperSelector = new Map<
+	string,
+	WeakMap< EditorStyle, ReturnType< typeof transformStyle > >
+>();
 
 const ROOT_SELECTOR_TOKENS = [
 	{ type: 'type', content: 'body' },
@@ -86,6 +89,12 @@ function transformStyle(
 	wrapperSelector = '',
 	transformOptions?: TransformOptions
 ) {
+	// In an inline <style>, a leading byte order mark becomes part of
+	// the first selector instead of being consumed when decoding the file.
+	if ( css.startsWith( '\uFEFF' ) ) {
+		css = css.slice( 1 );
+	}
+
 	// When there is no wrapper selector and no base URL, there is no need
 	// to transform the CSS. This is most cases because in the default
 	// iframed editor, no wrapping is needed, and not many styles
@@ -136,7 +145,7 @@ function transformStyle(
 						},
 					} ),
 				baseURL && rebaseUrl( { rootUrl: baseURL } ),
-			].filter( Boolean ) as import('postcss').AcceptedPlugin[]
+			].filter( Boolean ) as import( 'postcss' ).AcceptedPlugin[]
 		).process( css, {} ).css; // use sync PostCSS API
 	} catch ( error ) {
 		if ( error instanceof CssSyntaxError ) {

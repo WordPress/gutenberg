@@ -4,7 +4,7 @@
 
 <p class="callout callout-info">See the <a href="https://wordpress.github.io/gutenberg/?path=/docs/components-confirmdialog--docs">WordPress Storybook</a> for more detailed, interactive documentation.</p>
 
-`ConfirmDialog` is built on top of [`Modal`](/packages/components/src/modal/README.md)
+`ConfirmDialog` is built on top of [`Modal`](https://wordpress.github.io/gutenberg/?path=/docs/components-modal--docs)
 and displays a confirmation dialog, with _confirm_ and _cancel_ buttons.
 
 The dialog is confirmed by clicking the _confirm_ button or by pressing the `Enter` key.
@@ -81,6 +81,14 @@ function Example() {
 
 ## Props
 
+### `__experimentalHideHeader`
+
+ - Type: `boolean`
+ - Required: No
+ - Default: `true`
+
+Whether the underlying `Modal` should hide its header, `title` included.
+
 ### `children`
 
  - Type: `ReactNode`
@@ -150,3 +158,11 @@ dialog to close when the user cancels.
  - Required: No
 
 Size of the underlying Modal. See `Modal`'s `size` prop.
+
+### `title`
+
+ - Type: `string`
+ - Required: No
+
+The title of the underlying `Modal`: its accessible name, and the
+visible heading unless `__experimentalHideHeader` is `true`.

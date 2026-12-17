@@ -1,48 +1,87 @@
-import { getUltraHdrInfo, resizeImage } from '../';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type VipsFactory from 'wasm-vips';
+import { getUltraHdrInfo, resizeImage, rotateImage } from '../';
 
-const mockThumbnailImage = jest.fn();
-const mockThumbnailBuffer = jest.fn();
-const mockNewFromBuffer = jest.fn();
-const mockUhdrLoadBuffer = jest.fn();
-const mockWriteToBuffer = jest.fn( () => ( { buffer: new ArrayBuffer( 0 ) } ) );
-const mockGetDouble = jest.fn();
-const mockSetImage = jest.fn();
-const mockCrop = jest.fn();
+const {
+	MockImage,
+	MockVipsImage,
+	mockGetDouble,
+	mockNewFromBuffer,
+	mockSetImage,
+	mockThumbnailBuffer,
+	mockUhdrLoadBuffer,
+	mockWriteToBuffer,
+} = vi.hoisted( () => {
+	const thumbnailImageMock = vi.fn();
+	const thumbnailBufferMock = vi.fn();
+	const newFromBufferMock = vi.fn();
+	const uhdrLoadBufferMock = vi.fn();
+	const writeToBufferMock = vi.fn( () => ( {
+		buffer: new ArrayBuffer( 0 ),
+	} ) );
+	const getDoubleMock = vi.fn();
+	const setImageMock = vi.fn();
+	const cropMock = vi.fn();
 
-class MockImage {
-	width = 100;
-	height = 100;
-	pageHeight = 100;
-	gainmap: MockImage | undefined;
-	thumbnailImage = mockThumbnailImage.mockImplementation( () => this );
-	writeToBuffer = mockWriteToBuffer;
-	getDouble = mockGetDouble;
-	crop = mockCrop.mockImplementation( () => this );
-	copy = jest.fn( () => this );
-	setImage = mockSetImage;
-}
+	class ImageMock {
+		width = 100;
+		height = 100;
+		pageHeight = 100;
+		gainmap: ImageMock | undefined;
+		thumbnailImage = thumbnailImageMock.mockImplementation( () => this );
+		writeToBuffer = writeToBufferMock;
+		getDouble = getDoubleMock;
+		crop = cropMock.mockImplementation( () => this );
+		copy = vi.fn( () => this );
+		setImage = setImageMock;
+		remove = vi.fn();
+		flipHor = vi.fn( () => this );
+		flipVer = vi.fn( () => this );
+		rot90 = vi.fn( () => this );
+		rot180 = vi.fn( () => this );
+		rot270 = vi.fn( () => this );
+		// These sources are never indexed: libvips reports GType 0 for a field the
+		// image does not carry.
+		getTypeof = vi.fn( () => 0 );
+	}
 
-class MockVipsImage {
-	static thumbnailBuffer = mockThumbnailBuffer.mockImplementation(
-		() => new MockImage()
-	);
-	static newFromBuffer = mockNewFromBuffer.mockImplementation(
-		() => new MockImage()
-	);
-	static uhdrloadBuffer = mockUhdrLoadBuffer;
-}
+	class VipsImageMock {
+		static thumbnailBuffer = thumbnailBufferMock.mockImplementation(
+			() => new ImageMock()
+		);
+		static newFromBuffer = newFromBufferMock.mockImplementation(
+			() => new ImageMock()
+		);
+		static uhdrloadBuffer = uhdrLoadBufferMock;
+	}
 
-jest.mock( 'wasm-vips', () =>
-	jest.fn( () => ( {
+	return {
+		MockImage: ImageMock,
+		MockVipsImage: VipsImageMock,
+		mockGetDouble: getDoubleMock,
+		mockNewFromBuffer: newFromBufferMock,
+		mockSetImage: setImageMock,
+		mockThumbnailBuffer: thumbnailBufferMock,
+		mockUhdrLoadBuffer: uhdrLoadBufferMock,
+		mockWriteToBuffer: writeToBufferMock,
+	};
+} );
+
+vi.mock( import( 'wasm-vips' ), () => ( {
+	default: vi.fn( () => ( {
 		Image: MockVipsImage,
 		// getVips() calls Cache.max(0) to disable libvips's operation cache.
-		Cache: { max: jest.fn() },
-	} ) )
-);
+		Cache: { max: vi.fn() },
+	} ) ) as unknown as typeof VipsFactory,
+} ) );
 
 describe( 'UltraHDR helpers', () => {
-	afterEach( () => {
-		jest.clearAllMocks();
+	beforeEach( () => {
+		mockNewFromBuffer.mockImplementation( () => new MockImage() );
+		mockThumbnailBuffer.mockImplementation( () => new MockImage() );
+		mockWriteToBuffer.mockImplementation( () => ( {
+			buffer: new ArrayBuffer( 0 ),
+		} ) );
 	} );
 
 	describe( 'getUltraHdrInfo', () => {
@@ -236,6 +275,88 @@ describe( 'UltraHDR helpers', () => {
 			} );
 
 			expect( thumb.crop ).toHaveBeenCalledWith( 50, 0, 100, 100 );
+			expect( mockSetImage ).not.toHaveBeenCalled();
+		} );
+	} );
+
+	describe( 'rotateImage', () => {
+		it.each( [
+			[ 2, [ 'flipHor' ] ],
+			[ 3, [ 'rot180' ] ],
+			[ 4, [ 'flipVer' ] ],
+			[ 5, [ 'flipHor', 'rot270' ] ],
+			[ 6, [ 'rot90' ] ],
+			[ 7, [ 'flipHor', 'rot90' ] ],
+			[ 8, [ 'rot270' ] ],
+		] as const )(
+			'rotates the attached gain map alongside the base image for EXIF orientation %d',
+			async ( orientation, expectedOps ) => {
+				const image = new MockImage();
+				const gainmap = new MockImage();
+				const gainmapOps: string[] = [];
+
+				for ( const op of [
+					'flipHor',
+					'flipVer',
+					'rot90',
+					'rot180',
+					'rot270',
+				] as const ) {
+					gainmap[ op ].mockImplementation( () => {
+						gainmapOps.push( op );
+						return gainmap;
+					} );
+				}
+
+				image.gainmap = gainmap;
+				mockNewFromBuffer.mockReturnValueOnce( image );
+
+				await rotateImage(
+					'itemId',
+					new ArrayBuffer( 16 ),
+					'image/jpeg',
+					orientation
+				);
+
+				expect( gainmapOps ).toEqual( expectedOps );
+				expect( image.copy ).toHaveBeenCalled();
+				expect( mockSetImage ).toHaveBeenCalledWith(
+					'gainmap',
+					gainmap
+				);
+			}
+		);
+
+		it( 'does not transform or re-attach the gain map for EXIF orientation 1', async () => {
+			const image = new MockImage();
+			const gainmap = new MockImage();
+			image.gainmap = gainmap;
+			mockNewFromBuffer.mockReturnValueOnce( image );
+
+			await rotateImage(
+				'itemId',
+				new ArrayBuffer( 16 ),
+				'image/jpeg',
+				1
+			);
+
+			expect( gainmap.rot90 ).not.toHaveBeenCalled();
+			expect( gainmap.flipHor ).not.toHaveBeenCalled();
+			expect( mockSetImage ).not.toHaveBeenCalled();
+		} );
+
+		it( 'skips gain-map rotation when no gain map is present', async () => {
+			const image = new MockImage();
+			mockNewFromBuffer.mockReturnValueOnce( image );
+
+			await rotateImage(
+				'itemId',
+				new ArrayBuffer( 16 ),
+				'image/jpeg',
+				6
+			);
+
+			expect( image.rot90 ).toHaveBeenCalled();
 			expect( mockSetImage ).not.toHaveBeenCalled();
 		} );
 	} );

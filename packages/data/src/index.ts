@@ -81,8 +81,7 @@ export { plugins };
  * @return {Function} A reducer that invokes every reducer inside the reducers
  *                    object, and constructs a state object with the same shape.
  */
-export const combineReducers =
-	combineReducersModule as unknown as CombineReducers;
+export const combineReducers = combineReducersModule as CombineReducers;
 
 /**
  * Given a store descriptor, returns an object containing the store's selectors
@@ -125,8 +124,7 @@ export function resolveSelect< T extends StoreDescriptor< AnyConfig > >(
  */
 export const suspendSelect = (
 	storeNameOrDescriptor:
-		| string
-		| StoreDescriptor< ReduxStoreConfig< any, any, any > >
+		string | StoreDescriptor< ReduxStoreConfig< any, any, any > >
 ): any => defaultRegistry.suspendSelect( storeNameOrDescriptor );
 
 /**
@@ -156,8 +154,7 @@ export const suspendSelect = (
 export const subscribe = (
 	listener: () => void,
 	storeNameOrDescriptor?:
-		| string
-		| StoreDescriptor< ReduxStoreConfig< any, any, any > >
+		string | StoreDescriptor< ReduxStoreConfig< any, any, any > >
 ): ( () => void ) =>
 	defaultRegistry.subscribe( listener, storeNameOrDescriptor );
 

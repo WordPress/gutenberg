@@ -8,6 +8,8 @@ The Block Editor API has evolved at different velocities and there are some grow
 
 This describes the current efforts to consolidate the various APIs related to styles into a single point – a `theme.json` file that should be located inside the root of the theme directory.
 
+Check the [WordPress release archive](https://wordpress.org/download/releases/#latest-release) for the latest stable Core release. A release-specific `theme.json` schema is available at `https://schemas.wp.org/wp/{{version}}/theme.json`, replacing `{{version}}` with the release number. The `version` property in `theme.json` identifies its format version, which may differ from the WordPress release number; see the [living reference](/docs/reference-guides/theme-json-reference/theme-json-living.md) for the latest format version. The [`trunk` schema](https://schemas.wp.org/trunk/theme.json) tracks development and may include changes that are not available in a stable release. Set the `Requires at least` header in your theme's `style.css` to the oldest WordPress release you intend to support and have tested, and use that release's schema. If you have tested only against the latest stable release, declare that release as the minimum.
+
 ### Settings for the block editor
 
 Instead of the proliferation of theme support flags or alternative methods, the `theme.json` files provides a canonical way to define the settings of the block editor. These settings includes things like:
@@ -48,6 +50,7 @@ To address this need, we've started to experiment with CSS Custom Properties, ak
 
 ```json
 {
+	"$schema": "https://schemas.wp.org/wp/{{version}}/theme.json",
 	"version": 3,
 	"settings": {
 		"color": {
@@ -261,6 +264,11 @@ The settings section has the following structure:
 			},
 			"spacingSizes": []
 		},
+		"transform": {
+			"rotate": false,
+			"translate": false,
+			"scale": false
+		},
 		"typography": {
 			"customFontSize": true,
 			"dropCap": true,
@@ -308,6 +316,7 @@ There's one special setting property, `appearanceTools`, which is a boolean and 
 - dimensions: aspectRatio, height, minHeight, minWidth, width
 - position: sticky
 - spacing: blockGap, margin, padding
+- transform: rotate
 - typography: lineHeight
 
 #### Backward compatibility with add_theme_support
@@ -344,6 +353,7 @@ The following presets can be defined via `theme.json`:
 - `spacing.spacingSizes`/`spacing.spacingScale`: generates a single custom property per preset value.
 - `typography.fontSizes`: generates a single class and custom property per preset value.
 - `typography.fontFamilies`: generates a single custom property per preset value.
+- `typography.textShadowPresets`: generates a single class and custom property per preset value.
 
 The naming schema for the classes and the custom properties is as follows:
 
@@ -1041,7 +1051,11 @@ h3 {
 {% end %}
 ##### Element pseudo selectors
 
-Pseudo selectors `:hover`, `:focus`, `:focus-visible`, `:visited`, `:active`, `:link`, `:any-link` are supported by Gutenberg.
+Pseudo selectors are supported for these elements:
+
+- `link` and `button`: `:hover`, `:focus`, `:focus-visible`, `:visited`, `:active`, `:link`, `:any-link`.
+- `textInput`: `:required`, `:user-valid`, `:user-invalid`, `:focus`, `:focus-visible`, and the `::placeholder` pseudo-element.
+- `select`: `:hover`, `:focus`, `:focus-visible`, `:active`.
 
 ```json
 "elements": {
@@ -1052,6 +1066,25 @@ Pseudo selectors `:hover`, `:focus`, `:focus-visible`, `:visited`, `:active`, `:
 			":hover": {
 				"color": {
 					"text": "hotpink"
+				}
+			}
+		}
+	}
+```
+
+`:user-valid` and `:user-invalid` only match after a visitor has interacted with the field, so empty required fields aren't marked as invalid when the page loads. `::placeholder` styles the placeholder text, not the field itself:
+
+```json
+"elements": {
+		"textInput": {
+			":user-invalid": {
+				"border": {
+					"color": "#d63638"
+				}
+			},
+			"::placeholder": {
+				"color": {
+					"text": "#757575"
 				}
 			}
 		}
@@ -1350,9 +1383,9 @@ It can be difficult to remember the theme.json settings and properties and which
 
 Many code editors support JSON schema and can provide help like tooltips, autocomplete, or schema validation right in your editor.
 
-Theme.json schemas for each WordPress version are available at `https://schemas.wp.org/wp/{{version}}/theme.json`. For example a schema for WordPress 5.8 is available at `https://schemas.wp.org/wp/5.8/theme.json`. To ensure that you're only using features available to your users, it's best to use the oldest version that your theme supports.
+Release-specific schemas are available at `https://schemas.wp.org/wp/{{version}}/theme.json`. Use the schema for the oldest WordPress release your theme intends to support and has been tested with. The `Requires at least` header in your theme's `style.css` declares that compatibility minimum; the schema helps your editor validate `theme.json` but does not set the theme's WordPress compatibility.
 
-The latest schema including all the latest changes from the Gutenberg plugin is available at `https://schemas.wp.org/trunk/theme.json`.
+The `trunk` schema at `https://schemas.wp.org/trunk/theme.json` tracks development and may include changes that are not available in a stable WordPress release.
 
 Check your editor's documentation for JSON schema support. In Visual Studio Code, for example, you need to add `"$schema": "https://schemas.wp.org/wp/x.x/theme.json"` as a top-level property of your theme.json file, but other editors may be configured differently.
 

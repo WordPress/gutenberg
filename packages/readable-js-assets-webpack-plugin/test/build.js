@@ -1,21 +1,26 @@
-const fs = require( 'fs' );
-const path = require( 'path' );
-const glob = require( 'glob' ).sync;
-const mkdirp = require( 'mkdirp' ).mkdirp.sync;
-const rimraf = require( 'rimraf' ).sync;
-const webpack = require( 'webpack' );
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import webpack from 'webpack';
+
+const require = createRequire( import.meta.url );
+const currentDirectory = path.dirname( fileURLToPath( import.meta.url ) );
 
 describe( 'ReadableJsAssetsWebpackPlugin', () => {
-	const outputDirectory = path.join( __dirname, 'build' );
-	const testDirectory = path.join( __dirname, 'fixtures' );
+	const outputDirectory = path.join( currentDirectory, 'build' );
+	const testDirectory = path.join( currentDirectory, 'fixtures' );
 
 	beforeEach( () => {
-		rimraf( outputDirectory );
-		mkdirp( outputDirectory );
+		fs.rmSync( outputDirectory, { recursive: true, force: true } );
+		fs.mkdirSync( outputDirectory, { recursive: true } );
 	} );
 
 	// This afterEach is necessary to prevent watched tests from retriggering on every run.
-	afterEach( () => rimraf( outputDirectory ) );
+	afterEach( () =>
+		fs.rmSync( outputDirectory, { recursive: true, force: true } )
+	);
 
 	test( 'should produce the expected output', async () => {
 		await new Promise( ( resolve ) => {
@@ -30,19 +35,23 @@ describe( 'ReadableJsAssetsWebpackPlugin', () => {
 			webpack( options, ( err ) => {
 				expect( err ).toBeNull();
 
-				const assetFiles = glob( `${ outputDirectory }/*.js` );
+				const assetFiles = fs
+					.globSync( '*.js', {
+						cwd: outputDirectory,
+					} )
+					.sort();
 
 				expect( assetFiles ).toHaveLength( 4 );
 
 				// Asset files should match.
 				assetFiles.forEach( ( assetFile ) => {
 					expect(
-						fs.readFileSync( assetFile, 'utf-8' )
+						fs.readFileSync(
+							path.join( outputDirectory, assetFile ),
+							'utf-8'
+						)
 					).toMatchSnapshot(
-						`Asset file ${ path.relative(
-							outputDirectory,
-							assetFile
-						) } should match snapshot`
+						`Asset file ${ assetFile } should match snapshot`
 					);
 				} );
 

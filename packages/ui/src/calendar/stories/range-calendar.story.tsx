@@ -1,3 +1,4 @@
+import { addDays } from 'date-fns';
 import { fn } from 'storybook/test';
 import { TZDate } from '@daypicker/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
@@ -13,7 +14,8 @@ import {
 
 const meta: Meta< typeof RangeCalendar > = {
 	tags: [ 'manifest' ],
-	title: 'Design System/Components/Calendar/RangeCalendar',
+	title: 'Components/@wordpress-ui/Calendar/RangeCalendar',
+	id: 'design-system-components-calendar-rangecalendar',
 	component: RangeCalendar,
 	parameters: {
 		componentStatus: {
@@ -40,6 +42,43 @@ type Story = StoryObj< typeof RangeCalendar >;
 
 export const Default: Story = {};
 
+/**
+ * Resize the container or change `numberOfMonths` to try the fluid layout.
+ * Hover dates to preview changes to the selected range.
+ * The range starts today to keep the today marker visible at every width.
+ */
+export const FluidWidth: Story = {
+	decorators: [
+		( Story ) => (
+			<div
+				style={ {
+					width: '100%',
+					resize: 'horizontal',
+					overflow: 'auto',
+					outline:
+						'1px solid var(--wpds-color-stroke-surface-neutral)',
+				} }
+			>
+				<Story />
+			</div>
+		),
+	],
+	args: {
+		defaultMonth: new Date(),
+		defaultValue: {
+			from: new Date(),
+			to: addDays( new Date(), 8 ),
+		},
+		resetOnSelect: false,
+	},
+};
+
+/**
+ * The `disabled` prop takes a matcher, or an array of matchers. This story
+ * combines a date, `after`, `before`, an interval, a range, `dayOfWeek`, and a
+ * function. The "Disabling Days" section of the usage guidelines shows every
+ * matcher shape.
+ */
 export const DisabledDates: Story = {
 	args: {
 		disabled: DISABLED_DATES_SAMPLE,

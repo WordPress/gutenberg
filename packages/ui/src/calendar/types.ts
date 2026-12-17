@@ -3,64 +3,16 @@ import type * as React from 'react';
 import type { ComponentProps } from '../utils/types';
 
 /**
- * Represents the modifiers that match a specific day in the calendar.
- * @example
- *   const modifiers: Modifiers = {
- *   today: false, // the day is not today
- *   selected: true, // the day is selected
- *   disabled: false, // the day is not disabled
- *   outside: false, // the day is not outside the month
- *   focused: false, // the day is not focused
- *
- *   weekend: false // custom modifier example for matching a weekend
- *   booked: true // custom modifier example for matching a booked day
- *   available: false // custom modifier example for matching an available day
- *   };
+ * The modifiers of a day, keyed by name. A value is `true` when the modifier
+ * matches the day. Names include `selected`, `disabled`, `today`, `outside`,
+ * `focused` and `hidden`. In `RangeCalendar`, they also include `range_start`,
+ * `range_middle` and `range_end`.
  */
 export type Modifiers = Record< string, boolean >;
 
 /**
- * A value or a function that matches a specific day.
- * @example
- *   // will always match the day
- *   const booleanMatcher: Matcher = true;
- *
- *   // will match the today's date
- *   const dateMatcher: Matcher = new Date();
- *
- *   // will match the days in the array
- *   const arrayMatcher: Matcher = [
- *     new Date(2019, 1, 2),
- *     new Date(2019, 1, 4)
- *   ];
- *
- *   // will match days after the 2nd of February 2019
- *   const afterMatcher: DateAfter = { after: new Date(2019, 1, 2) };
- *
- *   // will match days before the 2nd of February 2019 }
- *   const beforeMatcher: DateBefore = { before: new Date(2019, 1, 2) };
- *
- *   // will match Sundays
- *   const dayOfWeekMatcher: DayOfWeek = {
- *     dayOfWeek: 0
- *   };
- *
- *   // will match the included days, except the two dates
- *   const intervalMatcher: DateInterval = {
- *     after: new Date(2019, 1, 2),
- *     before: new Date(2019, 1, 5)
- *   };
- *
- *   // will match the included days, including the two dates
- *   const rangeMatcher: DateRange = {
- *     from: new Date(2019, 1, 2),
- *     to: new Date(2019, 1, 5)
- *   };
- *
- *   // will match when the function return true
- *   const functionMatcher: Matcher = (day: Date) => {
- *     return day.getMonth() === 2; // match when month is March
- *   };
+ * A value or a function that matches a specific day. The "Disabling Days"
+ * section of the Calendar usage guidelines in Storybook shows every shape.
  */
 type Matcher =
 	| boolean
@@ -74,18 +26,12 @@ type Matcher =
 	| DayOfWeek;
 /**
  * Match a day falling after the specified date, with the date not included.
- * @example
- *   // Match days after the 2nd of February 2019
- *   const matcher: DateAfter = { after: new Date(2019, 1, 2) };
  */
 type DateAfter = {
 	after: Date;
 };
 /**
  * Match a day falling before the specified date, with the date not included.
- * @example
- *   // Match days before the 2nd of February 2019
- *   const matcher: DateBefore = { before: new Date(2019, 1, 2) };
  */
 type DateBefore = {
 	before: Date;
@@ -93,12 +39,6 @@ type DateBefore = {
 /**
  * An interval of dates. Differently from `DateRange`, the range ends here
  * are not included.
- * @example
- *   // Match the days between the 2nd and the 5th of February 2019
- *   const matcher: DateInterval = {
- *     after: new Date(2019, 1, 2),
- *     before: new Date(2019, 1, 5)
- *   };
  */
 type DateInterval = {
 	before: Date;
@@ -107,12 +47,6 @@ type DateInterval = {
 /**
  * A range of dates. The range can be open. Differently from
  * `DateInterval`, the range ends here are included.
- * @example
- *   // Match the days between the 2nd and the 5th of February 2019
- *   const matcher: DateRange = {
- *     from: new Date(2019, 1, 2),
- *     to: new Date(2019, 1, 5)
- *   };
  */
 export type DateRange = {
 	from: Date | undefined;
@@ -121,11 +55,6 @@ export type DateRange = {
 /**
  * Match dates being one of the specified days of the week (`0-6`, where `0` is
  * Sunday).
- * @example
- *   // Match Sundays
- *   const matcher: DayOfWeek = { dayOfWeek: 0 };
- *   // Match weekends
- *   const matcher: DayOfWeek = { dayOfWeek: [0, 6] };
  */
 type DayOfWeek = {
 	dayOfWeek: number | number[];
@@ -133,16 +62,6 @@ type DayOfWeek = {
 
 /**
  * Shared handler type for `onValueChange` callbacks.
- * @example
- *   const handleValueChange: OnValueChangeHandler<Date | null> = (
- *     value,
- *     triggerDate,
- *     modifiers,
- *     e
- *   ) => {
- *     console.log( "Value:", value );
- *     console.log( "Triggered by:", triggerDate );
- *   };
  * @template T - The value type.
  * @callback OnValueChangeHandler
  * @param {T}                                      value       - The new value after the event.
@@ -158,11 +77,25 @@ export type OnValueChangeHandler< T > = (
 	e: React.MouseEvent | React.KeyboardEvent
 ) => void;
 
-export interface BaseProps
-	extends Omit<
-		ComponentProps< 'div' >,
-		'onSelect' | 'defaultValue' | 'role'
-	> {
+export interface BaseProps extends Omit<
+	ComponentProps< 'div' >,
+	'onSelect' | 'defaultValue' | 'role'
+> {
+	/**
+	 * The ARIA role for the calendar's root element.
+	 *
+	 * The default `application` role helps assistive technologies pass calendar
+	 * navigation keys to the component. Its accessible name includes the current
+	 * month.
+	 *
+	 * Changing this role can affect screen-reader keyboard navigation. Only
+	 * override it for a tested composition. Apply roles that require additional
+	 * behavior, such as `dialog`, to a wrapper.
+	 *
+	 * @default 'application'
+	 */
+	role?: ComponentProps< 'div' >[ 'role' ];
+
 	/**
 	 * Whether the selection is required.
 	 * When `true`, there always needs to be a date selected.
@@ -181,7 +114,7 @@ export interface BaseProps
 	 */
 	month?: Date;
 	/**
-	 * The number of months displayed at once.
+	 * The number of months displayed at once, clamped between 1 and 3.
 	 * @default 1
 	 */
 	numberOfMonths?: number;
@@ -225,7 +158,7 @@ export interface BaseProps
 	 * Use custom labels, useful for translating the component.
 	 *
 	 * For a correct localized experience, consumers should make sure the locale
-	 * used for the translated labels and `locale` prop are consistent.
+	 * used for translated labels and date text is consistent.
 	 */
 	labels?: {
 		/**
@@ -245,12 +178,12 @@ export interface BaseProps
 		labelGridcell?: ( date: Date, modifiers?: Modifiers ) => string;
 		/**
 		 * The label for the "next month" button.
-		 * @default "Go to the Next Month"
+		 * @default "Next month"
 		 */
 		labelNext?: ( month: Date | undefined ) => string;
 		/**
 		 * The label for the "previous month" button.
-		 * @default "Go to the Previous Month"
+		 * @default "Previous month"
 		 */
 		labelPrevious?: ( month: Date | undefined ) => string;
 		/**
@@ -266,19 +199,30 @@ export interface BaseProps
 	};
 
 	/**
-	 * The locale object used to localize dates. Pass a locale from
-	 * `date-fns/locale` to localize the calendar.
+	 * A BCP 47 locale code or date-fns locale object used to localize date text,
+	 * numerals, the default text direction, and the first day of the week.
+	 *
+	 * The locale code derives the first day of the week when the browser provides
+	 * that information, whether passed directly or through a date-fns locale
+	 * object. Use `weekStartsOn` to override this default.
+	 *
+	 * Invalid or unsupported locale codes fall back to `en-US` for date text.
+	 * A date-fns locale object with an unsupported code retains its own first-day
+	 * setting.
 	 *
 	 * For a correct localized experience, consumers should make sure the locale
-	 * used for the translated labels and `locale` prop are consistent.
+	 * used for translated labels and date text is consistent.
+	 *
+	 * The calendar always uses a Gregorian date grid. The locale does not change
+	 * the underlying calendar system.
 	 * @see https://github.com/date-fns/date-fns/tree/main/src/locale for a list of the supported locales
 	 * @default The `enUS` locale from `date-fns/locale`
 	 */
-	locale?: Locale;
+	locale?: Locale | string;
 	/**
 	 * The index of the first day of the week (0 - Sunday). Overrides the locale's
 	 * one.
-	 * @default Based on the `locale` prop
+	 * @default Based on the `locale` prop when available
 	 */
 	weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | undefined;
 	/**
@@ -295,23 +239,6 @@ export interface BaseProps
 	 * When working with time zones, use the `TZDate` object from the
 	 * [`@date-fns/tz`](https://www.npmjs.com/package/@date-fns/tz) package
 	 * instead of the native `Date` object.
-	 * @example
-	 *   import { TZDate } from "@date-fns/tz";
-	 *   import { Calendar } from "@wordpress/ui";
-	 *
-	 *   export function WithTimeZone() {
-	 *     const timeZone = "America/New_York";
-	 *     const [ value, setValue ] = useState< Date | null >(
-	 *       new TZDate( 2024, 12, 10, timeZone ) // Use `TZDate` instead of `Date`
-	 *     );
-	 *     return (
-	 *       <Calendar
-	 *         timeZone={ timeZone }
-	 *         value={ value }
-	 *         onValueChange={ setValue }
-	 *     />
-	 *   );
-	 * }
 	 */
 	timeZone?: string;
 }
@@ -333,6 +260,14 @@ export interface RangeProps {
 	 * When `true`, the range will reset when including a disabled day.
 	 */
 	excludeDisabled?: boolean;
+	/**
+	 * When `true`, clicking a day starts a new range if there is no current start
+	 * date or if a range is already complete. In those cases, the clicked day
+	 * becomes the start of the new range. When `required` is `false`, clicking
+	 * the same day of a single-day range clears the selection.
+	 * @default true
+	 */
+	resetOnSelect?: boolean;
 	/**
 	 * The minimum number of nights to include in the range.
 	 */
