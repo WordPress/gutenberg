@@ -80,7 +80,20 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 			return $content;
 		}
 
-		if ( $media_processor->next_tag( array( 'tag_name' => $is_video ? 'video' : 'img' ) ) ) {
+		$media_tag_name    = $is_video ? 'VIDEO' : 'IMG';
+		$has_media_element = false;
+		while ( $media_processor->next_tag( array( 'tag_closers' => 'visit' ) ) ) {
+			$tag_name = $media_processor->get_tag();
+			if ( 'FIGURE' === $tag_name && $media_processor->is_tag_closer() ) {
+				break;
+			}
+			if ( $media_tag_name === $tag_name && ! $media_processor->is_tag_closer() ) {
+				$has_media_element = true;
+				break;
+			}
+		}
+
+		if ( $has_media_element ) {
 			// Update an existing media element in the saved markup.
 			$media_processor->set_attribute( 'src', $media_url );
 			if ( ! $is_video && $has_bound_alt ) {
@@ -110,13 +123,11 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 		);
 
 		$cleanup_processor = new WP_HTML_Tag_Processor( $content );
-		if ( $cleanup_processor->next_tag(
-			array(
-				'tag_name' => 'figure',
-				'id'       => $unique_id,
-			)
-		) ) {
-			$cleanup_processor->remove_attribute( 'id' );
+		while ( $cleanup_processor->next_tag( 'figure' ) ) {
+			if ( $unique_id === $cleanup_processor->get_attribute( 'id' ) ) {
+				$cleanup_processor->remove_attribute( 'id' );
+				break;
+			}
 		}
 
 		return $cleanup_processor->get_updated_html();
