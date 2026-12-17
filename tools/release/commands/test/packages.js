@@ -1774,6 +1774,181 @@ describe( 'prepared release refs', () => {
 		}
 	} );
 
+	it( 'does not repeat a backport that already reached its destination', async () => {
+		const fixture = await createGitFixture();
+		try {
+			await fixture.git.raw( 'branch', '-M', 'trunk' );
+			await fixture.git.push( [ '--set-upstream', 'origin', 'trunk' ] );
+			await fixture.git.checkoutLocalBranch( 'release-source' );
+			await fixture.git.checkout( 'trunk' );
+			await writeFile(
+				join( fixture.repositoryPath, 'trunk.txt' ),
+				'trunk\n'
+			);
+			await fixture.git.add( 'trunk.txt' );
+			await fixture.git.commit( 'Trunk change' );
+			await fixture.git.push( 'origin', 'trunk' );
+			await fixture.git.checkout( 'release-source' );
+			await writeFile(
+				join( fixture.repositoryPath, 'package.json' ),
+				'{"version":"1.0.0"}\n'
+			);
+			await fixture.git.add( 'package.json' );
+			const releaseCommit = await fixture.git.commit( 'Release change' );
+			const config = {
+				gitWorkingDirectoryPath: fixture.repositoryPath,
+				interactive: false,
+			};
+			await expect(
+				fixture.git.raw(
+					'cherry',
+					'origin/trunk',
+					releaseCommit.commit
+				)
+			).resolves.toContain( `+ ${ releaseCommit.commit }` );
+
+			await backportCommitsToBranch(
+				'trunk',
+				[ releaseCommit.commit ],
+				config
+			);
+			await expect(
+				backportCommitsToBranch(
+					'trunk',
+					[ releaseCommit.commit ],
+					config
+				)
+			).resolves.toBeUndefined();
+
+			const subjects = await fixture.remote.raw(
+				'log',
+				'--format=%s',
+				'refs/heads/trunk'
+			);
+			expect(
+				subjects
+					.split( '\n' )
+					.filter( ( line ) => line === 'Release change' )
+			).toHaveLength( 1 );
+			expect( console ).toHaveLogged();
+		} finally {
+			await fixture.cleanup();
+		}
+	} );
+
+	it(
+		'records source hashes on backports and skips them on a shallow retry',
+		{ timeout: 15_000 },
+		async () => {
+			const fixture = await createGitFixture();
+			const manifest = 'packages/release-package/package.json';
+			const manifestPath = join( fixture.repositoryPath, manifest );
+			const writeVersion = async (
+				version,
+				description = 'Test package'
+			) => {
+				await writeFile(
+					manifestPath,
+					JSON.stringify(
+						{
+							description,
+							name: 'release-package',
+							private: false,
+							version,
+						},
+						null,
+						2
+					) + '\n'
+				);
+				await fixture.git.add( manifest );
+			};
+
+			try {
+				await fixture.git.raw( 'branch', '-M', 'trunk' );
+				await mkdir( dirname( manifestPath ), { recursive: true } );
+				await writeVersion( '0.9.0' );
+				await fixture.git.commit( 'Base version' );
+				await fixture.git.checkoutLocalBranch( 'release-source' );
+				await writeVersion( '1.0.0' );
+				await fixture.git.commit( 'Version 1.0.0' );
+				const firstCommit = await fixture.git.revparse( 'HEAD' );
+				await writeVersion( '1.0.1' );
+				await fixture.git.commit( 'Version 1.0.1' );
+				const publishCommit = await fixture.git.revparse( 'HEAD' );
+				const releaseCommits = [ firstCommit, publishCommit ];
+				await fixture.git.push( 'origin', 'release-source' );
+
+				await fixture.git.checkout( 'trunk' );
+				await writeVersion( '0.9.0', 'Trunk description' );
+				await fixture.git.commit( 'Trunk description' );
+				const trunkBase = await fixture.git.revparse( 'HEAD' );
+				await fixture.git.push( 'origin', 'trunk' );
+
+				await backportCommitsToBranch( 'trunk', releaseCommits, {
+					gitWorkingDirectoryPath: fixture.repositoryPath,
+					interactive: false,
+				} );
+				expect( console ).toHaveLogged();
+
+				const remoteTrunk = 'refs/heads/trunk';
+				const trunkTip = await fixture.remote.revparse( remoteTrunk );
+				const messages = await fixture.remote.raw(
+					'log',
+					'--format=%B',
+					`${ trunkBase }..${ remoteTrunk }`
+				);
+				for ( const hash of releaseCommits ) {
+					expect( messages.split( '\n' ) ).toContain(
+						`(cherry picked from commit ${ hash })`
+					);
+				}
+				await expect(
+					fixture.git.raw( 'cherry', 'trunk', 'release-source' )
+				).resolves.toBe( `+ ${ firstCommit }\n+ ${ publishCommit }\n` );
+
+				const resumePath = join( fixture.repositoryPath, 'resume' );
+				await fixture.git.clone(
+					pathToFileURL( fixture.remotePath ).href,
+					resumePath,
+					{ '--depth': 1, '--branch': 'trunk' }
+				);
+				const resume = simpleGit( resumePath );
+				await resume.addConfig( 'user.name', 'Release test' );
+				await resume.addConfig(
+					'user.email',
+					'release-test@example.com'
+				);
+				await resume.fetch( 'origin', 'release-source' );
+				await expect(
+					resume.revparse( '--is-shallow-repository' )
+				).resolves.toBe( 'true' );
+
+				await expect(
+					backportCommitsToBranch( 'trunk', releaseCommits, {
+						gitWorkingDirectoryPath: resumePath,
+						interactive: false,
+						publishCommit,
+						resuming: true,
+					} )
+				).resolves.toBeUndefined();
+				expect( console ).toHaveLogged();
+
+				await expect(
+					fixture.remote.revparse( remoteTrunk )
+				).resolves.toBe( trunkTip );
+				await expect(
+					fixture.remote.raw(
+						'log',
+						'--format=%s',
+						`${ trunkBase }..${ remoteTrunk }`
+					)
+				).resolves.toBe( 'Version 1.0.1\nVersion 1.0.0\n' );
+			} finally {
+				await fixture.cleanup();
+			}
+		}
+	);
+
 	it.each( [
 		{
 			scenario: 'one completed backport',
