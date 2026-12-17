@@ -198,17 +198,37 @@ export default function useClickSelection() {
 			}
 
 			function onClick( event: MouseEvent ) {
-				const clientId = clickCollapseClientId;
+				const { ownerDocument } = node;
+				const { clientX, clientY } = event;
+				// A mounted element's document has a window and a selection.
+				const selection = ownerDocument.defaultView!.getSelection()!;
+				const clickedClientId = getBlockClientId(
+					event.target as Node
+				);
+				// iOS moves the caret to the next word on a tap on
+				// punctuation, which after the last word of a block is in
+				// the next block.
+				const isCaretInOtherBlock =
+					placesCaretOnTap &&
+					pointerType === 'touch' &&
+					node.contentEditable === 'true' &&
+					selection.isCollapsed &&
+					getBlockClientId( selection.anchorNode ) !==
+						clickedClientId;
+				const isCollapsing =
+					!! clickCollapseClientId && hasMultiSelection();
+				const clientId = isCollapsing
+					? clickCollapseClientId
+					: clickedClientId;
 				clickCollapseClientId = undefined;
 
-				if ( ! clientId || ! hasMultiSelection() ) {
+				if ( ! clientId || ! ( isCollapsing || isCaretInOtherBlock ) ) {
 					return;
 				}
 
-				// The press did not place a caret because it could have
-				// started a drag, so place it at the click on text.
-				const { ownerDocument } = node;
-				const { clientX, clientY } = event;
+				// Either the press did not place a caret because it could
+				// have started a drag, or it is in the wrong block, so place
+				// it at the click on text.
 				let textNode: Node | null = null;
 				let offset = 0;
 				if ( ownerDocument.caretPositionFromPoint ) {
@@ -231,14 +251,13 @@ export default function useClickSelection() {
 					textNode?.nodeType === textNode?.TEXT_NODE &&
 					getBlockClientId( textNode ) === clientId
 				) {
-					// A mounted element's document has a window and a selection.
-					ownerDocument
-						.defaultView!.getSelection()!
-						.collapse( textNode!, offset );
+					selection.collapse( textNode!, offset );
 					return;
 				}
 
-				selectBlock( clientId );
+				if ( isCollapsing ) {
+					selectBlock( clientId );
+				}
 			}
 
 			node.addEventListener( 'pointerdown', onPointerDown );

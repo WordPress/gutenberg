@@ -280,6 +280,32 @@ final class SelectionTests: XCTestCase {
 		XCTAssertTrue( editor.block( title: "Paragraph", content: "Paragraph here" ).exists )
 	}
 
+	func testTapOnFullStopKeepsCaretInParagraph() throws {
+		let base = ProcessInfo.processInfo.environment[ "WP_BASE_URL" ] ?? "http://127.0.0.1:9400"
+		var url = URLComponents( string: base + "/wp-admin/post-new.php" )!
+		url.queryItems = [ URLQueryItem(
+			name: "content",
+			value: "<!-- wp:paragraph --><p>First here.</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second here.</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Third here.</p><!-- /wp:paragraph -->"
+		) ]
+		app.launchEnvironment[ "START_URL" ] = url.url!.absoluteString
+		app.launch()
+
+		let first = editor.canvas.staticTexts[ "First here." ]
+		let second = editor.canvas.staticTexts[ "Second here." ]
+		XCTAssertTrue( second.waitForExistence( timeout: 240 ), "The post did not load" )
+
+		// The left half of the full stop. iOS places the caret at the next
+		// word from there, which is in the next paragraph.
+		editor.focus( at: first.coordinate( withNormalizedOffset: CGVector( dx: 1, dy: 0.5 ) ).withOffset( CGVector( dx: -3, dy: 0 ) ) )
+		app.typeText( "X" )
+		XCTAssertTrue( editor.block( title: "Paragraph", content: "First hereX." ).waitForExistence( timeout: 5 ), "The first paragraph did not get the X" )
+
+		second.coordinate( withNormalizedOffset: CGVector( dx: 1, dy: 0.5 ) ).withOffset( CGVector( dx: -3, dy: 0 ) ).tap()
+		app.typeText( "Y" )
+		XCTAssertTrue( editor.block( title: "Paragraph", content: "Second hereY." ).waitForExistence( timeout: 5 ), "The second paragraph did not get the Y" )
+		XCTAssertTrue( editor.block( title: "Paragraph", content: "Third here." ).exists, "The third paragraph changed" )
+	}
+
 	func testScrollFromQuoteKeepsSelectionAcrossBlocks() throws {
 		// Enough paragraphs after the heading for the canvas to scroll.
 		let filler = ( 1...20 ).map { "<!-- wp:paragraph --><p>Filler \( $0 )</p><!-- /wp:paragraph -->" }.joined()
