@@ -1372,18 +1372,22 @@ async function isNpmReleaseGitMetadataPublished(
  *
  * @param {Object}   options                         Options.
  * @param {string}   options.gitWorkingDirectoryPath Git working directory path.
+ * @param {boolean}  [options.legacyPeerDeps]        Whether to install with `--legacy-peer-deps`.
  * @param {Object}   deps                            Dependencies.
  * @param {Function} deps.commandFn                  Command runner.
  */
 async function installNpmReleaseDependencies(
-	{ gitWorkingDirectoryPath },
+	{ gitWorkingDirectoryPath, legacyPeerDeps = false },
 	deps = {}
 ) {
 	const { commandFn = runNpm } = deps;
 	log( '>> Installing npm packages.' );
-	await commandFn( [ 'ci' ], {
-		cwd: gitWorkingDirectoryPath,
-	} );
+	await commandFn(
+		[ 'ci', ...( legacyPeerDeps ? [ '--legacy-peer-deps' ] : [] ) ],
+		{
+			cwd: gitWorkingDirectoryPath,
+		}
+	);
 
 	log( '>> Current npm user:' );
 	await commandFn( [ 'whoami' ], {
@@ -1544,7 +1548,15 @@ async function resumePreparedNpmRelease( config, deps = {} ) {
 				git,
 			}
 		);
-		await installNpmReleaseDependencies( config, { commandFn } );
+		// The prepared commit of a `next` release has a lockfile that lerna
+		// wrote with `--legacy-peer-deps`, and `npm ci` needs the same flag.
+		await installNpmReleaseDependencies(
+			{
+				gitWorkingDirectoryPath,
+				legacyPeerDeps: releaseType === 'next',
+			},
+			{ commandFn }
+		);
 		await publishVersionedPackagesToNpmFn( {
 			distTag,
 			gitWorkingDirectoryPath,
@@ -1806,11 +1818,21 @@ async function publishPackagesToNpm(
 				`next.v.${ timestamp }`,
 				'--no-private',
 				'--no-push',
+				// npm never matches a prerelease version against a plain range,
+				// so peer dependencies between packages (e.g. `>=10.0.0`) would
+				// fail the lockfile update that lerna runs after the bump.
+				'--npm-client-args=--legacy-peer-deps',
 				...( yesFlag ? [ yesFlag ] : [] ),
 			],
 			{
 				cwd: gitWorkingDirectoryPath,
 				stdio: 'inherit',
+				// The version commit's hook runs `npm ls`, which rejects a
+				// lockfile written with `--legacy-peer-deps`.
+				env: {
+					...process.env,
+					GUTENBERG_VALIDATE_PACKAGE_LOCK: 'NEVER',
+				},
 			}
 		);
 	} else {
