@@ -27,8 +27,7 @@
 			"__experimentalDefaultControls": {
 				"padding": true
 			},
-			"__experimentalSkipSerialization": true,
-			"__experimentalSelector": ".wp-block-accordion-heading__toggle"
+			"__experimentalSkipSerialization": true
 		},
 		"__experimentalBorder": {
 			"color": true,
@@ -83,7 +82,8 @@
 			"role": "content"
 		},
 		"level": {
-			"type": "number"
+			"type": "number",
+			"default": 3
 		},
 		"iconPosition": {
 			"type": "string",

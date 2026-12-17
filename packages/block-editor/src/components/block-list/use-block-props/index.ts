@@ -2,11 +2,13 @@ import clsx from 'clsx';
 import { useContext } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { inertValue } from '@wordpress/react-inert-value';
-import { __unstableGetBlockProps as getBlockProps } from '@wordpress/blocks';
+import {
+	__unstableGetBlockProps as getBlockProps,
+	getBlockDefaultClassName,
+} from '@wordpress/blocks';
 import { useMergeRefs, useDisabled, useRefEffect } from '@wordpress/compose';
 import { useDispatch } from '@wordpress/data';
 import warning from '@wordpress/warning';
-import type { RefCallback } from 'react';
 import type { Block } from '@wordpress/blocks';
 import useMovingAnimation from '../../use-moving-animation';
 import { store as blockEditorStore } from '../../../store';
@@ -25,13 +27,18 @@ import { useIntersectionObserver } from './use-intersection-observer';
 import { useScrollIntoView } from './use-scroll-into-view';
 import { useFlashEditableBlocks } from '../../use-flash-editable-blocks';
 import { useFirefoxDraggableCompatibility } from './use-firefox-draggable-compatibility';
-import { useBlockVisibility } from '../../block-visibility/';
 import type {
 	UseBlockPropsOptions,
 	UseBlockPropsProps,
 	UseBlockPropsResult,
 	PrivateBlockContextValue,
 } from '../types';
+
+function isNegativeMargin( value?: string | number ) {
+	return typeof value === 'number'
+		? value < 0
+		: value?.startsWith( '-' ) === true;
+}
 
 /**
  * Returns a ref that inserts a ghost block when the user enters it: the
@@ -48,7 +55,8 @@ function useGhostMaterialize(
 	rootClientId: string | null | undefined,
 	ghostBlock: Block | undefined
 ) {
-	const { insertBlocks } = useDispatch( blockEditorStore );
+	const { insertBlocks, __unstableMarkNextChangeAsNotPersistent } =
+		useDispatch( blockEditorStore );
 
 	return useRefEffect< HTMLElement >(
 		( element ) => {
@@ -62,8 +70,11 @@ function useGhostMaterialize(
 			function materialize() {
 				// One gesture fires both events; insert once.
 				remove();
+				__unstableMarkNextChangeAsNotPersistent( {
+					history: 'ignore',
+				} );
 				// Update the selection: the ghost is empty, so the caret
-				// can only be at its start, and the undo level records it.
+				// can only be at its start.
 				insertBlocks(
 					// The listeners are only added for a ghost block.
 					[ ghostBlock! ],
@@ -77,7 +88,12 @@ function useGhostMaterialize(
 			element.addEventListener( 'focusin', materialize, true );
 			return remove;
 		},
-		[ ghostBlock, rootClientId, insertBlocks ]
+		[
+			ghostBlock,
+			rootClientId,
+			insertBlocks,
+			__unstableMarkNextChangeAsNotPersistent,
+		]
 	);
 }
 
@@ -154,13 +170,10 @@ export function useBlockProps<
 		isEditingDisabled,
 		hasEditableOutline,
 		isEditingContentOnlySection,
-		defaultClassName,
 		isSectionBlock,
 		isWithinSectionBlock,
 		canMove,
-		blockVisibility,
-		deviceType,
-		viewportSettings,
+		isBlockCurrentlyHidden,
 		ariaLabel,
 		ghostBlock,
 		rootClientId,
@@ -171,16 +184,6 @@ export function useBlockProps<
 	const ghostRef = useGhostMaterialize( rootClientId, ghostBlock );
 
 	useRegisterBlockEventHandlers( clientId, wrapperProps );
-
-	// The ref also stores the window of the block element.
-	const defaultViewRef = useRefEffect( ( element: HTMLElement ) => {
-		if ( element ) {
-			const { ownerDocument } = element;
-			// A rendered element's document has a window.
-			const defaultView = ownerDocument.defaultView!;
-			defaultViewRef.current = defaultView;
-		}
-	}, [] ) as RefCallback< HTMLElement > & { current?: Window };
 
 	const blockLabel = sprintf(
 		// translators: %s: Type of block (i.e. Text, Image etc)
@@ -194,7 +197,6 @@ export function useBlockProps<
 	const mergedRefs = useMergeRefs< HTMLElement >( [
 		props.ref,
 		ghostRef,
-		defaultViewRef,
 		useFocusFirstElement( { clientId, initialPosition } ),
 		useBlockRefProvider( clientId ),
 		useFocusHandler( clientId ),
@@ -221,14 +223,6 @@ export function useBlockProps<
 			}
 		: {};
 
-	// Use block visibility hook with data from context to avoid extra subscription.
-	const { isBlockCurrentlyHidden } = useBlockVisibility( {
-		blockVisibility,
-		deviceType,
-		viewportSettings,
-		view: defaultViewRef.current,
-	} );
-
 	// Ensures it warns only inside the `edit` implementation for the block.
 	// A missing version compares false.
 	if (
@@ -240,19 +234,12 @@ export function useBlockProps<
 		);
 	}
 
-	let hasNegativeMargin = false;
-	if (
-		// @ts-expect-error Bug: a numeric margin has no `charAt`, so this throws.
-		wrapperProps?.style?.marginTop?.charAt( 0 ) === '-' ||
-		// @ts-expect-error Bug: a numeric margin has no `charAt`, so this throws.
-		wrapperProps?.style?.marginBottom?.charAt( 0 ) === '-' ||
-		// @ts-expect-error Bug: a numeric margin has no `charAt`, so this throws.
-		wrapperProps?.style?.marginLeft?.charAt( 0 ) === '-' ||
-		// @ts-expect-error Bug: a numeric margin has no `charAt`, so this throws.
-		wrapperProps?.style?.marginRight?.charAt( 0 ) === '-'
-	) {
-		hasNegativeMargin = true;
-	}
+	const style = wrapperProps?.style;
+	const hasNegativeMargin =
+		isNegativeMargin( style?.marginTop ) ||
+		isNegativeMargin( style?.marginBottom ) ||
+		isNegativeMargin( style?.marginLeft ) ||
+		isNegativeMargin( style?.marginRight );
 
 	return {
 		tabIndex: blockEditingMode === 'disabled' ? -1 : 0,
@@ -296,7 +283,10 @@ export function useBlockProps<
 			className,
 			props.className,
 			wrapperProps.className,
-			defaultClassName
+			// Called on render, not in the block's selector that runs on every
+			// store change.
+			( blockApiVersion as number ) > 1 &&
+				getBlockDefaultClassName( name as string )
 		),
 		style: { ...wrapperProps.style, ...props.style, ...bindingsStyle },
 	};

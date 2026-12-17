@@ -13,6 +13,9 @@ import cssnano from 'cssnano';
 import { camelCase } from 'change-case';
 import { NodePackageImporter } from 'sass-embedded';
 import createDsTokenFallbacksPlugin from '@wordpress/theme-build-tools/vite-plugins/vite-ds-token-fallbacks';
+import wordPressExternals, {
+	namespaceHandler,
+} from '@wordpress/dependency-extraction-rolldown-plugin';
 import {
 	groupByDepth,
 	findScriptsToRebundle,
@@ -23,10 +26,12 @@ import {
 	getPhpReplacements,
 	renderTemplateToString,
 } from './php-generator.mjs';
-import { getPackageInfo, getPackageInfoFromFile } from './package-utils.mjs';
+import { boolConfigVal, getPackageInfoFromFile } from './package-utils.mjs';
+import { copyPackageFile, getCopyFiles } from './copy-files.mjs';
+import { inferStyleDependencies } from './style-dependencies.mjs';
 import { getBrowserslistQueries } from './browserslist.mjs';
 import { getSourceFileGlob, isTestSourceFile } from './source-files.mjs';
-import { createWordpressExternalsPlugin } from './wordpress-externals-plugin.mjs';
+import { translatorCommentsPlugin } from './translator-comments-plugin.mjs';
 import {
 	getAllRoutes,
 	getRouteFiles,
@@ -74,6 +79,8 @@ const BUILD_DIR = path.join( ROOT_DIR, 'build' );
  */
 const LOADER_CONFIG = { '.svg': 'dataurl' };
 const ASSET_EXTENSIONS = 'json';
+const STYLESHEET_PATTERN = /\.(css|scss)$/;
+const CSS_MODULE_PATTERN = /\.module\.(css|scss)$/;
 const IGNORE_PATTERNS = [
 	'**/benchmark/**',
 	'**/{__mocks__,__tests__,test}/**',
@@ -103,26 +110,20 @@ const SCRIPT_GLOBAL = WP_PLUGIN_CONFIG.scriptGlobal;
 const PACKAGE_NAMESPACE = WP_PLUGIN_CONFIG.packageNamespace;
 const HANDLE_PREFIX = WP_PLUGIN_CONFIG.handlePrefix || PACKAGE_NAMESPACE;
 const EXTERNAL_NAMESPACES = WP_PLUGIN_CONFIG.externalNamespaces || {};
+const EXTERNALS = WP_PLUGIN_CONFIG.externals || {};
+for ( const [ packageName, external ] of Object.entries( EXTERNALS ) ) {
+	if ( ! external?.handle || ! external?.global ) {
+		throw new Error(
+			`wpPlugin.externals: "${ packageName }" needs both a "handle" and a "global".`
+		);
+	}
+}
 const PAGES = WP_PLUGIN_CONFIG.pages || [];
 
 // Capability required to view a generated page when the page config does not
 // declare one. Pages rendering outside the menu page callback flow must
 // enforce this themselves.
 const DEFAULT_PAGE_CAPABILITY = 'manage_options';
-
-/**
- * Interprets a configuration value as a boolean, where `"true"` and `"1"`
- * are considered true while all other values are false.
- *
- * @param {string|undefined} value The configuration value to interpret.
- * @return {boolean|undefined} Boolean interpretation of the given configuration value, or undefined if not set.
- */
-const boolConfigVal = ( value ) => {
-	if ( value === undefined ) {
-		return undefined;
-	}
-	return [ 'true', '1' ].includes( value.toLowerCase() );
-};
 
 const baseDefine = {
 	'globalThis.IS_GUTENBERG_PLUGIN': JSON.stringify(
@@ -179,14 +180,47 @@ const getDefine = ( scriptDebug ) => ( {
 } );
 
 /**
- * Initialize WordPress externals plugin with custom namespace configuration.
+ * Handlers for the namespaces the `wpPlugin` configuration externalizes, on top
+ * of the `@wordpress/*` namespace the externals plugin knows itself.
+ *
+ * The plugin's own namespace leads the configured ones, unless its packages are
+ * not exposed on a global, in which case imports of them are bundled instead.
  */
-const wordpressExternalsPlugin = createWordpressExternalsPlugin(
-	PACKAGE_NAMESPACE,
-	SCRIPT_GLOBAL,
-	EXTERNAL_NAMESPACES,
-	HANDLE_PREFIX
-);
+const EXTERNAL_NAMESPACE_HANDLERS = [
+	...( PACKAGE_NAMESPACE && SCRIPT_GLOBAL !== false
+		? [
+				namespaceHandler( PACKAGE_NAMESPACE, {
+					global: SCRIPT_GLOBAL,
+					handlePrefix: HANDLE_PREFIX,
+				} ),
+			]
+		: [] ),
+	...Object.entries( EXTERNAL_NAMESPACES ).map(
+		( [ namespace, { global, handlePrefix } ] ) =>
+			namespaceHandler( namespace, { global, handlePrefix } )
+	),
+];
+
+/**
+ * Externalize an import of a configured package or namespace, which every
+ * WordPress externals plugin instance consults before its own defaults.
+ *
+ * @type {import('@wordpress/dependency-extraction-rolldown-plugin').HandleRequest}
+ */
+const handleExternalRequest = async ( specifier, context ) => {
+	if ( Object.hasOwn( EXTERNALS, specifier ) ) {
+		return EXTERNALS[ specifier ];
+	}
+
+	for ( const handler of EXTERNAL_NAMESPACE_HANDLERS ) {
+		const external = await handler( specifier, context );
+		if ( external !== undefined ) {
+			return external;
+		}
+	}
+
+	return undefined;
+};
 
 const styleRuntimeRequire = createNodeRequire( import.meta.url );
 const STYLE_RUNTIME_PACKAGE_NAME = '@wordpress/style-runtime';
@@ -279,14 +313,14 @@ function createStyleBundlingPlugins( workingDir ) {
 		styleRuntimeAliasPlugin(),
 		// Handle CSS modules (.module.css and .module.scss)
 		sassPlugin( {
-			filter: /\.module\.(css|scss)$/,
+			filter: CSS_MODULE_PATTERN,
 			transform: compileInlineStyle( { cssModules: true } ),
 			...sassOptions,
 		} ),
 		// Handle regular CSS/SCSS files
 		// Note: .module.css and .module.scss already handled by plugin above
 		sassPlugin( {
-			filter: /\.(css|scss)$/,
+			filter: STYLESHEET_PATTERN,
 			transform: compileInlineStyle(),
 			...sassOptions,
 		} ),
@@ -417,65 +451,6 @@ export default bytes;`,
  */
 function normalizePath( p ) {
 	return p.replace( /\\/g, '/' );
-}
-
-function transformPhpContent( content, transforms ) {
-	const {
-		functionPrefix = '',
-		classSuffix = '',
-		prefixFunctions = [],
-		suffixClasses = [],
-		addActionPriority,
-	} = transforms;
-
-	content = content.toString();
-
-	/*
-	 * Transforms are used to modify PHP files that are committed to version
-	 * control in their wordpress-develop state (`wp_` function prefixes, `WP_`
-	 * class prefixes, etc.). When building for WordPress Core, it's not
-	 * necessary to perform these steps.
-	 */
-	if (
-		boolConfigVal( process.env.IS_WORDPRESS_CORE ) ??
-		boolConfigVal( process.env.npm_package_config_IS_WORDPRESS_CORE )
-	) {
-		return content;
-	}
-
-	if ( prefixFunctions.length ) {
-		content = content.replace(
-			new RegExp( prefixFunctions.join( '|' ), 'g' ),
-			( match ) => `${ functionPrefix }${ match.replace( /^wp_/, '' ) }`
-		);
-	}
-
-	if ( suffixClasses.length ) {
-		content = content.replace(
-			new RegExp( suffixClasses.join( '|' ), 'g' ),
-			( match ) => `${ match }${ classSuffix }`
-		);
-	}
-
-	if ( functionPrefix ) {
-		content = Array.from(
-			content.matchAll( /^\s*function ([^\(]+)/gm )
-		).reduce( ( result, [ , functionName ] ) => {
-			return result.replace(
-				new RegExp( functionName + '(?![a-zA-Z0-9_])', 'g' ),
-				( match ) => functionPrefix + match.replace( /^wp_/, '' )
-			);
-		}, content );
-	}
-
-	if ( addActionPriority ) {
-		content = content.replace(
-			/(add_action\(\s*'init',\s*'gutenberg_register_block_[^']+'(?!,))/,
-			`$1, ${ addActionPriority }`
-		);
-	}
-
-	return content;
 }
 
 /**
@@ -610,6 +585,7 @@ async function bundlePackage( packageName, options = {} ) {
 		handlePrefix = HANDLE_PREFIX,
 		scriptGlobal = SCRIPT_GLOBAL,
 		packageNamespace = PACKAGE_NAMESPACE,
+		noScriptDebug = false,
 	} = options;
 
 	const builtModules = [];
@@ -687,43 +663,48 @@ async function bundlePackage( packageName, options = {} ) {
 				resolve: { conditionNames: defaultConditions },
 				plugins: [
 					...baseBundlePlugins,
-					wordpressExternalsPlugin(
-						'index.min',
-						'iife',
-						packageJson.wpScriptExtraDependencies || [],
-						true // Generate asset file for minified build
-					),
+					wordPressExternals( {
+						handleRequest: handleExternalRequest,
+						extraDependencies:
+							packageJson.wpScriptExtraDependencies || [],
+						generateAssetFile: true, // Generate asset file for minified build
+					} ),
 				],
 				output: {
 					...baseOutput,
 					file: path.join( outputDir, 'index.min.js' ),
 					minify: true,
 				},
-			} ),
-			buildWithConcurrency( {
-				...baseConfig,
-				transform: {
-					target,
-					define: getDefine( true ),
-					jsx: JSX_OPTIONS,
-				},
-				resolve: { conditionNames: developmentConditions },
-				plugins: [
-					...baseBundlePlugins,
-					wordpressExternalsPlugin(
-						'index.min',
-						'iife',
-						packageJson.wpScriptExtraDependencies || [],
-						false // Skip asset file for non-minified build
-					),
-				],
-				output: {
-					...baseOutput,
-					file: path.join( outputDir, 'index.js' ),
-					minify: false,
-				},
 			} )
 		);
+
+		if ( ! noScriptDebug ) {
+			builds.push(
+				buildWithConcurrency( {
+					...baseConfig,
+					transform: {
+						target,
+						define: getDefine( true ),
+						jsx: JSX_OPTIONS,
+					},
+					resolve: { conditionNames: developmentConditions },
+					plugins: [
+						...baseBundlePlugins,
+						wordPressExternals( {
+							handleRequest: handleExternalRequest,
+							extraDependencies:
+								packageJson.wpScriptExtraDependencies || [],
+							generateAssetFile: false, // Skip asset file for non-minified build
+						} ),
+					],
+					output: {
+						...baseOutput,
+						file: path.join( outputDir, 'index.js' ),
+						minify: false,
+					},
+				} )
+			);
+		}
 
 		builtScripts.push( {
 			handle: `${ handlePrefix }-${ packageName }`,
@@ -751,7 +732,6 @@ async function bundlePackage( packageName, options = {} ) {
 					? 'index'
 					: exportName.replace( /^\.\//, '' );
 			const entryPoint = path.join( packageDir, exportPath );
-			const baseFileName = path.basename( fileName );
 
 			// Skip non-minified build and sourcemaps for WASM-inlined workers
 			// (e.g., vips). These are mostly base64-encoded WASM with no
@@ -776,12 +756,10 @@ async function bundlePackage( packageName, options = {} ) {
 					resolve: { conditionNames: defaultConditions },
 					plugins: [
 						styleRuntimeAliasPlugin(),
-						wordpressExternalsPlugin(
-							`${ baseFileName }.min`,
-							'esm',
-							[],
-							true // Generate asset file for minified build
-						),
+						wordPressExternals( {
+							handleRequest: handleExternalRequest,
+							generateAssetFile: true, // Generate asset file for minified build
+						} ),
 					],
 					output: {
 						file: path.join(
@@ -796,7 +774,7 @@ async function bundlePackage( packageName, options = {} ) {
 				} )
 			);
 
-			if ( ! isWasmWorker ) {
+			if ( ! noScriptDebug && ! isWasmWorker ) {
 				builds.push(
 					buildWithConcurrency( {
 						moduleTypes: LOADER_CONFIG,
@@ -811,12 +789,10 @@ async function bundlePackage( packageName, options = {} ) {
 						resolve: { conditionNames: developmentConditions },
 						plugins: [
 							styleRuntimeAliasPlugin(),
-							wordpressExternalsPlugin(
-								`${ baseFileName }.min`,
-								'esm',
-								[],
-								false // Skip asset file for non-minified build
-							),
+							wordPressExternals( {
+								handleRequest: handleExternalRequest,
+								generateAssetFile: false, // Skip asset file for non-minified build
+							} ),
 						],
 						output: {
 							file: path.join(
@@ -868,18 +844,17 @@ async function bundlePackage( packageName, options = {} ) {
 			// Generate minified path: style.css -> style.min.css, style-rtl.css -> style-rtl.min.css
 			const minifiedPath = destPath.replace( /\.css$/, '.min.css' );
 
-			// Always produce both versions (like JavaScript does):
-			// 1. Non-minified version (for SCRIPT_DEBUG=true)
-			// 2. Minified version (for SCRIPT_DEBUG=false)
 			builds.push(
 				( async () => {
 					await mkdir( destDir, { recursive: true } );
 					const content = await readFile( cssFile, 'utf8' );
 
-					// Write non-minified version
-					await writeFile( destPath, content );
+					// Write non-minified version (for SCRIPT_DEBUG=true)
+					if ( ! noScriptDebug ) {
+						await writeFile( destPath, content );
+					}
 
-					// Write minified version
+					// Write minified version (for SCRIPT_DEBUG=false)
 					const result = await postcss( [
 						cssnano( {
 							preset: [
@@ -901,76 +876,15 @@ async function bundlePackage( packageName, options = {} ) {
 		}
 	}
 
-	if ( packageJson.wpCopyFiles ) {
-		const { files, transforms = {} } = packageJson.wpCopyFiles;
-		const packageSourceDir = path.join( packageDir, 'src' );
-		const outputDir = path.join( BUILD_DIR, 'scripts', packageName );
-
-		for ( const filePattern of files ) {
-			const matchedFiles = await glob(
-				normalizePath( path.join( packageDir, filePattern ) )
-			);
-
-			for ( const sourceFile of matchedFiles ) {
-				const relativePath = path.relative(
-					packageSourceDir,
-					sourceFile
-				);
-				const destPath = path.join( outputDir, relativePath );
-				const destDir = path.dirname( destPath );
-
-				if ( sourceFile.endsWith( '.php' ) && transforms.php ) {
-					builds.push(
-						( async () => {
-							let finalPath = destPath;
-							let finalDir = destDir;
-
-							const content = await readFile(
-								sourceFile,
-								'utf8'
-							);
-							const transformed = transformPhpContent(
-								content,
-								transforms.php
-							);
-
-							if ( transforms.php.filenameSuffix ) {
-								const ext = path.extname( destPath );
-								const base = path.basename( destPath, ext );
-								finalPath = path.join(
-									destDir,
-									`${ base }${ transforms.php.filenameSuffix }${ ext }`
-								);
-							}
-
-							// Check if we should flatten index.php files
-							if (
-								transforms.php.flattenIndexFiles &&
-								path.basename( sourceFile ) === 'index.php'
-							) {
-								// Flatten: button/index.php → button.php
-								const parentDir = path.dirname( finalPath );
-								const blockName = path.basename( parentDir );
-								finalPath = path.join(
-									path.dirname( parentDir ),
-									`${ blockName }.php`
-								);
-								finalDir = path.dirname( finalPath );
-							}
-
-							await mkdir( finalDir, { recursive: true } );
-							await writeFile( finalPath, transformed );
-						} )()
-					);
-				} else {
-					builds.push(
-						mkdir( destDir, { recursive: true } ).then( () =>
-							copyFile( sourceFile, destPath )
-						)
-					);
-				}
-			}
-		}
+	for ( const sourceFile of await getCopyFiles( packageDir, packageJson ) ) {
+		builds.push(
+			copyPackageFile(
+				sourceFile,
+				packageDir,
+				path.join( BUILD_DIR, 'scripts', packageName ),
+				packageJson
+			)
+		);
 	}
 
 	if ( builds.length === 0 ) {
@@ -1004,10 +918,10 @@ async function bundlePackage( packageName, options = {} ) {
 					?.map( ( d ) => d.replace( /'/g, '' ) ) || [];
 		}
 
-		const styleDeps = await inferStyleDependencies(
-			scriptDependencies,
-			packageName
-		);
+		const styleDeps = await inferStyleDependencies( scriptDependencies, {
+			resolveDir: path.join( PACKAGES_DIR, packageName ),
+			buildDir: BUILD_DIR,
+		} );
 
 		builtStyles.push( {
 			handle: `${ handlePrefix }-${ packageName }`,
@@ -1021,69 +935,6 @@ async function bundlePackage( packageName, options = {} ) {
 		scripts: builtScripts,
 		styles: builtStyles,
 	};
-}
-
-/**
- * Infer style dependencies from script dependencies.
- * Only includes dependencies that:
- * 1. Are `@wordpress` packages (start with 'wp-')
- * 2. Have wpScript: true in their package.json
- * 3. Actually have a built style.css file
- *
- * @param {string[]} scriptDependencies Array of script handles from asset file.
- * @param {string}   packageName        Package name (short name) being bundled, for context-aware resolution.
- * @return {Promise<string[]>} Array of style handles to depend on.
- */
-async function inferStyleDependencies( scriptDependencies, packageName ) {
-	if ( ! scriptDependencies || scriptDependencies.length === 0 ) {
-		return [];
-	}
-
-	const styleDeps = [];
-	// Get the resolve directory for context-aware package resolution
-	const resolveDir = path.join( PACKAGES_DIR, packageName );
-
-	for ( const scriptHandle of scriptDependencies ) {
-		// Skip non-package dependencies (like 'react', 'lodash', etc.)
-		if ( ! scriptHandle.startsWith( 'wp-' ) ) {
-			continue;
-		}
-
-		// Convert handle to package name: 'wp-components' → '@wordpress/components'
-		const shortName = scriptHandle.replace( 'wp-', '' );
-		const depPackageName = `@wordpress/${ shortName }`;
-
-		// Read the dependency's package.json with context-aware resolution
-		try {
-			const depPackageJson = getPackageInfo( depPackageName, resolveDir );
-
-			if ( ! depPackageJson ) {
-				continue;
-			}
-
-			// ONLY include if it has wpScript: true (which means it builds styles)
-			if ( depPackageJson.wpScript === true ) {
-				// Double-check the style file actually exists
-				const styleFile = path.join(
-					BUILD_DIR,
-					'styles',
-					shortName,
-					'style.css'
-				);
-				try {
-					await readFile( styleFile );
-					styleDeps.push( scriptHandle );
-				} catch {
-					// Style file doesn't exist, skip it
-				}
-			}
-		} catch {
-			// Package not found or can't read package.json - skip it
-			continue;
-		}
-	}
-
-	return styleDeps;
 }
 
 /**
@@ -1421,6 +1272,15 @@ async function transpilePackage( packageName ) {
 		absolute: true,
 	} );
 
+	const cssModuleFiles = await glob( 'src/**/*.module.{css,scss}', {
+		cwd: packageDir,
+		ignore: IGNORE_PATTERNS,
+		absolute: true,
+	} );
+	const emittedCssModuleFiles = new Set(
+		cssModuleFiles.map( ( file ) => path.normalize( file ) )
+	);
+
 	const assetFiles = await glob( `src/**/*.${ ASSET_EXTENSIONS }`, {
 		cwd: packageDir,
 		ignore: IGNORE_PATTERNS,
@@ -1441,7 +1301,13 @@ async function transpilePackage( packageName ) {
 
 	/*
 	 * Keeps imports external so each source file is transpiled on its own,
-	 * except for styles and SVGs, which are processed and inlined.
+	 * except for SVGs and most styles, which are processed and inlined.
+	 *
+	 * A CSS module in `src` is built to its own file, so that the files sharing
+	 * it import it instead of each inlining a copy. Other stylesheets are
+	 * inlined: a CSS module outside of `src` has no file of its own, and other
+	 * stylesheets are imported only for their side effects, which a bundler
+	 * may drop from a package that declares `"sideEffects": false`.
 	 */
 	const externalizeJsImportsPlugin = {
 		name: 'externalize-js-imports',
@@ -1451,8 +1317,13 @@ async function transpilePackage( packageName ) {
 				return null;
 			}
 
-			// Let CSS/SCSS files be processed by the style plugin
-			if ( source.match( /\.(css|scss)$/ ) ) {
+			if (
+				STYLESHEET_PATTERN.test( source ) &&
+				! (
+					source.startsWith( '.' ) &&
+					CSS_MODULE_PATTERN.test( source )
+				)
+			) {
 				return null;
 			}
 
@@ -1481,6 +1352,13 @@ async function transpilePackage( packageName ) {
 					relativePath = './' + relativePath;
 				}
 
+				if (
+					CSS_MODULE_PATTERN.test( source ) &&
+					! emittedCssModuleFiles.has( path.normalize( resolved.id ) )
+				) {
+					return null;
+				}
+
 				return {
 					id: relativePath,
 					external: true,
@@ -1492,6 +1370,9 @@ async function transpilePackage( packageName ) {
 		},
 	};
 	const plugins = [
+		// Keeps translator comments in `build` and `build-module`, which the
+		// script and module bundles are built from.
+		translatorCommentsPlugin(),
 		dsTokenFallbacksJs,
 		wasmInlinePlugin,
 		// CSS modules import @wordpress/style-runtime in generated JS. Resolve
@@ -1504,18 +1385,31 @@ async function transpilePackage( packageName ) {
 	 * Name each entry after its path in `src`, so the output mirrors it. Each
 	 * file is built on its own, so the modules it bundles (styles, the style
 	 * runtime, SVGs) are inlined into it instead of moved to shared chunks,
-	 * which would also reorder their side effects.
+	 * which would also reorder their side effects. A CSS module keeps its
+	 * extension in the name, so that it cannot conflict with a script of the
+	 * same base name.
 	 */
-	const entryPoints = srcFiles.map( ( file ) => ( {
-		[ normalizePath( path.relative( srcDir, file ) ).replace(
-			/\.[^./]+$/,
-			''
-		) ]: file,
-	} ) );
+	const entryPoints = [
+		...srcFiles.map( ( file ) => ( {
+			[ normalizePath( path.relative( srcDir, file ) ).replace(
+				/\.[^./]+$/,
+				''
+			) ]: file,
+		} ) ),
+		...cssModuleFiles.map( ( file ) => ( {
+			[ normalizePath( path.relative( srcDir, file ) ) ]: file,
+		} ) ),
+	];
 
 	// Make sure that file extension is always `.mjs` or `.cjs`.
-	const replaceExtension = ( extension ) => ( id ) =>
-		id.startsWith( '.' ) ? id.replace( /\.[cm]?[jt]sx?$/, extension ) : id;
+	const replaceExtension = ( extension ) => ( id ) => {
+		if ( ! id.startsWith( '.' ) ) {
+			return id;
+		}
+		return CSS_MODULE_PATTERN.test( id )
+			? id + extension
+			: id.replace( /\.[cm]?[jt]sx?$/, extension );
+	};
 
 	if ( packageJson.main ) {
 		for ( const input of entryPoints ) {
@@ -1761,10 +1655,12 @@ function getPackageName( filename ) {
 /**
  * Build a single route's files.
  *
- * @param {string} routeName Route name.
+ * @param {string}  routeName           Route name.
+ * @param {Object}  root0               Options object.
+ * @param {boolean} root0.noScriptDebug Whether to skip unminified builds.
  * @return {Promise<number>} Build time in milliseconds.
  */
-async function buildRoute( routeName ) {
+async function buildRoute( routeName, { noScriptDebug = false } = {} ) {
 	const startTime = Date.now();
 	const routeDir = path.join( ROOT_DIR, 'routes', routeName );
 	const outputDir = path.join( BUILD_DIR, 'routes', routeName );
@@ -1782,8 +1678,7 @@ async function buildRoute( routeName ) {
 		} );
 
 		if ( routeEntryPoints.length > 0 ) {
-			// Build both minified and non-minified versions in parallel
-			await Promise.all( [
+			const routeBuilds = [
 				buildWithConcurrency( {
 					moduleTypes: LOADER_CONFIG,
 					checks: BASE_CHECKS,
@@ -1796,12 +1691,10 @@ async function buildRoute( routeName ) {
 					resolve: { conditionNames: defaultConditions },
 					plugins: [
 						styleRuntimeAliasPlugin(),
-						wordpressExternalsPlugin(
-							'route.min',
-							'esm',
-							[],
-							true // Generate asset file for minified build
-						),
+						wordPressExternals( {
+							handleRequest: handleExternalRequest,
+							generateAssetFile: true, // Generate asset file for minified build
+						} ),
 					],
 					output: {
 						file: path.join( outputDir, 'route.min.js' ),
@@ -1810,33 +1703,39 @@ async function buildRoute( routeName ) {
 						codeSplitting: false,
 					},
 				} ),
-				buildWithConcurrency( {
-					moduleTypes: LOADER_CONFIG,
-					checks: BASE_CHECKS,
-					input: routeEntryPoints,
-					transform: {
-						target: getEsbuildTarget(),
-						define: getDefine( true ),
-						jsx: JSX_OPTIONS,
-					},
-					resolve: { conditionNames: developmentConditions },
-					plugins: [
-						styleRuntimeAliasPlugin(),
-						wordpressExternalsPlugin(
-							'route.min',
-							'esm',
-							[],
-							false // Skip asset file for non-minified build
-						),
-					],
-					output: {
-						file: path.join( outputDir, 'route.js' ),
-						format: 'esm',
-						minify: false,
-						codeSplitting: false,
-					},
-				} ),
-			] );
+			];
+
+			if ( ! noScriptDebug ) {
+				routeBuilds.push(
+					buildWithConcurrency( {
+						moduleTypes: LOADER_CONFIG,
+						checks: BASE_CHECKS,
+						input: routeEntryPoints,
+						transform: {
+							target: getEsbuildTarget(),
+							define: getDefine( true ),
+							jsx: JSX_OPTIONS,
+						},
+						resolve: { conditionNames: developmentConditions },
+						plugins: [
+							translatorCommentsPlugin(),
+							styleRuntimeAliasPlugin(),
+							wordPressExternals( {
+								handleRequest: handleExternalRequest,
+								generateAssetFile: false, // Skip asset file for non-minified build
+							} ),
+						],
+						output: {
+							file: path.join( outputDir, 'route.js' ),
+							format: 'esm',
+							minify: false,
+							codeSplitting: false,
+						},
+					} )
+				);
+			}
+
+			await Promise.all( routeBuilds );
 		}
 	}
 
@@ -1849,8 +1748,7 @@ async function buildRoute( routeName ) {
 		// Write temporary entry file
 		await writeFile( tempEntryPath, syntheticEntry );
 
-		// Build both minified and non-minified versions in parallel
-		await Promise.all( [
+		const contentBuilds = [
 			buildWithConcurrency( {
 				moduleTypes: LOADER_CONFIG,
 				checks: BASE_CHECKS,
@@ -1863,12 +1761,10 @@ async function buildRoute( routeName ) {
 				resolve: { conditionNames: defaultConditions },
 				plugins: [
 					...createStyleBundlingPlugins( routeDir ),
-					wordpressExternalsPlugin(
-						'content.min',
-						'esm',
-						[],
-						true // Generate asset file for minified build
-					),
+					wordPressExternals( {
+						handleRequest: handleExternalRequest,
+						generateAssetFile: true, // Generate asset file for minified build
+					} ),
 				],
 				output: {
 					file: path.join( outputDir, 'content.min.js' ),
@@ -1877,33 +1773,39 @@ async function buildRoute( routeName ) {
 					codeSplitting: false,
 				},
 			} ),
-			buildWithConcurrency( {
-				moduleTypes: LOADER_CONFIG,
-				checks: BASE_CHECKS,
-				input: [ tempEntryPath ],
-				transform: {
-					target: getEsbuildTarget(),
-					define: getDefine( true ),
-					jsx: JSX_OPTIONS,
-				},
-				resolve: { conditionNames: developmentConditions },
-				plugins: [
-					...createStyleBundlingPlugins( routeDir ),
-					wordpressExternalsPlugin(
-						'content.min',
-						'esm',
-						[],
-						false // Skip asset file for non-minified build
-					),
-				],
-				output: {
-					file: path.join( outputDir, 'content.js' ),
-					format: 'esm',
-					minify: false,
-					codeSplitting: false,
-				},
-			} ),
-		] );
+		];
+
+		if ( ! noScriptDebug ) {
+			contentBuilds.push(
+				buildWithConcurrency( {
+					moduleTypes: LOADER_CONFIG,
+					checks: BASE_CHECKS,
+					input: [ tempEntryPath ],
+					transform: {
+						target: getEsbuildTarget(),
+						define: getDefine( true ),
+						jsx: JSX_OPTIONS,
+					},
+					resolve: { conditionNames: developmentConditions },
+					plugins: [
+						translatorCommentsPlugin(),
+						...createStyleBundlingPlugins( routeDir ),
+						wordPressExternals( {
+							handleRequest: handleExternalRequest,
+							generateAssetFile: false, // Skip asset file for non-minified build
+						} ),
+					],
+					output: {
+						file: path.join( outputDir, 'content.js' ),
+						format: 'esm',
+						minify: false,
+						codeSplitting: false,
+					},
+				} )
+			);
+		}
+
+		await Promise.all( contentBuilds );
 
 		await unlink( tempEntryPath );
 	}
@@ -1918,9 +1820,14 @@ async function buildRoute( routeName ) {
  * empty set (the default) to build every route.
  *
  * @param {Set<string>} experimentalPageIds Page ids marked experimental.
+ * @param {Object}      root1               Options object.
+ * @param {boolean}     root1.noScriptDebug Whether to skip unminified builds.
  * @return {Promise<void>}
  */
-async function buildRoutes( experimentalPageIds = new Set() ) {
+async function buildRoutes(
+	experimentalPageIds = new Set(),
+	{ noScriptDebug = false } = {}
+) {
 	console.log( '\n🚦 Phase 3: Building routes...\n' );
 
 	const allRoutes = getAllRoutes( ROOT_DIR );
@@ -1945,7 +1852,7 @@ async function buildRoutes( experimentalPageIds = new Set() ) {
 
 	await Promise.all(
 		routes.map( async ( routeName ) => {
-			const buildTime = await buildRoute( routeName );
+			const buildTime = await buildRoute( routeName, { noScriptDebug } );
 			console.log( `   ✔ Built route ${ routeName } (${ buildTime }ms)` );
 		} )
 	);
@@ -1954,10 +1861,12 @@ async function buildRoutes( experimentalPageIds = new Set() ) {
 /**
  * Build a single widget's files.
  *
- * @param {string} widgetName Widget name.
+ * @param {string}  widgetName          Widget name.
+ * @param {Object}  root0               Options object.
+ * @param {boolean} root0.noScriptDebug Whether to skip unminified builds.
  * @return {Promise<number>} Build time in milliseconds.
  */
-async function buildWidget( widgetName ) {
+async function buildWidget( widgetName, { noScriptDebug = false } = {} ) {
 	const startTime = Date.now();
 	const widgetDir = path.join( ROOT_DIR, 'widgets', widgetName );
 	const outputDir = path.join( BUILD_DIR, 'widgets', widgetName );
@@ -1975,8 +1884,8 @@ async function buildWidget( widgetName ) {
 		} );
 
 		if ( renderEntryPoints.length > 0 ) {
-			// Build both minified and non-minified versions in parallel
-			await Promise.all( [
+			// Build minified and (unless skipped) non-minified versions in parallel
+			const renderBuilds = [
 				buildWithConcurrency( {
 					moduleTypes: LOADER_CONFIG,
 					checks: BASE_CHECKS,
@@ -1989,12 +1898,10 @@ async function buildWidget( widgetName ) {
 					resolve: { conditionNames: defaultConditions },
 					plugins: [
 						...createStyleBundlingPlugins( widgetDir ),
-						wordpressExternalsPlugin(
-							'render.min',
-							'esm',
-							[],
-							true // Generate asset file for minified build
-						),
+						wordPressExternals( {
+							handleRequest: handleExternalRequest,
+							generateAssetFile: true, // Generate asset file for minified build
+						} ),
 					],
 					output: {
 						file: path.join( outputDir, 'render.min.js' ),
@@ -2003,33 +1910,39 @@ async function buildWidget( widgetName ) {
 						codeSplitting: false,
 					},
 				} ),
-				buildWithConcurrency( {
-					moduleTypes: LOADER_CONFIG,
-					checks: BASE_CHECKS,
-					input: renderEntryPoints,
-					transform: {
-						target: getEsbuildTarget(),
-						define: getDefine( true ),
-						jsx: JSX_OPTIONS,
-					},
-					resolve: { conditionNames: developmentConditions },
-					plugins: [
-						...createStyleBundlingPlugins( widgetDir ),
-						wordpressExternalsPlugin(
-							'render.min',
-							'esm',
-							[],
-							false // Skip asset file for non-minified build
-						),
-					],
-					output: {
-						file: path.join( outputDir, 'render.js' ),
-						format: 'esm',
-						minify: false,
-						codeSplitting: false,
-					},
-				} ),
-			] );
+			];
+
+			if ( ! noScriptDebug ) {
+				renderBuilds.push(
+					buildWithConcurrency( {
+						moduleTypes: LOADER_CONFIG,
+						checks: BASE_CHECKS,
+						input: renderEntryPoints,
+						transform: {
+							target: getEsbuildTarget(),
+							define: getDefine( true ),
+							jsx: JSX_OPTIONS,
+						},
+						resolve: { conditionNames: developmentConditions },
+						plugins: [
+							translatorCommentsPlugin(),
+							...createStyleBundlingPlugins( widgetDir ),
+							wordPressExternals( {
+								handleRequest: handleExternalRequest,
+								generateAssetFile: false, // Skip asset file for non-minified build
+							} ),
+						],
+						output: {
+							file: path.join( outputDir, 'render.js' ),
+							format: 'esm',
+							minify: false,
+							codeSplitting: false,
+						},
+					} )
+				);
+			}
+
+			await Promise.all( renderBuilds );
 		}
 	}
 
@@ -2041,8 +1954,8 @@ async function buildWidget( widgetName ) {
 		} );
 
 		if ( widgetEntryPoints.length > 0 ) {
-			// Build both minified and non-minified versions in parallel
-			await Promise.all( [
+			// Build minified and (unless skipped) non-minified versions in parallel
+			const widgetBuilds = [
 				buildWithConcurrency( {
 					moduleTypes: LOADER_CONFIG,
 					checks: BASE_CHECKS,
@@ -2055,12 +1968,10 @@ async function buildWidget( widgetName ) {
 					resolve: { conditionNames: defaultConditions },
 					plugins: [
 						styleRuntimeAliasPlugin(),
-						wordpressExternalsPlugin(
-							'widget.min',
-							'esm',
-							[],
-							true // Generate asset file for minified build
-						),
+						wordPressExternals( {
+							handleRequest: handleExternalRequest,
+							generateAssetFile: true, // Generate asset file for minified build
+						} ),
 					],
 					output: {
 						file: path.join( outputDir, 'widget.min.js' ),
@@ -2069,33 +1980,39 @@ async function buildWidget( widgetName ) {
 						codeSplitting: false,
 					},
 				} ),
-				buildWithConcurrency( {
-					moduleTypes: LOADER_CONFIG,
-					checks: BASE_CHECKS,
-					input: widgetEntryPoints,
-					transform: {
-						target: getEsbuildTarget(),
-						define: getDefine( true ),
-						jsx: JSX_OPTIONS,
-					},
-					resolve: { conditionNames: developmentConditions },
-					plugins: [
-						styleRuntimeAliasPlugin(),
-						wordpressExternalsPlugin(
-							'widget.min',
-							'esm',
-							[],
-							false // Skip asset file for non-minified build
-						),
-					],
-					output: {
-						file: path.join( outputDir, 'widget.js' ),
-						format: 'esm',
-						minify: false,
-						codeSplitting: false,
-					},
-				} ),
-			] );
+			];
+
+			if ( ! noScriptDebug ) {
+				widgetBuilds.push(
+					buildWithConcurrency( {
+						moduleTypes: LOADER_CONFIG,
+						checks: BASE_CHECKS,
+						input: widgetEntryPoints,
+						transform: {
+							target: getEsbuildTarget(),
+							define: getDefine( true ),
+							jsx: JSX_OPTIONS,
+						},
+						resolve: { conditionNames: developmentConditions },
+						plugins: [
+							translatorCommentsPlugin(),
+							styleRuntimeAliasPlugin(),
+							wordPressExternals( {
+								handleRequest: handleExternalRequest,
+								generateAssetFile: false, // Skip asset file for non-minified build
+							} ),
+						],
+						output: {
+							file: path.join( outputDir, 'widget.js' ),
+							format: 'esm',
+							minify: false,
+							codeSplitting: false,
+						},
+					} )
+				);
+			}
+
+			await Promise.all( widgetBuilds );
 		}
 	}
 
@@ -2105,9 +2022,11 @@ async function buildWidget( widgetName ) {
 /**
  * Build all discovered widgets.
  *
+ * @param {Object}  root0               Options object.
+ * @param {boolean} root0.noScriptDebug Whether to skip unminified builds.
  * @return {Promise<void>}
  */
-async function buildAllWidgets() {
+async function buildAllWidgets( { noScriptDebug = false } = {} ) {
 	console.log( '\n🧩 Phase 4: Building widgets...\n' );
 
 	const widgets = getAllWidgets( ROOT_DIR );
@@ -2123,7 +2042,9 @@ async function buildAllWidgets() {
 
 	await Promise.all(
 		widgets.map( async ( widgetName ) => {
-			const buildTime = await buildWidget( widgetName );
+			const buildTime = await buildWidget( widgetName, {
+				noScriptDebug,
+			} );
 			console.log(
 				`   ✔ Built widget ${ widgetName } (${ buildTime }ms)`
 			);
@@ -2135,7 +2056,7 @@ async function buildAllWidgets() {
  * Discover all widgets and collect their registry-facing data.
  * Widgets without a valid widget.json are skipped.
  *
- * @return {Array<{ name: string, dirName: string, title: string | null, description: string | null, help: import('./widget-utils.mjs').WidgetHelpMetadata | null, icon: string | null, actions: import('./widget-utils.mjs').WidgetActionMetadata[] | null, attributes: import('./widget-utils.mjs').WidgetAttributeMetadata[] | null, hasRender: boolean, hasWidget: boolean, presentation: string | null, category: string | null, keywords: string[] | null, textdomain: string | null }>} Array of widget objects.
+ * @return {Array<{ name: string, dirName: string, title: string | null, description: string | null, help: import('./widget-utils.mjs').WidgetHelpMetadata | null, icon: string | null, actions: import('./widget-utils.mjs').WidgetActionMetadata[] | null, attributes: import('./widget-utils.mjs').WidgetAttributeMetadata[] | null, example: import('./widget-utils.mjs').WidgetExampleMetadata | null, hasRender: boolean, hasWidget: boolean, presentation: string | null, category: string | null, keywords: string[] | null, textdomain: string | null }>} Array of widget objects.
  */
 function collectWidgets() {
 	return getAllWidgets( ROOT_DIR ).flatMap( ( widgetName ) => {
@@ -2160,6 +2081,7 @@ function collectWidgets() {
 				icon: metadata.icon ?? null,
 				actions: metadata.actions ?? null,
 				attributes: metadata.attributes ?? null,
+				example: metadata.example ?? null,
 				hasRender: widgetFiles.hasRender,
 				hasWidget: widgetFiles.hasWidget,
 				presentation: metadata.presentation ?? null,
@@ -2371,6 +2293,29 @@ function toPhpAttributesLiteral( attributes ) {
 }
 
 /**
+ * Format a widget's example as a PHP array literal: `attributes` copied as
+ * declared, with the registration gate constraining the values. Returns the
+ * PHP literal `null` unless `example` carries a non-empty `attributes`
+ * object.
+ *
+ * @param {import('./widget-utils.mjs').WidgetExampleMetadata|null|undefined} example Source value.
+ * @return {string} PHP array literal, or `null`.
+ */
+function toPhpExampleLiteral( example ) {
+	const attributes = example?.attributes;
+	if (
+		! attributes ||
+		typeof attributes !== 'object' ||
+		Array.isArray( attributes ) ||
+		Object.keys( attributes ).length === 0
+	) {
+		return 'null';
+	}
+
+	return toPhpValueLiteral( { attributes } );
+}
+
+/**
  * Generate global widget registry file.
  * Creates a single registry with all widgets including file availability.
  *
@@ -2398,6 +2343,7 @@ async function generateWidgetRegistry( widgets, replacements ) {
 			const iconStr = toPhpStringLiteral( widget.icon );
 			const actionsStr = toPhpActionsLiteral( widget.actions );
 			const attributesStr = toPhpAttributesLiteral( widget.attributes );
+			const exampleStr = toPhpExampleLiteral( widget.example );
 			const keywordsStr = toPhpStringArrayLiteral( widget.keywords );
 			const textdomainStr = toPhpStringLiteral( widget.textdomain );
 			return `\tarray(
@@ -2409,6 +2355,7 @@ async function generateWidgetRegistry( widgets, replacements ) {
 		'icon'         => ${ iconStr },
 		'actions'      => ${ actionsStr },
 		'attributes'   => ${ attributesStr },
+		'example'      => ${ exampleStr },
 		'has_render'   => ${ hasRenderStr },
 		'has_widget'   => ${ hasWidgetStr },
 		'presentation' => ${ presentationStr },
@@ -2454,8 +2401,10 @@ async function generateWidgetsPhp( widgets, replacements ) {
  * Main build function.
  *
  * @param {string?} baseUrlExpression
+ * @param {Object}  root0               Options object.
+ * @param {boolean} root0.noScriptDebug Whether to skip unminified builds.
  */
-async function buildAll( baseUrlExpression ) {
+async function buildAll( baseUrlExpression, { noScriptDebug = false } = {} ) {
 	console.log( '🔨 Building packages...\n' );
 
 	const startTime = Date.now();
@@ -2496,7 +2445,9 @@ async function buildAll( baseUrlExpression ) {
 	await Promise.all(
 		PACKAGES.map( async ( packageName ) => {
 			const startBundleTime = Date.now();
-			const ret = await bundlePackage( packageName );
+			const ret = await bundlePackage( packageName, {
+				noScriptDebug,
+			} );
 			const buildTime = Date.now() - startBundleTime;
 			if ( ret ) {
 				console.log(
@@ -2551,10 +2502,10 @@ async function buildAll( baseUrlExpression ) {
 					.map( ( page ) => page.id )
 			)
 		: new Set();
-	await buildRoutes( experimentalPageIds );
+	await buildRoutes( experimentalPageIds, { noScriptDebug } );
 
 	// Build widgets
-	await buildAllWidgets();
+	await buildAllWidgets( { noScriptDebug } );
 
 	// Collect widget data for PHP generation
 	const widgets = collectWidgets();
@@ -2608,6 +2559,9 @@ async function buildAll( baseUrlExpression ) {
 		ROOT_DIR,
 		baseUrlExpression
 	);
+	phpReplacements[ '{{HAS_DEBUG_ASSETS}}' ] = noScriptDebug
+		? 'false'
+		: 'true';
 	await Promise.all( [
 		generateMainBuildPhp( phpReplacements ),
 		generateModuleRegistrationPhp( modules, phpReplacements ),
@@ -2695,6 +2649,7 @@ async function watchMode() {
 	 * Rebuild a package and any affected scripts/modules.
 	 *
 	 * @param {string} packageName Package to rebuild (short name).
+	 * @return {Promise<boolean>} Whether the package itself was rebuilt.
 	 */
 	async function rebuildPackage( packageName ) {
 		try {
@@ -2751,8 +2706,10 @@ async function watchMode() {
 					);
 				}
 			}
+			return true;
 		} catch ( error ) {
 			console.log( `❌ ${ packageName } - Error: ${ error.message }` );
+			return false;
 		}
 	}
 
@@ -2774,6 +2731,58 @@ async function watchMode() {
 		}
 	}
 
+	/**
+	 * Copy a changed PHP file to the build, without rebuilding its package.
+	 *
+	 * @param {string} filename Absolute path of the PHP file.
+	 */
+	async function recopyPhpFile( filename ) {
+		const packageName = getPackageName( filename );
+		const relativePath = path.relative( PACKAGES_DIR, filename );
+		try {
+			const startTime = Date.now();
+			await copyPackageFile(
+				filename,
+				path.join( PACKAGES_DIR, packageName ),
+				path.join( BUILD_DIR, 'scripts', packageName ),
+				fullToPackageJson.get( shortToFull.get( packageName ) )
+			);
+			const copyTime = Date.now() - startTime;
+			console.log( `✅ ${ relativePath } (copied) (${ copyTime }ms)` );
+		} catch ( error ) {
+			// The file was removed since; its removal rebuilds the package.
+			if ( error.code === 'ENOENT' ) {
+				return;
+			}
+			console.log( `❌ ${ relativePath } - Error: ${ error.message }` );
+		}
+	}
+
+	/*
+	 * The PHP files each package copies to the build with `wpCopyFiles`, by
+	 * package name. Only the build's copy of such a file depends on it, so a
+	 * change to it needs the file copied again, not its package rebuilt.
+	 */
+	const copiedPhpFiles = new Map();
+
+	/**
+	 * Find the PHP files a package copies to the build with `wpCopyFiles`.
+	 *
+	 * @param {string} packageName Package name (short name).
+	 */
+	async function updateCopiedPhpFiles( packageName ) {
+		const copyFiles = await getCopyFiles(
+			path.join( PACKAGES_DIR, packageName ),
+			fullToPackageJson.get( shortToFull.get( packageName ) )
+		);
+		copiedPhpFiles.set(
+			packageName,
+			new Set( copyFiles.filter( ( file ) => file.endsWith( '.php' ) ) )
+		);
+	}
+
+	await Promise.all( PACKAGES.map( updateCopiedPhpFiles ) );
+
 	async function processNextRebuild() {
 		if ( needsRebuild.size === 0 ) {
 			isRebuilding = false;
@@ -2783,6 +2792,9 @@ async function watchMode() {
 		const itemsToRebuild = Array.from( needsRebuild );
 		needsRebuild.clear();
 
+		const phpFilesToCopy = [];
+		const rebuiltPackages = new Set();
+
 		for ( const item of itemsToRebuild ) {
 			// Check if it's a route (prefixed with 'route:')
 			if ( item.startsWith( 'route:' ) ) {
@@ -2791,8 +2803,17 @@ async function watchMode() {
 			} else if ( item.startsWith( 'widget:' ) ) {
 				const widgetDirName = item.slice( 7 ); // Remove 'widget:' prefix
 				await rebuildWidget( widgetDirName );
-			} else {
-				await rebuildPackage( item );
+			} else if ( item.startsWith( 'php:' ) ) {
+				phpFilesToCopy.push( item.slice( 4 ) ); // Remove 'php:' prefix
+			} else if ( await rebuildPackage( item ) ) {
+				rebuiltPackages.add( item );
+			}
+		}
+
+		// Copy the PHP files last, unless a rebuild of their package did.
+		for ( const file of phpFilesToCopy ) {
+			if ( ! rebuiltPackages.has( getPackageName( file ) ) ) {
+				await recopyPhpFile( file );
 			}
 		}
 
@@ -2834,7 +2855,7 @@ async function watchMode() {
 		console.error( '❌ Watcher error:', error );
 	} );
 
-	const handleFileChange = async ( filename ) => {
+	const handleFileChange = async ( filename, event ) => {
 		if ( ! isPackageSourceFile( filename ) ) {
 			return;
 		}
@@ -2844,19 +2865,47 @@ async function watchMode() {
 			return;
 		}
 
+		/*
+		 * A changed PHP file only needs copying again. An added or removed
+		 * one still rebuilds its package, which copies all of its files.
+		 */
+		const file = normalizePath( path.resolve( filename ) );
+		const item =
+			event === 'change' && copiedPhpFiles.get( packageName )?.has( file )
+				? `php:${ file }`
+				: packageName;
+
+		/*
+		 * Find the package's copied PHP files again when one may have been
+		 * added or removed. Until that finishes, a change to an added file
+		 * rebuilds the package, which copies it too.
+		 */
+		if ( event !== 'change' && file.endsWith( '.php' ) ) {
+			updateCopiedPhpFiles( packageName ).catch( ( error ) => {
+				console.log(
+					`❌ ${ packageName } - Error finding copied PHP files: ${ error.message }`
+				);
+			} );
+		}
+
+		// Queue the item, so that it is not written while a rebuild is running.
 		if ( isRebuilding ) {
-			needsRebuild.add( packageName );
+			needsRebuild.add( item );
 			return;
 		}
 
 		isRebuilding = true;
-		await rebuildPackage( packageName );
+		needsRebuild.add( item );
 		await processNextRebuild();
 	};
 
-	watcher.on( 'change', handleFileChange );
-	watcher.on( 'add', handleFileChange );
-	watcher.on( 'unlink', handleFileChange );
+	watcher.on( 'change', ( filename ) =>
+		handleFileChange( filename, 'change' )
+	);
+	watcher.on( 'add', ( filename ) => handleFileChange( filename, 'add' ) );
+	watcher.on( 'unlink', ( filename ) =>
+		handleFileChange( filename, 'unlink' )
+	);
 
 	// Watch route files if routes exist
 	if ( allRoutes.length > 0 ) {
@@ -2984,6 +3033,10 @@ async function main() {
 				short: 'w',
 				default: false,
 			},
+			'no-script-debug': {
+				type: 'boolean',
+				default: false,
+			},
 			'base-url': {
 				type: 'string',
 				default:
@@ -3003,7 +3056,16 @@ async function main() {
 	setBuildConcurrency( buildConcurrency );
 	console.log( `⚙️ Using build concurrency: ${ buildConcurrency }\n` );
 
-	await buildAll( baseUrlExpression );
+	let noScriptDebug = values[ 'no-script-debug' ];
+
+	if ( noScriptDebug && values.watch ) {
+		console.warn(
+			'⚠️  --no-script-debug is ignored in watch mode (watch is for development).'
+		);
+		noScriptDebug = false;
+	}
+
+	await buildAll( baseUrlExpression, { noScriptDebug } );
 
 	if ( values.watch ) {
 		console.log( '\n👀 Watching for changes...\n' );

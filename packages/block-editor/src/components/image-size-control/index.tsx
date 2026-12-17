@@ -7,6 +7,7 @@ import {
 } from '@wordpress/components';
 import { SelectControl } from '@wordpress/ui';
 import { __, sprintf } from '@wordpress/i18n';
+import { addUnavailableImageSize } from '../../utils/add-unavailable-image-size';
 import useDimensionHandler from './use-dimension-handler';
 import type { ImageSizeControlProps } from './types';
 
@@ -55,6 +56,7 @@ export default function ImageSizeControl( {
 }: ImageSizeControlProps ) {
 	const { currentHeight, currentWidth, updateDimension, updateDimensions } =
 		useDimensionHandler( height, width, imageHeight, imageWidth, onChange );
+	const imageSizeItems = addUnavailableImageSize( imageSizeOptions, slug );
 
 	/**
 	 * Updates the dimensions for the given scale.
@@ -97,13 +99,13 @@ export default function ImageSizeControl( {
 				<SelectControl
 					label={ __( 'Resolution' ) }
 					value={
-						imageSizeOptions.find(
+						imageSizeItems.find(
 							( item ) => item.value === slug
 						) ??
-						imageSizeOptions.find( ( item ) => ! item.disabled ) ??
+						imageSizeItems.find( ( item ) => ! item.disabled ) ??
 						null
 					}
-					items={ imageSizeOptions }
+					items={ imageSizeItems }
 					onValueChange={ ( item, eventDetails ) =>
 						onChangeImage( item?.value ?? '', {
 							event: eventDetails.event,
