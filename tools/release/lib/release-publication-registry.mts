@@ -167,7 +167,11 @@ export function releaseRegistry(
 		let pending = await missing( packages );
 		for ( let attempt = 0; pending.length && attempt < 17; attempt++ ) {
 			await setTimeout( Math.min( 1_000 * 2 ** attempt, 120_000 ) );
+			const retryingSubset = pending.length < packages.length;
 			pending = await missing( pending );
+			if ( retryingSubset && ! pending.length ) {
+				pending = await missing( packages );
+			}
 		}
 		if ( pending.length ) {
 			throw new Error(
