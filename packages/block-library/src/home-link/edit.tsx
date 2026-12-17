@@ -8,7 +8,7 @@ import {
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import {
-	Button,
+	Button as WCButton,
 	CheckboxControl as WCCheckboxControl,
 	TextControl,
 	TextareaControl as WCTextareaControl,
@@ -102,7 +102,7 @@ export default function HomeEdit( {
 					label={ __( 'Settings' ) }
 					resetAll={ () => {
 						setAttributes( {
-							label: '',
+							label: undefined,
 							opensInNewTab: false,
 							description: '',
 						} );
@@ -112,15 +112,20 @@ export default function HomeEdit( {
 					<ToolsPanelItem
 						hasValue={ () => !! label }
 						label={ __( 'Text' ) }
-						onDeselect={ () => setAttributes( { label: '' } ) }
+						onDeselect={ () =>
+							setAttributes( { label: undefined } )
+						}
 						isShownByDefault
 					>
 						<TextControl
 							label={ __( 'Text' ) }
 							value={ label ? stripHTML( label ) : '' }
 							onChange={ ( labelValue ) => {
-								setAttributes( { label: labelValue } );
+								setAttributes( {
+									label: labelValue || undefined,
+								} );
 							} }
+							placeholder={ __( 'Home' ) }
 							autoComplete="off"
 						/>
 					</ToolsPanelItem>
@@ -142,7 +147,7 @@ export default function HomeEdit( {
 					</ToolsPanelItem>
 					{ onNavigateToEntityRecord &&
 						( frontPageId || frontPageTemplateId ) && (
-							<Button
+							<WCButton
 								variant="secondary"
 								onClick={ () => {
 									if ( frontPageId ) {
@@ -161,10 +166,10 @@ export default function HomeEdit( {
 								className="navigation-link-to__action-button"
 							>
 								{ __( 'Edit' ) }
-							</Button>
+							</WCButton>
 						) }
 					{ homeUrl && (
-						<Button
+						<WCButton
 							variant="secondary"
 							href={ homeUrl }
 							target="_blank"
@@ -174,7 +179,7 @@ export default function HomeEdit( {
 							className="navigation-link-to__action-button"
 						>
 							{ __( 'View' ) }
-						</Button>
+						</WCButton>
 					) }
 					<ToolsPanelItem
 						hasValue={ () => !! description }
@@ -208,12 +213,12 @@ export default function HomeEdit( {
 					<RichText
 						identifier="label"
 						className="wp-block-home-link__label"
-						value={ label ?? __( 'Home' ) }
+						value={ label }
 						onChange={ ( labelValue ) => {
-							setAttributes( { label: labelValue } );
+							setAttributes( { label: labelValue || undefined } );
 						} }
 						aria-label={ __( 'Home link text' ) }
-						placeholder={ __( 'Add label…' ) }
+						placeholder={ __( 'Home' ) }
 						withoutInteractiveFormatting
 					/>
 					{ description && (

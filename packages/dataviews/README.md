@@ -1536,6 +1536,7 @@ React component that renders the field.
 -   Type: React component.
 -   Optional.
 -   The field `type` provides a default render that uses `getValueFormatted` for value display and `elements` for label lookup (if provided).
+-   In the `table` layout, the default render wraps a long value and clamps it to three lines, with a "Show more" button that shows the rest in place. A custom `render` replaces the default one, so it decides how its value fits in the column.
 -   Props
     -   `item` value to be processed.
     -   `field` the own field config. Useful to access `getValue`, `elements`, etc.
@@ -2291,6 +2292,9 @@ For example:
     -   An array of objects for per-field visibility control `[{ id: string, visibility: 'always' | 'when-collapsed' }]`
 -   `isCollapsible`: boolean. Optional. `true` by default. Specifies whether the card can be collapsed.
 -   `headingLevel`: `1 | 2 | 3 | 4 | 5 | 6`. Optional. Renders the card's title as a heading of that level, so the card contributes to the document outline. For a collapsible card, the header that toggles the card is exposed as a heading of that level. Pick the level that fits the surrounding page. Without it, the title isn't a heading.
+-   `descriptionVisibility`: `'when-open' | 'always'`. Optional. `'when-open'` by default. Specifies when the card's `description` is visible:
+    -   `'when-open'`: At the top of the card's content, so only while the card is open. Use it for text about how to fill in the card's fields.
+    -   `'always'`: In the card's header, below the title, whether the card is open or collapsed. Use it for short text about what the card is for, which helps people find the right card without opening each one. In a collapsible card, the header is the button that toggles the card and the description becomes that button's description, so keep it to a line of plain text without links. Put longer explanations and links at the top of the card's content instead.
 
 Cards can be collapsed while visible, so you can control when summary fields appear:
 
