@@ -1923,9 +1923,16 @@ async function finalizePreparedNpmRelease(
 	}
 
 	const commits = [ changelogCommit, publishCommit ].filter( Boolean );
-	await backportCommitsToBranchFn( 'trunk', commits, config );
+	const branches = [ 'trunk' ];
 	if ( config.releaseType === 'latest' && pluginReleaseBranch ) {
-		await backportCommitsToBranchFn( pluginReleaseBranch, commits, config );
+		branches.push( pluginReleaseBranch );
+	}
+	for ( const [ index, branchName ] of branches.entries() ) {
+		await backportCommitsToBranchFn( branchName, commits, {
+			...config,
+			publishCommit,
+			pendingBranches: branches.slice( index + 1 ),
+		} );
 	}
 }
 
@@ -1995,6 +2002,35 @@ async function isBackportedCommit( repo, commitHash ) {
 }
 
 /**
+ * Reads the package manifests committed at the destination tip.
+ *
+ * @param {Object} repo Git client.
+ *
+ * @return {Promise<Object[]>} Package manifests.
+ */
+async function readBackportDestinationManifests( repo ) {
+	const paths = await repo.raw(
+		'ls-tree',
+		'-r',
+		'-z',
+		'--name-only',
+		'HEAD',
+		'--',
+		'packages'
+	);
+	return Promise.all(
+		paths
+			.split( '\0' )
+			.filter( ( file ) =>
+				/^packages\/[^/]+\/package\.json$/.test( file )
+			)
+			.map( async ( file ) =>
+				JSON.parse( await repo.raw( 'show', `HEAD:${ file }` ) )
+			)
+	);
+}
+
+/**
  * Checks the package names and versions at the destination tip.
  *
  * @param {Object} repo          Git client.
@@ -2021,6 +2057,7 @@ async function verifyBackportedPackageVersions(
 	const differences = new Map(
 		destination.files.map( ( { file, status } ) => [ file, status ] )
 	);
+	let destinationManifests;
 
 	for ( const { file, status } of published.files ) {
 		if ( status === 'D' || ! differences.has( file ) ) {
@@ -2037,10 +2074,22 @@ async function verifyBackportedPackageVersions(
 			continue;
 		}
 
-		const actual =
-			differences.get( file ) === 'D'
-				? null
-				: await readManifest( 'HEAD' );
+		let actual;
+		if ( differences.get( file ) === 'D' ) {
+			destinationManifests ??=
+				await readBackportDestinationManifests( repo );
+			const matches = destinationManifests.filter(
+				( manifest ) => manifest.name === name
+			);
+			if ( matches.length > 1 ) {
+				throw new Error(
+					`Backport to "${ branchName }" expected ${ name }@${ version }, found multiple manifests for ${ name }.`
+				);
+			}
+			actual = matches[ 0 ];
+		} else {
+			actual = await readManifest( 'HEAD' );
+		}
 		if ( ! actual || actual.name !== name || actual.version !== version ) {
 			const found = actual
 				? `${ actual.name }@${ actual.version }`
@@ -2055,14 +2104,23 @@ async function verifyBackportedPackageVersions(
 /**
  * Backports commits from the release branch to the selected branch.
  *
- * @param {string}           branchName Selected branch name.
- * @param {string[]}         commits    Commits in order, ending with the publish commit on retries.
- * @param {WPPackagesConfig} config     Command config.
+ * @param {string}                                                                   branchName Selected branch name.
+ * @param {string[]}                                                                 commits    Commits in cherry-pick order.
+ * @param {WPPackagesConfig & { publishCommit: ?string, pendingBranches: string[] }} config     Backport config.
  */
 async function backportCommitsToBranch(
 	branchName,
 	commits,
-	{ abortMessage, gitWorkingDirectoryPath, interactive, resuming }
+	{
+		abortMessage,
+		gitWorkingDirectoryPath,
+		interactive,
+		npmReleaseBranch,
+		pendingBranches = [],
+		publishCommit,
+		releaseType,
+		resuming,
+	}
 ) {
 	if ( commits.length === 0 ) {
 		return;
@@ -2080,7 +2138,7 @@ async function backportCommitsToBranch(
 
 	const repo = simpleGit( gitWorkingDirectoryPath );
 
-	// A shallow checkout can hide backports already pushed to this branch.
+	// Retry detection searches Git history for previous backports.
 	if (
 		resuming &&
 		( await repo.raw( 'rev-parse', '--is-shallow-repository' ) ).trim() ===
@@ -2115,11 +2173,22 @@ async function backportCommitsToBranch(
 	}
 
 	if ( resuming ) {
-		await verifyBackportedPackageVersions(
-			repo,
-			branchName,
-			commits.at( -1 )
-		);
+		try {
+			await verifyBackportedPackageVersions(
+				repo,
+				branchName,
+				publishCommit
+			);
+		} catch ( error ) {
+			const { base } = getNpmReleasePreparedRefs( npmReleaseBranch );
+			const pending = pendingBranches.length
+				? ` Also check the remaining backport destinations (${ pendingBranches.join( ', ' ) }).`
+				: '';
+			throw new Error(
+				`${ error.message }\nPrepared release refs were retained. Inspect them with \`git ls-remote --refs origin "${ base }/*"\`. Compare origin/${ branchName } with the prepared version commit ${ publishCommit } and reconcile the backport.${ pending } Resume with release type "${ releaseType }".`,
+				{ cause: error }
+			);
+		}
 	}
 	const backportTip = await repo.revparse( [ 'HEAD' ] );
 	await repo.push( 'origin', branchName );
