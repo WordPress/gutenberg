@@ -24,7 +24,7 @@
 	// its viewBox, so a smaller size makes the mark look faint next to the text.
 	width: $icon-size;
 	height: $icon-size;
-	// The icon ships without a fill, which renders black and disappears against
-	// the dark snackbar. Inherit the snackbar's white text color instead.
+	// The icon ships without a fill, which renders black. Use the snackbar's
+	// text color instead.
 	fill: currentColor;
 }

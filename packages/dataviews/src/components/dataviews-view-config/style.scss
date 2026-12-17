@@ -71,7 +71,7 @@
 .dataviews-view-config__modified-indicator {
 	position: absolute;
 	top: var(--wpds-dimension-gap-xs);
-	right: var(--wpds-dimension-gap-xs);
+	inset-inline-end: var(--wpds-dimension-gap-xs);
 	width: var(--wpds-dimension-gap-xs);
 	height: var(--wpds-dimension-gap-xs);
 	background: var(--wpds-color-background-interactive-brand-strong);
