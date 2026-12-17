@@ -21,12 +21,20 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 	protected static $editor_id;
 
 	/**
+	 * Administrator user id (has `edit_theme_options`, which templates need).
+	 *
+	 * @var int
+	 */
+	protected static $admin_id;
+
+	/**
 	 * Creates a shared user and the pages the view counts are made of.
 	 *
 	 * @param WP_UnitTest_Factory $factory Factory instance.
 	 */
 	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
 		self::$editor_id = $factory->user->create( array( 'role' => 'editor' ) );
+		self::$admin_id  = $factory->user->create( array( 'role' => 'administrator' ) );
 
 		$factory->post->create_many(
 			2,
@@ -73,16 +81,18 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 	 */
 	public static function wpTearDownAfterClass() {
 		self::delete_user( self::$editor_id );
+		self::delete_user( self::$admin_id );
 	}
 
 	/**
 	 * Returns a post type's view list from the view-config route, keyed by slug.
 	 *
-	 * @param string $post_type The post type whose view list to return.
+	 * @param string   $post_type The post type whose view list to return.
+	 * @param int|null $user_id   The user to request as. Defaults to the editor.
 	 * @return array The view list entries, keyed by slug.
 	 */
-	private function get_view_list( $post_type = 'page' ) {
-		wp_set_current_user( self::$editor_id );
+	private function get_view_list( $post_type = 'page', $user_id = null ) {
+		wp_set_current_user( $user_id ?? self::$editor_id );
 
 		$request = new WP_REST_Request( 'GET', self::ROUTE );
 		$request->set_param( 'kind', 'postType' );
@@ -530,7 +540,7 @@ class Tests_REST_View_Config_Controller_7_3 extends WP_Test_REST_TestCase {
 	 * @param string $post_type The post type name.
 	 */
 	public function test_get_items_sets_null_counts_for_post_types_with_their_own_controller( $post_type ) {
-		$view_list = $this->get_view_list( $post_type );
+		$view_list = $this->get_view_list( $post_type, self::$admin_id );
 
 		$this->assertNotEmpty( $view_list );
 		foreach ( $view_list as $slug => $entry ) {
