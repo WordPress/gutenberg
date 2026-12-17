@@ -1,11 +1,11 @@
 import clsx from 'clsx';
-import { useViewportMatch } from '@wordpress/compose';
+import { useMergeRefs, useViewportMatch } from '@wordpress/compose';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { __, _x } from '@wordpress/i18n';
+import { __, _x, isRTL } from '@wordpress/i18n';
 import { NavigableToolbar } from '@wordpress/block-editor';
 import { ToolbarButton, ToolbarItem } from '@wordpress/components';
-import { listView, plus } from '@wordpress/icons';
-import { useCallback } from '@wordpress/element';
+import { drawerLeft, drawerRight, listView, plus } from '@wordpress/icons';
+import { useCallback, useEffect, useRef } from '@wordpress/element';
 import type { MouseEvent } from 'react';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { store as preferencesStore } from '@wordpress/preferences';
@@ -17,9 +17,14 @@ import EditorHistoryUndo from '../editor-history/undo';
 function DocumentTools( {
 	className,
 	disableBlockTools = false,
+	// The inserter and the List View are the two sections of one panel at
+	// the start of the canvas, Insert and Structure. One button shows and
+	// hides that panel, at the panel's edge, before undo and redo.
+	hasLeftPanel = false,
 }: {
 	className?: string;
 	disableBlockTools?: boolean;
+	hasLeftPanel?: boolean;
 } ) {
 	const { setIsInserterOpened, setIsListViewOpened } =
 		useDispatch( editorStore );
@@ -85,12 +90,54 @@ function DocumentTools( {
 		[ isInserterOpened, setIsInserterOpened ]
 	);
 
+	// The panel opens on the section it last showed, and on Insert at first.
+	const isLeftPanelOpen = isInserterOpened || isListViewOpen;
+	const lastLeftPanelSectionRef = useRef( 'insert' );
+	useEffect( () => {
+		if ( isInserterOpened ) {
+			lastLeftPanelSectionRef.current = 'insert';
+		} else if ( isListViewOpen ) {
+			lastLeftPanelSectionRef.current = 'structure';
+		}
+	}, [ isInserterOpened, isListViewOpen ] );
+	const toggleLeftPanel = () => {
+		if ( isLeftPanelOpen ) {
+			setIsInserterOpened( false );
+			setIsListViewOpened( false );
+		} else if ( lastLeftPanelSectionRef.current === 'structure' ) {
+			setIsListViewOpened( true );
+		} else {
+			setIsInserterOpened( true );
+		}
+	};
+	// Whichever section closes hands focus back to this one button.
+	const leftPanelToggleRef = useMergeRefs( [
+		listViewToggleRef,
+		inserterSidebarToggleRef,
+	] );
+
 	/* translators: button label text should, if possible, be under 16 characters. */
 	const longLabel = _x(
 		'Block Inserter',
 		'Generic label for block inserter button'
 	);
 	const shortLabel = ! isInserterOpened ? __( 'Add' ) : __( 'Close' );
+
+	const inserterToggle = ! isDistractionFree && (
+		<ToolbarButton
+			ref={ inserterSidebarToggleRef }
+			className="editor-document-tools__inserter-toggle"
+			variant="primary"
+			isPressed={ isInserterOpened }
+			onMouseDown={ preventDefault }
+			onClick={ toggleInserter }
+			disabled={ disableBlockTools }
+			icon={ plus }
+			label={ showIconLabels ? shortLabel : longLabel }
+			showTooltip={ ! showIconLabels }
+			aria-expanded={ isInserterOpened }
+		/>
+	);
 
 	return (
 		// Some plugins expect and use the `edit-post-header-toolbar` CSS class to
@@ -107,19 +154,20 @@ function DocumentTools( {
 			variant="unstyled"
 		>
 			<div className="editor-document-tools__left">
-				{ ! isDistractionFree && (
+				{ ! hasLeftPanel && inserterToggle }
+				{ ! isDistractionFree && hasLeftPanel && (
 					<ToolbarButton
-						ref={ inserterSidebarToggleRef }
-						className="editor-document-tools__inserter-toggle"
-						variant="primary"
-						isPressed={ isInserterOpened }
-						onMouseDown={ preventDefault }
-						onClick={ toggleInserter }
+						ref={ leftPanelToggleRef }
+						className="editor-document-tools__left-panel-toggle"
+						isPressed={ isLeftPanelOpen }
+						onClick={ toggleLeftPanel }
 						disabled={ disableBlockTools }
-						icon={ plus }
-						label={ showIconLabels ? shortLabel : longLabel }
+						icon={ isRTL() ? drawerRight : drawerLeft }
+						/* translators: Label of the button that shows and hides the panel for inserting blocks and seeing the document's structure. Should, if possible, be under 16 characters. */
+						label={ __( 'Insert and structure' ) }
 						showTooltip={ ! showIconLabels }
-						aria-expanded={ isInserterOpened }
+						variant={ showIconLabels ? 'tertiary' : undefined }
+						aria-expanded={ isLeftPanelOpen }
 					/>
 				) }
 				{ ( isWideViewport || ! showIconLabels ) && (
@@ -146,7 +194,7 @@ function DocumentTools( {
 								/>
 							</>
 						) }
-						{ ! isDistractionFree && (
+						{ ! isDistractionFree && ! hasLeftPanel && (
 							<ToolbarButton
 								className="editor-document-tools__document-overview-toggle"
 								icon={ listView }

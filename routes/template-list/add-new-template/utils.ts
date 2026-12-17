@@ -3,7 +3,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { useMemo, useCallback } from '@wordpress/element';
 import { __, _x, sprintf } from '@wordpress/i18n';
-import { blockMeta, post, archive } from '@wordpress/icons';
+import { blockMeta, pin, archive } from '@wordpress/icons';
 import { safeDecodeURI } from '@wordpress/url';
 
 const TEMPLATE_POST_TYPE = 'wp_template';
@@ -322,7 +322,7 @@ export const usePostTypeMenuItems = (
 							typeof icon === 'string' &&
 							icon.startsWith( 'dashicons-' )
 								? icon.slice( 10 )
-								: post,
+								: pin,
 						templatePrefix: templatePrefixes[ slug ],
 					};
 			const hasEntities = postTypesInfo?.[ slug ]?.hasEntities;

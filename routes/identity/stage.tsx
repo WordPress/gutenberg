@@ -109,7 +109,11 @@ const fields: Field< SiteSettings >[] = [
  */
 const VIEW_CONFIG_FIELDS = [ 'form' ];
 
-function Identity() {
+/**
+ * The site's identity settings, as a form. Edits go to the site entity, and
+ * save with the editor's other changes.
+ */
+function IdentityForm() {
 	const data = useSelect(
 		( select ) =>
 			select( coreStore ).getEditedEntityRecord(
@@ -139,17 +143,27 @@ function Identity() {
 	}
 
 	return (
+		<DataForm
+			data={ data }
+			fields={ fields }
+			form={ form }
+			onChange={ onChange }
+		/>
+	);
+}
+
+function Identity() {
+	return (
 		<Page title={ _x( 'Identity', 'site identity' ) } headingLevel={ 2 }>
 			<div className={ styles.form }>
-				<DataForm
-					data={ data }
-					fields={ fields }
-					form={ form }
-					onChange={ onChange }
-				/>
+				<IdentityForm />
 			</div>
 		</Page>
 	);
 }
 
-export const stage = Identity;
+/*
+ * The form travels with the stage, as `stage.Form`, for the site editor's
+ * rail, since a content module only exports its stage.
+ */
+export const stage = Object.assign( Identity, { Form: IdentityForm } );

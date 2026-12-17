@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from '@wordpress/element';
+import type { ReactNode } from 'react';
+import { useCallback, useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import type { Block } from '@wordpress/blocks';
 import { useMediaCategories } from './hooks';
@@ -32,15 +33,41 @@ const LIBRARY_SOURCE = 'media-library';
 const DEFAULT_MEDIA_TYPE: MediaType = 'image';
 
 /**
- * The inserter's Media tab: one search, a source menu, and a tab per media
- * type when browsing the library. The selection resolves to a single
- * registered category, which the panel below fetches and renders.
+ * What the Media tab is browsing: a source and, in the media library, a media
+ * type. Whatever is missing is the default one.
+ */
+export interface MediaSelection {
+	sourceName?: string;
+	mediaType?: MediaType;
+}
+
+/**
+ * The media the inserter offers: a source menu, and a tab per media type when
+ * browsing the library. The selection resolves to a single registered
+ * category, which the panel below fetches and renders.
+ *
+ * It is the Media tab, and the media among the results of the inserter's
+ * search. The selection is the caller's, so that it is the same in both.
  */
 function MediaTab( {
 	rootClientId,
+	search = '',
+	title,
+	selection,
+	onChangeSelection,
 	onInsert,
 }: {
 	rootClientId?: string | null;
+	/**
+	 * The term to search the source for. Without one, all of it is listed.
+	 */
+	search?: string;
+	/**
+	 * Rendered above the media, when there are any sources to show.
+	 */
+	title?: ReactNode;
+	selection: MediaSelection;
+	onChangeSelection: ( selection: MediaSelection ) => void;
 	/**
 	 * Called with the block to insert.
 	 */
@@ -117,12 +144,8 @@ function MediaTab( {
 		};
 	}, [ categories ] );
 
-	const [ sourceName, setSourceName ] = useState( LIBRARY_SOURCE );
-	const [ mediaType, setMediaType ] =
-		useState< MediaType >( DEFAULT_MEDIA_TYPE );
-	// Kept here rather than in the panel so a term survives switching tab or
-	// source: the tab has one search box, so it should hold one term.
-	const [ search, setSearch ] = useState( '' );
+	const { sourceName = LIBRARY_SOURCE, mediaType = DEFAULT_MEDIA_TYPE } =
+		selection;
 
 	// The source list is derived from what the editor can insert and what has
 	// items, so a selection can stop being available.
@@ -148,36 +171,53 @@ function MediaTab( {
 
 	if ( ! category ) {
 		// Before the categories resolve there is nothing to show yet, which
-		// isn't the same as having nothing to show.
-		return hasResolved ? <InserterNoResults /> : null;
+		// isn't the same as having nothing to show. A search has other results
+		// to show instead.
+		return hasResolved && ! search ? <InserterNoResults /> : null;
 	}
 
-	return (
+	const panel = (
 		<MediaCategoryPanel
 			category={ category }
 			onInsert={ onInsert }
 			search={ search }
-			onChangeSearch={ setSearch }
 			mediaTypes={ mediaTypes }
 			mediaType={ category.mediaType }
-			onChangeMediaType={ setMediaType }
+			onChangeMediaType={ ( nextMediaType ) =>
+				onChangeSelection( { ...selection, mediaType: nextMediaType } )
+			}
+			sourceLabel={ activeSource.label }
 			sourceMenu={
 				sources.length > 1 ? (
 					<SourceMenu
 						sources={ sources }
 						value={ activeSource.name }
-						onChange={ setSourceName }
+						onChange={ ( nextSourceName ) =>
+							onChangeSelection( {
+								...selection,
+								sourceName: nextSourceName,
+							} )
+						}
 					/>
 				) : undefined
 			}
 			footer={
-				<MediaLibraryButton
-					label={ __( 'Open Media Library' ) }
-					onSelect={ onSelectMedia }
-					allowedTypes={ ALLOWED_MEDIA_TYPES }
-				/>
+				! search && (
+					<MediaLibraryButton
+						label={ __( 'Open Media Library' ) }
+						onSelect={ onSelectMedia }
+						allowedTypes={ ALLOWED_MEDIA_TYPES }
+					/>
+				)
 			}
 		/>
+	);
+
+	return (
+		<>
+			{ title }
+			{ panel }
+		</>
 	);
 }
 

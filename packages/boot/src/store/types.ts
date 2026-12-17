@@ -197,9 +197,78 @@ export interface Route {
 	route_module?: string;
 }
 
+/**
+ * A view in the editor's rail, shown in the panel beside it when its icon is
+ * pressed.
+ *
+ * Registering any view swaps the navigation sidebar for the rail, which the
+ * editor on the canvas shows below its header.
+ */
+export interface View {
+	/**
+	 * Unique identifier.
+	 */
+	id: string;
+
+	/**
+	 * Name of the view, used for its rail icon and its panel heading.
+	 */
+	label: string;
+
+	/**
+	 * Icon shown in the rail. Must be an icon from `@wordpress/icons`.
+	 */
+	icon: React.JSX.Element;
+
+	/**
+	 * The view's content, rendered in the panel.
+	 */
+	component: ComponentType;
+
+	/**
+	 * Buttons of the view's own, such as one for adding an item, rendered at
+	 * the end of its panel's header.
+	 */
+	actions?: ComponentType;
+
+	/**
+	 * Position in the rail, lowest first. Views without one follow, in the
+	 * order they were registered.
+	 */
+	order?: number;
+}
+
 export interface State {
+	views: Record< string, View >;
+	/**
+	 * The documents edited on this visit, the latest to join first, after
+	 * the ones the site edited most recently before it. A document keeps
+	 * its place once it is listed.
+	 */
+	documentHistory: DocumentHistory;
+	/**
+	 * The rail view open in the panel beside it, if any.
+	 */
+	openViewId: string | null;
 	menuItems: Record< string, MenuItem >;
 	routes: Route[];
 	dashboardLink?: string;
 	entityLinks: Record< string, EntityLinks >;
+}
+
+/**
+ * A document, by what identifies its entity record.
+ */
+export interface DocumentReference {
+	postType: string;
+	id: string | number;
+}
+
+export interface DocumentHistory {
+	documents: DocumentReference[];
+	/**
+	 * Whether the documents the site edited most recently have been added.
+	 * They are read once, so the list doesn't reorder as documents are saved.
+	 */
+	isSeeded: boolean;
 }

@@ -160,7 +160,17 @@ interface ActionItem {
 	id: string | number;
 	type: string;
 	title?: string | { rendered?: string };
+	status?: string;
 }
+
+// Statuses a post can be put back to by undoing its move to the trash.
+const RESTORABLE_STATUSES = [
+	'publish',
+	'future',
+	'draft',
+	'pending',
+	'private',
+];
 
 /**
  * Builds the callback the editor runs after a post action.
@@ -169,14 +179,24 @@ interface ActionItem {
  * trashing or deleting one leaves the canvas showing something that is no
  * longer there, and duplicating one gives no way to reach the copy.
  *
+ * On a page with a rail, the editor stays on screen: trashing or deleting
+ * opens the homepage rather than a list, and a move to the trash can be
+ * undone from its notice, which restores the item and reopens it.
+ *
  * @param postType Post type rendered in the canvas.
  * @return The callback, for passing to the editor.
  */
 export function useActionPerformed( postType?: string ) {
 	const navigate = useNavigate() as Navigate;
-	const { createSuccessNotice } = useDispatch( noticesStore );
+	const registry = useRegistry();
+	const { createSuccessNotice, createErrorNotice } =
+		useDispatch( noticesStore );
 	const getEntityLink = useSelect(
 		( select ) => select( bootStore ).getEntityLink,
+		[]
+	);
+	const hasRail = useSelect(
+		( select ) => select( bootStore ).getViews().length > 0,
 		[]
 	);
 
@@ -186,11 +206,93 @@ export function useActionPerformed( postType?: string ) {
 				case 'move-to-trash':
 				case 'permanently-delete':
 				case 'delete-post': {
-					const to = postType && getEntityLink( postType );
-
-					if ( to ) {
-						navigate( { to, search: () => ( {} ) } );
+					if ( ! hasRail ) {
+						const to = postType && getEntityLink( postType );
+						if ( to ) {
+							navigate( { to, search: () => ( {} ) } );
+						}
+						break;
 					}
+
+					// The rail's views reach everything else from the editor,
+					// so it stays: the homepage is always there to show.
+					navigate( { to: '/', search: () => ( {} ) } );
+
+					const item = items[ 0 ];
+					if ( actionId !== 'move-to-trash' || items.length !== 1 ) {
+						break;
+					}
+					// The item comes with its unsaved changes. A status that was
+					// never saved isn't one to go back to: undoing would
+					// publish a draft that was only about to be published.
+					const hasUnsavedStatus =
+						'status' in
+						( registry
+							.select( coreStore )
+							.getEntityRecordNonTransientEdits(
+								'postType',
+								item.type,
+								item.id
+							) ?? {} );
+					const status =
+						! hasUnsavedStatus &&
+						item.status &&
+						RESTORABLE_STATUSES.includes( item.status )
+							? item.status
+							: 'draft';
+					const undo = async () => {
+						const {
+							editEntityRecord,
+							__experimentalSaveSpecifiedEntityEdits:
+								saveSpecifiedEntityEdits,
+						} = registry.dispatch( coreStore );
+						try {
+							editEntityRecord( 'postType', item.type, item.id, {
+								status,
+							} );
+							// Only the status: other unsaved changes to the
+							// item are left for the Save button.
+							await saveSpecifiedEntityEdits(
+								'postType',
+								item.type,
+								item.id,
+								[ 'status' ],
+								{ throwOnError: true }
+							);
+						} catch {
+							createErrorNotice(
+								__( 'The item couldn’t be restored.' ),
+								{ type: 'snackbar' }
+							);
+							return;
+						}
+						const to = getEntityLink( item.type, item.id );
+						if ( to ) {
+							navigate( { to } );
+						}
+					};
+
+					/*
+					 * The action has already announced the move under this id.
+					 * Reissuing it under the same id replaces that notice rather
+					 * than stacking a second one, and adds the way back.
+					 */
+					const title =
+						typeof item.title === 'string'
+							? item.title
+							: item.title?.rendered;
+					createSuccessNotice(
+						sprintf(
+							/* translators: %s: The item's title. */
+							__( '"%s" moved to the trash.' ),
+							decodeEntities( title ?? '' ) || __( '(no title)' )
+						),
+						{
+							type: 'snackbar',
+							id: 'move-to-trash-action',
+							actions: [ { label: __( 'Undo' ), onClick: undo } ],
+						}
+					);
 					break;
 				}
 
@@ -233,6 +335,14 @@ export function useActionPerformed( postType?: string ) {
 				}
 			}
 		},
-		[ navigate, createSuccessNotice, getEntityLink, postType ]
+		[
+			navigate,
+			registry,
+			createSuccessNotice,
+			createErrorNotice,
+			getEntityLink,
+			hasRail,
+			postType,
+		]
 	);
 }

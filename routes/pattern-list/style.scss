@@ -14,3 +14,21 @@
 		color: var(--wp-block-synced-color);
 	}
 }
+
+.routes-pattern-list__manage-content {
+	display: flex;
+	flex-direction: column;
+	padding: 0;
+}
+
+.routes-pattern-list__manage-toolbar {
+	display: flex;
+	align-items: center;
+	padding-inline: var(--wpds-dimension-padding-2xl);
+	min-height: 48px;
+}
+
+// Most of the screen for the list, while the dimmed editor still shows above it.
+.routes-pattern-list__manage-drawer {
+	max-block-size: 85dvh;
+}

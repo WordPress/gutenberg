@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `groupBy.isCollapsible` to the view: in the `grid` layout, each group can be collapsed and expanded from its header ([#87410](https://github.com/WordPress/gutenberg/pull/87410), [#88696](https://github.com/WordPress/gutenberg/pull/88696)).
+
 ## 22.3.0 (2026-12-16)
 
 ### Enhancements

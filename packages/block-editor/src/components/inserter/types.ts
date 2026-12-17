@@ -236,6 +236,10 @@ export interface InserterSearchResultsProps {
 	isDraggable?: boolean;
 	shouldFocusBlock?: boolean;
 	prioritizePatterns?: boolean;
+	/** How many patterns to show before offering the rest. */
+	initialBlockPatterns?: number;
+	/** Whether the name of each kind of content shows above its results. */
+	showTitles?: boolean;
 	selectBlockOnInsert?: boolean;
 	isQuick?: boolean;
 }

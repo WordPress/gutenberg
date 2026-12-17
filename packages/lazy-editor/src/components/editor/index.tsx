@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { store as coreDataStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
@@ -18,6 +18,62 @@ const {
 	UploadProgressSnackbar,
 } = unlock( editorPrivateApis );
 
+/**
+ * A view the host adds to the editor's rail, opened in the panel beside it.
+ */
+export interface RailView {
+	id: string;
+	label: string;
+	icon: React.JSX.Element;
+	component: ComponentType;
+}
+
+/**
+ * The views of the host's rail, and which of them is open. The host draws
+ * the rail; the editor draws the open view's panel, and only previews the
+ * document while one is open.
+ */
+export interface Rail {
+	views: RailView[];
+	openViewId: string | null;
+	onChangeView: ( id: string | null ) => void;
+	/**
+	 * Closes the open view from its panel, for a host that hands focus back
+	 * to its rail.
+	 */
+	onCloseView?: () => void;
+	/**
+	 * Where the host wants the open view's panel drawn. Without one, the
+	 * panel shows in the editor's secondary sidebar.
+	 */
+	panelContainer?: HTMLElement | null;
+	/**
+	 * The documents edited most recently, the latest first. They are listed
+	 * before the rest when all of the site's documents are previewed.
+	 */
+	recentDocuments?: { postType: string; id: string | number }[];
+	/**
+	 * Opens a document in the editor. With it, the editor can preview all of
+	 * the site's documents while Styles is open, and open the one chosen.
+	 */
+	onOpenDocument?: ( document: {
+		postType: string;
+		id: string | number;
+	} ) => void;
+	/**
+	 * Opens the site's homepage in the editor. With it and `onOpenDocument`,
+	 * the links of a previewed page or post can be followed, the ones to
+	 * the homepage included.
+	 */
+	onOpenHomepage?: () => void;
+	/**
+	 * Whether the document is open as the site's homepage, and not chosen
+	 * for itself. Its links can then be followed even where a template
+	 * draws it.
+	 */
+	isHomepage?: boolean;
+}
+
 interface EditorProps {
 	postType?: string;
 	postId?: string;
@@ -26,6 +82,7 @@ interface EditorProps {
 	onActionPerformed?: ( actionId: string, items: any[] ) => void;
 	initialViewport?: string;
 	renderingMode?: string;
+	rail?: Rail;
 }
 
 /**
@@ -39,6 +96,7 @@ interface EditorProps {
  * @param {Function}  props.onActionPerformed Optional callback run after a post action
  * @param {string}    props.initialViewport   Optional device type the entity opens at
  * @param {string}    props.renderingMode     Optional rendering mode the editor stays in, for a route that shows the site rather than one piece of content
+ * @param {Object}    props.rail              Optional views of the host's rail, each opened in a panel where the inserter and List View open
  * @return The editor component with loading states
  */
 export function Editor( {
@@ -49,6 +107,7 @@ export function Editor( {
 	onActionPerformed,
 	initialViewport,
 	renderingMode,
+	rail,
 }: EditorProps ) {
 	// Resolve homepage when no postType/postId provided
 	const homePage = useSelect(
@@ -138,6 +197,7 @@ export function Editor( {
 				onActionPerformed={ onActionPerformed }
 				initialViewport={ initialViewport }
 				renderingMode={ renderingMode }
+				rail={ rail }
 			>
 				{ backButton && <BackButton>{ backButton }</BackButton> }
 				{ /*

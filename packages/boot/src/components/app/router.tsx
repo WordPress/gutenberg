@@ -6,13 +6,14 @@ import {
 	privateApis as routePrivateApis,
 	type AnyRoute,
 } from '@wordpress/route';
-import { resolveSelect } from '@wordpress/data';
+import { resolveSelect, select } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import Root from '../root';
 import styles from '../root/style.module.scss';
 import ErrorBoundary from '../error-boundary';
 import type { Route, RouteConfig, RouteLoaderContext } from '../../store/types';
 import { unlock } from '../../lock-unlock';
+import { store as bootStore } from '../../store';
 
 const {
 	createLazyRoute,
@@ -223,6 +224,15 @@ export default function Router( {
 				} ) => {
 					// Disable view transition on initial navigation (no previous location)
 					if ( ! fromLocation ) {
+						return false;
+					}
+
+					/*
+					 * A page with a rail keeps the editor on screen across
+					 * routes, so nothing moves between them. A transition
+					 * would only crossfade the editor while it updates.
+					 */
+					if ( select( bootStore ).getViews().length > 0 ) {
 						return false;
 					}
 

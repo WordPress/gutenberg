@@ -16,6 +16,16 @@ import { Page, getAdminThemeColors } from '@wordpress/admin-ui';
 import { Tooltip } from '@wordpress/ui';
 import { ThemeProvider } from '@wordpress/theme';
 import Sidebar from '../sidebar';
+import { useRail } from '../rail';
+import SiteRail from '../site-rail';
+import { AdminBarMenu } from '../site-rail/menu';
+import { getAdminBarBackground } from '../site-rail/admin-bar';
+import { RailPanelContext } from '../site-rail/panel-context';
+import {
+	PreviewHistoryContext,
+	usePreviewHistory,
+} from '../site-rail/use-preview-history';
+import { DocumentHistoryTracker } from '../site-rail/use-recent-documents';
 import SavePanel from '../save-panel';
 import CanvasRenderer from '../canvas-renderer';
 import ErrorBoundary from '../error-boundary';
@@ -35,8 +45,27 @@ export default function Root() {
 	const matches = useMatches();
 	const location = useLocation();
 	const currentMatch = matches[ matches.length - 1 ];
-	const canvas = ( currentMatch?.loaderData as any )?.canvas as
+	const routeCanvas = ( currentMatch?.loaderData as any )?.canvas as
 		CanvasData | null | undefined;
+	/*
+	 * A page that registers views shows them as sections in a rail, in place
+	 * of the navigation sidebar. The canvas always holds the full editor
+	 * rather than a preview to click through; the editor itself steps back
+	 * to a preview while a section is open beside it.
+	 */
+	const rail = useRail();
+	const hasRail = !! rail;
+	const canvas =
+		hasRail && routeCanvas
+			? { ...routeCanvas, isPreview: false }
+			: routeCanvas;
+	// The sections open beside the editor, and need it to draw themselves.
+	const hasEditor = !! canvas || canvas === null;
+	const isRailPanelShown = !! rail?.openViewId && hasEditor;
+	// An open section brings the rail with it, where its changes are saved.
+	const isRailShown = !! rail?.isShown || isRailPanelShown;
+	const previewHistory = usePreviewHistory( isRailPanelShown );
+	const [ railPanel, setRailPanel ] = useState< HTMLElement | null >( null );
 	const routeContentModule = ( currentMatch?.loaderData as any )
 		?.routeContentModule as string | undefined;
 	const isFullScreen = canvas && ! canvas.isPreview;
@@ -53,6 +82,13 @@ export default function Root() {
 	}, [ location.pathname, isMobileViewport ] );
 
 	const themeColors = useMemo( getAdminThemeColors, [] );
+	// A page with a rail has dark chrome, in the admin bar's own color, so
+	// the bar, the rail under it and what shows around the editor are one
+	// surface. The admin color scheme still gives it its accent.
+	const chromeColors = useMemo( () => {
+		const background = hasRail ? getAdminBarBackground() : undefined;
+		return background ? { ...themeColors, background } : themeColors;
+	}, [ hasRail, themeColors ] );
 
 	const layoutRef = useSyncBodyBackground();
 	useRouteFocus( layoutRef );
@@ -65,13 +101,17 @@ export default function Root() {
 					isRoot
 					color={ { ...themeColors, ...CONTENT_COLOR } }
 				>
-					<ThemeProvider color={ themeColors }>
+					<ThemeProvider color={ chromeColors }>
 						<div
 							ref={ layoutRef }
 							className={ clsx( styles.layout, {
 								[ styles[ 'has-canvas' ] ]:
 									!! canvas || canvas === null,
 								[ styles[ 'has-full-canvas' ] ]: isFullScreen,
+								[ styles[ 'has-rail-chrome' ] ]: hasRail,
+								[ styles[ 'has-site-rail' ] ]: isRailShown,
+								[ styles[ 'has-rail-panel' ] ]:
+									isRailPanelShown,
 							} ) }
 						>
 							<UnsavedChangesWarning />
@@ -85,7 +125,7 @@ export default function Root() {
 									className={ styles[ 'notices-snackbar' ] }
 								/>
 							</ThemeProvider>
-							{ isMobileViewport && (
+							{ ! hasRail && isMobileViewport && (
 								<Page.SidebarToggleFill>
 									<WCButton
 										icon={ menu }
@@ -99,7 +139,8 @@ export default function Root() {
 							) }
 							{ /* Mobile Sidebar Backdrop */ }
 							<AnimatePresence>
-								{ isMobileViewport &&
+								{ ! hasRail &&
+									isMobileViewport &&
 									isMobileSidebarOpen &&
 									! isFullScreen && (
 										<motion.div
@@ -136,7 +177,8 @@ export default function Root() {
 							</AnimatePresence>
 							{ /* Mobile Sidebar */ }
 							<AnimatePresence>
-								{ isMobileViewport &&
+								{ ! hasRail &&
+									isMobileViewport &&
 									isMobileSidebarOpen &&
 									! isFullScreen && (
 										<motion.div
@@ -164,60 +206,95 @@ export default function Root() {
 									) }
 							</AnimatePresence>
 							{ /* Desktop Sidebar */ }
-							{ ! isMobileViewport && ! isFullScreen && (
-								<div className={ styles.sidebar }>
-									<Sidebar />
-								</div>
+							{ ! hasRail &&
+								! isMobileViewport &&
+								! isFullScreen && (
+									<div className={ styles.sidebar }>
+										<Sidebar />
+									</div>
+								) }
+							{ rail && (
+								<AdminBarMenu
+									rail={ rail }
+									hasSections={ hasEditor }
+									isEditing={ hasEditor }
+								/>
 							) }
-							<div className={ styles.surfaces }>
+							{ rail && <DocumentHistoryTracker /> }
+							{ rail && isRailShown && (
+								<SiteRail
+									rail={ rail }
+									hasSections={ hasEditor }
+								/>
+							) }
+							{ rail && (
 								<ThemeProvider color={ CONTENT_COLOR }>
-									<Outlet />
-									{ /* Render Canvas in Root to prevent remounting on route changes */ }
-									{ ( canvas || canvas === null ) && (
-										<div
-											className={ clsx( styles.canvas, {
-												[ styles[
-													'has-mobile-drawer'
-												] ]:
-													canvas?.isPreview &&
-													isMobileViewport,
-											} ) }
-										>
-											{ canvas?.isPreview &&
-												isMobileViewport && (
-													<div
-														className={
-															styles[
-																'mobile-sidebar-drawer'
-															]
-														}
-													>
-														<WCButton
-															icon={ menu }
-															onClick={ () =>
-																setIsMobileSidebarOpen(
-																	true
-																)
-															}
-															label={ __(
-																'Open navigation panel'
-															) }
-															size="compact"
-														/>
-													</div>
-												) }
-											<ErrorBoundary>
-												<CanvasRenderer
-													canvas={ canvas }
-													routeContentModule={
-														routeContentModule
-													}
-												/>
-											</ErrorBoundary>
-										</div>
-									) }
+									<div
+										ref={ setRailPanel }
+										className={ styles[ 'rail-panel' ] }
+									/>
 								</ThemeProvider>
-							</div>
+							) }
+							<PreviewHistoryContext.Provider
+								value={ previewHistory }
+							>
+								<RailPanelContext.Provider value={ railPanel }>
+									<div className={ styles.surfaces }>
+										<ThemeProvider color={ CONTENT_COLOR }>
+											<Outlet />
+											{ /* Render Canvas in Root to prevent remounting on route changes */ }
+											{ ( canvas || canvas === null ) && (
+												<div
+													className={ clsx(
+														styles.canvas,
+														{
+															[ styles[
+																'has-mobile-drawer'
+															] ]:
+																canvas?.isPreview &&
+																isMobileViewport,
+														}
+													) }
+												>
+													{ canvas?.isPreview &&
+														isMobileViewport && (
+															<div
+																className={
+																	styles[
+																		'mobile-sidebar-drawer'
+																	]
+																}
+															>
+																<WCButton
+																	icon={
+																		menu
+																	}
+																	onClick={ () =>
+																		setIsMobileSidebarOpen(
+																			true
+																		)
+																	}
+																	label={ __(
+																		'Open navigation panel'
+																	) }
+																	size="compact"
+																/>
+															</div>
+														) }
+													<ErrorBoundary>
+														<CanvasRenderer
+															canvas={ canvas }
+															routeContentModule={
+																routeContentModule
+															}
+														/>
+													</ErrorBoundary>
+												</div>
+											) }
+										</ThemeProvider>
+									</div>
+								</RailPanelContext.Provider>
+							</PreviewHistoryContext.Provider>
 						</div>
 					</ThemeProvider>
 				</ThemeProvider>

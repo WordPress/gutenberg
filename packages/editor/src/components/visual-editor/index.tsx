@@ -36,6 +36,11 @@ import {
 import { useZoomOutModeExit } from './use-zoom-out-mode-exit';
 import { usePaddingAppender } from './use-padding-appender';
 import { useEditContentOnlySectionExit } from './use-edit-content-only-section-exit';
+import {
+	usePreviewNavigation,
+	PREVIEW_NAVIGATION_CSS,
+} from './use-preview-navigation';
+import type { PreviewNavigation } from './use-preview-navigation';
 import { SyncConnectionErrorModal } from '../sync-connection-error-modal';
 
 const {
@@ -89,6 +94,13 @@ function checkForPostContentAtRootLevel( blocks: Block[] ) {
 	return false;
 }
 
+/**
+ * A preview shows the document as the site does. A block that has nothing
+ * to show yet holds a placeholder to set it up with, where the site shows
+ * nothing, so it is left out.
+ */
+const PREVIEW_CSS = `.is-root-container.is-preview-mode .block-editor-block-list__block:has(> .components-placeholder),.is-root-container.is-preview-mode .components-placeholder{display:none;}`;
+
 const CANVAS_MIN_WIDTH = 300;
 const CANVAS_TARGET_ASPECT_RATIO = 9 / 16;
 
@@ -136,11 +148,13 @@ function VisualEditor( {
 	iframeProps,
 	contentRef,
 	className,
+	previewNavigation,
 }: {
 	autoFocus?: boolean;
 	iframeProps?: { style?: CSSProperties; [ key: string ]: unknown };
 	contentRef?: Ref< HTMLElement >;
 	className?: string;
+	previewNavigation?: PreviewNavigation;
 } ) {
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 	const {
@@ -456,6 +470,12 @@ function VisualEditor( {
 			? getCanvasMarginCSS( areNotesMinimized )
 			: '';
 
+	// A host can let the links of a previewed document be followed.
+	const hasPreviewNavigation = isPreview && !! previewNavigation;
+	const previewNavigationRef = usePreviewNavigation(
+		hasPreviewNavigation ? previewNavigation : undefined
+	);
+
 	const centerContentCSS = `display:flex;align-items:center;justify-content:center;`;
 	const iframeBodyMinHeightCSS =
 		hasCanvasWidth && ! isResizablePostType ? 'min-height:100vh;' : '';
@@ -483,7 +503,9 @@ function VisualEditor( {
 					isNavigationPreview
 						? `.block-editor-iframe__body{${ centerContentCSS }padding:var(--wp--style--block-gap,2em);}`
 						: ''
-				}${ canvasMarginCSS }`,
+				}${ canvasMarginCSS }${
+					isPreview ? PREVIEW_CSS : ''
+				}${ hasPreviewNavigation ? PREVIEW_NAVIGATION_CSS : '' }`,
 				// The CSS for enableResizing centers the body content vertically when resizing is enabled and applies a background
 				// color to the iframe HTML element to match the background color of the editor canvas.
 				// The CSS for isNavigationPreview centers the body content vertically and horizontally when the navigation is in preview mode.
@@ -497,6 +519,8 @@ function VisualEditor( {
 		isNavigationPreview,
 		paddingStyle,
 		canvasMarginCSS,
+		isPreview,
+		hasPreviewNavigation,
 	] );
 
 	const typewriterRef = useTypewriter();
@@ -504,15 +528,18 @@ function VisualEditor( {
 		localRef,
 		contentRef,
 		renderingMode === 'post-only' ? typewriterRef : null,
+		// A preview isn't edited, so a click in it points at nothing to
+		// edit.
 		useFlashEditableBlocks( {
-			isEnabled: renderingMode === 'template-locked',
+			isEnabled: renderingMode === 'template-locked' && ! isPreview,
 		} ),
 		useSelectNearestEditableBlock( {
-			isEnabled: renderingMode === 'template-locked',
+			isEnabled: renderingMode === 'template-locked' && ! isPreview,
 		} ),
 		useZoomOutModeExit(),
 		paddingAppenderRef,
 		useEditContentOnlySectionExit(),
+		previewNavigationRef,
 	] );
 
 	return (
@@ -631,11 +658,12 @@ function VisualEditor( {
 									: false
 							}
 						/>
-						{ renderingMode === 'template-locked' && (
-							<EditTemplateBlocksNotification
-								contentRef={ localRef }
-							/>
-						) }
+						{ renderingMode === 'template-locked' &&
+							! isPreview && (
+								<EditTemplateBlocksNotification
+									contentRef={ localRef }
+								/>
+							) }
 					</RecursionProvider>
 				</BlockCanvas>
 				{ ! isPreview && (

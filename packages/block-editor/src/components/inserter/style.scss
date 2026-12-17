@@ -31,25 +31,76 @@ $block-inserter-tabs-height: 44px;
 
 .block-editor-inserter__main-area {
 	height: 100%;
-	gap: $grid-unit-20;
+	display: flex;
+	flex-direction: column;
 	position: relative;
 
-	&.show-as-tabs {
-		gap: 0;
-	}
+	// A pattern category opens beside these, so they keep their width.
+	> * {
+		box-sizing: border-box;
 
-	.block-editor-tabbed-sidebar__tabpanel:has(
-		> .block-editor-inserter__search
-	) {
-		// Reserve space for the sticky search control, its padding, and bottom border.
-		scroll-padding-top: $button-size-next-default-40px + $grid-unit-20 * 2 + $border-width;
-	}
-
-	.block-editor-tabbed-sidebar {
 		@include break-medium() {
 			width: $secondary-sidebar-width;
 		}
 	}
+
+	.block-editor-tabbed-sidebar,
+	.block-editor-inserter__search-results {
+		flex: 1;
+		min-height: 0;
+	}
+
+	.block-editor-tabbed-sidebar__tabpanel {
+		padding-top: $grid-unit-20;
+	}
+}
+
+// The one search for everything the inserter offers, above its tabs.
+.block-editor-inserter__search-bar {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: $grid-unit-10;
+	padding: $grid-unit-10 $grid-unit-20;
+	background-color: var(--wpds-color-background-surface-neutral-strong);
+
+	.block-editor-inserter__search-control {
+		flex: 1;
+		min-width: 0;
+	}
+}
+
+// What a search finds, in place of the tabs.
+.block-editor-inserter__search-results {
+	display: flex;
+	flex-direction: column;
+	overflow-y: auto;
+	padding-top: $grid-unit-20;
+	border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	background-color: var(--wpds-color-background-surface-neutral-strong);
+
+	// Browsers can make a scrolling container a tab stop, so show where focus
+	// is, inside the sidebar, which clips overflowing content.
+	&:focus-visible {
+		@include outset-ring__focus();
+		outline-offset: calc(-1 * var(--wpds-border-width-focus));
+	}
+
+	// Each kind of content is as tall as its results, and scrolls with the rest.
+	> * {
+		flex: none;
+	}
+
+	.block-editor-block-patterns-list {
+		height: auto;
+		overflow: visible;
+	}
+}
+
+.block-editor-inserter__search-results-toggle.components-button {
+	width: 100%;
+	justify-content: center;
+	margin-top: $grid-unit-20;
 }
 
 .block-editor-inserter__popover.is-quick {
@@ -116,14 +167,10 @@ $block-inserter-tabs-height: 44px;
 		}
 	}
 
-	// Keeps the close button but hides the tab list when Blocks is the only tab.
+	// Hides the tab list when Blocks is the only tab.
 	&.has-single-tab {
-		.block-editor-tabbed-sidebar__tablist {
-			display: none;
-		}
-
 		.block-editor-tabbed-sidebar__tablist-and-close-button {
-			justify-content: flex-end;
+			display: none;
 		}
 	}
 }
@@ -448,7 +495,7 @@ $block-inserter-tabs-height: 44px;
 	}
 }
 
-// Roughly the search field, a tab bar, two rows of cards and the pager.
+// Roughly a tab bar, two rows of cards and the pager.
 // Above this the panel fills the tab and the results scroll internally;
 // below it the panel keeps this height and the tab panel scrolls instead,
 // rather than everything collapsing.
@@ -461,6 +508,13 @@ $media-grid-loading-min-height: 500px;
 	flex: 1 0 auto;
 	min-height: $media-panel-min-height;
 
+	// Among the results of a search it is only as tall as what was found.
+	.block-editor-inserter__search-results & {
+		flex: none;
+		min-height: 0;
+		padding-top: $grid-unit-10;
+	}
+
 	// The panel body is a DataViews grid composed from its sub-components.
 	// Strip the surface colour DataViews brings for full-page use. The panel
 	// spans the sidebar's full width and the search, grid, empty state and
@@ -470,23 +524,12 @@ $media-grid-loading-min-height: 500px;
 		background-color: transparent;
 	}
 
-	.block-editor-inserter__media-grid__search {
+	// What is being browsed, the media types or the name of the source, with
+	// the menu of sources at its end.
+	.block-editor-inserter__media-grid__source {
 		flex-shrink: 0;
-		// Matches `.block-editor-inserter__search`, so the field sits where
-		// it does on the other tabs.
-		padding: $grid-unit-20;
-
-		// A tab bar below supplies its own separation, so the field sits
-		// closer to it than it would to the grid.
-		&:has(+ .block-editor-inserter__media-grid__tabs) {
-			padding-bottom: 0;
-		}
-
-		// Takes the room left beside the source menu.
-		.block-editor-inserter__media-grid__search-control {
-			flex: 1;
-			min-width: 0;
-		}
+		padding: 0 $grid-unit-20;
+		margin-bottom: $grid-unit-15;
 	}
 
 	.block-editor-inserter__media-grid__tabs {
@@ -494,14 +537,6 @@ $media-grid-loading-min-height: 500px;
 		flex-direction: column;
 		flex: 1;
 		min-height: 0;
-	}
-
-	// `Tabs.List` is only as wide as its tabs, so this wrapper carries the
-	// column gutter and the space beneath.
-	.block-editor-inserter__media-grid__tablist {
-		flex-shrink: 0;
-		padding: 0 $grid-unit-20;
-		margin-bottom: $grid-unit-15;
 	}
 
 	// The selected tab panel is the grid, so it carries the same fill as

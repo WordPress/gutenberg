@@ -6,7 +6,6 @@ import type { Action, Field, View } from '@wordpress/dataviews';
 import { Spinner as WCSpinner } from '@wordpress/components';
 import { Stack, Tabs } from '@wordpress/ui';
 import InserterDraggableBlocks from '../../inserter-draggable-blocks';
-import MediaSearch from './media-search';
 import { getBlockAndPreviewFromMedia, getItemId } from './utils';
 import type { MediaItem, MediaType } from './types';
 
@@ -21,12 +20,15 @@ type MediaGridProps = {
 	totalItems?: number;
 	totalPages?: number;
 
-	// Search row.
+	// Source.
 	search: string;
-	onChangeSearch: ( search: string ) => void;
-	searchLabel: string;
 	/**
-	 * Rendered beside the search input (the source menu).
+	 * Name of the source being browsed. Shown where no tabs say what the
+	 * items are.
+	 */
+	sourceLabel?: string;
+	/**
+	 * Rendered at the end of the row above the grid (the source menu).
 	 */
 	sourceMenu?: ReactNode;
 
@@ -151,7 +153,7 @@ function getItemRange( {
 }
 
 /**
- * The redesigned media panel body: a DataViews grid with search above and a
+ * The redesigned media panel body: a DataViews grid with its source above and a
  * pager below, composed from the DataViews sub-components so the view config,
  * layout switcher and bulk toolbar are left out.
  */
@@ -161,8 +163,7 @@ export default function MediaGrid( {
 	totalItems,
 	totalPages,
 	search,
-	onChangeSearch,
-	searchLabel,
+	sourceLabel,
 	sourceMenu,
 	mediaTypes,
 	mediaType,
@@ -220,7 +221,7 @@ export default function MediaGrid( {
 	);
 
 	// The panel owns the page, so changes are forwarded to it rather than
-	// stored here. Search comes in through `MediaSearch`, not the view, so
+	// stored here. Search comes from the inserter's own field, not the view, so
 	// paging is the only thing `DataViews` changes.
 	const onChangeView = useCallback(
 		( nextView: View ) => {
@@ -262,26 +263,31 @@ export default function MediaGrid( {
 			onClickItem={ onClickItem }
 			empty={ empty }
 		>
-			<Stack
-				direction="row"
-				align="center"
-				gap="sm"
-				className="block-editor-inserter__media-grid__search"
-			>
-				<MediaSearch
-					label={ searchLabel }
-					defaultValue={ search }
-					onChange={ onChangeSearch }
-				/>
-				{ sourceMenu }
-			</Stack>
+			{ ! hasTabs && sourceMenu && (
+				<Stack
+					direction="row"
+					align="center"
+					justify="space-between"
+					gap="sm"
+					className="block-editor-inserter__media-grid__source"
+				>
+					<span>{ sourceLabel }</span>
+					{ sourceMenu }
+				</Stack>
+			) }
 			{ hasTabs ? (
 				<Tabs.Root
 					value={ mediaType }
 					onValueChange={ onChangeMediaType }
 					className="block-editor-inserter__media-grid__tabs"
 				>
-					<div className="block-editor-inserter__media-grid__tablist">
+					<Stack
+						direction="row"
+						align="center"
+						justify="space-between"
+						gap="sm"
+						className="block-editor-inserter__media-grid__source"
+					>
 						<Tabs.List variant="minimal">
 							{ mediaTypes.map( ( type ) => (
 								<Tabs.Tab
@@ -292,7 +298,8 @@ export default function MediaGrid( {
 								</Tabs.Tab>
 							) ) }
 						</Tabs.List>
-					</div>
+						{ sourceMenu }
+					</Stack>
 					{ /* One panel per tab, as `Tabs` requires the counts to match.
 					   Only the selected one mounts, so a single grid renders. */ }
 					{ mediaTypes.map( ( type ) => (

@@ -51,7 +51,7 @@ test.describe( 'Block Visibility', () => {
 
 		await expect(
 			page
-				.getByRole( 'tabpanel', { name: 'Blocks' } )
+				.getByRole( 'region', { name: 'Block Library' } )
 				.getByRole( 'option', { name: 'Heading' } ),
 			'Heading block should not be visible'
 		).toBeHidden();
@@ -92,7 +92,7 @@ test.describe( 'Block Visibility', () => {
 
 		await expect(
 			page
-				.getByRole( 'tabpanel', { name: 'Blocks' } )
+				.getByRole( 'region', { name: 'Block Library' } )
 				.getByRole( 'option', { name: 'Heading', exact: true } ),
 			'Heading block should be visible'
 		).toBeVisible();
@@ -120,7 +120,7 @@ test.describe( 'Block Visibility', () => {
 
 		await expect(
 			page
-				.getByRole( 'tabpanel', { name: 'Blocks' } )
+				.getByRole( 'region', { name: 'Block Library' } )
 				.getByRole( 'heading', { name: 'Media' } ),
 			'Media category should not be visible'
 		).toBeHidden();
@@ -155,7 +155,7 @@ test.describe( 'Block Visibility', () => {
 
 		await expect(
 			page
-				.getByRole( 'tabpanel', { name: 'Blocks' } )
+				.getByRole( 'region', { name: 'Block Library' } )
 				.getByRole( 'heading', { name: 'Media' } ),
 			'Media category should be visible'
 		).toBeVisible();

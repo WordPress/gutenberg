@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Posts have the pin icon they have in the WordPress admin menu, in the document's settings and in link suggestions ([#88696](https://github.com/WordPress/gutenberg/pull/88696)).
+
 ### Bug Fixes
 
 -   Notes: Name the reply field after its visible "Reply or @ mention" text, remove the internal note ID from the edit field's accessible name, and name the edit field of a reply "Edit reply" ([#87442](https://github.com/WordPress/gutenberg/pull/87442)).

@@ -1,4 +1,26 @@
+import { createSelector } from '@wordpress/data';
 import type { State } from './types';
+
+/**
+ * Returns the views registered for the rail, in rail order.
+ *
+ * @param state Store state.
+ * @return The views.
+ */
+export const getViews = createSelector(
+	( state: State ) => {
+		const views = Object.values( state.views );
+		return views
+			.map( ( view, index ) => ( { view, index } ) )
+			.sort(
+				( a, b ) =>
+					( a.view.order ?? Infinity ) -
+						( b.view.order ?? Infinity ) || a.index - b.index
+			)
+			.map( ( { view } ) => view );
+	},
+	( state: State ) => [ state.views ]
+);
 
 export function getMenuItems( state: State ) {
 	return Object.values( state.menuItems );

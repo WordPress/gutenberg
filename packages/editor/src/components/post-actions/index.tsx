@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { useRegistry, useSelect } from '@wordpress/data';
 import { useState, useMemo } from '@wordpress/element';
 import { __, sprintf, _x } from '@wordpress/i18n';
@@ -16,14 +17,25 @@ import type { OnActionPerformed } from './types';
 type ActionItem = ReturnType< typeof usePostActions >[ number ];
 type ModalActionItem = Extract< ActionItem, { RenderModal: unknown } >;
 
+/**
+ * A menu of the actions that apply to a document.
+ *
+ * @param props                   Component props.
+ * @param props.postType          The document's post type.
+ * @param props.postId            The document's id.
+ * @param props.onActionPerformed Called when an action is performed.
+ * @param props.toggle            The button that opens the menu, for a caller that draws its own.
+ */
 export default function PostActions< Item = any >( {
 	postType,
 	postId,
 	onActionPerformed,
+	toggle,
 }: {
 	postType?: string;
 	postId?: string | number;
 	onActionPerformed?: OnActionPerformed< Item >;
+	toggle?: ReactElement;
 } ) {
 	const [ activeModalAction, setActiveModalAction ] =
 		useState< ModalActionItem | null >( null );
@@ -68,13 +80,15 @@ export default function PostActions< Item = any >( {
 				<Menu.Trigger
 					disabled={ ! actions.length }
 					render={
-						<WCButton
-							size="small"
-							icon={ moreVertical }
-							label={ __( 'Actions' ) }
-							accessibleWhenDisabled
-							className="editor-all-actions-button"
-						/>
+						toggle ?? (
+							<WCButton
+								size="small"
+								icon={ moreVertical }
+								label={ __( 'Actions' ) }
+								accessibleWhenDisabled
+								className="editor-all-actions-button"
+							/>
+						)
 					}
 				/>
 				<Menu.Popup

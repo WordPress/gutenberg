@@ -445,21 +445,17 @@ test.describe( 'Post Content focus mode', () => {
 				// Search for Paragraph block (content block).
 				await searchBox.fill( 'Paragraph' );
 				await expect(
-					inserterPanel
-						.getByRole( 'tabpanel', { name: 'Blocks' } )
-						.getByRole( 'option', {
-							name: 'Paragraph',
-							exact: true,
-						} )
+					inserterPanel.getByRole( 'option', {
+						name: 'Paragraph',
+						exact: true,
+					} )
 				).toBeVisible();
 
 				// Search for Group block (non-content block, allowed
 				// because post-content is the section root).
 				await searchBox.fill( 'Group' );
 				await expect(
-					inserterPanel
-						.getByRole( 'tabpanel', { name: 'Blocks' } )
-						.getByRole( 'option', { name: 'Group' } )
+					inserterPanel.getByRole( 'option', { name: 'Group' } )
 				).toBeVisible();
 
 				// Close the inserter.
@@ -875,7 +871,6 @@ class PostContentFocusMode {
 		} );
 		await searchBox.fill( blockName );
 		await inserterPanel
-			.getByRole( 'tabpanel', { name: 'Blocks' } )
 			.getByRole( 'option', { name: blockName, exact: true } )
 			.click();
 

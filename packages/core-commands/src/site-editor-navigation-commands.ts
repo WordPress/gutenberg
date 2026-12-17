@@ -3,7 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { useMemo, useEffect, useState } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
-import { post, page, layout, symbolFilled, backup } from '@wordpress/icons';
+import { pin, page, layout, symbolFilled, backup } from '@wordpress/icons';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { addQueryArgs, getPath, getQueryArg } from '@wordpress/url';
 import { useDebounce } from '@wordpress/compose';
@@ -26,7 +26,7 @@ import type {
 const { useHistory } = unlock< RouterPrivateApis >( routerPrivateApis );
 
 const icons = {
-	post,
+	post: pin,
 	page,
 	wp_template: layout,
 	wp_template_part: symbolFilled,

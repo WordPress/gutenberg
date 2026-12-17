@@ -37,6 +37,7 @@ import {
 } from './view-utils';
 import { ViewTabCount } from './view-tab-count';
 import { QuickEditModal } from './quick-edit-modal';
+import { ManageDrawer } from './manage-drawer';
 // Unlock WordPress private APIs
 const { useEntityRecordsWithPermissions } = unlock( coreDataPrivateApis );
 const { usePostActions, usePostFields } = unlock( editorPrivateApis );
@@ -450,4 +451,8 @@ function PostListView( {
 	);
 }
 
-export const stage = PostList;
+/*
+ * The route's content module only re-exports `stage`, so the management
+ * drawer travels with it, for the site editor's Pages view to load on demand.
+ */
+export const stage = Object.assign( PostList, { ManageDrawer } );

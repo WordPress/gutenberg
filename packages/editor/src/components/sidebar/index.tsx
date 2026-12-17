@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import {
 	BlockInspector,
@@ -31,9 +32,11 @@ const SIDEBAR_ACTIVE_BY_DEFAULT = true;
 function Sidebar( {
 	extraPanels,
 	onActionPerformed,
+	hasTrackTabs,
 }: {
 	extraPanels?: ReactNode;
 	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
+	hasTrackTabs?: boolean;
 } ) {
 	useAutoSwitchEditorSidebars();
 
@@ -95,10 +98,13 @@ function Sidebar( {
 	return (
 		<PluginSidebar
 			identifier={ tabName! }
-			header={ <SidebarHeader /> }
+			header={ <SidebarHeader hasTrackTabs={ hasTrackTabs } /> }
 			closeLabel={ __( 'Close Settings' ) }
 			className="editor-sidebar__panel"
-			headerClassName="editor-sidebar__panel-tabs"
+			headerClassName={ clsx(
+				'editor-sidebar__panel-tabs',
+				hasTrackTabs && 'has-track-tabs'
+			) }
 			title={
 				/* translators: button label text should, if possible, be under 16 characters. */
 				_x( 'Settings', 'panel button label' )

@@ -1,4 +1,10 @@
-import type { EntityLinks, MenuItem, Route } from './types';
+import type { EntityLinks, MenuItem, Route, View } from './types';
+import type {
+	listDocumentFirst,
+	recordEditedDocument,
+	seedDocumentHistory,
+	setOpenView,
+} from './private-actions';
 
 export function registerMenuItem( id: string, menuItem: MenuItem ) {
 	return {
@@ -13,6 +19,18 @@ export function updateMenuItem( id: string, updates: Partial< MenuItem > ) {
 		type: 'UPDATE_MENU_ITEM' as const,
 		id,
 		updates,
+	};
+}
+
+/**
+ * Registers a view in the rail at the start of the page.
+ *
+ * @param view The view to register. Registering an existing id replaces it.
+ */
+export function registerView( view: View ) {
+	return {
+		type: 'REGISTER_VIEW' as const,
+		view,
 	};
 }
 
@@ -49,6 +67,11 @@ export function setDashboardLink( dashboardLink: string ) {
 export type Action =
 	| ReturnType< typeof registerMenuItem >
 	| ReturnType< typeof updateMenuItem >
+	| ReturnType< typeof registerView >
 	| ReturnType< typeof registerRoute >
 	| ReturnType< typeof registerEntityLinks >
-	| ReturnType< typeof setDashboardLink >;
+	| ReturnType< typeof setDashboardLink >
+	| ReturnType< typeof setOpenView >
+	| ReturnType< typeof recordEditedDocument >
+	| ReturnType< typeof listDocumentFirst >
+	| ReturnType< typeof seedDocumentHistory >;

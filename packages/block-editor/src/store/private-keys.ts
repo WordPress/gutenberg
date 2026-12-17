@@ -15,6 +15,8 @@ export const isNavigationOverlayContextKey = Symbol(
 	'isNavigationOverlayContext'
 );
 export const isNavigationPostEditorKey = Symbol( 'isNavigationPostEditor' );
+// Lets blocks be selected in a canvas with `isPreviewMode`.
+export const isPreviewSelectableKey = Symbol( 'isPreviewSelectable' );
 export const mediaUploadOnSuccessKey = Symbol( 'mediaUploadOnSuccess' );
 export const mediaSideloadFromUrlKey = Symbol( 'mediaSideloadFromUrl' );
 export const openMediaEditorModalKey = Symbol( 'openMediaEditorModal' );

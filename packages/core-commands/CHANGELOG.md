@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Posts have the pin icon they have in the WordPress admin menu ([#88696](https://github.com/WordPress/gutenberg/pull/88696)).
+
 ## 2.4.0 (2026-12-16)
 
 ### Enhancements

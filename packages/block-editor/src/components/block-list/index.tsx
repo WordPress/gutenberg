@@ -73,7 +73,9 @@ function Root( { className, ...settings }: BlockListProps ) {
 		} = editorSettings;
 		const _editedContentOnlySection = getEditedContentOnlySection();
 		return {
-			isOutlineMode: outlineMode && ! isTyping(),
+			// An outline shows what a click would select, and nothing
+			// can be selected in a preview.
+			isOutlineMode: outlineMode && ! _isPreviewMode && ! isTyping(),
 			/*
 			 * Spotlight fades everything but the block being worked on, which
 			 * has nothing to offer a canvas that cannot be edited — a preview

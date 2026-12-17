@@ -1737,6 +1737,66 @@ describe( 'DataViews component', () => {
 		} );
 	} );
 
+	describe( 'collapsible groups in grid view', () => {
+		it( 'renders plain group headers unless the view asks for collapsible ones', async () => {
+			render(
+				<DataViewWrapper
+					view={ {
+						type: 'grid',
+						groupBy: { field: 'author', direction: 'asc' },
+					} }
+				/>
+			);
+
+			expect(
+				await screen.findByRole( 'heading', { name: 'Author: 1' } )
+			).toBeInTheDocument();
+			expect(
+				screen.queryByRole( 'button', { name: 'Author: 1' } )
+			).not.toBeInTheDocument();
+		} );
+
+		it( 'collapses and expands a group from its header', async () => {
+			const user = userEvent.setup();
+			render(
+				<DataViewWrapper
+					view={ {
+						type: 'grid',
+						groupBy: {
+							field: 'author',
+							direction: 'asc',
+							isCollapsible: true,
+						},
+					} }
+				/>
+			);
+
+			const header = await screen.findByRole( 'button', {
+				name: 'Author: 1',
+			} );
+			expect( header ).toHaveAttribute( 'aria-expanded', 'true' );
+			expect( screen.getAllByText( 'Hello World' )[ 0 ] ).toBeVisible();
+
+			await user.click( header );
+
+			expect( header ).toHaveAttribute( 'aria-expanded', 'false' );
+			await waitFor( () =>
+				expect(
+					screen.queryByText( 'Hello World' )
+				).not.toBeInTheDocument()
+			);
+			// The other group keeps its items.
+			expect( screen.getAllByText( 'Homepage' )[ 0 ] ).toBeVisible();
+
+			await user.click( header );
+
+			expect( header ).toHaveAttribute( 'aria-expanded', 'true' );
+			expect(
+				( await screen.findAllByText( 'Hello World' ) )[ 0 ]
+			).toBeVisible();
+		} );
+	} );
+
 	describe( 'in list view', () => {
 		it( 'should display the passed in data', async () => {
 			render(

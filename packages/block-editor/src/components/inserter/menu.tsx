@@ -5,14 +5,18 @@ import {
 	forwardRef,
 	useState,
 	useCallback,
-	useEffect,
 	useMemo,
 	useRef,
 	useLayoutEffect,
 } from '@wordpress/element';
-import { SearchControl, Popover as WCPopover } from '@wordpress/components';
+import {
+	Button as WCButton,
+	SearchControl,
+	Popover as WCPopover,
+} from '@wordpress/components';
 import { VisuallyHidden } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
+import { closeSmall } from '@wordpress/icons';
 import { useDebouncedInput, useViewportMatch } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import Tips from './tips';
@@ -21,6 +25,7 @@ import BlockTypesTab from './block-types-tab';
 import BlockPatternsTab from './block-patterns-tab';
 import { PatternCategoryPreviews } from './block-patterns-tab/pattern-category-previews';
 import { MediaTab } from './media-tab';
+import type { MediaSelection } from './media-tab';
 import InserterSearchResults from './search-results';
 import useInsertionPoint from './hooks/use-insertion-point';
 import { store as blockEditorStore } from '../../store';
@@ -35,6 +40,10 @@ import type { InserterItem } from '../../store/types';
 import type { InserterMenuProps, PatternCategory } from './types';
 
 const NOOP = () => {};
+
+// Few enough for the other kinds of content a search finds to be within reach.
+const INITIAL_PATTERN_RESULTS = 6;
+
 function InserterMenu(
 	{
 		rootClientId,
@@ -47,7 +56,7 @@ function InserterMenu(
 		__experimentalFilterValue = '',
 		shouldFocusBlock = true,
 		onPatternCategorySelection,
-		onClose = NOOP,
+		onClose,
 		__experimentalInitialTab,
 		__experimentalInitialCategory,
 	}: InserterMenuProps,
@@ -89,9 +98,12 @@ function InserterMenu(
 	const [ selectedPatternCategory, setSelectedPatternCategory ] = useState<
 		PatternCategory | null | undefined
 	>( __experimentalInitialCategory );
+	const [ mediaSelection, setMediaSelection ] = useState< MediaSelection >(
+		{}
+	);
 	const isLargeViewport = useViewportMatch( 'large' );
 	const isMobileViewport = useViewportMatch( 'medium', '<' );
-	const maybeCloseInserter = isMobileViewport ? onClose : NOOP;
+	const maybeCloseInserter = ( isMobileViewport && onClose ) || NOOP;
 
 	function getInitialTab() {
 		if ( __experimentalInitialTab ) {
@@ -207,90 +219,6 @@ function InserterMenu(
 		! delayedFilterValue &&
 		!! selectedPatternCategory;
 
-	const [ isScrolled, setIsScrolled ] = useState( false );
-	const blocksPanelRef = useRef< HTMLDivElement >( null );
-	const patternsPanelRef = useRef< HTMLDivElement >( null );
-	const mediaPanelRef = useRef< HTMLDivElement >( null );
-	useEffect( () => {
-		const handleScroll = ( event: Event ) => {
-			// The listener is on the panels.
-			setIsScrolled(
-				( event.currentTarget as HTMLElement ).scrollTop > 0
-			);
-		};
-		const panels = [
-			blocksPanelRef.current,
-			patternsPanelRef.current,
-			mediaPanelRef.current,
-			// The filter drops the panels that did not render.
-		].filter( Boolean ) as HTMLDivElement[];
-		panels.forEach( ( panel ) =>
-			panel.addEventListener( 'scroll', handleScroll )
-		);
-
-		return () => {
-			panels.forEach( ( panel ) =>
-				panel.removeEventListener( 'scroll', handleScroll )
-			);
-		};
-	}, [] );
-
-	const inserterSearch = useMemo( () => {
-		if ( selectedTab === 'media' ) {
-			return null;
-		}
-
-		return (
-			<>
-				<SearchControl
-					className={ clsx( 'block-editor-inserter__search', {
-						'is-scrolled': isScrolled,
-					} ) }
-					onChange={ ( value ) => {
-						if ( hoveredItem ) {
-							setHoveredItem( null );
-						}
-						setFilterValue( value );
-					} }
-					value={ filterValue }
-					label={ __( 'Search' ) }
-					placeholder={ __( 'Search' ) }
-				/>
-				{ !! delayedFilterValue && (
-					<InserterSearchResults
-						filterValue={ delayedFilterValue }
-						onSelect={ onSelect }
-						onHover={ onHover }
-						rootClientId={ rootClientId }
-						clientId={ clientId }
-						isAppender={ isAppender }
-						__experimentalInsertionIndex={
-							__experimentalInsertionIndex
-						}
-						showBlockDirectory
-						shouldFocusBlock={ shouldFocusBlock }
-						prioritizePatterns={ selectedTab === 'patterns' }
-					/>
-				) }
-			</>
-		);
-	}, [
-		selectedTab,
-		hoveredItem,
-		setHoveredItem,
-		setFilterValue,
-		filterValue,
-		delayedFilterValue,
-		onSelect,
-		onHover,
-		shouldFocusBlock,
-		clientId,
-		rootClientId,
-		__experimentalInsertionIndex,
-		isAppender,
-		isScrolled,
-	] );
-
 	const blocksTab = useMemo( () => {
 		return (
 			<>
@@ -352,10 +280,72 @@ function InserterMenu(
 		return (
 			<MediaTab
 				rootClientId={ destinationRootClientId }
+				selection={ mediaSelection }
+				onChangeSelection={ setMediaSelection }
 				onInsert={ onInsert }
 			/>
 		);
-	}, [ destinationRootClientId, onInsert ] );
+	}, [ destinationRootClientId, mediaSelection, onInsert ] );
+
+	// The inserter has one search for everything it offers. What the open tab
+	// holds comes first.
+	const searchResults = useMemo( () => {
+		if ( ! delayedFilterValue ) {
+			return null;
+		}
+		const mediaResults = hasMediaCategories && (
+			<MediaTab
+				title={
+					<div className="block-editor-inserter__panel-header">
+						<h2 className="block-editor-inserter__panel-title">
+							{ __( 'Media' ) }
+						</h2>
+					</div>
+				}
+				rootClientId={ destinationRootClientId }
+				search={ delayedFilterValue }
+				selection={ mediaSelection }
+				onChangeSelection={ setMediaSelection }
+				onInsert={ onInsert }
+			/>
+		);
+		return (
+			<div className="block-editor-inserter__search-results">
+				{ selectedTab === 'media' && mediaResults }
+				<InserterSearchResults
+					filterValue={ delayedFilterValue }
+					onSelect={ onSelect }
+					onHover={ onHover }
+					rootClientId={ rootClientId }
+					clientId={ clientId }
+					isAppender={ isAppender }
+					__experimentalInsertionIndex={
+						__experimentalInsertionIndex
+					}
+					showBlockDirectory
+					shouldFocusBlock={ shouldFocusBlock }
+					prioritizePatterns={ selectedTab === 'patterns' }
+					initialBlockPatterns={ INITIAL_PATTERN_RESULTS }
+					showTitles
+				/>
+				{ selectedTab !== 'media' && mediaResults }
+			</div>
+		);
+	}, [
+		delayedFilterValue,
+		hasMediaCategories,
+		destinationRootClientId,
+		mediaSelection,
+		onInsert,
+		selectedTab,
+		onSelect,
+		onHover,
+		rootClientId,
+		clientId,
+		isAppender,
+		__experimentalInsertionIndex,
+		shouldFocusBlock,
+	] );
 
 	const handleSetSelectedTab = ( value: string ) => {
 		// If no longer on patterns tab remove the category setting.
@@ -368,27 +358,18 @@ function InserterMenu(
 	// With only the Blocks tab, the tab list is hidden.
 	const hasSingleTab = ! hasPatternSource && ! hasMediaCategories;
 
-	// Focus first active tab, if any, or the search when the tabs are hidden.
+	// Focus the active tab, or the search when there are no tabs to see:
+	// Blocks is the only one, or the inserter opens on the results of a search.
 	const tabsRef = useRef< HTMLDivElement >( null );
+	const searchRef = useRef< HTMLInputElement >( null );
 	useLayoutEffect( () => {
-		if ( ! tabsRef.current ) {
-			return;
-		}
 		const frame = window.requestAnimationFrame( () => {
-			if ( hasSingleTab ) {
-				tabsRef.current
-					?.closest( '.block-editor-tabbed-sidebar' )
-					?.querySelector< HTMLElement >(
-						'.block-editor-inserter__search input'
-					)
-					?.focus();
-				return;
-			}
-			tabsRef.current
-				?.querySelector< HTMLElement >(
-					'[role="tab"][aria-selected="true"]'
-				)
-				?.focus();
+			const activeTab = hasSingleTab
+				? null
+				: tabsRef.current?.querySelector< HTMLElement >(
+						'[role="tab"][aria-selected="true"]'
+					);
+			( activeTab ?? searchRef.current )?.focus();
 		} );
 		return () => window.cancelAnimationFrame( frame );
 	}, [ hasSingleTab ] );
@@ -403,62 +384,66 @@ function InserterMenu(
 			ref={ ref }
 		>
 			<div className="block-editor-inserter__main-area">
-				<TabbedSidebar
-					ref={ tabsRef }
-					onSelect={ handleSetSelectedTab }
-					onClose={ onClose }
-					selectedTab={ selectedTab }
-					closeButtonLabel={ __( 'Close Block Inserter' ) }
-					tabs={ [
-						{
-							name: 'blocks',
-							title: __( 'Blocks' ),
-							panelRef: blocksPanelRef,
-							panel: (
-								<>
-									{ inserterSearch }
-									{ selectedTab === 'blocks' &&
-										! delayedFilterValue &&
-										blocksTab }
-								</>
-							),
-						},
-						// The widget editors, for one, have neither patterns nor
-						// media categories, which would leave these tabs empty.
-						...( hasPatternSource
-							? [
-									{
-										name: 'patterns',
-										title: __( 'Patterns' ),
-										panelRef: patternsPanelRef,
-										panel: (
-											<>
-												{ inserterSearch }
-												{ selectedTab === 'patterns' &&
-													! delayedFilterValue &&
-													patternsTab }
-											</>
-										),
-									},
-								]
-							: [] ),
-						...( hasMediaCategories
-							? [
-									{
-										name: 'media',
-										title: __( 'Media' ),
-										panelRef: mediaPanelRef,
-										panel: (
-											<>
-												{ inserterSearch }
-												{ mediaTab }
-											</>
-										),
-									},
-								]
-							: [] ),
-					] }
-				/>
+				<div className="block-editor-inserter__search-bar">
+					<SearchControl
+						ref={ searchRef }
+						className="block-editor-inserter__search-control"
+						onChange={ ( value ) => {
+							if ( hoveredItem ) {
+								setHoveredItem( null );
+							}
+							setFilterValue( value );
+						} }
+						value={ filterValue }
+						label={ __( 'Search' ) }
+						placeholder={ __( 'Search' ) }
+					/>
+					{ onClose && (
+						<WCButton
+							className="block-editor-inserter__close-button"
+							icon={ closeSmall }
+							label={ __( 'Close Block Inserter' ) }
+							onClick={ () => onClose() }
+							size="compact"
+						/>
+					) }
+				</div>
+				{ searchResults ?? (
+					<TabbedSidebar
+						ref={ tabsRef }
+						onSelect={ handleSetSelectedTab }
+						selectedTab={ selectedTab }
+						tabs={ [
+							{
+								name: 'blocks',
+								title: __( 'Blocks' ),
+								panel: selectedTab === 'blocks' && blocksTab,
+							},
+							// The widget editors, for one, have neither patterns nor
+							// media categories, which would leave these tabs empty.
+							...( hasPatternSource
+								? [
+										{
+											name: 'patterns',
+											title: __( 'Patterns' ),
+											panel:
+												selectedTab === 'patterns' &&
+												patternsTab,
+										},
+									]
+								: [] ),
+							...( hasMediaCategories
+								? [
+										{
+											name: 'media',
+											title: __( 'Media' ),
+											panel: mediaTab,
+										},
+									]
+								: [] ),
+						] }
+					/>
+				) }
 			</div>
 			{ showInserterHelpPanel && hoveredItem && (
 				<WCPopover

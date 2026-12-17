@@ -1179,9 +1179,6 @@
 		}
 	},
 	"packages/editor/src/components/header/style.scss": {
-		"logical-css/require-logical-properties": {
-			"count": 15
-		},
 		"declaration-property-max-values": {
 			"count": 2
 		}

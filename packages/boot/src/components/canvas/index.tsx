@@ -1,18 +1,34 @@
-import { useState, useEffect, useMemo } from '@wordpress/element';
+import {
+	useContext,
+	useState,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+} from '@wordpress/element';
 import { Spinner as WCSpinner } from '@wordpress/components';
 import { useNavigate, useSearch } from '@wordpress/route';
 import { __ } from '@wordpress/i18n';
 import { inertValue } from '@wordpress/react-inert-value';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import { usePrevious } from '@wordpress/compose';
+import { store as editorStore } from '@wordpress/editor';
 import { store as bootStore } from '../../store';
 import type { CanvasData } from '../../store/types';
 import BootBackButton from './back-button';
+import { useRail } from '../rail';
+import HeaderToggle from '../site-rail/header-toggle';
+import { getAdminBarItem } from '../site-rail/admin-bar';
+import { RailPanelContext } from '../site-rail/panel-context';
+import { PreviewHistoryContext } from '../site-rail/use-preview-history';
 import SitePreview from './site-preview';
 import useNavigateToEntityRecord, {
 	useActionPerformed,
 } from './use-navigate-to-entity-record';
 import { getDeviceType } from './viewport';
+import useOpenStylesFromRoute from './use-open-styles-from-route';
+import useSaveDraftOnLeave from './use-save-draft-on-leave';
 
 interface CanvasProps {
 	canvas: CanvasData;
@@ -57,6 +73,29 @@ export default function Canvas( { canvas }: CanvasProps ) {
 	 * the theme is still being read.
 	 */
 	const hasEntity = !! ( canvas.postType && canvas.postId );
+	const rail = useRail();
+	const hasRail = !! rail;
+	useOpenStylesFromRoute( hasRail );
+	// The editor draws the open section's panel in the place the shell keeps
+	// for it, between the rail and the editor.
+	const railPanel = useContext( RailPanelContext );
+	const previewHistory = useContext( PreviewHistoryContext );
+	const editorRail = useMemo(
+		() =>
+			rail
+				? {
+						...rail,
+						panelContainer: railPanel,
+						previewHistory,
+						// A route that names no entity shows the homepage.
+						isHomepage: ! hasEntity,
+					}
+				: undefined,
+		[ rail, railPanel, previewHistory, hasEntity ]
+	);
+	// With a section open beside it, the editor steps back to a preview of
+	// the document, until asked to edit it again.
+	const isBrowsing = !! rail?.openViewId;
 	const isBlockTheme = useSelect(
 		( select ) =>
 			(
@@ -96,7 +135,7 @@ export default function Canvas( { canvas }: CanvasProps ) {
 	 */
 	const settings = useMemo(
 		() => ( {
-			isPreviewMode: canvas.isPreview,
+			isPreviewMode: canvas.isPreview || isBrowsing,
 			styles: canvas.isPreview
 				? [ { css: 'body{min-height:100vh;}' } ]
 				: [],
@@ -105,6 +144,7 @@ export default function Canvas( { canvas }: CanvasProps ) {
 		} ),
 		[
 			canvas.isPreview,
+			isBrowsing,
 			onNavigateToEntityRecord,
 			onNavigateToPreviousEntityRecord,
 		]
@@ -121,6 +161,33 @@ export default function Canvas( { canvas }: CanvasProps ) {
 				console.error( 'Failed to load lazy editor:', error );
 			} );
 	}, [] );
+
+	/*
+	 * The editor keeps its canvas when it opens something else, scroll
+	 * position included. Start each newly opened entity at its top, once the
+	 * editor shows it, so the old one doesn't jump first.
+	 */
+	const containerRef = useRef< HTMLDivElement >( null );
+	const editorEntity = useSelect( ( select ) => {
+		const { getCurrentPostType, getCurrentPostId } = select( editorStore );
+		const id = getCurrentPostId();
+		return id ? `${ getCurrentPostType() }:${ id }` : null;
+	}, [] );
+	const previousEditorEntity = usePrevious( editorEntity );
+	useSaveDraftOnLeave( editorEntity, previousEditorEntity );
+	useLayoutEffect( () => {
+		if (
+			! previousEditorEntity ||
+			! editorEntity ||
+			previousEditorEntity === editorEntity
+		) {
+			return;
+		}
+		const iframe = containerRef.current?.querySelector< HTMLIFrameElement >(
+			'iframe[name="editor-canvas"]'
+		);
+		iframe?.contentDocument?.scrollingElement?.scrollTo( 0, 0 );
+	}, [ editorEntity, previousEditorEntity ] );
 
 	// Nothing for the editor to open, so show the site the route configures.
 	if ( ! hasEntity && isBlockTheme === false ) {
@@ -147,15 +214,30 @@ export default function Canvas( { canvas }: CanvasProps ) {
 
 	// Render back button in full-screen mode (when not preview)
 	// Uses render prop pattern to receive fillProps from Slot
-	const backButton = ! canvas.isPreview
-		? ( { length }: { length: number } ) => (
-				<BootBackButton length={ length } />
-			)
-		: undefined;
+	// With a rail, the way out of the editor is the site editor's menu, in
+	// the admin bar. On a page without an admin bar, the menu's button takes
+	// the back button's place; with one, the header has no back button.
+	const hasAdminBarMenu = hasRail && !! getAdminBarItem();
+	const backButton =
+		! canvas.isPreview && ! hasAdminBarMenu
+			? ( { length }: { length: number } ) => {
+					if ( length > 1 ) {
+						return null;
+					}
+					return rail ? (
+						<HeaderToggle rail={ rail } />
+					) : (
+						<BootBackButton length={ length } />
+					);
+				}
+			: undefined;
 
 	// Render the editor with canvas data
 	return (
-		<div style={ { height: '100%', position: 'relative' } }>
+		<div
+			ref={ containerRef }
+			style={ { height: '100%', position: 'relative' } }
+		>
 			<div
 				style={ { height: '100%' } }
 				inert={ inertValue( canvas.isPreview ) }
@@ -168,6 +250,7 @@ export default function Canvas( { canvas }: CanvasProps ) {
 					backButton={ backButton }
 					onActionPerformed={ onActionPerformed }
 					initialViewport={ getDeviceType( viewport ) }
+					rail={ editorRail }
 				/>
 			</div>
 			{ canvas.isPreview && editLink && (

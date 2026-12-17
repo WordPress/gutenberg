@@ -429,6 +429,14 @@
 		> *:not(.block-editor-block-list__block) {
 			pointer-events: none;
 		}
+
+		// A preview shows the content as the site does, so a block that
+		// was clicked has no ring. Moving through the blocks with the
+		// keyboard still shows which of them has focus.
+		&:focus:not(:focus-visible)::after {
+			outline: none;
+			box-shadow: none;
+		}
 	}
 }
 

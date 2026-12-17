@@ -1,0 +1,53 @@
+@use "@wordpress/base-styles/variables" as *;
+
+/*
+ * What is being edited, sitting directly on the slim header: an icon that says
+ * what kind of thing it is, and its title.
+ */
+.editor-document-title {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--wpds-dimension-gap-xs);
+	height: $button-size-compact;
+	// Flex items will, by default, refuse to shrink below a minimum
+	// intrinsic width. In order to shrink this flexbox item, and
+	// subsequently truncate child text, we set an explicit min-width.
+	// See https://dev.w3.org/csswg/css-flexbox/#min-size-auto
+	min-width: 0;
+	width: min(100%, 450px);
+}
+
+.editor-document-title__content {
+	display: flex;
+	align-items: center;
+	gap: var(--wpds-dimension-gap-sm);
+	min-width: 0;
+	overflow: hidden;
+	color: var(--wpds-color-foreground-content-neutral);
+
+	h1 {
+		display: flex;
+		align-items: center;
+		min-width: 0;
+		font-weight: 400;
+		white-space: nowrap;
+		overflow: hidden;
+	}
+}
+
+.editor-document-title__icon {
+	flex-shrink: 0;
+	color: currentColor;
+
+	// A global element wears the synced color, as its outline does.
+	.editor-document-title.is-global & {
+		color: var(--wp-block-synced-color);
+	}
+}
+
+.editor-document-title__text {
+	color: currentColor;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}

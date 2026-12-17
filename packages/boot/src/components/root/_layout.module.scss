@@ -21,10 +21,17 @@
 	}
 
 	@include mixins.break-medium {
-		min-height: calc(100vh - #{variables.$admin-bar-height});
+		// A page can give the admin bar a height of its own.
+		min-height: calc(100vh - var(--wp-admin--admin-bar--height, #{variables.$admin-bar-height}));
 
 		body:has(.layout.has-full-canvas) & {
 			min-height: 100vh;
+		}
+
+		// The admin bar stays on screen above the rail and its panel, so
+		// they end where the window does.
+		body:has(.layout.has-full-canvas) &:is(.has-site-rail, .has-rail-panel) {
+			min-height: 0;
 		}
 	}
 }
@@ -263,6 +270,151 @@
 		@include mixins.break-medium {
 			top: variables.$admin-bar-height;
 
+		}
+	}
+}
+
+// A page with a rail has chrome in the admin bar's color: the background of
+// the tokens generated for it.
+.layout.has-rail-chrome {
+	background: var(--wpds-color-background-surface-neutral);
+}
+
+// The rail takes the start of the screen, and the open section's panel
+// comes next, so the canvas starts after both.
+.layout.has-site-rail {
+	--wp-boot-rail-width: #{variables.$grid-unit-60};
+}
+
+// The editor, and the panel of an open section, are surfaces on the page's
+// chrome. Both are edged and rounded as the design system's card is.
+.layout {
+	--wp-boot-chrome-border-width: var(--wpds-border-width-xs);
+	--wp-boot-chrome-border-color: var(--wpds-color-stroke-surface-neutral);
+	--wp-boot-chrome-radius: var(--wpds-border-radius-lg);
+}
+
+// While a section is open, the page's chrome shows between the section's
+// panel and the editor, and after the editor. The two stay as tall as the
+// editor always is: under the admin bar, down to the bottom of the window.
+.layout.has-rail-panel {
+	@include mixins.break-medium {
+		// The panel's content keeps its width inside the panel's edges.
+		--wp-boot-rail-panel-width: calc(#{variables.$secondary-sidebar-width} + 2 * var(--wp-boot-chrome-border-width));
+		--wp-boot-chrome-gap: var(--wpds-dimension-gap-sm);
+	}
+}
+
+// The editor is as tall whether it is being used or previewed beside a
+// section: it starts under the admin bar and reaches the bottom of the
+// window. The chrome shows above it and before it, so those two sides are
+// edged, and both of its top corners are rounded, under the admin bar.
+.layout:is(.has-site-rail, .has-rail-panel) .canvas,
+.layout:is(.has-site-rail, .has-rail-panel).has-full-canvas .canvas {
+	top: var(--wp-admin--admin-bar--height, 0px);
+	bottom: 0;
+	inset-inline-start: calc(var(--wp-boot-rail-width, 0px) + var(--wp-boot-rail-panel-width, 0px) + var(--wp-boot-chrome-gap, 0px));
+	inset-inline-end: var(--wp-boot-chrome-gap, 0px);
+	width: auto;
+	height: auto;
+	border: 0 solid var(--wp-boot-chrome-border-color);
+	border-block-start-width: var(--wp-boot-chrome-border-width);
+	border-inline-start-width: var(--wp-boot-chrome-border-width);
+	border-radius: 0;
+	border-start-start-radius: var(--wp-boot-chrome-radius);
+	border-start-end-radius: var(--wp-boot-chrome-radius);
+	box-shadow: none;
+}
+
+// Beside an open section the chrome shows after the editor too, so that
+// side is edged as well.
+.layout.has-rail-panel .canvas,
+.layout.has-rail-panel.has-full-canvas .canvas {
+	@include mixins.break-medium {
+		border-inline-end-width: var(--wp-boot-chrome-border-width);
+	}
+}
+
+// The editor gives way to a section's panel, and takes the room back, in
+// step with the panel.
+.layout:has(.rail-panel) .canvas {
+	transition-property: inset-inline-start, inset-inline-end;
+	transition-duration: var(--wp-boot-rail-panel-duration);
+	transition-timing-function: var(--wp-boot-rail-panel-easing);
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+// On a small screen the panel takes the editor's place, and closing it
+// brings the editor back.
+@media (max-width: #{breakpoints.$break-medium}) {
+	.layout.has-rail-panel .surfaces {
+		display: none;
+	}
+}
+
+// How long the panel takes to open and close, and how it eases.
+.layout {
+	--wp-boot-rail-panel-duration: var(--wpds-motion-duration-lg);
+	--wp-boot-rail-panel-easing: var(--wpds-motion-easing-balanced);
+}
+
+// The panel of the section that is open, between the rail and the editor.
+// The editor draws the section into it.
+.rail-panel {
+	display: none;
+	flex: 1 1 auto;
+	min-width: 0;
+	box-sizing: border-box;
+	height: 100%;
+	overflow: hidden;
+	background: var(--wpds-color-background-surface-neutral-strong);
+	color: var(--wpds-color-foreground-content-neutral);
+	// The canvas is fixed in place, and starts after the panel.
+	position: relative;
+	z-index: 2;
+
+	.layout.has-rail-panel & {
+		display: block;
+	}
+
+	// With room for both, the panel slides open beside the editor, as tall
+	// as the editor is and rounded at the top as it is, and its content
+	// keeps its width while it does. Its edges go once it has slid shut.
+	@include mixins.break-medium {
+		display: block;
+		flex: 0 0 auto;
+		width: 0;
+		height: auto;
+		border: 0 solid var(--wp-boot-chrome-border-color);
+		border-start-start-radius: var(--wp-boot-chrome-radius);
+		border-start-end-radius: var(--wp-boot-chrome-radius);
+		visibility: hidden;
+		transition:
+			width var(--wp-boot-rail-panel-duration) var(--wp-boot-rail-panel-easing),
+			border-width 0s var(--wp-boot-rail-panel-duration),
+			visibility 0s var(--wp-boot-rail-panel-duration);
+
+		.layout.has-rail-panel & {
+			width: var(--wp-boot-rail-panel-width);
+			border-width: var(--wp-boot-chrome-border-width);
+			// It reaches the bottom of the window, as the editor does.
+			border-block-end-width: 0;
+			visibility: visible;
+			transition-property: width;
+			transition-duration: var(--wp-boot-rail-panel-duration);
+			transition-timing-function: var(--wp-boot-rail-panel-easing);
+			transition-delay: 0s;
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			transition: none;
+
+			.layout.has-rail-panel & {
+				transition: none;
+			}
 		}
 	}
 }

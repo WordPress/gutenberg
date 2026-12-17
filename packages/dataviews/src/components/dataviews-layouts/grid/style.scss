@@ -337,6 +337,32 @@
 	padding: 0 var(--wpds-dimension-padding-2xl);
 	container-type: inline-size;
 }
+// The header of a group that can be collapsed is a button. Its look is the
+// button's own: this only places it, at the start of the row.
+.dataviews-view-grid__group-header.is-collapsible {
+	display: flex;
+	justify-content: flex-start;
+	// The gap of the group already spaces the header from its items.
+	margin-block-end: 0;
+	// Room for the focus ring of the button, which the scroll area would
+	// otherwise clip on the first header.
+	padding-block: calc(2 * var(--wpds-border-width-focus));
+
+	// The button has no edge at rest, so what the eye aligns is its label:
+	// pull the button back by its own padding to line the label up with the
+	// items below.
+	> button {
+		margin-inline-start: calc(-1 * var(--wpds-dimension-padding-md));
+
+		// A button that expands something takes the accent colour while it
+		// is expanded, which is how every group starts. A header stays the
+		// colour of a heading, and only changes on hover like other buttons.
+		&[aria-expanded="true"]:not(:hover) {
+			color: inherit;
+		}
+	}
+}
+
 .dataviews-view-grid__bulk-actions-header {
 	position: sticky;
 	top: 0;

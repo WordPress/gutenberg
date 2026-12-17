@@ -1,16 +1,20 @@
 import type { ReactNode } from 'react';
-import { useSelect } from '@wordpress/data';
+import { useSelect, useDispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Existing usage; avoid UI migration during TypeScript conversion.
 	Notice as WCNotice,
 } from '@wordpress/components';
+import { useEffect, useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { styles } from '@wordpress/icons';
+import { store as interfaceStore } from '@wordpress/interface';
 import { store as editorStore } from '../../store';
 import { TEMPLATE_POST_TYPE } from '../../store/constants';
 import EditorInterface, {
 	type EditorInterfaceProps,
 } from '../editor-interface';
+import { STYLES_RAIL_VIEW_ID } from '../editor-interface/rail';
 import {
 	ExperimentalEditorProvider,
 	type ExperimentalEditorProviderProps,
@@ -18,6 +22,10 @@ import {
 import Sidebar from '../sidebar';
 import NotesSidebar from '../collab-sidebar';
 import GlobalStylesSidebar from '../global-styles-sidebar';
+import GlobalStylesRailView, {
+	GlobalStylesRailActions,
+} from '../global-styles-sidebar/rail-view';
+import { sidebars } from '../sidebar/constants';
 import { GlobalStylesRenderer } from '../global-styles-renderer';
 
 interface EditorProps extends EditorInterfaceProps {
@@ -51,6 +59,7 @@ function Editor( {
 	// to account for site editor and post editor differences for now.
 	extraContent,
 	extraSidebarPanels,
+	rail,
 	...props
 }: EditorProps ) {
 	const {
@@ -59,7 +68,9 @@ function Editor( {
 		hasLoadedPost,
 		error,
 		isBlockTheme,
+		canEditGlobalStyles,
 		showGlobalStyles,
+		isGlobalStylesSidebarActive,
 	} = useSelect(
 		( select ) => {
 			const {
@@ -113,15 +124,52 @@ function Editor( {
 						{ message?: string } | undefined
 				 )?.message,
 				isBlockTheme: _isBlockTheme,
+				canEditGlobalStyles: _isBlockTheme && userCanEditGlobalStyles,
 				showGlobalStyles:
 					_isBlockTheme &&
 					userCanEditGlobalStyles &&
 					( currentPostType === 'wp_template' ||
 						currentRenderingMode === 'template-locked' ),
+				isGlobalStylesSidebarActive:
+					select( interfaceStore ).getActiveComplementaryArea(
+						'core'
+					) === 'edit-site/global-styles',
 			};
 		},
 		[ postType, postId, templateId ]
 	);
+
+	/*
+	 * With a rail of the site's views, Styles is one of them, whatever is
+	 * being edited, rather than a sidebar of its own on the right.
+	 */
+	const railWithStyles = useMemo( () => {
+		if ( ! rail || ! canEditGlobalStyles ) {
+			return rail;
+		}
+		return {
+			...rail,
+			views: [
+				...rail.views,
+				{
+					id: STYLES_RAIL_VIEW_ID,
+					label: __( 'Styles' ),
+					icon: styles,
+					component: GlobalStylesRailView,
+					actions: GlobalStylesRailActions,
+				},
+			],
+		};
+	}, [ rail, canEditGlobalStyles ] );
+
+	// The Styles sidebar may still be the open one from before there was a
+	// rail; the document's settings take its place.
+	const { enableComplementaryArea } = useDispatch( interfaceStore );
+	useEffect( () => {
+		if ( rail && isGlobalStylesSidebarActive ) {
+			enableComplementaryArea( 'core', sidebars.document );
+		}
+	}, [ rail, isGlobalStylesSidebarActive, enableComplementaryArea ] );
 
 	return (
 		<>
@@ -147,17 +195,22 @@ function Editor( {
 					renderingMode={ renderingMode }
 					useSubRegistry={ false }
 				>
-					<EditorInterface { ...props }>
+					<EditorInterface
+						{ ...props }
+						rail={ railWithStyles }
+						onActionPerformed={ onActionPerformed }
+					>
 						{ extraContent }
 					</EditorInterface>
 					{ children }
 					<Sidebar
 						onActionPerformed={ onActionPerformed }
 						extraPanels={ extraSidebarPanels }
+						hasTrackTabs={ !! rail }
 					/>
 					<NotesSidebar />
 					{ isBlockTheme && <GlobalStylesRenderer /> }
-					{ showGlobalStyles && <GlobalStylesSidebar /> }
+					{ showGlobalStyles && ! rail && <GlobalStylesSidebar /> }
 				</ExperimentalEditorProvider>
 			) }
 		</>

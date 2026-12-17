@@ -19,9 +19,10 @@ export interface TabbedSidebarProps {
 	 */
 	defaultTabId?: string;
 	/**
-	 * Function called when the close button is clicked.
+	 * Function called when the close button is clicked. Without it, there is
+	 * no close button.
 	 */
-	onClose: () => void;
+	onClose?: () => void;
 	/**
 	 * Function called when a tab is selected. Receives the selected tab's ID.
 	 */
@@ -37,5 +38,5 @@ export interface TabbedSidebarProps {
 	/**
 	 * Accessibility label for the close button.
 	 */
-	closeButtonLabel: string;
+	closeButtonLabel?: string;
 }

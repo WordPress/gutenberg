@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Add template: Single posts have the pin icon that posts have in the WordPress admin menu ([#88696](https://github.com/WordPress/gutenberg/pull/88696)).
+
 ## 8.4.0 (2026-12-16)
 
 ### Enhancements

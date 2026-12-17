@@ -31,10 +31,23 @@ export function useWritingFlow(): [
 	ReactElement,
 ] {
 	const [ before, ref, after ] = useTabNav();
-	const hasMultiSelection = useSelect(
-		( select ) => select( blockEditorStore ).hasMultiSelection(),
-		[]
-	);
+	const { hasMultiSelection, isPreviewMode } = useSelect( ( select ) => {
+		const { hasMultiSelection: _hasMultiSelection, getSettings } =
+			select( blockEditorStore );
+		return {
+			hasMultiSelection: _hasMultiSelection(),
+			isPreviewMode: !! getSettings().isPreviewMode,
+		};
+	}, [] );
+
+	/*
+	 * A preview only shows the content. What selects blocks, puts a caret
+	 * in them, or changes them from the keyboard, the clipboard or a drop
+	 * is left out of it, so the canvas behaves as a page in a browser does:
+	 * text is selected and copied as text, and nothing is written.
+	 */
+	const forEditing = < T, >( editingRef: T ) =>
+		isPreviewMode ? undefined : editingRef;
 
 	return [
 		before,
@@ -42,24 +55,24 @@ export function useWritingFlow(): [
 			// Same-node listeners run in registration order, and the undo of
 			// an automatic change must claim Escape before the tab-nav
 			// listeners step out of the canvas.
-			useUndoAutomaticChange(),
+			forEditing( useUndoAutomaticChange() ),
 			ref,
-			useEditableRootEventHandlers(),
-			useClipboardHandler(),
-			useMultiBlockFormatShortcuts(),
-			useInput(),
-			useEditableRoot(),
-			useHomeEnd(),
+			forEditing( useEditableRootEventHandlers() ),
+			forEditing( useClipboardHandler() ),
+			forEditing( useMultiBlockFormatShortcuts() ),
+			forEditing( useInput() ),
+			forEditing( useEditableRoot() ),
+			forEditing( useHomeEnd() ),
 			useDragSelection(),
 			// Before the selection observer, which then reads the caret put
 			// back.
-			useRestoreTapCaret(),
-			useSelectionObserver(),
-			useUndoKeyboardSlide(),
+			forEditing( useRestoreTapCaret() ),
+			forEditing( useSelectionObserver() ),
+			forEditing( useUndoKeyboardSlide() ),
 			usePreventFocusCapture(),
-			useClickSelection(),
-			useMultiSelection(),
-			useSelectAll(),
+			forEditing( useClickSelection() ),
+			forEditing( useMultiSelection() ),
+			forEditing( useSelectAll() ),
 			useArrowNav(),
 			usePreviewModeNav(),
 			useRefEffect< HTMLElement >(

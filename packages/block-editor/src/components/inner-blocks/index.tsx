@@ -248,7 +248,10 @@ export function useInnerBlocksProps<
 				getBlockEditingMode,
 				getBlockSettings,
 				getSectionRootClientId,
+				getSettings,
 			} = unlock( select( blockEditorStore ) );
+			// Nothing is dropped into a preview.
+			const isPreviewMode = !! getSettings().isPreviewMode;
 
 			if ( ! clientId ) {
 				const sectionRootClientId = getSectionRootClientId();
@@ -258,7 +261,8 @@ export function useInnerBlocksProps<
 				// drop zones - the actual 'root' block list and the section root.
 				return {
 					isDropZoneDisabled:
-						isZoomOut() && sectionRootClientId !== '',
+						isPreviewMode ||
+						( isZoomOut() && sectionRootClientId !== '' ),
 				};
 			}
 
@@ -268,7 +272,8 @@ export function useInnerBlocksProps<
 			const parentClientId = getBlockRootClientId( clientId );
 			const [ defaultLayout ] = getBlockSettings( clientId, 'layout' );
 
-			let _isDropZoneDisabled = blockEditingMode === 'disabled';
+			let _isDropZoneDisabled =
+				isPreviewMode || blockEditingMode === 'disabled';
 
 			if ( isZoomOut() ) {
 				// In zoom out mode, we want to disable the drop zone for the sections.
