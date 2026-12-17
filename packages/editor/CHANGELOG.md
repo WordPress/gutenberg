@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Notes: Enable notes on saved templates and template parts in the site editor, resolving the note's target post from the template record's `wp_id` ([#81548](https://github.com/WordPress/gutenberg/pull/81548)).
+
 ## 16.4.0 (2026-12-16)
 
 ### Enhancements
