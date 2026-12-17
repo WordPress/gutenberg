@@ -19,7 +19,7 @@ const semver: {
 } = require( 'semver' );
 const runNpm: (
 	args: string[],
-	options: { cwd: string; env: NodeJS.ProcessEnv }
+	options: { cwd: string; env: NodeJS.ProcessEnv; signal?: AbortSignal }
 ) => Promise< unknown > = require( './lib/run-npm.cts' );
 
 const bumps = [
@@ -123,6 +123,29 @@ function describeCommit( git: Git, commit: string ) {
 	return { baselineTag, baselineCommit, distance };
 }
 
+/**
+ * Check that the checkout still has the input commit and release baseline.
+ *
+ * @param git         Runs Git in the publishing checkout.
+ * @param inputCommit Commit used to select packages.
+ * @param plan        Baseline used to select packages.
+ */
+export function checkVersionPlan(
+	git: Git,
+	inputCommit: string,
+	plan: Pick< VersionPlan, 'baselineTag' | 'baselineCommit' >
+) {
+	const commit = git( 'rev-parse', 'HEAD' ).trim();
+	const { baselineTag, baselineCommit } = describeCommit( git, commit );
+	if (
+		inputCommit !== commit ||
+		plan.baselineTag !== baselineTag ||
+		plan.baselineCommit !== baselineCommit
+	) {
+		throw new Error( 'The version plan is stale. Calculate a new plan.' );
+	}
+}
+
 function readPackages( git: Git, commit: string ) {
 	const manifests = git(
 		'ls-tree',
@@ -217,6 +240,13 @@ function getChangedDirectories(
 	);
 }
 
+function dependencyDirectory( spec: string ) {
+	if ( spec.startsWith( './' ) || spec.startsWith( '../' ) ) {
+		return spec;
+	}
+	return /^(?:file:|link:)(.*)$/.exec( spec )?.[ 1 ];
+}
+
 /**
  * Check whether a dependency resolves to another release package.
  *
@@ -235,7 +265,7 @@ function isLocalDependency(
 	if ( spec.startsWith( 'workspace:' ) ) {
 		return true;
 	}
-	const directory = /^(?:file:|link:)(.*)$/.exec( spec )?.[ 1 ];
+	const directory = dependencyDirectory( spec );
 	if ( directory !== undefined ) {
 		return (
 			resolve(
@@ -436,7 +466,10 @@ function updateManifest(
 		) {
 			continue;
 		}
-		if ( /^(?:file:|link:|workspace:[*^~]$)/.test( spec ) ) {
+		if (
+			dependencyDirectory( spec ) !== undefined ||
+			/^workspace:[*^~]$/.test( spec )
+		) {
 			continue;
 		}
 		const prefix = /^workspace:[*~^]?/.exec( spec )?.[ 0 ] ?? '^';
@@ -488,11 +521,15 @@ function updatePackageLock( contents: string, manifest: Manifest ) {
  * @param plan                   Package versions calculated for the checkout.
  * @param options                Lockfile options for the release route.
  * @param options.legacyPeerDeps Pass --legacy-peer-deps for development releases.
+ * @param options.signal         Cancel the lockfile update and restore the original files.
  */
 export async function applyVersionPlan(
 	repository: string,
 	plan: VersionPlan,
-	{ legacyPeerDeps = false }: { legacyPeerDeps?: boolean } = {}
+	{
+		legacyPeerDeps = false,
+		signal,
+	}: { legacyPeerDeps?: boolean; signal?: AbortSignal } = {}
 ): Promise< void > {
 	const root = checkoutRoot( repository );
 	const git = repositoryGit( root );
@@ -504,17 +541,7 @@ export async function applyVersionPlan(
 	).replace( /\r?\n$/, '' );
 	closeSync( openSync( lockPath, 'wx' ) );
 	try {
-		const commit = git( 'rev-parse', 'HEAD' ).trim();
-		const { baselineTag, baselineCommit } = describeCommit( git, commit );
-		if (
-			plan.commit !== commit ||
-			plan.baselineTag !== baselineTag ||
-			plan.baselineCommit !== baselineCommit
-		) {
-			throw new Error(
-				'The version plan is stale. Calculate a new plan.'
-			);
-		}
+		checkVersionPlan( git, plan.commit, plan );
 		if ( git( 'status', '--porcelain=v1', '--untracked-files=all' ) ) {
 			throw new Error(
 				'Applying a version plan requires a clean checkout.'
@@ -524,7 +551,7 @@ export async function applyVersionPlan(
 			return;
 		}
 
-		const packages = readPackages( git, commit );
+		const packages = readPackages( git, plan.commit );
 		const versions = new Map(
 			plan.packages.map( ( { name, version } ) => [ name, version ] )
 		);
@@ -591,7 +618,7 @@ export async function applyVersionPlan(
 						'--no-audit',
 						...( legacyPeerDeps ? [ '--legacy-peer-deps' ] : [] ),
 					],
-					{ cwd: root, env: releaseGitEnvironment() }
+					{ cwd: root, env: releaseGitEnvironment(), signal }
 				);
 			}
 		} catch ( error ) {
@@ -641,9 +668,23 @@ if ( import.meta.main ) {
 		} else {
 			const plan = planPackageVersions( repository, increment, preid );
 			if ( values.apply ) {
-				await applyVersionPlan( repository, plan, {
-					legacyPeerDeps: values[ 'legacy-peer-deps' ],
-				} );
+				const controller = new AbortController();
+				const interrupt = ( signal: NodeJS.Signals ) =>
+					controller.abort( signal );
+				process.on( 'SIGINT', interrupt );
+				process.on( 'SIGTERM', interrupt );
+				try {
+					await applyVersionPlan( repository, plan, {
+						legacyPeerDeps: values[ 'legacy-peer-deps' ],
+						signal: controller.signal,
+					} );
+				} finally {
+					process.off( 'SIGINT', interrupt );
+					process.off( 'SIGTERM', interrupt );
+					if ( controller.signal.aborted ) {
+						process.kill( process.pid, controller.signal.reason );
+					}
+				}
 			}
 			process.stdout.write( JSON.stringify( plan, null, 2 ) + '\n' );
 		}

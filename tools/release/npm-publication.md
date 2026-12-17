@@ -18,7 +18,9 @@ Use the same `next`, `latest`, `bugfix`, or `wp --wp-version X.Y` route as prepa
 
 The publisher reads each expected npm version and checks any existing version's `gitHead` and the release's dist-tag. It saves the prepared state to `origin` before any package upload. It installs with the recorded npm flags and validates every missing package's archive before sending the first one. It checks the archive's digest again at upload and publishes by explicit tarball path. Package and root `publish` and `postpublish` hooks run for uploads completed in that invocation.
 
-The command verifies the registry before updating the publishing branch and package tags. Stable and bugfix releases then backport the changelog and version commits to `trunk`. Stable also backports to the recorded `release/X.Y` branch. The last step deletes the prepared refs. WordPress `wp/X.Y` releases keep their `publish-npm-packages/wp/X.Y` staging branch after publication or cancellation. The command requires a fast-forward when advancing an existing staging branch for a new preparation.
+The publisher uploads required dependencies and required peers before packages that need them. It uses the version ranges in the validated archives and orders only the missing versions. If those dependencies form a cycle, it stops before the first upload.
+
+The command verifies the registry before updating the publishing branch and package tags. Stable and bugfix releases then backport the changelog and version commits to `trunk`. Stable also backports to the recorded `release/X.Y` branch. The last step deletes the prepared refs. WordPress `wp/X.Y` releases keep their `publish-npm-packages/wp/X.Y` staging branch after publication or cancellation. A new preparation can replace an abandoned WordPress version commit after cancellation or a failed push of the prepared refs. The publisher checks for saved refs, public package tags and unrelated changes before replacing the commit. If the staging branch changes during the check, inspect the branch before retrying.
 
 ## Resume from a fresh clone
 
@@ -34,6 +36,8 @@ The command reads the release from `refs/npm-release/wp-next/*`, `refs/npm-relea
 When npm may have accepted an upload, the command checks the expected version before continuing. On a fresh invocation it checks every prepared version again and uploads only missing versions. If the publishing branch already contains the prepared commit and every package tag points to it, the command resumes backports and cleanup without querying npm. It detects backports by their source commit or equivalent patch. It also checks the prepared package versions at the destination tip. A reverted version or a missing manifest stops cleanup and preserves the prepared refs.
 
 ## Cancel before publication
+
+If an upload failed, [resume the release](#resume-from-a-fresh-clone) first. npm can accept a version and still report it as missing for a short time. In that case `--cancel` can delete the saved release needed for automatic recovery. Cancelling does not remove any version from npm.
 
 Use `--cancel` with the same route. Use `--record` to cancel a local preparation that has no saved remote refs. Confirm that no other publisher is active for the release.
 

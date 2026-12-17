@@ -3,8 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { isAbsolute } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
-
+import type { PackedPackage } from '../pack-packages.mts';
 const require = createRequire( import.meta.url );
+const semver: {
+	satisfies: ( version: string, range: string ) => boolean;
+} = require( 'semver' );
 export const npm: (
 	args: string[],
 	options: { cwd: string; stdio?: 'pipe' | 'inherit' }
@@ -12,7 +15,7 @@ export const npm: (
 
 type Version = { name: string; version: string };
 export type Package = Version & { directory: string; registry?: string };
-export type Archive = Version & { path: string; integrity: string };
+export type Archive = PackedPackage;
 type Metadata = {
 	name: string;
 	version: string;
@@ -164,7 +167,11 @@ export function releaseRegistry(
 		let pending = await missing( packages );
 		for ( let attempt = 0; pending.length && attempt < 17; attempt++ ) {
 			await setTimeout( Math.min( 1_000 * 2 ** attempt, 120_000 ) );
+			const retryingSubset = pending.length < packages.length;
 			pending = await missing( pending );
+			if ( retryingSubset && ! pending.length ) {
+				pending = await missing( packages );
+			}
 		}
 		if ( pending.length ) {
 			throw new Error(
@@ -190,7 +197,9 @@ export function releaseRegistry(
 		try {
 			await npm( args, { cwd } );
 		} catch ( error ) {
-			// A failed upload can have reached the registry.
+			process.stderr.write(
+				`npm may have accepted ${ packageSpec( pkg ) }. Checking the registry. If publication stops, retry before cancelling. Cancellation removes the saved release needed for automatic recovery.\n`
+			);
 			if ( ( await missing( [ pkg ] ) ).length ) {
 				throw error;
 			}
@@ -238,4 +247,45 @@ export function matchArchives( pending: Version[], archives: Archive[] ) {
 		);
 	}
 	return matched;
+}
+
+export function orderUploads(
+	pending: Package[],
+	archives: ReadonlyMap< string, Archive >
+) {
+	const byName = new Map( pending.map( ( pkg ) => [ pkg.name, pkg ] ) );
+	const remaining = new Map< Package, Package[] >();
+	for ( const pkg of pending ) {
+		const { manifest } = archives.get( packageSpec( pkg ) )!;
+		const required = Object.entries( manifest.dependencies ?? {} ).filter(
+			( [ name ] ) =>
+				! Object.hasOwn( manifest.optionalDependencies ?? {}, name )
+		);
+		const peers = Object.entries( manifest.peerDependencies ?? {} ).filter(
+			( [ name ] ) => ! manifest.peerDependenciesMeta?.[ name ]?.optional
+		);
+		const dependencies: Package[] = [];
+		for ( const [ name, range ] of [ ...required, ...peers ] ) {
+			const dependency = byName.get( name );
+			if ( dependency && semver.satisfies( dependency.version, range ) ) {
+				dependencies.push( dependency );
+			}
+		}
+		remaining.set( pkg, dependencies );
+	}
+
+	const ordered: Package[] = [];
+	while ( remaining.size ) {
+		const next = pending.find( ( pkg ) =>
+			remaining.get( pkg )?.every( ( dep ) => ! remaining.has( dep ) )
+		);
+		if ( ! next ) {
+			throw new Error(
+				`A dependency cycle blocks publication of ${ [ ...remaining.keys() ].map( packageSpec ).join( ', ' ) }.`
+			);
+		}
+		remaining.delete( next );
+		ordered.push( next );
+	}
+	return ordered;
 }

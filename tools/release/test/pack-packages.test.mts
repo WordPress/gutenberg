@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
 	mkdirSync,
@@ -332,5 +332,130 @@ test(
 			packPackages( checkout, commit, [ target ], output ),
 			/must point to a public package/
 		);
+	}
+);
+
+test.each( [ 'SIGINT', 'SIGTERM' ] )(
+	'restores the checkout and permits a retry after %s during the build',
+	{ timeout: 30_000 },
+	async ( signal ) => {
+		const { checkout, output, git, commit } = fixture( signal, {
+			'package.json': JSON.stringify( {
+				name: 'repo',
+				private: true,
+				scripts: {
+					prepack: `node -e "if(process.env.GUTENBERG_TEST_PACKER_PID) process.kill(Number(process.env.GUTENBERG_TEST_PACKER_PID), '${ signal }')"`,
+				},
+			} ),
+		} );
+		const packer = new URL( '../pack-packages.mts', import.meta.url );
+		const result = spawnSync(
+			process.execPath,
+			[
+				'--input-type=module',
+				'-e',
+				`import { packPackages } from '${ packer }';
+				process.env.GUTENBERG_TEST_PACKER_PID = String(process.pid);
+				const [ checkout, commit, pending, output ] = process.argv.slice(1);
+				await packPackages(checkout, commit, JSON.parse(pending), output);`,
+				checkout,
+				commit,
+				JSON.stringify( [ leaf, target ] ),
+				output,
+			],
+			{ timeout: 15_000, killSignal: 'SIGKILL' }
+		);
+		assert.equal( result.signal, signal, result.stderr.toString() );
+		assert.equal( git( 'status', '--porcelain' ), '' );
+		assert.deepEqual( readdirSync( output ), [] );
+		const packed = await packPackages(
+			checkout,
+			commit,
+			[ leaf, target ],
+			output
+		);
+		assert.equal( packed.length, 2 );
+		assert.equal( git( 'status', '--porcelain' ), '' );
+	}
+);
+
+test( 'resolves nested directory links and preserves remote dependencies', async () => {
+	const specifier = 'src/../../leaf';
+	const external = {
+		alias: 'npm:@fixture/alias@^1',
+		hosted: 'owner/repo#main',
+		url: 'https://example.org/releases/remote.tgz',
+	};
+	const { checkout, output, commit } = fixture( 'nested', {
+		[ manifestPath ]: JSON.stringify( {
+			...target,
+			dependencies: { [ leaf.name ]: specifier, ...external },
+			devDependencies: { [ leaf.name ]: specifier },
+		} ),
+	} );
+	const [ packed ] = await packPackages(
+		checkout,
+		commit,
+		[ target ],
+		output
+	);
+	const manifest = JSON.parse(
+		execFileSync( 'tar', [ '-xOf', packed.path, 'package/package.json' ], {
+			encoding: 'utf8',
+		} )
+	);
+	assert.deepEqual( manifest.dependencies, {
+		[ leaf.name ]: '^3.0.0-next.0',
+		...external,
+	} );
+	assert.deepEqual( manifest.devDependencies, { [ leaf.name ]: specifier } );
+} );
+
+test.each( [
+	[ 'dependencies', './.local' ],
+	[ 'dependencies', '.local' ],
+	[ 'optionalDependencies', '~/local' ],
+	[ 'peerDependencies', 'nested/deps/missing' ],
+	[ 'dependencies', 'archive.tgz' ],
+] )(
+	'rejects a local %s entry %s without a public target',
+	async ( field, specifier ) => {
+		const { checkout, output, commit } = fixture(
+			specifier.replaceAll( '/', '-' ),
+			{
+				[ manifestPath ]: JSON.stringify( {
+					...target,
+					[ field ]: { [ leaf.name ]: specifier },
+				} ),
+			}
+		);
+		await assert.rejects(
+			packPackages( checkout, commit, [ target ], output ),
+			/must point to a public package/
+		);
+	}
+);
+
+test.each( [ 'exports', 'imports' ] )(
+	'rejects a hook that changes only the order of conditions in %s',
+	async ( field ) => {
+		const key = field === 'exports' ? '.' : '#internal';
+		const { checkout, output, git, commit } = fixture( field, {
+			[ manifestPath ]: JSON.stringify( {
+				...target,
+				[ field ]: {
+					[ key ]: { import: './module.js', default: './index.js' },
+				},
+				scripts: {
+					prepack: `node -e "const p = require('./package.json'); const map = p.${ field }; map['${ key }'] = Object.fromEntries(Object.entries(map['${ key }']).reverse()); require('node:fs').writeFileSync('package.json', JSON.stringify(p))"`,
+				},
+			} ),
+		} );
+		await assert.rejects(
+			packPackages( checkout, commit, [ target ], output ),
+			/unexpected package.json/
+		);
+		assert.deepEqual( readdirSync( output ), [] );
+		assert.equal( git( 'status', '--porcelain' ), '' );
 	}
 );

@@ -16,9 +16,17 @@ import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { backport, gitIn } from '../lib/release-publication-git.mts';
+import {
+	backport,
+	clearRemoteRelease,
+	gitIn,
+	readLocalRelease,
+	saveRemoteRelease,
+} from '../lib/release-publication-git.mts';
+import type { Archive } from '../lib/release-publication-registry.mts';
 import {
 	matchArchives,
+	orderUploads,
 	verifyArchive,
 } from '../lib/release-publication-registry.mts';
 
@@ -39,6 +47,65 @@ type Packument = {
 	'dist-tags': Record< string, string >;
 };
 
+describe( 'npm upload order', () => {
+	function order(
+		manifests: Record< string, Partial< Archive[ 'manifest' ] > >
+	) {
+		const pending = Object.keys( manifests ).map( ( name ) => ( {
+			name,
+			version: '1.0.0',
+			directory: `packages/${ name }`,
+		} ) );
+		const archives = pending.map( ( { name, version } ) => ( {
+			name,
+			version,
+			path: `/${ name }.tgz`,
+			integrity: 'sha512-' + 'A'.repeat( 86 ) + '==',
+			manifest: { name, version, ...manifests[ name ] },
+		} ) );
+		return orderUploads( pending, matchArchives( pending, archives ) ).map(
+			( pkg ) => pkg.name
+		);
+	}
+
+	it( 'publishes transitive dependencies first and keeps ready packages in order', () => {
+		expect(
+			order( {
+				a: { dependencies: { b: '^1.0.0' } },
+				b: { peerDependencies: { c: '^1.0.0' } },
+				d: {},
+				c: {},
+			} )
+		).toEqual( [ 'd', 'c', 'b', 'a' ] );
+	} );
+
+	it( 'ignores optional dependencies and versions outside the required range', () => {
+		expect(
+			order( {
+				a: {
+					dependencies: { b: '^1.0.0', c: '^2.0.0' },
+					optionalDependencies: { b: '^1.0.0' },
+					peerDependencies: { d: '^1.0.0' },
+					peerDependenciesMeta: { d: { optional: true } },
+				},
+				b: {},
+				c: {},
+				d: {},
+			} )
+		).toEqual( [ 'a', 'b', 'c', 'd' ] );
+	} );
+
+	it( 'rejects a cycle before publishing any package', () => {
+		expect( () =>
+			order( {
+				a: {},
+				b: { dependencies: { c: '^1.0.0' } },
+				c: { dependencies: { b: '^1.0.0' } },
+			} )
+		).toThrow( 'dependency cycle' );
+	} );
+} );
+
 describe( 'npm publication and recovery', () => {
 	let directory: string;
 	let checkout: string;
@@ -52,6 +119,7 @@ describe( 'npm publication and recovery', () => {
 	let uploads: string[];
 	let reads: string[];
 	let lostResponse: boolean;
+	let hideOnce: { name: string; onRead?: () => void } | undefined;
 	let failedLookup: string | undefined;
 	let server: ReturnType< typeof createServer >;
 
@@ -181,6 +249,7 @@ describe( 'npm publication and recovery', () => {
 		uploads = [];
 		reads = [];
 		lostResponse = false;
+		hideOnce = undefined;
 		failedLookup = undefined;
 		server = createServer( async ( request, response ) => {
 			const path = decodeURIComponent(
@@ -204,6 +273,10 @@ describe( 'npm publication and recovery', () => {
 				reads.push( name );
 				if ( name === failedLookup ) {
 					send( 500, { error: 'Lookup failed' } );
+				} else if ( published[ name ] && hideOnce?.name === name ) {
+					hideOnce.onRead?.();
+					hideOnce = undefined;
+					send( 404, { error: 'Not visible yet' } );
 				} else if ( published[ name ] ) {
 					send( 200, published[ name ] );
 				} else {
@@ -434,6 +507,39 @@ describe( 'npm publication and recovery', () => {
 		checkPublic();
 	}, 60_000 );
 
+	it( 'publishes missing dependencies before consumers on resume', async () => {
+		const version = '1.0.2';
+		const releaseTags = names.map( ( name ) => `${ name }@${ version }` );
+		file( 'packages/a/package.json', {
+			name: names[ 0 ],
+			version,
+			dependencies: { [ names[ 1 ] ]: 'file:../b' },
+		} );
+		file( 'packages/b/package.json', {
+			name: names[ 1 ],
+			version,
+			dependencies: { [ names[ 2 ] ]: '^1.0.2' },
+		} );
+		writePackage( names[ 2 ], version );
+		git(
+			'commit',
+			'--quiet',
+			'-am',
+			'chore(release): publish',
+			'-m',
+			releaseTags.map( ( tag ) => ` - ${ tag }` ).join( '\n' )
+		);
+		prepared = git( 'rev-parse', 'HEAD' );
+		for ( const tag of releaseTags ) {
+			git( 'tag', '--annotate', '--message', tag, tag );
+		}
+		pushLerna( releaseTags );
+		seed( names[ 2 ], version, prepared );
+
+		await run( fresh() );
+		expect( uploads ).toEqual( [ releaseTags[ 1 ], releaseTags[ 0 ] ] );
+	}, 45_000 );
+
 	it( 'does not upload the first archive when the second lacks its declared executable', async () => {
 		const releaseTags = names
 			.slice( 0, 2 )
@@ -492,6 +598,87 @@ describe( 'npm publication and recovery', () => {
 			);
 			expect( uploads ).toEqual( [] );
 			expect( scratch() ).toContain( `${ prefix }/commit` );
+		}
+	);
+
+	it( 'rechecks every dist-tag after retrying a missing version', async () => {
+		hideOnce = {
+			name: names[ 1 ],
+			onRead() {
+				published[ names[ 0 ] ][ 'dist-tags' ].next = '1.0.2';
+			},
+		};
+		await expect( run( checkout, '--record', recordFile ) ).rejects.toThrow(
+			`npm dist-tag next for ${ names[ 0 ] } points to 1.0.2`
+		);
+		expect( uploads ).toEqual( tags );
+		expect( scratch() ).toContain( `${ prefix }/commit` );
+		expect( gitAt( remote, 'rev-parse', 'refs/heads/wp/next' ) ).toBe(
+			baseline
+		);
+		expect( gitAt( remote, 'tag' ) ).toBe( '' );
+	}, 45_000 );
+
+	it( 'checks the complete release once a missing version appears', async () => {
+		hideOnce = { name: names[ 1 ] };
+		await run( checkout, '--record', recordFile );
+		const [ a, b ] = names;
+		expect( reads.slice( -5 ) ).toEqual( [ a, b, b, a, b ] );
+		expect( uploads ).toEqual( tags );
+		checkPublic();
+	}, 45_000 );
+
+	it( 'warns about a lost reply and resumes without repeating the upload', async () => {
+		lostResponse = true;
+		hideOnce = { name: names[ 0 ] };
+		await expect(
+			run( checkout, '--record', recordFile )
+		).rejects.toMatchObject( {
+			stderr: expect.stringContaining(
+				`npm may have accepted ${ tags[ 0 ] }`
+			),
+		} );
+		expect( uploads ).toEqual( [ tags[ 0 ] ] );
+		expect( scratch() ).toContain( `${ prefix }/commit` );
+
+		await run( fresh() );
+		expect( uploads ).toEqual( tags );
+		checkPublic();
+	}, 60_000 );
+
+	it( 'warns before explicit cancellation when npm still reports a missing version', async () => {
+		lostResponse = true;
+		hideOnce = { name: names[ 0 ] };
+		await expect(
+			run( checkout, '--record', recordFile )
+		).rejects.toThrow();
+		expect( uploads ).toEqual( [ tags[ 0 ] ] );
+		expect( scratch() ).toContain( `${ prefix }/commit` );
+		hideOnce = { name: names[ 0 ] };
+		const { stdout, stderr } = await run( fresh(), '--cancel' );
+		expect( stderr ).toContain( 'automatic recovery' );
+		expect( JSON.parse( stdout ).status ).toBe( 'cancelled' );
+		expect( scratch() ).toBe( '' );
+		expect( published[ names[ 0 ] ].versions[ '1.0.1' ].gitHead ).toBe(
+			prepared
+		);
+	}, 45_000 );
+
+	it.each( [ 'visible version', 'failed lookup' ] )(
+		'refuses cancellation on a %s',
+		async ( reason ) => {
+			pushLerna();
+			const saved = scratch();
+			if ( reason === 'failed lookup' ) {
+				failedLookup = names[ 1 ];
+			} else {
+				seed( names[ 1 ], '1.0.1', prepared );
+			}
+			await expect( run( fresh(), '--cancel' ) ).rejects.toThrow(
+				reason === 'failed lookup' ? 'E500' : 'Cannot cancel'
+			);
+			expect( scratch() ).toBe( saved );
+			expect( uploads ).toEqual( [] );
 		}
 	);
 
@@ -592,6 +779,176 @@ describe( 'npm publication and recovery', () => {
 		expect( reads ).toEqual( [] );
 	} );
 
+	describe( 'WordPress staging branch', () => {
+		const config = {
+			route: 'wp',
+			branch: 'wp/7.2',
+			distTag: 'wp-7.2',
+		} as const;
+		const staging = 'refs/heads/publish-npm-packages/wp/7.2';
+		const saved = 'refs/npm-release/wp-7.2/commit';
+
+		function save( client = gitIn( checkout ) ) {
+			const release = readLocalRelease(
+				client,
+				checkout,
+				config,
+				recordFile
+			)!;
+			return saveRemoteRelease( client, config, release );
+		}
+
+		beforeEach( () => {
+			git(
+				'push',
+				'--no-follow-tags',
+				'origin',
+				`${ baseline }:refs/heads/wp/7.2`
+			);
+			const record = JSON.parse( readFileSync( recordFile, 'utf8' ) );
+			writeFileSync(
+				recordFile,
+				JSON.stringify( {
+					...record,
+					releaseType: 'wp',
+					npmReleaseBranch: config.branch,
+					distTag: config.distTag,
+					pluginReleaseBranch: null,
+				} )
+			);
+		} );
+
+		function prepareAgain() {
+			git( 'checkout', '--detach', baseline );
+			const tag = `${ names[ 2 ] }@1.0.1`;
+			writePackage( names[ 2 ], '1.0.1' );
+			git(
+				'commit',
+				'-am',
+				'chore(release): publish',
+				'-m',
+				` - ${ tag }`
+			);
+			git( 'tag', '--annotate', '--message', tag, tag );
+			const record = JSON.parse( readFileSync( recordFile, 'utf8' ) );
+			writeFileSync(
+				recordFile,
+				JSON.stringify( {
+					...record,
+					publishCommit: git( 'rev-parse', 'HEAD' ),
+					publishTree: git( 'rev-parse', 'HEAD^{tree}' ),
+					packages: [ { name: names[ 2 ], version: '1.0.1', tag } ],
+				} )
+			);
+		}
+
+		it( 'replaces a cancelled preparation and retains the staging branch', () => {
+			clearRemoteRelease( gitIn( checkout ), save() );
+			expect( gitAt( remote, 'rev-parse', staging ) ).toBe( prepared );
+			prepareAgain();
+			save();
+			for ( const ref of [ staging, saved ] ) {
+				expect( gitAt( remote, 'rev-parse', ref ) ).toBe(
+					git( 'rev-parse', 'HEAD' )
+				);
+			}
+		} );
+
+		it( 'replaces the staging commit after a failed prepared ref push', () => {
+			const client = gitIn( checkout );
+			const reject: typeof client = ( args, acceptable ) => {
+				if (
+					args[ 0 ] === 'push' &&
+					args.includes( `${ prepared }:${ saved }` )
+				) {
+					throw new Error( 'Prepared ref push rejected' );
+				}
+				return client( args, acceptable );
+			};
+			expect( () => save( reject ) ).toThrow(
+				'Prepared ref push rejected'
+			);
+			expect( gitAt( remote, 'rev-parse', staging ) ).toBe( prepared );
+			prepareAgain();
+			save();
+			expect( gitAt( remote, 'rev-parse', staging ) ).toBe(
+				git( 'rev-parse', 'HEAD' )
+			);
+		} );
+
+		it( 'checks the lease when replacing a cancelled preparation', () => {
+			clearRemoteRelease( gitIn( checkout ), save() );
+			prepareAgain();
+			const client = gitIn( checkout );
+			const other = git(
+				'commit-tree',
+				'HEAD^{tree}',
+				'-p',
+				prepared,
+				'-m',
+				'Other work'
+			);
+			expect( () =>
+				save( ( args, acceptable ) => {
+					if ( args[ 0 ] === 'push' ) {
+						git(
+							'push',
+							'--no-follow-tags',
+							'origin',
+							`${ other }:${ staging }`
+						);
+					}
+					return client( args, acceptable );
+				} )
+			).toThrow( 'git push failed' );
+			expect( gitAt( remote, 'rev-parse', staging ) ).toBe( other );
+		} );
+
+		it( 'preserves a staging commit with a public package tag', () => {
+			clearRemoteRelease( gitIn( checkout ), save() );
+			git(
+				'push',
+				'--no-follow-tags',
+				'origin',
+				`refs/tags/${ tags[ 0 ] }`
+			);
+			prepareAgain();
+			expect( () => save() ).toThrow( 'cannot advance' );
+			expect( gitAt( remote, 'rev-parse', staging ) ).toBe( prepared );
+		} );
+
+		it( 'preserves an active preparation', () => {
+			save();
+			prepareAgain();
+			expect( () => save() ).toThrow( 'Prepared refs already exist' );
+			for ( const ref of [ staging, saved ] ) {
+				expect( gitAt( remote, 'rev-parse', ref ) ).toBe( prepared );
+			}
+		} );
+
+		it( 'preserves unrelated work on the staging branch', () => {
+			file( 'unrelated', 'Work in progress' );
+			git( 'add', 'unrelated' );
+			git(
+				'commit',
+				'-m',
+				'chore(release): publish',
+				'-m',
+				` - ${ tags[ 0 ] }`
+			);
+			const other = git( 'rev-parse', 'HEAD' );
+			git(
+				'push',
+				'--no-follow-tags',
+				'origin',
+				`${ other }:${ staging }`
+			);
+			prepareAgain();
+			expect( () => save() ).toThrow( 'cannot advance' );
+			expect( gitAt( remote, 'rev-parse', staging ) ).toBe( other );
+		} );
+	} );
+
 	it( 'skips older unmarked backports after the version commit changed a changelog line', () => {
 		git( 'checkout', '--detach', baseline );
 		file( 'packages/a/CHANGELOG.md', 'Changelog update\n' );
@@ -688,7 +1045,7 @@ describe( 'npm publication and recovery', () => {
 		const integrity =
 			'sha512-' +
 			createHash( 'sha512' ).update( 'archive' ).digest( 'base64' );
-		const archive = { ...pkg, path, integrity };
+		const archive = { ...pkg, path, integrity, manifest: pkg };
 		expect(
 			matchArchives( [ pkg ], [ archive ] ).get( tags[ 0 ] )
 		).toEqual( archive );

@@ -21,6 +21,7 @@ import type { Config, Git, Release } from './lib/release-publication-git.mts';
 import {
 	matchArchives,
 	npm,
+	orderUploads,
 	packageSpec,
 	releaseRegistry,
 	verifyArchive,
@@ -31,6 +32,9 @@ const onExit: (
 	callback: () => void,
 	options: { alwaysLast: boolean }
 ) => () => void = require( 'signal-exit' );
+
+const cancelWarning =
+	'npm may still report a recent upload as missing. --cancel deletes the saved release needed for automatic recovery.';
 
 function assertClean( git: Git ) {
 	if (
@@ -195,6 +199,9 @@ async function runPublication(
 			await cancelRelease( checkout, config, release );
 			assertUnpublished( publicState( git, config, release ) );
 			savedReleaseStillMatches();
+			if ( saved.size ) {
+				process.stderr.write( cancelWarning + '\n' );
+			}
 			clearRemoteRelease( git, saved );
 			return { status: 'cancelled', commit: release.commit };
 		}
@@ -246,7 +253,7 @@ async function runPublication(
 				savedReleaseStillMatches();
 				publicState( git, config, release );
 				const stillMissing = await registry.missing( pending );
-				for ( const pkg of stillMissing ) {
+				for ( const pkg of orderUploads( stillMissing, archives ) ) {
 					process.stderr.write(
 						`Publishing ${ packageSpec( pkg ) }.\n`
 					);
@@ -297,7 +304,7 @@ async function main() {
 		},
 	} );
 	if ( values.help ) {
-		process.stdout.write( usage + '\n' );
+		process.stdout.write( `${ usage }\n\n${ cancelWarning }\n` );
 		return;
 	}
 	const [ directory, type, ...rest ] = positionals;
