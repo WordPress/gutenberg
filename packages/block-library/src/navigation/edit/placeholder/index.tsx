@@ -1,6 +1,6 @@
 import {
 	Placeholder,
-	Button,
+	Button as WCButton,
 	Spinner as WCSpinner,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
@@ -23,7 +23,16 @@ export default function NavigationPlaceholder( {
 	onCreateEmpty,
 }: NavigationPlaceholderProps ) {
 	const { isResolving: isResolvingMenus, hasResolved: hasResolvedMenus } =
-		useEntityRecords( 'root', 'menu', { per_page: -1, context: 'view' } );
+		useEntityRecords(
+			'root',
+			'menu',
+			{ per_page: -1, context: 'view' },
+			{ enabled: canUserCreateNavigationMenus }
+		);
+
+	// Classic menus are only loaded for users who can import them.
+	const hasResolvedSetupOptions =
+		hasResolvedMenus || ! canUserCreateNavigationMenus;
 
 	useEffect( () => {
 		if ( ! isSelected ) {
@@ -34,10 +43,10 @@ export default function NavigationPlaceholder( {
 			speak( __( 'Loading navigation block setup options…' ) );
 		}
 
-		if ( hasResolvedMenus ) {
+		if ( hasResolvedSetupOptions ) {
 			speak( __( 'Navigation block setup options ready.' ) );
 		}
-	}, [ hasResolvedMenus, isResolvingMenus, isSelected ] );
+	}, [ hasResolvedSetupOptions, isResolvingMenus, isSelected ] );
 
 	const isResolvingActions =
 		isResolvingMenus && isResolvingCanUserCreateNavigationMenus;
@@ -75,13 +84,13 @@ export default function NavigationPlaceholder( {
 						<hr />
 
 						{ canUserCreateNavigationMenus && (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								variant="tertiary"
 								onClick={ onCreateEmpty }
 							>
 								{ __( 'Start empty' ) }
-							</Button>
+							</WCButton>
 						) }
 					</div>
 				</div>

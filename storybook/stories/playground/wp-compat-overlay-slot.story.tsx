@@ -1,4 +1,8 @@
-import { Modal, Popover as WCPopover, Button } from '@wordpress/components';
+import {
+	Modal,
+	Popover as WCPopover,
+	Button as WCButton,
+} from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import {
 	Autocomplete,
@@ -88,13 +92,13 @@ export const InsideComponentsModal = {
 		const [ isOpen, setIsOpen ] = useState( false );
 		return (
 			<>
-				<Button
+				<WCButton
 					variant="primary"
 					onClick={ () => setIsOpen( true ) }
 					__next40pxDefaultSize
 				>
 					Open `@wordpress/components` Modal
-				</Button>
+				</WCButton>
 				{ isOpen && (
 					<Modal
 						title="Modal from @wordpress/components"
@@ -218,14 +222,14 @@ export const InsideComponentsPopover = {
 		const [ isOpen, setIsOpen ] = useState( false );
 		return (
 			<>
-				<Button
+				<WCButton
 					ref={ setAnchor }
 					variant="primary"
 					onClick={ () => setIsOpen( ( v ) => ! v ) }
 					__next40pxDefaultSize
 				>
 					Toggle `@wordpress/components` Popover
-				</Button>
+				</WCButton>
 				{ isOpen && anchor && (
 					<WCPopover
 						anchor={ anchor }
