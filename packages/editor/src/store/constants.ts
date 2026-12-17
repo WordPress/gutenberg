@@ -18,6 +18,10 @@ export const AUTOSAVE_PROPERTIES = [ 'title', 'excerpt', 'content' ];
  * ID of the notice that offers the browser backup.
  */
 export const BROWSER_BACKUP_NOTICE_ID = 'wpEditorAutosaveRestore';
+/**
+ * Statuses where saving the post does not change what visitors can see.
+ */
+export const UNPUBLISHED_POST_STATUSES = [ 'auto-draft', 'draft', 'pending' ];
 export const TEMPLATE_PART_AREA_DEFAULT_CATEGORY = 'uncategorized';
 export const TEMPLATE_POST_TYPE = 'wp_template';
 export const TEMPLATE_PART_POST_TYPE = 'wp_template_part';
