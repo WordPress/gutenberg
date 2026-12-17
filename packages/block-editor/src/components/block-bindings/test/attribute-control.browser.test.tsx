@@ -4,12 +4,16 @@ import { page, userEvent } from 'vitest/browser';
 import { __experimentalToolsPanel as ToolsPanel } from '@wordpress/components';
 import {
 	registerBlockBindingsSource,
+	registerBlockType,
 	unregisterBlockBindingsSource,
+	unregisterBlockType,
 } from '@wordpress/blocks';
-import { useSelect } from '@wordpress/data';
+import { dispatch, useSelect } from '@wordpress/data';
+import type { select as dataSelect } from '@wordpress/data';
 import type { Mock } from 'vitest';
 import useBlockBindingsUtils from '../use-block-bindings-utils';
 import BlockBindingsAttributeControl from '../attribute-control';
+import { store as blockEditorStore } from '../../../store';
 import type { Binding } from '../../../utils/block-bindings';
 import type { BlockBindingsField } from '../types';
 
@@ -32,6 +36,29 @@ const source = {
 	getFieldsList: () => [ field ],
 	label: 'Post meta',
 };
+const settingsSource = {
+	name: 'test/settings',
+	label: 'Settings',
+	getValues: () => ( {} ),
+	getFieldsList: ( { select }: { select: unknown } ) =>
+		( select as typeof dataSelect )( blockEditorStore ).getSettings()
+			.bindingsTestFields,
+};
+
+async function renderControlWithStore( binding: Binding ) {
+	( useBlockBindingsUtils as Mock ).mockReturnValue( {
+		updateBlockBindings,
+	} );
+	await render(
+		<ToolsPanel label="Attributes" resetAll={ () => {} }>
+			<BlockBindingsAttributeControl
+				attribute="content"
+				binding={ binding }
+				blockName="test/bindable"
+			/>
+		</ToolsPanel>
+	);
+}
 
 async function renderControl(
 	binding?: Binding,
@@ -82,11 +109,18 @@ describe( 'BlockBindingsAttributeControl', () => {
 	beforeEach( () => {
 		updateBlockBindings.mockReset();
 		registerBlockBindingsSource( source );
+		registerBlockType( 'test/bindable', {
+			apiVersion: 3,
+			title: 'Bindable',
+			attributes: { content: { type: 'rich-text' } },
+			save: () => null,
+		} );
 	} );
 
 	afterEach( async () => {
 		await cleanup();
 		unregisterBlockBindingsSource( source.name );
+		unregisterBlockType( 'test/bindable' );
 	} );
 
 	it( 'selects a source field', async () => {
@@ -127,6 +161,39 @@ describe( 'BlockBindingsAttributeControl', () => {
 		await expect
 			.element( page.getByRole( 'button', { name: /content/i } ) )
 			.toHaveTextContent( field.label );
+	} );
+
+	it( 'reads the fields from the store without a useSelect warning', async () => {
+		await renderControlWithStore( {
+			source: source.name,
+			args: field.args,
+		} );
+
+		await expect
+			.element( page.getByRole( 'button', { name: /content/i } ) )
+			.toHaveTextContent( field.label );
+		expect( console ).not.toHaveWarned();
+	} );
+
+	it( 'shows the fields a source returns after the store changes', async () => {
+		registerBlockBindingsSource( settingsSource );
+		dispatch( blockEditorStore ).updateSettings( {
+			bindingsTestFields: [ field ],
+		} );
+		await renderControlWithStore( {
+			source: settingsSource.name,
+			args: field.args,
+		} );
+		const control = page.getByRole( 'button', { name: /content/i } );
+		await expect.element( control ).toHaveTextContent( field.label );
+
+		dispatch( blockEditorStore ).updateSettings( {
+			bindingsTestFields: [ { ...field, label: 'SEO headline' } ],
+		} );
+		await expect.element( control ).toHaveTextContent( 'SEO headline' );
+
+		await cleanup();
+		unregisterBlockBindingsSource( settingsSource.name );
 	} );
 
 	it( 'uses all explicit arguments to find the selected field label', async () => {
