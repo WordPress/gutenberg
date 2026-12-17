@@ -12,8 +12,8 @@
  * The patch merges into the existing `featured_media` member by id, leaving the
  * rest of the form untouched.
  *
- * @param Gutenberg_View_Config_Data $data The view configuration container for the entity.
- * @return Gutenberg_View_Config_Data The updated view configuration container.
+ * @param WP_View_Config_Data $data The view configuration container for the entity.
+ * @return WP_View_Config_Data The updated view configuration container.
  */
 function _gutenberg_update_featured_media_layout_in_view_config( $data ) {
 	return $data->merge(
