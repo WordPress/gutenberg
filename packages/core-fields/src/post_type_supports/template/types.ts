@@ -7,8 +7,9 @@ export interface PostWithTemplate {
 	slug?: string;
 	template?: string;
 	/**
-	 * The templates a classic theme offers for the post, as slug and title
-	 * pairs. Block themes do not send it.
+	 * The templates the theme offers for the post, as slug and title pairs,
+	 * including the ones added with the `theme_templates` filters. Only the
+	 * post editor sends it.
 	 */
 	available_templates?: Record< string, string >;
 }
