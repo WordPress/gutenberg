@@ -1,15 +1,20 @@
 /**
  * Get the actual translation function name from a CallExpression callee.
  *
- * Returns the "__" part from __ or i18n.__.
+ * Returns the "__" part from __ or i18n.__, or an empty string for any other
+ * callee.
  *
- * @param {Object} callee
+ * @param {import('estree').Expression | import('estree').Super} callee Callee node.
  * @return {string} Function name.
  */
 function getTranslateFunctionName( callee ) {
-	return callee.property && callee.property.name
-		? callee.property.name
-		: callee.name;
+	if ( callee.type === 'MemberExpression' ) {
+		return callee.property.type === 'Identifier'
+			? callee.property.name
+			: '';
+	}
+
+	return callee.type === 'Identifier' ? callee.name : '';
 }
 
 module.exports = {

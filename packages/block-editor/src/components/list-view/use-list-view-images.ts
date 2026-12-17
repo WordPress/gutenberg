@@ -91,7 +91,7 @@ function getImagesFromBlock(
 	// Only blocks with an image getter are read, so it exists and the
 	// attributes match.
 	const images = block
-		? IMAGE_GETTERS[ block.name ]!( block as unknown as ImageBlock )
+		? IMAGE_GETTERS[ block.name ]!( block as ImageBlock )
 		: undefined;
 
 	if ( ! images ) {

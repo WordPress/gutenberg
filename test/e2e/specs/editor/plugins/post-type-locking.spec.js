@@ -113,7 +113,7 @@ test.describe( 'Post-type locking', () => {
 			] );
 		} );
 
-		test( 'should show invalid template notice if the blocks do not match the templte', async ( {
+		test( 'should show invalid template notice if the blocks do not match the template', async ( {
 			page,
 			pageUtils,
 		} ) => {
