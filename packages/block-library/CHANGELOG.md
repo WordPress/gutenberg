@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
+-   Navigation Submenu: Wrap a Login/out block in a list item, so the submenu stays a valid list. Submenus now use the Navigation block's `block_core_navigation_listable_blocks` list, so a third-party block is wrapped only when a plugin adds it to that filter ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).
+-   Navigation: Wrap Login/out in a list item, like Site Title and Site Logo, so it stays inside the menu list instead of splitting it. A wrapped block hidden on a viewport now hides its list item too, instead of leaving an empty one ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).
+
 ## 12.4.0 (2026-12-16)
 
 ### Enhancements
@@ -17,6 +23,7 @@
 
 ### Bug Fixes
 
+-   Latest Posts: Keep lazy-loaded featured images at their size instead of stretching them to the full column width ([#88628](https://github.com/WordPress/gutenberg/pull/88628)).
 -   Cover, Video: Keep the poster image when transforming a Video block into a Cover block or a Cover block into a Video block ([#88562](https://github.com/WordPress/gutenberg/pull/88562)).
 -   Page List: Apply the Navigation block's submenu and overlay colors to the submenu container instead of to each submenu item, matching the Navigation Submenu block, so the dropdown panel itself takes the overlay background ([#87675](https://github.com/WordPress/gutenberg/pull/87675)).
 -   Navigation Link, Navigation Submenu: Don't render links to categories, tags and other terms that have been deleted, as is already done for deleted posts and pages ([#88354](https://github.com/WordPress/gutenberg/pull/88354)).
