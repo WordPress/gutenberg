@@ -115,14 +115,10 @@ function ScaledBlockPreview( {
 					/*
 					 * The root blockGap rules hang off `.wp-site-blocks`, so a
 					 * preview needs the class to space its root blocks apart
-					 * the way the editor canvas does.
-					 *
-					 * A preview of a single block gets nothing from it. That
-					 * block is both the first and the last child, so the
-					 * accompanying `:first-child` and `:last-child` resets
-					 * would only strip the margins it was rendered to show,
-					 * such as the ones set by the Margin controls in Global
-					 * Styles.
+					 * the way the editor canvas does. A single block has no
+					 * sibling to space against, and the accompanying
+					 * `:first-child` and `:last-child` resets would only strip
+					 * the margins it was rendered to show.
 					 */
 					className={
 						hasMultipleRootBlocks ? 'wp-site-blocks' : undefined
