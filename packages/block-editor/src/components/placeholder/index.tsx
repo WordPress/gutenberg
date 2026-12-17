@@ -15,6 +15,7 @@ import { createPortal, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { isKeyboardEvent, withIgnoreIMEEvents } from '@wordpress/keycodes';
 import { store as blockEditorStore } from '../../store';
+import { addUIStyles } from './add-ui-styles';
 
 type PlaceholderProps = ComponentProps< typeof WCPlaceholder >;
 
@@ -58,18 +59,8 @@ function IsolatedPlaceholder( {
 	const hostRef = useRefEffect< HTMLDivElement >( ( host ) => {
 		let isMounted = true;
 		const root = host.shadowRoot ?? host.attachShadow( { mode: 'open' } );
-		root.innerHTML = uiStyles;
 		setShadowRoot( root );
-		Promise.all(
-			Array.from(
-				root.querySelectorAll( 'link' ),
-				( link ) =>
-					new Promise( ( resolve ) => {
-						link.addEventListener( 'load', resolve );
-						link.addEventListener( 'error', resolve );
-					} )
-			)
-		).then( () => {
+		addUIStyles( root, uiStyles ).then( () => {
 			if ( isMounted ) {
 				setIsStyled( true );
 			}

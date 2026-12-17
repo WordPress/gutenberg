@@ -49,6 +49,70 @@ test.describe( 'Placeholder (@firefox, @webkit)', () => {
 		).toHaveCSS( 'opacity', '0' );
 	} );
 
+	test( 'shares its style sheets with other placeholders', async ( {
+		editor,
+	} ) => {
+		await editor.insertBlock( { name: 'core/table' } );
+		await editor.insertBlock( { name: 'core/table' } );
+		const createButtons = editor.canvas.getByRole( 'button', {
+			name: 'Create Table',
+			exact: true,
+		} );
+		await expect( createButtons ).toHaveCount( 2 );
+
+		await expect
+			.poll( () =>
+				createButtons.evaluateAll( ( elements ) => {
+					const [ first, second ] = elements.map(
+						( element ) => element.getRootNode() as ShadowRoot
+					);
+					return {
+						links: first.querySelectorAll( 'link' ).length,
+						hasComponentStyles: first.adoptedStyleSheets.some(
+							( { cssRules } ) =>
+								Array.from( cssRules ).some( ( { cssText } ) =>
+									cssText.startsWith( '.components-button ' )
+								)
+						),
+						isShared: first.adoptedStyleSheets.every(
+							( styleSheet, index ) =>
+								styleSheet ===
+								second.adoptedStyleSheets[ index ]
+						),
+					};
+				} )
+			)
+			.toEqual( { links: 0, hasComponentStyles: true, isShared: true } );
+	} );
+
+	test( 'is styled when style sheets can load but not be read', async ( {
+		editor,
+		page,
+	} ) => {
+		// Like a style sheet from another origin without CORS headers.
+		await page.route( /\.css/, ( route ) =>
+			route.request().resourceType() === 'fetch'
+				? route.abort()
+				: route.fallback()
+		);
+		await editor.insertBlock( { name: 'core/table' } );
+		const createButton = editor.canvas.getByRole( 'button', {
+			name: 'Create Table',
+			exact: true,
+		} );
+
+		await expect( createButton ).toBeVisible();
+		await expect( createButton ).toHaveCSS( 'height', '40px' );
+		expect(
+			await createButton.evaluate(
+				( element ) =>
+					( element.getRootNode() as ShadowRoot ).querySelectorAll(
+						'link'
+					).length
+			)
+		).toBeGreaterThan( 0 );
+	} );
+
 	test( 'can be entered and exited with the keyboard', async ( {
 		editor,
 		page,
