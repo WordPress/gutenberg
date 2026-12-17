@@ -19,6 +19,7 @@ import { Stack } from '@wordpress/ui';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import TemplateValidationNotice from '../template-validation-notice';
+import HomepageContentNotice from '../homepage-content-notice';
 import Header from '../header';
 import InserterSidebar from '../inserter-sidebar';
 import ListViewSidebar from '../list-view-sidebar';
@@ -63,6 +64,7 @@ function Notices() {
 				dismissibleNoticesClassName="editor-notices__dismissible"
 			>
 				{ ! isValidTemplate && <TemplateValidationNotice /> }
+				<HomepageContentNotice />
 			</InlineNotices>
 		</ThemeProvider>
 	);
