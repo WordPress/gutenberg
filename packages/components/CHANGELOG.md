@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `Placeholder`: Announce `instructions` to screen readers the first time focus reaches the placeholder, instead of on mount ([#88710](https://github.com/WordPress/gutenberg/pull/88710)).
+
 ## 45.2.0 (2026-12-16)
 
 ### Enhancements
