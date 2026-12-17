@@ -231,6 +231,7 @@ array(
 - **Queue restoration**: Failed updates are restored to the front of the queue
 - **Compaction filtering**: Compaction updates are not restored (avoid duplicate compaction)
 - **Automatic recovery**: Polling resumes at normal interval after success
+- **Session end**: A 403 without room details pauses polling and keeps queued updates. Polling resumes after the next login (`heartbeat.nonces-expired`) or when a room registers
 
 ### Server-Side
 

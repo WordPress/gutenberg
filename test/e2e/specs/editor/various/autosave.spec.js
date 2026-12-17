@@ -110,6 +110,14 @@ test.describe( 'Autosave', () => {
 		await expect(
 			page.locator( '.notices-inline-notices__notice' )
 		).toBeHidden();
+
+		await pageUtils.pressKeys( 'primary+z' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'before save' },
+			},
+		] );
 	} );
 
 	test( 'should keep the current content as a revision when restoring the backup', async ( {
