@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Options menu: Keep keyboard focus on the item you selected when switching between the visual and code editor, instead of moving it to another item when the "Notes" item appears or disappears ([#88672](https://github.com/WordPress/gutenberg/pull/88672)).
+
 ## 16.4.0 (2026-12-16)
 
 ### Enhancements

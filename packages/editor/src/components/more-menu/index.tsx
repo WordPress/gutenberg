@@ -1,5 +1,6 @@
 import { __, _x } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
+import { useRef } from '@wordpress/element';
 import { Button as WCButton } from '@wordpress/components';
 import { moreVertical } from '@wordpress/icons';
 import { store as preferencesStore } from '@wordpress/preferences';
@@ -10,6 +11,7 @@ import {
 	Menu,
 } from '@wordpress/ui';
 import CopyContentMenuItem from './copy-content-menu-item';
+import MenuFocusSync from './menu-focus-sync';
 import MoreMenuItem from './more-menu-item';
 import ModeSwitcher from '../mode-switcher';
 import MoreMenuPreferenceItem from './more-menu-preference-item';
@@ -24,6 +26,7 @@ export default function MoreMenu( {
 }: {
 	isRevisionMode?: boolean;
 } ) {
+	const popupRef = useRef< HTMLDivElement >( null );
 	const { openModal } = useDispatch( interfaceStore );
 	const { set: setPreference } = useDispatch( preferencesStore );
 	const { toggleDistractionFree } = useDispatch( editorStore );
@@ -71,9 +74,11 @@ export default function MoreMenu( {
 		<Menu.Root modal={ false }>
 			{ trigger }
 			<Menu.Popup
+				ref={ popupRef }
 				className="editor-more-menu__popup"
 				positioner={ positioner }
 			>
+				<MenuFocusSync popupRef={ popupRef } />
 				<Menu.Group>
 					<Menu.GroupLabel>{ _x( 'View', 'noun' ) }</Menu.GroupLabel>
 					<MoreMenuSubmenu label={ __( 'Appearance' ) }>
