@@ -24,6 +24,9 @@ vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => {
 								? 'Template Part'
 								: 'Group',
 						icon: `${ name }-icon`,
+						...( name === 'test/pattern-host' && {
+							providesContext: { 'pattern/overrides': 'content' },
+						} ),
 					}
 				: undefined ) as unknown as typeof getBlockType,
 	};
@@ -84,22 +87,30 @@ describe( 'BlockToolbarIcon', () => {
 		blockName = 'core/group',
 		getActiveBlockVariation = () => null,
 		isSectionBlock = true,
+		parentBlockName,
+		editingMode = 'default',
 	}: {
 		attributes?: Record< string, unknown >;
 		blockName?: string;
 		getActiveBlockVariation?: () => unknown;
 		isSectionBlock?: boolean;
+		parentBlockName?: string;
+		editingMode?: string;
 	} = {} ) => {
 		mockedUseSelect.mockImplementation(
 			( mapSelect: ( select: unknown ) => unknown ) =>
 				mapSelect( () => ( {
 					get: () => false,
-					getBlockName: () => blockName,
+					getBlockName: ( clientId: string ) =>
+						clientId === 'parent-client-id'
+							? parentBlockName
+							: blockName,
 					getBlockAttributes: () => attributes,
-					getBlockParents: () => [],
+					getBlockParents: () =>
+						parentBlockName ? [ 'parent-client-id' ] : [],
 					canRemoveBlocks: () => true,
 					getTemplateLock: () => undefined,
-					getBlockEditingMode: () => 'default',
+					getBlockEditingMode: () => editingMode,
 					canEditBlock: () => true,
 					getBlockStyles: () => [ {} ],
 					getActiveBlockVariation,
@@ -166,6 +177,47 @@ describe( 'BlockToolbarIcon', () => {
 			const dropdown = screen.getByTestId( 'pattern-overrides-dropdown' );
 			expect( dropdown ).toBeInTheDocument();
 			expect( dropdown ).toHaveTextContent( 'Multiple blocks selected' );
+		} );
+	} );
+
+	describe( 'pattern overrides hosts', () => {
+		const boundAttributes = {
+			metadata: {
+				name: 'Title',
+				bindings: {
+					__default: { source: 'core/pattern-overrides' },
+				},
+			},
+		};
+
+		it( 'should show the overrides dropdown inside any block that provides the overrides context', () => {
+			setupToolbarSelectors( {
+				attributes: boundAttributes,
+				blockName: 'core/heading',
+				parentBlockName: 'test/pattern-host',
+				editingMode: 'contentOnly',
+			} );
+
+			render( <BlockToolbarIcon { ...defaultProps } /> );
+
+			expect(
+				screen.getByTestId( 'pattern-overrides-dropdown' )
+			).toBeInTheDocument();
+		} );
+
+		it( 'should not show the overrides dropdown inside a block without the overrides context', () => {
+			setupToolbarSelectors( {
+				attributes: boundAttributes,
+				blockName: 'core/heading',
+				parentBlockName: 'core/group',
+				editingMode: 'contentOnly',
+			} );
+
+			render( <BlockToolbarIcon { ...defaultProps } /> );
+
+			expect(
+				screen.queryByTestId( 'pattern-overrides-dropdown' )
+			).not.toBeInTheDocument();
 		} );
 	} );
 
