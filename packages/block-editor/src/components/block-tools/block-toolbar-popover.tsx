@@ -60,9 +60,11 @@ export default function BlockToolbarPopover( {
 		? getBlockClientId( rotatedAncestorElement )
 		: undefined;
 
+	const toolbarRef = useRef< HTMLDivElement >( null );
 	const popoverProps = useBlockToolbarPopoverProps( {
 		contentElement: __unstableContentRef?.current,
 		clientId: clientIdToPositionOver,
+		toolbarRef,
 	} );
 
 	return (
@@ -89,6 +91,7 @@ export default function BlockToolbarPopover( {
 						initialToolbarItemIndexRef.current = index;
 					} }
 					variant="toolbar"
+					toolbarRef={ toolbarRef }
 				/>
 			</PrivateBlockPopover>
 		)

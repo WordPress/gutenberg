@@ -35,6 +35,8 @@ export interface PrivateBlockToolbarProps {
 	 * mover, disabled.
 	 */
 	showPlaceholder?: boolean;
+	/** Receives the toolbar box, which follows the parent selector. */
+	toolbarRef?: RefObject< HTMLDivElement | null >;
 }
 
 export interface BlockToolbarProps {
