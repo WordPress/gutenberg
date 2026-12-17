@@ -11,6 +11,9 @@ const AUTOSAVE_FAILED_NO_RESPONSE =
 const SAVING_FAILED_OFFLINE =
 	'Saving failed because you were offline. Please verify your connection and try again.';
 
+const UPDATING_FAILED_OFFLINE =
+	'Updating failed because you were offline. Please verify your connection and try again.';
+
 const SAVING_FAILED =
 	'Saving failed. Keep this page open and try saving again.';
 
@@ -497,10 +500,15 @@ test.describe( 'Autosave failure notice', () => {
 			await context.setOffline( false );
 		} );
 
-		for ( const [ status, afterAutosave, afterManualSave ] of [
+		for ( const [ status, failure, afterAutosave, afterManualSave ] of [
 			// TODO: Should a manual save stay possible, so it creates a revision?
-			[ 'draft', [], [] ],
-			[ 'publish', [ SAVING_FAILED_OFFLINE ], [ 'Post updated.' ] ],
+			[ 'draft', SAVING_FAILED_OFFLINE, [], [] ],
+			[
+				'publish',
+				UPDATING_FAILED_OFFLINE,
+				[ UPDATING_FAILED_OFFLINE ],
+				[ 'Post updated.' ],
+			],
 		] ) {
 			test( `failed manual save notice is cleared once nothing is left to save (${ status })`, async ( {
 				admin,
@@ -529,13 +537,13 @@ test.describe( 'Autosave failure notice', () => {
 					.toBe( false );
 				await context.setOffline( false );
 				expect( await autosaveFailure.getNotices() ).toEqual( [
-					SAVING_FAILED_OFFLINE,
+					failure,
 				] );
 
 				await autosaveFailure.fail( 'dropped-connection' );
 				await autosaveFailure.autosave();
 				expect( await autosaveFailure.getNotices() ).toEqual( [
-					SAVING_FAILED_OFFLINE,
+					failure,
 				] );
 
 				await autosaveFailure.stopFailing();
