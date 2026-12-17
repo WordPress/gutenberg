@@ -71,6 +71,7 @@ export type MediaTextEditProps = BlockEditProps< MediaTextAttributes > & {
 	context: {
 		postId?: number;
 		postType?: string;
+		'pattern/overrides'?: Record< string, unknown >;
 	};
 };
 
@@ -81,6 +82,7 @@ export interface MediaTextResolutionToolProps {
 }
 
 export interface MediaContainerProps {
+	allowedMediaTypes: string[];
 	className?: string;
 	commitWidthChange: ( width: number ) => void;
 	focalPoint?: FocalPoint;

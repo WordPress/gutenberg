@@ -32,6 +32,7 @@ import type { BlockEditProps } from '@wordpress/blocks';
 import MediaContainer from './media-container';
 import {
 	ALLOWED_MEDIA_TYPES,
+	PATTERN_OVERRIDES_ALLOWED_MEDIA_TYPES,
 	DEFAULT_MEDIA_SIZE_SLUG,
 	WIDTH_CONSTRAINT_PERCENTAGE,
 	LINK_DESTINATION_NONE,
@@ -195,8 +196,11 @@ function MediaTextEdit( {
 	attributes,
 	isSelected,
 	setAttributes,
-	context: { postId, postType },
+	context: { postId, postType, 'pattern/overrides': patternOverrides },
 }: MediaTextEditProps ) {
+	const allowedMediaTypes = patternOverrides
+		? PATTERN_OVERRIDES_ALLOWED_MEDIA_TYPES
+		: ALLOWED_MEDIA_TYPES;
 	const {
 		focalPoint,
 		href,
@@ -381,7 +385,7 @@ function MediaTextEdit( {
 							image?.slug ||
 							getFilename( mediaUrl )
 						}
-						allowedTypes={ ALLOWED_MEDIA_TYPES }
+						allowedTypes={ allowedMediaTypes }
 						onSelect={ onSelectMedia }
 						onError={ onUploadError }
 						onReset={ () => onSelectMedia( undefined ) }
@@ -593,6 +597,7 @@ function MediaTextEdit( {
 				{ mediaPosition === 'right' && <div { ...innerBlocksProps } /> }
 				<MediaContainer
 					className="wp-block-media-text__media"
+					allowedMediaTypes={ allowedMediaTypes }
 					onSelectMedia={ onSelectMedia }
 					onWidthChange={ onWidthChange }
 					commitWidthChange={ commitWidthChange }
