@@ -45,7 +45,8 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 
 		$data = $response->get_data();
 		if ( is_array( $data ) && isset( $data['view_list'] ) && is_array( $data['view_list'] ) ) {
-			$post_type         = 'postType' === $request->get_param( 'kind' ) ? (string) $request->get_param( 'name' ) : '';
+			$name              = $request->get_param( 'name' );
+			$post_type         = 'postType' === $request->get_param( 'kind' ) && is_string( $name ) ? $name : '';
 			$data['view_list'] = $this->add_counts_to_view_list(
 				$post_type,
 				$data['view_list'],
