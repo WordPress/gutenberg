@@ -295,14 +295,15 @@ final class SelectionTests: XCTestCase {
 		XCTAssertTrue( second.waitForExistence( timeout: 240 ), "The post did not load" )
 
 		// The left half of the full stop. iOS places the caret at the next
-		// word from there, which is in the next paragraph.
-		editor.focus( at: first.coordinate( withNormalizedOffset: CGVector( dx: 1, dy: 0.5 ) ).withOffset( CGVector( dx: -3, dy: 0 ) ) )
+		// word from there, which is in the next paragraph. Go up, because
+		// Safari's bar above the keyboard can cover the paragraphs below.
+		editor.focus( at: second.coordinate( withNormalizedOffset: CGVector( dx: 1, dy: 0.5 ) ).withOffset( CGVector( dx: -3, dy: 0 ) ) )
 		app.typeText( "X" )
-		XCTAssertTrue( editor.block( title: "Paragraph", content: "First hereX." ).waitForExistence( timeout: 5 ), "The first paragraph did not get the X" )
+		XCTAssertTrue( editor.block( title: "Paragraph", content: "Second hereX." ).waitForExistence( timeout: 5 ), "The second paragraph did not get the X" )
 
-		second.coordinate( withNormalizedOffset: CGVector( dx: 1, dy: 0.5 ) ).withOffset( CGVector( dx: -3, dy: 0 ) ).tap()
+		first.coordinate( withNormalizedOffset: CGVector( dx: 1, dy: 0.5 ) ).withOffset( CGVector( dx: -3, dy: 0 ) ).tap()
 		app.typeText( "Y" )
-		XCTAssertTrue( editor.block( title: "Paragraph", content: "Second hereY." ).waitForExistence( timeout: 5 ), "The second paragraph did not get the Y" )
+		XCTAssertTrue( editor.block( title: "Paragraph", content: "First hereY." ).waitForExistence( timeout: 5 ), "The first paragraph did not get the Y" )
 		XCTAssertTrue( editor.block( title: "Paragraph", content: "Third here." ).exists, "The third paragraph changed" )
 	}
 
