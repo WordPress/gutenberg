@@ -701,6 +701,7 @@ describe( 'BackgroundPanel text gradient ownership', () => {
 		);
 
 		await user.click( screen.getByRole( 'button', { name: 'Reset' } ) );
+		await new Promise( ( resolve ) => setTimeout( resolve, 50 ) );
 
 		const result = onChange.mock.calls.at( -1 )![ 0 ];
 		expect( result.background ).toEqual( {
