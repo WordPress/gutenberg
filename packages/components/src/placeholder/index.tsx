@@ -1,7 +1,11 @@
 import clsx from 'clsx';
-import { useResizeObserver } from '@wordpress/compose';
+import type * as React from 'react';
+import {
+	useMergeRefs,
+	useRefEffect,
+	useResizeObserver,
+} from '@wordpress/compose';
 import { SVG, Path } from '@wordpress/primitives';
-import { useEffect } from '@wordpress/element';
 import { speak } from '@wordpress/a11y';
 import Icon from '../icon';
 import type { PlaceholderProps } from './types';
@@ -30,7 +34,9 @@ const PlaceholderIllustration = (
  * ```
  */
 export function Placeholder(
-	props: WordPressComponentProps< PlaceholderProps, 'div', false >
+	props: WordPressComponentProps< PlaceholderProps, 'div', false > & {
+		ref?: React.Ref< HTMLDivElement >;
+	}
 ) {
 	const {
 		icon,
@@ -42,6 +48,7 @@ export function Placeholder(
 		preview,
 		isColumnLayout,
 		withIllustration,
+		ref,
 		...additionalProps
 	} = props;
 	const [ resizeListener, { width } ] = useResizeObserver();
@@ -68,14 +75,44 @@ export function Placeholder(
 		'is-column-layout': isColumnLayout,
 	} );
 
-	useEffect( () => {
-		if ( instructions ) {
-			speak( instructions );
-		}
-	}, [ instructions ] );
+	// Announce the instructions once, when focus first reaches the placeholder.
+	// Announcing them on mount would interrupt other messages, and several
+	// placeholders could speak at once.
+	const announceRef = useRefEffect< HTMLDivElement >(
+		( node ) => {
+			if ( ! instructions ) {
+				return;
+			}
+
+			// A placeholder may have nothing focusable inside. In that case,
+			// focus lands on its container, such as the block wrapper.
+			const container =
+				node.parentElement?.closest( '[tabindex]' ) ?? node;
+
+			const announceIfFocused = () => {
+				const { activeElement } = node.ownerDocument;
+				if (
+					activeElement !== container &&
+					! node.contains( activeElement )
+				) {
+					return;
+				}
+				container.removeEventListener( 'focusin', announceIfFocused );
+				speak( instructions );
+			};
+
+			container.addEventListener( 'focusin', announceIfFocused );
+			announceIfFocused();
+
+			return () =>
+				container.removeEventListener( 'focusin', announceIfFocused );
+		},
+		[ instructions ]
+	);
+	const mergedRef = useMergeRefs( [ ref, announceRef ] );
 
 	return (
-		<div { ...additionalProps } className={ classes }>
+		<div { ...additionalProps } ref={ mergedRef } className={ classes }>
 			{ withIllustration ? PlaceholderIllustration : null }
 			{ resizeListener }
 			{ notices }

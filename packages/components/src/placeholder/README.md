@@ -25,7 +25,7 @@ If provided, renders an icon next to the label.
 
 ### `instructions`: `string`
 
-Instructions of the placeholder.
+Instructions of the placeholder. Announced to screen readers the first time focus reaches the placeholder.
 
 -   Required: No
 
