@@ -9,6 +9,7 @@
 -   Navigation: Wrap Login/out in a list item, like Site Title and Site Logo, so it stays inside the menu list instead of splitting it. A wrapped block hidden on a viewport now hides its list item too, instead of leaving an empty one ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).
 -   Comments Link: Show the link when comments are closed but the post has comments, like the Comments block, and quote its `href` attribute ([#88691](https://github.com/WordPress/gutenberg/pull/88691)).
 -   Cover: Stop the featured image effect re-running after its own writes, and skip it in previews, which made a Cover in a template part inside a Query Loop re-render in an endless loop ([#76521](https://github.com/WordPress/gutenberg/pull/76521)).
+-   Cover, Media & Text: Keep the block's media when a Replace upload fails, instead of saving a temporary `blob:` URL or emptying the block ([#88749](https://github.com/WordPress/gutenberg/pull/88749)).
 
 ## 12.4.0 (2026-12-16)
 
