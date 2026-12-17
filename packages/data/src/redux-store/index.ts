@@ -622,7 +622,7 @@ function instantiateReduxStore(
 	return createStore(
 		enhancedReducer,
 		{ root: initialState } as any,
-		compose( ...enhancers ) as unknown as StoreEnhancer
+		compose( ...enhancers ) as StoreEnhancer
 	);
 }
 

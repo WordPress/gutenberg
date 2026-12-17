@@ -3,6 +3,7 @@
 	"extends": "@wordpress/monorepo-tools/tsconfig/dev.base.json",
 	"compilerOptions": {
 		"types": [
+			"gutenberg-env",
 			"gutenberg-vitest-test-env",
 			"style-imports",
 			"react-css-custom-properties"
@@ -15,6 +16,7 @@
 		{ "path": "../api-fetch/tsconfig.build.json" },
 		{ "path": "../blob/tsconfig.build.json" },
 		{ "path": "../block-editor/tsconfig.build.json" },
+		{ "path": "../block-library/tsconfig.build.json" },
 		{ "path": "../block-serialization-default-parser" },
 		{ "path": "../blocks/tsconfig.build.json" },
 		{ "path": "../commands/tsconfig.build.json" },
@@ -47,6 +49,7 @@
 		{ "path": "../private-apis/tsconfig.build.json" },
 		{ "path": "../rich-text/tsconfig.build.json" },
 		{ "path": "../server-side-render/tsconfig.build.json" },
+		{ "path": "../style-runtime/tsconfig.build.json" },
 		{ "path": "../theme/tsconfig.build.json" },
 		{ "path": "../ui/tsconfig.build.json" },
 		{ "path": "../url/tsconfig.build.json" },
