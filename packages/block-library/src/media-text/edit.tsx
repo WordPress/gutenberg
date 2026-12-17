@@ -298,7 +298,46 @@ function MediaTextEdit( {
 		number | null
 	>( null );
 
-	const onSelectMedia = attributesFromMedia( { attributes, setAttributes } );
+	const setMediaAttributes = attributesFromMedia( {
+		attributes,
+		setAttributes,
+	} );
+
+	// The media attributes from before an upload started. An upload first
+	// sets a temporary blob URL, so these are restored if the upload fails.
+	const mediaBeforeUploadRef =
+		useRef< Partial< MediaTextAttributes > | null >( null );
+
+	const onSelectMedia = ( media?: MediaTextMedia ) => {
+		if (
+			media?.url &&
+			isBlobURL( media.url ) &&
+			! mediaBeforeUploadRef.current
+		) {
+			mediaBeforeUploadRef.current = {
+				mediaAlt: attributes.mediaAlt,
+				mediaId: attributes.mediaId,
+				mediaType: attributes.mediaType,
+				mediaUrl: attributes.mediaUrl,
+				mediaLink: attributes.mediaLink,
+				href: attributes.href,
+				linkDestination: attributes.linkDestination,
+				linkTarget: attributes.linkTarget,
+				linkClass: attributes.linkClass,
+				rel: attributes.rel,
+				focalPoint: attributes.focalPoint,
+				useFeaturedImage: attributes.useFeaturedImage,
+			};
+		} else if ( media?.url && ! isBlobURL( media.url ) ) {
+			mediaBeforeUploadRef.current = null;
+		}
+		setMediaAttributes( media );
+	};
+
+	const onResetMedia = () => {
+		mediaBeforeUploadRef.current = null;
+		setMediaAttributes( undefined );
+	};
 
 	const onSetHref = ( props: object ) => {
 		setAttributes( props );
@@ -357,19 +396,25 @@ function MediaTextEdit( {
 
 	const onUploadError = ( message: string ) => {
 		createErrorNotice( message, { type: 'snackbar' } );
+		// Restore the media from before the failed upload, instead of keeping
+		// the temporary blob URL or an empty media area.
+		if ( mediaBeforeUploadRef.current ) {
+			setAttributes( mediaBeforeUploadRef.current );
+			mediaBeforeUploadRef.current = null;
+		}
 	};
 
 	const mediaInspectorPanel = isSelected ? (
 		<InspectorControls group="content">
 			<ToolsPanel
 				label={ __( 'Media' ) }
-				resetAll={ () => onSelectMedia( undefined ) }
+				resetAll={ onResetMedia }
 				dropdownMenuProps={ dropdownMenuProps }
 			>
 				<ToolsPanelItem
 					label={ __( 'Media' ) }
 					hasValue={ () => !! mediaUrl || !! useFeaturedImage }
-					onDeselect={ () => onSelectMedia( undefined ) }
+					onDeselect={ onResetMedia }
 					isShownByDefault
 				>
 					<MediaControl
@@ -384,7 +429,7 @@ function MediaTextEdit( {
 						allowedTypes={ ALLOWED_MEDIA_TYPES }
 						onSelect={ onSelectMedia }
 						onError={ onUploadError }
-						onReset={ () => onSelectMedia( undefined ) }
+						onReset={ onResetMedia }
 						useFeaturedImage={ useFeaturedImage }
 						onToggleFeaturedImage={ toggleUseFeaturedImage }
 						emptyLabel={ __( 'Add media' ) }
@@ -594,6 +639,8 @@ function MediaTextEdit( {
 				<MediaContainer
 					className="wp-block-media-text__media"
 					onSelectMedia={ onSelectMedia }
+					onResetMedia={ onResetMedia }
+					onUploadError={ onUploadError }
 					onWidthChange={ onWidthChange }
 					commitWidthChange={ commitWidthChange }
 					refMedia={ refMedia }
