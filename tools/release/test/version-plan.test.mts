@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import {
 	mkdirSync,
 	mkdtempSync,
@@ -7,7 +7,8 @@ import {
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { delimiter, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { applyVersionPlan, planPackageVersions } from '../version-plan.mts';
 
@@ -123,6 +124,32 @@ describe( 'version planner', () => {
 					tag: '@fixture/optional@1.0.1',
 				},
 			],
+		} );
+	} );
+
+	it( 'selects dependents with relative directory links and preserves their paths', async () => {
+		pkg( 'primitives' );
+		pkg( 'icons', {
+			dependencies: { '@fixture/primitives': '../primitives' },
+		} );
+		pkg( 'wrong-path', {
+			dependencies: { '@fixture/primitives': '../icons' },
+		} );
+		commit();
+		git( 'tag', '-am', 'Release', 'previous-release' );
+		write( 'packages/primitives/index.js' );
+		commit();
+
+		const plan = planPackageVersions( repository, 'patch' );
+		expect( plan.packages.map( ( { name } ) => name ) ).toEqual( [
+			'@fixture/icons',
+			'@fixture/primitives',
+		] );
+
+		await applyVersionPlan( repository, plan );
+		expect( readJson( 'packages/icons/package.json' ) ).toMatchObject( {
+			version: '1.0.1',
+			dependencies: { '@fixture/primitives': '../primitives' },
 		} );
 	} );
 
@@ -415,6 +442,50 @@ describe( 'version planner', () => {
 			},
 		} );
 	} );
+
+	it.skipIf( process.platform === 'win32' ).each( [ 'SIGINT', 'SIGTERM' ] )(
+		'restores files and allows a retry after %s interrupts --apply',
+		( signal ) => {
+			pkg( 'leaf' );
+			write( 'packages/leaf/package-lock.json', '{"version":"1.0.0"}' );
+			write( 'package-lock.json', '{"lockfileVersion":3,"packages":{}}' );
+			commit();
+
+			const bin = join( repository, '.git' );
+			writeFileSync(
+				join( bin, 'npm' ),
+				[
+					'#!/bin/sh',
+					"trap 'echo interrupted > package-lock.json; exit 0' INT TERM",
+					`kill -${ signal.slice( 3 ) } "$PPID"`,
+					'read -r line',
+				].join( '\n' ) + '\n',
+				{ mode: 0o755 }
+			);
+			const cli = fileURLToPath(
+				new URL( '../version-plan.mts', import.meta.url )
+			);
+			const run = () =>
+				spawnSync(
+					process.execPath,
+					[ cli, repository, 'patch', '--apply' ],
+					{
+						env: {
+							...process.env,
+							PATH: bin + delimiter + process.env.PATH,
+						},
+						timeout: 10000,
+						killSignal: 'SIGKILL',
+					}
+				);
+
+			expect( run().signal ).toBe( signal );
+			expect( git( 'status', '--porcelain' ) ).toBe( '' );
+
+			writeFileSync( join( bin, 'npm' ), '#!/bin/sh\nexit 0\n' );
+			expect( run().status ).toBe( 0 );
+		}
+	);
 
 	it( 'rejects worktree and index changes', async () => {
 		pkg( 'leaf' );

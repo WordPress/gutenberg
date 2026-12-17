@@ -18,12 +18,22 @@ const require = createRequire( import.meta.url );
 const semver: {
 	valid: ( version: string ) => string | null;
 } = require( 'semver' );
+const {
+	resolve: resolveDependency,
+}: {
+	resolve: (
+		name: string,
+		spec: string,
+		directory: string
+	) => { type: string; fetchSpec: string | null };
+} = require( 'npm-package-arg' );
 const runNpm: (
 	args: string[],
 	options: {
 		cwd: string;
 		stdio?: 'pipe' | 'inherit';
 		env?: NodeJS.ProcessEnv;
+		signal?: AbortSignal;
 	}
 ) => Promise< { stdout: string } > = require( './lib/run-npm.cts' );
 
@@ -36,6 +46,8 @@ export type PackedPackage = PackageVersion & {
 
 type Manifest = PackageVersion & {
 	private?: boolean;
+	exports?: unknown;
+	imports?: unknown;
 	gitHead?: string;
 	scripts?: Record< string, string >;
 	dependencies?: Record< string, string >;
@@ -94,24 +106,18 @@ function prepareManifest(
 		for ( const [ name, specifier ] of Object.entries(
 			prepared[ field ] ?? {}
 		) ) {
-			if (
-				! /^(?:file:|workspace:|link:|\.{1,2}(?:[\\/]|$)|[\\/]|[a-z]:[\\/])/i.test(
-					specifier
-				)
-			) {
+			const { type, fetchSpec } = resolveDependency(
+				name,
+				specifier,
+				directory
+			);
+			if ( type !== 'directory' && type !== 'file' ) {
 				continue;
 			}
-			let directoryPath;
-			if ( /^file:/i.test( specifier ) ) {
-				directoryPath = decodeURIComponent( specifier.slice( 5 ) );
-			} else if ( /^\.{1,2}(?:[\\/]|$)/.test( specifier ) ) {
-				directoryPath = specifier;
-			}
 			const target =
-				directoryPath === undefined
-					? undefined
-					: byDirectory.get( resolve( directory, directoryPath ) )
-							?.manifest;
+				type === 'directory' && fetchSpec
+					? byDirectory.get( fetchSpec )?.manifest
+					: undefined;
 			if (
 				! target ||
 				target.name !== name ||
@@ -132,7 +138,7 @@ function prepareManifest(
 async function runHooks(
 	pkg: Package,
 	hooks: readonly string[],
-	env: NodeJS.ProcessEnv
+	options: { env: NodeJS.ProcessEnv; signal: AbortSignal }
 ) {
 	for ( const hook of hooks ) {
 		if ( pkg.manifest.scripts?.[ hook ] ) {
@@ -145,7 +151,7 @@ async function runHooks(
 					...( hasAdjacentScripts ? [ '--ignore-scripts' ] : [] ),
 					hook,
 				],
-				{ cwd: pkg.directory, stdio: 'inherit', env }
+				{ cwd: pkg.directory, stdio: 'inherit', ...options }
 			);
 		}
 	}
@@ -202,7 +208,14 @@ async function validateArchive(
 	const readEntry = ( file: string ) =>
 		execFileSync( 'tar', [ '-xOf', path, `package/${ file }` ] );
 	const packedManifest = JSON.parse( readEntry( 'package.json' ).toString() );
-	if ( ! isDeepStrictEqual( packedManifest, manifest ) ) {
+	// Node resolves conditional exports and imports in key order.
+	if (
+		! isDeepStrictEqual( packedManifest, manifest ) ||
+		JSON.stringify( packedManifest.exports ) !==
+			JSON.stringify( manifest.exports ) ||
+		JSON.stringify( packedManifest.imports ) !==
+			JSON.stringify( manifest.imports )
+	) {
 		throw new Error(
 			`The archive for ${ name }@${ version } has an unexpected package.json.`
 		);
@@ -345,9 +358,15 @@ export async function packPackages(
 	const restoreManifests: Package[] = [];
 	const temporaryLicenses: string[] = [];
 	const archives: PackResult[] = [];
+	const controller = new AbortController();
+	const options = { env, signal: controller.signal };
+	const interrupt = ( signal: NodeJS.Signals ) => controller.abort( signal );
+	process.on( 'SIGINT', interrupt );
+	process.on( 'SIGTERM', interrupt );
 	try {
 		try {
 			for ( const { pkg, manifest, ownLicenses } of targets ) {
+				controller.signal.throwIfAborted();
 				restoreManifests.push( pkg );
 				const formatted = pkg.contents.toString();
 				const indent = /^([ \t]+)"/m.exec( formatted )?.[ 1 ] ?? '\t';
@@ -366,9 +385,9 @@ export async function packPackages(
 				}
 			}
 
-			await runHooks( root, beforePackHooks, env );
+			await runHooks( root, beforePackHooks, options );
 			for ( const { pkg } of targets ) {
-				await runHooks( pkg, beforePackHooks, env );
+				await runHooks( pkg, beforePackHooks, options );
 				const { stdout } = await runNpm(
 					[
 						'pack',
@@ -379,7 +398,7 @@ export async function packPackages(
 						'--pack-destination',
 						staging,
 					],
-					{ cwd: pkg.directory, env }
+					{ cwd: pkg.directory, ...options }
 				);
 				const result = JSON.parse( stdout ) as
 					PackResult[] | Record< string, PackResult >;
@@ -390,12 +409,12 @@ export async function packPackages(
 					);
 				}
 				archives.push( archive );
-				await runHooks( pkg, [ 'postpack' ], env );
+				await runHooks( pkg, [ 'postpack' ], options );
 			}
 			for ( const path of temporaryLicenses ) {
 				await rm( path, { force: true } );
 			}
-			await runHooks( root, [ 'postpack' ], env );
+			await runHooks( root, [ 'postpack' ], options );
 		} finally {
 			await Promise.all( [
 				...temporaryLicenses.map( ( path ) =>
@@ -420,7 +439,7 @@ export async function packPackages(
 				'A release hook changed tracked files in the publishing checkout.'
 			);
 		}
-		return await Promise.all(
+		const packed = await Promise.all(
 			targets.map( ( { pkg, manifest, ownLicenses }, index ) =>
 				validateArchive(
 					pkg.manifest,
@@ -431,8 +450,16 @@ export async function packPackages(
 				)
 			)
 		);
+		controller.signal.throwIfAborted();
+		return packed;
 	} catch ( error ) {
 		await rm( staging, { recursive: true, force: true } );
 		throw error;
+	} finally {
+		process.off( 'SIGINT', interrupt );
+		process.off( 'SIGTERM', interrupt );
+		if ( controller.signal.aborted ) {
+			process.kill( process.pid, controller.signal.reason );
+		}
 	}
 }

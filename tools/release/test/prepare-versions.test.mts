@@ -310,6 +310,24 @@ describe( 'local npm release preparation', () => {
 	}
 
 	it.skipIf( process.platform === 'win32' )(
+		'refuses to install versions when a fetch restores the release baseline',
+		() => {
+			const env = withNpm(
+				'git -C "$PUBLISH_CHECKOUT" fetch --quiet origin --tags'
+			);
+			git( 'tag', '-d', '@fixture/z@1.0.0' );
+			const input = git( 'rev-parse', 'HEAD' );
+			const result = run( [ 'bugfix' ], env );
+			expect( result.status ).toBe( 1 );
+			expect( result.stderr ).toContain( 'stale' );
+			expect( git( 'rev-parse', 'HEAD' ) ).toBe( input );
+			expect( git( 'status', '--porcelain' ) ).toBe( '' );
+			expect( git( 'tag' ) ).toBe( '@fixture/z@1.0.0' );
+			expect( readdirSync( getRecordPath() ) ).toEqual( [] );
+		}
+	);
+
+	it.skipIf( process.platform === 'win32' )(
 		'refuses to advance a different branch at the same commit',
 		() => {
 			const env = withNpm(
