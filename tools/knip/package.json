@@ -1,0 +1,31 @@
+{
+	"name": "@wordpress/knip-tools",
+	"version": "0.0.0",
+	"description": "Knip configuration that finds unused files and exports in the repo.",
+	"private": true,
+	"author": "The WordPress Contributors",
+	"license": "GPL-2.0-or-later",
+	"keywords": [
+		"wordpress",
+		"gutenberg",
+		"knip"
+	],
+	"homepage": "https://github.com/WordPress/gutenberg/tree/HEAD/tools/knip",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/WordPress/gutenberg.git",
+		"directory": "tools/knip"
+	},
+	"bugs": {
+		"url": "https://github.com/WordPress/gutenberg/issues"
+	},
+	"devDependencies": {
+		"knip": "^6.56.2"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"lint": "knip --config tools/knip/knip.jsonc --directory ../.. --workspace packages/edit-site --include files,exports,types --suppressions-location tools/knip/suppressions.json --check-suppressions"
+	}
+}
