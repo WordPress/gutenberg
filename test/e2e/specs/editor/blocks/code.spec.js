@@ -1,6 +1,3 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Code', () => {
@@ -10,7 +7,7 @@ test.describe( 'Code', () => {
 
 	test( 'can be created by three backticks', async ( { editor, page } ) => {
 		await editor.canvas
-			.locator( 'role=button[name="Add default block"i]' )
+			.locator( 'role=document[name="Add default block"i]' )
 			.click();
 		await page.keyboard.type( '```<?php' );
 
@@ -19,6 +16,20 @@ test.describe( 'Code', () => {
 				name: 'core/code',
 				attributes: {
 					content: '&lt;?php',
+				},
+			},
+		] );
+	} );
+
+	test( 'should keep backticks as text', async ( { editor, page } ) => {
+		await editor.insertBlock( { name: 'core/code' } );
+		await page.keyboard.type( 'Use `x` here' );
+
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/code',
+				attributes: {
+					content: 'Use `x` here',
 				},
 			},
 		] );

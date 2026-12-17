@@ -1,6 +1,3 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Navigation colors', () => {
@@ -163,7 +160,7 @@ test.describe( 'Navigation colors', () => {
 		await editor.openDocumentSettingsSidebar();
 		await page.getByRole( 'button', { name: 'Elements options' } ).click();
 		await page
-			.getByRole( 'menuitemcheckbox', { name: 'Show Link' } )
+			.getByRole( 'menuitemcheckbox', { name: 'Link, show' } )
 			.click();
 		await page
 			.getByRole( 'region', { name: 'Editor settings' } )
@@ -528,3 +525,87 @@ class ColorControl {
 		await this.pageUtils.setBrowserViewport( 'large' );
 	}
 }
+
+test.describe( 'Navigation colors: Page List submenus', () => {
+	const overlayTextColor = 'rgb(255, 255, 255)';
+	const overlayBackgroundColor = 'rgb(0, 204, 68)';
+
+	test.beforeAll( async ( { requestUtils } ) => {
+		// We want emptytheme because it doesn't have any styles.
+		await Promise.all( [
+			requestUtils.activateTheme( 'emptytheme' ),
+			requestUtils.deleteAllMenus(),
+			requestUtils.deleteAllPages(),
+		] );
+	} );
+
+	test.afterEach( async ( { requestUtils } ) => {
+		await Promise.all( [
+			requestUtils.deleteAllMenus(),
+			requestUtils.deleteAllPages(),
+		] );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
+	test( 'Submenu overlay colors are applied to the Page List submenu container rather than to each of its items', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const { id: parentPageId } = await requestUtils.createPage( {
+			title: 'Parent Page',
+			status: 'publish',
+		} );
+		await requestUtils.rest( {
+			method: 'POST',
+			path: '/wp/v2/pages',
+			data: {
+				title: 'Child Page',
+				status: 'publish',
+				parent: parentPageId,
+			},
+		} );
+
+		const { id: menuId } = await requestUtils.createNavigationMenu( {
+			title: 'Page list menu',
+			content: '<!-- wp:page-list /-->',
+		} );
+
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: {
+				ref: menuId,
+				customOverlayTextColor: '#ffffff',
+				customOverlayBackgroundColor: '#00cc44',
+			},
+		} );
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		await page.getByRole( 'link', { name: 'Parent Page' } ).hover();
+
+		const submenuLink = page.getByRole( 'link', { name: 'Child Page' } );
+		const submenuContainer = page
+			.locator( '.wp-block-navigation__submenu-container' )
+			.filter( { has: submenuLink } );
+
+		// The submenu container carries the overlay colors, the same way a
+		// custom menu's Navigation Submenu block does.
+		await expect( submenuContainer ).toHaveCSS(
+			'background-color',
+			overlayBackgroundColor
+		);
+		await expect( submenuContainer ).toHaveCSS( 'color', overlayTextColor );
+
+		// The items inside it must not repeat the colors.
+		const submenuItem = submenuContainer.locator( 'li' ).first();
+		await expect( submenuItem ).not.toHaveClass( /has-background/ );
+		await expect( submenuItem ).not.toHaveClass( /has-text-color/ );
+	} );
+} );
