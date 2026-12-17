@@ -10,7 +10,7 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 } ) );
 
 // The mocked hook returns what each test sets up.
-const mockedUseSelect = useSelect as unknown as Mock<
+const mockedUseSelect = useSelect as Mock<
 	( mapSelect: ( select: unknown ) => unknown ) => unknown
 >;
 
