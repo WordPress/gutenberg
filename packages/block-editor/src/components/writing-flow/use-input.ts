@@ -12,6 +12,7 @@ import type { BlockEnterTransform } from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../store';
 import { setContentEditableWrapper } from './utils';
 import { getBlockClientId, getSelectionEditableElement } from '../../utils/dom';
+import { unlock } from '../../lock-unlock';
 import type { InitialPosition } from '../../store/types';
 import type { WritingFlowKeyEvent } from './types';
 
@@ -34,8 +35,9 @@ export default function useInput() {
 		getNextBlockClientId,
 		getBlockOrder,
 		getBlockEditingMode,
+		getInheritedBlockEditingMode,
 		getBlockListSettings,
-	} = useSelect( blockEditorStore );
+	} = unlock( useSelect( blockEditorStore ) );
 	const {
 		replaceBlocks,
 		__unstableSplitSelection,
@@ -216,16 +218,18 @@ export default function useInput() {
 							event.preventDefault();
 							insertAfterBlock( clientId );
 						} else {
-							// Descend into an empty container by inserting
-							// its default block, the same block an appender
-							// or ghost would insert.
-							if ( ! getBlockOrder( clientId ).length ) {
+							// Enter an empty editable container by inserting the same
+							// default block as its appender or ghost.
+							function enterEmptyContainer( id: string ) {
+								if ( getBlockOrder( id ).length ) {
+									return false;
+								}
 								const { defaultBlock } =
-									getBlockListSettings( clientId ) ?? {};
+									getBlockListSettings( id ) ?? {};
 								const name =
 									defaultBlock?.name ?? getDefaultBlockName();
 
-								if ( canInsertBlockType( name, clientId ) ) {
+								if ( canInsertBlockType( name, id ) ) {
 									event.preventDefault();
 									insertBlock(
 										// Blocks are registered, so there is a default block.
@@ -234,10 +238,14 @@ export default function useInput() {
 											defaultBlock?.attributes
 										),
 										0,
-										clientId
+										id
 									);
-									return;
+									return true;
 								}
+								return false;
+							}
+							if ( enterEmptyContainer( clientId ) ) {
+								return;
 							}
 
 							function getNextClientId( id: string | null ) {
@@ -263,6 +271,23 @@ export default function useInput() {
 								getBlockEditingMode( nextClientId ) ===
 									'disabled'
 							) {
+								// Skip the disabled wrapper, but visit its editable list
+								// before continuing to its next sibling.
+								if (
+									getInheritedBlockEditingMode(
+										nextClientId
+									) !== 'disabled'
+								) {
+									if ( enterEmptyContainer( nextClientId ) ) {
+										return;
+									}
+									const [ firstChild ] =
+										getBlockOrder( nextClientId );
+									if ( firstChild ) {
+										nextClientId = firstChild;
+										continue;
+									}
+								}
 								nextClientId = getNextClientId( nextClientId );
 							}
 

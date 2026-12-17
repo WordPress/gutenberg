@@ -13,6 +13,7 @@ import {
 	getSectionRootClientId,
 	isSectionBlock,
 	getParentSectionBlock,
+	getInheritedBlockEditingMode,
 } from './private-selectors';
 import { getBlockEditingMode, getBlockRootClientId } from './selectors';
 import { INSERTER_PATTERN_TYPES } from '../components/inserter/block-patterns-tab/utils';
@@ -179,7 +180,8 @@ export const getInsertBlockTypeDependants: (
 			state.blocks.order.get( rootClientId || '' ),
 			state.settings.allowedBlockTypes,
 			state.settings.templateLock,
-			getBlockEditingMode( state, rootClientId! ),
+			getBlockEditingMode( state, rootClientId ),
+			getInheritedBlockEditingMode( state, rootClientId ) === 'disabled',
 			getSectionRootClientId( state ),
 			isSectionBlock( state, rootClientId! ),
 			getParentSectionBlock( state, rootClientId! ),

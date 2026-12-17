@@ -242,7 +242,7 @@ function Items( {
 				getBlockParents,
 				__unstableGetVisibleBlocks,
 				getTemplateLock,
-				getBlockEditingMode,
+				getInheritedBlockEditingMode,
 				isSectionBlock,
 				isContainerInsertableToInContentOnlyMode,
 				getBlockName,
@@ -305,7 +305,7 @@ function Items( {
 						getBlockName( selectedBlockClientId ),
 						rootClientId
 					) ) &&
-				getBlockEditingMode( rootClientId ) !== 'disabled' &&
+				getInheritedBlockEditingMode( rootClientId ) !== 'disabled' &&
 				( ! templateLock || templateLock === 'contentOnly' ) &&
 				hasAppender &&
 				! _isZoomOut();

@@ -2,6 +2,8 @@ import deprecated from '@wordpress/deprecated';
 import { speak } from '@wordpress/a11y';
 import { __ } from '@wordpress/i18n';
 import {
+	createBlock,
+	getDefaultBlockName,
 	getBlockType,
 	isUnmodifiedBlock,
 	privateApis as blocksPrivateApis,
@@ -218,11 +220,35 @@ export const privateRemoveBlocks =
 				);
 		}
 
+		const disabledRoot =
+			rootClientId &&
+			! removeRoot &&
+			select.getBlockEditingMode( rootClientId ) === 'disabled';
 		if ( selectPrevious ) {
-			dispatch.selectPreviousBlock(
-				removeRoot ? rootClientId! : clientIds[ 0 ],
-				selectPrevious
-			);
+			// A disabled parent cannot take selection, and the next sibling may
+			// also be part of this removal. Select a surviving sibling instead.
+			if (
+				disabledRoot &&
+				! select.getPreviousBlockClientId( clientIds[ 0 ] )
+			) {
+				const nextClientId = select
+					.getBlockOrder( rootClientId )
+					.find(
+						( id ) =>
+							! clientIds.includes( id ) &&
+							select.getBlockEditingMode( id ) !== 'disabled'
+					);
+				if ( nextClientId ) {
+					dispatch.selectBlock( nextClientId, 0 );
+				} else {
+					dispatch.clearSelectedBlock();
+				}
+			} else {
+				dispatch.selectPreviousBlock(
+					removeRoot ? rootClientId! : clientIds[ 0 ],
+					selectPrevious
+				);
+			}
 		}
 
 		// We're batching these two actions because an extra `undo/redo` step can
@@ -235,6 +261,26 @@ export const privateRemoveBlocks =
 			// To avoid a focus loss when removing the last block, assure there is
 			// always a default block if the last of the blocks have been removed.
 			dispatch( ensureDefaultBlock() );
+			// An unselectable wrapper can contain an editable list. Like the
+			// editor root, that list needs a focus target when it becomes empty.
+			if (
+				selectPrevious &&
+				disabledRoot &&
+				select.getInheritedBlockEditingMode( rootClientId ) !==
+					'disabled' &&
+				! select.getBlockCount( rootClientId )
+			) {
+				const { defaultBlock } =
+					select.getBlockListSettings( rootClientId ) ?? {};
+				const name = defaultBlock?.name ?? getDefaultBlockName();
+				if ( name && select.canInsertBlockType( name, rootClientId ) ) {
+					dispatch.insertBlock(
+						createBlock( name, defaultBlock?.attributes ),
+						0,
+						rootClientId
+					);
+				}
+			}
 		} );
 	};
 

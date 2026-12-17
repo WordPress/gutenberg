@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Show template: Keep the Post Content block unselectable while its inner blocks remain editable, and hide its hover outline and the Content panel when editing posts or pages ([#87866](https://github.com/WordPress/gutenberg/pull/87866)).
+
 ## 16.4.0 (2026-12-16)
 
 ### Enhancements

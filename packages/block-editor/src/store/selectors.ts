@@ -45,6 +45,7 @@ import {
 	getClientIdsTree,
 	DEFAULT_BLOCK_STYLE_STATE,
 	getStyleStateViewport,
+	getInheritedBlockEditingMode,
 } from './private-selectors';
 import type {
 	InserterItem,
@@ -1837,7 +1838,10 @@ const canInsertBlockTypeUnmemoized = (
 		return false;
 	}
 
-	const blockEditingMode = getBlockEditingMode( state, rootClientId ?? '' );
+	const inheritedBlockEditingMode = getInheritedBlockEditingMode(
+		state,
+		rootClientId
+	);
 
 	// Compute section context early so the disabled check below can use it.
 	const isParentSectionBlock = !! isSectionBlock( state, rootClientId! );
@@ -1851,7 +1855,7 @@ const canInsertBlockTypeUnmemoized = (
 	// reach the content-insertion logic further down (lines 1748-1772)
 	// which conditionally permits it where a sibling paragraph exists.
 	if (
-		blockEditingMode === 'disabled' &&
+		inheritedBlockEditingMode === 'disabled' &&
 		( ! isWithinSection || blockName !== getDefaultBlockName() )
 	) {
 		return false;
@@ -1879,6 +1883,7 @@ const canInsertBlockTypeUnmemoized = (
 	) {
 		return false;
 	}
+	const blockEditingMode = getBlockEditingMode( state, rootClientId );
 
 	/*
 	 * In content only mode, check if this container allows insertion.
@@ -1896,7 +1901,7 @@ const canInsertBlockTypeUnmemoized = (
 		isWithinSection &&
 		( isParentSectionBlock ||
 			blockEditingMode === 'contentOnly' ||
-			blockEditingMode === 'disabled' ) &&
+			inheritedBlockEditingMode === 'disabled' ) &&
 		! isContainerInsertableToInContentOnlyMode(
 			state,
 			blockName!,
@@ -2163,7 +2168,7 @@ export function canRemoveBlock( state: State, clientId: string ) {
 		return false;
 	}
 
-	return rootBlockEditingMode !== 'disabled';
+	return getInheritedBlockEditingMode( state, rootClientId ) !== 'disabled';
 }
 
 /**
@@ -2242,7 +2247,7 @@ export function canMoveBlock( state: State, clientId: string ) {
 		return false;
 	}
 
-	return getBlockEditingMode( state, rootClientId ) !== 'disabled';
+	return getInheritedBlockEditingMode( state, rootClientId ) !== 'disabled';
 }
 
 /**
@@ -3621,8 +3626,9 @@ export function __unstableIsWithinBlockOverlay(
  *
  * Blocks can set a mode using the `useBlockEditingMode` hook.
  *
- * The mode is inherited by all of the block's inner blocks, unless they have
- * their own mode.
+ * By default, `disabled` is inherited by inner blocks unless they have their own
+ * mode. Pass `{ inherited: false }` when setting the mode to disable only the
+ * block itself. The other modes are not inherited.
  *
  * A template lock can also set a mode. If the template lock is `'contentOnly'`,
  * the block's mode is overridden to `'contentOnly'` if the block has a content
@@ -3655,7 +3661,7 @@ export function getBlockEditingMode(
 
 	// In normal mode, consider that an explicitly set editing mode takes over.
 	if ( state.blocks.blockEditingModes.has( clientId ) ) {
-		return state.blocks.blockEditingModes.get( clientId )!;
+		return state.blocks.blockEditingModes.get( clientId )!.mode;
 	}
 
 	return 'default';

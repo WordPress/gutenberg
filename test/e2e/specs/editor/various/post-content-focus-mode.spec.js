@@ -29,6 +29,511 @@ test.describe( 'Post Content focus mode', () => {
 		await requestUtils.deleteAllBlocks();
 	} );
 
+	test( 'focuses the surviving paragraph after removing the first two', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		for ( const content of [ 'First', 'Second', 'Third' ] ) {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content },
+			} );
+		}
+		await postContentFocusMode.enableShowTemplate();
+
+		await editor.canvas.getByText( 'First', { exact: true } ).click();
+		await editor.canvas
+			.getByText( 'Second', { exact: true } )
+			.click( { modifiers: [ 'Shift' ] } );
+		await pageUtils.pressKeys( 'access+z' );
+
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					const selected = store.getSelectedBlockClientId();
+					return store.getBlockAttributes( selected )?.content;
+				} )
+			)
+			.toBe( 'Third' );
+		await page.keyboard.type( 'Edited ' );
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )
+		).toHaveText( 'Edited Third' );
+	} );
+
+	test( 'keeps an editable target after removing the last paragraph', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Last paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+
+		await editor.canvas.getByText( 'Last paragraph' ).click();
+		await pageUtils.pressKeys( 'access+z' );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					return store.getBlockName(
+						store.getSelectedBlockClientId()
+					);
+				} )
+			)
+			.toBe( 'core/paragraph' );
+		await page.keyboard.type( 'New paragraph' );
+
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )
+		).toHaveText( 'New paragraph' );
+	} );
+
+	test( 'stops block selection at Title before disabled Post Content', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Page paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+
+		const title = editor.canvas.getByRole( 'document', {
+			name: 'Block: Title',
+		} );
+		await title.click();
+		await page.keyboard.press( 'Shift+ArrowDown' );
+		await expect.poll( editor.getFocusOwnerLabel ).toBe( 'Block: Title' );
+		expect(
+			await page.evaluate( () => {
+				const store = window.wp.data.select( 'core/block-editor' );
+				return store
+					.getSelectedBlockClientIds()
+					.map( ( id ) => store.getBlockName( id ) );
+			} )
+		).toEqual( [ 'core/post-title' ] );
+		await page.keyboard.press( 'ArrowDown' );
+		expect(
+			await page.evaluate( () => {
+				const store = window.wp.data.select( 'core/block-editor' );
+				return store
+					.getSelectedBlockClientIds()
+					.map( ( id ) => store.getBlockName( id ) );
+			} )
+		).not.toContain( 'core/post-content' );
+	} );
+
+	test( 'keeps selection inside Post Content when extending above its first paragraph (@firefox, @webkit)', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'First paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+
+		await editor.canvas.getByText( 'First paragraph' ).click();
+		await page.keyboard.press( 'Home' );
+		await page.keyboard.press( 'Shift+ArrowUp' );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					return store
+						.getSelectedBlockClientIds()
+						.map( ( id ) => store.getBlockName( id ) );
+				} )
+			)
+			.toEqual( [ 'core/paragraph' ] );
+		await page.keyboard.type( 'Edited ' );
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )
+		).toHaveText( 'Edited First paragraph' );
+	} );
+
+	test( 'extends selection across paragraphs within Post Content (@firefox, @webkit)', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		for ( const content of [ 'First paragraph', 'Second paragraph' ] ) {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content },
+			} );
+		}
+		await postContentFocusMode.enableShowTemplate();
+
+		await editor.canvas.getByText( 'Second paragraph' ).click();
+		await page.keyboard.press( 'Home' );
+		await page.keyboard.press( 'Shift+ArrowUp' );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					return store
+						.getSelectedBlockClientIds()
+						.map( ( id ) => store.getBlockName( id ) );
+				} )
+			)
+			.toEqual( [ 'core/paragraph', 'core/paragraph' ] );
+		await page.keyboard.press( 'Shift+ArrowUp' );
+		await page.keyboard.press( 'Shift+ArrowUp' );
+		await page.keyboard.press( 'Shift+ArrowUp' );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					return store
+						.getSelectedBlockClientIds()
+						.map( ( id ) => store.getBlockName( id ) );
+				} )
+			)
+			.toEqual( [ 'core/paragraph', 'core/paragraph' ] );
+		await expect
+			.poll( () =>
+				editor.canvas
+					.getByText( 'First paragraph' )
+					.evaluate( ( element ) =>
+						element.ownerDocument.defaultView
+							.getSelection()
+							.toString()
+					)
+			)
+			.toContain( 'First paragraph' );
+	} );
+
+	test( 'hides the hover outline on the disabled Post Content wrapper', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Page paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+
+		const postContent = editor.canvas.getByRole( 'document', {
+			name: 'Block: Content',
+			exact: true,
+		} );
+		await postContent.evaluate( ( element ) => {
+			element.style.padding = '40px';
+		} );
+		const box = await postContent.boundingBox();
+		await page.mouse.move( box.x + 10, box.y + 10 );
+		await expect( postContent ).toHaveClass( /is-hovered/ );
+		await expect
+			.poll( () =>
+				postContent.evaluate(
+					( element ) =>
+						element.ownerDocument.defaultView.getComputedStyle(
+							element,
+							'::after'
+						).outlineStyle
+				)
+			)
+			.toBe( 'none' );
+	} );
+
+	test( 'shows the hover outline on an editable block inside Post Content', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Page paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+		await page.evaluate( () => {
+			window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock();
+		} );
+
+		const paragraph = editor.canvas.getByRole( 'document', {
+			name: 'Block: Paragraph',
+		} );
+		await paragraph.hover();
+		await expect( paragraph ).toHaveClass( /is-hovered/ );
+		await expect
+			.poll( () =>
+				paragraph.evaluate(
+					( element ) =>
+						element.ownerDocument.defaultView.getComputedStyle(
+							element,
+							'::after'
+						).outlineStyle
+				)
+			)
+			.toBe( 'solid' );
+	} );
+
+	test( 'keeps Post Content unselectable while its blocks remain editable and visible in List View', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Page paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+
+		const postContent = editor.canvas.getByRole( 'document', {
+			name: 'Block: Content',
+			exact: true,
+		} );
+		await expect( postContent ).toBeVisible();
+		await expect( postContent ).not.toHaveAttribute( 'inert' );
+		// Provide a reliably empty area on the wrapper to click.
+		await postContent.evaluate( ( element ) => {
+			element.style.padding = '40px';
+		} );
+		await page.evaluate( () => {
+			window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock();
+		} );
+		const box = await postContent.boundingBox();
+		await page.mouse.click( box.x + 10, box.y + 10 );
+		await expect( postContent ).not.toHaveClass( /is-selected/ );
+
+		const paragraph = editor.canvas.getByRole( 'document', {
+			name: 'Block: Paragraph',
+		} );
+		await paragraph.getByText( 'Page paragraph' ).click();
+		await page.keyboard.press( 'End' );
+		await page.keyboard.type( ' edited' );
+		await expect( paragraph ).toContainText( 'Page paragraph edited' );
+
+		await pageUtils.pressKeys( 'access+o' );
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+		} );
+		await expect(
+			listView.getByRole( 'gridcell', { name: 'Content', exact: true } )
+		).not.toBeAttached();
+		await expect(
+			listView.getByRole( 'gridcell', { name: 'Paragraph', exact: true } )
+		).toBeVisible();
+	} );
+
+	test( 'inserts into an empty Post Content block with the template shown', async ( {
+		admin,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await postContentFocusMode.enableShowTemplate();
+		await postContentFocusMode.insertBlockViaGlobalInserter( 'Heading' );
+		expect(
+			await postContentFocusMode.getPostContentInnerBlockNames()
+		).toEqual( [ 'core/heading' ] );
+	} );
+
+	test( 'keeps Post Content editable after resolving a Pattern block', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await postContentFocusMode.enableShowTemplate();
+
+		await page.evaluate( () => {
+			const store = window.wp.data.select( 'core/block-editor' );
+			const dispatch = window.wp.data.dispatch( 'core/block-editor' );
+			const [ contentId ] = store.getBlocksByName( 'core/post-content' );
+			dispatch.updateSettings( {
+				__experimentalBlockPatterns: [
+					...( store.getSettings().__experimentalBlockPatterns ||
+						[] ),
+					{
+						name: 'test/content-pattern',
+						title: 'Content pattern',
+						content:
+							'<!-- wp:paragraph --><p>Pattern text</p><!-- /wp:paragraph -->',
+					},
+				],
+			} );
+			dispatch.insertBlocks(
+				window.wp.blocks.createBlock( 'core/pattern', {
+					slug: 'test/content-pattern',
+				} ),
+				0,
+				contentId
+			);
+		} );
+
+		const paragraph = editor.canvas.getByRole( 'document', {
+			name: 'Block: Paragraph',
+		} );
+		await expect( paragraph ).toContainText( 'Pattern text' );
+		await paragraph.getByText( 'Pattern text' ).click();
+		await page.keyboard.press( 'End' );
+		await page.keyboard.type( ' edited' );
+		await expect( paragraph ).toContainText( 'Pattern text edited' );
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Content' } )
+		).not.toHaveAttribute( 'inert' );
+	} );
+
+	test( 'selects all content without selecting the Post Content wrapper', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'First paragraph' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Second paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+		await editor.canvas.getByText( 'First paragraph' ).click();
+		await pageUtils.pressKeys( 'primary+a' );
+		await pageUtils.pressKeys( 'primary+a' );
+		await pageUtils.pressKeys( 'primary+a' );
+
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					return store
+						.getSelectedBlockClientIds()
+						.map( ( id ) => store.getBlockName( id ) );
+				} )
+			)
+			.toEqual( [ 'core/paragraph', 'core/paragraph' ] );
+	} );
+
+	test( 'inserts between blocks inside the unselectable Post Content wrapper', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'First paragraph' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/heading',
+			attributes: { content: 'Second heading' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+		await editor.canvas.getByText( 'First paragraph' ).click();
+		const heading = editor.canvas.getByRole( 'document', {
+			name: 'Block: Heading',
+		} );
+		const box = await heading.boundingBox();
+		await page.mouse.move( box.x + box.width / 2, box.y - 10, {
+			steps: 10,
+		} );
+		await page.getByRole( 'button', { name: 'Add block' } ).click();
+		const quickInserter = page.locator(
+			'.block-editor-inserter__quick-inserter'
+		);
+		await quickInserter
+			.getByRole( 'searchbox', { name: 'Search' } )
+			.fill( 'Image' );
+		await quickInserter
+			.getByRole( 'option', { name: 'Image', exact: true } )
+			.click();
+		await expect
+			.poll( () => postContentFocusMode.getPostContentInnerBlockNames() )
+			.toEqual( [ 'core/paragraph', 'core/image', 'core/heading' ] );
+	} );
+
+	test( 'uses a custom appender inside an unselectable wrapper', async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		await admin.createNewPost();
+		await page.evaluate( () => {
+			const { createElement } = window.wp.element;
+			const {
+				useBlockProps,
+				useInnerBlocksProps,
+				useBlockEditingMode,
+				InnerBlocks,
+			} = window.wp.blockEditor;
+			window.wp.blocks.registerBlockType( 'test/disabled-wrapper', {
+				apiVersion: 3,
+				title: 'Disabled wrapper',
+				category: 'design',
+				edit: () => {
+					useBlockEditingMode( 'disabled', { inherited: false } );
+					const props = useInnerBlocksProps( useBlockProps(), {
+						allowedBlocks: [ 'core/paragraph' ],
+						renderAppender: InnerBlocks.ButtonBlockAppender,
+					} );
+					return createElement( 'div', props );
+				},
+				save: () => null,
+			} );
+			window.wp.data
+				.dispatch( 'core/block-editor' )
+				.insertBlocks(
+					window.wp.blocks.createBlock( 'test/disabled-wrapper' )
+				);
+		} );
+		const wrapper = editor.canvas.getByRole( 'document', {
+			name: 'Block: Disabled wrapper',
+		} );
+		await wrapper.getByRole( 'button', { name: 'Add Paragraph' } ).click();
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					const [ id ] = store.getBlocksByName(
+						'test/disabled-wrapper'
+					);
+					return store.getBlockOrder( id ).map( store.getBlockName );
+				} )
+			)
+			.toEqual( [ 'core/paragraph' ] );
+		const paragraph = wrapper.getByRole( 'document', {
+			name: 'Empty block; start writing or type forward slash to choose a block',
+		} );
+		await expect( paragraph ).toBeVisible();
+		await page.keyboard.type( 'New paragraph' );
+		await expect( wrapper.getByText( 'New paragraph' ) ).toBeVisible();
+		await expect( wrapper ).not.toHaveClass( /is-selected/ );
+	} );
+
 	test( 'inserts blocks into Post Content from different selection states', async ( {
 		admin,
 		editor,

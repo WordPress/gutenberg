@@ -194,7 +194,9 @@ export default function useArrowNav() {
 		getMultiSelectedBlocksEndClientId,
 		getNextBlockClientId,
 		getPreviousBlockClientId,
+		getBlockEditingMode,
 		getSelectedBlockClientId,
+		getSelectedBlockClientIds,
 		getSelectionStart,
 		getSettings,
 		hasMultiSelection,
@@ -213,12 +215,13 @@ export default function useArrowNav() {
 
 		function isClosestTabbableABlock(
 			target: Element,
-			isReverse: boolean
+			isReverse: boolean,
+			container: Element
 		) {
 			const closestTabbable = getClosestTabbable(
 				target,
 				isReverse,
-				node
+				container
 			);
 			return closestTabbable && getBlockClientId( closestTabbable );
 		}
@@ -293,7 +296,53 @@ export default function useArrowNav() {
 							: getNextBlockClientId( focusClientId! );
 
 						if ( nextClientId ) {
-							multiSelect( anchorClientId!, nextClientId );
+							event.preventDefault();
+							if (
+								getBlockEditingMode( nextClientId ) !==
+								'disabled'
+							) {
+								multiSelect( anchorClientId!, nextClientId );
+							}
+						}
+					} else if (
+						selection.rangeCount &&
+						! selection.isCollapsed
+					) {
+						const focusNode = selection.focusNode;
+						const focusElement =
+							focusNode?.nodeType === focusNode?.ELEMENT_NODE
+								? ( focusNode as Element )
+								: focusNode?.parentElement;
+						const editable = focusElement?.closest(
+							'[contenteditable="true"]'
+						);
+						const focusBlock = (
+							editable && editable !== node
+								? editable
+								: focusElement?.closest(
+										'.block-editor-block-list__block'
+									)
+						) as HTMLElement | null | undefined;
+						const boundary = focusBlock?.closest(
+							'.is-editing-disabled-non-inherited'
+						);
+						if (
+							focusBlock &&
+							boundary &&
+							node.contains( boundary ) &&
+							isNavEdge( focusBlock, isReverse ) &&
+							! isClosestTabbableABlock(
+								focusBlock,
+								isReverse,
+								boundary
+							)
+						) {
+							// Extend only to the list's edge so native multi-selection
+							// cannot include its unselectable wrapper.
+							selection.extend(
+								focusBlock,
+								isReverse ? 0 : focusBlock.childNodes.length
+							);
 							event.preventDefault();
 						}
 					}
@@ -308,11 +357,27 @@ export default function useArrowNav() {
 
 				event.preventDefault();
 
-				// A multi-selection has a start and an end.
-				if ( isReverse ) {
-					selectBlock( getMultiSelectedBlocksStartClientId()! );
-				} else {
-					selectBlock( getMultiSelectedBlocksEndClientId()!, -1 );
+				// A multi-selection can contain an unselectable wrapper. Collapse
+				// to the nearest selectable block rather than selecting it.
+				let clientId = isReverse
+					? getMultiSelectedBlocksStartClientId()
+					: getMultiSelectedBlocksEndClientId();
+				if (
+					clientId &&
+					getBlockEditingMode( clientId ) === 'disabled'
+				) {
+					const selected = getSelectedBlockClientIds();
+					const candidates =
+						selected[ 0 ] === clientId
+							? selected
+							: [ ...selected ].reverse();
+					clientId =
+						candidates.find(
+							( id ) => getBlockEditingMode( id ) !== 'disabled'
+						) ?? null;
+				}
+				if ( clientId ) {
+					selectBlock( clientId, isReverse ? 0 : -1 );
 				}
 
 				return;
@@ -343,8 +408,10 @@ export default function useArrowNav() {
 					: getNextBlockClientId( selectedClientId! );
 
 				if ( nextClientId ) {
-					multiSelect( selectedClientId!, nextClientId );
 					event.preventDefault();
+					if ( getBlockEditingMode( nextClientId ) !== 'disabled' ) {
+						multiSelect( selectedClientId!, nextClientId );
+					}
 				}
 				return;
 			}
@@ -369,9 +436,22 @@ export default function useArrowNav() {
 
 			if ( shiftKey ) {
 				if ( isNavEdge( target, isReverse ) ) {
-					if ( isClosestTabbableABlock( target, isReverse ) ) {
+					// A disabled wrapper is not a selectable block. Keep native
+					// selection in its editable list so it cannot be promoted to
+					// the wrapper when it crosses into another part of the canvas.
+					const boundary = target.closest(
+						'.is-editing-disabled-non-inherited'
+					);
+					const container =
+						boundary && node.contains( boundary ) ? boundary : node;
+					if (
+						isClosestTabbableABlock( target, isReverse, container )
+					) {
 						setContentEditableWrapper( node, true );
-					} else if ( node.contentEditable === 'true' ) {
+					} else if (
+						node.contentEditable === 'true' ||
+						container !== node
+					) {
 						// There is no block to extend the selection into.
 						// Within an editable wrapper the selection could
 						// natively escape into surrounding editable elements

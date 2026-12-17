@@ -6,30 +6,14 @@ import { store as interfaceStore } from '@wordpress/interface';
 import { unlock } from '../../lock-unlock';
 import { TEMPLATE_POST_TYPE } from '../../store/constants';
 import { store as editorStore } from '../../store';
-import usePostContentBlockTypes from '../provider/use-post-content-block-types';
 
 const { BlockQuickNavigation } = unlock( blockEditorPrivateApis );
 
-const TEMPLATE_PART_BLOCK = 'core/template-part';
-
-function TemplateContentPanelInner( {
-	postType,
-}: {
-	postType: string | null;
-} ) {
-	const postContentBlockTypes = usePostContentBlockTypes();
-
-	const clientIds = useSelect(
-		( select ) => {
-			const { getPostBlocksByName } = unlock( select( editorStore ) );
-			return getPostBlocksByName(
-				TEMPLATE_POST_TYPE === postType
-					? TEMPLATE_PART_BLOCK
-					: postContentBlockTypes
-			);
-		},
-		[ postType, postContentBlockTypes ]
-	);
+function TemplateContentPanelInner() {
+	const clientIds = useSelect( ( select ) => {
+		const { getPostBlocksByName } = unlock( select( editorStore ) );
+		return getPostBlocksByName( 'core/template-part' );
+	}, [] );
 
 	const { enableComplementaryArea } = useDispatch( interfaceStore );
 
@@ -50,19 +34,14 @@ function TemplateContentPanelInner( {
 }
 
 export default function TemplateContentPanel() {
-	const { postType, renderingMode } = useSelect( ( select ) => {
-		const { getCurrentPostType, getRenderingMode } = unlock(
-			select( editorStore )
-		);
-		return {
-			postType: getCurrentPostType(),
-			renderingMode: getRenderingMode(),
-		};
-	}, [] );
+	const postType = useSelect(
+		( select ) => select( editorStore ).getCurrentPostType(),
+		[]
+	);
 
-	if ( renderingMode === 'post-only' && postType !== TEMPLATE_POST_TYPE ) {
+	if ( postType !== TEMPLATE_POST_TYPE ) {
 		return null;
 	}
 
-	return <TemplateContentPanelInner postType={ postType } />;
+	return <TemplateContentPanelInner />;
 }
