@@ -39,9 +39,10 @@ $palette-header-height: 48px;
 		border: $border-width solid $gray-600;
 		border-inline-end: 0;
 		justify-content: center;
-		border-radius: 0;
 		border-start-start-radius: var(--wpds-border-radius-sm);
 		border-end-start-radius: var(--wpds-border-radius-sm);
+		border-start-end-radius: 0;
+		border-end-end-radius: 0;
 
 		& + [cmdk-input] {
 			border-start-start-radius: 0;
