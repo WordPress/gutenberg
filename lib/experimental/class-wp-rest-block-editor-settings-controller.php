@@ -107,16 +107,8 @@ if ( ! class_exists( 'WP_REST_Block_Editor_Settings_Controller' ) ) {
 				return $settings;
 			};
 
-			/*
-			 * The default settings include the assets of the editor canvas,
-			 * which plugins add on `enqueue_block_assets`. Some only add them in
-			 * the block editor screen in wp-admin, checking `is_admin()` or the
-			 * current screen. Build the settings as a block editor screen, as
-			 * the assets endpoint does, so the canvas gets those assets too.
-			 * The mobile apps don't render the canvas, so they don't need it.
-			 * The previous screen is restored afterwards, so that a request
-			 * made within another, such as a preload, leaves it as it was.
-			 */
+			// Build the settings as a block editor screen in wp-admin, even though this is a REST request,
+			// so they include the canvas assets that plugins add only there.
 			$previous_screen = null;
 			if ( $is_mobile ) {
 				add_filter( 'block_editor_settings_all', 'gutenberg_get_block_editor_settings_mobile', PHP_INT_MAX );
