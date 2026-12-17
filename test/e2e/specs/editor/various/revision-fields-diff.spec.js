@@ -86,4 +86,80 @@ test.describe( 'Revision Fields Diff Panel', () => {
 		await expect( footnotesControl ).toContainText( 'alpha' );
 		await expect( footnotesControl ).not.toContainText( 'beta' );
 	} );
+
+	test( 'should open for a title change and stay open on a revision without one', async ( {
+		editor,
+		page,
+	} ) => {
+		// Revision 1: title, and a footnote so the panel has a row in every revision.
+		await editor.canvas
+			.getByRole( 'textbox', { name: 'Add title' } )
+			.fill( 'First title' );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+		await page.keyboard.type( 'Paragraph one' );
+		await editor.showBlockToolbar();
+		await editor.clickBlockToolbarButton( 'More' );
+		await page.getByRole( 'menuitem', { name: 'Footnote' } ).click();
+		await page.keyboard.type( 'alpha' );
+		await editor.saveDraft();
+
+		// Revision 2: change the title only.
+		await editor.canvas
+			.getByRole( 'textbox', { name: 'Add title' } )
+			.fill( 'Second title' );
+		await editor.saveDraft();
+
+		// Revision 3: change the content only.
+		await page.evaluate( () => {
+			const block = window.wp.blocks.createBlock( 'core/paragraph', {
+				content: 'Paragraph two',
+			} );
+			window.wp.data
+				.dispatch( 'core/block-editor' )
+				.insertBlock( block, 1 );
+		} );
+		await editor.saveDraft();
+
+		await editor.openDocumentSettingsSidebar();
+		const settingsSidebar = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		await settingsSidebar.getByRole( 'tab', { name: 'Post' } ).click();
+		await settingsSidebar
+			.getByRole( 'button', {
+				name: 'Open revisions screen: 3 revisions',
+			} )
+			.click();
+		await expect(
+			page.getByRole( 'button', { name: 'Restore' } )
+		).toBeVisible();
+
+		const fieldsToggle = settingsSidebar.getByRole( 'button', {
+			name: 'Fields',
+		} );
+		const titleRow = settingsSidebar.locator( '.editor-post-panel__row', {
+			has: page.locator( '.editor-post-panel__row-label:text("Title")' ),
+		} );
+
+		// The latest revision only changed the content, so Fields stays closed.
+		await expect( fieldsToggle ).toHaveAttribute(
+			'aria-expanded',
+			'false'
+		);
+
+		// The previous revision changed the title, so Fields opens on its own.
+		const slider = page.getByRole( 'slider', { name: 'Revision' } );
+		await slider.focus();
+		await page.keyboard.press( 'ArrowLeft' );
+		await expect( fieldsToggle ).toHaveAttribute( 'aria-expanded', 'true' );
+		await expect( titleRow ).toContainText( 'First' );
+		await expect( titleRow ).toContainText( 'Second' );
+
+		// Back on the latest revision, Fields stays open without the Title row.
+		await page.keyboard.press( 'End' );
+		await expect( titleRow ).toHaveCount( 0 );
+		await expect( fieldsToggle ).toHaveAttribute( 'aria-expanded', 'true' );
+	} );
 } );
