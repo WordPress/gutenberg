@@ -1,12 +1,12 @@
 # Theme compatibility fixture
 
-This manual fixture opens a `@wordpress/ui` tooltip whose popup mounts `ThemeProvider`. It builds the same public consumer against a published UI package and the checkout's built UI package. The normal `@wordpress/scripts` configuration supplies dependency extraction. WordPress loads `wp-theme` and the shared private API runtime through the generated asset dependencies.
+This manual fixture opens a `@wordpress/ui` tooltip. In published UI versions such as `0.15.1`, the tooltip popup mounts `ThemeProvider`. Since [#87817](https://github.com/WordPress/gutenberg/pull/87817), the checkout's tooltip no longer does, and the checkout UI package no longer has a `ThemeProvider` compatibility fallback or private API access. It builds the same public consumer against a published UI package and the checkout's built UI package. The normal `@wordpress/scripts` configuration supplies dependency extraction. For the published bundle, WordPress loads `wp-theme` and the shared private API runtime through the generated asset dependencies. The fixture enqueues the `wp-theme` stylesheet for both bundles.
 
-Use it with [Testing published packages across WordPress versions](../../../../docs/contributors/code/package-runtime-compatibility.md). It checks the main UI entrypoint and the theme script dependency. It does not establish compatibility for every UI component, other package entrypoints, or every WordPress release.
+Use it with [Testing published packages across WordPress versions](../../../../docs/contributors/code/package-runtime-compatibility.md). It checks the main UI entrypoint and the published bundle's theme script dependency. It does not establish compatibility for every UI component, other package entrypoints, or every WordPress release.
 
 ## Compatibility boundaries
 
-An export fallback protects access to the component, but props and CSS tokens can differ across versions. WordPress 7.0 reads `color.bg`, while UI 0.15.1 and the current UI pass `color.background`. UI 0.15.1 also consumes `--wpds-color-bg-*` and `--wpds-color-fg-*` names, which the current theme replaced with `--wpds-color-background-*` and `--wpds-color-foreground-*`. Generated CSS fallbacks keep the popup readable when its token names are unavailable. These fixed default colors do not translate provider props or reproduce a requested custom theme. Record fallback rendering separately from custom theme application; a light popup alone does not establish a compatibility regression.
+An export fallback protects access to the component, but props and CSS tokens can differ across versions. WordPress 7.0 reads `color.bg`, while UI 0.15.1 passes `color.background`. UI 0.15.1 also consumes `--wpds-color-bg-*` and `--wpds-color-fg-*` names, which the current theme replaced with `--wpds-color-background-*` and `--wpds-color-foreground-*`. Generated CSS fallbacks keep the popup readable when its token names are unavailable. These fixed default colors do not translate provider props or reproduce a requested custom theme. Record fallback rendering separately from custom theme application; a light popup alone does not establish a compatibility regression.
 
 ## Build the consumers
 
@@ -19,7 +19,7 @@ npm install --prefix "$theme_consumer" --save-exact --ignore-scripts @wordpress/
 npm exec --no --workspace @wordpress/scripts -- webpack --config ../../tools/validation/fixtures/theme-compatibility/webpack.config.cjs --env oldUi="$theme_consumer"
 ```
 
-The output is `build/old/index.js` and `build/new/index.js` in this directory. Each has its own `index.asset.php`. Confirm both asset files include `wp-theme` and `wp-private-apis`. The UI package must be bundled, while theme and private API locks must come from WordPress. Do not replace these dependencies with mocks or separate bundled copies.
+The output is `build/old/index.js` and `build/new/index.js` in this directory. Each has its own `index.asset.php`. Confirm that the published bundle's asset file includes `wp-theme` and `wp-private-apis`. The UI package must be bundled. For the published bundle, theme and private API locks must come from WordPress. Do not replace these dependencies with mocks or separate bundled copies.
 
 ## Run in WordPress
 
@@ -50,12 +50,12 @@ In each environment, sign in and open **Tools → Theme compatibility**. Add `&b
 | --- | --- | --- |
 | Published | Core | Baseline loading, private API access, theme values, and dismissal. |
 | Published | Candidate Gutenberg | Existing private API access, usable rendering with available tokens or CSS fallbacks, and dismissal. |
-| Checkout | Core | The compatibility fallback loads, the popup remains usable, and dismissal works. Record custom theme application separately. |
-| Checkout | Candidate Gutenberg | The public export loads and the popup consumes the generated theme values. |
+| Checkout | Core | The popup remains usable with the available tokens or CSS fallbacks, and dismissal works. |
+| Checkout | Candidate Gutenberg | The popup consumes the generated theme values, and dismissal works. |
 
 Record loading and interactions as `pass`, `fail`, or `unverified`, with the exact core version, Gutenberg revision, UI version, asset dependencies, computed colors, and any console errors. For rendering, record whether the requested theme is applied, default or fallback colors are used, or the result is unverified. Do not classify default colors alone as a regression unless preserving the custom theme is a supported requirement. Add intermediate WordPress versions when their API or tokens differ. Repeat with `SCRIPT_DEBUG` disabled before removing the compatibility bridge.
 
-A scheduled removal version is a review point. Keep `privateApis.ThemeProvider` and the UI fallback until maintained consumers have migrated and the required combinations pass, or document an explicit support change. See the public type derivation example in the [theme README](../../../../packages/theme/README.md#typescript-props-and-warnings) when compiling existing consumers against packed declarations.
+A scheduled removal version is a review point. Keep `privateApis.ThemeProvider` until maintained consumers, including published UI versions that read it, have migrated and the required combinations pass, or document an explicit support change. See the public type derivation example in the [theme README](../../../../packages/theme/README.md#typescript-props-and-warnings) when compiling existing consumers against packed declarations.
 
 Stop the two fixture environments after the check:
 
