@@ -113,6 +113,90 @@ describe( 'prepareNpmRelease', () => {
 			expect( updatePackagesFn ).toHaveBeenCalledWith( config );
 		}
 	);
+
+	async function createReleaseCheckout( branch, depth ) {
+		const root = await mkdtemp( join( tmpdir(), 'npm-release-tags-' ) );
+		const remotePath = join( root, 'remote' );
+		const gitWorkingDirectoryPath = join( root, 'checkout' );
+		await mkdir( remotePath );
+		await mkdir( gitWorkingDirectoryPath );
+		const remote = simpleGit( remotePath );
+		await remote.init( false, [ '--initial-branch=trunk' ] );
+		await remote.addConfig( 'user.name', 'Release test' );
+		await remote.addConfig( 'user.email', 'release-test@example.com' );
+		const commit = ( message ) =>
+			remote.raw( 'commit', '--allow-empty', '-m', message );
+		const tag = ( name ) => remote.raw( 'tag', '-a', name, '-m', name );
+
+		await commit( 'Initial commit' );
+		await remote.raw( 'branch', 'wp/7.2' );
+		await remote.checkoutLocalBranch( 'wp/latest' );
+		await commit( 'Release' );
+		const releaseCommit = await remote.revparse( [ 'HEAD' ] );
+		await tag( '@wordpress/a11y@1.0.0' );
+		await tag( '@wordpress/hooks@2.0.0' );
+		await remote.checkoutLocalBranch( 'side' );
+		await commit( 'Side branch' );
+		await tag( '@wordpress/a11y@9.0.0' );
+		await remote.checkout( 'wp/latest' );
+		await commit( 'Fix' );
+		await remote.raw( 'tag', '@wordpress/hooks@2.0.1' );
+		await remote.raw( 'merge', '--no-ff', '-m', 'Merge side', 'side' );
+
+		// actions/checkout disables tags only for the initial fetch.
+		const git = simpleGit( gitWorkingDirectoryPath );
+		await git.init( false, [ '--initial-branch=trunk' ] );
+		await git.addRemote( 'origin', remotePath );
+		await git.fetch(
+			'origin',
+			`refs/heads/${ branch }:refs/remotes/origin/${ branch }`,
+			[ '--no-tags', `--depth=${ depth }` ]
+		);
+		await git.checkout( branch );
+
+		return {
+			git,
+			releaseCommit,
+			async prepare( releaseType, npmReleaseBranch ) {
+				await prepareNpmRelease(
+					{ gitWorkingDirectoryPath, npmReleaseBranch, releaseType },
+					{ updatePackagesFn: vi.fn() }
+				);
+				expect( console ).toHaveLogged();
+			},
+			cleanup: () => rm( root, { recursive: true, force: true } ),
+		};
+	}
+
+	it( 'fetches the tags of the last release on the first-parent history', async () => {
+		const fixture = await createReleaseCheckout( 'trunk', 1 );
+		const { git, releaseCommit } = fixture;
+		try {
+			await fixture.prepare( 'bugfix', 'wp/latest' );
+
+			const tags = await git.tags( [ '--points-at', releaseCommit ] );
+			expect( tags.all ).toHaveLength( 2 );
+			const tag = (
+				await git.raw( 'describe', '--first-parent', '--abbrev=0' )
+			).trim();
+			expect( await git.revparse( [ `${ tag }^{commit}` ] ) ).toBe(
+				releaseCommit
+			);
+		} finally {
+			await fixture.cleanup();
+		}
+	} );
+
+	it( 'checks out a WordPress branch without any release tags', async () => {
+		const fixture = await createReleaseCheckout( 'wp/7.2', 999 );
+		try {
+			await fixture.prepare( 'wp', 'wp/7.2' );
+
+			expect( await fixture.git.raw( 'tag' ) ).toBe( '' );
+		} finally {
+			await fixture.cleanup();
+		}
+	} );
 } );
 
 describe( 'finalizePreparedNpmRelease', () => {
@@ -1156,6 +1240,28 @@ describe( 'publishPackagesToNpm', () => {
 		npmReleaseBranch: releaseType === 'next' ? 'wp/next' : 'wp/latest',
 		releaseType,
 	} );
+
+	it.each( [
+		[ 'bugfix', 'latest', 'wp/latest' ],
+		[ 'wp', 'wp-6.9', 'wp/6.9' ],
+	] )(
+		'skips publishing a %s release when Lerna creates no version commit',
+		async ( releaseType, distTag, npmReleaseBranch ) => {
+			const publishVersionedPackagesToNpmFn = vi.fn();
+			const publishCommit = await publishPackagesToNpm(
+				{ ...getConfig( releaseType ), distTag, npmReleaseBranch },
+				{
+					commandFn: vi.fn(),
+					git: { revparse: vi.fn().mockResolvedValue( 'same-sha' ) },
+					publishVersionedPackagesToNpmFn,
+				}
+			);
+
+			expect( publishCommit ).toBeUndefined();
+			expect( publishVersionedPackagesToNpmFn ).not.toHaveBeenCalled();
+			expect( console ).toHaveLogged();
+		}
+	);
 
 	it.each( [
 		[
