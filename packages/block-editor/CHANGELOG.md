@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `MediaPlaceholder` and `__experimentalBlockVariationPicker`: Render in shadow DOM with the editor UI styles, so theme styles no longer apply. Press Enter or Space to move focus inside and Escape to move it back ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
+
 ### Bug Fixes
 
 -   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).

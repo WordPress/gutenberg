@@ -2,7 +2,6 @@ import clsx from 'clsx';
 import {
 	Button as WCButton,
 	FormFileUpload,
-	Placeholder,
 	DropZone,
 	__experimentalInputControl as WCInputControl,
 	__experimentalInputControlSuffixWrapper as InputControlSuffixWrapper,
@@ -14,6 +13,7 @@ import { useSelect } from '@wordpress/data';
 import { keyboardReturn } from '@wordpress/icons';
 import deprecated from '@wordpress/deprecated';
 import type { ChangeEvent, FormEvent, ReactNode } from 'react';
+import Placeholder from '../placeholder';
 import MediaUpload from '../media-upload';
 import MediaUploadCheck from '../media-upload/check';
 import URLPopover from '../url-popover';

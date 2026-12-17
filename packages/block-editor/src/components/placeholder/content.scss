@@ -1,0 +1,38 @@
+@use "@wordpress/base-styles/colors" as *;
+
+// The grids pass the block's height on to the placeholder, which a block like
+// Cover stretches.
+.block-editor-placeholder {
+	position: relative;
+	display: grid;
+	width: 100%;
+}
+
+// Theme styles apply to the stop, so it's invisible and the host shows its focus.
+.block-editor-placeholder > .block-editor-placeholder__stop {
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.block-editor-placeholder__host {
+	display: grid;
+	min-width: 0;
+
+	.block-editor-placeholder__stop:focus + & {
+		border-radius: var(--wpds-border-radius-sm);
+		outline: 2px solid var(--wp-admin-theme-color);
+	}
+}
+
+// Text styles are inherited into the shadow root, so start over from here.
+.block-editor-placeholder__content {
+	all: initial;
+	display: grid;
+	min-width: 0;
+	color: $gray-900;
+	font-family: var(--wpds-typography-font-family-body);
+	font-size: var(--wpds-typography-font-size-md);
+}

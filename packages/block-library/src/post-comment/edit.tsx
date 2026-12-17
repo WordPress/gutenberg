@@ -1,14 +1,17 @@
 import { __, _x } from '@wordpress/i18n';
-import {
-	Placeholder,
-	TextControl,
-	Button as WCButton,
-} from '@wordpress/components';
+import { TextControl, Button as WCButton } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { blockDefault } from '@wordpress/icons';
-import { useBlockProps, useInnerBlocksProps } from '@wordpress/block-editor';
+import {
+	useBlockProps,
+	useInnerBlocksProps,
+	privateApis as blockEditorPrivateApis,
+} from '@wordpress/block-editor';
 import type { BlockEditProps } from '@wordpress/blocks';
 import type { PostCommentAttributes } from './types';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 export default function Edit( {
 	attributes: { commentId },

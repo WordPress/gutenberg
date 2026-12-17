@@ -1,0 +1,190 @@
+import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+
+test.describe( 'Placeholder (@firefox, @webkit)', () => {
+	test.beforeEach( async ( { admin } ) => {
+		await admin.createNewPost();
+	} );
+
+	test( 'is not affected by theme styles', async ( { editor } ) => {
+		await editor.insertBlock( { name: 'core/table' } );
+		const createButton = editor.canvas.getByRole( 'button', {
+			name: 'Create Table',
+			exact: true,
+		} );
+		const label = editor.canvas.getByText( 'Column count', {
+			exact: true,
+		} );
+		await expect( createButton ).toBeVisible();
+		const getStyles = async () => [
+			await createButton.evaluate( ( element ) => {
+				const { backgroundColor, color, padding, borderTopWidth } =
+					window.getComputedStyle( element );
+				return { backgroundColor, color, padding, borderTopWidth };
+			} ),
+			await label.evaluate( ( element ) => {
+				const { fontFamily, letterSpacing, textTransform } =
+					window.getComputedStyle( element );
+				return { fontFamily, letterSpacing, textTransform };
+			} ),
+		];
+		const styles = await getStyles();
+
+		await editor.canvas.locator( 'body' ).evaluate( ( body ) => {
+			const style = body.ownerDocument.createElement( 'style' );
+			style.textContent = `
+				body { letter-spacing: 9px; }
+				button { background: red !important; color: red !important; padding: 99px !important; border: 9px solid red !important; }
+				label { font-family: cursive !important; text-transform: lowercase !important; }
+			`;
+			body.ownerDocument.head.append( style );
+		} );
+
+		expect( await getStyles() ).toEqual( styles );
+		// The stop covers the placeholder, and theme styles do apply to it.
+		await expect(
+			editor.canvas.getByRole( 'button', {
+				name: 'Placeholder: Table',
+				exact: true,
+			} )
+		).toHaveCSS( 'opacity', '0' );
+	} );
+
+	test( 'can be entered and exited with the keyboard', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block', exact: true } )
+			.click();
+		await page.keyboard.type( 'Before' );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( '/table' );
+		await expect(
+			page.getByRole( 'option', { name: 'Table', exact: true } )
+		).toBeVisible();
+		await page.keyboard.press( 'Enter' );
+
+		const stop = editor.canvas.getByRole( 'button', {
+			name: 'Placeholder: Table',
+			exact: true,
+		} );
+		const columnCount = editor.canvas.getByRole( 'spinbutton', {
+			name: 'Column count',
+			exact: true,
+		} );
+		const rowCount = editor.canvas.getByRole( 'spinbutton', {
+			name: 'Row count',
+			exact: true,
+		} );
+		const createButton = editor.canvas.getByRole( 'button', {
+			name: 'Create Table',
+			exact: true,
+		} );
+
+		// Inserting the block moves focus inside, where Tab stays.
+		await expect( columnCount ).toBeFocused();
+		await page.keyboard.press( 'Tab' );
+		await expect( rowCount ).toBeFocused();
+		await page.keyboard.press( 'Tab' );
+		await expect( createButton ).toBeFocused();
+		await page.keyboard.press( 'Tab' );
+		await expect( columnCount ).toBeFocused();
+		await page.keyboard.press( 'Shift+Tab' );
+		await expect( createButton ).toBeFocused();
+
+		// Escape moves back to the content, where the arrow keys navigate.
+		await page.keyboard.press( 'Escape' );
+		await expect( stop ).toBeFocused();
+		await page.keyboard.press( 'ArrowUp' );
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Table',
+				exact: true,
+			} )
+		).toBeFocused();
+		await page.keyboard.press( 'ArrowDown' );
+		await expect( stop ).toBeFocused();
+
+		await page.keyboard.press( 'Enter' );
+		await expect( columnCount ).toBeFocused();
+		await page.keyboard.press( 'Escape' );
+		await page.keyboard.press( 'Space' );
+		await expect( columnCount ).toBeFocused();
+	} );
+
+	test( 'leaves the arrow keys to its fields', async ( { editor, page } ) => {
+		await editor.insertBlock( { name: 'core/table' } );
+		const columnCount = editor.canvas.getByRole( 'spinbutton', {
+			name: 'Column count',
+			exact: true,
+		} );
+		await columnCount.click();
+		await expect( columnCount ).toHaveValue( '2' );
+
+		await page.keyboard.press( 'ArrowUp' );
+		await expect( columnCount ).toHaveValue( '3' );
+		await page.keyboard.press( 'ArrowLeft' );
+		await page.keyboard.press( 'ArrowLeft' );
+		await expect( columnCount ).toBeFocused();
+		await page.keyboard.type( '1' );
+		await expect( columnCount ).toHaveValue( '13' );
+	} );
+
+	test( 'keeps select all and paste in its text fields', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Before' },
+		} );
+		await editor.insertBlock( { name: 'core/embed' } );
+		const url = editor.canvas.getByRole( 'textbox', {
+			name: 'Embed URL',
+			exact: true,
+		} );
+		await url.click();
+		pageUtils.setClipboardData( { plainText: 'pasted' } );
+		await pageUtils.pressKeys( 'primary+v' );
+		await page.keyboard.type( 'typed' );
+		await pageUtils.pressKeys( 'primary+a', { times: 2 } );
+		await page.keyboard.type( 'replaced' );
+
+		await expect( url ).toHaveValue( 'replaced' );
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ name: 'core/paragraph', attributes: { content: 'Before' } },
+				{ name: 'core/embed' },
+			] );
+	} );
+
+	test( 'gets focus back from the toolbar and modals', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( { name: 'core/html' } );
+		const editButton = editor.canvas.getByRole( 'button', {
+			name: 'Edit HTML',
+			exact: true,
+		} );
+		await editButton.focus();
+
+		await pageUtils.pressKeys( 'alt+F10' );
+		await expect( editButton ).not.toBeFocused();
+		await page.keyboard.press( 'Escape' );
+		await expect( editButton ).toBeFocused();
+
+		await page.keyboard.press( 'Enter' );
+		const dialog = page.getByRole( 'dialog', {
+			name: 'Edit HTML',
+			exact: true,
+		} );
+		await expect( dialog ).toBeVisible();
+		await page.keyboard.press( 'Escape' );
+		await expect( dialog ).toBeHidden();
+		await expect( editButton ).toBeFocused();
+	} );
+} );
