@@ -6,6 +6,7 @@
 
 -   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
 -   Preserve disabled wrappers and keep focus on an editable block when removing their inner blocks ([#87866](https://github.com/WordPress/gutenberg/pull/87866)).
+-   Respect right-to-left text direction when extending a keyboard selection inside disabled wrappers with editable inner blocks ([#87866](https://github.com/WordPress/gutenberg/pull/87866)).
 
 ## 20.3.0 (2026-12-16)
 

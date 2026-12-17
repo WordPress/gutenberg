@@ -223,6 +223,42 @@ test.describe( 'Post Content focus mode', () => {
 			.toContain( 'First paragraph' );
 	} );
 
+	test( 'extends text selection toward the start of right-to-left Post Content (@firefox, @webkit)', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'שלום' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+
+		const paragraph = editor.canvas.getByRole( 'document', {
+			name: 'Block: Paragraph',
+		} );
+		await paragraph.click();
+		await paragraph.evaluate( ( element ) => {
+			element.setAttribute( 'dir', 'rtl' );
+			const text = element.firstChild;
+			const end = text.textContent.length;
+			element.ownerDocument
+				.getSelection()
+				.setBaseAndExtent( text, end, text, end );
+		} );
+		await page.keyboard.press( 'Shift+ArrowRight' );
+
+		await expect
+			.poll( () =>
+				paragraph.evaluate( ( element ) =>
+					element.ownerDocument.getSelection().toString()
+				)
+			)
+			.toBe( 'ם' );
+	} );
+
 	test( 'hides the hover outline on the disabled Post Content wrapper', async ( {
 		admin,
 		editor,

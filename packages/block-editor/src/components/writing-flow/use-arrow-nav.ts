@@ -7,6 +7,7 @@ import {
 	placeCaretAtVerticalEdge,
 	isRTL,
 	isFormElement,
+	isSelectionForward,
 } from '@wordpress/dom';
 import { UP, DOWN, LEFT, RIGHT } from '@wordpress/keycodes';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -19,6 +20,8 @@ import {
 } from '../../utils/dom';
 import { store as blockEditorStore } from '../../store';
 import { setContentEditableWrapper } from './utils';
+
+const DISABLED_WRAPPER_SELECTOR = '.is-editing-disabled-non-inherited';
 
 /**
  * Returns true if the element should consider edge navigation upon a keyboard
@@ -223,7 +226,14 @@ export default function useArrowNav() {
 				isReverse,
 				container
 			);
-			return closestTabbable && getBlockClientId( closestTabbable );
+			const clientId = getBlockClientId( closestTabbable ?? null );
+			return (
+				clientId &&
+				getBlockEditingMode( clientId ) !== 'disabled' &&
+				( container === node ||
+					closestTabbable?.closest( DISABLED_WRAPPER_SELECTOR ) ===
+						container )
+			);
 		}
 
 		function onKeyDown( event: KeyboardEvent ) {
@@ -310,7 +320,7 @@ export default function useArrowNav() {
 					) {
 						const focusNode = selection.focusNode;
 						const focusElement =
-							focusNode?.nodeType === focusNode?.ELEMENT_NODE
+							focusNode?.nodeType === Node.ELEMENT_NODE
 								? ( focusNode as Element )
 								: focusNode?.parentElement;
 						const editable = focusElement?.closest(
@@ -324,16 +334,21 @@ export default function useArrowNav() {
 									)
 						) as HTMLElement | null | undefined;
 						const boundary = focusBlock?.closest(
-							'.is-editing-disabled-non-inherited'
+							DISABLED_WRAPPER_SELECTOR
 						);
+						const towardStart =
+							isHorizontal && focusBlock && isRTL( focusBlock )
+								? ! isReverse
+								: isReverse;
 						if (
 							focusBlock &&
 							boundary &&
 							node.contains( boundary ) &&
-							isNavEdge( focusBlock, isReverse ) &&
+							isSelectionForward( selection ) !== towardStart &&
+							isNavEdge( focusBlock, towardStart ) &&
 							! isClosestTabbableABlock(
 								focusBlock,
-								isReverse,
+								towardStart,
 								boundary
 							)
 						) {
@@ -341,7 +356,7 @@ export default function useArrowNav() {
 							// cannot include its unselectable wrapper.
 							selection.extend(
 								focusBlock,
-								isReverse ? 0 : focusBlock.childNodes.length
+								towardStart ? 0 : focusBlock.childNodes.length
 							);
 							event.preventDefault();
 						}
@@ -432,20 +447,32 @@ export default function useArrowNav() {
 			// In the case of RTL scripts, right means previous and left means
 			// next, which is the exact reverse of LTR.
 			const isReverseDir = isRTL( target ) ? ! isReverse : isReverse;
-			const { keepCaretInsideBlock } = getSettings();
 
 			if ( shiftKey ) {
-				if ( isNavEdge( target, isReverse ) ) {
+				const towardStart = isHorizontal ? isReverseDir : isReverse;
+				if ( isNavEdge( target, towardStart ) ) {
 					// A disabled wrapper is not a selectable block. Keep native
 					// selection in its editable list so it cannot be promoted to
 					// the wrapper when it crosses into another part of the canvas.
 					const boundary = target.closest(
-						'.is-editing-disabled-non-inherited'
+						DISABLED_WRAPPER_SELECTOR
 					);
 					const container =
 						boundary && node.contains( boundary ) ? boundary : node;
+					const selection = defaultView!.getSelection()!;
 					if (
-						isClosestTabbableABlock( target, isReverse, container )
+						container !== node &&
+						! selection.isCollapsed &&
+						isSelectionForward( selection ) === towardStart
+					) {
+						return;
+					}
+					if (
+						isClosestTabbableABlock(
+							target,
+							towardStart,
+							container
+						)
 					) {
 						setContentEditableWrapper( node, true );
 					} else if (
@@ -457,15 +484,20 @@ export default function useArrowNav() {
 						// natively escape into surrounding editable elements
 						// (e.g. the post title), so keep it inside the block
 						// by extending it to the block's edge.
-						const selection = defaultView!.getSelection()!;
-						selection.extend(
-							target,
-							isReverse ? 0 : target.childNodes.length
-						);
+						if ( selection.rangeCount ) {
+							selection.extend(
+								target,
+								towardStart ? 0 : target.childNodes.length
+							);
+						}
 						event.preventDefault();
 					}
 				}
-			} else if (
+				return;
+			}
+
+			const { keepCaretInsideBlock } = getSettings();
+			if (
 				isVertical &&
 				isVerticalEdge( target, isReverse ) &&
 				// When Alt is pressed, only intercept if the caret is also at
