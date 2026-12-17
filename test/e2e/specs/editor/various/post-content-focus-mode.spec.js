@@ -225,6 +225,7 @@ test.describe( 'Post Content focus mode', () => {
 
 	test( 'extends text selection toward the start of right-to-left Post Content (@firefox, @webkit)', async ( {
 		admin,
+		browserName,
 		editor,
 		page,
 		postContentFocusMode,
@@ -248,7 +249,10 @@ test.describe( 'Post Content focus mode', () => {
 				.getSelection()
 				.setBaseAndExtent( text, end, text, end );
 		} );
-		await page.keyboard.press( 'Shift+ArrowRight' );
+		// Firefox extends the selection in logical order by default.
+		await page.keyboard.press(
+			browserName === 'firefox' ? 'Shift+ArrowLeft' : 'Shift+ArrowRight'
+		);
 
 		await expect
 			.poll( () =>

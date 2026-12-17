@@ -207,6 +207,12 @@ export default function useArrowNav() {
 	} = useSelect( blockEditorStore );
 	const { selectBlock, multiSelect } = useDispatch( blockEditorStore );
 	return useRefEffect< HTMLElement >( ( node ) => {
+		// Firefox extends horizontal selection in logical order by default,
+		// even though its unmodified arrow keys move the caret visually.
+		const usesLogicalSelection = /Gecko\//.test(
+			node.ownerDocument.defaultView!.navigator.userAgent
+		);
+
 		// Here a DOMRect is stored while moving the caret vertically so
 		// vertical position of the start position can be restored. This is to
 		// recreate browser behaviour across blocks.
@@ -337,7 +343,10 @@ export default function useArrowNav() {
 							DISABLED_WRAPPER_SELECTOR
 						);
 						const towardStart =
-							isHorizontal && focusBlock && isRTL( focusBlock )
+							isHorizontal &&
+							! usesLogicalSelection &&
+							focusBlock &&
+							isRTL( focusBlock )
 								? ! isReverse
 								: isReverse;
 						if (
@@ -449,7 +458,10 @@ export default function useArrowNav() {
 			const isReverseDir = isRTL( target ) ? ! isReverse : isReverse;
 
 			if ( shiftKey ) {
-				const towardStart = isHorizontal ? isReverseDir : isReverse;
+				const towardStart =
+					isHorizontal && ! usesLogicalSelection
+						? isReverseDir
+						: isReverse;
 				if ( isNavEdge( target, towardStart ) ) {
 					// A disabled wrapper is not a selectable block. Keep native
 					// selection in its editable list so it cannot be promoted to
