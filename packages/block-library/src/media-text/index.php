@@ -116,10 +116,13 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 		$content = $media_processor->get_updated_html();
 		// Insert the media element right after the figure opening tag, then remove
 		// the temporary id used to target it.
-		$content = preg_replace(
-			'/(<figure\s+id="' . preg_quote( $unique_id, '/' ) . '"\s+class="wp-block-media-text__media"\s*>)/',
-			'$1' . $media_tag,
-			$content
+		$content = preg_replace_callback(
+			'/<figure\s+id="' . preg_quote( $unique_id, '/' ) . '"\s+class="wp-block-media-text__media"\s*>/',
+			static function ( $matches ) use ( $media_tag ) {
+				return $matches[0] . $media_tag;
+			},
+			$content,
+			1
 		);
 
 		$cleanup_processor = new WP_HTML_Tag_Processor( $content );
