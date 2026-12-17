@@ -61,6 +61,7 @@ Fix ESLint and Stylelint violations in the code whenever possible. Add entries o
 ```bash
 npm run format            # Fix JS formatting
 npm run lint:js          # Check JS linting
+npm run lint:unused      # Find unused files and exports (see tools/knip/README.md)
 npm run typecheck        # Type check sources, plus TypeScript tests and stories
 vendor/bin/phpcbf        # Fix PHP standards
 vendor/bin/phpcs         # Check PHP standards
