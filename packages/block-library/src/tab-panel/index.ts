@@ -25,7 +25,7 @@ export { metadata, name };
 export const settings: BlockModule< TabPanelAttributes >[ 'settings' ] = {
 	icon,
 	template: TEMPLATE,
-	__experimentalLabel( attributes, { context } ) {
+	label( attributes, { context } ) {
 		const { label } = attributes;
 
 		const customName = attributes?.metadata?.name;
