@@ -53,7 +53,7 @@ describe( 'UnitControl utils', () => {
 			] );
 		} );
 
-		it( 'should not mutate default units argument definiton', () => {
+		it( 'should not mutate default units argument definition', () => {
 			const unitsA = useCustomUnits( {
 				availableUnits: [ 'px', 'em', 'rem' ],
 				defaultValues: { px: 8, em: 0.5, rem: 0.5 },

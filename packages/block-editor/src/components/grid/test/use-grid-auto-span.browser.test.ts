@@ -261,6 +261,35 @@ describe( 'useGridAutoSpan', () => {
 		} );
 	} );
 
+	it( 'skips remeasuring grid items for drop preview changes', async () => {
+		const text = document.createTextNode( 'Short content' );
+		item.element.append( text );
+		await renderHook( () => useGridAutoSpan( { clientId: gridClientId } ) );
+		flushFrame();
+
+		const preview = document.createElement( 'div' );
+		preview.className =
+			'block-editor-grid-visualizer__drop-preview-container';
+		for ( const changePreview of [
+			() => gridElement.append( preview ),
+			() => preview.append( document.createElement( 'div' ) ),
+			() => preview.remove(),
+		] ) {
+			changePreview();
+			await Promise.resolve();
+			flushFrame();
+			expect( item.readScrollHeight ).toHaveBeenCalledTimes( 1 );
+		}
+
+		// A content edit in the same mutation batch still needs measuring.
+		gridElement.append( preview );
+		item.content.height = 150;
+		text.data = 'Taller content';
+		await Promise.resolve();
+		flushFrame();
+		expect( getItemLayout( childClientId )?.rowSpan ).toBe( 2 );
+	} );
+
 	it.each( [
 		{
 			axis: 'column',
