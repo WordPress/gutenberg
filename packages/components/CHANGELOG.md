@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `__experimentalStyleProvider`: Accept a shadow root as the `document` ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
+
 ## 45.2.0 (2026-12-16)
 
 ### Enhancements

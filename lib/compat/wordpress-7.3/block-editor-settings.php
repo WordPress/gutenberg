@@ -12,8 +12,10 @@
  * These are the canvas styles without those for the content: the UI renders in
  * shadow DOM with only these styles, so that theme styles don't apply to it.
  *
- * @param array $settings Block editor settings.
- * @return array Block editor settings with the UI styles.
+ * @param array<string, mixed> $settings Block editor settings.
+ * @return array<string, mixed> Block editor settings with the UI styles.
+ *
+ * @phpstan-param array{ __unstableResolvedAssets?: array<string, string>, ...<string, mixed> } $settings
  */
 function gutenberg_add_canvas_ui_styles( $settings ) {
 	global $wp_styles;
