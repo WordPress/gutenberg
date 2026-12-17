@@ -1,5 +1,5 @@
 {
 	"$schema": "https://json.schemastore.org/tsconfig.json",
 	"extends": "@wordpress/monorepo-tools/tsconfig/node.base.json",
-	"include": [ "*.mts", "lib/*.cts", "test/*.mts" ]
+	"include": [ "*.mts", "lib/*.cts", "lib/*.mts", "test/*.mts" ]
 }

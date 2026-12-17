@@ -72,3 +72,7 @@ The updates are left unstaged for comparison with `lerna version`. Use the relea
 The packer runs the publishing branch's `prepublish`, `prepare`, `prepublishOnly`, `prepack` and `postpack` hooks where present, including the root build. It uses npm's file selection and preserves each package's license or includes the root license. It temporarily converts directory links such as `file:../icons` and `../icons` in runtime, optional and peer fields to caret ranges for the prepared workspace versions. Packed development dependencies retain their committed values. The archive manifest records the prepared commit as `gitHead`.
 
 The function restores the package manifests and removes temporary licenses after packing. It returns absolute tarball paths and SHA-512 integrity values after validating every archive. An empty package list returns immediately. Use the release CLI for production publication.
+
+## Publish and recover npm releases
+
+Run the [prepared npm publisher](npm-publication.md) to upload validated archives or resume a prepared release in a fresh publishing clone. The production workflow continues to use the Lerna release CLI.
