@@ -183,10 +183,12 @@ function DuotonePanelPure( {
 						filter: { duotone: duotoneStyle },
 					} }
 					onChange={ ( newDuotone: PanelStyle ) => {
+						// Keep the block's other colors, such as its text color.
 						const newStyle = {
 							...style,
 							color: {
-								...newDuotone?.filter,
+								...style?.color,
+								duotone: newDuotone?.filter?.duotone,
 							},
 						};
 						setAttributes( {
