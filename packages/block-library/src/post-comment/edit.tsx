@@ -1,5 +1,9 @@
 import { __, _x } from '@wordpress/i18n';
-import { Placeholder, TextControl, Button } from '@wordpress/components';
+import {
+	Placeholder,
+	TextControl,
+	Button as WCButton,
+} from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { blockDefault } from '@wordpress/icons';
 import { useBlockProps, useInnerBlocksProps } from '@wordpress/block-editor';
@@ -10,7 +14,9 @@ export default function Edit( {
 	attributes: { commentId },
 	setAttributes,
 }: BlockEditProps< PostCommentAttributes > ) {
-	const [ commentIdInput, setCommentIdInput ] = useState( commentId );
+	const [ commentIdInput, setCommentIdInput ] = useState(
+		commentId !== undefined ? String( commentId ) : ''
+	);
 	const blockProps = useBlockProps();
 	const innerBlocksProps = useInnerBlocksProps( blockProps );
 
@@ -25,22 +31,24 @@ export default function Edit( {
 					) }
 				>
 					<TextControl
-						// @ts-expect-error Bug: `commentId` is always falsy here; the field should read `commentIdInput`.
-						value={ commentId }
-						onChange={ ( val ) =>
-							setCommentIdInput( parseInt( val ) )
-						}
+						value={ commentIdInput }
+						onChange={ setCommentIdInput }
 					/>
 
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ () => {
-							setAttributes( { commentId: commentIdInput } );
+							const parsed = parseInt( commentIdInput, 10 );
+							setAttributes( {
+								commentId: Number.isNaN( parsed )
+									? undefined
+									: parsed,
+							} );
 						} }
 					>
 						{ __( 'Save' ) }
-					</Button>
+					</WCButton>
 				</Placeholder>
 			</div>
 		);

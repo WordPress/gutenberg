@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Resume HTTP polling after the user logs in again, instead of stopping sync until a page reload ([#88639](https://github.com/WordPress/gutenberg/pull/88639)).
+-   Retry HTTP polling after a 403 with an HTML error page, instead of stopping sync until a page reload ([#88639](https://github.com/WordPress/gutenberg/pull/88639)).
+
+## 3.4.0 (2026-12-16)
+
+## 3.3.0 (2026-12-02)
+
 ### Enhancements
 
 -   Add the `flushLocalUpdates` option for sync providers and the optional `supportsDeferredUpdates` result. A provider that applies local updates before each remote update lets the sync manager keep local updates off the typing hot path ([#86991](https://github.com/WordPress/gutenberg/pull/86991)).

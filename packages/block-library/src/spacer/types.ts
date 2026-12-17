@@ -48,7 +48,7 @@ export interface ResizableSpacerProps {
 }
 
 export interface SpacerEditProps extends BlockEditProps< SpacerAttributes > {
-	toggleSelection: ( val: boolean ) => void;
+	toggleSelection: ( val?: boolean ) => void;
 	__unstableParentLayout?: {
 		orientation?: string;
 		type?: string;

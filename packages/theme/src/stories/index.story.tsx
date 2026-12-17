@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState, useId } from '@wordpress/element';
 import { ThemeProvider } from '../theme-provider';
+import { DEFAULT_THEME_SETTINGS } from '../default-theme-settings';
 import { tokens as wpdsTokens } from '../../prebuilt/js/design-tokens.mjs';
 
 const wpdsColorTokens = Object.keys( wpdsTokens ).filter( ( name ) =>
@@ -218,11 +219,13 @@ export const NestingAndInheriting: StoryObj< typeof ThemeProvider > = {
 										>
 											<ThemeProvider
 												color={ {
-													background: '#f8f8f8',
+													background:
+														DEFAULT_THEME_SETTINGS
+															.color.background,
 												} }
 											>
 												<NestingDebug
-													background="#f8f8f8"
+													background="reset to default"
 													primary="inherit (hotpink)"
 												/>
 											</ThemeProvider>
