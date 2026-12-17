@@ -8,7 +8,12 @@ import {
 	splitTask,
 } from '@wordpress/interactivity';
 import { prefersReducedMotion } from '../utils/reduced-motion';
-import { IMAGE_PRELOAD_DELAY } from './constants';
+import {
+	IMAGE_PRELOAD_DELAY,
+	LIGHTBOX_SHORT_VIEWPORT_HEIGHT,
+	LIGHTBOX_SHORT_VIEWPORT_HORIZONTAL_PADDING,
+	LIGHTBOX_SHORT_VIEWPORT_VERTICAL_PADDING,
+} from './constants';
 import type {
 	LightboxConfig,
 	LightboxGalleryContext,
@@ -918,16 +923,42 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					verticalPadding = 80;
 				}
 
+				// The breakpoints above measure width only, so a phone rotated to
+				// landscape would keep the vertical space meant for a tall portrait
+				// screen and shrink the image. A short landscape viewport has width
+				// to spare instead, so the buttons get their room at the sides.
+				const isShortViewport =
+					window.innerWidth > window.innerHeight &&
+					window.innerHeight <= LIGHTBOX_SHORT_VIEWPORT_HEIGHT;
+				if ( isShortViewport ) {
+					horizontalPadding = Math.max(
+						horizontalPadding,
+						LIGHTBOX_SHORT_VIEWPORT_HORIZONTAL_PADDING
+					);
+					verticalPadding = Math.min(
+						verticalPadding,
+						LIGHTBOX_SHORT_VIEWPORT_VERTICAL_PADDING
+					);
+				}
+
 				// Leave room below the image for a one-line caption, so a short
 				// caption doesn't make the caption layer scroll. The real panel is
 				// hidden until a caption is set, so it measures a hidden copy that
 				// holds one line. The image is centered, so the room is kept on
 				// both sides. Images without a caption get the same room, so
-				// images keep their size when navigating a gallery.
+				// images keep their size when navigating a gallery. A short
+				// viewport can't spare that room, so it's kept there only when an
+				// image that can be navigated to has a caption.
+				const needsCaptionSpace =
+					! isShortViewport ||
+					state.galleryImages.some(
+						( imageId ) =>
+							!! imageId && !! state.metadata[ imageId ]?.caption
+					);
 				const captionMeasure = document.querySelector< HTMLElement >(
 					'.wp-lightbox-overlay .wp-lightbox-caption-measure'
 				);
-				if ( captionMeasure ) {
+				if ( needsCaptionSpace && captionMeasure ) {
 					// Rounds up so subpixel heights can't leave the panel short.
 					const captionSpace = Math.ceil(
 						captionMeasure.getBoundingClientRect().height
