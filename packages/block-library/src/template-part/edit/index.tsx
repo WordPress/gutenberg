@@ -30,6 +30,7 @@ import TemplatePartSelectionModal from './selection-modal';
 import { TemplatePartAdvancedControls } from './advanced-controls';
 import TemplatePartInnerBlocks from './inner-blocks';
 import { createTemplatePartId } from './utils/create-template-part-id';
+import { getEditLabel } from './utils/get-edit-label';
 import EditOriginalInspectorButton from '../../utils/edit-original-inspector-button';
 import {
 	useAlternativeBlockPatterns,
@@ -346,11 +347,13 @@ export default function TemplatePartEdit( {
 
 				{ isEntityAvailable && (
 					<TemplatePartInnerBlocks
+						clientId={ clientId }
 						tagName={ TagName }
 						blockProps={ blockProps }
 						postId={ templatePartId! }
 						hasInnerBlocks={ hasInnerBlocks }
 						layout={ layout }
+						editLabel={ getEditLabel( area ) }
 					/>
 				) }
 				{ ! isPlaceholder && ! isResolved && (

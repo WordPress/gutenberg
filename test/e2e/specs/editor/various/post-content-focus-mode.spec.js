@@ -809,7 +809,10 @@ test.describe( 'Post Content focus mode', () => {
 			name: 'Block: header',
 		} );
 		await editor.selectBlocks( headerTemplatePart );
-		await editor.clickBlockToolbarButton( 'Edit original' );
+		// The test theme's header has no area, so it is named generically.
+		await headerTemplatePart
+			.getByRole( 'button', { name: 'Edit template part' } )
+			.click();
 
 		await expect(
 			page
