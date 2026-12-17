@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   DataForm: Field labels in the `regular` layout use the label color of `@wordpress/components`, the weaker text color, instead of forcing the stronger one.
+
 ## 22.3.0 (2026-12-16)
 
 ### Enhancements

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `BaseControl` and `InputControl`: Show field labels in sentence case at the body size and default weight, in the weaker text color, like the labels of `CheckboxControl`, `RadioControl` and `ToggleControl` but lighter, instead of small bold uppercase text.
+
 ## 45.2.0 (2026-12-16)
 
 ### Enhancements

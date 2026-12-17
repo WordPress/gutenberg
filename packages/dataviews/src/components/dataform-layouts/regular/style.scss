@@ -3,12 +3,6 @@
 	min-height: var(--wpds-dimension-size-md);
 	justify-content: flex-start !important;
 	align-items: flex-start !important;
-
-	.components-base-control__label,
-	.components-input-control__label,
-	.components-form-token-field__label {
-		color: var(--wpds-color-foreground-content-neutral);
-	}
 }
 
 .dataforms-layouts-regular__field-label {

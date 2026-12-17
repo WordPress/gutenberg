@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Field labels: Show labels in sentence case at the body size and default weight, in the weaker text color, instead of small bold uppercase text. The `plain` variant, for checkboxes, radios and switches, differs only in using the stronger text color.
+
 ## 0.29.0 (2026-12-16)
 
 ### New Features
