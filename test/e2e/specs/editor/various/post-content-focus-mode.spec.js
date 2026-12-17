@@ -29,6 +29,76 @@ test.describe( 'Post Content focus mode', () => {
 		await requestUtils.deleteAllBlocks();
 	} );
 
+	test( 'focuses the surviving paragraph after removing the first two', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		for ( const content of [ 'First', 'Second', 'Third' ] ) {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content },
+			} );
+		}
+		await postContentFocusMode.enableShowTemplate();
+
+		await editor.canvas.getByText( 'First', { exact: true } ).click();
+		await editor.canvas
+			.getByText( 'Second', { exact: true } )
+			.click( { modifiers: [ 'Shift' ] } );
+		await pageUtils.pressKeys( 'access+z' );
+
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					const selected = store.getSelectedBlockClientId();
+					return store.getBlockAttributes( selected )?.content;
+				} )
+			)
+			.toBe( 'Third' );
+		await page.keyboard.type( 'Edited ' );
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )
+		).toHaveText( 'Edited Third' );
+	} );
+
+	test( 'keeps an editable target after removing the last paragraph', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Last paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+
+		await editor.canvas.getByText( 'Last paragraph' ).click();
+		await pageUtils.pressKeys( 'access+z' );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					return store.getBlockName(
+						store.getSelectedBlockClientId()
+					);
+				} )
+			)
+			.toBe( 'core/paragraph' );
+		await page.keyboard.type( 'New paragraph' );
+
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )
+		).toHaveText( 'New paragraph' );
+	} );
+
 	test( 'hides the hover outline on the disabled Post Content wrapper', async ( {
 		admin,
 		editor,
