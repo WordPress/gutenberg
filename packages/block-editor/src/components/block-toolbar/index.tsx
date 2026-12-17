@@ -44,6 +44,7 @@ import type { BlockToolbarProps, PrivateBlockToolbarProps } from './types';
  * @param props.__experimentalOnIndexChange Callback function to be called when the index of the focused toolbar item changes.
  * @param props.variant                     Style variant of the toolbar: `toolbar` for the floating surface, `unstyled` for a flat bar.
  * @param props.showPlaceholder             While no block is selected, show the default block's icon and the mover, disabled.
+ * @param props.toolbarRef                  Receives the toolbar box, which follows the parent selector.
  */
 export function PrivateBlockToolbar( {
 	hideDragHandle,
@@ -52,6 +53,7 @@ export function PrivateBlockToolbar( {
 	__experimentalOnIndexChange,
 	variant = 'unstyled',
 	showPlaceholder = false,
+	toolbarRef,
 }: PrivateBlockToolbarProps ) {
 	const {
 		blockClientId,
@@ -166,8 +168,6 @@ export function PrivateBlockToolbar( {
 		};
 	}, [] );
 
-	const toolbarWrapperRef = useRef( null );
-
 	// Handles highlighting the current block outline on hover or focus of the
 	// block type toolbar area.
 	const nodeRef = useRef< HTMLDivElement >( null );
@@ -202,7 +202,7 @@ export function PrivateBlockToolbar( {
 		isLargeViewport && <BlockParentSelector />;
 
 	const toolbar = (
-		<div ref={ toolbarWrapperRef } className={ innerClasses }>
+		<div ref={ toolbarRef } className={ innerClasses }>
 			{ ! isFloating && parentSelector }
 			{ ( shouldShowVisualToolbar ||
 				isMultiToolbar ||

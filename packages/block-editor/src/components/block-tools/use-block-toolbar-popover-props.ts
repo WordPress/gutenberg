@@ -49,26 +49,24 @@ const RESTRICTED_HEIGHT_PROPS = {
  * gap between them.
  *
  * @param popoverNode The block toolbar popover.
+ * @param toolbarNode The toolbar box, which follows the parent selector.
  *
  * @return The room in pixels.
  */
-function getParentSelectorRoom( popoverNode: HTMLElement | null ) {
-	const stack = popoverNode?.querySelector< HTMLElement >(
-		'.block-editor-block-contextual-toolbar__stack'
-	);
-	const toolbar = stack?.querySelector< HTMLElement >(
-		':scope > .block-editor-block-toolbar'
-	);
-	if ( ! stack || ! toolbar ) {
+function getParentSelectorRoom(
+	popoverNode: HTMLElement | null,
+	toolbarNode: HTMLElement | null | undefined
+) {
+	if ( ! popoverNode || ! toolbarNode ) {
 		return 0;
 	}
-	const stackRect = stack.getBoundingClientRect();
-	const toolbarRect = toolbar.getBoundingClientRect();
-	// With text labels, the stack can wrap, and then the toolbar starts its
-	// own row at the stack's start.
+	const popoverRect = popoverNode.getBoundingClientRect();
+	const toolbarRect = toolbarNode.getBoundingClientRect();
+	// With text labels, the toolbar can wrap below the parent selector, and
+	// then it starts its own row at the popover's start.
 	return isRTL()
-		? stackRect.right - toolbarRect.right
-		: toolbarRect.left - stackRect.left;
+		? popoverRect.right - toolbarRect.right
+		: toolbarRect.left - popoverRect.left;
 }
 
 /**
@@ -161,12 +159,14 @@ function getParentSelectorOffset(
  * @param elements
  * @param elements.contentElement The DOM element that represents the editor content or canvas.
  * @param elements.clientId       The clientId of the first selected block.
+ * @param elements.toolbarRef     The toolbar box, which follows the parent selector in the popover.
  *
  * @return The popover props used to determine the position of the toolbar.
  */
 export default function useBlockToolbarPopoverProps( {
 	contentElement,
 	clientId,
+	toolbarRef,
 }: UseBlockToolbarPopoverPropsOptions ) {
 	const selectedBlockElement = useBlockElement( clientId );
 	const [ toolbarHeight, setToolbarHeight ] = useState( 0 );
@@ -195,9 +195,9 @@ export default function useBlockToolbarPopoverProps( {
 	const [ parentSelectorRoom, setParentSelectorRoom ] = useState( 0 );
 	const updateParentSelectorRoom = useCallback( () => {
 		setParentSelectorRoom(
-			getParentSelectorRoom( popoverNodeRef.current )
+			getParentSelectorRoom( popoverNodeRef.current, toolbarRef?.current )
 		);
-	}, [] );
+	}, [ toolbarRef ] );
 	const [ props, setProps ] = useState( () =>
 		getProps(
 			contentElement,
