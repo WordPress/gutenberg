@@ -425,12 +425,12 @@ export const createI18n = < TextDomain extends string >(
 			].find( isValidLocale ) ?? 'en-US';
 
 		/**
-		 * Range limit of `maximumFractionDigits` in Node.js is 0-20
-		 * Max limit of `maximumFractionDigits` in Browsers is 0-100 ( {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/NumberFormat#maximumfractiondigits} )
+		 * `Intl.NumberFormat` throws a RangeError when `maximumFractionDigits`
+		 * is outside 0-100 ( {@link https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat/NumberFormat#maximumfractiondigits} ).
 		 *
-		 * Hence we limit the decimals to 20 to ensure compatibility across environments.
+		 * PHP's number_format_i18n never throws, so clamp the decimals instead.
 		 */
-		const validDecimals = Math.max( 0, Math.min( decimals, 20 ) );
+		const validDecimals = Math.max( 0, Math.min( decimals, 100 ) );
 
 		const options: Intl.NumberFormatOptions = {
 			minimumFractionDigits: validDecimals,

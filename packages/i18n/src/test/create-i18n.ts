@@ -423,7 +423,13 @@ describe( 'createI18n', () => {
 			// Test decimal clamping
 			expect( locale.numberFormatI18n( 1234.5678, -1 ) ).toBe( '1,235' );
 			expect( locale.numberFormatI18n( 1234.5, 25 ) ).toBe(
-				'1,234.50000000000000000000'
+				'1,234.5' + '0'.repeat( 24 )
+			);
+			expect( locale.numberFormatI18n( 0.5, 100 ) ).toBe(
+				'0.5' + '0'.repeat( 99 )
+			);
+			expect( locale.numberFormatI18n( 0.5, 101 ) ).toBe(
+				'0.5' + '0'.repeat( 99 )
 			);
 		} );
 
