@@ -1573,6 +1573,11 @@ class WP_Theme_JSON_Gutenberg {
 
 			$result = static::remove_keys_not_in_schema( $input[ $subtree ], $schema[ $subtree ] );
 
+			if ( 'styles' === $subtree ) {
+				// No style property accepts a boolean; drop them before they reach the editor.
+				$result = static::remove_boolean_values( $result );
+			}
+
 			if ( 'settings' === $subtree && array_key_exists( 'viewport', $input[ $subtree ] ) ) {
 				$result['viewport'] = self::sanitize_viewport_settings( $input[ $subtree ]['viewport'] );
 			}
@@ -2078,6 +2083,33 @@ class WP_Theme_JSON_Gutenberg {
 					if ( empty( $tree[ $key ] ) ) {
 						unset( $tree[ $key ] );
 					}
+				}
+			}
+		}
+
+		return $tree;
+	}
+
+	/**
+	 * Removes boolean values from a styles tree, pruning arrays emptied by the removal.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param array $tree Styles tree.
+	 * @return array Styles tree without boolean values.
+	 */
+	protected static function remove_boolean_values( $tree ) {
+		foreach ( $tree as $key => $value ) {
+			if ( is_bool( $value ) ) {
+				unset( $tree[ $key ] );
+				continue;
+			}
+
+			if ( is_array( $value ) && ! empty( $value ) ) {
+				$tree[ $key ] = static::remove_boolean_values( $value );
+
+				if ( empty( $tree[ $key ] ) ) {
+					unset( $tree[ $key ] );
 				}
 			}
 		}
