@@ -46,6 +46,7 @@ import ResponsiveWrapper from './responsive-wrapper';
 import NavigationInnerBlocks from './inner-blocks';
 import ReadOnlyNavigationInnerBlocks from './read-only-inner-blocks';
 import NavigationMenuNameControl from './navigation-menu-name-control';
+import getPermissionNotice from './get-permission-notice';
 import UnsavedInnerBlocks from './unsaved-inner-blocks';
 import NavigationMenuDeleteControl from './navigation-menu-delete-control';
 import useNavigationNotice from './use-navigation-notice';
@@ -793,29 +794,24 @@ function Navigation( {
 
 	// Tell users on the canvas when they can't edit the menu, so they don't
 	// need the block inspector open to find out.
+	const permissionNotice = getPermissionNotice( {
+		ref,
+		isNavigationMenuReadOnly,
+		canUserCreateNavigationMenus,
+	} );
 	useEffect( () => {
 		if ( ! isSelected && ! isInnerBlockSelected ) {
 			hideNavigationMenuPermissionsNotice();
 			return;
 		}
 
-		if ( isNavigationMenuReadOnly ) {
-			showNavigationMenuPermissionsNotice(
-				__(
-					'You can view this Menu, but you do not have permission to edit it.'
-				)
-			);
-		} else if ( ! ref && canUserCreateNavigationMenus === false ) {
-			showNavigationMenuPermissionsNotice(
-				__( 'You do not have permission to create Navigation Menus.' )
-			);
+		if ( permissionNotice ) {
+			showNavigationMenuPermissionsNotice( permissionNotice );
 		}
 	}, [
 		isSelected,
 		isInnerBlockSelected,
-		isNavigationMenuReadOnly,
-		ref,
-		canUserCreateNavigationMenus,
+		permissionNotice,
 		hideNavigationMenuPermissionsNotice,
 		showNavigationMenuPermissionsNotice,
 	] );
