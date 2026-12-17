@@ -11,7 +11,6 @@ import {
 	PlainText,
 } from '@wordpress/block-editor';
 import {
-	PanelBody,
 	TextControl,
 	TextareaControl as WCTextareaControl,
 	BaseControl,
@@ -183,6 +182,18 @@ const PlaylistTrackEdit = ( {
 		setAttributes( { image: undefined, imageAlt: undefined } );
 	}
 
+	function onResetTrackDetails() {
+		setTemporaryImageURL( undefined );
+		setAttributes( {
+			// Title is only offered for a single selection.
+			...( isSelected && { title: undefined } ),
+			artist: undefined,
+			album: undefined,
+			image: undefined,
+			imageAlt: undefined,
+		} );
+	}
+
 	function onTrackImageUploadError( message: string ) {
 		/*
 		 * Match the Image block: long server messages stay until dismissed
@@ -272,78 +283,139 @@ const PlaylistTrackEdit = ( {
 
 	return (
 		<>
-			{ mediaToolbar }
-			{ mediaInspectorPanel }
-			<InspectorControls>
-				<PanelBody title={ __( 'Settings' ) }>
+			{ /* Only show if this is a single selection (not multiselect) */ }
+			{ isSelected && (
+				<BlockControls group="other">
+					<MediaReplaceFlow
+						name={ __( 'Replace' ) }
+						onSelect={ onSelectTrack }
+						accept="audio/*"
+						mediaId={ id }
+						mediaURL={ src }
+						allowedTypes={ ALLOWED_MEDIA_TYPES }
+						onError={ onUploadError }
+					/>
+				</BlockControls>
+			) }
+			<InspectorControls group="content">
+				<ToolsPanel
+					label={ __( 'Settings' ) }
+					resetAll={ onResetTrackDetails }
+					dropdownMenuProps={ dropdownMenuProps }
+				>
 					{ /* Only show if this is a single selection (not multiselect) */ }
 					{ isSelected && (
-						<TextControl
+						<ToolsPanelItem
 							label={ __( 'Title' ) }
-							value={ title ? stripHTML( title ) : '' }
-							onChange={ ( titleValue ) => {
-								setAttributes( { title: titleValue } );
+							hasValue={ () => !! title }
+							onDeselect={ () =>
+								setAttributes( { title: undefined } )
+							}
+							isShownByDefault
+						>
+							<TextControl
+								label={ __( 'Title' ) }
+								value={ title ? stripHTML( title ) : '' }
+								onChange={ ( titleValue ) => {
+									setAttributes( { title: titleValue } );
+								} }
+							/>
+						</ToolsPanelItem>
+					) }
+					<ToolsPanelItem
+						label={ __( 'Artist' ) }
+						hasValue={ () => !! artist }
+						onDeselect={ () =>
+							setAttributes( { artist: undefined } )
+						}
+						isShownByDefault
+					>
+						<TextControl
+							label={ __( 'Artist' ) }
+							value={ artist ? stripHTML( artist ) : '' }
+							onChange={ ( artistValue ) => {
+								setAttributes( { artist: artistValue } );
 							} }
 						/>
-					) }
-					<TextControl
-						label={ __( 'Artist' ) }
-						value={ artist ? stripHTML( artist ) : '' }
-						onChange={ ( artistValue ) => {
-							setAttributes( { artist: artistValue } );
-						} }
-					/>
-					<TextControl
+					</ToolsPanelItem>
+					<ToolsPanelItem
 						label={ __( 'Album' ) }
-						value={ album ? stripHTML( album ) : '' }
-						onChange={ ( albumValue ) => {
-							setAttributes( { album: albumValue } );
-						} }
-					/>
+						hasValue={ () => !! album }
+						onDeselect={ () =>
+							setAttributes( { album: undefined } )
+						}
+						isShownByDefault
+					>
+						<TextControl
+							label={ __( 'Album' ) }
+							value={ album ? stripHTML( album ) : '' }
+							onChange={ ( albumValue ) => {
+								setAttributes( { album: albumValue } );
+							} }
+						/>
+					</ToolsPanelItem>
 					<MediaUploadCheck>
-						<BaseControl>
-							<BaseControl.VisualLabel>
-								{ __( 'Track image' ) }
-							</BaseControl.VisualLabel>
-							<MediaControl
-								mediaUrl={ image }
-								filename={
-									image ? getFilename( image ) : undefined
-								}
-								allowedTypes={ TRACK_IMAGE_ALLOWED_MEDIA_TYPES }
-								onSelect={ onSelectTrackImage }
-								onError={ onTrackImageUploadError }
-								onReset={ onRemoveTrackImage }
-								isUploading={ !! temporaryImageURL }
-								emptyLabel={ __( 'Add image' ) }
-							/>
-						</BaseControl>
+						<ToolsPanelItem
+							label={ __( 'Track image' ) }
+							hasValue={ () => !! image }
+							onDeselect={ onRemoveTrackImage }
+							isShownByDefault
+						>
+							<BaseControl>
+								<BaseControl.VisualLabel>
+									{ __( 'Track image' ) }
+								</BaseControl.VisualLabel>
+								<MediaControl
+									mediaUrl={ image }
+									filename={
+										image ? getFilename( image ) : undefined
+									}
+									allowedTypes={
+										TRACK_IMAGE_ALLOWED_MEDIA_TYPES
+									}
+									onSelect={ onSelectTrackImage }
+									onError={ onTrackImageUploadError }
+									onReset={ onRemoveTrackImage }
+									isUploading={ !! temporaryImageURL }
+									emptyLabel={ __( 'Add image' ) }
+								/>
+							</BaseControl>
+						</ToolsPanelItem>
 					</MediaUploadCheck>
 					{ !! image && (
-						<WCTextareaControl
+						<ToolsPanelItem
 							label={ __( 'Alternative text' ) }
-							value={ imageAlt || '' }
-							onChange={ ( value ) =>
-								setAttributes( { imageAlt: value } )
+							hasValue={ () => !! imageAlt }
+							onDeselect={ () =>
+								setAttributes( { imageAlt: undefined } )
 							}
-							help={
-								<Link
-									openInNewTab
-									href={
-										// translators: Localized tutorial, if one exists. W3C Web Accessibility Initiative link has list of existing translations.
-										__(
-											'https://www.w3.org/WAI/tutorials/images/decision-tree/'
-										)
-									}
-								>
-									{ __(
-										'Describe the purpose of the image.'
-									) }
-								</Link>
-							}
-						/>
+							isShownByDefault
+						>
+							<WCTextareaControl
+								label={ __( 'Alternative text' ) }
+								value={ imageAlt || '' }
+								onChange={ ( value ) =>
+									setAttributes( { imageAlt: value } )
+								}
+								help={
+									<Link
+										openInNewTab
+										href={
+											// translators: Localized tutorial, if one exists. W3C Web Accessibility Initiative link has list of existing translations.
+											__(
+												'https://www.w3.org/WAI/tutorials/images/decision-tree/'
+											)
+										}
+									>
+										{ __(
+											'Describe the purpose of the image.'
+										) }
+									</Link>
+								}
+							/>
+						</ToolsPanelItem>
 					) }
-				</PanelBody>
+				</ToolsPanel>
 			</InspectorControls>
 			<li { ...blockProps }>
 				<button

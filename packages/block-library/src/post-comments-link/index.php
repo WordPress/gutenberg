@@ -16,11 +16,14 @@
  * @return string Returns the rendered link.
  */
 function render_block_core_post_comments_link( $attributes, $content, $block ) {
-	if (
-		! isset( $block->context['postId'] ) ||
-		isset( $block->context['postId'] ) &&
-		! comments_open( $block->context['postId'] )
-	) {
+	if ( ! isset( $block->context['postId'] ) ) {
+		return '';
+	}
+
+	$comments_number = (int) get_comments_number( $block->context['postId'] );
+
+	// Like the Comments block, hide the link only when there is nothing to link to.
+	if ( 0 === $comments_number && ! comments_open( $block->context['postId'] ) ) {
 		return '';
 	}
 
@@ -32,7 +35,6 @@ function render_block_core_post_comments_link( $attributes, $content, $block ) {
 		$classes[] = 'has-link-color';
 	}
 	$wrapper_attributes = get_block_wrapper_attributes( array( 'class' => implode( ' ', $classes ) ) );
-	$comments_number    = (int) get_comments_number( $block->context['postId'] );
 	$comments_link      = get_comments_link( $block->context['postId'] );
 	$post_title         = get_the_title( $block->context['postId'] );
 	$comment_html       = '';
@@ -56,7 +58,7 @@ function render_block_core_post_comments_link( $attributes, $content, $block ) {
 		);
 	}
 
-	return '<div ' . $wrapper_attributes . '><a href=' . esc_url( $comments_link ) . '>' . $comment_html . '</a></div>';
+	return '<div ' . $wrapper_attributes . '><a href="' . esc_url( $comments_link ) . '">' . $comment_html . '</a></div>';
 }
 
 /**
