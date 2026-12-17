@@ -113,6 +113,7 @@ describe( 'npm publication and recovery', () => {
 	let uploads: string[];
 	let reads: string[];
 	let lostResponse: boolean;
+	let hideOnce: { name: string; onRead?: () => void } | undefined;
 	let failedLookup: string | undefined;
 	let server: ReturnType< typeof createServer >;
 
@@ -229,6 +230,7 @@ describe( 'npm publication and recovery', () => {
 		uploads = [];
 		reads = [];
 		lostResponse = false;
+		hideOnce = undefined;
 		failedLookup = undefined;
 		server = createServer( async ( request, response ) => {
 			const path = decodeURIComponent(
@@ -252,6 +254,10 @@ describe( 'npm publication and recovery', () => {
 				reads.push( name );
 				if ( name === failedLookup ) {
 					send( 500, { error: 'Lookup failed' } );
+				} else if ( published[ name ] && hideOnce?.name === name ) {
+					hideOnce.onRead?.();
+					hideOnce = undefined;
+					send( 404, { error: 'Not visible yet' } );
 				} else if ( published[ name ] ) {
 					send( 200, published[ name ] );
 				} else {
@@ -512,6 +518,60 @@ describe( 'npm publication and recovery', () => {
 			);
 			expect( uploads ).toEqual( [] );
 			expect( scratch() ).toContain( `${ prefix }/commit` );
+		}
+	);
+
+	it( 'warns about a lost reply and resumes without repeating the upload', async () => {
+		lostResponse = true;
+		hideOnce = { name: names[ 0 ] };
+		await expect(
+			run( checkout, '--record', recordFile )
+		).rejects.toMatchObject( {
+			stderr: expect.stringContaining(
+				`npm may have accepted ${ tags[ 0 ] }`
+			),
+		} );
+		expect( uploads ).toEqual( [ tags[ 0 ] ] );
+		expect( scratch() ).toContain( `${ prefix }/commit` );
+
+		await run( fresh() );
+		expect( uploads ).toEqual( tags );
+		checkPublic();
+	}, 60_000 );
+
+	it( 'warns before explicit cancellation when npm still reports a missing version', async () => {
+		lostResponse = true;
+		hideOnce = { name: names[ 0 ] };
+		await expect(
+			run( checkout, '--record', recordFile )
+		).rejects.toThrow();
+		expect( uploads ).toEqual( [ tags[ 0 ] ] );
+		expect( scratch() ).toContain( `${ prefix }/commit` );
+		hideOnce = { name: names[ 0 ] };
+		const { stdout, stderr } = await run( fresh(), '--cancel' );
+		expect( stderr ).toContain( 'automatic recovery' );
+		expect( JSON.parse( stdout ).status ).toBe( 'cancelled' );
+		expect( scratch() ).toBe( '' );
+		expect( published[ names[ 0 ] ].versions[ '1.0.1' ].gitHead ).toBe(
+			prepared
+		);
+	}, 45_000 );
+
+	it.each( [ 'visible version', 'failed lookup' ] )(
+		'refuses cancellation on a %s',
+		async ( reason ) => {
+			pushLerna();
+			const saved = scratch();
+			if ( reason === 'failed lookup' ) {
+				failedLookup = names[ 1 ];
+			} else {
+				seed( names[ 1 ], '1.0.1', prepared );
+			}
+			await expect( run( fresh(), '--cancel' ) ).rejects.toThrow(
+				reason === 'failed lookup' ? 'E500' : 'Cannot cancel'
+			);
+			expect( scratch() ).toBe( saved );
+			expect( uploads ).toEqual( [] );
 		}
 	);
 
