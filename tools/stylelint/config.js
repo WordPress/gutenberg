@@ -159,8 +159,60 @@ module.exports = {
 				},
 			},
 		],
+		'declaration-property-max-values': {
+			// Prevents left/right values with shorthand property names (unclear for RTL)
+			margin: 3,
+			padding: 3,
+			'border-width': 3,
+			'border-color': 3,
+			'border-style': 3,
+			'border-radius': 3,
+			inset: 3,
+		},
+		'logical-css/require-logical-keywords': [
+			true,
+			{
+				// Logical values for these aren't widely supported yet.
+				// Matches the plugin's recommended config.
+				ignore: [ 'caption-side', 'offset-anchor', 'offset-position' ],
+			},
+		],
+		'logical-css/require-logical-properties': [
+			true,
+			{
+				ignore: [
+					// Doesn't affect RTL styles
+					'border-bottom',
+					'border-bottom-color',
+					'border-bottom-style',
+					'border-bottom-width',
+					'border-top',
+					'border-top-color',
+					'border-top-style',
+					'border-top-width',
+					'width',
+					'min-width',
+					'max-width',
+					'height',
+					'min-height',
+					'max-height',
+					'margin-top',
+					'margin-bottom',
+					'overflow-x',
+					'overflow-y',
+					'padding-top',
+					'padding-bottom',
+					'scroll-margin-top',
+					'scroll-margin-bottom',
+					'scroll-padding-top',
+					'scroll-padding-bottom',
+					'top',
+					'bottom',
+				],
+			},
+		],
 		'font-weight-notation': 'numeric',
-		'@stylistic/max-line-length': null,
+		'@stylistic/scss/max-line-length': null,
 		'no-descending-specificity': null,
 		'property-disallowed-list': [
 			[ 'order' ],
@@ -197,57 +249,11 @@ module.exports = {
 				'**/*.module.{css,scss}',
 				// Can be removed when all `routes/` stylesheets are converted to CSS modules.
 				'routes/**/*.{css,scss}',
-				'packages/dataviews/**/*.scss',
 			],
 			rules: {
 				'function-no-unknown': [
 					true,
 					{ ignoreFunctions: CSS_BASELINE_2024_FUNCTIONS },
-				],
-				'declaration-property-max-values': {
-					// Prevents left/right values with shorthand property names (unclear for RTL)
-					margin: 3,
-					padding: 3,
-					'border-width': 3,
-					'border-color': 3,
-					'border-style': 3,
-					'border-radius': 3,
-					inset: 3,
-				},
-				'logical-css/require-logical-keywords': [ true ],
-				'logical-css/require-logical-properties': [
-					true,
-					{
-						ignore: [
-							// Doesn't affect RTL styles
-							'border-bottom',
-							'border-bottom-color',
-							'border-bottom-style',
-							'border-bottom-width',
-							'border-top',
-							'border-top-color',
-							'border-top-style',
-							'border-top-width',
-							'width',
-							'min-width',
-							'max-width',
-							'height',
-							'min-height',
-							'max-height',
-							'margin-top',
-							'margin-bottom',
-							'overflow-x',
-							'overflow-y',
-							'padding-top',
-							'padding-bottom',
-							'scroll-margin-top',
-							'scroll-margin-bottom',
-							'scroll-padding-top',
-							'scroll-padding-bottom',
-							'top',
-							'bottom',
-						],
-					},
 				],
 				'property-no-unknown': [
 					true,
@@ -271,11 +277,7 @@ module.exports = {
 		},
 		{
 			// SCSS-only: use the Sass-aware `function-no-unknown` variant.
-			files: [
-				'**/*.module.scss',
-				'routes/**/*.scss',
-				'packages/dataviews/**/*.scss',
-			],
+			files: [ '**/*.module.scss', 'routes/**/*.scss' ],
 			rules: {
 				'function-no-unknown': null,
 				'scss/function-no-unknown': [

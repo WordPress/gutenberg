@@ -1,7 +1,7 @@
 import { createRequire } from 'module';
-import { dirname, join, resolve } from 'path';
+import { globSync } from 'node:fs';
+import { dirname, join, resolve, sep } from 'path';
 import globals from 'globals';
-import { globSync } from 'glob';
 import eslintCommentsPlugin from '@eslint-community/eslint-plugin-eslint-comments';
 import storybookPlugin from 'eslint-plugin-storybook';
 import reactHooksPlugin from 'eslint-plugin-react-hooks';
@@ -110,11 +110,14 @@ const developmentFiles = [
 	'packages/theme/terrazzo.config.ts',
 ];
 
+// ESLint `files` patterns need `/` separators.
+const toPosixPath = ( fileName ) => fileName.replaceAll( sep, '/' );
+
 // All files from packages that have types provided with TypeScript.
 const typedFiles = globSync( 'packages/*/package.json', {
 	cwd: rootDir,
-	posix: true,
 } )
+	.map( toPosixPath )
 	.sort()
 	.filter( ( fileName ) => require( join( rootDir, fileName ) ).types )
 	.map( ( fileName ) => fileName.replace( 'package.json', '**/*.{js,jsx}' ) );
@@ -133,8 +136,9 @@ const typeScriptOnlyFiles = globSync(
 	workspaces
 		.filter( ( pattern ) => ! pattern.startsWith( '!' ) )
 		.map( ( pattern ) => `${ pattern }/tsconfig.json` ),
-	{ cwd: rootDir, posix: true }
+	{ cwd: rootDir }
 )
+	.map( toPosixPath )
 	.sort()
 	.map( ( fileName ) => {
 		const dir = dirname( fileName );
@@ -148,8 +152,8 @@ const typeScriptOnlyFiles = globSync(
 // bundles when importing them via npm.
 const bundledPackageFiles = globSync( 'packages/*/package.json', {
 	cwd: rootDir,
-	posix: true,
 } )
+	.map( toPosixPath )
 	.sort()
 	.filter( ( fileName ) => {
 		const pkg = require( join( rootDir, fileName ) );
@@ -874,7 +878,7 @@ export default dedupePlugins( [
 	// static-components for inline factories used in story setup.
 	// Reject non-module stylesheet imports. The production stylesheet
 	// import rule does not apply; Storybook loads package CSS through
-	// package-styles/config.js, not the enqueue path.
+	// package-styles/config.ts, not the enqueue path.
 	{
 		files: [ `**/@(storybook|stories)/**/*.${ SCRIPT_EXT }` ],
 		plugins: {
