@@ -17,8 +17,11 @@ export type ViewOverrides = Partial< Omit< View, 'type' | 'layout' > > & {
 export interface ViewListEntry {
 	title: string;
 	slug: string;
-	/** Total items the view holds, counted server-side. */
-	count?: number;
+	/**
+	 * Total items the view holds, counted server-side, or `null` when the
+	 * server cannot count it.
+	 */
+	count?: number | null;
 	view?: ViewOverrides;
 }
 
