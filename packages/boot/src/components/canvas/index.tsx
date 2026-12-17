@@ -61,11 +61,9 @@ export default function Canvas( { canvas }: CanvasProps ) {
 	);
 
 	/*
-	 * Where clicking the preview goes. A route with no post type or post shows
-	 * the home page (a static front page or the front page template), resolved
-	 * the way the editor resolves it. Only a block theme mounts the editor, so
-	 * only a block theme resolves it, and that costs no extra requests. A
-	 * trashed entity can't be edited until it's restored.
+	 * A route with no post type or post shows the home page (either a static
+	 * front page or the front page template). The editor only works for block
+	 * themes, and we can't edit a trashed entity until it's restored.
 	 */
 	const resolvesHomePage =
 		! canvas.postType && ! canvas.postId && !! isBlockTheme;
