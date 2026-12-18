@@ -1,14 +1,14 @@
 import { __ } from '@wordpress/i18n';
+import apiFetch from '@wordpress/api-fetch';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as noticesStore } from '@wordpress/notices';
 import { decodeEntities } from '@wordpress/html-entities';
-import { store as editorStore } from '../../../store';
 
 interface ReactionSummaryEntry {
 	count: number;
-	// The current user's reaction comment ID, used to delete it again;
-	// 0 when they have not reacted with this emoji.
+	// The current user's reaction comment ID; 0 when they have not reacted
+	// with this emoji.
 	current_user_reaction: number;
 }
 
@@ -18,60 +18,45 @@ interface ReactionSummaryEntry {
 export type ReactionSummary = Record< string, ReactionSummaryEntry >;
 
 /**
- * The parts of a note comment record that reactions read.
+ * The parts of a cached note thread that reactions read and write.
  */
-interface ReactionTarget {
+interface ReactionThread {
 	id: number;
 	reaction_summary?: ReactionSummary | null;
+	replies?: Array< {
+		id: number;
+		reaction_summary?: ReactionSummary | null;
+	} >;
 }
 
 /**
- * Folds a completed reaction toggle into a cached note record.
+ * Writes a note's reaction summary into its cached thread.
  *
- * Keeps `reaction_summary` usable until the notes list, which every comment
- * save invalidates, comes back with the authoritative one: without it, a
- * second toggle reads a stale `current_user_reaction` and takes the wrong
- * branch.
+ * A thread carries its replies, so a reply's summary is updated inside the
+ * thread's `replies`.
  *
- * @param note   The cached note record.
- * @param hexKey The reaction hex key that changed.
- * @param change The comment ID of the current user's reaction that was
- *               added or removed.
- * @return The note with an updated `reaction_summary`.
+ * @param thread  The cached thread record.
+ * @param noteId  The ID of the thread's root note or of one of its replies.
+ * @param summary The note's reaction summary, as the reactions route returns it.
+ * @return The thread with the summary in place.
  */
-export function applyReactionDelta< T extends ReactionTarget >(
-	note: T,
-	hexKey: string,
-	change: { added: number } | { removed: number }
+export function applyReactionSummary< T extends ReactionThread >(
+	thread: T,
+	noteId: number,
+	summary: ReactionSummary
 ): T {
-	const summary: ReactionSummary = { ...( note.reaction_summary || {} ) };
-	const entry = summary[ hexKey ];
-
-	if ( 'added' in change ) {
-		// Concurrent adds converge server-side on one surviving row, so a
-		// repeated ID is already counted.
-		if ( entry?.current_user_reaction === change.added ) {
-			return note;
-		}
-		summary[ hexKey ] = {
-			count: ( entry?.count || 0 ) + 1,
-			current_user_reaction: change.added,
-		};
-	} else {
-		// A refresh may already have dropped the reaction; decrementing again
-		// would hide someone else's.
-		if ( entry?.current_user_reaction !== change.removed ) {
-			return note;
-		}
-		const count = entry.count - 1;
-		if ( count > 0 ) {
-			summary[ hexKey ] = { count, current_user_reaction: 0 };
-		} else {
-			delete summary[ hexKey ];
-		}
+	if ( thread.id === noteId ) {
+		return { ...thread, reaction_summary: summary };
 	}
 
-	return { ...note, reaction_summary: summary };
+	return {
+		...thread,
+		replies: thread.replies?.map( ( reply ) =>
+			reply.id === noteId
+				? { ...reply, reaction_summary: summary }
+				: reply
+		),
+	};
 }
 
 /*
@@ -81,78 +66,47 @@ export function applyReactionDelta< T extends ReactionTarget >(
 const pendingToggles = new Set< string >();
 
 /**
- * A note's reaction summary and a callback to toggle one of the current
- * user's reactions.
+ * A callback to toggle one of the current user's reactions on a note.
  *
- * @param noteId The note comment ID.
- * @return The note's reaction summary and the toggle callback.
+ * @param noteId    The note ID.
+ * @param threadId  The ID of the thread the note belongs to: its own ID for a
+ *                  root note, its parent's for a reply.
+ * @param reactions The note's current reaction summary.
+ * @return The toggle callback.
  */
-export function useNoteReactions(
-	noteId: number
-): [ ReactionSummary | undefined, ( hexKey: string ) => Promise< void > ] {
-	const reactions = useSelect(
-		( select ) =>
-			(
-				select( coreStore ).getEntityRecord(
-					'root',
-					'comment',
-					noteId
-				) as ReactionTarget | undefined
-			 )?.reaction_summary ?? undefined,
-		[ noteId ]
-	);
+export function useToggleNoteReaction(
+	noteId: number,
+	threadId: number,
+	reactions: ReactionSummary | null | undefined
+): ( hexKey: string ) => Promise< void > {
 	const { getEntityRecord } = useSelect( coreStore );
-	const { getCurrentPostId } = useSelect( editorStore );
 	const { createNotice } = useDispatch( noticesStore );
-	const { saveEntityRecord, deleteEntityRecord, receiveEntityRecords } =
-		useDispatch( coreStore );
+	const { receiveEntityRecords } = useDispatch( coreStore );
 
-	async function toggleReaction( hexKey: string ) {
+	return async function toggleReaction( hexKey: string ) {
 		const toggleKey = `${ noteId }:${ hexKey }`;
 		if ( pendingToggles.has( toggleKey ) ) {
 			return;
 		}
 		pendingToggles.add( toggleKey );
 
-		const getNote = () =>
-			getEntityRecord( 'root', 'comment', noteId ) as
-				ReactionTarget | undefined;
-		const myReactionId =
-			getNote()?.reaction_summary?.[ hexKey ]?.current_user_reaction;
-
 		try {
-			let change;
-			if ( myReactionId ) {
-				// Reactions have no trash workflow.
-				await deleteEntityRecord(
-					'root',
-					'comment',
-					myReactionId,
-					{ force: true },
-					{ throwOnError: true }
-				);
-				change = { removed: myReactionId };
-			} else {
-				const saved = await saveEntityRecord(
-					'root',
-					'comment',
-					{
-						post: getCurrentPostId(),
-						type: 'reaction',
-						parent: noteId,
-						content: hexKey,
-						status: 'approve',
-					},
-					{ throwOnError: true }
-				);
-				// Comments are registered, so saving with `throwOnError` returns the reaction.
-				change = { added: saved!.id as number };
-			}
+			// Both methods are idempotent and return the note's new summary.
+			const response = await apiFetch< { reactions: ReactionSummary } >( {
+				path: `/wp/v2/notes/${ noteId }/reactions/${ hexKey }`,
+				method: reactions?.[ hexKey ]?.current_user_reaction
+					? 'DELETE'
+					: 'PUT',
+			} );
 
-			const note = getNote();
-			if ( note ) {
-				receiveEntityRecords( 'root', 'comment', [
-					applyReactionDelta( note, hexKey, change ),
+			const thread = getEntityRecord(
+				'commentType',
+				'note',
+				threadId
+			) as ReactionThread | undefined;
+			if ( thread ) {
+				receiveEntityRecords( 'commentType', 'note', [
+					applyReactionSummary( thread, noteId, response.reactions ),
 				] );
 			}
 		} catch ( error ) {
@@ -170,7 +124,5 @@ export function useNoteReactions(
 		} finally {
 			pendingToggles.delete( toggleKey );
 		}
-	}
-
-	return [ reactions, toggleReaction ];
+	};
 }

@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Read and write notes through the `note` entity rather than the comments endpoint, so threads arrive pre-assembled and replies come back in edit context ([#81599](https://github.com/WordPress/gutenberg/pull/81599)).
+-   Read and write notes through the `note` entity rather than the comments endpoint, so threads arrive pre-assembled and replies come back in edit context. Reactions are toggled through `wp/v2/notes/<id>/reactions` ([#81599](https://github.com/WordPress/gutenberg/pull/81599)).
 
 ## 16.4.0 (2026-12-16)
 

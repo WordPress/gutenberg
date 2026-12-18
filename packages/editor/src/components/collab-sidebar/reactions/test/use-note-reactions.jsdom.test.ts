@@ -1,65 +1,47 @@
-import { describe, expect, it, vi } from 'vitest';
-import { applyReactionDelta } from '../use-note-reactions';
+import { describe, expect, it } from 'vitest';
+import { applyReactionSummary } from '../use-note-reactions';
 
-// The editor store pulls in viewport listeners that jsdom can't run.
-vi.mock( import( '../../../../store' ), () => ( { store: {} } ) as never );
+const summary = { 2764: { count: 2, current_user_reaction: 99 } };
 
-describe( 'applyReactionDelta', () => {
-	it( 'records the added reaction as the current user reaction', () => {
-		const note = {
+describe( 'applyReactionSummary', () => {
+	it( 'replaces the summary of the thread root', () => {
+		const thread = {
 			id: 1,
 			reaction_summary: { 2764: { count: 1, current_user_reaction: 0 } },
+			replies: [ { id: 2, reaction_summary: {} } ],
 		};
 
-		expect(
-			applyReactionDelta( note, '2764', { added: 99 } ).reaction_summary
-		).toEqual( { 2764: { count: 2, current_user_reaction: 99 } } );
-	} );
-
-	it( 'ignores an added reaction that is already counted', () => {
-		const note = {
-			id: 1,
-			reaction_summary: { 2764: { count: 2, current_user_reaction: 99 } },
-		};
-
-		expect( applyReactionDelta( note, '2764', { added: 99 } ) ).toBe(
-			note
-		);
-	} );
-
-	it( 'clears the current user reaction when one is removed', () => {
-		const note = {
-			id: 1,
-			reaction_summary: { 2764: { count: 2, current_user_reaction: 99 } },
-		};
-
-		expect(
-			applyReactionDelta( note, '2764', { removed: 99 } ).reaction_summary
-		).toEqual( {
-			2764: { count: 1, current_user_reaction: 0 },
+		expect( applyReactionSummary( thread, 1, summary ) ).toEqual( {
+			...thread,
+			reaction_summary: summary,
 		} );
 	} );
 
-	it( 'drops the entry when the last reaction is removed', () => {
-		const note = {
+	it( 'replaces the summary of a reply inside the thread', () => {
+		const thread = {
 			id: 1,
-			reaction_summary: { 2764: { count: 1, current_user_reaction: 99 } },
+			reaction_summary: {},
+			replies: [
+				{ id: 2, reaction_summary: {} },
+				{ id: 3, reaction_summary: {} },
+			],
 		};
 
-		expect(
-			applyReactionDelta( note, '2764', { removed: 99 } ).reaction_summary
-		).toEqual( {} );
+		expect( applyReactionSummary( thread, 3, summary ) ).toEqual( {
+			id: 1,
+			reaction_summary: {},
+			replies: [
+				{ id: 2, reaction_summary: {} },
+				{ id: 3, reaction_summary: summary },
+			],
+		} );
 	} );
 
-	it( 'ignores a removal another refresh already folded in', () => {
-		// Someone else's reaction remains after a refresh cleared ours.
-		const note = {
-			id: 1,
-			reaction_summary: { 2764: { count: 1, current_user_reaction: 0 } },
-		};
+	it( 'leaves the cached thread untouched', () => {
+		const thread = { id: 1, reaction_summary: {}, replies: [] };
 
-		expect( applyReactionDelta( note, '2764', { removed: 99 } ) ).toBe(
-			note
-		);
+		applyReactionSummary( thread, 1, summary );
+
+		expect( thread.reaction_summary ).toEqual( {} );
 	} );
 } );

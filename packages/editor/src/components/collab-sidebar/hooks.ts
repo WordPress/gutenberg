@@ -54,6 +54,7 @@ import type {
 	NoteAnchor,
 	NoteId,
 } from './utils/types';
+import type { ReactionSummary } from './reactions/use-note-reactions';
 
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
@@ -70,6 +71,7 @@ type NoteRecord = Comment< 'edit' > & {
 export interface ThreadRecord extends Omit< Comment< 'edit' >, 'status' > {
 	status: string;
 	replies: ThreadRecord[];
+	reaction_summary?: ReactionSummary | null;
 	blockClientIds: string[];
 	blockClientId: string | null;
 	_links?: Record< string, unknown >;

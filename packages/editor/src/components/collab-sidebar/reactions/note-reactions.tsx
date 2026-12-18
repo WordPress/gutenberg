@@ -19,7 +19,7 @@ import { ThemeProvider } from '@wordpress/theme';
 import { reaction as reactionIcon } from '@wordpress/icons';
 import { store as editorStore } from '../../../store';
 import { REACTION_EMOJIS, getReactionEmoji } from './reaction-emojis';
-import { useNoteReactions } from './use-note-reactions';
+import { useToggleNoteReaction } from './use-note-reactions';
 import type { ReactionSummary } from './use-note-reactions';
 
 interface ReactionButtonProps {
@@ -32,12 +32,14 @@ interface ReactionButtonProps {
 }
 
 interface ReactionPickerProps {
-	reactions?: ReactionSummary;
+	reactions?: ReactionSummary | null;
 	onToggle: ( hexKey: string ) => void;
 }
 
 interface NoteReactionsProps {
 	noteId: number;
+	threadId: number;
+	reactions?: ReactionSummary | null;
 	canReact: boolean;
 	disabled: boolean;
 }
@@ -262,18 +264,23 @@ function ReactionPicker( { reactions, onToggle }: ReactionPickerProps ) {
 /**
  * A note's reaction pills, followed by the add-reaction picker.
  *
- * @param props          Component props.
- * @param props.noteId   The note comment ID.
- * @param props.canReact Whether to offer the add-reaction picker.
- * @param props.disabled Whether reactions can no longer be toggled (the thread
- *                       is resolved).
+ * @param props           Component props.
+ * @param props.noteId    The note ID.
+ * @param props.threadId  The ID of the note's thread: its own for a root note,
+ *                        its parent's for a reply.
+ * @param props.reactions The note's reaction summary.
+ * @param props.canReact  Whether to offer the add-reaction picker.
+ * @param props.disabled  Whether reactions can no longer be toggled (the thread
+ *                        is resolved).
  */
 export function NoteReactions( {
 	noteId,
+	threadId,
+	reactions,
 	canReact,
 	disabled,
 }: NoteReactionsProps ) {
-	const [ reactions, toggleReaction ] = useNoteReactions( noteId );
+	const toggleReaction = useToggleNoteReaction( noteId, threadId, reactions );
 	const entries = Object.entries( reactions ?? {} );
 
 	if ( ! entries.length && ! canReact ) {
