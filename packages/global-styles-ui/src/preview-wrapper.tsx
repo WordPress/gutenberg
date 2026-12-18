@@ -34,8 +34,13 @@ function PreviewWrapper( {
 	isFocused,
 	withHoverView,
 }: PreviewWrapperProps ) {
-	const [ backgroundColor = 'white' ] =
-		useStyle< string >( 'color.background' );
+	// Without the site's own colors, the preview uses the host's surface and
+	// text colors, so it stays readable in any theme.
+	const [
+		backgroundColor = 'var(--wpds-color-background-surface-neutral-strong)',
+	] = useStyle< string >( 'color.background' );
+	const [ textColor = 'var(--wpds-color-foreground-content-neutral)' ] =
+		useStyle< string >( 'color.text' );
 	const [ gradientValue ] = useStyle< string >( 'color.gradient' );
 	const disableMotion = useReducedMotion();
 	const [ isHovered, setIsHovered ] = useState( false );
@@ -117,6 +122,7 @@ function PreviewWrapper( {
 							height: normalizedHeight * ratio,
 							width: '100%',
 							background: gradientValue ?? backgroundColor,
+							color: textColor,
 						} }
 						initial="start"
 						animate={
