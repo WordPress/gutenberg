@@ -31,6 +31,8 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 		 */
 		$media_url     = $attributes['mediaUrl'] ?? null;
 		$has_bound_url = is_string( $media_url ) && '' !== $media_url;
+		// Pattern overrides store removed media as an empty string.
+		$clears_media = isset( $media_bindings['mediaUrl'] ) && '' === $media_url;
 
 		$media_type         = $attributes['mediaType'] ?? 'image';
 		$is_video           = 'video' === $media_type;
@@ -53,7 +55,7 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 			}
 		}
 
-		if ( ! $has_bound_url && ! $has_bound_alt ) {
+		if ( ! $has_bound_url && ! $has_bound_alt && ! $clears_media ) {
 			return $content;
 		}
 
@@ -96,7 +98,7 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 			}
 		}
 
-		if ( $has_media_element ) {
+		if ( $has_media_element && ! $clears_media ) {
 			// Update an existing media element in the saved markup.
 			if ( $has_bound_url ) {
 				$media_processor->set_attribute( 'src', $media_url );
@@ -117,27 +119,32 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 			return $media_processor->get_updated_html();
 		}
 
-		if ( ! $has_bound_url ) {
+		if ( ! $has_bound_url && ! $clears_media ) {
 			return $content;
 		}
 
-		// The media figure is empty (e.g. the pattern was saved without an image),
-		// so build the media element from the bound attributes and insert it.
+		// The media is removed, or the media figure is empty (e.g. the pattern was
+		// saved without an image), so replace the figure's content with the media
+		// element built from the bound attributes.
 		$media_processor->seek( 'media_figure' );
 		$unique_id = 'wp-block-media-text__media-' . wp_unique_id();
 		$media_processor->set_attribute( 'id', $unique_id );
 
-		$media_tag = $is_video
-			? '<video controls src="' . esc_url( $media_url ) . '"></video>'
-			: '<img' . ( $media_id > 0 ? ' class="wp-image-' . $media_id . '"' : '' ) . ' src="' . esc_url( $media_url ) . '"' . ( $has_bound_alt ? ' alt="' . esc_attr( $media_alt ) . '"' : '' ) . ' />';
+		if ( $clears_media ) {
+			$media_tag = '';
+		} elseif ( $is_video ) {
+			$media_tag = '<video controls src="' . esc_url( $media_url ) . '"></video>';
+		} else {
+			$media_tag = '<img' . ( $media_id > 0 ? ' class="wp-image-' . $media_id . '"' : '' ) . ' src="' . esc_url( $media_url ) . '"' . ( $has_bound_alt ? ' alt="' . esc_attr( $media_alt ) . '"' : '' ) . ' />';
+		}
 
 		$content = $media_processor->get_updated_html();
-		// Insert the media element right after the figure opening tag, then remove
-		// the temporary id used to target it.
+		// Replace the figure's content with the media element, then remove the
+		// temporary id used to target it.
 		$content = preg_replace_callback(
-			'/<figure\s+id="' . preg_quote( $unique_id, '/' ) . '"\s+class="wp-block-media-text__media"\s*>/',
+			'/(<figure\s+id="' . preg_quote( $unique_id, '/' ) . '"\s+class="wp-block-media-text__media"\s*>).*?(<\/figure>)/s',
 			static function ( $matches ) use ( $media_tag ) {
-				return $matches[0] . $media_tag;
+				return $matches[1] . $media_tag . $matches[2];
 			},
 			$content,
 			1

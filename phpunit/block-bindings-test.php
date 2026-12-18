@@ -603,6 +603,38 @@ HTML;
 	}
 
 	/**
+	 * Tests that a Media & Text block whose media is removed in a pattern
+	 * instance renders an empty media figure.
+	 *
+	 * @covers ::register_block_bindings_source
+	 */
+	public function test_media_text_pattern_overrides_removed_media() {
+		$block_content = <<<HTML
+<!-- wp:media-text {"metadata":{"bindings":{"__default":{"source":"core/pattern-overrides"}},"name":"Hero"},"mediaId":11,"mediaType":"image","href":"https://example.com/original.jpg"} -->
+<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"><a href="https://example.com/original.jpg"><img src="https://example.com/original.jpg" alt="Original alt text" class="wp-image-11 size-full"/></a></figure><div class="wp-block-media-text__content"><p>Content</p></div></div>
+<!-- /wp:media-text -->
+HTML;
+		$parsed_blocks = parse_blocks( $block_content );
+		$overrides     = array(
+			'Hero' => array(
+				'mediaAlt' => '',
+				'mediaId'  => '',
+				'mediaUrl' => '',
+			),
+		);
+		$block         = new WP_Block( $parsed_blocks[0], array( 'pattern/overrides' => $overrides ) );
+		$result        = $block->render();
+
+		$this->assertMatchesRegularExpression(
+			'#<figure\s+class="wp-block-media-text__media"\s*></figure><div class="wp-block-media-text__content"><p>Content</p></div>#',
+			$result,
+			'The media figure should be empty when the media is removed.'
+		);
+		$this->assertStringNotContainsString( 'original.jpg', $result, 'The pattern media and its link should not be rendered.' );
+		$this->assertStringNotContainsString( 'id="wp-block-media-text__media-', $result, 'The temporary figure id should be removed.' );
+	}
+
+	/**
 	 * Tests that an image replaced through pattern overrides gets the classes
 	 * that let `wp_filter_content_tags()` add its srcset and dimensions.
 	 *
