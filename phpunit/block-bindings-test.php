@@ -466,6 +466,86 @@ HTML;
 		);
 	}
 
+	/**
+	 * Tests that a Media & Text block saved without media renders the bound
+	 * image in its media figure, not in an image in the content column.
+	 *
+	 * @covers ::register_block_bindings_source
+	 */
+	public function test_update_block_with_value_from_source_media_text_empty_figure_with_image_in_content() {
+		register_block_bindings_source(
+			self::SOURCE_NAME,
+			array(
+				'label'              => self::SOURCE_LABEL,
+				'get_value_callback' => function ( $source_args, $block_instance, $attribute_name ) {
+					if ( 'mediaUrl' === $attribute_name ) {
+						return 'https://example.com/updated-image.jpg';
+					}
+				},
+			)
+		);
+
+		$block_content = <<<HTML
+<!-- wp:media-text {"metadata":{"bindings":{"mediaUrl":{"source":"test/source"}}}} -->
+<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"></figure><div class="wp-block-media-text__content"><!-- wp:image -->
+<figure class="wp-block-image"><img src="https://example.com/content-image.jpg" alt="Content image"/></figure>
+<!-- /wp:image --></div></div>
+<!-- /wp:media-text -->
+HTML;
+		$parsed_blocks = parse_blocks( $block_content );
+		$block         = new WP_Block( $parsed_blocks[0] );
+		$result        = $block->render();
+
+		$this->assertMatchesRegularExpression(
+			'#<figure\s+class="wp-block-media-text__media"\s*><img src="https://example.com/updated-image.jpg" /></figure>#',
+			$result,
+			'The bound image should be rendered in the media figure.'
+		);
+		$this->assertStringContainsString(
+			'<img src="https://example.com/content-image.jpg" alt="Content image"/>',
+			$result,
+			'The image in the content column should not be changed.'
+		);
+	}
+
+	/**
+	 * Tests that dollar signs in bound values are rendered as they are when the
+	 * media is inserted into an empty figure.
+	 *
+	 * @covers ::register_block_bindings_source
+	 */
+	public function test_update_block_with_value_from_source_media_text_empty_figure_with_dollar_sign() {
+		register_block_bindings_source(
+			self::SOURCE_NAME,
+			array(
+				'label'              => self::SOURCE_LABEL,
+				'get_value_callback' => function ( $source_args, $block_instance, $attribute_name ) {
+					if ( 'mediaUrl' === $attribute_name ) {
+						return 'https://example.com/$1-image.jpg';
+					}
+					if ( 'mediaAlt' === $attribute_name ) {
+						return 'Sale: $0 off, $1.99 each';
+					}
+				},
+			)
+		);
+
+		$block_content = <<<HTML
+<!-- wp:media-text {"metadata":{"bindings":{"mediaUrl":{"source":"test/source"},"mediaAlt":{"source":"test/source"}}}} -->
+<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"></figure><div class="wp-block-media-text__content"><p></p></div></div>
+<!-- /wp:media-text -->
+HTML;
+		$parsed_blocks = parse_blocks( $block_content );
+		$block         = new WP_Block( $parsed_blocks[0] );
+		$result        = $block->render();
+
+		$this->assertStringContainsString(
+			'<img src="https://example.com/$1-image.jpg" alt="Sale: $0 off, $1.99 each" />',
+			$result,
+			'Dollar signs in bound values should be rendered as they are.'
+		);
+	}
+
 	public function data_media_text_pattern_overrides_alt() {
 		return array(
 			'no override'                  => array(
