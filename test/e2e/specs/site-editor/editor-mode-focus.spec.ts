@@ -8,8 +8,6 @@ test.describe( 'Site editor code mode focus', () => {
 		const testPage = await requestUtils.createPage( {
 			title: 'Code editor focus',
 			status: 'draft',
-			content:
-				'<!-- wp:paragraph --><p>Focus test</p><!-- /wp:paragraph -->',
 		} );
 		testPageId = testPage.id;
 	} );
