@@ -70,14 +70,15 @@ class Gutenberg_Seen_Objects_Test extends WP_Test_REST_TestCase {
 	}
 
 	/**
-	 * Dispatches a request to mark objects as seen.
+	 * Dispatches a request that sets the `seen` field of a comment.
 	 *
-	 * @param array<string, mixed> $params Request body.
+	 * @param int  $comment_id Comment ID.
+	 * @param bool $seen       Value of the field.
 	 * @return WP_REST_Response The response.
 	 */
-	private function mark_seen_request( array $params ): WP_REST_Response {
-		$request = new WP_REST_Request( 'POST', '/wp/v2/seen' );
-		$request->set_body_params( $params );
+	private function set_comment_seen_request( int $comment_id, bool $seen ): WP_REST_Response {
+		$request = new WP_REST_Request( 'POST', '/wp/v2/comments/' . $comment_id );
+		$request->set_body_params( array( 'seen' => $seen ) );
 		return rest_get_server()->dispatch( $request );
 	}
 
@@ -221,90 +222,67 @@ class Gutenberg_Seen_Objects_Test extends WP_Test_REST_TestCase {
 		$this->assertArrayNotHasKey( 'seen', $response->get_data() );
 	}
 
-	public function test_route_marks_several_objects_as_seen(): void {
-		$response = $this->mark_seen_request(
-			array(
-				'object_type' => 'comment',
-				'ids'         => array( self::$note_id, self::$reply_id ),
-			)
-		);
+	public function test_comment_seen_field_marks_the_comment_for_the_current_user(): void {
+		$content  = get_comment( self::$note_id )->comment_content;
+		$response = $this->set_comment_seen_request( self::$note_id, true );
 
 		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame(
-			array(
-				'object_type' => 'comment',
-				'ids'         => array( self::$note_id, self::$reply_id ),
-				'seen'        => true,
-			),
-			$response->get_data()
-		);
+		$data = $response->get_data();
+		$this->assertIsArray( $data );
+		$this->assertTrue( $data['seen'] );
 		$this->assertTrue( gutenberg_is_object_seen( 'comment', self::$note_id, self::$editor_id ) );
-		$this->assertTrue( gutenberg_is_object_seen( 'comment', self::$reply_id, self::$editor_id ) );
 		$this->assertFalse( gutenberg_is_object_seen( 'comment', self::$note_id, self::$other_editor_id ) );
+		$this->assertSame( $content, get_comment( self::$note_id )->comment_content, 'The comment itself should not change.' );
 	}
 
-	public function test_route_marks_objects_as_not_seen(): void {
+	public function test_comment_seen_field_marks_the_comment_as_not_seen(): void {
 		gutenberg_mark_object_seen( 'comment', self::$note_id, self::$editor_id );
 
-		$response = $this->mark_seen_request(
-			array(
-				'object_type' => 'comment',
-				'ids'         => array( self::$note_id ),
-				'seen'        => false,
-			)
-		);
+		$response = $this->set_comment_seen_request( self::$note_id, false );
 
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertFalse( gutenberg_is_object_seen( 'comment', self::$note_id, self::$editor_id ) );
 	}
 
-	public function test_route_requires_a_logged_in_user(): void {
-		wp_set_current_user( 0 );
-
-		$response = $this->mark_seen_request(
-			array(
-				'object_type' => 'post',
-				'ids'         => array( self::$post_id ),
-			)
-		);
-
-		$this->assertErrorResponse( 'rest_not_logged_in', $response, 401 );
-	}
-
-	public function test_route_refuses_a_note_the_user_cannot_read(): void {
+	public function test_comment_seen_field_follows_the_comment_permissions(): void {
 		wp_set_current_user( self::$subscriber_id );
 
-		$response = $this->mark_seen_request(
-			array(
-				'object_type' => 'comment',
-				'ids'         => array( self::$note_id ),
-			)
-		);
+		$response = $this->set_comment_seen_request( self::$note_id, true );
 
-		$this->assertErrorResponse( 'rest_cannot_read', $response, 403 );
+		$this->assertErrorResponse( 'rest_cannot_edit', $response, 403 );
 		$this->assertFalse( gutenberg_is_object_seen( 'comment', self::$note_id, self::$subscriber_id ) );
 	}
 
-	public function test_route_marks_nothing_when_one_object_is_missing(): void {
-		$response = $this->mark_seen_request(
-			array(
-				'object_type' => 'comment',
-				'ids'         => array( self::$note_id, PHP_INT_MAX ),
-			)
-		);
+	public function test_comment_seen_field_requires_a_logged_in_user(): void {
+		wp_set_current_user( 0 );
 
-		$this->assertErrorResponse( 'rest_seen_object_not_found', $response, 404 );
-		$this->assertFalse( gutenberg_is_object_seen( 'comment', self::$note_id, self::$editor_id ) );
+		$response = $this->set_comment_seen_request( self::$note_id, true );
+
+		$this->assertErrorResponse( 'rest_cannot_edit', $response, 401 );
+		$this->assertSame( array(), get_comment_meta( self::$note_id, '_wp_seen_by' ) );
 	}
 
-	public function test_route_rejects_an_unknown_object_type(): void {
-		$response = $this->mark_seen_request(
-			array(
-				'object_type' => 'user',
-				'ids'         => array( self::$editor_id ),
-			)
-		);
+	/**
+	 * @group multisite
+	 * @group ms-required
+	 */
+	public function test_deleting_a_network_user_removes_their_rows_on_every_site(): void {
+		$user_id = self::factory()->user->create( array( 'role' => 'editor' ) );
+		$blog_id = self::factory()->blog->create();
+		add_user_to_blog( $blog_id, $user_id, 'editor' );
 
-		$this->assertErrorResponse( 'rest_invalid_param', $response, 400 );
+		switch_to_blog( $blog_id );
+		$other_site_post_id = self::factory()->post->create();
+		gutenberg_mark_object_seen( 'post', $other_site_post_id, $user_id );
+		gutenberg_mark_object_seen( 'post', $other_site_post_id, self::$editor_id );
+		restore_current_blog();
+
+		wpmu_delete_user( $user_id );
+
+		switch_to_blog( $blog_id );
+		$seen_by = array_map( 'intval', get_post_meta( $other_site_post_id, '_wp_seen_by' ) );
+		restore_current_blog();
+
+		$this->assertSame( array( self::$editor_id ), $seen_by );
 	}
 }
