@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   DataForm: In the `panel` layout, stop filling the edit button when the pointer is anywhere on a field's row. The row already shows that it can be clicked, so the button keeps only its focus ring.
+
 ## 22.3.0 (2026-12-16)
 
 ### Enhancements
