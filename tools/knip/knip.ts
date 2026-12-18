@@ -71,9 +71,10 @@ function listFiles( dir: string ) {
  * Maps a built file in `package.json` back to its source files. Knip cannot do
  * this, because `build/` and `build-module/` do not exist before a build.
  *
- * A wildcard, such as `./build-module/*`, publishes every module under it, so
- * each of their source files is an entry. Tests, stories and fixtures are left
- * out, because the build does not publish them.
+ * A trailing wildcard, such as `./build-module/*` or `./build-module/*.mjs`,
+ * publishes every module under it, so each of their source files is an entry.
+ * Files that the build leaves out are skipped, using the same rules as
+ * `isTestSourceFile()` in `packages/wp-build/lib/source-files.mjs`.
  *
  * @param packageDir Package directory relative to the repository root.
  * @param path       Path from `package.json`, such as `./build-module/store/index.mjs`.
@@ -84,17 +85,26 @@ function toSources( packageDir: string, path: string ): string[] {
 	if ( ! match ) {
 		return [];
 	}
-	const [ prefix, ...rest ] = match[ 1 ].split( '*' );
-	if ( rest.length === 0 ) {
-		const file = /^(.+)\.(?:mjs|cjs|js)$/.exec( prefix );
+	if ( ! match[ 1 ].includes( '*' ) ) {
+		const file = /^(.+)\.(?:mjs|cjs|js)$/.exec( match[ 1 ] );
 		return file ? [ `src/${ file[ 1 ] }.${ EXT }` ] : [];
 	}
+	const wildcard = /^([^*]*)\*(?:\.(?:mjs|cjs|js))?$/.exec( match[ 1 ] );
+	if ( ! wildcard ) {
+		throw new Error(
+			`${ packageDir }/package.json: knip.ts does not support the export "${ path }".`
+		);
+	}
+	const prefix = wildcard[ 1 ];
 	return listFiles( `${ packageDir }/src/${ prefix }` )
 		.filter(
 			( file ) =>
 				/\.([cm]?[jt]s|[jt]sx)$/.test( file ) &&
-				! /(^|\/)(test|__tests__|stories|fixtures)\//.test( file ) &&
-				! /\.test\.[^/]+$/.test( file )
+				! /\.d\.[cm]?ts$/.test( file ) &&
+				! /(^|\/)(benchmark|__mocks__|__tests__|test|storybook|stories)\//.test(
+					file
+				) &&
+				! /\.(spec|test)\.[^/]+$/.test( file )
 		)
 		.map( ( file ) => `src/${ prefix }${ file }` );
 }
@@ -182,7 +192,8 @@ const config: KnipConfig = {
 		'tools/*',
 		'widgets/*',
 	],
-	ignoreFiles: [ 'packages/**/fixtures/**' ],
+	// Test fixtures, which tests load by path.
+	ignoreFiles: [ 'packages/**/@(test|__tests__)/**/fixtures/**' ],
 	ignoreIssues: {
 		// Store modules: `createReduxStore()` exposes every export as a
 		// selector, resolver or action.

@@ -17,7 +17,7 @@ It does not report the exports of a package's entry files, because those are its
 It also skips the exports of a few kinds of file, which `knip.ts` lists with the reason:
 
 -   Store modules in `src/store/`, the `core-data` and `data` metadata stores, and the `editor` data views actions, because `createReduxStore()` exposes every export.
--   `@wordpress/components` files that export a component both by name and as the default, because docgen needs the named export.
+-   `@wordpress/components` files that export a component both by name and as the default, because docgen needs the named export. Knip can only skip a whole file, so the other exports of these files are not checked either.
 -   Third-party code in `global-styles-ui`.
 
 ## Entry files
