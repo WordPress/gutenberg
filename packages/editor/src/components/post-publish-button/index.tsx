@@ -161,7 +161,6 @@ function PostPublishButton( {
 		className: 'editor-post-publish-panel__toggle',
 		isBusy: isSaving && isPublished,
 		variant: 'primary' as const,
-		size: 'compact' as const,
 		onClick: createOnClick( onClickToggle ),
 		'aria-haspopup': hasNonPostEntityChanges
 			? ( 'dialog' as const )
