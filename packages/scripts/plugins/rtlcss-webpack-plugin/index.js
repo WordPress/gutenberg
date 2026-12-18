@@ -13,14 +13,20 @@
  * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 const path = require( 'node:path' );
+const postcss = require( 'postcss' );
 const rtlcss = require( 'rtlcss' );
 const webpack = require( 'webpack' );
 
 const cssOnly = ( filename ) => path.extname( filename ) === '.css';
 
 class RtlCssPlugin {
-	processAssets = ( compilation, callback ) => {
+	constructor( { minifier } = {} ) {
+		this.minifier = minifier;
+	}
+
+	processAssets = async ( compilation ) => {
 		const chunks = Array.from( compilation.chunks );
+		const outputs = [];
 
 		// Explore each chunk (build output):
 		chunks.forEach( ( chunk ) => {
@@ -39,10 +45,23 @@ class RtlCssPlugin {
 				compilation.assets[ dstFileName ] =
 					new webpack.sources.RawSource( dst );
 				chunk.files.add( dstFileName );
+				outputs.push( filename, dstFileName );
 			} );
 		} );
 
-		callback();
+		// Minify after RTLCSS, which needs the control directive comments.
+		if ( this.minifier ) {
+			await Promise.all(
+				outputs.map( async ( filename ) => {
+					const { css } = await postcss( [ this.minifier ] ).process(
+						compilation.assets[ filename ].source(),
+						{ from: undefined }
+					);
+					compilation.assets[ filename ] =
+						new webpack.sources.RawSource( css );
+				} )
+			);
+		}
 	};
 
 	apply( compiler ) {
@@ -53,7 +72,10 @@ class RtlCssPlugin {
 					stage: compilation.PROCESS_ASSETS_STAGE_OPTIMIZE,
 				},
 				( chunks, callback ) =>
-					this.processAssets( compilation, callback )
+					this.processAssets( compilation ).then(
+						() => callback(),
+						callback
+					)
 			);
 		} );
 	}

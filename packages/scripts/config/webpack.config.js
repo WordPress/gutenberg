@@ -6,7 +6,6 @@ const CopyWebpackPlugin = require( 'copy-webpack-plugin' );
 const webpack = require( 'webpack' );
 const browserslist = require( 'browserslist' );
 const browserslistConfig = require( '@wordpress/browserslist-config' );
-const CssMinimizerPlugin = require( 'css-minimizer-webpack-plugin' );
 const MiniCSSExtractPlugin = require( 'mini-css-extract-plugin' );
 const ReactRefreshWebpackPlugin = require( '@pmmmwh/react-refresh-webpack-plugin' );
 const TerserPlugin = require( 'terser-webpack-plugin' );
@@ -141,23 +140,6 @@ const baseConfig = {
 				},
 				extractComments: false,
 			} ),
-			// Minifies after RtlCssPlugin, which needs the RTLCSS comments.
-			new CssMinimizerPlugin( {
-				// Provide a fallback configuration if there's not
-				// one explicitly available in the project.
-				...( ! hasCssnanoConfig() && {
-					minimizerOptions: {
-						preset: [
-							'default',
-							{
-								discardComments: {
-									removeAll: true,
-								},
-							},
-						],
-					},
-				} ),
-			} ),
 		],
 	},
 	module: {
@@ -210,7 +192,7 @@ const baseConfig = {
 							sourceMap: ! isProduction,
 							sassOptions: {
 								charset: false,
-								// Keep comments for RtlCssPlugin, CssMinimizerPlugin minifies.
+								// Keep comments for RtlCssPlugin, which minifies afterwards.
 								style: 'expanded',
 							},
 						},
@@ -428,7 +410,25 @@ const scriptConfig = {
 			filename: '[name].css',
 		} ),
 		// RtlCssPlugin to generate RTL CSS files.
-		new RtlCssPlugin(),
+		new RtlCssPlugin( {
+			minifier:
+				isProduction &&
+				! hasPostCSSConfig() &&
+				require( 'cssnano' )( {
+					// Provide a fallback configuration if there's not
+					// one explicitly available in the project.
+					...( ! hasCssnanoConfig() && {
+						preset: [
+							'default',
+							{
+								discardComments: {
+									removeAll: true,
+								},
+							},
+						],
+					} ),
+				} ),
+		} ),
 		// Generate blocks manifest after changes.
 		hasBlocksManifest && new BlocksManifestPlugin(),
 		// React Fast Refresh.
