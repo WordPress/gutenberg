@@ -239,7 +239,6 @@ export type InputRangeProps = {
 
 export type TooltipProps = {
 	show?: boolean;
-	placement?: string;
 	inputRef?: RefObject< HTMLElement | null >;
 	tooltipPlacement?: string;
 	value?: ControlledRangeValue;
