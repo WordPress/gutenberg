@@ -138,7 +138,7 @@ class WP_Navigation_Block_Renderer {
 	 *
 	 * @var string|null
 	 */
-	private static $deferred_marker_name = null;
+	private static ?string $deferred_marker_name = null;
 
 	/**
 	 * Deferred navigation markup, keyed by the name of the marker it patches.
@@ -147,7 +147,7 @@ class WP_Navigation_Block_Renderer {
 	 *
 	 * @var array<string, string>
 	 */
-	private static $deferred_markup = array();
+	private static array $deferred_markup = array();
 
 	/**
 	 * Determines whether the hidden markup of a navigation block is deferred to the end of the page.
@@ -382,6 +382,10 @@ class WP_Navigation_Block_Renderer {
 
 		self::$deferred_markup[ $marker_name ] = self::filter_deferred_content_tags( $html );
 		if ( ! has_action( 'wp_footer', array( __CLASS__, 'print_deferred_markup' ) ) ) {
+			/*
+			 * This runs before wp_print_footer_scripts() at priority 20, so that the markers are patched
+			 * before any synchronous footer script that expects the markup to be in place.
+			 */
 			add_action( 'wp_footer', array( __CLASS__, 'print_deferred_markup' ), 1 );
 		}
 		return sprintf( '<?marker name="%s">', esc_attr( $marker_name ) );
@@ -418,28 +422,28 @@ class WP_Navigation_Block_Renderer {
 		 * already replaced while parsing, so no comment matches.
 		 */
 		$polyfill = <<<'JS'
-( () => {
-	const templates = document.querySelectorAll( 'template[for]' );
-	if ( ! templates.length ) {
-		return;
-	}
-	const markers = new Map();
-	const walker = document.createTreeWalker( document.body, NodeFilter.SHOW_COMMENT );
-	for ( let node = walker.nextNode(); node; node = walker.nextNode() ) {
-		const match = /^\?marker name="([^"]+)"\??$/.exec( node.data );
-		if ( match ) {
-			markers.set( match[ 1 ], node );
-		}
-	}
-	for ( const template of templates ) {
-		const marker = markers.get( template.getAttribute( 'for' ) );
-		if ( marker ) {
-			marker.replaceWith( template.content );
-			template.remove();
-		}
-	}
-} )();
-JS;
+			( () => {
+				const templates = document.querySelectorAll( 'template[for]' );
+				if ( ! templates.length ) {
+					return;
+				}
+				const markers = new Map();
+				const walker = document.createTreeWalker( document.body, NodeFilter.SHOW_COMMENT );
+				for ( let node = walker.nextNode(); node; node = walker.nextNode() ) {
+					const match = /^\?marker name="([^"]+)"\??$/.exec( node.data );
+					if ( match ) {
+						markers.set( match[ 1 ], node );
+					}
+				}
+				for ( const template of templates ) {
+					const marker = markers.get( template.getAttribute( 'for' ) );
+					if ( marker ) {
+						marker.replaceWith( template.content );
+						template.remove();
+					}
+				}
+			} )();
+			JS;
 		wp_print_inline_script_tag( $polyfill, array( 'id' => 'wp-template-for-polyfill' ) );
 	}
 
