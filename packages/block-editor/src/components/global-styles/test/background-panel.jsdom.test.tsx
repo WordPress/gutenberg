@@ -701,10 +701,7 @@ describe( 'BackgroundPanel text gradient ownership', () => {
 		);
 
 		await user.click( screen.getByRole( 'button', { name: 'Reset' } ) );
-		// The reset moves focus in the next animation frame.
-		await new Promise( ( resolve ) =>
-			window.requestAnimationFrame( resolve )
-		);
+		await new Promise( ( resolve ) => setTimeout( resolve, 50 ) );
 
 		const result = onChange.mock.calls.at( -1 )![ 0 ];
 		expect( result.background ).toEqual( {
