@@ -34,6 +34,7 @@ import type {
  * @param props.onNavigateToEntityRecord Function to navigate to template part editor.
  * @param props.isCreatingOverlay        Whether an overlay is being created (lifted state).
  * @param props.setIsCreatingOverlay     Function to set creating overlay state (lifted state).
+ * @param props.navigationAttributes     Parent Navigation block attributes.
  * @return The overlay template part selector component.
  */
 export default function OverlayTemplatePartSelector( {
@@ -43,6 +44,7 @@ export default function OverlayTemplatePartSelector( {
 	onNavigateToEntityRecord,
 	isCreatingOverlay,
 	setIsCreatingOverlay,
+	navigationAttributes,
 }: OverlayTemplatePartSelectorProps ) {
 	const headingId = useInstanceId(
 		OverlayTemplatePartSelector,
@@ -89,8 +91,10 @@ export default function OverlayTemplatePartSelector( {
 	}, [ templateParts ] );
 
 	// Hook to create overlay template part
-	const createOverlayTemplatePart =
-		useCreateOverlayTemplatePart( overlayTemplateParts );
+	const createOverlayTemplatePart = useCreateOverlayTemplatePart(
+		overlayTemplateParts,
+		navigationAttributes
+	);
 
 	// Find the selected template part to get its title
 	const selectedTemplatePart = useMemo( () => {
