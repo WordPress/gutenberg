@@ -199,9 +199,14 @@ function VideoEdit( {
 	 * Rendered whether or not a video has been set, so that a video block in its
 	 * setup state can be given media from the toolbar and the inspector as well
 	 * as from the placeholder.
+	 *
+	 * Keyed, so that the placeholder and the filled block share one toolbar and
+	 * one panel. Without a key, React matches them by position, which differs
+	 * between the two, and remounts them, losing focus when media is added or
+	 * reset.
 	 */
 	const mediaToolbar = isSingleSelected && (
-		<BlockControls group="other">
+		<BlockControls key="media-toolbar" group="other">
 			<MediaReplaceFlow
 				mediaId={ id }
 				mediaURL={ src }
@@ -217,7 +222,7 @@ function VideoEdit( {
 	);
 
 	const mediaInspectorPanel = isSingleSelected && (
-		<InspectorControls group="content">
+		<InspectorControls key="media-inspector-panel" group="content">
 			<ToolsPanel
 				label={ __( 'Media' ) }
 				resetAll={ onResetVideo }
@@ -270,12 +275,6 @@ function VideoEdit( {
 
 	return (
 		<>
-			{ /*
-			 * Kept first, as in the placeholder above, so they aren't remounted
-			 * when a video is added or removed, which would lose focus.
-			 */ }
-			{ mediaToolbar }
-			{ mediaInspectorPanel }
 			{ isSingleSelected && (
 				<BlockControls>
 					<TracksEditor
@@ -286,6 +285,8 @@ function VideoEdit( {
 					/>
 				</BlockControls>
 			) }
+			{ mediaToolbar }
+			{ mediaInspectorPanel }
 			<InspectorControls>
 				<ToolsPanel
 					label={ __( 'Settings' ) }
