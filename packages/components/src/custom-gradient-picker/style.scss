@@ -10,6 +10,7 @@ $components-custom-gradient-picker__padding: $grid-unit-20; // Center 16px handl
 	height: $grid-unit-60;
 	position: relative;
 	z-index: 1;
+	outline: $border-width solid var(--wpds-color-stroke-surface-neutral);
 
 	&.has-gradient {
 		@include checkerboard-background( 12px );
@@ -18,11 +19,7 @@ $components-custom-gradient-picker__padding: $grid-unit-20; // Center 16px handl
 	@media (forced-colors: active) {
 		// Preserve the gradient and its transparency preview together.
 		forced-color-adjust: none;
-		outline: $border-width solid CanvasText;
-
-		&.has-gradient {
-			background-color: $white;
-		}
+		outline-color: CanvasText;
 	}
 
 	.components-custom-gradient-picker__gradient-bar-background {
