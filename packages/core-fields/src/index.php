@@ -41,6 +41,7 @@
  * - `scheduled_date`, for every post type but the design ones.
  * - `slug`, for the viewable post types but the design ones.
  * - `status`, for every post type but the design ones.
+ * - `status_compact`, for every post type but the design ones.
  * - `sticky`, for posts, the only post type with sticky posts.
  * - `template`, for every post type but the design ones.
  * - `title`, for the post types supporting `title`.
@@ -80,6 +81,7 @@ function wp_register_core_post_type_supports_fields() {
 			'scheduled_date'    => true,
 			'slug'              => is_post_type_viewable( $post_type ),
 			'status'            => true,
+			'status_compact'    => true,
 			'sticky'            => 'post' === $post_type,
 			'template'          => true,
 			'title'             => post_type_supports( $post_type, 'title' ),
@@ -119,15 +121,15 @@ function wp_register_core_field_collections() {
 	wp_register_entity_field_collection( __DIR__ . '/page' );
 
 	// wp_template: unregister unwanted default fields, and register its own.
-	wp_unregister_entity_fields( 'postType', 'wp_template', array( 'author', 'date', 'excerpt', 'password', 'post-content-info', 'publish_date', 'scheduled_date', 'slug', 'status', 'template', 'title' ) );
+	wp_unregister_entity_fields( 'postType', 'wp_template', array( 'author', 'date', 'excerpt', 'password', 'post-content-info', 'publish_date', 'scheduled_date', 'slug', 'status', 'status_compact', 'template', 'title' ) );
 	wp_register_entity_field_collection( __DIR__ . '/wp_template' );
 
 	// wp_template_part: unregister unwanted default fields, and register its own.
-	wp_unregister_entity_fields( 'postType', 'wp_template_part', array( 'author', 'date', 'excerpt', 'password', 'post-content-info', 'publish_date', 'scheduled_date', 'slug', 'status', 'template', 'title' ) );
+	wp_unregister_entity_fields( 'postType', 'wp_template_part', array( 'author', 'date', 'excerpt', 'password', 'post-content-info', 'publish_date', 'scheduled_date', 'slug', 'status', 'status_compact', 'template', 'title' ) );
 	wp_register_entity_field_collection( __DIR__ . '/wp_template_part' );
 
 	// wp_block: unregister unwanted default fields, and register its own.
-	wp_unregister_entity_fields( 'postType', 'wp_block', array( 'date', 'excerpt', 'password', 'publish_date', 'scheduled_date', 'slug', 'status', 'template', 'title' ) );
+	wp_unregister_entity_fields( 'postType', 'wp_block', array( 'date', 'excerpt', 'password', 'publish_date', 'scheduled_date', 'slug', 'status', 'status_compact', 'template', 'title' ) );
 	wp_register_entity_field_collection( __DIR__ . '/wp_block' );
 	// Patterns are sorted client-side, where the author's ID isn't a useful
 	// order, like the template authors.
@@ -150,7 +152,7 @@ function wp_register_core_field_collections() {
 	wp_register_entity_field_collection( __DIR__ . '/attachment' );
 
 	// wp_navigation: unregister unwanted default fields.
-	wp_unregister_entity_fields( 'postType', 'wp_navigation', array( 'date', 'password', 'post-content-info', 'publish_date', 'scheduled_date', 'slug', 'status', 'template' ) );
+	wp_unregister_entity_fields( 'postType', 'wp_navigation', array( 'date', 'password', 'post-content-info', 'publish_date', 'scheduled_date', 'slug', 'status', 'status_compact', 'template' ) );
 
 	// Register fields for root/site (entity/kind).
 	wp_register_entity_field_collection( __DIR__ . '/root_site' );

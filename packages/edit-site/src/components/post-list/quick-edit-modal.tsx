@@ -16,7 +16,33 @@ import { unlock } from '../../lock-unlock';
 
 const { usePostFields, PostCardPanel } = unlock( editorPrivateApis );
 
-const fieldsWithBulkEditSupport = [ 'status', 'date', 'author', 'discussion' ];
+const fieldsWithBulkEditSupport = [
+	'status',
+	'status_compact',
+	'date',
+	'author',
+	'discussion',
+];
+
+/*
+ * The fields with a regular layout render their controls inline, and the
+ * fields with a panel are pinned below them, above the modal's buttons.
+ */
+function splitQuickEditForm( form: Form ) {
+	const formFields = form.fields ?? [];
+	const isRegular = ( field: ( typeof formFields )[ number ] ) =>
+		( typeof field === 'string'
+			? form.layout
+			: ( field.layout ?? form.layout )
+		)?.type === 'regular';
+	return {
+		inlineForm: { ...form, fields: formFields.filter( isRegular ) },
+		panelForm: {
+			...form,
+			fields: formFields.filter( ( field ) => ! isRegular( field ) ),
+		},
+	};
+}
 
 interface QuickEditModalProps {
 	postType: string;
@@ -75,21 +101,19 @@ export function QuickEditModal( {
 
 	const fields = usePostFields( { postType } );
 
-	const form = useMemo( (): Form => {
+	const { inlineForm, panelForm } = useMemo( () => {
 		if ( ! quickEditForm ) {
-			return { layout: { type: 'panel' }, fields: [] };
+			const emptyForm: Form = { layout: { type: 'panel' }, fields: [] };
+			return { inlineForm: emptyForm, panelForm: emptyForm };
 		}
-		if ( ! isBulk ) {
-			return quickEditForm;
-		}
-		return {
-			...quickEditForm,
-			fields: ( quickEditForm.fields ?? [] ).filter( ( field ) =>
-				fieldsWithBulkEditSupport.includes(
-					typeof field === 'string' ? field : field.id
+		const formFields = isBulk
+			? ( quickEditForm.fields ?? [] ).filter( ( field ) =>
+					fieldsWithBulkEditSupport.includes(
+						typeof field === 'string' ? field : field.id
+					)
 				)
-			),
-		};
+			: quickEditForm.fields;
+		return splitQuickEditForm( { ...quickEditForm, fields: formFields } );
 	}, [ isBulk, quickEditForm ] );
 
 	const onChange = ( edits: Record< string, any > ) => {
@@ -138,11 +162,21 @@ export function QuickEditModal( {
 					<DataForm
 						data={ { ...record, ...localEdits } }
 						fields={ fields }
-						form={ form }
+						form={ inlineForm }
 						onChange={ onChange }
 					/>
 				) }
 			</div>
+			{ hasFinishedResolution && !! panelForm.fields?.length && (
+				<div className="dataviews-action-modal__quick-edit-panels">
+					<DataForm
+						data={ { ...record, ...localEdits } }
+						fields={ fields }
+						form={ panelForm }
+						onChange={ onChange }
+					/>
+				</div>
+			) }
 			<Stack
 				direction="row"
 				align="center"

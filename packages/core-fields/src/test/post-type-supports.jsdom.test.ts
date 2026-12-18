@@ -18,6 +18,7 @@ describe( 'post_type_supports', () => {
 			'scheduled_date',
 			'slug',
 			'status',
+			'status_compact',
 			'sticky',
 			'template',
 			'title',
@@ -25,6 +26,7 @@ describe( 'post_type_supports', () => {
 		expect( postTypeSupports.author ).toEqual( {
 			getElements: expect.any( Function ),
 			setValue: expect.any( Function ),
+			Edit: expect.any( Function ),
 			render: expect.any( Function ),
 			isVisible: expect.any( Function ),
 		} );

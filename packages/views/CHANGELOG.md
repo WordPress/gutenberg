@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `useViewConfig` returns the `quick_edit_form` configuration, the form of the quick edit drawer. A field a plugin adds to `form` is added to the end of it ([#85775](https://github.com/WordPress/gutenberg/pull/85775)).
+
 ## 3.4.0 (2026-12-16)
 
 ## 3.3.0 (2026-12-02)
