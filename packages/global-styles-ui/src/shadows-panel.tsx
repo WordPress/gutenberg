@@ -24,7 +24,7 @@ export default function ShadowsPanel() {
 	const addCustomShadow = () => {
 		const index = getNewIndexFromPresets(
 			[ ...theme.presets, ...custom.presets ],
-			'shadow-'
+			'custom-'
 		);
 		custom.setPresets( [
 			...custom.presets,
@@ -32,7 +32,7 @@ export default function ShadowsPanel() {
 				/* translators: %d: is an index for a preset */
 				name: sprintf( __( 'Shadow %d' ), index ),
 				shadow: defaultShadow,
-				slug: `shadow-${ index }`,
+				slug: `custom-${ index }`,
 			},
 		] );
 	};
