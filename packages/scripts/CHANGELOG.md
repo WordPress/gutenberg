@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   `build`: Apply RTLCSS control directives such as `/*rtl:ignore*/` in production builds. CSS is now minified with `css-minimizer-webpack-plugin` after the RTL files are generated, instead of while each file is loaded, which removed the directives too early. Production CSS is now also minified for projects with their own PostCSS config ([#68364](https://github.com/WordPress/gutenberg/issues/68364)).
+-   `build`: Apply RTLCSS control directives such as `/*rtl:ignore*/` in production builds. CSS is now minified with `css-minimizer-webpack-plugin` after the RTL files are generated, instead of while each file is loaded, which removed the directives too early. Production CSS is now also minified for projects with their own PostCSS config ([#88758](https://github.com/WordPress/gutenberg/pull/88758)).
 
 ## 38.0.0 (2026-12-16)
 
