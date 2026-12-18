@@ -108,16 +108,18 @@ export function useCanvasContextMenu() {
 	} | null >( null );
 
 	const getSelection = () => {
-		// The blocks holding the caret or a text selection.
-		const editedClientIds = [ getSelectionStart(), getSelectionEnd() ]
+		// The blocks holding the caret or a text selection. A text selection
+		// across blocks covers the blocks between its ends as well.
+		const ends = [ getSelectionStart(), getSelectionEnd() ]
 			.filter( ( end ) => end.attributeKey !== undefined )
 			.map( ( end ) => end.clientId );
+		const clientIds = getSelectedBlockClientIds();
 		return {
-			editedClientIds,
+			editedClientIds: ends.length
+				? [ ...new Set( [ ...ends, ...clientIds ] ) ]
+				: [],
 			// The blocks selected as blocks.
-			selectedClientIds: editedClientIds.length
-				? []
-				: getSelectedBlockClientIds(),
+			selectedClientIds: ends.length ? [] : clientIds,
 		};
 	};
 
@@ -160,10 +162,18 @@ export function useCanvasContextMenu() {
 			return undefined;
 		}
 
+		// Within a text selection across blocks, the blocks nested in those
+		// it covers are covered too. With only a caret, just its own block
+		// is, so a block nested in it still opens its own menu.
+		const editedAncestor = getSelectedAncestor( target, editedClientIds );
+		const isEdited =
+			editedAncestor !== undefined &&
+			( editedAncestor === clientId || editedClientIds.length > 1 );
+
 		// Media keeps saving and opening the file once its block is selected,
 		// whether as a block or as the text an inline image sits in.
 		if ( isMedia( target ) ) {
-			return selectedAncestor || editedClientIds.includes( clientId )
+			return selectedAncestor || isEdited
 				? undefined
 				: { clientIds: [ clientId ], isWithinSelection: false };
 		}
@@ -177,10 +187,7 @@ export function useCanvasContextMenu() {
 			};
 		}
 
-		if (
-			editedClientIds.includes( clientId ) ||
-			target.closest( 'a[href]' )
-		) {
+		if ( isEdited || target.closest( 'a[href]' ) ) {
 			return undefined;
 		}
 

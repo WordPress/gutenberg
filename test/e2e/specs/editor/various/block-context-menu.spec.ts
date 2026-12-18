@@ -333,6 +333,47 @@ test.describe( 'block context menu', () => {
 		).toBeHidden();
 	} );
 
+	test( 'leaves the browser its own menu for a block in the middle of a text selection', async ( {
+		editor,
+		page,
+	} ) => {
+		for ( const content of [
+			'Alpha bravo charlie delta echo',
+			'Foxtrot golf hotel india juliet',
+			'Kilo lima mike november oscar',
+		] ) {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content },
+			} );
+		}
+
+		// Without a selected block no block toolbar floats over the canvas,
+		// so the paragraphs stay clickable.
+		await page.evaluate( () =>
+			window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock()
+		);
+
+		const paragraphs = editor.canvas.getByRole( 'document', {
+			name: 'Block: Paragraph',
+		} );
+		await paragraphs.first().click( { position: { x: 60, y: 10 } } );
+		await paragraphs
+			.last()
+			.click( { modifiers: [ 'Shift' ], position: { x: 60, y: 10 } } );
+
+		await paragraphs
+			.nth( 1 )
+			.click( { button: 'right', position: { x: 60, y: 10 } } );
+
+		await expect
+			.poll( () => wasContextMenuPrevented( editor ) )
+			.toBe( false );
+		await expect(
+			page.getByRole( 'menu', { name: 'Options' } )
+		).toBeHidden();
+	} );
+
 	test( 'acts on the whole selection when right-clicked within it', async ( {
 		editor,
 		page,
