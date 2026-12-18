@@ -16,7 +16,7 @@ It does not report the exports of a package's entry files, because those are its
 
 It also skips the exports of a few kinds of file, which `knip.ts` lists with the reason:
 
--   Store modules in a `store/` directory, and the `core-data` and `data` metadata stores, because `createReduxStore()` exposes every export.
+-   Store modules in `src/store/`, the `core-data` and `data` metadata stores, and the `editor` data views actions, because `createReduxStore()` exposes every export.
 -   `@wordpress/components` files that export a component both by name and as the default, because docgen needs the named export.
 -   Third-party code in `global-styles-ui`.
 
@@ -34,7 +34,7 @@ Delete the unused file or export. When an export is only used inside its own fil
 
 `suppressions.json` lists the issues that existed when the check was added. The check ignores them. It fails on a new issue, and on an entry that no longer applies.
 
-After you fix a suppressed issue, run `npm run lint:unused -- --prune-suppressions`. Pruning does not check for new issues, so run `npm run lint:unused` again, check that the diff of `suppressions.json` only removes entries, and commit it. Add an entry by hand only as a last resort, and explain in the PR why a code fix is not practical.
+After you fix a suppressed issue, run `npm run lint:unused:prune`. It removes the stale entries and formats the file. Pruning does not check for new issues, so run `npm run lint:unused` again, check that the diff of `suppressions.json` only removes entries, and commit it. Add an entry by hand only as a last resort, and explain in the PR why a code fix is not practical.
 
 ## Files
 
