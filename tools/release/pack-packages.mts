@@ -67,6 +67,7 @@ const beforePackHooks = [
 	'prepublishOnly',
 	'prepack',
 ];
+const interruptSignals = [ 'SIGINT', 'SIGTERM' ] as const;
 
 async function findLicenses( directory: string ): Promise< License[] > {
 	const entries = await readdir( directory, { withFileTypes: true } );
@@ -244,13 +245,16 @@ async function validateArchive(
  * @param publishCommit   Prepared commit at HEAD.
  * @param pending         Package versions to pack.
  * @param outputDirectory Directory for the validated archives.
+ * @param options         Packing options.
+ * @param options.signal  Aborts packing. Without it, SIGINT and SIGTERM abort packing.
  * @return Archives in the order requested, with integrity over the packed bytes.
  */
 export async function packPackages(
 	checkout: string,
 	publishCommit: string,
 	pending: readonly PackageVersion[],
-	outputDirectory: string
+	outputDirectory: string,
+	{ signal }: { signal?: AbortSignal } = {}
 ): Promise< PackedPackage[] > {
 	if ( ! pending.length ) {
 		return [];
@@ -349,9 +353,28 @@ export async function packPackages(
 	const archives: PackResult[] = [];
 	const controller = new AbortController();
 	const options = { env, signal: controller.signal };
-	const interrupt = ( signal: NodeJS.Signals ) => controller.abort( signal );
-	process.on( 'SIGINT', interrupt );
-	process.on( 'SIGTERM', interrupt );
+	const abort = () =>
+		controller.abort(
+			signal?.reason instanceof Error
+				? signal.reason
+				: new Error( 'Packing was aborted.', { cause: signal?.reason } )
+		);
+	const interrupt = ( name: NodeJS.Signals ) =>
+		controller.abort(
+			new Error( `Packing was interrupted by ${ name }.`, {
+				cause: name,
+			} )
+		);
+	if ( signal ) {
+		signal.addEventListener( 'abort', abort );
+		if ( signal.aborted ) {
+			abort();
+		}
+	} else {
+		for ( const name of interruptSignals ) {
+			process.on( name, interrupt );
+		}
+	}
 	try {
 		try {
 			for ( const { pkg, manifest, ownLicenses } of targets ) {
@@ -445,10 +468,9 @@ export async function packPackages(
 		await rm( staging, { recursive: true, force: true } );
 		throw error;
 	} finally {
-		process.off( 'SIGINT', interrupt );
-		process.off( 'SIGTERM', interrupt );
-		if ( controller.signal.aborted ) {
-			process.kill( process.pid, controller.signal.reason );
+		signal?.removeEventListener( 'abort', abort );
+		for ( const name of interruptSignals ) {
+			process.off( name, interrupt );
 		}
 	}
 }

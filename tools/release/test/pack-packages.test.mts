@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
 	chmodSync,
+	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -10,10 +11,15 @@ import {
 	rmSync,
 	writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, test } from 'vitest';
 import { packPackages } from '../pack-packages.mts';
+
+const onExit: ( callback: () => void ) => () => void = createRequire(
+	import.meta.url
+)( 'signal-exit' );
 
 const temp = mkdtempSync( join( tmpdir(), 'pack-packages-test-' ) );
 const originalCache = process.env.npm_config_cache;
@@ -371,7 +377,14 @@ test.each( [ 'SIGINT', 'SIGTERM' ] )(
 				`import { packPackages } from '${ packer }';
 				process.env.GUTENBERG_TEST_PACKER_PID = String(process.pid);
 				const [ checkout, commit, pending, output ] = process.argv.slice(1);
-				await packPackages(checkout, commit, JSON.parse(pending), output);`,
+				let error;
+				try {
+					await packPackages(checkout, commit, JSON.parse(pending), output);
+				} catch (caught) {
+					error = caught instanceof Error && { message: caught.message, cause: caught.cause };
+				} finally {
+					console.log(JSON.stringify({ finally: true, error }));
+				}`,
 				checkout,
 				commit,
 				JSON.stringify( [ leaf, target ] ),
@@ -379,7 +392,19 @@ test.each( [ 'SIGINT', 'SIGTERM' ] )(
 			],
 			{ timeout: 15_000, killSignal: 'SIGKILL' }
 		);
-		assert.equal( result.signal, signal, result.stderr.toString() );
+		assert.equal( result.status, 0, result.stderr.toString() );
+		assert.deepEqual(
+			JSON.parse(
+				result.stdout.toString().trimEnd().split( '\n' ).pop()!
+			),
+			{
+				finally: true,
+				error: {
+					message: `Packing was interrupted by ${ signal }.`,
+					cause: signal,
+				},
+			}
+		);
 		assert.equal( git( 'status', '--porcelain' ), '' );
 		assert.deepEqual( readdirSync( output ), [] );
 		const packed = await packPackages(
@@ -392,6 +417,49 @@ test.each( [ 'SIGINT', 'SIGTERM' ] )(
 		assert.equal( git( 'status', '--porcelain' ), '' );
 	}
 );
+
+test( 'stops on the caller signal without listening for process signals', async () => {
+	const { checkout, output, git, commit } = fixture( 'caller-signal', {
+		'package.json': JSON.stringify( {
+			name: 'repo',
+			private: true,
+			scripts: {
+				prepack:
+					"node -e \"require('node:fs').writeFileSync('trace', ''); setTimeout(() => {}, 2000)\"",
+			},
+		} ),
+	} );
+	// Keep signal-exit loaded so that running npm adds no process listeners.
+	const removeExitListener = onExit( () => {} );
+	const listeners = () =>
+		[ 'SIGINT', 'SIGTERM' ].map( ( name ) =>
+			process.listenerCount( name )
+		);
+	const before = listeners();
+	const controller = new AbortController();
+	try {
+		const packing = packPackages(
+			checkout,
+			commit,
+			[ leaf, target ],
+			output,
+			{ signal: controller.signal }
+		);
+		while ( ! existsSync( join( checkout, 'trace' ) ) ) {
+			await new Promise( ( resolve ) => setTimeout( resolve, 20 ) );
+		}
+		assert.deepEqual( listeners(), before );
+		controller.abort( 'stop' );
+		await assert.rejects(
+			packing,
+			( error ) => error instanceof Error && error.cause === 'stop'
+		);
+	} finally {
+		removeExitListener();
+	}
+	assert.equal( git( 'status', '--porcelain' ), '' );
+	assert.deepEqual( readdirSync( output ), [] );
+} );
 
 test( 'resolves nested directory links and preserves remote dependencies', async () => {
 	const specifier = 'src/../../leaf';
