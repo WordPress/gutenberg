@@ -45,7 +45,7 @@ export function getFullPostScheduleLabel(
 ) {
 	const date = getDate( dateAttribute );
 
-	const timezoneAbbreviation = getTimezoneAbbreviation();
+	const timezoneAbbreviation = getTimezoneAbbreviation( date );
 	const formattedDate = dateI18n(
 		// translators: Use a non-breaking space between 'g:i' and 'a' if appropriate.
 		_x( 'F j, Y g:i\xa0a', 'post schedule full date format' ),
@@ -115,8 +115,21 @@ export function getPostScheduleLabel(
 	);
 }
 
-function getTimezoneAbbreviation() {
+function getTimezoneAbbreviation( date: Date ) {
 	const { timezone } = getSettings();
+
+	// The settings hold the site's abbreviation and offset for today, which a
+	// DST change makes wrong for some dates. Read the abbreviation on the date
+	// in that case.
+	if (
+		Number( dateI18n( 'Z', date ) ) / 3600 !==
+		Number( timezone.offset )
+	) {
+		const abbreviation = dateI18n( 'T', date );
+		return isNaN( Number( abbreviation ) )
+			? abbreviation
+			: `UTC${ abbreviation }`;
+	}
 
 	if ( timezone.abbr && isNaN( Number( timezone.abbr ) ) ) {
 		return timezone.abbr;

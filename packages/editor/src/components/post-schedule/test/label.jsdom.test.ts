@@ -31,6 +31,28 @@ describe( 'getFullPostScheduleLabel', () => {
 		expect( label ).toBe( 'April 28, 2022 3:30\xa0pm AEST' );
 	} );
 
+	it( "should show site's timezone abbr on the date after a DST change", () => {
+		const settings = getSettings();
+
+		// The settings were loaded in summer, when London is at UTC+1.
+		setSettings( {
+			...settings,
+			timezone: {
+				...settings.timezone,
+				offset: 1,
+				string: 'Europe/London',
+				abbr: 'BST',
+			},
+		} );
+
+		const label = getFullPostScheduleLabel( '2022-12-01T15:30:00' );
+
+		// Reset date settings before potential failure of the expectation.
+		setSettings( settings );
+
+		expect( label ).toBe( 'December 1, 2022 3:30\xa0pm GMT' );
+	} );
+
 	it( "should show site's timezone offset", () => {
 		const settings = getSettings();
 
@@ -139,7 +161,7 @@ describe( 'getPostScheduleLabel', () => {
 		// Reset date settings before potential failure of the expectation.
 		setSettings( settings );
 
-		expect( label ).toBe( 'March 28, 2022 12:30\xa0am GMT' );
+		expect( label ).toBe( 'March 28, 2022 12:30\xa0am BST' );
 	} );
 
 	it( "should show tomorrow if user timezone has site's offset now and on the date", () => {
