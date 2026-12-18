@@ -26,7 +26,9 @@ const packageDirs = readdirSync(
 /** @type {Map<string, string>} */
 const gutenbergScriptModules = new Map();
 for ( const packageDir of packageDirs ) {
-	const packageJson = require( `../../packages/${ packageDir }/package.json` );
+	const packageJson = require(
+		`../../packages/${ packageDir }/package.json`
+	);
 
 	if ( ! Object.hasOwn( packageJson, 'wpScriptModuleExports' ) ) {
 		continue;
