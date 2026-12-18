@@ -25,6 +25,18 @@ const COPIED_FIELDS = [
 type PendingEdits = Record< string, unknown > | undefined;
 
 /**
+ * Error codes `addEditedImage` reports before anything reaches the server:
+ * a failed edit, or a file the queue's validation rejects. The `/edit`
+ * endpoint can still try those.
+ */
+const PRE_UPLOAD_ERROR_CODES: string[] = [
+	ErrorCode.IMAGE_EDIT_ERROR,
+	ErrorCode.EMPTY_FILE,
+	ErrorCode.MIME_TYPE_NOT_SUPPORTED,
+	ErrorCode.MIME_TYPE_NOT_ALLOWED_FOR_USER,
+];
+
+/**
  * Reads the raw value of an attachment field that the REST API may return
  * either as a string or as a `{ raw, rendered }` object.
  *
@@ -225,11 +237,10 @@ export async function editImageClientSide( {
 				}
 			},
 			onError: ( error ) => {
-				// The edit itself failed (unsupported format, decode error)
-				// and nothing was uploaded, so the server can still try.
+				// Nothing was uploaded, so the server can still try.
 				if (
 					error instanceof UploadError &&
-					error.code === ErrorCode.IMAGE_EDIT_ERROR
+					PRE_UPLOAD_ERROR_CODES.includes( error.code )
 				) {
 					resolve( null );
 					return;

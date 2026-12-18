@@ -267,6 +267,33 @@ describe( 'editImageClientSide', () => {
 		).toBeNull();
 	} );
 
+	it.each( [
+		ErrorCode.MIME_TYPE_NOT_SUPPORTED,
+		ErrorCode.MIME_TYPE_NOT_ALLOWED_FOR_USER,
+		ErrorCode.EMPTY_FILE,
+	] )( 'falls back when validation fails with %s', async ( code ) => {
+		mockAddEditedImage.mockImplementation(
+			( { onError }: { onError: ( e: Error ) => void } ) => {
+				onError(
+					new UploadError( {
+						code,
+						message: 'nope',
+						file: new File( [], 'photo.jpg' ),
+					} )
+				);
+			}
+		);
+
+		expect(
+			await editImageClientSide( {
+				registry,
+				media,
+				modifiers,
+				additionalData: {},
+			} )
+		).toBeNull();
+	} );
+
 	it( 'rejects when the upload fails', async () => {
 		mockAddEditedImage.mockImplementation(
 			( { onError }: { onError: ( e: Error ) => void } ) => {
