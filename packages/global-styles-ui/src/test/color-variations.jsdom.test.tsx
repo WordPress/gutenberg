@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
-import type { StyleVariation } from '@wordpress/global-styles-engine';
+import { useState } from '@wordpress/element';
+import type {
+	GlobalStylesConfig,
+	StyleVariation,
+} from '@wordpress/global-styles-engine';
 import { ColorVariations } from '../color-variations';
 import {
 	registryWithThemeVariations,
@@ -635,5 +639,172 @@ describe( 'ColorVariations with the theme’s variations', () => {
 			settings: {},
 			styles: { spacing: { blockGap: '2rem' } },
 		} );
+	} );
+} );
+
+/**
+ * Renders the picker and keeps each pick, the way a host saves it.
+ *
+ * @param props              Component props.
+ * @param props.initialValue The site's styles before any pick.
+ * @param props.onChange     Called with each pick.
+ * @param props.variations   The variations to offer, or none for the theme's.
+ * @param props.showCurrent  Whether to show the site's colors first.
+ */
+function Picker( {
+	initialValue,
+	onChange = () => {},
+	variations,
+	showCurrent,
+}: {
+	initialValue: GlobalStylesConfig;
+	onChange?: ( config: GlobalStylesConfig ) => void;
+	variations?: StyleVariation[];
+	showCurrent?: boolean;
+} ) {
+	const [ siteStyles, setSiteStyles ] = useState( initialValue );
+	return (
+		<ColorVariations
+			value={ siteStyles }
+			baseValue={ baseValue }
+			onChange={ ( config ) => {
+				setSiteStyles( config );
+				onChange( config );
+			} }
+			variations={ variations }
+			showCurrent={ showCurrent }
+		/>
+	);
+}
+
+const isChecked = ( name: string ) =>
+	screen.getByRole( 'button', { name } ).getAttribute( 'aria-current' );
+
+describe( 'ColorVariations showCurrent', () => {
+	// A site whose owner picked its colors by hand, background included.
+	const customized: GlobalStylesConfig = {
+		settings: {
+			color: { palette: { theme: palette( '#fff8e1', '#3e2723' ) } },
+		},
+		styles: {
+			color: { background: '#ffe0b2' },
+			spacing: { blockGap: '2rem' },
+		},
+	};
+
+	const siteWithNightColors: GlobalStylesConfig = {
+		settings: { color: night.settings?.color },
+		styles: value.styles,
+	};
+
+	it( 'puts the site’s colors first as Current when no option matches them, and picking Current brings them back', () => {
+		const onChange = vi.fn();
+
+		renderInRegistry(
+			<Picker
+				initialValue={ customized }
+				onChange={ onChange }
+				variations={ [ warm, night ] }
+				showCurrent
+			/>
+		);
+
+		expect( cardLabels() ).toEqual( [ 'Current', 'Warm', 'Night' ] );
+		expect( isChecked( 'Current' ) ).toBe( 'true' );
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Night' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'Current' } ) );
+
+		const [ chosen ] = onChange.mock.lastCall ?? [];
+
+		expect( chosen.settings.color.palette.theme ).toEqual(
+			palette( '#fff8e1', '#3e2723' )
+		);
+		expect( chosen.styles.color.background ).toBe( '#ffe0b2' );
+		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
+	} );
+
+	it( 'shows an option that matches the site’s colors once, first, under its own name', () => {
+		renderInRegistry(
+			<Picker
+				initialValue={ siteWithNightColors }
+				variations={ [ warm, night ] }
+				showCurrent
+			/>
+		);
+
+		expect( cardLabels() ).toEqual( [ 'Night', 'Warm' ] );
+		expect( isChecked( 'Night' ) ).toBe( 'true' );
+	} );
+
+	it( 'keeps the order after a pick, and moves only the checkmark', () => {
+		const { unmount } = renderInRegistry(
+			<Picker
+				initialValue={ customized }
+				variations={ [ warm, night ] }
+				showCurrent
+			/>
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Night' } ) );
+
+		expect( cardLabels() ).toEqual( [ 'Current', 'Warm', 'Night' ] );
+		expect( isChecked( 'Night' ) ).toBe( 'true' );
+		expect( isChecked( 'Current' ) ).toBe( 'false' );
+
+		unmount();
+		renderInRegistry(
+			<Picker
+				initialValue={ siteWithNightColors }
+				variations={ [ warm, night ] }
+				showCurrent
+			/>
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Warm' } ) );
+
+		expect( cardLabels() ).toEqual( [ 'Night', 'Warm' ] );
+		expect( isChecked( 'Warm' ) ).toBe( 'true' );
+		expect( isChecked( 'Night' ) ).toBe( 'false' );
+	} );
+
+	it( 'keeps the given order and adds no Current card by default', () => {
+		const { unmount } = renderInRegistry(
+			<Picker
+				initialValue={ siteWithNightColors }
+				variations={ [ warm, night ] }
+			/>
+		);
+
+		expect( cardLabels() ).toEqual( [ 'Warm', 'Night' ] );
+		expect( isChecked( 'Night' ) ).toBe( 'true' );
+
+		unmount();
+		renderInRegistry(
+			<Picker
+				initialValue={ customized }
+				variations={ [ warm, night ] }
+			/>
+		);
+
+		expect( cardLabels() ).toEqual( [ 'Warm', 'Night' ] );
+	} );
+
+	it( 'puts the theme variation that matches the site’s colors first', () => {
+		const { registry } = registryWithThemeVariations( [ warm, sunset ] );
+
+		renderInRegistry(
+			<Picker
+				initialValue={ {
+					settings: { color: sunset.settings?.color },
+					styles: value.styles,
+				} }
+				showCurrent
+			/>,
+			registry
+		);
+
+		expect( cardLabels() ).toEqual( [ 'Sunset', 'Default', 'Warm' ] );
+		expect( isChecked( 'Sunset' ) ).toBe( 'true' );
 	} );
 } );

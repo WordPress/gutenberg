@@ -23,6 +23,7 @@ export default {
 	argTypes: {
 		title: { control: 'text' },
 		gap: { control: { type: 'number', min: 0, max: 8 } },
+		showCurrent: { control: 'boolean' },
 		value: { control: false },
 		baseValue: { control: false },
 		onChange: { control: false },
@@ -91,6 +92,24 @@ const UNCUSTOMIZED: GlobalStylesConfig = {
 	styles: { spacing: { blockGap: '2rem' } },
 };
 
+// A site whose owner already set its colors by hand, unlike any suggestion.
+const CUSTOMIZED: GlobalStylesConfig = {
+	settings: {
+		color: {
+			palette: {
+				theme: palette( 'Custom', [
+					'#fdf2f8',
+					'#500724',
+					'#db2777',
+					'#fbcfe8',
+					'#0369a1',
+				] ),
+			},
+		},
+	},
+	styles: { spacing: { blockGap: '2rem' } },
+};
+
 /**
  * Creates a registry whose core data store offers the theme's color
  * variations, which the picker reads when it's given none.
@@ -146,6 +165,7 @@ function Demo( {
 	variations?: StyleVariation[];
 	title?: string;
 	gap?: number;
+	showCurrent?: boolean;
 } ) {
 	const registry = useMemo( createThemeRegistry, [] );
 	const [ value, setValue ] = useState( initialValue );
@@ -164,7 +184,7 @@ function Demo( {
 	);
 }
 
-type StoryArgs = { title?: string; gap?: number };
+type StoryArgs = { title?: string; gap?: number; showCurrent?: boolean };
 
 /**
  * No `variations` prop, so the picker shows Default and the theme's color
@@ -176,13 +196,14 @@ export const ThemeVariations = ( args: StoryArgs ) => (
 ThemeVariations.args = { title: 'Palette' };
 
 /**
- * Shows the passed variation combinations.
+ * Shows the passed variation combinations, and the site's current colors if
+ * "showCurrent" is true.
  */
 export const GivenVariations = ( args: StoryArgs ) => (
 	<Demo
 		{ ...args }
-		initialValue={ UNCUSTOMIZED }
+		initialValue={ CUSTOMIZED }
 		variations={ SUGGESTED_PALETTES }
 	/>
 );
-GivenVariations.args = { title: 'Suggested palettes' };
+GivenVariations.args = { title: 'Suggested palettes', showCurrent: true };

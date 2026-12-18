@@ -2,21 +2,28 @@ import {
 	__experimentalGrid as Grid,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { useMemo } from '@wordpress/element';
+import { useContext, useMemo, useState } from '@wordpress/element';
 import type { StyleVariation } from '@wordpress/global-styles-engine';
+import { _x } from '@wordpress/i18n';
 import StylesPreviewColors from '../preview-colors';
+import { GlobalStylesContext } from '../context';
 import {
 	useCurrentMergeThemeStyleVariationsWithUserConfig,
 	useMergeStyleVariationsWithUserConfig,
 } from '../hooks';
 import { Subtitle } from '../subtitle';
-import { filterVariationByProperties } from '../utils';
+import {
+	filterObjectByProperties,
+	filterVariationByProperties,
+	putCurrentVariationFirst,
+} from '../utils';
 import Variation from './variation';
 
 interface ColorVariationsProps {
 	title?: string;
 	gap?: number;
 	variations?: StyleVariation[];
+	showCurrent?: boolean;
 }
 
 const propertiesToFilter = [ 'color' ];
@@ -24,18 +31,30 @@ const propertiesToFilter = [ 'color' ];
 /**
  * Shows variations that are already merged with the site's styles.
  *
- * @param props            Component props.
- * @param props.title      The title shown above the variations.
- * @param props.gap        The gap between the variations.
- * @param props.variations The merged variations to show.
+ * @param props             Component props.
+ * @param props.title       The title shown above the variations.
+ * @param props.gap         The gap between the variations.
+ * @param props.variations  The merged variations to show.
+ * @param props.showCurrent Whether to show the site's colors first.
  */
 function ColorVariationsList( {
 	title,
 	gap = 2,
 	variations,
+	showCurrent = false,
 }: ColorVariationsProps & { variations: StyleVariation[] } ) {
 	if ( ! variations.length ) {
 		return null;
+	}
+
+	if ( showCurrent ) {
+		return (
+			<CurrentFirstColorVariations
+				title={ title }
+				gap={ gap }
+				variations={ variations }
+			/>
+		);
 	}
 
 	return (
@@ -56,6 +75,48 @@ function ColorVariationsList( {
 			</Grid>
 		</VStack>
 	);
+}
+
+/**
+ * Shows the site's colors first: the variation that has them, or else a
+ * Current card that holds them.
+ *
+ * @param props            Component props.
+ * @param props.variations The merged variations to show.
+ */
+function CurrentFirstColorVariations( {
+	variations,
+	...props
+}: ColorVariationsProps & { variations: StyleVariation[] } ) {
+	const { user } = useContext( GlobalStylesContext );
+
+	// The site's colors when the picker opens. Picks don't change them, so the
+	// order stays the same.
+	const [ currentColorsVariations ] = useState( () => [
+		filterVariationByProperties(
+			{
+				title: _x( 'Current', 'color variation' ),
+				...filterObjectByProperties( user, propertiesToFilter ),
+			},
+			propertiesToFilter
+		),
+	] );
+	const [ currentVariation ] = useMergeStyleVariationsWithUserConfig(
+		currentColorsVariations,
+		propertiesToFilter
+	);
+
+	const sortedVariations = useMemo(
+		() =>
+			putCurrentVariationFirst(
+				variations,
+				currentVariation,
+				propertiesToFilter
+			),
+		[ variations, currentVariation ]
+	);
+
+	return <ColorVariationsList { ...props } variations={ sortedVariations } />;
 }
 
 /**

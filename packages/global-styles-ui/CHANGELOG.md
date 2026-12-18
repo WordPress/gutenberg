@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   `ColorVariations` accepts a `variations` prop to offer given variations instead of the default and the active theme's ([#87846](https://github.com/WordPress/gutenberg/pull/87846)).
+-   `ColorVariations` accepts a `showCurrent` prop that shows the site's current colors first ([#88596](https://github.com/WordPress/gutenberg/pull/88596)).
 
 ## 2.4.0 (2026-12-16)
 

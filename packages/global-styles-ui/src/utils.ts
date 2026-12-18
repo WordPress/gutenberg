@@ -228,6 +228,39 @@ export function filterVariationByProperties(
 	};
 }
 
+/**
+ * Puts the variation whose properties match the current variation's first.
+ * When none match, the current variation comes first instead. The other
+ * variations keep their order.
+ *
+ * @param variations The variations to order.
+ * @param current    The variation that holds the current properties.
+ * @param properties The properties to compare.
+ * @return The variations in their new order.
+ */
+export function putCurrentVariationFirst(
+	variations: StyleVariation[],
+	current: StyleVariation,
+	properties: string[]
+): StyleVariation[] {
+	const currentProperties = filterObjectByProperties( current, properties );
+	const currentIndex = variations.findIndex( ( variation ) =>
+		areGlobalStylesEqual(
+			filterObjectByProperties( variation, properties ),
+			currentProperties
+		)
+	);
+
+	if ( currentIndex === -1 ) {
+		return [ current, ...variations ];
+	}
+
+	return [
+		variations[ currentIndex ],
+		...variations.filter( ( _, index ) => index !== currentIndex ),
+	];
+}
+
 function getFontFamilyFromSetting( fontFamilies: any[], setting: string ): any {
 	if ( ! Array.isArray( fontFamilies ) || ! setting ) {
 		return null;
