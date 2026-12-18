@@ -346,7 +346,7 @@ function ViewConfigContent() {
 					</Tabs.Panel>
 				</Tabs.Root>
 			) : (
-				<Stack direction="column" gap="xl">
+				<>
 					<Heading
 						level={ 2 }
 						className="dataviews-settings-section__title"
@@ -354,7 +354,7 @@ function ViewConfigContent() {
 						{ __( 'Appearance' ) }
 					</Heading>
 					<AppearanceSection />
-				</Stack>
+				</>
 			) }
 			<ResetViewButton />
 		</Stack>

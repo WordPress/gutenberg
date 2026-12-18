@@ -36,7 +36,6 @@
 .dataviews-view-config__tab {
 	flex: 1 1 0;
 	min-width: 0;
-	justify-content: center;
 }
 
 .dataviews-view-config__panel {
@@ -61,11 +60,6 @@
 		display: block;
 		visibility: hidden;
 	}
-}
-
-.dataviews-view-config__panel:focus-visible {
-	outline: var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus);
-	outline-offset: var(--wpds-border-width-focus);
 }
 
 .dataviews-config__popover.is-expanded .dataviews-config__popover-content-wrapper {
