@@ -9,7 +9,7 @@ trap 'rm -rf "$directory"' EXIT
 # in this checkout instead of their latest npm releases.
 node --experimental-strip-types -e '
 	const { packWorkspacePackage } = require( "./tools/validation/pack-workspace-package.ts" );
-	for ( const name of [ "browserslist-config", "style-runtime", "theme-build-tools", "wp-build" ] ) {
+	for ( const name of [ "browserslist-config", "dependency-extraction-rolldown-plugin", "style-runtime", "theme-build-tools", "wp-build" ] ) {
 		packWorkspacePackage( `packages/${ name }`, process.argv[ 1 ] );
 	}
 ' "$directory"
