@@ -158,7 +158,7 @@ describe( 'Categories taxonomy setting', () => {
 				screen.queryByRole( 'combobox', { name: 'Taxonomy' } )
 			).not.toBeInTheDocument();
 			await user.click(
-				screen.getByRole( 'button', { name: 'Settings options' } )
+				screen.getByRole( 'button', { name: 'Display options' } )
 			);
 			expect( screen.queryByText( 'Taxonomy' ) ).not.toBeInTheDocument();
 			expect(
@@ -184,7 +184,7 @@ describe( 'Categories taxonomy setting', () => {
 			screen.getByRole( 'combobox', { name: 'Taxonomy' } )
 		).toHaveTextContent( 'Categories' );
 		await user.click(
-			screen.getByRole( 'button', { name: 'Settings options' } )
+			screen.getByRole( 'button', { name: 'Display options' } )
 		);
 		expect(
 			screen.getByRole( 'menuitemcheckbox', { name: 'Taxonomy' } )

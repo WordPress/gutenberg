@@ -21,6 +21,7 @@ export interface DimensionInputProps {
 }
 
 export interface SpacerControlsProps {
+	clientId: string;
 	setAttributes: BlockEditProps< SpacerAttributes >[ 'setAttributes' ];
 	orientation?: string;
 	height?: string;

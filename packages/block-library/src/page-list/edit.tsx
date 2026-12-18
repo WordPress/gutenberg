@@ -327,7 +327,7 @@ export default function PageListEdit( {
 			{ ( pagesTree.length > 0 || allowConvertToLinks ) && (
 				<InspectorControls>
 					<ToolsPanel
-						label={ __( 'Settings' ) }
+						label={ __( 'Filters' ) }
 						resetAll={ () => {
 							setAttributes( { parentPageID: 0 } );
 						} }

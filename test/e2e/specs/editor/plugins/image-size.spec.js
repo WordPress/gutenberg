@@ -38,7 +38,7 @@ test.describe( 'changing image size', () => {
 
 		// Select the new size updated with the plugin.
 		await editor.openDocumentSettingsSidebar();
-		await page.getByRole( 'tab', { name: 'Settings' } ).click();
+		await page.getByRole( 'tab', { name: 'Content' } ).click();
 		await page.getByRole( 'combobox', { name: 'Resolution' } ).click();
 		await page
 			.getByRole( 'option', { name: 'Custom Size One', exact: true } )

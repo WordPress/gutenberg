@@ -1179,7 +1179,7 @@ test.describe( 'Client-side media processing', () => {
 		await editor.openDocumentSettingsSidebar();
 		await page
 			.getByRole( 'region', { name: 'Editor settings' } )
-			.getByRole( 'tab', { name: 'Settings' } )
+			.getByRole( 'tab', { name: 'Content' } )
 			.click();
 		await expect(
 			page.getByRole( 'combobox', { name: 'Resolution' } )
@@ -1244,7 +1244,7 @@ test.describe( 'Client-side media processing', () => {
 		await editor.openDocumentSettingsSidebar();
 		await page
 			.getByRole( 'region', { name: 'Editor settings' } )
-			.getByRole( 'tab', { name: 'Settings' } )
+			.getByRole( 'tab', { name: 'Content' } )
 			.click();
 		await expect(
 			page.getByRole( 'combobox', { name: 'Resolution' } )

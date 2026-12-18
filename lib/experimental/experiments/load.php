@@ -29,6 +29,11 @@ function gutenberg_initialize_experiments_settings() {
 					'label'       => __( 'Grid interactivity', 'gutenberg' ),
 					'description' => __( 'Enables enhancements to the Grid block that let you move and resize items in the editor canvas.', 'gutenberg' ),
 				),
+				array(
+					'id'          => 'gutenberg-single-column-block-inspector',
+					'label'       => __( 'Single-column block inspector', 'gutenberg' ),
+					'description' => __( 'Shows all of a block\'s controls in one list in the block inspector, instead of splitting them into Content, Settings and Styles tabs.', 'gutenberg' ),
+				),
 			),
 		),
 		array(

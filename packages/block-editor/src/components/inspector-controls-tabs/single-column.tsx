@@ -1,0 +1,126 @@
+import { useDispatch, useSelect } from '@wordpress/data';
+import { useEffect, useRef } from '@wordpress/element';
+import { TAB_LIST_VIEW, TAB_SETTINGS, TAB_STYLES } from './utils';
+import StylesTab from './styles-tab';
+import ContentTab from './content-tab';
+import AdvancedControls from './advanced-controls-panel';
+import { ListViewContentPopover } from '../inspector-controls/list-view-content-popover';
+import InspectorControls from '../inspector-controls';
+import { unlock } from '../../lock-unlock';
+import { store as blockEditorStore } from '../../store';
+import type { InspectorControlsSingleColumnProps } from './types';
+
+declare global {
+	interface Window {
+		/**
+		 * Whether the single-column block inspector experiment is enabled.
+		 */
+		__experimentalSingleColumnBlockInspector?: boolean;
+	}
+}
+
+/**
+ * Renders every inspector group in one list instead of splitting them
+ * into tabs. Panels are ordered by what they describe: the block's own
+ * controls first (content, list, settings), then its styles, then the
+ * Advanced panel.
+ *
+ * The `content` group still acts as the allowlist for pattern editing:
+ * other groups render nothing there, so the same list simply shows fewer
+ * panels.
+ *
+ * @param props                  Component props.
+ * @param props.blockName        The name of the selected block.
+ * @param props.clientId         The client ID of the selected block.
+ * @param props.hasBlockStyles   Whether the block has style variations.
+ * @param props.isSectionBlock   Whether the block is a section block.
+ * @param props.contentClientIds The client IDs of a section's content blocks.
+ * @param props.tabs             The tabs the block would show.
+ */
+export default function InspectorControlsSingleColumn( {
+	blockName,
+	clientId,
+	hasBlockStyles,
+	isSectionBlock,
+	contentClientIds,
+	tabs,
+}: InspectorControlsSingleColumnProps ) {
+	const listViewRef = useRef< HTMLDivElement >( null );
+	const requestedTab = useSelect(
+		( select ) =>
+			unlock( select( blockEditorStore ) ).getRequestedInspectorTab(),
+		[]
+	);
+	const {
+		__unstableSetOpenListViewPanel: setOpenListViewPanel,
+		__unstableIncrementListViewExpandRevision:
+			incrementListViewExpandRevision,
+		__unstableSetAllListViewPanelsOpen: setAllListViewPanelsOpen,
+	} = useDispatch( blockEditorStore );
+	const { clearRequestedInspectorTab } = unlock(
+		useDispatch( blockEditorStore )
+	);
+
+	// The list group is always visible, so open its panels for each block,
+	// as selecting the List View tab would.
+	useEffect( () => {
+		setAllListViewPanelsOpen();
+		incrementListViewExpandRevision();
+	}, [
+		clientId,
+		setAllListViewPanelsOpen,
+		incrementListViewExpandRevision,
+	] );
+
+	// There are no tabs to switch to. Honor a request to open a List View
+	// panel, then clear the request so it doesn't linger.
+	useEffect( () => {
+		if ( ! requestedTab ) {
+			return;
+		}
+		if (
+			requestedTab.tabName === TAB_LIST_VIEW.name &&
+			requestedTab.options?.openPanel
+		) {
+			setOpenListViewPanel( requestedTab.options.openPanel );
+			incrementListViewExpandRevision();
+		}
+		clearRequestedInspectorTab();
+	}, [
+		requestedTab,
+		setOpenListViewPanel,
+		incrementListViewExpandRevision,
+		clearRequestedInspectorTab,
+	] );
+
+	// Show the same panels the tabs would. Styles and Advanced appear only
+	// when their tab would, except that a lone tab stacks every group, as
+	// the inspector does without tabs. Section blocks, such as a template's
+	// blocks while editing a page, don't get the stacked groups.
+	const hasTab = ( name: string ) =>
+		tabs.some( ( tab ) => tab.name === name );
+	const isStacked = tabs.length === 1 && ! isSectionBlock;
+	const showStyles = hasTab( TAB_STYLES.name ) || isStacked;
+	const showAdvanced = hasTab( TAB_SETTINGS.name ) || isStacked;
+
+	return (
+		<div className="block-editor-block-inspector__single-column">
+			<ContentTab contentClientIds={ contentClientIds } />
+			<InspectorControls.Slot group="content" />
+			<InspectorControls.Slot group="list" ref={ listViewRef } />
+			<ListViewContentPopover listViewRef={ listViewRef } />
+			<InspectorControls.Slot />
+			<InspectorControls.Slot group="bindings" />
+			{ showStyles && (
+				<StylesTab
+					blockName={ blockName }
+					clientId={ clientId }
+					hasBlockStyles={ hasBlockStyles }
+					isSectionBlock={ isSectionBlock }
+					contentClientIds={ contentClientIds }
+				/>
+			) }
+			{ showAdvanced && !! blockName && <AdvancedControls /> }
+		</div>
+	);
+}

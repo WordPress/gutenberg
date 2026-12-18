@@ -67,7 +67,7 @@ function PostAuthorNameEdit(
 		<>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Link' ) }
 					resetAll={ () => {
 						setAttributes( {
 							isLink: false,

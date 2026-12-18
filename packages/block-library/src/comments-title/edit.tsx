@@ -104,7 +104,7 @@ export default function Edit(
 	const inspectorControls = (
 		<InspectorControls>
 			<ToolsPanel
-				label={ __( 'Settings' ) }
+				label={ __( 'Display' ) }
 				resetAll={ () => {
 					setAttributes( {
 						showPostTitle: true,

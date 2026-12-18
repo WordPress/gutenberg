@@ -229,7 +229,7 @@ function PostAuthorEdit( {
 		<>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Display' ) }
 					resetAll={ () => {
 						setAttributes( {
 							avatarSize: 48,

@@ -2,7 +2,6 @@ import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
 import {
 	ToggleControl,
-	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import type { IconType } from '@wordpress/components';
@@ -21,7 +20,6 @@ import {
 	store as blocksStore,
 } from '@wordpress/blocks';
 import type { BlockEditProps } from '@wordpress/blocks';
-import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import type {
 	ColumnInspectorControlsProps,
 	ColumnsAttributes,
@@ -33,25 +31,25 @@ const DEFAULT_BLOCK = {
 	name: 'core/column',
 };
 
+// Stacking is how the columns are laid out on small screens, so it joins the
+// Layout panel rather than sitting alone in a panel of its own.
 function ColumnInspectorControls( {
+	clientId,
 	setAttributes,
 	isStackedOnMobile,
 }: ColumnInspectorControlsProps ) {
-	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
-
 	return (
-		<ToolsPanel
-			label={ __( 'Settings' ) }
-			resetAll={ () => {
-				setAttributes( {
-					isStackedOnMobile: true,
-				} );
-			} }
-			dropdownMenuProps={ dropdownMenuProps }
+		<InspectorControls
+			group="layout"
+			resetAllFilter={ ( attributes: Record< string, unknown > ) => ( {
+				...attributes,
+				isStackedOnMobile: true,
+			} ) }
 		>
 			<ToolsPanelItem
 				label={ __( 'Stack on mobile' ) }
 				isShownByDefault
+				panelId={ clientId }
 				hasValue={ () => isStackedOnMobile !== true }
 				onDeselect={ () =>
 					setAttributes( {
@@ -69,7 +67,7 @@ function ColumnInspectorControls( {
 					}
 				/>
 			</ToolsPanelItem>
-		</ToolsPanel>
+		</InspectorControls>
 	);
 }
 
@@ -143,12 +141,11 @@ function ColumnsEditContainer( {
 					}
 				/>
 			</BlockControls>
-			<InspectorControls>
-				<ColumnInspectorControls
-					setAttributes={ setAttributes }
-					isStackedOnMobile={ isStackedOnMobile }
-				/>
-			</InspectorControls>
+			<ColumnInspectorControls
+				clientId={ clientId }
+				setAttributes={ setAttributes }
+				isStackedOnMobile={ isStackedOnMobile }
+			/>
 			<div { ...innerBlocksProps } />
 		</>
 	);

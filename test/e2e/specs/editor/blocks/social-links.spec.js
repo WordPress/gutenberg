@@ -157,9 +157,7 @@ test.describe( 'Social Icons', () => {
 		const settings = page.getByRole( 'region', {
 			name: 'Editor settings',
 		} );
-		await settings
-			.getByRole( 'button', { name: 'Settings options' } )
-			.click();
+		await settings.getByRole( 'button', { name: 'Link options' } ).click();
 		await page
 			.getByRole( 'menuitem', {
 				name: 'Link to, reset to default',

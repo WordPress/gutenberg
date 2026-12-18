@@ -196,7 +196,7 @@ export default function TableOfContentsEdit( {
 	const inspectorControls = (
 		<InspectorControls>
 			<ToolsPanel
-				label={ __( 'Settings' ) }
+				label={ __( 'Headings' ) }
 				resetAll={ () => {
 					setAttributes( {
 						onlyIncludeCurrentPage: false,

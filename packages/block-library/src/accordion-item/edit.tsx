@@ -55,7 +55,7 @@ export default function Edit( {
 		<>
 			<InspectorControls key="setting">
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Behavior' ) }
 					resetAll={ () => {
 						setAttributes( { openByDefault: false } );
 					} }

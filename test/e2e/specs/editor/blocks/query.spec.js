@@ -206,7 +206,7 @@ test.describe( 'Query block', () => {
 
 			await page
 				.getByRole( 'region', { name: 'Editor settings' } )
-				.getByRole( 'button', { name: 'Settings options' } )
+				.getByRole( 'button', { name: 'Query options' } )
 				.click();
 			await page
 				.getByRole( 'menuitem', {

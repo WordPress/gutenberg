@@ -1027,7 +1027,7 @@ test.describe( 'Buttons', () => {
 			name: 'Editor settings',
 		} );
 		await expect(
-			settings.getByRole( 'heading', { name: 'Settings' } )
+			settings.getByRole( 'heading', { name: 'Link', exact: true } )
 		).toBeHidden();
 		await expect(
 			settings.getByRole( 'textbox', { name: 'Text' } )

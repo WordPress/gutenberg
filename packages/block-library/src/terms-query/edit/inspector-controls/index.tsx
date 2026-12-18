@@ -68,7 +68,7 @@ export default function TermsQueryInspectorControls( {
 		<>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Query' ) }
 					resetAll={ () => {
 						setAttributes( {
 							termQuery: {

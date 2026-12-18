@@ -16,6 +16,7 @@ import {
 	InspectorControls,
 	useBlockProps,
 	useSettings,
+	useBlockEditContext,
 } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
 import { useServerSideRender } from '@wordpress/server-side-render';
@@ -45,6 +46,7 @@ function TagCloudEdit( {
 	setAttributes,
 	name,
 }: BlockEditProps< TagCloudAttributes > ) {
+	const { clientId } = useBlockEditContext();
 	const {
 		taxonomy,
 		showTagCounts,
@@ -129,46 +131,17 @@ function TagCloudEdit( {
 	};
 
 	const inspectorControls = (
-		<InspectorControls>
-			<ToolsPanel
-				label={ __( 'Settings' ) }
-				resetAll={ () => {
-					setAttributes( {
-						taxonomy: 'post_tag',
-						showTagCounts: false,
-						numberOfTags: 45,
-						smallestFontSize: '8pt',
-						largestFontSize: '22pt',
-					} );
-				} }
-				dropdownMenuProps={ dropdownMenuProps }
+		<>
+			<InspectorControls
+				group="typography"
+				resetAllFilter={ ( attrs: Record< string, unknown > ) => ( {
+					...attrs,
+					smallestFontSize: '8pt',
+					largestFontSize: '22pt',
+				} ) }
 			>
 				<ToolsPanelItem
-					hasValue={ () => taxonomy !== 'post_tag' }
-					label={ __( 'Taxonomy' ) }
-					onDeselect={ () =>
-						setAttributes( { taxonomy: 'post_tag' } )
-					}
-					isShownByDefault
-				>
-					<SelectControl
-						label={ __( 'Taxonomy' ) }
-						items={ taxonomyItems }
-						itemToStringValue={ ( item ) =>
-							`taxonomy:${ item.value }`
-						}
-						placeholder=""
-						value={
-							taxonomyItems.find(
-								( item ) => item.value === taxonomy
-							) ?? null
-						}
-						onValueChange={ ( item ) =>
-							item && setAttributes( { taxonomy: item.value! } )
-						}
-					/>
-				</ToolsPanelItem>
-				<ToolsPanelItem
+					panelId={ clientId }
 					hasValue={ () =>
 						smallestFontSize !== '8pt' || largestFontSize !== '22pt'
 					}
@@ -214,41 +187,85 @@ function TagCloudEdit( {
 						</FlexItem>
 					</Flex>
 				</ToolsPanelItem>
-				<ToolsPanelItem
-					hasValue={ () => numberOfTags !== 45 }
-					label={ __( 'Number of tags' ) }
-					onDeselect={ () => setAttributes( { numberOfTags: 45 } ) }
-					isShownByDefault
+			</InspectorControls>
+			<InspectorControls>
+				<ToolsPanel
+					label={ __( 'Display' ) }
+					resetAll={ () => {
+						setAttributes( {
+							taxonomy: 'post_tag',
+							showTagCounts: false,
+							numberOfTags: 45,
+						} );
+					} }
+					dropdownMenuProps={ dropdownMenuProps }
 				>
-					<RangeControl
+					<ToolsPanelItem
+						hasValue={ () => taxonomy !== 'post_tag' }
+						label={ __( 'Taxonomy' ) }
+						onDeselect={ () =>
+							setAttributes( { taxonomy: 'post_tag' } )
+						}
+						isShownByDefault
+					>
+						<SelectControl
+							label={ __( 'Taxonomy' ) }
+							items={ taxonomyItems }
+							itemToStringValue={ ( item ) =>
+								`taxonomy:${ item.value }`
+							}
+							placeholder=""
+							value={
+								taxonomyItems.find(
+									( item ) => item.value === taxonomy
+								) ?? null
+							}
+							onValueChange={ ( item ) =>
+								item &&
+								setAttributes( { taxonomy: item.value! } )
+							}
+						/>
+					</ToolsPanelItem>
+					<ToolsPanelItem
+						hasValue={ () => numberOfTags !== 45 }
 						label={ __( 'Number of tags' ) }
-						value={ numberOfTags }
-						onChange={ ( value ) =>
-							setAttributes( { numberOfTags: value } )
+						onDeselect={ () =>
+							setAttributes( { numberOfTags: 45 } )
 						}
-						min={ MIN_TAGS }
-						max={ MAX_TAGS }
-						required
-					/>
-				</ToolsPanelItem>
-				<ToolsPanelItem
-					hasValue={ () => showTagCounts !== false }
-					label={ __( 'Show tag counts' ) }
-					onDeselect={ () =>
-						setAttributes( { showTagCounts: false } )
-					}
-					isShownByDefault
-				>
-					<ToggleControl
+						isShownByDefault
+					>
+						<RangeControl
+							label={ __( 'Number of tags' ) }
+							value={ numberOfTags }
+							onChange={ ( value ) =>
+								setAttributes( { numberOfTags: value } )
+							}
+							min={ MIN_TAGS }
+							max={ MAX_TAGS }
+							required
+						/>
+					</ToolsPanelItem>
+					<ToolsPanelItem
+						hasValue={ () => showTagCounts !== false }
 						label={ __( 'Show tag counts' ) }
-						checked={ showTagCounts }
-						onChange={ () =>
-							setAttributes( { showTagCounts: ! showTagCounts } )
+						onDeselect={ () =>
+							setAttributes( { showTagCounts: false } )
 						}
-					/>
-				</ToolsPanelItem>
-			</ToolsPanel>
-		</InspectorControls>
+						isShownByDefault
+					>
+						<ToggleControl
+							label={ __( 'Show tag counts' ) }
+							checked={ showTagCounts }
+							onChange={ () =>
+								setAttributes( {
+									showTagCounts: ! showTagCounts,
+								} )
+							}
+						/>
+					</ToolsPanelItem>
+				</ToolsPanel>
+			</InspectorControls>
+		</>
 	);
 
 	const { content, status, error } = useServerSideRender( {

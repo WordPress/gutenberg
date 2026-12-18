@@ -26,6 +26,7 @@ import { ListViewContentPopover } from '../inspector-controls/list-view-content-
 import InspectorControls from '../inspector-controls';
 import { BlockInspectorPreTabsSlot } from './inspector-pre-tabs-slot-fill';
 import { default as InspectorControlsTabs } from '../inspector-controls-tabs';
+import InspectorControlsSingleColumn from '../inspector-controls-tabs/single-column';
 import { SectionStyleControls } from '../inspector-controls-tabs/styles-tab';
 import useInspectorControlsTabs from '../inspector-controls-tabs/use-inspector-controls-tabs';
 import { PrivateInspectorControlsStyleStateAdvanced } from '../inspector-controls/groups';
@@ -449,6 +450,11 @@ const BlockInspectorSingleBlock = ( {
 }: BlockInspectorSingleBlockProps ) => {
 	const listViewRef = useRef< HTMLDivElement >( null );
 	const hasMultipleTabs = availableTabs?.length > 1;
+	// The experiment replaces the tabs with one list, but only where tabs
+	// are in use: `blockInspectorTabs` can still turn them off.
+	const isSingleColumn =
+		!! window.__experimentalSingleColumnBlockInspector &&
+		availableTabs?.length > 0;
 	const isEditingStyleState =
 		( hasViewportBlockStyleState( selectedBlockStyleState ) &&
 			isResponsiveEditing ) ||
@@ -573,7 +579,17 @@ const BlockInspectorSingleBlock = ( {
 					selectedBlockStyleState={ selectedBlockStyleState }
 				/>
 			) }
-			{ ! isEditingStyleState && hasMultipleTabs && (
+			{ ! isEditingStyleState && isSingleColumn && (
+				<InspectorControlsSingleColumn
+					tabs={ availableTabs }
+					hasBlockStyles={ hasBlockStyles }
+					clientId={ renderedBlockClientId }
+					blockName={ blockName }
+					isSectionBlock={ isSectionBlock }
+					contentClientIds={ contentClientIds }
+				/>
+			) }
+			{ ! isEditingStyleState && ! isSingleColumn && hasMultipleTabs && (
 				<>
 					<InspectorControlsTabs
 						hasBlockStyles={ hasBlockStyles }
@@ -585,18 +601,23 @@ const BlockInspectorSingleBlock = ( {
 					/>
 				</>
 			) }
-			{ ! isEditingStyleState && ! hasMultipleTabs && (
-				<>
-					{ hasBlockStyles && (
-						<BlockStyles clientId={ renderedBlockClientId } />
-					) }
-					<ContentTab contentClientIds={ contentClientIds } />
-					<InspectorControls.Slot group="content" />
-					<InspectorControls.Slot group="list" ref={ listViewRef } />
-					<ListViewContentPopover listViewRef={ listViewRef } />
-					{ ! isSectionBlock && <StyleInspectorSlots /> }
-				</>
-			) }
+			{ ! isEditingStyleState &&
+				! isSingleColumn &&
+				! hasMultipleTabs && (
+					<>
+						{ hasBlockStyles && (
+							<BlockStyles clientId={ renderedBlockClientId } />
+						) }
+						<ContentTab contentClientIds={ contentClientIds } />
+						<InspectorControls.Slot group="content" />
+						<InspectorControls.Slot
+							group="list"
+							ref={ listViewRef }
+						/>
+						<ListViewContentPopover listViewRef={ listViewRef } />
+						{ ! isSectionBlock && <StyleInspectorSlots /> }
+					</>
+				) }
 			{ ! isEditingStyleState && <InspectorControlsLastItem.Slot /> }
 			<SkipToSelectedBlock key="back" />
 		</div>

@@ -243,7 +243,7 @@ function FileEdit( {
 	const mediaInspectorPanel = isSelected && (
 		<InspectorControls group="content">
 			<ToolsPanel
-				label={ __( 'File' ) }
+				label={ __( 'Media' ) }
 				resetAll={ () => onSelectFile( undefined ) }
 				dropdownMenuProps={ dropdownMenuProps }
 			>

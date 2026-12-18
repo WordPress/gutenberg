@@ -34,6 +34,12 @@ function ViewportStateInitializer() {
 	return createElement( 'div', blockProps );
 }
 
+async function openStylesTab() {
+	await userEvent.click(
+		await screen.findByRole( 'tab', { name: 'Styles' } )
+	);
+}
+
 async function setup( block: Parameters< typeof initializeEditor >[ 0 ] ) {
 	return initializeEditor( block, false, {} );
 }
@@ -67,11 +73,16 @@ describe( 'Social Links block', () => {
 		await selectBlock( 'Block: Social Icons' );
 
 		expect(
-			await screen.findByRole( 'combobox', { name: 'Icon size' } )
+			await screen.findByLabelText( 'Show text' )
 		).toBeInTheDocument();
-		expect( screen.getByLabelText( 'Show text' ) ).toBeInTheDocument();
 		expect(
 			screen.getByLabelText( 'Open links in new tab' )
+		).toBeInTheDocument();
+
+		// Icon size is in the Dimensions panel, in the Styles tab.
+		await openStylesTab();
+		expect(
+			await screen.findByRole( 'combobox', { name: 'Icon size' } )
 		).toBeInTheDocument();
 	} );
 
@@ -109,6 +120,7 @@ describe( 'Social Links block', () => {
 			] )
 		);
 		await selectBlock( 'Block: Social Icons' );
+		await openStylesTab();
 
 		const combobox = await screen.findByRole( 'combobox', {
 			name: 'Icon size',

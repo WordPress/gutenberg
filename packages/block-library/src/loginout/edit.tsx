@@ -20,7 +20,7 @@ export default function LoginOutEdit( {
 		<>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Behavior' ) }
 					resetAll={ () => {
 						setAttributes( {
 							displayLoginAsForm: false,

@@ -355,7 +355,7 @@ export default function PostExcerptEditor(
 		<>
 			<InspectorControls>
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Display' ) }
 					resetAll={ () => {
 						setAttributes( {
 							showMoreOnNewLine: true,

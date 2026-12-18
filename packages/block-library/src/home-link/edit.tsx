@@ -99,7 +99,7 @@ export default function HomeEdit( {
 		<>
 			<InspectorControls group="content">
 				<ToolsPanel
-					label={ __( 'Settings' ) }
+					label={ __( 'Link' ) }
 					resetAll={ () => {
 						setAttributes( {
 							label: undefined,
