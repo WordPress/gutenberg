@@ -1436,6 +1436,116 @@ class WP_Test_REST_Comments_Controller_Gutenberg extends WP_Test_REST_TestCase {
 	}
 
 	/**
+	 * Restoring a note brings back the reactions trashed with it, but not one
+	 * the user removed before the note was trashed.
+	 */
+	public function test_restoring_note_restores_its_reactions() {
+		if ( ! EMPTY_TRASH_DAYS ) {
+			$this->markTestSkipped( 'Trash is disabled; trashing force-deletes.' );
+		}
+
+		wp_set_current_user( self::$editor_id );
+		$post_id     = self::factory()->post->create( array( 'post_author' => self::$editor_id ) );
+		$note_id     = $this->create_note( $post_id, self::$editor_id );
+		$reaction_id = $this->create_reaction( $post_id, $note_id, self::$editor_id );
+		$other_id    = $this->create_reaction( $post_id, $note_id, self::$author_id, '1f680' );
+		$removed_id  = $this->create_reaction( $post_id, $note_id, self::$admin_id, '1f389' );
+		wp_trash_comment( $removed_id );
+
+		wp_trash_comment( $note_id );
+		wp_untrash_comment( $note_id );
+
+		$this->assertSame( 'approved', wp_get_comment_status( $reaction_id ), 'A reaction trashed with its note was not restored.' );
+		$this->assertSame( 'approved', wp_get_comment_status( $other_id ), 'A reaction trashed with its note was not restored.' );
+		$this->assertSame( 'trash', wp_get_comment_status( $removed_id ), 'A reaction removed before the note was trashed was restored.' );
+		$this->assertSame( '', get_comment_meta( $note_id, '_wp_trash_meta_reactions', true ), 'The list of trashed reactions outlived the restore.' );
+	}
+
+	/**
+	 * Restoring a top-level note restores its replies, and each reply brings
+	 * back its own reactions.
+	 */
+	public function test_restoring_note_restores_its_replies_reactions() {
+		if ( ! EMPTY_TRASH_DAYS ) {
+			$this->markTestSkipped( 'Trash is disabled; trashing force-deletes.' );
+		}
+
+		wp_set_current_user( self::$editor_id );
+		$post_id           = self::factory()->post->create( array( 'post_author' => self::$editor_id ) );
+		$note_id           = $this->create_note( $post_id, self::$editor_id );
+		$reply_id          = wp_insert_comment(
+			array(
+				'comment_post_ID'  => $post_id,
+				'comment_parent'   => $note_id,
+				'comment_type'     => 'note',
+				'comment_content'  => 'A reply',
+				'comment_approved' => 0,
+				'user_id'          => self::$editor_id,
+			)
+		);
+		$reply_reaction_id = $this->create_reaction( $post_id, $reply_id, self::$editor_id );
+
+		wp_trash_comment( $note_id );
+		$this->assertSame( 'trash', wp_get_comment_status( $reply_reaction_id ), 'Reply reaction stayed approved under a trashed note.' );
+
+		wp_untrash_comment( $note_id );
+		$this->assertSame( 'unapproved', wp_get_comment_status( $reply_id ), 'The reply was not restored with its note.' );
+		$this->assertSame( 'approved', wp_get_comment_status( $reply_reaction_id ), 'Reply reaction was not restored with its note.' );
+	}
+
+	/**
+	 * Undo in the Notes sidebar restores a deleted note through the REST API,
+	 * which must bring the note's reactions back too.
+	 */
+	public function test_restoring_note_through_rest_restores_its_reactions() {
+		if ( ! EMPTY_TRASH_DAYS ) {
+			$this->markTestSkipped( 'Trash is disabled; trashing force-deletes.' );
+		}
+
+		wp_set_current_user( self::$editor_id );
+		$post_id     = self::factory()->post->create( array( 'post_author' => self::$editor_id ) );
+		$note_id     = $this->create_note( $post_id, self::$editor_id );
+		$reaction_id = $this->create_reaction( $post_id, $note_id, self::$editor_id );
+
+		$request  = new WP_REST_Request( 'DELETE', '/wp/v2/comments/' . $note_id );
+		$response = rest_get_server()->dispatch( $request );
+		$this->assertSame( 200, $response->get_status(), 'Failed to trash the note.' );
+		$this->assertSame( 'trash', wp_get_comment_status( $reaction_id ), 'Reaction stayed approved under a trashed note.' );
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/comments/' . $note_id );
+		$request->set_param( 'status', 'untrash' );
+		$response = rest_get_server()->dispatch( $request );
+		$this->assertSame( 200, $response->get_status(), 'Failed to restore the note.' );
+		$this->assertSame( 'approved', wp_get_comment_status( $reaction_id ), 'Reaction was not restored with its note.' );
+	}
+
+	/**
+	 * A reaction removed after a restore must stay removed when the note is
+	 * trashed and restored again.
+	 */
+	public function test_restoring_note_again_skips_reaction_removed_in_between() {
+		if ( ! EMPTY_TRASH_DAYS ) {
+			$this->markTestSkipped( 'Trash is disabled; trashing force-deletes.' );
+		}
+
+		wp_set_current_user( self::$editor_id );
+		$post_id     = self::factory()->post->create( array( 'post_author' => self::$editor_id ) );
+		$note_id     = $this->create_note( $post_id, self::$editor_id );
+		$reaction_id = $this->create_reaction( $post_id, $note_id, self::$editor_id );
+		$removed_id  = $this->create_reaction( $post_id, $note_id, self::$author_id, '1f680' );
+
+		wp_trash_comment( $note_id );
+		wp_untrash_comment( $note_id );
+		wp_trash_comment( $removed_id );
+
+		wp_trash_comment( $note_id );
+		wp_untrash_comment( $note_id );
+
+		$this->assertSame( 'approved', wp_get_comment_status( $reaction_id ), 'A reaction trashed with its note was not restored.' );
+		$this->assertSame( 'trash', wp_get_comment_status( $removed_id ), 'A reaction removed between the two restores came back.' );
+	}
+
+	/**
 	 * Akismet's spam cleanup fires `delete_comment` and `deleted_comment` with
 	 * whatever `get_comment()` returned for each row, which is null once the
 	 * row is already gone, so the cascades cannot require a `WP_Comment`.
@@ -1462,8 +1572,9 @@ class WP_Test_REST_Comments_Controller_Gutenberg extends WP_Test_REST_TestCase {
 	 */
 	public function data_reaction_cascade_hooks(): array {
 		return array(
-			'delete_comment'  => array( 'delete_comment' ),
-			'trashed_comment' => array( 'trashed_comment' ),
+			'delete_comment'    => array( 'delete_comment' ),
+			'trashed_comment'   => array( 'trashed_comment' ),
+			'untrashed_comment' => array( 'untrashed_comment' ),
 		);
 	}
 
