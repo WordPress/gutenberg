@@ -121,8 +121,8 @@ export function useCanvasContextMenu() {
 
 	// What a right-click means, for the two handlers that have to agree on it.
 	//
-	// 1. On text being edited, the browser's menu keeps cut, copy, paste and
-	//    spelling.
+	// 1. On text being edited or a form field, the browser's menu keeps
+	//    cut, copy, paste and spelling.
 	// 2. On media in a selected block, it keeps saving and opening the file.
 	// 3. On a link in a block that is not selected, it keeps opening and
 	//    copying the address.
@@ -133,6 +133,12 @@ export function useCanvasContextMenu() {
 		}
 
 		const target = event.target as Element;
+
+		// A form field keeps the browser's menu even in a selected block,
+		// as typing in it leaves the block selected as a block.
+		if ( isFormElement( target ) ) {
+			return undefined;
+		}
 
 		const { editedClientIds, selectedClientIds } =
 			selectionRef.current ?? getSelection();
@@ -171,7 +177,6 @@ export function useCanvasContextMenu() {
 
 		if (
 			editedClientIds.includes( clientId ) ||
-			isFormElement( target ) ||
 			target.closest( 'a[href]' )
 		) {
 			return undefined;

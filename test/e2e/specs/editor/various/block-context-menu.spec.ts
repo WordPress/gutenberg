@@ -190,6 +190,27 @@ test.describe( 'block context menu', () => {
 		).toBeHidden();
 	} );
 
+	test( 'leaves the browser its own menu for a form field in a selected block', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/search' } );
+
+		const searchbox = editor.canvas.getByRole( 'searchbox', {
+			name: 'Optional placeholder text',
+		} );
+		await searchbox.click();
+		await page.keyboard.type( 'Search' );
+		await searchbox.click( { button: 'right' } );
+
+		await expect
+			.poll( () => wasContextMenuPrevented( editor ) )
+			.toBe( false );
+		await expect(
+			page.getByRole( 'menu', { name: 'Options' } )
+		).toBeHidden();
+	} );
+
 	test( 'leaves the browser its own menu for a link', async ( {
 		editor,
 		page,
