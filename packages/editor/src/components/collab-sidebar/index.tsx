@@ -30,7 +30,7 @@ import {
 	useNoteThreads,
 	usePickNote,
 	useUnseenNotes,
-	type FlaggedNotesState,
+	type SeenNotesState,
 } from './hooks';
 import type { NoteId } from './utils/types';
 import PostTypeSupportCheck from '../post-type-support-check';
@@ -40,11 +40,11 @@ import { unlock } from '../../lock-unlock';
 function NotesSidebar( {
 	postId,
 	drafts,
-	flaggedNotes,
+	seenNotes,
 }: {
 	postId: number;
 	drafts: Map< NoteId, string >;
-	flaggedNotes: FlaggedNotesState;
+	seenNotes: SeenNotesState;
 } ) {
 	const sidebarRef = useRef< HTMLElement >( null );
 	const isLargeViewport = useViewportMatch( 'medium' );
@@ -77,7 +77,7 @@ function NotesSidebar( {
 		}, [] );
 	const { getActiveComplementaryArea } = useSelect( interfaceStore );
 	const { notes, unresolvedNotes } = useNoteThreads( postId );
-	const unseenNotes = useUnseenNotes( { postId, notes, flaggedNotes } );
+	const unseenNotes = useUnseenNotes( { notes, seenNotes } );
 	const { onStart, onDiscard } = useNoteActions();
 	// Here rather than in `Notes`, which unmounts with its surface: a draft
 	// must be restored on block selection even while no note is shown.
@@ -249,9 +249,9 @@ function NotesSidebar( {
 
 export default function NotesSidebarContainer() {
 	const [ drafts ] = useState( () => new Map< NoteId, string >() );
-	// Here so the flags outlive the sidebar, which unmounts in the code
+	// Here so the notes marked as seen outlive the sidebar, which unmounts in the code
 	// editor, distraction free and revisions.
-	const flaggedNotes = useState( () => new Set< NoteId >() );
+	const seenNotes = useState( () => new Set< NoteId >() );
 	const { postId, editorMode, revisionsMode, isDistractionFree } = useSelect(
 		( select ) => {
 			const { getCurrentPostId, getEditorMode, isRevisionsMode } = unlock(
@@ -287,7 +287,7 @@ export default function NotesSidebarContainer() {
 				<NotesSidebar
 					postId={ postId }
 					drafts={ drafts }
-					flaggedNotes={ flaggedNotes }
+					seenNotes={ seenNotes }
 				/>
 			) }
 		</PostTypeSupportCheck>

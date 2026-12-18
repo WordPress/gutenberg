@@ -79,6 +79,15 @@ function setNotesDisplayMode( page: Page, mode: string ) {
 	);
 }
 
+// Resolves once the server has stored the notes the page marked as seen.
+function waitForNotesMarkedSeen( page: Page ) {
+	return page.waitForResponse(
+		( response ) =>
+			decodeURIComponent( response.url() ).includes( '/wp/v2/seen' ) &&
+			response.ok()
+	);
+}
+
 // The dot is a pseudo-element, so it has no locator of its own.
 function getDotWidth( locator: Locator ) {
 	return locator.evaluate(
@@ -101,7 +110,7 @@ test.describe( 'Notes: unseen dots', () => {
 	} );
 
 	test.beforeEach( async ( { requestUtils } ) => {
-		// The "last seen" timestamps live in the persisted preferences.
+		// The open sidebar and the notes display mode are persisted preferences.
 		await requestUtils.resetPreferences();
 	} );
 
@@ -242,12 +251,12 @@ test.describe( 'Notes: unseen dots', () => {
 		).not.toBe( '6px' );
 	} );
 
-	test( 'stops flagging seen threads after a reload, until new activity', async ( {
+	test( 'flags a thread across reloads until it is read, and again on a new reply', async ( {
 		admin,
 		page,
 		requestUtils,
 	} ) => {
-		const { postId } = await createPostWithNotes( requestUtils, [
+		const { postId, noteIds } = await createPostWithNotes( requestUtils, [
 			{ author: collaboratorId, content: 'Please rework this' },
 		] );
 		await admin.editPost( postId );
@@ -257,6 +266,16 @@ test.describe( 'Notes: unseen dots', () => {
 		} );
 		await expect( thread ).toHaveAccessibleName( NEW_ACTIVITY );
 
+		// Showing the thread is not reading it.
+		await admin.editPost( postId );
+		await openAllNotes( page );
+		await expect( thread ).toHaveAccessibleName( NEW_ACTIVITY );
+
+		const markedSeen = waitForNotesMarkedSeen( page );
+		await thread.click();
+		await expect( thread ).not.toHaveAccessibleName( NEW_ACTIVITY );
+		await markedSeen;
+
 		await admin.editPost( postId );
 		await openAllNotes( page );
 		await expect( thread ).toBeVisible();
@@ -265,13 +284,11 @@ test.describe( 'Notes: unseen dots', () => {
 		await addNote( requestUtils, postId, {
 			author: collaboratorId,
 			content: 'One more thing',
+			parent: noteIds[ 0 ],
 		} );
 		await admin.editPost( postId );
 		await openAllNotes( page );
-		await expect(
-			sidebar.getByRole( 'treeitem', { name: /One more thing/ } )
-		).toHaveAccessibleName( NEW_ACTIVITY );
-		await expect( thread ).not.toHaveAccessibleName( NEW_ACTIVITY );
+		await expect( thread ).toHaveAccessibleName( NEW_ACTIVITY );
 	} );
 
 	test( 'keeps the flags when the sidebar unmounts for the code editor', async ( {
@@ -329,17 +346,23 @@ test.describe( 'Notes: unseen dots', () => {
 			await expect( firstThread ).toBeVisible();
 		} );
 
-		test( 'keeps an unread thread flagged after a reload once another is read', async ( {
+		test( 'flags only the unread thread after a reload once a newer one is read', async ( {
 			admin,
+			page,
 		} ) => {
 			await expect( secondThread ).toHaveAccessibleName( NEW_ACTIVITY );
+			const markedSeen = waitForNotesMarkedSeen( page );
 			await secondThread.click();
 			await expect( secondThread ).not.toHaveAccessibleName(
 				NEW_ACTIVITY
 			);
+			await markedSeen;
 
 			await admin.editPost( postId );
 			await expect( firstThread ).toHaveAccessibleName( NEW_ACTIVITY );
+			await expect( secondThread ).not.toHaveAccessibleName(
+				NEW_ACTIVITY
+			);
 		} );
 
 		test( 'does not count a thread selected while notes are hidden', async ( {

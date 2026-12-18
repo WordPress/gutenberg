@@ -13,6 +13,7 @@ import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { useEvent } from '@wordpress/compose';
 import { getBlockType } from '@wordpress/blocks';
 import { RichTextData } from '@wordpress/rich-text';
+import apiFetch from '@wordpress/api-fetch';
 import { useEntityRecords, store as coreStore } from '@wordpress/core-data';
 import type { Comment } from '@wordpress/core-data';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
@@ -22,14 +23,8 @@ import {
 } from '@wordpress/block-editor';
 import { store as noticesStore } from '@wordpress/notices';
 import { decodeEntities } from '@wordpress/html-entities';
-import { store as interfaceStore } from '@wordpress/interface';
-import { store as preferencesStore } from '@wordpress/preferences';
 import { store as editorStore } from '../../store';
-import {
-	ALL_NOTES_SIDEBAR,
-	NOTES_LAST_SEEN_LIMIT,
-	NOTES_LAST_SEEN_PREFERENCE,
-} from './constants';
+import { SEEN_REQUEST_LIMIT } from './constants';
 import { unlock } from '../../lock-unlock';
 import { createBoardStore } from './board-store';
 import {
@@ -55,11 +50,7 @@ import {
 } from './utils/note-selection';
 import { focusNoteThread } from './utils/dom';
 import { getThreadLayout } from './utils/layout';
-import {
-	getNotesSeenUpTo,
-	getUnseenNoteIds,
-	setNotesLastSeen,
-} from './utils/unseen';
+import { getUnseenNoteIds } from './utils/unseen';
 import type {
 	BlockAttributes,
 	BlockSelection,
@@ -76,6 +67,8 @@ export interface ThreadRecord extends Omit< Comment< 'edit' >, 'status' > {
 	reply: ThreadRecord[];
 	blockClientIds: string[];
 	blockClientId: string | null;
+	// Whether the current user has seen the note. Missing where it is not tracked.
+	seen?: boolean;
 	_links?: Record< string, unknown >;
 }
 
@@ -87,15 +80,15 @@ export const NoteDraftsContext = createContext< Map< NoteId, string > >(
 );
 
 /**
- * `useState` pair holding the notes and replies flagged as new this editor session.
+ * `useState` pair holding the notes and replies marked as seen this editor session.
  */
-export type FlaggedNotesState = [
+export type SeenNotesState = [
 	Set< NoteId >,
 	Dispatch< SetStateAction< Set< NoteId > > >,
 ];
 
 /**
- * The notes and replies flagged as new for this editor session, and a way to unflag a thread's.
+ * The notes and replies the current user has not seen, and a way to mark a thread's as seen.
  */
 export const UnseenNotesContext = createContext< {
 	unseenNoteIds: Set< NoteId >;
@@ -285,109 +278,75 @@ export function useNoteThreads( postId: number | string | null | undefined ) {
 
 /**
  * Returns the notes and replies by others in open threads that the current
- * user has not read, and a callback that marks a thread as read.
+ * user has not seen, and a callback that marks a thread as seen.
  *
- * They stay flagged for the session until their thread is read. The persisted "last seen"
- * `date_gmt` only advances past notes the user was shown.
+ * The server stores which notes each user has seen. Notes marked this session
+ * are also kept locally, since the loaded records are not refetched.
  *
  * @param options
- * @param options.postId       Post the notes belong to.
- * @param options.notes        Every note thread loaded for the post.
- * @param options.flaggedNotes `useState` pair holding the flagged note ids.
+ * @param options.notes     Every note thread loaded for the post.
+ * @param options.seenNotes `useState` pair holding the ids marked as seen.
  * @return Value for `UnseenNotesContext`.
  */
 export function useUnseenNotes( {
-	postId,
 	notes,
-	flaggedNotes,
+	seenNotes,
 }: {
-	postId: number;
 	notes: ThreadRecord[];
-	flaggedNotes: FlaggedNotesState;
+	seenNotes: SeenNotesState;
 } ) {
-	const [ flaggedNoteIds, setFlaggedNoteIds ] = flaggedNotes;
-	const { set: setPreference } = useDispatch( preferencesStore );
-
-	const { lastSeenByPost, currentUserId, isAllNotesOpen } = useSelect(
-		( select ) => ( {
-			lastSeenByPost: select( preferencesStore ).get(
-				'core',
-				NOTES_LAST_SEEN_PREFERENCE
-			),
-			currentUserId: select( coreStore ).getCurrentUser()?.id,
-			isAllNotesOpen:
-				select( interfaceStore ).getActiveComplementaryArea(
-					'core'
-				) === ALL_NOTES_SIDEBAR,
-		} ),
+	const [ seenNoteIds, setSeenNoteIds ] = seenNotes;
+	const currentUserId = useSelect(
+		( select ) => select( coreStore ).getCurrentUser()?.id,
 		[]
 	);
-	const lastSeen = lastSeenByPost?.[ postId ];
 
 	// Not `unresolvedNotes`, which drops threads whose block was deleted.
-	const openNotes = useMemo(
-		() => notes.filter( ( thread ) => thread.status === 'hold' ),
-		[ notes ]
-	);
-	const unseenIds = useMemo(
-		() => getUnseenNoteIds( openNotes, lastSeen, currentUserId ),
-		[ openNotes, lastSeen, currentUserId ]
-	);
-
-	// Flags the unseen notes before `lastSeen` advances past them.
-	useEffect( () => {
-		setFlaggedNoteIds( ( current ) =>
-			unseenIds.every( ( id ) => current.has( id ) )
-				? current
-				: new Set( [ ...current, ...unseenIds ] )
-		);
-	}, [ unseenIds, setFlaggedNoteIds ] );
-
-	// Filtered to open threads, so a resolved or deleted one loses its flag.
 	const unseenNoteIds = useMemo(
 		() =>
-			new Set(
-				openNotes
-					.flatMap( getThreadNoteIds )
-					.filter( ( id ) => flaggedNoteIds.has( id ) )
+			new Set< NoteId >(
+				getUnseenNoteIds(
+					notes.filter( ( thread ) => thread.status === 'hold' ),
+					currentUserId
+				).filter( ( id ) => ! seenNoteIds.has( id ) )
 			),
-		[ openNotes, flaggedNoteIds ]
+		[ notes, currentUserId, seenNoteIds ]
 	);
-
-	const recordSeen = useEvent( ( timestamp?: string ) => {
-		if ( ! postId || ! timestamp || lastSeen >= timestamp ) {
-			return;
-		}
-		setPreference(
-			'core',
-			NOTES_LAST_SEEN_PREFERENCE,
-			setNotesLastSeen(
-				lastSeenByPost,
-				postId,
-				timestamp,
-				NOTES_LAST_SEEN_LIMIT
-			)
-		);
-	} );
 
 	const markNoteSeen = useEvent( ( threadId: NoteId ) => {
 		const thread = notes.find( ( { id } ) => id === threadId );
-		const readIds = thread ? getThreadNoteIds( thread ) : [];
-		if ( ! readIds.some( ( id ) => flaggedNoteIds.has( id ) ) ) {
+		const ids = thread
+			? getThreadNoteIds( thread ).filter( ( id ) =>
+					unseenNoteIds.has( id )
+				)
+			: [];
+		if ( ! ids.length ) {
 			return;
 		}
-		const unreadIds = new Set( flaggedNoteIds );
-		readIds.forEach( ( id ) => unreadIds.delete( id ) );
-		setFlaggedNoteIds( unreadIds );
-		recordSeen( getNotesSeenUpTo( notes, unreadIds, lastSeen ) );
-	} );
+		setSeenNoteIds( ( current ) => new Set( [ ...current, ...ids ] ) );
 
-	// "All notes" shows every thread, so opening it sees every note.
-	useEffect( () => {
-		if ( isAllNotesOpen ) {
-			recordSeen( getNotesSeenUpTo( notes ) );
+		const requests = [];
+		for ( let i = 0; i < ids.length; i += SEEN_REQUEST_LIMIT ) {
+			requests.push(
+				apiFetch( {
+					path: '/wp/v2/seen',
+					method: 'POST',
+					data: {
+						object_type: 'comment',
+						ids: ids.slice( i, i + SEEN_REQUEST_LIMIT ),
+					},
+				} )
+			);
 		}
-	}, [ isAllNotesOpen, notes, recordSeen ] );
+		// The notes stay unseen on the server, so flag them again.
+		Promise.all( requests ).catch( () =>
+			setSeenNoteIds( ( current ) => {
+				const next = new Set( current );
+				ids.forEach( ( id ) => next.delete( id ) );
+				return next;
+			} )
+		);
+	} );
 
 	return useMemo(
 		() => ( { unseenNoteIds, markNoteSeen } ),
