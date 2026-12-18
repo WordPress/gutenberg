@@ -55,7 +55,8 @@ function PatternOverridesControls( {
 	}
 
 	const hasUnsupportedImageAttributes =
-		blockName === 'core/image' && !! attributes.href?.length;
+		( blockName === 'core/image' || blockName === 'core/media-text' ) &&
+		!! attributes.href?.length;
 
 	const helpText =
 		! hasOverrides && hasUnsupportedImageAttributes
