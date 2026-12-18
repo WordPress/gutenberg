@@ -35,6 +35,7 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 		$media_type         = $attributes['mediaType'] ?? 'image';
 		$is_video           = 'video' === $media_type;
 		$media_alt          = $attributes['mediaAlt'] ?? '';
+		$media_id           = isset( $media_bindings['mediaId'] ) && is_numeric( $attributes['mediaId'] ?? null ) ? absint( $attributes['mediaId'] ) : 0;
 		$has_media_on_right = 'right' === ( $attributes['mediaPosition'] ?? null );
 		$figure_query       = array(
 			'tag_name'   => 'figure',
@@ -103,6 +104,15 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 			if ( ! $is_video && $has_bound_alt ) {
 				$media_processor->set_attribute( 'alt', $media_alt );
 			}
+			// Match the class to the bound id so `wp_filter_content_tags()` can add srcset, sizes and dimensions.
+			if ( ! $is_video && $media_id > 0 ) {
+				foreach ( iterator_to_array( $media_processor->class_list(), false ) as $class_name ) {
+					if ( 1 === preg_match( '/^wp-image-\d+$/', $class_name ) ) {
+						$media_processor->remove_class( $class_name );
+					}
+				}
+				$media_processor->add_class( "wp-image-$media_id" );
+			}
 
 			return $media_processor->get_updated_html();
 		}
@@ -119,7 +129,7 @@ function render_block_core_media_text( $attributes, $content, $block = null ) {
 
 		$media_tag = $is_video
 			? '<video controls src="' . esc_url( $media_url ) . '"></video>'
-			: '<img src="' . esc_url( $media_url ) . '"' . ( $has_bound_alt ? ' alt="' . esc_attr( $media_alt ) . '"' : '' ) . ' />';
+			: '<img' . ( $media_id > 0 ? ' class="wp-image-' . $media_id . '"' : '' ) . ' src="' . esc_url( $media_url ) . '"' . ( $has_bound_alt ? ' alt="' . esc_attr( $media_alt ) . '"' : '' ) . ' />';
 
 		$content = $media_processor->get_updated_html();
 		// Insert the media element right after the figure opening tag, then remove

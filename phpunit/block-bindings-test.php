@@ -603,6 +603,47 @@ HTML;
 	}
 
 	/**
+	 * Tests that an image replaced through pattern overrides gets the classes
+	 * that let `wp_filter_content_tags()` add its srcset and dimensions.
+	 *
+	 * @covers ::register_block_bindings_source
+	 */
+	public function test_media_text_pattern_overrides_image_id() {
+		$pattern_image_id   = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$override_image_id  = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$pattern_image_url  = wp_get_attachment_url( $pattern_image_id );
+		$override_image_url = wp_get_attachment_url( $override_image_id );
+
+		$block_content = <<<HTML
+<!-- wp:media-text {"metadata":{"bindings":{"__default":{"source":"core/pattern-overrides"}},"name":"Hero"},"mediaId":{$pattern_image_id},"mediaType":"image"} -->
+<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"><img src="{$pattern_image_url}" alt="" class="wp-image-{$pattern_image_id} size-full"/></figure><div class="wp-block-media-text__content"><p></p></div></div>
+<!-- /wp:media-text -->
+HTML;
+		$parsed_blocks = parse_blocks( $block_content );
+		$overrides     = array(
+			'Hero' => array(
+				'mediaId'  => $override_image_id,
+				'mediaUrl' => $override_image_url,
+			),
+		);
+		$block         = new WP_Block( $parsed_blocks[0], array( 'pattern/overrides' => $overrides ) );
+		$result        = wp_filter_content_tags( $block->render() );
+
+		wp_delete_attachment( $pattern_image_id, true );
+		wp_delete_attachment( $override_image_id, true );
+
+		$processor = new WP_HTML_Tag_Processor( $result );
+		$this->assertTrue( $processor->next_tag( 'img' ), 'The block should render an image.' );
+		$this->assertSame( $override_image_url, $processor->get_attribute( 'src' ), 'The image should use the overridden URL.' );
+		$this->assertTrue( $processor->has_class( "wp-image-{$override_image_id}" ), 'The image class should use the overridden id.' );
+		$this->assertFalse( $processor->has_class( "wp-image-{$pattern_image_id}" ), 'The image class should not keep the pattern id.' );
+		$this->assertTrue( $processor->has_class( 'size-full' ), 'The other image classes should be kept.' );
+		$this->assertIsString( $processor->get_attribute( 'srcset' ), 'The image should have a srcset.' );
+		$this->assertSame( '640', $processor->get_attribute( 'width' ), 'The image should have a width.' );
+		$this->assertSame( '480', $processor->get_attribute( 'height' ), 'The image should have a height.' );
+	}
+
+	/**
 	 * Tests if the Icon block's icon attribute is updated with the value returned by the source.
 	 *
 	 * @covers ::register_block_bindings_source
