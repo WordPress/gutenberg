@@ -6,6 +6,7 @@ const CopyWebpackPlugin = require( 'copy-webpack-plugin' );
 const webpack = require( 'webpack' );
 const browserslist = require( 'browserslist' );
 const browserslistConfig = require( '@wordpress/browserslist-config' );
+const CssMinimizerPlugin = require( 'css-minimizer-webpack-plugin' );
 const MiniCSSExtractPlugin = require( 'mini-css-extract-plugin' );
 const ReactRefreshWebpackPlugin = require( '@pmmmwh/react-refresh-webpack-plugin' );
 const TerserPlugin = require( 'terser-webpack-plugin' );
@@ -64,25 +65,7 @@ const cssLoaders = [
 				postcssOptions: {
 					ident: 'postcss',
 					sourceMap: ! isProduction,
-					plugins: isProduction
-						? [
-								...postcssPlugins,
-								require( 'cssnano' )( {
-									// Provide a fallback configuration if there's not
-									// one explicitly available in the project.
-									...( ! hasCssnanoConfig() && {
-										preset: [
-											'default',
-											{
-												discardComments: {
-													removeAll: true,
-												},
-											},
-										],
-									} ),
-								} ),
-							]
-						: postcssPlugins,
+					plugins: postcssPlugins,
 				},
 			} ),
 		},
@@ -158,6 +141,23 @@ const baseConfig = {
 				},
 				extractComments: false,
 			} ),
+			// Minifies after RtlCssPlugin, which needs the RTLCSS comments.
+			new CssMinimizerPlugin( {
+				// Provide a fallback configuration if there's not
+				// one explicitly available in the project.
+				...( ! hasCssnanoConfig() && {
+					minimizerOptions: {
+						preset: [
+							'default',
+							{
+								discardComments: {
+									removeAll: true,
+								},
+							},
+						],
+					},
+				} ),
+			} ),
 		],
 	},
 	module: {
@@ -210,6 +210,8 @@ const baseConfig = {
 							sourceMap: ! isProduction,
 							sassOptions: {
 								charset: false,
+								// Keep comments for RtlCssPlugin, CssMinimizerPlugin minifies.
+								style: 'expanded',
 							},
 						},
 					},

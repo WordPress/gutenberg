@@ -128,4 +128,77 @@ describe( 'shipped configs', () => {
 			}
 		);
 	} );
+
+	describe( 'RTL styles', () => {
+		let projectDirectory;
+
+		beforeEach( () => {
+			projectDirectory = fs.mkdtempSync(
+				path.join( os.tmpdir(), 'wp-scripts-rtl-' )
+			);
+			const directives = `
+	/*rtl:ignore*/
+	margin-left: 1px;
+	/*rtl:remove*/
+	color: red;
+	padding-left: 2px;
+`;
+			fs.mkdirSync( path.join( projectDirectory, 'src' ) );
+			fs.writeFileSync(
+				path.join( projectDirectory, 'package.json' ),
+				'{}'
+			);
+			fs.writeFileSync(
+				path.join( projectDirectory, 'src', 'index.js' ),
+				"import './a.css';\nimport './b.scss';\n"
+			);
+			fs.writeFileSync(
+				path.join( projectDirectory, 'src', 'a.css' ),
+				`.a {${ directives }}\n`
+			);
+			fs.writeFileSync(
+				path.join( projectDirectory, 'src', 'b.scss' ),
+				`.b {${ directives }}\n`
+			);
+		} );
+
+		afterEach( () => {
+			fs.rmSync( projectDirectory, { recursive: true, force: true } );
+		} );
+
+		it(
+			'applies RTLCSS control directives in production builds',
+			{ timeout: 60_000 },
+			() => {
+				const result = spawnSync(
+					process.execPath,
+					[
+						path.join(
+							configDirectory,
+							'..',
+							'bin',
+							'wp-scripts.js'
+						),
+						'build',
+					],
+					{
+						cwd: projectDirectory,
+						encoding: 'utf8',
+						env: { ...process.env, NODE_ENV: 'production' },
+					}
+				);
+				expect( result.status ).toBe( 0 );
+
+				const read = ( file ) =>
+					fs.readFileSync(
+						path.join( projectDirectory, 'build', file ),
+						'utf8'
+					);
+
+				expect( read( 'index-rtl.css' ) ).toBe(
+					'.a,.b{margin-left:1px;padding-right:2px}'
+				);
+			}
+		);
+	} );
 } );
