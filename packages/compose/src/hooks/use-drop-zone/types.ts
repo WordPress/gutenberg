@@ -26,8 +26,9 @@ export interface UseDropZoneProps {
 	 */
 	onDragLeave?: ( e: DragEvent ) => void;
 	/**
-	 * Called when dragging has ended, on a `dragend` or a drop in the zone,
-	 * or on the first `mousemove`, for drags that end outside the document.
+	 * Called once when a tracked drag ends. A `dragend` or `drop` event in the
+	 * drop zone's document or, for an iframe, its parent document ends the drag.
+	 * The first `mousemove` in either document serves as a fallback.
 	 */
 	onDragEnd?: ( e: MouseEvent ) => void;
 	/**

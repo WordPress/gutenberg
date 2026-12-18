@@ -2,28 +2,24 @@
 
 ## Unreleased
 
-### Breaking Changes
-
--   `WpTemplate` and `WpTemplatePart` now match the REST schema: `has_theme_file` and `is_custom` are `boolean` instead of `Record< string, string >`, `modified` can be `null`, and `original_source` is added. `WpTemplatePart` also gains `author_text`, `plugin`, `is_custom` and `modified` ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
--   `GlobalStyles` types `settings` and `styles` with the theme.json shapes from `@wordpress/global-styles-engine` instead of `Record< string, Object >`, so reads such as `settings.typography.fontFamilies` type check without naming `GlobalStylesConfig` by hand ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
--   A query whose `_fields` is a literal string or array now infers a record with exactly those fields, so `{ _fields: 'id,slug' }` returns `{ id, slug }`. Reading a field that was not requested is a type error. `_fields` that is not known at compile time still returns a recursively partial record ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
--   `CommentStatus` lists the statuses the REST API reports, `'approved'`, `'hold'`, `'spam'` and `'trash'`, and accepts any other string. Compare against `'approved'` rather than `'approve'`, `'1'` or `'0'` ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
--   `NavMenu` no longer has `object_id`, which belongs to menu items and is not returned for menus ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
--   `WpFontFamily` now matches the REST schema: `id` is a `number`, `theme_json_version` and `font_faces` are added, and the top-level `slug` and `name` are removed. Read them from `font_family_settings` ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
--   `Taxonomy.visibility` is only available in the edit context ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
--   `useEntityRecord` types `edits` and the `edit()` argument with `Updatable`, so rendered fields are edited as strings. In `editedRecord`, the fields an entity edits as raw markup, such as a post's `title` and `content`, are strings: read `editedRecord.title` instead of `editedRecord.title.raw`. Other rendered fields, such as a comment's `content`, keep their object until they are edited ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
--   Every taxonomy name resolves to `Term`, so a taxonomy merged into `TaxonomyEntityRecordTypes` must use a record that extends `Term` ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
+## 9.4.0 (2026-12-16)
 
 ### Enhancements
 
--   `useEntityRecord`, `useEntityRecords` and `useEntityRecordsWithPermissions` now infer the record type from their `kind` and `name` arguments, matching `getEntityRecord`. Pairs the map does not cover, and calls that name the record type explicitly, behave as before ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
--   The entity record map now covers templates and template parts, so `postType`/`wp_template` and `postType`/`wp_template_part` infer `WpTemplate` and `WpTemplatePart` ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
--   The entity record map now covers font collections, so `root`/`fontCollection` infers `FontCollection`. Its `description`, `font_families` and `categories` are no longer optional, since the REST API always returns them ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
--   The entity record map now covers comments, menus, taxonomy definitions, widget types, font families and site settings. Site settings registered by plugins are readable as `unknown` ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
--   Any taxonomy name, including one only known at runtime, resolves to `Term` ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
--   A call that names no `context` resolves the built-in post types and every taxonomy in the `edit` context they are fetched in. A post type added by a plugin declares its own context in `PostTypeEntityContexts` ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
--   `useEntityRecord` no longer needs a record ID for an entity without a key, such as `useEntityRecord( 'root', 'site' )` ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
--   `Updatable` accepts any record type ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
+-   Add `is_block_theme` to the `Theme` entity type. The REST API already returns it ([#88080](https://github.com/WordPress/gutenberg/pull/88080)).
+-   `useEntityRecord`: Make the `recordId` argument optional for keyless entities, such as `root/site` ([#88262](https://github.com/WordPress/gutenberg/pull/88262)).
+
+### Bug Fixes
+
+-   `getEntityRecord`: Don't request the entity configs when no entity name is given, such as when a Cover block outside a post reads the featured image ([#87388](https://github.com/WordPress/gutenberg/pull/87388)).
+-   `getRevisions` and `getRevision`: Fix the return types to use revision records (`PostRevision | GlobalStylesRevision`) instead of nested revision state maps ([#88349](https://github.com/WordPress/gutenberg/pull/88349)).
+-   `editEntityRecord` no longer adds an edit made with `isCached: true` to the undo history when there is no earlier undo level to merge it into, such as a value a block sets on itself as it loads. Undoing past the first change no longer makes the block set the value again and discard the redo history ([#87413](https://github.com/WordPress/gutenberg/pull/87413)).
+
+## 9.3.0 (2026-12-02)
+
+### Deprecations
+
+-   `useResourcePermissions`: Deprecate the `status`, `isResolving` and `hasResolved` return values; use the `canUser` selector with `useSelect` instead ([#87457](https://github.com/WordPress/gutenberg/pull/87457)).
 
 ### Bug Fixes
 
@@ -35,6 +31,7 @@
 
 ### Internal
 
+-   Remove the `memize` dependency ([#87457](https://github.com/WordPress/gutenberg/pull/87457)).
 -   Update `uuid` dependency to 14.0.3 ([#87242](https://github.com/WordPress/gutenberg/pull/87242)).
 
 ## 9.2.0 (2026-11-18)

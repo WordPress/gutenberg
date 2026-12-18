@@ -1,6 +1,8 @@
 import { Resizable } from 're-resizable';
 import type { MouseEvent, TouchEvent } from 'react';
+import { flushSync } from '@wordpress/element';
 import {
+	getAxisScale,
 	getHandleVector,
 	getResizeStep,
 	getViewportVectorTransform,
@@ -17,20 +19,39 @@ type TransformedDrag = {
 	matrix: LinearTransform;
 	handleElement: Element;
 	gain: number;
+	maxGain: number;
 	grab?: Point;
 	last?: { size: Size; handle: Point };
 	pointer?: Point;
 	frame?: number;
 	settles: number;
 	isSettling: boolean;
+	lowGains: number;
 	cannotFollow?: boolean;
 };
 
 // Below the minimum, the handle cannot follow the pointer, like one on a
-// block turned 180deg. Above the maximum is a measuring glitch.
+// block turned 180deg. Above the maximum, for an unscaled box, is a measuring
+// glitch.
 const MIN_GAIN = 0.2;
 const MAX_GAIN = 2;
 const MAX_SETTLES = 10;
+// One sample can catch a consumer's re-render half done, such as a centred
+// image moving back to the centre, so a low gain must repeat. A render late
+// by two samples still switches to the fallback and overshoots.
+const LOW_GAINS_TO_STOP_FOLLOWING = 2;
+
+// An ancestor that grows with a scaled-down box moves the handle by up to the
+// unscaled growth, so the gain can reach 1 / scale of a dragged axis, with
+// MAX_GAIN as a margin. A transform-origin far outside the box can still beat
+// this cap and make the handle overshoot.
+function getMaxGain( matrix: LinearTransform, direction: HandleDirection ) {
+	const scale = getAxisScale( matrix );
+	const [ x, y ] = getHandleVector( direction );
+	return (
+		MAX_GAIN / Math.min( 1, x ? scale.x : Infinity, y ? scale.y : Infinity )
+	);
+}
 
 /**
  * Keeps the dragged handle under the pointer when the box or an ancestor is
@@ -67,13 +88,26 @@ export class TransformAwareResizable extends Resizable {
 				matrix,
 				handleElement: event.currentTarget,
 				gain: 1,
+				maxGain: getMaxGain( matrix, direction ),
+				lowGains: 0,
 				settles: 0,
 				isSettling: false,
 			};
 		}
 	}
 
+	// `re-resizable` calls `onResize` outside its own `flushSync`, so render
+	// the consumer before a release in the same task measures the handle.
+	onMouseMove( event: globalThis.MouseEvent | globalThis.TouchEvent ) {
+		if ( this.transformedDrag && ! this.transformedDrag.isSettling ) {
+			flushSync( () => super.onMouseMove( event ) );
+		} else {
+			super.onMouseMove( event );
+		}
+	}
+
 	onMouseUp( event: globalThis.MouseEvent | globalThis.TouchEvent ) {
+		this.finishSettling();
 		this.stopTransformedDrag();
 		super.onMouseUp( event );
 	}
@@ -127,9 +161,15 @@ export class TransformAwareResizable extends Resizable {
 				}
 			);
 			if ( gain !== undefined && gain < MIN_GAIN ) {
-				drag.cannotFollow = true;
-			} else if ( gain !== undefined && gain <= MAX_GAIN ) {
-				drag.gain = gain;
+				drag.lowGains++;
+				if ( drag.lowGains >= LOW_GAINS_TO_STOP_FOLLOWING ) {
+					drag.cannotFollow = true;
+				}
+			} else if ( gain !== undefined ) {
+				drag.lowGains = 0;
+				if ( gain <= drag.maxGain ) {
+					drag.gain = gain;
+				}
 			}
 		}
 		drag.last = { size, handle };
@@ -185,19 +225,38 @@ export class TransformAwareResizable extends Resizable {
 		drag.frame = view.requestAnimationFrame( () => {
 			drag.frame = view.requestAnimationFrame( () => {
 				drag.frame = undefined;
-				if ( this.transformedDrag !== drag || ! drag.pointer ) {
-					return;
+				if ( this.transformedDrag === drag ) {
+					this.settle( drag, view );
 				}
-				drag.settles++;
-				drag.isSettling = true;
-				this.onMouseMove(
-					new view.MouseEvent( 'mousemove', {
-						clientX: drag.pointer.x,
-						clientY: drag.pointer.y,
-					} )
-				);
-				drag.isSettling = false;
 			} );
 		} );
+	}
+
+	// A release can come before the handle has caught up, and the size at
+	// release is the one kept. So settle now instead of on later frames,
+	// flushing the consumer's render each time like the two-frame wait does.
+	finishSettling() {
+		const drag = this.transformedDrag;
+		const view = this.window;
+		while ( drag?.frame && view ) {
+			view.cancelAnimationFrame( drag.frame );
+			drag.frame = undefined;
+			flushSync( () => this.settle( drag, view ) );
+		}
+	}
+
+	settle( drag: TransformedDrag, view: Window ) {
+		if ( ! drag.pointer ) {
+			return;
+		}
+		drag.settles++;
+		drag.isSettling = true;
+		this.onMouseMove(
+			new view.MouseEvent( 'mousemove', {
+				clientX: drag.pointer.x,
+				clientY: drag.pointer.y,
+			} )
+		);
+		drag.isSettling = false;
 	}
 }

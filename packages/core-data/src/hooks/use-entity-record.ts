@@ -188,7 +188,7 @@ export default function useEntityRecord(
 export default function useEntityRecord< RecordType >(
 	kind: string,
 	name: string,
-	recordId: string | number,
+	recordId?: string | number,
 	options?: Options
 ): EntityRecordResolution< RecordType >;
 export default function useEntityRecord< RecordType >(

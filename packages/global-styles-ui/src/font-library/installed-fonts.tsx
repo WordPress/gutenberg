@@ -1,6 +1,6 @@
 import { Progress } from '@wordpress/ui';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalConfirmDialog as ConfirmDialog,
 	__experimentalHStack as HStack,
 	__experimentalHeading as Heading,
@@ -503,16 +503,16 @@ function InstalledFonts() {
 							</Progress.Root>
 						) }
 						{ shouldDisplayDeleteButton && (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								isDestructive
 								variant="tertiary"
 								onClick={ handleUninstallClick }
 							>
 								{ __( 'Delete' ) }
-							</Button>
+							</WCButton>
 						) }
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							onClick={ handleUpdate }
@@ -520,7 +520,7 @@ function InstalledFonts() {
 							accessibleWhenDisabled
 						>
 							{ __( 'Update' ) }
-						</Button>
+						</WCButton>
 					</HStack>
 				</>
 			) }
@@ -566,9 +566,11 @@ function ConfirmDeleteDialog( {
 		} catch ( error ) {
 			setNotice( {
 				type: 'error',
-				message:
-					__( 'There was an error uninstalling the font family.' ) +
-					( error as Error ).message,
+				message: sprintf(
+					/* translators: %s: Error message. */
+					__( 'There was an error uninstalling the font family. %s' ),
+					( error as Error ).message
+				),
 			} );
 		}
 	};
