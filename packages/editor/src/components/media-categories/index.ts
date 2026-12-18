@@ -19,11 +19,7 @@ import type {
 	OpenverseMediaItem,
 } from './types';
 
-export type {
-	InserterMediaCategory,
-	InserterMediaItem,
-	InserterMediaRequest,
-} from './types';
+export type { InserterMediaCategory } from './types';
 
 /*
  * `escapeAttribute()` and `escapeEditableHTML()` and their helpers are copied
