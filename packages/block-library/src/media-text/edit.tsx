@@ -377,9 +377,9 @@ function MediaTextEdit( {
 						mediaUrl={ mediaUrl || featuredImageURL }
 						mediaType={ mediaType }
 						filename={
-							( image?.media_details?.sizes?.full?.file ||
-								image?.slug ||
-								getFilename( mediaUrl! ) ) as string | undefined
+							image?.media_details?.sizes?.full?.file ||
+							image?.slug ||
+							getFilename( mediaUrl )
 						}
 						allowedTypes={ ALLOWED_MEDIA_TYPES }
 						onSelect={ onSelectMedia }

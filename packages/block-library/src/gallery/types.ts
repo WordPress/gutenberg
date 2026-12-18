@@ -1,5 +1,6 @@
 import type { Block, BlockEditProps } from '@wordpress/blocks';
 import type { ReactNode } from 'react';
+import type { ImageCaptionPosition } from '../utils/image-caption-position';
 import type { Order } from './order-options';
 
 export interface GalleryImageAttribute {
@@ -30,6 +31,7 @@ export interface GalleryViewportStyle {
 	columns?: number;
 	imageCrop?: boolean;
 	aspectRatio?: string;
+	captionPosition?: ImageCaptionPosition;
 	spacing?: {
 		blockGap?: string | { top?: string; left?: string };
 	};
@@ -51,6 +53,7 @@ export interface GalleryAttributes extends Record< string, unknown > {
 	shortCodeTransforms: Record< string, unknown >[];
 	columns?: number;
 	caption?: string;
+	captionPosition?: ImageCaptionPosition;
 	imageCrop: boolean;
 	randomOrder: boolean;
 	fixedHeight: boolean;
@@ -189,6 +192,7 @@ export interface GalleryControlsProps {
 	appliedSort: AppliedSort | null;
 	setAppliedSort: ( sort: AppliedSort | null ) => void;
 	multiGallerySelection?: boolean | number;
+	showFlexLayoutControls: boolean;
 }
 
 export interface UseDynamicGalleryOptions {
@@ -203,6 +207,7 @@ export interface GalleryStylesProps {
 	style?: GalleryStyle;
 	clientId: string;
 	isFlexLayout: boolean;
+	responsiveMediaQueries: Record< string, string >;
 }
 
 export interface GetUpdatedGalleryStyleOptions {
