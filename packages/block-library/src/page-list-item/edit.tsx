@@ -87,6 +87,7 @@ export default function PageListItemEdit( {
 						'wp-block-navigation-item__content': isNavigationChild,
 					} ) }
 					href={ link }
+					onClick={ ( event ) => event.preventDefault() }
 					dangerouslySetInnerHTML={ {
 						__html: safeHTML( title! ),
 					} }

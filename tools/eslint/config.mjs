@@ -878,7 +878,7 @@ export default dedupePlugins( [
 	// static-components for inline factories used in story setup.
 	// Reject non-module stylesheet imports. The production stylesheet
 	// import rule does not apply; Storybook loads package CSS through
-	// package-styles/config.js, not the enqueue path.
+	// package-styles/config.ts, not the enqueue path.
 	{
 		files: [ `**/@(storybook|stories)/**/*.${ SCRIPT_EXT }` ],
 		plugins: {

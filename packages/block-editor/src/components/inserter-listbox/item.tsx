@@ -1,4 +1,4 @@
-import { Button, Composite } from '@wordpress/components';
+import { Button as WCButton, Composite } from '@wordpress/components';
 import { forwardRef } from '@wordpress/element';
 import type { ForwardedRef } from 'react';
 import type { InserterListboxItemProps } from './types';
@@ -46,9 +46,9 @@ function InserterListboxItem(
 					return children( propsWithTabIndex );
 				}
 				return (
-					<Button __next40pxDefaultSize { ...propsWithTabIndex }>
+					<WCButton __next40pxDefaultSize { ...propsWithTabIndex }>
 						{ children }
-					</Button>
+					</WCButton>
 				);
 			} }
 		/>

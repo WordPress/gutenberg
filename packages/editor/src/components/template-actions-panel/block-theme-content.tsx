@@ -7,7 +7,7 @@ import {
 import { BlockPreview } from '@wordpress/block-editor';
 import {
 	PanelBody,
-	Button,
+	Button as WCButton,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
@@ -171,7 +171,7 @@ export default function TemplateActionsPanelContent() {
 					{ canCreateTemplate && (
 						<HStack>
 							{ onNavigateToEntityRecord && (
-								<Button
+								<WCButton
 									className="editor-template-actions-panel__action"
 									__next40pxDefaultSize
 									variant="secondary"
@@ -184,16 +184,16 @@ export default function TemplateActionsPanelContent() {
 									} }
 								>
 									{ __( 'Edit' ) }
-								</Button>
+								</WCButton>
 							) }
-							<Button
+							<WCButton
 								className="editor-template-actions-panel__action"
 								__next40pxDefaultSize
 								variant="secondary"
 								onClick={ () => setIsCreateModalOpen( true ) }
 							>
 								{ __( 'Create new' ) }
-							</Button>
+							</WCButton>
 						</HStack>
 					) }
 				</VStack>

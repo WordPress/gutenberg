@@ -12,7 +12,7 @@ const { name } = blockJson;
 export { metadata, name };
 
 export const settings: BlockModule< MissingAttributes >[ 'settings' ] = {
-	__experimentalLabel( attributes, { context } ) {
+	label( attributes, { context } ) {
 		if ( context === 'accessibility' ) {
 			const { originalName } = attributes;
 

@@ -6,6 +6,8 @@
 
 -   Document `@wordpress/views` allowlist retention for backwards compatibility with older published versions ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).
 
+## 3.4.0 (2026-12-16)
+
 ## 3.3.0 (2026-12-02)
 
 ### Internal

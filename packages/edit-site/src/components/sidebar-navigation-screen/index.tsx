@@ -1,9 +1,4 @@
-import clsx from 'clsx';
-import {
-	__experimentalHStack as HStack,
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalHeading as Heading } from '@wordpress/components';
 import { Badge, Stack } from '@wordpress/ui';
 import { decodeEntities } from '@wordpress/html-entities';
 import { isRTL, __, sprintf } from '@wordpress/i18n';
@@ -26,7 +21,6 @@ export default function SidebarNavigationScreen( {
 	title,
 	actions,
 	content,
-	footer,
 	description,
 	backPath: backPathProp,
 }: SidebarNavigationScreenProps ) {
@@ -59,16 +53,13 @@ export default function SidebarNavigationScreen( {
 
 	return (
 		<>
-			<VStack
-				className={ clsx( 'edit-site-sidebar-navigation-screen__main', {
-					'has-footer': !! footer,
-				} ) }
-				spacing={ 0 }
-				justify="flex-start"
+			<Stack
+				direction="column"
+				className="edit-site-sidebar-navigation-screen__main"
 			>
-				<HStack
-					spacing={ 3 }
-					alignment="flex-start"
+				<Stack
+					gap="md"
+					align="flex-start"
 					className="edit-site-sidebar-navigation-screen__title-icon"
 				>
 					{ ! isRoot && (
@@ -103,35 +94,32 @@ export default function SidebarNavigationScreen( {
 							{ actions }
 						</div>
 					) }
-				</HStack>
-				<div className="edit-site-sidebar-navigation-screen__content">
-					{ /* A row Stack gives the badge a block-level box of its
-					     own: left inline, its vertical padding would overlap
-					     the text that follows. */ }
-					{ previewingThemeName && (
-						<Stack className="edit-site-sidebar-navigation-screen__preview-badge">
-							<Badge intent="informational">
-								{ sprintf(
-									/* translators: %s: Theme name. */
-									__( 'Previewing %s' ),
-									previewingThemeName
-								) }
-							</Badge>
-						</Stack>
-					) }
-					{ description && (
-						<div className="edit-site-sidebar-navigation-screen__description">
-							{ description }
-						</div>
-					) }
-					{ content }
+				</Stack>
+				<div className="edit-site-sidebar-navigation-screen__content-area">
+					<div className="edit-site-sidebar-navigation-screen__content">
+						{ /* A row Stack gives the badge a block-level box of
+						     its own: left inline, its vertical padding would
+						     overlap the text that follows. */ }
+						{ previewingThemeName && (
+							<Stack className="edit-site-sidebar-navigation-screen__preview-badge">
+								<Badge intent="informational">
+									{ sprintf(
+										/* translators: %s: Theme name. */
+										__( 'Previewing %s' ),
+										previewingThemeName
+									) }
+								</Badge>
+							</Stack>
+						) }
+						{ description && (
+							<div className="edit-site-sidebar-navigation-screen__description">
+								{ description }
+							</div>
+						) }
+						{ content }
+					</div>
 				</div>
-			</VStack>
-			{ footer && (
-				<footer className="edit-site-sidebar-navigation-screen__footer">
-					{ footer }
-				</footer>
-			) }
+			</Stack>
 		</>
 	);
 }

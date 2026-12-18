@@ -19,7 +19,7 @@ import {
 	privateApis as coreDataPrivateApis,
 } from '@wordpress/core-data';
 import {
-	Button,
+	Button as WCButton,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -352,7 +352,7 @@ function PostListView( {
 				labels?.add_new_item &&
 				canCreateRecord &&
 				postType !== 'attachment' && (
-					<Button
+					<WCButton
 						variant="primary"
 						onClick={ () => {
 							navigate( {
@@ -362,7 +362,7 @@ function PostListView( {
 						size="compact"
 					>
 						{ labels.add_new_item }
-					</Button>
+					</WCButton>
 				)
 			}
 			hasPadding={ false }
