@@ -211,14 +211,28 @@ function useRichTextBase( {
 			return;
 		}
 
-		setRecordFromProps();
+		const isRefused = beforeEdit && value === beforeEdit.value;
+
+		// Put back what was there before a refused edit: parsing the value
+		// again would lose plain text that looks like HTML.
+		if ( isRefused ) {
+			_valueRef.current = value;
+			recordRef.current = {
+				...beforeEdit.record,
+				start: selectionStart,
+				end: selectionEnd,
+			};
+		} else {
+			setRecordFromProps();
+		}
 
 		if ( beforeEdit && isSelected ) {
 			const record = recordRef.current!;
 			const { length } = record.text;
 			// A refused edit also leaves the selection where it was.
-			const { start = length, end = start } =
-				value === beforeEdit.value ? beforeEdit.record : record;
+			const { start = length, end = start } = isRefused
+				? beforeEdit.record
+				: record;
 			record.start = Math.min( start, length );
 			record.end = Math.min( end, length );
 			if (

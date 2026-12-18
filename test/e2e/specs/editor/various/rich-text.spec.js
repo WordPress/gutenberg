@@ -1451,4 +1451,38 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		await page.keyboard.type( 'y' );
 		await expect( field ).toHaveText( '©heyl' );
 	} );
+
+	test( 'should keep plain text when a change is refused', async ( {
+		page,
+		editor,
+	} ) => {
+		await page.evaluate( () => {
+			const { PlainText, useBlockProps } = window.wp.blockEditor;
+			window.wp.blocks.registerBlockType( 'test/short-plain-text', {
+				apiVersion: 3,
+				title: 'Short plain text',
+				attributes: { content: { type: 'string' } },
+				edit: ( { attributes, setAttributes } ) =>
+					window.wp.element.createElement( PlainText, {
+						...useBlockProps(),
+						__experimentalVersion: 2,
+						value: attributes.content,
+						onChange( content ) {
+							if ( content.length <= 5 ) {
+								setAttributes( { content } );
+							}
+						},
+					} ),
+				save: () => null,
+			} );
+		} );
+		await editor.insertBlock( { name: 'test/short-plain-text' } );
+		await page.keyboard.type( 'a<b>cd' );
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Short plain text',
+				exact: true,
+			} )
+		).toHaveText( 'a<b>c' );
+	} );
 } );

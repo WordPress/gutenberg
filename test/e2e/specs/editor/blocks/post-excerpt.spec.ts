@@ -196,4 +196,31 @@ test.describe( 'Post Excerpt', () => {
 		await page.keyboard.type( 'My new excerpt' );
 		await expect( excerpt ).toHaveText( 'My new excerpt' );
 	} );
+
+	test( 'can clear a stored excerpt', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const post = await requestUtils.rest( {
+			method: 'POST',
+			path: '/wp/v2/posts',
+			data: { excerpt: 'Stored excerpt', status: 'draft' },
+		} );
+		await admin.editPost( post.id );
+		await editor.insertBlock( { name: 'core/post-excerpt' } );
+		const excerpt = editor.canvas.getByRole( 'textbox', {
+			name: 'Excerpt text',
+			exact: true,
+		} );
+		await expect( excerpt ).toHaveText( 'Stored excerpt' );
+		await excerpt.click();
+		await page.keyboard.press( 'ControlOrMeta+a' );
+		await page.keyboard.press( 'Backspace' );
+		await page.keyboard.type( 'New' );
+		await page.keyboard.press( 'ControlOrMeta+a' );
+		await page.keyboard.press( 'Backspace' );
+		await expect( excerpt ).toBeEmpty();
+	} );
 } );

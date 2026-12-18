@@ -291,7 +291,9 @@ export default function PostExcerptEditor(
 	 * the raw and the rendered excerpt depending on which is being used.
 	 */
 	const rawOrRenderedExcerpt = (
-		rawExcerpt || strippedRenderedExcerpt
+		rawExcerpt ||
+		// The rendered excerpt is outdated once a stored one is cleared.
+		( fullExcerpt?.raw ? '' : strippedRenderedExcerpt )
 	).trim();
 
 	let trimmedExcerpt = '';
