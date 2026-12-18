@@ -122,7 +122,9 @@ function getTimezoneAbbreviation( date: Date ) {
 	// DST change makes wrong for some dates. Read the abbreviation on the date
 	// in that case. Like the rest of `@wordpress/date`, this relies on the
 	// timezone data it ships, which ends in 2030, and on how it reads the hour
-	// that repeats when clocks go back.
+	// that repeats when clocks go back. It also misses an abbreviation that
+	// changes without the offset, which only happens when a timezone's rules
+	// change.
 	if (
 		Number( dateI18n( 'Z', date ) ) / 3600 !==
 		Number( timezone.offset )
