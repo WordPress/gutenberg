@@ -21,7 +21,7 @@
 :root :where(.wp-block-gallery.is-layout-grid) {
 	> .blocks-gallery-caption,
 	> .components-placeholder,
-	> .block-editor-placeholder {
+	> .block-editor-media-placeholder {
 		grid-column: 1 / -1;
 	}
 }

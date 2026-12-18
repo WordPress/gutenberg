@@ -64,9 +64,9 @@ _Defined via the [`selectors`](https://developer.wordpress.org/block-editor/refe
 
 - **dimensions**: `.wp-block-post-featured-image img`
 - **border**: `.wp-block-post-featured-image img, .wp-block-post-featured-image .block-editor-media-placeholder, .wp-block-post-featured-image .wp-block-post-featured-image__overlay`
-- **shadow**: `.wp-block-post-featured-image img, .wp-block-post-featured-image .block-editor-placeholder`
+- **shadow**: `.wp-block-post-featured-image img, .wp-block-post-featured-image .components-placeholder`
 - **filter**:
-  - duotone: `.wp-block-post-featured-image img, .wp-block-post-featured-image .wp-block-post-featured-image__placeholder, .wp-block-post-featured-image .block-editor-placeholder`
+  - duotone: `.wp-block-post-featured-image img, .wp-block-post-featured-image .wp-block-post-featured-image__placeholder, .wp-block-post-featured-image .components-placeholder`
 
 ## Block Markup
 

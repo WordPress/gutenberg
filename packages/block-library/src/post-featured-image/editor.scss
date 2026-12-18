@@ -11,7 +11,7 @@
 
 	// Show default placeholder height when not resized.
 	.wp-block-post-featured-image__placeholder,
-	.block-editor-placeholder {
+	.components-placeholder {
 		min-height: 200px;
 	}
 
@@ -20,7 +20,7 @@
 	// a visual border. They also override the `img { border: none; }` applied
 	// by core.
 	.wp-block-post-featured-image__placeholder,
-	.block-editor-placeholder,
+	.components-placeholder,
 	img {
 		// The following is required to overcome WP Core applying styles that clear
 		// img borders with a higher specificity than those added by the border
@@ -61,7 +61,7 @@
 
 	// When a height or aspect ratio is set, use it instead of the default
 	// minimum height. Keep enough room for the upload button.
-	.block-editor-placeholder.has-custom-size {
+	.components-placeholder.has-custom-size {
 		min-height: $grid-unit-60;
 		min-width: $grid-unit-60;
 	}

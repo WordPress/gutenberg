@@ -145,9 +145,13 @@ export default function Placeholder( {
 	return (
 		<div
 			ref={ hostRef }
-			className={ clsx( 'block-editor-placeholder', className, {
-				'has-illustration': props.withIllustration,
-			} ) }
+			className={ clsx(
+				'block-editor-placeholder',
+				// Styles of blocks and themes target the box by this class.
+				'components-placeholder',
+				className,
+				{ 'has-illustration': props.withIllustration }
+			) }
 			style={ style }
 		>
 			{ shadowRoot &&

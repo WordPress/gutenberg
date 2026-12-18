@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Block placeholders render in shadow DOM with the styles of the admin page, so theme styles no longer apply to them. The border, shadow, dimensions and duotone selectors of Image, Featured Image, Site Logo and Video now target `.block-editor-placeholder` ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
+-   Block placeholders render in shadow DOM with the styles of the admin page, so theme styles no longer apply to them. The duotone selectors of Featured Image and Site Logo now target `.components-placeholder` instead of its illustration ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
 
 ### Bug Fixes
 

@@ -74,10 +74,10 @@
 		{ "name": "rounded", "label": "Rounded" }
 	],
 	"selectors": {
-		"border": ".wp-block-site-logo img, .wp-block-site-logo .block-editor-placeholder",
-		"shadow": ".wp-block-site-logo img, .wp-block-site-logo .block-editor-placeholder",
+		"border": ".wp-block-site-logo img, .wp-block-site-logo .components-placeholder",
+		"shadow": ".wp-block-site-logo img, .wp-block-site-logo .components-placeholder",
 		"filter": {
-			"duotone": ".wp-block-site-logo img, .wp-block-site-logo .block-editor-placeholder"
+			"duotone": ".wp-block-site-logo img, .wp-block-site-logo .components-placeholder"
 		}
 	},
 	"editorStyle": "wp-block-site-logo-editor",

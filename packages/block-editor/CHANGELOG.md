@@ -4,7 +4,7 @@
 
 ### Breaking Changes
 
--   `MediaPlaceholder` and `__experimentalBlockVariationPicker`: Render in shadow DOM with the styles of the admin page. Theme styles, and selectors that start outside the placeholder such as `.wp-block-example .components-placeholder__label`, no longer match inside. Target `.block-editor-placeholder` for the box, also in `block.json` selectors, and start selectors for the inside of `MediaPlaceholder` from a class passed as its `className` ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
+-   `MediaPlaceholder` and `__experimentalBlockVariationPicker`: Render in shadow DOM with the styles of the admin page. Theme styles, and selectors that start outside the placeholder such as `.wp-block-example .components-placeholder__label`, no longer match inside. Start those from a class passed as the `className` of `MediaPlaceholder`. Selectors for the box itself, such as `.wp-block-example .components-placeholder`, still match ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
 
 ### Enhancements
 

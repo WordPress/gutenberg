@@ -1,22 +1,17 @@
-@use "@wordpress/base-styles/colors" as *;
-
-// The grid passes the block's height on to the placeholder, which a block
-// like Cover stretches.
-.block-editor-placeholder {
+// The placeholder inside the shadow root has the styles of the component,
+// so undo what would apply twice on the box around it. The grid passes the
+// block's height on, which a block like Cover stretches.
+.block-editor-placeholder.components-placeholder.components-placeholder {
 	display: grid;
-	width: 100%;
+	align-items: normal;
+	justify-content: normal;
 	min-width: 0;
-}
+	padding: 0;
+	backdrop-filter: none;
 
-// Clip the dashed placeholder to the radius of the block's border.
-.block-editor-placeholder.has-illustration {
-	overflow: hidden;
-}
-
-// Dark themes are set on the body, outside the shadow root, so darken the
-// dashed placeholder from here.
-.is-dark-theme .block-editor-placeholder.has-illustration {
-	background-color: rgba($black, 0.1);
+	&::before {
+		content: none;
+	}
 }
 
 // Text styles are inherited into the shadow root, so start over from here.

@@ -42,6 +42,47 @@ test.describe( 'Placeholder (@firefox, @webkit)', () => {
 		expect( await getStyles() ).toEqual( styles );
 	} );
 
+	test( 'is a box that block styles can target', async ( { editor } ) => {
+		await editor.insertBlock( { name: 'core/image' } );
+		const content = editor.canvas.getByRole( 'group', {
+			name: 'Placeholder: Image',
+			exact: true,
+		} );
+		const getStyles = () =>
+			content.evaluate( ( element ) => {
+				const { host } = element.getRootNode() as ShadowRoot;
+				const { backdropFilter, minHeight } =
+					window.getComputedStyle( host );
+				return {
+					// The content fills the box, which draws nothing itself.
+					width: host.clientWidth - element.clientWidth,
+					height: host.clientHeight - element.clientHeight,
+					overlay: window.getComputedStyle( host, '::before' )
+						.content,
+					backdropFilter,
+					minHeight,
+				};
+			} );
+		const styles = {
+			width: 0,
+			height: 0,
+			overlay: 'none',
+			backdropFilter: 'none',
+		};
+		await expect.poll( getStyles ).toMatchObject( styles );
+
+		await editor.canvas.locator( 'body' ).evaluate( ( body ) => {
+			const style = body.ownerDocument.createElement( 'style' );
+			style.textContent =
+				'.wp-block-image .components-placeholder { min-height: 555px; }';
+			body.ownerDocument.head.append( style );
+		} );
+
+		await expect
+			.poll( getStyles )
+			.toEqual( { ...styles, minHeight: '555px' } );
+	} );
+
 	test( 'shares its style sheets with other placeholders', async ( {
 		editor,
 	} ) => {
