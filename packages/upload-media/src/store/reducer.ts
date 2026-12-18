@@ -24,7 +24,7 @@ import {
 	type UpdateProgressAction,
 	type UpdateSettingsAction,
 } from './types';
-import { isStorageLimitError } from '../upload-error';
+import { ErrorCode, isStorageLimitError, UploadError } from '../upload-error';
 import {
 	DEFAULT_MAX_CONCURRENT_UPLOADS,
 	DEFAULT_MAX_CONCURRENT_IMAGE_PROCESSING,
@@ -126,14 +126,20 @@ function reducer(
 			 * its own does not stop the attachment from being uploaded, and a
 			 * sub-size failure bad enough to sink the whole attachment cancels
 			 * the parent too - which is the cancellation counted here.
+			 *
+			 * A failed edit is not counted either: nothing was uploaded, and
+			 * the caller hands the edit to the server instead.
 			 */
 			const cancelled = state.queue.find(
 				( item ) => item.id === action.id
 			);
+			const isFailedEdit =
+				action.error instanceof UploadError &&
+				action.error.code === ErrorCode.IMAGE_EDIT_ERROR;
 			return {
 				...state,
 				failureCount:
-					cancelled && ! cancelled.parentId
+					cancelled && ! cancelled.parentId && ! isFailedEdit
 						? state.failureCount + 1
 						: state.failureCount,
 				queue: state.queue.map( ( item ): QueueItem =>
