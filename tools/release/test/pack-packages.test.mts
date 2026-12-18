@@ -355,7 +355,7 @@ test(
 	}
 );
 
-test.each( [ 'SIGINT', 'SIGTERM' ] )(
+test.each( [ 'SIGINT', 'SIGTERM', 'SIGHUP', 'SIGQUIT' ] )(
 	'restores the checkout and permits a retry after %s during the build',
 	{ timeout: 30_000 },
 	async ( signal ) => {
@@ -432,7 +432,7 @@ test( 'stops on the caller signal without listening for process signals', async 
 	// Keep signal-exit loaded so that running npm adds no process listeners.
 	const removeExitListener = onExit( () => {} );
 	const listeners = () =>
-		[ 'SIGINT', 'SIGTERM' ].map( ( name ) =>
+		[ 'SIGINT', 'SIGTERM', 'SIGHUP', 'SIGQUIT' ].map( ( name ) =>
 			process.listenerCount( name )
 		);
 	const before = listeners();
@@ -641,12 +641,34 @@ test( 'rejects a hook that moves HEAD', async () => {
 	assert.deepEqual( readdirSync( output ), [] );
 } );
 
-test( 'refuses a checkout with uncommitted changes', async () => {
+test( 'refuses a checkout with uncommitted changes and lists them', async () => {
 	const { checkout, output, commit } = fixture( 'dirty' );
+	const message =
+		'Use a clean publishing checkout when packing a release. Uncommitted changes:';
+	writeFileSync( join( checkout, 'LICENSE.md' ), 'changed\n' );
 	writeFileSync( join( checkout, 'notes.txt' ), 'uncommitted\n' );
 	await assert.rejects(
 		packPackages( checkout, commit, [ target ], output ),
-		/Use a clean publishing checkout/
+		{
+			message: `${ message }\n M LICENSE.md\n?? notes.txt`,
+		}
+	);
+	for ( let index = 10; index < 33; index++ ) {
+		writeFileSync( join( checkout, `notes-${ index }.txt` ), '' );
+	}
+	await assert.rejects(
+		packPackages( checkout, commit, [ target ], output ),
+		{
+			message: [
+				message,
+				' M LICENSE.md',
+				...Array.from(
+					{ length: 19 },
+					( _, index ) => `?? notes-${ index + 10 }.txt`
+				),
+				'and 5 more',
+			].join( '\n' ),
+		}
 	);
 } );
 
