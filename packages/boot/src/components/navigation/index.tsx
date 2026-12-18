@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from '@wordpress/element';
+import { useState, useMemo } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { STORE_NAME } from '../../store';
 import NavigationItem from './navigation-item';
@@ -9,7 +9,6 @@ import { useSidebarParent } from './use-sidebar-parent';
 import type { MenuItem } from '../../store/types';
 
 function Navigation() {
-	const backButtonRef = useRef< HTMLButtonElement >( null );
 	const [ animationDirection, setAnimationDirection ] = useState<
 		'forward' | 'backward' | null
 	>( null );
@@ -60,7 +59,6 @@ function Navigation() {
 			isRoot={ ! parent }
 			title={ parent ? parent.label : '' }
 			backMenuItem={ parent?.parent }
-			backButtonRef={ backButtonRef }
 			animationDirection={ animationDirection || undefined }
 			navigationKey={ navigationKey }
 			onNavigate={ handleNavigate }
