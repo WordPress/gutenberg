@@ -1445,8 +1445,24 @@ test.describe( 'Image - lightbox', () => {
 
 			const postId = await editor.publishPost();
 
+			// Playwright can only resize the viewport, so rotate the emulated
+			// phone through the DevTools protocol. Besides the new size, this
+			// updates `screen.orientation` and fires `orientationchange`, as a
+			// real device does.
+			const cdpSession = await page.context().newCDPSession( page );
+			const setOrientation = ( width, height, type, angle ) =>
+				cdpSession.send( 'Emulation.setDeviceMetricsOverride', {
+					width,
+					height,
+					deviceScaleFactor: 0,
+					mobile: true,
+					screenWidth: width,
+					screenHeight: height,
+					screenOrientation: { type, angle },
+				} );
+
 			const landscapeHeight = 390;
-			await page.setViewportSize( { width: 390, height: 844 } );
+			await setOrientation( 390, 844, 'portraitPrimary', 0 );
 			await page.goto( `/?p=${ postId }` );
 
 			const lightboxImage = page.locator( '.wp-lightbox-container img' );
@@ -1465,10 +1481,27 @@ test.describe( 'Image - lightbox', () => {
 				.toBe( 390 );
 			const portraitBox = await container.boundingBox();
 
-			await page.setViewportSize( {
-				width: 844,
-				height: landscapeHeight,
+			await page.evaluate( () => {
+				window.screen.orientation.addEventListener(
+					'change',
+					() => {
+						window.orientationAfterRotation =
+							window.screen.orientation.type;
+					},
+					{ once: true }
+				);
 			} );
+			await setOrientation(
+				844,
+				landscapeHeight,
+				'landscapePrimary',
+				90
+			);
+			await expect
+				.poll( () =>
+					page.evaluate( () => window.orientationAfterRotation )
+				)
+				.toBe( 'landscape-primary' );
 
 			// A phone in landscape is short, so the image has to use most of the
 			// height to be larger than it was in portrait.
