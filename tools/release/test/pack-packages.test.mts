@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+	chmodSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -34,7 +35,14 @@ const manifestPath = 'packages/consumer/package.json';
 const log = ( marker: string ) =>
 	`node -e "require('node:fs').appendFileSync(process.env.INIT_CWD + '/../../trace', '${ marker } ')"`;
 
-function fixture( directory: string, files: Record< string, string > = {} ) {
+function fixture(
+	directory: string,
+	files: Record< string, string > = {},
+	{
+		modes = {},
+		ignored = [],
+	}: { modes?: Record< string, number >; ignored?: string[] } = {}
+) {
 	const checkout = join( temp, directory, 'checkout' );
 	const output = join( temp, directory, 'output' );
 	const git = ( ...args: string[] ) =>
@@ -63,8 +71,14 @@ function fixture( directory: string, files: Record< string, string > = {} ) {
 		mkdirSync( dirname( path ), { recursive: true } );
 		writeFileSync( path, content );
 	}
+	for ( const [ file, mode ] of Object.entries( modes ) ) {
+		chmodSync( join( checkout, file ), mode );
+	}
 	git( 'init', '-q', '--template=' );
 	git( 'add', '.' );
+	if ( ignored.length ) {
+		git( 'add', '--force', '--', ...ignored );
+	}
 	git(
 		'-c',
 		'user.name=Packing test',
@@ -472,3 +486,202 @@ test.each( [
 		assert.equal( git( 'status', '--porcelain' ), '' );
 	}
 );
+
+test.each( [
+	[ '644', true ],
+	[ '755', false ],
+] )(
+	'checks the mode of a nested bin committed as %s',
+	async ( mode, rejected ) => {
+		const bin = 'packages/consumer/bin/run.js';
+		const { checkout, output, commit } = fixture(
+			`bin-${ mode }`,
+			{
+				[ manifestPath ]: JSON.stringify( {
+					...target,
+					bin: { run: './bin/run.js' },
+				} ),
+				[ bin ]: '#!/usr/bin/env node\n',
+			},
+			{ modes: { [ bin ]: parseInt( mode, 8 ) } }
+		);
+		const packing = packPackages( checkout, commit, [ target ], output );
+		if ( rejected ) {
+			await assert.rejects(
+				packing,
+				/needs an executable \.\/bin\/run\.js/
+			);
+		} else {
+			assert.equal( ( await packing ).length, 1 );
+		}
+	}
+);
+
+test( 'rejects a hook that changes the temporary license copy', async () => {
+	const { checkout, output, git, commit } = fixture( 'changed-license', {
+		[ manifestPath ]: JSON.stringify( {
+			...target,
+			scripts: {
+				prepack:
+					"node -e \"require('node:fs').appendFileSync('LICENSE.md', 'changed')\"",
+			},
+		} ),
+	} );
+	await assert.rejects(
+		packPackages( checkout, commit, [ target ], output ),
+		/missing or changed LICENSE\.md/
+	);
+	assert.equal( git( 'status', '--porcelain' ), '' );
+} );
+
+test( 'rejects a hook that changes a tracked file', async () => {
+	const { checkout, output, commit } = fixture( 'changed-tracked-file', {
+		'package.json': JSON.stringify( {
+			name: 'repo',
+			private: true,
+			workspaces: [ 'packages/*' ],
+			scripts: {
+				prepack:
+					"node -e \"require('node:fs').appendFileSync('notes.txt', 'changed')\"",
+			},
+		} ),
+		'notes.txt': 'committed\n',
+	} );
+	await assert.rejects(
+		packPackages( checkout, commit, [ target ], output ),
+		/A release hook changed/
+	);
+	assert.deepEqual( readdirSync( output ), [] );
+} );
+
+test( 'rejects a hook that moves HEAD', async () => {
+	const { checkout, output, commit } = fixture( 'moved-head', {
+		'package.json': JSON.stringify( {
+			name: 'repo',
+			private: true,
+			workspaces: [ 'packages/*' ],
+			scripts: {
+				prepack:
+					'git -c user.name=Hook -c user.email=hook@example.test -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -q --allow-empty -m hook',
+			},
+		} ),
+	} );
+	await assert.rejects(
+		packPackages( checkout, commit, [ target ], output ),
+		/changed commits during packing/
+	);
+	assert.deepEqual( readdirSync( output ), [] );
+} );
+
+test( 'refuses a checkout with uncommitted changes', async () => {
+	const { checkout, output, commit } = fixture( 'dirty' );
+	writeFileSync( join( checkout, 'notes.txt' ), 'uncommitted\n' );
+	await assert.rejects(
+		packPackages( checkout, commit, [ target ], output ),
+		/Use a clean publishing checkout/
+	);
+} );
+
+test( 'ignores npm workspace settings in the environment', async () => {
+	const { checkout, output, git, commit } = fixture( 'workspace-env' );
+	const saved = {
+		npm_config_workspace: process.env.npm_config_workspace,
+		npm_config_include_workspace_root:
+			process.env.npm_config_include_workspace_root,
+	};
+	process.env.npm_config_workspace = 'packages/leaf';
+	process.env.npm_config_include_workspace_root = 'true';
+	try {
+		const [ packed ] = await packPackages(
+			checkout,
+			commit,
+			[ target ],
+			output
+		);
+		assert.equal( packed.name, target.name );
+	} finally {
+		for ( const [ key, value ] of Object.entries( saved ) ) {
+			if ( value === undefined ) {
+				delete process.env[ key ];
+			} else {
+				process.env[ key ] = value;
+			}
+		}
+	}
+	assert.equal( git( 'status', '--porcelain' ), '' );
+} );
+
+test( 'keeps a committed package file that matches a root ignore rule', async () => {
+	const kept = 'packages/consumer/coverage/keep.js';
+	const { checkout, output, commit } = fixture(
+		'root-ignore',
+		{
+			'.gitignore': 'trace\nbuild/\ncoverage/\n',
+			[ kept ]: 'kept\n',
+		},
+		{ ignored: [ kept ] }
+	);
+	const [ packed ] = await packPackages(
+		checkout,
+		commit,
+		[ target ],
+		output
+	);
+	assert.match(
+		execFileSync( 'tar', [ '-tf', packed.path ], { encoding: 'utf8' } ),
+		/^package\/coverage\/keep\.js$/m
+	);
+} );
+
+test( 'rejects a directory link whose key names another package', async () => {
+	const { checkout, output, commit } = fixture( 'alias-key', {
+		[ manifestPath ]: JSON.stringify( {
+			...target,
+			dependencies: { 'leaf-alias': 'file:../leaf' },
+		} ),
+	} );
+	await assert.rejects(
+		packPackages( checkout, commit, [ target ], output ),
+		/must point to a public package/
+	);
+} );
+
+test( 'rejects a directory link to a package with an invalid version', async () => {
+	const { checkout, output, commit } = fixture( 'invalid-link-version', {
+		'packages/leaf/package.json': JSON.stringify( {
+			...leaf,
+			version: '3',
+		} ),
+		[ manifestPath ]: JSON.stringify( {
+			...target,
+			dependencies: { [ leaf.name ]: 'file:../leaf' },
+		} ),
+	} );
+	await assert.rejects(
+		packPackages( checkout, commit, [ target ], output ),
+		/must point to a public package/
+	);
+} );
+
+test( 'rejects a bin that the archive does not include', async () => {
+	const { checkout, output, commit } = fixture( 'bin-missing', {
+		[ manifestPath ]: JSON.stringify( {
+			...target,
+			bin: { run: 'bin/run.js' },
+		} ),
+	} );
+	await assert.rejects(
+		packPackages( checkout, commit, [ target ], output ),
+		/needs an executable bin\/run\.js/
+	);
+} );
+
+test( 'rejects an archive path that contains a backslash', async () => {
+	const { checkout, output, commit } = fixture( 'backslash-path', {
+		'packages/consumer/build\\index.js': 'module.exports = 42;\n',
+	} );
+	await assert.rejects(
+		packPackages( checkout, commit, [ target ], output ),
+		/has an invalid file list/
+	);
+} );
