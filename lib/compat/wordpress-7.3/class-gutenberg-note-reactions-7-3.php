@@ -133,6 +133,42 @@ final class Gutenberg_Note_Reactions_7_3 {
 	}
 
 	/**
+	 * Retrieves who reacted to a note, grouped by emoji.
+	 *
+	 * Counts the same reactions as the reaction summary: approved, and stored
+	 * on the note's own post.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param WP_Comment $note The note.
+	 * @return array<string, list<array{id: int, name: string}>> Reacting users keyed by emoji key, earliest first.
+	 */
+	public static function get_reactors( WP_Comment $note ): array {
+		$reactions = get_comments(
+			array(
+				'post_id' => (int) $note->comment_post_ID,
+				'parent'  => (int) $note->comment_ID,
+				'type'    => 'reaction',
+				'status'  => 'approve',
+				'orderby' => 'comment_ID',
+				'order'   => 'ASC',
+			)
+		);
+
+		$reactors = array();
+		foreach ( is_array( $reactions ) ? $reactions : array() as $reaction ) {
+			if ( $reaction instanceof WP_Comment ) {
+				$reactors[ wp_strip_all_tags( $reaction->comment_content ) ][] = array(
+					'id'   => (int) $reaction->user_id,
+					'name' => $reaction->comment_author,
+				);
+			}
+		}
+
+		return $reactors;
+	}
+
+	/**
 	 * Collapses a user's duplicate reactions with one emoji to a single row.
 	 *
 	 * Checking for an existing reaction before inserting is not atomic, so two

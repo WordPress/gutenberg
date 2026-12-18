@@ -305,6 +305,26 @@ class Gutenberg_REST_Note_Reactions_Controller_7_3 extends WP_REST_Controller {
 						),
 					),
 				),
+				'reactors'  => array(
+					'description'          => __( 'The users who reacted, keyed by emoji hex key, earliest first.', 'gutenberg' ),
+					'type'                 => 'object',
+					'context'              => array( 'view', 'edit' ),
+					'readonly'             => true,
+					'additionalProperties' => array(
+						'type'  => 'array',
+						'items' => array(
+							'type'       => 'object',
+							'properties' => array(
+								'id'   => array(
+									'type' => 'integer',
+								),
+								'name' => array(
+									'type' => 'string',
+								),
+							),
+						),
+					),
+				),
 			),
 		);
 
@@ -369,7 +389,7 @@ class Gutenberg_REST_Note_Reactions_Controller_7_3 extends WP_REST_Controller {
 	}
 
 	/**
-	 * Prepares a note's reaction summary for the response.
+	 * Prepares a note's reaction summary and reacting users for the response.
 	 *
 	 * @since 7.3.0
 	 *
@@ -384,6 +404,7 @@ class Gutenberg_REST_Note_Reactions_Controller_7_3 extends WP_REST_Controller {
 			array(
 				'note'      => $note_id,
 				'reactions' => $summaries[ $note_id ] ?? array(),
+				'reactors'  => Gutenberg_Note_Reactions_7_3::get_reactors( $note ),
 			)
 		);
 	}

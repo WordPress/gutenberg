@@ -18,6 +18,44 @@ interface ReactionSummaryEntry {
 export type ReactionSummary = Record< string, ReactionSummaryEntry >;
 
 /**
+ * The users who reacted, keyed by emoji hex key, earliest first.
+ */
+export type Reactors = Record< string, Array< { id: number; name: string } > >;
+
+/**
+ * A response from the note reactions route.
+ */
+export interface NoteReactionsResponse {
+	note: number;
+	reactions: ReactionSummary;
+	reactors: Reactors;
+}
+
+/*
+ * Hovering across several pills of one note asks for the same response.
+ */
+const pendingFetches = new Map< number, Promise< NoteReactionsResponse > >();
+
+/**
+ * Fetches a note's reaction summary and the users who reacted.
+ *
+ * @param noteId The note ID.
+ * @return The reactions route's response.
+ */
+export function fetchNoteReactions(
+	noteId: number
+): Promise< NoteReactionsResponse > {
+	let request = pendingFetches.get( noteId );
+	if ( ! request ) {
+		request = apiFetch< NoteReactionsResponse >( {
+			path: `/wp/v2/notes/${ noteId }/reactions`,
+		} ).finally( () => pendingFetches.delete( noteId ) );
+		pendingFetches.set( noteId, request );
+	}
+	return request;
+}
+
+/**
  * The parts of a cached note thread that reactions read and write.
  */
 interface ReactionThread {
@@ -68,16 +106,18 @@ const pendingToggles = new Set< string >();
 /**
  * A callback to toggle one of the current user's reactions on a note.
  *
- * @param noteId    The note ID.
- * @param threadId  The ID of the thread the note belongs to: its own ID for a
- *                  root note, its parent's for a reply.
- * @param reactions The note's current reaction summary.
+ * @param noteId     The note ID.
+ * @param threadId   The ID of the thread the note belongs to: its own ID for a
+ *                   root note, its parent's for a reply.
+ * @param reactions  The note's current reaction summary.
+ * @param onReactors Called with the users who reacted, after a toggle lands.
  * @return The toggle callback.
  */
 export function useToggleNoteReaction(
 	noteId: number,
 	threadId: number,
-	reactions: ReactionSummary | null | undefined
+	reactions: ReactionSummary | null | undefined,
+	onReactors?: ( reactors: Reactors ) => void
 ): ( hexKey: string ) => Promise< void > {
 	const { getEntityRecord } = useSelect( coreStore );
 	const { createNotice } = useDispatch( noticesStore );
@@ -92,7 +132,7 @@ export function useToggleNoteReaction(
 
 		try {
 			// Both methods are idempotent and return the note's new summary.
-			const response = await apiFetch< { reactions: ReactionSummary } >( {
+			const response = await apiFetch< NoteReactionsResponse >( {
 				path: `/wp/v2/notes/${ noteId }/reactions/${ hexKey }`,
 				method: reactions?.[ hexKey ]?.current_user_reaction
 					? 'DELETE'
@@ -109,6 +149,7 @@ export function useToggleNoteReaction(
 					applyReactionSummary( thread, noteId, response.reactions ),
 				] );
 			}
+			onReactors?.( response.reactors );
 		} catch ( error ) {
 			const { message, code } = ( error ?? {} ) as {
 				message?: string;

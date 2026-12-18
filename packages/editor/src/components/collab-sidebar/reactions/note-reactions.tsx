@@ -3,9 +3,6 @@ import type { MouseEvent } from 'react';
 import { Menu as BUMenu } from '@base-ui/react/menu';
 import { __, sprintf, _n } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
-import { useSelect } from '@wordpress/data';
-import { store as coreStore } from '@wordpress/core-data';
-import type { Comment } from '@wordpress/core-data';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Pending Design System review, see #76135.
 	Button,
@@ -17,14 +14,17 @@ import {
 } from '@wordpress/ui';
 import { ThemeProvider } from '@wordpress/theme';
 import { reaction as reactionIcon } from '@wordpress/icons';
-import { store as editorStore } from '../../../store';
 import { REACTION_EMOJIS, getReactionEmoji } from './reaction-emojis';
-import { useToggleNoteReaction } from './use-note-reactions';
-import type { ReactionSummary } from './use-note-reactions';
+import {
+	fetchNoteReactions,
+	useToggleNoteReaction,
+} from './use-note-reactions';
+import type { ReactionSummary, Reactors } from './use-note-reactions';
 
 interface ReactionButtonProps {
-	noteId: number;
 	hexKey: string;
+	names?: string[];
+	onShowNames: () => void;
 	count: number;
 	isActive: boolean;
 	disabled: boolean;
@@ -87,39 +87,14 @@ function formatReactorNames( names: string[], emojiLabel: string ): string {
 }
 
 function ReactionButton( {
-	noteId,
 	hexKey,
+	names,
+	onShowNames,
 	count,
 	isActive,
 	disabled,
 	onToggle,
 }: ReactionButtonProps ) {
-	const [ isShowingNames, setIsShowingNames ] = useState( false );
-	// Fetched on hover or focus only; afterwards the cached records are read.
-	const reactions = useSelect(
-		( select ) => {
-			if ( ! isShowingNames ) {
-				return null;
-			}
-			return select( coreStore ).getEntityRecords< Comment< 'edit' > >(
-				'root',
-				'comment',
-				{
-					post: select( editorStore ).getCurrentPostId(),
-					parent: noteId,
-					type: 'reaction',
-					// Match `reaction_summary`, which counts approved rows only.
-					status: 'approve',
-					per_page: -1,
-					_fields: 'id,author_name,content',
-				}
-			);
-		},
-		[ isShowingNames, noteId ]
-	);
-	const names = reactions
-		?.filter( ( reaction ) => reaction.content.raw === hexKey )
-		.map( ( reaction ) => reaction.author_name );
 	const emoji = getReactionEmoji( hexKey );
 	const emojiLabel = emoji?.label ?? hexKey;
 	// Names that don't add up to the count are stale until the refetch lands.
@@ -160,10 +135,8 @@ function ReactionButton( {
 							}
 							onToggle( hexKey );
 						} }
-						onMouseEnter={ () => setIsShowingNames( true ) }
-						onMouseLeave={ () => setIsShowingNames( false ) }
-						onFocus={ () => setIsShowingNames( true ) }
-						onBlur={ () => setIsShowingNames( false ) }
+						onMouseEnter={ onShowNames }
+						onFocus={ onShowNames }
 					/>
 				}
 			>
@@ -280,8 +253,33 @@ export function NoteReactions( {
 	canReact,
 	disabled,
 }: NoteReactionsProps ) {
-	const toggleReaction = useToggleNoteReaction( noteId, threadId, reactions );
+	// Fetched on the first hover or focus, then kept fresh by toggles.
+	const [ reactors, setReactors ] = useState< Reactors >();
+	const toggleReaction = useToggleNoteReaction(
+		noteId,
+		threadId,
+		reactions,
+		setReactors
+	);
 	const entries = Object.entries( reactions ?? {} );
+
+	// Refetch when someone else's reactions have changed the counts.
+	const isStale =
+		! reactors ||
+		entries.some(
+			( [ hexKey, entry ] ) =>
+				( reactors[ hexKey ]?.length ?? 0 ) !== entry.count
+		);
+	function showNames() {
+		if ( ! isStale ) {
+			return;
+		}
+		// Without names the pills keep their count labels.
+		fetchNoteReactions( noteId ).then(
+			( response ) => setReactors( response.reactors ),
+			() => {}
+		);
+	}
 
 	if ( ! entries.length && ! canReact ) {
 		return null;
@@ -305,8 +303,11 @@ export function NoteReactions( {
 				{ entries.map( ( [ hexKey, entry ] ) => (
 					<ReactionButton
 						key={ hexKey }
-						noteId={ noteId }
 						hexKey={ hexKey }
+						names={ reactors?.[ hexKey ]?.map(
+							( { name } ) => name
+						) }
+						onShowNames={ showNames }
 						count={ entry.count }
 						isActive={ entry.current_user_reaction > 0 }
 						disabled={ disabled }

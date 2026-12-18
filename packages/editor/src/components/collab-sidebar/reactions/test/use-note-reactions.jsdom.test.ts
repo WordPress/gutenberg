@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import { applyReactionSummary } from '../use-note-reactions';
+import { describe, expect, it, vi } from 'vitest';
+import apiFetch from '@wordpress/api-fetch';
+import {
+	applyReactionSummary,
+	fetchNoteReactions,
+} from '../use-note-reactions';
+
+vi.mock( import( '@wordpress/api-fetch' ), () => ( { default: vi.fn() } ) );
 
 const summary = { 2764: { count: 2, current_user_reaction: 99 } };
 
@@ -43,5 +49,27 @@ describe( 'applyReactionSummary', () => {
 		applyReactionSummary( thread, 1, summary );
 
 		expect( thread.reaction_summary ).toEqual( {} );
+	} );
+} );
+
+describe( 'fetchNoteReactions', () => {
+	it( 'shares one request between overlapping calls for a note', async () => {
+		const response = { note: 1, reactions: {}, reactors: {} };
+		vi.mocked( apiFetch ).mockResolvedValue( response );
+
+		const [ first, second ] = await Promise.all( [
+			fetchNoteReactions( 1 ),
+			fetchNoteReactions( 1 ),
+		] );
+
+		expect( apiFetch ).toHaveBeenCalledTimes( 1 );
+		expect( apiFetch ).toHaveBeenCalledWith( {
+			path: '/wp/v2/notes/1/reactions',
+		} );
+		expect( first ).toBe( response );
+		expect( second ).toBe( response );
+
+		await fetchNoteReactions( 1 );
+		expect( apiFetch ).toHaveBeenCalledTimes( 2 );
 	} );
 } );

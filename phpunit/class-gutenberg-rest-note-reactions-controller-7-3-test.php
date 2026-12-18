@@ -281,6 +281,77 @@ class Tests_REST_Note_Reactions_Controller_7_3 extends WP_Test_REST_TestCase {
 	}
 
 	/**
+	 * @covers ::get_items
+	 * @covers Gutenberg_Note_Reactions_7_3::get_reactors
+	 */
+	public function test_get_items_lists_reactors_by_emoji(): void {
+		$note_id = $this->create_note();
+
+		wp_set_current_user( self::$other_editor_id );
+		$this->dispatch( 'PUT', $note_id, '2764' );
+
+		wp_set_current_user( self::$editor_id );
+		$this->dispatch( 'PUT', $note_id, '2764' );
+		$this->dispatch( 'PUT', $note_id, '1f680' );
+
+		$data = $this->dispatch( 'GET', $note_id )->get_data();
+
+		$other_editor = get_userdata( self::$other_editor_id );
+		$editor       = get_userdata( self::$editor_id );
+		$this->assertInstanceOf( WP_User::class, $other_editor );
+		$this->assertInstanceOf( WP_User::class, $editor );
+
+		$this->assertSame(
+			array(
+				'2764'  => array(
+					array(
+						'id'   => self::$other_editor_id,
+						'name' => $other_editor->display_name,
+					),
+					array(
+						'id'   => self::$editor_id,
+						'name' => $editor->display_name,
+					),
+				),
+				'1f680' => array(
+					array(
+						'id'   => self::$editor_id,
+						'name' => $editor->display_name,
+					),
+				),
+			),
+			$this->get_path( $data, 'reactors' )
+		);
+	}
+
+	/**
+	 * @covers ::delete_item
+	 */
+	public function test_remove_reaction_drops_the_user_from_reactors(): void {
+		$note_id = $this->create_note();
+
+		wp_set_current_user( self::$other_editor_id );
+		$this->dispatch( 'PUT', $note_id, '1f44d' );
+
+		wp_set_current_user( self::$editor_id );
+		$this->dispatch( 'PUT', $note_id, '1f44d' );
+		$data = $this->dispatch( 'DELETE', $note_id, '1f44d' )->get_data();
+
+		$other_editor = get_userdata( self::$other_editor_id );
+		$this->assertInstanceOf( WP_User::class, $other_editor );
+
+		$this->assertSame(
+			array(
+				array(
+					'id'   => self::$other_editor_id,
+					'name' => $other_editor->display_name,
+				),
+			),
+			$this->get_path( $data, 'reactors', '1f44d' )
+		);
+	}
+
+	/**
 	 * @covers Gutenberg_REST_Notes_Controller_7_3::get_items
 	 */
 	public function test_notes_route_includes_reaction_summaries_for_replies(): void {
