@@ -12,8 +12,9 @@
  * colour, everything else in the admin theme colour.
  *
  * Hover and selection only show in outline mode, which the editor turns on for
- * templates and turns off while the user is typing. Focus and highlighting
- * show everywhere.
+ * templates and turns off while the user is typing, and never on text blocks
+ * such as paragraphs, where the caret marks the selection. Focus and
+ * highlighting show everywhere.
  *
  * There is no white halo, and no second colour. Each line is a single colour:
  * the accent, mixed a little toward the block's own text colour. A theme picks
@@ -81,8 +82,9 @@
 }
 
 // Active: hovered. Comes after selected, so hovering the selected block thickens
-// its outline.
-.is-outline-mode .block-editor-block-list__block:where(:not(.remove-outline)).is-hovered::after {
+// its outline. Text blocks show none here either: a block with no selected
+// outline gets no hover outline.
+.is-outline-mode .block-editor-block-list__block:where(:not(.remove-outline, .rich-text, [contenteditable="true"])).is-hovered::after {
 	@include block-outline(var(--wp-block-outline-width-active));
 }
 
