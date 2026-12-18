@@ -1,5 +1,3 @@
-import { RangeControl } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
 import { useContext, useMemo } from '@wordpress/element';
 import DataViewsContext from '../../dataviews-context';
 import type { ViewGrid } from '../../../types';
@@ -50,50 +48,4 @@ export function useGridColumns() {
 		);
 		return Math.max( 1, columns ); // Ensure at least 1 column.
 	}, [ context.containerWidth, view.layout?.previewSize ] );
-}
-
-export default function PreviewSizePicker() {
-	const context = useContext( DataViewsContext );
-	const view = context.view as ViewGrid;
-
-	const breakValues = imageSizes.filter( ( size ) => {
-		return context.containerWidth >= size.breakpoint;
-	} );
-
-	const layoutPreviewSize = view.layout?.previewSize ?? DEFAULT_PREVIEW_SIZE;
-	// If the container has resized and the set preview size is no longer available,
-	// we reset it to the next smallest size, or the smallest available size.
-	const previewSizeToUse =
-		breakValues
-			.map( ( size, index ) => ( { ...size, index } ) )
-			.filter( ( size ) => size.value <= layoutPreviewSize )
-			.sort( ( a, b ) => b.value - a.value )[ 0 ]?.index ?? 0;
-
-	const marks = breakValues.map( ( size, index ) => {
-		return {
-			value: index,
-		};
-	} );
-
-	return (
-		<RangeControl
-			showTooltip={ false }
-			label={ __( 'Preview size' ) }
-			value={ previewSizeToUse }
-			min={ 0 }
-			max={ breakValues.length - 1 }
-			withInputField={ false }
-			onChange={ ( value = 0 ) => {
-				context.onChangeView( {
-					...view,
-					layout: {
-						...view.layout,
-						previewSize: breakValues[ value ].value,
-					},
-				} );
-			} }
-			step={ 1 }
-			marks={ marks }
-		/>
-	);
 }
