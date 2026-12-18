@@ -2,35 +2,9 @@ import { useContext, useMemo } from '@wordpress/element';
 import DataViewsContext from '../../dataviews-context';
 import type { ViewGrid } from '../../../types';
 
-const imageSizes = [
-	{
-		value: 120,
-		breakpoint: 1,
-	},
-	{
-		value: 170,
-		breakpoint: 1,
-	},
-	{
-		value: 230,
-		breakpoint: 1,
-	},
-	{
-		value: 290,
-		breakpoint: 1112, // at minimum image width, 4 images display at this container size
-	},
-	{
-		value: 350,
-		breakpoint: 1636, // at minimum image width, 6 images display at this container size
-	},
-	{
-		value: 430,
-		breakpoint: 588, // at minimum image width, 2 images display at this container size
-	},
-];
-
-// Default preview size is the third smallest image size if no preview size is set.
-const DEFAULT_PREVIEW_SIZE = imageSizes[ 2 ].value;
+// Default preview size if no preview size is set. It matches the third
+// smallest size in the preview size picker.
+const DEFAULT_PREVIEW_SIZE = 230;
 
 /**
  * Calculate the number of grid columns based on container width and preview size.
