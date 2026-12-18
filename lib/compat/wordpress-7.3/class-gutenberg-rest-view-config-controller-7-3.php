@@ -21,10 +21,10 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 	/**
 	 * Returns the view configuration for the given entity type.
 	 *
-	 * Adds the item count of each view in the view list. Every entry gets a
-	 * `count`, which is `null` when the view's total cannot be counted. The
-	 * counts are added here rather than through the view config filter, so that
-	 * they are computed from the view list after every filter has changed it.
+         * Adds an item count to each view list entry, or `null` when the view's
+         * total cannot be counted. The counts are added here, after every
+         * `get_entity_view_config_{$kind}_{$name}` callback has run, so a callback
+         * that changes a view can't leave it with a stale count.
 	 *
 	 * @since 7.3.0
 	 *
