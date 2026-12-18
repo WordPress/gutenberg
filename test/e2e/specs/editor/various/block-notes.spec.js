@@ -2516,6 +2516,46 @@ test.describe( 'Block Notes', () => {
 			await expect( reply ).toBeVisible();
 		} );
 
+		test( 'restores the reactions of a deleted note', async ( {
+			editor,
+			page,
+			blockNoteUtils,
+		} ) => {
+			await blockNoteUtils.insertBlockWithNote( {
+				content: 'React to me.',
+				note: 'Note with reactions',
+			} );
+			await blockNoteUtils.addReactionToComment( 'Heart' );
+			const reactionButton = page.getByRole( 'button', {
+				name: /heart/i,
+			} );
+			await expect( reactionButton ).toContainText( '1' );
+
+			await blockNoteUtils.deleteNote();
+			await expect(
+				blockNoteUtils.getThread( 'Note with reactions' )
+			).toBeHidden();
+
+			await clickUndo( blockNoteUtils );
+			await expect(
+				blockNoteUtils.getThread( 'Note with reactions' )
+			).toBeVisible();
+			await expect( reactionButton ).toContainText( '1' );
+			await expect( reactionButton ).toHaveAttribute(
+				'aria-pressed',
+				'true'
+			);
+
+			// The reaction is restored on the server, not only in the editor.
+			await editor.saveDraft();
+			await page.reload();
+			await blockNoteUtils.openBlockNoteSidebar();
+			await expect(
+				blockNoteUtils.getThread( 'Note with reactions' )
+			).toBeVisible();
+			await expect( reactionButton ).toContainText( '1' );
+		} );
+
 		test( 'restores a deleted orphaned note', async ( {
 			editor,
 			blockNoteUtils,
