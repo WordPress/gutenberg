@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   DataForm: In the `panel` layout, stop filling the edit button when the pointer is anywhere on a field's row. The row already shows that it can be clicked, so the button keeps only its focus ring.
+-   DataForm: In the `panel` layout, stop filling the edit button when the pointer is anywhere on a field's row. The row already shows that it can be clicked, so the button keeps only its focus ring ([#88792](https://github.com/WordPress/gutenberg/pull/88792)).
 
 ## 22.3.0 (2026-12-16)
 
