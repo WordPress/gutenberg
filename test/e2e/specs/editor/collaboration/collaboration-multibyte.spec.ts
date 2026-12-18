@@ -79,7 +79,7 @@ test.describe( 'Collaboration - Multi-byte character encoding', () => {
 					attributes: { content: 'Hello 😀 World' },
 				},
 			] );
-			expect( blocks[ 0 ].attributes.content ).not.toContain( '�' );
+			expect( blocks[ 0 ].attributes.content ).not.toContain( '\uFFFD' );
 		} ).toPass( { timeout: 5000 } );
 	} );
 } );
