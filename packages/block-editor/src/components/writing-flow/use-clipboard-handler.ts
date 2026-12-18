@@ -12,7 +12,6 @@ import { useNotifyCopy } from '../../utils/use-notify-copy';
 import {
 	getBlocksFromFiles,
 	getInsertableBlocks,
-	preparePasteBlocks,
 	setClipboardBlocks,
 	setContentEditableWrapper,
 } from './utils';
@@ -66,7 +65,6 @@ export default function useClipboardHandler() {
 		__unstableIsSelectionMergeable,
 		__unstableGetSelectedBlocksWithPartialSelection,
 		canInsertBlockType,
-		canRemoveBlocks,
 		getBlockRootClientId,
 		getBlockAttributes,
 		getSelectionStart,
@@ -155,15 +153,6 @@ export default function useClipboardHandler() {
 				! shouldHandleWholeBlocks && ! isSelectionMergeable;
 			event.preventDefault();
 
-			// Bail early if any selected block cannot be removed, so cut
-			// neither flashes, shows a moved notice, nor alters the clipboard.
-			if (
-				event.type === 'cut' &&
-				! canRemoveBlocks( selectedBlockClientIds )
-			) {
-				return;
-			}
-
 			if ( selectedBlockClientIds.length === 1 ) {
 				flashBlock( selectedBlockClientIds[ 0 ] );
 			}
@@ -243,16 +232,8 @@ export default function useClipboardHandler() {
 
 			if ( isFullySelected ) {
 				// Whole blocks are selected, so there's no text field to paste into.
-				if ( ! newBlocks ) {
-					return { type: 'none' };
-				}
-				const preparedBlocks = preparePasteBlocks(
-					newBlocks,
-					registry,
-					selectedBlockClientIds
-				);
-				return preparedBlocks
-					? { type: 'replace', blocks: preparedBlocks }
+				return newBlocks
+					? { type: 'replace', blocks: newBlocks }
 					: { type: 'none' };
 			}
 
@@ -280,18 +261,9 @@ export default function useClipboardHandler() {
 
 			// Pasting over an entirely selected block replaces it, the
 			// equivalent of pasting into an empty block.
-			const preparedBlocks = preparePasteBlocks(
-				newBlocks,
-				registry,
-				isEntireBlockSelected ? selectedBlockClientIds : []
-			);
-			if ( ! preparedBlocks ) {
-				return { type: 'none' };
-			}
-
 			return {
 				type: isEntireBlockSelected ? 'replace' : 'split',
-				blocks: preparedBlocks,
+				blocks: newBlocks,
 			};
 		}
 
