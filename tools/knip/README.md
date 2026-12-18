@@ -28,7 +28,7 @@ If Knip reports a file that is in use, the file is loaded in a way that `package
 
 ## Fixing a report
 
-Delete the unused file or export. When an export is only used inside its own file, Knip does not report it, so you do not need to remove the `export` keyword.
+Delete the unused file or export. Before you delete an export, search its own file for other uses. Knip does not report an export that its file uses, but it misses some uses, such as a computed key like `{ [ NAME ]: value }`. If the file still uses the export, remove only the `export` keyword.
 
 ## Suppressions
 
