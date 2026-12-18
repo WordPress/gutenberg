@@ -24,30 +24,17 @@ test.describe( 'Site Title block', () => {
 		} );
 
 		// Update the site title
-		await siteTitleBlock
-			.getByRole( 'textbox', {
-				name: 'Site title text',
-			} )
-			.fill( 'New Site Title' );
+		const title = siteTitleBlock.getByRole( 'textbox', {
+			name: 'Site title text',
+		} );
+		await title.fill( '' );
+		await title.pressSequentially( 'New Site Title' );
 
 		await editor.publishPost();
 		await page.reload();
 
 		await expect( siteTitleBlock ).toBeVisible();
 		await expect( siteTitleBlock ).toHaveText( 'New Site Title' );
-	} );
-
-	test( 'keeps spaces while typing', async ( { admin, editor, page } ) => {
-		await admin.createNewPost();
-		await editor.insertBlock( { name: 'core/site-title' } );
-		const title = editor.canvas.getByRole( 'textbox', {
-			name: 'Site title text',
-			exact: true,
-		} );
-		await title.click();
-		await page.keyboard.press( 'ControlOrMeta+a' );
-		await page.keyboard.type( 'My new site' );
-		await expect( title ).toHaveText( 'My new site' );
 	} );
 
 	// Reason: The current e2e test setup doesn't provide an easy way to switch between user roles.
