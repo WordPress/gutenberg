@@ -340,11 +340,10 @@ export default function BackgroundImagePanel( {
 
 	const resetBackground = () =>
 		onChange(
-			setImmutably(
-				value,
-				[ 'background', 'backgroundImage' ],
-				undefined
-			)
+			setImmutably( value, [ 'background' ], {
+				gradient: value?.background?.gradient,
+				backgroundClip: value?.background?.backgroundClip,
+			} )
 		);
 
 	const resetGradient = () => {
