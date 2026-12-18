@@ -393,7 +393,7 @@ function MediaTextEdit( {
 						emptyLabel={ __( 'Add media' ) }
 					/>
 				</ToolsPanelItem>
-				{ mediaType === 'image' && mediaUrl && ! useFeaturedImage && (
+				{ mediaType !== 'video' && mediaUrl && ! useFeaturedImage && (
 					<ToolsPanelItem
 						label={ __( 'Alternative text' ) }
 						isShownByDefault
