@@ -12,7 +12,6 @@ import {
 } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { basename, dirname, resolve, posix } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
 import { releaseGitEnvironment } from './version-plan.mts';
 const require = createRequire( import.meta.url );
 const semver: {
@@ -203,14 +202,9 @@ async function validateArchive(
 	const readEntry = ( file: string ) =>
 		execFileSync( 'tar', [ '-xOf', path, `package/${ file }` ] );
 	const packedManifest = JSON.parse( readEntry( 'package.json' ).toString() );
-	// Node resolves conditional exports and imports in key order.
-	if (
-		! isDeepStrictEqual( packedManifest, manifest ) ||
-		JSON.stringify( packedManifest.exports ) !==
-			JSON.stringify( manifest.exports ) ||
-		JSON.stringify( packedManifest.imports ) !==
-			JSON.stringify( manifest.imports )
-	) {
+	// Key order is part of the manifest: Node matches `exports` and `imports`
+	// conditions and TypeScript matches `typesVersions` ranges in key order.
+	if ( JSON.stringify( packedManifest ) !== JSON.stringify( manifest ) ) {
 		throw new Error(
 			`The archive for ${ name }@${ version } has an unexpected package.json.`
 		);
