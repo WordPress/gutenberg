@@ -1383,6 +1383,76 @@ test.describe( 'List View', () => {
 			] );
 	} );
 
+	test( 'expands and collapses all nested blocks from the Options menu', async ( {
+		editor,
+		page,
+		listViewUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/group',
+			innerBlocks: [
+				{
+					name: 'core/group',
+					innerBlocks: [
+						{
+							name: 'core/group',
+							innerBlocks: [
+								{
+									name: 'core/paragraph',
+									attributes: { content: 'Deep' },
+								},
+							],
+						},
+					],
+				},
+			],
+		} );
+
+		const listView = await listViewUtils.openListView();
+		const optionsMenu = page.getByRole( 'menu', { name: 'Options' } );
+
+		await listView
+			.getByRole( 'gridcell', { name: 'Group', exact: true } )
+			.first()
+			.click( { button: 'right' } );
+		await optionsMenu
+			.getByRole( 'menuitem', { name: 'Collapse all' } )
+			.click();
+
+		// Only the outer Group block is left, and its row keeps the focus.
+		await expect( listView.getByRole( 'row' ) ).toHaveCount( 1 );
+		await expect(
+			listView.getByRole( 'link', { name: 'Group' } )
+		).toBeFocused();
+
+		await listView
+			.getByRole( 'link', { name: 'Group', expanded: false } )
+			.click( { button: 'right' } );
+		await optionsMenu
+			.getByRole( 'menuitem', { name: 'Expand all' } )
+			.click();
+
+		// Three Group blocks and the Paragraph block.
+		await expect( listView.getByRole( 'row' ) ).toHaveCount( 4 );
+		await expect(
+			listView.getByRole( 'link', { name: 'Group', expanded: false } )
+		).toHaveCount( 0 );
+		await expect(
+			listView.getByRole( 'link', { name: 'Group' } ).first()
+		).toBeFocused();
+
+		// A block without nested blocks has neither item.
+		await listView
+			.getByRole( 'link', { name: 'Paragraph' } )
+			.click( { button: 'right' } );
+		await expect(
+			optionsMenu.getByRole( 'menuitem', { name: 'Duplicate' } )
+		).toBeVisible();
+		await expect(
+			optionsMenu.getByRole( 'menuitem', { name: 'Expand all' } )
+		).toBeHidden();
+	} );
+
 	test( 'opens the block settings menu on right-click', async ( {
 		editor,
 		page,
