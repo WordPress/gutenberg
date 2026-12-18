@@ -318,6 +318,63 @@ export const WithOverflowMenu: Story = {
 };
 
 /**
+ * When the meta and the actions do not fit beside the label, they move under
+ * it together, on one line. A small action, such as an icon button, stays
+ * beside the label. A link row keeps its chevron, or its new-tab arrow, at
+ * the end.
+ */
+export const NarrowRows: Story = {
+	decorators: [
+		( Story ) => (
+			<div style={ { maxWidth: 280 } }>
+				<Story />
+			</div>
+		),
+	],
+	args: {
+		'aria-label': 'Store',
+		children: [
+			<Item.ContentRow key="payments">
+				<Item.Label>Payment methods</Item.Label>
+				<Item.Description>Cards and wallets.</Item.Description>
+				<Item.Meta>
+					<Badge intent="stable">3 active</Badge>
+				</Item.Meta>
+				<Item.Actions>
+					<Button
+						variant="outline"
+						size="compact"
+						aria-label="Edit payment methods"
+					>
+						Edit
+					</Button>
+					<Button
+						variant="minimal"
+						tone="neutral"
+						size="compact"
+						aria-label="Remove payment methods"
+					>
+						Remove
+					</Button>
+				</Item.Actions>
+			</Item.ContentRow>,
+			<Item.LinkRow href="#docs" openInNewTab key="docs">
+				<Item.Label>Documentation</Item.Label>
+				<Item.Actions>
+					<IconButton
+						label="Download documentation"
+						icon={ download }
+						variant="minimal"
+						tone="neutral"
+						size="compact"
+					/>
+				</Item.Actions>
+			</Item.LinkRow>,
+		],
+	},
+};
+
+/**
  * Several groups in one card, each named by its heading and in its own
  * `Card.FullBleed`. The content renders as a `Stack` to space them, so each
  * `Card.FullBleed` stays a direct child.
