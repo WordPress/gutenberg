@@ -373,6 +373,7 @@ describe( 'npm publication and recovery', () => {
 			version: '1.0.0',
 			private: true,
 			scripts: {
+				preinstall: `node -e "require('node:fs').appendFileSync(process.env.RELEASE_TEST_HOOKS, 'ci legacy-peer-deps=' + process.env.npm_config_legacy_peer_deps + '\\n')"`,
 				postpublish: `node -e "require('node:fs').appendFileSync(process.env.RELEASE_TEST_HOOKS, 'root\\n')"`,
 			},
 		} );
@@ -420,7 +421,7 @@ describe( 'npm publication and recovery', () => {
 				npmReleaseBranch: 'wp/next',
 				distTag: 'next',
 				pluginReleaseBranch: 'trunk',
-				installArgs: [],
+				installArgs: [ '--legacy-peer-deps' ],
 				inputCommit: baseline,
 				changelogCommit: null,
 				changelogTree: null,
@@ -461,7 +462,7 @@ describe( 'npm publication and recovery', () => {
 		expect( published[ names[ 1 ] ][ 'dist-tags' ].next ).toBe( '1.0.1' );
 		expect( published[ names[ 1 ] ].access ).toBe( 'public' );
 		expect( readFileSync( hooks, 'utf8' ) ).toBe(
-			`${ names[ 1 ] }\nroot\n`
+			`ci legacy-peer-deps=true\n${ names[ 1 ] }\nroot\n`
 		);
 		expect(
 			readdirSync( directory ).filter( ( name ) =>
@@ -481,13 +482,35 @@ describe( 'npm publication and recovery', () => {
 		await expect( run( checkout, '--record', recordFile ) ).rejects.toThrow(
 			'git push failed'
 		);
-		expect( scratch() ).toContain( `${ prefix }/replacement/default` );
+		expect( scratch() ).toContain(
+			`${ prefix }/replacement/legacy-peer-deps`
+		);
 		expect( uploads ).toEqual( tags );
 		rmSync( hook );
 		await run( fresh() );
 		expect( uploads ).toEqual( tags );
 		checkPublic();
 	}, 60_000 );
+
+	it.each( [
+		[ [ '--legacy-peer-deps' ], 'true' ],
+		[ [], 'undefined' ],
+	] )(
+		'installs with the recorded npm flags %j',
+		async ( installArgs, legacyPeerDeps ) => {
+			const record = JSON.parse( readFileSync( recordFile, 'utf8' ) );
+			writeFileSync(
+				recordFile,
+				JSON.stringify( { ...record, installArgs } )
+			);
+			await run( checkout, '--record', recordFile );
+			expect( readFileSync( hooks, 'utf8' ) ).toBe(
+				`ci legacy-peer-deps=${ legacyPeerDeps }\n${ names[ 0 ] }\n${ names[ 1 ] }\nroot\n`
+			);
+			checkPublic();
+		},
+		45_000
+	);
 
 	it( 'publishes missing dependencies before consumers on resume', async () => {
 		const version = '1.0.2';
@@ -826,6 +849,7 @@ describe( 'npm publication and recovery', () => {
 					npmReleaseBranch: config.branch,
 					distTag: config.distTag,
 					pluginReleaseBranch: null,
+					installArgs: [],
 				} )
 			);
 		} );

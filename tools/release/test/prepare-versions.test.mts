@@ -291,6 +291,21 @@ describe( 'local npm release preparation', () => {
 		expect( readdirSync( getRecordPath() ) ).toHaveLength( 1 );
 	} );
 
+	it.each( [
+		[ 'next', [ '--legacy-peer-deps' ] ],
+		[ 'latest', [] ],
+		[ 'bugfix', [] ],
+		[ 'wp', [] ],
+	] )( 'records the npm install flags for %s', ( route, installArgs ) => {
+		write( 'packages/a-first/CHANGELOG.md', initialChangelog );
+		commit();
+		const args =
+			route === 'wp' ? [ 'wp', '--wp-version', '7.2' ] : [ route ];
+		expect( prepare( [ ...args, '--dry-run' ] ).installArgs ).toEqual(
+			installArgs
+		);
+	} );
+
 	function withNpm( script: string ) {
 		write( 'packages/a-first/CHANGELOG.md', initialChangelog );
 		write( 'package-lock.json', '{"lockfileVersion":3,"packages":{}}' );
