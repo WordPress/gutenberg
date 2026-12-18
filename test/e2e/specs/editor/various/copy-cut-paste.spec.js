@@ -1475,6 +1475,70 @@ Paragra‸</code></pre>
 		] );
 	} );
 
+	test( 'should not cut a removal-locked block', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Locked', lock: { remove: true } },
+		} );
+		await pageUtils.pressKeys( 'primary+x' );
+
+		// Pasting shows whether the block was written to the clipboard.
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ attributes: { content: 'Locked' } },
+				{ attributes: { content: '' } },
+			] );
+		await expect(
+			page.getByTestId( 'snackbar' ).filter( { hasText: 'Moved' } )
+		).toBeHidden();
+	} );
+
+	test( 'should not cut a partial selection that includes a removal-locked block', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.canvas
+			.locator( 'role=document[name="Add default block"i]' )
+			.click();
+		await page.keyboard.type( 'A block' );
+		await editor.insertBlock( {
+			name: 'core/spacer',
+			attributes: { lock: { remove: true } },
+		} );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'B block' );
+		// Partial select from outer blocks.
+		await pageUtils.pressKeys( 'ArrowLeft', { times: 5 } );
+		await pageUtils.pressKeys( 'shift+ArrowUp' );
+		await expect
+			.poll( () =>
+				page.evaluate( () =>
+					window.wp.data
+						.select( 'core/block-editor' )
+						.getSelectedBlockCount()
+				)
+			)
+			.toBe( 3 );
+		await pageUtils.pressKeys( 'primary+x' );
+
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ name: 'core/paragraph', attributes: { content: 'A block' } },
+				{ name: 'core/spacer' },
+				{ name: 'core/paragraph', attributes: { content: 'B block' } },
+			] );
+	} );
+
 	test.describe( 'Bound text', () => {
 		test.beforeAll( async ( { requestUtils } ) => {
 			await requestUtils.activatePlugin(

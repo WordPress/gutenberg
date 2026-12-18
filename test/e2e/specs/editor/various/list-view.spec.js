@@ -878,6 +878,32 @@ test.describe( 'List View', () => {
 			] );
 	} );
 
+	test( 'should not cut a removal-locked block', async ( {
+		editor,
+		pageUtils,
+		listViewUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/group',
+			attributes: { lock: { remove: true } },
+			innerBlocks: [ { name: 'core/pullquote' } ],
+		} );
+
+		const listView = await listViewUtils.openListView();
+		await listView.getByRole( 'link', { name: 'Group' } ).click();
+		await pageUtils.pressKeys( 'primary+x' );
+		// Pasting on a Group adds the clipboard contents to it, which shows
+		// whether the block was written to the clipboard.
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/group',
+				innerBlocks: [ { name: 'core/pullquote' } ],
+			},
+		] );
+	} );
+
 	test( 'should select blocks using keyboard', async ( {
 		editor,
 		page,
