@@ -9,7 +9,7 @@
  * Controller which provides a REST endpoint for retrieving the default
  * view configuration for a given entity type.
  *
- * Extends the 7.2 controller to add the item count of each view in the view
+ * Extends the 7.2 controller to add an item count to each view list entry.
  * list.
  *
  * @since 7.3.0
