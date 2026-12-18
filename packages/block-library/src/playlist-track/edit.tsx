@@ -138,6 +138,23 @@ const PlaylistTrackEdit = ( {
 		setTemporaryURL( undefined );
 	}
 
+	function onResetTrack() {
+		// Everything below comes from the audio file, so it goes with it, and
+		// the track returns to its placeholder.
+		setAttributes( {
+			blob: undefined,
+			id: undefined,
+			src: undefined,
+			album: undefined,
+			artist: undefined,
+			image: undefined,
+			imageAlt: undefined,
+			length: undefined,
+			title: undefined,
+		} );
+		setTemporaryURL( undefined );
+	}
+
 	function onSelectTrackImage( trackImage?: MediaTrackImage ) {
 		if ( ! trackImage ) {
 			// Failed uploads call onSelect( undefined ). Clear only the temporary
@@ -189,43 +206,85 @@ const PlaylistTrackEdit = ( {
 		setTemporaryImageURL( undefined );
 	}
 
+	/*
+	 * Rendered whether or not the track has audio, so that a track in its
+	 * setup state can be given audio from the toolbar and the inspector as
+	 * well as from the placeholder. Only shown for a single selection.
+	 */
+	const mediaToolbar = isSelected && (
+		<BlockControls group="other">
+			<MediaReplaceFlow
+				name={ src ? __( 'Replace' ) : __( 'Add audio' ) }
+				onSelect={ onSelectTrack }
+				accept="audio/*"
+				mediaId={ id }
+				mediaURL={ src }
+				allowedTypes={ ALLOWED_MEDIA_TYPES }
+				onError={ onUploadError }
+				onReset={ onResetTrack }
+			/>
+		</BlockControls>
+	);
+
+	const mediaInspectorPanel = isSelected && (
+		<InspectorControls group="content">
+			<ToolsPanel
+				label={ __( 'Media' ) }
+				resetAll={ onResetTrack }
+				dropdownMenuProps={ dropdownMenuProps }
+			>
+				<ToolsPanelItem
+					label={ __( 'Audio' ) }
+					hasValue={ () => !! src }
+					onDeselect={ onResetTrack }
+					isShownByDefault
+				>
+					<MediaControl
+						mediaId={ id }
+						mediaUrl={ src }
+						mediaType="audio"
+						filename={ src ? getFilename( src ) : undefined }
+						allowedTypes={ ALLOWED_MEDIA_TYPES }
+						onSelect={ onSelectTrack }
+						onError={ onUploadError }
+						onReset={ onResetTrack }
+						isUploading={ !! temporaryURL }
+						emptyLabel={ __( 'Add audio' ) }
+					/>
+				</ToolsPanelItem>
+			</ToolsPanel>
+		</InspectorControls>
+	);
+
 	if ( ! hasTrackSource ) {
 		return (
-			<div { ...blockProps }>
-				<MediaPlaceholder
-					icon={ <BlockIcon icon={ icon } /> }
-					labels={ {
-						title: __( 'Track' ),
-						instructions: __(
-							'Upload an audio file or pick one from your media library.'
-						),
-					} }
-					onSelect={ onSelectTrack }
-					accept="audio/*"
-					allowedTypes={ ALLOWED_MEDIA_TYPES }
-					value={ attributes }
-					onError={ onUploadError }
-				/>
-			</div>
+			<>
+				{ mediaToolbar }
+				{ mediaInspectorPanel }
+				<div { ...blockProps }>
+					<MediaPlaceholder
+						icon={ <BlockIcon icon={ icon } /> }
+						labels={ {
+							title: __( 'Track' ),
+							instructions: __(
+								'Upload an audio file or pick one from your media library.'
+							),
+						} }
+						onSelect={ onSelectTrack }
+						accept="audio/*"
+						allowedTypes={ ALLOWED_MEDIA_TYPES }
+						value={ attributes }
+						onError={ onUploadError }
+					/>
+				</div>
+			</>
 		);
 	}
 
 	return (
 		<>
-			{ /* Only show if this is a single selection (not multiselect) */ }
-			{ isSelected && (
-				<BlockControls group="other">
-					<MediaReplaceFlow
-						name={ __( 'Replace' ) }
-						onSelect={ onSelectTrack }
-						accept="audio/*"
-						mediaId={ id }
-						mediaURL={ src }
-						allowedTypes={ ALLOWED_MEDIA_TYPES }
-						onError={ onUploadError }
-					/>
-				</BlockControls>
-			) }
+			{ mediaToolbar }
+			{ mediaInspectorPanel }
 			<InspectorControls group="content">
 				<ToolsPanel
 					label={ __( 'Settings' ) }
