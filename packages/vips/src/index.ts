@@ -1272,13 +1272,14 @@ function transformWithGainmap(
  * Background colour for the canvas an arbitrary-angle rotation exposes.
  *
  * Transparent where the image has an alpha channel, white otherwise, which
- * is what WordPress core's GD editor produces for the same rotation.
+ * is what WordPress core's GD editor produces for the same rotation. White
+ * in CMYK is no ink, so zero in every band.
  *
  * @param image Decoded vips image.
  * @return Background pixel value, one entry per band.
  */
 function getRotationBackground( image: Vips.Image ): number[] {
-	if ( image.hasAlpha() ) {
+	if ( image.hasAlpha() || image.interpretation === 'cmyk' ) {
 		return new Array( image.bands ).fill( 0 );
 	}
 	const max = image.format === 'ushort' ? 65535 : 255;

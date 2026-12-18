@@ -17,6 +17,7 @@ const { MockVipsImage, mockState, mockWriteToBuffer } = vi.hoisted( () => {
 		removed: [] as string[],
 		hasPalette: false,
 		hasAlpha: false,
+		interpretation: 'srgb',
 		orientation: 1,
 		size: { width: 100, height: 50 },
 		gainmap: null as null | { calls: string[] },
@@ -36,6 +37,9 @@ const { MockVipsImage, mockState, mockWriteToBuffer } = vi.hoisted( () => {
 		height: number;
 		bands = 3;
 		format = 'uchar';
+		get interpretation() {
+			return state.interpretation;
+		}
 		onProgress = () => {};
 		kill = false;
 		gainmap?: ImageMock;
@@ -180,6 +184,7 @@ describe( 'editImage', () => {
 		mockState.setImageCalls.length = 0;
 		mockState.hasPalette = false;
 		mockState.hasAlpha = false;
+		mockState.interpretation = 'srgb';
 		mockState.orientation = 1;
 		mockState.size = { width: 100, height: 50 };
 		mockState.gainmap = null;
@@ -239,6 +244,16 @@ describe( 'editImage', () => {
 		mockState.hasAlpha = true;
 
 		await editImage( 'item', buffer, 'image/png', [ rotate( 30 ) ] );
+
+		expect( mockState.calls ).toEqual( [
+			'rotate(30,{"background":[0,0,0]})',
+		] );
+	} );
+
+	it( 'rotates a CMYK image by an arbitrary angle onto a no-ink canvas', async () => {
+		mockState.interpretation = 'cmyk';
+
+		await editImage( 'item', buffer, 'image/jpeg', [ rotate( 30 ) ] );
 
 		expect( mockState.calls ).toEqual( [
 			'rotate(30,{"background":[0,0,0]})',
