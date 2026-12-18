@@ -23,7 +23,6 @@ test.describe( 'Template Part Focus mode', () => {
 
 		// Check that we're editing the template
 		await expect( page.locator( 'h1' ) ).toContainText( 'Blog Home' );
-		await expect( page.locator( 'h1' ) ).toContainText( 'Template' );
 
 		// Click Template Part
 		await editor.canvas
@@ -37,14 +36,17 @@ test.describe( 'Template Part Focus mode', () => {
 
 		// Check if focus mode is active
 		await expect( page.locator( 'h1' ) ).toContainText( 'Header' );
-		await expect( page.locator( 'h1' ) ).toContainText( 'Template Part' );
+		await expect(
+			page
+				.getByRole( 'region', { name: 'Editor top bar' } )
+				.getByRole( 'button', { name: 'Back', exact: true } )
+		).toBeVisible();
 
 		// Go back
 		await page.getByRole( 'button', { name: 'Back' } ).click();
 
 		// Check that we're editing the template
 		await expect( page.locator( 'h1' ) ).toContainText( 'Blog Home' );
-		await expect( page.locator( 'h1' ) ).toContainText( 'Template' );
 	} );
 
 	test( 'Should restore the selected block after returning from the template part.', async ( {

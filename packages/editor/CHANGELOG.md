@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Document bar: Label the Back button and name where it leads when a section is edited in place, show an icon for what is being edited, and add a menu of the document's actions next to the title. `DocumentBar` takes an optional `onActionPerformed` prop ([#88739](https://github.com/WordPress/gutenberg/pull/88739)).
+
 ### Bug Fixes
 
 -   Notes: Name the reply field after its visible "Reply or @ mention" text, remove the internal note ID from the edit field's accessible name, and name the edit field of a reply "Edit reply" ([#87442](https://github.com/WordPress/gutenberg/pull/87442)).

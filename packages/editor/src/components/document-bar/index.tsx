@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { __, isRTL } from '@wordpress/i18n';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import {
 	Button as WCButton,
@@ -9,7 +9,14 @@ import {
 	type IconType,
 } from '@wordpress/components';
 import { BlockIcon, store as blockEditorStore } from '@wordpress/block-editor';
-import { chevronLeftSmall, chevronRightSmall, layout } from '@wordpress/icons';
+import {
+	chevronDown,
+	chevronLeft,
+	chevronRight,
+	layout,
+	symbol,
+	symbolFilled,
+} from '@wordpress/icons';
 import {
 	store as coreStore,
 	privateApis as coreDataPrivateApis,
@@ -18,38 +25,40 @@ import { store as commandsStore } from '@wordpress/commands';
 import type { MouseEvent } from 'react';
 import { useRef, useEffect } from '@wordpress/element';
 import { useReducedMotion } from '@wordpress/compose';
-import { decodeEntities } from '@wordpress/html-entities';
 import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import { TEMPLATE_POST_TYPES } from '../../store/constants';
 import { store as editorStore } from '../../store';
-import usePageTypeBadge from '../../utils/pageTypeBadge';
 import { getStylesCanvasTitle } from '../styles-canvas';
 import { unlock } from '../../lock-unlock';
 import useEditedSectionDetails from './useEditedSectionDetails';
+import PostActions from '../post-actions';
 
 const { getTemplateInfo } = unlock( coreDataPrivateApis );
 const MotionButton = motion.create( WCButton );
 
 /**
  * This component renders a navigation bar at the top of the editor. It displays the title of the current document,
- * a back button (if applicable), and a command center button. It also handles different states of the document,
- * such as "not found" or "unsynced".
+ * a back button (if applicable), a command center button, and a menu of the document's actions. It also handles
+ * different states of the document, such as "not found" or "unsynced".
  *
  * @example
  * ```jsx
  * <DocumentBar />
  * ```
  *
- * @param props       The component props.
- * @param props.title A title for the document, defaulting to the document or template title currently being edited.
- * @param props.icon  An icon for the document, no default.
- *                    (A default icon indicating the document post type is no longer used.)
+ * @param props                   The component props.
+ * @param props.title             A title for the document, defaulting to the document or template title currently being edited.
+ * @param props.icon              An icon for the document. Defaults to one that says what is being edited: the layout icon
+ *                                for a template, or a page shown with its template, and the synced icon for a template part
+ *                                or synced pattern.
+ * @param props.onActionPerformed Called after an action from the document's menu runs.
  *
  * @return The rendered DocumentBar component.
  */
 export default function DocumentBar( props: {
 	title?: string;
 	icon?: IconType;
+	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
 } ) {
 	// Get action to lock the pattern design
 	const { stopEditingContentOnlySection } = unlock(
@@ -62,7 +71,6 @@ export default function DocumentBar( props: {
 	const {
 		postId,
 		postType,
-		postTypeLabel,
 		documentTitle,
 		isNotFound,
 		templateTitle,
@@ -79,7 +87,6 @@ export default function DocumentBar( props: {
 
 		const {
 			getEditedEntityRecord,
-			getPostType,
 			getCurrentTheme,
 			isResolving: isResolvingSelector,
 		} = select( coreStore );
@@ -98,7 +105,6 @@ export default function DocumentBar( props: {
 			templateTypes,
 			template: _document,
 		} );
-		const _postTypeLabel = getPostType( _postType! )?.labels?.singular_name;
 
 		// Check if styles canvas is active and get its title
 		const { getStylesPath, getShowStylebook } = unlock(
@@ -114,7 +120,6 @@ export default function DocumentBar( props: {
 		return {
 			postId: _postId,
 			postType: _postType,
-			postTypeLabel: _postTypeLabel,
 			documentTitle: _document.title,
 			isNotFound:
 				! _document &&
@@ -145,7 +150,37 @@ export default function DocumentBar( props: {
 		props.title ||
 		stylesCanvasTitle ||
 		entityTitle;
-	const icon = props.icon;
+
+	// Template parts and synced patterns are global: they are shared, and
+	// changing one changes it everywhere it is shown.
+	const isGlobal = unlockedPatternInfo
+		? [ 'template-part', 'synced-pattern' ].includes(
+				unlockedPatternInfo.type
+			)
+		: [ 'wp_template_part', 'wp_block' ].includes( postType ?? '' );
+
+	// An icon that says what is being edited, unless the title is not the
+	// document's own.
+	let icon = props.icon;
+	if ( ! icon && ! props.title && ! stylesCanvasTitle ) {
+		const type = unlockedPatternInfo?.type ?? postType;
+		if ( type === 'template-part' || type === 'wp_template_part' ) {
+			icon = symbolFilled;
+		} else if ( type === 'synced-pattern' || type === 'wp_block' ) {
+			icon = symbol;
+		} else if (
+			! unlockedPatternInfo &&
+			( isTemplate || isTemplatePreview )
+		) {
+			// A template, or a page shown with the template around it.
+			icon = layout;
+		}
+	}
+
+	// The document's actions act on the document itself, so they are left out
+	// while a section of it is edited, and for a title that is not its own.
+	const hasActions =
+		! unlockedPatternInfo && ! props.title && ! stylesCanvasTitle;
 
 	// Determine the back button action
 	const handleBackClick = ( event: MouseEvent ) => {
@@ -156,8 +191,6 @@ export default function DocumentBar( props: {
 			( onNavigateToPreviousEntityRecord as () => void )();
 		}
 	};
-
-	const pageTypeBadge = usePageTypeBadge( postId! );
 
 	const mountedRef = useRef( false );
 	const slideFromEnd = isRTL() ? 'translateX(-15%)' : 'translateX(15%)';
@@ -170,13 +203,25 @@ export default function DocumentBar( props: {
 		<div
 			className={ clsx( 'editor-document-bar', {
 				'has-back-button': hasBackButton,
+				'is-global': isGlobal,
 			} ) }
 		>
 			<AnimatePresence>
 				{ hasBackButton && (
 					<MotionButton
 						className="editor-document-bar__back"
-						icon={ isRTL() ? chevronRightSmall : chevronLeftSmall }
+						icon={ isRTL() ? chevronRight : chevronLeft }
+						// The visible label leaves where Back leads to be read
+						// from the page around it, so the name says it.
+						aria-label={
+							unlockedPatternInfo && entityTitle
+								? sprintf(
+										/* translators: %s: Title of the page or template that the section being edited is part of. */
+										__( 'Back to %s' ),
+										stripHTML( entityTitle )
+									)
+								: undefined
+						}
 						onClick={ handleBackClick }
 						size="compact"
 						initial={
@@ -194,12 +239,6 @@ export default function DocumentBar( props: {
 					</MotionButton>
 				) }
 			</AnimatePresence>
-			{ ! isTemplate && isTemplatePreview && ! hasBackButton && (
-				<BlockIcon
-					icon={ layout }
-					className="editor-document-bar__icon-layout"
-				/>
-			) }
 			{ isNotFound ? (
 				<WCText>{ __( 'Document not found' ) }</WCText>
 			) : (
@@ -230,40 +269,33 @@ export default function DocumentBar( props: {
 							isReducedMotion ? { duration: 0 } : undefined
 						}
 					>
-						{ icon && <BlockIcon icon={ icon } /> }
+						{ icon && (
+							<BlockIcon
+								className="editor-document-bar__icon"
+								icon={ icon }
+							/>
+						) }
 						<WCText size="body" as="h1" color="inherit">
 							<span className="editor-document-bar__post-title">
 								{ title
 									? stripHTML( title )
 									: __( 'No title' ) }
 							</span>
-							{ unlockedPatternInfo && (
-								<span className="editor-document-bar__post-type-label">
-									<span aria-hidden="true">·</span>{ ' ' }
-									{ unlockedPatternInfo.type ===
-									'template-part'
-										? __( 'Template Part' )
-										: __( 'Pattern' ) }
-								</span>
-							) }
-							{ ! unlockedPatternInfo && pageTypeBadge && (
-								<span className="editor-document-bar__post-type-label">
-									<span aria-hidden="true">·</span>{ ' ' }
-									{ pageTypeBadge }
-								</span>
-							) }
-							{ ! unlockedPatternInfo &&
-								postTypeLabel &&
-								! props.title &&
-								! pageTypeBadge && (
-									<span className="editor-document-bar__post-type-label">
-										<span aria-hidden="true">·</span>{ ' ' }
-										{ decodeEntities( postTypeLabel ) }
-									</span>
-								) }
 						</WCText>
 					</motion.div>
 				</WCButton>
+			) }
+			{ ! isNotFound && hasActions && (
+				<PostActions
+					postType={ postType ?? undefined }
+					postId={ postId ?? undefined }
+					onActionPerformed={ props.onActionPerformed }
+					icon={ chevronDown }
+					label={ __( 'Document actions' ) }
+					align="center"
+					className="editor-document-bar__actions"
+					size="compact"
+				/>
 			) }
 		</div>
 	);

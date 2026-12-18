@@ -133,7 +133,10 @@ test.describe( 'Test Custom Post Types', () => {
 	} ) => {
 		await admin.createNewPost( { postType: 'hierar-no-title' } );
 		await editor.openDocumentSettingsSidebar();
-		await page.getByRole( 'button', { name: 'Actions' } ).click();
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'button', { name: 'Actions' } )
+			.click();
 		await expect(
 			page.getByRole( 'menuitem', { name: 'Rename' } )
 		).toHaveCount( 0 );
