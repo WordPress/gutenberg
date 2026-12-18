@@ -43,6 +43,8 @@ const EXTRA_ENTRIES: Record< string, string[] > = {
 	// `bin/wp-scripts.js` runs each script by name, and projects import the
 	// configs and plugins by path.
 	scripts: [ 'scripts/*.js', 'config/*.@(js|cjs|mjs)', 'plugins/*/index.js' ],
+	// `tools/eslint/config.mjs` imports it.
+	'wp-build': [ 'eslint-overrides.cjs' ],
 };
 
 /**
