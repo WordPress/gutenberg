@@ -36,11 +36,25 @@ class Tests_REST_Notes_Controller_7_3 extends WP_Test_REST_TestCase {
 	protected static $subscriber_id;
 
 	/**
+	 * Author user id. Can edit their own post only.
+	 *
+	 * @var int
+	 */
+	protected static $author_id;
+
+	/**
 	 * Post the notes hang off.
 	 *
 	 * @var int
 	 */
 	protected static $post_id;
+
+	/**
+	 * Post owned by the author, which the author can edit.
+	 *
+	 * @var int
+	 */
+	protected static $author_post_id;
 
 	/**
 	 * Creates shared fixtures.
@@ -51,11 +65,19 @@ class Tests_REST_Notes_Controller_7_3 extends WP_Test_REST_TestCase {
 		self::$editor_id       = $factory->user->create( array( 'role' => 'editor' ) );
 		self::$other_editor_id = $factory->user->create( array( 'role' => 'editor' ) );
 		self::$subscriber_id   = $factory->user->create( array( 'role' => 'subscriber' ) );
+		self::$author_id       = $factory->user->create( array( 'role' => 'author' ) );
 
 		self::$post_id = $factory->post->create(
 			array(
 				'post_author' => self::$editor_id,
 				'post_status' => 'publish',
+			)
+		);
+
+		self::$author_post_id = $factory->post->create(
+			array(
+				'post_author' => self::$author_id,
+				'post_status' => 'draft',
 			)
 		);
 	}
@@ -67,8 +89,10 @@ class Tests_REST_Notes_Controller_7_3 extends WP_Test_REST_TestCase {
 		self::delete_user( self::$editor_id );
 		self::delete_user( self::$other_editor_id );
 		self::delete_user( self::$subscriber_id );
+		self::delete_user( self::$author_id );
 
 		wp_delete_post( self::$post_id, true );
+		wp_delete_post( self::$author_post_id, true );
 	}
 
 	/**
@@ -455,5 +479,223 @@ class Tests_REST_Notes_Controller_7_3 extends WP_Test_REST_TestCase {
 
 		$this->assertArrayHasKey( 'replies', $props );
 		$this->assertArrayHasKey( 'reply_count', $props );
+	}
+
+	/**
+	 * Dispatches a request that writes to the notes route.
+	 *
+	 * @param string $method HTTP method.
+	 * @param string $route  Route.
+	 * @param array  $params Body parameters.
+	 * @return WP_REST_Response Response object.
+	 */
+	protected function write_note( string $method, string $route, array $params ): WP_REST_Response {
+		$request = new WP_REST_Request( $method, $route );
+		$request->set_body_params( $params );
+
+		return rest_get_server()->dispatch( $request );
+	}
+
+	/**
+	 * A reply cannot be attached to a thread on a post the author cannot edit.
+	 *
+	 * @covers ::create_item
+	 */
+	public function test_create_reply_rejects_a_parent_on_another_post(): void {
+		$thread = $this->create_note();
+
+		wp_set_current_user( self::$author_id );
+
+		$response = $this->write_note(
+			'POST',
+			self::ROUTE,
+			array(
+				'post'    => self::$author_post_id,
+				'parent'  => $thread,
+				'content' => 'Injected reply.',
+				'status'  => 'hold',
+			)
+		);
+
+		$this->assertErrorResponse( 'rest_comment_invalid_parent', $response, 400 );
+
+		wp_set_current_user( self::$editor_id );
+		$this->assertSame( array(), $this->get_notes()->get_data()[0]['replies'] );
+	}
+
+	/**
+	 * A reply's parent must be a note.
+	 *
+	 * @covers ::create_item
+	 */
+	public function test_create_reply_rejects_a_comment_parent(): void {
+		$comment_id = self::factory()->comment->create( array( 'comment_post_ID' => self::$post_id ) );
+
+		wp_set_current_user( self::$editor_id );
+
+		$response = $this->write_note(
+			'POST',
+			self::ROUTE,
+			array(
+				'post'    => self::$post_id,
+				'parent'  => $comment_id,
+				'content' => 'A reply.',
+				'status'  => 'hold',
+			)
+		);
+
+		$this->assertErrorResponse( 'rest_comment_invalid_parent', $response, 400 );
+	}
+
+	/**
+	 * A reply stored on another post is not nested into the thread.
+	 *
+	 * @covers ::get_items
+	 */
+	public function test_get_items_skips_a_reply_on_another_post(): void {
+		$thread = $this->create_note();
+		$this->create_note(
+			array(
+				'comment_post_ID' => self::$author_post_id,
+				'comment_parent'  => $thread,
+				'user_id'         => self::$author_id,
+			)
+		);
+
+		wp_set_current_user( self::$editor_id );
+
+		$data = $this->get_notes()->get_data();
+
+		$this->assertSame( array(), $data[0]['replies'] );
+		$this->assertSame( 0, $data[0]['reply_count'] );
+	}
+
+	/**
+	 * Every requested post must be a real one.
+	 *
+	 * @covers ::get_items_permissions_check
+	 */
+	public function test_get_items_rejects_post_zero(): void {
+		wp_set_current_user( self::$editor_id );
+
+		$response = $this->get_notes( array( 'post' => array( 0, self::$post_id ) ) );
+
+		$this->assertErrorResponse( 'rest_notes_invalid_post', $response, 400 );
+	}
+
+	/**
+	 * The anonymous commenter fields cannot be written through the route.
+	 *
+	 * @covers ::create_item
+	 */
+	public function test_create_item_ignores_the_anonymous_commenter_fields(): void {
+		wp_set_current_user( self::$editor_id );
+
+		$response = $this->write_note(
+			'POST',
+			self::ROUTE,
+			array(
+				'post'              => self::$post_id,
+				'content'           => 'A note.',
+				'status'            => 'hold',
+				'author_ip'         => 'not-an-ip',
+				'author_user_agent' => 'Spoofed agent',
+				'author_url'        => 'https://example.org',
+			)
+		);
+
+		$this->assertSame( 201, $response->get_status() );
+
+		$note = get_comment( $response->get_data()['id'] );
+		$this->assertNotSame( 'not-an-ip', $note->comment_author_IP );
+		$this->assertNotSame( 'Spoofed agent', $note->comment_agent );
+		$this->assertNotSame( 'https://example.org', $note->comment_author_url );
+	}
+
+	/**
+	 * A non-string commenter field does not break the request.
+	 *
+	 * @covers ::update_item
+	 */
+	public function test_update_item_ignores_a_non_string_commenter_field(): void {
+		$note = $this->create_note();
+
+		wp_set_current_user( self::$editor_id );
+
+		$response = $this->write_note(
+			'PUT',
+			self::ROUTE . '/' . $note,
+			array(
+				'content'      => 'Edited.',
+				'author_email' => array( 'not', 'a', 'string' ),
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status() );
+	}
+
+	/**
+	 * A note cannot be moved to another post through the route.
+	 *
+	 * @covers ::update_item
+	 */
+	public function test_update_item_rejects_moving_a_note(): void {
+		$note = $this->create_note();
+
+		wp_set_current_user( self::$editor_id );
+
+		$response = $this->write_note(
+			'PUT',
+			self::ROUTE . '/' . $note,
+			array( 'post' => self::$author_post_id )
+		);
+
+		$this->assertErrorResponse( 'rest_note_cannot_move', $response, 400 );
+		$this->assertSame( (string) self::$post_id, get_comment( $note )->comment_post_ID );
+	}
+
+	/**
+	 * A note cannot be reparented through the route.
+	 *
+	 * @covers ::update_item
+	 */
+	public function test_update_item_rejects_reparenting_a_note(): void {
+		$thread = $this->create_note();
+		$note   = $this->create_note();
+
+		wp_set_current_user( self::$editor_id );
+
+		$response = $this->write_note(
+			'PUT',
+			self::ROUTE . '/' . $note,
+			array( 'parent' => $thread )
+		);
+
+		$this->assertErrorResponse( 'rest_note_cannot_move', $response, 400 );
+		$this->assertSame( '0', get_comment( $note )->comment_parent );
+	}
+
+	/**
+	 * Sending a note's current post and parent back is not a move.
+	 *
+	 * @covers ::update_item
+	 */
+	public function test_update_item_accepts_the_current_post_and_parent(): void {
+		$thread = $this->create_note();
+		$reply  = $this->create_note( array( 'comment_parent' => $thread ) );
+
+		wp_set_current_user( self::$editor_id );
+
+		$response = $this->write_note(
+			'PUT',
+			self::ROUTE . '/' . $reply,
+			array(
+				'post'    => self::$post_id,
+				'parent'  => $thread,
+				'content' => 'Edited.',
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status() );
 	}
 }

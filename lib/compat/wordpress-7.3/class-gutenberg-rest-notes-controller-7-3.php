@@ -67,12 +67,23 @@ class Gutenberg_REST_Notes_Controller_7_3 extends Gutenberg_REST_Comment_Control
 			);
 		}
 
-		$post_ids = array_filter( array_map( 'absint', (array) $request['post'] ) );
+		$requested = (array) $request['post'];
 
-		if ( empty( $post_ids ) ) {
+		if ( empty( $requested ) ) {
 			return new WP_Error(
 				'rest_notes_missing_post',
 				__( 'Notes must be requested for at least one post.', 'gutenberg' ),
+				array( 'status' => 400 )
+			);
+		}
+
+		// The query receives the request as is, so every ID must be checked.
+		$post_ids = array_filter( array_map( 'absint', $requested ) );
+
+		if ( count( $post_ids ) !== count( $requested ) ) {
+			return new WP_Error(
+				'rest_notes_invalid_post',
+				__( 'Invalid post ID.', 'gutenberg' ),
 				array( 'status' => 400 )
 			);
 		}
@@ -188,7 +199,59 @@ class Gutenberg_REST_Notes_Controller_7_3 extends Gutenberg_REST_Comment_Control
 	public function create_item( $request ) {
 		$request['type'] = 'note';
 
+		$this->remove_commenter_fields( $request );
+
 		return parent::create_item( $request );
+	}
+
+	/**
+	 * Updates a note.
+	 *
+	 * A note stays on its post and in its thread: replies and reactions are
+	 * tied to both, and the editor never moves one.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param WP_REST_Request $request Full details about the request.
+	 * @return WP_REST_Response|WP_Error Response object on success, or WP_Error object on failure.
+	 */
+	public function update_item( $request ) {
+		$note = $this->get_comment( absint( $request['id'] ) );
+
+		if ( is_wp_error( $note ) ) {
+			return $note;
+		}
+
+		$is_moving = isset( $request['post'] ) && absint( $request['post'] ) !== (int) $note->comment_post_ID;
+		$is_moving = $is_moving || ( isset( $request['parent'] ) && absint( $request['parent'] ) !== (int) $note->comment_parent );
+
+		if ( $is_moving ) {
+			return new WP_Error(
+				'rest_note_cannot_move',
+				__( 'A note cannot be moved to another post or thread.', 'gutenberg' ),
+				array( 'status' => 400 )
+			);
+		}
+
+		$this->remove_commenter_fields( $request );
+
+		return parent::update_item( $request );
+	}
+
+	/**
+	 * Removes the anonymous commenter fields from a write request.
+	 *
+	 * They are not in the schema, so nothing validates them, but the comments
+	 * controller would still store them.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param WP_REST_Request $request Full details about the request.
+	 */
+	protected function remove_commenter_fields( WP_REST_Request $request ): void {
+		foreach ( array( 'author_email', 'author_ip', 'author_url', 'author_user_agent' ) as $field ) {
+			unset( $request[ $field ] );
+		}
 	}
 
 	/**
@@ -500,9 +563,15 @@ class Gutenberg_REST_Notes_Controller_7_3 extends Gutenberg_REST_Comment_Control
 		$replies_by_parent = array();
 		$counts_by_parent  = array();
 
+		// A reply only belongs to a thread on its own post.
 		$notes = array();
 		foreach ( $replies as $reply ) {
-			if ( $reply instanceof WP_Comment ) {
+			if ( ! $reply instanceof WP_Comment ) {
+				continue;
+			}
+
+			$thread = get_comment( (int) $reply->comment_parent );
+			if ( $thread && $thread->comment_post_ID === $reply->comment_post_ID ) {
 				$notes[] = $reply;
 			}
 		}
