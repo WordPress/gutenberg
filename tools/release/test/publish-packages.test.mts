@@ -1,6 +1,7 @@
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	readdirSync,
@@ -39,6 +40,15 @@ const names = [ '@fixture/a', '@fixture/b', '@fixture/c' ];
 const tags = [ '@fixture/a@1.0.1', '@fixture/b@1.0.1' ];
 const prefix = 'refs/npm-release/wp-next';
 const previousHead = '1'.repeat( 40 );
+// Records each publisher wait in RELEASE_TEST_WAITS and returns at once.
+const skipWaitsPreload = `
+const timers = require( 'node:timers/promises' );
+timers.setTimeout = async ( delay, value ) => {
+	require( 'node:fs' ).appendFileSync( process.env.RELEASE_TEST_WAITS, delay + '\\n' );
+	return value;
+};
+require( 'node:module' ).syncBuiltinESMExports();
+`;
 
 type Manifest = { name: string; version: string; gitHead: string };
 type Packument = {
@@ -142,6 +152,8 @@ describe( 'npm publication and recovery', () => {
 	let reads: string[];
 	let lostResponse: boolean;
 	let hideOnce: { name: string; onRead?: () => void } | undefined;
+	let hidden: string | undefined;
+	let skipWaits: boolean;
 	let failedLookup: string | undefined;
 	let unavailableOnce: string | undefined;
 	let server: ReturnType< typeof createServer >;
@@ -221,11 +233,15 @@ describe( 'npm publication and recovery', () => {
 				( [ key ] ) => ! /^npm_config_|^GIT_/i.test( key )
 			)
 		);
-		return exec( process.execPath, [ cli, cwd, 'next', ...args ], {
+		const node = skipWaits
+			? [ '--require', join( directory, 'skip-waits.cjs' ) ]
+			: [];
+		return exec( process.execPath, [ ...node, cli, cwd, 'next', ...args ], {
 			env: {
 				...env,
 				TMPDIR: directory,
 				RELEASE_TEST_HOOKS: hooks,
+				RELEASE_TEST_WAITS: join( directory, 'waits.log' ),
 				npm_config_userconfig: join( directory, 'npmrc' ),
 				npm_config_globalconfig: join( directory, 'global-npmrc' ),
 				npm_config_cache: join( directory, 'cache' ),
@@ -238,6 +254,12 @@ describe( 'npm publication and recovery', () => {
 	}
 	function scratch() {
 		return git( 'ls-remote', '--refs', 'origin', `${ prefix }/*` );
+	}
+	function waits() {
+		const log = join( directory, 'waits.log' );
+		return existsSync( log )
+			? readFileSync( log, 'utf8' ).trimEnd().split( '\n' ).map( Number )
+			: [];
 	}
 	function checkPublic() {
 		expect( gitAt( remote, 'rev-parse', 'refs/heads/wp/next' ) ).toBe(
@@ -262,6 +284,8 @@ describe( 'npm publication and recovery', () => {
 		reads = [];
 		lostResponse = false;
 		hideOnce = undefined;
+		hidden = undefined;
+		skipWaits = false;
 		failedLookup = undefined;
 		unavailableOnce = undefined;
 		server = createServer( async ( request, response ) => {
@@ -289,6 +313,8 @@ describe( 'npm publication and recovery', () => {
 				} else if ( published[ name ] && unavailableOnce === name ) {
 					unavailableOnce = undefined;
 					send( 503, { error: 'Service unavailable' } );
+				} else if ( published[ name ] && hidden === name ) {
+					send( 404, { error: 'Not visible yet' } );
 				} else if ( published[ name ] && hideOnce?.name === name ) {
 					hideOnce.onRead?.();
 					hideOnce = undefined;
@@ -330,6 +356,7 @@ describe( 'npm publication and recovery', () => {
 			`//127.0.0.1:${ port }/:_authToken=fixture\n`
 		);
 		writeFileSync( join( directory, 'global-npmrc' ), '' );
+		writeFileSync( join( directory, 'skip-waits.cjs' ), skipWaitsPreload );
 		gitAt(
 			directory,
 			'init',
@@ -592,9 +619,24 @@ describe( 'npm publication and recovery', () => {
 		checkPublic();
 	}, 45_000 );
 
-	it( 'warns about a lost reply and resumes without repeating the upload', async () => {
+	it( 'waits for a version after a lost reply and finishes in the same run', async () => {
 		lostResponse = true;
 		hideOnce = { name: names[ 0 ] };
+		const { stdout, stderr } = await run(
+			checkout,
+			'--record',
+			recordFile
+		);
+		expect( stderr ).toContain( `npm may have accepted ${ tags[ 0 ] }` );
+		expect( JSON.parse( stdout ).status ).toBe( 'published' );
+		expect( uploads ).toEqual( tags );
+		checkPublic();
+	}, 45_000 );
+
+	it( 'warns about a lost reply and resumes without repeating the upload', async () => {
+		lostResponse = true;
+		hidden = names[ 0 ];
+		skipWaits = true;
 		await expect(
 			run( checkout, '--record', recordFile )
 		).rejects.toMatchObject( {
@@ -604,7 +646,11 @@ describe( 'npm publication and recovery', () => {
 		} );
 		expect( uploads ).toEqual( [ tags[ 0 ] ] );
 		expect( scratch() ).toContain( `${ prefix }/commit` );
+		expect( waits() ).toEqual( [
+			1_000, 2_000, 4_000, 8_000, 16_000, 32_000, 64_000,
+		] );
 
+		hidden = undefined;
 		await run( fresh() );
 		expect( uploads ).toEqual( tags );
 		checkPublic();
@@ -612,12 +658,14 @@ describe( 'npm publication and recovery', () => {
 
 	it( 'warns before explicit cancellation when npm still reports a missing version', async () => {
 		lostResponse = true;
-		hideOnce = { name: names[ 0 ] };
+		hidden = names[ 0 ];
+		skipWaits = true;
 		await expect(
 			run( checkout, '--record', recordFile )
 		).rejects.toThrow();
 		expect( uploads ).toEqual( [ tags[ 0 ] ] );
 		expect( scratch() ).toContain( `${ prefix }/commit` );
+		hidden = undefined;
 		hideOnce = { name: names[ 0 ] };
 		const { stdout, stderr } = await run( fresh(), '--cancel' );
 		expect( stderr ).toContain( 'automatic recovery' );
