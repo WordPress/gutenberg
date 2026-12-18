@@ -6,7 +6,7 @@ import type { PostPublishButtonProps, SavedEntity } from './types';
 
 const noop = () => {};
 
-export function PostPublishButton( {
+function PostPublishButton( {
 	forceIsDirty,
 	isOpen,
 	isToggle,
