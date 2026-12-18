@@ -624,6 +624,20 @@
 				"default": {}
 			}
 		},
+		"packages/edit-site/src/components/page-patterns/use-patterns.ts": {
+			"exports": {
+				"usePatterns": {}
+			}
+		},
+		"packages/edit-site/src/utils/constants.ts": {
+			"exports": {
+				"LAYOUT_GRID": {},
+				"LAYOUT_TABLE": {},
+				"OPERATOR_IS": {},
+				"OPERATOR_IS_NOT": {},
+				"TEMPLATE_ORIGINS": {}
+			}
+		},
 		"packages/editor/src/components/collaborators-presence/avatar-group/index.ts": {
 			"types": {
 				"AvatarGroupProps": {}
