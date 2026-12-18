@@ -436,18 +436,31 @@ test.each( [
 	}
 );
 
-test.each( [ 'exports', 'imports' ] )(
-	'rejects a hook that changes only the order of conditions in %s',
-	async ( field ) => {
-		const key = field === 'exports' ? '.' : '#internal';
+test.each( [
+	[
+		'exports',
+		{ '.': { import: './module.js', default: './index.js' } },
+		"p.exports['.']",
+	],
+	[
+		'imports',
+		{ '#internal': { import: './module.js', default: './index.js' } },
+		"p.imports['#internal']",
+	],
+	[
+		'typesVersions',
+		{ '>=5.0': { '*': [ 'ts5/*' ] }, '*': { '*': [ 'old/*' ] } },
+		'p.typesVersions',
+	],
+] )(
+	'rejects a hook that changes only the key order in %s',
+	async ( field, value, reordered ) => {
 		const { checkout, output, git, commit } = fixture( field, {
 			[ manifestPath ]: JSON.stringify( {
 				...target,
-				[ field ]: {
-					[ key ]: { import: './module.js', default: './index.js' },
-				},
+				[ field ]: value,
 				scripts: {
-					prepack: `node -e "const p = require('./package.json'); const map = p.${ field }; map['${ key }'] = Object.fromEntries(Object.entries(map['${ key }']).reverse()); require('node:fs').writeFileSync('package.json', JSON.stringify(p))"`,
+					prepack: `node -e "const p = require('./package.json'); ${ reordered } = Object.fromEntries(Object.entries(${ reordered }).reverse()); require('node:fs').writeFileSync('package.json', JSON.stringify(p))"`,
 				},
 			} ),
 		} );
