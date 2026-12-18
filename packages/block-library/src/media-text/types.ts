@@ -29,6 +29,9 @@ export interface MediaTextAttributes extends Record< string, unknown > {
 	focalPoint?: FocalPoint;
 	useFeaturedImage: boolean;
 	allowedBlocks?: string[];
+	metadata?: {
+		bindings?: Record< string, { source?: string } >;
+	};
 	anchor?: string;
 	backgroundColor?: string;
 	gradient?: string;

@@ -216,7 +216,11 @@ function MediaTextEdit( {
 		verticalAlignment,
 		allowedBlocks,
 		useFeaturedImage,
+		metadata,
 	} = attributes;
+	const lockHrefControls =
+		!! patternOverrides ||
+		metadata?.bindings?.__default?.source === 'core/pattern-overrides';
 	const allowedMediaTypes = patternOverrides
 		? [ mediaType || 'image' ]
 		: ALLOWED_MEDIA_TYPES;
@@ -573,23 +577,26 @@ function MediaTextEdit( {
 					</>
 				) }
 
-				{ mediaType === 'image' && ! useFeaturedImage && (
-					<ImageURLInputUI
-						url={ href || '' }
-						onChangeUrl={ onSetHref }
-						linkDestination={ linkDestination }
-						mediaType={ mediaType }
-						mediaUrl={
-							( image && image.source_url ) as string | undefined
-						}
-						mediaLink={
-							( image && image.link ) as string | undefined
-						}
-						linkTarget={ linkTarget }
-						linkClass={ linkClass }
-						rel={ rel }
-					/>
-				) }
+				{ mediaType === 'image' &&
+					! useFeaturedImage &&
+					! lockHrefControls && (
+						<ImageURLInputUI
+							url={ href || '' }
+							onChangeUrl={ onSetHref }
+							linkDestination={ linkDestination }
+							mediaType={ mediaType }
+							mediaUrl={
+								( image && image.source_url ) as
+									string | undefined
+							}
+							mediaLink={
+								( image && image.link ) as string | undefined
+							}
+							linkTarget={ linkTarget }
+							linkClass={ linkClass }
+							rel={ rel }
+						/>
+					) }
 			</BlockControls>
 			<div { ...blockProps }>
 				{ mediaPosition === 'right' && <div { ...innerBlocksProps } /> }
