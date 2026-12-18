@@ -143,6 +143,7 @@ describe( 'npm publication and recovery', () => {
 	let lostResponse: boolean;
 	let hideOnce: { name: string; onRead?: () => void } | undefined;
 	let failedLookup: string | undefined;
+	let unavailableOnce: string | undefined;
 	let server: ReturnType< typeof createServer >;
 
 	function gitAt( cwd: string, ...args: string[] ) {
@@ -230,6 +231,8 @@ describe( 'npm publication and recovery', () => {
 				npm_config_cache: join( directory, 'cache' ),
 				npm_config_registry: registry,
 				npm_config_update_notifier: 'false',
+				npm_config_fetch_retry_mintimeout: '10',
+				npm_config_fetch_retry_maxtimeout: '100',
 			},
 		} );
 	}
@@ -260,6 +263,7 @@ describe( 'npm publication and recovery', () => {
 		lostResponse = false;
 		hideOnce = undefined;
 		failedLookup = undefined;
+		unavailableOnce = undefined;
 		server = createServer( async ( request, response ) => {
 			const path = decodeURIComponent(
 				new URL( request.url!, 'http://127.0.0.1' ).pathname
@@ -282,6 +286,9 @@ describe( 'npm publication and recovery', () => {
 				reads.push( name );
 				if ( name === failedLookup ) {
 					send( 500, { error: 'Lookup failed' } );
+				} else if ( published[ name ] && unavailableOnce === name ) {
+					unavailableOnce = undefined;
+					send( 503, { error: 'Service unavailable' } );
 				} else if ( published[ name ] && hideOnce?.name === name ) {
 					hideOnce.onRead?.();
 					hideOnce = undefined;
@@ -572,6 +579,15 @@ describe( 'npm publication and recovery', () => {
 		await run( checkout, '--record', recordFile );
 		const [ a, b ] = names;
 		expect( reads.slice( -5 ) ).toEqual( [ a, b, b, a, b ] );
+		expect( uploads ).toEqual( tags );
+		checkPublic();
+	}, 45_000 );
+
+	it( 'retries a registry lookup that fails once after the upload', async () => {
+		unavailableOnce = names[ 0 ];
+		const { stdout } = await run( checkout, '--record', recordFile );
+		expect( JSON.parse( stdout ).status ).toBe( 'published' );
+		expect( unavailableOnce ).toBeUndefined();
 		expect( uploads ).toEqual( tags );
 		checkPublic();
 	}, 45_000 );

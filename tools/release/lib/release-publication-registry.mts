@@ -22,7 +22,7 @@ type Metadata = {
 	gitHead?: string;
 	'dist-tags'?: Record< string, string >;
 };
-const live = [ '--offline=false', '--prefer-online', '--fetch-retries=0' ];
+const live = [ '--offline=false', '--prefer-online' ];
 
 export function packageSpec( { name, version }: Version ) {
 	return `${ name }@${ version }`;
@@ -192,6 +192,8 @@ export function releaseRegistry(
 			'--workspaces=false',
 			'--allow-file=all',
 			...live,
+			// A retried upload can repeat a request that npm accepted.
+			'--fetch-retries=0',
 		];
 		await verifyArchive( archive );
 		try {
