@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+-   Convert to blocks: Skip block types that are not allowed, so converting Custom HTML or an invalid block no longer does nothing when the content would create a disallowed block ([#84183](https://github.com/WordPress/gutenberg/pull/84183)).
 -   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
 -   Block List: Pressing Delete inside a Group or other container joins the block with the next one in the same container, also when another block follows the container ([#88713](https://github.com/WordPress/gutenberg/pull/88713)).
 -   Block Preview: Add the `wp-site-blocks` class to previews of more than one root block, so root-level `blockGap` and alignments render as they do on the editor canvas ([#79629](https://github.com/WordPress/gutenberg/pull/79629)).
@@ -240,7 +241,7 @@
 -   Block Toolbar: Show a generic icon and accessible name on the phone placeholder's block button when no default block type is registered ([#84533](https://github.com/WordPress/gutenberg/pull/84533)).
 -   Fix pasting multi-line text into an empty Preformatted or Poetry block, which replaced the block with Paragraph blocks instead of keeping the text inside it ([#83552](https://github.com/WordPress/gutenberg/pull/83552)).
 -   `RichText`: Apply the formats at the caret to pasted text after a previous paste or undo, and when pasting plain text with `__unstablePastePlainText`, instead of splitting the format around it ([#84303](https://github.com/WordPress/gutenberg/pull/84303)).
--   Convert to blocks: Skip block types that are not allowed, so converting Custom HTML or an invalid block no longer does nothing when the content would create a disallowed block ([#84183](https://github.com/WordPress/gutenberg/pull/84183)).
+
 
 ### Internal
 
