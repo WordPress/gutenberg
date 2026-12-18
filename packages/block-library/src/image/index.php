@@ -380,13 +380,43 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 		$custom_aria_label = sprintf( __( 'Enlarged image: %s' ), $alt );
 	}
 
-	// Read the id from the block instance, which has the values from block bindings.
-	if ( ! empty( $block_instance->attributes['id'] ) ) {
-		$img_uploaded_src = wp_get_attachment_url( $block_instance->attributes['id'] );
-		$img_metadata     = wp_get_attachment_metadata( $block_instance->attributes['id'] );
+	$attachment_id  = (int) ( $block_instance->attributes['id'] ?? 0 );
+	$attachment_src = $attachment_id > 0 ? wp_get_attachment_url( $attachment_id ) : false;
+	$img_metadata   = $attachment_src ? wp_get_attachment_metadata( $attachment_id ) : false;
+
+	// An ID-only binding leaves the previous image's URL in the markup. A URL
+	// bound without an ID, on the other hand, may point to a different image.
+	$bound_url         = $block_instance->attributes['url'] ?? null;
+	$id_overridden     = (int) ( $block['attrs']['id'] ?? 0 ) !== $attachment_id;
+	$id_only_override  = null === $bound_url && $id_overridden;
+	$matches_bound_url = null === $bound_url || $id_overridden || (
+		is_string( $bound_url ) && $img_metadata && wp_image_file_matches_image_meta( $bound_url, $img_metadata, $attachment_id )
+	);
+
+	// Media Library edits add an edit hash to the filename. Compare both hashes
+	// to handle restores as well as edits, even when metadata lists older sizes.
+	// See wp_image_add_srcset_and_sizes().
+	$get_edit_hash = static function ( $url ) {
+		if ( ! is_string( $url ) ) {
+			return null;
+		}
+
+		$path = wp_parse_url( $url, PHP_URL_PATH );
+		if ( is_string( $path ) && preg_match( '/-e[0-9]{13}/', wp_basename( $path ), $matches ) ) {
+			return $matches[0];
+		}
+
+		return null;
+	};
+
+	if (
+		$attachment_src && $matches_bound_url &&
+		( $id_only_override || $get_edit_hash( $img_uploaded_src ) === $get_edit_hash( $img_metadata['file'] ?? $attachment_src ) )
+	) {
+		$img_uploaded_src = $attachment_src;
 		$has_dimensions   = ( $img_metadata['width'] ?? '' ) && ( $img_metadata['height'] ?? '' );
 		$srcset_size      = $has_dimensions ? array( $img_metadata['width'], $img_metadata['height'] ) : 'large';
-		$img_srcset       = wp_get_attachment_image_srcset( $block_instance->attributes['id'], $srcset_size );
+		$img_srcset       = wp_get_attachment_image_srcset( $attachment_id, $srcset_size );
 		$img_width        = $img_metadata['width'] ?? 'none';
 		$img_height       = $img_metadata['height'] ?? 'none';
 	}

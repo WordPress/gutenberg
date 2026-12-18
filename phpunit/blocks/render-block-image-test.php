@@ -17,6 +17,7 @@ class Tests_Blocks_Render_Image extends WP_UnitTestCase {
 			unregister_block_bindings_source( 'test/source' );
 		}
 
+		$this->remove_added_uploads();
 		parent::tear_down();
 	}
 
@@ -169,19 +170,170 @@ class Tests_Blocks_Render_Image extends WP_UnitTestCase {
 		remove_all_filters( 'render_block_core/image' );
 	}
 
+	private function get_lightbox_metadata( $attachment_id, $src, $override = null ) {
+		$attributes = array(
+			'id'       => $attachment_id,
+			'lightbox' => array( 'enabled' => true ),
+		);
+		$context    = array();
+		if ( null !== $override ) {
+			$attributes['metadata']       = array(
+				'name'     => 'Image',
+				'bindings' => array( '__default' => array( 'source' => 'core/pattern-overrides' ) ),
+			);
+			$context['pattern/overrides'] = array( 'Image' => $override );
+		}
+
+		$parsed_blocks = parse_blocks(
+			sprintf(
+				'<!-- wp:image %s --><figure class="wp-block-image"><img src="%s" alt="" class="wp-image-%d"/></figure><!-- /wp:image -->',
+				wp_json_encode( $attributes ),
+				esc_url( $src ),
+				$attachment_id
+			)
+		);
+		$block         = new WP_Block( $parsed_blocks[0], $context );
+		$before        = wp_interactivity_state( 'core/image' )['metadata'] ?? array();
+		$block->render();
+
+		$metadata = array_diff_key( wp_interactivity_state( 'core/image' )['metadata'] ?? array(), $before );
+		$this->assertCount( 1, $metadata );
+		return reset( $metadata );
+	}
+
+	/**
+	 * Returns the ID and URL saved in the post before a Media Library edit.
+	 */
+	private function create_edited_image( $size = 'full', $history = '[{"r":90}]' ) {
+		require_once ABSPATH . 'wp-admin/includes/image-edit.php';
+
+		$attachment_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$original_src  = wp_get_attachment_image_url( $attachment_id, $size );
+		$original_full = wp_get_attachment_url( $attachment_id );
+
+		$_REQUEST['target']  = 'all';
+		$_REQUEST['history'] = $history;
+		wp_save_image( $attachment_id );
+		$this->assertNotSame( $original_full, wp_get_attachment_url( $attachment_id ) );
+
+		return array(
+			'id'  => $attachment_id,
+			'url' => $original_src,
+		);
+	}
+
+	/**
+	 * @covers ::block_core_image_render_lightbox
+	 */
+	public function test_lightbox_should_preserve_image_source_after_attachment_edit() {
+		$original = $this->create_edited_image();
+		$image    = $this->get_lightbox_metadata( $original['id'], $original['url'] );
+
+		$this->assertSame( $original['url'], $image['uploadedSrc'] );
+		$this->assertFalse( $image['lightboxSrcset'] );
+		$this->assertSame( 'none', $image['targetWidth'] );
+		$this->assertSame( 'none', $image['targetHeight'] );
+	}
+
+	/**
+	 * @covers ::block_core_image_render_lightbox
+	 */
+	public function test_lightbox_should_preserve_overridden_url_after_attachment_edit() {
+		$override = $this->create_edited_image();
+		$image    = $this->get_lightbox_metadata( $override['id'] + 1, 'original.jpg', $override );
+
+		$this->assertSame( $override['url'], $image['uploadedSrc'] );
+	}
+
+	/**
+	 * @covers ::block_core_image_render_lightbox
+	 */
+	public function test_lightbox_should_respect_a_url_override_that_keeps_the_saved_id() {
+		$attachment_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$override      = array( 'url' => 'https://example.org/other.jpg' );
+		$image         = $this->get_lightbox_metadata( $attachment_id, wp_get_attachment_url( $attachment_id ), $override );
+
+		$this->assertSame( $override['url'], $image['uploadedSrc'] );
+		$this->assertFalse( $image['lightboxSrcset'] );
+	}
+
+	/**
+	 * @covers ::block_core_image_render_lightbox
+	 */
+	public function test_lightbox_should_use_full_size_for_an_overridden_id_with_a_rewritten_url() {
+		$attachment_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$full_src      = wp_get_attachment_url( $attachment_id );
+		$override      = array(
+			'id'  => $attachment_id,
+			'url' => 'https://cdn.example.org/canola-300x225.webp',
+		);
+		$image         = $this->get_lightbox_metadata( $attachment_id + 1, 'original.jpg', $override );
+
+		$this->assertSame( $full_src, $image['uploadedSrc'] );
+		$this->assertStringContainsString( $full_src, $image['lightboxSrcset'] );
+	}
+
+	/**
+	 * @covers ::block_core_image_render_lightbox
+	 */
+	public function test_lightbox_should_preserve_medium_image_after_a_smaller_crop() {
+		$original = $this->create_edited_image( 'medium', '[{"c":{"x":10,"y":10,"w":100,"h":100}}]' );
+		// The crop is too small to generate a new medium size, so the old one is still listed.
+		$this->assertSame( $original['url'], wp_get_attachment_image_url( $original['id'], 'medium' ) );
+
+		$image = $this->get_lightbox_metadata( $original['id'], $original['url'] );
+		$this->assertSame( $original['url'], $image['uploadedSrc'] );
+		$this->assertFalse( $image['lightboxSrcset'] );
+	}
+
+	/**
+	 * @covers ::block_core_image_render_lightbox
+	 */
+	public function test_lightbox_should_preserve_edited_image_after_restoring_original() {
+		$original   = $this->create_edited_image();
+		$edited_src = wp_get_attachment_url( $original['id'] );
+		wp_restore_image( $original['id'] );
+		$this->assertSame( $original['url'], wp_get_attachment_url( $original['id'] ) );
+
+		$image = $this->get_lightbox_metadata( $original['id'], $edited_src );
+		$this->assertSame( $edited_src, $image['uploadedSrc'] );
+		$this->assertFalse( $image['lightboxSrcset'] );
+	}
+
+	/**
+	 * @covers ::block_core_image_render_lightbox
+	 */
+	public function test_lightbox_should_use_full_size_for_a_rewritten_url() {
+		$attachment_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$full_src      = wp_get_attachment_url( $attachment_id );
+		$image         = $this->get_lightbox_metadata( $attachment_id, 'https://cdn.example.org/canola-300x225.webp?version=-e1234567890123' );
+
+		$this->assertSame( $full_src, $image['uploadedSrc'] );
+		$this->assertStringContainsString( $full_src, $image['lightboxSrcset'] );
+	}
+
+	/**
+	 * @covers ::block_core_image_render_lightbox
+	 */
+	public function test_lightbox_should_enlarge_medium_image_from_current_edit() {
+		$original   = $this->create_edited_image();
+		$medium_src = wp_get_attachment_image_url( $original['id'], 'medium' );
+		$full_src   = wp_get_attachment_url( $original['id'] );
+		$this->assertNotSame( $full_src, $medium_src );
+
+		$image = $this->get_lightbox_metadata( $original['id'], $medium_src );
+		$this->assertSame( $full_src, $image['uploadedSrc'] );
+		$this->assertStringContainsString( $full_src, $image['lightboxSrcset'] );
+	}
+
 	/**
 	 * @covers ::block_core_image_render_lightbox
 	 */
 	public function test_lightbox_should_use_overridden_image_id() {
-		$attachment_id = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
-		$parsed_blocks = parse_blocks( '<!-- wp:image {"id":123,"lightbox":{"enabled":true},"metadata":{"name":"Image","bindings":{"__default":{"source":"core/pattern-overrides"}}}} --><figure class="wp-block-image"><img src="original.jpg" alt=""/></figure><!-- /wp:image -->' );
-		$block         = new WP_Block( $parsed_blocks[0], array( 'pattern/overrides' => array( 'Image' => array( 'id' => $attachment_id ) ) ) );
+		$override = $this->create_edited_image();
+		$image    = $this->get_lightbox_metadata( $override['id'] + 1, 'original.jpg', array( 'id' => $override['id'] ) );
 
-		$block->render();
-		remove_all_filters( 'render_block_core/image' );
-
-		$metadata = wp_interactivity_state( 'core/image' )['metadata'];
-		$this->assertSame( wp_get_attachment_url( $attachment_id ), end( $metadata )['uploadedSrc'] );
+		$this->assertSame( wp_get_attachment_url( $override['id'] ), $image['uploadedSrc'] );
 	}
 
 	/**
@@ -192,24 +344,16 @@ class Tests_Blocks_Render_Image extends WP_UnitTestCase {
 	 */
 	public function test_lightbox_should_use_img_src_when_overridden_image_id_is_empty() {
 		$GLOBALS['post'] = get_post( self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' ) );
-		$parsed_blocks   = parse_blocks( '<!-- wp:image {"id":123,"lightbox":{"enabled":true},"metadata":{"name":"Image","bindings":{"__default":{"source":"core/pattern-overrides"}}}} --><figure class="wp-block-image"><img src="original.jpg" alt=""/></figure><!-- /wp:image -->' );
-		$block           = new WP_Block(
-			$parsed_blocks[0],
+		$image           = $this->get_lightbox_metadata(
+			123,
+			'original.jpg',
 			array(
-				'pattern/overrides' => array(
-					'Image' => array(
-						'id'  => '',
-						'url' => 'https://example.com/override.jpg',
-					),
-				),
+				'id'  => '',
+				'url' => 'https://example.com/override.jpg',
 			)
 		);
-
-		$block->render();
-		remove_all_filters( 'render_block_core/image' );
 		unset( $GLOBALS['post'] );
 
-		$metadata = wp_interactivity_state( 'core/image' )['metadata'];
-		$this->assertSame( 'https://example.com/override.jpg', end( $metadata )['uploadedSrc'] );
+		$this->assertSame( 'https://example.com/override.jpg', $image['uploadedSrc'] );
 	}
 }
