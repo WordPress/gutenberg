@@ -1,10 +1,14 @@
 import clsx from 'clsx';
+import { speak } from '@wordpress/a11y';
 import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useRef, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { useViewportMatch } from '@wordpress/compose';
 import { __experimentalUseSlot as useSlot } from '@wordpress/components';
-import { useShortcut } from '@wordpress/keyboard-shortcuts';
+import {
+	store as keyboardShortcutsStore,
+	useShortcut,
+} from '@wordpress/keyboard-shortcuts';
 import { comment as commentIcon } from '@wordpress/icons';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as interfaceStore } from '@wordpress/interface';
@@ -29,6 +33,16 @@ import {
 	useNoteThreads,
 	usePickNote,
 } from './hooks';
+import {
+	focusAllNotesSidebar,
+	getDisplayModeMessage,
+	getEffectiveDisplayMode,
+	getNotesDisplayCapabilities,
+	NEXT_DISPLAY_MODE,
+	readCanvasMarginRoom,
+	restoreFocusAfterNotesChange,
+	type NotesDisplayMode,
+} from './utils/display-mode';
 import type { NoteId } from './utils/types';
 import PostTypeSupportCheck from '../post-type-support-check';
 import { CanvasMargin } from '../visual-editor/canvas-margin';
@@ -57,20 +71,26 @@ function NotesSidebar( {
 			),
 		};
 	}, [] );
-	const { notesDisplayMode, selectedNoteId, isAllNotesSidebarOpen } =
-		useSelect( ( select ) => {
-			const { get } = select( preferencesStore );
-			return {
-				notesDisplayMode: get( 'core', 'notesDisplayMode' ),
-				selectedNoteId: unlock(
-					select( editorStore )
-				).getSelectedNote(),
-				isAllNotesSidebarOpen:
-					select( interfaceStore ).getActiveComplementaryArea(
-						'core'
-					) === ALL_NOTES_SIDEBAR,
-			};
-		}, [] );
+	const {
+		notesDisplayMode,
+		selectedNoteId,
+		isAllNotesSidebarOpen,
+		isZoomedOut,
+		isDevicePreview,
+	} = useSelect( ( select ) => {
+		const { get } = select( preferencesStore );
+		return {
+			notesDisplayMode: get( 'core', 'notesDisplayMode' ),
+			selectedNoteId: unlock( select( editorStore ) ).getSelectedNote(),
+			isAllNotesSidebarOpen:
+				select( interfaceStore ).getActiveComplementaryArea(
+					'core'
+				) === ALL_NOTES_SIDEBAR,
+			isZoomedOut: unlock( select( blockEditorStore ) ).isZoomOut(),
+			isDevicePreview:
+				select( editorStore ).getDeviceType() !== 'Desktop',
+		};
+	}, [] );
 	const { getActiveComplementaryArea } = useSelect( interfaceStore );
 	const { notes, unresolvedNotes } = useNoteThreads( postId );
 	const { onStart, onDiscard } = useNoteActions();
@@ -83,7 +103,11 @@ function NotesSidebar( {
 		onDiscard,
 	} );
 
-	const { enableComplementaryArea } = useDispatch( interfaceStore );
+	const { enableComplementaryArea, disableComplementaryArea } =
+		useDispatch( interfaceStore );
+	const { registerShortcut, unregisterShortcut } = useDispatch(
+		keyboardShortcutsStore
+	);
 	const { set: setPreference } = useDispatch( preferencesStore );
 	const pickNote = usePickNote( { drafts, onDiscard } );
 
@@ -160,6 +184,74 @@ function NotesSidebar( {
 			isDisabled: isClassicBlock || ! clientIds.length,
 		}
 	);
+
+	useEffect( () => {
+		registerShortcut( {
+			name: 'core/editor/toggle-notes-panel',
+			category: 'global',
+			description: __( 'Show or hide the Notes panel.' ),
+			keyCombination: {
+				modifier: 'primaryShift',
+				character: '.',
+			},
+		} );
+		return () => {
+			unregisterShortcut( 'core/editor/toggle-notes-panel' );
+		};
+	}, [ registerShortcut, unregisterShortcut ] );
+
+	useShortcut( 'core/editor/toggle-notes-panel', ( event ) => {
+		event.preventDefault();
+		const room = readCanvasMarginRoom( canvasMarginRef?.current );
+		const { canExpand, canMinimize } = getNotesDisplayCapabilities( {
+			isLargeViewport,
+			isZoomedOut,
+			isDevicePreview,
+			room,
+		} );
+		const selectedBlockClientId = clientIds[ 0 ];
+
+		if ( isAllNotesSidebarOpen ) {
+			disableComplementaryArea( 'core' );
+			if ( canMinimize ) {
+				setPreference( 'core', 'notesDisplayMode', 'hidden' );
+				speak( getDisplayModeMessage( 'hidden' ) );
+			} else {
+				speak( __( 'All notes panel closed.' ) );
+			}
+			restoreFocusAfterNotesChange( {
+				selectedBlockClientId,
+				closedAllNotes: true,
+			} );
+			return;
+		}
+
+		// On small viewports or when there's no room for floating notes, open the All notes panel.
+		if ( ! canMinimize ) {
+			enableComplementaryArea( 'core', ALL_NOTES_SIDEBAR );
+			speak( __( 'All notes panel opened.' ) );
+			focusAllNotesSidebar();
+			return;
+		}
+
+		const effectiveMode = getEffectiveDisplayMode(
+			notesDisplayMode,
+			canExpand
+		);
+		let nextMode: NotesDisplayMode;
+		if ( ! canExpand ) {
+			nextMode = effectiveMode === 'minimized' ? 'hidden' : 'minimized';
+		} else {
+			nextMode = NEXT_DISPLAY_MODE[ effectiveMode ];
+		}
+
+		setPreference( 'core', 'notesDisplayMode', nextMode );
+		speak( getDisplayModeMessage( nextMode ) );
+		restoreFocusAfterNotesChange( {
+			selectedBlockClientId,
+			hidFloatingNotes: nextMode === 'hidden',
+		} );
+	} );
 
 	useCollabSidebarCommands();
 

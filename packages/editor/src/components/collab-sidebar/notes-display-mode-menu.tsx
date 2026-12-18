@@ -1,9 +1,7 @@
 import { speak } from '@wordpress/a11y';
 import { store as blockEditorStore } from '@wordpress/block-editor';
-import { __experimentalUseSlot as useSlot } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useLayoutEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { store as interfaceStore } from '@wordpress/interface';
 import { store as preferencesStore } from '@wordpress/preferences';
@@ -15,19 +13,16 @@ import {
 import NotesMoreMenuGroup from '../more-menu/notes-more-menu-group';
 import MoreMenuSubmenu from '../more-menu/more-menu-submenu';
 import { ALL_NOTES_SIDEBAR } from './constants';
+import {
+	DISPLAY_MODES,
+	getDisplayModeMessage,
+	NEXT_DISPLAY_MODE,
+	useCanvasMarginRoom,
+	type CanvasMarginRoom,
+	type NotesDisplayMode,
+} from './utils/display-mode';
 import { unlock } from '../../lock-unlock';
 import { store as editorStore } from '../../store';
-import { CanvasMargin, FULL_TIER } from '../visual-editor/canvas-margin';
-
-const DISPLAY_MODES = [ 'full', 'minimized', 'hidden' ] as const;
-
-type NotesDisplayMode = ( typeof DISPLAY_MODES )[ number ];
-
-const NEXT_DISPLAY_MODE: Record< NotesDisplayMode, NotesDisplayMode > = {
-	hidden: 'minimized',
-	minimized: 'full',
-	full: 'hidden',
-};
 
 type NotesDisplayModeMenuProps = {
 	/**
@@ -43,49 +38,12 @@ type NotesDisplayModeMenuProps = {
 
 type DisplayModeItemsProps = {
 	displayMode: NotesDisplayMode;
-	room: 'full' | 'compact' | 'none';
+	room: CanvasMarginRoom;
 	isZoomedOut: boolean;
 	isDevicePreview: boolean;
 	hasShortcut: boolean;
 	onChange: ( mode: NotesDisplayMode ) => void;
 };
-
-/**
- * Returns the room the canvas has for the notes margin, following the canvas
- * width. It's meant for UI that mounts briefly, like a menu.
- */
-function useCanvasMarginRoom() {
-	const { ref } = useSlot( CanvasMargin.name );
-	const [ room, setRoom ] = useState< 'full' | 'compact' | 'none' >( 'full' );
-
-	useLayoutEffect( () => {
-		const slot = ref?.current;
-		// The canvas iframe resizes with its box, whether the window or a
-		// sidebar moves it.
-		const view = slot?.parentElement?.querySelector< HTMLIFrameElement >(
-			'iframe[name="editor-canvas"]'
-		)?.contentWindow;
-		function update() {
-			// Safari < 17.4 lacks `checkVisibility`.
-			if ( ! slot || slot.checkVisibility?.() === false ) {
-				setRoom( 'none' );
-			} else {
-				// The slot's parent is the box its container queries measure.
-				setRoom(
-					( slot.parentElement?.clientWidth ?? 0 ) >=
-						FULL_TIER.minCanvasWidth
-						? 'full'
-						: 'compact'
-				);
-			}
-		}
-		update();
-		view?.addEventListener( 'resize', update );
-		return () => view?.removeEventListener( 'resize', update );
-	}, [ ref ] );
-
-	return room;
-}
 
 /**
  * Renders the display modes, disabling the ones the canvas has no room for.
@@ -285,12 +243,7 @@ export function NotesDisplayModeMenu( {
 		if ( mode !== 'hidden' && hasFloatingNotes && isAllNotesOpen ) {
 			disableComplementaryArea( 'core' );
 		}
-		const messages = {
-			full: __( 'Notes expanded.' ),
-			minimized: __( 'Notes minimized.' ),
-			hidden: __( 'Notes hidden.' ),
-		};
-		speak( messages[ mode ] );
+		speak( getDisplayModeMessage( mode ) );
 	}
 
 	function toggleAllNotes() {
