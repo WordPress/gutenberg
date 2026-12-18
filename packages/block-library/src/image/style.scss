@@ -454,6 +454,21 @@
 		opacity: 0.9;
 	}
 
+	.wp-lightbox-loading-indicator {
+		display: none;
+		position: absolute;
+		inset: 0;
+		z-index: 2000000;
+		margin: auto;
+		overflow: visible;
+		pointer-events: none;
+	}
+
+	&.is-loading .wp-lightbox-loading-indicator {
+		display: block;
+		animation: both turn-on-visibility 0.2s 0.4s, lightbox-loading-indicator-spin 1.4s linear infinite;
+	}
+
 	// A separate layer lets long captions scroll over the clipped image.
 	.wp-lightbox-caption-scroll {
 		position: absolute;
@@ -567,6 +582,15 @@
 				}
 			}
 		}
+	}
+}
+
+@keyframes lightbox-loading-indicator-spin {
+	0% {
+		transform: rotate(0deg);
+	}
+	100% {
+		transform: rotate(360deg);
 	}
 }
 
