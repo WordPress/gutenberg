@@ -6,6 +6,7 @@ import {
 	readFileSync,
 	readdirSync,
 	rmSync,
+	utimesSync,
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -363,6 +364,23 @@ describe( 'local npm release preparation', () => {
 			);
 		}
 	);
+
+	it( 'installs versions when the index has stale stat data for an unchanged file', () => {
+		write( 'packages/a-first/CHANGELOG.md', initialChangelog );
+		commit();
+		const future = new Date( Date.now() + 60_000 );
+		utimesSync(
+			join( checkout, 'packages/a-first/package.json' ),
+			future,
+			future
+		);
+		expect( git( 'diff-files', '--name-only' ) ).toBe(
+			'packages/a-first/package.json'
+		);
+		const result = prepare( [ 'bugfix' ] );
+		expect( result.publishCommit ).toBe( git( 'rev-parse', 'HEAD' ) );
+		expect( git( 'status', '--porcelain' ) ).toBe( '' );
+	} );
 
 	it( 'rejects a dirty checkout in normal mode', () => {
 		write( 'untracked', 'fixture\n' );

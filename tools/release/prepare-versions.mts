@@ -299,6 +299,7 @@ function installPreparedRelease(
 		}
 	}
 
+	source( [ 'update-index', '-q', '--refresh' ] );
 	checkClean( source );
 	if (
 		source( [ 'rev-parse', '--symbolic-full-name', 'HEAD' ] ) !== inputRef
