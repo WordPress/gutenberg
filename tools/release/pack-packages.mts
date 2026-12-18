@@ -458,9 +458,11 @@ export async function packPackages(
 				'The publishing checkout changed commits during packing.'
 			);
 		}
-		if ( git( 'status', '--porcelain', '--untracked-files=no' ) ) {
+		const changes = git( 'status', '--porcelain' );
+		if ( changes ) {
 			throw new Error(
-				'A release hook changed tracked files in the publishing checkout.'
+				'A release hook changed the publishing checkout:\n' +
+					listChanges( changes )
 			);
 		}
 		const packed = await Promise.all(

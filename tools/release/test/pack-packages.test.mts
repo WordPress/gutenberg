@@ -617,7 +617,32 @@ test( 'rejects a hook that changes a tracked file', async () => {
 	} );
 	await assert.rejects(
 		packPackages( checkout, commit, [ target ], output ),
-		/A release hook changed/
+		{
+			message:
+				'A release hook changed the publishing checkout:\n M notes.txt',
+		}
+	);
+	assert.deepEqual( readdirSync( output ), [] );
+} );
+
+test( 'rejects a hook that leaves an untracked file', async () => {
+	const { checkout, output, commit } = fixture( 'untracked-file', {
+		'package.json': JSON.stringify( {
+			name: 'repo',
+			private: true,
+			workspaces: [ 'packages/*' ],
+			scripts: {
+				prepack:
+					"node -e \"require('node:fs').writeFileSync('generated.txt', '')\"",
+			},
+		} ),
+	} );
+	await assert.rejects(
+		packPackages( checkout, commit, [ target ], output ),
+		{
+			message:
+				'A release hook changed the publishing checkout:\n?? generated.txt',
+		}
 	);
 	assert.deepEqual( readdirSync( output ), [] );
 } );
