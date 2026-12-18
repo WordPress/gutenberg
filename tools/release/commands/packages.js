@@ -2091,11 +2091,24 @@ async function runDevelopmentRelease( config ) {
 		distTag: config.distTag,
 	};
 	const namespace = scratchNamespace( route );
-	const saved = remoteRefs( gitIn( checkout ), [ `${ namespace }/*` ] );
+	const git = gitIn( checkout );
+	const saved = remoteRefs( git, [ `${ namespace }/*` ] );
 	let record;
 	if ( saved.size ) {
 		log( `>> Resuming the prepared release in ${ namespace }.` );
 	} else {
+		// An earlier run can leave an unpublished version commit on the local release branch.
+		git( [ 'checkout', '--quiet', '--detach' ] );
+		git(
+			[
+				'branch',
+				'--quiet',
+				'--delete',
+				'--force',
+				config.npmReleaseBranch,
+			],
+			[ 0, 1 ]
+		);
 		await runNpmReleaseBranchSyncStep( 'trunk', config );
 		const prepared = await prepareVersions( checkout, {
 			releaseType: 'next',
