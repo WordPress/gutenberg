@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `GradientPicker`, `CustomGradientPicker`: Add a visible gradient bar outline and preserve the gradient and stop controls in forced-colors mode ([#88452](https://github.com/WordPress/gutenberg/pull/88452)).
+
 ## 45.2.0 (2026-12-16)
 
 ### Enhancements
@@ -21,7 +25,6 @@
 
 ### Bug Fixes
 
--   `GradientPicker`, `CustomGradientPicker`: Add a visible gradient bar outline and preserve the gradient and stop controls in forced-colors mode ([#88452](https://github.com/WordPress/gutenberg/pull/88452)).
 -   `ColorPalette`: Preserve the custom color button's selected color fill and border in forced-colors mode ([#88096](https://github.com/WordPress/gutenberg/pull/88096)).
 -   `Snackbar`: Draw the focus ring inside the snackbar, so it keeps its contrast over any background ([#87996](https://github.com/WordPress/gutenberg/pull/87996)).
 -   `ResizableBox`: Fix handles of a nested `ResizableBox` showing even when `showHandle` is `false` ([#87952](https://github.com/WordPress/gutenberg/pull/87952)).
