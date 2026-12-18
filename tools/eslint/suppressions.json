@@ -370,7 +370,7 @@
 	},
 	"packages/block-library/src/accordion-heading/edit.tsx": {
 		"no-restricted-syntax": {
-			"count": 1
+			"count": 2
 		}
 	},
 	"packages/block-library/src/accordion-item/edit.tsx": {
@@ -1738,7 +1738,7 @@
 	},
 	"packages/editor/src/components/post-publish-panel/postpublish.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 2
+			"count": 1
 		}
 	},
 	"packages/editor/src/components/post-revisions-preview/revisions-canvas.tsx": {
@@ -1788,7 +1788,7 @@
 	},
 	"packages/editor/src/components/post-url/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 3
+			"count": 2
 		}
 	},
 	"packages/editor/src/components/post-visibility/index.tsx": {

@@ -4,8 +4,13 @@
 
 ### Bug Fixes
 
--   Keep the uploaded file as `original_image` for images over the big image size threshold with EXIF rotation, instead of a rotated copy ([#83785](https://github.com/WordPress/gutenberg/pull/83785)).
 -   The HEIC conversion error no longer names Safari when the browser is another one whose user agent string includes "Safari", such as DuckDuckGo ([#88444](https://github.com/WordPress/gutenberg/pull/88444)).
+
+## 0.47.0 (2026-12-16)
+
+### Bug Fixes
+
+-   Keep the uploaded file as `original_image` for images over the big image size threshold with EXIF rotation, instead of a rotated copy ([#83785](https://github.com/WordPress/gutenberg/pull/83785)).
 
 ## 0.46.0 (2026-12-02)
 
