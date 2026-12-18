@@ -1,0 +1,3 @@
+# Every test starts with an empty browser cache, so Apache would compress the
+# same scripts and styles again for each one, only to send them over localhost.
+SetEnv no-gzip 1

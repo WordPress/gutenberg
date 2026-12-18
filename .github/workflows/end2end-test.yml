@@ -157,20 +157,6 @@ jobs:
                   urls=$( test/e2e/wp-env-instances.sh )
                   echo "WP_BASE_URLS=$urls" >> "$GITHUB_ENV"
 
-            # Every test starts with an empty browser cache, so Apache would
-            # compress the same files again for each one.
-            - name: Disable gzip on the test sites
-              run: |
-                  for url in ${WP_BASE_URLS//,/ }; do
-                      container=$( docker ps -q --filter "publish=${url##*:}" )
-                      docker exec -u root "$container" sh -c 'a2dismod -f deflate && apache2ctl graceful'
-                      sleep 1
-                      if curl -sfI -H 'Accept-Encoding: gzip' "$url/wp-includes/js/dist/vendor/react-dom.min.js" | grep -i '^content-encoding'; then
-                          echo "gzip is still enabled on $url" >&2
-                          exit 1
-                      fi
-                  done
-
             - name: Run the tests
               env:
                   PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
