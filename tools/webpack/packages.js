@@ -93,9 +93,7 @@ const bundledPackagesPhpConfig = [
 /** @type {Array<string>} */
 const gutenbergScripts = [];
 for ( const packageDir of packageDirs ) {
-	const packageJson = require(
-		`${ WORDPRESS_NAMESPACE }${ packageDir }/package.json`
-	);
+	const packageJson = require( `../../packages/${ packageDir }/package.json` );
 
 	if ( ! packageJson.wpScript ) {
 		continue;
