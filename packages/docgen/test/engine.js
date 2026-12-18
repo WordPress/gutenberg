@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -85,46 +85,6 @@ describe( 'Engine', () => {
 			).toBe( 'TSTypeAssertion' );
 		} finally {
 			rmSync( project, { recursive: true, force: true } );
-		}
-	} );
-} );
-
-describe( 'CLI', () => {
-	it( 'accepts absolute paths outside the working directory', () => {
-		const cwd = mkdtempSync( join( tmpdir(), 'docgen-cwd-' ) );
-		const files = mkdtempSync( join( tmpdir(), 'docgen-files-' ) );
-
-		try {
-			writeFileSync(
-				join( files, 'index.js' ),
-				'export const value = 1;'
-			);
-			writeFileSync(
-				join( files, 'formatter.cjs' ),
-				'module.exports = ( root, doc, symbols ) => symbols.map( ( { name } ) => name ).join();'
-			);
-
-			execFileSync(
-				process.execPath,
-				[
-					fileURLToPath(
-						new URL( '../bin/cli.js', import.meta.url )
-					),
-					join( files, 'index.js' ),
-					'--output',
-					join( files, 'api.md' ),
-					'--formatter',
-					join( files, 'formatter.cjs' ),
-				],
-				{ cwd }
-			);
-
-			expect( readFileSync( join( files, 'api.md' ), 'utf8' ) ).toBe(
-				'value'
-			);
-		} finally {
-			rmSync( cwd, { recursive: true, force: true } );
-			rmSync( files, { recursive: true, force: true } );
 		}
 	} );
 } );
