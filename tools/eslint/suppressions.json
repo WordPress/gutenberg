@@ -1174,11 +1174,6 @@
 			"count": 1
 		}
 	},
-	"packages/components/src/input-control/input-field.tsx": {
-		"react-hooks/immutability": {
-			"count": 2
-		}
-	},
 	"packages/components/src/number-control/index.tsx": {
 		"react-hooks/refs": {
 			"count": 2
