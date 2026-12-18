@@ -477,6 +477,11 @@
 				"GoogleFontsAPIResponse": {}
 			}
 		},
+		"packages/icons/lib/build-worker-utils.cjs": {
+			"files": {
+				"packages/icons/lib/build-worker-utils.cjs": {}
+			}
+		},
 		"packages/image-cropper/src/constants.ts": {
 			"exports": {
 				"DEFAULT_ASPECT_RATIO_SLUG": {}

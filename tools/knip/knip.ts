@@ -35,7 +35,12 @@ const EXTRA_ENTRIES: Record< string, string[] > = {
 	// Build and benchmark scripts that run from the command line.
 	hooks: [ 'benchmark/*.js' ],
 	i18n: [ 'benchmark/*.js' ],
-	icons: [ 'lib/*.cjs' ],
+	// Run by the `build` and `normalize-svg` scripts and by lint-staged.
+	icons: [
+		'lib/generate-library.cjs',
+		'lib/generate-manifest-php.cjs',
+		'lib/normalize-icon-svg.cjs',
+	],
 	url: [ 'scripts/*.js' ],
 	// `@wordpress/create-block` loads templates by path.
 	'create-block-interactive-template': [ 'index.js' ],
@@ -181,8 +186,10 @@ const config: KnipConfig = {
 	ignoreIssues: {
 		// Store modules: `createReduxStore()` exposes every export as a
 		// selector, resolver or action.
-		[ `packages/*/src/**/store/**/${ STORE_MODULE }` ]: [ 'exports' ],
+		[ `packages/*/src/store/${ STORE_MODULE }` ]: [ 'exports' ],
 		[ `packages/core-data/src/${ STORE_MODULE }` ]: [ 'exports' ],
+		// `editor/src/store/private-actions.ts` re-exports it with `export *`.
+		'packages/editor/src/dataviews/store/private-actions.ts': [ 'exports' ],
 		[ `packages/data/src/redux-store/metadata/${ STORE_MODULE }` ]: [
 			'exports',
 		],
