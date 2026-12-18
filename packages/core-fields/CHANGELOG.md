@@ -8,6 +8,7 @@
 
 ### Enhancements
 
+- Slug field: Reuse one browser tab per post when opening its permalink, instead of opening another tab on every click. A permalink that points to another site still opens a tab of its own ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
 - Status field: Leave the trash out of the status options, so forms no longer have to filter it out ([#87552](https://github.com/WordPress/gutenberg/pull/87552)).
 - Template field: Disable the field for the front page and the posts page, whose template comes from the reading settings ([#87541](https://github.com/WordPress/gutenberg/pull/87541)).
 - Featured image field: Use the post type's `featured_image` and `set_featured_image` labels as the field's label and placeholder on the server ([#88610](https://github.com/WordPress/gutenberg/pull/88610)).
