@@ -4,6 +4,7 @@ test.describe( 'Site editor code mode focus', () => {
 	let testPageId: number;
 
 	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'emptytheme' );
 		const testPage = await requestUtils.createPage( {
 			title: 'Code editor focus',
 			status: 'draft',
@@ -16,6 +17,7 @@ test.describe( 'Site editor code mode focus', () => {
 	test.afterAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllPages();
 		await requestUtils.resetPreferences();
+		await requestUtils.activateTheme( 'twentytwentyone' );
 	} );
 
 	test( 'focuses the title after switching to code mode, not on reload', async ( {
@@ -36,9 +38,7 @@ test.describe( 'Site editor code mode focus', () => {
 			.focus();
 		await pageUtils.pressKeys( 'secondary+M' );
 
-		const title = editor.canvas.getByRole( 'textbox', {
-			name: 'Add title',
-		} );
+		const title = editor.canvas.getByPlaceholder( 'Add title' );
 		await expect( title ).toBeFocused();
 
 		// The persisted code mode should not move focus when the page loads.
