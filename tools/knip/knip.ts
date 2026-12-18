@@ -107,6 +107,32 @@ for ( const name of readdirSync( join( ROOT, 'packages' ) ) ) {
 	};
 }
 
+/**
+ * Lists the `@wordpress/components` files that export a component both by
+ * name and as the default. Docgen needs the named export (see
+ * `packages/components/CONTRIBUTING.md`), but Knip reports it as unused when
+ * every consumer imports the default. Knip can only skip a whole file, so it
+ * does not check the other exports of these files.
+ *
+ * @return Paths relative to the repository root.
+ */
+function componentsWithNamedAndDefaultExport() {
+	const dir = 'packages/components/src';
+	return readdirSync( join( ROOT, dir ), { recursive: true } )
+		.map( ( file ) => `${ dir }/${ file }` )
+		.filter( ( file ) => /\.tsx?$/.test( file ) )
+		.filter( ( file ) => {
+			const source = readFileSync( join( ROOT, file ), 'utf8' );
+			const name = /^export default (\w+);$/m.exec( source )?.[ 1 ];
+			return (
+				name !== undefined &&
+				new RegExp( `^export (const|function) ${ name }\\b`, 'm' ).test(
+					source
+				)
+			);
+		} );
+}
+
 const config: KnipConfig = {
 	// An export that its own file uses is not dead code.
 	ignoreExportsUsedInFile: true,
@@ -129,6 +155,12 @@ const config: KnipConfig = {
 			'exports',
 			'types',
 		],
+		...Object.fromEntries(
+			componentsWithNamedAndDefaultExport().map( ( file ) => [
+				file,
+				[ 'exports' ],
+			] )
+		),
 	},
 	workspaces,
 };
