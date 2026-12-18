@@ -361,6 +361,28 @@ class Gutenberg_REST_Note_Reactions_Controller_7_3 extends WP_REST_Controller {
 			);
 		}
 
+		/*
+		 * Without its post, `edit_comment` falls back to `edit_posts`, which
+		 * would open an orphaned note to every contributor.
+		 */
+		$post = get_post( (int) $note->comment_post_ID );
+
+		if ( ! $post ) {
+			return new WP_Error(
+				'rest_post_invalid_id',
+				__( 'Invalid post ID.', 'gutenberg' ),
+				array( 'status' => 404 )
+			);
+		}
+
+		if ( ! $this->check_post_type_supports_notes( $post->post_type ) ) {
+			return new WP_Error(
+				'rest_note_not_supported_post_type',
+				__( 'Sorry, this post type does not support notes.', 'gutenberg' ),
+				array( 'status' => 403 )
+			);
+		}
+
 		if ( ! current_user_can( 'edit_comment', (int) $note->comment_ID ) ) {
 			return new WP_Error(
 				'rest_cannot_read_notes',
@@ -370,6 +392,26 @@ class Gutenberg_REST_Note_Reactions_Controller_7_3 extends WP_REST_Controller {
 		}
 
 		return $note;
+	}
+
+	/**
+	 * Checks if a post type supports notes.
+	 *
+	 * Matches the comments controller's check.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param string $post_type Post type name.
+	 * @return bool True if the post type supports notes, false otherwise.
+	 */
+	protected function check_post_type_supports_notes( string $post_type ): bool {
+		$supports = get_all_post_type_supports( $post_type );
+
+		if ( ! isset( $supports['editor'] ) || ! is_array( $supports['editor'] ) ) {
+			return false;
+		}
+
+		return array_any( $supports['editor'], fn( $item ) => is_array( $item ) && ! empty( $item['notes'] ) );
 	}
 
 	/**

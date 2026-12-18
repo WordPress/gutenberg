@@ -367,4 +367,55 @@ class Tests_REST_Note_Reactions_Controller_7_3 extends WP_Test_REST_TestCase {
 		$this->assertSame( array(), $this->get_path( $threads, 0, 'reaction_summary' ) );
 		$this->assertSame( 1, $this->get_path( $threads, 0, 'replies', 0, 'reaction_summary', '1f604', 'count' ) );
 	}
+
+	/**
+	 * @covers ::get_items
+	 */
+	public function test_note_on_a_missing_post_is_rejected(): void {
+		$contributor_id = self::factory()->user->create( array( 'role' => 'contributor' ) );
+		$note_id        = self::factory()->comment->create(
+			array(
+				'comment_post_ID' => PHP_INT_MAX,
+				'comment_type'    => 'note',
+				'user_id'         => self::$editor_id,
+			)
+		);
+
+		wp_set_current_user( $contributor_id );
+
+		$this->assertErrorResponse( 'rest_post_invalid_id', $this->dispatch( 'GET', $note_id ), 404 );
+		$this->assertErrorResponse( 'rest_post_invalid_id', $this->dispatch( 'PUT', $note_id, '2764' ), 404 );
+	}
+
+	/**
+	 * @covers ::update_item
+	 */
+	public function test_note_on_a_post_type_without_notes_is_rejected(): void {
+		register_post_type(
+			'no_notes',
+			array(
+				'show_in_rest' => true,
+				'supports'     => array( 'title', 'editor' ),
+			)
+		);
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'no_notes',
+				'post_author' => self::$editor_id,
+			)
+		);
+		$note_id = self::factory()->comment->create(
+			array(
+				'comment_post_ID' => $post_id,
+				'comment_type'    => 'note',
+				'user_id'         => self::$editor_id,
+			)
+		);
+
+		wp_set_current_user( self::$editor_id );
+
+		$this->assertErrorResponse( 'rest_note_not_supported_post_type', $this->dispatch( 'PUT', $note_id, '2764' ), 403 );
+
+		unregister_post_type( 'no_notes' );
+	}
 }
