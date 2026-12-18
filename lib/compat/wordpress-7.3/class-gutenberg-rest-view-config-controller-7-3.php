@@ -73,20 +73,11 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 	 * @return bool Whether the post type's views can be counted.
 	 */
 	protected function is_countable_post_type( $post_type ) {
-		$post_type_object = '' === $post_type ? null : get_post_type_object( $post_type );
+		$post_type_object = get_post_type_object( $post_type );
+		$controller       = $post_type_object ? $post_type_object->get_rest_controller() : null;
 
-		if ( ! $post_type_object instanceof WP_Post_Type || ! $post_type_object->show_in_rest ) {
-			return false;
-		}
-
-		// A post type registered without a controller class gets the default
-		// one, as in WP_Post_Type::get_rest_controller().
-		$controller_class = $post_type_object->rest_controller_class;
-		if ( empty( $controller_class ) ) {
-			$controller_class = 'WP_REST_Posts_Controller';
-		}
-
-		return 'WP_REST_Posts_Controller' === $controller_class;
+		// Not `instanceof`: a subclass can list items that the post counts don't hold.
+		return $controller && WP_REST_Posts_Controller::class === get_class( $controller );
 	}
 
 	/**
