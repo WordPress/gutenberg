@@ -66,11 +66,12 @@ test.describe( 'Editor header on a phone', () => {
 			.getByRole( 'button', { name: 'Options', exact: true } )
 			.click();
 
-		await expect(
-			page.getByRole( 'menuitem', {
-				name: 'View Post (opens in a new tab)',
-				exact: true,
-			} )
-		).toBeVisible();
+		const viewPost = page.getByRole( 'menuitem', {
+			name: 'View Post (opens in a new tab)',
+			exact: true,
+		} );
+		await expect( viewPost ).toBeVisible();
+		// The same tab as the other links to the post.
+		await expect( viewPost ).toHaveAttribute( 'target', `wp-post-${ id }` );
 	} );
 } );

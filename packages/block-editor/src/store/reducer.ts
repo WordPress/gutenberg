@@ -967,8 +967,10 @@ export const blocks = pipe(
 					return state;
 				}
 
-				// Do nothing if only attributes change.
-				const { attributes, ...changes } = action.updates;
+				// Do nothing if only attributes or innerBlocks change.
+				// Untyped callers may still pass `innerBlocks` at runtime.
+				const { attributes, innerBlocks, ...changes } =
+					action.updates as Partial< Block >;
 				if ( Object.values( changes ).length === 0 ) {
 					return state;
 				}

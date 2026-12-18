@@ -1,6 +1,6 @@
 import { __, _x } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { moreVertical } from '@wordpress/icons';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as coreStore } from '@wordpress/core-data';
@@ -57,7 +57,7 @@ export default function MoreMenu( {
 	const trigger = (
 		<Menu.Trigger
 			render={
-				<Button
+				<WCButton
 					size="compact"
 					icon={ moreVertical }
 					label={ __( 'Options' ) }

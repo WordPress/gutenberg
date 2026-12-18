@@ -10,13 +10,16 @@
 		width: auto;
 		min-width: auto;
 		margin-bottom: $grid-unit-10;
-		box-shadow: none;
-		outline: none;
-		border-radius: var(--wpds-border-radius-sm);
 	}
 
+	// The popover content paints the surface. Keep the toolbar flat, since
+	// the content's `overflow` would clip its shadow. Without a `Toolbar`
+	// (a plugin's non-toolbar control), the group falls back to the legacy
+	// `.components-toolbar`, which paints its own surface too.
+	.components-accessible-toolbar,
 	.components-toolbar {
-		border-radius: var(--wpds-border-radius-sm);
+		border: none;
+		box-shadow: none;
 	}
 
 	.components-toolbar-group {

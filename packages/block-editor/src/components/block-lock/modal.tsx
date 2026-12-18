@@ -1,7 +1,7 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { useEffect, useState } from '@wordpress/element';
 import {
-	Button,
+	Button as WCButton,
 	CheckboxControl as WCCheckboxControl,
 	Flex,
 	FlexItem,
@@ -226,16 +226,16 @@ export default function BlockLockModal( {
 					expanded={ false }
 				>
 					<FlexItem>
-						<Button
+						<WCButton
 							variant="tertiary"
 							onClick={ onClose }
 							__next40pxDefaultSize
 						>
 							{ __( 'Cancel' ) }
-						</Button>
+						</WCButton>
 					</FlexItem>
 					<FlexItem>
-						<Button
+						<WCButton
 							variant="primary"
 							type="submit"
 							disabled={ ! isDirty }
@@ -243,7 +243,7 @@ export default function BlockLockModal( {
 							__next40pxDefaultSize
 						>
 							{ __( 'Apply' ) }
-						</Button>
+						</WCButton>
 					</FlexItem>
 				</Flex>
 			</form>
