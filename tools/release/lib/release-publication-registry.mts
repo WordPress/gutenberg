@@ -24,6 +24,10 @@ type Metadata = {
 };
 const live = [ '--offline=false', '--prefer-online' ];
 
+function retryDelay( attempt: number ) {
+	return Math.min( 1_000 * 2 ** attempt, 120_000 );
+}
+
 export function packageSpec( { name, version }: Version ) {
 	return `${ name }@${ version }`;
 }
@@ -166,7 +170,7 @@ export function releaseRegistry(
 	async function verify( packages: Package[] ) {
 		let pending = await missing( packages );
 		for ( let attempt = 0; pending.length && attempt < 17; attempt++ ) {
-			await setTimeout( Math.min( 1_000 * 2 ** attempt, 120_000 ) );
+			await setTimeout( retryDelay( attempt ) );
 			const retryingSubset = pending.length < packages.length;
 			pending = await missing( pending );
 			if ( retryingSubset && ! pending.length ) {
@@ -202,8 +206,13 @@ export function releaseRegistry(
 			process.stderr.write(
 				`npm may have accepted ${ packageSpec( pkg ) }. Checking the registry. If publication stops, retry before cancelling. Cancellation removes the saved release needed for automatic recovery.\n`
 			);
-			if ( ( await missing( [ pkg ] ) ).length ) {
-				throw error;
+			let attempt = 0;
+			while ( ( await missing( [ pkg ] ) ).length ) {
+				// Stop after seven waits, about two minutes.
+				if ( attempt === 7 ) {
+					throw error;
+				}
+				await setTimeout( retryDelay( attempt++ ) );
 			}
 		}
 	}
