@@ -6,11 +6,13 @@
  * root, because the `lint` script runs Knip from there.
  */
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import type { KnipConfig } from 'knip';
 
 const ROOT = join( import.meta.dirname, '../..' );
 const EXT = '@([cm]js|[cm]ts|js|jsx|ts|tsx)';
+const STORE_MODULE =
+	'@(actions|resolvers|selectors|private-actions|private-selectors).@(js|ts)';
 
 const SHARED_ENTRIES = [
 	`src/index.${ EXT }`,
@@ -21,13 +23,11 @@ const SHARED_ENTRIES = [
 	`**/test/*.${ EXT }`,
 	`**/?(*.)test.${ EXT }`,
 	// Stories, including those in `stories/e2e/` that Playwright loads.
-	'src/**/stories/**/*.story.@(js|jsx|ts|tsx)',
+	`src/**/stories/**/*.story.${ EXT }`,
 ];
 
 // Files that are loaded in a way that `package.json` does not show.
 const EXTRA_ENTRIES: Record< string, string[] > = {
-	// The README tells consumers to import `build-module/<block>/init.mjs`.
-	'block-library': [ 'src/*/init.ts' ],
 	// PHP enqueues the scripts of the test plugins.
 	'e2e-tests': [ 'plugins/**/*.@(js|mjs)' ],
 	// Declares a global type, so nothing imports it.
@@ -48,17 +48,50 @@ const EXTRA_ENTRIES: Record< string, string[] > = {
 };
 
 /**
- * Maps a built file in `package.json` back to its source file. Knip cannot do
+ * Lists the files in a directory and its subdirectories.
+ *
+ * @param dir Directory relative to the repository root.
+ * @return Paths relative to `dir`, with `/` as the separator on every platform.
+ */
+function listFiles( dir: string ) {
+	if ( ! existsSync( join( ROOT, dir ) ) ) {
+		return [];
+	}
+	return readdirSync( join( ROOT, dir ), { recursive: true } ).map(
+		( file ) => String( file ).split( sep ).join( '/' )
+	);
+}
+
+/**
+ * Maps a built file in `package.json` back to its source files. Knip cannot do
  * this, because `build/` and `build-module/` do not exist before a build.
  *
- * @param path Path from `package.json`, such as `./build-module/store/index.mjs`.
- * @return Glob for the source file, or `undefined` for any other path.
+ * A wildcard, such as `./build-module/*`, publishes every module under it, so
+ * each of their source files is an entry. Tests, stories and fixtures are left
+ * out, because the build does not publish them.
+ *
+ * @param packageDir Package directory relative to the repository root.
+ * @param path       Path from `package.json`, such as `./build-module/store/index.mjs`.
+ * @return Globs or paths for the source files, empty for any other path.
  */
-function toSource( path: string ) {
-	const match = /^\.\/build(?:-module)?\/([^*]+)\.(?:mjs|cjs|js)$/.exec(
-		path
-	);
-	return match ? `src/${ match[ 1 ] }.${ EXT }` : undefined;
+function toSources( packageDir: string, path: string ): string[] {
+	const match = /^(?:\.\/)?build(?:-module)?\/(.+)$/.exec( path );
+	if ( ! match ) {
+		return [];
+	}
+	const [ prefix, ...rest ] = match[ 1 ].split( '*' );
+	if ( rest.length === 0 ) {
+		const file = /^(.+)\.(?:mjs|cjs|js)$/.exec( prefix );
+		return file ? [ `src/${ file[ 1 ] }.${ EXT }` ] : [];
+	}
+	return listFiles( `${ packageDir }/src/${ prefix }` )
+		.filter(
+			( file ) =>
+				/\.([cm]?[jt]s|[jt]sx)$/.test( file ) &&
+				! /(^|\/)(test|__tests__|stories|fixtures)\//.test( file ) &&
+				! /\.test\.[^/]+$/.test( file )
+		)
+		.map( ( file ) => `src/${ prefix }${ file }` );
 }
 
 /**
@@ -95,8 +128,7 @@ for ( const name of readdirSync( join( ROOT, 'packages' ) ) ) {
 		manifest.wpScriptModuleExports,
 	]
 		.flatMap( strings )
-		.map( toSource )
-		.filter( ( entry ) => entry !== undefined );
+		.flatMap( ( path ) => toSources( `packages/${ name }`, path ) );
 
 	workspaces[ `packages/${ name }` ] = {
 		entry: [
@@ -120,7 +152,7 @@ for ( const name of readdirSync( join( ROOT, 'packages' ) ) ) {
  */
 function componentsWithNamedAndDefaultExport() {
 	const dir = 'packages/components/src';
-	return readdirSync( join( ROOT, dir ), { recursive: true } )
+	return listFiles( dir )
 		.map( ( file ) => `${ dir }/${ file }` )
 		.filter( ( file ) => /\.tsx?$/.test( file ) )
 		.filter( ( file ) => {
@@ -149,9 +181,11 @@ const config: KnipConfig = {
 	ignoreIssues: {
 		// Store modules: `createReduxStore()` exposes every export as a
 		// selector, resolver or action.
-		'packages/*/src/**/@(actions|resolvers|selectors|private-actions|private-selectors).@(js|ts|tsx)':
-			[ 'exports' ],
-		'packages/data/src/redux-store/metadata/selectors.ts': [ 'exports' ],
+		[ `packages/*/src/**/store/**/${ STORE_MODULE }` ]: [ 'exports' ],
+		[ `packages/core-data/src/${ STORE_MODULE }` ]: [ 'exports' ],
+		[ `packages/data/src/redux-store/metadata/${ STORE_MODULE }` ]: [
+			'exports',
+		],
 		// Third-party code, kept as published.
 		'packages/global-styles-ui/src/font-library/lib/**': [
 			'exports',
