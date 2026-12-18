@@ -635,11 +635,6 @@
 			"types": {
 				"RawInstance": {}
 			}
-		},
-		"packages/wp-build/eslint-overrides.cjs": {
-			"exports": {
-				"default": {}
-			}
 		}
 	}
 }
