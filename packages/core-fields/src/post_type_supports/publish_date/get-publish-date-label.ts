@@ -114,14 +114,12 @@ function getTimezoneAbbreviation( date: Date ) {
 	// in that case. This is only as accurate as `@wordpress/date`, whose
 	// timezone data ends in 2030 and can lack a timezone, and it misses an
 	// abbreviation that changes without the offset.
-	if (
-		Number( formatDate( 'Z', date ) ) / 3600 !==
-		Number( timezone.offset )
-	) {
+	if ( getSiteOffset( date ) !== Number( timezone.offset ) * 60 ) {
 		const abbreviation = dateI18n( 'T', date );
-		return isNaN( Number( abbreviation ) )
-			? abbreviation
-			: `UTC${ abbreviation }`;
+		// A numeric abbreviation, such as "-03", is an offset.
+		return /^[+-]/.test( abbreviation )
+			? `UTC${ abbreviation }`
+			: abbreviation;
 	}
 
 	if ( timezone.abbr && isNaN( Number( timezone.abbr ) ) ) {
@@ -133,10 +131,28 @@ function getTimezoneAbbreviation( date: Date ) {
 }
 
 function isTimezoneSameAsSiteTimezone( date: Date ) {
-	// PHP's "Z" format is the site's UTC offset in seconds on that date. Use
-	// the unlocalized formatter, since a locale can translate the digits.
-	const siteOffset = Number( formatDate( 'Z', date ) ) / 60;
-	return siteOffset === -date.getTimezoneOffset();
+	return getSiteOffset( date ) === -date.getTimezoneOffset();
+}
+
+/**
+ * The site's UTC offset on a date.
+ *
+ * @param date The date.
+ * @return The offset in minutes, or NaN if it can't be read.
+ */
+function getSiteOffset( date: Date ) {
+	const { timezone } = getSettings();
+
+	// A manual UTC offset never changes, so it needs no formatting.
+	if ( ! timezone.string ) {
+		return Number( timezone.offset ) * 60;
+	}
+
+	// PHP's "Z" format is the site's UTC offset in seconds on that date. The
+	// unlocalized formatter still follows Moment's global locale, which can
+	// translate the digits. The NaN that results makes callers treat the
+	// timezones as different.
+	return Number( formatDate( 'Z', date ) ) / 60;
 }
 
 function isSameDay( left: Date, right: Date ) {
