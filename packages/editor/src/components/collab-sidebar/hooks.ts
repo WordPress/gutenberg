@@ -24,7 +24,6 @@ import {
 import { store as noticesStore } from '@wordpress/notices';
 import { decodeEntities } from '@wordpress/html-entities';
 import { store as editorStore } from '../../store';
-import { SEEN_REQUEST_LIMIT } from './constants';
 import { unlock } from '../../lock-unlock';
 import { createBoardStore } from './board-store';
 import {
@@ -325,19 +324,13 @@ export function useUnseenNotes( {
 		}
 		setSeenNoteIds( ( current ) => new Set( [ ...current, ...ids ] ) );
 
-		const requests = [];
-		for ( let i = 0; i < ids.length; i += SEEN_REQUEST_LIMIT ) {
-			requests.push(
-				apiFetch( {
-					path: '/wp/v2/seen',
-					method: 'POST',
-					data: {
-						object_type: 'comment',
-						ids: ids.slice( i, i + SEEN_REQUEST_LIMIT ),
-					},
-				} )
-			);
-		}
+		const requests = ids.map( ( id ) =>
+			apiFetch( {
+				path: `/wp/v2/comments/${ id }`,
+				method: 'POST',
+				data: { seen: true },
+			} )
+		);
 		// The notes stay unseen on the server, so flag them again.
 		Promise.all( requests ).catch( () =>
 			setSeenNoteIds( ( current ) => {

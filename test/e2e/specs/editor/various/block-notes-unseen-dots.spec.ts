@@ -79,11 +79,15 @@ function setNotesDisplayMode( page: Page, mode: string ) {
 	);
 }
 
-// Resolves once the server has stored the notes the page marked as seen.
-function waitForNotesMarkedSeen( page: Page ) {
+// Resolves once the server has stored a note the page marked as seen.
+function waitForNoteMarkedSeen( page: Page ) {
 	return page.waitForResponse(
 		( response ) =>
-			decodeURIComponent( response.url() ).includes( '/wp/v2/seen' ) &&
+			/\/wp\/v2\/comments\/\d+/.test(
+				decodeURIComponent( response.url() )
+			) &&
+			response.request().method() === 'POST' &&
+			!! response.request().postDataJSON()?.seen &&
 			response.ok()
 	);
 }
@@ -271,7 +275,7 @@ test.describe( 'Notes: unseen dots', () => {
 		await openAllNotes( page );
 		await expect( thread ).toHaveAccessibleName( NEW_ACTIVITY );
 
-		const markedSeen = waitForNotesMarkedSeen( page );
+		const markedSeen = waitForNoteMarkedSeen( page );
 		await thread.click();
 		await expect( thread ).not.toHaveAccessibleName( NEW_ACTIVITY );
 		await markedSeen;
@@ -351,7 +355,7 @@ test.describe( 'Notes: unseen dots', () => {
 			page,
 		} ) => {
 			await expect( secondThread ).toHaveAccessibleName( NEW_ACTIVITY );
-			const markedSeen = waitForNotesMarkedSeen( page );
+			const markedSeen = waitForNoteMarkedSeen( page );
 			await secondThread.click();
 			await expect( secondThread ).not.toHaveAccessibleName(
 				NEW_ACTIVITY
