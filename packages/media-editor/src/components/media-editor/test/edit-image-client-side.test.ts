@@ -294,6 +294,24 @@ describe( 'editImageClientSide', () => {
 		).toBeNull();
 	} );
 
+	it( 'rejects with an Error when the transport reports a string', async () => {
+		// The editor's upload transport passes only the error message.
+		mockAddEditedImage.mockImplementation(
+			( { onError }: { onError: ( e: unknown ) => void } ) => {
+				onError( 'This file is too big.' );
+			}
+		);
+
+		const result = editImageClientSide( {
+			registry,
+			media,
+			modifiers,
+			additionalData: {},
+		} );
+		await expect( result ).rejects.toBeInstanceOf( Error );
+		await expect( result ).rejects.toThrow( 'This file is too big.' );
+	} );
+
 	it( 'rejects when the upload fails', async () => {
 		mockAddEditedImage.mockImplementation(
 			( { onError }: { onError: ( e: Error ) => void } ) => {

@@ -245,7 +245,10 @@ export async function editImageClientSide( {
 					resolve( null );
 					return;
 				}
-				reject( error );
+				// The editor's upload transport reports only the message.
+				reject(
+					typeof error === 'string' ? new Error( error ) : error
+				);
 			},
 		} );
 	} );
