@@ -254,9 +254,10 @@ add_action( 'delete_comment', 'gutenberg_delete_note_reactions', 10, 2 );
  * would otherwise stay approved under a trashed note. Replies are covered
  * because core trashes each one, which fires this action again.
  *
- * Restoring the note does not bring its reactions back: core's
- * `wp_untrash_comment()` restores no children of any type, so restoring
- * children is left to a cascade that covers every child type together.
+ * The IDs of the reactions trashed here are stored in the note's
+ * `_wp_trash_meta_reactions` meta, so that restoring the note brings back
+ * only those. A reaction the user removed earlier is already in the trash,
+ * so it is not recorded and stays removed.
  *
  * @since 7.2.0
  *
@@ -271,8 +272,66 @@ function gutenberg_trash_note_reactions( $comment_id, ?WP_Comment $comment ): vo
 		return;
 	}
 
+	// Clear any list left over from an earlier trash of this note.
+	delete_comment_meta( $comment->comment_ID, '_wp_trash_meta_reactions' );
+
+	$trashed = array();
 	foreach ( gutenberg_get_note_reaction_ids( $comment, 'approve' ) as $reaction_id ) {
-		wp_trash_comment( $reaction_id );
+		if ( wp_trash_comment( $reaction_id ) ) {
+			$trashed[] = (int) $reaction_id;
+		}
+	}
+
+	if ( $trashed ) {
+		add_comment_meta( $comment->comment_ID, '_wp_trash_meta_reactions', $trashed );
 	}
 }
 add_action( 'trashed_comment', 'gutenberg_trash_note_reactions', 10, 2 );
+
+/**
+ * Restores the reactions trashed along with a note.
+ *
+ * Core's `wp_untrash_comment()` restores the child notes trashed with a
+ * top-level note but none of its reactions. This brings back the reactions
+ * recorded by {@see gutenberg_trash_note_reactions()}. Replies are covered
+ * because core restores each one, which fires this action again.
+ *
+ * A recorded reaction no longer in the trash, or no longer attached to the
+ * note, is skipped so that its current state is kept.
+ *
+ * @since 7.2.0
+ *
+ * @param string          $comment_id The comment ID as a numeric string.
+ * @param WP_Comment|null $comment    The restored comment, or null when a
+ *                                    plugin fires the action for a missing row.
+ *
+ * @phpstan-param numeric-string $comment_id
+ */
+function gutenberg_untrash_note_reactions( $comment_id, ?WP_Comment $comment ): void {
+	if ( ! $comment || 'note' !== $comment->comment_type ) {
+		return;
+	}
+
+	$reaction_ids = get_comment_meta( $comment->comment_ID, '_wp_trash_meta_reactions', true );
+	// The list is only needed for this restore.
+	delete_comment_meta( $comment->comment_ID, '_wp_trash_meta_reactions' );
+
+	if ( ! is_array( $reaction_ids ) ) {
+		return;
+	}
+
+	foreach ( $reaction_ids as $reaction_id ) {
+		$reaction = get_comment( (int) $reaction_id );
+		if (
+			! $reaction instanceof WP_Comment ||
+			'reaction' !== $reaction->comment_type ||
+			(int) $reaction->comment_parent !== (int) $comment->comment_ID ||
+			'trash' !== wp_get_comment_status( $reaction )
+		) {
+			continue;
+		}
+
+		wp_untrash_comment( $reaction->comment_ID );
+	}
+}
+add_action( 'untrashed_comment', 'gutenberg_untrash_note_reactions', 10, 2 );
