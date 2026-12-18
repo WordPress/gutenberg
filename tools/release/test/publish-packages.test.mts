@@ -39,6 +39,25 @@ const tags = [ '@fixture/a@1.0.1', '@fixture/b@1.0.1' ];
 const prefix = 'refs/npm-release/wp-next';
 const previousHead = '1'.repeat( 40 );
 
+// Returns a Node module URL that sets the clock to `time` and keeps it running.
+function clockAt( time: string ) {
+	const module = `
+		const RealDate = Date;
+		const now = RealDate.now;
+		const offset = RealDate.parse( ${ JSON.stringify( time ) } ) - now();
+		RealDate.now = () => now() + offset;
+		globalThis.Date = new Proxy( RealDate, {
+			construct: ( target, args, newTarget ) =>
+				Reflect.construct(
+					target,
+					args.length ? args : [ RealDate.now() ],
+					newTarget
+				),
+		} );
+	`;
+	return `data:text/javascript,${ encodeURIComponent( module ) }`;
+}
+
 type Manifest = { name: string; version: string; gitHead: string };
 type Packument = {
 	name: string;
@@ -192,13 +211,13 @@ describe( 'npm publication and recovery', () => {
 		);
 		return target;
 	}
-	async function run( cwd: string, ...args: string[] ) {
+	async function invoke( args: string[] ) {
 		const env = Object.fromEntries(
 			Object.entries( process.env ).filter(
 				( [ key ] ) => ! /^npm_config_|^GIT_/i.test( key )
 			)
 		);
-		return exec( process.execPath, [ cli, cwd, 'next', ...args ], {
+		return exec( process.execPath, args, {
 			env: {
 				...env,
 				TMPDIR: directory,
@@ -210,6 +229,54 @@ describe( 'npm publication and recovery', () => {
 				npm_config_update_notifier: 'false',
 			},
 		} );
+	}
+	function run( cwd: string, ...args: string[] ) {
+		return invoke( [ cli, cwd, 'next', ...args ] );
+	}
+	function runNext( cwd: string, ...args: string[] ) {
+		return invoke( [
+			join( dirname( cli ), 'cli.js' ),
+			'npm-next',
+			'--ci',
+			'--repository-path',
+			cwd,
+			...args,
+		] );
+	}
+	function runNextAt( time: string, cwd: string ) {
+		return invoke( [
+			'--import',
+			clockAt( time ),
+			join( dirname( cli ), 'cli.js' ),
+			'npm-next',
+			'--ci',
+			'--repository-path',
+			cwd,
+		] );
+	}
+	function pushTrunk( path: string ) {
+		file( path, 'export default 1;\n' );
+		git( 'add', '.' );
+		git( 'commit', '--quiet', '-m', `Change ${ path } on trunk` );
+		git( 'push', '--no-follow-tags', 'origin', 'HEAD:refs/heads/trunk' );
+	}
+	function publishingCheckout() {
+		const target = join( directory, 'workflow' );
+		gitAt(
+			directory,
+			'clone',
+			'--quiet',
+			'--no-single-branch',
+			'--branch',
+			'trunk',
+			'--depth=1',
+			`file://${ remote }`,
+			target
+		);
+		gitAt( target, 'config', 'user.name', 'Fixture' );
+		gitAt( target, 'config', 'user.email', 'fixture@example.test' );
+		gitAt( target, 'config', 'push.followTags', 'false' );
+		return target;
 	}
 	function scratch() {
 		return git( 'ls-remote', '--refs', 'origin', `${ prefix }/*` );
@@ -387,6 +454,132 @@ describe( 'npm publication and recovery', () => {
 		}
 		rmSync( directory, { recursive: true, force: true } );
 	} );
+
+	it( 'publishes npm-next from trunk without Lerna and verifies the release tags', async () => {
+		file( 'packages/a/index.js', 'export default 1;\n' );
+		git( 'add', '.' );
+		git( 'commit', '--quiet', '-m', 'Change on trunk' );
+		git( 'push', 'origin', 'HEAD:refs/heads/trunk' );
+		const target = join( directory, 'workflow' );
+		gitAt(
+			directory,
+			'clone',
+			'--quiet',
+			'--no-single-branch',
+			'--branch',
+			'trunk',
+			'--depth=1',
+			`file://${ remote }`,
+			target
+		);
+		gitAt( target, 'config', 'user.name', 'Fixture' );
+		gitAt( target, 'config', 'user.email', 'fixture@example.test' );
+		await runNext( target, '--semver', 'minor' );
+		const commit = gitAt( remote, 'rev-parse', 'refs/heads/wp/next' );
+		expect(
+			gitAt( remote, 'show', `${ commit }:packages/a/index.js` )
+		).toBe( 'export default 1;' );
+		expect( uploads ).toHaveLength( names.length );
+		for ( const name of names ) {
+			const version = published[ name ][ 'dist-tags' ].next;
+			expect( version ).toMatch( /^1\.1\.0-next\.v\.\d{12}\.0$/ );
+			expect( published[ name ].versions[ version ].gitHead ).toBe(
+				commit
+			);
+			expect(
+				gitAt(
+					remote,
+					'rev-parse',
+					`refs/tags/${ name }@${ version }^{}`
+				)
+			).toBe( commit );
+		}
+		expect( scratch() ).toBe( '' );
+	}, 60_000 );
+
+	it( 'resumes npm-next from Lerna refs without syncing trunk again', async () => {
+		pushLerna();
+		seed( names[ 0 ], '1.0.1', prepared );
+		await runNext( fresh() );
+		expect( uploads ).toEqual( [ tags[ 1 ] ] );
+		checkPublic();
+	}, 45_000 );
+
+	it( 'preserves incomplete npm-next refs for manual recovery', async () => {
+		git( 'push', 'origin', `${ prepared }:${ prefix }/release-type/next` );
+		const before = scratch();
+		await expect( runNext( fresh() ) ).rejects.toThrow(
+			'Incomplete or different release route'
+		);
+		expect( scratch() ).toBe( before );
+		expect( reads ).toEqual( [] );
+		expect( uploads ).toEqual( [] );
+	} );
+
+	it( 'reruns npm-next in the same checkout without pushing the version commit of a failed run', async () => {
+		pushTrunk( 'packages/a/index.js' );
+		const target = publishingCheckout();
+		failedLookup = names[ 0 ];
+		await expect(
+			runNextAt( '2026-01-01T00:00:00Z', target )
+		).rejects.toThrow( 'E500' );
+		failedLookup = undefined;
+		const unpublished = gitAt(
+			target,
+			'for-each-ref',
+			'--format=%(*objectname)',
+			`refs/tags/${ names[ 0 ] }@*`
+		);
+		expect( gitAt( target, 'log', '-1', '--format=%s', unpublished ) ).toBe(
+			'chore(release): publish'
+		);
+		const synced = gitAt( remote, 'rev-parse', 'refs/heads/wp/next' );
+
+		await expect(
+			runNextAt( '2026-01-01T00:00:00Z', target )
+		).rejects.toThrow( 'Release tags already exist' );
+		expect( gitAt( remote, 'rev-parse', 'refs/heads/wp/next' ) ).toBe(
+			synced
+		);
+		expect( gitAt( remote, 'tag' ) ).toBe( '' );
+
+		await runNextAt( '2026-01-01T00:01:00Z', target );
+		const commit = gitAt( remote, 'rev-parse', 'refs/heads/wp/next' );
+		expect(
+			gitAt( remote, 'rev-list', commit ).split( '\n' )
+		).not.toContain( unpublished );
+		expect( uploads ).toHaveLength( names.length );
+		for ( const name of names ) {
+			const version = published[ name ][ 'dist-tags' ].next;
+			expect( version ).toMatch( /-next\.v\.202601010001\.0$/ );
+			expect( published[ name ].versions[ version ].gitHead ).toBe(
+				commit
+			);
+		}
+		expect( scratch() ).toBe( '' );
+	}, 90_000 );
+
+	it( 'publishes npm-next twice from the same checkout', async () => {
+		pushTrunk( 'packages/a/index.js' );
+		const target = publishingCheckout();
+		await runNextAt( '2026-01-01T00:00:00Z', target );
+		const first = gitAt( remote, 'rev-parse', 'refs/heads/wp/next' );
+		pushTrunk( 'packages/b/index.js' );
+		await runNextAt( '2026-01-01T00:01:00Z', target );
+		const second = gitAt( remote, 'rev-parse', 'refs/heads/wp/next' );
+		expect( gitAt( remote, 'rev-list', second ).split( '\n' ) ).toContain(
+			first
+		);
+		expect(
+			gitAt( remote, 'show', `${ second }:packages/b/index.js` )
+		).toBe( 'export default 1;' );
+		const version = published[ names[ 1 ] ][ 'dist-tags' ].next;
+		expect( version ).toMatch( /-next\.v\.202601010001\.0$/ );
+		expect( published[ names[ 1 ] ].versions[ version ].gitHead ).toBe(
+			second
+		);
+		expect( scratch() ).toBe( '' );
+	}, 90_000 );
 
 	it( 'resumes a partial Lerna release from a shallow checkout and verifies a lost upload response', async () => {
 		pushLerna();

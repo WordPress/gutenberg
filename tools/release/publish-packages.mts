@@ -83,7 +83,7 @@ async function cancelRelease(
 	}
 }
 
-async function publishPackages(
+export async function publishPackages(
 	checkout: string,
 	config: Config,
 	record?: string,
