@@ -202,7 +202,7 @@ class Tests_Blocks_RenderTemplatePartBlock extends WP_UnitTestCase {
 
 	/**
 	 * Tests that template part variations preserve descriptions when set,
-	 * and fall back to a non-breaking space when empty or whitespace-only.
+	 * and fall back to the description of their area when empty or whitespace-only.
 	 *
 	 * @covers ::gutenberg_build_template_part_block_instance_variations
 	 */
@@ -259,6 +259,9 @@ class Tests_Blocks_RenderTemplatePartBlock extends WP_UnitTestCase {
 
 		$variations = gutenberg_build_template_part_block_instance_variations();
 
+		$header_area_description = $this->get_area_description( WP_TEMPLATE_PART_AREA_HEADER );
+		$this->assertNotEmpty( $header_area_description, 'The header area should have a description.' );
+
 		$with_desc_variation       = null;
 		$empty_desc_variation      = null;
 		$whitespace_desc_variation = null;
@@ -282,16 +285,83 @@ class Tests_Blocks_RenderTemplatePartBlock extends WP_UnitTestCase {
 
 		$this->assertNotNull( $empty_desc_variation, 'Variation with empty description should exist.' );
 		$this->assertSame(
-			"\u{00A0}",
+			$header_area_description,
 			$empty_desc_variation['description'],
-			'Template part with empty description should fall back to non-breaking space (U+00A0).'
+			'Template part with empty description should fall back to the description of its area.'
 		);
 
 		$this->assertIsArray( $whitespace_desc_variation, 'Variation with whitespace-only description should exist.' );
 		$this->assertSame(
-			"\u{00A0}",
+			$header_area_description,
 			$whitespace_desc_variation['description'],
-			'Template part with whitespace-only description should fall back to non-breaking space (U+00A0).'
+			'Template part with whitespace-only description should fall back to the description of its area.'
 		);
+	}
+
+	/**
+	 * Tests that a template part variation falls back to a non-breaking space when
+	 * neither the template part nor its area has a description.
+	 *
+	 * @covers ::gutenberg_build_template_part_block_instance_variations
+	 */
+	public function test_build_template_part_block_instance_variations_description_without_area_description() {
+		add_theme_support( 'block-template-parts' );
+
+		$remove_header_description = static function ( $areas ) {
+			foreach ( $areas as $index => $area ) {
+				if ( WP_TEMPLATE_PART_AREA_HEADER === $area['area'] ) {
+					$areas[ $index ]['description'] = '';
+				}
+			}
+			return $areas;
+		};
+		add_filter( 'default_wp_template_part_areas', $remove_header_description );
+
+		$template_part_id = wp_insert_post(
+			array(
+				'post_type'    => 'wp_template_part',
+				'post_status'  => 'publish',
+				'post_title'   => 'Header Without Any Description',
+				'post_name'    => 'header-no-area-desc',
+				'post_excerpt' => '',
+				'post_content' => self::POST_CONTENT,
+			),
+			true
+		);
+		$this->assertNotWPError( $template_part_id );
+		wp_set_post_terms( $template_part_id, array( get_stylesheet() ), 'wp_theme' );
+		wp_set_post_terms( $template_part_id, array( WP_TEMPLATE_PART_AREA_HEADER ), 'wp_template_part_area' );
+
+		$variations = gutenberg_build_template_part_block_instance_variations();
+		remove_filter( 'default_wp_template_part_areas', $remove_header_description );
+
+		$variation = null;
+		foreach ( $variations as $candidate ) {
+			if ( 'instance_header-no-area-desc' === $candidate['name'] ) {
+				$variation = $candidate;
+			}
+		}
+
+		$this->assertIsArray( $variation, 'Variation without any description should exist.' );
+		$this->assertSame(
+			"\u{00A0}",
+			$variation['description'],
+			'Template part should fall back to a non-breaking space (U+00A0) when its area has no description.'
+		);
+	}
+
+	/**
+	 * Returns the description of a template part area.
+	 *
+	 * @param string $area The template part area.
+	 * @return string The area's description, or an empty string if the area isn't defined.
+	 */
+	private function get_area_description( $area ) {
+		foreach ( get_allowed_block_template_part_areas() as $defined_area ) {
+			if ( $area === $defined_area['area'] ) {
+				return $defined_area['description'];
+			}
+		}
+		return '';
 	}
 }
