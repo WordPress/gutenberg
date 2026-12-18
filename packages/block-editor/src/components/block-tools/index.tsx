@@ -352,6 +352,7 @@ export default function BlockTools( {
 			</InsertionPointOpenRef.Provider>
 			{ contextMenu && (
 				<CanvasContextMenu
+					key={ contextMenu.id }
 					menu={ contextMenu }
 					onClose={ closeContextMenu }
 				/>
