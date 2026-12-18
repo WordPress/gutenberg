@@ -1,21 +1,6 @@
 {
 	"version": 1,
 	"suppressions": {
-		"packages/annotations/src/format/annotation.ts": {
-			"exports": {
-				"removeAnnotations": {}
-			}
-		},
-		"packages/block-directory/src/components/block-ratings/index.tsx": {
-			"exports": {
-				"BlockRatings": {}
-			}
-		},
-		"packages/block-directory/src/components/downloadable-block-notice/index.tsx": {
-			"exports": {
-				"DownloadableBlockNotice": {}
-			}
-		},
 		"packages/block-editor/src/components/block-lock/index.ts": {
 			"exports": {
 				"BlockLockModal": {}
@@ -107,16 +92,6 @@
 		"packages/block-editor/src/hooks/typography.tsx": {
 			"exports": {
 				"hasTypographySupport": {}
-			}
-		},
-		"packages/block-library/src/query/test/fixtures/index.ts": {
-			"exports": {
-				"default": {}
-			}
-		},
-		"packages/boot/src/store/types.ts": {
-			"types": {
-				"RouteSurfaces": {}
 			}
 		},
 		"packages/components/src/border-box-control/index.ts": {
@@ -258,36 +233,6 @@
 		"packages/components/src/v-stack/index.ts": {
 			"exports": {
 				"useVStack": {}
-			}
-		},
-		"packages/core-data/src/entity-types/font-collection.ts": {
-			"types": {
-				"BaseEntityRecords": {}
-			}
-		},
-		"packages/core-data/src/entity-types/font-family.ts": {
-			"types": {
-				"BaseEntityRecords": {}
-			}
-		},
-		"packages/core-data/src/utils/block-selection-history.ts": {
-			"types": {
-				"YSelectionHistory": {}
-			}
-		},
-		"packages/core-data/src/utils/index.ts": {
-			"exports": {
-				"saveCRDTDoc": {}
-			}
-		},
-		"packages/data/src/components/async-mode-provider/index.ts": {
-			"exports": {
-				"useAsyncMode": {}
-			}
-		},
-		"packages/data/src/redux-store/metadata/reducer.ts": {
-			"types": {
-				"Status": {}
 			}
 		},
 		"packages/dataviews/src/components/dataviews-layouts/grid/preview-size-picker.tsx": {
@@ -461,144 +406,9 @@
 				"CONNECTION_LIMIT_EXCEEDED": {}
 			}
 		},
-		"packages/global-styles-ui/src/background-panel.tsx": {
-			"exports": {
-				"hasBackgroundImageValue": {}
-			}
-		},
-		"packages/global-styles-ui/src/font-library/types.ts": {
-			"types": {
-				"FontCardProps": {},
-				"FontDisplay": {},
-				"FontStretch": {},
-				"FontStyle": {},
-				"FontVariantProps": {},
-				"FontWeight": {},
-				"GoogleFontsAPIResponse": {}
-			}
-		},
 		"packages/icons/lib/build-worker-utils.cjs": {
 			"files": {
 				"packages/icons/lib/build-worker-utils.cjs": {}
-			}
-		},
-		"packages/image-cropper/src/constants.ts": {
-			"exports": {
-				"DEFAULT_ASPECT_RATIO_SLUG": {}
-			}
-		},
-		"packages/image-editor/src/react/hooks/index.ts": {
-			"exports": {
-				"buildImageEditorSetters": {},
-				"useInternalImageEditor": {}
-			},
-			"types": {
-				"ImageEditorSetters": {},
-				"InternalImageEditorController": {},
-				"InternalImageEditorOptions": {}
-			}
-		},
-		"packages/media-editor/src/components/media-editor-modal/index.tsx": {
-			"exports": {
-				"default": {}
-			}
-		},
-		"packages/media-editor/src/state/index.ts": {
-			"exports": {
-				"useMediaEditorState": {}
-			},
-			"types": {
-				"EditValue": {},
-				"EditsSlice": {},
-				"MediaEditorState": {}
-			}
-		},
-		"packages/media-utils/src/components/media-upload-modal/index.tsx": {
-			"exports": {
-				"default": {}
-			}
-		},
-		"packages/media-utils/src/utils/types.ts": {
-			"types": {
-				"SideloadAdditionalData": {}
-			}
-		},
-		"packages/preferences/src/store/types.ts": {
-			"types": {
-				"OmitFirstArg": {}
-			}
-		},
-		"packages/router/src/router.tsx": {
-			"exports": {
-				"default": {}
-			}
-		},
-		"packages/theme/src/color-ramps/index.ts": {
-			"exports": {
-				"checkAccessibleCombinations": {}
-			}
-		},
-		"packages/ui/src/form/primitives/validity-indicator/index.ts": {
-			"types": {
-				"ValidityIndicatorProps": {}
-			}
-		},
-		"packages/ui/src/utils/item-popup/index.ts": {
-			"exports": {
-				"parseItemContent": {}
-			},
-			"types": {
-				"ItemAriaProps": {},
-				"ItemContentComponents": {}
-			}
-		},
-		"packages/widget-dashboard/src/components/widget-frame/index.ts": {
-			"types": {
-				"WidgetFrameProps": {}
-			}
-		},
-		"packages/widget-dashboard/src/components/widget-header/index.ts": {
-			"types": {
-				"WidgetHeaderProps": {}
-			}
-		},
-		"packages/widget-dashboard/src/components/widget-layout-controls/index.ts": {
-			"types": {
-				"WidgetLayoutControlsProps": {}
-			}
-		},
-		"packages/widget-dashboard/src/components/widget-preview-chrome/index.ts": {
-			"types": {
-				"WidgetPreviewChromeProps": {}
-			}
-		},
-		"packages/widget-dashboard/src/components/widget-settings/index.ts": {
-			"exports": {
-				"getWidgetSettingsTitle": {},
-				"useWidgetSettingsToggle": {}
-			},
-			"types": {
-				"WidgetSettingsTriggerProps": {}
-			}
-		},
-		"packages/widget-dashboard/src/components/widget-toolbar/index.ts": {
-			"types": {
-				"WidgetToolbarProps": {}
-			}
-		},
-		"packages/widget-primitives/src/field-types/index.ts": {
-			"exports": {
-				"getFieldType": {}
-			}
-		},
-		"packages/widget-primitives/src/icon-resolver/index.ts": {
-			"types": {
-				"WidgetIconResolver": {}
-			}
-		},
-		"packages/widgets/src/blocks/legacy-widget/index.ts": {
-			"types": {
-				"RawInstance": {}
 			}
 		}
 	}
