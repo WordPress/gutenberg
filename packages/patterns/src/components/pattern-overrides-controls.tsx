@@ -70,7 +70,7 @@ function PatternOverridesControls( {
 		);
 	} else if ( ! hasOverrides && usesFeaturedImage ) {
 		helpText = __(
-			`Overrides currently don't support the featured image. Choose an image first before enabling overrides.`
+			`Overrides currently don't support featured image. Choose an image first before enabling overrides.`
 		);
 	}
 
