@@ -1,5 +1,4 @@
-import { getBlockSupport, hasBlockSupport } from '@wordpress/blocks';
-import type { BlockType } from '@wordpress/blocks';
+import { getBlockSupport } from '@wordpress/blocks';
 import { useMemo, useCallback } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
@@ -393,9 +392,3 @@ export function TypographyPanel( {
 		/>
 	);
 }
-
-export const hasTypographySupport = ( blockName: string | BlockType ) => {
-	return TYPOGRAPHY_SUPPORT_KEYS.some( ( key ) =>
-		hasBlockSupport( blockName, key )
-	);
-};
