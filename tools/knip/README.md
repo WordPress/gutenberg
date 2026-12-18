@@ -14,7 +14,7 @@ The check reports three kinds of issue:
 
 It does not report the exports of a package's entry files, because those are its public API. It does not report dependencies either: `npm run lint:deps` and `npm run lint:published-deps` cover those.
 
-It also skips the exports of a few kinds of file, which `knip.ts` lists with the reason:
+It does not report unused files in test `fixtures` folders, because some tests load them by path. It also skips the exports of a few kinds of file, which `knip.ts` lists with the reason:
 
 -   Store modules in `src/store/`, the `core-data` and `data` metadata stores, and the `editor` data views actions, because `createReduxStore()` exposes every export.
 -   `@wordpress/components` files that export a component both by name and as the default, because docgen needs the named export. Knip can only skip a whole file, so the other exports of these files are not checked either.
@@ -22,7 +22,7 @@ It also skips the exports of a few kinds of file, which `knip.ts` lists with the
 
 ## Entry files
 
-`knip.ts` reads each package's `package.json` and takes its entry files from `main`, `module`, `exports` and `wpScriptModuleExports`. It maps each path in `build/` or `build-module/` back to `src/`. A wildcard, such as `./build-module/*` in `block-library`, publishes every module under it, so each of those source files is an entry, except tests, stories and fixtures. Every package also gets `src/index`, unit tests, stories and `.d.ts` files as entries. A new package needs no change to the config.
+`knip.ts` reads each package's `package.json` and takes its entry files from `main`, `module`, `exports`, `wpScriptModuleExports` and `wpWorkers`. It maps each path in `build/` or `build-module/` back to `src/`. A wildcard, such as `./build-module/*` in `block-library`, publishes every module under it, so each of those source files is an entry, except tests, stories and fixtures. Every package also gets `src/index`, unit tests, stories and `.d.ts` files as entries. A new package needs no change to the config.
 
 If Knip reports a file that is in use, the file is loaded in a way that `package.json` does not show, such as a script that PHP enqueues. Add it to `EXTRA_ENTRIES` in `knip.ts` with a comment that says how it is loaded.
 
