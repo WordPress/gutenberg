@@ -36,7 +36,8 @@ const PAGES = [
  * @param {string[]}                        labels The labels of the fields.
  */
 async function showFieldsInTable( page, labels ) {
-	await page.getByRole( 'radio', { name: 'Table' } ).click();
+	await page.getByRole( 'button', { name: 'Layout', exact: true } ).click();
+	await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
 
 	if ( labels.length ) {
 		await page.getByRole( 'button', { name: 'View options' } ).click();

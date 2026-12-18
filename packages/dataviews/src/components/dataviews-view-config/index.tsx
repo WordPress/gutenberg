@@ -15,6 +15,8 @@ import { useInstanceId } from '@wordpress/compose';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of Button, pending WordPress/gutenberg#76135.
 	Button,
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
+	Menu,
 	SelectControl,
 	Stack,
 	Tabs,
@@ -39,49 +41,65 @@ export function ViewTypeMenu() {
 	if ( availableLayouts.length <= 1 ) {
 		return null;
 	}
+	const activeView = VIEW_LAYOUTS.find( ( v ) => view.type === v.type );
 	return (
-		<ToggleGroupControl
-			className="dataviews-view-config__layout-switcher"
-			hideLabelFromVision
-			label={ __( 'Layout' ) }
-			value={ view.type }
-			onChange={ ( value ) => {
-				switch ( value ) {
-					case 'list':
-					case 'grid':
-					case 'table':
-					case 'pickerGrid':
-					case 'pickerTable':
-					case 'pickerActivity':
-					case 'activity':
-						const viewWithoutLayout = { ...view };
-						if ( 'layout' in viewWithoutLayout ) {
-							delete viewWithoutLayout.layout;
-						}
-						return onChangeView( {
-							...viewWithoutLayout,
-							type: value,
-							...defaultLayouts[ value ],
-						} as View );
-				}
-				warning( 'Invalid dataview' );
-			} }
-		>
-			{ availableLayouts.map( ( layout ) => {
-				const config = VIEW_LAYOUTS.find( ( v ) => v.type === layout );
-				if ( ! config ) {
-					return null;
-				}
-				return (
-					<ToggleGroupControlOptionIcon
-						key={ layout }
-						value={ layout }
-						icon={ config.icon }
-						label={ config.label }
+		<Menu.Root>
+			<Menu.Trigger
+				render={
+					<WCButton
+						size="compact"
+						icon={ activeView?.icon }
+						label={ __( 'Layout' ) }
 					/>
-				);
-			} ) }
-		</ToggleGroupControl>
+				}
+			/>
+			<Menu.Popup>
+				<Menu.RadioGroup
+					value={ view.type }
+					onValueChange={ ( value: string ) => {
+						switch ( value ) {
+							case 'list':
+							case 'grid':
+							case 'table':
+							case 'pickerGrid':
+							case 'pickerTable':
+							case 'pickerActivity':
+							case 'activity':
+								const viewWithoutLayout = { ...view };
+								if ( 'layout' in viewWithoutLayout ) {
+									delete viewWithoutLayout.layout;
+								}
+								return onChangeView( {
+									...viewWithoutLayout,
+									type: value,
+									...defaultLayouts[ value ],
+								} as View );
+						}
+						warning( 'Invalid dataview' );
+					} }
+				>
+					{ availableLayouts.map( ( layout ) => {
+						const config = VIEW_LAYOUTS.find(
+							( v ) => v.type === layout
+						);
+						if ( ! config ) {
+							return null;
+						}
+						return (
+							<Menu.RadioItem
+								key={ layout }
+								value={ layout }
+								closeOnClick
+							>
+								<Menu.ItemLabel>
+									{ config.label }
+								</Menu.ItemLabel>
+							</Menu.RadioItem>
+						);
+					} ) }
+				</Menu.RadioGroup>
+			</Menu.Popup>
+		</Menu.Root>
 	);
 }
 
@@ -315,12 +333,14 @@ function ViewConfigContent() {
 					<Tabs.Panel
 						value="appearance"
 						className="dataviews-view-config__panel"
+						keepMounted
 					>
 						<AppearanceSection />
 					</Tabs.Panel>
 					<Tabs.Panel
 						value="properties"
 						className="dataviews-view-config__panel"
+						keepMounted
 					>
 						<PropertiesSection showLabel={ false } />
 					</Tabs.Panel>

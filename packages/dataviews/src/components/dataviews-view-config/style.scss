@@ -6,12 +6,15 @@
 }
 
 .dataviews-view-config__tabs {
-	display: flex;
-	flex-direction: column;
-	gap: var(--wpds-dimension-gap-lg);
+	display: grid;
+	grid-template-areas:
+		"list"
+		"panel";
+	row-gap: var(--wpds-dimension-gap-lg);
 }
 
 .dataviews-view-config__tablist {
+	grid-area: list;
 	width: 100%;
 }
 
@@ -20,6 +23,20 @@
 	flex: 1 1 0;
 	min-width: 0;
 	justify-content: center;
+}
+
+.dataviews-view-config__panel {
+	grid-area: panel;
+	min-width: 0;
+
+	// Both panels stay mounted in the same grid cell, so the popover takes the
+	// height of the tallest one and Reset view stays put when switching tabs.
+	// The inactive panel keeps its size but is hidden from view, the
+	// accessibility tree and the tab order.
+	&[hidden] {
+		display: block;
+		visibility: hidden;
+	}
 }
 
 .dataviews-view-config__panel:focus-visible {
@@ -85,19 +102,24 @@
 	text-wrap: nowrap;
 }
 
-// TODO: Temporary. ToggleGroupControl has no compact size, so match the
-// toolbar's 32px controls here. Remove once the toggle group offers one.
-.dataviews-view-config__layout-switcher.components-toggle-group-control {
-	height: 32px;
-
-	.components-toggle-group-control-option-base {
-		height: 30px;
-	}
-}
-
 .dataviews-view-config__footer {
-	padding-block-start: var(--wpds-dimension-padding-xl);
+	position: sticky;
+	// The popover scrolls inside its own 8px padding, so pull the footer down
+	// over it to stick flush with the bottom edge.
+	inset-block-end: calc(-1 * var(--wpds-dimension-padding-sm));
+	// Bleed over the 16px content wrapper padding, so the divider spans the
+	// full width and the footer carries the bottom spacing itself.
+	margin-inline: calc(-1 * var(--wpds-dimension-padding-lg));
+	margin-block-end: calc(-1 * var(--wpds-dimension-padding-lg));
+	padding: var(--wpds-dimension-padding-lg);
 	border-block-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
+	background: var(--wpds-color-background-surface-neutral-strong);
+
+	// On small screens the content wrapper scrolls instead, inside its own
+	// 16px padding.
+	.dataviews-config__popover.is-expanded & {
+		inset-block-end: calc(-1 * var(--wpds-dimension-padding-lg));
+	}
 }
 
 .dataviews-view-config__reset-button {

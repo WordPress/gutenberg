@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   DataViews: Show the layout switcher as a toggle group of layout icons instead of a menu, and split the view options popover into Appearance and Properties tabs.
+-   DataViews: Split the view options popover into Appearance and Properties tabs, with Reset view in a footer that stays visible while the options scroll.
 
 ## 22.3.0 (2026-12-16)
 
