@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import clsx from 'clsx';
 import {
-	Button,
+	Button as WCButton,
 	CheckboxControl as WCCheckboxControl,
 } from '@wordpress/components';
 import { useRegistry } from '@wordpress/data';
@@ -13,6 +13,7 @@ import DataViewsContext from '../dataviews-context';
 import type { SetSelection } from '../../types/private';
 import type { Action } from '../../types';
 import getFooterMessage from '../../utils/get-footer-message';
+import getActionLabel from '../../utils/get-action-label';
 
 const EMPTY_ARRAY: [] = [];
 
@@ -112,8 +113,7 @@ function ActionButtons< Item >( {
 					return null;
 				}
 
-				const { id, label, icon, isPrimary, isEligible, callback } =
-					action;
+				const { id, icon, isPrimary, isEligible, callback } = action;
 
 				// `items` holds the current page's selection only, so an
 				// action without `isEligible` stays enabled for a selection
@@ -121,13 +121,12 @@ function ActionButtons< Item >( {
 				const eligibleItems = isEligible
 					? items.filter( ( item ) => isEligible( item ) )
 					: items;
-				const _label =
-					typeof label === 'string' ? label : label( items );
+				const label = getActionLabel( action, items );
 				const variant = isPrimary ? 'primary' : 'tertiary';
 				const isInProgress = id === actionInProgress;
 
 				return (
-					<Button
+					<WCButton
 						key={ id }
 						accessibleWhenDisabled
 						icon={ icon }
@@ -147,8 +146,8 @@ function ActionButtons< Item >( {
 						size="compact"
 						variant={ variant }
 					>
-						{ _label }
-					</Button>
+						{ label }
+					</WCButton>
 				);
 			} ) }
 		</Stack>

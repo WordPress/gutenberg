@@ -2,7 +2,6 @@ import { regexp, next } from '@wordpress/shortcode';
 import { createBlock, getBlockTransforms, findTransform } from '../factory';
 import { getBlockType } from '../registration';
 import { getBlockAttributes } from '../parser/get-block-attributes';
-import { applyBuiltInValidationFixes } from '../parser/apply-built-in-validation-fixes';
 import type {
 	Block,
 	BlockShortcodeTransform,
@@ -13,14 +12,13 @@ import type {
 const castArray = < T >( maybeArray: T | T[] ): T[] =>
 	Array.isArray( maybeArray ) ? maybeArray : [ maybeArray ];
 
-const beforeLineRegexp = /(\n|<p>|<br\s*\/?>)\s*$/;
-const afterLineRegexp = /^\s*(\n|<\/p>|<br\s*\/?>)/;
+const beforeLineRegexp = /(^|\n|<p>|<br\s*\/?>)\s*$/;
+const afterLineRegexp = /^\s*($|\n|<\/p>|<br\s*\/?>)/;
 
 function segmentHTMLToShortcodeBlock(
 	HTML: string,
 	lastIndex: number = 0,
-	excludedBlockNames: string[] = [],
-	isBlockTypeAllowed?: ( blockName: string ) => boolean
+	excludedBlockNames: string[] = []
 ): Array< string | Block > {
 	// Get all matches.
 	const transformsFrom = getBlockTransforms( 'from' ).filter(
@@ -34,8 +32,6 @@ function segmentHTMLToShortcodeBlock(
 		transformsFrom,
 		( transform ) =>
 			excludedBlockNames.indexOf( transform.blockName ) === -1 &&
-			( ! isBlockTypeAllowed ||
-				isBlockTypeAllowed( transform.blockName ) ) &&
 			castArray( transform.tag ).some( ( tag ) =>
 				regexp( tag ).test( HTML )
 			)
@@ -62,23 +58,11 @@ function segmentHTMLToShortcodeBlock(
 	const beforeHTML = HTML.substr( 0, match.index );
 	const afterHTML = HTML.substr( lastIndex );
 
-	// If the shortcode content does not contain HTML and the shortcode is
-	// not on a new line (or in paragraph from Markdown converter),
-	// consider the shortcode as inline text, and thus skip conversion for
-	// this segment.
-	if (
-		! match.shortcode.content?.includes( '<' ) &&
-		! (
-			beforeLineRegexp.test( beforeHTML ) &&
-			afterLineRegexp.test( afterHTML )
-		)
-	) {
-		return segmentHTMLToShortcodeBlock(
-			HTML,
-			lastIndex,
-			[],
-			isBlockTypeAllowed
-		);
+	// A shortcode in the middle of a line stays inline.
+	const isLineStart = beforeLineRegexp.test( beforeHTML );
+	const isLineEnd = afterLineRegexp.test( afterHTML );
+	if ( ! isLineStart && ! isLineEnd ) {
+		return segmentHTMLToShortcodeBlock( HTML, lastIndex );
 	}
 
 	// If a transformation's `isMatch` predicate fails for the inbound
@@ -86,19 +70,17 @@ function segmentHTMLToShortcodeBlock(
 	//
 	// This is the only call to `segmentHTMLToShortcodeBlock` that should
 	// ever carry over `excludedBlockNames`. Other calls in the module
-	// should pass an empty list as a way to reset the exclusion state, so
+	// should skip that argument as a way to reset the exclusion state, so
 	// that one `isMatch` fail in an HTML fragment doesn't prevent any
 	// valid matches in subsequent fragments.
 	if (
 		transformation.isMatch &&
 		! transformation.isMatch( match.shortcode.attrs )
 	) {
-		return segmentHTMLToShortcodeBlock(
-			HTML,
-			previousIndex,
-			[ ...excludedBlockNames, transformation.blockName ],
-			isBlockTypeAllowed
-		);
+		return segmentHTMLToShortcodeBlock( HTML, previousIndex, [
+			...excludedBlockNames,
+			transformation.blockName,
+		] );
 	}
 
 	let blocks: Block[] = [];
@@ -110,15 +92,6 @@ function segmentHTMLToShortcodeBlock(
 		blocks = ( [] as Block[] ).concat(
 			transformation.transform( match.shortcode.attrs, match )
 		);
-
-		// Applying the built-in fixes can enhance the attributes with missing content like "className".
-		blocks = blocks.map( ( block: Block ) => {
-			block.originalContent = match.shortcode.content;
-			return applyBuiltInValidationFixes(
-				block,
-				getBlockType( block.name )!
-			);
-		} );
 	} else {
 		const blockType = getBlockType( transformation.blockName );
 		if ( ! blockType ) {
@@ -150,35 +123,66 @@ function segmentHTMLToShortcodeBlock(
 			attributes: transformAttributes,
 		};
 
-		let block = createBlock(
-			transformation.blockName,
-			getBlockAttributes(
-				transformationBlockType,
-				match.shortcode.content,
-				attributes
-			)
-		);
-
-		// Applying the built-in fixes can enhance the attributes with missing content like "className".
-		block.originalContent = match.shortcode.content;
-		block = applyBuiltInValidationFixes( block, transformationBlockType );
-
-		blocks = [ block ];
+		blocks = [
+			createBlock(
+				transformation.blockName,
+				getBlockAttributes(
+					transformationBlockType,
+					match.shortcode.content,
+					attributes
+				)
+			),
+		];
 	}
 
+	// The blocks came from the shortcode, not from saved block markup.
+	for ( const block of blocks ) {
+		block.originalContent = match.content;
+	}
+
+	// On its own line, a shortcode becomes a block.
+	if ( isLineStart && isLineEnd ) {
+		return [
+			...segmentHTMLToShortcodeBlock(
+				beforeHTML.replace( beforeLineRegexp, '' )
+			),
+			...blocks,
+			...segmentHTMLToShortcodeBlock(
+				afterHTML.replace( afterLineRegexp, '' )
+			),
+		];
+	}
+
+	// Like images, at the start or end of a line it only moves out of the text
+	// if its block is aligned.
+	if (
+		! blocks.every( ( block ) =>
+			[ 'left', 'center', 'right' ].includes(
+				block.attributes.align as string
+			)
+		)
+	) {
+		return segmentHTMLToShortcodeBlock( HTML, lastIndex );
+	}
+
+	// At the start, it moves before the line, which keeps its opening tag.
+	if ( isLineStart ) {
+		const lineStart = beforeHTML.search( beforeLineRegexp );
+		return [
+			...segmentHTMLToShortcodeBlock( beforeHTML.slice( 0, lineStart ) ),
+			...blocks,
+			...segmentHTMLToShortcodeBlock(
+				beforeHTML.slice( lineStart ) + afterHTML
+			),
+		];
+	}
+
+	// At the end, it moves after the line.
 	return [
-		...segmentHTMLToShortcodeBlock(
-			beforeHTML.replace( beforeLineRegexp, '' ),
-			0,
-			[],
-			isBlockTypeAllowed
-		),
+		...segmentHTMLToShortcodeBlock( beforeHTML ),
 		...blocks,
 		...segmentHTMLToShortcodeBlock(
-			afterHTML.replace( afterLineRegexp, '' ),
-			0,
-			[],
-			isBlockTypeAllowed
+			afterHTML.replace( afterLineRegexp, '' )
 		),
 	];
 }

@@ -5,12 +5,11 @@ import {
 	__experimentalHeading as Heading,
 	__experimentalView as View,
 	__experimentalText as WCText,
-	Button,
+	Button as WCButton,
 	Navigator,
 } from '@wordpress/components';
 import { isRTL, __ } from '@wordpress/i18n';
 import { chevronRight, chevronLeft } from '@wordpress/icons';
-// @ts-expect-error: Not typed yet.
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import type { StateDefinition } from './utils';
 import { unlock } from './lock-unlock';
@@ -55,7 +54,7 @@ export function ScreenHeader( {
 					<VStack spacing={ 2 }>
 						<HStack spacing={ 2 } alignment="top">
 							{ onBack ? (
-								<Button
+								<WCButton
 									icon={
 										isRTL() ? chevronRight : chevronLeft
 									}

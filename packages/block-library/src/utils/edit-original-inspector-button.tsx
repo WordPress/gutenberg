@@ -1,11 +1,10 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
 import {
 	privateApis as blockEditorPrivateApis,
 	store as blockEditorStore,
-	// @ts-expect-error No exported types
 } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
 import { unlock } from '../lock-unlock';
@@ -69,18 +68,22 @@ export default function EditOriginalInspectorButton( {
 						direction="column"
 						className="block-editor-block-inspector-edit-contents"
 					>
-						<Button
+						<WCButton
 							className="block-editor-block-inspector-edit-contents__button"
 							__next40pxDefaultSize
 							variant="secondary"
 							onClick={ () =>
-								onNavigateToEntityRecord( { postId, postType } )
+								onNavigateToEntityRecord( {
+									// The button is disabled without an ID.
+									postId: postId as number | string,
+									postType,
+								} )
 							}
 							accessibleWhenDisabled
 							disabled={ ! postId }
 						>
 							{ __( 'Edit original' ) }
-						</Button>
+						</WCButton>
 					</Stack>
 				)
 			}

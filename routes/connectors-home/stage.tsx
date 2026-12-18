@@ -1,6 +1,6 @@
 import { Page } from '@wordpress/admin-ui';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalHeading as Heading,
 	__experimentalText as WCText,
 	__experimentalVStack as VStack,
@@ -133,13 +133,13 @@ function ConnectorsPage() {
 								) }
 							</WCText>
 						</VStack>
-						<Button
+						<WCButton
 							variant="secondary"
 							href="plugin-install.php"
 							__next40pxDefaultSize
 						>
 							{ __( 'Learn more' ) }
-						</Button>
+						</WCButton>
 					</VStack>
 				) : (
 					<VStack spacing={ 3 }>
