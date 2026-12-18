@@ -346,6 +346,108 @@ describe( 'local npm release preparation', () => {
 	);
 
 	it.skipIf( process.platform === 'win32' )(
+		'restores the checkout and removes the pending record when a release tag appears during npm',
+		() => {
+			const env = withNpm(
+				'git -C "$PUBLISH_CHECKOUT" tag @fixture/z@1.0.1'
+			);
+			const input = git( 'rev-parse', 'HEAD' );
+			const result = run( [ 'bugfix' ], env );
+			expect( result.status ).toBe( 1 );
+			expect( result.stderr ).toContain( 'refs/tags/@fixture/z@1.0.1' );
+			expect( git( 'rev-parse', 'HEAD' ) ).toBe( input );
+			expect( git( 'status', '--porcelain' ) ).toBe( '' );
+			expect(
+				git( 'cat-file', '-t', 'refs/tags/@fixture/z@1.0.1' )
+			).toBe( 'commit' );
+			expect( existsSync( getRecordPath() + '.lock' ) ).toBe( false );
+			expect( readdirSync( getRecordPath() ) ).toEqual( [] );
+		}
+	);
+
+	// Runs each Git command, then exits 1 after any command that includes `subcommand`.
+	function withGitFailure( subcommand: string ) {
+		write( 'packages/a-first/CHANGELOG.md', initialChangelog );
+		commit();
+		const bin = join( directory, 'bin' );
+		mkdirSync( bin );
+		writeFileSync(
+			join( bin, 'git' ),
+			[
+				'#!/bin/sh',
+				'PATH="${PATH#*:}"',
+				'git "$@" || exit',
+				`case " $* " in *" ${ subcommand } "*) exit 1 ;; esac`,
+				'',
+			].join( '\n' ),
+			{ mode: 0o755 }
+		);
+		return { PATH: bin + delimiter + process.env.PATH };
+	}
+
+	it.skipIf( process.platform === 'win32' )(
+		'keeps the version commit and the pending record when the ref update fails after it commits',
+		() => {
+			const env = withGitFailure( 'update-ref' );
+			const input = git( 'rev-parse', 'HEAD' );
+			const result = run( [ 'bugfix' ], env );
+			const pending = getRecordPath() + '.lock';
+			expect( result.status ).toBe( 1 );
+			expect( result.stderr ).toContain(
+				'refs/heads/wp/latest is at the version commit'
+			);
+			expect( result.stderr ).toContain( pending );
+			expect(
+				JSON.parse( readFileSync( pending, 'utf8' ) )
+			).toMatchObject( {
+				inputCommit: input,
+				publishCommit: git( 'rev-parse', 'HEAD' ),
+			} );
+			expect( git( 'status', '--porcelain' ) ).toBe( '' );
+			expect( git( 'tag', '--points-at', 'HEAD' ) ).toBe(
+				'@fixture/z@1.0.1'
+			);
+			expect( readdirSync( getRecordPath() ) ).toEqual( [] );
+		}
+	);
+
+	it.skipIf( process.platform === 'win32' )(
+		'rolls back a failed tree update and keeps the pending record when the rollback fails',
+		() => {
+			const env = withGitFailure( 'read-tree' );
+			const input = git( 'rev-parse', 'HEAD' );
+			const refs = git( 'show-ref' );
+			const result = run( [ 'bugfix' ], env );
+			const pending = getRecordPath() + '.lock';
+			expect( result.status ).toBe( 1 );
+			expect( result.stderr ).toContain(
+				`could not be restored to ${ input }`
+			);
+			expect( result.stderr ).toContain( pending );
+			expect(
+				JSON.parse( readFileSync( pending, 'utf8' ) )
+			).toMatchObject( { inputCommit: input } );
+			expect( git( 'show-ref' ) ).toBe( refs );
+			expect( git( 'status', '--porcelain' ) ).toBe( '' );
+		}
+	);
+
+	it( 'refuses to start while a pending record exists', () => {
+		write( 'packages/a-first/CHANGELOG.md', initialChangelog );
+		const input = commit();
+		const pending = getRecordPath() + '.lock';
+		writeFileSync( pending, '{}\n' );
+		const result = run( [ 'bugfix' ] );
+		expect( result.status ).toBe( 1 );
+		expect( result.stderr ).toContain(
+			`The pending release record is at ${ pending }.`
+		);
+		expect( readFileSync( pending, 'utf8' ) ).toBe( '{}\n' );
+		expect( existsSync( getRecordPath() ) ).toBe( false );
+		expect( git( 'rev-parse', 'HEAD' ) ).toBe( input );
+	} );
+
+	it.skipIf( process.platform === 'win32' )(
 		'allows a retry after npm preparation is interrupted',
 		() => {
 			const env = withNpm( 'kill -TERM "$PPID"' );

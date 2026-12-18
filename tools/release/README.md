@@ -34,7 +34,18 @@ git show --stat HEAD
 git tag --points-at HEAD
 ```
 
-Keep the clone and its record together. If preparation stops while installing local refs, `git rev-parse --git-path prepare-versions.lock` gives the path to the pending record. Check `git status`, the commit and the tag targets before using any result. To repeat the comparison, start from the same input in a fresh clone.
+Keep the clone and its record together. If installing the local refs is killed, or fails without restoring the checkout to its input, the pending record stays at `git rev-parse --git-path prepare-versions.lock`, and later runs refuse to start until you remove it. The version commit is `publishCommit`, or `changelogCommit` when `publishCommit` is `null`. Compare `HEAD` with the record:
+
+- `HEAD` is at `inputCommit` and `git status` is clean: the refs and files are unchanged. Delete the pending record.
+- `HEAD` is at `inputCommit` and `git status` lists changes: the version changes are staged and the refs are unchanged. Run `git reset --hard`, then delete the pending record.
+- `HEAD` is at the version commit: the refs moved. Check `git status` and that `git tag --points-at HEAD` lists the record's tags, then save the pending record under its SHA-256 digest.
+
+```sh
+pending="$(git rev-parse --git-path prepare-versions.lock)"
+mv "$pending" "$(git rev-parse --git-path prepare-versions)/$(shasum -a 256 "$pending" | cut -d ' ' -f 1).json"
+```
+
+To repeat the comparison, start from the same input in a fresh clone.
 
 Production recovery uses the remote refs saved by the publishing workflow.
 
@@ -63,4 +74,4 @@ node tools/release/version-plan.mts /path/to/disposable-checkout patch --apply
 node tools/release/version-plan.mts /path/to/disposable-checkout prepatch next.v.202612141300 --apply --legacy-peer-deps
 ```
 
-The updates are left unstaged for comparison with `lerna version`. Use the release CLI for publication.
+The updates are left unstaged for comparison with `lerna version`. While it runs, `--apply` holds `version-plan.lock` in the Git directory; if a killed run leaves the lock behind, discard the checkout's changes and delete the lock before applying again. Use the release CLI for publication.
