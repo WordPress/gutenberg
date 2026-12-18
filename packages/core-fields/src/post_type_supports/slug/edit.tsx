@@ -7,6 +7,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { InputControl, InputLayout, Link, Stack } from '@wordpress/ui';
 import { cleanForSlug, safeDecodeURIComponent } from '@wordpress/url';
 import { __ } from '@wordpress/i18n';
+import type { DataFormControlProps } from '@wordpress/dataviews';
 import { hasActionLink } from '../../shared/has-action-link';
 import type { PostWithSlug } from './types';
 import styles from './style.module.css';
@@ -22,16 +23,7 @@ const SlugEdit = ( {
 	field,
 	onChange,
 	data,
-}: {
-	field: {
-		id: string;
-		getValue: ( args: { item: PostWithSlug } ) => string | undefined;
-	};
-	onChange: ( value: Record< string, string | undefined > ) => void;
-	data: PostWithSlug;
-} ) => {
-	const { id } = field;
-
+}: DataFormControlProps< PostWithSlug > ) => {
 	// Decoded, and falls back to the slug derived from the title, as the
 	// classic PostURL panel does.
 	const value = field.getValue( { item: data } ) ?? '';
@@ -54,15 +46,15 @@ const SlugEdit = ( {
 		isEditable && slug
 			? `${ permalinkPrefix }${ slug }${ permalinkSuffix }`
 			: safeDecodeURIComponent( data.link || '' );
+	// The pretty permalink 404s for drafts, so link to the post URL.
+	const permalinkHref = data.link || permalink;
 
 	const onChangeControl = useCallback(
 		( newValue?: string ) => {
-			onChange( {
-				[ id ]: newValue,
-			} );
+			onChange( field.setValue( { item: data, value: newValue } ) );
 			setForceEmptyField( ! newValue );
 		},
-		[ id, onChange ]
+		[ field, data, onChange ]
 	);
 
 	const { createNotice } = useDispatch( noticesStore );
@@ -130,9 +122,14 @@ const SlugEdit = ( {
 							if (
 								event.target.value !== slugOnFocusRef.current
 							) {
-								onChange( {
-									[ id ]: cleanForSlug( event.target.value ),
-								} );
+								onChange(
+									field.setValue( {
+										item: data,
+										value: cleanForSlug(
+											event.target.value
+										),
+									} )
+								);
 							}
 							setForceEmptyField( false );
 						} }
@@ -142,7 +139,7 @@ const SlugEdit = ( {
 						<span>{ __( 'Permalink:' ) }</span>
 						<Link
 							className={ styles[ 'help-link' ] }
-							href={ permalink }
+							href={ permalinkHref }
 							openInNewTab
 						>
 							{ slug ? (
