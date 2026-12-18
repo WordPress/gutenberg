@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Notes: Show a dot on each note and reply by others you have not seen, until you select its thread ([#85120](https://github.com/WordPress/gutenberg/pull/85120)).
+
 ### Bug Fixes
 
 -   Notes: Name the reply field after its visible "Reply or @ mention" text, remove the internal note ID from the edit field's accessible name, and name the edit field of a reply "Edit reply" ([#87442](https://github.com/WordPress/gutenberg/pull/87442)).
@@ -12,7 +16,6 @@
 
 -   Post summary Actions menu: Add `aria-haspopup="dialog"` to the actions that open a modal, such as Trash ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
 -   Save failures: The notice's details explain an invalid JSON response from its HTTP status, instead of showing only the error code or no details at all ([#85050](https://github.com/WordPress/gutenberg/pull/85050)).
--   Notes: Show a dot on each note and reply by others you have not seen, until you select its thread ([#85120](https://github.com/WordPress/gutenberg/pull/85120)).
 
 ### Bug Fixes
 
