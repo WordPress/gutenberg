@@ -43,6 +43,7 @@ type PreparedRelease = Pick<
 	npmReleaseBranch: string;
 	distTag: string;
 	pluginReleaseBranch: string | null;
+	inputRef: string;
 	inputCommit: string;
 	changelogCommit: string | null;
 	changelogTree: string | null;
@@ -90,6 +91,48 @@ function gitIn( cwd: string, env = releaseGitEnvironment() ) {
 function checkClean( git: Git ) {
 	if ( git( [ 'status', '--porcelain=v1', '--untracked-files=all' ] ) ) {
 		throw new Error( 'Preparing versions requires a clean checkout.' );
+	}
+}
+
+function checkReleaseBranch(
+	git: Git,
+	inputRef: string,
+	inputCommit: string,
+	branch: string
+) {
+	if ( ! inputRef.startsWith( 'refs/heads/' ) ) {
+		throw new Error(
+			'Check out a local branch before preparing versions.'
+		);
+	}
+	const candidates = [
+		`refs/heads/${ branch }`,
+		...git( [ 'remote' ] )
+			.split( '\n' )
+			.filter( Boolean )
+			.map( ( remote ) => `refs/remotes/${ remote }/${ branch }` ),
+	];
+	const refs = git( [ 'for-each-ref', '--format=%(refname)', ...candidates ] )
+		.split( '\n' )
+		.filter( ( ref ) => candidates.includes( ref ) );
+	if ( ! refs.length ) {
+		throw new Error(
+			`The ${ branch } release branch has no local or remote-tracking ref.`
+		);
+	}
+	// The input commit must descend from one of the release branch refs.
+	const descends = refs.some( ( ref ) => {
+		try {
+			git( [ 'merge-base', '--is-ancestor', ref, inputCommit ] );
+			return true;
+		} catch {
+			return false;
+		}
+	} );
+	if ( ! descends ) {
+		throw new Error(
+			`${ inputRef } does not descend from ${ refs.join( ' or ' ) }.`
+		);
 	}
 }
 
@@ -151,6 +194,18 @@ async function prepareInClone(
 	const source = gitIn( checkout );
 	const inputRef = source( [ 'rev-parse', '--symbolic-full-name', 'HEAD' ] );
 	const inputCommit = source( [ 'rev-parse', 'HEAD' ] );
+	const config = getConfig( releaseType, {
+		ci: true,
+		repositoryPath: scratch,
+		semver: increment,
+		wpVersion,
+	} );
+	checkReleaseBranch(
+		source,
+		inputRef,
+		inputCommit,
+		config.npmReleaseBranch
+	);
 	source( [
 		'clone',
 		'--quiet',
@@ -163,12 +218,6 @@ async function prepareInClone(
 	] );
 	const git = gitIn( scratch );
 	git( [ 'checkout', '--quiet', '--detach', inputCommit ] );
-	const config = getConfig( releaseType, {
-		ci: true,
-		repositoryPath: scratch,
-		semver: increment,
-		wpVersion,
-	} );
 	const pluginReleaseBranch = inferPluginBranch(
 		git,
 		releaseType,
@@ -257,6 +306,7 @@ async function prepareInClone(
 		npmReleaseBranch: config.npmReleaseBranch,
 		distTag: config.distTag,
 		pluginReleaseBranch,
+		inputRef,
 		inputCommit,
 		changelogCommit,
 		changelogTree,

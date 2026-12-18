@@ -141,6 +141,7 @@ describe( 'local npm release preparation', () => {
 			npmReleaseBranch: 'wp/latest',
 			distTag: 'latest',
 			pluginReleaseBranch: 'release/24.6',
+			inputRef: 'refs/heads/wp/latest',
 			inputCommit,
 			baselineCommit: baseline,
 			changelogCommit: git( 'rev-parse', 'HEAD^' ),
@@ -204,6 +205,7 @@ describe( 'local npm release preparation', () => {
 			clone
 		);
 		checkout = clone;
+		git( 'switch', '--quiet', '--create', 'wp/next' );
 		git( 'config', 'user.name', 'Fixture' );
 		git( 'config', 'user.email', 'fixture@example.test' );
 		git(
@@ -278,6 +280,7 @@ describe( 'local npm release preparation', () => {
 	} );
 
 	it( 'skips changelogs for WordPress and reuses the record on a repeated no-op', () => {
+		git( 'switch', '--quiet', '--create', 'wp/7.2' );
 		const result = prepare( [ 'wp', '--wp-version', '7.2' ] );
 		expect( result ).toMatchObject( {
 			npmReleaseBranch: 'wp/7.2',
@@ -290,6 +293,70 @@ describe( 'local npm release preparation', () => {
 		expect( git( 'rev-parse', 'HEAD' ) ).toBe( baseline );
 		expect( prepare( [ 'wp', '--wp-version', '7.2' ] ) ).toEqual( result );
 		expect( readdirSync( getRecordPath() ) ).toHaveLength( 1 );
+	} );
+
+	it( 'refuses a detached HEAD in both modes', () => {
+		git( 'checkout', '--quiet', '--detach' );
+		for ( const args of [ [ 'bugfix', '--dry-run' ], [ 'bugfix' ] ] ) {
+			const result = run( args );
+			expect( result.status ).toBe( 1 );
+			expect( result.stderr ).toContain( 'Check out a local branch' );
+			expect( result.stdout ).toBe( '' );
+		}
+		expect( git( 'rev-parse', 'HEAD' ) ).toBe( baseline );
+		expect( existsSync( getRecordPath() ) ).toBe( false );
+	} );
+
+	it( 'refuses an input that does not descend from the release branch', () => {
+		write( 'packages/a-first/CHANGELOG.md', initialChangelog );
+		git( 'switch', '--quiet', '--create', 'wp/7.2' );
+		const input = commit();
+		const refs = git( 'show-ref' );
+		const route = [ 'wp', '--wp-version', '6.9' ];
+		const missing = run( [ ...route, '--dry-run' ] );
+		expect( missing.status ).toBe( 1 );
+		expect( missing.stderr ).toContain(
+			'The wp/6.9 release branch has no local or remote-tracking ref.'
+		);
+		const unrelated = git(
+			'commit-tree',
+			'-p',
+			baseline,
+			'-m',
+			'wp/6.9',
+			`${ baseline }^{tree}`
+		);
+		git( 'update-ref', 'refs/remotes/origin/wp/6.9', unrelated );
+		for ( const args of [ [ ...route, '--dry-run' ], route ] ) {
+			const result = run( args );
+			expect( result.status ).toBe( 1 );
+			expect( result.stderr ).toContain(
+				'refs/heads/wp/7.2 does not descend from refs/remotes/origin/wp/6.9.'
+			);
+		}
+		git( 'update-ref', '-d', 'refs/remotes/origin/wp/6.9' );
+		expect( git( 'show-ref' ) ).toBe( refs );
+		expect( git( 'rev-parse', 'HEAD' ) ).toBe( input );
+		expect( existsSync( getRecordPath() ) ).toBe( false );
+	} );
+
+	it( 'prepares a working branch that descends from the remote-tracking release branch', () => {
+		git( 'update-ref', 'refs/remotes/origin/wp/6.9', baseline );
+		git( 'switch', '--quiet', '--create', 'fix/wp-6.9' );
+		write( 'packages/a-first/index.js', 'export const fixture = true;\n' );
+		const input = commit();
+		const result = prepare( [ 'wp', '--wp-version', '6.9' ] );
+		expect( result ).toMatchObject( {
+			npmReleaseBranch: 'wp/6.9',
+			distTag: 'wp-6.9',
+			inputRef: 'refs/heads/fix/wp-6.9',
+			inputCommit: input,
+			publishCommit: git( 'rev-parse', 'refs/heads/fix/wp-6.9' ),
+			packages: [ { name: '@fixture/z', version: '1.0.1' } ],
+		} );
+		expect( git( 'rev-parse', 'refs/remotes/origin/wp/6.9' ) ).toBe(
+			baseline
+		);
 	} );
 
 	function withNpm( script: string ) {

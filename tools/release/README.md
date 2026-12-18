@@ -22,9 +22,11 @@ node tools/release/prepare-versions.mts ../publish wp --wp-version 7.2 --dry-run
 
 The default increment is patch. For `latest`, the command infers `release/X.Y` from the synced plugin version. Use `--plugin-release-branch release/X.Y` to specify the source branch explicitly. To reproduce the changelog date and development prerelease identifier, supply a UTC time such as `--time 2026-12-09T13:00:00Z`.
 
+With or without `--dry-run`, `HEAD` must be on a local branch whose commit descends from the route's publishing branch, either the local branch of that name or a remote-tracking branch such as `origin/wp/7.2`. A working branch cut from the publishing branch qualifies.
+
 A dry run reads the committed tree at `HEAD` and ignores uncommitted changes. It prepares the commits and annotated tags in a temporary repository and prints JSON. It discards that repository on exit. The commit IDs in the output refer to the temporary repository. Neither mode pushes Git refs or uploads packages. npm may read the registry to update the lockfile.
 
-Omit `--dry-run` in a clean, disposable clone to keep the commits and tags locally. Linked worktrees share tags, so use an independent clone. The command also saves its JSON under the Git directory, outside the version commit. The JSON identifies the release type, branch, npm dist-tag, changelog and version commits, and each selected package's name, version and Git tag. If no packages need a release, `packages` is empty and `publishCommit` is `null`.
+Omit `--dry-run` in a clean, disposable clone to keep the commits and tags locally. Linked worktrees share tags, so use an independent clone. The command also saves its JSON under the Git directory, outside the version commit. The JSON identifies the release type, publishing branch, npm dist-tag, the checked-out branch (`inputRef`) and its input commit, the changelog and version commits, and each selected package's name, version and Git tag. If no packages need a release, `packages` is empty and `publishCommit` is `null`.
 
 To find the saved records and inspect the version commit, run these commands in the publishing clone.
 
