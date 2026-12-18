@@ -6,12 +6,13 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
+	symlinkSync,
 	writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -103,6 +104,27 @@ describe( 'npm upload order', () => {
 				c: { dependencies: { b: '^1.0.0' } },
 			} )
 		).toThrow( 'dependency cycle' );
+	} );
+} );
+
+describe( 'publish-packages command', () => {
+	it( 'runs when its path includes a symbolic link', async () => {
+		const directory = mkdtempSync(
+			join( tmpdir(), 'publish-packages-link-' )
+		);
+		try {
+			const link = join( directory, 'release' );
+			symlinkSync( dirname( cli ), link, 'dir' );
+			const { stdout } = await exec( process.execPath, [
+				join( link, basename( cli ) ),
+				'--help',
+			] );
+			expect( stdout ).toContain(
+				'Usage: node tools/release/publish-packages.mts'
+			);
+		} finally {
+			rmSync( directory, { recursive: true, force: true } );
+		}
 	} );
 } );
 
