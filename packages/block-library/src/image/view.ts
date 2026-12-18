@@ -918,11 +918,25 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					verticalPadding = 80;
 				}
 
-				// Leave room for the caption and keep the inset consistent
-				// when navigating a gallery.
-				const imageSafeArea = 24;
-				horizontalPadding += imageSafeArea * 2;
-				verticalPadding += imageSafeArea * 2;
+				// Leave room below the image for a one-line caption, so a short
+				// caption doesn't make the caption layer scroll. The real panel is
+				// hidden until a caption is set, so it measures a hidden copy that
+				// holds one line. The image is centered, so the room is kept on
+				// both sides. Images without a caption get the same room, so
+				// images keep their size when navigating a gallery.
+				const captionMeasure = document.querySelector< HTMLElement >(
+					'.wp-lightbox-overlay .wp-lightbox-caption-measure'
+				);
+				if ( captionMeasure ) {
+					// Rounds up so subpixel heights can't leave the panel short.
+					const captionSpace = Math.ceil(
+						captionMeasure.getBoundingClientRect().height
+					);
+					verticalPadding = Math.max(
+						verticalPadding,
+						captionSpace * 2
+					);
+				}
 
 				const targetMaxWidth = Math.min(
 					window.innerWidth - horizontalPadding,
