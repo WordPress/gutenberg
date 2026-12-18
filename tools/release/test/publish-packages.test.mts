@@ -32,6 +32,7 @@ import {
 	orderUploads,
 	verifyArchive,
 } from '../lib/release-publication-registry.mts';
+import { planPackageVersions } from '../version-plan.mts';
 
 const cli = fileURLToPath(
 	new URL( '../publish-packages.mts', import.meta.url )
@@ -228,7 +229,7 @@ describe( 'npm publication and recovery', () => {
 		);
 		return target;
 	}
-	async function run( cwd: string, ...args: string[] ) {
+	async function runRoute( route: string, cwd: string, ...args: string[] ) {
 		const env = Object.fromEntries(
 			Object.entries( process.env ).filter(
 				( [ key ] ) => ! /^npm_config_|^GIT_/i.test( key )
@@ -237,7 +238,7 @@ describe( 'npm publication and recovery', () => {
 		const node = skipWaits
 			? [ '--require', join( directory, 'skip-waits.cjs' ) ]
 			: [];
-		return exec( process.execPath, [ ...node, cli, cwd, 'next', ...args ], {
+		return exec( process.execPath, [ ...node, cli, cwd, route, ...args ], {
 			env: {
 				...env,
 				TMPDIR: directory,
@@ -252,6 +253,9 @@ describe( 'npm publication and recovery', () => {
 				npm_config_fetch_retry_maxtimeout: '100',
 			},
 		} );
+	}
+	function run( cwd: string, ...args: string[] ) {
+		return runRoute( 'next', cwd, ...args );
 	}
 	function scratch() {
 		return git( 'ls-remote', '--refs', 'origin', `${ prefix }/*` );
@@ -1053,6 +1057,139 @@ describe( 'npm publication and recovery', () => {
 			expect( gitAt( remote, 'rev-parse', staging ) ).toBe( other );
 		} );
 	} );
+
+	it( 'resumes a bugfix release from a shallow clone through backports and cleanup', async () => {
+		git( 'checkout', '--quiet', '--detach', baseline );
+		file( 'trunk-only', 'Trunk work\n' );
+		git( 'add', 'trunk-only' );
+		git( 'commit', '--quiet', '-m', 'Trunk change' );
+		const trunk = git( 'rev-parse', 'HEAD' );
+		git(
+			'push',
+			'--no-follow-tags',
+			'origin',
+			`${ baseline }:refs/heads/wp/latest`,
+			`${ trunk }:refs/heads/trunk`
+		);
+		git( 'checkout', '--quiet', '--detach', baseline );
+		file( 'packages/a/CHANGELOG.md', '## 1.0.3\n\nFix\n' );
+		git( 'add', 'packages/a/CHANGELOG.md' );
+		git( 'commit', '--quiet', '-m', 'Update changelog files' );
+		const changelog = git( 'rev-parse', 'HEAD' );
+		const releaseTags = names
+			.slice( 0, 2 )
+			.map( ( name ) => `${ name }@1.0.3` );
+		for ( const name of names.slice( 0, 2 ) ) {
+			writePackage( name, '1.0.3' );
+		}
+		git(
+			'commit',
+			'--quiet',
+			'-am',
+			'chore(release): publish',
+			'-m',
+			releaseTags.map( ( tag ) => ` - ${ tag }` ).join( '\n' )
+		);
+		const version = git( 'rev-parse', 'HEAD' );
+		for ( const tag of releaseTags ) {
+			git( 'tag', '--annotate', '--message', tag, tag );
+		}
+		writeFileSync(
+			recordFile,
+			JSON.stringify( {
+				releaseType: 'bugfix',
+				npmReleaseBranch: 'wp/latest',
+				distTag: 'latest',
+				pluginReleaseBranch: null,
+				installArgs: [],
+				inputCommit: baseline,
+				changelogCommit: changelog,
+				changelogTree: git( 'rev-parse', `${ changelog }^{tree}` ),
+				publishCommit: version,
+				publishTree: git( 'rev-parse', `${ version }^{tree}` ),
+				packages: names.slice( 0, 2 ).map( ( name, index ) => ( {
+					name,
+					version: '1.0.3',
+					tag: releaseTags[ index ],
+				} ) ),
+			} )
+		);
+		const hook = join( remote, 'hooks', 'pre-receive' );
+		writeFileSync(
+			hook,
+			'#!/bin/sh\nwhile read -r old new ref; do\n  test "$ref" != refs/heads/wp/latest || exit 1\ndone\n',
+			{ mode: 0o755 }
+		);
+		await expect(
+			runRoute( 'bugfix', checkout, '--record', recordFile )
+		).rejects.toThrow( 'git push failed' );
+		rmSync( hook );
+
+		const target = join( directory, 'fresh-latest' );
+		gitAt(
+			directory,
+			'clone',
+			'--quiet',
+			'--branch',
+			'wp/latest',
+			'--depth=1',
+			`file://${ remote }`,
+			target
+		);
+		const { stdout } = await runRoute( 'bugfix', target );
+		expect( JSON.parse( stdout ).status ).toBe( 'published' );
+		expect( uploads ).toEqual( releaseTags );
+		expect( gitAt( remote, 'rev-parse', 'refs/heads/wp/latest' ) ).toBe(
+			version
+		);
+		for ( const tag of releaseTags ) {
+			expect(
+				gitAt( remote, 'cat-file', '-t', `refs/tags/${ tag }` )
+			).toBe( 'tag' );
+			expect(
+				gitAt( remote, 'rev-parse', `refs/tags/${ tag }^{}` )
+			).toBe( version );
+		}
+		expect(
+			git( 'ls-remote', '--refs', 'origin', 'refs/npm-release/*' )
+		).toBe( '' );
+		const trunkLog = gitAt(
+			remote,
+			'log',
+			'--format=%B',
+			`${ trunk }..refs/heads/trunk`
+		);
+		expect( trunkLog ).toContain(
+			`(cherry picked from commit ${ changelog })`
+		);
+		expect( trunkLog ).toContain(
+			`(cherry picked from commit ${ version })`
+		);
+		expect(
+			JSON.parse(
+				gitAt(
+					remote,
+					'show',
+					'refs/heads/trunk:packages/a/package.json'
+				)
+			).version
+		).toBe( '1.0.3' );
+
+		const consumer = join( directory, 'consumer' );
+		gitAt(
+			directory,
+			'clone',
+			'--quiet',
+			'--branch',
+			'wp/latest',
+			`file://${ remote }`,
+			consumer
+		);
+		const plan = planPackageVersions( consumer, 'patch' );
+		expect( releaseTags ).toContain( plan.baselineTag );
+		expect( plan.baselineCommit ).toBe( version );
+		expect( plan.packages ).toEqual( [] );
+	}, 60_000 );
 
 	it( 'skips older unmarked backports after the version commit changed a changelog line', () => {
 		git( 'checkout', '--detach', baseline );
