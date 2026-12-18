@@ -32,7 +32,6 @@ import type { BlockEditProps } from '@wordpress/blocks';
 import MediaContainer from './media-container';
 import {
 	ALLOWED_MEDIA_TYPES,
-	PATTERN_OVERRIDES_ALLOWED_MEDIA_TYPES,
 	DEFAULT_MEDIA_SIZE_SLUG,
 	WIDTH_CONSTRAINT_PERCENTAGE,
 	LINK_DESTINATION_NONE,
@@ -198,9 +197,6 @@ function MediaTextEdit( {
 	setAttributes,
 	context: { postId, postType, 'pattern/overrides': patternOverrides },
 }: MediaTextEditProps ) {
-	const allowedMediaTypes = patternOverrides
-		? PATTERN_OVERRIDES_ALLOWED_MEDIA_TYPES
-		: ALLOWED_MEDIA_TYPES;
 	const {
 		focalPoint,
 		href,
@@ -221,6 +217,9 @@ function MediaTextEdit( {
 		allowedBlocks,
 		useFeaturedImage,
 	} = attributes;
+	const allowedMediaTypes = patternOverrides
+		? [ mediaType || 'image' ]
+		: ALLOWED_MEDIA_TYPES;
 
 	const [ featuredImage ] = useEntityProp(
 		'postType',
