@@ -22,6 +22,7 @@ import {
 	backport,
 	clearRemoteRelease,
 	gitIn,
+	publishGit,
 	readLocalRelease,
 	saveRemoteRelease,
 } from '../lib/release-publication-git.mts';
@@ -814,6 +815,98 @@ describe( 'npm publication and recovery', () => {
 		expect( reads ).toEqual( [] );
 	} );
 
+	function prepareAgain() {
+		git( 'checkout', '--detach', baseline );
+		const tag = `${ names[ 2 ] }@1.0.1`;
+		writePackage( names[ 2 ], '1.0.1' );
+		git( 'commit', '-am', 'chore(release): publish', '-m', ` - ${ tag }` );
+		git( 'tag', '--annotate', '--message', tag, tag );
+		const record = JSON.parse( readFileSync( recordFile, 'utf8' ) );
+		writeFileSync(
+			recordFile,
+			JSON.stringify( {
+				...record,
+				publishCommit: git( 'rev-parse', 'HEAD' ),
+				publishTree: git( 'rev-parse', 'HEAD^{tree}' ),
+				packages: [ { name: names[ 2 ], version: '1.0.1', tag } ],
+			} )
+		);
+	}
+
+	describe( 'leased pushes', () => {
+		const config = {
+			route: 'next',
+			branch: 'wp/next',
+			distTag: 'next',
+		} as const;
+
+		function release() {
+			return readLocalRelease(
+				gitIn( checkout ),
+				checkout,
+				config,
+				recordFile
+			)!;
+		}
+
+		it( 'keeps a saved release when another preparation saves', () => {
+			const client = gitIn( checkout );
+			saveRemoteRelease( client, config, release() );
+			const saved = scratch();
+			prepareAgain();
+			expect( () =>
+				saveRemoteRelease( client, config, release() )
+			).toThrow( 'git push failed' );
+			expect( scratch() ).toBe( saved );
+		} );
+
+		it( 'saves no prepared ref when one already has another value', () => {
+			git(
+				'push',
+				'--no-follow-tags',
+				'origin',
+				`${ baseline }:${ prefix }/tags/${ tags[ 1 ] }`
+			);
+			const stale = scratch();
+			expect( () =>
+				saveRemoteRelease( gitIn( checkout ), config, release() )
+			).toThrow( 'git push failed' );
+			expect( scratch() ).toBe( stale );
+		} );
+
+		it( 'pushes no tag when the publishing branch moves during publication', () => {
+			const client = gitIn( checkout );
+			const other = git(
+				'commit-tree',
+				`${ baseline }^{tree}`,
+				'-p',
+				baseline,
+				'-m',
+				'Concurrent work'
+			);
+			let raced = false;
+			const racing: typeof client = ( args, acceptable ) => {
+				if ( args[ 0 ] === 'push' && ! raced ) {
+					raced = true;
+					git(
+						'push',
+						'--no-follow-tags',
+						'origin',
+						`${ other }:refs/heads/wp/next`
+					);
+				}
+				return client( args, acceptable );
+			};
+			expect( () => publishGit( racing, config, release() ) ).toThrow(
+				'git push failed'
+			);
+			expect( gitAt( remote, 'rev-parse', 'refs/heads/wp/next' ) ).toBe(
+				other
+			);
+			expect( gitAt( remote, 'tag' ) ).toBe( '' );
+		} );
+	} );
+
 	describe( 'WordPress staging branch', () => {
 		const config = {
 			route: 'wp',
@@ -853,30 +946,6 @@ describe( 'npm publication and recovery', () => {
 				} )
 			);
 		} );
-
-		function prepareAgain() {
-			git( 'checkout', '--detach', baseline );
-			const tag = `${ names[ 2 ] }@1.0.1`;
-			writePackage( names[ 2 ], '1.0.1' );
-			git(
-				'commit',
-				'-am',
-				'chore(release): publish',
-				'-m',
-				` - ${ tag }`
-			);
-			git( 'tag', '--annotate', '--message', tag, tag );
-			const record = JSON.parse( readFileSync( recordFile, 'utf8' ) );
-			writeFileSync(
-				recordFile,
-				JSON.stringify( {
-					...record,
-					publishCommit: git( 'rev-parse', 'HEAD' ),
-					publishTree: git( 'rev-parse', 'HEAD^{tree}' ),
-					packages: [ { name: names[ 2 ], version: '1.0.1', tag } ],
-				} )
-			);
-		}
 
 		it( 'replaces a cancelled preparation and retains the staging branch', () => {
 			clearRemoteRelease( gitIn( checkout ), save() );
