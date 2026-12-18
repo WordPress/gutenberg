@@ -40,13 +40,6 @@ test.describe( 'Placeholder (@firefox, @webkit)', () => {
 		} );
 
 		expect( await getStyles() ).toEqual( styles );
-		// The stop covers the placeholder, and theme styles do apply to it.
-		await expect(
-			editor.canvas.getByRole( 'button', {
-				name: 'Placeholder: Table',
-				exact: true,
-			} )
-		).toHaveCSS( 'opacity', '0' );
 	} );
 
 	test( 'shares its style sheets with other placeholders', async ( {
@@ -125,8 +118,8 @@ test.describe( 'Placeholder (@firefox, @webkit)', () => {
 		).toBeVisible();
 		await page.keyboard.press( 'Enter' );
 
-		const stop = editor.canvas.getByRole( 'button', {
-			name: 'Placeholder: Table',
+		const block = editor.canvas.getByRole( 'document', {
+			name: 'Block: Table',
 			exact: true,
 		} );
 		const columnCount = editor.canvas.getByRole( 'spinbutton', {
@@ -144,6 +137,12 @@ test.describe( 'Placeholder (@firefox, @webkit)', () => {
 
 		// Inserting the block moves focus inside, where Tab stays.
 		await expect( columnCount ).toBeFocused();
+		await expect(
+			editor.canvas.getByRole( 'group', {
+				name: 'Placeholder: Table',
+				exact: true,
+			} )
+		).toBeVisible();
 		await page.keyboard.press( 'Tab' );
 		await expect( rowCount ).toBeFocused();
 		await page.keyboard.press( 'Tab' );
@@ -153,24 +152,33 @@ test.describe( 'Placeholder (@firefox, @webkit)', () => {
 		await page.keyboard.press( 'Shift+Tab' );
 		await expect( createButton ).toBeFocused();
 
-		// Escape moves back to the content, where the arrow keys navigate.
+		// Escape moves back to the block, a single stop for the arrow keys.
 		await page.keyboard.press( 'Escape' );
-		await expect( stop ).toBeFocused();
+		await expect( block ).toBeFocused();
 		await page.keyboard.press( 'ArrowUp' );
-		await expect(
-			editor.canvas.getByRole( 'document', {
-				name: 'Block: Table',
-				exact: true,
-			} )
-		).toBeFocused();
+		await expect
+			.poll( editor.getFocusOwnerLabel )
+			.toBe( 'Block: Paragraph' );
 		await page.keyboard.press( 'ArrowDown' );
-		await expect( stop ).toBeFocused();
+		await expect( block ).toBeFocused();
 
-		await page.keyboard.press( 'Enter' );
-		await expect( columnCount ).toBeFocused();
-		await page.keyboard.press( 'Escape' );
-		await page.keyboard.press( 'Space' );
-		await expect( columnCount ).toBeFocused();
+		for ( const key of [ 'Enter', 'Space', 'F2' ] ) {
+			await page.keyboard.press( key );
+			await expect( columnCount ).toBeFocused();
+			await page.keyboard.press( 'Escape' );
+			await expect( block ).toBeFocused();
+		}
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'Before' } },
+			{ name: 'core/table', attributes: { body: [] } },
+		] );
+
+		await page.keyboard.press( 'Backspace' );
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ name: 'core/paragraph', attributes: { content: 'Before' } },
+			] );
 	} );
 
 	test( 'leaves the arrow keys to its fields', async ( { editor, page } ) => {

@@ -10,9 +10,14 @@ import { focus, isTextField } from '@wordpress/dom';
 import { createPortal, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { isKeyboardEvent, withIgnoreIMEEvents } from '@wordpress/keycodes';
+import { useBlockEditContext } from '../block-edit/context';
+import { useBlockElementRef } from '../block-list/use-block-props/use-block-refs';
 import { adoptAdminStyles } from './adopt-admin-styles';
 
 type PlaceholderProps = ComponentProps< typeof WCPlaceholder >;
+
+// The keys that move focus from the block into the placeholder.
+const ENTER_KEYS = [ 'Enter', ' ', 'F2' ];
 
 const CONTEXT_KEYS = [
 	'Tab',
@@ -35,9 +40,8 @@ function keepInTextField( event: Event ) {
 
 /**
  * Placeholder for use in blocks. It renders in shadow DOM with the styles of
- * the admin page, so styles for the content don't apply to it. To the keyboard
- * it is a single stop: Enter or Space moves focus inside, and Escape moves it
- * back.
+ * the admin page, so styles for the content don't apply to it. Enter, Space or
+ * F2 on the block moves focus inside, and Escape moves it back to the block.
  *
  * @param props           Component props.
  * @param props.className Class name for the placeholder.
@@ -47,7 +51,7 @@ export default function Placeholder( {
 	...props
 }: PlaceholderProps ) {
 	const [ shadowRoot, setShadowRoot ] = useState< ShadowRoot >();
-	const stopRef = useRef< HTMLButtonElement >( null );
+	const blockRef = useRef< HTMLElement >( null );
 	const contentRef = useRef< HTMLDivElement >( null );
 	const { label } = props;
 	const name = label
@@ -74,7 +78,7 @@ export default function Placeholder( {
 
 			if ( event.key === 'Escape' ) {
 				event.preventDefault();
-				stopRef.current?.focus();
+				blockRef.current?.focus();
 			} else if ( CONTEXT_KEYS.includes( event.key ) ) {
 				// Writing flow must not move focus out of the placeholder.
 				event.stopPropagation();
@@ -96,9 +100,29 @@ export default function Placeholder( {
 		};
 	}, [] );
 
-	// The block moved focus to the stop before there was anything to enter.
+	const enterRef = useRefEffect< HTMLElement >( ( block ) => {
+		function onKeyDown( event: KeyboardEvent ) {
+			if (
+				! event.defaultPrevented &&
+				event.target === block &&
+				ENTER_KEYS.includes( event.key )
+			) {
+				event.preventDefault();
+				focusFirstTabbable( contentRef.current! );
+			}
+		}
+
+		block.addEventListener( 'keydown', onKeyDown );
+		return () => block.removeEventListener( 'keydown', onKeyDown );
+	}, [] );
+
+	// Outside a block, no element matches the undefined client ID.
+	const clientId = useBlockEditContext().clientId as string;
+	useBlockElementRef( clientId, useMergeRefs( [ blockRef, enterRef ] ) );
+
+	// The block took focus before there was anything to enter.
 	const focusOnMountRef = useRefEffect< HTMLDivElement >( ( node ) => {
-		if ( node.ownerDocument.activeElement === stopRef.current ) {
+		if ( node.ownerDocument.activeElement === blockRef.current ) {
 			focusFirstTabbable( node );
 		}
 	}, [] );
@@ -110,32 +134,22 @@ export default function Placeholder( {
 	] );
 
 	return (
-		<div className={ clsx( 'block-editor-placeholder', className ) }>
-			<button
-				ref={ stopRef }
-				type="button"
-				className="block-editor-placeholder__stop"
-				aria-label={ name }
-				aria-haspopup="dialog"
-				onClick={ () => focusFirstTabbable( contentRef.current! ) }
-			/>
-			<div ref={ hostRef } className="block-editor-placeholder__host">
-				{ shadowRoot &&
-					createPortal(
-						<div
-							ref={ contentRefs }
-							role="dialog"
-							aria-label={ name }
-							className="block-editor-placeholder__content"
-						>
-							<WCPlaceholder
-								className={ className }
-								{ ...props }
-							/>
-						</div>,
-						shadowRoot
-					) }
-			</div>
+		<div
+			ref={ hostRef }
+			className={ clsx( 'block-editor-placeholder', className ) }
+		>
+			{ shadowRoot &&
+				createPortal(
+					<div
+						ref={ contentRefs }
+						role="group"
+						aria-label={ name }
+						className="block-editor-placeholder__content"
+					>
+						<WCPlaceholder className={ className } { ...props } />
+					</div>,
+					shadowRoot
+				) }
 		</div>
 	);
 }
