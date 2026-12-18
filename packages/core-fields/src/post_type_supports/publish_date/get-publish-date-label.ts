@@ -54,11 +54,16 @@ export function getPublishDateLabel(
 		return __( 'Immediately' );
 	}
 
-	if ( ! isTimezoneSameAsSiteTimezone( now ) ) {
+	const date = getDate( dateAttribute );
+
+	// Check both dates, since two timezones can share an offset now and differ
+	// after a DST change.
+	if (
+		! isTimezoneSameAsSiteTimezone( now ) ||
+		! isTimezoneSameAsSiteTimezone( date )
+	) {
 		return getFullPublishDateLabel( dateAttribute );
 	}
-
-	const date = getDate( dateAttribute );
 
 	if ( isSameDay( date, now ) ) {
 		return sprintf(
@@ -108,11 +113,9 @@ function getTimezoneAbbreviation() {
 }
 
 function isTimezoneSameAsSiteTimezone( date: Date ) {
-	const { timezone } = getSettings();
-
-	const siteOffset = Number( timezone.offset );
-	const dateOffset = -1 * ( date.getTimezoneOffset() / 60 );
-	return siteOffset === dateOffset;
+	// PHP's "Z" format is the site's UTC offset in seconds on that date.
+	const siteOffset = Number( dateI18n( 'Z', date ) ) / 60;
+	return siteOffset === -date.getTimezoneOffset();
 }
 
 function isSameDay( left: Date, right: Date ) {

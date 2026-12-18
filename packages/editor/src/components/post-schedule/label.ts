@@ -67,13 +67,17 @@ export function getPostScheduleLabel(
 		return __( 'Immediately' );
 	}
 
+	const date = getDate( dateAttribute );
+
 	// If the user timezone does not equal the site timezone then using words
-	// like 'tomorrow' is confusing, so show the full date.
-	if ( ! isTimezoneSameAsSiteTimezone( now ) ) {
+	// like 'tomorrow' is confusing, so show the full date. Check both dates,
+	// since two timezones can share an offset now and differ after a DST change.
+	if (
+		! isTimezoneSameAsSiteTimezone( now ) ||
+		! isTimezoneSameAsSiteTimezone( date )
+	) {
 		return getFullPostScheduleLabel( dateAttribute );
 	}
-
-	const date = getDate( dateAttribute );
 
 	if ( isSameDay( date, now ) ) {
 		return sprintf(
@@ -123,11 +127,9 @@ function getTimezoneAbbreviation() {
 }
 
 function isTimezoneSameAsSiteTimezone( date: Date ) {
-	const { timezone } = getSettings();
-
-	const siteOffset = Number( timezone.offset );
-	const dateOffset = -1 * ( date.getTimezoneOffset() / 60 );
-	return siteOffset === dateOffset;
+	// PHP's "Z" format is the site's UTC offset in seconds on that date.
+	const siteOffset = Number( dateI18n( 'Z', date ) ) / 60;
+	return siteOffset === -date.getTimezoneOffset();
 }
 
 function isSameDay( left: Date, right: Date ) {

@@ -87,8 +87,9 @@ describe( 'getPublishDateLabel', () => {
 		} );
 
 		const now = new Date( '2022-04-28T03:00:00.000Z' );
-		vi.spyOn( now, 'getTimezoneOffset' ).mockImplementationOnce(
-			() => 10 * -60 // UTC+10
+		// The user is in UTC+10.
+		vi.spyOn( Date.prototype, 'getTimezoneOffset' ).mockReturnValue(
+			10 * -60
 		);
 
 		const label = getPublishDateLabel( '2022-04-28T15:30:00', { now } );
@@ -108,11 +109,63 @@ describe( 'getPublishDateLabel', () => {
 		} );
 
 		const now = new Date( '2022-04-28T03:00:00.000Z' );
-		vi.spyOn( now, 'getTimezoneOffset' ).mockImplementationOnce(
-			() => 10 * -60 // UTC+10
+		// The user is in UTC+10.
+		vi.spyOn( Date.prototype, 'getTimezoneOffset' ).mockReturnValue(
+			10 * -60
 		);
 
 		const label = getPublishDateLabel( '2022-04-29T15:30:00', { now } );
+
+		// Reset date settings before potential failure of the expectation.
+		setSettings( settings );
+
+		expect( label ).toBe( 'Tomorrow at 3:30\xa0pm' );
+	} );
+
+	it( "should show full date if user timezone only shares site's offset until a DST change", () => {
+		const settings = getSettings();
+
+		// The user is in UTC and the site in London. Both are at UTC+0 until
+		// London moves to summer time at 01:00 UTC on March 27, 2022.
+		setSettings( {
+			...settings,
+			timezone: {
+				...settings.timezone,
+				offset: 0,
+				string: 'Europe/London',
+				abbr: 'GMT',
+			},
+		} );
+
+		// Saturday, March 26, 11:30 pm in both timezones.
+		const now = new Date( '2022-03-26T23:30:00.000Z' );
+
+		// Monday, March 28, 12:30 am in London: two days later, not tomorrow.
+		const label = getPublishDateLabel( '2022-03-28T00:30:00', { now } );
+
+		// Reset date settings before potential failure of the expectation.
+		setSettings( settings );
+
+		expect( label ).toBe( 'March 28, 2022 12:30\xa0am GMT' );
+	} );
+
+	it( "should show tomorrow if user timezone has site's offset now and on the date", () => {
+		const settings = getSettings();
+
+		// The user is in UTC and the site in London, both at UTC+0 in winter.
+		setSettings( {
+			...settings,
+			timezone: {
+				...settings.timezone,
+				offset: 0,
+				string: 'Europe/London',
+				abbr: 'GMT',
+			},
+		} );
+
+		const now = new Date( '2022-01-27T03:00:00.000Z' );
+
+		const label = getPublishDateLabel( '2022-01-28T15:30:00', { now } );
 
 		// Reset date settings before potential failure of the expectation.
 		setSettings( settings );
@@ -129,8 +182,9 @@ describe( 'getPublishDateLabel', () => {
 		} );
 
 		const now = new Date( '2022-04-28T03:00:00.000Z' );
-		vi.spyOn( now, 'getTimezoneOffset' ).mockImplementationOnce(
-			() => 10 * -60 // UTC+10
+		// The user is in UTC+10.
+		vi.spyOn( Date.prototype, 'getTimezoneOffset' ).mockReturnValue(
+			10 * -60
 		);
 
 		const label = getPublishDateLabel( '2022-12-25T15:30:00', { now } );
@@ -150,8 +204,9 @@ describe( 'getPublishDateLabel', () => {
 		} );
 
 		const now = new Date( '2022-04-28T03:00:00.000Z' );
-		vi.spyOn( now, 'getTimezoneOffset' ).mockImplementationOnce(
-			() => 10 * -60 // UTC+10
+		// The user is in UTC+10.
+		vi.spyOn( Date.prototype, 'getTimezoneOffset' ).mockReturnValue(
+			10 * -60
 		);
 
 		const label = getPublishDateLabel( '2023-04-28T15:30:00', { now } );
