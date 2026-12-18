@@ -183,4 +183,17 @@ test.describe( 'Post Excerpt', () => {
 		 */
 		expect( postRequests ).toEqual( [] );
 	} );
+
+	test( 'keeps spaces while typing', async ( { admin, editor, page } ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( { name: 'core/post-excerpt' } );
+		const excerpt = editor.canvas.getByRole( 'textbox', {
+			name: 'Excerpt text',
+			exact: true,
+		} );
+		await excerpt.click();
+		await page.keyboard.press( 'ControlOrMeta+a' );
+		await page.keyboard.type( 'My new excerpt' );
+		await expect( excerpt ).toHaveText( 'My new excerpt' );
+	} );
 } );

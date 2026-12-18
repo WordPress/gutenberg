@@ -12,6 +12,8 @@ _Required._ HTML string to make editable. The HTML should be valid, and valid in
 
 _Required._ Called when the value changes.
 
+As with a controlled React input, the field shows `value`: if `onChange` does not set the new value, the change is undone, and if it sets another one, the field shows that. Set the value right away: text typed before a delayed update arrives is lost.
+
 ### `identifier: String`
 
 _Optional._ If the editable field is bound to a block attribute (through the `value` and `onChange` props) then this prop should specify the attribute name. The field will use this value to set the block editor selection correctly, specifying in which attribute and at what offset does the selection start or end.

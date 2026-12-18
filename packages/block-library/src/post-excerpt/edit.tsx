@@ -333,7 +333,7 @@ export default function PostExcerptEditor(
 			aria-label={ __( 'Excerpt text' ) }
 			value={
 				isSelected
-					? rawOrRenderedExcerpt
+					? rawExcerpt || rawOrRenderedExcerpt
 					: ( ! isTrimmed
 							? rawOrRenderedExcerpt
 							: trimmedExcerpt + ELLIPSIS ) ||

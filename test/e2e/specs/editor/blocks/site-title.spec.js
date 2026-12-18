@@ -37,6 +37,19 @@ test.describe( 'Site Title block', () => {
 		await expect( siteTitleBlock ).toHaveText( 'New Site Title' );
 	} );
 
+	test( 'keeps spaces while typing', async ( { admin, editor, page } ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( { name: 'core/site-title' } );
+		const title = editor.canvas.getByRole( 'textbox', {
+			name: 'Site title text',
+			exact: true,
+		} );
+		await title.click();
+		await page.keyboard.press( 'ControlOrMeta+a' );
+		await page.keyboard.type( 'My new site' );
+		await expect( title ).toHaveText( 'My new site' );
+	} );
+
 	// Reason: The current e2e test setup doesn't provide an easy way to switch between user roles.
 	// eslint-disable-next-line playwright/expect-expect
 	test.fixme( 'Cannot edit the site title as editor', async () => {} );
