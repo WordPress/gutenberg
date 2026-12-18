@@ -5,6 +5,15 @@
 ### Bug Fixes
 
 -   `RawHTML`: Declare the return type as `React.ReactElement`, so the published type declarations no longer inline the `div` attribute types of the `@types/react` version used at build time and type-check with `@types/react` 18 again ([#84526](https://github.com/WordPress/gutenberg/pull/84526)).
+
+## 10.4.0 (2026-12-16)
+
+## 10.3.0 (2026-12-02)
+
+## 10.2.0 (2026-11-18)
+
+### Bug Fixes
+
 -   `createInterpolateElement`: Treat a tag named after an `Object.prototype` member as an unknown tag instead of crashing ([#86401](https://github.com/WordPress/gutenberg/pull/86401)).
 
 ## 10.1.0 (2026-11-04)

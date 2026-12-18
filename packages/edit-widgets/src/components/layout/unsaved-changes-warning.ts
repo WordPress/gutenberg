@@ -1,0 +1,42 @@
+import { useEffect } from '@wordpress/element';
+import { useSelect } from '@wordpress/data';
+import { store as editWidgetsStore } from '../../store';
+
+/**
+ * Warns the user if there are unsaved changes before leaving the editor.
+ *
+ * This is a duplicate of the component implemented in the editor package.
+ * Duplicated here as edit-widgets doesn't depend on editor.
+ *
+ * @return The component.
+ */
+export default function UnsavedChangesWarning() {
+	const isDirty = useSelect( ( select ) => {
+		const { getEditedWidgetAreas } = select( editWidgetsStore );
+		const editedWidgetAreas = getEditedWidgetAreas();
+
+		return editedWidgetAreas?.length > 0;
+	}, [] );
+
+	useEffect( () => {
+		/**
+		 * Warns the user if there are unsaved changes before leaving the editor.
+		 *
+		 * @param event `beforeunload` event.
+		 */
+		const warnIfUnsavedChanges = ( event: BeforeUnloadEvent ) => {
+			if ( isDirty ) {
+				event.preventDefault();
+				// Chrome before 119 ignores `preventDefault()`.
+				event.returnValue = true;
+			}
+		};
+
+		window.addEventListener( 'beforeunload', warnIfUnsavedChanges );
+		return () => {
+			window.removeEventListener( 'beforeunload', warnIfUnsavedChanges );
+		};
+	}, [ isDirty ] );
+
+	return null;
+}

@@ -340,11 +340,10 @@ export default function BackgroundImagePanel( {
 
 	const resetBackground = () =>
 		onChange(
-			setImmutably(
-				value,
-				[ 'background', 'backgroundImage' ],
-				undefined
-			)
+			setImmutably( value, [ 'background' ], {
+				gradient: value?.background?.gradient,
+				backgroundClip: value?.background?.backgroundClip,
+			} )
 		);
 
 	const resetGradient = () => {
@@ -475,8 +474,6 @@ export default function BackgroundImagePanel( {
 						onChange={ onChange }
 						settings={ settings }
 						inheritedValue={ inheritedValue }
-						// @ts-expect-error BackgroundImageControl takes no default controls.
-						defaultControls={ defaultControls }
 						defaultValues={ defaultValues }
 					/>
 				</ToolsPanelItem>
