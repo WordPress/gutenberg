@@ -32,9 +32,13 @@ vi.mock( import( '@wordpress/block-editor' ), ( async () => {
 			<div>{ children }</div>
 		),
 		BlockIcon: () => <span />,
-		InspectorControls: ( { children }: { children?: ReactNode } ) => (
-			<div>{ children }</div>
-		),
+		InspectorControls: ( {
+			children,
+			group = 'default',
+		}: {
+			children?: ReactNode;
+			group?: string;
+		} ) => <div data-testid={ `inspector-${ group }` }>{ children }</div>,
 		MediaPlaceholder: () => <div />,
 		MediaReplaceFlow: ( props: MockMediaReplaceFlowProps ) => {
 			if ( props.className ) {
@@ -208,6 +212,60 @@ describe( 'PlaylistTrackEdit', () => {
 		expect(
 			screen.getByRole( 'textbox', { name: 'Album' } )
 		).toBeInTheDocument();
+	} );
+
+	it( 'shows the track details in the content tab', () => {
+		renderEdit( { isSelected: true } );
+
+		const contentTab = screen.getByTestId( 'inspector-content' );
+		for ( const name of [ 'Title', 'Artist', 'Album' ] ) {
+			expect(
+				within( contentTab ).getByRole( 'textbox', { name } )
+			).toBeInTheDocument();
+		}
+		expect(
+			within( contentTab ).getByLabelText( 'Alternative text' )
+		).toBeInTheDocument();
+		expect(
+			screen.queryByTestId( 'inspector-default' )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'resets all track details from the panel menu', () => {
+		const { setAttributes } = renderEdit( { isSelected: true } );
+
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Settings options' } )
+		);
+		fireEvent.click(
+			screen.getByRole( 'menuitem', { name: 'Reset all' } )
+		);
+
+		expect( setAttributes ).toHaveBeenCalledWith( {
+			title: undefined,
+			artist: undefined,
+			album: undefined,
+			image: undefined,
+			imageAlt: undefined,
+		} );
+	} );
+
+	it( 'keeps the title when resetting all details of a multi-selection', () => {
+		const { setAttributes } = renderEdit( { isSelected: false } );
+
+		fireEvent.click(
+			screen.getByRole( 'button', { name: 'Settings options' } )
+		);
+		fireEvent.click(
+			screen.getByRole( 'menuitem', { name: 'Reset all' } )
+		);
+
+		expect( setAttributes ).toHaveBeenCalledWith( {
+			artist: undefined,
+			album: undefined,
+			image: undefined,
+			imageAlt: undefined,
+		} );
 	} );
 
 	it( 'allows the track image alternative text to be edited', () => {

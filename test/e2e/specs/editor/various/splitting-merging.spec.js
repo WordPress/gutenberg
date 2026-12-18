@@ -425,6 +425,58 @@ test.describe( 'splitting and merging blocks (@firefox, @webkit)', () => {
 		await expect.poll( editor.getBlocks ).toMatchObject( blocks );
 	} );
 
+	test( 'should merge paragraphs in a group on forward delete when a block follows the group', async ( {
+		editor,
+		page,
+	} ) => {
+		const paragraphAfter = {
+			name: 'core/paragraph',
+			attributes: { content: 'after' },
+		};
+		const blocks = [
+			{
+				name: 'core/group',
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'one' },
+					},
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'two' },
+					},
+				],
+			},
+			paragraphAfter,
+		];
+
+		for ( const block of blocks ) {
+			await editor.insertBlock( block );
+		}
+		await expect.poll( editor.getBlocks ).toMatchObject( blocks );
+
+		// Move the caret from the paragraph after the group to the end of "one".
+		await page.keyboard.press( 'ArrowUp' );
+		await page.keyboard.press( 'ArrowUp' );
+		await page.keyboard.press( 'End' );
+		await page.keyboard.press( 'Delete' );
+		// Typing shows that the caret stays where the paragraphs were merged.
+		await page.keyboard.type( '|' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/group',
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'one|two' },
+					},
+				],
+			},
+			paragraphAfter,
+		] );
+	} );
+
 	test( 'should remove empty paragraph block on backspace', async ( {
 		editor,
 		page,
