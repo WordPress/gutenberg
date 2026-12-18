@@ -67,7 +67,17 @@ const beforePackHooks = [
 	'prepublishOnly',
 	'prepack',
 ];
-const interruptSignals = [ 'SIGINT', 'SIGTERM' ] as const;
+const interruptSignals = [ 'SIGINT', 'SIGTERM', 'SIGHUP', 'SIGQUIT' ] as const;
+const listedChanges = 20;
+
+function listChanges( status: string ) {
+	const lines = status.trimEnd().split( '\n' );
+	const more = lines.length - listedChanges;
+	return [
+		...lines.slice( 0, listedChanges ),
+		...( more > 0 ? [ `and ${ more } more` ] : [] ),
+	].join( '\n' );
+}
 
 async function findLicenses( directory: string ): Promise< License[] > {
 	const entries = await readdir( directory, { withFileTypes: true } );
@@ -246,7 +256,7 @@ async function validateArchive(
  * @param pending         Package versions to pack.
  * @param outputDirectory Directory for the validated archives.
  * @param options         Packing options.
- * @param options.signal  Aborts packing. Without it, SIGINT and SIGTERM abort packing.
+ * @param options.signal  Aborts packing. Without it, SIGINT, SIGTERM, SIGHUP and SIGQUIT abort packing.
  * @return Archives in the order requested, with integrity over the packed bytes.
  */
 export async function packPackages(
@@ -273,9 +283,11 @@ export async function packPackages(
 			`Check out the prepared commit ${ publishCommit } before packing.`
 		);
 	}
-	if ( git( 'status', '--porcelain' ) ) {
+	const status = git( 'status', '--porcelain' );
+	if ( status ) {
 		throw new Error(
-			'Use a clean publishing checkout when packing a release.'
+			'Use a clean publishing checkout when packing a release. Uncommitted changes:\n' +
+				listChanges( status )
 		);
 	}
 
