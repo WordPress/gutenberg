@@ -14,6 +14,12 @@ The check reports three kinds of issue:
 
 It does not report the exports of a package's entry files, because those are its public API. It does not report dependencies either: `npm run lint:deps` and `npm run lint:published-deps` cover those.
 
+It also skips the exports of a few kinds of file, which `knip.ts` lists with the reason:
+
+-   Store modules, because `createReduxStore()` exposes every export.
+-   `@wordpress/components` files that export a component both by name and as the default, because docgen needs the named export.
+-   Third-party code in `global-styles-ui`.
+
 ## Entry files
 
 `knip.ts` reads each package's `package.json` and takes its entry files from `main`, `module`, `exports` and `wpScriptModuleExports`. It maps each path in `build/` or `build-module/` back to `src/`. Every package also gets `src/index`, unit tests, stories and `.d.ts` files as entries. A new package needs no change to the config.
