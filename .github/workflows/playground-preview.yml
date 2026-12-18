@@ -27,21 +27,31 @@ jobs:
                       // associations. Find the source owner and branch, then check
                       // the exact head repository and SHA before accepting a PR.
                       const headOwner = run.head_repository?.owner?.login;
-                      if ( ! headOwner ) return;
+                      if ( ! headOwner ) {
+                        core.info( 'The build source repository is unavailable.' );
+                        return;
+                      }
                       const pulls = await github.paginate( github.rest.pulls.list, {
                         ...context.repo,
                         state: 'open',
                         head: `${ headOwner }:${ run.head_branch }`,
                         per_page: 100,
                       } );
-                      const pull = pulls.find( ( pr ) =>
+                      const matches = pulls.filter( ( pr ) =>
                         pr.state === 'open' &&
                         pr.base.repo.full_name === context.payload.repository.full_name &&
                         pr.head.repo?.id === run.head_repository.id &&
                         pr.head.ref === run.head_branch &&
-                        pr.head.sha === run.head_sha
+                        pr.head.sha === run.head_sha &&
+                        ( ! run.pull_requests?.length || run.pull_requests.some( ( item ) => item.number === pr.number ) )
                       );
-                      if ( pull ) core.setOutput( 'pr-number', pull.number );
+                      // The zip is built from a PR merge ref. Two PRs with the
+                      // same head but different bases can produce different zips.
+                      if ( matches.length !== 1 ) {
+                        core.info( `Found ${ matches.length } matching pull requests. Skipping preview.` );
+                        return;
+                      }
+                      core.setOutput( 'pr-number', matches[ 0 ].number );
 
     playground:
         name: Update Playground preview links
@@ -90,7 +100,10 @@ jobs:
                       const plugin = artifacts.find( ( artifact ) =>
                         artifact.name === 'gutenberg.zip' && ! artifact.expired
                       );
-                      if ( ! plugin ) return;
+                      if ( ! plugin ) {
+                        core.info( 'No unexpired gutenberg.zip artifact found for this run.' );
+                        return;
+                      }
                       // Requires plugin-proxy.php's PR verification to be deployed.
                       const artifactUrl = ( id ) =>
                         `https://playground.wordpress.net/plugin-proxy.php?org=WordPress&repo=gutenberg&artifact-id=${ id }&pr=${ pull.number }`;
@@ -117,6 +130,7 @@ jobs:
                           encodeURIComponent( artifactUrl( storybook.id ) ) + '&mode=seamless';
                         body += ` [![Preview in Storybook](https://img.shields.io/badge/Preview-Storybook-ff4785?logo=storybook)](${ url })`;
                       }
+                      body += '\n\n<sub>Preview links expire after 14 days or when you push another commit. A successful build refreshes them.</sub>';
                       core.setOutput( 'body', body );
 
             - uses: ./tools/pr-meta
