@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+-   Entity record types now match the REST schema, including `WpTemplate`, `WpTemplatePart`, `WpFontFamily`, `NavMenu`, `CommentStatus` and `GlobalStyles`. Every taxonomy name, including one only known at runtime, resolves to `Term` ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
+-   A literal `_fields` query narrows the record to the fields it names, and `useEntityRecord`'s `editedRecord` types raw fields such as a post's `title` as strings ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
+
+### Enhancements
+
+-   `useEntityRecord`, `useEntityRecords` and `useEntityRecordsWithPermissions` infer the record type from `kind` and `name`, like `getEntityRecord` ([#86224](https://github.com/WordPress/gutenberg/pull/86224)).
+
 ## 9.4.0 (2026-12-16)
 
 ### Enhancements
