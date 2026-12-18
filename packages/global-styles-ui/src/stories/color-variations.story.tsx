@@ -1,6 +1,7 @@
 /**
  * Shows the color variation picker with a theme's color variations, as the
- * Site Editor's Styles → Colors → Palette screen offers them.
+ * Site Editor's Styles → Colors → Palette screen offers them, and with
+ * variations given through the `variations` prop.
  */
 import { useMemo, useState } from '@wordpress/element';
 import {
@@ -19,9 +20,6 @@ export default {
 	id: 'globalstylesui-color-variations',
 	title: 'Editor/Global Styles/Color Variations',
 	component: ColorVariations,
-	args: {
-		title: 'Palette',
-	},
 	argTypes: {
 		title: { control: 'text' },
 		gap: { control: { type: 'number', min: 0, max: 8 } },
@@ -63,22 +61,29 @@ const BASE: GlobalStylesConfig = {
 	},
 };
 
+const colorVariations = (
+	variations: Array< [ string, string[] ] >
+): StyleVariation[] =>
+	variations.map( ( [ title, colors ] ) => ( {
+		title,
+		settings: { color: { palette: { theme: palette( title, colors ) } } },
+	} ) );
+
 // The theme's color variations, like the files in a block theme's styles folder.
-const VARIATION_COLORS: [ string, string[] ][] = [
+const THEME_VARIATIONS = colorVariations( [
 	[ 'Ocean', [ '#f4f8fb', '#0b2638', '#1f7a8c', '#bfdbe7', '#e07a5f' ] ],
 	[ 'Terracotta', [ '#fbf4ee', '#2b1d16', '#c8553d', '#f2d0a4', '#588b8b' ] ],
 	[ 'Forest', [ '#f3f5ef', '#1c2b1f', '#3a6b35', '#cbd5c0', '#e3b23c' ] ],
 	[ 'Midnight', [ '#14141f', '#f2f2f7', '#8e7dff', '#2a2a3d', '#ff8fa3' ] ],
-];
+] );
 
-const THEME_VARIATIONS: StyleVariation[] = VARIATION_COLORS.map(
-	( [ title, colors ] ) => ( {
-		title,
-		settings: {
-			color: { palette: { theme: palette( title, colors ) } },
-		},
-	} )
-);
+// Palettes a host suggests in place of the theme's, such as an AI chat would.
+const SUGGESTED_PALETTES = colorVariations( [
+	[ 'Sunrise', [ '#fff7ed', '#3b1d0f', '#f97316', '#fed7aa', '#0f766e' ] ],
+	[ 'Lagoon', [ '#f0fdfa', '#042f2e', '#0d9488', '#99f6e4', '#be123c' ] ],
+	[ 'Orchard', [ '#fefce8', '#1a2e05', '#65a30d', '#d9f99d', '#9333ea' ] ],
+	[ 'Slate', [ '#0f172a', '#f1f5f9', '#38bdf8', '#1e293b', '#fbbf24' ] ],
+] );
 
 // A site with no colors of its own, and a setting every pick must keep.
 const UNCUSTOMIZED: GlobalStylesConfig = {
@@ -138,6 +143,7 @@ function Demo( {
 	...props
 }: {
 	initialValue: GlobalStylesConfig;
+	variations?: StyleVariation[];
 	title?: string;
 	gap?: number;
 } ) {
@@ -160,6 +166,23 @@ function Demo( {
 
 type StoryArgs = { title?: string; gap?: number };
 
+/**
+ * No `variations` prop, so the picker shows Default and the theme's color
+ * variations, as the Site Editor does. The site has no colors of its own.
+ */
 export const ThemeVariations = ( args: StoryArgs ) => (
 	<Demo { ...args } initialValue={ UNCUSTOMIZED } />
 );
+ThemeVariations.args = { title: 'Palette' };
+
+/**
+ * Shows the passed variation combinations.
+ */
+export const GivenVariations = ( args: StoryArgs ) => (
+	<Demo
+		{ ...args }
+		initialValue={ UNCUSTOMIZED }
+		variations={ SUGGESTED_PALETTES }
+	/>
+);
+GivenVariations.args = { title: 'Suggested palettes' };

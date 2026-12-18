@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `ColorVariations` accepts a `variations` prop to offer given variations instead of the default and the active theme's ([#87846](https://github.com/WordPress/gutenberg/pull/87846)).
+
 ## 2.4.0 (2026-12-16)
 
 ### Bug Fixes

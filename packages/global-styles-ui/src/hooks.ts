@@ -180,6 +180,34 @@ function hasThemeVariation( {
 }
 
 /**
+ * Merges each variation with the user config, after removing the specified
+ * properties from the user config. When a variation holds only those
+ * properties, choosing its result replaces them and keeps the rest of the
+ * user's styles. A variation without its own title or description takes the
+ * user config's, so set both to clear them (see `filterVariationByProperties`).
+ *
+ * @param variations The variations to merge.
+ * @param properties The properties the variations replace.
+ */
+export function useMergeStyleVariationsWithUserConfig(
+	variations: StyleVariation[],
+	properties: string[]
+): StyleVariation[] {
+	const { user: userVariation } = useContext( GlobalStylesContext );
+
+	return useMemo( () => {
+		const userVariationWithoutProperties = removePropertiesFromObject(
+			structuredClone( userVariation ),
+			properties
+		);
+
+		return variations.map( ( variation ) =>
+			mergeGlobalStyles( userVariationWithoutProperties, variation )
+		);
+	}, [ variations, properties, userVariation ] );
+}
+
+/**
  * Fetches the current theme style variations that contain only the specified properties
  * and merges them with the user config.
  * @param properties
@@ -198,40 +226,26 @@ export function useCurrentMergeThemeStyleVariationsWithUserConfig(
 		};
 	}, [] );
 
-	const { user: userVariation } = useContext( GlobalStylesContext );
+	const variations = useMemo(
+		() => [
+			{ title: __( 'Default' ) },
+			...( variationsFromTheme as StyleVariation[] ).filter(
+				( variation ) =>
+					isVariationWithProperties( variation, properties )
+			),
+		],
+		[ properties, variationsFromTheme ]
+	);
 
-	return useMemo( () => {
-		// Create default variation from base, not user - this fixes the "Default adapts" issue
-		const clonedUserVariation = structuredClone( userVariation );
-		// Get user variation and remove the settings for the given property.
-		const userVariationWithoutProperties = removePropertiesFromObject(
-			clonedUserVariation,
-			properties
-		);
-		userVariationWithoutProperties.title = __( 'Default' );
+	const mergedVariations = useMergeStyleVariationsWithUserConfig(
+		variations,
+		properties
+	);
 
-		const variationsWithPropertiesAndBase = (
-			variationsFromTheme as StyleVariation[]
-		 )
-			.filter( ( variation: StyleVariation ) => {
-				return isVariationWithProperties( variation, properties );
-			} )
-			.map( ( variation: StyleVariation ) => {
-				return mergeGlobalStyles(
-					userVariationWithoutProperties,
-					variation
-				);
-			} );
-
-		const variationsByProperties = [
-			userVariationWithoutProperties,
-			...variationsWithPropertiesAndBase,
-		];
-
-		return variationsByProperties?.length
-			? variationsByProperties.filter( hasThemeVariation )
-			: [];
-	}, [ properties, userVariation, variationsFromTheme ] );
+	return useMemo(
+		() => mergedVariations.filter( hasThemeVariation ),
+		[ mergedVariations ]
+	);
 }
 
 /**

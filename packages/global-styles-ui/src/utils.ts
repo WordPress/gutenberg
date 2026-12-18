@@ -5,6 +5,7 @@ import {
 import type {
 	GlobalStylesConfig,
 	GlobalStylesSettings,
+	StyleVariation,
 } from '@wordpress/global-styles-engine';
 import { __ } from '@wordpress/i18n';
 import { unlock } from './lock-unlock';
@@ -150,6 +151,7 @@ export function removePropertiesFromObject(
  * maintain the original object tree structure.
  * The function is recursive, so it will perform a deep search for the given properties.
  * E.g., the function will return `{ a: { b: { c: { test: 1 } } } }` if the properties are  `[ 'test' ]`.
+ * Arrays are not searched, so an array is either kept whole or left out.
  *
  * @param object     The object to filter
  * @param properties The properties to filter by
@@ -167,7 +169,10 @@ export const filterObjectByProperties = (
 	Object.keys( object ).forEach( ( key ) => {
 		if ( properties.includes( key ) ) {
 			newObject[ key ] = object[ key ];
-		} else if ( typeof object[ key ] === 'object' ) {
+		} else if (
+			typeof object[ key ] === 'object' &&
+			! Array.isArray( object[ key ] )
+		) {
 			const newFilter = filterObjectByProperties(
 				object[ key ],
 				properties
@@ -198,6 +203,29 @@ export function isVariationWithProperties(
 	);
 
 	return areGlobalStylesEqual( variationWithProperties, variation );
+}
+
+/**
+ * Returns a new variation with only the specified properties, plus the title
+ * and description. Both are always set, even when undefined, so merging the
+ * result into other styles never keeps their title or description. The kept
+ * properties are not cloned, so the result shares them with the variation.
+ *
+ * @param variation  The variation to filter.
+ * @param properties The properties to keep.
+ * @return The filtered variation.
+ */
+export function filterVariationByProperties(
+	variation: StyleVariation,
+	properties: string[]
+): StyleVariation {
+	const { title, description, ...rest } = variation;
+
+	return {
+		title,
+		description,
+		...filterObjectByProperties( rest, properties ),
+	};
 }
 
 function getFontFamilyFromSetting( fontFamilies: any[], setting: string ): any {

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { getNewIndexFromPresets, getValidPseudoStates } from '../utils';
+import type { StyleVariation } from '@wordpress/global-styles-engine';
+import {
+	filterVariationByProperties,
+	getNewIndexFromPresets,
+	getValidPseudoStates,
+} from '../utils';
 
 const validPresets: Record< string, Array< { slug?: unknown } > > = {
 	single: [ { slug: 'preset-1' } ],
@@ -66,5 +71,106 @@ describe( 'getValidPseudoStates', () => {
 				( state ) => state.value
 			)
 		).toEqual( [ ':hover', ':focus', ':focus-visible', ':active' ] );
+	} );
+} );
+
+describe( 'filterVariationByProperties', () => {
+	const palette = [ { slug: 'base', color: '#000000', name: 'Base' } ];
+	const fontFamilies = [
+		{ slug: 'serif', fontFamily: 'Georgia, serif', name: 'Serif' },
+	];
+
+	const bold: StyleVariation = {
+		title: 'Bold',
+		description: 'Dark colors and a serif font.',
+		settings: {
+			color: { palette: { theme: palette } },
+			typography: { fontFamilies: { theme: fontFamilies } },
+		},
+		styles: {
+			color: { background: '#000000', text: '#ffffff' },
+			typography: { fontSize: '20px' },
+			elements: {
+				link: {
+					color: { text: '#ff0000' },
+					typography: { fontWeight: '700' },
+				},
+			},
+			spacing: { blockGap: '2rem' },
+		},
+	};
+
+	it( 'keeps only the given properties, in settings and styles', () => {
+		const { settings, styles } = filterVariationByProperties( bold, [
+			'color',
+		] );
+
+		expect( settings ).toEqual( {
+			color: { palette: { theme: palette } },
+		} );
+		expect( styles ).toEqual( {
+			color: { background: '#000000', text: '#ffffff' },
+			elements: { link: { color: { text: '#ff0000' } } },
+		} );
+	} );
+
+	it( 'keeps the title and description', () => {
+		const { title, description } = filterVariationByProperties( bold, [
+			'typography',
+		] );
+
+		expect( title ).toBe( 'Bold' );
+		expect( description ).toBe( 'Dark colors and a serif font.' );
+	} );
+
+	it( 'sets the description to undefined when the variation has none', () => {
+		const { description, ...noDescription } = bold;
+
+		// Merging the result must not keep another variation's description.
+		expect(
+			filterVariationByProperties( noDescription, [ 'color' ] )
+		).toHaveProperty( 'description', undefined );
+	} );
+
+	it( 'returns only the title and description when the variation holds none of the properties', () => {
+		const typographyOnly: StyleVariation = {
+			title: 'Serif',
+			settings: {
+				typography: { fontFamilies: { theme: fontFamilies } },
+			},
+			styles: { typography: { fontSize: '20px' } },
+		};
+
+		expect(
+			filterVariationByProperties( typographyOnly, [ 'color' ] )
+		).toStrictEqual( { title: 'Serif', description: undefined } );
+	} );
+
+	it( 'leaves out arrays outside the given properties, instead of turning them into objects', () => {
+		// The theme.json types don't allow this shape, but a host can pass it.
+		const withStops = {
+			title: 'Stops',
+			settings: {
+				color: { palette: { theme: palette } },
+				custom: { stops: [ { color: '#ffffff', position: 90 } ] },
+			},
+		} as unknown as StyleVariation;
+
+		expect(
+			filterVariationByProperties( withStops, [ 'color' ] ).settings
+		).toStrictEqual( { color: { palette: { theme: palette } } } );
+	} );
+
+	it( 'leaves the given variation unchanged', () => {
+		const { description, ...noDescription } = bold;
+		// Copies, so no other test's use of the fixture can affect this one.
+		const variations = structuredClone( [ bold, noDescription ] );
+		const before = structuredClone( variations );
+
+		variations.forEach( ( variation ) =>
+			filterVariationByProperties( variation, [ 'color' ] )
+		);
+
+		expect( variations ).toStrictEqual( before );
 	} );
 } );
