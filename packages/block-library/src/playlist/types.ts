@@ -68,7 +68,7 @@ export type TrackImageAttributes = {
 };
 
 export type TrackAttributes = {
-	id: number | string | undefined;
+	id: number | undefined;
 	src: string | undefined;
 	title: string | undefined;
 	artist: string;

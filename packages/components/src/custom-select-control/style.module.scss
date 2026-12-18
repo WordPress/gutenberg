@@ -74,8 +74,8 @@ $sizes: (default, 40px, 12px), (small, 24px, 8px);
 	display: flex;
 	flex-direction: column;
 	background-color: $components-color-background;
-	border-radius: $radius-small;
-	border: 1px solid $components-color-foreground;
+	border-radius: var(--wpds-border-radius-sm);
+	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 	box-shadow: var(--wpds-shadow-outer-md);
 	/* z-index(".components-popover") */
 	z-index: 1000000;
