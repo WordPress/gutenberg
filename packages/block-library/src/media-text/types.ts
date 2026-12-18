@@ -101,7 +101,7 @@ export interface MediaContainerProps {
 	onSelectMedia: ( media?: MediaTextMedia ) => void;
 	onWidthChange: ( width: number ) => void;
 	enableResize: boolean;
-	toggleUseFeaturedImage: () => void;
+	toggleUseFeaturedImage?: () => void;
 	useFeaturedImage: boolean;
 	featuredImageURL?: string;
 	featuredImageAlt?: string;

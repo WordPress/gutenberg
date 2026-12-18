@@ -64,7 +64,7 @@ function ToolbarEditButton( {
 	mediaId?: number;
 	mediaUrl?: string;
 	onSelectMedia: ( media?: MediaTextMedia ) => void;
-	toggleUseFeaturedImage: () => void;
+	toggleUseFeaturedImage?: () => void;
 	useFeaturedImage: boolean;
 } ) {
 	return (
@@ -94,7 +94,7 @@ function PlaceholderContainer( {
 	className?: string;
 	mediaUrl?: string;
 	onSelectMedia: ( media?: MediaTextMedia ) => void;
-	toggleUseFeaturedImage: () => void;
+	toggleUseFeaturedImage?: () => void;
 } ) {
 	const { createErrorNotice } = useDispatch( noticesStore );
 

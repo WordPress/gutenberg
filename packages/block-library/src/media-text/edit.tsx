@@ -218,7 +218,7 @@ function MediaTextEdit( {
 		useFeaturedImage,
 		metadata,
 	} = attributes;
-	const lockHrefControls =
+	const hasPatternOverrides =
 		!! patternOverrides ||
 		metadata?.bindings?.__default?.source === 'core/pattern-overrides';
 	const allowedMediaTypes = patternOverrides
@@ -393,7 +393,11 @@ function MediaTextEdit( {
 						onError={ onUploadError }
 						onReset={ () => onSelectMedia( undefined ) }
 						useFeaturedImage={ useFeaturedImage }
-						onToggleFeaturedImage={ toggleUseFeaturedImage }
+						onToggleFeaturedImage={
+							hasPatternOverrides
+								? undefined
+								: toggleUseFeaturedImage
+						}
 						emptyLabel={ __( 'Add media' ) }
 					/>
 				</ToolsPanelItem>
@@ -579,7 +583,7 @@ function MediaTextEdit( {
 
 				{ mediaType === 'image' &&
 					! useFeaturedImage &&
-					! lockHrefControls && (
+					! hasPatternOverrides && (
 						<ImageURLInputUI
 							url={ href || '' }
 							onChangeUrl={ onSetHref }
@@ -608,7 +612,9 @@ function MediaTextEdit( {
 					commitWidthChange={ commitWidthChange }
 					refMedia={ refMedia }
 					enableResize={ blockEditingMode === 'default' }
-					toggleUseFeaturedImage={ toggleUseFeaturedImage }
+					toggleUseFeaturedImage={
+						hasPatternOverrides ? undefined : toggleUseFeaturedImage
+					}
 					{ ...{
 						focalPoint,
 						imageFill,
