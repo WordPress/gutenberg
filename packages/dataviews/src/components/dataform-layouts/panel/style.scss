@@ -29,6 +29,7 @@
 		color: var(--wpds-color-foreground-interactive-neutral-active);
 
 		.dataforms-layouts-panel__field-trigger-icon {
+			color: var(--wpds-color-foreground-interactive-neutral-active);
 			opacity: 1;
 		}
 
@@ -57,6 +58,17 @@
 	// Let the hit area below stretch over the row, not over the button.
 	position: static;
 	flex: 0 0 auto;
+	// The button is unstyled, so its size, the shape of its focus ring and its
+	// color are set here. It has no fill of its own: hovering the row is what
+	// gives pointer users feedback.
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--wpds-dimension-size-sm);
+	height: var(--wpds-dimension-size-sm);
+	border-radius: var(--wpds-border-radius-sm);
+	color: var(--wpds-color-foreground-interactive-neutral);
+	cursor: var(--wpds-cursor-control);
 	opacity: 0;
 
 	// Stretch the button's hit area over the whole row, so that pointer users

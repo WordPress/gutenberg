@@ -3,7 +3,7 @@ import { sprintf, _x } from '@wordpress/i18n';
 import { pencil } from '@wordpress/icons';
 import { useInstanceId } from '@wordpress/compose';
 import {
-	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of IconButton, so the edit button can use neutral colors.
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of IconButton, for an icon-only button without the fill of the Button variants.
 	IconButton,
 } from '@wordpress/ui';
 import type {
@@ -172,9 +172,10 @@ export default function SummaryButton< Item >( {
 					className="dataforms-layouts-panel__field-trigger-icon"
 					label={ ariaLabel }
 					icon={ pencil }
-					variant="minimal"
-					tone="neutral"
-					size="small"
+					// Unstyled, so that hovering the row, which is the button's
+					// hit area, does not fill the button. The row's own hover
+					// styles give pointer users their feedback.
+					variant="unstyled"
 					aria-expanded={ isOpen }
 					aria-haspopup="dialog"
 					aria-describedby={
