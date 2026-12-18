@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	onTestFinished,
+	vi,
+} from 'vitest';
 import { cleanup, render } from 'vitest-browser-react';
 import { page, userEvent } from 'vitest/browser';
 import { __experimentalToolsPanel as ToolsPanel } from '@wordpress/components';
@@ -163,20 +171,14 @@ describe( 'BlockBindingsAttributeControl', () => {
 			.toHaveTextContent( field.label );
 	} );
 
-	it( 'reads the fields from the store without a useSelect warning', async () => {
-		await renderControlWithStore( {
-			source: source.name,
-			args: field.args,
-		} );
-
-		await expect
-			.element( page.getByRole( 'button', { name: /content/i } ) )
-			.toHaveTextContent( field.label );
-		expect( console ).not.toHaveWarned();
-	} );
-
 	it( 'shows the fields a source returns after the store changes', async () => {
 		registerBlockBindingsSource( settingsSource );
+		onTestFinished( () => {
+			unregisterBlockBindingsSource( settingsSource.name );
+			dispatch( blockEditorStore ).updateSettings( {
+				bindingsTestFields: undefined,
+			} );
+		} );
 		dispatch( blockEditorStore ).updateSettings( {
 			bindingsTestFields: [ field ],
 		} );
@@ -191,9 +193,28 @@ describe( 'BlockBindingsAttributeControl', () => {
 			bindingsTestFields: [ { ...field, label: 'SEO headline' } ],
 		} );
 		await expect.element( control ).toHaveTextContent( 'SEO headline' );
+		expect( console ).not.toHaveWarned();
+	} );
 
-		await cleanup();
-		unregisterBlockBindingsSource( settingsSource.name );
+	it( 'shows a field that refers to itself', async () => {
+		registerBlockBindingsSource( {
+			...source,
+			name: 'test/cyclic',
+			getFieldsList: () => {
+				const cyclicField: Record< string, unknown > = { ...field };
+				cyclicField.self = cyclicField;
+				return [ cyclicField ];
+			},
+		} );
+		onTestFinished( () => unregisterBlockBindingsSource( 'test/cyclic' ) );
+		await renderControlWithStore( {
+			source: 'test/cyclic',
+			args: field.args,
+		} );
+
+		await expect
+			.element( page.getByRole( 'button', { name: /content/i } ) )
+			.toHaveTextContent( field.label );
 	} );
 
 	it( 'uses all explicit arguments to find the selected field label', async () => {

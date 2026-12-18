@@ -77,10 +77,24 @@ export default function BlockBindingsAttributeControl( {
 					if ( ! fieldsList?.length ) {
 						return;
 					}
-					const compatibleFieldsList = fieldsList.filter(
-						( field: BlockBindingsField ) =>
-							field.type === attributeType
-					);
+					const compatibleFieldsList = fieldsList
+						.filter(
+							( field: BlockBindingsField ) =>
+								field.type === attributeType
+						)
+						.map(
+							( {
+								label,
+								type,
+								key,
+								args,
+							}: BlockBindingsField ) => ( {
+								label,
+								type,
+								key,
+								args,
+							} )
+						);
 					if ( compatibleFieldsList.length ) {
 						sourceFields[ sourceName ] = compatibleFieldsList;
 					}
