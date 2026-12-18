@@ -8,6 +8,11 @@ export interface ColorVariationsProps {
 	onChange: ( config: GlobalStylesConfig ) => void;
 	title?: string;
 	gap?: number;
+	/**
+	 * Whether to show each variation's title under its preview, rather than
+	 * only in a tooltip.
+	 */
+	showTitles?: boolean;
 }
 
 /**

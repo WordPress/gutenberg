@@ -129,3 +129,21 @@ describe( 'Variation', () => {
 		}
 	);
 } );
+
+describe( 'Variation showTitle', () => {
+	it( 'shows the title under the preview only when asked to', () => {
+		const { rerender } = render(
+			<Variation variation={ warm }>{ () => null }</Variation>
+		);
+
+		expect( screen.queryByText( 'Warm' ) ).not.toBeInTheDocument();
+
+		rerender(
+			<Variation variation={ warm } showTitle>
+				{ () => null }
+			</Variation>
+		);
+
+		expect( screen.getByText( 'Warm' ) ).toBeVisible();
+	} );
+} );
