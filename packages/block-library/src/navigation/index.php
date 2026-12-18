@@ -237,16 +237,9 @@ class WP_Navigation_Block_Renderer {
 		$end            = strpos( $html, $end_sentinel );
 		if ( false !== $start && false !== $end && $end > $start ) {
 			$content_start = $start + strlen( $start_sentinel );
-			$overlay_html  = substr( $html, $content_start, $end - $content_start );
-			/*
-			 * The overlay is moved out before the template part that contains the navigation block
-			 * filters its content tags, so filter them here. Images in the overlay already have
-			 * fetchpriority="low", so they are not counted toward the media that may be the LCP element.
-			 */
-			$overlay_html = wp_filter_content_tags( $overlay_html, 'template' );
-			$html         = (
+			$html          = (
 				substr( $html, 0, $start ) .
-				self::defer_markup( $marker_name, $overlay_html ) .
+				self::defer_markup( $marker_name, substr( $html, $content_start, $end - $content_start ) ) .
 				substr( $html, $end + strlen( $end_sentinel ) )
 			);
 		} else {
@@ -334,6 +327,44 @@ class WP_Navigation_Block_Renderer {
 	}
 
 	/**
+	 * Filters the content tags in deferred markup.
+	 *
+	 * Deferred markup is moved out before the template part or template containing the navigation block
+	 * filters its content tags, so it is filtered here. The `template` context adds `srcset` and `sizes`,
+	 * but leaves out the loading optimization attributes. Since deferred markup is hidden until the user
+	 * opens a submenu or the overlay, its images and iframes are lazy-loaded, and they are not counted
+	 * toward the media that may be the LCP element.
+	 *
+	 * @since 24.6.0
+	 *
+	 * @param string $html The deferred markup.
+	 * @return string The deferred markup with its content tags filtered.
+	 */
+	private static function filter_deferred_content_tags( string $html ): string {
+		$html = wp_filter_content_tags( $html, 'template' );
+
+		$processor = new WP_HTML_Tag_Processor( $html );
+		while ( $processor->next_tag() ) {
+			$tag_name = strtolower( $processor->get_tag() ?? '' );
+			if ( 'img' !== $tag_name && 'iframe' !== $tag_name ) {
+				continue;
+			}
+			if ( 'img' === $tag_name && null === $processor->get_attribute( 'decoding' ) ) {
+				$processor->set_attribute( 'decoding', 'async' );
+			}
+			if (
+				null === $processor->get_attribute( 'loading' ) &&
+				null !== $processor->get_attribute( 'width' ) &&
+				null !== $processor->get_attribute( 'height' ) &&
+				wp_lazy_loading_enabled( $tag_name, 'template' )
+			) {
+				$processor->set_attribute( 'loading', 'lazy' );
+			}
+		}
+		return $processor->get_updated_html();
+	}
+
+	/**
 	 * Stores markup to be printed in a `<template for>` element at `wp_footer`, and returns the marker that it patches.
 	 *
 	 * Markup that is only whitespace is not deferred, and is returned as is.
@@ -349,7 +380,7 @@ class WP_Navigation_Block_Renderer {
 			return $html;
 		}
 
-		self::$deferred_markup[ $marker_name ] = $html;
+		self::$deferred_markup[ $marker_name ] = self::filter_deferred_content_tags( $html );
 		if ( ! has_action( 'wp_footer', array( __CLASS__, 'print_deferred_markup' ) ) ) {
 			add_action( 'wp_footer', array( __CLASS__, 'print_deferred_markup' ), 1 );
 		}
