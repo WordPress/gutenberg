@@ -337,8 +337,36 @@ function CoverEdit( {
 	// type can tell whether the background was changed while it waited.
 	const mediaChangeCountRef = useRef( 0 );
 
+	// The background attributes from before an upload started. An upload first
+	// sets a temporary blob URL, so these are restored if the upload fails.
+	const mediaBeforeUploadRef = useRef< Partial< CoverAttributes > | null >(
+		null
+	);
+
 	const onSelectMedia = async ( newMedia: CoverMedia ) => {
 		const changeCount = ++mediaChangeCountRef.current;
+		if ( newMedia?.url && isBlobURL( newMedia.url ) ) {
+			if ( ! mediaBeforeUploadRef.current ) {
+				const { attributes: currentAttrs } = getLatestProps();
+				mediaBeforeUploadRef.current = {
+					url: currentAttrs.url,
+					id: currentAttrs.id,
+					alt: currentAttrs.alt,
+					backgroundType: currentAttrs.backgroundType,
+					sizeSlug: currentAttrs.sizeSlug,
+					focalPoint: currentAttrs.focalPoint,
+					hasParallax: currentAttrs.hasParallax,
+					useFeaturedImage: currentAttrs.useFeaturedImage,
+					dimRatio: currentAttrs.dimRatio,
+					isDark: currentAttrs.isDark,
+					isUserOverlayColor: currentAttrs.isUserOverlayColor,
+					overlayColor: currentAttrs.overlayColor,
+					customOverlayColor: currentAttrs.customOverlayColor,
+				};
+			}
+		} else if ( newMedia?.url || newMedia?.src ) {
+			mediaBeforeUploadRef.current = null;
+		}
 		// This also sets the type of a blob URL, such as an upload preview.
 		const mediaAttributes = attributesFromMedia( newMedia );
 		const isImage =
@@ -466,6 +494,7 @@ function CoverEdit( {
 
 	const onClearMedia = () => {
 		mediaChangeCountRef.current++;
+		mediaBeforeUploadRef.current = null;
 		let newOverlayColor = overlayColor.color;
 
 		// Skip for embeds, which never auto-assign an overlay color; otherwise
@@ -545,10 +574,20 @@ function CoverEdit( {
 
 	const onUploadError = ( message: string ) => {
 		createErrorNotice( message, { type: 'snackbar' } );
+		// Restore the background from before the failed upload, instead of
+		// keeping the temporary blob URL or an empty background.
+		if ( mediaBeforeUploadRef.current ) {
+			// Cancel media changes still waiting for a sampled color, such as
+			// the one for the upload's blob URL.
+			mediaChangeCountRef.current++;
+			setAttributes( mediaBeforeUploadRef.current );
+			mediaBeforeUploadRef.current = null;
+		}
 	};
 
 	const onSelectEmbedUrl = ( embedUrl: string ) => {
 		mediaChangeCountRef.current++;
+		mediaBeforeUploadRef.current = null;
 		// Only set a new dimRatio if there was no previous media selected
 		// to avoid resetting to 50 if it has been explicitly set to 100.
 		const newDimRatio =
@@ -810,6 +849,7 @@ function CoverEdit( {
 
 	const toggleUseFeaturedImage = async () => {
 		const changeCount = ++mediaChangeCountRef.current;
+		mediaBeforeUploadRef.current = null;
 		const newUseFeaturedImage = ! useFeaturedImage;
 
 		const averageBackgroundColor = newUseFeaturedImage
@@ -878,6 +918,7 @@ function CoverEdit( {
 			currentSettings={ currentSettings }
 			toggleUseFeaturedImage={ toggleUseFeaturedImage }
 			onClearMedia={ onClearMedia }
+			onUploadError={ onUploadError }
 			blockEditingMode={ blockEditingMode }
 			onEditMedia={ openCoverMediaEditorModal }
 			editMediaButtonRef={ editMediaButtonRef }

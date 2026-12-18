@@ -94,6 +94,8 @@ export interface MediaContainerProps {
 	mediaUrl?: string;
 	mediaWidth: number;
 	onSelectMedia: ( media?: MediaTextMedia ) => void;
+	onResetMedia: () => void;
+	onUploadError: ( message: string ) => void;
 	onWidthChange: ( width: number ) => void;
 	enableResize: boolean;
 	toggleUseFeaturedImage: () => void;

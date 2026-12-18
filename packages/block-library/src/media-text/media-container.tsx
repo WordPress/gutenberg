@@ -22,7 +22,6 @@ import type {
 	RefObject,
 } from 'react';
 import { createBlobURL, isBlobURL } from '@wordpress/blob';
-import { store as noticesStore } from '@wordpress/notices';
 import { media as icon } from '@wordpress/icons';
 import { imageFillStyles } from './image-fill';
 import { ALLOWED_MEDIA_TYPES } from './constants';
@@ -57,12 +56,16 @@ function ToolbarEditButton( {
 	mediaId,
 	mediaUrl,
 	onSelectMedia,
+	onResetMedia,
+	onUploadError,
 	toggleUseFeaturedImage,
 	useFeaturedImage,
 }: {
 	mediaId?: number;
 	mediaUrl?: string;
 	onSelectMedia: ( media?: MediaTextMedia ) => void;
+	onResetMedia: () => void;
+	onUploadError: ( message: string ) => void;
 	toggleUseFeaturedImage: () => void;
 	useFeaturedImage: boolean;
 } ) {
@@ -76,7 +79,8 @@ function ToolbarEditButton( {
 				onToggleFeaturedImage={ toggleUseFeaturedImage }
 				useFeaturedImage={ useFeaturedImage }
 				name={ mediaUrl ? __( 'Replace' ) : __( 'Add media' ) }
-				onReset={ () => onSelectMedia( undefined ) }
+				onError={ onUploadError }
+				onReset={ onResetMedia }
 			/>
 		</BlockControls>
 	);
@@ -86,19 +90,15 @@ function PlaceholderContainer( {
 	className,
 	mediaUrl,
 	onSelectMedia,
+	onUploadError,
 	toggleUseFeaturedImage,
 }: {
 	className?: string;
 	mediaUrl?: string;
 	onSelectMedia: ( media?: MediaTextMedia ) => void;
+	onUploadError: ( message: string ) => void;
 	toggleUseFeaturedImage: () => void;
 } ) {
-	const { createErrorNotice } = useDispatch( noticesStore );
-
-	const onUploadError = ( message: string ) => {
-		createErrorNotice( message, { type: 'snackbar' } );
-	};
-
 	const onFilesPreUpload = ( files: ArrayLike< File > ) => {
 		if ( files.length === 1 ) {
 			onSelectMedia( { url: createBlobURL( files[ 0 ] ) } );
@@ -140,6 +140,8 @@ function MediaContainer(
 		mediaUrl,
 		mediaWidth,
 		onSelectMedia,
+		onResetMedia,
+		onUploadError,
 		onWidthChange,
 		enableResize,
 		toggleUseFeaturedImage,
@@ -156,6 +158,8 @@ function MediaContainer(
 	const toolbarEditButton = (
 		<ToolbarEditButton
 			onSelectMedia={ onSelectMedia }
+			onResetMedia={ onResetMedia }
+			onUploadError={ onUploadError }
 			mediaUrl={
 				useFeaturedImage && featuredImageURL
 					? featuredImageURL

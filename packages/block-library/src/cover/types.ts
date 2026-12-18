@@ -114,6 +114,7 @@ export interface CoverBlockControlsProps {
 	currentSettings: CurrentCoverSettings;
 	toggleUseFeaturedImage: () => void;
 	onClearMedia: () => void;
+	onUploadError: ( message: string ) => void;
 	/** Leave undefined to hide the "Embed video from URL" item. */
 	onOpenEmbedUrlInput?: () => void;
 	onEditMedia: () => void;

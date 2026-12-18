@@ -26,6 +26,7 @@ export default function CoverBlockControls( {
 	currentSettings,
 	toggleUseFeaturedImage,
 	onClearMedia,
+	onUploadError,
 	onOpenEmbedUrlInput,
 	onEditMedia,
 	editMediaButtonRef,
@@ -113,6 +114,7 @@ export default function CoverBlockControls( {
 					onToggleFeaturedImage={ toggleUseFeaturedImage }
 					useFeaturedImage={ useFeaturedImage }
 					name={ ! url ? __( 'Add media' ) : __( 'Replace' ) }
+					onError={ onUploadError }
 					onReset={ onClearMedia }
 				>
 					{ ( { onClose } ) =>

@@ -615,6 +615,103 @@ test.describe( 'Cover', () => {
 	} );
 } );
 
+for ( const clientSideMediaProcessing of [ true, false ] ) {
+	test.describe( `Cover - failed uploads (client-side media processing ${
+		clientSideMediaProcessing ? 'on' : 'off'
+	})`, () => {
+		test.beforeAll( async ( { requestUtils } ) => {
+			if ( ! clientSideMediaProcessing ) {
+				await requestUtils.activatePlugin(
+					'gutenberg-test-plugin-disable-client-side-media-processing'
+				);
+			}
+		} );
+
+		test.beforeEach( async ( { admin } ) => {
+			await admin.createNewPost();
+		} );
+
+		test.afterEach( async ( { requestUtils } ) => {
+			await requestUtils.deleteAllMedia();
+		} );
+
+		test.afterAll( async ( { requestUtils } ) => {
+			if ( ! clientSideMediaProcessing ) {
+				await requestUtils.deactivatePlugin(
+					'gutenberg-test-plugin-disable-client-side-media-processing'
+				);
+			}
+		} );
+
+		test( 'keeps the background when a replacement upload fails', async ( {
+			editor,
+			page,
+			requestUtils,
+			coverBlockUtils,
+		} ) => {
+			const media = await requestUtils.uploadMedia(
+				coverBlockUtils.TEST_IMAGE_FILE_PATH
+			);
+			await editor.insertBlock( {
+				name: 'core/cover',
+				attributes: {
+					id: media.id,
+					url: media.source_url,
+					alt: 'Original background',
+					backgroundType: 'image',
+					dimRatio: 30,
+				},
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Cover text' },
+					},
+				],
+			} );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', { name: 'Block: Cover' } )
+			);
+
+			// Make the replacement upload fail on the server.
+			await page.route( '**/wp/v2/media**', async ( route ) => {
+				if ( route.request().method() !== 'POST' ) {
+					return route.continue();
+				}
+				await route.fulfill( {
+					status: 500,
+					contentType: 'application/json',
+					body: JSON.stringify( {
+						code: 'simulated_failure',
+						message: 'Simulated upload failure.',
+					} ),
+				} );
+			} );
+
+			await editor.clickBlockToolbarButton( 'Replace' );
+			await coverBlockUtils.upload(
+				page.getByRole( 'menu' ).getByTestId( 'form-file-upload-input' )
+			);
+			await expect(
+				page.getByText( 'Simulated upload failure.' ).first()
+			).toBeVisible();
+
+			// The failed upload leaves the current background.
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/cover',
+					attributes: {
+						id: media.id,
+						url: media.source_url,
+						alt: 'Original background',
+						backgroundType: 'image',
+						dimRatio: 30,
+					},
+				},
+			] );
+		} );
+	} );
+}
+
 test.describe( 'Cover duotone', () => {
 	test.afterAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllPosts();
