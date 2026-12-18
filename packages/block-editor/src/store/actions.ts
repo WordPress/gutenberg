@@ -468,7 +468,8 @@ export function replaceBlock(
 
 /**
  * Higher-order action creator which, given the action type to dispatch creates
- * an action creator for managing block movement.
+ * an action creator for managing block movement. The new position is announced
+ * to assistive technologies when the blocks move.
  *
  * @param type Action type to dispatch.
  *
@@ -484,7 +485,29 @@ const createOnMove =
 			return;
 		}
 
-		dispatch( { type, clientIds: castArray( clientIds ), rootClientId } );
+		const blockClientIds = castArray( clientIds );
+		const previousIndex = select.getBlockIndex( blockClientIds[ 0 ] );
+
+		dispatch( { type, clientIds: blockClientIds, rootClientId } );
+
+		const index = select.getBlockIndex( blockClientIds[ 0 ] );
+		// Blocks already at either end of the list stay in place.
+		if ( index === previousIndex ) {
+			return;
+		}
+
+		speak(
+			sprintf(
+				// translators: 1: Number of blocks moved. 2: New position of the first moved block.
+				_n(
+					'%1$d block moved to position %2$d.',
+					'%1$d blocks moved to position %2$d.',
+					blockClientIds.length
+				),
+				blockClientIds.length,
+				index + 1
+			)
+		);
 	};
 
 export const moveBlocksDown = createOnMove( 'MOVE_BLOCKS_DOWN' );

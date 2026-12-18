@@ -9,7 +9,7 @@ import { useRef, useState } from '@wordpress/element';
 import { store as blocksStore } from '@wordpress/blocks';
 import { speak } from '@wordpress/a11y';
 import { withIgnoreIMEEvents } from '@wordpress/keycodes';
-import { __, sprintf, _n } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import EmptyBlockInserter from './empty-block-inserter';
 import {
 	InsertionPointOpenRef,
@@ -82,7 +82,6 @@ export default function BlockTools( {
 	const {
 		getBlocksByClientId,
 		getSelectedBlockClientIds,
-		getBlockIndex,
 		getBlockRootClientId,
 		getBlockEditingMode,
 		getBlockName,
@@ -128,30 +127,12 @@ export default function BlockTools( {
 			const clientIds = getSelectedBlockClientIds();
 			if ( clientIds.length ) {
 				event.preventDefault();
-				const firstClientId = clientIds[ 0 ];
-				const rootClientId = getBlockRootClientId( firstClientId );
-				const previousIndex = getBlockIndex( firstClientId );
-				const direction = isMatch( 'core/block-editor/move-up', event )
-					? 'up'
-					: 'down';
-				if ( direction === 'up' ) {
+				const rootClientId = getBlockRootClientId( clientIds[ 0 ] );
+				if ( isMatch( 'core/block-editor/move-up', event ) ) {
 					moveBlocksUp( clientIds, rootClientId );
 				} else {
 					moveBlocksDown( clientIds, rootClientId );
 				}
-				if ( getBlockIndex( firstClientId ) === previousIndex ) {
-					return;
-				}
-				const message = sprintf(
-					// translators: %d: Number of blocks moved.
-					_n(
-						'%d block moved.',
-						'%d blocks moved.',
-						clientIds.length
-					),
-					clientIds.length
-				);
-				speak( message );
 			}
 		} else if ( isMatch( 'core/block-editor/duplicate', event ) ) {
 			const clientIds = getSelectedBlockClientIds();

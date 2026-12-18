@@ -36,7 +36,7 @@ test.describe( 'Block editor keyboard shortcuts', () => {
 					{ attributes: { content: '2nd' } },
 					{ attributes: { content: '3rd' } },
 				] );
-			await expect( announcements ).not.toHaveText( '1 block moved.' );
+			await expect( announcements ).not.toContainText( 'moved' );
 
 			await pageUtils.pressKeys( 'secondary+y' );
 			await expect
@@ -46,7 +46,23 @@ test.describe( 'Block editor keyboard shortcuts', () => {
 					{ attributes: { content: '1st' } },
 					{ attributes: { content: '3rd' } },
 				] );
-			await expect( announcements ).toHaveText( '1 block moved.' );
+			await expect( announcements ).toHaveText(
+				'1 block moved to position 2.'
+			);
+		} );
+
+		test( 'announces a move made with the block toolbar', async ( {
+			editor,
+			page,
+		} ) => {
+			await addTestParagraphBlocks( { editor, page } );
+			await editor.canvas.getByText( '1st', { exact: true } ).click();
+
+			await editor.clickBlockToolbarButton( 'Move down' );
+
+			await expect( page.locator( '#a11y-speak-polite' ) ).toHaveText(
+				'1 block moved to position 2.'
+			);
 		} );
 
 		test( 'should move the block up', async ( {
