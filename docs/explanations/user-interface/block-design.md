@@ -94,7 +94,20 @@ Stick to a single imperative sentence with an action + subject format. Examples:
 
 -   Start with the basic building block of all narrative.
 -   Introduce new sections and organize content to help visitors (and search engines) understand the structure of your content.
--   Create a bulleted or numbered list.
+-   Display multiple images in a rich gallery.
+
+Start the sentence with a verb that says what the user does with the block, such as "Display", "Add" or "Embed". The user is the implied subject of the sentence, as described in the [copy guidelines](/docs/contributors/documentation/copy-guide.md#bulleted-lists).
+
+Don't describe the block in the third person. Write "Display a list of all pages.", not "Displays a list of all pages."
+
+For a block that mostly holds other blocks, don't turn "Contains" or "Wraps" into "Contain" or "Wrap": the sentence then reads as an odd instruction to the user. Choose a verb for what the user does with the block instead:
+
+| Don't | Do |
+| --- | --- |
+| Contains the block elements used to display a comment, like the title, date, author, avatar and more. | Design how each comment is displayed, using blocks like the date, author, avatar and more. |
+| Wraps the heading and panel in one unit. | Group a heading and its panel into a single collapsible item. |
+
+[Block variation](/docs/reference-guides/block-api/block-variations.md) descriptions show in the same place as the block description, so write them the same way.
 
 ![A screenshot of a short block description](https://developer.wordpress.org/files/2022/01/block-descriptions-do.png)
 **Do:**

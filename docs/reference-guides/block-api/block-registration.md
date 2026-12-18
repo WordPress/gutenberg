@@ -75,10 +75,10 @@ _Note:_ To keep your block titles readable and accessible in the UI, try to avoi
 
 -   **Type:** `String`
 
-This is a short description for your block, which can be translated with our translation functions. This will be shown in the Block Tab in the Settings Sidebar.
+This is a short description for your block, which can be translated with our translation functions. This will be shown in the Block Tab in the Settings Sidebar. See the [block description guidelines](/docs/explanations/user-interface/block-design.md#block-description) for how to word it.
 
 ```js
-description: __( 'Block showing a Book card.' );
+description: __( 'Display a book card.' );
 ```
 
 #### category

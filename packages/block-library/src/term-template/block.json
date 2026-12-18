@@ -5,7 +5,7 @@
 	"title": "Term Template",
 	"category": "theme",
 	"ancestor": [ "core/terms-query" ],
-	"description": "Contain the block elements used to render a taxonomy term, like the name, description, and more.",
+	"description": "Design how each taxonomy term is displayed, using blocks like the name, description and more.",
 	"textdomain": "default",
 	"usesContext": [ "termQuery" ],
 	"supports": {
