@@ -64,6 +64,17 @@ describe( 'getOriginalImageUrl', () => {
 		).toBe( 'https://example.com/wp-content/uploads/2026/09/photo.jpg' );
 	} );
 
+	it( 'swaps the filename in the path only, keeping the query string', () => {
+		expect(
+			getOriginalImageUrl( {
+				...media,
+				source_url:
+					'https://example.com/uploads/photo-scaled.jpg?cache=/v1#x',
+				media_details: { original_image: 'photo.jpg' },
+			} )
+		).toBe( 'https://example.com/uploads/photo.jpg?cache=/v1#x' );
+	} );
+
 	it( 'returns undefined without a source_url', () => {
 		expect( getOriginalImageUrl( { id: 10 } ) ).toBeUndefined();
 	} );

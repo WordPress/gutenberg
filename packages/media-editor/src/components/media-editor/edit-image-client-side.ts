@@ -90,7 +90,12 @@ export function getOriginalImageUrl( media: Media ): string | undefined {
 	}
 	const originalImage = media.media_details?.original_image;
 	if ( typeof originalImage === 'string' && originalImage ) {
-		return sourceUrl.replace( /[^/]+$/, originalImage );
+		// Swap the last path segment only; a query string may contain `/`.
+		const suffixStart = sourceUrl.search( /[?#]/ );
+		const path =
+			suffixStart === -1 ? sourceUrl : sourceUrl.slice( 0, suffixStart );
+		const suffix = suffixStart === -1 ? '' : sourceUrl.slice( suffixStart );
+		return path.replace( /[^/]+$/, originalImage ) + suffix;
 	}
 	return sourceUrl;
 }
@@ -157,7 +162,7 @@ async function fetchOriginalImage( media: Media ): Promise< File | null > {
 		}
 		const blob = await response.blob();
 		const fileName = decodeURIComponent(
-			url.split( '?' )[ 0 ].split( '/' ).pop() ?? 'image'
+			url.split( /[?#]/ )[ 0 ].split( '/' ).pop() ?? 'image'
 		);
 		return new File( [ blob ], fileName, {
 			type: media.mime_type || blob.type,
