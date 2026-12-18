@@ -2,7 +2,6 @@ import { closeSync, mkdtempSync, openSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import {
 	backport,
@@ -336,10 +335,7 @@ async function main() {
 	process.stdout.write( JSON.stringify( result ) + '\n' );
 }
 
-if (
-	process.argv[ 1 ] &&
-	resolve( process.argv[ 1 ] ) === fileURLToPath( import.meta.url )
-) {
+if ( import.meta.main ) {
 	main().catch( ( error ) => {
 		process.exitCode = 1;
 		console.error( error );
