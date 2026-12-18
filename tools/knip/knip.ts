@@ -144,12 +144,26 @@ for ( const name of readdirSync( join( ROOT, 'packages' ) ) ) {
 	]
 		.flatMap( strings )
 		.flatMap( ( path ) => toSources( `packages/${ name }`, path ) );
+	// `wp-build` bundles each worker from its source path. See
+	// `getWorkerEntryPath()` in `packages/wp-build/lib/worker-build.mjs`.
+	const workers = Object.values(
+		( manifest.wpWorkers ?? {} ) as Record<
+			string,
+			string | { entry: string }
+		>
+	).map( ( worker ) =>
+		( typeof worker === 'string' ? worker : worker.entry ).replace(
+			/^\.\//,
+			''
+		)
+	);
 
 	workspaces[ `packages/${ name }` ] = {
 		entry: [
 			...new Set( [
 				...SHARED_ENTRIES,
 				...entries,
+				...workers,
 				...( EXTRA_ENTRIES[ name ] ?? [] ),
 			] ),
 		],
@@ -192,7 +206,8 @@ const config: KnipConfig = {
 		'tools/*',
 		'widgets/*',
 	],
-	// Test fixtures, which tests load by path.
+	// Test fixtures. Some tests load them by path, which Knip cannot see, so
+	// unused fixtures and test helpers in these folders are not reported.
 	ignoreFiles: [ 'packages/**/@(test|__tests__)/**/fixtures/**' ],
 	ignoreIssues: {
 		// Store modules: `createReduxStore()` exposes every export as a
