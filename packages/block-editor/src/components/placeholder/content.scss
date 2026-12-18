@@ -8,12 +8,32 @@
 	min-width: 0;
 }
 
+// Clip the dashed placeholder to the radius of the block's border.
+.block-editor-placeholder.has-illustration {
+	overflow: hidden;
+}
+
+// Dark themes are set on the body, outside the shadow root, so darken the
+// dashed placeholder from here.
+.is-dark-theme .block-editor-placeholder.has-illustration {
+	background-color: rgba($black, 0.1);
+}
+
 // Text styles are inherited into the shadow root, so start over from here.
+// The color of the content still applies, such as to the dashes of an image
+// placeholder.
 .block-editor-placeholder__content {
 	all: initial;
 	display: grid;
+	// Let the placeholder shrink below its content, like a block would.
+	grid-template-columns: minmax(0, 1fr);
 	min-width: 0;
-	color: $gray-900;
+	color: inherit;
 	font-family: var(--wpds-typography-font-family-body);
 	font-size: var(--wpds-typography-font-size-md);
+}
+
+.block-editor-placeholder__content .components-with-notices-ui {
+	margin: -10px 0 12px;
+	width: 100%;
 }

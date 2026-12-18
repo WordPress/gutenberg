@@ -4,13 +4,9 @@ import {
 	BlockControls,
 	InspectorControls,
 	BlockIcon,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
-import {
-	Flex,
-	FlexBlock,
-	Spinner as WCSpinner,
-	Placeholder,
-} from '@wordpress/components';
+import { Flex, FlexBlock, Spinner as WCSpinner } from '@wordpress/components';
 import { brush as brushIcon } from '@wordpress/icons';
 import { __ } from '@wordpress/i18n';
 import { useState, useCallback } from '@wordpress/element';
@@ -24,6 +20,9 @@ import Form from './form';
 import Preview from './preview';
 import NoPreview from './no-preview';
 import ConvertToBlocksButton from './convert-to-blocks-button';
+import { unlock } from '../../../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 interface LegacyWidgetEditProps extends BlockEditProps< LegacyWidgetAttributes > {
 	isWide?: boolean;

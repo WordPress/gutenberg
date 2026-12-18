@@ -1,10 +1,17 @@
 import type { BlockEditProps } from '@wordpress/blocks';
-import { BlockIcon, RichText, useBlockProps } from '@wordpress/block-editor';
+import {
+	BlockIcon,
+	RichText,
+	useBlockProps,
+	privateApis as blockEditorPrivateApis,
+} from '@wordpress/block-editor';
 import { useEntityProp } from '@wordpress/core-data';
 import { __ } from '@wordpress/i18n';
-import { Placeholder } from '@wordpress/components';
 import { formatListNumbered as icon } from '@wordpress/icons';
 import type { FootnoteItem, FootnotesContext } from './types';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 const isFootnote = ( footnote: unknown ): footnote is FootnoteItem =>
 	typeof ( footnote as FootnoteItem | null )?.id === 'string' &&

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Block placeholders render in shadow DOM with the styles of the admin page, so theme styles no longer apply to them. The border, shadow, dimensions and duotone selectors of Image, Featured Image, Site Logo and Video now target `.block-editor-placeholder` ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
+
 ### Bug Fixes
 
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).

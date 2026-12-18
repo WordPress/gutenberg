@@ -2,7 +2,6 @@ import type { ComponentProps, SyntheticEvent } from 'react';
 import type { BlockEditProps } from '@wordpress/blocks';
 import clsx from 'clsx';
 import {
-	Placeholder,
 	QueryControls,
 	RadioControl,
 	RangeControl,
@@ -22,6 +21,7 @@ import {
 	__experimentalImageSizeControl as ImageSizeControl,
 	useBlockProps,
 	store as blockEditorStore,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { useSelect, useDispatch } from '@wordpress/data';
 import {
@@ -49,6 +49,9 @@ import type {
 	LatestPostsCategory,
 	LatestPostsLayout,
 } from './types';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 /**
  * Module Constants

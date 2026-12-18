@@ -270,7 +270,7 @@ $color-control-label-height: 20px;
 	// For the placeholder indicators to colorize correctly, colors need to be inherited unless selected.
 	color: inherit;
 
-	.wp-block-navigation.is-selected & {
+	.is-selected > & {
 		color: $gray-900;
 	}
 }
@@ -283,7 +283,8 @@ $color-control-label-height: 20px;
 	font-size: var(--wpds-typography-font-size-md);
 	font-family: var(--wpds-typography-font-family-body);
 
-	.wp-block-navigation.is-selected & {
+	.wp-block-navigation.is-selected &,
+	.is-selected > .wp-block-navigation-placeholder & {
 		display: none;
 	}
 
@@ -314,15 +315,15 @@ $color-control-label-height: 20px;
 }
 
 // Prevent layout shift for vertical variant.
-.wp-block-navigation.is-vertical .is-small,
-.wp-block-navigation.is-vertical .is-medium {
+.wp-block-navigation-placeholder.is-vertical.is-small,
+.wp-block-navigation-placeholder.is-vertical.is-medium {
 	.components-placeholder__fieldset {
 		// The size of two buttons, with top and bottom padding, and gap.
 		min-height: ($button-size * 2) + $grid-unit-15 + ($grid-unit-15 * 0.5);
 	}
 }
 
-.wp-block-navigation.is-vertical .is-large {
+.wp-block-navigation-placeholder.is-vertical.is-large {
 	.components-placeholder__fieldset {
 		// The size of three buttons, with top and bottom padding, and gap.
 		min-height: ($button-size * 3) + $grid-unit-15 + $grid-unit-15;
@@ -346,7 +347,7 @@ $color-control-label-height: 20px;
 	z-index: 1;
 
 	// Show when selected.
-	.wp-block-navigation.is-selected & {
+	.is-selected > .wp-block-navigation-placeholder & {
 		display: flex;
 	}
 
@@ -368,7 +369,7 @@ $color-control-label-height: 20px;
 
 	// Vertical orientation or small context.
 	.is-small &,
-	.wp-block-navigation.is-vertical & {
+	.wp-block-navigation-placeholder.is-vertical & {
 		.wp-block-navigation-placeholder__actions {
 			flex-direction: column;
 			align-items: flex-start;
@@ -404,7 +405,7 @@ $color-control-label-height: 20px;
 }
 
 // Keep as row for medium.
-.wp-block-navigation .components-placeholder.is-medium .components-placeholder__fieldset {
+.components-placeholder.wp-block-navigation-placeholder.is-medium .components-placeholder__fieldset {
 	flex-direction: row !important;
 }
 

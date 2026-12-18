@@ -28,7 +28,9 @@ const CONTEXT_KEYS = [
 ];
 
 function focusFirstTabbable( context: Element ) {
-	focus.tabbable.find( context )[ 0 ]?.focus();
+	const [ first ] = focus.tabbable.find( context );
+	first?.focus();
+	return !! first;
 }
 
 // The text belongs to the field, not to the selected block.
@@ -45,9 +47,12 @@ function keepInTextField( event: Event ) {
  *
  * @param props           Component props.
  * @param props.className Class name for the placeholder.
+ * @param props.style     Styles for the box, such as the size and border of
+ *                        the image it stands in for.
  */
 export default function Placeholder( {
 	className,
+	style,
 	...props
 }: PlaceholderProps ) {
 	const [ shadowRoot, setShadowRoot ] = useState< ShadowRoot >();
@@ -105,10 +110,11 @@ export default function Placeholder( {
 			if (
 				! event.defaultPrevented &&
 				event.target === block &&
-				ENTER_KEYS.includes( event.key )
+				ENTER_KEYS.includes( event.key ) &&
+				// With nothing to focus, Enter keeps adding a block after.
+				focusFirstTabbable( contentRef.current! )
 			) {
 				event.preventDefault();
-				focusFirstTabbable( contentRef.current! );
 			}
 		}
 
@@ -116,9 +122,12 @@ export default function Placeholder( {
 		return () => block.removeEventListener( 'keydown', onKeyDown );
 	}, [] );
 
+	const { clientId, isSelected } = useBlockEditContext();
 	// Outside a block, no element matches the undefined client ID.
-	const clientId = useBlockEditContext().clientId as string;
-	useBlockElementRef( clientId, useMergeRefs( [ blockRef, enterRef ] ) );
+	useBlockElementRef(
+		clientId as string,
+		useMergeRefs( [ blockRef, enterRef ] )
+	);
 
 	// The block took focus before there was anything to enter.
 	const focusOnMountRef = useRefEffect< HTMLDivElement >( ( node ) => {
@@ -136,7 +145,10 @@ export default function Placeholder( {
 	return (
 		<div
 			ref={ hostRef }
-			className={ clsx( 'block-editor-placeholder', className ) }
+			className={ clsx( 'block-editor-placeholder', className, {
+				'has-illustration': props.withIllustration,
+			} ) }
+			style={ style }
 		>
 			{ shadowRoot &&
 				createPortal(
@@ -144,7 +156,10 @@ export default function Placeholder( {
 						ref={ contentRefs }
 						role="group"
 						aria-label={ name }
-						className="block-editor-placeholder__content"
+						// Styles of the placeholder depend on the block's selection.
+						className={ clsx( 'block-editor-placeholder__content', {
+							'is-selected': isSelected,
+						} ) }
 					>
 						<WCPlaceholder className={ className } { ...props } />
 					</div>,

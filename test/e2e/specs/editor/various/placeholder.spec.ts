@@ -181,6 +181,27 @@ test.describe( 'Placeholder (@firefox, @webkit)', () => {
 			] );
 	} );
 
+	test( 'leaves Enter to the block when it has nothing to focus', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/table-of-contents' } );
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Table of Contents',
+				exact: true,
+			} )
+		).toBeFocused();
+
+		await page.keyboard.press( 'Enter' );
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ name: 'core/table-of-contents' },
+				{ name: 'core/paragraph', attributes: { content: '' } },
+			] );
+	} );
+
 	test( 'leaves the arrow keys to its fields', async ( { editor, page } ) => {
 		await editor.insertBlock( { name: 'core/table' } );
 		const columnCount = editor.canvas.getByRole( 'spinbutton', {

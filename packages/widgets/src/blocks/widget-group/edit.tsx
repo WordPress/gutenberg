@@ -5,13 +5,16 @@ import {
 	InnerBlocks,
 	store as blockEditorStore,
 	RichText,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
-import { Placeholder } from '@wordpress/components';
 import { group as groupIcon } from '@wordpress/icons';
 import { __ } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
 import type { BlockEditProps } from '@wordpress/blocks';
 import type { Attributes } from './types';
+import { unlock } from '../../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 export default function Edit( props: BlockEditProps< Attributes > ) {
 	const { clientId } = props;

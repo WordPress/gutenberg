@@ -8,7 +8,6 @@ import {
 	useState,
 } from '@wordpress/element';
 import {
-	Placeholder,
 	SandBox,
 	Spinner as WCSpinner,
 	__experimentalParseQuantityAndUnitFromRawValue as parseQuantityAndUnitFromRawValue,
@@ -71,7 +70,9 @@ import EmbedVideoUrlInput from './embed-video-url-input';
 import { unlock } from '../../lock-unlock';
 import type { CoverAttributes, CoverEditProps, CoverMedia } from '../types';
 
-const { openMediaEditorModalKey } = unlock( blockEditorPrivateApis );
+const { Placeholder, openMediaEditorModalKey } = unlock(
+	blockEditorPrivateApis
+);
 
 function getInnerBlocksTemplate(
 	attributes: Record< string, unknown >

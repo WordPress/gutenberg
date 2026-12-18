@@ -1,12 +1,18 @@
 import clsx from 'clsx';
 import { __, sprintf } from '@wordpress/i18n';
-import { Placeholder, SandBox } from '@wordpress/components';
-import { BlockIcon } from '@wordpress/block-editor';
+import { SandBox } from '@wordpress/components';
+import {
+	BlockIcon,
+	privateApis as blockEditorPrivateApis,
+} from '@wordpress/block-editor';
 import { useState } from '@wordpress/element';
 import { getAuthority } from '@wordpress/url';
 import { getPhotoHtml } from './util';
 import WpEmbedPreview from './wp-embed-preview';
 import type { EmbedPreviewProps } from './types';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 export default function EmbedPreview( {
 	preview,
