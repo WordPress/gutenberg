@@ -416,10 +416,7 @@ function FitTextFontSize( {
 }
 
 /**
- * Fills the typography panel with the fit text control. Like the other
- * typography supports, the control is only offered to blocks in the
- * `default` editing mode, so blocks in `contentOnly` mode don't get an
- * otherwise empty typography panel.
+ * Fills the typography panel with the fit text control.
  *
  * @param props Component props, passed through to `FitTextControl`.
  * @return The inspector controls fill, or null.
