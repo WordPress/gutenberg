@@ -24,6 +24,7 @@ import { store as interfaceStore } from '@wordpress/interface';
 import { decodeEntities } from '@wordpress/html-entities';
 import { unlock } from '../../lock-unlock';
 import { store as editorStore } from '../../store';
+import usePostViewTarget from '../../utils/use-post-view-target';
 import {
 	PATTERN_POST_TYPE,
 	TEMPLATE_PART_POST_TYPE,
@@ -96,6 +97,7 @@ const getEditorCommandLoader = () =>
 			isViewable,
 			isPublished,
 			viewLink,
+			currentPostId,
 			viewItemLabel,
 			isCodeEditingEnabled,
 			isRichEditingEnabled,
@@ -106,6 +108,7 @@ const getEditorCommandLoader = () =>
 			const { get } = select( preferencesStore );
 			const {
 				isListViewOpened,
+				getCurrentPostId,
 				getCurrentPostType,
 				getEditorSettings,
 				getEditedPostAttribute,
@@ -125,6 +128,7 @@ const getEditorCommandLoader = () =>
 				isViewable: postType?.viewable ?? false,
 				isPublished: isCurrentPostPublished(),
 				viewLink: getEditedPostAttribute( 'link' ) as string,
+				currentPostId: getCurrentPostId(),
 				viewItemLabel: postType?.labels?.view_item,
 				isCodeEditingEnabled: getEditorSettings().codeEditingEnabled,
 				isRichEditingEnabled: getEditorSettings().richEditingEnabled,
@@ -137,6 +141,7 @@ const getEditorCommandLoader = () =>
 					!! getEditorSettings().disableContentOnlyForTemplateParts,
 			};
 		}, [] );
+		const viewTarget = usePostViewTarget( currentPostId, viewLink );
 		const { getActiveComplementaryArea } = useSelect( interfaceStore );
 		const { toggle } = useDispatch( preferencesStore );
 		const { createInfoNotice } = useDispatch( noticesStore );
@@ -367,7 +372,13 @@ const getEditorCommandLoader = () =>
 					category: 'view',
 					callback: ( { close } ) => {
 						close();
-						window.open( viewLink, '_blank' );
+						// A link gets `noopener` from the browser on a
+						// `_blank` target. `window.open()` never does.
+						window.open(
+							viewLink,
+							viewTarget,
+							viewTarget === '_blank' ? 'noopener' : undefined
+						);
 					},
 				} );
 			}
