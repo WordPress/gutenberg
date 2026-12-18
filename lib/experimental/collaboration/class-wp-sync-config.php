@@ -109,8 +109,13 @@ if ( ! class_exists( 'WP_Sync_Config' ) ) {
 					return current_user_can( 'edit_comment', $object_id );
 				}
 
-				// A comment type entity, notes included, is a comment row.
+				// A comment type entity is a comment row of that type.
 				if ( 'commentType' === $entity_kind ) {
+					$comment = get_comment( $object_id );
+					if ( ! $comment instanceof WP_Comment || $comment->comment_type !== $entity_name ) {
+						return false;
+					}
+
 					return current_user_can( 'edit_comment', $object_id );
 				}
 			}
@@ -128,8 +133,12 @@ if ( ! class_exists( 'WP_Sync_Config' ) ) {
 				return current_user_can( $post_type_object->cap->edit_posts );
 			}
 
+			// Notes are the only comment type served as an entity so far.
+			if ( 'commentType' === $entity_kind ) {
+				return 'note' === $entity_name;
+			}
+
 			$allowed_collection_entity_kinds = array(
-				'commentType',
 				'postType',
 				'root',
 				'taxonomy',
