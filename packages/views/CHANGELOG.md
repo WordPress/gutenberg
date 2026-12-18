@@ -4,7 +4,7 @@
 
 ### Internal
 
--   Remove `@wordpress/private-apis` dependency and call `getViewConfig` directly from `@wordpress/core-data` ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).
+-   `useViewConfig`: Use the public `getViewConfig` selector of `@wordpress/core-data` when it is available, and the private one on older WordPress versions ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).
 
 ## 3.4.0 (2026-12-16)
 
