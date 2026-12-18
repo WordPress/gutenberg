@@ -1007,11 +1007,7 @@ export function setDeviceType( deviceType: string ) {
 			deviceType,
 			viewportSettings
 		);
-		dispatch(
-			setCanvasWidth( width ) as unknown as Parameters<
-				EditorThunkArgs[ 'dispatch' ]
-			>[ 0 ]
-		);
+		dispatch( setCanvasWidth( width ) );
 	};
 }
 
