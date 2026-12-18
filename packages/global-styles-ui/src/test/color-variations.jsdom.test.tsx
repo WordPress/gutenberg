@@ -62,6 +62,12 @@ const bold: StyleVariation = {
 	styles: { typography: { fontSize: '20px' } },
 };
 
+// Holds typography and no colors.
+const large: StyleVariation = {
+	title: 'Large',
+	styles: { typography: { fontSize: '24px' } },
+};
+
 // A color variation the theme offers. No test passes it through the
 // `variations` prop, so if it shows up, the picker fell back to the theme's.
 const sunset: StyleVariation = {
@@ -191,6 +197,47 @@ describe( 'ColorVariations with given variations', () => {
 		expect( chosen.settings.typography ).toBeUndefined();
 		expect( chosen.styles.typography ).toBeUndefined();
 		expect( chosen.styles.spacing.blockGap ).toBe( '2rem' );
+	} );
+
+	it( 'leaves out a given variation that holds no colors', () => {
+		renderInRegistry(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+				variations={ [ warm, large, night ] }
+			/>
+		);
+
+		expect( cardLabels() ).toEqual( [ 'Warm', 'Night' ] );
+	} );
+
+	it( 'leaves out a given variation that holds only a title', () => {
+		renderInRegistry(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+				variations={ [ warm, { title: 'Default' } ] }
+			/>
+		);
+
+		expect( cardLabels() ).toEqual( [ 'Warm' ] );
+	} );
+
+	it( 'shows nothing when none of the given variations hold colors', () => {
+		renderInRegistry(
+			<ColorVariations
+				value={ value }
+				baseValue={ baseValue }
+				onChange={ vi.fn() }
+				title="Palette"
+				variations={ [ large, { title: 'Default' } ] }
+			/>
+		);
+
+		expect( screen.queryAllByRole( 'button' ) ).toEqual( [] );
+		expect( screen.queryByText( 'Palette' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'shows the new variations when they change', () => {

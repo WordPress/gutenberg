@@ -13,8 +13,9 @@ export interface ColorVariationsProps {
 	gap?: number;
 	/**
 	 * Variations to offer instead of the default and the active theme's.
-	 * Only these are shown, and choosing one applies only its colors. Give
-	 * each one a title, which labels its card.
+	 * Only these are shown, and choosing one applies only its colors. A
+	 * variation with no colors is left out. Give each one a title, which
+	 * labels its card.
 	 */
 	variations?: StyleVariation[];
 }

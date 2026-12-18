@@ -70,12 +70,18 @@ function GivenColorVariations( {
 	...props
 }: ColorVariationsProps & { variations: StyleVariation[] } ) {
 	// Keep only each variation's colors, so choosing one leaves the rest of
-	// the site's styles alone.
+	// the site's styles alone. Leave out a variation with no colors.
 	const colorOnlyVariations = useMemo(
 		() =>
-			variations.map( ( variation ) =>
-				filterVariationByProperties( variation, propertiesToFilter )
-			),
+			variations
+				.map( ( variation ) =>
+					filterVariationByProperties( variation, propertiesToFilter )
+				)
+				.filter(
+					( { settings, styles } ) =>
+						Object.keys( settings ?? {} ).length ||
+						Object.keys( styles ?? {} ).length
+				),
 		[ variations ]
 	);
 
