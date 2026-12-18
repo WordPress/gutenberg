@@ -187,10 +187,6 @@ test.describe( 'List View', () => {
 		const imageBlock = editor.canvas.getByRole( 'document', {
 			name: 'Block: Image',
 		} );
-		await expect(
-			imageBlock.getByRole( 'button', { name: 'Upload' } )
-		).toBeFocused();
-		await page.keyboard.press( 'ArrowUp' );
 		await expect( imageBlock ).toBeFocused();
 
 		// Delete the image block in the canvas.
@@ -433,14 +429,12 @@ test.describe( 'List View', () => {
 		// Hit enter to focus the Image block.
 		await page.keyboard.press( 'Enter' );
 		await expect(
-			editor.canvas
-				.getByRole( 'document', {
-					name: 'Block: Image',
-				} )
-				.getByRole( 'button', { name: 'Upload' } )
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Image',
+			} )
 		).toBeFocused();
 
-		// Since focus is now at the image block upload button in the canvas,
+		// Since focus is now at the image block in the canvas,
 		// pressing the list view shortcut should bring focus back to the image
 		// block in the list view.
 		await pageUtils.pressKeys( 'access+o' );
@@ -545,9 +539,7 @@ test.describe( 'List View', () => {
 		const imageBlock = editor.canvas.getByRole( 'document', {
 			name: 'Block: Image',
 		} );
-		await expect(
-			imageBlock.getByRole( 'button', { name: 'Upload' } )
-		).toBeFocused();
+		await expect( imageBlock ).toBeFocused();
 
 		// Triggering the List View shortcut should result in the image block gaining focus.
 		await pageUtils.pressKeys( 'access+o' );

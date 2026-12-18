@@ -29,6 +29,9 @@
 	grid-template-columns: minmax(0, 1fr);
 	min-width: 0;
 	color: inherit;
+	// A dragged block lets the pointer through, and may be hidden.
+	pointer-events: inherit;
+	visibility: inherit;
 	font-family: var(--wpds-typography-font-family-body);
 	font-size: var(--wpds-typography-font-size-md);
 }

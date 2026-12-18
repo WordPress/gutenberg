@@ -231,7 +231,7 @@ test.describe( 'Block deletion', () => {
 		await expect(
 			imageBlock.getByRole( 'button', { name: 'Upload' } )
 		).toBeFocused();
-		await page.keyboard.press( 'ArrowUp' );
+		await page.keyboard.press( 'Escape' );
 		await expect( imageBlock ).toBeFocused();
 
 		// Hit backspace and ensure the Image block was removed.
@@ -395,7 +395,7 @@ test.describe( 'Block deletion', () => {
 		await expect(
 			imageBlock.getByRole( 'button', { name: 'Upload' } )
 		).toBeFocused();
-		await page.keyboard.press( 'ArrowUp' );
+		await page.keyboard.press( 'Escape' );
 		await expect( imageBlock ).toBeFocused();
 
 		// Hit backspace to remove the Image block.

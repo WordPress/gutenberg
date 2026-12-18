@@ -41,6 +41,11 @@ export async function getFocusOwnerLabel( this: Editor ) {
 			( document.activeElement as HTMLIFrameElement | null )
 				?.contentDocument ?? document;
 		let activeElement = doc.activeElement as HTMLElement;
+		// Focus can be in a shadow root, such as a block placeholder's.
+		while ( activeElement.shadowRoot?.activeElement ) {
+			activeElement = activeElement.shadowRoot
+				.activeElement as HTMLElement;
+		}
 		const selection = doc.defaultView?.getSelection();
 		const anchorNode = selection?.anchorNode;
 		const focusNode = selection?.focusNode;
