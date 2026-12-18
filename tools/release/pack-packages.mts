@@ -100,6 +100,7 @@ async function findLicenses( directory: string ): Promise< License[] > {
 function prepareManifest(
 	{ directory, manifest }: Package,
 	byDirectory: ReadonlyMap< string, Package >,
+	byName: ReadonlyMap< string, Package >,
 	publishCommit: string
 ): Manifest {
 	const prepared = structuredClone( manifest );
@@ -117,6 +118,12 @@ function prepareManifest(
 				directory
 			);
 			if ( type !== 'directory' && type !== 'file' ) {
+				// A runtime dependency on a workspace package must name the prepared version.
+				if ( field !== 'peerDependencies' && byName.has( name ) ) {
+					throw new Error(
+						`${ manifest.name } ${ field }: ${ name } (${ specifier }) must be a directory link to the workspace package.`
+					);
+				}
 				continue;
 			}
 			const target =
@@ -339,7 +346,12 @@ export async function packPackages(
 				);
 			}
 			seen.add( name );
-			const manifest = prepareManifest( pkg, byDirectory, publishCommit );
+			const manifest = prepareManifest(
+				pkg,
+				byDirectory,
+				byName,
+				publishCommit
+			);
 			const ownLicenses = await findLicenses( pkg.directory );
 			if ( ! ownLicenses.length && ! rootLicense ) {
 				throw new Error(

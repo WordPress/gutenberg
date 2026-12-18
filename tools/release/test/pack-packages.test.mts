@@ -800,3 +800,44 @@ test( 'rejects an archive path that contains a backslash', async () => {
 		/has an invalid file list/
 	);
 } );
+
+test.each( [ 'dependencies', 'optionalDependencies' ] )(
+	'rejects a registry range on a workspace package in %s',
+	async ( field ) => {
+		const { checkout, output, commit } = fixture( `range-${ field }`, {
+			[ manifestPath ]: JSON.stringify( {
+				...target,
+				[ field ]: { [ leaf.name ]: '^3.0.0-next.0' },
+			} ),
+		} );
+		await assert.rejects(
+			packPackages( checkout, commit, [ target ], output ),
+			new RegExp(
+				`${ field }: @fixture/leaf \\(\\^3\\.0\\.0-next\\.0\\) must be a directory link`
+			)
+		);
+	}
+);
+
+test( 'keeps a peer range on a workspace package', async () => {
+	const { checkout, output, commit } = fixture( 'peer-range', {
+		[ manifestPath ]: JSON.stringify( {
+			...target,
+			peerDependencies: { [ leaf.name ]: '>=3.0.0-next.0' },
+		} ),
+	} );
+	const [ packed ] = await packPackages(
+		checkout,
+		commit,
+		[ target ],
+		output
+	);
+	const manifest = JSON.parse(
+		execFileSync( 'tar', [ '-xOf', packed.path, 'package/package.json' ], {
+			encoding: 'utf8',
+		} )
+	);
+	assert.deepEqual( manifest.peerDependencies, {
+		[ leaf.name ]: '>=3.0.0-next.0',
+	} );
+} );
