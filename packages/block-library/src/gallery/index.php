@@ -630,7 +630,7 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 			$fallback_gap = 'var( --wp--style--gallery-gap-default, var( --gallery-block--gutter-size, var( --wp--style--block-gap, 0.5em ) ) )';
 
 			if ( null === $global_styles ) {
-				$global_styles = function_exists( 'wp_get_global_styles' ) ? wp_get_global_styles() : array();
+				$global_styles = wp_get_global_styles();
 			}
 
 			$global_gallery_styles = $global_styles['blocks']['core/gallery'] ?? array();
