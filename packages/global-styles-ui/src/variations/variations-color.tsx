@@ -4,7 +4,7 @@ import {
 } from '@wordpress/components';
 import { useContext, useMemo, useState } from '@wordpress/element';
 import type { StyleVariation } from '@wordpress/global-styles-engine';
-import { __ } from '@wordpress/i18n';
+import { _x } from '@wordpress/i18n';
 import StylesPreviewColors from '../preview-colors';
 import { GlobalStylesContext } from '../context';
 import {
@@ -95,7 +95,7 @@ function CurrentFirstColorVariations( {
 	const [ currentColorsVariations ] = useState( () => [
 		filterVariationByProperties(
 			{
-				title: __( 'Current' ),
+				title: _x( 'Current', 'color variation' ),
 				...filterObjectByProperties( user, propertiesToFilter ),
 			},
 			propertiesToFilter
