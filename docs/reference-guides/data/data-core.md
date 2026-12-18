@@ -609,18 +609,18 @@ _Returns_
 
 Returns the view configuration for the given entity type.
 
-An optional fourth argument (e.g. `{ fields }`) may be passed when selecting; it is consumed by the `getViewConfig` resolver to request a subset of the config via the REST API `_fields` parameter and does not affect what is read here. Partial responses are merged in the reducer, so the returned object may accumulate properties across requests for the same entity.
+The `options` are only read by the resolver, to request a subset of the config via the REST API `_fields` parameter. They do not affect what is returned here: partial responses are merged in the reducer, so the returned object may accumulate properties across requests for the same entity.
 
 _Parameters_
 
 - _state_ `State`: Data state.
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _options_ `Record< string, any >`: Optional options.
+- _options_ `ViewConfigOptions`: Optional. The subset of the config to request.
 
 _Returns_
 
-- `Record< string, any > | undefined`: The view configuration or undefined if not loaded.
+- `Record< string, any >`: The view configuration. Its properties are undefined until loaded.
 
 ### hasEditsForEntityRecord
 

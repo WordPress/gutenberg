@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-### Internal
+### New Features
 
--   Export 'getViewConfig' as a public selector on the core data store ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).
+-   Add the public `getViewConfig( kind, name, options )` selector, which returns the view configuration of an entity. It was a private selector before ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).
 
 ## 9.4.0 (2026-12-16)
 

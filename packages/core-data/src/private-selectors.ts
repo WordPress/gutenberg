@@ -304,8 +304,6 @@ export function isCollaborationSupported( state: State ): boolean {
 	return state.collaborationSupported;
 }
 
-export { getViewConfig } from './selectors';
-
 /**
  * The fields registered on the server for an entity, as returned by the
  * `/wp/v2/entity-fields` route.

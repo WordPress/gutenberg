@@ -20,6 +20,7 @@ import {
 } from './utils';
 import type * as ET from './entity-types';
 import type { EntityActionsConfig, FieldsConfig } from './private-selectors';
+import type { ViewConfigOptions } from './types';
 import logEntityDeprecation from './utils/log-entity-deprecation';
 
 // This is an incomplete, high-level approximation of the State type.
@@ -1722,34 +1723,37 @@ export const getRevision = (
 };
 
 /**
+ * Shared reference returned while a view configuration is not loaded, so that
+ * the selector doesn't return a new object on every call.
+ */
+const EMPTY_VIEW_CONFIG: Record< string, any > = {
+	default_view: undefined,
+	default_layouts: undefined,
+	view_list: undefined,
+	form: undefined,
+};
+
+/**
  * Returns the view configuration for the given entity type.
  *
- * An optional fourth argument (e.g. `{ fields }`) may be passed when selecting;
- * it is consumed by the `getViewConfig` resolver to request a subset of the
- * config via the REST API `_fields` parameter and does not affect what is read
- * here. Partial responses are merged in the reducer, so the returned object may
- * accumulate properties across requests for the same entity.
+ * The `options` are only read by the resolver, to request a subset of the
+ * config via the REST API `_fields` parameter. They do not affect what is
+ * returned here: partial responses are merged in the reducer, so the returned
+ * object may accumulate properties across requests for the same entity.
  *
  * @param state   Data state.
  * @param kind    Entity kind.
  * @param name    Entity name.
- * @param options Optional options.
+ * @param options Optional. The subset of the config to request.
  *
- * @return The view configuration or undefined if not loaded.
+ * @return The view configuration. Its properties are undefined until loaded.
  */
 export function getViewConfig(
 	state: State,
 	kind: string,
 	name: string,
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	options?: Record< string, any >
-): Record< string, any > | undefined {
-	return (
-		state.viewConfigs?.[ `${ kind }/${ name }` ] ?? {
-			default_view: undefined,
-			default_layouts: undefined,
-			view_list: undefined,
-			form: undefined,
-		}
-	);
+	options?: ViewConfigOptions
+): Record< string, any > {
+	return state.viewConfigs?.[ `${ kind }/${ name }` ] ?? EMPTY_VIEW_CONFIG;
 }
