@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import type { ReactNode } from 'react';
 import {
 	__experimentalHeading as Heading,
 	__unstableMotion as motion,
@@ -35,7 +35,6 @@ export default function NavigationScreen( {
 	description,
 	animationDirection,
 	backMenuItem,
-	backButtonRef,
 	navigationKey,
 	onNavigate,
 }: {
@@ -45,7 +44,6 @@ export default function NavigationScreen( {
 	content: ReactNode;
 	description?: ReactNode;
 	backMenuItem?: string;
-	backButtonRef?: RefObject< HTMLButtonElement | null >;
 	animationDirection?: 'forward' | 'backward';
 	navigationKey?: string;
 	onNavigate: ( {
@@ -97,7 +95,6 @@ export default function NavigationScreen( {
 					<HStack spacing={ 2 } className={ styles[ 'title-icon' ] }>
 						{ ! isRoot && (
 							<WCButton
-								ref={ backButtonRef }
 								icon={ icon }
 								onClick={ handleBackClick }
 								label={ __( 'Back' ) }
