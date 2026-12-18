@@ -1139,7 +1139,7 @@
 			"count": 2
 		},
 		"logical-css/require-logical-properties": {
-			"count": 8
+			"count": 7
 		}
 	},
 	"packages/editor/src/components/collapsible-block-toolbar/style.scss": {
@@ -1439,11 +1439,6 @@
 	"packages/edit-post/src/components/meta-boxes/meta-boxes-area/style.scss": {
 		"logical-css/require-logical-properties": {
 			"count": 3
-		}
-	},
-	"packages/editor/src/components/collab-sidebar/reactions/style.scss": {
-		"logical-css/require-logical-properties": {
-			"count": 1
 		}
 	},
 	"packages/editor/src/components/collaborators-presence/styles/collaborators-presence.scss": {

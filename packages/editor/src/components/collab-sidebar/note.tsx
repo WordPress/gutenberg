@@ -15,7 +15,8 @@ import { __, _x, sprintf } from '@wordpress/i18n';
 import { moreVertical, published } from '@wordpress/icons';
 import { NoteCard } from './note-card';
 import { NoteForm } from './note-form';
-import { NoteReactions } from './reactions/note-reactions';
+import { NoteReactions, ReactionPicker } from './reactions/note-reactions';
+import { useNoteReactions } from './reactions/use-note-reactions';
 import type { ThreadRecord } from './hooks';
 import type { OnEditNote } from './types';
 
@@ -85,6 +86,10 @@ export function Note( {
 		'edit' | 'delete' | null
 	>( null );
 	const actionButtonRef = useRef< HTMLButtonElement >( null );
+	const [ reactions, toggleReaction ] = useNoteReactions( note.id );
+	const hasReactions = !! Object.keys( reactions ?? {} ).length;
+	const reactionFocusHandoffRef = useRef( false );
+	const canReact = isSelected && ! isThreadResolved;
 
 	const commentRef = useRef< HTMLDivElement >( null );
 	const rawContent = note?.content?.raw;
@@ -226,6 +231,13 @@ export function Note( {
 
 	const actions = isSelected ? (
 		<>
+			{ canReact && ! hasReactions && (
+				<ReactionPicker
+					reactions={ reactions }
+					onToggle={ toggleReaction }
+					focusHandoffRef={ reactionFocusHandoffRef }
+				/>
+			) }
 			{ canResolve && onResolve && (
 				<WCButton
 					label={ _x( 'Resolve', 'Mark note as resolved' ) }
@@ -254,14 +266,11 @@ export function Note( {
 				{ body }
 				<NoteReactions
 					noteId={ note.id }
-					// Not while editing: the trigger floats over the form's
-					// text field.
-					canReact={
-						isSelected &&
-						actionState !== 'edit' &&
-						! isThreadResolved
-					}
+					reactions={ reactions }
+					onToggle={ toggleReaction }
+					canReact={ canReact }
 					disabled={ isThreadResolved }
+					focusHandoffRef={ reactionFocusHandoffRef }
 				/>
 			</div>
 			{ actionState === 'delete' && (
