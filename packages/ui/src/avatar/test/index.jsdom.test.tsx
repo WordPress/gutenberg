@@ -79,6 +79,15 @@ describe( 'Avatar initials', () => {
 		}
 	);
 
+	it( 'shows initials without Intl.Segmenter', () => {
+		vi.stubGlobal(
+			'Intl',
+			Object.assign( Object.create( Intl ), { Segmenter: undefined } )
+		);
+		render( <Avatar name="Alex Morgan" /> );
+		expect( screen.getByText( 'AM' ) ).toBeInTheDocument();
+	} );
+
 	it.each( [ undefined, '', '   ', '\u200B' ] )(
 		'leaves the fallback empty and warns for a blank name %s',
 		( name ) => {
