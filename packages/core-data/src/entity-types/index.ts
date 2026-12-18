@@ -37,6 +37,11 @@ import type { Type } from './type';
 import type { Widget } from './widget';
 import type { WidgetType } from './widget-type';
 import type { Block } from './block';
+import type {
+	MEDIA_RAW_ATTRIBUTES,
+	MENU_ITEM_RAW_ATTRIBUTES,
+	POST_RAW_ATTRIBUTES,
+} from '../entities';
 import type { Navigation } from './navigation';
 import type { WpTemplate } from './wp-template';
 import type { WpTemplatePart } from './wp-template-part';
@@ -472,15 +477,15 @@ type EntityRecordInContexts<
  * The fields an entity lists in its `rawAttributes` config in `entities.ts`.
  * `getRawEntityRecord`, and so `getEditedEntityRecord`, replaces only these
  * fields with their `raw` string; every other field keeps the shape the REST
- * API returned. Keep this in sync with `entities.ts`.
+ * API returned.
  */
 export type RawAttributesOf< Kind, Name > = Kind extends 'postType'
-	? 'title' | 'excerpt' | 'content'
+	? ( typeof POST_RAW_ATTRIBUTES )[ number ]
 	: Kind extends 'root'
 		? Name extends 'media'
-			? 'caption' | 'title' | 'description'
+			? ( typeof MEDIA_RAW_ATTRIBUTES )[ number ]
 			: Name extends 'menuItem'
-				? 'title'
+				? ( typeof MENU_ITEM_RAW_ATTRIBUTES )[ number ]
 				: never
 		: never;
 
