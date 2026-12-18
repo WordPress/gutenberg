@@ -60,7 +60,7 @@ git ls-remote --refs origin 'refs/npm-release/*'
 git ls-remote --refs origin 'refs/npm-release/wp-latest/*'
 ```
 
-If you backport release commits manually for `latest` or `bugfix`, use `git cherry-pick -x` to record the full source commit hash. After resolving conflicts, check that each backport's commit message includes `(cherry picked from commit <full-source-commit-hash>)`. A retry may miss a backport without that line if the surrounding patch context differs.
+If you backport release commits manually for `latest` or `bugfix`, use `git cherry-pick -x` to record the full source commit hash. After resolving conflicts, check that each backport's commit message includes `(cherry picked from commit <full-source-commit-hash>)`. If a backport without that line has different surrounding patch context, a retry repeats the cherry-pick. If that cherry-pick conflicts, the retry stops and keeps the prepared refs. A retry checks the npm name and version of each package whose version the version commit changed. It does not check changelog content, so a manual backport must keep each `## <version>` heading that the changelog commit added.
 
 Keep the prepared refs until you confirm that the release backports are on `trunk` and, for `latest`, on the corresponding `release/X.Y` branch.
 
