@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## 22.3.0 (2026-12-16)
+
+### Enhancements
+
+-   DataForm: Add a `descriptionVisibility` option to the `card` layout. Set it to `'always'` to show the card's description in its header, so it stays visible while the card is collapsed ([#87813](https://github.com/WordPress/gutenberg/pull/87813)).
+-   DataViews: Wrap long values in table columns and clamp them to three lines, with a "Show more" button that shows the rest in place. Long values no longer run into the next columns. Fields with their own `render` keep control of how their value fits ([#87097](https://github.com/WordPress/gutenberg/pull/87097)).
+-   Show a selected item in the `grid` and `pickerGrid` layouts with a neutral background behind the whole card, as a selected table row has, instead of a dark ring outside the preview. Cards no longer end with padding below their content, including empty badges and fields, so the background has an even inset ([#87895](https://github.com/WordPress/gutenberg/pull/87895)).
+
+### Bug Fixes
+
+-   DataViews: Return `undefined` instead of throwing when reading a field with a dotted id (such as `meta.key`) from an item where a segment of the path is missing, `null` or `undefined` ([#88560](https://github.com/WordPress/gutenberg/pull/88560)).
+-   DataForm: Translate the "(Required)" and "(Optional)" suffixes of date and date time field labels together with the label, so translators can change their order ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+-   List layout: Include the description field in each item's accessible description, before the other fields, so screen readers announce it too ([#87234](https://github.com/WordPress/gutenberg/pull/87234)).
+-   Table layout: When the title isn't shown, name clickable media after the item's title, or "Navigate to item" if there's none, like the grid layout does ([#87233](https://github.com/WordPress/gutenberg/pull/87233)).
+-   Show a placeholder preview and the selection checkbox on `pickerGrid` items without media, as the `grid` layout does, so their selection is visible ([#87895](https://github.com/WordPress/gutenberg/pull/87895)).
+
+### Internal
+
+-   Remove the unused `uuid` dependency ([#87981](https://github.com/WordPress/gutenberg/pull/87981)).
+-   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+-   Re-indent a multi-line selector in the validated form controls styles for `@stylistic/stylelint-plugin` 6 ([#87149](https://github.com/WordPress/gutenberg/pull/87149)).
+
+## 22.2.0 (2026-12-02)
+
 ### Enhancements
 
 -   Fade the edges of a table layout, including the lines between rows, into each row's background while there are more columns to scroll to on that side, including tables without actions. The divider before the sticky actions column is now shown with CSS, and the `dataviews-view-table__actions-column--stuck` and `dataviews-view-table__actions-column--sticky` classes are removed: target `dataviews-view-table__actions-column` instead ([#86829](https://github.com/WordPress/gutenberg/pull/86829)).
@@ -22,6 +46,7 @@
 -   Keep focus rings clear of the scroll container: the `grid` and `pickerGrid` layouts leave room above their first row, and the `pickerTable` layout draws the ring of the active row inside it ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
 -   Show a single focus ring on grid previews, and on grid cards focused with the arrow keys, which also showed the browser's default ring. The card's ring now sits outside the card. On a selected preview, grid card or picker grid card, the focus ring is drawn past the selection ring, so both stay visible ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
 -   Leave room around the links and buttons a field renders in a `grid`, `list` or `activity` item title, so the title no longer clips their focus rings when they fit in it ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
+-   Disable the selection checkbox of items with no eligible bulk action, which looked enabled since it moved to the `@wordpress/ui` `Checkbox`. The disabled checkbox is no longer focusable ([#86385](https://github.com/WordPress/gutenberg/pull/86385)).
 
 ### Internal
 

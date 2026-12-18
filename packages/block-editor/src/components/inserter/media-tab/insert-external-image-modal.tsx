@@ -1,4 +1,4 @@
-import { Modal, Button } from '@wordpress/components';
+import { Modal, Button as WCButton } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 
@@ -46,20 +46,20 @@ export default function InsertExternalImageModal( {
 				gap="sm"
 				className="block-editor-block-lock-modal__actions"
 			>
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					variant="tertiary"
 					onClick={ onClose }
 				>
 					{ __( 'Cancel' ) }
-				</Button>
-				<Button
+				</WCButton>
+				<WCButton
 					__next40pxDefaultSize
 					variant="primary"
 					onClick={ onSubmit }
 				>
 					{ __( 'Insert' ) }
-				</Button>
+				</WCButton>
 			</Stack>
 		</Modal>
 	);

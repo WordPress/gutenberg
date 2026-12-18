@@ -3,7 +3,7 @@ import { useInstanceId } from '@wordpress/compose';
 import { useEntityRecords, store as coreStore } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
 import {
-	Button,
+	Button as WCButton,
 	FlexBlock,
 	FlexItem,
 	__experimentalHStack as HStack,
@@ -270,7 +270,7 @@ export default function OverlayTemplatePartSelector( {
 			( overlayTemplateParts.length === 0 ||
 				( isCreating && overlayTemplateParts.length === 1 ) ) ? (
 				<>
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="secondary"
 						onClick={ handleCreateOverlay }
@@ -280,11 +280,11 @@ export default function OverlayTemplatePartSelector( {
 						className="wp-block-navigation__overlay-create-button-prominent"
 					>
 						{ __( 'Create overlay' ) }
-					</Button>
+					</WCButton>
 				</>
 			) : (
 				<>
-					<Button
+					<WCButton
 						size="small"
 						icon={ plus }
 						onClick={ handleCreateOverlay }
@@ -329,7 +329,7 @@ export default function OverlayTemplatePartSelector( {
 						</FlexBlock>
 						{ overlay && hasResolved && selectedTemplatePart && (
 							<FlexItem>
-								<Button
+								<WCButton
 									__next40pxDefaultSize
 									variant="secondary"
 									onClick={ handleEditClick }
@@ -340,7 +340,7 @@ export default function OverlayTemplatePartSelector( {
 									className="wp-block-navigation__overlay-edit-button"
 								>
 									{ __( 'Edit' ) }
-								</Button>
+								</WCButton>
 							</FlexItem>
 						) }
 					</HStack>
