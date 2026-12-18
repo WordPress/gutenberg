@@ -16,13 +16,13 @@ It does not report the exports of a package's entry files, because those are its
 
 It also skips the exports of a few kinds of file, which `knip.ts` lists with the reason:
 
--   Store modules, because `createReduxStore()` exposes every export.
+-   Store modules in a `store/` directory, and the `core-data` and `data` metadata stores, because `createReduxStore()` exposes every export.
 -   `@wordpress/components` files that export a component both by name and as the default, because docgen needs the named export.
 -   Third-party code in `global-styles-ui`.
 
 ## Entry files
 
-`knip.ts` reads each package's `package.json` and takes its entry files from `main`, `module`, `exports` and `wpScriptModuleExports`. It maps each path in `build/` or `build-module/` back to `src/`. Every package also gets `src/index`, unit tests, stories and `.d.ts` files as entries. A new package needs no change to the config.
+`knip.ts` reads each package's `package.json` and takes its entry files from `main`, `module`, `exports` and `wpScriptModuleExports`. It maps each path in `build/` or `build-module/` back to `src/`. A wildcard, such as `./build-module/*` in `block-library`, publishes every module under it, so each of those source files is an entry, except tests, stories and fixtures. Every package also gets `src/index`, unit tests, stories and `.d.ts` files as entries. A new package needs no change to the config.
 
 If Knip reports a file that is in use, the file is loaded in a way that `package.json` does not show, such as a script that PHP enqueues. Add it to `EXTRA_ENTRIES` in `knip.ts` with a comment that says how it is loaded.
 
@@ -32,9 +32,9 @@ Delete the unused file or export. When an export is only used inside its own fil
 
 ## Suppressions
 
-`suppressions.json` lists the issues that existed when the check was added. The check ignores them. It fails on a new issue, and on an entry that no longer applies, so the file can only shrink.
+`suppressions.json` lists the issues that existed when the check was added. The check ignores them. It fails on a new issue, and on an entry that no longer applies.
 
-After you fix a suppressed issue, run `npm run lint:unused -- --prune-suppressions` and commit the change to `suppressions.json`. Add an entry by hand only as a last resort, and explain in the PR why a code fix is not practical.
+After you fix a suppressed issue, run `npm run lint:unused -- --prune-suppressions`. Pruning does not check for new issues, so run `npm run lint:unused` again, check that the diff of `suppressions.json` only removes entries, and commit it. Add an entry by hand only as a last resort, and explain in the PR why a code fix is not practical.
 
 ## Files
 

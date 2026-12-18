@@ -109,46 +109,6 @@
 				"hasTypographySupport": {}
 			}
 		},
-		"packages/block-library/src/icon/edit.tsx": {
-			"exports": {
-				"Edit": {}
-			}
-		},
-		"packages/block-library/src/icon/icon.tsx": {
-			"exports": {
-				"icon": {}
-			}
-		},
-		"packages/block-library/src/image/constants.ts": {
-			"exports": {
-				"MEDIA_ID_NO_FEATURED_IMAGE_SET": {}
-			}
-		},
-		"packages/block-library/src/image/edit.tsx": {
-			"exports": {
-				"ImageEdit": {}
-			}
-		},
-		"packages/block-library/src/navigation-link/link-ui/index.tsx": {
-			"exports": {
-				"default": {}
-			}
-		},
-		"packages/block-library/src/navigation/types.ts": {
-			"types": {
-				"EditedNavigationMenuRecord": {}
-			}
-		},
-		"packages/block-library/src/query/edit/inspector-controls/offset-controls.tsx": {
-			"exports": {
-				"OffsetControl": {}
-			}
-		},
-		"packages/block-library/src/query/edit/inspector-controls/pages-control.tsx": {
-			"exports": {
-				"PagesControl": {}
-			}
-		},
 		"packages/block-library/src/query/test/fixtures/index.ts": {
 			"exports": {
 				"default": {}
