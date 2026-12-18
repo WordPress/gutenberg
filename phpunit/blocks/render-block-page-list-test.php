@@ -171,7 +171,8 @@ class Render_Block_Page_List_Test extends WP_UnitTestCase {
 
 	/**
 	 * Page titles go through the_title, as they do in wp_list_pages() and in the
-	 * editor, which shows each page's rendered title.
+	 * editor, which shows each page's rendered title. Markup a filter adds is kept
+	 * in the link and the submenu button, and stripped from the aria-label.
 	 *
 	 * @covers ::gutenberg_render_block_core_page_list
 	 */
@@ -192,13 +193,25 @@ class Render_Block_Page_List_Test extends WP_UnitTestCase {
 		add_filter(
 			'the_title',
 			static function ( $title ) {
-				return 'Filtered ' . $title;
+				return '<em>New</em> ' . $title;
 			}
 		);
 
-		$markup = do_blocks( '<!-- wp:page-list /-->' );
+		$list = do_blocks( '<!-- wp:page-list /-->' );
 
-		$this->assertStringContainsString( '>Filtered About</a>', $markup, 'A top-level page title should be filtered.' );
-		$this->assertStringContainsString( '>Filtered Team</a>', $markup, 'A child page title should be filtered.' );
+		$this->assertStringContainsString( '><em>New</em> About</a>', $list, 'A top-level page link should show the filtered title.' );
+		$this->assertStringContainsString( '><em>New</em> Team</a>', $list, 'A child page link should show the filtered title.' );
+
+		$in_navigation = new WP_Block(
+			parse_blocks( '<!-- wp:page-list /-->' )[0],
+			array(
+				'showSubmenuIcon'   => true,
+				'submenuVisibility' => 'click',
+			)
+		);
+		$menu          = $in_navigation->render();
+
+		$this->assertStringContainsString( 'aria-expanded="false"><em>New</em> About</button>', $menu, 'The submenu button should show the filtered title.' );
+		$this->assertStringContainsString( 'aria-label="New About submenu"', $menu, 'The submenu aria-label should use the filtered title without markup.' );
 	}
 }
