@@ -458,20 +458,25 @@ class Gutenberg_REST_Attachments_Controller extends WP_REST_Attachments_Controll
 
 		// Recompute image_output_format now that __return_empty_array is removed.
 		if ( ! is_wp_error( $response ) ) {
-			$data = $response->get_data();
-			if ( ! empty( $data['id'] ) && wp_attachment_is_image( $data['id'] ) ) {
+			$data          = $response->get_data();
+			$attachment_id = is_array( $data ) && isset( $data['id'] ) ? absint( $data['id'] ) : 0;
+			if ( is_array( $data ) && $attachment_id && wp_attachment_is_image( $attachment_id ) ) {
 				if ( ! empty( $request['parent_image'] ) ) {
-					$metadata = $this->record_parent_image( $data['id'], (int) $request['parent_image'] );
+					$metadata = $this->record_parent_image( $attachment_id, absint( $request['parent_image'] ) );
 					if ( isset( $data['media_details'] ) && is_array( $data['media_details'] ) ) {
 						$data['media_details']['parent_image'] = $metadata['parent_image'];
 						if ( isset( $metadata['image_meta'] ) ) {
 							$data['media_details']['image_meta'] = $metadata['image_meta'];
 						}
 					}
+					// The response was prepared before the edit root was stored.
+					if ( array_key_exists( 'edit_root', $data ) ) {
+						$data['edit_root'] = absint( get_post_meta( $attachment_id, '_wp_attachment_edit_root_id', true ) );
+					}
 				}
 
-				$mime_type = get_post_mime_type( $data['id'] );
-				$filename  = get_attached_file( $data['id'] );
+				$mime_type = get_post_mime_type( $attachment_id );
+				$filename  = get_attached_file( $attachment_id );
 
 				/** This filter is documented in wp-includes/class-wp-image-editor.php */
 				$output_formats = apply_filters(

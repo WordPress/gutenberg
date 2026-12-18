@@ -429,8 +429,9 @@ class Gutenberg_REST_Attachments_Controller_Test extends WP_Test_REST_Post_Type_
 		$first_id = $this->create_edited_image_response( $root_id )->get_data()['id'];
 		$this->assertSame( $root_id, gutenberg_get_edit_root_attachment_id( $first_id ), 'An edit of an unedited image points at its source.' );
 
-		$second_id = $this->create_edited_image_response( $first_id )->get_data()['id'];
-		$this->assertSame( $root_id, gutenberg_get_edit_root_attachment_id( $second_id ), 'An edit of an edited image points at the top of the chain.' );
+		$second = $this->create_edited_image_response( $first_id )->get_data();
+		$this->assertSame( $root_id, gutenberg_get_edit_root_attachment_id( $second['id'] ), 'An edit of an edited image points at the top of the chain.' );
+		$this->assertSame( $root_id, $second['edit_root'], 'The create response reports the recorded edit root.' );
 	}
 
 	/**
