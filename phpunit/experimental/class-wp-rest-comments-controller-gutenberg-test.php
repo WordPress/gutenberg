@@ -1520,6 +1520,65 @@ class WP_Test_REST_Comments_Controller_Gutenberg extends WP_Test_REST_TestCase {
 	}
 
 	/**
+	 * Without the trash, deleting a top-level note must take its replies and
+	 * their reactions with it, rather than leaving each reply behind as a
+	 * top-level note of its own.
+	 */
+	public function test_deleting_note_without_trash_deletes_its_replies() {
+		if ( EMPTY_TRASH_DAYS ) {
+			$this->markTestSkipped( 'Trash is enabled; trashing does not delete.' );
+		}
+
+		wp_set_current_user( self::$editor_id );
+		$post_id           = self::factory()->post->create( array( 'post_author' => self::$editor_id ) );
+		$note_id           = $this->create_note( $post_id, self::$editor_id );
+		$reply_id          = wp_insert_comment(
+			array(
+				'comment_post_ID'  => $post_id,
+				'comment_parent'   => $note_id,
+				'comment_type'     => 'note',
+				'comment_content'  => 'A reply',
+				'comment_approved' => 0,
+				'user_id'          => self::$editor_id,
+			)
+		);
+		$reply_reaction_id = $this->create_reaction( $post_id, $reply_id, self::$editor_id );
+
+		wp_trash_comment( $note_id );
+
+		$this->assertNull( get_comment( $reply_id ), 'The reply outlived its note.' );
+		$this->assertNull( get_comment( $reply_reaction_id ), 'The reply reaction outlived its note.' );
+	}
+
+	/**
+	 * With the trash, permanently deleting a note keeps core's behavior for
+	 * its replies: the no-trash cascade must not run.
+	 */
+	public function test_deleting_note_with_trash_keeps_its_replies() {
+		if ( ! EMPTY_TRASH_DAYS ) {
+			$this->markTestSkipped( 'Trash is disabled; trashing force-deletes.' );
+		}
+
+		wp_set_current_user( self::$editor_id );
+		$post_id  = self::factory()->post->create( array( 'post_author' => self::$editor_id ) );
+		$note_id  = $this->create_note( $post_id, self::$editor_id );
+		$reply_id = wp_insert_comment(
+			array(
+				'comment_post_ID'  => $post_id,
+				'comment_parent'   => $note_id,
+				'comment_type'     => 'note',
+				'comment_content'  => 'A reply',
+				'comment_approved' => 0,
+				'user_id'          => self::$editor_id,
+			)
+		);
+
+		wp_delete_comment( $note_id, true );
+
+		$this->assertNotNull( get_comment( $reply_id ), 'The no-trash cascade ran on a site that uses the trash.' );
+	}
+
+	/**
 	 * A reaction removed after a restore must stay removed when the note is
 	 * trashed and restored again.
 	 */

@@ -90,3 +90,41 @@ function gutenberg_untrash_note_children_trashed_with_parent( $comment_id ) {
 	}
 }
 add_action( 'untrashed_comment', 'gutenberg_untrash_note_children_trashed_with_parent' );
+
+/**
+ * Permanently deletes the child notes of a top-level note deleted on a site
+ * that does not use the trash.
+ *
+ * Without the trash, `wp_trash_comment()` deletes the note outright and then
+ * looks for its child notes to delete them too, but `wp_delete_comment()` has
+ * already moved them up a level by then, so they are never found. Each reply
+ * would otherwise survive as a top-level note of its own. Deleting the
+ * children on `delete_comment`, which fires before they are moved, removes
+ * them with the note, and their reactions with them.
+ *
+ * @param string          $comment_id The comment ID as a numeric string.
+ * @param WP_Comment|null $comment    The comment being deleted, or null when a
+ *                                    plugin fires the action for a missing row.
+ */
+function gutenberg_delete_note_children_without_trash( $comment_id, $comment ) {
+	if ( EMPTY_TRASH_DAYS ) {
+		return;
+	}
+
+	if ( ! $comment instanceof WP_Comment || 'note' !== $comment->comment_type || 0 !== (int) $comment->comment_parent ) {
+		return;
+	}
+
+	$children = $comment->get_children(
+		array(
+			'fields' => 'ids',
+			'status' => 'all',
+			'type'   => 'note',
+		)
+	);
+
+	foreach ( $children as $child_id ) {
+		wp_delete_comment( (int) $child_id, true );
+	}
+}
+add_action( 'delete_comment', 'gutenberg_delete_note_children_without_trash', 10, 2 );
