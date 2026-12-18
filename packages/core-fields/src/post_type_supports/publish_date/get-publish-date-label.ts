@@ -1,5 +1,10 @@
 import { __, _x, isRTL, sprintf } from '@wordpress/i18n';
-import { dateI18n, getDate, getSettings } from '@wordpress/date';
+import {
+	date as formatDate,
+	dateI18n,
+	getDate,
+	getSettings,
+} from '@wordpress/date';
 
 /*
  * The publish date wording of the post summary, as the editor's
@@ -106,13 +111,11 @@ function getTimezoneAbbreviation( date: Date ) {
 
 	// The settings hold the site's abbreviation and offset for today, which a
 	// DST change makes wrong for some dates. Read the abbreviation on the date
-	// in that case. Like the rest of `@wordpress/date`, this relies on the
-	// timezone data it ships, which ends in 2030, and on how it reads the hour
-	// that repeats when clocks go back. It also misses an abbreviation that
-	// changes without the offset, which only happens when a timezone's rules
-	// change.
+	// in that case. This is only as accurate as `@wordpress/date`, whose
+	// timezone data ends in 2030 and can lack a timezone, and it misses an
+	// abbreviation that changes without the offset.
 	if (
-		Number( dateI18n( 'Z', date ) ) / 3600 !==
+		Number( formatDate( 'Z', date ) ) / 3600 !==
 		Number( timezone.offset )
 	) {
 		const abbreviation = dateI18n( 'T', date );
@@ -130,8 +133,9 @@ function getTimezoneAbbreviation( date: Date ) {
 }
 
 function isTimezoneSameAsSiteTimezone( date: Date ) {
-	// PHP's "Z" format is the site's UTC offset in seconds on that date.
-	const siteOffset = Number( dateI18n( 'Z', date ) ) / 60;
+	// PHP's "Z" format is the site's UTC offset in seconds on that date. Use
+	// the unlocalized formatter, since a locale can translate the digits.
+	const siteOffset = Number( formatDate( 'Z', date ) ) / 60;
 	return siteOffset === -date.getTimezoneOffset();
 }
 
