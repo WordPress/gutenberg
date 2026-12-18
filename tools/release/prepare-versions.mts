@@ -269,6 +269,26 @@ async function prepareInClone(
 	return { prepared, tagRefs, inputRef };
 }
 
+class PendingReleaseError extends Error {}
+
+function recordDirectory( source: Git ) {
+	return source( [
+		'rev-parse',
+		'--path-format=absolute',
+		'--git-path',
+		'prepare-versions',
+	] );
+}
+
+function pendingRecordHelp( pending: string ) {
+	return [
+		`The pending release record is at ${ pending }. Compare HEAD with its inputCommit and its version commit (publishCommit, or changelogCommit when publishCommit is null):`,
+		'- HEAD at inputCommit and a clean `git status`: delete the pending record.',
+		'- HEAD at inputCommit with changes in `git status`: run `git reset --hard`, then delete the pending record.',
+		'- HEAD at the version commit: check `git status` and `git tag --points-at HEAD`, then move the pending record into the prepare-versions directory as <SHA-256 of its content>.json.',
+	].join( '\n' );
+}
+
 function installPreparedRelease(
 	source: Git,
 	scratch: string,
@@ -276,11 +296,12 @@ function installPreparedRelease(
 		prepared,
 		tagRefs,
 		inputRef,
-	}: Awaited< ReturnType< typeof prepareInClone > >
+	}: Awaited< ReturnType< typeof prepareInClone > >,
+	pending: string
 ) {
 	const { inputCommit, changelogCommit, publishCommit } = prepared;
 	const head = publishCommit ?? changelogCommit;
-	const tags: string[] = [];
+	const tags: Array< [ ref: string, object: string ] > = [];
 	if ( head ) {
 		source( [
 			'fetch',
@@ -295,7 +316,7 @@ function installPreparedRelease(
 		] );
 		const git = gitIn( scratch );
 		for ( const ref of tagRefs ) {
-			tags.push( `create ${ ref } ${ git( [ 'rev-parse', ref ] ) }` );
+			tags.push( [ ref, git( [ 'rev-parse', ref ] ) ] );
 		}
 	}
 
@@ -312,8 +333,8 @@ function installPreparedRelease(
 	if ( ! head ) {
 		return;
 	}
-	source( [ 'read-tree', '-m', '-u', inputCommit, head ] );
 	try {
+		source( [ 'read-tree', '-m', '-u', inputCommit, head ] );
 		source(
 			[
 				'update-ref',
@@ -324,12 +345,49 @@ function installPreparedRelease(
 			],
 			[
 				`update ${ inputRef } ${ head } ${ inputCommit }`,
-				...tags,
+				...tags.map(
+					( [ ref, object ] ) => `create ${ ref } ${ object }`
+				),
 				'',
 			].join( '\n' )
 		);
 	} catch ( error ) {
-		source( [ 'read-tree', '-m', '-u', head, inputCommit ] );
+		const message =
+			error instanceof Error ? error.message : String( error );
+		const resolveRef = ( ref: string ) => {
+			try {
+				return source( [ 'rev-parse', '--verify', '--quiet', ref ] );
+			} catch {
+				return null;
+			}
+		};
+		// Once the branch is at the version commit, its tree stays checked out.
+		if ( resolveRef( inputRef ) === head ) {
+			throw new PendingReleaseError(
+				`${ message }\n${ inputRef } is at the version commit ${ head }.\n${ pendingRecordHelp(
+					pending
+				) }`
+			);
+		}
+		let restored = false;
+		try {
+			source( [ 'read-tree', '-m', '-u', head, inputCommit ] );
+			source( [ 'update-index', '-q', '--refresh' ] );
+			checkClean( source );
+			restored = true;
+		} catch {}
+		// The checkout is restored when its files, branch and tags match the input.
+		if (
+			! restored ||
+			resolveRef( inputRef ) !== inputCommit ||
+			tags.some( ( [ ref, object ] ) => resolveRef( ref ) === object )
+		) {
+			throw new PendingReleaseError(
+				`${ message }\nThe checkout could not be restored to ${ inputCommit }.\n${ pendingRecordHelp(
+					pending
+				) }`
+			);
+		}
 		throw error;
 	}
 }
@@ -340,12 +398,7 @@ function saveRelease(
 	release: Awaited< ReturnType< typeof prepareInClone > >,
 	json: string
 ) {
-	const directory = source( [
-		'rev-parse',
-		'--path-format=absolute',
-		'--git-path',
-		'prepare-versions',
-	] );
+	const directory = recordDirectory( source );
 	const digest = createHash( 'sha256' ).update( json ).digest( 'hex' );
 	const record = join( directory, digest + '.json' );
 	const pending = directory + '.lock';
@@ -361,13 +414,15 @@ function saveRelease(
 		if ( saved && readFileSync( record, 'utf8' ) !== json ) {
 			throw new Error( `Conflicting release record at ${ record }.` );
 		}
-		installPreparedRelease( source, scratch, release );
+		installPreparedRelease( source, scratch, release, pending );
 		if ( saved ) {
 			rmSync( pending );
 			return;
 		}
 	} catch ( error ) {
-		rmSync( pending, { force: true } );
+		if ( ! ( error instanceof PendingReleaseError ) ) {
+			rmSync( pending, { force: true } );
+		}
 		throw error;
 	}
 	// Keep the pending record if the final rename fails after the refs changed.
@@ -435,6 +490,14 @@ async function main() {
 	const source = gitIn( checkout );
 	const dryRun = values[ 'dry-run' ];
 	if ( ! dryRun ) {
+		const pending = recordDirectory( source ) + '.lock';
+		if ( existsSync( pending ) ) {
+			throw new Error(
+				`An earlier run did not finish installing a release.\n${ pendingRecordHelp(
+					pending
+				) }`
+			);
+		}
 		checkClean( source );
 	}
 	const scratch = mkdtempSync( join( tmpdir(), 'prepare-versions-' ) );
