@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Block Toolbar: Show the parent selector before the floating toolbar, outside the block, so the toolbar starts at the block's edge. The toolbar only moves over when the parent selector would be cut off at the edge of the canvas ([#88700](https://github.com/WordPress/gutenberg/pull/88700)).
+-   Block Toolbar: Show the parent selector before the floating toolbar, outside the block, so the toolbar starts at the block's edge. When there isn't enough room before the block, the parent selector stays at the block's start ([#88700](https://github.com/WordPress/gutenberg/pull/88700)).
 
 ### Bug Fixes
 

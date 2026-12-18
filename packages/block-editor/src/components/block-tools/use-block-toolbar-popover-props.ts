@@ -126,8 +126,9 @@ function getProps(
 
 /**
  * Get how far the toolbar moves toward the block's inline start, so the
- * parent selector sits outside the block. The toolbar only moves less when
- * the parent selector would otherwise be cut off at the edge of the canvas.
+ * parent selector sits outside the block. When there isn't enough room before
+ * the block, the toolbar doesn't move and the parent selector starts at the
+ * block's start.
  *
  * @param contentElement       The DOM element that represents the editor content or canvas.
  * @param selectedBlockElement The outer DOM element of the first selected block.
@@ -150,7 +151,7 @@ function getParentSelectorOffset(
 		? contentRect.right - blockRect.right
 		: blockRect.left - contentRect.left;
 
-	return Math.min( parentSelectorRoom, Math.max( 0, spaceBeforeBlock ) );
+	return spaceBeforeBlock >= parentSelectorRoom ? parentSelectorRoom : 0;
 }
 
 /**
