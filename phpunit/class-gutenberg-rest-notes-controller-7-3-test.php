@@ -1,12 +1,12 @@
 <?php
 /**
- * Unit tests covering Gutenberg_REST_Notes_Controller functionality.
+ * Unit tests covering Gutenberg_REST_Notes_Controller_7_3 functionality.
  *
  * @package gutenberg
  *
- * @coversDefaultClass Gutenberg_REST_Notes_Controller
+ * @coversDefaultClass Gutenberg_REST_Notes_Controller_7_3
  */
-class Tests_REST_Notes_Controller extends WP_Test_REST_TestCase {
+class Tests_REST_Notes_Controller_7_3 extends WP_Test_REST_TestCase {
 
 	/**
 	 * The REST route the controller registers.
@@ -446,7 +446,7 @@ class Tests_REST_Notes_Controller extends WP_Test_REST_TestCase {
 	 * @covers ::get_item_schema
 	 */
 	public function test_schema_drops_the_anonymous_commenter_fields() {
-		$controller = new Gutenberg_REST_Notes_Controller();
+		$controller = new Gutenberg_REST_Notes_Controller_7_3();
 		$props      = $controller->get_item_schema()['properties'];
 
 		foreach ( array( 'author_email', 'author_ip', 'author_url', 'author_user_agent', 'link' ) as $removed ) {

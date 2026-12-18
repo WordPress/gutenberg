@@ -499,12 +499,3 @@ function gutenberg_rest_only_include_revisioned_meta( $response, $post ) {
 	return $response;
 }
 add_filter( 'rest_prepare_revision', 'gutenberg_rest_only_include_revisioned_meta', 10, 2 );
-
-/**
- * Registers the notes REST API route.
- */
-function gutenberg_register_notes_controller_endpoints() {
-	$notes_controller = new Gutenberg_REST_Notes_Controller();
-	$notes_controller->register_routes();
-}
-add_action( 'rest_api_init', 'gutenberg_register_notes_controller_endpoints' );
