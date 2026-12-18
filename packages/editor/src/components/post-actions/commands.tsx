@@ -131,6 +131,10 @@ function getSearchLabel( actionId: string, typeName: string ) {
  * Both share a name, so that Recent shows the searchable one, whichever was
  * run.
  *
+ * Nothing is registered or fetched while the editor is in preview mode, such
+ * as the site editor's view mode, where the post's actions menu is not shown
+ * either.
+ *
  * @param props                   Props.
  * @param props.onActionPerformed Called when an action is performed.
  */
@@ -139,25 +143,40 @@ export default function PostActionsCommands( {
 }: {
 	onActionPerformed?: OnActionPerformed;
 } ) {
-	const { postType, postId, typeName, isPreviewMode } = useSelect(
-		( select ) => {
-			const {
-				getCurrentPostType,
-				getCurrentPostId,
-				getPostTypeLabel,
-				getEditorSettings,
-			} = select( editorStore );
-			return {
-				postType: getCurrentPostType() ?? undefined,
-				postId: getCurrentPostId() ?? undefined,
-				// Lowercased to read as "Duplicate page", as the template
-				// creation menu does with these names.
-				typeName: getPostTypeLabel()?.toLowerCase(),
-				isPreviewMode: !! getEditorSettings().isPreviewMode,
-			};
-		},
+	const isPreviewMode = useSelect(
+		( select ) =>
+			!! select( editorStore ).getEditorSettings().isPreviewMode,
 		[]
 	);
+	if ( isPreviewMode ) {
+		return null;
+	}
+	return <PostActionsCommandsList onActionPerformed={ onActionPerformed } />;
+}
+
+/**
+ * Registers the post's actions as commands, as `PostActionsCommands`
+ * describes, outside preview mode.
+ *
+ * @param props                   Props.
+ * @param props.onActionPerformed Called when an action is performed.
+ */
+function PostActionsCommandsList( {
+	onActionPerformed,
+}: {
+	onActionPerformed?: OnActionPerformed;
+} ) {
+	const { postType, postId, typeName } = useSelect( ( select ) => {
+		const { getCurrentPostType, getCurrentPostId, getPostTypeLabel } =
+			select( editorStore );
+		return {
+			postType: getCurrentPostType() ?? undefined,
+			postId: getCurrentPostId() ?? undefined,
+			// Lowercased to read as "Duplicate page", as the template
+			// creation menu does with these names.
+			typeName: getPostTypeLabel()?.toLowerCase(),
+		};
+	}, [] );
 	const registry = useRegistry();
 	const [ activeModalAction, setActiveModalAction ] =
 		useState< ModalActionItem | null >( null );
@@ -190,15 +209,13 @@ export default function PostActionsCommands( {
 		setStableIcons( icons );
 	}
 	const entries = JSON.stringify(
-		isPreviewMode
-			? []
-			: actions.map( ( action ) => [
-					action.id,
-					getActionMenuLabel( action, [ item ] ),
-					typeof action.label === 'string'
-						? action.label
-						: action.label( [ item ] ),
-				] )
+		actions.map( ( action ) => [
+			action.id,
+			getActionMenuLabel( action, [ item ] ),
+			typeof action.label === 'string'
+				? action.label
+				: action.label( [ item ] ),
+		] )
 	);
 
 	const { scopedCommands, searchableCommands } = useMemo( () => {
