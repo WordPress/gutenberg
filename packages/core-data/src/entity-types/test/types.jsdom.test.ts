@@ -29,10 +29,12 @@ import type {
 	Context,
 	ContextualField,
 	DefaultContextOf,
+	EditedRecord,
 	EntityRecord,
 	EntityRecordOf,
 	EntityRecordOfQuery,
 	OmitNevers,
+	RawRecord,
 	Updatable,
 } from '../index';
 import type { Attachment } from '../attachment';
@@ -1371,6 +1373,7 @@ describe( 'Entity record types', () => {
 		};
 	} );
 	it( 'the edited and raw record selectors infer the record', () => {
+		type PostRawFields = 'title' | 'excerpt' | 'content';
 		async () => {
 			const edited = select( coreStore ).getEditedEntityRecord(
 				'postType',
@@ -1379,12 +1382,40 @@ describe( 'Entity record types', () => {
 			);
 			true satisfies Expect<
 				typeof edited,
-				Updatable< Post< 'edit' > > | false
+				EditedRecord< Post< 'edit' >, PostRawFields > | false
 			>;
 			if ( edited ) {
 				// Raw attributes hold their raw string, not `{ raw, rendered }`.
 				edited.title satisfies string;
 				edited.status satisfies string;
+				// `guid` is not a raw attribute, so it keeps its object until
+				// it is edited.
+				// @ts-expect-error -- an unedited `guid` is still an object.
+				edited.guid satisfies string;
+			}
+
+			// Only the fields in the entity's `rawAttributes` are flattened.
+			// An attachment uses the post type list, so its `caption` and
+			// `description` keep the shape the REST API returned.
+			const attachment = select( coreStore ).getRawEntityRecord(
+				'postType',
+				'attachment',
+				1
+			);
+			attachment?.title satisfies string | undefined;
+			attachment?.caption.raw satisfies string | undefined;
+			attachment?.description.raw satisfies string | undefined;
+
+			// Global styles lists no `rawAttributes`, so its title stays an
+			// object until it is edited.
+			const styles = select( coreStore ).getEditedEntityRecord(
+				'root',
+				'globalStyles',
+				1
+			);
+			if ( styles ) {
+				// @ts-expect-error -- the title may be `{ raw, rendered }`.
+				styles.title?.trim();
 			}
 
 			const raw = select( coreStore ).getRawEntityRecord(
@@ -1394,7 +1425,7 @@ describe( 'Entity record types', () => {
 			);
 			true satisfies Expect<
 				typeof raw,
-				Updatable< WpTemplate< 'edit' > > | undefined
+				RawRecord< WpTemplate< 'edit' >, PostRawFields > | undefined
 			>;
 			raw?.content satisfies string | undefined;
 
@@ -1403,7 +1434,7 @@ describe( 'Entity record types', () => {
 			).getEditedEntityRecord( 'postType', 'page', 1 );
 			true satisfies Expect<
 				typeof resolved,
-				Updatable< Page< 'edit' > > | false
+				EditedRecord< Page< 'edit' >, PostRawFields > | false
 			>;
 
 			// A keyless entity needs no record ID.

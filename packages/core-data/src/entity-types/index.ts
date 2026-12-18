@@ -490,17 +490,36 @@ export type RawAttributesOf< Kind, Name > = Kind extends 'postType'
 		: never;
 
 /**
+ * A field listed in `rawAttributes`, as `getRawEntityRecord` returns it: when
+ * the value carries `raw`, the selector replaces it with that string, with or
+ * without `rendered` beside it. A value without `raw`, such as a title in the
+ * view context, is kept as the REST API returned it.
+ */
+type RawValue< Value > = Value extends { raw: infer Raw } ? Raw : Value;
+
+/**
+ * A record as `getRawEntityRecord` returns it. A field listed in `RawFields`
+ * holds its raw string; every other field keeps the shape the REST API
+ * returned.
+ */
+export type RawRecord< RecordType, RawFields extends PropertyKey > = {
+	[ K in keyof RecordType ]: K extends RawFields
+		? RawValue< RecordType[ K ] >
+		: RecordType[ K ];
+};
+
+/**
  * A record merged with its edits, as `getEditedEntityRecord` returns it. A
- * rendered field listed in `RawFields` holds its raw string. Any other
- * rendered field keeps its object until it is edited, and edits pass a
- * string, so it may hold either.
+ * field listed in `RawFields` holds its raw string. Any other rendered field
+ * keeps its object until it is edited, and edits pass a string, so it may
+ * hold either.
  */
 export type EditedRecord< RecordType, RawFields extends PropertyKey > = {
-	[ K in keyof RecordType ]: RecordType[ K ] extends RenderedText< any >
-		? K extends RawFields
-			? string
-			: RecordType[ K ] | string
-		: RecordType[ K ];
+	[ K in keyof RecordType ]: K extends RawFields
+		? RawValue< RecordType[ K ] >
+		: RecordType[ K ] extends RenderedText< any >
+			? RecordType[ K ] | string
+			: RecordType[ K ];
 };
 
 /**

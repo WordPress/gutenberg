@@ -551,7 +551,10 @@ export interface GetRawEntityRecord {
 		name: Name,
 		recordId?: EntityRecordKey
 	):
-		| ET.Updatable< ET.EntityRecordOfQuery< Kind, Name, undefined > >
+		| ET.RawRecord<
+				ET.EntityRecordOfQuery< Kind, Name, undefined >,
+				ET.RawAttributesOf< Kind, Name >
+		  >
 		| undefined;
 
 	/*
@@ -571,7 +574,10 @@ export interface GetRawEntityRecord {
 			name: Name,
 			recordId?: EntityRecordKey
 		):
-			| ET.Updatable< ET.EntityRecordOfQuery< Kind, Name, undefined > >
+			| ET.RawRecord<
+					ET.EntityRecordOfQuery< Kind, Name, undefined >,
+					ET.RawAttributesOf< Kind, Name >
+			  >
 			| undefined;
 		< EntityRecord extends ET.EntityRecord< any > >(
 			kind: string,
@@ -585,7 +591,10 @@ export interface GetRawEntityRecord {
 			name: Name,
 			recordId?: EntityRecordKey
 		): Promise<
-			| ET.Updatable< ET.EntityRecordOfQuery< Kind, Name, undefined > >
+			| ET.RawRecord<
+					ET.EntityRecordOfQuery< Kind, Name, undefined >,
+					ET.RawAttributesOf< Kind, Name >
+			  >
 			| undefined
 		>;
 		< EntityRecord extends ET.EntityRecord< any > >(
@@ -1099,7 +1108,12 @@ export interface GetEditedEntityRecord {
 		kind: Kind,
 		name: Name,
 		recordId?: EntityRecordKey
-	): ET.Updatable< ET.EntityRecordOfQuery< Kind, Name, undefined > > | false;
+	):
+		| ET.EditedRecord<
+				ET.EntityRecordOfQuery< Kind, Name, undefined >,
+				ET.RawAttributesOf< Kind, Name >
+		  >
+		| false;
 
 	/*
 	 * Retained so call sites that name the record type explicitly, and any
@@ -1118,7 +1132,10 @@ export interface GetEditedEntityRecord {
 			name: Name,
 			recordId?: EntityRecordKey
 		):
-			| ET.Updatable< ET.EntityRecordOfQuery< Kind, Name, undefined > >
+			| ET.EditedRecord<
+					ET.EntityRecordOfQuery< Kind, Name, undefined >,
+					ET.RawAttributesOf< Kind, Name >
+			  >
 			| false;
 		< EntityRecord extends ET.EntityRecord< any > >(
 			kind: string,
@@ -1132,7 +1149,10 @@ export interface GetEditedEntityRecord {
 			name: Name,
 			recordId?: EntityRecordKey
 		): Promise<
-			| ET.Updatable< ET.EntityRecordOfQuery< Kind, Name, undefined > >
+			| ET.EditedRecord<
+					ET.EntityRecordOfQuery< Kind, Name, undefined >,
+					ET.RawAttributesOf< Kind, Name >
+			  >
 			| false
 		>;
 		< EntityRecord extends ET.EntityRecord< any > >(
