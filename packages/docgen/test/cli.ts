@@ -47,26 +47,28 @@ describe( 'CLI', () => {
 			.filter( ( line ) => line.startsWith( '## ' ) );
 
 	it.each( [
-		[ '[A-Z]', [ '## alpha' ] ],
-		[ '/unstable/i', [ '## alpha', '## Beta' ] ],
-		[ '-|^alpha$', [ '## Beta', '## gammaUnstable' ] ],
-	] )( 'ignores symbols matching %s', ( pattern, expected ) => {
-		expect(
-			run( 'src.js', '--output', 'api.md', '--ignore', pattern )
-		).toHaveProperty( 'status', 0 );
+		[ [ '--ignore', '[A-Z]' ], [ '## alpha' ] ],
+		[
+			[ '--ignore', '/unstable/i' ],
+			[ '## alpha', '## Beta' ],
+		],
+		[ [ '--ignore=-|^alpha$' ], [ '## Beta', '## gammaUnstable' ] ],
+	] )( 'ignores symbols with %j', ( args, expected ) => {
+		expect( run( 'src.js', '--output', 'api.md', ...args ) ).toHaveProperty(
+			'status',
+			0
+		);
 		expect( headings( 'api.md' ) ).toEqual( expected );
 	} );
 
 	it.each( [
-		[ '--debug=true', true ],
-		[ '--debug= false ', false ],
-		[ '--no-debug', false ],
-		[ '--no-debug=false', true ],
-	] )( 'treats %s as a boolean assignment', ( flag, enabled ) => {
-		expect( run( 'src.js', '--output', 'api.md', flag ) ).toHaveProperty(
-			'status',
-			0
-		);
+		[ [ '--debug' ], true ],
+		[ [ '--no-debug' ], false ],
+		[ [ '--debug', '--no-debug' ], false ],
+	] )( 'sets debug mode with %j', ( flags, enabled ) => {
+		expect(
+			run( 'src.js', '--output', 'api.md', ...flags )
+		).toHaveProperty( 'status', 0 );
 		expect( existsSync( join( project, 'src-ast.json' ) ) ).toBe( enabled );
 	} );
 
@@ -104,7 +106,12 @@ describe( 'CLI', () => {
 			'The --use-token option requires --to-token.',
 		],
 		[ [ '--output=' ], 'The --output option requires a value.' ],
-		[ [ '--debug=yes' ], 'The --debug option accepts true or false.' ],
+		[ [ '--output', '' ], 'The --output option requires a value.' ],
+		[ [ '--debug=true' ], "Option '--debug' does not take an argument" ],
+		[
+			[ '--ignore', '-|^alpha$' ],
+			"Option '--ignore' argument is ambiguous",
+		],
 		[ [ '--ignore', '(' ], 'is not a valid regular expression' ],
 		[ [ '--help' ], "Unknown option '--help'" ],
 	] )( 'rejects %j', ( args, message ) => {
