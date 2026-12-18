@@ -343,12 +343,7 @@ export default function BlockTools( {
 						ref={ gridVisualizerRef }
 					/>
 				</div>
-				{ isZoomOutMode && ! isDragging && (
-					<ZoomOutModeInserters
-						// @ts-expect-error The inserters ignore `__unstableContentRef`.
-						__unstableContentRef={ __unstableContentRef }
-					/>
-				) }
+				{ isZoomOutMode && ! isDragging && <ZoomOutModeInserters /> }
 			</InsertionPointOpenRef.Provider>
 			{ contextMenu && (
 				<CanvasContextMenu
