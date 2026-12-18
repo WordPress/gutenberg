@@ -18,12 +18,6 @@
 		.global-styles-ui-sidebar__navigator-screen {
 			padding: $grid-unit-15;
 			outline: none;
-
-			.global-styles-ui-color-palette__tablist-container {
-				margin-inline: -$grid-unit-15;
-				width: calc(100% + #{$grid-unit-15 * 2});
-				padding-inline: $grid-unit-15;
-			}
 		}
 	}
 	.edit-site-sidebar-button {

@@ -200,6 +200,7 @@ function ComplementaryArea( {
 	identifier: identifierProp,
 	header,
 	headerClassName,
+	tabList,
 	icon: iconProp,
 	isPinnable = true,
 	panelClassName,
@@ -334,6 +335,7 @@ function ComplementaryArea( {
 			>
 				<ComplementaryAreaHeader
 					className={ headerClassName }
+					tabList={ tabList }
 					toggleButtonProps={ {
 						label: closeLabel,
 						size: 'compact',

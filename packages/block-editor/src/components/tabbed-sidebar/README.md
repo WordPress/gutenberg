@@ -6,8 +6,8 @@ The `TabbedSidebar` component is used to create secondary panels in the editor w
 
 This acts as a wrapper for the `Tabs` component, adding conventions that can be shared between all secondary panels, including:
 
--   A close button
--   Tabs that fill the panel
+-   A title and close button, on a row above the tab list, so that pressing Tab from a tab moves to its panel
+-   A tab list that lines up with the title and panel content
 -   Custom scrollbars
 
 ### Usage
@@ -30,6 +30,7 @@ const MyTabbedSidebar = () => (
 				panel: <PanelContents />,
 			},
 		] }
+		title={ __( 'My sidebar' ) }
 		onClose={ onClickCloseButton }
 		onSelect={ onSelectTab }
 		defaultTabId="slug-1"
@@ -80,7 +81,13 @@ Array of tab objects. Each tab should have:
 - `panel` (React.Node): Content to display in the tab panel
 - `panelRef` (React.Ref, optional): Reference to the tab panel element
 
-#### `closeButtonLabel`
+### `title`
+
+-   **Type:** `String`
+
+The title of the sidebar, shown beside the close button.
+
+### `closeButtonLabel`
 
 -   **Type:** `String`
 

@@ -46,6 +46,13 @@ A className passed to the header container.
 -   Type: `String`
 -   Required: No
 
+### tabList
+
+A tab list rendered on its own row below the header, for a complementary area whose contents are tab panels. Keeping the tab list apart from the close button means pressing Tab from a tab moves to its panel.
+
+-   Type: `Element`
+-   Required: No
+
 ### icon
 
 The icon to render.

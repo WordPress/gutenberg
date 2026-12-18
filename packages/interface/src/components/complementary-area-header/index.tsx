@@ -7,11 +7,12 @@ const ComplementaryAreaHeader = ( {
 	children,
 	className,
 	toggleButtonProps,
+	tabList,
 }: ComplementaryAreaHeaderProps ) => {
 	const toggleButton = (
 		<ComplementaryAreaToggle icon={ closeSmall } { ...toggleButtonProps } />
 	);
-	return (
+	const header = (
 		<div
 			className={ clsx(
 				'components-panel__header',
@@ -22,6 +23,21 @@ const ComplementaryAreaHeader = ( {
 		>
 			{ children }
 			{ toggleButton }
+		</div>
+	);
+
+	if ( ! tabList ) {
+		return header;
+	}
+
+	// Keep the close button out of the tab list's row, so that pressing Tab
+	// from a tab moves to its panel, as tabs are expected to.
+	return (
+		<div className="interface-complementary-area-header__container">
+			{ header }
+			<div className="interface-complementary-area-header__tab-list">
+				{ tabList }
+			</div>
 		</div>
 	);
 };

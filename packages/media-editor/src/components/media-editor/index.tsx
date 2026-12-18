@@ -200,11 +200,8 @@ function MediaEditorSidebar( {
 				value={ activeTab }
 				onValueChange={ onSelectTab }
 			>
-				{ /* `Tabs.List` sizes itself to its tabs (`width: fit-content`),
-				     so the rule under the strip is drawn by this wrapper
-				     instead, which spans the column. */ }
 				<div className="media-editor__tablist">
-					<Tabs.List variant="minimal">
+					<Tabs.List>
 						{ tabs.map( ( tab ) => (
 							<Tabs.Tab
 								key={ tab.id }

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### New Features
+
+-   `Tabs`: Add a `fill` prop to `Tabs.List`, which makes horizontal tabs share the width of the list equally.
+
+### Enhancements
+
+-   `Tabs`: Horizontal tabs are now as wide as their labels in both variants, with their labels at the top of the tab, so the first label lines up with the content around the list. The default variant draws a light separator under the list, and hover shows a neutral line in place of a background.
+
 ## 0.29.0 (2026-12-16)
 
 ### New Features

@@ -59,7 +59,10 @@ function useScrollRectIntoView(
 export const TabList = forwardRef<
 	HTMLDivElement,
 	WordPressComponentProps< TabListProps, 'div', false >
->( function UnforwardedTabList( { children, ...otherProps }, ref ) {
+>( function UnforwardedTabList(
+	{ children, fill = false, ...otherProps },
+	ref
+) {
 	const { store } = useTabsContext() ?? {};
 
 	const selectedId = useStoreState( store, 'selectedId' );
@@ -119,6 +122,7 @@ export const TabList = forwardRef<
 			{ ...otherProps }
 			className={ clsx(
 				styles[ 'tab-list' ],
+				fill && styles[ 'is-fill' ],
 				overflow.first && 'is-overflowing-first',
 				overflow.last && 'is-overflowing-last',
 				otherProps.className

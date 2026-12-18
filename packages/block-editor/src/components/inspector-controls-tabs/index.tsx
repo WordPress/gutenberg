@@ -1,11 +1,6 @@
-import {
-	Icon as WCIcon,
-	privateApis as componentsPrivateApis,
-} from '@wordpress/components';
+import { privateApis as componentsPrivateApis } from '@wordpress/components';
 import { useEffect, useState, useRef } from '@wordpress/element';
-import { store as preferencesStore } from '@wordpress/preferences';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { Tooltip } from '@wordpress/ui';
 import { TAB_SETTINGS, TAB_STYLES, TAB_LIST_VIEW, TAB_CONTENT } from './utils';
 import SettingsTab from './settings-tab';
 import StylesTab from './styles-tab';
@@ -27,9 +22,6 @@ export default function InspectorControlsTabs( {
 	contentClientIds,
 }: InspectorControlsTabsProps ) {
 	const listViewRef = useRef< HTMLDivElement >( null );
-	const showIconLabels = useSelect( ( select ) => {
-		return select( preferencesStore ).get( 'core', 'showIconLabels' );
-	}, [] );
 
 	// Get any requested inspector tab (used for initial state when programmatically switching)
 	const { requestedTab } = useSelect( ( select ) => ( {
@@ -163,24 +155,11 @@ export default function InspectorControlsTabs( {
 				key={ clientId }
 			>
 				<WCTabs.TabList>
-					{ tabs.map( ( tab ) =>
-						showIconLabels ? (
-							<WCTabs.Tab key={ tab.name } tabId={ tab.name }>
-								{ tab.title }
-							</WCTabs.Tab>
-						) : (
-							<Tooltip.Root key={ tab.name }>
-								<WCTabs.Tab
-									tabId={ tab.name }
-									aria-label={ tab.title }
-									render={ <Tooltip.Trigger /> }
-								>
-									<WCIcon icon={ tab.icon } />
-								</WCTabs.Tab>
-								<Tooltip.Popup>{ tab.title }</Tooltip.Popup>
-							</Tooltip.Root>
-						)
-					) }
+					{ tabs.map( ( tab ) => (
+						<WCTabs.Tab key={ tab.name } tabId={ tab.name }>
+							{ tab.title }
+						</WCTabs.Tab>
+					) ) }
 				</WCTabs.TabList>
 				<WCTabs.TabPanel tabId={ TAB_CONTENT.name } focusable={ false }>
 					<ContentTab

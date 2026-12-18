@@ -69,7 +69,7 @@ const Template: StoryFn< typeof Tabs > = ( props ) => {
 export const Default = Template.bind( {} );
 
 export const SizeAndOverflowPlayground: StoryFn< typeof Tabs > = ( props ) => {
-	const [ fullWidth, setFullWidth ] = useState( false );
+	const [ fill, setFill ] = useState( false );
 	return (
 		<div>
 			<div style={ { maxWidth: '40rem', marginBottom: '1rem' } }>
@@ -81,8 +81,8 @@ export const SizeAndOverflowPlayground: StoryFn< typeof Tabs > = ( props ) => {
 					TabList.
 				</p>
 				<p>
-					The button will toggle between full width (adding{ ' ' }
-					<code>width: 100%</code>) and the default width.
+					The button will toggle the <code>fill</code> prop on the
+					TabList.
 				</p>
 				<p>Try the following:</p>
 				<ul>
@@ -96,17 +96,15 @@ export const SizeAndOverflowPlayground: StoryFn< typeof Tabs > = ( props ) => {
 						<ul>
 							<li>
 								<strong>
-									With <code>width: 100%</code>
-								</strong>{ ' ' }
-								set on the TabList (tabs fill up the space).
+									With <code>fill</code>
+								</strong>
+								, the tabs share the width of the list equally.
 							</li>
 							<li>
 								<strong>
-									Without <code>width: 100%</code>
-								</strong>{ ' ' }
-								(defaults to <code>auto</code>) set on the
-								TabList (tabs take up space proportional to
-								their content).
+									Without <code>fill</code>
+								</strong>
+								, the tabs are as wide as their labels.
 							</li>
 						</ul>
 					</li>
@@ -116,11 +114,9 @@ export const SizeAndOverflowPlayground: StoryFn< typeof Tabs > = ( props ) => {
 				__next40pxDefaultSize
 				style={ { marginBottom: '1rem' } }
 				variant="primary"
-				onClick={ () => setFullWidth( ! fullWidth ) }
+				onClick={ () => setFill( ! fill ) }
 			>
-				{ fullWidth
-					? 'Remove width: 100% from TabList'
-					: 'Set width: 100% in TabList' }
+				{ fill ? 'Remove fill from TabList' : 'Add fill to TabList' }
 			</Button>
 			<Tabs { ...props }>
 				<div
@@ -132,12 +128,7 @@ export const SizeAndOverflowPlayground: StoryFn< typeof Tabs > = ( props ) => {
 						overflow: 'auto',
 					} }
 				>
-					<Tabs.TabList
-						style={ {
-							maxWidth: '100%',
-							width: fullWidth ? '100%' : undefined,
-						} }
-					>
+					<Tabs.TabList fill={ fill }>
 						<Tabs.Tab tabId="tab1">
 							Label with multiple words
 						</Tabs.Tab>
@@ -213,10 +204,12 @@ const DisabledTabTemplate: StoryFn< typeof Tabs > = ( props ) => {
 };
 export const DisabledTab = DisabledTabTemplate.bind( {} );
 
-const WithTabIconsAndTooltipsTemplate: StoryFn< typeof Tabs > = ( props ) => {
+const WithTabIconsAndTooltipsTemplate: StoryFn<
+	React.ComponentProps< typeof Tabs > & { fill?: boolean }
+> = ( { fill, ...props } ) => {
 	return (
 		<Tabs { ...props }>
-			<Tabs.TabList>
+			<Tabs.TabList fill={ fill }>
 				{ [
 					{
 						id: 'tab1',
@@ -256,6 +249,18 @@ const WithTabIconsAndTooltipsTemplate: StoryFn< typeof Tabs > = ( props ) => {
 export const WithTabIconsAndTooltips = WithTabIconsAndTooltipsTemplate.bind(
 	{}
 );
+
+/**
+ * With `fill`, horizontal tabs share the width of the list equally, with
+ * their labels centered. It suits a few short labels or icons in a narrow
+ * container.
+ */
+export const FillTabs: StoryFn< typeof Tabs > = ( props ) => (
+	<div style={ { width: 280 } }>
+		<WithTabIconsAndTooltipsTemplate { ...props } fill />
+	</div>
+);
+FillTabs.storyName = 'Fill';
 
 export const ManualActivation = Template.bind( {} );
 ManualActivation.args = {

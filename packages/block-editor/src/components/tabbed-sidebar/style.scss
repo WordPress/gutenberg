@@ -28,22 +28,20 @@
 	}
 }
 
-.block-editor-tabbed-sidebar__tablist-and-close-button {
-	border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral);
-	display: flex;
-	justify-content: space-between;
-	padding-right: $grid-unit-10;
+// The title row sits above the tab list, which draws its own separator, so
+// the title row doesn't.
+.block-editor-tabbed-sidebar__header .components-panel__header {
+	border-bottom: none;
+	padding-inline-end: $grid-unit-10; // Reduced padding to account for the close button.
+
+	h2 {
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+	}
 }
 
-
-.block-editor-tabbed-sidebar__close-button {
-	/* stylelint-disable-next-line property-disallowed-list -- This should be removed when https://github.com/WordPress/gutenberg/issues/59013 is fixed. */
-	order: 1;
-	align-self: center;
-}
-
-.block-editor-tabbed-sidebar__tablist {
-	margin-bottom: -$border-width;
+// Line the first tab up with the title and the panel content.
+.block-editor-tabbed-sidebar__tablist-container {
+	padding-inline: $grid-unit-20;
 }
 
 .block-editor-tabbed-sidebar__tabpanel {
