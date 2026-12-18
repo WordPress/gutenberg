@@ -312,7 +312,7 @@ class WP_Navigation_Block_Renderer_Deferred_Markup_Test extends WP_UnitTestCase 
 	}
 
 	/**
-	 * Tests that images in deferred markup get their content tags filtered, and are lazy-loaded.
+	 * Tests that images in deferred markup get their content tags filtered, without being lazy-loaded.
 	 *
 	 * @covers WP_Navigation_Block_Renderer::render
 	 */
@@ -336,7 +336,7 @@ class WP_Navigation_Block_Renderer_Deferred_Markup_Test extends WP_UnitTestCase 
 		$this->assertIsString( $processor->get_attribute( 'srcset' ) );
 		$this->assertIsString( $processor->get_attribute( 'sizes' ) );
 		$this->assertSame( 'async', $processor->get_attribute( 'decoding' ) );
-		$this->assertSame( 'lazy', $processor->get_attribute( 'loading' ) );
+		$this->assertNull( $processor->get_attribute( 'loading' ), 'A hidden image should not be lazy-loaded, so that it is loaded before it is shown.' );
 		$this->assertNull( $processor->get_attribute( 'fetchpriority' ) );
 	}
 

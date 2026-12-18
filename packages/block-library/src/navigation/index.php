@@ -331,9 +331,12 @@ class WP_Navigation_Block_Renderer {
 	 *
 	 * Deferred markup is moved out before the template part or template containing the navigation block
 	 * filters its content tags, so it is filtered here. The `template` context adds `srcset` and `sizes`,
-	 * but leaves out the loading optimization attributes. Since deferred markup is hidden until the user
-	 * opens a submenu or the overlay, its images and iframes are lazy-loaded, and they are not counted
-	 * toward the media that may be the LCP element.
+	 * but leaves out the loading optimization attributes, so `decoding="async"` is added to images here.
+	 *
+	 * Images are not lazy-loaded, since that would leave an image blank when the user opens a submenu
+	 * or the overlay: the browser has no heuristic to start loading it beforehand. This is also why images
+	 * in a custom overlay get `fetchpriority="low"` and not `loading="lazy"`. Media in a template is not
+	 * fetched until the template patches its marker anyway, which is after the main content is parsed.
 	 *
 	 * @since 24.6.0
 	 *
@@ -344,21 +347,9 @@ class WP_Navigation_Block_Renderer {
 		$html = wp_filter_content_tags( $html, 'template' );
 
 		$processor = new WP_HTML_Tag_Processor( $html );
-		while ( $processor->next_tag() ) {
-			$tag_name = strtolower( $processor->get_tag() ?? '' );
-			if ( 'img' !== $tag_name && 'iframe' !== $tag_name ) {
-				continue;
-			}
-			if ( 'img' === $tag_name && null === $processor->get_attribute( 'decoding' ) ) {
+		while ( $processor->next_tag( 'IMG' ) ) {
+			if ( null === $processor->get_attribute( 'decoding' ) ) {
 				$processor->set_attribute( 'decoding', 'async' );
-			}
-			if (
-				null === $processor->get_attribute( 'loading' ) &&
-				null !== $processor->get_attribute( 'width' ) &&
-				null !== $processor->get_attribute( 'height' ) &&
-				wp_lazy_loading_enabled( $tag_name, 'template' )
-			) {
-				$processor->set_attribute( 'loading', 'lazy' );
 			}
 		}
 		return $processor->get_updated_html();
