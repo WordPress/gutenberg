@@ -1,14 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useId, useRef, useState } from '@wordpress/element';
-import { close, info } from '@wordpress/icons';
+import { close, help } from '@wordpress/icons';
 import * as Popover from '../';
 import { VisuallyHidden } from '../../visually-hidden';
 import { Icon } from '../../icon';
 import { IconButton } from '../../icon-button';
+import { Link } from '../../link';
 import { GenericIframe, useMeasure } from './utils';
 
 const meta: Meta< typeof Popover.Root > = {
-	title: 'Design System/Components/Popover',
+	title: 'Components/@wordpress-ui/Popover',
+	id: 'design-system-components-popover',
 	component: Popover.Root,
 	subcomponents: {
 		'Popover.Trigger': Popover.Trigger,
@@ -73,6 +75,29 @@ export const NoArrow: Story = {
 				>
 					Popover title
 				</Popover.Title>
+				<Popover.Description>Popover description</Popover.Description>
+			</Popover.Popup>,
+		],
+	},
+};
+
+/**
+ * A popover with a visually hidden title. The title stays in the DOM and
+ * still labels the popover through `aria-labelledby`, but sighted users do
+ * not see it.
+ *
+ * Render `VisuallyHidden` with `<Popover.Title />` as its `render` prop, so
+ * that `Popover.Title` keeps its heading element.
+ */
+export const WithVisuallyHiddenTitle: Story = {
+	args: {
+		children: [
+			<Popover.Trigger key="trigger">Open Popover</Popover.Trigger>,
+			<Popover.Popup key="popup">
+				<Popover.Arrow />
+				<VisuallyHidden render={ <Popover.Title /> }>
+					Popover title
+				</VisuallyHidden>
 				<Popover.Description>Popover description</Popover.Description>
 			</Popover.Popup>,
 		],
@@ -309,7 +334,6 @@ export const Modal: Story = {
 					>
 						Name
 						<input
-							// eslint-disable-next-line no-restricted-syntax
 							id="popover-test-name-id"
 							type="text"
 							placeholder="Enter your name"
@@ -326,7 +350,6 @@ export const Modal: Story = {
 					>
 						Email
 						<input
-							// eslint-disable-next-line no-restricted-syntax
 							id="popover-test-email-id"
 							type="email"
 							placeholder="Enter your email"
@@ -886,42 +909,6 @@ export const Anchor: Story = {
 };
 
 /**
- * Use `variant="unstyled"` and custom inline styles to replicate a toolbar-like
- * appearance: high-contrast border, no shadow, and a smaller border radius.
- *
- * A first-class `variant="toolbar"` may be added in the future if this pattern
- * becomes widespread.
- */
-export const ToolbarVariant: Story = {
-	args: {
-		children: [
-			<Popover.Trigger key="trigger">Open Toolbar</Popover.Trigger>,
-			<Popover.Popup
-				variant="unstyled"
-				style={ {
-					display: 'flex',
-					gap: 'var(--wpds-dimension-gap-xs)',
-					padding: '4px 8px',
-					border: '1px solid #1e1e1e',
-					borderRadius: 2,
-					background: '#fff',
-					fontSize: 13,
-				} }
-				key="popup"
-			>
-				<VisuallyHidden render={ <Popover.Title /> }>
-					Formatting
-				</VisuallyHidden>
-				<button type="button">B</button>
-				<button type="button">I</button>
-				<button type="button">U</button>
-				<button type="button">Link</button>
-			</Popover.Popup>,
-		],
-	},
-};
-
-/**
  * `Popover.Positioner` exposes `--available-height` and `--available-width`
  * CSS variables representing the space between the anchor and the viewport
  * edge. These cascade down to `Popover.Popup`, where applying them as
@@ -1227,9 +1214,10 @@ export const HoverTrigger: Story = {
 };
 
 /**
- * Popups that open when hovering an info icon should use Popover with the
- * `openOnHover` prop on the trigger instead of a tooltip. This way, touch
- * users and screen reader users can access the content.
+ * Popups that open when hovering a help icon should use Popover with the
+ * `openOnHover` prop on the trigger instead of a
+ * [tooltip](https://wordpress.github.io/gutenberg/?path=/docs/design-system-components-tooltip--docs).
+ * This way, touch users and screen reader users can access the content.
  *
  * To know when to reach for a popover instead of a tooltip, consider the
  * purpose of the trigger element: If the trigger's purpose is to open the
@@ -1264,7 +1252,7 @@ export const Infotip: Story = {
 							borderRadius: 'var(--wpds-border-radius-sm)',
 						} }
 					>
-						<Icon icon={ info } size={ 20 } />
+						<Icon icon={ help } size={ 20 } />
 					</Popover.Trigger>
 					<Popover.Popup>
 						<Popover.Arrow />
@@ -1275,6 +1263,63 @@ export const Infotip: Story = {
 							This is additional context about the label. Unlike
 							tooltips, this content is accessible to touch and
 							screen reader users.
+						</Popover.Description>
+					</Popover.Popup>
+				</Popover.Root>
+			</div>
+		);
+	},
+};
+
+/**
+ * An infotip popup can contain interactive content, such as a `Link`. The
+ * popup stays open while the pointer moves from the trigger onto the popup
+ * itself, so the link stays reachable — satisfying the "hoverable"
+ * requirement of
+ * [WCAG 1.4.13 Content on Hover or Focus](https://www.w3.org/WAI/WCAG21/Understanding/content-on-hover-or-focus.html).
+ * The link is also reachable by tabbing to it, since the trigger opens on
+ * focus as well as hover.
+ */
+export const InfotipWithLink: Story = {
+	parameters: { controls: { disable: true } },
+	render: function Render( args ) {
+		return (
+			<div
+				style={ {
+					display: 'flex',
+					alignItems: 'center',
+					gap: 'var(--wpds-dimension-gap-xs)',
+				} }
+			>
+				<span>Label</span>
+				<Popover.Root { ...args }>
+					<Popover.Trigger
+						openOnHover
+						delay={ 200 }
+						closeDelay={ 200 }
+						aria-label="More information"
+						style={ {
+							background: 'none',
+							border: 'none',
+							padding: 0,
+							cursor: 'var(--wpds-cursor-control)',
+							display: 'inline-flex',
+							alignItems: 'center',
+							borderRadius: 'var(--wpds-border-radius-sm)',
+						} }
+					>
+						<Icon icon={ help } size={ 20 } />
+					</Popover.Trigger>
+					<Popover.Popup>
+						<Popover.Arrow />
+						<VisuallyHidden render={ <Popover.Title /> }>
+							More information
+						</VisuallyHidden>
+						<Popover.Description>
+							This is additional context about the label.{ ' ' }
+							<Link href="https://wordpress.org" openInNewTab>
+								Read more
+							</Link>
 						</Popover.Description>
 					</Popover.Popup>
 				</Popover.Root>

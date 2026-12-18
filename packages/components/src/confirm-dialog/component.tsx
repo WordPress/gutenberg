@@ -1,12 +1,6 @@
-/**
- * WordPress dependencies
- */
 import { __ } from '@wordpress/i18n';
+import { withIgnoreIMEEvents } from '@wordpress/keycodes';
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
 import Modal from '../modal';
 import type { ConfirmDialogProps, DialogInputEvent } from './types';
 import type { WordPressComponentProps } from '../context';
@@ -29,6 +23,8 @@ const UnconnectedConfirmDialog = (
 		confirmButtonText,
 		cancelButtonText,
 		isBusy,
+		title,
+		__experimentalHideHeader = true,
 		...otherProps
 	} = useContextSystem( props, 'ConfirmDialog' );
 
@@ -83,12 +79,13 @@ const UnconnectedConfirmDialog = (
 			{ isOpen && (
 				<Modal
 					onRequestClose={ handleEvent( onCancel ) }
-					onKeyDown={ handleEnter }
+					onKeyDown={ withIgnoreIMEEvents( handleEnter ) }
 					closeButtonLabel={ cancelLabel }
 					isDismissible
 					ref={ forwardedRef }
 					overlayClassName={ wrapperClassName }
-					__experimentalHideHeader
+					title={ title }
+					__experimentalHideHeader={ __experimentalHideHeader }
 					{ ...otherProps }
 				>
 					<VStack spacing={ 8 }>
@@ -124,7 +121,7 @@ const UnconnectedConfirmDialog = (
 };
 
 /**
- * `ConfirmDialog` is built on top of [`Modal`](/packages/components/src/modal/README.md)
+ * `ConfirmDialog` is built on top of [`Modal`](https://wordpress.github.io/gutenberg/?path=/docs/components-modal--docs)
  * and displays a confirmation dialog, with _confirm_ and _cancel_ buttons.
  *
  * The dialog is confirmed by clicking the _confirm_ button or by pressing the `Enter` key.
