@@ -45,6 +45,8 @@ Before restarting any mutating step, inspect the npm registry state for the pack
 
 First, re-run the failed workflow with the same release type. Before it prepares another release, the release tool looks for the commit and package tags saved by the failed run. If it finds them, it checks out that exact commit and resumes publication, Git metadata, or finalization from the last verified state.
 
+If the run failed while deleting the prepared refs, list the refs for its target with the `git ls-remote` command below. If it lists nothing, the release finished: do not re-run it, because a new run prepares and publishes a new release.
+
 Prepared state is stored under a namespace for the target release branch:
 
 -   `latest` and `bugfix`: `refs/npm-release/wp-latest/*`
