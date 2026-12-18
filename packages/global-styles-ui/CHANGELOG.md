@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `ColorVariations` accepts a `disabled` prop to show the variations without letting them be chosen ([#88468](https://github.com/WordPress/gutenberg/pull/88468)).
+
 ## 2.4.0 (2026-12-16)
 
 ### Bug Fixes

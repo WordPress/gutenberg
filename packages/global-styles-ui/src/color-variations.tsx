@@ -8,6 +8,11 @@ export interface ColorVariationsProps {
 	onChange: ( config: GlobalStylesConfig ) => void;
 	title?: string;
 	gap?: number;
+	/**
+	 * Whether the variations are shown without being selectable, for example
+	 * when the choice they offer is no longer current.
+	 */
+	disabled?: boolean;
 }
 
 /**

@@ -16,6 +16,7 @@ interface VariationProps {
 	isPill?: boolean;
 	properties?: string[];
 	showTooltip?: boolean;
+	disabled?: boolean;
 }
 
 export default function Variation( {
@@ -24,6 +25,7 @@ export default function Variation( {
 	isPill = false,
 	properties,
 	showTooltip = false,
+	disabled = false,
 }: VariationProps ) {
 	const [ isFocused, setIsFocused ] = useState( false );
 	const {
@@ -45,7 +47,11 @@ export default function Variation( {
 		};
 	}, [ variation, base, properties ] );
 
-	const selectVariation = () => setUserConfig( variation );
+	const selectVariation = () => {
+		if ( ! disabled ) {
+			setUserConfig( variation );
+		}
+	};
 
 	const selectOnKeyDown = ( event: React.KeyboardEvent ) => {
 		if ( event.keyCode === ENTER || event.keyCode === SPACE ) {
@@ -77,7 +83,8 @@ export default function Variation( {
 			role="button"
 			onClick={ selectVariation }
 			onKeyDown={ selectOnKeyDown }
-			tabIndex={ 0 }
+			tabIndex={ disabled ? -1 : 0 }
+			aria-disabled={ disabled || undefined }
 			aria-label={ label }
 			aria-current={ isActive }
 			onFocus={ () => setIsFocused( true ) }
