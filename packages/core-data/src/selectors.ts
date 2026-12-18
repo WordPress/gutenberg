@@ -325,7 +325,7 @@ export interface GetEntityRecord {
 		name: Name,
 		recordId?: EntityRecordKey,
 		query?: Query
-	): ET.EntityRecordOfQuery< Kind, Name, Query > | undefined;
+	): ET.EntityRecordOfSingleQuery< Kind, Name, Query > | undefined;
 
 	/*
 	 * Retained so call sites that name the record type explicitly, and any
@@ -352,7 +352,7 @@ export interface GetEntityRecord {
 			name: Name,
 			recordId?: EntityRecordKey,
 			query?: Query
-		): ET.EntityRecordOfQuery< Kind, Name, Query > | undefined;
+		): ET.EntityRecordOfSingleQuery< Kind, Name, Query > | undefined;
 		<
 			EntityRecord extends
 				ET.EntityRecord< any > | Partial< ET.EntityRecord< any > >,
@@ -367,7 +367,9 @@ export interface GetEntityRecord {
 	 * `resolveSelect` looks for this signature specifically. Without it the
 	 * overloaded `CurriedSignature` collapses to its last overload, and every
 	 * `resolveSelect( coreStore ).getEntityRecord()` call falls back to the
-	 * union instead of resolving through the map.
+	 * union instead of resolving through the map. It keeps the `_fields`
+	 * record exact: the resolver fetches until `hasEntityRecord()` passes, so
+	 * the fields have arrived by the time the promise resolves.
 	 */
 	PromiseCurriedSignature: {
 		<

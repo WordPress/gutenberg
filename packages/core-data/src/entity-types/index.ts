@@ -536,6 +536,45 @@ export type EntityRecordOfQuery<
 	: never;
 
 /**
+ * The record `getEntityRecord` returns for a query. With `_fields`, the
+ * selector projects whatever an earlier request cached for that ID, without
+ * waiting for the fields this query names, so each of them may still be
+ * missing while it loads. Without `_fields`, it returns only a complete
+ * record. `getEntityRecords` stores its results per query, so it uses
+ * `EntityRecordOfQuery` directly.
+ */
+export type EntityRecordOfSingleQuery<
+	Kind extends EntityKind,
+	Name extends EntityNameOf< Kind >,
+	Query,
+> = Query extends unknown
+	? '_fields' extends keyof Query
+		? MayBePending< Kind, Name, Query, Query[ '_fields' & keyof Query ] >
+		: EntityRecordOfQuery< Kind, Name, Query >
+	: never;
+
+/**
+ * Makes the fields of each `_fields` alternative optional, keeping an
+ * `undefined` alternative, which requests the full record, complete.
+ */
+type MayBePending<
+	Kind extends EntityKind,
+	Name extends EntityNameOf< Kind >,
+	Query,
+	Fields,
+> = 0 extends 1 & Fields
+	? EntityRecordOfQuery< Kind, Name, Query >
+	: Fields extends undefined
+		? EntityRecordOfQuery< Kind, Name, Omit< Query, '_fields' > >
+		: Partial<
+				EntityRecordOfQuery<
+					Kind,
+					Name,
+					Omit< Query, '_fields' > & { _fields: Fields }
+				>
+			>;
+
+/**
  * Makes projected object fields optional. Arrays stay intact because the
  * runtime `_fields` projection treats them as terminal values rather than
  * projecting fields within each element.

@@ -961,19 +961,40 @@ describe( 'Entity record types', () => {
 	} );
 
 	it( '`_fields` narrows the record to the fields it names', () => {
-		() => {
+		async () => {
 			const post = select( coreStore ).getEntityRecord(
 				'postType',
 				'post',
 				1,
 				{ _fields: 'id,slug' }
 			);
+			// An earlier request may have cached the post with other fields,
+			// so the requested ones may be missing until this one resolves.
 			true satisfies Expect<
 				typeof post,
-				{ id: number; slug: string } | undefined
+				{ id?: number; slug?: string } | undefined
 			>;
 			// @ts-expect-error -- `title` was not requested.
 			post?.title;
+
+			const titled = select( coreStore ).getEntityRecord(
+				'postType',
+				'post',
+				1,
+				{ _fields: 'id,title' }
+			);
+			titled?.title?.raw satisfies string | undefined;
+			// @ts-expect-error -- `title` may not have arrived yet.
+			titled?.title.raw;
+
+			// `resolveSelect` resolves once the fields have arrived.
+			const resolved = await resolveSelect( coreStore ).getEntityRecord(
+				'postType',
+				'post',
+				1,
+				{ _fields: 'id,title' }
+			);
+			resolved?.title.raw satisfies string | undefined;
 
 			// The runtime does not trim the names, so a space makes `' slug'`
 			// a different field, and `slug` is not on the record.
@@ -983,7 +1004,7 @@ describe( 'Entity record types', () => {
 				1,
 				{ _fields: 'id, slug' }
 			);
-			true satisfies Expect< typeof spaced, { id: number } | undefined >;
+			true satisfies Expect< typeof spaced, { id?: number } | undefined >;
 			// @ts-expect-error -- `' slug'` is not `slug`.
 			spaced?.slug;
 
@@ -1012,9 +1033,9 @@ describe( 'Entity record types', () => {
 				1,
 				{ context: 'view', _fields: 'id,title' }
 			);
-			view?.title.rendered satisfies string | undefined;
+			view?.title?.rendered satisfies string | undefined;
 			// @ts-expect-error -- `raw` is edit-only.
-			view?.title.raw;
+			view?.title?.raw;
 
 			// A nested path keeps only part of its field, so that field is
 			// recursively partial. The runtime treats an array as one projected
@@ -1078,8 +1099,8 @@ describe( 'Entity record types', () => {
 			);
 			true satisfies Expect<
 				typeof post,
-				| { id: number; slug: string }
-				| { id: number; title: Post< 'edit' >[ 'title' ] }
+				| { id?: number; slug?: string }
+				| { id?: number; title?: Post< 'edit' >[ 'title' ] }
 				| undefined
 			>;
 			post?.id satisfies number | undefined;
