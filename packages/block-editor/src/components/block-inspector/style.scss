@@ -32,12 +32,31 @@
 		}
 	}
 
-	.components-panel__body {
-		border: none;
-		border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	// Panel titles use the default weight, so they don't compete with the
+	// block title in the block card.
+	.components-panel__body-toggle.components-button,
+	.components-tools-panel-header .components-heading {
+		font-weight: var(--wpds-typography-font-weight-default);
+	}
 
-		// Ensures this PanelBody is treated like the ToolsPanel, removing double borders.
+	// Dividers between panels are inset to line up with the panel content,
+	// like separators in a Menu, rather than running edge to edge. The line
+	// is drawn as a background so it can be narrower than the panel.
+	.components-panel__body,
+	.components-tools-panel {
+		border: none;
+		background:
+			linear-gradient(var(--wpds-color-stroke-surface-neutral-weak), var(--wpds-color-stroke-surface-neutral-weak))
+			no-repeat center top / calc(100% - #{2 * $grid-unit-20}) $border-width;
+
+		// Ensures PanelBody and ToolsPanel overlap, removing double dividers.
 		margin-top: -$border-width;
+
+		// Forced colors mode drops background gradients, so fall back to a
+		// full-width border there.
+		@media (forced-colors: active) {
+			border-top: $border-width solid CanvasText;
+		}
 	}
 }
 

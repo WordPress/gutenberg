@@ -82,11 +82,6 @@ $block-editor-link-control-number-of-actions: 1;
 
 .block-editor-link-control__field {
 	margin: $grid-unit-20; // allow margin collapse for vertical spacing.
-
-	.components-base-control__label {
-		color: $gray-900;
-	}
-
 }
 
 .block-editor-link-control__search-error {

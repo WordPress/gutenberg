@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `MediaEdit`: The field label uses the label color of `@wordpress/components`, the weaker text color, instead of forcing a dark gray.
+
 ## 6.4.0 (2026-12-16)
 
 ### Bug Fixes
