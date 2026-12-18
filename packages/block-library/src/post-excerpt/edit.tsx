@@ -10,7 +10,7 @@ import {
 } from '@wordpress/block-editor';
 import {
 	ToggleControl,
-	RangeControl,
+	__experimentalNumberControl as NumberControl,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
@@ -390,14 +390,23 @@ export default function PostExcerptEditor(
 						}
 						isShownByDefault
 					>
-						<RangeControl
+						<NumberControl
 							label={ __( 'Max number of words' ) }
 							value={ excerptLength }
 							onChange={ ( value ) => {
-								setAttributes( { excerptLength: value } );
+								const parsed = parseInt( String( value ), 10 );
+								if (
+									isNaN( parsed ) ||
+									parsed < 10 ||
+									parsed > 100
+								) {
+									return;
+								}
+								setAttributes( { excerptLength: parsed } );
 							} }
 							min={ 10 }
 							max={ 100 }
+							required
 						/>
 					</ToolsPanelItem>
 				</ToolsPanel>

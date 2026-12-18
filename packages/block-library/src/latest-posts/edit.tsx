@@ -5,7 +5,7 @@ import {
 	Placeholder,
 	QueryControls,
 	RadioControl,
-	RangeControl,
+	__experimentalNumberControl as NumberControl,
 	Spinner as WCSpinner,
 	ToggleControl,
 	ToolbarGroup,
@@ -279,14 +279,26 @@ function Controls( {
 							}
 							isShownByDefault
 						>
-							<RangeControl
+							<NumberControl
 								label={ __( 'Max number of words' ) }
 								value={ excerptLength }
-								onChange={ ( value ) =>
-									setAttributes( { excerptLength: value } )
-								}
+								onChange={ ( value ) => {
+									const parsed = parseInt(
+										String( value ),
+										10
+									);
+									if (
+										isNaN( parsed ) ||
+										parsed < MIN_EXCERPT_LENGTH ||
+										parsed > MAX_EXCERPT_LENGTH
+									) {
+										return;
+									}
+									setAttributes( { excerptLength: parsed } );
+								} }
 								min={ MIN_EXCERPT_LENGTH }
 								max={ MAX_EXCERPT_LENGTH }
+								required
 							/>
 						</ToolsPanelItem>
 					) }

@@ -14,6 +14,7 @@ import {
 	TextControl,
 	ExternalLink,
 	__experimentalInputControl as WCInputControl,
+	__experimentalNumberControl as NumberControl,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
@@ -175,12 +176,20 @@ export default function RSSEdit( {
 						onDeselect={ () => setAttributes( { itemsToShow: 5 } ) }
 						isShownByDefault
 					>
-						<RangeControl
+						<NumberControl
 							label={ __( 'Number of items' ) }
 							value={ itemsToShow }
-							onChange={ ( value ) =>
-								setAttributes( { itemsToShow: value } )
-							}
+							onChange={ ( value ) => {
+								const parsed = parseInt( String( value ), 10 );
+								if (
+									isNaN( parsed ) ||
+									parsed < DEFAULT_MIN_ITEMS ||
+									parsed > DEFAULT_MAX_ITEMS
+								) {
+									return;
+								}
+								setAttributes( { itemsToShow: parsed } );
+							} }
 							min={ DEFAULT_MIN_ITEMS }
 							max={ DEFAULT_MAX_ITEMS }
 							required
@@ -241,12 +250,23 @@ export default function RSSEdit( {
 							}
 							isShownByDefault
 						>
-							<RangeControl
+							<NumberControl
 								label={ __( 'Max number of words in excerpt' ) }
 								value={ excerptLength }
-								onChange={ ( value ) =>
-									setAttributes( { excerptLength: value } )
-								}
+								onChange={ ( value ) => {
+									const parsed = parseInt(
+										String( value ),
+										10
+									);
+									if (
+										isNaN( parsed ) ||
+										parsed < 10 ||
+										parsed > 100
+									) {
+										return;
+									}
+									setAttributes( { excerptLength: parsed } );
+								} }
 								min={ 10 }
 								max={ 100 }
 								required
