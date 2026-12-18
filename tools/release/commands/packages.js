@@ -1247,45 +1247,39 @@ async function deleteNpmReleasePreparedCommit(
 		.split( '\n' )
 		.map( ( line ) => line.trim().split( /\s+/ )[ 1 ] )
 		.filter( Boolean );
-	const tagRefs = preparedRefs.filter( ( ref ) =>
-		ref.startsWith( `${ refs.tags }/` )
+	const isTagRef = ( ref ) => ref.startsWith( `${ refs.tags }/` );
+	const tagRefs = preparedRefs.filter( isTagRef );
+	const stateRefs = preparedRefs.filter( ( ref ) => ! isTagRef( ref ) );
+	/*
+	 * A resume needs the commit ref, the route refs and at least one tag ref,
+	 * so delete them together in the last push.
+	 */
+	const lastTagCount = Math.max(
+		1,
+		NPM_RELEASE_TAG_PUSH_BATCH_SIZE - stateRefs.length
 	);
-	const preparedCommitRef = preparedRefs.find(
-		( ref ) => ref === refs.commit
-	);
-	const refsDeletedWithTags = new Set( tagRefs );
-	const tagRefChunks = chunk(
-		tagRefs,
-		NPM_RELEASE_TAG_PUSH_BATCH_SIZE - ( preparedCommitRef ? 1 : 0 )
-	);
-	for ( const [ index, tagRefChunk ] of tagRefChunks.entries() ) {
-		const refChunk =
-			index === 0 && preparedCommitRef
-				? [ preparedCommitRef, ...tagRefChunk ]
-				: tagRefChunk;
+	for ( const tagRefChunk of chunk(
+		tagRefs.slice( 0, -lastTagCount ),
+		NPM_RELEASE_TAG_PUSH_BATCH_SIZE
+	) ) {
 		await git.raw(
 			'push',
 			'--atomic',
 			'--no-follow-tags',
 			'origin',
 			'--delete',
-			...refChunk
+			...tagRefChunk
 		);
-		if ( index === 0 && preparedCommitRef ) {
-			refsDeletedWithTags.add( preparedCommitRef );
-		}
 	}
-	const stateRefs = preparedRefs.filter(
-		( ref ) => ! refsDeletedWithTags.has( ref )
-	);
-	if ( stateRefs.length ) {
+	const lastRefs = [ ...tagRefs.slice( -lastTagCount ), ...stateRefs ];
+	if ( lastRefs.length ) {
 		await git.raw(
 			'push',
 			'--atomic',
 			'--no-follow-tags',
 			'origin',
 			'--delete',
-			...stateRefs
+			...lastRefs
 		);
 	}
 }

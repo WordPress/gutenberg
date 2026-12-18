@@ -1664,7 +1664,7 @@ describe( 'prepared release refs', () => {
 		);
 	} );
 
-	it( 'deletes the prepared commit marker with the first tag batch', async () => {
+	it( 'deletes the prepared commit marker in the last push with the route refs and a tag', async () => {
 		const refs = getNpmReleasePreparedRefs( 'wp/latest' );
 		const tagRef = `${ refs.tags }/@wordpress/a11y@4.54.0`;
 		const releaseTypeRef = `${ refs.releaseType }/latest`;
@@ -1678,20 +1678,59 @@ describe( 'prepared release refs', () => {
 						`prepared-sha\t${ releaseTypeRef }`,
 					].join( '\n' )
 				)
-				.mockResolvedValueOnce()
-				.mockRejectedValueOnce( new Error( 'state cleanup failed' ) ),
+				.mockResolvedValueOnce(),
 		};
 
 		await expect(
 			deleteNpmReleasePreparedCommit( '/repo', 'wp/latest', { git } )
-		).rejects.toThrow( 'state cleanup failed' );
+		).resolves.toBeUndefined();
 		expect( git.raw.mock.calls[ 1 ] ).toEqual(
-			expect.arrayContaining( [ refs.commit, tagRef ] )
+			expect.arrayContaining( [
+				'--atomic',
+				refs.commit,
+				tagRef,
+				releaseTypeRef,
+			] )
 		);
-		expect( git.raw.mock.calls[ 2 ] ).toEqual(
-			expect.arrayContaining( [ releaseTypeRef ] )
+		expect( git.raw ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'keeps the prepared commit marker and route refs when an earlier tag batch fails', async () => {
+		const refs = getNpmReleasePreparedRefs( 'wp/latest' );
+		const stateRefs = [
+			refs.commit,
+			`${ refs.pluginReleaseBranch }/release/23.9`,
+			`${ refs.releaseType }/latest`,
+		];
+		const tagRefs = Array.from(
+			{ length: 60 },
+			( _, index ) => `${ refs.tags }/tag-${ index }`
 		);
-		expect( git.raw.mock.calls[ 2 ] ).not.toContain( refs.commit );
+		const git = {
+			raw: vi
+				.fn()
+				.mockResolvedValueOnce(
+					[ ...stateRefs, ...tagRefs ]
+						.map( ( ref ) => `prepared-sha\t${ ref }` )
+						.join( '\n' )
+				)
+				.mockResolvedValueOnce()
+				.mockRejectedValueOnce( new Error( 'tag batch failed' ) ),
+		};
+
+		await expect(
+			deleteNpmReleasePreparedCommit( '/repo', 'wp/latest', { git } )
+		).rejects.toThrow( 'tag batch failed' );
+		const deletions = git.raw.mock.calls
+			.slice( 1 )
+			.map( ( call ) => call.slice( call.indexOf( '--delete' ) + 1 ) );
+		expect(
+			deletions.flat().filter( ( ref ) => stateRefs.includes( ref ) )
+		).toEqual( [] );
+		expect( deletions ).toHaveLength( 2 );
+		for ( const deleted of deletions ) {
+			expect( deleted.length ).toBeLessThanOrEqual( 25 );
+		}
 	} );
 
 	it( 'cleans annotated package tags from a real scratch remote', async () => {
@@ -1736,6 +1775,191 @@ describe( 'prepared release refs', () => {
 			await fixture.cleanup();
 		}
 	} );
+
+	it(
+		'resumes a release whose prepared ref cleanup failed part way',
+		{ timeout: 30_000 },
+		async () => {
+			const fixture = await createGitFixture();
+			const npmReleaseBranch = 'wp/latest';
+			// More package tags than one deletion push holds.
+			const packageTags = Array.from(
+				{ length: 30 },
+				( _, index ) => `@wordpress/package-${ index }@1.0.1`
+			);
+			const packagePath = 'packages/release-package';
+			const writePackageFile = async ( file, content ) => {
+				await writeFile(
+					join( fixture.repositoryPath, packagePath, file ),
+					content
+				);
+				await fixture.git.add( `${ packagePath }/${ file }` );
+			};
+			const writeVersion = ( version ) =>
+				writePackageFile(
+					'package.json',
+					JSON.stringify(
+						{ name: 'release-package', private: false, version },
+						null,
+						2
+					) + '\n'
+				);
+			const listPreparedRefs = async () =>
+				(
+					await fixture.remote.raw(
+						'for-each-ref',
+						'--format=%(refname)',
+						'refs/npm-release'
+					)
+				)
+					.split( '\n' )
+					.filter( Boolean );
+			const config = {
+				gitWorkingDirectoryPath: fixture.repositoryPath,
+				interactive: false,
+				npmReleaseBranch,
+				releaseType: 'bugfix',
+			};
+
+			try {
+				await fixture.git.raw( 'branch', '-M', 'trunk' );
+				await mkdir( join( fixture.repositoryPath, packagePath ), {
+					recursive: true,
+				} );
+				await writeVersion( '1.0.0' );
+				await fixture.git.commit( 'Base version' );
+				await fixture.git.push( 'origin', 'trunk' );
+
+				const deletionPushes = [];
+				const failSecondDeletionPush = {
+					raw: ( ...args ) => {
+						if (
+							args[ 0 ] === 'push' &&
+							args.includes( '--delete' )
+						) {
+							deletionPushes.push(
+								args.slice( args.indexOf( '--delete' ) + 1 )
+							);
+							if ( deletionPushes.length === 2 ) {
+								return Promise.reject(
+									new Error( 'deletion push failed' )
+								);
+							}
+						}
+						return fixture.git.raw( ...args );
+					},
+				};
+				await expect(
+					runPackagesRelease( config, [], {
+						deletePreparedCommitFn: ( ...args ) =>
+							deleteNpmReleasePreparedCommit( ...args, {
+								git: failSecondDeletionPush,
+							} ),
+						prepareNpmReleaseFn: async () => {
+							await fixture.git.checkoutLocalBranch(
+								npmReleaseBranch
+							);
+							await writePackageFile(
+								'CHANGELOG.md',
+								'## 1.0.1\n'
+							);
+							await fixture.git.commit(
+								'Update changelog files'
+							);
+							return {
+								changelogCommit:
+									await fixture.git.revparse( 'HEAD' ),
+							};
+						},
+						publishPreparedPackagesToNpmFn: async () => {
+							await writeVersion( '1.0.1' );
+							await fixture.git.commit(
+								'chore(release): publish'
+							);
+							const publishCommit =
+								await fixture.git.revparse( 'HEAD' );
+							for ( const tagName of packageTags ) {
+								await fixture.git.raw(
+									'tag',
+									'-a',
+									tagName,
+									'-m',
+									tagName
+								);
+							}
+							await pushNpmReleasePreparedCommit(
+								{
+									gitWorkingDirectoryPath:
+										fixture.repositoryPath,
+									npmReleaseBranch,
+									packageTags,
+									pluginReleaseBranch: null,
+									publishCommit,
+									releaseType: 'bugfix',
+								},
+								{ git: fixture.git }
+							);
+							await fixture.git.push( [
+								'origin',
+								npmReleaseBranch,
+								...packageTags.map( getTagRefspec ),
+							] );
+							return publishCommit;
+						},
+					} )
+				).rejects.toThrow( 'deletion push failed' );
+				expect( console ).toHaveLogged();
+
+				expect( deletionPushes ).toHaveLength( 2 );
+				for ( const deleted of deletionPushes ) {
+					expect( deleted.length ).toBeLessThanOrEqual( 25 );
+				}
+				await expect( listPreparedRefs() ).resolves.not.toEqual( [] );
+				const trunkTip =
+					await fixture.remote.revparse( 'refs/heads/trunk' );
+
+				const resumePath = join( fixture.repositoryPath, 'resume' );
+				await fixture.git.clone(
+					pathToFileURL( fixture.remotePath ).href,
+					resumePath,
+					{ '--depth': 1, '--branch': 'trunk' }
+				);
+				const resume = simpleGit( resumePath );
+				await resume.addConfig( 'user.name', 'Release test' );
+				await resume.addConfig(
+					'user.email',
+					'release-test@example.com'
+				);
+				const prepareNpmReleaseFn = vi
+					.fn()
+					.mockRejectedValue(
+						new Error( 'The retry prepared a new release.' )
+					);
+				await runPackagesRelease(
+					{ ...config, gitWorkingDirectoryPath: resumePath },
+					[],
+					{ prepareNpmReleaseFn }
+				);
+				expect( console ).toHaveLogged();
+
+				await expect( listPreparedRefs() ).resolves.toEqual( [] );
+				await expect(
+					fixture.remote.revparse( 'refs/heads/trunk' )
+				).resolves.toBe( trunkTip );
+				await expect(
+					fixture.remote.raw(
+						'log',
+						'--format=%s',
+						'refs/heads/trunk'
+					)
+				).resolves.toBe(
+					'chore(release): publish\nUpdate changelog files\nBase version\nInitial commit\n'
+				);
+			} finally {
+				await fixture.cleanup();
+			}
+		}
+	);
 
 	it( 'does not follow public tags while pushing scratch refs', async () => {
 		const fixture = await createGitFixture();
