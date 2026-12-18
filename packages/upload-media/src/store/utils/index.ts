@@ -390,13 +390,24 @@ export async function vipsEditImage(
 	}
 
 	const { vipsEditImage: editImage } = await loadVipsModule();
+	const inputBuffer = await file.arrayBuffer();
+
+	// A cancel during the awaits above would otherwise start a new worker.
+	if ( signal?.aborted ) {
+		throw new Error( 'Operation aborted' );
+	}
+
 	const { buffer, width, height } = await editImage(
 		id,
-		await file.arrayBuffer(),
+		inputBuffer,
 		file.type,
 		modifiers,
 		{ quality }
 	);
+
+	if ( signal?.aborted ) {
+		throw new Error( 'Operation aborted' );
+	}
 
 	const basename = getFileBasename( file.name );
 	const editedBasename = /-edited(-\d+)?$/.test( basename )

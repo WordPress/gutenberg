@@ -1445,6 +1445,11 @@ export function editImageItem( id: QueueItemId, args?: EditImageItemArgs ) {
 				return;
 			}
 
+			// The item was cancelled while the edit ran.
+			if ( ! select.getItem( id ) ) {
+				return;
+			}
+
 			const blobUrl = createBlobURL( file );
 			dispatch< CacheBlobUrlAction >( {
 				type: Type.CacheBlobUrl,

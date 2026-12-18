@@ -1837,6 +1837,33 @@ describe( 'private actions', () => {
 			expect( dispatch.cancelItem ).not.toHaveBeenCalled();
 		} );
 
+		it( 'drops the result when the item was cancelled during the edit', async () => {
+			const edited = new ImageFile(
+				new File( [ 'edited' ], 'photo-edited.jpg', {
+					type: 'image/jpeg',
+				} ),
+				200,
+				300
+			);
+			vi.mocked( vipsEditImage ).mockResolvedValue( edited );
+			const dispatch = createDispatch();
+			const getItem = vi
+				.fn()
+				.mockReturnValueOnce( { id: 'item-1', file } )
+				.mockReturnValue( undefined );
+
+			await editImageItem( 'item-1', { modifiers } )( {
+				select: {
+					getItem,
+					getSettings: () => ( {} ),
+				},
+				dispatch,
+			} as unknown as ThunkArgs );
+
+			expect( createBlobURL ).not.toHaveBeenCalled();
+			expect( dispatch.finishOperation ).not.toHaveBeenCalled();
+		} );
+
 		it( 'checks the upload limit against the edited file, not the original', async () => {
 			// The original (7 bytes) is over the limit; the edit (2 bytes) is not.
 			const edited = new ImageFile(

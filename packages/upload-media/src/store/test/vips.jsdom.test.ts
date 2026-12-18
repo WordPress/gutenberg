@@ -426,6 +426,42 @@ describe( 'vips utilities', () => {
 			).rejects.toThrow( 'Operation aborted' );
 			expect( mockEditImage ).not.toHaveBeenCalled();
 		} );
+
+		it( 'does not start the edit when aborted while the file is read', async () => {
+			const controller = new AbortController();
+			const file = new File( [ 'x' ], 'test.jpg', {
+				type: 'image/jpeg',
+			} );
+			file.arrayBuffer = async () => {
+				controller.abort();
+				return new ArrayBuffer( 1 );
+			};
+
+			await expect(
+				vipsEditImage( 'item-1', file, modifiers, {
+					signal: controller.signal,
+				} )
+			).rejects.toThrow( 'Operation aborted' );
+			expect( mockEditImage ).not.toHaveBeenCalled();
+		} );
+
+		it( 'discards the result when aborted while the edit runs', async () => {
+			const controller = new AbortController();
+			mockEditImage.mockImplementation( async () => {
+				controller.abort();
+				return {
+					buffer: new ArrayBuffer( 10 ),
+					width: 200,
+					height: 300,
+				};
+			} );
+
+			await expect(
+				vipsEditImage( 'item-1', jpegFile, modifiers, {
+					signal: controller.signal,
+				} )
+			).rejects.toThrow( 'Operation aborted' );
+		} );
 	} );
 
 	describe( 'vipsEncodeCanvasAsJpeg', () => {
