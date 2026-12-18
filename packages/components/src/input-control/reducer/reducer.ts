@@ -225,7 +225,6 @@ export function useInputControlStateReducer(
 	return {
 		change,
 		commit,
-		dispatch,
 		drag,
 		dragEnd,
 		dragStart,
