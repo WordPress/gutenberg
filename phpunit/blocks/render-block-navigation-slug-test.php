@@ -472,4 +472,39 @@ class Render_Block_Navigation_Slug_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Footer link', $rendered );
 		$this->assertStringNotContainsString( 'Header link', $rendered );
 	}
+
+	/**
+	 * The slug in the markup is a stable key a plugin can rewrite before the
+	 * block renders, for example to serve a translated menu, so the template
+	 * holding the block never has to change.
+	 *
+	 * @covers ::gutenberg_render_block_core_navigation
+	 */
+	public function test_render_block_data_filter_can_swap_the_slug_reference() {
+		$swap_slug = static function ( $parsed_block ) {
+			if (
+				'core/navigation' === $parsed_block['blockName'] &&
+				'header' === ( $parsed_block['attrs']['slug'] ?? null )
+			) {
+				$parsed_block['attrs']['slug'] = 'footer';
+			}
+
+			return $parsed_block;
+		};
+		add_filter( 'render_block_data', $swap_slug );
+
+		$rendered = do_blocks( '<!-- wp:navigation {"slug":"header"} /-->' );
+
+		remove_filter( 'render_block_data', $swap_slug );
+
+		$this->assertStringContainsString( 'Footer link', $rendered );
+		$this->assertStringNotContainsString( 'Header link', $rendered );
+		// The renderer suffixes a name it has already seen in this process, so
+		// allow for a count after it.
+		$this->assertMatchesRegularExpression(
+			'/aria-label="Footer Menu( \d+)?"/',
+			$rendered,
+			'The navigation name should come from the menu the swapped slug resolves.'
+		);
+	}
 }
