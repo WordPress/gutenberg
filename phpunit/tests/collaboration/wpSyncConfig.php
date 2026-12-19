@@ -16,6 +16,7 @@ class Tests_Collaboration_WpSyncConfig extends WP_UnitTestCase {
 	protected static int $category_id;
 	protected static int $tag_id;
 	protected static int $comment_id;
+	protected static int $note_id;
 
 	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
 		self::$editor_id     = $factory->user->create( array( 'role' => 'editor' ) );
@@ -35,6 +36,12 @@ class Tests_Collaboration_WpSyncConfig extends WP_UnitTestCase {
 		self::$category_id   = $factory->category->create();
 		self::$tag_id        = $factory->tag->create();
 		self::$comment_id    = $factory->comment->create( array( 'comment_post_ID' => self::$post_id ) );
+		self::$note_id       = $factory->comment->create(
+			array(
+				'comment_post_ID' => self::$post_id,
+				'comment_type'    => 'note',
+			)
+		);
 	}
 
 	public static function wpTearDownAfterClass() {
@@ -45,6 +52,7 @@ class Tests_Collaboration_WpSyncConfig extends WP_UnitTestCase {
 		wp_delete_term( self::$category_id, 'category' );
 		wp_delete_term( self::$tag_id, 'post_tag' );
 		wp_delete_comment( self::$comment_id, true );
+		wp_delete_comment( self::$note_id, true );
 	}
 
 	public function test_parse_room_for_single_entity() {
@@ -205,6 +213,30 @@ class Tests_Collaboration_WpSyncConfig extends WP_UnitTestCase {
 		$this->assertTrue( WP_Sync_Config::can_user_sync_entity_type( 'root', 'comment', (string) self::$comment_id ) );
 	}
 
+	public function test_can_user_sync_single_note_entity() {
+		wp_set_current_user( self::$editor_id );
+
+		$this->assertTrue( WP_Sync_Config::can_user_sync_entity_type( 'commentType', 'note', (string) self::$note_id ) );
+	}
+
+	public function test_can_user_sync_single_note_entity_rejects_wrong_comment_type() {
+		wp_set_current_user( self::$editor_id );
+
+		$this->assertFalse( WP_Sync_Config::can_user_sync_entity_type( 'commentType', 'note', (string) self::$comment_id ) );
+	}
+
+	public function test_can_user_sync_rejects_unknown_comment_type_collection() {
+		wp_set_current_user( self::$editor_id );
+
+		$this->assertFalse( WP_Sync_Config::can_user_sync_entity_type( 'commentType', 'anything', null ) );
+	}
+
+	public function test_can_user_sync_single_note_entity_requires_edit_permission() {
+		wp_set_current_user( self::$subscriber_id );
+
+		$this->assertFalse( WP_Sync_Config::can_user_sync_entity_type( 'commentType', 'note', (string) self::$note_id ) );
+	}
+
 	/**
 	 * @dataProvider data_collection_entity_types
 	 *
@@ -224,9 +256,10 @@ class Tests_Collaboration_WpSyncConfig extends WP_UnitTestCase {
 	 */
 	public function data_collection_entity_types(): array {
 		return array(
-			'post type collection' => array( 'postType', 'post' ),
-			'taxonomy collection'  => array( 'taxonomy', 'category' ),
-			'root collection'      => array( 'root', 'site' ),
+			'post type collection'    => array( 'postType', 'post' ),
+			'taxonomy collection'     => array( 'taxonomy', 'category' ),
+			'root collection'         => array( 'root', 'site' ),
+			'comment type collection' => array( 'commentType', 'note' ),
 		);
 	}
 

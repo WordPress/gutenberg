@@ -54,14 +54,24 @@ import type {
 	NoteAnchor,
 	NoteId,
 } from './utils/types';
+import type { ReactionSummary } from './reactions/use-note-reactions';
 
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
 const EMPTY_ARRAY: never[] = [];
 
+/**
+ * A thread from the notes endpoint, which carries its replies.
+ */
+type NoteRecord = Comment< 'edit' > & {
+	replies?: Comment< 'edit' >[];
+	reply_count?: number;
+};
+
 export interface ThreadRecord extends Omit< Comment< 'edit' >, 'status' > {
 	status: string;
-	reply: ThreadRecord[];
+	replies: ThreadRecord[];
+	reaction_summary?: ReactionSummary | null;
 	blockClientIds: string[];
 	blockClientId: string | null;
 	_links?: Record< string, unknown >;
@@ -77,14 +87,12 @@ export const NoteDraftsContext = createContext< Map< NoteId, string > >(
 export function useNoteThreads( postId: number | string | null | undefined ) {
 	const queryArgs = {
 		post: postId,
-		type: 'note',
-		status: 'all',
 		per_page: -1,
 	};
 
-	const { records: threads } = useEntityRecords< Comment< 'edit' > >(
-		'root',
-		'comment',
+	const { records: threads } = useEntityRecords< NoteRecord >(
+		'commentType',
+		'note',
 		queryArgs,
 		{ enabled: !! postId && typeof postId === 'number' }
 	);
@@ -132,7 +140,7 @@ export function useNoteThreads( postId: number | string | null | undefined ) {
 		/*
 		 * Single pass over blockNotes builds the forward map and reverse lookup
 		 * together. getNoteIdsFromMetadata returns numeric ids, matching the
-		 * types returned by the comments REST endpoint.
+		 * types returned by the notes REST endpoint.
 		 */
 		const blocksWithNotes: Record< string, number[] > = {};
 		// Duplicating or splitting a block copies its notes, so a note can
@@ -155,31 +163,28 @@ export function useNoteThreads( postId: number | string | null | undefined ) {
 			}
 		}
 
-		// Materialize threads; collect roots; replies linked in a second pass
-		// via unshift to invert order (matches prior reverse semantics).
+		/*
+		 * The notes endpoint returns whole threads: every record is top level
+		 * and already carries its replies, oldest first. Only the block link
+		 * has to be resolved here.
+		 */
 		const threadsById = new Map< number, ThreadRecord >();
-		const rootThreads: ThreadRecord[] = [];
-		for ( const item of threads ) {
-			const blockClientIds =
-				( item.parent === 0 && clientIdsByNoteId.get( item.id ) ) || [];
+		const rootThreads: ThreadRecord[] = threads.map( ( item ) => {
+			const blockClientIds = clientIdsByNoteId.get( item.id ) || [];
 			const thread: ThreadRecord = {
 				...item,
-				reply: [],
+				replies: ( item.replies ?? [] ).map( ( reply ) => ( {
+					...reply,
+					replies: [],
+					blockClientIds: [],
+					blockClientId: null,
+				} ) ),
 				blockClientIds,
 				blockClientId: blockClientIds[ 0 ] ?? null,
 			};
 			threadsById.set( item.id, thread );
-			if ( item.parent === 0 ) {
-				rootThreads.push( thread );
-			}
-		}
-		for ( const item of threads ) {
-			if ( item.parent !== 0 ) {
-				threadsById
-					.get( item.parent )
-					?.reply.unshift( threadsById.get( item.id )! );
-			}
-		}
+			return thread;
+		} );
 
 		if ( rootThreads.length === 0 ) {
 			return { notes: [], unresolvedNotes: [] };
@@ -443,13 +448,12 @@ export function useNoteActions() {
 			const clientIds = ! parent ? getNoteClientIds() : [];
 
 			const savedRecord = ( await saveEntityRecord(
-				'root',
-				'comment',
+				'commentType',
+				'note',
 				{
 					post: getCurrentPostId(),
 					content,
 					status: 'hold',
-					type: 'note',
 					parent: parent || 0,
 				},
 				{ throwOnError: true }
@@ -511,8 +515,8 @@ export function useNoteActions() {
 			if ( status === 'approved' || status === 'hold' ) {
 				// First, update the thread status.
 				await saveEntityRecord(
-					'root',
-					'comment',
+					'commentType',
+					'note',
 					{
 						id,
 						status,
@@ -526,7 +530,6 @@ export function useNoteActions() {
 				const newNoteData = {
 					post: getCurrentPostId(),
 					content: content || '', // Empty content for resolve, content for reopen.
-					type: 'note',
 					status,
 					parent: id,
 					meta: {
@@ -536,8 +539,8 @@ export function useNoteActions() {
 				};
 
 				const savedRecord = await saveEntityRecord(
-					'root',
-					'comment',
+					'commentType',
+					'note',
 					newNoteData,
 					{
 						throwOnError: true,
@@ -568,8 +571,8 @@ export function useNoteActions() {
 			};
 
 			const savedRecord = await saveEntityRecord(
-				'root',
-				'comment',
+				'commentType',
+				'note',
 				updateData,
 				{
 					throwOnError: true,
@@ -595,8 +598,8 @@ export function useNoteActions() {
 		try {
 			// Untrash first, so a failure doesn't leave an anchor without a note.
 			await saveEntityRecord(
-				'root',
-				'comment',
+				'commentType',
+				'note',
 				{ id: noteId, status: 'untrash' },
 				{ throwOnError: true }
 			);
@@ -654,8 +657,8 @@ export function useNoteActions() {
 			// and there's nothing for Undo to bring back.
 			const canMoveToTrash = !! note._links?.[ 'wp:action-trash' ];
 			await deleteEntityRecord(
-				'root',
-				'comment',
+				'commentType',
+				'note',
 				note.id,
 				canMoveToTrash ? undefined : { force: true },
 				{ throwOnError: true }

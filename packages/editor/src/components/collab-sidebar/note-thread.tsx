@@ -270,7 +270,7 @@ export function NoteThread( {
 		focusThreadOrAdjacent( note, null );
 	}
 
-	const allReplies = note?.reply || [];
+	const allReplies = note?.replies || [];
 	// Resolving is a thread-level state: it lives on the root note, and a
 	// resolved thread is an archived conversation. Replies carry their own
 	// status, so reaction controls have to read the root's.
