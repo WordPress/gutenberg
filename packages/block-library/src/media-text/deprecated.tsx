@@ -12,6 +12,7 @@ import type {
 	BlockSaveProps,
 } from '@wordpress/blocks';
 import { DEFAULT_MEDIA_SIZE_SLUG } from './constants';
+import { imageFillStyles } from './image-fill';
 import type {
 	FocalPoint,
 	MediaTextAttributes,
@@ -74,6 +75,16 @@ const migrateDefaultAlign = ( attributes: MediaTextDeprecatedAttributes ) => {
 		align: 'wide',
 	};
 };
+
+// Blocks saved before the aspect ratio support have no `is-aspect-ratio-aware`
+// class. The current version defaults `isAspectRatioAware` to `true`, so this
+// sets it to `false` explicitly, keeping their markup valid when reloaded.
+const migrateAspectRatioAware = (
+	attributes: MediaTextDeprecatedAttributes
+) => ( {
+	...attributes,
+	isAspectRatioAware: false,
+} );
 
 const v0Attributes = {
 	align: {
@@ -278,6 +289,273 @@ const v7Supports = {
 	},
 };
 
+const v8Attributes = {
+	align: {
+		type: 'string',
+		default: 'none',
+	},
+	mediaAlt: {
+		type: 'string',
+		source: 'attribute',
+		selector: 'figure img',
+		attribute: 'alt',
+		default: '',
+		role: 'content',
+	},
+	mediaPosition: {
+		type: 'string',
+		default: 'left',
+	},
+	mediaId: {
+		type: 'number',
+		role: 'content',
+	},
+	mediaUrl: {
+		type: 'string',
+		source: 'attribute',
+		selector: 'figure video,figure img',
+		attribute: 'src',
+		role: 'content',
+	},
+	mediaLink: {
+		type: 'string',
+	},
+	linkDestination: {
+		type: 'string',
+	},
+	linkTarget: {
+		type: 'string',
+		source: 'attribute',
+		selector: 'figure a',
+		attribute: 'target',
+	},
+	href: {
+		type: 'string',
+		source: 'attribute',
+		selector: 'figure a',
+		attribute: 'href',
+		role: 'content',
+	},
+	rel: {
+		type: 'string',
+		source: 'attribute',
+		selector: 'figure a',
+		attribute: 'rel',
+	},
+	linkClass: {
+		type: 'string',
+		source: 'attribute',
+		selector: 'figure a',
+		attribute: 'class',
+	},
+	mediaType: {
+		type: 'string',
+		role: 'content',
+	},
+	mediaWidth: {
+		type: 'number',
+		default: 50,
+	},
+	mediaSizeSlug: {
+		type: 'string',
+	},
+	isStackedOnMobile: {
+		type: 'boolean',
+		default: true,
+	},
+	verticalAlignment: {
+		type: 'string',
+	},
+	imageFill: {
+		type: 'boolean',
+	},
+	focalPoint: {
+		type: 'object',
+	},
+	useFeaturedImage: {
+		type: 'boolean',
+		default: false,
+	},
+	isAspectRatioAware: {
+		type: 'boolean',
+		default: false,
+	},
+};
+
+const v8Supports = {
+	anchor: true,
+	align: [ 'wide', 'full' ],
+	html: false,
+	background: {
+		backgroundImage: true,
+		backgroundSize: true,
+		gradient: true,
+	},
+	__experimentalBorder: {
+		color: true,
+		radius: true,
+		style: true,
+		width: true,
+		__experimentalDefaultControls: {
+			color: true,
+			radius: true,
+			style: true,
+			width: true,
+		},
+	},
+	color: {
+		gradients: true,
+		heading: true,
+		link: true,
+		button: true,
+		__experimentalDefaultControls: {
+			background: true,
+			text: true,
+		},
+	},
+	dimensions: {
+		minHeight: true,
+		minWidth: true,
+	},
+	spacing: {
+		margin: true,
+		padding: true,
+	},
+	shadow: true,
+	typography: {
+		fontSize: true,
+		lineHeight: true,
+		__experimentalFontFamily: true,
+		__experimentalFontWeight: true,
+		__experimentalFontStyle: true,
+		__experimentalTextTransform: true,
+		__experimentalTextDecoration: true,
+		__experimentalLetterSpacing: true,
+		__experimentalDefaultControls: {
+			fontSize: true,
+		},
+	},
+	filter: {
+		duotone: true,
+	},
+	interactivity: {
+		clientNavigation: true,
+	},
+	allowedBlocks: true,
+};
+
+// Version before the media wrapper got the `is-aspect-ratio-aware` class. The
+// current version defaults `isAspectRatioAware` to `true`. Blocks saved before
+// then keep it off, so their markup is left as it is and their media keeps the
+// default `object-fit`.
+const v8 = {
+	attributes: v8Attributes,
+	supports: v8Supports,
+	usesContext: [ 'postId', 'postType' ],
+	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
+		const {
+			isStackedOnMobile,
+			mediaAlt,
+			mediaPosition,
+			mediaType,
+			mediaUrl,
+			mediaWidth,
+			mediaId,
+			verticalAlignment,
+			imageFill,
+			focalPoint,
+			linkClass,
+			href,
+			linkTarget,
+			rel,
+		} = attributes;
+		const mediaSizeSlug =
+			attributes.mediaSizeSlug || DEFAULT_MEDIA_SIZE_SLUG;
+		const newRel = ! rel ? undefined : rel;
+
+		const imageClasses = clsx( {
+			[ `wp-image-${ mediaId }` ]: mediaId && mediaType === 'image',
+			[ `size-${ mediaSizeSlug }` ]: mediaId && mediaType === 'image',
+		} );
+
+		const positionStyles = imageFill
+			? imageFillStyles( mediaUrl, focalPoint )
+			: {};
+
+		let image = mediaUrl ? (
+			<img
+				src={ mediaUrl }
+				alt={ mediaAlt }
+				className={ ( imageClasses || null ) as string | undefined }
+				style={ positionStyles }
+			/>
+		) : null;
+
+		if ( href ) {
+			image = (
+				<a
+					className={ linkClass }
+					href={ href }
+					target={ linkTarget }
+					rel={ newRel }
+				>
+					{ image }
+				</a>
+			);
+		}
+
+		const mediaTypeRenders = {
+			image: () => image,
+			video: () => <video controls src={ mediaUrl } />,
+		};
+		const className = clsx( {
+			'has-media-on-the-right': 'right' === mediaPosition,
+			'is-stacked-on-mobile': isStackedOnMobile,
+			[ `is-vertically-aligned-${ verticalAlignment }` ]:
+				verticalAlignment,
+			'is-image-fill-element': imageFill,
+		} );
+
+		let gridTemplateColumns: string | undefined;
+		if ( mediaWidth !== DEFAULT_MEDIA_WIDTH ) {
+			gridTemplateColumns =
+				'right' === mediaPosition
+					? `auto ${ mediaWidth }%`
+					: `${ mediaWidth }% auto`;
+		}
+		const style = {
+			gridTemplateColumns,
+		};
+
+		if ( 'right' === mediaPosition ) {
+			return (
+				<div { ...useBlockProps.save( { className, style } ) }>
+					<div
+						{ ...useInnerBlocksProps.save( {
+							className: 'wp-block-media-text__content',
+						} ) }
+					/>
+					<figure className="wp-block-media-text__media">
+						{ ( mediaTypeRenders[ mediaType! ] || noop )() }
+					</figure>
+				</div>
+			);
+		}
+		return (
+			<div { ...useBlockProps.save( { className, style } ) }>
+				<figure className="wp-block-media-text__media">
+					{ ( mediaTypeRenders[ mediaType! ] || noop )() }
+				</figure>
+				<div
+					{ ...useInnerBlocksProps.save( {
+						className: 'wp-block-media-text__content',
+					} ) }
+				/>
+			</div>
+		);
+	},
+};
+
 // Version with 'none' as the default alignment.
 // See: https://github.com/WordPress/gutenberg/pull/64981
 const v7 = {
@@ -390,6 +668,7 @@ const v7 = {
 			</div>
 		);
 	},
+	migrate: migrateAspectRatioAware,
 };
 
 // Version with wide as the default alignment.
@@ -503,7 +782,7 @@ const v6 = {
 			</div>
 		);
 	},
-	migrate: migrateDefaultAlign,
+	migrate: compose( migrateDefaultAlign, migrateAspectRatioAware ),
 	isEligible(
 		attributes: MediaTextDeprecatedAttributes,
 		_innerBlocks: Block[],
@@ -643,7 +922,7 @@ const v5 = {
 			</div>
 		);
 	},
-	migrate: migrateDefaultAlign,
+	migrate: compose( migrateDefaultAlign, migrateAspectRatioAware ),
 };
 
 // Version with CSS grid
@@ -741,7 +1020,7 @@ const v4 = {
 			</div>
 		);
 	},
-	migrate: migrateDefaultAlign,
+	migrate: compose( migrateDefaultAlign, migrateAspectRatioAware ),
 };
 
 // Version with ad-hoc color attributes
@@ -799,7 +1078,11 @@ const v3 = {
 			type: 'object',
 		},
 	},
-	migrate: compose( migrateCustomColors, migrateDefaultAlign ),
+	migrate: compose(
+		migrateCustomColors,
+		migrateDefaultAlign,
+		migrateAspectRatioAware
+	),
 	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
 			backgroundColor,
@@ -923,7 +1206,11 @@ const v2 = {
 			type: 'object',
 		},
 	},
-	migrate: compose( migrateCustomColors, migrateDefaultAlign ),
+	migrate: compose(
+		migrateCustomColors,
+		migrateDefaultAlign,
+		migrateAspectRatioAware
+	),
 	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
 			backgroundColor,
@@ -1016,7 +1303,7 @@ const v1 = {
 			attribute: 'src',
 		},
 	},
-	migrate: migrateDefaultAlign,
+	migrate: compose( migrateDefaultAlign, migrateAspectRatioAware ),
 	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
 			backgroundColor,
@@ -1069,6 +1356,7 @@ const v1 = {
 };
 
 export default [
+	v8,
 	v7,
 	v6,
 	v5,

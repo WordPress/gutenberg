@@ -1,0 +1,38 @@
+[
+	{
+		"name": "core/media-text",
+		"isValid": true,
+		"attributes": {
+			"align": "none",
+			"mediaAlt": "",
+			"mediaPosition": "left",
+			"mediaUrl": "https://example.com/a.jpg",
+			"mediaType": "image",
+			"mediaWidth": 50,
+			"isStackedOnMobile": true,
+			"isAspectRatioAware": true,
+			"imageFill": true,
+			"focalPoint": {
+				"x": 0.2,
+				"y": 0.3
+			},
+			"useFeaturedImage": false,
+			"style": {
+				"dimensions": {
+					"aspectRatio": "4/3"
+				}
+			}
+		},
+		"innerBlocks": [
+			{
+				"name": "core/paragraph",
+				"isValid": true,
+				"attributes": {
+					"content": "Text",
+					"dropCap": false
+				},
+				"innerBlocks": []
+			}
+		]
+	}
+]

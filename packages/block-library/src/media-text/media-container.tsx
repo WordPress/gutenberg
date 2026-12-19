@@ -84,15 +84,18 @@ function ToolbarEditButton( {
 
 function PlaceholderContainer( {
 	className,
+	dimensionsProps,
 	mediaUrl,
 	onSelectMedia,
 	toggleUseFeaturedImage,
-}: {
-	className?: string;
-	mediaUrl?: string;
-	onSelectMedia: ( media?: MediaTextMedia ) => void;
-	toggleUseFeaturedImage: () => void;
-} ) {
+}: Pick<
+	MediaContainerProps,
+	| 'className'
+	| 'dimensionsProps'
+	| 'mediaUrl'
+	| 'onSelectMedia'
+	| 'toggleUseFeaturedImage'
+> ) {
 	const { createErrorNotice } = useDispatch( noticesStore );
 
 	const onUploadError = ( message: string ) => {
@@ -111,7 +114,8 @@ function PlaceholderContainer( {
 			labels={ {
 				title: __( 'Media area' ),
 			} }
-			className={ className }
+			className={ clsx( className, dimensionsProps.className ) }
+			style={ dimensionsProps.style }
 			onSelect={ onSelectMedia }
 			onToggleFeaturedImage={ toggleUseFeaturedImage }
 			allowedTypes={ ALLOWED_MEDIA_TYPES }
@@ -127,10 +131,12 @@ function MediaContainer(
 	ref: ForwardedRef< HTMLElement >
 ) {
 	const {
+		dimensionsProps,
 		className,
 		commitWidthChange,
 		focalPoint,
 		imageFill,
+		isAspectRatioAware,
 		isSelected,
 		isStackedOnMobile,
 		mediaAlt,
@@ -191,10 +197,22 @@ function MediaContainer(
 			left: enableResize && mediaPosition === 'right',
 		};
 
-		const positionStyles =
+		const imageFillStyle =
 			mediaType === 'image' && imageFill
 				? imageFillStyles( mediaUrl || featuredImageURL, focalPoint )
 				: {};
+
+		const mediaClassName = ! imageFill
+			? dimensionsProps.className
+			: undefined;
+
+		let mediaStyles = imageFill ? imageFillStyle : dimensionsProps.style;
+		if ( ! imageFill && isAspectRatioAware && focalPoint ) {
+			mediaStyles = {
+				...dimensionsProps.style,
+				...imageFillStyles( mediaUrl || featuredImageURL, focalPoint ),
+			};
+		}
 
 		const mediaTypeRenderers = {
 			image: () =>
@@ -203,7 +221,8 @@ function MediaContainer(
 						ref={ refMedia as RefObject< HTMLImageElement > }
 						src={ featuredImageURL }
 						alt={ featuredImageAlt }
-						style={ positionStyles }
+						className={ mediaClassName }
+						style={ mediaStyles }
 					/>
 				) : (
 					mediaUrl && (
@@ -211,7 +230,8 @@ function MediaContainer(
 							ref={ refMedia as RefObject< HTMLImageElement > }
 							src={ mediaUrl }
 							alt={ mediaAlt }
-							style={ positionStyles }
+							className={ mediaClassName }
+							style={ mediaStyles }
 						/>
 					)
 				),
@@ -220,6 +240,8 @@ function MediaContainer(
 					controls
 					ref={ refMedia as RefObject< HTMLVideoElement > }
 					src={ mediaUrl }
+					className={ dimensionsProps.className }
+					style={ dimensionsProps.style }
 				/>
 			),
 		};
@@ -250,8 +272,14 @@ function MediaContainer(
 				{ ! useFeaturedImage && <PlaceholderContainer { ...props } /> }
 				{ ! featuredImageURL && useFeaturedImage && (
 					<Placeholder
-						className="wp-block-media-text--placeholder-image"
-						style={ positionStyles }
+						className={ clsx(
+							'wp-block-media-text--placeholder-image',
+							dimensionsProps.className
+						) }
+						style={ {
+							...imageFillStyle,
+							...dimensionsProps.style,
+						} }
 						withIllustration
 					/>
 				) }
