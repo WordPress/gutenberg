@@ -21,9 +21,12 @@ export interface TermWithName {
 
 export type DeviceType = 'Desktop' | 'Tablet' | 'Mobile';
 
+export type ViewportSetting =
+	string | { breakpoint?: string; preview?: string };
+
 export interface ViewportSettings {
-	mobile?: string;
-	tablet?: string;
+	mobile?: ViewportSetting;
+	tablet?: ViewportSetting;
 }
 
 export interface SiteSettings {
