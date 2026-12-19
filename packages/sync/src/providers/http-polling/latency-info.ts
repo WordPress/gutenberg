@@ -1,6 +1,3 @@
-/**
- * Internal dependencies
- */
 import { POLLING_INTERVAL_BACKGROUND_TAB_IN_MS } from './config';
 
 const MEDIUM_RTT_THRESHOLD_IN_MS = 500;

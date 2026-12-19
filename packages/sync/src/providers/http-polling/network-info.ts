@@ -1,6 +1,3 @@
-/**
- * Internal dependencies
- */
 import { POLLING_INTERVAL_BACKGROUND_TAB_IN_MS } from './config';
 
 type EffectiveConnectionType = 'slow-2g' | '2g' | '3g' | '4g';

@@ -863,10 +863,6 @@ function poll(): void {
 			pollInterval = getPollIntervalForCurrentState();
 			isPollBackoffPending = false;
 		} catch ( error ) {
-			// The retry delay set below must run its course: a network change
-			// should not reschedule it with a regular polling interval.
-			isPollBackoffPending = true;
-
 			// A 403 response means the user does not have permission to
 			// sync a specific entity. Silently unregister the affected
 			// room(s) and let polling continue for the rest.
@@ -908,6 +904,8 @@ function poll(): void {
 				pollInterval = hasCollaborators
 					? ERROR_RETRY_DELAYS_WITH_COLLABORATORS_MS[ 0 ]
 					: ERROR_RETRY_DELAYS_SOLO_MS[ 0 ];
+				// Keep this retry delay if the network changes before it runs.
+				isPollBackoffPending = true;
 				restoreExactUpdates( payload );
 
 				for ( const room of payload.rooms ) {
@@ -968,6 +966,9 @@ function poll(): void {
 					pollInterval = MANUAL_RETRY_INTERVAL_MS;
 					isManualRetry = false;
 				}
+
+				// Keep this retry delay if the network changes before it runs.
+				isPollBackoffPending = true;
 
 				// Recover from the failed request. We don't know whether the server stored
 				// our updates before the error occurred (e.g. a network timeout after a
