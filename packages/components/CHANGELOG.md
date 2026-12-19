@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `CustomGradientPicker`: Allow keyboard users to add gradient control points.
+
 ## 45.2.0 (2026-12-16)
 
 ### Enhancements

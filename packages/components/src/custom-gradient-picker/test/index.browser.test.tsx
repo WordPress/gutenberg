@@ -33,6 +33,52 @@ function ControlledCustomGradientPicker( {
 
 describe( 'CustomGradientPicker', () => {
 	describe( 'new gradient stop color picker', () => {
+		it.each( [
+			[ '#000 0%,#aaa 20%,#fff 100%', 60 ],
+			[ '#000 0%,#aaa 80%,#bbb 40%,#fff 100%', 20 ],
+			[
+				'#000 0%,#111 20%,#222 35%,#333 50%,#444 65%,#555 80%,#666 95%',
+				10,
+			],
+		] as const )(
+			'adds a point without hovering for %s',
+			async ( stops, position ) => {
+				const user = userEvent.setup();
+				await render(
+					<ControlledCustomGradientPicker
+						initialValue={ `linear-gradient(90deg,${ stops })` }
+					/>
+				);
+
+				screen.getByRole( 'button', { name: /position 0%/ } ).focus();
+				await user.tab( { shift: true } );
+				const add = screen.getByRole( 'button', {
+					name: 'Add control point',
+				} );
+				expect( add ).toHaveFocus();
+				expect( add ).toBeVisible();
+				await user.keyboard( '[Enter]' );
+				expect(
+					screen.getByRole( 'slider', { name: 'Color' } )
+				).toHaveFocus();
+				await user.keyboard( '[ArrowRight][Escape]' );
+				expect(
+					screen.getByRole( 'button', {
+						name: new RegExp( `position ${ position }%` ),
+					} )
+				).toHaveFocus();
+			}
+		);
+
+		it( 'omits the inserter when no gap has room for another point', async () => {
+			await render(
+				<ControlledCustomGradientPicker initialValue="linear-gradient(90deg,#000 0%,#111 15%,#222 30%,#333 45%,#444 60%,#555 75%,#666 90%,#777 100%)" />
+			);
+			expect(
+				screen.queryByRole( 'button', { name: 'Add control point' } )
+			).not.toBeInTheDocument();
+		} );
+
 		it( 'preserves visual saturation when setting a new stop color through black', async () => {
 			const { container } = await render(
 				<ControlledCustomGradientPicker />
@@ -49,11 +95,9 @@ describe( 'CustomGradientPicker', () => {
 				position: { x: barBounds.width / 2, y: barBounds.height / 2 },
 			} );
 
-			// eslint-disable-next-line testing-library/no-node-access
-			const insertButton = container.querySelector(
-				'.components-custom-gradient-picker__insert-point-dropdown'
-			) as HTMLElement;
-			expect( insertButton ).toBeTruthy();
+			const insertButton = screen.getByRole( 'button', {
+				name: 'Add control point',
+			} );
 			await userEvent.click( insertButton );
 
 			const colorSlider = screen.getByRole( 'slider', { name: 'Color' } );
@@ -113,8 +157,7 @@ describe( 'CustomGradientPicker', () => {
 				<ControlledCustomGradientPicker initialValue="linear-gradient(90deg,#ff0000 40%,#0000ff 50%)" />
 			);
 
-			// Focus the point directly, not with Tab. A pointer left over the bar
-			// by an earlier test adds an insert-point button before the points.
+			// Focus the point directly, not with Tab. The inserter comes before the points.
 			screen
 				.getByRole( 'button', {
 					name: /position 40% with color code #ff0000/,
@@ -435,10 +478,9 @@ describe( 'CustomGradientBar', () => {
 			};
 
 			await userEvent.hover( bar, { position } );
-			// eslint-disable-next-line testing-library/no-node-access -- The inserter has no accessible name.
-			const inserter = container.querySelector< HTMLElement >(
-				'.components-custom-gradient-picker__insert-point-dropdown'
-			)!;
+			const inserter = screen.getByRole( 'button', {
+				name: 'Add control point',
+			} );
 			expect( inserter ).toBeVisible();
 			await userEvent.click( bar, { position } );
 			expect( inserter ).toHaveAttribute( 'aria-expanded', 'true' );

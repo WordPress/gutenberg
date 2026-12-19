@@ -97,7 +97,7 @@ export type CustomGradientBarReducerState =
 export type CustomGradientBarReducerAction =
 	| { type: 'MOVE_INSERTER'; insertPosition: number }
 	| { type: 'STOP_INSERTER_MOVE' }
-	| { type: 'OPEN_INSERTER' }
+	| { type: 'OPEN_INSERTER'; insertPosition: number }
 	| { type: 'CLOSE_INSERTER' }
 	| { type: 'START_CONTROL_CHANGE' }
 	| { type: 'STOP_CONTROL_CHANGE' };
