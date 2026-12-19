@@ -1,9 +1,9 @@
 import { renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerBlockType, unregisterBlockType } from '@wordpress/blocks';
-import type { BlockConfiguration } from '@wordpress/blocks';
+import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import type { PanelStyle } from '../../components/global-styles/types';
-import color from '../color';
+import color, { addTransforms } from '../color';
 
 vi.mock(
 	import( '../../components/use-settings' ),
@@ -284,5 +284,123 @@ describe( 'color addSaveProps', () => {
 				color.addSaveProps( {}, BLOCK_NAME, { style: fontSizeValue } )
 			)
 		).toEqual( [ 'className' ] );
+	} );
+} );
+
+describe( 'color addTransforms', () => {
+	function makeBlock( name: string, attributes: Record< string, unknown > ) {
+		return {
+			clientId: name,
+			name,
+			isValid: true,
+			attributes,
+			innerBlocks: [],
+		} as unknown as Block;
+	}
+
+	beforeEach( () => {
+		registerWithSkip();
+	} );
+
+	afterEach( () => {
+		unregisterBlockType( BLOCK_NAME );
+	} );
+
+	it( 'copies a gradient from the source block', () => {
+		const result = makeBlock( BLOCK_NAME, {} );
+		const source = [ makeBlock( 'test/source', { gradient: 'vivid' } ) ];
+
+		expect(
+			addTransforms( result, source, 0, [ result ] ).attributes
+		).toEqual( { gradient: 'vivid' } );
+	} );
+
+	it.each( [
+		[ 'a named background color', { backgroundColor: 'accent' } ],
+		[ 'a custom background color', { style: colorValue } ],
+	] )(
+		'does not copy a gradient onto a block that has %s',
+		( _label, attributes ) => {
+			const result = makeBlock( BLOCK_NAME, attributes );
+			const source = [
+				makeBlock( 'test/source', { gradient: 'vivid' } ),
+			];
+
+			expect(
+				addTransforms( result, source, 0, [ result ] ).attributes
+			).toEqual( attributes );
+		}
+	);
+
+	it.each( [
+		[ 'a named gradient', { gradient: 'vivid' } ],
+		[ 'a custom gradient', { style: colorGradientValue } ],
+	] )(
+		'does not copy a background color onto a block that has %s',
+		( _label, attributes ) => {
+			const result = makeBlock( BLOCK_NAME, attributes );
+			const source = [
+				makeBlock( 'test/source', { backgroundColor: 'accent' } ),
+			];
+
+			expect(
+				addTransforms( result, source, 0, [ result ] ).attributes
+			).toEqual( attributes );
+		}
+	);
+
+	describe( 'for a block that uses a color attribute name for its own value', () => {
+		const OWN_BLOCK_NAME = 'test/color-own-attribute';
+
+		function registerOwn(
+			colorSupport: Record< string, boolean >,
+			attributes: Record< string, { type: string } >
+		) {
+			// The test block needs no edit.
+			registerBlockType( OWN_BLOCK_NAME, {
+				apiVersion: 3,
+				title: 'Test block',
+				category: 'design',
+				save: () => null,
+				attributes,
+				supports: { color: colorSupport },
+			} as unknown as BlockConfiguration );
+		}
+
+		afterEach( () => {
+			unregisterBlockType( OWN_BLOCK_NAME );
+		} );
+
+		it( 'copies a background color when the block has no gradient support', () => {
+			registerOwn(
+				{ background: true, text: true },
+				{ gradient: { type: 'boolean' } }
+			);
+			const result = makeBlock( OWN_BLOCK_NAME, { gradient: true } );
+			const source = [
+				makeBlock( 'test/source', { backgroundColor: 'accent' } ),
+			];
+
+			expect(
+				addTransforms( result, source, 0, [ result ] ).attributes
+			).toEqual( { gradient: true, backgroundColor: 'accent' } );
+		} );
+
+		it( 'copies a gradient when the block has no background color support', () => {
+			registerOwn(
+				{ background: false, gradients: true },
+				{ backgroundColor: { type: 'string' } }
+			);
+			const result = makeBlock( OWN_BLOCK_NAME, {
+				backgroundColor: 'own-value',
+			} );
+			const source = [
+				makeBlock( 'test/source', { gradient: 'vivid' } ),
+			];
+
+			expect(
+				addTransforms( result, source, 0, [ result ] ).attributes
+			).toEqual( { backgroundColor: 'own-value', gradient: 'vivid' } );
+		} );
 	} );
 } );
