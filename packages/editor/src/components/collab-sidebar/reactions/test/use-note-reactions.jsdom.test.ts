@@ -5,7 +5,7 @@ import {
 	fetchNoteReactions,
 } from '../use-note-reactions';
 
-vi.mock( import( '@wordpress/api-fetch' ), () => ( { default: vi.fn() } ) );
+vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
 
 const summary = { 2764: { count: 2, current_user_reaction: 99 } };
 
