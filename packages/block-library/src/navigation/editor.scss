@@ -93,12 +93,44 @@
 	flex-grow: 1;
 }
 
-// The read-only preview of a menu needs a wrapper element to make its items
-// inert. Keep that wrapper out of the navigation's flex layout, and pass the
-// block gap through to the menu items, which inherit it.
+// The read-only preview of a menu needs a wrapper element to stop its links
+// from navigating. Keep that wrapper out of the navigation's flex layout, and
+// pass the block gap through to the menu items, which inherit it.
 .wp-block-navigation__read-only-items {
 	display: contents;
 	gap: inherit;
+
+	// The links and buttons can't be used, so don't suggest they can.
+	a,
+	button {
+		cursor: default;
+	}
+}
+
+// The preview's list has the `wp-block-navigation` class too, and it is never
+// selected, so the rule above that hides submenus while an unselected
+// Navigation block is hovered always matches it. The selectors below are
+// specific enough to outweigh that rule.
+
+// Closed submenus in the read-only preview are hidden visually, but not from
+// assistive technology, so screen reader users can read the whole menu.
+.wp-block-navigation .wp-block-navigation__read-only-items .has-child .wp-block-navigation__submenu-container,
+.wp-block-navigation .wp-block-navigation__read-only-items .wp-block-navigation-item.has-child:hover > .wp-block-navigation__submenu-container {
+	visibility: visible;
+}
+
+// Open a submenu in the read-only preview while its parent item is hovered in
+// the selected block, or while one of its links has keyboard focus. This
+// happens whatever the menu's "Open on click" setting, because the buttons
+// that would open the submenu are disabled.
+.wp-block-navigation.is-selected .wp-block-navigation__read-only-items .wp-block-navigation-item.has-child:hover > .wp-block-navigation__submenu-container,
+.wp-block-navigation .wp-block-navigation__read-only-items .wp-block-navigation-item.has-child:focus-within > .wp-block-navigation__submenu-container {
+	visibility: visible;
+	overflow: visible;
+	opacity: 1;
+	width: auto;
+	height: auto;
+	min-width: 200px;
 }
 
 // IE fix for submenu visibility on parent focus.
@@ -640,6 +672,28 @@ body.editor-styles-wrapper .wp-block-navigation__responsive-container.is-menu-op
 
 .wp-block-navigation__menu-inspector-controls__empty-message {
 	margin-left: 24px;
+}
+
+// The items of a menu that the user can view but not edit.
+.wp-block-navigation__read-only-menu-outline {
+	margin: $grid-unit-15 0 0;
+
+	&,
+	ul {
+		padding: 0;
+		list-style: none;
+	}
+
+	ul {
+		margin: 0;
+		padding-inline-start: $grid-unit-20;
+	}
+
+	li {
+		margin: 0;
+		padding-top: $grid-unit-05;
+		padding-bottom: $grid-unit-05;
+	}
 }
 
 .editor-sidebar__panel .wp-block-navigation__submenu-header {

@@ -1203,6 +1203,7 @@ function Navigation( {
 								<AccessibleMenuDescription
 									id={ accessibleDescriptionId }
 									menuTitle={ navigationMenu?.title }
+									isReadOnly={ isNavigationMenuReadOnly }
 								/>
 								<ResponsiveWrapper
 									id={ clientId }

@@ -1,5 +1,4 @@
 import { Warning } from '@wordpress/block-editor';
-import { useDisabled } from '@wordpress/compose';
 import { useMemo, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useServerSideRender } from '@wordpress/server-side-render';
@@ -7,9 +6,44 @@ import { Spinner } from '@wordpress/ui';
 import HtmlRenderer from '../../utils/html-renderer';
 
 /**
- * Returns the menu items from the server-rendered Navigation block, without
- * the `nav` element around them. The editor already renders that element as
- * the block wrapper.
+ * Makes the menu items read-only without hiding them from assistive
+ * technology, which `inert` would do. The items stay in the reading order, so
+ * screen reader users can read the whole menu where it appears:
+ *
+ * - Links keep their `href`, so hovering one still shows where it goes, and
+ *   that address is also their accessible description. They are announced as
+ *   unavailable with `aria-disabled`, but stay focusable, so keyboard users
+ *   can move to each item with the arrow keys and find out where it goes.
+ * - The parent item of a submenu that opens on click is a button, not a link.
+ *   It is made unavailable the same way, so it stays focusable too.
+ * - Other buttons and form fields, such as the toggle next to a submenu's
+ *   link and the Search block, are disabled.
+ * - Anything else that could be focused leaves the tab order.
+ *
+ * @param element The element that contains the menu items.
+ */
+function makeReadOnly( element: Element ) {
+	element
+		.querySelectorAll( '[tabindex]:not(a[href])' )
+		.forEach( ( focusable ) => focusable.setAttribute( 'tabindex', '-1' ) );
+	element.querySelectorAll( 'a[href]' ).forEach( ( link ) => {
+		link.setAttribute( 'aria-disabled', 'true' );
+		link.setAttribute( 'aria-description', link.getAttribute( 'href' )! );
+	} );
+	element
+		.querySelectorAll( 'button.wp-block-navigation-item__content' )
+		.forEach( ( item ) => item.setAttribute( 'aria-disabled', 'true' ) );
+	element
+		.querySelectorAll(
+			'button:not(.wp-block-navigation-item__content), input, select, textarea'
+		)
+		.forEach( ( control ) => control.setAttribute( 'disabled', '' ) );
+}
+
+/**
+ * Returns the read-only menu items from the server-rendered Navigation block,
+ * without the `nav` element around them. The editor already renders that
+ * element as the block wrapper.
  *
  * @param rendered The server-rendered Navigation block.
  * @return The HTML of the menu items.
@@ -19,7 +53,23 @@ export function getMenuItemsHtml( rendered = '' ) {
 		rendered,
 		'text/html'
 	);
-	return document.body.firstElementChild?.innerHTML ?? '';
+	const nav = document.body.firstElementChild;
+	if ( ! nav ) {
+		return '';
+	}
+	makeReadOnly( nav );
+	return nav.innerHTML;
+}
+
+/**
+ * Stops links from navigating away from the editor, forms from submitting and
+ * links from being dragged into the canvas. The event still bubbles, so
+ * clicking the menu selects the block.
+ *
+ * @param event The event.
+ */
+function preventDefault( event: React.SyntheticEvent ) {
+	event.preventDefault();
 }
 
 interface ReadOnlyNavigationInnerBlocksProps {
@@ -37,7 +87,8 @@ interface RenderedMenu {
 /**
  * Renders a preview of a Navigation Menu that the user cannot edit. The menu
  * is rendered on the server by the Navigation block itself, so the preview
- * matches the frontend. Links and form fields in the preview are inert.
+ * matches the frontend. The preview can be read, including by assistive
+ * technology, but its links and form fields can't be used.
  *
  * @param props            Component props.
  * @param props.attributes The attributes of the Navigation block.
@@ -45,7 +96,6 @@ interface RenderedMenu {
 export default function ReadOnlyNavigationInnerBlocks( {
 	attributes,
 }: ReadOnlyNavigationInnerBlocksProps ) {
-	const disabledRef = useDisabled();
 	const { content, status } = useServerSideRender( {
 		block: 'core/navigation',
 		// The editor renders the overlay itself, so only the menu items are
@@ -96,8 +146,11 @@ export default function ReadOnlyNavigationInnerBlocks( {
 
 	return (
 		<div
-			ref={ disabledRef }
 			className="wp-block-navigation__read-only-items"
+			onClickCapture={ preventDefault }
+			onAuxClickCapture={ preventDefault }
+			onSubmitCapture={ preventDefault }
+			onDragStartCapture={ preventDefault }
 		>
 			<HtmlRenderer html={ html } />
 		</div>
