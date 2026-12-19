@@ -28,6 +28,25 @@ import { BlockVisibilityModal } from '../block-visibility';
 import MultiBlockFormatEdit from '../rich-text/multi-block-format-edit';
 import type { BlockToolsProps } from './types';
 
+/**
+ * Whether the given element accepts typed characters.
+ *
+ * `isTextField` returns false for inputs like `email` or `number` because they
+ * don't support the selection API, but users can still type into them.
+ * Keyboard shortcuts that also produce characters on some keyboard layouts
+ * (e.g. Option+L types "@" on a German Mac layout) must not be intercepted
+ * while focus is in any of these fields.
+ *
+ * @param element The element to check.
+ * @return Whether the element accepts typed characters.
+ */
+function isTypingField( element?: Element | null ): boolean {
+	if ( ! element ) {
+		return false;
+	}
+	return isTextField( element ) || element.nodeName === 'INPUT';
+}
+
 function selector( select: SelectFunction ) {
 	const {
 		getSelectedBlockClientId,
@@ -204,17 +223,18 @@ export default function BlockTools( {
 				selectBlock( clientIds[ 0 ] );
 			}
 		} else if ( isMatch( 'core/block-editor/collapse-list-view', event ) ) {
-			// If focus is currently within a text field, such as a rich text block or other editable field,
-			// skip collapsing the list view, and allow the keyboard shortcut to be handled by the text field.
+			// If focus is currently within a field that accepts typed characters, such as a rich text
+			// block or an input (including `email` and `number` inputs), skip collapsing the list view,
+			// and allow the key press to be handled by the field.
 			// This condition checks for both the active element and the active element within an iframed editor.
 			if (
 				// Key events target elements.
-				isTextField( event.target as Element ) ||
-				isTextField(
+				isTypingField( event.target as Element ) ||
+				isTypingField(
 					// An iframe target has a window with a document, whose active
-					// element `isTextField` reads.
+					// element `isTypingField` reads.
 					( event.target as HTMLIFrameElement )?.contentWindow
-						?.document?.activeElement as Element
+						?.document?.activeElement
 				)
 			) {
 				return;
