@@ -296,6 +296,7 @@ export default function PostExcerptEditor(
 		( fullExcerpt?.raw ? '' : strippedRenderedExcerpt.trim() );
 
 	// Outer whitespace doesn't count towards the limit, as on the front end.
+	// See https://developer.wordpress.org/reference/functions/wp_trim_words/.
 	const excerptText = rawOrRenderedExcerpt.trim();
 	let trimmedExcerpt = '';
 	if ( wordCountType === 'words' ) {
