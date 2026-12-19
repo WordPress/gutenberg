@@ -1689,4 +1689,265 @@ class WP_Theme_JSON_Resolver_Gutenberg_Test extends WP_UnitTestCase {
 
 		return $sentinel;
 	}
+
+	/**
+	 * @covers WP_Theme_JSON_Resolver_Gutenberg::translate
+	 */
+	public function test_translate_strips_disabled_font_faces() {
+		$translate_method = new ReflectionMethod( WP_Theme_JSON_Resolver_Gutenberg::class, 'translate' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$translate_method->setAccessible( true );
+		}
+
+		$captured_contexts = array();
+		$filter_callback   = static function ( $translation, $text, $context, $domain ) use ( &$captured_contexts ) {
+			if ( 'my-theme' !== $domain ) {
+				return $translation;
+			}
+
+			if ( 'Font family name' === $context && 'Disabled Font' === $text ) {
+				return 'Translated Disabled Font';
+			}
+
+			if ( str_ends_with( $context, ' font: on or off' ) ) {
+				$captured_contexts[] = $context;
+				if ( 'Disabled Font font: on or off' === $context || 'Block Disabled Font font: on or off' === $context ) {
+					return 'off';
+				}
+			}
+
+			return $translation;
+		};
+
+		add_filter( 'gettext_with_context', $filter_callback, 10, 4 );
+
+		try {
+			$theme_json = array(
+				'version'  => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'settings' => array(
+					'typography' => array(
+						'fontFamilies' => array(
+							array(
+								'name'       => 'Disabled Font',
+								'slug'       => 'disabled-font',
+								'fontFamily' => '"Disabled Font", serif',
+								'fontFace'   => array(
+									array(
+										'fontFamily' => 'Disabled Font',
+										'src'        => array( 'file:./assets/fonts/disabled.woff2' ),
+									),
+								),
+							),
+							array(
+								'name'       => 'Enabled Font',
+								'slug'       => 'enabled-font',
+								'fontFamily' => '"Enabled Font", sans-serif',
+								'fontFace'   => array(
+									array(
+										'fontFamily' => 'Enabled Font',
+										'src'        => array( 'file:./assets/fonts/enabled.woff2' ),
+									),
+								),
+							),
+							array(
+								'name'       => 'System Sans',
+								'slug'       => 'system-sans',
+								'fontFamily' => 'sans-serif',
+							),
+						),
+					),
+					'blocks'     => array(
+						'core/paragraph' => array(
+							'typography' => array(
+								'fontFamilies' => array(
+									array(
+										'name'       => 'Block Disabled Font',
+										'slug'       => 'block-disabled-font',
+										'fontFamily' => '"Block Disabled Font", monospace',
+										'fontFace'   => array(
+											array(
+												'fontFamily' => 'Block Disabled Font',
+												'src' => array( 'file:./assets/fonts/block-disabled.woff2' ),
+											),
+										),
+									),
+								),
+							),
+						),
+					),
+				),
+			);
+
+			$translated = $translate_method->invoke( null, $theme_json, 'my-theme' );
+		} finally {
+			remove_filter( 'gettext_with_context', $filter_callback, 10 );
+		}
+
+		$top_level_fonts = $translated['settings']['typography']['fontFamilies'];
+
+		// Disabled top level font, fontFace stripped, name translated, slug & fontFamily kept.
+		$this->assertArrayNotHasKey( 'fontFace', $top_level_fonts[0] );
+		$this->assertSame( 'Translated Disabled Font', $top_level_fonts[0]['name'] );
+		$this->assertSame( 'disabled-font', $top_level_fonts[0]['slug'] );
+		$this->assertSame( '"Disabled Font", serif', $top_level_fonts[0]['fontFamily'] );
+
+		// Enabled top level font, fontFace kept intact.
+		$this->assertArrayHasKey( 'fontFace', $top_level_fonts[1] );
+		$this->assertCount( 1, $top_level_fonts[1]['fontFace'] );
+
+		// System font without fontFace, untouched and not queried for on/off.
+		$this->assertArrayNotHasKey( 'fontFace', $top_level_fonts[2] );
+		$this->assertSame( 'System Sans', $top_level_fonts[2]['name'] );
+
+		// Block level disabled font, fontFace stripped, metadata kept.
+		$block_fonts = $translated['settings']['blocks']['core/paragraph']['typography']['fontFamilies'];
+		$this->assertArrayNotHasKey( 'fontFace', $block_fonts[0] );
+		$this->assertSame( 'Block Disabled Font', $block_fonts[0]['name'] );
+		$this->assertSame( 'block-disabled-font', $block_fonts[0]['slug'] );
+		$this->assertSame( '"Block Disabled Font", monospace', $block_fonts[0]['fontFamily'] );
+
+		// Contexts used original untranslated names and skipped system fonts without fontFace.
+		$this->assertSame(
+			array(
+				'Disabled Font font: on or off',
+				'Enabled Font font: on or off',
+				'Block Disabled Font font: on or off',
+			),
+			$captured_contexts
+		);
+	}
+
+	/**
+	 * @covers ::_gutenberg_filter_disabled_theme_font_faces
+	 */
+	public function test_wp_theme_json_data_theme_filter_strips_disabled_font_faces() {
+		$text_domain     = wp_get_theme()->get( 'TextDomain' );
+		$domain          = ! empty( $text_domain ) ? $text_domain : 'default';
+		$filter_callback = static function ( $translation, $text, $context, $textdomain ) use ( $domain ) {
+			if ( $domain === $textdomain && 'Disabled Core Font font: on or off' === $context ) {
+				return 'off';
+			}
+
+			return $translation;
+		};
+
+		add_filter( 'gettext_with_context', $filter_callback, 10, 4 );
+
+		try {
+			$theme_json_data = new WP_Theme_JSON_Data(
+				array(
+					'version'  => WP_Theme_JSON::LATEST_SCHEMA,
+					'settings' => array(
+						'typography' => array(
+							'fontFamilies' => array(
+								array(
+									'name'       => 'Disabled Core Font',
+									'slug'       => 'disabled-core-font',
+									'fontFamily' => '"Disabled Core Font", serif',
+									'fontFace'   => array(
+										array(
+											'fontFamily' => 'Disabled Core Font',
+											'src'        => array( 'file:./assets/fonts/disabled-core.woff2' ),
+										),
+									),
+								),
+								array(
+									'name'       => 'Enabled Core Font',
+									'slug'       => 'enabled-core-font',
+									'fontFamily' => '"Enabled Core Font", sans-serif',
+									'fontFace'   => array(
+										array(
+											'fontFamily' => 'Enabled Core Font',
+											'src'        => array( 'file:./assets/fonts/enabled-core.woff2' ),
+										),
+									),
+								),
+							),
+						),
+					),
+				),
+				'theme'
+			);
+
+			$filtered = apply_filters( 'wp_theme_json_data_theme', $theme_json_data );
+		} finally {
+			remove_filter( 'gettext_with_context', $filter_callback, 10 );
+		}
+
+		$this->assertInstanceOf( WP_Theme_JSON_Data::class, $filtered );
+
+		$font_families = $filtered->get_data()['settings']['typography']['fontFamilies']['theme'];
+
+		$this->assertArrayNotHasKey( 'fontFace', $font_families[0] );
+		$this->assertSame( 'Disabled Core Font', $font_families[0]['name'] );
+		$this->assertSame( 'disabled-core-font', $font_families[0]['slug'] );
+		$this->assertSame( '"Disabled Core Font", serif', $font_families[0]['fontFamily'] );
+
+		$this->assertArrayHasKey( 'fontFace', $font_families[1] );
+		$this->assertCount( 1, $font_families[1]['fontFace'] );
+	}
+
+	/**
+	 * @covers ::_gutenberg_filter_disabled_theme_font_faces
+	 */
+	public function test_wp_theme_json_data_theme_filter_handles_child_and_parent_textdomains() {
+		switch_theme( 'block-theme-child' );
+
+		$filter_callback = static function ( $translation, $text, $context, $textdomain ) {
+			if ( 'block-theme' === $textdomain && 'Parent Font font: on or off' === $context ) {
+				return 'off';
+			}
+
+			return $translation;
+		};
+
+		add_filter( 'gettext_with_context', $filter_callback, 10, 4 );
+
+		try {
+			$theme_json_data = new WP_Theme_JSON_Data(
+				array(
+					'version'  => WP_Theme_JSON::LATEST_SCHEMA,
+					'settings' => array(
+						'typography' => array(
+							'fontFamilies' => array(
+								array(
+									'name'       => 'Parent Font',
+									'slug'       => 'parent-font',
+									'fontFamily' => '"Parent Font", serif',
+									'fontFace'   => array(
+										array(
+											'fontFamily' => 'Parent Font',
+											'src'        => array( 'file:./assets/fonts/parent.woff2' ),
+										),
+									),
+								),
+								array(
+									'name'       => 'Child Font',
+									'slug'       => 'child-font',
+									'fontFamily' => '"Child Font", sans-serif',
+									'fontFace'   => array(
+										array(
+											'fontFamily' => 'Child Font',
+											'src'        => array( 'file:./assets/fonts/child.woff2' ),
+										),
+									),
+								),
+							),
+						),
+					),
+				),
+				'theme'
+			);
+
+			$filtered = apply_filters( 'wp_theme_json_data_theme', $theme_json_data );
+		} finally {
+			remove_filter( 'gettext_with_context', $filter_callback, 10 );
+			switch_theme( 'default' );
+		}
+
+		$font_families = $filtered->get_data()['settings']['typography']['fontFamilies']['theme'];
+
+		$this->assertArrayNotHasKey( 'fontFace', $font_families[0] );
+		$this->assertArrayHasKey( 'fontFace', $font_families[1] );
+	}
 }

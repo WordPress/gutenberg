@@ -157,7 +157,82 @@ class WP_Theme_JSON_Resolver_Gutenberg {
 			static::$i18n_schema = $i18n_schema ?? array();
 		}
 
+		$theme_json = static::filter_disabled_font_families( $theme_json, $domain );
+
 		return translate_settings_using_i18n_schema( static::$i18n_schema, $theme_json, $domain );
+	}
+
+	/**
+	 * Strips fontFace declarations from theme.json font families that translators
+	 * have disabled for the current locale.
+	 *
+	 * @param array  $theme_json The theme.json structure to filter.
+	 * @param string $domain     Optional. Text domain for retrieving translated strings. Default 'default'.
+	 * @return array The filtered theme.json structure.
+	 */
+	public static function filter_disabled_font_families( $theme_json, $domain = 'default' ) {
+		if ( ! is_array( $theme_json ) || empty( $theme_json['settings'] ) || ! is_array( $theme_json['settings'] ) ) {
+			return $theme_json;
+		}
+
+		if ( ! empty( $theme_json['settings']['typography']['fontFamilies'] ) && is_array( $theme_json['settings']['typography']['fontFamilies'] ) ) {
+			$theme_json['settings']['typography']['fontFamilies'] = static::strip_disabled_font_faces(
+				$theme_json['settings']['typography']['fontFamilies'],
+				$domain
+			);
+		}
+
+		if ( ! empty( $theme_json['settings']['blocks'] ) && is_array( $theme_json['settings']['blocks'] ) ) {
+			foreach ( $theme_json['settings']['blocks'] as $block_name => $block_settings ) {
+				if ( ! empty( $block_settings['typography']['fontFamilies'] ) && is_array( $block_settings['typography']['fontFamilies'] ) ) {
+					$theme_json['settings']['blocks'][ $block_name ]['typography']['fontFamilies'] = static::strip_disabled_font_faces(
+						$block_settings['typography']['fontFamilies'],
+						$domain
+					);
+				}
+			}
+		}
+
+		return $theme_json;
+	}
+
+	/**
+	 * Strips fontFace declarations from a list of font family presets when disabled via translation.
+	 *
+	 * @param array  $font_families List of font family presets.
+	 * @param string $domain        Text domain for retrieving translated strings.
+	 * @return array Filtered list of font family presets.
+	 */
+	protected static function strip_disabled_font_faces( $font_families, $domain ) {
+		if ( ! wp_is_numeric_array( $font_families ) ) {
+			foreach ( $font_families as $origin => $origin_font_families ) {
+				if ( is_array( $origin_font_families ) ) {
+					$font_families[ $origin ] = static::strip_disabled_font_faces( $origin_font_families, $domain );
+				}
+			}
+
+			return $font_families;
+		}
+
+		foreach ( $font_families as $index => $font_family ) {
+			if (
+				! is_array( $font_family ) ||
+				empty( $font_family['name'] ) ||
+				! is_string( $font_family['name'] ) ||
+				empty( $font_family['fontFace'] ) ||
+				! is_array( $font_family['fontFace'] )
+			) {
+				continue;
+			}
+
+			/* translators: If there are characters in your language that are not supported by the font, translate this to 'off'. Do not translate into your own language. */
+			$on_off = _x( 'on', sprintf( '%s font: on or off', $font_family['name'] ), $domain ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralContext,WordPress.WP.I18n.NonSingularStringLiteralDomain
+			if ( 'off' === $on_off ) {
+				unset( $font_families[ $index ]['fontFace'] );
+			}
+		}
+
+		return $font_families;
 	}
 
 	/**

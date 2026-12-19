@@ -360,6 +360,43 @@ add_action( 'start_previewing_theme', '_gutenberg_clean_theme_json_caches' );
 add_action( 'switch_theme', '_gutenberg_clean_theme_json_caches' );
 
 /**
+ * Filters theme.json data to strip fontFace declarations from font families
+ * that translators have disabled for the current locale.
+ *
+ * Ensures WordPress Core's WP_Font_Face_Resolver and wp_get_global_settings()
+ * respect the translation toggle while running the Gutenberg plugin.
+ *
+ * @param WP_Theme_JSON_Data|WP_Theme_JSON_Data_Gutenberg $theme_json Theme JSON data instance.
+ * @return WP_Theme_JSON_Data|WP_Theme_JSON_Data_Gutenberg Filtered theme JSON data instance.
+ */
+function _gutenberg_filter_disabled_theme_font_faces( $theme_json ) {
+	if ( ! is_object( $theme_json ) || ! method_exists( $theme_json, 'get_data' ) ) {
+		return $theme_json;
+	}
+
+	$theme         = wp_get_theme();
+	$text_domain   = $theme->get( 'TextDomain' );
+	$domain        = ! empty( $text_domain ) ? $text_domain : 'default';
+	$data          = $theme_json->get_data();
+	$filtered_data = WP_Theme_JSON_Resolver_Gutenberg::filter_disabled_font_families( $data, $domain );
+
+	if ( is_child_theme() && $theme->parent() ) {
+		$parent_domain = $theme->parent()->get( 'TextDomain' );
+		if ( $parent_domain && $parent_domain !== $domain ) {
+			$filtered_data = WP_Theme_JSON_Resolver_Gutenberg::filter_disabled_font_families( $filtered_data, $parent_domain );
+		}
+	}
+
+	if ( $filtered_data === $data ) {
+		return $theme_json;
+	}
+
+	$theme_json_class = get_class( $theme_json );
+	return new $theme_json_class( $filtered_data, 'theme' );
+}
+add_filter( 'wp_theme_json_data_theme', '_gutenberg_filter_disabled_theme_font_faces' );
+
+/**
  * Gets the styles resulting of merging core, theme, and user data.
  *
  * @since 5.9.0
