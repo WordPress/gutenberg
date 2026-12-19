@@ -32,6 +32,7 @@
 -   `GradientPicker`, `CustomGradientPicker`: Keep focus on a control point that the arrow keys move past another control point ([#86780](https://github.com/WordPress/gutenberg/pull/86780)).
 -   `AnglePickerControl`: Improve the indicator contrast on colored backgrounds and in forced colors mode ([#88045](https://github.com/WordPress/gutenberg/pull/88045)).
 -   `CircularOptionPicker`, `ColorPalette`, `GradientPicker`, `DuotonePicker`: Show the swatch colors in forced colors mode instead of empty circles ([#88043](https://github.com/WordPress/gutenberg/pull/88043)).
+-   `ComboboxControl`: Enter selects an option only while the suggestions list shows it. Before, Enter could select an option the user could not see: one highlighted for earlier input when no option matched, or one picked while the list was closed or loading ([#88059](https://github.com/WordPress/gutenberg/pull/88059)).
 
 ### Internal
 
