@@ -47,7 +47,9 @@ import type {
 } from './types';
 
 const ALLOWED_MEDIA_TYPES = [ 'image' ];
-const { ResolutionTool } = unlock( blockEditorPrivateApis );
+const { ResolutionTool, useIsInFixedGridCell } = unlock(
+	blockEditorPrivateApis
+);
 
 const hasDimensionValue = ( value: string | undefined ): value is string =>
 	value !== undefined && value !== null && value !== '';
@@ -203,6 +205,9 @@ export default function PostFeaturedImageEdit( {
 		},
 		[ clientId, featuredImage, postTypeSlug, postId ]
 	);
+	// In a grid cell with a fixed size, the image fills the cell, cropped as
+	// needed, so only its scale has an effect.
+	const isInFixedGridCell = useIsInFixedGridCell( clientId );
 
 	const mediaUrl =
 		( sizeSlug
@@ -322,6 +327,7 @@ export default function PostFeaturedImageEdit( {
 					media={ media }
 					selectedStyleState={ selectedStyleState }
 					hasSelectedStyleState={ hasSelectedStyleState }
+					isInFixedGridCell={ isInFixedGridCell }
 				/>
 			</InspectorControls>
 			{ ( featuredImage ||
@@ -510,7 +516,7 @@ export default function PostFeaturedImageEdit( {
 		height: dimensionHeight,
 		width: dimensionWidth,
 		objectFit:
-			height || aspectRatio
+			height || aspectRatio || isInFixedGridCell
 				? ( scale as CSSProperties[ 'objectFit' ] )
 				: undefined,
 	};
