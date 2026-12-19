@@ -9,6 +9,8 @@
 	// Instagram widgets have a min-width of 326px, so go a bit beyond that.
 	max-width: 360px;
 	width: 100%;
+	// Match the wrapper's min-width below, so a set width can't overflow it.
+	min-width: $break-zoomed-in;
 
 	// Unless these have a min-width, they collapse when floated.
 	.wp-block-embed__wrapper {
@@ -25,13 +27,19 @@
 }
 
 // Allow embeds to grow and shrink inside flex group blocks (Stack/Row), preventing collapse while fitting available space.
-.wp-block-group.is-layout-flex .wp-block-embed {
+// :where() lets a Row's child layout width win over this.
+:where(.wp-block-group.is-layout-flex .wp-block-embed) {
 	flex: 1 1 0%;
 }
 
 // Lowered like the cover minimums above.
 :root :where(.wp-block-group.is-layout-flex .wp-block-embed) {
 	min-width: 0;
+}
+
+// Keep a set width from overflowing narrow screens, over the layout's max-width.
+.wp-block-embed:not(.alignleft, .alignright):is([style^="width"], [style*=";width"], [style*="; width"]) {
+	max-width: 100%;
 }
 
 .wp-block-embed {

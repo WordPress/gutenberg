@@ -2,12 +2,17 @@ import clsx from 'clsx';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { useState, useEffect } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
+import { useViewportMatch } from '@wordpress/compose';
 import {
 	useBlockProps,
+	useBlockEditingMode,
 	store as blockEditorStore,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
 import { Caption } from '../utils/caption';
+import { unlock } from '../lock-unlock';
+import { useMaxWidthObserver } from '../image/use-max-width-observer';
 import {
 	createUpgradedEmbedBlock,
 	findMoreSuitableBlock,
@@ -23,7 +28,36 @@ import { embedContentIcon } from './icons';
 import EmbedLoading from './embed-loading';
 import EmbedPlaceholder from './embed-placeholder';
 import EmbedPreview from './embed-preview';
+import ResizableEmbed from './resizable-embed';
 import type { EmbedEditProps, EmbedPreviewData } from './types';
+
+const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
+
+// Match the floated embed `min-width` and `max-width` in style.scss.
+const MIN_FLOATED_WIDTH = 280;
+const MAX_FLOATED_WIDTH = 360;
+
+/**
+ * Whether the block is centered, either aligned center or in a constrained layout.
+ *
+ * @param element The block's element.
+ * @param align   The block's alignment.
+ * @return Whether the block is centered.
+ */
+function isBlockCentered( element: HTMLElement | null, align?: string ) {
+	if ( align === 'center' ) {
+		return true;
+	}
+	if ( align === 'left' || align === 'right' ) {
+		return false;
+	}
+	const parentClasses = element?.parentElement?.classList;
+	return (
+		!! parentClasses?.contains( 'is-layout-constrained' ) &&
+		! parentClasses.contains( 'is-content-justification-left' ) &&
+		! parentClasses.contains( 'is-content-justification-right' )
+	);
+}
 
 const EmbedEdit = ( props: EmbedEditProps ) => {
 	const {
@@ -32,12 +66,15 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 			previewable,
 			responsive,
 			url: attributesUrl,
+			align,
+			style,
 		},
 		attributes,
 		isSelected,
 		onReplace,
 		setAttributes,
 		insertBlocksAfter,
+		__unstableParentLayout: parentLayout,
 	} = props;
 
 	const defaultEmbedInfo = {
@@ -52,6 +89,19 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 	const { invalidateResolution } = useDispatch( coreStore );
 	const { __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
+	const [ maxWidthObserver, maxContentWidth ] = useMaxWidthObserver();
+	const [ blockElement, setBlockElement ] = useState< HTMLElement | null >(
+		null
+	);
+	// As in the image block, flex and grid layouts size their children.
+	const parentLayoutType = parentLayout?.type || parentLayout?.default?.type;
+	const isInSizedLayout =
+		parentLayoutType === 'flex' || parentLayoutType === 'grid';
+	const isLargeViewport = useViewportMatch( 'medium' );
+	const blockEditingMode = useBlockEditingMode();
+	const [ resizingWidth, setResizingWidth ] = useState< number | null >(
+		null
+	);
 
 	const {
 		preview,
@@ -183,7 +233,7 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 		}
 	}, [ preview, isEditingURL ] );
 
-	const blockProps = useBlockProps();
+	const blockProps = useBlockProps( { ref: setBlockElement } );
 
 	if ( fetching ) {
 		return (
@@ -253,6 +303,36 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 	} = getMergedAttributes();
 	const className = clsx( classFromPreview, props.className );
 
+	// Only embeds with an aspect ratio, as their height follows their width.
+	const canResize =
+		!! previewable &&
+		type !== 'wp-embed' &&
+		className.split( ' ' ).includes( 'wp-has-aspect-ratio' ) &&
+		align !== 'wide' &&
+		align !== 'full' &&
+		! isInSizedLayout &&
+		isLargeViewport &&
+		blockEditingMode === 'default';
+	const isFloated = align === 'left' || align === 'right';
+
+	const onResizeStop = ( newWidth: number ) => {
+		setResizingWidth( null );
+		// Resized to fill the container: clear the width.
+		const isFullWidth =
+			! isFloated &&
+			!! maxContentWidth &&
+			Math.abs( newWidth - maxContentWidth ) < 10;
+		setAttributes( {
+			style: cleanEmptyObject( {
+				...style,
+				dimensions: {
+					...style?.dimensions,
+					width: isFullWidth ? undefined : `${ newWidth }px`,
+				},
+			} ),
+		} );
+	};
+
 	return (
 		<>
 			<EmbedControls
@@ -271,17 +351,37 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 					[ `wp-block-embed-${ providerNameSlug }` ]:
 						providerNameSlug,
 				} ) }
+				style={
+					resizingWidth
+						? { ...blockProps.style, width: `${ resizingWidth }px` }
+						: blockProps.style
+				}
 			>
-				<EmbedPreview
-					preview={ preview }
-					previewable={ previewable }
-					className={ className }
-					url={ url }
-					type={ type }
-					isSelected={ isSelected }
-					icon={ icon }
-					label={ label }
-				/>
+				<ResizableEmbed
+					isEnabled={ canResize }
+					showHandles={ isSelected }
+					isCentered={ isBlockCentered( blockElement, align ) }
+					align={ align }
+					minWidth={ isFloated ? MIN_FLOATED_WIDTH : undefined }
+					maxWidth={
+						isFloated
+							? MAX_FLOATED_WIDTH
+							: ( maxContentWidth ?? undefined )
+					}
+					onResize={ setResizingWidth }
+					onResizeStop={ onResizeStop }
+				>
+					<EmbedPreview
+						preview={ preview }
+						previewable={ previewable }
+						className={ className }
+						url={ url }
+						type={ type }
+						isSelected={ isSelected }
+						icon={ icon }
+						label={ label }
+					/>
+				</ResizableEmbed>
 				<Caption
 					attributes={ attributes }
 					setAttributes={ setAttributes }
@@ -291,6 +391,10 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 					showToolbarButton={ isSelected }
 				/>
 			</figure>
+			{
+				// Not first, as that breaks the in-between inserter.
+				isSelected && canResize && ! isFloated && maxWidthObserver
+			}
 		</>
 	);
 };
