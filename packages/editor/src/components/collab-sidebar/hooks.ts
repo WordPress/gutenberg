@@ -24,6 +24,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { decodeEntities } from '@wordpress/html-entities';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+import { hasNotesSupport } from '../suggestion-mode/gate';
 import { createBoardStore } from './board-store';
 import {
 	getNoteIdsFromMetadata,
@@ -48,6 +49,11 @@ import {
 } from './utils/note-selection';
 import { focusNoteThread } from './utils/dom';
 import { getThreadLayout } from './utils/layout';
+import { getNoteThreadsQuery } from './utils/note-threads-query';
+import {
+	getSuggestionNote,
+	useSuggestionStore,
+} from '../suggestion-mode/suggestion-store';
 import type {
 	BlockAttributes,
 	BlockSelection,
@@ -75,18 +81,16 @@ export const NoteDraftsContext = createContext< Map< NoteId, string > >(
 );
 
 export function useNoteThreads( postId: number | string | null | undefined ) {
-	const queryArgs = {
-		post: postId,
-		type: 'note',
-		status: 'all',
-		per_page: -1,
-	};
+	const queryArgs = getNoteThreadsQuery( postId as number );
+	// The request is refused for a post type without notes, such as a
+	// synced pattern opened from a post.
+	const supportsNotes = useSelect( hasNotesSupport, [] );
 
 	const { records: threads } = useEntityRecords< Comment< 'edit' > >(
 		'root',
 		'comment',
 		queryArgs,
-		{ enabled: !! postId && typeof postId === 'number' }
+		{ enabled: supportsNotes && !! postId && typeof postId === 'number' }
 	);
 
 	const { getBlockAttributes } = useSelect( blockEditorStore );
@@ -250,6 +254,7 @@ export function useNoteThreads( postId: number | string | null | undefined ) {
 export function useNoteActions() {
 	const { createNotice } = useDispatch( noticesStore );
 	const { saveEntityRecord, deleteEntityRecord } = useDispatch( coreStore );
+	const suggestionStore = useSuggestionStore();
 	const { getCurrentPostId } = useSelect( editorStore );
 	const {
 		getBlockAttributes,
@@ -509,18 +514,22 @@ export function useNoteActions() {
 		try {
 			// For resolution or reopen actions, create a new note with metadata.
 			if ( status === 'approved' || status === 'hold' ) {
-				// First, update the thread status.
-				await saveEntityRecord(
-					'root',
-					'comment',
-					{
-						id,
-						status,
-					},
-					{
-						throwOnError: true,
-					}
-				);
+				// First, update the thread status. Reopening a suggestion also
+				// puts its decision back to pending, or it would still read as
+				// decided and offer no Accept or Reject.
+				if (
+					status === 'hold' &&
+					getSuggestionNote( note )?.isSuggestion
+				) {
+					await suggestionStore.reopenNote( id );
+				} else {
+					await saveEntityRecord(
+						'root',
+						'comment',
+						{ id, status },
+						{ throwOnError: true }
+					);
+				}
 
 				// Then create a new note with the metadata.
 				const newNoteData = {

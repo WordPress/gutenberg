@@ -944,6 +944,60 @@ export default dedupePlugins( [
 		},
 	},
 
+	// Override: Editor src — suggestion notes go through `SuggestionStore`.
+	// Only the store reads or writes the comment entity for a suggestion or
+	// names its meta, so another backend can replace it.
+	{
+		files: [ 'packages/editor/src/**' ],
+		ignores: [
+			'packages/editor/src/components/suggestion-mode/suggestion-store.ts',
+			'**/test/**',
+		],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				...restrictedSyntax,
+				{
+					selector:
+						':matches(Identifier[name=/^_wp_suggestion/],Literal[value=/^_wp_suggestion/],TemplateElement[value.cooked=/^_wp_suggestion/])',
+					message:
+						'Read and write suggestion meta through `SuggestionStore` (suggestion-mode/suggestion-store.ts).',
+				},
+			],
+		},
+	},
+	{
+		files: [
+			'packages/editor/src/components/suggestion-mode/**',
+			'packages/editor/src/components/collab-sidebar/**',
+		],
+		ignores: [
+			'packages/editor/src/components/suggestion-mode/suggestion-store.ts',
+			// The notes sidebar's own reads and writes of notes.
+			'packages/editor/src/components/collab-sidebar/hooks.ts',
+			'packages/editor/src/components/collab-sidebar/reactions/**',
+			'**/test/**',
+		],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				...restrictedSyntax,
+				{
+					selector:
+						':matches(Identifier[name=/^_wp_suggestion/],Literal[value=/^_wp_suggestion/],TemplateElement[value.cooked=/^_wp_suggestion/])',
+					message:
+						'Read and write suggestion meta through `SuggestionStore` (suggestion-mode/suggestion-store.ts).',
+				},
+				{
+					selector:
+						":matches(CallExpression[arguments.0.value='root'][arguments.1.value='comment'],ArrayExpression[elements.0.value='root'][elements.1.value='comment'],Literal[value=/\\/wp\\/v2\\/comments/],TemplateElement[value.cooked=/\\/wp\\/v2\\/comments/])",
+					message:
+						'Read and write suggestion notes through `SuggestionStore` (suggestion-mode/suggestion-store.ts).',
+				},
+			],
+		},
+	},
+
 	// Override: Tests and Storybook — allow literal `id` attributes.
 	// Later than the components re-spread of `restrictedSyntax`. Ignore
 	// Playwright specs; `**/test/**` would replace their `$`/`$$` list.
@@ -1107,6 +1161,36 @@ export default dedupePlugins( [
 							name: '@wordpress/core-data',
 							message:
 								"block-editor is a generic package that doesn't depend on a server or WordPress backend. To provide WordPress integration, consider passing settings to the BlockEditorProvider components.",
+						},
+					],
+				},
+			],
+		},
+	},
+
+	// Override: Suggestion mode markers stack (several markers of one type on
+	// a character), and these helpers keep one format of a type per character.
+	{
+		files: [
+			'packages/editor/src/components/inline-suggestions/**',
+			'packages/editor/src/components/inline-markers/**',
+		],
+		ignores: [ '**/test/**' ],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						...restrictedImports,
+						{
+							name: '@wordpress/rich-text',
+							importNames: [
+								'applyFormat',
+								'removeFormat',
+								'toggleFormat',
+							],
+							message:
+								'These replace every format of a type on a character, which flattens stacked suggestion markers. Use addSuggestionMarker and removeSuggestionMarker instead.',
 						},
 					],
 				},
