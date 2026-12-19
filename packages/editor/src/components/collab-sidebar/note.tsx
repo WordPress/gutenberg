@@ -1,5 +1,10 @@
 import clsx from 'clsx';
-import { useRef, useState, useLayoutEffect } from '@wordpress/element';
+import {
+	useContext,
+	useRef,
+	useState,
+	useLayoutEffect,
+} from '@wordpress/element';
 import type { ReactNode, RefObject } from 'react';
 import {
 	__experimentalConfirmDialog as ConfirmDialog,
@@ -16,6 +21,7 @@ import { moreVertical, published } from '@wordpress/icons';
 import { NoteCard } from './note-card';
 import { NoteForm } from './note-form';
 import { NoteReactions } from './reactions/note-reactions';
+import { UnseenNotesContext } from './hooks';
 import type { ThreadRecord } from './hooks';
 import type { OnEditNote } from './types';
 
@@ -85,6 +91,7 @@ export function Note( {
 		'edit' | 'delete' | null
 	>( null );
 	const actionButtonRef = useRef< HTMLButtonElement >( null );
+	const { unseenNoteIds } = useContext( UnseenNotesContext );
 
 	const commentRef = useRef< HTMLDivElement >( null );
 	const rawContent = note?.content?.raw;
@@ -247,7 +254,9 @@ export function Note( {
 		<NoteCard
 			note={ note }
 			actions={ actions }
-			className="editor-collab-sidebar-panel__note"
+			className={ clsx( 'editor-collab-sidebar-panel__note', {
+				'is-unseen': unseenNoteIds.has( note.id ),
+			} ) }
 			role={ note.parent !== 0 ? 'treeitem' : undefined }
 		>
 			<div className="editor-collab-sidebar-panel__note-body">
