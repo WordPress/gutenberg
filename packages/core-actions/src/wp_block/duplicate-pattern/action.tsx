@@ -1,28 +1,16 @@
-import { _x } from '@wordpress/i18n';
-import { privateApis as patternsPrivateApis } from '@wordpress/patterns';
-import { unlock } from '../../lock-unlock';
+import { lazy, Suspense } from '@wordpress/element';
 import type { Pattern, ActionScriptParts } from '../../shared/types';
 
-// Patterns.
-const { CreatePatternModalContents, useDuplicatePatternProps } =
-	unlock( patternsPrivateApis );
+// Reads `wp.patterns` when it loads, so it is loaded only once the modal opens.
+const DuplicatePatternModal = lazy( () => import( './modal' ) );
 
 const duplicatePattern: ActionScriptParts< Pattern > = {
 	isEligible: ( item ) => item.type !== 'wp_template_part',
-	RenderModal: ( { items, closeModal } ) => {
-		const [ item ] = items;
-		const duplicatedProps = useDuplicatePatternProps( {
-			pattern: item,
-			onSuccess: () => closeModal?.(),
-		} );
-		return (
-			<CreatePatternModalContents
-				onClose={ closeModal }
-				confirmLabel={ _x( 'Duplicate', 'action label' ) }
-				{ ...duplicatedProps }
-			/>
-		);
-	},
+	RenderModal: ( props ) => (
+		<Suspense fallback={ null }>
+			<DuplicatePatternModal { ...props } />
+		</Suspense>
+	),
 };
 
 /**
