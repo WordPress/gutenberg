@@ -299,6 +299,53 @@ test.describe( 'Multi-block selection (@firefox, @webkit)', () => {
 			.toEqual( [ 1, 2, 3 ] );
 	} );
 
+	test( 'should keep the selection when the page regains focus', async ( {
+		page,
+		admin,
+		editor,
+		pageUtils,
+		multiBlockSelectionUtils,
+	} ) => {
+		// The pattern editor has no title, so the first caret position of the
+		// canvas is in the first block.
+		await admin.createNewPost( { postType: 'wp_block' } );
+		// The canvas cover holds a caret position before the blocks, which
+		// hides the issue. Hide it so the canvas starts with the blocks, as
+		// it does for block editors without a cover.
+		await editor.canvas
+			.locator( '.block-canvas-cover' )
+			.evaluateAll( ( elements ) =>
+				elements.forEach( ( element ) => {
+					element.style.display = 'none';
+				} )
+			);
+
+		for ( let i = 1; i <= 3; i += 1 ) {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: `${ i }` },
+			} );
+		}
+
+		await pageUtils.pressKeys( 'primary+a' );
+		await pageUtils.pressKeys( 'primary+a' );
+
+		await expect
+			.poll( multiBlockSelectionUtils.getSelectedFlatIndices )
+			.toEqual( [ 1, 2, 3 ] );
+
+		// When the page regains focus, Chromium places a caret at the start
+		// of a focused editing host that has no selection.
+		const otherPage = await page.context().newPage();
+		await otherPage.bringToFront();
+		await page.bringToFront();
+		await otherPage.close();
+
+		await expect
+			.poll( multiBlockSelectionUtils.getSelectedFlatIndices )
+			.toEqual( [ 1, 2, 3 ] );
+	} );
+
 	test( 'should keep the editing host semantics across a cross-block selection', async ( {
 		page,
 		editor,
