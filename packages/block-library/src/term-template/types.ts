@@ -44,6 +44,10 @@ export interface TermTemplateBlockContext {
 		 * IDs of the terms to show.
 		 */
 		include?: number[];
+		/**
+		 * IDs of the terms to exclude.
+		 */
+		exclude?: number[];
 	};
 }
 
