@@ -24,7 +24,7 @@ export const extractColorNameFromCurrentValue = (
 	showMultiplePalettes: boolean = false,
 	selectedSlug?: ColorPaletteProps[ 'selectedSlug' ]
 ) => {
-	if ( ! currentValue ) {
+	if ( ! currentValue || typeof currentValue !== 'string' ) {
 		return '';
 	}
 	const currentValueIsSimpleColor = currentValue
@@ -93,6 +93,9 @@ export const normalizeColorValue = (
 	value: string | undefined,
 	element: HTMLElement | null
 ) => {
+	if ( typeof value !== 'string' ) {
+		return undefined;
+	}
 	if ( ! value || ! element || isSimpleCSSColor( value ) ) {
 		return value;
 	}
