@@ -25,6 +25,7 @@
 
 ### Bug Fixes
 
+-   Writing flow: Cmd+Up/Down on Apple and Ctrl+Home/End elsewhere move the caret to the start and end of the blocks, and Home and End are left to the browser ([#87938](https://github.com/WordPress/gutenberg/pull/87938)).
 -   `mergeBlocks`: Pressing Delete at the end of the text inside a Group, Cover or Media & Text block no longer deletes the following List, Table, Quote, Columns, Buttons, Cover or Custom HTML block. Only an empty text block is removed when the previous block can't be merged into ([#88515](https://github.com/WordPress/gutenberg/pull/88515)).
 -   Distraction free: Hide the inserter beside a selected empty paragraph when `isDistractionFree` is on ([#86473](https://github.com/WordPress/gutenberg/pull/86473)).
 -   Block List: Clear the queue of block visibility reports after each update, so it no longer grows and slows each update down for the whole editing session, or replays old reports over a value set directly with `setBlockVisibility` ([#88355](https://github.com/WordPress/gutenberg/pull/88355)).
