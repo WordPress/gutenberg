@@ -389,10 +389,15 @@ function LinkControl( {
 		onChange( {
 			...internalControlValue,
 			...nonSettingsChanges,
-			// As title is not a setting, it must be manually applied
-			// in such a way as to preserve the users changes over
-			// any "title" value provided by the "suggestion".
-			title: internalControlValue?.title || updatedValue?.title,
+			// As title is not a setting, it must be manually applied. With a
+			// text control the title is link text that belongs to the user, so
+			// their value is preserved over any "title" the "suggestion"
+			// provides. Without one it is the title of the link target, so it
+			// follows the new link: a suggestion brings its own, and a URL
+			// typed by hand brings none.
+			title: hasTextControl
+				? internalControlValue?.title || updatedValue?.title
+				: updatedValue?.title,
 		} );
 
 		// Reset validation state when a suggestion is selected
@@ -442,12 +447,21 @@ function LinkControl( {
 	// Centralized submission function
 	const submitUrlValue = () => {
 		if ( valueHasChanges ) {
+			const nextUrl = normalizeUrl( currentUrlInputValue ).url;
+			// Without a text control the title is the title of the link
+			// target, so once the URL has been edited by hand it describes a
+			// link that is no longer there. Drop it rather than carry it over,
+			// leaving the consumer to label the link from its new URL.
+			const titleIsStale =
+				! hasTextControl && nextUrl !== normalizeUrl( value?.url ).url;
+
 			// Submit the original value with new stored values applied
 			// on top. URL is a special case as it may also be a prop.
 			onChange( {
 				...value,
 				...internalControlValue,
-				url: normalizeUrl( currentUrlInputValue ).url,
+				url: nextUrl,
+				...( titleIsStale && { title: undefined } ),
 			} );
 		}
 		stopEditing();
