@@ -254,8 +254,6 @@ export function Note( {
 				{ body }
 				<NoteReactions
 					noteId={ note.id }
-					threadId={ parentNote?.id ?? note.id }
-					reactions={ note.reaction_summary }
 					// Not while editing: the trigger floats over the form's
 					// text field.
 					canReact={

@@ -7,19 +7,14 @@ import { useEntityRecords } from '@wordpress/core-data';
 type NoteRecord = {
 	id: number;
 	post: number;
-	reply_count?: number;
 };
 
 /**
  * Hook to fetch notes counts for a list of post IDs.
  *
- * The notes endpoint returns one record per thread, so the per-post total is
- * the number of threads plus the replies they report. `_fields` keeps the
- * response to the three values the tally needs rather than whole threads.
- *
- * `reply_count` covers replies someone wrote; resolving or reopening a thread
- * records a reply of its own that the endpoint leaves out, so a thread nobody
- * answered counts as one however many times it changed hands.
+ * Notes are stored as comments with type 'note'.
+ * This hook fetches all notes for the given posts and returns
+ * a map of post ID to notes count.
  *
  * @param postIds Array of post IDs to fetch notes for.
  * @return Object with the notes count of each post, undefined until the
@@ -30,12 +25,14 @@ export default function useNotesCount( postIds: number[] ): {
 	isLoading: boolean;
 } {
 	const { records: notes, hasResolved } = useEntityRecords< NoteRecord >(
-		'commentType',
-		'note',
+		'root',
+		'comment',
 		{
 			post: postIds,
+			type: 'note',
+			status: 'all',
 			per_page: -1,
-			_fields: 'id,post,reply_count',
+			_fields: 'id,post',
 		},
 		{
 			enabled: postIds?.length > 0,
@@ -59,7 +56,7 @@ export default function useNotesCount( postIds: number[] ): {
 		} );
 		notes.forEach( ( note ) => {
 			if ( note.post in counts ) {
-				counts[ note.post ] += 1 + ( note.reply_count ?? 0 );
+				counts[ note.post ]++;
 			}
 		} );
 

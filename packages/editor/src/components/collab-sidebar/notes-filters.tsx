@@ -23,7 +23,7 @@ type Note = {
 	author_name: string;
 	status: string;
 	content: { rendered: string };
-	replies?: Note[];
+	reply?: Note[];
 };
 
 export const DEFAULT_NOTES_FILTERS: NotesFilterValues = {
@@ -49,7 +49,7 @@ export function filterNotes< T extends Note >(
 		if ( thread.id === selectedNoteId ) {
 			return true;
 		}
-		const threadNotes = [ thread, ...( thread.replies ?? [] ) ];
+		const threadNotes = [ thread, ...( thread.reply ?? [] ) ];
 		return (
 			( filters.status === 'all' || thread.status === filters.status ) &&
 			( ! search ||

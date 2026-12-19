@@ -2,10 +2,6 @@
 
 ## Unreleased
 
-### Enhancements
-
--   Tally the post list's notes count from the notes endpoint, fetching only `id`, `post` and `reply_count` instead of a row per note ([#81599](https://github.com/WordPress/gutenberg/pull/81599)).
-
 ## 8.4.0 (2026-12-16)
 
 ### Enhancements
