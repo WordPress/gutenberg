@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Poll less often over HTTP on slow connections, using the connection type where the browser reports it and the response times of recent polls otherwise ([#77058](https://github.com/WordPress/gutenberg/pull/77058)).
+-   Poll less often over HTTP on slow connections, using the connection type where the browser reports it and the response times of recent polls otherwise ([#88863](https://github.com/WordPress/gutenberg/pull/88863)).
 
 ### Bug Fixes
 
