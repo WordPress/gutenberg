@@ -13,6 +13,7 @@ import type {
 	InsertionPoint,
 	LastFocus,
 	RemovalPromptMessage,
+	SectionIsolationPhase,
 	Settings,
 	State,
 	StyleOverride,
@@ -439,11 +440,40 @@ export const editContentOnlySection =
 			dispatch.selectBlock( clientId );
 		}
 
+		/*
+		 * A global element is edited in isolation, which frames the canvas
+		 * around it; zoom out frames it another way. The two do not combine,
+		 * so editing one leaves zoom out. A local section is edited inline and
+		 * keeps whatever zoom it had.
+		 */
+		if ( select.isSyncedBlock( sectionClientId ) && select.isZoomOut() ) {
+			dispatch.resetZoomLevel();
+		}
+
 		dispatch( {
 			type: 'EDIT_CONTENT_ONLY_SECTION',
 			clientId: sectionClientId,
 		} );
 	};
+
+/**
+ * Records where the journey into or out of an isolated global element has got
+ * to. Set by the canvas, which runs the journey.
+ *
+ * @param phase   The phase the journey has reached.
+ * @param subject The element the journey is about, given when it starts.
+ * @return Action object.
+ */
+export function setSectionIsolationPhase(
+	phase: SectionIsolationPhase,
+	subject?: string
+) {
+	return {
+		type: 'SET_SECTION_ISOLATION_PHASE' as const,
+		phase,
+		subject,
+	};
+}
 
 /**
  * Action that stops editing a contentOnly section.
@@ -488,6 +518,15 @@ export const stopEditingContentOnlySection =
 export const setZoomLevel =
 	( zoom: State[ 'zoomLevel' ] = 100 ) =>
 	( { select, dispatch }: BlockEditorThunkArgs ) => {
+		// Zooming out leaves a global element edited in isolation: the two
+		// frame the canvas in ways that do not combine.
+		if ( zoom !== 100 && select.getIsolatedSection() ) {
+			dispatch( {
+				type: 'EDIT_CONTENT_ONLY_SECTION',
+				clientId: undefined,
+			} );
+		}
+
 		// When switching to zoom-out mode, we need to select the parent section
 		if ( zoom !== 100 ) {
 			const firstSelectedClientId = select.getBlockSelectionStart();

@@ -2,8 +2,27 @@ import { store as coreDataStore } from '@wordpress/core-data';
 import type { WpTemplatePart } from '@wordpress/core-data';
 import type { BlockConfiguration } from '@wordpress/blocks';
 import { select } from '@wordpress/data';
+import { __ } from '@wordpress/i18n';
 import { getTemplatePartIcon } from './edit/utils/get-template-part-icon';
 import type { TemplatePartAttributes } from './types';
+
+/**
+ * Says how far changes to a template part in an area reach, for the block's
+ * description in the inspector, where it shows while the part is selected on
+ * a page and while it is open.
+ *
+ * @param area The template part's area.
+ * @return The description.
+ */
+function getScopeDescription( area?: string ) {
+	if ( area === 'header' ) {
+		return __( 'Changes appear on every page that uses this header.' );
+	}
+	if ( area === 'footer' ) {
+		return __( 'Changes appear on every page that uses this footer.' );
+	}
+	return __( 'Changes appear everywhere this template part is used.' );
+}
 
 export function enhanceTemplatePartVariations(
 	settings: BlockConfiguration< TemplatePartAttributes >,
@@ -44,8 +63,19 @@ export function enhanceTemplatePartVariations(
 		};
 
 		const variations = settings.variations.map( ( variation ) => {
+			// A template part with no description of its own, which the
+			// server sends as blank, is described by how far changes to it
+			// reach. One for an area, with no slug, keeps the area's.
+			const isBlankInstance =
+				!! variation.attributes?.slug &&
+				! variation.description?.trim();
 			return {
 				...variation,
+				...( isBlankInstance && {
+					description: getScopeDescription(
+						variation.attributes?.area
+					),
+				} ),
 				...( ! variation.isActive && { isActive } ),
 				...( typeof variation.icon === 'string' && {
 					icon: getTemplatePartIcon( variation.icon ),

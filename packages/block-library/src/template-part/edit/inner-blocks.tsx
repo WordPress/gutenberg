@@ -7,12 +7,16 @@ import {
 	useSettings,
 	store as blockEditorStore,
 	useBlockEditingMode,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import { parse } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import type { TemplatePartAttributes } from '../types';
+import { unlock } from '../../lock-unlock';
+
+const { GlobalElementOverlay } = unlock( blockEditorPrivateApis );
 
 type EditorLayout = NonNullable<
 	Parameters< typeof useInnerBlocksProps >[ 1 ]
@@ -21,11 +25,15 @@ type EditorLayout = NonNullable<
 type LayoutConfig = TemplatePartAttributes[ 'layout' ];
 
 interface InnerBlocksProps {
+	/** Client ID of the template part block, which isolates in place. */
+	clientId: string;
 	postId: string;
 	hasInnerBlocks?: boolean;
 	layout?: LayoutConfig;
 	tagName: ElementType;
 	blockProps: Record< string, unknown >;
+	/** What the button that opens the part says, such as "Edit header". */
+	editLabel?: string;
 }
 
 function useRenderAppender( hasInnerBlocks?: boolean ) {
@@ -115,16 +123,29 @@ function NonEditableTemplatePartPreview( {
 }
 
 function EditableTemplatePartInnerBlocks( {
+	clientId,
 	postId: id,
 	hasInnerBlocks,
 	layout,
 	tagName: TagName,
 	blockProps,
+	editLabel,
 }: InnerBlocksProps ) {
-	const onNavigateToEntityRecord = useSelect(
-		( select ) =>
-			select( blockEditorStore ).getSettings().onNavigateToEntityRecord,
-		[]
+	const { editContentOnlySection } = unlock(
+		useDispatch( blockEditorStore )
+	);
+	// A part is only a section, and so only isolated in place, where the
+	// user can edit template parts; elsewhere it opens as it did before.
+	const { canIsolateInPlace, onNavigateToEntityRecord } = useSelect(
+		( select ) => ( {
+			canIsolateInPlace: unlock(
+				select( blockEditorStore )
+			).isSectionBlock( clientId ),
+			onNavigateToEntityRecord:
+				select( blockEditorStore ).getSettings()
+					.onNavigateToEntityRecord,
+		} ),
+		[ clientId ]
 	);
 
 	const [ blocks, onInput, onChange ] = useEntityBlockEditor(
@@ -143,26 +164,55 @@ function EditableTemplatePartInnerBlocks( {
 
 	const blockEditingMode = useBlockEditingMode();
 
-	const customProps =
-		blockEditingMode === 'contentOnly' && onNavigateToEntityRecord
-			? {
-					onDoubleClick: () =>
-						onNavigateToEntityRecord( {
-							postId: id,
-							postType: 'wp_template_part',
-						} ),
-				}
-			: {};
+	/*
+	 * A global element is isolated in place rather than opened in an editor of
+	 * its own, so the page it belongs to stays on screen around it and the move
+	 * between the two can be animated.
+	 */
+	let customProps = {};
+	if ( blockEditingMode === 'contentOnly' && canIsolateInPlace ) {
+		customProps = {
+			onDoubleClick: () => editContentOnlySection( clientId ),
+		};
+	} else if (
+		blockEditingMode === 'contentOnly' &&
+		onNavigateToEntityRecord
+	) {
+		customProps = {
+			onDoubleClick: () =>
+				onNavigateToEntityRecord( {
+					postId: id,
+					postType: 'wp_template_part',
+				} ),
+		};
+	}
 
-	return <TagName { ...innerBlocksProps } { ...customProps } />;
+	/*
+	 * The overlay sits inside the part, after its blocks, so it covers the
+	 * part and comes next in the tab order once the part is focused. It
+	 * decides for itself when it shows.
+	 */
+	return (
+		<TagName { ...innerBlocksProps } { ...customProps }>
+			{ innerBlocksProps.children }
+			{ editLabel && (
+				<GlobalElementOverlay
+					clientId={ clientId }
+					label={ editLabel }
+				/>
+			) }
+		</TagName>
+	);
 }
 
 export default function TemplatePartInnerBlocks( {
+	clientId,
 	postId: id,
 	hasInnerBlocks,
 	layout,
 	tagName: TagName,
 	blockProps,
+	editLabel,
 }: InnerBlocksProps ) {
 	const { canViewTemplatePart, canEditTemplatePart } = useSelect(
 		( select ) => {
@@ -192,11 +242,13 @@ export default function TemplatePartInnerBlocks( {
 
 	return (
 		<TemplatePartInnerBlocksComponent
+			clientId={ clientId }
 			postId={ id }
 			hasInnerBlocks={ hasInnerBlocks }
 			layout={ layout }
 			tagName={ TagName }
 			blockProps={ blockProps }
+			editLabel={ editLabel }
 		/>
 	);
 }
