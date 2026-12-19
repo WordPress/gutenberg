@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-DDVpxlJp.js";import{n as t,t as n}from"./toDate-BhmMDa7I.js";function startOfMinute(e,n){let r=t(e,n?.in);return r.setSeconds(0,0),r}function init_startOfMinute(){return(init_startOfMinute=e((()=>{n()})))()}export{startOfMinute as n,init_startOfMinute as t};

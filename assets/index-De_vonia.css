@@ -1,0 +1,1 @@
+@layer wp-ui{@layer utilities,components;@layer compositions{._search-input_w8pjs_5 input::-webkit-search-cancel-button{appearance:none}._search-input_w8pjs_5 input::-webkit-search-decoration{appearance:none}._search-input_w8pjs_5:has(input:is(:placeholder-shown,:disabled,:read-only)) ._clear-slot_w8pjs_18{display:none}}@layer overrides;}
