@@ -164,6 +164,7 @@ export interface NavigationViewContext {
 	previousFocus?: HTMLElement | null;
 	firstFocusableElement?: HTMLElement | null;
 	lastFocusableElement?: HTMLElement | null;
+	isDismissed?: boolean;
 	overlayOpenedBy: Record< string, boolean >;
 	submenuOpenedBy: Record< string, boolean >;
 }
@@ -182,6 +183,8 @@ export interface NavigationViewStore {
 	actions: {
 		openMenuOnHover: ( event?: PointerEvent ) => void;
 		closeMenuOnHover: ( event?: PointerEvent ) => void;
+		dismissHoverMenu: () => void;
+		closeHoverMenuOnEscape: ( event: KeyboardEvent ) => void;
 		openMenuOnClick: () => void;
 		closeMenuOnClick: () => void;
 		openMenuOnFocus: () => void;
