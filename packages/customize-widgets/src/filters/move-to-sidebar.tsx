@@ -5,6 +5,7 @@ import {
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { addFilter } from '@wordpress/hooks';
+import type { Block } from '@wordpress/blocks';
 import { MoveToWidgetArea, getWidgetIdFromBlock } from '@wordpress/widgets';
 import {
 	useSidebarControls,
@@ -15,7 +16,6 @@ import { blockToWidget } from '../utils';
 
 const withMoveToSidebarToolbarItem = createHigherOrderComponent(
 	( BlockEdit ) => ( props ) => {
-		let widgetId = getWidgetIdFromBlock( props );
 		const sidebarControls = useSidebarControls();
 		const activeSidebarControl = useActiveSidebarControl();
 		const hasMultipleSidebars = sidebarControls?.length > 1;
@@ -32,11 +32,9 @@ const withMoveToSidebarToolbarItem = createHigherOrderComponent(
 			},
 			[ blockName ]
 		);
-		const block = useSelect(
-			( select ) => select( blockEditorStore ).getBlock( clientId ),
-			[ clientId ]
-		);
-		const { removeBlock } = useDispatch( blockEditorStore );
+		const { getBlocksByClientId, getMultiSelectedBlockClientIds } =
+			useSelect( blockEditorStore );
+		const { removeBlocks } = useDispatch( blockEditorStore );
 		const [ , focusWidget ] = useFocusControl()!;
 
 		function moveToSidebar( sidebarControlId: string ) {
@@ -44,36 +42,64 @@ const withMoveToSidebarToolbarItem = createHigherOrderComponent(
 				( sidebarControl ) => sidebarControl.id === sidebarControlId
 			)!;
 
-			if ( widgetId ) {
-				/**
-				 * If there's a widgetId, move it to the other sidebar.
-				 */
+			// The toolbar shows this control for the first block of a
+			// multiselection, so move every selected block, not only this one.
+			const multiSelectedClientIds = getMultiSelectedBlockClientIds();
+			const clientIds = multiSelectedClientIds.includes( clientId )
+				? multiSelectedClientIds
+				: [ clientId ];
+			const blocks = (
+				getBlocksByClientId( clientIds ) as ( Block | null )[]
+			 ).filter( ( block ): block is Block => !! block );
+
+			/**
+			 * Blocks with a widgetId are widgets: move their ids to the other
+			 * sidebar.
+			 */
+			const widgetIds = blocks
+				.map( ( block ) => getWidgetIdFromBlock( block ) )
+				.filter( ( id ): id is string => !! id );
+			if ( widgetIds.length ) {
 				const oldSetting = activeSidebarControl!.setting;
 				const newSetting = newSidebarControl.setting;
 
-				oldSetting( oldSetting().filter( ( id ) => id !== widgetId ) );
-				newSetting( [ ...newSetting(), widgetId ] );
-			} else {
-				/**
-				 * If there isn't a widgetId, it's most likely a inner block.
-				 * First, remove the block in the original sidebar,
-				 * then, create a new widget in the new sidebar and get back its widgetId.
-				 */
-				const sidebarAdapter = newSidebarControl.sidebarAdapter;
-
-				removeBlock( clientId );
-				const addedWidgetIds = sidebarAdapter.setWidgets( [
-					...sidebarAdapter.getWidgets(),
-					blockToWidget( block! ),
-				] );
-				// The last non-null id is the added widget's id.
-				widgetId = addedWidgetIds
-					.reverse()
-					.find( ( id ): id is string => !! id );
+				oldSetting(
+					oldSetting().filter( ( id ) => ! widgetIds.includes( id ) )
+				);
+				newSetting( [ ...newSetting(), ...widgetIds ] );
 			}
 
-			// Move focus to the moved widget and expand the sidebar.
-			focusWidget( widgetId! );
+			/**
+			 * Blocks without a widgetId are most likely inner blocks.
+			 * First, remove them from the original sidebar,
+			 * then, create new widgets in the new sidebar and get back their
+			 * widgetIds.
+			 */
+			const innerBlocks = blocks.filter(
+				( block ) => ! getWidgetIdFromBlock( block )
+			);
+			let addedWidgetIds: string[] = [];
+			if ( innerBlocks.length ) {
+				const sidebarAdapter = newSidebarControl.sidebarAdapter;
+
+				removeBlocks( innerBlocks.map( ( block ) => block.clientId ) );
+				// New widgets are added last, so their ids are the last ones.
+				addedWidgetIds = sidebarAdapter
+					.setWidgets( [
+						...sidebarAdapter.getWidgets(),
+						...innerBlocks.map( ( block ) =>
+							blockToWidget( block )
+						),
+					] )
+					.slice( -innerBlocks.length )
+					.filter( ( id ): id is string => !! id );
+			}
+
+			// Move focus to the first moved widget and expand the sidebar.
+			const firstWidgetId = widgetIds[ 0 ] ?? addedWidgetIds[ 0 ];
+			if ( firstWidgetId ) {
+				focusWidget( firstWidgetId );
+			}
 		}
 
 		return (

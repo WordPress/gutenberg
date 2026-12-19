@@ -1,4 +1,7 @@
-import { BlockControls } from '@wordpress/block-editor';
+import {
+	BlockControls,
+	store as blockEditorStore,
+} from '@wordpress/block-editor';
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { addFilter } from '@wordpress/hooks';
@@ -33,6 +36,8 @@ const withMoveToWidgetAreaToolbarItem = createHigherOrderComponent(
 			);
 
 		const { moveBlockToWidgetArea } = useDispatch( editWidgetsStore );
+		const { getMultiSelectedBlockClientIds } =
+			useSelect( blockEditorStore );
 		const hasMultipleWidgetAreas = widgetAreas?.length! > 1;
 		const isMoveToWidgetAreaVisible =
 			blockName !== 'core/widget-area' &&
@@ -48,8 +53,15 @@ const withMoveToWidgetAreaToolbarItem = createHigherOrderComponent(
 							widgetAreas={ widgetAreas! }
 							currentWidgetAreaId={ currentWidgetAreaId }
 							onSelect={ ( widgetAreaId ) => {
+								// The toolbar shows this control for the first
+								// block of a multiselection, so move every
+								// selected block, not only this one.
+								const multiSelectedClientIds =
+									getMultiSelectedBlockClientIds();
 								moveBlockToWidgetArea(
-									props.clientId,
+									multiSelectedClientIds.includes( clientId )
+										? multiSelectedClientIds
+										: clientId,
 									widgetAreaId
 								);
 							} }
