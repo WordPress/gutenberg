@@ -19,6 +19,7 @@ import {
 	store as blockEditorStore,
 	BlockControls,
 	InnerBlocks,
+	useBlockEditingMode,
 } from '@wordpress/block-editor';
 import { privateApis as patternsPrivateApis } from '@wordpress/patterns';
 import { getBlockBindingsSource, parse } from '@wordpress/blocks';
@@ -31,7 +32,9 @@ import type {
 	ReusableBlockEditProps,
 } from './types';
 
-const { useLayoutClasses } = unlock( blockEditorPrivateApis );
+const { useLayoutClasses, GlobalElementOverlay } = unlock(
+	blockEditorPrivateApis
+);
 const { isOverridableBlock } = unlock( patternsPrivateApis );
 
 const fullAlignments = [ 'full', 'wide', 'left', 'right' ];
@@ -227,21 +230,35 @@ function ReusableBlockEdit( {
 
 	const {
 		onNavigateToEntityRecord,
+		canUserEdit,
 		hasPatternOverridesSource,
 		supportedBlockTypesRaw,
-	} = useSelect( ( select ) => {
-		const { getSettings } = select( blockEditorStore );
-		// For editing link to the site editor if the theme and user permissions support it.
-		return {
-			onNavigateToEntityRecord: getSettings().onNavigateToEntityRecord,
-			hasPatternOverridesSource: !! getBlockBindingsSource(
-				'core/pattern-overrides'
-			),
-			supportedBlockTypesRaw:
-				getSettings().__experimentalBlockBindingsSupportedAttributes ||
-				EMPTY_OBJECT,
-		};
-	}, [] );
+	} = useSelect(
+		( select ) => {
+			const { getSettings } = select( blockEditorStore );
+			// For editing link to the site editor if the theme and user permissions support it.
+			return {
+				onNavigateToEntityRecord:
+					getSettings().onNavigateToEntityRecord,
+				canUserEdit:
+					!! ref &&
+					!! select( coreStore ).canUser( 'update', {
+						kind: 'postType',
+						name: 'wp_block',
+						id: ref,
+					} ),
+				hasPatternOverridesSource: !! getBlockBindingsSource(
+					'core/pattern-overrides'
+				),
+				supportedBlockTypesRaw:
+					getSettings()
+						.__experimentalBlockBindingsSupportedAttributes ||
+					EMPTY_OBJECT,
+			};
+		},
+		[ ref ]
+	);
+	const blockEditingMode = useBlockEditingMode();
 
 	const canOverrideBlocks = useMemo( () => {
 		const supportedBlockTypes = Object.keys( supportedBlockTypesRaw );
@@ -296,6 +313,24 @@ function ReusableBlockEdit( {
 		}
 	};
 
+	/*
+	 * The pattern is a global element: it opens in its own editor from the
+	 * button laid over it, which takes the place of the toolbar's "Edit
+	 * original". The rest of its toolbar stays, since moving, detaching and
+	 * removing it are still the page's to do.
+	 *
+	 * A pattern with overrides is partly edited here, on the page, and a
+	 * button over it would stand in the way of that. It keeps "Edit original"
+	 * in its toolbar instead.
+	 */
+	const hasOverlay =
+		! isResolving &&
+		! isMissing &&
+		! canOverrideBlocks &&
+		canUserEdit &&
+		!! onNavigateToEntityRecord &&
+		blockEditingMode !== 'disabled';
+
 	let children = null;
 
 	if ( isMissing ) {
@@ -328,7 +363,7 @@ function ReusableBlockEdit( {
 						canOverrideBlocks={ canOverrideBlocks }
 						hasContent={ !! content }
 						handleEditOriginal={
-							onNavigateToEntityRecord
+							onNavigateToEntityRecord && ! hasOverlay
 								? handleEditOriginal
 								: undefined
 						}
@@ -338,7 +373,17 @@ function ReusableBlockEdit( {
 			) }
 
 			{ children === null ? (
-				<div { ...innerBlocksProps } />
+				<div { ...innerBlocksProps }>
+					{ innerBlocksProps.children }
+					{ hasOverlay && (
+						<GlobalElementOverlay
+							clientId={ clientId }
+							label={ __( 'Edit pattern' ) }
+							onEdit={ handleEditOriginal }
+							returnKey={ `wp_block:${ ref }` }
+						/>
+					) }
+				</div>
 			) : (
 				<div { ...blockProps }>{ children }</div>
 			) }

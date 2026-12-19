@@ -1,0 +1,44 @@
+/*
+ * A global element, such as a header on a page: a tint over the whole element
+ * and one button that opens it, shown while it is hovered, selected or holds
+ * focus.
+ */
+
+// The overlay is laid over the element, which needs to be its containing
+// block. Without specificity, so a theme's own positioning still wins: a
+// sticky header is already a containing block.
+:where(.block-editor-block-list__block:has(> .block-editor-global-element-overlay)) {
+	position: relative;
+}
+
+// The parent's class keeps this ahead of the layout styles for the element's
+// children, which would otherwise constrain the overlay's width and space it
+// from the blocks before it.
+.block-editor-block-list__block > .block-editor-global-element-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	max-width: none;
+	margin: 0;
+	padding: var(--wpds-dimension-gap-md);
+	// The element stays the thing clicked: a click on the tint selects it.
+	pointer-events: none;
+	background: color-mix(in srgb, var(--wp-block-synced-color) 8%, transparent);
+	opacity: 0;
+
+	@media (prefers-reduced-motion: no-preference) {
+		transition: opacity var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle);
+	}
+}
+
+.block-editor-block-list__block:is(:hover, :focus-within, .is-selected) > .block-editor-global-element-overlay {
+	opacity: 1;
+
+	.block-editor-global-element-overlay__button {
+		pointer-events: auto;
+	}
+}

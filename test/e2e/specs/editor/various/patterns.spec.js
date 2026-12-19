@@ -1011,15 +1011,12 @@ test.describe( 'Synced pattern', () => {
 
 		const postId = await editor.publishPost();
 
-		await editor.selectBlocks(
-			editor.canvas.getByRole( 'document', { name: 'Block: Pattern' } )
-		);
-		await editor.showBlockToolbar();
-		await page
-			.getByRole( 'toolbar', { name: 'Block tools' } )
-			.getByRole( 'button', {
-				name: 'Edit original',
-			} )
+		const patternBlock = editor.canvas.getByRole( 'document', {
+			name: 'Block: Pattern',
+		} );
+		await editor.selectBlocks( patternBlock );
+		await patternBlock
+			.getByRole( 'button', { name: 'Edit pattern' } )
 			.click();
 
 		const editorTopBar = page.getByRole( 'region', {
@@ -1076,11 +1073,9 @@ test.describe( 'Synced pattern', () => {
 		await editor.selectBlocks(
 			editor.canvas.getByRole( 'document', { name: 'Block: Pattern' } )
 		);
-		await page
-			.getByRole( 'toolbar', { name: 'Block tools' } )
-			.getByRole( 'button', {
-				name: 'Edit original',
-			} )
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Pattern' } )
+			.getByRole( 'button', { name: 'Edit pattern' } )
 			.click();
 
 		const editorTopBar = page.getByRole( 'region', {
@@ -1141,9 +1136,9 @@ test.describe( 'Synced pattern', () => {
 		await editor.selectBlocks(
 			editor.canvas.getByRole( 'document', { name: 'Block: Pattern' } )
 		);
-		await page
-			.getByRole( 'toolbar', { name: 'Block tools' } )
-			.getByRole( 'button', { name: 'Edit original' } )
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Pattern' } )
+			.getByRole( 'button', { name: 'Edit pattern' } )
 			.click();
 
 		const editorTopBar = page.getByRole( 'region', {
@@ -1411,10 +1406,10 @@ test.describe( 'Synced pattern', () => {
 				.getByRole( 'document', { name: 'Block: Pattern' } )
 				.first()
 		);
-		await editor.showBlockToolbar();
-		await page
-			.getByRole( 'toolbar', { name: 'Block tools' } )
-			.getByRole( 'button', { name: 'Edit original' } )
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Pattern' } )
+			.first()
+			.getByRole( 'button', { name: 'Edit pattern' } )
 			.click();
 
 		await editor.canvas
@@ -1536,11 +1531,9 @@ test.describe( 'Synced pattern - entity navigation', () => {
 		} );
 		await editor.selectBlocks( patternBlock );
 
-		// Click "Edit original" in the block toolbar.
-		await editor.showBlockToolbar();
-		await page
-			.getByRole( 'toolbar', { name: 'Block tools' } )
-			.getByRole( 'button', { name: 'Edit original' } )
+		// Open it from the button laid over it.
+		await patternBlock
+			.getByRole( 'button', { name: 'Edit pattern' } )
 			.click();
 
 		// Verify we navigated to the pattern editing view.
@@ -1585,10 +1578,8 @@ test.describe( 'Synced pattern - entity navigation', () => {
 			name: 'Block: Pattern',
 		} );
 		await editor.selectBlocks( patternBlock );
-		await editor.showBlockToolbar();
-		await page
-			.getByRole( 'toolbar', { name: 'Block tools' } )
-			.getByRole( 'button', { name: 'Edit original' } )
+		await patternBlock
+			.getByRole( 'button', { name: 'Edit pattern' } )
 			.click();
 
 		const editorTopBar = page.getByRole( 'region', {
@@ -1741,6 +1732,9 @@ test.describe( 'Synced pattern - read-only access', () => {
 			page
 				.getByRole( 'toolbar', { name: 'Block tools' } )
 				.getByRole( 'button', { name: 'Edit original' } )
+		).toBeHidden();
+		await expect(
+			patternBlock.getByRole( 'button', { name: 'Edit pattern' } )
 		).toBeHidden();
 		expect( refusedRequests ).toEqual( [] );
 
