@@ -612,6 +612,28 @@ describe( 'ColorPalette', () => {
 			expect( onChange ).toHaveBeenCalledWith( undefined );
 		} );
 
+		it( 'should not crash when value is a non-string such as false', async () => {
+			const user = userEvent.setup();
+			await render(
+				<ColorPalette
+					colors={ EXAMPLE_COLORS }
+					value={ false as unknown as string }
+					onChange={ vi.fn() }
+				/>
+			);
+
+			const toggle = screen.getByRole( 'button', {
+				name: 'Custom color picker',
+			} );
+			expect( toggle ).toBeVisible();
+			expect( screen.getByText( 'No color selected' ) ).toBeVisible();
+
+			await user.click( toggle );
+			expect(
+				screen.getByRole( 'button', { name: 'Custom color picker' } )
+			).toHaveAttribute( 'aria-expanded', 'true' );
+		} );
+
 		it( 'should handle mixed palettes with some entries having slugs and others not', async () => {
 			const MIXED_PALETTE = [
 				{ name: 'Brand White', slug: 'brand-white', color: '#fff' },

@@ -39,6 +39,14 @@ describe( 'ColorPalette: Utils', () => {
 
 			expect( result ).toBe( 'Dark Text' );
 		} );
+
+		test( 'should return an empty string for non-string values', () => {
+			expect(
+				extractColorNameFromCurrentValue( false as any, [
+					{ name: 'Red', color: '#f00' },
+				] )
+			).toBe( '' );
+		} );
 	} );
 
 	describe( 'normalizeColorValue', () => {
@@ -72,6 +80,12 @@ describe( 'ColorPalette: Utils', () => {
 		test( 'should return the value if the value argument is undefined', () => {
 			const element = document.createElement( 'div' );
 			expect( normalizeColorValue( undefined, element ) ).toBe(
+				undefined
+			);
+		} );
+		test( 'should return undefined for non-string values', () => {
+			const element = document.createElement( 'div' );
+			expect( normalizeColorValue( false as any, element ) ).toBe(
 				undefined
 			);
 		} );

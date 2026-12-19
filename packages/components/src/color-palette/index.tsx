@@ -199,7 +199,7 @@ function UnforwardedColorPalette(
 		disableCustomColors = false,
 		enableAlpha = false,
 		onChange,
-		value,
+		value: rawValue,
 		selectedSlug,
 		__experimentalIsRenderedInSidebar = false,
 		headingLevel = 2,
@@ -207,6 +207,7 @@ function UnforwardedColorPalette(
 		'aria-labelledby': ariaLabelledby,
 		...additionalProps
 	} = props;
+	const value = typeof rawValue === 'string' ? rawValue : undefined;
 	warnIfCircularOptionPickerAsButtonsIsSet( 'ColorPalette', asButtons );
 	const [ normalizedColorValue, setNormalizedColorValue ] = useState( value );
 
