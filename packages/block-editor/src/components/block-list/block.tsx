@@ -733,6 +733,8 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				__unstableSelectionHasUnmergeableBlock,
 				isBlockBeingDragged,
 				isDragging,
+				isBlockInsertionPointVisible,
+				getBlockInsertionPoint,
 				__unstableHasActiveBlockOverlayActive,
 				getSelectedBlocksInitialCaretPosition,
 			} = unlock( select( blockEditorStore ) );
@@ -879,6 +881,14 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 					! __unstableIsFullySelected() &&
 					! __unstableSelectionHasUnmergeableBlock(),
 				isDragging: isBlockBeingDragged( clientId ),
+				// InsertionPoint skips empty lists, so the ghost block draws
+				// the drop highlight while dragging over its empty list.
+				isGhostDropTarget:
+					clientId === ghostBlockWithoutAttributes?.clientId &&
+					isDragging() &&
+					isBlockInsertionPointVisible() &&
+					( getBlockInsertionPoint().rootClientId ?? '' ) ===
+						( rootClientId ?? '' ),
 				hasChildSelected: isAncestorOfSelectedBlock,
 				isEditingDisabled: blockEditingMode === 'disabled',
 				hasEditableOutline:
@@ -949,6 +959,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isPartiallySelected,
 		isReusable,
 		isDragging,
+		isGhostDropTarget,
 		hasChildSelected,
 		isSectionBlock,
 		isWithinSectionBlock,
@@ -989,6 +1000,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isPartiallySelected,
 		isReusable,
 		isDragging,
+		isGhostDropTarget,
 		hasChildSelected,
 		isSectionBlock,
 		isWithinSectionBlock,
