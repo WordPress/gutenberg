@@ -1,20 +1,26 @@
 import { useSelect } from '@wordpress/data';
 import { Button as WCButton } from '@wordpress/components';
 import { __, isRTL } from '@wordpress/i18n';
-import { store as coreStore } from '@wordpress/core-data';
+import {
+	store as coreStore,
+	privateApis as coreDataPrivateApis,
+} from '@wordpress/core-data';
 import { memo, forwardRef, useContext } from '@wordpress/element';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { store as editSiteStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { SidebarNavigationContext } from '../sidebar';
+import { ExitSaveModal } from '../save-panel';
 const { useLocation, useHistory } = unlock( routerPrivateApis );
+const { useExitWithUnsavedChanges } = unlock( coreDataPrivateApis );
 
 export const SiteHubMobile = memo(
 	forwardRef( ( props, ref ) => {
 		const { path } = useLocation();
 		const history = useHistory();
 		const { navigate } = useContext( SidebarNavigationContext );
+		const { onExitClick, pendingExit } = useExitWithUnsavedChanges();
 
 		const {
 			dashboardLink,
@@ -64,7 +70,7 @@ export const SiteHubMobile = memo(
 						history.navigate( backPath );
 						navigate( 'back' );
 					}
-				: undefined,
+				: onExitClick,
 		};
 
 		return (
@@ -76,6 +82,7 @@ export const SiteHubMobile = memo(
 					icon={ isRTL() ? chevronRight : chevronLeft }
 					{ ...backButtonProps }
 				/>
+				{ pendingExit && <ExitSaveModal pendingExit={ pendingExit } /> }
 			</div>
 		);
 	} )
