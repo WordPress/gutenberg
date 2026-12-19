@@ -86,7 +86,8 @@
 								"isValid": true,
 								"attributes": {
 									"showMoreOnNewLine": true,
-									"excerptLength": 55
+									"excerptLength": 55,
+									"showOnlyCustomExcerpt": false
 								},
 								"innerBlocks": []
 							}
