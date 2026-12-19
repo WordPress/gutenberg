@@ -37,7 +37,12 @@ class Tests_Blocks_Render_Rss extends WP_UnitTestCase {
 			'https://example.com/testrss-dst.xml' => 'feed-across-dst.xml',
 		);
 
-		if ( ! isset( $feeds[ $url ] ) ) {
+		if ( 'https://example.com/testrss-no-title.xml' === $url ) {
+			$body = '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Test RSS Feed</title><link>https://www.example.com</link><description>An item without a title.</description><item><link>https://www.example.com/untitled</link><guid isPermaLink="true">https://www.example.com/untitled</guid><description>A post without a title.</description><pubDate>Wed, 19 Mar 2025 10:00:00 +0000</pubDate></item></channel></rss>';
+		} elseif ( isset( $feeds[ $url ] ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			$body = file_get_contents( GUTENBERG_DIR_TESTDATA . 'feed/' . $feeds[ $url ] );
+		} else {
 			return $response;
 		}
 
@@ -45,8 +50,7 @@ class Tests_Blocks_Render_Rss extends WP_UnitTestCase {
 			'headers'  => array(
 				'content-type' => 'application/rss+xml; charset=UTF-8',
 			),
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			'body'     => file_get_contents( GUTENBERG_DIR_TESTDATA . 'feed/' . $feeds[ $url ] ),
+			'body'     => $body,
 			'response' => array(
 				'code'    => 200,
 				'message' => 'OK',
@@ -136,5 +140,29 @@ class Tests_Blocks_Render_Rss extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( 'datetime="2026-01-15T18:30:00-05:00"', $rendered_html, 'Standard time item has the wrong datetime' );
 		$this->assertStringContainsString( 'datetime="2026-07-16T00:30:00-04:00"', $rendered_html, 'Daylight saving time item has the wrong datetime' );
+	}
+
+	/**
+	 * Test that an item without a title renders the fallback title.
+	 *
+	 * @link https://github.com/WordPress/gutenberg/issues/86828
+	 *
+	 * @covers ::gutenberg_render_block_core_rss
+	 */
+	public function test_rss_item_without_title() {
+		$this->setup_block_context();
+
+		$attributes = array(
+			'feedURL'        => 'https://example.com/testrss-no-title.xml',
+			'itemsToShow'    => 1,
+			'displayExcerpt' => false,
+			'displayAuthor'  => false,
+			'displayDate'    => false,
+			'blockLayout'    => 'list',
+		);
+
+		$rendered_html = gutenberg_render_block_core_rss( $attributes );
+
+		$this->assertStringContainsString( '(no title)', $rendered_html );
 	}
 }
