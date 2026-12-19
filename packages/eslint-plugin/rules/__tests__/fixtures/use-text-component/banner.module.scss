@@ -1,0 +1,51 @@
+@use "@wordpress/base-styles/mixins";
+
+.banner {
+	display: flex;
+
+	&__title {
+		font-size: 24px;
+		line-height: 40px;
+		font-weight: 500;
+	}
+
+	.description {
+		@media ( min-width: 600px ) {
+			font-size: 13px;
+		}
+	}
+}
+
+.lead {
+	@include mixins.body-large();
+}
+
+.color-only {
+	color: #daffdc;
+	margin: 0;
+}
+
+.reset {
+	font-size: inherit;
+}
+
+.icon::before {
+	font-size: 20px;
+}
+
+.wrapper .nested-subject h2 {
+	font-weight: 600;
+}
+
+#{$prefix}-title {
+	font-size: 20px;
+}
+
+p.defense {
+	font-size: var(--_gcd-p-font-size, 13px);
+	line-height: var( --_gcd-p-line-height, calc(1em + 4px) );
+}
+
+.token-title {
+	font-size: var(--wpds-typography-font-size-lg);
+}

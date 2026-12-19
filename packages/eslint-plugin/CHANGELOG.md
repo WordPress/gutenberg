@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add [`@wordpress/use-text-component`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/eslint-plugin/docs/rules/use-text-component.md). It reports `h1` to `h6` and `p` elements that set font size, line height, font weight or font family through a class from a stylesheet the file imports, or through the `style` prop, where `Text` from `@wordpress/ui` with a `variant` could replace the custom styles. The rule is not in any preset.
+
 ## 30.0.0 (2026-12-16)
 
 ### Breaking Changes
