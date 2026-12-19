@@ -18,7 +18,8 @@ import type { WidgetAttributeValues } from '../../types';
 
 export interface AttributesDropdownProps {
 	/**
-	 * The high-relevance fields the inline surface would have shown.
+	 * The fields the dropdown holds: the medium-relevance ones, behind the
+	 * high-relevance ones while those do not fit inline.
 	 */
 	fields: Field< WidgetAttributeValues >[];
 
@@ -41,9 +42,10 @@ export interface AttributesDropdownProps {
 }
 
 /**
- * Collapsed presentation of the prominent surface: a single trigger whose
- * popover holds the high-relevance fields as a form. The settings trigger
- * is not part of the collapse; it stays in the toolbar.
+ * The header's dropdown: a single trigger whose popover holds fields as a
+ * form. It is where medium-relevance fields live, and the collapsed
+ * presentation of the high-relevance ones. The settings trigger is not part
+ * of it; it stays in the toolbar.
  *
  * @param {AttributesDropdownProps} props Component props.
  */

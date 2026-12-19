@@ -1,11 +1,12 @@
 import { DataForm } from '@wordpress/dataviews';
-import type { Field, Form } from '@wordpress/dataviews';
+import type { Form } from '@wordpress/dataviews';
 import { useCallback, useEffect, useMemo, useState } from '@wordpress/element';
 import { Stack } from '@wordpress/ui';
 import type { WidgetType } from '@wordpress/widget-primitives';
 import { useDashboardInternalContext } from '../../context/dashboard-context';
 import { useReserveHeaderSpace } from '../widget-header/widget-header-fit';
 import { WidgetSettingsTrigger } from '../widget-settings';
+import { splitWidgetAttributes } from '../../utils/split-widget-attributes';
 import { AttributesDropdown } from './attributes-dropdown';
 import { useInlineFit } from './use-inline-fit';
 import styles from './widget-attributes.module.css';
@@ -24,18 +25,19 @@ type WidgetAttributesProps = {
 };
 
 /**
- * Normal-mode controls: the `relevance: 'high'` attributes on a prominent
- * surface, plus a settings entry point when needed.
+ * Normal-mode controls: the `relevance: 'high'` and `'medium'` attributes
+ * in the header, plus a settings entry point when needed.
  *
- * Inline controls appear only for the high-relevance fields; edits stage live
- * and auto-save on the dashboard's shared debounce.
+ * Inline controls appear only for the high-relevance fields; the
+ * medium-relevance fields always sit in a dropdown, as a form. Edits on
+ * either stage live and auto-save on the dashboard's shared debounce.
  *
  * The inline presentation holds only while it fits the header.
  * When the fields' natural width exceeds the space the header can grant,
- * they unmount and collapse into a dropdown holding them as a form; the
- * settings trigger is not part of the collapse and stays in the toolbar.
- * While collapsed, the last measurement is retained to decide when to
- * expand back; remounting re-measures and re-collapses if the retained
+ * they unmount and collapse into the dropdown, ahead of the medium-relevance
+ * fields; the settings trigger is not part of the collapse and stays in the
+ * toolbar. While collapsed, the last measurement is retained to decide when
+ * to expand back; remounting re-measures and re-collapses if the retained
  * value went stale.
  *
  * @param {WidgetAttributesProps} props Component props.
@@ -47,14 +49,22 @@ export function WidgetAttributes( {
 	const { layout, onLayoutChange, scheduleAutoSave } =
 		useDashboardInternalContext();
 
-	const hasSettingsSurface = !! widgetType.attributes?.some(
-		( attribute ) => attribute.relevance !== 'high'
-	);
+	const {
+		inline: fields,
+		dropdown: dropdownOnlyFields,
+		hasSettingsOnly: hasSettingsSurface,
+	} = useMemo( () => splitWidgetAttributes( widgetType ), [ widgetType ] );
 
 	// The settings trigger stays in the toolbar in both presentations, so it
 	// reserves its own footprint from the header's fit budget.
 	const settingsReserveRef =
 		useReserveHeaderSpace< HTMLSpanElement >( 'settings' );
+
+	// So does the dropdown trigger of a type with medium-relevance fields:
+	// it stays beside the inline controls.
+	const hasPersistentDropdown = dropdownOnlyFields.length > 0;
+	const dropdownReserveRef =
+		useReserveHeaderSpace< HTMLSpanElement >( 'controls' );
 
 	// While the user interacts with a presentation, the fit holds it in
 	// place; replacing it mid-interaction would drop focus on the floor.
@@ -81,12 +91,13 @@ export function WidgetAttributes( {
 		}
 	}, [ collapsed ] );
 
-	const fields = useMemo< Field< WidgetAttributeValues >[] >(
+	// Collapsed inline fields join the dropdown ahead of its own.
+	const dropdownFields = useMemo(
 		() =>
-			( widgetType.attributes ?? [] ).filter(
-				( attribute ) => attribute.relevance === 'high'
-			) as Field< WidgetAttributeValues >[],
-		[ widgetType.attributes ]
+			collapsed
+				? [ ...fields, ...dropdownOnlyFields ]
+				: dropdownOnlyFields,
+		[ collapsed, fields, dropdownOnlyFields ]
 	);
 
 	// A `row` top-level layout lays the controls out horizontally; each field
@@ -129,36 +140,45 @@ export function WidgetAttributes( {
 
 	return (
 		<>
-			{ ! collapsed ? (
-				fields.length > 0 && (
-					<Stack
-						direction="row"
-						align="center"
-						gap="xs"
-						ref={ measureRef }
-						className={ styles[ 'inline-controls' ] }
-						onFocus={ () => setInlineHasFocus( true ) }
-						onBlur={ ( event ) => {
-							if (
-								! event.currentTarget.contains(
-									event.relatedTarget as Node | null
-								)
-							) {
-								setInlineHasFocus( false );
-							}
-						} }
-					>
-						<DataForm< WidgetAttributeValues >
-							data={ data }
-							fields={ fields }
-							form={ form }
-							onChange={ handleChange }
-						/>
-					</Stack>
-				)
-			) : (
+			{ ! collapsed && fields.length > 0 && (
+				<Stack
+					direction="row"
+					align="center"
+					gap="xs"
+					ref={ measureRef }
+					className={ styles[ 'inline-controls' ] }
+					onFocus={ () => setInlineHasFocus( true ) }
+					onBlur={ ( event ) => {
+						if (
+							! event.currentTarget.contains(
+								event.relatedTarget as Node | null
+							)
+						) {
+							setInlineHasFocus( false );
+						}
+					} }
+				>
+					<DataForm< WidgetAttributeValues >
+						data={ data }
+						fields={ fields }
+						form={ form }
+						onChange={ handleChange }
+					/>
+				</Stack>
+			) }
+
+			{ dropdownFields.length > 0 && (
 				<span
-					className={ styles[ 'dropdown-area' ] }
+					ref={
+						hasPersistentDropdown ? dropdownReserveRef : undefined
+					}
+					className={
+						styles[
+							hasPersistentDropdown
+								? 'persistent-controls'
+								: 'dropdown-area'
+						]
+					}
 					onFocus={ () => setDropdownTriggerHasFocus( true ) }
 					onBlur={ ( event ) => {
 						if (
@@ -171,7 +191,7 @@ export function WidgetAttributes( {
 					} }
 				>
 					<AttributesDropdown
-						fields={ fields }
+						fields={ dropdownFields }
 						data={ data }
 						onChange={ handleChange }
 						onOpenChange={ setDropdownOpen }

@@ -28,8 +28,13 @@ const mockedUseInlineFit = vi.mocked( useInlineFit );
 
 function TestWidget( {
 	attributes,
-}: WidgetRenderProps< { metric?: string } > ) {
-	return <p data-testid="metric">{ attributes?.metric ?? '' }</p>;
+}: WidgetRenderProps< { metric?: string; format?: string } > ) {
+	return (
+		<>
+			<p data-testid="metric">{ attributes?.metric ?? '' }</p>
+			<p data-testid="format">{ attributes?.format ?? '' }</p>
+		</>
+	);
 }
 
 const widgetTypes: WidgetType[] = [
@@ -62,6 +67,50 @@ const widgetTypes: WidgetType[] = [
 			{ id: 'label', label: 'Label', type: 'text' },
 		],
 	},
+	{
+		apiVersion: 1,
+		name: 'test/report',
+		title: 'Report',
+		renderModule: 'snapshot-module',
+		attributes: [
+			{
+				id: 'format',
+				label: 'Format',
+				type: 'text',
+				elements: [
+					{ value: 'full', label: 'Full' },
+					{ value: 'compact', label: 'Compact' },
+				],
+				relevance: 'medium',
+			},
+			{
+				id: 'metric',
+				label: 'Metric',
+				type: 'text',
+				elements: [
+					{ value: 'views', label: 'Views' },
+					{ value: 'orders', label: 'Orders' },
+				],
+				relevance: 'high',
+			},
+			{ id: 'label', label: 'Label', type: 'text' },
+		],
+	},
+	{
+		apiVersion: 1,
+		name: 'test/promoted',
+		title: 'Promoted',
+		renderModule: 'snapshot-module',
+		attributes: [
+			{ id: 'metric', label: 'Metric', type: 'text', relevance: 'high' },
+			{
+				id: 'format',
+				label: 'Format',
+				type: 'text',
+				relevance: 'medium',
+			},
+		],
+	},
 ];
 
 const resolveWidgetModule: ResolveWidgetModule = async () => ( {
@@ -77,9 +126,14 @@ const initialLayout: DashboardWidget[] = [
 	},
 ];
 
-function Harness() {
-	const [ layout, setLayout ] =
-		useState< DashboardWidget[] >( initialLayout );
+function Harness( {
+	type = 'test/snapshot',
+}: {
+	type?: DashboardWidget[ 'type' ];
+} ) {
+	const [ layout, setLayout ] = useState< DashboardWidget[] >( [
+		{ ...initialLayout[ 0 ], type },
+	] );
 
 	return (
 		<WidgetDashboard
@@ -288,5 +342,93 @@ describe( 'WidgetAttributes fit', () => {
 		expect(
 			await screen.findByRole( 'dialog', { name: 'Snapshot settings' } )
 		).toBeInTheDocument();
+	} );
+} );
+
+describe( 'WidgetAttributes medium relevance', () => {
+	beforeEach( () => {
+		mockedUseInlineFit.mockReturnValue( {
+			measureRef: () => {},
+			collapsed: false,
+		} );
+	} );
+
+	async function openControls() {
+		const user = userEvent.setup();
+		await user.click(
+			screen.getByRole( 'button', { name: 'Widget controls' } )
+		);
+
+		return {
+			user,
+			dialog: await screen.findByRole( 'dialog', {
+				name: 'Widget controls',
+			} ),
+		};
+	}
+
+	it( 'holds the medium-relevance fields in the dropdown while the inline controls fit', async () => {
+		render( <Harness type="test/report" /> );
+		await screen.findByTestId( 'metric' );
+
+		// The high-relevance field stays inline, outside the dropdown.
+		expect( screen.getByRole( 'combobox' ) ).toHaveValue( 'views' );
+
+		const { dialog } = await openControls();
+
+		expect(
+			within( dialog ).getByRole( 'combobox', { name: 'Format' } )
+		).toBeInTheDocument();
+		expect(
+			within( dialog ).queryByRole( 'combobox', { name: 'Metric' } )
+		).not.toBeInTheDocument();
+		// The low-relevance one stays on the settings surface.
+		expect(
+			within( dialog ).queryByLabelText( 'Label' )
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole( 'button', { name: 'Widget settings' } )
+		).toBeInTheDocument();
+	} );
+
+	it( 'lists the collapsed fields ahead of the medium-relevance ones', async () => {
+		mockedUseInlineFit.mockReturnValue( {
+			measureRef: () => {},
+			collapsed: true,
+		} );
+		render( <Harness type="test/report" /> );
+		await screen.findByTestId( 'metric' );
+
+		const { dialog } = await openControls();
+
+		expect( within( dialog ).getAllByRole( 'combobox' ) ).toStrictEqual( [
+			within( dialog ).getByRole( 'combobox', { name: 'Metric' } ),
+			within( dialog ).getByRole( 'combobox', { name: 'Format' } ),
+		] );
+	} );
+
+	it( 'stages edits made to a medium-relevance field', async () => {
+		render( <Harness type="test/report" /> );
+		await screen.findByTestId( 'metric' );
+
+		const { user, dialog } = await openControls();
+		await user.selectOptions(
+			within( dialog ).getByRole( 'combobox', { name: 'Format' } ),
+			'compact'
+		);
+
+		expect( screen.getByTestId( 'format' ) ).toHaveTextContent( 'compact' );
+	} );
+
+	it( 'shows no settings trigger when every attribute is high or medium relevance', async () => {
+		render( <Harness type="test/promoted" /> );
+		await screen.findByTestId( 'metric' );
+
+		expect(
+			screen.getByRole( 'button', { name: 'Widget controls' } )
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'button', { name: 'Widget settings' } )
+		).not.toBeInTheDocument();
 	} );
 } );
