@@ -24,6 +24,7 @@ import type { Settings } from '../../store/types';
 import type {
 	BlockEditorProviderProps,
 	BlockSelectionState,
+	EditHistory,
 	MediaUploadFunction,
 	MediaUploadOptions,
 	RegistryProvidedProps,
@@ -423,6 +424,7 @@ export const ExperimentalBlockEditorProvider = withRegistryProvider(
 				getSelection: () => selectionRef.current,
 				onChangeSelection: ( ...args: [ BlockSelectionState ] ) =>
 					onChangeSelectionRef.current( ...args ),
+				editHistory: new WeakMap() as EditHistory,
 			} ),
 			[]
 		);

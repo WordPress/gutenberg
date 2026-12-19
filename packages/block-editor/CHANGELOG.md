@@ -25,6 +25,7 @@
 
 ### Bug Fixes
 
+-   Inner block controllers: Undo and redo return the caret to the copy where the edit was made, even after it has moved to another copy or another Template Part ([#88205](https://github.com/WordPress/gutenberg/pull/88205)).
 -   `mergeBlocks`: Pressing Delete at the end of the text inside a Group, Cover or Media & Text block no longer deletes the following List, Table, Quote, Columns, Buttons, Cover or Custom HTML block. Only an empty text block is removed when the previous block can't be merged into ([#88515](https://github.com/WordPress/gutenberg/pull/88515)).
 -   Distraction free: Hide the inserter beside a selected empty paragraph when `isDistractionFree` is on ([#86473](https://github.com/WordPress/gutenberg/pull/86473)).
 -   Block List: Clear the queue of block visibility reports after each update, so it no longer grows and slows each update down for the whole editing session, or replays old reports over a value set directly with `setBlockVisibility` ([#88355](https://github.com/WordPress/gutenberg/pull/88355)).
