@@ -73,11 +73,13 @@ export default function QuoteEdit( {
 }: BlockEditProps< QuoteAttributes > ) {
 	const { textAlign, allowedBlocks } = attributes;
 
-	const { hasInnerBlocks } = useSelect(
+	const { hasInnerBlocks, isInnerBlockSelected } = useSelect(
 		( select ) => {
-			const { getBlockCount } = select( blockEditorStore );
+			const { getBlockCount, hasSelectedInnerBlock } =
+				select( blockEditorStore );
 			return {
 				hasInnerBlocks: getBlockCount( clientId ) > 0,
+				isInnerBlockSelected: hasSelectedInnerBlock( clientId, true ),
 			};
 		},
 		[ clientId ]
@@ -112,7 +114,13 @@ export default function QuoteEdit( {
 					attributeKey="citation"
 					tagName="cite"
 					style={ { display: 'block' } }
-					isSelected={ isSelected }
+					/*
+					 * The citation belongs to the quote as a whole, so it stays
+					 * available while the caret is in one of the blocks in it,
+					 * where the toolbar button to add it is also shown.
+					 */
+					isSelected={ isSelected || isInnerBlockSelected }
+					shareWithChildBlocks
 					attributes={ attributes }
 					setAttributes={ setAttributes }
 					icon={ verse }

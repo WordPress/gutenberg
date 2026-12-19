@@ -25,6 +25,25 @@ test.describe( 'Quote', () => {
 		);
 	} );
 
+	test( 'adds a citation from the toolbar of a block in the quote', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/quote' } );
+		// The caret is in the paragraph in the quote, not on the quote, so
+		// this only works because the quote shares the button with it.
+		await page.keyboard.type( 'Quote content' );
+		await editor.clickBlockToolbarButton( 'Add citation' );
+		await page.keyboard.type( 'Author' );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:quote -->
+<blockquote class="wp-block-quote"><!-- wp:paragraph -->
+<p>Quote content</p>
+<!-- /wp:paragraph --><cite>Author</cite></blockquote>
+<!-- /wp:quote -->`
+		);
+	} );
+
 	test( 'shows an appender to refill the quote after its last block is removed', async ( {
 		editor,
 		page,
