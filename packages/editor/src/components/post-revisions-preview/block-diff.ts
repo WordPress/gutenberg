@@ -116,13 +116,17 @@ function textSimilarity( text1: string, text2: string ) {
 		return 0;
 	}
 
-	const segmenter = new Intl.Segmenter( undefined, {
-		granularity: 'word',
-	} );
+	const segmenter =
+		typeof Intl.Segmenter === 'function'
+			? new Intl.Segmenter( undefined, { granularity: 'word' } )
+			: undefined;
 	// Safari's Intl.Segmenter returns isWordLike: false for numeric segments,
 	// so fall back to a Unicode-aware regex for letters and numbers.
 	const wordLikeRegex = /[\p{L}\p{N}]/u;
 	const getWords = ( text: string ) => {
+		if ( ! segmenter ) {
+			return text.match( /[\p{L}\p{N}]+/gu ) ?? [];
+		}
 		const words: string[] = [];
 		for ( const { segment, isWordLike } of segmenter.segment( text ) ) {
 			if ( isWordLike || wordLikeRegex.test( segment ) ) {

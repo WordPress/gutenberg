@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
 	createBlock,
 	registerBlockType,
@@ -1026,6 +1026,34 @@ describe( 'diffRevisionContent', () => {
 				},
 			] );
 		} );
+	} );
+
+	it( 'pairs similar blocks without Intl.Segmenter', () => {
+		vi.stubGlobal(
+			'Intl',
+			Object.assign( Object.create( Intl ), { Segmenter: undefined } )
+		);
+		const previous = serialize( [
+			createBlock( 'core/paragraph', {
+				content: 'The quick brown fox jumps over the lazy dog',
+			} ),
+			createBlock( 'core/paragraph', {
+				content: 'Pack my box with five dozen liquor jugs',
+			} ),
+		] );
+		const current = serialize( [
+			createBlock( 'core/paragraph', {
+				content: 'The quick brown cat jumps over the lazy dog',
+			} ),
+			createBlock( 'core/paragraph', {
+				content: 'Pack my box with six dozen liquor jugs',
+			} ),
+		] );
+		const blocks = diffRevisionContent( current, previous );
+
+		expect(
+			blocks.map( ( block ) => block.__revisionDiffStatus?.status )
+		).toEqual( [ 'modified', 'modified' ] );
 	} );
 
 	describe( 'rich text formatting', () => {
