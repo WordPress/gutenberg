@@ -1036,10 +1036,22 @@ function useMirroredScroll( {
 			const next = canvas.scrollHeight - canvas.clientHeight;
 			if ( next !== range ) {
 				range = next;
+				// The canvas can scroll into new room before the panel gets
+				// the range for it, for example when focus moves into a
+				// block that was just added at the end. The panel then stops
+				// at the end of its old range.
+				const wasClamped =
+					isNear(
+						panel.scrollTop,
+						panel.scrollHeight - panel.clientHeight
+					) && canvas.scrollTop > panel.scrollTop + 1;
 				panel.style.setProperty(
 					'--canvas-scroll-range',
 					`${ next }px`
 				);
+				if ( wasClamped ) {
+					scrollPanelTo( canvas.scrollTop );
+				}
 			}
 		};
 

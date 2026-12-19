@@ -578,11 +578,75 @@ test.describe( 'Draggable block (@firefox, @webkit)', () => {
 		] );
 	} );
 
+	// The list after its first item was dragged to the end.
+	const listWithFirstItemLast = [
+		{
+			name: 'core/list',
+			innerBlocks: [
+				{ name: 'core/list-item', attributes: { content: '2' } },
+				{ name: 'core/list-item', attributes: { content: '3' } },
+				{ name: 'core/list-item', attributes: { content: '1' } },
+			],
+		},
+	];
+
 	// Without a caret in the list, Firefox starts no drag from the bullet.
-	for ( const caretIn of [ undefined, '1', '2' ] ) {
-		test( `can drag a list item by its bullet${
-			caretIn ? ` with the caret in item ${ caretIn }` : ' (-firefox)'
-		}`, async ( { page, editor } ) => {
+	test( 'can drag a list item by its bullet (-firefox)', async ( {
+		page,
+		editor,
+	} ) => {
+		await dragFirstListItemByItsBullet( { page, editor } );
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( listWithFirstItemLast );
+	} );
+
+	test.describe( 'with touch input', () => {
+		// The canvas hosts editing only when the primary input is touch.
+		test.use( { hasTouch: true } );
+
+		for ( const caretIn of [ '1', '2' ] ) {
+			test( `can drag a list item by its bullet with the caret in item ${ caretIn }`, async ( {
+				page,
+				editor,
+			} ) => {
+				await dragFirstListItemByItsBullet( { page, editor }, caretIn );
+				await expect
+					.poll( editor.getBlocks )
+					.toMatchObject( listWithFirstItemLast );
+			} );
+		}
+
+		test( 'stops editing the canvas after a press on a bullet when another block is selected', async ( {
+			page,
+			editor,
+			pageUtils,
+		} ) => {
+			const { separator, editorCanvas } =
+				await selectSeparatorAfterABulletPress( {
+					page,
+					editor,
+					pageUtils,
+				} );
+			await expect( separator ).toHaveAttribute(
+				'aria-selected',
+				'true'
+			);
+			await expect( editorCanvas ).toHaveCount( 0 );
+		} );
+	} );
+
+	/**
+	 * Drags the first of three list items to the end by its bullet. With
+	 * `caretIn`, the caret is in that item first, so the canvas hosts editing.
+	 *
+	 * @param {Object} fixtures        Test fixtures.
+	 * @param {Object} fixtures.page   Playwright page.
+	 * @param {Object} fixtures.editor Editor test utils.
+	 * @param {string} [caretIn]       Text of the item to put the caret in.
+	 */
+	async function dragFirstListItemByItsBullet( { page, editor }, caretIn ) {
+		{
 			await editor.insertBlock( {
 				name: 'core/list',
 				innerBlocks: [
@@ -643,34 +707,25 @@ test.describe( 'Draggable block (@firefox, @webkit)', () => {
 				lastItemBox.y + lastItemBox.height - 2
 			);
 			await page.mouse.up();
-
-			await expect.poll( editor.getBlocks ).toMatchObject( [
-				{
-					name: 'core/list',
-					innerBlocks: [
-						{
-							name: 'core/list-item',
-							attributes: { content: '2' },
-						},
-						{
-							name: 'core/list-item',
-							attributes: { content: '3' },
-						},
-						{
-							name: 'core/list-item',
-							attributes: { content: '1' },
-						},
-					],
-				},
-			] );
-		} );
+		}
 	}
 
-	test( 'stops editing the canvas after a press on a bullet when another block is selected', async ( {
+	/**
+	 * Presses a list bullet while a separator is selected, puts the caret in
+	 * the list so that the canvas hosts editing, then selects the separator
+	 * in List View.
+	 *
+	 * @param {Object} fixtures           Test fixtures.
+	 * @param {Object} fixtures.page      Playwright page.
+	 * @param {Object} fixtures.editor    Editor test utils.
+	 * @param {Object} fixtures.pageUtils Page test utils.
+	 * @return {Promise<Object>} The separator's List View cell and the canvas.
+	 */
+	async function selectSeparatorAfterABulletPress( {
 		page,
 		editor,
 		pageUtils,
-	} ) => {
+	} ) {
 		await editor.insertBlock( {
 			name: 'core/list',
 			innerBlocks: [
@@ -710,9 +765,8 @@ test.describe( 'Draggable block (@firefox, @webkit)', () => {
 			.getByRole( 'gridcell', { name: 'Separator', exact: true } );
 		await separator.click();
 
-		await expect( separator ).toHaveAttribute( 'aria-selected', 'true' );
-		await expect( editorCanvas ).toHaveCount( 0 );
-	} );
+		return { separator, editorCanvas };
+	}
 
 	test( 'can drag a multi-selection by dragging inside a selected block', async ( {
 		editor,

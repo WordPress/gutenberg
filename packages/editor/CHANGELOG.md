@@ -20,6 +20,7 @@
 
 ### Bug Fixes
 
+-   Notes: Keep the floating notes in line with the canvas when the canvas scrolls into new room before the notes panel gets the range for it, such as when focus moves into a block just added at the end ([#88653](https://github.com/WordPress/gutenberg/pull/88653)).
 -   Link: Show why creating a page from the link popover failed, such as being offline, instead of an unknown error ([#88516](https://github.com/WordPress/gutenberg/pull/88516)).
 -   Preview menu: Allow turning responsive styles on or off when Desktop is selected ([#87932](https://github.com/WordPress/gutenberg/pull/87932)).
 -   `mediaUpload`: Call the `onSuccess` callback once all uploads in a batch settle, instead of forwarding the unsupported option to `uploadMedia()` ([#88292](https://github.com/WordPress/gutenberg/pull/88292)).
