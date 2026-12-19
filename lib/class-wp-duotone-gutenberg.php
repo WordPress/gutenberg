@@ -910,7 +910,12 @@ class WP_Duotone_Gutenberg {
 			}
 
 			$is_preset = is_string( $duotone_attr ) && self::is_preset( $duotone_attr );
-			$is_css    = is_string( $duotone_attr ) && ! $is_preset;
+			if ( is_string( $duotone_attr ) && ! $is_preset && '' !== self::get_slug_from_attribute( $duotone_attr ) ) {
+				// The attribute references a duotone preset that is not registered in the current theme or style variation.
+				return $block_content;
+			}
+
+			$is_css = is_string( $duotone_attr ) && ! $is_preset;
 
 			if ( $is_preset ) {
 				$slug         = self::get_slug_from_attribute( $duotone_attr ); // e.g. 'blue-orange'.
