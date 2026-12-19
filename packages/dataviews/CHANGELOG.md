@@ -12,6 +12,7 @@
 
 ### Bug Fixes
 
+-   DataViews: Give the items to `onClickItem`, `renderItemLink`, the callbacks of the fields and those of the actions as they were provided in `data`, instead of a copy of each made on every render. With infinite scroll enabled an item is still a copy, which now stays the same from one render to the next.
 -   DataViews: Return `undefined` instead of throwing when reading a field with a dotted id (such as `meta.key`) from an item where a segment of the path is missing, `null` or `undefined` ([#88560](https://github.com/WordPress/gutenberg/pull/88560)).
 -   DataForm: Translate the "(Required)" and "(Optional)" suffixes of date and date time field labels together with the label, so translators can change their order ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
 -   List layout: Include the description field in each item's accessible description, before the other fields, so screen readers announce it too ([#87234](https://github.com/WordPress/gutenberg/pull/87234)).
