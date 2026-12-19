@@ -10,4 +10,135 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Match a route path against a list of registered routes.
+ *
+ * Follows `@wordpress/route` (TanStack Router) matching rules:
+ * - Static segments match literally.
+ * - Named parameter segments (`$param`) match any single non-empty segment.
+ * - A trailing splat segment (`$`) matches one or more remaining segments and
+ *   exposes the matched value under `'*'`.
+ * - More specific matches win regardless of registration order: static segment >
+ *   dynamic parameter > splat.
+ *
+ * Malformed paths (containing control characters, empty segments such as `//`,
+ * or `.` / `..` segments before or after URL decoding) return null.
+ *
+ * @param array<int, array<string, mixed>> $routes Registered route definitions.
+ * @param string                           $path   Raw route path (e.g., from `$_GET['p']`).
+ * @return array{route: array<string, mixed>, params: array<string, string>}|null Matched route and decoded params, or null if no route matched.
+ */
+function {{PREFIX}}_match_route( $routes, $path ) {
+	if ( ! is_string( $path ) || '' === $path ) {
+		$path = '/';
+	}
+
+	// Strip query string and hash fragment (e.g., `/types/page/list/all?page=2`).
+	$path = explode( '?', $path, 2 )[0];
+	$path = explode( '#', $path, 2 )[0];
+
+	if ( '' === $path ) {
+		$path = '/';
+	}
+
+	// Reject control characters or paths that do not start with '/'.
+	if ( '/' !== $path[0] || preg_match( '/[\x00-\x1F\x7F]/', $path ) ) {
+		return null;
+	}
+
+	// Normalize a single trailing slash (keeping root '/' intact).
+	if ( '/' !== $path && str_ends_with( $path, '/' ) ) {
+		$path = substr( $path, 0, -1 );
+	}
+
+	// Split into segments and reject empty segments (e.g., '//') or dot traversal.
+	$path_segments = '/' === $path ? array() : explode( '/', substr( $path, 1 ) );
+	foreach ( $path_segments as $segment ) {
+		if ( '' === $segment || '.' === $segment || '..' === $segment ) {
+			return null;
+		}
+		$decoded = rawurldecode( $segment );
+		if ( '.' === $decoded || '..' === $decoded || preg_match( '/[\x00-\x1F\x7F]/', $decoded ) ) {
+			return null;
+		}
+	}
+
+	$best_match = null;
+	$best_score = null;
+
+	foreach ( $routes as $route ) {
+		if ( ! isset( $route['path'] ) || ! is_string( $route['path'] ) || '' === $route['path'] ) {
+			continue;
+		}
+
+		$pattern = $route['path'];
+		if ( '/' !== $pattern && str_ends_with( $pattern, '/' ) ) {
+			$pattern = substr( $pattern, 0, -1 );
+		}
+		if ( '/' !== $pattern[0] ) {
+			$pattern = '/' . $pattern;
+		}
+
+		$pattern_segments = '/' === $pattern ? array() : explode( '/', substr( $pattern, 1 ) );
+		$pattern_count    = count( $pattern_segments );
+		$path_count       = count( $path_segments );
+
+		$params  = array();
+		$score   = array();
+		$matched = true;
+
+		for ( $i = 0; $i < $pattern_count; $i++ ) {
+			$pat = $pattern_segments[ $i ];
+
+			// Trailing splat `$` captures one or more remaining segments.
+			if ( '$' === $pat && $i === $pattern_count - 1 ) {
+				if ( $i >= $path_count ) {
+					$matched = false;
+					break;
+				}
+				$remaining   = array_slice( $path_segments, $i );
+				$params['*'] = implode( '/', array_map( 'rawurldecode', $remaining ) );
+				$score       = array_merge( $score, array_fill( 0, count( $remaining ), 1 ) );
+				break;
+			}
+
+			if ( $i >= $path_count ) {
+				$matched = false;
+				break;
+			}
+
+			if ( str_starts_with( $pat, '$' ) && strlen( $pat ) > 1 ) {
+				$param_name            = substr( $pat, 1 );
+				$params[ $param_name ] = rawurldecode( $path_segments[ $i ] );
+				$score[]               = 2;
+			} elseif ( $pat === $path_segments[ $i ] ) {
+				$score[] = 3;
+			} else {
+				$matched = false;
+				break;
+			}
+		}
+
+		if ( ! $matched ) {
+			continue;
+		}
+
+		// Non-splat patterns must consume all path segments.
+		$has_splat = $pattern_count > 0 && '$' === $pattern_segments[ $pattern_count - 1 ];
+		if ( ! $has_splat && $pattern_count !== $path_count ) {
+			continue;
+		}
+
+		if ( null === $best_score || $score > $best_score ) {
+			$best_score = $score;
+			$best_match = array(
+				'route'  => $route,
+				'params' => $params,
+			);
+		}
+	}
+
+	return $best_match;
+}
+
 {{PAGE_INCLUDES}}
