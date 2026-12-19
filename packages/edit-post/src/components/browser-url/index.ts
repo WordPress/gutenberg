@@ -35,6 +35,15 @@ export default function BrowserURL() {
 
 	// Read the initial revision once, before URL sync can overwrite it.
 	const [ initialRevisionId ] = useState( () => {
+		// Restoring a revision on the classic screen redirects back here
+		// with `message=5&revision=<ID>`. That revision ID identifies what
+		// was restored; it is not a request to preview it. Opening it would
+		// show the revisions timeline instead of the restored post, and
+		// when visual revisions are disabled (meta boxes), the classic
+		// revision redirect would bounce the user back to `revision.php`.
+		if ( getQueryArg( window.location.href, 'message' ) === '5' ) {
+			return null;
+		}
 		const revision = Number(
 			getQueryArg( window.location.href, 'revision' )
 		);
