@@ -2190,6 +2190,13 @@ describe( 'polling-manager', () => {
 	} );
 
 	describe( 'network-aware polling', () => {
+		beforeEach( () => {
+			// Connection changes count the time already waited with Date.now().
+			vi.useFakeTimers( {
+				toFake: [ 'clearTimeout', 'setTimeout', 'Date' ],
+			} );
+		} );
+
 		it( 'keeps the base interval until three successful polls exist when network info is unavailable', async () => {
 			mockPerformanceNowForPolls( [
 				{ duration: 600 },
@@ -2579,6 +2586,59 @@ describe( 'polling-manager', () => {
 			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
 
 			await advancePollingTime( 12001 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+		} );
+
+		it( 'counts the time already waited when the connection slows down', async () => {
+			const network = mockNetworkConnection( '3g' );
+			mockPostSyncUpdate.mockResolvedValue( syncResponse );
+
+			pollingManager.registerRoom( {
+				room: 'test-room',
+				doc: createMockDoc(),
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange: vi.fn(),
+			} );
+
+			await advancePollingTime( 0 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			// 15s into the 16s 3g wait, the connection drops to slow-2g.
+			await advancePollingTime( 15000 );
+			network.setEffectiveType( 'slow-2g' );
+			network.dispatchChange();
+
+			// The next poll runs 25s after the previous one, not 25s after
+			// the change, so the server never sees a 40s gap.
+			await advancePollingTime( 9999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+		} );
+
+		it( 'polls right away when the connection improves after the new interval has passed', async () => {
+			const network = mockNetworkConnection( '3g' );
+			mockPostSyncUpdate.mockResolvedValue( syncResponse );
+
+			pollingManager.registerRoom( {
+				room: 'test-room',
+				doc: createMockDoc(),
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange: vi.fn(),
+			} );
+
+			await advancePollingTime( 0 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			// 10s into the 16s 3g wait, the connection improves to 4g (4s).
+			await advancePollingTime( 10000 );
+			network.setEffectiveType( '4g' );
+			network.dispatchChange();
+
+			await advancePollingTime( 0 );
 			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
 		} );
 	} );

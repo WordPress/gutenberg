@@ -440,6 +440,7 @@ let isPollBackoffPending = false;
 let loginSignalCount = 0;
 let pollInterval = POLLING_INTERVAL_IN_MS;
 let pollingTimeoutId: ReturnType< typeof setTimeout > | null = null;
+let pollScheduledAtInMs = 0;
 let syncRequestBodySizeLimit = MAX_SYNC_REQUEST_BODY_SIZE_IN_BYTES;
 let unsubscribeFromNetworkChanges: ( () => void ) | null = null;
 
@@ -705,7 +706,10 @@ function getPollIntervalForCurrentState(): number {
 
 /**
  * Handle changes in network connection type (e.g., switching from WiFi to 3G).
- * Recalculates and reschedules the next poll with the updated interval.
+ * Reschedules the pending poll so that it runs once the new interval has
+ * passed since the previous poll, counting the time already waited. The gap
+ * between polls therefore never exceeds the new interval, which keeps it below
+ * the server's awareness timeout.
  */
 function handleNetworkChange(): void {
 	// Don't interrupt error backoff or in-flight requests
@@ -713,10 +717,13 @@ function handleNetworkChange(): void {
 		return;
 	}
 
-	// Reschedule the next poll with the new network-aware interval
 	clearTimeout( pollingTimeoutId );
 	pollInterval = getPollIntervalForCurrentState();
-	pollingTimeoutId = setTimeout( poll, pollInterval );
+	const elapsedInMs = Date.now() - pollScheduledAtInMs;
+	pollingTimeoutId = setTimeout(
+		poll,
+		Math.max( 0, pollInterval - elapsedInMs )
+	);
 }
 
 function poll(): void {
@@ -1028,6 +1035,7 @@ function poll(): void {
 			}
 		}
 
+		pollScheduledAtInMs = Date.now();
 		pollingTimeoutId = setTimeout( poll, pollInterval );
 	}
 
