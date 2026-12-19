@@ -21,6 +21,7 @@ export default function NavigationListViewHeader( {
 	onSelectNavigationMenu,
 	onCreateNew,
 	isManageMenusButtonDisabled,
+	isControlled = true,
 }: NavigationListViewHeaderProps ) {
 	const blockTitle = useBlockDisplayTitle( {
 		clientId,
@@ -35,7 +36,7 @@ export default function NavigationListViewHeader( {
 			>
 				{ blockTitle }
 			</Heading>
-			{ blockEditingMode === 'default' && (
+			{ isControlled && blockEditingMode === 'default' && (
 				<NavigationMenuSelector
 					currentMenuId={ currentMenuId }
 					onSelectClassicMenu={ onSelectClassicMenu }
