@@ -70,3 +70,14 @@ function gutenberg_register_excerpt_length_collection_param() {
 	}
 }
 add_action( 'rest_api_init', 'gutenberg_register_excerpt_length_collection_param', 5 );
+
+/**
+ * Registers the notes REST API routes.
+ *
+ * @return void
+ */
+function gutenberg_register_notes_controller_endpoints_7_3() {
+	$notes_controller = new Gutenberg_REST_Notes_Controller_7_3();
+	$notes_controller->register_routes();
+}
+add_action( 'rest_api_init', 'gutenberg_register_notes_controller_endpoints_7_3' );
