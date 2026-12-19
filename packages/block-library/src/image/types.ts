@@ -43,6 +43,7 @@ export interface ImageMetadata {
 }
 
 export interface ImageAttributes extends Record< string, unknown > {
+	animation?: string;
 	blob?: string;
 	url?: string;
 	alt: string;
