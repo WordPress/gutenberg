@@ -28,8 +28,16 @@ export interface SidebarNavigationScreenNavigationMenuProps {
 	backPath?: SidebarNavigationScreenProps[ 'backPath' ];
 }
 
+/**
+ * A menu record. It has `meta` when the server adds custom fields support to
+ * `wp_navigation`, as the "Auto add new pages" setting does.
+ */
+export type NavigationMenuRecord = Navigation & {
+	meta?: Record< string, unknown >;
+};
+
 export interface SingleNavigationMenuProps {
-	navigationMenu?: Navigation | null;
+	navigationMenu?: NavigationMenuRecord | null;
 	backPath?: SidebarNavigationScreenProps[ 'backPath' ];
 	handleDelete: ScreenNavigationMoreMenuProps[ 'onDelete' ];
 	handleDuplicate: ScreenNavigationMoreMenuProps[ 'onDuplicate' ];

@@ -67,6 +67,14 @@ $list-min-items: 4;
 	}
 }
 
+// Below the content, at the bottom of the sidebar. Only the content scrolls,
+// so the footer never covers a focused item.
+.edit-site-sidebar-navigation-screen__footer {
+	flex-shrink: 0;
+	padding: var(--wpds-dimension-gap-sm) var(--wpds-dimension-gap-lg);
+	border-top: 1px solid var(--wpds-color-stroke-surface-neutral);
+}
+
 .edit-site-sidebar-navigation-screen__title-icon {
 	padding-top: $grid-unit-40;
 	padding-bottom: var(--wpds-dimension-gap-sm);
