@@ -28,10 +28,14 @@ export function useFocusFirstElement( {
 	initialPosition?: number | boolean | null;
 } ) {
 	const ref = useRef< HTMLElement >( null );
+	const isFirstRunRef = useRef( true );
 	const { isBlockSelected, isMultiSelecting, isZoomOut, getSelectionStart } =
 		unlock( useSelect( blockEditorStore ) );
 
 	useEffect( () => {
+		const isFirstRun = isFirstRunRef.current;
+		isFirstRunRef.current = false;
+
 		// Check if the block is still selected at the time this effect runs.
 		if (
 			! isBlockSelected( clientId ) ||
@@ -111,9 +115,24 @@ export function useFocusFirstElement( {
 			initialPosition === 0 ||
 			( offset !== undefined && selectionClientId === clientId );
 
-		if ( ! ( hasCaret && isDeliberate ) ) {
-			placeCaretAtHorizontalEdge( target, isReverse );
+		if ( hasCaret && isDeliberate ) {
+			// The caret is in place, but the editing host's document may not
+			// have focus: an iframed canvas keeps the host as its active
+			// element while focus is in the parent document, for example on
+			// a toolbar button. For a block that just mounted, such as one
+			// `insertBlocks()` added, the caret only arrived with the block,
+			// so focus the host, which keeps the caret. A block that was
+			// already there had the caret before, and focus stays where it
+			// is, as it does without an editing host. Without
+			// preventScroll, focusing the host scrolls the viewport to the
+			// top of the host.
+			if ( isFirstRun && ! ownerDocument.hasFocus() ) {
+				activeElement.focus( { preventScroll: true } );
+			}
+			return;
 		}
+
+		placeCaretAtHorizontalEdge( target, isReverse );
 	}, [ initialPosition, clientId ] );
 
 	return ref;
