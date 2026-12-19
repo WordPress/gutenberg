@@ -183,4 +183,67 @@ test.describe( 'Post Excerpt', () => {
 		 */
 		expect( postRequests ).toEqual( [] );
 	} );
+
+	test( 'keeps spaces while typing', async ( { admin, editor, page } ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( { name: 'core/post-excerpt' } );
+		const excerpt = editor.canvas.getByRole( 'textbox', {
+			name: 'Excerpt text',
+			exact: true,
+		} );
+		await excerpt.click();
+		await page.keyboard.press( 'ControlOrMeta+a' );
+		await page.keyboard.type( 'My new excerpt' );
+		await expect( excerpt ).toHaveText( 'My new excerpt' );
+	} );
+
+	test( 'can clear a stored excerpt', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const post = await requestUtils.rest( {
+			method: 'POST',
+			path: '/wp/v2/posts',
+			data: { excerpt: 'Stored excerpt', status: 'draft' },
+		} );
+		await admin.editPost( post.id );
+		await editor.insertBlock( { name: 'core/post-excerpt' } );
+		const excerpt = editor.canvas.getByRole( 'textbox', {
+			name: 'Excerpt text',
+			exact: true,
+		} );
+		await expect( excerpt ).toHaveText( 'Stored excerpt' );
+		await excerpt.click();
+		await page.keyboard.press( 'ControlOrMeta+a' );
+		await page.keyboard.press( 'Backspace' );
+		await page.keyboard.type( 'New' );
+		await page.keyboard.press( 'ControlOrMeta+a' );
+		await page.keyboard.press( 'Backspace' );
+		await expect( excerpt ).toBeEmpty();
+	} );
+
+	test( 'shows a stored excerpt with its spaces', async ( {
+		admin,
+		editor,
+		requestUtils,
+	} ) => {
+		const post = await requestUtils.rest( {
+			method: 'POST',
+			path: '/wp/v2/posts',
+			data: {
+				excerpt: '  Hello world  ',
+				content: '<!-- wp:post-excerpt /-->',
+				status: 'draft',
+			},
+		} );
+		await admin.editPost( post.id );
+		await expect(
+			editor.canvas.getByRole( 'textbox', {
+				name: 'Excerpt text',
+				exact: true,
+			} )
+		).toHaveJSProperty( 'textContent', '  Hello world  ' );
+	} );
 } );

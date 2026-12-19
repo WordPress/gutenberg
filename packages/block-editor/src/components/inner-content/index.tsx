@@ -36,18 +36,27 @@ const LAYOUT = { type: 'default', alignments: [] };
  *                       be rendered.
  */
 export default function InnerContent( { clientId }: { clientId: string } ) {
-	const { innerContent, order, selectedClientIds } = useSelect(
-		( select ) => {
-			const { getBlock, getBlockOrder, getSelectedBlockClientIds } =
-				select( blockEditorStore );
-			return {
-				innerContent: getBlock( clientId )?.innerContent,
-				order: getBlockOrder( clientId ),
-				selectedClientIds: getSelectedBlockClientIds(),
-			};
-		},
-		[ clientId ]
-	);
+	const { innerContent, order, selectedClientIds, selectionAncestor } =
+		useSelect(
+			( select ) => {
+				const {
+					getBlock,
+					getBlockOrder,
+					getSelectedBlockClientIds,
+					hasSelectedInnerBlock,
+				} = select( blockEditorStore );
+				const _order = getBlockOrder( clientId );
+				return {
+					innerContent: getBlock( clientId )?.innerContent,
+					order: _order,
+					selectedClientIds: getSelectedBlockClientIds(),
+					selectionAncestor: _order.find( ( id ) =>
+						hasSelectedInnerBlock( id, true )
+					),
+				};
+			},
+			[ clientId ]
+		);
 	const html = useMemo( () => {
 		let slotIndex = 0;
 		return ( innerContent ?? [] )
@@ -90,12 +99,13 @@ export default function InnerContent( { clientId }: { clientId: string } ) {
 			{ order.map( ( childClientId, index ) =>
 				slots[ index ]
 					? createPortal(
-							// Render the selected block synchronously, as the block list does.
+							// Render the selected block, or the one holding the
+							// selection, synchronously, as the block list does.
 							<AsyncModeProvider
 								value={
 									! selectedClientIds.includes(
 										childClientId
-									)
+									) && childClientId !== selectionAncestor
 								}
 							>
 								<BlockListBlock

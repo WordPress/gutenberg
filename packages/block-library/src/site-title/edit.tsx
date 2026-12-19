@@ -62,7 +62,11 @@ export default function SiteTitleEdit(
 				aria-label={ __( 'Site title text' ) }
 				placeholder={ __( 'Write site title…' ) }
 				value={ title }
-				onChange={ ( newTitle ) => setSiteTitle( newTitle.trim() ) }
+				// Only a title of nothing but spaces is not kept: a space at the
+				// end is there while typing the next word.
+				onChange={ ( newTitle ) =>
+					setSiteTitle( newTitle.trim() ? newTitle : '' )
+				}
 				allowedFormats={ [] }
 				disableLineBreaks
 				// Rich text only sets its `pre-wrap` default on mount, so

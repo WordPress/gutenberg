@@ -212,6 +212,41 @@ test.describe( 'Pattern Overrides', () => {
 		} );
 	} );
 
+	test( 'keeps the text typed in a pattern within a Custom HTML block', async ( {
+		page,
+		admin,
+		requestUtils,
+		editor,
+	} ) => {
+		const { id } = await requestUtils.createBlock( {
+			title: 'Pattern',
+			content: `<!-- wp:paragraph {"metadata":{"name":"Text","bindings":{"__default":{"source":"core/pattern-overrides"}}}} -->
+<p>start</p>
+<!-- /wp:paragraph -->`,
+			status: 'publish',
+		} );
+		await admin.createNewPost();
+		await editor.setContent( `<!-- wp:html -->
+<div><!-- wp:block {"ref":${ id }} /--></div>
+<!-- /wp:html -->` );
+
+		const paragraph = editor.canvas.getByRole( 'document', {
+			name: 'Block: Paragraph',
+			exact: true,
+		} );
+		await editor.selectBlocks(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Pattern',
+				exact: true,
+			} )
+		);
+		await paragraph.click();
+		await page.keyboard.press( 'End' );
+		await page.keyboard.type( ' hello world' );
+
+		await expect( paragraph ).toHaveText( 'start hello world' );
+	} );
+
 	test( 'blocks within a synced pattern cannot be duplicated, inserted before/after, or moved', async ( {
 		admin,
 		editor,

@@ -24,11 +24,11 @@ test.describe( 'Site Title block', () => {
 		} );
 
 		// Update the site title
-		await siteTitleBlock
-			.getByRole( 'textbox', {
-				name: 'Site title text',
-			} )
-			.fill( 'New Site Title' );
+		const title = siteTitleBlock.getByRole( 'textbox', {
+			name: 'Site title text',
+		} );
+		await title.fill( '' );
+		await page.keyboard.type( 'New Site Title' );
 
 		await editor.publishPost();
 		await page.reload();

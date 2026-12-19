@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `__unstableUseRichText`: Show the `value` it is given when `onChange` doesn't keep an edit ([#88815](https://github.com/WordPress/gutenberg/pull/88815)).
+
 ## 9.1.0 (2026-12-16)
 
 ### Bug Fixes
