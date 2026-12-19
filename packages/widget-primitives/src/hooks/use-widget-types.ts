@@ -115,6 +115,9 @@ function recordOverlay( record: WidgetModuleRecord ) {
 		name: record.name as WidgetName,
 		renderModule: record.render_module ?? '',
 		...( record.presentation ? { presentation: record.presentation } : {} ),
+		...( typeof record.hide_title_from_vision === 'boolean'
+			? { hideTitleFromVision: record.hide_title_from_vision }
+			: {} ),
 		...( record.category ? { category: record.category } : {} ),
 		...( record.description ? { description: record.description } : {} ),
 		...( record.help ? { help: record.help } : {} ),

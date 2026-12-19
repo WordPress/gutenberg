@@ -57,12 +57,13 @@ class WP_REST_Widget_Modules_Controller_Test extends WP_UnitTestCase {
 		$registry->register(
 			'test-plugin/widget-a',
 			array(
-				'render_module' => 'wp/widgets/widget-a/render',
-				'widget_module' => 'wp/widgets/widget-a/widget',
-				'category'      => 'dashboard',
-				'title'         => 'Widget A',
-				'description'   => 'The first test widget.',
-				'help'          => array(
+				'render_module'          => 'wp/widgets/widget-a/render',
+				'widget_module'          => 'wp/widgets/widget-a/widget',
+				'hide_title_from_vision' => true,
+				'category'               => 'dashboard',
+				'title'                  => 'Widget A',
+				'description'            => 'The first test widget.',
+				'help'                   => array(
 					'content' => 'Everything about A, briefly.',
 					'links'   => array(
 						array(
@@ -71,8 +72,8 @@ class WP_REST_Widget_Modules_Controller_Test extends WP_UnitTestCase {
 						),
 					),
 				),
-				'icon'          => 'core/calendar',
-				'actions'       => array(
+				'icon'                   => 'core/calendar',
+				'actions'                => array(
 					array(
 						'id'        => 'open-settings',
 						'label'     => 'Open settings',
@@ -81,7 +82,7 @@ class WP_REST_Widget_Modules_Controller_Test extends WP_UnitTestCase {
 						'relevance' => 'low',
 					),
 				),
-				'attributes'    => array(
+				'attributes'             => array(
 					array(
 						'id'        => 'location',
 						'type'      => 'location',
@@ -89,13 +90,13 @@ class WP_REST_Widget_Modules_Controller_Test extends WP_UnitTestCase {
 						'relevance' => 'high',
 					),
 				),
-				'example'       => array(
+				'example'                => array(
 					'attributes' => array(
 						'location' => 'Lisbon',
 						'perPage'  => 5,
 					),
 				),
-				'keywords'      => array( 'alpha', 'first' ),
+				'keywords'               => array( 'alpha', 'first' ),
 			)
 		);
 
@@ -161,6 +162,7 @@ class WP_REST_Widget_Modules_Controller_Test extends WP_UnitTestCase {
 		$this->assertSame( 'test-plugin/widget-a', $data['name'] );
 		$this->assertSame( 'wp/widgets/widget-a/render', $data['render_module'] );
 		$this->assertSame( 'wp/widgets/widget-a/widget', $data['widget_module'] );
+		$this->assertTrue( $data['hide_title_from_vision'] );
 		$this->assertSame( 'dashboard', $data['category'] );
 		$this->assertSame( 'Widget A', $data['title'] );
 		$this->assertSame( 'The first test widget.', $data['description'] );
@@ -255,6 +257,7 @@ class WP_REST_Widget_Modules_Controller_Test extends WP_UnitTestCase {
 		$this->assertArrayHasKey( 'name', $properties );
 		$this->assertArrayHasKey( 'render_module', $properties );
 		$this->assertArrayHasKey( 'widget_module', $properties );
+		$this->assertArrayHasKey( 'hide_title_from_vision', $properties );
 		$this->assertArrayHasKey( 'category', $properties );
 		$this->assertArrayHasKey( 'title', $properties );
 		$this->assertArrayHasKey( 'description', $properties );
@@ -267,6 +270,7 @@ class WP_REST_Widget_Modules_Controller_Test extends WP_UnitTestCase {
 		$this->assertSame( 'string', $properties['name']['type'] );
 		$this->assertSame( array( 'string', 'null' ), $properties['render_module']['type'] );
 		$this->assertSame( array( 'string', 'null' ), $properties['widget_module']['type'] );
+		$this->assertSame( array( 'boolean', 'null' ), $properties['hide_title_from_vision']['type'] );
 		$this->assertSame( array( 'string', 'null' ), $properties['category']['type'] );
 		$this->assertSame( array( 'string', 'null' ), $properties['title']['type'] );
 		$this->assertSame( array( 'string', 'null' ), $properties['description']['type'] );

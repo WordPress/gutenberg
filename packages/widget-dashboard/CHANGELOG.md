@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   A widget type with `hideTitleFromVision` shows no icon or title in its tile header, keeps the header's toolbar and the footer, and names the tile with a visually hidden heading. A header left with nothing to show takes no space ([#88667](https://github.com/WordPress/gutenberg/pull/88667)).
+
 ## 0.14.0 (2026-12-16)
 
 ### Enhancements

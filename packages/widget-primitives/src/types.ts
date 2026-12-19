@@ -258,6 +258,15 @@ export interface WidgetTypeMetadata< Item = unknown > {
 	presentation?: 'framed' | 'content-bleed' | 'full-bleed';
 
 	/**
+	 * Hides the title from view while keeping it for assistive technology,
+	 * for widgets that the surrounding page already names. The host keeps
+	 * the header's toolbar and the footer, and renders the title as a
+	 * visually hidden heading so the tile keeps its accessible name. Not a
+	 * user-editable attribute.
+	 */
+	hideTitleFromVision?: boolean;
+
+	/**
 	 * Alternative terms used to match the widget type when searching,
 	 * e.g. `calendar` for an events widget. Translatable.
 	 */
@@ -394,6 +403,12 @@ export interface WidgetModuleRecord extends WidgetModuleRecordOverrides {
 	 * Script-module id dynamically imported for the widget's live metadata.
 	 */
 	widget_module?: string | null;
+
+	/**
+	 * Wire form of `hideTitleFromVision`. `null`/absent means the module's
+	 * value stands.
+	 */
+	hide_title_from_vision?: boolean | null;
 
 	/**
 	 * Registered icon name (`collection/icon-name`); never an element.

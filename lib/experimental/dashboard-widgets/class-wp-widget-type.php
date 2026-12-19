@@ -69,6 +69,17 @@ if ( ! class_exists( 'WP_Widget_Type' ) ) {
 		public $presentation = null;
 
 		/**
+		 * Whether to hide the title from view while keeping it for
+		 * assistive technology. Static and declarative; not a
+		 * user-editable attribute.
+		 *
+		 * Null when the widget did not declare the field.
+		 *
+		 * @var bool|null
+		 */
+		public $hide_title_from_vision = null;
+
+		/**
 		 * Widget types are grouped into categories to help users browse and
 		 * discover them. Static and declarative; not a user-editable attribute.
 		 *
