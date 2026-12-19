@@ -107,10 +107,10 @@ export type OptionProps = Omit<
 	className?: string;
 	tooltipText?: string;
 	isSelected?: boolean;
-	// `icon` is explicitly defined as 'check' by CircleOptionPicker.Option
-	// and is not intended to be overridden.
-	// `size` relies on the `Icon` component's default size of `24` to fit
-	// `CircularOptionPicker`'s design, and should not be explicitly set.
+	/**
+	 * @deprecated The selected option is marked with a ring instead of a
+	 * checkmark icon, so this prop has no effect.
+	 */
 	selectedIconProps?: Omit<
 		React.ComponentProps< typeof Icon >,
 		'icon' | 'size'

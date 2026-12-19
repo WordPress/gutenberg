@@ -6,6 +6,7 @@
 
 ### Enhancements
 
+-   `CircularOptionPicker`, `ColorPalette`, `GradientPicker`, and `DuotonePicker`: Mark the selected swatch with a ring and an inner gap, instead of a checkmark ([#88571](https://github.com/WordPress/gutenberg/pull/88571)).
 -   `PanelBody`: Type the `title` prop as `ReactNode`, which it already renders. Pass only text or inline elements ([#88153](https://github.com/WordPress/gutenberg/pull/88153)).
 -   `AlignmentMatrixControl`, `Badge`, `BorderControl`, `Button`, `ButtonGroup`, `ColorPalette`, `CustomGradientPicker`, `CustomSelectControl`, `DropZone`, `FocalPointPicker`, `FormTokenField`, `InputControl`, `PaletteEdit`, `Placeholder`, `Popover`, `RangeControl`, `ResizableBox`, `Snackbar`, `Toolbar`, and `UnitControl`: Use the `--wpds-border-radius-*` tokens for their corner radii, so they follow the `cornerRadius` setting of `ThemeProvider` ([#87492](https://github.com/WordPress/gutenberg/pull/87492)).
 -   `ComboboxControl`, `DropdownMenu`, `DropZone`, `FormTokenField`, `Placeholder`, `RadioControl`, `ResizableBox`, `Snackbar`, `TextareaControl`, `TextControl`, `ToolbarButton`, and `Tooltip`: Use the `--wpds-typography-font-family-body` token for their font family ([#87490](https://github.com/WordPress/gutenberg/pull/87490)).
@@ -17,6 +18,7 @@
 
 ### Deprecations
 
+-   `CircularOptionPicker.Option`: Deprecate the `selectedIconProps` prop. It has no effect, since the selected option no longer shows a checkmark ([#88571](https://github.com/WordPress/gutenberg/pull/88571)).
 -   `Popover`: Deprecate the `'toolbar'` value of the `variant` prop. It is now a no-op, so popovers, including those of `Dropdown`, `DropdownMenu`, and `Menu`, use the default surface instead. The already deprecated `isAlternate` prop is now a no-op too. The popover no longer adds the `is-alternate` class, and its high-contrast styles are removed ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
 
 ### Bug Fixes

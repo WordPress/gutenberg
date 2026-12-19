@@ -89,21 +89,18 @@ $color-palette-circle-spacing: 12px;
 		position: relative;
 		z-index: 1;
 		overflow: visible;
+		box-shadow:
+			inset 0 0 0 2px $gray-900,
+			inset 0 0 0 4px $white;
 
-		& + svg {
-			position: absolute;
-			left: 2px;
-			top: 2px;
-			border-radius: $radius-round;
-			// Render the selected checkmark above the selected option.
-			z-index: 2;
-			pointer-events: none;
+		@media (forced-colors: active) {
+			box-shadow:
+				inset 0 0 0 2px CanvasText,
+				inset 0 0 0 4px Canvas;
+		}
 
-			// Keep the color that `ColorPalette` picks to contrast with the
-			// swatch, since forced colors no longer replace the swatch.
-			@media (forced-colors: active) {
-				forced-color-adjust: none;
-			}
+		&::after {
+			box-shadow: none;
 		}
 	}
 
