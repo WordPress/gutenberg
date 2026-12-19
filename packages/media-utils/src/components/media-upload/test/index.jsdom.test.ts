@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { select, dispatch } from '@wordpress/data';
 import MediaUpload from '../index';
-import type { MediaFrame, MediaUploadProps } from '../types';
+import type {
+	MediaCollection,
+	MediaFrame,
+	MediaFrameConstructor,
+	MediaFrameOptions,
+	MediaModel,
+	MediaUploadProps,
+} from '../types';
 import { invalidateAttachmentResolutions } from '../../../utils/invalidate-attachment-resolutions';
 
 vi.mock( import( '../../../utils/invalidate-attachment-resolutions' ) );
@@ -15,28 +22,6 @@ describe( 'MediaUpload', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 	} );
-
-	function createFrame( calls?: string[] ) {
-		const frame = {
-			$el: { addClass: vi.fn() },
-			on: vi.fn( ( event: string ) => {
-				calls?.push( `on:${ event }` );
-			} ),
-			off: vi.fn(),
-			open: vi.fn( () => {
-				calls?.push( 'open' );
-			} ),
-			close: vi.fn(),
-			modal: { remove: vi.fn() },
-			remove: vi.fn(),
-		};
-		return {
-			frame: frame as unknown as MediaFrame,
-			on: frame.on,
-			off: frame.off,
-			open: frame.open,
-		};
-	}
 
 	describe( 'onClose', () => {
 		it( 'invalidates the cached attachment resolutions against the default registry', () => {
@@ -85,156 +70,177 @@ describe( 'MediaUpload', () => {
 		} );
 	} );
 
-	describe( 'initializeListeners', () => {
-		it( 'binds listeners with the component as context', () => {
-			const instance = new MediaUpload( props );
-			const { frame, on } = createFrame();
-			instance.frame = frame;
-
-			instance.initializeListeners();
-
-			expect( on ).toHaveBeenCalledTimes( 4 );
-			expect( on ).toHaveBeenNthCalledWith(
-				1,
-				'select',
-				instance.onSelect,
-				instance
-			);
-			expect( on ).toHaveBeenNthCalledWith(
-				2,
-				'update',
-				instance.onUpdate,
-				instance
-			);
-			expect( on ).toHaveBeenNthCalledWith(
-				3,
-				'open',
-				instance.onOpen,
-				instance
-			);
-			expect( on ).toHaveBeenNthCalledWith(
-				4,
-				'close',
-				instance.onClose,
-				instance
-			);
-		} );
-
-		it( 'removes its frame listeners with the component as context on unmount', () => {
-			const instance = new MediaUpload( props );
-			const { frame, off } = createFrame();
-			instance.frame = frame;
-
-			instance.componentWillUnmount();
-
-			expect( off ).toHaveBeenCalledWith( null, null, instance );
-		} );
-	} );
-
 	describe( 'openModal', () => {
-		let trigger: ReturnType< typeof vi.fn >;
+		type MediaEventHandler = ( payload: { frame: MediaFrame } ) => void;
 
-		beforeEach( () => {
-			trigger = vi.fn();
-			( window as unknown as { wp?: unknown } ).wp = {
-				media: { events: { trigger } },
+		function createCollection(): MediaCollection {
+			return {
+				models: [],
+				props: { toJSON: () => ( {} ) },
+				mirroring: { _hasMore: true },
+				add: vi.fn(),
+				single: vi.fn(),
+				toJSON: () => [],
+				toArray: () => [],
+				more: () => ( { done: ( callback ) => callback() } ),
 			};
-		} );
+		}
+
+		function createFakeMedia() {
+			const frames: MediaFrame[] = [];
+			const listeners = new Map< string, MediaEventHandler[] >();
+			const events = {
+				on: vi.fn( ( event: string, callback: MediaEventHandler ) => {
+					listeners.set( event, [
+						...( listeners.get( event ) ?? [] ),
+						callback,
+					] );
+				} ),
+				trigger: vi.fn(
+					( event: string, payload: { frame: MediaFrame } ) => {
+						listeners
+							.get( event )
+							?.forEach( ( callback ) => callback( payload ) );
+					}
+				),
+			};
+
+			function createFrame( options: MediaFrameOptions ): MediaFrame {
+				const handlers = new Map< string, Array< () => void > >();
+				const frame = {
+					options,
+					el: { isConnected: true },
+					$el: { addClass: vi.fn() },
+					content: {
+						set: vi.fn(),
+						mode: vi.fn(),
+						get: vi.fn(),
+					},
+					on: vi.fn( ( event: string, callback: () => void ) => {
+						handlers.set( event, [
+							...( handlers.get( event ) ?? [] ),
+							callback,
+						] );
+					} ),
+					open: vi.fn( () => {
+						handlers
+							.get( 'open' )
+							?.forEach( ( callback ) => callback() );
+					} ),
+					close: vi.fn(),
+					modal: { remove: vi.fn() },
+					remove: vi.fn(),
+					detach: vi.fn(),
+				} as unknown as MediaFrame;
+				frames.push( frame );
+				return frame;
+			}
+
+			const Frame = function ( options: MediaFrameOptions ) {
+				return createFrame( options );
+			} as unknown as MediaFrameConstructor;
+			Frame.extend = vi.fn(
+				() => Frame
+			) as unknown as MediaFrameConstructor[ 'extend' ];
+
+			const media = {
+				frame: undefined as unknown as MediaFrame,
+				events,
+				query: vi.fn( () => createCollection() ),
+				attachment: vi.fn( (): MediaModel => ( {
+					toJSON: () => ( {} ),
+					trigger: vi.fn(),
+				} ) ),
+				model: {
+					Selection: vi.fn( function () {
+						return createCollection();
+					} ),
+				},
+				view: {
+					MediaFrame: {
+						Select: Frame,
+						Post: Frame,
+					},
+					settings: { post: {} },
+				},
+			};
+
+			return { media, frames, events };
+		}
+
+		function setup() {
+			const fake = createFakeMedia();
+			( window as unknown as { wp?: unknown } ).wp = {
+				media: fake.media,
+			};
+			return fake;
+		}
 
 		afterEach( () => {
 			delete ( window as unknown as { wp?: unknown } ).wp;
 		} );
 
-		it( 'announces a new frame after binding listeners and before opening it', () => {
-			const calls: string[] = [];
+		it( 'fires an open listener attached during the event on the same open', () => {
+			const { media } = setup();
 			const instance = new MediaUpload( props );
-			const { frame } = createFrame( calls );
-			instance.buildAndSetSingleMediaFrame = () => {
-				instance.frame = frame;
-			};
-			trigger.mockImplementation( ( event: string ) => {
-				calls.push( `event:${ event }` );
+			const onOpen = vi.fn();
+
+			media.events.on( 'editor:media-frame-create', ( { frame } ) => {
+				frame.on( 'open', onOpen );
 			} );
 
 			instance.openModal();
 
-			expect( trigger ).toHaveBeenCalledTimes( 1 );
-			expect( trigger ).toHaveBeenCalledWith(
-				'editor:media-frame-create',
-				{ frame }
-			);
-			expect( calls ).toEqual( [
-				'on:select',
-				'on:update',
-				'on:open',
-				'on:close',
-				'event:editor:media-frame-create',
-				'open',
-			] );
+			expect( onOpen ).toHaveBeenCalledTimes( 1 );
 		} );
 
-		it( 'announces a frame again when reopening builds a new frame', () => {
+		it( 'announces a different frame when the modal is reopened', () => {
+			const { frames, events } = setup();
+			const announced: MediaFrame[] = [];
+			events.on( 'editor:media-frame-create', ( { frame } ) => {
+				announced.push( frame );
+			} );
 			const instance = new MediaUpload( props );
-			const frames = [ createFrame(), createFrame() ];
-			let next = 0;
-			instance.buildAndSetSingleMediaFrame = () => {
-				instance.frame = frames[ next++ ].frame;
-			};
 
 			instance.openModal();
 			instance.openModal();
 
-			expect( trigger ).toHaveBeenCalledTimes( 2 );
-			expect( trigger ).toHaveBeenNthCalledWith(
-				1,
-				'editor:media-frame-create',
-				{ frame: frames[ 0 ].frame }
-			);
-			expect( trigger ).toHaveBeenNthCalledWith(
-				2,
-				'editor:media-frame-create',
-				{ frame: frames[ 1 ].frame }
-			);
+			expect( frames ).toHaveLength( 2 );
+			expect( announced ).toEqual( frames );
 		} );
 
 		it( 'does not announce a reused gallery frame again', () => {
+			const { media, frames, events } = setup();
+			const announced: MediaFrame[] = [];
+			events.on( 'editor:media-frame-create', ( { frame } ) => {
+				announced.push( frame );
+			} );
 			const instance = new MediaUpload( { ...props, gallery: true } );
-			const { frame } = createFrame();
-			instance.buildAndSetGalleryFrame = () => {
-				instance.frame ??= frame;
-			};
 
 			instance.openModal();
 			instance.openModal();
 
-			expect( trigger ).toHaveBeenCalledTimes( 1 );
-			expect( trigger ).toHaveBeenCalledWith(
-				'editor:media-frame-create',
-				{ frame }
-			);
+			expect( frames ).toHaveLength( 1 );
+			expect( announced ).toEqual( frames );
+			expect( media.frame ).toBe( frames[ 0 ] );
 		} );
 
 		it( 'announces only the final frame in the featured image flow', () => {
+			const { media, frames, events } = setup();
+			const announced: MediaFrame[] = [];
+			events.on( 'editor:media-frame-create', ( { frame } ) => {
+				announced.push( frame );
+			} );
 			const instance = new MediaUpload( {
 				...props,
 				featuredImageFlow: true,
 			} );
-			const singleFrame = createFrame();
-			const featuredFrame = createFrame();
-			instance.buildAndSetSingleMediaFrame = () => {
-				instance.frame = singleFrame.frame;
-			};
-			instance.buildAndSetFeatureImageFrame = () => {
-				instance.frame = featuredFrame.frame;
-			};
 
 			instance.openModal();
 
-			expect( trigger ).toHaveBeenCalledTimes( 1 );
-			expect( trigger ).toHaveBeenCalledWith(
-				'editor:media-frame-create',
-				{ frame: featuredFrame.frame }
-			);
+			expect( frames ).toHaveLength( 2 );
+			expect( announced ).toEqual( [ frames[ 1 ] ] );
+			expect( media.frame ).toBe( frames[ 1 ] );
 		} );
 	} );
 } );

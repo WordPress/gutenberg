@@ -125,17 +125,19 @@ The component follows the interface specified in <https://github.com/WordPress/g
 
 ### Listening for new media frames
 
-`MediaUpload` creates a new `wp.media` frame whenever the media modal opens. Plugins that need to attach listeners to every frame can listen for the `editor:media-frame-create` event on `wp.media.events`:
+`MediaUpload` usually creates a new `wp.media` frame when the media modal opens. Plugins that need to attach listeners to the frame can listen for the `editor:media-frame-create` event on `wp.media.events`:
 
 ```js
 wp.media.events.on( 'editor:media-frame-create', ( { frame } ) => {
 	frame.on( 'open', () => {
-		// The frame is open and ready to use.
+		// The frame is open and its state is available.
 	} );
 } );
 ```
 
-The event fires after `MediaUpload` has bound its own listeners and before the frame opens, with the newly created frame as `event.frame`. It is triggered once for each new frame, including the single-image, gallery, and featured-image flows; a reused gallery frame is not announced again.
+The event fires after `MediaUpload` has bound its own listeners and before the frame opens. It passes the newly created frame as `{ frame }` and is triggered once for each new frame in the single-image, gallery, and featured-image flows; a reused gallery frame is not announced again. The event only comes from `MediaUpload`, not from the experimental `MediaUploadModal`.
+
+When the event fires, `frame.state()` is undefined, so do state-dependent work inside an `open` handler as shown above.
 
 This event is separate from core's `editor:frame-create` event, which is triggered for the TinyMCE image editor frame.
 

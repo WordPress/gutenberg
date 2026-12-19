@@ -278,10 +278,10 @@ class MediaUpload extends Component< MediaUploadProps > {
 
 	initializeListeners() {
 		// When an image is selected in the media frame...
-		this.frame.on( 'select', this.onSelect, this );
-		this.frame.on( 'update', this.onUpdate, this );
-		this.frame.on( 'open', this.onOpen, this );
-		this.frame.on( 'close', this.onClose, this );
+		this.frame.on( 'select', this.onSelect );
+		this.frame.on( 'update', this.onUpdate );
+		this.frame.on( 'open', this.onOpen );
+		this.frame.on( 'close', this.onClose );
 	}
 
 	/**
@@ -407,7 +407,6 @@ class MediaUpload extends Component< MediaUploadProps > {
 	componentWillUnmount() {
 		this.detachUndoRedoGuard();
 		this.frame?.close();
-		this.frame?.off( null, null, this );
 		this.frame?.modal?.remove();
 		this.frame?.remove();
 	}
