@@ -37,7 +37,6 @@ function render_block_core_post_comments_link( $attributes, $content, $block ) {
 	$wrapper_attributes = get_block_wrapper_attributes( array( 'class' => implode( ' ', $classes ) ) );
 	$comments_link      = get_comments_link( $block->context['postId'] );
 	$post_title         = get_the_title( $block->context['postId'] );
-	$comment_html       = '';
 
 	if ( 0 === $comments_number ) {
 		$comment_html = sprintf(
