@@ -29,6 +29,9 @@ export interface MediaTextAttributes extends Record< string, unknown > {
 	focalPoint?: FocalPoint;
 	useFeaturedImage: boolean;
 	allowedBlocks?: string[];
+	metadata?: {
+		bindings?: Record< string, { source?: string } >;
+	};
 	anchor?: string;
 	backgroundColor?: string;
 	gradient?: string;
@@ -71,6 +74,7 @@ export type MediaTextEditProps = BlockEditProps< MediaTextAttributes > & {
 	context: {
 		postId?: number;
 		postType?: string;
+		'pattern/overrides'?: Record< string, unknown >;
 	};
 };
 
@@ -81,6 +85,7 @@ export interface MediaTextResolutionToolProps {
 }
 
 export interface MediaContainerProps {
+	allowedMediaTypes: string[];
 	className?: string;
 	commitWidthChange: ( width: number ) => void;
 	focalPoint?: FocalPoint;
@@ -96,7 +101,7 @@ export interface MediaContainerProps {
 	onSelectMedia: ( media?: MediaTextMedia ) => void;
 	onWidthChange: ( width: number ) => void;
 	enableResize: boolean;
-	toggleUseFeaturedImage: () => void;
+	toggleUseFeaturedImage?: () => void;
 	useFeaturedImage: boolean;
 	featuredImageURL?: string;
 	featuredImageAlt?: string;

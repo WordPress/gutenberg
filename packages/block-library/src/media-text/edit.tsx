@@ -195,7 +195,7 @@ function MediaTextEdit( {
 	attributes,
 	isSelected,
 	setAttributes,
-	context: { postId, postType },
+	context: { postId, postType, 'pattern/overrides': patternOverrides },
 }: MediaTextEditProps ) {
 	const {
 		focalPoint,
@@ -216,7 +216,14 @@ function MediaTextEdit( {
 		verticalAlignment,
 		allowedBlocks,
 		useFeaturedImage,
+		metadata,
 	} = attributes;
+	const hasPatternOverrides =
+		!! patternOverrides ||
+		metadata?.bindings?.__default?.source === 'core/pattern-overrides';
+	const allowedMediaTypes = patternOverrides
+		? [ mediaType || 'image' ]
+		: ALLOWED_MEDIA_TYPES;
 
 	const [ featuredImage ] = useEntityProp(
 		'postType',
@@ -381,15 +388,51 @@ function MediaTextEdit( {
 							image?.slug ||
 							getFilename( mediaUrl )
 						}
-						allowedTypes={ ALLOWED_MEDIA_TYPES }
+						allowedTypes={ allowedMediaTypes }
 						onSelect={ onSelectMedia }
 						onError={ onUploadError }
 						onReset={ () => onSelectMedia( undefined ) }
 						useFeaturedImage={ useFeaturedImage }
-						onToggleFeaturedImage={ toggleUseFeaturedImage }
+						onToggleFeaturedImage={
+							hasPatternOverrides
+								? undefined
+								: toggleUseFeaturedImage
+						}
 						emptyLabel={ __( 'Add media' ) }
 					/>
 				</ToolsPanelItem>
+				{ mediaType !== 'video' && mediaUrl && ! useFeaturedImage && (
+					<ToolsPanelItem
+						label={ __( 'Alternative text' ) }
+						isShownByDefault
+						hasValue={ () => !! mediaAlt }
+						onDeselect={ () => setAttributes( { mediaAlt: '' } ) }
+					>
+						<WCTextareaControl
+							label={ __( 'Alternative text' ) }
+							value={ mediaAlt }
+							onChange={ onMediaAltChange }
+							help={
+								<>
+									<ExternalLink
+										href={
+											// translators: Localized tutorial, if one exists. W3C Web Accessibility Initiative link has list of existing translations.
+											__(
+												'https://www.w3.org/WAI/tutorials/images/decision-tree/'
+											)
+										}
+									>
+										{ __(
+											'Describe the purpose of the image.'
+										) }
+									</ExternalLink>
+									<br />
+									{ __( 'Leave empty if decorative.' ) }
+								</>
+							}
+						/>
+					</ToolsPanelItem>
+				) }
 			</ToolsPanel>
 		</InspectorControls>
 	) : null;
@@ -401,7 +444,6 @@ function MediaTextEdit( {
 				setAttributes( {
 					isStackedOnMobile: true,
 					imageFill: false,
-					mediaAlt: '',
 					focalPoint: undefined,
 					mediaWidth: 50,
 				} );
@@ -486,38 +528,6 @@ function MediaTextEdit( {
 						/>
 					</ToolsPanelItem>
 				) }
-			{ mediaType === 'image' && mediaUrl && ! useFeaturedImage && (
-				<ToolsPanelItem
-					label={ __( 'Alternative text' ) }
-					isShownByDefault
-					hasValue={ () => !! mediaAlt }
-					onDeselect={ () => setAttributes( { mediaAlt: '' } ) }
-				>
-					<WCTextareaControl
-						label={ __( 'Alternative text' ) }
-						value={ mediaAlt }
-						onChange={ onMediaAltChange }
-						help={
-							<>
-								<ExternalLink
-									href={
-										// translators: Localized tutorial, if one exists. W3C Web Accessibility Initiative link has list of existing translations.
-										__(
-											'https://www.w3.org/WAI/tutorials/images/decision-tree/'
-										)
-									}
-								>
-									{ __(
-										'Describe the purpose of the image.'
-									) }
-								</ExternalLink>
-								<br />
-								{ __( 'Leave empty if decorative.' ) }
-							</>
-						}
-					/>
-				</ToolsPanelItem>
-			) }
 			{ mediaType === 'image' && ! useFeaturedImage && (
 				<MediaTextResolutionTool
 					image={ image }
@@ -571,34 +581,40 @@ function MediaTextEdit( {
 					</>
 				) }
 
-				{ mediaType === 'image' && ! useFeaturedImage && (
-					<ImageURLInputUI
-						url={ href || '' }
-						onChangeUrl={ onSetHref }
-						linkDestination={ linkDestination }
-						mediaType={ mediaType }
-						mediaUrl={
-							( image && image.source_url ) as string | undefined
-						}
-						mediaLink={
-							( image && image.link ) as string | undefined
-						}
-						linkTarget={ linkTarget }
-						linkClass={ linkClass }
-						rel={ rel }
-					/>
-				) }
+				{ mediaType === 'image' &&
+					! useFeaturedImage &&
+					! hasPatternOverrides && (
+						<ImageURLInputUI
+							url={ href || '' }
+							onChangeUrl={ onSetHref }
+							linkDestination={ linkDestination }
+							mediaType={ mediaType }
+							mediaUrl={
+								( image && image.source_url ) as
+									string | undefined
+							}
+							mediaLink={
+								( image && image.link ) as string | undefined
+							}
+							linkTarget={ linkTarget }
+							linkClass={ linkClass }
+							rel={ rel }
+						/>
+					) }
 			</BlockControls>
 			<div { ...blockProps }>
 				{ mediaPosition === 'right' && <div { ...innerBlocksProps } /> }
 				<MediaContainer
 					className="wp-block-media-text__media"
+					allowedMediaTypes={ allowedMediaTypes }
 					onSelectMedia={ onSelectMedia }
 					onWidthChange={ onWidthChange }
 					commitWidthChange={ commitWidthChange }
 					refMedia={ refMedia }
 					enableResize={ blockEditingMode === 'default' }
-					toggleUseFeaturedImage={ toggleUseFeaturedImage }
+					toggleUseFeaturedImage={
+						hasPatternOverrides ? undefined : toggleUseFeaturedImage
+					}
 					{ ...{
 						focalPoint,
 						imageFill,

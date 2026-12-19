@@ -340,6 +340,342 @@ HTML;
 	}
 
 	/**
+	 * Tests if the block content is updated with the value returned by the source
+	 * for the Media & Text block, whose supported attributes are added via the
+	 * `block_bindings_supported_attributes_core/media-text` filter.
+	 *
+	 * @covers ::register_block_bindings_source
+	 */
+	public function test_update_block_with_value_from_source_media_text() {
+		$get_value_callback = function ( $source_args, $block_instance, $attribute_name ) {
+			if ( 'mediaUrl' === $attribute_name ) {
+				return 'https://example.com/updated-image.jpg';
+			}
+			if ( 'mediaAlt' === $attribute_name ) {
+				return 'Updated alt text';
+			}
+		};
+
+		register_block_bindings_source(
+			self::SOURCE_NAME,
+			array(
+				'label'              => self::SOURCE_LABEL,
+				'get_value_callback' => $get_value_callback,
+			)
+		);
+
+		$this->assertContains(
+			'mediaUrl',
+			get_block_bindings_supported_attributes( 'core/media-text' ),
+			'The mediaUrl attribute should be supported for block bindings.'
+		);
+		$this->assertContains(
+			'mediaAlt',
+			get_block_bindings_supported_attributes( 'core/media-text' ),
+			'The mediaAlt attribute should be supported for block bindings.'
+		);
+		$this->assertContains(
+			'mediaId',
+			get_block_bindings_supported_attributes( 'core/media-text' ),
+			'The mediaId attribute should be supported for block bindings.'
+		);
+
+		$block_content = <<<HTML
+<!-- wp:media-text {"metadata":{"bindings":{"mediaUrl":{"source":"test/source"},"mediaAlt":{"source":"test/source"}}},"mediaId":11,"mediaType":"image","mediaUrl":"https://example.com/original.jpg"} -->
+<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"><img class="wp-image-11 size-full" src="https://example.com/original.jpg" alt="original alt"/></figure><div class="wp-block-media-text__content"><p></p></div></div>
+<!-- /wp:media-text -->
+HTML;
+		$parsed_blocks = parse_blocks( $block_content );
+		$block         = new WP_Block( $parsed_blocks[0] );
+		$result        = $block->render();
+
+		$this->assertSame(
+			'https://example.com/updated-image.jpg',
+			$block->attributes['mediaUrl'],
+			"The 'mediaUrl' attribute should be updated with the value returned by the source."
+		);
+		$this->assertSame(
+			'Updated alt text',
+			$block->attributes['mediaAlt'],
+			"The 'mediaAlt' attribute should be updated with the value returned by the source."
+		);
+		$this->assertStringContainsString(
+			'<img class="wp-image-11 size-full" src="https://example.com/updated-image.jpg" alt="Updated alt text"/>',
+			$result,
+			'The block content should be updated with the value returned by the source.'
+		);
+	}
+
+	public function data_update_block_with_value_from_source_media_text_empty_figure() {
+		return array(
+			'media on the left'  => array(
+				'left',
+				'<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"></figure><div class="wp-block-media-text__content"><p></p></div></div>',
+			),
+			'media on the right' => array(
+				'right',
+				'<div class="wp-block-media-text has-media-on-the-right is-stacked-on-mobile"><div class="wp-block-media-text__content"><p></p></div><figure class="wp-block-media-text__media"></figure></div>',
+			),
+		);
+	}
+
+	/**
+	 * Tests that a Media & Text block saved without media renders the image
+	 * bound via block bindings, for both media positions.
+	 *
+	 * @covers ::register_block_bindings_source
+	 *
+	 * @dataProvider data_update_block_with_value_from_source_media_text_empty_figure
+	 */
+	public function test_update_block_with_value_from_source_media_text_empty_figure( $media_position, $block_markup ) {
+		$get_value_callback = function ( $source_args, $block_instance, $attribute_name ) {
+			if ( 'mediaUrl' === $attribute_name ) {
+				return 'https://example.com/updated-image.jpg';
+			}
+			if ( 'mediaAlt' === $attribute_name ) {
+				return 'Updated alt text';
+			}
+		};
+
+		register_block_bindings_source(
+			self::SOURCE_NAME,
+			array(
+				'label'              => self::SOURCE_LABEL,
+				'get_value_callback' => $get_value_callback,
+			)
+		);
+
+		$block_content = <<<HTML
+<!-- wp:media-text {"metadata":{"bindings":{"mediaUrl":{"source":"test/source"},"mediaAlt":{"source":"test/source"}}},"mediaPosition":"{$media_position}"} -->
+{$block_markup}
+<!-- /wp:media-text -->
+HTML;
+		$parsed_blocks = parse_blocks( $block_content );
+		$block         = new WP_Block( $parsed_blocks[0] );
+		$result        = $block->render();
+
+		$this->assertStringContainsString(
+			'<img src="https://example.com/updated-image.jpg" alt="Updated alt text" />',
+			$result,
+			'The block should render the bound image in an empty media figure.'
+		);
+		$this->assertStringNotContainsString(
+			'id="wp-block-media-text__media-',
+			$result,
+			'The temporary figure id used to insert the media should be removed.'
+		);
+	}
+
+	/**
+	 * Tests that a Media & Text block saved without media renders the bound
+	 * image in its media figure, not in an image in the content column.
+	 *
+	 * @covers ::register_block_bindings_source
+	 */
+	public function test_update_block_with_value_from_source_media_text_empty_figure_with_image_in_content() {
+		register_block_bindings_source(
+			self::SOURCE_NAME,
+			array(
+				'label'              => self::SOURCE_LABEL,
+				'get_value_callback' => function ( $source_args, $block_instance, $attribute_name ) {
+					if ( 'mediaUrl' === $attribute_name ) {
+						return 'https://example.com/updated-image.jpg';
+					}
+				},
+			)
+		);
+
+		$block_content = <<<HTML
+<!-- wp:media-text {"metadata":{"bindings":{"mediaUrl":{"source":"test/source"}}}} -->
+<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"></figure><div class="wp-block-media-text__content"><!-- wp:image -->
+<figure class="wp-block-image"><img src="https://example.com/content-image.jpg" alt="Content image"/></figure>
+<!-- /wp:image --></div></div>
+<!-- /wp:media-text -->
+HTML;
+		$parsed_blocks = parse_blocks( $block_content );
+		$block         = new WP_Block( $parsed_blocks[0] );
+		$result        = $block->render();
+
+		$this->assertMatchesRegularExpression(
+			'#<figure\s+class="wp-block-media-text__media"\s*><img src="https://example.com/updated-image.jpg" /></figure>#',
+			$result,
+			'The bound image should be rendered in the media figure.'
+		);
+		$this->assertStringContainsString(
+			'<img src="https://example.com/content-image.jpg" alt="Content image"/>',
+			$result,
+			'The image in the content column should not be changed.'
+		);
+	}
+
+	/**
+	 * Tests that dollar signs in bound values are rendered as they are when the
+	 * media is inserted into an empty figure.
+	 *
+	 * @covers ::register_block_bindings_source
+	 */
+	public function test_update_block_with_value_from_source_media_text_empty_figure_with_dollar_sign() {
+		register_block_bindings_source(
+			self::SOURCE_NAME,
+			array(
+				'label'              => self::SOURCE_LABEL,
+				'get_value_callback' => function ( $source_args, $block_instance, $attribute_name ) {
+					if ( 'mediaUrl' === $attribute_name ) {
+						return 'https://example.com/$1-image.jpg';
+					}
+					if ( 'mediaAlt' === $attribute_name ) {
+						return 'Sale: $0 off, $1.99 each';
+					}
+				},
+			)
+		);
+
+		$block_content = <<<HTML
+<!-- wp:media-text {"metadata":{"bindings":{"mediaUrl":{"source":"test/source"},"mediaAlt":{"source":"test/source"}}}} -->
+<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"></figure><div class="wp-block-media-text__content"><p></p></div></div>
+<!-- /wp:media-text -->
+HTML;
+		$parsed_blocks = parse_blocks( $block_content );
+		$block         = new WP_Block( $parsed_blocks[0] );
+		$result        = $block->render();
+
+		$this->assertStringContainsString(
+			'<img src="https://example.com/$1-image.jpg" alt="Sale: $0 off, $1.99 each" />',
+			$result,
+			'Dollar signs in bound values should be rendered as they are.'
+		);
+	}
+
+	public function data_media_text_pattern_overrides_alt() {
+		return array(
+			'no override'                  => array(
+				array(),
+				'<img src="https://example.com/original.jpg" alt="Original alt text"/>',
+			),
+			'alt override only'            => array(
+				array( 'mediaAlt' => 'New alt text' ),
+				'<img src="https://example.com/original.jpg" alt="New alt text"/>',
+			),
+			'image override only'          => array(
+				array( 'mediaUrl' => 'https://example.com/new.jpg' ),
+				'<img src="https://example.com/new.jpg" alt="Original alt text"/>',
+			),
+			'image and empty alt override' => array(
+				array(
+					'mediaUrl' => 'https://example.com/new.jpg',
+					'mediaAlt' => '',
+				),
+				'<img src="https://example.com/new.jpg" alt=""/>',
+			),
+			'image and alt override'       => array(
+				array(
+					'mediaUrl' => 'https://example.com/new.jpg',
+					'mediaAlt' => 'New alt text',
+				),
+				'<img src="https://example.com/new.jpg" alt="New alt text"/>',
+			),
+		);
+	}
+
+	/**
+	 * Tests that a Media & Text block with pattern overrides only replaces the
+	 * alt text when the instance overrides it.
+	 *
+	 * @covers ::register_block_bindings_source
+	 *
+	 * @dataProvider data_media_text_pattern_overrides_alt
+	 */
+	public function test_media_text_pattern_overrides_alt( $overrides, $expected_image ) {
+		$block_content = <<<HTML
+<!-- wp:media-text {"metadata":{"bindings":{"__default":{"source":"core/pattern-overrides"}},"name":"Hero"}} -->
+<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"><img src="https://example.com/original.jpg" alt="Original alt text"/></figure><div class="wp-block-media-text__content"><p></p></div></div>
+<!-- /wp:media-text -->
+HTML;
+		$parsed_blocks = parse_blocks( $block_content );
+		$block         = new WP_Block( $parsed_blocks[0], array( 'pattern/overrides' => array( 'Hero' => $overrides ) ) );
+		$result        = $block->render();
+
+		$this->assertStringContainsString(
+			$expected_image,
+			$result,
+			'The alt text should only be replaced when the instance overrides it.'
+		);
+	}
+
+	/**
+	 * Tests that a Media & Text block whose media is removed in a pattern
+	 * instance renders an empty media figure.
+	 *
+	 * @covers ::register_block_bindings_source
+	 */
+	public function test_media_text_pattern_overrides_removed_media() {
+		$block_content = <<<HTML
+<!-- wp:media-text {"metadata":{"bindings":{"__default":{"source":"core/pattern-overrides"}},"name":"Hero"},"mediaId":11,"mediaType":"image","href":"https://example.com/original.jpg"} -->
+<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"><a href="https://example.com/original.jpg"><img src="https://example.com/original.jpg" alt="Original alt text" class="wp-image-11 size-full"/></a></figure><div class="wp-block-media-text__content"><p>Content</p></div></div>
+<!-- /wp:media-text -->
+HTML;
+		$parsed_blocks = parse_blocks( $block_content );
+		$overrides     = array(
+			'Hero' => array(
+				'mediaAlt' => '',
+				'mediaId'  => '',
+				'mediaUrl' => '',
+			),
+		);
+		$block         = new WP_Block( $parsed_blocks[0], array( 'pattern/overrides' => $overrides ) );
+		$result        = $block->render();
+
+		$this->assertMatchesRegularExpression(
+			'#<figure\s+class="wp-block-media-text__media"\s*></figure><div class="wp-block-media-text__content"><p>Content</p></div>#',
+			$result,
+			'The media figure should be empty when the media is removed.'
+		);
+		$this->assertStringNotContainsString( 'original.jpg', $result, 'The pattern media and its link should not be rendered.' );
+		$this->assertStringNotContainsString( 'id="wp-block-media-text__media-', $result, 'The temporary figure id should be removed.' );
+	}
+
+	/**
+	 * Tests that an image replaced through pattern overrides gets the classes
+	 * that let `wp_filter_content_tags()` add its srcset and dimensions.
+	 *
+	 * @covers ::register_block_bindings_source
+	 */
+	public function test_media_text_pattern_overrides_image_id() {
+		$pattern_image_id   = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$override_image_id  = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$pattern_image_url  = wp_get_attachment_url( $pattern_image_id );
+		$override_image_url = wp_get_attachment_url( $override_image_id );
+
+		$block_content = <<<HTML
+<!-- wp:media-text {"metadata":{"bindings":{"__default":{"source":"core/pattern-overrides"}},"name":"Hero"},"mediaId":{$pattern_image_id},"mediaType":"image"} -->
+<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"><img src="{$pattern_image_url}" alt="" class="wp-image-{$pattern_image_id} size-full"/></figure><div class="wp-block-media-text__content"><p></p></div></div>
+<!-- /wp:media-text -->
+HTML;
+		$parsed_blocks = parse_blocks( $block_content );
+		$overrides     = array(
+			'Hero' => array(
+				'mediaId'  => $override_image_id,
+				'mediaUrl' => $override_image_url,
+			),
+		);
+		$block         = new WP_Block( $parsed_blocks[0], array( 'pattern/overrides' => $overrides ) );
+		$result        = wp_filter_content_tags( $block->render() );
+
+		wp_delete_attachment( $pattern_image_id, true );
+		wp_delete_attachment( $override_image_id, true );
+
+		$processor = new WP_HTML_Tag_Processor( $result );
+		$this->assertTrue( $processor->next_tag( 'img' ), 'The block should render an image.' );
+		$this->assertSame( $override_image_url, $processor->get_attribute( 'src' ), 'The image should use the overridden URL.' );
+		$this->assertTrue( $processor->has_class( "wp-image-{$override_image_id}" ), 'The image class should use the overridden id.' );
+		$this->assertFalse( $processor->has_class( "wp-image-{$pattern_image_id}" ), 'The image class should not keep the pattern id.' );
+		$this->assertTrue( $processor->has_class( 'size-full' ), 'The other image classes should be kept.' );
+		$this->assertIsString( $processor->get_attribute( 'srcset' ), 'The image should have a srcset.' );
+		$this->assertSame( '640', $processor->get_attribute( 'width' ), 'The image should have a width.' );
+		$this->assertSame( '480', $processor->get_attribute( 'height' ), 'The image should have a height.' );
+	}
+
+	/**
 	 * Tests if the Icon block's icon attribute is updated with the value returned by the source.
 	 *
 	 * @covers ::register_block_bindings_source

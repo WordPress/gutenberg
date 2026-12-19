@@ -25,7 +25,6 @@ import { createBlobURL, isBlobURL } from '@wordpress/blob';
 import { store as noticesStore } from '@wordpress/notices';
 import { media as icon } from '@wordpress/icons';
 import { imageFillStyles } from './image-fill';
-import { ALLOWED_MEDIA_TYPES } from './constants';
 import type { MediaContainerProps, MediaTextMedia } from './types';
 
 /**
@@ -54,16 +53,18 @@ const ResizableBoxContainer = forwardRef<
 } );
 
 function ToolbarEditButton( {
+	allowedMediaTypes,
 	mediaId,
 	mediaUrl,
 	onSelectMedia,
 	toggleUseFeaturedImage,
 	useFeaturedImage,
 }: {
+	allowedMediaTypes: string[];
 	mediaId?: number;
 	mediaUrl?: string;
 	onSelectMedia: ( media?: MediaTextMedia ) => void;
-	toggleUseFeaturedImage: () => void;
+	toggleUseFeaturedImage?: () => void;
 	useFeaturedImage: boolean;
 } ) {
 	return (
@@ -71,7 +72,7 @@ function ToolbarEditButton( {
 			<MediaReplaceFlow
 				mediaId={ mediaId }
 				mediaURL={ mediaUrl }
-				allowedTypes={ ALLOWED_MEDIA_TYPES }
+				allowedTypes={ allowedMediaTypes }
 				onSelect={ onSelectMedia }
 				onToggleFeaturedImage={ toggleUseFeaturedImage }
 				useFeaturedImage={ useFeaturedImage }
@@ -83,15 +84,17 @@ function ToolbarEditButton( {
 }
 
 function PlaceholderContainer( {
+	allowedMediaTypes,
 	className,
 	mediaUrl,
 	onSelectMedia,
 	toggleUseFeaturedImage,
 }: {
+	allowedMediaTypes: string[];
 	className?: string;
 	mediaUrl?: string;
 	onSelectMedia: ( media?: MediaTextMedia ) => void;
-	toggleUseFeaturedImage: () => void;
+	toggleUseFeaturedImage?: () => void;
 } ) {
 	const { createErrorNotice } = useDispatch( noticesStore );
 
@@ -114,7 +117,7 @@ function PlaceholderContainer( {
 			className={ className }
 			onSelect={ onSelectMedia }
 			onToggleFeaturedImage={ toggleUseFeaturedImage }
-			allowedTypes={ ALLOWED_MEDIA_TYPES }
+			allowedTypes={ allowedMediaTypes }
 			onFilesPreUpload={ onFilesPreUpload }
 			onError={ onUploadError }
 			disableMediaButtons={ mediaUrl as unknown as boolean }
@@ -127,6 +130,7 @@ function MediaContainer(
 	ref: ForwardedRef< HTMLElement >
 ) {
 	const {
+		allowedMediaTypes,
 		className,
 		commitWidthChange,
 		focalPoint,
@@ -155,6 +159,7 @@ function MediaContainer(
 
 	const toolbarEditButton = (
 		<ToolbarEditButton
+			allowedMediaTypes={ allowedMediaTypes }
 			onSelectMedia={ onSelectMedia }
 			mediaUrl={
 				useFeaturedImage && featuredImageURL
@@ -168,6 +173,11 @@ function MediaContainer(
 	);
 
 	if ( mediaUrl || featuredImageURL || useFeaturedImage ) {
+		// `mediaType` may be unset when the media comes from a block binding
+		// (e.g. a pattern override) rather than a media library selection.
+		// Default to rendering an image so the bound media is visible in the editor.
+		const mediaTypeToRender = mediaType || 'image';
+
 		const onResizeStart = () => {
 			toggleSelection( false );
 		};
@@ -245,7 +255,7 @@ function MediaContainer(
 				ref={ ref }
 			>
 				{ toolbarEditButton }
-				{ ( mediaTypeRenderers[ mediaType! ] || noop )() }
+				{ ( mediaTypeRenderers[ mediaTypeToRender ] || noop )() }
 				{ isTemporaryMedia && <WCSpinner /> }
 				{ ! useFeaturedImage && <PlaceholderContainer { ...props } /> }
 				{ ! featuredImageURL && useFeaturedImage && (
