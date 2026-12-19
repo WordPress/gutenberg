@@ -47,6 +47,7 @@ jobs:
                           - '**'
                           # Documentation.
                           - '!**/*.md'
+                          - '!.changes/unreleased/*.yaml'
                           - '!{backport-changelog,docs,phpunit,storybook}/**'
                           # Other test suites, which cannot affect this one.
                           - '!test/{integration,performance,php,storybook-playwright,unit}/**'

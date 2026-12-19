@@ -267,7 +267,16 @@ See [Testing published packages across WordPress versions](/docs/contributors/co
 
 ## Maintaining Changelogs
 
-Each package keeps a `CHANGELOG.md` for changes that affect consumers. Entries are optional for trivial changes or work with no consumer impact, such as tests and behavior-preserving refactors. Put new entries under `## Unreleased` at the top of the file, creating the heading if needed.
+Each package tracks consumer-impacting changes so the release process can calculate version increments and publish release notes.
+
+Prefer an entry for anything that affects package consumers. Changelog entries are optional for trivial or internal changes that don't impact the user or consumer. Internal changes can be added under an **Internal** heading.
+
+To check which authoring workflow a package uses, inspect `projects` in `.changie.yaml` at the repository root:
+
+-   If the package is listed under `projects` (for example, `@wordpress/components` or `@wordpress/ui`), follow [Automated authoring (via Changie)](#automated-authoring-via-changie).
+-   Otherwise, follow [Manual authoring](#manual-authoring).
+
+Package maintainers who want to onboard another package to Changie can refer to the migration guide in [`tools/changelogs/README.md`](../tools/changelogs/README.md).
 
 ### Writing concise entries
 
@@ -275,7 +284,33 @@ Each package keeps a `CHANGELOG.md` for changes that affect consumers. Entries a
 -   Omit descriptions of behavior that remains unchanged and internal implementation details. Avoid repeating the same change across subsections.
 -   Keep breaking changes and required upgrade actions explicit. Link to the pull request, a migration guide, or a dev note for longer explanations.
 
-### Changelog Entry Format
+### Automated authoring (via Changie)
+
+For packages listed in `.changie.yaml`, commit one YAML file per distinct change that affects consumers. Two PRs can add notes in the same category without editing the same line. The release tool generates `CHANGELOG.md` from published notes. Do not edit that file directly.
+
+1.  Run `npm run changelog:add`. Select the package and kind, then describe the change. You can do this before opening a PR. Use `npm run changelog:add -- -e` to write the description in your editor.
+2.  Check the result with `npm run changelog:preview -- <package-name>`. Run `npm run lint:changelogs` to validate it.
+3.  Commit the new `.yaml` file directly in `.changes/unreleased/`. Changie skips `.yml` files and subfolders. If the note changes during review, edit that file.
+
+Once a release branch includes a fragment, leave it intact on trunk. Write a new fragment for a later change. To correct a note in the release, follow [Backporting package changelog entries](../docs/contributors/code/release/package-release-and-core-updates.md#backporting-package-changelog-entries).
+
+Release preparation looks up the merged PR that added the file. The preview omits the link until the number is known. To specify a PR yourself, add `-m "PR=<number>"` to the command or set `custom.PR` in the YAML file. For a new note with explicit links, the presence check expects one link to point to the current PR.
+
+To create a note without prompts, run the following command.
+
+```bash
+npm run changelog:add -- -j <package-name> -k "<Kind>" -b "<Description>" --interactive=false
+```
+
+If the same change affects both packages in the same way, use `-j ui,components` to write one file per package. Use separate commands if the kinds or descriptions differ. For other packages in the same PR, follow [Manual authoring](#manual-authoring).
+
+Changie adds the final period and any PR links. For a note that credits several PRs, put earlier numbers in `custom.RelatedPRs` as a quoted, comma-separated string such as `'12345,12346'`. Keep the last number in `custom.PR`. Write one list item per note. Indent continuation lines and nested bullets by four spaces. Leave out blank lines and Markdown headings. Changie puts the PR link on the parent item and adds the heading for each kind.
+
+### Manual authoring
+
+For packages not yet using Changie, add entries directly under `## Unreleased` at the top of the package's `CHANGELOG.md` file.
+
+#### Changelog Entry Format
 
 Under the "Unreleased" heading, add entries as list items under an appropriate `###` subheading (see ["Changelog Subsections"](#changelog-subsections)). Each top-level bullet should end with a link to the pull request and a period. Do not leave blank lines between bullets in a subsection, including before nested bullets.
 
@@ -293,11 +328,14 @@ Example:
 
 You can verify the structure locally by running `npm run lint:changelogs`.
 
-### Promoting a Pre-Release Package to Stable (1.0.0)
+#### Promoting a Pre-Release Package to Stable (1.0.0)
 
 The automated package publishing workflow will at most bump the minor version of a pre-release package (those having a version like `0.x.x`), even if it includes breaking changes. This is consistent with semantic versioning, where `0.x` versions are intended for initial development where the API may change frequently.
 
-A `0.x` package is promoted to `1.0.0` by adding a **Stable Release** section.
+A `0.x` package is promoted to `1.0.0` by adding a **Stable Release** entry:
+
+-   **For packages using changelog fragments (via Changie)**: run `npm run changelog:add -- -j <package-name> -k "Stable Release" -b "Mark package as stable and production-ready"` (or select `Stable Release` in the interactive `npm run changelog:add` prompt). This creates the promotion fragment under `.changes/unreleased/`.
+-   **For manual packages**: add a `### Stable Release` subsection directly under `## Unreleased` in `CHANGELOG.md`:
 
 ```md
 ## Unreleased

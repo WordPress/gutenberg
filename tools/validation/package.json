@@ -23,6 +23,9 @@
 	"bin": {
 		"wp-validate-package-contents": "./validate-package-contents.ts"
 	},
+	"dependencies": {
+		"@wordpress/changelog-tools": "file:../changelogs"
+	},
 	"devDependencies": {
 		"@mawesome/dependency-audit": "^0.4.6",
 		"@types/node": "^24.19.2",
