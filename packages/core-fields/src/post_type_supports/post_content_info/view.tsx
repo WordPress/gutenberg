@@ -6,9 +6,7 @@ import { useMemo } from '@wordpress/element';
 import { Stack, Text } from '@wordpress/ui';
 import styles from './style.module.css';
 import type { PostWithContent } from './types';
-
-// Taken from packages/editor/src/components/time-to-read/index.jsx.
-const AVERAGE_READING_RATE = 189;
+import { getAverageReadingRate } from './reading-rate';
 
 /*
  * The content information of a post, laid out with `Stack` and `Text` from
@@ -48,7 +46,9 @@ export default function PostContentInfoView( {
 
 	let contentInfoText: string | undefined;
 	if ( wordsCounted ) {
-		const readingTime = Math.round( wordsCounted / AVERAGE_READING_RATE );
+		const readingTime = Math.round(
+			wordsCounted / getAverageReadingRate()
+		);
 		const wordsCountText = sprintf(
 			// translators: %s: the number of words in the post.
 			_n( '%s word', '%s words', wordsCounted ),
