@@ -700,6 +700,44 @@ test.describe( 'Navigation block - List view editing', () => {
 		).toBeFocused();
 	} );
 
+	test( 'adds a Submenu block from the List View appender without opening its link, as on the canvas', async ( {
+		page,
+		editor,
+		requestUtils,
+	} ) => {
+		const { id: menuId } =
+			await requestUtils.createNavigationMenu( navMenuBlocksFixture );
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: { ref: menuId },
+		} );
+		await editor.openDocumentSettingsSidebar();
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+			description: 'Structure for navigation menu: Test Menu',
+		} );
+		await listView.getByRole( 'button', { name: 'Add page' } ).click();
+		const linkSearch = page.getByRole( 'combobox', {
+			name: 'Search or type URL',
+		} );
+		await expect( linkSearch ).toBeFocused();
+		await page.keyboard.type( 'Submenu' );
+		await page.getByRole( 'option', { name: /^Submenu/ } ).click();
+
+		// The Submenu is added as on the canvas, without a link search,
+		// since a Submenu needs no link.
+		const submenu = listView.getByRole( 'gridcell', {
+			name: 'Submenu',
+			exact: true,
+		} );
+		await expect( submenu ).toBeVisible();
+		await expect( linkSearch ).toBeHidden();
+
+		// Escape leaves it in the menu.
+		await page.keyboard.press( 'Escape' );
+		await expect( submenu ).toBeVisible();
+	} );
+
 	test( 'can create a new menu again after creating one fails', async ( {
 		page,
 		editor,
