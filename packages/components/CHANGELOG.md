@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `ColorPalette`: Guard against non-string `value` props to prevent a `TypeError` crash ([#88864](https://github.com/WordPress/gutenberg/pull/88864)).
+
 ## 45.2.0 (2026-12-16)
 
 ### Enhancements
