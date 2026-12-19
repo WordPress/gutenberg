@@ -25,7 +25,9 @@ function Header( {
 	customSaveButton,
 	forceIsDirty,
 	setEntitiesSavedStatesCallback,
+	hasSitePanel = false,
 }: {
+	hasSitePanel?: boolean;
 	customSaveButton?: ReactNode;
 	forceIsDirty?: boolean;
 	setEntitiesSavedStatesCallback?: PostPublishButtonProps[ 'setEntitiesSavedStatesCallback' ];
@@ -91,6 +93,7 @@ function Header( {
 			toolbar={
 				<>
 					<DocumentTools
+						hasSitePanel={ hasSitePanel }
 						disableBlockTools={
 							isStylesCanvasActive || isTextEditor
 						}

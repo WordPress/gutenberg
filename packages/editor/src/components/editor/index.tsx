@@ -157,7 +157,10 @@ function Editor( {
 					/>
 					<NotesSidebar />
 					{ isBlockTheme && <GlobalStylesRenderer /> }
-					{ showGlobalStyles && <GlobalStylesSidebar /> }
+					{ /* With a Site panel, Styles is one of its views. */ }
+					{ showGlobalStyles && ! props.sitePanelViews && (
+						<GlobalStylesSidebar />
+					) }
 				</ExperimentalEditorProvider>
 			) }
 		</>

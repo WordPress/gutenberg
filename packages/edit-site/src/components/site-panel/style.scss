@@ -1,0 +1,195 @@
+@use "@wordpress/base-styles/variables" as *;
+@use "@wordpress/base-styles/colors" as *;
+@use "@wordpress/base-styles/mixins" as *;
+
+.edit-site-site-panel-pages {
+	display: flex;
+	flex-direction: column;
+	min-height: 100%;
+}
+
+.edit-site-site-panel-pages__loading {
+	display: flex;
+	justify-content: center;
+	padding: $grid-unit-20;
+}
+
+.edit-site-site-panel-pages__search {
+	margin: 0 $grid-unit-20;
+}
+
+.edit-site-site-panel-pages__status:not(:empty) {
+	padding: $grid-unit-20 $grid-unit-20 0;
+	color: $gray-700;
+}
+
+.edit-site-site-panel-pages__list {
+	display: flex;
+	flex-direction: column;
+	gap: $grid-unit-05;
+	margin: 0;
+	padding: $grid-unit-10 $grid-unit-20;
+	list-style: none;
+
+	// wp-admin gives every list item a bottom margin; the list sets the gap.
+	> li {
+		margin: 0;
+	}
+}
+
+.edit-site-site-panel-pages__item {
+	position: relative;
+
+	&.has-action .edit-site-site-panel-pages__row {
+		padding-inline-end: $grid-unit-50;
+	}
+}
+
+.edit-site-site-panel-pages__row {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: $grid-unit-10;
+	min-height: $grid-unit-40;
+	box-sizing: border-box;
+	// Each level indents by a step.
+	padding-inline: calc((var(--level, 1) - 1) * #{$grid-unit-20} + #{$grid-unit-10}) $grid-unit-10;
+	border-radius: var(--wpds-border-radius-sm);
+	color: $gray-900;
+	text-decoration: none;
+
+	&:hover,
+	&:focus {
+		color: $gray-900;
+		background: $gray-100;
+	}
+
+	&:focus {
+		box-shadow: none;
+	}
+
+	&:focus-visible {
+		@include outset-ring__focus();
+	}
+
+	// The page open in the editor.
+	&.is-current {
+		background: $gray-900;
+		color: $white;
+		cursor: default;
+	}
+}
+
+.edit-site-site-panel-pages__title {
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.edit-site-site-panel-pages__meta {
+	flex: 1 1 0;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	text-align: end;
+	font-size: $helptext-font-size;
+	opacity: 0.7;
+}
+
+.edit-site-site-panel-pages__draft {
+	flex: none;
+	margin-inline-start: auto;
+	font-size: $helptext-font-size;
+	opacity: 0.7;
+}
+
+.edit-site-site-panel-pages__meta + .edit-site-site-panel-pages__draft {
+	margin-inline-start: 0;
+}
+
+// The row's actions, laid over its end. Shown while the row is hovered,
+// anything in it has focus, or its menu is open.
+.edit-site-site-panel-pages__action {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: $grid-unit-05;
+	display: flex;
+	align-items: center;
+	opacity: 0;
+
+	.edit-site-site-panel-pages__item:hover &,
+	.edit-site-site-panel-pages__item:focus-within &,
+	&:has([aria-expanded="true"]) {
+		opacity: 1;
+	}
+
+	@media (hover: none) {
+		opacity: 1;
+	}
+}
+
+.edit-site-site-panel-pages__item:has(.is-current) .edit-site-site-panel-pages__action .components-button {
+	color: $white;
+}
+
+// A row's place in the tree. Each line runs under the start of its parent's
+// title, a level's indent apart, and crosses the gap between rows.
+.edit-site-site-panel-pages__guides {
+	--guide-step: #{$grid-unit-20};
+	--guide-start: #{$grid-unit-15};
+	--guide-gap: #{$grid-unit-05};
+
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.edit-site-site-panel-pages__guide-line,
+.edit-site-site-panel-pages__guide-elbow {
+	position: absolute;
+	inset-inline-start: calc(var(--guide-start) + var(--guide-column) * var(--guide-step));
+	top: calc(-1 * var(--guide-gap));
+	border-inline-start: $border-width solid $gray-300;
+}
+
+.edit-site-site-panel-pages__guide-line {
+	bottom: 0;
+}
+
+// From the parent's line into the row, ending just before its title.
+.edit-site-site-panel-pages__guide-elbow {
+	height: calc(50% + var(--guide-gap));
+	width: calc(var(--guide-step) - #{$grid-unit-10});
+	box-sizing: border-box;
+	border-block-end: $border-width solid $gray-300;
+	border-end-start-radius: var(--wpds-border-radius-md);
+}
+
+.edit-site-site-panel-pages__footer {
+	position: sticky;
+	bottom: 0;
+	display: flex;
+	flex-direction: column;
+	margin-top: auto;
+	padding: $grid-unit-20;
+	border-top: $border-width solid $gray-200;
+	background: $white;
+
+	.components-button {
+		justify-content: center;
+	}
+}
+
+.edit-site-site-panel-styles {
+	display: flex;
+	flex-direction: column;
+	min-height: 100%;
+}
+
+.edit-site-site-panel-styles__content {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+}

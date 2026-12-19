@@ -22,6 +22,7 @@ import TemplateValidationNotice from '../template-validation-notice';
 import Header from '../header';
 import InserterSidebar from '../inserter-sidebar';
 import ListViewSidebar from '../list-view-sidebar';
+import SitePanel, { type SitePanelView } from '../site-panel';
 import {
 	RevisionsHeader,
 	RevisionsCanvas,
@@ -77,6 +78,11 @@ export interface EditorInterfaceProps {
 	customSaveButton?: ReactNode;
 	customSavePanel?: ReactNode;
 	iframeProps?: Record< string, unknown >;
+	/**
+	 * The views of a Site panel, which a toggle before the inserter opens
+	 * at the start of the editor.
+	 */
+	sitePanelViews?: SitePanelView[];
 }
 
 export default function EditorInterface( {
@@ -88,6 +94,7 @@ export default function EditorInterface( {
 	customSaveButton,
 	customSavePanel,
 	iframeProps,
+	sitePanelViews,
 }: EditorInterfaceProps ) {
 	const {
 		mode,
@@ -95,6 +102,7 @@ export default function EditorInterface( {
 		postType,
 		isInserterOpened,
 		isListViewOpened,
+		isSitePanelOpened,
 		isDistractionFree,
 		isPreviewMode,
 		showBlockBreadcrumbs,
@@ -135,6 +143,9 @@ export default function EditorInterface( {
 			postType: getCurrentPostType(),
 			isInserterOpened: select( editorStore ).isInserterOpened(),
 			isListViewOpened: select( editorStore ).isListViewOpened(),
+			isSitePanelOpened: unlock(
+				select( editorStore )
+			).isSitePanelOpened(),
 			isDistractionFree: get( 'core', 'distractionFree' ),
 			isPreviewMode: editorSettings.isPreviewMode,
 			showBlockBreadcrumbs: get( 'core', 'showBlockBreadcrumbs' ),
@@ -174,9 +185,14 @@ export default function EditorInterface( {
 	useCollaboratorNotifications( postId as number | null, postType! );
 
 	const isLargeViewport = useViewportMatch( 'medium' );
-	const secondarySidebarLabel = isListViewOpened
-		? __( 'Document Overview' )
-		: __( 'Block Library' );
+	const hasSitePanel = !! sitePanelViews?.length;
+	const showSitePanel = hasSitePanel && isSitePanelOpened;
+	let secondarySidebarLabel: string = __( 'Block Library' );
+	if ( showSitePanel ) {
+		secondarySidebarLabel = __( 'Site' );
+	} else if ( isListViewOpened ) {
+		secondarySidebarLabel = __( 'Document Overview' );
+	}
 	const shouldShowStylesCanvas =
 		showStylebook || stylesPath?.startsWith( '/revisions' );
 	const shouldShowBlockEditor = ! shouldShowStylesCanvas;
@@ -238,15 +254,19 @@ export default function EditorInterface( {
 							setEntitiesSavedStatesCallback as () => void
 						}
 						customSaveButton={ customSaveButton }
+						hasSitePanel={ hasSitePanel }
 					/>
 				)
 			}
 			editorNotices={ <Notices /> }
 			secondarySidebar={
 				! isPreviewMode &&
-				mode === 'visual' &&
-				( ( isInserterOpened && <InserterSidebar /> ) ||
-					( isListViewOpened && <ListViewSidebar /> ) )
+				( ( showSitePanel && (
+					<SitePanel views={ sitePanelViews! } />
+				) ) ||
+					( mode === 'visual' &&
+						( ( isInserterOpened && <InserterSidebar /> ) ||
+							( isListViewOpened && <ListViewSidebar /> ) ) ) )
 			}
 			sidebar={
 				! isPreviewMode &&
