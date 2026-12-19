@@ -124,6 +124,19 @@ export function getClosestSelectedId( {
 	return closestId;
 }
 
+// Whether a click is a Ctrl/Cmd+Click on a link inside the item. It keeps its
+// native behavior of opening the link in a new tab, so it doesn't select.
+function isModifierClickOnLink( event: React.MouseEvent ): boolean {
+	const isModifierKeyPressed = isAppleOS() ? event.metaKey : event.ctrlKey;
+	const link =
+		event.target instanceof Element
+			? event.target.closest( 'a[href]' )
+			: null;
+	return (
+		isModifierKeyPressed && !! link && event.currentTarget.contains( link )
+	);
+}
+
 // How many items the selection can hold, and — for single selection — whether a
 // plain click on the selected item may clear it. See `useSelectionProps`.
 export type SelectionMode = 'multi' | 'single-required' | 'single-clearable';
@@ -165,7 +178,8 @@ export interface SelectionProps {
 // rows and columns.
 //
 // Clicks with a modifier are intercepted during the capture phase, before
-// inner clickable elements (item links, checkboxes) can handle them. When no
+// inner clickable elements (item links, checkboxes) can handle them, except a
+// Ctrl/Cmd+Click on a link, which opens it in a new tab. When no
 // item in the view is selectable the gestures are inert and clicks fall
 // through to inner elements. Layout-specific concerns don't belong here:
 // layouts wrap the returned handlers to compose extra behavior ad-hoc.
@@ -242,9 +256,12 @@ export default function useSelectionProps< Item >( {
 		return {
 			// When a plain click selects, that click is also what anchors the
 			// range a following Shift+Click extends from. Modifier clicks never
-			// reach here: `onClickCapture` stops them.
+			// reach here: `onClickCapture` stops them, except on a link.
 			...( shouldSelectOnClick && {
-				onClick: () => {
+				onClick: ( event: React.MouseEvent ) => {
+					if ( isModifierClickOnLink( event ) ) {
+						return;
+					}
 					if ( allowDeselect && selection.includes( id ) ) {
 						onChangeSelection(
 							selection.filter( ( itemId ) => id !== itemId )
@@ -283,6 +300,10 @@ export default function useSelectionProps< Item >( {
 					if ( isSelectable && isSelectionCheckboxClick ) {
 						anchorTo( id );
 					}
+					return;
+				}
+
+				if ( isModifierClickOnLink( event ) ) {
 					return;
 				}
 
