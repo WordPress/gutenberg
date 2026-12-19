@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Collaborator awareness: No longer report other browsers as Safari because their user agent string includes "Safari" ([#88444](https://github.com/WordPress/gutenberg/pull/88444)).
+
 ## 9.4.0 (2026-12-16)
 
 ### Enhancements

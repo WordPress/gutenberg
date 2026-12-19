@@ -36,6 +36,18 @@ function mockNavigator(
 		value: userAgent,
 		configurable: true,
 	} );
+	// Safari and the other browsers built on WebKit report this vendor, and
+	// Chromium browsers report Google's. Firefox reports an empty string.
+	let vendor = '';
+	if ( /Chrome/.test( userAgent ) ) {
+		vendor = 'Google Inc.';
+	} else if ( /AppleWebKit/.test( userAgent ) ) {
+		vendor = 'Apple Computer, Inc.';
+	}
+	Object.defineProperty( window.navigator, 'vendor', {
+		value: vendor,
+		configurable: true,
+	} );
 	Object.defineProperty( window.navigator, 'userAgentData', {
 		value: userAgentData,
 		configurable: true,
@@ -152,6 +164,17 @@ describe( 'getHeicUnsupportedMessage', () => {
 			"Chrome couldn't decode HEIC on this device, so we couldn't convert this one. You can upload a JPEG instead."
 		);
 		expect( message ).not.toContain( 'Linux' );
+	} );
+
+	it( 'does not name another WebKit browser as Safari, and does not suggest Safari to it', () => {
+		// DuckDuckGo on macOS.
+		mockNavigator(
+			'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15 Ddg/26.0'
+		);
+
+		expect( getHeicUnsupportedMessage() ).toBe(
+			"This browser can't read HEIC photos, so we couldn't convert this one. You can upload a JPEG instead."
+		);
 	} );
 
 	it( 'uses a generic phrase when the browser cannot be identified', () => {
