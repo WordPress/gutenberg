@@ -1,4 +1,5 @@
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import { __ } from '@wordpress/i18n';
 import { createSelector, createRegistrySelector } from '@wordpress/data';
 import {
 	layout,
@@ -19,13 +20,17 @@ import {
 	getCurrentPostId,
 	getEditorSettings,
 	getCurrentPostRevisionsCount,
+	getEditedPostContent,
 } from './selectors';
 import {
 	getEntityFields as _getEntityFields,
 	isEntityReady as _isEntityReady,
 } from '../dataviews/store/private-selectors';
+import { EDITOR_INTENT_SUGGEST, STORE_NAME } from './constants';
+import { hasPendingSuggestionMarkers } from './utils/pending-suggestion-markers';
+import { getEffectiveEditorIntent } from './utils/editor-intent';
+import { isSuggestionModeEnabled } from '../components/suggestion-mode/gate';
 import { unlock } from '../lock-unlock';
-import { STORE_NAME } from './constants';
 import type { EditorState } from './types';
 
 const EMPTY_INSERTION_POINT = {
@@ -725,3 +730,89 @@ export const isCollaborationEnabledForCurrentPost = createRegistrySelector(
 		);
 	}
 );
+
+/**
+ * Returns the current editor intent. The intent represents the user's
+ * editing purpose — directly editing content (`edit`), or suggesting
+ * changes that the author can accept or reject (`suggest`).
+ *
+ * Mostly orthogonal to the `editorMode` preference (visual vs. code); the
+ * exception is `suggest`, which forces `getEditorMode` to report `visual`
+ * because the code editor cannot render an inline suggestion marker.
+ *
+ * Storage: the intent is session-scoped — it lives in the editor store's
+ * reducer, not the preferences store, so reloading the editor always
+ * returns to the default `edit` intent. The `suggest` intent holds only on
+ * the post it was chosen on: on any other entity, such as a template opened
+ * from that post, this is `edit`, and `suggest` again once the editor
+ * returns to the post.
+ *
+ * @param state Global application state.
+ *
+ * @return The current editor intent. One of `edit`, `suggest`.
+ */
+export function getEditorIntent( state: EditorState ) {
+	return getEffectiveEditorIntent( state );
+}
+
+/**
+ * Why the code editor cannot be opened right now, or `null` when it can.
+ *
+ * The code editor edits raw `post_content`: there is nowhere in that textarea
+ * to render an inline suggestion marker, and the document it hands back is
+ * re-parsed from scratch, so an edit made there both escapes suggestion
+ * capture and takes down the markers already in the post.
+ *
+ * Two situations are refused:
+ *
+ *   - The `suggest` intent, where every edit is meant to be captured as a
+ *     suggestion. A cheap check, and the only one the UI runs.
+ *   - Any intent while the document still carries pending markers - what the
+ *     author meets after leaving Suggesting with suggestions left to resolve.
+ *     Re-parsing an edited document corrupts markers whatever the intent was
+ *     when the edit was made, so the intent alone is not a sufficient guard.
+ *
+ * The marker probe serializes the whole document, so it is opt-in:
+ * `switchEditorMode` asks for it once on an explicit user action, while the
+ * menu item and the command palette gate on the intent only and let the action
+ * refuse the rarer case with a notice. `getEditorMode` runs the same probe on
+ * the render path for the routes that never dispatch an action at all - a
+ * reload, or the mask lifting as the user leaves Suggesting - but only once
+ * the stored preference is `text`, so a visual session never pays for it.
+ *
+ * Returns the user-facing reason rather than a boolean so the disabled menu
+ * item, the refused shortcut, and the announcement cannot drift apart.
+ *
+ * @param state                           Global application state.
+ * @param options                         Options.
+ * @param options.checkPendingSuggestions Also probe the document for pending
+ *                                        markers.
+ *
+ * @return Reason the code editor is unavailable, or `null` when it is
+ *         available.
+ */
+export function getCodeEditorUnavailableReason(
+	state: EditorState,
+	{
+		checkPendingSuggestions = false,
+	}: { checkPendingSuggestions?: boolean } = {}
+): string | null {
+	if ( getEditorIntent( state ) === EDITOR_INTENT_SUGGEST ) {
+		return __(
+			'Raw HTML edits cannot be captured as suggestions. Switch to Editing to use the code editor.'
+		);
+	}
+
+	// Only with the experiment on: without it nothing can resolve them.
+	if (
+		checkPendingSuggestions &&
+		isSuggestionModeEnabled() &&
+		hasPendingSuggestionMarkers( getEditedPostContent( state ) )
+	) {
+		return __(
+			'The code editor is unavailable while this post has suggestions to resolve. Accept or reject them first.'
+		);
+	}
+
+	return null;
+}

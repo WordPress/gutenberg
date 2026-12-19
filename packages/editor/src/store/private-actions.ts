@@ -11,11 +11,18 @@ import { dateI18n, getSettings as getDateSettings } from '@wordpress/date';
 import isTemplateRevertable from './utils/is-template-revertable';
 import { buildRevisionsPageQuery } from './private-selectors';
 import {
+	BROWSER_BACKUP_NOTICE_ID,
+	EDITOR_INTENTS,
+	EDITOR_INTENT_SUGGEST,
+	STORE_NAME,
+	SUGGEST_LOCKED_POST_FIELDS,
+} from './constants';
+import {
 	getDeviceTypeByCanvasWidth,
 	VIEWPORT_STATE_BY_DEVICE_TYPE,
 } from '../utils/device-type';
+import { isSuggestIntentAvailable } from '../components/suggestion-mode/gate';
 import { unlock } from '../lock-unlock';
-import { BROWSER_BACKUP_NOTICE_ID, STORE_NAME } from './constants';
 import type {
 	EditorThunkArgs,
 	PostRecord,
@@ -23,6 +30,7 @@ import type {
 	TemplateItem,
 	TemplateToRevert,
 } from './types';
+import type { EditorIntent } from './constants';
 export * from '../dataviews/store/private-actions';
 
 /**
@@ -1191,3 +1199,176 @@ export function selectNote(
 		options,
 	};
 }
+
+/** Shared by every intent snackbar, so a new one replaces the last. */
+const INTENT_NOTICE_ID = 'editor-intent-mode';
+
+/**
+ * Sets the current editor intent.
+ *
+ * The intent represents the user's editing purpose: directly editing content
+ * (`edit`), or suggesting changes that the author can accept or reject
+ * (`suggest`).
+ *
+ * The intent is *session-scoped* — held in the editor reducer (not the
+ * preferences store), so reloading the editor always returns to `edit`.
+ * Persisting suggest across reloads surprises users who don't realize
+ * they left the editor in a non-default state.
+ *
+ * Unknown intents are silently rejected (no dispatch, no announcement) so
+ * typos from a bookmarklet, browser extension, or third-party plugin can't
+ * poison the editor state; valid values are listed in `EDITOR_INTENTS`.
+ *
+ * `suggest` is refused outright when the visual editor is unavailable. It is
+ * a visual-only intent — suggestions live as inline markers the code editor
+ * cannot render — so a user with "Disable the visual editor when writing" set
+ * has nowhere to suggest. Refusing here covers the keyboard shortcut and any
+ * programmatic dispatch; the intent menu offers the choice disabled.
+ *
+ * `suggest` is also refused, silently, without the Suggestion mode experiment
+ * or on a post type that does not support notes: neither offers the intent.
+ *
+ * @param intent The editor intent to set.
+ */
+export const setEditorIntent =
+	( intent: EditorIntent ) =>
+	( { select, dispatch, registry }: EditorThunkArgs ) => {
+		if ( ! EDITOR_INTENTS.includes( intent ) ) {
+			return;
+		}
+
+		// A suggestion is a note, and the capture only runs with the
+		// experiment on, so anywhere else the intent would lock the editor
+		// with no menu to leave it.
+		if (
+			intent === EDITOR_INTENT_SUGGEST &&
+			! isSuggestIntentAvailable( registry.select )
+		) {
+			return;
+		}
+
+		/*
+		 * Suggesting needs the visual canvas: a suggestion is an inline
+		 * marker in block content, and the code editor - the only surface
+		 * left when rich editing is off - has nowhere to render one and
+		 * re-parses whatever it hands back. Refuse rather than force the
+		 * visual editor on someone who turned it off in their profile.
+		 */
+		if (
+			intent === EDITOR_INTENT_SUGGEST &&
+			! select.getEditorSettings().richEditingEnabled
+		) {
+			const refusal = __(
+				'Suggesting needs the visual editor. Enable it in your profile settings to suggest changes.'
+			);
+			// The snackbar speaks its own content; announcing here as well
+			// would say the refusal twice.
+			registry.dispatch( noticesStore ).createNotice( 'info', refusal, {
+				id: INTENT_NOTICE_ID,
+				type: 'snackbar',
+				isDismissible: true,
+			} );
+			return;
+		}
+
+		const previousIntent = select.getEditorIntent();
+		/*
+		 * `getEditorMode` masks the stored preference while suggesting, so
+		 * entering or leaving that intent can swap the whole canvas without
+		 * `switchEditorMode` - the action that owns the mode announcement -
+		 * ever being dispatched. Read the mode before the dispatch so the two
+		 * can be compared after it and the swap announced; it has to be taken
+		 * here, ahead of the early return below, because the dispatch is what
+		 * changes the answer.
+		 */
+		// eslint-disable-next-line @wordpress/no-unused-vars-before-return
+		const previousMode = select.getEditorMode();
+
+		// Suggesting is chosen for the post in the editor, and holds on it
+		// alone.
+		dispatch( {
+			type: 'SET_EDITOR_INTENT',
+			intent,
+			postType: select.getCurrentPostType(),
+			postId: select.getCurrentPostId(),
+		} );
+
+		/*
+		 * `editPost` refuses new status edits while suggesting, but a status
+		 * picked in Editing and left unsaved is already staged when the intent
+		 * changes, and `savePost` would write it on the next save - the
+		 * workflow change this intent exists to withhold, applied without
+		 * anyone choosing it here. Discard it on the way in. `undefined`
+		 * removes the key from the entity's edits, restoring the saved status;
+		 * the write goes straight to `core` because `editPost` would refuse it.
+		 */
+		if ( intent === EDITOR_INTENT_SUGGEST ) {
+			const { id, type } = select.getCurrentPost() as {
+				id: string | number;
+				type: string;
+			};
+			const staged = registry
+				.select( coreStore )
+				.getEntityRecordEdits( 'postType', type, id );
+			const discarded = SUGGEST_LOCKED_POST_FIELDS.filter(
+				( key ) => staged && key in staged
+			);
+			if ( discarded.length ) {
+				registry
+					.dispatch( coreStore )
+					.editEntityRecord(
+						'postType',
+						type,
+						id,
+						Object.fromEntries(
+							discarded.map( ( key ) => [ key, undefined ] )
+						),
+						{ undoIgnore: true }
+					);
+			}
+		}
+
+		// Only announce an actual change of intent. Re-selecting the current
+		// intent is a no-op, and because the store starts at `edit` this also
+		// keeps editor boot silent: a boot-time `setEditorIntent( 'edit' )`
+		// matches the default and never reaches the announcement.
+		if ( previousIntent === intent ) {
+			return;
+		}
+
+		const nextMode = select.getEditorMode();
+
+		const label =
+			intent === EDITOR_INTENT_SUGGEST
+				? __( "You're suggesting" )
+				: __( "You're editing" );
+
+		/*
+		 * Fold the canvas swap into the same message rather than announcing
+		 * it separately, so the mode change and the editor it landed in are
+		 * read out as one thing.
+		 */
+		let message: string = label;
+		if ( nextMode !== previousMode ) {
+			message = sprintf(
+				/* translators: 1: The editing mode that was entered, e.g. "You're suggesting". 2: The editor that is now shown, e.g. "Visual editor selected". */
+				__( '%1$s. %2$s' ),
+				label,
+				nextMode === 'visual'
+					? __( 'Visual editor selected' )
+					: __( 'Code editor selected' )
+			);
+		}
+
+		/*
+		 * The snackbar is the single announcement owner: `Snackbar` speaks
+		 * its content politely from its own effect, so the action must not
+		 * also announce. Reusing the notice id makes each mode change replace
+		 * the last snackbar instead of stacking them.
+		 */
+		registry.dispatch( noticesStore ).createNotice( 'info', message, {
+			id: INTENT_NOTICE_ID,
+			type: 'snackbar',
+			isDismissible: true,
+		} );
+	};

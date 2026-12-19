@@ -1,5 +1,6 @@
 import type { DataRegistry } from '@wordpress/data';
 import type { EDITOR_SETTINGS_DEFAULTS } from './defaults';
+import type { EditorIntent } from './constants';
 import type dataviewsReducer from '../dataviews/store/reducer';
 import type * as selectors from './selectors';
 import type * as privateSelectors from './private-selectors';
@@ -97,6 +98,12 @@ export interface PostRecord {
 	[ key: string ]: unknown;
 }
 
+/** The post the suggest intent was chosen on. */
+export interface EditorIntentPost {
+	postType: string | null;
+	postId: number | string | null;
+}
+
 export interface EditorState {
 	postId: number | string | null;
 	postType: string | null;
@@ -125,6 +132,8 @@ export interface EditorState {
 	revisionPage: number;
 	showRevisionDiff: boolean;
 	selectedNote: SelectedNoteState;
+	editorIntent: EditorIntent;
+	editorIntentPost: EditorIntentPost | null;
 	dataviews: ReturnType< typeof dataviewsReducer >;
 }
 

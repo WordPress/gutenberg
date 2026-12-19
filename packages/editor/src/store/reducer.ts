@@ -1,11 +1,14 @@
 import { combineReducers } from '@wordpress/data';
 import { EDITOR_SETTINGS_DEFAULTS } from './defaults';
 import dataviewsReducer from '../dataviews/store/reducer';
+import { EDITOR_INTENT_EDIT, EDITOR_INTENT_SUGGEST } from './constants';
+import type { EditorIntent } from './constants';
 import type {
 	BlockInserterPanelState,
 	BrowserBackup,
 	DeletingState,
 	EditorAction,
+	EditorIntentPost,
 	EditorSettings,
 	PostLockState,
 	RenderingMode,
@@ -627,6 +630,58 @@ export function selectedNote(
 	return state;
 }
 
+/**
+ * Reducer returning the editor intent the user last chose (`edit`,
+ * `suggest`). What the editor is in on the current entity is derived from it
+ * by `getEffectiveEditorIntent`.
+ * The intent is intentionally session-scoped: it lives in the editor
+ * store, not in the preferences store, so reloading the editor always
+ * returns to the default `edit` intent. Persisting suggest across
+ * reloads is undesirable — it surprises the user and is the wrong default
+ * for most sessions.
+ *
+ * @param state  Current state.
+ * @param action Dispatched action.
+ * @return Updated state.
+ */
+export function editorIntent(
+	state: EditorIntent = EDITOR_INTENT_EDIT,
+	action: EditorAction
+): EditorIntent {
+	switch ( action.type ) {
+		case 'SET_EDITOR_INTENT':
+			return action.intent as EditorIntent;
+	}
+	return state;
+}
+
+/**
+ * Reducer returning the post the suggest intent was chosen on, or null while
+ * editing. Suggesting belongs to that post: on any other entity (a template
+ * opened from it, another post) the editor is editing, and suggesting again
+ * once it returns. See `getEffectiveEditorIntent`.
+ *
+ * @param state  Current state.
+ * @param action Dispatched action.
+ * @return Updated state.
+ */
+export function editorIntentPost(
+	state: EditorIntentPost | null = null,
+	action: EditorAction
+): EditorIntentPost | null {
+	switch ( action.type ) {
+		case 'SET_EDITOR_INTENT':
+			return action.intent === EDITOR_INTENT_SUGGEST
+				? {
+						postType: ( action.postType as string | null ) ?? null,
+						postId:
+							( action.postId as number | string | null ) ?? null,
+					}
+				: null;
+	}
+	return state;
+}
+
 export default combineReducers( {
 	postId,
 	postType,
@@ -655,5 +710,7 @@ export default combineReducers( {
 	revisionPage,
 	showRevisionDiff,
 	selectedNote,
+	editorIntent,
+	editorIntentPost,
 	dataviews: dataviewsReducer,
 } );
