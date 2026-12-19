@@ -101,6 +101,7 @@ declare global {
 		postboxes: {
 			page: string;
 			add_postbox_toggles: ( page: string | null ) => void;
+			updateOrderButtonsProperties?: () => void;
 		};
 		_wpMetaBoxUrl: string;
 	}
