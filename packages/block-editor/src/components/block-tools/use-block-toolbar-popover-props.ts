@@ -5,8 +5,10 @@ import {
 	useCallback,
 	useLayoutEffect,
 	useMemo,
+	useRef,
 	useState,
 } from '@wordpress/element';
+import { isRTL } from '@wordpress/i18n';
 import { store as blockEditorStore } from '../../store';
 import { useBlockElement } from '../block-list/use-block-props/use-block-refs';
 import { hasStickyOrFixedPositionValue } from '../../hooks/position';
@@ -41,6 +43,31 @@ const RESTRICTED_HEIGHT_PROPS = {
 	flip: true,
 	shift: false,
 };
+
+/**
+ * Get the room the parent selector takes before the block toolbar, with the
+ * gap between them.
+ *
+ * @param popoverNode The block toolbar popover.
+ * @param toolbarNode The toolbar box, which follows the parent selector.
+ *
+ * @return The room in pixels.
+ */
+function getParentSelectorRoom(
+	popoverNode: HTMLElement | null,
+	toolbarNode: HTMLElement | null | undefined
+) {
+	if ( ! popoverNode || ! toolbarNode ) {
+		return 0;
+	}
+	const popoverRect = popoverNode.getBoundingClientRect();
+	const toolbarRect = toolbarNode.getBoundingClientRect();
+	// With text labels, the toolbar can wrap below the parent selector, and
+	// then it starts its own row at the popover's start.
+	return isRTL()
+		? popoverRect.right - toolbarRect.right
+		: toolbarRect.left - popoverRect.left;
+}
 
 /**
  * Get the popover props for the block toolbar, determined by the space at the top of the canvas and the toolbar height.
@@ -98,17 +125,49 @@ function getProps(
 }
 
 /**
+ * Get how far the toolbar moves toward the block's inline start, so the
+ * parent selector sits outside the block. When there isn't enough room before
+ * the block, the toolbar doesn't move and the parent selector starts at the
+ * block's start.
+ *
+ * @param contentElement       The DOM element that represents the editor content or canvas.
+ * @param selectedBlockElement The outer DOM element of the first selected block.
+ * @param parentSelectorRoom   The room the parent selector takes before the toolbar, in pixels.
+ *
+ * @return The distance in pixels.
+ */
+function getParentSelectorOffset(
+	contentElement: HTMLElement | null | undefined,
+	selectedBlockElement: Element | null | undefined,
+	parentSelectorRoom: number
+) {
+	if ( ! contentElement || ! selectedBlockElement || ! parentSelectorRoom ) {
+		return 0;
+	}
+
+	const blockRect = getElementBounds( selectedBlockElement );
+	const contentRect = contentElement.getBoundingClientRect();
+	const spaceBeforeBlock = isRTL()
+		? contentRect.right - blockRect.right
+		: blockRect.left - contentRect.left;
+
+	return spaceBeforeBlock >= parentSelectorRoom ? parentSelectorRoom : 0;
+}
+
+/**
  * Determines the desired popover positioning behavior, returning a set of appropriate props.
  *
  * @param elements
  * @param elements.contentElement The DOM element that represents the editor content or canvas.
  * @param elements.clientId       The clientId of the first selected block.
+ * @param elements.toolbarRef     The toolbar box, which follows the parent selector in the popover.
  *
  * @return The popover props used to determine the position of the toolbar.
  */
 export default function useBlockToolbarPopoverProps( {
 	contentElement,
 	clientId,
+	toolbarRef,
 }: UseBlockToolbarPopoverPropsOptions ) {
 	const selectedBlockElement = useBlockElement( clientId );
 	const [ toolbarHeight, setToolbarHeight ] = useState( 0 );
@@ -133,6 +192,13 @@ export default function useBlockToolbarPopoverProps( {
 		}
 		return getScrollContainer( contentElement );
 	}, [ contentElement ] );
+	const popoverNodeRef = useRef< HTMLElement | null >( null );
+	const [ parentSelectorRoom, setParentSelectorRoom ] = useState( 0 );
+	const updateParentSelectorRoom = useCallback( () => {
+		setParentSelectorRoom(
+			getParentSelectorRoom( popoverNodeRef.current, toolbarRef?.current )
+		);
+	}, [ toolbarRef ] );
 	const [ props, setProps ] = useState( () =>
 		getProps(
 			contentElement,
@@ -142,30 +208,61 @@ export default function useBlockToolbarPopoverProps( {
 			isSticky
 		)
 	);
+	const [ parentSelectorOffset, setParentSelectorOffset ] = useState( 0 );
 
-	const popoverRef = useRefEffect( ( popoverNode: HTMLElement ) => {
-		setToolbarHeight( popoverNode.offsetHeight );
-	}, [] );
+	const popoverRef = useRefEffect(
+		( popoverNode: HTMLElement ) => {
+			popoverNodeRef.current = popoverNode;
+			setToolbarHeight( popoverNode.offsetHeight );
+			// On mount, the layout effect below runs before the popover renders.
+			updateParentSelectorRoom();
 
-	const updateProps = useCallback(
-		() =>
-			setProps(
-				getProps(
-					contentElement,
-					selectedBlockElement,
-					scrollContainer,
-					toolbarHeight,
-					isSticky
-				)
-			),
-		[
-			contentElement,
-			selectedBlockElement,
-			scrollContainer,
-			toolbarHeight,
-			isSticky,
-		]
+			// The room changes with the parent selector's contents, such as
+			// the inserter next to it.
+			const view = popoverNode.ownerDocument.defaultView;
+			const resizeObserver = view?.ResizeObserver
+				? new view.ResizeObserver( updateParentSelectorRoom )
+				: undefined;
+			resizeObserver?.observe( popoverNode );
+
+			return () => {
+				resizeObserver?.disconnect();
+				popoverNodeRef.current = null;
+			};
+		},
+		[ updateParentSelectorRoom ]
 	);
+
+	// Selecting a block can add or remove the parent selector without changing
+	// `clientId`: the children of a block that captures toolbars share its popover.
+	useLayoutEffect( updateParentSelectorRoom );
+
+	// Separate states, so that React skips the render when neither changes.
+	const updateProps = useCallback( () => {
+		setProps(
+			getProps(
+				contentElement,
+				selectedBlockElement,
+				scrollContainer,
+				toolbarHeight,
+				isSticky
+			)
+		);
+		setParentSelectorOffset(
+			getParentSelectorOffset(
+				contentElement,
+				selectedBlockElement,
+				parentSelectorRoom
+			)
+		);
+	}, [
+		contentElement,
+		selectedBlockElement,
+		scrollContainer,
+		toolbarHeight,
+		isSticky,
+		parentSelectorRoom,
+	] );
 
 	// Update props when the block is moved. This also ensures the props are
 	// correct on initial mount, and when the selected block or content element
@@ -199,8 +296,14 @@ export default function useBlockToolbarPopoverProps( {
 		};
 	}, [ updateProps, contentElement, selectedBlockElement ] );
 
+	const offset = useMemo(
+		() => ( { crossAxis: -parentSelectorOffset } ),
+		[ parentSelectorOffset ]
+	);
+
 	return {
 		...props,
+		offset,
 		ref: popoverRef,
 	};
 }
