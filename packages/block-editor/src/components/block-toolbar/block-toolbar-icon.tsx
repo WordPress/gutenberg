@@ -33,7 +33,7 @@ function getBlockIconVariant( {
 	const {
 		getBlockName,
 		getBlockAttributes,
-		getBlockParentsByBlockName,
+		getBlockParents,
 		canRemoveBlocks,
 		getTemplateLock,
 		getBlockEditingMode,
@@ -63,10 +63,15 @@ function getBlockIconVariant( {
 			getBlockAttributes( clientId )?.metadata?.bindings
 		)
 	);
-	const hasParentPattern = clientIds.every(
-		( clientId ) =>
-			getBlockParentsByBlockName( clientId, 'core/block', true ).length >
-			0
+	// Any block that provides the overrides context hosts a synced pattern.
+	const hasParentPattern = clientIds.every( ( clientId ) =>
+		getBlockParents( clientId, true ).some(
+			( parentId: string ) =>
+				// Parents always exist, so each one has a name.
+				!! getBlockType( getBlockName( parentId )! )?.providesContext?.[
+					'pattern/overrides'
+				]
+		)
 	);
 	const canRemove = canRemoveBlocks( clientIds );
 	const canEdit = clientIds.every( ( clientId ) => canEditBlock( clientId ) );
