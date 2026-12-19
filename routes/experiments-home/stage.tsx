@@ -31,7 +31,7 @@ function ExperimentsPage() {
 		save: saveSettings,
 		edit,
 	} = useEntityRecord( 'root', 'site' );
-	const siteSettings = editedRecord as Record< string, unknown > | undefined;
+	const siteSettings = editedRecord;
 
 	const { createSuccessNotice, createErrorNotice } =
 		useDispatch( noticesStore );

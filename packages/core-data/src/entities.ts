@@ -16,7 +16,19 @@ import type { EntityConfigLoader, RestTypeDescription } from './private-types';
 import type { EntityConfig, TransientEditConfig } from './types';
 
 export const DEFAULT_ENTITY_KEY = 'id';
-const POST_RAW_ATTRIBUTES = [ 'title', 'excerpt', 'content' ];
+
+/*
+ * The fields `getRawEntityRecord` replaces with their `raw` string. These are
+ * `as const` so `RawAttributesOf` in `entity-types` derives its fields from
+ * them and stays in sync.
+ */
+export const POST_RAW_ATTRIBUTES = [ 'title', 'excerpt', 'content' ] as const;
+export const MEDIA_RAW_ATTRIBUTES = [
+	'caption',
+	'title',
+	'description',
+] as const;
+export const MENU_ITEM_RAW_ATTRIBUTES = [ 'title' ] as const;
 
 const blocksTransientEdits: Record< string, TransientEditConfig > = {
 	blocks: {
@@ -86,7 +98,7 @@ export const rootEntitiesConfig: Array< EntityConfig > = [
 		baseURLParams: { context: 'edit' },
 		plural: 'mediaItems',
 		label: __( 'Media' ),
-		rawAttributes: [ 'caption', 'title', 'description' ],
+		rawAttributes: MEDIA_RAW_ATTRIBUTES,
 		supportsPagination: true,
 	},
 	{
@@ -166,7 +178,7 @@ export const rootEntitiesConfig: Array< EntityConfig > = [
 		baseURLParams: { context: 'edit' },
 		plural: 'menuItems',
 		label: __( 'Menu Item' ),
-		rawAttributes: [ 'title' ],
+		rawAttributes: MENU_ITEM_RAW_ATTRIBUTES,
 		supportsPagination: true,
 	},
 	{
