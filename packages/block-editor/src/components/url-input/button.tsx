@@ -2,7 +2,7 @@ import type { FormEvent } from 'react';
 import { __ } from '@wordpress/i18n';
 import { useReducer } from '@wordpress/element';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalInputControlSuffixWrapper as InputControlSuffixWrapper,
 } from '@wordpress/components';
 import { link, keyboardReturn, arrowLeft } from '@wordpress/icons';
@@ -30,7 +30,7 @@ function URLInputButton( { url, onChange }: URLInputButtonProps ) {
 
 	return (
 		<div className="block-editor-url-input__button">
-			<Button
+			<WCButton
 				size="compact"
 				icon={ link }
 				label={ url ? __( 'Edit link' ) : __( 'Insert link' ) }
@@ -44,7 +44,7 @@ function URLInputButton( { url, onChange }: URLInputButtonProps ) {
 					onSubmit={ submitLink }
 				>
 					<div className="block-editor-url-input__button-modal-line">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							className="block-editor-url-input__back"
 							icon={ arrowLeft }
@@ -56,7 +56,7 @@ function URLInputButton( { url, onChange }: URLInputButtonProps ) {
 							onChange={ onChange }
 							suffix={
 								<InputControlSuffixWrapper variant="control">
-									<Button
+									<WCButton
 										size="small"
 										icon={ keyboardReturn }
 										label={ __( 'Apply' ) }

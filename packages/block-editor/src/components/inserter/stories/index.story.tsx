@@ -1,6 +1,6 @@
 import type { Meta } from '@storybook/react-vite';
-// @ts-expect-error `@wordpress/block-library` does not expose type declarations for its entry point.
 import { registerCoreBlocks } from '@wordpress/block-library';
+import { getBlockType } from '@wordpress/blocks';
 import BlockLibrary from '../library';
 import { ExperimentalBlockEditorProvider } from '../../provider';
 import { patternCategories, patterns, reusableBlocks } from './utils/fixtures';
@@ -12,7 +12,10 @@ export default {
 } satisfies Meta;
 
 // For the purpose of this story, we need to register the core blocks samples.
-registerCoreBlocks();
+// Another story may have registered them already.
+if ( ! getBlockType( 'core/paragraph' ) ) {
+	registerCoreBlocks();
+}
 
 const wrapperStyle = {
 	margin: '24px',

@@ -15,6 +15,7 @@ import {
 	hasCustomClassNameSupport,
 	hasFontFamilySupport,
 	hasFontSizeSupport,
+	hasFitTextSupport,
 	hasLayoutSupport,
 	hasStyleSupport,
 } from '../../hooks/supports';
@@ -64,6 +65,7 @@ const STYLE_ATTRIBUTES: Record<
 	className: hasCustomClassNameSupport,
 	fontFamily: hasFontFamilySupport,
 	fontSize: hasFontSizeSupport,
+	fitText: hasFitTextSupport,
 	layout: hasLayoutSupport,
 	style: hasStyleSupport,
 };
