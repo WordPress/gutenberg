@@ -1,4 +1,5 @@
-import { __ } from '@wordpress/i18n';
+import clsx from 'clsx';
+import { __, isRTL } from '@wordpress/i18n';
 import {
 	InspectorControls,
 	useBlockProps,
@@ -8,8 +9,10 @@ import {
 	Warning,
 	privateApis as blockEditorPrivateApis,
 	__experimentalUseBlockPreview as useBlockPreview,
+	useSettings,
+	store as blockEditorStore,
 } from '@wordpress/block-editor';
-import { parse } from '@wordpress/blocks';
+import { parse, getBlockSupport } from '@wordpress/blocks';
 import type { Block, BlockEditProps } from '@wordpress/blocks';
 import {
 	useEntityProp,
@@ -18,6 +21,8 @@ import {
 } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
+import { __experimentalToolsPanelItem as ToolsPanelItem } from '@wordpress/components';
+import { SwitchControl } from '@wordpress/ui';
 import { useCanEditEntity } from '../utils/hooks';
 import { unlock } from '../lock-unlock';
 import type { PostContentAttributes, PostContentBlockContext } from './types';
@@ -26,6 +31,77 @@ const { HTMLElementControl } = unlock( blockEditorPrivateApis );
 
 type TagNameType = 'div' | 'main' | 'section' | 'article';
 
+function hasDropCapDisabled( align?: string ) {
+	return align === ( isRTL() ? 'left' : 'right' ) || align === 'center';
+}
+
+function DropCapControl( {
+	clientId,
+	attributes,
+	setAttributes,
+	name,
+}: {
+	clientId: string;
+	attributes: PostContentAttributes;
+	setAttributes: ( attributes: Partial< PostContentAttributes > ) => void;
+	name: string;
+} ) {
+	const [ isDropCapFeatureEnabled ] = useSettings( 'typography.dropCap' );
+	const hasSelectedStyleState = useSelect(
+		( select ) => {
+			const { hasSelectedBlockStyleState } = select( blockEditorStore );
+
+			return hasSelectedBlockStyleState( clientId );
+		},
+		[ clientId ]
+	);
+
+	if ( ! isDropCapFeatureEnabled || hasSelectedStyleState ) {
+		return null;
+	}
+
+	const { style, dropCap } = attributes;
+	const textAlign = style?.typography?.textAlign;
+
+	let helpText;
+	if ( hasDropCapDisabled( textAlign ) ) {
+		helpText = __( 'Not available for aligned text.' );
+	} else if ( dropCap ) {
+		helpText = __( 'Showing large initial letter.' );
+	} else {
+		helpText = __( 'Show a large initial letter.' );
+	}
+
+	const isDropCapControlEnabledByDefault = getBlockSupport(
+		name,
+		'typography.defaultControls.dropCap',
+		false
+	);
+
+	return (
+		<InspectorControls group="typography">
+			<ToolsPanelItem
+				hasValue={ () => !! dropCap }
+				label={ __( 'Drop cap' ) }
+				isShownByDefault={ !! isDropCapControlEnabledByDefault }
+				onDeselect={ () => setAttributes( { dropCap: false } ) }
+				resetAllFilter={ () => ( { dropCap: false } ) }
+				panelId={ clientId }
+			>
+				<SwitchControl
+					label={ __( 'Drop cap' ) }
+					checked={ !! dropCap }
+					onCheckedChange={ ( checked ) =>
+						setAttributes( { dropCap: checked } )
+					}
+					description={ helpText }
+					disabled={ hasDropCapDisabled( textAlign ) }
+				/>
+			</ToolsPanelItem>
+		</InspectorControls>
+	);
+}
+
 function ReadOnlyContent( {
 	parentLayout,
 	layoutClassNames,
@@ -33,6 +109,7 @@ function ReadOnlyContent( {
 	postType,
 	postId,
 	tagName: TagName = 'div',
+	dropCap,
 }: {
 	parentLayout?: Record< string, unknown >;
 	layoutClassNames?: string;
@@ -40,12 +117,17 @@ function ReadOnlyContent( {
 	postType?: string;
 	postId?: number;
 	tagName?: TagNameType;
+	dropCap?: boolean;
 } ) {
 	const [ , , content ] = useEntityProp<
 		unknown,
 		{ raw?: string; rendered?: string; protected?: boolean }
 	>( 'postType', postType!, 'content', postId );
-	const blockProps = useBlockProps( { className: layoutClassNames } );
+	const blockProps = useBlockProps( {
+		className: clsx( layoutClassNames, {
+			'has-drop-cap': dropCap,
+		} ),
+	} );
 	const blocks = useMemo( () => {
 		return content?.raw ? parse( content.raw ) : [];
 	}, [ content?.raw ] );
@@ -103,9 +185,11 @@ function EditableContentLoaded( {
 function EditableContent( {
 	context = {},
 	tagName: TagName = 'div',
+	dropCap,
 }: {
 	context?: PostContentBlockContext;
 	tagName?: TagNameType;
+	dropCap?: boolean;
 } ) {
 	const { postType, postId } = context;
 
@@ -133,7 +217,11 @@ function EditableContent( {
 		[ postType, postId ]
 	);
 
-	const blockProps = useBlockProps( { className: 'entry-content' } );
+	const blockProps = useBlockProps( {
+		className: clsx( 'entry-content', {
+			'has-drop-cap': dropCap,
+		} ),
+	} );
 
 	if ( ! hasLoadedRecord ) {
 		return <TagName { ...blockProps } />;
@@ -155,11 +243,13 @@ function Content( props: {
 	parentLayout?: Record< string, unknown >;
 	layoutClassNames?: string;
 	tagName?: TagNameType;
+	dropCap?: boolean;
 } ) {
 	const {
 		context: { queryId, postType, postId } = {},
 		layoutClassNames,
 		tagName,
+		dropCap,
 	} = props;
 	const userCanEdit = useCanEditEntity( 'postType', postType!, postId! );
 	if ( userCanEdit === undefined ) {
@@ -179,12 +269,23 @@ function Content( props: {
 			postType={ postType }
 			postId={ postId }
 			tagName={ tagName }
+			dropCap={ dropCap }
 		/>
 	);
 }
 
-function Placeholder( { layoutClassNames }: { layoutClassNames?: string } ) {
-	const blockProps = useBlockProps( { className: layoutClassNames } );
+function Placeholder( {
+	layoutClassNames,
+	dropCap,
+}: {
+	layoutClassNames?: string;
+	dropCap?: boolean;
+} ) {
+	const blockProps = useBlockProps( {
+		className: clsx( layoutClassNames, {
+			'has-drop-cap': dropCap,
+		} ),
+	} );
 	return (
 		<div { ...blockProps }>
 			<p>
@@ -224,6 +325,10 @@ function RecursionError() {
  * @param props.tagName         The HTML tag name.
  * @param props.onSelectTagName onChange function for the SelectControl.
  * @param props.clientId        The client ID of the current block.
+ * @param props.attributes      Block attributes.
+ * @param props.setAttributes   Function to set block attributes.
+ * @param props.name            Block name.
+ * @param props.isSelected      Whether the block is selected.
  *
  * @return The control group.
  */
@@ -231,40 +336,62 @@ function PostContentEditControls( {
 	tagName,
 	onSelectTagName,
 	clientId,
+	attributes,
+	setAttributes,
+	name,
+	isSelected,
 }: {
 	tagName: string;
 	onSelectTagName: ( value: string ) => void;
 	clientId: string;
+	attributes: PostContentAttributes;
+	setAttributes: ( attributes: Partial< PostContentAttributes > ) => void;
+	name: string;
+	isSelected: boolean;
 } ) {
 	return (
-		<InspectorControls group="advanced">
-			<HTMLElementControl
-				tagName={ tagName }
-				onChange={ onSelectTagName }
-				clientId={ clientId }
-				options={ [
-					{ label: __( 'Default (<div>)' ), value: 'div' },
-					{ label: '<main>', value: 'main' },
-					{ label: '<section>', value: 'section' },
-					{ label: '<article>', value: 'article' },
-				] }
-			/>
-		</InspectorControls>
+		<>
+			<InspectorControls group="advanced">
+				<HTMLElementControl
+					tagName={ tagName }
+					onChange={ onSelectTagName }
+					clientId={ clientId }
+					options={ [
+						{ label: __( 'Default (<div>)' ), value: 'div' },
+						{ label: '<main>', value: 'main' },
+						{ label: '<section>', value: 'section' },
+						{ label: '<article>', value: 'article' },
+					] }
+				/>
+			</InspectorControls>
+			{ isSelected && (
+				<DropCapControl
+					clientId={ clientId }
+					attributes={ attributes }
+					setAttributes={ setAttributes }
+					name={ name }
+				/>
+			) }
+		</>
 	);
 }
 
 export default function PostContentEdit( {
 	context,
-	attributes: { tagName = 'div' },
+	attributes,
 	setAttributes,
 	clientId,
+	isSelected,
 	__unstableLayoutClassNames: layoutClassNames,
 	__unstableParentLayout: parentLayout,
+	name,
 }: BlockEditProps< PostContentAttributes > & {
 	context: PostContentBlockContext;
 	__unstableLayoutClassNames?: string;
 	__unstableParentLayout?: Record< string, unknown >;
 } ) {
+	const { tagName = 'div', dropCap } = attributes;
+
 	const { postId: contextPostId, postType: contextPostType } = context;
 	const hasAlreadyRendered = useHasRecursion( contextPostId );
 
@@ -282,6 +409,10 @@ export default function PostContentEdit( {
 				tagName={ tagName }
 				onSelectTagName={ handleSelectTagName }
 				clientId={ clientId }
+				attributes={ attributes }
+				setAttributes={ setAttributes }
+				name={ name }
+				isSelected={ isSelected }
 			/>
 			<RecursionProvider uniqueId={ contextPostId }>
 				{ contextPostId && contextPostType ? (
@@ -289,9 +420,13 @@ export default function PostContentEdit( {
 						context={ context }
 						parentLayout={ parentLayout }
 						layoutClassNames={ layoutClassNames }
+						dropCap={ dropCap }
 					/>
 				) : (
-					<Placeholder layoutClassNames={ layoutClassNames } />
+					<Placeholder
+						layoutClassNames={ layoutClassNames }
+						dropCap={ dropCap }
+					/>
 				) }
 			</RecursionProvider>
 		</>
