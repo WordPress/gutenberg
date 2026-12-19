@@ -30,6 +30,17 @@ export interface FeatureDetectionResult {
 let cachedResult: FeatureDetectionResult | null = null;
 
 /**
+ * Cached promise for the asynchronous feature detection checks.
+ */
+let cachedAsyncResult: Promise< FeatureDetectionResult > | null = null;
+
+/**
+ * Generation counter used to ignore asynchronous detection results that
+ * resolve after the cache has been cleared.
+ */
+let detectionGeneration = 0;
+
+/**
  * Detects whether the browser supports client-side media processing.
  *
  * Checks (in order of evaluation):
@@ -44,6 +55,11 @@ let cachedResult: FeatureDetectionResult | null = null;
  * 7. CSP compatibility for blob URL workers: a probe Worker is created from a
  *    blob: URL to confirm the site's Content Security Policy permits inline
  *    worker creation (`worker-src` must allow `blob:`).
+ *
+ * This synchronous check cannot probe whether CSP allows the worker to fetch
+ * the inlined WASM binaries from `blob:` URLs (`connect-src` must also allow
+ * `blob:`). Use `detectClientSideMediaSupportAsync()` for the complete check
+ * before enabling client-side processing.
  *
  * Results are cached after the first call. Use `clearFeatureDetectionCache()` to reset.
  *
@@ -161,6 +177,63 @@ export function detectClientSideMediaSupport(): FeatureDetectionResult {
 }
 
 /**
+ * Detects whether the browser supports client-side media processing,
+ * including the asynchronous CSP check for fetching `blob:` URLs.
+ *
+ * The WASM binaries are inlined at build time and exposed to the processing
+ * worker as `blob:` URLs. The Emscripten loader reads those URLs with
+ * `fetch()` and `XMLHttpRequest`, both of which are governed by the
+ * `connect-src` CSP directive. A policy such as `connect-src 'self'` allows
+ * the blob worker itself to be created, but blocks the WASM load, so every
+ * upload would fail instead of falling back to server-side processing.
+ *
+ * Results are cached after the first call. Use `clearFeatureDetectionCache()` to reset.
+ *
+ * @return Feature detection result with supported status and reason if not supported.
+ */
+export async function detectClientSideMediaSupportAsync(): Promise< FeatureDetectionResult > {
+	if ( cachedAsyncResult !== null ) {
+		return cachedAsyncResult;
+	}
+
+	const generation = detectionGeneration;
+	cachedAsyncResult = ( async () => {
+		const result = detectClientSideMediaSupport();
+		if (
+			! result.supported ||
+			typeof window === 'undefined' ||
+			typeof fetch === 'undefined'
+		) {
+			return result;
+		}
+
+		let testUrl: string | undefined;
+		try {
+			testUrl = URL.createObjectURL(
+				new Blob( [ '' ], { type: 'application/wasm' } )
+			);
+			await fetch( testUrl );
+			return result;
+		} catch {
+			const unsupportedResult = {
+				supported: false,
+				reason: "The site's Content Security Policy (CSP) does not allow fetching blob: URLs. The connect-src directive must include blob: to enable client-side media processing.",
+			};
+			if ( generation === detectionGeneration ) {
+				cachedResult = unsupportedResult;
+			}
+			return unsupportedResult;
+		} finally {
+			if ( testUrl ) {
+				URL.revokeObjectURL( testUrl );
+			}
+		}
+	} )();
+
+	return cachedAsyncResult;
+}
+
+/**
  * Returns whether client-side media processing is supported.
  *
  * This is a convenience function that returns just the boolean result.
@@ -195,6 +268,8 @@ export function isHeicCanvasSupported(): boolean {
  */
 export function clearFeatureDetectionCache(): void {
 	cachedResult = null;
+	cachedAsyncResult = null;
+	detectionGeneration++;
 }
 
 /**
