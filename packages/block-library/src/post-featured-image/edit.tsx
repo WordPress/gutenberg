@@ -51,7 +51,6 @@ const { ResolutionTool } = unlock( blockEditorPrivateApis );
 
 const hasDimensionValue = ( value: string | undefined ): value is string =>
 	value !== undefined && value !== null && value !== '';
-const DEFAULT_MEDIA_SIZE_SLUG = 'full';
 
 function FeaturedImageResolutionTool( {
 	image,
@@ -74,16 +73,41 @@ function FeaturedImageResolutionTool( {
 		return null;
 	}
 
-	const imageSizeOptions = imageSizes
+	let imageSizeOptions = imageSizes
 		.filter(
 			( { slug } ) => image?.media_details?.sizes?.[ slug ]?.source_url
 		)
 		.map( ( { name, slug } ) => ( { value: slug, label: name } ) );
 
+	// Check if post-thumbnail size exists (either in imageSizes or image media_details)
+	const hasPostThumbnailSize =
+		imageSizes.some( ( { slug } ) => slug === 'post-thumbnail' ) ||
+		!! image?.media_details?.sizes?.[ 'post-thumbnail' ];
+
+	// Modify the available resolution options based on whether post-thumbnail size is available.
+	// See: https://github.com/WordPress/gutenberg/issues/70526
+	if ( hasPostThumbnailSize ) {
+		// If theme has post-thumbnail size:
+		// Default -> '', Thumbnail -> thumbnail, Medium -> medium, Full Size -> full
+		imageSizeOptions = [
+			{ value: '', label: __( 'Default' ) },
+			...imageSizeOptions,
+		];
+	} else {
+		// If theme does not have post-thumbnail size:
+		// Thumbnail -> thumbnail, Medium -> medium, Full Size -> ''
+		imageSizeOptions = imageSizeOptions.map( ( option ) => {
+			if ( option.value === 'full' ) {
+				return { ...option, value: '' };
+			}
+			return option;
+		} );
+	}
+
 	return (
 		<ResolutionTool
 			value={ value }
-			defaultValue={ DEFAULT_MEDIA_SIZE_SLUG }
+			defaultValue=""
 			options={ imageSizeOptions }
 			onChange={ onChange }
 		/>
@@ -337,7 +361,7 @@ export default function PostFeaturedImageEdit( {
 								isLink: false,
 								linkTarget: '_self',
 								rel: '',
-								sizeSlug: DEFAULT_MEDIA_SIZE_SLUG,
+								sizeSlug: undefined,
 								useFirstImageFromPost: false,
 							} );
 						} }
@@ -453,9 +477,14 @@ export default function PostFeaturedImageEdit( {
 						{ !! media && (
 							<FeaturedImageResolutionTool
 								image={ media }
-								value={ sizeSlug }
+								value={ sizeSlug || '' }
 								onChange={ ( nextSizeSlug ) =>
-									setAttributes( { sizeSlug: nextSizeSlug } )
+									setAttributes( {
+										sizeSlug:
+											nextSizeSlug === ''
+												? undefined
+												: nextSizeSlug,
+									} )
 								}
 							/>
 						) }
