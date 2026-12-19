@@ -30,7 +30,7 @@
 		"commander": "^9.2.0",
 		"cross-spawn": "^7.0.6",
 		"fast-glob": "^3.2.7",
-		"semver": "^7.5.4",
+		"semver": "^7.8.6",
 		"signal-exit": "^3.0.7",
 		"simple-git": "^4.0.2",
 		"sprintf-js": "^1.1.1"
