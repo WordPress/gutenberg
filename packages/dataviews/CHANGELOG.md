@@ -11,6 +11,7 @@
 -   Show a selected item in the `grid` and `pickerGrid` layouts with a neutral background behind the whole card, as a selected table row has, instead of a dark ring outside the preview. Cards no longer end with padding below their content, including empty badges and fields, so the background has an even inset ([#87895](https://github.com/WordPress/gutenberg/pull/87895)).
 -   DataViews: Only re-render the items an interaction changes. Selecting an item, scrolling a table, resizing a grid, hovering a list item, changing a part of the view that items don't depend on, or re-rendering the component that renders `DataViews` no longer re-renders every item. For this to hold, pass the same `fields` and `actions` from one render to the next, as well as the same `getItemId`, `getItemLevel`, `isItemClickable` and `renderItemLink` callbacks.
 -   Grid layout: Render the items once the width of the grid is known, instead of rendering them all in a single column first and mounting them again in their rows.
+-   Grid layout: Keep the items mounted when the number of columns changes. The items are now laid out by the grid element itself, and the row elements are empty and own their items through `aria-owns`. Styles that target `.dataviews-view-grid__row` as the parent of the items need updating.
 
 ### Bug Fixes
 
