@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `GradientPicker`, `CustomGradientPicker`: Add a visible gradient bar outline and preserve the gradient and stop controls in forced-colors mode ([#88452](https://github.com/WordPress/gutenberg/pull/88452)).
+
 ## 45.2.0 (2026-12-16)
 
 ### Enhancements
