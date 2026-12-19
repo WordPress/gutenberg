@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Notes: Offer the reaction emoji from the `wp_note_reaction_emojis` filter, which lets a site add or remove emoji. Longer lists wrap into rows that scroll ([#84200](https://github.com/WordPress/gutenberg/pull/84200)).
+
 ### Enhancements
 
 -   Reuse one browser tab per post when opening its front end from the view button, the permalink, the post-publish panel or the command palette, instead of opening another tab on every click. A permalink that points to another site still opens a tab of its own ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
