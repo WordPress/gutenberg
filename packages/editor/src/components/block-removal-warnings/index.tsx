@@ -1,11 +1,17 @@
-import { __ } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { getBlockType } from '@wordpress/blocks';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
+import {
+	store as coreStore,
+	privateApis as coreDataPrivateApis,
+} from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import { unlock } from '../../lock-unlock';
 import { store as editorStore } from '../../store';
 
 const { BlockRemovalWarningModal } = unlock( blockEditorPrivateApis );
+const { getTemplateInfo } = unlock( coreDataPrivateApis );
 
 interface RemovalBlock {
 	name: string;
@@ -22,7 +28,7 @@ const TEMPLATE_BLOCKS = [
 	'core/post-template',
 	'core/query',
 ];
-const BLOCK_REMOVAL_RULES = [
+const getBlockRemovalRules = ( templateTitle?: string ) => [
 	{
 		// Template blocks.
 		// The warning is only shown when a user manipulates templates or template parts.
@@ -45,18 +51,42 @@ const BLOCK_REMOVAL_RULES = [
 				};
 			}
 
-			// Other template blocks (post-template, query) - keep existing string message.
+			// Other template blocks (post-template, query).
 			const removedTemplateBlocks = removedBlocks.filter( ( { name } ) =>
 				TEMPLATE_BLOCKS.includes( name )
 			);
 			if ( removedTemplateBlocks.length ) {
-				return removedBlocks.length === 1
-					? __(
-							'Deleting this block will stop your post or page content from displaying on this template. It is not recommended.'
+				const removedTemplateBlockTitles = [
+					...new Set(
+						removedTemplateBlocks.map(
+							( { name } ) => getBlockType( name )?.title ?? name
 						)
-					: __(
-							'Some of the deleted blocks will stop your post or page content from displaying on this template. It is not recommended.'
-						);
+					),
+				];
+				const blockTitles = removedTemplateBlockTitles.join( ', ' );
+
+				if ( templateTitle ) {
+					return sprintf(
+						/* translators: 1: Block title or comma separated list of block titles, 2: Template title. */
+						_n(
+							'Deleting the "%1$s" block will stop your post or page content from displaying on the "%2$s" template. It is not recommended.',
+							'Deleting these blocks (%1$s) will stop your post or page content from displaying on the "%2$s" template. It is not recommended.',
+							removedTemplateBlocks.length
+						),
+						blockTitles,
+						templateTitle
+					);
+				}
+
+				return sprintf(
+					/* translators: %s: Block title or comma separated list of block titles. */
+					_n(
+						'Deleting the "%s" block will stop your post or page content from displaying on this template. It is not recommended.',
+						'Deleting these blocks (%s) will stop your post or page content from displaying on this template. It is not recommended.',
+						removedTemplateBlocks.length
+					),
+					blockTitles
+				);
 			}
 			return undefined;
 		},
@@ -89,17 +119,37 @@ const BLOCK_REMOVAL_RULES = [
 ];
 
 export default function BlockRemovalWarnings() {
-	const currentPostType = useSelect(
-		( select ) => select( editorStore ).getCurrentPostType(),
-		[]
-	);
+	const { currentPostType, templateTitle } = useSelect( ( select ) => {
+		const { getCurrentPostType, getCurrentPostId } = select( editorStore );
+		const postType = getCurrentPostType();
+		const postId = getCurrentPostId();
+
+		let title: string | undefined;
+		if ( postId && postType === 'wp_template' ) {
+			const template = select( coreStore ).getEditedEntityRecord(
+				'postType',
+				postType,
+				postId
+			);
+			const { default_template_types: templateTypes = [] } =
+				select( coreStore ).getCurrentTheme() ?? {};
+			title = template
+				? getTemplateInfo( { template, templateTypes } )?.title
+				: undefined;
+		}
+
+		return {
+			currentPostType: postType,
+			templateTitle: title,
+		};
+	}, [] );
 
 	const removalRulesForPostType = useMemo(
 		() =>
-			BLOCK_REMOVAL_RULES.filter( ( rule ) =>
+			getBlockRemovalRules( templateTitle ).filter( ( rule ) =>
 				rule.postTypes.includes( currentPostType! )
 			),
-		[ currentPostType ]
+		[ currentPostType, templateTitle ]
 	);
 
 	if ( ! removalRulesForPostType ) {
