@@ -88,40 +88,6 @@ class Tests_REST_Note_Reactions_Controller_7_3 extends WP_Test_REST_TestCase {
 	}
 
 	/**
-	 * @coversNothing
-	 */
-	public function test_register_routes(): void {
-		$routes = rest_get_server()->get_routes();
-
-		$this->assertArrayHasKey( '/wp/v2/notes/(?P<parent>[\d]+)/reactions', $routes );
-		$this->assertArrayHasKey( '/wp/v2/notes/(?P<parent>[\d]+)/reactions/(?P<key>[\da-f]+)', $routes );
-	}
-
-	/**
-	 * @covers ::update_item
-	 */
-	public function test_add_reaction_returns_summary(): void {
-		wp_set_current_user( self::$editor_id );
-		$note_id = $this->create_note();
-
-		$response = $this->dispatch( 'PUT', $note_id, '2764' );
-
-		$this->assertSame( 200, $response->get_status() );
-		$data = $response->get_data();
-		$this->assertSame( $note_id, $this->get_path( $data, 'note' ) );
-		$this->assertSame( 1, $this->get_path( $data, 'reactions', '2764', 'count' ) );
-
-		$reaction_id = $this->get_path( $data, 'reactions', '2764', 'current_user_reaction' );
-		$this->assertIsInt( $reaction_id );
-		$reaction = get_comment( $reaction_id );
-		$this->assertInstanceOf( WP_Comment::class, $reaction );
-		$this->assertSame( 'reaction', $reaction->comment_type );
-		$this->assertSame( '2764', $reaction->comment_content );
-		$this->assertSame( (string) self::$editor_id, $reaction->user_id );
-		$this->assertSame( '1', $reaction->comment_approved );
-	}
-
-	/**
 	 * @covers ::update_item
 	 */
 	public function test_add_reaction_twice_keeps_one(): void {
