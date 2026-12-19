@@ -1,4 +1,5 @@
 import type { FormEvent, KeyboardEvent, RefObject } from 'react';
+import clsx from 'clsx';
 import { forwardRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import deprecated from '@wordpress/deprecated';
@@ -145,10 +146,14 @@ const LinkControlSearchInput = forwardRef<
 		return (
 			<div className="block-editor-link-control__search-input-container">
 				<URLInput
-					disableSuggestions={ currentLink?.url === value }
+					disableSuggestions={
+						! showSuggestions || currentLink?.url === value
+					}
 					label={ label }
 					hideLabelFromVision={ hideLabelFromVision }
-					className={ className }
+					className={ clsx( className, {
+						'has-suggestions': showSuggestions,
+					} ) }
 					value={ value }
 					onChange={ onInputChange }
 					placeholder={ _placeholder }

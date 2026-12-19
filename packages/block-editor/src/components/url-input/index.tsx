@@ -376,11 +376,16 @@ export default function URLInput( props: URLInputProps ) {
 		}
 	}
 
+	const hasFetchLinkSuggestions =
+		isFunction( fetchLinkSuggestionsProp ) ||
+		isFunction( getSettings().__experimentalFetchLinkSuggestions );
+
 	const controlProps = {
 		id: inputId, // Passes attribute to label for the for attribute
 		label,
 		className: clsx( 'block-editor-url-input', className, {
 			'is-full-width': isFullWidth,
+			'has-suggestions': ! disableSuggestions && hasFetchLinkSuggestions,
 		} ),
 		hideLabelFromVision,
 	};
