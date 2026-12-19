@@ -183,7 +183,7 @@ class Render_Block_Page_List_Test extends WP_UnitTestCase {
 				'post_title' => 'About',
 			)
 		);
-		self::factory()->post->create(
+		$child_id  = self::factory()->post->create(
 			array(
 				'post_type'   => 'page',
 				'post_title'  => 'Team',
@@ -192,15 +192,17 @@ class Render_Block_Page_List_Test extends WP_UnitTestCase {
 		);
 		add_filter(
 			'the_title',
-			static function ( $title ) {
-				return '<em>New</em> ' . $title;
-			}
+			static function ( $title, $post_id ) {
+				return "<em>$post_id</em> $title";
+			},
+			10,
+			2
 		);
 
 		$list = do_blocks( '<!-- wp:page-list /-->' );
 
-		$this->assertStringContainsString( '><em>New</em> About</a>', $list, 'A top-level page link should show the filtered title.' );
-		$this->assertStringContainsString( '><em>New</em> Team</a>', $list, 'A child page link should show the filtered title.' );
+		$this->assertStringContainsString( "><em>$parent_id</em> About</a>", $list, 'A top-level page link should show the filtered title.' );
+		$this->assertStringContainsString( "><em>$child_id</em> Team</a>", $list, 'A child page link should show the filtered title.' );
 
 		$in_navigation = new WP_Block(
 			parse_blocks( '<!-- wp:page-list /-->' )[0],
@@ -211,7 +213,7 @@ class Render_Block_Page_List_Test extends WP_UnitTestCase {
 		);
 		$menu          = $in_navigation->render();
 
-		$this->assertStringContainsString( 'aria-expanded="false"><em>New</em> About</button>', $menu, 'The submenu button should show the filtered title.' );
-		$this->assertStringContainsString( 'aria-label="New About submenu"', $menu, 'The submenu aria-label should use the filtered title without markup.' );
+		$this->assertStringContainsString( "aria-expanded=\"false\"><em>$parent_id</em> About</button>", $menu, 'The submenu button should show the filtered title.' );
+		$this->assertStringContainsString( "aria-label=\"$parent_id About submenu\"", $menu, 'The submenu aria-label should use the filtered title without markup.' );
 	}
 }
