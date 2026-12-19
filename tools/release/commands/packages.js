@@ -4,6 +4,16 @@ const readline = require( 'readline' );
 const glob = require( 'fast-glob' );
 const { inc: semverInc, parse: semverParse } = require( 'semver' );
 const { simpleGit } = require( 'simple-git' );
+const {
+	isChangiePackage,
+	validateChangieProjects,
+} = require( '@wordpress/changelog-tools/config' );
+const {
+	attributeUnreleasedFragments,
+	batchChangiePackage,
+	mergeChangieChangelogs,
+	getChangieUnreleasedLines,
+} = require( '@wordpress/changelog-tools/release' );
 const { log, formats } = require( '../lib/logger' );
 const runNpm = require( '../lib/run-npm.cts' );
 const {
@@ -180,11 +190,12 @@ async function runNpmReleaseBranchSyncStep( pluginReleaseBranch, config ) {
  * Update CHANGELOG files with the new version number for those packages that
  * contain new entries.
  *
- * @param {WPPackagesConfig} config Command config.
+ * @param {WPPackagesConfig} config              Command config.
+ * @param {string|undefined} pluginReleaseBranch Branch supplying the release snapshots, when synced.
  *
  * @return {?string}   The optional commit's hash when changelog files updated.
  */
-async function updatePackages( config ) {
+async function updatePackages( config, pluginReleaseBranch ) {
 	const {
 		abortMessage,
 		gitWorkingDirectoryPath,
@@ -200,6 +211,7 @@ async function updatePackages( config ) {
 		return;
 	}
 
+	validateChangieProjects( gitWorkingDirectoryPath );
 	const changelogFiles = await glob(
 		path.resolve( gitWorkingDirectoryPath, 'packages/*/CHANGELOG.md' )
 	);
@@ -214,14 +226,28 @@ async function updatePackages( config ) {
 
 	const processedPackages = await Promise.all(
 		changelogFilesPublicPackages.map( async ( changelogPath ) => {
-			const fileStream = fs.createReadStream( changelogPath );
+			const parts = changelogPath.split( '/' );
+			const pkgKey = parts[ parts.length - 2 ];
+			const isChangie = isChangiePackage(
+				pkgKey,
+				gitWorkingDirectoryPath
+			);
 
-			const rl = readline.createInterface( {
-				input: fileStream,
-			} );
-			const lines = [];
-			for await ( const line of rl ) {
-				lines.push( line );
+			let lines = [];
+			if ( isChangie ) {
+				lines = getChangieUnreleasedLines(
+					pkgKey,
+					gitWorkingDirectoryPath
+				);
+			} else {
+				const fileStream = fs.createReadStream( changelogPath );
+
+				const rl = readline.createInterface( {
+					input: fileStream,
+				} );
+				for await ( const line of rl ) {
+					lines.push( line );
+				}
 			}
 
 			const packageJSONPath = changelogPath.replace(
@@ -234,9 +260,7 @@ async function updatePackages( config ) {
 				minimumVersionBump,
 				version
 			);
-			const packageName = `@wordpress/${
-				changelogPath.split( '/' ).reverse()[ 1 ]
-			}`;
+			const packageName = `@wordpress/${ pkgKey }`;
 			// Enforce version bump for all packages when
 			// the stable minor or major version bump requested.
 			if (
@@ -251,9 +275,11 @@ async function updatePackages( config ) {
 
 			return {
 				changelogPath,
+				isChangie,
 				packageJSONPath,
 				packageName,
 				nextVersion,
+				pkgKey,
 				version,
 			};
 		} )
@@ -267,6 +293,23 @@ async function updatePackages( config ) {
 		log( '>> No changes in CHANGELOG files detected.' );
 		return;
 	}
+	const changieProjects = new Set(
+		packagesToUpdate
+			.filter( ( { isChangie } ) => isChangie )
+			.map( ( { pkgKey } ) => pkgKey )
+	);
+	if ( changieProjects.size > 0 ) {
+		const unresolved = attributeUnreleasedFragments(
+			changieProjects,
+			pluginReleaseBranch ?? config.npmReleaseBranch,
+			gitWorkingDirectoryPath
+		);
+		for ( const file of unresolved ) {
+			console.warn(
+				`${ file }: no unambiguous pull request found. This entry will be published without a PR link.`
+			);
+		}
+	}
 
 	log(
 		'>> Recommended version bumps based on the changes detected in CHANGELOG files:'
@@ -274,28 +317,40 @@ async function updatePackages( config ) {
 
 	// e.g. "2022-11-01T00:13:26.102Z" -> "2022-11-01"
 	const publishDate = new Date().toISOString().split( 'T' )[ 0 ];
+
 	await Promise.all(
 		packagesToUpdate.map(
 			async ( {
 				changelogPath,
+				isChangie,
 				packageJSONPath,
 				packageName,
 				nextVersion,
+				pkgKey,
 				version,
 			} ) => {
-				// Update changelog.
-				const content = fs.readFileSync( changelogPath, 'utf8' );
-				fs.writeFileSync(
-					changelogPath,
-					content.replace(
-						'## Unreleased',
-						`## Unreleased\n\n## ${
-							releaseType === 'next'
-								? nextVersion + '-next.0'
-								: nextVersion
-						} (${ publishDate })`
-					)
-				);
+				const targetVersion =
+					releaseType === 'next'
+						? nextVersion + '-next.0'
+						: nextVersion;
+
+				if ( isChangie ) {
+					batchChangiePackage(
+						pkgKey,
+						targetVersion,
+						gitWorkingDirectoryPath
+					);
+				} else {
+					// Update traditional changelog.
+					const content = fs.readFileSync( changelogPath, 'utf8' );
+					fs.writeFileSync(
+						changelogPath,
+						content.replace(
+							'## Unreleased',
+							`## Unreleased\n\n## ${ targetVersion } (${ publishDate })`
+						)
+					);
+				}
 
 				// Update package.json.
 				const packageJson = readJSONFile( packageJSONPath );
@@ -309,15 +364,15 @@ async function updatePackages( config ) {
 				);
 
 				log(
-					`   - ${ packageName }: ${ version } -> ${
-						releaseType === 'next'
-							? nextVersion + '-next.0'
-							: nextVersion
-					}`
+					`   - ${ packageName }: ${ version } -> ${ targetVersion }`
 				);
 			}
 		)
 	);
+
+	if ( changieProjects.size > 0 ) {
+		mergeChangieChangelogs( gitWorkingDirectoryPath );
+	}
 
 	if ( interactive ) {
 		await askForConfirmation(
@@ -1905,7 +1960,7 @@ async function prepareNpmRelease( config, deps = {} ) {
 	}
 
 	return {
-		changelogCommit: await updatePackagesFn( config ),
+		changelogCommit: await updatePackagesFn( config, pluginReleaseBranch ),
 		pluginReleaseBranch,
 	};
 }
