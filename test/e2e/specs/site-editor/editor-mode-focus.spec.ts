@@ -29,14 +29,14 @@ test.describe( 'Site editor code mode focus', () => {
 			postType: 'page',
 			canvas: 'edit',
 		} );
-		await editor.insertBlock( { name: 'core/paragraph' } );
-
+		// Type into the page content, so focus is in a Paragraph in the canvas.
 		await editor.canvas
-			.getByRole( 'document', { name: 'Block: Paragraph' } )
-			.focus();
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+		await page.keyboard.type( 'Code editor focus' );
 		await pageUtils.pressKeys( 'secondary+M' );
 
-		const title = editor.canvas.getByPlaceholder( 'Add title' );
+		const title = page.getByPlaceholder( 'Add title' );
 		await expect( title ).toBeFocused();
 
 		// The persisted code mode should not move focus when the page loads.
