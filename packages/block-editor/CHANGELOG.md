@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Position: Add a "Stick to" top or bottom choice for Sticky blocks, and a Position offset control for blocks with Sticky or Fixed position ([#79879](https://github.com/WordPress/gutenberg/pull/79879)).
+
 ### Bug Fixes
 
 -   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
