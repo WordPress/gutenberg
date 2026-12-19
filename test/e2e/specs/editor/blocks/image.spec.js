@@ -58,6 +58,135 @@ test.describe( 'Image', () => {
 		expect( await editor.getEditedPostContent() ).toMatch( regex );
 	} );
 
+	test( 'announces each new media frame when reopening the modal', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/image' } );
+		const imageBlock = editor.canvas.getByRole( 'document', {
+			name: 'Block: Image',
+		} );
+		const mediaLibraryButton = imageBlock.getByRole( 'button', {
+			name: 'Media Library',
+		} );
+
+		await page.evaluate( () => {
+			window.wpMediaFrameCreateCount = 0;
+			window.wpMediaFrameOpenCount = 0;
+			window.wp.media.events.on(
+				'editor:media-frame-create',
+				( { frame } ) => {
+					window.wpMediaFrameCreateCount++;
+					frame.on( 'open', () => {
+						window.wpMediaFrameOpenCount++;
+					} );
+				}
+			);
+		} );
+
+		const expectCounts = async ( createCount, openCount ) => {
+			await expect
+				.poll( () =>
+					page.evaluate( () => ( {
+						create: window.wpMediaFrameCreateCount,
+						open: window.wpMediaFrameOpenCount,
+					} ) )
+				)
+				.toEqual( { create: createCount, open: openCount } );
+		};
+
+		await mediaLibraryButton.click();
+		const modal = page.locator( '.media-modal' );
+		await expect( modal ).toBeVisible();
+		await expectCounts( 1, 1 );
+
+		await modal.locator( '.media-modal-close' ).click();
+		await expect( modal ).toHaveCount( 0 );
+
+		await mediaLibraryButton.click();
+		await expect( page.locator( '.media-modal' ) ).toBeVisible();
+		await expectCounts( 2, 2 );
+	} );
+
+	test( 'does not update another Image block when selecting in a second block', async ( {
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const media = await requestUtils.uploadMedia(
+			'./assets/10x10_e2e_test_image_z9T8jK.png'
+		);
+		await editor.insertBlock( { name: 'core/image' } );
+		await editor.insertBlock( { name: 'core/image' } );
+		const imageBlocks = editor.canvas.getByRole( 'document', {
+			name: 'Block: Image',
+		} );
+		await expect( imageBlocks ).toHaveCount( 2 );
+
+		const secondBlock = imageBlocks.nth( 1 );
+		await editor.selectBlocks( secondBlock );
+		await secondBlock
+			.getByRole( 'button', { name: 'Media Library' } )
+			.click();
+
+		const modal = page.locator( '.media-modal' );
+		await expect( modal ).toBeVisible();
+		await modal.locator( `.attachment[data-id="${ media.id }"]` ).click();
+		await modal
+			.getByRole( 'button', { name: 'Select', exact: true } )
+			.click();
+		await expect( modal ).toBeHidden();
+
+		const [ firstBlock, updatedBlock ] = await editor.getBlocks();
+		expect( firstBlock.attributes.id ).toBeUndefined();
+		expect( firstBlock.attributes.url ).toBeUndefined();
+		expect( updatedBlock.attributes.id ).toBe( media.id );
+		expect( updatedBlock.attributes.url ).toBe( media.source_url );
+	} );
+
+	test( 'can upload and select in a reopened media modal', async ( {
+		editor,
+		page,
+		imageBlockUtils,
+	} ) => {
+		await editor.insertBlock( { name: 'core/image' } );
+		const imageBlock = editor.canvas.getByRole( 'document', {
+			name: 'Block: Image',
+		} );
+		const mediaLibraryButton = imageBlock.getByRole( 'button', {
+			name: 'Media Library',
+		} );
+		const modal = page.locator( '.media-modal' );
+
+		await mediaLibraryButton.click();
+		await expect( modal ).toBeVisible();
+		await modal.locator( '.media-modal-close' ).click();
+		await expect( modal ).toBeHidden();
+
+		await mediaLibraryButton.click();
+		await expect( modal ).toBeVisible();
+		await modal.getByRole( 'tab', { name: 'Upload files' } ).click();
+		await imageBlockUtils.upload(
+			modal.locator( '.moxie-shim input[type=file]' )
+		);
+
+		const selectButton = modal.getByRole( 'button', {
+			name: 'Select',
+			exact: true,
+		} );
+		await expect( selectButton ).toBeEnabled( { timeout: 30_000 } );
+		await selectButton.click();
+		await expect( modal ).toBeHidden();
+
+		const image = imageBlock.getByRole( 'img', {
+			name: 'This image has an empty alt attribute',
+		} );
+		await expect( image ).toBeVisible();
+		await expect( image ).toHaveAttribute( 'src', /^https?:\/\//, {
+			timeout: 30_000,
+		} );
+	} );
+
 	test( 'should place caret on caption when clicking to add one', async ( {
 		editor,
 		page,

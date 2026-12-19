@@ -122,6 +122,11 @@ export interface MediaFrame {
 		callback: ( ...args: never[] ) => unknown,
 		context?: unknown
 	) => void;
+	off: (
+		event: string | null,
+		callback?: unknown,
+		context?: unknown
+	) => void;
 	close: () => void;
 	open: () => void;
 	remove: () => void;
@@ -152,10 +157,25 @@ interface ToolbarOptions {
 /**
  * The legacy wp.media API supplied by WordPress, limited to the surface used here.
  */
+interface MediaEvents {
+	on: (
+		event: string,
+		callback: ( ...args: unknown[] ) => void,
+		context?: unknown
+	) => void;
+	off: (
+		event: string | null,
+		callback?: unknown,
+		context?: unknown
+	) => void;
+	trigger: ( event: string, ...args: unknown[] ) => void;
+}
+
 export interface MediaWindow {
 	wp: {
 		media: {
 			frame: MediaFrame;
+			events: MediaEvents;
 			query: ( options?: Record< string, unknown > ) => MediaCollection;
 			attachment: ( id: number | undefined ) => MediaModel;
 			model: {

@@ -436,6 +436,58 @@ test.describe( 'Gallery', () => {
 			);
 	} );
 
+	test( 'announces one new media frame per gallery modal open', async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( { name: 'core/gallery' } );
+		const mediaLibraryButton = editor.canvas.getByRole( 'button', {
+			name: 'Media Library',
+		} );
+
+		await page.evaluate( () => {
+			window.wpGalleryFrameCreates = 0;
+			window.wpGalleryFrameOpens = 0;
+			window.wp.media.events.on(
+				'editor:media-frame-create',
+				( { frame } ) => {
+					window.wpGalleryFrameCreates++;
+					frame.on( 'open', () => {
+						window.wpGalleryFrameOpens++;
+					} );
+				}
+			);
+		} );
+
+		const expectCounts = async ( createCount, openCount ) => {
+			await expect
+				.poll( () =>
+					page.evaluate( () => ( {
+						create: window.wpGalleryFrameCreates,
+						open: window.wpGalleryFrameOpens,
+					} ) )
+				)
+				.toEqual( { create: createCount, open: openCount } );
+		};
+
+		await mediaLibraryButton.click();
+		const modal = page.locator( '.media-modal' );
+		await expect( modal ).toBeVisible();
+		await expect( modal.locator( '.media-frame-title' ) ).toHaveText(
+			/create gallery/i
+		);
+		await expectCounts( 1, 1 );
+
+		await modal.locator( '.media-modal-close' ).click();
+		await expect( modal ).toBeHidden();
+
+		await mediaLibraryButton.click();
+		await expect( modal ).toBeVisible();
+		await expectCounts( 2, 2 );
+	} );
+
 	test( 'when initially added the media library shows the Create Gallery view', async ( {
 		admin,
 		editor,

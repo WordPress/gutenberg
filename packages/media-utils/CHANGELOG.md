@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `MediaUpload`: Trigger `editor:media-frame-create` on `wp.media.events` for each new media frame so plugins can attach listeners to the modal frame ([#9340](https://github.com/WordPress/gutenberg/issues/9340)).
+
 ## 6.4.0 (2026-12-16)
 
 ### Bug Fixes

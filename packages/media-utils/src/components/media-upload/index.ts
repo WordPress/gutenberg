@@ -278,10 +278,10 @@ class MediaUpload extends Component< MediaUploadProps > {
 
 	initializeListeners() {
 		// When an image is selected in the media frame...
-		this.frame.on( 'select', this.onSelect );
-		this.frame.on( 'update', this.onUpdate );
-		this.frame.on( 'open', this.onOpen );
-		this.frame.on( 'close', this.onClose );
+		this.frame.on( 'select', this.onSelect, this );
+		this.frame.on( 'update', this.onUpdate, this );
+		this.frame.on( 'open', this.onOpen, this );
+		this.frame.on( 'close', this.onClose, this );
 	}
 
 	/**
@@ -407,6 +407,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 	componentWillUnmount() {
 		this.detachUndoRedoGuard();
 		this.frame?.close();
+		this.frame?.off( null, null, this );
 		this.frame?.modal?.remove();
 		this.frame?.remove();
 	}
@@ -545,6 +546,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 	}
 
 	openModal() {
+		const { wp } = window as unknown as MediaWindow;
 		const {
 			gallery = false,
 			featuredImageFlow,
@@ -566,6 +568,7 @@ class MediaUpload extends Component< MediaUploadProps > {
 			);
 		}
 
+		const previousFrame = this.frame;
 		if ( gallery ) {
 			this.buildAndSetGalleryFrame();
 		} else {
@@ -580,6 +583,13 @@ class MediaUpload extends Component< MediaUploadProps > {
 			this.buildAndSetFeatureImageFrame();
 		}
 		this.initializeListeners();
+
+		if ( this.frame !== previousFrame ) {
+			wp.media.events.trigger( 'editor:media-frame-create', {
+				frame: this.frame,
+			} );
+		}
+
 		this.frame.open();
 	}
 

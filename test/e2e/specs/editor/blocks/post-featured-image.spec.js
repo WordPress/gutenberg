@@ -20,6 +20,57 @@ test.describe( 'Post Featured Image', () => {
 		await expect( block.getByRole( 'link' ) ).toHaveCount( 0 );
 	} );
 
+	test( 'announces one new media frame per featured image modal open', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.openDocumentSettingsSidebar();
+		const setFeaturedImage = page.getByRole( 'button', {
+			name: 'Set featured image',
+		} );
+		await expect( setFeaturedImage ).toBeVisible();
+
+		await page.evaluate( () => {
+			window.wpFeaturedFrameCreates = 0;
+			window.wpFeaturedFrameOpens = 0;
+			window.wp.media.events.on(
+				'editor:media-frame-create',
+				( { frame } ) => {
+					window.wpFeaturedFrameCreates++;
+					frame.on( 'open', () => {
+						window.wpFeaturedFrameOpens++;
+					} );
+				}
+			);
+		} );
+
+		const expectCounts = async ( createCount, openCount ) => {
+			await expect
+				.poll( () =>
+					page.evaluate( () => ( {
+						create: window.wpFeaturedFrameCreates,
+						open: window.wpFeaturedFrameOpens,
+					} ) )
+				)
+				.toEqual( { create: createCount, open: openCount } );
+		};
+
+		await setFeaturedImage.click();
+		const modal = page.locator( '.media-modal' );
+		await expect( modal ).toBeVisible();
+		await expect( modal.locator( '.media-frame-title' ) ).toHaveText(
+			'Featured image'
+		);
+		await expectCounts( 1, 1 );
+
+		await modal.locator( '.media-modal-close' ).click();
+		await expect( modal ).toBeHidden();
+
+		await setFeaturedImage.click();
+		await expect( modal ).toBeVisible();
+		await expectCounts( 2, 2 );
+	} );
+
 	test.describe( 'first image fallback', () => {
 		const FIRST_IMAGE = 'https://example.org/first-image-in-content.jpg';
 		const loop = ( innerBlocks ) =>
