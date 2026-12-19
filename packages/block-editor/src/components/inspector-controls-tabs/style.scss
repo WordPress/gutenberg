@@ -1,3 +1,8 @@
+@use "@wordpress/base-styles/variables" as *;
+
+// Inset the tabs to line up with the panel dividers. A margin, rather than
+// padding, keeps the separator the same length as the dividers.
 .block-editor-block-inspector__tabs [role="tablist"] {
-	width: 100%;
+	width: calc(100% - #{2 * $grid-unit-20});
+	margin-inline: $grid-unit-20;
 }

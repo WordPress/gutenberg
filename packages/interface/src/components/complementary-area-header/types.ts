@@ -14,4 +14,8 @@ export type ComplementaryAreaHeaderProps = {
 	 * Props passed to the button that closes the complementary area.
 	 */
 	toggleButtonProps: ComplementaryAreaToggleProps;
+	/**
+	 * A tab list rendered on its own row below the title and close button.
+	 */
+	tabList?: ReactNode;
 };

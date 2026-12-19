@@ -62,6 +62,14 @@ const meta: Meta< typeof TabbedSidebar > = {
 			description:
 				'Array of tab objects. Each tab should have: name (string), title (string), panel (React.Node), and optionally panelRef (React.Ref).',
 		},
+		title: {
+			control: { type: 'text' },
+			table: {
+				type: { summary: 'string' },
+			},
+			description:
+				'The title of the sidebar, shown beside the close button.',
+		},
 		closeButtonLabel: {
 			control: { type: 'text' },
 			table: {
@@ -101,6 +109,7 @@ export const Default: Story = {
 	args: {
 		tabs: DEMO_TABS,
 		defaultTabId: 'tab1',
+		title: 'Sidebar',
 		closeButtonLabel: 'Close Sidebar',
 	},
 };

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add an `inset-divider` mixin, which draws a divider inset from both sides of its element, so it lines up with padded content ([#88804](https://github.com/WordPress/gutenberg/pull/88804)).
+
 ## 15.3.0 (2026-12-16)
 
 ### Enhancements

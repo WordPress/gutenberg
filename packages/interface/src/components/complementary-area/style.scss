@@ -25,9 +25,23 @@
 		// Sit above the panel's scrolling content within the stacking context above.
 		z-index: 1;
 
+		// Dividers are inset to line up with the content, rather than running
+		// edge to edge.
+		border-bottom: none;
+		@include inset-divider(bottom);
+
 		&.editor-sidebar__panel-tabs {
 			top: 0;
 		}
+	}
+
+	.components-panel__body,
+	.components-tools-panel {
+		border: none;
+		@include inset-divider(top);
+
+		// Ensures PanelBody and ToolsPanel overlap, removing double dividers.
+		margin-top: -$border-width;
 	}
 
 	p:not(.components-base-control__help, .components-form-token-field__help) {

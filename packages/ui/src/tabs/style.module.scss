@@ -25,11 +25,43 @@
 				--fade-gradient-base: transparent 0%, #000 var(--fade-width);
 				--fade-gradient-composed: var(--fade-gradient-base), #000 60%, transparent 50%;
 
+				/* Tabs are as wide as their labels, so the first label lines up
+				 * with the content edge. The gap leaves room for the focus
+				 * ring, which extends past the label. */
+				gap: var(--wpds-dimension-gap-lg);
 				width: fit-content;
 
 				/* Keep the list within its container so the tabs scroll. */
 				max-width: 100%;
 				min-width: 0;
+
+				/* Labels sit at the top of the list, so the container's padding
+				 * applies to them as it does to any text. The padding leaves
+				 * room for the focus ring above them, even when the list
+				 * scrolls and clips what paints outside it, and the negative
+				 * margin keeps the labels where they were. */
+				padding-block-start: var(--wpds-dimension-padding-xs);
+				margin-block-start: calc(-1 * var(--wpds-dimension-padding-xs));
+
+				/* Filled tabs share the width of their container, in either
+				 * variant, so they need no gap between them. */
+				&.is-fill {
+					width: 100%;
+					gap: 0;
+				}
+
+				/* The default variant spans its container and draws the
+				 * separator the selection indicator sits on. An inset shadow
+				 * stays put while the tabs scroll and adds no layout. */
+				&.is-default-variant {
+					width: 100%;
+					box-shadow: inset 0 calc(-1 * var(--wpds-border-width-xs)) 0 var(--wpds-color-stroke-surface-neutral-weak);
+
+					/* Forced colors mode drops box shadows. */
+					@media (forced-colors: active) {
+						border-block-end: var(--wpds-border-width-xs) solid CanvasText;
+					}
+				}
 
 				/* Paint outside the list when the tabs fit. Shadows and outlines
 				 * do not contribute to the measured scrollable width. */
@@ -49,10 +81,6 @@
 					mask-image:
 						linear-gradient(to right, var(--fade-gradient-composed)),
 						linear-gradient(to left, var(--fade-gradient-composed));
-				}
-
-				&.is-minimal-variant {
-					gap: 1rem;
 				}
 			}
 
@@ -158,17 +186,10 @@
 				:focus-visible
 			) {
 				color: var(--wpds-color-foreground-interactive-neutral-active);
-
-				&::after {
-					background-color: var(--wpds-color-background-interactive-neutral-weak-active);
-					box-shadow:
-						0 0 0 var(--_wp-ui-tabs-background-overhang, 0)
-						var(--wpds-color-background-interactive-neutral-weak-active);
-					opacity: 1;
-				}
 			}
 
-			/* Interaction background and focus indicator. */
+			/* Hover indicator (horizontal), interaction background (vertical)
+			 * and focus indicator. */
 			&::before,
 			&::after {
 				position: absolute;
@@ -186,70 +207,90 @@
 
 			/* Only keyboard focus draws an outline, which forced colors mode
 			 * keeps, so a hovered tab does not look focused there. */
-			&:focus-visible::after,
-			.is-minimal-variant.is-scrolling[data-orientation="horizontal"] &:focus-visible::before {
+			&:focus-visible::after {
 				@include mixins.focus-ring();
 				outline-offset: calc(-1 * var(--wpds-border-width-focus));
 				opacity: 1;
 			}
 
+			/* Horizontal tabs are as wide as their labels, which sit at the
+			 * top of the tab, above a gap for the selection indicator. Hover
+			 * shows the indicator's shape in a neutral color, so nothing paints
+			 * outside the label but the focus ring. */
 			[data-orientation="horizontal"] & {
-				--_wp-ui-tabs-background-inset: calc((48px - var(--wpds-dimension-size-md)) / 2);
+				--_wp-ui-tabs-label-gap: var(--wpds-dimension-padding-md);
+				--_wp-ui-tabs-focus-overhang: var(--wpds-dimension-padding-xs);
 
-				padding-inline: var(--wpds-dimension-padding-lg);
-				height: 48px; /* TODO: use semantic size/height tokens when available */
+				flex: none;
+				align-items: flex-start;
+				padding-inline: 0;
+				padding-block: 0 var(--_wp-ui-tabs-label-gap);
+				line-height: var(--wpds-typography-line-height-sm);
 				scroll-margin: 24px;
 
-				/* Leave space between the background and the selection indicator. */
+				&::before {
+					content: "";
+					inset-inline: 0;
+					bottom: 0;
+					height: var(--wpds-border-width-focus);
+					border-radius: 0;
+
+					/* Forced colors mode replaces this with `Canvas`, which
+					 * hides the hover indicator there, so it can't be mistaken
+					 * for the selection indicator. */
+					background-color: var(--wpds-color-stroke-interactive-neutral);
+				}
+
+				&:not([data-disabled], [aria-selected="true"]):is(:hover, :active)::before {
+					opacity: 1;
+				}
+
+				/* The focus ring surrounds the label, extending past it into
+				 * the gap between tabs. The clip rounds its outer corners. */
 				&::after {
 					content: "";
-					inset: var(--_wp-ui-tabs-background-inset);
+					border-radius: 0;
+					clip-path: inset(calc(-1 * var(--_wp-ui-tabs-focus-overhang)) round var(--wpds-border-radius-sm));
+					inset-block: 0 var(--_wp-ui-tabs-label-gap);
+					inset-inline: 0;
+					outline-offset: calc(var(--_wp-ui-tabs-focus-overhang) - var(--wpds-border-width-focus));
 				}
 			}
 
-			/* Minimal tabs are as wide as their labels, so the background
-			 * extends into the gap between them. A shadow paints that overhang
-			 * because, unlike a negative inset, it adds no scrollable overflow. */
 			.is-minimal-variant[data-orientation="horizontal"] & {
-				--_wp-ui-tabs-background-overhang: var(--wpds-dimension-padding-xs);
+				--_wp-ui-tabs-label-gap: var(--wpds-dimension-padding-sm);
+			}
 
-				padding-inline: 0;
-
-				&::after {
-					/* Let the clip alone shape the outer corners. */
-					border-radius: 0;
-					clip-path: inset(calc(-1 * var(--_wp-ui-tabs-background-overhang)) round var(--wpds-border-radius-sm));
-					inset-block: calc(var(--_wp-ui-tabs-background-inset) + var(--_wp-ui-tabs-background-overhang));
-					inset-inline: 0;
-					outline-offset:
-						calc(var(--_wp-ui-tabs-background-overhang) -
-						var(--wpds-border-width-focus));
-				}
+			/* Filled tabs share the width of the list equally, with their
+			 * labels centered, but never get narrower than their labels plus
+			 * some padding, which keeps labels apart when the list scrolls.
+			 * They have room for the focus ring, so it is drawn inside them. */
+			.is-fill[data-orientation="horizontal"] & {
+				flex: 1 1 0;
+				min-width: fit-content;
+				padding-inline: var(--wpds-dimension-padding-sm);
 			}
 
 			/* An SVG can paint past its viewport without making the list scroll.
 			 * Use the native outline when a custom render wraps or omits the SVG. */
-			.is-minimal-variant:not(.is-scrolling)[data-orientation="horizontal"] &:focus-visible:has(> .tab-children > .focus-ring)::after {
+			.tablist:not(.is-scrolling, .is-fill)[data-orientation="horizontal"] &:focus-visible:has(> .tab-children > .focus-ring)::after {
 				outline: none;
 			}
 
-			.is-minimal-variant:not(.is-scrolling)[data-orientation="horizontal"] &:focus-visible:not(:has(> .tab-children > .focus-ring))::after {
-				border-radius: max(0px, var(--wpds-border-radius-sm) - var(--_wp-ui-tabs-background-overhang));
+			.tablist:not(.is-scrolling, .is-fill)[data-orientation="horizontal"] &:focus-visible:not(:has(> .tab-children > .focus-ring))::after {
+				border-radius: max(0px, var(--wpds-border-radius-sm) - var(--_wp-ui-tabs-focus-overhang));
 			}
 
-			.is-minimal-variant.is-scrolling[data-orientation="horizontal"] & {
-				/* Paint the ring inside the tab so only the background can be
-				 * clipped. */
-				&::before {
-					content: "";
-					z-index: 0;
-					inset-block: var(--_wp-ui-tabs-background-inset);
-					inset-inline: 0;
-				}
-
-				&:focus-visible::after {
-					outline: none;
-				}
+			/* A scrolling list clips what paints past its sides, so draw the
+			 * ring inside the tab there, as in filled tabs. The list's padding
+			 * leaves room above the label. */
+			.tablist:is(.is-scrolling, .is-fill)[data-orientation="horizontal"] &::after {
+				border-radius: var(--wpds-border-radius-sm);
+				clip-path: none;
+				inset-block:
+					calc(-1 * var(--_wp-ui-tabs-focus-overhang))
+					calc(var(--_wp-ui-tabs-label-gap) - var(--_wp-ui-tabs-focus-overhang));
+				outline-offset: calc(-1 * var(--wpds-border-width-focus));
 			}
 
 			[data-orientation="vertical"] & {
@@ -260,6 +301,11 @@
 					content: "";
 					inset: 0;
 				}
+
+				&:not([data-disabled]):is(:not([aria-selected="true"]):hover, :not([aria-selected="true"]):active, :focus-visible)::after {
+					background-color: var(--wpds-color-background-interactive-neutral-weak-active);
+					opacity: 1;
+				}
 			}
 		}
 
@@ -267,24 +313,24 @@
 			display: none;
 			pointer-events: none;
 
-			.is-minimal-variant:not(.is-scrolling)[data-orientation="horizontal"] .tab:focus-visible > .tab-children > & {
+			.tablist:not(.is-scrolling, .is-fill)[data-orientation="horizontal"] .tab:focus-visible > .tab-children > & {
 				display: block;
 				position: absolute;
 				inset-inline-start: 0;
-				top: var(--_wp-ui-tabs-background-inset);
+				top: calc(-1 * var(--_wp-ui-tabs-focus-overhang));
 				width: 100%;
-				height: calc(100% - 2 * var(--_wp-ui-tabs-background-inset));
+				height: calc(100% - var(--_wp-ui-tabs-label-gap) + 2 * var(--_wp-ui-tabs-focus-overhang));
 				container-type: size;
 				overflow: visible;
 			}
 
 			rect {
-				/* Clip the outer half of the stroke to draw it inside the background. */
-				x: calc(-1 * var(--_wp-ui-tabs-background-overhang));
-				width: calc(100% + 2 * var(--_wp-ui-tabs-background-overhang));
+				/* Clip the outer half of the stroke so its outer corners match the radius. */
+				x: calc(-1 * var(--_wp-ui-tabs-focus-overhang));
+				width: calc(100% + 2 * var(--_wp-ui-tabs-focus-overhang));
 				height: 100%;
 				/* SVG clamps the two axes independently. Keep the corners circular. */
-				rx: min(var(--wpds-border-radius-sm), 50cqh, 50% + var(--_wp-ui-tabs-background-overhang));
+				rx: min(var(--wpds-border-radius-sm), 50cqh, 50% + var(--_wp-ui-tabs-focus-overhang));
 				fill: none;
 				stroke: var(--focus-color, var(--wpds-color-stroke-focus));
 				stroke-width: calc(2 * var(--wpds-border-width-focus));

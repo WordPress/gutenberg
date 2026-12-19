@@ -1,5 +1,6 @@
 import {
 	Button as WCButton,
+	PanelHeader,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { forwardRef } from '@wordpress/element';
@@ -11,7 +12,8 @@ import type { TabbedSidebarProps } from './types';
 const { Tabs: WCTabs } = unlock( componentsPrivateApis );
 
 /**
- * A component that creates a tabbed sidebar with a close button.
+ * A component that creates a tabbed sidebar, with a title and close button
+ * above the tab list.
  *
  * @see https://github.com/WordPress/gutenberg/blob/HEAD/packages/block-editor/src/components/tabbed-sidebar/README.md
  *
@@ -27,6 +29,7 @@ const { Tabs: WCTabs } = unlock( componentsPrivateApis );
  *           panel: <PanelContents />,
  *         }
  *       ] }
+ *       title="My sidebar"
  *       onClose={ () => {} }
  *       onSelect={ () => {} }
  *       defaultTabId="tab1"
@@ -42,6 +45,7 @@ const { Tabs: WCTabs } = unlock( componentsPrivateApis );
  * @param props.onClose          Function called when the close button is clicked.
  * @param props.onSelect         Function called when a tab is selected. Receives the selected tab's ID as an argument.
  * @param props.selectedTab      The ID of the currently selected tab.
+ * @param props.title            The title of the sidebar, shown beside the close button.
  * @param props.tabs             Array of tab objects. Each tab should have: name (string), title (string),
  *                               panel (React.Node), and optionally panelRef (React.Ref).
  * @param props.closeButtonLabel Accessibility label for the close button.
@@ -55,6 +59,7 @@ function TabbedSidebar(
 		onSelect,
 		selectedTab,
 		tabs,
+		title,
 		closeButtonLabel,
 	}: TabbedSidebarProps,
 	ref: ForwardedRef< HTMLDivElement >
@@ -67,29 +72,33 @@ function TabbedSidebar(
 				onSelect={ onSelect }
 				selectedTabId={ selectedTab }
 			>
-				<div className="block-editor-tabbed-sidebar__tablist-and-close-button">
-					<WCButton
-						className="block-editor-tabbed-sidebar__close-button"
-						icon={ closeSmall }
-						label={ closeButtonLabel }
-						onClick={ () => onClose() }
-						size="compact"
-					/>
-
-					<WCTabs.TabList
-						className="block-editor-tabbed-sidebar__tablist"
-						ref={ ref }
-					>
-						{ tabs.map( ( tab ) => (
-							<WCTabs.Tab
-								key={ tab.name }
-								tabId={ tab.name }
-								className="block-editor-tabbed-sidebar__tab"
-							>
-								{ tab.title }
-							</WCTabs.Tab>
-						) ) }
-					</WCTabs.TabList>
+				{ /* The close button sits above the tab list, so that pressing
+				     Tab from a tab moves to its panel, as tabs are expected to. */ }
+				<div className="block-editor-tabbed-sidebar__header">
+					<PanelHeader label={ title }>
+						<WCButton
+							icon={ closeSmall }
+							label={ closeButtonLabel }
+							onClick={ () => onClose() }
+							size="compact"
+						/>
+					</PanelHeader>
+					<div className="block-editor-tabbed-sidebar__tablist-container">
+						<WCTabs.TabList
+							className="block-editor-tabbed-sidebar__tablist"
+							ref={ ref }
+						>
+							{ tabs.map( ( tab ) => (
+								<WCTabs.Tab
+									key={ tab.name }
+									tabId={ tab.name }
+									className="block-editor-tabbed-sidebar__tab"
+								>
+									{ tab.title }
+								</WCTabs.Tab>
+							) ) }
+						</WCTabs.TabList>
+					</div>
 				</div>
 				{ tabs.map( ( tab ) => (
 					<WCTabs.TabPanel

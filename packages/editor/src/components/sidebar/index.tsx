@@ -92,22 +92,29 @@ function Sidebar( {
 		);
 	}
 
+	/* translators: button label text should, if possible, be under 16 characters. */
+	const title = _x( 'Settings', 'panel button label' );
+
 	return (
 		<PluginSidebar
 			identifier={ tabName! }
-			header={ <SidebarHeader /> }
+			// A custom header leaves out the button that pins the sidebar to
+			// the toolbar, which this sidebar is always pinned to.
+			header={
+				<h2 className="interface-complementary-area-header__title">
+					{ title }
+				</h2>
+			}
+			tabList={ <SidebarHeader /> }
 			closeLabel={ __( 'Close Settings' ) }
 			className="editor-sidebar__panel"
 			headerClassName="editor-sidebar__panel-tabs"
-			title={
-				/* translators: button label text should, if possible, be under 16 characters. */
-				_x( 'Settings', 'panel button label' )
-			}
+			title={ title }
 			toggleShortcut={ keyboardShortcut as string | undefined }
 			icon={ isRTL() ? drawerLeft : drawerRight }
 			isActiveByDefault={ SIDEBAR_ACTIVE_BY_DEFAULT }
 			// Makes `Tabs.Root` the container, so the tab list passed as
-			// `header` and the panels below share a subtree across the fill.
+			// `tabList` and the panels below share a subtree across the fill.
 			render={
 				<Tabs.Root value={ tabName } onValueChange={ onTabSelect } />
 			}

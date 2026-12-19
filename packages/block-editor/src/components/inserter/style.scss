@@ -116,15 +116,10 @@ $block-inserter-tabs-height: 44px;
 		}
 	}
 
-	// Keeps the close button but hides the tab list when Blocks is the only tab.
-	&.has-single-tab {
-		.block-editor-tabbed-sidebar__tablist {
-			display: none;
-		}
-
-		.block-editor-tabbed-sidebar__tablist-and-close-button {
-			justify-content: flex-end;
-		}
+	// Keeps the title and close button but hides the tab list when Blocks is
+	// the only tab.
+	&.has-single-tab .block-editor-tabbed-sidebar__tablist-container {
+		display: none;
 	}
 }
 
@@ -142,12 +137,11 @@ $block-inserter-tabs-height: 44px;
 	top: 0;
 	z-index: 2;
 	background-color: var(--wpds-color-background-surface-neutral-strong);
-	border-bottom: 1px solid transparent;
-	@media not ( prefers-reduced-motion ) {
-		transition: border-bottom-color 0.1s linear;
-	}
+
+	// Dividers in the inserter are inset to line up with its content, rather
+	// than running edge to edge.
 	&.is-scrolled {
-		border-bottom-color: var(--wpds-color-stroke-surface-neutral);
+		@include inset-divider(bottom);
 	}
 }
 
@@ -237,7 +231,7 @@ $block-inserter-tabs-height: 44px;
 }
 
 .block-editor-inserter__insertable-blocks-at-selection:not(:empty) + .block-editor-inserter__all-blocks:not(:empty) {
-	border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	@include inset-divider(top);
 }
 
 .block-editor-inserter__block-patterns-tabs-container {
@@ -325,7 +319,7 @@ $block-inserter-tabs-height: 44px;
 }
 
 .block-editor-inserter__tips {
-	border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	@include inset-divider(top);
 	padding: $grid-unit-20;
 	flex-shrink: 0;
 	position: relative; // prevents overscroll when block library is open
@@ -476,12 +470,6 @@ $media-grid-loading-min-height: 500px;
 		// it does on the other tabs.
 		padding: $grid-unit-20;
 
-		// A tab bar below supplies its own separation, so the field sits
-		// closer to it than it would to the grid.
-		&:has(+ .block-editor-inserter__media-grid__tabs) {
-			padding-bottom: 0;
-		}
-
 		// Takes the room left beside the source menu.
 		.block-editor-inserter__media-grid__search-control {
 			flex: 1;
@@ -496,8 +484,7 @@ $media-grid-loading-min-height: 500px;
 		min-height: 0;
 	}
 
-	// `Tabs.List` is only as wide as its tabs, so this wrapper carries the
-	// column gutter and the space beneath.
+	// Carries the column gutter and the space beneath the tab list.
 	.block-editor-inserter__media-grid__tablist {
 		flex-shrink: 0;
 		padding: 0 $grid-unit-20;
@@ -540,7 +527,7 @@ $media-grid-loading-min-height: 500px;
 		// Keeps the footer at its natural height rather than collapsing to make
 		// room for the scrolling grid above.
 		flex-shrink: 0;
-		border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
+		@include inset-divider(top);
 		// Even all round, so the button is clear by the same amount top and
 		// bottom whether or not the pager is above it. Matches the 16px the
 		// "Explore all patterns" button has in the Patterns tab.

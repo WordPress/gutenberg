@@ -9,8 +9,39 @@
 		flex-direction: column;
 	}
 
+	// Tabs are as wide as their labels, so the first label lines up with the
+	// content edge. The list spans its container and draws the separator the
+	// selection indicator sits on. An inset shadow stays put while the tabs
+	// scroll and adds no layout.
 	&:where([aria-orientation="horizontal"]) {
-		width: fit-content;
+		width: 100%;
+		gap: var(--wpds-dimension-gap-lg);
+		box-shadow:
+			inset 0 calc(-1 * var(--wpds-border-width-xs)) 0
+			var(--wpds-color-stroke-surface-neutral-weak);
+
+		// Forced colors mode drops box shadows.
+		@media (forced-colors: active) {
+			border-block-end: var(--wpds-border-width-xs) solid CanvasText;
+		}
+
+		// Labels sit at the top of the list, so the container's padding applies
+		// to them as it does to any text. The padding leaves room for the focus
+		// ring above them, even when the list scrolls and clips what paints
+		// outside it, and the negative margin keeps the labels where they were.
+		padding-block-start: var(--wpds-dimension-padding-xs);
+		margin-block-start: calc(-1 * var(--wpds-dimension-padding-xs));
+
+		// Filled tabs share the width of the list, so they need no gap between
+		// them.
+		&.is-fill {
+			gap: 0;
+		}
+
+		// Let the focus ring paint past the list when the tabs fit.
+		&:not(:global(.is-overflowing-first), :global(.is-overflowing-last)) {
+			overflow: visible;
+		}
 	}
 
 	--direction-factor: 1;
@@ -131,11 +162,6 @@
 		[data-focus-visible]
 	) {
 		color: var(--wpds-color-foreground-interactive-neutral-active);
-
-		&::after {
-			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
-			opacity: 1;
-		}
 	}
 
 	&:focus:not(:disabled) {
@@ -143,9 +169,11 @@
 		outline: none;
 	}
 
-	// Interaction background and focus indicator.
+	// Hover indicator (horizontal), interaction background (vertical) and
+	// focus indicator.
 	position: relative;
 	isolation: isolate;
+	&::before,
 	&::after {
 		position: absolute;
 		z-index: -1;
@@ -167,18 +195,69 @@
 		opacity: 1;
 	}
 
+	// Horizontal tabs are as wide as their labels, which sit at the top of the
+	// tab, above a gap for the selection indicator. Hover shows the selection
+	// indicator's shape in a neutral color, so nothing paints outside the
+	// label but the focus ring.
 	[aria-orientation="horizontal"] & {
-		padding-inline: 16px;
-		height: 48px;
+		--label-gap: var(--wpds-dimension-padding-md);
+		--focus-overhang: var(--wpds-dimension-padding-xs);
+
+		flex: none;
+		align-items: flex-start;
+		padding-inline: 0;
+		padding-block: 0 var(--label-gap);
+		line-height: var(--wpds-typography-line-height-sm);
 		scroll-margin: 24px;
 
-		// Center a background one control tall in the tab, with the same
-		// clearance on every side, so it stays clear of the selection indicator.
+		&::before {
+			content: "";
+			inset-inline: 0;
+			bottom: 0;
+			height: var(--wp-admin-border-width-focus);
+			border-radius: 0;
+
+			// Forced colors mode replaces this with `Canvas`, which hides the
+			// hover indicator there, so it can't be mistaken for the selection
+			// indicator.
+			background-color: var(--wpds-color-stroke-interactive-neutral);
+		}
+
+		&:not([aria-disabled="true"], [aria-selected="true"]):is(:hover, :active)::before {
+			opacity: 1;
+		}
+
+		// The focus ring surrounds the label, extending past it into the gap
+		// between tabs. The clip rounds its outer corners.
 		&::after {
 			content: "";
-			inset: calc((48px - var(--wpds-dimension-size-md)) / 2);
-			outline-offset: calc(-1 * var(--wp-admin-border-width-focus));
+			border-radius: 0;
+			clip-path: inset(calc(-1 * var(--focus-overhang)) round var(--wpds-border-radius-sm));
+			inset-block: 0 var(--label-gap);
+			inset-inline: 0;
+			outline-offset: calc(var(--focus-overhang) - var(--wp-admin-border-width-focus));
 		}
+	}
+
+	// Filled tabs share the width of the list equally, with their labels
+	// centered, but never get narrower than their labels plus some padding,
+	// which keeps labels apart when the list scrolls.
+	.is-fill[aria-orientation="horizontal"] & {
+		flex: 1 1 0;
+		min-width: fit-content;
+		padding-inline: var(--wpds-dimension-padding-sm);
+	}
+
+	// A scrolling list clips what paints past its sides, and filled tabs have
+	// room for the ring, so draw it inside the tab. The list's padding leaves
+	// room above the label.
+	:is(:global(.is-overflowing-first), :global(.is-overflowing-last), .is-fill)[aria-orientation="horizontal"] &::after {
+		border-radius: var(--wpds-border-radius-sm);
+		clip-path: none;
+		inset-block:
+			calc(-1 * var(--focus-overhang))
+			calc(var(--label-gap) - var(--focus-overhang));
+		outline-offset: calc(-1 * var(--wp-admin-border-width-focus));
 	}
 
 	[aria-orientation="vertical"] & {
@@ -189,6 +268,15 @@
 			content: "";
 			inset: 0;
 			outline-offset: calc(-1 * var(--wp-admin-border-width-focus));
+		}
+
+		&:not([aria-disabled="true"]):is(
+			:not([aria-selected="true"]):hover,
+			:not([aria-selected="true"]):active,
+			[data-focus-visible]
+		)::after {
+			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
+			opacity: 1;
 		}
 	}
 }

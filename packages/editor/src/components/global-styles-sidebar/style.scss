@@ -1,4 +1,5 @@
 @use "@wordpress/base-styles/colors" as *;
+@use "@wordpress/base-styles/mixins" as *;
 @use "@wordpress/base-styles/variables" as *;
 
 .editor-global-styles-sidebar {
@@ -63,7 +64,7 @@
 
 .editor-global-styles-sidebar__blocks-group {
 	padding-top: $grid-unit-30;
-	border-top: $border-width solid $gray-200;
+	@include inset-divider(top);
 }
 
 .editor-global-styles-sidebar__blocks-group-help {

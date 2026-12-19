@@ -115,6 +115,7 @@ export default function ListViewSidebar() {
 				onSelect={ ( tabName: string ) => setTab( tabName ) }
 				defaultTabId="list-view"
 				ref={ tabsRef }
+				title={ __( 'Document Overview' ) }
 				closeButtonLabel={ __( 'Close' ) }
 			/>
 		</div>

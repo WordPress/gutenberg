@@ -323,6 +323,23 @@
  * This is a WP-admin agnostic reset
  */
 
+// A divider inset from both sides, so it lines up with padded content, like a
+// separator in a menu. It is drawn as a background image, so it can be
+// narrower than its element and adds no layout. Pass the side it sits on and
+// the inset on each side. Forced colors mode drops background images, so it
+// falls back to a full-width border there.
+@mixin inset-divider($side: top, $inset: variables.$grid-unit-20) {
+	$color: wpds.var("--wpds-color-stroke-surface-neutral-weak");
+	background-image: linear-gradient($color, $color);
+	background-repeat: no-repeat;
+	background-position: center $side;
+	background-size: calc(100% - #{2 * $inset}) variables.$border-width;
+
+	@media (forced-colors: active) {
+		border-#{$side}: variables.$border-width solid CanvasText;
+	}
+}
+
 @mixin reset {
 	box-sizing: border-box;
 

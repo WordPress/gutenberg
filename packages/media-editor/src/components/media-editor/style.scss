@@ -197,20 +197,16 @@
 		min-height: 0;
 	}
 
-	// Wraps `Tabs.List`, which sizes itself to its tabs and so cannot carry a
-	// rule across the strip. A sibling of the scrolling pane rather than a
-	// sticky box inside it, so it holds its place without joining the scroll
+	// Wraps `Tabs.List`. A sibling of the scrolling pane rather than a sticky
+	// box inside it, so it holds its place without joining the scroll
 	// container — which is what lets the pane's scrollbar reach the edge.
 	//
-	// Margin, not padding: the rule below is drawn on this box's edge, so an
-	// inset from inside would still run the sidebar's full width. The margin
-	// pulls the box in instead, ending the rule where the tabs and the fields
-	// below it start.
+	// Margin, not padding, so the tab list's separator ends where the tabs
+	// and the fields below it start.
 	.media-editor__tablist {
 		flex-shrink: 0;
 		margin-inline: $grid-unit-30;
 		background: $white;
-		border-bottom: $border-width solid $gray-300;
 	}
 
 	// The scrolling pane. Full width so its scrollbar sits against the

@@ -35,6 +35,10 @@ export interface TabbedSidebarProps {
 	 */
 	tabs: TabbedSidebarTab[];
 	/**
+	 * The title of the sidebar, shown beside the close button.
+	 */
+	title: string;
+	/**
 	 * Accessibility label for the close button.
 	 */
 	closeButtonLabel: string;

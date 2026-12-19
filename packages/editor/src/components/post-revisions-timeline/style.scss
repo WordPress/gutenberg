@@ -14,8 +14,9 @@
 	overflow: hidden;
 }
 
-// The tabs header keeps its natural height. Inert unless the rule above applies.
-.interface-complementary-area > .editor-sidebar__panel-tabs {
+// The header and tabs keep their natural height. Inert unless the rule above
+// applies.
+.interface-complementary-area > .interface-complementary-area-header__container {
 	flex-shrink: 0;
 }
 

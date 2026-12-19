@@ -9,3 +9,23 @@
 		margin: 0 auto 0 0;
 	}
 }
+
+// A tab list below the title row draws its own separator, so the title row
+// doesn't. The two rows stay in view together as the panel scrolls.
+.interface-complementary-area-header__container {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	background: var(--wpds-color-background-surface-neutral-strong);
+
+	.interface-complementary-area & > .components-panel__header {
+		position: static;
+		border-bottom: none;
+		background-image: none;
+	}
+}
+
+// Line the first tab up with the title and the panel content.
+.interface-complementary-area-header__tab-list {
+	padding-inline: $grid-unit-20;
+}

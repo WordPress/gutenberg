@@ -74,10 +74,20 @@ function SidebarContent( {
 
 	const tabsContextValue = useContext( WCTabs.Context );
 
+	/* translators: button label text should, if possible, be under 16 characters. */
+	const title = __( 'Settings' );
+
 	return (
 		<ComplementaryArea
 			className="edit-widgets-sidebar"
+			// A custom header leaves out the button that pins the sidebar to
+			// the toolbar, which this sidebar is always pinned to.
 			header={
+				<h2 className="interface-complementary-area-header__title">
+					{ title }
+				</h2>
+			}
+			tabList={
 				<WCTabs.Context.Provider value={ tabsContextValue }>
 					<SidebarHeader
 						selectedWidgetAreaBlock={ selectedWidgetAreaBlock }
@@ -85,8 +95,7 @@ function SidebarContent( {
 				</WCTabs.Context.Provider>
 			}
 			headerClassName="edit-widgets-sidebar__panel-tabs"
-			/* translators: button label text should, if possible, be under 16 characters. */
-			title={ __( 'Settings' ) }
+			title={ title }
 			closeLabel={ __( 'Close Settings' ) }
 			scope="core/edit-widgets"
 			identifier={ currentArea }

@@ -55,6 +55,11 @@ export type ComplementaryAreaProps = {
 	 */
 	headerClassName?: string;
 	/**
+	 * A tab list rendered on its own row below the header, for a complementary
+	 * area whose contents are tab panels.
+	 */
+	tabList?: ReactNode;
+	/**
 	 * The icon to render. Defaults to the icon of the plugin.
 	 */
 	icon?: IconType | null;

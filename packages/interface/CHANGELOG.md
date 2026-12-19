@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### New Features
+
+-   `ComplementaryArea`: Add a `tabList` prop, which renders a tab list on its own row below the title and close button ([#88804](https://github.com/WordPress/gutenberg/pull/88804)).
+
+### Enhancements
+
+-   `ComplementaryArea`: Inset the dividers below the header and between panels, so they line up with the content rather than running edge to edge ([#88804](https://github.com/WordPress/gutenberg/pull/88804)).
+
 ## 11.4.0 (2026-12-16)
 
 ### Bug Fixes

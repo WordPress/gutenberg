@@ -19,6 +19,7 @@ export const List = forwardRef< HTMLDivElement, TabListProps >(
 		{
 			children,
 			variant = 'default',
+			fill = false,
 			className,
 			activateOnFocus,
 			...otherProps
@@ -134,6 +135,7 @@ export const List = forwardRef< HTMLDivElement, TabListProps >(
 					overflow.first && styles[ 'is-overflowing-first' ],
 					overflow.last && styles[ 'is-overflowing-last' ],
 					styles[ `is-${ variant }-variant` ],
+					fill && styles[ 'is-fill' ],
 					className
 				) }
 				{ ...otherProps }
