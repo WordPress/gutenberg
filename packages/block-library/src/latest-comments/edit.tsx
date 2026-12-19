@@ -1,6 +1,6 @@
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import {
-	RangeControl,
+	__experimentalNumberControl as NumberControl,
 	Spinner as WCSpinner,
 	ToggleControl,
 	__experimentalToolsPanel as ToolsPanel,
@@ -143,12 +143,20 @@ export default function LatestComments( {
 						}
 						isShownByDefault
 					>
-						<RangeControl
+						<NumberControl
 							label={ __( 'Number of comments' ) }
 							value={ commentsToShow }
-							onChange={ ( value ) =>
-								setAttributes( { commentsToShow: value } )
-							}
+							onChange={ ( value ) => {
+								const parsed = parseInt( String( value ), 10 );
+								if (
+									isNaN( parsed ) ||
+									parsed < MIN_COMMENTS ||
+									parsed > MAX_COMMENTS
+								) {
+									return;
+								}
+								setAttributes( { commentsToShow: parsed } );
+							} }
 							min={ MIN_COMMENTS }
 							max={ MAX_COMMENTS }
 							required

@@ -3,7 +3,7 @@ import {
 	FlexItem,
 	ToggleControl,
 	Spinner as WCSpinner,
-	RangeControl,
+	__experimentalNumberControl as NumberControl,
 	__experimentalUnitControl as UnitControl,
 	__experimentalUseCustomUnits as useCustomUnits,
 	__experimentalParseQuantityAndUnitFromRawValue as parseQuantityAndUnitFromRawValue,
@@ -220,12 +220,20 @@ function TagCloudEdit( {
 					onDeselect={ () => setAttributes( { numberOfTags: 45 } ) }
 					isShownByDefault
 				>
-					<RangeControl
+					<NumberControl
 						label={ __( 'Number of tags' ) }
 						value={ numberOfTags }
-						onChange={ ( value ) =>
-							setAttributes( { numberOfTags: value } )
-						}
+						onChange={ ( value ) => {
+							const parsed = parseInt( String( value ), 10 );
+							if (
+								isNaN( parsed ) ||
+								parsed < MIN_TAGS ||
+								parsed > MAX_TAGS
+							) {
+								return;
+							}
+							setAttributes( { numberOfTags: parsed } );
+						} }
 						min={ MIN_TAGS }
 						max={ MAX_TAGS }
 						required
