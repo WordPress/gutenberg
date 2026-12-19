@@ -1010,8 +1010,9 @@ test.describe( 'Block Notes', () => {
 			).toBeFocused();
 			await page.keyboard.press( 'Enter' );
 
+			// The toggle names the reactors: "admin reacted with plus".
 			await expect(
-				page.getByRole( 'button', { name: /Plus/ } )
+				page.getByRole( 'button', { name: /plus/i } )
 			).toContainText( '1' );
 
 			// The menu marks the emoji the user has already reacted with.
@@ -1066,7 +1067,7 @@ test.describe( 'Block Notes', () => {
 
 			await blockNoteUtils.addReactionToComment( 'Heart' );
 			const reactionPill = sidebar.getByRole( 'button', {
-				name: /Heart/,
+				name: /heart/i,
 			} );
 			await expect( reactionPill ).toBeVisible();
 
