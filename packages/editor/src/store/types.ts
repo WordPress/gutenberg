@@ -134,6 +134,7 @@ export interface EditorState {
 	selectedNote: SelectedNoteState;
 	editorIntent: EditorIntent;
 	editorIntentPost: EditorIntentPost | null;
+	hasSuggestionUndo: boolean;
 	dataviews: ReturnType< typeof dataviewsReducer >;
 }
 
