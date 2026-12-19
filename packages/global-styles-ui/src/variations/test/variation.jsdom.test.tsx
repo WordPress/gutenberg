@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from '@wordpress/element';
-import type { GlobalStylesConfig } from '@wordpress/global-styles-engine';
+import type {
+	GlobalStylesConfig,
+	StyleVariation,
+} from '@wordpress/global-styles-engine';
 import { ENTER, SPACE } from '@wordpress/keycodes';
 import { GlobalStylesContext } from '../../context';
 import Variation from '../variation';
@@ -31,13 +34,16 @@ const noStyles = { styles: {}, settings: {} };
  * @param props             Component props.
  * @param props.initialUser The site's styles before any choice.
  * @param props.onChange    Called with each chosen variation.
+ * @param props.onSelect    Passed to each card.
  */
 function Cards( {
 	initialUser,
 	onChange,
+	onSelect,
 }: {
 	initialUser: GlobalStylesConfig;
 	onChange: ( config: GlobalStylesConfig ) => void;
+	onSelect?: ( variation: StyleVariation ) => void;
 } ) {
 	const [ user, setUser ] = useState( initialUser );
 	return (
@@ -53,7 +59,11 @@ function Cards( {
 			} }
 		>
 			{ [ warm, night, forest ].map( ( variation ) => (
-				<Variation key={ variation.title } variation={ variation }>
+				<Variation
+					key={ variation.title }
+					variation={ variation }
+					onSelect={ onSelect }
+				>
 					{ () => null }
 				</Variation>
 			) ) }
@@ -128,4 +138,63 @@ describe( 'Variation', () => {
 			] );
 		}
 	);
+
+	it.each( keys )(
+		'reports the chosen variation to onSelect with $name',
+		( { key, keyCode } ) => {
+			const onChange = vi.fn();
+			const onSelect = vi.fn();
+			render(
+				<Cards
+					initialUser={ noStyles }
+					onChange={ onChange }
+					onSelect={ onSelect }
+				/>
+			);
+
+			press( 'Night', key, keyCode );
+
+			expect( onSelect.mock.calls ).toEqual( [ [ night ] ] );
+			expect( onChange.mock.calls ).toEqual( [ [ night ] ] );
+		}
+	);
+
+	it( 'reports the chosen variation to onSelect on click', () => {
+		const onSelect = vi.fn();
+		render(
+			<Cards
+				initialUser={ noStyles }
+				onChange={ vi.fn() }
+				onSelect={ onSelect }
+			/>
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Forest' } ) );
+
+		expect( onSelect.mock.calls ).toEqual( [ [ forest ] ] );
+	} );
+
+	it( 'reports the variation again when the chosen one is picked again', () => {
+		const onSelect = vi.fn();
+		render(
+			<Cards
+				initialUser={ warm }
+				onChange={ vi.fn() }
+				onSelect={ onSelect }
+			/>
+		);
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Warm' } ) );
+
+		expect( onSelect.mock.calls ).toEqual( [ [ warm ] ] );
+	} );
+
+	it( 'chooses a variation when onSelect is not given', () => {
+		const onChange = vi.fn();
+		render( <Cards initialUser={ noStyles } onChange={ onChange } /> );
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Night' } ) );
+
+		expect( onChange.mock.calls ).toEqual( [ [ night ] ] );
+	} );
 } );
