@@ -11,6 +11,10 @@
 -   Saving: Fail a save or autosave that gets no response within 60 seconds, instead of staying on "Saving" until the page is reloaded ([#88708](https://github.com/WordPress/gutenberg/pull/88708)).
 -   Notes: Name the reply field after its visible "Reply or @ mention" text, remove the internal note ID from the edit field's accessible name, and name the edit field of a reply "Edit reply" ([#87442](https://github.com/WordPress/gutenberg/pull/87442)).
 
+### Internal
+
+-   Revisions: Expose a hook that diffs two block lists and a component with the styles diffed blocks need through the private APIs ([#88584](https://github.com/WordPress/gutenberg/pull/88584)).
+
 ## 16.4.0 (2026-12-16)
 
 ### Enhancements
