@@ -10,6 +10,9 @@
 		"SCRIPT_DEBUG": false
 	},
 	"mappings": {
+		"wp-admin/.htaccess": "./test/e2e/config/no-gzip.htaccess",
+		"wp-content/.htaccess": "./test/e2e/config/no-gzip.htaccess",
+		"wp-includes/.htaccess": "./test/e2e/config/no-gzip.htaccess",
 		"wp-content/plugins/gutenberg": ".",
 		"wp-content/mu-plugins": "./packages/e2e-tests/mu-plugins",
 		"wp-content/plugins/gutenberg-test-plugins": "./packages/e2e-tests/plugins",
