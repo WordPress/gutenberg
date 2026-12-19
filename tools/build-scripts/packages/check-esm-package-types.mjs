@@ -7,6 +7,7 @@ import {
 	rm,
 	writeFile,
 } from 'node:fs/promises';
+import { findPackageJSON } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,11 +24,25 @@ const rootDirectory = path.resolve(
 );
 const packagesDirectory = path.join( rootDirectory, 'packages' );
 const buildSolutionPath = path.join( rootDirectory, 'tsconfig.build.json' );
+// Run this workspace's compiler by its path. A plain `tsc` resolves through
+// `PATH`, which gives a different compiler, or none, when this module runs
+// from another workspace, as in unit tests.
+const typescriptPackageJsonPath = findPackageJSON(
+	'@typescript/native',
+	import.meta.url
+);
+const { bin } = JSON.parse(
+	await readFile( typescriptPackageJsonPath, 'utf8' )
+);
+const tscPath = path.resolve(
+	path.dirname( typescriptPackageJsonPath ),
+	bin.tsc
+);
 
 function showConfig( tsconfigPath, name ) {
 	const result = spawn.sync(
-		'tsc',
-		[ '--showConfig', '--project', tsconfigPath ],
+		process.execPath,
+		[ tscPath, '--showConfig', '--project', tsconfigPath ],
 		{
 			cwd: rootDirectory,
 			encoding: 'utf8',
@@ -152,10 +167,14 @@ export async function checkNodeNextTypes(
 				files: mirroredDeclarations,
 			} )
 		);
-		result = spawn.sync( 'tsc', [ '--project', tsconfigPath ], {
-			cwd: rootDirectory,
-			encoding: 'utf8',
-		} );
+		result = spawn.sync(
+			process.execPath,
+			[ tscPath, '--project', tsconfigPath ],
+			{
+				cwd: rootDirectory,
+				encoding: 'utf8',
+			}
+		);
 	} finally {
 		await rm( temporaryDirectory, { recursive: true, force: true } );
 	}
