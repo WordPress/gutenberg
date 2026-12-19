@@ -1,11 +1,20 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ComponentProps } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useId } from '@wordpress/element';
+import { isRTL } from '@wordpress/i18n';
 import { BorderBoxControl } from '..';
+import { useBorderBoxControlVisualizer } from '../border-box-control-visualizer/hook';
 
 globalThis.wpVitest.mockMatchMedia();
+
+// Mock `isRTL` so the tests can switch direction without touching locale data.
+vi.mock( import( '@wordpress/i18n' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	isRTL: vi.fn( () => false ),
+} ) );
+const mockedIsRTL = vi.mocked( isRTL );
 
 const colors = [
 	{ name: 'Gray', color: '#f6f7f7' },
@@ -43,6 +52,10 @@ const props = {
 	} ),
 	value: undefined,
 };
+
+afterEach( () => {
+	mockedIsRTL.mockReturnValue( false );
+} );
 
 const toggleLabelRegex = /Border color( and style)* picker/;
 const colorPickerRegex = /Border color picker/;
@@ -397,6 +410,52 @@ describe( 'BorderBoxControl', () => {
 			expect( widthInputs[ 1 ].value ).toBe( '0.75' ); // Left.
 			expect( widthInputs[ 2 ].value ).toBe( '' ); // Right.
 			expect( widthInputs[ 3 ].value ).toBe( '2' ); // Bottom.
+		} );
+
+		it( 'should keep the left and right controls on their physical sides in RTL', () => {
+			mockedIsRTL.mockReturnValue( true );
+
+			render(
+				<TestBorderBoxControl { ...props } value={ mixedBorders } />
+			);
+
+			const widthInputs = screen.getAllByRole( 'spinbutton', {
+				name: 'Border width',
+			} ) as HTMLInputElement[];
+
+			// In RTL the grid places the first column on the right, so the
+			// right control comes first in the DOM to keep each control on
+			// the side its value is applied to.
+			expect( widthInputs[ 0 ].value ).toBe( '1' ); // Top.
+			expect( widthInputs[ 1 ].value ).toBe( '' ); // Right.
+			expect( widthInputs[ 2 ].value ).toBe( '0.75' ); // Left.
+			expect( widthInputs[ 3 ].value ).toBe( '2' ); // Bottom.
+		} );
+
+		it( 'should swap the left and right visualizer borders in RTL', () => {
+			const getBorders = () => {
+				const { result } = renderHook( () =>
+					useBorderBoxControlVisualizer( { value: mixedBorders } )
+				);
+				const style = result.current.style as Record< string, string >;
+				return {
+					start: style[
+						'--wp-components-border-box-visualizer-start'
+					],
+					end: style[ '--wp-components-border-box-visualizer-end' ],
+				};
+			};
+
+			// The visualizer uses logical borders, so in LTR the start is
+			// the left border and the end is the right border.
+			expect( getBorders().start ).toContain( '#bd8600' ); // Left.
+			expect( getBorders().end ).toContain( '#e65054' ); // Right.
+
+			mockedIsRTL.mockReturnValue( true );
+
+			// In RTL they are swapped to keep each border on its side.
+			expect( getBorders().start ).toContain( '#e65054' ); // Right.
+			expect( getBorders().end ).toContain( '#bd8600' ); // Left.
 		} );
 
 		it( 'should render split view correctly when starting with flat border', async () => {
