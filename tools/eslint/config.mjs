@@ -1222,12 +1222,13 @@ export default dedupePlugins( [
 		},
 	},
 
-	// Override: eslint-plugin and theme — disable DS token rules.
+	// Override: eslint-plugin, theme, and token tooling — disable DS token rules.
 	{
 		files: [
 			'packages/eslint-plugin/**',
 			'packages/theme/**',
 			'packages/theme-build-tools/**',
+			'tools/design-token-suggestions/**',
 		],
 		rules: {
 			'@wordpress/no-setting-ds-tokens': 'off',

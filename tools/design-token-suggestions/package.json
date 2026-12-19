@@ -1,0 +1,44 @@
+{
+	"name": "@wordpress/design-token-suggestion-tools",
+	"version": "0.0.0",
+	"description": "Suggests design tokens for hardcoded values in stylesheets, using a decision model.",
+	"private": true,
+	"author": "The WordPress Contributors",
+	"license": "GPL-2.0-or-later",
+	"keywords": [
+		"wordpress",
+		"gutenberg",
+		"design-system",
+		"design-tokens"
+	],
+	"homepage": "https://github.com/WordPress/gutenberg/tree/HEAD/tools/design-token-suggestions/README.md",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/WordPress/gutenberg.git",
+		"directory": "tools/design-token-suggestions"
+	},
+	"bugs": {
+		"url": "https://github.com/WordPress/gutenberg/issues"
+	},
+	"engines": {
+		"node": ">=22.13.0"
+	},
+	"type": "module",
+	"main": "src/cli.ts",
+	"dependencies": {
+		"@wordpress/theme": "file:../../packages/theme",
+		"postcss": "^8.5.33",
+		"postcss-scss": "^4.0.9",
+		"postcss-value-parser": "^4.2.0"
+	},
+	"devDependencies": {
+		"@types/node": "^24.19.2",
+		"vitest": "^5.1.1"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"suggest": "node src/cli.ts"
+	}
+}

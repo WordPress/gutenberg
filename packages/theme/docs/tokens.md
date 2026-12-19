@@ -130,6 +130,8 @@ When styling one UI element across states, keep the token role aligned and chang
 
 When styling related parts of the same UI element, prefer matching the target and tone across properties. For example, an interactive neutral control should generally use the corresponding `background`, `foreground`, and `stroke` interactive neutral tokens. Mixing tones or targets should be intentional, usually to satisfy contrast, hierarchy, or a documented component-specific pattern.
 
+Emphasis does not need to match across properties, with one exception: on a `strong` background, use the `strong` foreground of the same tone and state, such as `--wpds-color-foreground-interactive-brand-strong` on `--wpds-color-background-interactive-brand-strong`. Other emphasis levels are chosen independently. For example, a minimal button has a `weak` background and the normal foreground, and a list row can show a normal label and a `weak` description on the same background.
+
 ### Tone
 
 The semantic intent of the color.
@@ -155,6 +157,10 @@ Adjusts color strength relative to the base tone. The default (no modifier) is n
 | `strong` | Higher contrast and/or elevated emphasis       |
 | `weak`   | Subtle variant for secondary or muted elements |
 
+For an interactive background, choose the emphasis from how the element looks at rest, and keep that emphasis in every state. A `strong` background fills the element with its tone, as on a primary button. A `weak` background is transparent at rest and shows a tint only in the `active` state, as on a minimal button, a menu item, or a list row. An element with no background at rest uses the `weak` background tokens, even when the only background it sets is for hover or press.
+
+Emphasis describes each token, not the whole element. A `weak` foreground is muted text, such as a description under a label, and it can be used on any background. A `strong` foreground is the exception: it is the text color for a `strong` background, and it does not fit on other backgrounds.
+
 ### State
 
 The interactive state of the element. The default (no modifier) is the idle state.
@@ -163,6 +169,8 @@ The interactive state of the element. The default (no modifier) is the idle stat
 | ---------- | ----------------------------------- |
 | `active`   | Hovered, pressed, or selected state |
 | `disabled` | Unavailable or inoperable state     |
+
+There is no separate token for a pressed state, so hover and press use the same `active` token.
 
 ## Raising a surface
 
