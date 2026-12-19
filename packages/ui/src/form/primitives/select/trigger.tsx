@@ -8,6 +8,7 @@ import selectTriggerStyles from '../../../utils/css/select-trigger.module.css';
 import { InputLayout } from '../input-layout';
 import { Icon } from '../../../icon';
 import type { SelectTriggerProps } from './types';
+import { useFocusOutsideProps } from '../../../utils/use-close-on-focus-outside';
 
 export const Trigger = forwardRef< HTMLButtonElement, SelectTriggerProps >(
 	function UnforwardedTrigger(
@@ -34,7 +35,7 @@ export const Trigger = forwardRef< HTMLButtonElement, SelectTriggerProps >(
 				isBorderless={ variant === 'minimal' }
 			>
 				<_Select.Trigger
-					{ ...restProps }
+					{ ...useFocusOutsideProps( restProps ) }
 					className={ clsx(
 						selectTriggerStyles.trigger,
 						variant === 'minimal' &&
