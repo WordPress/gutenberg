@@ -1501,6 +1501,31 @@ Paragra‸</code></pre>
 		).toBeHidden();
 	} );
 
+	test( 'should cut text selected inside a removal-locked block', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Locked text', lock: { remove: true } },
+		} );
+		await editor.canvas.getByText( 'Locked text' ).click();
+		await page.keyboard.press( 'End' );
+		await pageUtils.pressKeys( 'shift+ArrowLeft', { times: 4 } );
+		await pageUtils.pressKeys( 'primary+x' );
+
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ attributes: { content: 'Locked ' } },
+				{ attributes: { content: 'text' } },
+			] );
+	} );
+
 	test( 'should not cut a partial selection that includes a removal-locked block', async ( {
 		editor,
 		page,
