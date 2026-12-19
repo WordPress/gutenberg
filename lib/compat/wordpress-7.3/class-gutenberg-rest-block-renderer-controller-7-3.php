@@ -26,11 +26,13 @@ class Gutenberg_REST_Block_Renderer_Controller_7_3 extends WP_REST_Block_Rendere
 	 * @since 7.3.0
 	 *
 	 * @see register_rest_route()
+	 *
+	 * @return void
 	 */
 	public function register_routes() {
 		register_rest_route(
-			$this->namespace,
-			'/' . $this->rest_base . '/(?P<name>[a-z0-9-]+/[a-z0-9-]+)',
+			'wp/v2',
+			'/block-renderer/(?P<name>[a-z0-9-]+/[a-z0-9-]+)',
 			array(
 				'args'   => array(
 					'name' => array(
@@ -48,8 +50,8 @@ class Gutenberg_REST_Block_Renderer_Controller_7_3 extends WP_REST_Block_Rendere
 							'description'       => __( 'Attributes for the block.', 'gutenberg' ),
 							'type'              => 'object',
 							'default'           => array(),
-							'validate_callback' => static function ( $value, $request ) {
-								$block = WP_Block_Type_Registry::get_instance()->get_registered( $request['name'] );
+							'validate_callback' => static function ( $value, WP_REST_Request $request ) {
+								$block = self::get_requested_block_type( $request );
 
 								if ( ! $block ) {
 									// This will get rejected in ::get_item().
@@ -64,8 +66,8 @@ class Gutenberg_REST_Block_Renderer_Controller_7_3 extends WP_REST_Block_Rendere
 
 								return rest_validate_value_from_schema( $value, $schema );
 							},
-							'sanitize_callback' => static function ( $value, $request ) {
-								$block = WP_Block_Type_Registry::get_instance()->get_registered( $request['name'] );
+							'sanitize_callback' => static function ( $value, WP_REST_Request $request ) {
+								$block = self::get_requested_block_type( $request );
 
 								if ( ! $block ) {
 									// This will get rejected in ::get_item().
@@ -101,6 +103,20 @@ class Gutenberg_REST_Block_Renderer_Controller_7_3 extends WP_REST_Block_Rendere
 	}
 
 	/**
+	 * Returns the block type that a request renders.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @return WP_Block_Type|null The block type, or null if it is not registered.
+	 */
+	private static function get_requested_block_type( $request ) {
+		$name = $request['name'];
+
+		return is_string( $name ) ? WP_Block_Type_Registry::get_instance()->get_registered( $name ) : null;
+	}
+
+	/**
 	 * Keeps only the block context the block uses.
 	 *
 	 * @since 7.3.0
@@ -108,28 +124,35 @@ class Gutenberg_REST_Block_Renderer_Controller_7_3 extends WP_REST_Block_Rendere
 	 * A JSON-encoded object keeps the types of the values, which the query
 	 * string of a GET request would turn into strings.
 	 *
-	 * @param array|string    $value   The block context values, or a JSON-encoded object of them.
-	 * @param WP_REST_Request $request The request.
-	 * @return array The block context the block uses.
+	 * @param array<string, mixed>|string $value   The block context values, or a JSON-encoded object of them.
+	 * @param WP_REST_Request             $request The request.
+	 * @return array<string, mixed> The block context the block uses.
 	 */
 	public function sanitize_block_context( $value, $request ) {
 		if ( is_string( $value ) ) {
 			$value = json_decode( $value, true );
 		}
 
-		$block = WP_Block_Type_Registry::get_instance()->get_registered( $request['name'] );
+		$block = self::get_requested_block_type( $request );
 
-		if ( ! $block || ! is_array( $value ) || empty( $block->uses_context ) ) {
+		if ( ! $block || ! is_array( $value ) ) {
 			return array();
 		}
 
-		$context = array_intersect_key( $value, array_flip( $block->uses_context ) );
+		$context = array_intersect_key( $value, array_flip( $block->get_uses_context() ) );
 
-		// Core blocks expect these IDs as integers, and the query string carries
-		// them as strings.
 		foreach ( array( 'postId', 'commentId' ) as $id_name ) {
-			if ( isset( $context[ $id_name ] ) ) {
-				$context[ $id_name ] = absint( $context[ $id_name ] );
+			if ( ! isset( $context[ $id_name ] ) ) {
+				continue;
+			}
+
+			$id = is_numeric( $context[ $id_name ] ) ? (int) $context[ $id_name ] : 0;
+
+			// The editor uses negative IDs for placeholders, which have no content to render.
+			if ( $id > 0 ) {
+				$context[ $id_name ] = $id;
+			} else {
+				unset( $context[ $id_name ] );
 			}
 		}
 
@@ -166,7 +189,7 @@ class Gutenberg_REST_Block_Renderer_Controller_7_3 extends WP_REST_Block_Rendere
 			);
 		}
 
-		if ( isset( $context['commentId'] ) && ! $this->can_read_comment( $context['commentId'] ) ) {
+		if ( isset( $context['commentId'] ) && ( ! is_int( $context['commentId'] ) || ! $this->can_read_comment( $context['commentId'] ) ) ) {
 			return new WP_Error(
 				'block_cannot_read',
 				__( 'Sorry, you are not allowed to read the comment of this block context.', 'gutenberg' ),
@@ -196,7 +219,7 @@ class Gutenberg_REST_Block_Renderer_Controller_7_3 extends WP_REST_Block_Rendere
 		}
 
 		$block_name  = $request['name'];
-		$add_context = static function ( $context, $parsed_block, $parent_block ) use ( $block_context, $block_name ) {
+		$add_context = static function ( array $context, array $parsed_block, $parent_block ) use ( $block_context, $block_name ) {
 			// Only the rendered block gets the context. Its inner blocks inherit
 			// what it provides.
 			if ( null !== $parent_block || $block_name !== $parsed_block['blockName'] ) {

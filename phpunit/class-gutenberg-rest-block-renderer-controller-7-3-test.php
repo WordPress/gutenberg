@@ -226,6 +226,28 @@ class Tests_REST_Block_Renderer_Controller_7_3 extends WP_Test_REST_TestCase {
 	}
 
 	/**
+	 * The editor uses negative IDs for the placeholder comments of a Comment Template.
+	 *
+	 * @covers ::sanitize_block_context
+	 */
+	public function test_ignores_ids_that_are_not_positive_numbers() {
+		wp_set_current_user( self::$editor_id );
+
+		$context = $this->render_context(
+			array(
+				'block_context' => wp_json_encode(
+					array(
+						'postId'    => 'theme//slug',
+						'commentId' => -self::$approved_comment_id,
+					)
+				),
+			)
+		);
+
+		$this->assertSame( array(), $context );
+	}
+
+	/**
 	 * @covers ::get_item
 	 */
 	public function test_block_context_takes_precedence_over_the_post_id() {
