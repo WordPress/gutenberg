@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Poll less often over HTTP on slow connections, using the connection type where the browser reports it and the response times of recent polls otherwise ([#77058](https://github.com/WordPress/gutenberg/pull/77058)).
+
 ### Bug Fixes
 
 -   Resume HTTP polling after the user logs in again, instead of stopping sync until a page reload ([#88639](https://github.com/WordPress/gutenberg/pull/88639)).
