@@ -13,3 +13,14 @@ export function isLoading( state: State ) {
 		( [ name, loading ] ) => loading && !! state.commandLoaders[ name ]
 	);
 }
+
+/**
+ * Returns whether the command palette was opened scoped to a context.
+ *
+ * @param {Object} state State tree.
+ *
+ * @return {boolean} Whether the palette is scoped.
+ */
+export function isScoped( state: State ) {
+	return state.openContext !== null;
+}

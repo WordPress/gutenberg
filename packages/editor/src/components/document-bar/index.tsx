@@ -26,6 +26,7 @@ import usePageTypeBadge from '../../utils/pageTypeBadge';
 import { getStylesCanvasTitle } from '../styles-canvas';
 import { unlock } from '../../lock-unlock';
 import useEditedSectionDetails from './useEditedSectionDetails';
+import { POST_ACTIONS_COMMAND_CONTEXT } from '../post-actions/commands';
 
 const { getTemplateInfo } = unlock( coreDataPrivateApis );
 const MotionButton = motion.create( WCButton );
@@ -131,7 +132,9 @@ export default function DocumentBar( props: {
 		};
 	}, [] );
 
-	const { open: openCommandCenter } = useDispatch( commandsStore );
+	const { open: openCommandCenter, openWithContext } = unlock(
+		useDispatch( commandsStore )
+	);
 	const isReducedMotion = useReducedMotion();
 
 	const isTemplate = TEMPLATE_POST_TYPES.includes( postType! );
@@ -205,7 +208,15 @@ export default function DocumentBar( props: {
 			) : (
 				<WCButton
 					className="editor-document-bar__command"
-					onClick={ () => openCommandCenter() }
+					onClick={ () => {
+						// When the bar names the post, the palette suggests
+						// the post's actions, as its menu in the inspector.
+						if ( title === entityTitle ) {
+							openWithContext( POST_ACTIONS_COMMAND_CONTEXT );
+						} else {
+							openCommandCenter();
+						}
+					} }
 					size="compact"
 				>
 					<motion.div

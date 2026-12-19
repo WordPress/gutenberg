@@ -104,7 +104,7 @@ export type Action =
 			category: RegisterableCommandCategory;
 	  } )
 	| { type: 'UNREGISTER_COMMAND_LOADER'; name: string }
-	| { type: 'OPEN' }
+	| { type: 'OPEN'; context?: string }
 	| { type: 'CLOSE' }
 	| { type: 'SET_CONTEXT'; context: string }
 	| {
@@ -118,5 +118,6 @@ export interface State {
 	commandLoaders: Record< string, CommandLoader >;
 	isOpen: boolean;
 	context: string;
+	openContext: string | null;
 	loaderStates: Record< string, boolean | undefined >;
 }
