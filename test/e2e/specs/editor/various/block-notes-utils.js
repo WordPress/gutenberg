@@ -186,13 +186,12 @@ class BlockNoteUtils {
 				const { dispatch, select } = window.wp.data;
 				const save = ( text, parent = 0 ) =>
 					dispatch( 'core' ).saveEntityRecord(
-						'root',
-						'comment',
+						'commentType',
+						'note',
 						{
 							post: select( 'core/editor' ).getCurrentPostId(),
 							content: text,
 							status: 'hold',
-							type: 'note',
 							parent,
 						},
 						{ throwOnError: true }
