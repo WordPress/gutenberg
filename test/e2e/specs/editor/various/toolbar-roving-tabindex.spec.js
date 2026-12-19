@@ -137,14 +137,14 @@ test.describe( 'Toolbar roving tabindex', () => {
 } );
 
 test.describe( 'Document tools roving tabindex', () => {
-	// Undo and redo aren't rendered below 782px.
+	// Undo and redo are shown on small screens too.
 	test.use( { viewport: { width: 700, height: 700 } } );
 
 	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
 	} );
 
-	test( 'moves focus to the next visible tool when undo and redo are not displayed', async ( {
+	test( 'moves focus to undo after the inserter', async ( {
 		editor,
 		page,
 		pageUtils,
@@ -155,9 +155,7 @@ test.describe( 'Document tools roving tabindex', () => {
 			.toBe( 'Block Inserter' );
 
 		await page.keyboard.press( 'ArrowRight' );
-		await expect
-			.poll( () => editor.getFocusOwnerLabel() )
-			.toBe( 'Document Overview' );
+		await expect.poll( () => editor.getFocusOwnerLabel() ).toBe( 'Undo' );
 	} );
 
 	test( 'does not leave focus on an element removed from the tab order', async ( {
@@ -187,17 +185,13 @@ test.describe( 'Document tools roving tabindex', () => {
 		await page.keyboard.press( 'Tab' );
 		await expect
 			.poll( () => editor.getFocusOwnerLabel() )
-			.not.toBe( 'Document Overview' );
+			.not.toBe( 'Undo' );
 		await pageUtils.pressKeys( 'shift+Tab' );
-		await expect
-			.poll( () => editor.getFocusOwnerLabel() )
-			.toBe( 'Document Overview' );
+		await expect.poll( () => editor.getFocusOwnerLabel() ).toBe( 'Undo' );
 
 		await page.keyboard.press( 'Tab' );
 		await pageUtils.pressKeys( 'alt+F10' );
-		await expect
-			.poll( () => editor.getFocusOwnerLabel() )
-			.toBe( 'Document Overview' );
+		await expect.poll( () => editor.getFocusOwnerLabel() ).toBe( 'Undo' );
 	} );
 } );
 
