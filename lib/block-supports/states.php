@@ -540,6 +540,37 @@ function gutenberg_add_block_state_style_rule( &$css_rules, $state, $selector, $
 }
 
 /**
+ * Builds a map of the feature selectors a block declares with the legacy `__experimentalSelector`.
+ *
+ * @param WP_Block_Type $block_type   Block type.
+ * @param array         $state_styles Map of state to style array.
+ * @return array Selectors map keyed by feature.
+ */
+function gutenberg_get_legacy_block_state_selectors( $block_type, $state_styles ) {
+	$features = array();
+
+	foreach ( $state_styles as $state_style ) {
+		if ( ! is_array( $state_style ) ) {
+			continue;
+		}
+
+		$features = array_merge( $features, array_keys( $state_style ) );
+	}
+
+	$selectors = array();
+
+	foreach ( array_unique( $features ) as $feature ) {
+		$selector = wp_get_block_css_selector( $block_type, $feature );
+
+		if ( is_string( $selector ) && '' !== $selector ) {
+			$selectors[ $feature ] = $selector;
+		}
+	}
+
+	return $selectors;
+}
+
+/**
  * Builds compiled state style rules, preserving the selector each rule targets.
  *
  * @param array<string, mixed>      $state_styles Map of state to style array.
@@ -558,6 +589,10 @@ function gutenberg_get_block_state_style_rules( $state_styles, $block_type, $rul
 	$block_selectors = is_array( $block_type->selectors )
 		? $block_type->selectors
 		: array();
+
+	if ( empty( $block_selectors ) ) {
+		$block_selectors = gutenberg_get_legacy_block_state_selectors( $block_type, $state_styles );
+	}
 
 	foreach ( $state_styles as $state => $state_style ) {
 		if ( empty( $state_style ) || ! is_array( $state_style ) ) {
