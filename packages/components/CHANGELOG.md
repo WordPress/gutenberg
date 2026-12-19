@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   `CustomGradientPicker`: Allow keyboard users to add gradient control points.
+-   `CustomGradientPicker`: Allow keyboard users to add gradient control points ([#88867](https://github.com/WordPress/gutenberg/pull/88867)).
 
 ## 45.2.0 (2026-12-16)
 
