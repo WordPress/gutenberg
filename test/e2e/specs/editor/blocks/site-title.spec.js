@@ -28,7 +28,7 @@ test.describe( 'Site Title block', () => {
 			name: 'Site title text',
 		} );
 		await title.fill( '' );
-		await title.pressSequentially( 'New Site Title' );
+		await page.keyboard.type( 'New Site Title' );
 
 		await editor.publishPost();
 		await page.reload();
