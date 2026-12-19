@@ -76,18 +76,33 @@ describe( 'page.php template', () => {
 	} );
 } );
 
-describe( 'routes-registration.php template', () => {
-	it.each( [ 'content_asset', 'route_asset' ] )(
-		'enqueues the classic script dependencies of the %s',
-		async ( asset ) => {
-			const generated = await generateTemplate(
-				'routes-registration.php.template',
-				{}
-			);
+describe( 'classic script dependencies of routes', () => {
+	it( 'are passed on when the routes are registered', async () => {
+		const generated = await generateTemplate(
+			'routes-registration.php.template',
+			{}
+		);
 
-			expect( generated ).toContain(
-				`foreach ( $${ asset }['dependencies'] ?? array() as $dependency ) {\n\t\t\t\t\twp_enqueue_script( $dependency );`
-			);
-		}
-	);
+		expect( generated ).toContain( "$content_asset['dependencies']" );
+		expect( generated ).toContain( "$route_asset['dependencies']" );
+		expect( generated ).toMatch(
+			/call_user_func\( \$register_function_name, .*\$script_dependencies \)/
+		);
+	} );
+
+	it.each( [
+		[ 'page.php.template', 'example-prerequisites' ],
+		[ 'page-wp-admin.php.template', 'example-wp-admin-prerequisites' ],
+	] )( 'load before the app boots in %s', async ( template, handle ) => {
+		const generated = await generateTemplate( template, PAGE_REPLACEMENTS );
+
+		// A script with a missing dependency would keep the app from booting.
+		expect( generated ).toContain( 'wp_is_script_loadable( $handle )' );
+		expect( generated ).toContain(
+			"array_merge( $asset['dependencies'], $route_script_dependencies )"
+		);
+		expect( generated ).toContain(
+			`wp_register_script( '${ handle }', false, $script_dependencies,`
+		);
+	} );
 } );
