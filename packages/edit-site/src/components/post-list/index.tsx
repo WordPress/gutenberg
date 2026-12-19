@@ -26,11 +26,12 @@ import { unlock } from '../../lock-unlock';
 import {
 	useEditPostAction,
 	useQuickEditPostAction,
+	useSiteEditorPostActions,
 } from '../dataviews-actions';
 import useNotesCount from './use-notes-count';
 import { QuickEditModal } from './quick-edit-modal';
 
-const { usePostActions, usePostFields } = unlock( editorPrivateApis );
+const { usePostFields } = unlock( editorPrivateApis );
 const { useLocation, useHistory } = unlock( routerPrivateApis );
 const { useEntityRecordsWithPermissions } = unlock( coreDataPrivateApis );
 /**
@@ -274,7 +275,7 @@ export default function PostList( { postType }: { postType: string } ) {
 	// on the way out fetches them again on the way back.
 	useEffect( () => refreshViewCounts, [ refreshViewCounts ] );
 
-	const postTypeActions = usePostActions( {
+	const postTypeActions = useSiteEditorPostActions( {
 		postType,
 		context: 'list',
 		// Any action may change the totals, including a plugin's, so refresh
