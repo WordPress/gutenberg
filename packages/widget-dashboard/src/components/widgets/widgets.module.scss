@@ -20,6 +20,8 @@
  */
 .tile-edit-mode {
 	box-shadow: var(--wpds-shadow-outer-xs);
+	/* The shadow token draws the edge, so hide the Card's stroke. It still shows in forced-colors mode. */
+	border-color: transparent;
 }
 
 .tile-edit-mode:focus-visible {

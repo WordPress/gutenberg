@@ -41,7 +41,7 @@ describe( 'shadow', () => {
 							[
 								level,
 								token.$value.map( ( layer ) => ( {
-									// The runtime only writes black layers with no x offset or spread.
+									// The runtime only writes black layers with no x offset.
 									color: layer.color.components,
 									offsetX: layer.offsetX.value,
 									spread: layer.spread.value,
@@ -57,11 +57,13 @@ describe( 'shadow', () => {
 		const runtimeLevels = Object.fromEntries(
 			Object.entries( SHADOW_LEVELS ).map( ( [ level, layers ] ) => [
 				level,
-				layers.map( ( layer ) => ( {
+				layers.map( ( { offsetY, blur, spread = 0, opacity } ) => ( {
 					color: [ 0, 0, 0 ],
 					offsetX: 0,
-					spread: 0,
-					...layer,
+					spread,
+					offsetY,
+					blur,
+					opacity,
 				} ) ),
 			] )
 		);
@@ -93,12 +95,28 @@ describe( 'shadow', () => {
 		expect( getShadowScale( '#000000' ) ).toBe( 5 );
 	} );
 
-	it( 'caps each layer at 25% opacity', () => {
+	it( 'caps each soft layer at 25% opacity, but not the edge', () => {
 		const lg = Object.fromEntries( shadowTokensCSS( '#000000' ) )[
 			'--wpds-shadow-outer-lg'
 		];
 		expect( lg ).toBe(
-			'0px 5px 15px #00000040, 0px 15px 27px #00000040, 0px 30px 36px #00000033, 0px 50px 43px #0000001a'
+			'0px 0px 0px 1px #ffffff1a, 0px 1px 1px #0000004d, 0px 5px 15px #00000040, 0px 15px 27px #00000040, 0px 30px 36px #00000033, 0px 50px 43px #0000001a'
 		);
+	} );
+
+	it( 'starts every level with a ring that turns white on dark backgrounds', () => {
+		const edge = ( background: string ) =>
+			new Set(
+				shadowTokensCSS( background ).map( ( [ , value ] ) =>
+					value.split( ', ' ).slice( 0, 2 ).join( ', ' )
+				)
+			);
+
+		expect( [ ...edge( '#ffffff' ) ] ).toEqual( [
+			'0px 0px 0px 1px #00000014, 0px 1px 1px #0000000f',
+		] );
+		expect( [ ...edge( '#1e1e1e' ) ] ).toEqual( [
+			'0px 0px 0px 1px #ffffff1a, 0px 1px 1px #0000004d',
+		] );
 	} );
 } );
