@@ -4,7 +4,7 @@
 
 ### New Features
 
--   Add a `commentType`, `note` entity backed by the `wp/v2/notes` endpoint. Records are whole threads: each carries its replies in a `replies` array plus a `reply_count` ([#81599](https://github.com/WordPress/gutenberg/pull/81599)).
+-   Add a `commentType`, `note` entity backed by the `wp/v2/notes` endpoint. Records are whole threads: each carries its replies in a `replies` array plus a `reply_count` ([#88861](https://github.com/WordPress/gutenberg/pull/88861)).
 
 ## 9.4.0 (2026-12-16)
 
