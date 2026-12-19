@@ -141,7 +141,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 			render( <OverlayTemplatePartSelector { ...defaultProps } /> );
 
 			const select = screen.getByRole( 'combobox', {
-				name: 'Overlay template',
+				name: 'Overlay template part',
 			} );
 			expect( select ).toBeDisabled();
 		} );
@@ -163,11 +163,13 @@ describe( 'OverlayTemplatePartSelector', () => {
 			expect( createButton ).toBeInTheDocument();
 			expect(
 				screen.getByText(
-					'An overlay template allows you to customize the appearance of the dialog that opens when the menu button is pressed.'
+					'An overlay template part allows you to customize the appearance of the dialog that opens when the menu button is pressed.'
 				)
 			).toBeInTheDocument();
 			expect(
-				screen.queryByRole( 'combobox', { name: 'Overlay template' } )
+				screen.queryByRole( 'combobox', {
+					name: 'Overlay template part',
+				} )
 			).not.toBeInTheDocument();
 		} );
 
@@ -187,11 +189,13 @@ describe( 'OverlayTemplatePartSelector', () => {
 			render( <OverlayTemplatePartSelector { ...defaultProps } /> );
 
 			expect(
-				screen.getByRole( 'combobox', { name: 'Overlay template' } )
+				screen.getByRole( 'combobox', {
+					name: 'Overlay template part',
+				} )
 			).toBeInTheDocument();
 			expect(
 				screen.getByRole( 'button', {
-					name: 'Create new overlay template',
+					name: 'Create new overlay template part',
 				} )
 			).toBeInTheDocument();
 		} );
@@ -211,7 +215,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 			render( <OverlayTemplatePartSelector { ...defaultProps } /> );
 
 			const select = screen.getByRole( 'combobox', {
-				name: 'Overlay template',
+				name: 'Overlay template part',
 			} );
 			expect( select ).toBeInTheDocument();
 
@@ -254,7 +258,9 @@ describe( 'OverlayTemplatePartSelector', () => {
 			render( <OverlayTemplatePartSelector { ...defaultProps } /> );
 
 			await user.click(
-				screen.getByRole( 'combobox', { name: 'Overlay template' } )
+				screen.getByRole( 'combobox', {
+					name: 'Overlay template part',
+				} )
 			);
 
 			expect(
@@ -274,7 +280,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 			render( <OverlayTemplatePartSelector { ...defaultProps } /> );
 
 			const select = screen.getByRole( 'combobox', {
-				name: 'Overlay template',
+				name: 'Overlay template part',
 			} );
 
 			await user.click( select );
@@ -304,7 +310,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 			);
 
 			const select = screen.getByRole( 'combobox', {
-				name: 'Overlay template',
+				name: 'Overlay template part',
 			} );
 
 			await user.click( select );
@@ -332,7 +338,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 			);
 
 			const select = screen.getByRole( 'combobox', {
-				name: 'Overlay template',
+				name: 'Overlay template part',
 			} );
 
 			expect( select ).toHaveTextContent( 'My Overlay' );
@@ -355,7 +361,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 			);
 
 			const select = screen.getByRole( 'combobox', {
-				name: 'Overlay template',
+				name: 'Overlay template part',
 			} );
 			expect( select ).toHaveTextContent(
 				'deleted-overlay (unavailable)'
@@ -407,7 +413,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 
 			// Component shows disabled select and disabled button when loading
 			const select = screen.getByRole( 'combobox', {
-				name: 'Overlay template',
+				name: 'Overlay template part',
 			} );
 			expect( select ).toBeDisabled();
 
@@ -549,7 +555,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 			// Should show help text explaining overlays
 			expect(
 				screen.getByText(
-					'An overlay template allows you to customize the appearance of the dialog that opens when the menu button is pressed.'
+					'An overlay template part allows you to customize the appearance of the dialog that opens when the menu button is pressed.'
 				)
 			).toBeInTheDocument();
 		} );
@@ -565,7 +571,9 @@ describe( 'OverlayTemplatePartSelector', () => {
 
 			// Should show dropdown selector
 			expect(
-				screen.getByRole( 'combobox', { name: 'Overlay template' } )
+				screen.getByRole( 'combobox', {
+					name: 'Overlay template part',
+				} )
 			).toHaveAccessibleDescription(
 				'Select an overlay for navigation.'
 			);
@@ -578,7 +586,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 			// Should also show small create button
 			expect(
 				screen.getByRole( 'button', {
-					name: 'Create new overlay template',
+					name: 'Create new overlay template part',
 				} )
 			).toBeInTheDocument();
 		} );
@@ -672,7 +680,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 
 			// When resolving, show dropdown interface with small create button
 			const createButton = screen.getByRole( 'button', {
-				name: 'Create new overlay template',
+				name: 'Create new overlay template part',
 			} );
 
 			expect( createButton ).toHaveAttribute( 'aria-disabled', 'true' );
