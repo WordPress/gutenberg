@@ -1,15 +1,12 @@
 import clsx from 'clsx';
-import {
-	ResizableBox,
-	Spinner as WCSpinner,
-	Placeholder,
-} from '@wordpress/components';
+import { ResizableBox, Spinner as WCSpinner } from '@wordpress/components';
 import {
 	BlockControls,
 	BlockIcon,
 	MediaPlaceholder,
 	MediaReplaceFlow,
 	store as blockEditorStore,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { __ } from '@wordpress/i18n';
 import { useViewportMatch } from '@wordpress/compose';
@@ -27,6 +24,9 @@ import { media as icon } from '@wordpress/icons';
 import { imageFillStyles } from './image-fill';
 import { ALLOWED_MEDIA_TYPES } from './constants';
 import type { MediaContainerProps, MediaTextMedia } from './types';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 /**
  * Constants

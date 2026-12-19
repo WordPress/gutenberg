@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import {
 	cleanup as cleanupBrowser,
 	render as renderBrowser,
@@ -89,8 +89,16 @@ async function setup(
 
 async function activateWithKeyboard( element: HTMLElement ) {
 	act( () => element.focus() );
-	expect( element ).toHaveFocus();
+	// Also true in the shadow root of the placeholder, unlike `toHaveFocus`.
+	expect( element.matches( ':focus' ) ).toBe( true );
 	await userEvent.keyboard( '{Enter}' );
+}
+
+// Unlike the queries of Testing Library, locators find elements in shadow roots.
+function getPlaceholderButton( name: string ) {
+	return page
+		.getByRole( 'button', { name, exact: true } )
+		.element() as HTMLElement;
 }
 
 async function createAndSelectBlock() {
@@ -109,9 +117,7 @@ async function createAndSelectBlock() {
  * @param url The media URL to insert.
  */
 async function insertFromURL( url: string ) {
-	await activateWithKeyboard(
-		screen.getByRole( 'button', { name: 'Insert from URL' } )
-	);
+	await activateWithKeyboard( getPlaceholderButton( 'Insert from URL' ) );
 	const input = await screen.findByRole( 'textbox', { name: 'URL' } );
 	// The field keeps its value while the block has no background.
 	await userEvent.clear( input );
@@ -146,12 +152,7 @@ describe( 'Cover block', () => {
 		test( 'shows placeholder if background image and color not set', async () => {
 			await setup();
 
-			expect(
-				within( screen.getByLabelText( 'Block: Cover' ) ).getByRole(
-					'button',
-					{ name: 'Insert from URL' }
-				)
-			).toBeInTheDocument();
+			expect( getPlaceholderButton( 'Insert from URL' ) ).toBeVisible();
 		} );
 
 		describe( 'Insert from URL', () => {
@@ -264,12 +265,8 @@ describe( 'Cover block', () => {
 					mediaUpload: vi.fn(),
 				} );
 
-				const fileInput = screen
-					.getByLabelText( 'Block: Cover' )
-					// eslint-disable-next-line testing-library/no-node-access
-					.querySelector< HTMLInputElement >( 'input[type="file"]' )!;
 				await userEvent.upload(
-					fileInput,
+					page.getByTestId( 'form-file-upload-input' ),
 					new File( [ 'image' ], 'photo.png', { type: 'image/png' } )
 				);
 
@@ -343,9 +340,7 @@ describe( 'Cover block', () => {
 
 		test( 'can set overlay color using color picker on block placeholder', async () => {
 			await setup();
-			const colorPicker = screen.getByRole( 'button', {
-				name: 'Black',
-			} );
+			const colorPicker = getPlaceholderButton( 'Black' );
 			await activateWithKeyboard( colorPicker );
 			const color = colorPicker.style.backgroundColor;
 			await waitFor( () =>
@@ -369,8 +364,7 @@ describe( 'Cover block', () => {
 		test( 'can have the title edited', async () => {
 			await setup();
 
-			const colorButton = screen.getByRole( 'button', { name: 'Black' } );
-			await activateWithKeyboard( colorButton );
+			await activateWithKeyboard( getPlaceholderButton( 'Black' ) );
 			await waitFor( () =>
 				expect(
 					screen.getByLabelText( 'Block: Cover' )
@@ -912,10 +906,7 @@ describe( 'Cover block', () => {
 	describe( 'isDark settings', () => {
 		test( 'should toggle is-light class if background changed from light to dark', async () => {
 			await setup();
-			const colorPicker = screen.getByRole( 'button', {
-				name: 'White',
-			} );
-			await activateWithKeyboard( colorPicker );
+			await activateWithKeyboard( getPlaceholderButton( 'White' ) );
 
 			await waitFor( () =>
 				expect( screen.getByLabelText( 'Block: Cover' ) ).toHaveClass(
@@ -935,10 +926,7 @@ describe( 'Cover block', () => {
 		} );
 		test( 'should remove is-light class if overlay color is removed', async () => {
 			await setup();
-			const colorPicker = screen.getByRole( 'button', {
-				name: 'White',
-			} );
-			await activateWithKeyboard( colorPicker );
+			await activateWithKeyboard( getPlaceholderButton( 'White' ) );
 			await waitFor( () =>
 				expect( screen.getByLabelText( 'Block: Cover' ) ).toHaveClass(
 					'is-light'

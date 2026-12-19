@@ -4,7 +4,6 @@ import {
 	Button as WCButton,
 	Notice as WCNotice,
 	PanelBody,
-	Placeholder,
 	Spinner as WCSpinner,
 	ToolbarButton,
 	__experimentalConfirmDialog as ConfirmDialog,
@@ -14,6 +13,7 @@ import {
 	BlockControls,
 	useBlockEditingMode,
 	__experimentalUseBlockPreview as useBlockPreview,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { sharedIcon } from './shared-icon';
 import { isGalleryFlexLayout } from './shared';
@@ -25,6 +25,9 @@ import type {
 	GalleryImagesPreviewProps,
 	GallerySourcePanelProps,
 } from './types';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 /**
  * Confirmation for leaving dynamic mode, shown from both the block toolbar and

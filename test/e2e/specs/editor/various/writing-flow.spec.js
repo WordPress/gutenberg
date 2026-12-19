@@ -482,6 +482,8 @@ test.describe( 'Writing Flow (@firefox, @webkit)', () => {
 		await editor.selectBlocks(
 			editor.canvas.locator( 'role=document[name="Block: Shortcode"i]' )
 		);
+		// Move focus into the placeholder's text field.
+		await page.keyboard.press( 'Enter' );
 
 		// Should remain in title upon ArrowRight:
 		await page.keyboard.press( 'ArrowRight' );
@@ -495,7 +497,8 @@ test.describe( 'Writing Flow (@firefox, @webkit)', () => {
 			editor.canvas.locator( 'role=document[name="Block: Shortcode"i]' )
 		).toHaveClass( /is-selected/ );
 
-		// Should navigate to the next block.
+		// Should navigate to the next block, once out of the placeholder.
+		await page.keyboard.press( 'Escape' );
 		await page.keyboard.press( 'ArrowDown' );
 		await expect(
 			editor.canvas.locator( 'role=document[name="Block: Paragraph"i]' )
@@ -1056,7 +1059,7 @@ test.describe( 'Writing Flow (@firefox, @webkit)', () => {
 		await pageUtils.pressKeys( 'Tab' );
 
 		// Select the previous block.
-		await page.keyboard.press( 'ArrowUp' );
+		await page.keyboard.press( 'Escape' );
 		await page.keyboard.press( 'ArrowUp' );
 
 		// Confirm correct setup.

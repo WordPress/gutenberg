@@ -17,11 +17,11 @@ import {
 	__experimentalUseBorderProps as useBorderProps,
 	useBackgroundProps,
 	useBlockEditingMode,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { __, _x, isRTL } from '@wordpress/i18n';
 import {
 	Button as WCButton,
-	Placeholder,
 	TextControl,
 	ToggleControl,
 	ToolbarDropdownMenu,
@@ -64,6 +64,9 @@ import type {
 	TableSelection,
 	TSectionProps,
 } from './types';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 const ALIGNMENT_CONTROLS = [
 	{

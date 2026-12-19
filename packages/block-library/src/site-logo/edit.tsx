@@ -13,7 +13,6 @@ import {
 	Spinner as WCSpinner,
 	ToggleControl,
 	ToolbarButton,
-	Placeholder,
 	Button as WCButton,
 	DropZone,
 	__experimentalToolsPanel as ToolsPanel,
@@ -45,7 +44,7 @@ import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import type { SiteLogoAttributes, SiteLogoMedia, SiteLogoProps } from './types';
 
 const ALLOWED_MEDIA_TYPES = [ 'image' ];
-const { mediaEditKey, openMediaEditorModalKey } = unlock(
+const { Placeholder, mediaEditKey, openMediaEditorModalKey } = unlock(
 	blockEditorPrivateApis
 );
 
@@ -629,6 +628,7 @@ export default function LogoEdit( {
 	const placeholder = ( content: ReactNode ) => {
 		const placeholderClassName = clsx(
 			'block-editor-media-placeholder',
+			'wp-block-site-logo__placeholder',
 			className,
 			{
 				[ borderProps.className as string ]:
@@ -725,6 +725,7 @@ export default function LogoEdit( {
 				<Placeholder
 					className={ clsx(
 						'site-logo_placeholder',
+						'wp-block-site-logo__placeholder',
 						borderProps.className
 					) }
 					style={ {

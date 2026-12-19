@@ -8,7 +8,6 @@ import {
 import { useSelect } from '@wordpress/data';
 import {
 	Button as WCButton,
-	Placeholder,
 	ToolbarGroup,
 	ToolbarButton,
 } from '@wordpress/components';
@@ -21,7 +20,7 @@ import ConvertToBlocksButton from './convert-to-blocks-button';
 import ModalEdit from './modal';
 import type { FreeformAttributes } from './types';
 
-const { SafeRawHTML } = unlock( blockEditorPrivateApis );
+const { Placeholder, SafeRawHTML } = unlock( blockEditorPrivateApis );
 
 export default function FreeformEdit( {
 	attributes,

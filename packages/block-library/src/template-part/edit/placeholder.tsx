@@ -1,13 +1,13 @@
 import { __, sprintf } from '@wordpress/i18n';
 import type { BlockEditProps } from '@wordpress/blocks';
 import {
-	Placeholder,
 	Button as WCButton,
 	Spinner as WCSpinner,
 } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import {
 	useAlternativeBlockPatterns,
 	useAlternativeTemplateParts,
@@ -17,6 +17,9 @@ import {
 import TitleModal from './title-modal';
 import { getTemplatePartIcon } from './utils/get-template-part-icon';
 import type { TemplatePartAttributes } from '../types';
+import { unlock } from '../../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 interface TemplatePartPlaceholderProps {
 	area?: string;

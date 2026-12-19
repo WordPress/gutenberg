@@ -74,6 +74,7 @@ import { LinkPicker } from './components/link-picker';
 import useRemoteUrlData from './components/link-control/use-rich-url-data';
 import { PrivateBlockContext } from './components/block-list/private-block-context';
 import useListViewPanelState from './components/use-list-view-panel-state';
+import Placeholder from './components/placeholder';
 import InnerContent from './components/inner-content';
 import SafeRawHTML from './components/safe-raw-html';
 import { useNativeUndo, usesNativeUndo } from './utils/native-undo';
@@ -157,6 +158,7 @@ lock( privateApis, {
 	isHashLink,
 	isRelativePath,
 	isURLLike,
+	Placeholder,
 	InnerContent,
 	SafeRawHTML,
 	useNativeUndo,

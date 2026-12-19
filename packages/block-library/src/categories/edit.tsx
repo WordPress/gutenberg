@@ -1,7 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import clsx from 'clsx';
 import {
-	Placeholder,
 	Spinner as WCSpinner,
 	ToggleControl,
 	__experimentalToolsPanel as ToolsPanel,
@@ -12,6 +11,7 @@ import {
 	InspectorControls,
 	useBlockProps,
 	RichText,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
@@ -25,6 +25,9 @@ import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import { addUnavailableItem } from '../utils/add-unavailable-item';
 import type { CategoriesAttributes } from './types';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 export default function CategoriesEdit( {
 	attributes: {

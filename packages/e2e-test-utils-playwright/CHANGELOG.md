@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `pageUtils.pressKeys`: Send emulated copy, cut and paste events to the element focused in a shadow root ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
+-   `pageUtils.dragFiles`: Drop files on the element under the pointer in a shadow root ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
+-   `editor.getFocusOwnerLabel`: Report the element focused in a shadow root ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
+
 ## 3.5.0 (2026-12-16)
 
 ### Enhancements

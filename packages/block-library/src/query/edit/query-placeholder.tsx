@@ -9,8 +9,9 @@ import {
 	store as blockEditorStore,
 	__experimentalBlockVariationPicker,
 	useBlockProps,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
-import { Button as WCButton, Placeholder } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import type { IconType } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useResizeObserver } from '@wordpress/compose';
@@ -21,6 +22,9 @@ import type {
 	QueryPlaceholderProps,
 	QueryVariationPickerProps,
 } from '../types';
+import { unlock } from '../../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 export default function QueryPlaceholder( {
 	attributes,
@@ -86,7 +90,7 @@ export default function QueryPlaceholder( {
 				/>
 			) }
 			<Placeholder
-				className="block-editor-media-placeholder"
+				className="block-editor-media-placeholder wp-block-query__placeholder"
 				icon={ ( ! isSmallContainer && icon ) as IconType }
 				label={ ( ! isSmallContainer && label ) as string }
 				instructions={

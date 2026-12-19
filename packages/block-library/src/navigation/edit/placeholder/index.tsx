@@ -1,5 +1,5 @@
+import clsx from 'clsx';
 import {
-	Placeholder,
 	Button as WCButton,
 	Spinner as WCSpinner,
 } from '@wordpress/components';
@@ -8,9 +8,17 @@ import { navigation, Icon } from '@wordpress/icons';
 import { speak } from '@wordpress/a11y';
 import { useEffect } from '@wordpress/element';
 import { useEntityRecords } from '@wordpress/core-data';
+import { useSelect } from '@wordpress/data';
+import {
+	privateApis as blockEditorPrivateApis,
+	store as blockEditorStore,
+} from '@wordpress/block-editor';
 import PlaceholderPreview from './placeholder-preview';
 import NavigationMenuSelector from '../navigation-menu-selector';
 import type { NavigationPlaceholderProps } from '../../types';
+import { unlock } from '../../../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 export default function NavigationPlaceholder( {
 	isSelected,
@@ -50,10 +58,21 @@ export default function NavigationPlaceholder( {
 
 	const isResolvingActions =
 		isResolvingMenus && isResolvingCanUserCreateNavigationMenus;
+	// The placeholder's shadow root doesn't see the block's classes.
+	const isVertical = useSelect(
+		( select ) =>
+			select( blockEditorStore ).getBlockAttributes( clientId )
+				?.orientation === 'vertical',
+		[ clientId ]
+	);
 
 	return (
 		<>
-			<Placeholder className="wp-block-navigation-placeholder">
+			<Placeholder
+				className={ clsx( 'wp-block-navigation-placeholder', {
+					'is-vertical': isVertical,
+				} ) }
+			>
 				{
 					// The <PlaceholderPreview> component is displayed conditionally via CSS depending on
 					// whether the block is selected or not. This is achieved via CSS to avoid

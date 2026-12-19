@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+-   `MediaPlaceholder` and `__experimentalBlockVariationPicker`: Render in shadow DOM with the styles of the admin page. Theme styles, and selectors that start outside the placeholder such as `.wp-block-example .components-placeholder__label`, no longer match inside. Start those from a class passed as the `className` of `MediaPlaceholder`. Selectors for the box itself, such as `.wp-block-example .components-placeholder`, still match ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
+
+### Enhancements
+
+-   `MediaPlaceholder` and `__experimentalBlockVariationPicker`: Press Enter, Space or F2 on the block to move focus inside and Escape to move it back ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
+
 ### Bug Fixes
 
 -   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).

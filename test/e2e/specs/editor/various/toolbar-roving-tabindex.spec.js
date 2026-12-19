@@ -71,7 +71,7 @@ test.describe( 'Toolbar roving tabindex', () => {
 
 		// ensures table block toolbar uses roving tabindex
 		await editor.insertBlock( { name: 'core/table' } );
-		await page.keyboard.press( 'ArrowLeft' );
+		await page.keyboard.press( 'Escape' );
 		await ToolbarRovingTabindexUtils.testBlockToolbarKeyboardNavigation(
 			'Block: Table',
 			'Table'
@@ -249,9 +249,9 @@ class ToolbarRovingTabindexUtils {
 		);
 		await expect( block ).toHaveAttribute( 'aria-label', label );
 		if ( ! ( await this.editor.ownsSelection( block ) ) ) {
-			// Focus may be within a block without text (e.g. on an image
-			// placeholder button): ArrowUp moves it to the block wrapper.
-			await this.page.keyboard.press( 'ArrowUp' );
+			// Focus may be within a placeholder (e.g. on the image's upload
+			// button): Escape moves it to the block wrapper.
+			await this.page.keyboard.press( 'Escape' );
 		}
 		await expect
 			.poll( () => this.editor.ownsSelection( block ) )

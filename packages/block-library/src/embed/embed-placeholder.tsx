@@ -1,12 +1,17 @@
 import { __, _x } from '@wordpress/i18n';
 import {
 	Button as WCButton,
-	Placeholder,
 	__experimentalInputControl as WCInputControl,
 } from '@wordpress/components';
-import { BlockIcon } from '@wordpress/block-editor';
+import {
+	BlockIcon,
+	privateApis as blockEditorPrivateApis,
+} from '@wordpress/block-editor';
 import { Link, Stack } from '@wordpress/ui';
 import type { EmbedPlaceholderProps } from './types';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 export default function EmbedPlaceholder( {
 	icon,

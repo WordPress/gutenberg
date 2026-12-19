@@ -351,7 +351,7 @@ test.describe( 'Gallery', () => {
 		const emptyGalleryPlaceholder = editor.canvas
 			.locator( '.wp-block-gallery' )
 			.last()
-			.locator( '.block-editor-media-placeholder' );
+			.locator( ':scope > .block-editor-media-placeholder' );
 		expect(
 			await emptyGalleryPlaceholder.evaluate(
 				( element ) => window.getComputedStyle( element ).gridColumnEnd

@@ -1,7 +1,6 @@
 import clsx from 'clsx';
 import { isBlobURL, createBlobURL } from '@wordpress/blob';
 import { createBlock, getBlockBindingsSource } from '@wordpress/blocks';
-import { Placeholder } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import {
 	BlockIcon,
@@ -13,6 +12,7 @@ import {
 	useBlockEditingMode,
 	useSettings,
 	useStyleOverride,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -47,6 +47,9 @@ import type {
 	ImageEditProps,
 	ImageMedia,
 } from './types';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 export const pickRelevantMediaFiles = (
 	image: ImageMedia,
@@ -446,10 +449,14 @@ export function ImageEdit( {
 	const placeholder = ( content: ReactNode ) => {
 		return (
 			<Placeholder
-				className={ clsx( 'block-editor-media-placeholder', {
-					[ borderProps.className! ]:
-						!! borderProps.className && ! isSingleSelected,
-				} ) }
+				className={ clsx(
+					'block-editor-media-placeholder',
+					'wp-block-image__media-placeholder',
+					{
+						[ borderProps.className! ]:
+							!! borderProps.className && ! isSingleSelected,
+					}
+				) }
 				icon={
 					( ! isSmallContainer &&
 						( lockUrlControls ? pluginsIcon : icon ) ) as

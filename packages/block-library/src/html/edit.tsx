@@ -16,7 +16,6 @@ import deprecated from '@wordpress/deprecated';
 import {
 	ToolbarButton,
 	ToolbarGroup,
-	Placeholder,
 	Button as WCButton,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
@@ -26,7 +25,7 @@ import { unlock } from '../lock-unlock';
 import HTMLEditModal from './modal';
 import type { HtmlAttributes } from './types';
 
-const { InnerContent } = unlock( blockEditorPrivateApis );
+const { Placeholder, InnerContent } = unlock( blockEditorPrivateApis );
 
 export default function HTMLEdit( {
 	clientId,

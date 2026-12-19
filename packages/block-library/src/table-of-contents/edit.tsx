@@ -4,11 +4,11 @@ import {
 	InspectorControls,
 	store as blockEditorStore,
 	useBlockProps,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { createBlock } from '@wordpress/blocks';
 import {
-	Placeholder,
 	ToggleControl,
 	ToolbarButton,
 	ToolbarGroup,
@@ -38,6 +38,9 @@ import type {
 	TableOfContentsAttributes,
 	TableOfContentsToolbarProps,
 } from './types';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 const HEADING_LEVEL_ITEMS = [
 	{ value: 'all', label: __( 'All levels' ) },

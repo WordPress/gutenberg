@@ -1,5 +1,3 @@
-@use "@wordpress/base-styles/colors" as *;
-
 .wp-block-widget-group {
 	.widget-title {
 		font-family: var(--wpds-typography-font-family-body);
@@ -12,11 +10,4 @@
 	.block-editor-inserter {
 		width: 100%;
 	}
-}
-
-// Force the appender to always have "light mode" styling as it appears in a
-// light colored placeholder.
-.is-dark-theme .wp-block-widget-group__placeholder .block-editor-button-block-appender {
-	border-color: currentColor;
-	color: $gray-900;
 }

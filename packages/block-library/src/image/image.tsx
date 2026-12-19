@@ -12,7 +12,6 @@ import {
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalUseCustomUnits as useCustomUnits,
-	Placeholder,
 	MenuItem,
 	ToolbarItem,
 	DropdownMenu,
@@ -97,6 +96,7 @@ import type {
 } from './types';
 
 const {
+	Placeholder,
 	DimensionsTool,
 	ResolutionTool,
 	mediaEditKey,

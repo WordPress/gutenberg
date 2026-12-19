@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `focus.tabbable.findNext` and `focus.tabbable.findPrevious`: Find elements in the same shadow root when the element is in one ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
+
 ## 5.4.0 (2026-12-16)
 
 ### Enhancements

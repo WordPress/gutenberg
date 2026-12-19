@@ -3,10 +3,10 @@ import {
 	BlockControls,
 	InspectorControls,
 	useBlockProps,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import {
 	Button as WCButton,
-	Placeholder,
 	RangeControl,
 	Spinner as WCSpinner,
 	ToggleControl,
@@ -27,6 +27,9 @@ import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import HtmlRenderer from '../utils/html-renderer';
 import type { RSSAttributes } from './types';
+import { unlock } from '../lock-unlock';
+
+const { Placeholder } = unlock( blockEditorPrivateApis );
 
 const DEFAULT_MIN_ITEMS = 1;
 const DEFAULT_MAX_ITEMS = 20;

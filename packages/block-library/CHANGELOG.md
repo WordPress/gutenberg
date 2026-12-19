@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Block placeholders render in shadow DOM with the styles of the admin page, so theme styles no longer apply to them. The duotone selectors of Featured Image and Site Logo now target `.components-placeholder` instead of its illustration ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
+
 ### Bug Fixes
 
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).

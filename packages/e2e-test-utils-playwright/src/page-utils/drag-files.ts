@@ -115,13 +115,25 @@ async function dragFiles(
 		drop: async () => {
 			const topMostElement = await this.page.evaluateHandle(
 				( { x, y } ) => {
-					const element = document.elementFromPoint( x, y );
+					let element = document.elementFromPoint( x, y );
 					if ( element instanceof HTMLIFrameElement ) {
 						const offsetBox = element.getBoundingClientRect();
-						return element.contentDocument!.elementFromPoint(
-							x - offsetBox.x,
-							y - offsetBox.y
+						x -= offsetBox.x;
+						y -= offsetBox.y;
+						element = element.contentDocument!.elementFromPoint(
+							x,
+							y
 						);
+					}
+					while ( element?.shadowRoot ) {
+						const inner = element.shadowRoot.elementFromPoint(
+							x,
+							y
+						);
+						if ( ! inner || inner === element ) {
+							break;
+						}
+						element = inner;
 					}
 					return element;
 				},

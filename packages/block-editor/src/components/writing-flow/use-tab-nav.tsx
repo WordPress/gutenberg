@@ -330,7 +330,10 @@ export default function useTabNav(): [
 			// what focus moving to another document reports.
 			// Focus events reach the listener from elements.
 			if ( ! node.contains( event.relatedTarget as Node | null ) ) {
-				setLastFocus( { current: event.target as HTMLElement } );
+				// The path also has the element focused in a shadow root.
+				setLastFocus( {
+					current: event.composedPath()[ 0 ] as HTMLElement,
+				} );
 			}
 
 			const { ownerDocument } = node;

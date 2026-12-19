@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `useFocusReturn`: Return focus to an element in a shadow root ([#33494](https://github.com/WordPress/gutenberg/pull/33494)).
+
 ## 9.4.0 (2026-12-16)
 
 ### Bug Fixes
