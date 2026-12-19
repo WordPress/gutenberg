@@ -1,0 +1,10 @@
+[
+	{
+		"name": "core/backlink-context",
+		"isValid": true,
+		"attributes": {
+			"isLink": true
+		},
+		"innerBlocks": []
+	}
+]

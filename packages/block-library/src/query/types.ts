@@ -32,6 +32,7 @@ export interface QueryParameters {
 	parents?: number[];
 	format?: string[];
 	excludeCurrent?: boolean | null;
+	linksToCurrent?: boolean | null;
 }
 
 export interface QueryAttributes extends Record< string, unknown > {
