@@ -7,6 +7,7 @@ export interface Experiment {
 	group: string;
 	groupLabel: string;
 	defaultValue: boolean;
+	releaseChannel?: string;
 }
 
 interface SettingsSchema {
@@ -21,6 +22,7 @@ interface SettingsSchema {
 						group?: string;
 						group_label?: string;
 						default?: boolean;
+						release_channel?: string;
 					}
 				>;
 			};
@@ -45,5 +47,6 @@ export async function fetchExperiments(): Promise< Experiment[] > {
 		group: schema.group ?? 'other',
 		groupLabel: schema.group_label ?? '',
 		defaultValue: schema.default ?? false,
+		releaseChannel: schema.release_channel,
 	} ) );
 }

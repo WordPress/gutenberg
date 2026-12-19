@@ -120,6 +120,12 @@ function gutenberg_initialize_experiments_settings() {
 				'default'     => gutenberg_get_experiment_default( $experiment['id'] ),
 			);
 
+			// Lets the Experiments screen say why an experiment is on.
+			$channel = gutenberg_get_experiment_release_channel( $experiment['id'] );
+			if ( null !== $channel ) {
+				$property['release_channel'] = $channel;
+			}
+
 			$properties[ $experiment['id'] ] = $property;
 		}
 	}
