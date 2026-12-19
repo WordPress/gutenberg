@@ -1175,6 +1175,70 @@ Paragra‸</code></pre>
 		] );
 	} );
 
+	test( 'should paste block markup in plain text as blocks', async ( {
+		editor,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Empty block; start writing or type forward slash to choose a block',
+				exact: true,
+			} )
+		).toBeFocused();
+		pageUtils.setClipboardData( {
+			plainText:
+				'<!-- wp:heading -->\n<h2 class="wp-block-heading">A</h2>\n<!-- /wp:heading -->\n\n<!-- wp:paragraph -->\n<p>B</p>\n<!-- /wp:paragraph -->',
+		} );
+		await pageUtils.pressKeys( 'primary+v' );
+		expect( await editor.getBlocks() ).toEqual( [
+			{
+				name: 'core/heading',
+				attributes: { content: 'A', level: 2 },
+				innerBlocks: [],
+			},
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'B', dropCap: false },
+				innerBlocks: [],
+			},
+		] );
+	} );
+
+	// See https://github.com/WordPress/gutenberg/issues/70065
+	test( 'should paste block markup in a Markdown code fence as code', async ( {
+		editor,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Empty block; start writing or type forward slash to choose a block',
+				exact: true,
+			} )
+		).toBeFocused();
+		pageUtils.setClipboardData( {
+			plainText:
+				'## How to add a paragraph\n\n```\n<!-- wp:paragraph --><p>Hi</p><!-- /wp:paragraph -->\n```',
+		} );
+		await pageUtils.pressKeys( 'primary+v' );
+		expect( await editor.getBlocks() ).toEqual( [
+			{
+				name: 'core/heading',
+				attributes: { content: 'How to add a paragraph', level: 2 },
+				innerBlocks: [],
+			},
+			{
+				name: 'core/code',
+				attributes: {
+					content:
+						'&lt;!-- wp:paragraph --&gt;&lt;p&gt;Hi&lt;/p&gt;&lt;!-- /wp:paragraph --&gt;',
+				},
+				innerBlocks: [],
+			},
+		] );
+	} );
+
 	// See https://github.com/WordPress/gutenberg/issues/60564
 	for ( const { shortcode, block } of [
 		{ shortcode: '[acf field="text"]' },
