@@ -14,6 +14,10 @@
 
 -   "Open additional CSS" and "Open style revisions" keep the Style Book open in the classic site editor, and "Open additional CSS" opens the Additional CSS screen in the extensible site editor ([#88320](https://github.com/WordPress/gutenberg/pull/88320)).
 
+### Bug Fixes
+
+-   Fix opening existing pages from the Command Palette in the classic and extensible Site Editors when the Extensible Site Editor experiment is enabled ([#88528](https://github.com/WordPress/gutenberg/pull/88528)).
+
 ## 2.3.0 (2026-12-02)
 
 ## 2.2.0 (2026-11-18)
