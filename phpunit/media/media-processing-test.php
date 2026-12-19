@@ -307,4 +307,48 @@ HTML;
 
 		$this->assertSame( array(), $result );
 	}
+
+	/**
+	 * Tests which browsers are sent the Document-Isolation-Policy header.
+	 *
+	 * @dataProvider data_document_isolation_policy_user_agents
+	 *
+	 * @covers ::gutenberg_is_document_isolation_policy_supported
+	 * @covers ::gutenberg_is_webkit_browser
+	 *
+	 * @param string $user_agent User-Agent of the request.
+	 * @param bool   $expected   Whether DIP should be treated as supported.
+	 */
+	public function test_gutenberg_is_document_isolation_policy_supported( string $user_agent, bool $expected ): void {
+		$original_user_agent        = $_SERVER['HTTP_USER_AGENT'] ?? null;
+		$_SERVER['HTTP_USER_AGENT'] = $user_agent;
+
+		$result = gutenberg_is_document_isolation_policy_supported();
+
+		if ( null === $original_user_agent ) {
+			unset( $_SERVER['HTTP_USER_AGENT'] );
+		} else {
+			$_SERVER['HTTP_USER_AGENT'] = $original_user_agent;
+		}
+
+		$this->assertSame( $expected, $result );
+	}
+
+	/**
+	 * Data provider for test_gutenberg_is_document_isolation_policy_supported().
+	 *
+	 * @return array<string, array{0: string, 1: bool}>
+	 */
+	public function data_document_isolation_policy_user_agents(): array {
+		return array(
+			'Chrome 137'   => array( 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36', true ),
+			'Chrome 136'   => array( 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36', false ),
+			'Edge 140'     => array( 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0', true ),
+			'Safari macOS' => array( 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15', true ),
+			'Safari iOS'   => array( 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1', true ),
+			'Chrome iOS'   => array( 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/137.0.0.0 Mobile/15E148 Safari/604.1', true ),
+			'Firefox'      => array( 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0', false ),
+			'Empty'        => array( '', false ),
+		);
+	}
 }
