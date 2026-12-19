@@ -137,6 +137,17 @@ export type ListViewBlockSettingsMenuProps = Omit<
 };
 
 /**
+ * Props of the menu items that expand or collapse blocks with everything
+ * nested inside them.
+ */
+export type ListViewExpandCollapseMenuItemsProps = {
+	/** Client IDs of the blocks of the menu. */
+	clientIds: string[];
+	/** Closes the menu. */
+	onClose: () => void;
+};
+
+/**
  * Values that never change for the lifetime of a List View.
  */
 export type ListViewContextValue = {

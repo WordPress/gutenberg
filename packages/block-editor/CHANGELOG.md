@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   List View: Add "Expand all" and "Collapse all" to the Options menu of a row with nested blocks, which expand or collapse the selected blocks and every block nested inside them ([#74507](https://github.com/WordPress/gutenberg/pull/74507)).
+
 ### Bug Fixes
 
 -   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
