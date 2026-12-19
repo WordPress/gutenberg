@@ -21,6 +21,19 @@ export function getUndoManager( state: State ) {
 }
 
 /**
+ * Returns the selection the latest undo or redo put back, wrapped in an
+ * object that is new for each undo or redo that put one back, so that the
+ * same selection put back twice still reads as a change.
+ *
+ * @param state State tree.
+ *
+ * @return The selection, or null before any undo or redo put one back.
+ */
+export function getHistorySelection( state: State ) {
+	return state.historySelection;
+}
+
+/**
  * Retrieve the fallback Navigation.
  *
  * @param state Data state.
