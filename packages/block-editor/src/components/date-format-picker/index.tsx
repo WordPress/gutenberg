@@ -37,6 +37,9 @@ export default function DateFormatPicker( {
 	defaultFormat,
 	onChange,
 }: DateFormatPickerProps ) {
+	// An empty string is a custom format still being typed, not the default.
+	const isDefault = format === null || format === undefined;
+
 	return (
 		<Stack
 			render={ <Fieldset.Root /> }
@@ -54,12 +57,12 @@ export default function DateFormatPicker( {
 					__( 'Example: %s' ),
 					dateI18n( defaultFormat, exampleDate )
 				) }
-				checked={ ! format }
+				checked={ isDefault }
 				onCheckedChange={ ( checked ) =>
 					onChange( checked ? null : defaultFormat )
 				}
 			/>
-			{ format && (
+			{ ! isDefault && (
 				<NonDefaultControls format={ format } onChange={ onChange } />
 			) }
 		</Stack>
@@ -111,9 +114,7 @@ function NonDefaultControls( { format, onChange }: NonDefaultControlsProps ) {
 	};
 
 	const [ isCustom, setIsCustom ] = useState(
-		() =>
-			!! format &&
-			! suggestedOptions.some( ( option ) => option.value === format )
+		() => ! suggestedOptions.some( ( option ) => option.value === format )
 	);
 
 	return (
