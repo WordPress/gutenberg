@@ -296,5 +296,8 @@
 	},
 	"resolutions": {
 		"metro-config": "0.58.0"
+	},
+	"overrides": {
+		"node-sass": "$node-sass"
 	}
 }
