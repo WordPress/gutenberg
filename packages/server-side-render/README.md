@@ -142,6 +142,24 @@ register_block_type(
 );
 ```
 
+## Block context
+
+If the block uses [block context](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-context/), pass the `context` prop of the block's `edit` component, so the preview renders with the same context as on the front end, such as the post of the Query Loop the block is in.
+
+```jsx
+function Edit( { attributes, context } ) {
+	return (
+		<ServerSideRender
+			block="my-plugin/my-block"
+			attributes={ attributes }
+			context={ context }
+		/>
+	);
+}
+```
+
+The server only uses the context the block declares in `uses_context`. It returns an error when the user can't read the post (`postId`) or the comment (`commentId`) that the context refers to.
+
 ## Contributing to this package
 
 This is an individual package that's part of the Gutenberg project. The project is organized as a monorepo. It's made up of multiple self-contained software packages, each with a specific purpose. The packages in this monorepo are published to [npm](https://www.npmjs.com/) and used by [WordPress](https://make.wordpress.org/core/) as well as other software projects.

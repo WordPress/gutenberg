@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   PHP-only blocks: Render the editor preview with all the block context the block uses, not only the post ID ([#88129](https://github.com/WordPress/gutenberg/pull/88129)).
+
 ### Bug Fixes
 
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
