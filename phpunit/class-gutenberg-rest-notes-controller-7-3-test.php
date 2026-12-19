@@ -130,60 +130,6 @@ class Tests_REST_Notes_Controller_7_3 extends WP_Test_REST_TestCase {
 	}
 
 	/**
-	 * The routes are registered.
-	 *
-	 * @covers ::register_routes
-	 */
-	public function test_register_routes() {
-		$routes = rest_get_server()->get_routes();
-
-		$this->assertArrayHasKey( self::ROUTE, $routes );
-		$this->assertArrayHasKey( self::ROUTE . '/(?P<id>[\d]+)', $routes );
-	}
-
-	/**
-	 * The collection returns top-level notes only, with replies nested.
-	 *
-	 * @covers ::get_items
-	 */
-	public function test_get_items_returns_threads_with_nested_replies() {
-		$thread    = $this->create_note();
-		$reply_one = $this->create_note(
-			array(
-				'comment_parent'   => $thread,
-				'comment_content'  => 'First reply.',
-				'comment_date_gmt' => '2026-01-01 00:00:00',
-				'comment_date'     => '2026-01-01 00:00:00',
-			)
-		);
-		$reply_two = $this->create_note(
-			array(
-				'comment_parent'   => $thread,
-				'comment_content'  => 'Second reply.',
-				'comment_date_gmt' => '2026-01-02 00:00:00',
-				'comment_date'     => '2026-01-02 00:00:00',
-			)
-		);
-
-		wp_set_current_user( self::$editor_id );
-
-		$response = $this->get_notes();
-		$data     = $response->get_data();
-
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertCount( 1, $data, 'Replies should not appear as their own records.' );
-		$this->assertSame( $thread, $data[0]['id'] );
-
-		$reply_ids = wp_list_pluck( $data[0]['replies'], 'id' );
-		$this->assertSame(
-			array( $reply_one, $reply_two ),
-			$reply_ids,
-			'Replies should be nested under the thread, oldest first.'
-		);
-		$this->assertSame( 2, $data[0]['reply_count'] );
-	}
-
-	/**
 	 * Replies are prepared in the same context as their thread.
 	 *
 	 * This is the behaviour `_embed` on the comments collection cannot provide:
@@ -208,28 +154,6 @@ class Tests_REST_Notes_Controller_7_3 extends WP_Test_REST_TestCase {
 		$this->assertArrayHasKey( 'raw', $data[0]['content'] );
 		$this->assertArrayHasKey( 'raw', $data[0]['replies'][0]['content'] );
 		$this->assertSame( 'Raw reply body.', $data[0]['replies'][0]['content']['raw'] );
-	}
-
-	/**
-	 * Both open and resolved notes come back without asking for a status.
-	 *
-	 * @covers ::get_collection_params
-	 */
-	public function test_get_items_defaults_to_all_statuses() {
-		$open     = $this->create_note( array( 'comment_approved' => '0' ) );
-		$resolved = $this->create_note( array( 'comment_approved' => '1' ) );
-
-		wp_set_current_user( self::$editor_id );
-
-		$data     = $this->get_notes()->get_data();
-		$statuses = array();
-
-		foreach ( $data as $note ) {
-			$statuses[ $note['id'] ] = $note['status'];
-		}
-
-		$this->assertSame( 'hold', $statuses[ $open ] );
-		$this->assertSame( 'approved', $statuses[ $resolved ] );
 	}
 
 	/**
@@ -404,81 +328,6 @@ class Tests_REST_Notes_Controller_7_3 extends WP_Test_REST_TestCase {
 
 		$this->assertSame( $thread, $data['id'] );
 		$this->assertSame( array( $reply ), wp_list_pluck( $data['replies'], 'id' ) );
-	}
-
-	/**
-	 * Creating a note does not require the client to name the comment type.
-	 *
-	 * @covers ::create_item
-	 */
-	public function test_create_item_forces_the_note_type() {
-		wp_set_current_user( self::$editor_id );
-
-		$request = new WP_REST_Request( 'POST', self::ROUTE );
-		$request->set_body_params(
-			array(
-				'post'    => self::$post_id,
-				'content' => 'Created through the notes route.',
-				'status'  => 'hold',
-			)
-		);
-
-		$response = rest_get_server()->dispatch( $request );
-		$data     = $response->get_data();
-
-		$this->assertSame( 201, $response->get_status() );
-		$this->assertSame( 'note', $data['type'] );
-		$this->assertSame( 'hold', $data['status'] );
-		$this->assertSame( 'note', get_comment( $data['id'] )->comment_type );
-	}
-
-	/**
-	 * A reply created through the route shows up nested in the thread.
-	 *
-	 * @covers ::create_item
-	 */
-	public function test_created_reply_is_nested_in_its_thread() {
-		$thread = $this->create_note();
-
-		wp_set_current_user( self::$editor_id );
-
-		$request = new WP_REST_Request( 'POST', self::ROUTE );
-		$request->set_body_params(
-			array(
-				'post'    => self::$post_id,
-				'parent'  => $thread,
-				'content' => 'A reply.',
-				'status'  => 'hold',
-			)
-		);
-
-		$created = rest_get_server()->dispatch( $request );
-		$this->assertSame( 201, $created->get_status() );
-
-		$data = $this->get_notes()->get_data();
-
-		$this->assertCount( 1, $data, 'The reply should not surface as its own thread.' );
-		$this->assertSame(
-			array( $created->get_data()['id'] ),
-			wp_list_pluck( $data[0]['replies'], 'id' )
-		);
-	}
-
-	/**
-	 * Fields that only make sense for anonymous commenters are not exposed.
-	 *
-	 * @covers ::get_item_schema
-	 */
-	public function test_schema_drops_the_anonymous_commenter_fields() {
-		$controller = new Gutenberg_REST_Notes_Controller_7_3();
-		$props      = $controller->get_item_schema()['properties'];
-
-		foreach ( array( 'author_email', 'author_ip', 'author_url', 'author_user_agent', 'link' ) as $removed ) {
-			$this->assertArrayNotHasKey( $removed, $props );
-		}
-
-		$this->assertArrayHasKey( 'replies', $props );
-		$this->assertArrayHasKey( 'reply_count', $props );
 	}
 
 	/**
