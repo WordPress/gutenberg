@@ -223,4 +223,27 @@ test.describe( 'Post Excerpt', () => {
 		await page.keyboard.press( 'Backspace' );
 		await expect( excerpt ).toBeEmpty();
 	} );
+
+	test( 'shows a stored excerpt with its spaces', async ( {
+		admin,
+		editor,
+		requestUtils,
+	} ) => {
+		const post = await requestUtils.rest( {
+			method: 'POST',
+			path: '/wp/v2/posts',
+			data: {
+				excerpt: ' Hello world',
+				content: '<!-- wp:post-excerpt /-->',
+				status: 'draft',
+			},
+		} );
+		await admin.editPost( post.id );
+		await expect(
+			editor.canvas.getByRole( 'textbox', {
+				name: 'Excerpt text',
+				exact: true,
+			} )
+		).toHaveJSProperty( 'textContent', ' Hello world' );
+	} );
 } );

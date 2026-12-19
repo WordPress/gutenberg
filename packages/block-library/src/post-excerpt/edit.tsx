@@ -290,11 +290,10 @@ export default function PostExcerptEditor(
 	 * The excerpt length setting needs to be applied to both
 	 * the raw and the rendered excerpt depending on which is being used.
 	 */
-	const rawOrRenderedExcerpt = (
+	const rawOrRenderedExcerpt =
 		rawExcerpt ||
 		// The rendered excerpt is outdated once a stored one is cleared.
-		( fullExcerpt?.raw ? '' : strippedRenderedExcerpt )
-	).trim();
+		( fullExcerpt?.raw ? '' : strippedRenderedExcerpt.trim() );
 
 	let trimmedExcerpt = '';
 	if ( wordCountType === 'words' ) {
@@ -335,7 +334,7 @@ export default function PostExcerptEditor(
 			aria-label={ __( 'Excerpt text' ) }
 			value={
 				isSelected
-					? rawExcerpt || rawOrRenderedExcerpt
+					? rawOrRenderedExcerpt
 					: ( ! isTrimmed
 							? rawOrRenderedExcerpt
 							: trimmedExcerpt + ELLIPSIS ) ||
