@@ -115,6 +115,11 @@ jobs:
               # `--prune-suppressions` ensures `suppressions.json` stays in sync.
               run: npm run lint:js -- --format compact --quiet --prune-suppressions
 
+            - name: Find unused files and exports
+              if: ${{ matrix.annotations }}
+              # `--check-suppressions` in the script also fails on stale entries in `tools/knip/suppressions.json`.
+              run: npm run lint:unused
+
             - name: Validate agent skills
               run: npm run lint:skills
 
