@@ -36,7 +36,10 @@ export const Avatar = forwardRef< HTMLSpanElement, AvatarProps >(
 		ref
 	) {
 		const segmenter = useMemo(
-			() => new Intl.Segmenter( locale, { granularity: 'grapheme' } ),
+			() =>
+				typeof Intl.Segmenter === 'function'
+					? new Intl.Segmenter( locale, { granularity: 'grapheme' } )
+					: undefined,
 			[ locale ]
 		);
 		const initials = getInitials( name, segmenter, locale );

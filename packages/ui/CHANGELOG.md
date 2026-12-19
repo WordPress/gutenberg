@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `Avatar`: Don't crash in browsers without `Intl.Segmenter`, such as Firefox 115 ESR ([#88788](https://github.com/WordPress/gutenberg/pull/88788)).
+
 ## 0.29.0 (2026-12-16)
 
 ### New Features
