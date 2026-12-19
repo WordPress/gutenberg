@@ -1,4 +1,4 @@
-import { createContext } from '@wordpress/element';
+import { createContext, useMemo } from '@wordpress/element';
 import type { NormalizedField } from '../../types';
 
 type DataFormContextType< Item > = {
@@ -16,8 +16,9 @@ export function DataFormProvider< Item >( {
 }: React.PropsWithChildren< {
 	fields: NormalizedField< Item >[];
 } > ) {
+	const value = useMemo( () => ( { fields } ), [ fields ] );
 	return (
-		<DataFormContext.Provider value={ { fields } }>
+		<DataFormContext.Provider value={ value }>
 			{ children }
 		</DataFormContext.Provider>
 	);

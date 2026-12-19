@@ -1,3 +1,4 @@
+import { useEvent } from '@wordpress/compose';
 import { useMemo } from '@wordpress/element';
 import type { DataFormProps } from '../types';
 import normalizeFields from '../field-types';
@@ -23,6 +24,8 @@ export default function DataForm< Item >( {
 		[ fields ]
 	);
 
+	const stableOnChange = useEvent( onChange );
+
 	if ( ! form.fields ) {
 		return null;
 	}
@@ -32,7 +35,7 @@ export default function DataForm< Item >( {
 			<DataFormLayout
 				data={ data }
 				form={ normalizedForm }
-				onChange={ onChange }
+				onChange={ stableOnChange }
 				validity={ validity }
 			/>
 		</DataFormProvider>

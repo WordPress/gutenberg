@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { useEvent } from '@wordpress/compose';
 import { useContext, useMemo } from '@wordpress/element';
 import {
 	__experimentalHeading as Heading,
@@ -13,6 +14,7 @@ import type {
 import DataFormContext from '../../dataform-context';
 import { canRenderField } from '../can-render-field';
 import { DataFormLayout } from '../data-form-layout';
+import FieldControl from '../field-control';
 import { DEFAULT_LAYOUT } from '../normalize-form';
 
 function Header( { title }: { title: string } ) {
@@ -41,6 +43,7 @@ export default function FormRegularField< Item >( {
 }: FieldLayoutProps< Item > ) {
 	const { fields } = useContext( DataFormContext );
 	const layout = field.layout as NormalizedRegularLayout;
+	const getData = useEvent( () => data );
 
 	const form: NormalizedForm = useMemo(
 		() => ( {
@@ -100,9 +103,10 @@ export default function FormRegularField< Item >( {
 						/>
 					) : (
 						fieldDefinition.Edit && (
-							<fieldDefinition.Edit
+							<FieldControl
 								key={ fieldDefinition.id }
 								data={ data }
+								getData={ getData }
 								field={ fieldDefinition }
 								onChange={ onChange }
 								hideLabelFromVision
@@ -134,8 +138,9 @@ export default function FormRegularField< Item >( {
 				</>
 			) : (
 				fieldDefinition.Edit && (
-					<fieldDefinition.Edit
+					<FieldControl
 						data={ data }
+						getData={ getData }
 						field={ fieldDefinition }
 						onChange={ onChange }
 						hideLabelFromVision={

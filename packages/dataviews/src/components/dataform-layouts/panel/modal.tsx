@@ -4,7 +4,13 @@ import {
 	Button as WCButton,
 	Modal,
 } from '@wordpress/components';
-import { useContext, useMemo, useRef, useState } from '@wordpress/element';
+import {
+	useCallback,
+	useContext,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { useFocusOnMount, useMergeRefs } from '@wordpress/compose';
 import { Stack } from '@wordpress/ui';
 import type {
@@ -79,13 +85,13 @@ function ModalContent< Item >( {
 		onClose();
 	};
 
-	const handleOnChange = ( newValue: Partial< Item > ) => {
+	const handleOnChange = useCallback( ( newValue: Partial< Item > ) => {
 		setChanges( ( prev ) =>
 			deepMerge( prev, newValue, {
 				arrayMerge: ( target, source ) => source,
 			} )
 		);
-	};
+	}, [] );
 
 	const focusOnMountRef = useFocusOnMount( 'firstInputElement' );
 	const contentRef = useRef< HTMLDivElement >( null );

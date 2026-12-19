@@ -1,6 +1,12 @@
 import deepMerge from 'deepmerge';
 import fastDeepEqual from 'fast-deep-equal/es6/index.js';
-import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
+import {
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import normalizeFields from '../field-types';
 import normalizeForm from '../components/dataform-layouts/normalize-form';
@@ -653,6 +659,11 @@ export function useFormValidity< Item >(
 	const elementsCounterRef = useRef< Record< string, number > >( {} );
 	const previousValuesRef = useRef< Record< string, any > >( {} );
 
+	const formFieldsToValidate = useMemo(
+		() => getFormFieldsToValidate( form, fields ),
+		[ form, fields ]
+	);
+
 	const validate = useCallback( () => {
 		const promiseHandler = {
 			customCounterRef,
@@ -662,7 +673,6 @@ export function useFormValidity< Item >(
 			item,
 		};
 
-		const formFieldsToValidate = getFormFieldsToValidate( form, fields );
 		if ( formFieldsToValidate.length === 0 ) {
 			setFormValidity( undefined );
 			return;
@@ -722,7 +732,7 @@ export function useFormValidity< Item >(
 
 			return validity;
 		} );
-	}, [ item, fields, form ] );
+	}, [ item, formFieldsToValidate ] );
 
 	useEffect( () => {
 		validate();
