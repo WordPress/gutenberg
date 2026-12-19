@@ -138,7 +138,7 @@
 		"lodash": "4.17.15",
 		"make-dir": "3.0.0",
 		"mkdirp": "0.5.1",
-		"node-sass": "4.14.1",
+		"node-sass": "npm:sass@1.32.8",
 		"node-watch": "0.6.0",
 		"postcss": "7.0.13",
 		"postcss-loader": "3.0.0",
