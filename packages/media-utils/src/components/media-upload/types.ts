@@ -156,6 +156,9 @@ export interface MediaWindow {
 	wp: {
 		media: {
 			frame: MediaFrame;
+			events: {
+				trigger: ( event: string, ...args: unknown[] ) => void;
+			};
 			query: ( options?: Record< string, unknown > ) => MediaCollection;
 			attachment: ( id: number | undefined ) => MediaModel;
 			model: {
