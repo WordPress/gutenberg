@@ -909,8 +909,7 @@ export function prepareItem( id: QueueItemId ) {
 		// scaled-down full-size copy carries the `-scaled` suffix and the
 		// original is kept alongside it as `original_image`.
 		//
-		// Main-file format conversion is handled server-side via the
-		// image_editor_output_format filter during create_item.
+		// Main-file format conversion is handled by generateThumbnails.
 		// The response carries image_output_format so generateThumbnails
 		// can transcode sub-sizes to the same target format.
 		if ( isImage && isVipsSupported && ! tooLargeForClient ) {
@@ -1600,7 +1599,8 @@ export function transcodeGifItem(
  * Adds thumbnail versions to the queue for sideloading.
  *
  * Also handles image rotation for images that need EXIF-based rotation
- * but weren't scaled down (and thus weren't auto-rotated by vips).
+ * but weren't scaled down (and thus weren't auto-rotated by vips), and
+ * converts their main file when a format conversion is configured.
  *
  * @param id Item ID.
  */
@@ -1705,7 +1705,12 @@ export function generateThumbnails( id: QueueItemId ) {
 
 		const { bigImageSizeThreshold } = settings;
 		let needsScaling = false;
-		if ( bigImageSizeThreshold && attachment.id ) {
+		// When the server generated the sub-sizes, it also handled the main file.
+		if (
+			bigImageSizeThreshold &&
+			attachment.id &&
+			! item.additionalData.generate_sub_sizes
+		) {
 			// Check if the image actually exceeds the threshold.
 			// Only create a scaled version for images larger than the threshold,
 			// matching WordPress core's wp_create_image_subsizes() behavior.
@@ -1732,14 +1737,6 @@ export function generateThumbnails( id: QueueItemId ) {
 			}
 		}
 
-		const hasMissingSizes =
-			! item.parentId &&
-			Boolean(
-				attachment.missing_image_sizes &&
-				attachment.missing_image_sizes.length > 0
-			);
-		const willSideloadScaled = needsScaling && hasMissingSizes;
-
 		// Rotate the source once and reuse it for the sideloaded "original"
 		// (original_image metadata) and, for the client-rotation case, as the
 		// thumbnail/scaled source. Images that will be scaled
@@ -1747,7 +1744,7 @@ export function generateThumbnails( id: QueueItemId ) {
 		// is skipped for them, matching WordPress core.
 		let rotatedSource: File | undefined;
 		{
-			const needsRotation = exifOrientation !== 1 && ! willSideloadScaled;
+			const needsRotation = exifOrientation !== 1 && ! needsScaling;
 
 			if ( ( needsRotation || needsClientRotation ) && attachment.id ) {
 				try {
@@ -1767,27 +1764,12 @@ export function generateThumbnails( id: QueueItemId ) {
 					);
 				}
 			}
-
-			// Sideload the rotated file as the "original" to set
-			// original_image metadata; the server stores it in
-			// $metadata['original_image'].
-			if ( needsRotation && rotatedSource && attachment.id ) {
-				dispatch.addSideloadItem( {
-					file: rotatedSource,
-					batchId: uuidv4(),
-					parentId: item.id,
-					additionalData: {
-						post: attachment.id,
-						image_size: 'original',
-						convert_format: false,
-					},
-					operations: [ OperationType.Upload ],
-				} );
-			}
 		}
 
-		// Client-side thumbnail generation for images.
-		if ( hasMissingSizes ) {
+		// Client-side thumbnail generation for images. This also runs when
+		// no sub-sizes are missing, so the main file of a small image is
+		// still converted.
+		if ( ! item.parentId && attachment.missing_image_sizes ) {
 			const allImageSizes = settings.allImageSizes || {};
 			const sizesToGenerate: string[] =
 				attachment.missing_image_sizes as string[];
@@ -1968,6 +1950,48 @@ export function generateThumbnails( id: QueueItemId ) {
 					},
 					operations: scaledOperations,
 				} );
+			}
+
+			// Otherwise sideload the converted or rotated main file.
+			if (
+				! needsScaling &&
+				attachment.id &&
+				! item.additionalData.generate_sub_sizes
+			) {
+				if ( thumbnailTranscodeOperation ) {
+					const source = rotatedSource ?? thumbnailSource;
+					dispatch.addSideloadItem( {
+						file: attachment.filename
+							? renameFile( source, attachment.filename )
+							: source,
+						batchId,
+						parentId: item.id,
+						additionalData: {
+							post: attachment.id,
+							image_size: 'original',
+							convert_format: false,
+						},
+						operations: [
+							thumbnailTranscodeOperation,
+							OperationType.Upload,
+						],
+					} );
+				} else if ( rotatedSource ) {
+					// Sideload the rotated file as the "original" to set
+					// original_image metadata; the server stores it in
+					// $metadata['original_image'].
+					dispatch.addSideloadItem( {
+						file: rotatedSource,
+						batchId: uuidv4(),
+						parentId: item.id,
+						additionalData: {
+							post: attachment.id,
+							image_size: 'original',
+							convert_format: false,
+						},
+						operations: [ OperationType.Upload ],
+					} );
+				}
 			}
 		}
 
