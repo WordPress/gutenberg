@@ -188,7 +188,7 @@ Router regions can be placed anywhere on the page. Their behavior depends on whe
     </div>
     ```
 
--   **Inside supported `data-wp-html` content** — The router ignores a router region inside the content owned by a supported [`data-wp-html`](/docs/reference-guides/interactivity-api/directives-and-store.md#wp-html) binding, whether that's the server-rendered fallback or HTML the directive inserted, because the Interactivity API treats that content as [inert](/docs/reference-guides/interactivity-api/directives-and-store.md#inert-content). Navigation behaves as if the region's `data-wp-router-region` attribute were absent, on the initial page and on every page the router fetches or restores from history: the region never supplies content for a region with the same ID, and its `attachTo` never attaches anything.
+-   **Inside supported `data-wp-html` content** — The router ignores a router region inside the content owned by a supported [`data-wp-html`](/docs/reference-guides/interactivity-api/directives.md#wp-html) binding, whether that's the server-rendered fallback or HTML the directive inserted, because the Interactivity API treats that content as [inert](/docs/reference-guides/interactivity-api/directives.md#inert-content). Navigation behaves as if the region's `data-wp-router-region` attribute were absent, on the initial page and on every page the router fetches or restores from history: the region never supplies content for a region with the same ID, and its `attachTo` never attaches anything.
 
     ```html
     <div data-wp-interactive="myPlugin">
@@ -202,7 +202,7 @@ Router regions can be placed anywhere on the page. Their behavior depends on whe
     </div>
     ```
 
-    In this guide, a `data-wp-html` element is one whose content is inert: it's inside an interactive region, has a supported HTML binding, and doesn't also have `data-wp-text`, `data-wp-each` or `data-wp-router-region` (see [Conflicts with other directives](/docs/reference-guides/interactivity-api/directives-and-store.md#conflicts-with-other-directives)). [Ignored HTML entries and elements](/docs/reference-guides/interactivity-api/directives-and-store.md#unsupported-entries-and-elements) don't make otherwise-active content inert: eligible router regions beneath them can update, and usable elements within their content can receive new regions through `attachTo`. `data-wp-html` on a router region itself doesn't make the region's content inert, because `data-wp-router-region` takes precedence.
+    In this guide, a `data-wp-html` element is one whose content is inert: it's inside an interactive region, has a supported HTML binding, and doesn't also have `data-wp-text`, `data-wp-each` or `data-wp-router-region` (see [Conflicts with other directives](/docs/reference-guides/interactivity-api/directives.md#conflicts-with-other-directives)). [Ignored HTML entries and elements](/docs/reference-guides/interactivity-api/directives.md#unsupported-entries-and-elements) don't make otherwise-active content inert: eligible router regions beneath them can update, and usable elements within their content can receive new regions through `attachTo`. `data-wp-html` on a router region itself doesn't make the region's content inert, because `data-wp-router-region` takes precedence.
 
 ### Implementing navigation
 
@@ -235,7 +235,7 @@ store( 'myPlugin', {
 ```
 
 <div class="callout callout-info">
-The <code>withSyncEvent()</code> wrapper is required for actions that need to call synchronous event methods like <code>event.preventDefault()</code>. See the <a href="https://developer.wordpress.org/block-editor/reference-guides/interactivity-api/directives-and-store/#withsyncevent">withSyncEvent() documentation</a> for details.
+The <code>withSyncEvent()</code> wrapper is required for actions that need to call synchronous event methods like <code>event.preventDefault()</code>. See the <a href="https://developer.wordpress.org/block-editor/reference-guides/interactivity-api/client-api/#withsyncevent">withSyncEvent() documentation</a> for details.
 </div>
 
 ### Implementing prefetching
@@ -415,7 +415,7 @@ Sometimes you need UI elements — like modals, sidebars, or notification panels
 </div>
 ```
 
-The `attachTo` value is a CSS selector. When navigating to this page from a page without this region, the router creates the region and appends it to the first element on the current page that matches the selector and neither owns [inert `data-wp-html` content](/docs/reference-guides/interactivity-api/directives-and-store.md#inert-content) nor sits inside that content.
+The `attachTo` value is a CSS selector. When navigating to this page from a page without this region, the router creates the region and appends it to the first element on the current page that matches the selector and neither owns [inert `data-wp-html` content](/docs/reference-guides/interactivity-api/directives.md#inert-content) nor sits inside that content.
 
 If there is no such element, the region is not attached and the rest of the navigation completes as if the destination page didn't have the region: the other regions update, the title and URL change, and no error is thrown. This happens when the selector matches nothing, when every match owns inert HTML content or is inside it, or when the value isn't a valid CSS selector. The router resolves the selector every time it renders the page, so restoring the page from history tries again against the document as it is then.
 
@@ -468,7 +468,7 @@ _Page with modal (page-2.php):_
 
 When navigating from Page 1 to Page 2, the modal region is created and appended to `<body>`. When navigating back to Page 1, the modal is automatically removed.
 
-The router renders attached regions synchronously, inside `navigate()`, before the browser's URL changes. The callbacks Preact runs during that render, such as effects, layout effects, ref callbacks and the cleanups of content the render unmounts, run without a directive scope, so they never read the scope of the element that called `navigate()`. `getContext()`, `getElement()` and `getServerContext()` throw in them, and a `navigate()` call from them without the `initiator` option publishes `null` on `state.initiator`. The callbacks the runtime binds to their own element, like those of `data-wp-watch`, `data-wp-init` and `data-wp-on`, keep that element's scope, and so do functions wrapped with [`withScope()`](/docs/reference-guides/interactivity-api/directives-and-store.md#withscope).
+The router renders attached regions synchronously, inside `navigate()`, before the browser's URL changes. The callbacks Preact runs during that render, such as effects, layout effects, ref callbacks and the cleanups of content the render unmounts, run without a directive scope, so they never read the scope of the element that called `navigate()`. `getContext()`, `getElement()` and `getServerContext()` throw in them, and a `navigate()` call from them without the `initiator` option publishes `null` on `state.initiator`. The callbacks the runtime binds to their own element, like those of `data-wp-watch`, `data-wp-init` and `data-wp-on`, keep that element's scope, and so do functions wrapped with [`withScope()`](/docs/reference-guides/interactivity-api/client-api.md#withscope).
 
 ### Preserving elements with `data-wp-key`
 
@@ -581,7 +581,7 @@ const { state } = store( 'myPlugin', {
 } );
 ```
 
-For the full account of the merge, including what happens to context as well as to state, see [How server context and state merging works during navigation](/docs/reference-guides/interactivity-api/directives-and-store.md#how-server-context-and-state-merging-works-during-navigation). For more on the two functions themselves, see the [Understanding global state, local context, and derived state](/docs/reference-guides/interactivity-api/core-concepts/understanding-global-state-local-context-derived-state-and-config.md#subscribing-to-server-state-and-context) guide.
+For the full account of the merge, including what happens to context as well as to state, see [How server context and state merging works during navigation](/docs/reference-guides/interactivity-api/client-api.md#how-server-context-and-state-merging-works-during-navigation). For more on the two functions themselves, see the [Understanding global state, local context, and derived state](/docs/reference-guides/interactivity-api/core-concepts/understanding-global-state-local-context-derived-state-and-config.md#subscribing-to-server-state-and-context) guide.
 
 ### Overriding router's internal in-memory cached pages
 
@@ -895,8 +895,8 @@ A derived initiator identifies the region, not the element: two blocks inside th
 
 Where you read the two properties decides when your code runs and what it can see:
 
--   **`data-wp-watch`** runs in the element's directive scope, so `getContext()` and `getElement()` are available inside it, but the cleanup it returns runs without one unless you wrap it with [`withScope()`](/docs/reference-guides/interactivity-api/directives-and-store.md#withscope). It is deferred by a frame and coalesces changes landing within the same frame, and a callback reacting to the end of a navigation sees the newly committed DOM. Derived state getters evaluated through a directive run in that element's scope too.
--   **`watch()`**, the utility from `@wordpress/interactivity`, runs **synchronously** at the moment a value changes and has **no directive scope**, nor does the cleanup it returns — `getContext()` and `getElement()` are not available inside either. Use it for page-level work that only touches store state. Because it runs synchronously, a `watch()` keyed on `state.url` runs before the new region content has been rendered and observes the _old_ DOM; keyed on the end of a navigation it runs after the commit and observes the new one. See the [`watch()` reference](/docs/reference-guides/interactivity-api/directives-and-store.md#watch).
+-   **`data-wp-watch`** runs in the element's directive scope, so `getContext()` and `getElement()` are available inside it, but the cleanup it returns runs without one unless you wrap it with [`withScope()`](/docs/reference-guides/interactivity-api/client-api.md#withscope). It is deferred by a frame and coalesces changes landing within the same frame, and a callback reacting to the end of a navigation sees the newly committed DOM. Derived state getters evaluated through a directive run in that element's scope too.
+-   **`watch()`**, the utility from `@wordpress/interactivity`, runs **synchronously** at the moment a value changes and has **no directive scope**, nor does the cleanup it returns — `getContext()` and `getElement()` are not available inside either. Use it for page-level work that only touches store state. Because it runs synchronously, a `watch()` keyed on `state.url` runs before the new region content has been rendered and observes the _old_ DOM; keyed on the end of a navigation it runs after the commit and observes the new one. See the [`watch()` reference](/docs/reference-guides/interactivity-api/client-api.md#watch).
 -   **`data-wp-init`** runs in scope once per element, which makes it the place for setup that belongs to hydration rather than to a navigation.
 
 "The new DOM" above assumes the navigation rendered its content. In the two cases described in [When a navigation ends without new content](#when-a-navigation-ends-without-new-content), a callback reacting to the end with either primitive may find the previous page or a partially updated one, so look elements up inside the callback and check that they exist.

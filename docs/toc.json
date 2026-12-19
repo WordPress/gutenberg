@@ -238,7 +238,19 @@
 						"docs/reference-guides/interactivity-api/iapi-quick-start-guide.md": []
 					},
 					{
-						"docs/reference-guides/interactivity-api/directives-and-store.md": []
+						"docs/reference-guides/interactivity-api/directives.md": []
+					},
+					{
+						"docs/reference-guides/interactivity-api/store.md": []
+					},
+					{
+						"docs/reference-guides/interactivity-api/server-api.md": []
+					},
+					{
+						"docs/reference-guides/interactivity-api/client-api.md": []
+					},
+					{
+						"docs/reference-guides/interactivity-api/router.md": []
 					},
 					{
 						"docs/reference-guides/interactivity-api/iapi-about.md": []
