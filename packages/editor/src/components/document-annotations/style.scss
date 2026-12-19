@@ -1,0 +1,9 @@
+@use "@wordpress/base-styles/colors" as *;
+
+.editor-document-annotations__lint-card-body {
+	margin: 0;
+	font-style: italic;
+	font-size: var(--wpds-typography-font-size-md);
+	line-height: 1.4;
+	color: $gray-900;
+}
