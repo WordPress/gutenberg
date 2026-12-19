@@ -87,8 +87,9 @@ function render_block_core_search( $attributes ) {
 			$input->set_attribute( 'data-wp-bind--aria-hidden', '!context.isSearchInputVisible' );
 			$input->set_attribute( 'data-wp-bind--tabindex', 'state.tabindex' );
 
-			// Adding these attributes manually is needed until the Interactivity API
-			// SSR logic is added to core.
+			// The directives above resolve to these values on the server. They
+			// are also set here for when the directives aren't processed, such
+			// as when this function is called directly.
 			$input->set_attribute( 'aria-hidden', 'true' );
 			$input->set_attribute( 'tabindex', '-1' );
 		}
@@ -158,10 +159,11 @@ function render_block_core_search( $attributes ) {
 				$button->set_attribute( 'data-wp-bind--type', 'state.type' );
 				$button->set_attribute( 'data-wp-on--click', 'actions.openSearchInput' );
 
-				// Adding these attributes manually is needed until the Interactivity
-				// API SSR logic is added to core.
+				// The directives above resolve to these values on the server. They
+				// are also set here for when the directives aren't processed, such
+				// as when this function is called directly.
 				$button->set_attribute( 'aria-label', __( 'Expand search field' ) );
-				$button->set_attribute( 'aria-controls', 'wp-block-search__input-' . $input_id );
+				$button->set_attribute( 'aria-controls', $input_id );
 				$button->set_attribute( 'aria-expanded', 'false' );
 				$button->set_attribute( 'type', 'button' );
 			} else {
@@ -206,6 +208,37 @@ function render_block_core_search( $attributes ) {
 		 data-wp-on--keydown="actions.handleSearchKeydown"
 		 data-wp-on--focusout="actions.handleSearchFocusout"
 		';
+
+		/*
+		 * Server-side versions of the derived state getters in view.ts; keep
+		 * them in sync. Without them, the directives bound to `state.*` resolve
+		 * to nothing when they are processed on the server, which removes the
+		 * attributes set above. The client only receives placeholders for them,
+		 * which the getters in view.ts replace.
+		 */
+		wp_interactivity_state(
+			'core/search',
+			array(
+				'ariaLabel'    => static function () {
+					$context = wp_interactivity_get_context();
+					return ! empty( $context['isSearchInputVisible'] )
+						? ( $context['ariaLabelExpanded'] ?? null )
+						: ( $context['ariaLabelCollapsed'] ?? null );
+				},
+				'ariaControls' => static function () {
+					$context = wp_interactivity_get_context();
+					return ! empty( $context['isSearchInputVisible'] ) ? null : ( $context['inputId'] ?? null );
+				},
+				'type'         => static function () {
+					$context = wp_interactivity_get_context();
+					return ! empty( $context['isSearchInputVisible'] ) ? 'submit' : 'button';
+				},
+				'tabindex'     => static function () {
+					$context = wp_interactivity_get_context();
+					return ! empty( $context['isSearchInputVisible'] ) ? '0' : '-1';
+				},
+			)
+		);
 	}
 
 	/*

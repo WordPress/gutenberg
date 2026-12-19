@@ -98,4 +98,71 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 			$this->get_hidden_inputs( $rendered )
 		);
 	}
+
+	/**
+	 * The button-only block must keep the attributes of its collapsed state
+	 * once the Interactivity API has processed its directives on the server.
+	 */
+	public function test_button_only_keeps_its_collapsed_attributes_after_directive_processing(): void {
+		$rendered = do_blocks( '<!-- wp:search {"buttonPosition":"button-only","buttonUseIcon":true} /-->' );
+
+		$processor = new WP_HTML_Tag_Processor( $rendered );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-search__input' ) ) );
+		$input_id = $processor->get_attribute( 'id' );
+		$this->assertSame( 'true', $processor->get_attribute( 'aria-hidden' ) );
+		$this->assertSame( '-1', $processor->get_attribute( 'tabindex' ) );
+
+		$this->assertTrue( $processor->next_tag( 'BUTTON' ) );
+		$this->assertSame( 'Expand search field', $processor->get_attribute( 'aria-label' ) );
+		$this->assertSame( $input_id, $processor->get_attribute( 'aria-controls' ) );
+		$this->assertSame( 'false', $processor->get_attribute( 'aria-expanded' ) );
+		$this->assertSame( 'button', $processor->get_attribute( 'type' ) );
+	}
+
+	/**
+	 * Each button-only block must resolve its own input, and a block with a
+	 * visible input must be left as it is.
+	 */
+	public function test_each_button_only_block_controls_its_own_input(): void {
+		$rendered = do_blocks(
+			'<!-- wp:search {"buttonPosition":"button-only","buttonUseIcon":true} /-->' .
+			'<!-- wp:search {"buttonPosition":"button-outside"} /-->' .
+			'<!-- wp:search {"buttonPosition":"button-only","buttonUseIcon":true} /-->'
+		);
+
+		$input_ids      = array();
+		$controlled_ids = array();
+		$types          = array();
+		$processor      = new WP_HTML_Tag_Processor( $rendered );
+		while ( $processor->next_tag() ) {
+			if ( 'INPUT' === $processor->get_tag() && $processor->has_class( 'wp-block-search__input' ) ) {
+				$input_ids[] = $processor->get_attribute( 'id' );
+			}
+			if ( 'BUTTON' === $processor->get_tag() ) {
+				$controlled_ids[] = $processor->get_attribute( 'aria-controls' );
+				$types[]          = $processor->get_attribute( 'type' );
+			}
+		}
+
+		$this->assertCount( 3, $input_ids );
+		$this->assertSame( array( $input_ids[0], null, $input_ids[2] ), $controlled_ids );
+		$this->assertSame( array( 'button', 'submit', 'button' ), $types );
+	}
+
+	/**
+	 * The attributes set by the render function are what is left when the
+	 * directives aren't processed, so they must be correct on their own.
+	 */
+	public function test_button_only_controls_its_input_when_directives_are_not_processed(): void {
+		add_filter( 'interactivity_process_directives', '__return_false' );
+
+		$rendered = do_blocks( '<!-- wp:search {"buttonPosition":"button-only","buttonUseIcon":true} /-->' );
+
+		$processor = new WP_HTML_Tag_Processor( $rendered );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-search__input' ) ) );
+		$input_id = $processor->get_attribute( 'id' );
+
+		$this->assertTrue( $processor->next_tag( 'BUTTON' ) );
+		$this->assertSame( $input_id, $processor->get_attribute( 'aria-controls' ) );
+	}
 }
