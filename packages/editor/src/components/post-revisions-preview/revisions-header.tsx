@@ -1,5 +1,9 @@
 import { useSelect, useDispatch } from '@wordpress/data';
-import { Button as WCButton } from '@wordpress/components';
+import {
+	Button as WCButton,
+	__experimentalConfirmDialog as ConfirmDialog,
+} from '@wordpress/components';
+import { useState } from '@wordpress/element';
 import { store as interfaceStore } from '@wordpress/interface';
 import { __, _x, isRTL, sprintf } from '@wordpress/i18n';
 import { dateI18n, getSettings as getDateSettings } from '@wordpress/date';
@@ -9,8 +13,16 @@ import MoreMenu from '../more-menu';
 import PostPreviewButton from '../post-preview-button';
 import RevisionsSlider from './revisions-slider';
 import { store as editorStore } from '../../store';
+import { UNPUBLISHED_POST_STATUSES } from '../../store/constants';
 import { sidebars } from '../sidebar/constants';
 import { unlock } from '../../lock-unlock';
+
+/**
+ * Post fields that restoring a revision replaces. `blocks` is left out: a
+ * change to the blocks also edits `content`, and the `blocks` edit stays after
+ * a save.
+ */
+const RESTORED_FIELDS = [ 'title', 'content', 'excerpt', 'meta' ];
 
 /**
  * Header component for revisions preview mode.
@@ -32,8 +44,18 @@ function RevisionsHeader( {
 		isViewingBrowserBackup,
 		browserBackupDate,
 		sidebarIsOpened,
+		hasUnsavedChangesToLose,
 	} = useSelect( ( select ) => {
 		const editor = unlock( select( editorStore ) );
+		// Restoring a revision saves unsaved changes first only when the post
+		// is not public, so for other posts it replaces them for good.
+		const isSavedBeforeRestore =
+			UNPUBLISHED_POST_STATUSES.includes(
+				editor.getCurrentPostAttribute( 'status' ) as string
+			) &&
+			UNPUBLISHED_POST_STATUSES.includes(
+				editor.getEditedPostAttribute( 'status' ) as string
+			);
 		return {
 			currentRevisionId: editor.getCurrentRevisionId(),
 			isViewingBrowserBackup: editor.isViewingBrowserBackup(),
@@ -42,8 +64,16 @@ function RevisionsHeader( {
 				!! select( interfaceStore ).getActiveComplementaryArea(
 					'core'
 				),
+			hasUnsavedChangesToLose:
+				! isSavedBeforeRestore &&
+				editor.isEditedPostDirty() &&
+				Object.keys( editor.getPostEdits() ).some( ( key ) =>
+					RESTORED_FIELDS.includes( key )
+				),
 		};
 	}, [] );
+
+	const [ isConfirmingRestore, setIsConfirmingRestore ] = useState( false );
 
 	const { setCurrentRevisionId, restoreRevision, restoreBrowserBackup } =
 		unlock( useDispatch( editorStore ) );
@@ -57,6 +87,10 @@ function RevisionsHeader( {
 		if ( isViewingBrowserBackup ) {
 			restoreBrowserBackup();
 		} else if ( currentRevisionId ) {
+			if ( hasUnsavedChangesToLose ) {
+				setIsConfirmingRestore( true );
+				return;
+			}
 			restoreRevision( currentRevisionId );
 		}
 	};
@@ -140,6 +174,22 @@ function RevisionsHeader( {
 						{ __( 'Restore' ) }
 					</WCButton>
 					<MoreMenu isRevisionMode />
+					<ConfirmDialog
+						isOpen={ isConfirmingRestore }
+						confirmButtonText={ __( 'Restore' ) }
+						onConfirm={ () => {
+							setIsConfirmingRestore( false );
+							if ( currentRevisionId ) {
+								restoreRevision( currentRevisionId );
+							}
+						} }
+						onCancel={ () => setIsConfirmingRestore( false ) }
+						size="medium"
+					>
+						{ __(
+							'Are you sure you want to restore this revision? Any unsaved changes will be lost.'
+						) }
+					</ConfirmDialog>
 				</>
 			}
 		/>
