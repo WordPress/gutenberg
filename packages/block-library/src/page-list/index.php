@@ -289,17 +289,20 @@ function render_block_core_page_list( $attributes, $content, $block ) {
 			$active_page_ancestor_ids = get_post_ancestors( $page->ID );
 		}
 
+		/** This filter is documented in wp-includes/post-template.php */
+		$title = apply_filters( 'the_title', $page->post_title, $page->ID );
+
 		if ( $page->post_parent ) {
 			$pages_with_children[ $page->post_parent ][ $page->ID ] = array(
 				'page_id'   => $page->ID,
-				'title'     => $page->post_title,
+				'title'     => $title,
 				'link'      => get_permalink( $page ),
 				'is_active' => $is_active,
 			);
 		} else {
 			$top_level_pages[ $page->ID ] = array(
 				'page_id'   => $page->ID,
-				'title'     => $page->post_title,
+				'title'     => $title,
 				'link'      => get_permalink( $page ),
 				'is_active' => $is_active,
 			);
