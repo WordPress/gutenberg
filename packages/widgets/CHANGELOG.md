@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Legacy Widget: "Convert to blocks" skips block types that are not allowed ([#84183](https://github.com/WordPress/gutenberg/pull/84183)).
+
 ## 5.4.0 (2026-12-16)
 
 ### Enhancements
