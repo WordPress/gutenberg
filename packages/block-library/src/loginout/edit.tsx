@@ -7,6 +7,7 @@ import {
 import { __ } from '@wordpress/i18n';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import LoginFormPreview from './login-form';
 import type { LoginOutAttributes } from './types';
 
 export default function LoginOutEdit( {
@@ -69,10 +70,18 @@ export default function LoginOutEdit( {
 			</InspectorControls>
 			<div
 				{ ...useBlockProps( {
-					className: 'logged-in',
+					// Match the classes of the state shown, as the front end does.
+					className: displayLoginAsForm
+						? 'logged-out has-login-form'
+						: 'logged-in',
 				} ) }
 			>
-				<a href="#login-pseudo-link">{ __( 'Log out' ) }</a>
+				{ displayLoginAsForm ? (
+					// Logged-out visitors see the form, so preview that.
+					<LoginFormPreview />
+				) : (
+					<a href="#login-pseudo-link">{ __( 'Log out' ) }</a>
+				) }
 			</div>
 		</>
 	);
