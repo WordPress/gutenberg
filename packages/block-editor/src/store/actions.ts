@@ -24,6 +24,7 @@ import type { Block, BlockType } from '@wordpress/blocks';
 import type { RichTextData } from '@wordpress/rich-text';
 import {
 	retrieveSelectedAttribute,
+	toRichTextAttributeValue,
 	findRichTextAttributeKey,
 	START_OF_SELECTED_AREA,
 } from '../utils/selection';
@@ -982,9 +983,12 @@ export const __unstableDeleteSelection =
 		} );
 		const newOffset = convertedValue.text.indexOf( START_OF_SELECTED_AREA );
 		const newValue = remove( convertedValue, newOffset, newOffset + 1 );
-		const newHtml = toHTMLString( { value: newValue } );
 
-		updatedAttributes[ newAttributeKey! ] = newHtml;
+		updatedAttributes[ newAttributeKey! ] = toRichTextAttributeValue(
+			targetBlock.name,
+			newAttributeKey!,
+			newValue
+		);
 
 		const selectedBlockClientIds = select.getSelectedBlockClientIds();
 		const replacement = [
@@ -1193,7 +1197,11 @@ export const __unstableSplitSelection =
 				blockA.clientId === blockB.clientId ? [] : blockA.innerBlocks,
 			attributes: {
 				...blockA.attributes,
-				[ attributeKeyA ]: toHTMLString( { value: valueA } ),
+				[ attributeKeyA ]: toRichTextAttributeValue(
+					blockA.name,
+					attributeKeyA,
+					valueA
+				),
 			},
 		};
 
@@ -1206,7 +1214,11 @@ export const __unstableSplitSelection =
 					: blockB.clientId,
 			attributes: {
 				...blockB.attributes,
-				[ attributeKeyB ]: toHTMLString( { value: valueB } ),
+				[ attributeKeyB ]: toRichTextAttributeValue(
+					blockB.name,
+					attributeKeyB,
+					valueB
+				),
 			},
 		};
 
@@ -1592,9 +1604,12 @@ export const mergeBlocks =
 				START_OF_SELECTED_AREA
 			);
 			const newValue = remove( convertedValue, newOffset, newOffset + 1 );
-			const newHtml = toHTMLString( { value: newValue } );
 
-			updatedAttributes[ newAttributeKey! ] = newHtml;
+			updatedAttributes[ newAttributeKey! ] = toRichTextAttributeValue(
+				blockA.name,
+				newAttributeKey!,
+				newValue
+			);
 
 			dispatch.selectionChange(
 				blockA.clientId,

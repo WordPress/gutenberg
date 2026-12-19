@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+-   Rich text: Keep a block's `rich-text` attribute a `RichTextData` instance when a block is split, merged, or has a selection across blocks deleted, or is made with a Markdown shortcut such as `* `. Before, these stored an HTML string, so the attribute's type depended on how the block was made ([#PR_NUMBER](https://github.com/WordPress/gutenberg/pull/PR_NUMBER)).
 -   Duotone: Keep the block's other colors when Duotone is set from the Filters panel in the block inspector ([#88677](https://github.com/WordPress/gutenberg/pull/88677)).
 -   Block List: Pressing Delete inside a Group or other container joins the block with the next one in the same container, also when another block follows the container ([#88713](https://github.com/WordPress/gutenberg/pull/88713)).
 -   Block Preview: Add the `wp-site-blocks` class to previews of more than one root block, so root-level `blockGap` and alignments render as they do on the editor canvas ([#79629](https://github.com/WordPress/gutenberg/pull/79629)).
