@@ -1,37 +1,12 @@
-import path from 'path';
-import { formatResultsErrors } from 'jest-message-util';
 import { stripAnsi } from './strip-ansi.ts';
 import type { FlakyTestResult, ReportedFlakyTest } from './types.ts';
 
 function formatTestErrorMessage( flakyTestResult: FlakyTestResult ) {
-	switch ( flakyTestResult.runner ) {
-		case '@playwright/test': {
-			// Could do a slightly better formatting than this.
-			return stripAnsi(
-				flakyTestResult.results
-					.map( ( result ) => result!.error!.stack )
-					.join( '\n' )
-			);
-		}
-		case 'jest-circus':
-		default: {
-			return stripAnsi(
-				formatResultsErrors(
-					flakyTestResult.results,
-					{
-						rootDir: path.join(
-							process.cwd(),
-							'packages/e2e-tests'
-						),
-						// This is useless just to make typescript happy.
-						testMatch: [],
-					},
-					{ noStackTrace: false },
-					flakyTestResult.path
-				)!
-			);
-		}
-	}
+	return stripAnsi(
+		flakyTestResult.results
+			.map( ( result ) => result.error?.stack )
+			.join( '\n' )
+	);
 }
 
 function renderReportedTest( {

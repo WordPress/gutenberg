@@ -23,7 +23,15 @@ async function run() {
 		flakyTestsDir.map( ( filename ) =>
 			fs
 				.readFile( path.join( artifactPath, filename ), 'utf-8' )
-				.then( ( text ) => JSON.parse( text ) )
+				.then( ( text ) => {
+					const report = JSON.parse( text );
+					if ( report?.runner !== '@playwright/test' ) {
+						throw new Error(
+							`Expected a Playwright flaky test report in ${ filename }.`
+						);
+					}
+					return report;
+				} )
 		)
 	);
 
