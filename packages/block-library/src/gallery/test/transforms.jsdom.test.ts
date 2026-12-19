@@ -46,11 +46,75 @@ describe( 'transforms', () => {
 				sizeSlug: {
 					type: 'string',
 				},
+				align: {
+					type: 'string',
+				},
 			},
 			save: () => null,
 			category: 'media',
 			title: 'Image',
 		} );
+		registerBlockType( 'core/video', {
+			apiVersion: 3,
+			attributes: {
+				src: {
+					type: 'string',
+				},
+				id: {
+					type: 'number',
+				},
+				align: {
+					type: 'string',
+				},
+			},
+			save: () => null,
+			category: 'media',
+			title: 'Video',
+		} );
+	} );
+
+	it( 'transforms Gallery to Image blocks, keeping its videos as Video blocks', () => {
+		const gallery = createBlock( 'core/gallery', { align: 'wide' }, [
+			createBlock( 'core/image', {
+				id: 1,
+				url: 'https://example.com/1.jpg',
+			} ),
+			createBlock( 'core/video', {
+				id: 2,
+				src: 'https://example.com/2.mp4',
+			} ),
+		] );
+
+		const blocks = switchToBlockType( gallery, 'core/image' );
+
+		expect(
+			blocks?.map( ( { name, attributes } ) => [
+				name,
+				attributes.id,
+				attributes.align,
+			] )
+		).toEqual( [
+			[ 'core/image', 1, 'wide' ],
+			[ 'core/video', 2, 'wide' ],
+		] );
+		expect( blocks?.[ 1 ].attributes.src ).toBe(
+			'https://example.com/2.mp4'
+		);
+	} );
+
+	it( 'offers no transform to Image for a gallery of videos only', () => {
+		const gallery = createBlock( 'core/gallery', {}, [
+			createBlock( 'core/video', {
+				id: 2,
+				src: 'https://example.com/2.mp4',
+			} ),
+		] );
+
+		expect(
+			getPossibleBlockTransformations( [ gallery ] ).map(
+				( { name } ) => name
+			)
+		).not.toContain( 'core/image' );
 	} );
 
 	afterAll( () => {

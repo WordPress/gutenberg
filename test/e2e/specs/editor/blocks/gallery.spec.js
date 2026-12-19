@@ -13,6 +13,7 @@ test.use( {
 test.describe( 'Gallery', () => {
 	let uploadedMedia;
 	let landscapeMedia;
+	let videoMedia;
 
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllMedia();
@@ -22,6 +23,9 @@ test.describe( 'Gallery', () => {
 		);
 		landscapeMedia = await requestUtils.uploadMedia(
 			'./assets/200x150_e2e_test_image_opaque.png'
+		);
+		videoMedia = await requestUtils.uploadMedia(
+			'./assets/e2e-test-video.webm'
 		);
 	} );
 
@@ -677,6 +681,141 @@ test.describe( 'Gallery', () => {
 				return Math.abs( firstBox.height - secondBox.height );
 			} )
 			.toBeLessThanOrEqual( 1 );
+	} );
+
+	test.describe( 'with a video', () => {
+		const imageAndVideo = () => ( {
+			name: 'core/gallery',
+			attributes: { linkTo: 'media', sizeSlug: 'medium' },
+			innerBlocks: [
+				{
+					name: 'core/image',
+					attributes: {
+						id: uploadedMedia.id,
+						url: uploadedMedia.source_url,
+					},
+				},
+				{
+					name: 'core/video',
+					attributes: {
+						id: videoMedia.id,
+						src: videoMedia.source_url,
+					},
+				},
+			],
+		} );
+
+		const innerBlocks = async ( editor ) =>
+			( await editor.getBlocks() )[ 0 ].innerBlocks.map(
+				( { name, attributes } ) => [ name, attributes.id ]
+			);
+
+		test( 'keeps the video when images are added with the Add button', async ( {
+			admin,
+			editor,
+			page,
+		} ) => {
+			await admin.createNewPost();
+			await editor.insertBlock( imageAndVideo() );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Gallery',
+				} )
+			);
+
+			await editor.clickBlockToolbarButton( 'Add' );
+			await page
+				.getByRole( 'menuitem', { name: 'Open Media Library' } )
+				.click();
+
+			// The library lists the images not yet in the gallery.
+			const mediaLibrary = page.locator( '.media-modal' );
+			await mediaLibrary
+				.getByRole( 'tab', { name: 'Media Library' } )
+				.click();
+			await mediaLibrary
+				.locator( `li.attachment[data-id="${ landscapeMedia.id }"]` )
+				.click();
+			await mediaLibrary
+				.getByRole( 'button', { name: 'Add to gallery' } )
+				.click();
+			await mediaLibrary
+				.getByRole( 'button', { name: 'Update gallery' } )
+				.click();
+
+			await expect
+				.poll( () => innerBlocks( editor ) )
+				.toEqual( [
+					[ 'core/image', uploadedMedia.id ],
+					[ 'core/video', videoMedia.id ],
+					[ 'core/image', landscapeMedia.id ],
+				] );
+		} );
+
+		test( 'applies the gallery size and link to its images only', async ( {
+			admin,
+			editor,
+		} ) => {
+			await admin.createNewPost();
+			await editor.insertBlock( imageAndVideo() );
+
+			await expect(
+				editor.canvas.getByRole( 'document', { name: 'Block: Image' } )
+			).toContainClass( 'size-medium' );
+
+			const [ , video ] = ( await editor.getBlocks() )[ 0 ].innerBlocks;
+			expect( video.attributes ).not.toHaveProperty( 'href' );
+			expect( video.attributes ).not.toHaveProperty( 'sizeSlug' );
+			expect( video.attributes ).not.toHaveProperty( 'linkDestination' );
+		} );
+
+		test( 'sizes the video as its images in the editor', async ( {
+			admin,
+			editor,
+		} ) => {
+			await admin.createNewPost();
+			await editor.insertBlock( imageAndVideo() );
+
+			const image = editor.canvas.getByRole( 'document', {
+				name: 'Block: Image',
+			} );
+			const video = editor.canvas.getByRole( 'document', {
+				name: 'Block: Video',
+			} );
+			await expect( video ).toBeVisible();
+
+			await expect
+				.poll( async () => {
+					const imageBox = await image.boundingBox();
+					const videoBox = await video.boundingBox();
+					return (
+						Math.abs( imageBox.width - videoBox.width ) < 2 &&
+						Math.abs( imageBox.y - videoBox.y ) < 2
+					);
+				} )
+				.toBe( true );
+		} );
+
+		test( 'transforms to images, keeping the video', async ( {
+			admin,
+			editor,
+		} ) => {
+			await admin.createNewPost();
+			await editor.insertBlock( imageAndVideo() );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Gallery',
+				} )
+			);
+
+			await editor.transformBlockTo( 'core/image' );
+
+			await expect
+				.poll( async () =>
+					( await editor.getBlocks() ).map( ( { name } ) => name )
+				)
+				.toEqual( [ 'core/image', 'core/video' ] );
+		} );
 	} );
 } );
 

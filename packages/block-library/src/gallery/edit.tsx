@@ -34,7 +34,12 @@ import {
 	fullscreen,
 } from '@wordpress/icons';
 import { sharedIcon } from './shared-icon';
-import { getImageAttributes, isGalleryFlexLayout } from './shared';
+import {
+	getImageAttributes,
+	isGalleryFlexLayout,
+	isImageBlock,
+	keepUnchosenBlocks,
+} from './shared';
 import { getHrefAndDestination } from './utils';
 import { getDefaultLinkDestination } from '../image/utils';
 import Gallery from './gallery';
@@ -93,6 +98,10 @@ const PLACEHOLDER_TEXT = __(
 );
 
 const DEFAULT_BLOCK = { name: 'core/image' };
+
+// Whether the media library shows an inner block's media: the media chosen
+// there replaces only these blocks.
+const canBeChosen = isImageBlock;
 const EMPTY_ARRAY: string[] = [];
 
 export default function GalleryEdit( props: GalleryEditProps ) {
@@ -195,6 +204,10 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 	);
 
 	const hasImages = !! innerBlockImages.length;
+	const imageBlocks = useMemo(
+		() => innerBlockImages.filter( isImageBlock ),
+		[ innerBlockImages ]
+	);
 
 	// The static "Order by" control shows the last sort applied from it, for as
 	// long as the images stay in the sequence that sort produced. Any other
@@ -218,7 +231,7 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 	} );
 
 	useApplyGallerySettings(
-		innerBlockImages,
+		imageBlocks,
 		mediaById,
 		( imageAttributes: GalleryImageBlockAttributes ) =>
 			getImageAttributes(
@@ -282,8 +295,10 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 
 		const selectedIds = new Set( processedImages.map( ( img ) => img.id ) );
 		const existingImageBlocks = ! newFileUploads
-			? innerBlockImages.filter( ( block ) =>
-					selectedIds.has( block.attributes.id )
+			? innerBlockImages.filter(
+					( block ) =>
+						canBeChosen( block ) &&
+						selectedIds.has( block.attributes.id )
 				)
 			: innerBlockImages;
 
@@ -304,15 +319,24 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 			} );
 		} );
 
+		const chosenBlocks = existingImageBlocks
+			.concat( newBlocks )
+			.sort(
+				( a, b ) =>
+					newOrderMap[ a.attributes.id! ] -
+					newOrderMap[ b.attributes.id! ]
+			);
 		replaceInnerBlocks(
 			clientId,
-			existingImageBlocks
-				.concat( newBlocks )
-				.sort(
-					( a, b ) =>
-						newOrderMap[ a.attributes.id! ] -
-						newOrderMap[ b.attributes.id! ]
-				)
+			// Uploads are added to all the blocks; a choice in the media library
+			// replaces the blocks it shows, and keeps the others in place.
+			newFileUploads
+				? chosenBlocks
+				: keepUnchosenBlocks(
+						chosenBlocks,
+						innerBlockImages,
+						canBeChosen
+					)
 		);
 
 		// Select the first block to scroll into view when new blocks are added.
@@ -331,9 +355,9 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 			media?: GalleryMedia
 		) => Record< string, unknown >
 	) {
-		const images = getBlocks(
-			clientId
-		) as Block< GalleryImageBlockAttributes >[];
+		const images = (
+			getBlocks( clientId ) as Block< GalleryImageBlockAttributes >[]
+		 ).filter( isImageBlock );
 		updateBlockAttributes(
 			images.map( ( block ) => block.clientId ),
 			Object.fromEntries(
