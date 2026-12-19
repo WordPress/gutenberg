@@ -546,6 +546,7 @@ function block_core_image_print_lightbox_overlay() {
 			data-wp-bind--aria-modal="state.ariaModal"
 			data-wp-class--active="state.overlayEnabled"
 			data-wp-class--show-closing-animation="state.overlayOpened"
+			data-wp-class--is-loading="state.isEnlargedImageLoading"
 			data-wp-watch---focus="callbacks.setOverlayFocus"
 			data-wp-watch---inert="callbacks.setInertElements"
 			data-wp-on--keydown="actions.handleKeydown"
@@ -580,6 +581,8 @@ function block_core_image_print_lightbox_overlay() {
 							data-wp-bind--style="state.imgStyles"
 							data-wp-bind--src="state.enlargedSrc"
 							data-wp-bind--srcset="state.enlargedSrcset"
+							data-wp-on--load="actions.handleEnlargedImageLoad"
+							data-wp-on--error="actions.handleEnlargedImageLoad"
 							sizes="100vw"
 						>
 					</figure>
@@ -602,6 +605,7 @@ function block_core_image_print_lightbox_overlay() {
 				</button>
 				<div data-wp-text="state.ariaLabel" aria-live="polite" aria-atomic="true" class="screen-reader-text"></div>
 				<div class="scrim" style="background-color: {$background_color}" aria-hidden="true" data-wp-on--click="actions.hideLightbox"></div>
+				<svg class="wp-lightbox-loading-indicator" style="color:{$close_button_color}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="m 12 0 a 12 12 0 0 1 0 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path></svg>
 		</div>
 HTML;
 }

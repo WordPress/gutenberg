@@ -272,6 +272,7 @@ const { state, actions, callbacks } = store< LightboxStore >(
 			selectedGalleryId: null,
 			preloadTimers: new Map(),
 			preloadedImageIds: new Set(),
+			loadedEnlargedSrcs: {},
 			get galleryImages(): ( string | null )[] {
 				if ( ! state.selectedGalleryId ) {
 					return [ state.selectedImageId ];
@@ -362,6 +363,12 @@ const { state, actions, callbacks } = store< LightboxStore >(
 			},
 			get enlargedSrcset(): string {
 				return getImageSrcset( state.selectedImage! );
+			},
+			get isEnlargedImageLoading(): boolean {
+				return (
+					state.overlayOpened &&
+					! state.loadedEnlargedSrcs[ state.enlargedSrc ]
+				);
 			},
 			get figureStyles(): string | false {
 				return (
@@ -463,6 +470,15 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				state.selectedImageId = state.galleryImages[ nextIndex ];
 				callbacks.setOverlayStyles();
 			} ),
+			handleEnlargedImageLoad() {
+				const { ref } = getElement() as {
+					ref: HTMLImageElement | null;
+				};
+				const src = ref?.getAttribute( 'src' );
+				if ( src ) {
+					state.loadedEnlargedSrcs[ src ] = true;
+				}
+			},
 			handleKeydown: withSyncEvent( ( event: KeyboardEvent ) => {
 				if ( state.overlayEnabled ) {
 					if ( event.key === 'Escape' ) {
