@@ -7,8 +7,8 @@ import deprecated from './deprecated';
 import transforms from './transforms';
 import type { PostAuthorNameAttributes } from './types';
 
-const metadata: BlockModule< PostAuthorNameAttributes >[ 'metadata' ] =
-	blockJson;
+const metadata =
+	blockJson as BlockModule< PostAuthorNameAttributes >[ 'metadata' ];
 const { name } = blockJson;
 export { metadata, name };
 
