@@ -1211,6 +1211,19 @@ export function __unstableIsSelectionMergeable(
 		? selectionStart.clientId
 		: selectionEnd.clientId;
 
+	// Merging the selection removes every selected block except the target
+	// block, so it's not mergeable if any of them can't be removed.
+	if (
+		! canRemoveBlocks(
+			state,
+			getSelectedBlockClientIds( state ).filter(
+				( clientId ) => clientId !== targetBlockClientId
+			)
+		)
+	) {
+		return false;
+	}
+
 	const targetBlockName = getBlockName( state, targetBlockClientId! )!;
 	const targetBlockType = getBlockType( targetBlockName )!;
 
