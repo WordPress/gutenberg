@@ -295,11 +295,11 @@ export default function PostExcerptEditor(
 		// The rendered excerpt is outdated once a stored one is cleared.
 		( fullExcerpt?.raw ? '' : strippedRenderedExcerpt.trim() );
 
+	// Outer whitespace doesn't count towards the limit, as on the front end.
+	const excerptText = rawOrRenderedExcerpt.trim();
 	let trimmedExcerpt = '';
 	if ( wordCountType === 'words' ) {
-		trimmedExcerpt = rawOrRenderedExcerpt
-			.split( /\s+/, excerptLength )
-			.join( ' ' );
+		trimmedExcerpt = excerptText.split( /\s+/, excerptLength ).join( ' ' );
 	} else if ( wordCountType === 'characters_excluding_spaces' ) {
 		/*
 		 * 1. Split the excerpt at the character limit,
@@ -309,7 +309,7 @@ export default function PostExcerptEditor(
 		 * 3. Add the number to the length of the visible excerpt,
 		 * so that the spaces are excluded from the word count.
 		 */
-		const excerptWithSpaces = rawOrRenderedExcerpt
+		const excerptWithSpaces = excerptText
 			.split( '', excerptLength )
 			.join( '' );
 
@@ -317,16 +317,14 @@ export default function PostExcerptEditor(
 			excerptWithSpaces.length -
 			excerptWithSpaces.replaceAll( ' ', '' ).length;
 
-		trimmedExcerpt = rawOrRenderedExcerpt
+		trimmedExcerpt = excerptText
 			.split( '', excerptLength + numberOfSpaces )
 			.join( '' );
 	} else if ( wordCountType === 'characters_including_spaces' ) {
-		trimmedExcerpt = rawOrRenderedExcerpt
-			.split( '', excerptLength )
-			.join( '' );
+		trimmedExcerpt = excerptText.split( '', excerptLength ).join( '' );
 	}
 
-	const isTrimmed = trimmedExcerpt !== rawOrRenderedExcerpt;
+	const isTrimmed = trimmedExcerpt !== excerptText;
 
 	const excerptContent = isEditable ? (
 		<RichText

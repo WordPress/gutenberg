@@ -233,7 +233,7 @@ test.describe( 'Post Excerpt', () => {
 			method: 'POST',
 			path: '/wp/v2/posts',
 			data: {
-				excerpt: ' Hello world',
+				excerpt: '  Hello world  ',
 				content: '<!-- wp:post-excerpt /-->',
 				status: 'draft',
 			},
@@ -244,6 +244,6 @@ test.describe( 'Post Excerpt', () => {
 				name: 'Excerpt text',
 				exact: true,
 			} )
-		).toHaveJSProperty( 'textContent', ' Hello world' );
+		).toHaveJSProperty( 'textContent', '  Hello world  ' );
 	} );
 } );
