@@ -184,7 +184,7 @@ const getCoreMediaQuery = (
 	query: InserterMediaRequest & Record< string, unknown > = {}
 ) => ( {
 	...query,
-	orderBy: !! query?.search ? 'relevance' : 'date',
+	orderby: !! query?.search ? 'relevance' : 'date',
 } );
 
 const coreMediaFetch = async (

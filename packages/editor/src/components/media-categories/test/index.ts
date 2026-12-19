@@ -68,7 +68,7 @@ describe( 'getInserterMediaCategories', () => {
 			per_page: 20,
 			media_type: 'image',
 			parent: 42,
-			orderBy: 'date',
+			orderby: 'date',
 		};
 		expect( getEntityRecords ).toHaveBeenCalledWith(
 			'postType',
@@ -234,7 +234,7 @@ describe( 'getInserterMediaCategories', () => {
 					per_page: 20,
 					media_type: 'image',
 					parent: 42,
-					orderBy: 'date',
+					orderby: 'date',
 				},
 			]
 		);
@@ -297,7 +297,7 @@ describe( 'getInserterMediaCategories', () => {
 				{
 					per_page: 20,
 					media_type: 'image',
-					orderBy: 'date',
+					orderby: 'date',
 				},
 			]
 		);
