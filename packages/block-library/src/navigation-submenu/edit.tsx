@@ -67,11 +67,15 @@ export default function NavigationSubmenuEdit( {
 		blockEditingMode !== 'default' ? true : submenuVisibility === 'click';
 
 	// URL binding logic
-	const { hasUrlBinding, isBoundEntityAvailable, entityRecord } =
-		useEntityBinding( {
-			clientId,
-			attributes,
-		} );
+	const {
+		hasUrlBinding,
+		isBoundEntityAvailable,
+		entityRecord,
+		isEntityHomepage,
+	} = useEntityBinding( {
+		clientId,
+		attributes,
+	} );
 
 	const handleLinkChange = useHandleLinkChange( {
 		clientId,
@@ -389,6 +393,7 @@ export default function NavigationSubmenuEdit( {
 								entityRecord,
 								hasBinding: hasUrlBinding,
 								isEntityAvailable: isBoundEntityAvailable,
+								isEntityHomepage,
 							} }
 							onClose={ () => {
 								setIsLinkOpen( false );

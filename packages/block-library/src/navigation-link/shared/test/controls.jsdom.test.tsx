@@ -300,4 +300,37 @@ describe( 'Controls', () => {
 			expect( screen.getByText( 'View' ) ).toBeVisible();
 		} );
 	} );
+
+	describe( 'Link preview badges', () => {
+		it( 'shows "Page" and "Draft", not "Homepage", for a bound draft page that is not the front page', () => {
+			vi.mocked( useEntityBinding ).mockReturnValue( {
+				hasUrlBinding: true,
+				isBoundEntityAvailable: true,
+				entityRecord: {
+					id: 123,
+					status: 'draft',
+					title: { rendered: 'Draft page' },
+				},
+				isEntityHomepage: false,
+				clearBinding: vi.fn(),
+			} as never );
+
+			render(
+				<Controls
+					{ ...defaultProps }
+					attributes={ {
+						...defaultProps.attributes,
+						url: 'https://example.com/?page_id=123',
+						type: 'page',
+						kind: 'post-type',
+						id: 123,
+					} }
+				/>
+			);
+
+			expect( screen.getByText( 'Page' ) ).toBeVisible();
+			expect( screen.getByText( 'Draft' ) ).toBeVisible();
+			expect( screen.queryByText( 'Homepage' ) ).not.toBeInTheDocument();
+		} );
+	} );
 } );
