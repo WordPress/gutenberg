@@ -1,3 +1,4 @@
+import { useEvent } from '@wordpress/compose';
 import { useEffect, useRef } from '@wordpress/element';
 import { isAppleOS } from '@wordpress/keycodes';
 import { SELECTION_CHECKBOX_CLASS } from '../../dataviews-selection-checkbox';
@@ -128,6 +129,11 @@ export function getClosestSelectedId( {
 // plain click on the selected item may clear it. See `useSelectionProps`.
 export type SelectionMode = 'multi' | 'single-required' | 'single-clearable';
 
+export type ItemSelectionHandler = (
+	id: string,
+	event: React.MouseEvent
+) => void;
+
 export interface SelectionProps {
 	onMouseDown: ( event: React.MouseEvent ) => void;
 	onClickCapture: ( event: React.MouseEvent ) => void;
@@ -228,136 +234,152 @@ export default function useSelectionProps< Item >( {
 	}, [] );
 
 	// The ids of all selectable items, in the order the layout renders them;
-	// ranges follow this order.
-	const selectableIds = data.filter( isItemSelectable ).map( getItemId );
-	const selectableIdSet = new Set( selectableIds );
-	const hasSelectableItems = selectableIds.length > 0;
+	// ranges follow this order. Computed on demand: only gestures need them.
+	const getSelectableIds = () =>
+		data.filter( isItemSelectable ).map( getItemId );
 	// A single-select view has no range to extend and no second item to add, so
 	// the modifier gestures have nothing to offer; plain clicks, when they
-	// select, are handled in `onClick` below.
-	const hasRangeGesture = hasSelectableItems && isMultiselect;
+	// select, are handled in `onItemClick` below.
+	const hasRangeGesture = () =>
+		isMultiselect && data.some( isItemSelectable );
 
-	const getSelectionProps = ( id: string ): SelectionProps => {
-		const isSelectable = selectableIdSet.has( id );
-		return {
-			// When a plain click selects, that click is also what anchors the
-			// range a following Shift+Click extends from. Modifier clicks never
-			// reach here: `onClickCapture` stops them.
-			...( shouldSelectOnClick && {
-				onClick: () => {
-					if ( allowDeselect && selection.includes( id ) ) {
-						onChangeSelection(
-							selection.filter( ( itemId ) => id !== itemId )
-						);
-					} else {
-						onChangeSelection(
-							isMultiselect ? [ ...selection, id ] : [ id ]
-						);
-					}
+	// The handlers take the id of the item and keep their identity across
+	// renders, so memoized items can receive them.
+
+	// When a plain click selects, that click is also what anchors the range a
+	// following Shift+Click extends from. Modifier clicks never reach here:
+	// `onItemClickCapture` stops them.
+	const onItemClick = useEvent( ( id: string ) => {
+		if ( allowDeselect && selection.includes( id ) ) {
+			onChangeSelection(
+				selection.filter( ( itemId ) => id !== itemId )
+			);
+		} else {
+			onChangeSelection( isMultiselect ? [ ...selection, id ] : [ id ] );
+		}
+		anchorTo( id );
+	} );
+
+	const onItemMouseDown = useEvent(
+		( _id: string, event: React.MouseEvent ) => {
+			// Prevent native text selection from swallowing the
+			// Shift+Click range selection gesture.
+			if ( event.button === 0 && event.shiftKey && hasRangeGesture() ) {
+				event.preventDefault();
+			}
+		}
+	);
+
+	const onItemClickCapture = useEvent(
+		( id: string, event: React.MouseEvent ) => {
+			if ( ! hasRangeGesture() ) {
+				return;
+			}
+
+			const isModifierKeyPressed = isAppleOS()
+				? event.metaKey
+				: event.ctrlKey;
+			const isSelectionCheckboxClick =
+				event.target instanceof Element &&
+				!! event.target.closest( `.${ SELECTION_CHECKBOX_CLASS }` );
+			const selectableIds = getSelectableIds();
+			const selectableIdSet = new Set( selectableIds );
+			const isSelectable = selectableIdSet.has( id );
+
+			if ( ! isModifierKeyPressed && ! event.shiftKey ) {
+				// A plain click on the item's selection checkbox toggles
+				// it in the checkbox's own handler; it only anchors a new
+				// gesture here.
+				if ( isSelectable && isSelectionCheckboxClick ) {
 					anchorTo( id );
-				},
-			} ),
-			onMouseDown: ( event: React.MouseEvent ) => {
-				// Prevent native text selection from swallowing the
-				// Shift+Click range selection gesture.
-				if ( event.button === 0 && event.shiftKey && hasRangeGesture ) {
-					event.preventDefault();
 				}
-			},
-			onClickCapture: ( event: React.MouseEvent ) => {
-				if ( ! hasRangeGesture ) {
-					return;
-				}
+				return;
+			}
 
-				const isModifierKeyPressed = isAppleOS()
-					? event.metaKey
-					: event.ctrlKey;
-				const isSelectionCheckboxClick =
-					event.target instanceof Element &&
-					!! event.target.closest( `.${ SELECTION_CHECKBOX_CLASS }` );
+			if (
+				isTouchDeviceRef.current ||
+				document.getSelection()?.type === 'Range'
+			) {
+				return;
+			}
 
-				if ( ! isModifierKeyPressed && ! event.shiftKey ) {
-					// A plain click on the item's selection checkbox toggles
-					// it in the checkbox's own handler; it only anchors a new
-					// gesture here.
-					if ( isSelectable && isSelectionCheckboxClick ) {
-						anchorTo( id );
-					}
-					return;
-				}
+			// Intercept the click before inner clickable elements can
+			// handle (or the browser can act on) it: with a modifier
+			// pressed the gesture is about selection. Non-selectable
+			// items swallow it without changing the selection, so the
+			// gesture behaves consistently across a view where only some
+			// items are selectable.
+			event.stopPropagation();
+			// Except on the checkbox itself, whose native toggle always
+			// matches the target's new state: cancelling it would revert
+			// the input's checked state after React has re-rendered,
+			// leaving the checkbox visually out of sync.
+			if ( ! isSelectionCheckboxClick ) {
+				event.preventDefault();
+			}
 
-				if (
-					isTouchDeviceRef.current ||
-					document.getSelection()?.type === 'Range'
-				) {
-					return;
-				}
+			if ( ! isSelectable ) {
+				return;
+			}
 
-				// Intercept the click before inner clickable elements can
-				// handle (or the browser can act on) it: with a modifier
-				// pressed the gesture is about selection. Non-selectable
-				// items swallow it without changing the selection, so the
-				// gesture behaves consistently across a view where only some
-				// items are selectable.
-				event.stopPropagation();
-				// Except on the checkbox itself, whose native toggle always
-				// matches the target's new state: cancelling it would revert
-				// the input's checked state after React has re-rendered,
-				// leaving the checkbox visually out of sync.
-				if ( ! isSelectionCheckboxClick ) {
-					event.preventDefault();
-				}
-
-				if ( ! isSelectable ) {
-					return;
-				}
-
-				if ( event.shiftKey ) {
-					let gesture = gestureRef.current;
-					if (
-						! gesture ||
-						! selectableIdSet.has( gesture.anchorId )
-					) {
-						// Without a usable anchor, start a gesture from the
-						// selected item nearest the target, falling back to
-						// the target itself when nothing is selected.
-						gesture = {
-							anchorId:
-								getClosestSelectedId( {
-									targetId: id,
-									orderedIds: selectableIds,
-									selection,
-								} ) ?? id,
-							lastTargetId: null,
-						};
-					}
-					onChangeSelection(
-						getRangeSelection( {
-							anchorId: gesture.anchorId,
-							targetId: id,
-							lastTargetId: gesture.lastTargetId,
-							orderedIds: selectableIds,
-							selection,
-						} )
-					);
-					// The anchor stays put so a subsequent Shift+Click
-					// redefines the range rather than extending from here.
-					gestureRef.current = {
-						anchorId: gesture.anchorId,
-						lastTargetId: id,
+			if ( event.shiftKey ) {
+				let gesture = gestureRef.current;
+				if ( ! gesture || ! selectableIdSet.has( gesture.anchorId ) ) {
+					// Without a usable anchor, start a gesture from the
+					// selected item nearest the target, falling back to
+					// the target itself when nothing is selected.
+					gesture = {
+						anchorId:
+							getClosestSelectedId( {
+								targetId: id,
+								orderedIds: selectableIds,
+								selection,
+							} ) ?? id,
+						lastTargetId: null,
 					};
-				} else {
-					// Handle non-consecutive selection with Ctrl/Cmd+Click.
-					onChangeSelection(
-						selection.includes( id )
-							? selection.filter( ( itemId ) => id !== itemId )
-							: [ ...selection, id ]
-					);
-					anchorTo( id );
 				}
-			},
-		};
-	};
+				onChangeSelection(
+					getRangeSelection( {
+						anchorId: gesture.anchorId,
+						targetId: id,
+						lastTargetId: gesture.lastTargetId,
+						orderedIds: selectableIds,
+						selection,
+					} )
+				);
+				// The anchor stays put so a subsequent Shift+Click
+				// redefines the range rather than extending from here.
+				gestureRef.current = {
+					anchorId: gesture.anchorId,
+					lastTargetId: id,
+				};
+			} else {
+				// Handle non-consecutive selection with Ctrl/Cmd+Click.
+				onChangeSelection(
+					selection.includes( id )
+						? selection.filter( ( itemId ) => id !== itemId )
+						: [ ...selection, id ]
+				);
+				anchorTo( id );
+			}
+		}
+	);
 
-	return { getSelectionProps };
+	// For layouts whose items are not memoized.
+	const getSelectionProps = ( id: string ): SelectionProps => ( {
+		...( shouldSelectOnClick && {
+			onClick: () => onItemClick( id ),
+		} ),
+		onMouseDown: ( event: React.MouseEvent ) =>
+			onItemMouseDown( id, event ),
+		onClickCapture: ( event: React.MouseEvent ) =>
+			onItemClickCapture( id, event ),
+	} );
+
+	return {
+		getSelectionProps,
+		onItemClick: shouldSelectOnClick ? onItemClick : undefined,
+		onItemMouseDown,
+		onItemClickCapture,
+	};
 }

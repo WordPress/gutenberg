@@ -120,9 +120,9 @@ function GridItem< Item >( {
 			</div>
 			<DataViewsSelectionCheckbox
 				item={ item }
-				selection={ selection }
+				id={ id }
+				isSelected={ isSelected }
 				onChangeSelection={ onChangeSelection }
-				getItemId={ getItemId }
 				titleField={ titleField }
 				disabled={ false }
 				aria-hidden

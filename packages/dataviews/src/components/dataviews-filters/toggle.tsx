@@ -1,4 +1,10 @@
-import { useContext, useRef, useCallback, useEffect } from '@wordpress/element';
+import {
+	memo,
+	useContext,
+	useRef,
+	useCallback,
+	useEffect,
+} from '@wordpress/element';
 import { Button as WCButton } from '@wordpress/components';
 import { funnel } from '@wordpress/icons';
 import { __, _x } from '@wordpress/i18n';
@@ -115,4 +121,4 @@ function FilterVisibilityToggle( {
 	);
 }
 
-export default FiltersToggle;
+export default memo( FiltersToggle );

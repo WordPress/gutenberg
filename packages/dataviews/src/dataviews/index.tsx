@@ -6,6 +6,7 @@ import {
 	useRef,
 	useState,
 } from '@wordpress/element';
+import { useEvent } from '@wordpress/compose';
 import { Stack, useEnableWpCompatOverlaySlot } from '@wordpress/ui';
 import deprecated from '@wordpress/deprecated';
 import DataViewsContext from '../components/dataviews-context';
@@ -36,6 +37,7 @@ const defaultGetItemId = ( item: ItemWithId ) => item.id;
 const defaultIsItemClickable = () => true;
 const EMPTY_ARRAY: any[] = [];
 const DEFAULT_LAYOUTS: SupportedLayouts = { table: {}, grid: {}, list: {} };
+const DEFAULT_CONFIG = { perPageSizes: [ 10, 20, 50, 100 ] };
 
 const dataViewsLayouts = VIEW_LAYOUTS.filter(
 	( viewLayout ) => ! viewLayout.isPicker
@@ -106,7 +108,7 @@ function DataViews< Item >( {
 	isItemClickable = defaultIsItemClickable,
 	header,
 	children,
-	config = { perPageSizes: [ 10, 20, 50, 100 ] },
+	config = DEFAULT_CONFIG,
 	empty,
 	onReset,
 }: DataViewsProps< Item > ) {
@@ -136,19 +138,11 @@ function DataViews< Item >( {
 		hasInitiallyLoaded: boolean;
 		setVisibleEntries?: React.Dispatch< React.SetStateAction< number[] > >;
 	};
+	const stableOnClickItem = useEvent( onClickItem );
+	const _onClickItem = onClickItem ? stableOnClickItem : undefined;
 	const containerRef = useRef< HTMLDivElement >( null );
 	const [ containerWidth, resizeObserverRef ] = useContainerWidth();
 	const [ openedFilter, setOpenedFilter ] = useState< string | null >( null );
-	function setSelectionWithChange( value: SelectionOrUpdater ) {
-		const newValue =
-			typeof value === 'function' ? value( selection ) : value;
-		if ( isUncontrolled ) {
-			setSelectionState( newValue );
-		}
-		if ( onChangeSelection ) {
-			onChangeSelection( newValue );
-		}
-	}
 	const _fields = useMemo( () => normalizeFields( fields ), [ fields ] );
 	// When infinite scroll is enabled, don't filter selection by current data
 	// because items may be scrolled out of view but still selected.
@@ -156,10 +150,23 @@ function DataViews< Item >( {
 		if ( view.infiniteScrollEnabled ) {
 			return selection;
 		}
-		return selection.filter( ( id ) =>
-			data.some( ( item ) => getItemId( item ) === id )
-		);
+		const ids = new Set( data.map( ( item ) => getItemId( item ) ) );
+		const selectionInData = selection.filter( ( id ) => ids.has( id ) );
+		// Keep the identity of the selection when nothing was filtered out.
+		return selectionInData.length === selection.length
+			? selection
+			: selectionInData;
 	}, [ selection, data, getItemId, view.infiniteScrollEnabled ] );
+	const setSelectionWithChange = useEvent( ( value: SelectionOrUpdater ) => {
+		const newValue =
+			typeof value === 'function' ? value( _selection ) : value;
+		if ( isUncontrolled ) {
+			setSelectionState( newValue );
+		}
+		if ( onChangeSelection ) {
+			onChangeSelection( newValue );
+		}
+	} );
 
 	const filters = useFilters( _fields, view );
 	const hasPrimaryOrLockedFilters = useMemo(
@@ -213,43 +220,79 @@ function DataViews< Item >( {
 		[ defaultLayoutsProperty ]
 	);
 
+	// Consumers commonly pass a new `paginationInfo` object on every render.
+	const { totalItems, totalPages } = displayPaginationInfo;
+	const contextPaginationInfo = useMemo(
+		() => ( { totalItems, totalPages } ),
+		[ totalItems, totalPages ]
+	);
+
+	const contextValue = useMemo(
+		() => ( {
+			view,
+			onChangeView,
+			fields: _fields,
+			actions,
+			data: displayData,
+			isLoading,
+			paginationInfo: contextPaginationInfo,
+			selection: _selection,
+			onChangeSelection: setSelectionWithChange,
+			openedFilter,
+			setOpenedFilter,
+			getItemId,
+			getItemLevel,
+			isItemClickable,
+			onClickItem: _onClickItem,
+			renderItemLink,
+			containerWidth,
+			containerRef,
+			resizeObserverRef,
+			defaultLayouts,
+			filters,
+			isShowingFilter,
+			setIsShowingFilter,
+			config,
+			empty,
+			hasInitiallyLoaded,
+			onReset,
+			intersectionObserver,
+		} ),
+		[
+			view,
+			onChangeView,
+			_fields,
+			actions,
+			displayData,
+			isLoading,
+			contextPaginationInfo,
+			_selection,
+			setSelectionWithChange,
+			openedFilter,
+			getItemId,
+			getItemLevel,
+			isItemClickable,
+			_onClickItem,
+			renderItemLink,
+			containerWidth,
+			resizeObserverRef,
+			defaultLayouts,
+			filters,
+			isShowingFilter,
+			config,
+			empty,
+			hasInitiallyLoaded,
+			onReset,
+			intersectionObserver,
+		]
+	);
+
 	if ( ! defaultLayouts[ view.type ] ) {
 		return null;
 	}
 
 	return (
-		<DataViewsContext.Provider
-			value={ {
-				view,
-				onChangeView,
-				fields: _fields,
-				actions,
-				data: displayData,
-				isLoading,
-				paginationInfo: displayPaginationInfo,
-				selection: _selection,
-				onChangeSelection: setSelectionWithChange,
-				openedFilter,
-				setOpenedFilter,
-				getItemId,
-				getItemLevel,
-				isItemClickable,
-				onClickItem,
-				renderItemLink,
-				containerWidth,
-				containerRef,
-				resizeObserverRef,
-				defaultLayouts,
-				filters,
-				isShowingFilter,
-				setIsShowingFilter,
-				config,
-				empty,
-				hasInitiallyLoaded,
-				onReset,
-				intersectionObserver,
-			} }
-		>
+		<DataViewsContext.Provider value={ contextValue }>
 			<div className="dataviews-wrapper">
 				{ children ?? (
 					<DefaultUI

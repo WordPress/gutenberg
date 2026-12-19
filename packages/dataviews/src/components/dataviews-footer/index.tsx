@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useContext } from '@wordpress/element';
+import { memo, useContext } from '@wordpress/element';
 import { inertValue } from '@wordpress/react-inert-value';
 import { Stack } from '@wordpress/ui';
 import DataViewsContext from '../dataviews-context';
@@ -13,7 +13,7 @@ import DataViewsItemCount from './item-count';
 
 const EMPTY_ARRAY: [] = [];
 
-export default function DataViewsFooter() {
+function DataViewsFooter() {
 	const {
 		view,
 		paginationInfo: { totalItems = 0, totalPages },
@@ -57,3 +57,5 @@ export default function DataViewsFooter() {
 		</div>
 	);
 }
+
+export default memo( DataViewsFooter );

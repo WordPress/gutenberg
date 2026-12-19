@@ -9,6 +9,8 @@
 -   DataForm: Add a `descriptionVisibility` option to the `card` layout. Set it to `'always'` to show the card's description in its header, so it stays visible while the card is collapsed ([#87813](https://github.com/WordPress/gutenberg/pull/87813)).
 -   DataViews: Wrap long values in table columns and clamp them to three lines, with a "Show more" button that shows the rest in place. Long values no longer run into the next columns. Fields with their own `render` keep control of how their value fits ([#87097](https://github.com/WordPress/gutenberg/pull/87097)).
 -   Show a selected item in the `grid` and `pickerGrid` layouts with a neutral background behind the whole card, as a selected table row has, instead of a dark ring outside the preview. Cards no longer end with padding below their content, including empty badges and fields, so the background has an even inset ([#87895](https://github.com/WordPress/gutenberg/pull/87895)).
+-   DataViews: Only re-render the items an interaction changes. Selecting an item, scrolling a table, resizing a grid, hovering a list item, changing a part of the view that items don't depend on, or re-rendering the component that renders `DataViews` no longer re-renders every item. For this to hold, pass the same `fields` and `actions` from one render to the next, as well as the same `getItemId`, `getItemLevel`, `isItemClickable` and `renderItemLink` callbacks.
+-   Grid layout: Render the items once the width of the grid is known, instead of rendering them all in a single column first and mounting them again in their rows.
 
 ### Bug Fixes
 

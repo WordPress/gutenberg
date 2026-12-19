@@ -2,18 +2,20 @@ import { useContext, useEffect } from '@wordpress/element';
 import DataViewsContext from '../../dataviews-context';
 
 /**
- * Hook to set up an IntersectionObserver for infinite scroll items.
- * Observes the element and triggers the callback when the item becomes visible.
+ * Hook to observe an infinite scroll item with the given IntersectionObserver.
  *
- * @param elementRef - Ref to the DOM element to observe.
- * @param posinset   - The position of the item in the set (1-based index).
+ * Takes the observer as an argument, so memoized items don't have to read
+ * `DataViewsContext` for it.
+ *
+ * @param elementRef           - Ref to the DOM element to observe.
+ * @param posinset             - The position of the item in the set (1-based index).
+ * @param intersectionObserver - The observer shared by the items of the view.
  */
-export function useIntersectionObserver(
+export function useObservedItem(
 	elementRef: React.RefObject< HTMLElement | null >,
-	posinset: number | undefined
+	posinset: number | undefined,
+	intersectionObserver: IntersectionObserver | null | undefined
 ) {
-	const { intersectionObserver } = useContext( DataViewsContext );
-
 	useEffect( () => {
 		const element = elementRef.current;
 		if ( ! element || posinset === undefined || ! intersectionObserver ) {
@@ -26,6 +28,21 @@ export function useIntersectionObserver(
 			intersectionObserver.unobserve( element );
 		};
 	}, [ elementRef, intersectionObserver, posinset ] );
+}
+
+/**
+ * Hook to set up an IntersectionObserver for infinite scroll items.
+ * Observes the element and triggers the callback when the item becomes visible.
+ *
+ * @param elementRef - Ref to the DOM element to observe.
+ * @param posinset   - The position of the item in the set (1-based index).
+ */
+export function useIntersectionObserver(
+	elementRef: React.RefObject< HTMLElement | null >,
+	posinset: number | undefined
+) {
+	const { intersectionObserver } = useContext( DataViewsContext );
+	useObservedItem( elementRef, posinset, intersectionObserver );
 }
 
 /**
