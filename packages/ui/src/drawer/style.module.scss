@@ -166,8 +166,10 @@
 				left: 0;
 				width: var(--popup-size);
 				max-width: calc(100vw - var(--viewport-inset));
-				border-start-end-radius: var(--wpds-border-radius-lg);
-				border-end-end-radius: var(--wpds-border-radius-lg);
+				/* stylelint-disable-next-line logical-css/require-logical-properties -- Physical corners to match the physical popup anchoring */
+				border-top-right-radius: var(--wpds-border-radius-lg);
+				/* stylelint-disable-next-line logical-css/require-logical-properties -- Physical corners to match the physical popup anchoring */
+				border-bottom-right-radius: var(--wpds-border-radius-lg);
 				transform: translateX(var(--drawer-swipe-movement-x));
 
 				&[data-starting-style],
@@ -185,8 +187,10 @@
 				right: 0;
 				width: var(--popup-size);
 				max-width: calc(100vw - var(--viewport-inset));
-				border-start-start-radius: var(--wpds-border-radius-lg);
-				border-end-start-radius: var(--wpds-border-radius-lg);
+				/* stylelint-disable-next-line logical-css/require-logical-properties -- Physical corners to match the physical popup anchoring */
+				border-top-left-radius: var(--wpds-border-radius-lg);
+				/* stylelint-disable-next-line logical-css/require-logical-properties -- Physical corners to match the physical popup anchoring */
+				border-bottom-left-radius: var(--wpds-border-radius-lg);
 				transform: translateX(var(--drawer-swipe-movement-x));
 
 				&[data-starting-style],
@@ -339,6 +343,41 @@
 
 		.popup[data-swipe-direction="down"] > .content:last-child {
 			padding-bottom: max(var(--wpds-dimension-padding-2xl), env(safe-area-inset-bottom));
+		}
+
+		/*
+		 * The scroll container's corners follow the popup's inner radius (see
+		 * `overlay-chrome.module.css`), but a drawer rounds only the two
+		 * corners away from its anchored edge. Keep the corners on the
+		 * anchored edge square, matching the popup's own corner radii above.
+		 *
+		 * Left and right drawers use physical corners, like the popup, so the
+		 * result doesn't depend on the writing direction. Only direct children
+		 * are targeted so a nested drawer's scroll container keeps its own
+		 * corners.
+		 */
+		.popup[data-swipe-direction="left"] > .content {
+			/* stylelint-disable-next-line logical-css/require-logical-properties -- Physical corners to match the physical popup anchoring */
+			border-top-left-radius: 0;
+			/* stylelint-disable-next-line logical-css/require-logical-properties -- Physical corners to match the physical popup anchoring */
+			border-bottom-left-radius: 0;
+		}
+
+		.popup[data-swipe-direction="right"] > .content {
+			/* stylelint-disable-next-line logical-css/require-logical-properties -- Physical corners to match the physical popup anchoring */
+			border-top-right-radius: 0;
+			/* stylelint-disable-next-line logical-css/require-logical-properties -- Physical corners to match the physical popup anchoring */
+			border-bottom-right-radius: 0;
+		}
+
+		.popup[data-swipe-direction="up"] > .content {
+			border-start-start-radius: 0;
+			border-start-end-radius: 0;
+		}
+
+		.popup[data-swipe-direction="down"] > .content {
+			border-end-start-radius: 0;
+			border-end-end-radius: 0;
 		}
 	}
 }
