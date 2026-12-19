@@ -20,6 +20,7 @@
 
 ### Bug Fixes
 
+-   `mediaUpload`: Upload at most two calls to the server at once and queue the rest, so adding many images to a Gallery or Playlist block without client-side media processing no longer sends every upload at the same time ([#87482](https://github.com/WordPress/gutenberg/pull/87482)).
 -   Link: Show why creating a page from the link popover failed, such as being offline, instead of an unknown error ([#88516](https://github.com/WordPress/gutenberg/pull/88516)).
 -   Preview menu: Allow turning responsive styles on or off when Desktop is selected ([#87932](https://github.com/WordPress/gutenberg/pull/87932)).
 -   `mediaUpload`: Call the `onSuccess` callback once all uploads in a batch settle, instead of forwarding the unsupported option to `uploadMedia()` ([#88292](https://github.com/WordPress/gutenberg/pull/88292)).
