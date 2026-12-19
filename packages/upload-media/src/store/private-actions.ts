@@ -37,6 +37,8 @@ import {
 	vipsGetUltraHdrInfo,
 	terminateVipsWorker,
 	maybeRecycleVipsWorker,
+	isVipsWorkerRecycleDue,
+	isVipsOperation,
 } from './utils';
 import {
 	convertGifToVideo,
@@ -365,6 +367,16 @@ export function processItem( id: QueueItemId ) {
 			}
 		}
 
+		// Let the worker drain so it can be recycled before it runs out of
+		// memory. finishOperation() resumes the queue.
+		if (
+			isVipsOperation( operation ) &&
+			isVipsWorkerRecycleDue() &&
+			select.hasActiveVipsOperations()
+		) {
+			return;
+		}
+
 		/*
 		 * GIF-to-video conversion is memory-intensive (WebCodecs encode).
 		 * Limit to 1 concurrent transcoding operation.
@@ -632,6 +644,15 @@ export function finishOperation(
 			item: updates,
 		} );
 
+		// Count vips operations on both the success and the failure path
+		// (see cancelItem()), before starting anything new in the worker.
+		const wasRecycled =
+			isVipsOperation( previousOperation ) &&
+			maybeRecycleVipsWorker(
+				select.hasActiveVipsOperations(),
+				item?.file.size
+			);
+
 		dispatch.processItem( id );
 
 		/*
@@ -650,6 +671,11 @@ export function finishOperation(
 		 * waiting in the queue due to the image processing concurrency limit.
 		 * Trigger processing for them.
 		 */
+		if ( wasRecycled ) {
+			for ( const pendingItem of select.getPendingVipsOperations() ) {
+				dispatch.processItem( pendingItem.id );
+			}
+		}
 		if (
 			previousOperation === OperationType.ResizeCrop ||
 			previousOperation === OperationType.Rotate
@@ -669,17 +695,6 @@ export function finishOperation(
 			for ( const pendingItem of pendingItems ) {
 				dispatch.processItem( pendingItem.id );
 			}
-		}
-
-		// Track vips operations across success and failure paths so a
-		// burst of failures can't bypass the recycle budget; the cancel
-		// path calls the same helper.
-		if (
-			previousOperation === OperationType.ResizeCrop ||
-			previousOperation === OperationType.Rotate ||
-			previousOperation === OperationType.TranscodeImage
-		) {
-			maybeRecycleVipsWorker( select.getActiveImageProcessingCount() );
 		}
 	};
 }
