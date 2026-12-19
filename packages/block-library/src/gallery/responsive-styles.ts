@@ -158,6 +158,23 @@ function getImageCropCSS( selector: string, imageCrop: boolean ): string {
 	return `${ imageSelector }{align-self:auto !important;margin-top:0 !important;margin-bottom:auto !important;}${ wrapperSelector }{display:block !important;}${ linkSelector }{display:inline-block !important;}${ mediaSelector }{width:auto !important;flex:0 1 auto !important;height:auto !important;object-fit:fill !important;}`;
 }
 
+function getFillLastRowCSS( selector: string, fillLastRow: boolean ): string {
+	return `${ getImageSelector( selector ) }{flex-grow:${
+		fillLastRow ? 1 : 0
+	} !important;}`;
+}
+
+/**
+ * Returns the Gallery's base CSS for keeping images in an incomplete last row
+ * at their column width, rather than stretching them to fill the row.
+ *
+ * @param selector Gallery block selector.
+ * @return CSS for the base Fill last row setting.
+ */
+export function getBaseFillLastRowCSS( selector: string ): string {
+	return `${ getImageSelector( selector ) }{flex-grow:0;}`;
+}
+
 function getAspectRatioCSS( selector: string, aspectRatio: string ): string {
 	const imageSelector = `${ getGallerySelector(
 		selector
@@ -210,6 +227,10 @@ export function getGalleryResponsiveCSS(
 
 			if ( isValidGalleryColumns( viewportStyle.columns ) ) {
 				css += getColumnsCSS( selector, viewportStyle.columns );
+			}
+
+			if ( typeof viewportStyle.fillLastRow === 'boolean' ) {
+				css += getFillLastRowCSS( selector, viewportStyle.fillLastRow );
 			}
 
 			if ( typeof viewportStyle.imageCrop === 'boolean' ) {

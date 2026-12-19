@@ -10,6 +10,7 @@
 			"columns": 1,
 			"caption": "",
 			"imageCrop": true,
+			"fillLastRow": true,
 			"randomOrder": false,
 			"fixedHeight": true,
 			"linkTo": "none",

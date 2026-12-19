@@ -9,6 +9,7 @@
 			"shortCodeTransforms": [],
 			"caption": "Gallery Caption",
 			"imageCrop": true,
+			"fillLastRow": true,
 			"randomOrder": false,
 			"fixedHeight": true,
 			"linkTo": "none",

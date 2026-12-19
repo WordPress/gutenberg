@@ -95,6 +95,10 @@
 			"type": "boolean",
 			"default": true
 		},
+		"fillLastRow": {
+			"type": "boolean",
+			"default": true
+		},
 		"randomOrder": {
 			"type": "boolean",
 			"default": false
