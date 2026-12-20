@@ -31,6 +31,45 @@ import type { RSSAttributes } from './types';
 const DEFAULT_MIN_ITEMS = 1;
 const DEFAULT_MAX_ITEMS = 20;
 
+// The watch dashboard renders in the browser. Resolve its public RSS link
+// locally so that only the feed, with no session or cursor, reaches fetch_feed.
+function getWatchFeedURL( url?: string ) {
+	if (
+		! url?.startsWith( 'https://tools.tensorust.com/research-watches?' )
+	) {
+		return;
+	}
+
+	const { searchParams } = new URL( url );
+	const [ id, duplicate ] = searchParams.getAll( 'id' );
+	if (
+		! id ||
+		duplicate !== undefined ||
+		searchParams.has( 'distribution' ) ||
+		! /^(?:us-software-jobs|nasa-posts|w-[a-f0-9]{32})$/.test( id )
+	) {
+		return;
+	}
+
+	const feed = new URL( 'https://tools.tensorust.com/watches/' + id );
+	feed.searchParams.set( 'format', 'rss' );
+	const kind = searchParams.get( 'kind' );
+	if ( kind === 'new' || kind === 'updated' ) {
+		feed.searchParams.set( 'kind', kind );
+	}
+	const minimum = Number( searchParams.get( 'min_interactions' ) );
+	if (
+		id !== 'us-software-jobs' &&
+		kind !== 'new' &&
+		Number.isInteger( minimum ) &&
+		minimum > 0 &&
+		minimum <= 1e9
+	) {
+		feed.searchParams.set( 'min_interactions', String( minimum ) );
+	}
+	return feed.href;
+}
+
 export default function RSSEdit( {
 	attributes,
 	setAttributes,
@@ -72,11 +111,13 @@ export default function RSSEdit( {
 		};
 	}
 
+	const watchFeedURL = getWatchFeedURL( url );
+
 	function onSubmitURL( event: FormEvent ) {
 		event.preventDefault();
 
 		if ( url ) {
-			setAttributes( { feedURL: prependHTTPS( url ) } );
+			setAttributes( { feedURL: watchFeedURL ?? prependHTTPS( url ) } );
 			setIsEditing( false );
 		}
 	}
@@ -120,9 +161,21 @@ export default function RSSEdit( {
 							variant="primary"
 							type="submit"
 						>
-							{ __( 'Apply' ) }
+							{ watchFeedURL
+								? __( 'Use RSS feed' )
+								: __( 'Apply' ) }
 						</WCButton>
 					</form>
+					{ watchFeedURL && (
+						<p role="status">
+							{ __(
+								'Use this public Tensorust watch for personal or internal monitoring. Commercial redistribution requires a separate license and audience reporting.'
+							) }{ ' ' }
+							<ExternalLink href="https://tools.tensorust.com/commercial">
+								{ __( 'View redistribution terms' ) }
+							</ExternalLink>
+						</p>
+					) }
 				</Placeholder>
 			</div>
 		);

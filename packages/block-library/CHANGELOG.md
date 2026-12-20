@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   RSS: Use the public change feed when an editor applies a shared Tensorust watch link.
+
 ### Bug Fixes
 
 -   Navigation: Show submenu dropdowns and the overlay menu above sticky blocks ([#87262](https://github.com/WordPress/gutenberg/pull/87262)).
